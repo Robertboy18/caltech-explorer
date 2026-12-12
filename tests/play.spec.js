@@ -51,6 +51,38 @@ test('explore campus, replay earthquakes and play every challenge', async ({
   await at('#stops button').nth(5).click()
   await expect(at('#card')).toContainText('AWS Center')
   await shot('aws')
+  for (const [query, label, name] of [
+    ['red door', 'Red Door', 'red-door'],
+    ['broad cafe', 'Café at Broad', 'broad'],
+    ['brown cafe', 'Browne Dining', 'browne'],
+    ['beckman auditorium', 'Beckman Auditorium', 'beckman'],
+  ]) {
+    await key('m')
+    await at('#search').fill(query)
+    await at('#stops button').first().click()
+    await expect(at('#card')).toContainText(label)
+    await shot(name)
+  }
+  await key('m')
+  await at('#search').fill('quantum hoops')
+  await at('#stops button').first().click()
+  await expect(at('#interact')).toHaveText('Enter Braun Gym')
+  await shot('braun')
+  await page.keyboard.down('w')
+  await expect(at('#exitGym')).toBeVisible({ timeout: 60000 })
+  await expect(at('#interact')).toHaveText('Play Quantum Hoops', {
+    timeout: 30000,
+  })
+  await page.keyboard.up('w')
+  await shot('court')
+  await key('e')
+  await expect(at('dialog')).toContainText('Quantum Hoops')
+  await click('#start')
+  await key('Space')
+  await click('#end')
+  await expect(at('#exitGym')).toBeVisible()
+  await click('#exitGym')
+  await expect(at('#interact')).toHaveText('Enter Braun Gym')
   await click('#settings')
   await click('#home')
   await click('#music')

@@ -330,7 +330,7 @@ export function details(scene, b, ground, data) {
   sign(-59, 416.55, 4.26, 9, 'SCOTT BROWN GYM', PI)
   sign(117.8, 21.32, 3.6, 7.3, 'RED DOOR  CAFÉ', PI, '#a32016', ivory, 0.81)
   sign(176, -8.14, 3.54, 13, 'LEE F. BROWNE  DINING HALL', PI)
-  sign(-137, -222.38, 3.96, 5.77, 'CAFÉ AT BROAD', 0, steel, ivory, 0.65)
+  sign(-132.65, -224.13, 3.47, 4.78, 'CAFÉ AT BROAD', 0.43, steel, ivory, 0.65)
   sign(
     8,
     187.55,
@@ -349,7 +349,7 @@ export function details(scene, b, ground, data) {
     [108, 34],
     [130, 13],
     [123, 12],
-    [-133, -218],
+    [-126, -217],
     [-139, -217],
     [169, -13],
     [186, -13],

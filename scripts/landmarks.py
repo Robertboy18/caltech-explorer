@@ -225,7 +225,7 @@ add(
     "Café at Broad",
     *dining["Broad Cafe"],
     5,
-    [-126, -218],
+    [-129, -214],
     309,
     "The café opened in 2002 near the Broad Center. Its breakfast and deli counter also serves coffee.",
 )
@@ -233,7 +233,7 @@ add(
     "Lee F. Browne Dining Hall",
     *dining["Dining Hall"],
     7,
-    [178, -22],
+    [174, -25],
     314,
     "In 2021 Caltech named the dining hall for Lee F. Browne. He served as director of secondary school relations for two decades.",
 )

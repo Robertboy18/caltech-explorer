@@ -1,3 +1,4 @@
+import { places } from './places'
 import { gamesUI } from './games'
 import { soundtrack } from './music'
 import { tour } from './tour'
@@ -70,6 +71,7 @@ const blocked = (x, z, y) =>
       [0, -1],
     ].some(([a, b]) => occupied(data.buildings, x + a * 0.82, z + b * 0.82)))
 function setMode(m) {
+  rooms.leave()
   mode = m
   if (m !== 1) {
     if (p.x === 66 && p.z === 198) {
@@ -101,6 +103,7 @@ function setMode(m) {
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
+  rooms.leave()
   Object.assign(p, { x: 66, z: 198, yaw: -0.55 })
   setMode(1)
   dialog.close()
@@ -111,6 +114,7 @@ function help() {
     `<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>` +
       [
         ['Move', 'W A S D'],
+        ['Enter gym / play nearby game', 'E'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
@@ -185,9 +189,18 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
-const guide = tour(await load('landmarks'), ground, p, setMode, map)
+const guide = tour(
+  await load('landmarks'),
+  ground,
+  p,
+  setMode,
+  map,
+  data.buildings,
+)
 const replay = quakes(await load('events'), load)
+const rooms = places(p, replay)
 const games = gamesUI({
+  rooms,
   p,
   guide,
   scene,
@@ -228,6 +241,8 @@ onkeydown = (e) => {
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
+  if (e.code === 'KeyE') rooms.interact()
+  if (e.code === 'Escape' && rooms.inside) return rooms.leave()
   if (e.code === 'KeyM') mini()
   if (e.code === 'KeyL') labels = !labels
   if (e.code === 'KeyH') help()
@@ -302,9 +317,11 @@ function frame(now) {
     b = Math.cos(p.yaw)
   if (mode === 1)
     p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
-  move(p, (a * f + b * s) * step, (-b * f + a * s) * step, (x, z) =>
-    blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
-  )
+  if (rooms.inside) rooms.walk((a * f + b * s) * step, (-b * f + a * s) * step)
+  else
+    move(p, (a * f + b * s) * step, (-b * f + a * s) * step, (x, z) =>
+      blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
+    )
   let under = occupied(data.buildings, p.x, p.z)
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
   cam.position.set(p.x, ground(p.x, p.z) + (mode === 1 ? p.alt : 1.77), p.z)
@@ -324,8 +341,15 @@ function frame(now) {
     'px)'
   map($('#mini canvas'), p, 128)
   replay.tick(cam, delta)
-  guide.tick(cam, labels, mode, !!games.running)
+  rooms.update(games, mode, !!(f || s))
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
+    drawn = null
+    requestAnimationFrame(frame)
+    return
+  }
+  if (rooms.inside) {
+    rooms.draw(renderer, cam.aspect)
     drawn = null
     requestAnimationFrame(frame)
     return

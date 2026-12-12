@@ -1,14 +1,30 @@
+import { atlas } from './atlas'
 import * as T from 'three'
-import { $, icon, dialog, modal } from './ui'
-export function tour(points, ground, p, setMode, drawMap) {
+import { $, icon, dialog } from './ui'
+export function tour(points, ground, p, setMode, drawMap, buildings) {
+  let arrival
   const dest = new T.Vector3()
-  function go(i) {
-    let l = points[i]
+  function go(i, l = points[i]) {
+    arrival = l
     dialog.close()
     setMode(0)
     ;[p.x, p.z] = l.walk
-    p.pitch = i === 3 ? 0.276 : l.h > 6 ? 0.17 : -0.13
-    p.yaw = Math.atan2(l.x - p.x, p.z - l.z)
+    p.pitch =
+      i === 1
+        ? 0.12
+        : i === 3
+          ? 0.276
+          : i === 10
+            ? 0.155
+            : i === 23
+              ? 0.065
+              : l.h > 6
+                ? 0.17
+                : -0.07
+    const target = { 22: [117.8, 23.8], 23: [-132.65, -224], 24: [176, -7.5] }[
+      i
+    ] || [l.x, l.z]
+    p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
   const chips = points.map((l, i) => {
     let a = document.createElement('button')
@@ -18,25 +34,7 @@ export function tour(points, ground, p, setMode, drawMap) {
     return a
   })
   function openMap() {
-    modal(
-      'Campus map',
-      '<div id="atlas"><canvas class="map" width="900" height="900"></canvas></div><p>North is up. Select a stop to walk there.</p><div id="stops"></div>',
-      'map',
-    )
-    drawMap($('.map'), p, 580, 0, 0)
-    points.forEach(({ name, x, z }, i) => {
-      let b = document.createElement('button')
-      b.textContent = i + 1
-      b.style.left = 50 + x / 11.6 + '%'
-      b.style.top = 50 + z / 11.6 + '%'
-      b.title = name
-      $('#atlas').append(b)
-      b.onclick = () => go(i)
-      let a = document.createElement('button')
-      a.innerHTML = '<b>' + (i + 1) + '</b>' + name + icon('arrow')
-      a.onclick = b.onclick
-      $('#stops').append(a)
-    })
+    atlas(points, buildings, go, drawMap, p)
   }
   let last
   function tick(cam, labels, mode, hide) {
@@ -44,6 +42,8 @@ export function tour(points, ground, p, setMode, drawMap) {
     let boxes = [],
       closest = Infinity,
       current
+    if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
+      arrival = null
     points.forEach((l, i) => {
       let d = Math.hypot(p.x - l.x, p.z - l.z),
         el = chips[i]
@@ -59,8 +59,9 @@ export function tour(points, ground, p, setMode, drawMap) {
       el.hidden = true
       if (
         !labels ||
+        arrival?.name === l.name ||
         hide ||
-        d > (mode === 1 ? 365 : 85) ||
+        d > (mode === 1 ? 412 : 60) ||
         boxes.length >= (innerWidth < 700 ? 2 : 4) ||
         d < 22
       )
@@ -68,13 +69,13 @@ export function tour(points, ground, p, setMode, drawMap) {
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
       let x = ((1 + dest.x) * innerWidth) / 2,
         y = ((1 - dest.y) * innerHeight) / 2 - 44,
-        w = l.name.length * 7 + 40
+        w = l.name.length * 7 + (mode === 1 ? 95 : 40)
       if (
         dest.z > 1 ||
         dest.z < 0 ||
         x < w / 2 + 14 ||
         x > innerWidth - 14 - w / 2 ||
-        y < 108 ||
+        y < (mode === 1 ? 84 : 108) ||
         y > innerHeight - 160 ||
         (Math.abs(x - innerWidth / 2) < 120 && y > innerHeight * 0.48) ||
         boxes.some(
@@ -83,16 +84,19 @@ export function tour(points, ground, p, setMode, drawMap) {
         )
       )
         return
+      const text = l.name + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
+      if (el.textContent !== text) el.textContent = text
       boxes.push({ x, y, w })
       el.hidden = false
       el.style.transform =
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
     })
+    if (arrival && mode === 0) current = arrival
     if (hide) current = null
     if (current !== last) {
       last = current
       $('#card').innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text}</p><a href="${current.url}" target="_blank" rel="noopener">Source ↗</a></article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a></article>`
         : ''
       if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
     }

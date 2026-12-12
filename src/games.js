@@ -1,5 +1,5 @@
 import { $, icon, modal, dialog } from './ui'
-import { cart, patrol, craft, gym } from './exhibits'
+import { cart, patrol, craft } from './exhibits'
 import { scoreboard, wired } from './rules/score'
 import { puzzles, press, solved } from './rules/stack'
 import { relay, patrols, spots } from './rules/relay'
@@ -41,7 +41,7 @@ const games = [
 ]
 const story = (i) =>
   `<p>${games[i][2]} <a href="${wiki + games[i][3]}" target="_blank" rel="noopener">Source ↗</a></p>`
-export function gamesUI({ p, guide, scene, ground, sky, replay }) {
+export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   let run, court, crate, guards, rocket
   const area = $('#activity')
   function menu() {
@@ -66,7 +66,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay }) {
   function stop() {
     if (!run) return
     if (run.kind === 0) sky.set(...run.saved)
-    if (run.kind === 4) guide.go(10)
+
     for (let g of [crate, ...(guards || []), rocket?.g])
       if (g) g.visible = false
     document.body.classList.remove('playing', 'arena')
@@ -240,6 +240,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay }) {
           .join(''),
       'Launch',
       () => {
+        rooms.leave()
         run.sim = launch(
           ...[...document.querySelectorAll('dialog select')].map(
             (s) => s.selectedIndex,
@@ -256,10 +257,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay }) {
     intro(
       4,
       '<p>Release a free throw when the moving marker enters the orange zone. Make three of five shots to win.</p>',
-      'Enter Braun Gym',
+      rooms.inside ? 'Shoot five baskets' : 'Enter Braun Gym',
       () => {
-        court ??= gym()
-        guide.go(10)
+        if (!rooms.inside) guide.go(10)
+        court = rooms.enter()
+        court.cam.position.set(0, 1.75, 6.52)
+        court.cam.lookAt(0, 2.75, 0)
         document.body.classList.add('arena')
         Object.assign(run, { count: 0, points: 0 })
         panel(
@@ -357,6 +360,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay }) {
   }
   return {
     tick,
+    open: (i) => [hunt, score, stack, lab, basket][i](),
     shoot,
     stop,
     get running() {

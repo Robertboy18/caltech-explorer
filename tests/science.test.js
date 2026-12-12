@@ -89,3 +89,23 @@ test.each(events)('peak vector matches station values for $title', (e) => {
     Math.max(...data.map((row) => Math.hypot(...row.slice(3)))),
   ).toBeCloseTo(e.pga, 5)
 })
+test('the mall connects to Beckman north of Caltech Hall and the sports fields stay open', () => {
+  const [hall, beckman] = tour
+  expect(Math.hypot(hall.x - beckman.x, hall.z - beckman.z)).toBeCloseTo(263, 0)
+  expect(beckman.z).toBeLessThan(tour[27].z)
+  for (const key of ['Red Door Cafe', 'Broad Cafe', 'Dining Hall']) {
+    const [x, z] = campus.dining[key]
+    expect(tour.some((stop) => stop.x === x && stop.z === z)).toBe(true)
+  }
+  expect(
+    campus.buildings.some(
+      (b) => b.code === '126' || b.name === 'Parking Structure 3',
+    ),
+  ).toBe(false)
+  for (const x of [-156, -131])
+    expect(
+      campus.surfaces.some(
+        ([kind, p]) => kind === 'water' && inside(p, x, 430),
+      ),
+    ).toBe(true)
+})

@@ -521,41 +521,6 @@ output {
 #card p {
   margin: 5px 0;
 }
-#atlas {
-  position: relative;
-}
-#atlas button,
-#stops b {
-  background: #213448;
-  color: white;
-  font-size: 11px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  border: 1px solid #fff8;
-}
-#atlas button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-#atlas button:hover {
-  background: var(--orange);
-  z-index: 1;
-}
-#stops button {
-  display: flex;
-  width: 100%;
-  padding: 7px;
-}
-#stops svg {
-  margin-left: auto;
-}
-#stops b {
-  color: #ff984e;
-}
 @media (max-width: 700px) {
   #card {
     top: auto;
@@ -673,5 +638,203 @@ output {
   #brand {
     gap: 6px;
     font-size: 15px;
+  }
+}
+#hud #interact,
+#hud #exitGym {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 108px;
+  padding: 12px 21px;
+  background: #142a3af5;
+  box-shadow: 0 3px 15px #07162755;
+  border: 1px solid #ffffff66;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+#interact:before {
+  content: 'E';
+  background: #ff7028;
+  color: white;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+#hud #exitGym {
+  display: none;
+  bottom: auto;
+  top: var(--edge);
+}
+#hud #interact[hidden],
+.playing #hud #interact,
+.indoors #hud #compass,
+.indoors #hud #mini,
+.indoors #hud #quakes,
+.indoors #hud #actions i {
+  display: none;
+}
+.indoors:not(.playing) #hud #exitGym {
+  display: flex;
+}
+@media (max-width: 700px) {
+  #hud #interact {
+    bottom: 142px;
+    padding: 8px 15px;
+  }
+  #hud #exitGym {
+    top: 78px;
+  }
+  #hud:has(#interact:not([hidden])) #card {
+    bottom: 200px;
+  }
+}
+dialog:has(#directory) {
+  width: min(95vw, calc(73dvh + 390px));
+  max-height: 96dvh;
+  padding: 18px;
+}
+#directory {
+  display: flex;
+  gap: 18px;
+  height: min(73dvh, 95vw - 395px);
+}
+#atlas {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #c8d5b5;
+}
+.map {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  position: absolute;
+  inset: 0;
+}
+#pins button {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: white;
+  background: #152d40ed;
+  box-shadow: 0 1px 5px #10243355;
+  border: 1px solid #ffffff9c;
+  border-radius: 7px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+#pins .food {
+  background: #9e411b;
+}
+#pins .sport {
+  background: #155f65;
+}
+#pins button.active,
+#pins button:hover {
+  background: var(--orange);
+  z-index: 1;
+}
+#scale,
+#north,
+#zoom {
+  position: absolute;
+  background: var(--glass);
+  color: white;
+  border-radius: 9px;
+  font-size: 11px;
+  padding: 6px;
+  text-align: center;
+}
+#scale {
+  bottom: 12px;
+  left: 12px;
+  border-bottom: 3px solid white;
+  white-space: nowrap;
+}
+#north {
+  left: 12px;
+  top: 12px;
+}
+#zoom {
+  right: 12px;
+  bottom: 12px;
+  padding: 0;
+}
+#zoom button {
+  font-size: 18px;
+  padding: 8px 11px;
+}
+#finder {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+}
+#search {
+  font: inherit;
+  color: white;
+  border: var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  background: #ffffff13;
+  width: 100%;
+}
+#search::placeholder {
+  color: #cbd5dd;
+}
+#types {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+#types button {
+  font-size: 12px;
+  padding: 8px 6px;
+}
+#types button.selected {
+  background: var(--orange);
+}
+#stops {
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+}
+#stops button {
+  text-align: left;
+  width: 100%;
+  font-size: 13px;
+  padding: 9px 5px;
+  border-bottom: 1px solid #ffffff0b;
+}
+#stops b {
+  color: #ffa66f;
+  min-width: 33px;
+  font-size: 11px;
+}
+#stops svg {
+  margin-left: auto;
+  width: 17px;
+}
+@media (max-width: 790px) {
+  #directory {
+    flex-direction: column;
+    height: 80dvh;
+    gap: 9px;
+  }
+  #atlas {
+    height: min(40dvh, 85vw);
+    align-self: center;
+  }
+  #finder {
+    min-height: 0;
+    gap: 6px;
+  }
+  #types button {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  #pins button {
+    font-size: 10px;
   }
 }
