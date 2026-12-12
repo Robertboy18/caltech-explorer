@@ -5,8 +5,14 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | Fly over campus | Walk beside the reflecting pool |
 | --- | --- |
 | ![Flying north](campus.png) | ![On foot](pond.png) |
-| **Beckman Auditorium** | **Red Door Café** |
-| ![Beckman from the mall](beckman.png) | ![Hameetman Center](red-door.png) |
+| **Annenberg Center · CMS** | **Chen Neuroscience** |
+| ![Annenberg glass façade](annenberg.png) | ![Chen screens](chen.png) |
+| **Resnick Sustainability Center** | **Cahill Center** |
+| ![Resnick](resnick.png) | ![Cahill](cahill.png) |
+| **Beckman Auditorium** | **Reflecting Pool Bridge** |
+| ![Beckman from the mall](beckman.png) | ![Bridge beside Caltech Hall](bridge.png) |
+| **Red Door Café** | **Olive Walk** |
+| ![Hameetman Center](red-door.png) | ![Olive Walk](olive.png) |
 | **Café at Broad** | **Lee F. Browne Dining Hall** |
 | ![Broad](broad.png) | ![Browne](browne.png) |
 | **Entering Braun Athletic Center** | **Walking onto the court** |
@@ -31,5 +37,13 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 <details>
 <summary>Portrait layout</summary>
 
-![Narrow screen](phone.png)
+![Narrow screen](phone.png) ![Campus directory](mobile-map.png)
 </details>
+
+### On the public site
+
+Chromium touch emulation, 390 × 844. Open [Braun Gym](https://robertboy18.github.io/caltech-simulator/#braun) and use the prompts to enter and shoot.
+
+| Fly | Search | Walk inside | Shoot |
+| --- | --- | --- | --- |
+| ![Campus](live-home.png) | ![Map](live-map.png) | ![Indoor court](live-court.png) | ![Hoop](live-shot.png) |

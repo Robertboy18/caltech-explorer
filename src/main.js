@@ -1,3 +1,4 @@
+import { stopIndex } from './routes'
 import { places } from './places'
 import { gamesUI } from './games'
 import { soundtrack } from './music'
@@ -10,7 +11,8 @@ import { build, mountains, nightLight } from './build'
 import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
-const load = (k) => fetch('./data/' + k + '.json?v=campus39').then((r) => r.json())
+const load = (k) =>
+  fetch('./data/' + k + '.json?v=campus39').then((r) => r.json())
 const [data, terrain, stars, relief] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -393,4 +395,14 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+function visitLink() {
+  const index = stopIndex(location.hash)
+  if (index < 0) return
+  reset()
+  games.stop()
+  replay.stop()
+  guide.go(index)
+}
+addEventListener('hashchange', visitLink)
+visitLink()
 frame(last)

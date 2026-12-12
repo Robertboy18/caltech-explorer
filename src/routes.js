@@ -1,0 +1,51 @@
+// Stable, readable links to tour arrivals. A link always starts outside.
+export const stops = [
+  'hall',
+  'beckman',
+  'turtle-pond',
+  'ginsburg',
+  'olive-walk',
+  'aws',
+  'resnick',
+  'chen',
+  'thomas',
+  'baxter',
+  'braun',
+  'fleming',
+  'dabney',
+  'blacker',
+  'ricketts',
+  'page',
+  'lloyd',
+  'venerable',
+  'avery',
+  'guggenheim',
+  'athenaeum',
+  'linde',
+  'red-door',
+  'broad-cafe',
+  'browne',
+  'brown-gym',
+  'pools',
+  'mall',
+  'north-field',
+  'south-field',
+  'broad',
+  'avery-dining',
+  'innovation',
+  'cms',
+  'bridge',
+  'cahill',
+  'schlinger',
+  'jorgensen',
+  'beckman-institute',
+]
+export function stopIndex(hash) {
+  const key = hash.slice(1).toLowerCase()
+  const aliases = new Map([
+    ['annenberg', 'cms'],
+    ['quantum-hoops', 'braun'],
+    ['gym', 'braun'],
+  ])
+  return stops.indexOf(aliases.get(key) ?? key)
+}

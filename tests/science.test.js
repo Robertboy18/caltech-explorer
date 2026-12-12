@@ -140,3 +140,11 @@ test('all Facilities footprints have a facade profile and science stops match th
     expect(inside(b.p, tour[i].x, tour[i].z), b.name).toBe(true)
   }
 })
+import { stops, stopIndex } from '../src/routes'
+test('share links resolve to outdoor stops and ignore unknown hashes', () => {
+  expect(new Set(stops).size).toBe(tour.length)
+  expect(tour[stopIndex('#cms')].name).toContain('Annenberg')
+  expect(tour[stopIndex('#quantum-hoops')].name).toBe('Braun Gym')
+  expect(tour[stopIndex('#bridge')].name).toContain('Bridge')
+  expect(stopIndex('#unknown')).toBe(-1)
+})

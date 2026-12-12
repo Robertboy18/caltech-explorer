@@ -1,3 +1,4 @@
+import { stops } from './routes'
 import { atlas, directory } from './atlas'
 import * as T from 'three'
 import { $, icon, dialog } from './ui'
@@ -105,8 +106,9 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
     if (hide) current = null
     if (current !== last) {
       last = current
+      const slug = stops[current?.i ?? points.indexOf(current)]
       $('#card').innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a></article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}</article>`
         : ''
       if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
     }

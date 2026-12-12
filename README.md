@@ -30,7 +30,7 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 
 ## Architecture
 
-Search **CMS** for Annenberg, **Chen** for neuroscience, **Cahill** for astronomy or **bridge** for the arched crossing near Caltech Hall. The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 113 Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
+Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 113 Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
 
 ## Data and limits
 
