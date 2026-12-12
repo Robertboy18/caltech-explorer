@@ -59,3 +59,11 @@ Chromium touch emulation, 390 × 844. Open [Braun Gym](https://robertboy18.githu
 | ![Campus](live-home.png) | ![Map](live-map.png) | ![Indoor court](live-court.png) | ![Hoop](live-shot.png) |
 
 [Housing on a phone](housing390.png)
+
+### Riding on a phone
+
+Drag the joystick to pedal and steer. Drag across the scene to look around the rider. Tap Bike to reset the view.
+
+| Portrait | Landscape |
+| --- | --- |
+| ![Bike on a portrait screen](bike-phone.png) | ![Bike on a landscape screen](bike-landscape.png) |

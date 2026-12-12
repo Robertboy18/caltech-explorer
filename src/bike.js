@@ -214,6 +214,7 @@ export function bicycle(scene, part, ball, box, stick) {
       Z = p.z + dz * r
     cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)
     cam.lookAt(p.x, y + 1.11, p.z)
-    cam.rotateX(0.112)
+    // Allow room for the mode bar on short landscape screens.
+    cam.rotateX(0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
   }
 }

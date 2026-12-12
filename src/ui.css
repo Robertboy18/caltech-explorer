@@ -896,3 +896,56 @@ dialog:has(#directory) {
   background: #cb4d11;
   font-size: 12px;
 }
+
+/* Keep the map accessible when a tour card occupies the upper left. */
+@media (pointer: coarse) {
+  #hud:has(#card article) #mini {
+    top: 84px;
+    right: var(--edge);
+    left: auto;
+    padding: 3px;
+  }
+  #hud:has(#card article) #mini canvas {
+    width: clamp(44px, 15vw, 80px);
+  }
+  #hud:has(#card article) #mini b,
+  #mini kbd {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body {
+    --edge: 10px;
+  }
+  #modes button {
+    padding: 9px 11px;
+    font-size: 14px;
+  }
+  #modes kbd {
+    display: none;
+  }
+  #hud:has(.mode.selected) #card {
+    top: 81px;
+    bottom: auto;
+  }
+  #card article {
+    padding: 9px 12px;
+    width: min(34vw, 300px);
+    max-height: calc(100dvh - 201px);
+    overflow-y: auto;
+    font-size: 11px;
+  }
+  #hud #touch {
+    align-items: flex-end;
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+  }
+  #hud #lift {
+    margin: 0 86px 60px 0;
+  }
+  #actions {
+    bottom: var(--edge);
+    flex-direction: row;
+  }
+}

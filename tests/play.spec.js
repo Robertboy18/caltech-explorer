@@ -200,3 +200,47 @@ test('explore campus, replay earthquakes and play every challenge', async ({
   await shot('beaver-bike')
   expect(errors).toEqual([])
 })
+
+test.describe('touchscreen riding', () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  })
+  test('the map, tour and joystick stay usable on rotation', async ({
+    page,
+  }, info) => {
+    await page.goto('/#bike')
+    await expect(page.locator('#card h3')).toContainText(
+      'Reflecting Pool Bridge',
+      { timeout: 90000 },
+    )
+    for (const [width, height] of [
+      [390, 844],
+      [844, 390],
+      [568, 320],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const boxes = await page
+        .locator('#mini, #stick, #actions, #modes, #card article')
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().toJSON()),
+        )
+      expect(boxes).toHaveLength(5)
+      for (const [index, a] of boxes.entries()) {
+        expect(a.width).toBeGreaterThan(0)
+        for (const b of boxes.slice(index + 1)) {
+          expect(
+            a.bottom <= b.top ||
+              b.bottom <= a.top ||
+              a.right <= b.left ||
+              b.right <= a.left,
+          ).toBe(true)
+        }
+      }
+      await page.screenshot({ path: info.outputPath('bike-' + width + '.png') })
+    }
+    await page.tap('#mini')
+    await expect(page.locator('#directory')).toBeVisible()
+  })
+})
