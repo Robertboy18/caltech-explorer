@@ -1,0 +1,219 @@
+import * as T from 'three'
+const { PI, cos, sin, hypot } = Math
+const tire = 0x212533,
+  chrome = 0xc4ccd2,
+  orange = 0xf86a1d,
+  fur = 0x98512e,
+  paw = 0x4d281b
+const radius = 0.365,
+  axle = 0.598
+
+// Solve the two equal-length leg links in the bike's yz plane.
+// The forward solution keeps the knee ahead of the seat through a full turn.
+export function knee(hip, foot) {
+  const y = foot[1] - hip[1],
+    z = foot[2] - hip[2],
+    d = hypot(y, z)
+  const k =
+    Math.sqrt(Math.max(0, 0.452 ** 2 - (d * d) / 4)) / Math.max(0.001, d)
+  return [hip[0], hip[1] + y * 0.5 - z * k, hip[2] + z * 0.5 + y * k]
+}
+export function bicycle(scene, part, ball, box, stick) {
+  const bike = new T.Group(),
+    wheels = [],
+    legs = []
+  scene.add(bike)
+  const dot = (color, x, y, z, w, h, d) =>
+    part(bike, ball, color, x, y, z, w, h, d)
+  const cube = (color, x, y, z, w, h, d) =>
+    part(bike, box, color, x, y, z, w, h, d)
+  const vector = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0)
+  function between(obj, [x, y, z], [u, v, w], thickness) {
+    vector.set(u - x, v - y, w - z)
+    obj.position.set((u + x) * 0.5, (v + y) * 0.5, (w + z) * 0.5)
+    obj.scale.set(thickness, vector.length(), thickness)
+    obj.quaternion.setFromUnitVectors(up, vector.normalize())
+  }
+  function rod(c, r, a, b, g = bike) {
+    const obj = part(g, stick, c, 0, 0, 0, 1, 1, 1)
+    between(obj, a, b, r)
+    return obj
+  }
+  function hoop(g, c, r, t, x = 0, y = 0, z = 0) {
+    const ring = part(g, new T.TorusGeometry(r, t, 8, 40), c, x, y, z, 1, 1, 1)
+    ring.rotation.y = PI / 2
+    return ring
+  }
+  for (const s of [-1, 1]) {
+    const wheel = new T.Group()
+    wheel.position.set(0, radius, s * axle)
+    wheels.push(wheel)
+    bike.add(wheel)
+    hoop(wheel, tire, 0.328, 0.037)
+    hoop(wheel, chrome, 0.298, 0.012)
+    hoop(wheel, 0xf1a85a, 0.307, 0.005)
+    for (let j = 0; j < 16; j++) {
+      const t = (j * PI) / 8
+      rod(
+        0xafb2ae,
+        0.0035,
+        [0.03 * (j % 2 ? 1 : -1), 0, 0],
+        [0, 0.295 * cos(t), 0.295 * sin(t)],
+        wheel,
+      )
+    }
+    rod(chrome, 0.046, [-0.088, 0, 0], [0.088, 0, 0], wheel)
+    part(wheel, box, 0xffae32, 0, 0.217, 0, 0.022, 0.04, 0.111)
+    rod(orange, 0.024, [0.065 * s, radius, axle], [0.065 * s, 0.36, 0.02])
+    rod(orange, 0.022, [0.065 * s, radius, axle], [0.048 * s, 0.854, 0.177])
+    rod(orange, 0.026, [0.065 * s, radius, -axle], [0.052 * s, 0.823, -0.439])
+    rod(chrome, 0.007, [s * 0.07, 0.366, 0.6], [s * 0.075, 0.78, 0.65])
+  }
+  for (const [a, b] of [
+    [
+      [0, 0.36, 0.02],
+      [0, 0.844, 0.17],
+    ],
+    [
+      [0, 0.36, 0.02],
+      [0, 0.806, -0.451],
+    ],
+    [
+      [0, 0.814, 0.164],
+      [0, 0.89, -0.415],
+    ],
+    [
+      [0, 0.77, -0.464],
+      [0, 1.04, -0.363],
+    ],
+  ])
+    rod(orange, 0.043, a, b)
+  rod(chrome, 0.029, [0, 0.83, 0.17], [0, 0.99, 0.219])
+  dot(tire, 0, 0.976, 0.198, 0.151, 0.055, 0.199)
+  rod(tire, 0.026, [0, 1.013, -0.366], [0, 1.138, -0.443])
+  rod(chrome, 0.019, [-0.42, 1.14, -0.44], [0.42, 1.14, -0.44])
+  for (const s of [-1, 1]) {
+    rod(tire, 0.036, [s * 0.25, 1.14, -0.44], [s * 0.43, 1.14, -0.44])
+    rod(
+      tire,
+      0.006,
+      [0.148, 0.36 + s * 0.109, 0.02],
+      [0.148, 0.365 + s * 0.05, 0.598],
+    )
+  }
+  dot(0xf7edce, 0, 1, -0.46, 0.07, 0.065, 0.072)
+  hoop(bike, tire, 0.106, 0.017, 0.144, 0.36, 0.02)
+  cube(0xd1271f, 0, 0.797, 0.654, 0.115, 0.052, 0.042)
+  cube(tire, 0, 0.76, 0.582, 0.18, 0.032, 0.464)
+
+  // Upright version of the flying beaver, with scarf, goggles and paddle tail.
+  dot(fur, 0, 1.256, 0.117, 0.283, 0.37, 0.29).rotation.x = -0.29
+  dot(0xedb06a, 0, 1.242, -0.049, 0.231, 0.265, 0.152)
+  dot(0xb66435, 0, 1.669, -0.043, 0.355, 0.317, 0.315)
+  dot(0x603721, 0, 1.712, -0.04, 0.366, 0.069, 0.316)
+  cube(0xf6ad3a, 0, 1.72, 0.274, 0.114, 0.074, 0.023)
+  cube(paw, 0, 1.72, 0.288, 0.078, 0.039, 0.01)
+  const tail = dot(0x573127, 0, 1.035, 0.619, 0.171, 0.066, 0.398)
+  tail.rotation.x = 0.26
+  for (const s of [-1, 1]) {
+    dot(fur, s * 0.276, 1.898, -0.048, 0.106, 0.122, 0.089)
+    dot(paw, s * 0.277, 1.907, 0.008, 0.069, 0.081, 0.05)
+    dot(0xf7b144, s * 0.201, 1.72, -0.278, 0.155, 0.136, 0.092)
+    dot(0x243445, s * 0.201, 1.726, -0.303, 0.134, 0.113, 0.092)
+    dot(0xe2a16a, s * 0.084, 1.586, -0.326, 0.111, 0.084, 0.072)
+    cube(0xfff4dd, s * 0.038, 1.526, -0.361, 0.069, 0.094, 0.046)
+    const shoulder = [s * 0.195, 1.382, 0.035],
+      elbow = [s * 0.33, 1.204, -0.153],
+      hand = [s * 0.339, 1.16, -0.43]
+    rod(fur, 0.094, shoulder, elbow)
+    dot(fur, ...elbow, 0.093, 0.095, 0.098)
+    rod(fur, 0.077, elbow, hand)
+    dot(paw, ...hand, 0.086, 0.088, 0.097)
+    for (let i = -1; i <= 1; i++) {
+      const stripe = cube(
+        0x341e19,
+        0,
+        1.094 - i * 0.032,
+        0.628 + i * 0.12,
+        0.011,
+        0.011,
+        0.318,
+      )
+      stripe.rotation.set(0.26, 0.88 * s, 0)
+    }
+    const hip = [0.19 * s, 1.049, 0.18]
+    legs.push({
+      s,
+      hip,
+      thigh: rod(fur, 0.084, hip, elbow),
+      shin: rod(fur, 0.068, hip, elbow),
+      joint: dot(fur, 0, 0, 0, 0.085, 0.085, 0.085),
+      foot: dot(paw, 0, 0, 0, 0.081, 0.055, 0.119),
+      crank: rod(chrome, 0.017, hip, elbow),
+      pedal: cube(tire, 0, 0, 0, 0.148, 0.036, 0.074),
+    })
+  }
+  dot(paw, 0, 1.621, -0.397, 0.064, 0.046, 0.04)
+  dot(0xff5409, 0, 1.464, 0.05, 0.305, 0.094, 0.253)
+  const scarf = cube(0xff5709, -0.251, 1.412, 0.451, 0.144, 0.039, 0.523)
+  const stripe = cube(0xfff1d6, -0.315, 1.39, 0.629, 0.146, 0.042, 0.049)
+  scarf.rotation.set(0.13, -0.34, 0)
+  stripe.rotation.copy(scarf.rotation)
+  bike.traverse((o) => {
+    if (o.isMesh) o.receiveShadow = true
+  })
+  const shadow = part(bike, ball, 0x25211e, 0, 0.008, 0, 0.265, 0.006, 0.938)
+  shadow.material.transparent = true
+  shadow.material.opacity = 0.26
+  let distance = 0
+  return (mode, p, ground, travel, lean, cam, obstacle) => {
+    bike.visible = mode === 2
+    if (!bike.visible) return
+    distance += travel
+    const a = sin(p.yaw),
+      b = cos(p.yaw)
+    const y1 = ground(p.x + a * axle, p.z - b * axle),
+      y2 = ground(p.x - a * axle, p.z + b * axle)
+    const y = (y1 + y2) * 0.5
+    bike.position.set(p.x, y + 0.016, p.z)
+    bike.rotation.set(Math.atan2(y1 - y2, axle * 2), -p.yaw, lean, 'YXZ')
+    for (const w of wheels) w.rotation.x = -distance / radius
+    const phase = distance * 0.91
+    scarf.rotation.x = stripe.rotation.x = 0.125 + 0.056 * sin(phase * 4)
+    stripe.position.y = scarf.position.y - 0.19 * sin(scarf.rotation.x)
+    for (const l of legs) {
+      const x = l.hip[0],
+        v = 0.36 + l.s * 0.155 * cos(phase),
+        z = 0.02 - l.s * 0.155 * sin(phase)
+      const foot = [x, v + 0.073, z],
+        joint = knee(l.hip, foot)
+      between(l.thigh, l.hip, joint, 0.084)
+      between(l.shin, joint, foot, 0.064)
+      l.joint.position.set(...joint)
+      l.foot.position.set(...foot)
+      l.pedal.position.set(x, v, z)
+      between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
+    }
+
+    // Trace the camera arm from the rider to avoid looking through walls.
+    const angle = p.yaw + p.orbit
+    const dx = -sin(angle),
+      dz = cos(angle)
+    const limit = cam.aspect < 0.85 ? 4.9 : 4.38
+    let r = limit
+    for (let i = 0.48; i < limit; i += 0.21) {
+      if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.32 + 0.28 * i)) {
+        r = Math.max(0.6, i - 0.3)
+        break
+      }
+    }
+    const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
+    const rise = r * Math.tan(pitch) + Math.max(0, 3.6 - r) * 0.83
+    const X = p.x + dx * r,
+      Z = p.z + dz * r
+    cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)
+    cam.lookAt(p.x, y + 1.11, p.z)
+    cam.rotateX(0.112)
+  }
+}

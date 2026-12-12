@@ -838,3 +838,6 @@ dialog:has(#directory) {
     font-size: 10px;
   }
 }
+@media(max-width: 700px){
+  #hud:has(.mode[data-mode="2"].selected) #card{top:76px;bottom:auto}
+}

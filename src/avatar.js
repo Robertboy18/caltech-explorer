@@ -1,8 +1,8 @@
+import { bicycle } from './bike'
 import * as T from 'three'
-export function avatars(cam) {
-  const beaver = new T.Group(),
-    bike = new T.Group()
-  cam.add(beaver, bike)
+export function avatars(cam, scene) {
+  const beaver = new T.Group()
+  cam.add(beaver)
   const soft = new T.SphereGeometry(1, 18, 12),
     box = new T.BoxGeometry(),
     stick = new T.CylinderGeometry(1, 1, 1, 10)
@@ -77,45 +77,13 @@ export function avatars(cam) {
     -0.12,
     0.1,
   ).rotation.y = -0.51
-  for (let i of [-1, 1]) {
-    part(bike, stick, 0x343643, i * 0.49, 0, 0, 0.047, 0.44, 0.047, Math.PI / 2)
-    part(
-      bike,
-      stick,
-      0xe57830,
-      i * 0.29,
-      -0.05,
-      0,
-      0.039,
-      0.21,
-      0.039,
-      -i * 1.07,
-    )
-    part(
-      bike,
-      stick,
-      0x444448,
-      i * 0.41,
-      -0.071,
-      -0.11,
-      0.017,
-      0.34,
-      0.017,
-      i * 1.2,
-    )
-  }
-  part(bike, stick, 0x252629, 0, -0.1, 0, 0.041, 0.63, 0.041, Math.PI / 2)
-  part(bike, stick, 0xfb6a20, 0, -0.3, 0, 0.066, 0.42, 0.066)
-  part(bike, stick, 0x242932, 0, -0.09, 0, 0.09, 0.081, 0.09)
-  part(bike, stick, 0xe7edf0, -0.23, 0.035, 0, 0.063, 0.069, 0.063)
-  return (mode, time, bank, aspect) => {
+  const pedal = bicycle(scene, part, soft, box, stick)
+  return (mode, time, bank, aspect, p, ground, travel, blocked) => {
+    pedal(mode, p, ground, travel, bank, cam, blocked)
     beaver.visible = mode === 1
-    bike.visible = mode === 2
     beaver.position.set(0, -1.15 + Math.sin(time * 0.003) * 0.024, -5)
     beaver.scale.setScalar(Math.min(0.65, aspect * 0.56))
     beaver.rotation.set(0.16, 0, bank)
     tail.scale.y = 0.09
-    bike.position.set(0, -0.49, -1.34)
-    bike.rotation.z = bank
   }
 }

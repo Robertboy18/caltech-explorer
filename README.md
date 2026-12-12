@@ -20,6 +20,8 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | E | Enter Braun Gym or start the activity nearby |
 | H / Esc | Controls / menu or end game |
 
+[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter.
+
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 
 Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.

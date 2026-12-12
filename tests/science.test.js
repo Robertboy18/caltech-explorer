@@ -219,3 +219,19 @@ test('walk beneath the two open passages while preserving walls and roof collisi
     expect(occupied(bs, x, z, 7)).toBeTruthy()
   }
 })
+
+import { knee } from '../src/bike'
+test('the beaver reaches each pedal without stretching through a turn', () => {
+  for (let i = 0; i < 64; i++) {
+    const a = (i * Math.PI) / 32,
+      hip = [0.19, 1.049, 0.18],
+      foot = [0.19, 0.433 + 0.155 * Math.cos(a), 0.02 - 0.155 * Math.sin(a)]
+    const joint = knee(hip, foot)
+    for (const end of [hip, foot])
+      expect(Math.hypot(...joint.map((n, j) => n - end[j]))).toBeCloseTo(
+        0.452,
+        5,
+      )
+    expect(joint[2]).toBeLessThan(hip[2])
+  }
+})

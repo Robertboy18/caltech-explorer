@@ -47,7 +47,7 @@ scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const ground = build(scene, data, terrain)
 mountains(scene, terrain)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
-  avatar = avatars(cam),
+  avatar = avatars(cam, scene),
   map = drawMap(data)
 let low = false
 function resize() {
@@ -66,7 +66,7 @@ const overview = () =>
   innerWidth < innerHeight
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
-const p = { ...overview(), pitch: -0.44, alt: 82 }
+const p = { ...overview(), orbit: 0.65, pitch: -0.44, alt: 82 }
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
 }
@@ -110,7 +110,8 @@ function setMode(m) {
         }
         if (found) break
       }
-    p.pitch = 0.17
+    p.pitch = m === 2 ? 0 : 0.17
+    p.orbit = 0.65
   } else {
     p.alt = atHome() ? 82 : 39
     p.pitch = p.alt === 82 ? -0.44 : -0.256
@@ -132,6 +133,8 @@ function help() {
     `<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>` +
       [
         ['Move', 'W A S D'],
+        ['Bike · pedal / steer', 'W S / A D'],
+        ['Bike · orbit camera', 'Drag'],
         ['Enter gym / play nearby game', 'E'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
@@ -279,7 +282,8 @@ canvas.onpointerup = (e) => {
 canvas.onpointermove = (e) => {
   if (e.buttons || document.pointerLockElement) {
     drag += Math.abs(e.movementX) + Math.abs(e.movementY)
-    p.yaw += e.movementX * 0.003
+    if (mode === 2) p.orbit += e.movementX * 0.006
+    else p.yaw += e.movementX * 0.003
     p.pitch = T.MathUtils.clamp(p.pitch - e.movementY * 0.003, -1.45, 1.45)
   }
 }
@@ -331,6 +335,14 @@ function frame(now) {
     -1.46,
     1.46,
   )
+  const startX = p.x,
+    startZ = p.z,
+    steering = s + axis('ArrowRight', 'ArrowLeft')
+  if (mode === 2) {
+    p.yaw += s * dt * 1.8
+    s = 0
+    p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
+  }
   let a = Math.sin(p.yaw),
     b = Math.cos(p.yaw)
   if (mode === 1)
@@ -344,8 +356,13 @@ function frame(now) {
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
   cam.position.set(p.x, ground(p.x, p.z) + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
-  bank += (-s * 0.24 - bank) * Math.min(1, dt * 7)
-  avatar(mode, now, bank, cam.aspect)
+  const travel = Math.sign(f) * Math.hypot(p.x - startX, p.z - startZ)
+  const tilt =
+    mode === 2
+      ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
+      : s
+  bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked)
   ms += delta * 1000 * speed
   updateSky(ms, cam)
   nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
@@ -400,11 +417,16 @@ function frame(now) {
 function visitLink() {
   const index = stopIndex(location.hash)
   const fly = location.hash === '#east-campus'
-  if (!fly && index < 0) return
+  const ride = location.hash === '#bike'
+  if (!fly && !ride && index < 0) return
   reset()
   games.stop()
   replay.stop()
-  if (fly) {
+  if (ride) {
+    dialog.close()
+    setMode(2)
+    Object.assign(p, { x: -32.5, z: 98, yaw: 0, pitch: -0.052 })
+  } else if (fly) {
     dialog.close()
     setMode(1)
     Object.assign(p, { x: 258, z: -6, yaw: 2.415, alt: 41, pitch: -0.414 })
