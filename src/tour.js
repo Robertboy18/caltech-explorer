@@ -1,7 +1,8 @@
-import { atlas } from './atlas'
+import { atlas, directory } from './atlas'
 import * as T from 'three'
 import { $, icon, dialog } from './ui'
 export function tour(points, ground, p, setMode, drawMap, buildings) {
+  const all = directory(points, buildings)
   let arrival
   const dest = new T.Vector3()
   function go(i, l = points[i]) {
@@ -21,20 +22,27 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
               : l.h > 6
                 ? 0.17
                 : -0.07
-    const target = { 22: [117.8, 23.8], 23: [-132.65, -224], 24: [176, -7.5] }[
-      i
-    ] || [l.x, l.z]
+    const target = {
+      33: [128, -217],
+      6: [-180, -79],
+      7: [-165, -277],
+      22: [117.8, 23.8],
+      23: [-132.65, -224],
+      24: [176, -7.5],
+    }[i] || [l.x, l.z]
+    if (i === 34) p.pitch = -0.102
+    if (i === 33 || i === 7 || i === 6) p.pitch = 0.21
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
-  const chips = points.map((l, i) => {
+  const chips = all.map((l, i) => {
     let a = document.createElement('button')
     a.textContent = l.name
-    a.onclick = () => go(i)
+    a.onclick = () => go(i, l)
     $('#labels').appendChild(a)
     return a
   })
   function openMap() {
-    atlas(points, buildings, go, drawMap, p)
+    atlas(all, go, drawMap, p)
   }
   let last
   function tick(cam, labels, mode, hide) {
@@ -44,10 +52,12 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
       current
     if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
       arrival = null
-    points.forEach((l, i) => {
+    all.forEach((l, i) => {
       let d = Math.hypot(p.x - l.x, p.z - l.z),
-        el = chips[i]
+        el = chips[i],
+        title = l.name.length > 34 ? l.short : l.name
       if (
+        i < points.length &&
         mode !== 1 &&
         d < closest &&
         Math.min(d, Math.hypot(p.x - l.walk[0], p.z - l.walk[1]) + 9) <
@@ -69,7 +79,7 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
       let x = ((1 + dest.x) * innerWidth) / 2,
         y = ((1 - dest.y) * innerHeight) / 2 - 44,
-        w = l.name.length * 7 + (mode === 1 ? 95 : 40)
+        w = title.length * 7 + (mode === 1 ? 95 : 40)
       if (
         dest.z > 1 ||
         dest.z < 0 ||
@@ -84,7 +94,7 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
         )
       )
         return
-      const text = l.name + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
+      const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
       boxes.push({ x, y, w })
       el.hidden = false

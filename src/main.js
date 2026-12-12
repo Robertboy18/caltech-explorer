@@ -10,10 +10,14 @@ import { build, mountains, nightLight } from './build'
 import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
-const load = (k) => fetch('./data/' + k + '.json').then((r) => r.json())
-const [data, terrain, stars] = await Promise.all(
-  ['campus', 'terrain', 'stars'].map(load),
-)
+const load = (k) => fetch('./data/' + k + '.json?v=campus39').then((r) => r.json())
+const [data, terrain, stars, relief] = await Promise.all([
+  load('campus'),
+  load('terrain'),
+  load('stars'),
+  fetch('./data/relief.bin').then((r) => r.arrayBuffer()),
+])
+terrain.relief = new Int16Array(relief)
 const canvas = $('#world')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
 renderer.shadowMap.enabled = true
@@ -166,7 +170,7 @@ function settings() {
 function credits() {
   modal(
     'Data & credits',
-    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Elevations from AWS Terrain Tiles, including USGS data.</p>
+    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
  <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,

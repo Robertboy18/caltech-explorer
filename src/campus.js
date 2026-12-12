@@ -327,6 +327,40 @@ export function details(scene, b, ground, data) {
     '#e5dac6',
     steel,
   )
+  sign(
+    134.3,
+    -213.36,
+    3.22,
+    15,
+    'WALTER & LEONORE ANNENBERG CENTER',
+    0,
+    '#383831',
+    ivory,
+    0.68,
+  )
+  sign(
+    -157.6,
+    -273.3,
+    3.41,
+    18.4,
+    'CHEN NEUROSCIENCE RESEARCH BUILDING',
+    0,
+    '#563f2d',
+    ivory,
+    0.71,
+  )
+  sign(-92, 221.96, 3.24, 12, 'CAHILL CENTER', PI, '#6d352a', ivory, 0.75)
+  sign(
+    -183,
+    -75.3,
+    3.56,
+    14,
+    'RESNICK SUSTAINABILITY CENTER',
+    0,
+    steel,
+    ivory,
+    0.7,
+  )
   sign(-59, 416.55, 4.26, 9, 'SCOTT BROWN GYM', PI)
   sign(117.8, 21.32, 3.6, 7.3, 'RED DOOR  CAFÉ', PI, '#a32016', ivory, 0.81)
   sign(176, -8.14, 3.54, 13, 'LEE F. BROWNE  DINING HALL', PI)
@@ -413,19 +447,5 @@ export function details(scene, b, ground, data) {
       }
     }
     b.cyl(x, y + 1, 92, 0.07, 1.95, '#d4f4f7')
-  }
-  for (let i = 0; i < 265; i++) {
-    let x = -45 + ((i * 3.789) % 32),
-      z = 85 + ((i * 6.183) % 14)
-    if (x < -34 || x > -31)
-      b.box(
-        x,
-        ground(x, z) + 0.065,
-        z,
-        0.24 + (i % 9) * 0.15,
-        0.016,
-        0.056,
-        '#78bec1',
-      )
   }
 }

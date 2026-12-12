@@ -109,3 +109,34 @@ test('the mall connects to Beckman north of Caltech Hall and the sports fields s
       ),
     ).toBe(true)
 })
+
+import { terrainSampler } from '../src/relief'
+import { profiles } from '../src/profiles'
+test('one-metre relief reproduces the approach to Beckman and the bridge camber', () => {
+  const buffer = readFileSync('public/data/relief.bin')
+  const relief = new Int16Array(
+    buffer.buffer,
+    buffer.byteOffset,
+    buffer.byteLength / 2,
+  )
+  expect(relief.length).toBe(1001 * 1201)
+  const height = terrainSampler({ relief })
+  expect(height(-22, -165) - height(-22, -125)).toBeGreaterThan(1)
+  const crest = height(-32.5, 92.25)
+  for (let end of [84, 100.5])
+    expect(crest - height(-32.5, end)).toBeCloseTo(0.57, 2)
+  expect(crest - height(-31, 92.25, false)).toBeGreaterThan(0.5)
+})
+test('all Facilities footprints have a facade profile and science stops match their footprint', () => {
+  for (let b of campus.buildings)
+    if (b.code) expect(profiles[b.code], b.name).toBeTruthy()
+  for (let [i, code] of [
+    [33, '016'],
+    [7, '018'],
+    [35, '017'],
+    [36, '020'],
+  ]) {
+    const b = campus.buildings.find((o) => o.code === code)
+    expect(inside(b.p, tour[i].x, tour[i].z), b.name).toBe(true)
+  }
+})

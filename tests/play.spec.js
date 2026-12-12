@@ -52,6 +52,11 @@ test('explore campus, replay earthquakes and play every challenge', async ({
   await expect(at('#card')).toContainText('AWS Center')
   await shot('aws')
   for (const [query, label, name] of [
+    ['cms', 'Annenberg Center', 'annenberg'],
+    ['chen neuroscience', 'Chen Neuroscience', 'chen'],
+    ['resnick sustainability', 'Resnick Sustainability', 'resnick'],
+    ['cahill', 'Cahill Center', 'cahill'],
+    ['pool bridge', 'Reflecting Pool Bridge', 'bridge'],
     ['red door', 'Red Door', 'red-door'],
     ['broad cafe', 'Café at Broad', 'broad'],
     ['brown cafe', 'Browne Dining', 'browne'],

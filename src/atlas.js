@@ -35,6 +35,12 @@ const names = [
   'Broad',
   'Avery Dining',
   'Innovation',
+  'Annenberg · CMS',
+  'Pool bridge',
+  'Cahill',
+  'Schlinger',
+  'Jorgensen',
+  'Beckman Institute',
 ]
 const aliases = {
   0: 'millikan library',
@@ -51,6 +57,10 @@ const aliases = {
   24: 'brown cafe browne cafe dining chandler',
   25: 'fencing',
   29: 'rose bowl track scoreboard',
+  33: 'cms computing mathematical sciences annenberg computer science information science',
+  34: 'millikan pond curved bridge',
+  7: 'chen neuroscience research building',
+  35: 'astronomy astrophysics',
 }
 const codes = [
   '032',
@@ -86,12 +96,18 @@ const codes = [
   '096',
   '',
   '010',
+  '016',
+  '',
+  '017',
+  '020',
+  '080',
+  '074',
 ]
 const groups = {
   Dining: [22, 23, 24, 31, 20],
   Sports: [10, 25, 26, 28, 29],
   Games: [10, 11, 12, 13, 19, 29],
-  Science: [3, 5, 6, 7, 8, 9, 19, 30],
+  Science: [3, 5, 6, 7, 8, 9, 19, 30, 33, 35, 36, 37, 38],
 }
 const norm = (s) =>
   s
@@ -99,7 +115,7 @@ const norm = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
-export function atlas(points, buildings, go, drawMap, p) {
+export function directory(points, buildings) {
   const list = points.map((l, i) => ({
     ...l,
     i,
@@ -108,13 +124,7 @@ export function atlas(points, buildings, go, drawMap, p) {
   }))
   const seen = new Set()
   for (const b of buildings) {
-    if (
-      !b.code ||
-      !b.name ||
-      codes.includes(b.code) ||
-      seen.has(b.name) ||
-      /^27[0-9]$/.test(b.code)
-    )
+    if (!b.code || !b.name || codes.includes(b.code) || seen.has(b.name))
       continue
     seen.add(b.name)
     const [a, t, c, d] = b.bounds,
@@ -150,6 +160,9 @@ export function atlas(points, buildings, go, drawMap, p) {
         short: b.name.split(' | ')[0].slice(0, 21),
       })
   }
+  return list
+}
+export function atlas(list, go, drawMap, p) {
   let x = 25,
     z = 50,
     r = 545,
@@ -212,8 +225,8 @@ export function atlas(points, buildings, go, drawMap, p) {
     if (hover) pin(hover)
     if (category === 'All' && !search.value) {
       for (let i of [
-        1, 0, 10, 22, 23, 24, 25, 3, 5, 29, 28, 4, 7, 6, 18, 27, 11, 20, 19, 26,
-        32, 9, 8, 30, 2,
+        1, 0, 10, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 6, 18, 27, 11, 20,
+        19, 26, 32, 9, 8, 30, 2,
       ])
         pin(list[i])
       if (r < 300) matches.forEach(pin)

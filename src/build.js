@@ -1,8 +1,12 @@
-import { haze, soil, sprays } from './detail'
+import { glazing, reflects } from './glazing'
+import { profiles } from './profiles'
+import { facadeBay } from './facades'
+import { terrainSampler, groundMesh, pools } from './relief'
+import { haze, soil, sprays, palm } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
-import { bounds, occupied, sample } from './geo'
+import { bounds, occupied } from './geo'
 const tau = Math.PI * 2,
   S = Math.sin,
   C = Math.cos
@@ -34,6 +38,7 @@ architecture.onBeforeCompile = (shader) => {
       '#include <opaque_fragment>',
       'outgoingLight+=lamps*glow*vec3(1.,.60,.22);\n#include <opaque_fragment>',
     )
+  glazing(shader)
 }
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
@@ -46,7 +51,9 @@ class Batch {
   p = []
   c = []
   lamps = []
+  panes = []
   vertex(x, y, z, c, m = 1) {
+    this.panes.push(reflects(c))
     col.set(c)
     this.p.push(x, y, z)
     this.c.push(col.r * m, col.g * m, col.b * m)
@@ -88,6 +95,7 @@ class Batch {
     if (lit) {
       let a = new Float32Array(this.p.length / 3)
       for (let i of this.lamps) a.fill(0.84, i, i + 6)
+      g.setAttribute('glazing', new T.Uint8BufferAttribute(this.panes, 1))
       g.setAttribute('lamp', new T.BufferAttribute(a, 1))
     }
     g.computeVertexNormals()
@@ -107,26 +115,17 @@ function structure(b, o, ground) {
   } = o
   if (landmark(b, o)) return
   const core = l > -335 && r < 360 && t > -385 && d < 510
-  const modern =
-    /Resnick|Ginsburg|AWS|Chen |Annenberg|Cahill|Broad |Hameetman|Schlinger|Watson|Bechtel/.test(
-      name,
-    )
-  const spanish =
-    /House|Athenaeum|Dabney|Arms |Kerckhoff|Spalding|Bridge |Linde Hall|Parsons|Guggenheim|Church|Gates|Crellin|Alles/.test(
-      name,
-    )
-  const terra = o.code === '052' || spanish || (!core && rnd() < 0.34)
-  const wall = modern
-    ? '#a4bac1'
-    : pick(['#edcba4', '#ffdfbc', '#f5ddbf', '#eee4d0', '#ffdaaa', '#e8bd91'])
-  const roof = terra
-    ? pick(['#b55333', '#c5623f', '#ce6945', '#ac492d'])
-    : pick(['#d9cabc', '#ded5c7', '#cfc6b7'])
-  const trim = modern
-    ? /Ginsburg|Resnick/.test(name)
-      ? '#dc9b57'
-      : '#e8e0ce'
-    : '#ffedcf'
+  const profile = profiles[o.code]
+  const terra = profile?.pitched ?? rnd() < 0.38
+  const wall =
+    profile?.wall ||
+    pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
+  const roof =
+    profile?.roof ||
+    (terra
+      ? pick(['#8f5240', '#965737', '#77564b'])
+      : pick(['#aeabb0', '#b5ad98', '#7e7365']))
+  const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
   const rings = [p, ...holes],
@@ -210,75 +209,22 @@ function structure(b, o, ground) {
         }
         if (core) box(len / 2, h, len + 0.6, 0.24, 0.3, 0.62, '#954527')
       }
-      if (len < 3) return
-      let n = Math.floor(len / (modern ? 2.65 : 3.55)) || 1,
+      if (facadeBay(b, o, len, plane, box, pos, rnd) || len < 3) return
+      // Surrounding Pasadena blocks use simpler geometry at street scale.
+      const n = Math.max(1, Math.floor(len / 3.75)),
         w = len / n
-      for (let j = 0; j < floors; j++) {
-        let base = j * fh
-        if (modern || /Baxter|Thomas/.test(name)) {
+      for (let j = 0; j < floors; j++)
+        for (let i = 0; i < n; i++) {
           plane(
-            0,
-            base + 0.33,
-            len,
-            fh - 0.79,
-            0.05,
-            modern ? '#437283' : '#455263',
+            w * (i + 0.2),
+            j * fh + fh * 0.24,
+            w * 0.58,
+            fh * 0.52,
+            0.08,
+            '#415c6b',
           )
-          box(len / 2, base + 0.32, len, 0.38, 0.16, 0.91, trim)
+          plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
-        for (let k = 0; k < n; k++) {
-          const u = w * (k + 0.5),
-            door = core && j === 0 && k === Math.floor(n / 2) && n >= 4
-          let W = modern ? w - 0.14 : w * 0.56,
-            H = door ? fh * 0.88 : fh * 0.57,
-            Y = door ? 0.02 : base + fh * 0.21
-          plane(
-            u - W / 2,
-            Y,
-            W,
-            H,
-            0.105,
-            door
-              ? '#69422c'
-              : pick(['#466875', '#4e7783', '#415c6b', '#527483']),
-            0.62,
-          )
-          if (!core) continue
-          plane(u - W / 2, Y + H * 0.76, W, H * 0.24, 0.123, '#344754')
-          plane(u - 0.05, Y, 0.1, H, 0.145, modern ? '#cedfdf' : '#bdac93')
-          if (spanish && j === 0 && n > 2) {
-            for (let q = 0; q < 8; q++) {
-              let a = (Math.PI * q) / 8,
-                A = (Math.PI * (q + 1)) / 8
-              const arc = (g, r) =>
-                pos(u + C(g) * r, Y + H - 0.3 + S(g) * r, 0.16)
-              b.quad(
-                arc(a, W / 2),
-                arc(A, W / 2),
-                arc(A, W / 2 + 0.22),
-                arc(a, W / 2 + 0.22),
-                trim,
-              )
-              b.quad(
-                arc(a, W / 2),
-                arc(A, W / 2),
-                pos(u, Y + H - 0.3, 0.15),
-                pos(u, Y + H - 0.3, 0.15),
-                '#354553',
-              )
-            }
-          }
-          if (!modern) box(u, Y, W + 0.28, 0.15, 0.17, 0.29, trim)
-        }
-      }
-      if (core && (modern || /Baxter|Thomas|Beckman|Fairchild/.test(name))) {
-        for (let j = 0; j <= n; j++)
-          box(j * w, h / 2, 0.24, h, 0.31, 0.66, trim)
-        if (/Thomas|Baxter/.test(name))
-          for (let j = 0; j < n; j += 2)
-            box(j * w, 1.95, 0.65, 4, 1.7, 0.62, trim)
-        if (/Thomas|Baxter/.test(name)) box(len / 2, 4, len, 0.38, 1, 2.7, trim)
-      }
     })
   if (core && !terra && r - l > 12 && d - t > 12) {
     for (let i = 0; i < 4; i++) {
@@ -335,13 +281,17 @@ function landscape(scene, data, ground) {
     disk(x, z, size * 0.39, '#22302120')
     disk(x, z, size * 0.25, '#34332827')
   }
-  for (let [x, z, palm] of data.trees) plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
+  for (let [x, z, palm] of data.trees)
+    if (!(x > -118 && x < -58 && z > 199 && z < 222))
+      plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
   for (let i = 0; i < 4800; i++) {
     let x = rnd() * 1150 - 540,
       z = rnd() * 1120 - 620
     if (
       (z > 186 && z < 219 && x > -18 && x < 31) ||
       (z > -301 && z < -270 && x > 228 && x < 292) ||
+      (x > -130 && x < -57 && z > 196 && z < 222) ||
+      (x > -124 && x < -78 && z > -28 && z < -8) ||
       (x > 106 && x < 139 && z > 5 && z < 35) ||
       (x > 154 && x < 199 && z > -30 && z < 0) ||
       occupied(data.buildings, x, z) ||
@@ -359,7 +309,7 @@ function landscape(scene, data, ground) {
     if (color[1] <= color[0] || color[2] > 169) continue
     plant(x, z, rnd() < 0.09 ? 1 : rnd() < 0.078 ? 2 : 0, 4 + rnd() * 9)
   }
-  for (let x = 119; x < 298; x += 10)
+  for (let x = 122; x < 298; x += 10)
     for (let z of [87, 99]) plant(x, z, 3, 5 + rnd() * 2)
   for (let z = -130; z <= -28; z += 11)
     for (let x of [-37, -7]) plant(x, z, 0, 7 + rnd() * 3)
@@ -387,14 +337,18 @@ function landscape(scene, data, ground) {
   for (let x of [-169, -143, -120]) plant(x, 447, 1, 14)
   for (let z = -125; z < -32; z += 3.5)
     for (let x of [-39, -6]) plant(x, z, 0, 2.8)
+  for (let x of [108, 119, 125, 143, 150, 154])
+    plant(x, -211, 0, 2.6 + Math.abs(S(x)) * 2.4)
+  for (let x = -209; x < -140; x += 3)
+    if (x < -177 || x > -148) plant(x, -272, 0, 2.1 + Math.abs(S(x)) * 1.6)
+  for (let z of [81, 104])
+    for (let x = -99; x < -9; x += 2.8)
+      if (Math.abs(x + 32) > 5 && (x < -51 || (z === 81 && x < -39)))
+        plant(x, z, 3, 1.45 + 0.42 * Math.cos(x))
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
-  const g = new T.PlaneGeometry(2000, 2000, 175, 175)
-  g.rotateX(-Math.PI / 2)
-  const a = g.attributes.position
-  for (let i = 0; i < a.count; i++) a.setY(i, ground(a.getX(i), a.getZ(i)))
-  g.computeVertexNormals()
+  const g = groundMesh(ground)
   const m = new T.Mesh(g, soil(texture, rnd))
   m.receiveShadow = true
   scene.add(m)
@@ -403,38 +357,24 @@ function landscape(scene, data, ground) {
     let b = new Batch()
     if (k === 1) {
       b.shape(
-        new T.CylinderGeometry(0.012, 0.024, 1, 7),
+        new T.CylinderGeometry(0.011, 0.018, 1, 9),
         0,
         0.5,
         0,
         1,
         1,
         1,
-        '#996b47',
+        '#80634a',
       )
-      for (let i = 0; i < 13; i++) {
-        let t = i * 2.4,
-          r = 0.18 + rnd() * 0.13,
-          y = 1.03 + rnd() * 0.09
-        const pt = (u, h, w) => [S(t) * u + C(t) * w, h, C(t) * u - S(t) * w]
-        const green = pick(['#5b922c', '#718e29', '#447b35', '#79a734'])
-        for (let j = -1; j < 2; j += 2) {
-          b.quad(
-            pt(0, 1, 0),
-            pt(0.55 * r, y, 0),
-            pt(0.6 * r, y - 0.034, j * 0.047),
-            pt(0, 1, 0),
-            green,
-          )
-          b.quad(
-            pt(0.55 * r, y, 0),
-            pt(r, y - 0.13, 0),
-            pt(r * 0.82, y - 0.11, j * 0.026),
-            pt(0.6 * r, y - 0.034, j * 0.047),
-            green,
-          )
-        }
-      }
+      for (let n = 0; n < 7; n++)
+        b.cyl(
+          0,
+          0.92 + n * 0.011,
+          0,
+          0.018 + (0.011 * n) / 7,
+          0.013,
+          n % 2 ? '#725337' : '#886342',
+        )
     } else {
       b.shape(
         new T.CylinderGeometry(0.014, 0.029, 0.65, 6),
@@ -461,15 +401,15 @@ function landscape(scene, data, ground) {
           u * S(t),
           i === 5 ? 0.84 : 0.58 + rnd() * 0.14,
           u * C(t),
-          0.184,
-          0.18,
-          0.184,
+          0.143,
+          0.158,
+          0.143,
           color,
           t,
         )
       }
     }
-    const canopy = k === 1 ? null : sprays(k, rnd)
+    const canopy = k === 1 ? palm(rnd) : sprays(k, rnd)
     let mesh = b.mesh(),
       groups = {}
     for (let [x, z, type, h] of trees)
@@ -500,20 +440,28 @@ function landscape(scene, data, ground) {
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
         leaves.receiveShadow = true
+        leaves.castShadow = k === 1
         scene.add(leaves)
       }
     }
   }
 }
 export function build(scene, data, terrain) {
-  const ground = (x, z) =>
-    sample(terrain.near, x, z) - sample(terrain.near, 0, 0)
+  const ground = terrainSampler(terrain)
   const chunks = {}
   for (let o of data.buildings) {
     let [l, t, r, d] = (o.bounds = bounds(o.p)),
       x = (l + r) / 2,
       z = (t + d) / 2
     o.base = ground(x, z)
+    if (o.code === '018') o.base = ground(-176, -275) - 0.32
+    if (o.code === '032') o.base = ground(-45, 92)
+    if (o.code === '003') o.base = ground(-185, 407)
+    if (o.code === '051') o.base = ground(118, 24)
+    if (o.code === '019') o.base = ground(-183, -78)
+    if (o.code === '020') o.base = ground(-104, -28)
+    if (o.code === '016') o.base = ground(133, -217)
+    if (o.code === '036') o.base = ground(9, 185)
     o.top =
       o.base +
       (/Beckman Auditorium/.test(o.name)
@@ -529,6 +477,7 @@ export function build(scene, data, terrain) {
   landscape(scene, data, ground)
   let decor = new Batch()
   details(scene, decor, ground, data)
+  pools(scene, decor, ground)
   for (let [p, k, name] of data.areas)
     if (name === 'Turtle Pond') {
       for (let [x, z] of p)

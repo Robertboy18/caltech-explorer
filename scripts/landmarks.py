@@ -70,16 +70,16 @@ add(
     -187,
     -92,
     17,
-    [-166, -48],
+    [-170, -53],
     613,
     "Caltech brought teaching labs and interdisciplinary sustainability research together here. Among its facilities are centers for remote sensing and solar science.",
 )
 add(
     "Chen Neuroscience",
     -178,
-    -311,
+    -293,
     17,
-    [-162, -268],
+    [-153, -258],
     576,
     "The Chen Institute moved here on November 2, 2020. The building combines research labs with a teaching lab and a 150-seat lecture hall.",
 )
@@ -307,5 +307,59 @@ add(
     [32, -459],
     "https://fpdc.caltech.edu/capital-projects/current-projects/caltech-innovation-center",
     "Caltech lists a project at 1364 East Green Street. The planning page describes a design phase, so the model shows the existing footprint.",
+)
+add(
+    "Annenberg Center · CMS",
+    133,
+    -230,
+    13,
+    [113, -201],
+    292,
+    "Annenberg Center for Information Science and Technology opened in 2009. Its 78-seat auditorium is on the first floor.",
+)
+add(
+    "Reflecting Pool Bridge",
+    -32.5,
+    92,
+    1,
+    [-26, 103],
+    "https://www.usgs.gov/3d-elevation-program",
+    "A curved footbridge divides the reflecting pool beside Caltech Hall. The USGS elevation profile rises about half a meter from the ends to the center.",
+)
+add(
+    "Cahill Center",
+    -87,
+    237,
+    13,
+    [-120, 202],
+    290,
+    "The Cahill Center brings astronomy and astrophysics researchers together. It includes 100,000 square feet of offices, labs and shared spaces.",
+)
+add(
+    "Schlinger Laboratory",
+    -101,
+    -48,
+    16,
+    [-108, -13],
+    289,
+    "Schlinger houses labs and offices for chemistry and chemical engineering. Its design earned LEED Gold certification.",
+)
+add(
+    "Jorgensen Laboratory",
+    132,
+    -52,
+    12,
+    [126, -17],
+    340,
+    "Jorgensen underwent a major renovation in 2012. The project earned LEED Platinum certification.",
+)
+add(
+    "Beckman Institute",
+    -130,
+    -165,
+    16,
+    [-87, -151],
+    300,
+    "The institute was designed for research across chemistry and biology. It also houses the Caltech Science Museum.",
 )
 save("landmarks", points)

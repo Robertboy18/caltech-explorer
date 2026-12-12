@@ -3,3 +3,5 @@ scipy
 Pillow
 shapely>=2
 obspy>=1.5
+rasterio
+pyproj

@@ -125,3 +125,67 @@ export function sprays(k, random) {
   geometry.computeVertexNormals()
   return { geometry, material }
 }
+
+// Each curved frond is a ribbed strip with a procedural, cut-out leaflet texture.
+export function palm(random) {
+  const a = document.createElement('canvas')
+  a.width = 128
+  a.height = 256
+  const ctx = a.getContext('2d')
+  ctx.fillStyle = '#7a843c'
+  ctx.fillRect(61, 0, 6, 256)
+  for (let s of [-1, 1])
+    for (let i = 0; i < 56; i++) {
+      let y = i * 4.4,
+        r = 8 + Math.sin((i / 56) * Math.PI) ** 0.55 * (42 + random() * 12)
+      ctx.fillStyle = ['#54692c', '#71853c', '#425d2a', '#637c36', '#3e652f'][
+        i % 5
+      ]
+      ctx.beginPath()
+      ctx.moveTo(64, 256 - y)
+      ctx.lineTo(64 + s * r, 256 - y - 17)
+      ctx.lineTo(64 + s * r * 0.72, 256 - y - 16)
+      ctx.lineTo(64, 249 - y)
+      ctx.fill()
+    }
+  const map = new T.CanvasTexture(a)
+  map.colorSpace = T.SRGBColorSpace
+  const material = new T.MeshLambertMaterial({
+    map,
+    alphaTest: 0.29,
+    side: T.DoubleSide,
+  })
+  material.onBeforeCompile = haze
+  const pos = [],
+    uv = []
+  for (let i = 0; i < 23; i++) {
+    const t = i * 2.4,
+      r = 0.14 + random() * 0.105,
+      up = 0.07 + (i % 6) * 0.04,
+      d = 0.28 + random() * 0.15
+    for (let j = 0; j < 6; j++) {
+      for (let [x, y] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        const q = (j + y) / 6,
+          w = (x - 0.5) * 0.096
+        pos.push(
+          Math.sin(t) * r * q + Math.cos(t) * w,
+          1 + q * (up * 2 - d * q),
+          Math.cos(t) * r * q - Math.sin(t) * w,
+        )
+        uv.push(x, q)
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.computeVertexNormals()
+  return { geometry, material }
+}

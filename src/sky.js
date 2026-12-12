@@ -20,13 +20,13 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 r=normalize(ray);float h=max(0.,r.y),s=max(dot(r,sol),0.);
- vec3 c=mix(vec3(.83,.93,1.),vec3(.16,.56,.92),pow(min(1.,h*1.85),.55));
+ vec3 c=mix(vec3(.83,.93,1.),vec3(.22,.49,.76),pow(min(1.,h*1.31),.74));
  c=mix(mix(vec3(.115,.17,.31),vec3(.025,.042,.126),min(1.,h*1.8)),c,day);
  c=mix(c,vec3(1.,.52,.29),dusk*exp(-4.*h)*(.48+.48*s));
  if(h>.01){
- vec2 p=r.xz/(h+.015)*vec2(.9,2.6);
+ vec2 p=r.xz/(h+.015)*vec2(1.6,1.7);
  float f=.54*noise(p)+.26*noise(p*2.2)+.14*noise(p*4.9)+.06*noise(p*11.);
- c=mix(c,mix(vec3(.24,.3,.4),vec3(1.,.98,.93),day),smoothstep(.54,.76,f)*.78*smoothstep(.02,.18,h));}
+ c=mix(c,mix(vec3(.24,.3,.4),vec3(1.,.98,.93),day),smoothstep(.53,.79,f)*.47*smoothstep(.02,.18,h));}
  c+=vec3(1.,.79,.45)*pow(s,38.)*.42+vec3(1.)*smoothstep(.9996,.99982,s);
  vec3 m=(r-moon)/.023;float d=length(m);
  if(d<1.){vec3 n=normalize(m-moon*sqrt(1.-d*d));c=mix(c,vec3(1.,.98,.84),smoothstep(-.05,.05,dot(n,sol)));}
