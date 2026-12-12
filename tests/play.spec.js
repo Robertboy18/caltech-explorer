@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
-test('explore campus, replay earthquakes and play every challenge', async ({
-  page,
-}, info) => {
+
+function monitor(page) {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => {
@@ -14,6 +13,40 @@ test('explore campus, replay earthquakes and play every challenge', async ({
     )
       errors.push('External request ' + r.url())
   })
+  return errors
+}
+
+test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
+  const errors = monitor(page)
+  await page.goto('/#bridge')
+  await page.locator('#settings').click()
+  await page.locator('#quality').click()
+  await page.keyboard.press('Escape')
+  const activity = page.locator('#activity')
+  async function play() {
+    await page.locator('#quakes').click()
+    await page.locator('.event').first().click()
+    await expect(activity).toContainText('CI.PAS')
+  }
+
+  // The recording ends after 40 s of wall time. Check Stop first, then
+  // capture a separate replay so slow screenshot encoding cannot race it.
+  await play()
+  await page
+    .getByRole('button', { name: 'Stop replay' })
+    .click({ timeout: 25000 })
+  await expect(activity).toBeEmpty()
+  await play()
+  const gain = activity.locator('output')
+  const original = await gain.innerText()
+  await page.locator('#amp').press('ArrowRight')
+  await expect(gain).not.toHaveText(original)
+  await page.screenshot({ path: info.outputPath('quake.png') })
+  expect(errors).toEqual([])
+})
+
+test('explore campus and play every challenge', async ({ page }, info) => {
+  const errors = monitor(page)
   const at = (s) => page.locator(s),
     click = (s) => at(s).click(),
     key = (k) => page.keyboard.press(k)
@@ -116,12 +149,6 @@ test('explore campus, replay earthquakes and play every challenge', async ({
   await page.getByText('Afternoon', { exact: true }).click()
   await click('#settings')
   await click('#home')
-  await click('#quakes')
-  await at('.event').first().click()
-  await expect(at('#activity')).toContainText('CI.PAS')
-  await at('#amp').press('ArrowRight')
-  await shot('quake')
-  await click('#stop')
   await game(0)
   await click('#start')
   await page.keyboard.down('w')
