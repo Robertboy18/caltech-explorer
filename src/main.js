@@ -54,12 +54,12 @@ let ms = afternoon(Date.now()),
   speed = 1,
   mode = 1,
   labels = true
-const p = { x: -6, z: 162, yaw: -0.24, pitch: -0.256, alt: 39 }
+const p = { x: 66, z: 198, yaw: -0.55, pitch: -0.44, alt: 82 }
 const keys = {},
   touch = [0, 0]
 const blocked = (x, z, y) =>
   Math.abs(x) > 495 ||
-  z > 530 ||
+  z > 561 ||
   z < -575 ||
   occupied(data.buildings, x, z, y) ||
   (!y &&
@@ -72,7 +72,7 @@ const blocked = (x, z, y) =>
 function setMode(m) {
   mode = m
   if (m !== 1) {
-    if (p.x === -6 && p.z === 162) {
+    if (p.x === 66 && p.z === 198) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
     if (blocked(p.x, p.z))
@@ -92,8 +92,8 @@ function setMode(m) {
       }
     p.pitch = 0.17
   } else {
-    p.alt = 39
-    p.pitch = -0.256
+    p.alt = p.x === 66 && p.z === 198 ? 82 : 39
+    p.pitch = p.alt === 82 ? -0.44 : -0.256
   }
   document
     .querySelectorAll('.mode')
@@ -101,7 +101,7 @@ function setMode(m) {
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
-  Object.assign(p, { x: -6, z: 162, yaw: -0.24 })
+  Object.assign(p, { x: 66, z: 198, yaw: -0.55 })
   setMode(1)
   dialog.close()
 }
@@ -152,7 +152,7 @@ function settings() {
 function credits() {
   modal(
     'Data & credits',
-    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s campus map. Elevations from AWS Terrain Tiles, including USGS data.</p>
+    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Elevations from AWS Terrain Tiles, including USGS data.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
  <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,

@@ -1,3 +1,4 @@
+import { surfaces } from './surfaces'
 import './ui.css'
 import '@fontsource-variable/manrope'
 const paths = {
@@ -24,6 +25,7 @@ export const icon = (k) =>
 export const $ = (q) => document.querySelector(q)
 export const dialog = $('dialog')
 export function modal(name, html, k = 'pin') {
+  if (document.pointerLockElement) document.exitPointerLock()
   dialog.innerHTML = `<header>${icon(k)}<h2>${name}</h2><button aria-label="Close" id="close">${icon('close')}</button></header>${html}`
   $('#close').onclick = () => dialog.close()
   if (!dialog.open) dialog.showModal()
@@ -69,9 +71,18 @@ export function drawMap(data) {
     path(p, k === 'water' ? '#62b6dc' : k === 'lot' ? '#c5c0af' : '#a4c68b')
   for (let [p, w] of data.paths)
     path(p, w >= 6 ? '#fffbeb' : '#fff9e0', w + 1.4)
+  surfaces(c, data, true)
   for (let b of data.buildings) {
-    path(b.p, '#958c80', 2)
-    path(b.p, '#efe4cb')
+    c.beginPath()
+    for (let ring of [b.p, ...b.holes]) {
+      ring.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)))
+      c.closePath()
+    }
+    c.fillStyle = b.code ? '#f8efdd' : '#dad5c4'
+    c.fill('evenodd')
+    c.strokeStyle = b.code ? '#9c9285' : '#b9b3a9'
+    c.lineWidth = 0.85
+    c.stroke()
   }
   return (target, p, r, x = p.x, z = p.z) => {
     let ctx = target.getContext('2d'),

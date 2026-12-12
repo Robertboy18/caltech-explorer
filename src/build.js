@@ -1,3 +1,5 @@
+import { surfaces } from './surfaces'
+import { landmark, details } from './campus'
 import * as T from 'three'
 import { bounds, occupied, sample } from './geo'
 const tau = Math.PI * 2,
@@ -91,98 +93,6 @@ class Batch {
     return m
   }
 }
-function hall(b, y) {
-  const x = -77.5,
-    z = 92
-  b.cyl(-53, y + 2.3, z, 7.4, 5, '#efdaca')
-  b.cyl(-53, y + 4.9, z, 7.8, 0.4, '#fff4d8')
-  b.box(-62, y + 2, z, 12, 4, 5, '#b59077')
-  b.box(x, y + 18, z, 21.8, 38, 21, '#c4a790')
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * tau) / 4
-    function panel(u, Y, w, h, depth, color, t) {
-      b.box(
-        x + C(angle) * u + S(angle) * t,
-        y + Y,
-        z + C(angle) * t - S(angle) * u,
-        w,
-        h,
-        depth,
-        color,
-        angle,
-      )
-    }
-    panel(0, 19, 21.9, 35, 1, '#fff0cc', 10.75)
-    for (let j = 0; j < 9; j++) {
-      panel(0, 2.5 + j * 3.86, 19.5, 2.37, 0.25, '#354654', 11.3)
-      panel(0, 2.2 + j * 3.86, 19.5, 1.5, 0.28, '#66889a', 11.34)
-      panel(0, 1.2 + j * 3.86, 20, 0.35, 0.7, '#ffebce', 11.6)
-    }
-    for (let j = 0; j < 9; j++)
-      for (let k = -6; k < 6; k++) {
-        if ((j * 7 + k * 5 + i) % 4 === 1) {
-          const p = (u, v) => [
-            x + C(angle) * u + S(angle) * 11.51,
-            y + v,
-            z + C(angle) * 11.51 - S(angle) * u,
-          ]
-          const u = k * 1.61,
-            v = 1.54 + j * 3.86
-          b.lamps.push(b.p.length / 3)
-          b.quad(
-            p(u, v),
-            p(u + 1.61, v),
-            p(u + 1.61, v + 1.41),
-            p(u, v + 1.41),
-            '#66889a',
-          )
-        }
-      }
-    for (let j = -6; j <= 6; j++)
-      panel(j * 1.61, 19, 0.43, 36, 1, '#fff5db', 11.67)
-    for (let u of [-10.6, 10.6])
-      panel(u, 18.6, 1.65, 37.4, 1.35, '#ead4b3', 11.6)
-  }
-  b.box(x, y + 37, z, 24, 0.85, 24, '#ffedcc')
-  b.box(x, y + 38, z, 18, 1.3, 16, '#beaf9a')
-  b.box(x, y + 39, z, 7, 1.6, 11, '#fff3d7')
-  b.cyl(x, y + 42, z, 0.13, 7, '#e1dfda')
-}
-function beckman(b, y) {
-  const x = -22.5,
-    z = -165
-  b.cyl(x, y, z, 25, 1, '#d1bbac')
-  b.cyl(x, y + 6, z, 19.6, 12, '#884f38')
-  b.cyl(x, y + 2, z, 19.9, 4, '#49626a')
-  for (let i = 0; i < 48; i++) {
-    const t = (i * tau) / 48
-    b.box(x + S(t) * 21.7, y + 6, z + C(t) * 21.7, 0.55, 12, 2.8, '#fff0d6', t)
-    b.box(
-      x + S(t) * 21.7,
-      y + 11,
-      z + C(t) * 21.7,
-      1.9,
-      1.9,
-      3,
-      '#fff5dd',
-      t,
-      Math.PI / 4,
-    )
-  }
-  b.cyl(x, y + 12, z, 23.7, 0.9, '#fff7e6')
-  b.shape(
-    new T.CylinderGeometry(7, 23.8, 4, 48),
-    x,
-    y + 14.2,
-    z,
-    1,
-    1,
-    1,
-    '#fff1cc',
-  )
-  b.cyl(x, y + 16.4, z, 7, 0.65, '#fff9eb')
-  b.cyl(x, y + 16.9, z, 5.6, 0.65, '#bd9471')
-}
 function structure(b, o, ground) {
   const {
     p,
@@ -192,14 +102,7 @@ function structure(b, o, ground) {
     base: y,
     bounds: [l, t, r, d],
   } = o
-  if (name === 'Caltech Hall') {
-    hall(b, y)
-    return
-  }
-  if (name === 'Beckman Auditorium') {
-    beckman(b, y)
-    return
-  }
+  if (landmark(b, o)) return
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const modern =
     /Resnick|Ginsburg|AWS|Chen |Annenberg|Cahill|Broad |Hameetman|Schlinger|Watson|Bechtel/.test(
@@ -209,7 +112,7 @@ function structure(b, o, ground) {
     /House|Athenaeum|Dabney|Arms |Kerckhoff|Spalding|Bridge |Linde Hall|Parsons|Guggenheim|Church|Gates|Crellin|Alles/.test(
       name,
     )
-  const terra = spanish || (!core && rnd() < 0.34)
+  const terra = o.code === '052' || spanish || (!core && rnd() < 0.34)
   const wall = modern
     ? '#a4bac1'
     : pick(['#edcba4', '#ffdfbc', '#f5ddbf', '#eee4d0', '#ffdaaa', '#e8bd91'])
@@ -261,6 +164,7 @@ function structure(b, o, ground) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
       plane(0, -4, len, h + 4, 0, wall, 0.52)
+      if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (core) box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
       if (terra && len > 5) {
@@ -296,7 +200,7 @@ function structure(b, o, ground) {
         w = len / n
       for (let j = 0; j < floors; j++) {
         let base = j * fh
-        if (modern || name === 'Baxter Lecture Hall' || name === 'Thomas') {
+        if (modern || /Baxter|Thomas/.test(name)) {
           plane(
             0,
             base + 0.33,
@@ -406,48 +310,9 @@ function landscape(scene, data, ground) {
   ctx.setLineDash([4, 5])
   for (let [p, w] of data.paths) if (w >= 9) line(p, '#ffe6aa', 0.38)
   ctx.setLineDash([])
-  for (let i = 0; i < 4; i++)
-    line(
-      [
-        [-41 + i * 12, -140],
-        [-41 + i * 12, -28],
-      ],
-      '#f8dbb6',
-      3,
-    )
-  line(
-    [
-      [-22, -145],
-      [-22, 0],
-    ],
-    '#f6e2c5',
-    4,
-  )
-  line(
-    [
-      [-22, -142],
-      [-22, -36],
-    ],
-    '#8db653',
-    26,
-  )
-  for (let z of [80, 104])
-    line(
-      [
-        [-99, z],
-        [-11, z],
-      ],
-      '#f7d8ae',
-      5,
-    )
-  line(
-    [
-      [32, 92],
-      [297, 94],
-    ],
-    '#e3ad7d',
-    5,
-  )
+  surfaces(ctx, data)
+  for (let i = 0; i < 42000; i++)
+    disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   for (let { p } of data.buildings) line(p, '#43392444', 3)
   const trees = []
   function plant(x, z, k, size) {
@@ -456,16 +321,18 @@ function landscape(scene, data, ground) {
     disk(x, z, size * 0.25, '#34332827')
   }
   for (let [x, z, palm] of data.trees) plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
-  for (let i = 0; i < 2350; i++) {
+  for (let i = 0; i < 4800; i++) {
     let x = rnd() * 1150 - 540,
       z = rnd() * 1120 - 620
     if (
       (z > 186 && z < 219 && x > -18 && x < 31) ||
       (z > -301 && z < -270 && x > 228 && x < 292) ||
+      (x > 106 && x < 139 && z > 5 && z < 35) ||
+      (x > 154 && x < 199 && z > -30 && z < 0) ||
       occupied(data.buildings, x, z) ||
       (Math.abs(x + 22) < 20 && z < 0 && z > -195) ||
       (z > 78 && z < 105 && x > -100 && x < 297) ||
-      (z > 345 && x > -164 && x < 70)
+      (z > 260 && x > -205 && x < 20)
     )
       continue
     let color = ctx.getImageData(
@@ -628,29 +495,7 @@ export function build(scene, data, terrain) {
   for (let b of Object.values(chunks)) scene.add(b.mesh(true))
   landscape(scene, data, ground)
   let decor = new Batch()
-  for (let x of [-43, -23]) {
-    for (let i = 0; i < 95; i++) {
-      let t = i * 2.4,
-        r = (1.5 * i) / 95,
-        u = x + r * S(t),
-        v = 92 + r * C(t)
-      decor.shape(
-        ball,
-        u,
-        ground(u, v) + 3 * (1 - (r * r) / 2.25) + 0.25,
-        v,
-        0.1,
-        0.25,
-        0.1,
-        '#daffff',
-      )
-    }
-  }
-  for (let i = 0; i < 170; i++) {
-    let x = -45 + rnd() * 31,
-      z = 85 + rnd() * 13
-    decor.box(x, ground(x, z) + 0.085, z, rnd() * 1.7, 0.025, 0.12, '#91e4df')
-  }
+  details(scene, decor, ground, data)
   for (let [p, k, name] of data.areas)
     if (name === 'Turtle Pond') {
       for (let [x, z] of p)
@@ -676,52 +521,6 @@ export function build(scene, data, terrain) {
     const y = ground(x, z) + 0.21
     decor.shape(ball, x, y, z, 0.29, 0.16, 0.36, '#466b32')
     decor.shape(ball, x, y, z + 0.33, 0.11, 0.11, 0.15, '#8ba63f')
-  }
-  for (let [x, z, width, h, title] of [
-    [14, 188.7, 19, 4.1, 'GINSBURG CENTER  /  QUANTUM PRECISION MEASUREMENT'],
-    [262, -300.5, 27, 5.1, 'AWS CENTER FOR QUANTUM COMPUTING'],
-    [70, 79.1, 23, 4.3, 'GATES–THOMAS LABORATORY'],
-    [12, -34.2, 14, 4, 'BAXTER HALL'],
-    [-202, 452.7, 19, 4.3, 'BRAUN ATHLETIC CENTER'],
-  ]) {
-    const y = ground(x, z)
-    decor.box(x, y + h, z, width, 1.24, 0.65, '#22425b')
-    decor.box(x, y + h - 0.64, z, width, 0.09, 0.68, '#fa7228')
-    let a = document.createElement('canvas')
-    a.width = 1536
-    a.height = 96
-    let ctx = a.getContext('2d')
-    ctx.fillStyle = 'white'
-    ctx.textAlign = 'center'
-    ctx.font = 'bold 57px sans-serif'
-    ctx.fillText(title, 768, 68, 1460)
-    let m = new T.Mesh(
-      new T.PlaneGeometry(width, 1.2),
-      new T.MeshBasicMaterial({
-        map: new T.CanvasTexture(a),
-        transparent: true,
-      }),
-    )
-    m.position.set(x, y + h, z + 0.34)
-    scene.add(m)
-  }
-  for (let [x, z, w] of [
-    [14, 188.7, 19],
-    [262, -300.5, 27],
-  ]) {
-    let y = ground(x, z)
-    decor.box(x, y + 3.35, z + 1, w, 0.3, 3, '#f0c793')
-    for (let j = -1; j <= 1; j += 2)
-      decor.box(
-        x + j * (w / 2 - 0.35),
-        y + 1.6,
-        z + 1.8,
-        0.43,
-        4,
-        0.45,
-        '#f0c793',
-      )
-    decor.box(x, y + 0.04, z + 2, w, 0.21, 5, '#ead0b5')
   }
   scene.add(decor.mesh())
   return ground

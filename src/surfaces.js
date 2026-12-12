@@ -1,0 +1,100 @@
+// One north-up, metre-scale drawing for both the terrain and the atlas.
+export function surfaces(c, data, atlas = false) {
+  const colors = {
+    'Planting beds': '#648048',
+    'Raised planters': '#708847',
+    'Shrub borders': '#517548',
+    'Tree groves:': '#567342',
+    'City Green Space': '#709554',
+    'Lawn areas': '#83a755',
+    Road: '#74777a',
+    Driveway: '#a4998d',
+    Path: '#e1d1bb',
+    'Tennis Court': '#538477',
+    'Athletic Field': '#76a34e',
+    water: '#378b99',
+  }
+  c.save()
+  c.fillStyle = atlas ? '#e9e4d5' : '#cfbfa6'
+  c.fillRect(-239, -361, 532, 552)
+  c.fillRect(-237, 217, 250, 345)
+  for (const [kind, ...rings] of data.surfaces) {
+    c.beginPath()
+    for (const ring of rings) {
+      ring.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)))
+      c.closePath()
+    }
+    c.fillStyle = atlas && kind === 'Path' ? '#fff9e9' : colors[kind]
+    c.fill('evenodd')
+    c.lineWidth = kind === 'water' ? 0.65 : 0.16
+    c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
+    c.stroke()
+  }
+  c.lineWidth = 0.18
+  c.strokeStyle = '#fff7df'
+  for (let x of [-156.55, -131.1]) {
+    c.fillStyle = '#25a9c7'
+    c.fillRect(x - 9, 418, 18, 23)
+    for (let n = -3; n <= 3; n++) {
+      c.fillStyle = '#11648d'
+      c.fillRect(x + n * 2.35 - 0.1, 419, 0.2, 21)
+    }
+  }
+  for (let j = 0; j < 8; j++) {
+    const z = 226 + j * 18
+    c.fillStyle = '#437294'
+    c.fillRect(-27, z - 5.5, 24, 11)
+    c.strokeRect(-27, z - 5.5, 24, 11)
+    c.strokeRect(-27, z - 4, 24, 8)
+    c.strokeRect(-21, z - 4, 12, 4)
+    c.strokeRect(-21, z, 12, 4)
+  }
+  c.beginPath()
+  c.roundRect(-199, 461, 164, 93, 46)
+  c.fillStyle = '#ae654c'
+  c.fill()
+  for (let i = 1; i <= 7; i++) {
+    c.beginPath()
+    c.roundRect(-199 + i, 461 + i, 164 - 2 * i, 93 - 2 * i, 46 - i)
+    c.stroke()
+  }
+  c.beginPath()
+  c.roundRect(-191, 469, 148, 77, 38)
+  c.fillStyle = '#78a14e'
+  c.fill()
+  function pitch(x, z, angle) {
+    c.save()
+    c.translate(x, z)
+    c.rotate(angle)
+    for (let i = -5; i < 5; i++) {
+      c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
+      c.fillRect(i * 10, -30, 10, 60)
+    }
+    c.strokeRect(-50, -30, 100, 60)
+    c.strokeRect(-50, -30, 50, 60)
+    c.beginPath()
+    c.arc(0, 0, 9, 0, Math.PI * 2)
+    c.stroke()
+    for (let i of [-1, 1]) {
+      c.strokeRect(i * 50, -20, -i * 16, 40)
+      c.strokeRect(i * 50, -9, -i * 5, 18)
+    }
+    c.restore()
+  }
+  pitch(-117, 507, 0)
+  pitch(-92, 327, Math.PI / 2)
+  c.save()
+  c.translate(-186, 374)
+  c.rotate(-Math.PI / 4)
+  c.fillStyle = '#bf8156'
+  c.beginPath()
+  c.moveTo(0, 0)
+  c.arc(0, 0, 47, -Math.PI / 4, Math.PI / 4)
+  c.fill()
+  c.rotate(Math.PI / 4)
+  c.fillStyle = '#80a552'
+  c.fillRect(2, -25, 23, 23)
+  c.strokeRect(0, -27, 27, 27)
+  c.restore()
+  c.restore()
+}
