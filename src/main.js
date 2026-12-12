@@ -1,3 +1,5 @@
+import {atmosphere} from './sky'
+import {clock,afternoon} from './astro'
 import * as T from 'three'
 import {build,mountains} from './build'
 import {move,occupied} from './geo'
@@ -17,6 +19,13 @@ scene.add(sky,sun,sun.target)
 scene.background=new T.Color(0x85cef6);scene.fog=new T.FogExp2(0xc4e4ff,.000062)
 const ground=build(scene,data,terrain)
 mountains(scene,terrain)
+const updateSky=atmosphere(scene,sun,sky,await load('stars'),renderer)
+let ms=afternoon(Date.now()),speed=1
+const hud=document.querySelector('#hud')
+hud.style='position:fixed;top:20px;right:20px'
+hud.innerHTML='<button id="time"></button><select><option>1</option><option>60</option><option>600</option><option>0</option></select>'
+hud.querySelector('button').onclick=()=>ms=Date.now()
+hud.querySelector('select').onchange=e=>speed=+e.target.value
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 resize();addEventListener('resize',resize)
 const p={x:-11,z:103,yaw:-1.27,pitch:.19}
@@ -32,7 +41,7 @@ function frame(now){
  let a=Math.sin(p.yaw),b=Math.cos(p.yaw)
  move(p,a*f+b*s,-b*f+a*s,(x,z)=>occupied(data.buildings,x,z)||Math.abs(x)>485||z>530||z< -530)
  cam.position.set(p.x,ground(p.x,p.z)+1.77,p.z);cam.rotation.set(p.pitch,-p.yaw,0,'YXZ')
- sun.target.position.set(p.x,0,p.z);sun.position.set(p.x+140,165,p.z+115)
+ ms+=dt*1000*speed;updateSky(ms,cam);hud.querySelector('button').textContent=clock(ms)
  renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }
