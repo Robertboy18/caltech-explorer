@@ -66,14 +66,27 @@ const tm = new T.Matrix4(),
   obj = new T.Object3D(),
   v = new T.Vector3(),
   col = new T.Color()
+// Most vertices share one of a few hundred finishes. Converting CSS colours
+// to linear RGB once saves millions of repeated conversions on the first load.
+const palette = new Map()
+function finish(c) {
+  if (typeof c !== 'string' && typeof c !== 'number')
+    return { color: col.set(c), pane: 0 }
+  let f = palette.get(c)
+  if (!f) {
+    f = { color: new T.Color(c), pane: reflects(c) }
+    palette.set(c, f)
+  }
+  return f
+}
 class Batch {
   p = []
   c = []
   lamps = []
   panes = []
   vertex(x, y, z, c, m = 1) {
-    this.panes.push(reflects(c))
-    col.set(c)
+    const { color: col, pane } = finish(c)
+    this.panes.push(pane)
     this.p.push(x, y, z)
     this.c.push(col.r * m, col.g * m, col.b * m)
   }
@@ -84,9 +97,12 @@ class Batch {
     obj.updateMatrix()
     tm.copy(obj.matrix)
     const a = g.attributes.position
+    const { color, pane } = finish(c)
     for (let i = 0; i < (g.index?.count || a.count); i++) {
       v.fromBufferAttribute(a, g.index ? g.index.getX(i) : i).applyMatrix4(tm)
-      this.vertex(v.x, v.y, v.z, c)
+      this.panes.push(pane)
+      this.p.push(v.x, v.y, v.z)
+      this.c.push(color.r, color.g, color.b)
     }
   }
   box(...a) {
@@ -333,10 +349,10 @@ function landscape(scene, data, ground) {
       line([...p, p[0]], '#252733' + v, r)
   }
   const paved = plantingMask(data)
-  const green = ctx.getImageData(512, 512, 3072, 3072).data
+  const green = ctx.getImageData(928, 770, 2370, 2310).data
   function turf(x, z) {
     const i =
-      4 * (Math.floor(1536 + x * 2.048) + 3072 * Math.floor(1536 + z * 2.048))
+      4 * (Math.floor(1120 + x * 2.048) + 2370 * Math.floor(1278 + z * 2.048))
     return green[i + 1] > green[i] + 9 && green[i + 1] > green[i + 2] + 12
   }
   const trees = []
@@ -719,9 +735,11 @@ export function build(scene, data, terrain, points, wet) {
   }
   data.visits = directory(points, data.buildings, wet)
   landscape(scene, data, ground)
-  let decor = new Batch()
+  const decor = new Batch(),
+    deck = new Batch()
   borders(decor, ground, data)
-  details(scene, decor, ground, data)
+  details(scene, decor, ground, data, deck)
+  scene.add(district(deck.mesh(true), mat))
   pools(scene, decor, ground, data)
   tennis(scene, decor, ground)
   for (let x = 126; x < 290; x += 20) {

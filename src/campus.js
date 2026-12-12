@@ -356,7 +356,7 @@ export function landmark(b, o) {
   }
   return false
 }
-export function details(scene, b, ground, data) {
+export function details(scene, b, ground, data, deck) {
   function sign(
     x,
     z,
@@ -512,7 +512,7 @@ export function details(scene, b, ground, data) {
       z,
       x < 0 ? '#f3d1a2' : x < 152 ? '#db321e' : '#db8540',
     )
-  aquatics(scene,b,ground,sign)
+  aquatics(scene, b, ground, sign)
   for (let x of [8.5])
     for (let i = -101; i < -40; i += 4) {
       const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))

@@ -20,12 +20,13 @@ import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
   fetch('./data/' + k + '.json?v=campus59').then((r) => r.json())
-const [data, terrain, stars, relief, points] = await Promise.all([
+const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
   fetch('./data/relief.bin').then((r) => r.arrayBuffer()),
   load('landmarks'),
+  load('events'),
 ])
 terrain.relief = new Int16Array(relief)
 const canvas = $('#world')
@@ -258,7 +259,7 @@ const guide = tour(
   },
   customs.play,
 )
-const replay = quakes(await load('events'), load)
+const replay = quakes(events, load)
 const rooms = places(p, replay)
 const games = gamesUI({
   rooms,
@@ -543,3 +544,4 @@ addEventListener('hashchange', visitLink)
 visitLink()
 if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
+$('#loading').remove()

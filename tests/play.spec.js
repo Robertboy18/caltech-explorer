@@ -60,7 +60,8 @@ test('explore campus and play every challenge', async ({ page }, info) => {
     await at('.game').nth(i).click()
   }
   await page.goto('/')
-  await expect(at('#modes .selected')).toContainText('Fly')
+  // This first assertion includes the cold WebGL scene build on CPU-only CI.
+  await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
   await shot('campus')
   await key('1')
   await expect(at('#card')).toContainText('Turtle Pond')
@@ -231,7 +232,7 @@ test('explore campus and play every challenge', async ({ page }, info) => {
   await shot('bechtel-study')
   await key('p')
   await expect(at('#hud')).toBeHidden()
-  await page.mouse.wheel(0,-175)
+  await page.mouse.wheel(0, -175)
   await shot('study-photo')
   await key('Escape')
   await expect(at('#hud')).toBeVisible()

@@ -45,6 +45,23 @@ svg {
   width: 21px;
   flex: none;
 }
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 80%, #284459, #122231);
+}
+#loading strong {
+  color: var(--orange);
+  letter-spacing: -1.3px;
+  font-size: 32px;
+}
+#loading span {
+  color: #cbd7e2;
+}
 #world {
   width: 100vw;
   height: 100dvh;
