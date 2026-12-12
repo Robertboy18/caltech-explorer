@@ -16,7 +16,7 @@ add(
     -77,
     92,
     39,
-    [-40, 102],
+    [-11, 102],
     288,
     "The former Robert A. Millikan Memorial Library took the name Caltech Hall in 2021. It is the tallest building on campus.",
 )
@@ -25,7 +25,7 @@ add(
     -22,
     -165,
     17,
-    [-22, -128],
+    [-22, -110],
     301,
     "Edward Durell Stone designed this circular auditorium as a northern anchor for campus. It opened in 1964 and seats 1,136 people.",
 )
@@ -34,18 +34,18 @@ add(
     10,
     98,
     1,
-    [-1, 101],
+    [5, 107],
     tour,
     "The boulders around the pools in Throop Memorial Garden span two billion years of California geology. Caltech geologists chose the rocks, and a plaque on the east side identifies them by age and type.",
 )
 add(
     "Ginsburg Center",
-    4,
-    169,
+    10,
+    172,
     19,
     [19, 212],
-    666,
-    "Caltech lists 2026 as the first year of occupancy for the Ginsburg Center for Quantum Precision Measurement. The five-story building has offices and meeting spaces above underground labs, including the Kip Thorne Laboratories.",
+    "https://fpdc.caltech.edu/capital-projects/current-projects/ginsburg-cqpm",
+    "Caltech lists September 2026 for occupancy of the Ginsburg Center for Quantum Precision Measurement. The project combines aboveground offices with underground laboratories shielded from vibration.",
 )
 add(
     "Olive Walk",
@@ -59,9 +59,9 @@ add(
 add(
     "AWS Center for Quantum Computing",
     262,
-    -331,
+    -344,
     14,
-    [239, -276],
+    [258, -311],
     575,
     "Caltech and Amazon Web Services partnered to establish this research center. Its researchers work on quantum computers and related technologies.",
 )
@@ -103,10 +103,10 @@ add(
 )
 add(
     "Braun Gym",
-    -201,
-    421,
+    -185,
+    407,
     14,
-    [-203, 380],
+    [-172, 398.5],
     "https://gocaltech.com/facilities/braun-gymnasium/1",
     "Braun Gymnasium is the home court for Caltech basketball. The women’s volleyball team also competes here.",
 )
@@ -208,5 +208,104 @@ add(
     [-7, 121],
     572,
     "This building began as a joint project with Southern California Edison in 1923. Its original purpose was to study the challenges of electrical power transmission.",
+)
+import json
+from pathlib import Path
+
+dining = json.loads(Path("public/data/campus.json").read_text())["dining"]
+add(
+    "Red Door Café · Hameetman Center",
+    *dining["Red Door Cafe"],
+    9,
+    [114, 10],
+    568,
+    "Hameetman Center replaced the former Winnett Student Center. Red Door shares the building with the Caltech Store, a lounge and a music studio.",
+)
+add(
+    "Café at Broad",
+    *dining["Broad Cafe"],
+    5,
+    [-126, -218],
+    309,
+    "The café opened in 2002 near the Broad Center. Its breakfast and deli counter also serves coffee.",
+)
+add(
+    "Lee F. Browne Dining Hall",
+    *dining["Dining Hall"],
+    7,
+    [178, -22],
+    314,
+    "In 2021 Caltech named the dining hall for Lee F. Browne. He served as director of secondary school relations for two decades.",
+)
+add(
+    "Scott Brown Gym",
+    -61,
+    432,
+    12,
+    [-60, 391],
+    310,
+    "This gym stands on part of the old Tournament Park grounds. Its sports include fencing and club activities.",
+)
+add(
+    "Braun swimming pools",
+    -144,
+    429,
+    2,
+    [-145, 412],
+    305,
+    "Two pools lie between Braun Athletic Center and Scott Brown Gym. They host swimming and water polo.",
+)
+add(
+    "Beckman Mall",
+    -22,
+    -82,
+    2,
+    [-22, -32],
+    399,
+    "The mall runs north to Beckman Auditorium. Each June it hosts Caltech’s commencement.",
+)
+add(
+    "North Athletic Field",
+    -128,
+    323,
+    1,
+    [-133, 396],
+    334,
+    "North Field serves two intercollegiate sports. Soccer and baseball share this part of campus.",
+)
+add(
+    "South Field · Fox Stanton Track",
+    -117,
+    508,
+    1,
+    [-119, 462],
+    381,
+    "This field occupies part of historic Tournament Park. The first Rose Bowl game took place here in 1902.",
+)
+add(
+    "Broad Center for Biology",
+    -185,
+    -228,
+    14,
+    [-172, -195],
+    291,
+    "The Broad Center houses biological research laboratories. Its neighbor to the east is the Café at Broad.",
+)
+add(
+    "Avery Dining",
+    *dining["Avery Dining"],
+    8,
+    [138, -261],
+    "https://dining.caltech.edu/where-to-eat-",
+    "Avery Dining is in Avery House. Caltech Dining lists it as a campus lunch stop.",
+)
+add(
+    "Innovation Center · planned",
+    31,
+    -423,
+    10,
+    [32, -459],
+    "https://fpdc.caltech.edu/capital-projects/current-projects/caltech-innovation-center",
+    "Caltech lists a project at 1364 East Green Street. The planning page describes a design phase, so the model shows the existing footprint.",
 )
 save("landmarks", points)

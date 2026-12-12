@@ -215,7 +215,10 @@ for i, g in enumerate(shapes):
             source="LA County" if h else "estimate",
         )
     )
-save("campus", dict(buildings=bs, paths=paths, areas=areas, trees=trees))
+from facilities import refine
+
+extra = refine(bs)
+save("campus", dict(buildings=bs, paths=paths, areas=areas, trees=trees, **extra))
 from collections import Counter
 
 print(
