@@ -1,3 +1,4 @@
+import {tour} from './tour'
 import {quakes} from './quakes'
 import * as T from 'three'
 import {atmosphere} from './sky'
@@ -61,11 +62,9 @@ function time(){
  ms=[Date.now(),a,a,a+7*3600000][i];speed=1;dialog.close()})
  $('dialog select').onchange=e=>{speed=+e.target.value;dialog.close()}
 }
-function mini(){
- modal('Campus map','<canvas class="map" width="900" height="900"></canvas><p>North is up. The orange arrow shows your position and heading.</p>','map')
- map($('.map'),p,580,0,0)
-}
+function mini(){guide.openMap()}
 ui({help,settings,mini,time})
+const guide=tour(await load('landmarks'),ground,p,setMode,map)
 const replay=quakes(await load('events'),load)
 document.querySelectorAll('.mode').forEach((el,i)=>el.onclick=()=>setMode(i));setMode(1)
 const reset=()=>{for(let k in keys)keys[k]=false;touch.fill(0)}
@@ -113,6 +112,7 @@ function frame(now){
  $('#compass div').style.transform='translateX('+(-(((p.yaw*4/Math.PI%8+12)%8)-4)*57)+'px)'
  map($('#mini canvas'),p,128)
  replay.tick(cam,delta)
+ guide.tick(cam,labels,mode,false)
  renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }
