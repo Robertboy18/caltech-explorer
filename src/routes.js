@@ -39,6 +39,10 @@ export const stops = [
   'schlinger',
   'jorgensen',
   'beckman-institute',
+  'tennis',
+  'css',
+  'athletics-tennis',
+  'sac',
 ]
 export function stopIndex(hash) {
   const key = hash.slice(1).toLowerCase()
@@ -46,6 +50,9 @@ export function stopIndex(hash) {
     ['annenberg', 'cms'],
     ['quantum-hoops', 'braun'],
     ['gym', 'braun'],
+    ['student-services', 'css'],
+    ['athenaeum-courts', 'tennis'],
+    ['hameetman', 'red-door'],
   ])
   return stops.indexOf(aliases.get(key) ?? key)
 }

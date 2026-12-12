@@ -57,6 +57,10 @@ test('explore campus, replay earthquakes and play every challenge', async ({
     ['resnick sustainability', 'Resnick Sustainability', 'resnick'],
     ['cahill', 'Cahill Center', 'cahill'],
     ['pool bridge', 'Reflecting Pool Bridge', 'bridge'],
+    ['css', 'Center for Student Services', 'css'],
+    ['athenaeum tennis', 'Athenaeum Tennis Courts', 'tennis'],
+    ['athletics tennis', 'Athletics Tennis Courts', 'athletics-tennis'],
+    ['student activities center', 'Student Activities Center', 'sac'],
     ['red door', 'Red Door', 'red-door'],
     ['broad cafe', 'Café at Broad', 'broad'],
     ['brown cafe', 'Browne Dining', 'browne'],
@@ -68,6 +72,15 @@ test('explore campus, replay earthquakes and play every challenge', async ({
     await expect(at('#card')).toContainText(label)
     await shot(name)
   }
+  await page.goto('/#athenaeum')
+  await expect(at('#card')).toContainText('The Athenaeum')
+  await shot('athenaeum')
+  await click('#card a[href="#east-campus"]')
+  await expect(at('#modes .selected')).toContainText('Fly')
+  await expect(
+    page.getByRole('button', { name: /Athenaeum Tennis Courts/ }),
+  ).toBeVisible()
+  await shot('east-campus')
   await key('m')
   await at('#search').fill('quantum hoops')
   await at('#stops button').first().click()

@@ -38,6 +38,23 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      // The mapped upper floors cover public outdoor space below the arches.
+      !(
+        b.code === '051' &&
+        x > 133.59 &&
+        x < 144.7 &&
+        z > 52.95 &&
+        y < b.base + 3.5
+      ) &&
+      !(
+        b.code === '061' &&
+        z > 118 &&
+        y < b.base + 3.5 &&
+        !(
+          Math.abs(x - 321) > 3.84 &&
+          (Math.abs(z - 120.4) < 0.45 || z > 126.53)
+        )
+      ) &&
       inside(b.p, x, z) &&
       !b.holes.some((h) => inside(h, x, z))
     )

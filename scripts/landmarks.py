@@ -196,7 +196,7 @@ add(
     328,
     85,
     13,
-    [296, 94],
+    [301, 139],
     297,
     "The Athenaeum opened in 1930 as a club for intellectual and social exchange. Albert Einstein was among its guests.",
 )
@@ -217,7 +217,7 @@ add(
     "Red Door Café · Hameetman Center",
     *dining["Red Door Cafe"],
     9,
-    [114, 10],
+    [145, 13],
     568,
     "Hameetman Center replaced the former Winnett Student Center. Red Door shares the building with the Caltech Store, a lounge and a music studio.",
 )
@@ -361,5 +361,41 @@ add(
     [-87, -151],
     300,
     "The institute was designed for research across chemistry and biology. It also houses the Caltech Science Museum.",
+)
+add(
+    "Athenaeum Tennis Courts",
+    329,
+    18,
+    3,
+    [312, 29],
+    389,
+    "The three courts just north of the Athenaeum are for club members. The eight courts managed by Athletics are south of California Boulevard.",
+)
+add(
+    "Center for Student Services",
+    259,
+    -93,
+    13,
+    [230, -101],
+    320,
+    "The two wings were built as Keck and Mosher-Jorgensen graduate houses in 1961. A new entrance joined them in 2000. The Dean of Students and Registrar have offices here.",
+)
+add(
+    "Athletics Tennis Courts",
+    -15,
+    291,
+    3,
+    [-23, 283],
+    317,
+    "Caltech Athletics manages eight courts here, six with lights. They run in pairs along the east side of North Field.",
+)
+add(
+    "Student Activities Center",
+    216,
+    143,
+    4,
+    [217, 94],
+    359,
+    "The SAC is downstairs beneath the four South Houses. It includes a bike shop, music rooms and student government offices. This stop shows the houses from Olive Walk.",
 )
 save("landmarks", points)

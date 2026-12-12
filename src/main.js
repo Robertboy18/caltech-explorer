@@ -1,3 +1,4 @@
+import { tennisBarrier } from './tennis'
 import { stopIndex } from './routes'
 import { places } from './places'
 import { gamesUI } from './games'
@@ -12,7 +13,7 @@ import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=campus39').then((r) => r.json())
+  fetch('./data/' + k + '.json?v=east43').then((r) => r.json())
 const [data, terrain, stars, relief] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -78,6 +79,7 @@ const blocked = (x, z, y) =>
   Math.abs(x) > 495 ||
   z > 561 ||
   z < -575 ||
+  tennisBarrier(x, z, y === undefined ? 0 : y - ground(x, z)) ||
   occupied(data.buildings, x, z, y) ||
   (!y &&
     [
@@ -397,11 +399,16 @@ function frame(now) {
 }
 function visitLink() {
   const index = stopIndex(location.hash)
-  if (index < 0) return
+  const fly = location.hash === '#east-campus'
+  if (!fly && index < 0) return
   reset()
   games.stop()
   replay.stop()
-  guide.go(index)
+  if (fly) {
+    dialog.close()
+    setMode(1)
+    Object.assign(p, { x: 258, z: -6, yaw: 2.415, alt: 41, pitch: -0.414 })
+  } else guide.go(index)
 }
 addEventListener('hashchange', visitLink)
 visitLink()

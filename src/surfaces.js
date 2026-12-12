@@ -1,3 +1,4 @@
+import { paintTennis } from './tennis'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 export function surfaces(c, data, atlas = false) {
   const colors = {
@@ -40,15 +41,16 @@ export function surfaces(c, data, atlas = false) {
       c.fillRect(x + n * 2.35 - 0.1, 419, 0.2, 21)
     }
   }
-  for (let j = 0; j < 8; j++) {
-    const z = 226 + j * 18
-    c.fillStyle = '#437294'
-    c.fillRect(-27, z - 5.5, 24, 11)
-    c.strokeRect(-27, z - 5.5, 24, 11)
-    c.strokeRect(-27, z - 4, 24, 8)
-    c.strokeRect(-21, z - 4, 12, 4)
-    c.strokeRect(-21, z, 12, 4)
-  }
+  // Exterior paving under the roofed drive, café terrace and west CSS approach.
+  c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillRect(315.9, 113, 10.1, 20)
+  c.fillRect(309, 119, 23, 8)
+  c.fillRect(133, 22, 15.5, 31.1)
+  c.fillRect(133, 52, 12, 17)
+  c.fillRect(117, 20, 26, 6)
+  c.fillRect(232, -94.8, 15, 3.3)
+  c.fillRect(239, -98, 5.5, 4.7)
+  paintTennis(c, atlas)
   c.beginPath()
   c.roundRect(-199, 461, 164, 93, 46)
   c.fillStyle = '#ae654c'

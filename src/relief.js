@@ -1,3 +1,4 @@
+import { courtGround } from './tennis'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sample } from './geo'
@@ -52,7 +53,7 @@ export function terrainSampler({ relief, near }) {
         1 - T.MathUtils.smoothstep(Math.abs(x + 22), 6, 14),
       )
     }
-    return h
+    return courtGround(x, z, h)
   }
 }
 export function groundMesh(ground) {

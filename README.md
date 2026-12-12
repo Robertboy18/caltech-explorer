@@ -1,6 +1,6 @@
 # Caltech Campus Simulator
 
-A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 39 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 43 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
 [Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [View the playtest screenshots](docs/)
 
@@ -29,6 +29,12 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 **Games** includes a pre-sunrise Fleming cart hunt, a Rose Bowl XOR wiring puzzle, three Ditch Day stacks, a GALCIT flight experiment and Quantum Hoops at Braun Gym. In the gym, shoot using Space or the button when the marker crosses the orange band. Rocket presets and the gym interior are artistic interpretations.
 
 ## Architecture
+
+[Fly over east campus](https://robertboy18.github.io/caltech-simulator/#east-campus) or start beside [the Athenaeum courts](https://robertboy18.github.io/caltech-simulator/#tennis). Three courts sit north of the club. [Athletics](https://robertboy18.github.io/caltech-simulator/#athletics-tennis) has eight in four pairs south of California Boulevard. The map, ground, gates, nets and tree exclusions share [one layout](src/tennis.js). Court grades, wind screens, seating and fixtures are approximations.
+
+Visit the [Center for Student Services](https://robertboy18.github.io/caltech-simulator/#css), [Red Door at Hameetman](https://robertboy18.github.io/caltech-simulator/#red-door), or the [Athenaeum](https://robertboy18.github.io/caltech-simulator/#athenaeum). Walk beneath the south wing of Hameetman or under the Athenaeum entrance arches. The [Student Activities Center stop](https://robertboy18.github.io/caltech-simulator/#sac) shows the South Houses from outside. The basement is not modeled.
+
+The models in [east.js](src/east.js) and [hameetman.js](src/hameetman.js) draw on Facilities footprints, aerial imagery and photos from Caltech's [Hameetman project gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center) and campus map entries for [Student Services](https://www.caltech.edu/map/landmark_ajax/320/campus/details), [the Athenaeum](https://www.caltech.edu/map/landmark_ajax/297/campus/details), [the three club courts](https://www.caltech.edu/map/landmark_ajax/389/campus/details) and [the eight Athletics courts](https://www.caltech.edu/map/landmark_ajax/317/campus/details).
 
 Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 113 Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
 

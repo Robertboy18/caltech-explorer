@@ -1,0 +1,476 @@
+import * as T from 'three'
+import { facade } from './campus'
+const { PI, sin, cos } = Math
+const west = -PI / 2,
+  east = PI / 2,
+  north = PI,
+  south = 0
+const plaster = '#f1e7d1',
+  trim = '#fcf3dc',
+  stone = '#dbbf9e',
+  bronze = '#37312c',
+  iron = '#272f2c'
+const leaf = new T.IcosahedronGeometry(1, 0)
+
+function pane(
+  b,
+  { box, pt },
+  u,
+  h,
+  w,
+  H,
+  r = 0.04,
+  bars = 1,
+  glass = '#3c5b64',
+) {
+  box(u, h, r, w, H, 0.085, bronze)
+  const l = u - w / 2 + 0.063,
+    a = h - H / 2 + 0.075,
+    f = r + 0.051
+  b.quad(
+    pt(l, a, f),
+    pt(l + w - 0.126, a, f),
+    pt(l + w - 0.126, a + H - 0.15, f),
+    pt(l, a + H - 0.15, f),
+    glass,
+    0.56,
+  )
+  for (let i = 1; i <= bars; i++)
+    box(u + w * (i / (bars + 1) - 0.5), h, f + 0.029, 0.046, H, 0.067, iron)
+  box(u, h + H * 0.21, f + 0.026, w, 0.045, 0.058, iron)
+}
+
+// Open, load-bearing arch with a curved soffit and a projecting stone border.
+function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, edge) {
+  const point = (i, ext = 0, d = 0) => {
+    const t = (PI * i) / 24
+    return pt(u + (radius + ext) * cos(t), spring + (rise + ext) * sin(t), d)
+  }
+  const cap = (i) => pt(u + radius * cos((PI * i) / 24), top, 0)
+  for (let i = 0; i < 24; i++) {
+    b.quad(point(i), cap(i), cap(i + 1), point(i + 1), wall)
+    b.quad(
+      point(i),
+      point(i + 1),
+      point(i + 1, 0, -depth),
+      point(i, 0, -depth),
+      '#b79f7f',
+    )
+    b.quad(
+      point(i, 0, 0.04),
+      point(i + 1, 0, 0.04),
+      point(i + 1, 0.17, 0.04),
+      point(i, 0.17, 0.04),
+      edge,
+    )
+  }
+  for (const s of [-1, 1])
+    box(u + s * (radius + 0.08), spring + 0.025, 0.02, 0.25, 0.15, 0.23, edge)
+}
+
+function parapet(b, x, y, z, w, d, color = plaster) {
+  b.box(x, y, z, w + 0.22, 0.18, d + 0.22, color)
+  b.box(x, y + 0.11, z, w - 0.41, 0.11, d - 0.41, '#bebcaf')
+  for (const s of [-1, 1]) {
+    b.box(x + s * (w / 2 - 0.1), y + 0.22, z, 0.19, 0.4, d, trim)
+    b.box(x, y + 0.22, z + s * (d / 2 - 0.1), w, 0.4, 0.19, trim)
+  }
+}
+
+function hedge(b, ground, x, z, dx, dz, flower) {
+  const n = Math.ceil(Math.hypot(dx, dz) / 0.55)
+  for (let j = 0; j <= n; j++) {
+    const u = x + (dx * j) / n,
+      v = z + (dz * j) / n,
+      y = ground(u, v),
+      a = j * 11.7
+    const h = 0.51 + 0.09 * sin(a)
+    b.shape(
+      leaf,
+      u,
+      y + h - 0.09,
+      v,
+      0.62,
+      h,
+      0.65,
+      j % 2 ? '#49602d' : '#52743a',
+      a,
+      0.16,
+    )
+    if (flower)
+      for (let k = 0; k < 4; k++) {
+        b.shape(
+          leaf,
+          u + 0.32 * cos(a + k * 1.55),
+          y + 1.62 * h + sin(k + a) * 0.13,
+          v + 0.36 * sin(a + k * 1.55),
+          0.095,
+          0.08,
+          0.088,
+          k ? flower : '#f5c18d',
+          a,
+        )
+      }
+  }
+}
+
+function bikes(b, ground) {
+  const wheel = new T.TorusGeometry(0.335, 0.024, 5, 28)
+  for (let i = 0; i < 3; i++) {
+    const x = 240 + i * 0.92,
+      z = -97.29 - 0.28 * sin(i),
+      y = ground(x, z)
+    const frame = i === 0 ? '#913834' : i === 1 ? '#6f8793' : '#394237'
+    const beam = (a, h, c, k, color = frame, r = 0.034) =>
+      b.box(
+        x,
+        y + (h + k) / 2,
+        z + (a + c) / 2,
+        Math.hypot(c - a, k - h),
+        r,
+        r,
+        west,
+        Math.atan2(k - h, c - a),
+        0,
+      )
+    for (let j of [-0.53, 0.53]) {
+      b.shape(wheel, x, y + 0.36, z + j, 1, 1, 1, iron, west)
+      for (let k = 0; k < 5; k++) {
+        const u = sin((k * PI) / 5) * 0.33,
+          v = cos((k * PI) / 5) * 0.33
+        beam(j - u, 0.36 - v, j + u, 0.36 + v, '#a3aaa9', 0.009)
+      }
+    }
+    beam(-0.53, 0.36, -0.07, 0.32)
+    beam(-0.07, 0.32, -0.18, 0.93)
+    beam(-0.53, 0.36, -0.18, 0.86)
+    beam(-0.18, 0.86, 0.33, 0.82)
+    beam(-0.07, 0.32, 0.33, 0.82)
+    beam(0.53, 0.36, 0.27, 1.07)
+    b.box(x, y + 0.96, z - 0.2, 0.18, 0.07, 0.23, iron)
+    b.box(x, y + 1.06, z + 0.27, 0.55, 0.035, 0.04, iron)
+  }
+}
+
+export function studentServices(b, o, ground) {
+  const y = o.base,
+    z = -93.14
+  function wing(l, r, t, d) {
+    const x = (l + r) / 2,
+      v = (t + d) / 2,
+      w = r - l,
+      D = d - t
+    b.box(x, y + 5.13, v, w, 12.5, D, plaster)
+    parapet(b, x, y + 11.41, v, w, D)
+    for (const [X, Z, a, L] of [
+      [l, v, west, D],
+      [r, v, east, D],
+      [x, t, north, w],
+      [x, d, south, w],
+    ]) {
+      const f = facade(b, X, y, Z, a)
+      const n = Math.max(2, Math.round(L / 3.7))
+      for (let i = 0; i < n; i++) {
+        const u = L * ((i + 0.5) / n - 0.5)
+        for (let j = 0; j < 3; j++) {
+          const h = 1.91 + 3.62 * j
+          pane(
+            b,
+            f,
+            u,
+            h,
+            1.63,
+            2.07,
+            0.054,
+            0,
+            ['#344454', '#415c6b', '#466875', '#384a53'][(i + j) % 4],
+          )
+          f.box(u, h - 1.06, 0.12, 1.81, 0.1, 0.26, '#c5b699')
+        }
+        f.box(u + L / n / 2, 5.72, 0.046, 0.13, 11.36, 0.12, '#e3dbc4')
+      }
+      for (let h of [3.64, 7.3, 10.95])
+        f.box(0, h, 0.07, L + 0.2, 0.126, 0.2, '#e5d7bc')
+    }
+    b.box(x, y + 11.97, v, 5.1, 1.15, D * 0.59, '#b1ada0')
+    b.box(x, y + 12.59, v, 5.32, 0.16, D * 0.59 + 0.19, '#d6d2c6')
+    for (let i = -1; i <= 1; i++) {
+      b.box(x, y + 12.93, v + i * 5, 2.5, 0.7, 2.7, '#e1e0d8')
+      b.cyl(x, y + 13.29, v + i * 5, 0.81, 0.06, '#757776')
+    }
+  }
+  wing(252.52, 265.08, -132, -97.5)
+  wing(249.49, 264.85, -78.46, -53.88)
+  wing(249.49, 260.36, -88.83, -78.46)
+  b.box(261.2, y + 5.35, -133.29, 4.9, 12, 2.62, '#e3d9bf')
+  b.box(252.04, y + 5.35, -53.25, 5.05, 11.95, 2.05, '#e3d9bf')
+  b.box(259.79, y + 5.66, z, 24.09, 12.78, 8.62, '#eadbc2')
+  parapet(b, 259.79, y + 12.05, z, 26.99, 8.8, stone)
+  // The original residences are linked by a taller, glazed portal.
+  for (const [x, a, depth] of [
+    [246.36, west, 5.93],
+    [273.21, east, 7.86],
+  ]) {
+    const f = facade(b, x, y, z, a),
+      { box } = f
+    for (let s of [-1, 1]) {
+      box(s * 4.045, 5.88, -0.67, 0.59, 12.39, 1.55, stone)
+      box(s * 2.13, 5.53, -0.28, 0.42, 11.21, 0.61, '#e6cdaf')
+      for (let j = 0; j < 2; j++) {
+        const H = j ? 3.48 : 6.24,
+          h = j ? 9.6 : 3.48
+        pane(b, f, s * 3.05, h, 1.61, H, -0.34, 1, '#243440')
+        const g = facade(
+          b,
+          x + (a === west ? 1 : -1) * depth * 0.51,
+          y,
+          z + s * 4.32,
+          s < 0 ? north : south,
+        )
+        pane(b, g, 0, h, depth - 0.97, H, 0.039, j ? 3 : 2, '#344454')
+      }
+    }
+    pane(b, f, 0, 9.6, 3.96, 3.48, -0.34, 4, '#28424b')
+    pane(b, f, 0, 5.79, 3.96, 2.1, -0.32, 3, '#344454')
+    box(0, 7.21, -0.12, 8.28, 1.01, 0.53, stone)
+    box(0, 11.73, -0.11, 8.75, 0.85, 0.52, stone)
+    for (let k of [-1, 1])
+      box(k * 1.76, 1.86, -0.18, 0.38, 4.12, 0.6, '#e5d6c1')
+    arch(b, f, 0, 3.71, 0.55, 1.59, 4.93, 1.27, stone, trim)
+    box(0, 2.16, -1.22, 3.4, 4.57, 0.23, '#392e24')
+    for (let s of [-1, 1]) {
+      pane(b, f, s * 0.72, 1.66, 1.4, 3.18, -1.05, 0, '#243440')
+      box(s * 0.175, 1.32, -0.91, 0.05, 0.63, 0.09, '#c7b08a')
+    }
+    box(0, 0.025, -0.24, 3.32, 0.15, 2.24, '#c0b49c')
+  }
+  b.box(266.37, y + 1.9, -84.9, 3.84, 4.55, 3.84, '#415c6b', PI / 4)
+  b.box(266.37, y + 4.24, -84.9, 4.38, 0.27, 4.38, trim, PI / 4)
+  hedge(b, ground, 241, -90, -9, 3, '#fff6d5')
+  hedge(b, ground, 248, -90, 0, 22, '#fce2ae')
+  hedge(b, ground, 251, -99, 0, -26)
+  bikes(b, ground)
+}
+
+// Straight ridges and four separate pitches instead of a fan across the courtyard.
+function tileRoof(b, x, y, z, w, d, rise) {
+  const W = w * 0.5 + 0.46,
+    D = d * 0.5 + 0.46,
+    k = Math.min(W, D) * 0.87
+  const a = [x - W, y, z - D],
+    c = [x + W, y, z - D],
+    e = [x + W, y, z + D],
+    g = [x - W, y, z + D]
+  const L = W > D ? W - k : 0,
+    H = D > W ? D - k : 0
+  const i = [x - L, y + rise, z - H],
+    j = [x + L, y + rise, z - H],
+    m = [x + L, y + rise, z + H],
+    n = [x - L, y + rise, z + H]
+  for (const [A, B, C, D, color] of [
+    [a, c, j, i, '#b86548'],
+    [c, e, m, j, '#b4654a'],
+    [e, g, n, m, '#bf694c'],
+    [g, a, i, n, '#b15e40'],
+  ]) {
+    if (C[0] === D[0] && C[2] === D[2]) {
+      for (const p of [A, B, C]) b.vertex(...p, color)
+    } else b.quad(A, B, C, D, color, 0.84)
+  }
+  b.box(x, y - 0.09, z, 2 * W, 0.18, 2 * D, '#75482f')
+  b.box(x, y - 0.22, z, w + 0.4, 0.15, d + 0.4, trim)
+  b.box(x, y + rise, z, 2 * L + 0.22, 0.17, 2 * H + 0.22, '#d27b50')
+  for (const [A, B] of [
+    [a, i],
+    [c, j],
+    [e, m],
+    [g, n],
+  ]) {
+    const dx = B[0] - A[0],
+      dz = B[2] - A[2]
+    b.box(
+      A[0] + dx / 2,
+      y + rise / 2,
+      A[2] + dz / 2,
+      Math.hypot(dx, dz, rise),
+      0.105,
+      0.15,
+      '#cb714d',
+      Math.atan2(-dz, dx),
+      Math.atan2(rise, Math.hypot(dx, dz)),
+    )
+  }
+}
+
+function loggia(b, x, y, z, a, w, n, spring, rise, h) {
+  const f = facade(b, x, y, z, a),
+    { box } = f
+  const bay = (w - 0.65) / n
+  for (let i = 0; i <= n; i++) {
+    const u = bay * (i - n / 2)
+    box(u, (h - 0.8) / 2, -0.34, 0.65, h + 0.8, 0.68, plaster)
+    box(u, 0.49, -0.34, 0.84, 1.19, 0.86, '#ded3be')
+    box(u, 1.13, -0.34, 0.91, 0.14, 0.94, trim)
+    box(u, spring - 0.07, -0.34, 0.79, 0.22, 0.82, trim)
+    if (i < n)
+      arch(
+        b,
+        f,
+        u + bay / 2,
+        spring,
+        rise,
+        (bay - 0.65) / 2,
+        h,
+        0.68,
+        plaster,
+        trim,
+      )
+  }
+  box(0, h + 0.09, -0.31, w + 0.12, 0.19, 0.83, trim)
+}
+
+export function athenaeum(b, o, ground) {
+  const y = o.base
+  function wing(l, r, t, d, h, rise, sides) {
+    const x = (l + r) / 2,
+      z = (t + d) / 2,
+      w = r - l,
+      D = d - t
+    b.box(x, y + h / 2 - 1, z, w, h + 2, D, plaster)
+    tileRoof(b, x, y + h, z, w, D, rise)
+    for (const [X, Z, angle, L] of [
+      [l, z, west, D],
+      [r, z, east, D],
+      [x, t, north, w],
+      [x, d, south, w],
+    ]) {
+      if (!sides.includes(angle)) continue
+      const f = facade(b, X, y, Z, angle),
+        { box } = f
+      const n = Math.round(L / 3.99)
+      box(0, 2, 0.03, L, 0.26, 0.12, '#d9cdb6')
+      box(0, h - 3.82, 0.115, L, 0.18, 0.32, trim)
+      for (let k = 0; k < n; k++) {
+        let u = L * ((k + 0.5) / n - 0.5)
+        if (angle === south && X + u > 315 && X + u < 327) continue
+        const balcony = k % 4 === 1 || angle === west
+        for (let j = 0; j < 2; j++) {
+          const H = j === 0 && balcony ? 2.88 : 1.96
+          const level = h - 1.85 - 3.58 * (1 - j) - (H - 1.96) / 2
+          pane(
+            b,
+            f,
+            u,
+            level,
+            1.45,
+            H,
+            0.035,
+            2,
+            ['#415c6b', '#364543', '#344454'][(k + j) % 3],
+          )
+          box(u, level - H / 2 - 0.036, 0.17, 1.68, 0.13, 0.39, '#dfd0b8')
+          if (!j && balcony) {
+            const v = level - H / 2
+            box(u, v - 0.04, 0.42, 2.27, 0.19, 1.02, trim)
+            for (const s of [-1, 1]) {
+              box(u + 0.78 * s, v - 0.28, 0.32, 0.21, 0.37, 0.66, stone)
+              box(u + 1.04 * s, v + 0.72, 0.46, 0.05, 0.06, 0.94, iron)
+            }
+            box(u, v + 0.72, 0.91, 2.14, 0.053, 0.054, iron)
+            for (let m = -5; m <= 5; m++)
+              box(u + 0.207 * m, v + 0.36, 0.91, 0.027, 0.75, 0.033, iron)
+          }
+        }
+        if (angle !== west || L > 13)
+          pane(b, f, u, 2.48, 1.08, 1.21, 0.08, 2, '#364543')
+      }
+      for (let k = 0; k < Math.round(L / 0.62); k++)
+        box(
+          -L / 2 + 0.3 + k * 0.62,
+          h - 0.33,
+          0.18,
+          0.12,
+          0.16,
+          0.44,
+          '#897655',
+        )
+    }
+  }
+  wing(302.34, 349.28, 74.77, 87.69, 11.33, 2.19, [west, north, east])
+  wing(302.37, 349.31, 103.3, 113.41, 11.56, 1.93, [west, south, east])
+  wing(329.17, 349.28, 87.69, 103.3, 11.32, 2.43, [east, west])
+  wing(308.93, 316.54, 87.69, 103.3, 10.38, 1.61, [west])
+  // Courtyard canopy, cross beams and inset west garden loggia.
+  b.box(322.68, y + 5.1, 95.49, 12.47, 0.38, 15.51, '#f9e7c9')
+  for (let j = -2; j <= 2; j++)
+    b.box(322.68 + 2.37 * j, y + 5.31, 95.49, 0.16, 0.16, 15.5, '#d3c0a4')
+  loggia(b, 306.81, y + 1.19, 95.49, west, 15.57, 4, 2.52, 1.13, 4.1)
+  b.box(307.89, y + 5.47, 95.49, 2.66, 0.29, 15.6, trim)
+  // Low flat-roofed kitchen and service spaces facing the tennis courts.
+  for (const [x, z, w, d, h] of [
+    [314.15, 55.97, 12.89, 13.72, 5.94],
+    [325.48, 60.25, 9.8, 13.47, 5.41],
+    [329.3, 70.87, 16.48, 7.94, 5.93],
+    [316.12, 69.1, 10.27, 12.77, 4.54],
+  ]) {
+    b.box(x, y + h / 2 - 1, z, w, h + 2, d, '#e0d5ba')
+    parapet(b, x, y + h, z, w, d)
+    for (const s of [-1, 1]) {
+      b.box(
+        x + s * 2.45,
+        y + h + 0.63,
+        z + s * 2.12,
+        2.37,
+        1.07,
+        2.76,
+        '#b8b6aa',
+      )
+      b.cyl(x + s * 2.45, y + h + 1.17, z + s * 2.12, 0.84, 0.07, '#777975')
+    }
+    if (x === 314.15) {
+      const side = facade(b, x - w / 2, y, z, west)
+      for (let i of [-4.4, -2.2, 2.2, 4.4])
+        pane(b, side, i, 3.79, 1.19, 1.52, 0.06, 1, '#384a53')
+      side.box(0, 3.13, 0.04, 1.87, 3.05, 0.16, bronze)
+      side.box(0, 4.77, 0.48, 2.27, 0.16, 1.14, trim)
+    }
+    const f = facade(b, x, y, z - d / 2, north)
+    for (let k = -1; k <= 1; k++)
+      pane(b, f, k * 2.33, 3.08, 1.46, 1.63, 0.064, 1, '#42525c')
+  }
+  // Three open sides of the south porte cochère.
+  for (const [x, t] of [
+    [316.27, west],
+    [325.72, east],
+  ])
+    loggia(b, x, y, 120.4, t, 13.87, 2, 4.23, 2.39, 7.38)
+  loggia(b, 321, y, 127.35, south, 9.46, 1, 4.21, 2.45, 7.38)
+  b.box(321, y + 7.43, 120.36, 9.47, 0.29, 13.99, plaster)
+  tileRoof(b, 321, y + 7.76, 120.36, 9.47, 13.99, 1.22)
+  for (const s of [-1, 1]) {
+    const f = facade(b, 321, y, 113.46, south)
+    f.box(s * 2.24, 3.19, 0.7, 1.9, 3.68, 1.35, plaster)
+    f.box(s * 1.59, 3.55, 1.42, 0.23, 0.58, 0.33, '#483930')
+    f.box(s * 1.59, 3.55, 1.48, 0.19, 0.35, 0.4, '#ffd696')
+    f.box(s * 0.58, 2.89, 0.28, 1.14, 3.54, 0.42, '#573d2d')
+    f.box(s * 0.27, 2.83, 0.59, 0.13, 0.14, 0.21, '#d2a864')
+    for (let j = 0; j < 4; j++)
+      f.box(s * 1.28, 3.12, j * 0.11 + 0.21, 0.145, 4.13, 0.15, stone)
+  }
+  for (let j = 0; j < 7; j++)
+    b.box(
+      321,
+      y + 0.09 * (j + 1),
+      117.6 - 0.44 * j,
+      8.18,
+      0.18 * (j + 1),
+      0.5,
+      '#dfcfb4',
+    )
+  b.box(321, y + 0.62, 114.31, 8.18, 1.24, 1.92, trim)
+  for (const x of [313.35, 328.37]) {
+    hedge(b, ground, x, 117, 0, 14, '#bd3432')
+    hedge(b, ground, x - 1, 118, 0, 12, '#f16655')
+  }
+  hedge(b, ground, 300.5, 104, 0, 12, '#ca4343')
+}

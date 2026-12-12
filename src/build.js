@@ -1,3 +1,7 @@
+import { hameetman } from './hameetman'
+import { studentServices, athenaeum } from './east'
+import { onCourt } from './tennis'
+import { tennis } from './courtModels'
 import { glazing, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
@@ -6,7 +10,7 @@ import { haze, soil, sprays, palm } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
-import { bounds, occupied } from './geo'
+import { bounds, occupied, inside } from './geo'
 const tau = Math.PI * 2,
   S = Math.sin,
   C = Math.cos
@@ -113,6 +117,9 @@ function structure(b, o, ground) {
     base: y,
     bounds: [l, t, r, d],
   } = o
+  if (o.code === '051') return hameetman(b, o)
+  if (o.code === '061') return athenaeum(b, o, ground)
+  if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
@@ -275,8 +282,26 @@ function landscape(scene, data, ground) {
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   for (let { p } of data.buildings) line(p, '#43392444', 3)
+  const clear = data.surfaces
+    .filter(([k]) => k === 'water' || k === 'Athletic Field')
+    .map(([, ring, ...holes]) => ({ ring, holes, rect: bounds(ring) }))
   const trees = []
   function plant(x, z, k, size) {
+    if (
+      onCourt(x, z, Math.max(1.2, size * 0.27)) ||
+      clear.some(
+        ({ ring, holes, rect: [l, t, r, d] }) =>
+          x >= l &&
+          x <= r &&
+          z >= t &&
+          z <= d &&
+          inside(ring, x, z) &&
+          !holes.some((a) => inside(a, x, z)),
+      ) ||
+      (x > 218 && x < 250 && z > -102 && z < -85) ||
+      (x > 302 && x < 331 && z > 113 && z < 151 && k !== 1)
+    )
+      return
     trees.push([x, z, k, size])
     disk(x, z, size * 0.39, '#22302120')
     disk(x, z, size * 0.25, '#34332827')
@@ -292,7 +317,7 @@ function landscape(scene, data, ground) {
       (z > -301 && z < -270 && x > 228 && x < 292) ||
       (x > -130 && x < -57 && z > 196 && z < 222) ||
       (x > -124 && x < -78 && z > -28 && z < -8) ||
-      (x > 106 && x < 139 && z > 5 && z < 35) ||
+      (x > 106 && x < 151 && z > 5 && z < 55) ||
       (x > 154 && x < 199 && z > -30 && z < 0) ||
       occupied(data.buildings, x, z) ||
       (Math.abs(x + 22) < 20 && z < 0 && z > -195) ||
@@ -309,6 +334,31 @@ function landscape(scene, data, ground) {
     if (color[1] <= color[0] || color[2] > 169) continue
     plant(x, z, rnd() < 0.09 ? 1 : rnd() < 0.078 ? 2 : 0, 4 + rnd() * 9)
   }
+  for (const [x, z] of [
+    [145, 29],
+    [137, 43],
+    [151, 49],
+    [354, 41],
+    [343, 45],
+    [305, 45],
+    [337, 53],
+    [301, 60],
+    [343, 66],
+    [240, -110],
+    [244, -78],
+  ])
+    plant(x, z, 0, 7 + Math.sin(x) * 2)
+  for (let [x, z, h] of [
+    [311.25, 117, 13],
+    [328.88, 115, 10],
+    [299, 111, 12],
+    [317, 43, 11],
+    [352, 43, 13],
+    [360, 13, 10],
+    [301, -6, 13],
+    [339, -6, 16],
+  ])
+    plant(x, z, 1, h)
   for (let x = 122; x < 298; x += 10)
     for (let z of [87, 99]) plant(x, z, 3, 5 + rnd() * 2)
   for (let z = -130; z <= -28; z += 11)
@@ -454,6 +504,8 @@ export function build(scene, data, terrain) {
       x = (l + r) / 2,
       z = (t + d) / 2
     o.base = ground(x, z)
+    if (o.code === '086') o.base = ground(246, -93)
+    if (o.code === '061') o.base = ground(321, 121)
     if (o.code === '018') o.base = ground(-176, -275) - 0.32
     if (o.code === '032') o.base = ground(-45, 92)
     if (o.code === '003') o.base = ground(-185, 407)
@@ -462,6 +514,7 @@ export function build(scene, data, terrain) {
     if (o.code === '020') o.base = ground(-104, -28)
     if (o.code === '016') o.base = ground(133, -217)
     if (o.code === '036') o.base = ground(9, 185)
+    if (o.code === '051') o.h = 10.6
     o.top =
       o.base +
       (/Beckman Auditorium/.test(o.name)
@@ -478,6 +531,7 @@ export function build(scene, data, terrain) {
   let decor = new Batch()
   details(scene, decor, ground, data)
   pools(scene, decor, ground)
+  tennis(scene, decor, ground)
   for (let [p, k, name] of data.areas)
     if (name === 'Turtle Pond') {
       for (let [x, z] of p)

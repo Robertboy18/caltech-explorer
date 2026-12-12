@@ -5,6 +5,12 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | Fly over campus | Walk beside the reflecting pool |
 | --- | --- |
 | ![Flying north](campus.png) | ![On foot](pond.png) |
+| **East campus flyover** | **Athenaeum tennis courts** |
+| ![Three courts north of the Athenaeum](east-campus.png) | ![Inside the club courts](tennis.png) |
+| **Center for Student Services** | **The Athenaeum** |
+| ![Student Services entrance](css.png) | ![South entrance arches](athenaeum.png) |
+| **Athletics tennis courts** | **South Houses above the Student Activities Center** |
+| ![Athletics courts](athletics-tennis.png) | ![South Houses](sac.png) |
 | **Annenberg Center · CMS** | **Chen Neuroscience** |
 | ![Annenberg glass façade](annenberg.png) | ![Chen screens](chen.png) |
 | **Resnick Sustainability Center** | **Cahill Center** |

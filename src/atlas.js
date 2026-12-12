@@ -41,6 +41,10 @@ const names = [
   'Schlinger',
   'Jorgensen',
   'Beckman Institute',
+  'Athenaeum tennis',
+  'Student Services',
+  'Athletics tennis',
+  'Student Activities',
 ]
 const aliases = {
   0: 'millikan library',
@@ -52,7 +56,7 @@ const aliases = {
   12: 'ditch day',
   13: 'ditch day',
   19: 'galcit rocket',
-  22: 'red door marketplace caltech store',
+  22: 'red door marketplace caltech store student center hameetman',
   23: 'broad cafe',
   24: 'brown cafe browne cafe dining chandler',
   25: 'fencing',
@@ -61,6 +65,10 @@ const aliases = {
   34: 'millikan pond curved bridge',
   7: 'chen neuroscience research building',
   35: 'astronomy astrophysics',
+  39: 'athenaeum courts tennis club',
+  40: 'css student services registrar bursar dean of students housing office writing center',
+  41: 'south tennis courts athletics north field',
+  42: 'sac south houses bike shop student government',
 }
 const codes = [
   '032',
@@ -102,10 +110,14 @@ const codes = [
   '020',
   '080',
   '074',
+  '',
+  '086',
+  '',
+  '057B',
 ]
 const groups = {
   Dining: [22, 23, 24, 31, 20],
-  Sports: [10, 25, 26, 28, 29],
+  Sports: [10, 25, 26, 28, 29, 39, 41],
   Games: [10, 11, 12, 13, 19, 29],
   Science: [3, 5, 6, 7, 8, 9, 19, 30, 33, 35, 36, 37, 38],
 }
@@ -226,7 +238,7 @@ export function atlas(list, go, drawMap, p) {
     if (category === 'All' && !search.value) {
       for (let i of [
         1, 0, 10, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 6, 18, 27, 11, 20,
-        19, 26, 32, 9, 8, 30, 2,
+        39, 40, 41, 19, 26, 32, 9, 8, 30, 2,
       ])
         pin(list[i])
       if (r < 300) matches.forEach(pin)

@@ -5,7 +5,7 @@ const ivory = '#fff7e9',
   steel = '#263842',
   glass = '#3c5b64',
   sand = '#d3c6ae'
-function facade(b, x, y, z, t) {
+export function facade(b, x, y, z, t) {
   const pt = (u, v, r) => [
     x + C(t) * u + S(t) * r,
     y + v,
@@ -132,14 +132,15 @@ function auditorium(b, y) {
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
 function patio(b, x, y, z, color) {
+  const chair = x > 130 && x < 152 ? '#b88450' : steel
   b.cyl(x, y + 0.79, z, 0.78, 0.08, '#9c7e5a')
   b.cyl(x, y + 1.48, z, 0.05, 3, steel)
   b.shape(new T.ConeGeometry(1.93, 0.72, 8), x, y + 2.93, z, 1, 1, 1, color)
   for (let i = 0; i < 4; i++) {
     const { box } = facade(b, x, y, z, (i * PI) / 2 + 0.24)
-    box(0, 0.47, 1.11, 0.5, 0.08, 0.5, steel)
-    box(0, 0.75, 1.33, 0.49, 0.49, 0.066, steel)
-    for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, steel)
+    box(0, 0.47, 1.11, 0.5, 0.08, 0.5, chair)
+    box(0, 0.75, 1.33, 0.49, 0.49, 0.066, chair)
+    for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, chair)
   }
 }
 function braun(b, y) {
@@ -205,20 +206,6 @@ export function landmark(b, o) {
       }
       b.box(-60, y + 15.8, 434, 5, 1.25, 25, '#9a9b91')
       b.box(-59, y + 2, 417.3, 5, 4, 1, '#1f5884')
-      break
-    }
-    case '051': {
-      const { box } = facade(b, 117.8, y, 23.78, PI)
-      box(0, 6.57, 0.1, 8.6, 5.25, 0.8, ivory)
-      box(0, 6.47, 0.55, 5.4, 2.91, 0.6, steel)
-      for (let j = -2; j <= 2; j++) box(j, 6.47, 0.88, 0.93, 2.63, 0.09, glass)
-      box(0, 1.9, 0.6, 3.7, 4.24, 0.41, '#a81718')
-      for (let j of [-1, 1]) {
-        box(0.73 * j, 1.96, 0.89, 1.36, 3.78, 0.22, '#ea241c')
-        box(0.73 * j, 2.1, 1.02, 1.06, 2.84, 0.04, '#442d27')
-        box(0.21 * j, 1.65, 1.08, 0.06, 0.66, 0.14, ivory)
-      }
-      box(0, 3.83, 1.18, 8.65, 0.17, 2.36, steel)
       break
     }
     case '096C': {
@@ -362,7 +349,18 @@ export function details(scene, b, ground, data) {
     0.7,
   )
   sign(-59, 416.55, 4.26, 9, 'SCOTT BROWN GYM', PI)
-  sign(117.8, 21.32, 3.6, 7.3, 'RED DOOR  CAFÉ', PI, '#a32016', ivory, 0.81)
+  sign(130.2, 23.94, 3.79, 3.5, 'RED DOOR  CAFÉ', PI, '#a4161d', ivory, 0.49)
+  sign(
+    138.95,
+    68.03,
+    4.62,
+    10.9,
+    'H A M E E T M A N    C E N T E R',
+    0,
+    '#edece6',
+    '#33322c',
+    0.57,
+  )
   sign(176, -8.14, 3.54, 13, 'LEE F. BROWNE  DINING HALL', PI)
   sign(-132.65, -224.13, 3.47, 4.78, 'CAFÉ AT BROAD', 0.43, steel, ivory, 0.65)
   sign(
@@ -372,17 +370,27 @@ export function details(scene, b, ground, data) {
     19,
     'GINSBURG CENTER   /   QUANTUM PRECISION MEASUREMENT',
   )
+  sign(
+    246.04,
+    -93.14,
+    7.2,
+    6.91,
+    'CENTER FOR STUDENT SERVICES',
+    -PI / 2,
+    '#b99a7a',
+    '#352b21',
+    0.62,
+  )
   sign(262, -335.72, 4.5, 19, 'AWS CENTER FOR QUANTUM COMPUTING')
   sign(69, 78.44, 4.3, 21, 'GATES–THOMAS LABORATORY')
   sign(10, -33.4, 4, 13, 'BAXTER HALL')
   for (let [x, z] of [
-    [110, 19],
-    [124, 19],
-    [130, 19],
-    [109, 26],
-    [108, 34],
-    [130, 13],
-    [123, 12],
+    [136.7, 31],
+    [142, 33.2],
+    [138.2, 36.6],
+    [143, 39.5],
+    [142.2, 46.6],
+    [147, 45.45],
     [-126, -217],
     [-139, -217],
     [169, -13],
@@ -393,7 +401,7 @@ export function details(scene, b, ground, data) {
       x,
       ground(x, z),
       z,
-      x < 0 ? '#f3d1a2' : x < 140 ? '#db321e' : '#db8540',
+      x < 0 ? '#f3d1a2' : x < 152 ? '#db321e' : '#db8540',
     )
   for (let x of [-156.55, -131.1]) {
     for (let j = -3; j <= 3; j++) {
@@ -418,8 +426,6 @@ export function details(scene, b, ground, data) {
       b.cyl(x, ground(x, z) + 6, z, 0.115, 12, steel)
       b.box(x, ground(x, z) + 12, z, 2.3, 0.85, 0.5, ivory)
     }
-  for (let z = 226; z < 365; z += 18)
-    b.box(-15, ground(-15, z) + 0.43, z, 0.05, 0.91, 12, steel)
   for (let x of [-55.6, 8.5])
     for (let i = -114; i < -40; i += 4) {
       const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))

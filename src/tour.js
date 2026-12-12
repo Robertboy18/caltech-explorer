@@ -24,13 +24,21 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
                 ? 0.17
                 : -0.07
     const target = {
+      20: [321, 121],
+      39: [311, 10],
+      40: [246.36, -93.15],
+      41: [-24, 264],
       33: [128, -217],
       6: [-180, -79],
       7: [-165, -277],
-      22: [117.8, 23.8],
+      22: [132.6, 27.3],
       23: [-132.65, -224],
       24: [176, -7.5],
     }[i] || [l.x, l.z]
+    if (i === 42) p.pitch = 0.225
+    if (i === 40) p.pitch = 0.21
+    if (i === 39 || i === 41) p.pitch = -0.095
+    if (i === 20) p.pitch = 0.13
     if (i === 34) p.pitch = -0.102
     if (i === 33 || i === 7 || i === 6) p.pitch = 0.21
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
@@ -108,7 +116,7 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
       last = current
       const slug = stops[current?.i ?? points.indexOf(current)]
       $('#card').innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}</article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}</article>`
         : ''
       if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
     }

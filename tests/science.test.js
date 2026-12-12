@@ -148,3 +148,74 @@ test('share links resolve to outdoor stops and ignore unknown hashes', () => {
   expect(tour[stopIndex('#bridge')].name).toContain('Bridge')
   expect(stopIndex('#unknown')).toBe(-1)
 })
+
+import {
+  sites,
+  courts,
+  onCourt,
+  courtGround,
+  tennisBarrier,
+} from '../src/tennis'
+test('both tennis facilities fit their survey polygons and exclude vegetation', () => {
+  const turf = campus.surfaces.filter(([kind]) => kind === 'Tennis Court')
+  expect(turf).toHaveLength(2)
+  for (const [, p] of turf) {
+    for (const [x, z] of p) expect(onCourt(x, z, 1.2)).toBe(true)
+    const east = p[0][0] > 0
+    const layout = courts.filter(({ x, z }) => inside(p, x, z))
+    expect(layout).toHaveLength(east ? 3 : 8)
+    expect(new Set(layout.map((c) => c.x)).size).toBe(east ? 3 : 2)
+    expect(new Set(layout.map((c) => c.z)).size).toBe(east ? 1 : 4)
+    for (const { x, z } of layout) {
+      for (const u of [-5.485, 5.485])
+        for (const v of [-11.885, 11.885]) {
+          expect(inside(p, x + u, z + v)).toBe(true)
+          expect(onCourt(x + u, z + v)).toBe(true)
+          expect(courtGround(x + u, z + v, 9)).toBeCloseTo(
+            courtGround(x + u, z, -2),
+            4,
+          )
+        }
+      expect(tennisBarrier(x, z)).toBe(true)
+      expect(tennisBarrier(x, z, 4)).toBe(false)
+      const player = { x, z: z + 10 }
+      move(player, 0, -16, tennisBarrier)
+      expect(player.z).toBeGreaterThan(z)
+    }
+  }
+  for (const s of sites) {
+    expect(tennisBarrier(s.x, s.z + 3)).toBe(true)
+    expect(tennisBarrier(s.x, s.z + s.d / s.rows / 2)).toBe(false)
+  }
+})
+test('court and student stops lead to the correct places', () => {
+  for (const [slug, code] of [
+    ['css', '086'],
+    ['red-door', '051'],
+    ['athenaeum', '061'],
+  ]) {
+    const t = tour[stopIndex('#' + slug)]
+    expect(
+      inside(campus.buildings.find((b) => b.code === code).p, t.x, t.z),
+    ).toBe(true)
+  }
+  for (const slug of ['tennis', 'athletics-tennis']) {
+    const t = tour[stopIndex('#' + slug)]
+    expect(onCourt(...t.walk)).toBe(true)
+    expect(tennisBarrier(...t.walk)).toBe(false)
+  }
+  expect(stopIndex('#css')).toBe(stopIndex('#student-services'))
+  expect(tour[stopIndex('#sac')].name).toBe('Student Activities Center')
+})
+test('walk beneath the two open passages while preserving walls and roof collisions', () => {
+  for (const [code, x, z, wall] of [
+    ['051', 139, 58, 147],
+    ['061', 321, 120.4, 316.6],
+  ]) {
+    const b = campus.buildings.find((o) => o.code === code)
+    const bs = [{ ...b, base: 0, top: 13, bounds: bounds(b.p) }]
+    expect(occupied(bs, x, z)).toBeUndefined()
+    expect(occupied(bs, wall, z)).toBeTruthy()
+    expect(occupied(bs, x, z, 7)).toBeTruthy()
+  }
+})
