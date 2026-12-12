@@ -79,7 +79,7 @@ export function gym() {
   sign(scene, 'QUANTUM  HOOPS', 7, 1.23, 0, 6.2, -3.5)
   sign(scene, 'BRAUN GYM', 3, 0.56, -4, 3, -3.4)
   sign(scene, 'CALTECH', 3, 0.56, 4, 3, -3.4)
-  box(scene, ink, 0, 5, -1.4, 0.14, 4, 0.16)
+  box(scene, ink, 0, 3.7, -2.5, 0.22, 0.22, 2.8)
   box(scene, ink, 0, 3.7, -0.83, 0.16, 0.16, 1.2)
   box(scene, ink, 0, 3.56, -0.38, 1.98, 1.29, 0.1)
   box(scene, 0xfff6ea, 0, 3.56, -0.31, 1.87, 1.18, 0.08)
@@ -111,6 +111,7 @@ export function gym() {
     let o = piece(ball, new T.TorusGeometry(0.142, 0.004, 5, 36), ink, 0, 0, 0)
     o.rotation.set(i === 1 ? 1.57 : 0, i === 2 ? 1.57 : 0, 0)
   }
+  ball.rotation.y = 0.58
   return { scene, cam, ball }
 }
 export function cart(scene) {

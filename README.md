@@ -2,6 +2,8 @@
 
 A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 22 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
+[View the playtest screenshots](docs/)
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.

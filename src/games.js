@@ -348,7 +348,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay }) {
                 ' of 5 baskets',
             )
         }
-      } else court.ball.position.set(0, 1.54, 5)
+      } else court.ball.position.set(0, 1.76, 5)
       court.cam.aspect = cam.aspect
       court.cam.updateProjectionMatrix()
       renderer.render(court.scene, court.cam)

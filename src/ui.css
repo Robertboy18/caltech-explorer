@@ -656,3 +656,22 @@ output {
 #activity button:disabled {
   opacity: 0.5;
 }
+#throw {
+  background: var(--orange);
+}
+@media (min-width: 900px) {
+  .arena #activity {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+  }
+}
+@media (max-width: 359px) {
+  #brand small {
+    display: none;
+  }
+  #brand {
+    gap: 6px;
+    font-size: 15px;
+  }
+}
