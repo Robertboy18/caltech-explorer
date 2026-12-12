@@ -1,5 +1,9 @@
 # Campus playtest
 
+**[See the current outdoor scenes and comparisons](views/)**
+
+## Earlier playtests and controls
+
 These are Chromium captures of the running WebGL simulator. Click a screenshot for the full frame. [Visit any building in the 2026 index](directory.md).
 
 | Fly over campus | Walk beside the reflecting pool |

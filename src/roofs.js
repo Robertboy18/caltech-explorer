@@ -1,0 +1,239 @@
+import { occupied } from './geo'
+
+// The large mechanical runs, glazed monitors and terraces are expressed in
+// campus metres. The intervals within each run are artistic estimates.
+const runs = {
+  // x,z,length,depth,orientation along z
+  '018': [
+    [-209, -319, 38, 3, true],
+    [-193, -322, 27, 4, true],
+    [-160, -300, 28, 4],
+    [-159, -288, 26, 5],
+  ],
+  '020': [
+    [-99, -54, 21, 5, true],
+    [-109, -41, 12, 3],
+  ],
+  '021': [
+    [-201, 160, 16, 5, true],
+    [-184, 171, 11, 4],
+  ],
+  '024': [[-157, 144, 24, 3, true]],
+  '027': [
+    [-188, 69, 32, 4],
+    [-134, 69, 35, 3],
+  ],
+  '029': [
+    [-184, 18, 31, 5],
+    [-137, 18, 20, 4],
+  ],
+  '030': [[-104, 35, 25, 5, true]],
+  '031': [[-56, 32, 18, 3, true]],
+  '033E': [[-56, 147, 22, 3, true]],
+  '033W': [[-98, 148, 21, 4, true]],
+  '036': [
+    [1, 163, 18, 6],
+    [20, 172, 14, 4, true],
+  ],
+  '037': [[-9, 142, 18, 4, true]],
+  '040': [
+    [-5, 24, 17, 3],
+    [12, 49, 11, 4],
+  ],
+  '041': [[74, 11, 33, 4]],
+  '044': [
+    [68, 59, 38, 4],
+    [94, 66, 9, 3, true],
+  ],
+  '045': [[71, 118, 38, 4]],
+  '046': [[55, 135, 15, 4]],
+  '047': [
+    [76, 166, 44, 4],
+    [104, 170, 11, 4],
+  ],
+  '049': [[125, 147, 32, 4, true]],
+  '072': [
+    [-127, -85, 29, 5, true],
+    [-148, -93, 20, 4, true],
+  ],
+  '074': [
+    [-131, -190, 29, 3],
+    [-131, -140, 30, 3],
+  ],
+  '076': [
+    [-60, -90, 40, 7, true],
+    [-61, -53, 16, 5, true],
+  ],
+  '077': [[8, -113, 11, 4]],
+  '078': [
+    [46, -90, 24, 4, true],
+    [47, -48, 14, 4, true],
+  ],
+  '079': [[102, -55, 23, 4, true]],
+  '081': [
+    [107, -89, 20, 4],
+    [100, -114, 11, 3, true],
+  ],
+  '093': [[58, -236, 41, 4]],
+  '095': [
+    [96, -182, 19, 5],
+    [91, -146, 24, 5],
+  ],
+  '096': [
+    [-191, -224, 31, 5],
+    [-182, -241, 27, 4],
+  ],
+}
+const rim = '#dcd9cf',
+  channel = '#828581',
+  duct = '#b1b6b4',
+  vent = '#404744'
+export function equipment(b, o) {
+  const {
+    bounds: [l, t, r, d],
+    code,
+    base,
+    h,
+  } = o
+  const y = base + h
+  if (code === '066' || code === '001' || code === '003' || o.cat) return
+  if (code === '018') {
+    const frames = [
+      [-199.6, -295, 6, 6],
+      [-184, -287, 9, 4],
+    ]
+    for (const [x, z, w, h] of frames) {
+      b.box(x, y + 1.1, z, w + 0.52, 1.34, h + 0.52, rim)
+      b.box(x, y + 1.83, z, w, 0.16, h, '#638891')
+      for (let i = 0; i <= w; i += 1.5)
+        b.box(x - w / 2 + i, y + 1.93, z, 0.066, 0.093, h, channel)
+    }
+  }
+  const stations = runs[code] || []
+  if (!stations.length && r - l > 14 && d - t > 13) {
+    const along = d - t > r - l
+    const D = along ? d - t : r - l
+    for (const offset of [0, 0.26, -0.26]) {
+      const x = (r + l) / 2 + offset * (r - l),
+        z = (d + t) / 2 + offset * (d - t)
+      if (occupied([o], x, z)) {
+        stations.push([x, z, Math.min(16, D * 0.5), 3.3, along])
+        break
+      }
+    }
+  }
+  for (const [x, z, len, w, along] of stations) {
+    // Keep vents on the roof even when the printed outline has a courtyard.
+    const pt = (a, c) => (along ? [x + c, z + a] : [x + a, z + c])
+    const fit = (a, c, W, D) =>
+      [-1, 1].every((i) =>
+        [-1, 1].every((j) =>
+          occupied([o], ...pt(a + i * W * 0.5, c + j * D * 0.5)),
+        ),
+      )
+    const box = (u, v, s, L, H, D, color) => {
+      const [X, Z] = pt(u, s)
+      b.box(
+        X,
+        y + v + (code === '018' ? 0.78 : 0),
+        Z,
+        along ? D : L,
+        H,
+        along ? L : D,
+        color,
+      )
+    }
+    const n = Math.ceil(len / 6.5),
+      m = len / n
+    const variant = Math.floor(Math.abs(x * 0.71 + z * 1.37))
+    for (let j = 0; j < n; j++) {
+      const a = (j + 0.5) * m - len * 0.5
+      if (!fit(a, 0, m, w)) continue
+      box(a, 0.13, 0, m - 0.04, 0.26, w + 0.18, channel)
+      if ((j + variant) % 4 === 1) {
+        box(a, 0.76, 0, m - 0.56, 1.48, w - 0.18, '#9e9b8d')
+        box(a, 1.53, 0, m - 0.21, 0.14, w + 0.06, rim)
+        for (let k = 0; k < 6; k++)
+          box(a, 0.61 + k * 0.13, w / 2 - 0.07, m * 0.68, 0.051, 0.09, channel)
+        continue
+      }
+      if ((j + variant) % 4 === 2) {
+        box(a, 0.51, -w * 0.23, m, 0.77, w * 0.38, duct)
+        box(a, 0.92, -w * 0.23, m, 0.08, w * 0.39, rim)
+        box(a + 0.24, 0.51, 0.21, 0.85, 0.77, w * 0.68, duct)
+        for (let i = 0; i < 5; i++)
+          box(
+            a - m * 0.42 + i * m * 0.2,
+            0.994,
+            -w * 0.23,
+            0.055,
+            0.043,
+            w * 0.4,
+            channel,
+          )
+        continue
+      }
+      box(a, 0.64, -0.42, m - 0.53, 1.15, w - 1.15, duct)
+      box(a, 1.23, -0.42, m - 0.43, 0.098, w - 1.05, rim)
+      for (let i of [-1, 1]) {
+        const [X, Z] = pt(a + i * m * 0.21, -0.42)
+        const R = Math.min(0.86, m * 0.162, (w - 1.19) * 0.42)
+        const Y = y + 1.29 + (code === '018' ? 0.78 : 0)
+        b.cyl(X, Y, Z, R, 0.105, channel)
+        b.cyl(X, Y + 0.065, Z, R * 0.86, 0.055, vent)
+        b.cyl(X, Y + 0.103, Z, R * 0.22, 0.04, duct)
+        for (let k of [-1, 0, 1])
+          box(
+            a + i * m * 0.21,
+            1.395,
+            -0.42 + k * R * 0.41,
+            1.45 * R,
+            0.018,
+            0.052,
+            channel,
+          )
+      }
+      for (let i of [-1, 1])
+        box(a, 0.63, w * 0.5 + 0.31 * i, m, 0.29, 0.38, duct)
+      for (let k = 0; k < 3; k++)
+        box(a + m * (k / 3 - 0.4), 0.78, w * 0.5, 0.085, 0.071, 1.22, channel)
+      for (let k = 0; k < 5; k++)
+        box(
+          a,
+          0.49 + 0.111 * k,
+          -w * 0.5 + 0.143,
+          m - 0.92,
+          0.056,
+          0.054,
+          channel,
+        )
+    }
+  }
+}
+
+// Long roof gutters and metal flashing run around each individual courtyard.
+export function parapet(b, x, z, X, Z, y) {
+  const len = Math.hypot(X - x, Z - z)
+  if (len < 1.1) return
+  const ang = Math.atan2(z - Z, X - x)
+  b.box(
+    (X + x) / 2,
+    y + 0.19,
+    (Z + z) / 2,
+    len + 0.045,
+    0.42,
+    0.224,
+    '#bdb5a7',
+    ang,
+  )
+  b.box(
+    (X + x) / 2,
+    y + 0.418,
+    (Z + z) / 2,
+    len + 0.078,
+    0.068,
+    0.303,
+    '#ebe8df',
+    ang,
+  )
+}

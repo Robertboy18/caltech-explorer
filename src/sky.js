@@ -20,17 +20,22 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 r=normalize(ray);float h=max(0.,r.y),s=max(dot(r,sol),0.);
- vec3 c=mix(vec3(.83,.93,1.),vec3(.22,.49,.76),pow(min(1.,h*1.31),.74));
+ vec3 c=mix(vec3(.875,.929,.99),vec3(.146,.392,.68),pow(min(1.,h*1.18),.59));
  c=mix(mix(vec3(.115,.17,.31),vec3(.025,.042,.126),min(1.,h*1.8)),c,day);
  c=mix(c,vec3(1.,.52,.29),dusk*exp(-4.*h)*(.48+.48*s));
  if(h>.01){
  vec2 p=r.xz/(h+.015)*vec2(1.6,1.7);
- float f=.54*noise(p)+.26*noise(p*2.2)+.14*noise(p*4.9)+.06*noise(p*11.);
- c=mix(c,mix(vec3(.24,.3,.4),vec3(1.,.98,.93),day),smoothstep(.53,.79,f)*.47*smoothstep(.02,.18,h));}
- c+=vec3(1.,.79,.45)*pow(s,38.)*.42+vec3(1.)*smoothstep(.9996,.99982,s);
+ vec2 drift=vec2(noise(p*.61),noise(p*.9));
+ p+=drift*.77;
+ float f=.44*noise(p)+.24*noise(p*2.14)+.15*noise(p*4.53)+.095*noise(p*10.2)+.053*noise(p*23.)+.021*noise(p*51.);
+ float light=smoothstep(.48,.81,f);
+ c=mix(c,mix(vec3(.24,.3,.4),vec3(.84,.855,.884)+vec3(.27,.21,.139)*light,day),smoothstep(.548,.735,f)*.87*smoothstep(.02,.18,h));}
+ c+=vec3(1.,.79,.45)*pow(s,31.)*.45+vec3(.5,.43,.36)*pow(s,296.)+vec3(1.)*smoothstep(.9996,.99982,s);
  vec3 m=(r-moon)/.023;float d=length(m);
  if(d<1.){vec3 n=normalize(m-moon*sqrt(1.-d*d));c=mix(c,vec3(1.,.98,.84),smoothstep(-.05,.05,dot(n,sol)));}
- gl_FragColor=vec4(c,1.);}`,
+ gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
+ #include <colorspace_fragment>
+ }`,
     }),
   )
   dome.renderOrder = -100
@@ -68,20 +73,32 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     U.moon.value.fromArray(lunar(ms).dir)
     const day = (U.day.value = T.MathUtils.smoothstep(h, -9, 10))
     U.dusk.value = Math.exp(-(h * h) / 60)
-    sun.intensity = 2.45 * T.MathUtils.smoothstep(h, -1, 18)
+    sun.intensity = 4.25 * T.MathUtils.smoothstep(h, -1, 19)
     sun.color
-      .set(0xff9358)
-      .lerp(new T.Color(0xfff1d8), T.MathUtils.smoothstep(h, 0, 38))
-    ambient.intensity = 1.08 + day * 0.86
-    ambient.color.set(0x7394d8).lerp(new T.Color(0xfffaff), day)
-    ambient.groundColor.set(0x454679).lerp(new T.Color(0xe2d8ed), day)
-    scene.fog.color.set(0x26375e).lerp(new T.Color(0xc4e1fa), day)
+      .set(0xffae76)
+      .lerp(new T.Color(0xfff3e3), T.MathUtils.smoothstep(h, 0, 28))
+    ambient.intensity = 0.91 + day * 0.57
+    ambient.color.set(0x7394d8).lerp(new T.Color(0xc4dcff), day)
+    ambient.groundColor.set(0x454679).lerp(new T.Color(0xcbbca8), day)
+    scene.fog.color.set(0x26375e).lerp(new T.Color(0xb6d0ed), day)
     if (
       anchor.distanceTo(cam.position) > 20 ||
       Math.abs(ms - shadowTime) > 45000
     ) {
       anchor.copy(cam.position)
       shadowTime = ms
+      const radius = T.MathUtils.clamp(
+        77 + Math.max(0, cam.position.y - 12) * 2.15,
+        77,
+        288,
+      )
+      Object.assign(sun.shadow.camera, {
+        left: -radius,
+        right: radius,
+        top: radius,
+        bottom: -radius,
+      })
+      sun.shadow.camera.updateProjectionMatrix()
       sun.target.position.set(anchor.x, 0, anchor.z)
       sun.position.copy(sun.target.position).addScaledVector(U.sol.value, 300)
       renderer.shadowMap.needsUpdate = true

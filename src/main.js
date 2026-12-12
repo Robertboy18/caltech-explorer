@@ -1,3 +1,5 @@
+import { ranges } from './distance'
+import { photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { tennisBarrier } from './tennis'
@@ -26,6 +28,7 @@ const [data, terrain, stars, relief, points] = await Promise.all([
 terrain.relief = new Int16Array(relief)
 const canvas = $('#world')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
@@ -43,19 +46,29 @@ Object.assign(sun.shadow.camera, {
   near: 0.5,
   far: 650,
 })
-sun.shadow.normalBias = 0.085
-sun.shadow.bias = -0.00015
+sun.shadow.radius = 1.35
+sun.shadow.normalBias = 0.032
+sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
 const ground = build(scene, data, terrain, points, wet)
 mountains(scene, terrain)
+const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   avatar = avatars(cam, scene),
   map = drawMap(data)
 let low = false
 function resize() {
-  renderer.setPixelRatio(low ? 0.66 : Math.min(1.5, devicePixelRatio))
+  renderer.setPixelRatio(
+    low
+      ? 0.66
+      : Math.min(
+          1.5,
+          devicePixelRatio,
+          Math.sqrt(2420000 / (innerWidth * innerHeight)),
+        ),
+  )
   renderer.setSize(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
@@ -162,7 +175,7 @@ function settings() {
       (labels ? 'On' : 'Off') +
       '</button><button id="quality">Quality · ' +
       (low ? 'Low' : 'High') +
-      '</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
+      '</button><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
     'gear',
   )
   $('#home').onclick = home
@@ -177,6 +190,10 @@ function settings() {
     resize()
     settings()
   }
+  $('#photo').onclick = () => {
+    dialog.close()
+    photoMode(true)
+  }
   $('#keys').onclick = help
   $('#credits').onclick = credits
 }
@@ -184,7 +201,7 @@ function credits() {
   modal(
     'Data & credits',
     `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
- <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
+ <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
  <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,
@@ -257,9 +274,37 @@ const reset = () => {
   for (let k in keys) keys[k] = false
   touch.fill(0)
 }
+let photo = false
+function photoMode(enabled) {
+  photo = enabled
+  $('#hud').style.visibility = enabled ? 'hidden' : ''
+  cam.fov = 62
+  cam.updateProjectionMatrix()
+  reset()
+  drawn = null
+}
+canvas.addEventListener(
+  'wheel',
+  (event) => {
+    if (!photo || dialog.open) return
+    event.preventDefault()
+    cam.fov = T.MathUtils.clamp(cam.fov + event.deltaY * 0.055, 28, 76)
+    cam.updateProjectionMatrix()
+    drawn = null
+  },
+  { passive: false },
+)
 onblur = reset
 onkeydown = (e) => {
   if (dialog.open) return
+  if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
+    photoMode(!photo)
+    return
+  }
+  if (photo && ['KeyE', 'KeyH', 'KeyM', 'Escape'].includes(e.code)) {
+    photoMode(false)
+    if (e.code === 'Escape') return
+  }
   if (games.running) {
     if (e.code === 'Escape') {
       games.stop()
@@ -289,6 +334,7 @@ canvas.onpointerdown = (e) => {
   drag = 0
 }
 canvas.onpointerup = (e) => {
+  if (photo && drag < 4) return photoMode(false)
   if (e.pointerType === 'mouse' && drag < 4 && !document.pointerLockElement)
     canvas.requestPointerLock?.()?.catch(() => {})
 }
@@ -326,6 +372,7 @@ document.querySelectorAll('#lift button').forEach((b, i) => {
 let last = performance.now(),
   bank = 0,
   drawn,
+  hoverAfter = 0,
   paintedAt = 0
 const axis = (a, b) => +!!keys[a] - !!keys[b]
 function frame(now) {
@@ -380,7 +427,7 @@ function frame(now) {
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo)
   if (
     customs.active &&
     (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
@@ -410,6 +457,7 @@ function frame(now) {
     return
   }
   if (rooms.inside) {
+    if (photo) photoMode(false)
     rooms.draw(renderer, cam.aspect)
     drawn = null
     requestAnimationFrame(frame)
@@ -432,9 +480,16 @@ function frame(now) {
     drawn !== signature ||
     games.running ||
     Math.abs(bank) > 0.002 ||
-    (mode === 1 && delta < 0.045 && now - paintedAt > 85)
+    (mode === 1 &&
+      !photo &&
+      delta < 0.045 &&
+      now - paintedAt > 85 &&
+      now > hoverAfter)
   ) {
-    renderer.render(scene, cam)
+    cull(cam.position, low)
+    expose(scene, cam, low)
+    if (performance.now() - now > 55 || delta > 0.085)
+      hoverAfter = performance.now() + 2800
     paintedAt = now
     drawn = signature
   }
@@ -471,4 +526,5 @@ function visitLink() {
 }
 addEventListener('hashchange', visitLink)
 visitLink()
+if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)

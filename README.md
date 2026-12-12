@@ -1,8 +1,12 @@
 # Caltech Campus Simulator
 
-A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
 [Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [2026 building directory](docs/directory.md) · [View the playtest screenshots](docs/)
+
+[Open photo view at Caltech Hall](https://robertboy18.github.io/caltech-simulator/?photo=1#hall) · [Compare the before and after views](docs/views/)
+
+[![Caltech Hall and the reflecting pool in the browser](docs/views/hall.png)](https://robertboy18.github.io/caltech-simulator/?photo=1#hall)
 
 ## Run
 
@@ -17,6 +21,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | 1, 2, 3 | Walk, fly as a beaver, bike |
 | Space / C | Climb / descend in flight |
 | M / L | Search the map / toggle labels |
+| P | Toggle photo view. Scroll to zoom. Press Esc or tap to return. |
 | E | Enter Braun Gym or start the activity nearby |
 | H / Esc | Controls / menu or end game |
 
@@ -55,6 +60,12 @@ Visit the [Center for Student Services](https://robertboy18.github.io/caltech-si
 The models in [east.js](src/east.js) and [hameetman.js](src/hameetman.js) draw on Facilities footprints, aerial imagery and photos from Caltech's [Hameetman project gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center) and campus map entries for [Student Services](https://www.caltech.edu/map/landmark_ajax/320/campus/details), [the Athenaeum](https://www.caltech.edu/map/landmark_ajax/297/campus/details), [the three club courts](https://www.caltech.edu/map/landmark_ajax/389/campus/details) and [the eight Athletics courts](https://www.caltech.edu/map/landmark_ajax/317/campus/details).
 
 Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 130 modeled Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
+
+### How the scene is rendered
+
+The high quality setting uses depth-based contact shading, cutout foliage shadows, planar water reflections, and procedural materials for surfaces including plaster, concrete, timber and turf. Glass uses an estimated skyline and a parallax effect. Interior details behind most windows are illustrative. The glass pavilions also have modeled interiors. Choose **Settings → Quality** to switch to Low, which skips contact shading, planar reflections and sun shadows, draws less distant detail and reduces resolution.
+
+The campus models and textures are original. [Caltech Hall](https://www.caltech.edu/map/landmark_ajax/288/campus/details) and [Beckman Auditorium](https://www.caltech.edu/map/landmark_ajax/301/campus/details) use Caltech’s exterior photographs as references. [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) informed the visual review of rooflines, tree cover and courtyards. Roof equipment, glass reflections, planting species, terrain transitions and the two basin levels at Turtle Pond are estimates. Beyond the mapped streets, the city texture is illustrative. No aerial photos or map tiles are bundled with the simulator.
 
 ## Data and limits
 

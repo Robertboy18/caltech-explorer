@@ -1,3 +1,4 @@
+import { grain, joints } from './grain'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -39,18 +40,18 @@ function skyline() {
   }
   for (let i = 0; i < 97; i++) {
     let x = rnd() * 2048,
-      y = 212 - rnd() * 65,
+      y = 224 - rnd() * 54,
       r = 11 + rnd() * 33
     g.fillStyle = '#483b27'
     g.fillRect(x - 2, y, 4, 269 - y)
-    for (let j = 0; j < 182; j++) {
+    for (let j = 0; j < 402; j++) {
       const t = rnd() * 6.283,
         d = Math.sqrt(rnd()) * r
       g.fillStyle = ['#243f37', '#425634', '#3d4f34', '#64743b', '#20372d'][
         j % 5
       ]
       g.beginPath()
-      g.arc(x + Math.sin(t) * d, y + Math.cos(t) * d, rnd() * 5 + 1, 0, 6.29)
+      g.arc(x + Math.sin(t) * d, y + Math.cos(t) * d, rnd() * 2.9 + 1, 0, 6.29)
       g.fill()
     }
   }
@@ -80,10 +81,46 @@ const surface = new Set([
   '#3c5b64',
   '#28424b',
 ])
-export const reflects = (color) => (surface.has(color) ? 1 : 0)
+const finishes = new Map([...surface].map((c) => [c, 1]))
+for (const c of [
+  '#ab683c',
+  '#bf8052',
+  '#be875f',
+  '#a9774d',
+  '#915435',
+  '#a66a41',
+  '#bf8959',
+  '#a77850',
+])
+  finishes.set(c, 2)
+for (const c of [
+  '#817d72',
+  '#333738',
+  '#989894',
+  '#e8e9e7',
+  '#a7b3b7',
+  '#f3f6f4',
+  '#343537',
+  '#303b40',
+  '#a2a6a1',
+  '#b1b6b4',
+])
+  finishes.set(c, 3)
+for (const c of [
+  '#6f685d',
+  '#a69c84',
+  '#787369',
+  '#746659',
+  '#8d8575',
+  '#b0aaa2',
+  '#615e55',
+])
+  finishes.set(c, 4)
+export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function glazing(shader) {
   panorama ??= skyline()
+  shader.uniforms.grain = { value: grain() }
   shader.uniforms.environmentStrip = { value: panorama }
   const io = 'varying float pane; varying vec3 pointOnWall;\n'
   shader.vertexShader =
@@ -95,33 +132,78 @@ export function glazing(shader) {
     )
   shader.fragmentShader =
     io +
-    'uniform sampler2D environmentStrip;\n' +
+    joints +
+    'uniform sampler2D grain,environmentStrip;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
- vec3 worldN;
- worldN=normalize(normal*mat3(viewMatrix));
+ vec3 worldN=normalize(normal*mat3(viewMatrix));
  vec3 eyeRay=normalize(pointOnWall-cameraPosition);
- if(pane>.5){
+ float dist=length(vViewPosition);
+ float detail=1.-smoothstep(24.,105.,dist);
+ vec2 wall=vec2(dot(pointOnWall.xz,vec2(.933,.97)),pointOnWall.y);
+ vec2 st=mix(wall,pointOnWall.xz,step(.74,abs(worldN.y)));
+ vec4 weather=texture2D(grain,st*.109);
+ vec4 tiny=texture2D(grain,st*.758);
+ float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
+ if(pane>.5&&pane<1.5){
    vec3 r=reflect(eyeRay,worldN);
-   vec2 coord=vec2(.5+atan(r.z,r.x)*.159155,.50+.55*r.y);
+   vec2 id=floor(wall/vec2(1.73,3.86));
+   vec3 variation=texture2D(grain,(id+.5)/512.).rgb;
+   vec2 coord=vec2(.5+atan(r.z,r.x)*.159155,.50+.91*r.y);
    coord.x+=dot(pointOnWall.xz,vec2(.0019,.0012));
-   coord.y+=.002*sin(pointOnWall.x*2.2+pointOnWall.z*1.45);
-   vec3 skyGlass=texture2D(environmentStrip,coord).rgb;
-   float edge=1.-abs(dot(eyeRay,worldN));
-   float strength=.22+.36*edge;
-   outgoingLight=outgoingLight*.55+skyGlass*strength*vec3(.88,1.,1.06)*(1.-.93*lamps);
+   coord.y+=min(.18,max(0.,pointOnWall.y)*.0078);
+   coord+=.0021*(variation.gb-.5)+vec2(.0017,.0021)*sin(wall*vec2(3.8,2.1));
+   vec3 reflected=texture2D(environmentStrip,coord).rgb;
+   vec2 roomRay=vec2(dot(eyeRay.xz,worldN.zx*vec2(1.,-1.)),eyeRay.y);
+   vec2 room=wall+roomRay*(1.85+.7*variation.b);
+   float ceiling=fract(room.y*.256);
+   float interior=smoothstep(.04,.24,ceiling)*(1.-smoothstep(.815,.96,ceiling));
+   float blind=step(.72,variation.b)*step(.27+variation.g*.44,fract(wall.y*.26));
+   float slats=.5+.5*cos(93.*wall.y);
+   vec3 insideRoom=outgoingLight*(.25+.42*interior);
+   insideRoom+=vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
+   float vertical=step(.977,fract(room.x*.296));
+   insideRoom*=1.-.66*vertical*detail;
+   float lightstrip=step(.953,fract(room.y*.26))*step(.32,fract(room.x*.37));
+   insideRoom+=vec3(.31,.263,.183)*lightstrip*step(.51,variation.b)*detail;
+   float strength=.22+.054*variation.b+.53*pow(fresnel,2.);
+   if(opacity<.8)strength+=.22;
+   outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
+   outgoingLight+=vec3(.05,.066,.074)*pow(fresnel,3.5)*(1.-lamps);
+   if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
  }else{
-   vec2 metres=vec2(dot(pointOnWall.xz,vec2(.95,.9)),pointOnWall.y+.5*abs(worldN.y)*pointOnWall.z);
-   float grit=fract(52.982*fract(dot(floor(metres*76.),vec2(.06711,.005837))));
-   float nearWall=1.-smoothstep(12.,56.,length(vViewPosition));
-   if(abs(worldN.y)>.65&&vColor.r>2.1*vColor.g){
-    float ripple=sin(metres.x*39.);
-    float overlap=step(.91,fract(metres.y*5.));
-    outgoingLight*=1.+(.17*ripple-.24*overlap)*(1.-smoothstep(35.,95.,length(vViewPosition)));
+   float fine=tiny.r-.5;
+   float weathering=(weather.a-.5)*.128+(weather.r-.5)*.28;
+   float surface=1.+weathering+.57*fine;
+   // Tiled sloping roofs, with separate courses and a per-tile tint.
+   if(abs(worldN.y)>.56&&vColor.r>2.05*vColor.g){
+     vec2 roof=abs(worldN.x)>abs(worldN.z)?st.yx:st;
+     vec2 cell=roof*vec2(4.9,2.77);
+     float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
+     float ridge=cos(cell.x*6.283);
+     surface*=1.+(.225*ridge-.41*grout(cell,.034)+.3*tile)*(1.-smoothstep(29.,92.,dist));
+   }else if(pane>1.5&&pane<2.5){
+     vec4 fibers=texture2D(grain,vec2(st.x*.89,st.y*.057)+.002*weather.a);
+     surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
+     surface-=grout(st*vec2(7.,.19),.038)*.36;
+   }else if(pane>2.5&&pane<3.5){
+     // Zinc and aluminium battens pick up cool sky light at grazing angles.
+     outgoingLight+=(.02+.088*fresnel)*vec3(.67,.81,.97)*(1.-lamps);
+   }else if(pane>3.5){
+     surface+=.66*(weather.a-.5)+.26*(tiny.r-.5);
+     surface+=.105*sin(32.*st.x+21.*st.y+weather.a*8.);
+   }else if(vColor.r>.28&&abs(worldN.y)<.1){
+     vec2 joint=st/vec2(2.48,1.24);
+     vec4 wash=texture2D(grain,vec2(st.x*.43,st.y*.025));
+     surface-=.176*grout(joint,.003);
+     surface+=.20*(wash.a-.5)+.13*(wash.r-.5);
+   }else if(vColor.r>.19 && abs(worldN.y)>.99){
+     surface-=.19*grout(st/1.87,.004);
    }
-   outgoingLight*=1.+(grit-.5)*.18*nearWall;
+   outgoingLight*=mix(1.,surface,.45+.55*detail);
  }
- #include <opaque_fragment>`,
+ #include <opaque_fragment>
+`,
     )
 }

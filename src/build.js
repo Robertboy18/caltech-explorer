@@ -1,3 +1,7 @@
+import { district, clipped } from './distance'
+import { gardenBeds, borders } from './beds'
+import { grain } from './grain'
+import { equipment, parapet } from './roofs'
 import { fairchild, kellogg } from './quads'
 import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
@@ -13,7 +17,8 @@ import { glazing, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { haze, soil, sprays, palm } from './detail'
+import { tree, bark } from './grove'
+import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
@@ -203,7 +208,10 @@ function structure(b, o, ground, glass) {
         return
       }
       if (len < 1.1) return
-      if (core) box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
+      if (core) {
+        box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
+        if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
+      }
       if (terra && len > 5) {
         b.quad(
           pos(0, h + 0.14, 0.5),
@@ -249,16 +257,7 @@ function structure(b, o, ground, glass) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && r - l > 12 && d - t > 12) {
-    for (let i = 0; i < 4; i++) {
-      let x = l + 4 + rnd() * (r - l - 8),
-        z = t + 4 + rnd() * (d - t - 8)
-      if (occupied([o], x, z)) {
-        b.box(x, y + h + 0.6, z, 4, 1.3, 2.6, '#adac9d')
-        b.box(x, y + h + 1.3, z, 4.15, 0.15, 2.7, '#f9e6ca')
-      }
-    }
-  }
+  if (core && !terra) equipment(b, o)
 }
 function landscape(scene, data, ground) {
   const canvas = document.createElement('canvas')
@@ -294,10 +293,39 @@ function landscape(scene, data, ground) {
   ctx.setLineDash([4, 5])
   for (let [p, w] of data.paths) if (w >= 9) line(p, '#ffe6aa', 0.38)
   ctx.setLineDash([])
+  // Low-detail surrounding blocks fade into the regional terrain.
+  for (let x = -1000; x < 1000; x += 26)
+    for (let z = -1000; z < 1000; z += 25) {
+      if (Math.abs(x) < 478 && Math.abs(z) < 561) continue
+      ctx.fillStyle = pick(['#4e6748', '#657456', '#647054', '#727f5b'])
+      ctx.fillRect(x, z, 26.3, 25.2)
+      const w = 9 + rnd() * 8,
+        d = 9 + rnd() * 8
+      ctx.fillStyle = '#3e4942'
+      ctx.fillRect(x + 7, z + 2, w + 1, d + 1)
+      ctx.fillStyle = pick([
+        '#a1a19a',
+        '#c0aa93',
+        '#aa8466',
+        '#918b85',
+        '#cac5ab',
+      ])
+      ctx.fillRect(x + 5, z + 4, w, d)
+      for (let j = 0; j < 4; j++)
+        disk(x + 22 * rnd(), z + 25 * rnd(), rnd() * 5 + 2, '#3e513ec5')
+    }
   surfaces(ctx, data)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
-  for (let { p } of data.buildings) line(p, '#43392444', 3)
+  for (let { p } of data.buildings) {
+    for (const [r, v] of [
+      [10, '10'],
+      [5.5, '13'],
+      [2.7, '1a'],
+      [1.2, '30'],
+    ])
+      line([...p, p[0]], '#252733' + v, r)
+  }
   const clear = data.surfaces
     .filter(([k]) => k === 'water' || k === 'Athletic Field')
     .map(([, ring, ...holes]) => ({ ring, holes, rect: bounds(ring) }))
@@ -344,9 +372,15 @@ function landscape(scene, data, ground) {
       (x > 302 && x < 331 && z > 113 && z < 151 && k !== 1)
     )
       return
+    const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
+    if (k === 0 && size > 6 && phase < 0.145) k = 4
     trees.push([x, z, k, size])
-    disk(x, z, size * 0.39, '#22302120')
-    disk(x, z, size * 0.25, '#34332827')
+    const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
+    shade.addColorStop(0, '#1e2015a5')
+    shade.addColorStop(0.15, '#1e20154a')
+    shade.addColorStop(0.55, '#1e201523')
+    shade.addColorStop(1, '#18201100')
+    disk(x, z, size * 0.68, shade)
   }
   for (const [x, z, size] of [
     [46, -306, 7],
@@ -393,7 +427,7 @@ function landscape(scene, data, ground) {
       1,
     ).data
     if (color[1] <= color[0] || color[2] > 169) continue
-    plant(x, z, rnd() < 0.09 ? 1 : rnd() < 0.078 ? 2 : 0, 4 + rnd() * 9)
+    plant(x, z, rnd() < 0.075 ? 1 : rnd() < 0.04 ? 2 : 0, 7 + rnd() * 9)
   }
   for (const [x, z] of [
     [-309, -310],
@@ -445,9 +479,9 @@ function landscape(scene, data, ground) {
   ])
     plant(x, z, 1, h)
   for (let x = 122; x < 298; x += 10)
-    for (let z of [87, 99]) plant(x, z, 3, 5 + rnd() * 2)
+    for (let z of [87, 99]) plant(x, z, 3, 7.6 + rnd() * 2.7)
   for (let z = -130; z <= -28; z += 11)
-    for (let x of [-37, -7]) plant(x, z, 0, 7 + rnd() * 3)
+    for (let x of [-37, -7]) plant(x, z, 0, 11 + rnd() * 4)
   for (let x = -96; x < -12; x += 14)
     for (let z of [76, 108])
       if (x > -66 || z === 76) plant(x, z, 1, 13 + rnd() * 7)
@@ -480,71 +514,51 @@ function landscape(scene, data, ground) {
     for (let x = -99; x < -9; x += 2.8)
       if (Math.abs(x + 32) > 5 && (x < -51 || (z === 81 && x < -39)))
         plant(x, z, 3, 1.45 + 0.42 * Math.cos(x))
+  // Long allées either side of Beckman Mall and across Olive Walk.
+  for (const side of [-1, 1]) {
+    for (let z = -140; z <= 55; z += 12) {
+      const x = -22 + side * 15.6 + S(z) * 1.4
+      if (!occupied(data.buildings, x, z) && z > -28)
+        plant(x, z, 0, 10 + S(z) * 2)
+    }
+    for (let x = -93; x < 23; x += 13)
+      plant(x, 92 + side * 16, 3, 9 + C(x) * 2.1)
+  }
+  // Uneven back rows of the garden, mature canopy along building margins.
+  for (const [x, z, h] of [
+    [-62, 79, 13],
+    [-13, 109, 10],
+    [-32, 115, 8],
+    [5, 81, 13],
+    [13, 83, 10],
+    [23, 100, 13],
+    [30, 105, 14],
+    [32, 84, 10],
+    [51, -299, 8],
+    [49, -293, 7],
+    [81, -306, 8],
+    [43, -308, 8],
+    [101, -144, 12],
+    [124, -24, 7],
+    [-205, -126, 10],
+    [-151, -127, 12],
+  ])
+    plant(x, z, 0, h)
+  gardenBeds(scene, data, ground, ctx)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   const g = groundMesh(ground)
-  const m = new T.Mesh(g, soil(texture, rnd))
+  const m = new T.Mesh(g, soil(texture))
   m.receiveShadow = true
   scene.add(m)
-  // One instanced batch per species and district for frustum culling.
-  for (let k = 0; k < 4; k++) {
+  // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
+  const trunk = mat.clone()
+  trunk.onBeforeCompile = bark
+  const species = new T.Color()
+  for (let k = 0; k < 5; k++) {
     let b = new Batch()
-    if (k === 1) {
-      b.shape(
-        new T.CylinderGeometry(0.011, 0.018, 1, 9),
-        0,
-        0.5,
-        0,
-        1,
-        1,
-        1,
-        '#80634a',
-      )
-      for (let n = 0; n < 7; n++)
-        b.cyl(
-          0,
-          0.92 + n * 0.011,
-          0,
-          0.018 + (0.011 * n) / 7,
-          0.013,
-          n % 2 ? '#725337' : '#886342',
-        )
-    } else {
-      b.shape(
-        new T.CylinderGeometry(0.014, 0.029, 0.65, 6),
-        0,
-        0.325,
-        0,
-        1,
-        1,
-        1,
-        '#6f513e',
-      )
-      for (let i = 0; i < 6; i++) {
-        let t = i * 2.4,
-          u = i === 5 ? 0 : 0.19
-        const color = pick(
-          k === 2
-            ? ['#a771c2', '#ac84df', '#cd9ced']
-            : k === 3
-              ? ['#728951', '#849958', '#94a876']
-              : ['#375432', '#48652d', '#54743a', '#374c2a', '#375438'],
-        )
-        b.shape(
-          ball,
-          u * S(t),
-          i === 5 ? 0.84 : 0.58 + rnd() * 0.14,
-          u * C(t),
-          0.143,
-          0.158,
-          0.143,
-          color,
-          t,
-        )
-      }
-    }
-    const canopy = k === 1 ? palm(rnd) : sprays(k, rnd)
+    const canopy = tree(b, k, rnd)
     let mesh = b.mesh(),
       groups = {}
     for (let [x, z, type, h] of trees)
@@ -555,17 +569,23 @@ function landscape(scene, data, ground) {
           h,
         ])
     for (let list of Object.values(groups)) {
-      let inst = new T.InstancedMesh(mesh.geometry, mat, list.length)
+      let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
       list.forEach(([x, z, h], i) => {
         obj.position.set(x, ground(x, z) - 0.12, z)
-        obj.scale.setScalar(h)
+        const radius = h * (k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
+        obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(0, rnd() * tau, 0)
         obj.updateMatrix()
         inst.setMatrixAt(i, obj.matrix)
-        inst.setColorAt(i, new T.Color().setScalar(0.65 + rnd() * 0.55))
+        species.setRGB(
+          0.82 + rnd() * 0.35,
+          0.88 + rnd() * 0.18,
+          0.86 + rnd() * 0.26,
+        )
+        inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
       })
       inst.castShadow = inst.receiveShadow = true
-      scene.add(inst)
+      scene.add(clipped(inst, 515, 314))
       if (canopy) {
         const leaves = new T.InstancedMesh(
           canopy.geometry,
@@ -575,14 +595,14 @@ function landscape(scene, data, ground) {
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
         leaves.receiveShadow = true
-        leaves.castShadow = k === 1
-        scene.add(leaves)
+        leaves.castShadow = true
+        scene.add(clipped(leaves, 515, 314))
       }
     }
   }
 }
 export function build(scene, data, terrain, points, wet) {
-  const ground = terrainSampler(terrain)
+  const ground = terrainSampler(terrain, data)
   const chunks = {},
     glass = new Batch()
   for (let o of data.buildings) {
@@ -617,14 +637,15 @@ export function build(scene, data, terrain, points, wet) {
     const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
       new Batch())
     structure(b, o, ground, glass)
+    if (o.code === '018') equipment(b, o)
   }
-  for (let b of Object.values(chunks)) scene.add(b.mesh(true))
+  for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), mat))
   if (glass.p.length) {
     const panels = glass.mesh(true)
     panels.material = architecture.clone()
     panels.material.onBeforeCompile = architecture.onBeforeCompile
     panels.material.transparent = true
-    panels.material.opacity = 0.295
+    panels.material.opacity = 0.465
     panels.material.depthWrite = false
     panels.material.forceSinglePass = true
     panels.castShadow = false
@@ -633,14 +654,10 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   landscape(scene, data, ground)
   let decor = new Batch()
+  borders(decor, ground, data)
   details(scene, decor, ground, data)
-  pools(scene, decor, ground)
+  pools(scene, decor, ground, data)
   tennis(scene, decor, ground)
-  for (let [p, k, name] of data.areas)
-    if (name === 'Turtle Pond') {
-      for (let [x, z] of p)
-        decor.shape(ball, x, ground(x, z), z, 0.46, 0.24, 0.37, '#908570')
-    }
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
       const y = ground(x, z)
@@ -651,44 +668,62 @@ export function build(scene, data, terrain, points, wet) {
       decor.cyl(x + 3, y + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
-  for (let [x, z] of [
-    [7, 93],
-    [8, 93],
-    [12, 100],
-    [2, 88],
-    [19, 83],
-  ]) {
-    const y = ground(x, z) + 0.21
-    decor.shape(ball, x, y, z, 0.29, 0.16, 0.36, '#466b32')
-    decor.shape(ball, x, y, z + 0.33, 0.11, 0.11, 0.15, '#8ba63f')
-  }
-  scene.add(decor.mesh())
+  scene.add(decor.mesh(true))
   return ground
 }
 export function mountains(scene, { far }) {
-  const g = new T.PlaneGeometry(60000, 60000, 150, 150)
+  // Keep the 200 m samples even in the foothills. Relief detail between
+  // samples is a visual approximation, independent of pedestrian collision.
+  const g = new T.PlaneGeometry(60000, 60000, far.n * 2, far.n * 2)
   g.rotateX(-Math.PI / 2)
-  const a = g.attributes.position,
+  const p = g.attributes.position,
     cols = []
-  for (let i = 0; i < a.count; i++) {
-    let r = Math.hypot(a.getX(i), a.getZ(i)),
-      h = far.h[2 * (i % 151) + Math.floor(i / 151) * 602] - 233
-    a.setY(i, r < 1100 ? -90 : h - 12)
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      z = p.getZ(i),
+      d = Math.hypot(x, z)
+    const h = far.h[i] - 233
+    p.setY(i, d < 1100 ? -32 : h - 4)
     col
-      .set('#75948c')
-      .lerp(new T.Color('#7283a3'), Math.min(1, Math.max(0, h / 1550)))
+      .set('#61736b')
+      .lerp(new T.Color('#655f59'), T.MathUtils.smoothstep(h, 120, 1200))
     cols.push(...col.toArray())
   }
   g.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
   g.computeVertexNormals()
-  scene.add(
-    new T.Mesh(
-      g,
-      new T.MeshLambertMaterial({
-        vertexColors: true,
-        flatShading: true,
-        emissive: '#202931',
-      }),
-    ),
-  )
+  const mat = new T.MeshLambertMaterial({ vertexColors: true })
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.grain = { value: grain() }
+    s.vertexShader =
+      'varying vec3 terrainPoint;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n terrainPoint=position;',
+      )
+    s.fragmentShader =
+      'varying vec3 terrainPoint; uniform sampler2D grain; uniform float night;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <opaque_fragment>',
+          `
+     vec2 P=terrainPoint.xz;
+     float elev=terrainPoint.y;
+     float d=length(vViewPosition);
+     vec3 sr=texture2D(grain,P*.00045).rab;
+     float gullies=.69*texture2D(grain,P*.00019+.008*sr.r).a+.21*sr.g+.1*sr.r;
+     float foothill=smoothstep(220.,527.,elev);
+     vec3 rock=outgoingLight*(.52+.68*gullies+(sr.r-.5)*1.13);
+     rock+=vec3(.14,.104,.077)*smoothstep(.52,.64,gullies);
+     float valley=texture2D(grain,P*.00024).b;
+     vec3 town=vec3(.11,.113,.102)*(.39+valley*1.33+sr.b*.6);
+     vec3 air=fogColor*vec3(.73,.812,.901);
+     float mist=.27+.5*smoothstep(500.,22000.,d);
+     vec3 face=mix(town,rock,foothill)*mix(.065,1.,1.-night);
+     outgoingLight=mix(face,air,mist+(1.-foothill)*.17);
+     #include <opaque_fragment>`,
+        )
+        .replace('#include <fog_fragment>', '')
+    s.uniforms.night = nightLight
+  }
+  scene.add(new T.Mesh(g, mat))
 }

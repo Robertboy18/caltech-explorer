@@ -55,8 +55,24 @@ function tower(b, y) {
             )
         }
       }
-      box(0, 18, 11.24, 2, 38, 0.52, ivory)
-      for (let j = 1; j <= 17; j++) box(0, j * 2, 11.51, 2, 0.04, 0.03, sand)
+      box(0, 18, 11.24, 4.02, 38, 0.52, ivory)
+      for (let u of [-2.026, -1, 0, 1, 2.026])
+        box(u, 18.46, 11.514, 0.021, 37.4, 0.029, '#bbb2a7')
+      for (let side of [-1, 1]) {
+        box(side * 6.97, 18.6, 11.29, 0.36, 37.8, 0.49, ivory)
+        box(side * 2.04, 18.6, 11.24, 0.062, 37.8, 0.064, '#877e70')
+        for (let j = 0; j < 18; j++)
+          box(
+            side * 4.45,
+            1.8 + j * 1.93,
+            11.244,
+            4.79,
+            0.041,
+            0.047,
+            '#384446',
+          )
+      }
+      for (let j = 1; j <= 17; j++) box(0, j * 2, 11.51, 4, 0.022, 0.03, sand)
     } else {
       box(0, 18, 7.5, 21.6, 37, 0.2, sand)
       for (let j = 0; j < 9; j++) {
@@ -81,7 +97,36 @@ function tower(b, y) {
   b.box(x, y + 37, z, 22.7, 1, 16.9, ivory)
   b.box(x, y + 38, z, 18, 1.6, 11, sand)
   b.box(x, y + 39, z, 7, 1.45, 9, ivory)
-  b.cyl(x, y + 42, z, 0.12, 7, steel)
+  b.cyl(x, y + 42, z, 0.067, 7, steel)
+  for (let s of [-1, 1])
+    for (let j = 0; j < 3; j++) {
+      b.box(x + 6 * s, y + 38.96, z + 3 * j - 3, 3.51, 0.59, 2.6, '#d7d6cd')
+      for (let n of [-1, 1])
+        b.cyl(
+          x + 6 * s + 0.81 * n,
+          y + 39.28,
+          z + 3 * j - 3,
+          0.61,
+          0.15,
+          '#4e5350',
+        )
+    }
+  for (let i = 0; i < 24; i++) {
+    const f = facade(b, -53, y, z, (i * tau) / 24)
+    f.box(0, 4.05, 6.92, 1.86, 0.12, 0.22, ivory)
+    f.box(0, 0.32, 6.99, 1.86, 0.41, 0.35, '#aba193')
+    f.box(0, 2, 6.94, 0.124, 4.18, 0.18, ivory)
+    for (let j = 0; j < 3; j++)
+      f.box(
+        0,
+        4.05 + 0.101 * j,
+        6.92 + 0.05 * j,
+        0.17 * (1 + j),
+        0.12,
+        0.23,
+        ivory,
+      )
+  }
 }
 function auditorium(b, y) {
   const x = -22,
@@ -128,8 +173,46 @@ function auditorium(b, y) {
       )
     }
   }
+  for (let i = 0; i < 24; i++) {
+    const f = facade(b, x, y, z, (i * tau) / 24 + PI / 24)
+    f.box(0, 12.36, 22.83, 6.14, 0.28, 2.48, ivory)
+    f.box(0, 12.19, 23.96, 6.25, 0.037, 0.089, '#b3a58d')
+    f.box(0, 12.52, 24.12, 6.36, 0.127, 0.19, ivory)
+    for (let side of [-1, 1])
+      for (let j = 0; j < 9; j++) {
+        const a = ((j + 0.5) * PI) / 18
+        f.box(
+          side * (0.23 + 2.43 * (1 - Math.cos(a))),
+          9.94 + 2.32 * Math.sin(a),
+          21.54,
+          0.225,
+          0.453,
+          0.14,
+          ivory,
+          -side * a,
+        )
+      }
+    if (i % 2 === 0) {
+      f.box(0, 2.95, 21.93, 0.055, 1.22, 0.33, '#393731')
+      f.box(0, 3.21, 22.12, 0.24, 0.38, 0.24, '#433c31', 0.785)
+      f.box(0, 3.21, 22.246, 0.137, 0.224, 0.045, '#e6d6ad')
+    }
+  }
   b.cyl(x, y + 12.32, z, 24, 0.42, ivory)
   b.shape(new T.ConeGeometry(24, 6.5, 48), x, y + 15.7, z, 1, 1, 1, '#fffcef')
+  for (let i = 0; i < 96; i++) {
+    const f = facade(b, x, y, z, (tau * i) / 96)
+    b.box(
+      ...f.pt(0, 15.716, 12),
+      0.044,
+      0.061,
+      24.81,
+      '#dedaca',
+      (tau * i) / 96,
+      0,
+      0.2645,
+    )
+  }
   b.cyl(x, y + 19.25, z, 0.115, 2, steel)
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
@@ -451,8 +534,8 @@ export function details(scene, b, ground, data) {
       b.cyl(x, ground(x, z) + 6, z, 0.115, 12, steel)
       b.box(x, ground(x, z) + 12, z, 2.3, 0.85, 0.5, ivory)
     }
-  for (let x of [-55.6, 8.5])
-    for (let i = -114; i < -40; i += 4) {
+  for (let x of [8.5])
+    for (let i = -101; i < -40; i += 4) {
       const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))
       b.box(x, y.top - 1.5, i, 16, 0.15, 3.57, '#354657', 0, 0, 0.11)
       for (let j = -7; j < 8; j += 2)

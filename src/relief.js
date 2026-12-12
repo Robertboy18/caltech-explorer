@@ -1,3 +1,4 @@
+import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -8,7 +9,8 @@ export function bridgeDeck(z) {
   const t = (z - 92.25) / 8.25
   return level + 0.045 + 0.57 * Math.max(0, 1 - t * t)
 }
-export function terrainSampler({ relief, near }) {
+export function terrainSampler({ relief, near }, data) {
+  const pond = pondRing(data)
   const blend = T.MathUtils.lerp
   return function ground(x, z, deck = true) {
     // Blend the one metre survey into the regional terrain at the perimeter.
@@ -99,7 +101,7 @@ export function terrainSampler({ relief, near }) {
         T.MathUtils.smoothstep(Math.min(21 - r, x - 46), 0, 4),
       )
     }
-    return courtGround(x, z, h)
+    return courtGround(x, z, bank(pond, x, z, h))
   }
 }
 export function groundMesh(ground) {
@@ -126,42 +128,75 @@ export function groundMesh(ground) {
   g.computeVertexNormals()
   return g
 }
-export function pools(scene, b, ground) {
+export function pools(scene, b, ground, data) {
   const shader = Reflector.ReflectorShader
-  const water = new Reflector(new T.PlaneGeometry(53.6, 15.64), {
-    textureWidth: 640,
-    textureHeight: 384,
-    multisample: 0,
-    clipBias: 0.001,
-    shader: {
-      ...shader,
-      fragmentShader: shader.fragmentShader
-        .replace(
-          'vec4 base = texture2DProj( tDiffuse, vUv );',
-          `
-   vec2 p=vUv.xy/vUv.w;
-   vec2 wave=vec2(sin(184.*p.y+19.*p.x),cos(446.*p.y+68.*p.x))*0.00155;
-   vec4 base=texture2D(tDiffuse,p+wave);
-  `,
-        )
-        .replace(
-          'blendOverlay( base.rgb, color )',
-          'base.rgb*vec3(.37,.55,.56)+vec3(.012,.051,.049)',
-        ),
-    },
-  })
-  water.rotation.x = -Math.PI / 2
-  water.position.set(-38.9, level, 92.25)
-  scene.add(water)
-  // Only render a second view when near the water.
-  const render = water.onBeforeRender
-  water.onBeforeRender = function (renderer, scene, cam, ...rest) {
-    if (
-      !renderer.shadowMap.enabled ||
-      cam.position.distanceTo(this.position) > 93
-    )
-      return
-    render.call(this, renderer, scene, cam, ...rest)
+  const reflections = []
+  let reflecting = false
+  function surface(geometry, x, y, z, pond) {
+    const water = new Reflector(geometry, {
+      textureWidth: 768,
+      textureHeight: 480,
+      multisample: 0,
+      clipBias: 0.001,
+      shader: {
+        ...shader,
+        vertexShader:
+          'varying vec3 poolPoint;\n' +
+          shader.vertexShader.replace(
+            'vUv = textureMatrix',
+            'poolPoint=(modelMatrix*vec4(position,1.)).xyz; vUv = textureMatrix',
+          ),
+        fragmentShader:
+          'varying vec3 poolPoint;uniform float useView, pond;\n' +
+          shader.fragmentShader
+            .replace(
+              'vec4 base = texture2DProj( tDiffuse, vUv );',
+              `
+          vec2 plane=poolPoint.xz;
+          vec2 p=vUv.xy/max(vUv.w,.001);
+          float jet=min(length(plane-vec2(-42.,92.)),length(plane-vec2(-22.,92.)));
+          float ripple=cos(37.*jet)*exp(-abs(jet-1.83)*.84)*(1.-pond);
+          vec2 wave=vec2(sin(24.*plane.y+11.*plane.x)+sin(13.*plane.x-7.*plane.y),cos(34.*plane.y+4.*plane.x)+sin(35.*plane.x+11.*plane.y));
+          vec3 ray=normalize(cameraPosition-poolPoint);
+          float f=pow(1.-max(ray.y,0.),3.);
+          vec4 base=texture2D(tDiffuse,p+wave*.00067+vec2(.002,.004)*ripple);
+          vec3 deep=mix(vec3(.012,.078,.077),vec3(.021,.042,.028),pond);
+          vec3 reflection=mix(deep*1.8,base.rgb,useView);
+          vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
+          water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
+        `,
+            )
+            .replace('blendOverlay( base.rgb, color )', 'water'),
+      },
+    })
+    water.rotation.x = -Math.PI / 2
+    water.position.set(x, y, z)
+    water.material.uniforms.useView = { value: 0 }
+    water.material.uniforms.pond = { value: Number(pond) }
+    scene.add(water)
+    const render = water.onBeforeRender
+    reflections.push(water)
+    water.onBeforeRender = function (renderer, scene, cam, ...rest) {
+      if (reflecting) return
+      const dist = cam.position.distanceTo(this.position)
+      const enabled = renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
+      this.material.uniforms.useView.value = enabled ? 1 : 0
+      if (!enabled) return
+      reflecting = true
+      for (const other of reflections) other.visible = false
+      try {
+        render.call(this, renderer, scene, cam, ...rest)
+      } finally {
+        for (const other of reflections) other.visible = true
+        reflecting = false
+      }
+    }
+  }
+  surface(new T.PlaneGeometry(53.6, 15.64), -38.9, level, 92.25, false)
+  const ring = pondRing(data)
+  if (ring) {
+    surface(pondGeometry(ring), 9, -0.52, 94, true)
+    rockGarden(b, ring, ground)
   }
   for (let z of [84.29, 100.2])
     b.box(-39, level + 0.03, z, 54, 0.18, 0.37, '#b5a590')

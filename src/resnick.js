@@ -84,7 +84,8 @@ export function resnick(b, glass, o, ground) {
     for (let u = left - run; u < right; u += 1.05) {
       const a = Math.max(u, left),
         end = Math.min(u + run, right)
-      const joint = (x, s) => surface(x, 4.33 + (x - u) * 2.73, s)
+      const joint = (x, s, width = 0) =>
+        surface(x + width, 4.33 + (x - u) * 2.73, s)
       for (let x = a; x < end; x += 0.55) {
         const X = Math.min(end, x + 0.55)
         b.quad(
@@ -92,14 +93,14 @@ export function resnick(b, glass, o, ground) {
           joint(X, 0.135),
           joint(X, 0.545),
           joint(x, 0.545),
-          '#829299',
+          '#a7b3b7',
         )
         b.quad(
           joint(x, 0.545),
           joint(X, 0.545),
-          joint(X + 0.112, 0.553),
-          joint(x + 0.112, 0.553),
-          '#e8e9e7',
+          joint(X, 0.553, 0.169),
+          joint(x, 0.553, 0.169),
+          '#f3f6f4',
         )
       }
     }

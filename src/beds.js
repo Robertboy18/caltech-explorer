@@ -1,0 +1,219 @@
+import * as T from 'three'
+import { bounds, inside } from './geo'
+import { clipped } from './distance'
+import { haze } from './detail'
+
+// Small perennials in the Facilities planting polygons. Their boundaries
+// come from the survey, while species, density and bloom are illustrative.
+export function gardenBeds(scene, data, ground, ctx) {
+  let seed = 742782
+  function rand() {
+    return (seed = (seed * 48271) % 2147483647) / 2147483647
+  }
+  const a = document.createElement('canvas')
+  a.width = 512
+  a.height = 256
+  const g = a.getContext('2d')
+  for (let m = 0; m < 2; m++)
+    for (let j = 0; j < 570; j++) {
+      const t = rand() * 2 - 1,
+        h = rand() ** 0.5
+      let x = 127 + 256 * m + rand() * 64 - 32,
+        y = 264
+      const U = 128 + m * 256 + h * 110 * t,
+        V = 235 - (1 - 0.58 * Math.abs(t)) * h * 212
+      g.strokeStyle = [
+        '#53633d',
+        '#797d38',
+        '#3a512d',
+        '#84994a',
+        '#60732a',
+        '#c0b469',
+      ][Math.floor(rand() * 6)]
+      g.lineWidth = m ? 3 : 1.9
+      g.beginPath()
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x, y - (y - V) * 0.79 - 41, U, V)
+      g.stroke()
+      if (m)
+        for (let i = 0; i < 6; i++) {
+          g.fillStyle = ['#6a8442', '#464f27', '#55692b', '#9bad5a', '#7a8845'][
+            Math.floor(rand() * 5)
+          ]
+          g.beginPath()
+          g.ellipse(
+            U + rand() * 18 - 9,
+            V + rand() * 29 - 9,
+            3.5,
+            6.4,
+            t + rand() * 2 - 1,
+            0,
+            6.29,
+          )
+          g.fill()
+        }
+      if (m && j % 9 === 0)
+        for (let i = 0; i < 9; i++) {
+          g.fillStyle = i % 3 === 1 ? '#e0d2bb' : '#fff4e8'
+          g.beginPath()
+          g.arc(U + rand() * 16 - 8, V - 6 + rand() * 18 - 9, 2.6, 0, 6.29)
+          g.fill()
+        }
+    }
+  const map = new T.CanvasTexture(a)
+  map.colorSpace = T.SRGBColorSpace
+  const mat = new T.MeshLambertMaterial({
+    map,
+    side: T.DoubleSide,
+    alphaTest: 0.32,
+    vertexColors: true,
+  })
+  mat.onBeforeCompile = (s) => {
+    haze(s)
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\n normal=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)+.46*normal);',
+    )
+  }
+  const p = [],
+    uv = [],
+    color = []
+  for (let i = 0; i < 4; i++) {
+    const t = i * 2.4
+    for (const [u, v] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ]) {
+      const dx = (u - 0.5) * 1.58,
+        dz = v * 0.23
+      p.push(
+        dx * Math.cos(t) + dz * Math.sin(t),
+        v - 0.12,
+        dx * Math.sin(t) - dz * Math.cos(t),
+      )
+      uv.push((u + (i === 3 ? 1 : 0)) * 0.5, v)
+      const k = v * 0.77 + 0.38
+      color.push(k, k, k)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
+  geo.computeVertexNormals()
+  const tiles = {}
+  const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
+  function add(x, z, h) {
+    if (
+      data.visits.some(
+        ({ walk: [a, b] }) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3,
+      )
+    )
+      return
+    const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
+    list.push([x, ground(x, z), z, h])
+    ctx.beginPath()
+    ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
+    ctx.fillStyle = '#2a260f4a'
+    ctx.fill()
+  }
+  for (const [k, ring, ...holes] of data.surfaces) {
+    if (!['Raised planters', 'Planting beds', 'Shrub borders'].includes(k))
+      continue
+    const [l, t, r, d] = bounds(ring)
+    const step = k === 'Planting beds' ? 1.38 : 0.95
+    for (let i = l + 0.27; i < r; i += step)
+      for (let j = t + 0.28; j < d; j += step) {
+        const x = i + rand() * 0.75,
+          z = j + rand() * 0.73
+        if (!inside(ring, x, z) || holes.some((h) => inside(h, x, z))) continue
+        const index =
+          4 *
+          (Math.round(1024 + x * 2.048) + Math.round(1072 + z * 2.048) * 2048)
+        const R = pixels[index],
+          G = pixels[index + 1],
+          B = pixels[index + 2]
+        if (G - R < 10 || B > G - 11) continue
+        add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0))
+      }
+  }
+  for (const [x, z, w, d, n] of [
+    [-201, -118, 16, 2.5, 91],
+    [-188, -118, 8.9, 1.68, 43],
+    [-143, -271.7, 14, 1.2, 47],
+    [-197, -272, 30, 1.48, 95],
+    [49.65, -298.7, 0.86, 12.8, 33],
+    [51, -272, 6.6, 1.7, 29],
+    [90, -270, 10, 2, 40],
+    [129, -34, 1.4, 5, 20],
+    [26, 88, 4, 3, 22],
+    [-5, 93, 4, 3, 25],
+  ]) {
+    for (let i = 0; i < n; i++)
+      add(x + (rand() - 0.5) * w, z + (rand() - 0.5) * d, 0.29 + rand() * 0.45)
+  }
+  const obj = new T.Object3D()
+  for (const tile of Object.values(tiles)) {
+    const instance = new T.InstancedMesh(geo, mat, tile.length)
+    for (let i = 0; i < tile.length; i++) {
+      const [x, y, z, h] = tile[i]
+      obj.rotation.y = rand() * 6.28
+      obj.position.set(x, y, z)
+      obj.scale.set(h * 1.15, h * 1.22, h * 1.15)
+      obj.updateMatrix()
+      instance.setMatrixAt(i, obj.matrix)
+      instance.setColorAt(
+        i,
+        new T.Color(
+          0.83 + rand() * 0.36,
+          0.82 + rand() * 0.31,
+          0.71 + rand() * 0.69,
+        ),
+      )
+    }
+    instance.receiveShadow = true
+    scene.add(clipped(instance, 66, 29))
+  }
+}
+
+// A narrow concrete lip follows the edge of in-ground lawns. Sample both
+// sides of the survey lines so the coping sits on the sloped surface.
+export function borders(b, ground, data) {
+  for (const [k, ring] of data.surfaces) {
+    if (k !== 'Lawn areas' && k !== 'Raised planters') continue
+    const raised = k === 'Raised planters'
+    for (let i = 0; i < ring.length; i++) {
+      const [x, z] = ring[i],
+        [X, Z] = ring[(i + 1) % ring.length]
+      const w = Math.hypot(X - x, Z - z),
+        n = Math.ceil(w / 1.14)
+      if (w < 0.01) continue
+      const off = (raised ? 0.087 : 0.061) / w
+      const point = (j, s, h) => {
+        const u = x + ((X - x) * j) / n + (Z - z) * off * s,
+          v = z + ((Z - z) * j) / n - (X - x) * off * s
+        return [u, ground(u, v, false) + h, v]
+      }
+      const top = raised ? 0.165 : 0.028
+      for (let j = 0; j < n; j++) {
+        const a = point(j, -1, top),
+          c = point(j, 1, top),
+          A = point(j + 1, -1, top),
+          C = point(j + 1, 1, top)
+        b.quad(a, c, C, A, '#c0b8a7')
+        for (let side of [-1, 1])
+          b.quad(
+            point(j, side, -0.096),
+            point(j + 1, side, -0.096),
+            side === 1 ? C : A,
+            side === 1 ? c : a,
+            '#8b8275',
+          )
+      }
+    }
+  }
+}
