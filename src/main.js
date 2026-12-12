@@ -55,7 +55,17 @@ let ms = afternoon(Date.now()),
   speed = 1,
   mode = 1,
   labels = true
-const p = { x: 66, z: 198, yaw: -0.55, pitch: -0.44, alt: 82 }
+const overview = () =>
+  innerWidth < innerHeight
+    ? { x: -104, z: 207, yaw: 0.212 }
+    : { x: 66, z: 198, yaw: -0.55 }
+const p = { ...overview(), pitch: -0.44, alt: 82 }
+function atHome() {
+  return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
+}
+addEventListener('resize', () => {
+  if (mode === 1 && atHome()) Object.assign(p, overview())
+})
 const keys = {},
   touch = [0, 0]
 const blocked = (x, z, y) =>
@@ -74,7 +84,7 @@ function setMode(m) {
   rooms.leave()
   mode = m
   if (m !== 1) {
-    if (p.x === 66 && p.z === 198) {
+    if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
     if (blocked(p.x, p.z))
@@ -94,7 +104,7 @@ function setMode(m) {
       }
     p.pitch = 0.17
   } else {
-    p.alt = p.x === 66 && p.z === 198 ? 82 : 39
+    p.alt = atHome() ? 82 : 39
     p.pitch = p.alt === 82 ? -0.44 : -0.256
   }
   document
@@ -104,7 +114,7 @@ function setMode(m) {
 }
 function home() {
   rooms.leave()
-  Object.assign(p, { x: 66, z: 198, yaw: -0.55 })
+  Object.assign(p, overview())
   setMode(1)
   dialog.close()
 }

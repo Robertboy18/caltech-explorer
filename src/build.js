@@ -1,3 +1,4 @@
+import { haze, soil, sprays } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
@@ -16,8 +17,10 @@ const mat = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 })
 export const nightLight = { value: 0 }
+mat.onBeforeCompile = haze
 const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
+  haze(shader)
   shader.uniforms.lamps = nightLight
   shader.vertexShader =
     'attribute float lamp; varying float glow;\n' +
@@ -165,6 +168,18 @@ function structure(b, o, ground) {
       }
       plane(0, -4, len, h + 4, 0, wall, 0.52)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
+      if (o.code === '076' || o.code === '077') {
+        const trim = '#d6ccb6'
+        for (let j = 0; j < 3; j++) {
+          plane(0, j * fh + 0.52, len, fh - 0.73, 0.07, '#354c51')
+          box(len / 2, j * fh + 0.29, len + 0.04, 0.53, 0.14, 0.57, trim)
+          box(0, j * fh + fh / 2, 0.12, fh, 0.16, 0.36, trim)
+          if (len > 2.4)
+            box(len * 0.5, j * fh + fh / 2, 0.065, fh, 0.14, 0.18, '#253638')
+        }
+        box(len / 2, h, len + 0.04, 0.4, 0.32, 0.8, trim)
+        return
+      }
       if (len < 1.1) return
       if (core) box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
       if (terra && len > 5) {
@@ -366,6 +381,12 @@ function landscape(scene, data, ground) {
     for (let z of [83, 102]) plant(x, z, 1, 13 + rnd() * 6)
   for (let x = -103; x < 22; x += 7)
     for (let z of [118, 64]) plant(x, z, 0, 4 + rnd() * 5)
+  // Shade the perimeter of the athletic district and the pool deck.
+  for (let x = -222; x < 30; x += 7)
+    plant(x, 570 + Math.sin(x) * 3, 0, 9 + Math.abs(Math.cos(x)) * 7)
+  for (let x of [-169, -143, -120]) plant(x, 447, 1, 14)
+  for (let z = -125; z < -32; z += 3.5)
+    for (let x of [-39, -6]) plant(x, z, 0, 2.8)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
@@ -374,7 +395,7 @@ function landscape(scene, data, ground) {
   const a = g.attributes.position
   for (let i = 0; i < a.count; i++) a.setY(i, ground(a.getX(i), a.getZ(i)))
   g.computeVertexNormals()
-  const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: texture }))
+  const m = new T.Mesh(g, soil(texture, rnd))
   m.receiveShadow = true
   scene.add(m)
   // One instanced batch per species and district for frustum culling.
@@ -416,7 +437,7 @@ function landscape(scene, data, ground) {
       }
     } else {
       b.shape(
-        new T.CylinderGeometry(0.019, 0.044, 0.65, 6),
+        new T.CylinderGeometry(0.014, 0.029, 0.65, 6),
         0,
         0.325,
         0,
@@ -433,21 +454,22 @@ function landscape(scene, data, ground) {
             ? ['#a771c2', '#ac84df', '#cd9ced']
             : k === 3
               ? ['#728951', '#849958', '#94a876']
-              : ['#488444', '#62932d', '#87ad3e', '#5e932f', '#377545'],
+              : ['#375432', '#48652d', '#54743a', '#374c2a', '#375438'],
         )
         b.shape(
           ball,
           u * S(t),
           i === 5 ? 0.84 : 0.58 + rnd() * 0.14,
           u * C(t),
-          0.23,
-          0.24,
-          0.23,
+          0.184,
+          0.18,
+          0.184,
           color,
           t,
         )
       }
     }
+    const canopy = k === 1 ? null : sprays(k, rnd)
     let mesh = b.mesh(),
       groups = {}
     for (let [x, z, type, h] of trees)
@@ -469,6 +491,17 @@ function landscape(scene, data, ground) {
       })
       inst.castShadow = inst.receiveShadow = true
       scene.add(inst)
+      if (canopy) {
+        const leaves = new T.InstancedMesh(
+          canopy.geometry,
+          canopy.material,
+          list.length,
+        )
+        leaves.instanceMatrix = inst.instanceMatrix
+        leaves.instanceColor = inst.instanceColor
+        leaves.receiveShadow = true
+        scene.add(leaves)
+      }
     }
   }
 }
@@ -544,7 +577,11 @@ export function mountains(scene, { far }) {
   scene.add(
     new T.Mesh(
       g,
-      new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+      new T.MeshLambertMaterial({
+        vertexColors: true,
+        flatShading: true,
+        emissive: '#202931',
+      }),
     ),
   )
 }

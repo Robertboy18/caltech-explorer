@@ -106,11 +106,17 @@ export function atlas(points, buildings, go, drawMap, p) {
     code: codes[i],
     short: names[i],
   }))
-  const seen = new Set(codes)
+  const seen = new Set()
   for (const b of buildings) {
-    if (!b.code || !b.name || seen.has(b.code) || b.code.startsWith('27'))
+    if (
+      !b.code ||
+      !b.name ||
+      codes.includes(b.code) ||
+      seen.has(b.name) ||
+      /^27[0-9]$/.test(b.code)
+    )
       continue
-    seen.add(b.code)
+    seen.add(b.name)
     const [a, t, c, d] = b.bounds,
       x = (a + c) / 2,
       z = (t + d) / 2
@@ -301,5 +307,10 @@ export function atlas(points, buildings, go, drawMap, p) {
   search.onkeydown = (e) => {
     if (e.key === 'Enter') stops.querySelector('button')?.click()
   }
+  const observer = new ResizeObserver(paint)
+  observer.observe(map)
+  map
+    .closest('dialog')
+    .addEventListener('close', () => observer.disconnect(), { once: true })
   filter()
 }

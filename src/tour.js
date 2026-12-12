@@ -75,9 +75,9 @@ export function tour(points, ground, p, setMode, drawMap, buildings) {
         dest.z < 0 ||
         x < w / 2 + 14 ||
         x > innerWidth - 14 - w / 2 ||
-        y < (mode === 1 ? 84 : 108) ||
+        y < (mode === 1 && innerWidth > 700 ? 84 : 108) ||
         y > innerHeight - 160 ||
-        (Math.abs(x - innerWidth / 2) < 120 && y > innerHeight * 0.48) ||
+        (Math.abs(x - innerWidth / 2) < 120 && y > innerHeight * 0.54) ||
         boxes.some(
           (b) =>
             Math.abs(b.x - x) < (b.w + w) / 2 + 12 && Math.abs(b.y - y) < 76,
