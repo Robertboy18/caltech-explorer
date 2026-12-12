@@ -1,3 +1,5 @@
+import {gamesUI} from './games'
+import {soundtrack} from './music'
 import {tour} from './tour'
 import {quakes} from './quakes'
 import * as T from 'three'
@@ -66,11 +68,18 @@ function mini(){guide.openMap()}
 ui({help,settings,mini,time})
 const guide=tour(await load('landmarks'),ground,p,setMode,map)
 const replay=quakes(await load('events'),load)
+const games=gamesUI({p,guide,scene,ground,replay,sky:{get:()=>[ms,speed],set:(t,v)=>{ms=t;speed=v}}})
+soundtrack($('#music'))
 document.querySelectorAll('.mode').forEach((el,i)=>el.onclick=()=>setMode(i));setMode(1)
 const reset=()=>{for(let k in keys)keys[k]=false;touch.fill(0)}
 onblur=reset
 onkeydown=e=>{
  if(dialog.open)return
+ if(games.running){
+ if(e.code==='Escape'){games.stop();return}
+ if(!e.repeat&&e.code==='Space'){games.shoot();e.preventDefault()}
+ if(games.frozen||!/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code))return
+ }
  keys[e.code]=true
  if(e.repeat)return
  if(e.code==='Space')e.preventDefault()
@@ -94,8 +103,9 @@ let last=performance.now(),bank=0
 const axis=(a,b)=>+!!keys[a]-!!keys[b]
 function frame(now){
  let delta=(now-last)/1000,dt=Math.min(.16,delta);last=now
- if(dialog.open)reset()
+ if(dialog.open||games.frozen)reset()
  let step=dt*[5,22,11][mode]*(keys.ShiftLeft?2:1)
+ if(games.running)step=dt*(games.running.carrying?4:6)
  let f=axis('KeyW','KeyS')+touch[1],s=axis('KeyD','KeyA')+touch[0]
  p.yaw+=axis('ArrowRight','ArrowLeft')*dt*1.8
  p.pitch=T.MathUtils.clamp(p.pitch+axis('ArrowUp','ArrowDown')*dt*1.3,-1.46,1.46)
@@ -112,7 +122,8 @@ function frame(now){
  $('#compass div').style.transform='translateX('+(-(((p.yaw*4/Math.PI%8+12)%8)-4)*57)+'px)'
  map($('#mini canvas'),p,128)
  replay.tick(cam,delta)
- guide.tick(cam,labels,mode,false)
+ guide.tick(cam,labels,mode,!!games.running)
+ if(games.tick(Math.min(.16,delta),cam,renderer)){requestAnimationFrame(frame);return}
  renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }
