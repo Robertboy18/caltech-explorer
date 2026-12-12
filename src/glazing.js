@@ -118,10 +118,12 @@ for (const c of [
   finishes.set(c, 4)
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
+export function environment() {
+  return (panorama ??= skyline())
+}
 export function glazing(shader) {
-  panorama ??= skyline()
   shader.uniforms.grain = { value: grain() }
-  shader.uniforms.environmentStrip = { value: panorama }
+  shader.uniforms.environmentStrip = { value: environment() }
   const io = 'varying float pane; varying vec3 pointOnWall;\n'
   shader.vertexShader =
     io +

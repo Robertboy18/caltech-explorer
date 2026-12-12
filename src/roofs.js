@@ -97,6 +97,20 @@ export function equipment(b, o) {
   } = o
   const y = base + h
   if (code === '066' || code === '001' || code === '003' || o.cat) return
+  // Wilson structures carry elevated photovoltaic arrays. Leave out the
+  // ramp opening and the south end of Structure 2 as seen from above.
+  if (code === '123' || code === '124') {
+    for (let x = l + (code === '123' ? 5.1 : 2.2); x < r - 1.8; x += 3.38) {
+      for (let z = t + 2.6; z < d - (code === '124' ? 11 : 2.5); z += 4.91) {
+        if (code === '124' && x < -286 && z > -108 && z < -68) continue
+        b.box(x, y + 2.87, z, 3.31, 0.124, 4.8, '#293e52', 0, 0, 0.052)
+        b.box(x, y + 2.75, z + 2.4, 3.38, 0.124, 0.055, duct)
+        b.box(x, y + 2.95, z, 0.029, 0.038, 4.8, '#83919a', 0, 0, 0.052)
+        b.box(x, y + 1.36, z, 0.164, 2.9, 0.164, channel)
+      }
+    }
+    return
+  }
   if (code === '018') {
     const frames = [
       [-199.6, -295, 6, 6],

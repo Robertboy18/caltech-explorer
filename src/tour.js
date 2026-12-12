@@ -25,6 +25,8 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
                 : -0.07
     const target = {
       10: [-185.22, 407],
+      26: [-168.7, 415.4],
+      47: [-332.2, -239],
       56: [8.5, -34.8],
       18: [183, -273],
       20: [321, 121],
@@ -45,6 +47,7 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
     }[i] || [l.x, l.z]
     if (i === 53 || i === 54) p.pitch = 0.29
     if (i === 46 || i === 47 || i === 48) p.pitch = 0.13
+    if (i === 47) p.pitch = 0.22
     if (i === 55) p.pitch = 0.024
     if (i === 56) p.pitch = 0.135
     if (i === 57) p.pitch = -0.08
@@ -159,7 +162,13 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
       const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
       const cats = slug?.startsWith('catalina')
         ? ' · <a href="#catalina-air">Flyover</a>'
-        : ''
+        : slug === 'beckman'
+          ? ' · <a href="#parking">North lots</a>'
+          : slug === 'pools'
+            ? ' · <a href="#pools-air">Pool flyover</a>'
+            : slug === 'braun' || slug === 'brown-gym'
+              ? ' · <a href="#gym-air">Athletics flyover</a>'
+              : ''
       const replay =
         slug === 'pumpkin-drop'
           ? '<button class="visit" id="drop-again">Drop another pumpkin</button>'

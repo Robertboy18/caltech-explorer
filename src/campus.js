@@ -1,3 +1,4 @@
+import { aquatics } from './aquatics'
 import { campusEntrances } from './quads'
 import { residences } from './residences'
 import * as T from 'three'
@@ -511,29 +512,7 @@ export function details(scene, b, ground, data) {
       z,
       x < 0 ? '#f3d1a2' : x < 152 ? '#db321e' : '#db8540',
     )
-  for (let x of [-156.55, -131.1]) {
-    for (let j = -3; j <= 3; j++) {
-      const u = x + 2.35 * j
-      b.box(u, ground(u, 417.7) + 0.3, 417.7, 0.55, 0.6, 0.6, ivory)
-      for (let n = 0; n < 11; n++) {
-        let z = 419 + n * 2
-        b.box(
-          u - 1.17,
-          ground(u, z) + 0.1,
-          z,
-          0.1,
-          0.12,
-          2,
-          n % 2 ? '#206f9a' : ivory,
-        )
-      }
-    }
-  }
-  for (let x of [-169, -118])
-    for (let z of [417, 444]) {
-      b.cyl(x, ground(x, z) + 6, z, 0.115, 12, steel)
-      b.box(x, ground(x, z) + 12, z, 2.3, 0.85, 0.5, ivory)
-    }
+  aquatics(scene,b,ground,sign)
   for (let x of [8.5])
     for (let i = -101; i < -40; i += 4) {
       const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))

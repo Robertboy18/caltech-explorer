@@ -2,6 +2,18 @@
 
 Select a location to open its camera in the [live simulator](https://robertboy18.github.io/caltech-simulator/). Drag to look around. In photo view, scroll to zoom, then press **P**, press **Esc**, or tap to bring back the controls. Select any capture for the full frame.
 
+## Athletics, Catalina and parking
+
+| [Braun and Alumni Pools](https://robertboy18.github.io/caltech-simulator/?photo=1#pools-air) | [Pool gate](https://robertboy18.github.io/caltech-simulator/#pools) |
+| --- | --- |
+| ![The view toward Brown Gym](pools-air.png) | ![Looking toward the Braun entrance](pools.png) |
+| [Catalina Central](https://robertboy18.github.io/caltech-simulator/#catalina) | [North of Beckman](https://robertboy18.github.io/caltech-simulator/#parking) |
+| ![Open stairs and timber rails in the courtyard](catalina.png) | ![Lots 10 and 11](parking.png) |
+| [Athletics](https://robertboy18.github.io/caltech-simulator/#gym-air) | [Catalina and Wilson garages](https://robertboy18.github.io/caltech-simulator/#catalina-air) |
+| ![Pool enclosure between the gyms](gym-air.png) | ![Catalina from the west](catalina-air.png) |
+
+## Campus material comparisons
+
 These are renders of the interactive WebGL scene in Chromium. The left column uses the [earlier build](https://github.com/Robertboy18/caltech-simulator/tree/9542f7f), with the interface hidden. The right column uses the same location in photo view.
 
 | Earlier build | Updated scene |

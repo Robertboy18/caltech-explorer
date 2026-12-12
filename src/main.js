@@ -1,3 +1,5 @@
+import { deckBarrier } from './aquatics'
+import { parkingBarrier } from './parking'
 import { ranges } from './distance'
 import { photographicLight } from './light'
 import { waterEdges } from './water'
@@ -17,7 +19,7 @@ import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=campus58').then((r) => r.json())
+  fetch('./data/' + k + '.json?v=campus59').then((r) => r.json())
 const [data, terrain, stars, relief, points] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -92,21 +94,28 @@ addEventListener('resize', () => {
 })
 const keys = {},
   touch = [0, 0]
-const blocked = (x, z, y) =>
-  Math.abs(x) > 495 ||
-  z > 561 ||
-  z < -575 ||
-  (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
-  (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
-  tennisBarrier(x, z, y === undefined ? 0 : y - ground(x, z)) ||
-  occupied(data.buildings, x, z, y) ||
-  (!y &&
-    [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ].some(([a, b]) => occupied(data.buildings, x + a * 0.82, z + b * 0.82)))
+const blocked = (x, z, y) => {
+  const height = y === undefined ? 0 : y - ground(x, z)
+  const bike = mode === 2 && y === undefined
+  return (
+    Math.abs(x) > 495 ||
+    z > 561 ||
+    z < -575 ||
+    (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
+    (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
+    deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
+    parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
+    tennisBarrier(x, z, height) ||
+    occupied(data.buildings, x, z, y) ||
+    (y === undefined &&
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([a, b]) => occupied(data.buildings, x + a * 0.82, z + b * 0.82)))
+  )
+}
 function setMode(m) {
   rooms.leave()
   mode = m
@@ -201,6 +210,7 @@ function credits() {
   modal(
     'Data & credits',
     `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
+ <p>Pool references come from <a href="https://gocaltech.com/facilities/pools-braun-and-alumni/5" target="_blank" rel="noopener">Caltech Athletics</a>. The <a href="https://housing.caltech.edu/grads/lottery-properties" target="_blank" rel="noopener">Housing gallery</a> shows Catalina apartments. Lot boundaries use <a href="https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Campus_Parking_Service_v2/FeatureServer/4" target="_blank" rel="noopener">Caltech Facilities permit parking</a>. Gates, individual bays and parked vehicles are illustrative.</p>
  <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
@@ -506,7 +516,13 @@ function visitLink() {
   const index = location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
-  const fly = ['#east-campus', '#catalina-air'].includes(location.hash)
+  const fly = {
+    '#east-campus': [258, -6, 2.415, 41, -0.414],
+    '#catalina-air': [-432, -179, 1.41, 78, -0.675],
+    '#parking': [-78, -252, 1.51, 40, -0.64],
+    '#pools-air': [-171.6, 429, 1.57, 11.8, -0.42],
+    '#gym-air': [-133, 362, -2.97, 43, -0.54],
+  }[location.hash]
   const ride = location.hash === '#bike'
   if (!fly && !ride && index < 0) return
   reset()
@@ -519,9 +535,8 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     setMode(1)
-    if (location.hash === '#catalina-air')
-      Object.assign(p, { x: -458, z: -178, yaw: 1.43, alt: 104, pitch: -0.645 })
-    else Object.assign(p, { x: 258, z: -6, yaw: 2.415, alt: 41, pitch: -0.414 })
+    const [x, z, yaw, alt, pitch] = fly
+    Object.assign(p, { x, z, yaw, alt, pitch })
   } else guide.go(index)
 }
 addEventListener('hashchange', visitLink)

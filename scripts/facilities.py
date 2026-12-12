@@ -10,7 +10,7 @@ from common import fetch
 server = "https://arcgis.facilities.caltech.edu/Server/rest/services/"
 
 
-def features(key, layer):
+def features(key, layer, layer_id=0):
     if isinstance(layer, int):
         path = (
             f"Public_Campus_Canvas_Basemap/MapServer/{layer}/query?where=1%3D1"
@@ -18,7 +18,7 @@ def features(key, layer):
             "&inSR=4326&outSR=4326&outFields=*&f=geojson"
         )
     else:
-        path = f"Hosted/{layer}/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
+        path = f"Hosted/{layer}/FeatureServer/{layer_id}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
     data = json.loads(fetch(key, server + path))
     for f in data["features"]:
         if f["geometry"]:

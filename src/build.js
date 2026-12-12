@@ -1,3 +1,4 @@
+import { gymRoof, brownFront } from './aquatics'
 import { district, clipped } from './distance'
 import { gardenBeds, borders } from './beds'
 import { grain } from './grain'
@@ -22,7 +23,9 @@ import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
-import { bounds, occupied, inside } from './geo'
+import { plantingMask } from './planting'
+import { parkCars } from './motorcourt'
+import { bounds, occupied } from './geo'
 const tau = Math.PI * 2,
   S = Math.sin,
   C = Math.cos
@@ -139,11 +142,12 @@ function structure(b, o, ground, glass) {
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
+  if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
   const terra = o.cat ? false : (profile?.pitched ?? rnd() < 0.38)
   const wall = o.cat
-    ? '#c4ad8c'
+    ? '#dac5a3'
     : profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
   const roof = o.cat
@@ -193,7 +197,9 @@ function structure(b, o, ground, glass) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
       plane(0, -4, len, h + 4, 0, wall, 0.52)
-      if (o.cat) return catsFacade(o, len, plane, box)
+      if (o.cat) return catsFacade(b, o, len, plane, box, pos)
+      if (o.code === '001' && x < -114 && X < -114 && len > 30)
+        return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (o.code === '076' || o.code === '077') {
         const trim = '#d6ccb6'
@@ -326,9 +332,13 @@ function landscape(scene, data, ground) {
     ])
       line([...p, p[0]], '#252733' + v, r)
   }
-  const clear = data.surfaces
-    .filter(([k]) => k === 'water' || k === 'Athletic Field')
-    .map(([, ring, ...holes]) => ({ ring, holes, rect: bounds(ring) }))
+  const paved = plantingMask(data)
+  const green = ctx.getImageData(512, 512, 3072, 3072).data
+  function turf(x, z) {
+    const i =
+      4 * (Math.floor(1536 + x * 2.048) + 3072 * Math.floor(1536 + z * 2.048))
+    return green[i + 1] > green[i] + 9 && green[i + 1] > green[i + 2] + 12
+  }
   const trees = []
   function plant(x, z, k, size, designed = false) {
     // Keep trunks away from the start of each view and its sightline.
@@ -357,19 +367,17 @@ function landscape(scene, data, ground) {
       return
     if (
       onCourt(x, z, Math.max(1.2, size * 0.27)) ||
-      clear.some(
-        ({ ring, holes, rect: [l, t, r, d] }) =>
-          x >= l &&
-          x <= r &&
-          z >= t &&
-          z <= d &&
-          inside(ring, x, z) &&
-          !holes.some((a) => inside(a, x, z)),
-      ) ||
+      paved(x, z, Math.max(0.55, Math.min(1.45, size * 0.088))) ||
+      (x > -175 && x < -114 && z > 412 && z < 451) ||
       (x > 53 && x < 80 && z > 18 && z < 60) ||
       (x > 8 && x < 23 && z > 107 && z < 128) ||
       (x > 218 && x < 250 && z > -102 && z < -85) ||
       (x > 302 && x < 331 && z > 113 && z < 151 && k !== 1)
+    )
+      return
+    if (
+      size > 5 &&
+      trees.some(([a, b, , h]) => h > 5 && (x - a) ** 2 + (z - b) ** 2 < 6.25)
     )
       return
     const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
@@ -397,6 +405,69 @@ function landscape(scene, data, ground) {
     [-163, -121, 7],
   ])
     plant(x, z, 0, size, true)
+  // Street trees along Catalina and shade inside its three graduate courts.
+  for (let z = -337; z < -80; z += 12) {
+    const x = z < -295 ? -365 : z < -160 ? -364 : -363
+    plant(x, z, 0, 9.8 + 1.6 * Math.cos(z))
+  }
+  for (const [x, z] of [
+    [-348, -322],
+    [-340, -322],
+    [-349, -293],
+    [-342, -300],
+    [-331, -289],
+    [-335, -296],
+    [-331, -270],
+    [-323, -270],
+    [-348, -255],
+    [-323, -219],
+    [-347, -229],
+    [-350, -216],
+    [-339, -191],
+    [-332, -195],
+    [-346, -186],
+    [-339, -144],
+    [-336, -115],
+    [-346, -136],
+    [-331, -149],
+    [-338, -135],
+    [-353, -196],
+    [-346, -165],
+    [-320, -143],
+    [-363, -107],
+    [-346, -93],
+    [-48, -290],
+    [-33, -274],
+    [-16, -278],
+    [-55, -222],
+    [-9, -209],
+    [-37, -209],
+  ])
+    plant(x, z, 0, 9 + Math.sin(z) * 2.7)
+  // Trees on the planted islands in the lots north of Beckman.
+  for (const [x, z, h] of [
+    [-150, 405, 8],
+    [-143, 405, 7],
+    [-135, 405, 8],
+    [-40.45, -230, 8],
+    [-3.9, -233, 8],
+    [-2, -251, 9],
+    [-15, -325, 8],
+    [-33, -298, 9],
+    [-112, -290, 9],
+    [-77, -291, 9],
+    [-28, -308, 9],
+    [-348.5, -275.5, 9],
+    [-349, -250, 9],
+    [-347, -224, 8],
+    [-328, -228.5, 8],
+    [-331, -211.5, 9],
+    [-335, -184, 10],
+    [-337, -135, 10],
+    [-336, -86, 8],
+    [-341, -90, 6],
+  ])
+    plant(x, z, 0, h)
   for (let [x, z, palm] of data.trees)
     if (!(x > -118 && x < -58 && z > 199 && z < 222))
       plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
@@ -420,13 +491,7 @@ function landscape(scene, data, ground) {
       (z > 260 && x > -205 && x < 20)
     )
       continue
-    let color = ctx.getImageData(
-      Math.round(2048 + x * 2.048),
-      Math.round(2048 + z * 2.048),
-      1,
-      1,
-    ).data
-    if (color[1] <= color[0] || color[2] > 169) continue
+    if (!turf(x, z)) continue
     plant(x, z, rnd() < 0.075 ? 1 : rnd() < 0.04 ? 2 : 0, 7 + rnd() * 9)
   }
   for (const [x, z] of [
@@ -503,7 +568,7 @@ function landscape(scene, data, ground) {
   // Shade the perimeter of the athletic district and the pool deck.
   for (let x = -222; x < 30; x += 7)
     plant(x, 570 + Math.sin(x) * 3, 0, 9 + Math.abs(Math.cos(x)) * 7)
-  for (let x of [-169, -143, -120]) plant(x, 447, 1, 14)
+
   for (let z = -125; z < -32; z += 3.5)
     for (let x of [-39, -6]) plant(x, z, 0, 2.8)
   for (let x of [108, 119, 125, 143, 150, 154])
@@ -544,11 +609,12 @@ function landscape(scene, data, ground) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
-  gardenBeds(scene, data, ground, ctx)
+  gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   const g = groundMesh(ground)
+  parkCars(scene, Batch, g)
   const m = new T.Mesh(g, soil(texture))
   m.receiveShadow = true
   scene.add(m)

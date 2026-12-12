@@ -170,6 +170,43 @@ export function residences(b, ground, sign) {
     [-333, -88],
   ]) {
     const Y = ground(x, z)
+    // A recreation-room patio with a brick plinth, railing and timber seating.
+    const green = '#19645a',
+      brick = '#9e5942'
+    const s = z === -234 ? -1 : 1
+    const v = z + s * 1.54
+    b.box(x, Y - 0.067, z, 4.52, 0.246, 3.53, '#b69b7a')
+    b.box(x, Y + 0.17, v, 4.42, 0.36, 0.283, brick)
+    for (let i = 0; i < 3; i++)
+      b.box(x, Y + 0.08 + i * 0.119, v, 4.48, 0.016, 0.292, '#c09880')
+    for (let i = -12; i <= 12; i++)
+      b.box(x + i * 0.18, Y + 0.752, v, 0.037, 0.89, 0.048, iron)
+    b.box(x, Y + 1.2, v, 4.5, 0.065, 0.087, iron)
+    b.cyl(x, Y + 1.4, z, 0.036, 2.7, iron)
+    for (let i = 0; i < 12; i++) {
+      const edge = (k) => [
+        x + Math.cos((k * PI) / 6) * 1.86,
+        Y + 2.22,
+        z + Math.sin((k * PI) / 6) * 1.86,
+      ]
+      const c = [x, Y + 2.87, z]
+      b.quad(edge(i), edge(i + 1), c, c, i % 2 ? green : '#226f66')
+    }
+    const a = x + (x === -333 ? -2.12 : 2.12)
+    b.cyl(a, Y + 1.83, v, 0.061, 3.81, iron)
+    b.shape(
+      new T.CylinderGeometry(0.247, 0.074, 0.293, 12),
+      a,
+      Y + 3.72,
+      v,
+      1,
+      1,
+      1,
+      '#efe6cb',
+    )
+    b.cyl(a, Y + 3.95, v, 0.257, 0.23, iron)
+    b.cyl(a, Y + 4.08, v, 0.23, 0.052, iron)
+
     b.cyl(x, Y + 0.76, z, 0.72, 0.076, '#94633c')
     b.cyl(x, Y + 0.38, z, 0.081, 0.78, iron)
     for (let d of [-1, 1]) {

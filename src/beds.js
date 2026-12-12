@@ -5,7 +5,7 @@ import { haze } from './detail'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
-export function gardenBeds(scene, data, ground, ctx) {
+export function gardenBeds(scene, data, ground, ctx, paved) {
   let seed = 742782
   function rand() {
     return (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -108,6 +108,7 @@ export function gardenBeds(scene, data, ground, ctx) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h) {
+    if (paved(x,z,.18)) return
     if (
       data.visits.some(
         ({ walk: [a, b] }) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3,

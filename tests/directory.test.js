@@ -1,3 +1,5 @@
+import { parkingBarrier } from '../src/parking'
+import { deckBarrier } from '../src/aquatics'
 import { test, expect } from 'vitest'
 import index from '../public/data/directory.json'
 import d from '../public/data/campus.json'
@@ -64,6 +66,10 @@ test('each arrival has room for a rider outside a wall, court fence or pond', ()
     walk: [x, z],
     name,
   } of entries) {
+    expect(
+      parkingBarrier(x, z, 0, 1.02) || deckBarrier(x, z, 0, 1.02),
+      name,
+    ).toBe(false)
     expect(wet(x, z, 1.02) || tennisBarrier(x, z), name).toBe(false)
     for (const [dx, dz] of [
       [0, 0],

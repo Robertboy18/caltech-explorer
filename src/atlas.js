@@ -23,6 +23,7 @@ const aliases = {
   43: 'unaffiliated residence dorm betchel bechtel residence',
   44: 'unaffiliated dorm',
   45: 'unaffiliated dorm',
+  26: 'braun swimming pools water polo diving aquatics',
   46: 'cats north catalina apartments grad housing',
   47: 'cats catalina graduate apartments central grad catalina',
   48: 'cats south catalina apartments grad housing',

@@ -1,3 +1,4 @@
+import { pave } from './parking'
 import { paintTennis } from './tennis'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 export function surfaces(c, data, atlas = false) {
@@ -31,6 +32,7 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
+  pave(c, atlas)
   c.lineWidth = 0.18
   c.strokeStyle = '#fff7df'
   for (let x of [-156.55, -131.1]) {

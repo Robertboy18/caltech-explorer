@@ -35,6 +35,14 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 
 **Games** includes a pre-sunrise Fleming cart hunt, a Rose Bowl XOR wiring puzzle, three Ditch Day stacks, a GALCIT flight experiment and Quantum Hoops at Braun Gym. In the gym, shoot using Space or the button when the marker crosses the orange band. Rocket presets and the gym interior are artistic interpretations.
 
+## Athletics and parking
+
+[Pool gate](https://robertboy18.github.io/caltech-simulator/#pools) · [Look across both pools](https://robertboy18.github.io/caltech-simulator/?photo=1#pools-air) · [Athletics flyover](https://robertboy18.github.io/caltech-simulator/#gym-air) · [Beckman parking](https://robertboy18.github.io/caltech-simulator/#parking) · [Catalina courtyard](https://robertboy18.github.io/caltech-simulator/#catalina)
+
+The 25-yard courses, boards and enclosure draw on [Caltech Athletics](https://gocaltech.com/facilities/pools-braun-and-alumni/5) and Facilities water and retaining wall outlines. Gate locations and deck fixtures are estimates. The simulation keeps the gates closed. The [Catalina housing gallery](https://housing.caltech.edu/grads/lottery-properties) informed the stairways, exterior galleries and recreation patios.
+
+[Caltech Facilities permit parking](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Campus_Parking_Service_v2/FeatureServer/4) supplies the surface lot boundaries. Run `python scripts/parking.py` from the project root after generating `public/data/campus.json` to rebuild `public/data/lots.json`. Stall layouts are approximations based on aerial images. Vehicle placement is simulated and does not reflect current availability. The road and path exclusion mask applies to both mapped trees and generated planting.
+
 ## Student life
 
 [Housing map](https://robertboy18.github.io/caltech-simulator/#housing) · [Catalina flyover](https://robertboy18.github.io/caltech-simulator/#catalina-air) · [Traditions](https://robertboy18.github.io/caltech-simulator/#traditions) · [Chen](https://robertboy18.github.io/caltech-simulator/#chen)

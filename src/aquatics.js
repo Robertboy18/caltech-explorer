@@ -1,0 +1,401 @@
+import * as T from 'three'
+
+// Caltech Facilities pool footprints, rectified to a flat 25-yard course.
+// Retaining walls anchor the perimeter. Gate positions and heights are estimates.
+export const lanes = [
+  [-156.76, 9],
+  [-131.15, 8],
+]
+export const fence = [
+  [-174.3, 415.6, -171.8, 414, 'rail'],
+  [-171.8, 414, -169.1, 414, 'gate'],
+  [-169.1, 414, -121.7, 414, 'rail'],
+  [-121.7, 414, -119.1, 414, 'gate'],
+  [-119.1, 414, -114.1, 414, 'rail'],
+  [-114.1, 414, -114.1, 415.6, 'rail'],
+  [-168.4, 449.8, -152.2, 449.8, 'rail'],
+  [-152.2, 449.8, -148.6, 449.8, 'gate'],
+  [-148.6, 449.8, -113.9, 449.8, 'wall'],
+  [-113.9, 449.8, -113.9, 445.3, 'wall'],
+  [-172, 395, -116, 395, 'net'],
+]
+export function deckBarrier(x, z, h = 0, pad = 0.28) {
+  if (x < -176 || x > -112 || z < 393 || z > 452 || h > 6.3) return false
+  if (
+    h < 3.58 &&
+    Math.abs(x + 118.28) < 3.42 + pad &&
+    Math.abs(z - 403.83) < 3.15 + pad
+  )
+    return true
+  return fence.some(([a, b, c, d, kind]) => {
+    if (h > (kind === 'net' ? 6.3 : kind === 'wall' ? 3 : 2.42)) return false
+    const u = c - a,
+      v = d - b
+    const t = Math.max(
+      0,
+      Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v)),
+    )
+    return (
+      Math.hypot(x - a - t * u, z - b - t * v) <
+      pad + (kind === 'wall' ? 0.26 : 0.2)
+    )
+  })
+}
+const stone = '#e2d3b8',
+  iron = '#303b41',
+  silver = '#959a9e',
+  white = '#f4f2e9',
+  rust = '#d05228'
+const y = -3.94,
+  z0 = 429.15
+export function deckGrade(x, z, h) {
+  const d = Math.max(-174 - x, x + 113, 413 - z, z - 450)
+  return T.MathUtils.lerp(y, h, T.MathUtils.smoothstep(d, 0, 4))
+}
+
+function fieldNet(scene, b, ground, x, z, X) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#4a5156'
+  ctx.fillRect(0, 0, 128, 5)
+  ctx.fillRect(0, 0, 5, 128)
+  const map = new T.CanvasTexture(canvas)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.set((X - x) * 9, 55)
+  const m = new T.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  })
+  const net = new T.Mesh(new T.PlaneGeometry(X - x, 6.15), m)
+  net.position.set((x + X) / 2, ground((x + X) / 2, z) + 3.15, z)
+  scene.add(net)
+  for (let i = 0; i <= 10; i++) {
+    const u = x + ((X - x) * i) / 10
+    b.box(u, ground(u, z) + 3.12, z, 0.107, 6.39, 0.107, silver)
+  }
+  for (const h of [0.3, 3.15, 6.21])
+    b.box((x + X) / 2, net.position.y + h - 3.15, z, X - x, 0.051, 0.05, silver)
+}
+
+function water(scene, x, count) {
+  const t = { value: 0 }
+  const mat = new T.MeshLambertMaterial()
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.seconds = t
+    s.uniforms.count = { value: count }
+    s.vertexShader =
+      'varying vec2 poolUV;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\npoolUV=uv;',
+      )
+    s.fragmentShader =
+      'varying vec2 poolUV;uniform float seconds,count;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+    vec2 p=vec2((poolUV.x-.5)*18.36,poolUV.y*22.86);
+    float t=seconds;
+    float a=sin(7.*p.y+3.*p.x+t)+cos(6.7*p.x+1.9*p.y-1.7*t);
+    float r=sin(21.7*p.y+a+6.*p.x-t)+cos(16.*p.x-3.*p.y+a+t*.7);
+    float deep=smoothstep(5.3,7.8,p.y+.14*a);
+    float u=abs(fract(poolUV.x*count+.014*a+.008*r)-.5)*18.36/count;
+    float v=abs(p.y-11.43+.044*r);
+    float mark=1.-smoothstep(.103,.127,min(max(u,v-9.62),max(.1+u-.51,abs(v-9.61))));
+    float f=pow(1.-max(0.,normalize(vViewPosition).z),3.);
+    vec3 color=mix(vec3(.006,.272,.388),vec3(.012,.455,.549),deep);
+    color*=1.-.83*mark;
+    color+=vec3(.024,.15,.14)*(r*.18+a*.065+.44*pow(abs(sin(1.8*a+.4*r)),12.));
+    color+=vec3(.081,.13,.2)*f+vec3(.6)*pow(max(0.,r*.5),24.);
+    diffuseColor.rgb=max(color,vec3(.007));`,
+      )
+  }
+  const plane = new T.Mesh(new T.PlaneGeometry(18.36, 22.86), mat)
+  plane.onBeforeRender = () => {
+    t.value = performance.now() * 0.001
+  }
+  plane.position.set(x, y + 0.047, z0)
+  plane.rotation.x = -Math.PI / 2
+  plane.receiveShadow = true
+  scene.add(plane)
+}
+
+function barrier(scene, b, ground, sign) {
+  for (const [x, z, X, Z, kind] of fence) {
+    if (kind === 'net') {
+      fieldNet(scene, b, ground, x, z, X)
+      continue
+    }
+    const gate = kind === 'gate',
+      wall = kind === 'wall'
+    const len = Math.hypot(X - x, Z - z),
+      angle = Math.atan2(z - Z, X - x)
+    const box = (u, h, w, H, d, c) =>
+      b.box(
+        x + ((X - x) * u) / len,
+        y + h,
+        z + ((Z - z) * u) / len,
+        w,
+        H,
+        d,
+        c,
+        angle,
+      )
+    if (wall) {
+      box(len / 2, 1.03, len, 3.4, 0.45, '#c8bba6')
+      box(len / 2, 2.72, len, 0.146, 0.61, stone)
+      for (let i = 1; i < len; i += 4.8) {
+        box(i, 1.34, 0.26, 2.8, 0.6, stone)
+        if (i + 2.6 < len) box(i + 1.4, 2, 1.19, 0.4, 0.48, iron)
+      }
+      continue
+    }
+    const n = gate ? 2 : Math.max(1, Math.round(len / 4.7))
+    const pitch = len / n
+    if (!gate) box(len / 2, -0.04, len, 1.14, 0.38, stone)
+    for (let i = 0; i <= n; i++) {
+      if (gate && i === 1) box(pitch, 1.16, 0.105, 2.28, 0.083, iron)
+      else {
+        box(i * pitch, 0.92, 0.403, 2.94, 0.42, stone)
+        box(i * pitch, 2.393, 0.484, 0.105, 0.49, '#b8aa96')
+      }
+    }
+    const lo = gate ? 0.09 : 0.54
+    for (const h of [lo + 0.04, 2.08, 2.22])
+      box(len / 2, h, len, 0.045, 0.056, iron)
+    for (let u = 0.09; u < len; u += 0.143)
+      box(u, (2.36 + lo) / 2, 0.027, 2.36 - lo, 0.033, iron)
+    if (gate) {
+      box(pitch, 1.04, 0.38, 0.186, 0.143, iron)
+      for (let s of [-1, 1])
+        box(pitch + s * 0.126, 1.17, 0.033, 0.47, 0.206, silver)
+    }
+  }
+  sign(
+    -167.1,
+    413.81,
+    1.57,
+    3.13,
+    'BRAUN  &  ALUMNI  POOLS',
+    Math.PI,
+    '#293f49',
+    white,
+    0.42,
+  )
+  sign(-150.39, 449.93, 1.61, 2.14, 'POOL  DECK', 0, iron, white, 0.36)
+}
+
+export function aquatics(scene, b, ground, sign) {
+  barrier(scene, b, ground, sign)
+  // Small tile-roofed structure on the North Field apron.
+  const apron = ground(-118.28, 403.83)
+  b.box(-118.28, apron + 1.22, 403.83, 6.84, 3, 6.3, stone)
+  for (let s of [-1, 1]) {
+    b.box(
+      -118.28,
+      apron + 3.08,
+      403.83 + s * 1.79,
+      7.6,
+      0.153,
+      3.71,
+      '#96543c',
+      0,
+      0,
+      s * 0.208,
+    )
+    b.box(-118.28 + s * 1.69, apron + 1.15, 407.02, 1.62, 2.4, 0.1, iron)
+  }
+  b.box(-118.28, apron + 3.51, 403.83, 7.62, 0.133, 0.22, '#8a472e')
+  const box = (x, h, z, w, H, d, c) => b.box(x, y + h, z, w, H, d, c)
+  for (const [x, n] of lanes) {
+    water(scene, x, n)
+    const w = 18.36 / n
+    for (let side of [-1, 1]) {
+      box(x, 0.062, z0 + side * 11.58, 18.98, 0.159, 0.3, stone)
+      box(x + side * 9.33, 0.062, z0, 0.3, 0.159, 22.86, stone)
+      for (const edge of [-1, 1]) {
+        const ox = x + side * 8.55,
+          oz = z0 + edge * 11.64
+        for (const s of [-1, 1]) {
+          const a = ox + s * 0.27
+          for (const dir of [-1, 1])
+            box(a, 0.39, oz + dir * 0.33, 0.046, 0.71, 0.046, silver)
+          box(a, 0.75, oz, 0.046, 0.05, 0.69, silver)
+        }
+      }
+    }
+    for (let j = 0; j < n; j++) {
+      const u = x - 9.18 + (j + 0.5) * w
+      box(u, 0.327, 417.12, 0.124, 0.57, 0.22, silver)
+      box(u, 0.57, 417.11, 0.57, 0.11, 0.68, white)
+      box(u, 0.634, 417.03, 0.45, 0.031, 0.08, rust)
+      box(u, 0.13, 417.12, 0.47, 0.105, 0.4, iron)
+      if (j > 0)
+        for (let i = 0; i < 46; i++) {
+          box(
+            u - w / 2,
+            0.093,
+            417.968 + i * 0.496,
+            0.076,
+            0.074,
+            0.482,
+            i < 9 || i >= 37 ? white : i % 2 ? '#1c3943' : '#ed7838',
+          )
+        }
+    }
+    for (let z of [422.26, 436.04]) {
+      for (let s of [-1, 1])
+        box(x + s * 9.61, 1.11, z, 0.045, 2.22, 0.045, silver)
+      for (let i = -19; i <= 19; i++) {
+        const u = x + i * 0.48,
+          h = y + 1.96 + 0.21 * (i / 19) ** 2
+        b.box(u, h, z, 0.49, 0.017, 0.017, iron, 0, i * 0.0024)
+        const point = [u, h - 0.314, z + 0.042]
+        b.quad(
+          [u - 0.183, h, z],
+          [u + 0.183, h, z],
+          point,
+          point,
+          i % 2 ? rust : iron,
+        )
+      }
+    }
+    // High board on the west pool. The east course has a low springboard.
+    const h = n === 9 ? 3.03 : 1.03
+    const a = x + (n === 9 ? 4.06 : -3.9)
+    box(a, h, 441.68, 0.56, 0.098, 4.89, '#70ada5')
+    for (let s of [-1, 1]) {
+      box(a + s * 0.33, h / 2, 443.76, 0.14, h, 0.14, white)
+      box(a + s * 0.33, h / 2, 442.12, 0.14, h, 0.14, white)
+      if (h > 2) {
+        for (let z of [442.02, 443.88])
+          box(a + s * 0.45, h + 0.44, z, 0.059, 1.07, 0.059, white)
+        for (let v of [0.4, 0.94])
+          box(a + s * 0.45, h + v, 442.95, 0.06, 0.058, 1.93, white)
+      }
+    }
+    for (let i = 1; i < h / 0.25; i++)
+      box(a, i * 0.25, 443.76, 0.75, 0.044, 0.16, silver)
+  }
+  for (const z of [417.6, 432.4]) {
+    b.cyl(-144, y + 6.6, z, 0.105, 13.25, '#736452')
+    for (let i = -1; i <= 1; i++) {
+      box(-144, 12.85, z + 0.68 * i, 0.38, 0.5, 0.65, iron)
+      for (let s of [-1, 1])
+        box(-144 + s * 0.204, 12.84, z + 0.68 * i, 0.031, 0.35, 0.55, white)
+    }
+  }
+  // Central bleachers, poolside benches and two lifeguard shades.
+  for (let i = 0; i < 3; i++) {
+    box(-144 + i * 0.52, 0.32 + i * 0.29, 425, 0.4, 0.113, 9.98, silver)
+    for (let s of [-4, -1.5, 1.5, 4])
+      box(
+        -144 + i * 0.52,
+        0.17 + i * 0.145,
+        425 + s,
+        0.082,
+        0.34 + i * 0.29,
+        0.106,
+        iron,
+      )
+  }
+  for (let x of [-163, -156, -140, -132, -124]) {
+    box(x, 0.48, 448.91, 5.47, 0.084, 0.42, '#b2aba2')
+    for (let s of [-2, 2]) box(x + s, 0.24, 448.91, 0.11, 0.49, 0.39, iron)
+  }
+  for (const x of [-145, -122]) {
+    b.cyl(x, y + 1.34, 445.8, 0.039, 2.65, iron)
+    for (let i = 0; i < 10; i++) {
+      const p = (k) => [
+        x + 1.48 * Math.cos(k * 0.62832),
+        y + 2.23,
+        445.8 + 1.48 * Math.sin(k * 0.62832),
+      ]
+      const c = [x, y + 2.82, 445.8]
+      b.quad(p(i), p(i + 1), c, c, i % 2 ? white : rust)
+    }
+    box(x, 1.29, 445.4, 0.76, 0.082, 0.56, white)
+    for (let s of [-1, 1])
+      box(x + s * 0.33, 0.65, 445.4, 0.062, 1.32, 0.066, silver)
+    for (let i = 0; i < 4; i++)
+      box(x, 0.21 + i * 0.29, 445.4, 0.72, 0.052, 0.13, silver)
+  }
+}
+
+// Brown's west elevation overlooks the two pools. Its shaded clerestory and
+// service doors face the deck, separate from the north-facing public entry.
+export function brownFront(len, plane, box) {
+  const mid = len / 2
+  plane(0, 0, len, 8, 0.035, '#d4c8b2')
+  box(mid, 7.92, len + 0.29, 0.26, 0.42, 1, '#e9e3d2')
+  plane(2, 5.53, len - 4, 2.09, 0.076, '#364543')
+  for (let u = 2; u < len - 1.8; u += 1.38)
+    box(u, 6.56, 0.063, 2.18, 0.125, 0.111, '#878e8b')
+  box(mid, 5.31, len - 0.94, 0.31, 0.69, 1.42, stone)
+  box(mid, 3.42, len - 12, 1.13, 0.157, 0.28, '#655c52')
+  for (let i = -7; i <= 7; i++) {
+    const u = mid + 1.18 * i
+    plane(u - 0.52, 2.96, 1.02, 0.92, 0.31, '#344454')
+    box(u + 0.56, 3.45, 0.085, 1, 0.33, 0.084, '#b3a497')
+  }
+  for (let s of [-1, 1]) {
+    const u = mid + s * 10.8
+    box(u, 1.35, 2.43, 2.74, 0.18, 0.31, iron)
+    for (let j of [-1, 1]) {
+      box(
+        u + j * 0.566,
+        1.32,
+        1.09,
+        2.59,
+        0.36,
+        0.07,
+        s > 0 ? '#a44839' : '#5a4334',
+      )
+      box(u + j * 0.131, 1.15, 0.047, 0.31, 0.42, 0.084, silver)
+    }
+    box(u, 2.93, 2.8, 0.14, 0.61, 1.31, stone)
+  }
+  box(mid, 2.65, len - 12, 0.18, 0.38, 0.81, '#eae2cf')
+  for (let i = -5; i <= 5; i++) {
+    const u = mid + 1.23 * i
+    box(u, 0.53, 0.76, 0.119, 1.06, 0.61, white)
+    box(u, 0.88, 0.76, 0.76, 0.8, 0.08, white)
+    for (let j of [-1, 1])
+      box(u + j * 0.31, 0.264, 0.061, 0.56, 1.05, 0.37, silver)
+  }
+}
+export function gymRoof(b, o) {
+  const y = o.base + o.h
+  if (o.code === '001') {
+    b.box(-96, y + 0.32, 431, 26, 0.64, 25, '#cfc7b6')
+    for (const s of [-1, 1]) {
+      b.box(-96 + s * 12.7, y + 0.76, 431, 0.31, 0.53, 24.62, stone)
+      b.box(-96, y + 0.76, 431 + s * 12.33, 25.68, 0.53, 0.31, stone)
+    }
+    b.box(-59.9, o.base + 16.52, 434, 3.9, 0.27, 22.4, '#627070')
+    for (let z = 423; z < 446; z += 1.41)
+      b.box(-59.9, o.base + 16.68, z, 4, 0.12, 0.083, '#bdbaac')
+    return
+  }
+  for (const [cx, z, w, n] of [
+    [-213, 423, 32, 8],
+    [-213, 441, 32, 4],
+    [-212, 403, 25.8, 4],
+  ]) {
+    for (let j = 0; j < n; j++) {
+      const v = z + j * 1.87
+      b.box(cx, y + 0.53, v, w, 0.095, 1.72, '#304757', 0, 0, 0.115)
+      b.box(cx, y + 0.43, v + 0.85, w, 0.075, 0.045, '#a2a6a1')
+      for (let x = cx - w / 2; x < cx + w / 2; x += 1.11)
+        b.box(x, y + 0.587, v, 0.022, 0.019, 1.71, '#9da8ae', 0, 0, 0.115)
+    }
+  }
+  for (let z = 422; z < 445; z += 6.3) {
+    b.box(-186, y + 0.47, z, 3.5, 0.92, 2.8, '#c4c0b4')
+    b.cyl(-186, y + 0.96, z, 1.04, 0.062, iron)
+    b.cyl(-186, y + 1.01, z, 0.28, 0.068, silver)
+  }
+}

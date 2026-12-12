@@ -1,3 +1,4 @@
+import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
 import * as T from 'three'
@@ -101,6 +102,7 @@ export function terrainSampler({ relief, near }, data) {
         T.MathUtils.smoothstep(Math.min(21 - r, x - 46), 0, 4),
       )
     }
+    if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
 }
@@ -114,7 +116,7 @@ export function groundMesh(ground) {
     a.push(1000)
     return a
   }
-  const xs = axis(-330, 360, -80, 25),
+  const xs = axis(-409, 360, -80, 25),
     zs = axis(-390, 560, -175, 120)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)
   for (let j = 0; j < zs.length; j++)

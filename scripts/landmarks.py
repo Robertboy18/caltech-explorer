@@ -266,13 +266,13 @@ add(
     "This gym stands on part of the old Tournament Park grounds. Its sports include fencing and club activities.",
 )
 add(
-    "Braun swimming pools",
+    "Braun & Alumni Pools",
     -144,
     429,
     2,
-    [-145, 412],
-    305,
-    "Two pools lie between Braun Athletic Center and Scott Brown Gym. They host swimming and water polo.",
+    [-160, 409.2],
+    "https://gocaltech.com/facilities/pools-braun-and-alumni/5",
+    "The fenced deck between Braun Athletic Center and Scott Brown Gym holds two 25-yard pools. Braun hosts water polo and has a 3-meter board. Alumni has eight lanes and a 1-meter board.",
 )
 add(
     "Beckman Mall",
@@ -288,7 +288,7 @@ add(
     -128,
     323,
     1,
-    [-133, 396],
+    [-133, 392],
     334,
     "North Field serves two intercollegiate sports. Soccer and baseball share this part of campus.",
 )
@@ -458,7 +458,7 @@ add(
     -337,
     -223,
     5,
-    [-327, -237],
+    [-327, -225],
     cats,
     "Each part of the Cats has its own recreation center. The common spaces include kitchenettes, pool tables and places to meet neighbors.",
 )
