@@ -1,0 +1,203 @@
+import { facade } from './campus'
+import { pane, table, grasses, solar, graphite, oak } from './commons'
+const { PI } = Math
+const concrete = '#b8b1a5',
+  wood = '#ab683c',
+  cap = '#dedbd0',
+  steel = '#343537'
+
+// The angled southern footprint is a single dining pavilion. Keep the west
+// path through to the courtyard and the daylight between residential wings.
+export function bechtel(b, glass, o, ground) {
+  const y = o.base
+  function wing(x, z, w, d, levels, faces) {
+    const h = levels * 3.67
+    b.box(x, y + h / 2 - 1.02, z, w, h + 2.04, d, concrete)
+    b.box(x, y + h + 0.06, z, w - 0.21, 0.14, d - 0.21, cap)
+    solar(b, facade(b, x, y, z, 0), w - 4, d - 5, h + 0.16)
+    for (const i of faces) {
+      const len = i % 2 ? d : w,
+        a = (i * PI) / 2
+      const f = facade(
+          b,
+          x + (Math.sin(a) * w) / 2,
+          y,
+          z + (Math.cos(a) * d) / 2,
+          a,
+        ),
+        box = f.box
+      const bays = Math.round(len / 3.69)
+      box(0, h, 0, len, 0.16, 0.26, '#66625b')
+      for (let j = 0; j < levels; j++) {
+        const v = j * 3.67
+        box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
+        for (let k = 0; k < bays; k++) {
+          const u = ((k + 0.5 - bays * 0.5) * len) / bays
+          const study =
+            k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
+          if (!study && bays > 7 && k % 7 === 0) continue
+          const W = study ? len / bays : 1.78,
+            H = study ? 3.52 : 2.36,
+            base = v + (study ? 0.11 : 0.81)
+          box(u, base + H / 2, 0.048, W, H, 0.13, graphite)
+          box(
+            u,
+            base + H / 2,
+            0.131,
+            W - 0.16,
+            H - 0.15,
+            0.041,
+            ['#517383', '#315565', '#415c6b', '#374449'][(k + j) % 4],
+          )
+          box(u, base + H / 2, 0.175, 0.056, H, 0.085, steel)
+          box(u, base + H * 0.75, 0.166, W, 0.055, 0.11, steel)
+          box(u, base, 0.201, W + 0.09, 0.077, 0.46, steel)
+          for (let s of [-1, 1])
+            box(
+              u + s * (W / 2 + 0.07),
+              base + H / 2,
+              0.136,
+              0.11,
+              H + 0.04,
+              0.32,
+              concrete,
+            )
+          for (let l = 0; l < (study ? 10 : 3); l++)
+            box(
+              u,
+              base + H - 0.09 - l * 0.146,
+              0.25,
+              W,
+              0.039,
+              0.29,
+              study ? wood : graphite,
+            )
+        }
+      }
+    }
+  }
+  wing(44.78, -327.02, 54.1, 16.52, 3, [0, 1, 2, 3])
+  wing(95.15, -332.86, 41.42, 16.47, 3, [0, 1, 2, 3])
+  wing(27.03, -298.52, 17.14, 40.81, 3, [0, 1, 3])
+  wing(44.87, -282.83, 18.5, 9.41, 2, [0, 1, 2])
+  wing(107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3])
+  wing(110.15, -320.11, 10.83, 9.7, 2, [1, 3])
+  // Shaded glass connections, vertical cedar screens at the corners.
+  for (const [x, z, a, w] of [
+    [72.93, -327.4, 0, 3.6],
+    [73, -339.9, PI, 3.6],
+    [29, -317, PI / 2, 4.7],
+    [110, -313.37, PI / 2, 4.83],
+    [105, -314, -PI / 2, 6.7],
+    [35.65, -301, PI / 2, 6.22],
+  ]) {
+    const { box } = facade(b, x, y, z, a)
+    box(0, 5.55, -0.07, w, 11, 0.34, graphite)
+    for (let j = 0; j < 3; j++) {
+      box(0, 1.9 + j * 3.65, 0.15, w - 0.1, 3.48, 0.11, '#517383')
+      box(0, 3.65 + j * 3.65, 0.23, w, 0.17, 0.26, steel)
+    }
+    for (let u = -w / 2; u < w / 2; u += 0.39)
+      box(u, 5.55, 0.42, 0.096, 11, 0.34, wood)
+  }
+  // West exterior stairs, upper landing and mesh rails.
+  for (let i = 0; i < 22; i++) {
+    b.box(
+      45.6 - i * 0.285,
+      y + 0.09 + i * 0.166,
+      -288.52,
+      0.32,
+      0.13,
+      1.58,
+      steel,
+    )
+    if (i % 3 === 0)
+      b.box(
+        45.6 - i * 0.285,
+        y + 0.61 + i * 0.166,
+        -289.27,
+        0.044,
+        1.08,
+        0.048,
+        steel,
+      )
+  }
+  b.box(42.6, y + 2.97, -289.27, 7.12, 0.067, 0.073, graphite, 0, -0.527)
+  b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
+  // Glazed dining hall, deep black standing-seam fascia and timber soffit.
+  const turn = -0.138,
+    f = facade(b, 76.74, y, -288.66, turn),
+    { box, pt } = f
+  box(0, -0.29, 0, 36.75, 0.68, 18.27, '#c5bcb0')
+  box(0, 4.68, 0, 37, 1.48, 18.22, steel)
+  box(0, 3.925, 0, 36.85, 0.115, 18.22, wood)
+  box(0, 5.44, 0, 36.64, 0.16, 17.97, cap)
+  solar(b, f, 29, 14, 5.55)
+  for (let s of [-1, 1]) {
+    for (let j = -18; j <= 18; j++)
+      box(j, 4.72, s * 9.14, 0.055, 1.44, 0.092, '#20242a')
+    const z = s * 7.16
+    pane(glass, f, -16.2, z, 32.4, 3.9)
+    for (let k = -9; k <= 9; k++) {
+      box(k * 1.8, 1.99, z, 0.064, 3.94, 0.13, graphite)
+      if (k % 3 === 0) box(k * 1.8, 2, z - s * 0.23, 0.29, 4, 0.32, oak)
+    }
+    box(0, 3.04, z, 32.5, 0.071, 0.141, graphite)
+    box(0, 3.75, s * 7.6, 32.46, 0.37, 0.46, oak)
+    box(0, 3.84, s * 8.39, 28, 0.067, 0.093, '#ffe8ac')
+    for (let u of [-17, 17]) {
+      box(u, 1.94, s * 8.12, 2.94, 4, 1.95, wood)
+      box(u, 1.94, s * 9.11, 2.94, 4, 0.095, steel)
+    }
+    // The west end faces the outdoor study terrace.
+    let [X, , Z] = pt(s * 16.15, 0, 0)
+    const side = facade(b, X, y, Z, turn + (s * PI) / 2)
+    pane(glass, side, -7.1, 0, 14.2, 3.9)
+    for (let i = -4; i <= 4; i++)
+      side.box(i * 1.775, 1.96, 0, 0.067, 3.9, 0.15, graphite)
+    side.box(0, 3, 0, 14.2, 0.085, 0.15, graphite)
+    side.box(0, 4.63, 2.32, 18.2, 1.52, 0.2, steel)
+    for (let i = -9; i <= 9; i++)
+      side.box(i, 4.63, 2.44, 0.049, 1.52, 0.081, graphite)
+  }
+  for (const u of [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5]) {
+    box(u, 3.65, 0, 0.31, 0.52, 14.8, oak)
+    box(u + 0.19, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
+    for (const z of [-4.5, 0, 4.5]) {
+      const [x, Y, Z] = pt(u, 0.058, z)
+      table(b, x, Y, Z)
+    }
+  }
+  for (let u = -4; u <= 4; u += 2)
+    box(u, 1.41, 7.23, 0.058, 2.8, 0.14, graphite)
+  for (let u of [-0.14, 0.14]) box(u, 1.21, 7.39, 0.044, 0.63, 0.066, '#c8b399')
+  // Court paving and the seating under trees beside the glass wall.
+  b.box(55, y - 0.073, -298, 8.1, 0.192, 17.5, '#c4bdb0')
+  for (let z = -306; z < -289; z += 2.84)
+    b.box(55, y + 0.026, z, 8.11, 0.007, 0.021, '#756e64')
+  for (let z of [-303, -298.5, -294]) {
+    table(b, 54.62, y + 0.03, z, 3, true)
+  }
+  for (const [x, z] of [
+    [46, -306],
+    [47, -301],
+    [47, -296],
+    [46, -291],
+  ]) {
+    b.box(x, y + 0.235, z, 2.3, 0.48, 1.67, '#a99e89')
+    b.box(x, y + 0.484, z, 2.17, 0.04, 1.5, '#766146')
+    grasses(b, () => y + 0.49, x, z, 2, 1.28, 42)
+  }
+  grasses(b, ground, 61, -275.2, 5, 4.6, 135)
+  grasses(b, ground, 86, -273.6, 9.7, 4.9, 181)
+  for (let i = 0; i < 10; i++) {
+    let x = 40.85 + i * 0.92
+    for (let s of [-1, 1])
+      b.box(x, y + 0.344, -289.18 + s * 0.39, 0.045, 0.68, 0.045, steel)
+    b.box(x, y + 0.7, -289.18, 0.047, 0.049, 0.83, steel)
+  }
+  for (const z of [-308, -300, -292]) {
+    b.cyl(51.23, y + 0.36, z, 0.09, 0.72, graphite)
+    b.cyl(51.23, y + 0.716, z, 0.091, 0.138, '#ffe0a4')
+  }
+}

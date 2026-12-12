@@ -76,7 +76,7 @@ add(
     -187,
     -92,
     17,
-    [-170, -53],
+    [-173, -137],
     613,
     "Caltech brought teaching labs and interdisciplinary sustainability research together here. Among its facilities are centers for remote sensing and solar science.",
 )
@@ -109,8 +109,8 @@ add(
 )
 add(
     "Braun Gym",
-    -185,
-    407,
+    -187,
+    410,
     14,
     [-172, 398.5],
     "https://gocaltech.com/facilities/braun-gymnasium/1",
@@ -224,7 +224,7 @@ add(
     -8,
     145,
     13,
-    [-7, 121],
+    [-14, 112],
     572,
     "This building began as a joint project with Southern California Edison in 1923. Its original purpose was to study the challenges of electrical power transmission.",
 )
@@ -368,13 +368,13 @@ add(
     132,
     -52,
     12,
-    [126, -17],
+    [120, -10],
     340,
-    "Jorgensen underwent a major renovation in 2012. The project earned LEED Platinum certification.",
+    "The 2012 renovation replaced a bridge with a glass pavilion. Jorgensen was home to the Resnick Sustainability Institute. The newer Resnick Sustainability Center is building 19, west of here.",
 )
 add(
     "Beckman Institute",
-    -130,
+    -111,
     -165,
     16,
     [-87, -151],
@@ -422,9 +422,9 @@ add(
     74,
     -289,
     12,
-    [75, -254],
-    residences,
-    "Bechtel offers singles and suites around a courtyard, with its own dining hall. It is one of three unaffiliated undergraduate residences, alongside Braun and Marks.",
+    [69, -261],
+    "https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence",
+    "The glass dining pavilion opens onto a central lawn. The residence wraps around the courtyard, with a shaded entrance facing south.",
 )
 add(
     "Braun House",
@@ -467,7 +467,7 @@ add(
     -338,
     -98,
     5,
-    [-347, -87],
+    [-343, -87],
     "https://housing.caltech.edu/grads/lottery-properties",
     "The southern group has one- and two-bedroom apartments. The Cats bring graduate students from different academic fields together on the west side of campus.",
 )
@@ -528,5 +528,32 @@ add(
     [-13, 105.7],
     traditions,
     "Every Halloween, Dabney students drop pumpkins chilled with liquid nitrogen from Caltech Hall. Spectators watch for a flash of light as each pumpkin breaks.",
+)
+add(
+    "Bechtel study terrace",
+    59,
+    -305,
+    1,
+    [48, -308],
+    "https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence",
+    "ZGF designed the courtyard as an outdoor living room. The dining pavilion’s glass wall looks out across the tables and the lawn.",
+)
+add(
+    "Ramo Auditorium",
+    12,
+    -42,
+    7,
+    [12, -16.6],
+    571,
+    "Ramo Auditorium occupies the south end of Baxter Hall. Its 371 seats host audiences for lectures, films and live performances.",
+)
+add(
+    "California Parking Structure · underground",
+    -67,
+    403,
+    1,
+    [-46, 401],
+    374,
+    "Parking Structure 3 is underground at North Field. Caltech lists more than 50 electric vehicle charging stations here.",
 )
 save("landmarks", points)

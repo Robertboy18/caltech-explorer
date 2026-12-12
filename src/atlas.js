@@ -1,69 +1,17 @@
-import { homes, houses, cluster } from './housing'
+import { homes, houses } from './housing'
 import { $, icon, modal } from './ui'
-import { occupied } from './geo'
+import { matchNumber } from './directory'
 
-const names = [
-  'Caltech Hall',
-  'Beckman Auditorium',
-  'Turtle Pond',
-  'Ginsburg',
-  'Olive Walk',
-  'AWS Quantum',
-  'Resnick',
-  'Chen',
-  'Gates–Thomas',
-  'Baxter',
-  'Braun Gym',
-  'Fleming',
-  'Dabney',
-  'Blacker',
-  'Ricketts',
-  'Page',
-  'Lloyd',
-  'Venerable',
-  'Avery',
-  'Guggenheim',
-  'Athenaeum',
-  'Linde',
-  'Red Door',
-  'Broad Café',
-  'Browne Dining',
-  'Brown Gym',
-  'Pools',
-  'Beckman Mall',
-  'North Field',
-  'South Field',
-  'Broad',
-  'Avery Dining',
-  'Innovation',
-  'Annenberg · CMS',
-  'Pool bridge',
-  'Cahill',
-  'Schlinger',
-  'Jorgensen',
-  'Beckman Institute',
-  'Athenaeum tennis',
-  'Student Services',
-  'Athletics tennis',
-  'Student Activities',
-  'Bechtel',
-  'Braun',
-  'Marks',
-  'Cats North',
-  'Cats Central',
-  'Cats South',
-  'Avery Garden',
-  'Music House',
-  'TACIT',
-  'Cats Garden',
-  'Lloyd lights',
-  'Pumpkin drop',
-]
 const aliases = {
   0: 'millikan library',
+  6: 'rsc sustainability center resnick institute',
+  37: 'jrg jcap earle m jorgensen',
+  55: 'bechtel courtyard study spot patio tables glass pavilion betchel study',
+  56: 'ramo auditorium',
+  57: 'parking structure 3 california avenue',
   1: 'wedding cake',
   3: 'gcqpm quantum precision measurement kip thorne',
-  9: 'ramo auditorium',
+  9: 'baxter lecture hall',
   10: 'braun athletic center basketball volleyball quantum hoops',
   4: 'olive walk rotation',
   11: 'cannon flemchella',
@@ -72,7 +20,7 @@ const aliases = {
   16: 'lloyd lloyderhouse',
   17: 'ruddock grant d venerable',
   18: 'ravery',
-  43: 'unaffiliated residence dorm',
+  43: 'unaffiliated residence dorm betchel bechtel residence',
   44: 'unaffiliated dorm',
   45: 'unaffiliated dorm',
   46: 'cats north catalina apartments grad housing',
@@ -100,70 +48,13 @@ const aliases = {
   41: 'south tennis courts athletics north field',
   42: 'sac south houses bike shop student government',
 }
-const codes = [
-  '032',
-  '091',
-  '',
-  '036',
-  '',
-  '143',
-  '019',
-  '018',
-  '044',
-  '077',
-  '003',
-  '057',
-  '058',
-  '060',
-  '059',
-  '053',
-  '054',
-  '055',
-  '099',
-  '045',
-  '061',
-  '037',
-  '051',
-  '096C',
-  '052',
-  '001',
-  '',
-  '',
-  '',
-  '',
-  '096',
-  '',
-  '010',
-  '016',
-  '',
-  '017',
-  '020',
-  '080',
-  '074',
-  '',
-  '086',
-  '',
-  '057B',
-  '014',
-  '088',
-  '089',
-  '116',
-  '111',
-  '106',
-  '',
-  '070',
-  '067',
-  '',
-  '',
-  '',
-]
 const groups = {
-  Housing: homes,
+  Housing: [...homes, 55],
   Traditions: [53, 54, 4, ...houses, 29, 49, 50, 51, 52],
   Dining: [22, 23, 24, 31, 20],
   Sports: [10, 25, 26, 28, 29, 39, 41],
   Games: [10, 11, 12, 13, 19, 29],
-  Science: [3, 5, 6, 7, 8, 9, 19, 30, 33, 35, 36, 37, 38],
+  Science: [6, 3, 5, 7, 8, 9, 19, 30, 33, 35, 36, 37, 38],
 }
 const norm = (s) =>
   s
@@ -171,64 +62,6 @@ const norm = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
-export function directory(points, buildings) {
-  const list = points.map((l, i) => ({
-    ...l,
-    i,
-    code: codes[i],
-    short: names[i],
-  }))
-  const seen = new Set()
-  for (const b of buildings) {
-    const code = b.cat ? String(b.cat) : b.code
-    const name = b.cat ? 'Catalina ' + code + ' · ' + cluster(b.cat) : b.name
-    if (!code || !name || codes.includes(code) || seen.has(name)) continue
-    seen.add(name)
-    const [a, t, c, d] = b.bounds,
-      x = (a + c) / 2,
-      z = (t + d) / 2
-    let walk
-    for (let r = 7; !walk && r < 110; r += 2) {
-      for (let j = 0; j < 16; j++) {
-        let u = x + Math.sin((j * Math.PI) / 8) * r,
-          v = z + Math.cos((j * Math.PI) / 8) * r
-        if (
-          ![
-            [0, 0],
-            [2, 0],
-            [-2, 0],
-            [0, 2],
-            [0, -2],
-          ].some(([dx, dz]) => occupied(buildings, u + dx, v + dz))
-        ) {
-          walk = [u, v]
-          break
-        }
-      }
-    }
-    if (walk)
-      list.push({
-        x,
-        z,
-        h: b.h,
-        walk,
-        name,
-        code,
-        cat: !!b.cat,
-        ...(b.cat
-          ? {
-              text:
-                'Part of Catalina ' +
-                cluster(b.cat) +
-                '. Caltech numbers the graduate housing complex from 100 to 120.',
-              url: 'https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf',
-            }
-          : {}),
-        short: name.split(' | ')[0].slice(0, 21),
-      })
-  }
-  return list
-}
 export function atlas(list, go, drawMap, p, initial = 'All') {
   let x = 25,
     z = 50,
@@ -361,8 +194,8 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     if (hover) pin(hover)
     if (category === 'All' && !search.value) {
       for (let i of [
-        1, 0, 10, 47, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 6, 18, 27, 11,
-        20, 39, 40, 41, 19, 26, 32, 9, 8, 30, 2,
+        1, 0, 10, 6, 43, 47, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 18, 27,
+        11, 20, 39, 40, 41, 19, 26, 32, 9, 8, 30, 2,
       ])
         pin(list[i])
       if (r < 300) matches.forEach(pin)
@@ -375,20 +208,22 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
         (category === 'All' ||
           groups[category].includes(l.i) ||
           (category === 'Housing' && l.cat)) &&
-        norm(
-          [
-            l.name,
-            l.short,
-            l.code,
-            aliases[l.i] || '',
-            houses.includes(l.i)
-              ? 'undergraduate house interhouse rotation'
-              : '',
-            homes.includes(l.i) ? 'housing' : '',
-            l.cat ? 'graduate apartments' : '',
-            [46, 47, 48].includes(l.i) ? 'catalina ' + l.code : '',
-          ].join(' '),
-        ).includes(q),
+        (matchNumber(q, l.code) ??
+          norm(
+            [
+              l.name,
+              l.short,
+              l.indexName || '',
+              l.code,
+              aliases[l.i] || '',
+              houses.includes(l.i)
+                ? 'undergraduate house interhouse rotation'
+                : '',
+              homes.includes(l.i) ? 'housing' : '',
+              l.cat ? 'graduate apartments' : '',
+              [46, 47, 48].includes(l.i) ? 'catalina ' + l.code : '',
+            ].join(' '),
+          ).includes(q)),
     )
     if (category !== 'All')
       matches.sort(

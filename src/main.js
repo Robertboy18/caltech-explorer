@@ -1,3 +1,4 @@
+import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { tennisBarrier } from './tennis'
 import { stopIndex } from './routes'
@@ -13,12 +14,14 @@ import { build, mountains, nightLight } from './build'
 import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
-const load = (k) => fetch('./data/' + k + '.json?v=res55').then((r) => r.json())
-const [data, terrain, stars, relief] = await Promise.all([
+const load = (k) =>
+  fetch('./data/' + k + '.json?v=campus58').then((r) => r.json())
+const [data, terrain, stars, relief, points] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
   fetch('./data/relief.bin').then((r) => r.arrayBuffer()),
+  load('landmarks'),
 ])
 terrain.relief = new Int16Array(relief)
 const canvas = $('#world')
@@ -44,7 +47,8 @@ sun.shadow.normalBias = 0.085
 sun.shadow.bias = -0.00015
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
-const ground = build(scene, data, terrain)
+const wet = waterEdges(data)
+const ground = build(scene, data, terrain, points, wet)
 mountains(scene, terrain)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   avatar = avatars(cam, scene),
@@ -79,6 +83,8 @@ const blocked = (x, z, y) =>
   Math.abs(x) > 495 ||
   z > 561 ||
   z < -575 ||
+  (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
+  (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
   tennisBarrier(x, z, y === undefined ? 0 : y - ground(x, z)) ||
   occupied(data.buildings, x, z, y) ||
   (!y &&
@@ -213,12 +219,12 @@ function mini() {
 ui({ help, settings, mini, time })
 const customs = traditions(scene, ground)
 const guide = tour(
-  await load('landmarks'),
+  points,
   ground,
   p,
   setMode,
   map,
-  data.buildings,
+  data.visits,
   (i) => {
     ms = customs.select(i, ms)
     drawn = null
@@ -356,8 +362,13 @@ function frame(now) {
     p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
   if (rooms.inside) rooms.walk((a * f + b * s) * step, (-b * f + a * s) * step)
   else
-    move(p, (a * f + b * s) * step, (-b * f + a * s) * step, (x, z) =>
-      blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
+    move(
+      p,
+      (a * f + b * s) * step,
+      (-b * f + a * s) * step,
+      (x, z) =>
+        blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
+      mode !== 2,
     )
   let under = occupied(data.buildings, p.x, p.z)
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
@@ -437,7 +448,9 @@ function visitLink() {
     guide.openMap(location.hash === '#housing' ? 'Housing' : 'Traditions')
     return
   }
-  const index = stopIndex(location.hash)
+  const index = location.hash.startsWith('#building-')
+    ? guide.lookup(location.hash)
+    : stopIndex(location.hash)
   const fly = ['#east-campus', '#catalina-air'].includes(location.hash)
   const ride = location.hash === '#bike'
   if (!fly && !ride && index < 0) return

@@ -43,6 +43,15 @@ export function surfaces(c, data, atlas = false) {
   }
   // Exterior paving under the roofed drive, café terrace and west CSS approach.
   c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillRect(-182, -125, 10.2, 52)
+  c.fillRect(-196, -129, 27, 9)
+  c.fillRect(128, -34, 7, 18)
+  c.beginPath()
+  c.moveTo(123, -15)
+  c.quadraticCurveTo(128, -18, 130, -30)
+  c.lineTo(134, -30)
+  c.quadraticCurveTo(132, -19, 128, -15)
+  c.fill()
   c.fillRect(315.9, 113, 10.1, 20)
   c.fillRect(309, 119, 23, 8)
   c.fillRect(133, 22, 15.5, 31.1)
@@ -50,6 +59,13 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(117, 20, 26, 6)
   c.fillRect(232, -94.8, 15, 3.3)
   c.fillRect(239, -98, 5.5, 4.7)
+  c.fillRect(53, -295, 5.23, 26)
+  c.fillRect(42, -310, 49, 4)
+  c.fillRect(50, -307, 8, 18)
+  c.fillRect(66, -283, 14, 15)
+  c.fillStyle = '#81a251'
+  c.fillRect(38, -306, 12, 15.5)
+  c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)
   for (const [x, z, w, d] of [

@@ -3,7 +3,7 @@ import { profiles } from './profiles'
 const dark = '#292e31',
   metal = '#a2a6a1'
 const glazes = ['#415c6b', '#527483', '#466875', '#4e7783']
-export function facadeBay(b, o, len, plane, box, pos, rnd) {
+export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   const theme = profiles[o.code]
   if (!theme) return false
   const { style, wall, trim, pitch } = theme,
@@ -51,6 +51,23 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
           panel(u, h * 0.46 + 0.14 * j, w * 0.7, 0.106, 0.11, '#5c5c56')
     }
     stripe(h - 0.45, 0.22, 0.47, trim)
+    if (len > 9 && h > 2.6) {
+      const u = w * 0.5,
+        H = Math.min(h - 0.7, 3.58),
+        [x, , z] = pos(u, 0, 0.6)
+      const v = ground(x, z) - o.base
+      panel(u, v, 3.05, H, 0.19, '#494744')
+      for (let j = 0; j < 14; j++)
+        panel(
+          u,
+          v + 0.05 + (j * (H - 0.1)) / 14,
+          2.78,
+          (H - 0.12) / 14 - 0.025,
+          0.227,
+          '#9e9889',
+        )
+      box(u, v + H + 0.17, 3.49, 0.16, 0.48, 0.97, '#655e52')
+    }
     return true
   }
   if (style === 'garage') {
@@ -184,7 +201,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
-  if (style === 'bechtel') stripe(2.9, 0.18, 0.76, '#a29380')
   for (let j = 0; j < floors; j++) {
     const v = j * fh,
       top = j === floors - 1
@@ -270,7 +286,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
                       ? 0.64
                       : 0.49)
       const height = door
-        ? fh * 0.84
+        ? Math.min(3.34, fh * 0.84)
         : fh *
           (strip
             ? 0.61
@@ -281,15 +297,95 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
                 : style === 'ribs'
                   ? 0.79
                   : 0.52)
-      const Y = door ? 0 : v + (fh - height) / 2
-      glazing(
-        u,
-        Y,
-        width,
-        height,
-        0.08,
-        door ? '#49332a' : house ? '#374449' : undefined,
-      )
+      const [X, , Z] = pos(u, 0, 0.5)
+      const Y = door ? ground(X, Z) - o.base - 0.06 : v + (fh - height) / 2
+      // Entry reveals project beyond the horizontal ledges. Align the
+      // threshold, hardware and lintel to the same local grade.
+      if (door) {
+        const depth = style === 'ledge' ? 1.26 : 0.44
+        const wood = house || classical
+        box(
+          u,
+          Y + height * 0.5,
+          width + 0.18,
+          height + 0.27,
+          depth * 0.49,
+          depth + 0.058,
+          trim,
+        )
+        panel(u, Y, width, height, depth + 0.046, wood ? '#48382f' : dark)
+        for (const side of [-1, 1]) {
+          const a = u + side * width * 0.244
+          panel(
+            a,
+            Y + 0.136,
+            width * 0.429,
+            height - 0.254,
+            depth + 0.067,
+            wood ? '#694737' : '#315565',
+          )
+          if (wood) {
+            panel(
+              a,
+              Y + height * 0.31,
+              width * 0.326,
+              height * 0.593,
+              depth + 0.083,
+              '#374449',
+            )
+            panel(
+              a,
+              Y + 0.17,
+              width * 0.308,
+              height * 0.17,
+              depth + 0.083,
+              '#4f3528',
+            )
+          }
+          box(
+            u + side * 0.122,
+            Y + 1.27,
+            0.042,
+            0.48,
+            depth + 0.139,
+            0.07,
+            '#e9c071',
+          )
+        }
+        box(u, Y + 0.075, width + 0.38, 0.154, depth + 0.08, 0.48, trim)
+        box(
+          u,
+          Y + height + 0.145,
+          width + 0.57,
+          0.175,
+          depth,
+          0.99,
+          wood ? trim : dark,
+        )
+        if (wood) {
+          for (let side of [-1, 1])
+            box(
+              u + side * (width / 2 + 0.19),
+              Y + height * 0.53,
+              0.24,
+              height * 1.061,
+              depth + 0.01,
+              0.324,
+              trim,
+            )
+          box(
+            u,
+            Y + height + 0.333,
+            width + 0.86,
+            0.157,
+            depth + 0.1,
+            1.14,
+            wall,
+          )
+        }
+        continue
+      }
+      glazing(u, Y, width, height, 0.08, house ? '#374449' : undefined)
       panel(u, Y, width + 0.09, 0.094, 0.148, trim)
       panel(u, Y, width * 0.036, height, 0.15, house ? dark : trim)
       if (classical || house || style === 'ribs') {
@@ -301,16 +397,11 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
             height,
             0.148,
             0.27,
-            door ? trim : wall,
+            wall,
           )
-        box(u, Y + height, width + 0.22, 0.16, 0.15, 0.3, door ? trim : wall)
+        box(u, Y + height, width + 0.22, 0.16, 0.15, 0.3, wall)
         box(u, Y, width + 0.29, 0.13, 0.19, 0.42, trim)
         panel(u, Y + height * 0.64, width, 0.038, 0.166, house ? dark : trim)
-      }
-      if (style === 'bechtel' && k % 2 === 0 && j > 0) {
-        panel(u, v, w * 0.8, fh, 0.05, '#726f69')
-        for (let a = -2; a <= 2; a++)
-          box(u + a * 0.23, v + fh / 2, 0.054, fh, 0.27, 0.24, '#a29c90')
       }
       if (style === 'ribs') box(k * w, v + fh / 2, 0.27, fh, 0.24, 0.65, trim)
       if (style === 'broad') {
@@ -339,23 +430,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
         box(u, Y + 0.74, width + 0.33, 0.057, 0.83, 0.052, dark)
         for (let m = -4; m <= 4; m++)
           panel(u + (m * (width + 0.31)) / 8, Y, 0.035, 0.75, 0.83, dark)
-      }
-      if (door && (house || classical || style === 'dining')) {
-        for (let s of [-1, 1]) {
-          box(
-            u + s * (width / 2 + 0.23),
-            height * 0.53,
-            0.31,
-            height * 1.09,
-            0.32,
-            0.46,
-            trim,
-          )
-          box(u + s * (width / 2 + 0.23), height, 0.45, 0.25, 0.37, 0.52, wall)
-          box(u + s * 0.14, 1.31, 0.046, 0.43, 0.22, 0.09, '#b99553')
-        }
-        box(u, height + 0.25, width + 1, 0.31, 0.3, 0.7, trim)
-        box(u, height + 0.46, width + 1.23, 0.15, 0.37, 0.85, wall)
       }
     }
   }

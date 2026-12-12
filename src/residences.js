@@ -21,6 +21,10 @@ const entrances = [
 ]
 export function residences(b, ground, sign) {
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
+    if (name === 'BECHTEL RESIDENCE') {
+      sign(74, -279.57, 4.61, 8.35, name, -0.138, '#313131', '#f5e8cf', 0.65)
+      continue
+    }
     const y = ground(x, z),
       f = facade(b, x, y, z, a)
     const old = i < 4
@@ -156,20 +160,6 @@ export function residences(b, ground, sign) {
         f.box(k, 0.19, 1.03, 2.11, 0.56, 1.12, '#c6af8d')
         f.box(k, 0.66, 1.03, 1.92, 0.46, 0.91, '#496336')
       }
-    }
-    if (i === 8) {
-      for (let k of [-1, 1])
-        for (let j = 0; j < 7; j++)
-          f.box(
-            k * (1.67 + j * 0.31),
-            1.71,
-            0.33,
-            0.235,
-            3.76,
-            0.41,
-            j % 2 ? '#906643' : '#af805c',
-          )
-      f.box(0, 3.89, 0.97, 9.1, 0.64, 2.5, '#46433e')
     }
     const [X, , Z] = f.pt(0, 0, old ? 0.91 : 1.91)
     sign(X, Z, 3.33 + y - ground(X, Z), 4.3, name, a, color, ivory, 0.48)

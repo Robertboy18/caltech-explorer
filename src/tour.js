@@ -1,18 +1,8 @@
 import { stops } from './routes'
-import { atlas, directory } from './atlas'
+import { atlas } from './atlas'
 import * as T from 'three'
 import { $, icon, dialog } from './ui'
-export function tour(
-  points,
-  ground,
-  p,
-  setMode,
-  drawMap,
-  buildings,
-  select,
-  play,
-) {
-  const all = directory(points, buildings)
+export function tour(points, ground, p, setMode, drawMap, all, select, play) {
   let arrival
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
@@ -34,6 +24,8 @@ export function tour(
                 ? 0.17
                 : -0.07
     const target = {
+      10: [-185.22, 407],
+      56: [8.5, -34.8],
       18: [183, -273],
       20: [321, 121],
       54: [-64.8, 102.1],
@@ -41,7 +33,10 @@ export function tour(
       40: [246.36, -93.15],
       41: [-24, 264],
       33: [128, -217],
-      6: [-180, -79],
+      6: [-197, -112],
+      37: [130, -34],
+      43: [72, -284],
+      55: [59, -297],
       7: [-164, -276],
       16: [228, 83.9],
       22: [132.6, 27.3],
@@ -50,12 +45,19 @@ export function tour(
     }[i] || [l.x, l.z]
     if (i === 53 || i === 54) p.pitch = 0.29
     if (i === 46 || i === 47 || i === 48) p.pitch = 0.13
+    if (i === 55) p.pitch = 0.024
+    if (i === 56) p.pitch = 0.135
+    if (i === 57) p.pitch = -0.08
+    if (i === 43) p.pitch = 0.075
+    if (i === 37) p.pitch = 0.095
     if (i === 42) p.pitch = 0.225
     if (i === 40) p.pitch = 0.21
     if (i === 39 || i === 41) p.pitch = -0.095
     if (i === 20) p.pitch = 0.13
     if (i === 34) p.pitch = -0.102
     if (i === 33 || i === 7 || i === 6) p.pitch = 0.21
+    if (l.code === '043') p.pitch = 0.085
+    if (l.code === '038') p.pitch = 0.093
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
   const chips = all.map((l, i) => {
@@ -65,6 +67,15 @@ export function tour(
     $('#labels').appendChild(a)
     return a
   })
+  function lookup(hash) {
+    const key = hash.slice(10).toLowerCase()
+    return all.findIndex(
+      (l) =>
+        l.slug === hash.slice(1) ||
+        (l.code &&
+          l.code.replace(/^0+/, '').toLowerCase() === key.replace(/^0+/, '')),
+    )
+  }
   function openMap(group) {
     atlas(all, go, drawMap, p, group)
   }
@@ -105,7 +116,9 @@ export function tour(
         !labels ||
         (catsView && (i < 46 || i > 48) && i !== 52) ||
         (mode === 0 && arrival && i === 42) ||
-        (arrival && mode === 0 && (l.cat || arrival.i >= 53)) ||
+        (arrival &&
+          mode === 0 &&
+          (l.cat || arrival.i >= 53 || arrival.i === 43 || arrival.slug)) ||
         (mode === 1 && l.cat && d > 158) ||
         arrival?.name === l.name ||
         hide ||
@@ -143,7 +156,7 @@ export function tour(
     if (hide) current = null
     if (current !== last) {
       last = current
-      const slug = stops[current?.i ?? points.indexOf(current)]
+      const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
       const cats = slug?.startsWith('catalina')
         ? ' · <a href="#catalina-air">Flyover</a>'
         : ''
@@ -159,6 +172,10 @@ export function tour(
           ' ↗</a> · '
         : ''
       const related = {
+        'bechtel-study': ['bechtel', 'South entrance'],
+        bechtel: ['bechtel-study', 'Visit courtyard study tables'],
+        jorgensen: ['resnick', 'Visit Resnick Sustainability Center'],
+        resnick: ['jorgensen', 'Visit Jorgensen Laboratory'],
         lloyd: ['light-tree', 'See the light tree'],
         dabney: ['pumpkin-drop', 'Visit the drop'],
         hall: ['light-tree', 'See the light tree'],
@@ -166,7 +183,7 @@ export function tour(
         'pumpkin-drop': ['light-tree', 'Light tree'],
       }[slug]
       $('#card').innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header><p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
         : ''
       if (replay) $('#drop-again').onclick = play
       if (related)
@@ -179,5 +196,5 @@ export function tour(
       if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
     }
   }
-  return { go, tick, openMap }
+  return { go, tick, openMap, lookup }
 }

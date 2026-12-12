@@ -1,0 +1,192 @@
+import { facade } from './campus'
+import { grasses, pane } from './commons'
+const { PI, cos } = Math
+const frame = '#303b40',
+  trim = '#cbcfd0',
+  timber = '#be875f',
+  pale = '#d6cfc0'
+
+// Curved northern and southern screens surrounding the timber galleries.
+// Keep the mullions vertical while the brise-soleil crosses panel seams.
+export function resnick(b, glass, o, ground) {
+  const y = o.base
+  const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
+  function gallery(left, right, side, edge, front) {
+    const N = Math.round((right - left) / 1.33),
+      w = (right - left) / N
+    const surface = (x, v, s = 0) => [x, y + v, edge(x) + side * s]
+    const point = (i, v, s = 0) => surface(left + i * w, v, s)
+    for (let i = 0; i < N; i++) {
+      const x = left + i * w,
+        X = x + w
+      const groundFloor = front(x + w / 2) ? 0 : 4.3
+      const lo = point(i, groundFloor),
+        hi = point(i + 1, groundFloor)
+      glass.quad(lo, hi, point(i + 1, 17.49), point(i, 17.49), '#517383')
+      box(
+        x,
+        (17.58 + groundFloor) / 2,
+        edge(x),
+        0.065,
+        17.58 - groundFloor,
+        0.17,
+        frame,
+      )
+      for (let v of [3.2, 4.31, 7.45, 8.69, 11.91, 13.07, 16.34, 17.51]) {
+        if (v < groundFloor) continue
+        b.quad(
+          point(i, v, 0.035),
+          point(i + 1, v, 0.035),
+          point(i + 1, v + 0.084, 0.035),
+          point(i, v + 0.084, 0.035),
+          frame,
+        )
+        if ([4.31, 8.69, 13.07, 17.51].includes(v)) {
+          const back = side < 0 ? -107 : -86
+          for (let h of [0, -0.26])
+            b.quad(
+              point(i, v + h),
+              point(i + 1, v + h),
+              [X, y + v + h, back],
+              [x, y + v + h, back],
+              h ? '#bf9471' : '#b6b7ae',
+            )
+          b.quad(
+            point(i, v),
+            point(i + 1, v),
+            point(i + 1, v - 0.26),
+            point(i, v - 0.26),
+            v === 17.51 ? trim : frame,
+          )
+        }
+      }
+      if (i % 3 === 1) {
+        box(x, 10.9, edge(x) - side * 0.63, 0.284, 13.15, 0.46, timber)
+        // Alternating glulam diagonals behind the clear envelope.
+        for (let j = 0; j < 3; j++) {
+          const v = 4.25 + j * 4.37,
+            X2 = x + ((j + i) % 2 ? 1 : -1) * 1.5
+          b.quad(
+            surface(x - 0.18, v, -0.88),
+            surface(x + 0.18, v, -0.88),
+            surface(X2 + 0.18, v + 4.37, -0.88),
+            surface(X2 - 0.18, v + 4.37, -0.88),
+            timber,
+          )
+        }
+      }
+      if (groundFloor === 0)
+        box(x, 1.82, edge(x) - side * 0.185, 0.092, 4.97, 0.16, frame)
+    }
+    // Each blade runs across several curved bays. Model both its silver edge
+    // and its shaded return so the facade reads in oblique views.
+    const run = 4.82
+    for (let u = left - run; u < right; u += 1.05) {
+      const a = Math.max(u, left),
+        end = Math.min(u + run, right)
+      const joint = (x, s) => surface(x, 4.33 + (x - u) * 2.73, s)
+      for (let x = a; x < end; x += 0.55) {
+        const X = Math.min(end, x + 0.55)
+        b.quad(
+          joint(x, 0.135),
+          joint(X, 0.135),
+          joint(X, 0.545),
+          joint(x, 0.545),
+          '#829299',
+        )
+        b.quad(
+          joint(x, 0.545),
+          joint(X, 0.545),
+          joint(X + 0.112, 0.553),
+          joint(x + 0.112, 0.553),
+          '#e8e9e7',
+        )
+      }
+    }
+  }
+  // The corridor is east of the entrance, underneath the teaching labs.
+  box(-196.95, 7.56, -96.51, 36.94, 18.26, 21.7, pale)
+  box(-164.5, 7.56, -96.51, 5.68, 18.26, 33.25, pale)
+  box(-173.12, 10.53, -96.51, 10.75, 12.54, 25.19, '#beaf98')
+  box(-189.2, 17.36, -96.3, 49.06, 0.38, 24, '#d7d2c4')
+  box(-191.8, 18.24, -96.5, 34.12, 1.62, 17.5, '#d8d5cf')
+  box(-200, 19.35, -97, 9.87, 1.27, 12.31, '#bbb8b1')
+  for (let x = -207; x < -178; x += 1.23)
+    box(x, 18.31, -105.31, 0.66, 1.2, 0.14, '#989894')
+  function rear(s, z) {
+    for (let j = 0; j < 4; j++) {
+      for (let i = 0; i < 25; i++) {
+        const x = -214.8 + i * 1.92,
+          v = j * 4.36
+        if (j === 0 && x > -178.5 && x < -166) continue
+        box(
+          x,
+          v + 2.14,
+          z,
+          1.91,
+          4.26,
+          0.16,
+          ['#415c6b', '#466875', '#527483', '#374449'][(i + 2 * j) % 4],
+        )
+        box(x + 0.96, v + 2.14, z + s * 0.124, 0.093, 4.3, 0.176, frame)
+        if (i % 3 === 1)
+          box(x, v + 4.01, z + s * 1.45, 1.86, 0.078, 0.41, '#ffe4a8')
+      }
+    }
+  }
+  rear(-1, -107.66)
+  rear(1, -85.53)
+  const north = (x) => -114.62 + 1.27 * cos(((x + 204.76) * PI) / 6.07)
+  const south = (x) =>
+    -79.65 +
+    8.56 / (1 + Math.exp(-(x + 172.7) * 1.17)) +
+    0.71 * Math.sin((x + 175) * 0.78)
+  gallery(-215.52, -167.33, -1, north, (x) => x < -185.6)
+  gallery(-211.6, -161.62, 1, south, (x) => x > -171.38 || x < -202)
+  // End walls and recessed entrances.
+  for (let [x, a, z, Z] of [
+    [-215.56, -PI / 2, north(-215.52), -85.5],
+    [-167.3, PI / 2, north(-167.33), -107.1],
+    [-161.57, PI / 2, -87.4, south(-161.62)],
+    [-211.68, -PI / 2, -86, south(-211.6)],
+  ]) {
+    const f = facade(b, x, y, (z + Z) / 2, a),
+      w = Z - z
+    for (let j = 0; j < 4; j++) {
+      f.box(0, j * 4.36 + 2.17, 0.04, w, 4.3, 0.082, '#527483')
+      f.box(0, j * 4.36 + 0.06, 0.09, w, 0.13, 0.12, frame)
+    }
+    for (let i = -w / 2; i < w / 2; i += 1.41)
+      f.box(i, 8.7, 0.134, 0.079, 17.5, 0.147, frame)
+  }
+  for (const s of [-1, 1]) {
+    const f = facade(b, -181.93, y, s < 0 ? -111.53 : -81.48, s < 0 ? PI : 0)
+    f.box(0, 2, 0, 6.77, 4.32, 0.21, frame)
+    for (let k = -2; k <= 2; k++)
+      f.box(k * 1.32, 1.93, 0.124, 1.23, 3.93, 0.127, '#315565')
+    f.box(0, 3.03, 0.273, 6.75, 0.15, 0.28, trim)
+    for (let i of [-1, 1]) f.box(i * 0.73, 1.33, 0.32, 0.058, 0.73, 0.083, trim)
+  }
+  // Bright slatted soffit in the east throughway.
+  for (let i = 0; i < 13; i++)
+    box(
+      -178.24 + i * 0.84,
+      4.17,
+      -96.4,
+      0.114,
+      0.152,
+      31,
+      i % 4 === 0 ? '#fff1bc' : '#89755d',
+    )
+  box(-167.14, 1.75, -79.76, 9.28, 5, 11.86, '#364543')
+  for (let i = 0; i < 11; i++)
+    box(-178.87 + 1.13 * i, 2.54, -111.73, 0.072, 4.48, 0.08, frame)
+  for (let x of [-191.6, -183.6]) box(x, 0.34, -119, 0.165, 1.19, 0.16, frame)
+  for (let [x, z, w, d] of [
+    [-201, -118, 18, 2.7],
+    [-188, -118, 9, 1.61],
+    [-162, -116, 4.6, 3.7],
+    [-167, -68, 5, 2.1],
+  ])
+    grasses(b, ground, x, z, w, d, 95)
+}

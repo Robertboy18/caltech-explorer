@@ -1,0 +1,251 @@
+import { inside, occupied } from './geo.js'
+import { cluster } from './housing.js'
+import index from '../public/data/directory.json' with { type: 'json' }
+
+const names = [
+  'Caltech Hall',
+  'Beckman Auditorium',
+  'Turtle Pond',
+  'Ginsburg',
+  'Olive Walk',
+  'AWS Quantum',
+  'Resnick',
+  'Chen',
+  'Gates–Thomas',
+  'Baxter',
+  'Braun Gym',
+  'Fleming',
+  'Dabney',
+  'Blacker',
+  'Ricketts',
+  'Page',
+  'Lloyd',
+  'Venerable',
+  'Avery',
+  'Guggenheim',
+  'Athenaeum',
+  'Linde',
+  'Red Door',
+  'Broad Café',
+  'Browne Dining',
+  'Brown Gym',
+  'Pools',
+  'Beckman Mall',
+  'North Field',
+  'South Field',
+  'Broad',
+  'Avery Dining',
+  'Innovation',
+  'Annenberg · CMS',
+  'Pool bridge',
+  'Cahill',
+  'Schlinger',
+  'Jorgensen',
+  'Beckman Institute',
+  'Athenaeum tennis',
+  'Student Services',
+  'Athletics tennis',
+  'Student Activities',
+  'Bechtel',
+  'Braun',
+  'Marks',
+  'Cats North',
+  'Cats Central',
+  'Cats South',
+  'Avery Garden',
+  'Music House',
+  'TACIT',
+  'Cats Garden',
+  'Lloyd lights',
+  'Pumpkin drop',
+  'Study tables',
+  'Ramo',
+  'Parking 3',
+]
+const codes = [
+  '032',
+  '091',
+  '',
+  '036',
+  '',
+  '143',
+  '019',
+  '018',
+  '044',
+  '077',
+  '003',
+  '057',
+  '058',
+  '060',
+  '059',
+  '053',
+  '054',
+  '055',
+  '099',
+  '045',
+  '061',
+  '037',
+  '051',
+  '096C',
+  '052',
+  '001',
+  '',
+  '',
+  '',
+  '',
+  '096',
+  '',
+  '010',
+  '016',
+  '',
+  '017',
+  '020',
+  '080',
+  '074',
+  '',
+  '086',
+  '',
+  '057B',
+  '014',
+  '088',
+  '089',
+  '116',
+  '111',
+  '106',
+  '',
+  '070',
+  '067',
+  '',
+  '',
+  '',
+  '',
+  '077',
+  '126',
+]
+
+export function matchNumber(search, code) {
+  if (!/^\d+[a-z]?$/.test(search)) return null
+  return (
+    !!code &&
+    code.replace(/^0+/, '').toLowerCase() === search.replace(/^0+/, '')
+  )
+}
+
+function arrival(b, buildings, wet) {
+  // Stand on the outward normal of a long facade with the view centered on
+  // the same wall. A bounding box center may be in a courtyard or next door.
+  const edges = b.p
+    .map(([x, z], i) => {
+      const [X, Z] = b.p[(i + 1) % b.p.length],
+        len = Math.hypot(X - x, Z - z)
+      return {
+        x: (x + X) / 2,
+        z: (z + Z) / 2,
+        dx: (z - Z) / len,
+        dz: (X - x) / len,
+        len,
+      }
+    })
+    .sort((a, b) => b.len - a.len)
+  for (const dist of [Math.max(10, Math.min(23, b.h * 1.45)), 8, 4, 2]) {
+    for (const { x, z, dx, dz, len } of edges) {
+      if (len < 0.7) continue
+      const a = x + dx * dist,
+        c = z + dz * dist
+      if (wet(a, c, 1.05) || Math.abs(a) > 493 || c < -574 || c > 560) continue
+      if (
+        [
+          [0, 0],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([i, j]) => occupied(buildings, a + i, c + j))
+      )
+        continue
+      let clear = true
+      for (let i = 1; i < dist; i += 1.5)
+        if (occupied(buildings, x + dx * i, z + dz * i)) {
+          clear = false
+          break
+        }
+      if (!clear) continue
+      const inset = [2, 0.5, 0.05].find((d) =>
+        inside(b.p, x - dx * d, z - dz * d),
+      )
+      if (inset) return { x: x - dx * inset, z: z - dz * inset, walk: [a, c] }
+    }
+  }
+}
+export function directory(points, buildings, wet) {
+  const list = points.map((l, i) => ({
+    ...l,
+    i,
+    code: codes[i],
+    short: names[i],
+  }))
+  const parcels = new Map()
+  for (const b of buildings) {
+    const code = b.cat ? String(b.cat) : b.code
+    if (!code || (!b.name && !b.cat) || codes.includes(code)) continue
+    const key = code === '127' ? b.name : code
+    const [x, z, X, Z] = b.bounds,
+      size = (X - x) * (Z - z)
+    if (!parcels.has(key) || parcels.get(key).size < size)
+      parcels.set(key, { code, b, size })
+  }
+  for (const { code, b } of parcels.values()) {
+    const place = arrival(b, buildings, wet)
+    if (!place) continue
+    if (code === '043') place.walk = [78, 48]
+    if (code === '038') place.walk = [19, 111]
+    const name = b.cat
+      ? 'Catalina ' + code + ' · ' + cluster(b.cat)
+      : b.name.trim()
+    list.push({
+      ...place,
+      name,
+      code,
+      h: b.h,
+      cat: !!b.cat,
+      short: name.split(' | ')[0].slice(0, 21),
+      slug:
+        'building-' + (name.includes('Tolman') ? 'tolman' : code.toLowerCase()),
+      text: b.cat
+        ? 'Part of Catalina ' +
+          cluster(b.cat) +
+          '. Caltech numbers the graduate housing complex from 100 to 120.'
+        : '',
+      url: index.url,
+    })
+  }
+  for (const l of list) {
+    const row = index.entries.find(({ number, name }) =>
+      number === '100-120'
+        ? l.cat
+        : matchNumber(number.toLowerCase(), l.code) &&
+          (number !== '77' || name.startsWith(l.short)),
+    )
+    if (!row) continue
+    l.indexName = row.name
+    l.grid = row.grid
+    if (!l.text)
+      l.text =
+        row.name === l.name
+          ? 'See Caltech’s directory for the official map.'
+          : row.name
+    if (l.slug === 'building-043') {
+      l.url = 'https://www.caltech.edu/map/landmark_ajax/360/campus/details'
+      l.text =
+        'Sherman Fairchild Library serves students in engineering and applied science. Its amphitheater sits on the east side.'
+    }
+    if (l.slug === 'building-038') {
+      l.url = 'https://www.caltech.edu/map/landmark_ajax/344/campus/details'
+      l.text =
+        'Researchers here study how stars make heavier elements. W. K. Kellogg gave the laboratory to Caltech.'
+    }
+    if (l.slug === 'building-121')
+      l.url = 'https://www.caltech.edu/map/landmark_ajax/395/campus/details'
+  }
+  return list
+}

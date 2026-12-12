@@ -1,3 +1,8 @@
+import { fairchild, kellogg } from './quads'
+import { jorgensen } from './jorgensen'
+import { resnick } from './resnick'
+import { directory } from './directory'
+import { bechtel } from './bechtel'
 import { chen } from './chen'
 import { catsNumber, rooms as recRooms, catsFacade } from './housing'
 import { hameetman } from './hameetman'
@@ -110,7 +115,11 @@ class Batch {
     return m
   }
 }
-function structure(b, o, ground) {
+function structure(b, o, ground, glass) {
+  if (o.code === '038') return kellogg(b, o)
+  if (o.code === '043') return fairchild(b, o, ground)
+  if (o.code === '080') return jorgensen(b, glass, o, ground)
+  if (o.code === '019') return resnick(b, glass, o, ground)
   const {
     p,
     holes,
@@ -119,6 +128,7 @@ function structure(b, o, ground) {
     base: y,
     bounds: [l, t, r, d],
   } = o
+  if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o)
   if (o.code === '051') return hameetman(b, o)
   if (o.code === '061') return athenaeum(b, o, ground)
@@ -222,7 +232,7 @@ function structure(b, o, ground) {
         }
         if (core) box(len / 2, h, len + 0.6, 0.24, 0.3, 0.62, '#954527')
       }
-      if (facadeBay(b, o, len, plane, box, pos, rnd) || len < 3) return
+      if (facadeBay(b, o, len, plane, box, pos, rnd, ground) || len < 3) return
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
         w = len / n
@@ -292,7 +302,31 @@ function landscape(scene, data, ground) {
     .filter(([k]) => k === 'water' || k === 'Athletic Field')
     .map(([, ring, ...holes]) => ({ ring, holes, rect: bounds(ring) }))
   const trees = []
-  function plant(x, z, k, size) {
+  function plant(x, z, k, size, designed = false) {
+    // Keep trunks away from the start of each view and its sightline.
+    if (
+      !designed &&
+      data.visits.some(({ walk: [a, c], x: X, z: Z }) => {
+        if (Math.abs(x - a) > 13 || Math.abs(z - c) > 13) return false
+        const u = X - a,
+          v = Z - c,
+          len = Math.hypot(u, v) || 1
+        const d = Math.min(
+          0.74,
+          10 / len,
+          Math.max(0, ((x - a) * u + (z - c) * v) / (len * len)),
+        )
+        return (x - a - u * d) ** 2 + (z - c - v * d) ** 2 < 1.48
+      })
+    )
+      return
+    if (
+      !designed &&
+      ((x > 30 && x < 101 && z > -323 && z < -258) ||
+        (x > 112 && x < 152 && z > -47 && z < -12) ||
+        (x > -217 && x < -159 && z > -135 && z < -70))
+    )
+      return
     if (
       onCourt(x, z, Math.max(1.2, size * 0.27)) ||
       clear.some(
@@ -304,6 +338,8 @@ function landscape(scene, data, ground) {
           inside(ring, x, z) &&
           !holes.some((a) => inside(a, x, z)),
       ) ||
+      (x > 53 && x < 80 && z > 18 && z < 60) ||
+      (x > 8 && x < 23 && z > 107 && z < 128) ||
       (x > 218 && x < 250 && z > -102 && z < -85) ||
       (x > 302 && x < 331 && z > 113 && z < 151 && k !== 1)
     )
@@ -312,6 +348,21 @@ function landscape(scene, data, ground) {
     disk(x, z, size * 0.39, '#22302120')
     disk(x, z, size * 0.25, '#34332827')
   }
+  for (const [x, z, size] of [
+    [46, -306, 7],
+    [47, -296, 7],
+    [40, -311, 8],
+    [67, -310, 8],
+    [75, -305, 6],
+    [92, -309, 9],
+    [91, -271, 6],
+    [56, -271, 6],
+    [116, -25, 7],
+    [145, -26, 8],
+    [-215, -123, 8],
+    [-163, -121, 7],
+  ])
+    plant(x, z, 0, size, true)
   for (let [x, z, palm] of data.trees)
     if (!(x > -118 && x < -58 && z > 199 && z < 222))
       plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
@@ -530,9 +581,10 @@ function landscape(scene, data, ground) {
     }
   }
 }
-export function build(scene, data, terrain) {
+export function build(scene, data, terrain, points, wet) {
   const ground = terrainSampler(terrain)
-  const chunks = {}
+  const chunks = {},
+    glass = new Batch()
   for (let o of data.buildings) {
     let [l, t, r, d] = (o.bounds = bounds(o.p)),
       x = (l + r) / 2,
@@ -546,7 +598,11 @@ export function build(scene, data, terrain) {
     if (o.code === '032') o.base = ground(-45, 92)
     if (o.code === '003') o.base = ground(-185, 407)
     if (o.code === '051') o.base = ground(118, 24)
-    if (o.code === '019') o.base = ground(-183, -78)
+    if (o.code === '019') o.base = 3.68
+    if (o.code === '080') o.base = 0.015
+    if (o.code === '038') o.base = -0.6
+    if (o.code === '037') o.base = 0.5
+    if (o.code === '043') o.base = -1.93
     if (o.code === '020') o.base = ground(-104, -28)
     if (o.code === '016') o.base = ground(133, -217)
     if (o.code === '036') o.base = ground(9, 185)
@@ -560,9 +616,21 @@ export function build(scene, data, terrain) {
           : o.h + 2)
     const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
       new Batch())
-    structure(b, o, ground)
+    structure(b, o, ground, glass)
   }
   for (let b of Object.values(chunks)) scene.add(b.mesh(true))
+  if (glass.p.length) {
+    const panels = glass.mesh(true)
+    panels.material = architecture.clone()
+    panels.material.onBeforeCompile = architecture.onBeforeCompile
+    panels.material.transparent = true
+    panels.material.opacity = 0.295
+    panels.material.depthWrite = false
+    panels.material.forceSinglePass = true
+    panels.castShadow = false
+    scene.add(panels)
+  }
+  data.visits = directory(points, data.buildings, wet)
   landscape(scene, data, ground)
   let decor = new Batch()
   details(scene, decor, ground, data)

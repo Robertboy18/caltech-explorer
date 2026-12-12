@@ -38,6 +38,16 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      // The public north/south passage goes under Resnick's upper floors.
+      !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&
+      // Open gate between the two Bechtel wings.
+      !(
+        b.code === '014' &&
+        x > 54.25 &&
+        x < 57 &&
+        z > -288.5 &&
+        y < b.base + 3.4
+      ) &&
       // The mapped upper floors cover public outdoor space below the arches.
       !(
         b.code === '051' &&
@@ -60,9 +70,18 @@ export function occupied(bs, x, z, y = -Infinity) {
     )
   })
 }
-export function move(player, dx, dz, blocked) {
+export function move(player, dx, dz, blocked, slide = true) {
   const n = Math.ceil(Math.hypot(dx, dz) / 0.38)
   for (let i = 0; i < n; i++) {
+    if (!slide) {
+      // A bicycle can brake or reverse at an edge, but cannot sidestep.
+      const x = player.x + dx / n,
+        z = player.z + dz / n
+      if (blocked(x, z)) break
+      player.x = x
+      player.z = z
+      continue
+    }
     if (!blocked(player.x + dx / n, player.z)) player.x += dx / n
     if (!blocked(player.x, player.z + dz / n)) player.z += dz / n
   }

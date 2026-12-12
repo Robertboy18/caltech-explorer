@@ -53,6 +53,52 @@ export function terrainSampler({ relief, near }) {
         1 - T.MathUtils.smoothstep(Math.abs(x + 22), 6, 14),
       )
     }
+    // Keep the pavilion terrace level. Blend the surveyed slope back in
+    // beyond the building so neither the chairs nor the slab float.
+    if (x > 15 && x < 120 && z > -329 && z < -270)
+      h = blend(
+        h,
+        4.01,
+        T.MathUtils.smoothstep(
+          Math.min(x - 15, 120 - x, z + 329, -270 - z),
+          0,
+          7,
+        ),
+      )
+    // Lab entry aprons and ramp landings, with local blends into the survey.
+    if (x > 108 && x < 152 && z > -57 && z < -15) {
+      const w = T.MathUtils.smoothstep(
+        Math.min(x - 108, 152 - x, z + 57, -15 - z),
+        0,
+        8,
+      )
+      h = blend(h, -0.47 * T.MathUtils.smoothstep(z, -31.8, -28.6), w)
+    }
+    if (x > -222 && x < -155 && z > -125 && z < -72)
+      h = blend(
+        h,
+        3.65,
+        T.MathUtils.smoothstep(
+          Math.min(x + 222, -155 - x, z + 125, -72 - z),
+          0,
+          6,
+        ),
+      )
+    if (x > -3 && x < 32 && z > 119 && z < 151)
+      h = blend(
+        h,
+        -0.62,
+        T.MathUtils.smoothstep(Math.min(x + 3, 32 - x, z - 119, 151 - z), 0, 6),
+      )
+    if (x > 46 && x < 78 && z > 17 && z < 62) {
+      const r = Math.hypot(x - 53.2, z - 39.3)
+      const stage = -1.96 + 1.76 * T.MathUtils.smoothstep(r, 6.9, 18.5)
+      h = blend(
+        h,
+        stage,
+        T.MathUtils.smoothstep(Math.min(21 - r, x - 46), 0, 4),
+      )
+    }
     return courtGround(x, z, h)
   }
 }

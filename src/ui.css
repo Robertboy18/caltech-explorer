@@ -949,3 +949,8 @@ dialog:has(#directory) {
     flex-direction: row;
   }
 }
+#card small.where {
+  color: #ffb379;
+  letter-spacing: 1px;
+  margin: 5px 0 8px;
+}

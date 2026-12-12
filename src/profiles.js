@@ -37,6 +37,7 @@ const schedule = `
 035 plant a59c88 87806f 999490 4
 036 quantum ebd7b9 d4a96e c0b19f 2.3
 037 stone e1dac8 c3b9a1 b5a695 3.7
+038 ribs c9b797 e3d7bd aaa193 3.3
 039 cottage f1d68c 585950 926647 3
 040 portal dbcab0 a09273 bc9c7a 4
 041 ribs d0c4a0 e2d4bf b3aaa2 3
@@ -78,7 +79,7 @@ const schedule = `
 080 prism 939b9a ced4d3 a4a2a1 1.75
 081 ribs dddbd2 a69e8d afafa6 2.3
 082 plant acaa9d 7a8375 a9a69a 4
-083 strip bfaf90 78513a a69a8b 3.4
+083 strip d4b483 78513a a69a8b 3.4
 084 strip d9caac c6b9a0 a69a91 3
 085 strip c2ad96 938674 ad9b8c 3
 086 ribs d3c7ae ece1c9 c3b9a8 3.2
@@ -96,13 +97,18 @@ const schedule = `
 097 cottage e8e8d9 5b6548 6e6b62 3.3
 098 cottage d1bca3 88725b 956451 3
 099 avery e5dfcf 928165 9b6946 3.8
+121 cottage e2d5be 545e58 865c46 3.2
 122 timber 926c51 594139 5d5046 3.4
 123 garage c3a78d 977855 938e85 5
 124 garage bcbab4 8b8c88 9b9994 6
 127 storefront e4d8c0 9a7954 b5aea3 2.7
 128 cottage d6c9b0 414e44 636b62 3
 133 strip cdbfa2 789284 938c82 2.8
+135 plant beb2a2 82765c 8a8976 4
+139 cottage e9d8bc 786d56 8b674d 3.1
 143 quantum dccab1 b2a289 cabaad 3.6
+220 cottage ebe2d4 59694c 9a644d 3.5
+221 cottage e5d7c3 745b50 8e5d46 3
 270 plant afad9f 726955 9d9282 4
 273 plant bcb8ac 938873 a4a199 4
 274 plant ccc4b4 929183 999493 4
@@ -111,8 +117,19 @@ const schedule = `
 281 cottage d1c0a4 956045 8d6743 3
 282 cottage d4c1a0 8a6f54 a26648 3
 290 strip cbb096 893e27 aa8e77 4
+303 cottage d4b79c 65594f 955c49 3.2
+304 cottage d9c2a5 757569 975b4c 3.3
+305 cottage ebbfa4 745e4b 965f4d 3.1
+306 cottage e4d8c4 6e645b 86543d 3.5
 308 strip dbd0b9 b5ad9e a8a195 2
+375 cottage cfb398 504a47 a56a41 3.4
+376 cottage ead9c5 54473f a66b4a 3.1
+377 cottage d2b389 58483c 856040 3.2
+383 cottage f1ddc3 824d3c a55235 3.7
 390 cottage e3ba70 654d43 804e39 3
+432 cottage d2bc99 423b33 8b6840 3.1
+433 cottage f5e2ca 6b635c 985f47 3.4
+434 cottage d9ccba 696356 905135 3.1
 400 cottage bca686 a48b6d 906047 3
 `
 export const profiles = Object.fromEntries(

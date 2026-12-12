@@ -1,0 +1,125 @@
+import { facade } from './campus'
+import { pane, table, grasses, graphite, oak } from './commons'
+const silver = '#bbb9b1',
+  charcoal = '#363536',
+  ivory = '#efece2'
+const { PI } = Math
+export function jorgensen(b, glass, o, ground) {
+  const y = o.base
+  // The original laboratory sits behind the lower 2012 reception pavilion.
+  const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
+  box(130.89, 2.48, -59.4, 29.68, 8.9, 29.56, '#99948b')
+  box(130.9, 7.07, -59.4, 29.79, 2.92, 29.81, '#314450')
+  box(130.9, 8.6, -59.4, 30.06, 0.18, 30.08, '#6c706e')
+  box(130.9, 8.75, -59.4, 29.65, 0.15, 29.64, '#cec8bb')
+  box(131, 9.1, -59, 7.34, 0.76, 9.22, '#526971')
+  for (let k = -3; k <= 3; k++)
+    box(131 + k * 1.13, 9.48, -59, 0.077, 0.08, 9.34, silver)
+  for (let k = -1; k <= 1; k++) {
+    const x = 138 + k * 1.79
+    b.cyl(x, y + 10.55, -62, 0.54, 3.8, '#787c7e')
+    for (let h of [9.26, 10.68, 11.9, 12.4])
+      b.cyl(x, y + h, -62, 0.576, 0.1, '#50545a')
+  }
+  // Narrow dark reveals between offset panes, weathered bronze floor band.
+  for (let k = 0; k < 4; k++) {
+    const angle = (k * PI) / 2
+    const f = facade(
+      b,
+      130.9 + 14.91 * Math.sin(angle),
+      y,
+      -59.4 + 14.91 * Math.cos(angle),
+      angle,
+    )
+    for (let j = 0; j < 16; j++) {
+      const u = (j - 7.5) * 1.86
+      f.box(
+        u,
+        6.48,
+        0.102,
+        1.824,
+        4.18,
+        0.12,
+        ['#517383', '#415c6b', '#527483', '#364543'][(j * 7 + k) % 4],
+      )
+      f.box(u - 0.93, 6.49, 0.189, 0.065, 4.28, 0.144, charcoal)
+      f.box(u, 6.1 + (j % 3) * 0.55, 0.175, 1.85, 0.046, 0.065, graphite)
+      if (k === 0 && j > 4 && j < 13) continue
+      f.box(u, 1.64, 0.09, 1.73, 3.53, 0.1, '#315565')
+      if (j % 3 === 0) f.box(u - 0.9, 1.53, 0.14, 0.27, 4.14, 0.5, '#8a8173')
+    }
+    f.box(0, 3.91, 0.24, 29.99, 0.94, 0.66, charcoal)
+    for (let i = -60; i <= 60; i++)
+      f.box(i * 0.246, 3.91, 0.584, 0.038, 0.87, 0.08, '#585349')
+  }
+  box(112.91, 2.91, -59.36, 6.51, 9.72, 9.59, '#998e7d')
+  // Glazed pavilion and illuminated soffit. The two white portal frames
+  // follow the front step and the wall behind the vestibule.
+  const f = facade(b, 131.78, y, -31.58, 0)
+  f.box(0, -0.27, -6.6, 10.67, 0.64, 13.1, '#d3d3cf')
+  f.box(0, 4.73, -6.65, 10.85, 0.33, 12.87, '#afa99c')
+  f.box(0, 4.54, -6.6, 10.47, 0.12, 12.98, oak)
+  for (let k of [-1, 1]) {
+    const side = facade(b, 131.78 + k * 5.28, y, -38.9, (k * PI) / 2)
+    pane(glass, side, -5.63, 0, 11.26, 4.58)
+    for (let j = -3; j <= 3; j++)
+      side.box(j * 1.68, 2.24, 0, 0.056, 4.65, 0.12, charcoal)
+    side.box(0, 3.32, 0.09, 11.3, 0.054, 0.097, charcoal)
+    for (let d of [0, -2.37]) f.box(k * 6.47, 2.4, d, 0.348, 4.93, 0.35, ivory)
+    f.box(k * 6.5, 0.08, -1.21, 0.32, 0.46, 2.55, ivory)
+    f.box(k * 5.86, 4.79, -6.8, 1.42, 0.37, 13.85, ivory)
+    f.box(k * 2.95, 0.44, -7.6, 2.5, 0.45, 1.12, k < 0 ? '#cc4c28' : '#e5a329')
+    f.box(k * 2.95, 0.87, -8.02, 2.5, 0.63, 0.28, '#924531')
+  }
+  f.box(0, 4.83, -1.17, 13.25, 0.46, 2.76, ivory)
+  f.box(0, 4.57, -1.25, 12.65, 0.09, 2.42, '#d0b390')
+  for (let j = -4; j <= 4; j++)
+    b.cyl(...f.pt(j * 1.42, 4.518, -0.66), 0.094, 0.036, '#fff6ca')
+  pane(glass, f, -5.25, -1.46, 10.5, 4.51)
+  for (let q of [-5.25, -4, -2.7, -1.45, 0, 1.45, 2.7, 4, 5.25])
+    f.box(q, 2.27, -1.45, 0.066, 4.59, 0.076, '#484840')
+  for (let s of [-1, 1])
+    f.box(s * 0.16, 1.31, -1.32, 0.058, 0.84, 0.087, '#ccbb93')
+  for (let j = 0; j < 4; j++)
+    f.box(
+      0,
+      -0.05 - j * 0.117,
+      -0.68 + j * 0.44,
+      5 + j * 0.42,
+      0.215,
+      1.78,
+      '#c1bcb3',
+    )
+  f.box(0, 2.97, -1.36, 10.6, 0.1, 0.1, charcoal)
+  f.box(0, 3.41, -1.49, 10.71, 0.074, 0.128, charcoal)
+  table(b, 131.78, y + 0.075, -37.1)
+  // Terrace, sloping planting edges and handrails.
+  for (const s of [-1, 1]) {
+    f.box(s * 2.63, 0.66, 0.98, 0.046, 0.054, 2.88, graphite, 0, 0.215)
+    for (const z of [0, 1.88])
+      f.box(s * 2.63, 0.25 - z * 0.18, z, 0.044, 0.98, 0.044, graphite)
+    for (let i = 0; i < 12; i++) {
+      const X = 131.78 + s * (3.03 + 0.12 * i) - 0.015 * i * i,
+        Z = -30.6 + i * 0.83
+      b.box(
+        X,
+        ground(X, Z) + 0.09,
+        Z,
+        0.235,
+        0.32,
+        0.926,
+        '#ccc4b5',
+        s * 0.147 - 0.028 * i,
+      )
+    }
+  }
+  for (let [x, z, w, d] of [
+    [121, -30, 12, 6],
+    [141, -30, 9, 7],
+    [138, -24, 7, 4],
+    [119, -24, 9, 4],
+  ])
+    grasses(b, ground, x, z, w, d, Math.round(w * d * 1.8))
+  for (let x of [118, 125])
+    b.box(x, ground(x, -23) + 0.39, -23, 0.12, 0.98, 0.17, graphite)
+}

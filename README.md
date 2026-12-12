@@ -1,8 +1,8 @@
 # Caltech Campus Simulator
 
-A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 55 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
-[Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [View the playtest screenshots](docs/)
+[Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [2026 building directory](docs/directory.md) · [View the playtest screenshots](docs/)
 
 ## Run
 
@@ -20,7 +20,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | E | Enter Braun Gym or start the activity nearby |
 | H / Esc | Controls / menu or end game |
 
-[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter.
+[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
 
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 
@@ -42,13 +42,19 @@ Housing references include [undergraduate housing](https://housing.caltech.edu/u
 
 ## Architecture
 
+The [campus directory](docs/directory.md) has a simulator link for every row in Caltech’s 2026 Buildings by Number list. Press M to search by exact number, with or without leading zeros. Baxter and Ramo share 77. The 109 index rows include one range for 100 through 120. Separate map entries cover the individual Catalina buildings.
+
+- [Bechtel Residence](https://robertboy18.github.io/caltech-simulator/#bechtel) and its [outdoor study tables](https://robertboy18.github.io/caltech-simulator/#bechtel-study) use the [Caltech gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence), [ZGF photographs](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence) and Facilities footprint. The low dining pavilion has a glass wall, wood ceiling, dark fascia and visible furniture. The placement of tables, books, lights and plantings is illustrative.
+- [Resnick Sustainability Center, 19](https://robertboy18.github.io/caltech-simulator/#resnick) follows [Caltech’s exterior and timber gallery photos](https://www.caltech.edu/map/landmark_ajax/613/campus/details). The [Jorgensen Laboratory, 80](https://robertboy18.github.io/caltech-simulator/#jorgensen) model draws from [JFAK’s renovation](https://www.jfak.net/work/resnick-jcap-caltech/) and [the Caltech entry](https://www.caltech.edu/map/landmark_ajax/340/campus/details).
+- Caltech's photo entries for [Fairchild Library](https://www.caltech.edu/map/landmark_ajax/360/campus/details), [the amphitheater](https://www.caltech.edu/map/landmark_ajax/361/campus/details), [Kellogg](https://www.caltech.edu/map/landmark_ajax/344/campus/details) and [Parking Structure 3](https://www.caltech.edu/map/landmark_ajax/374/campus/details) informed these exterior models. The simulated parking entrance faces the path south of North Field. The levels below the field are omitted.
+
 [Fly over east campus](https://robertboy18.github.io/caltech-simulator/#east-campus) or start beside [the Athenaeum courts](https://robertboy18.github.io/caltech-simulator/#tennis). Three courts sit north of the club. [Athletics](https://robertboy18.github.io/caltech-simulator/#athletics-tennis) has eight in four pairs south of California Boulevard. The map, ground, gates, nets and tree exclusions share [one layout](src/tennis.js). Court grades, wind screens, seating and fixtures are approximations.
 
 Visit the [Center for Student Services](https://robertboy18.github.io/caltech-simulator/#css), [Red Door at Hameetman](https://robertboy18.github.io/caltech-simulator/#red-door), or the [Athenaeum](https://robertboy18.github.io/caltech-simulator/#athenaeum). Walk beneath the south wing of Hameetman or under the Athenaeum entrance arches. The [Student Activities Center stop](https://robertboy18.github.io/caltech-simulator/#sac) shows the South Houses from outside. The basement is not modeled.
 
 The models in [east.js](src/east.js) and [hameetman.js](src/hameetman.js) draw on Facilities footprints, aerial imagery and photos from Caltech's [Hameetman project gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center) and campus map entries for [Student Services](https://www.caltech.edu/map/landmark_ajax/320/campus/details), [the Athenaeum](https://www.caltech.edu/map/landmark_ajax/297/campus/details), [the three club courts](https://www.caltech.edu/map/landmark_ajax/389/campus/details) and [the eight Athletics courts](https://www.caltech.edu/map/landmark_ajax/317/campus/details).
 
-Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 113 Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
+Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 130 modeled Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
 
 ## Data and limits
 
@@ -65,4 +71,4 @@ Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [C
 
 Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. CI uploads these as a workflow artifact.
 
-The checked-in JSON is ready to use. To refresh it, install `scripts/requirements.txt` in a Python virtual environment. From the repository root run `python scripts/NAME.py` for each of campus, terrain, relief, stars, quakes and landmarks. Downloads are cached in `.cache/`. Recheck the hand-tuned tour arrivals and landmarks after a data refresh.
+Run `python scripts/directory.py` with Poppler installed to extract the numbered directory, then `node scripts/catalog.mjs` to refresh its links. The checked-in JSON is ready to use. To refresh it, install `scripts/requirements.txt` in a Python virtual environment. From the repository root run `python scripts/NAME.py` for each of campus, terrain, relief, stars, quakes and landmarks. Downloads are cached in `.cache/`. Recheck the hand-tuned tour arrivals and landmarks after a data refresh.

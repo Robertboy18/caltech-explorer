@@ -55,10 +55,17 @@ export const stops = [
   'cats-garden',
   'light-tree',
   'pumpkin-drop',
+  'bechtel-study',
+  'ramo',
+  'california-parking',
 ]
 export function stopIndex(hash) {
   const key = hash.slice(1).toLowerCase()
   const aliases = new Map([
+    ['sustainability', 'resnick'],
+    ['rsc', 'resnick'],
+    ['bechtel-courtyard', 'bechtel-study'],
+    ['betchel', 'bechtel'],
     ['annenberg', 'cms'],
     ['quantum-hoops', 'braun'],
     ['gym', 'braun'],

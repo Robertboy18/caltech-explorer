@@ -56,8 +56,23 @@ def refine(bs):
         "096C": "Broad Café",
         "091": "Beckman Auditorium",
         "010": "1364 E. Green Street",
+        "015": "Building 15",
+        "038": "W. K. Kellogg Radiation Laboratory",
+        "043": "Sherman Fairchild Library",
+        "098": "Rickenbaugh House",
+        "121": "Prufrock House",
+        "135": "Housing Shop",
+        "139": "Bungalow Court",
+        "390": "Student and Family Engagement",
     }
     estimates = {
+        "014": 11.1,
+        "035": 3.3,
+        "038": 8.6,
+        "043": 14.9,
+        "083": 4.4,
+        "019": 17.6,
+        "080": 8.7,
         "036": 18,
         "051": 9,
         "003": 12,
@@ -70,8 +85,33 @@ def refine(bs):
     }
     for props, g in features("Buildings", "Sara_Building_Info"):
         code = props["property"]
-        if props["main"] != "Main" or code == "126":
+        # The numbered directory includes several parcels outside the Main
+        # layer. Parking 126 is below North Field, not a solid on the field.
+        if props["main"] != "Main" and code not in {
+            "038",
+            "121",
+            "136",
+            "139",
+            "220",
+            "221",
+            "303",
+            "304",
+            "305",
+            "306",
+            "375",
+            "376",
+            "377",
+            "383",
+            "432",
+            "433",
+            "434",
+        }:
             continue
+        if code == "126":
+            continue
+        # GIS labels the two shop wings 136. Use the public directory number.
+        if code == "136":
+            code = "135"
         name = names.get(code, props["nameabbre"] or props["name"])
         for poly in polygons(g):
             overlaps = []

@@ -1,3 +1,4 @@
+import { campusEntrances } from './quads'
 import { residences } from './residences'
 import * as T from 'three'
 const { sin: S, cos: C, PI } = Math,
@@ -306,6 +307,7 @@ export function details(scene, b, ground, data) {
     scene.add(mesh)
   }
   residences(b, ground, sign)
+  campusEntrances(b, ground, sign)
   sign(
     -184.77,
     406.72,
@@ -351,15 +353,26 @@ export function details(scene, b, ground, data) {
   )
   sign(-92, 221.96, 3.24, 12, 'CAHILL CENTER', PI, '#6d352a', ivory, 0.75)
   sign(
-    -183,
-    -75.3,
-    3.56,
-    14,
+    -187.6,
+    -119,
+    0.73,
+    9.42,
     'RESNICK SUSTAINABILITY CENTER',
+    PI,
+    '#6c706c',
+    '#fffaf1',
+    0.77,
+  )
+  sign(
+    121.6,
+    -23,
+    0.77,
+    8.66,
+    'EARLE M. JORGENSEN LABORATORY',
     0,
-    steel,
-    ivory,
-    0.7,
+    '#464442',
+    '#e6e4df',
+    0.61,
   )
   sign(-59, 416.55, 4.26, 9, 'SCOTT BROWN GYM', PI)
   sign(130.2, 23.94, 3.79, 3.5, 'RED DOOR  CAFÉ', PI, '#a4161d', ivory, 0.49)
@@ -396,7 +409,6 @@ export function details(scene, b, ground, data) {
   )
   sign(262, -335.72, 4.5, 19, 'AWS CENTER FOR QUANTUM COMPUTING')
   sign(69, 78.44, 4.3, 21, 'GATES–THOMAS LABORATORY')
-  sign(10, -33.4, 4, 13, 'BAXTER HALL')
   for (let [x, z] of [
     [136.7, 31],
     [142, 33.2],
