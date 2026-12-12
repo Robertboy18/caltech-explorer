@@ -1,3 +1,4 @@
+import {quakes} from './quakes'
 import * as T from 'three'
 import {atmosphere} from './sky'
 import {clock,afternoon,solar} from './astro'
@@ -65,6 +66,7 @@ function mini(){
  map($('.map'),p,580,0,0)
 }
 ui({help,settings,mini,time})
+const replay=quakes(await load('events'),load)
 document.querySelectorAll('.mode').forEach((el,i)=>el.onclick=()=>setMode(i));setMode(1)
 const reset=()=>{for(let k in keys)keys[k]=false;touch.fill(0)}
 onblur=reset
@@ -110,6 +112,7 @@ function frame(now){
  if($('#time').textContent!==label)$('#time').innerHTML=icon(solar(ms).elevation>0?'sun':'moon')+label+icon('down')
  $('#compass div').style.transform='translateX('+(-(((p.yaw*4/Math.PI%8+12)%8)-4)*57)+'px)'
  map($('#mini canvas'),p,128)
+ replay.tick(cam,delta)
  renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }
