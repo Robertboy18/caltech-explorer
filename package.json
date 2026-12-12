@@ -1,0 +1,33 @@
+{
+  "name": "caltech-simulator",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Robertboy18/caltech-simulator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Robertboy18/caltech-simulator/issues"
+  },
+  "homepage": "https://github.com/Robertboy18/caltech-simulator#readme",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
