@@ -5,6 +5,12 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | Fly over campus | Walk beside the reflecting pool |
 | --- | --- |
 | ![Flying north](campus.png) | ![On foot](pond.png) |
+| **Beckman Auditorium** | **Red Door Café** |
+| ![Beckman from the mall](beckman.png) | ![Hameetman Center](red-door.png) |
+| **Café at Broad** | **Lee F. Browne Dining Hall** |
+| ![Broad](broad.png) | ![Browne](browne.png) |
+| **Entering Braun Athletic Center** | **Walking onto the court** |
+| ![Gym entrance](braun.png) | ![Court](court.png) |
 | **Ginsburg Center for Quantum Precision Measurement** | **AWS Center for Quantum Computing** |
 | ![Ginsburg](ginsburg.png) | ![AWS](aws.png) |
 | **Pasadena at night** | **Hector Mine earthquake replay** |

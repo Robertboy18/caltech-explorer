@@ -1,8 +1,8 @@
 # Caltech Campus Simulator
 
-A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 22 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 33 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
-[View the playtest screenshots](docs/)
+[Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [View the playtest screenshots](docs/)
 
 ## Run
 
@@ -16,10 +16,15 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | Drag or click, mouse, arrow keys | Look around. Escape releases the pointer |
 | 1, 2, 3 | Walk, fly as a beaver, bike |
 | Space / C | Climb / descend in flight |
-| M / L | Map with jump points / toggle labels |
+| M / L | Search the map / toggle labels |
+| E | Enter Braun Gym or start the activity nearby |
 | H / Esc | Controls / menu or end game |
 
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
+
+Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.
+
+**Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.
 
 **Games** includes a pre-sunrise Fleming cart hunt, a Rose Bowl XOR wiring puzzle, three Ditch Day stacks, a GALCIT flight experiment and Quantum Hoops at Braun Gym. In the gym, shoot using Space or the button when the marker crosses the orange band. Rocket presets and the gym interior are artistic interpretations.
 
@@ -27,6 +32,7 @@ Touch controls appear on touch devices. The clock starts in the afternoon on the
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived campus database in `public/data/campus.json` is shared under ODbL. The script tries Overpass, then the [OSM map API](https://wiki.openstreetmap.org/wiki/API_v0.6). This snapshot used the map API. Bounds cover Del Mar and California boulevards, with nearby streets for context. Origin is 34.1377° N, 118.1253° W. Positive x points east, y up and negative z north.
 - [LA County LARIAC6 building outlines, 2020](https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Countywide_Building_Outlines_(2020)/FeatureServer) supplement footprints and heights. Each building records its height source. Missing measurements use storey counts or estimates. Recent construction including Ginsburg was checked against the [Caltech campus map](https://www.caltech.edu/map/campus). Facades, roofs, planted trees and details are approximate. Most buildings are exterior models.
+- [Caltech Facilities public GIS](https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e) provides the campus footprints, dining locations and outlines of walks, lawns, planting beds and water. See [Buildings](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Sara_Building_Info/FeatureServer/0), [Dining](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Dining_Services/FeatureServer/0) and [Public Campus Canvas](https://arcgis.facilities.caltech.edu/Server/rest/services/Public_Campus_Canvas_Basemap/MapServer) layers 8–10. Also checked against the [2026 directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf), campus photos and Esri World Imagery for visual reference. The [Ginsburg project](https://fpdc.caltech.edu/capital-projects/current-projects/ginsburg-cqpm) lists September 2026 occupancy. Estimated arrivals for directory entries are for exploration only. The layout, sports markings and building interiors are illustrative.
 - [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) including USGS elevation data, sampled at 10 m near campus and 200 m across a 60 km square. Grid spacing can be finer than the underlying data. The surrounding neighborhood is simplified.
 - [NOAA solar calculator](https://gml.noaa.gov/grad/solcalc/) for solar geometry, refraction and sunrise. [Yale Bright Star Catalogue, 5th edition](https://github.com/brettonw/YaleBrightStarCatalog) via Bretton Wade’s conversion, to visual magnitude 6. Approximate lunar orbit and Sun-facing illumination. Apparent sizes are enlarged.
 - [Southern California Seismic Network](https://doi.org/10.7914/SN/CI), Caltech and USGS, via [SCEDC FDSN](https://service.scedc.caltech.edu/). Event locations and magnitudes from USGS [Hector Mine](https://earthquake.usgs.gov/earthquakes/eventpage/ci9108652), [Parkfield](https://earthquake.usgs.gov/earthquakes/eventpage/nc30228270) and [Yucaipa](https://earthquake.usgs.gov/earthquakes/eventpage/ci14155260). CI.PAS HL channels end in October 2006, before the suggested 2008, 2014 and 2019 events. ObsPy removes the response using 0.08/0.16/18/22 Hz prefilter corners, then resamples 80 Hz data to 50 Hz. Each 40 s clip starts seven seconds before the filtered peak vector acceleration. Columns are east, north, vertical displacement in m, then acceleration in m/s² in the same order. Gain magnifies camera motion. These clips do not model structural damage or local soil response.
