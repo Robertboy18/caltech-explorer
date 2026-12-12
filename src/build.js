@@ -1,3 +1,5 @@
+import { chen } from './chen'
+import { catsNumber, rooms as recRooms, catsFacade } from './housing'
 import { hameetman } from './hameetman'
 import { studentServices, athenaeum } from './east'
 import { onCourt } from './tennis'
@@ -117,21 +119,24 @@ function structure(b, o, ground) {
     base: y,
     bounds: [l, t, r, d],
   } = o
+  if (o.code === '018') return chen(b, o)
   if (o.code === '051') return hameetman(b, o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
-  const terra = profile?.pitched ?? rnd() < 0.38
-  const wall =
-    profile?.wall ||
-    pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
-  const roof =
-    profile?.roof ||
-    (terra
-      ? pick(['#8f5240', '#965737', '#77564b'])
-      : pick(['#aeabb0', '#b5ad98', '#7e7365']))
+  const terra = o.cat ? false : (profile?.pitched ?? rnd() < 0.38)
+  const wall = o.cat
+    ? '#c4ad8c'
+    : profile?.wall ||
+      pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
+  const roof = o.cat
+    ? '#d2cfc0'
+    : profile?.roof ||
+      (terra
+        ? pick(['#8f5240', '#965737', '#77564b'])
+        : pick(['#aeabb0', '#b5ad98', '#7e7365']))
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
@@ -173,6 +178,7 @@ function structure(b, o, ground) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
       plane(0, -4, len, h + 4, 0, wall, 0.52)
+      if (o.cat) return catsFacade(o, len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (o.code === '076' || o.code === '077') {
         const trim = '#d6ccb6'
@@ -313,6 +319,10 @@ function landscape(scene, data, ground) {
     let x = rnd() * 1150 - 540,
       z = rnd() * 1120 - 620
     if (
+      (x > -353 && x < -326 && z > -297 && z < -80) ||
+      (x > 158 && x < 285 && z > -272 && z < -252) ||
+      (x > 251 && x < 334 && z > -36 && z < -10) ||
+      (x > -169 && x < -130 && z > -279 && z < -246) ||
       (z > 186 && z < 219 && x > -18 && x < 31) ||
       (z > -301 && z < -270 && x > 228 && x < 292) ||
       (x > -130 && x < -57 && z > 196 && z < 222) ||
@@ -335,6 +345,30 @@ function landscape(scene, data, ground) {
     plant(x, z, rnd() < 0.09 ? 1 : rnd() < 0.078 ? 2 : 0, 4 + rnd() * 9)
   }
   for (const [x, z] of [
+    [-309, -310],
+    [-311, -273],
+    [-347, -291],
+    [-347, -317],
+    [-366, -275],
+    [-365, -302],
+    [-347, -250],
+    [-350, -230],
+    [-329, -219],
+    [-329, -192],
+    [-365, -206],
+    [-341, -185],
+    [-362, -154],
+    [-336, -137],
+    [-331, -109],
+    [-364, -91],
+    [-366, -119],
+    [-308, -174],
+    [-280, -158],
+    [-287, -154],
+    [-286, -143],
+    [184, -387],
+    [197, -383],
+    [173, -377],
     [145, 29],
     [137, 43],
     [151, 49],
@@ -504,9 +538,11 @@ export function build(scene, data, terrain) {
       x = (l + r) / 2,
       z = (t + d) / 2
     o.base = ground(x, z)
+    o.cat = catsNumber(o.bounds)
+    if (recRooms.includes(o.cat)) o.h = 4.28
     if (o.code === '086') o.base = ground(246, -93)
     if (o.code === '061') o.base = ground(321, 121)
-    if (o.code === '018') o.base = ground(-176, -275) - 0.32
+    if (o.code === '018') o.base = ground(-160, -271) - 0.09
     if (o.code === '032') o.base = ground(-45, 92)
     if (o.code === '003') o.base = ground(-185, 407)
     if (o.code === '051') o.base = ground(118, 24)

@@ -1,3 +1,4 @@
+import { traditions } from './traditions'
 import { tennisBarrier } from './tennis'
 import { stopIndex } from './routes'
 import { places } from './places'
@@ -12,8 +13,7 @@ import { build, mountains, nightLight } from './build'
 import { move, occupied } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
-const load = (k) =>
-  fetch('./data/' + k + '.json?v=east43').then((r) => r.json())
+const load = (k) => fetch('./data/' + k + '.json?v=res55').then((r) => r.json())
 const [data, terrain, stars, relief] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -178,6 +178,7 @@ function credits() {
   modal(
     'Data & credits',
     `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
+ <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
  <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,
@@ -210,6 +211,7 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
+const customs = traditions(scene, ground)
 const guide = tour(
   await load('landmarks'),
   ground,
@@ -217,6 +219,11 @@ const guide = tour(
   setMode,
   map,
   data.buildings,
+  (i) => {
+    ms = customs.select(i, ms)
+    drawn = null
+  },
+  customs.play,
 )
 const replay = quakes(await load('events'), load)
 const rooms = places(p, replay)
@@ -363,6 +370,14 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked)
+  if (
+    customs.active &&
+    (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
+  ) {
+    ms = customs.select(null, ms)
+    drawn = null
+  }
+  if (customs.tick(now)) drawn = null
   ms += delta * 1000 * speed
   updateSky(ms, cam)
   nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
@@ -415,8 +430,15 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 function visitLink() {
+  if (location.hash === '#housing' || location.hash === '#traditions') {
+    reset()
+    games.stop()
+    replay.stop()
+    guide.openMap(location.hash === '#housing' ? 'Housing' : 'Traditions')
+    return
+  }
   const index = stopIndex(location.hash)
-  const fly = location.hash === '#east-campus'
+  const fly = ['#east-campus', '#catalina-air'].includes(location.hash)
   const ride = location.hash === '#bike'
   if (!fly && !ride && index < 0) return
   reset()
@@ -429,7 +451,9 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     setMode(1)
-    Object.assign(p, { x: 258, z: -6, yaw: 2.415, alt: 41, pitch: -0.414 })
+    if (location.hash === '#catalina-air')
+      Object.assign(p, { x: -458, z: -178, yaw: 1.43, alt: 104, pitch: -0.645 })
+    else Object.assign(p, { x: 258, z: -6, yaw: 2.415, alt: 41, pitch: -0.414 })
   } else guide.go(index)
 }
 addEventListener('hashchange', visitLink)

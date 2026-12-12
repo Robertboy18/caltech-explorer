@@ -235,3 +235,61 @@ test('the beaver reaches each pedal without stretching through a turn', () => {
     expect(joint[2]).toBeLessThan(hip[2])
   }
 })
+
+import { catsNumber, cluster, houses, homes } from '../src/housing'
+test('the eight House pins and three other undergraduate halls sit on roofs outside courtyard holes', () => {
+  expect(houses).toHaveLength(8)
+  const codes = [
+    '057',
+    '058',
+    '060',
+    '059',
+    '053',
+    '054',
+    '055',
+    '099',
+    '014',
+    '088',
+    '089',
+  ]
+  const locations = new Set()
+  for (const [i, code] of codes.entries()) {
+    const t = tour[homes[i]],
+      b = campus.buildings.find((o) => o.code === code)
+    locations.add(t.name)
+    expect(inside(b.p, t.x, t.z), t.name).toBe(true)
+    expect(
+      b.holes.some((h) => inside(h, t.x, t.z)),
+      t.name,
+    ).toBe(false)
+    if (i < 8) expect(t.story).toMatch(/^https:\/\/tech\.caltech\.edu\//)
+  }
+  expect(locations.size).toEqual(11)
+})
+test('Catalina 100 through 120 cover all three recreation centers and both outlines of 120', () => {
+  const cats = campus.buildings
+    .map((b) => catsNumber(bounds(b.p)))
+    .filter(Boolean)
+  expect(new Set(cats)).toEqual(
+    new Set(Array.from({ length: 21 }, (_, i) => 100 + i)),
+  )
+  expect(cats.filter((n) => n === 120)).toHaveLength(2)
+  for (const [i, n] of [
+    [46, 116],
+    [47, 111],
+    [48, 106],
+  ]) {
+    const t = tour[i],
+      b = campus.buildings.find((b) => catsNumber(bounds(b.p)) === n)
+    expect(inside(b.p, t.x, t.z)).toBe(true)
+    expect(t.name).toContain(cluster(n))
+  }
+  expect(stopIndex('#cats')).toBe(47)
+})
+test('the Hall traditions have stable links and cite Caltech', () => {
+  for (const route of ['light-tree', 'pumpkin-drop']) {
+    const t = tour[stopIndex('#' + route)]
+    expect(t.name).toContain('Caltech Hall')
+    expect(t.url).toContain('traditions-pranks')
+  }
+})

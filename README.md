@@ -1,6 +1,6 @@
 # Caltech Campus Simulator
 
-A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 43 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+A browser-based, stylized model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 55 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
 [Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [View the playtest screenshots](docs/)
 
@@ -29,6 +29,16 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 **Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.
 
 **Games** includes a pre-sunrise Fleming cart hunt, a Rose Bowl XOR wiring puzzle, three Ditch Day stacks, a GALCIT flight experiment and Quantum Hoops at Braun Gym. In the gym, shoot using Space or the button when the marker crosses the orange band. Rocket presets and the gym interior are artistic interpretations.
+
+## Student life
+
+[Housing map](https://robertboy18.github.io/caltech-simulator/#housing) · [Catalina flyover](https://robertboy18.github.io/caltech-simulator/#catalina-air) · [Traditions](https://robertboy18.github.io/caltech-simulator/#traditions) · [Chen](https://robertboy18.github.io/caltech-simulator/#chen)
+
+Use **M → Housing** to see all eight undergraduate Houses, Bechtel, Braun and Marks, plus the three Catalina groups. Search by campus number, including 100 through 120. The markers are building locations. The signs and entrances in the simulation are illustrative.
+
+The eight House cards link to reporting in [The California Tech](https://tech.caltech.edu/). Visit [Lloyd’s light tree](https://robertboy18.github.io/caltech-simulator/#light-tree) for a night view of Caltech Hall. [Dabney’s pumpkin drop](https://robertboy18.github.io/caltech-simulator/#pumpkin-drop) has a replay button. The displays are interpretations of the traditions described by [Caltech Admissions](https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks).
+
+Housing references include [undergraduate housing](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences), [graduate residential life](https://ore.caltech.edu/residential-experience/grad), the [Catalina property map](https://housing.caltech.edu/documents/21153/Catalina_Property_Map.pdf) and Caltech's 2026 campus directory. The long building numbered 120 spans two footprint polygons. The [Chen model](src/chen.js) follows the campus footprint and the [project photo gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/chen-neuroscience-research-building). Campus and student reporting URLs are stored with the tour stops.
 
 ## Architecture
 

@@ -63,7 +63,8 @@ export function places(p, replay) {
     if (d < 2.4 && moving) return enter()
     if (d < 17.5) return show('Enter Braun Gym', enter)
     const e = events.find(([x, z]) => distance(x, z) < 18)
-    if (e) return show(e[3], () => games.open(e[2]))
+    if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
+      return show(e[3], () => games.open(e[2]))
     show()
   }
   return {

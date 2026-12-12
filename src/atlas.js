@@ -1,3 +1,4 @@
+import { homes, houses, cluster } from './housing'
 import { $, icon, modal } from './ui'
 import { occupied } from './geo'
 
@@ -45,6 +46,18 @@ const names = [
   'Student Services',
   'Athletics tennis',
   'Student Activities',
+  'Bechtel',
+  'Braun',
+  'Marks',
+  'Cats North',
+  'Cats Central',
+  'Cats South',
+  'Avery Garden',
+  'Music House',
+  'TACIT',
+  'Cats Garden',
+  'Lloyd lights',
+  'Pumpkin drop',
 ]
 const aliases = {
   0: 'millikan library',
@@ -52,9 +65,26 @@ const aliases = {
   3: 'gcqpm quantum precision measurement kip thorne',
   9: 'ramo auditorium',
   10: 'braun athletic center basketball volleyball quantum hoops',
-  11: 'cannon',
-  12: 'ditch day',
-  13: 'ditch day',
+  4: 'olive walk rotation',
+  11: 'cannon flemchella',
+  14: 'ricketts hovse norse',
+  15: 'page y2k',
+  16: 'lloyd lloyderhouse',
+  17: 'ruddock grant d venerable',
+  18: 'ravery',
+  43: 'unaffiliated residence dorm',
+  44: 'unaffiliated dorm',
+  45: 'unaffiliated dorm',
+  46: 'cats north catalina apartments grad housing',
+  47: 'cats catalina graduate apartments central grad catalina',
+  48: 'cats south catalina apartments grad housing',
+  49: 'community garden',
+  51: 'theater arts scene shop',
+  52: 'sustainability park pergola community garden',
+  53: 'lloyd lights holiday tree christmas winter',
+  54: 'pumpkin drop halloween',
+  12: 'ditch day dabney hovse lunar new year',
+  13: 'ditch day blacker hovse olympics',
   19: 'galcit rocket',
   22: 'red door marketplace caltech store student center hameetman',
   23: 'broad cafe',
@@ -63,7 +93,7 @@ const aliases = {
   29: 'rose bowl track scoreboard',
   33: 'cms computing mathematical sciences annenberg computer science information science',
   34: 'millikan pond curved bridge',
-  7: 'chen neuroscience research building',
+  7: 'tianqiao and chrissy chen neuroscience research building cnrb',
   35: 'astronomy astrophysics',
   39: 'athenaeum courts tennis club',
   40: 'css student services registrar bursar dean of students housing office writing center',
@@ -114,8 +144,22 @@ const codes = [
   '086',
   '',
   '057B',
+  '014',
+  '088',
+  '089',
+  '116',
+  '111',
+  '106',
+  '',
+  '070',
+  '067',
+  '',
+  '',
+  '',
 ]
 const groups = {
+  Housing: homes,
+  Traditions: [53, 54, 4, ...houses, 29, 49, 50, 51, 52],
   Dining: [22, 23, 24, 31, 20],
   Sports: [10, 25, 26, 28, 29, 39, 41],
   Games: [10, 11, 12, 13, 19, 29],
@@ -136,9 +180,10 @@ export function directory(points, buildings) {
   }))
   const seen = new Set()
   for (const b of buildings) {
-    if (!b.code || !b.name || codes.includes(b.code) || seen.has(b.name))
-      continue
-    seen.add(b.name)
+    const code = b.cat ? String(b.cat) : b.code
+    const name = b.cat ? 'Catalina ' + code + ' · ' + cluster(b.cat) : b.name
+    if (!code || !name || codes.includes(code) || seen.has(name)) continue
+    seen.add(name)
     const [a, t, c, d] = b.bounds,
       x = (a + c) / 2,
       z = (t + d) / 2
@@ -167,18 +212,28 @@ export function directory(points, buildings) {
         z,
         h: b.h,
         walk,
-        name: b.name,
-        code: b.code,
-        short: b.name.split(' | ')[0].slice(0, 21),
+        name,
+        code,
+        cat: !!b.cat,
+        ...(b.cat
+          ? {
+              text:
+                'Part of Catalina ' +
+                cluster(b.cat) +
+                '. Caltech numbers the graduate housing complex from 100 to 120.',
+              url: 'https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf',
+            }
+          : {}),
+        short: name.split(' | ')[0].slice(0, 21),
       })
   }
   return list
 }
-export function atlas(list, go, drawMap, p) {
+export function atlas(list, go, drawMap, p, initial = 'All') {
   let x = 25,
     z = 50,
     r = 545,
-    category = 'All',
+    category = initial,
     matches = list,
     hover
   modal(
@@ -192,9 +247,15 @@ export function atlas(list, go, drawMap, p) {
     stops = $('#stops'),
     search = $('#search')
   const fit = () => {
-    x = 25
-    z = 50
-    r = 545
+    if (category === 'Housing') {
+      x = -22
+      z = -90
+      r = 450
+    } else {
+      x = 25
+      z = 50
+      r = 545
+    }
   }
   function paint() {
     drawMap(map, p, r, x, z)
@@ -204,6 +265,69 @@ export function atlas(list, go, drawMap, p) {
     let span = r > 285 ? 100 : r > 116 ? 50 : 20
     $('#scale').style.width = (w * span) / (2 * r) + 'px'
     $('#scale').textContent = span + ' m'
+    if (
+      category === 'Housing' &&
+      !search.value &&
+      r === 450 &&
+      x === -22 &&
+      z === -90
+    ) {
+      // Offset the names in the two dense residential clusters. Dots remain
+      // at their surveyed footprints, including on narrow screens.
+      const labels = [
+        [0.533, 0.731],
+        [0.586, 0.84],
+        [0.824, 0.837],
+        [0.892, 0.741],
+        [0.49, 0.611],
+        [0.69, 0.6],
+        [0.877, 0.61],
+        [0.738, 0.174],
+        [0.49, 0.167],
+        [0.695, 0.405],
+        [0.893, 0.408],
+        [0.222, 0.23],
+        [0.238, 0.363],
+        [0.247, 0.49],
+      ]
+      const c = map.getContext('2d')
+      c.save()
+      c.scale(map.width, map.height)
+      c.lineWidth = 0.003
+      homes.forEach((i, k) => {
+        const l = list[i],
+          [u, v] = labels[k]
+        const a = 0.5 + (l.x - x) / (2 * r),
+          b = 0.5 + (l.z - z) / (2 * r)
+        const ink = k < 8 ? '#19374b' : k < 11 ? '#84451d' : '#006256'
+        c.strokeStyle = ink
+        c.beginPath()
+        c.moveTo(a, b)
+        c.lineTo(u, v)
+        c.stroke()
+        c.beginPath()
+        c.arc(a, b, 0.008, 0, 2 * Math.PI)
+        c.fillStyle = ink
+        c.fill()
+        c.strokeStyle = 'white'
+        c.stroke()
+        const button = document.createElement('button')
+        button.className = 'house-pin'
+        button.textContent = l.short
+        button.title = l.name
+        button.style.cssText =
+          'left:' +
+          u * 100 +
+          '%;top:' +
+          v * 100 +
+          '%;background:' +
+          (hover === l ? '#cd4c0e' : ink)
+        button.onclick = () => go(i, l)
+        pins.append(button)
+      })
+      c.restore()
+      return
+    }
     function pin(l) {
       let u = w * (0.5 + (l.x - x) / (2 * r)),
         v = w * (0.5 + (l.z - z) / (2 * r))
@@ -237,8 +361,8 @@ export function atlas(list, go, drawMap, p) {
     if (hover) pin(hover)
     if (category === 'All' && !search.value) {
       for (let i of [
-        1, 0, 10, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 6, 18, 27, 11, 20,
-        39, 40, 41, 19, 26, 32, 9, 8, 30, 2,
+        1, 0, 10, 47, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 6, 18, 27, 11,
+        20, 39, 40, 41, 19, 26, 32, 9, 8, 30, 2,
       ])
         pin(list[i])
       if (r < 300) matches.forEach(pin)
@@ -248,16 +372,48 @@ export function atlas(list, go, drawMap, p) {
     const q = norm(search.value)
     matches = list.filter(
       (l) =>
-        (category === 'All' || groups[category].includes(l.i)) &&
-        norm([l.name, l.short, l.code, aliases[l.i] || ''].join(' ')).includes(
-          q,
-        ),
+        (category === 'All' ||
+          groups[category].includes(l.i) ||
+          (category === 'Housing' && l.cat)) &&
+        norm(
+          [
+            l.name,
+            l.short,
+            l.code,
+            aliases[l.i] || '',
+            houses.includes(l.i)
+              ? 'undergraduate house interhouse rotation'
+              : '',
+            homes.includes(l.i) ? 'housing' : '',
+            l.cat ? 'graduate apartments' : '',
+            [46, 47, 48].includes(l.i) ? 'catalina ' + l.code : '',
+          ].join(' '),
+        ).includes(q),
     )
+    if (category !== 'All')
+      matches.sort(
+        (a, b) =>
+          (groups[category].indexOf(a.i) + 1 || 100) -
+            (groups[category].indexOf(b.i) + 1 || 100) || a.code - b.code,
+      )
     stops.replaceChildren()
     hover = null
     if (!matches.length)
       stops.textContent = 'No matches. Try a different name or category.'
     for (const l of matches) {
+      if (category === 'Housing' && !q) {
+        const title =
+          {
+            11: 'Undergraduate Houses',
+            43: 'Unaffiliated residences',
+            46: 'Catalina graduate housing',
+          }[l.i] || (l.code === '100' ? 'Catalina apartment buildings' : '')
+        if (title) {
+          const node = document.createElement('h4')
+          node.textContent = title
+          stops.append(node)
+        }
+      }
       let a = document.createElement('button')
       a.innerHTML = '<b></b><span></span>' + icon('arrow')
       a.querySelector('b').textContent = l.code || '•'
@@ -271,9 +427,15 @@ export function atlas(list, go, drawMap, p) {
     }
     stops.scrollTop = 0
     if (q && matches.length) {
-      x = matches[0].x
-      z = matches[0].z
-      r = matches.length < 6 ? 145 : 345
+      const xs = matches.map((o) => o.x),
+        zs = matches.map((o) => o.z)
+      x = (Math.min(...xs) + Math.max(...xs)) / 2
+      z = (Math.min(...zs) + Math.max(...zs)) / 2
+      r = Math.max(
+        matches.length === 1 ? 112 : 135,
+        0.62 * (Math.max(...xs) - Math.min(...xs)),
+        0.62 * (Math.max(...zs) - Math.min(...zs)),
+      )
     } else fit()
     paint()
   }
@@ -287,7 +449,7 @@ export function atlas(list, go, drawMap, p) {
       b.classList.add('selected')
       filter()
     }
-    if (group === 'All') b.classList.add('selected')
+    if (group === category) b.classList.add('selected')
     $('#types').append(b)
   }
   function zoom(scale, u = 0, v = 0) {

@@ -196,7 +196,23 @@ export function facadeBay(b, o, len, plane, box, pos, rnd) {
     if (style === 'classical' && j > 0) stripe(v, 0.19, 0.39, trim)
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) * w,
-        door = j === 0 && k === Math.floor(n / 2) && n >= 4
+        door =
+          j === 0 &&
+          k === Math.floor(n / 2) &&
+          n >= 4 &&
+          ![
+            '014',
+            '053',
+            '054',
+            '055',
+            '057',
+            '058',
+            '059',
+            '060',
+            '088',
+            '089',
+            '099',
+          ].includes(o.code)
       if (arches && j === 0 && n > 2) {
         const r = w * 0.415,
           H = Math.max(1.52, fh - r - 0.39)

@@ -1,7 +1,12 @@
 from common import save
 
 tour = "https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf"
-houses = "https://en.wikipedia.org/wiki/House_system_at_the_California_Institute_of_Technology"
+traditions = (
+    "https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks"
+)
+residences = "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences"
+cats = "https://ore.caltech.edu/residential-experience/grad"
+news = "https://tech.caltech.edu/"
 points = []
 
 
@@ -54,8 +59,9 @@ add(
     4,
     [116, 93],
     tour,
-    "Landscape architect Florence Yoch designed Olive Walk. Her work also included Hollywood movie sets.",
+    "Landscape architect Florence Yoch designed Olive Walk. The path runs between the North and South Houses, where incoming students get to know House members over dinner during Rotation.",
 )
+points[-1]["story"] = news + "rotation-is-weird-on-purpose"
 add(
     "AWS Center for Quantum Computing",
     262,
@@ -79,9 +85,9 @@ add(
     -178,
     -293,
     17,
-    [-153, -258],
+    [-147, -251],
     576,
-    "The Chen Institute moved here on November 2, 2020. The building combines research labs with a teaching lab and a 150-seat lecture hall.",
+    "The Chen Institute moved here in November 2020. Three stories of labs and offices share the building with a teaching lab and a 150-seat lecture hall.",
 )
 add(
     "Gates–Thomas Lab",
@@ -110,78 +116,91 @@ add(
     "https://gocaltech.com/facilities/braun-gymnasium/1",
     "Braun Gymnasium is the home court for Caltech basketball. The women’s volleyball team also competes here.",
 )
+# Locators are on the buildings themselves, outside the open courtyards.
 add(
     "Fleming House",
-    181,
-    122,
+    178,
+    111,
     9,
     [177, 94],
-    houses,
-    "Fleming was one of the four original houses in 1931. Its residents call themselves Flems and wear red as their house color.",
+    335,
+    "Fleming turned its courtyard into a festival stage for Flemchella in May 2026. Students chose a 2016 theme, complete with flower crowns and throwback music.",
 )
+points[-1]["story"] = news + "fleming-celebrates-2016-nostalgia-at-flemchella"
 add(
     "Dabney House",
     188,
-    161,
+    167,
     9,
-    [188, 181],
-    houses,
-    "Dabney was built in 1930 and 1931. Its residents host the annual pumpkin drop, a play on Millikan’s oil-drop experiment.",
+    [190, 187],
+    327,
+    "A glowing red dome crowned in gold filled the courtyard for Dabney’s 2026 Lunar New Year Interhovse. On Halloween, Dabney takes its pumpkin drop to Caltech Hall.",
 )
+points[-1]["story"] = news + "dabney-hosts-lunar-new-year-themed-interhovse"
+points[-1]["custom"] = traditions
 add(
     "Blacker House",
     240,
-    163,
+    164,
     9,
-    [245, 183],
-    houses,
-    "Blacker was among the original houses created in 1931. The group of four later became known as the South Houses.",
+    [242, 187],
+    302,
+    "Blacker Olympics turned Rotation into a team tournament. The 2023 games included tug-of-war and ended with a water fight.",
 )
+points[-1]["story"] = news + "the-frosh-perspective-blacker-olympics"
 add(
     "Ricketts House",
-    247,
-    124,
+    249,
+    111,
     9,
     [246, 94],
-    houses,
-    "Mining engineer L. D. Ricketts funded the house that bears his name. Some residents left to help establish Page when the North Houses opened.",
+    357,
+    "Students decorated columns and painted runes for a Norse-themed Interhovse in January 2026. The western hallway also has permanent carvings about work and play.",
 )
+points[-1]["story"] = news + "ricketts-hosts-norse-themed-interhovse-party"
 add(
     "Page House",
-    178,
+    186,
     50,
     9,
-    [179, 93],
-    houses,
-    "Page opened with the North Houses in 1960. Its first residents included students from Ricketts House.",
+    [185, 94],
+    354,
+    "Page took its 2025 Interhouse back to the turn of the millennium. The party played on the Y2K scare and the days of dial-up internet.",
 )
+points[-1]["story"] = news + "a-pinterhouse-fit-for-the-end-of-the-world"
 add(
     "Lloyd House",
-    231,
+    223,
     58,
     9,
-    [226, 93],
-    houses,
-    "Lloyd joined the house system in 1960. Its L-shaped building faces Olive Walk.",
+    [226, 94],
+    347,
+    "Lloyd built a Wonderland-themed Lloyderhouse in 2026. Before winter break, students also hang a tree of lights down Caltech Hall.",
 )
+points[-1]["story"] = (
+    news + "lloyd-sends-guests-down-the-rabbit-hole-at-alice-themed-interhouse"
+)
+points[-1]["custom"] = traditions
 add(
     "Venerable House",
     255,
-    34,
+    35,
     9,
-    [285, 42],
-    houses,
-    "This North House opened in 1960 as Ruddock House. It later took the name Venerable House.",
+    [286, 42],
+    358,
+    "The House honors Grant D. Venerable, the first Black graduate of Caltech. In February 2026, students turned its courtyard into a comic-book city for Interhouse.",
 )
+points[-1]["story"] = news + "venerable-hosts-spider-verse-themed-interhouse"
 add(
     "Avery House",
     175,
-    -306,
-    10,
-    [174, -262],
-    houses,
-    "Avery opened in 1996 as a home for students and faculty. It joined the first-year Rotation process in the 2005–06 school year.",
+    -279,
+    9,
+    [179, -253],
+    298,
+    "Students call Avery’s Interhouse Ravery. One past edition filled the courtyard and dining hall with games and dishes inspired by the four elements.",
 )
+points[-1]["story"] = news + "winter-term-interhouse-spotlight"
 add(
     "Guggenheim Lab",
     73,
@@ -397,5 +416,117 @@ add(
     [217, 94],
     359,
     "The SAC is downstairs beneath the four South Houses. It includes a bike shop, music rooms and student government offices. This stop shows the houses from Olive Walk.",
+)
+add(
+    "Bechtel Residence",
+    74,
+    -289,
+    12,
+    [75, -254],
+    residences,
+    "Bechtel offers singles and suites around a courtyard, with its own dining hall. It is one of three unaffiliated undergraduate residences, alongside Braun and Marks.",
+)
+add(
+    "Braun House",
+    268,
+    -39,
+    8,
+    [267, -16],
+    residences,
+    "Braun is an unaffiliated undergraduate residence next to Marks. Braun Gym is across California Boulevard in the athletics district.",
+)
+add(
+    "Marks House",
+    311,
+    -40,
+    8,
+    [313, -12],
+    residences,
+    "Marks and neighboring Braun provide housing outside the eight-House system. Bechtel is the third unaffiliated residence.",
+)
+add(
+    "Catalina North · Graduate Housing",
+    -341,
+    -283,
+    5,
+    [-347, -271],
+    311,
+    "Graduate students call this neighborhood the Cats. The apartments and common buildings between Wilson and Catalina opened in stages in 1984, 1986 and 1988.",
+)
+add(
+    "Catalina Central · Graduate Housing",
+    -337,
+    -223,
+    5,
+    [-327, -237],
+    cats,
+    "Each part of the Cats has its own recreation center. The common spaces include kitchenettes, pool tables and places to meet neighbors.",
+)
+add(
+    "Catalina South · Graduate Housing",
+    -338,
+    -98,
+    5,
+    [-347, -87],
+    "https://housing.caltech.edu/grads/lottery-properties",
+    "The southern group has one- and two-bedroom apartments. The Cats bring graduate students from different academic fields together on the west side of campus.",
+)
+for point in points[-3:]:
+    point["story"] = (
+        "https://housing.caltech.edu/documents/21153/Catalina_Property_Map.pdf"
+    )
+add(
+    "North Avery Garden",
+    187,
+    -376,
+    2,
+    [179, -364],
+    567,
+    "The Caltech Community Garden Project runs this garden for the wider campus community. Gardeners grow vegetables, fruit and flowers.",
+)
+add(
+    "Music House",
+    331,
+    -318,
+    7,
+    [355, -318],
+    351,
+    "Student musicians rehearse here on South Hill Avenue. Chamber Music is one of the programs that uses these rooms.",
+)
+add(
+    "TACIT House",
+    331,
+    -392,
+    7,
+    [355, -392],
+    367,
+    "Theater Arts at Caltech rehearses here. The former garage holds studios and production space, and another building houses the scene shop.",
+)
+add(
+    "Catalina Community Garden",
+    -275,
+    -150,
+    2,
+    [-259, -150],
+    cats,
+    "When Avery gardeners needed more space, the Sustainability Office opened a plot between the two parking structures on Wilson. The garden includes citrus and avocado trees, grapevines and a gazebo.",
+)
+add(
+    "Lloyd Light Tree · Caltech Hall",
+    -66,
+    92,
+    37,
+    [-13, 106],
+    traditions,
+    "Before winter break, Lloyd students string a tree of lights across nine stories of Caltech Hall. This visit turns on an illustrated version of the display.",
+)
+add(
+    "Dabney Pumpkin Drop · Caltech Hall",
+    -75,
+    93,
+    38,
+    [-13, 105.7],
+    traditions,
+    "Every Halloween, Dabney students drop pumpkins chilled with liquid nitrogen from Caltech Hall. Spectators watch for a flash of light as each pumpkin breaks.",
 )
 save("landmarks", points)

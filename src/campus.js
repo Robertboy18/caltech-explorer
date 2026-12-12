@@ -1,3 +1,4 @@
+import { residences } from './residences'
 import * as T from 'three'
 const { sin: S, cos: C, PI } = Math,
   tau = 2 * PI
@@ -304,6 +305,7 @@ export function details(scene, b, ground, data) {
     mesh.rotation.y = t
     scene.add(mesh)
   }
+  residences(b, ground, sign)
   sign(
     -184.77,
     406.72,
@@ -326,15 +328,26 @@ export function details(scene, b, ground, data) {
     0.68,
   )
   sign(
-    -157.6,
-    -273.3,
-    3.41,
-    18.4,
-    'CHEN NEUROSCIENCE RESEARCH BUILDING',
+    -162.82,
+    -270.95,
+    0.82,
+    12.73,
+    'TIANQIAO & CHRISSY CHEN',
     0,
-    '#563f2d',
-    ivory,
-    0.71,
+    '#482f25',
+    '#eeae7d',
+    1,
+  )
+  sign(
+    -154.3,
+    -270.51,
+    0.43,
+    9.95,
+    'NEUROSCIENCE RESEARCH BUILDING',
+    0,
+    '#e7e2d6',
+    steel,
+    0.56,
   )
   sign(-92, 221.96, 3.24, 12, 'CAHILL CENTER', PI, '#6d352a', ivory, 0.75)
   sign(

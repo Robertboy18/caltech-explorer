@@ -5,6 +5,10 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | Fly over campus | Walk beside the reflecting pool |
 | --- | --- |
 | ![Flying north](campus.png) | ![On foot](pond.png) |
+| **[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike)** | **[Lloyd’s light tree](https://robertboy18.github.io/caltech-simulator/#light-tree)** |
+| ![The cycling beaver](bike.png) | ![Winter lights on Caltech Hall](light-tree.png) |
+| **[Housing map](https://robertboy18.github.io/caltech-simulator/#housing)** | **[Catalina graduate apartments](https://robertboy18.github.io/caltech-simulator/#catalina-air)** |
+| ![Housing](housing1360.png) | ![Catalina North, Central and South](catalina-air.png) |
 | **East campus flyover** | **Athenaeum tennis courts** |
 | ![Three courts north of the Athenaeum](east-campus.png) | ![Inside the club courts](tennis.png) |
 | **Center for Student Services** | **The Athenaeum** |
@@ -31,8 +35,8 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | ![Gym](gym.png) | ![Flight](rocket.png) |
 | **Fleming before sunrise** | **Ditch Day** |
 | ![Cart hunt](fleming.png) | ![Puzzle stack](stack.png) |
-| **Bike ride** | **Map and tour** |
-| ![Bike](bike.png) | ![Campus map](map.png) |
+| **Avery House** | **Map and tour** |
+| ![Avery](avery.png) | ![Campus map](map.png) |
 
 <details>
 <summary>Rose Bowl scoreboard solution</summary>
@@ -53,3 +57,5 @@ Chromium touch emulation, 390 × 844. Open [Braun Gym](https://robertboy18.githu
 | Fly | Search | Walk inside | Shoot |
 | --- | --- | --- | --- |
 | ![Campus](live-home.png) | ![Map](live-map.png) | ![Indoor court](live-court.png) | ![Hoop](live-shot.png) |
+
+[Housing on a phone](housing390.png)
