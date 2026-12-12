@@ -1,0 +1,126 @@
+import { test, expect } from '@playwright/test'
+test('explore campus, replay earthquakes and play every challenge', async ({
+  page,
+}, info) => {
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('request', (r) => {
+    if (
+      !r.url().startsWith('http://127.0.0.1:4173/') &&
+      !r.url().startsWith('data:')
+    )
+      errors.push('External request ' + r.url())
+  })
+  const at = (s) => page.locator(s),
+    click = (s) => at(s).click(),
+    key = (k) => page.keyboard.press(k)
+  async function shot(name) {
+    await page.waitForTimeout(350)
+    await page.screenshot({ path: info.outputPath(name + '.png') })
+    console.log(name, errors)
+  }
+  const game = async (i) => {
+    await click('#games')
+    await at('.game').nth(i).click()
+  }
+  await page.goto('/')
+  await expect(at('#modes .selected')).toContainText('Fly')
+  await shot('campus')
+  await key('1')
+  await expect(at('#card')).toContainText('Turtle Pond')
+  await shot('pond')
+  await key('3')
+  await expect(at('#modes .selected')).toContainText('Bike')
+  await page.keyboard.down('w')
+  await page.waitForTimeout(550)
+  await page.keyboard.up('w')
+  await shot('bike')
+  await key('2')
+  await key('h')
+  await expect(at('dialog')).toContainText('Controls')
+  await key('Escape')
+  await key('m')
+  await shot('map')
+  await at('#stops button').nth(3).click()
+  await expect(at('#card')).toContainText('Ginsburg')
+  await shot('ginsburg')
+  await key('m')
+  await at('#stops button').nth(5).click()
+  await expect(at('#card')).toContainText('AWS Center')
+  await shot('aws')
+  await click('#settings')
+  await click('#home')
+  await click('#music')
+  await expect(at('#music')).toHaveAttribute('aria-pressed', 'true')
+  await click('#music')
+  await click('#time')
+  await page.getByText('Night', { exact: true }).click()
+  await page.keyboard.down('ArrowUp')
+  await page.waitForTimeout(420)
+  await page.keyboard.up('ArrowUp')
+  await shot('night')
+  await click('#time')
+  await page.getByText('Afternoon', { exact: true }).click()
+  await click('#settings')
+  await click('#home')
+  await click('#quakes')
+  await at('.event').first().click()
+  await expect(at('#activity')).toContainText('CI.PAS')
+  await at('#amp').press('ArrowRight')
+  await shot('quake')
+  await click('#stop')
+  await game(0)
+  await click('#start')
+  await page.keyboard.down('w')
+  await page.waitForTimeout(800)
+  await page.keyboard.up('w')
+  await shot('fleming')
+  await click('#end')
+  await game(1)
+  for (const [i, list] of [
+    [0, [32, 4, 2]],
+    [1, [32, 8, 4, 2, 1]],
+  ])
+    for (const n of list)
+      await click('[data-row="' + i + '"][data-n="' + n + '"]')
+  await expect(at('#win')).toBeVisible()
+  await shot('rosebowl')
+  await key('Escape')
+  await game(2)
+  await shot('stack')
+  for (const s of ['11100', '10011', '33023']) {
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < Number(s[i]); j++)
+        await at('.bank button').nth(i).click()
+    await expect(at('#next')).toContainText(/unlocked/i)
+    await click('#next')
+  }
+  await key('Escape')
+  await game(3)
+  await at('dialog select').nth(1).selectOption({ index: 1 })
+  await click('#start')
+  await expect(at('#telemetry')).toContainText('Altitude')
+  await shot('rocket')
+  await expect(at('dialog')).toContainText('Target reached', {
+    timeout: 120000,
+  })
+  await key('Escape')
+  await game(4)
+  await click('#start')
+  await shot('gym')
+  for (let i = 0; i < 5; i++) {
+    await click('#throw')
+    if (i < 4) await expect(at('#throw')).toBeEnabled()
+  }
+  await expect(at('dialog')).toContainText('of 5 baskets')
+  await key('Escape')
+  await click('#settings')
+  await click('#quality')
+  await click('#home')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('phone')
+  expect(errors).toEqual([])
+})

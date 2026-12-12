@@ -9,7 +9,8 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "vite build",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "preview": "vite preview"
   },
   "repository": {
     "type": "git",

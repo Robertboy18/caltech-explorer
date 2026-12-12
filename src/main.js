@@ -1,130 +1,358 @@
-import {gamesUI} from './games'
-import {soundtrack} from './music'
-import {tour} from './tour'
-import {quakes} from './quakes'
+import { gamesUI } from './games'
+import { soundtrack } from './music'
+import { tour } from './tour'
+import { quakes } from './quakes'
 import * as T from 'three'
-import {atmosphere} from './sky'
-import {clock,afternoon,solar} from './astro'
-import {build,mountains} from './build'
-import {move,occupied} from './geo'
-import {avatars} from './avatar'
-import {ui,drawMap,modal,dialog,$,icon} from './ui'
-const load=k=>fetch('./data/'+k+'.json').then(r=>r.json())
-const [data,terrain,stars]=await Promise.all(['campus','terrain','stars'].map(load))
-const canvas=$('#world')
-const renderer=new T.WebGLRenderer({canvas,antialias:true})
-renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.2,34000)
-const sky=new T.HemisphereLight(),sun=new T.DirectionalLight()
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:.5,far:650})
-sun.shadow.normalBias=.085;sun.shadow.bias=-.00015
-scene.add(sky,sun,sun.target,cam)
-scene.fog=new T.FogExp2(0xc4e4ff,.000062)
-const ground=build(scene,data,terrain)
-mountains(scene,terrain)
-const updateSky=atmosphere(scene,sun,sky,stars,renderer),avatar=avatars(cam),map=drawMap(data)
-let low=false
-function resize(){renderer.setPixelRatio(low?.66:Math.min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-resize();addEventListener('resize',resize)
-let ms=afternoon(Date.now()),speed=1,mode=1,labels=true
-const p={x:-6,z:162,yaw:-.24,pitch:-.256,alt:39}
-const keys={},touch=[0,0]
-const blocked=(x,z,y)=>Math.abs(x)>495||z>530||z< -575||occupied(data.buildings,x,z,y)||(!y&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>occupied(data.buildings,x+a*.82,z+b*.82)))
-function setMode(m){
- mode=m
- if(m!==1){
- if(p.x===-6&&p.z===162){Object.assign(p,{x:-11,z:103,yaw:-1.27})}
- if(blocked(p.x,p.z))for(let r=1;r<130;r++){
- let found=false
- for(let i=0;i<24;i++){let x=p.x+Math.cos(i)*r,z=p.z+Math.sin(i)*r;if(!blocked(x,z)){p.x=x;p.z=z;found=true;break}}
- if(found)break
- }
- p.pitch=.17
- }else{p.alt=39;p.pitch=-.256}
- document.querySelectorAll('.mode').forEach((el,i)=>el.classList.toggle('selected',i===m))
- $('#lift').style.visibility=m===1?'visible':'hidden'
+import { atmosphere } from './sky'
+import { clock, afternoon, solar } from './astro'
+import { build, mountains, nightLight } from './build'
+import { move, occupied } from './geo'
+import { avatars } from './avatar'
+import { ui, drawMap, modal, dialog, $, icon } from './ui'
+const load = (k) => fetch('./data/' + k + '.json').then((r) => r.json())
+const [data, terrain, stars] = await Promise.all(
+  ['campus', 'terrain', 'stars'].map(load),
+)
+const canvas = $('#world')
+const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+renderer.shadowMap.enabled = true
+renderer.shadowMap.autoUpdate = false
+renderer.shadowMap.needsUpdate = true
+const scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(62, 1, 0.2, 34000)
+const sky = new T.HemisphereLight(),
+  sun = new T.DirectionalLight()
+sun.castShadow = true
+sun.shadow.mapSize.set(2048, 2048)
+Object.assign(sun.shadow.camera, {
+  left: -150,
+  right: 150,
+  top: 150,
+  bottom: -150,
+  near: 0.5,
+  far: 650,
+})
+sun.shadow.normalBias = 0.085
+sun.shadow.bias = -0.00015
+scene.add(sky, sun, sun.target, cam)
+scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
+const ground = build(scene, data, terrain)
+mountains(scene, terrain)
+const updateSky = atmosphere(scene, sun, sky, stars, renderer),
+  avatar = avatars(cam),
+  map = drawMap(data)
+let low = false
+function resize() {
+  renderer.setPixelRatio(low ? 0.66 : Math.min(1.5, devicePixelRatio))
+  renderer.setSize(innerWidth, innerHeight)
+  cam.aspect = innerWidth / innerHeight
+  cam.updateProjectionMatrix()
 }
-function home(){Object.assign(p,{x:-6,z:162,yaw:-.24});setMode(1);dialog.close()}
-function help(){
- modal('Controls',`<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>`+[['Move','W A S D'],['Look around','Arrow keys'],['Faster','Shift'],['Fly up / down','Space / C'],['Walk / Fly / Bike','1 / 2 / 3'],['Map / Labels','M / L'],['Help / Menu','H / Esc']].map(([a,b])=>`<div class="row">${a}<kbd>${b}</kbd></div>`).join('')+'<p>On touchscreens, drag the joystick to move and swipe the scene to look around.</p>','help')
+resize()
+addEventListener('resize', resize)
+let ms = afternoon(Date.now()),
+  speed = 1,
+  mode = 1,
+  labels = true
+const p = { x: -6, z: 162, yaw: -0.24, pitch: -0.256, alt: 39 }
+const keys = {},
+  touch = [0, 0]
+const blocked = (x, z, y) =>
+  Math.abs(x) > 495 ||
+  z > 530 ||
+  z < -575 ||
+  occupied(data.buildings, x, z, y) ||
+  (!y &&
+    [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ].some(([a, b]) => occupied(data.buildings, x + a * 0.82, z + b * 0.82)))
+function setMode(m) {
+  mode = m
+  if (m !== 1) {
+    if (p.x === -6 && p.z === 162) {
+      Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
+    }
+    if (blocked(p.x, p.z))
+      for (let r = 1; r < 130; r++) {
+        let found = false
+        for (let i = 0; i < 24; i++) {
+          let x = p.x + Math.cos(i) * r,
+            z = p.z + Math.sin(i) * r
+          if (!blocked(x, z)) {
+            p.x = x
+            p.z = z
+            found = true
+            break
+          }
+        }
+        if (found) break
+      }
+    p.pitch = 0.17
+  } else {
+    p.alt = 39
+    p.pitch = -0.256
+  }
+  document
+    .querySelectorAll('.mode')
+    .forEach((el, i) => el.classList.toggle('selected', i === m))
+  $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
-function settings(){
- modal('Simulator menu','<button id="home">Return to campus view</button><button id="names">Landmark labels · '+(labels?'On':'Off')+'</button><button id="quality">Quality · '+(low?'Low':'High')+'</button><button id="keys">Controls</button><button id="credits">Data & credits</button>','gear')
- $('#home').onclick=home;$('#names').onclick=()=>{labels=!labels;settings()}
- $('#quality').onclick=()=>{low=!low;renderer.shadowMap.enabled=!low;renderer.shadowMap.needsUpdate=true;resize();settings()}
- $('#keys').onclick=help;$('#credits').onclick=credits
+function home() {
+  Object.assign(p, { x: -6, z: 162, yaw: -0.24 })
+  setMode(1)
+  dialog.close()
 }
-function credits(){modal('Data & credits','<p>© OpenStreetMap contributors · ODbL<br>LA County LARIAC6 · Caltech Campus Map<br>USGS via AWS Terrain Tiles · NOAA solar equations · Yale Bright Star Catalog</p>')}
-function time(){
- modal('Pasadena sky',`<h3>${clock(ms)} · ${new Date(ms).toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium'})}</h3><p>Choose a time or sync with Pasadena.</p><div class="row"><button>Live</button><button>Afternoon</button><button>Sunset</button><button>Night</button></div><div class="row">Time speed<select>${[0,1,60,600,3600].map(v=>'<option value="'+v+'" '+(v===speed?'selected':'')+'>'+(v?v+'×':'Paused')+'</option>').join('')}</select></div>`,'sun')
- document.querySelectorAll('dialog .row button').forEach((el,i)=>el.onclick=()=>{
- let a=afternoon(Date.now())
- if(i===2){while(solar(a).elevation>2)a+=60000}
- ms=[Date.now(),a,a,a+7*3600000][i];speed=1;dialog.close()})
- $('dialog select').onchange=e=>{speed=+e.target.value;dialog.close()}
+function help() {
+  modal(
+    'Controls',
+    `<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>` +
+      [
+        ['Move', 'W A S D'],
+        ['Look around', 'Arrow keys'],
+        ['Faster', 'Shift'],
+        ['Fly up / down', 'Space / C'],
+        ['Walk / Fly / Bike', '1 / 2 / 3'],
+        ['Map / Labels', 'M / L'],
+        ['Help / Menu', 'H / Esc'],
+      ]
+        .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
+        .join('') +
+      '<p>On touchscreens, drag the joystick to move and swipe the scene to look around.</p>',
+    'help',
+  )
 }
-function mini(){guide.openMap()}
-ui({help,settings,mini,time})
-const guide=tour(await load('landmarks'),ground,p,setMode,map)
-const replay=quakes(await load('events'),load)
-const games=gamesUI({p,guide,scene,ground,replay,sky:{get:()=>[ms,speed],set:(t,v)=>{ms=t;speed=v}}})
+function settings() {
+  modal(
+    'Simulator menu',
+    '<button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
+      (labels ? 'On' : 'Off') +
+      '</button><button id="quality">Quality · ' +
+      (low ? 'Low' : 'High') +
+      '</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
+    'gear',
+  )
+  $('#home').onclick = home
+  $('#names').onclick = () => {
+    labels = !labels
+    settings()
+  }
+  $('#quality').onclick = () => {
+    low = !low
+    renderer.shadowMap.enabled = !low
+    renderer.shadowMap.needsUpdate = true
+    resize()
+    settings()
+  }
+  $('#keys').onclick = help
+  $('#credits').onclick = credits
+}
+function credits() {
+  modal(
+    'Data & credits',
+    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s campus map. Elevations from AWS Terrain Tiles, including USGS data.</p>
+ <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
+ <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
+ <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,
+  )
+}
+function time() {
+  modal(
+    'Pasadena sky',
+    `<h3>${clock(ms)} · ${new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium' })}</h3><p>Choose a time or sync with Pasadena.</p><div class="row"><button>Live</button><button>Afternoon</button><button>Sunset</button><button>Night</button></div><div class="row">Time speed<select>${[0, 1, 60, 600, 3600].map((v) => '<option value="' + v + '" ' + (v === speed ? 'selected' : '') + '>' + (v ? v + '×' : 'Paused') + '</option>').join('')}</select></div>`,
+    'sun',
+  )
+  document.querySelectorAll('dialog .row button').forEach(
+    (el, i) =>
+      (el.onclick = () => {
+        let a = afternoon(Date.now())
+        if (i === 2) {
+          while (solar(a).elevation > 2) a += 60000
+        }
+        ms = [Date.now(), a, a, a + 7 * 3600000][i]
+        speed = 1
+        dialog.close()
+      }),
+  )
+  $('dialog select').onchange = (e) => {
+    speed = +e.target.value
+    dialog.close()
+  }
+}
+function mini() {
+  guide.openMap()
+}
+ui({ help, settings, mini, time })
+const guide = tour(await load('landmarks'), ground, p, setMode, map)
+const replay = quakes(await load('events'), load)
+const games = gamesUI({
+  p,
+  guide,
+  scene,
+  ground,
+  replay,
+  sky: {
+    get: () => [ms, speed],
+    set: (t, v) => {
+      ms = t
+      speed = v
+    },
+  },
+})
 soundtrack($('#music'))
-document.querySelectorAll('.mode').forEach((el,i)=>el.onclick=()=>setMode(i));setMode(1)
-const reset=()=>{for(let k in keys)keys[k]=false;touch.fill(0)}
-onblur=reset
-onkeydown=e=>{
- if(dialog.open)return
- if(games.running){
- if(e.code==='Escape'){games.stop();return}
- if(!e.repeat&&e.code==='Space'){games.shoot();e.preventDefault()}
- if(games.frozen||!/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code))return
- }
- keys[e.code]=true
- if(e.repeat)return
- if(e.code==='Space')e.preventDefault()
- if(/^Digit[123]$/.test(e.code))setMode(+e.key-1)
- if(e.code==='KeyM')mini()
- if(e.code==='KeyL')labels=!labels
- if(e.code==='KeyH')help()
- if(e.code==='Escape')settings()
+document
+  .querySelectorAll('.mode')
+  .forEach((el, i) => (el.onclick = () => setMode(i)))
+setMode(1)
+const reset = () => {
+  for (let k in keys) keys[k] = false
+  touch.fill(0)
 }
-onkeyup=e=>keys[e.code]=false
-let drag=0
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=0}
-canvas.onpointerup=e=>{if(e.pointerType==='mouse'&&drag<4&&!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{})}
-canvas.onpointermove=e=>{if(e.buttons||document.pointerLockElement){drag+=Math.abs(e.movementX)+Math.abs(e.movementY);p.yaw+=e.movementX*.003;p.pitch=T.MathUtils.clamp(p.pitch-e.movementY*.003,-1.45,1.45)}}
-const stick=$('#stick')
-stick.onpointerdown=e=>stick.setPointerCapture(e.pointerId)
-stick.onpointermove=e=>{if(e.buttons){let r=stick.getBoundingClientRect();touch[0]=T.MathUtils.clamp((e.clientX-r.x-46)/34,-1,1);touch[1]=T.MathUtils.clamp((r.y+46-e.clientY)/34,-1,1);$('#stick div').style.transform='translate('+touch[0]*30+'px,'+(-touch[1]*30)+'px)'}}
-stick.onlostpointercapture=()=>{touch.fill(0);$('#stick div').style.transform='none'}
-document.querySelectorAll('#lift button').forEach((b,i)=>{let k=i?'KeyC':'Space';b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=true};b.onlostpointercapture=()=>keys[k]=false})
-let last=performance.now(),bank=0
-const axis=(a,b)=>+!!keys[a]-!!keys[b]
-function frame(now){
- let delta=(now-last)/1000,dt=Math.min(.16,delta);last=now
- if(dialog.open||games.frozen)reset()
- let step=dt*[5,22,11][mode]*(keys.ShiftLeft?2:1)
- if(games.running)step=dt*(games.running.carrying?4:6)
- let f=axis('KeyW','KeyS')+touch[1],s=axis('KeyD','KeyA')+touch[0]
- p.yaw+=axis('ArrowRight','ArrowLeft')*dt*1.8
- p.pitch=T.MathUtils.clamp(p.pitch+axis('ArrowUp','ArrowDown')*dt*1.3,-1.46,1.46)
- let a=Math.sin(p.yaw),b=Math.cos(p.yaw)
- if(mode===1)p.alt=T.MathUtils.clamp(p.alt+axis('Space','KeyC')*dt*17,3,190)
- move(p,(a*f+b*s)*step,(-b*f+a*s)*step,(x,z)=>blocked(x,z,mode===1?ground(x,z)+p.alt-1:undefined))
- let under=occupied(data.buildings,p.x,p.z)
- if(under)p.alt=Math.max(p.alt,under.top-ground(p.x,p.z)+2)
- cam.position.set(p.x,ground(p.x,p.z)+(mode===1?p.alt:1.77),p.z);cam.rotation.set(p.pitch,-p.yaw,0,'YXZ')
- bank+=(-s*.24-bank)*Math.min(1,dt*7);avatar(mode,now,bank,cam.aspect)
- ms+=delta*1000*speed;updateSky(ms,cam)
- const label=clock(ms)
- if($('#time').textContent!==label)$('#time').innerHTML=icon(solar(ms).elevation>0?'sun':'moon')+label+icon('down')
- $('#compass div').style.transform='translateX('+(-(((p.yaw*4/Math.PI%8+12)%8)-4)*57)+'px)'
- map($('#mini canvas'),p,128)
- replay.tick(cam,delta)
- guide.tick(cam,labels,mode,!!games.running)
- if(games.tick(Math.min(.16,delta),cam,renderer)){requestAnimationFrame(frame);return}
- renderer.render(scene,cam)
- requestAnimationFrame(frame)
+onblur = reset
+onkeydown = (e) => {
+  if (dialog.open) return
+  if (games.running) {
+    if (e.code === 'Escape') {
+      games.stop()
+      return
+    }
+    if (!e.repeat && e.code === 'Space') {
+      games.shoot()
+      e.preventDefault()
+    }
+    if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
+  }
+  keys[e.code] = true
+  if (e.repeat) return
+  if (e.code === 'Space') e.preventDefault()
+  if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
+  if (e.code === 'KeyM') mini()
+  if (e.code === 'KeyL') labels = !labels
+  if (e.code === 'KeyH') help()
+  if (e.code === 'Escape') settings()
+}
+onkeyup = (e) => (keys[e.code] = false)
+let drag = 0
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  drag = 0
+}
+canvas.onpointerup = (e) => {
+  if (e.pointerType === 'mouse' && drag < 4 && !document.pointerLockElement)
+    canvas.requestPointerLock?.()?.catch(() => {})
+}
+canvas.onpointermove = (e) => {
+  if (e.buttons || document.pointerLockElement) {
+    drag += Math.abs(e.movementX) + Math.abs(e.movementY)
+    p.yaw += e.movementX * 0.003
+    p.pitch = T.MathUtils.clamp(p.pitch - e.movementY * 0.003, -1.45, 1.45)
+  }
+}
+const stick = $('#stick')
+stick.onpointerdown = (e) => stick.setPointerCapture(e.pointerId)
+stick.onpointermove = (e) => {
+  if (e.buttons) {
+    let r = stick.getBoundingClientRect()
+    touch[0] = T.MathUtils.clamp((e.clientX - r.x - 46) / 34, -1, 1)
+    touch[1] = T.MathUtils.clamp((r.y + 46 - e.clientY) / 34, -1, 1)
+    $('#stick div').style.transform =
+      'translate(' + touch[0] * 30 + 'px,' + -touch[1] * 30 + 'px)'
+  }
+}
+stick.onlostpointercapture = () => {
+  touch.fill(0)
+  $('#stick div').style.transform = 'none'
+}
+document.querySelectorAll('#lift button').forEach((b, i) => {
+  let k = i ? 'KeyC' : 'Space'
+  b.onpointerdown = (e) => {
+    b.setPointerCapture(e.pointerId)
+    keys[k] = true
+  }
+  b.onlostpointercapture = () => (keys[k] = false)
+})
+let last = performance.now(),
+  bank = 0,
+  drawn,
+  paintedAt = 0
+const axis = (a, b) => +!!keys[a] - !!keys[b]
+function frame(now) {
+  let delta = (now - last) / 1000,
+    dt = Math.min(0.16, delta)
+  last = now
+  if (dialog.open) {
+    reset()
+    requestAnimationFrame(frame)
+    return
+  }
+  if (games.frozen) reset()
+  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft ? 2 : 1)
+  if (games.running) step = dt * (games.running.carrying ? 4 : 6)
+  let f = axis('KeyW', 'KeyS') + touch[1],
+    s = axis('KeyD', 'KeyA') + touch[0]
+  p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
+  p.pitch = T.MathUtils.clamp(
+    p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
+    -1.46,
+    1.46,
+  )
+  let a = Math.sin(p.yaw),
+    b = Math.cos(p.yaw)
+  if (mode === 1)
+    p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
+  move(p, (a * f + b * s) * step, (-b * f + a * s) * step, (x, z) =>
+    blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
+  )
+  let under = occupied(data.buildings, p.x, p.z)
+  if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
+  cam.position.set(p.x, ground(p.x, p.z) + (mode === 1 ? p.alt : 1.77), p.z)
+  cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+  bank += (-s * 0.24 - bank) * Math.min(1, dt * 7)
+  avatar(mode, now, bank, cam.aspect)
+  ms += delta * 1000 * speed
+  updateSky(ms, cam)
+  nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
+  const label = clock(ms)
+  if ($('#time').textContent !== label)
+    $('#time').innerHTML =
+      icon(solar(ms).elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+  $('#compass div').style.transform =
+    'translateX(' +
+    -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
+    'px)'
+  map($('#mini canvas'), p, 128)
+  replay.tick(cam, delta)
+  guide.tick(cam, labels, mode, !!games.running)
+  if (games.tick(Math.min(0.25, delta), cam, renderer)) {
+    drawn = null
+    requestAnimationFrame(frame)
+    return
+  }
+  // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
+  const signature = [
+    cam.position.x,
+    cam.position.y,
+    cam.position.z,
+    p.pitch,
+    p.yaw,
+    mode,
+    low,
+    innerWidth,
+    innerHeight,
+    Math.floor(ms / 15000),
+  ].join('/')
+  if (
+    drawn !== signature ||
+    games.running ||
+    Math.abs(bank) > 0.002 ||
+    (mode === 1 && delta < 0.045 && now - paintedAt > 85)
+  ) {
+    renderer.render(scene, cam)
+    paintedAt = now
+    drawn = signature
+  }
+  requestAnimationFrame(frame)
 }
 frame(last)

@@ -1,1 +1,1 @@
-export default {base:'./',test:{include:['tests/*.test.js']}}
+export default { base: './', test: { include: ['tests/*.test.js'] } }

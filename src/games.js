@@ -1,143 +1,369 @@
-import {$,icon,modal,dialog} from './ui'
-import {cart,patrol,craft,gym} from './exhibits'
-import {scoreboard,wired} from './rules/score'
-import {puzzles,press,solved} from './rules/stack'
-import {relay,patrols,spots} from './rules/relay'
-import {launch} from './rules/flight'
-import {shot,meter,made} from './rules/hoops'
-import {sunrise,clock} from './astro'
-const wiki='https://en.wikipedia.org/wiki/'
-const games=[
- ['Fleming cannon','Find the cart before sunrise','MIT students took the Fleming cannon to Cambridge in 2006. A group from Fleming brought it back.','California_Institute_of_Technology'],
- ['Rose Bowl ’84','Wire the scoreboard','In 1984, Caltech students changed the Rose Bowl scoreboard to show a 38–9 lead over MIT.','Great_Rose_Bowl_Hoax'],
- ['Ditch Day','Solve three house stacks','On Ditch Day, seniors leave elaborate challenges called stacks for younger students.','California_Institute_of_Technology'],
- ['GALCIT rocket test','Launch a virtual rocket','A GALCIT group tested a rocket in the Arroyo Seco on October 31, 1936. JPL traces its origins to that experiment.','Jet_Propulsion_Laboratory'],
- ['Quantum Hoops','Shoot five baskets at Braun Gym','The 2007 documentary Quantum Hoops follows Caltech basketball through the final week of the 2006 season.','Quantum_Hoops']
+import { $, icon, modal, dialog } from './ui'
+import { cart, patrol, craft, gym } from './exhibits'
+import { scoreboard, wired } from './rules/score'
+import { puzzles, press, solved } from './rules/stack'
+import { relay, patrols, spots } from './rules/relay'
+import { launch } from './rules/flight'
+import { shot, meter, made } from './rules/hoops'
+import { sunrise, clock } from './astro'
+const wiki = 'https://en.wikipedia.org/wiki/'
+const games = [
+  [
+    'Fleming cannon',
+    'Find the cart before sunrise',
+    'MIT students took the Fleming cannon to Cambridge in 2006. A group from Fleming brought it back.',
+    'California_Institute_of_Technology',
+  ],
+  [
+    'Rose Bowl ’84',
+    'Wire the scoreboard',
+    'In 1984, Caltech students changed the Rose Bowl scoreboard to show a 38–9 lead over MIT.',
+    'Great_Rose_Bowl_Hoax',
+  ],
+  [
+    'Ditch Day',
+    'Solve three house stacks',
+    'On Ditch Day, seniors leave elaborate challenges called stacks for younger students.',
+    'California_Institute_of_Technology',
+  ],
+  [
+    'GALCIT rocket test',
+    'Launch a virtual rocket',
+    'A GALCIT group tested a rocket in the Arroyo Seco on October 31, 1936. JPL traces its origins to that experiment.',
+    'Jet_Propulsion_Laboratory',
+  ],
+  [
+    'Quantum Hoops',
+    'Shoot five baskets at Braun Gym',
+    'The 2007 documentary Quantum Hoops follows Caltech basketball through the final week of the 2006 season.',
+    'Quantum_Hoops',
+  ],
 ]
-const story=i=>`<p>${games[i][2]} <a href="${wiki+games[i][3]}" target="_blank" rel="noopener">Source ↗</a></p>`
-export function gamesUI({p,guide,scene,ground,sky,replay}){
- let run,court,crate,guards,rocket
- const area=$('#activity')
- function menu(){
- stop()
- modal('Campus games',games.map(([name,desc],i)=>`<button class="game"><b>0${i+1}</b><div>${name}<small>${desc}</small></div>${icon('arrow')}</button>`).join(''),'games')
- document.querySelectorAll('.game').forEach((a,i)=>a.onclick=()=>[hunt,score,stack,lab,basket][i]())
- }
- $('#games').onclick=menu
- function stop(){
- if(!run)return
- if(run.kind===0)sky.set(...run.saved)
- if(run.kind===4)guide.go(10)
- for(let g of [crate,...(guards||[]),rocket?.g])if(g)g.visible=false
- document.body.classList.remove('playing','arena')
- area.innerHTML='';run=null
- }
- function result(message){
- const i=run.kind;stop()
- modal(games[i][0],'<h3>'+message+'</h3><button class="primary" id="again">Play again</button><button id="more">Other games</button>','games')
- $('#again').onclick=()=>[hunt,score,stack,lab,basket][i]();$('#more').onclick=menu
- }
- function intro(i,html,cta,onstart){
- modal(games[i][0],story(i)+html+'<button class="primary" id="start">'+cta+'</button>','games')
- $('#start').onclick=()=>{
- replay.stop();dialog.close();run={kind:i,t:0};document.body.classList.add('playing')
- onstart()
- $('#end').onclick=stop
- }
- }
- function panel(i,html){
- area.innerHTML=`<section><header><h3>${games[i][0]}</h3><button aria-label="End game" id="end">${icon('close')}</button></header>${html}</section>`
- }
- function score(){
- let bits=[0,0]
- function paint(){
- let [a,b]=scoreboard(...bits)
- modal(games[1][0],story(1)+`<div class="board">CALTECH ${a}<br>MIT ${b}</div><p>Target <b>CALTECH 38 MIT 9</b>. Connect weights in row A to set Caltech’s score. MIT gets each weight connected on exactly one row (XOR).</p>`+
- bits.map((v,j)=>'<div class="bank">'+(j?'B':'A')+[32,16,8,4,2,1].map(n=>`<button data-row="${j}" data-n="${n}" class="${n&v?'selected':''}">${n}</button>`).join('')+'</div>').join('')+(wired(...bits)?'<button id="win" class="primary">Scoreboard rewired! · More games</button>':''),'games')
- document.querySelectorAll('.bank button').forEach(el=>el.onclick=()=>{bits[el.dataset.row]^=+el.dataset.n;paint()})
- if($('#win'))$('#win').onclick=menu
- }
- paint()
- }
- function stack(){
- let stage=0,a=puzzles[0].initial
- function paint(){
- const {house,goal,stop}=puzzles[stage]
- const done=solved(stage,a)
- modal('Ditch Day · '+house,story(2)+'<small>Stack '+(stage+1)+' of 3</small><p>'+goal+'</p><div class="bank">'+a.map(v=>'<button class="'+(stage===0&&v?'selected':'')+'">'+(stage===2?'↑→↓←'[v]:stage===0?(v?'●':'○'):v)+'</button>').join('')+'</div><button id="next" class="primary">'+(done?stage===2?'All houses unlocked! · More games':'Unlocked · Next house':'Reset stack')+'</button>','games')
- document.querySelectorAll('.bank button').forEach((el,i)=>el.onclick=()=>{a=press(stage,a,i);paint()})
- $('#next').onclick=()=>{if(done)stage++;if(stage===3)return menu();a=puzzles[stage].initial;guide.go(puzzles[stage].stop);paint()}
- }
- guide.go(11);paint()
- }
- function hunt(){
- intro(0,'<p>Search east along Olive Walk for the red cart. Walk close to collect it, then roll it east to Fleming at 177 m east of campus center. Avoid red patrol rings. You have two simulated hours at 60× speed.</p>','Begin search',()=>{
- guide.go(4)
- Object.assign(p,{x:35,z:93,yaw:Math.PI/2,pitch:0})
- let dawn=sunrise(Date.now())
- Object.assign(run,{spot:Math.floor(Math.random()*3),saved:sky.get(),dawn})
- sky.set(dawn-7200000,60)
- crate??=cart(scene);guards??=[0,1,2].map(()=>patrol(scene))
- for(let g of [crate,...guards])g.visible=true
- panel(0,'<p id="mission"></p>Sunrise · '+clock(dawn)+' · 60×')
- })
- }
- function lab(){
- let fields=[['Propellant','Puff','Pulse','Flash'],['Fins','None','Compact','Wide'],['Nozzle','A','B','C']]
- intro(3,'<p>Beat 120 m with fictional presets. Watch thrust, air resistance and stability change the flight.</p>'+fields.map(([label,...items])=>'<label class="row">'+label+'<select>'+items.map(x=>'<option>'+x+'</option>').join('')+'</select></label>').join(''),'Launch',()=>{
- run.sim=launch(...[...document.querySelectorAll('dialog select')].map(s=>s.selectedIndex))
- rocket??=craft(scene);rocket.g.visible=true
- document.body.classList.add('arena');panel(3,'<p id="telemetry"></p>')
- })
- }
- function basket(){
- intro(4,'<p>Release a free throw when the moving marker enters the orange zone. Make three of five shots to win.</p>','Enter Braun Gym',()=>{
- court??=gym();guide.go(10);document.body.classList.add('arena')
- Object.assign(run,{count:0,points:0})
- panel(4,'<div id="stats">0 / 5 shots</div><div class="meter"><b></b></div><button class="primary wide" id="throw">Shoot · Space</button>')
- $('#throw').onclick=shoot
- })
- }
- function shoot(){
- if(run?.kind===4&&!run.ball){run.ball={power:meter(run.t),t:0};$('#throw').disabled=true}
- }
- function tick(dt,cam,renderer){
- if(!run)return
- const t=run.t+=dt
- if(run.kind===0){
- const a=relay({...run,elapsed:t,until:run.dawn-sky.get()[0]},p.x,p.z)
- if(a.result)return result(a.result)
- Object.assign(run,a)
- let [x,z]=a.carrying?[p.x+Math.sin(p.yaw)*2.6,p.z-Math.cos(p.yaw)*2.6]:spots[run.spot]
- crate.position.set(x,ground(x,z),z)
- crate.children.at(-1).visible=!a.carrying
- patrols(t).forEach(([x,z],i)=>guards[i].position.set(x,ground(x,z),z))
- $('#mission').textContent=(a.carrying?'Rolling east to Fleming':a.signal+' · Find the cart')+' · '+Math.round(a.d)+' m'
- }
- if(run.kind===3){
- let {track,peak}=run.sim,q=track[Math.floor(t*100)]
- if(!q)return result((peak>=120?'Target reached! ':'Try another preset. ')+'Peak '+peak.toFixed(1)+' m')
- let y=ground(-24,-82)+q.h
- rocket.g.position.set(-24,y,-82);rocket.g.rotation.z=q.lean;rocket.fire.visible=q.thrust>0
- cam.position.set(-24,ground(-24,-82)+2+q.h*.78,-68+q.h*.06);cam.lookAt(-24,y+2,-82)
- $('#telemetry').innerHTML=`Altitude · ${q.h.toFixed(1)} m<br>Velocity · ${q.v.toFixed(1)} m/s<br>Thrust · ${q.thrust.toFixed(1)} N<br>Drag · ${Math.abs(q.drag).toFixed(1)} N`
- }
- if(run.kind===4){
- let b=run.ball
- $('.meter b').style.left=100*(b?b.power:meter(t))+'%'
- if(b){
- b.t+=dt
- court.ball.position.set(...shot(b.power,b.t));court.ball.rotation.x=b.t*8
- if(b.t>1.3){
- run.count++;run.points+=Number(made(b.power))
- $('#stats').textContent=(made(b.power)?'Swish!':'Miss')+' · '+run.points+' made in '+run.count+' shots'
- run.ball=null;$('#throw').disabled=false
- if(run.count===5)return result((run.points>=3?'Victory! ':'Keep practicing. ')+run.points+' of 5 baskets')
- }
- }else court.ball.position.set(0,1.54,5)
- court.cam.aspect=cam.aspect;court.cam.updateProjectionMatrix()
- renderer.render(court.scene,court.cam);return true
- }
- }
- return {tick,shoot,stop,get running(){return run},get frozen(){return run&&run.kind!==0}}
+const story = (i) =>
+  `<p>${games[i][2]} <a href="${wiki + games[i][3]}" target="_blank" rel="noopener">Source ↗</a></p>`
+export function gamesUI({ p, guide, scene, ground, sky, replay }) {
+  let run, court, crate, guards, rocket
+  const area = $('#activity')
+  function menu() {
+    stop()
+    modal(
+      'Campus games',
+      games
+        .map(
+          ([name, desc], i) =>
+            `<button class="game"><b>0${i + 1}</b><div>${name}<small>${desc}</small></div>${icon('arrow')}</button>`,
+        )
+        .join(''),
+      'games',
+    )
+    document
+      .querySelectorAll('.game')
+      .forEach(
+        (a, i) => (a.onclick = () => [hunt, score, stack, lab, basket][i]()),
+      )
+  }
+  $('#games').onclick = menu
+  function stop() {
+    if (!run) return
+    if (run.kind === 0) sky.set(...run.saved)
+    if (run.kind === 4) guide.go(10)
+    for (let g of [crate, ...(guards || []), rocket?.g])
+      if (g) g.visible = false
+    document.body.classList.remove('playing', 'arena')
+    area.innerHTML = ''
+    run = null
+  }
+  function result(message) {
+    const i = run.kind
+    stop()
+    modal(
+      games[i][0],
+      '<h3>' +
+        message +
+        '</h3><button class="primary" id="again">Play again</button><button id="more">Other games</button>',
+      'games',
+    )
+    $('#again').onclick = () => [hunt, score, stack, lab, basket][i]()
+    $('#more').onclick = menu
+  }
+  function intro(i, html, cta, onstart) {
+    modal(
+      games[i][0],
+      story(i) +
+        html +
+        '<button class="primary" id="start">' +
+        cta +
+        '</button>',
+      'games',
+    )
+    $('#start').onclick = () => {
+      replay.stop()
+      dialog.close()
+      run = { kind: i, t: 0 }
+      document.body.classList.add('playing')
+      onstart()
+      $('#end').onclick = stop
+    }
+  }
+  function panel(i, html) {
+    area.innerHTML = `<section><header><h3>${games[i][0]}</h3><button aria-label="End game" id="end">${icon('close')}</button></header>${html}</section>`
+  }
+  function score() {
+    let bits = [0, 0]
+    function paint() {
+      let [a, b] = scoreboard(...bits)
+      modal(
+        games[1][0],
+        story(1) +
+          `<div class="board">CALTECH ${a}<br>MIT ${b}</div><p>Target <b>CALTECH 38 MIT 9</b>. Connect weights in row A to set Caltech’s score. MIT gets each weight connected on exactly one row (XOR).</p>` +
+          bits
+            .map(
+              (v, j) =>
+                '<div class="bank">' +
+                (j ? 'B' : 'A') +
+                [32, 16, 8, 4, 2, 1]
+                  .map(
+                    (n) =>
+                      `<button data-row="${j}" data-n="${n}" class="${n & v ? 'selected' : ''}">${n}</button>`,
+                  )
+                  .join('') +
+                '</div>',
+            )
+            .join('') +
+          (wired(...bits)
+            ? '<button id="win" class="primary">Scoreboard rewired! · More games</button>'
+            : ''),
+        'games',
+      )
+      document.querySelectorAll('.bank button').forEach(
+        (el) =>
+          (el.onclick = () => {
+            bits[el.dataset.row] ^= +el.dataset.n
+            paint()
+          }),
+      )
+      if ($('#win')) $('#win').onclick = menu
+    }
+    paint()
+  }
+  function stack() {
+    let stage = 0,
+      a = puzzles[0].initial
+    function paint() {
+      const { house, goal, stop } = puzzles[stage]
+      const done = solved(stage, a)
+      modal(
+        'Ditch Day · ' + house,
+        story(2) +
+          '<small>Stack ' +
+          (stage + 1) +
+          ' of 3</small><p>' +
+          goal +
+          '</p><div class="bank">' +
+          a
+            .map(
+              (v) =>
+                '<button class="' +
+                (stage === 0 && v ? 'selected' : '') +
+                '">' +
+                (stage === 2 ? '↑→↓←'[v] : stage === 0 ? (v ? '●' : '○') : v) +
+                '</button>',
+            )
+            .join('') +
+          '</div><button id="next" class="primary">' +
+          (done
+            ? stage === 2
+              ? 'All houses unlocked! · More games'
+              : 'Unlocked · Next house'
+            : 'Reset stack') +
+          '</button>',
+        'games',
+      )
+      document.querySelectorAll('.bank button').forEach(
+        (el, i) =>
+          (el.onclick = () => {
+            a = press(stage, a, i)
+            paint()
+          }),
+      )
+      $('#next').onclick = () => {
+        if (done) stage++
+        if (stage === 3) return menu()
+        a = puzzles[stage].initial
+        guide.go(puzzles[stage].stop)
+        paint()
+      }
+    }
+    guide.go(11)
+    paint()
+  }
+  function hunt() {
+    intro(
+      0,
+      '<p>Search east along Olive Walk for the red cart. Walk close to collect it, then roll it east to Fleming at 177 m east of campus center. Avoid red patrol rings. You have two simulated hours at 60× speed.</p>',
+      'Begin search',
+      () => {
+        guide.go(4)
+        Object.assign(p, { x: 35, z: 93, yaw: Math.PI / 2, pitch: 0 })
+        let dawn = sunrise(sky.get()[0])
+        Object.assign(run, {
+          spot: Math.floor(Math.random() * 3),
+          saved: sky.get(),
+          dawn,
+        })
+        sky.set(dawn - 7200000, 60)
+        crate ??= cart(scene)
+        guards ??= [0, 1, 2].map(() => patrol(scene))
+        for (let g of [crate, ...guards]) g.visible = true
+        panel(0, '<p id="mission"></p>Sunrise · ' + clock(dawn) + ' · 60×')
+      },
+    )
+  }
+  function lab() {
+    let fields = [
+      ['Propellant', 'Puff', 'Pulse', 'Flash'],
+      ['Fins', 'None', 'Compact', 'Wide'],
+      ['Nozzle', 'A', 'B', 'C'],
+    ]
+    intro(
+      3,
+      '<p>Beat 120 m with fictional presets. Watch thrust, air resistance and stability change the flight.</p>' +
+        fields
+          .map(
+            ([label, ...items]) =>
+              '<label class="row">' +
+              label +
+              '<select>' +
+              items.map((x) => '<option>' + x + '</option>').join('') +
+              '</select></label>',
+          )
+          .join(''),
+      'Launch',
+      () => {
+        run.sim = launch(
+          ...[...document.querySelectorAll('dialog select')].map(
+            (s) => s.selectedIndex,
+          ),
+        )
+        rocket ??= craft(scene)
+        rocket.g.visible = true
+        document.body.classList.add('arena')
+        panel(3, '<p id="telemetry"></p>')
+      },
+    )
+  }
+  function basket() {
+    intro(
+      4,
+      '<p>Release a free throw when the moving marker enters the orange zone. Make three of five shots to win.</p>',
+      'Enter Braun Gym',
+      () => {
+        court ??= gym()
+        guide.go(10)
+        document.body.classList.add('arena')
+        Object.assign(run, { count: 0, points: 0 })
+        panel(
+          4,
+          '<div id="stats">0 / 5 shots</div><div class="meter"><b></b></div><button class="primary wide" id="throw">Shoot · Space</button>',
+        )
+        $('#throw').onclick = shoot
+      },
+    )
+  }
+  function shoot() {
+    if (run?.kind === 4 && !run.ball) {
+      run.ball = { power: meter(run.t), t: 0 }
+      $('#throw').disabled = true
+    }
+  }
+  function tick(dt, cam, renderer) {
+    if (!run) return
+    const t = (run.t += dt)
+    if (run.kind === 0) {
+      const a = relay(
+        { ...run, elapsed: t, until: run.dawn - sky.get()[0] },
+        p.x,
+        p.z,
+      )
+      if (a.result) return result(a.result)
+      Object.assign(run, a)
+      let [x, z] = a.carrying
+        ? [p.x + Math.sin(p.yaw) * 2.6, p.z - Math.cos(p.yaw) * 2.6]
+        : spots[run.spot]
+      crate.position.set(x, ground(x, z), z)
+      crate.children.at(-1).visible = !a.carrying
+      patrols(t).forEach(([x, z], i) =>
+        guards[i].position.set(x, ground(x, z), z),
+      )
+      $('#mission').textContent =
+        (a.carrying
+          ? 'Rolling east to Fleming'
+          : a.signal + ' · Find the cart') +
+        ' · ' +
+        Math.round(a.d) +
+        ' m'
+    }
+    if (run.kind === 3) {
+      let { track, peak } = run.sim,
+        q = track[Math.floor(t * 100)]
+      if (!q)
+        return result(
+          (peak >= 120 ? 'Target reached! ' : 'Try another preset. ') +
+            'Peak ' +
+            peak.toFixed(1) +
+            ' m',
+        )
+      let y = ground(-24, -82) + q.h
+      rocket.g.position.set(-24, y, -82)
+      rocket.g.rotation.z = q.lean
+      rocket.fire.visible = q.thrust > 0
+      cam.position.set(-24, ground(-24, -82) + 2 + q.h * 0.78, -68 + q.h * 0.06)
+      cam.lookAt(-24, y + 2, -82)
+      $('#telemetry').innerHTML =
+        `Altitude · ${q.h.toFixed(1)} m<br>Velocity · ${q.v.toFixed(1)} m/s<br>Thrust · ${q.thrust.toFixed(1)} N<br>Drag · ${Math.abs(q.drag).toFixed(1)} N`
+    }
+    if (run.kind === 4) {
+      let b = run.ball
+      $('.meter b').style.left = 100 * (b ? b.power : meter(t)) + '%'
+      if (b) {
+        b.t += dt
+        court.ball.position.set(...shot(b.power, b.t))
+        court.ball.rotation.x = b.t * 8
+        if (b.t > 1.3) {
+          run.count++
+          run.points += Number(made(b.power))
+          $('#stats').textContent =
+            (made(b.power) ? 'Swish!' : 'Miss') +
+            ' · ' +
+            run.points +
+            ' made in ' +
+            run.count +
+            ' shots'
+          run.ball = null
+          $('#throw').disabled = false
+          if (run.count === 5)
+            return result(
+              (run.points >= 3 ? 'Victory! ' : 'Keep practicing. ') +
+                run.points +
+                ' of 5 baskets',
+            )
+        }
+      } else court.ball.position.set(0, 1.54, 5)
+      court.cam.aspect = cam.aspect
+      court.cam.updateProjectionMatrix()
+      renderer.render(court.scene, court.cam)
+      return true
+    }
+  }
+  return {
+    tick,
+    shoot,
+    stop,
+    get running() {
+      return run
+    },
+    get frozen() {
+      return run && run.kind !== 0
+    },
+  }
 }
