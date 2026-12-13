@@ -12,11 +12,17 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     o.code === '074' &&
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
-  const n = passage
-      ? len > 20
-        ? 21
-        : 5
-      : Math.max(1, Math.round(len / pitch)),
+  const browneWest =
+    o.code === '052' &&
+    Math.abs(pos(len / 2, 0, 0)[0] - 158.66) < 0.1 &&
+    len > 18
+  const n = browneWest
+      ? 5
+      : passage
+        ? len > 20
+          ? 21
+          : 5
+        : Math.max(1, Math.round(len / pitch)),
     w = len / n
   const floors = Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
@@ -222,7 +228,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
       const u = (k + 0.5) * w,
         door =
           j === 0 &&
-          k === Math.floor(n / 2) &&
+          (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
           n >= 4 &&
           ![
             '014',

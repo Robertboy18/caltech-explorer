@@ -682,6 +682,8 @@ function landscape(scene, data, ground) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
+  trees.push([150.4, 7.8, 3, 12.6])
+  disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.
   for (const side of [-1, 1])
     for (let i = 0; i < 11; i++) {

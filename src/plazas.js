@@ -12,8 +12,12 @@ const chairs = [
   [139.2, 10.7],
   [139.2, 15.2],
   [143.7, 18.5],
-  [155.9, 6.4],
-  [155.9, 14.7],
+  [143.7, 7.2],
+  [143.7, 10.7],
+  [154.95, 6.4],
+  [154.95, 10.55],
+  [154.95, 14.7],
+  [154.95, 18.2],
 ]
 const stone = '#d8c5a8',
   edge = '#f1e1c9',
@@ -33,6 +37,7 @@ export function plazaGrade(x, z, h) {
 }
 export function plazaBarrier(x, z, height, pad) {
   if (x < 135 || x > 160 || z < 0 || z > 26 || height > 1.15) return false
+  if ((x - 150.4) ** 2 + (z - 7.8) ** 2 < (0.46 + pad) ** 2) return true
   if (chairs.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
     return true
   return flights.some(
@@ -92,8 +97,8 @@ export function diningCourt(b, ground, sign) {
   const canopy = new T.ConeGeometry(1.64, 0.47, 8)
   for (const [x, z] of chairs) {
     const y = ground(x, z)
-    table(b, x, y, z, 4, z === 10.7)
-    if (z === 10.7 || z === 18.5) continue
+    table(b, x, y, z, 4, z === 10.7, true)
+    if (![6.2, 15.2, 6.4, 18.2].includes(z)) continue
     b.cyl(x, y + 1.34, z, 0.031, 2.69, iron)
     b.shape(
       canopy,

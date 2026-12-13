@@ -125,3 +125,10 @@ test('Browne stairs leave both approaches clear for walking and cycling', () => 
     }
   }
 })
+
+test('Browne has a clear aisle between the timber tables and glass doors', () => {
+  for (let z = 4; z < 22; z += 0.1)
+    expect(plazaBarrier(157.1, z, 0, 0.55)).toBe(false)
+  expect(plazaBarrier(150.4, 7.8, 0, 0.22)).toBe(true)
+  expect(plazaBarrier(154.95, 10.55, 0, 0.22)).toBe(true)
+})
