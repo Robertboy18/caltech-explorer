@@ -1,4 +1,5 @@
-import { mallGrade } from './mall'
+import { waterMotion } from './slosh'
+import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
@@ -104,7 +105,7 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
-    h = mallGrade(x, z, h)
+    h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
 }
@@ -145,13 +146,20 @@ export function pools(scene, b, ground, data) {
       shader: {
         ...shader,
         vertexShader:
-          'varying vec3 poolPoint;\n' +
+          'uniform vec4 slosh; uniform float pond; varying vec3 poolPoint; varying vec2 tilt;\n' +
           shader.vertexShader.replace(
             'vUv = textureMatrix',
-            'poolPoint=(modelMatrix*vec4(position,1.)).xyz; vUv = textureMatrix',
+            `poolPoint=(modelMatrix*vec4(position,1.)).xyz;
+            vec2 amp=mix(slosh.xy,slosh.zw,pond);
+            vec2 scale=mix(vec2(.05861,.20087),vec2(.392699),pond);
+            vec2 phase=(poolPoint.xz-mix(vec2(-38.9,92.25),vec2(8.,97.),pond))*scale;
+            tilt=scale*amp*cos(phase);
+            float rise=dot(amp,sin(phase));
+            poolPoint.y+=rise;
+            vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec3 poolPoint;uniform float useView, pond;\n' +
+          'varying vec2 tilt;varying vec3 poolPoint;uniform float useView, pond;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -163,7 +171,7 @@ export function pools(scene, b, ground, data) {
           vec2 wave=vec2(sin(24.*plane.y+11.*plane.x)+sin(13.*plane.x-7.*plane.y),cos(34.*plane.y+4.*plane.x)+sin(35.*plane.x+11.*plane.y));
           vec3 ray=normalize(cameraPosition-poolPoint);
           float f=pow(1.-max(ray.y,0.),3.);
-          vec4 base=texture2D(tDiffuse,p+wave*.00067+vec2(.002,.004)*ripple);
+          vec4 base=texture2D(tDiffuse,p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple);
           vec3 deep=mix(vec3(.012,.078,.077),vec3(.021,.042,.028),pond);
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
           vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
@@ -173,12 +181,20 @@ export function pools(scene, b, ground, data) {
             .replace('blendOverlay( base.rgb, color )', 'water'),
       },
     })
+    water.material.vertexShader = water.material.vertexShader.replace(
+      'modelViewMatrix * vec4( position, 1.0 )',
+      'modelViewMatrix * vec4( position + vec3(0.,0.,rise), 1.0 )',
+    )
     water.rotation.x = -Math.PI / 2
     water.position.set(x, y, z)
+    water.material.uniforms.slosh = waterMotion
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
     scene.add(water)
     const render = water.onBeforeRender
+    const lastView = new T.Matrix4(),
+      lastLens = new T.Matrix4()
+    let lastReflection = -Infinity
     reflections.push(water)
     water.onBeforeRender = function (renderer, scene, cam, ...rest) {
       if (reflecting) return
@@ -186,6 +202,16 @@ export function pools(scene, b, ground, data) {
       const enabled = renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
       this.material.uniforms.useView.value = enabled ? 1 : 0
       if (!enabled) return
+      const now = performance.now()
+      if (
+        now - lastReflection < 120 &&
+        lastView.equals(cam.matrixWorld) &&
+        lastLens.equals(cam.projectionMatrix)
+      )
+        return
+      lastView.copy(cam.matrixWorld)
+      lastLens.copy(cam.projectionMatrix)
+      lastReflection = now
       reflecting = true
       for (const other of reflections) other.visible = false
       try {
@@ -196,7 +222,7 @@ export function pools(scene, b, ground, data) {
       }
     }
   }
-  surface(new T.PlaneGeometry(53.6, 15.64), -38.9, level, 92.25, false)
+  surface(new T.PlaneGeometry(53.6, 15.64, 24, 12), -38.9, level, 92.25, false)
   const ring = pondRing(data)
   if (ring) {
     surface(pondGeometry(ring), 9, -0.52, 94, true)

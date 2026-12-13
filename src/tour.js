@@ -10,20 +10,23 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
     arrival = l
     dialog.close()
     setMode(0)
-    ;[p.x, p.z] = l.walk
+    ;[p.x, p.z] = i === 2 ? [7.7, 103.85] : l.walk
     p.pitch =
-      i === 1
-        ? 0.12
-        : i === 3
-          ? 0.276
-          : i === 10
-            ? 0.155
-            : i === 23
-              ? 0.065
-              : l.h > 6
-                ? 0.17
-                : -0.07
+      i === 2
+        ? -0.43
+        : i === 1
+          ? 0.12
+          : i === 3
+            ? 0.276
+            : i === 10
+              ? 0.155
+              : i === 23
+                ? 0.065
+                : l.h > 6
+                  ? 0.17
+                  : -0.07
     const target = {
+      2: [8, 99],
       10: [-185.22, 407],
       26: [-168.7, 415.4],
       47: [-332.2, -239],
@@ -82,8 +85,26 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
   function openMap(group) {
     atlas(all, go, drawMap, p, group)
   }
-  let last
+  let last, previousView
   function tick(cam, labels, mode, hide) {
+    const view = [
+      p.x,
+      p.z,
+      p.yaw,
+      p.pitch,
+      p.alt,
+      cam.position.x,
+      cam.position.y,
+      cam.position.z,
+      labels,
+      mode,
+      hide,
+      arrival?.name,
+      innerWidth,
+      innerHeight,
+    ].join('/')
+    if (view === previousView) return
+    previousView = view
     cam.updateMatrixWorld()
     let boxes = [],
       closest = Infinity,
@@ -181,6 +202,8 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
           ' ↗</a> · '
         : ''
       const related = {
+        'north-field': ['north-field-air', 'See both pitches'],
+        mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'South entrance'],
         bechtel: ['bechtel-study', 'Visit courtyard study tables'],
         jorgensen: ['resnick', 'Visit Resnick Sustainability Center'],

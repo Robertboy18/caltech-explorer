@@ -1,3 +1,4 @@
+import { fields } from './fields'
 import * as T from 'three'
 import { courts, fences, sites } from './tennis'
 
@@ -179,6 +180,7 @@ export function tennis(scene, b, ground) {
       }
     }
   }
+  fields(b, ground, panel)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
   const ctx = canvas.getContext('2d')

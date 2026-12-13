@@ -971,3 +971,31 @@ dialog:has(#directory) {
   letter-spacing: 1px;
   margin: 5px 0 8px;
 }
+#hud #talk {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 112px;
+  padding: 12px 18px;
+  white-space: nowrap;
+}
+#hud #talk[hidden] {
+  display: none;
+}
+#hud:has(#interact:not([hidden])) #talk {
+  bottom: 174px;
+}
+dialog:has(#reply) .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  #hud #talk {
+    bottom: 152px;
+  }
+  #hud:has(#interact:not([hidden])) #talk {
+    bottom: 208px;
+  }
+  #hud:has(#talk:not([hidden])) #card {
+    display: none;
+  }
+}

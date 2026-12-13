@@ -58,3 +58,48 @@ export function ranges(scene) {
     for (const change of changes) change(eye, low)
   }
 }
+
+// Tile existing triangles, sharing all vertex attributes. The camera and
+// shadow frusta can reject whole tiles without simplifying the surface.
+export function tileMesh(scene, mesh, size) {
+  const g = mesh.geometry,
+    p = g.attributes.position.array,
+    index = g.index?.array
+  const bins = new Map()
+  for (let i = 0; i < (index?.length ?? p.length / 3); i += 3) {
+    const a = index ? index[i] : i,
+      b = index ? index[i + 1] : i + 1,
+      c = index ? index[i + 2] : i + 2
+    const key =
+      Math.floor(p[3 * a] / size) * 1000 + Math.floor(p[3 * a + 2] / size)
+    let bin = bins.get(key)
+    if (!bin) {
+      bin = { indices: [], bounds: new T.Box3() }
+      bins.set(key, bin)
+    }
+    bin.indices.push(a, b, c)
+    const { min, max } = bin.bounds
+    for (let j = i; j < i + 3; j++) {
+      const k = 3 * (index ? index[j] : j)
+      min.x = Math.min(min.x, p[k])
+      min.y = Math.min(min.y, p[k + 1])
+      min.z = Math.min(min.z, p[k + 2])
+      max.x = Math.max(max.x, p[k])
+      max.y = Math.max(max.y, p[k + 1])
+      max.z = Math.max(max.z, p[k + 2])
+    }
+  }
+  for (const { indices, bounds } of bins.values()) {
+    const tile = new T.BufferGeometry()
+    for (const [name, attr] of Object.entries(g.attributes))
+      tile.setAttribute(name, attr)
+    tile.setIndex(indices)
+    tile.boundingBox = bounds
+    tile.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
+    const m = new T.Mesh(tile, mesh.material)
+    m.receiveShadow = mesh.receiveShadow
+    m.castShadow = mesh.castShadow
+    m.matrixAutoUpdate = false
+    scene.add(m)
+  }
+}

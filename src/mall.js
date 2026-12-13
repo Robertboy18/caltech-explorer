@@ -92,3 +92,47 @@ export function mallArcade(b) {
   box(0, 5, 0, 28.6, 0.31, 2.32, stone)
   box(0, 5.2, 0, 28.7, 0.16, 2.64, cap)
 }
+
+// Resolve the low court, the crosswalk at the lily ponds and the climb
+// to the auditorium separately. Only the stair runs use a smooth bike grade.
+export function northGrade(x, z, h) {
+  if (z > 26 || z < -130 || x < -46 || x > 2) return h
+  const mix = Math.min(
+    1,
+    (26 - z) / 12,
+    (x + 46) / 6,
+    (2 - x) / 6,
+    (z + 130) / 4,
+  )
+  const clamp = (t) => Math.min(1, Math.max(0, t))
+  const bank = clamp((Math.abs(x + 22) - 12.4) / 4)
+  const lawn =
+    0.32 +
+    0.35 * clamp((-z - 13) / 6) +
+    0.69 * clamp((-z - 28) / 3.6) +
+    1.28 * clamp((-z - 32) / 98)
+  const target = lawn + bank * clamp((-z - 32) / 10) * Math.max(0, 2.35 - lawn)
+  return h + mix * (target - h)
+}
+export function northSteps(b, ground) {
+  for (const [start, n, depth] of [
+    [-13, 3, 2],
+    [-28, 5, 0.72],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const z = start - (i + 0.5) * depth
+      const y = ground(-22, z - depth / 2)
+      b.box(-22, y - 0.116, z, 30, 0.3, depth + 0.01, '#dfcfba')
+      b.box(-22, y - 0.006, z + depth / 2, 30, 0.07, 0.045, '#ac9378')
+    }
+  }
+  for (const s of [-1, 1]) {
+    const x = -22 + s * 15.25
+    for (let i = 0; i < 18; i++) {
+      const z = -33 - 2 * i
+      const top = ground(x, z) + 0.32
+      b.box(x, top - 0.39, z, 0.52, 0.78, 2.01, '#bcaa91')
+      b.box(x, top, z, 0.62, 0.1, 2.01, '#efdfc7')
+    }
+  }
+}

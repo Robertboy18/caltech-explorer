@@ -1,5 +1,5 @@
 import { gymRoof, brownFront } from './aquatics'
-import { district, clipped } from './distance'
+import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { grain } from './grain'
 import { equipment, parapet } from './roofs'
@@ -25,7 +25,7 @@ import { landmark, details } from './campus'
 import * as T from 'three'
 import { plantingMask } from './planting'
 import { parkCars } from './motorcourt'
-import { bounds, occupied } from './geo'
+import { bounds, buildingIndex } from './geo'
 const tau = Math.PI * 2,
   S = Math.sin,
   C = Math.cos
@@ -62,9 +62,7 @@ architecture.onBeforeCompile = (shader) => {
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
   ball = new T.IcosahedronGeometry(1)
-const tm = new T.Matrix4(),
-  obj = new T.Object3D(),
-  v = new T.Vector3(),
+const obj = new T.Object3D(),
   col = new T.Color()
 // Most vertices share one of a few hundred finishes. Converting CSS colours
 // to linear RGB once saves millions of repeated conversions on the first load.
@@ -80,30 +78,60 @@ function finish(c) {
   return f
 }
 class Batch {
-  p = []
-  c = []
+  count = 0
   lamps = []
-  panes = []
+  p = new Float32Array(3072)
+  c = new Float32Array(3072)
+  panes = new Uint8Array(1024)
+  reserve(n) {
+    if (this.count + n <= this.panes.length) return
+    const size = Math.max(this.count + n, this.panes.length * 2)
+    for (const key of ['p', 'c', 'panes']) {
+      const next =
+        key === 'panes' ? new Uint8Array(size) : new Float32Array(size * 3)
+      next.set(this[key])
+      this[key] = next
+    }
+  }
   vertex(x, y, z, c, m = 1) {
-    const { color: col, pane } = finish(c)
-    this.panes.push(pane)
-    this.p.push(x, y, z)
-    this.c.push(col.r * m, col.g * m, col.b * m)
+    const { color, pane } = finish(c)
+    this.reserve(1)
+    let j = this.count * 3
+    this.panes[this.count++] = pane
+    this.p[j] = x
+    this.p[j + 1] = y
+    this.p[j + 2] = z
+    this.c[j] = color.r * m
+    this.c[j + 1] = color.g * m
+    this.c[j + 2] = color.b * m
   }
   shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0) {
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)
     obj.rotation.set(rx, ry, rz, 'YXZ')
     obj.updateMatrix()
-    tm.copy(obj.matrix)
-    const a = g.attributes.position
+    const e = obj.matrix.elements,
+      a = g.attributes.position.array,
+      index = g.index?.array
     const { color, pane } = finish(c)
-    for (let i = 0; i < (g.index?.count || a.count); i++) {
-      v.fromBufferAttribute(a, g.index ? g.index.getX(i) : i).applyMatrix4(tm)
-      this.panes.push(pane)
-      this.p.push(v.x, v.y, v.z)
-      this.c.push(color.r, color.g, color.b)
+    const n = index?.length ?? a.length / 3
+    this.reserve(n)
+    this.panes.fill(pane, this.count, this.count + n)
+    const pos = this.p,
+      rgb = this.c
+    for (let i = 0, j = this.count * 3; i < n; i++, j += 3) {
+      const k = 3 * (index ? index[i] : i),
+        u = a[k],
+        v = a[k + 1],
+        r = a[k + 2]
+      pos[j] = e[0] * u + e[4] * v + e[8] * r + x
+      pos[j + 1] = e[1] * u + e[5] * v + e[9] * r + y
+      pos[j + 2] = e[2] * u + e[6] * v + e[10] * r + z
+      rgb[j] = color.r
+      rgb[j + 1] = color.g
+      rgb[j + 2] = color.b
     }
+    this.count += n
   }
   box(...a) {
     this.shape(cube, ...a)
@@ -116,7 +144,7 @@ class Batch {
       ['#466875', '#4e7783', '#415c6b', '#527483'].includes(t) &&
       Math.sin(a[0] * 4.2 + a[1] * 13 + a[2] * 9) > 0.13
     )
-      this.lamps.push(this.p.length / 3)
+      this.lamps.push(this.count)
     for (const p of [a, b, c, a, c, d])
       this.vertex(...p, t, p === a || p === b ? m : 1)
   }
@@ -125,12 +153,15 @@ class Batch {
     for (let k of ['p', 'c'])
       g.setAttribute(
         k == 'p' ? 'position' : 'color',
-        new T.Float32BufferAttribute(this[k], 3),
+        new T.BufferAttribute(this[k].subarray(0, this.count * 3), 3),
       )
     if (lit) {
-      let a = new Float32Array(this.p.length / 3)
+      let a = new Float32Array(this.count)
       for (let i of this.lamps) a.fill(0.84, i, i + 6)
-      g.setAttribute('glazing', new T.Uint8BufferAttribute(this.panes, 1))
+      g.setAttribute(
+        'glazing',
+        new T.BufferAttribute(this.panes.subarray(0, this.count), 1),
+      )
       g.setAttribute('lamp', new T.BufferAttribute(a, 1))
     }
     g.computeVertexNormals()
@@ -308,6 +339,7 @@ function structure(b, o, ground, glass) {
   if (core && !terra) equipment(b, o)
 }
 function landscape(scene, data, ground) {
+  const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 4096
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -527,7 +559,7 @@ function landscape(scene, data, ground) {
       (x > -124 && x < -78 && z > -28 && z < -8) ||
       (x > 106 && x < 151 && z > 5 && z < 55) ||
       (x > 154 && x < 199 && z > -30 && z < 0) ||
-      occupied(data.buildings, x, z) ||
+      buildingAt(x, z) ||
       (Math.abs(x + 22) < 20 && z < 0 && z > -195) ||
       (z > 78 && z < 105 && x > -100 && x < 297) ||
       (z > 260 && x > -205 && x < 20)
@@ -625,8 +657,7 @@ function landscape(scene, data, ground) {
   for (const side of [-1, 1]) {
     for (let z = -140; z <= 55; z += 12) {
       const x = -22 + side * 15.6 + S(z) * 1.4
-      if (!occupied(data.buildings, x, z) && z > -28)
-        plant(x, z, 0, 10 + S(z) * 2)
+      if (!buildingAt(x, z) && z > -28) plant(x, z, 0, 10 + S(z) * 2)
     }
     for (let x = -93; x < 23; x += 13)
       plant(x, 92 + side * 16, 3, 9 + C(x) * 2.1)
@@ -659,7 +690,7 @@ function landscape(scene, data, ground) {
   parkCars(scene, Batch, g)
   const m = new T.Mesh(g, soil(texture))
   m.receiveShadow = true
-  scene.add(m)
+  tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
@@ -749,7 +780,7 @@ export function build(scene, data, terrain, points, wet) {
     if (o.code === '018') equipment(b, o)
   }
   for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), mat))
-  if (glass.p.length) {
+  if (glass.count) {
     const panels = glass.mesh(true)
     panels.material = architecture.clone()
     panels.material.onBeforeCompile = architecture.onBeforeCompile
@@ -779,7 +810,7 @@ export function build(scene, data, terrain, points, wet) {
       decor.cyl(x + 3, y + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
-  scene.add(decor.mesh(true))
+  tileMesh(scene, decor.mesh(true), 135)
   return ground
 }
 export function mountains(scene, { far }) {

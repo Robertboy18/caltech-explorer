@@ -121,10 +121,12 @@ export function rockGarden(b, ring, ground) {
   }
   // Basking turtles, their shells, marginal scutes, limbs and heads.
   for (const [x, z, a] of [
-    [6.8, 101.52, 0.45],
-    [7.4, 101.71, 2.1],
-    [11.1, 94.7, 1.3],
-    [12.37, 98, 3.8],
+    [7.3, 100.61, 0.45],
+    [8.35, 100.79, 2.1],
+    [10.95, 94.7, 1.3],
+    [11.64, 98, 3.8],
+    [20.3, 76.98, 1.2],
+    [23.1, 86.1, 2.7],
   ]) {
     const y = pondLevel(x)
     b.shape(shapes[2], x, y + 0.035, z, 0.61, 0.226, 0.48, '#605848')

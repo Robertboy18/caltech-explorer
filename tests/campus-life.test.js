@@ -1,0 +1,109 @@
+import { expect, test } from 'vitest'
+import * as T from 'three'
+import { goals, fieldBarrier } from '../src/fields'
+import { swims, turtles } from '../src/turtles'
+import { pondRing } from '../src/garden'
+import { inside } from '../src/geo'
+import { response } from '../src/slosh'
+import { northGrade } from '../src/mall'
+import { schedule, student } from '../src/students'
+import { tileMesh } from '../src/distance'
+import data from '../public/data/campus.json'
+import rows from '../public/data/hm.json'
+
+test('goals have open fronts and solid rear nets, fences have walkable gates', () => {
+  expect(goals.length).toBe(6)
+  for (const { a, b, c, d } of goals) {
+    expect(fieldBarrier((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)).toBe(false)
+    expect(fieldBarrier((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)).toBe(true)
+  }
+  for (const z of [306, 361]) expect(fieldBarrier(-59, z, 0, 0.64)).toBe(false)
+  expect(fieldBarrier(-59, 320)).toBe(true)
+  expect(fieldBarrier(-59, 320, 7)).toBe(false)
+  expect(fieldBarrier(-133, 392, 0, 0.64)).toBe(false)
+})
+test('the mall climbs through the terraces toward the auditorium', () => {
+  const levels = [5, -14, -20, -28, -32, -80, -120].map((z) =>
+    northGrade(-22, z, 0),
+  )
+  expect(levels).toEqual([...levels].sort((a, b) => a - b))
+  expect(levels.at(-1) - levels[0]).toBeGreaterThan(2)
+})
+test('all swimming loops stay in the pond and cull outside the garden', () => {
+  const ring = pondRing(data)
+  for (const [x, z, w, h] of swims)
+    for (let i = 0; i < 128; i++) {
+      const a = (i * Math.PI) / 64
+      expect(inside(ring, x + w * Math.cos(a), z + h * Math.sin(a))).toBe(true)
+    }
+  const scene = new T.Scene(),
+    swim = turtles(scene)
+  expect(swim(0, { x: 8, z: 104 })).toBe(true)
+  expect(swim(1, { x: -130, z: 380 })).toBe(false)
+})
+test('recorded acceleration excites a bounded response and a free wave decays', () => {
+  const y = response(rows, 50, 8, 8, 0.8)
+  const peak = Math.max(...y.flat().map(Math.abs))
+  expect(peak).toBeGreaterThan(0)
+  expect(Number.isFinite(peak)).toBe(true)
+  const decay = response(
+    Array.from({ length: 2000 }, (_, i) => [0, 0, 0, i === 0 ? 1 : 0, 0]),
+    50,
+    8,
+    8,
+    0.8,
+  )
+  expect(decay.every(([, z]) => z === 0)).toBe(true)
+  expect(Math.max(...decay.slice(-200).map(([x]) => Math.abs(x)))).toBeLessThan(
+    0.001,
+  )
+})
+test('student names are stable across time slots', () => {
+  expect(
+    new Set(Array.from({ length: 80 }, (_, i) => student(i).name)).size,
+  ).toBe(80)
+  expect([9, 14, 18, 23, 2].map(schedule)).toEqual([0, 1, 2, 3, 3])
+})
+test('spatial tiles preserve every index and share the original vertex buffers', () => {
+  const scene = new T.Scene(),
+    geo = new T.PlaneGeometry(80, 80, 10, 10)
+  tileMesh(scene, new T.Mesh(geo), 10)
+  expect(scene.children.length).toBeGreaterThan(1)
+  expect(scene.children.reduce((s, m) => s + m.geometry.index.count, 0)).toBe(
+    geo.index.count,
+  )
+  for (const m of scene.children)
+    expect(m.geometry.attributes.position).toBe(geo.attributes.position)
+})
+import { packHeights, unpackHeights } from '../src/heights'
+import { readFileSync } from 'node:fs'
+test('the full terrain round trips to the centimetre', () => {
+  const bytes = readFileSync('public/data/relief.bin')
+  const levels = new Int16Array(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.length / 2,
+  )
+  expect(
+    Buffer.from(unpackHeights(packHeights(levels)).buffer).equals(bytes),
+  ).toBe(true)
+})
+import { bounds, buildingIndex, occupied } from '../src/geo'
+test('indexed collisions match the footprint scan at every campus building', () => {
+  const buildings = data.buildings.map((b) => ({
+    ...b,
+    bounds: bounds(b.p),
+    base: 0,
+    top: b.h,
+  }))
+  const lookup = buildingIndex(buildings)
+  for (const b of buildings) {
+    const [a, c, r, d] = b.bounds
+    for (const [x, z] of [
+      [a, c],
+      [(a + r) / 2, (c + d) / 2],
+      [r, d],
+    ])
+      expect(lookup(x, z)).toBe(occupied(buildings, x, z))
+  }
+})

@@ -1,3 +1,4 @@
+import { pitches } from './fields'
 import { pave } from './parking'
 import { paintTennis } from './tennis'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
@@ -102,13 +103,16 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#78a14e'
   c.fill()
   function pitch(x, z, angle) {
+    c.strokeStyle = '#fffdf0'
+    c.lineWidth = 0.26
     c.save()
     c.translate(x, z)
     c.rotate(angle)
-    for (let i = -5; i < 5; i++) {
-      c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
-      c.fillRect(i * 10, -30, 10, 60)
-    }
+    if (x !== -164)
+      for (let i = -5; i < 5; i++) {
+        c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
+        c.fillRect(i * 10, -30, 10, 60)
+      }
     c.strokeRect(-50, -30, 100, 60)
     c.strokeRect(-50, -30, 50, 60)
     c.beginPath()
@@ -120,8 +124,6 @@ export function surfaces(c, data, atlas = false) {
     }
     c.restore()
   }
-  pitch(-117, 507, 0)
-  pitch(-92, 327, Math.PI / 2)
   c.save()
   c.translate(-186, 374)
   c.rotate(-Math.PI / 4)
@@ -135,5 +137,6 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(2, -25, 23, 23)
   c.strokeRect(0, -27, 27, 27)
   c.restore()
+  for (const args of pitches) pitch(...args)
   c.restore()
 }

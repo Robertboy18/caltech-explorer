@@ -1,3 +1,7 @@
+import { loadHeights } from './heights'
+import { chat } from './students'
+import { turtles } from './turtles'
+import { fieldBarrier } from './fields'
 import { walkers } from './walkers'
 import { mallBarrier } from './mall'
 import { deckBarrier } from './aquatics'
@@ -17,7 +21,7 @@ import * as T from 'three'
 import { atmosphere } from './sky'
 import { clock, afternoon, solar } from './astro'
 import { build, mountains, nightLight } from './build'
-import { move, occupied } from './geo'
+import { move, buildingIndex } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
@@ -26,11 +30,11 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
-  fetch('./data/relief.bin').then((r) => r.arrayBuffer()),
+  loadHeights(),
   load('landmarks'),
   load('events'),
 ])
-terrain.relief = new Int16Array(relief)
+terrain.relief = relief
 const canvas = $('#world')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
 const expose = photographicLight(renderer)
@@ -58,6 +62,8 @@ scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
 const ground = build(scene, data, terrain, points, wet)
+const buildingAt = buildingIndex(data.buildings)
+const swim = turtles(scene)
 const updateWalkers = walkers(scene, data, ground, wet)
 mountains(scene, terrain)
 const cull = ranges(scene)
@@ -107,18 +113,19 @@ const blocked = (x, z, y) => {
     z < -575 ||
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
+    fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
     parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
     tennisBarrier(x, z, height) ||
-    occupied(data.buildings, x, z, y) ||
+    buildingAt(x, z, y) ||
     (y === undefined &&
       [
         [1, 0],
         [-1, 0],
         [0, 1],
         [0, -1],
-      ].some(([a, b]) => occupied(data.buildings, x + a * 0.82, z + b * 0.82)))
+      ].some(([a, b]) => buildingAt(x + a * 0.82, z + b * 0.82)))
   )
 }
 function setMode(m) {
@@ -169,6 +176,7 @@ function help() {
         ['Bike · pedal / steer', 'W S / A D'],
         ['Bike · orbit camera', 'Drag'],
         ['Enter gym / play nearby game', 'E'],
+        ['Talk to a student nearby', 'T'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
@@ -219,7 +227,7 @@ function credits() {
  <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
  <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
- <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Stylized simulation. Some heights and locations are approximate.</p>`,
+ <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Unofficial student-built simulation. Some heights and locations are approximate.</p>`,
   )
 }
 function time() {
@@ -280,6 +288,24 @@ const games = gamesUI({
     },
   },
 })
+const talk = document.createElement('button')
+talk.className = 'glass'
+talk.id = 'talk'
+talk.hidden = true
+$('#hud').append(talk)
+let nearby,
+  lastUpdate = -Infinity,
+  animate = false,
+  minute,
+  hour
+const localHour = new Intl.DateTimeFormat('en-US', {
+  hourCycle: 'h23',
+  hour: 'numeric',
+  timeZone: 'America/Los_Angeles',
+})
+talk.onclick = () => {
+  if (nearby) chat(nearby, modal)
+}
 soundtrack($('#music'))
 document
   .querySelectorAll('.mode')
@@ -335,6 +361,7 @@ onkeydown = (e) => {
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
+  if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyE') rooms.interact()
   if (e.code === 'Escape' && rooms.inside) return rooms.leave()
   if (e.code === 'KeyM') mini()
@@ -390,6 +417,7 @@ let last = performance.now(),
   hoverAfter = 0,
   paintedAt = 0
 const axis = (a, b) => +!!keys[a] - !!keys[b]
+let mapX, mapZ, mapYaw
 function frame(now) {
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
@@ -432,7 +460,7 @@ function frame(now) {
         blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
       mode !== 2,
     )
-  let under = occupied(data.buildings, p.x, p.z)
+  let under = mode === 1 && buildingAt(p.x, p.z)
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
   cam.position.set(p.x, ground(p.x, p.z) + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
@@ -443,7 +471,19 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo)
-  updateWalkers(now, cam.position, low)
+  if (minute !== Math.floor(ms / 60000)) {
+    minute = Math.floor(ms / 60000)
+    hour = Number(localHour.format(ms))
+    lastUpdate = -Infinity
+  }
+  if (now - lastUpdate >= 50 || f || s) {
+    const state = updateWalkers(now, cam.position, low, hour, p, talk)
+    nearby =
+      mode === 1 || rooms.inside || games.running || photo ? null : state.friend
+    if (!nearby) talk.hidden = true
+    animate = swim(now, cam.position) || state.active
+    lastUpdate = now
+  }
   if (
     customs.active &&
     (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
@@ -463,7 +503,12 @@ function frame(now) {
     'translateX(' +
     -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
     'px)'
-  map($('#mini canvas'), p, 128)
+  if (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw) {
+    map($('#mini canvas'), p, 128)
+    mapX = p.x
+    mapZ = p.z
+    mapYaw = p.yaw
+  }
   replay.tick(cam, delta)
   rooms.update(games, mode, !!(f || s))
   guide.tick(cam, labels, mode, !!games.running || rooms.inside)
@@ -494,6 +539,11 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (animate &&
+      mode !== 1 &&
+      !photo &&
+      now - paintedAt >= 80 &&
+      delta < 0.09) ||
     games.running ||
     Math.abs(bank) > 0.002 ||
     (mode === 1 &&
@@ -527,6 +577,8 @@ function visitLink() {
     '#catalina-air': [-432, -179, 1.41, 78, -0.675],
     '#parking': [-78, -252, 1.51, 40, -0.64],
     '#pools-air': [-171.6, 429, 1.57, 11.8, -0.42],
+    '#mall-steps': [-22, 2, 0, 3, -0.09],
+    '#north-field-air': [-131, 402, 0, 68, -0.74],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],
   }[location.hash]
   const ride = location.hash === '#bike'

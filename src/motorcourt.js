@@ -179,6 +179,35 @@ export function parkCars(scene, Batch, terrain) {
   const p = terrain.getAttribute('position'),
     index = terrain.index.array
   const stride = terrain.parameters.widthSegments + 1
+  // Terrain is a rectilinear grid. Look up the supporting cell instead
+  // of raycasting every wheel against the whole parking lot.
+  const xs = Array.from({ length: stride }, (_, i) => p.getX(i))
+  const zs = Array.from(
+    { length: terrain.parameters.heightSegments + 1 },
+    (_, i) => p.getZ(i * stride),
+  )
+  function cell(axis, v) {
+    let lo = 0,
+      hi = axis.length - 1
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1
+      if (axis[mid] <= v) lo = mid
+      else hi = mid
+    }
+    return lo
+  }
+  function elevation(x, z) {
+    const i = cell(xs, x),
+      j = cell(zs, z),
+      k = i + j * stride
+    const u = (x - xs[i]) / (xs[i + 1] - xs[i]),
+      v = (z - zs[j]) / (zs[j + 1] - zs[j])
+    return u + v <= 1
+      ? p.getY(k) * (1 - u - v) + p.getY(k + 1) * u + p.getY(k + stride) * v
+      : p.getY(k + stride + 1) * (u + v - 1) +
+          p.getY(k + stride) * (1 - u) +
+          p.getY(k + 1) * (1 - v)
+  }
   for (const {
     rect: [l, t, r, b],
     bays,
@@ -222,28 +251,18 @@ export function parkCars(scene, Batch, terrain) {
       ctx.restore()
     }
     const pos = [],
-      uv = [],
-      triangles = []
-    for (let i = 0; i < index.length; i += 6) {
-      const a = index[i]
-      if (
-        p.getX(a) > r + 2 ||
-        p.getX(a + 1) < l - 2 ||
-        p.getZ(a) > b + 2 ||
-        p.getZ(a + stride) < t - 2
-      )
-        continue
-      for (let j = i; j < i + 6; j++) {
-        const v = new T.Vector3().fromBufferAttribute(p, index[j])
-        pos.push(v.x, v.y, v.z)
-        uv.push((v.x - l + 2) / w, 1 - (v.z - t + 2) / d)
-        if (j % 3 === 2) {
-          const a = new T.Vector3().fromBufferAttribute(p, index[j - 2]),
-            b = new T.Vector3().fromBufferAttribute(p, index[j - 1])
-          triangles.push(new T.Triangle(a, b, v))
+      uv = []
+    const iEnd = cell(xs, r + 2),
+      jEnd = cell(zs, b + 2)
+    for (let j = cell(zs, t - 2); j <= jEnd; j++)
+      for (let i = cell(xs, l - 2); i <= iEnd; i++) {
+        const start = 6 * (j * (stride - 1) + i)
+        for (let k = start; k < start + 6; k++) {
+          const v = index[k]
+          pos.push(p.getX(v), p.getY(v), p.getZ(v))
+          uv.push((p.getX(v) - l + 2) / w, 1 - (p.getZ(v) - t + 2) / d)
         }
       }
-    }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -263,14 +282,6 @@ export function parkCars(scene, Batch, terrain) {
     const decal = new T.Mesh(g, m)
     decal.receiveShadow = true
     scene.add(decal)
-    const down = new T.Vector3(0, -1, 0),
-      hit = new T.Vector3()
-    function elevation(x, z) {
-      const ray = new T.Ray(new T.Vector3(x, 50, z), down)
-      for (const tr of triangles)
-        if (ray.intersectTriangle(tr.a, tr.b, tr.c, false, hit)) return hit.y
-      throw new Error('Missing car surface')
-    }
     for (const { x, z, angle, paint, model } of cars) {
       const C = Math.cos(angle),
         S = Math.sin(angle)

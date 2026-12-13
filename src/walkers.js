@@ -1,3 +1,5 @@
+import { student, schedule, haunt } from './students'
+import { fieldBarrier } from './fields'
 import * as T from 'three'
 import { occupied } from './geo'
 import { parkingBarrier } from './parking'
@@ -9,6 +11,7 @@ import { mallBarrier } from './mall'
 export function walkingRoutes(data, ground, wet) {
   const routes = []
   const clear = (near, x, z) =>
+    !fieldBarrier(x, z, 0, 0.45) &&
     !wet(x, z, 0.55) &&
     !occupied(near, x, z) &&
     !mallBarrier(x, z, 0, 0.55) &&
@@ -55,26 +58,32 @@ export function walkingRoutes(data, ground, wet) {
 }
 
 export function walkers(scene, data, ground, wet) {
+  let seed = 3621
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const ghosts = haunt(scene)
   const people = [],
-    pick = (a) => a[Math.floor(Math.random() * a.length)]
+    pick = (a) => a[Math.floor(random() * a.length)]
   const routes = walkingRoutes(data, ground, wet)
+  // A short crossing on the lower mall gives new visitors someone to meet.
+  routes.unshift({ x: -25, z: -26, dx: 1, dz: 0, length: 6 })
   for (const r of routes) {
     const a = r.x + (r.dx * r.length) / 2,
       c = r.z + (r.dz * r.length) / 2
-    if (people.some((p) => Math.hypot(p.a - a, p.c - c) < 49)) continue
+    if (people.some((p) => Math.hypot(p.a - a, p.c - c) < 35)) continue
     people.push({
+      ...student(people.length),
       ...r,
       a,
       c,
-      phase: Math.random() * 2,
-      speed: 1.04 + Math.random() * 0.45,
-      size: 0.89 + Math.random() * 0.2,
+      phase: random() * 2,
+      speed: 1.04 + random() * 0.45,
+      size: 0.89 + random() * 0.2,
       skin: pick([0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2]),
       hair: pick([0x261b18, 0x453125, 0xc79352, 0x161619, 0x948883]),
       shirt: pick([0xf47731, 0x447e89, 0x873858, 0xe4bb54, 0x5063a3, 0xeee5d1]),
       pants: pick([0x304461, 0x3e393c, 0x706653]),
-      long: Math.random() < 0.36,
-      pack: Math.random() < 0.65,
+      long: random() < 0.36,
+      pack: random() < 0.65,
     })
     if (people.length === 80) break
   }
@@ -98,16 +107,33 @@ export function walkers(scene, data, ground, wet) {
     mesh.setMatrixAt(count, part.matrix.premultiply(root.matrix))
     mesh.setColorAt(count++, color.set(c))
   }
-  return (time, eye, low) => {
+  const shifts = [0, 1, 2, 3].map((shift) =>
+    people.map((_, i) => people[(i + shift * 11) % people.length]),
+  )
+  return (time, eye, low, hour, player, button) => {
+    const period = schedule(hour),
+      targets = []
+    let closest = 6.5,
+      friend = null,
+      active = false
     count = 0
     for (const p of people) {
-      const { x, z, dx, dz, length, skin, hair, shirt, pants, size } = p
+      const { x, z, dx, dz, length } = shifts[period][p.id]
+      const { skin, hair, shirt, pants, size } = p
       const step = time * 0.001 * p.speed,
         t = (step / (length - 2) + p.phase) % 2
       const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
       const X = x + dx * u,
         Z = z + dz * u
       if (Math.hypot(eye.x - X, eye.z - Z) > (low ? 48 : 98)) continue
+      const distance = Math.hypot(X - player.x, Z - player.z)
+      if (distance < closest) {
+        closest = distance
+        friend = p
+      }
+      if (distance < 22) active = true
+      if (period === 3 && distance < 35)
+        targets.push({ x: X, y: ground(X, Z), z: Z, distance })
       const swing = Math.sin(step * 4.6)
       root.position.set(X, ground(X, Z) + 0.025 * Math.abs(swing), Z)
       root.rotation.y = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
@@ -126,8 +152,17 @@ export function walkers(scene, data, ground, wet) {
         oval(s * 0.24, 0.91, -f * 0.15, 0.057, 0.18, 0.065, skin, f * 0.32)
       }
     }
+    ghosts(
+      time,
+      targets.sort((a, b) => a.distance - b.distance),
+      eye,
+    )
+    if (button.hidden === !!friend) button.hidden = !friend
+    if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
+      button.textContent = 'Talk to ' + friend.name + ' · T'
     mesh.count = count
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    return { friend, active: active || targets.length > 0 }
   }
 }

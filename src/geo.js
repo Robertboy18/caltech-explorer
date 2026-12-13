@@ -87,3 +87,22 @@ export function move(player, dx, dz, blocked, slide = true) {
     if (!blocked(player.x, player.z + dz / n)) player.z += dz / n
   }
 }
+
+// Keep footprint order for overlapping buildings and underpasses.
+export function buildingIndex(buildings) {
+  const cells = new Map(),
+    cell = (v) => Math.floor(v / 32)
+  for (const building of buildings) {
+    const [l, t, r, d] = building.bounds
+    for (let i = cell(l); i <= cell(r); i++)
+      for (let j = cell(t); j <= cell(d); j++) {
+        const key = i * 1024 + j
+        if (!cells.has(key)) cells.set(key, [])
+        cells.get(key).push(building)
+      }
+  }
+  return (x, z, y) => {
+    const near = cells.get(cell(x) * 1024 + cell(z))
+    if (near) return occupied(near, x, z, y)
+  }
+}
