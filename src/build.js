@@ -212,7 +212,33 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
-      plane(0, -4, len, h + 4, 0, wall, 0.52)
+      if (
+        o.code === '074' &&
+        Math.abs(Z - z) > 14 &&
+        (Z + 166) * (z + 166) < 0
+      ) {
+        // Two passages through the wings, each ending at the octagonal court.
+        const mid = len / 2
+        plane(0, -4, mid - 1.4, h + 4, 0, wall)
+        plane(mid + 1.4, -4, mid - 1.4, h + 4, 0, wall)
+        plane(mid - 1.4, 3.7, 2.8, h - 3.7, 0, wall)
+        if (ring === p) {
+          for (const side of [-1, 1])
+            box(mid + side * 1.47, 1, 0.15, 5.4, -6.2, 12.4, wall)
+          box(mid, 3.76, 2.8, 0.14, -6.2, 12.4, trim)
+          for (const side of [-1, 1]) {
+            box(mid + side * 1.38, 2.32, 0.09, 0.13, -6.2, 12.38, trim)
+            for (const d of [-3, -6.2, -9.4]) {
+              box(mid + side * 1.39, 0.64, 0.12, 3.26, d, 0.32, trim)
+              box(mid + side * 1.36, 2.18, 0.18, 0.17, d, 0.49, wall)
+            }
+          }
+          for (const d of [-3, -9.4]) {
+            box(mid, 3.61, 0.54, 0.16, d, 0.54, '#584938')
+            box(mid, 3.51, 0.42, 0.07, d, 0.42, '#fff1ce')
+          }
+        }
+      } else plane(0, -4, len, h + 4, 0, wall, 0.52)
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
@@ -708,6 +734,7 @@ export function build(scene, data, terrain, points, wet) {
     if (o.code === '020') o.base = ground(-104, -28)
     if (o.code === '016') o.base = ground(133, -217)
     if (o.code === '036') o.base = ground(9, 185)
+    if (o.code === '031') o.h = 9.7
     if (o.code === '051') o.h = 10.6
     o.top =
       o.base +

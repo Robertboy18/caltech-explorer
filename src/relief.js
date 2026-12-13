@@ -1,3 +1,4 @@
+import { mallGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
@@ -103,6 +104,7 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
+    h = mallGrade(x, z, h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
 }

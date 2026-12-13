@@ -38,6 +38,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      !(b.code === '074' && Math.abs(z + 166.12) < 1.34 && y < b.base + 3.45) &&
       // The public north/south passage goes under Resnick's upper floors.
       !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&
       // Open gate between the two Bechtel wings.

@@ -1,3 +1,5 @@
+import { walkers } from './walkers'
+import { mallBarrier } from './mall'
 import { deckBarrier } from './aquatics'
 import { parkingBarrier } from './parking'
 import { ranges } from './distance'
@@ -56,6 +58,7 @@ scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
 const ground = build(scene, data, terrain, points, wet)
+const updateWalkers = walkers(scene, data, ground, wet)
 mountains(scene, terrain)
 const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
@@ -104,6 +107,7 @@ const blocked = (x, z, y) => {
     z < -575 ||
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
+    mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
     parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
     tennisBarrier(x, z, height) ||
@@ -439,6 +443,7 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo)
+  updateWalkers(now, cam.position, low)
   if (
     customs.active &&
     (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)

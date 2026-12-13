@@ -8,7 +8,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   if (!theme) return false
   const { style, wall, trim, pitch } = theme,
     h = o.h
-  const n = Math.max(1, Math.round(len / pitch)),
+  const passage =
+    o.code === '074' &&
+    Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
+    (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
+  const n = passage
+      ? len > 20
+        ? 21
+        : 5
+      : Math.max(1, Math.round(len / pitch)),
     w = len / n
   const floors = Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
@@ -197,7 +205,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   if (style === 'storefront' && o.code === '096C' && len < 6) return true
   if (o.code === '051' && len < 9 && len > 8) return true
   if (classical || house) {
-    stripe(0.32, 0.5, 0.25, trim)
+    if (!passage) stripe(0.32, 0.5, 0.25, trim)
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
@@ -230,11 +238,51 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '099',
           ].includes(o.code)
       if (arches && j === 0 && n > 2) {
+        if (passage && k === Math.floor(n / 2)) {
+          for (let i = 0; i < 16; i++) {
+            const point = (j, r, d) =>
+              pos(
+                u + r * Math.cos((j * Math.PI) / 16),
+                2.3 + r * Math.sin((j * Math.PI) / 16),
+                d,
+              )
+            const a = point(i, 1.4, 0.1),
+              c = point(i + 1, 1.4, 0.1)
+            b.quad(
+              a,
+              c,
+              [c[0], o.base + 3.74, c[2]],
+              [a[0], o.base + 3.74, a[2]],
+              wall,
+            )
+            b.quad(
+              point(i, 1.4, 0.4),
+              point(i + 1, 1.4, 0.4),
+              point(i + 1, 1.55, 0.4),
+              point(i, 1.55, 0.4),
+              trim,
+            )
+            b.quad(a, c, point(i + 1, 1.4, 0.4), point(i, 1.4, 0.4), trim)
+          }
+          for (const side of [-1, 1])
+            box(u + side * 1.48, 1, 0.16, 2.6, 0.2, 0.4, trim)
+          continue
+        }
         const r = w * 0.415,
           H = Math.max(1.52, fh - r - 0.39)
-        panel(u, -0.23, r * 2, H + 0.25, 0.11, '#362e28')
-        glazing(u, 0.03, r * 1.21, H - 0.22, 0.14, '#364543')
-        box(u - w / 2, H / 2, w * 0.165, H + 0.17, 0.32, 0.79, wall)
+        const [ax, , az] = pos(u, 0, 0.45)
+        const foot = Math.min(H - 0.55, ground(ax, az) - o.base)
+        panel(u, foot - 0.23, r * 2, H - foot + 0.25, 0.11, '#362e28')
+        glazing(u, foot + 0.03, r * 1.21, H - foot - 0.22, 0.14, '#364543')
+        box(
+          u - w / 2,
+          (H + foot) / 2,
+          w * 0.165,
+          H - foot + 0.17,
+          0.32,
+          0.79,
+          wall,
+        )
         box(u - w / 2, H, 0.8, 0.27, 0.34, 1.04, trim)
         for (let i = 0; i < 10; i++) {
           const arc = (a, s, d) =>
@@ -285,7 +333,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
                     : style === 'broad'
                       ? 0.64
                       : 0.49)
-      const height = door
+      let height = door
         ? Math.min(3.34, fh * 0.84)
         : fh *
           (strip
@@ -298,7 +346,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
                   ? 0.79
                   : 0.52)
       const [X, , Z] = pos(u, 0, 0.5)
-      const Y = door ? ground(X, Z) - o.base - 0.06 : v + (fh - height) / 2
+      const grade = ground(X, Z) - o.base
+      let Y = door ? grade - 0.06 : v + (fh - height) / 2
+      // Shorten uphill ground-floor windows from below, preserving the lintel.
+      if (!door && !j && Y < grade + 0.24) {
+        const lift = grade + 0.24 - Y
+        if (height - lift < 0.65) continue
+        height -= lift
+        Y += lift
+      }
       // Entry reveals project beyond the horizontal ledges. Align the
       // threshold, hardware and lintel to the same local grade.
       if (door) {

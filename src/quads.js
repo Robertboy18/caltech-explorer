@@ -1,3 +1,4 @@
+import { mallArcade } from './mall'
 import * as T from 'three'
 import { facade } from './campus'
 const stone = '#cfbb9c',
@@ -152,6 +153,7 @@ export function kellogg(b, o) {
 }
 
 export function campusEntrances(b, ground, sign) {
+  mallArcade(b)
   const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)
   f.box(0, 3.49, -0.33, 12.14, 0.29, 1.98, edge)
   f.box(0, 1.49, -0.71, 11.21, 3.64, 0.69, ink)

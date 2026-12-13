@@ -1,3 +1,4 @@
+import { mallBarrier } from '../src/mall'
 import { parkingBarrier } from '../src/parking'
 import { deckBarrier } from '../src/aquatics'
 import { test, expect } from 'vitest'
@@ -70,6 +71,7 @@ test('each arrival has room for a rider outside a wall, court fence or pond', ()
       parkingBarrier(x, z, 0, 1.02) || deckBarrier(x, z, 0, 1.02),
       name,
     ).toBe(false)
+    expect(mallBarrier(x, z, 0, 0.56), name).toBe(false)
     expect(wet(x, z, 1.02) || tennisBarrier(x, z), name).toBe(false)
     for (const [dx, dz] of [
       [0, 0],
