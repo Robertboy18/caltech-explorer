@@ -1,3 +1,4 @@
+import { track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { pave } from './parking'
 import { paintTennis } from './tennis'
@@ -89,18 +90,12 @@ export function surfaces(c, data, atlas = false) {
   ])
     c.fillRect(x - w / 2, z, w, d)
   paintTennis(c, atlas)
+  if (atlas) wilson(c)
+  track(c, false)
+  if (atlas) track(c, true)
+  c.fillStyle = '#a67357'
   c.beginPath()
-  c.roundRect(-199, 461, 164, 93, 46)
-  c.fillStyle = '#ae654c'
-  c.fill()
-  for (let i = 1; i <= 7; i++) {
-    c.beginPath()
-    c.roundRect(-199 + i, 461 + i, 164 - 2 * i, 93 - 2 * i, 46 - i)
-    c.stroke()
-  }
-  c.beginPath()
-  c.roundRect(-191, 469, 148, 77, 38)
-  c.fillStyle = '#78a14e'
+  c.arc(-178, 403, 8, 0, Math.PI * 2)
   c.fill()
   function pitch(x, z, angle) {
     c.strokeStyle = '#fffdf0'
@@ -116,12 +111,13 @@ export function surfaces(c, data, atlas = false) {
     c.strokeRect(-50, -30, 100, 60)
     c.strokeRect(-50, -30, 50, 60)
     c.beginPath()
-    c.arc(0, 0, 9, 0, Math.PI * 2)
+    c.arc(0, 0, 9.15, 0, Math.PI * 2)
     c.stroke()
     for (let i of [-1, 1]) {
       c.strokeRect(i * 50, -20, -i * 16, 40)
       c.strokeRect(i * 50, -9, -i * 5, 18)
     }
+    if (atlas) pitchDetails(c)
     c.restore()
   }
   c.save()

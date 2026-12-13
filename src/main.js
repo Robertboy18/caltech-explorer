@@ -1,3 +1,4 @@
+import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
 import { loadHeights } from './heights'
 import { chat } from './students'
@@ -115,6 +116,7 @@ const blocked = (x, z, y) => {
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
+    courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
@@ -583,6 +585,9 @@ function visitLink() {
     '#mall-walk': [-32, -21.8, 0.15, 3, -0.035],
     '#mall-steps': [-22, 2, 0, 3, -0.09],
     '#north-field-air': [-131, 402, 0, 68, -0.74],
+    '#fox-track': [-93, 558, 0.71, 14, -0.51],
+    '#poly-wilson': [-236, 179, -2.35, 9, -0.32],
+    '#braun-court': [-164, 395, -2.09, 5, -0.18],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],
   }[location.hash]
   const ride = location.hash === '#bike'

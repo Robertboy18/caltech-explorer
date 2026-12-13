@@ -79,6 +79,15 @@ export function fields(b, ground, panel) {
       Math.atan2(c - a, len),
     )
   }
+  for (const [cx, cz, a] of pitches)
+    for (const u of [-50.2, 50.2])
+      for (const v of [-30.2, 30.2]) {
+        const x = cx + u * Math.cos(a) - v * Math.sin(a),
+          z = cz + u * Math.sin(a) + v * Math.cos(a),
+          y = ground(x, z)
+        b.cyl(x, y + 0.78, z, 0.023, 1.6, white)
+        b.box(x + 0.2, y + 1.42, z, 0.4, 0.29, 0.025, '#f56919')
+      }
   for (const [x, z, X, Z, h] of rails) {
     const n = Math.ceil(Math.hypot(X - x, Z - z) / 4.5)
     const at = (i) => [x + ((X - x) * i) / n, z + ((Z - z) * i) / n]

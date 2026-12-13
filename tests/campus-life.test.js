@@ -1,3 +1,4 @@
+import { courtBarrier, straight, radius, track } from '../src/athletics'
 import { plazaBarrier, plazaGrade } from '../src/plazas'
 import { expect, test } from 'vitest'
 import * as T from 'three'
@@ -131,4 +132,20 @@ test('Browne has a clear aisle between the timber tables and glass doors', () =>
     expect(plazaBarrier(157.1, z, 0, 0.55)).toBe(false)
   expect(plazaBarrier(150.4, 7.8, 0, 0.22)).toBe(true)
   expect(plazaBarrier(154.95, 10.55, 0, 0.22)).toBe(true)
+})
+
+test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
+  expect(2 * straight + 2 * Math.PI * (radius + 0.3)).toBeCloseTo(400)
+  const labels = []
+  const c = new Proxy(
+    { fillText: (n) => labels.push(n) },
+    { get: (obj, key) => obj[key] ?? (() => {}) },
+  )
+  track(c, true)
+  expect(labels).toEqual(['1', '2', '3', '4', '5', '6'])
+})
+test('planters and the Poly sign are solid while the gym exit stays open', () => {
+  expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(true)
+  expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(false)
+  expect(courtBarrier(-267, 210, 0, 0.55)).toBe(true)
 })

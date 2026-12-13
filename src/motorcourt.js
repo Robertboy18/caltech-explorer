@@ -1,3 +1,5 @@
+import { track, pitchDetails, wilson } from './athletics'
+import { pitches } from './fields'
 import { environment } from './glazing'
 import * as T from 'three'
 import { parks } from './parking'
@@ -208,6 +210,79 @@ export function parkCars(scene, Batch, terrain) {
           p.getY(k + stride) * (1 - u) +
           p.getY(k + 1) * (1 - v)
   }
+  function decalLayer(canvas, l, t, r, b, w, d) {
+    const pos = [],
+      uv = []
+    const iEnd = cell(xs, r + 2),
+      jEnd = cell(zs, b + 2)
+    for (let j = cell(zs, t - 2); j <= jEnd; j++)
+      for (let i = cell(xs, l - 2); i <= iEnd; i++) {
+        const start = 6 * (j * (stride - 1) + i)
+        for (let k = start; k < start + 6; k++) {
+          const v = index[k]
+          pos.push(p.getX(v), p.getY(v), p.getZ(v))
+          uv.push((p.getX(v) - l + 2) / w, 1 - (p.getZ(v) - t + 2) / d)
+        }
+      }
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    g.computeVertexNormals()
+    const map = new T.CanvasTexture(canvas)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    const m = new T.MeshLambertMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+    m.onBeforeCompile = haze
+    const decal = new T.Mesh(g, m)
+    decal.receiveShadow = true
+    scene.add(decal)
+  }
+  for (const [l, t, r, b] of [
+    [-260, 180, -228, 549],
+    [-188, 394, -168, 412],
+    [-204, 459, -30, 555],
+    [-198, 271, -57, 384],
+  ]) {
+    const canvas = document.createElement('canvas'),
+      w = r - l + 4,
+      d = b - t + 4
+    const scale = t === 180 ? 5 : t === 394 ? 24 : 9
+    canvas.width = w * scale
+    canvas.height = d * scale
+    const c = canvas.getContext('2d')
+    c.scale(scale, scale)
+    c.translate(2 - l, 2 - t)
+    if (t === 180) wilson(c)
+    if (t === 394) {
+      c.beginPath()
+      c.arc(-178, 403, 8, 0, Math.PI * 2)
+      c.clip()
+      c.fillStyle = '#c49c84'
+      c.fillRect(l, t, w, d)
+      for (let j = 0; j < 68; j++)
+        for (let i = 0; i < 40; i++) {
+          c.fillStyle = ['#a7664b', '#ad7056', '#a06a52'][(i * 7 + j * j) % 3]
+          c.fillRect(l + i * 0.5 + (j % 2) * 0.25, t + j * 0.25, 0.47, 0.22)
+        }
+    }
+    if (t > 400) track(c, true)
+    for (const [x, z, a] of pitches)
+      if (x >= l && x <= r && z >= t && z <= b) {
+        c.save()
+        c.translate(x, z)
+        c.rotate(a)
+        pitchDetails(c)
+        c.restore()
+      }
+    decalLayer(canvas, l, t, r, b, w, d)
+  }
   for (const {
     rect: [l, t, r, b],
     bays,
@@ -250,38 +325,7 @@ export function parkCars(scene, Batch, terrain) {
       }
       ctx.restore()
     }
-    const pos = [],
-      uv = []
-    const iEnd = cell(xs, r + 2),
-      jEnd = cell(zs, b + 2)
-    for (let j = cell(zs, t - 2); j <= jEnd; j++)
-      for (let i = cell(xs, l - 2); i <= iEnd; i++) {
-        const start = 6 * (j * (stride - 1) + i)
-        for (let k = start; k < start + 6; k++) {
-          const v = index[k]
-          pos.push(p.getX(v), p.getY(v), p.getZ(v))
-          uv.push((p.getX(v) - l + 2) / w, 1 - (p.getZ(v) - t + 2) / d)
-        }
-      }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    g.computeVertexNormals()
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
-    const m = new T.MeshLambertMaterial({
-      map,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-    m.onBeforeCompile = haze
-    const decal = new T.Mesh(g, m)
-    decal.receiveShadow = true
-    scene.add(decal)
+    decalLayer(canvas, l, t, r, b, w, d)
     for (const { x, z, angle, paint, model } of cars) {
       const C = Math.cos(angle),
         S = Math.sin(angle)
