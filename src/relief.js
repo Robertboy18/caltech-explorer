@@ -1,3 +1,4 @@
+import { plazaGrade, lilyGrade } from './plazas'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
@@ -105,7 +106,9 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
+    h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
+    h = lilyGrade(x, z, h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
 }

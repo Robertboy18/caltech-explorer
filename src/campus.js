@@ -1,3 +1,4 @@
+import { diningCourt, mallFurniture, lilyPools } from './plazas'
 import { aquatics } from './aquatics'
 import { campusEntrances } from './quads'
 import { residences } from './residences'
@@ -392,6 +393,9 @@ export function details(scene, b, ground, data, deck) {
   }
   residences(b, ground, sign)
   campusEntrances(b, ground, sign)
+  diningCourt(b, ground, sign)
+  mallFurniture(b, ground)
+  lilyPools(b)
   sign(
     -184.77,
     406.72,

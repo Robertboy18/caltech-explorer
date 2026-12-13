@@ -1,3 +1,4 @@
+import { plazaBarrier, plazaGrade } from '../src/plazas'
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { goals, fieldBarrier } from '../src/fields'
@@ -105,5 +106,22 @@ test('indexed collisions match the footprint scan at every campus building', () 
       [r, d],
     ])
       expect(lookup(x, z)).toBe(occupied(buildings, x, z))
+  }
+})
+
+test('Browne stairs leave both approaches clear for walking and cycling', () => {
+  for (const [z, rail] of [
+    [4.05, 5.44],
+    [21.24, 22.46],
+  ]) {
+    expect(plazaGrade(149.5, z, 0)).toBeCloseTo(-1.39)
+    expect(plazaGrade(153.46, z, 0)).toBeCloseTo(-0.03)
+    for (const pad of [0.22, 0.55]) {
+      for (let x = 146; x < 155; x += 0.1)
+        expect(plazaBarrier(x, z, 0, pad)).toBe(false)
+      expect(plazaBarrier(151, rail, 0, pad)).toBe(true)
+      expect(plazaBarrier(139.2, 10.7, 0, pad)).toBe(true)
+      expect(plazaBarrier(145, 13, 0, pad)).toBe(false)
+    }
   }
 })

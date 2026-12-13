@@ -1,3 +1,4 @@
+import { plazaBarrier } from './plazas'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
@@ -113,6 +114,7 @@ const blocked = (x, z, y) => {
     z < -575 ||
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
+    plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
@@ -577,6 +579,8 @@ function visitLink() {
     '#catalina-air': [-432, -179, 1.41, 78, -0.675],
     '#parking': [-78, -252, 1.51, 40, -0.64],
     '#pools-air': [-171.6, 429, 1.57, 11.8, -0.42],
+    '#browne-plaza': [136, 17, 1.94, 3.6, -0.18],
+    '#mall-walk': [-32, -21.8, 0.15, 3, -0.035],
     '#mall-steps': [-22, 2, 0, 3, -0.09],
     '#north-field-air': [-131, 402, 0, 68, -0.74],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],

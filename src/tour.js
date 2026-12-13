@@ -202,6 +202,8 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
           ' ↗</a> · '
         : ''
       const related = {
+        'red-door': ['browne-plaza', 'View the dining terrace'],
+        browne: ['browne-plaza', 'View the dining terrace'],
         'north-field': ['north-field-air', 'See both pitches'],
         mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'South entrance'],

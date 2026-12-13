@@ -682,6 +682,14 @@ function landscape(scene, data, ground) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
+  // Shade trees beside the two long walks, outside the clear lawn.
+  for (const side of [-1, 1])
+    for (let i = 0; i < 11; i++) {
+      const x = -22 + side * 19.35,
+        z = -39.5 - i * 8.02
+      trees.push([x, z, 3, 6.8 + 1.25 * Math.sin(i * 7.8 + side)])
+      disk(x, z, 2.6, '#27342135')
+    }
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace

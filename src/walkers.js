@@ -1,3 +1,4 @@
+import { plazaBarrier } from './plazas'
 import { student, schedule, haunt } from './students'
 import { fieldBarrier } from './fields'
 import * as T from 'three'
@@ -11,6 +12,7 @@ import { mallBarrier } from './mall'
 export function walkingRoutes(data, ground, wet) {
   const routes = []
   const clear = (near, x, z) =>
+    !plazaBarrier(x, z, 0, 0.35) &&
     !fieldBarrier(x, z, 0, 0.45) &&
     !wet(x, z, 0.55) &&
     !occupied(near, x, z) &&
