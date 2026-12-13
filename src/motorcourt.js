@@ -1,4 +1,4 @@
-import { track, pitchDetails, wilson } from './athletics'
+import { diamond, track, pitchDetails, wilson } from './athletics'
 import { pitches } from './fields'
 import { environment } from './glazing'
 import * as T from 'three'
@@ -272,6 +272,7 @@ export function parkCars(scene, Batch, terrain) {
           c.fillRect(l + i * 0.5 + (j % 2) * 0.25, t + j * 0.25, 0.47, 0.22)
         }
     }
+    if (t === 271) diamond(c, true)
     if (t > 400) track(c, true)
     for (const [x, z, a] of pitches)
       if (x >= l && x <= r && z >= t && z <= b) {

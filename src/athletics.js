@@ -117,40 +117,42 @@ export function athletics(b, ground, sign) {
     const z = x === -253 ? 207 : 188,
       y = ground(x, z)
     b.cyl(x, y + 2.4, z, 0.08, 5, metal)
-    sign(
-      x,
-      z,
-      4.52,
-      3.2,
-      'California Blvd',
-      x === -253 ? Math.PI : 0,
-      '#225a44',
-      '#ffffff',
-      0.52,
-    )
-    sign(
-      x,
-      z,
-      3.97,
-      2.6,
-      'Wilson Ave',
-      x === -253 ? Math.PI / 2 : -Math.PI / 2,
-      '#225a44',
-      '#ffffff',
-      0.5,
-    )
+    for (const a of [0, Math.PI]) {
+      sign(
+        x,
+        z + 0.075 * Math.cos(a),
+        4.52,
+        3.2,
+        'California Blvd',
+        a,
+        '#225a44',
+        '#ffffff',
+        0.52,
+      )
+      sign(
+        x + 0.075 * Math.cos(a),
+        z,
+        3.97,
+        2.6,
+        'Wilson Ave',
+        a + Math.PI / 2,
+        '#225a44',
+        '#ffffff',
+        0.5,
+      )
+    }
   }
 }
-export function pitchDetails(c) {
+export function pitchDetails(c, width = 0.12) {
   c.strokeStyle = c.fillStyle = '#fffdf0'
-  c.lineWidth = 0.13
+  c.lineWidth = width
   c.strokeRect(-50, -30, 100, 60)
   c.beginPath()
   c.arc(0, 0, 9.15, 0, 2 * Math.PI)
   c.stroke()
   for (const s of [-1, 1]) {
-    c.strokeRect(s * 50, -20, -s * 16, 40)
-    c.strokeRect(s * 50, -9, -s * 5, 18)
+    c.strokeRect(s * 50, -20.16, -s * 16.5, 40.32)
+    c.strokeRect(s * 50, -9.16, -s * 5.5, 18.32)
   }
   c.fillRect(-0.065, -30, 0.13, 60)
   for (const s of [-1, 1]) {
@@ -161,8 +163,8 @@ export function pitchDetails(c) {
       39,
       0,
       9.15,
-      Math.PI - Math.acos(5 / 9.15),
-      Math.PI + Math.acos(5 / 9.15),
+      Math.PI - Math.acos(5.5 / 9.15),
+      Math.PI + Math.acos(5.5 / 9.15),
     )
     c.stroke()
     for (const y of [-30, 30]) {
@@ -184,4 +186,58 @@ export function pitchDetails(c) {
   c.beginPath()
   c.arc(0, 0, 0.2, 0, Math.PI * 2)
   c.fill()
+}
+
+// North Field's artificial turf shares the infield with the western pitch.
+// The mound is a coloured insert so the shared playing surface stays level.
+export function diamond(c, paint) {
+  c.save()
+  c.translate(-186, 374)
+  const clay = '#b9573e',
+    chalk = '#fff6de'
+  if (!paint) {
+    c.fillStyle = clay
+    c.beginPath()
+    c.moveTo(-1.7, 1.7)
+    c.lineTo(-1.7, -35)
+    c.quadraticCurveTo(10, -43, 30, -32)
+    c.quadraticCurveTo(43, -13, 35, 1.7)
+    c.closePath()
+    c.fill()
+    c.fillStyle = '#63924d'
+    c.fillRect(1.7, -25.73, 24.03, 24.03)
+    for (const [x, z, r] of [
+      [0, 0, 4],
+      [27.43, 0, 2.5],
+      [0, -27.43, 2.5],
+      [27.43, -27.43, 2.5],
+      [13.1, -13.1, 2.75],
+    ]) {
+      c.fillStyle = clay
+      c.beginPath()
+      c.arc(x, z, r, 0, 2 * Math.PI)
+      c.fill()
+    }
+  } else {
+    c.fillStyle = c.strokeStyle = chalk
+    c.lineWidth = 0.11
+    c.beginPath()
+    c.moveTo(0, -99)
+    c.lineTo(0, 0)
+    c.lineTo(100, 0)
+    c.stroke()
+    c.rotate(Math.PI / 4)
+    c.fillRect(-0.305, -18.44, 0.61, 0.16)
+    for (const s of [-1, 1]) c.strokeRect(0.38 * s, -1.12, s * 1.22, 1.83)
+    c.strokeRect(-0.55, 0.85, 1.1, 1.7)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(-0.215, -0.215)
+    c.lineTo(-0.215, -0.43)
+    c.lineTo(0.215, -0.43)
+    c.lineTo(0.215, -0.215)
+    c.closePath()
+    c.fill()
+  }
+  c.restore()
 }

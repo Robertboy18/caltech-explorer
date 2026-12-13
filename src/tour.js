@@ -1,8 +1,19 @@
+import { obscured } from './geo'
 import { stops } from './routes'
 import { atlas } from './atlas'
 import * as T from 'three'
 import { $, icon, dialog } from './ui'
-export function tour(points, ground, p, setMode, drawMap, all, select, play) {
+export function tour(
+  points,
+  ground,
+  p,
+  setMode,
+  drawMap,
+  all,
+  select,
+  play,
+  buildingAt,
+) {
   let arrival
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
@@ -169,6 +180,8 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
         )
       )
         return
+      dest.set(l.x, ground(l.x, l.z) + l.h, l.z)
+      if (obscured(buildingAt, cam.position, dest)) return
       const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
       boxes.push({ x, y, w })
@@ -187,9 +200,11 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
           ? ' · <a href="#parking">North lots</a>'
           : slug === 'pools'
             ? ' · <a href="#pools-air">Pool flyover</a>'
-            : slug === 'braun' || slug === 'brown-gym'
-              ? ' · <a href="#gym-air">Athletics flyover</a>'
-              : ''
+            : slug === 'north-field'
+              ? ' · <a href="#diamond">Baseball diamond</a>'
+              : slug === 'braun' || slug === 'brown-gym'
+                ? ' · <a href="#gym-air">Athletics flyover</a>'
+                : ''
       const replay =
         slug === 'pumpkin-drop'
           ? '<button class="visit" id="drop-again">Drop another pumpkin</button>'
@@ -205,6 +220,8 @@ export function tour(points, ground, p, setMode, drawMap, all, select, play) {
         'red-door': ['browne-plaza', 'View the dining terrace'],
         browne: ['browne-plaza', 'View the dining terrace'],
         'north-field': ['north-field-air', 'See both pitches'],
+        'south-field': ['fox-track', 'See the track lanes'],
+        braun: ['braun-court', 'View the entrance court'],
         mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'South entrance'],
         bechtel: ['bechtel-study', 'Visit courtyard study tables'],

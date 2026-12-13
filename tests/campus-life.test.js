@@ -1,11 +1,17 @@
-import { courtBarrier, straight, radius, track } from '../src/athletics'
+import {
+  pitchDetails,
+  courtBarrier,
+  straight,
+  radius,
+  track,
+} from '../src/athletics'
 import { plazaBarrier, plazaGrade } from '../src/plazas'
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { goals, fieldBarrier } from '../src/fields'
 import { swims, turtles } from '../src/turtles'
 import { pondRing } from '../src/garden'
-import { inside } from '../src/geo'
+import { inside, obscured } from '../src/geo'
 import { response } from '../src/slosh'
 import { northGrade } from '../src/mall'
 import { schedule, student } from '../src/students'
@@ -148,4 +154,36 @@ test('planters and the Poly sign are solid while the gym exit stays open', () =>
   expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(true)
   expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(false)
   expect(courtBarrier(-267, 210, 0, 0.55)).toBe(true)
+})
+
+test('labels stop at intervening walls but remain visible on their own building', () => {
+  const camera = { x: 0, z: 0, y: 2 },
+    target = { x: 120, z: 0, y: 6 }
+  const hall = {},
+    block = {}
+  const lookup = (x, z, y = 0) =>
+    x > 90 ? hall : x > 30 && x < 50 && y < 12 ? block : null
+  expect(obscured(lookup, camera, target)).toBe(true)
+  expect(obscured(lookup, { ...camera, y: 45 }, target)).toBe(false)
+  expect(obscured(lookup, { ...camera, x: 55 }, target)).toBe(false)
+})
+test('both penalty arcs meet the outer edges of their boxes', () => {
+  const boxes = [],
+    arcs = []
+  pitchDetails(
+    new Proxy(
+      { strokeRect: (...v) => boxes.push(v), arc: (...v) => arcs.push(v) },
+      { get: (o, k) => o[k] ?? (() => {}) },
+    ),
+  )
+  expect(
+    boxes.filter((v) => Math.abs(v[2]) === 16.5 && v[3] === 40.32),
+  ).toHaveLength(2)
+  expect(
+    boxes.filter((v) => Math.abs(v[2]) === 5.5 && v[3] === 18.32),
+  ).toHaveLength(2)
+  for (const [x, , r, a, b] of arcs.filter((v) => v[0] === 39 && v[2] > 1)) {
+    for (const angle of [a, b])
+      expect(x + r * Math.cos(angle)).toBeCloseTo(33.5)
+  }
 })

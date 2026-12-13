@@ -274,6 +274,7 @@ const guide = tour(
     drawn = null
   },
   customs.play,
+  buildingAt,
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay)
@@ -584,6 +585,7 @@ function visitLink() {
     '#browne-plaza': [136, 17, 1.3, 3.6, -0.11],
     '#mall-walk': [-32, -21.8, 0.15, 3, -0.035],
     '#mall-steps': [-22, 2, 0, 3, -0.09],
+    '#diamond': [-197, 385, 0.79, 19, -0.59],
     '#north-field-air': [-131, 402, 0, 68, -0.74],
     '#fox-track': [-93, 558, 0.71, 14, -0.51],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],

@@ -1,4 +1,4 @@
-import { track, wilson, pitchDetails } from './athletics'
+import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { pave } from './parking'
 import { paintTennis } from './tennis'
@@ -108,31 +108,11 @@ export function surfaces(c, data, atlas = false) {
         c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
         c.fillRect(i * 10, -30, 10, 60)
       }
-    c.strokeRect(-50, -30, 100, 60)
-    c.strokeRect(-50, -30, 50, 60)
-    c.beginPath()
-    c.arc(0, 0, 9.15, 0, Math.PI * 2)
-    c.stroke()
-    for (let i of [-1, 1]) {
-      c.strokeRect(i * 50, -20, -i * 16, 40)
-      c.strokeRect(i * 50, -9, -i * 5, 18)
-    }
-    if (atlas) pitchDetails(c)
+    pitchDetails(c, 0.22)
     c.restore()
   }
-  c.save()
-  c.translate(-186, 374)
-  c.rotate(-Math.PI / 4)
-  c.fillStyle = '#bf8156'
-  c.beginPath()
-  c.moveTo(0, 0)
-  c.arc(0, 0, 47, -Math.PI / 4, Math.PI / 4)
-  c.fill()
-  c.rotate(Math.PI / 4)
-  c.fillStyle = '#80a552'
-  c.fillRect(2, -25, 23, 23)
-  c.strokeRect(0, -27, 27, 27)
-  c.restore()
+  diamond(c, false)
+  if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)
   c.restore()
 }

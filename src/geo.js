@@ -106,3 +106,23 @@ export function buildingIndex(buildings) {
     if (near) return occupied(near, x, z, y)
   }
 }
+
+// Sample only candidates that survived screen clipping and label spacing.
+// A landmark anchored inside its own footprint should still be labelled.
+export function obscured(lookup, camera, target) {
+  const dx = target.x - camera.x,
+    dz = target.z - camera.z
+  const distance = Math.hypot(dx, dz)
+  if (distance < 8) return false
+  const owner = lookup(target.x, target.z)
+  for (let i = 3; i < distance - 2; i += 3) {
+    const t = i / distance
+    const hit = lookup(
+      camera.x + t * dx,
+      camera.z + t * dz,
+      camera.y + t * (target.y - camera.y),
+    )
+    if (hit && hit !== owner) return true
+  }
+  return false
+}
