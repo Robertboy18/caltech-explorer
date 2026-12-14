@@ -13,6 +13,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     z < -575 ||
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
+    (height < 1.05 && ground?.railBlocked(x, z, bike ? 0.52 : 0.21)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||

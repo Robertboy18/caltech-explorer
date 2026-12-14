@@ -1,0 +1,110 @@
+import { placeBuilding } from '../src/foundations'
+import { test, expect } from 'vitest'
+import data from '../public/data/campus.json'
+import { buildingIndex } from '../src/geo'
+import { waterEdges } from '../src/water'
+import { bridgeDeck } from '../src/relief'
+import { grid, steps, treads, count, walk } from './terrainFixture'
+const buildings = data.buildings.map((b) => {
+  const model = { ...b }
+  placeBuilding(model, grid.elevation)
+  return model
+})
+const at = buildingIndex(buildings)
+const wet = waterEdges(data)
+test('building perimeters stay inside foundation and roof height bounds', () => {
+  const worst = []
+  let edges = 0
+  for (const b of buildings) {
+    const base = b.base
+    for (const ring of [b.p, ...b.holes])
+      for (const [i, [x, z]] of ring.entries()) {
+        const [X, Z] = ring[(i + 1) % ring.length],
+          m = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z)))
+        for (let j = 0; j < m; j++) {
+          const u = x + ((X - x) * j) / m,
+            v = z + ((Z - z) * j) / m,
+            h = grid.elevation(u, v)
+          if (
+            h < base - b.foundationDepth ||
+            h >= base + b.h ||
+            !Number.isFinite(h)
+          )
+            worst.push([b.code, b.name, u, v, base - h])
+          edges++
+        }
+      }
+  }
+  expect(worst).toEqual([])
+  expect(edges).toBeGreaterThan(84000)
+})
+test('sample every path at half metre intervals and check stair contact', () => {
+  let n = 0
+  for (const [p] of data.paths) {
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = p[i - 1],
+        [c, d] = p[i],
+        m = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) * 2))
+      for (let j = 0; j <= m; j++) {
+        const x = a + ((c - a) * j) / m,
+          z = b + ((d - b) * j) / m
+        if (Math.abs(x) > 495 || z > 561 || z < -575 || wet(x, z) || at(x, z))
+          continue
+        const y = grid.elevation(x, z),
+          e = steps.height(x, z, y) - y
+        if (e > 0.27 || e < 0 || !Number.isFinite(walk(x, z)))
+          throw Error('invalid tread at ' + x + ',' + z)
+        if (!Number.isFinite(y)) throw Error('invalid terrain')
+        n++
+      }
+    }
+  }
+  expect(n).toBeGreaterThan(93000)
+})
+test('mapped steps support the rider and leave a clear centre between rails', () => {
+  expect(count).toBe(24)
+  expect(treads.length).toBeGreaterThan(145)
+  for (const [x, y, z, , h] of treads) {
+    expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)
+    expect(walk.railBlocked(x, z, 0.52)).toBe(false)
+  }
+  expect(walk(-32.5, 92)).toBeCloseTo(bridgeDeck(92))
+})
+test('terrain interpolation follows both triangles on the original mesh', () => {
+  const { p, index, elevation } = grid
+  for (let i = 0; i < index.length; i += 3 * 71) {
+    const tri = [index[i], index[i + 1], index[i + 2]]
+    const avg = (read) => tri.reduce((a, v) => a + read(v), 0) / 3
+    const x = avg((v) => p.getX(v)),
+      z = avg((v) => p.getZ(v))
+    expect(elevation(x, z)).toBeCloseTo(
+      avg((v) => p.getY(v)),
+      5,
+    )
+  }
+})
+
+test('road, driveway and footpath polygon edges stay on continuous terrain', () => {
+  let total = 0
+  for (const [kind, ...rings] of data.surfaces) {
+    if (!['Path', 'Road', 'Driveway'].includes(kind)) continue
+    total++
+    for (const ring of rings)
+      for (const [i, [x, z]] of ring.entries()) {
+        const [X, Z] = ring[(i + 1) % ring.length],
+          n = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) * 2))
+        let last = grid.elevation(x, z)
+        for (let j = 1; j <= n; j++) {
+          const u = x + ((X - x) * j) / n,
+            v = z + ((Z - z) * j) / n,
+            h = grid.elevation(u, v)
+          if (!Number.isFinite(h) || Math.abs(h - last) > 0.65)
+            throw Error(
+              kind + ' at ' + u + ',' + v + ' changes by ' + (h - last),
+            )
+          last = h
+        }
+      }
+  }
+  expect(total).toBeGreaterThan(700)
+})

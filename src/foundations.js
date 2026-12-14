@@ -1,0 +1,38 @@
+import { catsNumber, rooms as recRooms } from './housing'
+import { bounds } from './geo'
+
+// Use the entrance datum for buildings that straddle two grades.
+export function placeBuilding(o, ground) {
+  let [l, t, r, d] = (o.bounds = bounds(o.p)),
+    x = (l + r) / 2,
+    z = (t + d) / 2
+  o.base = ground(x, z)
+  // Chen spans a nearly six-metre drop from the plaza to the low side.
+  o.foundationDepth = o.code === '018' ? 6.5 : 4
+  o.cat = catsNumber(o.bounds)
+  if (recRooms.includes(o.cat)) o.h = 4.28
+  if (o.code === '086') o.base = ground(246, -93)
+  if (o.code === '061') o.base = ground(321, 121)
+  if (o.code === '018') o.base = ground(-160, -271) - 0.09
+  if (o.code === '032') o.base = ground(-45, 92)
+  if (o.code === '003') o.base = ground(-185, 407)
+  if (o.code === '051') o.base = ground(118, 24)
+  if (o.code === '019') o.base = 3.68
+  if (o.code === '080') o.base = 0.015
+  if (o.code === '038') o.base = -0.6
+  if (o.code === '037') o.base = 0.5
+  if (o.code === '043') o.base = -1.93
+  if (o.code === '020') o.base = ground(-104, -28)
+  if (o.code === '016') o.base = ground(133, -217)
+  if (o.code === '036') o.base = ground(9, 185)
+  if (o.code === '031') o.h = 9.7
+  if (o.code === '051') o.h = 10.6
+  o.top =
+    o.base +
+    (/Beckman Auditorium/.test(o.name)
+      ? 17
+      : o.name === 'Caltech Hall'
+        ? 40
+        : o.h + 2)
+  return [x, z]
+}

@@ -1,3 +1,6 @@
+import { placeBuilding } from './foundations'
+import { terrainGrid } from './terrainGrid'
+import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { streetObjects } from './streets'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
@@ -10,7 +13,7 @@ import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
 import { chen } from './chen'
-import { catsNumber, rooms as recRooms, catsFacade } from './housing'
+import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
 import { studentServices, athenaeum } from './east'
 import { onCourt } from './tennis'
@@ -26,7 +29,7 @@ import { landmark, details } from './campus'
 import * as T from 'three'
 import { plantingMask } from './planting'
 import { parkCars } from './motorcourt'
-import { bounds, buildingIndex } from './geo'
+import { buildingIndex } from './geo'
 const tau = Math.PI * 2,
   S = Math.sin,
   C = Math.cos
@@ -79,6 +82,13 @@ function finish(c) {
   return f
 }
 class Batch {
+  constructor(steps) {
+    this.steps = steps
+  }
+  tread(...args) {
+    this.steps.add(...args)
+    this.box(...args)
+  }
   count = 0
   lamps = []
   p = new Float32Array(3072)
@@ -339,7 +349,7 @@ function structure(b, o, ground, glass) {
     })
   if (core && !terra) equipment(b, o)
 }
-function landscape(scene, data, ground) {
+function landscape(scene, data, ground, g, grid, steps) {
   const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 4096
@@ -396,6 +406,7 @@ function landscape(scene, data, ground) {
         disk(x + 22 * rnd(), z + 25 * rnd(), rnd() * 5 + 2, '#3e513ec5')
     }
   surfaces(ctx, data)
+  steps.pave(ctx)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   for (let { p } of data.buildings) {
@@ -697,8 +708,7 @@ function landscape(scene, data, ground) {
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
-  const g = groundMesh(ground)
-  parkCars(scene, Batch, g)
+  parkCars(scene, Batch, grid)
   const m = new T.Mesh(g, soil(texture))
   m.receiveShadow = true
   tileMesh(scene, m, 225)
@@ -752,41 +762,17 @@ function landscape(scene, data, ground) {
   }
 }
 export function build(scene, data, terrain, points, wet) {
-  const ground = terrainSampler(terrain, data)
+  const survey = terrainSampler(terrain, data)
+  const g = groundMesh(survey),
+    grid = terrainGrid(g),
+    steps = stepIndex()
+  const ground = grid.elevation
   const chunks = {},
     glass = new Batch()
   for (let o of data.buildings) {
-    let [l, t, r, d] = (o.bounds = bounds(o.p)),
-      x = (l + r) / 2,
-      z = (t + d) / 2
-    o.base = ground(x, z)
-    o.cat = catsNumber(o.bounds)
-    if (recRooms.includes(o.cat)) o.h = 4.28
-    if (o.code === '086') o.base = ground(246, -93)
-    if (o.code === '061') o.base = ground(321, 121)
-    if (o.code === '018') o.base = ground(-160, -271) - 0.09
-    if (o.code === '032') o.base = ground(-45, 92)
-    if (o.code === '003') o.base = ground(-185, 407)
-    if (o.code === '051') o.base = ground(118, 24)
-    if (o.code === '019') o.base = 3.68
-    if (o.code === '080') o.base = 0.015
-    if (o.code === '038') o.base = -0.6
-    if (o.code === '037') o.base = 0.5
-    if (o.code === '043') o.base = -1.93
-    if (o.code === '020') o.base = ground(-104, -28)
-    if (o.code === '016') o.base = ground(133, -217)
-    if (o.code === '036') o.base = ground(9, 185)
-    if (o.code === '031') o.h = 9.7
-    if (o.code === '051') o.h = 10.6
-    o.top =
-      o.base +
-      (/Beckman Auditorium/.test(o.name)
-        ? 17
-        : o.name === 'Caltech Hall'
-          ? 40
-          : o.h + 2)
+    const [x, z] = placeBuilding(o, ground)
     const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
-      new Batch())
+      new Batch(steps))
     structure(b, o, ground, glass)
     if (o.code === '018') equipment(b, o)
   }
@@ -803,9 +789,10 @@ export function build(scene, data, terrain, points, wet) {
     scene.add(panels)
   }
   data.visits = directory(points, data.buildings, wet)
-  landscape(scene, data, ground)
-  const decor = new Batch(),
+  const decor = new Batch(steps),
     deck = new Batch()
+  mappedStairs(decor, data, survey, ground)
+  landscape(scene, data, ground, g, grid, steps)
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), mat))
@@ -823,7 +810,7 @@ export function build(scene, data, terrain, points, wet) {
     }
   }
   tileMesh(scene, decor.mesh(true), 135)
-  return ground
+  return walkingSurface(survey, ground, steps)
 }
 export function mountains(scene, { far }) {
   // Keep the 200 m samples even in the foothills. Relief detail between

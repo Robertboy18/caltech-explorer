@@ -1,3 +1,4 @@
+import { walk } from './terrainFixture'
 import { phase } from '../src/streets'
 import { test, expect } from 'vitest'
 import d from '../public/data/campus.json'
@@ -33,7 +34,7 @@ for (const bike of [true, false])
         queue = new Int32Array(seen.length)
       let tail = 0
       const key = (x, z) => (z + 577) * width + x + 497
-      const block = (x, z) => obstruction(at, wet, null, x, z, undefined, bike)
+      const block = (x, z) => obstruction(at, wet, walk, x, z, undefined, bike)
       function clear(x, z, dx, dz) {
         const steps = Math.ceil(Math.hypot(dx, dz) / 0.38)
         for (let i = 1; i < steps; i++)

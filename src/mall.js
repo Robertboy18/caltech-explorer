@@ -36,10 +36,10 @@ export function mallArcade(b) {
     b.box(center + x, level + y, z0 + z, w, h, d, c)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 4; i++)
-      box(
-        side * 2 * pitch,
-        -0.55 + i * 0.15,
-        -4.75 + i * 0.9,
+      b.tread(
+        center + side * 2 * pitch,
+        level - 0.55 + i * 0.15,
+        z0 - 4.75 + i * 0.9,
         3.38,
         0.24,
         0.92,
@@ -122,7 +122,7 @@ export function northSteps(b, ground) {
     for (let i = 0; i < n; i++) {
       const z = start - (i + 0.5) * depth
       const y = ground(-22, z - depth / 2)
-      b.box(-22, y - 0.116, z, 30, 0.3, depth + 0.01, '#dfcfba')
+      b.tread(-22, y - 0.116, z, 30, 0.3, depth + 0.01, '#dfcfba')
       b.box(-22, y - 0.006, z + depth / 2, 30, 0.07, 0.045, '#ac9378')
     }
   }

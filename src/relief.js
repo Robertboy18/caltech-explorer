@@ -269,7 +269,7 @@ export function pools(scene, b, ground, data) {
   }
   for (let i = 0; i < 7; i++) {
     const z = -130.24 - 0.47 * i
-    b.box(-22, ground(-22, z) - 0.12, z, 11, 0.43, 0.48, '#dbccb7')
+    b.tread(-22, ground(-22, z) - 0.12, z, 11, 0.43, 0.48, '#dbccb7')
   }
   for (let s of [-1, 1]) {
     for (let i = 0; i < 17; i++) {

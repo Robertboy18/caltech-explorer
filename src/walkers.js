@@ -13,6 +13,7 @@ import { mallBarrier } from './mall'
 export function walkingRoutes(data, ground, wet) {
   const routes = []
   const clear = (near, x, z) =>
+    !ground.railBlocked?.(x, z, 0.31) &&
     !plazaBarrier(x, z, 0, 0.35) &&
     !courtBarrier(x, z, 0, 0.35) &&
     !fieldBarrier(x, z, 0, 0.45) &&

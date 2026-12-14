@@ -1,0 +1,197 @@
+// Use the same tread rectangles for rendering and wheel contact. Only
+// nearby cells need checking, including for walkers on the far side of campus.
+export function stepIndex() {
+  const bins = new Map(),
+    rails = new Map(),
+    landings = []
+  function flight(x, z, dx, dz, length, width, rail) {
+    landings.push({ x, z, dx, dz, length, width })
+    if (!rail) return
+    const pad = width / 2 + 1
+    const X = x + dx * length,
+      Z = z + dz * length
+    for (
+      let i = Math.floor((Math.min(x, X) - pad) / 8);
+      i <= Math.floor((Math.max(x, X) + pad) / 8);
+      i++
+    )
+      for (
+        let j = Math.floor((Math.min(z, Z) - pad) / 8);
+        j <= Math.floor((Math.max(z, Z) + pad) / 8);
+        j++
+      ) {
+        const k = key(i, j)
+        if (!rails.has(k)) rails.set(k, [])
+        rails.get(k).push({ x, z, dx, dz, length, offset: width / 2 - 0.065 })
+      }
+  }
+  function blocked(x, z, pad) {
+    const bin = rails.get(key(Math.floor(x / 8), Math.floor(z / 8)))
+    if (!bin) return false
+    for (const t of bin) {
+      const a = x - t.x,
+        b = z - t.z,
+        along = a * t.dx + b * t.dz
+      if (
+        along >= -pad &&
+        along <= t.length + pad &&
+        Math.abs(Math.abs(b * t.dx - a * t.dz) - t.offset) < pad + 0.03
+      )
+        return true
+    }
+    return false
+  }
+  function pave(c) {
+    c.save()
+    c.fillStyle = '#dfd1bd'
+    for (const { x, z, dx, dz, length, width } of landings) {
+      c.save()
+      c.translate(x, z)
+      c.rotate(Math.atan2(dz, dx))
+      c.fillRect(-1.12, -width / 2 - 0.12, length + 2.24, width + 0.24)
+      c.restore()
+    }
+    c.restore()
+  }
+  const key = (i, j) => i * 1024 + j
+  function add(x, y, z, w, h, d, color, angle = 0) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle)
+    const rx = (Math.abs(c) * w + Math.abs(s) * d) / 2,
+      rz = (Math.abs(c) * d + Math.abs(s) * w) / 2
+    const tread = { x, z, w: w / 2, d: d / 2, c, s, top: y + h / 2 }
+    for (let i = Math.floor((x - rx) / 8); i <= Math.floor((x + rx) / 8); i++)
+      for (
+        let j = Math.floor((z - rz) / 8);
+        j <= Math.floor((z + rz) / 8);
+        j++
+      ) {
+        const k = key(i, j)
+        if (!bins.has(k)) bins.set(k, [])
+        bins.get(k).push(tread)
+      }
+  }
+  function height(x, z, y) {
+    const bin = bins.get(key(Math.floor(x / 8), Math.floor(z / 8)))
+    if (bin)
+      for (const t of bin) {
+        const u = x - t.x,
+          v = z - t.z
+        if (
+          Math.abs(u * t.c - v * t.s) <= t.w &&
+          Math.abs(u * t.s + v * t.c) <= t.d
+        )
+          y = Math.max(y, t.top)
+      }
+    return y
+  }
+  return { add, height, flight, blocked, pave, landings }
+}
+
+// Mapped stair centrelines have no reliable riser count. Use the survey
+// to choose the uphill end, then fit the stonework to the visible triangles.
+export function mappedStairs(b, data, survey, terrain) {
+  let flights = 0
+  for (const [line, width, kind] of data.paths) {
+    if (kind !== 'steps') continue
+    let [x, z] = line[0],
+      [X, Z] = line.at(-1)
+    if (
+      [x, X].some((v) => Math.abs(v) > 495) ||
+      [z, Z].some((v) => v > 561 || v < -575)
+    )
+      continue
+    if (Math.abs(x + 22) < 2 && Math.abs(z + 130) < 4) continue // Auditorium has its own broad flight.
+    const rise = survey(X, Z) - survey(x, z)
+    if (Math.abs(rise) < 0.18) continue
+    if (rise < 0) {
+      ;[x, X] = [X, x]
+      ;[z, Z] = [Z, z]
+    }
+    const length = Math.hypot(X - x, Z - z),
+      dx = (X - x) / length,
+      dz = (Z - z) / length
+    const low = terrain(x, z),
+      high = terrain(X, Z)
+    if (high - low < 0.14) continue
+    flights++
+    b.steps.flight(x, z, dx, dz, length, width, high - low > 0.55)
+    const n = Math.max(
+      2,
+      Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
+    )
+    const run = length / n,
+      angle = Math.atan2(-dz, dx)
+    const at = (v, u = 0) => [x + v * dx - u * dz, z + v * dz + u * dx]
+    function slab(start, end) {
+      const run = end - start
+      const [a, c] = at(start + run / 2)
+      const levels = [terrain(...at(start)), terrain(a, c), terrain(...at(end))]
+      if (run > 0.53 && Math.max(...levels) - Math.min(...levels) > 0.185) {
+        slab(start, start + run / 2)
+        slab(start + run / 2, end)
+        return
+      }
+      const top = 0.025 + Math.max(...levels)
+      const bottom =
+        Math.min(
+          ...[start, end].flatMap((v) =>
+            [-width / 2, 0, width / 2].map((u) => terrain(...at(v, u))),
+          ),
+        ) - 0.11
+      b.tread(
+        a,
+        (top + bottom) / 2,
+        c,
+        run + 0.004,
+        top - bottom,
+        width,
+        '#d9cbb6',
+        angle,
+      )
+      const [p, q] = at(start + 0.036)
+      b.box(p, top + 0.003, q, 0.065, 0.009, width - 0.06, '#887963', angle)
+    }
+    for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
+    if (high - low > 0.55) {
+      for (const side of [-1, 1]) {
+        const offset = side * (width / 2 - 0.065),
+          count = Math.ceil(length / 1.55)
+        let last
+        for (let j = 0; j <= count; j++) {
+          const v = (j * length) / count,
+            [a, c] = at(v, offset),
+            y = terrain(a, c)
+          const h = terrain(...at(v)) + 0.99
+          b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, '#434745')
+          if (last) {
+            const [p, q] = at(v - length / count / 2, offset)
+            b.box(
+              p,
+              (h + last.h) / 2,
+              q,
+              Math.hypot(length / count, h - last.h) + 0.03,
+              0.056,
+              0.056,
+              '#434745',
+              angle,
+              Math.atan2(h - last.h, length / count),
+            )
+          }
+          last = { h }
+        }
+      }
+    }
+  }
+  return flights
+}
+
+// The bridge spans a lower basin and has its own curved deck.
+export function walkingSurface(survey, ground, steps) {
+  const height = (x, z) =>
+    Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
+      ? survey(x, z)
+      : steps.height(x, z, ground(x, z))
+  height.railBlocked = steps.blocked
+  return height
+}

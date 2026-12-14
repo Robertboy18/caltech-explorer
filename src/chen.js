@@ -10,7 +10,15 @@ export function chen(b, o) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   function wing(x, z, w, d) {
-    box(x, 1.25, z, w - 3.4, 7.4, d - 3.3, '#3a3a33')
+    box(
+      x,
+      (4.95 - o.foundationDepth) / 2,
+      z,
+      w - 3.4,
+      4.95 + o.foundationDepth,
+      d - 3.3,
+      '#3a3a33',
+    )
     box(x, 10.13, z, w, 10.56, d, ink)
     box(x, 15.44, z, w - 0.13, 0.23, d - 0.12, '#c7c4b9')
     box(x, 15.83, z, w - 6, 0.64, d - 6, '#ded8cd')
@@ -105,16 +113,16 @@ export function chen(b, o) {
     box(-177, 16.54, -282 - k * 0.88, 60, 0.32, 0.66, '#c0bcac')
   // South portal, shallow plaza steps, flanking planters and low name walls.
   for (let i = 0; i < 5; i++)
-    box(
+    b.tread(
       -160,
-      0.092 * i - 0.05,
+      y + 0.092 * i - 0.05,
       -271.2 - i * 0.77,
       22,
       0.53 + i * 0.14,
       0.85,
       '#c4baaa',
     )
-  box(-160, 0.22, -276, 22, 1.02, 3.83, '#c9c6b9')
+  b.tread(-160, y + 0.22, -276, 22, 1.02, 3.83, '#c9c6b9')
   for (let s of [-1, 1]) {
     const x = -160 + s * 5.4
     for (let j = -1; j <= 1; j++)

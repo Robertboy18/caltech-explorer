@@ -69,7 +69,7 @@ export function diningCourt(b, ground, sign) {
     for (let i = 0; i < 9; i++) {
       const x = 149.5 + 0.44 * (i + 0.5),
         y = ground(x + 0.22, z)
-      b.box(x, y - 0.176, z, 0.445, 0.406, width, stone)
+      b.tread(x, y - 0.176, z, 0.445, 0.406, width, stone)
       b.box(x - 0.204, y + 0.015, z, 0.042, 0.035, width, '#977f66')
     }
     for (const s of [-1, 1]) {
