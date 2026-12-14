@@ -78,3 +78,7 @@ export function stopIndex(hash) {
   ])
   return stops.indexOf(aliases.get(key) ?? key)
 }
+
+export function walkStart(i, entry) {
+  return i === 2 ? [7.7, 103.85] : entry.walk
+}

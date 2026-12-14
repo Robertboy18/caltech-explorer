@@ -8,8 +8,8 @@ export const sites = [
     d: 38.2,
     cols: 3,
     rows: 1,
-    apron: '#b16559',
-    paint: '#537468',
+    apron: '#477760',
+    paint: '#2766a1',
   },
   {
     x: -33.6,
@@ -18,8 +18,8 @@ export const sites = [
     d: 147.2,
     cols: 2,
     rows: 4,
-    apron: '#738575',
-    paint: '#be7566',
+    apron: '#477760',
+    paint: '#2766a1',
   },
 ]
 export const courts = []

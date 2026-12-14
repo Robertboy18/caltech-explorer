@@ -1,18 +1,12 @@
-import { courtBarrier } from './athletics'
-import { plazaBarrier } from './plazas'
+import { obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
-import { fieldBarrier } from './fields'
 import { walkers } from './walkers'
-import { mallBarrier } from './mall'
-import { deckBarrier } from './aquatics'
-import { parkingBarrier } from './parking'
 import { ranges } from './distance'
 import { photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
-import { tennisBarrier } from './tennis'
 import { stopIndex } from './routes'
 import { places } from './places'
 import { gamesUI } from './games'
@@ -106,32 +100,8 @@ addEventListener('resize', () => {
 })
 const keys = {},
   touch = [0, 0]
-const blocked = (x, z, y) => {
-  const height = y === undefined ? 0 : y - ground(x, z)
-  const bike = mode === 2 && y === undefined
-  return (
-    Math.abs(x) > 495 ||
-    z > 561 ||
-    z < -575 ||
-    (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
-    (y === undefined && wet(x, z, mode === 2 ? 1.02 : 0.23)) ||
-    plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
-    courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
-    fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
-    mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
-    deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
-    parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
-    tennisBarrier(x, z, height) ||
-    buildingAt(x, z, y) ||
-    (y === undefined &&
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].some(([a, b]) => buildingAt(x + a * 0.82, z + b * 0.82)))
-  )
-}
+const blocked = (x, z, y) =>
+  obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
 function setMode(m) {
   rooms.leave()
   mode = m
@@ -585,6 +555,8 @@ function visitLink() {
     '#browne-plaza': [136, 17, 1.3, 3.6, -0.11],
     '#mall-walk': [-32, -21.8, 0.15, 3, -0.035],
     '#mall-steps': [-22, 2, 0, 3, -0.09],
+    '#tennis-air': [-90, 291, 1.57, 57, -0.65],
+    '#club-air': [329, 57, 0, 26, -0.54],
     '#diamond': [-197, 385, 0.79, 19, -0.59],
     '#north-field-air': [-131, 402, 0, 68, -0.74],
     '#fox-track': [-93, 558, 0.71, 14, -0.51],

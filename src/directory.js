@@ -197,6 +197,12 @@ export function directory(points, buildings, wet) {
   for (const { code, b } of parcels.values()) {
     const place = arrival(b, buildings, wet)
     if (!place) continue
+    // The longest walls of Church and Alles face the enclosed biology court.
+    // Approach Church from the north and Alles along the western passage.
+    if (code === '029')
+      Object.assign(place, { walk: [-149, -2], x: -149, z: 15 })
+    if (code === '028')
+      Object.assign(place, { walk: [-184.65, 29.25], x: -181.5, z: 47 })
     if (code === '043') place.walk = [78, 48]
     if (code === '038') place.walk = [19, 111]
     const name = b.cat

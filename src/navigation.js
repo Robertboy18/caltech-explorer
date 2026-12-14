@@ -1,0 +1,32 @@
+import { courtBarrier } from './athletics'
+import { plazaBarrier } from './plazas'
+import { fieldBarrier } from './fields'
+import { mallBarrier } from './mall'
+import { deckBarrier } from './aquatics'
+import { parkingBarrier } from './parking'
+import { tennisBarrier } from './tennis'
+export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
+  const height = y === undefined ? 0 : y - ground(x, z)
+  return (
+    Math.abs(x) > 495 ||
+    z > 561 ||
+    z < -575 ||
+    (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
+    (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
+    plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
+    courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
+    fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
+    mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
+    deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
+    parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
+    tennisBarrier(x, z, height) ||
+    buildingAt(x, z, y) ||
+    (y === undefined &&
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([a, b]) => buildingAt(x + a * 0.82, z + b * 0.82)))
+  )
+}

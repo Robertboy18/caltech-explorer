@@ -1,5 +1,5 @@
 import { obscured } from './geo'
-import { stops } from './routes'
+import { stops, walkStart } from './routes'
 import { atlas } from './atlas'
 import * as T from 'three'
 import { $, icon, dialog } from './ui'
@@ -21,7 +21,7 @@ export function tour(
     arrival = l
     dialog.close()
     setMode(0)
-    ;[p.x, p.z] = i === 2 ? [7.7, 103.85] : l.walk
+    ;[p.x, p.z] = walkStart(i, l)
     p.pitch =
       i === 2
         ? -0.43
@@ -220,6 +220,8 @@ export function tour(
         'red-door': ['browne-plaza', 'View the dining terrace'],
         browne: ['browne-plaza', 'View the dining terrace'],
         'north-field': ['north-field-air', 'See both pitches'],
+        'athletics-tennis': ['tennis-air', 'See the eight courts'],
+        tennis: ['club-air', 'See the club courts'],
         'south-field': ['fox-track', 'See the track lanes'],
         braun: ['braun-court', 'View the entrance court'],
         mall: ['mall-steps', 'View the terraces'],

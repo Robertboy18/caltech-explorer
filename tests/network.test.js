@@ -1,0 +1,97 @@
+import { test, expect } from 'vitest'
+import d from '../public/data/campus.json'
+import points from '../public/data/landmarks.json'
+import { waterEdges } from '../src/water'
+import { bounds, buildingIndex } from '../src/geo'
+import { catsNumber } from '../src/housing'
+import { directory } from '../src/directory'
+
+import { obstruction } from '../src/navigation'
+import { courts } from '../src/tennis'
+import { walkStart } from '../src/routes'
+const wet = waterEdges(d)
+const buildings = d.buildings.map((b) => ({
+  ...b,
+  bounds: bounds(b.p),
+  cat: catsNumber(bounds(b.p)),
+  top: b.h,
+  base: 0,
+}))
+const entries = directory(points, buildings, wet)
+const at = buildingIndex(buildings)
+
+// Flood the playable bounds on a metre grid. Subdivide each edge like
+// move() so a one-step grid hop cannot jump over a net or wire fence.
+for (const bike of [true, false])
+  test(
+    'all tour arrivals connect to Caltech Hall by ' + (bike ? 'bike' : 'foot'),
+    () => {
+      const width = 995,
+        seen = new Uint8Array(width * 1141),
+        queue = new Int32Array(seen.length)
+      let tail = 0
+      const key = (x, z) => (z + 577) * width + x + 497
+      const block = (x, z) => obstruction(at, wet, null, x, z, undefined, bike)
+      function clear(x, z, dx, dz) {
+        const steps = Math.ceil(Math.hypot(dx, dz) / 0.38)
+        for (let i = 1; i < steps; i++)
+          if (block(x + (i * dx) / steps, z + (i * dz) / steps)) return false
+        return true
+      }
+      function add(k, dx, dz) {
+        if (seen[k]) return
+        const x = (k % width) - 497,
+          z = Math.floor(k / width) - 577
+        if (block(x, z)) {
+          seen[k] = 1
+          return
+        }
+        if (!clear(x, z, dx, dz)) return
+        seen[k] = 2
+        queue[tail++] = k
+      }
+      add(key(-11, 103), 0, 0)
+      for (let i = 0; i < tail; i++) {
+        const k = queue[i]
+        add(k + 1, -1, 0)
+        add(k - 1, 1, 0)
+        add(k + width, 0, -1)
+        add(k - width, 0, 1)
+      }
+      const missing = []
+      function check(x, z, name) {
+        if (!block(x, z))
+          for (let a = Math.floor(x) - 1; a <= Math.ceil(x) + 1; a++)
+            for (let b = Math.floor(z) - 1; b <= Math.ceil(z) + 1; b++)
+              if (seen[key(a, b)] === 2 && clear(x, z, a - x, b - z)) return
+        missing.push(name)
+      }
+      for (const [i, e] of entries.entries()) {
+        const [x, z] = walkStart(i, e)
+        check(x, z, e.name)
+      }
+      for (const { x, z } of courts)
+        for (const side of [-1, 1])
+          check(x, z + side * 8, 'court ' + x + ' ' + z + ' side ' + side)
+      expect(missing).toEqual([])
+    },
+    60000,
+  )
+
+test('all mapped building footprints have usable bounds and height', () => {
+  for (const b of buildings) {
+    const [x, z, X, Z] = b.bounds
+    expect(
+      b.p.length >= 3 &&
+        b.h > 0 &&
+        b.bounds.every(Number.isFinite) &&
+        X > x &&
+        Z > z,
+      b.name,
+    ).toBe(true)
+  }
+})
+test('all eleven courts use blue hardcourt paint', () => {
+  expect(courts).toHaveLength(11)
+  for (const { site } of courts) expect(site.paint).toBe('#2766a1')
+})
