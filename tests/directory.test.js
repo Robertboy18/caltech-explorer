@@ -115,12 +115,11 @@ test('even long boosted steps cannot skip a water edge', () => {
     expect(p.z).toBeGreaterThan(z + 1)
   }
 })
-test('the Resnick opening and Bechtel court are accessible at ground level', () => {
+test('Resnick stays walkable and the Bechtel residence is closed', () => {
   for (let z = -124; z < -71; z++)
     expect(occupied(buildings, -176, z)).toBeUndefined()
   expect(occupied(buildings, -176, -91, 7)?.code).toBe('019')
-  for (let z = -272; z > -304; z--)
-    expect(occupied(buildings, 55.65, z)).toBeUndefined()
+  expect(occupied(buildings, 55.65, -282)?.code).toBe('014')
 })
 test('a bike braking obliquely stays on the bridge and can back away', () => {
   const bike = { x: -32.5, z: 98 }

@@ -30,6 +30,10 @@ export function bounds(p) {
   return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
 }
 export function occupied(bs, x, z, y = -Infinity) {
+  if (x > 54.05 && x < 58.3 && Math.abs(z + 282.2) < 0.21) {
+    const gate = bs.find((b) => b.code === '014' && y < b.base + 2.6)
+    if (gate) return gate
+  }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
     return (
@@ -41,14 +45,6 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code === '074' && Math.abs(z + 166.12) < 1.34 && y < b.base + 3.45) &&
       // The public north/south passage goes under Resnick's upper floors.
       !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&
-      // Open gate between the two Bechtel wings.
-      !(
-        b.code === '014' &&
-        x > 54.25 &&
-        x < 57 &&
-        z > -288.5 &&
-        y < b.base + 3.4
-      ) &&
       // The mapped upper floors cover public outdoor space below the arches.
       !(
         b.code === '051' &&

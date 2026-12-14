@@ -1,3 +1,4 @@
+import { streetLights } from './streets'
 import { obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
@@ -58,6 +59,7 @@ scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
 const ground = build(scene, data, terrain, points, wet)
+const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const swim = turtles(scene)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -394,6 +396,7 @@ let last = performance.now(),
 const axis = (a, b) => +!!keys[a] - !!keys[b]
 let mapX, mapZ, mapYaw
 function frame(now) {
+  updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
@@ -560,6 +563,9 @@ function visitLink() {
     '#diamond': [-197, 385, 0.79, 19, -0.59],
     '#north-field-air': [-131, 402, 0, 68, -0.74],
     '#fox-track': [-93, 558, 0.71, 14, -0.51],
+    '#bechtel-gate': [55.5, -273, 0, 1.85, 0],
+    '#san-pasqual': [249, -12, -1.57, 2.3, 0],
+    '#wilson-lights': [-243, 222, -0.14, 2.4, 0.06],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],
     '#braun-court': [-164, 395, -2.09, 5, -0.18],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],

@@ -1,0 +1,242 @@
+import * as T from 'three'
+const pi = Math.PI
+// Simulator coordinates from the road network. Mast offsets and the
+// alternating phases are illustrative, independent of actual signal timing.
+export const junctions = [
+  [-246, 197.7, 'Wilson Ave', 'California Blvd'],
+  [370.9, 199.8, 'Hill Ave', 'California Blvd'],
+  [-250.7, -360.3, 'Wilson Ave', 'Del Mar Blvd'],
+  [367.4, -458.8, 'Hill Ave', 'Del Mar Blvd'],
+  [-60.2, -362, 'Michigan Ave', 'Del Mar Blvd'],
+  [82.6, 199.4, 'Arden Rd', 'California Blvd', true],
+  [-44.5, 199, 'Athletics', 'California Blvd', true],
+]
+const stops = [
+  [-258, -14, -pi / 2, 'San Pasqual St'],
+  [225, -22, pi, 'Holliston Ave'],
+  [239, -17.4, pi / 2, 'San Pasqual St'],
+  [69, -380, pi, 'Chester Ave'],
+  [-235, 243.6, pi / 2, ''],
+  [-125.5, 210, 0, ''],
+]
+export function phase(seconds, axis) {
+  const t = (seconds + axis * 24) % 48
+  return t < 19 ? 2 : t < 22 ? 1 : 0
+}
+export function streetObjects(b, ground) {
+  const iron = '#374044',
+    pole = '#828984'
+  const post = (x, z, h) =>
+    b.cyl(x, ground(x, z) + h / 2 - 0.12, z, 0.085, h + 0.24, pole)
+  for (const [x, z, , , tee] of junctions) {
+    for (let i = 0; i < 4; i++) {
+      if (tee && i === 2) continue
+      const a = (i * pi) / 2,
+        u = Math.sin(a),
+        v = Math.cos(a)
+      const X = x - 10 * u + 9 * v,
+        Z = z - 10 * v - 9 * u,
+        y = ground(X, Z)
+      post(X, Z, 6.25)
+      b.cyl(X, y + 0.32, Z, 0.18, 0.69, iron)
+      b.box(X - 3.5 * v, y + 6.12, Z + 3.5 * u, 7.14, 0.136, 0.136, pole, a)
+      const hx = X - 6.45 * v,
+        hz = Z + 6.45 * u
+      b.box(hx, y + 5.44, hz, 0.59, 1.52, 0.29, '#1b2326', a)
+      for (let j = 0; j < 3; j++)
+        b.box(
+          hx + 0.22 * u,
+          y + 6.05 - j * 0.435,
+          hz + 0.22 * v,
+          0.44,
+          0.045,
+          0.32,
+          iron,
+          a,
+        )
+    }
+  }
+  for (const [x, z, , name] of stops) post(x, z, name ? 3.04 : 2.42)
+}
+// One shared sheet for the roadside lettering, one draw for all lenses.
+export function streetLights(scene, ground) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1024
+  const c = canvas.getContext('2d'),
+    rows = new Map(),
+    points = [],
+    uv = [],
+    lights = []
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  function label(x, y, z, a, text, w, h, kind = 'street') {
+    const stop = kind === 'stop'
+    let row = rows.get(text)
+    if (row === undefined) {
+      row = rows.size
+      rows.set(text, row)
+      c.save()
+      c.translate(256, 32 + 64 * row)
+      c.fillStyle = stop
+        ? '#bf211d'
+        : kind === 'residence'
+          ? '#303536'
+          : '#16634c'
+      c.strokeStyle = '#fff'
+      c.lineWidth = 2
+      if (stop) {
+        c.beginPath()
+        for (let i = 0; i < 8; i++)
+          c.lineTo(
+            32 * Math.cos(pi / 8 + (i * pi) / 4),
+            32 * Math.sin(pi / 8 + (i * pi) / 4),
+          )
+        c.closePath()
+        c.fill()
+        c.stroke()
+      } else {
+        c.fillRect(-256, -32, 512, 64)
+        c.strokeRect(-253, -30, 506, 60)
+      }
+      c.fillStyle = 'white'
+      c.font = stop ? 'bold 17px sans-serif' : 'bold 43px sans-serif'
+      c.fillText(text, 0, 1, stop ? 51 : 490)
+      c.restore()
+    }
+    for (const s of stop || kind === 'residence' ? [1] : [1, -1]) {
+      const u = Math.cos(a) * s,
+        v = Math.sin(a) * s
+      for (const [i, j] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        points.push(
+          x + u * (i - 0.5) * w + 0.11 * v,
+          y + (j - 0.5) * h,
+          z - v * (i - 0.5) * w + 0.11 * u,
+        )
+        uv.push(
+          (256 + (i - 0.5) * (stop ? 64 : 510)) / 1024,
+          1 - (row * 64 + 1 + (1 - j) * 62) / 1024,
+        )
+      }
+    }
+  }
+  for (const [x, z, street, cross, tee] of junctions) {
+    for (let i = 0; i < 4; i++) {
+      if (tee && i === 2) continue
+      const a = (i * pi) / 2,
+        u = Math.sin(a),
+        v = Math.cos(a)
+      const X = x - 10 * u + 9 * v,
+        Z = z - 10 * v - 9 * u,
+        y = ground(X, Z)
+      label(
+        X - 3 * v,
+        y + 5.68,
+        Z + 3 * u,
+        a,
+        i % 2 ? street : cross,
+        3.7,
+        0.57,
+      )
+      for (let j = 0; j < 3; j++)
+        lights.push([
+          X - 6.45 * v + 0.16 * u,
+          y + 5.86 - j * 0.435,
+          Z + 6.45 * u + 0.16 * v,
+          a,
+          i % 2,
+          j,
+        ])
+    }
+  }
+  for (const [x, z, a, name] of stops) {
+    const y = ground(x, z)
+    label(x, y + 2.32, z, a, 'STOP', 1.02, 1.02, 'stop')
+    if (name) label(x, y + 3.04, z, a, name, 2.65, 0.42)
+  }
+  const y = ground(56.15, -282.2)
+  label(
+    56.15,
+    y + 1.88,
+    -282.2,
+    0,
+    'BECHTEL RESIDENCE',
+    2.62,
+    0.39,
+    'residence',
+  )
+  label(56.15, y + 1.49, -282.2, 0, 'RESIDENTS ONLY', 1.63, 0.28, 'residence')
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  scene.add(
+    new T.Mesh(
+      g,
+      new T.MeshBasicMaterial({ map, alphaTest: 0.45, side: T.DoubleSide }),
+    ),
+  )
+  const bulbs = new T.InstancedMesh(
+    new T.CircleGeometry(0.164, 16),
+    new T.MeshBasicMaterial({ toneMapped: false }),
+    lights.length,
+  )
+  const m = new T.Matrix4(),
+    color = new T.Color()
+  lights.forEach(([x, y, z, a], k) =>
+    bulbs.setMatrixAt(k, m.makeRotationY(a).setPosition(x, y, z)),
+  )
+  scene.add(bulbs)
+  let last = -1
+  return (now) => {
+    const t = Math.floor(now / 1000) % 48
+    if (t === last) return
+    last = t
+    lights.forEach(([, , , , axis, j], k) =>
+      bulbs.setColorAt(
+        k,
+        color.set(
+          phase(t, axis) === j
+            ? ['#ff3021', '#ffbd00', '#12ff83'][j]
+            : '#242829',
+        ),
+      ),
+    )
+    bulbs.instanceColor.needsUpdate = true
+  }
+}
+
+// Wilson at California already has surveyed road edges in the Wilson layer.
+export function crossingPaint(c) {
+  c.save()
+  c.fillStyle = '#fcf7e6'
+  for (const [x, z, , , tee] of junctions.slice(1)) {
+    c.save()
+    c.translate(x, z)
+    if (z < -420) c.rotate(-0.31)
+    for (let i = 0; i < 4; i++) {
+      if (!tee || i !== 2) {
+        const width = i % 2 ? 6 : tee ? 4 : 5.5
+        for (let a = 0.4; a < width; a += 1.48) {
+          c.fillRect(a, 9.1, 0.68, 3.15)
+          c.fillRect(-a - 0.68, 9.1, 0.68, 3.15)
+        }
+        c.fillRect(0.22, 13.3, width - 0.2, 0.42)
+      }
+      c.rotate(Math.PI / 2)
+    }
+    c.restore()
+  }
+  // Mark the two approaches to Holliston at San Pasqual.
+  c.fillRect(225.7, -22, 3.8, 0.48)
+  c.fillRect(238.5, -16.7, 0.48, 3.7)
+  c.restore()
+}

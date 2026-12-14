@@ -1,3 +1,4 @@
+import { crossingPaint } from './streets'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { pave } from './parking'
@@ -89,6 +90,10 @@ export function surfaces(c, data, atlas = false) {
     [-338, -93, 3, 8],
   ])
     c.fillRect(x - w / 2, z, w, d)
+  c.fillStyle = '#917552'
+  c.fillRect(58.4, -277.6, 5.2, 4.8)
+  c.fillRect(81, -276.2, 10, 5.2)
+  crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
   track(c, false)

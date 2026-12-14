@@ -113,35 +113,6 @@ export function athletics(b, ground, sign) {
     metal,
     0.35,
   )
-  for (const x of [-253, -237]) {
-    const z = x === -253 ? 207 : 188,
-      y = ground(x, z)
-    b.cyl(x, y + 2.4, z, 0.08, 5, metal)
-    for (const a of [0, Math.PI]) {
-      sign(
-        x,
-        z + 0.075 * Math.cos(a),
-        4.52,
-        3.2,
-        'California Blvd',
-        a,
-        '#225a44',
-        '#ffffff',
-        0.52,
-      )
-      sign(
-        x + 0.075 * Math.cos(a),
-        z,
-        3.97,
-        2.6,
-        'Wilson Ave',
-        a + Math.PI / 2,
-        '#225a44',
-        '#ffffff',
-        0.5,
-      )
-    }
-  }
 }
 export function pitchDetails(c, width = 0.12) {
   c.strokeStyle = c.fillStyle = '#fffdf0'

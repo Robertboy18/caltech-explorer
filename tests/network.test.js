@@ -1,3 +1,4 @@
+import { phase } from '../src/streets'
 import { test, expect } from 'vitest'
 import d from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
@@ -8,7 +9,7 @@ import { directory } from '../src/directory'
 
 import { obstruction } from '../src/navigation'
 import { courts } from '../src/tennis'
-import { walkStart } from '../src/routes'
+import { stops, walkStart } from '../src/routes'
 const wet = waterEdges(d)
 const buildings = d.buildings.map((b) => ({
   ...b,
@@ -24,7 +25,8 @@ const at = buildingIndex(buildings)
 // move() so a one-step grid hop cannot jump over a net or wire fence.
 for (const bike of [true, false])
   test(
-    'all tour arrivals connect to Caltech Hall by ' + (bike ? 'bike' : 'foot'),
+    'public tour arrivals connect to Caltech Hall by ' +
+      (bike ? 'bike' : 'foot'),
     () => {
       const width = 995,
         seen = new Uint8Array(width * 1141),
@@ -68,6 +70,12 @@ for (const bike of [true, false])
       }
       for (const [i, e] of entries.entries()) {
         const [x, z] = walkStart(i, e)
+        if (stops[i] === 'bechtel-study') {
+          // Private terrace is a separate preview, never a public shortcut.
+          expect(!!block(x, z)).toBe(false)
+          expect(seen[key(x, z)]).not.toBe(2)
+          continue
+        }
         check(x, z, e.name)
       }
       for (const { x, z } of courts)
@@ -94,4 +102,16 @@ test('all mapped building footprints have usable bounds and height', () => {
 test('all eleven courts use blue hardcourt paint', () => {
   expect(courts).toHaveLength(11)
   for (const { site } of courts) expect(site.paint).toBe('#2766a1')
+})
+test('opposing signal axes clear before the next green', () => {
+  for (let t = 0; t < 48; t++) {
+    expect(phase(t, 0) === 0 || phase(t, 1) === 0).toBe(true)
+    for (const axis of [0, 1])
+      if (phase(t, axis) === 2 && phase(t + 1, axis) !== 2)
+        expect(phase(t + 1, axis)).toBe(1)
+  }
+})
+test('the Bechtel gate blocks the entire gap from both sides', () => {
+  for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
+  expect(at(56.3, -282.2, 3)).toBeUndefined()
 })

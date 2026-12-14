@@ -1,3 +1,4 @@
+import { streetObjects } from './streets'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -810,6 +811,7 @@ export function build(scene, data, terrain, points, wet) {
   scene.add(district(deck.mesh(true), mat))
   pools(scene, decor, ground, data)
   tennis(scene, decor, ground)
+  streetObjects(decor, ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
       const y = ground(x, z)

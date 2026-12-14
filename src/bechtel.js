@@ -7,7 +7,7 @@ const concrete = '#b8b1a5',
   steel = '#343537'
 
 // The angled southern footprint is a single dining pavilion. Keep the west
-// path through to the courtyard and the daylight between residential wings.
+// entrance closed. The terrace has its own tour view.
 export function bechtel(b, glass, o, ground) {
   const y = o.base
   function wing(x, z, w, d, levels, faces) {
@@ -124,6 +124,16 @@ export function bechtel(b, glass, o, ground) {
   }
   b.box(42.6, y + 2.97, -289.27, 7.12, 0.067, 0.073, graphite, 0, -0.527)
   b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
+  // South gate between the residence and the angled dining pavilion.
+  const gateZ = -282.2
+  for (const x of [54.1, 56.15, 58.2])
+    b.box(x, y + 1.26, gateZ, 0.115, 2.65, 0.15, steel)
+  for (let i = 0; i < 28; i++)
+    b.box(54.18 + i * 0.146, y + 1.24, gateZ, 0.044, 2.43, 0.06, graphite)
+  for (const h of [0.12, 0.87, 2.28, 2.46])
+    b.box(56.15, y + h, gateZ, 4.22, 0.085, 0.105, steel)
+  for (const x of [55.99, 56.31])
+    b.box(x, y + 1.1, gateZ + 0.09, 0.046, 0.39, 0.08, '#c1b6a0')
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = -0.138,
     f = facade(b, 76.74, y, -288.66, turn),
