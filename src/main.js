@@ -23,7 +23,7 @@ import { move, buildingIndex } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=campus59').then((r) => r.json())
+  fetch('./data/' + k + '.json?v=campus60').then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
