@@ -551,6 +551,9 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
+    '#south-arches': [206, 96, 2.32, 1.77, .18],
+    '#south-court': [219, 122, -.28, 1.77, .15],
     '#lab-court': [-101,91,-1.57,3,.07],
     '#kerckhoff-gate': [-231,86,1,3,.22],
     '#institute-pool': [-57,-166.3,-1.57,3,.06],
@@ -587,7 +590,11 @@ function visitLink() {
     Object.assign(p, { x: -32.5, z: 98, yaw: 0, pitch: -0.052 })
   } else if (fly) {
     dialog.close()
-    setMode(['#lab-court', '#kerckhoff-gate', '#institute-pool'].includes(location.hash) ? 0 : 1)
+    const walking = [
+      '#fleming-entry', '#south-arches', '#south-court',
+      '#lab-court', '#kerckhoff-gate', '#institute-pool',
+    ]
+    setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly
     Object.assign(p, { x, z, yaw, alt, pitch })
   } else guide.go(index)

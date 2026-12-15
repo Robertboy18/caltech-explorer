@@ -14,6 +14,9 @@ export function placeBuilding(o, ground) {
   if (o.code === '086') o.base = ground(246, -93)
   if (o.code === '061') o.base = ground(321, 121)
   if (o.code === '018') o.base = ground(-160, -271) - 0.09
+  // Align the two portal thresholds with Olive Walk.
+  if (o.code === '057') o.base = ground(199.14, 104.06)
+  if (o.code === '059') o.base = ground(235.1, 104.25)
   if (o.code === '032') o.base = ground(-45, 92)
   if (o.code === '003') o.base = ground(-185, 407)
   if (o.code === '051') o.base = ground(118, 24)

@@ -130,3 +130,23 @@ test('walking straight from the Braun tour stop reaches the gym entrance', () =>
   }
   throw Error('Blocked on the approach to Braun Gym at ' + JSON.stringify(player))
 })
+
+test('all eight South House arches lead through to the lawn', () => {
+  for (let i = 0; i < 8; i++) {
+    const x = 203.53 + (i + .5) * 27.3 / 8
+    for (let z = 103; z < 116; z += .25)
+      expect(!!obstruction(at, wet, walk, x, z, undefined, false)).toBe(false)
+    expect(at(x, 108, 6)?.code).toBe('059')
+  }
+  expect(at(217.18, 105.3)?.code).toBe('059')
+})
+
+test('both covered galleries lead to recessed house doors', () => {
+  for (const [x, direction] of [[199.14, -1], [235.1, 1]]) {
+    for (let z = 101; z < 107.5; z += .2)
+      expect(!!obstruction(at, wet, walk, x, z, undefined, false)).toBe(false)
+    for (let d = 0; d < 19; d += .2)
+      expect(!!obstruction(at, wet, walk, x + direction * d, 107.25, undefined, false)).toBe(false)
+    expect(at(x, 109)).toBeDefined()
+  }
+})

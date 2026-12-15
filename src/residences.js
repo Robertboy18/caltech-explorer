@@ -1,13 +1,14 @@
+import { houses } from './southHouses'
 import * as T from 'three'
 import { facade } from './campus'
 const { PI } = Math
 const iron = '#333834',
   ivory = '#f1e7d3'
 const entrances = [
-  ['FLEMING HOUSE', 177, 104.88, PI, '#913720'],
+  ['FLEMING HOUSE'],
   ['DABNEY HOUSE', 188, 173.18, 0, '#935932'],
   ['BLACKER HOUSE', 244, 173.38, 0, '#473b34'],
-  ['RICKETTS HOUSE', 246, 105.55, PI, '#4c3731'],
+  ['RICKETTS HOUSE'],
   ['PAGE HOUSE', 187.6, 83.64, 0, '#234f76'],
   ['LLOYD HOUSE', 228, 83.96, 0, '#664925'],
   ['VENERABLE HOUSE', 273.46, 44, PI / 2, '#5d4036'],
@@ -21,6 +22,13 @@ const entrances = [
 ]
 export function residences(b, ground, sign) {
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
+    if (i === 0 || i === 3) {
+      const house = houses[i === 0 ? '057' : '059']
+      for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
+        sign(house.center, house.face - .45, 5.25 - j * .27, 1.01,
+          label, PI, '#dac9ac', '#7a644c', .27)
+      continue
+    }
     if (name === 'BECHTEL RESIDENCE') {
       sign(74, -279.57, 4.61, 8.35, name, -0.138, '#313131', '#f5e8cf', 0.65)
       continue
@@ -79,9 +87,9 @@ export function residences(b, ground, sign) {
         f.box(j * 0.157, 4.69, 0.56, 0.061, 0.57, 0.099, '#b5a183')
     } else f.box(0, 3.56, 0.91, 4.85, 0.17, 1.98, color)
     // Distinct exterior details from the Caltech campus photo entries.
-    if (i === 1 || i === 0) {
+    if (i === 1) {
       // Framed stucco entry with carved surround and terracotta crest.
-      const top = i === 1 ? 6.25 : 5.38
+      const top = 6.25
       for (let j = 0; j < 3; j++)
         f.box(
           0,
@@ -127,17 +135,6 @@ export function residences(b, ground, sign) {
         for (let s of [-1, 1])
           f.box(k + s * 1.09, 5.15, 0.438, 0.053, 0.054, 0.83, iron)
       }
-    }
-    if (i === 3) {
-      // A low arcade runs into the hall from the Ricketts entrance.
-      f.box(9.2, 3.48, 0.91, 13.6, 0.22, 2.45, '#725537')
-      f.box(9.2, 3.71, 0.97, 13.81, 0.26, 2.64, '#ad6347')
-      for (let j = 0; j < 5; j++)
-        for (const s of [-0.21, 0.21]) {
-          const u = 2.81 + 3.16 * j + s
-          f.box(u, 1.56, 1.83, 0.23, 3.93, 0.23, '#e4d1b1')
-          f.box(u, 3.21, 1.83, 0.37, 0.26, 0.36, '#bea884')
-        }
     }
     if (i === 4 || i === 5 || i === 6) {
       if (i === 5) {

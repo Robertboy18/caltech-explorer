@@ -1,3 +1,4 @@
+import { southFront, southLawn } from './southHouses'
 import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
 import { institute, fountain } from './institute'
 import { placeBuilding } from './foundations'
@@ -258,6 +259,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (o.code === '074' && x > -106 && len > 69) return institute(b,o,len,plane,box,pos)
       if (
@@ -433,6 +435,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (southLawn(x, z)) return
     if (courtPlanting(x,z) || (x > -105 && x < -59 && Math.abs(z+166.3)<10)) return
     // Keep trunks away from the start of each view and its sightline.
     if (
@@ -713,6 +716,8 @@ function landscape(scene, data, ground, g, grid, steps) {
     }
   for (const side of [-1,1])
     for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
+  for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
+    trees.push([x, z, 3, 7.7])
   for(const [x,z] of treeWells) {
     trees.push([x,z,3,7.4+Math.sin(x)])
     disk(x,z,2,'#27342145')
@@ -816,6 +821,7 @@ export function build(scene, data, terrain, points, wet) {
   streetObjects(decor, ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
+      if (z === 97 && x >= 185 && x <= 230) continue
       const y = ground(x, z)
       decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
       for (let i of [-0.75, 0.75])

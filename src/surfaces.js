@@ -94,6 +94,17 @@ export function surfaces(c, data, atlas = false) {
     [-338, -93, 3, 8],
   ])
     c.fillRect(x - w / 2, z, w, d)
+  // South Houses lawn, entry aprons and the open breezeway to the court.
+  c.fillStyle = '#83a755'
+  c.fillRect(178, 98, 78, 7.7)
+  c.fillRect(204, 111, 26, 22)
+  c.fillStyle = atlas ? '#fff9e9' : '#b88669'
+  for (const x of [199.14, 235.1]) c.fillRect(x - 2.3, 94, 4.6, 15)
+  c.fillStyle = atlas ? '#fff9e9' : '#d6bda3'
+  c.fillRect(178, 105, 78, 4)
+  c.fillRect(203.5, 104.95, 27.35, 6.9)
+  c.fillRect(203.5, 111, 2.5, 22.5)
+  c.fillRect(228.35, 111, 2.5, 22.5)
   c.fillStyle = '#917552'
   c.fillRect(58.4, -277.6, 5.2, 4.8)
   c.fillRect(81, -276.2, 10, 5.2)
