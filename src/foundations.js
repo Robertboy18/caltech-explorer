@@ -1,3 +1,4 @@
+import { openAvery } from './avery'
 import { catsNumber, rooms as recRooms } from './housing'
 import { bounds } from './geo'
 
@@ -11,6 +12,7 @@ export function placeBuilding(o, ground) {
     o.p = [...o.p.slice(0,16), [185.99,-6.7],[166,-6.7],[166,-7.31],
       [163.9,-7.31],[163.9,-3.3],[160.5,-3.3],[160.5,-7.31],
       [158.65,-7.31],[158.65,.75],...o.p.slice(30)]
+  if (o.code === '099') openAvery(o)
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2

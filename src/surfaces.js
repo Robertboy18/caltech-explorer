@@ -145,6 +145,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(114.9,-33.3,12.25,10.7)
   c.fillStyle='#ac7053'
   c.fillRect(-160,-180,9,27.8)
+  c.fillStyle=atlas?'#fff9e9':'#a67357'
+  c.fillRect(136,-277.8,67.3,5.6)
+  c.fillRect(146.3,-300.1,22.2,22.6)
+  for(const x of [138.9,160.9,200.3]) c.fillRect(x-1.4,-273,2.8,7)
   crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)

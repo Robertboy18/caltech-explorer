@@ -484,6 +484,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     if (westLawn(x, z)) return
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z) || (x > 150 && x < 160 && z > 107 && z < 183)) return
+    if (x>135 && x<204 && z>-300 && z<-272) return
     if (courtPlanting(x,z) || (x > -105 && x < -59 && Math.abs(z+166.3)<10)) return
     // Keep trunks away from the start of each view and its sightline.
     if (

@@ -206,7 +206,7 @@ export function pools(scene, b, ground, data) {
               `
           vec2 plane=poolPoint.xz;
           vec2 p=vUv.xy/max(vUv.w,.001);
-          float jet=min(length(plane-vec2(-42.,92.)),length(plane-vec2(-22.,92.)));
+          float jet=length(plane-vec2(-22.,92.));
           float ripple=cos(37.*jet)*exp(-abs(jet-1.83)*.84)*(1.-pond);
           vec2 wave=vec2(sin(24.*plane.y+11.*plane.x)+sin(13.*plane.x-7.*plane.y),cos(34.*plane.y+4.*plane.x)+sin(35.*plane.x+11.*plane.y));
           vec3 ray=normalize(cameraPosition-poolPoint);

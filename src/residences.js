@@ -1,3 +1,4 @@
+import { avery } from './avery'
 import { sharedEntry } from './sharedEntry'
 import { houses } from './southHouses'
 import * as T from 'three'
@@ -24,7 +25,7 @@ const entrances = [
 export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
-    if (i === 4 || i === 5) continue
+    if (i === 4 || i === 5 || i === 7) continue
     if (i === 0 || i === 3) {
       const house = houses[i === 0 ? '057' : '059']
       for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
@@ -215,37 +216,7 @@ export function residences(b, ground, sign) {
         b.box(x + u, Y + 0.22, z + d * 1.04, 0.11, 0.49, 0.29, iron)
     }
   }
-  // Avery's corner tower and open porch.
-  const y = ground(198, -273)
-  b.box(198, y + 7.08, -275.3, 6.54, 8.3, 6.91, ivory)
-  for (const s of [-1, 1])
-    for (const t of [-1, 1])
-      b.box(
-        198 + 2.91 * s,
-        y + 1.94,
-        -275.3 + 3.1 * t,
-        0.79,
-        5.2,
-        0.79,
-        '#ceb591',
-      )
-  for (let k = 0; k < 4; k++) {
-    const f = facade(b, 198, y, -275.3, (PI * k) / 2)
-    f.box(0, 9.33, 3.52, 3.2, 2.19, 0.13, '#303c3e')
-    for (let j = -2; j <= 2; j++)
-      f.box(j * 0.58, 9.33, 3.61, 0.095, 2.2, 0.12, '#5a4e3d')
-  }
-  b.shape(
-    new T.ConeGeometry(5.52, 1.82, 4),
-    198,
-    y + 12.15,
-    -275.3,
-    1,
-    1,
-    1,
-    '#a9583f',
-    PI / 4,
-  )
+  avery(b,ground,sign)
   // Raised growing beds and pergola at the two community gardens.
   const leaves = new T.IcosahedronGeometry(1)
   for (const [x, z] of [

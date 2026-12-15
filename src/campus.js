@@ -492,6 +492,8 @@ export function details(scene, b, ground, data, deck) {
   sign(262, -335.72, 4.5, 19, 'AWS CENTER FOR QUANTUM COMPUTING')
   sign(69, 78.44, 4.3, 21, 'GATES–THOMAS LABORATORY')
   for (let [x, z] of [
+    [150,-283],[156,-283],[165,-283],
+    [150,-290],[156,-290],[165,-290],
     [136.7, 31],
     [142, 33.2],
     [138.2, 36.6],
@@ -506,7 +508,7 @@ export function details(scene, b, ground, data, deck) {
       x,
       ground(x, z),
       z,
-      x < 0 ? '#f3d1a2' : x < 152 ? umbrellaOrange : '#db8540',
+      x < 0 ? '#f3d1a2' : x < 152 || z < -270 ? umbrellaOrange : '#db8540',
     )
   aquatics(scene, b, ground, sign)
   for (let x of [8.5])
@@ -516,25 +518,4 @@ export function details(scene, b, ground, data, deck) {
       for (let j = -7; j < 8; j += 2)
         b.box(x + j, y.top - 1.41, i, 0.04, 0.02, 3.57, '#aaa9a8', 0, 0, 0.11)
     }
-  for (let x of [-42]) {
-    const y = ground(x, 92)
-    b.cyl(x, y + 0.21, 92, 0.3, 0.33, sand)
-    for (let j = 0; j < 18; j++) {
-      const t = j * 2.4
-      for (let k = 0; k < 8; k++) {
-        const p = (n) => [
-          x + S(t) * n * 0.22,
-          y + 0.3 + 1.65 * (1 - (n / 8) ** 2),
-          92 + C(t) * n * 0.22,
-        ]
-        const q = (n) => {
-          let a = p(n)
-          a[0] += 0.037
-          return a
-        }
-        b.quad(p(k), q(k), q(k + 1), p(k + 1), '#d9f2ed')
-      }
-    }
-    b.cyl(x, y + 1, 92, 0.07, 1.95, '#d4f4f7')
-  }
 }

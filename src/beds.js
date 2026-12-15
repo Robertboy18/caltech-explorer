@@ -240,6 +240,7 @@ export function borders(b, ground, data) {
 }
 
 function entrance(x,z) {
+  if(x>135 && x<204 && z>-300 && z<-272) return true
   return (x>299 && x<330 && z>87 && z<104) || (x>258 && x<267 && z>0 && z<15) ||
     (x>188 && x<223 && z>76 && z<89) ||
     (x>-222 && x<-212 && z>109 && z<117) ||
