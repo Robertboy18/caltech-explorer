@@ -1,26 +1,20 @@
-import { openWatson } from '../src/watson'
-import { walk } from './terrainFixture'
+import { placeBuilding } from '../src/foundations'
+import { grid, walk } from './terrainFixture'
 import { phase } from '../src/streets'
 import { test, expect } from 'vitest'
 import d from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
 import { waterEdges } from '../src/water'
-import { bounds, buildingIndex, move } from '../src/geo'
-import { catsNumber } from '../src/housing'
+import { buildingIndex, move } from '../src/geo'
+import { walkingRoutes } from '../src/walkers'
 import { directory } from '../src/directory'
 
 import { obstruction } from '../src/navigation'
 import { courts } from '../src/tennis'
 import { stops, walkStart } from '../src/routes'
 const wet = waterEdges(d)
-const buildings = d.buildings.map((b) => ({
-  ...b,
-  bounds: bounds(b.p),
-  cat: catsNumber(bounds(b.p)),
-  top: b.h,
-  base: 0,
-}))
-for (const b of buildings) if (b.code === "095") openWatson(b)
+const buildings = d.buildings.map(b => ({ ...b }))
+for (const b of buildings) placeBuilding(b, grid.elevation)
 const entries = directory(points, buildings, wet)
 const at = buildingIndex(buildings)
 
@@ -104,15 +98,13 @@ test('all mapped building footprints have usable bounds and height', () => {
     ).toBe(true)
   }
 })
-test('Athletics uses faded orange throughout and Athenaeum retains blue courts', () => {
+test('both sites use blue hardcourts with green surrounds', () => {
   expect(courts).toHaveLength(11)
-  const athletics = courts.filter(c => c.z > 200)
-  expect(athletics).toHaveLength(8)
-  for (const { site } of athletics) {
-    expect(site.paint).toBe('#e99761')
-    expect(site.apron).toBe(site.paint)
+  expect(courts.filter(c => c.z > 200)).toHaveLength(8)
+  for (const { site } of courts) {
+    expect(site.paint).toBe('#2766a1')
+    expect(site.apron).toBe('#477760')
   }
-  for (const c of courts.filter(c => c.z < 200)) expect(c.site.paint).toBe('#2766a1')
 })
 test('opposing signal axes clear before the next green', () => {
   for (let t = 0; t < 48; t++) {
@@ -124,7 +116,9 @@ test('opposing signal axes clear before the next green', () => {
 })
 test('the Bechtel gate blocks the entire gap from both sides', () => {
   for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
-  expect(at(56.3, -282.2, 3)).toBeUndefined()
+  const base = at(56.3, -282.2).base
+  expect(at(56.3, -282.2, base + 2.5)?.code).toBe('014')
+  expect(at(56.3, -282.2, base + 3)).toBeUndefined()
 })
 
 test('walking straight from the Braun tour stop reaches the gym entrance', () => {
@@ -246,4 +240,22 @@ test('both porticos have usable space behind their new column lines', () => {
 test('Moore Walk dining hall joins the east residence at ground level', () => {
   for(let x=94;x<=101;x+=.2) expect(at(x,-282)?.code).toBe('014')
   expect(at(97,-275)).toBeUndefined()
+})
+
+test('Lot 7 east-west drive stays clear of the stall row', () => {
+  for (let x = 286; x <= 336; x += .25) {
+    const z = -56.4 + (x - 286) * .93 / 50
+    expect(!!obstruction(at, wet, walk, x, z, undefined, true), String(x)).toBe(false)
+  }
+})
+
+test('all pedestrian routes clear the same obstacles as the player', () => {
+  const routes = walkingRoutes({ ...d, buildings }, walk, wet)
+  expect(routes.length).toBeGreaterThan(20)
+  for (const { x, z, dx, dz, length } of routes) {
+    for (let i = 1; i <= length - 1; i += .125) {
+      const u = x + dx * i, v = z + dz * i
+      if (obstruction(at, wet, walk, u, v)) throw Error('Blocked route at ' + [u,v])
+    }
+  }
 })

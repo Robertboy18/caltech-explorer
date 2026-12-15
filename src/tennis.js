@@ -1,5 +1,6 @@
 // Rectify the two Facilities polygons to local metres. The Athletics site
 // descends in four terraces. The club courts drain gently toward Hill Avenue.
+const hardcourt = { apron: '#477760', paint: '#2766a1' }
 export const sites = [
   {
     x: 301.85,
@@ -8,8 +9,7 @@ export const sites = [
     d: 38.2,
     cols: 3,
     rows: 1,
-    apron: '#477760',
-    paint: '#2766a1',
+    ...hardcourt,
   },
   {
     x: -33.6,
@@ -18,8 +18,7 @@ export const sites = [
     d: 147.2,
     cols: 2,
     rows: 4,
-    apron: '#e99761',
-    paint: '#e99761',
+    ...hardcourt,
   },
 ]
 export const courts = []

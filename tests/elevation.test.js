@@ -214,3 +214,28 @@ test('Beckman approach, service drive and Orange Walk stay passable', () => {
         expect(blocked(x,z), [x,z].join(',')).toBe(false)
   }
 })
+
+test('rideable path segments have no vertical jumps above tread clearance', () => {
+  let samples = 0
+  for (const [line] of data.paths) {
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1], [X, Z] = line[i]
+      const intervals = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) * 4))
+      let previous
+      for (let j = 0; j <= intervals; j++) {
+        const a = x + (X - x) * j / intervals
+        const b = z + (Z - z) * j / intervals
+        if (obstruction(at, wet, walk, a, b, undefined, true)) {
+          previous = undefined
+          continue
+        }
+        const h = walk(a, b)
+        if (!Number.isFinite(h) || (previous !== undefined && Math.abs(h - previous) > .27))
+          throw Error('Unexpected height change at ' + [a, b, previous, h])
+        previous = h
+        samples++
+      }
+    }
+  }
+  expect(samples).toBeGreaterThan(150000)
+})

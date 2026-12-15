@@ -4,26 +4,26 @@ import { plazaBarrier } from './plazas'
 import { student, schedule, haunt } from './students'
 import { fieldBarrier } from './fields'
 import * as T from 'three'
-import { occupied } from './geo'
+import { buildingIndex } from './geo'
+import { obstruction } from './navigation'
 import { parkingBarrier } from './parking'
-import { tennisBarrier } from './tennis'
 import { deckBarrier } from './aquatics'
 import { mallBarrier } from './mall'
 
 // Use straight stretches of footway so a walker never cuts across a bend.
 export function walkingRoutes(data, ground, wet) {
   const routes = []
-  const clear = (near, x, z) =>
+  const at = buildingIndex(data.buildings)
+  const clear = (x, z) =>
+    !obstruction(at, wet, ground, x, z) &&
     !ground.railBlocked?.(x, z, 0.31) &&
     !plazaBarrier(x, z, 0, 0.35) &&
     !courtBarrier(x, z, 0, 0.35) &&
     !fieldBarrier(x, z, 0, 0.45) &&
     !wet(x, z, 0.55) &&
-    !occupied(near, x, z) &&
     !wellBarrier(x,z,0,.45) &&
     !mallBarrier(x, z, 0, 0.55) &&
     !parkingBarrier(x, z, 0, 0.55) &&
-    !tennisBarrier(x, z, 0) &&
     !deckBarrier(x, z, 0, 0.55)
   for (const [points, , kind] of data.paths) {
     if (kind !== 'footway') continue
@@ -34,13 +34,6 @@ export function walkingRoutes(data, ground, wet) {
       if (length < 13 || Math.abs(x) > 325 || z < -350 || z > 480) continue
       const dx = (X - x) / length,
         dz = (Z - z) / length
-      const near = data.buildings.filter(
-        ({ bounds: [l, t, r, b] }) =>
-          l <= Math.max(x, X) + 1 &&
-          r >= Math.min(x, X) - 1 &&
-          t <= Math.max(z, Z) + 1 &&
-          b >= Math.min(z, Z) - 1,
-      )
       let y = ground(x, z),
         ok = true
       for (let t = 0; t <= length; t += 0.5) {
@@ -49,9 +42,9 @@ export function walkingRoutes(data, ground, wet) {
           h = ground(a, c)
         if (
           Math.abs(h - y) > 0.17 ||
-          !clear(near, a, c) ||
-          !clear(near, a + dz * 0.45, c - dx * 0.45) ||
-          !clear(near, a - dz * 0.45, c + dx * 0.45)
+          !clear(a, c) ||
+          !clear(a + dz * 0.45, c - dx * 0.45) ||
+          !clear(a - dz * 0.45, c + dx * 0.45)
         ) {
           ok = false
           break
