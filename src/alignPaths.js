@@ -1,0 +1,128 @@
+// Fit imported centerlines to the modeled walkable surfaces. Shared endpoints
+// move together. These offsets are estimates, not surveyed coordinates.
+const offsets = new Map()
+function shift(x, z, u, v) {
+  offsets.set(x + ',' + z, [u, v])
+}
+
+// Pool fence, reflecting pool coping and Kerckhoff's covered gallery.
+shift(-170.49, 412.99, -170.49, 412.1)
+shift(-32.93, 100.55, -32.5, 101.8)
+shift(-55.8, 100.43, -55.8, 101.8)
+shift(-65.08, 100.58, -65.08, 101.8)
+shift(-131.42, 75.39, -131.42, 75.85)
+shift(-177.39, 75.15, -177.39, 75.85)
+shift(-214.34, 74.95, -214.34, 75.85)
+shift(-131.98, 87.28, -131.98, 89.1)
+shift(-148.38, 87.47, -148.38, 89.1)
+// Walk south of North Mudd, Spalding and east of Ginsburg.
+
+shift(-183.49, 127.77, -183.49, 129.25)
+shift(55.47, 20.1, 55.47, 21)
+shift(70.85, 20.22, 70.85, 21)
+shift(31.86, 151.9, 33.8, 151.9)
+shift(32.63, 187.95, 33.8, 187.95)
+// South Houses motor court, Athenaeum loop and Lot 11 north aisle.
+shift(226.65, 171.63, 226.65, 173.6)
+shift(208.44, 171.59, 208.44, 173.6)
+shift(334.73, 154.31, 336.6, 154.31)
+shift(335.71, 182.01, 336.6, 182.01)
+shift(348.16, 182.9, 345.5, 182.9)
+shift(347.98, 158.54, 345.5, 158.54)
+shift(347.45, 156.56, 345.2, 156.56)
+shift(346.26, 155.06, 345, 155.06)
+shift(2.22, -257.03, 2.22, -258.5)
+shift(-43.81, -256.79, -43.81, -258.5)
+// Throop Garden footbridge and two openings in the Browne terrace rail.
+shift(14.59, 93.75, 15.5, 93.12)
+shift(13.7, 92.59, 14.63, 91.92)
+shift(12.93, 90.55, 13.4, 90.24)
+shift(12.93, 88.83, 12.5, 89)
+shift(144.48, 22.08, 141.6, 21.24)
+shift(155.77, 23.37, 157.6, 21.24)
+shift(143.49, 4.66, 141.5, 4.66)
+
+shift(-84.26, 100.56, -84.26, 102.1)
+shift(-89.38, 100.56, -89.38, 102.1)
+shift(154.91, -7.7, 157.4, -7.7)
+// Leave space around the gym planter and the library light well.
+shift(-186.32, 390.15, -191, 390.15)
+shift(72.77, 47.86, 72.77, 52.6)
+// Stay on the auditorium apron inside the four circular pads.
+for (const [x, z] of [
+  [-40.64, -182.61],
+  [-42.2, -151.61],
+  [-38.3, -147.07],
+  [-7.87, -145.88],
+  [-2.61, -151.06],
+  [-3.59, -182.44],
+]) {
+  const scale = 23.4 / Math.hypot(x + 22, z + 165.6)
+  shift(x, z, -22 + (x + 22) * scale, -165.6 + (z + 165.6) * scale)
+}
+
+// Follow the south edges of Watson and Resnick, the Fleming arcade
+// and the west edge of the Athenaeum terrace.
+shift(81.76, -129.26, 81.76, -128.2)
+shift(-204.99, -79.36, -204.99, -77.4)
+shift(-178, -79.37, -177, -77.4)
+shift(166.95, 106.5, 166.95, 106.95)
+shift(179.05, 106.35, 179.05, 106.95)
+shift(277.05, 46.68, 277.05, 43.8)
+shift(297.58, 47.05, 280, 43.8)
+
+shift(268.89, 7.32, 271.9, 7.32)
+shift(270.5, 13.87, 272, 13.87)
+shift(6.99, 152.19, 6.1, 152.19)
+// South approach to the pavilion and the central mall arches.
+shift(-9.8, 59.42, -9.8, 61.9)
+shift(-20.5, 59.56, -20.92, 61.9)
+shift(-22.7, 54.95, -20.92, 55)
+shift(-40.24, 54.91, -44.08, 55)
+shift(-102.81, 58.35, -101.4, 57.3)
+shift(-102.73, 74.45, -101.4, 74.45)
+
+// Follow the west bank around the upper pond.
+shift(17.96, 79.34, 17.2, 79.34)
+shift(18.03, 76.93, 16.45, 76.93)
+shift(18.33, 74.93, 16.25, 74.93)
+shift(19.12, 72.45, 16.9, 72.45)
+shift(20.23, 70.87, 18.4, 70.87)
+shift(21.33, 70.23, 20.7, 69.55)
+shift(23.35, 69.82, 23.35, 69.2)
+shift(24.9, 70.03, 25.3, 69.3)
+shift(26.56, 70.75, 27, 70.2)
+shift(27.64, 72.26, 28.45, 71.65)
+// Terminate the two entrance spurs outside the garage and Gates Annex.
+shift(248.32, -196.26, 245.7, -196.26)
+shift(-74.59, 42.14, -74.59, 39.5)
+// Olive Walk runs in front of the east wing, outside its wall.
+shift(254.87, 105.71, 254.87, 102.8)
+shift(268.7, 105.5, 268.7, 102.8)
+shift(268.68, 136.38, 269.25, 133.4)
+shift(275.12, 136.47, 275.12, 133.4)
+// Sidewalk setbacks along the perimeter blocks.
+shift(-304.95, -200.14, -304.95, -201.55)
+shift(-259.8, -200.55, -259.8, -201.85)
+shift(354.99, -467.88, 354.99, -466.5)
+shift(304.43, -452.94, 304.43, -451.55)
+shift(236.01, -433.06, 236.01, -431.7)
+shift(233.93, -408.36, 233.93, -409.8)
+shift(352.4, -443.34, 352.4, -444.8)
+
+export function alignPaths(paths) {
+  return paths.map(([line, ...meta]) => {
+    const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    if (line[0][0] === 297.58 && line[0][1] === 47.05)
+      points.splice(1, 0, [280, 72])
+    if (line[0][0] === 277.05 && line[0][1] === 46.68)
+      points.splice(2, 0, [310, 43.8])
+    // Approach the corner pavilion through the center of its south arch.
+    if (line[0][0] === -214.49 && line[0][1] === 91.02)
+      points.splice(1, 0, [-218.3, 86], [-218.3, 75.85])
+    // The raised walk at Jorgensen must clear the ends of both parapets.
+    if (line[0][0] === 150.17 && line[0][1] === -19.34)
+      points.splice(2, 0, [151, -75.5], [154, -75.5])
+    return [points, ...meta]
+  })
+}

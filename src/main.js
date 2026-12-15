@@ -1,3 +1,4 @@
+import { alignPaths } from './alignPaths'
 import { followOrbit } from './bike'
 import { broadSite } from './broadCafe'
 import { slidingDoors } from './spalding'
@@ -35,6 +36,7 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('events'),
 ])
 broadSite(data)
+data.paths = alignPaths(data.paths)
 terrain.relief = relief
 const canvas = $('#world')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -628,6 +630,7 @@ function visitLink() {
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
     '#water-forms': [-29, 81, 2.48, 1.77, .19],
+    '#calder-arches': [-112.76,4,3.14159,1.9,.27],
     '#kerckhoff-walk': [-125, 75.9, -1.57, 1.77, .13],
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],

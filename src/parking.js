@@ -4,13 +4,13 @@ import { bounds, inside } from './geo'
 // First stall centre, count, direction the front of a parked vehicle faces.
 // Paired rows follow aerial imagery. Individual occupied bays are illustrative.
 const rows = {
-  'South House court': [[208,169,8,'N']],
+  'South House court': [[211.5,169,5,'N']],
   'Venerable service court': [[241.6,7.4,4,'S']],
   'Parking Lot 11': [
     [-40, -254.4, 10, 'NE'],
     [-41, -248.4, 14, 'S'],
-    [-43, -237, 13, 'N'],
-    [-43, -231.4, 13, 'S'],
+    [-40.24, -237, 12, 'N'],
+    [-40.24, -231.4, 12, 'S'],
     [-45, -218.2, 16, 'S'],
   ],
   'Parking Lot 10': [
@@ -54,9 +54,9 @@ const rows = {
   ],
   'Athenaeum Lot': [
     [297, 159, 9, 'W'],
-    [311, 157, 10, 'E'],
-    [332, 154, 11, 'W'],
-    [350, 152, 12, 'E'],
+    [311, 167, 6, 'E'],
+    [331.3, 158, 9, 'W'],
+    [352, 158, 9, 'E'],
   ],
   'HR Parking Lot': [[174, -133, 10, 'N']],
   "Treasurer's Office Lot": [
@@ -73,7 +73,7 @@ const rows = {
   AWS: [[237.1,-350,4,'W']],
   'Alles Lot': [[-138.4,43.1,2,'N']],
   'Facilities service court': [[142,-97.6,4,'E'],[148,-97.6,4,'W'],[167,-101.5,9,'E']],
-  'Bechtel Residence Lot': [[95, -357.6, 14, 'N']],
+  'Bechtel Residence Lot': [[128.5, -357.6, 2, 'N']],
   'Avery House Faculty Lot': [[212, -338, 5, 'W']],
   'Synchrotron Lot': [[143.7, 131, 7, 'W']],
 }
@@ -84,6 +84,16 @@ const directions = {
   W: -Math.PI / 2,
   NE: Math.PI / 4,
 }
+// Break the end rows at the pedestrian cut-throughs on the lot boundaries.
+// Exclude the stall itself so a different occupancy seed cannot block a walk.
+function crossing(name, x, z) {
+  if (name === 'Parking Lot 12' && z > -274)
+    return [-122.45, -115, -81].some(u => Math.abs(u-x)<2.1)
+  if (name === 'Parking Lot 10')
+    return (z > -286 && Math.abs(x+19.15)<2.1) || (x>0 && Math.abs(z+332)<2.1)
+  return name === 'Parking Lot 11' && z > -221 && Math.abs(x+21.3)<2.1
+}
+
 export const parks = [...lots,
   ['South House court',[[204,166.1],[231,166.1],[231,176.5],[204,176.5]]],
   ['Venerable service court',[[227,4.4],[253,4.4],[253,10.7],[227,10.7]]],
@@ -110,7 +120,7 @@ export const parks = [...lots,
         )
       )
         continue
-      bays.push({ x, z, angle })
+      if (!crossing(name, x, z)) bays.push({ x, z, angle })
     }
   }
   return { name, ring, holes, bays, rect: bounds(ring) }

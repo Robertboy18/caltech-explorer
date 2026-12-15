@@ -416,6 +416,12 @@ export function details(scene, b, ground, data, deck) {
   sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
   sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
   broadSign(sign)
+  const crellin = data.buildings.find(o => o.code === '030')
+  if (crellin) {
+    const h = crellin.base - ground(-112.76,19.15)
+    sign(-112.76,19.15,h+4.74,6.3,'ARNOLD AND MABEL BECKMAN',PI,'#e4d8c5','#45362e',.38)
+    sign(-112.76,19.15,h+4.31,7.8,'LABORATORY OF CHEMICAL SYNTHESIS',PI,'#e4d8c5','#45362e',.38)
+  }
   sign(
     8,
     187.55,

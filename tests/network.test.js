@@ -1,8 +1,10 @@
+import { alignPaths } from '../src/alignPaths'
+import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { grid, walk } from './terrainFixture'
 import { phase } from '../src/streets'
 import { test, expect } from 'vitest'
-import d from '../public/data/campus.json'
+import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
 import { waterEdges } from '../src/water'
 import { buildingIndex, move } from '../src/geo'
@@ -12,8 +14,10 @@ import { directory } from '../src/directory'
 import { obstruction } from '../src/navigation'
 import { courts } from '../src/tennis'
 import { stops, walkStart } from '../src/routes'
+const d = { ...raw, buildings: raw.buildings.map(b => ({ ...b })), paths: alignPaths(raw.paths) }
+broadSite(d)
 const wet = waterEdges(d)
-const buildings = d.buildings.map(b => ({ ...b }))
+const buildings = d.buildings
 for (const b of buildings) placeBuilding(b, grid.elevation)
 const entries = directory(points, buildings, wet)
 const at = buildingIndex(buildings)
@@ -259,3 +263,51 @@ test('all pedestrian routes clear the same obstacles as the player', () => {
     }
   }
 })
+
+test('the cycleway runs under the Church–Crellin bridge in both directions', () => {
+  const bridge = buildings.find(b => b.code === '030')
+  for (const bike of [true, false]) {
+    const block = (x,z) => obstruction(at,wet,walk,x,z,undefined,bike)
+    const player = {x:-112.76,z:12}
+    move(player,0,22,block,false)
+    expect(player.z).toBeCloseTo(34)
+    move(player,0,-22,block,false)
+    expect(player.z).toBeCloseTo(12)
+  }
+  expect(at(-112.76,23,bridge.base+4)).toBe(bridge)
+  expect(at(-117,23)).toBe(bridge)
+  expect(at(-108,23)).toBe(bridge)
+})
+
+test('scan path centerlines for new sustained bike obstructions', () => {
+  // These are open review items. The source includes indoor paths, ramps
+  // on other levels, private grounds and roads outside the playable map.
+  // See PATH_AUDIT.md for the unresolved segments and why they remain.
+  const review = new Set([
+    23, 29, 31, 463, 564, // campus
+    448, 454, 455, 475, 660, 661, 665, 666, 670, 671, 672, 673, 674, 675, 676, // Polytechnic area
+    497, 498, 499, 500, 501, // northeast garage
+    150, 161, 163, 165, 174, 405, 433, 443, 733, 877, // outer blocks
+  ])
+  const hits=[]
+  for (const [id,[line]] of d.paths.entries()){
+    let run=0, longest=0
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1], [X,Z]=line[i]
+      const length=Math.hypot(X-x,Z-z)
+      const n=Math.ceil(length*4)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n, a=x+(X-x)*t, b=z+(Z-z)*t
+        if (Math.abs(a)>495 || b>561 || b< -575 || !obstruction(at,wet,walk,a,b,undefined,true)){
+          run=0
+          continue
+        }
+        run+=length/n
+        longest=Math.max(longest,run)
+      }
+    }
+    if(longest>2) hits.push([id,+longest.toFixed(2)])
+  }
+  if(process.env.PATH_AUDIT) console.log(JSON.stringify(hits))
+  expect(hits.filter(([id])=>!review.has(id))).toEqual([])
+},15000)

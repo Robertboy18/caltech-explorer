@@ -1,3 +1,4 @@
+import { underCalder } from './calder'
 import { stairBay } from './annenberg'
 import { southPassage } from './southHouses'
 import { galleryOpen } from './labCourt'
@@ -59,6 +60,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
       !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
       !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
+      !underCalder(b, x, z, y) &&
       !galleryOpen(b, x, z, y) &&
       !southPassage(b, x, z, y) &&
       !(b.code==='074' && Math.abs(z+166.08)<13.34 &&

@@ -1,0 +1,97 @@
+// The walking tour places three arched windows above San Pasqual Walk.
+// The footprint fixes the span. Clearance and relief are approximations.
+const center = -112.76,
+  half = 3.12,
+  soffit = 3.8
+export function underCalder(o, x, z, y) {
+  return (
+    o.code === '030' &&
+    Math.abs(x - center) < half &&
+    z > 19.2 &&
+    z < 27.2 &&
+    y < o.base + soffit
+  )
+}
+
+export function calderBridge(b, o) {
+  const stone = '#e4d8c5',
+    trim = '#fbf1dc',
+    bronze = '#3c3633',
+    pane = '#304353'
+  const box = (x, y, z, w, h, d, c) =>
+    b.box(center + x, o.base + y, z, w, h, d, c)
+  const height = o.h - soffit
+  box(0, soffit + height / 2, 23.19, 12.42, height, 7.86, stone)
+  for (const side of [-1, 1]) {
+    box(side * 4.74, soffit / 2 - 1, 23.19, 3.24, soffit + 2, 7.86, stone)
+    for (const z of [20.6, 23.19, 25.78]) {
+      box(side * half, 1.35, z, 0.08, 2.97, 2.02, bronze)
+      for (const dz of [-0.46, 0.46])
+        box(side * (half - 0.05), 1.45, z + dz, 0.04, 2.6, 0.87, pane)
+    }
+    for (const z of [19.22, 27.16]) {
+      box(side * 4.7, 1.35, z, 2.06, 2.93, 0.13, bronze)
+      for (const dx of [-0.47, 0.47])
+        box(side * 4.7 + dx, 1.42, z, 0.83, 2.55, 0.15, pane)
+    }
+  }
+  for (const [z, dir] of [
+    [19.26, -1],
+    [27.12, 1],
+  ]) {
+    const face = (x, y, w, h, d, c) => box(x, y, z + (dir * d) / 2, w, h, d, c)
+    face(0, 12.89, 12.68, 0.26, 0.37, trim)
+    face(0, 12.55, 12.54, 0.12, 0.23, trim)
+    for (const x of [-3.87, 0, 3.87]) {
+      const radius = 1.59,
+        spring = 10.12,
+        sill = 5.27
+      face(x, (spring + sill) / 2, 2 * radius, spring - sill, 0.06, pane)
+      const point = (i, r, d) => [
+        center + x + r * Math.cos((i * Math.PI) / 24),
+        o.base + spring + r * Math.sin((i * Math.PI) / 24),
+        z + dir * d,
+      ]
+      for (let i = 0; i < 24; i++) {
+        b.quad(
+          point(i, 0, 0.06),
+          point(i, radius, 0.06),
+          point(i + 1, radius, 0.06),
+          point(i + 1, 0, 0.06),
+          pane,
+        )
+        b.quad(
+          point(i, radius, 0.17),
+          point(i, radius + 0.17, 0.17),
+          point(i + 1, radius + 0.17, 0.17),
+          point(i + 1, radius, 0.17),
+          trim,
+        )
+      }
+      for (const u of [-0.53, 0.53]) {
+        const h = spring - sill + Math.sqrt(radius ** 2 - u ** 2)
+        face(x + u, sill + h / 2, 0.056, h, 0.105, bronze)
+      }
+      for (let i = 1; i <= 5; i++)
+        face(x, sill + i * 0.96, radius * 2, 0.052, 0.1, bronze)
+      face(x, sill, 3.51, 0.15, 0.26, trim)
+      for (const s of [-1, 1]) {
+        face(x + s * 1.68, 7.69, 0.18, 4.83, 0.17, trim)
+        face(x + s * 1.68, spring, 0.39, 0.22, 0.29, trim)
+        if (dir < 0) {
+          // Simplified carved panels above the six spring points.
+          face(x + s * 1.33, 11.94, 0.34, 0.32, 0.21, trim)
+          for (let j = 0; j < 5; j++)
+            face(
+              x + s * (1.55 - j * 0.15),
+              11.33 + j * 0.075,
+              0.15,
+              0.51 - j * 0.05,
+              0.18,
+              trim,
+            )
+        }
+      }
+    }
+  }
+}

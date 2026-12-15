@@ -88,6 +88,8 @@ The campus models and textures are original. [Caltech Hall](https://www.caltech.
 
 ## Verification and updates
 
+See the [campus route audit](PATH_AUDIT.md) for open path conflicts and the [Calder Arches](https://robertboy18.github.io/caltech-simulator/#calder-arches) for the rideable Church–Crellin passage.
+
 Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. CI uploads these as a workflow artifact.
 
 Run `python scripts/directory.py` with Poppler installed to extract the numbered directory, then `node scripts/catalog.mjs` to refresh its links. The checked-in JSON is ready to use. To refresh it, install `scripts/requirements.txt` in a Python virtual environment. From the repository root run `python scripts/NAME.py` for each of campus, terrain, relief, stars, quakes and landmarks. Downloads are cached in `.cache/`. Recheck the hand-tuned tour arrivals and landmarks after a data refresh.

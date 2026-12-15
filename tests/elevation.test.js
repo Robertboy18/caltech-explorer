@@ -1,3 +1,4 @@
+import { alignPaths } from '../src/alignPaths'
 import { obstruction } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { test, expect } from 'vitest'
@@ -41,7 +42,7 @@ test('building perimeters stay inside foundation and roof height bounds', () => 
 })
 test('sample every path at half metre intervals and check stair contact', () => {
   let n = 0
-  for (const [p] of data.paths) {
+  for (const [p] of alignPaths(data.paths)) {
     for (let i = 1; i < p.length; i++) {
       const [a, b] = p[i - 1],
         [c, d] = p[i],
@@ -217,7 +218,7 @@ test('Beckman approach, service drive and Orange Walk stay passable', () => {
 
 test('rideable path segments have no vertical jumps above tread clearance', () => {
   let samples = 0
-  for (const [line] of data.paths) {
+  for (const [line] of alignPaths(data.paths)) {
     for (let i = 1; i < line.length; i++) {
       const [x, z] = line[i - 1], [X, Z] = line[i]
       const intervals = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) * 4))

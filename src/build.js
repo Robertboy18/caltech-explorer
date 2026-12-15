@@ -1,3 +1,4 @@
+import { calderBridge } from './calder'
 import { spaldingTerrace } from './spalding'
 import { watson, watsonTrees } from './watson'
 import { heartCourt } from './heartCourt'
@@ -235,6 +236,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
+  if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b,ground)
   if (o.code === '027') pavilion(b,y)
   const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
@@ -271,6 +273,7 @@ function structure(b, o, ground, glass) {
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i < 24) return
       if (o.code === '016') return
       const [X, Z] = ring[(i + 1) % ring.length],
