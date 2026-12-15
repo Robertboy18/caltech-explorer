@@ -1,3 +1,4 @@
+import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { browneNorth } from './browne'
@@ -191,6 +192,7 @@ class Batch {
   }
 }
 function structure(b, o, ground, glass) {
+  if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
   if (o.code === '043') return fairchild(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
@@ -480,6 +482,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (x>-165 && x<-129 && z>-247 && z<-222) return
     if (x>114 && x<128 && z> -34 && z< -22) return
     if (westLawn(x, z)) return
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
@@ -753,6 +756,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
+  trees.push([-154,-229,0,13.5])
   trees.push([120.6,-28.8,3,11.2])
   trees.push([150.4, 7.8, 3, 12.6])
   disk(150.4, 7.8, 3.6, '#27342135')

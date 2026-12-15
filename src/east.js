@@ -41,7 +41,7 @@ function pane(
 }
 
 // Open, load-bearing arch with a curved soffit and a projecting stone border.
-function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, edge) {
+export function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, edge) {
   const point = (i, ext = 0, d = 0) => {
     const t = (PI * i) / 24
     return pt(u + (radius + ext) * cos(t), spring + (rise + ext) * sin(t), d)
@@ -431,6 +431,17 @@ export function athenaeum(b, o, ground) {
     b.box(x,floor+3.52,95.5,.32,.46,.32,'#e5bd75')
     for(const v of [3.26,3.78]) b.box(x,floor+v,95.5,.4,.08,.4,bronze)
   }
+  // Paired panelled oak leaves at the south end of the Olive Walk arcade.
+  const oak=facade(b,305,floor,103.28,north)
+  oak.box(0,1.5,.04,2.56,3.04,.17,'#432619')
+  for(const s of [-1,1]){
+    oak.box(.57*s,1.43,.15,1.1,2.84,.1,'#895131')
+    for(const v of [.67,2.06]){
+      oak.box(.57*s,v,.21,.87,1.14,.04,'#62371f')
+      oak.box(.57*s,v,.24,.72,.98,.04,'#81482a')
+    }
+    oak.box(.12*s,1.23,.29,.055,.44,.09,'#c29d57')
+  }
   const back=facade(b,328,floor,95.5,west)
   for(const i of [-2,-1,1,2]){
     const u=i*3
@@ -470,11 +481,13 @@ export function athenaeum(b, o, ground) {
       b.cyl(x + s * 2.45, y + h + 1.17, z + s * 2.12, 0.84, 0.07, '#777975')
     }
     if (x === 314.15) {
-      const side = facade(b, x - w / 2, y, z, west)
-      for (let i of [-4.4, -2.2, 2.2, 4.4])
-        pane(b, side, i, 3.79, 1.19, 1.52, 0.06, 1, '#384a53')
-      side.box(0, 3.13, 0.04, 1.87, 3.05, 0.16, bronze)
-      side.box(0, 4.77, 0.48, 2.27, 0.16, 1.14, trim)
+      const side = facade(b, x - w / 2, ground(307,z), z, west)
+      for(const u of [-5.1,-1.7,1.7,5.1]){
+        pane(b,side,u,1.76,2.97,3.21,.06,3,'#47616a')
+        side.box(u,2.55,.18,3,.065,.08,bronze)
+      }
+      side.box(0,3.5,.23,13.85,.21,.62,bronze)
+      side.box(0,3.98,.13,13.85,.77,.32,trim)
     }
     const f = facade(b, x, y, z - d / 2, north)
     for (let k = -1; k <= 1; k++)

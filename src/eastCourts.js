@@ -19,6 +19,10 @@ run([[157,173],[157,168]],.55,true)
 run([[157,168],[157,164]],.17,true)
 const posts=[205.8,210.2,224,228.5]
 export function eastGrade(x,z,h){
+  if(x>279 && x<311 && z>43 && z<73){
+    const w=Math.min(1,(x-279)/3,(311-x)/3,(z-43)/3,(73-z)/3)
+    return h+w*(-.83-h)
+  }
   if(x>202 && x<233 && z>163 && z<190){
     const w=Math.min(1,(x-202)/2,(233-x)/2,(z-163)/3,(190-z)/4)
     return h+w*(-5.9+Math.max(0,z-176)*.12-h)
@@ -31,6 +35,12 @@ export function eastGrade(x,z,h){
 }
 export function eastBarrier(x,z,h,pad){
   if(x<155||x>333||z< -4||z>186) return false
+  if(x>280 && x<309 && z>44 && z<71 && h<2.1){
+    for(const [a,c,u,v] of hedges)
+      if(x>a-.46-pad && x<u+.46+pad && z>c-.46-pad && z<v+.46+pad) return true
+    if(x>282-pad && x<283.5+pad && Math.abs(z-63.96)<.06+pad) return true
+    if(h<1 && tables.some(([a,c])=>(x-a)**2+(z-c)**2<(1.36+pad)**2)) return true
+  }
   if(x>300 && x<333 && z>87.69 && z<103.3){
     if(x>327.5 && Math.abs(z-95.5)>1.35-pad) return true
     if(Math.abs(x-325.35)<.26+pad && Math.abs(z-87.7-3.12*Math.round((z-87.7)/3.12))<.26+pad) return true
@@ -50,6 +60,7 @@ export function eastBarrier(x,z,h,pad){
   return false
 }
 export function eastCourts(b,g){
+  terrace(b,g)
   for(const [a,c,u,v,H,ivy] of walls){
     const length=Math.hypot(a-u,c-v),n=Math.ceil(length/1.5),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){
@@ -78,4 +89,45 @@ export function eastCourts(b,g){
     for(let i=0;i<17;i++) b.box(x,y+1.42,176.7-i*.11,.04,2.76,.04,iron)
     for(const h of [.21,2.42,2.69]) b.box(x,y+h,175.82,.08,.08,1.89,iron)
   }
+}
+
+// Athenaeum outdoor dining. Paving limits follow Facilities. Hedge heights,
+// table spacing and the position of the open west gate are estimates.
+const hedges=[[307.7,46,307.7,49.1],[307.7,62.8,307.7,65],[282,46,307.7,46],[282,46,282,62],[282,64.4,282,69.8],
+  [282,69.8,296,69.8],[296,69.8,296,65],[296,65,307.7,65]]
+const tables=[]
+for(const x of [285,289.5,294,298.5,303])
+  for(const z of [49.5,54.2,59]) tables.push([x,z])
+function terrace(b,g){
+  const chair='#ede1bf',frame='#aca795'
+  for(const [x,z] of tables){
+    const y=g(x,z)
+    b.cyl(x,y+.75,z,.83,.075,'#f3ebd8')
+    b.cyl(x,y+.35,z,.08,.79,frame)
+    b.cyl(x,y+.035,z,.39,.09,frame)
+    for(let j=0;j<5;j++){
+      const a=j*Math.PI*.4,dx=Math.sin(a),dz=Math.cos(a)
+      const seat=(u,v,r,w,h,d,c)=>b.box(x+r*dx+u*dz,y+v,z+r*dz-u*dx,w,h,d,c,a)
+      seat(0,.45,1.18,.52,.08,.49,chair)
+      seat(0,.72,1.4,.52,.48,.065,chair)
+      for(const s of [-1,1]) for(const r of [.99,1.37]) seat(s*.21,.2,r,.045,.5,.045,frame)
+    }
+  }
+  for(const [x,z,X,Z] of hedges){
+    const n=Math.ceil(Math.hypot(X-x,Z-z)*2)
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,a=x+t*(X-x),c=z+t*(Z-z),y=g(a,c)
+      b.box(a,y+.1,c,.93,.42,.93,white)
+      b.box(a,y+1.05,c,.82,1.74,.82,'#36512b')
+      for(let j=0;j<4;j++){
+        const r=Math.sin(i*71+j*31)
+        b.box(a+.08*r,y+.51+j*.41+.09*r,c-.08*r,.84,.55,.85,
+          r>0?'#496736':'#3e5b2d',r*.43,.14*r)
+      }
+    }
+  }
+  const y=g(282,63.2)
+  for(const z of [62.44,63.96]) b.box(282,y+.83,z,.12,1.79,.12,iron)
+  for(const v of [.15,1.32,1.49]) b.box(282.74,y+v,63.96,1.5,.055,.07,iron)
+  for(let i=1;i<=12;i++) b.box(282+i*.123,y+.8,63.96,.038,1.57,.038,iron)
 }

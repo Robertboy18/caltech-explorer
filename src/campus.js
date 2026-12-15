@@ -23,7 +23,8 @@ export function facade(b, x, y, z, t) {
 function tower(b, y) {
   const x = -77.5,
     z = 92
-  b.box(x, y + 18, z, 22, 38, 14.9, ivory)
+  b.box(x,y+20.75,z,22,32.7,14.9,'#242f47')
+  b.box(x,y+1.8,z,20,5.1,13.2,'#243440')
   b.box(-62, y + 1.9, z, 10, 5, 5, glass)
   b.cyl(-53, y + 2, z, 6.7, 5, '#243440')
   for (let i = 0; i < 24; i++) {
@@ -32,76 +33,36 @@ function tower(b, y) {
     box(0, 3.75, 6.79, 1.82, 0.1, 0.09, sand)
   }
   for (let h of [0.13, 4.52]) b.cyl(-53, y + h, z, 7.35, 0.35, ivory)
-  for (let i = 0; i < 4; i++) {
-    const { box, pt } = facade(b, x, y, z, (i * PI) / 2)
-    if (i % 2) {
-      for (let k of [-1, 1]) {
-        box(3.97 * k, 19, 11.05, 5.85, 35, 0.16, steel)
-        for (let j = 0; j < 9; j++) {
-          box(
-            3.97 * k,
-            3.4 + j * 3.88,
-            11.15,
-            5.7,
-            3.8,
-            0.1,
-            ['#42525c', '#4f6470', '#384a53'][j % 3],
-          )
-          for (let n = -1; n < 2; n++)
-            box(
-              3.97 * k + n * 1.4,
-              3.4 + j * 3.88,
-              11.22,
-              0.045,
-              3.85,
-              0.06,
-              steel,
-            )
-        }
-      }
-      box(0, 18, 11.24, 4.02, 38, 0.52, ivory)
-      for (let u of [-2.026, -1, 0, 1, 2.026])
-        box(u, 18.46, 11.514, 0.021, 37.4, 0.029, '#bbb2a7')
-      for (let side of [-1, 1]) {
-        box(side * 6.97, 18.6, 11.29, 0.36, 37.8, 0.49, ivory)
-        box(side * 2.04, 18.6, 11.24, 0.062, 37.8, 0.064, '#877e70')
-        for (let j = 0; j < 18; j++)
-          box(
-            side * 4.45,
-            1.8 + j * 1.93,
-            11.244,
-            4.79,
-            0.041,
-            0.047,
-            '#384446',
-          )
-      }
-      for (let j = 1; j <= 17; j++) box(0, j * 2, 11.51, 4, 0.022, 0.03, sand)
-    } else {
-      box(0, 18, 7.5, 21.6, 37, 0.2, sand)
-      for (let j = 0; j < 9; j++) {
-        const h = 1.2 + j * 3.91
-        for (let k = -6; k < 6; k++) {
-          let u = k * 1.73 + 0.12
-          b.quad(
-            pt(u, h, 7.66),
-            pt(u + 1.49, h, 7.66),
-            pt(u + 1.49, h + 2.46, 7.66),
-            pt(u, h + 2.46, 7.66),
-            '#415c6b',
-            0.48,
-          )
-        }
-        box(0, h - 0.16, 7.8, 21, 0.32, 0.6, ivory)
-      }
-      for (let k = -6; k <= 6; k++)
-        box(k * 1.73, 18.8, 7.86, 0.34, 36.8, 0.89, ivory)
+  // Pool elevation: two continuous smoked glass bays flanking a raised spine.
+  const smoked='#182c50', silver='#dce1e5'
+  for(let i=0;i<4;i++){
+    const {box,pt}=facade(b,x,y,z,i*PI/2)
+    const end=i%2===1, width=end?14.9:22, depth=end?11:7.45
+    const bays=end?9:14, module=width/bays
+    box(0,4.57,depth-.21,width,.31,.85,silver)
+    for(let k=0;k<=bays;k++){
+      const u=k*module-width/2
+      box(u,20.91,depth+.055,.052,32.45,.09,'#304267')
+      if(k===bays) break
+      b.quad(pt(u,4.72,depth+.025),pt(u+module,4.72,depth+.025),
+        pt(u+module,37.1,depth+.025),pt(u,37.1,depth+.025),smoked,.71)
     }
+    for(let j=1;j<9;j++) box(0,4.72+j*3.6,depth+.06,width,.038,.055,'#243653')
+    for(const s of [-1,1]){
+      box(s*(width/2-.1),20.98,depth+.09,.22,32.73,.21,silver)
+      for(const u of [width/2-.25,width/6])
+        box(s*u,1.98,depth-.2,.45,5.03,.56,silver)
+    }
+    if(end){
+      box(0,21.8,depth+.62,4.96,34.28,1.24,'#59739a')
+      for(const s of [-1,1]) box(s*2.48,21.8,depth+.62,.14,34.34,1.35,silver)
+      for(let j=1;j<18;j++) box(0,4.66+j*1.9,depth+1.25,4.91,.019,.024,'#496086')
+      box(0,38.99,depth+.63,5.1,.12,1.38,silver)
+    }
+    box(0,37.19,depth,width,.16,.32,silver)
   }
-  b.box(x, y + 37, z, 22.7, 1, 16.9, ivory)
-  b.box(x, y + 38, z, 18, 1.6, 11, sand)
-  b.box(x, y + 39, z, 7, 1.45, 9, ivory)
-  b.cyl(x, y + 42, z, 0.067, 7, steel)
+  b.box(x,y+37.14,z,22,.14,14.9,'#778498')
+  b.box(x,y+37.92,z,17,1.47,5,'#667590')
   for (let s of [-1, 1])
     for (let j = 0; j < 3; j++) {
       b.box(x + 6 * s, y + 38.96, z + 3 * j - 3, 3.51, 0.59, 2.6, '#d7d6cd')
@@ -297,24 +258,6 @@ export function landmark(b, o) {
       b.box(-59, y + 2, 417.3, 5, 4, 1, '#1f5884')
       break
     }
-    case '096C': {
-      if (o.bounds[2] < -130.26) {
-        for (let i = 0; i < 10; i++) {
-          const { box } = facade(
-            b,
-            -130.3,
-            y,
-            -222.82,
-            PI + (i * PI) / 20 + PI / 40,
-          )
-          box(0, 2.2, 3.84, 0.68, 4.6, 0.15, glass)
-          box(0.32, 2.2, 3.72, 0.054, 4.6, 0.09, ivory)
-          box(0, 3, 3.69, 0.66, 0.07, 0.1, ivory)
-          box(0, 4.65, 3.31, 0.73, 0.41, 1.56, sand)
-        }
-      }
-      break
-    }
     case '036':
     case '143': {
       const gx = o.code === '036'
@@ -470,7 +413,7 @@ export function details(scene, b, ground, data, deck) {
   )
   sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
   sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
-  sign(-132.65, -224.13, 3.47, 4.78, 'CAFÉ AT BROAD', 0.43, steel, ivory, 0.65)
+  sign(-138.5,-229.13,4.46,4.78,'CAFÉ AT BROAD',PI, steel, ivory, 0.65)
   sign(
     8,
     187.55,
@@ -500,6 +443,8 @@ export function details(scene, b, ground, data, deck) {
     [143, 39.5],
     [142.2, 46.6],
     [147, 45.45],
+    [-161,-234],[-156,-234],[-151,-234],[-161,-229],[-161,-224.8],
+    [-155,-224.8],[-150,-224.8],[-138.5,-233.5],
     [-126, -217],
     [-139, -217],
   ])
@@ -508,7 +453,7 @@ export function details(scene, b, ground, data, deck) {
       x,
       ground(x, z),
       z,
-      x < 0 ? '#f3d1a2' : x < 152 || z < -270 ? umbrellaOrange : '#db8540',
+      x < 0 && z < -222 ? '#2471be' : x < 0 ? '#f3d1a2' : x < 152 || z < -270 ? umbrellaOrange : '#db8540',
     )
   aquatics(scene, b, ground, sign)
   for (let x of [8.5])

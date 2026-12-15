@@ -69,7 +69,7 @@ export function hameetman(b, o) {
   box(124.59, 1.55, 46.71, 17.78, 5, 42.28, '#575552')
   box(146.91, 1.55, 60.43, 4.38, 5, 14.86, '#686765')
   for (const [x, z, w, d] of [
-    [117.81, 26.25, 8.25, 4.95],
+    [117.81, 27.13, 8.25, 3.16],
     [114.8, 49.36, 1.99, 8.86],
   ]) {
     box(x, 4.6, z, w, 11.2, d, '#eeece7')
@@ -99,9 +99,9 @@ export function hameetman(b, o) {
   // Stair to the upper terrace and railing.
   for (let i = 0; i < 22; i++) {
     const h = (i + 1) * 0.192
-    box(
+    b.tread(
       126.37 - i * 0.254,
-      h * 0.5 - 0.19,
+      y + h * 0.5 - 0.19,
       24.51,
       0.258,
       h + 0.38,
@@ -112,11 +112,19 @@ export function hameetman(b, o) {
       box(126.37 - i * 0.254, h + 0.46, 23.43, 0.043, 0.99, 0.05, graphite)
   }
   box(123.68, 3.13, 23.43, 6.92, 0.065, 0.061, graphite, 0, -0.647)
-  // Landing, glazed return and covered upper stair door.
-  box(119.62, 4.13, 22.94, 3.46, 0.2, 1.91, '#d6d1c6')
+  // Level return to the north-facing upper door.
+  b.tread(119.4, y+4.124, 23.78, 3.02, 0.2, 3.55, '#d6d1c6')
   box(119.62, 8.35, 23.3, 4.94, 0.33, 3.54, snow)
   box(117.97, 6.19, 22.32, 0.18, 4.04, 0.18, graphite)
-  window(facade(b, 119.74, y, 23.77, PI), 0, 5.74, 2.63, 3.01, 2)
+  box(119.4,5.56,25.47,1.72,2.68,.16,graphite)
+  // Set the leaf slightly inward toward the south.
+  const door=facade(b,119.4,y,25.22,PI+.21)
+  door.box(0,5.49,0,1.5,2.53,.09,'#665548')
+  door.box(0,5.95,.06,1.18,1.13,.045,glass)
+  door.box(.58,5.28,.1,.055,.42,.09,'#d7d2bd')
+  for(const s of [-1,1]) box(119.4+s*.83,5.56,25.22,.16,2.68,.58,graphite)
+  box(119.4,6.9,25.22,1.82,.16,.58,graphite)
+  box(117.96,4.78,23.78,.14,1.14,3.52,snow)
   box(119.55, 4.79, 22.08, 3.34, 1.16, 0.13, snow)
   box(121.15, 4.79, 22.73, 0.12, 1.16, 1.42, snow)
   box(116.19, 4.11, 23.72, 3.89, 0.14, 0.35, '#ccc7b9')

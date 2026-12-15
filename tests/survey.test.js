@@ -1,3 +1,8 @@
+import { libraryRail } from '../src/libraryWalk'
+import { fairchild } from '../src/quads'
+import { placeBuilding } from '../src/foundations'
+import { hameetman } from '../src/hameetman'
+import { eastBarrier } from '../src/eastCourts'
 import { openAvery, averyBarrier } from '../src/avery'
 import { wellBarrier } from '../src/labCourt'
 import { sharedBarrier, pageStairs } from '../src/sharedEntry'
@@ -142,4 +147,53 @@ test('Avery arcade and left gate lead through the courtyard',()=>{
   expect(averyBarrier(155,-296,0,.23)).toBe(true)
   expect(averyBarrier(141.8,-273.5,0,.23)).toBe(true)
   expect(occupied([house],142,-290)).toBe(house)
+})
+
+test('Fairchild approaches and café return have continuous walking surfaces',()=>{
+  const steps=stepIndex()
+  const b={tread:steps.add,box(){},cyl(){},quad(){}}
+  fairchild(b,{base:-1.93},ground)
+  for(let i=0;i<4;i++)
+    expect(steps.height(32.05+i*.5,39.27,-.93)).toBeCloseTo(-.78+i*.15)
+  expect(steps.height(36,39.27,-.93)).toBeCloseTo(-.33)
+  expect(ground(55.9,39.27)).toBeCloseTo(-4.75)
+  for(let z=26.6;z<52;z+=.2){
+    expect(steps.height(55.9,z,ground(55.9,z))).toBeCloseTo(-.65)
+    expect(libraryRail(55.9,z,0,.52)).toBe(false)
+  }
+  expect(libraryRail(57.5,39,0,.22)).toBe(true)
+  expect(libraryRail(64,28,0,.22)).toBe(true)
+  expect(ground(69,51.8)).toBeGreaterThan(ground(65,39.27))
+  const cafe={...buildings.find(o=>o.code==='051')}
+  placeBuilding(cafe,ground)
+  hameetman(b,cafe)
+  for(let i=0;i<22;i++)
+    expect(steps.height(126.37-i*.254,24.51,cafe.base)).toBeCloseTo(cafe.base+(i+1)*.192)
+  expect(steps.height(119.4,24.51,cafe.base)).toBeCloseTo(cafe.base+4.224)
+  expect(occupied([cafe],119.4,24.51)).toBeFalsy()
+})
+
+test('Venerable-facing terrace gate leaves an aisle through the hedge',()=>{
+  for(let x=281;x<305;x+=.2) expect(eastBarrier(x,63.2,0,.52)).toBe(false)
+  expect(eastBarrier(282,60,0,.22)).toBe(true)
+  expect(eastBarrier(285,54.2,0,.22)).toBe(true)
+})
+
+test('Broad keeps café floor area and opens a straight lane past smaller storage',()=>{
+  const area=p=>Math.abs(p.reduce((sum,[x,z],i)=>{
+    const [a,c]=p[(i+1)%p.length]
+    return sum+x*c-z*a
+  },0))/2
+  const site=buildings.map(o=>{
+    if(o.code!=='096C') return o
+    const copy={...o}
+    placeBuilding(copy,ground)
+    if(copy.storage) expect(area(copy.p)).toBeLessThan(area(o.p))
+    else expect(area(copy.p)).toBeGreaterThanOrEqual(area(o.p))
+    return copy
+  })
+  for(let x=-163;x<-128;x+=.25)
+    for(const z of [-238.5,-237.4,-236.3]) expect(occupied(site,x,z)).toBeFalsy()
+  expect(occupied(site,-138,-232)).toBeFalsy()
+  for(const x of [-145,-132]) expect(occupied(site,x,-232)?.code).toBe('096C')
 })

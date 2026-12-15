@@ -205,6 +205,8 @@ export function borders(b, ground, data) {
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]
+      if ([x,X].some(a=>a>53 && a<74) && z>23 && z<56) continue
+      if(x>-166 && x<-129 && z>-248 && z<-222) continue
       if (westLawn(x, z) || westLawn(X, Z)) continue
       if (southLawn(x, z) || southLawn(X, Z)) continue
       if (courtPlanting(x,z) || courtPlanting(X,Z)) continue
@@ -240,6 +242,9 @@ export function borders(b, ground, data) {
 }
 
 function entrance(x,z) {
+  if(x>-166 && x<-129 && z>-249 && z<-222) return true
+  if(x>274 && x<284 && Math.abs(z-63.2)<1.6) return true
+  if(x>53 && x<74 && z>23 && z<56) return true
   if(x>135 && x<204 && z>-300 && z<-272) return true
   return (x>299 && x<330 && z>87 && z<104) || (x>258 && x<267 && z>0 && z<15) ||
     (x>188 && x<223 && z>76 && z<89) ||

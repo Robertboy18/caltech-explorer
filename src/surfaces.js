@@ -149,6 +149,36 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(136,-277.8,67.3,5.6)
   c.fillRect(146.3,-300.1,22.2,22.6)
   for(const x of [138.9,160.9,200.3]) c.fillRect(x-1.4,-273,2.8,7)
+  c.fillStyle=atlas?'#fff9e9':'#dac7a2'
+  c.fillRect(282,46,25.7,19)
+  c.fillRect(282,65,14,4.8)
+  c.fillRect(274,62.2,8,2)
+  c.fillStyle=colors['Lawn areas']
+  c.fillRect(-165,-248,35,25)
+  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillRect(-164,-237,34,14)
+  c.fillRect(-166.9,-239,39,3.3)
+  c.fillRect(-142,-246,12,7)
+  c.fillRect(-150,-250,2.4,13)
+  // Fairchild east lawn. Follow the south rim before turning along the wall.
+  c.fillStyle=colors['Lawn areas']
+  c.fillRect(53,24,20,31)
+  c.save()
+  c.strokeStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.lineWidth=2.8
+  c.lineJoin='round'
+  c.beginPath()
+  c.moveTo(76,39.3)
+  c.lineTo(72,39.3)
+  c.lineTo(69,51.8)
+  c.lineTo(55.9,51.8)
+  if(atlas) c.lineTo(55.9,39.27)
+  c.moveTo(72,39.3)
+  c.lineTo(69,26.65)
+  c.lineTo(55.9,26.65)
+  if(atlas) c.lineTo(55.9,39.27)
+  c.stroke()
+  c.restore()
   crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)

@@ -116,6 +116,8 @@ for (const c of [
   '#615e55',
 ])
   finishes.set(c, 4)
+// Dark solar-control glazing on Caltech Hall.
+finishes.set('#182c50',5)
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function environment() {
@@ -148,7 +150,7 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>.5&&pane<1.5){
+ if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,worldN);
    vec2 id=floor(wall/vec2(1.73,3.86));
    vec3 variation=texture2D(grain,(id+.5)/512.).rgb;
@@ -173,6 +175,7 @@ export function glazing(shader) {
    if(opacity<.8)strength+=.22;
    outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
    outgoingLight+=vec3(.05,.066,.074)*pow(fresnel,3.5)*(1.-lamps);
+   if(pane>4.5) outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.028,.045,.095)*(1.-.95*lamps);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
  }else{
    float fine=tiny.r-.5;

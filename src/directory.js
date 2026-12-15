@@ -243,7 +243,7 @@ export function directory(points, buildings, wet) {
     if (l.slug === 'building-043') {
       l.url = 'https://www.caltech.edu/map/landmark_ajax/360/campus/details'
       l.text =
-        'Sherman Fairchild Library serves students in engineering and applied science. Its amphitheater sits on the east side.'
+        'Sherman Fairchild Library serves students in engineering and applied science. The east path follows the edge of a sloping lawn.'
     }
     if (l.slug === 'building-038') {
       l.url = 'https://www.caltech.edu/map/landmark_ajax/344/campus/details'

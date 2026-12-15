@@ -1,3 +1,4 @@
+import { libraryRail } from './libraryWalk'
 import { averyBarrier } from './avery'
 import { eastBarrier } from './eastCourts'
 import { sharedBarrier } from './sharedEntry'
@@ -21,6 +22,9 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    (height<.6 && Math.hypot(x+154,z+229)<(bike?3.2:2.88)) ||
+    (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?.55:.23))) ||
+    libraryRail(x,z,height,bike?.52:.22) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||
     averyBarrier(x,z,height,bike ? .52 : .22) ||
     sharedBarrier(x,z,height,bike ? .52 : .22) ||

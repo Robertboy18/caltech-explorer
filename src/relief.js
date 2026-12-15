@@ -1,3 +1,4 @@
+import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
 import { labGrade } from './jorgensenEntry'
@@ -52,6 +53,8 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    if(x>-167 && x<-126 && z>-248 && z<-219)
+      h=blend(h,5.08,T.MathUtils.smoothstep(Math.min(x+167,-126-x,z+248,-219-z),0,3))
     const edge = Math.max(Math.abs(x+80.45)-20, Math.abs(z+166.3)-6.9)
     if(edge<3) h=blend(3.84,h,T.MathUtils.smoothstep(edge,0,3))
     // Resolve the waterline independently of lidar returns from fountains and deck.
@@ -106,15 +109,9 @@ export function terrainSampler({ relief, near }, data) {
         -0.62,
         T.MathUtils.smoothstep(Math.min(x + 3, 32 - x, z - 119, 151 - z), 0, 6),
       )
-    if (x > 46 && x < 78 && z > 17 && z < 62) {
-      const r = Math.hypot(x - 53.2, z - 39.3)
-      const stage = -1.96 + 1.76 * T.MathUtils.smoothstep(r, 6.9, 18.5)
-      h = blend(
-        h,
-        stage,
-        T.MathUtils.smoothstep(Math.min(21 - r, x - 46), 0, 4),
-      )
-    }
+    if(x>27 && x<42 && Math.abs(z-39.27)<9)
+      h=blend(h,-.93,T.MathUtils.smoothstep(Math.min(x-27,42-x,9-Math.abs(z-39.27)),0,3))
+    h=libraryGrade(x,z,h)
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.
     if (x > -151 && x < -131 && z > 223 && z < 240) {

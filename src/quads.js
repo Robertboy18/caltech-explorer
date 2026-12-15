@@ -1,3 +1,5 @@
+import { libraryWalk } from './libraryWalk'
+import { arch } from './east'
 import { garageFront } from './p3'
 import { mallArcade, northSteps } from './mall'
 import * as T from 'three'
@@ -8,7 +10,7 @@ const stone = '#cfbb9c',
 const { PI, sin, cos } = Math
 
 // East-facing library facade. Arched openings are recessed behind stone
-// pilasters. The lawn rises in arcs from the stage to the upper walk.
+// pilasters. The east lawn slopes toward the lower doors.
 export function fairchild(b, o, ground) {
   const y = o.base,
     h = 14.9
@@ -20,6 +22,7 @@ export function fairchild(b, o, ground) {
     for (let j = 0; j < 4; j++) {
       const v = j * 3.63
       for (let i = -6; i <= 6; i++) {
+        if(i===0 && (j===0 || (s<0 && j===1))) continue
         const u = i * 3.08
         const inner = Math.abs(i) <= 1
         const w = inner ? 2.54 : 1.68,
@@ -52,46 +55,45 @@ export function fairchild(b, o, ground) {
       f.box(u, 11.62, 0.52, 0.92, 0.4, 1.33, stone)
     }
     for (let v of [3.77, 11.49, 14.51])
-      f.box(0, v, 0.53, 42.47, 0.23, 1.28, edge)
-    if (s < 0) continue
-    for (let u of [-1, 1])
-      for (let i = 0; i < 13; i++)
-        f.box(
-          u * (10.12 + i * 0.365),
-          0.08 + i * 0.195,
-          1.09,
-          0.38,
-          0.32 + i * 0.39,
-          2.13,
-          edge,
-        )
-  }
-  b.cyl(53.2, y + 0.005, 39.3, 6.7, 0.19, '#b77658')
-  const shrub = new T.IcosahedronGeometry(1, 1)
-  for (let r of [8.4, 12.5, 16.6]) {
-    for (let i = -35; i <= 35; i++) {
-      const t = i * 0.033,
-        a = 53.2 + r * cos(t),
-        c = 39.3 + r * sin(t)
-      const H = ground(a, c)
-      b.box(a, H - 0.16, c, 0.56, 0.73, 0.93, '#9b8a72', -t)
-      b.shape(
-        shrub,
-        a,
-        H + 0.18,
-        c,
-        0.73,
-        0.33,
-        0.57,
-        ['#7a8d3d', '#778e50', '#a1ae57', '#63783d'][Math.abs(i % 4)],
-        -t,
-      )
+      if(v===3.77){
+        for(const side of [-1,1]) f.box(side*11.58,v,.53,19.31,.23,1.28,edge)
+      } else f.box(0, v, 0.53, 42.47, 0.23, 1.28, edge)
+    const threshold=s<0?1.6:1.28
+    const entry=facade(b,s<0?37.78:53.19,y+threshold,39.27,s*PI/2)
+    entry.box(0,1.8,.08,2.64,3.62,.16,ink)
+    for(const side of [-1,1]){
+      entry.box(side*.64,1.77,.18,1.17,3.32,.06,'#32474b')
+      entry.box(side*.13,1.15,.3,.05,.42,.09,'#c79e62')
+      entry.box(side*.98,1.8,.24,.055,3.48,.05,ink)
+    }
+    for(const v of [.3,1.55,2.45]) entry.box(0,v,.24,2.57,.075,.06,ink)
+    if(s>0){
+      libraryWalk(b)
+      continue
+    }
+    arch(b,facade(b,36.67,y+threshold,39.27,-PI/2),0,2.37,1.2,1.3,4.9,.95,stone,edge)
+    for(const side of [-1,1]){
+      entry.box(side*1.56,2.44,.78,.51,4.92,.75,stone)
+      entry.box(side*2, .73,2.89,.62,1.46,.64,stone)
+      entry.box(side*2,1.49,2.89,.74,.09,.76,edge)
+      entry.box(side*2,1.07,3.23,.31,.59,.055,ink)
+      entry.box(side*10,.04,1,11,.76,1.47,'#465c31')
     }
   }
-  for (let u of [-2.7, 2.7]) {
-    b.box(57.72, y + 0.52, 39.3 + u, 0.46, 0.095, 2.18, '#805439')
-    for (let sign of [-1, 1])
-      b.box(57.72, y + 0.3, 39.3 + u + sign * 0.84, 0.29, 0.44, 0.093, ink)
+  // Four shallow risers meet a terracotta landing on the west.
+  const top=y+1.6
+  b.tread(35.8,top-.5,39.27,4,1,8.4,'#ad6347')
+  for(let i=0;i<4;i++)
+    b.tread(32.05+i*.5,top-.45-(3-i)*.15,39.27,.502,.9,8.4,edge)
+  for(let i=-8;i<=8;i++)
+    b.box(35.8,top+.003,39.27+i*.48,4,.01,.019,'#d5b79e')
+  for(let i=0;i<8;i++)
+    b.box(33.8+i*.5,top+.004,39.27,.019,.01,8.4,'#d5b79e')
+  for(const dz of [-4,-1.28,1.28,4]){
+    const z=39.27+dz
+    for(const i of [0,1]) b.cyl(31.8+2*i,top+.48+i*.6,z,.037,1,'#191919')
+    b.box(32.8,top+.68,z,Math.hypot(2,.6),.067,.067,'#191919',0,Math.atan2(.6,2))
+    b.box(34.06,top+.98,z,.52,.067,.067,'#191919')
   }
 }
 export function kellogg(b, o) {
@@ -178,7 +180,7 @@ export function campusEntrances(b, ground, sign) {
   sign(
     54.48,
     39.27,
-    4.31,
+    3.41-ground(54.48,39.27),
     9.76,
     'SHERMAN FAIRCHILD LIBRARY',
     PI / 2,
@@ -186,6 +188,8 @@ export function campusEntrances(b, ground, sign) {
     '#2d251f',
     0.73,
   )
+  for(const [v,w,text] of [[4.73,2.52,'SHERMAN FAIRCHILD'],[4.39,1.38,'LIBRARY']])
+    sign(36.64,39.27,v,w,text,-PI/2,stone,'#614d35',.31)
   // California Avenue garage is below North Field. Only its headwall,
   // mouth and descending retaining walls stand above the turf.
   garageFront(b, ground)
