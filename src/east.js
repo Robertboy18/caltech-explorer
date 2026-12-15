@@ -114,12 +114,16 @@ function hedge(b, ground, x, z, dx, dz, flower) {
   }
 }
 
-function bikes(b, ground) {
+export function bikes(b, ground, x0=240, z0=-97.29) {
   const wheel = new T.TorusGeometry(0.335, 0.024, 5, 28)
   for (let i = 0; i < 3; i++) {
-    const x = 240 + i * 0.92,
-      z = -97.29 - 0.28 * sin(i),
+    const x = x0 + i * 0.92,
+      z = z0 - 0.28 * sin(i),
       y = ground(x, z)
+    if (i < 2) {
+      for (const dz of [-.5,.5]) b.cyl(x+.46,y+.38,z0+dz,.034,.84,iron)
+      b.box(x+.46,y+.8,z0,.068,.068,1.06,iron)
+    }
     const frame = i === 0 ? '#913834' : i === 1 ? '#6f8793' : '#394237'
     const beam = (a, h, c, k, color = frame, r = 0.034) =>
       b.box(
@@ -129,6 +133,7 @@ function bikes(b, ground) {
         Math.hypot(c - a, k - h),
         r,
         r,
+        color,
         west,
         Math.atan2(k - h, c - a),
         0,

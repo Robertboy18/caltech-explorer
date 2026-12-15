@@ -1,3 +1,4 @@
+import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
 import { openAvery } from './avery'
 import { catsNumber, rooms as recRooms } from './housing'
@@ -28,6 +29,7 @@ export function placeBuilding(o, ground) {
   o.foundationDepth = o.code === '018' ? 6.5 : 4
   o.cat = catsNumber(o.bounds)
   if (recRooms.includes(o.cat)) o.h = 4.28
+  if (o.code === '091') o.base = auditoriumDeck - .11
   if (o.code === '086') o.base = ground(246, -93)
   if (o.code === '061') o.base = ground(321, 121)
   if (o.code === '006') o.base = ground(-160,227.3)
@@ -51,7 +53,7 @@ export function placeBuilding(o, ground) {
   o.top =
     o.base +
     (/Beckman Auditorium/.test(o.name)
-      ? 17
+      ? 20.25
       : o.name === 'Caltech Hall'
         ? 40
         : o.h + 2)

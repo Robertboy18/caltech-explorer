@@ -566,6 +566,11 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#page-patio': [176,44,0,8,-.73],
+    '#facilities-yard': [155,-78,0,14,-.64],
+    '#orange-bikes': [154,160,-.95,3,-.33],
+    '#beckman-front': [-22,-110,0,2.1,.19],
+    '#beckman-apron': [-51,-119,.59,21,-.48],
     '#beckman-west':[-195,-166,1.57,6,.03],
     '#jorgensen-bed':[124,-15,-.2,4,-.22],
     '#cms-south':[134.3,-197,0,3,.04],

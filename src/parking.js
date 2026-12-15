@@ -67,7 +67,12 @@ const rows = {
     [-305, 68, 7, 'W'],
     [-286, 68, 7, 'E'],
   ],
-  'Student Health Center Lot': [[58, 244, 10, 'W']],
+  'Student Health Center Lot': [[58, 244, 10, 'W'], [18.94, 257, 6, 'W', .064, 2.35]],
+  IMSS: [[22.5,-418,6,'E']],
+  'Fire Station Lot': [[244.5,-375.3,5,'S']],
+  AWS: [[237.1,-350,4,'W']],
+  'Alles Lot': [[-138.4,43.1,2,'N']],
+  'Facilities service court': [[142,-97.6,4,'E'],[148,-97.6,4,'W'],[167,-101.5,9,'E']],
   'Bechtel Residence Lot': [[95, -357.6, 14, 'N']],
   'Avery House Faculty Lot': [[212, -338, 5, 'W']],
   'Synchrotron Lot': [[143.7, 131, 7, 'W']],
@@ -82,20 +87,21 @@ const directions = {
 export const parks = [...lots,
   ['South House court',[[204,166.1],[231,166.1],[231,176.5],[204,176.5]]],
   ['Venerable service court',[[227,4.4],[253,4.4],[253,10.7],[227,10.7]]],
+  ['Facilities service court',[[137,-102.8],[171,-102.8],[171,-74.9],[160,-74.9],[160,-82],[137,-82]]],
 ].map(([name, ring, ...holes]) => {
   const bays = []
   const covers = (x, z) =>
     inside(ring, x, z) && !holes.some((h) => inside(h, x, z))
-  for (const [x0, z0, count, dir] of rows[name] || []) {
+  for (const [x0, z0, count, dir, tilt = 0, reach = 2.48] of rows[name] || []) {
     const sideways = dir === 'E' || dir === 'W',
-      angle = directions[dir]
+      angle = directions[dir] - tilt
     for (let i = 0; i < count; i++) {
       const k = i * (dir === 'NE' ? 3.65 : 2.76),
-        x = sideways ? x0 : x0 + k,
+        x = sideways ? x0 + Math.sin(tilt) * k : x0 + k,
         z = sideways ? z0 + k : z0
       if (
         ![-1.27, 0, 1.27].every((u) =>
-          [-2.48, 0, 2.48].every((v) =>
+          [-reach, 0, reach].every((v) =>
             covers(
               x + Math.cos(angle) * u - Math.sin(angle) * v,
               z + Math.sin(angle) * u + Math.cos(angle) * v,

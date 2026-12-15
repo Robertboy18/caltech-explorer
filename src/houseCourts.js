@@ -1,3 +1,4 @@
+import { table } from './commons'
 import { halfCourt } from './halfCourt'
 // Mapped North House wall ends. Rises, gate heights and canopy depth are
 // estimated from the annotated views. North is decreasing z.
@@ -10,8 +11,11 @@ const rails=[
   [175.05,59,-.45,175.05,60.5,-.45],[175.05,60.5,-.45,175.05,62.5,-1.2],
 ]
 const fences=[[160.73,25,160.73,38.7],[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
+const patio = [[174,29],[178,29],[175,35],[178,40]]
 export function courtObstruction(x,z,height,pad){
+  if(height<1.2 && x>147.2 && x<150.7 && (Math.abs(z-153.86)<1.1+pad || Math.abs(z-163.86)<1.1+pad))return true
   if(x<159||x>261||z<24||z>72) return false
+  if(height<1 && patio.some(([u,v])=>(x-u)**2+(z-v)**2<(1.19+pad)**2))return true
   if(height<4.1 && Math.abs(x-194.25)<.12+pad && Math.abs(z-39.05)<.12+pad)return true
   if(height<3.55 && fences.some(([a,c,u,v])=>
     x>=Math.min(a,u)-pad && x<=Math.max(a,u)+pad &&
@@ -43,6 +47,7 @@ export function houseSteps(b) {
   }
 }
 export function houseCourts(b,ground){
+  for(const [x,z] of patio) table(b,x,ground(x,z),z,4,false,true)
   halfCourt(b,ground)
   const y=ground(160.73,32)
   b.box(160.73,y+1.34,30.64,.36,3.4,11.32,'#dac39f')

@@ -1,3 +1,4 @@
+import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
@@ -72,6 +73,7 @@ export function terrainSampler({ relief, near }, data) {
         1 - T.MathUtils.smoothstep(Math.abs(x + 22), 6, 14),
       )
     }
+    h=auditoriumGrade(x,z,h)
     // Keep the pavilion terrace level. Blend the surveyed slope back in
     // beyond the building so neither the chairs nor the slab float.
     if (x > 15 && x < 120 && z > -329 && z < -270)
@@ -172,6 +174,7 @@ export function groundMesh(ground) {
   return g
 }
 export function pools(scene, b, ground, data) {
+  auditoriumApron(b,ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
   const reflections = []

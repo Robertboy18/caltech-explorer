@@ -28,7 +28,7 @@ import { bechtel } from './bechtel'
 import { chen } from './chen'
 import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
-import { studentServices, southBalcony, athenaeum } from './east'
+import { bikes, studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
 import { glazing, reflects } from './glazing'
@@ -748,6 +748,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
+  trees.push([248,51,3,8.4])
   trees.push([-154,-229,0,13.5])
   trees.push([120.6,-28.8,3,11.2])
   trees.push([150.4, 7.8, 3, 12.6])
@@ -870,6 +871,7 @@ export function build(scene, data, terrain, points, wet) {
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)
+  for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)

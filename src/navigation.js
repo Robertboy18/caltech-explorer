@@ -1,3 +1,4 @@
+import { auditoriumBarrier } from './beckman'
 import { terraceSeat } from './spalding'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
@@ -25,6 +26,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    auditoriumBarrier(x,z,height,bike ? .52 : .22) ||
     terraceSeat(x,z,height,bike ? .52 : .22) ||
     watsonObstacle(x,z,height,bike ? .52 : .22) ||
     courtPost(x,z,height,bike?.52:.22) ||

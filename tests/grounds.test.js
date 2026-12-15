@@ -1,3 +1,4 @@
+import { bikes } from '../src/east'
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
@@ -98,4 +99,20 @@ test('parked cars fit surfaced lots with clear aisles, vacancies and planting is
       )
       expect(separate, JSON.stringify([a, b])).toBe(true)
     }
+})
+
+test('parked bikes have solid frames and spokes in the correct plane', () => {
+  const colors = new Set()
+  const batch = {
+    cyl() {},
+    shape() {},
+    box(x, y, z, w, h, d, color, yaw) {
+      expect([x,y,z,w,h,d].every(Number.isFinite)).toBe(true)
+      if (yaw !== undefined) expect(yaw).toBe(-Math.PI / 2)
+      colors.add(color)
+    },
+  }
+  bikes(batch, () => 0, 148, 154)
+  for (const color of ['#913834','#6f8793','#394237','#a3aaa9'])
+    expect(colors.has(color)).toBe(true)
 })

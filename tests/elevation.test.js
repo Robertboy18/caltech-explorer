@@ -202,3 +202,15 @@ test('Watson opens to the terrace while walls, basin and seating stay solid', ()
     expect(blocked(200, 39.05)).toBe(false)
   }
 })
+
+test('Beckman approach, service drive and Orange Walk stay passable', () => {
+  expect(walk(-22, -143)).toBeCloseTo(3.63, 1)
+  for (const bike of [false, true]) {
+    const blocked = (x, z) => !!obstruction(at, wet, walk, x, z, undefined, bike)
+    for (const [x,z] of [[-17.15,-132],[-19.19,-144.23],[174,29],[149,154]])
+      expect(blocked(x,z), [x,z].join(',')).toBe(true)
+    for (const [x,start,end] of [[-22,-144,-129],[155,-100,-77],[154,152,168]])
+      for (let z=start; z<=end; z+=.5)
+        expect(blocked(x,z), [x,z].join(',')).toBe(false)
+  }
+})
