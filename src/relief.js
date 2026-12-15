@@ -44,6 +44,8 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    const edge = Math.max(Math.abs(x+80.45)-20, Math.abs(z+166.3)-6.9)
+    if(edge<3) h=blend(3.84,h,T.MathUtils.smoothstep(edge,0,3))
     // Resolve the waterline independently of lidar returns from fountains and deck.
     if (x >= -66 && x <= -11 && z >= 83 && z <= 101) {
       if (deck && Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5)
@@ -176,6 +178,14 @@ export function pools(scene, b, ground, data) {
           float f=pow(1.-max(ray.y,0.),3.);
           vec4 base=texture2D(tDiffuse,p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple);
           vec3 deep=mix(vec3(.012,.078,.077),vec3(.021,.042,.028),pond);
+          if(plane.y < -150.){
+            float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
+            ripple=cos(45.*r)*exp(-3.*r);
+            deep=vec3(.008,.085,.23)+vec3(.36)*exp(-8.*r);
+            vec2 tile=floor(plane*8.);
+            if(abs(mod(tile.x+abs(tile.y+1330.),16.)-8.)<2. && abs(plane.y+166.3)>1.6)
+              deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
+          }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
           vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
@@ -225,6 +235,7 @@ export function pools(scene, b, ground, data) {
       }
     }
   }
+  surface(new T.PlaneGeometry(39.7,7.4), -80.45, 3.95, -166.3, false)
   surface(new T.PlaneGeometry(53.6, 15.64, 24, 12), -38.9, level, 92.25, false)
   const ring = pondRing(data)
   if (ring) {

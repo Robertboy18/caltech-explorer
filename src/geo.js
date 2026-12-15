@@ -1,3 +1,4 @@
+import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
 }
@@ -41,7 +42,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       x <= r &&
       z >= t &&
       z <= d &&
-      y < b.top + 0.45 &&
+      y < b.top + 0.45 && !galleryOpen(b,x,z,y) &&
       !(b.code === '074' && Math.abs(z + 166.12) < 1.34 && y < b.base + 3.45) &&
       // The public north/south passage goes under Resnick's upper floors.
       !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&

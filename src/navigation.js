@@ -1,3 +1,4 @@
+import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
 import { fieldBarrier } from './fields'
@@ -17,6 +18,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
+    wellBarrier(x,z,height,bike?.55:.23) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
     parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||

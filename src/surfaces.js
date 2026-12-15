@@ -35,6 +35,10 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
+  c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+  c.fillRect(-213,83,109,16)
+  c.fillRect(-212,74,108,4)
+  c.fillRect(-213,110,109,4)
   pave(c, atlas)
   c.lineWidth = 0.18
   c.strokeStyle = '#fff7df'

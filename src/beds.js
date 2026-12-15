@@ -1,3 +1,4 @@
+import { courtPlanting } from './labCourt'
 import * as T from 'three'
 import { bounds, inside } from './geo'
 import { clipped } from './distance'
@@ -108,6 +109,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h) {
+    if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
     if (paved(x,z,.18)) return
     if (
       data.visits.some(
@@ -190,6 +192,7 @@ export function borders(b, ground, data) {
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]
+      if (courtPlanting(x,z) || courtPlanting(X,Z)) continue
       const w = Math.hypot(X - x, Z - z),
         n = Math.ceil(w / 1.14)
       if (w < 0.01) continue

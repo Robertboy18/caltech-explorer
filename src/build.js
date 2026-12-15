@@ -1,3 +1,5 @@
+import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
+import { institute, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
@@ -217,10 +219,12 @@ function structure(b, o, ground, glass) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
-  const rings = [p, ...holes],
+  if (o.code === '027') pavilion(b,y)
+  const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
+  const rings = [outline, ...holes],
     points = rings.flat()
   for (let tri of T.ShapeUtils.triangulateShape(
-    ...[p, holes].map((s, i) =>
+    ...[outline, holes].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
         : s.map((a) => new T.Vector2(...a)),
@@ -254,6 +258,8 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (labFront(b,o,len,plane,box,pos)) return
+      if (o.code === '074' && x > -106 && len > 69) return institute(b,o,len,plane,box,pos)
       if (
         o.code === '074' &&
         Math.abs(Z - z) > 14 &&
@@ -427,6 +433,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (courtPlanting(x,z) || (x > -105 && x < -59 && Math.abs(z+166.3)<10)) return
     // Keep trunks away from the start of each view and its sightline.
     if (
       !designed &&
@@ -704,6 +711,12 @@ function landscape(scene, data, ground, g, grid, steps) {
       trees.push([x, z, 3, 6.8 + 1.25 * Math.sin(i * 7.8 + side)])
       disk(x, z, 2.6, '#27342135')
     }
+  for (const side of [-1,1])
+    for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
+  for(const [x,z] of treeWells) {
+    trees.push([x,z,3,7.4+Math.sin(x)])
+    disk(x,z,2,'#27342145')
+  }
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -793,6 +806,8 @@ export function build(scene, data, terrain, points, wet) {
     deck = new Batch()
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)
+  wells(decor,ground)
+  fountain(scene,decor)
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), mat))

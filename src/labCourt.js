@@ -1,0 +1,145 @@
+// The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
+// campus.json. Bay counts, reveals and dome profile are photographic estimates.
+// https://www.gps.caltech.edu/about/visit (North Mudd)
+const fronts = {
+  '027': [-212.15, 77.856, -104, 77.72, 27],
+  '025': [-104.55, 110.26, -142.32, 110.31, 9],
+  '023': [-162.05, 110.33, -212.04, 110.4, 12],
+}
+const depth = 3.55, spring = 2.35, ceiling = 4.22
+const stucco = '#f2e3ca', cream = '#fff2da', sandstone = '#d3b995'
+
+// Eight-foot squares with two-foot walls, staggered around the open walk.
+export const treeWells = Array.from({ length: 12 }, (_, i) => [
+  -110 - i * 9, i % 2 ? 96.1 : 86.1,
+])
+export function courtPlanting(x, z) {
+  return x > -213 && x < -104 && z > 78 && z < 106
+}
+export function wellBarrier(x, z, height, pad) {
+  return courtPlanting(x, z) && treeWells.some(([a, c]) =>
+    Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < 0.61 ? 1.22 : height < 6 ? 0.17 : 0) + pad && height < 6)
+}
+
+// Carve the gallery out of the surveyed footprint, including the corner
+// pavilion. Keep solid piers at the spring lines and closed end walls.
+export function galleryOpen(o, x, z, y) {
+  const f = fronts[o.code]
+  if (!f) return false
+  const h = y - o.base
+  if (o.code === '027' && x < -212.15) {
+    const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
+    if (h >= 5.4) return false
+    if (u < 2.25 && v < 2.25) return true
+    return Math.min(u, v) ** 2 + Math.max(0, h - 3.04) ** 2 < 1.66 ** 2
+  }
+  const [a, b, end, last, n] = f
+  const t = (x - a) / (end - a), d = (b + (last - b) * t - z) * Math.sign(end - a)
+  if (t <= 0 || t >= 1 || d > depth || h >= ceiling) return false
+  const pitch = Math.abs(end - a) / n
+  const offset = Math.abs((t * n % 1) - 0.5) * pitch
+  return (d > 0.68 && Math.min(t, 1 - t) * n * pitch > 0.32) ||
+    offset ** 2 + Math.max(0, h - spring) ** 2 < (pitch / 2 - 0.41) ** 2
+}
+
+function arch(b, pos, u, y, radius, top, thickness) {
+  const point = (j, r, d) =>
+    pos(u + r * Math.cos(j * Math.PI / 18), y + r * Math.sin(j * Math.PI / 18), d)
+  for (let j = 0; j < 18; j++) {
+    const a = point(j, radius, 0), c = point(j + 1, radius, 0)
+    const A = point(j, radius, -thickness), C = point(j + 1, radius, -thickness)
+    b.quad(a, c, C, A, sandstone)
+    for (const [l, r] of [[a,c],[A,C]])
+      b.quad(l, r, [r[0], top, r[2]], [l[0], top, l[2]], stucco)
+    b.quad(point(j, radius, .025), point(j+1, radius, .025),
+      point(j+1, radius+.12, .025), point(j, radius+.12, .025), cream)
+  }
+}
+
+export function labFront(b, o, len, plane, box, pos) {
+  const f = fronts[o.code]
+  if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
+  const n = f[4], pitch = len / n
+  plane(0, ceiling, len, o.h - ceiling, 0, stucco)
+  plane(0, -2, len, ceiling+2, -depth, '#b69b79')
+  box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
+  for (const end of [0, len])
+    box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
+  for (const [y, h, d, color] of [
+    [4.32,.12,.12,sandstone], [4.43,.11,.17,cream],
+    [8.5,.19,.22,sandstone], [8.65,.13,.28,cream],
+    [11.86,.14,.16,sandstone], [12,.12,.21,cream], [13,.18,.14,cream],
+  ]) box(len/2, y, len, h, 0, d*2, color)
+  function window(u, y, w, h, s) {
+    plane(u-w/2, y, w, h, s+.038, '#302f2d')
+    plane(u-w/2+.07, y+.07, w-.14, h-.14, s+.05, '#40505a')
+    box(u,y+h/2,.04,h,s+.067,.04,'#282725')
+    for (let j=1;j<5;j++)
+      plane(u-w/2, y+h*j/5, w, .04, s+.08, '#292827')
+    box(u,y-.06,w+.31,.12,s+.08,.24,sandstone)
+    box(u,y+h+.08,w+.29,.16,s+.07,.22,cream)
+  }
+  for (let i=0;i<=n;i++) {
+    const x=i*pitch
+    box(x,1.56,.82,5.4,-.34,.68,stucco)
+    box(x,spring-.07,.98,.15,-.34,.85,cream)
+    box(x,.14,.95,.45,-.34,.8,sandstone)
+    if (i===n) break
+    const u=x+pitch/2
+    arch(b,pos,u,spring,pitch/2-.41,o.base+ceiling,.68)
+    if (i%6===2) {
+      box(u,1.26,1.78,3.12,-depth+.05,.16,'#593528')
+      for (const side of [-1,1])
+        plane(u+side*.41-.31,1,.62,1.59,-depth+.15,'#263c41')
+      box(u,2.92,2.13,.19,-depth+.14,.39,cream)
+    } else window(u,.81,1.25,1.93,-depth)
+    box(u,4.1,.4,.18,-1.97,.4,'#624c36')
+    box(u,3.94,.25,.22,-1.97,.25,'#ffebbc')
+    window(u,5.27,1.18,2.15,0)
+    box(u,7.72,.32,.38,.11,.16,cream)
+    if (i<3 || i>=n-3) {
+      for (const side of [-1,1]) {
+        window(u+side*.69,9.08,.68,2.39,0)
+        box(u+side*1.19,10.3,.18,2.81,.09,.25,cream)
+      }
+    } else window(u,9.1,1.02,2.12,0)
+  }
+  return true
+}
+
+export function pavilion(b,y) {
+  const x=-218.3,z=75.32
+  for(const a of [-1,1]) for(const c of [-1,1])
+    b.box(x+a*2.28,y+2.38,z+c*2.28,1.24,6.06,1.24,stucco)
+  for(const s of [-1,1]){
+    arch(b,(u,v,d)=>[x+u,y+v,z+s*(2.9+d)],0,3.04,1.66,y+5.4,1.24)
+    arch(b,(u,v,d)=>[x+s*(2.9+d),y+v,z+u],0,3.04,1.66,y+5.4,1.24)
+  }
+  b.box(x,y+5.57,z,5.85,.36,5.85,cream)
+  b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
+  b.box(-213.77,y+1.64,73.15,3.3,5,.6,stucco)
+  b.cyl(x,y+5.85,z,2.7,.32,stucco)
+  const point=(i,j)=>[x+2.58*Math.cos(i*.15708)*Math.cos(j*Math.PI/20),y+6+1.25*Math.sin(i*.15708),z+2.58*Math.cos(i*.15708)*Math.sin(j*Math.PI/20)]
+  for(let i=0;i<10;i++)for(let j=0;j<40;j++)
+    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),(i+j)%3?'#65b9af':'#79c4bb')
+  b.box(-207,y+.25,80,15,1.7,.36,stucco)
+  b.box(-207,y+1.13,80,15.2,.12,.5,sandstone)
+}
+
+export function wells(b,ground){
+  for(const [x,z] of treeWells){
+    const y=ground(x,z)
+    b.box(x,y+.14,z,2.39,.78,2.39,'#694432')
+    for(const s of [-1,1]){
+      for(let i=0;i<6;i++)for(let j=0;j<9;j++){
+        const u=(j-4)*.27+(i%2?.045:-.045),v=y+.034+i*.09
+        const color=['#ad5740','#bd7151','#974934'][(i+j*j)%3]
+        b.box(x+u,v,z+s*1.13,.26,.081,.18,color)
+        b.box(x+s*1.13,v,z+u,.18,.081,.26,color)
+      }
+      b.box(x,y+.57,z+s*1.1,2.49,.09,.29,'#cf8868')
+      b.box(x+s*1.1,y+.57,z,.29,.09,1.92,'#cf8868')
+    }
+  }
+}
+export { arch }

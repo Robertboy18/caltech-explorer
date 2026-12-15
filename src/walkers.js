@@ -1,3 +1,4 @@
+import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
 import { student, schedule, haunt } from './students'
@@ -19,6 +20,7 @@ export function walkingRoutes(data, ground, wet) {
     !fieldBarrier(x, z, 0, 0.45) &&
     !wet(x, z, 0.55) &&
     !occupied(near, x, z) &&
+    !wellBarrier(x,z,0,.45) &&
     !mallBarrier(x, z, 0, 0.55) &&
     !parkingBarrier(x, z, 0, 0.55) &&
     !tennisBarrier(x, z, 0) &&
