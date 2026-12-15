@@ -135,8 +135,21 @@ export function stairTower(b,glass,ground) {
   curtain(b,glass,base,152.73,-243.05,-15.52,0,3,false,[9.4])
   curtain(b,glass,base,137.21,-243.05,0,-1.69)
   curtain(b,glass,base,137.21,-244.74,-31.35,0,3,false,[20.6])
-  curtain(b,glass,base,108.7,-216.82,51.37,0,3,false,[25.6])
-  curtain(b,glass,base,108.7,-219.57,0,2.75)
+  // The upper storeys span the southwest porch. Enter on its north wall.
+  curtain(b,glass,base,113.9,-216.82,46.17,0,3,false,[20.4])
+  curtain(b,glass,base,108.7,-216.82,5.2,0,2)
+  curtain(b,glass,base,108.7,-219.57,0,2.75,2)
+  box(111.3,middle-.12,-218.2,5.2,.24,2.78,beam)
+  for(let i=0;i<25;i++) box(108.8+i*.208,middle-.27,-218.2,.16,.08,2.74,wood)
+  box(113.94,base+1.7,-218.2,.16,4,2.8,steel)
+  box(111.3,base+1.7,-219.65,5.2,4,.16,steel)
+  for(const s of [-1,1]){
+    box(111.3+s*.68,base+1.37,-219.5,1.28,2.72,.08,'#527483')
+    box(111.3+s*.14,base+1.17,-219.42,.05,.64,.08,'#cbc5ba')
+    box(111.3+s*1.98,base+1.36,-219.5,1.08,2.72,.08,'#415c6b')
+    box(111.3+s*2.46,base+1.72,-216.95,.14,3.68,.14,steel)
+  }
+  box(111.3,base+3.14,-219.5,4.96,.66,.08,'#648695')
   curtain(b,glass,base,east,-243.05,152.73-east,0,2,true)
   curtain(b,glass,base,east,nose+4.4,0,-243.05-nose-4.4,2,true)
   // Glazed bays over the ground-floor double doors.

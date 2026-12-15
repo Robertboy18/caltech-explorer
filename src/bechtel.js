@@ -1,5 +1,5 @@
 import { facade } from './campus'
-import { pane, table, grasses, solar, graphite, oak } from './commons'
+import { pane, grasses, solar, graphite, oak } from './commons'
 const { PI } = Math
 const concrete = '#b8b1a5',
   wood = '#ab683c',
@@ -188,21 +188,14 @@ export function bechtel(b, glass, o, ground) {
   for (const u of [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5]) {
     box(u, 3.65, 0, 0.31, 0.52, 14.8, oak)
     box(u + 0.19, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
-    for (const z of [-4.5, 0, 4.5]) {
-      const [x, Y, Z] = pt(u, 0.058, z)
-      table(b, x, Y, Z)
-    }
   }
   for (let u = -4; u <= 4; u += 2)
     box(u, 1.41, 7.23, 0.058, 2.8, 0.14, graphite)
   for (let u of [-0.14, 0.14]) box(u, 1.21, 7.39, 0.044, 0.63, 0.066, '#c8b399')
-  // Court paving and the seating under trees beside the glass wall.
+  // Court paving and plantings under trees beside the glass wall.
   b.box(55, y - 0.073, -298, 8.1, 0.192, 17.5, '#c4bdb0')
   for (let z = -306; z < -289; z += 2.84)
     b.box(55, y + 0.026, z, 8.11, 0.007, 0.021, '#756e64')
-  for (let z of [-303, -298.5, -294]) {
-    table(b, 54.62, y + 0.03, z, 3, true)
-  }
   for (const [x, z] of [
     [46, -306],
     [47, -301],

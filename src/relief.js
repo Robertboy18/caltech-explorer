@@ -1,3 +1,4 @@
+import { houseGrade } from './houseCourts'
 import { labGrade } from './jorgensenEntry'
 import { entryGrade } from './lilyEntry'
 import { fieldGrade } from './p3'
@@ -125,6 +126,11 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
+    if(x>130 && x<139 && z>-216 && z<-204){
+      const weight=T.MathUtils.smoothstep(Math.min(x-130,139-x,z+216,-204-z),0,2)
+      h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/3.65,0,1),weight)
+    }
+    h = houseGrade(x,z,h)
     h = entryGrade(x,z,h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
@@ -149,6 +155,7 @@ export function groundMesh(ground) {
   xs.push(-58.1)
   xs.push(142.64,142.74,144.24,144.34,150)
   zs.push(-44.5,-44.4,-40.2,-40.1,-38.6,-38.5)
+  for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)

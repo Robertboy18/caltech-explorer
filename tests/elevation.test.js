@@ -155,3 +155,36 @@ test('Browne porch, Jorgensen stairs and the walled walk remain accessible', () 
   for(let z=-39.35;z>=-43.5;z-=.1) expect(blocked(143.49,z)).toBe(false)
   expect(walk(150,-39.35)-walk(143.49,-43)).toBeCloseTo(3.24,1)
 })
+
+test('Browne west opening connects to the north porch and courtyard gates close their spans', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  for(let x=155;x<=163;x+=.1) expect(blocked(x,-5.15)).toBe(false)
+  for(const [x,z] of [[160.73,29],[160.73,37],[252.5,70.72],[260.29,67]])
+    expect(blocked(x,z)).toBe(true)
+})
+
+test('Page steps and the two approaches to the North Houses landing are walkable', () => {
+  for (const [x,z,dx,dz,n] of [[173.1,63,0,-.1,30],[237,50,0,-.1,40],[247,46.2,-.1,0,100]]) {
+    let previous=walk(x,z)
+    for(let i=1;i<=n;i++){
+      const u=x+i*dx, v=z+i*dz
+      expect(!!obstruction(at,wet,walk,u,v),[u,v].join(',')).toBe(false)
+      expect(Math.abs(walk(u,v)-previous)).toBeLessThan(dx ? .02 : .2)
+      previous=walk(u,v)
+    }
+    expect(previous-walk(x,z)).toBeGreaterThan(.55)
+  }
+})
+
+test('Annenberg southwest porch is open below the upper floors and south steps lead to the doors', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  for(let z=-212;z>=-218.6;z-=.1) expect(blocked(111.3,z)).toBe(false)
+  expect(at(111.3,-218,walk(111.3,-218)+5)?.code).toBe('016')
+  expect(blocked(111.3,-220)).toBe(true)
+  const stair=steps.landings.find(f=>Math.abs(f.x-134.3)<.01 && Math.abs(f.z+208.15)<.1)
+  expect(stair?.dx).toBeCloseTo(0)
+  for(let z=-207;z>=-215.9;z-=.1) {
+    expect(blocked(134.3,z)).toBe(false)
+    expect(Math.abs(walk(134.3,z)-walk(134.3,z-.1))).toBeLessThan(.24)
+  }
+})

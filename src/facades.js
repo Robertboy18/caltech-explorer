@@ -245,6 +245,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '089',
             '099',
           ].includes(o.code)
+      if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&
+        Math.abs(pos(u,0,0)[0]-173.1)<3) continue
       if (arches && j === 0 && n > 2) {
         if (passage && k === Math.floor(n / 2)) {
           for (let i = 0; i < 16; i++) {

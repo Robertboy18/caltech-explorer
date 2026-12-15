@@ -6,7 +6,7 @@ const aliases = {
   0: 'millikan library',
   6: 'rsc sustainability center resnick institute',
   37: 'jrg jcap earle m jorgensen',
-  55: 'bechtel courtyard study spot patio tables glass pavilion betchel study',
+  55: 'bechtel courtyard study spot patio glass pavilion betchel study',
   56: 'ramo auditorium',
   57: 'parking structure 3 california avenue',
   1: 'wedding cake',

@@ -411,17 +411,6 @@ export function details(scene, b, ground, data, deck) {
     steel,
   )
   sign(
-    134.3,
-    -213.36,
-    3.22,
-    15,
-    'WALTER & LEONORE ANNENBERG CENTER',
-    0,
-    '#383831',
-    ivory,
-    0.68,
-  )
-  sign(
     -162.82,
     -270.95,
     0.82,

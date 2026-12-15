@@ -53,6 +53,8 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
+      !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
       !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
       !galleryOpen(b, x, z, y) &&
       !southPassage(b, x, z, y) &&

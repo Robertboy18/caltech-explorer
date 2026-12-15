@@ -1,3 +1,4 @@
+import { houseCourts } from './houseCourts'
 import { browneNorth } from './browne'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
@@ -858,6 +859,7 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps),
     deck = new Batch()
+  houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)
   wells(decor,ground)

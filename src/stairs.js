@@ -1,3 +1,4 @@
+import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
@@ -101,6 +102,7 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
+  houseSteps(b)
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
   let flights = 0
@@ -114,6 +116,8 @@ export function mappedStairs(b, data, survey, terrain) {
     )
       continue
     if (Math.abs(x + 22) < 2 && Math.abs(z + 130) < 4) continue // Auditorium has its own broad flight.
+    // Center the south approach on Annenberg's double doors.
+    if (Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05) x=X=134.3
     const rise = survey(X, Z) - survey(x, z)
     if (Math.abs(rise) < 0.18) continue
     if (rise < 0) {

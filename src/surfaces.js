@@ -63,6 +63,13 @@ export function surfaces(c, data, atlas = false) {
   c.lineTo(134, -30)
   c.quadraticCurveTo(132, -19, 128, -15)
   c.fill()
+  c.fillRect(106,-219.6,8,7)
+  c.fillRect(133,-216.85,2.6,9)
+  c.fillRect(134,-214.66,8.5,1.83)
+  c.fillRect(155,36.3,6,2.32)
+  c.fillRect(235,45.35,13,4.2)
+  c.fillRect(251.2,60.58,9.12,10.22)
+  c.fillRect(155,-6.85,6,3.4)
   c.fillRect(159,-11,6,8)
   c.save()
   c.fillStyle = colors["Planting beds"]
