@@ -94,7 +94,7 @@ The campus models and textures are original. [Caltech Hall](https://www.caltech.
 
 ## Verification and updates
 
-See the [campus route audit](PATH_AUDIT.md) for open path conflicts and the [Calder Arches](https://robertboy18.github.io/caltech-simulator/#calder-arches) for the rideable Church–Crellin passage.
+Run `PATH_AUDIT=1 npm test -- --reporter=verbose -t centerlines` to find bike routes blocked for more than two continuous metres. The [December 2026 audit](https://github.com/Robertboy18/caltech-simulator/blob/4c3f0b212dc4e3826fe4e836fd3174f3b1f4a856/PATH_AUDIT.md) documents the original 77 flags and estimated clearances. [Ride through the Calder Arches](https://robertboy18.github.io/caltech-simulator/#calder-arches) to see the Church–Crellin passage.
 
 Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. CI uploads these as a workflow artifact.
 
