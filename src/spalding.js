@@ -31,37 +31,48 @@ export function eastFront(b,o) {
   }
 }
 
-export function slidingDoors(scene,ground){
+export function slidingDoors(scene,ground,extra=[]){
+  const entrances=[{x:-160.2,z:227.3,dx:0,dz:1,half:1.06,height:2.6},...extra]
   const leaves=[]
   const geometry=new T.BoxGeometry()
   const metal=new T.MeshStandardMaterial({color:'#47453f'})
   const glass=new T.MeshStandardMaterial({color:'#58808a',transparent:true,opacity:.67})
-  for(const side of [-1,1]){
-    const leaf=new T.Group()
-    function pane(z,y,w,h,material){
-      const part=new T.Mesh(geometry,material)
-      part.scale.set(material===glass?.03:.075,h,w)
-      part.position.set(0,y,z)
-      leaf.add(part)
+  for(const {x,z,dx,dz,half,height} of entrances){
+    const X=x+dz*.14,Z=z-dx*.14
+    for(const side of [-1,1]){
+      const leaf=new T.Group()
+      function pane(z,y,w,h,material){
+        const part=new T.Mesh(geometry,material)
+        part.scale.set(material===glass?.03:.075,h,w)
+        part.position.set(0,y,z)
+        leaf.add(part)
+      }
+      pane(0,1.32,1.03,2.52,glass)
+      for(const s of [-1,1])pane(s*.51,1.32,.055,2.56,metal)
+      for(const y of [.1,1.07,2.56])pane(0,y,1.06,.085,metal)
+      leaf.scale.set(1,height/2.6,half/1.06)
+      leaf.rotation.y=Math.atan2(dx,dz)
+      leaf.position.set(X+side*half*dx/2,ground(x,z),Z+side*half*dz/2)
+      scene.add(leaf)
+      leaves.push({leaf,side,x,z,X,Z,dx,dz,half,open:0})
     }
-    pane(0,1.32,1.03,2.52,glass)
-    for(const s of [-1,1])pane(s*.51,1.32,.055,2.56,metal)
-    for(const y of [.1,1.07,2.56])pane(0,y,1.06,.085,metal)
-    leaf.position.set(-160.06,ground(-160,227.3),227.3+side*.53)
-    scene.add(leaf)
-    leaves.push({leaf,side})
   }
-  let open=0
   return (p,dt)=>{
-    const near=Math.hypot(p.x+160.2,p.z-227.3)<3.8
-    const next=T.MathUtils.clamp(open+(near?1:-1)*dt*1.65,0,1)
-    if(open===next)return false
-    open=next
-    for(const {leaf,side} of leaves) leaf.position.z=227.3+side*(.53+open*1.04)
-    return true
+    let changed=false
+    for(const door of leaves){
+      const {leaf,side,x,z,X,Z,dx,dz,half,open}=door
+      const distance=Math.hypot(p.x-x,p.z-z)
+      const next=distance<1.65?1:T.MathUtils.clamp(open+(distance<3.8?1:-1)*dt*1.65,0,1)
+      if(open===next)continue
+      door.open=next
+      changed=true
+      const offset=side*(half/2+next*(half-.02))
+      leaf.position.x=X+dx*offset
+      leaf.position.z=Z+dz*offset
+    }
+    return changed
   }
 }
-
 
 // Five pale umbrellas on the paved east terrace, clear of the sliding doors.
 const terrace = [[-156,234.7],[-153.1,235.8],[-150.25,237.4],[-155.4,238.65],[-152.55,239.65]]

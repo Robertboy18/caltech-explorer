@@ -160,18 +160,6 @@ export function streetLights(scene, ground) {
     label(x, y + 2.32, z, a, 'STOP', 1.02, 1.02, 'stop')
     if (name) label(x, y + 3.04, z, a, name, 2.65, 0.42)
   }
-  const y = ground(56.15, -282.2)
-  label(
-    56.15,
-    y + 1.88,
-    -282.2,
-    0,
-    'BECHTEL RESIDENCE',
-    2.62,
-    0.39,
-    'residence',
-  )
-  label(56.15, y + 1.49, -282.2, 0, 'RESIDENTS ONLY', 1.63, 0.28, 'residence')
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))

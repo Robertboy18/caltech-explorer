@@ -396,8 +396,8 @@ export function details(scene, b, ground, data, deck) {
   label.rotation.y=0
   const positions=label.geometry.attributes.position
   for(let i=0;i<positions.count;i++){
-    const x=-228.5-positions.getX(i)
-    positions.setXYZ(i,x,3.39+positions.getY(i),wilsonRim(x)-.08)
+    const [x,z]=wilsonRim(positions.getX(i),9.61)
+    positions.setXYZ(i,x,3.39+positions.getY(i),z)
   }
   sign(
     121.6,

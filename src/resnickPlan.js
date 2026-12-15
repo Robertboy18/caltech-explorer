@@ -11,5 +11,13 @@ export function resnickOpen(x,z) {
   return x < eastWall || z > southReturn
 }
 
-// Fit the low name wall to the north end of the Wilson planting island.
-export const wilsonRim = x => -113.5 + .092*(x+228.6)**2
+// Move the sign around the surveyed Wilson island towards the street.
+export function wilsonRim(u, radius=9.55){
+  const angle=1.26+u/9.55
+  return [-224.7-radius*Math.sin(angle),-104.4-radius*Math.cos(angle)]
+}
+export function wilsonWall(x,z,pad){
+  const angle=Math.atan2(-224.7-x,-104.4-z)
+  return Math.abs(angle-1.26)<(4.5+pad)/9.55 &&
+    Math.abs(Math.hypot(x+224.7,z+104.4)-9.55)<pad+.21
+}

@@ -60,10 +60,10 @@ export function terrainSampler({ relief, near }, data) {
     if(x>-125 && x<-105 && z>7 && z<41)
       h=blend(h,.46,T.MathUtils.smoothstep(Math.min((x+125)/7,(-105-x)/3,(z-7)/11,(41-z)/12),0,1))
     // Remove the old causeway from the survey and level the new landing.
-    if(x>-179 && x<-156 && z>-330 && z<-305) {
+    if(x>-179 && x<-154 && z>-330 && z<-305) {
       const t=T.MathUtils.smoothstep(-z,313,320)
       const bed=.15+4.54*t
-      h=blend(h,bed,T.MathUtils.smoothstep(Math.min(x+179,-156-x,-305-z,z+330),0,6))
+      h=blend(h,bed,T.MathUtils.smoothstep(Math.min(x+179,-154-x,-305-z,z+330),0,6))
     }
     if(x>-167 && x<-126 && z>-248 && z<-219)
       h=blend(h,5.08,T.MathUtils.smoothstep(Math.min(x+167,-126-x,z+248,-219-z),0,3))

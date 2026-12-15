@@ -46,7 +46,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       if(link) return link
     }
   }
-  if (x > 54.05 && x < 58.3 && Math.abs(z + 282.2) < 0.21) {
+  if (x > 52.84 && x < 58.3 && Math.abs(z + 282.2) < 0.21) {
     const gate = bs.find((b) => b.code === '014' && y < b.base + 2.6)
     if (gate) return gate
   }
@@ -59,6 +59,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z <= d &&
       y < b.top + 0.45 &&
       floorSolid(b,x,z,y) &&
+      !(b.code==='014' && x>52.92 && x<56.9 && z> -282 && y<b.base+7.36) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
       !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
         Math.hypot(x+215.4,z+281.2)>.46) &&

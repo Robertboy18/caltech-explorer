@@ -64,7 +64,8 @@ test('sample every path at half metre intervals and check stair contact', () => 
   expect(n).toBeGreaterThan(93000)
 })
 test('mapped steps support the rider and leave a clear centre between rails', () => {
-  expect(count).toBe(26)
+  expect(count).toBe(25)
+  expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)

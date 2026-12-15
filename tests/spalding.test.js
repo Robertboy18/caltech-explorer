@@ -19,3 +19,17 @@ test('Spalding seating keeps the entrance approach clear', async () => {
   for (let x = -160; x < -142; x += .25)
     expect(terraceSeat(x, 227.3, 0, .52)).toBe(false)
 })
+
+test('Watson doors slide along each wall and leave the terrace accessible', async () => {
+  const { lobbyDoors } = await import('../src/watson')
+  const scene = new Scene()
+  const update = slidingDoors(scene, () => 0, lobbyDoors)
+  expect(lobbyDoors).toHaveLength(3)
+  lobbyDoors.forEach(({x,z,dx,dz,half}, i) => {
+    update({x,z}, .016)
+    const a = scene.children[2+i*2].position
+    const b = scene.children[3+i*2].position
+    expect((b.x-a.x)*dx+(b.z-a.z)*dz).toBeGreaterThan(half*2.9)
+    expect((b.x-a.x)*dz-(b.z-a.z)*dx).toBeCloseTo(0)
+  })
+})

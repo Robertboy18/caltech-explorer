@@ -26,6 +26,21 @@ export function bechtel(b, glass, o, ground) {
           a,
         ),
         box = f.box
+      // Centres follow the three breaks in the mapped planting strips.
+      const entries = i===3 && x===27.03 ? [-316.2-z,-287.48-z]
+        : i===2 && x===44.78 ? [x-23.2] : []
+      for(const u of entries){
+        const [X,,Z]=f.pt(u,0,.22)
+        const foot=ground(X,Z)-y
+        box(u,(foot+3.21)/2,.07,2.19,3.21-foot,.18,graphite)
+        box(u,2.88,.18,2.03,.48,.06,'#415c6b')
+        for(const s of [-1,1]){
+          box(u+s*.51,(foot+2.53)/2,.18,.95,2.53-foot,.08,'#315565')
+          box(u+s*.51,foot+.14,.24,.97,.22,.06,steel)
+          box(u+s*.115,foot+1.12,.285,.044,.63,.09,'#d0c5ae')
+        }
+        box(u,3.26,.25,2.48,.12,.67,concrete)
+      }
       const bays = Math.round(len / 3.69)
       box(0, h, 0, len, 0.16, 0.26, '#66625b')
       for (let j = 0; j < levels; j++) {
@@ -33,6 +48,7 @@ export function bechtel(b, glass, o, ground) {
         box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
+          if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           const study =
             k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
           if (!study && bays > 7 && k % 7 === 0) continue
@@ -79,7 +95,7 @@ export function bechtel(b, glass, o, ground) {
   wing(44.78, -327.02, 54.1, 16.52, 3, [0, 1, 2, 3])
   wing(95.15, -332.86, 41.42, 16.47, 3, [0, 1, 2, 3])
   wing(27.03, -298.52, 17.14, 40.81, 3, [0, 1, 3])
-  wing(44.87, -282.83, 18.5, 9.41, 2, [0, 1, 2])
+  wing(44.27, -282.83, 17.3, 9.41, 2, [0, 1, 2])
   wing(107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3])
   wing(110.15, -320.11, 10.83, 9.7, 2, [1, 3])
   // Shaded glass connections, vertical cedar screens at the corners.
@@ -126,13 +142,14 @@ export function bechtel(b, glass, o, ground) {
   b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
   // South gate between the residence and the angled dining pavilion.
   const gateZ = -282.2
-  for (const x of [54.1, 56.15, 58.2])
+  const gateLeft = 52.9, gateRight = 57.45, mid = (gateLeft + gateRight) / 2
+  for (const x of [gateLeft, mid, gateRight])
     b.box(x, y + 1.26, gateZ, 0.115, 2.65, 0.15, steel)
-  for (let i = 0; i < 28; i++)
-    b.box(54.18 + i * 0.146, y + 1.24, gateZ, 0.044, 2.43, 0.06, graphite)
+  for (let i = 1; i < 32; i++)
+    b.box(gateLeft + i * (gateRight-gateLeft)/32, y + 1.24, gateZ, 0.044, 2.43, 0.06, graphite)
   for (const h of [0.12, 0.87, 2.28, 2.46])
-    b.box(56.15, y + h, gateZ, 4.22, 0.085, 0.105, steel)
-  for (const x of [55.99, 56.31])
+    b.box(mid, y + h, gateZ, gateRight-gateLeft, 0.085, 0.105, steel)
+  for (const x of [mid-.16,mid+.16])
     b.box(x, y + 1.1, gateZ + 0.09, 0.046, 0.39, 0.08, '#c1b6a0')
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = -0.138,

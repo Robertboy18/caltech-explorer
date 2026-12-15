@@ -384,22 +384,26 @@ export function chen(b, o, ground, glass) {
   // The name walls separate two stair flights on the western Lura frontage.
   const center = -196,
     landing = y + 0.73
-  b.tread(center, landing - 0.59, -276.8, 34, 1.18, 5.85, '#c9c6b9')
+  // Common landing wraps around the southwest column before either descent.
+  b.tread(center + 0.615, landing - 0.59, -276.8, 32.77, 1.18, 5.85, '#c9c6b9')
   for (const side of [-1, 1]) {
     const x = center + side * 14
+    const width = side < 0 ? 11.03 : 6
     const foot = ground(x, -271),
       rise = landing - foot
     for (let i = 0; i < 5; i++)
       b.tread(
-        x,
+        side < 0 ? -212.515 : x,
         foot + (rise * (i + 1)) / 5 - 0.55,
         -271.3 - i * 0.58,
-        6,
+        width,
         1.1,
         0.59,
         '#c4baaa',
       )
-    for (const offset of [-2.85, 0, 2.85]) {
+    for (const offset of side < 0
+      ? [-7.87, -5.3, -2.85, 0, 2.85]
+      : [-2.85, 0, 2.85]) {
       for (const t of [0, 0.5, 1])
         b.cyl(
           x + offset,
@@ -469,6 +473,12 @@ function northGarden(b, ground) {
     [-172, -330],
     [-176, -322],
     [-175, -314],
+    [-168, -313],
+    [-180, -329],
+    [-178, -342],
+    [-155, -344],
+    [-142, -312],
+    [-151, -313],
     [-144, -344],
     [-128, -343],
   ]) {
@@ -483,8 +493,8 @@ function northGarden(b, ground) {
   for (const [x, z] of [
     [-136, -331],
     [-153, -320],
-    [-162, -317],
-    [-171.5, -326],
+    [-158.5, -321],
+    [-173, -326],
     [-165, -336],
     [-142, -340],
     [-130, -316],
@@ -502,34 +512,54 @@ function northGarden(b, ground) {
     for (let j = 0; j < 6; j++)
       b.box(x, y + 0.49, -348.96 + j * 0.115, 1.99, 0.08, 0.108, '#a76643')
   }
-  for (let i = 0; i <= 15; i++) {
-    const x = -158 + i * 1.6,
-      z = -318.7,
-      y = ground(x, z)
-    b.cyl(x, y + 0.51, z, 0.033, 1.12, cap)
-    if (i === 15) break
-    const rise = ground(x + 1.6, z) - y
-    for (let j = 1; j <= 8; j++)
-      b.box(
-        x + 0.8,
-        y + rise / 2 + j * 0.13,
-        z,
-        Math.hypot(1.6, rise),
-        0.022,
-        0.023,
-        cap,
-        0,
-        Math.atan2(rise, 1.6),
-      )
+  // Join the tubular guard to both glass rails. Follow the west edge of
+  // the paved apron around the planted inlet to the back of the garden.
+  for (const [a, c, X, Z] of gardenRails) {
+    const distance = Math.hypot(X - a, Z - c),
+      count = Math.ceil(distance / 1.55)
+    const dx = (X - a) / count,
+      dz = (Z - c) / count,
+      yaw = Math.atan2(-dz, dx)
+    for (let i = 0; i <= count; i++) {
+      const x = a + i * dx,
+        z = c + i * dz,
+        y = ground(x, z)
+      b.cyl(x, y + 0.55, z, 0.035, 1.18, cap)
+      if (i === count) break
+      const rise = ground(x + dx, z + dz) - y
+      for (let j = 1; j <= 8; j++)
+        b.box(
+          x + dx / 2,
+          y + rise / 2 + j * 0.14,
+          z + dz / 2,
+          Math.hypot(dx, dz, rise),
+          j === 8 ? 0.05 : 0.022,
+          0.035,
+          cap,
+          yaw,
+          Math.atan2(rise, distance / count),
+        )
+    }
   }
 }
+const gardenRails = [
+  [-130, -320.1, east, -320.1],
+  [walkX - rail, -320.1, -170.1, -320.1],
+  [-170.1, -320.1, -170.1, -327.6],
+  [-170.1, -327.6, -166, -328.5],
+  [-166, -328.5, -163.5, -330.3],
+  [-163.5, -330.3, -163.3, -333.7],
+  [-163.3, -333.7, -165.7, -336.7],
+  [-165.7, -336.7, -168, -337.9],
+  [-168, -337.9, -168, -340.1],
+]
 
 // Wilson entrance. The stair width and recess are estimated from the west view.
 function westEntrance(b, ground, y) {
   const stone = '#d8cbb7',
     metal = '#888d8c'
   const z = -288.8,
-    landing = y + 0.49
+    landing = y + 0.73
   const f = facade(b, -211.8, y, z, -PI / 2)
   f.box(-11.72, 1, -0.04, 15.3, 7, 0.24, stone)
   for (let j = 0; j < 10; j++)
@@ -547,8 +577,8 @@ function westEntrance(b, ground, y) {
   b.box(-214, y + 4.47, -286.22, 5.3, 0.23, 19.5, '#ac9e8c')
   b.cyl(-215.4, landing + 1.95, -281.2, 0.43, 3.9, metal)
   // Carry the landing and stair flight south to meet the Lura walk.
-  const width = 15.8,
-    center = z + 3.8
+  const width = 18.98,
+    center = -273.875 - width / 2
   b.tread(-214.9, landing - 0.85, center, 6.26, 1.7, width, stone)
   const foot = ground(-221.2, z),
     rise = landing - foot
@@ -562,7 +592,7 @@ function westEntrance(b, ground, y) {
       width,
       stone,
     )
-  for (const offset of [-4, -1.35, 1.35, 4, 7.6, 11.6]) {
+  for (const offset of [-4, -1.35, 1.35, 4, 7.6, 11.6, 14.7]) {
     for (const t of [0, 0.5, 1])
       b.cyl(
         -221.23 + 3.22 * t,
@@ -700,8 +730,8 @@ export function northWalk(b, glass, y) {
       b.box(x, y + v, -313.575, 0.075, 0.05, 13.05, cap)
     b.box(x, y - 3.14, -309, 0.31, 5.99, 0.48, beam)
   }
-  const start = walkX + rail,
-    span = east - start
+  const start = west,
+    span = walkX - rail - start
   for (let i = 0; i < 4; i++) {
     glass.box(
       start + ((i + 0.5) * span) / 4,
@@ -726,10 +756,25 @@ export function northWalk(b, glass, y) {
     b.box(start + span / 2, y + h, turnZ, span, 0.05, 0.075, cap)
 }
 export function northWalkBarrier(x, z, h, pad) {
+  if (x < -172 || x > -128 || z < -342 || z > -306 || h > railHeight)
+    return false
+  if (
+    z < -319 &&
+    gardenRails.some(([a, c, X, Z]) => {
+      const dx = X - a,
+        dz = Z - c,
+        t = Math.max(
+          0,
+          Math.min(1, ((x - a) * dx + (z - c) * dz) / (dx * dx + dz * dz)),
+        )
+      return (x - a - dx * t) ** 2 + (z - c - dz * t) ** 2 < (pad + 0.04) ** 2
+    })
+  )
+    return true
   if (
     Math.abs(z - turnZ) < pad + 0.04 &&
-    x >= walkX + rail - pad &&
-    x <= east + pad
+    x >= west - pad &&
+    x <= walkX - rail + pad
   )
     return h <= railHeight
   return (

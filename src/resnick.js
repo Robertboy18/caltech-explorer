@@ -273,14 +273,14 @@ export function wilsonSteps(b,y){
     b.box(-221.08,foot+1.1+rise/2,z,Math.hypot(4.9,rise),.061,.061,trim,0,Math.atan2(rise,4.9))
   }
   for(let i=0;i<36;i++){
-    const x=-233+i*.25, z=wilsonRim(x), Z=wilsonRim(x+.25)
-    b.box(x+.125,2.43,(z+Z)/2,Math.hypot(.25,Z-z)+.02,1.5,.41,stone,-Math.atan2(Z-z,.25))
+    const u=-4.5+i*.25
+    const [x,z]=wilsonRim(u), [X,Z]=wilsonRim(u+.25)
+    b.box((x+X)/2,2.43,(z+Z)/2,.27,1.5,.41,stone,Math.atan2(z-Z,X-x))
+    const soil=(s,r)=>{const [a,c]=wilsonRim(s,r);return [a,3.13,c]}
+    b.quad(soil(u,9.4),soil(u+.25,9.4),soil(u+.25,7.4),soil(u,7.4),'#685539')
+    if(i%3===0){
+      const [a,c]=wilsonRim(u+.35,8.45)
+      grasses(b,()=>3.13,a,c,.8,.8,12)
+    }
   }
-  // Raised soil behind the name wall follows its arc.
-  for(let i=0;i<36;i++){
-    const x=-233+i*.25
-    const soil=u=>[u,3.13,wilsonRim(u)+.1]
-    b.quad(soil(x),soil(x+.25),[x+.25,3.13,-109],[x,3.13,-109],'#685539')
-  }
-  grasses(b,()=>3.13,-228.5,-110.65,6,1.8,120)
 }

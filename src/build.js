@@ -33,6 +33,7 @@ import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
+import { courtFountain } from './beckmanCourt'
 import { chen } from './chen'
 import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
@@ -811,6 +812,8 @@ function landscape(scene, data, ground, g, grid, steps) {
     for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
   for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
     trees.push([x, z, 3, 7.7])
+  for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
+    trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
   for(const [x,z] of treeWells) {
     trees.push([x,z,3,7.4+Math.sin(x)])
@@ -925,6 +928,7 @@ export function build(scene, data, terrain, points, wet) {
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)
+  courtFountain(scene,decor,ground)
   for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)

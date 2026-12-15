@@ -84,7 +84,8 @@ export function soil(map) {
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
-   if(mooreCourt || labs || (hall && !sidePaths) || mudd){
+   bool institute=abs(x+131.)<25.8 && abs(z+166.1)<13.15;
+   if(institute || mooreCourt || labs || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));

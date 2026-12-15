@@ -11,12 +11,12 @@ test('Chen crossing stays level over the light well with two glass guards', () =
   const steps = stepIndex(),
     y = grid.elevation(-160, -271) - 0.09
   northWalk({ tread: steps.add, box() {} }, { box() {} }, y)
-  expect(grid.elevation(-168.3, -311)).toBeLessThan(y - 3)
-  expect(Math.abs(grid.elevation(-168.3, -320.2) - y)).toBeLessThan(0.19)
+  expect(grid.elevation(-162.74, -311)).toBeLessThan(y - 3)
+  expect(Math.abs(grid.elevation(-162.74, -320.2) - y)).toBeLessThan(0.19)
   for (let z = -320; z < -308; z += 0.2) {
-    expect(steps.height(-168.3, z, grid.elevation(-168.3, z))).toBeCloseTo(y)
-    expect(northWalkBarrier(-168.3, z, 0, 0.52)).toBe(false)
-    for (const x of [-170.14, -166.46]) {
+    expect(steps.height(-162.74, z, grid.elevation(-162.74, z))).toBeCloseTo(y)
+    expect(northWalkBarrier(-162.74, z, 0, 0.52)).toBe(false)
+    for (const x of [-164.58, -160.9]) {
       expect(northWalkBarrier(x, z, 1.13, 0.22)).toBe(true)
       expect(northWalkBarrier(x, z, 1.15, 0.22)).toBe(false)
     }
@@ -49,19 +49,28 @@ test('Chen passage joins the bridge with a guarded right-angle return', () => {
   passage(b, y)
   northWalk(b, { box() {} }, y)
   const lab = {
-    ...data.buildings.find(o => o.code === '018'),
+    ...data.buildings.find((o) => o.code === '018'),
     base: y,
     top: y + 15,
     bounds: [-218, -346, -132, -275],
   }
   for (let z = -319; z < -277; z += 0.2) {
-    expect(steps.height(-168.3, z, -1)).toBeCloseTo(y)
-    expect(occupied([lab], -168.3, z, y)).toBeFalsy()
-    expect(northWalkBarrier(-168.3, z, 0, 0.52)).toBe(false)
+    expect(steps.height(-162.74, z, -1)).toBeCloseTo(y)
+    expect(occupied([lab], -162.74, z, y)).toBeFalsy()
+    expect(northWalkBarrier(-162.74, z, 0, 0.52)).toBe(false)
   }
-  for (const x of [-166, -164, -162]) {
+  for (const x of [-169, -167, -165]) {
     expect(northWalkBarrier(x, -307.05, 0, 0.52)).toBe(true)
     expect(occupied([lab], x, -302, y)).toBeFalsy()
     expect(occupied([lab], x, -302, y + 5)).toBe(lab)
   }
+})
+
+test('the metal guards meet the glass and leave the east bridge approach open', () => {
+  for (const x of [-168, -164.58, -160.9, -155, -137])
+    expect(northWalkBarrier(x, -320.1, 0, 0.22)).toBe(true)
+  for (const z of [-320.1, -321, -324, -327])
+    expect(northWalkBarrier(-170.1, z, 0, 0.22)).toBe(true)
+  for (let z = -326; z < -303; z += 0.1)
+    expect(northWalkBarrier(-162.74, z, 0, 0.52)).toBe(false)
 })

@@ -32,13 +32,6 @@ export function surfaces(c, data, atlas = false) {
     }
     c.fillStyle = atlas && kind === 'Path' ? '#fff9e9' : colors[kind]
     c.fill('evenodd')
-    if(kind==='Planting beds' && !atlas){
-      c.save()
-      c.clip('evenodd')
-      c.fillStyle='#a57950'
-      c.fillRect(-184,-351,63,44)
-      c.restore()
-    }
     c.lineWidth = kind === 'water' ? 0.65 : 0.16
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
@@ -174,17 +167,27 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-116.2,27.2,7.3,6)
   c.fillRect(-104.5,59,4.1,18.72)
   c.fillRect(-104.6,110.26,4.2,13.74)
+  c.fillStyle='#bc8168'
+  c.fillRect(-144.3,-179.1,26.6,26)
+  if(atlas){
+    c.fillStyle=colors.water
+    c.beginPath()
+    c.arc(-130.65,-166.4,2.55,0,2*Math.PI)
+    c.fill()
+  }
   // Continuous beds in Chen's north light well. Only the deck crosses it.
-  c.fillStyle=atlas?'#648048':'#a57950'
+  c.fillStyle=colors['Planting beds']
   c.fillRect(-185.6,-347.2,17.66,12.4)
   c.fillRect(-168,-347.2,2.42,7.1)
 
   c.fillRect(-185.6,-335,2,28.7)
   c.fillRect(-184,-308.2,51,1.9)
-  c.fillRect(-169,-319.7,6.28,12)
+  c.fillRect(-169,-319.7,9,12)
   c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
-  c.fillRect(-170.2,-327.5,2.5,7.9)
-  if(atlas)c.fillRect(-170.2,-320,3.8,13.6)
+  c.fillRect(-170.2,-327.5,8.2,7.9)
+  if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
+  c.fillRect(-218,-278,6,7)
+  c.fillRect(52.9,-282.2,4.5,15.7)
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)

@@ -20,7 +20,8 @@ export function calderBridge(b, o) {
     pane = '#304353'
   const box = (x, y, z, w, h, d, c) =>
     b.box(center + x, o.base + y, z, w, h, d, c)
-  const height = o.h - soffit
+  // The triangulated building roof covers this span. Keep the infill below it.
+  const height = o.h - soffit - 0.12
   box(0, soffit + height / 2, 23.19, 12.42, height, 7.86, stone)
   for (const side of [-1, 1]) {
     box(side * 4.74, soffit / 2 - 1, 23.19, 3.24, soffit + 2, 7.86, stone)

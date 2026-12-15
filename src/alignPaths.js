@@ -5,6 +5,9 @@ function shift(x, z, u, v) {
   offsets.set(x + ',' + z, [u, v])
 }
 
+// Del Mar sidewalk past the raised Chen garden wall.
+shift(-233.07, -349.25, -233.07, -350.15)
+
 // Pool fence, reflecting pool coping and Kerckhoff's covered gallery.
 shift(-170.49, 412.99, -170.49, 412.1)
 shift(-32.93, 100.55, -32.5, 101.8)

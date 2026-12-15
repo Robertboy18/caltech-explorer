@@ -1,3 +1,6 @@
+import { snubCube } from '../src/beckmanCourt'
+import { frontageBarrier } from '../src/roadFronts'
+import { wilsonRim, wilsonWall } from '../src/resnickPlan'
 import { test, expect } from 'vitest'
 import { grid } from './terrainFixture'
 import { stepIndex } from '../src/stairs'
@@ -14,7 +17,7 @@ test('Chen and Resnick steps meet their raised landings across the new flights',
   wilsonSteps(b, 3.68)
   for (const [start, end, z, landing] of [
     [-223.6, -216, -110.9, 3.68],
-    [-221.3, -215.4, -281.2, y + 0.49],
+    [-221.3, -215.4, -281.2, y + 0.73],
   ]) {
     const walk = (x) => steps.height(x, z, grid.elevation(x, z))
     for (let x = start; x < end; x += 0.05)
@@ -27,7 +30,9 @@ test('Chen and Resnick steps meet their raised landings across the new flights',
 })
 test('Watson glass and posts bound open sheltered walks', () => {
   for (const [x, z] of [
-    [72, -148],
+    [71.5, -148],
+    [87.5, -146.75],
+    [71.5, -165],
     [68.85, -143.98],
     [78.4, -143.98],
   ])
@@ -35,8 +40,11 @@ test('Watson glass and posts bound open sheltered walks', () => {
   for (const [x, z] of [
     [70, -155],
     [75, -145],
-    [87.5, -150],
+    [88, -145],
     [86, -156],
+    [76.6, -146.75],
+    [71.5, -152.3],
+    [85.9, -154.16],
   ])
     expect(watsonObstacle(x, z, 0, 0.52)).toBe(false)
 })
@@ -54,4 +62,33 @@ test('all six Beckman piers continue to the arch soffit', () => {
     (x, y, z) => [x, y, z],
   )
   expect(spans).toHaveLength(6)
+})
+
+test('Beckman granite has 32 triangular and six square faces', () => {
+  const normals = snubCube().attributes.normal
+  const faces = new Map()
+  for (let i = 0; i < normals.count; i += 3) {
+    const key = [normals.getX(i), normals.getY(i), normals.getZ(i)]
+      .map((v) => Math.round(v * 1000))
+      .join(',')
+    faces.set(key, (faces.get(key) ?? 0) + 1)
+  }
+  expect([...faces.values()].filter((n) => n === 1)).toHaveLength(32)
+  expect([...faces.values()].filter((n) => n === 2)).toHaveLength(6)
+})
+
+test('the Wilson sign clears the stairs and the Del Mar wall returns to Chen', () => {
+  for (let u = -4.4; u < 4.5; u += 0.25) {
+    const [x, z] = wilsonRim(u)
+    expect(wilsonWall(x, z, 0.22)).toBe(true)
+    expect(x).toBeLessThan(-224)
+  }
+  for (const [x, z] of [
+    [-149, -349],
+    [-183, -349],
+    [-184.36, -346],
+  ]) {
+    expect(frontageBarrier(x, z, 1.9, 0.22)).toBe(true)
+    expect(frontageBarrier(x, z, 2.1, 0.22)).toBe(false)
+  }
 })

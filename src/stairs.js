@@ -111,6 +111,8 @@ export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
   for (const [line, width, kind] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
+    // Flush sidewalk at the east end of Bechtel dining.
+    if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1) continue
     let [x, z] = line[0],
       [X, Z] = line.at(-1)
     if (

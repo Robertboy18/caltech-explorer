@@ -31,16 +31,42 @@ export function openWatson(o) {
     ...o.p.slice(9),
   ]
 }
+// Door centers are distances along each wall, shared by glazing and navigation.
+const halfDoor = 1.22
+const walls = [
+  [71.5, -146.75, 89.4, -146.75, 5.1],
+  [71.5, -166.36, 71.5, -146.75, 14.06],
+  [89.4, -146.75, 89.4, -150.58, 0],
+  [89.4, -150.58, 74, -166.36, 5],
+  [74, -166.36, 71.5, -166.36, 0],
+].map(([x, z, X, Z, door]) => {
+  const length = Math.hypot(X - x, Z - z)
+  return { x, z, dx: (X - x) / length, dz: (Z - z) / length, length, door }
+})
+export const lobbyDoors = walls
+  .filter((w) => w.door)
+  .map(({ x, z, dx, dz, door }) => ({
+    x: x + dx * door,
+    z: z + dz * door,
+    dx,
+    dz,
+    half: halfDoor,
+    height: 2.84,
+  }))
 export function watsonObstacle(u, v, h, pad) {
   if (u > 68 - pad && u < 90 + pad && v > -166.4 - pad && v < -143 + pad) {
     if (h >= 3.62 && h < 6.05 && u - v < 241 + pad) return true
     if (
       h < 3.62 &&
-      ((u > 71.5 - pad &&
-        u < 86.2 + pad &&
-        v > -163 - pad &&
-        v < -146.75 + pad &&
-        u - v < 232 + pad) ||
+      (walls.some(({ x, z, dx, dz, length, door }) => {
+        const t = (u - x) * dx + (v - z) * dz
+        return (
+          t > -pad &&
+          t < length + pad &&
+          Math.abs((u - x) * dz - (v - z) * dx) < pad + 0.08 &&
+          !(door && h < 2.84 && Math.abs(t - door) < halfDoor - pad)
+        )
+      }) ||
         posts.some(
           ([a, c]) => Math.max(Math.abs(a - u), Math.abs(c - v)) < 0.37 + pad,
         ))
@@ -179,7 +205,7 @@ export function watson(scene, b, ground) {
 }
 
 // The low southwest lobby occupies the missing corner of the mapped roof.
-// Leave the sheltered walks along its north and east ends open to the court.
+// Glass closes against the adjoining wings beneath the shared canopy.
 const posts = [
   [68.85, -143.98],
   [78.4, -143.98],
@@ -187,7 +213,6 @@ const posts = [
   [89, -143.98],
   [68.85, -153.65],
   [68.85, -159.8],
-  [68.85, -166],
 ]
 function lobby(b, ground, y) {
   const stone = '#d8cdb8',
@@ -215,9 +240,8 @@ function lobby(b, ground, y) {
   }
   for (const [a, c] of posts) box(a, 1.61, c, 0.74, 4.1, 0.74, stone)
   // A continuous glass corner with bronze-framed paired leaves on each face.
-  function wall(x, z, X, Z, door) {
-    const length = Math.hypot(X - x, Z - z),
-      a = Math.atan2(z - Z, X - x)
+  for (const { x, z, dx, dz, length, door } of walls) {
+    const a = Math.atan2(-dz, dx)
     const panel = (u, h, d, w, H, D, color) =>
       box(
         x + Math.cos(a) * u + Math.sin(a) * d,
@@ -229,33 +253,32 @@ function lobby(b, ground, y) {
         color,
         a,
       )
-    const n = Math.round(length / 1.45),
-      w = length / n
-    for (let i = 0; i < n; i++) {
-      panel(
-        (i + 0.5) * w,
-        1.63,
-        0,
-        w,
-        3.94,
-        0.08,
-        i % 3 ? '#315565' : '#466875',
-      )
-      panel(i * w, 1.63, 0.045, 0.055, 3.94, 0.11, frame)
+    const spans = door
+      ? [
+          [0, door - halfDoor],
+          [door + halfDoor, length],
+        ]
+      : [[0, length]]
+    for (const [start, end] of spans) {
+      const n = Math.max(1, Math.round((end - start) / 1.45)),
+        w = (end - start) / n
+      for (let i = 0; i < n; i++) {
+        panel(
+          start + (i + 0.5) * w,
+          1.63,
+          0,
+          w,
+          3.94,
+          0.08,
+          i % 3 ? '#315565' : '#466875',
+        )
+        panel(start + i * w, 1.63, 0.045, 0.055, 3.94, 0.11, frame)
+      }
+      if (end < length) panel(end, 1.63, 0.045, 0.055, 3.94, 0.11, frame)
     }
     panel(length / 2, 2.88, 0.06, length, 0.08, 0.1, frame)
-    if (!door) return
-    for (const s of [-1, 1]) {
-      panel(door + s * 0.61, 1.38, 0.15, 1.22, 2.83, 0.13, frame)
-      panel(door + s * 0.61, 1.42, 0.24, 1.08, 2.57, 0.055, '#415c6b')
-      panel(door + s * 0.135, 1.24, 0.33, 0.048, 0.72, 0.07, '#cbb99b')
-    }
+    if (door) panel(door, 3.25, 0, 2 * halfDoor, 0.7, 0.08, '#315565')
   }
-  wall(71.5, -146.75, 86.2, -146.75, 5.1)
-  wall(71.5, -163, 71.5, -146.75, 10.7)
-  wall(86.2, -146.75, 86.2, -151, 0)
-  wall(86.2, -151, 74.2, -163, 0)
-  wall(74.2, -163, 71.5, -163, 0)
   for (const [a, c, w, d] of [
     [65, -143, 5.55, 9],
     [71, -141.4, 6.7, 3.5],

@@ -2,6 +2,7 @@ import { alignPaths } from './alignPaths'
 import { followOrbit } from './bike'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
+import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
 import { obstruction } from './navigation'
@@ -69,7 +70,7 @@ const ground = build(scene, data, terrain, points, wet)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const swim = turtles(scene)
-const doors = slidingDoors(scene,ground)
+const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
 mountains(scene, terrain)
 const cull = ranges(scene)

@@ -1,9 +1,8 @@
-// Estimated from the marked south elevation. The west jamb aligns with
-// the bridge guard so the step-free route stays straight through the lab.
-export const walkX = -168.3,
-  rail = 1.84
-export const west = walkX - rail,
+// Looking south from Del Mar, the bridge hugs the east (left) jamb.
+export const west = -170.14,
   east = -160.9,
+  rail = 1.84,
+  walkX = east - rail,
   turnZ = -307.05,
   frontZ = -279.66
 
