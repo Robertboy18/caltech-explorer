@@ -4,7 +4,7 @@ import { test, expect } from 'vitest'
 import d from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
 import { waterEdges } from '../src/water'
-import { bounds, buildingIndex } from '../src/geo'
+import { bounds, buildingIndex, move } from '../src/geo'
 import { catsNumber } from '../src/housing'
 import { directory } from '../src/directory'
 
@@ -115,4 +115,18 @@ test('opposing signal axes clear before the next green', () => {
 test('the Bechtel gate blocks the entire gap from both sides', () => {
   for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
   expect(at(56.3, -282.2, 3)).toBeUndefined()
+})
+
+test('walking straight from the Braun tour stop reaches the gym entrance', () => {
+  const i = stops.indexOf('braun')
+  const [x, z] = walkStart(i, entries[i])
+  const player = { x, z }
+  const dx = -185.22 - x, dz = 407 - z
+  const distance = Math.hypot(dx, dz)
+  const blocked = (a, b) => obstruction(at, wet, walk, a, b, undefined, false)
+  for (let step = 0; step < distance / 0.2; step++) {
+    move(player, (0.2 * dx) / distance, (0.2 * dz) / distance, blocked)
+    if (Math.hypot(player.x + 185.22, player.z - 407) < 2.4) return
+  }
+  throw Error('Blocked on the approach to Braun Gym at ' + JSON.stringify(player))
 })

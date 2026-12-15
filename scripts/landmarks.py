@@ -112,7 +112,7 @@ add(
     -187,
     410,
     14,
-    [-172, 398.5],
+    [-172, 404.5],
     "https://gocaltech.com/facilities/braun-gymnasium/1",
     "Braun Gymnasium is the home court for Caltech basketball. The women’s volleyball team also competes here.",
 )
