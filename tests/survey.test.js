@@ -1,3 +1,4 @@
+import { broadSite } from '../src/broadCafe'
 import { libraryRail } from '../src/libraryWalk'
 import { fairchild } from '../src/quads'
 import { placeBuilding } from '../src/foundations'
@@ -183,30 +184,23 @@ test('Venerable-facing terrace gate leaves an aisle through the hedge',()=>{
   expect(eastBarrier(285,54.2,0,.22)).toBe(true)
 })
 
-test('Broad keeps café floor area and opens a straight lane past smaller storage',()=>{
-  const area=p=>Math.abs(p.reduce((sum,[x,z],i)=>{
-    const [a,c]=p[(i+1)%p.length]
-    return sum+x*c-z*a
-  },0))/2
-  const site=buildings.map(o=>{
-    if(o.code!=='096C') return o
-    const copy={...o}
-    placeBuilding(copy,ground)
-    if(copy.storage) expect(area(copy.p)).toBeLessThan(area(o.p))
-    else expect(area(copy.p)).toBeGreaterThanOrEqual(area(o.p))
-    return copy
-  })
+test('Broad has one curved café and an open plaza where storage stood',()=>{
+  const site={buildings:buildings.map(o=>({...o}))}
+  broadSite(site)
+  const cafes=site.buildings.filter(o=>o.code==='096C')
+  expect(cafes).toHaveLength(1)
+  const [cafe]=cafes
+  placeBuilding(cafe,ground)
+  for(let x=-140;x<-130.3;x+=.25)
+    for(let z=-245;z<-239;z+=.25)
+      expect(occupied(site.buildings,x,z)).toBeFalsy()
   for(let x=-163;x<-128;x+=.25)
-    for(const z of [-238.5,-237.4,-236.3]) expect(occupied(site,x,z)).toBeFalsy()
-  expect(occupied(site,-138,-232)).toBeFalsy()
-  expect(occupied(site,-132,-232)).toBeFalsy()
-  for(const x of [-145,-147]) expect(occupied(site,x,-232)?.code).toBe('096C')
-  const front=site.find(o=>o.code==='096C' && !o.storage).p.slice(4)
-  const radius=9.52
-  for(const [x,z] of front)
-    expect(Math.hypot(x+137.32,z+230.5+radius)).toBeCloseTo(radius,5)
-  // The chord of a sixth-circle arc equals the radius.
-  expect(Math.hypot(front.at(-1)[0]-front[0][0],front.at(-1)[1]-front[0][1])).toBeCloseTo(radius,5)
+    expect(occupied(site.buildings,x,-238.9)).toBeFalsy()
+  // Both edges bow away from the cutout at the southeast corner.
+  for(const [x,z] of [[-147,-224],[-141,-232],[-132,-235]])
+    expect(occupied([cafe],x,z)).toBe(cafe)
+  for(const [x,z] of [[-138,-224],[-132,-228],[-148,-234]])
+    expect(occupied([cafe],x,z)).toBeFalsy()
 })
 
 test('Gates–Thomas leaves a clear walk beside the library fence',()=>{

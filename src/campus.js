@@ -1,3 +1,4 @@
+import { broadSign } from './broadCafe'
 import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { diningCourt, mallFurniture, lilyPools } from './plazas'
@@ -413,7 +414,7 @@ export function details(scene, b, ground, data, deck) {
   )
   sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
   sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
-  sign(-133.82,-230.66,4.46,4.78,'CAFÉ AT BROAD',PI, steel, ivory, 0.65)
+  broadSign(sign)
   sign(
     8,
     187.55,
@@ -444,7 +445,7 @@ export function details(scene, b, ground, data, deck) {
     [142.2, 46.6],
     [147, 45.45],
     [-161,-234],[-156,-234],[-151,-234],[-161,-229],[-161,-224.8],
-    [-155,-224.8],[-150,-224.8],[-139.65,-233.65],[-133.82,-234],
+    [-155,-224.8],[-151,-224.8],[-140,-241.9],[-134.5,-242.3],
     [-126, -217],
     [-139, -217],
   ])

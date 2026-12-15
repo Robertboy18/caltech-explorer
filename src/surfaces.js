@@ -158,7 +158,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
   c.fillRect(-164,-237,34,14)
   c.fillRect(-166.9,-239,39,3.3)
-  c.fillRect(-142,-246,12,7)
+  c.fillRect(-143,-246,13,7)
   c.fillRect(-150,-250,2.4,13)
   // Fairchild east lawn. Follow the south rim before turning along the wall.
   c.fillStyle=colors['Lawn areas']

@@ -1,3 +1,4 @@
+import { broadSite } from './broadCafe'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
 import { obstruction } from './navigation'
@@ -32,6 +33,7 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('landmarks'),
   load('events'),
 ])
+broadSite(data)
 terrain.relief = relief
 const canvas = $('#world')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -559,7 +561,8 @@ function visitLink() {
     '#cms-south':[134.3,-197,0,3,.04],
     '#cms-porch':[107.8,-207,.24,2,.12],
     '#bechtel-court':[48,-307,2.35,3,-.27],
-    '#broad-front':[-141,-246,3.14,8,-.36],
+    '#broad-plan':[-133,-225,-.785,39,-1.45],
+    '#broad-front':[-152,-246,2.46,8,-.36],
     '#beck-east':[-87,-166,-1.57,2.2,.05],
     '#beck-west':[-175,-166,1.57,2.2,.05],
     '#broad-lawn':[-147,-259,3.14,3,-.02],

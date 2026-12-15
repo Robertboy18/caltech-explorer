@@ -1,4 +1,3 @@
-import { broadFootprint } from './broadCafe'
 import { openAvery } from './avery'
 import { catsNumber, rooms as recRooms } from './housing'
 import { bounds } from './geo'
@@ -18,7 +17,6 @@ export function placeBuilding(o, ground) {
   if (o.code === '044') o.p = [...o.p.slice(0,4),
     [74.1,58.9],[72.4,57.8],[70.4,57.3],[66.5,57.3],
     [64.6,57.8],[63.5,58.9],...o.p.slice(10)]
-  if (o.code === '096C') broadFootprint(o)
   if (o.code === '099') openAvery(o)
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,

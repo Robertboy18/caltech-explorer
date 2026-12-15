@@ -1,41 +1,41 @@
-// Estimated from the north lawn photo. Reuse the café's east, north and
-// south limits. Extend west to accommodate the recessed glazed frontage.
-export function broadFootprint(o){
-  const storage=o.storage ?? (o.p.length===17)
-  o.storage=!!storage
-  o.p=storage
-    ? [[-140,-245],[-140,-239.6],[-130.23,-239.6],[-130.23,-245]]
-    : [[-148.5,-235.26],[-148.5,-222.83],[-130.32,-222.83],[-130.32,-230.5],
-       // Looking south, the straight counter transitions into a single
-       // 60° circular return on the viewer's right. Keep the left patio open.
-       ...Array.from({length:13},(_,i)=>{
-         const angle=i*Math.PI/36
-         const radius=2*(235.26-230.5) // radial offset at 60° is half the radius
-         return [-137.32-radius*Math.sin(angle),-230.5-radius*(1-Math.cos(angle))]
-       })]
-  if(storage) o.h=3.45
+// Estimated from the overhead sketch. Fit two arcs between the south and
+// east edges of the plaza, with matching subdivisions for the roof.
+const bays=18
+function arc(west,north,sweep){
+  const east=-130.32,south=-222.83
+  const offset=.5/Math.tan(sweep/2)
+  const cx=(west+east)/2+(south-north)*offset
+  const cz=(south+north)/2+(east-west)*offset
+  return Array.from({length:bays+1},(_,i)=>{
+    const a=sweep*i/bays,c=Math.cos(a),s=Math.sin(a)
+    return [cx+(west-cx)*c-(south-cz)*s,cz+(west-cx)*s+(south-cz)*c]
+  })
+}
+const outer=arc(-149.4,-238,Math.PI/2)
+const inner=arc(-141.9,-229.3,Math.PI*4/9)
+export function broadSite(data){
+  // Both survey polygons belong to one café. Replace them before indexing.
+  const cafe=data.buildings.find(o=>o.code==='096C')
+  if(!cafe) return
+  data.buildings=data.buildings.filter(o=>o.code!=='096C'||o===cafe)
+  cafe.p=[...inner,...outer.slice().reverse()]
+}
+
+const [x,z]=outer[bays/2]
+const angle=Math.atan2(outer[bays][1]-outer[0][1],outer[0][0]-outer[bays][0])
+export function broadSign(sign){
+  sign(x+.21*Math.sin(angle),z+.21*Math.cos(angle),4.46,4.78,'CAFÉ AT BROAD',angle,'#263842','#fff7e9',.65)
 }
 
 export function broadCafe(b,o){
   const y=o.base, stone='#d6cdbc', trim='#aeb3b3', steel='#343e43'
-  const box=(x,v,z,w,h,d,c)=>b.box(x,y+v,z,w,h,d,c)
-  if(o.storage){
-    box(-135.115,1.27,-242.3,9.77,4.2,5.4,stone)
-    box(-135.115,3.4,-242.3,10,.24,5.63,trim)
-    box(-140.04,1.22,-242.3,.12,2.54,1.48,'#8e8981')
-    box(-140.14,1.1,-241.8,.12,.08,.25,steel)
-    return
-  }
-  // Each glass bay carries its own roof strip back to the south wall.
-  const back=o.p[1][1]
-  for(let i=3;i<o.p.length;i++){
-    const [x,z]=o.p[i],[X,Z]=o.p[(i+1)%o.p.length]
-    const top=y+4.82
-    b.quad([x,top,z],[X,top,Z],[X,top,back],[x,top,back],trim)
+  const top=([x,z])=>[x,y+4.82,z]
+  for(let i=0;i<bays;i++){
+    b.quad(top(inner[i]),top(inner[i+1]),top(outer[i+1]),top(outer[i]),trim)
   }
   for(let i=0;i<o.p.length;i++){
     const [x,z]=o.p[i],[X,Z]=o.p[(i+1)%o.p.length]
-    const length=Math.hypot(X-x,Z-z), n=i===3?6:Math.max(1,Math.round(length/1.38))
+    const length=Math.hypot(X-x,Z-z), n=Math.max(1,Math.round(length/1.38))
     const dx=(X-x)/length,dz=(Z-z)/length
     function panel(u,v,offset,w,h,d,c){
       b.box(x+u*dx-dz*offset,y+v,z+u*dz+dx*offset,w,h,d,c,Math.atan2(-dz,dx))
@@ -48,13 +48,14 @@ export function broadCafe(b,o){
       const u=(j+.5)*length/n
       panel(u,2.2,.045,length/n-.06,3.92,.08,j%3?'#416474':'#537686')
       panel(j*length/n,2.2,.09,.075,4,.1,steel)
-      if(i===3 && Math.abs(u-length/2)<1.5)
-        panel(u+Math.sign(length/2-u)*.48,1.15,.17,.045,.6,.09,'#c9b789')
+      if(i===bays+3 || i===bays+4)
+        panel(i===bays+3?length-.12:.12,1.15,.17,.045,.6,.09,'#c9b789')
     }
     for(const v of [1.02,3.02,4.13]) panel(length/2,v,.1,length,.07,.1,steel)
   }
-  box(-133.82,.5,-231.25,5.1,1,.86,steel)
-  box(-133.82,1.05,-231.25,5.35,.1,1.05,stone)
+  // Service counter follows the tangent of the outer wall.
+  for(const [v,w,h,d,color] of [[.5,5.1,1,.86,steel],[1.05,5.35,.1,1.05,stone]])
+    b.box(x+.82*Math.sin(angle),y+v,z+.82*Math.cos(angle),w,h,d,color,angle)
   // Raised brick tree well with staggered joints and a coping course.
   b.cyl(-154,y+.18,-229,2.5,.42,'#715040')
   for(let i=0;i<36;i++) for(let j=0;j<4;j++){
