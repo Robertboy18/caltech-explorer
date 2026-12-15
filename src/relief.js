@@ -55,6 +55,16 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    // Keep San Pasqual Walk close to the Crellin door sills. Blend out
+    // beyond the portals rather than following the raised survey returns.
+    if(x>-125 && x<-105 && z>7 && z<41)
+      h=blend(h,.46,T.MathUtils.smoothstep(Math.min((x+125)/7,(-105-x)/3,(z-7)/11,(41-z)/12),0,1))
+    // Remove the old causeway from the survey and level the new landing.
+    if(x>-179 && x<-156 && z>-330 && z<-305) {
+      const t=T.MathUtils.smoothstep(-z,313,320)
+      const bed=.15+4.54*t
+      h=blend(h,bed,T.MathUtils.smoothstep(Math.min(x+179,-156-x,-305-z,z+330),0,6))
+    }
     if(x>-167 && x<-126 && z>-248 && z<-219)
       h=blend(h,5.08,T.MathUtils.smoothstep(Math.min(x+167,-126-x,z+248,-219-z),0,3))
     const edge = Math.max(Math.abs(x+80.45)-20, Math.abs(z+166.3)-6.9)
@@ -155,7 +165,7 @@ export function groundMesh(ground) {
   for (const x of [-80.1,-80,-79,-78,-77,-76,-75,-74,-73.9,-58.92])
     if (!xs.includes(x)) xs.push(x)
   xs.push(-142.6,-140.6)
-  zs.push(-35.85,-35.75,-32.6,-32.5,401.9,405.1)
+  zs.push(-320.1,-35.85,-35.75,-32.6,-32.5,401.9,405.1)
   xs.push(-58.1)
   for(const x of [-102.1,-102,-64]) if(!xs.includes(x)) xs.push(x)
   for(const z of [396.9,397,401.55,401.65]) if(!zs.includes(z)) zs.push(z)

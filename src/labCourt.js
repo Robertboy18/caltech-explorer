@@ -33,6 +33,7 @@ export function galleryOpen(o, x, z, y) {
   const h = y - o.base
   const corner = recess[o.code]
   if (corner && h < 4.2 && x > corner.west && (z-corner.back)*corner.side > 0) return true
+  if (o.code === '027' && x > -105 && z > 74.35 && z < 76.9 && h < ceiling) return true
   if (o.code === '027' && x < -212.15) {
     const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
     if (h >= 5.4) return false
@@ -69,7 +70,7 @@ export function labFront(b, o, len, plane, box, pos) {
   plane(0, ceiling, len, o.h - ceiling, 0, stucco)
   plane(0, -2, len, ceiling+2, -depth, '#b69b79')
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
-  for (const end of [0, len])
+  for (const end of o.code === '027' ? [0] : [0, len])
     box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
   for (const [y, h, d, color] of [
     [4.32,.12,.12,sandstone], [4.43,.11,.17,cream],

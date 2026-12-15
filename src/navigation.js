@@ -1,3 +1,4 @@
+import { northWalkBarrier } from './chen'
 import { mooreBarrier } from './moore'
 import { seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
@@ -30,6 +31,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    northWalkBarrier(x,z,height,bike ? .52 : .22) ||
     mooreBarrier(x,z,height,bike ? .52 : .22) ||
     broadBarrier(x,z,height,bike ? .52 : .22) ||
     auditoriumBarrier(x,z,height,bike ? .52 : .22) ||

@@ -6,6 +6,8 @@ import { arch } from './labCourt'
 // The last run turns down North Mudd's east elevation, swapping x and z.
 const runs = [
   [-103.55, -46.65, 59.25, 1, 14, 1.25],
+  // East return from the north walk to the long gallery facing the lawn.
+  [59.25, 77.72, -100.4, 1, 5, 1.25, true],
   [-18.35, 5.8, 60.05, 1, 6, 1.12],
   [-104.53, -47.8, 123.8, -1, 14, 1.16],
   [-47.8, -17.1, 123.8, -1, 9, 1.16],
@@ -19,7 +21,7 @@ const wall = '#efe1c9', trim = '#d2bb99', wood = '#50311f'
 export function hallBarrier(X, Z, h, pad) {
   if (X < -164 || X > 27 || Z < 54 || Z > 129) return false
   if ((X + 12) ** 2 + (Z - 91.75) ** 2 < (pad + .13) ** 2) return h < 13.7
-  if (h > 5.7 || (Z > 61 && Z < 109)) return false
+  if (h > 5.7 || (Z > 79 && Z < 109)) return false
   for (const [left, right, face, sign, n, , turn] of runs) {
     const x = turn ? Z : X, z = turn ? X : Z
     const d = (face - z) * sign

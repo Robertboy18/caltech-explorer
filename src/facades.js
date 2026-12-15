@@ -12,6 +12,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     o.code === '074' &&
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
+  const eastGallery = o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01
   const browneWest =
     o.code === '052' &&
     Math.abs(pos(len / 2, 0, 0)[0] - 158.66) < 0.1 &&
@@ -226,7 +227,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   if (style === 'storefront' && o.code === '096C' && len < 6) return true
   if (o.code === '051' && len < 9 && len > 8) return true
   if (classical || house) {
-    if (!passage) stripe(0.32, 0.5, 0.25, trim)
+    if (!passage && !eastGallery) stripe(0.32, 0.5, 0.25, trim)
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
@@ -259,6 +260,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '089',
             '099',
           ].includes(o.code)
+      if(eastGallery && !j && k===0) continue
       // A continuous ground-floor ledge would cover the bottom of the doors.
       if (!j && style === 'ledge' && !door)
         box(u, .48, w, .9, .783, 1.74, wall)

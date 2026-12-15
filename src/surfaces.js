@@ -171,6 +171,19 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-150,-250,2.4,13)
   c.fillRect(17.7,-248.84,76.8,5.2)
   c.fillRect(-222,-295.8,8,11.4)
+  c.fillRect(-116.2,27.2,7.3,6)
+  c.fillRect(-104.5,59,4.1,18.72)
+  // Continuous beds in Chen's north light well. Only the deck crosses it.
+  c.fillStyle=atlas?'#648048':'#a57950'
+  c.fillRect(-185.6,-347.2,17.66,12.4)
+  c.fillRect(-168,-347.2,2.42,7.1)
+
+  c.fillRect(-185.6,-335,2,28.7)
+  c.fillRect(-184,-308.2,51,1.9)
+  c.fillRect(-169,-319.7,6.28,12)
+  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillRect(-170.2,-327.5,2.5,7.9)
+  if(atlas)c.fillRect(-170.2,-320,3.8,13.6)
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)

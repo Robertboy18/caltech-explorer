@@ -7,7 +7,7 @@ const { PI } = Math
 
 // Three occupied levels. A deep brise-soleil floats over the plaza,
 // with bronze fins hanging from the upper two levels.
-export function chen(b, o, ground) {
+export function chen(b, o, ground, glass) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   function wing(x, z, w, d, inset = 0) {
@@ -57,8 +57,9 @@ export function chen(b, o, ground) {
           panel(u + 0.048, h + 3.99, w - 0.15, 0.94, 0.11, '#82928e')
       }
       if (!(entry && i < 3) && x !== -216.16) {
-        panel(u, -0.33, w - 0.049, 4.9, -1.52, '#344454')
-        box(u, 2, -1.46, 0.076, 4.96, 0.103, ink)
+        const low = x === -136.99 ? -3.7 : -0.33
+        panel(u, low, w - 0.049, 4.57 - low, -1.52, '#344454')
+        box(u, (4.57 + low) / 2, -1.46, 0.076, 4.57 - low, 0.103, ink)
         box(u + w * 0.5, 3.29, -1.41, w, 0.068, 0.14, ink)
         if (i % 5 === 1) b.cyl(...pt(u, 2.05, -0.34), 0.191, 5.08, beam)
       }
@@ -107,6 +108,16 @@ export function chen(b, o, ground) {
       w = len / n
     box(0, 4.84, -0.57, len, 0.36, 2.1, ink)
     box(0, -2.64, -1.55, len, 7.76, 0.33, '#c4ad91')
+    if (!end) {
+      // Deep light-well glazing recessed behind the colonnade.
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) * w - len / 2
+        box(u, -2.9, -1.29, w, 5.08, 0.09, '#315565')
+        box(u - w / 2, -2.9, -1.22, 0.075, 5.16, 0.13, ink)
+      }
+      for (const h of [-5.44, -1.37, -0.36])
+        box(0, h, -1.22, len, 0.1, 0.14, ink)
+    }
     if (!end) box(0, 1.22, -1.32, len, 0.12, 0.24, cap)
     for (let h = -6; h < 1.3; h += 0.6)
       box(0, h, -1.37, len, 0.026, 0.05, '#a18f7c')
@@ -114,15 +125,19 @@ export function chen(b, o, ground) {
       const u = i * w - len / 2
       box(
         u + w / 2,
-        end ? 2.22 : 2.96,
+        end ? 0.47 : 2.96,
         -1.34,
         w - 0.04,
-        end ? 4.84 : 3.48,
+        end ? 8.34 : 3.48,
         0.09,
         '#315565',
       )
-      box(u, end ? 2.22 : 2.96, -1.26, 0.064, end ? 4.84 : 3.48, 0.13, ink)
-      if (i % 5 === 1) b.cyl(...pt(u, 1, -0.43), 0.175, 7.46, beam)
+      box(u, end ? 0.47 : 2.96, -1.26, 0.064, end ? 8.34 : 3.48, 0.13, ink)
+      if (i % 5 === 1) {
+        const column =
+          a === PI && Math.abs(x - u - walkX) < 2 ? x - walkX + 2.35 : u
+        b.cyl(...pt(column, -0.91, -0.43), 0.175, 11.28, beam)
+      }
       for (const v of [5, 10.18]) {
         b.quad(
           pt(u, v, 0.075),
@@ -145,9 +160,15 @@ export function chen(b, o, ground) {
         pitch = (stop - start) / cols
       for (let i = 0; i < cols; i++) {
         const u = start + (i + 0.5) * pitch - len / 2
+        if (a === PI / 2 && start === 0) {
+          for (const h of [7.76, 12.93])
+            box(u, h + 1.2, 0.31, pitch, 2.4, 0.17, copper[i % 5])
+          continue
+        }
         box(u, 10.16, 0.31, pitch, 10.38, 0.17, copper[(i + cols) % 5])
         box(u, 10.16, 0.42, 0.045, 10.38, 0.09, '#945737')
       }
+      if (a === PI / 2 && start === 0) continue
       for (let j = 1; j < 5; j++)
         box(
           (start + stop - len) / 2,
@@ -225,8 +246,45 @@ export function chen(b, o, ground) {
     [45, 45.53],
   ])
   court(-132.85, -298.93, PI / 2, 18.01, [], true)
-  box(-181.36, 10.12, -308.17, 5.34, 10.32, 0.3, ink)
+  // Align the two recessed ground-floor faces at the inside corner.
+  box(-184.7, -0.89, -306.53, 1.48, 11.2, 0.12, '#315565')
+  box(-185.36, -0.89, -307.24, 0.12, 11.2, 1.55, '#315565')
+  box(-185.28, -0.89, -306.61, 0.12, 11.2, 0.12, ink)
+  // Glazed south return at the step in the east elevation.
+  for (const [left, right, lo, hi, rails] of [
+    [-138.54, -134.15, -3.72, 4.69, [3.29, 4.65]],
+    [
+      -137.08,
+      -132.83,
+      4.96,
+      15.36,
+      [5, 6.41, 9.02, 10.17, 11.52, 14.13, 15.32],
+    ],
+  ]) {
+    const w = right - left
+    box((left + right) / 2, (lo + hi) / 2, -289.84, w, hi - lo, 0.1, '#466875')
+    for (let i = 0; i <= 3; i++)
+      box(left + (i * w) / 3, (lo + hi) / 2, -289.76, 0.068, hi - lo, 0.12, ink)
+    for (const v of rails)
+      box((left + right) / 2, v, -289.76, w, 0.069, 0.12, ink)
+  }
+  function door(x, h, z) {
+    box(x, h + 1.23, z, 1.21, 2.46, 0.12, ink)
+    box(x, h + 1.24, z - 0.07, 1.07, 2.28, 0.06, '#276c71')
+    box(x + 0.41, h + 1.1, z - 0.15, 0.04, 0.59, 0.07, cap)
+  }
   for (const h of [5.08, 10.25]) {
+    door(-182.54, h + 0.17, -308.18)
+    for (let i = 0; i < 5; i++)
+      box(
+        -183.2 + i * 0.27,
+        h + 3.87,
+        -308.2,
+        0.245,
+        2.47,
+        0.16,
+        i % 2 ? '#bc8457' : '#a66540',
+      )
     box(-181.36, h, -309.24, 5.92, 0.34, 3.29, '#bfb7a7')
     box(-181.36, h + 1.18, -310.77, 5.92, 0.05, 0.06, cap)
     for (let i = 0; i <= 6; i++)
@@ -234,6 +292,8 @@ export function chen(b, o, ground) {
     for (const v of [0.42, 0.69, 0.94])
       box(-181.36, h + v, -310.77, 5.92, 0.024, 0.03, cap)
   }
+  northWalk(b, glass, y)
+  for (const dx of [-0.62, 0.62]) door(walkX + dx, 0, -306.92)
   northGarden(b, ground)
   elevation(-136.99, -283.18, PI / 2, 13.44, 3.41)
   // Roof plant, metal screening, service runs and skylights.
@@ -333,7 +393,9 @@ function northGarden(b, ground) {
     [-131, -329],
     [-146, -317],
     [-156, -316],
-    [-171, -330],
+    [-178, -339],
+    [-173, -342],
+    [-172, -330],
     [-176, -322],
     [-175, -314],
     [-144, -344],
@@ -351,7 +413,7 @@ function northGarden(b, ground) {
     [-136, -331],
     [-153, -320],
     [-162, -317],
-    [-169, -326],
+    [-171.5, -326],
     [-165, -336],
     [-142, -340],
     [-130, -316],
@@ -478,5 +540,32 @@ function westEntrance(b, ground, y) {
     10.2,
     1.17,
     43,
+  )
+}
+
+// Estimate the centre from the former spur, shifted 3.5 m west.
+const walkX = -168.3,
+  rail = 1.84,
+  railHeight = 1.14
+export function northWalk(b, glass, y) {
+  b.tread(walkX, y - 0.15, -313.2, 3.8, 0.3, 13.8, '#d2cbbd')
+  for (const side of [-1, 1]) {
+    const x = walkX + side * rail
+    for (let i = 0; i < 9; i++) {
+      const z = -320.1 + i * 1.45
+      glass.box(x, y + 0.57, z + 0.725, 0.037, 1.1, 1.43, '#85b6c0')
+      b.box(x, y + 0.57, z, 0.045, 1.14, 0.047, beam)
+    }
+    for (const v of [0.025, railHeight - 0.025])
+      b.box(x, y + v, -313.575, 0.075, 0.05, 13.05, cap)
+    b.box(x, y - 3.14, -309, 0.31, 5.99, 0.48, beam)
+  }
+}
+export function northWalkBarrier(x, z, h, pad) {
+  return (
+    z >= -320.1 - pad &&
+    z <= -307.05 + pad &&
+    h <= railHeight &&
+    Math.abs(Math.abs(x - walkX) - rail) < pad + 0.04
   )
 }

@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest'
+import { grid } from './terrainFixture'
+import { stepIndex } from '../src/stairs'
+import { northWalk, northWalkBarrier } from '../src/chen'
+import { hallBarrier } from '../src/hallArcades'
+import { galleryOpen } from '../src/labCourt'
+
+test('Chen crossing stays level over the light well with two glass guards', () => {
+  const steps = stepIndex(),
+    y = grid.elevation(-160, -271) - 0.09
+  northWalk({ tread: steps.add, box() {} }, { box() {} }, y)
+  expect(grid.elevation(-168.3, -311)).toBeLessThan(y - 3)
+  expect(Math.abs(grid.elevation(-168.3, -320.2) - y)).toBeLessThan(0.19)
+  for (let z = -320; z < -308; z += 0.2) {
+    expect(steps.height(-168.3, z, grid.elevation(-168.3, z))).toBeCloseTo(y)
+    expect(northWalkBarrier(-168.3, z, 0, 0.52)).toBe(false)
+    for (const x of [-170.14, -166.46]) {
+      expect(northWalkBarrier(x, z, 1.13, 0.22)).toBe(true)
+      expect(northWalkBarrier(x, z, 1.15, 0.22)).toBe(false)
+    }
+  }
+})
+test('San Pasqual Walk clears the Crellin passage', () => {
+  const base = grid.elevation(-103.785, 36.295)
+  for (let z = 19.3; z < 27.2; z += 0.25)
+    for (const x of [-115, -112.76, -110])
+      expect(base + 3.8 - grid.elevation(x, z)).toBeGreaterThan(3.4)
+})
+test('the east arcade turns into the covered walk facing Caltech Hall', () => {
+  for (let z = 57; z < 76; z += 0.1)
+    expect(hallBarrier(-102, z, 0, 0.52)).toBe(false)
+  expect(hallBarrier(-100.75, 77.72, 0, 0.22)).toBe(true)
+  expect(galleryOpen({ code: '027', base: 1 }, -104.2, 75.6, 1)).toBe(true)
+})
