@@ -6,7 +6,7 @@ const { PI } = Math
 
 // Three occupied levels. A deep brise-soleil floats over the plaza,
 // with bronze fins hanging from the upper two levels.
-export function chen(b, o) {
+export function chen(b, o, ground) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   function wing(x, z, w, d) {
@@ -111,6 +111,25 @@ export function chen(b, o) {
   }
   for (let k = 0; k < 3; k++)
     box(-177, 16.54, -282 - k * 0.88, 60, 0.32, 0.66, '#c0bcac')
+  // Western Lura Street approach. Keep the rail feet on the sloping grade.
+  const foot = ground(-194,-271) - y
+  const rise = .73 - foot
+  for(let i=0;i<5;i++) {
+    const level = foot + rise*(i+1)/5
+    b.tread(-194,y+level-.45,-271.3-i*.6,7.8,.9,.61,'#c4baaa')
+  }
+  b.tread(-194,y+.23,-276,7.8,1,4.01,'#c9c6b9')
+  for(const x of [-197.6,-195.3,-192.7,-190.4]){
+    for(const t of [0,.5,1])
+      b.cyl(x,y+foot+.45+t*rise,-271-3*t,.032,.94,cap)
+    box(x,foot+.91+rise/2,-272.5,.065,.065,Math.hypot(3,rise),cap,0,0,Math.atan2(rise,3))
+  }
+  box(-194,2.01,-277.8,2.5,2.56,.14,ink)
+  for(const s of [-1,1]){
+    box(-194+s*.61,2.01,-277.7,1.12,2.41,.07,'#466875')
+    box(-194+s*.13,1.85,-277.62,.046,.54,.09,cap)
+    box(-194+s*5.6,foot+.37,-271.5,3.3,1.08,.62,'#c4baaa')
+  }
   // South portal, shallow plaza steps, flanking planters and low name walls.
   for (let i = 0; i < 5; i++)
     b.tread(

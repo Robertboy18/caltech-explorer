@@ -4,6 +4,7 @@ import { calderBridge } from './calder'
 import { spaldingTerrace } from './spalding'
 import { watson, watsonTrees } from './watson'
 import { heartCourt } from './heartCourt'
+import { roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
@@ -218,7 +219,7 @@ function structure(b, o, ground, glass) {
     bounds: [l, t, r, d],
   } = o
   if (o.code === '014') return bechtel(b, glass, o, ground)
-  if (o.code === '018') return chen(b, o)
+  if (o.code === '018') return chen(b, o, ground)
   if (o.code === '051') return hameetman(b, o)
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
@@ -396,6 +397,7 @@ function structure(b, o, ground, glass) {
         }
         if (core) box(len / 2, h, len + 0.6, 0.24, 0.3, 0.62, '#954527')
       }
+      if (roadFacade(o,len,box,pos,ground)) return
       if (facadeBay(b, o, len, plane, box, pos, rnd, ground) || len < 3) return
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
@@ -796,6 +798,7 @@ function landscape(scene, data, ground, g, grid, steps) {
       trees.push([x, z, 5, 4.3 + .35 * Math.sin(x + z)])
       disk(x, z, 1.55, '#20321a37')
     }
+  roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -899,6 +902,7 @@ export function build(scene, data, terrain, points, wet) {
   pools(scene, decor, ground, data)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
+  roadFronts(decor,ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
       if (z === 97 && x >= 185 && x <= 230) continue

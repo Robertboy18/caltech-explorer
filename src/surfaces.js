@@ -1,3 +1,4 @@
+import { roadWalks } from './roadFronts'
 import { crossingPaint } from './streets'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
@@ -161,6 +162,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-166.9,-239,39,3.3)
   c.fillRect(-143,-246,13,7)
   c.fillRect(-150,-250,2.4,13)
+  for(const rect of roadWalks)c.fillRect(...rect)
   // Fairchild east lawn. Follow the south rim before turning along the wall.
   c.fillStyle=colors['Lawn areas']
   c.fillRect(53,24,20,31)

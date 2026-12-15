@@ -119,7 +119,7 @@ const schedule = `
 290 strip cbb096 893e27 aa8e77 4
 303 cottage d4b79c 65594f 955c49 3.2
 304 cottage d9c2a5 757569 975b4c 3.3
-305 cottage ebbfa4 745e4b 965f4d 3.1
+305 cottage f1e7ca 745e4b 9b9a8b 3.1
 306 cottage e4d8c4 6e645b 86543d 3.5
 308 strip dbd0b9 b5ad9e a8a195 2
 375 cottage cfb398 504a47 a56a41 3.4

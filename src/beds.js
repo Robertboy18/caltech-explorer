@@ -1,3 +1,4 @@
+import { frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
@@ -111,6 +112,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
+    if (frontageBarrier(x,z,0,.55)) return
+    if (roadWalks.some(([a,c,w,d])=>x>a-.45 && x<a+w+.45 && z>c-.45 && z<c+d+.45)) return
     if (entrance(x,z)) return
     if (x > 152 && x < 161 && z > -249 && z < -241) return
     if (x > -60 && x < -52 && Math.abs(z-361.5)<2.2) return

@@ -3,6 +3,7 @@ import { auditoriumBarrier } from './beckman'
 import { terraceSeat } from './spalding'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
+import { frontageBarrier } from './roadFronts'
 import { libraryRail } from './libraryWalk'
 import { averyBarrier } from './avery'
 import { eastBarrier } from './eastCourts'
@@ -34,6 +35,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     courtPost(x,z,height,bike?.52:.22) ||
     (height<.6 && Math.hypot(x+154,z+229)<(bike?3.2:2.88)) ||
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?.55:.23))) ||
+    frontageBarrier(x,z,height,bike?.52:.22) ||
     libraryRail(x,z,height,bike?.52:.22) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||
     averyBarrier(x,z,height,bike ? .52 : .22) ||
