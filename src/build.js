@@ -1,3 +1,4 @@
+import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
@@ -222,6 +223,7 @@ function structure(b, o, ground, glass) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
+  if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
   if (o.code === '027') pavilion(b,y)
   const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
@@ -249,7 +251,10 @@ function structure(b, o, ground, glass) {
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
-      const [X, Z] = ring[(i + 1) % ring.length],
+      const tower = o.code === '016' && ring === p
+      if (tower && i === 11) x = 152.73
+      if (tower && (i === 9 || i === 10)) return
+      const [X, Z] = tower && i === 8 ? [160.04,-231.6] : ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
       const a = (X - x) / len,

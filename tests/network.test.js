@@ -209,3 +209,27 @@ test('the BBB stair descends to a sheltered landing and leaves the pond walk ope
   expect(blocked(-55,-32.6)).toBe(true)
   expect(blocked(-55.88,-35)).toBe(false)
 })
+
+test('Annenberg switchback climbs continuously to both single-door landings', () => {
+  let previous = walk(159.16,-243)
+  function visit(x,z) {
+    expect(!!obstruction(at,wet,walk,x,z,undefined,false),[x,z].join(',')).toBe(false)
+    expect(Math.abs(walk(x,z)-previous)).toBeLessThan(.23)
+    previous=walk(x,z)
+  }
+  for(let i=0;i<=104;i++) visit(159.16,-243+i*.1)
+  for(let i=0;i<=18;i++) visit(159.16-i*.1,-232.6)
+  expect(previous).toBeCloseTo(walk(133,-217)+3.85)
+  for(let i=0;i<=78;i++) visit(157.4,-232.6-i*.1)
+  expect(previous).toBeCloseTo(walk(133,-217)+7.7)
+  for (const [x,z] of [[158.28,-236],[160.04,-237],[157.4,-241.43],[156.52,-232.6]])
+    expect(obstruction(at,wet,walk,x,z,undefined,false)).toBeTruthy()
+})
+
+test('both porticos have usable space behind their new column lines', () => {
+  for(const [left,right] of [[178.13,194.75],[239.37,256.18]]) {
+    for(let x=left+1;x<right-1;x+=.1)
+      expect(!!obstruction(at,wet,walk,x,106.2,undefined,false)).toBe(false)
+    expect(obstruction(at,wet,walk,left+(right-left)/5,105.15,undefined,false)).toBeTruthy()
+  }
+})

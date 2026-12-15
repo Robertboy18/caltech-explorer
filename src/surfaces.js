@@ -77,6 +77,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#81a251'
   c.fillRect(38, -306, 12, 15.5)
   c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillRect(152.5, -248.5, 8, 7.2)
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)
   for (const [x, z, w, d] of [
@@ -104,6 +105,8 @@ export function surfaces(c, data, atlas = false) {
   for (const x of [199.14, 235.1]) c.fillRect(x - 2.3, 94, 4.6, 15)
   c.fillStyle = atlas ? '#fff9e9' : '#d6bda3'
   c.fillRect(178, 105, 78, 4)
+  c.fillRect(178.13,104.12,16.62,1)
+  c.fillRect(239.37,104.12,16.81,1)
   c.fillRect(203.5, 104.95, 27.35, 6.9)
   c.fillRect(203.5, 111, 2.5, 22.5)
   c.fillRect(228.35, 111, 2.5, 22.5)

@@ -399,6 +399,7 @@ export function details(scene, b, ground, data, deck) {
   diningCourt(b, ground, sign)
   mallFurniture(b, ground)
   lilyPools(b)
+  sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
   sign(
     -184.77,
     406.72,

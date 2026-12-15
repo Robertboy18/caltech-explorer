@@ -1,3 +1,4 @@
+import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
@@ -95,6 +96,7 @@ export function stepIndex() {
 // Mapped stair centrelines have no reliable riser count. Use the survey
 // to choose the uphill end, then fit the stonework to the visible triangles.
 export function mappedStairs(b, data, survey, terrain) {
+  stairTreads(b,terrain)
   garageSteps(b)
   lilyEntry(b)
   for (let i=0;i<4;i++)

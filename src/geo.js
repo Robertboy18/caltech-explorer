@@ -1,3 +1,4 @@
+import { stairBay } from './annenberg'
 import { southPassage } from './southHouses'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
@@ -44,6 +45,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
       !galleryOpen(b, x, z, y) &&
       !southPassage(b, x, z, y) &&
       !(b.code === '074' && Math.abs(z + 166.12) < 1.34 && y < b.base + 3.45) &&

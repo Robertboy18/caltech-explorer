@@ -554,6 +554,9 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#fleming-walk': [181, 101, 2.27, 1.77, .09],
+    '#ricketts-walk': [253, 101, -2.27, 1.77, .09],
+    '#annenberg-stairs': [158.6, -255, -2.94, 1.77, .26],
     '#lily-entry': [-46, -30.9, -1.18, 4.8, -.54],
     '#fleming-corner': [166, 99, 2.36, 1.77, .17],
     '#spalding-east': [-135, 232, -1.64, 3.4, -.03],
@@ -607,7 +610,7 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     const walking = [
-      '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
+      '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]

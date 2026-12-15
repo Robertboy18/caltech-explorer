@@ -38,18 +38,26 @@ export function southPassage(o, x, z, y) {
   }
   const left = house.side < 0 ? 178.13 : 239.37
   const right = house.side < 0 ? 194.75 : 256.18
-  if (x >= left && x <= right) {
-    if (house.side < 0 && x < left + .3) return z < 108.25 && height < 3.3
-    const bay = (right - left) / 5
-    const offset = x - left - bay * Math.round((x - left) / bay)
-    return z < 108.25 && height < 3.3 && (z > 106.35 || Math.abs(offset) > .23)
-  }
+  if (x >= left && x <= right) return z < 108.25 && height < 3.3
   const u = (x - house.center) * house.side
   const d = z - house.face
   if (u < -3.9)
     return z > opening[0] && z < opening[1] && height < 3.25
   return height < 3.98 && d < 4.6 &&
     (Math.abs(u) < 1.34 || (u > -3.9 && u < 4.5 && d > .65))
+}
+
+// The two column lines project beyond the mapped upper-storey footprint.
+const porticoDepth = 3.17
+export function porticoPost(x,z,pad) {
+  if (z < 104 || z > 106.5 || x < 177 || x > 257) return false
+  const fleming = x < 216
+  const left = fleming ? 178.13 : 239.37
+  const pitch = ((fleming ? 194.75 : 256.18) - left)/5
+  const i = Math.round((x-left)/pitch)
+  return i >= (fleming ? 1 : 0) && i <= 5 &&
+    Math.abs(z - ((fleming ? 108.32 : 108.33)-porticoDepth)) < pad+.24 &&
+    Math.abs(x-left-i*pitch) < pad+.24
 }
 
 function column(b, x, y, z, h, ornate) {
@@ -269,11 +277,11 @@ export function southFront(b, o, x, z, X, Z) {
       windowBay(b, u, y + 1.94, wall)
     }
     if (len > 12) {
-      for (let j = house.side < 0 ? 1 : 0; j <= n; j++) column(b, X + j * len / n, y, wall - 2.27, 3.22, false)
-      b.box(mid, y + 3.27, wall - 2.25, len + .2, .22, .29, wood)
-      b.box(mid, y + 3.65, wall - 1.37, len + .3, .15, 3.12, tile, 0, 0, -.22)
+      for (let j = house.side < 0 ? 1 : 0; j <= n; j++) column(b, X + j * len / n, y, wall - porticoDepth, 3.22, false)
+      b.box(mid, y + 3.27, wall - porticoDepth, len + .2, .22, .29, wood)
+      b.box(mid, y + 3.65, wall - 1.82, len + .3, .15, 4.01, tile, 0, 0, -.17)
       for (let j = 0; j < len; j += .23)
-        b.box(X + j, y + 3.73, wall - 1.37, .1, .08, 3.15, '#bb6841', 0, 0, -.22)
+        b.box(X + j, y + 3.73, wall - 1.82, .1, .08, 4.04, '#bb6841', 0, 0, -.17)
     }
   }
   b.box(mid, y + 7.86, z - .22, len + .22, .22, 1.18, limestone)
