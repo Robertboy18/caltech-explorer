@@ -1,3 +1,4 @@
+import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { browneNorth } from './browne'
 import { stairTower } from './annenberg'
@@ -23,7 +24,7 @@ import { bechtel } from './bechtel'
 import { chen } from './chen'
 import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
-import { studentServices, athenaeum } from './east'
+import { studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
 import { glazing, reflects } from './glazing'
@@ -205,6 +206,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o)
   if (o.code === '051') return hameetman(b, o)
+  if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
@@ -863,6 +865,7 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps),
     deck = new Batch()
+  eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)

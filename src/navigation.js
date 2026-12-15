@@ -1,3 +1,4 @@
+import { eastBarrier } from './eastCourts'
 import { sharedBarrier } from './sharedEntry'
 import { courtObstruction } from './houseCourts'
 import { labBarrier } from './jorgensenEntry'
@@ -19,6 +20,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    eastBarrier(x,z,height,bike ? .52 : .22) ||
     sharedBarrier(x,z,height,bike ? .52 : .22) ||
     courtObstruction(x,z,height,bike ? .52 : .22) ||
     (height < 3.3 && porticoPost(x,z,bike ? .52 : .22)) ||

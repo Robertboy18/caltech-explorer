@@ -245,6 +245,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '089',
             '099',
           ].includes(o.code)
+      // Small high windows on Venerable's service elevation.
+      if (o.code==='055' && Math.abs(pos(u,0,0)[2]-10.9)<.08) {
+        if(j && k%3===1) {
+          box(u,v+fh*.57,.97,.92,.04,.13,'#623f2e')
+          box(u,v+fh*.57,.79,.74,.12,.06,'#34434a')
+          box(u,v+fh*.57,.05,.78,.17,.04,'#201f1e')
+        }
+        continue
+      }
       // Blank ground-floor bay beside the Browne–Page ivy gate.
       if (o.code==='053' && j===0 && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
       if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&

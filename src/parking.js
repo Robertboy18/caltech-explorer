@@ -4,6 +4,8 @@ import { bounds, inside } from './geo'
 // First stall centre, count, direction the front of a parked vehicle faces.
 // Paired rows follow aerial imagery. Individual occupied bays are illustrative.
 const rows = {
+  'South House court': [[208,169,8,'N']],
+  'Venerable service court': [[241.6,7.4,4,'S']],
   'Parking Lot 11': [
     [-40, -254.4, 10, 'NE'],
     [-41, -248.4, 14, 'S'],
@@ -77,7 +79,10 @@ const directions = {
   W: -Math.PI / 2,
   NE: Math.PI / 4,
 }
-export const parks = lots.map(([name, ring, ...holes]) => {
+export const parks = [...lots,
+  ['South House court',[[204,166.1],[231,166.1],[231,176.5],[204,176.5]]],
+  ['Venerable service court',[[227,4.4],[253,4.4],[253,10.7],[227,10.7]]],
+].map(([name, ring, ...holes]) => {
   const bays = []
   const covers = (x, z) =>
     inside(ring, x, z) && !holes.some((h) => inside(h, x, z))

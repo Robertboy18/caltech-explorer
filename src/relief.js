@@ -1,3 +1,4 @@
+import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
 import { labGrade } from './jorgensenEntry'
 import { entryGrade } from './lilyEntry'
@@ -130,6 +131,7 @@ export function terrainSampler({ relief, near }, data) {
       const weight=T.MathUtils.smoothstep(Math.min(x-130,139-x,z+216,-204-z),0,2)
       h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/3.65,0,1),weight)
     }
+    h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)
     h = entryGrade(x,z,h)
     return courtGround(x, z, bank(pond, x, z, h))

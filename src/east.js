@@ -302,13 +302,13 @@ function tileRoof(b, x, y, z, w, d, rise) {
   }
 }
 
-function loggia(b, x, y, z, a, w, n, spring, rise, h) {
+function loggia(b, x, y, z, a, w, n, spring, rise, h, base = -.8) {
   const f = facade(b, x, y, z, a),
     { box } = f
   const bay = (w - 0.65) / n
   for (let i = 0; i <= n; i++) {
     const u = bay * (i - n / 2)
-    box(u, (h - 0.8) / 2, -0.34, 0.65, h + 0.8, 0.68, plaster)
+    box(u, (h + base) / 2, -0.34, 0.65, h - base, 0.68, plaster)
     box(u, 0.49, -0.34, 0.84, 1.19, 0.86, '#ded3be')
     box(u, 1.13, -0.34, 0.91, 0.14, 0.94, trim)
     box(u, spring - 0.07, -0.34, 0.79, 0.22, 0.82, trim)
@@ -398,14 +398,56 @@ export function athenaeum(b, o, ground) {
   }
   wing(302.34, 349.28, 74.77, 87.69, 11.33, 2.19, [west, north, east])
   wing(302.37, 349.31, 103.3, 113.41, 11.56, 1.93, [west, south, east])
-  wing(329.17, 349.28, 87.69, 103.3, 11.32, 2.43, [east, west])
-  wing(308.93, 316.54, 87.69, 103.3, 10.38, 1.61, [west])
-  // Courtyard canopy, cross beams and inset west garden loggia.
-  b.box(322.68, y + 5.1, 95.49, 12.47, 0.38, 15.51, '#f9e7c9')
-  for (let j = -2; j <= 2; j++)
-    b.box(322.68 + 2.37 * j, y + 5.31, 95.49, 0.16, 0.16, 15.5, '#d3c0a4')
-  loggia(b, 306.81, y + 1.19, 95.49, west, 15.57, 4, 2.52, 1.13, 4.1)
-  b.box(307.89, y + 5.47, 95.49, 2.66, 0.29, 15.6, trim)
+  // West garden. The upper floor spans the recessed inner vestibule.
+  wing(333,349.28,87.69,103.3,11.32,2.43,[east])
+  const floor=-.67
+  for(const s of [-1,1]){
+    b.box(330.5,floor+2.25,95.5+s*4.58,5.04,5.5,6.47,plaster)
+    const side=facade(b,316,floor,95.5+s*7.79,s>0?north:south)
+    for(let i=-2;i<=2;i++) pane(b,side,i*3.36,2.02,1.68,3.8,.09,3,'#415c6b')
+  }
+  b.box(330.5,floor+6.60,95.5,5.03,5.18,15.6,plaster)
+  tileRoof(b,330.5,y+11.32,95.5,5,15.6,1.1)
+  b.box(332.95,floor+1.7,95.5,.14,4,2.75,'#866949')
+  for(let i=0;i<5;i++)
+    b.tread(301.2+i*.4,floor-.6-(4-i)*.15,95.5,.402,1.2,15.6,stone)
+  b.tread(318,floor-.55,95.5,30,1.1,15.6,'#d7b699')
+  for(const x of [303.35,306.65,325.35]){
+    const f=facade(b,x-.27,floor,95.5,west)
+    const bays=x>320?5:6, pitch=15.6/bays
+    for(let i=0;i<=bays;i++){
+      const z=87.7+i*pitch
+      b.cyl(x,floor+1.54,z,.19,3.08,stone)
+      for(const [v,r] of [[.12,.32],[.29,.24],[2.85,.25],[3,.32]])
+        b.cyl(x,floor+v,z,r,.16,trim)
+      b.box(x,floor+3.86,z,.54,1.64,.43,plaster)
+      if(i<bays) arch(b,f,(i+.5-bays/2)*pitch,3.05,1.15,pitch/2-.21,4.68,.54,plaster,trim)
+    }
+  }
+  for(const x of [305,326.6]){
+    b.box(x,floor+4.72,95.5,3.98,.25,15.6,trim)
+    tileRoof(b,x,floor+4.86,95.5,3.85,15.6,.51)
+    b.cyl(x,floor+4.17,95.5,.03,1.07,iron)
+    b.box(x,floor+3.52,95.5,.32,.46,.32,'#e5bd75')
+    for(const v of [3.26,3.78]) b.box(x,floor+v,95.5,.4,.08,.4,bronze)
+  }
+  const back=facade(b,328,floor,95.5,west)
+  for(const i of [-2,-1,1,2]){
+    const u=i*3
+    back.box(u,1.97,.06,2.21,3.98,.18,bronze)
+    for(const s of [-1,1]){
+      back.box(u+s*.52,2,.16,.96,3.8,.055,'#415c6b')
+      back.box(u+s*.11,1.23,.25,.045,.57,.08,stone)
+    }
+    for(let k=1;k<6;k++) back.box(u,k*.65,.21,2.12,.05,.06,bronze)
+    arch(b,facade(b,327.75,floor,95.5,west),u,2.84,1,1,4.15,.16,plaster,trim)
+  }
+  for(const s of [-1,1]){
+    const door=facade(b,328.68,floor,95.5+s*1.31,s>0?north:south)
+    door.box(0,1.37,0,1.35,2.74,.12,bronze)
+    door.box(0,1.41,.07,1.19,2.49,.05,'#415c6b')
+    for(let j=1;j<5;j++) door.box(0,.53*j,.11,1.25,.05,.04,bronze)
+  }
   // Low flat-roofed kitchen and service spaces facing the tennis courts.
   for (const [x, z, w, d, h] of [
     [314.15, 55.97, 12.89, 13.72, 5.94],
@@ -473,4 +515,16 @@ export function athenaeum(b, o, ground) {
     hedge(b, ground, x - 1, 118, 0, 12, '#f16655')
   }
   hedge(b, ground, 300.5, 104, 0, 12, '#ca4343')
+}
+
+export function southBalcony(b,o){
+  const y=o.base+3.79
+  b.box(217.3,y,167,10.6,.22,2.24,plaster)
+  loggia(b,217.3,y,168.12,south,10.6,4,2.86,.95,4.04,0)
+  tileRoof(b,217.3,y+4.2,167,10.68,2.42,.35)
+  for(let i=0;i<4;i++){
+    const x=217.3+(i-1.5)*2.4875
+    b.box(x,y+.8,167.91,2.18,.13,.26,stone)
+    for(let k=0;k<8;k++) b.cyl(x-.82+k*.235,y+.42,167.91,.064,.68,'#a66247')
+  }
 }
