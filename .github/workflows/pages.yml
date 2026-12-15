@@ -27,5 +27,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      # Pages can briefly report no artifacts immediately after a successful upload.
+      - name: Allow time for Pages artifact indexing
+        run: sleep 30
       - uses: actions/deploy-pages@v4
         id: publish
