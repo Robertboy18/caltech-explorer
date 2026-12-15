@@ -61,10 +61,9 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
       !galleryOpen(b, x, z, y) &&
       !southPassage(b, x, z, y) &&
-      !(b.code==='074' && x < -151.03 && Math.abs(z+166.08)<13.34 &&
-        y < b.base+5.48 && (x> -155.51 ||
+      !(b.code==='074' && Math.abs(z+166.08)<13.34 &&
+        y < b.base+5.48 && ((x> -155.51 && x< -106.5) ||
         (z+166.08-5.4*Math.round((z+166.08)/5.4))**2 + Math.max(0,y-b.base-3.04)**2 < 2.24**2)) &&
-      !(b.code === '074' && Math.abs(z + 166.12) < 1.34 && y < b.base + 3.45) &&
       // The public north/south passage goes under Resnick's upper floors.
       !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&
       // The mapped upper floors cover public outdoor space below the arches.

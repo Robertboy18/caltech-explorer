@@ -6,7 +6,7 @@ export function libraryGrade(x,z,h){
   const d=Math.abs(z-center)
   if(x<48 || x>77 || d>21) return h
   const blend=Math.min(1,(x-48)/4,(77-x)/4,(21-d)/5)
-  const t=Math.min(1,Math.max(0,(x-58)/13,(d-5)/6))
+  const t=Math.min(1,Math.max(0,58-x,(x-58)/13,(d-5)/6))
   return h+blend*(level-4.1*(1-t*t*(3-2*t))-h)
 }
 export function libraryRail(x,z,h,pad){
@@ -14,15 +14,14 @@ export function libraryRail(x,z,h,pad){
   return rails.some(([a,c,u,v])=>x>a-.23-pad && x<u+.23+pad && z>c-.23-pad && z<v+.23+pad)
 }
 export function libraryWalk(b){
-  // Continuous gallery above the basement glazing, carried by end piers.
-  b.tread(55.4,level-.16,center,4.6,.32,27.8,'#d7ccba')
-  b.box(53,level-2.28,center,.4,4.5,27,'#cbb598')
-  b.box(53.24,level-2.28,center,.14,3.18,17.6,iron)
+  // The first-floor walk sits on the projecting basement roof.
+  b.box(55.52,level-.14,center,5.04,.32,27.8,'#d7ccba')
+  b.box(55.5,level-2.28,center,5,4.5,27,'#cbb598')
+  b.box(58.06,level-2.28,center,.14,3.18,17.6,iron)
   for(let i=-5;i<=5;i++){
-    b.box(53.34,level-2.28,center+i*1.58,.06,2.95,1.49,'#416475')
-    if(i%3===0) b.box(57.23,level-2.31,center+i*1.58,.42,4.1,.5,brick)
+    b.box(58.16,level-2.28,center+i*1.58,.06,2.95,1.49,'#416475')
   }
-  for(const v of [1.47,3.12]) b.box(53.39,level-v,center,.08,.065,17.44,iron)
+  for(const v of [1.47,3.12]) b.box(58.21,level-v,center,.08,.065,17.44,iron)
   for(const [x,z,X,Z] of rails){
     const length=Math.hypot(X-x,Z-z),n=Math.round(length/2.8)
     const angle=x===X?-Math.PI/2:0

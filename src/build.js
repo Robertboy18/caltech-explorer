@@ -7,7 +7,7 @@ import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { labFront, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
-import { lawnFront, institute, fountain } from './institute'
+import { lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
@@ -294,35 +294,24 @@ function structure(b, o, ground, glass) {
       if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (labFront(b,o,len,plane,box,pos)) return
-      if (o.code === '074' && x < -156 && len > 69) return lawnFront(b,o,len,plane,box,pos)
-      if (o.code === '074' && x > -106 && len > 69) return institute(b,o,len,plane,box,pos)
-      if (
-        o.code === '074' &&
-        Math.abs(Z - z) > 14 &&
-        (Z + 166) * (z + 166) < 0
-      ) {
-        // Two passages through the wings, each ending at the octagonal court.
-        const mid = len / 2
-        plane(0, -4, mid - 1.4, h + 4, 0, wall)
-        plane(mid + 1.4, -4, mid - 1.4, h + 4, 0, wall)
-        plane(mid - 1.4, 3.7, 2.8, h - 3.7, 0, wall)
-        if (ring === p) {
-          for (const side of [-1, 1])
-            box(mid + side * 1.47, 1, 0.15, 5.4, -6.2, 12.4, wall)
-          box(mid, 3.76, 2.8, 0.14, -6.2, 12.4, trim)
-          for (const side of [-1, 1]) {
-            box(mid + side * 1.38, 2.32, 0.09, 0.13, -6.2, 12.38, trim)
-            for (const d of [-3, -6.2, -9.4]) {
-              box(mid + side * 1.39, 0.64, 0.12, 3.26, d, 0.32, trim)
-              box(mid + side * 1.36, 2.18, 0.18, 0.17, d, 0.49, wall)
-            }
-          }
-          for (const d of [-3, -9.4]) {
-            box(mid, 3.61, 0.54, 0.16, d, 0.54, '#584938')
-            box(mid, 3.51, 0.42, 0.07, d, 0.42, '#fff1ce')
+      if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
+      if (o.code === '074' && ring !== p && Math.abs(Z-z)>4) {
+        // Continue the ceiling to the chamfered corners of the octagonal court.
+        plane(0,5.53,len,h-5.53,0,wall)
+        if (len<10) {
+          const corner = Math.abs(x+131)>Math.abs(X+131) ? [x,y+5.53,Z] : [X,y+5.53,z]
+          b.quad(pos(0,5.53,0),pos(len,5.53,0),corner,corner,'#d7bc97')
+        }
+        for (const v of [7.7,11.5]) {
+          for(let u=len/2%3.1;u<len;u+=3.1) {
+            if(u<.8 || u>len-.8) continue
+            box(u,v,1.55,2.45,.06,.13,'#343535')
+            for(const side of [-1,1]) box(u+side*.36,v,.66,2.31,.14,.05,'#466875')
           }
         }
-      } else plane(0, -4, len, h + 4, 0, wall, 0.52)
+        return
+      }
+      plane(0, -4, len, h + 4, 0, wall, 0.52)
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)

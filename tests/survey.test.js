@@ -52,13 +52,16 @@ test('both Beckman Institute wings have walkable openings, with walls and ceilin
     [-119, -104],
   ]) {
     for (let x = left; x <= right; x += 0.25) {
-      for (const dz of [-0.82, 0, 0.82])
-        expect(occupied([b], x, -166.4 + dz)).toBeUndefined()
+      for (let bay = -2; bay <= 2; bay++) {
+        const z = -166.1 + bay * 5.4
+        for (const dz of [-0.82, 0, 0.82])
+          expect(occupied([b], x, z + dz, ground(x,z)+2.1)).toBeUndefined()
+      }
       expect(ground(x, -166.4) + 2.1).toBeLessThan(b.base + 3.45)
     }
     const mid = (left + right) / 2
-    expect(occupied([b], mid, -169)).toBe(b)
-    expect(occupied([b], mid, -166, b.base + 4)).toBe(b)
+    expect(occupied([b], mid, -180)).toBe(b)
+    expect(occupied([b], mid, -166, b.base + 5.7)).toBe(b)
   }
 })
 test('pool axis and side paths climb to the arcade with clear bike lanes', () => {
@@ -156,7 +159,8 @@ test('Fairchild approaches and café return have continuous walking surfaces',()
   for(let i=0;i<4;i++)
     expect(steps.height(32.05+i*.5,39.27,-.93)).toBeCloseTo(-.78+i*.15)
   expect(steps.height(36,39.27,-.93)).toBeCloseTo(-.33)
-  expect(ground(55.9,39.27)).toBeCloseTo(-4.75)
+  expect(ground(55.9,39.27)).toBeCloseTo(-.65)
+  expect(ground(58,39.27)).toBeCloseTo(-4.75)
   for(let z=26.6;z<52;z+=.2){
     expect(steps.height(55.9,z,ground(55.9,z))).toBeCloseTo(-.65)
     expect(libraryRail(55.9,z,0,.52)).toBe(false)
@@ -196,4 +200,12 @@ test('Broad keeps café floor area and opens a straight lane past smaller storag
     for(const z of [-238.5,-237.4,-236.3]) expect(occupied(site,x,z)).toBeFalsy()
   expect(occupied(site,-138,-232)).toBeFalsy()
   for(const x of [-145,-132]) expect(occupied(site,x,-232)?.code).toBe('096C')
+})
+
+test('Gates–Thomas leaves a clear walk beside the library fence',()=>{
+  const lab={...buildings.find(o=>o.code==='044')}
+  placeBuilding(lab,ground)
+  for(let x=62;x<=75;x+=.25)
+    expect(occupied([lab],x,54)).toBeUndefined()
+  expect(occupied([lab],68,58)).toBe(lab)
 })

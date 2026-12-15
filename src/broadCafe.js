@@ -5,8 +5,8 @@ export function broadFootprint(o){
   o.storage=!!storage
   o.p=storage
     ? [[-140,-245],[-140,-239.6],[-130.23,-239.6],[-130.23,-245]]
-    : [[-147,-235.26],[-147,-222.83],[-130.32,-222.83],[-130.32,-235.26],
-       [-134,-235.26],[-134,-229],[-143,-229],[-143,-235.26]]
+    : [[-148.5,-235.26],[-148.5,-222.83],[-130.32,-222.83],[-130.32,-235.26],
+       [-134,-235.26],[-134,-228.5],[-144.5,-228.5],[-144.5,-235.26]]
   if(storage) o.h=3.45
 }
 
@@ -20,7 +20,7 @@ export function broadCafe(b,o){
     box(-140.14,1.1,-241.8,.12,.08,.25,steel)
     return
   }
-  for(const [x,z,w,d] of [[-138.66,-225.915,16.68,6.17],[-145,-232.13,4,6.26],[-132.16,-232.13,3.68,6.26]]){
+  for(const [x,z,w,d] of [[-139.41,-225.665,18.18,5.67],[-146.5,-231.88,4,6.76],[-132.16,-231.88,3.68,6.76]]){
     box(x,1.85,z,w,4.92,d,steel)
     box(x,4.46,z,w+.16,.55,d+.12,stone)
     box(x,4.77,z,w+.21,.1,d+.16,trim)
@@ -37,18 +37,18 @@ export function broadCafe(b,o){
       const u=(j+.5)*length/n
       panel(u,2.2,.045,length/n-.06,3.92,.08,j%3?'#416474':'#537686')
       panel(j*length/n,2.2,.09,.075,4,.1,steel)
-      if(i===5 && Math.abs(u-4.5)<1.5)
-        panel(u+Math.sign(4.5-u)*.48,1.15,.17,.045,.6,.09,'#c9b789')
+      if(i===5 && Math.abs(u-length/2)<1.5)
+        panel(u+Math.sign(length/2-u)*.48,1.15,.17,.045,.6,.09,'#c9b789')
     }
     for(const v of [1.02,3.02,4.13]) panel(length/2,v,.1,length,.07,.1,steel)
   }
   // Tiled piers frame the outdoor counter.
-  for(const x of [-143,-134]){
+  for(const x of [-144.5,-134]){
     box(x,2,-235,.64,4.5,.68,stone)
     for(let i=1;i<6;i++) box(x,i*.72,-235,.65,.023,.69,'#958e84')
   }
-  box(-138.5,.5,-230,5.1,1,.86,steel)
-  box(-138.5,1.05,-230,5.35,.1,1.05,stone)
+  box(-139.25,.5,-229.5,5.1,1,.86,steel)
+  box(-139.25,1.05,-229.5,5.35,.1,1.05,stone)
   // Raised brick tree well with staggered joints and a coping course.
   b.cyl(-154,y+.18,-229,2.5,.42,'#715040')
   for(let i=0;i<36;i++) for(let j=0;j<4;j++){
