@@ -1,3 +1,4 @@
+import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier } from './beckman'
 import { terraceSeat } from './spalding'
 import { watsonObstacle } from './watson'
@@ -26,6 +27,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    broadBarrier(x,z,height,bike ? .52 : .22) ||
     auditoriumBarrier(x,z,height,bike ? .52 : .22) ||
     terraceSeat(x,z,height,bike ? .52 : .22) ||
     watsonObstacle(x,z,height,bike ? .52 : .22) ||
@@ -42,7 +44,6 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
     (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||
     (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
-    (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
     (height < 1.05 && ground?.railBlocked?.(x, z, bike ? 0.52 : 0.21)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||

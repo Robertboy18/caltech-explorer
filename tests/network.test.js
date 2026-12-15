@@ -280,15 +280,6 @@ test('the cycleway runs under the Church–Crellin bridge in both directions', (
 })
 
 test('scan path centerlines for new sustained bike obstructions', () => {
-  // These are open review items. The source includes indoor paths, ramps
-  // on other levels, private grounds and roads outside the playable map.
-  // See PATH_AUDIT.md for the unresolved segments and why they remain.
-  const review = new Set([
-    23, 29, 31, 463, 564, // campus
-    448, 454, 455, 475, 660, 661, 665, 666, 670, 671, 672, 673, 674, 675, 676, // Polytechnic area
-    497, 498, 499, 500, 501, // northeast garage
-    150, 161, 163, 165, 174, 405, 433, 443, 733, 877, // outer blocks
-  ])
   const hits=[]
   for (const [id,[line]] of d.paths.entries()){
     let run=0, longest=0
@@ -309,5 +300,69 @@ test('scan path centerlines for new sustained bike obstructions', () => {
     if(longest>2) hits.push([id,+longest.toFixed(2)])
   }
   if(process.env.PATH_AUDIT) console.log(JSON.stringify(hits))
-  expect(hits.filter(([id])=>!review.has(id))).toEqual([])
+  expect(hits).toEqual([])
 },15000)
+
+test('Broad Walk and the Mudd drive pass under solid upper floors', () => {
+  for (const [code,x,z,dx,dz] of [['021',-216,129.3,20,0],['096',-165.2,-232,0,21]]) {
+    const midX=x+dx/2, midZ=z+dz/2
+    const building=buildings.find(b=>b.code===code)
+    expect(at(midX,midZ,walk(midX,midZ)+2.2)).toBeUndefined()
+    expect(at(midX,midZ,building.base+6)?.code).toBe(code)
+    for(const bike of [false,true]){
+      const player={x,z}
+      const blocked=(u,v)=>obstruction(at,wet,walk,u,v,undefined,bike)
+      move(player,dx,dz,blocked,false)
+      expect(player.x).toBeCloseTo(x+dx)
+      expect(player.z).toBeCloseTo(z+dz)
+      move(player,-dx,-dz,blocked,false)
+      expect(player.x).toBeCloseTo(x)
+      expect(player.z).toBeCloseTo(z)
+    }
+  }
+  expect(at(-205,132)?.code).toBe('021')
+  expect(at(-168,-226)?.code).toBe('096')
+})
+
+test('P3 retaining walls contain the ramp on both sides', () => {
+  for (const bike of [false,true]){
+    const blocked=(z)=>!!obstruction(at,wet,walk,-60,z,undefined,bike)
+    expect(blocked(402)).toBe(false)
+    for (const side of [-1,1]) expect(blocked(402+side*5.74)).toBe(true)
+  }
+})
+
+test('Broad café seating and tree well leave the cycleway open', () => {
+  const blocked=(x,z)=>!!obstruction(at,wet,walk,x,z,undefined,true)
+  for(const [x,z] of [[-161,-229],[-154,-229],[-151,-234]])
+    expect(blocked(x,z)).toBe(true)
+  for(let z=-248; z<=-210; z+=.25) expect(blocked(-165.2,z)).toBe(false)
+})
+
+test('lab corner paths and P3 approach stay clear along their entire length',()=>{
+  for(const id of [23,29,463]){
+    const [line]=d.paths[id]
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1], [u,v]=line[i]
+      const count=Math.ceil(Math.hypot(u-x,v-z)*5)
+      for(let j=0;j<=count;j++){
+        const a=x+(u-x)*j/count, b=z+(v-z)*j/count
+        for(const bike of [false,true])
+          if(obstruction(at,wet,walk,a,b,undefined,bike))
+            throw Error(JSON.stringify({id,a,b,bike}))
+      }
+    }
+  }
+  expect(walk(-90,399.7)).toBeCloseTo(-6.52)
+  expect(walk(-90,403)).toBeCloseTo(-3.76)
+})
+
+test('covered paths keep overhead floors and garage columns solid',()=>{
+  for(const [x,z] of [[-165,126],[-107,57.6],[453,-489]]){
+    expect(at(x,z,walk(x,z)+1.8)).toBeUndefined()
+    const roof=at(x,z,walk(x,z)+10)
+    expect(roof,String(x)).toBeTruthy()
+    expect(at(x,z,roof.base+6)).toBe(roof)
+  }
+  expect(at(456,-502,walk(456,-502)+1.8)).toBeTruthy()
+})

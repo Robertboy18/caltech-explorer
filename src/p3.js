@@ -12,6 +12,9 @@ export function fieldGrade(x, z, h) {
   if (z >= 360 && z <= 363 && x > -59)
     h = -3.43 - .13*(x+59)
   if (z < 390) return h
+  if (x>=-102 && x<=-64 && z>=397 && z<=401.55) return -6.52
+  // The lower driveway continues beneath the south slab at its west end.
+  if (x>=-102 && x<=-84 && z>401.55 && z<404.55) return deck-2.76*(404.55-z)/3
   if (x >= -80 && x <= -74 && z >= 402 && z <= 405)
     return deck - Math.min(3.04, (-74-x)*.608)
   const weight = Math.min(clamp((x+105)/5),clamp((415-z)/5),clamp((z-390)/3))
@@ -28,7 +31,13 @@ export function fieldGrade(x, z, h) {
 }
 
 export function garageFront(b, ground) {
-  b.box(-65.5,deck-.15,402,3,.3,12,'#cebfae')
+  // Carry the lane paving across the edge of the imported grass polygon.
+  b.box(-83,-6.56,399.275,38,.12,4.55,"#9c9a93")
+  for(const z of [397.28,401.27]) b.box(-83,-6.49,z,37.8,.025,.1,"#fff3ce")
+  b.box(-93,deck-.15,403.1,18,.3,3.1,"#cebfae")
+  b.box(-65.5,deck-.15,404.775,3,.3,6.45,'#cebfae')
+  for(const z of [396.9,401.65]) b.box(-83,deck-1,z,38,3.7,.2,'#ac9e89')
+  b.box(-102,deck-1,399.25,.2,3.7,4.8,'#ac9e89')
   const concrete = '#b4ab9b'
   // The field-side fascia and the recessed ventilation openings beneath it.
   for (let z=309; z<390; z+=3) {
@@ -63,6 +72,11 @@ export function garageSteps(b) {
 }
 
 export function garageWall(x,z,pad) {
+  if(x>=-102.1-pad && x<=-64+pad && z>=396.8-pad && z<=401.75+pad &&
+    (x<=-101.9+pad || z<=397+pad || z>=401.55-pad)) return true
+  if(Math.abs(x+64)<.45+pad && z>401.55-pad && z<408+pad) return true
+  // Retaining walls flanking the P3 driveway.
+  if (x >= -64.25-pad && x <= -55.55+pad && Math.abs(Math.abs(z-402)-5.74)<.235+pad) return true
   return x>=-80.12-pad && x<=-73.88+pad && Math.abs(z-403.5)<=1.67+pad &&
     (x<=-79.89+pad || Math.abs(z-403.5)>=1.4-pad)
 }

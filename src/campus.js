@@ -1,3 +1,4 @@
+import { broadTables } from './broadCafe'
 import { broadSign } from './broadCafe'
 import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
@@ -451,8 +452,7 @@ export function details(scene, b, ground, data, deck) {
     [143, 39.5],
     [142.2, 46.6],
     [147, 45.45],
-    [-161,-234],[-156,-234],[-151,-234],[-161,-229],[-161,-224.8],
-    [-155,-224.8],[-151,-224.8],[-140,-241.9],[-134.5,-242.3],
+    ...broadTables,
     [-126, -217],
     [-139, -217],
   ])

@@ -210,7 +210,8 @@ export function mappedStairs(b, data, survey, terrain) {
 // The bridge spans a lower basin and has its own curved deck.
 export function walkingSurface(survey, ground, steps) {
   const height = (x, z) =>
-    x >= -67 && x <= -64 && z >= 396 && z <= 408 ? -3.76 :
+    x >= -102 && x <= -84 && z >= 401.55 && z <= 404.65 ? -3.76 :
+    x >= -67 && x <= -64 && z >= 401.55 && z <= 408 ? -3.76 :
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : pondDeck(x,z) ?? steps.height(x, z, ground(x, z))

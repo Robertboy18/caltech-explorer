@@ -64,3 +64,14 @@ export function broadCafe(b,o){
       .425,.127,j===3?.41:.32,j===3?'#d1b79d':i%3?'#964f37':'#ac6347',a)
   }
 }
+
+export const broadTables = [
+    [-161,-234],[-156,-234],[-151,-234],[-161,-229],[-161,-224.8],
+    [-155,-224.8],[-151,-224.8],[-140,-241.9],[-134.5,-242.3],
+]
+export function broadBarrier(x,z,height,pad) {
+  if(x < -164 || x > -131 || z < -246 || z > -222 || height > 3.3) return false
+  if(height < .6 && Math.hypot(x+154,z+229) < 2.68+pad) return true
+  const radius = height < 1 ? 1.4 : height < 2.57 ? .05 : 1.93*(3.3-height)/.73
+  return broadTables.some(([a,b]) => (x-a)**2+(z-b)**2 < (radius+pad)**2)
+}

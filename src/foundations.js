@@ -1,3 +1,4 @@
+import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
 import { openAvery } from './avery'
@@ -50,6 +51,7 @@ export function placeBuilding(o, ground) {
   if (o.code === '036') o.base = ground(9, 185)
   if (o.code === '031') o.h = 9.7
   if (o.code === '051') o.h = 10.6
+  o.groundPlan = groundPlan(o)
   o.top =
     o.base +
     (/Beckman Auditorium/.test(o.name)

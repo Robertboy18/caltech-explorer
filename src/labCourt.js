@@ -31,6 +31,8 @@ export function galleryOpen(o, x, z, y) {
   const f = fronts[o.code]
   if (!f) return false
   const h = y - o.base
+  const corner = recess[o.code]
+  if (corner && h < 4.2 && x > corner.west && (z-corner.back)*corner.side > 0) return true
   if (o.code === '027' && x < -212.15) {
     const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
     if (h >= 5.4) return false
@@ -155,3 +157,34 @@ export function wells(b,ground){
   }
 }
 export { arch }
+
+// Estimated covered corners where mapped walks cross the roof edge.
+const recess = {
+  '023': {west:-173,east:-162.18,back:124.3,side:1,depth:3.11,edges:[0,11]},
+  '027': {west:-109.48,east:-103.55,back:60.59,side:-1,depth:4.47,edges:[9,10,11,12]},
+}
+export function cornerFront(b,o,i,len,h,plane,box){
+  const r=recess[o.code]
+  if(!r?.edges.includes(i)) return false
+  const {west,east,back,side,depth,edges}=r
+  const width=east-west, x=(east+west)/2, z=back+side*depth/2
+  if(i===edges[0]){
+    b.box(x,o.base+4.28,z,width,.16,depth,cream)
+    b.box(x,o.base+.1,back,width,8.2,.16,stucco)
+    b.box(west,o.base+.1,z,.16,8.2,depth,stucco)
+    for(let u=west+1.5;u<east-.8;u+=3){
+      b.box(u,o.base+2,back+side*.1,1.45,1.9,.08,'#405253')
+      b.box(u,o.base+4.17,z,1,.06,.25,'#fff2cd')
+    }
+  }
+  plane(0,4.2,len,h-4.2,0,stucco)
+  const start=i===0?depth:0, end=i===11?len-width:len
+  if(side===1) plane(start,-4,end-start,8.2,0,stucco)
+  for(let v=2;v<h-1;v+=4)
+    for(let u=1.7;u<len-.9;u+=3.4){
+      if(v<4.2 && (side<0 || u<start+.85 || u>end-.85)) continue
+      box(u,v,1.55,2,0,.13,'#405253')
+      box(u,v-1,1.75,.14,0,.35,sandstone)
+    }
+  return true
+}

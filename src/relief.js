@@ -156,6 +156,8 @@ export function groundMesh(ground) {
   xs.push(-142.6,-140.6)
   zs.push(-35.85,-35.75,-32.6,-32.5,401.9,405.1)
   xs.push(-58.1)
+  for(const x of [-102.1,-102,-64]) if(!xs.includes(x)) xs.push(x)
+  for(const z of [396.9,397,401.55,401.65]) if(!zs.includes(z)) zs.push(z)
   xs.push(142.64,142.74,144.24,144.34,150)
   zs.push(-44.5,-44.4,-40.2,-40.1,-38.6,-38.5)
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)

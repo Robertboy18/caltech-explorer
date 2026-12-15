@@ -1,3 +1,5 @@
+import { floorSolid } from './covered'
+import { belowLink } from './connectors'
 import { underCalder } from './calder'
 import { stairBay } from './annenberg'
 import { southPassage } from './southHouses'
@@ -54,12 +56,14 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      floorSolid(b,x,z,y) &&
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
       !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
       !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
       !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
+      !belowLink(b, x, z, y) &&
       !underCalder(b, x, z, y) &&
       !galleryOpen(b, x, z, y) &&
       !southPassage(b, x, z, y) &&

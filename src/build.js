@@ -1,3 +1,5 @@
+import { groundLevel } from './covered'
+import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
 import { spaldingTerrace } from './spalding'
 import { watson, watsonTrees } from './watson'
@@ -10,7 +12,7 @@ import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
-import { labFront, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
+import { cornerFront, labFront, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
 import { lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
@@ -196,6 +198,12 @@ class Batch {
   }
 }
 function structure(b, o, ground, glass) {
+  if(o.groundPlan){
+    groundLevel(b,o)
+    if(o.groundPlan.garage)return
+    const rise=o.groundPlan.clearance
+    o={...o,base:o.base+rise,h:o.h-rise}
+  }
   if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
   if (o.code === '043') return fairchild(b, o, ground)
@@ -236,6 +244,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
+  if (o.code === '021' || o.code === '096') connector(b,o)
   if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b,ground)
   if (o.code === '027') pavilion(b,y)
@@ -270,9 +279,14 @@ function structure(b, o, ground, glass) {
       let [x, z] = points[i]
       b.vertex(x, y + h, z, roof)
     }
+    if(o.groundPlan)for(const i of [...tri].reverse()){
+      const [x,z]=points[i]
+      b.vertex(x,y,z,'#e6decd')
+    }
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i < 24) return
       if (o.code === '016') return
@@ -299,6 +313,7 @@ function structure(b, o, ground, glass) {
       }
       if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
+      if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
       if (o.code === '074' && ring !== p && Math.abs(Z-z)>4) {
@@ -317,7 +332,8 @@ function structure(b, o, ground, glass) {
         }
         return
       }
-      plane(0, -4, len, h + 4, 0, wall, 0.52)
+      const skirt=o.groundPlan?0:4
+      plane(0, -skirt, len, h + skirt, 0, wall, 0.52)
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)

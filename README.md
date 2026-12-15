@@ -8,6 +8,12 @@ A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRender
 
 [![Caltech Hall and the reflecting pool in the browser](docs/views/hall.png)](https://robertboy18.github.io/caltech-simulator/?photo=1#hall)
 
+## How we built this
+
+We’re [Robert](https://github.com/Robertboy18) and [Ari](https://github.com/Arimitsu06). We built this together in just over a day using a mix of Astra 6.3 and Skydive.
+
+A lot of it was us biking around virtual Caltech, talking to the AI and occasionally shouting “BRO WHERE IS THE ELEVATION” lol. We kept asking it to pull up aerial imagery, zoom in and check again.
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.

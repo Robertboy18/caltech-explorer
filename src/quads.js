@@ -194,8 +194,8 @@ export function campusEntrances(b, ground, sign) {
   // mouth and descending retaining walls stand above the turf.
   garageFront(b, ground)
   const garage = facade(b, -64, ground(-64, 402), 402, PI / 2)
-  garage.box(0, 1.12, 0, 11.88, 3.15, 0.88, '#a1907a')
-  garage.box(0, 0.79, 0.456, 9.21, 2.87, 0.135, '#242526')
+  b.box(-64,-5.4,404.775,.88,3.15,6.45,"#a1907a")
+  b.box(-64,-5.4,396.5,.88,3.15,1,"#a1907a")
   garage.box(0, 2.64, 0.62, 11.98, 0.24, 1.36, stone)
   for (let s of [-1, 1]) {
     garage.box(s * 5.74, 1.13, 4.1, 0.47, 3.3, 8.7, '#a89b88')

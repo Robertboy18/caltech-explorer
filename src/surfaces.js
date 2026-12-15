@@ -156,7 +156,8 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-165,-248,35,25)
   c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
-  c.fillRect(-164,-237,34,14)
+  c.fillRect(-166.8,-237,36.8,14)
+  c.fillRect(-166.8,-250,3.2,31)
   c.fillRect(-166.9,-239,39,3.3)
   c.fillRect(-143,-246,13,7)
   c.fillRect(-150,-250,2.4,13)

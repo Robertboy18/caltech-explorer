@@ -113,6 +113,8 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) points.splice(4,0,[-170,129.25])
+    if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)
       points.splice(1, 0, [280, 72])
     if (line[0][0] === 277.05 && line[0][1] === 46.68)
@@ -126,3 +128,36 @@ export function alignPaths(paths) {
     return [points, ...meta]
   })
 }
+
+// Keep imported sidewalk and driveway centerlines off adjacent eaves.
+// The narrow walkways at the west edge sit between paired buildings.
+shift(-453.16,74.13,-453.16,75.14)
+shift(-474.24,74.59,-474.24,75.14)
+shift(-448.43,56.28,-448.43,57.1)
+shift(-425.08,56.02,-425.08,57.1)
+shift(-448.62,38.32,-448.62,38.88)
+shift(-425.16,38.26,-425.16,38.88)
+shift(-448.54,73.95,-448.54,75.1)
+shift(-425.1,74.23,-425.1,75.1)
+shift(-439.08,92.08,-437.8,93.4)
+shift(-439.17,111.48,-437.8,111.48)
+shift(-439.2,114.45,-437.8,113.1)
+shift(-430.17,114.68,-431.6,113.1)
+shift(-430.21,92.09,-431.6,93.4)
+shift(-431.24,92.09,-432.1,93.4)
+shift(-432.44,92.09,-433,93.4)
+shift(81.18,-451.73,81.18,-450.7)
+shift(143.4,-452.74,143.4,-451.3)
+shift(80.87,-483.27,80.87,-482.4)
+shift(95.56,-483.44,95.56,-482.4)
+shift(112.36,-483.51,112.36,-482.4)
+shift(-446.52,-144.59,-446.52,-143.2)
+shift(-499.55,-143.55,-499.55,-143.2)
+shift(-239.92,-568.6,-239.92,-569.8)
+shift(-180.45,-568.36,-180.45,-569.8)
+
+// Approach the two recessed lab corners and the north lane at P3.
+shift(-156.13,125.99,-156.13,125.25)
+shift(-166.91,127.89,-166.91,126.7)
+shift(-107.87,58.23,-107.87,57.6)
+shift(-99.07,403.02,-99.07,399.7)
