@@ -4,7 +4,7 @@ import { stepIndex } from '../src/stairs'
 import { eastBarrier } from '../src/eastCourts'
 
 test('driveways, footpaths and field gate remain open between wall ends', () => {
-  for (const [x,z] of [[145,186],[154,186],[-191,186],[-235,-291],[-58.6,306],[287,4]]) {
+  for (const [x,z] of [[145,186],[154,186],[-191,186],[-235,-291],[-235,-298.94],[-58.6,306],[287,4]]) {
     expect(frontageBarrier(x,z,0,.55)).toBe(false)
     expect(eastBarrier(x,z,0,.55)).toBe(false)
   }

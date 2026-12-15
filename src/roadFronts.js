@@ -23,7 +23,7 @@ export const roadWalks=[
 ]
 export function frontageBarrier(x,z,h,pad){
   if(h>2.5)return false
-  if(h<2.41 && Math.abs(x+235)<1.9+pad && Math.abs(z+298)<1.8+pad)return true
+  if(h<2.41 && Math.abs(x+235)<1.9+pad && Math.abs(z+303)<1.8+pad)return true
   return walls.some(([a,c,u,v,H])=>{
     if(h>H)return false
     const dx=u-a,dz=v-c
@@ -86,11 +86,11 @@ export function roadFronts(b,g){
   for(let i=0;i<21;i++) b.box(136+i*.2,g(140,185)+.64,185.45,.045,1.17,.06,metal)
   for(const v of [.15,1.09]) b.box(138,g(140,185)+v,185.45,4.1,.07,.07,metal)
   // Wilson utility enclosure and the screened court gate on San Pasqual.
-  b.box(-235,g(-235,-298)+1.16,-298,3.8,2.5,3.6,'#989b92')
-  const wy=g(-235,-298)
-  b.box(-236.94,wy+1.05,-298,.1,2.1,1.23,metal)
-  b.box(-237,wy+1.04,-298,.05,2.05,1.12,'#73797a')
-  b.box(-237.07,wy+1,-297.56,.11,.06,.19,concrete)
+  b.box(-235,g(-235,-303)+1.16,-303,3.8,2.5,3.6,'#989b92')
+  const wy=g(-235,-303)
+  b.box(-236.94,wy+1.05,-303,.1,2.1,1.23,metal)
+  b.box(-237,wy+1.04,-303,.05,2.05,1.12,'#73797a')
+  b.box(-237.07,wy+1,-302.56,.11,.06,.19,concrete)
   for(let i=0;i<12;i++) b.box(278.3+i*.21,g(279,4)+1,3.63,.202,2.1,.13,'#975d42')
   // Holliston approach to the stacked entry landings.
   const y=g(204,-194)
