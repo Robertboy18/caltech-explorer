@@ -17,6 +17,17 @@ export function track(c, paint) {
     oval(radius)
     c.fillStyle = '#78a14e'
     c.fill()
+    // Paved apron and sand pit inside the east curve.
+    c.save()
+    c.clip()
+    c.fillStyle = '#c97e5b'
+    c.fillRect(57,-12,24,23)
+    c.fillRect(51,-12,9,5)
+    c.fillStyle = '#804733'
+    c.fillRect(70,-3,4.6,7.4)
+    c.fillStyle = '#dfba90'
+    c.fillRect(70.4,-2.6,3.8,6.6)
+    c.restore()
   } else {
     c.strokeStyle = c.fillStyle = '#fffaf0'
     c.lineWidth = 0.105
@@ -211,4 +222,21 @@ export function diamond(c, paint) {
     c.fill()
   }
   c.restore()
+}
+
+// Two perpendicular wordmarks visible in the North Field aerial.
+export function northFieldMarks(c) {
+  for (const [x,z,a] of [[-100,333,Math.PI/2],[-152,281,0]]) {
+    c.save()
+    c.translate(x,z)
+    c.rotate(a)
+    c.fillStyle='#cb916a'
+    c.fillRect(-7.55,-1.76,15.1,3.52)
+    c.fillStyle='#fff1d7'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.font='900 3.25px sans-serif'
+    c.fillText('CALTECH',0,.12,14.55)
+    c.restore()
+  }
 }

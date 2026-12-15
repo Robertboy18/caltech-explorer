@@ -1,3 +1,4 @@
+import { followOrbit } from './bike'
 import { broadSite } from './broadCafe'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
@@ -97,7 +98,7 @@ const overview = () =>
   innerWidth < innerHeight
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
-const p = { ...overview(), orbit: 0.65, pitch: -0.44, alt: 82 }
+const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
 }
@@ -131,7 +132,8 @@ function setMode(m) {
         if (found) break
       }
     p.pitch = m === 2 ? 0 : 0.17
-    p.orbit = 0.65
+    p.orbit = 0
+    p.arm = undefined
   } else {
     p.alt = atHome() ? 82 : 39
     p.pitch = p.alt === 82 ? -0.44 : -0.256
@@ -351,9 +353,11 @@ onkeydown = (e) => {
   if (e.code === 'Escape') settings()
 }
 onkeyup = (e) => (keys[e.code] = false)
-let drag = 0
+let drag = 0, looking = false, holdUntil = 0
+canvas.onlostpointercapture = () => { looking = false }
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
+  looking = true
   drag = 0
 }
 canvas.onpointerup = (e) => {
@@ -364,7 +368,10 @@ canvas.onpointerup = (e) => {
 canvas.onpointermove = (e) => {
   if (e.buttons || document.pointerLockElement) {
     drag += Math.abs(e.movementX) + Math.abs(e.movementY)
-    if (mode === 2) p.orbit += e.movementX * 0.006
+    if (mode === 2) {
+      p.orbit += e.movementX * 0.006
+      holdUntil = performance.now() + 280
+    }
     else p.yaw += e.movementX * 0.003
     p.pitch = T.MathUtils.clamp(p.pitch - e.movementY * 0.003, -1.45, 1.45)
   }
@@ -425,6 +432,9 @@ function frame(now) {
     steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
     p.yaw += s * dt * 1.8
+    p.frameTime = dt
+    if (!looking && now >= holdUntil && (f || steering))
+      p.orbit = followOrbit(p.orbit, dt)
     s = 0
     p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
   }
@@ -458,7 +468,7 @@ function frame(now) {
     hour = Number(localHour.format(ms))
     lastUpdate = -Infinity
   }
-  if (now - lastUpdate >= 50 || f || s) {
+  if (now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
     const state = updateWalkers(now, cam.position, low, hour, p, talk)
     nearby =
       mode === 1 || rooms.inside || games.running || photo ? null : state.friend
@@ -620,6 +630,7 @@ function visitLink() {
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
     '#south-arches': [206, 96, 2.32, 1.77, .18],
     '#south-court': [219, 122, -.28, 1.77, .15],
+    '#heart-court': [-160,1,.04,21,-.97],
     '#lab-court': [-101,91,-1.57,3,.07],
     '#kerckhoff-gate': [-231,86,1,3,.22],
     '#institute-pool': [-57,-166.3,-1.57,3,.06],

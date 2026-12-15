@@ -1,7 +1,7 @@
 // Pitch coordinates are shared with the surface drawing. The two north
 // pitches overlap the baseball markings on the multi-use turf.
 export const pitches = [
-  [-92, 327, Math.PI / 2],
+  [-100, 333, Math.PI / 2],
   [-164, 327, Math.PI / 2],
   [-117, 507, 0],
 ]

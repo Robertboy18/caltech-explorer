@@ -18,6 +18,32 @@ export function knee(hip, foot) {
     Math.sqrt(Math.max(0, 0.452 ** 2 - (d * d) / 4)) / Math.max(0.001, d)
   return [hip[0], hip[1] + y * 0.5 - z * k, hip[2] + z * 0.5 + y * k]
 }
+// Ease along the shortest arc after a manual look, even after several spins.
+export function followOrbit(angle, dt) {
+  const next = Math.atan2(sin(angle), cos(angle)) * Math.exp(-6 * dt)
+  return Math.abs(next) < 0.0005 ? 0 : next
+}
+
+// Keep the wheels in their own coordinate frames so the spokes rotate together.
+function batchParts(parent, moving) {
+  const groups = new Map()
+  for (const part of parent.children) {
+    if (!part.isMesh || moving.has(part)) continue
+    if (!groups.has(part.geometry)) groups.set(part.geometry, [])
+    groups.get(part.geometry).push(part)
+  }
+  for (const [geometry, parts] of groups) {
+    if (parts.length < 2) continue
+    const mesh = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), parts.length)
+    parts.forEach((part, i) => {
+      part.updateMatrix()
+      mesh.setMatrixAt(i, part.matrix)
+      mesh.setColorAt(i, part.material.color)
+      parent.remove(part)
+    })
+    parent.add(mesh)
+  }
+}
 export function bicycle(scene, part, ball, box, stick) {
   const bike = new T.Group(),
     wheels = [],
@@ -160,6 +186,9 @@ export function bicycle(scene, part, ball, box, stick) {
   const stripe = cube(0xfff1d6, -0.315, 1.39, 0.629, 0.146, 0.042, 0.049)
   scarf.rotation.set(0.13, -0.34, 0)
   stripe.rotation.copy(scarf.rotation)
+  const moving = new Set([scarf, stripe, ...legs.flatMap(Object.values)])
+  for (const wheel of wheels) batchParts(wheel, moving)
+  batchParts(bike, moving)
   bike.traverse((o) => {
     if (o.isMesh) o.receiveShadow = true
   })
@@ -201,15 +230,19 @@ export function bicycle(scene, part, ball, box, stick) {
     const dx = -sin(angle),
       dz = cos(angle)
     const limit = cam.aspect < 0.85 ? 4.9 : 4.38
+    const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
+    const slope = Math.tan(pitch)
     let r = limit
     for (let i = 0.48; i < limit; i += 0.21) {
-      if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.32 + 0.28 * i)) {
+      if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.11 + slope * i)) {
         r = Math.max(0.6, i - 0.3)
         break
       }
     }
-    const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
-    const rise = r * Math.tan(pitch) + Math.max(0, 3.6 - r) * 0.83
+    // Retract immediately against walls and ease out when the path clears.
+    if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
+    p.arm = r
+    const rise = r * slope + Math.max(0, 3.6 - r) * 0.83
     const X = p.x + dx * r,
       Z = p.z + dz * r
     cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)

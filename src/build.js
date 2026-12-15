@@ -1,3 +1,4 @@
+import { heartCourt } from './heartCourt'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
@@ -864,6 +865,7 @@ export function build(scene, data, terrain, points, wet) {
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)
   wells(decor,ground)
+  heartCourt(decor,ground)
   fountain(scene,decor)
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
