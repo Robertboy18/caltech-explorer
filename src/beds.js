@@ -111,6 +111,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h) {
+    if (entrance(x,z)) return
     if (x > 152 && x < 161 && z > -249 && z < -241) return
     if (x > -60 && x < -52 && Math.abs(z-361.5)<2.2) return
     if (westLawn(x, z)) return
@@ -217,6 +218,7 @@ export function borders(b, ground, data) {
           c = point(j, 1, top),
           A = point(j + 1, -1, top),
           C = point(j + 1, 1, top)
+        if (entrance(a[0],a[2])) continue
         if (a[0] > 152 && a[0] < 161 && a[2] > -249 && a[2] < -241) continue
         b.quad(a, c, C, A, '#c0b8a7')
         for (let side of [-1, 1])
@@ -230,4 +232,9 @@ export function borders(b, ground, data) {
       }
     }
   }
+}
+
+function entrance(x,z) {
+  return (x>140.6 && x<150.6 && z>-44.6 && z<-36.6) ||
+    (x>158 && x<166 && z>-12 && z<-3)
 }

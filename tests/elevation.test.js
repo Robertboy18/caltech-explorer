@@ -1,3 +1,4 @@
+import { obstruction } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
@@ -138,4 +139,18 @@ test('Spalding east steps rise to the automatic door and stop inside the vestibu
   expect(!!at(-161, 227.3)).toBe(false)
   expect(!!at(-162.2, 227.3)).toBe(true)
   expect(!!at(-161, 233)).toBe(true)
+})
+
+test('Browne porch, Jorgensen stairs and the walled walk remain accessible', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  for(let z=-11;z<=-4.5;z+=.25) expect(blocked(162.2,z)).toBe(false)
+  expect(blocked(162.2,-3)).toBe(true)
+  for(let z=-37;z>=-75;z-=.5) expect(blocked(151,z)).toBe(false)
+  for(const x of [149.94,152.14]) {
+    expect(blocked(x,-65)).toBe(true)
+    expect(blocked(x,-75)).toBe(false)
+  }
+  for(let x=151;x>142.7;x-=.1) expect(blocked(x,-39.35)).toBe(false)
+  for(let z=-39.35;z>=-43.5;z-=.1) expect(blocked(142.72,z)).toBe(false)
+  expect(walk(150,-39.35)-walk(142.72,-43)).toBeCloseTo(3.24,1)
 })

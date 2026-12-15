@@ -479,7 +479,8 @@ export function details(scene, b, ground, data, deck) {
     '#33322c',
     0.57,
   )
-  sign(176, -8.14, 3.54, 13, 'LEE F. BROWNE  DINING HALL', PI)
+  sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
+  sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
   sign(-132.65, -224.13, 3.47, 4.78, 'CAFÉ AT BROAD', 0.43, steel, ivory, 0.65)
   sign(
     8,

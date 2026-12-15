@@ -1,3 +1,4 @@
+import { labGrade } from './jorgensenEntry'
 import { entryGrade } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
@@ -123,6 +124,7 @@ export function terrainSampler({ relief, near }, data) {
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
+    h = labGrade(x,z,h)
     h = entryGrade(x,z,h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
@@ -145,6 +147,8 @@ export function groundMesh(ground) {
   xs.push(-142.6,-140.6)
   zs.push(-35.85,-35.75,-32.6,-32.5,401.9,405.1)
   xs.push(-58.1)
+  xs.push(141.1,141.2,144.24,144.34,150)
+  zs.push(-44.5,-44.4,-41.6,-41.5,-37.2,-37.1)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)

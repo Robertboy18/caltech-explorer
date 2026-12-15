@@ -229,6 +229,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
       const u = (k + 0.5) * w,
         door =
           j === 0 &&
+          !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
           (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
           n >= 4 &&
           ![

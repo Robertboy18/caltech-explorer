@@ -554,6 +554,9 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#browne-north':[156,-21,2.54,1.77,.12],
+    '#jorgensen-stairs':[152,-35,-.99,4,-.51],
+    '#lab-path':[151,-32,0,2.9,-.14],
     '#fleming-walk': [181, 101, 2.27, 1.77, .09],
     '#ricketts-walk': [253, 101, -2.27, 1.77, .09],
     '#annenberg-stairs': [158.6, -255, -2.94, 1.77, .26],

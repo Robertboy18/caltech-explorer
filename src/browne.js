@@ -1,0 +1,35 @@
+// North court, looking south. Match the west terrace at x=158.65.
+// Recess depth, glazing bays and transom height are photo estimates.
+export function browneNorth(b,o,ground) {
+  const stucco='#dcb699', bronze='#322c29', glass='#455457'
+  const y=ground(162.2,-4), h=o.base+o.h-y
+  const box=(x,v,z,w,H,d,c,pitch=0)=>b.box(x,y+v,z,w,H,d,c,0,0,pitch)
+  function block(l,r,front,back){
+    box((l+r)/2,(h-1)/2,(front+back)/2,r-l,h+1,back-front,stucco)
+    box((l+r)/2,h,front,r-l,.1,.12,'#bf957e')
+  }
+  block(158.65,160.5,-7.31,.75)
+  block(163.9,166,-7.31,-3.2)
+  block(185.99,194.26,-7.97,-4.4)
+  box(162.2,(h+4.4)/2,-5.25,3.4,h-4.4,4.12,stucco)
+  box(162.2,2.2,-3.23,3.42,4.5,.15,'#765949')
+  box(162.2,1.55,-3.4,3.14,3.1,.2,bronze)
+  box(162.2,3.83,-7.22,3.4,1.2,.2,bronze)
+  box(162.2,3.83,-7.34,3.14,.94,.05,'#b5ab8e')
+  for(const s of [-1,1]){
+    box(162.2+s*.73,1.49,-3.52,1.37,2.84,.06,glass)
+    box(162.2+s*.13,1.18,-3.62,.05,.59,.08,'#d3b47a')
+    box(162.2+s*1.65,1.62,-7.31,.11,3.24,.15,bronze)
+    const x=162.2+s*1.92
+    box(x,2,-7.43,.18,.65,.2,bronze)
+    box(x,2,-7.55,.14,.41,.1,'#ffe0a1')
+  }
+  box(176,2.25,-6.54,20,6.5,.32,stucco)
+  box(176,2.07,-6.79,18.55,4.14,.16,glass)
+  for(let i=0;i<=12;i++) box(166.76+i*1.54,2.07,-6.92,.085,4.14,.12,bronze)
+  for(const v of [.12,3.39,4.1]) box(176,v,-6.92,18.58,.11,.13,bronze)
+  box(176,4.42,-6.97,20,.56,.72,stucco)
+  box(176,4.74,-7.37,20,.13,.16,bronze)
+  box(176,5.96,-5.84,20.06,.16,4.02,'#944330',-.64)
+  for(let i=0;i<100;i++) box(166.1+i*.2,6.05,-5.9,.105,.07,4.03,'#b05b40',-.64)
+}

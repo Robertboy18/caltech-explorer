@@ -1,3 +1,4 @@
+import { browneNorth } from './browne'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
@@ -223,6 +224,7 @@ function structure(b, o, ground, glass) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
+  if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
   if (o.code === '027') pavilion(b,y)
@@ -235,10 +237,14 @@ function structure(b, o, ground, glass) {
       for(let j=-3;j<=3;j++)
         b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
   }
+  // The tiled north slope meets the flat roof behind the glazing.
+  const roofEdge = o.code === '052'
+    ? outline.map((pt,i)=> i===16 || i===17 ? [pt[0],-4.55] : pt)
+    : outline
   const rings = [outline, ...holes],
-    points = rings.flat()
+    points = [roofEdge, ...holes].flat()
   for (let tri of T.ShapeUtils.triangulateShape(
-    ...[outline, holes].map((s, i) =>
+    ...[roofEdge, holes].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
         : s.map((a) => new T.Vector2(...a)),
@@ -251,6 +257,7 @@ function structure(b, o, ground, glass) {
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      if (o.code === '052' && ring === p && i >= 14 && i < 24) return
       const tower = o.code === '016' && ring === p
       if (tower && i === 11) x = 152.73
       if (tower && (i === 9 || i === 10)) return
