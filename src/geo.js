@@ -33,6 +33,14 @@ export function bounds(p) {
   return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
 }
 export function occupied(bs, x, z, y = -Infinity) {
+  if (x>91 && x<101 && z>-296 && z<-275) {
+    const u=(x-76.74)*.99049+(z+288.66)*.13756
+    const v=(z+288.66)*.99049-(x-76.74)*.13756
+    if(u>16 && Math.abs(v)<8.24){
+      const link=bs.find(b=>b.code==='014' && y<b.base+5.52)
+      if(link) return link
+    }
+  }
   if (x > 54.05 && x < 58.3 && Math.abs(z + 282.2) < 0.21) {
     const gate = bs.find((b) => b.code === '014' && y < b.base + 2.6)
     if (gate) return gate

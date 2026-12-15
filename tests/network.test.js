@@ -210,20 +210,25 @@ test('the BBB stair descends to a sheltered landing and leaves the pond walk ope
   expect(blocked(-55.88,-35)).toBe(false)
 })
 
-test('Annenberg switchback climbs continuously to both single-door landings', () => {
-  let previous = walk(159.16,-243)
-  function visit(x,z) {
-    expect(!!obstruction(at,wet,walk,x,z,undefined,false),[x,z].join(',')).toBe(false)
-    expect(Math.abs(walk(x,z)-previous)).toBeLessThan(.23)
-    previous=walk(x,z)
+test('both Annenberg exterior stairs climb straight through the second landing', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z,undefined,false)
+  for (const [x,start,dir] of [[157.78,-241.43,1],[107.58,-219.57,-1]]) {
+    let previous = walk(x,start-dir)
+    for(let i=-9;i<=215;i++){
+      const z = start+dir*i*.1
+      expect(blocked(x,z),[x,z].join(',')).toBe(false)
+      const h = walk(x,z)
+      expect(Math.abs(h-previous)).toBeLessThan(.23)
+      if(i>=0) expect(h).toBeGreaterThanOrEqual(previous-.001)
+      previous=h
+    }
+    for (const [along,rise] of [[10.25,3.85],[21.5,7.7]]) {
+      for(const offset of [-.6,0,.6])
+        expect(walk(x,start+dir*(along+offset))).toBeCloseTo(walk(133,-217)+rise)
+    }
+    expect(blocked(x,start+dir*22.5)).toBe(true)
+    for(const side of [-1,1]) expect(blocked(x+side*1.15,start+dir*6)).toBe(true)
   }
-  for(let i=0;i<=104;i++) visit(159.16,-243+i*.1)
-  for(let i=0;i<=18;i++) visit(159.16-i*.1,-232.6)
-  expect(previous).toBeCloseTo(walk(133,-217)+3.85)
-  for(let i=0;i<=78;i++) visit(157.4,-232.6-i*.1)
-  expect(previous).toBeCloseTo(walk(133,-217)+7.7)
-  for (const [x,z] of [[158.28,-236],[160.04,-237],[157.4,-241.43],[156.52,-232.6]])
-    expect(obstruction(at,wet,walk,x,z,undefined,false)).toBeTruthy()
 })
 
 test('both porticos have usable space behind their new column lines', () => {
@@ -232,4 +237,9 @@ test('both porticos have usable space behind their new column lines', () => {
       expect(!!obstruction(at,wet,walk,x,106.2,undefined,false)).toBe(false)
     expect(obstruction(at,wet,walk,left+(right-left)/5,105.15,undefined,false)).toBeTruthy()
   }
+})
+
+test('Moore Walk dining hall joins the east residence at ground level', () => {
+  for(let x=94;x<=101;x+=.2) expect(at(x,-282)?.code).toBe('014')
+  expect(at(97,-275)).toBeUndefined()
 })

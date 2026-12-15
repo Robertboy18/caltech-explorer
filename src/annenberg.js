@@ -1,112 +1,149 @@
-// The east setback follows the mapped footprint. Flights, screens and
-// landings are estimated from the north elevation in the reference photo.
+// Surveyed ends of the two facades. Flight lengths, landings and projections
+// are estimated from the side and landing photographs.
 const wall = 156.53, east = 160.04, divider = (wall + east) / 2
-const nose = -241.43, turn = -233.7, rear = -231.6, upper = -239.55
-const steel = '#283237', beam = '#596165', wood = '#a06c44'
-const floors = ground => {
-  const base = ground(133, -217)
-  return [ground(159.16, nose), base + 3.85, base + 7.7]
+const nose = -241.43
+const sides = [
+  { face:wall, start:nose, dir:1, width:2.5, end:-216.85 },
+  { face:108.7, start:-219.57, dir:-1, width:2.24, end:-244.74 },
+]
+const run=9.25, landing=2, pitch=run+landing, steps=25
+const steel='#283237', beam='#596165', wood='#a06c44'
+const center = s => s.face + s.dir*s.width/2
+
+export function stairBay(x,z) {
+  return sides.some(s => Math.abs(x-center(s))<=s.width/2 &&
+    (z-s.start)*s.dir>=0 && (z-s.start)*s.dir<=2*pitch)
 }
 
-export function stairBay(x, z) {
-  return x >= wall && x <= east && z >= nose && z <= rear
+export function stairBarrier(x,z) {
+  if(x<105 || x>161 || z< -246 || z> -216) return false
+  return sides.some(s=>{
+    const along=(z-s.start)*s.dir, across=Math.abs(x-center(s))
+    return along>=-.1 && along<=2*pitch+.3 && across<s.width/2+.25 &&
+      (across>s.width/2-.29 || along>2*pitch-.25)
+  })
 }
 
-// Keep the two heights separated until the shared second-floor landing.
-export function stairBarrier(x, z) {
-  if (x < wall || x > east + .25 || z < nose - .25 || z > rear) return false
-  if (x > east - .2) return true
-  if (z > turn + .19) return false
-  return Math.abs(x-divider) < .2 || (x < divider && z < nose + .22)
+function flights(s,ground) {
+  const x=center(s), base=ground(133,-217)
+  return [0,1].map(i=>{
+    const z=s.start+s.dir*i*pitch
+    return {x,z,y:i ? base+3.85 : ground(x,z), Y:base+(i+1)*3.85,
+      mid:z+s.dir*run/2, door:z+s.dir*(run+landing/2)}
+  })
 }
 
-function flights(ground) {
-  const [start, middle, top] = floors(ground)
-  return [
-    [(east+divider)/2, nose, turn, start, middle],
-    [(wall+divider)/2, turn, upper, middle, top],
-  ]
+export function stairTreads(b,ground) {
+  for(const s of sides) for(const {x,z,y,Y,door} of flights(s,ground)){
+    for(let i=0;i<steps;i++)
+      b.tread(x,y+(Y-y)*(i+1)/steps-.055,z+s.dir*run*(i+.5)/steps,
+        s.width,.11,run/steps+.002,'#b5a797')
+    b.tread(x,Y-.1,door,s.width,.2,landing+.002,'#c3b6a5')
+  }
 }
 
-export function stairTreads(b, ground) {
-  const [, middle, top] = floors(ground)
-  const width = (east-wall)/2
-  for (const [x,z,Z,y,Y] of flights(ground)) {
-    for (let i=0; i<21; i++) {
-      const step = z + (Z-z)*(i+.5)/21
-      const h = y + (Y-y)*(i+1)/21
-      b.tread(x,h-.052,step,width,.104,Math.abs(Z-z)/21+.001,wood)
+// Each elevation uses the same tinted glass, steel grid and louver panels.
+// Coordinates are local to the facade, with positive depth facing outdoors.
+function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
+  const length=Math.hypot(dx,dz), n=Math.round(length/1.29), w=length/n
+  const angle=Math.atan2(-dz,dx), bottom=base+(3-levels)*3.85
+  function panel(batch,u,v,s,width,height,depth,color){
+    batch.box(x+(dx*u-dz*s)/length,v,z+(dz*u+dx*s)/length,width,height,depth,color,angle)
+  }
+  if(!open) panel(b,length/2,bottom+levels*1.925-.65,-.15,length,levels*3.85+1.3,.16,'#344d60')
+  for(let i=0;i<=n;i++){
+    panel(b,i*w,bottom+levels*1.925,0,.064,levels*3.85,.12,steel)
+    if(i===n) break
+    const u=(i+.5)*w
+    panel(glass,u,bottom+levels*1.925,0,w-.05,levels*3.85,.027,'#658ca5')
+    for(let j=0;j<levels;j++){
+      const y=bottom+(j+1)*3.85
+      if((i+j*3)%8===3) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#829f95')
+      if((i+2*j)%4===0)
+        for(let k=0;k<7;k++) panel(b,u,y-.18-k*.13,.046,w-.08,.055,.06,beam)
     }
   }
-  b.tread(divider,middle-.11,(turn+rear)/2,2*width,.22,rear-turn,beam)
-  b.tread((wall+divider)/2,top-.11,(upper+nose)/2,width,.22,upper-nose,beam)
+  for(let j=0;j<=levels;j++){
+    const y=bottom+j*3.85
+    panel(b,length/2,y,0,length,.075,.13,steel)
+    if(j) panel(b,length/2,y-1.1,0,length,.054,.09,steel)
+  }
+  for(const u of doors){
+    panel(b,u,base+1.4,.11,2.6,2.8,.14,steel)
+    for(const s of [-1,1]){
+      panel(b,u+s*.62,base+1.35,.21,1.15,2.57,.07,'#527483')
+      panel(b,u+s*.14,base+1.15,.29,.05,.62,.08,'#cbc5ba')
+    }
+    panel(b,u,base+2.98,.78,3.4,.16,1.68,beam)
+  }
 }
 
-export function stairTower(b, glass, ground) {
-  const [, middle, top] = floors(ground), roof = top+3.85
-  const box = (...args) => b.box(...args)
-  box(wall-.08,roof-6.5,(nose+rear)/2,.16,13,rear-nose,'#a49b88')
-  box(divider,roof-6.5,rear,east-wall,13,.16,'#877f70')
-  for (const [x,z,Z,y,Y] of flights(ground)) {
-    const angle = -Math.atan((Y-y)/(Z-z)), length = Math.hypot(Y-y,Z-z)
-    for (const s of [-1,1]) {
-      const u=x+s*.804
-      for (const [offset,size] of [[-.14,.19],[.56,.034],[1.08,.065]])
-        box(u,(y+Y)/2+offset,(z+Z)/2,.07,size,length,steel,0,0,angle)
-      for(let i=0;i<=21;i++){
-        const t=i/21
-        box(u,y+(Y-y)*t+.5,z+(Z-z)*t,.034,1.16,.034,beam)
+function stairSide(b,glass,s,ground) {
+  const base=ground(133,-217), roof=base+11.55
+  const {face,start,dir,width,end}=s
+  const box=(u,v,z,w,h,d,c,a=0)=>b.box(face+dir*u,v,z,w,h,d,c,0,0,a)
+  // Recess the curtain wall behind the open stairs.
+  const span=Math.abs(end-start)
+  curtain(b,glass,base,face,end,0,start-end)
+  const outer=dir>0?3.51:2.82
+  const tail=start+dir*2*pitch
+  box(outer/2,base+4.8,(tail+end)/2,outer,13.5,span-2*pitch,steel)
+  curtain(b,glass,base,face+dir*outer,end,0,tail-end)
+  curtain(b,glass,base,face+dir*outer,tail,-dir*outer,0)
+  for(const {z,y,Y,mid,door} of flights(s,ground)){
+    const angle=-dir*Math.atan2(Y-y,run), length=Math.hypot(run,Y-y)
+    for(const u of [.09,width-.09]){
+      box(u,(y+Y)/2-.16,mid,.14,.28,length,steel,angle)
+      box(u,(y+Y)/2+1.12,mid,.08,.07,length,steel,angle)
+      if(u>1){
+        box(u,(y+Y)/2+.43,mid,.09,1.21,length,beam,angle)
+        box(u,Y+.39,door,.12,1.35,landing,beam)
+        box(u,Y+1.1,door,.08,.07,landing,steel)
       }
+      for(let i=0;i<=steps;i++)
+        box(u,y+(Y-y)*i/steps+.52,z+dir*i*run/steps,.04,1.19,.04,steel)
     }
+    box(width/2,Y-.27,door,width,.24,landing,steel)
+    box(.07,Y+1.29,door,.09,2.58,1.32,steel)
+    box(.13,Y+1.3,door,.04,2.4,1.15,'#648695')
+    box(.18,Y+1.08,door+.43,.06,.68,.045,'#d1bf92')
+    box(width/2,Y+2.89,door,width,.2,landing,beam)
+    box(width/2,Y+2.77,door,.45,.035,.84,'#ffebc0')
+    for(const dz of [-.94,.94])
+      box(width-.08,Y/2+base/2,door+dz,.15,Y-base+.55,.15,steel)
   }
-  // Single doors face the landings, recessed behind projecting steel headers.
-  for(const [y,z] of [[middle,-232.65],[top,-240.48]]){
-    box(wall+.025,y+1.3,z,.09,2.6,1.32,steel)
-    box(wall+.084,y+1.31,z,.04,2.42,1.15,'#527483')
-    box(wall+.13,y+1.08,z+.43,.06,.68,.045,'#d1bf92')
-    box(wall+.85,y+2.84,z,1.77,.17,1.86,beam)
-    box(wall+.77,y+2.74,z,.42,.035,.82,'#ffebc0')
+  // Cantilever above the foot of each run, shallower on the west.
+  const depth=dir>0?4.4:2.3
+  box(outer/2,base+3.72,start+dir*depth/2,outer,.26,depth,beam)
+  box(outer/2,roof-.1,start+dir*depth/2,outer,.2,depth,steel)
+  for(const dz of [0,depth])
+    box(outer-.08,base+5.57,start+dir*dz,.16,11.96,.16,steel)
+  if(dir<0){
+    curtain(b,glass,base,face-outer,start,outer,0,2,true)
+    curtain(b,glass,base,face-outer,start-depth,0,depth,2,true)
   }
-  for(const z of [nose,turn,rear]){
-    box(east-.08,roof-6.25,z,.15,12.5,.15,steel)
-    box(divider,roof-.22,z,east-wall,.31,.16,beam)
-  }
-  for(const [z,y] of [[turn,middle],[rear,middle],[upper,top],[nose,top]]){
-    const span=y===top?divider-wall:east-wall
-    box(wall+span/2,y-.24,z,span,.27,.12,steel)
-  }
-  box((wall+divider)/2,top+.54,nose,divider-wall,1.08,.08,beam)
-  // Wood soffit and exposed ribs under the glass cantilever.
-  box(divider,roof-.1,-237.32,3.55,.2,11.46,steel)
-  for(let i=0;i<22;i++)
-    box(divider,roof-.24,-242.86+i*.52,3.5,.11,.2,wood)
+}
+
+export function stairTower(b,glass,ground) {
+  const middle=ground(133,-217)+3.85, top=middle+3.85, roof=top+3.85
+  const box=(...args)=>b.box(...args)
+  for(const s of sides) stairSide(b,glass,s,ground)
+  box(divider,roof-.1,-242.24,3.55,.2,1.68,steel)
   box(158.29,middle-.19,-242.24,3.55,.22,1.68,beam)
   for(let i=0;i<18;i++) box(156.65+i*.19,middle-.33,-242.24,.13,.08,1.68,wood)
-  const screen = (start,end,n,north) => {
-    for(let i=0;i<=n;i++){
-      const u=start+(end-start)*i/n
-      const panel=(batch,v,y,w,h,d,color) => north
-        ? batch.box(v,y,-243.05,w,h,d,color)
-        : batch.box(east,y,v,d,h,w,color)
-      panel(b,u,(middle+roof)/2,.063,roof-middle,.12,steel)
-      if(i===n) break
-      const w=(end-start)/n, center=u+w/2
-      panel(glass,center,(middle+roof)/2,w-.05,roof-middle,.027,'#658ca5')
-      for(const y of [middle,top,roof,roof-1.1])
-        panel(b,center,y,w,.075,.13,steel)
-      if(i%4===0) panel(b,center,roof-.59,w-.07,1,.08,'#354b5d')
-    }
-  }
+  const base=middle-3.85
+  curtain(b,glass,base,152.73,-243.05,-15.52,0,3,false,[9.4])
+  curtain(b,glass,base,137.21,-243.05,0,-1.69)
+  curtain(b,glass,base,137.21,-244.74,-31.35,0,3,false,[20.6])
+  curtain(b,glass,base,108.7,-216.82,51.37,0,3,false,[25.6])
+  curtain(b,glass,base,108.7,-219.57,0,2.75)
+  curtain(b,glass,base,east,-243.05,152.73-east,0,2,true)
+  curtain(b,glass,base,east,nose+4.4,0,-243.05-nose-4.4,2,true)
   // Glazed bays over the ground-floor double doors.
   box(154.63,middle-2.15,-242.95,3.8,4.3,.15,steel)
   box(154.63,(middle+roof)/2,-242.68,3.8,roof-middle,.12,'#415c6b')
   box(154.63,roof-.09,-242.25,3.8,.18,1.63,steel)
   box(154.63,middle-.15,-242.95,3.8,.3,1.12,beam)
-  screen(152.73,east,6,true)
-  screen(-243.05,rear,8,false)
-  // Column at the mouth of the stair and a screened return under the upper flight.
-  box(divider,middle-2.1,nose,.15,4.15,.15,'#c1bdb0')
-  for(let i=0;i<10;i++) box(wall+.09+i*.166,middle-2.1,nose,.115,4.16,.13,beam)
   box(156.46,middle-2.14,-243.04,.18,4.1,.18,'#c1bdb0')
   box(154.53,middle-2.04,-243.08,3.53,3.78,.18,steel)
   for(const s of [-1,1]){

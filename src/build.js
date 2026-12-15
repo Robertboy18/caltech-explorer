@@ -240,7 +240,12 @@ function structure(b, o, ground, glass) {
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code === '052'
     ? outline.map((pt,i)=> i===16 || i===17 ? [pt[0],-4.55] : pt)
-    : outline
+    : o.code === '016'
+      ? [[105.88,-244.74],[105.88,-242.07],[108.7,-242.07],[108.7,-221.87],
+         [105.88,-221.87],[105.88,-219.57],[108.7,-219.57],[108.7,-216.82],
+         [160.04,-216.82],[160.04,-218.93],[156.53,-218.93],[156.53,-237.03],
+         [160.04,-237.03],[160.04,-243.05],[137.21,-243.05],[137.21,-244.74]]
+      : outline
   const rings = [outline, ...holes],
     points = [roofEdge, ...holes].flat()
   for (let tri of T.ShapeUtils.triangulateShape(
@@ -258,10 +263,8 @@ function structure(b, o, ground, glass) {
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
       if (o.code === '052' && ring === p && i >= 14 && i < 24) return
-      const tower = o.code === '016' && ring === p
-      if (tower && i === 11) x = 152.73
-      if (tower && (i === 9 || i === 10)) return
-      const [X, Z] = tower && i === 8 ? [160.04,-231.6] : ring[(i + 1) % ring.length],
+      if (o.code === '016') return
+      const [X, Z] = ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
       const a = (X - x) / len,

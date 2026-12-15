@@ -170,6 +170,21 @@ export function bechtel(b, glass, o, ground) {
     for (let i = -9; i <= 9; i++)
       side.box(i, 4.63, 2.44, 0.049, 1.52, 0.081, graphite)
   }
+  // Continue the pavilion to the east wing on Moore Walk. The last bay
+  // overlaps the residence to close the angled joint.
+  box(22,4.68,0,7.1,1.48,17.8,steel)
+  box(22,5.44,0,7.1,.16,17.72,cap)
+  box(22,3.89,0,7.1,.15,17.8,wood)
+  box(22,-.36,0,7.1,.8,17.8,concrete)
+  for(const side of [-1,1]){
+    box(22,1.93,side*8.16,7.1,3.86,.14,'#456473')
+    box(22,3,side*8.26,7.1,.085,.12,graphite)
+    for(let i=0;i<=7;i++){
+      box(18.5+i,4.7,side*8.93,.055,1.45,.09,graphite)
+      box(18.5+i,1.94,side*8.26,.075,3.88,.13,graphite)
+    }
+    for(const u of [18.62,24.73]) box(u,1.94,side*8.38,.34,3.88,.51,wood)
+  }
   for (const u of [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5]) {
     box(u, 3.65, 0, 0.31, 0.52, 14.8, oak)
     box(u + 0.19, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
