@@ -199,7 +199,14 @@ test('Broad keeps café floor area and opens a straight lane past smaller storag
   for(let x=-163;x<-128;x+=.25)
     for(const z of [-238.5,-237.4,-236.3]) expect(occupied(site,x,z)).toBeFalsy()
   expect(occupied(site,-138,-232)).toBeFalsy()
-  for(const x of [-145,-132]) expect(occupied(site,x,-232)?.code).toBe('096C')
+  expect(occupied(site,-132,-232)).toBeFalsy()
+  for(const x of [-145,-147]) expect(occupied(site,x,-232)?.code).toBe('096C')
+  const front=site.find(o=>o.code==='096C' && !o.storage).p.slice(4)
+  const radius=9.52
+  for(const [x,z] of front)
+    expect(Math.hypot(x+137.32,z+230.5+radius)).toBeCloseTo(radius,5)
+  // The chord of a sixth-circle arc equals the radius.
+  expect(Math.hypot(front.at(-1)[0]-front[0][0],front.at(-1)[1]-front[0][1])).toBeCloseTo(radius,5)
 })
 
 test('Gates–Thomas leaves a clear walk beside the library fence',()=>{
