@@ -111,6 +111,8 @@ export function terrainSampler({ relief, near }, data) {
       )
     if(x>27 && x<42 && Math.abs(z-39.27)<9)
       h=blend(h,-.93,T.MathUtils.smoothstep(Math.min(x-27,42-x,9-Math.abs(z-39.27)),0,3))
+    if (x > 68 && x < 107 && z > -184 && z < -141)
+      h = blend(h,.98,T.MathUtils.smoothstep(Math.min(x-68,107-x,z+184,-141-z),0,5))
     h=libraryGrade(x,z,h)
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.

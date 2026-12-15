@@ -1,3 +1,5 @@
+import { paintKey } from './halfCourt'
+import { watsonPaving } from './watson'
 import { heartPaving } from './heartCourt'
 import { northFieldMarks, diamond, track, pitchDetails, wilson } from './athletics'
 import { pitches } from './fields'
@@ -215,6 +217,8 @@ export function parkCars(scene, Batch, grid) {
     scene.add(decal)
   }
   for (const [l, t, r, b] of [
+    [193, 32, 207, 46],
+    [70, -185, 108, -143],
     [-166, -24, -152, -10],
     [-260, 180, -228, 549],
     [-188, 394, -168, 412],
@@ -224,12 +228,14 @@ export function parkCars(scene, Batch, grid) {
     const canvas = document.createElement('canvas'),
       w = r - l + 4,
       d = b - t + 4
-    const scale = t === -24 ? 28 : t === 180 ? 5 : t === 394 ? 24 : 9
+    const scale = t === -24 || t === 32 ? 28 : t === 180 ? 5 : t === 394 ? 24 : 9
     canvas.width = w * scale
     canvas.height = d * scale
     const c = canvas.getContext('2d')
     c.scale(scale, scale)
     c.translate(2 - l, 2 - t)
+    if (t === 32) paintKey(c)
+    if (t === -185) watsonPaving(c)
     if (t === -24) heartPaving(c)
     if (t === 180) wilson(c)
     if (t === 394) {

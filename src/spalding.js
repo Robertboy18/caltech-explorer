@@ -1,3 +1,4 @@
+import { table } from './commons'
 import * as T from 'three'
 
 // The inset is the public vestibule. The inner wall remains solid.
@@ -58,5 +59,22 @@ export function slidingDoors(scene,ground){
     open=next
     for(const {leaf,side} of leaves) leaf.position.z=227.3+side*(.53+open*1.04)
     return true
+  }
+}
+
+
+// Five pale umbrellas on the paved east terrace, clear of the sliding doors.
+const terrace = [[-156,234.7],[-153.1,235.8],[-150.25,237.4],[-155.4,238.65],[-152.55,239.65]]
+export function terraceSeat(x,z,h,pad) {
+  return x > -159 && x < -148 && z > 232 && z < 242 && h < 2.8 &&
+    terrace.some(([u,v]) => (x-u)**2+(z-v)**2 < (1.17+pad)**2)
+}
+export function spaldingTerrace(b,ground) {
+  const fabric = new T.ConeGeometry(1.39,.4,10)
+  for (const [x,z] of terrace) {
+    const y=ground(x,z)
+    table(b,x,y,z)
+    b.cyl(x,y+1.34,z,.037,2.68,'#44423d')
+    b.shape(fabric,x,y+2.45,z,1,1,1,'#fff6df')
   }
 }

@@ -188,3 +188,17 @@ test('Annenberg southwest porch is open below the upper floors and south steps l
     expect(Math.abs(walk(134.3,z)-walk(134.3,z-.1))).toBeLessThan(.24)
   }
 })
+
+test('Watson opens to the terrace while walls, basin and seating stay solid', () => {
+  expect(at(89.5, -165.1)).toBeUndefined()
+  expect(wet(89.5, -165.1)).toBe(true)
+  expect(at(100, -184)?.code).toBe('095')
+  for (const bike of [false, true]) {
+    const blocked = (x, z) => !!obstruction(at, wet, walk, x, z, undefined, bike)
+    expect(blocked(89.5, -165.1)).toBe(true)
+    expect(blocked(79.8, -161.4)).toBe(true)
+    expect(blocked(86, -156)).toBe(false)
+    expect(blocked(194.25, 39.05)).toBe(true)
+    expect(blocked(200, 39.05)).toBe(false)
+  }
+})

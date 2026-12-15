@@ -1,3 +1,4 @@
+import { openWatson } from '../src/watson'
 import { walk } from './terrainFixture'
 import { phase } from '../src/streets'
 import { test, expect } from 'vitest'
@@ -19,6 +20,7 @@ const buildings = d.buildings.map((b) => ({
   top: b.h,
   base: 0,
 }))
+for (const b of buildings) if (b.code === "095") openWatson(b)
 const entries = directory(points, buildings, wet)
 const at = buildingIndex(buildings)
 
@@ -82,6 +84,8 @@ for (const bike of [true, false])
       for (const { x, z } of courts)
         for (const side of [-1, 1])
           check(x, z + side * 8, 'court ' + x + ' ' + z + ' side ' + side)
+      check(86, -156, 'Watson pool terrace')
+      check(203, 39, 'Page half-court')
       expect(missing).toEqual([])
     },
     60000,

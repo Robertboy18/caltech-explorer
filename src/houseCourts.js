@@ -1,3 +1,4 @@
+import { halfCourt } from './halfCourt'
 // Mapped North House wall ends. Rises, gate heights and canopy depth are
 // estimated from the annotated views. North is decreasing z.
 const stone='#d9cbb7', iron='#202123'
@@ -11,6 +12,7 @@ const rails=[
 const fences=[[160.73,25,160.73,38.7],[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
 export function courtObstruction(x,z,height,pad){
   if(x<159||x>261||z<24||z>72) return false
+  if(height<4.1 && Math.abs(x-194.25)<.12+pad && Math.abs(z-39.05)<.12+pad)return true
   if(height<3.55 && fences.some(([a,c,u,v])=>
     x>=Math.min(a,u)-pad && x<=Math.max(a,u)+pad &&
     z>=Math.min(c,v)-pad && z<=Math.max(c,v)+pad)) return true
@@ -41,6 +43,7 @@ export function houseSteps(b) {
   }
 }
 export function houseCourts(b,ground){
+  halfCourt(b,ground)
   const y=ground(160.73,32)
   b.box(160.73,y+1.34,30.64,.36,3.4,11.32,'#dac39f')
   b.box(160.73,y+3.06,30.64,.49,.16,11.32,stone)

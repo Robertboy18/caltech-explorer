@@ -25,7 +25,7 @@ function sculpture(b, y) {
   }
 }
 
-function spray(scene, y) {
+export function spray(scene, y, x = -22, z = 92, scale = 1) {
   // Bake a single spray pose. No particle clock or per-frame uploads.
   const drops = []
   for (let i = 0; i < 920; i++) {
@@ -40,7 +40,8 @@ function spray(scene, y) {
   const points = new T.Points(geo, new T.PointsMaterial({
     color: '#d9f1ff', size: .047, transparent: true, opacity: .62, depthWrite: false,
   }))
-  points.position.set(-22, y, 92)
+  points.position.set(x, y, z)
+  points.scale.setScalar(scale)
   scene.add(points)
 }
 

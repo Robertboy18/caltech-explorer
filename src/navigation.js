@@ -1,3 +1,5 @@
+import { terraceSeat } from './spalding'
+import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
 import { libraryRail } from './libraryWalk'
 import { averyBarrier } from './avery'
@@ -23,6 +25,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    terraceSeat(x,z,height,bike ? .52 : .22) ||
+    watsonObstacle(x,z,height,bike ? .52 : .22) ||
     courtPost(x,z,height,bike?.52:.22) ||
     (height<.6 && Math.hypot(x+154,z+229)<(bike?3.2:2.88)) ||
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?.55:.23))) ||

@@ -12,3 +12,10 @@ test('the Spalding pair slides apart on approach and closes on departure', () =>
   for (let i = 0; i < 10; i++) update({ x: -151, z: 227.3 }, .1)
   expect(separation()).toBeCloseTo(1.06)
 })
+
+test('Spalding seating keeps the entrance approach clear', async () => {
+  const { terraceSeat } = await import('../src/spalding')
+  expect(terraceSeat(-156, 234.7, 0, .52)).toBe(true)
+  for (let x = -160; x < -142; x += .25)
+    expect(terraceSeat(x, 227.3, 0, .52)).toBe(false)
+})

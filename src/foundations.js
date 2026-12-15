@@ -1,9 +1,11 @@
+import { openWatson } from './watson'
 import { openAvery } from './avery'
 import { catsNumber, rooms as recRooms } from './housing'
 import { bounds } from './geo'
 
 // Use the entrance datum for buildings that straddle two grades.
 export function placeBuilding(o, ground) {
+  if (o.code === "095") openWatson(o)
   if (o.code === '006') {
     o.p = [...o.p.slice(0,9), [-160.2,229.4], [-162,229.4], [-162,225.2],
       [-160.2,225.2], [-160.2,222.63]]

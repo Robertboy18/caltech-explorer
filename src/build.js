@@ -1,3 +1,5 @@
+import { spaldingTerrace } from './spalding'
+import { watson, watsonTrees } from './watson'
 import { heartCourt } from './heartCourt'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
@@ -762,6 +764,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
   for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
     trees.push([x, z, 3, 7.7])
+  for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
   for(const [x,z] of treeWells) {
     trees.push([x,z,3,7.4+Math.sin(x)])
     disk(x,z,2,'#27342145')
@@ -867,6 +870,8 @@ export function build(scene, data, terrain, points, wet) {
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)
+  watson(scene,decor,ground)
+  spaldingTerrace(decor,ground)
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), mat))

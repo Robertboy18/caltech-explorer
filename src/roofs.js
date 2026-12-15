@@ -76,8 +76,8 @@ const runs = {
   ],
   '093': [[58, -236, 41, 4]],
   '095': [
-    [96, -182, 19, 5],
-    [91, -146, 24, 5],
+    [96, -187, 19, 5],
+    [104, -143, 18, 4],
   ],
   '096': [
     [-191, -224, 31, 5],
@@ -96,12 +96,51 @@ export function equipment(b, o) {
     h,
   } = o
   const y = base + h
-  if (code === '066' || code === '001' || code === '003' || o.cat) return
+  // Low racks on South Mudd and Keith Spalding, leaving the vents clear.
+  // Centres and row lengths estimated from Esri World Imagery.
+  if (code === '021' || code === '006') {
+    const banks =
+      code === '021'
+        ? [
+            [-195, 179, 42, 2],
+            [-210, 174, 12, 4],
+            [-179, 171, 9, 3],
+            [-188, 168, 9, 3],
+          ]
+        : [
+            [-210, 226, 8, 5],
+            [-206, 242, 17, 4],
+            [-191, 228, 15, 5],
+            [-195, 234, 24, 4],
+            [-192, 238, 10, 2],
+            [-172, 242, 16, 4],
+            [-166, 233, 6, 12],
+            [-162.7, 226, 3, 4],
+          ]
+    for (const [x, z, w, n] of banks) {
+      for (let j = 0; j < n; j++) {
+        const v = z + (j - (n - 1) / 2) * 1.13
+        for (let a = x - w / 2 + 0.84; a < x + w / 2 - 0.76; a += 1.68) {
+          if (
+            ![-0.85, 0.85].every((dx) =>
+              [-0.57, 0.57].every((dz) => occupied([o], a + dx, v + dz)),
+            )
+          )
+            continue
+          b.box(a, y + 0.23, v, 1.68, 0.09, 1.1, '#b7bdb9')
+          b.box(a, y + 0.35, v, 1.61, 0.055, 1.04, '#384b57', 0, 0, 0.12)
+        }
+      }
+    }
+    if (code === '006') return
+  }
+  if (code === '001' || code === '003' || o.cat) return
   // Wilson structures carry elevated photovoltaic arrays. Leave out the
   // ramp opening and the south end of Structure 2 as seen from above.
-  if (code === '123' || code === '124') {
+  if (code === '123' || code === '124' || code === '066') {
     for (let x = l + (code === '123' ? 5.1 : 2.2); x < r - 1.8; x += 3.38) {
       for (let z = t + 2.6; z < d - (code === '124' ? 11 : 2.5); z += 4.91) {
+        if (code === '066' && x < 257 && (z < -231 || z > -162)) continue
         if (code === '124' && x < -286 && z > -108 && z < -68) continue
         b.box(x, y + 2.87, z, 3.31, 0.124, 4.8, '#293e52', 0, 0, 0.052)
         b.box(x, y + 2.75, z + 2.4, 3.38, 0.124, 0.055, duct)

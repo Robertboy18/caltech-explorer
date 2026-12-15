@@ -220,7 +220,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     const v = j * fh,
       top = j === floors - 1
     if (strip || style === 'broad') {
-      stripe(v + 0.48, 0.9, style === 'ledge' ? 1.74 : 0.44, wall)
+      if (j || style !== 'ledge') stripe(v + 0.48, 0.9, style === 'ledge' ? 1.74 : 0.44, wall)
       stripe(v + 0.92, 0.13, 0.41, trim)
       if (style === 'ledge') stripe(v + fh - 0.21, 0.3, 1.86, trim)
     }
@@ -245,6 +245,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '089',
             '099',
           ].includes(o.code)
+      // A continuous ground-floor ledge would cover the bottom of the doors.
+      if (!j && style === 'ledge' && !door)
+        box(u, .48, w, .9, .783, 1.74, wall)
       // Small high windows on Venerable's service elevation.
       if (o.code==='055' && Math.abs(pos(u,0,0)[2]-10.9)<.08) {
         if(j && k%3===1) {
