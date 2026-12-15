@@ -1,3 +1,5 @@
+import { hallArcades, hallBarrier } from './hallArcades'
+
 // South end of Beckman Mall. Keep the two side walks and pool axis open.
 // Bay spacing is estimated from the gap between the surveyed footprints.
 const center = -32.5,
@@ -15,6 +17,7 @@ export function mallGrade(x, z, h) {
 }
 
 export function mallBarrier(x, z, height, pad) {
+  if (hallBarrier(x, z, height, pad)) return true
   if (
     Math.abs(z - z0) > 1.32 + pad ||
     Math.abs(x - center) > 14.35 + pad ||
@@ -29,6 +32,7 @@ export function mallBarrier(x, z, height, pad) {
 }
 
 export function mallArcade(b) {
+  hallArcades(b)
   const stone = '#e6d5b9',
     trim = '#c7ae8c',
     cap = '#f5e7d1'
@@ -88,6 +92,8 @@ export function mallArcade(b) {
   }
   for (let i = -3.5; i <= 3.5; i++)
     box(i * pitch, 3.75, 0, 0.65, 1.96, 2.3, stone)
+  for (let i = -13; i <= 13; i++)
+    box(i * pitch / 4, 4.29, 0, .17, .24, 2.32, '#50311f')
   box(0, 4.77, 0, 28.6, 0.18, 2.66, trim)
   box(0, 5, 0, 28.6, 0.31, 2.32, stone)
   box(0, 5.2, 0, 28.7, 0.16, 2.64, cap)

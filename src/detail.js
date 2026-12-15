@@ -49,7 +49,21 @@ export function soil(map) {
    bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
    bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
    bool brick=(olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
-   if(brick){
+   bool labs=campus.x>=-212.2 && (
+     (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
+     (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
+   bool hall=(campus.x>-104.53 && campus.x<3.25 && campus.y>123.75 && campus.y<127.7) ||
+     (campus.x>-103.55 && campus.x<-46.6 && campus.y>55.4 && campus.y<59.3) ||
+     (campus.x>-18.4 && campus.x<5.8 && campus.y>56.2 && campus.y<60.1) ||
+     (abs(campus.x+32.5)<14.4 && abs(campus.y-55.)<1.2);
+   bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
+   if(labs || hall || mudd){
+     vec2 paver=metres/.305;
+     float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
+     base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));
+     pavement=0.;
+     lawnMask=0.;
+   }else if(brick){
      vec2 cell=(orange?metres.yx:metres)/vec2(.225,.1125);
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;

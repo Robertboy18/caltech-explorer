@@ -1,3 +1,6 @@
+import { pondBridges } from './pondBridges'
+import { waterForms } from './waterForms'
+import { lawnGrade } from './westLawn'
 import { plazaGrade, lilyGrade } from './plazas'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
@@ -108,6 +111,7 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
+    h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
@@ -139,6 +143,7 @@ export function groundMesh(ground) {
   return g
 }
 export function pools(scene, b, ground, data) {
+  waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
   const reflections = []
   let reflecting = false
@@ -185,6 +190,10 @@ export function pools(scene, b, ground, data) {
             vec2 tile=floor(plane*8.);
             if(abs(mod(tile.x+abs(tile.y+1330.),16.)-8.)<2. && abs(plane.y+166.3)>1.6)
               deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
+          }
+          if(plane.y>84. && plane.x>-31. && plane.x<-11.){
+            deep=vec3(.034,.056,.049);
+            ripple=cos(jet*34.)*exp(-abs(jet-2.7)*2.3);
           }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
           vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
@@ -241,6 +250,7 @@ export function pools(scene, b, ground, data) {
   if (ring) {
     surface(pondGeometry(ring), 9, -0.52, 94, true)
     rockGarden(b, ring, ground)
+    pondBridges(b)
   }
   for (let z of [84.29, 100.2])
     b.box(-39, level + 0.03, z, 54, 0.18, 0.37, '#b5a590')

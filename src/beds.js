@@ -1,3 +1,4 @@
+import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
 import * as T from 'three'
@@ -110,6 +111,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h) {
+    if (westLawn(x, z)) return
+    if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z)) return
     if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
     if (paved(x,z,.18)) return
@@ -194,6 +197,7 @@ export function borders(b, ground, data) {
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]
+      if (westLawn(x, z) || westLawn(X, Z)) continue
       if (southLawn(x, z) || southLawn(X, Z)) continue
       if (courtPlanting(x,z) || courtPlanting(X,Z)) continue
       const w = Math.hypot(X - x, Z - z),

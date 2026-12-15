@@ -160,3 +160,26 @@ test('the arcade connects both vestibules without opening the houses behind them
     expect(at(x, 107, 5)).toBeDefined()
   }
 })
+
+test('covered walks around Caltech Hall keep the main axes open', () => {
+  for (const [left, right, z] of [[-102.5, -47, 57.7], [-18, 4, 58.4], [-103.5, 2, 124.95]])
+    for (let x = left; x < right; x += .25)
+      expect(!!obstruction(at, wet, walk, x, z, undefined, false), [x,z].join(",")).toBe(false)
+  for (let z = 122; z < 129; z += .2)
+    expect(!!obstruction(at, wet, walk, -32.5, z, undefined, true)).toBe(false)
+  expect(obstruction(at, wet, walk, -47.8, 123.9, undefined, false)).toBeTruthy()
+  expect(obstruction(at, wet, walk, -12, 91.75, undefined, false)).toBeTruthy()
+})
+
+test('both Turtle Pond decks carry walkers and bikes over the channels',()=>{
+  for(const [x,z,X,Z] of [[-2.5,82,-1.06,87.82],[12.5,89,16.63,94.67]]){
+    let previous=walk(x,z)
+    for(let i=0;i<=40;i++){
+      const u=x+(X-x)*i/40,v=z+(Z-z)*i/40
+      for(const bike of [false,true]) expect(!!obstruction(at,wet,walk,u,v,undefined,bike)).toBe(false)
+      expect(Math.abs(walk(u,v)-previous)).toBeLessThan(.06)
+      previous=walk(u,v)
+    }
+    expect(walk((x+X)/2,(z+Z)/2)).toBeGreaterThan((walk(x,z)+walk(X,Z))/2+.3)
+  }
+})

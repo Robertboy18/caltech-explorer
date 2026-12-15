@@ -93,8 +93,8 @@ export function labFront(b, o, len, plane, box, pos) {
         plane(u+side*.41-.31,1,.62,1.59,-depth+.15,'#263c41')
       box(u,2.92,2.13,.19,-depth+.14,.39,cream)
     } else window(u,.81,1.25,1.93,-depth)
-    box(u,4.1,.4,.18,-1.97,.4,'#624c36')
-    box(u,3.94,.25,.22,-1.97,.25,'#ffebbc')
+    for (let j = 0; j < 4; j++)
+      box(x + (j + .5) * pitch / 4, ceiling - .13, .18, .29, -2.1, 2.93, '#50311f')
     window(u,5.27,1.18,2.15,0)
     box(u,7.72,.32,.38,.11,.16,cream)
     if (i<3 || i>=n-3) {

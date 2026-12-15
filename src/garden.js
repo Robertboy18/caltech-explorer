@@ -1,3 +1,4 @@
+import { pondDeck } from './pondBridges.js'
 import * as T from 'three'
 import { inside } from './geo'
 import { grasses } from './commons'
@@ -84,6 +85,7 @@ export function rockGarden(b, ring, ground) {
         v = z + ((Z - z) * a) / len
       const r = 0.32 + rand() ** 2 * 0.75,
         h = pondLevel(u)
+      if (pondDeck(u,v,Math.max(1.05,r*1.17)) !== undefined) continue
       b.shape(
         shapes[Math.floor(rand() * 7)],
         u,

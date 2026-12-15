@@ -205,7 +205,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   }
   if (len < 2.3) return true
   // Fleming's only arches are the open bays built by southFront.
-  const arches = o.code !== '057' && /arcade|cloister|institute|avery/.test(style),
+  const arches = !['057', '034', '023'].includes(o.code) && /arcade|cloister|institute|avery/.test(style),
     classical = /portal|stone|classical|institute/.test(style)
   const strip = /strip|ledge|ribs|terrace/.test(style)
   const house = /cottage|timber|dorm|balcony|portalhouse/.test(style)

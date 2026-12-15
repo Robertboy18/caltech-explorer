@@ -62,7 +62,7 @@ test('sample every path at half metre intervals and check stair contact', () => 
   expect(n).toBeGreaterThan(93000)
 })
 test('mapped steps support the rider and leave a clear centre between rails', () => {
-  expect(count).toBe(24)
+  expect(count).toBe(25)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)
@@ -107,4 +107,16 @@ test('road, driveway and footpath polygon edges stay on continuous terrain', () 
       }
   }
   expect(total).toBeGreaterThan(700)
+})
+
+test('Broad walk has shallow steps, a landing and a steeper upper flight', () => {
+  const flights = steps.landings.filter(f => Math.abs(f.z + 206.6) < .1 && f.x < -200)
+  expect(flights).toHaveLength(2)
+  const height = x => walk(x, -206.6)
+  expect(height(-205) - height(-206)).toBeGreaterThan(2 * (height(-217) - height(-218)))
+  expect(height(-208)).toBeCloseTo(height(-210), 1)
+  for (let x = -220; x <= -202; x += .1) {
+    expect(walk.railBlocked(x, -206.6, .52)).toBe(false)
+    expect(Math.abs(height(x) - height(x - .1))).toBeLessThan(.24)
+  }
 })

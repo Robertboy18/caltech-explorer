@@ -1,3 +1,5 @@
+import { pondDeck } from './pondBridges.js'
+import { stairPaths } from './westLawn'
 // Use the same tread rectangles for rendering and wheel contact. Only
 // nearby cells need checking, including for walkers on the far side of campus.
 export function stepIndex() {
@@ -92,7 +94,7 @@ export function stepIndex() {
 // to choose the uphill end, then fit the stonework to the visible triangles.
 export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
-  for (const [line, width, kind] of data.paths) {
+  for (const [line, width, kind] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
     let [x, z] = line[0],
       [X, Z] = line.at(-1)
@@ -191,7 +193,7 @@ export function walkingSurface(survey, ground, steps) {
   const height = (x, z) =>
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
-      : steps.height(x, z, ground(x, z))
+      : pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
   height.railBlocked = steps.blocked
   return height
 }

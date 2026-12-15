@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { table } from './commons'
+import { table, umbrellaOrange } from './commons'
 
 // The Facilities plan has two openings either side of the planting island.
 // The survey gives the landings. Tread counts and furniture are estimates.
@@ -108,7 +108,7 @@ export function diningCourt(b, ground, sign) {
       1,
       1,
       1,
-      x > 150 ? '#c17439' : '#b42c27',
+      umbrellaOrange,
       0.39,
     )
     b.cyl(x, y + 2.76, z, 0.054, 0.09, iron)

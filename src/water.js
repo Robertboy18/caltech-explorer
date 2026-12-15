@@ -1,3 +1,4 @@
+import { pondDeck } from './pondBridges.js'
 import { bounds, inside } from './geo.js'
 
 // Facilities water polygons split at the actual bridge. Do not union in the
@@ -16,6 +17,7 @@ export function waterEdges({ surfaces, areas }) {
   }
   const patches = rings.map(([p, ...holes]) => ({ p, holes, rect: bounds(p) }))
   return (x, z, pad = 0) => {
+    if (pondDeck(x, z, -Math.min(pad, 0.55)) !== undefined) return false
     for (const {
       p,
       holes,

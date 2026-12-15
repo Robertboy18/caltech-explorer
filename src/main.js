@@ -551,6 +551,12 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#pond-bridges': [23, 95, -1.32, 8, -.56],
+    '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
+    '#water-forms': [-29, 81, 2.48, 1.77, .19],
+    '#kerckhoff-walk': [-125, 75.9, -1.57, 1.77, .13],
+    '#west-lawn': [-239, -166, 1.57, 1.77, .06],
+    '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
     '#orange-walk': [154.7, 143, .68, 1.77, .17],
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
     '#south-arches': [206, 96, 2.32, 1.77, .18],
@@ -592,6 +598,7 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     const walking = [
+      '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]

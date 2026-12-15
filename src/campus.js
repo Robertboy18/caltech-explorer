@@ -1,3 +1,4 @@
+import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { diningCourt, mallFurniture, lilyPools } from './plazas'
 import { aquatics } from './aquatics'
@@ -516,7 +517,7 @@ export function details(scene, b, ground, data, deck) {
       x,
       ground(x, z),
       z,
-      x < 0 ? '#f3d1a2' : x < 152 ? '#db321e' : '#db8540',
+      x < 0 ? '#f3d1a2' : x < 152 ? umbrellaOrange : '#db8540',
     )
   aquatics(scene, b, ground, sign)
   for (let x of [8.5])
@@ -526,7 +527,7 @@ export function details(scene, b, ground, data, deck) {
       for (let j = -7; j < 8; j += 2)
         b.box(x + j, y.top - 1.41, i, 0.04, 0.02, 3.57, '#aaa9a8', 0, 0, 0.11)
     }
-  for (let x of [-42, -22]) {
+  for (let x of [-42]) {
     const y = ground(x, 92)
     b.cyl(x, y + 0.21, 92, 0.3, 0.33, sand)
     for (let j = 0; j < 18; j++) {

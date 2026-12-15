@@ -1,3 +1,4 @@
+import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
 import { institute, fountain } from './institute'
@@ -222,6 +223,14 @@ function structure(b, o, ground, glass) {
     fh = h / floors
   if (o.code === '027') pavilion(b,y)
   const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
+  if (o.code === '076' || o.code === '077') {
+    const side = o.code === '076' ? 1 : -1
+    const edge = side === 1 ? -43.1 : -3.7
+    b.box(edge-side*2.15,y+h-.16,-79.7,4.3,.72,82.8,'#eee9dd')
+    for(let i=0;i<11;i++)
+      for(let j=-3;j<=3;j++)
+        b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
+  }
   const rings = [outline, ...holes],
     points = rings.flat()
   for (let tri of T.ShapeUtils.triangulateShape(
@@ -294,15 +303,28 @@ function structure(b, o, ground, glass) {
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (o.code === '076' || o.code === '077') {
-        const trim = '#d6ccb6'
-        for (let j = 0; j < 3; j++) {
-          plane(0, j * fh + 0.52, len, fh - 0.73, 0.07, '#354c51')
-          box(len / 2, j * fh + 0.29, len + 0.04, 0.53, 0.14, 0.57, trim)
-          box(0, j * fh + fh / 2, 0.12, fh, 0.16, 0.36, trim)
-          if (len > 2.4)
-            box(len * 0.5, j * fh + fh / 2, 0.065, fh, 0.14, 0.18, '#253638')
+        // The short facets form solid folded bays. Place the glazing in
+        // the valleys between them, with a continuous fascia above.
+        const west = o.code === '076'
+        const facing = (west ? Math.min(x,X) > -47 : Math.max(x,X) < 1) && Math.abs(Z-z) > 1
+        const slab = '#eee9dd'
+        if (!facing) box(len/2,h-.12,len+.24,.62,.36,1.24,slab)
+        if (len < 1.35) return
+        box(len/2,h-.48,len+.01,.12,.06,.19,'#998569')
+        box(len/2,h*.49,len,.035,.01,.04,'#9b8871')
+        if (facing && Math.abs(X-x)<.4) return
+        const count = Math.max(1,Math.round(len/4.3))
+        for(let k=0;k<count;k++){
+          const u = facing ? (west ? x<X : x>X) ? .33 : len-.33 : (k+.5)*len/count
+          const w = facing ? .59 : .92
+          plane(u-w/2,-.5,w,h-.1,.025,'#312c29')
+          for(let row=0;row<3;row++){
+            plane(u-w/2+.045,row*fh+.12,w-.09,fh-.32,.04,'#384447')
+            box(u,row*fh+1.24,w,.07,.065,.05,'#292620')
+          }
+          for(const side of [-1,1])
+            box(u+side*w/2,h/2-.35,.085,h+.25,.13,.28,'#d7c6a9')
         }
-        box(len / 2, h, len + 0.04, 0.4, 0.32, 0.8, trim)
         return
       }
       if (len < 1.1) return
@@ -435,6 +457,8 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (westLawn(x, z)) return
+    if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z) || (x > 150 && x < 160 && z > 107 && z < 183)) return
     if (courtPlanting(x,z) || (x > -105 && x < -59 && Math.abs(z+166.3)<10)) return
     // Keep trunks away from the start of each view and its sightline.
@@ -708,10 +732,10 @@ function landscape(scene, data, ground, g, grid, steps) {
   disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.
   for (const side of [-1, 1])
-    for (let i = 0; i < 11; i++) {
-      const x = -22 + side * 19.35,
-        z = -39.5 - i * 8.02
-      trees.push([x, z, 3, 6.8 + 1.25 * Math.sin(i * 7.8 + side)])
+    for (let i = 0; i < 14; i++) {
+      const x = -23.4 + side * 19.1,
+        z = -41 - i * 5.94
+      trees.push([x, z, 3, 7.35 + .44 * Math.sin(i * 7.8 + side)])
       disk(x, z, 2.6, '#27342135')
     }
   for (const side of [-1,1])
