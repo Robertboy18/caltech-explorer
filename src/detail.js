@@ -45,7 +45,8 @@ export function soil(map) {
    // Brick paving follows the paths on the terrain map. Keep the lawns,
    // planter cutouts and asphalt out of the brick material.
    vec2 campus=vec2(metres.x-1000.,1000.-metres.y);
-   bool olive=campus.x>28. && campus.x<294. && abs(campus.y-92.6)<7.5;
+   // Stop at the west edges of the paired Olive Walk planters (116.92 and 117.09 m).
+   bool olive=campus.x>=117. && campus.x<294. && abs(campus.y-92.6)<7.5;
    bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
    bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
    bool brick=(olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
