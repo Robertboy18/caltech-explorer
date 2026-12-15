@@ -1,6 +1,7 @@
 import { facade } from './campus'
-import { grasses, pane } from './commons'
-const { PI, cos } = Math
+import { northCurve as north, westGlass, eastWall, southReturn, seating } from './resnickPlan'
+import { grasses, table } from './commons'
+const { PI } = Math
 const frame = '#303b40',
   trim = '#cbcfd0',
   timber = '#be875f',
@@ -137,13 +138,12 @@ export function resnick(b, glass, o, ground) {
   }
   rear(-1, -107.66)
   rear(1, -85.53)
-  const north = (x) => -114.62 + 1.27 * cos(((x + 204.76) * PI) / 6.07)
   const south = (x) =>
     -79.65 +
     8.56 / (1 + Math.exp(-(x + 172.7) * 1.17)) +
     0.71 * Math.sin((x + 175) * 0.78)
-  gallery(-215.52, -167.33, -1, north, (x) => x < -185.6)
-  gallery(-211.6, -161.62, 1, south, (x) => x > -171.38 || x < -202)
+  gallery(-215.52, -167.33, -1, north, () => false)
+  gallery(-211.6, -161.62, 1, south, (x) => x < -202)
   // End walls and recessed entrances.
   for (let [x, a, z, Z] of [
     [-215.56, -PI / 2, north(-215.52), -85.5],
@@ -153,15 +153,16 @@ export function resnick(b, glass, o, ground) {
   ]) {
     const f = facade(b, x, y, (z + Z) / 2, a),
       w = Z - z
-    for (let j = 0; j < 4; j++) {
+    const bottom = x === -161.57 ? 4.3 : 0
+    for (let j = bottom ? 1 : 0; j < 4; j++) {
       f.box(0, j * 4.36 + 2.17, 0.04, w, 4.3, 0.082, '#527483')
       f.box(0, j * 4.36 + 0.06, 0.09, w, 0.13, 0.12, frame)
     }
     for (let i = -w / 2; i < w / 2; i += 1.41)
-      f.box(i, 8.7, 0.134, 0.079, 17.5, 0.147, frame)
+      f.box(i, 8.7 + bottom / 2, 0.134, 0.079, 17.5 - bottom, 0.147, frame)
   }
-  for (const s of [-1, 1]) {
-    const f = facade(b, -181.93, y, s < 0 ? -111.53 : -81.48, s < 0 ? PI : 0)
+  {
+    const f = facade(b, -181.93, y, -81.48, 0)
     f.box(0, 2, 0, 6.77, 4.32, 0.21, frame)
     for (let k = -2; k <= 2; k++)
       f.box(k * 1.32, 1.93, 0.124, 1.23, 3.93, 0.127, '#315565')
@@ -179,9 +180,45 @@ export function resnick(b, glass, o, ground) {
       31,
       i % 4 === 0 ? '#fff1bc' : '#89755d',
     )
-  box(-167.14, 1.75, -79.76, 9.28, 5, 11.86, '#364543')
-  for (let i = 0; i < 11; i++)
-    box(-178.87 + 1.13 * i, 2.54, -111.73, 0.072, 4.48, 0.08, frame)
+  // The north curtain turns into the west wall of the passage. Fit the
+  // two doors into individual bays so no mullion crosses a door leaf.
+  function bay(x,z,X,Z,door=false) {
+    const w = Math.hypot(X-x,Z-z)
+    const f = facade(b,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x))
+    f.box(0,1.76,-.035,w+.012,4.6,.07,'#415c6b')
+    f.box(-w/2,1.76,0,.065,4.6,.1,frame)
+    f.box(0,3.19,0,w,.075,.1,frame)
+    f.box(0,.05,0,w,.14,.11,frame)
+    if (!door) return
+    for (const side of [-1,1]) {
+      f.box(side*w/4,1.41,.045,w/2,2.82,.1,frame)
+      f.box(side*w/4,1.46,.105,w/2-.13,2.56,.04,'#527483')
+      f.box(side*.14,1.26,.2,.046,.78,.05,trim)
+      for (const v of [.92,1.6]) f.box(side*.14,v,.15,.046,.043,.12,trim)
+    }
+    f.box(0,2.88,.08,w+.12,.12,.24,trim)
+  }
+  const corner = north(westGlass)
+  const curve = (a,c,n) => {
+    for(let i=0;i<n;i++){
+      const u=a+(c-a)*i/n, v=a+(c-a)*(i+1)/n
+      bay(u,north(u),v,north(v))
+    }
+  }
+  curve(westGlass,-179.35,1)
+  bay(-179.35,north(-179.35),-181.75,north(-181.75),true)
+  curve(-181.75,-215.52,25)
+  bay(westGlass,corner+.98,westGlass,corner)
+  bay(westGlass,corner+3.38,westGlass,corner+.98,true)
+  const width = (corner+3.38+85.53)/18
+  for(let i=0;i<18;i++)
+    bay(westGlass,-85.53+i*width,westGlass,-85.53+(i+1)*width)
+
+  // Return the concrete at the core instead of boxing in the overhang.
+  const white = '#f4f2eb'
+  box(eastWall,1.7,(southReturn-113.135)/2,.12,4.7,33.25,white)
+  box(-164.5,1.7,southReturn,5.8,4.7,.12,white)
+  for(const [x,z] of seating) table(b,x,ground(x,z),z,4,false,false,'#a4adb0')
   for (let x of [-191.6, -183.6]) box(x, 0.34, -119, 0.165, 1.19, 0.16, frame)
   for (let [x, z, w, d] of [
     [-201, -118, 18, 2.7],

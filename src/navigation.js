@@ -1,3 +1,4 @@
+import { seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier } from './beckman'
 import { terraceSeat } from './spalding'
@@ -35,6 +36,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     courtPost(x,z,height,bike?.52:.22) ||
     (height<.6 && Math.hypot(x+154,z+229)<(bike?3.2:2.88)) ||
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?.55:.23))) ||
+    (height < .92 && x > -172 && x < -162 && z > -85 && z < -72 &&
+      resnickTables.some(([a,c]) => (x-a)**2+(z-c)**2 < (bike ? 1.55 : 1.25)**2)) ||
     frontageBarrier(x,z,height,bike?.52:.22) ||
     libraryRail(x,z,height,bike?.52:.22) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||

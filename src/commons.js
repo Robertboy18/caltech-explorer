@@ -13,8 +13,9 @@ export function pane(glass, f, u, z, w, h, base = 0) {
     '#517383',
   )
 }
-export function table(b, x, y, z, count = 4, work = false, timber = false) {
-  const c = work ? '#a77850' : '#ece8da'
+export function table(b, x, y, z, count = 4, work = false, timber = false, metal = null) {
+  const c = metal || (work ? '#a77850' : '#ece8da')
+  const finish = metal || graphite
   if (timber) {
     for (let i = -4; i <= 4; i++)
       b.box(
@@ -27,10 +28,10 @@ export function table(b, x, y, z, count = 4, work = false, timber = false) {
         i % 2 ? oak : '#ac7042',
       )
     for (const s of [-1, 1])
-      b.box(x, y + 0.67, z + s * 0.45, 1.26, 0.075, 0.068, graphite)
+      b.box(x, y + 0.67, z + s * 0.45, 1.26, 0.075, 0.068, finish)
   } else b.cyl(x, y + 0.735, z, 0.749, 0.068, c)
-  b.cyl(x, y + 0.348, z, 0.065, 0.73, graphite)
-  b.cyl(x, y + 0.035, z, 0.315, 0.06, graphite)
+  b.cyl(x, y + 0.348, z, 0.065, 0.73, finish)
+  b.cyl(x, y + 0.035, z, 0.315, 0.06, finish)
   for (let k = 0; k < count; k++) {
     const a = (2 * Math.PI * k) / count + 0.38,
       q = Math.sin(a),
@@ -49,12 +50,12 @@ export function table(b, x, y, z, count = 4, work = false, timber = false) {
           0.03,
           0.45,
           0.03,
-          graphite,
+          finish,
           a,
         )
     } else {
-      box(0.95, 0.449, 0.49, 0.06, 0.5, graphite, a)
-      box(1.18, 0.687, 0.48, 0.45, 0.04, graphite, a, 0, -0.1)
+      box(0.95, 0.449, 0.49, 0.06, 0.5, finish, a)
+      box(1.18, 0.687, 0.48, 0.45, 0.04, finish, a, 0, -0.1)
     }
     for (let sign of [-1, 1])
       for (let s of [0.77, 1.14])

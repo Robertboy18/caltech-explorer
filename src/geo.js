@@ -1,3 +1,4 @@
+import { resnickOpen } from './resnickPlan'
 import { floorSolid } from './covered'
 import { belowLink } from './connectors'
 import { underCalder } from './calder'
@@ -71,7 +72,7 @@ export function occupied(bs, x, z, y = -Infinity) {
         y < b.base+5.48 && ((x> -155.51 && x< -106.5) ||
         (z+166.08-5.4*Math.round((z+166.08)/5.4))**2 + Math.max(0,y-b.base-3.04)**2 < 2.24**2)) &&
       // The public north/south passage goes under Resnick's upper floors.
-      !(b.code === '019' && x > -178.28 && x < -172.74 && y < b.base + 4.05) &&
+      !(b.code === '019' && resnickOpen(x,z) && y < b.base + 4.05) &&
       // The mapped upper floors cover public outdoor space below the arches.
       !(
         b.code === '051' &&

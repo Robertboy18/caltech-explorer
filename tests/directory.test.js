@@ -115,6 +115,15 @@ test('even long boosted steps cannot skip a water edge', () => {
     expect(p.z).toBeGreaterThan(z + 1)
   }
 })
+test('Resnick seating recess and widened passage are open below the labs', () => {
+  for (const [x,z] of [[-171,-98], [-170,-80], [-165,-76], [-177,-111]]) {
+    expect(occupied(buildings,x,z,1.7)).toBeUndefined()
+    expect(occupied(buildings,x,z,6)?.code).toBe('019')
+  }
+  for (const [x,z] of [[-179,-111], [-181,-112], [-166,-82]])
+    expect(occupied(buildings,x,z,1.7)?.code).toBe('019')
+})
+
 test('Resnick stays walkable and the Bechtel residence is closed', () => {
   for (let z = -124; z < -71; z++)
     expect(occupied(buildings, -176, z)).toBeUndefined()
