@@ -1,3 +1,4 @@
+import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
@@ -339,6 +340,7 @@ function structure(b, o, ground, glass) {
         }
         return
       }
+      if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4
       plane(0, -skirt, len, h + skirt, 0, wall, 0.52)
       if (o.code==='096' && i===17) return
@@ -502,6 +504,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (x>-185 && x<-119 && z>-354 && z<-308) return
     if (x>-235 && x<-217 && z>-245 && z<-230) return
     if (x>-239 && x<-216 && z>-119 && z<-90) return
     if (x>-213 && x<-179 && z>-279 && z<-266) return
@@ -810,6 +813,8 @@ function landscape(scene, data, ground, g, grid, steps) {
       disk(x, z, 1.55, '#20321a37')
     }
   trees.push([-227,-87,0,9])
+  for(const [x,z,h] of [[-132,-330,4.9],[-145,-316,5.6],[-156,-315,4.5],[-173,-323,5.2],[-171,-335,5.4],[-137,-344,5],[-20,30,4],[-20,44,4.4]])
+    trees.push([x,z,3,h])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)

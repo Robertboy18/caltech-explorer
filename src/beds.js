@@ -161,6 +161,10 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
         const R = pixels[index],
           G = pixels[index + 1],
           B = pixels[index + 2]
+        if(x>-184 && x<-121 && z>-351 && z<-307 && R-G>34 && B<100){
+          if(Math.sin(x*84+z*27)>.02)add(x,z,.39+.18*Math.cos(x*7),true)
+          continue
+        }
         if (G - R < 10 || B > G - 11) continue
         add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0))
       }

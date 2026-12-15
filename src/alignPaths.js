@@ -119,6 +119,10 @@ export function alignPaths(paths) {
       points.splice(1, 0, [280, 72])
     if (line[0][0] === 277.05 && line[0][1] === 46.68)
       points.splice(2, 0, [310, 43.8])
+    // Stay on the through walk past the Parsons-Gates terrace before
+    // turning toward the covered passage at the south end.
+    if (line[0][0] === -40.99 && line[0][1] === 1 && line[1][0] === -40.24)
+      points.splice(1, 0, [-40.5, 45])
     // Approach the corner pavilion through the center of its south arch.
     if (line[0][0] === -214.49 && line[0][1] === 91.02)
       points.splice(1, 0, [-218.3, 86], [-218.3, 75.85])

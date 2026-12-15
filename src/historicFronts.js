@@ -1,0 +1,286 @@
+import { facade } from './campus'
+import { grasses } from './commons'
+
+const stone = '#c2b49c',
+  light = '#dfd2b9',
+  shadow = '#94856f',
+  iron = '#252425'
+const sides = [-1, 1]
+
+// The plan gives the wall endpoints. Vertical dimensions and relief are
+// estimated from the courtyard photographs, relative to the entrance grade.
+export function historicFront(b, o, x, z, X, Z, ground) {
+  const gates = o.code === '031'
+  if (
+    !(gates
+      ? x > -48 && X > -48 && Z < z
+      : o.code === '040' && x < -18 && Z > z)
+  )
+    return false
+  const t = Math.atan2(z - Z, X - x),
+    len = Math.hypot(X - x, Z - z)
+  const cx = (x + X) / 2,
+    cz = (z + Z) / 2,
+    y = ground(cx, cz)
+  const { box, pt } = facade(b, cx, y, cz, t)
+  const top = o.base + o.h - y
+  box(
+    0,
+    (top - 4) / 2,
+    -0.12,
+    len,
+    top + 4,
+    0.24,
+    gates ? '#eee4d1' : '#e2c79d',
+  )
+  box(0, top - 0.04, 0.04, len, 0.11, 0.21, light)
+  if (len < 4) return true
+  const rod = (u, v, U, V, r, d, c) =>
+    b.box(
+      ...pt((u + U) / 2, (v + V) / 2, r),
+      Math.hypot(U - u, V - v) + 0.008,
+      d,
+      d,
+      c,
+      t,
+      Math.atan2(V - v, U - u),
+    )
+  function arc(u, v, w, h, r, d, c, fill) {
+    let a = u + w,
+      l = v
+    for (let i = 1; i <= 20; i++) {
+      const angle = (i * Math.PI) / 20,
+        A = u + w * Math.cos(angle),
+        L = v + h * Math.sin(angle)
+      rod(a, l, A, L, r, d, c)
+      if (fill)
+        b.quad(
+          pt(a, v, r - 0.04),
+          pt(a, l, r - 0.04),
+          pt(A, L, r - 0.04),
+          pt(A, v, r - 0.04),
+          fill,
+        )
+      a = A
+      l = L
+    }
+  }
+  function windowBay(u, v, w, h, n, m, frame, r = 0.08) {
+    box(u, v, r - 0.04, w + 0.13, h + 0.14, 0.09, '#423f35')
+    box(u, v, r, w, h, 0.04, gates ? '#415c6b' : '#315565')
+    for (let i = 0; i <= n; i++)
+      box(
+        u + w * (i / n - 0.5),
+        v,
+        r + 0.05,
+        i === n / 2 ? 0.074 : 0.031,
+        h,
+        0.056,
+        frame,
+      )
+    for (let i = 0; i <= m; i++)
+      box(u, v + h * (i / m - 0.5), r + 0.05, w, 0.03, 0.053, frame)
+    if (frame !== '#48312a')
+      box(u, v - h / 2 - 0.07, r, w + 0.27, 0.11, 0.31, stone)
+  }
+  function tread(u, v, r, w, d, c) {
+    b.tread(...pt(u, v - 1, r), w, 2, d, c, t)
+  }
+  if (!gates) {
+    const teal = '#295858'
+    box(0, 7.32, 0.085, len - 0.8, 0.52, 0.19, stone)
+    for (const v of [7.03, 7.63]) box(0, v, 0.14, len - 0.74, 0.1, 0.32, shadow)
+    box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
+    for (const s of sides) {
+      for (const [offset, w] of [
+        [4, 0.94],
+        [8, 3.45],
+        [13, 3.45],
+        [17, 1.44],
+      ]) {
+        windowBay(s * offset, 8.44, w * 0.83, 1.48, w > 2 ? 6 : 3, 4, teal)
+        windowBay(s * offset, 5.58, w, 2.15, w > 2 ? 9 : 3, 5, teal)
+        if (offset > 4)
+          windowBay(s * offset, 2.41, w, 2.22, w > 2 ? 9 : 3, 5, teal)
+      }
+      for (let i = 0; i < 16; i++) {
+        const width = i < 10 ? 2.38 : 1.94
+        box(
+          (s * (width + 1)) / 2,
+          0.22 + i * 0.439,
+          0.13,
+          width - 1,
+          0.429,
+          0.28,
+          i % 3 ? stone : '#bcaf97',
+        )
+      }
+      box(s * 1.33, 3.94, 0.5, 0.42, 0.54, 0.54, shadow)
+      box(s * 1.74, 3, 0.56, 0.23, 0.52, 0.25, iron)
+      box(s * 1.74, 3, 0.58, 0.16, 0.34, 0.28, '#ecd2a0')
+      box(s * 1.74, 3.28, 0.5, 0.33, 0.08, 0.34, iron)
+      box(s * 2.57, 0.43, 1.33, 0.58, 1.32, 2.66, stone)
+      for (const r of [0.94, 2.36])
+        b.cyl(...pt(s * 1.2, 1.47 - r * 0.29, r), 0.026, 0.86, iron)
+      b.box(...pt(s * 1.2, 1.41, 1.65), 0.048, 0.05, 1.63, iron, t, 0, 0.29)
+    }
+    box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
+    windowBay(0, 5.55, 1.91, 2.1, 6, 5, shadow, 0.3)
+    windowBay(0, 8.44, 2.12, 1.48, 6, 4, teal)
+    box(0, 1.93, 0.31, 1.97, 2.42, 0.14, '#31231d')
+    for (const s of sides) {
+      windowBay(s * 0.45, 2.22, 0.66, 1.41, 3, 4, '#48312a', 0.42)
+      box(s * 0.45, 1.12, 0.41, 0.68, 0.43, 0.09, '#513328')
+      box(s * 0.098, 1.71, 0.53, 0.039, 0.36, 0.05, '#c39d58')
+    }
+    arc(0, 3.14, 0.96, 0.59, 0.32, 0.13, shadow, iron)
+    box(0, 3.88, 0.37, 2.53, 0.43, 0.38, stone)
+    box(0, 4.13, 0.69, 3.21, 0.17, 1.42, stone)
+    box(0, 4.92, 1.29, 3.22, 0.13, 0.28, light)
+    for (let i = 0; i < 6; i++)
+      rod(
+        -1.5 + i * 0.5,
+        i % 2 ? 4.87 : 4.2,
+        -1 + i * 0.5,
+        i % 2 ? 4.2 : 4.87,
+        1.28,
+        0.17,
+        stone,
+      )
+    tread(0, 0.73, 0.64, 4.57, 1.3, '#954e37')
+    for (let j = 0; j < 4; j++)
+      tread(0, 0.73 - (j + 1) * 0.16, 1.46 + j * 0.36, 4.57, 0.365, '#ad5e40')
+    return true
+  }
+
+  // Parsons-Gates: arched lower lights and individual iron balconies.
+  box(0, 1.42, 0.09, len, 0.23, 0.22, stone)
+  for (const v of [top - 0.76, top - 0.91])
+    box(0, v, 0.1, len, 0.1, 0.32, stone)
+  for (const s of sides) {
+    for (let j = 1; j <= 4; j++) {
+      const u = s * 3.52 * j
+      windowBay(u, 3.27, 1.72, 2.76, 4, 6, light)
+      arc(u, 4.64, 0.98, 0.28, 0.21, 0.15, stone, '#434440')
+      windowBay(u, 7.26, 1.72, 2.72, 4, 6, light)
+      for (const k of sides) {
+        for (const v of [3.27, 7.26])
+          box(u + k * 0.96, v, 0.14, 0.16, 2.92, 0.29, stone)
+        box(u + k * 1.05, 6.73, 0.39, 0.04, 0.06, 0.66, iron)
+        for (const r of [0.16, 0.42])
+          box(u + k * 1.05, 6.29, r, 0.032, 0.87, 0.032, iron)
+        box(u + k * 0.88, 5.49, 0.22, 0.23, 0.38, 0.39, shadow)
+      }
+      box(u, 5.76, 0.36, 2.34, 0.18, 0.82, stone)
+      box(u, 6.73, 0.72, 2.18, 0.058, 0.07, iron)
+      for (let i = -6; i <= 6; i++)
+        box(u + i * 0.175, 6.29, 0.72, 0.029, 0.87, 0.035, iron)
+      box(u, top - 1.21, 0.04, 0.53, 0.52, 0.12, '#554d40')
+      box(u, top - 1.5, 0.11, 0.69, 0.09, 0.3, stone)
+    }
+  }
+  const landing = 1.65
+  box(0, 3.68, 0.17, 4.32, 4.38, 0.37, stone)
+  windowBay(0, 7.08, 1.04, 1.93, 2, 5, light, 0.32)
+  box(0, 3.02, 0.4, 2.33, 2.76, 0.11, '#746551')
+  arc(0, 4.39, 1.18, 1.18, 0.51, 0.135, light, '#695c4c')
+  for (let i = -7; i <= 7; i++) {
+    const u = i * 0.15
+    box(u, 3.03, 0.5, 0.042, 2.76, 0.05, iron)
+    rod(0, 4.39, u, 4.39 + Math.sqrt(1.31 - u * u), 0.57, 0.033, '#514b40')
+  }
+  for (const v of [2, 3.36, 4.31, 4.46])
+    box(0, v, 0.51, 2.34, 0.092, 0.13, iron)
+  function flower(u, v, r, size) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      rod(
+        u,
+        v,
+        u + size * Math.cos(angle),
+        v + size * Math.sin(angle),
+        r,
+        size * 0.33,
+        light,
+      )
+    }
+    for (let j = 0; j < 16; j++) {
+      const a = (j * Math.PI) / 8,
+        A = a + Math.PI / 8
+      rod(
+        u + size * Math.cos(a),
+        v + size * Math.sin(a),
+        u + size * Math.cos(A),
+        v + size * Math.sin(A),
+        r,
+        size * 0.18,
+        stone,
+      )
+    }
+    box(u, v, r + 0.05, size * 0.45, size * 0.45, 0.15, shadow)
+  }
+  for (const s of sides) {
+    for (const [u, v, h, r] of [
+      [1.76, 3.74, 4.18, 0.24],
+      [1.01, 7.35, 2.54, 0.14],
+    ]) {
+      b.cyl(...pt(s * u, v, 0.55), r, h, light)
+      for (const k of sides)
+        for (let j = 0; j < 4; j++)
+          b.cyl(
+            ...pt(s * u, v + k * (h / 2 - 0.09 - j * 0.12), 0.55),
+            r * (1.7 - j * 0.19),
+            0.1,
+            stone,
+          )
+      flower(s * u, v + h / 2 - 0.31, 0.86, 0.24)
+    }
+    flower(s * 1.13, 5.47, 0.57, 0.31)
+    for (let i = 0; i < 28; i++) {
+      const p = (i) => [
+        s * (0.38 + Math.cos(i * 0.32) * i * 0.014),
+        5.89 + Math.sin(i * 0.32) * i * 0.014,
+      ]
+      rod(...p(i), ...p(i + 1), 0.77, 0.084, light)
+    }
+  }
+  box(0, 5.97, 0.29, 2.85, 1.01, 0.34, stone)
+  box(0, 8.43, 0.18, 2.65, 0.86, 0.32, stone)
+  arc(0, 8.69, 1.3, 0.61, 0.36, 0.15, light, stone)
+  flower(0, 8.61, 0.54, 0.51)
+  tread(0, landing, 1.72, 6.5, 3.45, stone)
+  function spindle(u, v) {
+    for (const [dv, r, h] of [
+      [0.15, 0.094, 0.3],
+      [0.35, 0.14, 0.16],
+      [0.57, 0.073, 0.31],
+      [0.75, 0.13, 0.1],
+    ])
+      b.cyl(...pt(u, v + dv, 3.28), r, h, light)
+  }
+  box(0, 2.52, 3.28, 6.62, 0.15, 0.39, stone)
+  for (let j = -6; j <= 6; j++) spindle(j * 0.45, landing)
+  for (const s of sides) {
+    const foot = ground(cx + 1.8, cz - s * 6.85) - y,
+      rise = landing - foot
+    for (let i = 0; i < 10; i++) {
+      const u = s * (3.43 + i * 0.36),
+        v = landing - (rise * (i + 1)) / 10
+      tread(u, v, 1.72, 0.363, 3.45, stone)
+      spindle(u, v)
+      if (i % 3 === 0) b.cyl(...pt(u, v + 0.47, 1.13), 0.031, 0.94, iron)
+    }
+    for (const [u, v] of [
+      [3.24, landing],
+      [6.85, foot],
+    ])
+      box(s * u, v + 0.4, 3.28, 0.46, 1.04, 0.5, stone)
+    for (const h of [0, 0.86])
+      rod(s * 3.22, landing + h, s * 6.85, foot + h, 3.28, 0.19, stone)
+    rod(s * 3.25, landing + 0.92, s * 6.85, foot + 0.92, 1.13, 0.065, iron)
+    grasses(b, ground, cx + 3.94, cz + s * 2.63, 0.7, 3.74, 52)
+  }
+  arc(0, 0.39, 0.47, 0.5, 3.51, 0.1, shadow, '#79624a')
+  flower(0, 0.41, 3.58, 0.37)
+  return true
+}

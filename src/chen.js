@@ -1,3 +1,4 @@
+import { grasses } from './commons'
 import { facade } from './campus'
 const ink = '#333738',
   beam = '#817d72',
@@ -93,9 +94,142 @@ export function chen(b, o, ground) {
   elevation(-216.16, -292.16, -PI / 2, 31.4, 3.65)
   elevation(-214.97, -326.45, -PI / 2, 37.48, 3.65)
   elevation(-199.5, -345.19, PI, 30.91, 3.86)
-  elevation(-184.02, -326.46, PI / 2, 37.48, 4.02)
-  elevation(-158.45, -307.87, PI, 51.19, 4.01)
-  elevation(-132.85, -298.93, PI / 2, 18.01, 3.41)
+  // Distances run from the east corner towards the court, then north
+  // along the return. Copper bay widths are estimates from the three views.
+  function court(x, z, a, len, bands, end = false) {
+    const { pt, box } = facade(b, x, y, z, a)
+    const n = Math.round(len / 1.4),
+      w = len / n
+    box(0, 4.84, -0.57, len, 0.36, 2.1, ink)
+    box(0, -2.64, -1.55, len, 7.76, 0.33, '#c4ad91')
+    if (!end) box(0, 1.22, -1.32, len, 0.12, 0.24, cap)
+    for (let h = -6; h < 1.3; h += 0.6)
+      box(0, h, -1.37, len, 0.026, 0.05, '#a18f7c')
+    for (let i = 0; i < n; i++) {
+      const u = i * w - len / 2
+      box(
+        u + w / 2,
+        end ? 2.22 : 2.96,
+        -1.34,
+        w - 0.04,
+        end ? 4.84 : 3.48,
+        0.09,
+        '#315565',
+      )
+      box(u, end ? 2.22 : 2.96, -1.26, 0.064, end ? 4.84 : 3.48, 0.13, ink)
+      if (i % 5 === 1) b.cyl(...pt(u, 1, -0.43), 0.175, 7.46, beam)
+      for (const v of [5, 10.18]) {
+        b.quad(
+          pt(u, v, 0.075),
+          pt(u + w, v, 0.075),
+          pt(u + w, v + 5.18, 0.075),
+          pt(u, v + 5.18, 0.075),
+          ['#276c71', '#4e7783', '#466875', '#276c71'][i % 4],
+          0.82,
+        )
+        box(u, v + 2.59, 0.14, 0.055, 5.18, 0.14, ink)
+      }
+    }
+    for (const h of [
+      5, 5.55, 6.42, 9.2, 10.18, 10.74, 11.54, 14.03, 14.76, 15.36,
+    ])
+      box(0, h, 0.15, len, 0.064, 0.12, ink)
+    const copper = ['#bc8457', '#a66540', '#d39b65', '#b77749', '#ca8c57']
+    for (const [start, stop] of bands) {
+      const cols = Math.ceil((stop - start) / 0.31),
+        pitch = (stop - start) / cols
+      for (let i = 0; i < cols; i++) {
+        const u = start + (i + 0.5) * pitch - len / 2
+        box(u, 10.16, 0.31, pitch, 10.38, 0.17, copper[(i + cols) % 5])
+        box(u, 10.16, 0.42, 0.045, 10.38, 0.09, '#945737')
+      }
+      for (let j = 1; j < 5; j++)
+        box(
+          (start + stop - len) / 2,
+          4.97 + j * 2.08,
+          0.45,
+          stop - start,
+          0.029,
+          0.05,
+          '#69422e',
+        )
+    }
+    if (end) {
+      for (let i = 0; i < 23; i++)
+        for (let j = 0; j < 5; j++) {
+          if (i >= 7 && i < 16 && j > 0 && j < 4) continue
+          const u = len * ((i + 0.5) / 23 - 0.5),
+            h = 6 + j * 2.08
+          box(u, h, 0.28, len / 23, 2.071, 0.16, '#cfbb99')
+          for (let k = 0; k < 2; k++)
+            b.box(
+              ...pt(
+                u - 0.24 + k * 0.19 + 0.16 * Math.sin(i * 3 + j * 7),
+                h,
+                0.58,
+              ),
+              0.145,
+              2.04,
+              0.4,
+              copper[(i + j + k) % 5],
+              a + 0.22,
+            )
+        }
+    }
+    // Continue the slats across the outside corner.
+    const depth = end ? 3.41 : 4.02
+    const extra = end ? 4.02 : a === PI ? -3.41 : 0
+    box(extra / 2, 15.99, depth, len + Math.abs(extra), 0.24, 0.19, cap)
+    for (let i = 0; i < depth; i += 0.23)
+      box(
+        Math.min(extra, 0) / 2,
+        16.01,
+        i,
+        len + Math.max(-extra, 0),
+        0.104,
+        0.145,
+        '#aaa99f',
+      )
+    for (let i = 0; i <= n; i += 2) {
+      box(i * w - len / 2, 15.86, depth / 2, 0.11, 0.17, depth, beam)
+      box(i * w - len / 2, 15.58, 0.08, 0.12, 0.55, 0.21, ink)
+    }
+  }
+  court(-184.02, -326.46, PI / 2, 37.48, [
+    [0, 2],
+    [4, 4.52],
+    [7, 7.8],
+    [10, 10.5],
+    [14, 15],
+    [19, 19.56],
+    [23, 24.7],
+    [26, 29.7],
+    [31, 32.2],
+    [33.7, 36.1],
+    [37, 37.48],
+  ])
+  court(-158.45, -307.87, PI, 51.19, [
+    [0, 6],
+    [7.2, 10.8],
+    [12.4, 13.16],
+    [14.4, 17.8],
+    [24, 24.52],
+    [31, 31.6],
+    [36, 36.4],
+    [41, 41.58],
+    [45, 45.53],
+  ])
+  court(-132.85, -298.93, PI / 2, 18.01, [], true)
+  box(-181.36, 10.12, -308.17, 5.34, 10.32, 0.3, ink)
+  for (const h of [5.08, 10.25]) {
+    box(-181.36, h, -309.24, 5.92, 0.34, 3.29, '#bfb7a7')
+    box(-181.36, h + 1.18, -310.77, 5.92, 0.05, 0.06, cap)
+    for (let i = 0; i <= 6; i++)
+      box(-184.26 + i * 0.98, h + 0.68, -310.77, 0.038, 1.04, 0.05, cap)
+    for (const v of [0.42, 0.69, 0.94])
+      box(-181.36, h + v, -310.77, 5.92, 0.024, 0.03, cap)
+  }
+  northGarden(b, ground)
   elevation(-136.99, -283.18, PI / 2, 13.44, 3.41)
   // Roof plant, metal screening, service runs and skylights.
   for (const [x, z, w, d] of [
@@ -112,25 +246,142 @@ export function chen(b, o, ground) {
   for (let k = 0; k < 3; k++)
     box(-177, 16.54, -282 - k * 0.88, 60, 0.32, 0.66, '#c0bcac')
   // The name walls separate two stair flights on the western Lura frontage.
-  const center=-196, landing=y+.73
-  b.tread(center,landing-.59,-275.94,34,1.18,4.13,'#c9c6b9')
-  for(const side of [-1,1]){
-    const x=center+side*14
-    const foot=ground(x,-271), rise=landing-foot
-    for(let i=0;i<5;i++)
-      b.tread(x,foot+rise*(i+1)/5-.55,-271.3-i*.58,6,1.1,.59,'#c4baaa')
-    for(const offset of [-2.85,0,2.85]){
-      for(const t of [0,.5,1])
-        b.cyl(x+offset,foot+.45+t*rise,-271-2.9*t,.032,.94,cap)
-      box(x+offset,foot-y+.91+rise/2,-272.45,.065,.065,Math.hypot(2.9,rise),cap,0,0,Math.atan2(rise,2.9))
+  const center = -196,
+    landing = y + 0.73
+  b.tread(center, landing - 0.59, -275.94, 34, 1.18, 4.13, '#c9c6b9')
+  for (const side of [-1, 1]) {
+    const x = center + side * 14
+    const foot = ground(x, -271),
+      rise = landing - foot
+    for (let i = 0; i < 5; i++)
+      b.tread(
+        x,
+        foot + (rise * (i + 1)) / 5 - 0.55,
+        -271.3 - i * 0.58,
+        6,
+        1.1,
+        0.59,
+        '#c4baaa',
+      )
+    for (const offset of [-2.85, 0, 2.85]) {
+      for (const t of [0, 0.5, 1])
+        b.cyl(
+          x + offset,
+          foot + 0.45 + t * rise,
+          -271 - 2.9 * t,
+          0.032,
+          0.94,
+          cap,
+        )
+      box(
+        x + offset,
+        foot - y + 0.91 + rise / 2,
+        -272.45,
+        0.065,
+        0.065,
+        Math.hypot(2.9, rise),
+        cap,
+        0,
+        0,
+        Math.atan2(rise, 2.9),
+      )
     }
-    box(x,2.17,-277.8,2.68,2.88,.16,ink)
-    for(const leaf of [-1,1]){
-      box(x+leaf*.64,2.17,-277.69,1.21,2.74,.08,'#466875')
-      box(x+leaf*.13,1.95,-277.6,.046,.54,.09,cap)
+    box(x, 2.17, -277.8, 2.68, 2.88, 0.16, ink)
+    for (const leaf of [-1, 1]) {
+      box(x + leaf * 0.64, 2.17, -277.69, 1.21, 2.74, 0.08, '#466875')
+      box(x + leaf * 0.13, 1.95, -277.6, 0.046, 0.54, 0.09, cap)
     }
   }
-  box(center,.18,-272.6,22,1.1,2.62,'#c4baaa')
-  box(-201.4,.82,-271.39,11.2,1.17,.71,'#452f26')
-  box(-190.4,.46,-270.95,9.95,.68,.66,'#e5ddce')
+  box(center, 0.18, -272.6, 22, 1.1, 2.62, '#c4baaa')
+  box(-201.4, 0.82, -271.39, 11.2, 1.17, 0.71, '#452f26')
+  box(-190.4, 0.46, -270.95, 9.95, 0.68, 0.66, '#e5ddce')
+}
+
+function northGarden(b, ground) {
+  function agave(x, z, size) {
+    const y = ground(x, z)
+    for (let k = 0; k < 21; k++) {
+      const a = k * 2.4,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        r = size * (0.86 - 0.037 * k)
+      const tip = [x + r * c, y + size * 0.98 - r * 0.65, z + r * s]
+      const root = [x, y - 0.08, z],
+        mid = [x + r * c * 0.41, y + size * 0.37, z + r * s * 0.41]
+      for (const side of [-1, 1]) {
+        const edge = [
+          mid[0] + s * 0.09 * side,
+          mid[1] - 0.08,
+          mid[2] - c * 0.09 * side,
+        ]
+        b.quad(root, edge, tip, mid, side === 1 ? '#71824a' : '#49633f')
+      }
+    }
+  }
+  for (let i = 0; i < 14; i++)
+    agave(
+      -147.6 + i * 1.95,
+      -349.86 + 0.21 * Math.sin(i * 8),
+      0.56 + 0.29 * Math.cos(i * 5),
+    )
+  for (const [x, z] of [
+    [-131, -329],
+    [-146, -317],
+    [-156, -316],
+    [-171, -330],
+    [-176, -322],
+    [-175, -314],
+    [-144, -344],
+    [-128, -343],
+  ]) {
+    grasses(b, ground, x, z, 5, 4, 23)
+    for (let i = 0; i < 5; i++)
+      agave(
+        x + 2 * Math.sin(i * 4),
+        z + 1.6 * Math.cos(i * 4),
+        0.63 + 0.18 * Math.sin(i + x),
+      )
+  }
+  for (const [x, z] of [
+    [-136, -331],
+    [-153, -320],
+    [-162, -317],
+    [-169, -326],
+    [-165, -336],
+    [-142, -340],
+    [-130, -316],
+  ]) {
+    const y = ground(x, z)
+    b.cyl(x, y + 2.31, z, 0.064, 4.62, '#49372c')
+    b.cyl(x, y + 4.59, z, 0.23, 0.2, '#ead7ae')
+    b.cyl(x, y + 4.74, z, 0.51, 0.084, '#43352c')
+    b.cyl(x, y + 0.15, z, 0.17, 0.34, beam)
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = -146 + i * 2,
+      y = ground(x, -348.67)
+    b.box(x, y + 0.21, -348.67, 2, 0.48, 0.74, cap)
+    for (let j = 0; j < 6; j++)
+      b.box(x, y + 0.49, -348.96 + j * 0.115, 1.99, 0.08, 0.108, '#a76643')
+  }
+  for (let i = 0; i <= 15; i++) {
+    const x = -158 + i * 1.6,
+      z = -318.7,
+      y = ground(x, z)
+    b.cyl(x, y + 0.51, z, 0.033, 1.12, cap)
+    if (i === 15) break
+    const rise = ground(x + 1.6, z) - y
+    for (let j = 1; j <= 8; j++)
+      b.box(
+        x + 0.8,
+        y + rise / 2 + j * 0.13,
+        z,
+        Math.hypot(1.6, rise),
+        0.022,
+        0.023,
+        cap,
+        0,
+        Math.atan2(rise, 1.6),
+      )
+  }
 }

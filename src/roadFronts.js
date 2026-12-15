@@ -22,6 +22,8 @@ export const roadWalks=[
   [-213,-278,34,8],
 ]
 export function frontageBarrier(x,z,h,pad){
+  // Keep the raised terrace accessible from the two lateral flights.
+  if(h<2.7 && Math.abs(x+43.78)<pad+.1 && Math.abs(z-36.23)<7+pad)return true
   if(h>2.5)return false
   if(h<1.3 && Math.abs(x+196)<11+pad && Math.abs(z+272.25)<1.65+pad)return true
   if(h<2.41 && Math.abs(x+235)<1.9+pad && Math.abs(z+303)<1.8+pad)return true
@@ -52,7 +54,7 @@ export function roadsideTrees(trees){
   for(const [x,z,h] of wilsonPalms) add(x,z,1,h)
   for(const [x,z,h] of [
     [137,184,7],[150.6,183,8],[-185,190,9],[-202,190,10],
-    [-242.1,-290,14],[-242.4,-307,13],[-139,-353,12],[-120,-345,10],
+    [-242.1,-290,14],[-242.4,-307,13],[-121,-345,7],
     [-48,-310,13],[-48,-327,10],[-43,-296,12],
     [-175,-269,7],[-214,-268,9],[216,-199,11],
     [300,-1,7],[293.4,1,6],[353,81,11],[351,94,13],[350,103,9],
@@ -84,7 +86,6 @@ export function roadFronts(b,g){
   hedge(-50,-298,-50,-285,1.1)
   hedge(-209,186.8,-193,186.8,.52)
   hedge(-189,186.8,-178,186.8,.52)
-  hedge(-150,-350.3,-124,-350.3,.42)
   hedge(354.7,61,354.7,91,1.95,1.6)
   hedge(150,184,151.5,184,1.36,1.6)
   hedge(305,-4,319,-4,.76)

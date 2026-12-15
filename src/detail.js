@@ -110,6 +110,10 @@ export function soil(map) {
        pavement=0.;
      }
    }
+   if(campus.x > -185. && campus.x < -120. && campus.y < -306. && campus.y > -352. && base.r > base.g*1.55){
+     pavement=0.;
+     base*=.68+flecks.r*.64;
+   }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;

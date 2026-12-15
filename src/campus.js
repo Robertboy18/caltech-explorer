@@ -340,6 +340,8 @@ export function details(scene, b, ground, data, deck) {
     scene.add(mesh)
   }
   residences(b, ground, sign)
+  sign(-43.63,36.23,ground(-47.06,36.23)+1.32-ground(-43.63,36.23),6.17,'PARSONS – GATES  HALL OF ADMINISTRATION',PI/2,'#c2b49c','#342f2a',.35)
+  sign(-18.92,36.865,ground(-18.395,36.865)+3.88-ground(-18.92,36.865),2.48,'DABNEY HALL OF THE HUMANITIES',-PI/2,'#c2b49c','#584c40',.28)
   campusEntrances(b, ground, sign)
   athletics(b, ground, sign)
   diningCourt(b, ground, sign)

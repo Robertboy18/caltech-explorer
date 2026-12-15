@@ -32,6 +32,13 @@ export function surfaces(c, data, atlas = false) {
     }
     c.fillStyle = atlas && kind === 'Path' ? '#fff9e9' : colors[kind]
     c.fill('evenodd')
+    if(kind==='Planting beds' && !atlas){
+      c.save()
+      c.clip('evenodd')
+      c.fillStyle='#a57950'
+      c.fillRect(-184,-351,63,44)
+      c.restore()
+    }
     c.lineWidth = kind === 'water' ? 0.65 : 0.16
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
