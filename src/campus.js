@@ -340,6 +340,10 @@ export function details(scene, b, ground, data, deck) {
     scene.add(mesh)
   }
   residences(b, ground, sign)
+  sign(-235.19,-342,1.04,7.46,'CALIFORNIA INSTITUTE OF TECHNOLOGY',-PI/2,'#f4eee3','#272421',.56)
+  const nameHeight=ground(-230,-296)-ground(-230,-295.72)
+  for(const [h,text,size] of [[2.18,'TIANQIAO &',.64],[1.54,'CHRISSY CHEN',.64],[1.06,'NEUROSCIENCE RESEARCH BUILDING',.32]])
+    sign(-230,-295.72,nameHeight+h,6,text,0,'#302d2c','#f7ecd8',size)
   sign(-43.63,36.23,ground(-47.06,36.23)+1.32-ground(-43.63,36.23),6.17,'PARSONS – GATES  HALL OF ADMINISTRATION',PI/2,'#c2b49c','#342f2a',.35)
   sign(-18.92,36.865,ground(-18.395,36.865)+3.88-ground(-18.92,36.865),2.48,'DABNEY HALL OF THE HUMANITIES',-PI/2,'#c2b49c','#584c40',.28)
   campusEntrances(b, ground, sign)

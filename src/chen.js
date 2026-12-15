@@ -10,12 +10,12 @@ const { PI } = Math
 export function chen(b, o, ground) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
-  function wing(x, z, w, d) {
+  function wing(x, z, w, d, inset = 0) {
     box(
-      x,
+      x + inset / 2,
       (4.95 - o.foundationDepth) / 2,
       z,
-      w - 3.4,
+      w - 3.4 - inset,
       4.95 + o.foundationDepth,
       d - 3.3,
       '#3a3a33',
@@ -24,7 +24,7 @@ export function chen(b, o, ground) {
     box(x, 15.44, z, w - 0.13, 0.23, d - 0.12, '#c7c4b9')
     box(x, 15.83, z, w - 6, 0.64, d - 6, '#ded8cd')
   }
-  wing(-176.58, -292.16, 79.15, 31.4)
+  wing(-176.58, -292.16, 79.15, 31.4, 2.66)
   wing(-199.5, -326.45, 30.9, 37.48)
   wing(-135, -298.92, 4.28, 18)
   function elevation(x, z, a, len, overhang, entry = false) {
@@ -56,10 +56,12 @@ export function chen(b, o, ground) {
         if ((i + j * 11) % 7 === 1)
           panel(u + 0.048, h + 3.99, w - 0.15, 0.94, 0.11, '#82928e')
       }
-      panel(u, -0.33, w - 0.049, 4.9, -1.52, '#344454')
-      box(u, 2, -1.46, 0.076, 4.96, 0.103, ink)
-      box(u + w * 0.5, 3.29, -1.41, w, 0.068, 0.14, ink)
-      if (i % 5 === 1) b.cyl(...pt(u, 2.05, -0.34), 0.191, 5.08, beam)
+      if (!(entry && i < 3) && x !== -216.16) {
+        panel(u, -0.33, w - 0.049, 4.9, -1.52, '#344454')
+        box(u, 2, -1.46, 0.076, 4.96, 0.103, ink)
+        box(u + w * 0.5, 3.29, -1.41, w, 0.068, 0.14, ink)
+        if (i % 5 === 1) b.cyl(...pt(u, 2.05, -0.34), 0.191, 5.08, beam)
+      }
       // Leave the middle of the entry elevation largely clear.
       const bay = i / n
       if (
@@ -71,7 +73,9 @@ export function chen(b, o, ground) {
             (bay > 0.43 && bay < 0.454) ||
             (bay > 0.604 && bay < 0.67) ||
             (bay > 0.795 && bay < 0.842)
-          : i % 11 < 4 || i > n - 3
+          : x === -216.16
+            ? [0, 1, 3, 4, 6, 8, 9, 11, 13, 15, 20].includes(i)
+            : i % 11 < 4 || i > n - 3
       ) {
         for (let k = 0; k < 8; k++) {
           const v = u + ((k + 0.5) * w) / 8
@@ -92,6 +96,7 @@ export function chen(b, o, ground) {
   }
   elevation(-176.58, -276.46, 0, 79.15, 6.33, true)
   elevation(-216.16, -292.16, -PI / 2, 31.4, 3.65)
+  westEntrance(b, ground, y)
   elevation(-214.97, -326.45, -PI / 2, 37.48, 3.65)
   elevation(-199.5, -345.19, PI, 30.91, 3.86)
   // Distances run from the east corner towards the court, then north
@@ -384,4 +389,94 @@ function northGarden(b, ground) {
         Math.atan2(rise, 1.6),
       )
   }
+}
+
+// Wilson entrance. The stair width and recess are estimated from the west view.
+function westEntrance(b, ground, y) {
+  const stone = '#d8cbb7',
+    metal = '#888d8c'
+  const z = -288.8,
+    landing = y + 0.49
+  const f = facade(b, -211.8, y, z, -PI / 2)
+  f.box(-11.72, 1, -0.04, 15.3, 7, 0.24, stone)
+  for (let j = 0; j < 10; j++)
+    f.box(-11.72, 4.36 - j * 0.5, 0.09, 15.3, 0.017, 0.02, '#b2a692')
+  f.box(4.1, 2.17, 0, 16.45, 4.65, 0.2, ink)
+  for (let i = 0; i < 11; i++)
+    f.box(-3.34 + i * 1.46, 2.42, 0.14, 1.39, 4.05, 0.07, '#466875')
+  for (const s of [-1, 1]) {
+    f.box(s * 1.32, 1.94, 0.24, 2.56, 2.91, 0.14, metal)
+    for (const k of [-1, 1]) {
+      f.box(s * 1.32 + k * 0.61, 1.92, 0.34, 1.14, 2.76, 0.07, '#315565')
+      f.box(s * 1.32 + k * 0.13, 1.69, 0.42, 0.052, 0.72, 0.094, cap)
+    }
+  }
+  b.box(-214, y + 4.47, -286.22, 5.3, 0.23, 19.5, '#ac9e8c')
+  b.cyl(-215.4, y + 1.88, -281.2, 0.43, 5.1, metal)
+  b.tread(-214.9, landing - 0.85, z, 6.26, 1.7, 8.2, stone)
+  const foot = ground(-221.2, z),
+    rise = landing - foot
+  for (let i = 0; i < 7; i++)
+    b.tread(
+      -221.02 + i * 0.46,
+      foot + (rise * (i + 1)) / 7 - 0.62,
+      z,
+      0.465,
+      1.24,
+      8.2,
+      stone,
+    )
+  for (const offset of [-4, -1.35, 1.35, 4]) {
+    for (const t of [0, 0.5, 1])
+      b.cyl(
+        -221.23 + 3.22 * t,
+        foot + 0.51 + rise * t,
+        z + offset,
+        0.032,
+        1.02,
+        metal,
+      )
+    b.box(
+      -219.62,
+      foot + 1.02 + rise / 2,
+      z + offset,
+      Math.hypot(3.22, rise),
+      0.065,
+      0.065,
+      metal,
+      0,
+      Math.atan2(rise, 3.22),
+    )
+  }
+  for (const side of [-1, 1])
+    b.box(-219.6, landing - 0.67, z + side * 4.44, 3.42, 1.42, 0.67, stone)
+  // Low planting strip along the approach, leaving a paved walk at the sign.
+  b.box(
+    -227,
+    ground(-227, -293.33) + 0.02,
+    -293.33,
+    10.9,
+    0.26,
+    1.55,
+    '#82624a',
+  )
+  for (const offset of [-0.83, 0.83])
+    b.box(
+      -227,
+      ground(-227, -293.33) + 0.03,
+      -293.33 + offset,
+      11,
+      0.36,
+      0.14,
+      stone,
+    )
+  grasses(
+    b,
+    (x, z) => ground(-227, -293.33) + 0.15,
+    -227,
+    -293.33,
+    10.2,
+    1.17,
+    43,
+  )
 }

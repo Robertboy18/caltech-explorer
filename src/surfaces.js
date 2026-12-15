@@ -169,6 +169,8 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-166.9,-239,39,3.3)
   c.fillRect(-143,-246,13,7)
   c.fillRect(-150,-250,2.4,13)
+  c.fillRect(17.7,-248.84,76.8,5.2)
+  c.fillRect(-222,-295.8,8,11.4)
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)

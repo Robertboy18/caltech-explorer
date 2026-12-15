@@ -1,3 +1,4 @@
+import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { groundLevel } from './covered'
@@ -249,6 +250,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
   if (o.code === '021') connector(b,o)
+  if (o.code === '093') mooreCourt(b,ground)
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b,ground)
@@ -340,6 +342,7 @@ function structure(b, o, ground, glass) {
         }
         return
       }
+      if (o.code==='093' && ring===p && mooreWall(b,o,i,len,plane,box))return
       if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4
       plane(0, -skirt, len, h + skirt, 0, wall, 0.52)
@@ -504,10 +507,12 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (x>17 && x<95 && z>-250 && z<-243) return
+    if (x>-238 && x<-217 && z>-347 && z<-337) return
     if (x>-185 && x<-119 && z>-354 && z<-308) return
     if (x>-235 && x<-217 && z>-245 && z<-230) return
     if (x>-239 && x<-216 && z>-119 && z<-90) return
-    if (x>-213 && x<-179 && z>-279 && z<-266) return
+    if (x>-213 && x<-176 && z>-279 && z<-266) return
     if (palmCourt(x,z) || inFountain(x, z, .65)) return
     if (x>-165 && x<-129 && z>-247 && z<-222) return
     if (x>114 && x<128 && z> -34 && z< -22) return
@@ -815,6 +820,8 @@ function landscape(scene, data, ground, g, grid, steps) {
   trees.push([-227,-87,0,9])
   for(const [x,z,h] of [[-132,-330,4.9],[-145,-316,5.6],[-156,-315,4.5],[-173,-323,5.2],[-171,-335,5.4],[-137,-344,5],[-20,30,4],[-20,44,4.4]])
     trees.push([x,z,3,h])
+  for(const x of [47.8,63.96])for(const z of [-241.68,-233.12])
+    trees.push([x,z,3,5.05])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)

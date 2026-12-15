@@ -8,7 +8,7 @@ const walls=[
   // South Mudd terrace.
   [-211,186,-193,186,1.5],[-189,186,-177,186,1.5],
   // Wilson service court and Del Mar garden.
-  [-237,-296,-220,-296,2],[-237,-287,-220,-287,1.55],
+  [-237,-296,-215,-296,2.85],[-235,-346,-235,-338,1.65],
   [-148,-349,-121,-349,.68],
   // Hill frontage, San Pasqual return, and the field retaining wall.
   [356,55,356,111,1.65],[356,55,348,55,1.65],
@@ -65,6 +65,15 @@ export function roadsideTrees(trees){
 
 export function roadFronts(b,g){
   for(const [a,c,u,v,h] of walls){
+    if(c===-296){
+      const top=g(-230,c)+h
+      for(let i=0;i<6;i++) b.box((a+u)/2,top-.29-i*.58,c,u-a,.574,.46,limestone)
+      continue
+    }
+    if(c===-346){
+      b.box(a,g(a,-342)+.55,-342,.46,2.2,8,'#f4eee3')
+      continue
+    }
     const length=Math.hypot(u-a,v-c),n=Math.ceil(length/2),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,x=a+t*(u-a),z=c+t*(v-c),top=g(x,z)+h

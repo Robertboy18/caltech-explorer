@@ -1,0 +1,29 @@
+import { test, expect } from 'vitest'
+import { mooreBarrier, mooreCourt } from '../src/moore'
+import { frontageBarrier } from '../src/roadFronts'
+import { stepIndex } from '../src/stairs'
+test('Moore has clear longitudinal, end and courtyard crossings bounded by piers', () => {
+  for (let x = 17; x < 95; x += 0.2)
+    expect(mooreBarrier(x, -246.25, 0, 0.52)).toBe(false)
+  for (const x of [20.1, 56.3, 92.1])
+    for (let z = -249; z < -243; z += 0.2)
+      expect(mooreBarrier(x, z, 0, 0.52)).toBe(false)
+  expect(mooreBarrier(54.1, -244.25, 0, 0.22)).toBe(true)
+  const steps = stepIndex()
+  mooreCourt({ box() {}, quad() {}, cyl() {}, tread: steps.add }, () => 0)
+  for (const side of [-1, 1]) {
+    let h = 0
+    for (let u = 2.6; u < 13.1; u += 0.1) {
+      const y = steps.height(55.88 + side * u, -228.6, 0)
+      expect(y).toBeGreaterThanOrEqual(h - 0.001)
+      expect(y - h).toBeLessThan(0.2)
+      h = y
+    }
+    expect(h).toBeCloseTo(3.98)
+  }
+})
+test('Wilson entry keeps only the north sign wall and leaves the south approach clear', () => {
+  expect(frontageBarrier(-228, -296, 0, 0.22)).toBe(true)
+  expect(frontageBarrier(-228, -287, 0, 0.22)).toBe(false)
+  expect(frontageBarrier(-235, -342, 0, 0.22)).toBe(true)
+})

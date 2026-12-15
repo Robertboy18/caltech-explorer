@@ -58,6 +58,8 @@ export function occupied(bs, x, z, y = -Infinity) {
       z <= d &&
       y < b.top + 0.45 &&
       floorSolid(b,x,z,y) &&
+      !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
+        Math.hypot(x+215.4,z+281.2)>.46) &&
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&

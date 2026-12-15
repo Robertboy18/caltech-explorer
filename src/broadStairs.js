@@ -72,7 +72,11 @@ export function broadStairs(b,glass,base,rise) {
       for(const side of [-1,1]){
         const n=side<0 ? j+1 : 2*count-j
         const x=middle+side*lane/2, top=y+rise*n/(2*count)
-        if(side<0) b.box(west+.08,top+.38,z,.16,1.4,run+.001,stone)
+        if(side<0){
+          // Close the lower flight to grade while leaving the upper flight open below.
+          const bottom=i===0 ? base-1.2 : top-.32
+          b.box(west+.08,(top+1.08+bottom)/2,z,.16,top+1.08-bottom,run+.001,stone)
+        }
         b.box(x,top-.165,z,lane,.33,run+.002,stone)
         b.box(x,top+.002,z+side*.15,lane,.008,.034,'#918e87')
       }
