@@ -23,6 +23,9 @@ const rails = [
   [-59, 359, -61, 359, 2],
   [-129, 392, -129, 389, 2],
 ]
+// Ease between the offset north fence runs, tangent to both straight ends.
+const bend = t => [-128 - 6*t, 273 - 4*t*t*(3-2*t)]
+for (let i=0; i<8; i++) rails.push([...bend(i/8), ...bend((i+1)/8), 5])
 export const goals = []
 for (const [x, z, angle] of pitches)
   for (const s of [-1, 1]) {

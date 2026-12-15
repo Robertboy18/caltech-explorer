@@ -1,3 +1,4 @@
+import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
@@ -221,6 +222,7 @@ function structure(b, o, ground, glass) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
+  if (o.code === '006') eastFront(b,o)
   if (o.code === '027') pavilion(b,y)
   const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   if (o.code === '076' || o.code === '077') {
@@ -268,6 +270,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (o.code === '074' && x > -106 && len > 69) return institute(b,o,len,plane,box,pos)

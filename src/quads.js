@@ -1,3 +1,4 @@
+import { garageFront } from './p3'
 import { mallArcade, northSteps } from './mall'
 import * as T from 'three'
 import { facade } from './campus'
@@ -187,6 +188,7 @@ export function campusEntrances(b, ground, sign) {
   )
   // California Avenue garage is below North Field. Only its headwall,
   // mouth and descending retaining walls stand above the turf.
+  garageFront(b, ground)
   const garage = facade(b, -64, ground(-64, 402), 402, PI / 2)
   garage.box(0, 1.12, 0, 11.88, 3.15, 0.88, '#a1907a')
   garage.box(0, 0.79, 0.456, 9.21, 2.87, 0.135, '#242526')

@@ -120,3 +120,22 @@ test('Broad walk has shallow steps, a landing and a steeper upper flight', () =>
     expect(Math.abs(height(x) - height(x - .1))).toBeLessThan(.24)
   }
 })
+
+test('North Field reaches its fence above the dip and P3 has a level roof with stairs', () => {
+  for (const z of [324, 342, 354, 375, 387]) {
+    expect(walk(-59,z)).toBeCloseTo(walk(-65,z), 0)
+    expect(walk(-59,z)-walk(-57,z)).toBeGreaterThan(2)
+  }
+  for (const x of [-97,-89,-81,-73,-67])
+    expect(walk(x,403)).toBeCloseTo(-3.76)
+  for (let i=0;i<16;i++)
+    expect(walk(-74.15-i*.3125,403.5)).toBeCloseTo(-3.76-i*.19)
+})
+
+test('Spalding east steps rise to the automatic door and stop inside the vestibule', () => {
+  for (let i = 0; i < 4; i++)
+    expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .15*i)
+  expect(!!at(-161, 227.3)).toBe(false)
+  expect(!!at(-162.2, 227.3)).toBe(true)
+  expect(!!at(-161, 233)).toBe(true)
+})

@@ -1,3 +1,4 @@
+import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
 import { obstruction } from './navigation'
 import { loadHeights } from './heights'
@@ -62,6 +63,7 @@ const ground = build(scene, data, terrain, points, wet)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const swim = turtles(scene)
+const doors = slidingDoors(scene,ground)
 const updateWalkers = walkers(scene, data, ground, wet)
 mountains(scene, terrain)
 const cull = ranges(scene)
@@ -469,6 +471,7 @@ function frame(now) {
     ms = customs.select(null, ms)
     drawn = null
   }
+  if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   ms += delta * 1000 * speed
   updateSky(ms, cam)
@@ -551,6 +554,10 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#spalding-east': [-135, 232, -1.64, 3.4, -.03],
+    '#north-fence': [-124, 263, -2.45, 7, -.45],
+    '#p3-roof': [-54, 396, -1.91, 8, -.38],
+    '#field-edge': [-40, 350, -1.91, 6, -.29],
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
     '#water-forms': [-29, 81, 2.48, 1.77, .19],

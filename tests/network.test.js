@@ -100,9 +100,15 @@ test('all mapped building footprints have usable bounds and height', () => {
     ).toBe(true)
   }
 })
-test('all eleven courts use blue hardcourt paint', () => {
+test('Athletics uses faded orange throughout and Athenaeum retains blue courts', () => {
   expect(courts).toHaveLength(11)
-  for (const { site } of courts) expect(site.paint).toBe('#2766a1')
+  const athletics = courts.filter(c => c.z > 200)
+  expect(athletics).toHaveLength(8)
+  for (const { site } of athletics) {
+    expect(site.paint).toBe('#e99761')
+    expect(site.apron).toBe(site.paint)
+  }
+  for (const c of courts.filter(c => c.z < 200)) expect(c.site.paint).toBe('#2766a1')
 })
 test('opposing signal axes clear before the next green', () => {
   for (let t = 0; t < 48; t++) {

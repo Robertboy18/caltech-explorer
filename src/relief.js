@@ -1,3 +1,4 @@
+import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
@@ -111,6 +112,12 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
+    // The two planter edges bound the Spalding plaza stair.
+    if (x > -151 && x < -131 && z > 223 && z < 240) {
+      const w = T.MathUtils.smoothstep(Math.min(x+151,-131-x,z-223,240-z),0,5)
+      h = blend(h, -.57 - .6*T.MathUtils.clamp((x+142.6)/2,0,1),w)
+    }
+    h = fieldGrade(x,z,h)
     h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
@@ -130,6 +137,13 @@ export function groundMesh(ground) {
   }
   const xs = axis(-409, 360, -80, 25),
     zs = axis(-390, 560, -175, 120)
+  // Resolve the vertical garage edges without smoothing over the stairwell.
+  for (const x of [-80.1,-80,-79,-78,-77,-76,-75,-74,-73.9,-58.92])
+    if (!xs.includes(x)) xs.push(x)
+  xs.push(-142.6,-140.6)
+  xs.sort((a,b)=>a-b)
+  zs.push(401.9,405.1)
+  zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)
   for (let j = 0; j < zs.length; j++)
     for (let i = 0; i < xs.length; i++) {

@@ -26,6 +26,7 @@ test('goals have open fronts and solid rear nets, fences have walkable gates', (
     expect(fieldBarrier((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)).toBe(true)
   }
   for (const z of [306, 361]) expect(fieldBarrier(-59, z, 0, 0.64)).toBe(false)
+  expect(fieldBarrier(-131, 271)).toBe(true)
   expect(fieldBarrier(-59, 320)).toBe(true)
   expect(fieldBarrier(-59, 320, 7)).toBe(false)
   expect(fieldBarrier(-133, 392, 0, 0.64)).toBe(false)

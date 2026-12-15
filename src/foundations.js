@@ -3,6 +3,10 @@ import { bounds } from './geo'
 
 // Use the entrance datum for buildings that straddle two grades.
 export function placeBuilding(o, ground) {
+  if (o.code === '006') {
+    o.p = [...o.p.slice(0,9), [-160.2,229.4], [-162,229.4], [-162,225.2],
+      [-160.2,225.2], [-160.2,222.63]]
+  }
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2
@@ -13,6 +17,7 @@ export function placeBuilding(o, ground) {
   if (recRooms.includes(o.cat)) o.h = 4.28
   if (o.code === '086') o.base = ground(246, -93)
   if (o.code === '061') o.base = ground(321, 121)
+  if (o.code === '006') o.base = ground(-160,227.3)
   if (o.code === '018') o.base = ground(-160, -271) - 0.09
   // Align the two portal thresholds with Olive Walk.
   if (o.code === '057') o.base = ground(199.14, 104.06)

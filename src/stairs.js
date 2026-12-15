@@ -1,3 +1,4 @@
+import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
 // Use the same tread rectangles for rendering and wheel contact. Only
@@ -93,6 +94,9 @@ export function stepIndex() {
 // Mapped stair centrelines have no reliable riser count. Use the survey
 // to choose the uphill end, then fit the stonework to the visible triangles.
 export function mappedStairs(b, data, survey, terrain) {
+  garageSteps(b)
+  for (let i=0;i<4;i++)
+    b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
   let flights = 0
   for (const [line, width, kind] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
@@ -191,6 +195,7 @@ export function mappedStairs(b, data, survey, terrain) {
 // The bridge spans a lower basin and has its own curved deck.
 export function walkingSurface(survey, ground, steps) {
   const height = (x, z) =>
+    x >= -67 && x <= -64 && z >= 396 && z <= 408 ? -3.76 :
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : pondDeck(x,z) ?? steps.height(x, z, ground(x, z))

@@ -1,3 +1,4 @@
+import { garageWall } from './p3'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
@@ -12,6 +13,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
+    (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
     (y === undefined && x > -65 && x < -62.7 && z > 396 && z < 408) ||
     (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
     (height < 1.05 && ground?.railBlocked(x, z, bike ? 0.52 : 0.21)) ||
