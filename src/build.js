@@ -1,3 +1,4 @@
+import { inFountain } from './beckman'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
@@ -495,6 +496,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (inFountain(x, z, .65)) return
     if (x>-165 && x<-129 && z>-247 && z<-222) return
     if (x>114 && x<128 && z> -34 && z< -22) return
     if (westLawn(x, z)) return

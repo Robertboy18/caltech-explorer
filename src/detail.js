@@ -49,7 +49,14 @@ export function soil(map) {
    bool olive=campus.x>=117. && campus.x<294. && abs(campus.y-92.6)<7.5;
    bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
    bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
-   bool brick=(olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   // Moore Walk narrows at Avery. Follow its mapped edges from the
+   // west end of Bechtel to the sidewalk at Holliston.
+   float northEdge=mix(-266.7,-266.2,clamp((campus.x-17.)/121.,0.,1.))
+     +2.25*clamp((campus.x-138.)/2.,0.,1.);
+   float southEdge=mix(-257.3,-258.95,clamp((campus.x-139.34)/7.21,0.,1.));
+   bool moore=campus.x>=17.65 && campus.x<211.6 &&
+     campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5;
+   bool brick=moore || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));

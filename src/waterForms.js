@@ -25,7 +25,7 @@ function sculpture(b, y) {
   }
 }
 
-export function spray(scene, y, x = -22, z = 92, scale = 1) {
+export function spray(scene, y, x = -22, z = 92, scale = 1, jets = false) {
   // Bake a single spray pose. No particle clock or per-frame uploads.
   const drops = []
   for (let i = 0; i < 920; i++) {
@@ -34,6 +34,18 @@ export function spray(scene, y, x = -22, z = 92, scale = 1) {
     const radius = (plume ? .04 + .73*r : 1.2 + r*1.72) * t
     const rise = plume ? 2.3 + .94*Math.sin(r*38) : .46
     drops.push(Math.cos(a)*radius, (.53 + 4*rise*t)*(1-t), Math.sin(a)*radius)
+  }
+  if (jets) {
+    // Tight ascending streams break into separate drops near their peaks.
+    for (let j = 0; j < 5; j++) {
+      const angle = j * Math.PI * .4
+      for (let k = 0; k < 200; k++) {
+        const t = k / 200
+        const radius = .29 + .86*t + t*t*.19*Math.sin(73*k)
+        const rise = 4*(2.85 + .54*Math.sin(j*4))*t*(1-t)
+        drops.push(Math.cos(angle)*radius, rise, Math.sin(angle)*radius)
+      }
+    }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(drops, 3))

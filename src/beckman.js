@@ -1,5 +1,7 @@
+import { spray } from './waterForms'
+
 // Caltech's Beckman Mall photo shows a pair of dark rails and quatrefoil
-// sconces. The apron and four low circular forms follow the aerial outline.
+// sconces. The apron and four fountain basins follow the aerial outline.
 // The survey gives elevations, not exact rail or curb dimensions.
 const x = -22,
   z = -165.6
@@ -11,6 +13,9 @@ const columns = Array.from({ length: 24 }, (_, i) => {
 const pads = [-1, 1].flatMap((a) =>
   [-1, 1].map((b) => [x + 20 * a, z + 19.35 * b]),
 )
+export function inFountain(u, v, pad = 0) {
+  return pads.some(([a, b]) => (u - a) ** 2 + (v - b) ** 2 < (3.56 + pad) ** 2)
+}
 export function auditoriumGrade(u, v, h) {
   if (Math.abs(u - x) > 32 || Math.abs(v - z) > 33) return h
   const r = Math.hypot(u - x, v - z)
@@ -31,21 +36,31 @@ export function auditoriumBarrier(u, v, height, pad) {
     Math.abs(Math.abs(u - x) - 4.85) < 0.05 + pad
   )
     return true
-  if (
-    height < 0.58 &&
-    pads.some(([a, b]) => (u - a) ** 2 + (v - b) ** 2 < (3.56 + pad) ** 2)
-  )
+  if (height < 0.58 && inFountain(u, v, pad))
     return true
   return (
     height < 11.6 &&
     columns.some(([a, b]) => (u - a) ** 2 + (v - b) ** 2 < (0.27 + pad) ** 2)
   )
 }
-export function auditoriumApron(b, ground) {
+export function auditoriumApron(scene, b, ground) {
   for (const [a, c] of pads) {
-    b.cyl(a, deck - 0.28, c, 3.44, 1.17, '#cfc6af')
+    b.cyl(a, deck - 0.28, c, 2.96, 1.17, '#55514a')
     b.cyl(a, deck + 0.35, c, 3.56, 0.14, '#fcf7e9')
-    b.cyl(a, deck + 0.44, c, 0.29, 0.07, '#817865')
+    const level = deck + .45
+    b.cyl(a, level - .023, c, 2.94, .046, '#85b7b5')
+    // White lip around the shallow water and a recessed dark base.
+    const rim = (i, r, y = level + .043) => [
+      a + r * Math.sin(i * Math.PI / 12), y, c + r * Math.cos(i * Math.PI / 12),
+    ]
+    const white = '#fcf7e9'
+    for (let i = 0; i < 24; i++) {
+      const j = i + 1
+      b.quad(rim(i,3.56), rim(j,3.56), rim(j,2.91), rim(i,2.91), white)
+      b.quad(rim(i,3.56), rim(i,3.56,level-.03), rim(j,3.56,level-.03), rim(j,3.56), white)
+      b.quad(rim(i,2.91), rim(j,2.91), rim(j,2.91,level-.03), rim(i,2.91,level-.03), white)
+    }
+    spray(scene, level, a, c, .92, true)
   }
   for (const s of [-1, 1]) {
     const u = x + s * 4.85,

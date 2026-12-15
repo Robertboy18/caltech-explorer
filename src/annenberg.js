@@ -87,7 +87,9 @@ function stairSide(b,glass,s,ground) {
   curtain(b,glass,base,face,end,0,start-end)
   const outer=dir>0?3.51:2.82
   const tail=start+dir*2*pitch
-  box(outer/2,base+4.8,(tail+end)/2,outer,13.5,span-2*pitch,steel)
+  // The continuous roof polygon covers both stair ends. Recess the solid
+  // infill and soffits below it so their top faces never share its depth.
+  box(outer/2,base+4.75,(tail+end)/2,outer,13.4,span-2*pitch,steel)
   curtain(b,glass,base,face+dir*outer,end,0,tail-end)
   curtain(b,glass,base,face+dir*outer,tail,-dir*outer,0)
   for(const {z,y,Y,mid,door} of flights(s,ground)){
@@ -115,9 +117,9 @@ function stairSide(b,glass,s,ground) {
   // Cantilever above the foot of each run, shallower on the west.
   const depth=dir>0?4.4:2.3
   box(outer/2,base+3.72,start+dir*depth/2,outer,.26,depth,beam)
-  box(outer/2,roof-.1,start+dir*depth/2,outer,.2,depth,steel)
+  box(outer/2,roof-.15,start+dir*depth/2,outer,.1,depth,steel)
   for(const dz of [0,depth])
-    box(outer-.08,base+5.57,start+dir*dz,.16,11.96,.16,steel)
+    box(outer-.08,base+5.52,start+dir*dz,.16,11.86,.16,steel)
   if(dir<0){
     curtain(b,glass,base,face-outer,start,outer,0,2,true)
     curtain(b,glass,base,face-outer,start-depth,0,depth,2,true)
@@ -128,7 +130,7 @@ export function stairTower(b,glass,ground) {
   const middle=ground(133,-217)+3.85, top=middle+3.85, roof=top+3.85
   const box=(...args)=>b.box(...args)
   for(const s of sides) stairSide(b,glass,s,ground)
-  box(divider,roof-.1,-242.24,3.55,.2,1.68,steel)
+  box(divider,roof-.15,-242.24,3.51,.1,1.62,steel)
   box(158.29,middle-.19,-242.24,3.55,.22,1.68,beam)
   for(let i=0;i<18;i++) box(156.65+i*.19,middle-.33,-242.24,.13,.08,1.68,wood)
   const base=middle-3.85
@@ -155,7 +157,7 @@ export function stairTower(b,glass,ground) {
   // Glazed bays over the ground-floor double doors.
   box(154.63,middle-2.15,-242.95,3.8,4.3,.15,steel)
   box(154.63,(middle+roof)/2,-242.68,3.8,roof-middle,.12,'#415c6b')
-  box(154.63,roof-.09,-242.25,3.8,.18,1.63,steel)
+  box(154.63,roof-.14,-242.24,3.8,.08,1.62,steel)
   box(154.63,middle-.15,-242.95,3.8,.3,1.12,beam)
   box(156.46,middle-2.14,-243.04,.18,4.1,.18,'#c1bdb0')
   box(154.53,middle-2.04,-243.08,3.53,3.78,.18,steel)

@@ -176,7 +176,7 @@ export function groundMesh(ground) {
   return g
 }
 export function pools(scene, b, ground, data) {
-  auditoriumApron(b,ground)
+  auditoriumApron(scene, b, ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
   const reflections = []
