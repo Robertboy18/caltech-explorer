@@ -1,5 +1,5 @@
 import { facade } from './campus'
-import { northCurve as north, westGlass, southEntry, eastWall, southReturn, seating } from './resnickPlan'
+import { northCurve as north, westGlass, southEntry, eastWall, southReturn, wilsonRim, seating } from './resnickPlan'
 import { grasses, table } from './commons'
 const { PI } = Math
 const frame = '#303b40',
@@ -81,14 +81,18 @@ export function resnick(b, glass, o, ground) {
     }
     // Each blade runs across several curved bays. Model both its silver edge
     // and its shaded return so the facade reads in oblique views.
-    const run = 4.82
+    // Trim the same sloping fins to the lobby opening. Continuing the
+    // blade pitch through the floor line keeps the white edges aligned.
+    const run = (17.49-4.33)/2.73
+    const cut = side<0 ? -182 : -202
     for (let u = left - run; u < right; u += 1.05) {
-      const a = Math.max(u, left),
+      const a = Math.max(u-4.17/2.73, left),
         end = Math.min(u + run, right)
       const joint = (x, s, width = 0) =>
         surface(x + width, 4.33 + (x - u) * 2.73, s)
-      for (let x = a; x < end; x += 0.55) {
-        const X = Math.min(end, x + 0.55)
+      for(const [start,stop] of [[a,Math.min(cut,end)],[Math.max(cut,u,left),end]]){
+      for (let x = start; x < stop; x += 0.55) {
+        const X = Math.min(stop, x + 0.55)
         b.quad(
           joint(x, 0.135),
           joint(X, 0.135),
@@ -104,6 +108,7 @@ export function resnick(b, glass, o, ground) {
           '#f3f6f4',
         )
       }
+    }
     }
   }
   // The corridor is east of the entrance, underneath the teaching labs.
@@ -198,7 +203,21 @@ export function resnick(b, glass, o, ground) {
       bay(x+i*dx,z+i*dz,x+(i+1)*dx,z+(i+1)*dz)
     }
   }
-  row(westX,start,westX,mid-1.36,9)
+  for(const z of [-111.8,mid+1.65])
+    box(westX-.33,2.2,z,.48,4.33,.13,'#ebece7')
+  row(westX,start,westX,-111.46,2)
+  bay(westX,-111.46,westX,-108.74,true)
+  row(westX,-108.74,westX,mid-1.36,6)
+  // The blades turn onto Wilson. Clip their feet above both door bays.
+  for(let base=start;base<-85.5+6.4;base+=1.05){
+    for(const [lo,hi,bottom] of [[start,-111.8,.16],[-111.8,mid+1.65,4.33],[mid+1.65,-85.5,.16]]){
+      const a=Math.max(bottom,(base-hi)*2.73), end=Math.min(17.49,(base-lo)*2.73)
+      if(end<=a) continue
+      const pt=(h,d,w=0)=>[westX-d,y+h,base-h/2.73+w]
+      b.quad(pt(a,.14),pt(end,.14),pt(end,.55),pt(a,.55),'#a7b3b7')
+      b.quad(pt(a,.55),pt(end,.55),pt(end,.55,.16),pt(a,.55,.16),'#f3f6f4')
+    }
+  }
   bay(westX,mid-1.36,westX,mid+1.36,true)
   row(westX,mid+1.36,westX,-85.5,9)
   // Bring both returns up to the south entrance, leaving the covered walk clear.
@@ -230,12 +249,38 @@ export function resnick(b, glass, o, ground) {
   box(-164.5,1.7,(tip-113.135)/2,5.8,4.7,Math.abs(tip+113.135)+.12,white)
   box(-164.5,1.7,southReturn,5.8,4.7,.12,white)
   for(const [x,z] of seating) table(b,x,ground(x,z),z,4,false,false,'#a4adb0')
-  for (let x of [-191.6, -183.6]) box(x, 0.34, -119, 0.165, 1.19, 0.16, frame)
+  wilsonSteps(b,y)
   for (let [x, z, w, d] of [
-    [-201, -118, 18, 2.7],
-    [-188, -118, 9, 1.61],
+    [-201, -116.55, 18, 1.65],
+    [-188, -115.9, 6, 1.61],
     [-162, -116, 4.6, 3.7],
     [-167, -68, 5, 2.1],
   ])
     grasses(b, ground, x, z, w, d, 95)
+}
+
+
+// Seven estimated risers from the motor court to the west lobby.
+export function wilsonSteps(b,y){
+  const stone='#cec6b9', foot=2.28, rise=y-foot
+  b.tread(-217.08,y-.74,-110.1,3.1,1.48,5.2,stone)
+  for(let i=0;i<7;i++){
+    const flare=Math.max(0,3-i)*.51
+    b.tread(-223.18+.7*i,foot+rise*(i+1)/7-.78,-110.1-flare/2,.705,1.56,5.2+flare,stone)
+  }
+  for(const z of [-112.58,-110.1,-107.62]){
+    for(const t of [0,.5,1]) b.cyl(-223.53+4.9*t,foot+.55+rise*t,z,.03,1.1,trim)
+    b.box(-221.08,foot+1.1+rise/2,z,Math.hypot(4.9,rise),.061,.061,trim,0,Math.atan2(rise,4.9))
+  }
+  for(let i=0;i<36;i++){
+    const x=-233+i*.25, z=wilsonRim(x), Z=wilsonRim(x+.25)
+    b.box(x+.125,2.43,(z+Z)/2,Math.hypot(.25,Z-z)+.02,1.5,.41,stone,-Math.atan2(Z-z,.25))
+  }
+  // Raised soil behind the name wall follows its arc.
+  for(let i=0;i<36;i++){
+    const x=-233+i*.25
+    const soil=u=>[u,3.13,wilsonRim(u)+.1]
+    b.quad(soil(x),soil(x+.25),[x+.25,3.13,-109],[x,3.13,-109],'#685539')
+  }
+  grasses(b,()=>3.13,-228.5,-110.65,6,1.8,120)
 }

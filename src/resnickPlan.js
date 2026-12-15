@@ -10,3 +10,6 @@ export function resnickOpen(x,z) {
   if (x <= westGlass) return (z < -113 && z < northCurve(x)) || (x > -202 && z > southEntry)
   return x < eastWall || z > southReturn
 }
+
+// Fit the low name wall to the north end of the Wilson planting island.
+export const wilsonRim = x => -113.5 + .092*(x+228.6)**2

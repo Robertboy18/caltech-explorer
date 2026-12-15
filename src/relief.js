@@ -97,6 +97,14 @@ export function terrainSampler({ relief, near }, data) {
           7,
         ),
       )
+    // A shared apron keeps the first riser uniform across Chen's wide flight.
+    if(x>-227 && x<-216 && z>-299 && z<-272)
+      h=blend(h,4,T.MathUtils.smoothstep(Math.min(x+227,-216-x,z+299,-272-z),0,4))
+    // Level the Wilson drop-off below the entrance steps and planter lip.
+    if(x>-238 && x<-216 && z>-120 && z<-104){
+      const apron=2.28+1.36*T.MathUtils.smoothstep(x,-222,-217)
+      h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+238,-216-x,z+120,-104-z),0,4))
+    }
     // Lab entry aprons and ramp landings, with local blends into the survey.
     if (x > 108 && x < 152 && z > -57 && z < -15) {
       const w = T.MathUtils.smoothstep(

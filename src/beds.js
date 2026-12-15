@@ -113,7 +113,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
     if(x>17 && x<95 && z>-249 && z<-243)return
-    if(x>-222 && x<-215 && z>-296 && z<-284)return
+    if(x>-222 && x<-215 && z>-296 && z<-277)return
+    if(x>-224 && x<-215 && z>-113.4 && z<-107)return
     if (frontageBarrier(x,z,0,.55)) return
     if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
     if (palmCourt(x,z)) return
@@ -224,6 +225,8 @@ export function borders(b, ground, data) {
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]
+      // The Wilson name wall replaces this portion of the low lip.
+      if(raised && ring[0][0]===-229.73 && (z+Z)/2<-110)continue
       if ([x,X].some(a=>a>53 && a<74) && z>23 && z<56) continue
       if(x>-166 && x<-129 && z>-248 && z<-222) continue
       if (westLawn(x, z) || westLawn(X, Z)) continue

@@ -78,7 +78,7 @@ export function lawnFront(b,o,len,plane,box,pos){
   }
   for(let i=0;i<=5;i++){
     const u=(i-2.5)*5.4
-    slab(u,1,.91,4.14,-.47,.94,plaster)
+    slab(u,2.3,.91,6.74,-.47,.94,plaster)
     slab(u,3.02,1.05,.18,-.47,1.06,trim)
     for(let j=0;j<36;j++){
       const t=Math.sin(i*76+j*5.78), v=j/36

@@ -209,6 +209,8 @@ export function surfaces(c, data, atlas = false) {
     c.fill()
     c.restore()
   }
+  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillRect(-223.6,-113,8.1,5.7)
   c.fillStyle=colors['Lawn areas']
   for(const x of [-214,-175]) c.fillRect(x-1.7,-269.8,3.4,3.6)
   c.fillRect(-234.7,-244.1,17.5,13.2)

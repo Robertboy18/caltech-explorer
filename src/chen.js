@@ -474,21 +474,24 @@ function westEntrance(b, ground, y) {
     }
   }
   b.box(-214, y + 4.47, -286.22, 5.3, 0.23, 19.5, '#ac9e8c')
-  b.cyl(-215.4, y + 1.88, -281.2, 0.43, 5.1, metal)
-  b.tread(-214.9, landing - 0.85, z, 6.26, 1.7, 8.2, stone)
+  b.cyl(-215.4, landing + 1.95, -281.2, 0.43, 3.9, metal)
+  // Carry the landing and stair flight south to meet the Lura walk.
+  const width = 15.8,
+    center = z + 3.8
+  b.tread(-214.9, landing - 0.85, center, 6.26, 1.7, width, stone)
   const foot = ground(-221.2, z),
     rise = landing - foot
   for (let i = 0; i < 7; i++)
     b.tread(
       -221.02 + i * 0.46,
       foot + (rise * (i + 1)) / 7 - 0.62,
-      z,
+      center,
       0.465,
       1.24,
-      8.2,
+      width,
       stone,
     )
-  for (const offset of [-4, -1.35, 1.35, 4]) {
+  for (const offset of [-4, -1.35, 1.35, 4, 7.6, 11.6]) {
     for (const t of [0, 0.5, 1])
       b.cyl(
         -221.23 + 3.22 * t,
@@ -511,7 +514,15 @@ function westEntrance(b, ground, y) {
     )
   }
   for (const side of [-1, 1])
-    b.box(-219.6, landing - 0.67, z + side * 4.44, 3.42, 1.42, 0.67, stone)
+    b.box(
+      -219.6,
+      landing - 0.67,
+      center + side * (width / 2 + 0.34),
+      3.42,
+      1.42,
+      0.67,
+      stone,
+    )
   // Low planting strip along the approach, leaving a paved walk at the sign.
   b.box(
     -227,

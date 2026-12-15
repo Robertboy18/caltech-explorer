@@ -1,3 +1,4 @@
+import { wilsonRim } from './resnickPlan'
 import { broadTables } from './broadCafe'
 import { broadSign } from './broadCafe'
 import { umbrellaOrange } from './commons'
@@ -318,7 +319,7 @@ export function details(scene, b, ground, data, deck) {
     height = 1.1,
   ) {
     const { pt, box } = facade(b, x, ground(x, z), z, t)
-    box(0, h, 0, w, height, 0.14, bg)
+    if(bg) box(0, h, 0, w, height, 0.14, bg)
     let a = document.createElement('canvas')
     a.width = 1536
     a.height = Math.min(512, Math.round((1536 * height) / w))
@@ -332,14 +333,18 @@ export function details(scene, b, ground, data, deck) {
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
     let mesh = new T.Mesh(
-      new T.PlaneGeometry(w, height),
+      new T.PlaneGeometry(w, height,bg?1:48),
       new T.MeshBasicMaterial({ map: tex, transparent: true }),
     )
     mesh.position.set(...pt(0, h, 0.081))
     mesh.rotation.y = t
     scene.add(mesh)
+    return mesh
   }
   residences(b, ground, sign)
+  const watsonName='The Thomas J. Watson, Sr., Laboratories of Applied Physics'
+  sign(73.37,-143.42,5.03-ground(73.37,-143.42),8.35,watsonName,0,'#d8cdb8','#282828',.42)
+  sign(68.32,-148.5,5.03-ground(68.32,-148.5),8.35,watsonName,-PI/2,'#d8cdb8','#282828',.42)
   sign(-235.19,-342,1.04,7.46,'CALIFORNIA INSTITUTE OF TECHNOLOGY',-PI/2,'#f4eee3','#272421',.56)
   const nameHeight=ground(-230,-296)-ground(-230,-295.72)
   for(const [h,text,size] of [[2.18,'TIANQIAO &',.64],[1.54,'CHRISSY CHEN',.64],[1.06,'NEUROSCIENCE RESEARCH BUILDING',.32]])
@@ -385,17 +390,15 @@ export function details(scene, b, ground, data, deck) {
     0.56,
   )
   sign(-92, 221.96, 3.24, 12, 'CAHILL CENTER', PI, '#6d352a', ivory, 0.75)
-  sign(
-    -187.6,
-    -119,
-    0.73,
-    9.42,
-    'RESNICK SUSTAINABILITY CENTER',
-    PI,
-    '#6c706c',
-    '#fffaf1',
-    0.77,
-  )
+  // Bend a single transparent lettering strip along the planter coping.
+  const label=sign(-228.5,-113.5,0,9,'RESNICK SUSTAINABILITY CENTER',PI,null,'#faf8ee',.7)
+  label.position.set(0,0,0)
+  label.rotation.y=0
+  const positions=label.geometry.attributes.position
+  for(let i=0;i<positions.count;i++){
+    const x=-228.5-positions.getX(i)
+    positions.setXYZ(i,x,3.39+positions.getY(i),wilsonRim(x)-.08)
+  }
   sign(
     121.6,
     -23,
