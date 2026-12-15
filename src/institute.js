@@ -71,6 +71,10 @@ export function fountain(scene,b){
  letters.rotation.y=Math.PI/2
  letters.position.set(-104.78,17.4,-166.14)
  scene.add(letters)
+ const westLetters=letters.clone()
+ westLetters.rotation.y=-Math.PI/2
+ westLetters.position.set(-157.36,18.66,-166.08)
+ scene.add(westLetters)
  for(const s of [-1,1]){
    b.box(x,y-.48,z+s*3.82,40.2,1.22,.42,'#ede3ce')
    b.box(x+s*19.92,y-.48,z,.42,1.22,7.3,'#ede3ce')
@@ -94,4 +98,101 @@ export function fountain(scene,b){
      scene.add(jet)
    }
  }
+}
+
+// West Lawn elevation. The footprint fixes the span and passage axis.
+// Bay sizes, recessed gallery depth and decorative proportions are estimates.
+export function lawnFront(b,o,len,plane,box,pos){
+  const mid=len/2, plaster='#eee8db', trim='#d3c9b8', dark='#373738'
+  const slab=(u,y,w,h,d,t,c)=>box(mid+u,y,w,h,d,t,c)
+  const pane=(u,y,w,h,d=.1)=>{
+    slab(u,y,w,h,d,.1,dark)
+    slab(u,y,w-.12,h-.12,d+.06,.045,'#415c6b')
+    slab(u,y,.06,h,d+.1,.06,dark)
+    for(const s of [-1,1]) slab(u,y+s*h/6,w,.055,d+.1,.06,dark)
+  }
+  function arc(u,y,r,depth,width,color,start=0,end=Math.PI){
+    const point=(a,R)=>pos(mid+u+R*Math.cos(a),y+R*Math.sin(a),depth)
+    for(let i=0;i<24;i++){
+      const a=start+(end-start)*i/24,c=start+(end-start)*(i+1)/24
+      b.quad(point(a,r),point(c,r),point(c,r+width),point(a,r+width),color)
+    }
+  }
+  // Five bays share a gallery with a central corridor to the inner court.
+  plane(mid-13.5,5.65,27,9.75,0,plaster)
+  slab(0,5.64,27.1,.22,-2.9,5.8,'#d7bc97')
+  for(const s of [-1,1]){
+    plane(s<0?0:mid+13.5,-4,mid-13.5,19.4,0,plaster)
+    slab(s*7.48,1.8,12.1,8,-5.7,.22,'#dbccb6')
+    slab(s*13.54,1.9,.3,8,-2.85,5.7,plaster)
+    slab(s*1.51,1.15,.2,5.4,-9,6.8,trim)
+    for(const u of [5.4,10.8]){
+      pane(s*u,1.15,2.32,3.32,-5.53)
+      slab(s*u,3.1,.36,.63,-3.4,.36,'#ffd698')
+      slab(s*u,4.45,.055,2.2,-3.4,.055,dark)
+    }
+  }
+  slab(0,4.6,3,2.3,-9,6.8,trim)
+  for(let i=-2;i<=2;i++){
+    const u=i*5.4
+    arch(b,pos,mid+u,3.04,2.25,o.base+5.67,.94)
+    slab(u,5.39,.28,.4,-3,4.35,'#76553b')
+  }
+  for(let i=0;i<=5;i++){
+    const u=(i-2.5)*5.4
+    slab(u,1,.91,4.14,-.47,.94,plaster)
+    slab(u,3.02,1.05,.18,-.47,1.06,trim)
+    for(let j=0;j<36;j++){
+      const t=Math.sin(i*76+j*5.78), v=j/36
+      const x=u+.16*t+(v>.76?(j%2?1:-1)*(v-.76)*9:0)
+      b.box(...pos(mid+x,-.4+v*6.25,.14),.42+.18*v,.46,.33,
+        t>.35?'#53733e':t<-.4?'#264c2a':'#395c32',t,t,t*.4)
+    }
+  }
+  // Recessed top windows, pilasters, name band and radiating shell.
+  slab(0,16.64,29,2.56,-2.2,4.5,plaster)
+  for(const y of [5.93,13.26,14.94,17.94])
+    slab(0,y,29.65,.22,.29,.83,trim)
+  slab(0,18.13,30,.16,.13,1.43,'#704b36')
+  slab(0,14.12,29,1.44,.34,.58,plaster)
+  for(let i=-5;i<=5;i++){
+    const u=i*2.6
+    pane(u,16.45,2.43,2.41,.16)
+    slab(u+1.3,16.46,.31,2.85,.4,.66,plaster)
+  }
+  for(const u of [-13,-10,-7,-4,-1.45,0,1.45,4,7,10,13]){
+    for(const y of [7.61,11.54]) pane(u,y,1.04,2.43)
+    if(Math.abs(u)<2) continue
+    const p=u-Math.sign(u)*1.5
+    slab(p,9.68,.8,7.1,.17,.36,plaster)
+    for(let i=-2;i<=2;i++) slab(p+i*.18,13,.095,.52,.46,.41,trim)
+  }
+  arc(0,12.61,.62,.71,1.65,'#796f65')
+  arc(0,12.61,.57,.74,.2,trim)
+  arc(0,12.61,2.2,.74,.2,plaster)
+  for(let i=0;i<13;i++){
+    const a=i*Math.PI/12
+    b.box(...pos(mid+1.47*Math.cos(a),12.61+1.47*Math.sin(a),.78),
+      1.55,.105,.14,trim,-Math.PI/2,a)
+  }
+  for(const s of [-1,1]){
+    const u=s*17.2
+    slab(s*24.8,14.48,20.6,.36,.2,.74,trim)
+    slab(s*24.8,14.86,20.6,.14,.34,.93,plaster)
+    for(const j of [21,24,27,30,33]){
+      for(const y of [2.51,8.44]) pane(s*j,y,1.54,2.97)
+      slab(s*j,13.4,.46,.53,.12,.28,trim)
+    }
+    slab(u,3.64,3.6,8.4,.13,.33,trim)
+    pane(u,5.52,2.12,3.3,.35)
+    pane(u,1.04,1.94,3.08,.35)
+    pane(u,9.83,1.18,2.26)
+    arc(u,1.9,.99,.56,.22,plaster)
+    slab(u,7.6,3.96,.25,.38,.55,plaster)
+    arc(u,7.55,1.91,.48,.21,trim,-.2,Math.PI+.2)
+    for(const k of [-1,1]) arc(u+k*.68,9.03,.58,.58,.19,plaster,Math.PI,2*Math.PI)
+    slab(s*27,.08,15.4,1.57,1.38,2.68,plaster)
+    for(let j=0;j<30;j++) slab(s*(19.9+j*.49),.98,.64,.88+.19*Math.sin(j),1.35,2.37,'#3e6034')
+    for(const j of [5,12,18]) b.cyl(...pos(mid+s*j,.08,5.4),.14,1.14,'#958775')
+  }
 }

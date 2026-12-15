@@ -245,6 +245,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
             '089',
             '099',
           ].includes(o.code)
+      // Blank ground-floor bay beside the Browne–Page ivy gate.
+      if (o.code==='053' && j===0 && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
       if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&
         Math.abs(pos(u,0,0)[0]-173.1)<3) continue
       if (arches && j === 0 && n > 2) {

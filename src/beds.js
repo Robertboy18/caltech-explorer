@@ -110,7 +110,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   geo.computeVertexNormals()
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
-  function add(x, z, h) {
+  function add(x, z, h, designed=false) {
     if (entrance(x,z)) return
     if (x > 152 && x < 161 && z > -249 && z < -241) return
     if (x > -60 && x < -52 && Math.abs(z-361.5)<2.2) return
@@ -118,7 +118,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z)) return
     if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
-    if (paved(x,z,.18)) return
+    if (!designed && paved(x,z,.18)) return
     if (
       data.visits.some(
         ({ walk: [a, b] }) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3,
@@ -166,6 +166,11 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   ]) {
     for (let i = 0; i < n; i++)
       add(x + (rand() - 0.5) * w, z + (rand() - 0.5) * d, 0.29 + rand() * 0.45)
+  }
+  for(let i=0;i<13;i++) for(let j=0;j<11;j++){
+    const x=115.4+.91*i+.18*Math.sin(j*7+i), z=-32.8+.94*j+.14*Math.cos(i*5+j)
+    if(Math.hypot(x-120.6,z+28.8)>1)
+      add(x,z,(j>8?.44:.72)+.13*Math.cos(i*3+j*8),true)
   }
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
@@ -237,7 +242,6 @@ export function borders(b, ground, data) {
 function entrance(x,z) {
   return (x>105.7 && x<114.3 && z>-220 && z<-212) ||
     (x>132.6 && x<136 && z>-217 && z<-207) ||
-    (x>133 && x<143 && z>-215 && z<-212.5) ||
     (x>154 && x<161 && z>36 && z<39) ||
     (x>250.9 && x<260.6 && z>60.3 && z<71) ||
     (x>234.8 && x<248.3 && z>45.2 && z<49.6) ||

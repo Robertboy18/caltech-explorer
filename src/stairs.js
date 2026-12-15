@@ -117,7 +117,8 @@ export function mappedStairs(b, data, survey, terrain) {
       continue
     if (Math.abs(x + 22) < 2 && Math.abs(z + 130) < 4) continue // Auditorium has its own broad flight.
     // Center the south approach on Annenberg's double doors.
-    if (Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05) x=X=134.3
+    const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
+    if (cms) x=X=134.3
     const rise = survey(X, Z) - survey(x, z)
     if (Math.abs(rise) < 0.18) continue
     if (rise < 0) {
@@ -131,7 +132,9 @@ export function mappedStairs(b, data, survey, terrain) {
       high = terrain(X, Z)
     if (high - low < 0.14) continue
     flights++
-    b.steps.flight(x, z, dx, dz, length, width, high - low > 0.55)
+    const rails = cms || high - low > 0.55
+    const metal = cms ? "#17191b" : "#434745"
+    b.steps.flight(x, z, dx, dz, length, width, rails)
     const n = Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -169,7 +172,7 @@ export function mappedStairs(b, data, survey, terrain) {
       b.box(p, top + 0.003, q, 0.065, 0.009, width - 0.06, '#887963', angle)
     }
     for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
-    if (high - low > 0.55) {
+    if (rails) {
       for (const side of [-1, 1]) {
         const offset = side * (width / 2 - 0.065),
           count = Math.ceil(length / 1.55)
@@ -179,7 +182,7 @@ export function mappedStairs(b, data, survey, terrain) {
             [a, c] = at(v, offset),
             y = terrain(a, c)
           const h = terrain(...at(v)) + 0.99
-          b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, '#434745')
+          b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, metal)
           if (last) {
             const [p, q] = at(v - length / count / 2, offset)
             b.box(
@@ -189,7 +192,7 @@ export function mappedStairs(b, data, survey, terrain) {
               Math.hypot(length / count, h - last.h) + 0.03,
               0.056,
               0.056,
-              '#434745',
+              metal,
               angle,
               Math.atan2(h - last.h, length / count),
             )

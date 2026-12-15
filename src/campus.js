@@ -500,8 +500,6 @@ export function details(scene, b, ground, data, deck) {
     [147, 45.45],
     [-126, -217],
     [-139, -217],
-    [169, -13],
-    [186, -13],
   ])
     patio(
       b,

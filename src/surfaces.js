@@ -65,7 +65,12 @@ export function surfaces(c, data, atlas = false) {
   c.fill()
   c.fillRect(106,-219.6,8,7)
   c.fillRect(133,-216.85,2.6,9)
-  c.fillRect(134,-214.66,8.5,1.83)
+  // Return the former south stair approach and its cross path to the planting bed.
+  c.save()
+  c.fillStyle = colors['Planting beds']
+  c.fillRect(135.6,-216.85,22.64,6.12)
+  c.fillRect(139.8,-210.74,2.7,1.36)
+  c.restore()
   c.fillRect(155,36.3,6,2.32)
   c.fillRect(235,45.35,13,4.2)
   c.fillRect(251.2,60.58,9.12,10.22)
@@ -132,6 +137,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#917552'
   c.fillRect(58.4, -277.6, 5.2, 4.8)
   c.fillRect(81, -276.2, 10, 5.2)
+  c.fillStyle=colors['Planting beds']
+  c.fillRect(114.9,-33.3,12.25,10.7)
+  c.fillStyle='#ac7053'
+  c.fillRect(-160,-180,9,27.8)
   crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)

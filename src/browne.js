@@ -8,6 +8,8 @@ export function browneNorth(b,o,ground) {
     box((l+r)/2,(h-1)/2,(front+back)/2,r-l,h+1,back-front,stucco)
     box((l+r)/2,h,front,r-l,.1,.12,'#bf957e')
   }
+  // One flat concrete cap covers the entire corner up to the tile edges.
+  box(162.325,h+.06,-3.28,7.35,.14,8.06,stucco)
   // The north and west portals share one covered vestibule.
   block(158.65,160.5,-7.31,-6.85)
   block(158.65,160.5,-3.45,.75)
@@ -16,6 +18,7 @@ export function browneNorth(b,o,ground) {
   box(158.62,3.83,-5.15,.05,.94,3.14,'#b5ab8e')
   block(163.9,166,-7.31,-3.2)
   block(185.99,194.26,-7.97,-4.4)
+  box(190.125,h+.06,-6.185,8.27,.14,3.57,stucco)
   box(162.2,(h+4.4)/2,-5.25,3.4,h-4.4,4.12,stucco)
   box(162.2,2.2,-3.23,3.42,4.5,.15,'#765949')
   box(163.8,1.55,-5.26,.2,3.1,3.14,bronze)
@@ -32,7 +35,7 @@ export function browneNorth(b,o,ground) {
     box(x,2,-7.43,.18,.65,.2,bronze)
     box(x,2,-7.55,.14,.41,.1,'#ffe0a1')
   }
-  box(176,2.25,-6.54,20,6.5,.32,stucco)
+  box(176,2,-6.54,20,6,.32,stucco)
   box(176,2.07,-6.79,18.55,4.14,.16,glass)
   for(let i=0;i<=12;i++) box(166.76+i*1.54,2.07,-6.92,.085,4.14,.12,bronze)
   for(const v of [.12,3.39,4.1]) box(176,v,-6.92,18.58,.11,.13,bronze)

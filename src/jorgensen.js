@@ -114,10 +114,8 @@ export function jorgensen(b, glass, o, ground) {
     }
   }
   for (let [x, z, w, d] of [
-    [121, -30, 12, 6],
     [141, -30, 9, 7],
     [138, -24, 7, 4],
-    [119, -24, 9, 4],
   ])
     grasses(b, ground, x, z, w, d, Math.round(w * d * 1.8))
   for (let x of [118, 125])

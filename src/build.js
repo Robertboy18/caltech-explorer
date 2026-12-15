@@ -5,7 +5,7 @@ import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
-import { institute, fountain } from './institute'
+import { lawnFront, institute, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
@@ -240,7 +240,7 @@ function structure(b, o, ground, glass) {
   }
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code === '052'
-    ? outline.map((pt,i)=> i===16 || i===17 ? [pt[0],-4.55] : pt)
+    ? [...outline.slice(0,14),[194.26,-4.4],[185.99,-4.4],[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(29)]
     : o.code === '016'
       ? [[105.88,-244.74],[105.88,-242.07],[108.7,-242.07],[108.7,-221.87],
          [105.88,-221.87],[105.88,-219.57],[108.7,-219.57],[108.7,-216.82],
@@ -289,6 +289,7 @@ function structure(b, o, ground, glass) {
       if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (labFront(b,o,len,plane,box,pos)) return
+      if (o.code === '074' && x < -156 && len > 69) return lawnFront(b,o,len,plane,box,pos)
       if (o.code === '074' && x > -106 && len > 69) return institute(b,o,len,plane,box,pos)
       if (
         o.code === '074' &&
@@ -351,7 +352,7 @@ function structure(b, o, ground, glass) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
-      if (terra && len > 5) {
+      if (terra && len > 5 && !(o.code === '052' && i === 13)) {
         b.quad(
           pos(0, h + 0.14, 0.5),
           pos(len, h + 0.14, 0.5),
@@ -476,6 +477,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (x>114 && x<128 && z> -34 && z< -22) return
     if (westLawn(x, z)) return
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z) || (x > 150 && x < 160 && z > 107 && z < 183)) return
@@ -747,6 +749,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     [-151, -127, 12],
   ])
     plant(x, z, 0, h)
+  trees.push([120.6,-28.8,3,11.2])
   trees.push([150.4, 7.8, 3, 12.6])
   disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.

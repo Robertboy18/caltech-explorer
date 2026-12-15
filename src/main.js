@@ -554,13 +554,17 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#beckman-west':[-195,-166,1.57,6,.03],
+    '#jorgensen-bed':[124,-15,-.2,4,-.22],
     '#cms-south':[134.3,-197,0,3,.04],
     '#cms-porch':[107.8,-207,.24,2,.12],
     '#bechtel-court':[48,-307,2.35,3,-.27],
     '#page-steps':[166,70,.83,3.4,-.21],
     '#court-ramp':[237,54,.22,3.4,-.36],
     '#court-cover':[266,76,-.73,3,-.19],
+    '#page-gate':[152,31,2.22,2,.08],
     '#page-wall':[150,31,1.59,3,-.08],
+    '#browne-roof':[176,-26,3.14,14,-.47],
     '#browne-corner':[151,-13,2.23,2,.12],
     '#browne-north':[156,-21,2.54,1.77,.12],
     '#jorgensen-stairs':[152,-35,-.99,4,-.51],

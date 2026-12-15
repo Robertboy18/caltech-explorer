@@ -69,3 +69,17 @@ test('NPC paths reach all four quadrants', () => {
     new Set(routes.map(({ x, z }) => [Math.sign(x), Math.sign(z)].join())).size,
   ).toBeGreaterThanOrEqual(4)
 })
+
+test('five Beckman Lawn arches open into one gallery with solid piers', () => {
+  const b=buildings.find(b=>b.code==='074')
+  for(let i=-2;i<=2;i++){
+    const z=-166.08+i*5.4
+    for(let x=-157;x<-151.5;x+=.25)
+      expect(occupied([b],x,z,b.base+1.8)).toBeUndefined()
+    expect(occupied([b],-156,z,b.base+5.7)).toBe(b)
+    if(i<2) {
+      expect(occupied([b],-156,z+2.7)).toBe(b)
+      expect(occupied([b],-154,z+2.7)).toBeUndefined()
+    }
+  }
+})
