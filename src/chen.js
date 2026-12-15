@@ -1,3 +1,4 @@
+import { walkX, rail, west, east, turnZ, frontZ } from './chenPlan'
 import { grasses } from './commons'
 import { facade } from './campus'
 const ink = '#333738',
@@ -11,15 +12,24 @@ export function chen(b, o, ground, glass) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   function wing(x, z, w, d, inset = 0) {
-    box(
-      x + inset / 2,
-      (4.95 - o.foundationDepth) / 2,
-      z,
-      w - 3.4 - inset,
-      4.95 + o.foundationDepth,
-      d - 3.3,
-      '#3a3a33',
-    )
+    const l = x - w / 2 + 1.7 + inset,
+      r = x + w / 2 - 1.7
+    const setback = inset ? z + d / 2 - 1.65 - frontZ + 0.16 : 0
+    for (const [start, stop] of inset
+      ? [
+          [l, west],
+          [east, r],
+        ]
+      : [[l, r]])
+      box(
+        (start + stop) / 2,
+        (4.95 - o.foundationDepth) / 2,
+        z - setback / 2,
+        stop - start,
+        4.95 + o.foundationDepth,
+        d - 3.3 - setback,
+        '#3a3a33',
+      )
     box(x, 10.13, z, w, 10.56, d, ink)
     box(x, 15.44, z, w - 0.13, 0.23, d - 0.12, '#c7c4b9')
     box(x, 15.83, z, w - 6, 0.64, d - 6, '#ded8cd')
@@ -41,7 +51,15 @@ export function chen(b, o, ground, glass) {
         0.67,
       )
     box(0, 4.85, -0.91, len, 0.47, 2.7, ink)
-    box(0, 4.52, -0.95, len, 0.15, 2.45, '#665341')
+    box(
+      0,
+      4.52,
+      entry ? -1.55 : -0.95,
+      len,
+      0.15,
+      entry ? 3.65 : 2.45,
+      '#665341',
+    )
     for (let i = 0; i < n; i++) {
       const u = -len / 2 + i * w
       const tint = ['#276c71', '#466875', '#315565', '#4e7783', '#28424b'][
@@ -58,10 +76,40 @@ export function chen(b, o, ground, glass) {
       }
       if (!(entry && i < 3) && x !== -216.16) {
         const low = x === -136.99 ? -3.7 : -0.33
-        panel(u, low, w - 0.049, 4.57 - low, -1.52, '#344454')
-        box(u, (4.57 + low) / 2, -1.46, 0.076, 4.57 - low, 0.103, ink)
-        box(u + w * 0.5, 3.29, -1.41, w, 0.068, 0.14, ink)
-        if (i % 5 === 1) b.cyl(...pt(u, 2.05, -0.34), 0.191, 5.08, beam)
+        const r = entry ? frontZ - z : -1.52
+        const start = entry && x + u >= west ? Math.max(u, east - x) : u
+        const stop =
+          entry && x + u < west
+            ? Math.min(u + w, west - x)
+            : x === -136.99
+              ? Math.min(u + w, z - frontZ)
+              : entry
+                ? Math.min(u + w, -138.51 - x)
+                : u + w
+        if (stop - start > 0.05) {
+          panel(start, low, stop - start - 0.049, 4.57 - low, r, '#344454')
+          box(start, (4.57 + low) / 2, r + 0.06, 0.076, 4.57 - low, 0.103, ink)
+          box(
+            (start + stop) / 2,
+            3.29,
+            r + 0.11,
+            stop - start,
+            0.068,
+            0.14,
+            ink,
+          )
+        }
+        if (i % 5 === 1)
+          b.cyl(
+            ...pt(
+              entry && x + u > west && x + u < east ? west - x - 0.42 : u,
+              2.05,
+              -0.34,
+            ),
+            0.191,
+            5.08,
+            beam,
+          )
       }
       // Leave the middle of the entry elevation largely clear.
       const bay = i / n
@@ -107,7 +155,17 @@ export function chen(b, o, ground, glass) {
     const n = Math.round(len / 1.4),
       w = len / n
     box(0, 4.84, -0.57, len, 0.36, 2.1, ink)
-    box(0, -2.64, -1.55, len, 7.76, 0.33, '#c4ad91')
+    // Split the rear spandrel above the basement at both jambs.
+    function band(h, r, height, d, color) {
+      if (a !== PI) return box(0, h, r, len, height, d, color)
+      for (const [l, t] of [
+        [x - len / 2, west],
+        [east, x + len / 2],
+      ])
+        box(x - (l + t) / 2, h, r, t - l, height, d, color)
+    }
+    box(0, -3.31, -1.55, len, 6.42, 0.33, '#c4ad91')
+    band(0.57, -1.55, 1.34, 0.33, '#c4ad91')
     if (!end) {
       // Deep light-well glazing recessed behind the colonnade.
       for (let i = 0; i < n; i++) {
@@ -118,24 +176,37 @@ export function chen(b, o, ground, glass) {
       for (const h of [-5.44, -1.37, -0.36])
         box(0, h, -1.22, len, 0.1, 0.14, ink)
     }
-    if (!end) box(0, 1.22, -1.32, len, 0.12, 0.24, cap)
-    for (let h = -6; h < 1.3; h += 0.6)
-      box(0, h, -1.37, len, 0.026, 0.05, '#a18f7c')
+    if (!end) band(1.22, -1.32, 0.12, 0.24, cap)
+    for (let h = -6; h < 1.3; h += 0.6) band(h, -1.37, 0.026, 0.05, '#a18f7c')
     for (let i = 0; i < n; i++) {
       const u = i * w - len / 2
-      box(
-        u + w / 2,
-        end ? 0.47 : 2.96,
-        -1.34,
-        w - 0.04,
-        end ? 8.34 : 3.48,
-        0.09,
-        '#315565',
-      )
-      box(u, end ? 0.47 : 2.96, -1.26, 0.064, end ? 8.34 : 3.48, 0.13, ink)
+      const start = a === PI && x - u <= east ? Math.max(u, x - west) : u
+      const stop = a === PI && x - u > east ? Math.min(u + w, x - east) : u + w
+      if (stop - start > 0.04) {
+        box(
+          (start + stop) / 2,
+          end ? 0.47 : 2.96,
+          -1.34,
+          stop - start - 0.04,
+          end ? 8.34 : 3.48,
+          0.09,
+          '#315565',
+        )
+        box(
+          start,
+          end ? 0.47 : 2.96,
+          -1.26,
+          0.064,
+          end ? 8.34 : 3.48,
+          0.13,
+          ink,
+        )
+      }
       if (i % 5 === 1) {
         const column =
-          a === PI && Math.abs(x - u - walkX) < 2 ? x - walkX + 2.35 : u
+          a === PI && x - u > west - 0.25 && x - u < east + 0.25
+            ? x - (x - u < (west + east) / 2 ? west - 0.45 : east + 0.45)
+            : u
         b.cyl(...pt(column, -0.91, -0.43), 0.175, 11.28, beam)
       }
       for (const v of [5, 10.18]) {
@@ -293,7 +364,7 @@ export function chen(b, o, ground, glass) {
       box(-181.36, h + v, -310.77, 5.92, 0.024, 0.03, cap)
   }
   northWalk(b, glass, y)
-  for (const dx of [-0.62, 0.62]) door(walkX + dx, 0, -306.92)
+  passage(b, y)
   northGarden(b, ground)
   elevation(-136.99, -283.18, PI / 2, 13.44, 3.41)
   // Roof plant, metal screening, service runs and skylights.
@@ -313,7 +384,7 @@ export function chen(b, o, ground, glass) {
   // The name walls separate two stair flights on the western Lura frontage.
   const center = -196,
     landing = y + 0.73
-  b.tread(center, landing - 0.59, -275.94, 34, 1.18, 4.13, '#c9c6b9')
+  b.tread(center, landing - 0.59, -276.8, 34, 1.18, 5.85, '#c9c6b9')
   for (const side of [-1, 1]) {
     const x = center + side * 14
     const foot = ground(x, -271),
@@ -351,10 +422,10 @@ export function chen(b, o, ground, glass) {
         Math.atan2(rise, 2.9),
       )
     }
-    box(x, 2.17, -277.8, 2.68, 2.88, 0.16, ink)
+    box(x, 2.17, -279.5, 2.68, 2.88, 0.16, ink)
     for (const leaf of [-1, 1]) {
-      box(x + leaf * 0.64, 2.17, -277.69, 1.21, 2.74, 0.08, '#466875')
-      box(x + leaf * 0.13, 1.95, -277.6, 0.046, 0.54, 0.09, cap)
+      box(x + leaf * 0.64, 2.17, -279.39, 1.21, 2.74, 0.08, '#466875')
+      box(x + leaf * 0.13, 1.95, -279.3, 0.046, 0.54, 0.09, cap)
     }
   }
   box(center, 0.18, -272.6, 22, 1.1, 2.62, '#c4baaa')
@@ -554,12 +625,70 @@ function westEntrance(b, ground, y) {
   )
 }
 
-// Estimate the centre from the former spur, shifted 3.5 m west.
-const walkX = -168.3,
-  rail = 1.84,
-  railHeight = 1.14
+export function passage(b, y) {
+  const mid = (west + east) / 2,
+    width = east - west
+  b.tread(
+    mid,
+    y - 0.15,
+    (turnZ - 276.5) / 2,
+    width,
+    0.3,
+    -276.5 - turnZ,
+    '#d2cbbd',
+  )
+  b.box(
+    mid,
+    y + 4.65,
+    (frontZ + turnZ) / 2,
+    width,
+    0.41,
+    frontZ - turnZ,
+    '#b4aa96',
+  )
+  for (let z = -282; z > -307; z -= 4)
+    for (const x of [west + 1.4, east - 1.4])
+      b.box(x, y + 4.43, z, 0.18, 0.04, 1.25, '#fff2d7')
+  for (const side of [1, -1]) {
+    const x = side === 1 ? west : east
+    const wall = (z, h, d, H, color, r = 0, t = 0.14) =>
+      b.box(x + side * r, y + h, z, t, H, d, color)
+    function panes(from, to) {
+      const n = Math.ceil((from - to) / 1.5),
+        w = (from - to) / n
+      wall((from + to) / 2, 2.23, from - to, 4.5, '#315565')
+      wall((from + to) / 2, 3.29, from - to, 0.07, ink, 0.09, 0.09)
+      for (let i = 0; i <= n; i++)
+        wall(from - i * w, 2.23, 0.07, 4.5, ink, 0.09, 0.09)
+    }
+    function entry(z, count) {
+      wall(z, 2.23, count * 1.13, 4.5, ink)
+      wall(z, 3.68, count * 1.13 - 0.1, 1.44, '#466875', 0.08, 0.05)
+      for (let i = 0; i < count; i++) {
+        const c = z + (i - (count - 1) / 2) * 1.13
+        wall(c, 1.47, 1.04, 2.82, '#466875', 0.08, 0.05)
+        wall(c + (i === 0 ? 0.43 : -0.43), 1.28, 0.046, 0.66, cap, 0.16, 0.08)
+      }
+    }
+    const concrete = (from, to) =>
+      wall((from + to) / 2, 2.23, from - to, 4.5, '#eeeade')
+    if (side === 1) {
+      panes(frontZ, -292.335)
+      entry(-292.9, 1)
+      concrete(-293.465, turnZ)
+    } else {
+      panes(frontZ, -283.17)
+      entry(-284.3, 2)
+      concrete(-285.43, -300.47)
+      entry(-301.6, 2)
+      panes(-302.73, turnZ)
+    }
+  }
+}
+
+const railHeight = 1.14
 export function northWalk(b, glass, y) {
-  b.tread(walkX, y - 0.15, -313.2, 3.8, 0.3, 13.8, '#d2cbbd')
+  b.tread(walkX, y - 0.15, -313.575, 3.8, 0.3, 13.05, '#d2cbbd')
   for (const side of [-1, 1]) {
     const x = walkX + side * rail
     for (let i = 0; i < 9; i++) {
@@ -571,8 +700,38 @@ export function northWalk(b, glass, y) {
       b.box(x, y + v, -313.575, 0.075, 0.05, 13.05, cap)
     b.box(x, y - 3.14, -309, 0.31, 5.99, 0.48, beam)
   }
+  const start = walkX + rail,
+    span = east - start
+  for (let i = 0; i < 4; i++) {
+    glass.box(
+      start + ((i + 0.5) * span) / 4,
+      y + 0.57,
+      turnZ,
+      span / 4 - 0.02,
+      1.1,
+      0.037,
+      '#85b6c0',
+    )
+    b.box(
+      start + (i * span) / 4,
+      y + 0.57,
+      turnZ,
+      0.047,
+      railHeight,
+      0.045,
+      beam,
+    )
+  }
+  for (const h of [0.025, railHeight - 0.025])
+    b.box(start + span / 2, y + h, turnZ, span, 0.05, 0.075, cap)
 }
 export function northWalkBarrier(x, z, h, pad) {
+  if (
+    Math.abs(z - turnZ) < pad + 0.04 &&
+    x >= walkX + rail - pad &&
+    x <= east + pad
+  )
+    return h <= railHeight
   return (
     z >= -320.1 - pad &&
     z <= -307.05 + pad &&

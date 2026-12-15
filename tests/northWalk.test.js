@@ -1,7 +1,9 @@
+import data from '../public/data/campus.json'
 import { expect, test } from 'vitest'
 import { grid } from './terrainFixture'
 import { stepIndex } from '../src/stairs'
-import { northWalk, northWalkBarrier } from '../src/chen'
+import { occupied } from '../src/geo'
+import { passage, northWalk, northWalkBarrier } from '../src/chen'
 import { hallBarrier } from '../src/hallArcades'
 import { galleryOpen } from '../src/labCourt'
 
@@ -31,4 +33,35 @@ test('the east arcade turns into the covered walk facing Caltech Hall', () => {
     expect(hallBarrier(-102, z, 0, 0.52)).toBe(false)
   expect(hallBarrier(-100.75, 77.72, 0, 0.22)).toBe(true)
   expect(galleryOpen({ code: '027', base: 1 }, -104.2, 75.6, 1)).toBe(true)
+})
+
+test('the south arcade shares the corner and clears the gallery turn', () => {
+  for (let z = 112; z < 126; z += 0.1)
+    expect(hallBarrier(-102, z, 0, 0.52)).toBe(false)
+  expect(hallBarrier(-100.74, 110.6, 0, 0.22)).toBe(true)
+  expect(galleryOpen({ code: '025', base: 0.9 }, -104.7, 112, 0.9)).toBe(true)
+})
+
+test('Chen passage joins the bridge with a guarded right-angle return', () => {
+  const steps = stepIndex(),
+    y = 4.7
+  const b = { tread: steps.add, box() {} }
+  passage(b, y)
+  northWalk(b, { box() {} }, y)
+  const lab = {
+    ...data.buildings.find(o => o.code === '018'),
+    base: y,
+    top: y + 15,
+    bounds: [-218, -346, -132, -275],
+  }
+  for (let z = -319; z < -277; z += 0.2) {
+    expect(steps.height(-168.3, z, -1)).toBeCloseTo(y)
+    expect(occupied([lab], -168.3, z, y)).toBeFalsy()
+    expect(northWalkBarrier(-168.3, z, 0, 0.52)).toBe(false)
+  }
+  for (const x of [-166, -164, -162]) {
+    expect(northWalkBarrier(x, -307.05, 0, 0.52)).toBe(true)
+    expect(occupied([lab], x, -302, y)).toBeFalsy()
+    expect(occupied([lab], x, -302, y + 5)).toBe(lab)
+  }
 })

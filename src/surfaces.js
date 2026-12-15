@@ -173,6 +173,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-222,-295.8,8,11.4)
   c.fillRect(-116.2,27.2,7.3,6)
   c.fillRect(-104.5,59,4.1,18.72)
+  c.fillRect(-104.6,110.26,4.2,13.74)
   // Continuous beds in Chen's north light well. Only the deck crosses it.
   c.fillStyle=atlas?'#648048':'#a57950'
   c.fillRect(-185.6,-347.2,17.66,12.4)

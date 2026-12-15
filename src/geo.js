@@ -1,3 +1,4 @@
+import { chenOpen } from './chenPlan'
 import { resnickOpen, southEntry, westGlass } from './resnickPlan'
 import { floorSolid } from './covered'
 import { belowLink } from './connectors'
@@ -58,6 +59,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z <= d &&
       y < b.top + 0.45 &&
       floorSolid(b,x,z,y) &&
+      !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
       !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
         Math.hypot(x+215.4,z+281.2)>.46) &&
       !(b.code === '061' && z>87.7 && z<103.29 &&

@@ -77,7 +77,7 @@ export function soil(map) {
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
-   bool hall=(x> -104.5 && x< -100.4 && z>58.9 && z<77.72) || (campus.x>-104.53 && campus.x<3.25 && campus.y>123.75 && campus.y<127.7) ||
+   bool hall=(x> -104.5 && x< -100.4 && ((z>58.9 && z<77.72)||(z>110.26 && z<124.0))) || (campus.x>-104.53 && campus.x<3.25 && campus.y>123.75 && campus.y<127.7) ||
      (campus.x>-103.55 && campus.x<-46.6 && campus.y>55.4 && campus.y<59.3) ||
      (campus.x>-18.4 && campus.x<5.8 && campus.y>56.2 && campus.y<60.1) ||
      (abs(campus.x+32.5)<14.4 && abs(campus.y-55.)<1.2);
