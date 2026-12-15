@@ -551,6 +551,7 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#orange-walk': [154.7, 143, .68, 1.77, .17],
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
     '#south-arches': [206, 96, 2.32, 1.77, .18],
     '#south-court': [219, 122, -.28, 1.77, .15],
@@ -591,7 +592,7 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     const walking = [
-      '#fleming-entry', '#south-arches', '#south-court',
+      '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

@@ -50,6 +50,7 @@ function spray(kind, random) {
       '#ae934a',
       '#d8b968',
     ],
+    ['#183825', '#224530', '#335e32', '#447134', '#638738', '#85a441', '#b6c65b'],
   ][kind]
   function twig(x, y, t, size, depth) {
     const X = x + size * sin(t),
@@ -290,6 +291,18 @@ export function tree(b, kind, random) {
     stem([0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003)
   }
 
+  // Fruit shares the trunk and canopy transform, including wind-independent
+  // variation in height, spread and rotation along Orange Walk.
+  if (kind === 5) {
+    const orange = new T.IcosahedronGeometry(1)
+    for (let i = 0; i < 54; i++) {
+      const a = i * 2.4, r = .22 + random() * .074
+      const size = .011 + random() * .005
+      b.shape(orange, sin(a) * r, .49 + random() * .27, cos(a) * r,
+        size, size, size, i % 3 ? '#ff870b' : '#ffad16')
+    }
+    orange.dispose()
+  }
   return crown(kind, random)
 }
 export function bark(s) {

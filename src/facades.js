@@ -204,7 +204,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     return true
   }
   if (len < 2.3) return true
-  const arches = /arcade|cloister|institute|avery/.test(style),
+  // Fleming's only arches are the open bays built by southFront.
+  const arches = o.code !== '057' && /arcade|cloister|institute|avery/.test(style),
     classical = /portal|stone|classical|institute/.test(style)
   const strip = /strip|ledge|ribs|terrace/.test(style)
   const house = /cottage|timber|dorm|balcony|portalhouse/.test(style)
@@ -354,6 +355,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
       const [X, , Z] = pos(u, 0, 0.5)
       const grade = ground(X, Z) - o.base
       let Y = door ? grade - 0.06 : v + (fh - height) / 2
+      // Orange Walk drops away from the entrance datum along Fleming's west wing.
+      if (o.code === '057' && !j && X < 161) Y += Math.min(0, grade)
       // Shorten uphill ground-floor windows from below, preserving the lintel.
       if (!door && !j && Y < grade + 0.24) {
         const lift = grade + 0.24 - Y

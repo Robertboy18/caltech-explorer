@@ -435,7 +435,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
-    if (southLawn(x, z)) return
+    if (southLawn(x, z) || (x > 150 && x < 160 && z > 107 && z < 183)) return
     if (courtPlanting(x,z) || (x > -105 && x < -59 && Math.abs(z+166.3)<10)) return
     // Keep trunks away from the start of each view and its sightline.
     if (
@@ -722,6 +722,13 @@ function landscape(scene, data, ground, g, grid, steps) {
     trees.push([x,z,3,7.4+Math.sin(x)])
     disk(x,z,2,'#27342145')
   }
+  // Keep the mapped side paths and driveway crossings clear.
+  for (const x of [151.86, 157.84])
+    for (const z of [110, 116, 124, 130, 136, 142, 151, 162, 169, 176]) {
+      if (paved(x, z, .45)) continue
+      trees.push([x, z, 5, 4.3 + .35 * Math.sin(x + z)])
+      disk(x, z, 1.55, '#20321a37')
+    }
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -734,7 +741,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
   const species = new T.Color()
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 6; k++) {
     let b = new Batch()
     const canopy = tree(b, k, rnd)
     let mesh = b.mesh(),

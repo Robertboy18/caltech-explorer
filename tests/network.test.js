@@ -150,3 +150,13 @@ test('both covered galleries lead to recessed house doors', () => {
     expect(at(x, 109)).toBeDefined()
   }
 })
+
+test('the arcade connects both vestibules without opening the houses behind them', () => {
+  for (let x = 199.14; x <= 235.1; x += .1)
+    expect(!!obstruction(at, wet, walk, x, 107, undefined, false)).toBe(false)
+  for (const x of [203.25, 231.1]) {
+    expect(at(x, 107)).toBeUndefined()
+    expect(at(x, 110)).toBeDefined()
+    expect(at(x, 107, 5)).toBeDefined()
+  }
+})

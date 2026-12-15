@@ -42,6 +42,23 @@ export function soil(map) {
      pavement=mix(pavement,1.-blade,sharp);
    }
    float lawnMask=smoothstep(.012,.078,base.g-base.r)*(1.-smoothstep(-.01,.045,base.b-base.g));
+   // Brick paving follows the paths on the terrain map. Keep the lawns,
+   // planter cutouts and asphalt out of the brick material.
+   vec2 campus=vec2(metres.x-1000.,1000.-metres.y);
+   bool olive=campus.x>28. && campus.x<294. && abs(campus.y-92.6)<7.5;
+   bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
+   bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
+   bool brick=(olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   if(brick){
+     vec2 cell=(orange?metres.yx:metres)/vec2(.225,.1125);
+     cell.x+=.5*mod(floor(cell.y),2.);
+     float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
+     float mortar=grout(cell,.032);
+     base=vec3(.462,.238,.141)*clamp(base.r/.72,.56,1.)*(1.+.33*tone);
+     base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
+     pavement=0.;
+     lawnMask=0.;
+   }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;

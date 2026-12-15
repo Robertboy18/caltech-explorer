@@ -11,6 +11,9 @@ export const houses = {
   '057': { name: 'FLEMING', center: 199.14, face: 104.06, side: -1 },
   '059': { name: 'RICKETTS', center: 235.1, face: 104.25, side: 1 },
 }
+// Side openings connect the two vestibules to the passage under the vaults.
+// These estimated limits also keep the rear of each house closed.
+const opening = [105.65, 108.35]
 const rows = [front + .6, back - .6]
 
 export function southLawn(x, z) {
@@ -38,6 +41,8 @@ export function southPassage(o, x, z, y) {
   }
   const u = (x - house.center) * house.side
   const d = z - house.face
+  if (u < -3.9)
+    return z > opening[0] && z < opening[1] && height < 3.25
   return height < 3.98 && d < 4.6 &&
     (Math.abs(u) < 1.34 || (u > -3.9 && u < 4.5 && d > .65))
 }
@@ -85,7 +90,12 @@ function portal(b, o, house) {
   box(0, 5.95, .32, 8.8, 3.94, .64, plaster)
   box(0, 4.08, 2.56, 8.8, .2, 4.2, limestone)
   box(0, 1.6, 4.75, 8.8, 5.2, .3, '#78604b')
-  box(-side * 4.16, 1.6, 2.4, .45, 5.2, 4.8, plaster)
+  const jamb = (start, end, bottom, top) =>
+    box(-side * 4.16, (bottom + top) / 2, (start + end) / 2 - z,
+      .45, top - bottom, end - start, plaster)
+  jamb(z, opening[0], -1, 4.2)
+  jamb(opening[1], back + .06, -1, 4.2)
+  jamb(opening[0], opening[1], 3.25, 4.2)
   box(0, -.035, .05, 2.91, .16, .81, limestone)
   box(0, 1.27, 4.55, 2.24, 3.16, .15, iron)
   for (const s of [-1, 1]) {
@@ -166,11 +176,18 @@ export function southFront(b, o, x, z, X, Z) {
     const panel = (u, v, d, w, h, color) =>
       b.box(x + u * Math.cos(a) + d * Math.sin(a), o.base + v,
         z - u * Math.sin(a) + d * Math.cos(a), w, h, .14, color, a)
-    panel(length / 2, 3, 0, length, 10, plaster)
+    const cut = along && o.code === '057'
+    if (cut) {
+      // This wall runs north, ending at the Fleming side of the arcade.
+      const solid = z - opening[1]
+      panel(solid / 2, 3, 0, solid, 10, plaster)
+      panel((solid + length) / 2, 5.625, 0, length - solid, 4.75, plaster)
+    } else panel(length / 2, 3, 0, length, 10, plaster)
     panel(length / 2, 7.88, .15, length, .24, tile)
     for (let i = 0; i < n; i++) {
       const u = (i + .5) * length / n
       for (const v of [1.95, 5.89]) {
+        if (cut && v < 2 && z - u < opening[1] + .7) continue
         if (v < 2 && i === Math.floor(n / 2)) {
           panel(u, 1.38, .15, 2.05, 3.6, limestone)
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
