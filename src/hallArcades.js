@@ -10,7 +10,8 @@ const runs = [
   [-104.53, -47.8, 123.8, -1, 14, 1.16],
   [-47.8, -17.1, 123.8, -1, 9, 1.16],
   [-17.1, 3.25, 123.8, -1, 5, 1.16],
-  [110.4, 127.4, -158.55, 1, 4, .86, true],
+  [-162.05, -142.32, 110.32, -1, 5, .86],
+  [110.66, 127.4, -157.764, 1, 4, .86, true],
 ]
 const depth = 3.8, spring = 2.47, ceiling = 4.55
 const wall = '#efe1c9', trim = '#d2bb99', wood = '#50311f'
@@ -42,6 +43,17 @@ export function hallArcades(b) {
     box(mid, ceiling + .13, -depth / 2, length, .26, depth, '#dfc399')
     box(mid, 4.94, -depth / 2, length, .32, depth, wall)
     box(mid, 5.14, -depth / 2, length + .08, .11, depth + .2, trim)
+    if (face === 110.32) {
+      // Ivy trails dip over the piers, leaving the arches open.
+      for(let j=0;j<90;j++){
+        const t=j/90, drop=.65+.54*Math.cos(t*n*2*Math.PI)
+        for(let k=0;k<3+drop*4;k++){
+          const r=Math.sin(j*45+k*13)
+          b.box(...pos(left+t*length+.07*r,5.12-k*.19+.075*r,.12+.05*r),.33,.31,.24,
+            r>.45?'#57713c':r<-.4?'#294830':'#406033',r,.6*r,.2)
+        }
+      }
+    }
     for (let i = 0; i <= n; i++) {
       const x = left + i * pitch
       box(x, 1.48, -.34, .76, 6.14, .68, wall)

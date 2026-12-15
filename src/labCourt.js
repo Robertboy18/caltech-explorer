@@ -17,6 +17,10 @@ export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
 }
 export function wellBarrier(x, z, height, pad) {
+  const u=Math.abs(x+218.3), v=Math.abs(z-113)
+  if(Math.max(u,v)<2.9+pad)
+    return height<7.25 && (height>=5.4 || (Math.max(u,v)>1.66-pad &&
+      (Math.min(u,v)+pad)**2+Math.max(0,height-3.04)**2>=1.66**2))
   return courtPlanting(x, z) && treeWells.some(([a, c]) =>
     Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < 0.61 ? 1.22 : height < 6 ? 0.17 : 0) + pad && height < 6)
 }
@@ -108,7 +112,14 @@ export function labFront(b, o, len, plane, box, pos) {
 }
 
 export function pavilion(b,y) {
-  const x=-218.3,z=75.32
+  gate(b,y,75.32)
+  b.box(-213.77,y+1.64,73.15,3.3,5,.6,stucco)
+  b.box(-207,y+.25,80,15,1.7,.36,stucco)
+  b.box(-207,y+1.13,80,15.2,.12,.5,sandstone)
+}
+
+function gate(b,y,z){
+  const x=-218.3
   for(const a of [-1,1]) for(const c of [-1,1])
     b.box(x+a*2.28,y+2.38,z+c*2.28,1.24,6.06,1.24,stucco)
   for(const s of [-1,1]){
@@ -117,13 +128,14 @@ export function pavilion(b,y) {
   }
   b.box(x,y+5.57,z,5.85,.36,5.85,cream)
   b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
-  b.box(-213.77,y+1.64,73.15,3.3,5,.6,stucco)
   b.cyl(x,y+5.85,z,2.7,.32,stucco)
   const point=(i,j)=>[x+2.58*Math.cos(i*.15708)*Math.cos(j*Math.PI/20),y+6+1.25*Math.sin(i*.15708),z+2.58*Math.cos(i*.15708)*Math.sin(j*Math.PI/20)]
   for(let i=0;i<10;i++)for(let j=0;j<40;j++)
     b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),(i+j)%3?'#65b9af':'#79c4bb')
-  b.box(-207,y+.25,80,15,1.7,.36,stucco)
-  b.box(-207,y+1.13,80,15.2,.12,.5,sandstone)
+}
+
+export function muddGate(b,ground){
+  gate(b,ground(-218.3,113),113)
 }
 
 export function wells(b,ground){

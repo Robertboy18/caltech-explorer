@@ -1,3 +1,4 @@
+import { sharedEntry } from './sharedEntry'
 import { houses } from './southHouses'
 import * as T from 'three'
 import { facade } from './campus'
@@ -9,8 +10,8 @@ const entrances = [
   ['DABNEY HOUSE', 188, 173.18, 0, '#935932'],
   ['BLACKER HOUSE', 244, 173.38, 0, '#473b34'],
   ['RICKETTS HOUSE'],
-  ['PAGE HOUSE', 187.6, 83.64, 0, '#234f76'],
-  ['LLOYD HOUSE', 228, 83.96, 0, '#664925'],
+  ['PAGE HOUSE'],
+  ['LLOYD HOUSE'],
   ['VENERABLE HOUSE', 273.46, 44, PI / 2, '#5d4036'],
   ['AVERY HOUSE', 175, -273.14, 0, '#385741'],
   ['BECHTEL RESIDENCE', 74, -281.7, -0.146, '#46433e'],
@@ -21,7 +22,9 @@ const entrances = [
   ['CATALINA SOUTH', -337.8, -91.94, 0, '#224d43'],
 ]
 export function residences(b, ground, sign) {
+  sharedEntry(b,ground,sign)
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
+    if (i === 4 || i === 5) continue
     if (i === 0 || i === 3) {
       const house = houses[i === 0 ? '057' : '059']
       for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
@@ -269,7 +272,8 @@ export function residences(b, ground, sign) {
               (i + j + k) % 2 ? '#597231' : '#82964f',
               k,
             )
-            if (i === 0)
+            if (i === 4 || i === 5) continue
+    if (i === 0)
               b.shape(
                 leaves,
                 X + k * 0.51,

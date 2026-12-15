@@ -4,7 +4,7 @@ import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
-import { labFront, pavilion, wells, treeWells, courtPlanting } from './labCourt'
+import { labFront, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
 import { lawnFront, institute, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
@@ -228,6 +228,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
+  if (o.code === '023') muddGate(b,ground)
   if (o.code === '027') pavilion(b,y)
   const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   if (o.code === '076' || o.code === '077') {

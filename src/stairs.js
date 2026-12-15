@@ -1,3 +1,4 @@
+import { pageStairs } from './sharedEntry'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
@@ -102,6 +103,7 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
+  pageStairs(b,terrain)
   houseSteps(b)
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')

@@ -1,3 +1,6 @@
+import { wellBarrier } from '../src/labCourt'
+import { sharedBarrier, pageStairs } from '../src/sharedEntry'
+import { stepIndex } from '../src/stairs'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
 import { terrainSampler } from '../src/relief'
@@ -82,4 +85,32 @@ test('five Beckman Lawn arches open into one gallery with solid piers', () => {
       expect(occupied([b],-154,z+2.7)).toBeUndefined()
     }
   }
+})
+
+test('Mudd and Arms connector has five traversable bays separated by piers', () => {
+  const pitch = (162.05 - 142.32) / 5
+  for (let i = 0; i < 5; i++) {
+    const x = -162.05 + pitch * (i + .5)
+    for (let z = 108; z < 116; z += .25) {
+      expect(mallBarrier(x, z, 1.8, .23)).toBe(false)
+      expect(occupied(buildings, x, z, ground(x,z) + 1.8)).toBeUndefined()
+    }
+    expect(mallBarrier(x - pitch / 2, 110.65, 0, .23)).toBe(true)
+  }
+})
+
+test('Wilson gate and Page–Lloyd walkway leave open routes beside solid supports', () => {
+  for (let d = -3; d <= 3; d += .25) {
+    expect(wellBarrier(-218.3 + d, 113, 0, .23)).toBe(false)
+    expect(wellBarrier(-218.3, 113 + d, 0, .23)).toBe(false)
+  }
+  expect(wellBarrier(-216, 115.3, 0, .23)).toBe(true)
+  for (let z = 76; z < 88; z += .25)
+    expect(sharedBarrier(209.8, z, 0, .23)).toBe(false)
+  expect(sharedBarrier(208.4, 85.4, 0, .23)).toBe(true)
+  const steps = stepIndex()
+  pageStairs({ tread: steps.add, cyl() {}, box() {} }, ground)
+  const base = ground(196.1, 78)
+  for (let i = 0; i < 6; i++)
+    expect(steps.height(196.1, 78.2 + .4*i, base)).toBeCloseTo(base + .15*(i+1))
 })
