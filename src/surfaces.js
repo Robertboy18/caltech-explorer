@@ -108,6 +108,8 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(203.5, 111, 2.5, 22.5)
   c.fillRect(228.35, 111, 2.5, 22.5)
   // Continuous paving through the vestibules and into the vaulted arcade.
+  c.fillRect(160, 105.34, 18.4, 3.05)
+  c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
   c.fillStyle = '#917552'
   c.fillRect(58.4, -277.6, 5.2, 4.8)

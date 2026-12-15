@@ -1,3 +1,4 @@
+import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
@@ -95,6 +96,7 @@ export function stepIndex() {
 // to choose the uphill end, then fit the stonework to the visible triangles.
 export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
+  lilyEntry(b)
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
   let flights = 0

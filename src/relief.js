@@ -1,3 +1,4 @@
+import { entryGrade } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
@@ -122,6 +123,7 @@ export function terrainSampler({ relief, near }, data) {
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
+    h = entryGrade(x,z,h)
     return courtGround(x, z, bank(pond, x, z, h))
   }
 }
@@ -141,8 +143,9 @@ export function groundMesh(ground) {
   for (const x of [-80.1,-80,-79,-78,-77,-76,-75,-74,-73.9,-58.92])
     if (!xs.includes(x)) xs.push(x)
   xs.push(-142.6,-140.6)
+  zs.push(-35.85,-35.75,-32.6,-32.5,401.9,405.1)
+  xs.push(-58.1)
   xs.sort((a,b)=>a-b)
-  zs.push(401.9,405.1)
   zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)
   for (let j = 0; j < zs.length; j++)
@@ -210,6 +213,10 @@ export function pools(scene, b, ground, data) {
             ripple=cos(jet*34.)*exp(-abs(jet-2.7)*2.3);
           }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
+          if(pond<.5 && plane.y>80.) {
+            float sky=.24+.32*f+.055*wave.y+.07*sin(plane.x*.61+wave.x*.07);
+            reflection=mix(deep,vec3(.36,.54,.68),sky);
+          }
           vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
@@ -227,6 +234,11 @@ export function pools(scene, b, ground, data) {
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
     scene.add(water)
+    // Caltech Hall uses static sky tint and spray. Skip the mirrored scene pass.
+    if (!pond && z > 0) {
+      water.onBeforeRender = () => {}
+      return
+    }
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()

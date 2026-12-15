@@ -32,9 +32,14 @@ export function southPassage(o, x, z, y) {
     return !atRow || (offset > .25 &&
       (pitch / 2 - offset) ** 2 + Math.max(0, height - 2.95) ** 2 < (pitch / 2 - .21) ** 2)
   }
+  if (o.code === '057' && x < 178.14) {
+    return height < 3.98 && z < 108.25 &&
+      (z > 105.61 || Math.abs(x-173.3) < 1.34)
+  }
   const left = house.side < 0 ? 178.13 : 239.37
   const right = house.side < 0 ? 194.75 : 256.18
   if (x >= left && x <= right) {
+    if (house.side < 0 && x < left + .3) return z < 108.25 && height < 3.3
     const bay = (right - left) / 5
     const offset = x - left - bay * Math.round((x - left) / bay)
     return z < 108.25 && height < 3.3 && (z > 106.35 || Math.abs(offset) > .23)
@@ -82,6 +87,45 @@ function lantern(b, x, y, z) {
   b.cyl(x, y + .4, z, .02, .16, iron)
 }
 
+function surround(box, s, signed = false) {
+    for (let j = 0; j < 3; j++) {
+      const r = 1.38 + j * .15
+      box(s * r, 1.78, -.1, .14, 4.55 + .28 * j, .24 + .08 * j, j === 1 ? shade : limestone)
+      box(0, 4 + j * .14, -.1, 2 * r, .14, .24 + .08 * j, j === 1 ? shade : limestone)
+    }
+    box(s * 1.58, .18, -.14, .54, .7, .43, limestone)
+    box(s * 1.52, 4.55, -.16, .73, .16, .48, limestone)
+    // Continue the pediment over the unmarked exits.
+    for (let i = signed ? 0 : -4; i < 10; i++) {
+      const a = .29 + i * .064
+      box(s * 2.23 * Math.sin(a), 3.02 + 2.43 * Math.cos(a), -.18,
+        .18, .26, .42, limestone, -s * a)
+      box(s * 2.23 * Math.sin(a), 3.19 + 2.43 * Math.cos(a), -.21,
+        .18, .08, .51, plaster, -s * a)
+    }
+}
+
+// Return the colonnade through the northwest corner to Orange Walk.
+// Only the two street faces have mouldings. There is no door or nameplate.
+function corner(b, y) {
+  const box = (u,v,d,w,h,t,c,a=0) => b.box(173.3+u,y+v,104.92+d,w,h,t,c,0,a)
+  const side = (u,v,d,w,h,t,c,a=0) => b.box(168.42+d,y+v,106.67-u,w,h,t,c,Math.PI/2,a)
+  box(0,5.95,.31,9.76,3.94,.62,plaster)
+  box(0,4.06,1.66,9.76,.16,3.46,limestone)
+  box(0,1.6,3.47,9.76,5.1,.26,plaster)
+  box(0,6.39,-.06,9.76,.1,.17,limestone)
+  side(0,5.95,.28,3.55,3.94,.56,plaster)
+  for(const sign of [-1,1]){
+    box(sign*3.11,1.49,.31,3.54,4.98,.62,plaster)
+    side(sign*1.55,1.49,.28,.42,4.98,.56,plaster)
+    surround(box,sign)
+    surround(side,sign)
+    lantern(b,173.3+sign*2.6,y+2.65,104.56)
+    windowBay(b,173.3+sign*3.35,y+6.35,104.92)
+  }
+  for(let i=0;i<8;i++) box(-4.2+i*1.2,3.84,1.94,.17,.22,2.92,wood)
+}
+
 function portal(b, o, house) {
   const { center: x, face: z, side } = house
   const y = o.base
@@ -103,21 +147,7 @@ function portal(b, o, house) {
     box(s * .53, 1.29, 4.42, 1.02, 3.04, .14, wood)
     for (const v of [.64, 2]) box(s * .53, v, 4.33, .79, 1.02, .08, '#412719')
     box(s * .12, 1.1, 4.25, .04, .39, .08, '#ceac68')
-    for (let j = 0; j < 3; j++) {
-      const r = 1.38 + j * .15
-      box(s * r, 1.78, -.1, .14, 4.55 + .28 * j, .24 + .08 * j, j === 1 ? shade : limestone)
-      box(0, 4 + j * .14, -.1, 2 * r, .14, .24 + .08 * j, j === 1 ? shade : limestone)
-    }
-    box(s * 1.58, .18, -.14, .54, .7, .43, limestone)
-    box(s * 1.52, 4.55, -.16, .73, .16, .48, limestone)
-    // Broken segmental pediment over the inscribed centre tablet.
-    for (let i = 0; i < 10; i++) {
-      const a = .29 + i * .064
-      box(s * 2.23 * Math.sin(a), 3.02 + 2.43 * Math.cos(a), -.18,
-        .18, .26, .42, limestone, -s * a)
-      box(s * 2.23 * Math.sin(a), 3.19 + 2.43 * Math.cos(a), -.21,
-        .18, .08, .51, plaster, -s * a)
-    }
+    surround(box, s, true)
     box(s * 2.61, 2.42, -.21, .06, .6, .07, iron)
     box(s * 2.61, 2.21, -.22, .07, .07, .44, iron)
     lantern(b, x + s * 2.61, y + 2.68, z - .41)
@@ -203,6 +233,15 @@ export function southFront(b, o, x, z, X, Z) {
     return true
   }
   const y = o.base
+  if (o.code === '057') {
+    if (Math.abs(x-178.13)<.02 && X<169) {
+      corner(b,y)
+      b.box(173.3,y+7.86,104.7,9.9,.22,1.18,limestone)
+      b.box(173.3,y+8.04,106.29,10,.16,4.6,tile,0,0,-.18)
+      return true
+    }
+    if (Math.abs(X-x)<1 && x<179) return true
+  }
   if (Math.abs(X - x) < 1) {
     if (Math.abs(x - west) < .1) return true
     if (Math.abs(x - house.center) < 5) {
@@ -221,7 +260,7 @@ export function southFront(b, o, x, z, X, Z) {
     if (len > 12) {
       b.box(mid, y + 5.92, z + .13, len, 4.1, .26, plaster)
       b.box(mid, y + 3.96, z + 1.4, len, .14, 2.8, limestone)
-      b.box(mid + house.side * (len / 2 - .08), y + 1.9, z + 1.33, .16, 5, 2.75, plaster)
+      if (o.code !== '057') b.box(mid + house.side * (len / 2 - .08), y + 1.9, z + 1.33, .16, 5, 2.75, plaster)
     }
     const n = Math.round(len / 3.4)
     for (let j = 0; j < n; j++) {
@@ -230,7 +269,7 @@ export function southFront(b, o, x, z, X, Z) {
       windowBay(b, u, y + 1.94, wall)
     }
     if (len > 12) {
-      for (let j = 0; j <= n; j++) column(b, X + j * len / n, y, wall - 2.27, 3.22, false)
+      for (let j = house.side < 0 ? 1 : 0; j <= n; j++) column(b, X + j * len / n, y, wall - 2.27, 3.22, false)
       b.box(mid, y + 3.27, wall - 2.25, len + .2, .22, .29, wood)
       b.box(mid, y + 3.65, wall - 1.37, len + .3, .15, 3.12, tile, 0, 0, -.22)
       for (let j = 0; j < len; j += .23)

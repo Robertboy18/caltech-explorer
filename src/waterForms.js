@@ -26,37 +26,21 @@ function sculpture(b, y) {
 }
 
 function spray(scene, y) {
-  const seeds = []
-  for (let i = 0; i < 2300; i++)
-    seeds.push((i * .618034) % 1, (i * .754878) % 1, (i * .324718) % 1)
+  // Bake a single spray pose. No particle clock or per-frame uploads.
+  const drops = []
+  for (let i = 0; i < 920; i++) {
+    const t = (i * .618034) % 1, a = i * 4.7431, r = (i * .324718) % 1
+    const plume = r < .64
+    const radius = (plume ? .04 + .73*r : 1.2 + r*1.72) * t
+    const rise = plume ? 2.3 + .94*Math.sin(r*38) : .46
+    drops.push(Math.cos(a)*radius, (.53 + 4*rise*t)*(1-t), Math.sin(a)*radius)
+  }
   const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(seeds, 3))
-  geo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 5)
-  const clock = { value: 0 }
-  const points = new T.Points(geo, new T.ShaderMaterial({
-    uniforms: { clock }, transparent: true, depthWrite: false,
-    vertexShader: `
-      uniform float clock;
-      void main(){
-        float a=position.y*6.283185;
-        float r=position.z;
-        bool plume=r<.64;
-        float t=fract(position.x+clock*(plume?.72:1.13));
-        float radius=plume ? (.04+.73*r)*t : (1.2+r*1.72)*t;
-        float rise=plume ? 2.3+.94*sin(r*38.) : .46;
-        vec3 p=vec3(cos(a)*radius,.53*(1.-t)+4.*rise*t*(1.-t),sin(a)*radius);
-        vec4 view=modelViewMatrix*vec4(p,1.);
-        gl_Position=projectionMatrix*view;
-        gl_PointSize=clamp(20./max(1.,-view.z),1.,3.);
-      }`,
-    fragmentShader: `
-      void main(){
-        float d=length(gl_PointCoord-.5);
-        gl_FragColor=vec4(.82,.93,1.,.53*(1.-smoothstep(.15,.5,d)));
-      }`,
+  geo.setAttribute('position', new T.Float32BufferAttribute(drops, 3))
+  const points = new T.Points(geo, new T.PointsMaterial({
+    color: '#d9f1ff', size: .047, transparent: true, opacity: .62, depthWrite: false,
   }))
   points.position.set(-22, y, 92)
-  points.onBeforeRender = () => { clock.value = performance.now() * .001 }
   scene.add(points)
 }
 
@@ -96,16 +80,12 @@ function flag(scene, b, y) {
   mesh.rotation.y = -2.38
   mesh.castShadow = true
   const p = cloth.attributes.position
-  mesh.onBeforeRender = () => {
-    const t = performance.now() * .003
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i), v = cloth.attributes.uv.getY(i)
-      p.setY(i, 2.2 * (v - 1) - .095 * u + .026 * u * Math.sin(3 * u - t))
-      p.setZ(i, .094 * u * Math.sin(3.6 * u + v - t))
-    }
-    p.needsUpdate = true
-    cloth.computeVertexNormals()
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = cloth.attributes.uv.getY(i)
+    p.setY(i, 2.2 * (v - 1) - .095 * u + .026 * u * Math.sin(3 * u))
+    p.setZ(i, .094 * u * Math.sin(3.6 * u + v))
   }
+  cloth.computeVertexNormals()
   scene.add(mesh)
 }
 
