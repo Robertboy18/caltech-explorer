@@ -1,5 +1,5 @@
 import { facade } from './campus'
-import { northCurve as north, westGlass, eastWall, southReturn, seating } from './resnickPlan'
+import { northCurve as north, westGlass, southEntry, eastWall, southReturn, seating } from './resnickPlan'
 import { grasses, table } from './commons'
 const { PI } = Math
 const frame = '#303b40',
@@ -153,21 +153,13 @@ export function resnick(b, glass, o, ground) {
   ]) {
     const f = facade(b, x, y, (z + Z) / 2, a),
       w = Z - z
-    const bottom = x === -161.57 ? 4.3 : 0
+    const bottom = x === -211.68 ? 0 : 4.3
     for (let j = bottom ? 1 : 0; j < 4; j++) {
       f.box(0, j * 4.36 + 2.17, 0.04, w, 4.3, 0.082, '#527483')
       f.box(0, j * 4.36 + 0.06, 0.09, w, 0.13, 0.12, frame)
     }
     for (let i = -w / 2; i < w / 2; i += 1.41)
       f.box(i, 8.7 + bottom / 2, 0.134, 0.079, 17.5 - bottom, 0.147, frame)
-  }
-  {
-    const f = facade(b, -181.93, y, -81.48, 0)
-    f.box(0, 2, 0, 6.77, 4.32, 0.21, frame)
-    for (let k = -2; k <= 2; k++)
-      f.box(k * 1.32, 1.93, 0.124, 1.23, 3.93, 0.127, '#315565')
-    f.box(0, 3.03, 0.273, 6.75, 0.15, 0.28, trim)
-    for (let i of [-1, 1]) f.box(i * 0.73, 1.33, 0.32, 0.058, 0.73, 0.083, trim)
   }
   // Bright slatted soffit in the east throughway.
   for (let i = 0; i < 13; i++)
@@ -198,6 +190,23 @@ export function resnick(b, glass, o, ground) {
     }
     f.box(0,2.88,.08,w+.12,.12,.24,trim)
   }
+  // West elevation faces Wilson. Centre the entrance on the full-height glass.
+  const westX = -215.6, start = north(-215.52), mid = (start-85.5)/2
+  function row(x,z,X,Z,n) {
+    for(let i=0;i<n;i++) {
+      const dx=(X-x)/n, dz=(Z-z)/n
+      bay(x+i*dx,z+i*dz,x+(i+1)*dx,z+(i+1)*dz)
+    }
+  }
+  row(westX,start,westX,mid-1.36,9)
+  bay(westX,mid-1.36,westX,mid+1.36,true)
+  row(westX,mid+1.36,westX,-85.5,9)
+  // Bring both returns up to the south entrance, leaving the covered walk clear.
+  row(-202,south(-202),-202,southEntry,2)
+  row(-202,southEntry,-183.25,southEntry,14)
+  bay(-183.25,southEntry,-180.61,southEntry,true)
+  row(-180.61,southEntry,westGlass,southEntry,2)
+  row(westGlass,southEntry,westGlass,-85.53,3)
   const corner = north(westGlass)
   const curve = (a,c,n) => {
     for(let i=0;i<n;i++){
@@ -216,7 +225,9 @@ export function resnick(b, glass, o, ground) {
 
   // Return the concrete at the core instead of boxing in the overhang.
   const white = '#f4f2eb'
-  box(eastWall,1.7,(southReturn-113.135)/2,.12,4.7,33.25,white)
+  const tip = north(-167.33)
+  box(eastWall,1.7,(southReturn+tip)/2,.12,4.7,southReturn-tip,white)
+  box(-164.5,1.7,(tip-113.135)/2,5.8,4.7,Math.abs(tip+113.135)+.12,white)
   box(-164.5,1.7,southReturn,5.8,4.7,.12,white)
   for(const [x,z] of seating) table(b,x,ground(x,z),z,4,false,false,'#a4adb0')
   for (let x of [-191.6, -183.6]) box(x, 0.34, -119, 0.165, 1.19, 0.16, frame)

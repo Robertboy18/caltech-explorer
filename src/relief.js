@@ -1,3 +1,4 @@
+import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
@@ -135,7 +136,7 @@ export function terrainSampler({ relief, near }, data) {
     h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)
     h = entryGrade(x,z,h)
-    return courtGround(x, z, bank(pond, x, z, h))
+    return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
 }
 export function groundMesh(ground) {
@@ -161,6 +162,8 @@ export function groundMesh(ground) {
   xs.push(142.64,142.74,144.24,144.34,150)
   zs.push(-44.5,-44.4,-40.2,-40.1,-38.6,-38.5)
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
+  for (const z of [57,61,123.7,127.7]) if (!zs.includes(z)) zs.push(z)
+  for (const x of [6,10,16,20]) if (!xs.includes(x)) xs.push(x)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)

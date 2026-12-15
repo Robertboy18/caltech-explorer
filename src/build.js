@@ -5,7 +5,7 @@ import { calderBridge } from './calder'
 import { spaldingTerrace } from './spalding'
 import { watson, watsonTrees } from './watson'
 import { heartCourt } from './heartCourt'
-import { roadFacade, roadsideTrees, roadFronts } from './roadFronts'
+import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
@@ -496,7 +496,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
-    if (inFountain(x, z, .65)) return
+    if (palmCourt(x,z) || inFountain(x, z, .65)) return
     if (x>-165 && x<-129 && z>-247 && z<-222) return
     if (x>114 && x<128 && z> -34 && z< -22) return
     if (westLawn(x, z)) return
@@ -813,13 +813,15 @@ function landscape(scene, data, ground, g, grid, steps) {
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
   const species = new T.Color()
-  for (let k = 0; k < 6; k++) {
+  // Wilson fan palms use a heavier trunk and a skirt of old fronds.
+  for (let k = 0; k <= 6; k++) {
+    const fan = k===6
     let b = new Batch()
-    const canopy = tree(b, k, rnd)
+    const canopy = tree(b, fan ? 1 : k, rnd, fan)
     let mesh = b.mesh(),
       groups = {}
     for (let [x, z, type, h] of trees)
-      if (type === k)
+      if ((type===1 && palmCourt(x,z) ? 6 : type) === k)
         (groups[Math.floor(x / 160) + ',' + Math.floor(z / 160)] ??= []).push([
           x,
           z,
@@ -829,7 +831,7 @@ function landscape(scene, data, ground, g, grid, steps) {
       let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
       list.forEach(([x, z, h], i) => {
         obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
+        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(0, rnd() * tau, 0)
         obj.updateMatrix()

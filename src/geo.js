@@ -1,4 +1,4 @@
-import { resnickOpen } from './resnickPlan'
+import { resnickOpen, southEntry, westGlass } from './resnickPlan'
 import { floorSolid } from './covered'
 import { belowLink } from './connectors'
 import { underCalder } from './calder'
@@ -90,7 +90,8 @@ export function occupied(bs, x, z, y = -Infinity) {
           (Math.abs(z - 120.4) < 0.45 || z > 126.53)
         )
       ) &&
-      inside(b.p, x, z) &&
+      (inside(b.p, x, z) ||
+        (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
       !b.holes.some((h) => inside(h, x, z))
     )
   })

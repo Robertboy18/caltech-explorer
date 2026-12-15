@@ -32,6 +32,12 @@ export function frontageBarrier(x,z,h,pad){
   })
 }
 
+// Estimated from Wilson looking east. Broad Walk runs between the groups at z=-263.
+export const wilsonPalms = [-233.5,-228,-222.5].flatMap((x,i) =>
+  [-277,-272,-267,-259,-254.5,-250].map((z,j) =>
+    [x,z,8.4 + ((i*7+j*3)%11)*.21]))
+export const palmCourt = (x,z) => x>-236 && x<-220 && z>-279 && z<-248
+
 export function roadsideTrees(trees){
   const add=(x,z,k,h)=>{
     if(!trees.some(([a,c,type])=>type===k && (a-x)**2+(c-z)**2<5))
@@ -39,7 +45,7 @@ export function roadsideTrees(trees){
   }
   for(const [x,z,h] of [[-194,190,15],[298,-3,14],[304,2,16],[352,65,15],[351,73,16]])
     add(x,z,1,h)
-  for(let x=-236;x<=-212;x+=6) add(x,-279,1,12+(x+236)/6)
+  for(const [x,z,h] of wilsonPalms) add(x,z,1,h)
   for(const [x,z,h] of [
     [137,184,7],[150.6,183,8],[-185,190,9],[-202,190,10],
     [-240,-285,14],[-241,-305,13],[-139,-353,12],[-120,-345,10],

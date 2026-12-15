@@ -56,7 +56,24 @@ export function soil(map) {
    float southEdge=mix(-257.3,-258.95,clamp((campus.x-139.34)/7.21,0.,1.));
    bool moore=campus.x>=17.65 && campus.x<211.6 &&
      campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5;
-   bool brick=moore || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   // Keep planting and the Holliston roadway visible through these path limits.
+   float x=campus.x, z=campus.y;
+   bool holliston=z>-330. && z< -205. && (
+     (x>211.5 && x<221.2) || (x>229.5 && x<239.6) ||
+     (x>203.2 && x<=211.5 && z> -318. && z< -270.) ||
+     (x>180. && x<=211.5 && z> -244. && z< -210.) ||
+     (x>234. && x<248. && z> -280. && z< -243.));
+   bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
+     x>139.2 && x<146.8 && z> -258. && z< -242.8 ||
+     x>173. && x<179. && z> -258. && z< -254.9;
+   bool venerable=(x>273. && x<282. && z>10. && z<75.) ||
+     (z>3.6 && z<=13.5 && abs(x+z-291.)<1.85) ||
+     (z>70.5 && z<75. && x>264. && x<278.5) ||
+     (z>74. && z<91.6 && x>264.6 && x<269.5);
+   bool arcades=x> -104.6 && x<30. && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
+   bool sidePaths=(holliston || mooreLinks || venerable || arcades) &&
+     base.r>base.g && pavement>.5;
+   bool brick=moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
@@ -65,14 +82,14 @@ export function soil(map) {
      (campus.x>-18.4 && campus.x<5.8 && campus.y>56.2 && campus.y<60.1) ||
      (abs(campus.x+32.5)<14.4 && abs(campus.y-55.)<1.2);
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
-   if(labs || hall || mudd){
+   if(labs || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));
      pavement=0.;
      lawnMask=0.;
    }else if(brick){
-     vec2 cell=(orange?metres.yx:metres)/vec2(.225,.1125);
+     vec2 cell=((orange||venerable||holliston)?metres.yx:metres)/vec2(.225,.1125);
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
@@ -80,6 +97,18 @@ export function soil(map) {
      base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
      pavement=0.;
      lawnMask=0.;
+   }
+   // Resolve the flush sand edges more finely than the half-metre terrain texels.
+   if(x> -236. && x< -220. && z> -279. && z< -248.){
+     float row=z< -263. ? -272. : -254.5;
+     vec2 stepSize=vec2(5.5,z< -263. ? 5. : 4.5);
+     vec2 delta=vec2(x+228.,z-row);
+     vec2 well=abs(delta-stepSize*clamp(floor(delta/stepSize+.5),-1.,1.));
+     float r=max(well.x,well.y);
+     if(r<1.65){
+       base=r<1.37 ? vec3(.54,.405,.23)+.095*(flecks.g-.5) : vec3(.86,.81,.72);
+       pavement=0.;
+     }
    }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);

@@ -187,6 +187,7 @@ test('Venerable-facing terrace gate leaves an aisle through the hedge',()=>{
 test('Broad has one curved café and an open plaza where storage stood',()=>{
   const site={buildings:buildings.map(o=>({...o}))}
   broadSite(site)
+  expect(site.buildings.some(o=>o.code==="275")).toBe(false)
   const cafes=site.buildings.filter(o=>o.code==='096C')
   expect(cafes).toHaveLength(1)
   const [cafe]=cafes

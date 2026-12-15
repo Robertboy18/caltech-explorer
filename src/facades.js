@@ -16,7 +16,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     o.code === '052' &&
     Math.abs(pos(len / 2, 0, 0)[0] - 158.66) < 0.1 &&
     len > 18
-  const n = browneWest
+  const broad = style === 'broad'
+  const wilson = broad && Math.abs(pos(0,0,0)[0]+217.15)<.1 && len>25
+  const n = wilson ? 7 : browneWest
       ? 5
       : passage
         ? len > 20
@@ -24,7 +26,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
           : 5
         : Math.max(1, Math.round(len / pitch)),
     w = len / n
-  const floors = Math.min(7, Math.max(1, Math.round(h / 4))),
+  const floors = broad ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
   const panel = (u, y, width, height, depth, color) =>
     plane(u - width / 2, y, width, height, depth, color)
@@ -56,6 +58,18 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   }
   if (style === 'mall') return false
   if (len < 1.4) return true
+  if (broad) {
+    // White panel joints and the continuous stair glazing at the north end.
+    for(let i=1;i<18;i++)
+      panel(len/2,h*i/18,len,i%6 ? .033 : .095,.029,'#afb6ba')
+    for(let i=1;i<n;i++) panel(i*w,0,.035,h,.032,'#b7bfc2')
+    if(wilson){
+      glazing(w/2,.17,2.28,h-.55)
+      for(let i=1;i<18;i++)
+        panel(w/2,h*i/18,2.3,i%6 ? .055 : .17,.13,'#d5dce0')
+    }
+    if(len<3) return true
+  }
   if (style === 'plant') {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) * w
@@ -219,7 +233,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   for (let j = 0; j < floors; j++) {
     const v = j * fh,
       top = j === floors - 1
-    if (strip || style === 'broad') {
+    if (strip) {
       if (j || style !== 'ledge') stripe(v + 0.48, 0.9, style === 'ledge' ? 1.74 : 0.44, wall)
       stripe(v + 0.92, 0.13, 0.41, trim)
       if (style === 'ledge') stripe(v + fh - 0.21, 0.3, 1.86, trim)
@@ -228,7 +242,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) * w,
         door =
-          j === 0 &&
+          j === 0 && !wilson &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
           (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
           n >= 4 &&
@@ -339,6 +353,24 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
         }
         continue
       }
+      if (broad && !door) {
+        if(wilson && !k) continue
+        // Narrow punched windows under projecting, slatted aluminum shades.
+        const sill=v+fh*.24, top=sill+1.78
+        glazing(u,sill,1.24,1.72)
+        box(u,sill,1.42,.1,.15,.34,'#bbc4ca')
+        for(const side of [-1,1]){
+          box(u+side*.65,sill+.86,.08,1.76,.1,.17,'#d2d8da')
+          box(u+side*.63,top-1.07,.045,.045,.52,.94,'#59636d')
+        }
+        const edge=(side,t)=>pos(u+side*.72,top-1.08*t,.09+.91*t)
+        for(let i=0;i<6;i++){
+          const a=i/6, d=(i+1)/6
+          b.quad(edge(-1,d),edge(1,d),edge(1,a),edge(-1,a),'#8896a4')
+          box(u,top-1.08*d,1.45,.036,.09+.91*d,.04,'#657381')
+        }
+        continue
+      }
       if (style === 'gym' && j === 1 && floors > 2) continue
       if (style === 'dining' && k % 3 === 0 && !door) continue
       const width = door
@@ -354,9 +386,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
                   ? 0.39
                   : house
                     ? 0.46
-                    : style === 'broad'
-                      ? 0.64
-                      : 0.49)
+                    : 0.49)
       let height = door
         ? Math.min(3.34, fh * 0.84)
         : fh *
@@ -486,19 +516,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
         panel(u, Y + height * 0.64, width, 0.038, 0.166, house ? dark : trim)
       }
       if (style === 'ribs') box(k * w, v + fh / 2, 0.27, fh, 0.24, 0.65, trim)
-      if (style === 'broad') {
-        box(u, Y + height, width + 0.23, 0.14, 0.41, 0.91, '#b5bbb9')
-        for (let s of [-1, 1])
-          box(
-            u + (s * width) / 2,
-            Y + height / 2,
-            0.12,
-            height,
-            0.27,
-            0.55,
-            '#e1e2d9',
-          )
-      }
       if (style === 'cottage' || style === 'timber') {
         for (let s of [-1, 1])
           panel(u + s * width * 0.65, Y, width * 0.23, height, 0.19, trim)

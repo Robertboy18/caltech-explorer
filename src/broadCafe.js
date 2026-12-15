@@ -14,6 +14,8 @@ function arc(west,north,sweep){
 const outer=arc(-149.4,-238,Math.PI/2)
 const inner=arc(-141.9,-229.3,Math.PI*4/9)
 export function broadSite(data){
+  // The substation polygon is landscaped at street level in the Wilson view.
+  data.buildings=data.buildings.filter(o=>o.code!=='275')
   // Both survey polygons belong to one café. Replace them before indexing.
   const cafe=data.buildings.find(o=>o.code==='096C')
   if(!cafe) return

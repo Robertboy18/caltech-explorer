@@ -1,4 +1,4 @@
-import { roadWalks } from './roadFronts'
+import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
@@ -163,6 +163,16 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-143,-246,13,7)
   c.fillRect(-150,-250,2.4,13)
   for(const rect of roadWalks)c.fillRect(...rect)
+  // Ground texture keeps the sand and its stone edging level with the plaza.
+  c.fillRect(-236,-279,16,31)
+  for(const [x,z] of wilsonPalms){
+    c.fillStyle='#f4eee1'
+    c.fillRect(x-1.65,z-1.65,3.3,3.3)
+    c.fillStyle='#c3aa81'
+    c.fillRect(x-1.37,z-1.37,2.74,2.74)
+  }
+  c.fillStyle=atlas ? colors['Shrub borders'] : '#795b48'
+  c.fillRect(-234.7,-244.1,17.5,13.2)
   // Fairchild east lawn. Follow the south rim before turning along the wall.
   c.fillStyle=colors['Lawn areas']
   c.fillRect(53,24,20,31)

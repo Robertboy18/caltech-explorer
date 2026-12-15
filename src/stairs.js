@@ -1,3 +1,4 @@
+import { hallSteps } from './hallSteps'
 import { pageStairs } from './sharedEntry'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
@@ -121,6 +122,13 @@ export function mappedStairs(b, data, survey, terrain) {
     // Center the south approach on Annenberg's double doors.
     const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
     if (cms) x=X=134.3
+    const hall = hallSteps.find(s => Math.abs(z-s.z)<.05 && Math.abs(Z-s.z)<.05 && x>0 && x<7)
+    if (hall) {
+      x=hall.foot
+      X=hall.head
+      z=Z=hall.z
+    }
+    const span = hall?.width ?? width
     const rise = survey(X, Z) - survey(x, z)
     if (Math.abs(rise) < 0.18) continue
     if (rise < 0) {
@@ -136,7 +144,7 @@ export function mappedStairs(b, data, survey, terrain) {
     flights++
     const rails = cms || high - low > 0.55
     const metal = cms ? "#17191b" : "#434745"
-    b.steps.flight(x, z, dx, dz, length, width, rails)
+    b.steps.flight(x, z, dx, dz, length, span, rails)
     const n = Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -157,7 +165,7 @@ export function mappedStairs(b, data, survey, terrain) {
       const bottom =
         Math.min(
           ...[start, end].flatMap((v) =>
-            [-width / 2, 0, width / 2].map((u) => terrain(...at(v, u))),
+            [-span / 2, 0, span / 2].map((u) => terrain(...at(v, u))),
           ),
         ) - 0.11
       b.tread(
@@ -166,17 +174,21 @@ export function mappedStairs(b, data, survey, terrain) {
         c,
         run + 0.004,
         top - bottom,
-        width,
-        '#d9cbb6',
+        span,
+        hall ? '#a96143' : '#d9cbb6',
         angle,
       )
       const [p, q] = at(start + 0.036)
-      b.box(p, top + 0.003, q, 0.065, 0.009, width - 0.06, '#887963', angle)
+      b.box(p, top + 0.003, q, 0.065, 0.009, span - 0.06, hall ? '#cb8968' : '#887963', angle)
+      if (hall) {
+        for(let t=-span/2+.21;t<span/2;t+=.21)
+          b.box(a,top+.002,c+t,run,.005,.009,'#d5aa8e')
+      }
     }
     for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
     if (rails) {
       for (const side of [-1, 1]) {
-        const offset = side * (width / 2 - 0.065),
+        const offset = side * (span / 2 - 0.065),
           count = Math.ceil(length / 1.55)
         let last
         for (let j = 0; j <= count; j++) {

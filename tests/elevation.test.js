@@ -64,7 +64,7 @@ test('sample every path at half metre intervals and check stair contact', () => 
   expect(n).toBeGreaterThan(93000)
 })
 test('mapped steps support the rider and leave a clear centre between rails', () => {
-  expect(count).toBe(25)
+  expect(count).toBe(26)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)
@@ -239,4 +239,13 @@ test('rideable path segments have no vertical jumps above tread clearance', () =
     }
   }
   expect(samples).toBeGreaterThan(150000)
+})
+
+test('Kellogg and Dabney brick stairs climb west between level landings', () => {
+  for (const [foot,z,rise] of [[20,125.76,1.78],[10,59.21,1.95]]) {
+    const flight = steps.landings.find(f=>f.x===foot && f.z===z)
+    expect(flight.length).toBe(4)
+    expect(walk(foot-4.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
+    for (let x=foot;x>=foot-4;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
+  }
 })

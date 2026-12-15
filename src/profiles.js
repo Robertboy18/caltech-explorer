@@ -91,7 +91,7 @@ const schedule = `
 093 portal e8decc c6b6a4 b8afa6 3.7
 094 cottage e6e5da 3a3b34 87624a 3.3
 095 ledge b5a48c 8d7463 938174 4
-096 broad d7d6cf b4b3ad b3b2ac 3
+096 broad e8e9e6 b4b3ad b3b2ac 3.65
 096C storefront dacfb7 acc1c1 c7bfab 1.6
 096R plant d8cbb9 c2b5a5 a3a098 5
 097 cottage e8e8d9 5b6548 6e6b62 3.3

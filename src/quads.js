@@ -2,12 +2,12 @@ import { libraryWalk } from './libraryWalk'
 import { arch } from './east'
 import { garageFront } from './p3'
 import { mallArcade, northSteps } from './mall'
-import * as T from 'three'
+import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 const stone = '#cfbb9c',
   edge = '#deccb1',
   ink = '#3a3936'
-const { PI, sin, cos } = Math
+const { PI } = Math
 
 // East-facing library facade. Arched openings are recessed behind stone
 // pilasters. The east lawn slopes toward the lower doors.
@@ -104,47 +104,14 @@ export function kellogg(b, o) {
   for (let u of [-10.87, -3, 2.98, 10.88])
     f.box(u, 4, 0.16, 0.56, 8.92, 0.43, edge)
   for (let u of [-7, 7]) {
-    f.box(u, 2.49, 0.28, 2.58, 5.29, 0.31, edge)
-    f.box(u, 2.17, 0.46, 2.07, 4.64, 0.19, '#433529')
+    const landing = u > 0 ? hallSteps[0].high : hallSteps[0].low
+    const door = facade(b, 14.74, landing, 127.62, PI)
+    door.box(u, 2.49, 0.28, 2.58, 5.29, 0.31, edge)
+    door.box(u, 2.17, 0.46, 2.07, 4.64, 0.19, '#433529')
     for (let k of [-1, 1])
-      f.box(u + k * 0.44, 2.21, 0.583, 0.78, 3.93, 0.06, '#374449')
-    f.box(u, 4.93, 0.62, 2.89, 0.19, 1.09, stone)
+      door.box(u + k * 0.44, 2.21, 0.583, 0.78, 3.93, 0.06, '#374449')
+    door.box(u, 4.93, 0.62, 2.89, 0.19, 1.09, stone)
   }
-  // Round clock and projecting cap on the north approach.
-  const disk = new T.CylinderGeometry(1, 1, 1, 48)
-  b.shape(
-    disk,
-    ...f.pt(0, 5.12, 0.17),
-    1.49,
-    0.24,
-    1.49,
-    '#eee9d9',
-    0,
-    0,
-    PI / 2,
-  )
-  for (let i = 0; i < 12; i++) {
-    const a = (i * PI) / 6
-    b.box(
-      ...f.pt(1.24 * sin(a), 5.12 + 1.24 * cos(a), 0.303),
-      0.086,
-      0.22,
-      0.065,
-      ink,
-      PI,
-      a,
-    )
-  }
-  for (let a of [-1.1, 2.65])
-    b.box(
-      ...f.pt(0.47 * sin(a), 5.12 + 0.47 * cos(a), 0.37),
-      0.079,
-      1.17,
-      0.061,
-      ink,
-      PI,
-      -a,
-    )
   f.box(0, 8.02, 0.27, 22.87, 0.2, 0.64, edge)
   for (let i of [-1, 1]) {
     const side = facade(b, 14.74 + i * 11.25, y, 135.48, (i * PI) / 2)

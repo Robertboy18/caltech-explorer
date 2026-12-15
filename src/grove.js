@@ -135,7 +135,7 @@ function frond(random) {
   c.fillRect(126, 0, 4, 256)
   return c.canvas
 }
-function crown(kind, rand) {
+function crown(kind, rand, fan) {
   const map = new T.CanvasTexture(kind === 1 ? frond(rand) : spray(kind, rand))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 2
@@ -200,9 +200,10 @@ function crown(kind, rand) {
   } else {
     for (let i = 0; i < 33; i++) {
       const t = i * 2.4,
+        skirt = fan && i<9,
         height = i / 32,
-        r = 0.07 + 0.195 * sin(0.28 + height * PI * 0.88) + rand() * 0.04,
-        up = 0.08 + 0.12 * height,
+        r = skirt ? .116 : 0.07 + 0.195 * sin(0.28 + height * PI * 0.88) + rand() * 0.04,
+        up = skirt ? .026 : 0.08 + 0.12 * height,
         d = 0.285 + 0.035 * rand() - 0.042 * height
       for (let j = 0; j < 5; j++) {
         for (const [u, v] of uv6) {
@@ -219,7 +220,8 @@ function crown(kind, rand) {
             .normalize()
           norm.push(...tan.toArray())
           const k = height * 0.52 + 0.74
-          rgb.push(k, k, k * (i < 5 ? 0.47 : 1))
+          if(skirt) rgb.push(1.15,.63,.41)
+          else rgb.push(k, k, k * (i < 5 ? 0.47 : 1))
         }
       }
     }
@@ -239,7 +241,7 @@ function crown(kind, rand) {
 }
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.
-export function tree(b, kind, random) {
+export function tree(b, kind, random, fan=false) {
   const wood = kind === 3 ? '#695b4e' : kind === 4 ? '#98806a' : '#716252'
   function stem(a, z, r, R, c = wood, n = 5) {
     const A = new T.Vector3(...a),
@@ -264,7 +266,11 @@ export function tree(b, kind, random) {
     )
     g.dispose()
   }
-  if (kind === 1) {
+  if (fan) {
+    stem([0,-.04,0],[0,.17,0],.048,.034,'#655044',12)
+    stem([0,.17,0],[0,.96,0],.034,.03,'#574438',12)
+    stem([0,.86,0],[0,1,0],.035,.018,'#503725',12)
+  } else if (kind === 1) {
     stem([0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764', 12)
     stem([0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e', 12)
     stem([0, 0.89, 0], [0, 0.982, 0], 0.013, 0.026, '#625339', 10)
@@ -303,7 +309,7 @@ export function tree(b, kind, random) {
     }
     orange.dispose()
   }
-  return crown(kind, random)
+  return crown(kind, random, fan)
 }
 export function bark(s) {
   haze(s)
