@@ -26,6 +26,7 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if (o.code === "096") o.stairBase = ground(-155.5,-222)
   // Chen spans a nearly six-metre drop from the plaza to the low side.
   o.foundationDepth = o.code === '018' ? 6.5 : 4
   o.cat = catsNumber(o.bounds)

@@ -6,6 +6,7 @@ import { spaldingTerrace } from './spalding'
 import { watson, watsonTrees } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
+import { broadStairs } from './broadStairs'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
@@ -246,11 +247,15 @@ function structure(b, o, ground, glass) {
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '006') eastFront(b,o)
-  if (o.code === '021' || o.code === '096') connector(b,o)
+  if (o.code === '021') connector(b,o)
+  if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b,ground)
   if (o.code === '027') pavilion(b,y)
-  const outline = o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
+  // Close the east wall behind the three entrances. Leave the stair and
+  // bridge footprint out of the office roof and curtain walls.
+  const outline = o.code === '096' ? [...p.slice(0,18),...p.slice(26)]
+    : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   if (o.code === '076' || o.code === '077') {
     const side = o.code === '076' ? 1 : -1
     const edge = side === 1 ? -43.1 : -3.7
@@ -336,6 +341,7 @@ function structure(b, o, ground, glass) {
       }
       const skirt=o.groundPlan?0:4
       plane(0, -skirt, len, h + skirt, 0, wall, 0.52)
+      if (o.code==='096' && i===17) return
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
@@ -496,6 +502,9 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if (x>-235 && x<-217 && z>-245 && z<-230) return
+    if (x>-239 && x<-216 && z>-119 && z<-90) return
+    if (x>-213 && x<-179 && z>-279 && z<-266) return
     if (palmCourt(x,z) || inFountain(x, z, .65)) return
     if (x>-165 && x<-129 && z>-247 && z<-222) return
     if (x>114 && x<128 && z> -34 && z< -22) return
@@ -800,6 +809,7 @@ function landscape(scene, data, ground, g, grid, steps) {
       trees.push([x, z, 5, 4.3 + .35 * Math.sin(x + z)])
       disk(x, z, 1.55, '#20321a37')
     }
+  trees.push([-227,-87,0,9])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)

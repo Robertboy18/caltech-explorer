@@ -1,5 +1,6 @@
 import { alignPaths } from './alignPaths'
 import { followOrbit } from './bike'
+import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
@@ -109,16 +110,23 @@ addEventListener('resize', () => {
 })
 const keys = {},
   touch = [0, 0]
+const broad = data.buildings.find(o=>o.code==='096')
+let stairY
+function walkingStep(x,z){
+  if(mode!==0 || !broad) return undefined
+  return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
+}
 const blocked = (x, z, y) =>
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
 function setMode(m) {
   rooms.leave()
+  if (m!==mode) stairY=undefined
   mode = m
   if (m !== 1) {
     if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
-    if (blocked(p.x, p.z))
+    if (stairY===undefined && blocked(p.x, p.z))
       for (let r = 1; r < 130; r++) {
         let found = false
         for (let i = 0; i < 24; i++) {
@@ -429,6 +437,7 @@ function frame(now) {
     -1.46,
     1.46,
   )
+  if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
   const startX = p.x,
     startZ = p.z,
     steering = s + axis('ArrowRight', 'ArrowLeft')
@@ -450,13 +459,20 @@ function frame(now) {
       p,
       (a * f + b * s) * step,
       (-b * f + a * s) * step,
-      (x, z) =>
-        blocked(x, z, mode === 1 ? ground(x, z) + p.alt - 1 : undefined),
+      (x, z) => {
+        const next=walkingStep(x,z)
+        if(next===undefined){
+          if(stairY!==undefined && stairY>broad.stairBase+.45) return true
+          if(blocked(x,z,mode===1 ? ground(x,z)+p.alt-1 : undefined)) return true
+        } else if(next===null || Math.abs(next-(stairY ?? broad.stairBase))>.45) return true
+        stairY=next
+        return false
+      },
       mode !== 2,
     )
   let under = mode === 1 && buildingAt(p.x, p.z)
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
-  cam.position.set(p.x, ground(p.x, p.z) + (mode === 1 ? p.alt : 1.77), p.z)
+  cam.position.set(p.x, (stairY ?? ground(p.x, p.z)) + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const travel = Math.sign(f) * Math.hypot(p.x - startX, p.z - startZ)
   const tilt =

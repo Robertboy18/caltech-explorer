@@ -111,56 +111,26 @@ export function chen(b, o, ground) {
   }
   for (let k = 0; k < 3; k++)
     box(-177, 16.54, -282 - k * 0.88, 60, 0.32, 0.66, '#c0bcac')
-  // Western Lura Street approach. Keep the rail feet on the sloping grade.
-  const foot = ground(-194,-271) - y
-  const rise = .73 - foot
-  for(let i=0;i<5;i++) {
-    const level = foot + rise*(i+1)/5
-    b.tread(-194,y+level-.45,-271.3-i*.6,7.8,.9,.61,'#c4baaa')
+  // The name walls separate two stair flights on the western Lura frontage.
+  const center=-196, landing=y+.73
+  b.tread(center,landing-.59,-275.94,34,1.18,4.13,'#c9c6b9')
+  for(const side of [-1,1]){
+    const x=center+side*14
+    const foot=ground(x,-271), rise=landing-foot
+    for(let i=0;i<5;i++)
+      b.tread(x,foot+rise*(i+1)/5-.55,-271.3-i*.58,6,1.1,.59,'#c4baaa')
+    for(const offset of [-2.85,0,2.85]){
+      for(const t of [0,.5,1])
+        b.cyl(x+offset,foot+.45+t*rise,-271-2.9*t,.032,.94,cap)
+      box(x+offset,foot-y+.91+rise/2,-272.45,.065,.065,Math.hypot(2.9,rise),cap,0,0,Math.atan2(rise,2.9))
+    }
+    box(x,2.17,-277.8,2.68,2.88,.16,ink)
+    for(const leaf of [-1,1]){
+      box(x+leaf*.64,2.17,-277.69,1.21,2.74,.08,'#466875')
+      box(x+leaf*.13,1.95,-277.6,.046,.54,.09,cap)
+    }
   }
-  b.tread(-194,y+.23,-276,7.8,1,4.01,'#c9c6b9')
-  for(const x of [-197.6,-195.3,-192.7,-190.4]){
-    for(const t of [0,.5,1])
-      b.cyl(x,y+foot+.45+t*rise,-271-3*t,.032,.94,cap)
-    box(x,foot+.91+rise/2,-272.5,.065,.065,Math.hypot(3,rise),cap,0,0,Math.atan2(rise,3))
-  }
-  box(-194,2.01,-277.8,2.5,2.56,.14,ink)
-  for(const s of [-1,1]){
-    box(-194+s*.61,2.01,-277.7,1.12,2.41,.07,'#466875')
-    box(-194+s*.13,1.85,-277.62,.046,.54,.09,cap)
-    box(-194+s*5.6,foot+.37,-271.5,3.3,1.08,.62,'#c4baaa')
-  }
-  // South portal, shallow plaza steps, flanking planters and low name walls.
-  for (let i = 0; i < 5; i++)
-    b.tread(
-      -160,
-      y + 0.092 * i - 0.05,
-      -271.2 - i * 0.77,
-      22,
-      0.53 + i * 0.14,
-      0.85,
-      '#c4baaa',
-    )
-  b.tread(-160, y + 0.22, -276, 22, 1.02, 3.83, '#c9c6b9')
-  for (let s of [-1, 1]) {
-    const x = -160 + s * 5.4
-    for (let j = -1; j <= 1; j++)
-      box(x + j * 1.14, 2.26, -277.85, 1.076, 3.06, 0.13, '#466875')
-    for (const a of [-1, 1])
-      box(x + a * 0.52, 1.93, -277.69, 0.043, 0.62, 0.099, cap)
-    box(-160 + s * 13, 0.24, -273.37, 4.1, 1.31, 5.45, '#b6b3a5')
-    box(-160 + s * 13, 1.01, -273.37, 3.58, 0.47, 4.99, '#405b31')
-    for (let i = 0; i < 3; i++)
-      b.cyl(
-        -160 + 9.58 * s,
-        y + 0.87 + 0.16 * i,
-        -271.4 - i * 1.35,
-        0.034,
-        1.06,
-        ink,
-      )
-    box(-160 + s * 9.58, 1.57, -272.75, 0.07, 0.071, 3.71, ink, 0, 0, 0.123)
-  }
-  box(-162.82, 0.86, -271.39, 12.73, 1.1, 0.71, '#452f26')
-  box(-154.3, 0.51, -270.95, 9.95, 0.61, 0.66, '#e5ddce')
+  box(center,.18,-272.6,22,1.1,2.62,'#c4baaa')
+  box(-201.4,.82,-271.39,11.2,1.17,.71,'#452f26')
+  box(-190.4,.46,-270.95,9.95,.68,.66,'#e5ddce')
 }

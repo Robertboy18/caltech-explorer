@@ -113,6 +113,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
     if (frontageBarrier(x,z,0,.55)) return
+    if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
     if (palmCourt(x,z)) return
     if (roadWalks.some(([a,c,w,d])=>x>a-.45 && x<a+w+.45 && z>c-.45 && z<c+d+.45)) return
     if (entrance(x,z)) return
@@ -135,6 +136,10 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
     ctx.fillStyle = '#2a260f4a'
     ctx.fill()
+  }
+  for(const z of [66,70,77,81,85,95,100,104,112,116]){
+    const x=-242.6-.0016*(z-90)**2
+    for(const side of [-1,1]) add(x+side*1.1,z,.55+.11*side,true)
   }
   // Broad's low hedge leaves the Wilson windows visible above it.
   for(let i=0;i<16;i++)

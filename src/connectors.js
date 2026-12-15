@@ -1,6 +1,5 @@
-// The Facilities driveway crosses the north end of South Mudd. The
-// cycleway to Broad Walk passes below the east link. Heights, glazing
-// and trim are estimates. Both collision and rendering use the same soffit.
+// The Facilities driveway crosses the north end of South Mudd.
+// Both collision and rendering use the same estimated soffit height.
 const mudd = {
   x: -205.41,
   z: 129.28,
@@ -9,57 +8,32 @@ const mudd = {
   clearance: 5.15,
   bays: 4,
 }
-const broad = {
-  x: -161.51,
-  z: -221.36,
-  length: 3.56,
-  depth: 10.6,
-  clearance: 4.1,
-  bays: 4,
-}
-
 export function belowLink(o, x, z, y) {
   if (o.code === '021')
     return z < mudd.z + mudd.depth / 2 && y < o.base + mudd.clearance
-  if (o.code === '096')
-    return (
-      Math.abs(z - broad.z) < 2 &&
-      Math.abs(x - broad.x) < broad.depth / 2 &&
-      y < o.base + broad.clearance
-    )
+  if (o.code === '096' && x > -166.82) {
+    if(x>=-156.25) return (z<=-219.6 && y<o.stairBase+3) || y>o.stairBase+2*o.h/3+1.1
+    const level=(y-o.stairBase)/(o.h/3)
+    return level<.94 || (level>1.23 && level<1.94) || level>2.23
+  }
   return false
 }
 
 export function linkFace(o, i) {
-  return (
-    (o.code === '021' && (i === 0 || i === 10 || i === 11)) ||
-    (o.code === '096' && (i === 17 || i === 25))
-  )
+  return o.code === '021' && (i === 0 || i === 10 || i === 11)
 }
 
 export function connector(b, o) {
-  const ns = o.code === '096'
-  const { x, z, length, depth, clearance, bays } = ns ? broad : mudd
-  const stone = ns ? '#dedcd3' : '#cbb595',
-    trim = ns ? '#b4b3ad' : '#e3c89f'
-  // u follows the direction of travel. v spans the opening.
-  const box = (u, h, v, l, H, w, c) =>
-    b.box(
-      x + (ns ? v : u),
-      o.base + h,
-      z + (ns ? u : v),
-      ns ? w : l,
-      H,
-      ns ? l : w,
-      c,
-    )
-  if (!ns) box(0, (o.h - 4) / 2, 3.44, length, o.h + 4, 3.26, stone)
+  const { x, z, length, depth, clearance, bays } = mudd
+  const stone = '#cbb595', trim = '#e3c89f'
+  const box = (u, h, v, l, H, w, c) => b.box(x+u,o.base+h,z+v,l,H,w,c)
+  box(0, (o.h - 4) / 2, 3.44, length, o.h + 4, 3.26, stone)
   box(0, (clearance + o.h) / 2, 0, length, o.h - clearance, depth, stone)
   for (const side of [-1, 1]) {
     const end = (side * length) / 2
     for (const level of [clearance + 0.19, o.h - 0.11])
       box(end, level, 0, 0.32, 0.26, depth + 0.18, trim)
-    const n = ns ? 3 : 1,
+    const n = 1,
       span = depth / n
     for (let j = 0; j < n; j++) {
       const v = span * (j + 0.5) - depth / 2

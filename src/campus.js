@@ -357,10 +357,10 @@ export function details(scene, b, ground, data, deck) {
     steel,
   )
   sign(
-    -162.82,
+    -201.4,
     -270.95,
     0.82,
-    12.73,
+    11.2,
     'TIANQIAO & CHRISSY CHEN',
     0,
     '#482f25',
@@ -368,7 +368,7 @@ export function details(scene, b, ground, data, deck) {
     1,
   )
   sign(
-    -154.3,
+    -190.4,
     -270.51,
     0.43,
     9.95,

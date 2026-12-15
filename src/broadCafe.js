@@ -69,7 +69,7 @@ export function broadCafe(b,o){
 
 export const broadTables = [
     [-161,-234],[-156,-234],[-151,-234],[-161,-229],[-161,-224.8],
-    [-155,-224.8],[-151,-224.8],[-140,-241.9],[-134.5,-242.3],
+    [-151,-224.8],[-140,-241.9],[-134.5,-242.3],
 ]
 export function broadBarrier(x,z,height,pad) {
   if(x < -164 || x > -131 || z < -246 || z > -222 || height > 3.3) return false

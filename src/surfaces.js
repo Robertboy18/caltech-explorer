@@ -171,7 +171,24 @@ export function surfaces(c, data, atlas = false) {
     c.fillStyle='#c3aa81'
     c.fillRect(x-1.37,z-1.37,2.74,2.74)
   }
-  c.fillStyle=atlas ? colors['Shrub borders'] : '#795b48'
+  c.fillRect(-225,-97,9.2,4.4)
+  // Expand the Wilson drop-off outside the surveyed planter rim.
+  const island=data.surfaces.find(([k,p])=>k==='Raised planters' && p[0][0]===-229.73)
+  if(island){
+    c.save()
+    c.beginPath()
+    island[1].forEach(([x,z],i)=>i ? c.lineTo(x,z) : c.moveTo(x,z))
+    c.closePath()
+    c.lineWidth=8
+    c.lineJoin='round'
+    c.strokeStyle=atlas?'#fff9e9':colors.Path
+    c.stroke()
+    c.fillStyle=colors['Raised planters']
+    c.fill()
+    c.restore()
+  }
+  c.fillStyle=colors['Lawn areas']
+  for(const x of [-214,-175]) c.fillRect(x-1.7,-269.8,3.4,3.6)
   c.fillRect(-234.7,-244.1,17.5,13.2)
   // Fairchild east lawn. Follow the south rim before turning along the wall.
   c.fillStyle=colors['Lawn areas']
