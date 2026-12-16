@@ -1,3 +1,4 @@
+import { canopyBarrier } from './noyesNorth'
 import { inFlightBridge } from './oliveLabs'
 import { streetBarrier } from './wilsonLabs'
 import { churchBarrier } from './chemistry'
@@ -70,6 +71,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
+    canopyBarrier(x,z,height,bike?.52:.22) ||
     streetBarrier(x,z,height,bike?.52:.22) ||
     wellBarrier(x,z,height,bike?.55:.23) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||

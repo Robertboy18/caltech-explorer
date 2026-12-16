@@ -144,3 +144,95 @@ export function lawnFront(b,o,len,plane,box,pos){
     for(const j of [5,12,18]) b.cyl(...pos(mid+s*j,.08,5.4),.14,1.14,'#958775')
   }
 }
+
+// End elevations from the north and south service drives. The footprint
+// fixes the corners. Bay widths, pier relief and landing heights are estimates.
+export function instituteEnd(b,o,north,len,plane,box,pos,ground){
+  const stone='#eee8db', trim='#d3c9b8', iron='#303033', concrete='#bcb8af'
+  const m=len/2,h=o.h,pitch=3.72
+  const grade=u=>{
+    const [x,y,z]=pos(u,0,.5)
+    return ground(x,z)-y
+  }
+  const sill=north?1.84:1.53
+  plane(0,-4,len,h+4,0,stone)
+  box(m,sill/2-2,len,sill+4,.035,.09,trim)
+  box(m,sill-.14,len,.22,.12,.29,stone)
+  for(const [v,H,D] of [[h-.93,.16,.39],[h-.55,.6,.66],[h-.29,.07,.83],[h-.09,.18,.98]])
+    box(m,v,len+D,H,D/2,D,v===h-.29?'#a89e8d':trim)
+  for(const s of [-1,1]){
+    for(const a of [16.7,23.7]){
+      const u=m+s*a
+      box(u,h/2,3.75,h,.1,.23,stone)
+      box(u,h-.57,3.91,.74,.49,.69,trim)
+      box(u,h-.09,4.11,.25,.54,1.03,stone)
+      for(const [v,w,H] of [[12.7,1.77,3.45],[10.69,1.49,.58],[10.1,1.13,.6],[9.55,.81,.5],[9.16,.43,.28]])
+        box(u,v,w,H,.28,.16,stone)
+    }
+  }
+  for(let j=0;j<8;j++){
+    const u=m+(j-3.5)*pitch
+    box(u,h-1.32,.66,.52,.035,.08,'#a39786')
+    plane(u-.29,h-1.55,.58,.34,.08,'#c9d7dc')
+    for(const upper of [false,true]){
+      if(!upper && (north?j>=6:j<2))continue
+      const v=upper?7.44:sill+.18,H=upper?2.46:2.76,w=1.72
+      box(u,v+H/2,w+.14,H+.14,.052,.12,iron)
+      plane(u-w/2,v,w,H,.12,upper?'#333842':'#626565')
+      for(const s of [-1,1]){
+        box(u+s*w/6,v+H/2,.056,H,.146,.048,iron)
+        box(u,v+H/2+s*H/6,w,.053,.15,.05,iron)
+        box(u+s*(w/2+.11),v+H/2,.105,H+.29,.125,.26,stone)
+        box(u,v+H/2+s*(H/2+.1),w+.19,.095,.125,.26,stone)
+      }
+    }
+  }
+  function door(u,width,level,double=false){
+    const H=width>3?3.48:2.35
+    box(u,level+H/2,width+.21,H+.17,.32,.19,'#796e60')
+    const n=double?2:1
+    for(let j=0;j<n;j++){
+      box(u+width*((j+.5)/n-.5),level+H/2,width/n-.035,H,.43,.09,'#ded8c9')
+      box(u+(double?(j-.5)*.22:.36),level+1.05,.045,.27,.51,.08,iron)
+    }
+    box(u,level+H+.35,.4,.19,.44,.39,iron)
+    box(u,level+H+.24,.33,.05,.5,.24,'#fff6de')
+  }
+  if(north){
+    for(const [u,w] of [[m-16.7,2],[m+11.16,4.16],[m+17,2.05]])door(u,w,grade(u)-.05,true)
+    return
+  }
+  const top=5.53
+  for(const s of [-1,1]){
+    const u=m+s*16.7
+    const [x,,z]=pos(u,0,0)
+    door(u,1.12,top-o.base)
+    const slab=(a,c,w,d,y)=>b.tread(a,y-1,c,w,2,d,concrete)
+    slab(x,z+1.05,2.3,2.1,top)
+    if(s<0){
+      door(m-11.16,4.25,top-o.base,true)
+      slab(x+4.7,z+1.05,7.1,2.1,top)
+      // A flush run of shallow treads follows the sloping ramp surface.
+      const start=x-1.15,run=7.6,low=ground(start-run,z+1.05)
+      for(let k=0;k<64;k++)slab(start-run*(k+.5)/64,z+1.05,run/64,2.1,top-(top-low)*k/64)
+      for(const side of [-1,1]){
+        const c=z+1.05+side*.98
+        b.box(start-run/2,(low+top)/2+.94,c,Math.hypot(run,top-low),.06,.06,iron,0,Math.atan2(top-low,run))
+        for(let k=0;k<=32;k++)b.box(start-run*k/32,top+.46-(top-low)*k/32,c,.035,.94,.035,iron)
+      }
+      b.steps.flight(start-run,z+1.05,1,0,run,2.1,true)
+    }
+    const run=2.94,foot=z+2.1+run,low=ground(x,foot)
+    for(let k=0;k<9;k++)slab(x,foot-(k+.5)*run/9,2.3,run/9,low+(top-low)*(k+1)/9)
+    for(const side of [-1,1]){
+      const a=x+side*1.08
+      b.box(a,(low+top)/2+1,foot-run/2,.06,.06,Math.hypot(run,top-low),iron,0,0,Math.atan2(top-low,run))
+      for(let k=0;k<=18;k++)b.box(a,low+.51+(top-low)*k/18,foot-run*k/18,.038,1,.038,iron)
+      if(s>0){
+        b.box(a,top+1,z+1.05,.06,.06,2.1,iron)
+        for(let k=1;k<=9;k++)b.box(a,top+.5,z+2.1-k*.2,.038,1,.038,iron)
+      }
+    }
+    b.steps.flight(x,foot,0,-1,run,2.3,true)
+  }
+}

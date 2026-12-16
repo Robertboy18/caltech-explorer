@@ -31,39 +31,31 @@ export function connector(b, o) {
   const cap=o.h-.12
   box(0, (cap - 4) / 2, 3.44, length, cap + 4, 3.26, stone)
   box(0, (clearance + cap) / 2, 0, length, cap - clearance, depth, stone)
-  for (const side of [-1, 1]) {
-    const end = (side * length) / 2
-    for (const level of [clearance + 0.19, o.h - 0.11])
-      box(end, level, 0, 0.32, 0.26, depth + 0.18, trim)
-    const n = 1,
-      span = depth / n
-    for (let j = 0; j < n; j++) {
-      const v = span * (j + 0.5) - depth / 2
-      for (let row = 0; row < 2; row++) {
-        const rise = (o.h - clearance) / 2
-        const h = clearance + rise * (row + 0.5)
-        box(end, h, v, 0.11, rise * 0.59, span * 0.71, '#303938')
-        for (const s of [-1, 1])
-          box(
-            end + side * 0.06,
-            h,
-            v + s * span * 0.17,
-            0.04,
-            rise * 0.54,
-            span * 0.32,
-            '#48616b',
-          )
-        box(
-          end + side * 0.08,
-          h - rise * 0.3,
-          v,
-          0.23,
-          0.105,
-          span * 0.76,
-          trim,
-        )
+  // Continue the courtyard ribbon windows over the drive and around
+  // both returns. Clip the lower band to the clearance above the road.
+  function ribbon(span, bottom, panel) {
+    const count=Math.max(1,Math.round(span/5.4)), pitch=span/count
+    for(let j=0;j<3;j++){
+      const v=j*o.h/3
+      if(v+o.h/3<=bottom)continue
+      const sill=Math.max(bottom+.22,v+.94),head=v+3.21
+      const base=Math.max(bottom,v)
+      panel(0,(base+sill)/2,span,sill-base,.78,1.74,stone)
+      panel(0,v+3.64,span,.3,.84,1.86,trim)
+      for(let k=0;k<count;k++){
+        const u=(k+.5)*pitch-span/2
+        panel(u,(sill+head)/2,pitch*.96,head-sill,.06,.08,'#292e31')
+        panel(u,(sill+head)/2,pitch*.96-.12,head-sill-.13,.11,.04,'#466875')
+        panel(u,(sill+head)/2,.09,head-sill,.15,.08,trim)
       }
     }
+  }
+  ribbon(length,clearance,(u,v,w,h,d,t,c)=>box(u,v,-depth/2-d,w,h,t,c))
+  for(const side of [-1,1]){
+    const end=side*length/2
+    const face=offset=>(u,v,w,h,d,t,c)=>box(end+side*d,v,u+offset,t,h,w,c)
+    ribbon(depth,clearance,face(0))
+    ribbon(3.26,0,face(3.44))
   }
   for (let i = 0; i < bays; i++) {
     const u = length * ((i + 0.5) / bays - 0.5)

@@ -22,3 +22,20 @@ test('Noyes has four walkable risers and a continuous landing between rails',()=
     for(let z=-42;z>=-47;z-=.1) expect(steps.height(x,z,4)).toBeCloseTo(4.68)
   }
 })
+
+test('Beckman south stairs and west ramp reach the same loading dock',async()=>{
+  const {instituteEnd}=await import('../src/institute')
+  const steps=stepIndex()
+  const b={steps,box(){},tread:steps.add}
+  instituteEnd(b,{h:15.4,base:4.45},false,51.2,()=>{},()=>{},
+    (u,v,d)=>[u-156.6,v+4.45,-131+d],()=>4)
+  for(const x of [-147.7,-114.3]){
+    for(let j=0;j<9;j++){
+      const z=-125.96-(j+.5)*2.94/9
+      expect(steps.height(x,z,4)).toBeCloseTo(4+.17*(j+1))
+      expect(steps.blocked(x,z,.22)).toBe(false)
+    }
+    expect(steps.height(x,-130,4)).toBeCloseTo(5.53)
+  }
+  expect(steps.height(-152.65,-130,4)).toBeCloseTo(4.765,1)
+})

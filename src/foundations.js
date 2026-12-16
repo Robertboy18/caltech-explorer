@@ -43,7 +43,11 @@ export function placeBuilding(o, ground) {
   o.base = ground(x, z)
   if(o.code==='078')o.base=ground(56.38,-71.31)
   if(o.code==='044')o.base=ground(57.11,75.85)
-  if(o.code==='045')o.base=ground(69.45,109.27)
+  // Kármán shares Guggenheim's three-storey roof datum on the pond side.
+  if(o.code==='045'||o.code==='046'){
+    o.base=ground(69.45,109.27)
+    o.h=11.55
+  }
   if(o.code==='050')o.base=ground(115.49,109.26)
   if(o.code==='041')o.base=ground(68.7,1.68)
   if (o.code === "096") o.stairBase = ground(-155.5,-222)

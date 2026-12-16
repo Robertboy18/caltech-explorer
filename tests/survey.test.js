@@ -300,3 +300,21 @@ test('Wilson approach rises to the South Mudd landing without a drop at the top'
   expect(surface(-222.18)).toBeCloseTo(surface(-221.8),1)
   expect(steps.blocked(-223,z,.52)).toBe(false)
 })
+
+test('Kármán matches the three-storey Guggenheim roof across the grade',()=>{
+  const [a,b]=['045','046'].map(code=>{
+    const o={...buildings.find(o=>o.code===code)}
+    placeBuilding(o,ground)
+    return o
+  })
+  expect(b.base+b.h).toBeCloseTo(a.base+a.h)
+  expect(b.h).toBeCloseTo(3*3.85)
+})
+
+test('flight clears the low Noyes wing but stays below the adjacent roofs',()=>{
+  const b=buildings.find(o=>o.code==='072')
+  expect(occupied([b],-127,-105,b.base+4)).toBe(b)
+  expect(occupied([b],-127,-105,b.base+5)).toBeUndefined()
+  expect(occupied([b],-144,-105,b.base+5)).toBe(b)
+  expect(occupied([b],-127,-98,b.base+5)).toBe(b)
+})

@@ -1,3 +1,4 @@
+import { noyesNorth } from './noyesNorth'
 // Edge numbers follow the Facilities footprints. Bay spacing, reveals and
 // stair heights are visual estimates from the supplied street-level views.
 const frame='#333738', silver='#b1b6b4', glass='#243440'
@@ -34,6 +35,7 @@ function noyesEntry(b,o,ground,len,box){
 }
 
 export function noyes(b,o,i,len,plane,box,pos,ground){
+  if(noyesNorth(b,o,i,len,plane,box,pos,ground))return
   const h=o.h
   if(i===9){
     // The east court arches span the full elevation.
@@ -53,7 +55,7 @@ export function noyes(b,o,i,len,plane,box,pos,ground){
     }
     return
   }
-  if([2,16,20,25,30,34,38].includes(i)){
+  if([2,16,20,25].includes(i)){
     plane(0,-4,len,h+4,0,glass)
     for(let k=1;k<9;k++)box(len/2,h*k/9,len,.07,.04,.1,frame)
     if(i===2)noyesEntry(b,o,ground,len,box)

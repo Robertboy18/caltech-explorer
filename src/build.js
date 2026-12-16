@@ -1,3 +1,4 @@
+import { noyesRoof } from './noyesNorth'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerWest, churchFront } from './chemistry'
@@ -22,7 +23,7 @@ import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
-import { lawnFront, fountain } from './institute'
+import { instituteEnd, lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
@@ -308,7 +309,8 @@ function structure(b, o, ground, glass) {
         b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
   }
   // The tiled north slope meets the flat roof behind the glazing.
-  const roofEdge = o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
+  const roofEdge = o.code==='072' ? noyesRoof(p)
+    : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
     : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
     : o.code === '052'
     ? [...outline.slice(0,14),[194.26,-4.4],[185.99,-4.4],[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(29)]
@@ -379,6 +381,8 @@ function structure(b, o, ground, glass) {
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (ring===outline && labSides(o,i,len,plane,box,pos,ground)) return
+      if (o.code === '074' && ring===p && (i===1||i===3))
+        return instituteEnd(b,o,i===1,len,plane,box,pos,ground)
       if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
       if (o.code === '074' && ring !== p && Math.abs(Z-z)>4) {
         // Continue the ceiling to the chamfered corners of the octagonal court.
