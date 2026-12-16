@@ -385,3 +385,15 @@ test('Alles seating stays under the two pergolas with the central walk open',()=
   for(let x=-211;x<=-184;x++)
     for(const z of [37,42,47])expect(streetBarrier(x,z,0,.52)).toBe(false)
 })
+
+test('Broad Receiving leaves the former garage frontage open to the service drive',()=>{
+  const site={buildings:buildings.map(o=>({...o}))}
+  broadSite(site)
+  const receiving=site.buildings.find(o=>o.code==='096R')
+  placeBuilding(receiving,ground)
+  for(let z=-220;z<-213;z+=.5){
+    expect(occupied(site.buildings,-138,z)).toBe(receiving)
+    expect(occupied(site.buildings,-136,z)).toBeFalsy()
+    expect(broadBarrier(-136,z,0,.52)).toBe(false)
+  }
+})

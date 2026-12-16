@@ -9,6 +9,11 @@ import { bounds } from './geo'
 export function placeBuilding(o, ground) {
   // Estimated roof and enclosure heights from the service drive doorways.
   // Two window bands and the tall screened level beneath the Braun eaves.
+  if(o.code==='096R')o.h=4.63
+  if(o.code==='127'){
+    o.house=o.name.includes('Tolman')
+    o.h=o.house?4.56:7.35
+  }
   if(o.code==='078')o.h=12.5
   if(o.code==='028')o.h=12.7
   if(o.code==='027A')o.h=.75
@@ -44,6 +49,7 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if(o.code==='127' && o.house)o.base=ground(-84,-247)+.62
   if(o.code==='078')o.base=ground(56.38,-71.31)
   if(o.code==='044')o.base=ground(57.11,75.85)
   // Kármán shares Guggenheim's three-storey roof datum on the pond side.

@@ -1,3 +1,4 @@
+import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
@@ -253,6 +254,8 @@ function structure(b, o, ground, glass) {
     serviceYard(b, o, ground)
     if (o.code === '270') return
   }
+  if (o.code === "127") return keckBuilding(b,o)
+
   if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
   if (o.code === '043') return fairchild(b, o, ground)
@@ -369,6 +372,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code==='096R') return receivingWall(i,len,o.h,plane,box)
       if (ring===p && northHolliston(b,o,i,len,plane,box,pos,ground)) return
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
@@ -496,7 +500,7 @@ function structure(b, o, ground, glass) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !['069','085','066B','082','094','034'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !['069','085','066B','082','094','034','096R'].includes(o.code)) equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps) {
   const buildingAt = buildingIndex(data.buildings)
@@ -909,6 +913,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   for(const [x,z,h] of [[-222,-55,10],[-225,-46,7],[-220,-33,10],[-223,-28,6],[-177,-57,6],[-177,-27,5]])
     if(!paved(x,z,.45))trees.push([x,z,3,h])
   trees.push(...hollistonTrees)
+  trees.push([-115,-215,0,12],[-96,-222,0,8],[-72,-230,0,10],[-76,-218,1,16],[-109,-253,3,5])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
@@ -1001,6 +1006,7 @@ export function build(scene, data, terrain, points, wet) {
     deck = new Batch()
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
+  keckCourt(decor,ground)
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)

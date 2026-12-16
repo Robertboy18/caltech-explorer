@@ -305,6 +305,12 @@ export function surfaces(c, data, atlas = false) {
     c.lineWidth = .08
     c.stroke()
   }
+  // Asphalt apron and the Keck service lane.
+  c.fillStyle = "#84817c"
+  c.fillRect(-136.1,-220.6,17.2,12.7)
+  c.fillRect(-128.6,-228.8,9.7,10)
+  c.fillStyle = "#ac8c64"
+  c.fillRect(-128.3,-243.9,4.5,9.7)
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

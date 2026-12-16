@@ -26,6 +26,14 @@ const columns = [3, 8, 15].map((i) =>
   outer[i].map((u, j) => u * 0.87 + glass[i][j] * 0.13),
 )
 export function broadSite(data) {
+  // Keep the west connection to Broad. The July 2024 service-court view
+  // places the east doors about three metres behind the old garage face.
+  const receiving = data.buildings.find(o => o.code === "096R")
+  if (receiving) receiving.p = [
+    [-153.11,-218.96],[-153.1,-211.54],[-156.48,-211.54],[-156.48,-209.71],
+    [-141.34,-209.73],[-141.34,-212.3],[-137.55,-212.3],[-137.55,-221.3],
+    [-141.63,-221.3],[-141.62,-220.18],
+  ]
   // The substation polygon is landscaped at street level in the Wilson view.
   data.buildings = data.buildings.filter((o) => o.code !== '275')
   // Both survey polygons belong to one café. Replace them before indexing.
@@ -59,6 +67,14 @@ export function broadCafe(b, o) {
     stone = '#d6cdbc',
     trim = '#aeb3b3',
     steel = '#9ba7a8'
+  // Solid service side behind the curved public storefront.
+  b.box(-138.11,y+1.68,-222.73,7.62,6.14,.35,"#f6f4ec")
+  b.box(-134.46,y+1.68,-224.35,.35,6.14,3.54,"#f6f4ec")
+  b.box(-134.24,y+1.97,-224.35,.12,2.96,3.21,"#466875")
+  for(let j=-1;j<=1;j++){
+    b.box(-134.16,y+1.97,-224.35+j*.79,.08,3.04,.055,trim)
+    b.box(-134.16,y+1.97+j*.76,-224.35,.08,.05,3.29,trim)
+  }
   const top = ([x, z]) => [x, y + 4.82, z]
   for (let i = 0; i < bays; i++) {
     b.quad(
@@ -201,6 +217,11 @@ export const broadTables = [
   [-146.7, -232],
 ]
 export function broadBarrier(x, z, height, pad) {
+  if (height<3.6 && x>-102.47-pad && x<-96.37+pad && Math.abs(z+240)<2.31+pad) return true
+  if (height<2.6 && x>-119.4-pad && x<-110.8+pad && z>-233-pad && z<-229+pad) return true
+  if (height<1.7 && Math.abs(z+205.66)<.61+pad && Math.abs(x+87.9)<1.48+pad) return true
+  if (height<1.7 && Math.abs(z+247)<.17+pad && (Math.abs(x+80)<1.78+pad || Math.abs(x+93.14)<9.17+pad)) return true
+  if (height<2.2 && Math.abs(x+78)<.8+pad && Math.abs(z+215)<9+pad) return true
   if (x < -164 || x > -129 || z < -246 || z > -221 || height > 4.32)
     return false
   if (columns.some(([a, b]) => Math.hypot(x - a, z - b) < 0.69 + pad))
