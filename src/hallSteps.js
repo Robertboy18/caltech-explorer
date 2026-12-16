@@ -2,7 +2,7 @@
 // Shared limits keep the grade, brick treads and rails on the same run.
 export const hallSteps = [
   { z:125.76, foot:20, head:16, low:-.62, high:1.16, width:3.3 },
-  { z:59.21, foot:10, head:6, low:-.83, high:1.12, width:2.7 },
+  { sourceZ:59.21, z:57.95, foot:10, head:6, low:-.83, high:1.12, width:2.7 },
 ]
 export function hallGrade(x,z,h) {
   if (x < -7 || x > 26) return h

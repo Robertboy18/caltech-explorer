@@ -479,12 +479,6 @@ function northGarden(b, ground) {
       }
     }
   }
-  for (let i = 0; i < 14; i++)
-    agave(
-      -147.6 + i * 1.95,
-      -349.86 + 0.21 * Math.sin(i * 8),
-      0.56 + 0.29 * Math.cos(i * 5),
-    )
   for (const [x, z] of [
     [-131, -329],
     [-146, -317],

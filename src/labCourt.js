@@ -261,7 +261,7 @@ export function wells(b,ground){
     hedge(b,ground,-217.46,z+side,0,side*(length-1),1.15)
     for(const x of [-219.1,-220])hedge(b,ground,x,z+side*.53,0,side*(length-.94),1.36,true)
   }
-  hedge(b,ground,-166,101,14,0,1.12,true)
+  hedge(b,ground,-166,103,14,0,1.12,true)
   hedge(b,ground,-144,105,9,0,.88)
   for(const [x,z,r] of treeWells){
     const y=ground(x,z),h=r>1?.48:.12

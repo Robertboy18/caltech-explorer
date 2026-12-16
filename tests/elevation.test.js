@@ -244,7 +244,7 @@ test('rideable path segments have no vertical jumps above tread clearance', () =
 })
 
 test('Kellogg and Dabney brick stairs climb west between level landings', () => {
-  for (const [foot,z,rise] of [[20,125.76,1.78],[10,59.21,1.95]]) {
+  for (const [foot,z,rise] of [[20,125.76,1.78],[10,57.95,1.95]]) {
     const flight = steps.landings.find(f=>f.x===foot && f.z===z)
     expect(flight.length).toBe(4)
     expect(walk(foot-4.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
@@ -279,5 +279,15 @@ test('east auditorium stairs have two broad flights and an open level landing', 
   for(let x=13.3;x<17.6;x+=.1) {
     expect(walk(x,z)).toBeCloseTo(2.5,2)
     expect(walk.railBlocked(x,z+4,.05)).toBe(false)
+  }
+})
+
+test('Beckman Institute pool walks stay clear and rise gradually from the auditorium', () => {
+  for (const z of [-171.65, -160.95]) {
+    for (const bike of [false, true])
+      expect(!!obstruction(at, wet, walk, -100, z, undefined, bike)).toBe(false)
+    expect(walk(-61,z)).toBeCloseTo(3.84, 2)
+    for (let x=-61; x < -51; x+=.5)
+      expect(Math.abs(walk(x+.5,z)-walk(x,z))).toBeLessThan(.055)
   }
 })

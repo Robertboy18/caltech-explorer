@@ -241,3 +241,63 @@ export function hollistonPaint(c){
   c.fillRect(240.6,-18.65,.42,4.1)
   c.restore()
 }
+
+const streetKinds = new Set(['residential','service','tertiary','secondary','unclassified'])
+export const isStreet = kind => streetKinds.has(kind)
+
+// Build one mask so adjoining road segments never get curbs across junctions.
+// The campus plan replaces the less precise street centerlines where available.
+export function roadDistance({ paths, surfaces }) {
+  const canvas = document.createElement('canvas')
+  const w = canvas.width = 3000, h = canvas.height = 3400
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(2,0,0,2,1400,1900)
+  ctx.lineCap = ctx.lineJoin = 'round'
+  for (const [points,width,kind] of paths) {
+    if (!isStreet(kind)) continue
+    ctx.beginPath()
+    for (const [x,z] of points) ctx.lineTo(x,z)
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  ctx.clearRect(-239,-361,532,552)
+  ctx.clearRect(-237,217,250,345)
+  for (const road of [false,true]) {
+    ctx.globalCompositeOperation = road ? 'source-over' : 'destination-out'
+    for (const [kind,...rings] of surfaces) {
+      if ((kind==='Road') !== road) continue
+      ctx.beginPath()
+      for (const ring of rings) {
+        ring.forEach(([x,z],i) => i ? ctx.lineTo(x,z) : ctx.moveTo(x,z))
+        ctx.closePath()
+      }
+      ctx.fill('evenodd')
+    }
+  }
+  const mask = ctx.getImageData(0,0,w,h).data
+  const map = new T.DataTexture(edgeDistances(mask,w),w,h,T.RedFormat)
+  map.minFilter = map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
+// Integrate subpixel coverage across the dominant axis, then project onto
+// the edge normal. One metre either side of the edge maps to 128 +/- 127.
+export function edgeDistances(mask,w) {
+  const pixels = new Uint8Array(mask.length/4).fill(255)
+  const row = 4*w
+  for (let i=2*row+3; i<mask.length-2*row; i+=4) {
+    const dx = mask[i+4]-mask[i-4], dz = mask[i+row]-mask[i-row]
+    const k = i>>2
+    if (!dx && !dz) {
+      pixels[k] = mask[i]>127 ? 1 : 255
+      continue
+    }
+    const step = Math.abs(dx)>Math.abs(dz) ? 4 : row
+    const coverage = mask[i-2*step]+mask[i-step]+mask[i]+mask[i+step]+mask[i+2*step]
+    const cosine = Math.max(Math.abs(dx),Math.abs(dz))/Math.hypot(dx,dz)
+    const metres = (2.5-coverage/255)*.5*cosine
+    pixels[k] = 128+Math.round(127*Math.max(-1,Math.min(1,metres)))
+  }
+  return pixels
+}

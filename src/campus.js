@@ -447,7 +447,6 @@ export function details(scene, b, ground, data, deck) {
     steel,
     0.56,
   )
-  sign(-92, 221.96, 3.24, 12, 'CAHILL CENTER', PI, '#6d352a', ivory, 0.75)
   // Bend a single transparent lettering strip along the planter coping.
   const label=sign(-228.5,-113.5,0,9,'RESNICK SUSTAINABILITY CENTER',PI,null,'#faf8ee',.7)
   label.position.set(0,0,0)
@@ -457,18 +456,6 @@ export function details(scene, b, ground, data, deck) {
     const [x,z]=wilsonRim(positions.getX(i),9.61)
     positions.setXYZ(i,x,3.39+positions.getY(i),z)
   }
-  sign(
-    121.6,
-    -23,
-    0.77,
-    8.66,
-    'EARLE M. JORGENSEN LABORATORY',
-    0,
-    '#464442',
-    '#e6e4df',
-    0.61,
-  )
-  sign(-59, 416.55, 4.26, 9, 'SCOTT BROWN GYM', PI)
   sign(130.2, 23.94, 3.79, 3.5, 'RED DOOR  CAFÉ', PI, '#a4161d', ivory, 0.49)
   sign(
     138.95,
@@ -516,7 +503,6 @@ export function details(scene, b, ground, data, deck) {
     '#352b21',
     0.62,
   )
-  sign(262, -335.72, 4.5, 19, 'AWS CENTER FOR QUANTUM COMPUTING')
   sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
   sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
   sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)

@@ -279,6 +279,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             '089',
             '099',
           ].includes(o.code)
+      if(o.code==='040' && edge===4 && !j && Math.abs(pos(u,0,0)[0]-8)<2.4) continue
       if(o.code==='027' && !j && pos(u,0,0)[0]< -212 && pos(u,0,0)[2]>71.6) continue
       if(eastGallery && !j && k===0) continue
       // A continuous ground-floor ledge would cover the bottom of the doors.

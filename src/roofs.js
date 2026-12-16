@@ -73,7 +73,6 @@ const runs = {
     [107, -89, 20, 4],
     [100, -114, 11, 3, true],
   ],
-  '093': [[58, -236, 41, 4]],
   '095': [
     [96, -187, 19, 5],
     [104, -143, 18, 4],
@@ -95,6 +94,7 @@ export function equipment(b, o) {
     h,
   } = o
   const y = base + h
+  if (code === '093') return mooreDish(b, 75.57, y, -236.42)
   // Low racks on South Mudd and Keith Spalding, leaving the vents clear.
   // Centres and row lengths estimated from Esri World Imagery.
   if (code === '021' || code === '006') {
@@ -288,4 +288,41 @@ export function parapet(b, x, z, X, Z, y) {
     '#ebe8df',
     ang,
   )
+}
+
+// Moore Laboratory. Six-metre aperture, mount and feed estimated from the photo.
+function mooreDish(b, x, y, z) {
+  const white = '#f5f5ef', steel = '#c0c6cb'
+  const point = (a, r, h) => [x+r*Math.cos(a), y+h, z+r*Math.sin(a)]
+  function strut(a, r, h, R, H, size) {
+    b.box(...point(a,(r+R)/2,(h+H)/2), Math.hypot(R-r,H-h),size,size,
+      white,-a,Math.atan2(H-h,R-r))
+  }
+  b.box(x,y+.14,z,2.5,.28,2.5,channel)
+  b.cyl(x,y+.65,z,.65,.78,steel)
+  b.cyl(x,y+1.05,z,.87,.18,channel)
+  b.cyl(x,y+1.35,z,.71,.44,white)
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6
+    strut(a,.62,1.15,2.91,2.57,.095)
+    if (i%4===0) strut(a,2.96,2.68,0,4.27,.072)
+  }
+  // Revolve the parabolic shell, rolled rim and flared feed horn.
+  const profile = [[0,1.54]]
+  for(let i=1;i<=12;i++) profile.push([i/4,1.54+1.06*(i/12)**2])
+  profile.push([3,2.69])
+  for(let i=11;i>=0;i--) profile.push([i/4,1.63+1.06*(i/12)**2])
+  function revolve(points, color) {
+    for(let i=0;i<64;i++) {
+      const a=i*Math.PI/32, next=(i+1)*Math.PI/32
+      for(let j=1;j<points.length;j++) {
+        const p=points[j-1], q=points[j]
+        b.quad(point(a,...p),point(a,...q),point(next,...q),point(next,...p),color)
+      }
+    }
+  }
+  revolve(profile,white)
+  revolve([[0,3.68],[.37,3.68],[.17,3.84],[.09,4.02],[0,4.02]],steel)
+  b.cyl(x,y+4.14,z,.09,.29,channel)
+  b.cyl(x,y+4.26,z,.16,.07,white)
 }

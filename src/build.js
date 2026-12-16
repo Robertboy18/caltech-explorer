@@ -34,7 +34,7 @@ import { instituteEnd, lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
-import { streetObjects } from './streets'
+import { roadDistance, streetObjects, isStreet } from './streets'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -555,12 +555,8 @@ function landscape(scene, data, ground, g, grid, steps) {
   for (let [p, k] of data.areas)
     line(p, k === 'water' ? '#42acbf' : k === 'grass' ? '#91bb60' : '#929490')
   ctx.lineCap = ctx.lineJoin = 'round'
-  for (let [p, w] of data.paths) line(p, '#c8b598', w + 1)
-  for (let [p, w, k] of data.paths)
-    line(p, w < 4 || k === 'pedestrian' ? '#f6e2c5' : '#777e85', w)
-  ctx.setLineDash([4, 5])
-  for (let [p, w] of data.paths) if (w >= 9) line(p, '#ffe6aa', 0.38)
-  ctx.setLineDash([])
+  for (const [p,w,k] of data.paths) if (!isStreet(k)) line(p, '#c8b598', w+1)
+  for (const [p,w,k] of data.paths) if (!isStreet(k)) line(p, '#f6e2c5', w)
   // Low-detail surrounding blocks fade into the regional terrain.
   for (let x = -1000; x < 1000; x += 26)
     for (let z = -1000; z < 1000; z += 25) {
@@ -582,6 +578,11 @@ function landscape(scene, data, ground, g, grid, steps) {
       for (let j = 0; j < 4; j++)
         disk(x + 22 * rnd(), z + 25 * rnd(), rnd() * 5 + 2, '#3e513ec5')
     }
+  // Continue streets through the distant blocks. Leave the verge green.
+  for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
+  ctx.setLineDash([4, 5])
+  for (const [p,w,k] of data.paths) if (isStreet(k) && w>=9) line(p, '#ffe6aa', .38)
+  ctx.setLineDash([])
   surfaces(ctx, data)
   steps.pave(ctx)
   for (let i = 0; i < 42000; i++)
@@ -951,7 +952,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   parkCars(scene, Batch, grid)
-  const m = new T.Mesh(g, soil(texture))
+  const m = new T.Mesh(g, soil(texture, roadDistance(data)))
   m.receiveShadow = true
   tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.

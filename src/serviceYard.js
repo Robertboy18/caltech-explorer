@@ -64,10 +64,12 @@ export function serviceYard(b,o,ground) {
     screen(b,130.75,y,-166.315,10.63,'#a28772')
     b.box(127.36,y+.7,-165.15,.12,2.8,16.3,'#83786c')
     for(const z of [-161,-171.63]) b.box(129.04,y+.92,z,3.44,2.04,.09,'#978371')
-    b.box(130.84,y+2.57,-161.1,7.55,.19,8.9,trim)
+    // One cap over the compound and carport, flush to the outside faces.
+    const north=-165.55, south=-133.275
+    b.box(130.42,y+2.36,(north+south)/2,7.55,.22,south-north,trim)
     for(const z of [-157.14,-161,-165.3]){
       b.box(134,y+1.13,z,.12,2.52,.12,steel)
-      b.box(130.84,y+2.4,z,7.5,.18,.14,'#a39379')
+      b.box(130.42,y+2.16,z,7.5,.18,.14,'#a39379')
     }
     return
   }
@@ -75,7 +77,7 @@ export function serviceYard(b,o,ground) {
   const x=(l+r)/2,z=(t+d)/2
   if(west && l<150){
     screen(b,l,ground(l,z),z-1.9,d-t-3.8,'#bbbcb5')
-    b.box(x,y+1,z-2.5,r-l,2.16,.1,steel)
+    b.box(x,y+1,z-3,r-l,2.16,.1,steel)
     for(const end of [t,d-3.8]) b.box(x,y+.95,end,r-l,2,.12,'#babdb7')
     b.box(x,y+.99,d-1.9,r-l,3.66,3.8,trim)
     for(const u of [x-1.15,x+1.15]){

@@ -141,7 +141,9 @@ export function lawnFront(b,o,len,plane,box,pos){
     for(const k of [-1,1]) arc(u+k*.68,9.03,.58,.58,.19,plaster,Math.PI,2*Math.PI)
     slab(s*27,.08,15.4,1.57,1.38,2.68,plaster)
     for(let j=0;j<30;j++) slab(s*(19.9+j*.49),.98,.64,.88+.19*Math.sin(j),1.35,2.37,'#3e6034')
-    for(const j of [5,12,18]) b.cyl(...pos(mid+s*j,.08,5.4),.14,1.14,'#958775')
+    // Leave both pool walks clear on the east facade.
+    const poolSide = pos(mid,0,5.4)[0] > pos(mid,0,0)[0]
+    for(const j of (poolSide ? [12,18] : [5,12,18])) b.cyl(...pos(mid+s*j,.08,5.4),.14,1.14,'#958775')
   }
 }
 

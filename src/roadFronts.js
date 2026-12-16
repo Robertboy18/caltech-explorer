@@ -21,6 +21,10 @@ export const roadWalks=[
   [235,-50,15.5,3.6],[235,-113,17.6,2.8],
   [98,-34.1,6.72,6.1],
   [-125.1,-89.7,6.85,15],[-116.4,-95.1,3,17.1],
+  // Wilson to the Alles steps and the Kerckhoff side door.
+  [-237.6,40.7,25,2.6],[-225.2,63.4,12,2.2],[-217.4,58.8,2.5,8.9],
+  // South Mudd passage and the two former triangular beds.
+  [-224.8,161.54,8.8,1.5],[29.9,153,4.3,5.5],
   // Paving under the Noyes canopy and out to the service drive.
   [-138,-113.2,22.4,5.5],[-134.2,-119,2.4,6],[-151,-118,2.6,5.3],
   [140.2,177,8.6,12],[152.2,178,4.5,11],[-193,181.5,4,9],

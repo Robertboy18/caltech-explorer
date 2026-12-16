@@ -50,17 +50,16 @@ export function surfaces(c, data, atlas = false) {
   c.lineTo(stair.foot+.3,edge+.12)
   c.lineTo(stair.foot+2,edge-2)
   c.fill()
+  // Dabney's south lawn meets the outer rail, leaving a level brick apron.
+  const dabney=hallSteps.find(s=>s.z<100)
+  c.fillRect(dabney.head,dabney.z+dabney.width/2-.12,dabney.foot-dabney.head,3.4)
   // Dry gardens along Wilson. Preserve the paths between beds.
   if(!atlas){
     c.fillStyle='#95765c'
     c.fillRect(-233,-230,15.7,19.92)
-    c.fillRect(-234,25.8,16.3,31.4)
-    c.fillRect(-232,60,10,11)
     c.fillRect(-233,113,8.7,13)
     c.fillStyle='#e1d1bb'
-    c.fillRect(-234,40.7,20,2.55)
     c.fillRect(-234,118.1,20,2.2)
-    c.fillRect(-233,63.6,20,2.2)
     c.fillRect(-226,-228,1.9,17.94)
   }
   c.fillStyle=colors['Lawn areas']
@@ -98,6 +97,8 @@ export function surfaces(c, data, atlas = false) {
   c.lineTo(134, -30)
   c.quadraticCurveTo(132, -19, 128, -15)
   c.fill()
+  // Trim the hooked remnant of the Jorgensen bed at the path junction.
+  c.fillRect(122.9,-15.65,7.4,2.6)
   c.fillRect(106,-219.6,8,7)
   c.fillRect(133,-216.85,2.6,9)
   // Return the former south stair approach and its cross path to the planting bed.
@@ -182,7 +183,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(114.9,-33.3,12.25,10.7)
   c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(22,37.19,9,2.52)
-  c.fillRect(25.3,32,3.9,24.5)
+  c.fillRect(25.3,32,4.9,25)
   // The Institute arcade tile ends at its columns. Leave the apron concrete.
   c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-160,-180,9,27.8)
@@ -217,6 +218,10 @@ export function surfaces(c, data, atlas = false) {
     c.arc(-130.65,-166.4,2.55,0,2*Math.PI)
     c.fill()
   }
+  // Chen's south forecourt. Keep a paved aisle between the two rows.
+  c.fillStyle=colors['Planting beds']
+  c.fillRect(-150.6,-273.55,15.2,3.1)
+  c.fillRect(-145.6,-269.65,13.7,3.7)
   // Continuous beds in Chen's north light well. Only the deck crosses it.
   c.fillStyle=colors['Planting beds']
   c.fillRect(-185.6,-347.2,17.66,12.4)
@@ -238,6 +243,26 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(53.3,-282.2,3.8,15.7)
   c.fillRect(52.8,-278.5,4.25,12)
   c.fillRect(52.8,-272.6,4.88,6.1)
+  // Return the Kerckhoff verge to lawn and fill the recessed South Mudd bed.
+  c.fillStyle=colors['Lawn areas']
+  c.fillRect(-232,60,10,11)
+  // Follow the Wilson bend through the south lawn to the gate.
+  c.beginPath()
+  c.moveTo(-232.79,53.36)
+  for(const [x,z] of [[-227.41,59.85],[-225.58,62.77],[-223.97,67.4],[-224.13,74.73]])c.lineTo(x,z)
+  c.strokeStyle=atlas?'#fff9e9':colors.Path
+  c.lineWidth=2.6
+  c.stroke()
+  // Close the spur into the side of the Noyes landing.
+  c.fillStyle=colors['Planting beds']
+  c.beginPath()
+  c.moveTo(-145.32,-44.4)
+  c.lineTo(-136.9,-40.9)
+  c.lineTo(-137.9,-38.5)
+  c.lineTo(-145.32,-39.7)
+  c.fill()
+  c.fillStyle=colors['Raised planters']
+  c.fillRect(-223.7,157.18,4,4.4)
   c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
@@ -289,6 +314,15 @@ export function surfaces(c, data, atlas = false) {
   c.stroke()
   c.restore()
   drivePaint(c)
+  // Fill the gaps in the rose verges up to the mapped Holliston asphalt.
+  c.fillStyle=colors['Lawn areas']
+  for(const [a,b] of [[-89,-54],[-48,-32]]) {
+    c.beginPath()
+    for(const z of [a,b]) c.lineTo(231.6+(z+34.61)*1.52/213.74,z)
+    c.lineTo(233.6,b)
+    c.lineTo(233.6,a)
+    c.fill()
+  }
   crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
@@ -342,6 +376,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-79.11,-253.5,2.12,4.3)
   c.fillRect(-79.11,-248.26,16.71,1.86)
   eastStairGrass(c, colors['Lawn areas'], colors['Planting beds'])
+  // Restore the full planting island across the Avery arcade paving.
+  c.fillStyle=colors['Planting beds']
+  c.beginPath()
+  c.roundRect(158.35,-268.1,10.5,2.95,.72)
+  c.fill()
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

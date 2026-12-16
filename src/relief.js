@@ -63,6 +63,16 @@ export function terrainSampler({ relief, near }, data) {
       const grade = 2.73 + .022 * (x + 150) - .025 * (z + 13)
       h = blend(h, grade, T.MathUtils.smoothstep(edge, 0, 3))
     }
+    // Blend out the sharp survey hollow at Schlinger's southeast corner.
+    if(x>-88 && x<-71 && z>-44 && z<-27){
+      const edge=Math.min(x+88,-71-x,z+44,-27-z)
+      h=blend(h,1.61-.045*(x+77)-.04*(z+33),T.MathUtils.smoothstep(edge,0,4))
+    }
+    // Keep the paving below the sloping Dabney ramp, including its toe.
+    if(x>25 && x<32 && z>45 && z<59){
+      const edge=Math.min(x-25,32-x,z-45,59-z)
+      h=blend(h,-1,T.MathUtils.smoothstep(edge,0,1.9))
+    }
     // Follow the steady rise to the south steps at Noyes.
     if (x > -154 && x < -128 && z > -48 && z < -13) {
       const edge = Math.min(x+154,-128-x,z+48,(-17-z)*2.5 + Math.max(0,x+146))
@@ -80,8 +90,13 @@ export function terrainSampler({ relief, near }, data) {
     }
     if(x>-167 && x<-126 && z>-248 && z<-219)
       h=blend(h,5.08,T.MathUtils.smoothstep(Math.min(x+167,-126-x,z+248,-219-z),0,3))
-    const edge = Math.max(Math.abs(x+80.45)-20, Math.abs(z+166.3)-6.9)
-    if(edge<3) h=blend(3.84,h,T.MathUtils.smoothstep(edge,0,3))
+    // Ease up to the level Institute pool from the auditorium. Extend
+    // the side transitions at this end too, keeping the west arcade intact.
+    if (x > -103.45 && x < -50.45 && Math.abs(z+166.3) < 13.9) {
+      const sideRun = 3 + 4*T.MathUtils.smoothstep(x,-73,-61)
+      const edge = Math.max((-100.45-x)/3, (x+60.45)/10, (Math.abs(z+166.3)-6.9)/sideRun)
+      h = blend(3.84,h,T.MathUtils.smoothstep(edge,0,1))
+    }
     // Resolve the waterline independently of lidar returns from fountains and deck.
     if (x >= -66 && x <= -11 && z >= 83 && z <= 101) {
       if (deck && Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5)
@@ -212,7 +227,7 @@ export function groundMesh(ground) {
   zs.push(-44.5,-44.4,-40.2,-40.1,-38.6,-38.5)
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
   for (const z of [57,61,123.7,127.7]) if (!zs.includes(z)) zs.push(z)
-  for (const x of [6,10,16,20]) if (!xs.includes(x)) xs.push(x)
+  for (const x of [6,10,16,20,27,28,29,30]) if (!xs.includes(x)) xs.push(x)
   // Keep the garage landings and the quarter turn on the walking mesh.
   for(let x=188;x<=202;x+=.5) if(!xs.includes(x)) xs.push(x)
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
@@ -271,7 +286,7 @@ export function pools(scene, b, ground, data) {
           vec3 ray=normalize(cameraPosition-poolPoint);
           float f=pow(1.-max(ray.y,0.),3.);
           vec4 base=texture2D(tDiffuse,p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple);
-          vec3 deep=mix(vec3(.012,.078,.077),vec3(.021,.042,.028),pond);
+          vec3 deep=mix(vec3(.005,.039,.044),vec3(.021,.042,.028),pond);
           if(plane.y < -150.){
             float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
             ripple=cos(45.*r)*exp(-3.*r);
@@ -286,7 +301,7 @@ export function pools(scene, b, ground, data) {
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
           if(pond<.5 && plane.y>80.) {
             float sky=.24+.32*f+.055*wave.y+.07*sin(plane.x*.61+wave.x*.07);
-            reflection=mix(deep,vec3(.36,.54,.68),sky);
+            reflection=mix(deep,vec3(.20,.34,.45),sky);
           }
           vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));

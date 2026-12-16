@@ -1,3 +1,5 @@
+import { hallSteps } from './hallSteps'
+
 // Fit imported centerlines to the modeled walkable surfaces. Shared endpoints
 // move together. These offsets are estimates, not surveyed coordinates.
 const offsets = new Map()
@@ -78,6 +80,8 @@ shift(268.89, 7.32, 271.9, 7.32)
 shift(270.5, 13.87, 272, 13.87)
 shift(6.99, 152.19, 6.1, 152.19)
 // South approach to the pavilion and the central mall arches.
+const dabney = hallSteps.find(s => s.sourceZ !== undefined)
+for (const x of [6.07, 12.58]) shift(x, dabney.sourceZ, x, dabney.z)
 shift(-9.8, 59.42, -9.8, 61.9)
 shift(-20.5, 59.56, -20.92, 61.9)
 shift(-22.7, 54.95, -20.92, 55)

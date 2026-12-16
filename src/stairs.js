@@ -59,7 +59,7 @@ export function stepIndex() {
       c.save()
       c.translate(x, z)
       c.rotate(Math.atan2(dz, dx))
-      const margin = hallSteps.some(s=>s.z===z && s.foot===x && z>100) ? -.2 : .12
+      const margin = hallSteps.some(s=>s.z===z && s.foot===x) ? -.2 : .12
       c.fillRect(-1.12, -width / 2 - margin, length + 2.24, width + 2*margin)
       c.restore()
     }
@@ -134,7 +134,8 @@ export function mappedStairs(b, data, survey, terrain) {
     // Center the south approach on Annenberg's double doors.
     const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
     if (cms) { x=X=134.3; Z=-209.95 }
-    const hall = hallSteps.find(s => Math.abs(z-s.z)<.05 && Math.abs(Z-s.z)<.05 && x>0 && x<7)
+    const hall = hallSteps.find(s => x>0 && x<7 && Math.abs(Z-z)<.05 &&
+      (Math.abs(z-s.z)<.05 || Math.abs(z-s.sourceZ)<.05))
     if (hall) {
       x=hall.foot
       X=hall.head

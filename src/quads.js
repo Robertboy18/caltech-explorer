@@ -156,17 +156,6 @@ export function campusEntrances(b, ground, sign) {
   }
   for (let i of [-1, 1]) f.box(i * 5.7, 1.57, 0.32, 0.41, 3.69, 0.5, edge)
   sign(
-    8.5,
-    -33.94,
-    3.72,
-    11.5,
-    'BAXTER HALL   ·   RAMO AUDITORIUM',
-    0,
-    '#404542',
-    '#f4e6cb',
-    0.746,
-  )
-  sign(
     54.48,
     39.27,
     3.41-ground(54.48,39.27),

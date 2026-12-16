@@ -157,6 +157,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     const x=-242.6-.0016*(z-90)**2
     for(const side of [-1,1]) add(x+side*1.1,z,.55+.11*side,true)
   }
+  // Low clusters below the Wilson trees, clear of both crosswalks.
+  for(const [x,z] of [[-232,29],[-224,32],[-230,37],[-223,46],[-229,48],[-223,55],[-229,65],[-227,69]])
+    for(let i=0;i<7;i++)add(x+1.24*Math.sin(i*2.4),z+1.1*Math.cos(i*2.4),.65+.15*Math.sin(i),true)
   // Broad's low hedge leaves the Wilson windows visible above it.
   for(let i=0;i<16;i++)
     for(let j=0;j<3;j++)
@@ -235,6 +238,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
 export function borders(b, ground, data) {
   for (const [k, ring] of data.surfaces) {
     if (k !== 'Lawn areas' && k !== 'Raised planters') continue
+    if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     const raised = k === 'Raised planters'
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
@@ -261,6 +265,8 @@ export function borders(b, ground, data) {
           c = point(j, 1, top),
           A = point(j + 1, -1, top),
           C = point(j + 1, 1, top)
+        if(!raised && ring[0][0]===-220.21 && [42,64.5].some(z=>Math.abs((a[2]+A[2])/2-z)<1.85))continue
+        if(raised && ring[0][0]===-216.11 && i<2)continue
         if (entrance(a[0],a[2])) continue
         if (a[0] > 152 && a[0] < 161 && a[2] > -249 && a[2] < -241) continue
         b.quad(a, c, C, A, '#c0b8a7')

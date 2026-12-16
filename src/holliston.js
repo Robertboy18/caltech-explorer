@@ -187,17 +187,6 @@ export function hollistonCourt(b,g){
     [239,-19,21,0,.39],[271,-19,21,0,.39],[301,-19,28,0,.39]
   ])hedge(b,g,u,v,w,d,h,h<.5)
   for(const [u,v] of [[238,-87],[236,-49],[238,-118],[216,-55],[216,-98]])lamp(b,g,u,v)
-  for(const [u,from,to,color] of [
-    [222.13,-126,-120,'#ac5344'],[222.13,-120,-60,'#549c80'],[222.13,-60,-54,'#ac5344'],
-    [231.37,-130,-116,'#ae5542'],[231.37,-108,-97,'#b95c42'],[231.37,-89,-54,'#bc6244'],
-    [231.37,-44,-33,'#d3a742']
-  ]){
-    const n=Math.ceil((to-from)/1.5),d=(to-from)/n
-    for(let i=0;i<n;i++){
-      const v=from+(i+.5)*d
-      b.box(u,g(u,v)-.018,v,.23,.24,d+.005,color)
-    }
-  }
   // Service screen with a timber gate between the shop and HR.
   const H=g(204,-53)
   b.box(204,H+1.35,-53.15,.23,3.06,11.52,white)

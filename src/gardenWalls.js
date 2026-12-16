@@ -103,7 +103,7 @@ export function dabneyGarden(b,g){
     b.box(25.82,y+.49,z,.8,.09,1.75,stone)
   }
   // Low east entrance wing with a glazed door and a narrow steel casement.
-  const y=g(28,55.9), rise=.46
+  const y=g(28,55.9)+.025, rise=.46
   b.box(22.77,y+1.94,51.54,8.66,5.46,10.08,white)
   b.box(22.77,y+4.69,51.54,8.72,.06,10.14,cream)
   for(const [z,w,h,sill] of [[53.7,1.22,2.07,.68],[48.4,1.38,2.48,rise]]){

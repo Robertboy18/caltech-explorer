@@ -12,13 +12,14 @@ export function haze(shader) {
  #endif`,
   )
 }
-export function soil(map) {
+export function soil(map, roads) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    s.uniforms.roads = { value: roads }
     s.uniforms.grain = { value: grain() }
     s.fragmentShader =
-      'uniform sampler2D grain;\n' +
+      'uniform sampler2D roads, grain;\n' +
       joints +
       s.fragmentShader.replace(
         '#include <map_fragment>',
@@ -58,11 +59,6 @@ export function soil(map) {
      campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5;
    // Keep planting and the Holliston roadway visible through these path limits.
    float x=campus.x, z=campus.y;
-   bool holliston=z>-330. && z< -205. && (
-     (x>211.5 && x<221.2) || (x>229.5 && x<239.6) ||
-     (x>203.2 && x<=211.5 && z> -318. && z< -270.) ||
-     (x>180. && x<=211.5 && z> -244. && z< -210.) ||
-     (x>234. && x<248. && z> -280. && z< -243.));
    bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
      x>139.2 && x<146.8 && z> -258. && z< -242.8 ||
      x>173. && x<179. && z> -258. && z< -254.9;
@@ -70,12 +66,12 @@ export function soil(map) {
      (z>3.6 && z<=13.5 && abs(x+z-291.)<1.85) ||
      (z>70.5 && z<75. && x>264. && x<278.5) ||
      (z>74. && z<91.6 && x>264.6 && x<269.5);
-   bool arcades=x> -104.6 && x<30. && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
+   bool arcades=x> -104.6 && (x<30. && (x<27.1 || z>=56.58)) && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
    // Extend the running bond through the mall and both gallery returns.
    bool mall=x> -216. && x<= -104.5 && z>=74. && z<114.;
    bool returns=x> -104.6 && ((x< -84. && z>58.9 && z<78.) ||
      (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));
-   bool sidePaths=(mall || returns || holliston || mooreLinks || venerable || arcades) &&
+   bool sidePaths=(mall || returns || mooreLinks || venerable || arcades) &&
      base.r>base.g && pavement>.5;
    bool brick=moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
@@ -96,7 +92,7 @@ export function soil(map) {
      pavement=0.;
      lawnMask=0.;
    }else if(brick){
-     vec2 cell=((orange||venerable||holliston)?metres.yx:metres)/vec2(.225,.1125);
+     vec2 cell=((orange||venerable)?metres.yx:metres)/vec2(.225,.1125);
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
@@ -134,6 +130,31 @@ export function soil(map) {
    if(x>=-33.6 && x<=3.5 && z>=217.65 && z<=364.85){
      pavement=0.;
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
+   }
+   vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
+   float verge=(texture2D(roads,roadUV).r*255.-128.)/127.;
+   if(verge<.96 && verge>-.96){
+     // Sample outward to fill thin paving remnants along planted edges.
+     // Full paths, driveway aprons and crossing paint stay connected.
+     vec2 dx=vec2(.25/1500.,0.), dz=vec2(0.,.25/1700.);
+     vec2 normal=vec2(texture2D(roads,roadUV+dx).r-texture2D(roads,roadUV-dx).r,
+                      texture2D(roads,roadUV+dz).r-texture2D(roads,roadUV-dz).r);
+     normal/=max(length(normal),.001);
+     vec3 outside=texture2D(map,vMapUv+normal*vec2(1.,-1.)*(1.18-verge)/2000.).rgb;
+     if(verge>0. && outside.g>max(outside.r,outside.b)+.045){
+       base=outside;
+       pavement=0.;
+       lawnMask=1.;
+     } else if(verge<=0. && diffuseColor.r<.38){
+       base=vec3(.175,.184,.195);
+       pavement=0.;
+       lawnMask=0.;
+     }
+     float aa=clamp(dist*.0007,.008,.085);
+     float curb=smoothstep(-aa,aa,verge)*(1.-smoothstep(.23-aa,.23+aa,verge));
+     base=mix(base,vec3(.646,.568,.47),curb);
+     lawnMask*=1.-curb;
+     pavement=mix(pavement,1.,curb);
    }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;

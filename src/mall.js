@@ -121,7 +121,9 @@ export function northGrade(x, z, h) {
 }
 export function mallSideWalls(b, ground) {
   for (const s of [-1, 1]) {
-    const x = -22 + s * 15.25
+    // The west planting edge is at x ≈ -39.25, farther from the lawn
+    // than its counterpart at Ramo. Align the back of the cap to the bed.
+    const x = s < 0 ? -39 : -6.75
     for (let i = 0; i < 18; i++) {
       const z = -33 - 2 * i
       const top = ground(x, z) + 0.32

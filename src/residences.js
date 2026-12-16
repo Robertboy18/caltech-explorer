@@ -15,7 +15,7 @@ const entrances = [
   ['LLOYD HOUSE'],
   ['VENERABLE HOUSE'],
   ['AVERY HOUSE', 175, -273.14, 0, '#385741'],
-  ['BECHTEL RESIDENCE', 74, -281.7, -0.146, '#46433e'],
+  ['BECHTEL RESIDENCE'],
   ['BRAUN HOUSE'],
   ['MARKS HOUSE'],
   ['CATALINA NORTH', -340.7, -276.88, 0, '#224d43'],
@@ -25,7 +25,7 @@ const entrances = [
 export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
-    if (i >= 4 && i <= 7) continue
+    if (i >= 4 && i <= 8) continue
     if(i===9 || i===10){
       const X=i===9?266:296.91, Z=i===9?-32.5:-36.72
       sign(X,Z,1.93,1.45,name,0,null,iron,.16)
@@ -36,10 +36,6 @@ export function residences(b, ground, sign) {
       for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
         sign(house.center, house.face - .45, 5.25 - j * .27, 1.01,
           label, PI, '#dac9ac', '#7a644c', .27)
-      continue
-    }
-    if (name === 'BECHTEL RESIDENCE') {
-      sign(74, -279.57, 4.61, 8.35, name, -0.138, '#313131', '#f5e8cf', 0.65)
       continue
     }
     const y = ground(x, z),
@@ -135,8 +131,6 @@ export function residences(b, ground, sign) {
         f.box(0, 5.7, 0.76, 0.87, 0.18, 0.24, '#c4a57a')
       }
     }
-    const [X, , Z] = f.pt(0, 0, old ? 0.91 : 1.91)
-    sign(X, Z, 3.33 + y - ground(X, Z), 4.3, name, a, color, ivory, 0.48)
   }
   for (const [x, z] of [
     [-336, -271],
