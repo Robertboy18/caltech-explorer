@@ -62,3 +62,33 @@ test('the shaded court keeps the middle open and its edging rideable', () => {
   expect(courtPost(-159, -17, 0, 0.52)).toBe(false)
   expect(courtPost(-150.1, -20.9, 0, 0.52)).toBe(true)
 })
+
+test('flight turns the beaver in place and swings the camera around it', () => {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera()
+  const draw = avatars(cam, scene)
+  const p = { x: 12, z: 8, yaw: 0, pitch: 0 }
+  const pivot = new T.Vector3(p.x, 20, p.z)
+  function fly(blocked = () => false, photo = false) {
+    cam.position.copy(pivot)
+    cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+    draw(1, 0, 0, 1.5, p, () => 0, 0, blocked, photo)
+  }
+  fly()
+  const beaver = scene.children.find(o => o.visible)
+  expect(cam.position.z).toBeCloseTo(13)
+  p.yaw = Math.PI / 2
+  fly()
+  expect(cam.position.x).toBeCloseTo(7)
+  expect(cam.position.z).toBeCloseTo(8)
+  expect(beaver.rotation.y).toBeCloseTo(-Math.PI / 2)
+  p.pitch = -.65
+  fly()
+  expect(beaver.position.equals(pivot)).toBe(true)
+  expect(cam.position.y).toBeGreaterThan(22)
+  expect(cam.position.distanceTo(pivot)).toBeCloseTo(Math.hypot(5, 1.15))
+  fly(x => x < 10)
+  expect(cam.position.x).toBeGreaterThan(10)
+  fly(undefined, true)
+  expect(cam.position.equals(pivot)).toBe(true)
+  expect(beaver.visible).toBe(false)
+})

@@ -14,8 +14,8 @@ export function stepIndex() {
   const bins = new Map(),
     rails = new Map(),
     landings = []
-  function flight(x, z, dx, dz, length, width, rail) {
-    landings.push({ x, z, dx, dz, length, width })
+  function flight(x, z, dx, dz, length, width, rail, { pave = true } = {}) {
+    landings.push({ x, z, dx, dz, length, width, pave })
     if (!rail) return
     const pad = width / 2 + 1
     const X = x + dx * length,
@@ -54,7 +54,8 @@ export function stepIndex() {
   function pave(c) {
     c.save()
     c.fillStyle = '#dfd1bd'
-    for (const { x, z, dx, dz, length, width } of landings) {
+    for (const { x, z, dx, dz, length, width, pave } of landings) {
+      if (!pave) continue
       c.save()
       c.translate(x, z)
       c.rotate(Math.atan2(dz, dx))

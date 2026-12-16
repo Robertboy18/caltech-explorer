@@ -1,3 +1,4 @@
+import { eastStairGrass } from './beckman'
 import { hallSteps } from './hallSteps'
 import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
@@ -340,6 +341,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-79.11,-253.5,2.12,4.3)
   c.fillRect(-79.11,-248.26,16.71,1.86)
+  eastStairGrass(c, colors['Lawn areas'], colors['Planting beds'])
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

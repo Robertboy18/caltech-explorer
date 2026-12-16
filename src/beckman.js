@@ -20,6 +20,21 @@ const eastZ = -165.3
 const lower = { foot:20, head:18, width:9, count:4, bottom:1.88, top:2.5 }
 const upper = { foot:13, head:10, width:7.6, count:6, bottom:lower.top, top:3.43 }
 
+// The terrain texture samples roughly half a metre per pixel. Tuck the
+// grass just under the treads to keep a concrete fringe out of the slope.
+export function eastStairGrass(c, lawn, bed) {
+  for (const f of [upper,lower]) {
+    c.fillStyle = f === upper ? lawn : bed
+    for (const side of [-1,1]) {
+      const end = f === upper && side > 0 ? f.foot-.4 : f.foot+.25
+      c.fillRect(f.head-.25,eastZ+side*(f.width/2-.28),end-f.head+.25,side*2.3)
+    }
+  }
+  // Leave the south connection to the curved walk open at the landing.
+  c.fillStyle = lawn
+  c.fillRect(upper.foot,eastZ-lower.width/2+.25,lower.head-upper.foot,-1.6)
+}
+
 export function eastAuditoriumSteps(b) {
   const stone = '#d6cbbc', metal = '#666460'
   function slab(a,c,width,top){
@@ -28,7 +43,7 @@ export function eastAuditoriumSteps(b) {
   slab(lower.head,upper.foot,lower.width,lower.top)
   for(const {foot,head,width,count,bottom,top} of [lower,upper]){
     const length=foot-head, run=length/count, rise=top-bottom
-    b.steps.flight(foot,eastZ,-1,0,length,width,true)
+    b.steps.flight(foot,eastZ,-1,0,length,width,true,{ pave: false })
     for(let i=0;i<count;i++)
       slab(foot-i*run,foot-(i+1)*run,width,bottom+rise*(i+1)/count)
     for(const side of [-1,1]){

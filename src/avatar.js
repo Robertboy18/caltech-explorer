@@ -2,7 +2,9 @@ import { bicycle } from './bike'
 import * as T from 'three'
 export function avatars(cam, scene) {
   const beaver = new T.Group()
-  cam.add(beaver)
+  scene.add(beaver)
+  const arm = new T.Vector3()
+  const reach = Math.hypot(5, 1.15)
   const soft = new T.SphereGeometry(1, 18, 12),
     box = new T.BoxGeometry(),
     stick = new T.CylinderGeometry(1, 1, 1, 10)
@@ -81,9 +83,27 @@ export function avatars(cam, scene) {
   return (mode, time, bank, aspect, p, ground, travel, blocked, photo) => {
     pedal(mode, p, ground, travel, bank, cam, blocked)
     beaver.visible = mode === 1 && !photo
-    beaver.position.set(0, -1.15 + Math.sin(time * 0.003) * 0.024, -5)
-    beaver.scale.setScalar(Math.min(0.65, aspect * 0.56))
-    beaver.rotation.set(0.16, 0, bank)
+    if (!beaver.visible) return
+
+    // The frame starts at the player's world position. Swing the camera
+    // behind that pivot, keeping the beaver low in the frame.
+    beaver.position.copy(cam.position)
+    beaver.rotation.set(p.pitch + 0.16, -p.yaw, bank, 'YXZ')
+    arm.set(0, 1.15, 5).applyQuaternion(cam.quaternion).normalize()
+    let distance = reach
+    for (let d = 0.25; d < reach + 0.25; d += 0.25) {
+      const r = Math.min(d, reach)
+      const x = p.x + arm.x * r, z = p.z + arm.z * r
+      const y = beaver.position.y + arm.y * r
+      if (y < ground(x, z) + 0.35 || blocked(x, z, y)) {
+        distance = Math.max(0, r - 0.35)
+        break
+      }
+    }
+    cam.position.addScaledVector(arm, distance)
+    beaver.visible = distance > 0.65
+    beaver.scale.setScalar(Math.min(0.65, aspect * 0.56) * distance / reach)
+    beaver.position.y += Math.sin(time * 0.003) * 0.024
     tail.scale.y = 0.09
   }
 }
