@@ -17,6 +17,16 @@ run([[203.45,177],[203.45,184],[162,184],[159,183.6],[157.5,182],[157,179]],1.45
 run([[157,179],[157,173]],1.05,true)
 run([[157,173],[157,168]],.55,true)
 run([[157,168],[157,164]],.17,true)
+// California and Hill. Returns flank the existing stairs and parking drives.
+run([[231.2,177],[231.2,187.75],[280.78,187.75],[280.78,183.2]],1.36,true)
+run([[283.78,183.2],[283.78,187.75],[317.84,187.75]],1.36,true)
+run([[324.4,187.75],[359.65,187.75],[359.65,142]],1.48,true)
+run([[359.65,142],[354,142]],1.2)
+run([[359,131.65],[359,118.62]],1.26)
+run([[359,116.53],[359,68.4]],1.26)
+run([[359,66.3],[359,56.6]],1.18)
+run([[359,53],[359,45.25]],1.1)
+run([[359,42.8],[359,37],[356.65,37]],1.05)
 const posts=[205.8,210.2,224,228.5]
 export function eastGrade(x,z,h){
   if(x>279 && x<311 && z>43 && z<73){
@@ -34,7 +44,7 @@ export function eastGrade(x,z,h){
   return h
 }
 export function eastBarrier(x,z,h,pad){
-  if(x<155||x>333||z< -4||z>186) return false
+  if(x<155||x>361||z< -4||z>189) return false
   if(x>280 && x<309 && z>44 && z<71 && h<2.1){
     for(const [a,c,u,v] of hedges)
       if(x>a-.46-pad && x<u+.46+pad && z>c-.46-pad && z<v+.46+pad) return true
@@ -59,16 +69,41 @@ export function eastBarrier(x,z,h,pad){
   }
   return false
 }
+// Use the sidewalk grade for the cap so planting bed bumps cannot lift it.
+function rim(g,x,z) {
+  if(x>=359 || z<140) return g(361,189)+(189-z)*.006
+  const start = x < 320 ? 231.2 : 324.4
+  const end = x < 320 ? 317.84 : 361
+  return g(start,189)+(g(end,189)-g(start,189))*(x-start)/(end-start)
+}
+
+export function hillSigns(sign,g){
+  for(const [x,z,t] of [[355.6,187.97,0],[359.87,183.7,Math.PI/2]])
+    sign(x,z,rim(g,x,z)+1.05-g(x,z),5.36,'California Institute of Technology',t,'#e7d6b8','#493f32',.43)
+}
+
 export function eastCourts(b,g){
   terrace(b,g)
   for(const [a,c,u,v,H,ivy] of walls){
     const length=Math.hypot(a-u,c-v),n=Math.ceil(length/1.5),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){
-      const t=(i+.5)/n,x=a+t*(u-a),z=c+t*(v-c),y=g(x,z)+H
+      const t=(i+.5)/n,x=a+t*(u-a),z=c+t*(v-c)
+      const boundary = (a>=354 && c>30) || (a>=231 && c>=177 && v>=177)
+      const y=(boundary ? rim(g,x,z) : g(x,z))+H
       b.box(x,y-H/2-.42,z,length/n+.105,H+.84,.38,white,angle)
       b.box(x,y,z,length/n+.115,.09,.46,'#e1d7c2',angle)
       if(!ivy) continue
       const vine=z<30
+      if(boundary) {
+        const X=x-.68*Math.sin(angle), Z=z-.68*Math.cos(angle)
+        b.box(X,y+.1,Z,length/n+.07,1.52,.87,'#40572e',angle)
+        for(let j=-2;j<=2;j++){
+          const r=Math.sin(i*37+j*12)
+          b.box(X+j*.3*Math.cos(angle),y+.77+r*.08,Z-j*.3*Math.sin(angle),
+            .53,.43,.92,r>0?'#687f40':'#526f37',angle,r*.21)
+        }
+        continue
+      }
       b.box(x,y+(vine?-.39:.31),z,length/n+.04,vine?1.06:.62,.68,'#364a30',angle)
       for(let j=0;j<10;j++){
         const r=Math.sin(i*73+j*18),s=(j/10-.45)*length/n

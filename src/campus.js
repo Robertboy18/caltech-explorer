@@ -1,3 +1,4 @@
+import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
 import { broadTables } from './broadCafe'
@@ -343,6 +344,10 @@ export function details(scene, b, ground, data, deck) {
     return mesh
   }
   residences(b, ground, sign)
+  hillSigns(sign,ground)
+  const churchY=ground(-175.58,8.07)-ground(-175.58,8)
+  sign(-175.58,8,churchY+8.81,8,'N O R M A N   W.   C H U R C H',Math.PI,null,'#252525',.73)
+  sign(-175.58,8,churchY+8.29,13,'L A B O R A T O R Y    F O R    C H E M I C A L    B I O L O G Y',Math.PI,null,'#252525',.56)
   const watsonName='The Thomas J. Watson, Sr., Laboratories of Applied Physics'
   sign(73.37,-143.42,5.03-ground(73.37,-143.42),8.35,watsonName,0,'#d8cdb8','#282828',.42)
   sign(68.32,-148.5,5.03-ground(68.32,-148.5),8.35,watsonName,-PI/2,'#d8cdb8','#282828',.42)

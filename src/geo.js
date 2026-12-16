@@ -77,6 +77,7 @@ export function occupied(bs, x, z, y = -Infinity) {
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
       !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
       !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
+      !(b.code === '016' && x>132.55 && x<136.05 && z>-217.9 && y<b.base+3.29) &&
       !(b.code === '016' && stairBay(x,z) && y < b.base + 11.2) &&
       !belowLink(b, x, z, y) &&
       !underCalder(b, x, z, y) &&

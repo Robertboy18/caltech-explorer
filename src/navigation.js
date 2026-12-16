@@ -1,3 +1,4 @@
+import { churchBarrier } from './chemistry'
 import { northWalkBarrier } from './chen'
 import { mooreBarrier } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
@@ -51,6 +52,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
       resnickTables.some(([a,c]) => (x-a)**2+(z-c)**2 < (bike ? 1.55 : 1.25)**2)) ||
     frontageBarrier(x,z,height,bike?.52:.22) ||
     libraryRail(x,z,height,bike?.52:.22) ||
+    (height < 1 && churchBarrier(x,z,bike ? .52 : .22)) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||
     averyBarrier(x,z,height,bike ? .52 : .22) ||
     sharedBarrier(x,z,height,bike ? .52 : .22) ||

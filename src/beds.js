@@ -113,6 +113,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
     if(Math.abs(x+131)<13.4 && Math.abs(z+166.1)<13.2)return
+    if(x>132.4 && x<136.2 && z>-218 && z<-207)return
+    if(x>135 && x<146 && z>-215.3 && z<-212.7)return
     if(x>52.4 && x<58 && z>-283 && z<-266)return
     if(x>17 && x<95 && z>-249 && z<-243)return
     if(x>-222 && x<-215 && z>-296 && z<-277)return
@@ -127,6 +129,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if (westLawn(x, z)) return
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z)) return
+    if ((Math.abs(x+175.58)<7.7 && z>4.3 && z<8.2) ||
+        (Math.abs(x+147.39)<2.5 && z< -40 && z> -47.3)) return
     if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
     if (!designed && paved(x,z,.18)) return
     if (

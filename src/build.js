@@ -1,3 +1,4 @@
+import { braun, noyes, schlingerWest, churchFront } from './chemistry'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
@@ -13,6 +14,7 @@ import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { browneNorth } from './browne'
+import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
@@ -203,12 +205,45 @@ class Batch {
     return m
   }
 }
+// Five glazed bays on Schlinger's angled south face. The side lights
+// sit behind the horizontal screens, with a continuous projecting soffit.
+function schlingerSouth(h,len,plane,box) {
+  const w=len/5, metal='#767877'
+  plane(0,-4,len,h+4,0,'#847360')
+  for(let i=0;i<5;i++){
+    const u=(i+.5)*w
+    plane(i*w+.09,-.5,w-.18,h+.4,.04,'#26383c')
+    for(let j=0;j<4;j++){
+      const bottom=j*h/4
+      for(const side of [-1,1]){
+        const x=u+side*w*.19
+        plane(x-w*.187,bottom,w*.374,h/4-.08,.085,
+          (i+j+side)%3===0?'#526357':'#405b65')
+      }
+      box(u,bottom,w-.14,.16,.11,.12,metal)
+    }
+    for(const offset of [-.38,0,.38])
+      box(u+w*offset,h/2,.055,h,.21,.41,metal)
+    for(let j=0;j<20;j++)
+      box(u,.51+j*(h-.95)/20,w*.77,.065,.35,.44,'#686457')
+  }
+  for(let i=0;i<=5;i++){
+    box(i*w,h*.55,.27,h*.9,.63,1.33,'#998b73')
+    box(i*w,.85,1.55,3.6,.19,.41,'#9a856a')
+  }
+  box(len/2,h+.04,len+3.1,.24,.75,3.64,'#70533e')
+}
+
 function structure(b, o, ground, glass) {
   if(o.groundPlan){
     groundLevel(b,o)
     if(o.groundPlan.garage)return
     const rise=o.groundPlan.clearance
     o={...o,base:o.base+rise,h:o.h-rise}
+  }
+  if (o.code === '270' || o.code === '069') {
+    serviceYard(b, o, ground)
+    if (o.code === '270') return
   }
   if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
@@ -322,6 +357,15 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
+      if (o.code === '029' && ring === p && [0,1,2,10,11].includes(i))
+        return churchFront(b,o,i,len,plane,box,pos)
+      if (o.code === '072' && ring === p) return noyes(b,o,i,len,plane,box,pos,ground)
+      if (o.code === '020' && ring === p && i>=24) return schlingerWest(o,i,len,plane,box,pos,ground)
+      if (o.code === '020' && ring === p && i === 0)
+        return schlingerSouth(h,len,plane,box)
+      if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
+        return serviceWall(o, i, len, plane, box)
       if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
@@ -439,7 +483,7 @@ function structure(b, o, ground, glass) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra) equipment(b, o)
+  if (core && !terra && o.code !== '069') equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps) {
   const buildingAt = buildingIndex(data.buildings)
@@ -842,6 +886,10 @@ function landscape(scene, data, ground, g, grid, steps) {
     trees.push([x,z,3,h])
   for(const x of [47.8,63.96])for(const z of [-241.68,-233.12])
     trees.push([x,z,3,5.05])
+  for(const [x,z,h] of [[-154,-43,9],[-141,-43,8],[-134,-52,10],[-131,-46,8],[-131,-35,9],[-117,-24,9],[-97,-29,9]])
+    if(!paved(x,z,.4))trees.push([x,z,3,h])
+  for(const [x,z,h] of [[-222,-55,10],[-225,-46,7],[-220,-33,10],[-223,-28,6],[-177,-57,6],[-177,-27,5]])
+    if(!paved(x,z,.45))trees.push([x,z,3,h])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)

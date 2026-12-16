@@ -7,6 +7,18 @@ import { bounds } from './geo'
 
 // Use the entrance datum for buildings that straddle two grades.
 export function placeBuilding(o, ground) {
+  // Estimated roof and enclosure heights from the service drive doorways.
+  // Two window bands and the tall screened level beneath the Braun eaves.
+  if (o.code === '075') o.h = 13.15
+  if (o.code === '069') o.h = 3.35
+  if (o.code === '270') {
+    const x = o.p[0][0]
+    o.h = x === 130.76 ? 2.25 : 2.85
+    // Leave the covered cart bay open between the wall and screen.
+    if (x === 130.76 && o.p.length === 8) o.p = [
+      [130.76,-161],o.p[1],o.p[2],o.p[3],...o.p.slice(4),[127.43,-157.07],[127.43,-161],
+    ]
+  }
   if (o.code === "095") openWatson(o)
   if (o.code === '006') {
     o.p = [...o.p.slice(0,9), [-160.2,229.4], [-162,229.4], [-162,225.2],
@@ -47,6 +59,7 @@ export function placeBuilding(o, ground) {
   if (o.code === '038') o.base = -0.6
   if (o.code === '037') o.base = 0.5
   if (o.code === '043') o.base = -1.93
+  if (o.code === '029') o.base = ground(-175.58,8.07)
   if (o.code === '020') o.base = ground(-104, -28)
   if (o.code === '016') o.base = ground(133, -217)
   if (o.code === '036') o.base = ground(9, 185)

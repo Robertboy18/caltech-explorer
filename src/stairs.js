@@ -123,7 +123,7 @@ export function mappedStairs(b, data, survey, terrain) {
     if (Math.abs(x + 22) < 2 && Math.abs(z + 130) < 4) continue // Auditorium has its own broad flight.
     // Center the south approach on Annenberg's double doors.
     const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
-    if (cms) x=X=134.3
+    if (cms) { x=X=134.3; Z=-209.95 }
     const hall = hallSteps.find(s => Math.abs(z-s.z)<.05 && Math.abs(Z-s.z)<.05 && x>0 && x<7)
     if (hall) {
       x=hall.foot
@@ -145,9 +145,9 @@ export function mappedStairs(b, data, survey, terrain) {
     if (high - low < 0.14) continue
     flights++
     const rails = cms || high - low > 0.55
-    const metal = cms ? "#17191b" : "#434745"
+    const metal = cms ? "#b7babc" : "#434745"
     b.steps.flight(x, z, dx, dz, length, span, rails)
-    const n = Math.max(
+    const n = cms ? 4 : Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
     )
@@ -158,7 +158,7 @@ export function mappedStairs(b, data, survey, terrain) {
       const run = end - start
       const [a, c] = at(start + run / 2)
       const levels = [terrain(...at(start)), terrain(a, c), terrain(...at(end))]
-      if (run > 0.53 && Math.max(...levels) - Math.min(...levels) > 0.185) {
+      if (!cms && run > 0.53 && Math.max(...levels) - Math.min(...levels) > 0.185) {
         slab(start, start + run / 2)
         slab(start + run / 2, end)
         return
@@ -177,11 +177,11 @@ export function mappedStairs(b, data, survey, terrain) {
         run + 0.004,
         top - bottom,
         span,
-        hall ? '#a96143' : '#d9cbb6',
+        cms ? '#dedbd2' : hall ? '#a96143' : '#d9cbb6',
         angle,
       )
       const [p, q] = at(start + 0.036)
-      b.box(p, top + 0.003, q, 0.065, 0.009, span - 0.06, hall ? '#cb8968' : '#887963', angle)
+      if (!cms) b.box(p, top + 0.003, q, 0.065, 0.009, span - 0.06, hall ? '#cb8968' : '#887963', angle)
       if (hall) {
         for(let t=-span/2+.21;t<span/2;t+=.21)
           b.box(a,top+.002,c+t,run,.005,.009,'#d5aa8e')
@@ -191,7 +191,7 @@ export function mappedStairs(b, data, survey, terrain) {
     if (rails) {
       for (const side of [-1, 1]) {
         const offset = side * (span / 2 - 0.065),
-          count = Math.ceil(length / 1.55)
+          count = cms ? 1 : Math.ceil(length / 1.55)
         let last
         for (let j = 0; j <= count; j++) {
           const v = (j * length) / count,

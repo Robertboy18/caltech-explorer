@@ -253,3 +253,21 @@ test('Chen forecourt stays flat and the Resnick core meets Noyes',()=>{
   for(let z=-113;z<-87;z++)
     expect(occupied([core],-160.8,z,core.base+1)).toBe(core)
 })
+
+test('Noyes approach follows one grade through the south path junction', () => {
+  for (let x = -146; x <= -136; x += 2) {
+    for (let z = -42; z < -19; z++)
+      expect(ground(x,z) - ground(x,z+1)).toBeCloseTo(.048, 4)
+  }
+})
+
+test('low service structures leave the covered bay accessible', () => {
+  const yard = data.buildings.filter(o => ['069','270'].includes(o.code)).map(o => {
+    const building = {...o}
+    placeBuilding(building,ground)
+    return building
+  })
+  expect(yard.every(o => o.h < 3.5)).toBe(true)
+  expect(occupied(yard,129,-159)).toBeFalsy()
+  expect(occupied(yard,129,-165)).toBeTruthy()
+})

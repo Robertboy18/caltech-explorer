@@ -16,7 +16,7 @@ const schedule = `
 017 copper a14c42 743527 92685e 4.8
 018 bronze 7e604b c5bc99 9b978d 1.55
 019 fins bcc9d0 e9eef0 c5c6bd 1.8
-020 blades b29874 f4ad52 8d7c68 3.8
+020 blades 99876e 79614f 8d7c68 3.8
 021 ledge cbb595 e3c89f b09d80 5.4
 022 plant 625c5a c4ac91 7f7b75 4
 023 arcade cdbc96 a89368 bbaa93 3.6

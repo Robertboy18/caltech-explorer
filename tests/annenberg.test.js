@@ -7,6 +7,7 @@ test('Annenberg corner infill and soffits clear the continuous roof deck', () =>
   const roof = base + data.buildings.find(o => o.code === '016').h
   const caps = []
   const batch = {
+    quad() {},
     box(x, y, z, w, h, d) {
       if (w > 1 && d > 1 && y + h / 2 > roof - .5)
         caps.push([x, z, y + h / 2])

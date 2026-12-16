@@ -121,6 +121,11 @@ export function soil(map) {
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
    float weather=texture2D(grain,metres*.066+patches.a*.002).a-.5;
+   if(campus.x>130.7 && campus.x<142.55 && campus.y> -202.5 && campus.y< -157.){
+     base=vec3(.245,.237,.223);
+     if(abs(campus.x-136.36)<.36 && campus.y> -198. && campus.y< -160.) base=vec3(.55,.51,.45);
+     pavement=0.;
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);

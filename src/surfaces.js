@@ -102,6 +102,8 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#81a251'
   c.fillRect(38, -306, 12, 15.5)
   c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillRect(133.05,-218,2.5,10)
+  c.fillRect(135.5,-214.8,10,1.65)
   c.fillRect(152.5, -248.5, 8, 7.2)
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)
@@ -267,6 +269,21 @@ export function surfaces(c, data, atlas = false) {
       }
     pitchDetails(c, 0.22)
     c.restore()
+  }
+  // Asphalt service lane between Watson and the 40-metre lab.
+  c.fillStyle = '#85827d'
+  c.fillRect(130.6,-202.5,12,45.5)
+  c.fillRect(134,-157,14.5,23.7)
+  c.fillStyle = '#c9c3b6'
+  c.fillRect(136,-198,.72,38)
+  c.fillStyle = '#dba749'
+  for(let z=-156;z<-135;z+=1.25) {
+    c.beginPath()
+    c.moveTo(135,z)
+    c.lineTo(137,z+1)
+    c.strokeStyle = c.fillStyle
+    c.lineWidth = .08
+    c.stroke()
   }
   diamond(c, false)
   if (atlas) diamond(c, true)

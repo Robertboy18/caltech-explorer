@@ -63,6 +63,11 @@ export function terrainSampler({ relief, near }, data) {
       const grade = 2.73 + .022 * (x + 150) - .025 * (z + 13)
       h = blend(h, grade, T.MathUtils.smoothstep(edge, 0, 3))
     }
+    // Follow the steady rise to the south steps at Noyes.
+    if (x > -154 && x < -128 && z > -48 && z < -13) {
+      const edge = Math.min(x+154,-128-x,z+48,(-17-z)*2.5 + Math.max(0,x+146))
+      h = blend(h, 3.17 - .048*(z+21) - .009*(x+142), T.MathUtils.smoothstep(edge,0,5))
+    }
     // Keep San Pasqual Walk close to the Crellin door sills. Blend out
     // beyond the portals rather than following the raised survey returns.
     if(x>-125 && x<-105 && z>7 && z<41)
@@ -168,7 +173,7 @@ export function terrainSampler({ relief, near }, data) {
     h = labGrade(x,z,h)
     if(x>130 && x<139 && z>-216 && z<-204){
       const weight=T.MathUtils.smoothstep(Math.min(x-130,139-x,z+216,-204-z),0,2)
-      h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/3.65,0,1),weight)
+      h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/1.8,0,1),weight)
     }
     h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)

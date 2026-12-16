@@ -1,3 +1,4 @@
+import { grasses } from './commons'
 // Surveyed ends of the two facades. Flight lengths, landings and projections
 // are estimated from the side and landing photographs.
 const wall = 156.53, east = 160.04, divider = (wall + east) / 2
@@ -16,6 +17,8 @@ export function stairBay(x,z) {
 }
 
 export function stairBarrier(x,z) {
+  if (Math.abs(x-135.46)<.32 && Math.abs(z+217)<.32) return true
+  if (Math.abs(x-108.86)<.32 && Math.abs(z+217)<.32) return true
   if(x<105 || x>161 || z< -246 || z> -216) return false
   return sides.some(s=>{
     const along=(z-s.start)*s.dir, across=Math.abs(x-center(s))
@@ -50,7 +53,9 @@ function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
   function panel(batch,u,v,s,width,height,depth,color){
     batch.box(x+(dx*u-dz*s)/length,v,z+(dz*u+dx*s)/length,width,height,depth,color,angle)
   }
-  if(!open) panel(b,length/2,bottom+levels*1.925-.65,-.15,length,levels*3.85+1.3,.16,'#344d60')
+  // Only ground-floor panels need a skirt below the surveyed grade.
+  const skirt = levels === 3 ? 1.3 : 0
+  if(!open) panel(b,length/2,bottom+levels*1.925-skirt/2,-.15,length,levels*3.85+skirt,.16,'#344d60')
   for(let i=0;i<=n;i++){
     panel(b,i*w,bottom+levels*1.925,0,.064,levels*3.85,.12,steel)
     if(i===n) break
@@ -119,7 +124,8 @@ function stairSide(b,glass,s,ground) {
   box(outer/2,base+3.72,start+dir*depth/2,outer,.26,depth,beam)
   box(outer/2,roof-.15,start+dir*depth/2,outer,.1,depth,steel)
   for(const dz of [0,depth])
-    box(outer-.08,base+5.52,start+dir*dz,.16,11.86,.16,steel)
+    if(dir>0) box(outer-.08,base+5.52,start+dir*dz,.16,11.86,.16,steel)
+    else box(outer-.08,base+7.58,start+dir*dz,.16,7.74,.16,steel)
   if(dir<0){
     curtain(b,glass,base,face-outer,start,outer,0,2,true)
     curtain(b,glass,base,face-outer,start-depth,0,depth,2,true)
@@ -138,20 +144,13 @@ export function stairTower(b,glass,ground) {
   curtain(b,glass,base,137.21,-243.05,0,-1.69)
   curtain(b,glass,base,137.21,-244.74,-31.35,0,3,false,[20.6])
   // The upper storeys span the southwest porch. Enter on its north wall.
-  curtain(b,glass,base,113.9,-216.82,46.17,0,3,false,[20.4])
+  curtain(b,glass,base,113.9,-216.82,18.6,0)
+  curtain(b,glass,base,132.5,-216.82,3.6,0,2)
+  curtain(b,glass,base,136.1,-216.82,23.97,0)
+  southEntry(b,glass,base,ground)
   curtain(b,glass,base,108.7,-216.82,5.2,0,2)
   curtain(b,glass,base,108.7,-219.57,0,2.75,2)
-  box(111.3,middle-.12,-218.2,5.2,.24,2.78,beam)
-  for(let i=0;i<25;i++) box(108.8+i*.208,middle-.27,-218.2,.16,.08,2.74,wood)
-  box(113.94,base+1.7,-218.2,.16,4,2.8,steel)
-  box(111.3,base+1.7,-219.65,5.2,4,.16,steel)
-  for(const s of [-1,1]){
-    box(111.3+s*.68,base+1.37,-219.5,1.28,2.72,.08,'#527483')
-    box(111.3+s*.14,base+1.17,-219.42,.05,.64,.08,'#cbc5ba')
-    box(111.3+s*1.98,base+1.36,-219.5,1.08,2.72,.08,'#415c6b')
-    box(111.3+s*2.46,base+1.72,-216.95,.14,3.68,.14,steel)
-  }
-  box(111.3,base+3.14,-219.5,4.96,.66,.08,'#648695')
+  southwestPorch(b,glass,base,ground)
   curtain(b,glass,base,east,-243.05,152.73-east,0,2,true)
   curtain(b,glass,base,east,nose+4.4,0,-243.05-nose-4.4,2,true)
   // Glazed bays over the ground-floor double doors.
@@ -165,5 +164,70 @@ export function stairTower(b,glass,ground) {
     box(154.53+s*.71,middle-2.48,-243.19,1.31,2.61,.07,'#527483')
     box(154.53+s*.12,middle-2.66,-243.26,.05,.65,.06,'#cbc5ba')
     box(154.53+s*.83,middle-.74,-243.19,1.58,.72,.07,'#ab936a')
+  }
+}
+
+// Estimate the exposed steel sections from the southwest stair photograph.
+// One H column carries the two perimeter beams at the open corner.
+function southwestPorch(b,glass,base,ground) {
+  const bronze='#382f2d'
+  const box=(x,h,z,...args)=>b.box(x,base+h,z,...args)
+  box(111.3,3.78,-218.2,5.2,.14,2.75,bronze)
+  steelFrame(box,108.86,ground(108.86,-217)-base-.1,111.3,5.2)
+  for(const h of [3.32,3.69]) box(108.86,h,-218.37,.32,.035,2.43,enamel)
+  box(108.86,3.505,-218.37,.045,.34,2.43,web)
+  // Dark panel return and full-height glazing with a transom over the doors.
+  box(113.93,1.65,-218.2,.16,4.1,2.8,bronze)
+  box(111.3,1.65,-219.67,5.2,4.1,.16,bronze)
+  for(const h of [.93,1.89,2.85]) {
+    box(113.84,h,-218.2,.025,.025,2.74,frame)
+    box(113.08,h,-219.58,1.56,.025,.025,frame)
+  }
+  glazedDoors(b,glass,base,110.51,-219.46)
+}
+
+const enamel='#e0e0d6', web='#bcbeb7', frame='#212427'
+function steelFrame(box,x,foot,mid,width) {
+  const height=3.29-foot
+  box(x,foot+height/2,-217,.036,height,.29,web)
+  for(const z of [-217.15,-216.85])
+    box(x,foot+height/2,z,.30,height,.035,enamel)
+  box(x,3.29,-217,.36,.04,.36,enamel)
+  for(const h of [3.32,3.69]) box(mid,h,-217,width,.035,.32,enamel)
+  box(mid,3.505,-217,width,.34,.045,web)
+}
+
+function glazedDoors(b,glass,base,center,z) {
+  const box=(x,h,d,...args)=>b.box(x,base+h,z+d,...args)
+  box(center,1.78,-.1,3.62,3.85,.09,frame)
+  for(const side of [-1,1]){
+    for(const [offset,width] of [[.49,.92],[1.37,.74]]){
+      const x=center+side*offset
+      for(const [h,H] of [[1.19,2.31],[3.03,1.24]]){
+        box(x,h,-.04,width,H,.04,'#294246')
+        glass.box(x,base+h,z,width,H,.025,'#40575a')
+      }
+    }
+    const x=center+side*.13
+    box(x,1.13,.12,.033,.56,.04,'#98998e')
+    for(const h of [.86,1.4]) box(x,h,.07,.033,.032,.12,steel)
+  }
+  box(center-.54,1.56,.035,.18,.23,.01,'#e4e3dd')
+}
+
+// South entrance facing the service court. The door is inset behind the
+// steel header, with the column offset to the right of the approach.
+function southEntry(b,glass,base,ground) {
+  const box=(x,h,z,...args)=>b.box(x,base+h,z,...args)
+  steelFrame(box,135.46,ground(135.46,-217)-base-.1,134.3,3.6)
+  glazedDoors(b,glass,base,134.3,-217.96)
+  box(134.3,3.78,-217.42,3.6,.14,1.2,frame)
+  for(const side of [-1,1]){
+    box(134.3+side*1.8,1.63,-217.42,.09,4.14,1.2,frame)
+    const x=134.3+side*3.68
+    box(134.3+side*2.09,1.88,-216.74,.54,3.78,.08,'#526f56')
+    for(let i=0;i<14;i++)
+      box(x,2.02+i*.128,-216.72,2.54,.032,.074,'#83948c')
+    grasses(b,ground,x,-215.86,3.6,1.26,58)
   }
 }

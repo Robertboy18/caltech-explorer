@@ -35,3 +35,14 @@ test('Athenaeum court connects the garden steps to the recessed doors', () => {
   expect(occupied(buildings,334,95.5,1)).toBeDefined()
   expect(eastBarrier(303.35,95.5,0,.23)).toBe(true)
 })
+
+test('California and Hill walls follow the sidewalks and leave the approaches open', () => {
+  for(const x of [244,279,290,330,355])
+    expect(eastBarrier(x,187.75,0,.22)).toBe(true)
+  for(const x of [282.28,320.88])
+    expect(eastBarrier(x,187.75,0,.55)).toBe(false)
+  for(const z of [39,50,62,100,125,150,180])
+    expect(eastBarrier(z<140?359:359.65,z,0,.22)).toBe(true)
+  for(const z of [44,55,67.4,117.6,135.76])
+    expect(eastBarrier(z<140?359:359.65,z,0,.55)).toBe(false)
+})

@@ -113,8 +113,7 @@ export function resnick(b, glass, o, ground) {
   }
   // The corridor is east of the entrance, underneath the teaching labs.
   box(-196.95, 7.56, -96.51, 36.94, 18.26, 21.7, pale)
-  // Extend the concrete core to Noyes along the shared wall, leaving the
-  // recessed southern gallery at its original width.
+  // The core and upper south gallery both meet the west face of Noyes.
   const join = -159.94
   const coreX = (eastWall + join) / 2, coreWidth = join - eastWall
   box(coreX, 7.56, -96.51, coreWidth, 18.26, 33.25, pale)
@@ -152,12 +151,11 @@ export function resnick(b, glass, o, ground) {
     8.56 / (1 + Math.exp(-(x + 172.7) * 1.17)) +
     0.71 * Math.sin((x + 175) * 0.78)
   gallery(-215.52, -167.33, -1, north, () => false)
-  gallery(-211.6, -161.62, 1, south, (x) => x < -202)
+  gallery(-211.6, join, 1, south, (x) => x < -202)
   // End walls and recessed entrances.
   for (let [x, a, z, Z] of [
     [-215.56, -PI / 2, north(-215.52), -85.5],
     [-167.3, PI / 2, north(-167.33), -107.1],
-    [-161.57, PI / 2, -87.4, south(-161.62)],
     [-211.68, -PI / 2, -86, south(-211.6)],
   ]) {
     const f = facade(b, x, y, (z + Z) / 2, a),

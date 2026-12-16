@@ -77,13 +77,13 @@ export function chen(b, o, ground, glass) {
       if (!(entry && i < 3) && x !== -216.16) {
         const low = x === -136.99 ? -3.7 : -0.33
         const r = entry ? frontZ - z : -1.52
-        const start = entry && x + u >= west ? Math.max(u, east - x) : u
+        // Local u runs north on the east face. Stop at the recessed corner.
+        const start = x === -136.99 ? Math.max(u, z - frontZ)
+          : entry && x + u >= west ? Math.max(u, east - x) : u
         const stop =
           entry && x + u < west
             ? Math.min(u + w, west - x)
-            : x === -136.99
-              ? Math.min(u + w, z - frontZ)
-              : entry
+            : entry
                 ? Math.min(u + w, -138.51 - x)
                 : u + w
         if (stop - start > 0.05) {
@@ -426,10 +426,11 @@ export function chen(b, o, ground, glass) {
         Math.atan2(rise, 2.9),
       )
     }
-    box(x, 2.17, -279.5, 2.68, 2.88, 0.16, ink)
+    const doorX = side < 0 ? x + 2 : x
+    box(doorX, 2.17, -279.5, 2.68, 2.88, 0.16, ink)
     for (const leaf of [-1, 1]) {
-      box(x + leaf * 0.64, 2.17, -279.39, 1.21, 2.74, 0.08, '#466875')
-      box(x + leaf * 0.13, 1.95, -279.3, 0.046, 0.54, 0.09, cap)
+      box(doorX + leaf * 0.64, 2.17, -279.39, 1.21, 2.74, 0.08, '#466875')
+      box(doorX + leaf * 0.13, 1.95, -279.3, 0.046, 0.54, 0.09, cap)
     }
   }
   box(center, 0.18, -272.6, 22, 1.1, 2.62, '#c4baaa')
