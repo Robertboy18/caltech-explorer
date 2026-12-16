@@ -57,6 +57,12 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     if(x>181 && x<219 && z> -356 && z< -331) h=drivewayGrade(x,z,h)
+    // Interpolate the paving beside the southeast shade from the surrounding grade.
+    if (x > -156 && x < -143 && z > -21 && z < -7) {
+      const edge = Math.min(x + 156, -143 - x, z + 21, -7 - z)
+      const grade = 2.73 + .022 * (x + 150) - .025 * (z + 13)
+      h = blend(h, grade, T.MathUtils.smoothstep(edge, 0, 3))
+    }
     // Keep San Pasqual Walk close to the Crellin door sills. Blend out
     // beyond the portals rather than following the raised survey returns.
     if(x>-125 && x<-105 && z>7 && z<41)
@@ -99,6 +105,17 @@ export function terrainSampler({ relief, near }, data) {
           7,
         ),
       )
+    // Gentle rise from the north brick edge of Moore Walk to the entry.
+    if (x > 49 && x < 62 && z > -281 && z < -265) {
+      const edge = Math.min(x - 49, 62 - x, -265 - z, z + 281)
+      const ramp = 3.49 + .52 * T.MathUtils.clamp((-266.54 - z) / 11.96, 0, 1)
+      h = blend(h, ramp, T.MathUtils.smoothstep(edge, 0, 1.5))
+    }
+    // Level the south forecourt from the Lura stairs to the east approach.
+    if (x > -191 && x < -127 && z > -283 && z < -259) {
+      const edge = Math.min(x + 191, -127 - x, z + 283, -259 - z)
+      h = blend(h, 4.85, T.MathUtils.smoothstep(edge, 0, 4))
+    }
     // A shared apron keeps the first riser uniform across Chen's wide flight.
     if(x>-227 && x<-216 && z>-299 && z<-272)
       h=blend(h,4,T.MathUtils.smoothstep(Math.min(x+227,-216-x,z+299,-272-z),0,4))

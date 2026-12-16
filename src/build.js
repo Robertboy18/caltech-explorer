@@ -519,6 +519,11 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    // Move the shade tree across the path to the west planting bed.
+    if (Math.hypot(x + 155.5, z + 25.5) < 6.5) {
+      x = -165.5
+      z = -27.8
+    }
     if (x>17 && x<95 && z>-250 && z<-243) return
     if (x>-238 && x<-217 && z>-347 && z<-337) return
     if (x>-185 && x<-119 && z>-354 && z<-308) return
@@ -590,13 +595,14 @@ function landscape(scene, data, ground, g, grid, steps) {
     [75, -305, 6],
     [92, -309, 9],
     [91, -271, 6],
-    [56, -271, 6],
     [116, -25, 7],
     [145, -26, 8],
     [-215, -123, 8],
     [-163, -121, 7],
   ])
     plant(x, z, 0, size, true)
+  // Frame the Moore Walk approach from the planting beds, clear of the ramp.
+  trees.push([60.4,-274.7,0,7.5], [49.3,-273.7,0,6.1])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
     const x = z < -295 ? -365 : z < -160 ? -364 : -363

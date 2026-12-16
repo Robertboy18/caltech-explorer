@@ -118,11 +118,16 @@ test('opposing signal axes clear before the next green', () => {
         expect(phase(t + 1, axis)).toBe(1)
   }
 })
-test('the Bechtel gate blocks the entire gap from both sides', () => {
+test('the sloping Bechtel approach is open up to the recessed doors', () => {
   for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
   const base = at(56.3, -282.2).base
   expect(at(56.3, -282.2, base + 2.5)?.code).toBe('014')
-  expect(at(56.3, -282.2, base + 3)).toBeUndefined()
+  expect(at(56.3, -282.2, base + 3)?.code).toBe('014')
+  expect(at(55.2, -280, base + 4)?.code).toBe('014')
+  for(let z=-267;z>-282;z-=.25) {
+    expect(at(55.2,z,base+1)).toBeUndefined()
+    expect(grid.elevation(55.2,z)).toBeGreaterThanOrEqual(grid.elevation(55.2,z+.25)-.001)
+  }
 })
 
 test('walking straight from the Braun tour stop reaches the gym entrance', () => {

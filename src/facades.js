@@ -313,6 +313,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
         const r = w * 0.415,
           H = Math.max(1.52, fh - r - 0.39)
         const [ax, , az] = pos(u, 0, 0.45)
+        // The north end of Noyes's west arcade terminates inside Resnick.
+        if (o.code === '072' && ax < -160 && az < -80) continue
         const foot = Math.min(H - 0.55, ground(ax, az) - o.base)
         panel(u, foot - 0.23, r * 2, H - foot + 0.25, 0.11, '#362e28')
         glazing(u, foot + 0.03, r * 1.21, H - foot - 0.22, 0.14, '#364543')

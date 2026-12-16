@@ -113,7 +113,11 @@ export function resnick(b, glass, o, ground) {
   }
   // The corridor is east of the entrance, underneath the teaching labs.
   box(-196.95, 7.56, -96.51, 36.94, 18.26, 21.7, pale)
-  box(-164.5, 7.56, -96.51, 5.68, 18.26, 33.25, pale)
+  // Extend the concrete core to Noyes along the shared wall, leaving the
+  // recessed southern gallery at its original width.
+  const join = -159.94
+  const coreX = (eastWall + join) / 2, coreWidth = join - eastWall
+  box(coreX, 7.56, -96.51, coreWidth, 18.26, 33.25, pale)
   box(-173.12, 10.53, -96.51, 10.75, 12.54, 25.19, '#beaf98')
   box(-189.2, 17.36, -96.3, 49.06, 0.38, 24, '#d7d2c4')
   box(-191.8, 18.24, -96.5, 34.12, 1.62, 17.5, '#d8d5cf')
@@ -246,8 +250,8 @@ export function resnick(b, glass, o, ground) {
   const white = '#f4f2eb'
   const tip = north(-167.33)
   box(eastWall,1.7,(southReturn+tip)/2,.12,4.7,southReturn-tip,white)
-  box(-164.5,1.7,(tip-113.135)/2,5.8,4.7,Math.abs(tip+113.135)+.12,white)
-  box(-164.5,1.7,southReturn,5.8,4.7,.12,white)
+  box(coreX,1.7,(tip-113.135)/2,coreWidth+.12,4.7,Math.abs(tip+113.135)+.12,white)
+  box(coreX,1.7,southReturn,coreWidth+.12,4.7,.12,white)
   for(const [x,z] of seating) table(b,x,ground(x,z),z,4,false,false,'#a4adb0')
   wilsonSteps(b,y)
   for (let [x, z, w, d] of [

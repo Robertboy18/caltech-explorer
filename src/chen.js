@@ -564,9 +564,11 @@ function westEntrance(b, ground, y) {
   f.box(-11.72, 1, -0.04, 15.3, 7, 0.24, stone)
   for (let j = 0; j < 10; j++)
     f.box(-11.72, 4.36 - j * 0.5, 0.09, 15.3, 0.017, 0.02, '#b2a692')
-  f.box(4.1, 2.17, 0, 16.45, 4.65, 0.2, ink)
-  for (let i = 0; i < 11; i++)
-    f.box(-3.34 + i * 1.46, 2.42, 0.14, 1.39, 4.05, 0.07, '#466875')
+  // End the west glazing and its backing at the recessed south doors.
+  const start = -4.125, end = frontZ - z, bay = (end - start) / 9
+  f.box((start + end) / 2, 2.17, 0, end - start, 4.65, 0.2, ink)
+  for (let i = 0; i < 9; i++)
+    f.box(start + (i + .5) * bay, 2.42, 0.14, bay - .07, 4.05, 0.07, '#466875')
   for (const s of [-1, 1]) {
     f.box(s * 1.32, 1.94, 0.24, 2.56, 2.91, 0.14, metal)
     for (const k of [-1, 1]) {

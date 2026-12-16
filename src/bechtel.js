@@ -6,8 +6,8 @@ const concrete = '#b8b1a5',
   cap = '#dedbd0',
   steel = '#343537'
 
-// The angled southern footprint is a single dining pavilion. Keep the west
-// entrance closed. The terrace has its own tour view.
+// The angled southern footprint is a single dining pavilion. Keep the Moore Walk
+// doors closed. The terrace has its own tour view.
 export function bechtel(b, glass, o, ground) {
   const y = o.base
   function wing(x, z, w, d, levels, faces) {
@@ -152,17 +152,7 @@ export function bechtel(b, glass, o, ground) {
   }
   b.box(42.6, y + 2.97, -289.27, 7.12, 0.067, 0.073, graphite, 0, -0.527)
   b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
-  // South gate between the residence and the angled dining pavilion.
-  const gateZ = -282.2
-  const gateLeft = 52.9, gateRight = 57.45, mid = (gateLeft + gateRight) / 2
-  for (const x of [gateLeft, mid, gateRight])
-    b.box(x, y + 1.26, gateZ, 0.115, 2.65, 0.15, steel)
-  for (let i = 1; i < 32; i++)
-    b.box(gateLeft + i * (gateRight-gateLeft)/32, y + 1.24, gateZ, 0.044, 2.43, 0.06, graphite)
-  for (const h of [0.12, 0.87, 2.28, 2.46])
-    b.box(mid, y + h, gateZ, gateRight-gateLeft, 0.085, 0.105, steel)
-  for (const x of [mid-.16,mid+.16])
-    b.box(x, y + 1.1, gateZ + 0.09, 0.046, 0.39, 0.08, '#c1b6a0')
+  mooreEntrance(b, y, ground)
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = -0.138,
     f = facade(b, 76.74, y, -288.66, turn),
@@ -247,4 +237,43 @@ export function bechtel(b, glass, o, ground) {
     b.cyl(51.23, y + 0.36, z, 0.09, 0.72, graphite)
     b.cyl(51.23, y + 0.716, z, 0.091, 0.138, '#ffe0a4')
   }
+}
+
+// Estimated from the Moore Walk view. The recessed doors stay on the
+// former gate line, with the roof overlapping the angled dining fascia.
+function mooreEntrance(b, y, ground) {
+  const dark = '#24292f', timber = '#995735', white = '#e1dfd4'
+  const { box } = facade(b, 55.2, y, -282.2, 0)
+  box(.32, 4.67, 1.8, 5.32, 1.5, 3.8, steel)
+  box(.32, 5.44, 1.8, 5.37, .12, 3.84, dark)
+  box(2.61, 1.89, 1.8, .49, 4.1, 3.8, steel)
+  box(0, 3.89, 1.82, 3.94, .12, 3.73, timber)
+  for (let i = 0; i <= 20; i++)
+    box(-2.31 + i * .26, 4.67, 3.72, .028, 1.48, .056, dark)
+  for (let i = 0; i < 14; i++)
+    box(0, 3.82, .15 + i * .26, 3.94, .022, .018, '#6c432c')
+  for (const side of [-1, 1]) {
+    box(side * 2.13, 1.89, 1.8, .48, 4.1, 3.8, steel)
+    box(side * 1.89, 1.89, 1.84, .1, 3.92, 3.73, timber)
+    box(side * 1.68, 1.9, 0, .39, 3.86, .21, timber)
+  }
+  box(0, 3.25, 0, 3.14, 1.19, .2, timber)
+  box(0, 1.3, -.07, 3.1, 2.7, .15, graphite)
+  for (let i = -1.5; i <= 1.5; i++)
+    box(i * .75, 1.32, .035, .696, 2.51, .06, '#31454e')
+  for (const side of [-1, 1]) {
+    box(side * .38, .88, .08, .71, .26, .05, dark)
+    box(side * .102, 1.11, .14, .036, .55, .06, '#bbc2c0')
+  }
+  // Low concrete planter returns step back near the doors.
+  for (const [x,z,w,d] of [[57.68,-269.52,.28,5.94],[60.68,-272.55,8.5,.28],[57.06,-275.02,.26,4.78]]) {
+    const top = ground(x,z) + .46
+    b.box(x,top-.52,z,w,1.04,d,white)
+  }
+  for (const z of [-268.8,-273.6,-277.1]) {
+    const h = ground(52.32,z)
+    b.cyl(52.32,h+.36,z,.094,.74,graphite)
+    b.cyl(52.32,h+.72,z,.096,.08,'#ffedc3')
+  }
+  grasses(b,ground,50.1,-274.7,3.7,4.3,70)
 }

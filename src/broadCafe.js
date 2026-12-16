@@ -44,7 +44,7 @@ export function broadSign(sign) {
   sign(
     x + 0.21 * Math.sin(angle),
     z + 0.21 * Math.cos(angle),
-    4.46,
+    3.68,
     4.78,
     'CAFÉ AT BROAD',
     angle,
@@ -101,10 +101,6 @@ export function broadCafe(b, o) {
   }
   rim(outer[0], glass[0])
   rim(outer[bays], glass[bays])
-  // Pale service wall closes the east end of the covered patio.
-  b.box(-130.32, y + 2.12, -237.85, 0.24, 4.45, 9.3, stone)
-  for (const z of [-241, -239, -237, -235])
-    b.box(-130.45, y + 2.12, z, 0.025, 4.42, 0.018, trim)
   for (const [x, z] of columns) {
     b.cyl(x, y + 0.04, z, 0.84, 0.12, trim)
     b.cyl(x, y + 2.16, z, 0.679, 4.34, '#837f76')
@@ -207,12 +203,6 @@ export const broadTables = [
 export function broadBarrier(x, z, height, pad) {
   if (x < -164 || x > -129 || z < -246 || z > -221 || height > 4.32)
     return false
-  if (
-    Math.abs(x + 130.32) < 0.12 + pad &&
-    z >= -242.5 - pad &&
-    z <= -233.2 + pad
-  )
-    return true
   if (columns.some(([a, b]) => Math.hypot(x - a, z - b) < 0.69 + pad))
     return true
   if (height < 0.6 && Math.hypot(x + 154, z + 229) < 2.68 + pad) return true

@@ -35,6 +35,11 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     (height<2.74 && (x+130.65)**2+(z+166.4)**2 < (height<.35 ? (bike?3.08:2.8)**2 : 1.4**2)) ||
     northWalkBarrier(x,z,height,bike ? .52 : .22) ||
     mooreBarrier(x,z,height,bike ? .52 : .22) ||
+    (height < .68 && z < -266.5 && z > -277.5 && (
+      (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? .52 : .22)) ||
+      (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? .52 : .22)) ||
+      (x > 56.43 && x < 64.93 && Math.abs(z + 272.55) < .14 + (bike ? .52 : .22))
+    )) ||
     broadBarrier(x,z,height,bike ? .52 : .22) ||
     auditoriumBarrier(x,z,height,bike ? .52 : .22) ||
     terraceSeat(x,z,height,bike ? .52 : .22) ||

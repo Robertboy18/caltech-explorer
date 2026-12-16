@@ -426,6 +426,7 @@ export function details(scene, b, ground, data, deck) {
   )
   sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
   sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
+  sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   broadSign(sign)
   const crellin = data.buildings.find(o => o.code === '030')
   if (crellin) {

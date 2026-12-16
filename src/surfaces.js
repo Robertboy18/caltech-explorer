@@ -141,7 +141,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
   c.fillStyle = '#917552'
-  c.fillRect(58.4, -277.6, 5.2, 4.8)
+  c.fillRect(57.1, -277.6, 7.7, 5.05)
   c.fillRect(81, -276.2, 10, 5.2)
   c.fillStyle=colors['Planting beds']
   c.fillRect(114.9,-33.3,12.25,10.7)
@@ -190,7 +190,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-170.2,-327.5,8.2,7.9)
   if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
   c.fillRect(-218,-278,6,7)
-  c.fillRect(52.9,-282.2,4.5,15.7)
+  c.fillStyle=atlas?'#fff9e9':'#eeeae1'
+  c.fillRect(53.3,-282.2,3.8,15.7)
+  c.fillRect(52.8,-278.5,4.25,12)
+  c.fillRect(52.8,-272.6,4.88,6.1)
+  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)

@@ -200,6 +200,7 @@ test('Broad has one curved café and an open plaza where storage stood',()=>{
     expect(occupied(site.buildings,x,-238.9)).toBeFalsy()
   for(let z=-244;z<-234;z+=.2)
     expect(broadBarrier(-139,z,0,.52)).toBe(false)
+  for(let z=-242;z<-234;z++) expect(broadBarrier(-130.32,z,0,.52)).toBe(false)
   expect(broadBarrier(-135.31,-240.8,0,.22)).toBe(true)
   // Both edges bow away from the cutout at the southeast corner.
   for(const [x,z] of [[-145,-224],[-140,-230],[-132,-232]])
@@ -236,4 +237,19 @@ test('Kerckhoff pavilion opens east and Bechtel links follow their rooflines',()
   expect(occupied([hall],110,-313,hall.base+9)).toBeFalsy()
   expect(occupied([hall],73,-336,hall.base+9)).toBe(hall)
   expect(occupied([hall],73,-340,hall.base+9)).toBeFalsy()
+})
+
+test('paving under the southeast shade follows the slope across the plaza',()=>{
+  for(let z=-17;z<=-11;z++)
+    for(let x=-152;x<=-147;x++)
+      expect(ground(x,z)).toBeCloseTo((ground(x-1,z)+ground(x+1,z))/2,2)
+})
+
+test('Chen forecourt stays flat and the Resnick core meets Noyes',()=>{
+  for(let x=-183;x<=-137;x+=2)
+    for(let z=-278;z<=-266;z+=2)
+      expect(ground(x,z)).toBeCloseTo(ground(-160,-271),3)
+  const core=buildings.find(b=>b.code==='019')
+  for(let z=-113;z<-87;z++)
+    expect(occupied([core],-160.8,z,core.base+1)).toBe(core)
 })
