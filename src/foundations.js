@@ -59,6 +59,15 @@ export function placeBuilding(o, ground) {
   o.cat = catsNumber(o.bounds)
   if (recRooms.includes(o.cat)) o.h = 4.28
   if (o.code === '091') o.base = auditoriumDeck - .11
+  // Street-level estimates from the two rows of dorm windows and the single HR entrance.
+  if(o.code==='088'||o.code==='089'){
+    o.base=o.code==='088'?ground(268,-28.9)+.64:ground(298.8,-36.6)
+    o.h=6.42
+  }
+  if(o.code==='084'){
+    o.base=ground(213.1,-117.75)
+    o.h=5.05
+  }
   if (o.code === '086') o.base = ground(246, -93)
   if (o.code === '061') o.base = ground(321, 121)
   if (o.code === '006') o.base = ground(-160,227.3)

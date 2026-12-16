@@ -16,8 +16,8 @@ const entrances = [
   ['VENERABLE HOUSE', 273.46, 44, PI / 2, '#5d4036'],
   ['AVERY HOUSE', 175, -273.14, 0, '#385741'],
   ['BECHTEL RESIDENCE', 74, -281.7, -0.146, '#46433e'],
-  ['BRAUN HOUSE', 268, -32.64, 0, iron],
-  ['MARKS HOUSE', 310, -32.6, 0, iron],
+  ['BRAUN HOUSE'],
+  ['MARKS HOUSE'],
   ['CATALINA NORTH', -340.7, -276.88, 0, '#224d43'],
   ['CATALINA CENTRAL', -337, -229.34, PI, '#224d43'],
   ['CATALINA SOUTH', -337.8, -91.94, 0, '#224d43'],
@@ -26,6 +26,11 @@ export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
     if (i === 4 || i === 5 || i === 7) continue
+    if(i===9 || i===10){
+      const X=i===9?266:296.91, Z=i===9?-32.5:-36.72
+      sign(X,Z,1.93,1.45,name,0,null,iron,.16)
+      continue
+    }
     if (i === 0 || i === 3) {
       const house = houses[i === 0 ? '057' : '059']
       for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())

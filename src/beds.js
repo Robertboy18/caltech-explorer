@@ -112,6 +112,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
+    if(x>235 && x<252 && z>-132 && z< -30)return
+    if(x>249 && x<331 && z>-37 && z< -18)return
+    if(x>204 && x<217 && z>-59 && z< -48)return
     if(x> -212 && x< -183.13 && z>28.14 && z<55.86)return // Raised Alles courtyard
     if(Math.abs(x+131)<13.4 && Math.abs(z+166.1)<13.2)return
     if(x>132.4 && x<136.2 && z>-218 && z<-207)return

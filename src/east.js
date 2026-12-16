@@ -165,50 +165,48 @@ export function studentServices(b, o, ground) {
       v = (t + d) / 2,
       w = r - l,
       D = d - t
-    b.box(x, y + 5.13, v, w, 12.5, D, plaster)
-    parapet(b, x, y + 11.41, v, w, D)
-    for (const [X, Z, a, L] of [
-      [l, v, west, D],
-      [r, v, east, D],
-      [x, t, north, w],
-      [x, d, south, w],
-    ]) {
-      const f = facade(b, X, y, Z, a)
-      const n = Math.max(2, Math.round(L / 3.7))
-      for (let i = 0; i < n; i++) {
-        const u = L * ((i + 0.5) / n - 0.5)
-        for (let j = 0; j < 3; j++) {
-          const h = 1.91 + 3.62 * j
-          pane(
-            b,
-            f,
-            u,
-            h,
-            1.63,
-            2.07,
-            0.054,
-            0,
-            ['#344454', '#415c6b', '#466875', '#384a53'][(i + j) % 4],
-          )
-          f.box(u, h - 1.06, 0.12, 1.81, 0.1, 0.26, '#c5b699')
+    const wall='#f6f4ec'
+    b.box(x,y+4.62,v,w,12.4,D,wall)
+    b.box(x,y+10.86,v,w+.35,.19,D+.35,wall)
+    for(const [X,Z,a,L] of [[l,v,west,D],[r,v,east,D],[x,t,north,w],[x,d,south,w]]){
+      const {box}=facade(b,X,y,Z,a)
+      const n=Math.round(L/3.83)
+      for(let i=0;i<n;i++){
+        const u=L*((i+.5)/n-.5)
+        for(let j=0;j<3;j++){
+          const h=2.28+j*3.52
+          if(!j && a===west && t===-132 && Math.abs(Z+u+111.6)<2.85)continue
+          box(u,h,.041,1.5,1.8,.12,bronze)
+          box(u,h,.12,1.39,1.68,.05,'#344454')
+          box(u,h-.03,.16,1.4,.035,.04,iron)
+          box(u,h-1.64,.098,1.53,1.44,.19,'#e5d9ca')
+          box(u,h+.96,.115,1.6,.12,.28,wall)
         }
-        f.box(u + L / n / 2, 5.72, 0.046, 0.13, 11.36, 0.12, '#e3dbc4')
       }
-      for (let h of [3.64, 7.3, 10.95])
-        f.box(0, h, 0.07, L + 0.2, 0.126, 0.2, '#e5d7bc')
+      if(a===west && t===-132){
+        const u=-111.6-Z
+        box(u,1.57,.08,6.64,3.45,.18,bronze)
+        for(let k=-2;k<=2;k++){
+          box(u+k*1.32,1.53,.2,1.23,3.18,.09,'#243440')
+          box(u+k*1.32,2.61,.27,1.24,.06,.07,iron)
+        }
+        box(u,3.39,.94,6.87,.18,2.04,wall)
+        for(const side of [-1,1])box(u+side*3.26,1.58,1.72,.26,3.52,.3,wall)
+      }
     }
-    b.box(x, y + 11.97, v, 5.1, 1.15, D * 0.59, '#b1ada0')
-    b.box(x, y + 12.59, v, 5.32, 0.16, D * 0.59 + 0.19, '#d6d2c6')
+    b.box(x, y + 11.41, v, 5.1, 1.15, D * 0.59, '#b1ada0')
+    b.box(x, y + 12.03, v, 5.32, 0.16, D * 0.59 + 0.19, '#d6d2c6')
     for (let i = -1; i <= 1; i++) {
-      b.box(x, y + 12.93, v + i * 5, 2.5, 0.7, 2.7, '#e1e0d8')
-      b.cyl(x, y + 13.29, v + i * 5, 0.81, 0.06, '#757776')
+      b.box(x, y + 12.37, v + i * 5, 2.5, 0.7, 2.7, '#e1e0d8')
+      b.cyl(x, y + 12.73, v + i * 5, 0.81, 0.06, '#757776')
     }
   }
   wing(252.52, 265.08, -132, -97.5)
   wing(249.49, 264.85, -78.46, -53.88)
   wing(249.49, 260.36, -88.83, -78.46)
   b.box(261.2, y + 5.35, -133.29, 4.9, 12, 2.62, '#e3d9bf')
-  b.box(252.04, y + 5.35, -53.25, 5.05, 11.95, 2.05, '#e3d9bf')
+  b.box(252.04,y+4.65,-53.25,5.05,12.32,2.05,'#f6f4ec')
+  for(let j=1;j<=2;j++)b.box(251.17,y+j*3.62+1.19,-52.19,3.32,2.38,.13,'#344454')
   b.box(259.79, y + 5.66, z, 24.09, 12.78, 8.62, '#eadbc2')
   parapet(b, 259.79, y + 12.05, z, 26.99, 8.8, stone)
   // The original residences are linked by a taller, glazed portal.
@@ -251,9 +249,7 @@ export function studentServices(b, o, ground) {
   }
   b.box(266.37, y + 1.9, -84.9, 3.84, 4.55, 3.84, '#415c6b', PI / 4)
   b.box(266.37, y + 4.24, -84.9, 4.38, 0.27, 4.38, trim, PI / 4)
-  hedge(b, ground, 241, -90, -9, 3, '#fff6d5')
-  hedge(b, ground, 248, -90, 0, 22, '#fce2ae')
-  hedge(b, ground, 251, -99, 0, -26)
+
   bikes(b, ground)
 }
 

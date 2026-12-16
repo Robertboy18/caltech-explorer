@@ -1,3 +1,4 @@
+import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
@@ -366,6 +367,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
       if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
       if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
@@ -903,6 +905,7 @@ function landscape(scene, data, ground, g, grid, steps) {
     if(!paved(x,z,.4))trees.push([x,z,3,h])
   for(const [x,z,h] of [[-222,-55,10],[-225,-46,7],[-220,-33,10],[-223,-28,6],[-177,-57,6],[-177,-27,5]])
     if(!paved(x,z,.45))trees.push([x,z,3,h])
+  trees.push(...hollistonTrees)
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
@@ -993,6 +996,7 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps),
     deck = new Batch()
+  hollistonCourt(decor,ground)
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)

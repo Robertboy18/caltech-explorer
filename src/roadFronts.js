@@ -17,6 +17,8 @@ const walls=[
 ]
 // Same paved limits on the terrain, map and planting mask.
 export const roadWalks=[
+  [208.7,-120.6,9.85,5.7],[204.1,-56.7,6.7,7.4],
+  [235,-50,15.5,3.6],[235,-113,17.6,2.8],
   [98,-34.1,6.72,6.1],
   [-125.1,-89.7,6.85,15],[-116.4,-95.1,3,17.1],
   // Paving under the Noyes canopy and out to the service drive.
