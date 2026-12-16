@@ -376,6 +376,8 @@ export function details(scene, b, ground, data, deck) {
     return mesh
   }
   residences(b, ground, sign)
+  sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
+  sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
   for(const [j,text] of ["POWELL-BOOTH","LABORATORY","for Computational Science"].entries())
     sign(103.38,-33.89,4.02-j*.24-ground(103.38,-33.89),1.85,text,0,null,"#ead9b4",j===2?.18:.26)

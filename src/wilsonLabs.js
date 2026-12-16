@@ -96,6 +96,23 @@ export function steppedLabs(b,o){
 
 export function streetFace(b,o,i,L,plane,box,pos,ground){
   const {code,h,base}=o,m=L/2
+  if(code==='028' && i===2){
+    wall('#eee4d7')
+    const v=ground(-212,42)+.745-base, wood='#573a30'
+    box(m,v+1.54,2.42,3.24,.64,1.29,wood)
+    box(m,v+2.73,1.96,.68,1.32,.09,pane)
+    for(const s of sides){
+      box(m+s*.5,v+1.14,.95,2.25,1.32,.13,'#332625')
+      box(m+s*.5,v+1.22,.81,1.88,1.4,.055,pane)
+      box(m+s*.12,v+1.08,.055,.53,1.47,.09,'#be9a68')
+      box(m+s*2.3,v+2.06,.47,4.2,3.22,.47,'#e2c8a4')
+      for(const offset of [-.14,.14])box(m+s*2.3+offset,v+4.16,.17,.34,2.71,3.3,wood)
+    }
+    box(m,v+4.39,8.5,.18,2.62,3.16,wood)
+    for(let j=-4;j<=4;j++)box(m,v+4.29,8.68,.21,2.63+j*.38,.19,'#49312b')
+    for(const h of [v+6.15,v+10.05])window(m,h,1.34,2.12,2,2)
+    return true
+  }
   if(code==='096' && i===12){
     wall('#e0e5e6')
     for(let v=.86;v<h;v+=.85)plane(0,v,L,.028,.03,metal)
@@ -172,10 +189,6 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
   }
   if(code==='028'&&i<=4){
     wall()
-    if(i===2){
-      window(m,2.1,L,3.8)
-      box(m,4.07,9,.22,2,4.2,iron)
-    }
     if(!i||i===4)for(let j=0;j<3;j++)for(let k=0;k<3;k++)window(2+j*4.17,2.47+k*3.85,1.31,2.17)
     return true
   }
@@ -189,22 +202,32 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     }
     return true
   }
-  if(code==='021'&&[2,4,5,6].includes(i)){
+  if(code==='021'&&[2,4,5,6,7,8,9].includes(i)){
     wall()
     const n=Math.round(L/1.94),pitch=L/n
+    const courtyard=i===7||i===8
+    const door=Math.floor(n/2)
     box(m,h,L+2.54,.34,.5,1.87,'#e8dfce')
     for(let j=0;j<n;j++){
       const u=(j+.5)*pitch
       window(u,h-2.03,pitch-.31,1.97,2,1)
       arch(b,(a,v,d)=>pos(a,v,d+.32),u,h-1.06,pitch*.42,base+h,.32)
       box(u-pitch/2,h-1.56,.17,3,.16,.35,white)
-      window(u,1.89,pitch-.14,3.53,2,1)
+      if(courtyard && j===door){
+        const [x,,z]=pos(u,0,.25),v=ground(x,z)-base
+        box(u,v+1.43,pitch,2.86,.08,.17,iron)
+        for(const s of sides){
+          box(u+s*pitch*.24,v+1.42,pitch*.44,2.66,.19,.07,pane)
+          box(u+s*.12,v+1.18,.04,.48,.26,.06,metal)
+        }
+        box(u,v+3.01,2.54,.14,.84,1.7,iron)
+      }else window(u,1.89,pitch-.14,3.53,2,1)
       if(j%2===0){
         window(u,5.91,1.65,1.88,2,1)
         for(const s of sides)box(u+s*.99,5.93,.16,2.41,.55,1.06,white)
         box(u,6.96,2,.15,.5,.93,white)
       }
-      if(j%4===0)box(u,1.58,.42,5.04,1.83,.54,'#e5dece')
+      if(j%4===0 && !(courtyard && j===door))box(u,1.58,.42,5.04,1.83,.54,'#e5dece')
     }
     box(m,3.76,L,.24,1.72,.48,white)
     for(let u=.1;u<L;u+=.48)box(u,3.91,.107,.16,1,2.22,white)

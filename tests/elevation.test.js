@@ -250,3 +250,12 @@ test('Kellogg and Dabney brick stairs climb west between level landings', () => 
     for (let x=foot;x>=foot-4;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
   }
 })
+
+test('Bridge Annex clears the arcade and stays one story between the taller labs', () => {
+  const model = code => buildings.find(b => b.code === code)
+  const annex = model('034')
+  expect(annex.base + annex.h).toBeGreaterThanOrEqual(.9 + 4.42)
+  // Facade rows are spaced at approximately four meters per floor.
+  expect(Math.round(annex.h / 4)).toBe(1)
+  for (const wing of ['033E', '033W']) expect(Math.round(model(wing).h / 4)).toBe(3)
+})

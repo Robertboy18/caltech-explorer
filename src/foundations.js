@@ -64,6 +64,11 @@ export function placeBuilding(o, ground) {
     o.base=o.code==='088'?ground(268,-28.9)+.64:ground(298.8,-36.6)
     o.h=6.42
   }
+  // One-story Bridge Annex shares the north arcade floor datum.
+  if(o.code==='034'){o.base=.9;o.h=4.6}
+  if(o.code==='094'){o.base=ground(195,-221)+.48;o.h=6.36}
+  if(o.code==='085'){o.base=ground(204,-194);o.h=9.9}
+  if(o.code==='082')o.h=4.54
   if(o.code==='084'){
     o.base=ground(213.1,-117.75)
     o.h=5.05

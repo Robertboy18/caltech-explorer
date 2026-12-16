@@ -141,25 +141,5 @@ export function roadFacade(o,len,box,pos,ground){
     }
     return true
   }
-  if(o.code==='085' && x>203 && z< -190 && len>9){
-    const base=ground(204,-194)-o.base+.6
-    const entry=z+194+len/2
-    box(entry,base+3.9,5,8,.08,.16,'#856f56')
-    for(const s of [-1,1]) box(entry+s*2.53,base+4,.24,8.3,.95,1.9,limestone)
-    for(const v of [base,base+4]){
-      box(entry,v+1.36,1.93,2.72,.22,.16,metal)
-      for(const s of [-1,1]){
-        box(entry+s*.45,v+1.4,.81,2.46,.32,.06,'#415c6b')
-        box(entry+s*.13,v+1.2,.05,.48,.39,.08,limestone)
-      }
-      if(v>base){
-        box(entry,v,4.95,.2,1,2.2,concrete)
-        box(entry,v+1,4.9,.07,2,.08,metal)
-        for(let i=-11;i<=11;i++)box(entry+i*.21,v+.5,.035,1,2,.035,metal)
-      }
-    }
-    box(entry,base+8,5.3,.24,1,2.1,limestone)
-    return true
-  }
   return false
 }

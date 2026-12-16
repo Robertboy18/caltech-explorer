@@ -1,3 +1,4 @@
+import { northHolliston, industrialCourt } from './northHolliston'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
@@ -312,6 +313,7 @@ function structure(b, o, ground, glass) {
   }
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='072' ? noyesRoof(p)
+    : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
     : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
     : o.code === '052'
@@ -367,6 +369,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (ring===p && northHolliston(b,o,i,len,plane,box,pos,ground)) return
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
       if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
@@ -493,7 +496,7 @@ function structure(b, o, ground, glass) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && o.code !== '069') equipment(b, o)
+  if (core && !terra && !['069','085','066B','082','094','034'].includes(o.code)) equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps) {
   const buildingAt = buildingIndex(data.buildings)
@@ -997,6 +1000,7 @@ export function build(scene, data, terrain, points, wet) {
   const decor = new Batch(steps),
     deck = new Batch()
   hollistonCourt(decor,ground)
+  industrialCourt(decor,ground)
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)

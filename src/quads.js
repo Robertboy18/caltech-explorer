@@ -97,7 +97,7 @@ export function fairchild(b, o, ground) {
   }
 }
 export function kellogg(b, o) {
-  const {base:y,h}=o, white='#f6f3eb', trim='#e6e1d6', bronze='#334949'
+  const {base:y,h}=o, white='#eee4d7', trim='#d5c5b1', bronze='#334949'
   b.box(14.74,y+h/2-1.6,135.48,22.42,h+3.2,15.54,white)
   for(const [v,w,H,c] of [[h-.46,.48,.19,'#b9b3a7'],[h-.28,.65,.18,trim],[h-.08,.26,.16,white]])
     b.box(14.74,y+v,135.48,22.42+w,H,15.54+w,c)
