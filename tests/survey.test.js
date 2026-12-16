@@ -1,7 +1,7 @@
 import { hallScreen } from "../src/campus"
 import { steeleLink, watsonFace, watsonObstacle } from "../src/watson"
 import { canopyBarrier } from "../src/noyesNorth"
-import { streetFace, streetGardens } from '../src/wilsonLabs'
+import { streetBarrier, streetFace, streetGardens } from '../src/wilsonLabs'
 import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
 import { broadSite, broadBarrier } from '../src/broadCafe'
@@ -373,4 +373,15 @@ test('Steele north windows resume on both sides of the Watson walk and on the se
       expect(Math.max(...centers)).toBeGreaterThan(right)
     }
   }
+})
+
+test('Alles seating stays under the two pergolas with the central walk open',()=>{
+  for(const z of [31,53]){
+    for(const x of [-207.25,-203.75,-200.25,-196.75]){
+      expect(streetBarrier(x,z,0,.22)).toBe(true)
+      expect(streetBarrier(x,z,2,.22)).toBe(false)
+    }
+  }
+  for(let x=-211;x<=-184;x++)
+    for(const z of [37,42,47])expect(streetBarrier(x,z,0,.52)).toBe(false)
 })

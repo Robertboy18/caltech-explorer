@@ -1,3 +1,4 @@
+import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
 import { SphereGeometry, ConeGeometry } from 'three'
 import { arch } from './labCourt'
@@ -314,7 +315,12 @@ const walls=[
   [-212,33,.4,10,1.11],[-212,50.95,.4,10.1,1.11],
   [-221,-211.74,7,.4,1.18],
 ]
+// Two four-seat sets fit between each pair of Alles pergola posts.
+const allesRows=[31,53], allesTables=[-207.25,-203.75,-200.25,-196.75]
 export function streetBarrier(x,z,h,pad){
+  if(h<.92 && x> -210 && x< -194 && allesRows.some(row=>Math.abs(row-z)<1.27+pad))
+    for(const a of allesTables)for(const row of allesRows)
+      if(Math.hypot(x-a,z-row)<1.24+pad)return true
   if(x>97 && x<101 && z> -79.5 && z< -71.3)
     return (h>4 && h<5.57) || (h>7.3 && h<8)
   if(x>=32 || x<=-226 || h>2.4 || (z<26 && Math.abs(z+211.74)>1))return false
@@ -394,7 +400,10 @@ export function streetGardens(b,g){
   hedge(b,g,-223,164,0,15,1.04)
   hedge(b,g,-220.6,136,0,24,.8)
   hedge(b,g,-224,-212.4,6,0,1.63)
-  for(const z of [31,53]){
+  const y=g(-212,42)
+  b.tread(-197.56,y+.29,42,28.86,.91,27.72,'#dcbd99')
+  for(const z of allesRows){
+    for(const x of allesTables)table(b,x,y+.29+.91/2,z,4,false,true)
     for(const x of [-209,-202,-195])b.box(x,3.64,z,.25,3.54,.25,white)
     for(let x=-209;x<=-195;x+=.57)b.box(x,5.42,z,.15,.17,4.34,'#675041')
     for(const s of sides)b.box(-202,5.27,z+s*1.71,14.6,.19,.16,iron)
@@ -408,17 +417,11 @@ export function streetGardens(b,g){
     b.box(-212,y+1.45,z,.64,1.77,3.91,white)
     for(let j=0;j<35;j++)b.box(-212,y+1.56,42+s*(7+j*.19),.05,1.51,.04,iron)
     for(const v of [1.2,2.26])b.box(-212,y+v,42+s*10.3,.062,.061,6.75,iron)
-    for(let x=-208;x<=-190;x+=6){
-      b.cyl(x,2.54,z,.57,.93,'#b66743')
-      hedge(b,()=>2.96,x,z,0,0,1.13)
-    }
     hedge(b,g,61,-71.3+s*7,0,s*10,1.31)
     b.box(61,g(61,-71)+.25,-71.3+s*12,1.43,.53,11,'#cfc7ba')
     hedge(b,g,88,-75+s*10,0,s*8,1.17)
     hedge(b,g,68.7+s*6,-.3,s*15,0,.86)
   }
-  const y=g(-212,42)
-  b.tread(-197.56,y+.29,42,28.86,.91,27.72,'#dcbd99')
   for(const [x,z,w] of [[-212,42,5.94],[-212.72,119,3],[-212.2,64.5,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
     const mudd=x===-222
     const a=mudd?g(x-1.8,z):g(x,z)
