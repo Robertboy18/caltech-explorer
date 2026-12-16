@@ -460,7 +460,9 @@ export function details(scene, b, ground, data, deck) {
     0.62,
   )
   sign(262, -335.72, 4.5, 19, 'AWS CENTER FOR QUANTUM COMPUTING')
-  sign(69, 78.44, 4.3, 21, 'GATES–THOMAS LABORATORY')
+  sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
+  sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
+  sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)
   for (let [x, z] of [
     [150,-283],[156,-283],[165,-283],
     [150,-290],[156,-290],[165,-290],

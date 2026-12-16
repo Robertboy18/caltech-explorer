@@ -118,6 +118,8 @@ for (const c of [
   finishes.set(c, 4)
 // Dark solar-control glazing on Caltech Hall.
 finishes.set('#182c50',5)
+finishes.set('#333842',5)
+finishes.set('#494b4e',5)
 finishes.set('#794837',6)
 export const reflects = (color) => finishes.get(color) || 0
 let panorama

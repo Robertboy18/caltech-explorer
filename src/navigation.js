@@ -1,3 +1,4 @@
+import { inFlightBridge } from './oliveLabs'
 import { streetBarrier } from './wilsonLabs'
 import { churchBarrier } from './chemistry'
 import { northWalkBarrier } from './chen'
@@ -30,6 +31,7 @@ import { tennisBarrier } from './tennis'
 export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
   const height = y === undefined ? 0 : y - ground(x, z)
   return (
+    inFlightBridge(x,z,y) ||
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||

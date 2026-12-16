@@ -1,0 +1,172 @@
+import { hedge } from './walkDetails'
+
+const cream='#ede5da', trim='#d6c9b7', steel='#29272a', silver='#cbcaca'
+const sides=[-1,1]
+
+// Bay dimensions and reveals are visual estimates from the Olive Walk views.
+// u increases to the right when looking straight at each wall.
+export function oliveLabFace(o,i,L,plane,box){
+  const {code,h}=o
+  if(!['044','045','050','041','046'].includes(code))return false
+  if(code==='041' && (i===0||i===5))return false
+  plane(0,-4,L,h+4,0,cream)
+  box(L/2,h,L,.13,.015,.16,cream)
+
+  function light(u,v,w,H,n=4,k=5,frame=steel,d=.045){
+    box(u,v,w+.14,H+.14,d,.08,frame)
+    plane(u-w/2,v-H/2,w,H,d+.044,Math.floor(u+v)%3?'#333842':'#494b4e')
+    for(let j=1;j<n;j++){
+      const a=j*2===n?.056:.025
+      plane(u-w/2+j*w/n-a/2,v-H/2,a,H,d+.05,frame)
+    }
+    for(let j=1;j<k;j++)plane(u-w/2,v-H/2+j*H/k-.018,w,.036,d+.051,frame)
+    box(u,v-H/2-.09,w+.23,.09,d+.035,.18,trim)
+  }
+  function portal(u,floor,w){
+    box(u,floor+1.36,w+.65,2.78,.09,.21,trim)
+    box(u,floor+2.79,w+.78,.15,.17,.36,cream)
+    box(u,floor+1.32,w,2.64,.2,.07,'#302322')
+    for(const s of sides){
+      const x=u+s*(w/2+.67)
+      light(u+s*w/4,floor+1.92,w*.41,1.18,3,3,steel,.24)
+      box(u+s*w/4,floor+.6,w*.39,.84,.25,.07,'#46312b')
+      box(u+s*.09,floor+1.12,.043,.32,.32,.06,'#c19957')
+      box(x,floor+2,.09,.76,.12,.23,steel)
+      box(x,floor+2.12,.22,.41,.26,.21,'#bb9455')
+      for(const t of sides)box(x,floor+2.12+t*.23,.27,.06,.26,.27,steel)
+    }
+  }
+
+  if(code==='041'){
+    // Recessed buff strips in groups, keeping the photographed east and north elevations.
+    const groups=Math.round(L/15)
+    for(let g=0;g<groups;g++){
+      const pitch=(L/groups-2)/6
+      for(let j=0;j<6;j++){
+        const u=(g+.5)*L/groups+(j-2.5)*pitch
+        box(u,5.49,pitch-.38,11,.045,.08,'#c4ac97')
+        for(const v of [1.56,5.31,9.06])light(u,v,pitch-.63,1.52,2,1,steel,.1)
+        for(const s of sides)box(u+s*(pitch/2-.09),5.5,.18,11,.25,.55,cream)
+      }
+    }
+  }else if(code==='050'){
+    const count=Math.round(L/6),pitch=L/Math.max(1,count)
+    for(let j=0;j<count;j++){
+      const u=pitch*(j+.5),entry=!i&&j===count-1
+      for(const s of sides){
+        const x=u+s*1.03
+        box(x,5.55,1.47,10.63,.05,.08,'#c7bfb6')
+        for(const v of [1.65,5.36,9.04]){
+          if(entry&&v<2)continue
+          light(x,v,1.29,1.52,1,2,silver,.11)
+        }
+        if(entry)box(u+s*2.38,6.11,1.02,12.4,.33,.78,cream)
+      }
+      if(entry){
+        box(u,11.13,3.86,1.4,.19,.45,cream)
+        box(u,3.92,3.79,.95,.18,.43,cream)
+        light(u,2.08,3.57,2.72,4,1,silver,.12)
+        box(u,2.89,3.6,.059,.24,.07,silver)
+        for(const s of sides)box(u+s*.11,1.78,.04,.47,.27,.08,silver)
+      }
+    }
+  }else if(code==='044'){
+    const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
+    for(let j=0;j<count;j++){
+      const u=pitch*(j+.5),door=!i&&(j===5||j===12)
+      if(door)portal(u,j===5?.78:.18,j===5?2.22:1.64)
+      else{
+        box(u,.92,pitch,2,.036,.085,'#e2d6c6')
+        box(u,1.87,pitch,.12,.11,.25,cream)
+        light(u,.67,1.19,.56,6,1,steel,.09)
+        light(u,2.96,1.19,1.97,4,5,steel,.09)
+      }
+      for(const v of [6.32,9.72])light(u,v,1.19,1.86)
+    }
+  }else if(code==='045'&&i===1){
+    // Solid stair core and offset service entrance on the pond side.
+    for(const v of [5.61,9.39])light(4.96,v,2.91,1.66,6,4)
+    portal(5.68,.48,1.18)
+    for(let j=0;j<5;j++){
+      const u=8.21+j*1.45
+      for(const v of [5.61,9.39])light(u,v,.76,1.62,2,4)
+      if(j<3)light(u,2.27,.76,2.68,2,5)
+    }
+    box(9.7,.85,5.6,.12,.1,.26,trim)
+    portal(13.63,0,1.49)
+  }else if(code==='045' && (i===0||L>12)){
+    const count=i?Math.round(L/5.85):11
+    for(let j=0;j<count;j++){
+      const u=(j+.5)*L/count
+      light(u,9.68,1.46,1.69)
+      light(u,5.92,2.76,2.45,6,5)
+      if(!i&&j===5)portal(u,0,1.95)
+      else{
+        light(u,1.83,2.76,2.29,6,5)
+        for(const s of sides){
+          box(u+s*.72,3.82,1.43,1.54,.06,.12,'#968e85')
+          box(u+s*.72,3.82,1.28,1.38,.13,.06,'#e1ded6')
+          box(u+s*.72,3.82,1.13,1.21,.17,.04,'#cccac5')
+        }
+      }
+    }
+  }else{
+    const count=Math.floor(L/2.95)
+    for(let j=0;j<count;j++)
+      for(let v=2.05;v<h-1;v+=3.85)light((j+.5)*L/count,v,1.12,1.91)
+  }
+  return true
+}
+
+// Keep the drive open below the two-storey screen.
+const bridge={left:101.46,right:112.45,front:109.46,back:113.5,bottom:2.24,top:9.32}
+export function inFlightBridge(x,z,y){
+  return y!==undefined && x>bridge.left && x<bridge.right && z>bridge.front && z<bridge.back &&
+    y>bridge.bottom-1.6 && y<bridge.top
+}
+
+function screen(b){
+  const {left,right,front,back,bottom,top}=bridge
+  const x=(left+right)/2,y=(bottom+top)/2,w=right-left,h=top-bottom
+  b.box(x,y,(front+back)/2,w,h,back-front-.24,'#474342')
+  for(const s of sides){
+    b.box(x,y+s*(h-.18)/2,(front+back)/2,w,.18,back-front+.13,cream)
+    const z=s===1?back:front
+    for(let i=0;i<=30;i++)b.box(left+i*w/30,y,z,.055,h,.12,trim)
+    for(let j=0;j<=19;j++){
+      b.box(x,bottom+h*j/19,z,w,.053,.12,trim)
+      if(j===19)break
+      for(let i=0;i<30;i++)
+        b.box(left+(i+.5)*w/30,bottom+(j+.5)*h/19,z,.477,.045,.098,cream,0,
+          (i+j)%2?Math.PI/4:-Math.PI/4)
+    }
+  }
+}
+
+export function oliveEntries(b,g){
+  screen(b)
+  b.steps.flight(36.65,115.82,0,1,5.59,1.7,true)
+  for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
+    const y=g(x,z)
+    for(let j=0;j<5;j++){
+      const depth=2.7-.39*j
+      b.tread(x,y-.24+j*.15,z+s*depth/2,s===1?4.6:6.4-j*.44,.81,depth,'#c9c4bc')
+    }
+    if(s===1)for(const side of sides)b.box(x+side*2.43,y+.39,z+1.35,.26,1.31,2.7,cream)
+  }
+  b.steps.flight(57.11,75.85,0,1,2.7,4.99,true)
+  const y=g(69.45,109.27)
+  b.tread(36.65,y+.09,114.99,1.67,.78,1.78,'#bcbab5')
+  for(let j=0;j<4;j++)b.tread(35.65-j*.34,y+.03-j*.14,114.99,.35,.61,1.78,trim)
+  for(let j=0;j<18;j++){
+    const z=115.98+j*.31,v=y+.46-j*.038
+    b.tread(36.65,v-.36,z,1.67,.72,.32,'#bcbab5')
+    if(j%4===0)for(const x of [35.85,37.41])b.box(x,v+.47,z,.046,.94,.046,silver)
+  }
+  for(const x of [35.85,37.41])for(const v of [.52,.94])
+    b.box(x,y+v+.14,118.62,.054,.054,5.6,silver,0,0,.122)
+  b.box(92,g(92,20.22),20.22,17,.78,1.23,cream)
+  b.box(100.97,g(101,19),19.43,1.06,.78,2.8,cream)
+  hedge(b,g,100.97,18.44,0,1.78,1.44)
+  hedge(b,g,84,20.22,16,0,1.44)
+}

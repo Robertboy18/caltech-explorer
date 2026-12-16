@@ -67,6 +67,20 @@ function ginsburg(b,o){
   curtain(5.73,175.23,10.06,-Math.PI/2,10,5)
   curtain(5.73,185.26,14.27,-.031,10,4)
   curtain(20,185.7,11.87,.027,8,0)
+  // Carry the California glass, transoms and floor bands round the returns.
+  for(const i of [0,1,2,3,11,12,13,14]){
+    const [x,z]=o.p[i], [X,Z]=o.p[(i+1)%o.p.length]
+    const L=Math.hypot(X-x,Z-z)
+    curtain(x,z,L,Math.atan2(z-Z,X-x),Math.max(1,Math.round(L/1.48)),0)
+  }
+  for(const i of [4,6,7]){
+    const [x,z]=o.p[i], [X,Z]=o.p[i+1]
+    const n=Math.round(Math.hypot(X-x,Z-z)/1.65)
+    for(let j=0;j<n;j++){
+      const t=(j+.5)/n
+      b.box(x+(X-x)*t-(i===7?.05:0),y+2.23,z+(Z-z)*t-(i===4?.33:.02),Math.hypot(X-x,Z-z)/n-.07,4.3,.22,'#28424b',Math.atan2(z-Z,X-x))
+    }
+  }
 }
 
 export function steppedLabs(b,o){
@@ -89,7 +103,14 @@ export function streetFace(b,o,i,L,plane,box,pos){
     if(i===2)plane(0,-4,L,h+4,0,'#dce0e1')
     return true
   }
-  if(code==='036' && i>=4 && i<=10)return true
+  if(code==='036'){
+    if(i===11){
+      box(m,3.58,6.48,.17,1.24,2.55,metal)
+      window(m,1.68,3.67,3.3,4,1,.21)
+    }
+    if(i<4||i>10)plane(0,-4,L,4,0,limestone)
+    return true
+  }
   function wall(c=white){plane(0,-4,L,h+4,0,c)}
   function window(u,v,w,H,n=2,k=2,d=.06){
     box(u,v,w+.14,H+.14,d,.1,iron)
@@ -299,7 +320,7 @@ export function streetGardens(b,g){
     if(Math.abs(z-42)>2)agave(-233+(i*3.17)%14,z,.36+.15*Math.cos(i))
     agave(-232+(i*4.26)%13,-210.8-(i*3.09)%16,.33+.12*Math.sin(i))
   }
-  for(let i=0;i<14;i++)agave(-223.1,164+i*1.22,1.24,.69)
+  for(let i=0;i<13;i++)agave(-223.1,164+i*1.22,1.24,.69)
   for(const [x,z,w,d,H] of walls){
     const y=g(x,z)
     b.box(x,y+H/2-.52,z,w,H+1.04,d,white)
@@ -356,7 +377,12 @@ export function streetGardens(b,g){
   const y=g(-212,42)
   b.tread(-197.56,y+.29,42,28.86,.91,27.72,'#dcbd99')
   for(const [x,z,w] of [[-212,42,5.94],[-212.72,119,3],[-212.2,64.5,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
-    const a=g(x,z)
+    const mudd=x===-222
+    const a=mudd?g(x-1.8,z):g(x,z)
+    if(mudd){
+      b.steps.flight(x-1.8,z,1,0,1.8,w-.19,true)
+      b.tread(x+1.18,g(x,z)-.185,z,2.36,.38,w,white)
+    }
     for(let j=0;j<5;j++)b.tread(x-.18-j*.36,a+.14-j*.15,z,.37,1.21,w,'#b77d61')
     for(const s of sides){
       for(const j of [0,4])b.box(x-.18-j*.36,a+1.18-j*.15,z+s*(w/2-.16),.06,.98,.06,iron)

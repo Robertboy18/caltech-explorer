@@ -27,8 +27,10 @@ export function connector(b, o) {
   const { x, z, length, depth, clearance, bays } = mudd
   const stone = '#cbb595', trim = '#e3c89f'
   const box = (u, h, v, l, H, w, c) => b.box(x+u,o.base+h,z+v,l,H,w,c)
-  box(0, (o.h - 4) / 2, 3.44, length, o.h + 4, 3.26, stone)
-  box(0, (clearance + o.h) / 2, 0, length, o.h - clearance, depth, stone)
+  // The footprint mesh already caps the link. Stop both infill solids below it.
+  const cap=o.h-.12
+  box(0, (cap - 4) / 2, 3.44, length, cap + 4, 3.26, stone)
+  box(0, (clearance + cap) / 2, 0, length, cap - clearance, depth, stone)
   for (const side of [-1, 1]) {
     const end = (side * length) / 2
     for (const level of [clearance + 0.19, o.h - 0.11])

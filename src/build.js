@@ -1,3 +1,4 @@
+import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerWest, churchFront } from './chemistry'
 import { mooreCourt, mooreWall } from './moore'
@@ -362,9 +363,10 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
       if (ring===outline && streetFace(b,o,i,len,plane,box,pos)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
-      if (o.code === '029' && ring === p && [0,1,2,10,11].includes(i))
+      if (o.code === '029' && ring === p && [0,1,2,8,9,10,11].includes(i))
         return churchFront(b,o,i,len,plane,box,pos)
       if (o.code === '072' && ring === p) return noyes(b,o,i,len,plane,box,pos,ground)
       if (o.code === '020' && ring === p && i>=24) return schlingerWest(o,i,len,plane,box,pos,ground)
@@ -997,6 +999,7 @@ export function build(scene, data, terrain, points, wet) {
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)
   streetGardens(decor,ground)
+  oliveEntries(decor,ground)
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)

@@ -19,7 +19,7 @@ const walls=[
 export const roadWalks=[
   [140.2,177,8.6,12],[152.2,178,4.5,11],[-193,181.5,4,9],
   [-240,-295.8,21,8.6],[204,-195.6,9,3.2],[210,-193,8.5,3.8],
-  [-213,-278,34,8],
+  [-213,-278,34,8],[-231,180.53,12,3.3],
 ]
 export function frontageBarrier(x,z,h,pad){
   // Keep the raised terrace accessible from the two lateral flights.

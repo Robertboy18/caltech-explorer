@@ -1,3 +1,5 @@
+import { streetGardens } from '../src/wilsonLabs'
+import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
 import { broadSite, broadBarrier } from '../src/broadCafe'
 import { libraryRail } from '../src/libraryWalk'
@@ -270,4 +272,31 @@ test('low service structures leave the covered bay accessible', () => {
   expect(yard.every(o => o.h < 3.5)).toBe(true)
   expect(occupied(yard,129,-159)).toBeFalsy()
   expect(occupied(yard,129,-165)).toBeTruthy()
+})
+
+test('Firestone screen clears the drive and both lab stoops rise from Olive Walk',()=>{
+  const steps=stepIndex()
+  oliveEntries({steps,box(){},shape(){},tread:(...args)=>steps.add(...args)},ground)
+  const road=ground(107,111)
+  expect(inFlightBridge(107,111)).toBe(false)
+  expect(inFlightBridge(107,111,road+1)).toBe(false)
+  expect(inFlightBridge(107,111,road+6)).toBe(true)
+  expect(inFlightBridge(107,111,road+14)).toBe(false)
+  for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
+    const y=ground(x,z)
+    expect(steps.height(x,z+s,y)-y).toBeCloseTo(.765)
+    expect(steps.height(x,z+s*2.6,y)-y).toBeCloseTo(.165)
+    expect(steps.blocked(x,z+s,.5)).toBe(false)
+  }
+})
+
+test('Wilson approach rises to the South Mudd landing without a drop at the top',()=>{
+  const steps=stepIndex(), z=182.18
+  streetGardens({steps,box(){},shape(){},cyl(){},tread:(...a)=>steps.add(...a)},ground)
+  const surface=x=>steps.height(x,z,ground(x,z))
+  const foot=surface(-223.85)
+  expect(surface(-221.8)-foot).toBeCloseTo(.75,1)
+  for(let j=0;j<5;j++)expect(surface(-223.62+j*.36)-foot).toBeCloseTo(.15*(j+1),1)
+  expect(surface(-222.18)).toBeCloseTo(surface(-221.8),1)
+  expect(steps.blocked(-223,z,.52)).toBe(false)
 })

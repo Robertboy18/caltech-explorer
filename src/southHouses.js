@@ -182,6 +182,19 @@ function breezeway(b, o) {
       if (i % 2 === 0) windowBay(b, x + pitch / 2, y + 6.6, z, s)
     }
   }
+  // A single ridge covers both faces of the Student Activities Center arcade.
+  // The wall caps reach 8 m, above the footprint deck at the eaves.
+  const ridge=(front+back)/2
+  for(const edge of [front-.52,back+.52]){
+    const run=Math.abs(ridge-edge)
+    b.box((west+east)/2,y+8.53,(ridge+edge)/2,east-west+.34,.17,
+      Math.hypot(run,.96),tile,0,0,Math.sign(edge-ridge)*Math.atan2(.96,run))
+  }
+  b.box((west+east)/2,y+9.08,ridge,east-west+.42,.17,.31,tile)
+  for(const x of [west,east]){
+    const point=(z,h)=>[x,y+h,z]
+    b.quad(point(front,7.8),point(back,7.8),point(ridge,9),point(ridge,9),tile)
+  }
   // Barrel vaults run from the front arches through to the garden.
   for (let i = 0; i < 8; i++) {
     const x = west + (i + .5) * pitch
@@ -260,7 +273,7 @@ export function southFront(b, o, x, z, X, Z) {
   }
   const len = Math.abs(X - x), mid = (x + X) / 2
   if (len > 25 && z > 110) return true
-  if (len > 25) breezeway(b, o)
+  if (len > 25) { breezeway(b, o); return true }
   else if (Math.abs(mid - house.center) < 1) portal(b, o, house)
   else {
     const wall = len > 12 ? z + 2.7 : z

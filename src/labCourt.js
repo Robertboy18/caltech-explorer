@@ -121,13 +121,15 @@ function entrance(o,u,pos,ground,box,plane){
 export function labSides(o,i,len,plane,box,pos,ground){
   if(o.code==='037')return lindeHall(o,i,len,plane,box,pos,ground)
   const arms=o.code==='025'
-  if(!arms && o.code!=='024')return false
+  const kerckhoff=o.code==='027'
+  if(!arms && !kerckhoff && o.code!=='024')return false
   // Keep the eastern exit of the Arms gallery open.
   const end=arms && i===11 ? len-depth : len
   plane(0,ceiling,len,o.h-ceiling,0,stucco)
-  plane(0,-4,end,ceiling+4,0,stucco)
+  const start=kerckhoff&&i===2 ? depth : 0
+  plane(start,-4,end-start,ceiling+4,0,stucco)
   const {window,upper}=mallBays(len,plane,box)
-  if(!arms && i===0){
+  if(o.code==='024' && i===0){
     // Preserve the photographed triple lights beneath the observatory.
     const m=len/2
     for(let j=-1;j<=1;j++)window(m+j*1.38,2.9,1.15,4.4,0)
@@ -146,7 +148,7 @@ export function labSides(o,i,len,plane,box,pos,ground){
   for(let j=0;j<n;j++){
     const u=(j+.5)*pitch
     upper(u,pitch>3 && (j<3 || j>=n-3))
-    if(u<end-.83 && Math.abs(u-door)>1.85)window(u,.81,1.25,1.93,0)
+    if(u>start+.83 && u<end-.83 && Math.abs(u-door)>1.85)window(u,.81,1.25,1.93,0)
   }
   return true
 }
@@ -306,11 +308,14 @@ export function cornerFront(b,o,i,len,h,plane,box){
   plane(0,4.2,len,h-4.2,0,stucco)
   const start=i===0?depth:0, end=i===11?len-width:len
   if(side===1) plane(start,-4,end-start,8.2,0,stucco)
-  for(let v=2;v<h-1;v+=4)
-    for(let u=1.7;u<len-.9;u+=3.4){
-      if(v<4.2 && (side<0 || u<start+.85 || u>end-.85)) continue
-      box(u,v,1.55,2,0,.13,'#405253')
-      box(u,v-1,1.75,.14,0,.35,sandstone)
-    }
+  const {upper,window}=mallBays(len,plane,box)
+  const n=Math.round(len/4.1)
+  for(let j=0;j<n;j++){
+    const u=(j+.5)*len/n
+    // No lights behind the South Mudd bridge.
+    if(o.code==='023' && i===11 && u>1 && u<13.7)continue
+    upper(u,len/n>3 && (j<2||j>=n-2))
+    if(side===1 && u>=start+.85 && u<=end-.85)window(u,.81,1.25,1.93,0)
+  }
   return true
 }

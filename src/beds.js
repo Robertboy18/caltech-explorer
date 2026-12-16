@@ -271,6 +271,7 @@ export function borders(b, ground, data) {
 }
 
 function entrance(x,z) {
+  if(x>-231 && x<-219 && Math.abs(z-182.18)<2.08)return true
   if(x>-166 && x<-129 && z>-249 && z<-222) return true
   if(x>274 && x<284 && Math.abs(z-63.2)<1.6) return true
   if(x>53 && x<74 && z>23 && z<56) return true

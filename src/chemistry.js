@@ -115,14 +115,16 @@ export function churchFront(b,o,i,len,plane,box,pos){
   if(i!==0){
     if(len<5)return
     const n=Math.round(len/3.4)
-    for(let j=0;j<n;j++)for(let k=0;k<(i===2?2:3);k++){
+    for(let j=0;j<n;j++)for(let k=0;k<3;k++){
       const x=(j+.5)*len/n,y=1.16+k*3.96
+      // Omit bays concealed by the attached Alles wing.
+      if(i===8 && x>28 && x<45)continue
       plane(x-.6,y,1.2,2.14,.04,glass)
       box(x,y+1.07,.055,2.14,.08,.1,frame)
       box(x,y+1.91,1.2,.37,.085,.1,frame)
       box(x,y+2.17,1.36,.08,.11,.22,wall)
     }
-    box(u,i===2?8.99:9.23,len,.1,.07,.14,stone)
+    box(u,8.99,len,.1,.07,.14,stone)
     return
   }
   for(const y of [7.93,9.22])box(u,y,len,.12,.1,.23,stone)

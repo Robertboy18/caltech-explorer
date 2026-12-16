@@ -165,6 +165,11 @@ export function terrainSampler({ relief, near }, data) {
       const w = T.MathUtils.smoothstep(Math.min(x+151,-131-x,z-223,240-z),0,5)
       h = blend(h, -.57 - .6*T.MathUtils.clamp((x+142.6)/2,0,1),w)
     }
+    // South Mudd. Lower the approach, keeping the top tread at the colonnade.
+    if(x>-231 && x<-217 && Math.abs(z-182.18)<5){
+      const apron=-.83+.75*T.MathUtils.clamp((x+223.8)/1.8,0,1)
+      h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
+    }
     h = fieldGrade(x,z,h)
     h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
@@ -196,6 +201,8 @@ export function groundMesh(ground) {
   // Resolve the vertical garage edges without smoothing over the stairwell.
   for (const x of [-80.1,-80,-79,-78,-77,-76,-75,-74,-73.9,-58.92])
     if (!xs.includes(x)) xs.push(x)
+  for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
+  for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
   xs.push(-142.6,-140.6)
   zs.push(-320.1,-35.85,-35.75,-32.6,-32.5,401.9,405.1)
   xs.push(-58.1)
