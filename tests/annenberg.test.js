@@ -16,7 +16,20 @@ test('Annenberg corner infill and soffits clear the continuous roof deck', () =>
   stairTower(batch, batch, () => base)
   for (const east of [true, false])
     for (const north of [true, false])
-      expect(caps.some(([x,z]) => (x > 133) === east && (z < -230) === north)).toBe(true)
+      expect(caps.some(([x,z]) => (x > 133) === east && (z < -230) === north)).toBe(east || north)
   for (const [x,z,top] of caps)
     expect(top, `roof clearance at ${x}, ${z}`).toBeLessThan(roof - .05)
+})
+
+test('the upper west wall stays flush above the foot of the stairs', () => {
+  const projections = []
+  const batch = {
+    quad() {},
+    box(x, y, z, w, h, d) {
+      if (x < 108.6 && z >= -221.88 && z <= -219.56 && y + h / 2 > 3.5)
+        projections.push([x, y, z])
+    },
+  }
+  stairTower(batch, batch, () => 0)
+  expect(projections).toEqual([])
 })

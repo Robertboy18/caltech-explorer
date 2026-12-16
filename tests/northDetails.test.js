@@ -22,6 +22,9 @@ test('the Del Mar carport has open stalls, solid piers and an upper story',()=>{
 })
 
 test('Chen seating leaves a route around the bend',()=>{
+  expect(northWalkBarrier(-166.2,-323.4,2,.22)).toBe(true)
+  for(let i=0;i<=50;i++)
+    expect(northWalkBarrier(-162.24-4.85*i/50,-337.11-5.57*i/50,0,.52)).toBe(false)
   expect(northWalkBarrier(-144.6,-330.95,2,.22)).toBe(true)
   for(let i=0;i<=100;i++){
     const x=-136.91-25.33*i/100,z=-323.32-13.79*i/100

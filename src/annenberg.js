@@ -119,17 +119,13 @@ function stairSide(b,glass,s,ground) {
     for(const dz of [-.94,.94])
       box(width-.08,Y/2+base/2,door+dz,.15,Y-base+.55,.15,steel)
   }
-  // Cantilever above the foot of each run, shallower on the west.
-  const depth=dir>0?4.4:2.3
-  box(outer/2,base+3.72,start+dir*depth/2,outer,.26,depth,beam)
-  box(outer/2,roof-.15,start+dir*depth/2,outer,.1,depth,steel)
+  // Only the east stair has a projecting bay above its first treads.
+  if (dir < 0) return
+  const depth=4.4
+  box(outer/2,base+3.72,start+depth/2,outer,.26,depth,beam)
+  box(outer/2,roof-.15,start+depth/2,outer,.1,depth,steel)
   for(const dz of [0,depth])
-    if(dir>0) box(outer-.08,base+5.52,start+dir*dz,.16,11.86,.16,steel)
-    else box(outer-.08,base+7.58,start+dir*dz,.16,7.74,.16,steel)
-  if(dir<0){
-    curtain(b,glass,base,face-outer,start,outer,0,2,true)
-    curtain(b,glass,base,face-outer,start-depth,0,depth,2,true)
-  }
+    box(outer-.08,base+5.52,start+dz,.16,11.86,.16,steel)
 }
 
 export function stairTower(b,glass,ground) {

@@ -779,7 +779,7 @@ export function northWalk(b, glass, y) {
     b.box(start + span / 2, y + h, turnZ, span, 0.05, 0.075, cap)
 }
 export function northWalkBarrier(x, z, h, pad) {
-  if(x> -153 && x< -115 && z> -340 && z< -321 &&
+  if(x> -169 && x< -115 && z> -342 && z< -321 &&
     gardenSeats.some(([a,c,n])=>h<(n===4?2.65:.94) && Math.hypot(x-a,z-c)<1.17+pad))return true
   if (x < -172 || x > -128 || z < -342 || z > -306 || h > railHeight)
     return false

@@ -182,6 +182,7 @@ test('Annenberg southwest porch is open below the upper floors and south steps l
   const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
   for(let z=-212;z>=-218.6;z-=.1) expect(blocked(111.3,z)).toBe(false)
   expect(at(111.3,-218,walk(111.3,-218)+5)?.code).toBe('016')
+  expect(at(106.1,-220,walk(106.1,-220)+5)).toBeUndefined()
   expect(blocked(111.3,-220)).toBe(true)
   const stair=steps.landings.find(f=>Math.abs(f.x-134.3)<.01 && Math.abs(f.z+208.15)<.1)
   expect(stair?.dx).toBeCloseTo(0)
