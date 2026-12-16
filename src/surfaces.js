@@ -18,14 +18,14 @@ export function surfaces(c, data, atlas = false) {
     'City Green Space': '#709554',
     'Lawn areas': '#83a755',
     Road: '#74777a',
-    Driveway: '#a4998d',
+    Driveway: atlas ? '#a4998d' : '#e1d1bb',
     Path: '#e1d1bb',
     'Tennis Court': '#538477',
     'Athletic Field': '#76a34e',
     water: '#378b99',
   }
   c.save()
-  c.fillStyle = atlas ? '#e9e4d5' : '#cfbfa6'
+  c.fillStyle = atlas ? '#e9e4d5' : colors.Path
   c.fillRect(-239, -361, 532, 552)
   c.fillRect(-237, 217, 250, 345)
   for (const [kind, ...rings] of data.surfaces) {
@@ -57,7 +57,6 @@ export function surfaces(c, data, atlas = false) {
   if(!atlas){
     c.fillStyle='#95765c'
     c.fillRect(-233,-230,15.7,19.92)
-    c.fillRect(-233,113,8.7,13)
     c.fillStyle='#e1d1bb'
     c.fillRect(-234,118.1,20,2.2)
     c.fillRect(-226,-228,1.9,17.94)
@@ -87,7 +86,7 @@ export function surfaces(c, data, atlas = false) {
     }
   }
   // Exterior paving under the roofed drive, café terrace and west CSS approach.
-  c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(-182, -125, 10.2, 52)
   c.fillRect(-196, -129, 27, 9)
   c.fillRect(128, -34, 7, 18)
@@ -135,7 +134,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(66, -283, 14, 15)
   c.fillStyle = '#81a251'
   c.fillRect(38, -306, 12, 15.5)
-  c.fillStyle = atlas ? '#fff9e9' : '#d4c9b8'
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(133.05,-218,2.5,10)
   c.fillRect(135.5,-214.8,10,1.65)
   c.fillRect(152.5, -248.5, 8, 7.2)
@@ -165,7 +164,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(204, 111, 26, 22)
   c.fillStyle = atlas ? '#fff9e9' : '#b88669'
   for (const x of [199.14, 235.1]) c.fillRect(x - 2.3, 94, 4.6, 15)
-  c.fillStyle = atlas ? '#fff9e9' : '#d6bda3'
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(178, 105, 78, 4)
   c.fillRect(178.13,104.12,16.62,1)
   c.fillRect(239.37,104.12,16.81,1)
@@ -176,9 +175,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(160, 105.34, 18.4, 3.05)
   c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
-  c.fillStyle = '#917552'
-  c.fillRect(57.1, -277.6, 7.7, 5.05)
-  c.fillRect(81, -276.2, 10, 5.2)
+  // Bechtel forecourt, including both former planting strips.
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(57.05,-278,26.2,11.7)
+  c.fillRect(81,-276.4,10.2,5.6)
   c.fillStyle=colors['Planting beds']
   c.fillRect(114.9,-33.3,12.25,10.7)
   c.fillStyle=atlas?'#fff9e9':colors.Path
@@ -197,7 +197,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(274,62.2,8,2)
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-165,-248,35,25)
-  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-166.8,-237,36.8,14)
   c.fillRect(-166.8,-250,3.2,31)
   c.fillRect(-166.9,-239,39,3.3)
@@ -230,7 +230,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-185.6,-335,2,28.7)
   c.fillRect(-184,-308.2,51,1.9)
   c.fillRect(-169,-319.7,9,12)
-  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   for(const [x,z] of gardenSeats){
     c.beginPath()
     c.arc(x,z,1.59,0,2*Math.PI)
@@ -239,7 +239,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-170.2,-327.5,8.2,7.9)
   if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
   c.fillRect(-218,-278,6,7)
-  c.fillStyle=atlas?'#fff9e9':'#eeeae1'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(53.3,-282.2,3.8,15.7)
   c.fillRect(52.8,-278.5,4.25,12)
   c.fillRect(52.8,-272.6,4.88,6.1)
@@ -263,7 +263,7 @@ export function surfaces(c, data, atlas = false) {
   c.fill()
   c.fillStyle=colors['Raised planters']
   c.fillRect(-223.7,157.18,4,4.4)
-  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   for(const rect of roadWalks)c.fillRect(...rect)
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)
@@ -289,7 +289,7 @@ export function surfaces(c, data, atlas = false) {
     c.fill()
     c.restore()
   }
-  c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-223.6,-113,8.1,5.7)
   c.fillStyle=colors['Lawn areas']
   for(const x of [-214,-175]) c.fillRect(x-1.7,-269.8,3.4,3.6)
@@ -298,7 +298,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=colors['Lawn areas']
   c.fillRect(53,24,20,31)
   c.save()
-  c.strokeStyle=atlas?'#fff9e9':'#d4c9b8'
+  c.strokeStyle=atlas?'#fff9e9':colors.Path
   c.lineWidth=2.8
   c.lineJoin='round'
   c.beginPath()
@@ -322,6 +322,39 @@ export function surfaces(c, data, atlas = false) {
     c.lineTo(233.6,b)
     c.lineTo(233.6,a)
     c.fill()
+  }
+  // Fill the two dead ends beside Braun, leaving the through path open.
+  function fillRing(points) {
+    c.beginPath()
+    for (const [x,z] of points) c.lineTo(x,z)
+    c.closePath()
+    c.fill()
+  }
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(-169.4,-47.5,4,9.1)
+  c.fillStyle = colors['Planting beds']
+  fillRing([[-179,-34],[-174,-35.3],[-171,-36.5],[-169.7,-38],[-169.85,-44.6],[-179,-45]])
+  fillRing([[-179,-50],[-168.1,-51.64],[-169.28,-54.17],[-170.45,-55.18],
+    [-170.59,-59],[-179,-60]])
+
+  // Carry the Michigan verges up to the curb on both sides.
+  c.fillStyle = colors['City Green Space']
+  fillRing([[-66,-275],[-64.21,-275],[-64.14,-270],[-66,-270]])
+  fillRing([[-53.85,-281],[-52,-281],[-52,-268.6],[-53.74,-268.6]])
+
+  // Wilson gate. Use the surveyed edging itself for each planting boundary.
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(-240,113,24,17)
+  c.fillRect(-224,108,4,6)
+  c.fillRect(-234,130,14,31)
+  for (const [kind,ring] of data.surfaces) {
+    const [x,z] = ring[0]
+    if (kind==='Lawn areas' && x===-229.67 && z===126.99 ||
+        kind==='Raised planters' && x===-216.11 && z===162.91 ||
+        kind==='Raised planters' && x===-182.07 && z===-74.21) {
+      c.fillStyle = colors[kind]
+      fillRing(ring)
+    }
   }
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)

@@ -64,7 +64,8 @@ test('sample every path at half metre intervals and check stair contact', () => 
   expect(n).toBeGreaterThan(93000)
 })
 test('mapped steps support the rider and leave a clear centre between rails', () => {
-  expect(count).toBe(26)
+  expect(count).toBe(25)
+  expect(treads.some(([x,,z])=>Math.abs(x-82.88)<.5 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
@@ -289,5 +290,18 @@ test('Beckman Institute pool walks stay clear and rise gradually from the audito
     expect(walk(-61,z)).toBeCloseTo(3.84, 2)
     for (let x=-61; x < -51; x+=.5)
       expect(Math.abs(walk(x+.5,z)-walk(x,z))).toBeLessThan(.055)
+  }
+})
+
+test('paved approaches have no deep trough between the two shoulders', () => {
+  // Compare the actual triangles underfoot, including the coarser outer grid.
+  for (const [x,z,dx,dz] of [
+    [-429,137,0,4], [-430,179,0,4], [439,-476,3,3],
+    [-212,-124,0,4], [-203,-124,0,4], [-116,-228,3,3],
+    [21,-202,0,4], [187,-166,0,4], [106,152,3,-3],
+    [-170,156,3,-3], [-84,-30,0,4], [32,-559,4,0],
+  ]) {
+    const lowSide = Math.min(grid.elevation(x-dx,z-dz),grid.elevation(x+dx,z+dz))
+    expect(lowSide-grid.elevation(x,z), `dip at ${x},${z}`).toBeLessThan(.22)
   }
 })

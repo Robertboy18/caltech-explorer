@@ -35,12 +35,12 @@ export function soil(map, roads, planting) {
    vec3 base=diffuseColor.rgb;
    float sharp=1.-smoothstep(25.,150.,dist);
    // Recover a crisp grass/concrete boundary from the antialiased plan.
-   if(base.g>base.b&&base.r>base.b&&base.g>.145&&base.r<.74){
+   if(base.g>base.b&&base.r>base.b&&base.g>.145&&base.r<.82){
      float offset=(texture2D(planting,vMapUv).r*255.-128.)/127.;
      float blur=clamp(dist*.0009,.009,.09);
      float blade=1.-smoothstep(-blur,blur,offset);
      float edge=1.-smoothstep(.24,.72,abs(offset));
-     base=mix(base,mix(vec3(.646,.568,.47),vec3(.211,.314,.089),blade),edge*sharp);
+     base=mix(base,mix(vec3(.753,.638,.497),vec3(.211,.314,.089),blade),edge*sharp);
      pavement=mix(pavement,1.-blade,sharp);
    }
    float lawnMask=smoothstep(.012,.078,base.g-base.r)*(1.-smoothstep(-.01,.045,base.b-base.g));
@@ -158,7 +158,7 @@ export function soil(map, roads, planting) {
    if(abs(verge)<.4){
      float aa=clamp(dist*.0007,.008,.085);
      float curb=smoothstep(-aa,aa,verge)*(1.-smoothstep(.23-aa,.23+aa,verge));
-     base=mix(base,vec3(.646,.568,.47),curb);
+     base=mix(base,vec3(.753,.638,.497),curb);
      lawnMask*=1.-curb;
      pavement=mix(pavement,1.,curb);
    }

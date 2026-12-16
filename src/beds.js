@@ -119,6 +119,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if(Math.abs(x+131)<13.4 && Math.abs(z+166.1)<13.2)return
     if(x>132.4 && x<136.2 && z>-218 && z<-207)return
     if(x>135 && x<146 && z>-215.3 && z<-212.7)return
+    if(x>57 && x<91.6 && z>-279 && z<-266.2)return
+    if(x>-234 && x<-229.45 && z>130 && z<161)return
+    if(x>-218 && x<-216 && z>118 && z<127)return
     if(x>52.4 && x<58 && z>-283 && z<-266)return
     if(x>17 && x<95 && z>-249 && z<-243)return
     if(x>-222 && x<-215 && z>-296 && z<-277)return
@@ -244,6 +247,7 @@ export function borders(b, ground, data) {
   for (const [k, ring] of data.surfaces) {
     if (k !== 'Lawn areas' && k !== 'Raised planters') continue
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
+    if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],

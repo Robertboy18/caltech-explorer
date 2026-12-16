@@ -555,8 +555,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   for (let [p, k] of data.areas)
     line(p, k === 'water' ? '#42acbf' : k === 'grass' ? '#91bb60' : '#929490')
   ctx.lineCap = ctx.lineJoin = 'round'
-  for (const [p,w,k] of data.paths) if (!isStreet(k)) line(p, '#c8b598', w+1)
-  for (const [p,w,k] of data.paths) if (!isStreet(k)) line(p, '#f6e2c5', w)
+  for (const [p,w,k] of data.paths) if (!isStreet(k)) line(p, '#e1d1bb', w+1)
   // Low-detail surrounding blocks fade into the regional terrain.
   for (let x = -1000; x < 1000; x += 26)
     for (let z = -1000; z < 1000; z += 25) {
@@ -585,15 +584,8 @@ function landscape(scene, data, ground, g, grid, steps) {
   const planting = plantingDistance(ctx)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
-  for (let { p } of data.buildings) {
-    for (const [r, v] of [
-      [10, '10'],
-      [5.5, '13'],
-      [2.7, '1a'],
-      [1.2, '30'],
-    ])
-      line([...p, p[0]], '#252733' + v, r)
-  }
+  // Building shadows come from the lighting pass. Footprint strokes
+  // leave dark lines through recessed doors and open colonnades.
   const paved = plantingMask(data)
   const green = ctx.getImageData(928, 770, 2370, 2310).data
   function turf(x, z) {
@@ -681,7 +673,6 @@ function landscape(scene, data, ground, g, grid, steps) {
     [67, -310, 8],
     [75, -305, 6],
     [92, -309, 9],
-    [91, -271, 6],
     [116, -25, 7],
     [145, -26, 8],
     [-215, -123, 8],
@@ -689,7 +680,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   ])
     plant(x, z, 0, size, true)
   // Frame the Moore Walk approach from the planting beds, clear of the ramp.
-  trees.push([60.4,-274.7,0,7.5], [49.3,-273.7,0,6.1])
+  trees.push([49.3,-273.7,0,6.1])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
     const x = z < -295 ? -365 : z < -160 ? -364 : -363

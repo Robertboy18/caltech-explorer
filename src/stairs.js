@@ -53,7 +53,7 @@ export function stepIndex() {
   }
   function pave(c) {
     c.save()
-    c.fillStyle = '#dfd1bd'
+    c.fillStyle = '#e1d1bb'
     for (const { x, z, dx, dz, length, width, pave } of landings) {
       if (!pave) continue
       c.save()
@@ -116,8 +116,9 @@ export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
   for (const [line, width, kind] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
-    // Flush sidewalk at the east end of Bechtel dining.
-    if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1) continue
+    // Both Bechtel dining approaches follow the paved slope.
+    if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1 ||
+        Math.hypot(line[0][0]-82.55,line[0][1]+269.64)<.1) continue
     let [x, z] = line[0],
       [X, Z] = line.at(-1)
     if (

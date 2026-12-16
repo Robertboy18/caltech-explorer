@@ -25,6 +25,33 @@ export function bridgeDeck(z) {
   const t = (z - 92.25) / 8.25
   return level + 0.045 + 0.57 * Math.max(0, 1 - t * t)
 }
+// Local low points on paved routes, in campus metres. Estimate the floor
+// from the lower of the two shoulders about four metres from each dip.
+// Leave the designed ramps, stairwells and light wells out of this list.
+const pavingFloors = [
+  [32, -566, 7.76], [445, -510, 4.32], [445, -482, 4.04], [459, -482, 3.81],
+  [-263, -439, 6.4], [-222, -308, 4.28], [-386, -307, 5.09],
+  [-116, -228, 5.16], [20, -215, 3.29], [14, -211, 3.32], [21, -202, 3.08],
+  [187, -166, 1.58], [-212, -124, 3.59], [-203, -124, 3.59],
+  [-222, -123, 2.97], [-221, -90, 3.56], [264, -81, -0.11],
+  [109, -32, -0.05], [-84, -30, 2.11],
+  [36, -23, -0.14], [48, -22, -0.28],
+  [361, 45, -3.77], [335, 54, -3.45], [-426, 137, -1.23],
+  [106, 152, -3.56], [112, 156, -3.74], [-170, 156, -2.16], [-98, 168, -1.31],
+  [-426, 179, -1.16], [283, 188, -3.48], [-274, 348, -4.42],
+  [-295, 349, -2.85],
+]
+
+function easePaving(x, z, h) {
+  for (const [cx, cz, floor] of pavingFloors) {
+    if (cz > z+8) break
+    if (h >= floor || cz < z-8 || Math.abs(x-cx) >= 8) continue
+    const distance = Math.hypot(x-cx,z-cz)
+    h += (floor-h) * (1-T.MathUtils.smoothstep(distance,2,8))
+  }
+  return h
+}
+
 export function terrainSampler({ relief, near }, data) {
   const pond = pondRing(data)
   const blend = T.MathUtils.lerp
@@ -56,6 +83,7 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    h = easePaving(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.
     if (x > 87 && x < 224 && z < -345) {

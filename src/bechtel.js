@@ -225,8 +225,6 @@ export function bechtel(b, glass, o, ground) {
     b.box(x, y + 0.484, z, 2.17, 0.04, 1.5, '#766146')
     grasses(b, () => y + 0.49, x, z, 2, 1.28, 42)
   }
-  grasses(b, ground, 61, -275.2, 5, 4.6, 135)
-  grasses(b, ground, 86, -273.6, 9.7, 4.9, 181)
   for (let i = 0; i < 10; i++) {
     let x = 40.85 + i * 0.92
     for (let s of [-1, 1])
