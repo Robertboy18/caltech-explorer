@@ -63,12 +63,12 @@ export function stepIndex() {
     c.restore()
   }
   const key = (i, j) => i * 1024 + j
-  function add(x, y, z, w, h, d, color, angle = 0) {
+  function add(x, y, z, w, h, d, color, angle = 0, slope = 0) {
     const c = Math.cos(angle),
       s = Math.sin(angle)
     const rx = (Math.abs(c) * w + Math.abs(s) * d) / 2,
       rz = (Math.abs(c) * d + Math.abs(s) * w) / 2
-    const tread = { x, z, w: w / 2, d: d / 2, c, s, top: y + h / 2 }
+    const tread = { x, z, w: w / 2, d: d / 2, c, s, slope, top: y + h / 2 }
     for (let i = Math.floor((x - rx) / 8); i <= Math.floor((x + rx) / 8); i++)
       for (
         let j = Math.floor((z - rz) / 8);
@@ -90,7 +90,7 @@ export function stepIndex() {
           Math.abs(u * t.c - v * t.s) <= t.w &&
           Math.abs(u * t.s + v * t.c) <= t.d
         )
-          y = Math.max(y, t.top)
+          y = Math.max(y, t.top + t.slope * (u * t.c - v * t.s))
       }
     return y
   }

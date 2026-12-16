@@ -125,7 +125,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if(x>-224 && x<-215 && z>-113.4 && z<-107)return
     if (frontageBarrier(x,z,0,.55)) return
     if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
-    if (x>-84.9 && x<-62 && z>-245 && z<-205) return
+    if (x>-84.9 && x<-61 && z>-250 && z<-205) return
     if (x>-94 && x<-84 && z>-208 && z<-201) return
     if (palmCourt(x,z)) return
     if (roadWalks.some(([a,c,w,d])=>x>a-.45 && x<a+w+.45 && z>c-.45 && z<c+d+.45)) return

@@ -59,7 +59,7 @@ export function keckBuilding(b,o){
     for(const [x,z,len,n] of [[-79,-233.7,19.8,6],[-84.77,-218,8.6,3]]){
       b.box(x+1,y+2.61,z,2.47,.17,len,clay,0,-.14)
       b.box(x+1.95,y+2.32,z,.19,.22,len,wood)
-      b.tread(x+1,y-.12,z,2.2,.24,len,'#a56346')
+      b.tread(x+.91,y-.6,z,1.97,1.2,len,'#a56346')
       for(let j=0;j<n;j++)slab(x+1.95,z+(j/(n-1)-.5)*(len-.54),.45,.54,2.32)
       for(let j=.1;j<len;j+=.28){
         b.box(x+1,y+2.68,z-len/2+j,2.52,.12,.1,'#cb7048',0,-.14)
@@ -70,27 +70,29 @@ export function keckBuilding(b,o){
   }
 
   const h=o.h
-  slab(-112.94,-243.65,20.92,12,h)
+  slab(-112.69,-243.65,20.42,12,h)
   slab(-120,-235.75,6,3.86,h)
   slab(-106.58,-229.58,8.32,16.25,4.14)
-  b.box(-112.94,y+h,-243.65,21.09,.12,12.15,'#d6d9d3')
+  b.box(-112.74,y+h,-243.65,20.69,.12,12.15,'#d6d9d3')
   for(const v of [1.12,1.98,4.53])
     b.box(-112.93,y+v,-249.67,20.92,.024,.04,'#d2d2ca')
   for(let j=0;j<6;j++){
     b.box(-121.8+j*3.47,y+h/2,-249.67,.021,h,.043,'#d4d4cd')
     if(j%2)b.box(-121.8+j*3.47,y+1.55,-249.69,1.35,.79,.08,'#c4c4bb')
   }
-  b.box(-123.41,y+h/2,-241.04,.2,h,12.17,'#9b905e')
-  for(const z of [-248.58,-247.41]){
-    b.box(-123.42,y+3.46,z,.14,6.9,1.13,glass)
-    b.box(-123.53,y+1.53,z,.08,3.06,1.13,white)
-    b.box(-123.6,y+1.73,z,.08,2.38,.99,glass)
-    b.box(-123.68,y+1.23,z+Math.sign(-248-z)*.41,.08,.39,.056,iron)
-  }
-  for(const z of [-244.9,-242.4,-239,-237]){
-    b.box(-123.56,y+1.13,z,.13,.76,.88,white)
-    b.box(-123.68,y+2.8,z,.32,.19,.47,iron)
-  }
+  // West elevation, north to south. The white return and bronze wall
+  // project independently beyond the two-storey glazed entry.
+  slab(-123.23,-249.4,.72,.5,h)
+  slab(-122.95,-247.975,.16,2.35,h,glass)
+  b.box(-123.07,y+3.12,-247.975,.12,.2,2.35,white)
+  b.box(-123.06,y+h/2,-248,.07,h,.045,iron)
+  b.box(-123.09,y+1.51,-247.4,.1,3.02,1.19,white)
+  b.box(-123.16,y+1.78,-247.4,.05,2.34,1.02,glass)
+  b.box(-123.22,y+1.18,-247.85,.08,.33,.05,iron)
+  slab(-123.19,-241.65,.62,10.3,h,'#796652')
+  for(let j=1;j<5;j++)b.box(-123.506,y+h/2,-246.8+j*2.06,.02,h,.021,'#655747')
+  b.box(-123.51,y+2.71,-241.65,.02,.026,10.3,'#655747')
+  for(const z of [-239.6,-238.42])b.box(-123.53,y+1.03,z,.06,2.56,1.16,'#71604f')
   // The low glass link ends at the older house.
   b.box(-99.45,y+3.38,-240,6.27,.36,5.49,white)
   b.box(-99.45,y+1.15,-240,6.16,4.12,4.61,glass)
@@ -130,49 +132,43 @@ export function receivingWall(i,L,h,plane,box){
 
 export function keckCourt(b,g){
   const y=g(-84,-247)+.62
-  b.box(-80,y-.04,-247,3.55,2.12,.34,white)
-  b.box(-93.14,y-.24,-247,18.34,1.54,.29,white)
-  for(const [x,z,s,len] of [[-82.86,-247.5,1,3.1],[-83.72,-203.64,-1,8.7]]){
-    const low=g(x,z),count=s>0?4:6,rise=(y-low)/count,run=count*.38
-    for(let j=0;j<count;j++)b.tread(x,low+rise*(j+1)-.47,z+s*(j+.5)*.38,1.97,.94,.386,'#d4b997')
-    b.tread(x,y-.53,z+s*(run+len/2),1.97,1.06,len,'#d4bd9e')
-    b.steps.flight(x,z,0,s,run,1.97,true)
+  const paving='#d4bd9e'
+  function stairs(x,z,s,count,low,high,width){
+    const rise=(high-low)/count,run=count*.38
+    for(let j=0;j<count;j++)b.tread(x,low+rise*(j+1)-.55,z+s*(j+.5)*.38,width,1.1,.38,paving)
+    b.steps.flight(x,z,0,s,run,width,true)
     for(const side of sides){
-      for(const k of [0,1])b.cyl(x+side*.95,low+.45+k*rise*count,z+s*k*run,.029,.92,white)
-      b.box(x+side*.95,low+.9+rise*count/2,z+s*run/2,.06,.06,Math.hypot(run,count*rise),white,0,0,-s*Math.atan2(count*rise,run))
+      const u=x+side*(width/2-.065)
+      for(const k of [0,1])b.cyl(u,low+.45+k*rise*count,z+s*k*run,.029,.92,white)
+      b.box(u,low+.9+rise*count/2,z+s*run/2,.06,.06,Math.hypot(run,count*rise),white,0,0,-s*Math.atan2(count*rise,run))
     }
   }
-  b.tread(-79.85,y-.19,-244.96,4.06,.38,1.93,'#d4bd9e')
-  for(const x of [-88.65,-87.16]){
-    const v=g(x,-205.66)
-    b.box(x,v+.91,-205.66,1.41,1.88,1.21,white)
-    b.box(x,v+.91,-205.02,1.29,1.72,.09,iron)
-    for(let j=-5;j<=5;j++)b.box(x+.111*j,v+.91,-204.96,.022,1.7,.025,'#a6abac')
-    b.cyl(x,v+1.98,-205.66,.59,.33,white)
-  }
+  // End the approach exactly at the south porch tile edge.
+  stairs(-83.72,-203.64,-1,6,g(-83.72,-203.64),y,1.97)
+  b.tread(-83.72,y-.6,-209.81,1.97,1.2,7.78,paving)
+
+  // The Lura approach crosses the east ramp between two short flights.
+  const low=g(-80.66,-249.4), mid=low+.6*(y-low)
+  b.box(-77.825,low+.54,-249.2,3.55,2.26,.34,white)
+  b.box(-92.015,low+.54,-249.2,20.59,2.26,.34,white)
+  stairs(-80.66,-249.4,1,3,low,mid,2.12)
+  b.tread(-80.35,mid-.55,-247.33,2.74,1.1,1.86,paving)
+  stairs(-79.98,-246.4,1,2,mid,y,2)
+  b.tread(-78.94,y-.6,-244.62,4.08,1.2,2.04,paving)
+
+  // Match the sloping slab's top face to the indexed walking plane.
+  const end=g(-62.4,-247.33)+.045, length=16.58, slope=(end-mid)/length
+  const a=Math.atan(slope), center=(mid+end)/2
+  b.box(-70.69+.35*Math.sin(a),center-.35*Math.cos(a),-247.33,length/Math.cos(a),.7,1.86,paving,0,a)
+  b.steps.add(-70.69,center-.35,-247.33,length,.7,1.86,paving,0,slope)
   b.box(-78,g(-78,-215)+.21,-215,.34,1.74,18.1,white)
   hedge(b,g,-78.59,-223.45,0,17,2.13)
-  hedge(b,g,-80,-248.1,7,0,.59,true)
-  hedge(b,g,-95,-248.1,10,0,.64,true)
+  hedge(b,g,-78.91,-249.97,5.6,0,.59,"#f3a644")
+  hedge(b,g,-93,-249.97,10.4,0,.64,"#f3a644")
   hedge(b,g,-112,-213,8,0,1.46)
   for(const z of [-225,-220,-215])table(b,-95,g(-95,z),z)
   lamp(b,g,-111,-254)
   lamp(b,g,-105,-214)
   rack(b,g,-141,-208)
   lamp(b,g,-131,-222)
-  const grade=g(-126,-242)
-  b.cyl(-126,grade+.55,-242,.124,1.14,"#a62d21")
-  b.box(-126,grade+.71,-242,.56,.17,.17,"#9c291e")
-  // Gates and bins tucked against the service walls, behind the drive.
-  const v=g(-117,-229)
-  for(const s of sides){
-    const x=-117+s*1.21
-    b.box(x,v+.76,-232,2.21,1.52,1.42,'#35383a')
-    b.box(x,v+1.55,-232,2.31,.14,1.51,'#252727')
-    for(let j=-4;j<=4;j++)b.box(-117+s*2.96+j*.16,v+1,-229.4,.152,2,.14,j%2?wood:'#735342')
-    b.box(-117+s*2.96,v+1,-229.29,.064,2.39,.08,iron,0,s*.61)
-  }
-  b.box(-112.61,v+1.22,-231,3.62,2.59,4.12,'#adb1ad')
-  for(let j=0;j<19;j++)b.box(-112.51,v+.24+j*.112,-228.91,2.14,.059,.08,iron)
-  hedge(b,g,-121.21,-234.1,0,4.94,2.07)
 }

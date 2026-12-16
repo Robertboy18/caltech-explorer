@@ -9,7 +9,7 @@ export function hedge(b,g,x,z,dx,dz,h=1,flowers=false){
       const t=a+j*1.57,H=h*(.86+.17*Math.sin(t*3))
       const X=u+.24*Math.cos(t),Z=v+.24*Math.sin(t)
       b.shape(leaf,X,y+H*.47,Z,.38,H*.61,.38,['#425b31','#506d39','#657c42','#395530'][j],t,.15)
-      if(flowers)b.shape(leaf,X,y+H*1.06,Z,.086,.09,.09,j%2?'#b31841':'#ed4267',a)
+      if(flowers)b.shape(leaf,X,y+H*1.06,Z,.086,.09,.09,typeof flowers==='string'?flowers:j%2?'#b31841':'#ed4267',a)
     }
   }
 }

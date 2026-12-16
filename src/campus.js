@@ -472,8 +472,8 @@ export function details(scene, b, ground, data, deck) {
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   broadSign(sign)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
-  sign(-80,-247.18,1.35,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
-  sign(-80,-247.18,1.02,3.1,"INSTITUTE FOR SPACE STUDIES",Math.PI,null,"#544d42",.27)
+  sign(-77.825,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
+  sign(-77.825,-249.31,.98,3.1,"IN HONOR OF W.M. KECK JR.",Math.PI,null,"#544d42",.27)
   const crellin = data.buildings.find(o => o.code === '030')
   if (crellin) {
     const h = crellin.base - ground(-112.76,19.15)

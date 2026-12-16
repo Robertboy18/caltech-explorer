@@ -207,10 +207,10 @@ test('Broad has one curved café and an open plaza where storage stood',()=>{
     expect(broadBarrier(-139,z,0,.52)).toBe(false)
   for(let z=-242;z<-234;z++) expect(broadBarrier(-130.32,z,0,.52)).toBe(false)
   expect(broadBarrier(-135.31,-240.8,0,.22)).toBe(true)
-  // Both edges bow away from the cutout at the southeast corner.
-  for(const [x,z] of [[-145,-224],[-140,-230],[-132,-232]])
+  // The solid rear room shares the curved storefront footprint.
+  for(const [x,z] of [[-138,-224],[-135,-226],[-145,-224],[-140,-230],[-132,-232]])
     expect(occupied([cafe],x,z)).toBe(cafe)
-  for(const [x,z] of [[-138,-224],[-132,-228],[-148,-234],[-141,-232],[-132,-235]])
+  for(const [x,z] of [[-134,-224],[-132,-228],[-148,-234],[-141,-232],[-132,-235]])
     expect(occupied([cafe],x,z)).toBeFalsy()
 })
 

@@ -18,7 +18,13 @@ function arc(west, north, sweep) {
   })
 }
 const outer = arc(-151, -242.5, Math.PI / 2)
-const inner = arc(-141.9, -229.3, (Math.PI * 4) / 9)
+// The service room fills the southeast corner. Subdivide the three
+// straight runs to pair each roof bay with its public-side counterpart.
+const inner = Array.from({length:bays+1},(_,i)=>{
+  if(i<=7)return [-141.9+7.6*i/7,-222.83]
+  if(i<=14)return [-134.3,-222.83-6.47*(i-7)/7]
+  return [-134.3+3.98*(i-14)/4,-229.3]
+})
 // The street view shows a recessed storefront under the curved roof.
 // Estimate the setback along each bay, keeping the receiving side fixed.
 const glass = arc(-145.7, -233.2, (Math.PI * 4) / 9)
@@ -67,13 +73,11 @@ export function broadCafe(b, o) {
     stone = '#d6cdbc',
     trim = '#aeb3b3',
     steel = '#9ba7a8'
-  // Solid service side behind the curved public storefront.
-  b.box(-138.11,y+1.68,-222.73,7.62,6.14,.35,"#f6f4ec")
-  b.box(-134.46,y+1.68,-224.35,.35,6.14,3.54,"#f6f4ec")
-  b.box(-134.24,y+1.97,-224.35,.12,2.96,3.21,"#466875")
-  for(let j=-1;j<=1;j++){
-    b.box(-134.16,y+1.97,-224.35+j*.79,.08,3.04,.055,trim)
-    b.box(-134.16,y+1.97+j*.76,-224.35,.08,.05,3.29,trim)
+  // A single square light on the east return toward the tables.
+  b.box(-134.26,y+2.1,-227.2,.12,2.94,2.94,"#466875")
+  for(let j=-1.5;j<=1.5;j++){
+    b.box(-134.16,y+2.1,-227.2+j*.98,.08,3,.065,trim)
+    b.box(-134.16,y+2.1+j*.98,-227.2,.08,.065,3,trim)
   }
   const top = ([x, z]) => [x, y + 4.82, z]
   for (let i = 0; i < bays; i++) {
@@ -141,6 +145,10 @@ export function broadCafe(b, o) {
         c,
         Math.atan2(-dz, dx),
       )
+    }
+    if(i<14){
+      panel(length/2,1.72,-.09,length,6.2,.18,"#f6f4ec")
+      continue
     }
     panel(length / 2, 1.8, -0.06, length + 0.03, 5, 0.12, steel)
     panel(length / 2, 4.46, 0.025, length + 0.035, 0.55, 0.2, stone)
@@ -218,9 +226,7 @@ export const broadTables = [
 ]
 export function broadBarrier(x, z, height, pad) {
   if (height<3.6 && x>-102.47-pad && x<-96.37+pad && Math.abs(z+240)<2.31+pad) return true
-  if (height<2.6 && x>-119.4-pad && x<-110.8+pad && z>-233-pad && z<-229+pad) return true
-  if (height<1.7 && Math.abs(z+205.66)<.61+pad && Math.abs(x+87.9)<1.48+pad) return true
-  if (height<1.7 && Math.abs(z+247)<.17+pad && (Math.abs(x+80)<1.78+pad || Math.abs(x+93.14)<9.17+pad)) return true
+  if (height<1.7 && Math.abs(z+249.2)<.17+pad && (Math.abs(x+77.825)<1.775+pad || Math.abs(x+92.015)<10.295+pad)) return true
   if (height<2.2 && Math.abs(x+78)<.8+pad && Math.abs(z+215)<9+pad) return true
   if (x < -164 || x > -129 || z < -246 || z > -221 || height > 4.32)
     return false
