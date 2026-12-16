@@ -255,7 +255,8 @@ export function resnick(b, glass, o, ground) {
   for (let [x, z, w, d] of [
     [-201, -116.55, 18, 1.65],
     [-188, -115.9, 6, 1.61],
-    [-162, -116, 4.6, 3.7],
+    // Stay inside the north planter, leaving clearance for the leaf tips.
+    [-162.48, -114.55, 4.56, 1.62],
     [-166, -68, 3, 2.1],
   ])
     grasses(b, ground, x, z, w, d, 95)

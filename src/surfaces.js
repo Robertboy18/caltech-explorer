@@ -333,6 +333,16 @@ export function surfaces(c, data, atlas = false) {
     c.lineTo(233.6,a)
     c.fill()
   }
+  // Close the cutouts in the Holliston and San Pasqual grass strips.
+  // Keep both crosswalk landings clear across the full sidewalk width.
+  c.fillRect(219.62,-28.1,3.15,2.22)
+  c.fillRect(231.55,-29.3,2.14,3.42)
+  fillRing([[229.94,-10.48],[231,-9.91],[234.6,-9.12],[235,-6.54],
+    [232.03,-6.68],[229.91,-7.59]])
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  c.fillRect(219.4,-25.88,3.55,3.16)
+  c.fillRect(231.5,-25.88,3.55,3.16)
+
   // Fill the two dead ends beside Braun, leaving the through path open.
   function fillRing(points) {
     c.beginPath()

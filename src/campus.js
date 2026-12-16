@@ -309,7 +309,6 @@ export function landmark(b, o) {
           )
       }
       b.box(-60, y + 15.8, 434, 5, 1.25, 25, '#9a9b91')
-      b.box(-59, y + 2, 417.3, 5, 4, 1, '#1f5884')
       break
     }
     case '143': {
