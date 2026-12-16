@@ -148,23 +148,23 @@ export function keckCourt(b,g){
   b.tread(-83.72,y-.6,-209.81,1.97,1.2,7.78,paving)
 
   // The Lura approach crosses the east ramp between two short flights.
-  const low=g(-80.66,-249.4), mid=low+.6*(y-low)
-  b.box(-77.825,low+.54,-249.2,3.55,2.26,.34,white)
-  b.box(-92.015,low+.54,-249.2,20.59,2.26,.34,white)
-  stairs(-80.66,-249.4,1,3,low,mid,2.12)
-  b.tread(-80.35,mid-.55,-247.33,2.74,1.1,1.86,paving)
-  stairs(-79.98,-246.4,1,2,mid,y,2)
-  b.tread(-78.94,y-.6,-244.62,4.08,1.2,2.04,paving)
+  const low=g(-78.05,-249.4), mid=low+.6*(y-low)
+  b.box(-75.215,low+.54,-249.2,3.55,2.26,.34,white)
+  b.box(-90.71,low+.54,-249.2,23.2,2.26,.34,white)
+  stairs(-78.05,-249.4,1,3,low,mid,2.12)
+  b.tread(-78.05,mid-.55,-247.33,2.12,1.1,1.86,paving)
+  stairs(-78.05,-246.4,1,2,mid,y,2.12)
+  b.tread(-78.05,y-.6,-244.62,2.12,1.2,2.04,paving)
 
   // Match the sloping slab's top face to the indexed walking plane.
-  const end=g(-62.4,-247.33)+.045, length=16.58, slope=(end-mid)/length
+  const end=g(-62.4,-247.33)+.045, length=14.59, slope=(end-mid)/length
   const a=Math.atan(slope), center=(mid+end)/2
-  b.box(-70.69+.35*Math.sin(a),center-.35*Math.cos(a),-247.33,length/Math.cos(a),.7,1.86,paving,0,a)
-  b.steps.add(-70.69,center-.35,-247.33,length,.7,1.86,paving,0,slope)
+  b.box(-69.695+.35*Math.sin(a),center-.35*Math.cos(a),-247.33,length/Math.cos(a),.7,1.86,paving,0,a)
+  b.steps.add(-69.695,center-.35,-247.33,length,.7,1.86,paving,0,slope)
   b.box(-78,g(-78,-215)+.21,-215,.34,1.74,18.1,white)
   hedge(b,g,-78.59,-223.45,0,17,2.13)
-  hedge(b,g,-78.91,-249.97,5.6,0,.59,"#f3a644")
-  hedge(b,g,-93,-249.97,10.4,0,.64,"#f3a644")
+  hedge(b,g,-76.3,-249.97,5.6,0,.59,"#f3a644")
+  hedge(b,g,-93,-249.97,13.15,0,.64,"#f3a644")
   hedge(b,g,-112,-213,8,0,1.46)
   for(const z of [-225,-220,-215])table(b,-95,g(-95,z),z)
   lamp(b,g,-111,-254)

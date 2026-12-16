@@ -80,6 +80,8 @@ export function stepIndex() {
         bins.get(k).push(tread)
       }
   }
+  // Adjacent tread edges can differ by a few floating-point ulps.
+  const seam = 1e-9
   function height(x, z, y) {
     const bin = bins.get(key(Math.floor(x / 8), Math.floor(z / 8)))
     if (bin)
@@ -87,8 +89,8 @@ export function stepIndex() {
         const u = x - t.x,
           v = z - t.z
         if (
-          Math.abs(u * t.c - v * t.s) <= t.w &&
-          Math.abs(u * t.s + v * t.c) <= t.d
+          Math.abs(u * t.c - v * t.s) <= t.w + seam &&
+          Math.abs(u * t.s + v * t.c) <= t.d + seam
         )
           y = Math.max(y, t.top + t.slope * (u * t.c - v * t.s))
       }

@@ -111,6 +111,12 @@ export function hollistonFace(b,o,i,len,plane,box,pos,g){
     for(let k=-3;k<=3;k++)box(u+k*.81,v+2.79,.05,.55,.15,.08,dark)
     return true
   }
+  // South walk between the first two clerestory banks.
+  if(!hr && i===3){
+    const u=167.79-pos(0,0,0)[0]
+    const [x,,z]=pos(u,0,.3)
+    entry(box,u,g(x,z)-o.base,2.18,dark)
+  }
   const door=(!hr && i===4)||(hr && i===0)
   const u=door?len*.46:0
   if(door){

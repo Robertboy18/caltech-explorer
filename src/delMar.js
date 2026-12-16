@@ -24,15 +24,16 @@ export function delMar(b,y,g){
     bar(0,v,.044,H,.11,'#d2cec2')
   }
 
-  // Two solid end bays, a glazed entrance under the open gallery, and
-  // a shallow canopy bridging the gap above the second floor.
+  // Glazed north entrance and enclosed link between the two wings.
   block(-106.36,-343.36,-95.15,-337.74,-3,7.7)
   block(-86.06,-346,-76.53,-336.03,-3,7.7)
   block(-87.66,-343.38,-86.06,-339.52,3.65,7.7)
   block(-95.15,-344.03,-86.06,-339.52,-3,3.65)
   block(-95.15,-344.32,-86.06,-343.98,2.48,3.74)
   block(-95.15,-344.37,-86.06,-343.97,2.98,3.03,trim)
-  block(-95.18,-344.5,-86.03,-339.51,6.65,6.81,trim)
+  block(-95.15,-344.03,-87.66,-343.38,3.65,7.7)
+  block(-95.15,-343.38,-87.66,-339.52,6.81,7.7)
+  block(-95.15,-344.5,-86.06,-339.52,6.65,6.81,trim)
   for(const x of [-94.92,-86.32])b.box(x,y+5.2,-344,.13,3,.13,white)
   for(const x of [-93.55,-91.05,-88.66])window(x,-344.03,x===-88.66?1.96:2.42,1.07,2.61)
   for(const [x,z] of [[-101,-343.36],[-81.45,-346]]){

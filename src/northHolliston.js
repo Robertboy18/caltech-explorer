@@ -179,11 +179,13 @@ function nitrogenTank(b,y){
 }
 
 // Estimated from the service court views. Both yards have four closed runs.
-const tankYard=[172.95,-148.95,187.4,-144], rackYard=[199.9,-171.96,204.1,-162.6]
+const tankYard=[172.95,-148.95,187.4,-144], rackYard=[202.4,-156.96,206.6,-147.6]
+// Run from the CES corner to the east planting strip, then south.
+const screenWalls=[[206.6,-169.25,210.15,-169.01],[209.91,-169.01,210.15,-146.18]]
 export function yardBarrier(x,z,h,r){
-  if(x<172||x>205||z< -173||z> -143)return false
+  if(x<172||x>211||z< -173||z> -143)return false
   const inside=([l,t,a,d])=>x>=l-r&&x<=a+r&&z>=t-r&&z<=d+r
-  return (h<3.3&&inside(tankYard)) || (h<3.6&&inside(rackYard)) ||
+  return (h<2&&screenWalls.some(inside)) || (h<3.3&&inside(tankYard)) || (h<3.6&&inside(rackYard)) ||
     (h<11.8&&Math.hypot(x-178.2,z+147)<1.9+r) ||
     (h<7.3&&x>173.4-r&&x<176.32+r&&Math.abs(z+147)<.73+r)
 }
@@ -207,28 +209,51 @@ function enclosure(b,y,[l,t,r,d]){
 }
 
 function cylinderStore(b,g){
-  const y=g(202,-161.4)+.65
-  b.box(202,y-.72,-167.28,4.34,1.44,9.55,'#b5ac99')
+  for(const [l,t,r,d] of screenWalls){
+    // Sample the sloping court at metre intervals for a 2 m reveal.
+    const alongX=r-l>d-t, n=Math.ceil(Math.max(r-l,d-t))
+    function section(i){
+      const x=l+(r-l)*i/n,z=t+(d-t)*i/n
+      const left=alongX?[x,t]:[l,z],right=alongX?[x,d]:[r,z]
+      const top=g(...left)+2
+      return [left,right].map(([u,v])=>[u,top,v])
+    }
+    const foot=([x,y,z])=>[x,y-2.5,z]
+    let [a,bay]=section(0)
+    b.quad(a,bay,foot(bay),foot(a),plaster)
+    for(let i=1;i<=n;i++){
+      const [c,e]=section(i)
+      b.quad(a,bay,e,c,plaster)
+      b.quad(a,c,foot(c),foot(a),plaster)
+      b.quad(bay,e,foot(e),foot(bay),plaster)
+      a=c
+      bay=e
+    }
+    b.quad(a,bay,foot(bay),foot(a),plaster)
+  }
+  const [l,t,r,d]=rackYard
+  const x=(l+r)/2,z=(t+d)/2,y=g(x,d+1.2)+.65
+  b.box(x,y-.72,z,4.34,1.44,9.55,'#b5ac99')
   enclosure(b,y,rackYard)
-  b.tread(202.45,y-.61,-161.96,3.44,1.22,1.16,'#b5ac99')
-  for(let i=0;i<3;i++)b.tread(199.98+i*.3,y-.81+i*.16,-161.96,.303,.66,1.16,'#b5ac99')
-  for(const x of [199.55,200.7,202.4,204.1]){
-    const drop=x<200?.48:0
-    b.box(x,y+.44-drop,-161.41,.047,1.12,.047,zinc)
+  b.tread(x+.45,y-.61,d+.64,3.44,1.22,1.16,'#b5ac99')
+  for(let i=0;i<3;i++)b.tread(l+.08+i*.3,y-.81+i*.16,d+.64,.303,.66,1.16,'#b5ac99')
+  for(const u of [l-.35,x-1.3,x+.4,r]){
+    const drop=u<l?.48:0
+    b.box(u,y+.44-drop,d+1.19,.047,1.12,.047,zinc)
   }
   for(const v of [.49,.98]){
-    b.box(202.4,y+v,-161.41,3.45,.054,.054,zinc)
-    b.box(200.13,y+v-.24,-161.41,1.28,.054,.054,zinc,0,.395)
+    b.box(x+.4,y+v,d+1.19,3.45,.054,.054,zinc)
+    b.box(l+.23,y+v-.24,d+1.19,1.28,.054,.054,zinc,0,.395)
   }
-  for(const x of [200.1,203.9])for(const z of [-171.75,-162.82])b.box(x,y+1.22,z,.085,2.44,.085,zinc)
-  b.box(202,y+2.46,-167.28,4.35,.12,9.54,'#797978')
-  for(const x of [201,202.55,203.38])for(let j=0;j<12;j++){
-    const z=-163.14-j*.68
-    b.cyl(x,y+.79,z,.225,1.58,['#63787c','#477f8d','#9a9996','#45474a'][j%4])
-    b.cyl(x,y+1.68,z,.095,.21,zinc)
+  for(const u of [l+.2,r-.2])for(const v of [t+.21,d-.22])b.box(u,y+1.22,v,.085,2.44,.085,zinc)
+  b.box(x,y+2.46,z,4.35,.12,9.54,'#797978')
+  for(const u of [x-1,x+.55,x+1.38])for(let j=0;j<12;j++){
+    const v=d-.54-j*.68
+    b.cyl(u,y+.79,v,.225,1.58,['#63787c','#477f8d','#9a9996','#45474a'][j%4])
+    b.cyl(u,y+1.68,v,.095,.21,zinc)
   }
-  for(const x of [200.08,201.34])b.box(x,y+1.15,-162.56,.065,2.3,.06,zinc)
-  b.box(200.75,y+1.52,-162.52,.42,.52,.04,ivory)
+  for(const u of [l+.18,l+1.44])b.box(u,y+1.15,d+.04,.065,2.3,.06,zinc)
+  b.box(l+.85,y+1.52,d+.08,.42,.52,.04,ivory)
 }
 
 export function industrialCourt(b,g){

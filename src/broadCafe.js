@@ -226,7 +226,7 @@ export const broadTables = [
 ]
 export function broadBarrier(x, z, height, pad) {
   if (height<3.6 && x>-102.47-pad && x<-96.37+pad && Math.abs(z+240)<2.31+pad) return true
-  if (height<1.7 && Math.abs(z+249.2)<.17+pad && (Math.abs(x+77.825)<1.775+pad || Math.abs(x+92.015)<10.295+pad)) return true
+  if (height<1.7 && Math.abs(z+249.2)<.17+pad && (Math.abs(x+75.215)<1.775+pad || Math.abs(x+90.71)<11.6+pad)) return true
   if (height<2.2 && Math.abs(x+78)<.8+pad && Math.abs(z+215)<9+pad) return true
   if (x < -164 || x > -129 || z < -246 || z > -221 || height > 4.32)
     return false

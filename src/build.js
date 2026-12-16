@@ -582,6 +582,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if(x>-96 && x<-85 && z>-349 && z<-339)return
     if(x>-79 && x<-76 && z>-245 && z<-223)x=-74
     if(x>62&&x<76&&z> -9&&z<1)return
     // Move the shade tree across the path to the west planting bed.

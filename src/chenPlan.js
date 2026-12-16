@@ -15,4 +15,9 @@ export function chenOpen(x, z, h) {
 }
 
 // Estimated seating positions on the garden side of the mapped cycleway.
-export const gardenSeats=[[-122.6,-323.72,4],[-118.95,-329.73,2],[-117.23,-333.06,2]]
+export const gardenSeats=[
+  [-122.6,-323.72,4],[-118.95,-329.73,2],[-117.23,-333.06,2],
+  // Leave the diagonal footway and the fork around the island open.
+  [-150.2,-327.1,4],[-144.6,-330.95,4],[-140,-330.65,4],
+  [-141.9,-322.5,4],[-138,-321.75,4],[-132,-337.25,4],
+]

@@ -4,12 +4,13 @@ import { carportOpen, delMarBarrier } from '../src/delMar'
 import { northWalkBarrier } from '../src/chen'
 
 test('both fenced yards stop pedestrians and clear flying players above equipment',()=>{
-  for(const [x,z] of [[173,-147],[187.4,-146],[181,-144],[181,-148.95],[202,-163]]){
+  for(const [x,z] of [[173,-147],[187.4,-146],[181,-144],[181,-148.95],[204.5,-152],[208,-169.13],[210,-153]]){
     expect(yardBarrier(x,z,0,.22)).toBe(true)
     expect(yardBarrier(x,z,12,.22)).toBe(false)
   }
+  expect(yardBarrier(210,-153,2.01,.22)).toBe(false)
   expect(yardBarrier(178,-147,9,.22)).toBe(true)
-  expect(yardBarrier(202,-161.9,0,.22)).toBe(false)
+  expect(yardBarrier(202,-167,0,.22)).toBe(false)
 })
 
 test('the Del Mar carport has open stalls, solid piers and an upper story',()=>{
@@ -21,6 +22,11 @@ test('the Del Mar carport has open stalls, solid piers and an upper story',()=>{
 })
 
 test('Chen seating leaves a route around the bend',()=>{
+  expect(northWalkBarrier(-144.6,-330.95,2,.22)).toBe(true)
+  for(let i=0;i<=100;i++){
+    const x=-136.91-25.33*i/100,z=-323.32-13.79*i/100
+    expect(northWalkBarrier(x,z,0,.52)).toBe(false)
+  }
   expect(northWalkBarrier(-122.6,-323.72,2,.22)).toBe(true)
   expect(northWalkBarrier(-118.95,-329.73,0,.22)).toBe(true)
   for(let z=-335.72;z<=-325.51;z+=.1){

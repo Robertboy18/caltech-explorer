@@ -128,7 +128,7 @@ export function inFlightBridge(x,z,y){
 function screen(b){
   const {left,right,front,back,bottom,top}=bridge
   const x=(left+right)/2,y=(bottom+top)/2,w=right-left,h=top-bottom
-  b.box(x,y,(front+back)/2,w,h,back-front-.24,'#474342')
+  b.box(x,y,(front+back)/2,w,h-.36,back-front-.24,'#474342')
   for(const s of sides){
     b.box(x,y+s*(h-.18)/2,(front+back)/2,w,.18,back-front+.13,cream)
     const z=s===1?back:front
