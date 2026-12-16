@@ -369,7 +369,7 @@ function structure(b, o, ground, glass) {
       if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
       if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
       if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
-      if (ring===outline && streetFace(b,o,i,len,plane,box,pos)) return
+      if (ring===outline && streetFace(b,o,i,len,plane,box,pos,ground)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
       if (o.code === '029' && ring === p && [0,1,2,8,9,10,11].includes(i))
         return churchFront(b,o,i,len,plane,box,pos)

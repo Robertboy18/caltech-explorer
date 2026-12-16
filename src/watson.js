@@ -53,8 +53,12 @@ export const lobbyDoors = walls
     half: halfDoor,
     height: 2.84,
   }))
+export const steeleLink={x:100.34,z:-131.36,width:3.56}
+export function linkDeck(ground){
+  return ground(steeleLink.x,steeleLink.z)+4.03
+}
 export function watsonObstacle(u, v, h, pad) {
-  if(u>98.56-pad && u<102.12+pad && v> -136.21 && v< -126.5)
+  if(Math.abs(u-steeleLink.x)<steeleLink.width/2+pad && v> -136.21 && v< -126.5)
     return (h>3.22 && h<5.51)||(h>7.33 && h<8.66)
   if (u > 68 - pad && u < 90 + pad && v > -166.4 - pad && v < -143 + pad) {
     if (h >= 3.62 && h < 6.05 && u - v < 241 + pad) return true
@@ -102,10 +106,10 @@ export function watson(scene, b, ground) {
   const y = ground(x, z)
   lobby(b, ground, y)
   // Covered upper walk between Watson and Steele, above the service lane.
-  const deck=ground(100.34,-131.36)+4.03
+  const deck=linkDeck(ground)
   for(const v of [deck,deck+4.02]){
-    b.box(100.34,v,-131.36,3.56,1.07,9.76,"#ece8df")
-    for(let j=0;j<5;j++)b.box(100.34,v-.55,-127.4-j*1.96,.22,.043,.22,"#fff5cf")
+    b.box(steeleLink.x,v,steeleLink.z,steeleLink.width,1.07,9.76,"#ece8df")
+    for(let j=0;j<5;j++)b.box(steeleLink.x,v-.55,-127.4-j*1.96,.22,.043,.22,"#fff5cf")
   }
   for(const u of [98.64,102.03]){
     for(let j=0;j<4;j++)b.box(u,deck+.69+j*.27,-131.36,.052,.05,9.72,"#9ea6aa")

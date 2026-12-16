@@ -1,7 +1,7 @@
 import { hallScreen } from "../src/campus"
-import { watsonFace, watsonObstacle } from "../src/watson"
+import { steeleLink, watsonFace, watsonObstacle } from "../src/watson"
 import { canopyBarrier } from "../src/noyesNorth"
-import { streetGardens } from '../src/wilsonLabs'
+import { streetFace, streetGardens } from '../src/wilsonLabs'
 import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
 import { broadSite, broadBarrier } from '../src/broadCafe'
@@ -354,4 +354,23 @@ test('Caltech Hall screen has three sets of five aligned under the arches',()=>{
   expect(centers).toHaveLength(8*15)
   expect(row).toHaveLength(15)
   expect(row.map((u,i)=>u-row[i-1]>1.6?i:0).filter(Boolean)).toEqual([5,10])
+})
+
+test('Steele north windows resume on both sides of the Watson walk and on the setback',()=>{
+  const o=buildings.find(b=>b.code==='081')
+  const left=steeleLink.x-steeleLink.width/2,right=left+steeleLink.width
+  for(const i of [14,18]){
+    const [x,z]=o.p[i],[X,Z]=o.p[i+1],L=Math.hypot(X-x,Z-z)
+    const pos=u=>[x+(X-x)*u/L]
+    const centers=[]
+    streetFace({},o,i,L,()=>{},(u,v,w,h)=>{
+      if(w===1.75 && h===12.8)centers.push(pos(u)[0])
+    },pos,ground)
+    expect(centers).toHaveLength(3)
+    expect(centers.every(a=>a+1.06<left||a-1.06>right)).toBe(true)
+    if(i===18){
+      expect(Math.min(...centers)).toBeLessThan(left)
+      expect(Math.max(...centers)).toBeGreaterThan(right)
+    }
+  }
 })

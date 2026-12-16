@@ -1,3 +1,4 @@
+import { steeleLink, linkDeck } from './watson'
 import { SphereGeometry, ConeGeometry } from 'three'
 import { arch } from './labCourt'
 import { hedge, vines, lamp, rack } from './walkDetails'
@@ -92,7 +93,7 @@ export function steppedLabs(b,o){
   if(o.code==='036')ginsburg(b,o)
 }
 
-export function streetFace(b,o,i,L,plane,box,pos){
+export function streetFace(b,o,i,L,plane,box,pos,ground){
   const {code,h,base}=o,m=L/2
   if(code==='096' && i===12){
     wall('#e0e5e6')
@@ -229,10 +230,20 @@ export function streetFace(b,o,i,L,plane,box,pos){
     }
     return true
   }
-  if(code==='079'||(code==='081'&&(i<=13||i>=21))){
+  if(code==='079'||code==='081'){
     wall('#e6e1d2')
-    // Preserve the west bay pitch on both east runs and Steele's south return.
-    const n=code==='079'?({8:6,26:6})[i]:({21:9,7:6,8:3,11:4})[i]
+    // The north wall runs east to west. Leave the Watson landing and
+    // the entrance directly below it clear of full-height window piers.
+    const link=code==='081'&&i===18
+    if(link){
+      const u=o.p[i][0]-steeleLink.x
+      for(const y of [ground(steeleLink.x,-126.7),linkDeck(ground)+.535]){
+        const v=y-base
+        window(u,v+1.24,2.05,2.48,2,1)
+        for(const d of sides)box(u+d*.11,v+1.1,.043,.51,.22,.09,'#c6ac75')
+      }
+    }
+    const n=code==='079'?({8:6,26:6})[i]:({7:6,8:3,11:4,14:3,18:4,21:9})[i]
     if(n){
       const powell=code==='079'
       const pitch=powell?4.93:Math.min(4.93,L/n)
@@ -240,6 +251,7 @@ export function streetFace(b,o,i,L,plane,box,pos){
       for(let j=0;j<n;j++){
         const offset=start+j*pitch
         const u=i===26?L-offset:offset
+        if(link&&Math.abs(pos(u,0,0)[0]-steeleLink.x)<steeleLink.width/2+1.06)continue
         window(u,6.36,1.75,12.8,2,6)
         for(const s of sides)box(u+s*.99,6.4,.14,13,.15,.39,white)
       }
