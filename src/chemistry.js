@@ -210,3 +210,67 @@ export function braun(o,i,len,plane,box,pos,ground){
   if(i===3)group(len/2,10)
   if(i===1 || i===5)group(len/2,4)
 }
+
+// North service court and the more solid east elevation. Keep the two
+// mapped setbacks behind one continuous projecting concrete roof.
+export function schlingerSides(b,o,i,len,plane,box,pos,ground){
+  const [x,y,z]=pos(len/2,0,.35)
+  const grade=ground(x,z)-y, sill=grade+.85, top=o.h-.38, story=(top-sill)/3
+  const stone='#dfcfb9', joint='#b8aa99'
+  plane(0,-4,len,o.h+4,0,stone)
+  if(i===17 || i===19){
+    if(i===17) b.box(-95.34,y+o.h-.05,-74.27,26.8,.23,7.96,'#cbb79e')
+    const w=len/2
+    for(let k=0;k<=2;k++){
+      box(k*w,(o.h+grade)/2,.21,o.h-grade,.74,1.52,stone)
+      box(k*w,grade+1.58,1.28,3.16,.13,.32,stone)
+    }
+    for(let k=0;k<2;k++){
+      const u=(k+.5)*w
+      for(let j=0;j<3;j++){
+        const v=sill+j*story
+        plane(u-w/2+.1,v,w-.2,story,.035,'#517383')
+        box(u,v,w-.2,.14,.1,.14,silver)
+        for(let l=1;l<5;l++)
+          box(u,v+l*story/5,w-1.32,.045,.38,.39,silver)
+      }
+      for(const t of [-1,0,1])
+        box(u+t*(w/2-.69),(sill+top)/2,.055,top-sill,.2,.29,silver)
+    }
+    if(i===17){
+      doors(box,1.5*w,sill,1.95)
+      b.tread(x,y+sill-.55,z-.96,len,1.1,2.62,'#bfb8ae')
+      for(let j=1;j<=4;j++)
+        b.tread(x-2.5,y+sill-.17*j-.48,z-2.09-(j-.5)*.36,2.1,.96,.36,'#bfb8ae')
+      for(const [u,width] of [[3.2,6.2],[9.34,1.28]]){
+        for(const v of [.34,.66,1])box(u,sill+v,width,.045,2.55,.045,silver)
+        for(let k=0;k<=Math.ceil(width/1.6);k++)
+          box(u-width/2+k*width/Math.ceil(width/1.6),sill+.5,.05,1,2.55,.05,silver)
+      }
+    }
+    return
+  }
+  for(let j=0;j<6;j++)
+    plane(0,sill+j*story/2,len,.022,.012,joint)
+  for(let u=3;u<len;u+=3) plane(u,grade,.019,o.h-grade,.015,joint)
+  if(![2,8,14,16].includes(i))return
+  for(const u of i===16?[5.6,len-2.25]:[len/2]){
+    const balcony=i===16 && u===5.6
+    const w=balcony?2.65:1.85
+    plane(u-w/2,sill,w,top-sill,.04,'#415c6b')
+    for(const side of [-1,1])box(u+side*w/2,(top+sill)/2,.08,top-sill,.09,.12,silver)
+    for(let j=0;j<3;j++){
+      const v=sill+j*story
+      box(u,v,w,.23,.09,.11,silver)
+      if(balcony && j){
+        doors(box,u,v,1.66)
+        box(u,v-.1,3.3,.2,.77,1.54,'#c5bdb0')
+        for(const s of [-1,1])box(u+s*1.6,v+.51,.05,1.02,1.49,.05,silver)
+        for(let k=1;k<=7;k++){
+          box(u,v+k*.145,3.24,.027,1.49,.03,silver)
+          for(const s of [-1,1])box(u+s*1.6,v+k*.145,.03,.027,.76,1.46,silver)
+        }
+      }else for(let k=1;k<=3;k++)box(u,v+k*story/4,w,.05,.12,.07,frame)
+    }
+  }
+}

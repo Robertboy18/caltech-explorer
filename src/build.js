@@ -2,7 +2,7 @@ import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
-import { braun, noyes, schlingerWest, churchFront } from './chemistry'
+import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
@@ -39,7 +39,7 @@ import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
-import { courtFountain } from './beckmanCourt'
+import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
 import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
@@ -377,6 +377,12 @@ function structure(b, o, ground, glass) {
       if (o.code === '020' && ring === p && i>=24) return schlingerWest(o,i,len,plane,box,pos,ground)
       if (o.code === '020' && ring === p && i === 0)
         return schlingerSouth(h,len,plane,box)
+      if (o.code === '020' && ring === p) return schlingerSides(b,o,i,len,plane,box,pos,ground)
+      // The north wall continues above LIGO. Keep the exposed ground floor.
+      if (o.code === '085' && ring === p && i === 17) {
+        serviceWall(o,i,len,plane,box)
+        return facadeBay(b,{...o,h:h/3},len,plane,box,pos,rnd,ground)
+      }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
         return serviceWall(o, i, len, plane, box)
       if (o.code === '006' && ring === p && i >= 8 && i < 13) return
@@ -387,22 +393,8 @@ function structure(b, o, ground, glass) {
       if (o.code === '074' && ring===p && (i===1||i===3))
         return instituteEnd(b,o,i===1,len,plane,box,pos,ground)
       if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
-      if (o.code === '074' && ring !== p && Math.abs(Z-z)>4) {
-        // Continue the ceiling to the chamfered corners of the octagonal court.
-        plane(0,5.53,len,h-5.53,0,wall)
-        if (len<10) {
-          const corner = Math.abs(x+131)>Math.abs(X+131) ? [x,y+5.53,Z] : [X,y+5.53,z]
-          b.quad(pos(0,5.53,0),pos(len,5.53,0),corner,corner,'#d7bc97')
-        }
-        for (const v of [7.7,11.5]) {
-          for(let u=len/2%3.1;u<len;u+=3.1) {
-            if(u<.8 || u>len-.8) continue
-            box(u,v,1.55,2.45,.06,.13,'#343535')
-            for(const side of [-1,1]) box(u+side*.36,v,.66,2.31,.14,.05,'#466875')
-          }
-        }
-        return
-      }
+      if (o.code === '074' && ring !== p)
+        return courtFace(b,o,i,len,plane,box,pos,ground)
       if (o.code==='093' && ring===p && mooreWall(o,i,len,plane,box,pos,ground))return
       if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4

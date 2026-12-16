@@ -1,3 +1,4 @@
+import { arch } from './labCourt'
 import * as T from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 
@@ -95,5 +96,104 @@ export function courtFountain(scene, b, ground) {
         '#a1cdd0',
       )
     }
+  }
+}
+
+const plaster='#eee8db', stone='#d6cbbb', iron='#353434'
+
+// Estimated from the courtyard photos. The first run meets a common
+// landing, then two narrower runs climb along the wall to the doors.
+export function courtSteps(b,base,ground,x,z,dir){
+  const landing=z-dir*1.25, foot=landing-dir*5.35
+  const start=ground(x,foot), end=base+5.53, half=(start+end)/2
+  function block(X,Z,w,d,top){
+    const h=top-start+.45
+    b.tread(X,top-h/2,Z,w,h,d,plaster)
+    b.box(X,top-.045,Z,w+.016,.092,d+.016,'#a7634c')
+  }
+  function run(X,Z,dx,dz,width,low,high){
+    const length=4.25, n=Math.ceil((high-low)/.17)
+    const angle=Math.atan2(-dz,dx)
+    b.steps.flight(X,Z,dx,dz,length,width,true)
+    for(let k=1;k<=n;k++){
+      const t=(k-.5)*length/n
+      block(X+dx*t,Z+dz*t,dx?length/n:width,dz?length/n:width,low+(high-low)*k/n)
+    }
+    for(const s of [-1,1]){
+      const u=X+dz*s*(width/2-.065), v=Z-dx*s*(width/2-.065)
+      for(let k=0;k<=4;k++)
+        b.box(u+dx*k*length/4,low+.51+(high-low)*k/4,v+dz*k*length/4,.045,1.03,.045,iron)
+      b.box(u+dx*length/2,(low+high)/2+1,v+dz*length/2,
+        Math.hypot(length,high-low),.055,.055,iron,angle,Math.atan2(high-low,length))
+    }
+  }
+  run(x,foot,0,dir,3.4,start,half)
+  block(x,landing,3.4,2.2,half)
+  for(const s of [-1,1]){
+    run(x+s*1.7,landing,s,0,2.2,half,end)
+    block(x+s*6.95,landing,2,2.5,end)
+    b.box(x+s*6.95,end+.46,landing-dir*1.21,2,.92,.16,plaster)
+    b.box(x+s*6.95,end+.96,landing-dir*1.21,2,.1,.23,stone)
+  }
+}
+
+export function courtFace(b,o,i,len,plane,box,pos,ground){
+  const mid=len/2
+  const pane=(u,v,w,h,cols=2,d=0)=>{
+    box(mid+u,v,w,h,d+.05,.1,iron)
+    box(mid+u,v,w-.14,h-.14,d+.115,.04,'#527483')
+    for(let k=1;k<cols;k++)box(mid+u-w/2+k*w/cols,v,.06,h,d+.15,.05,iron)
+    for(const s of [-1,1])box(mid+u,v+h*s/6,w,.06,d+.15,.05,iron)
+  }
+  for(const v of [14.84,15.22])box(mid,v,len+.1,.18,.13,.48,stone)
+  if(i===0 || i===4){
+    plane(0,-4,len,o.h+4,0,plaster)
+    const [x,,z]=pos(mid,0,0)
+    courtSteps(b,o.base,ground,x,z,i===0?-1:1)
+    for(const u of [-6.95,-3.6,0,3.6,6.95]){
+      const door=Math.abs(u)>6
+      pane(u,door?7.03:8.76,1.65,door?3:3.35,3)
+      if(door)box(mid+u,6.6,.24,.06,.22,.09,'#be985b')
+      pane(u,14.27,.55,.74)
+    }
+    return
+  }
+  // Continue the gallery soffit into the four angled corners.
+  if(i%2){
+    plane(0,11.52,len,o.h-11.52,0,plaster)
+    plane(0,5.53,len,5.99,-.49,plaster)
+    box(mid,5.99,len,.92,-.19,.6,plaster)
+    box(mid,6.49,len,.1,-.19,.69,stone)
+    pane(0,8.28,2.05,2.98,3,-.49)
+    const a=pos(0,5.53,0), c=pos(len,5.53,0)
+    const corner=Math.abs(a[0]+131)>8.2?[a[0],a[1],c[2]]:[c[0],a[1],a[2]]
+    b.quad(a,c,corner,corner,'#d7bc97')
+    for(const u of [-2.3,0,2.3])pane(u,13.28,1.12,1.98)
+    arch(b,pos,mid,7.35,mid-.21,o.base+11.52,.48)
+    for(const u of [.11,len-.11])box(u,6.45,.22,1.84,-.24,.48,plaster)
+    return
+  }
+  plane(0,5.53,len,o.h-5.53,0,plaster)
+  // Three openings line up with the outer arcade. The central window
+  // group repeats the radiating shell on the lawn facade.
+  for(const u of [-5.4,0,5.4])arch(b,pos,mid+u,3.04,2.25,o.base+5.54,.72)
+  for(const u of [-2.7,2.7]){
+    box(mid+u,2.2,.9,6.68,-.36,.72,plaster)
+    box(mid+u,3,1.04,.15,-.36,.86,stone)
+  }
+  const edge=mid-7.65+.36
+  for(const u of [edge/2-.36,len-edge/2+.36])box(u,2.2,edge,6.68,-.36,.72,plaster)
+  for(const v of [5.82,12.95,13.22])box(mid,v,len,.17,.18,.58,stone)
+  for(const u of [-6,-3.8,-1.47,0,1.47,3.8,6]){
+    for(const v of [7.36,11.33])pane(u,v,1.23,2.39)
+    if(Math.abs(u)>2)box(mid+u-Math.sign(u)*1.1,9.36,.51,6.85,.16,.36,plaster)
+  }
+  for(let k=-3;k<=3;k++)box(mid+2.17*k,13.98,1.74,1.12,.015,.05,'#695e51')
+  const point=(a,r,d)=>pos(mid+r*Math.cos(a),12.37+r*Math.sin(a),d)
+  for(let k=0;k<14;k++){
+    const a=k*Math.PI/14,c=(k+1)*Math.PI/14
+    for(const [r,R,d,color] of [[.55,2.09,.52,'#a08b74'],[.55,.7,.59,plaster],[2,2.16,.59,plaster]])
+      b.quad(point(a,r,d),point(a,R,d),point(c,R,d),point(c,r,d),color)
+    b.quad(point(a,.65,.6),point(a,2,.6),point(a+.052,2,.6),point(a+.052,.65,.6),plaster)
   }
 }

@@ -92,3 +92,25 @@ test('the Wilson sign clears the stairs and the Del Mar wall returns to Chen', (
     expect(frontageBarrier(x, z, 2.1, 0.22)).toBe(false)
   }
 })
+
+test('both Beckman stairs split onto walkable east and west runs', async () => {
+  const { courtSteps } = await import('../src/beckmanCourt')
+  const base = grid.elevation(-131, -166.1)
+  for (const dir of [-1, 1]) {
+    const steps = stepIndex()
+    const z = -166.1 + dir * 12.95
+    courtSteps({ steps, box() {}, tread: steps.add }, base, grid.elevation, -131, z, dir)
+    for (const side of [-1, 1]) {
+      let last = grid.elevation(-131, z - dir * 6.7)
+      for (let k = -109; k <= 139; k++) {
+        const x = -131 + side * Math.max(0, k / 20)
+        const v = z + dir * (Math.min(0, k / 20) - 1.25)
+        const height = steps.height(x, v, grid.elevation(x, v))
+        expect(Math.abs(height - last)).toBeLessThan(.22)
+        expect(steps.blocked(x, v, .26)).toBe(false)
+        last = height
+      }
+      expect(last).toBeCloseTo(base + 5.53)
+    }
+  }
+})
