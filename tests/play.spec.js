@@ -45,7 +45,7 @@ test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
   expect(errors).toEqual([])
 })
 
-test('explore campus and play every challenge', async ({ page }, info) => {
+function simulator(page, info) {
   const errors = monitor(page)
   const at = (s) => page.locator(s),
     click = (s) => at(s).click(),
@@ -55,14 +55,25 @@ test('explore campus and play every challenge', async ({ page }, info) => {
     await page.screenshot({ path: info.outputPath(name + '.png') })
     console.log(name, errors)
   }
-  const game = async (i) => {
-    await click('#games')
-    await at('.game').nth(i).click()
+  async function start() {
+    await page.goto('/')
+    // Include the cold WebGL scene build on CPU-only runners.
+    await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
   }
-  await page.goto('/')
-  // This first assertion includes the cold WebGL scene build on CPU-only CI.
-  await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
+  async function lowQuality() {
+    await click('#settings')
+    await click('#quality')
+    await expect(at('#quality')).toContainText('Low')
+    await key('Escape')
+  }
+  return { errors, at, click, key, shot, start, lowQuality }
+}
+
+test('explore campus and enter Braun Gym', async ({ page }, info) => {
+  const { errors, at, click, key, shot, start, lowQuality } = simulator(page, info)
+  await start()
   await shot('campus')
+  await lowQuality()
   await key('1')
   await expect(at('#card')).toContainText('Turtle Pond')
   await shot('pond')
@@ -150,6 +161,18 @@ test('explore campus and play every challenge', async ({ page }, info) => {
   await page.getByText('Afternoon', { exact: true }).click()
   await click('#settings')
   await click('#home')
+  expect(errors).toEqual([])
+})
+
+// Give the animated challenges their own budget, independent of the map tour.
+test('play every challenge', async ({ page }, info) => {
+  const { errors, at, click, key, shot, start, lowQuality } = simulator(page, info)
+  await start()
+  await lowQuality()
+  const game = async (i) => {
+    await click('#games')
+    await at('.game').nth(i).click()
+  }
   await game(0)
   await click('#start')
   await page.keyboard.down('w')
@@ -195,9 +218,13 @@ test('explore campus and play every challenge', async ({ page }, info) => {
   }
   await expect(at('dialog')).toContainText('of 5 baskets')
   await key('Escape')
-  await click('#settings')
-  await click('#quality')
-  await click('#home')
+  expect(errors).toEqual([])
+})
+
+test('search housing, traditions and building links', async ({ page }, info) => {
+  const { errors, at, click, key, shot, start, lowQuality } = simulator(page, info)
+  await start()
+  await lowQuality()
   await page.setViewportSize({ width: 390, height: 844 })
   await shot('phone')
   await key('m')

@@ -196,9 +196,30 @@ export function parkingBarrier(x, z, h = 0, pad = 0.27) {
   return false
 }
 
+// Follow the Facilities driveway around CES, storage and the HR lot.
+// Bridge the inset loading pad and stop at the south end of Grounds Ops
+// before the driveway continues into the pedestrian area.
+export function serviceYard(surfaces) {
+  const drive = surfaces.find(([kind, ring]) =>
+    kind === 'Driveway' && ring[0][0] === 217.17 && ring[0][1] === -146.18)
+  if (!drive) return []
+  const ring = drive[1]
+  return [
+    ...ring.slice(0, 33), ...ring.slice(35, 41),
+    [125.02,-105.03],[129.9,-104.57],[129.89,-113.11],[128.83,-113.11],
+    [128.82,-120.68],[135.15,-120.68],[135.15,-128.47],[143.06,-128.57],
+    [150.68,-128.58],[150.69,-121.57],[151.45,-121.57],[151.48,-102.5],[171,-102.5],
+    ...ring.slice(72),
+  ]
+}
+
 // Share exact outlines and island cutouts with the street curb mask.
-export function fillLots(c, color) {
+export function fillLots(c, color, surfaces) {
   c.fillStyle = color
+  c.beginPath()
+  for (const [x,z] of serviceYard(surfaces)) c.lineTo(x,z)
+  c.closePath()
+  c.fill()
   for (const { ring, holes } of parks) {
     c.beginPath()
     for (const path of [ring, ...holes]) {

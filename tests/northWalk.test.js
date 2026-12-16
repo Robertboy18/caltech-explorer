@@ -4,7 +4,7 @@ import { grid } from './terrainFixture'
 import { stepIndex } from '../src/stairs'
 import { occupied } from '../src/geo'
 import { passage, northWalk, northWalkBarrier } from '../src/chen'
-import { hallBarrier } from '../src/hallArcades'
+import { hallArcades, hallBarrier } from '../src/hallArcades'
 import { galleryOpen } from '../src/labCourt'
 
 test('Chen crossing stays level over the light well with two glass guards', () => {
@@ -73,4 +73,22 @@ test('the metal guards meet the glass and leave the east bridge approach open', 
     expect(northWalkBarrier(-170.1, z, 0, 0.22)).toBe(true)
   for (let z = -326; z < -303; z += 0.1)
     expect(northWalkBarrier(-162.74, z, 0, 0.52)).toBe(false)
+})
+
+test('Linde ceiling beams end inside both arcade walls', () => {
+  const beams = []
+  hallArcades({
+    quad() {},
+    box(x, y, z, w, h, depth, color) {
+      if (color === '#50311f' && x > -47.8 && x < -17.1 && z > 123.8)
+        beams.push([z - depth / 2, z + depth / 2])
+    },
+  })
+  expect(beams).toHaveLength(36)
+  for (const [north, south] of beams) {
+    expect(north).toBeGreaterThan(123.8)
+    expect(north).toBeLessThan(123.8 + .68)
+    expect(south).toBeGreaterThan(127.6 - .68)
+    expect(south).toBeLessThan(127.6)
+  }
 })

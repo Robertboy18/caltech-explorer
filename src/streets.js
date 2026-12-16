@@ -291,7 +291,7 @@ export function roadDistance({ paths, surfaces }) {
   // Union parking with streets so entrances have no intervening curb.
   // Blue identifies lot asphalt without confusing it with lane markings.
   ctx.globalCompositeOperation = 'destination-over'
-  fillLots(ctx, '#0000ff')
+  fillLots(ctx, '#0000ff', surfaces)
   const mask = ctx.getImageData(0,0,w,h).data
   const distances = edgeDistances(mask,w)
   refineCurbs(distances,w,surfaces)

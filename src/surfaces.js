@@ -81,7 +81,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-213,110,109,4)
   c.fillStyle = '#83a755'
   c.fillRect(-238.5, -203.9, 69.8, 74.9)
-  fillLots(c, atlas ? '#959d9e' : '#54585b')
+  fillLots(c, atlas ? '#959d9e' : '#54585b', data.surfaces)
   c.lineWidth = 0.18
   c.strokeStyle = '#fff7df'
   for (let x of [-156.55, -131.1]) {
@@ -341,6 +341,10 @@ export function surfaces(c, data, atlas = false) {
     c.fill()
   }
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  // Join the disconnected curb pads at Hill and San Pasqual.
+  c.fillRect(355.5,-21.7,4.1,3.6)
+  c.fillRect(359.5,-22.9,4.1,4.8)
+  c.fillRect(359.7,-37.35,3.8,14.95)
   c.fillRect(69.4,-118.05,3.4,2.9)
   c.fillRect(50.04,-112,2.31,5)
   c.fillRect(66.565,1.45,4.24,.45)
@@ -393,10 +397,7 @@ export function surfaces(c, data, atlas = false) {
     pitchDetails(c, 0.22)
     c.restore()
   }
-  // Asphalt service lane between Watson and the 40-metre lab.
-  c.fillStyle = '#85827d'
-  c.fillRect(130.6,-202.5,12,45.5)
-  c.fillRect(134,-157,14.5,23.7)
+  // Service lane markings between Watson and the 40-metre lab.
   c.fillStyle = '#c9c3b6'
   c.fillRect(136,-198,.72,38)
   c.fillStyle = '#dba749'

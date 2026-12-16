@@ -1,3 +1,5 @@
+import { serviceYard } from '../src/parking'
+import { inside } from '../src/geo'
 import { expect, test } from 'vitest'
 import { edgeDistances, isStreet, refineCurbs } from '../src/streets'
 import data from '../public/data/campus.json'
@@ -74,4 +76,12 @@ test('Del Mar follows the surveyed diagonal despite noisy raster coverage', () =
   }
   refineCurbs(distances,w,[['Road',[a,b,[300,-450]]]])
   for(const [k,d] of sample) expect((distances[k]-128)/127).toBeCloseTo(d,2)
+})
+
+test('Facilities asphalt joins the service lanes without covering planting islands', () => {
+  const yard = serviceYard(data.surfaces)
+  for (const [x,z] of [[135,-186],[140,-136],[164,-116],[164,-103],[201,-157],[215,-141]])
+    expect(inside(yard,x,z)).toBe(true)
+  for (const [x,z] of [[171,-133],[181,-132],[191,-133],[209,-155],[125,-144]])
+    expect(inside(yard,x,z)).toBe(false)
 })

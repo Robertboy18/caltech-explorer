@@ -65,6 +65,10 @@ export function hallArcades(b) {
       pitch = length / n
     // The one-bay links use the return roof and the two existing end piers.
     const link = n === 1
+    // The Linde gallery has arches on both faces. Bury each beam end
+    // 6 cm into its supporting wall so it cannot flicker through the stucco.
+    const inset = .68 - .06
+    const rear = face === 123.8 && left === gallery.left ? depth - inset : depth
     if (ceiling === tall.ceiling) {
       box(mid, ceiling + 0.13, -depth / 2, length, 0.26, depth, '#dfc399')
       box(mid, 4.94, -depth / 2, length, 0.32, depth, wall)
@@ -123,10 +127,10 @@ export function hallArcades(b) {
           box(
             x + ((j + 0.5) * pitch) / 4,
             ceiling - 0.13,
-            -2.21,
+            -(inset + rear) / 2,
             0.18,
             0.3,
-            3.18,
+            rear - inset,
             wood,
           )
     }
