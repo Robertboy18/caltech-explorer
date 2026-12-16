@@ -100,22 +100,35 @@ function arcade(b, ground) {
   }
 }
 
-// Plain, dark gridded glazing around the court. The corner returns carry
+// Repeat the courtyard glazing around the entire perimeter. The corner returns carry
 // upper doorways reached by the two flights flanking the fanlight.
-export function mooreWall(b, o, i, len, plane, box) {
-  if (i < 5 || i > 13) return false
+export function mooreWall(o, i, len, plane, box, pos, ground) {
+  const exterior = i < 5 || i > 13
   plane(0, -4, len, o.h + 4, 0, stone)
   box(len / 2, o.h - 0.43, len, 0.54, 0.08, 0.23, '#b7afa2')
   box(len / 2, o.h - 0.08, len, 0.14, 0.13, 0.32, trim)
   if (len < 3) return true
   const center = i === 9,
     flank = i === 6 || i === 12
-  const count = center ? 8 : flank ? 4 : 5
+  const count = exterior ? Math.round(len / 3.7) : center ? 8 : flank ? 4 : 5
   for (let j = 0; j < count; j++) {
     const u = ((j + 0.5) * len) / count
     for (let k = 0; k < 3; k++) {
       if (center && k === 0) continue
-      const balcony = k === 2 && (center ? j > 1 && j < 6 : j === 1 || j === 2)
+      if (exterior && !k && count >= 4 && j === Math.floor(count / 2)) {
+        const [x, , z] = pos(u, 0, .5)
+        const sill = ground(x, z) - o.base
+        box(u, sill + 1.41, 2.48, 2.94, .13, .31, trim)
+        box(u, sill + 1.34, 2.1, 2.74, .32, .11, wood)
+        for (const s of sides) {
+          box(u + s * .52, sill + 1.62, .86, 1.82, .39, .05, '#315565')
+          box(u + s * .11, sill + 1.28, .046, .44, .46, .08, trim)
+        }
+        continue
+      }
+      const balcony = k === 2 && (exterior
+        ? count >= 4 && (j % 5 === 1 || j % 5 === 2) && j < count - 1
+        : center ? j > 1 && j < 6 : j === 1 || j === 2)
       const door = flank && (i === 6 ? j === 3 : j === 0) && k !== 2
       const height = door ? 2.7 : balcony ? 2.34 : 1.72
       const v = door ? k * 3.98 + 1.34 : 1.81 + k * 3.75

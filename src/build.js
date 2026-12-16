@@ -396,7 +396,7 @@ function structure(b, o, ground, glass) {
         }
         return
       }
-      if (o.code==='093' && ring===p && mooreWall(b,o,i,len,plane,box))return
+      if (o.code==='093' && ring===p && mooreWall(o,i,len,plane,box,pos,ground))return
       if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4
       if(o.code==='027' && ring===outline && i===0){
