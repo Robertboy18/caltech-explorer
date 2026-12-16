@@ -76,15 +76,9 @@ function arch(b, pos, u, y, radius, top, thickness) {
   }
 }
 
-export function labFront(b, o, len, plane, box, pos) {
-  const f = fronts[o.code]
-  if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
-  const n = f[4], pitch = len / n
-  plane(0, ceiling, len, o.h - ceiling, 0, stucco)
-  plane(0, -2, len, ceiling+2, -depth, '#b69b79')
-  box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
-  for (const end of o.code === '027' ? [] : o.code === '025' ? [len] : [0, len])
-    box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
+// Use the Bechtel Mall bays on the other Arms and Linde Laboratory walls.
+// Bay spacing outside the gallery is estimated from its nine arches.
+function mallBays(len, plane, box) {
   for (const [y, h, d, color] of [
     [4.32,.12,.12,sandstone], [4.43,.11,.17,cream],
     [8.5,.19,.22,sandstone], [8.65,.13,.28,cream],
@@ -99,6 +93,112 @@ export function labFront(b, o, len, plane, box, pos) {
     box(u,y-.06,w+.31,.12,s+.08,.24,sandstone)
     box(u,y+h+.08,w+.29,.16,s+.07,.22,cream)
   }
+  function upper(u, paired) {
+    window(u,5.27,1.18,2.15,0)
+    box(u,7.72,.32,.38,.11,.16,cream)
+    if (paired) {
+      for (const side of [-1,1]) {
+        window(u+side*.69,9.08,.68,2.39,0)
+        box(u+side*1.19,10.3,.18,2.81,.09,.25,cream)
+      }
+    } else window(u,9.1,1.02,2.12,0)
+  }
+  return { window, upper }
+}
+
+function entrance(o,u,pos,ground,box,plane){
+  const [x,,z]=pos(u,0,.44)
+  const y=ground(x,z)-o.base
+  box(u,y+1.43,2.1,3.03,.09,.24,sandstone)
+  box(u,y+1.35,1.84,2.8,.23,.12,'#503527')
+  for(const side of [-1,1]){
+    plane(u+side*.44-.36,y+.38,.72,2.18,.31,'#36464c')
+    box(u+side*.12,y+1.34,.04,.49,.36,.05,'#b99456')
+  }
+  box(u,y+3,2.52,.15,.51,1.19,cream)
+}
+
+export function labSides(o,i,len,plane,box,pos,ground){
+  if(o.code==='037')return lindeHall(o,i,len,plane,box,pos,ground)
+  const arms=o.code==='025'
+  if(!arms && o.code!=='024')return false
+  // Keep the eastern exit of the Arms gallery open.
+  const end=arms && i===11 ? len-depth : len
+  plane(0,ceiling,len,o.h-ceiling,0,stucco)
+  plane(0,-4,end,ceiling+4,0,stucco)
+  const {window,upper}=mallBays(len,plane,box)
+  if(!arms && i===0){
+    // Preserve the photographed triple lights beneath the observatory.
+    const m=len/2
+    for(let j=-1;j<=1;j++)window(m+j*1.38,2.9,1.15,4.4,0)
+    for(let j=-1.5;j<2;j++)box(m+j*1.38,5.1,.22,5,.21,.41,sandstone)
+    box(m,7.65,5,.68,.09,.19,sandstone)
+    for(const s of [-1,1])window(m+s*5.73,4,1,2,0)
+    for(let j=-2;j<=2;j++)window(m+3*j,.25,.75,1.22,0)
+    return true
+  }
+  if(len<2.6)return true
+  const n=Math.round(len/4.2), pitch=len/n
+  // Keep doors aligned with their existing stair landings.
+  const oldCount=Math.round(len/(arms?4.4:4))
+  const door=oldCount>=4 ? (Math.floor(oldCount/2)+.5)*len/oldCount : -10
+  if(door>0)entrance(o,door,pos,ground,box,plane)
+  for(let j=0;j<n;j++){
+    const u=(j+.5)*pitch
+    upper(u,pitch>3 && (j<3 || j>=n-3))
+    if(u<end-.83 && Math.abs(u-door)>1.85)window(u,.81,1.25,1.93,0)
+  }
+  return true
+}
+
+// Linde Hall of Mathematics and Physics, distinct from the domed laboratory.
+// The high transom, recessed field and corner trim follow the north photograph.
+function lindeHall(o,i,len,plane,box,pos,ground){
+  const h=o.h, plaster='#eee4d7', trim='#d5c5b1'
+  plane(0,-4,len,h+4,0,plaster)
+  for(const [y,H,d,c] of [[h-.08,.16,.18,trim],[h-1.08,.14,.25,'#786f65'],
+    [h-1.22,.12,.19,trim],[h-1.98,.08,.08,trim]]){
+    box(len/2,y,len,H,0,d*2,c)
+  }
+  if(len<2.35)return true
+  if(len>5){
+    for(const u of [.66,len-.66]){
+      box(u,h/2-1,1.32,h+2,.06,.18,plaster)
+      box(u,h-1.08,1.47,.22,.17,.37,trim)
+      for(const side of [-1,1])
+        for(const y of [h-1.9,h-2.88])
+          box(u+side*.26,y,.29,.11,.17,.07,trim)
+    }
+  }
+  const north=i>=3 && i<=7
+  const n=Math.max(1,Math.round((len-1.4)/3.72))
+  const oldCount=Math.round(len/3.7)
+  const door=oldCount>=4 ? (Math.floor(oldCount/2)+.5)*len/oldCount : -10
+  if(door>0)entrance(o,door,pos,ground,box,plane)
+  for(let j=0;j<n;j++){
+    const u=(j+.5)*len/n
+    for(const v of [2,7.43]){
+      if(v===2 && (north || Math.abs(u-door)<1.94))continue
+      box(u,v,1.36,2.14,.035,.08,'#302e2e')
+      box(u,v,1.23,2.01,.082,.03,'#384a53')
+      box(u,v,.051,2.04,.11,.04,'#302e2e')
+      box(u,v+.62,1.29,.068,.11,.04,'#302e2e')
+      box(u,v-1.09,1.48,.1,.08,.26,trim)
+    }
+  }
+  return true
+}
+
+export function labFront(b, o, len, plane, box, pos) {
+  const f = fronts[o.code]
+  if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
+  const n = f[4], pitch = len / n
+  plane(0, ceiling, len, o.h - ceiling, 0, stucco)
+  plane(0, -2, len, ceiling+2, -depth, '#b69b79')
+  box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
+  for (const end of o.code === '027' ? [] : o.code === '025' ? [len] : [0, len])
+    box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
+  const {window,upper}=mallBays(len,plane,box)
   for (let i=0;i<=n;i++) {
     const x=i*pitch
     box(x,1.56,.82,5.4,-.34,.68,stucco)
@@ -119,14 +219,7 @@ export function labFront(b, o, len, plane, box, pos) {
     } else window(u,.81,1.25,1.93,-depth)
     for (let j = 0; j < 4; j++)
       box(x + (j + .5) * pitch / 4, ceiling - .13, .18, .29, -2.1, 2.93, '#50311f')
-    window(u,5.27,1.18,2.15,0)
-    box(u,7.72,.32,.38,.11,.16,cream)
-    if (i<3 || i>=n-3) {
-      for (const side of [-1,1]) {
-        window(u+side*.69,9.08,.68,2.39,0)
-        box(u+side*1.19,10.3,.18,2.81,.09,.25,cream)
-      }
-    } else window(u,9.1,1.02,2.12,0)
+    upper(u,i<3 || i>=n-3)
   }
   return true
 }

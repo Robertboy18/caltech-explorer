@@ -80,17 +80,17 @@ export function hallArcades(b) {
       )
     }
     if (ceiling === low.ceiling) box(mid, 4.43, 0, length, 0.11, 0.34, trim)
-    if (face === 110.32) {
+    if (face === 110.32 || (face === 123.8 && left >= -47.8)) {
       // Ivy trails dip over the piers, leaving the arches open.
-      for (let j = 0; j < 90; j++) {
-        const t = j / 90,
+      for (let j = 0; j < n * 18; j++) {
+        const t = j / (n * 18),
           drop = 0.65 + 0.54 * Math.cos(t * n * 2 * Math.PI)
         for (let k = 0; k < 3 + drop * 4; k++) {
           const r = Math.sin(j * 45 + k * 13)
           b.box(
             ...pos(
               left + t * length + 0.07 * r,
-              5.12 - k * 0.19 + 0.075 * r,
+              ceiling + .57 - k * 0.19 + 0.075 * r,
               0.12 + 0.05 * r,
             ),
             0.33,

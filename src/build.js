@@ -20,7 +20,7 @@ import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
-import { cornerFront, labFront, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
+import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
 import { lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
@@ -376,6 +376,7 @@ function structure(b, o, ground, glass) {
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
+      if (ring===outline && labSides(o,i,len,plane,box,pos,ground)) return
       if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
       if (o.code === '074' && ring !== p && Math.abs(Z-z)>4) {
         // Continue the ceiling to the chamfered corners of the octagonal court.
@@ -401,10 +402,10 @@ function structure(b, o, ground, glass) {
         plane(0,-4,len-3.55,8.22,0,wall)
         return facadeBay(b,o,len,plane,box,pos,rnd,ground)
       }
-      if(ring===outline && ((o.code==='027' && i===2) || (o.code==='025' && i===11))){
+      if(ring===outline && o.code==='027' && i===2){
         // Keep the east entrance and upper windows above the open gallery end.
         plane(0,4.22,len,h-4.22,0,wall)
-        plane(o.code==='025'?0:3.55,-4,len-3.55,8.22,0,wall)
+        plane(3.55,-4,len-3.55,8.22,0,wall)
         return facadeBay(b,o,len,plane,box,pos,rnd,ground)
       }
       plane(0, -skirt, len, h + skirt, 0, wall, 0.52)

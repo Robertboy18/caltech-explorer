@@ -156,21 +156,13 @@ export function streetFace(b,o,i,L,plane,box,pos){
     if(!i||i===4)for(let j=0;j<3;j++)for(let k=0;k<3;k++)window(2+j*4.17,2.47+k*3.85,1.31,2.17)
     return true
   }
-  if((code==='033E'&&i===8)||(code==='033W'&&i===3)||(code==='037'&&i===28)||(code==='024'&&!i)){
+  if((code==='033E'&&i===8)||(code==='033W'&&i===3)){
     wall()
     for(const v of [3.71,4.42,h-.78,h-.17])box(m,v,L+.27,.14,.11,.37,limestone)
-    if(code==='024'){
-      for(let j=-1;j<=1;j++)window(m+j*1.38,5.1,1.15,4.4,3,8)
-      for(let j=-1.5;j<2;j++)box(m+j*1.38,5.1,.22,5,.21,.41,limestone)
-      relief(m,7.65,5,.68)
-      for(const s of sides)window(m+s*5.73,5,1,2,4,7)
-      for(let j=-2;j<=2;j++)window(m+3*j,.86,.75,1.22)
-    }else{
-      for(const a of code==='037'?[-6,-3,0,3,6]:[-4.9,-3.05,3.05,4.9]){
-        for(const v of [2.05,5.74,9.14])window(m+a,v,1.21,1.69,3,4)
-        relief(m+a,7.46,1.81,1.04)
-        window(m+a,10.52,1.05,.33,6,2)
-      }
+    for(const a of [-4.9,-3.05,3.05,4.9]){
+      for(const v of [2.05,5.74,9.14])window(m+a,v,1.21,1.69,3,4)
+      relief(m+a,7.46,1.81,1.04)
+      window(m+a,10.52,1.05,.33,6,2)
     }
     return true
   }
