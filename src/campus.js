@@ -264,14 +264,12 @@ export function landmark(b, o) {
       b.box(-59, y + 2, 417.3, 5, 4, 1, '#1f5884')
       break
     }
-    case '036':
     case '143': {
-      const gx = o.code === '036'
-      const { box } = facade(b, gx ? 8.3 : 261.9, y, gx ? 185.5 : -337.2, 0)
-      const w = gx ? 45 : 26
+      const { box } = facade(b, 261.9, y, -337.2, 0)
+      const w = 26
       for (let i = 0; i < w; i++) {
         let u = i - (w - 1) / 2
-        const d = gx ? 1 + Math.abs(u) * 0.1 : 1
+        const d = 1
         for (let j = 0; j < o.h / 4.5; j++) {
           box(
             u,
@@ -289,7 +287,7 @@ export function landmark(b, o) {
             1.05,
             0.38,
             0.48,
-            gx ? '#dbb583' : sand,
+            sand,
           )
         }
         box(
@@ -299,10 +297,10 @@ export function landmark(b, o) {
           0.093,
           o.h,
           0.39,
-          gx ? '#e3c098' : '#414447',
+          '#414447',
         )
       }
-      if (!gx) box(0, 9, 2, 27, 6.52, 3.24, '#dbc8a5')
+      box(0, 9, 2, 27, 6.52, 3.24, '#dbc8a5')
       break
     }
   }
@@ -439,13 +437,17 @@ export function details(scene, b, ground, data, deck) {
     sign(-112.76,19.15,h+4.74,6.3,'ARNOLD AND MABEL BECKMAN',PI,'#e4d8c5','#45362e',.38)
     sign(-112.76,19.15,h+4.31,7.8,'LABORATORY OF CHEMICAL SYNTHESIS',PI,'#e4d8c5','#45362e',.38)
   }
-  sign(
-    8,
-    187.55,
-    4.16,
-    19,
-    'GINSBURG CENTER   /   QUANTUM PRECISION MEASUREMENT',
-  )
+  sign(60.4,-71.31,3.94,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.39)
+  for(const [i,line] of ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'].entries())
+    sign(92.82,-81.6,3.43-i*.55,3.61,line,-PI/2,'#f3eee5','#353331',.56)
+  for(const [i,line] of ['EUDORA HULL SPALDING','LABORATORY OF ENGINEERING'].entries())
+    sign(68.7,1.28,5.47-i*.52,5.91,line,PI,null,'#373333',.48)
+  for(const [i,line] of ['THE RONALD AND MAXINE LINDE','CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE'].entries())
+    sign(-153,184.21,.87-i*.26,4.3,line,0,null,'#382c26',.27)
+  for(const [z,title,sub] of [[37,'RICHARD N. MERKIN INSTITUTE','FOR TRANSLATIONAL RESEARCH'],[47,'GORDON A. ALLES LABORATORY','FOR MOLECULAR BIOLOGY']]){
+    sign(-212.32,z,1.98,3.66,title,-PI/2,null,'#332e29',.26)
+    sign(-212.32,z,1.73,2.9,sub,-PI/2,null,'#332e29',.21)
+  }
   sign(
     246.04,
     -93.14,

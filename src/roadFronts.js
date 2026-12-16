@@ -6,7 +6,7 @@ const walls=[
   [129,186,140,186,1.04],[140,186,140,180,1.04],
   [149,186,152,186,1.04],[149,186,149,180,1.04],
   // South Mudd terrace.
-  [-211,186,-193,186,1.5],[-189,186,-177,186,1.5],
+  [-211,186,-193,186,.68],[-189,186,-177,186,.68],
   // Wilson service court and Del Mar garden.
   [-237,-296,-215,-296,2.85],[-235,-346,-235,-338,1.65],
   [-148,-349,-121,-349,.68],
@@ -124,7 +124,7 @@ export function roadFronts(b,g){
   }
 }
 
-// Recessed east entry at Central Engineering and shaded south bays at Mudd.
+// Recessed east entry at Central Engineering.
 export function roadFacade(o,len,box,pos,ground){
   const [x,,z]=pos(len/2,0,0)
   if(o.code==='049' && (x>139 || (z>175 && x>126))){
@@ -155,24 +155,5 @@ export function roadFacade(o,len,box,pos,ground){
     box(entry,base+8,5.3,.24,1,2.1,limestone)
     return true
   }
-  if(o.code!=='021'||z<181||len<40)return false
-  const w=len/20
-  for(let i=0;i<20;i++){
-    const u=(i+.5)*w
-    for(const v of [5.68,9.32]){
-      box(u,v,1.51,2.16,.09,.17,metal)
-      box(u,v,1.39,2.04,.19,.055,'#415c6b')
-      box(u-w/2,v,.24,3.63,.48,.98,limestone)
-      box(u,v+1.18,w,.25,.48,.98,limestone)
-    }
-    const door=i===11
-    box(u,door?1.55:1.99,2.27,door?3.1:2.2,.1,.18,metal)
-    for(const s of [-1,1]){
-      box(u+s*.55,door?1.55:1.99,1.03,door?2.96:2.06,.21,.06,'#466875')
-      if(door)box(u+s*.14,1.28,.05,.55,.29,.08,limestone)
-    }
-    if(i%2===0)box(i*w+(i===12?1.3:0),1.75,.33,4,1.68,.46,limestone)
-  }
-  box(len/2,3.78,len,.29,.96,2.04,limestone)
-  return true
+  return false
 }

@@ -1,3 +1,4 @@
+import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerWest, churchFront } from './chemistry'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
@@ -235,6 +236,8 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.
+  steppedLabs(b,o)
   if(o.groundPlan){
     groundLevel(b,o)
     if(o.groundPlan.garage)return
@@ -304,7 +307,9 @@ function structure(b, o, ground, glass) {
         b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
   }
   // The tiled north slope meets the flat roof behind the glazing.
-  const roofEdge = o.code === '052'
+  const roofEdge = o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
+    : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
+    : o.code === '052'
     ? [...outline.slice(0,14),[194.26,-4.4],[185.99,-4.4],[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(29)]
     : o.code === '016'
       ? [[105.88,-244.74],[105.88,-242.07],[108.7,-242.07],[108.7,-221.87],
@@ -357,6 +362,7 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (ring===outline && streetFace(b,o,i,len,plane,box,pos)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)
       if (o.code === '029' && ring === p && [0,1,2,10,11].includes(i))
         return churchFront(b,o,i,len,plane,box,pos)
@@ -563,6 +569,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if(x>62&&x<76&&z> -9&&z<1)return
     // Move the shade tree across the path to the west planting bed.
     if (Math.hypot(x + 155.5, z + 25.5) < 6.5) {
       x = -165.5
@@ -870,8 +877,12 @@ function landscape(scene, data, ground, g, grid, steps) {
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
     trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
+  for(const [x,z,type,height] of streetTrees) {
+    trees.push([x,z,type,height])
+    disk(x,z,1.85,'#27342145')
+  }
   for(const [x,z] of treeWells) {
-    trees.push([x,z,3,7.4+Math.sin(x)])
+    trees.push([x,z,3,11.35+1.55*Math.sin(x)])
     disk(x,z,2,'#27342145')
   }
   // Keep the mapped side paths and driveway crossings clear.
@@ -984,6 +995,7 @@ export function build(scene, data, terrain, points, wet) {
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps)
+  streetGardens(decor,ground)
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)

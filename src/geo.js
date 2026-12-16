@@ -67,6 +67,9 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      b.code!=='027A' &&
+      !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
+      !(b.code==='096' && x< -205.6 && z> -220.64 && y>b.base+(x< -213.25?7:10.5)) &&
       floorSolid(b,x,z,y) &&
       !(b.code==='014' && x>52.92 && x<56.9 && z> -282 && y<b.base+7.36) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&

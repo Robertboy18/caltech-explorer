@@ -37,8 +37,28 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
-  c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
-  c.fillRect(-213,83,109,16)
+  // Dry gardens along Wilson. Preserve the paths between beds.
+  if(!atlas){
+    c.fillStyle='#95765c'
+    c.fillRect(-233,-230,15.7,19.92)
+    c.fillRect(-234,25.8,16.3,31.4)
+    c.fillRect(-232,60,10,11)
+    c.fillRect(-233,113,8.7,13)
+    c.fillStyle='#e1d1bb'
+    c.fillRect(-234,40.7,20,2.55)
+    c.fillRect(-234,118.1,20,2.2)
+    c.fillRect(-233,63.6,20,2.2)
+    c.fillRect(-226,-228,1.9,17.94)
+  }
+  c.fillStyle=colors['Lawn areas']
+  c.fillRect(-216,78,110,29)
+  c.fillStyle=atlas?'#fff9e9':'#b6a99e'
+  c.fillRect(-224,88.1,120,6)
+  c.fillRect(-178,86,74,10)
+  c.fillStyle=atlas?'#fff9e9':'#b88370'
+  for(const x of [-214.45,-177,-148.6,-132]) c.fillRect(x-1.45,77,2.9,34)
+  c.fillRect(-178,99.7,30,2.6)
+  c.fillRect(-214,106.3,110,4)
   c.fillRect(-212,74,108,4)
   c.fillRect(-213,110,109,4)
   c.fillStyle = '#83a755'

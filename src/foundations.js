@@ -9,6 +9,9 @@ import { bounds } from './geo'
 export function placeBuilding(o, ground) {
   // Estimated roof and enclosure heights from the service drive doorways.
   // Two window bands and the tall screened level beneath the Braun eaves.
+  if(o.code==='078')o.h=12.5
+  if(o.code==='028')o.h=12.7
+  if(o.code==='027A')o.h=.75
   if (o.code === '075') o.h = 13.15
   if (o.code === '069') o.h = 3.35
   if (o.code === '270') {
@@ -38,6 +41,8 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if(o.code==='078')o.base=ground(56.38,-71.31)
+  if(o.code==='041')o.base=ground(68.7,1.68)
   if (o.code === "096") o.stairBase = ground(-155.5,-222)
   // Chen spans a nearly six-metre drop from the plaza to the low side.
   o.foundationDepth = o.code === '018' ? 6.5 : 4

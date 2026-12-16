@@ -1,3 +1,4 @@
+import { hedge, vines } from './walkDetails'
 // The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
 // campus.json. Bay counts, reveals and dome profile are photographic estimates.
 // https://www.gps.caltech.edu/about/visit (North Mudd)
@@ -9,20 +10,28 @@ const fronts = {
 const depth = 3.55, spring = 2.35, ceiling = 4.22
 const stucco = '#f2e3ca', cream = '#fff2da', sandstone = '#d3b995'
 
-// Eight-foot squares with two-foot walls, staggered around the open walk.
-export const treeWells = Array.from({ length: 12 }, (_, i) => [
-  -110 - i * 9, i % 2 ? 96.1 : 86.1,
-])
+// Estimated curb sizes, staggered seat walls and Wilson gate from both directions.
+export const treeWells = [
+  [-210,86,1],[-208,96,1],[-198,86,1],[-198,96,1],[-184,84,3],[-184,97,1],
+  [-170,97,2.8],[-161,84,2.7],[-154,97,1],[-141,84,2.6],[-137,97,2.7],
+  [-124,84,2.6],[-118,97,2.7],[-110,84,1],
+]
+const bollards=[-2.1,-.7,.7,2.1]
 export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
 }
 export function wellBarrier(x, z, height, pad) {
   const u=Math.abs(x+218.3), v=Math.abs(z-113)
   if(Math.max(u,v)<2.9+pad)
-    return height<7.25 && (height>=5.4 || (Math.max(u,v)>1.66-pad &&
+    return height<7.72 && (height>=5.4 || (Math.max(u,v)>1.66-pad &&
       (Math.min(u,v)+pad)**2+Math.max(0,height-3.04)**2>=1.66**2))
-  return courtPlanting(x, z) && treeWells.some(([a, c]) =>
-    Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < 0.61 ? 1.22 : height < 6 ? 0.17 : 0) + pad && height < 6)
+  if(Math.abs(x+218)<.52+pad){
+    const d=Math.abs(z-91.1)
+    if(d>2.96-pad && d<(z<91.1?11.12:18.86)+pad && height<(d<4+pad?1.86:1.08))return true
+    if(height<.86 && Math.abs(x+218)<.068+pad && bollards.some(k=>Math.abs(z-91.1-k)<.068+pad))return true
+  }
+  return courtPlanting(x, z) && treeWells.some(([a, c,r]) =>
+    Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < (r>1?.48:.12) ? r : height < 6 ? 0.17 : 0) + pad && height < 6)
 }
 
 // Carve the gallery out of the surveyed footprint, including the corner
@@ -97,6 +106,10 @@ export function labFront(b, o, len, plane, box, pos) {
     box(x,.14,.95,.45,-.34,.8,sandstone)
     if (i===n) break
     const u=x+pitch/2
+    if(i%5!==3){
+      const [X,Y,Z]=pos(x,4.4,.31)
+      vines(b,X-(o.code==='027'?0:pitch),Y,Z,pitch,i%3?1.25:2.4)
+    }
     arch(b,pos,u,spring,pitch/2-.41,o.base+ceiling,.68)
     if (i%6===2) {
       box(u,1.26,1.78,3.12,-depth+.05,.16,'#593528')
@@ -120,8 +133,6 @@ export function labFront(b, o, len, plane, box, pos) {
 
 export function pavilion(b,y) {
   gate(b,y,75.32)
-  b.box(-207,y+.25,80,15,1.7,.36,stucco)
-  b.box(-207,y+1.13,80,15.2,.12,.5,sandstone)
 }
 
 function gate(b,y,z){
@@ -134,10 +145,15 @@ function gate(b,y,z){
   }
   b.box(x,y+5.57,z,5.85,.36,5.85,cream)
   b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
+  for(const s of [-1,1]){
+    b.box(x+s*2.69,y+5.93,z,.43,.58,5.82,stucco)
+    for(let j=-1;j<=1;j++)b.box(x+s*2.69,y+6.26,z+j*1.6,.54,j?.25:.76,1.78,cream)
+    b.box(x,y+5.99,z+s*2.68,5.7,.51,.45,stucco)
+  }
   b.cyl(x,y+5.85,z,2.7,.32,stucco)
-  const point=(i,j)=>[x+2.58*Math.cos(i*.15708)*Math.cos(j*Math.PI/20),y+6+1.25*Math.sin(i*.15708),z+2.58*Math.cos(i*.15708)*Math.sin(j*Math.PI/20)]
+  const point=(i,j)=>[x+2.58*Math.cos(i*.15708)*Math.cos(j*Math.PI/20),y+6+1.72*Math.sin(i*.15708),z+2.58*Math.cos(i*.15708)*Math.sin(j*Math.PI/20)]
   for(let i=0;i<10;i++)for(let j=0;j<40;j++)
-    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),(i+j)%3?'#65b9af':'#79c4bb')
+    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),(i+j)%3?'#48889e':'#649eaa')
 }
 
 export function muddGate(b,ground){
@@ -145,18 +161,31 @@ export function muddGate(b,ground){
 }
 
 export function wells(b,ground){
-  for(const [x,z] of treeWells){
-    const y=ground(x,z)
-    b.box(x,y+.14,z,2.39,.78,2.39,'#694432')
+  for(const k of bollards){
+    const z=91.1+k,y=ground(-218,z)
+    b.cyl(-218,y+.41,z,.065,.87,'#25212a')
+    for(const v of [.75,.81])b.cyl(-218,y+v,z,.067,.023,'#d7d4cd')
+  }
+  for(const side of [-1,1]){
+    const z=91.1+side*3.46,y=ground(-218,z),length=side<0?7.66:15.4
+    b.box(-218,y+.78,z,1,2,1,stucco)
+    b.box(-218,y+1.81,z,1.1,.1,1.1,'#87796a')
+    b.box(-218.52,y+1.24,z,.06,.26,.62,'#62412c')
+    b.box(-218,y+.37,z+side*length/2,.39,1.35,length,stucco)
+    b.box(-218,y+1.06,z+side*length/2,.48,.08,length,sandstone)
+    hedge(b,ground,-217.46,z+side,0,side*(length-1),1.15)
+    for(const x of [-219.1,-220])hedge(b,ground,x,z+side*.53,0,side*(length-.94),1.36,true)
+  }
+  hedge(b,ground,-166,101,14,0,1.12,true)
+  hedge(b,ground,-144,105,9,0,.88)
+  for(const [x,z,r] of treeWells){
+    const y=ground(x,z),h=r>1?.48:.12
+    b.box(x,y+h-.29,z,2*r,.43,2*r,'#644935')
     for(const s of [-1,1]){
-      for(let i=0;i<6;i++)for(let j=0;j<9;j++){
-        const u=(j-4)*.27+(i%2?.045:-.045),v=y+.034+i*.09
-        const color=['#ad5740','#bd7151','#974934'][(i+j*j)%3]
-        b.box(x+u,v,z+s*1.13,.26,.081,.18,color)
-        b.box(x+s*1.13,v,z+u,.18,.081,.26,color)
-      }
-      b.box(x,y+.57,z+s*1.1,2.49,.09,.29,'#cf8868')
-      b.box(x+s*1.1,y+.57,z,.29,.09,1.92,'#cf8868')
+      b.box(x,y+h-.35,z+s*r,2*r,.64,.23,stucco)
+      b.box(x+s*r,y+h-.35,z,.23,.64,2*r,stucco)
+      b.box(x,y+h-.04,z+s*r,2*r+.31,.082,.31,'#998e82')
+      b.box(x+s*r,y+h-.04,z,.31,.082,2*r-.31,'#998e82')
     }
   }
 }

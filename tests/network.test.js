@@ -371,3 +371,15 @@ test('covered paths keep overhead floors and garage columns solid',()=>{
   }
   expect(at(456,-502,walk(456,-502)+1.8)).toBeTruthy()
 })
+
+test('Wilson approach clears Broad’s stepped roofs and reaches the Merkin court', () => {
+  const broad = buildings.find(o => o.code === '096')
+  for (const [x, roof] of [[-215, 7], [-209, 10.5]]) {
+    expect(at(x, -215, broad.base + roof - 1)).toBe(broad)
+    expect(at(x, -215, broad.base + roof + 1)).toBeFalsy()
+  }
+  expect(at(-203, -215, broad.base + 16)).toBe(broad)
+  for (let x = -220; x < -185; x++)
+    expect(obstruction(at, wet, walk, x, 42, undefined, false)).toBeFalsy()
+  expect(obstruction(at, wet, walk, -212, 33, undefined, false)).toBeTruthy()
+})
