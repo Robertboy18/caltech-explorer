@@ -130,6 +130,11 @@ export function soil(map) {
      if(abs(campus.x-136.36)<.36 && campus.y> -198. && campus.y< -160.) base=vec3(.55,.51,.45);
      pavement=0.;
    }
+   // Suppress concrete joints and blend in uneven sun bleaching.
+   if(x>=-33.6 && x<=3.5 && z>=217.65 && z<=364.85){
+     pavement=0.;
+     base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);

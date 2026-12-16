@@ -58,7 +58,8 @@ export function tennis(scene, b, ground) {
     )
   }
   for (const { x, z, site } of courts) {
-    surface(x, z, 11.35, 24.16, site.paint)
+    // A single weathered surface runs fence to fence at Athletics.
+    if (site.paint !== site.apron) surface(x, z, 11.35, 24.16, site.paint)
     const stripe = (u, v, w, d) => surface(x + u, z + v, w, d, white, 0.012)
     for (const dir of [-1, 1]) {
       for (const u of [4.115, 5.485]) stripe(dir * u, 0, 0.074, 23.77)

@@ -64,7 +64,7 @@ test('sample every path at half metre intervals and check stair contact', () => 
   expect(n).toBeGreaterThan(93000)
 })
 test('mapped steps support the rider and leave a clear centre between rails', () => {
-  expect(count).toBe(25)
+  expect(count).toBe(26)
   expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
@@ -259,4 +259,25 @@ test('Bridge Annex clears the arcade and stays one story between the taller labs
   // Facade rows are spaced at approximately four meters per floor.
   expect(Math.round(annex.h / 4)).toBe(1)
   for (const wing of ['033E', '033W']) expect(Math.round(model(wing).h / 4)).toBe(3)
+})
+
+test('east courtyard stair has matching rails and an open center',()=>{
+  for(const x of [-21.09,-44.1]){
+    expect(steps.blocked(x,148,.52)).toBe(false)
+    for(const side of [-1,1])expect(steps.blocked(x+side*1.035,148,.2)).toBe(true)
+  }
+})
+
+test('east auditorium stairs have two broad flights and an open level landing', () => {
+  const z = -165.3
+  const flights = steps.landings.filter(f => f.z === z)
+  expect(flights.map(f => f.width)).toEqual([9,7.6])
+  for (const f of flights) {
+    expect(walk.railBlocked(f.x-1,z+f.width/2,.25)).toBe(true)
+    expect(walk.railBlocked(f.x-1,z,.5)).toBe(false)
+  }
+  for(let x=13.3;x<17.6;x+=.1) {
+    expect(walk(x,z)).toBeCloseTo(2.5,2)
+    expect(walk.railBlocked(x,z+4,.05)).toBe(false)
+  }
 })

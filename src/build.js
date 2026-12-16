@@ -249,7 +249,7 @@ function structure(b, o, ground, glass) {
   if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.
   if(o.code==='030A')return chemStorage(b,o,ground)
   if(o.code==='040'){
-    dabneyGarden(b,o,ground)
+    dabneyGarden(b,ground)
     // The low wing occupies the last bay of the mapped east end.
     o={...o,p:o.p.map(([x,z])=>[Math.min(x,18.5),z])}
   }
@@ -437,7 +437,10 @@ function structure(b, o, ground, glass) {
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
-      if (o.code==='040' && i===5) return
+      if (o.code==='040' && i===5) {
+        parapet(b,x,z,X,Z,y+h)
+        return
+      }
       if (o.code==='096' && i===17) return
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)

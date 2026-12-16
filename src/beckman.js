@@ -1,7 +1,6 @@
 import { spray } from './waterForms'
 
-// Caltech's Beckman Mall photo shows a pair of dark rails and quatrefoil
-// sconces. The apron and four fountain basins follow the aerial outline.
+// The apron and four fountain basins follow the aerial outline.
 // The survey gives elevations, not exact rail or curb dimensions.
 const x = -22,
   z = -165.6
@@ -16,8 +15,41 @@ const pads = [-1, 1].flatMap((a) =>
 export function inFountain(u, v, pad = 0) {
   return pads.some(([a, b]) => (u - a) ** 2 + (v - b) ** 2 < (3.56 + pad) ** 2)
 }
+// East approach toward Watson. Widths and runs estimated from Street View.
+const eastZ = -165.3
+const lower = { foot:20, head:18, width:9, count:4, bottom:1.88, top:2.5 }
+const upper = { foot:13, head:10, width:7.6, count:6, bottom:lower.top, top:3.43 }
+
+export function eastAuditoriumSteps(b) {
+  const stone = '#d6cbbc', metal = '#666460'
+  function slab(a,c,width,top){
+    b.tread((a+c)/2,top-.36,eastZ,a-c,.72,width,stone)
+  }
+  slab(lower.head,upper.foot,lower.width,lower.top)
+  for(const {foot,head,width,count,bottom,top} of [lower,upper]){
+    const length=foot-head, run=length/count, rise=top-bottom
+    b.steps.flight(foot,eastZ,-1,0,length,width,true)
+    for(let i=0;i<count;i++)
+      slab(foot-i*run,foot-(i+1)*run,width,bottom+rise*(i+1)/count)
+    for(const side of [-1,1]){
+      const v=eastZ+side*(width/2-.065)
+      for(const t of [0,.5,1])
+        b.cyl(foot-length*t,bottom+rise*t+.43,v,.034,1.06,metal)
+      for(const offset of [.48,.94])
+        b.box((foot+head)/2,(bottom+top)/2+offset,v,Math.hypot(length,rise)+.06,.062,.062,metal,0,-Math.atan2(rise,length))
+    }
+  }
+}
+
 export function auditoriumGrade(u, v, h) {
-  if (Math.abs(u - x) > 32 || Math.abs(v - z) > 33) return h
+  if (Math.abs(u - x) > 43 || Math.abs(v - z) > 33) return h
+  // Flatten the crosswalk between flights and blend into the grass banks.
+  if(u>8 && u<21 && Math.abs(v-eastZ)<7){
+    const clamp = t => Math.max(0,Math.min(1,t))
+    const grade = f => (f.top-f.bottom)*clamp((f.foot-u)/(f.foot-f.head))
+    const weight = Math.min(1,(u-8)/2,21-u,(7-Math.abs(v-eastZ))/2)
+    return h + weight*(lower.bottom+grade(lower)+grade(upper)-.036-h)
+  }
   const r = Math.hypot(u - x, v - z)
   const weight = Math.min(1, Math.max(0, (27 - r) / 3))
   let level = h + (deck - 0.025 - h) * weight

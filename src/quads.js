@@ -1,7 +1,7 @@
 import { libraryWalk } from './libraryWalk'
 import { arch } from './east'
 import { garageFront } from './p3'
-import { mallArcade, northSteps } from './mall'
+import { mallArcade, mallSideWalls } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 const stone = '#cfbb9c',
@@ -146,7 +146,7 @@ export function campusEntrances(b, ground, sign) {
   for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
     sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
-  northSteps(b, ground)
+  mallSideWalls(b, ground)
   const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)
   f.box(0, 3.49, -0.33, 12.14, 0.29, 1.98, edge)
   f.box(0, 1.49, -0.71, 11.21, 3.64, 0.69, ink)

@@ -1,3 +1,4 @@
+import { eastAuditoriumSteps } from './beckman'
 import { hallSteps } from './hallSteps'
 import { pageStairs } from './sharedEntry'
 import { houseSteps } from './houseCourts'
@@ -124,6 +125,11 @@ export function mappedStairs(b, data, survey, terrain) {
     )
       continue
     if (Math.abs(x + 22) < 2 && Math.abs(z + 130) < 4) continue // Auditorium has its own broad flight.
+    if (Math.hypot(x-18.48,z+165.4)<.05) {
+      eastAuditoriumSteps(b)
+      flights+=2
+      continue
+    }
     // Center the south approach on Annenberg's double doors.
     const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
     if (cms) { x=X=134.3; Z=-209.95 }
@@ -147,7 +153,9 @@ export function mappedStairs(b, data, survey, terrain) {
       high = terrain(X, Z)
     if (high - low < 0.14) continue
     flights++
-    const rails = cms || high - low > 0.55
+    // Match the west flight across the Bridge courtyard, even on the lower rise.
+    const eastCourt = Math.abs(x+21.09)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
+    const rails = cms || eastCourt || high - low > 0.55
     const metal = cms ? "#b7babc" : "#434745"
     b.steps.flight(x, z, dx, dz, length, span, rails)
     const n = cms ? 4 : Math.max(

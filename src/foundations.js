@@ -100,7 +100,12 @@ export function placeBuilding(o, ground) {
   if (o.code === '037') o.base = 0.5
   if (o.code === '043') o.base = -1.93
   if (o.code === '029') o.base = ground(-175.58,8.07)
-  if (o.code === '020') o.base = ground(-104, -28)
+  if (o.code === '020') {
+    o.base = ground(-104, -28)
+    // Close Schlinger's southeast recess along the marked diagonal. Keep the
+    // facet numbering used for the adjacent window and west entrance bays.
+    o.p=[...o.p.slice(0,3),[-84.89,-39.67],[-84.035,-38.94],...o.p.slice(5)]
+  }
   if (o.code === '016') o.base = ground(133, -217)
   if (o.code === '036') o.base = ground(9, 185)
   if (o.code === '031') o.h = 9.7

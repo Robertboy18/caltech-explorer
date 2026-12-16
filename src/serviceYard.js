@@ -4,9 +4,14 @@ const trim = '#e2e1d8', steel = '#828889', dark = '#454641'
 export function serviceWall(o, i, len, plane, box) {
   const ces = o.code === '085', h = o.h
   const color = ces ? '#d6c8b5' : i === 4 ? '#a3ad9e' : '#cabb9f'
-  plane(0,-4,len,h+4,0,color)
-  if (ces && i === 0) plane(15,-4,len-15,h+4,.01,'#ae8e79')
-  if (ces && i === 2) plane(0,-4,6,h+4,.01,'#ae8e79')
+  // Adjacent finishes share an edge. A 1 cm overlay flickered at fly distances.
+  if (ces && i === 0) {
+    plane(0,-4,15,h+4,0,color)
+    plane(15,-4,len-15,h+4,0,'#ae8e79')
+  } else if (ces && i === 2) {
+    plane(0,-4,6,h+4,0,'#ae8e79')
+    plane(6,-4,len-6,h+4,0,color)
+  } else plane(0,-4,len,h+4,0,color)
   for(let u=.1;u<len;u+=ces?5:.32)
     box(u,h/2-.5,ces?.035:.017,h+1,.014,.024,ces?'#968779':'#ac9f88')
   box(len/2,h-.09,len+.1,.18,.04,.2,trim)

@@ -18,7 +18,8 @@ export const sites = [
     d: 147.2,
     cols: 2,
     rows: 4,
-    ...hardcourt,
+    apron: '#d58c61',
+    paint: '#d58c61',
   },
 ]
 export const courts = []

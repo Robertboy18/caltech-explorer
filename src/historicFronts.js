@@ -1,3 +1,4 @@
+import { profiles } from './profiles'
 import { facade } from './campus'
 import { grasses } from './commons'
 
@@ -31,7 +32,7 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     len,
     top + 4,
     0.24,
-    gates ? '#eee4d1' : '#e2c79d',
+    gates ? '#eee4d1' : profiles['040'].wall,
   )
   box(0, top - 0.04, 0.04, len, 0.11, 0.21, light)
   if (len < 4) return true

@@ -34,11 +34,13 @@ export function lindeFront(b,o){
   }
   // Three solid bays leave an open terrace above the central lights.
   box(0,2.25,-.15,17.27,12.5,.3,ivory)
-  box(0,10.75,-inset-.1,half*2,4.5,.2,ivory)
+  // Stop the solid bays just below the continuous roof mesh.
+  const height=o.h-8.5-.04
+  box(0,8.5+height/2,-inset-.1,half*2,height,.2,ivory)
   box(0,8.41,-inset/2,half*2,.18,inset,ivory)
   for(const s of [-1,1]){
     const x=s*6.3675
-    box(x,10.75,-inset/2,4.535,4.5,inset,ivory)
+    box(x,8.5+height/2,-inset/2,4.535,height,inset,ivory)
     for(const [y,h,d] of [[8.55,.11,.18],[11.85,.12,.15],[12.41,.22,.3],[12.56,.09,.41]])
       box(x,y,.02,4.58,h,d*2, y===12.41?stone:light)
     window(x,1.01,.94,1.56,4,3)

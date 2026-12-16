@@ -281,7 +281,6 @@ export function pools(scene, b, ground, data) {
               deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
           }
           if(plane.y>84. && plane.x>-31. && plane.x<-11.){
-            deep=vec3(.034,.056,.049);
             ripple=cos(jet*34.)*exp(-abs(jet-2.7)*2.3);
           }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);

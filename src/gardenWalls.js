@@ -88,10 +88,10 @@ export function chemStorage(b,o,g){
   enclosure(b,g,storage)
 }
 
-export function dabneyGarden(b,o,g){
+export function dabneyGarden(b,g){
   enclosure(b,g,garden)
   hedge(b,g,-2,-.62,26,0,.76)
-  hedge(b,(x,z)=>g(x,z)+1.1,25.47,6,0,30,.88)
+  hedge(b,(x,z)=>g(25.3,z)+1.42,25.3,6,0,30,1.08)
   b.box(-1.4,g(-1.4,.3)+1.48,.15,1.1,.39,.09,iron)
   for(const z of [34,42]){
     lamp(b,g,28,z)
@@ -102,17 +102,6 @@ export function dabneyGarden(b,o,g){
     b.box(25.82,y+.22,z,.72,.46,1.63,cream)
     b.box(25.82,y+.49,z,.8,.09,1.75,stone)
   }
-  const eaves=o.base+o.h+.35
-  b.box(15,eaves-.2,51.54,7.06,.53,10.06,white)
-  for(const z of [46.49,56.59]){
-    for(const x of [11.48,18.51]){
-      b.vertex(x,eaves,51.54,white)
-      b.vertex(x,eaves,z,white)
-      b.vertex(x,eaves+2.1,51.54,white)
-    }
-    b.box(15,eaves+1.05,(z+51.54)/2,7.32,.14,5.65,'#a65942',0,0,Math.sign(z-51.54)*.394)
-  }
-  b.box(15,eaves+2.12,51.54,7.4,.18,.22,'#bf7051')
   // Low east entrance wing with a glazed door and a narrow steel casement.
   const y=g(28,55.9), rise=.46
   b.box(22.77,y+1.94,51.54,8.66,5.46,10.08,white)

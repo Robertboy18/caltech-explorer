@@ -64,7 +64,7 @@ function waste(b, x, y, z) {
     b.box(u, y + 0.6, z + 0.26, 0.21, 0.085, 0.026, edge)
   }
 }
-export function diningCourt(b, ground, sign) {
+export function diningCourt(b, ground) {
   for (const [z, width] of flights) {
     for (let i = 0; i < 9; i++) {
       const x = 149.5 + 0.44 * (i + 0.5),
@@ -114,17 +114,6 @@ export function diningCourt(b, ground, sign) {
     b.cyl(x, y + 2.76, z, 0.054, 0.09, iron)
   }
   waste(b, 141, -1.39, 21.5)
-  sign(
-    158.04,
-    10.12,
-    3.42,
-    6.1,
-    'LEE F. BROWNE DINING HALL',
-    -Math.PI / 2,
-    '#533e30',
-    edge,
-    0.56,
-  )
 }
 export function mallFurniture(b, ground) {
   for (const s of [-1, 1]) {

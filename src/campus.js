@@ -132,11 +132,47 @@ function tower(b, y) {
       )
   }
 }
+// The July 2024 view shows ivory panels with narrow recessed joints.
+// Stagger alternate rows by half a panel and share the bottom of each
+// V groove with its neighbour. Clip the end rows at the deck and soffit.
+function auditoriumWall(b,x,y,z){
+  const half=tau/144, rise=12.2/14
+  for(let j=0;j<=14;j++)for(let i=j%2;i<144;i+=2){
+    const {pt}=facade(b,x,y,z,i*half)
+    const corners=[[-1,0],[0,-1],[1,0],[0,1]].filter(([,v])=>j+v>=0 && j+v<=14)
+    const face=[],seam=[]
+    for(const [u,v] of corners){
+      face.push(pt(18*Math.sin(half*u*.98),rise*(j+v*.98),18*Math.cos(half)))
+      seam.push(pt(17.97*Math.sin(half*u),rise*(j+v),17.97*Math.cos(half*u)))
+    }
+    b.quad(face[0],face[1],face[2],face[3]??face[2],ivory)
+    for(let k=0;k<corners.length;k++){
+      const next=(k+1)%corners.length
+      if(corners[k][1]===corners[next][1])continue
+      b.quad(seam[k],seam[next],face[next],face[k],ivory,.62)
+    }
+  }
+}
+
+// Estimated pendant drop and globe spacing relative to the columns.
+const globe=new T.SphereGeometry(1,12,8)
+function pendant(b,pt){
+  const bronze='#423e35', r=19.72, h=4.12
+  b.cyl(...pt(0,8.33,r),.016,7.82,bronze)
+  b.cyl(...pt(0,12.09,r),.105,.09,bronze)
+  b.cyl(...pt(0,h,r),.083,1.04,bronze)
+  for(const s of [-1,1])
+    for(const [u,v,d] of [[s*.285,0,0],[0,s*.285,0],[0,0,s*.285]])
+      b.shape(globe,...pt(u,h+v,r+d),.207,.207,.207,bronze)
+}
+
 function auditorium(b, y) {
   const x = -22,
     z = -165.6
   b.cyl(x, y - 0.19, z, 24, 0.6, '#ddcdbc')
-  b.cyl(x, y + 6.1, z, 18, 12.2, ivory)
+  // Back the grooves when distant geometry drops the narrow bevels.
+  b.shape(new T.CylinderGeometry(17.92,17.92,12.2,72),x,y+6.1,z,1,1,1,ivory)
+  auditoriumWall(b,x,y,z)
   for (let i = 0; i < 24; i++) {
     let t = (i * tau) / 24
     let { box, pt } = facade(b, x, y, z, t)
@@ -145,23 +181,7 @@ function auditorium(b, y) {
       for (let k = -2; k <= 2; k++)
         box(k * 0.86, 5.23, 18.19, 0.065, 10.46, 0.1, '#695844')
       box(0, 2.65, 18.22, 4, 0.17, 0.15, sand)
-    } else {
-      for (let j = 0; j < 10; j++) {
-        for (let k = -1; k <= 1; k++) {
-          const u = k * 1.48,
-            v = 0.65 + j * 1.15,
-            r = 18.07 - 0.07 * Math.abs(k)
-          b.quad(
-            pt(u - 0.71, v, r),
-            pt(u, v - 0.56, r),
-            pt(u + 0.71, v, r),
-            pt(u, v + 0.56, r),
-            '#e6decb',
-            0.87,
-          )
-        }
-      }
-    }
+    } else pendant(b,pt)
     const f = facade(b, x, y, z, t + PI / 24)
     b.cyl(...f.pt(0, 5.75, 21.55), 0.27, 11.6, ivory)
     for (let j = 0; j < 5; j++) {
@@ -196,12 +216,6 @@ function auditorium(b, y) {
           -side * a,
         )
       }
-    if (i % 4 !== 0) {
-      const t = i * tau / 24, wall = facade(b,x,y,z,t)
-      for(const [u,v] of [[0,.25],[0,-.25],[.25,0],[-.25,0]])
-        b.box(...wall.pt(u,4.1+v,18.27),.33,.33,.13,'#443f38',t,PI/4)
-      b.box(...wall.pt(0,4.1,18.34),.24,.24,.12,'#e9cb8c',t,PI/4)
-    }
   }
   b.cyl(x, y + 12.32, z, 24, 0.42, ivory)
   b.shape(new T.ConeGeometry(24, 6.5, 48), x, y + 15.7, z, 1, 1, 1, '#fffcef')
@@ -397,7 +411,7 @@ export function details(scene, b, ground, data, deck) {
   sign(-18.92,36.865,ground(-18.395,36.865)+3.88-ground(-18.92,36.865),2.48,'DABNEY HALL OF THE HUMANITIES',-PI/2,'#c2b49c','#584c40',.28)
   campusEntrances(b, ground, sign)
   athletics(b, ground, sign)
-  diningCourt(b, ground, sign)
+  diningCourt(b, ground)
   mallFurniture(b, ground)
   lilyPools(b)
   sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
