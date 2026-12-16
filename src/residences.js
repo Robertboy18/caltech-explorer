@@ -13,7 +13,7 @@ const entrances = [
   ['RICKETTS HOUSE'],
   ['PAGE HOUSE'],
   ['LLOYD HOUSE'],
-  ['VENERABLE HOUSE', 273.46, 44, PI / 2, '#5d4036'],
+  ['VENERABLE HOUSE'],
   ['AVERY HOUSE', 175, -273.14, 0, '#385741'],
   ['BECHTEL RESIDENCE', 74, -281.7, -0.146, '#46433e'],
   ['BRAUN HOUSE'],
@@ -25,7 +25,7 @@ const entrances = [
 export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
   for (const [i, [name, x, z, a, color]] of entrances.entries()) {
-    if (i === 4 || i === 5 || i === 7) continue
+    if (i >= 4 && i <= 7) continue
     if(i===9 || i===10){
       const X=i===9?266:296.91, Z=i===9?-32.5:-36.72
       sign(X,Z,1.93,1.45,name,0,null,iron,.16)
@@ -133,28 +133,6 @@ export function residences(b, ground, sign) {
         }
         f.box(0, 5.66, 0.73, 0.42, 0.69, 0.23, '#b99670')
         f.box(0, 5.7, 0.76, 0.87, 0.18, 0.24, '#c4a57a')
-      }
-    }
-    if (i === 4 || i === 5 || i === 6) {
-      if (i === 5) {
-        for (let k = 0; k < 13; k++) {
-          const u = -12 + k * 0.41
-          f.box(u, 1.81, 0.61, 0.19, 4.06, 0.23, '#664630')
-          for (let j = 0; j < 9; j++)
-            b.cyl(...f.pt(u, 0.21 + j * 0.39, 0.86), 0.118, 0.14, '#b38c61')
-        }
-      }
-      if (i === 4)
-        for (const s of [-1, 1]) {
-          f.box(s * 3.26, 1.68, 0.41, 1.56, 3.52, 0.82, '#baaa8d')
-          f.box(s * 3.26, 1.64, 0.85, 1.14, 2.94, 0.065, '#3c5b64')
-        }
-      if (i === 6)
-        for (let k = 0; k < 9; k++)
-          f.box(-2.43 - k * 0.52, 3.94, 0.34, 0.11, 7.63, 0.48, '#805940')
-      for (let k of [-4.72, 4.72]) {
-        f.box(k, 0.19, 1.03, 2.11, 0.56, 1.12, '#c6af8d')
-        f.box(k, 0.66, 1.03, 1.92, 0.46, 0.91, '#496336')
       }
     }
     const [X, , Z] = f.pt(0, 0, old ? 0.91 : 1.91)

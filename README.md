@@ -10,7 +10,7 @@ A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRender
 
 ## How we built this
 
-We’re [Robert](https://github.com/Robertboy18) and [Ari](https://github.com/Arimitsu06). We built this together in just over a day using a mix of Astra 6.3 and Skydive.
+We’re [Robert](https://github.com/Robertboy18) and [Ari](https://github.com/Arimitsu06). We built this together in about three days of work using a mix of Astra 6.3 and Skydive.
 
 A lot of it was us biking around virtual Caltech, talking to the AI and occasionally shouting “BRO WHERE IS THE ELEVATION” lol. We kept asking it to pull up aerial imagery, zoom in and check again.
 

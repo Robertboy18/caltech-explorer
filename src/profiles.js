@@ -53,7 +53,7 @@ const schedule = `
 052 dining b79476 755543 b45f45 4.2
 053 dorm d5c4aa 7c624d ab593c 3.7
 054 dorm e5d5ba ae8263 a35b38 3.4
-055 dorm cfba92 725742 9e5433 3.8
+055 dorm d5c4aa 7c624d ab593c 3.7
 057 cloister f7eee3 d3c6ad ac6343 3.45
 058 portalhouse f2e4cd c7a88b 985635 3.25
 059 portalhouse efe1ca b29c7b a45839 3.2

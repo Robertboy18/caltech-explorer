@@ -420,7 +420,14 @@ function structure(b, o, ground, glass) {
         plane(3.55,-4,len-3.55,8.22,0,wall)
         return facadeBay(b,o,len,plane,box,pos,rnd,ground)
       }
-      plane(0, -skirt, len, h + skirt, 0, wall, 0.52)
+      // Stop at the back of the solid pier built by browneNorth.
+      if (o.code === '052' && ring === p && i === 13) {
+        plane(0, -skirt, z + 4.4, h + skirt, 0, wall, 0.52)
+        return
+      }
+      // Browne shares the north edges of the Page patio and basketball court.
+      const houseCourt = o.code === '052' && ring === p && i <= 4
+      plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
       if (o.code==='096' && i===17) return
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
@@ -456,7 +463,7 @@ function structure(b, o, ground, glass) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
-      if (terra && len > 5 && !(o.code === '052' && i === 13)) {
+      if (terra && len > 5) {
         b.quad(
           pos(0, h + 0.14, 0.5),
           pos(len, h + 0.14, 0.5),
@@ -484,8 +491,10 @@ function structure(b, o, ground, glass) {
         }
         if (core) box(len / 2, h, len + 0.6, 0.24, 0.3, 0.62, '#954527')
       }
+      // Browne's stepped north elevation is solid stucco below the tile.
+      if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
       if (roadFacade(o,len,box,pos,ground)) return
-      if (facadeBay(b, o, len, plane, box, pos, rnd, ground) || len < 3) return
+      if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
         w = len / n

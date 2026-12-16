@@ -3,8 +3,8 @@ import { profiles } from './profiles'
 const dark = '#292e31',
   metal = '#a2a6a1'
 const glazes = ['#415c6b', '#527483', '#466875', '#4e7783']
-export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
-  const theme = profiles[o.code]
+export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt = false) {
+  const theme = profiles[houseCourt ? '053' : o.code]
   if (!theme) return false
   const { style, wall, trim, pitch } = theme,
     h = o.h
@@ -19,7 +19,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     len > 18
   const broad = style === 'broad'
   const wilson = broad && Math.abs(pos(0,0,0)[0]+217.15)<.1 && len>25
-  const n = wilson ? 7 : browneWest
+  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : browneWest
       ? 5
       : passage
         ? len > 20
@@ -226,8 +226,27 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
   const house = /cottage|timber|dorm|balcony|portalhouse/.test(style)
   if (style === 'storefront' && o.code === '096C' && len < 6) return true
   if (o.code === '051' && len < 9 && len > 8) return true
+  // Estimated offsets along the footprint edges to the paved approaches.
+  const entry = o.code === '055'
+    ? { 0: 7.4, 2: 16.56, 3: 7.6, 4: 12.8, 9: 14.8, 10: 7.6 }[edge]
+    : houseCourt && edge === 4 ? len / 2 : undefined
+  const doorWidth = houseCourt ? 2.2 : 1.16
+  if (entry !== undefined) {
+    const [x, , z] = pos(entry, 0, 0.22)
+    const base = ground(x, z) - o.base
+    const left = entry - doorWidth / 2, right = entry + doorWidth / 2
+    box(left / 2, 0.32, left, 0.5, 0.1125, 0.25, trim)
+    box((right + len) / 2, 0.32, len - right, 0.5, 0.1125, 0.25, trim)
+    box(entry, base + 1.17, doorWidth, 2.42, 0.06, 0.14, '#e2ded1')
+    for (const side of houseCourt ? [-1, 1] : [1]) {
+      const center = houseCourt ? entry + side * 0.51 : entry
+      box(center, base + 1.22, 0.94, 2.11, 0.14, 0.05, '#25333a')
+      box(center, base + 1.04, 0.96, 0.065, 0.18, 0.05, dark)
+      box(center - side * 0.41, base + 1.07, 0.045, 0.29, 0.23, 0.06, metal)
+    }
+  }
   if (classical || house) {
-    if (!passage && !eastGallery) stripe(0.32, 0.5, 0.25, trim)
+    if (!passage && !eastGallery && entry === undefined) stripe(0.32, 0.5, 0.25, trim)
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
@@ -243,7 +262,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) * w,
         door =
-          j === 0 && !wilson &&
+          j === 0 && !wilson && !houseCourt &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
           (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
           n >= 4 &&
@@ -265,15 +284,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
       // A continuous ground-floor ledge would cover the bottom of the doors.
       if (!j && style === 'ledge' && !door)
         box(u, .48, w, .9, .783, 1.74, wall)
-      // Small high windows on Venerable's service elevation.
-      if (o.code==='055' && Math.abs(pos(u,0,0)[2]-10.9)<.08) {
-        if(j && k%3===1) {
-          box(u,v+fh*.57,.97,.92,.04,.13,'#623f2e')
-          box(u,v+fh*.57,.79,.74,.12,.06,'#34434a')
-          box(u,v+fh*.57,.05,.78,.17,.04,'#201f1e')
-        }
-        continue
-      }
+      if (!j && entry !== undefined && Math.abs(u - entry) < doorWidth / 2 + w * 0.26) continue
       // Blank ground-floor bay beside the Browne–Page ivy gate.
       if (o.code==='053' && j===0 && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
       if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&
