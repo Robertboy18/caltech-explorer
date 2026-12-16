@@ -24,3 +24,16 @@ test('a subpixel street boundary is recovered on both axes and both sides', () =
     expect(at(-1)).toBeCloseTo(-.55,2)
   }
 })
+
+test('a second nearby edge cannot turn asphalt into curb or fill a planting island', () => {
+  const w=16
+  const mask=new Uint8Array(w*w*4)
+  for (let i=0;i<w*w;i++) {
+    const x=i%w
+    mask[4*i+3]=x===4 || x>=8 && x!==11 ? 255 : 0
+  }
+  const distances=edgeDistances(mask,w)
+  for(let x=2;x<14;x++) {
+    expect(distances[8*w+x]<128).toBe(mask[4*(8*w+x)+3]===255)
+  }
+})

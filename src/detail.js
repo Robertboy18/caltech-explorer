@@ -132,8 +132,15 @@ export function soil(map, roads) {
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
    }
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
-   float verge=(texture2D(roads,roadUV).r*255.-128.)/127.;
-   if(verge<.96 && verge>-.96){
+   vec2 road=texture2D(roads,roadUV).rg;
+   float verge=(road.r*255.-128.)/127.;
+   // No terrain material or slab seams inside the street, including junctions.
+   if(verge<=0.){
+     base=mix(vec3(.089,.098,.105),vec3(.175,.184,.195),min(1.,road.g*2.));
+     base=mix(base,vec3(.98,.91,.74),max(0.,road.g*2.-1.));
+     lawnMask=0.;
+     pavement=0.;
+   }else if(verge<.96){
      // Sample outward to fill thin paving remnants along planted edges.
      // Full paths, driveway aprons and crossing paint stay connected.
      vec2 dx=vec2(.25/1500.,0.), dz=vec2(0.,.25/1700.);
@@ -141,15 +148,13 @@ export function soil(map, roads) {
                       texture2D(roads,roadUV+dz).r-texture2D(roads,roadUV-dz).r);
      normal/=max(length(normal),.001);
      vec3 outside=texture2D(map,vMapUv+normal*vec2(1.,-1.)*(1.18-verge)/2000.).rgb;
-     if(verge>0. && outside.g>max(outside.r,outside.b)+.045){
+     if(outside.g>max(outside.r,outside.b)+.045){
        base=outside;
        pavement=0.;
        lawnMask=1.;
-     } else if(verge<=0. && diffuseColor.r<.38){
-       base=vec3(.175,.184,.195);
-       pavement=0.;
-       lawnMask=0.;
      }
+   }
+   if(abs(verge)<.4){
      float aa=clamp(dist*.0007,.008,.085);
      float curb=smoothstep(-aa,aa,verge)*(1.-smoothstep(.23-aa,.23+aa,verge));
      base=mix(base,vec3(.646,.568,.47),curb);

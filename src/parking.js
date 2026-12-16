@@ -196,17 +196,15 @@ export function parkingBarrier(x, z, h = 0, pad = 0.27) {
   return false
 }
 
-export function pave(c, atlas) {
+// Share exact outlines and island cutouts with the street curb mask.
+export function fillLots(c, color) {
+  c.fillStyle = color
   for (const { ring, holes } of parks) {
     c.beginPath()
     for (const path of [ring, ...holes]) {
       path.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)))
       c.closePath()
     }
-    c.fillStyle = atlas ? '#959d9e' : '#54585b'
     c.fill('evenodd')
-    c.lineWidth = 0.19
-    c.strokeStyle = '#b9b6ab'
-    c.stroke()
   }
 }

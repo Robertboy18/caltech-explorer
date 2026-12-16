@@ -146,6 +146,11 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       )
     )
       return
+    // Center the Wilson shrubs between the Beckman lawn walk and curb.
+    if (x > -242.7 && x < -239.6 && z > -206.62 && z < -126.23) {
+      const curb = -242.65 + .58*(z+206.62)/80.39
+      x = curb + 1.25 + .25*(x-curb-1)
+    }
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
     list.push([x, ground(x, z), z, h])
     ctx.beginPath()

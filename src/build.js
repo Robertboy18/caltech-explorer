@@ -580,9 +580,6 @@ function landscape(scene, data, ground, g, grid, steps) {
     }
   // Continue streets through the distant blocks. Leave the verge green.
   for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
-  ctx.setLineDash([4, 5])
-  for (const [p,w,k] of data.paths) if (isStreet(k) && w>=9) line(p, '#ffe6aa', .38)
-  ctx.setLineDash([])
   surfaces(ctx, data)
   steps.pave(ctx)
   for (let i = 0; i < 42000; i++)

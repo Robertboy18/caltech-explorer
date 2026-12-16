@@ -6,7 +6,7 @@ import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
-import { pave } from './parking'
+import { fillLots } from './parking'
 import { paintTennis } from './tennis'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 export function surfaces(c, data, atlas = false) {
@@ -75,7 +75,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-213,110,109,4)
   c.fillStyle = '#83a755'
   c.fillRect(-238.5, -203.9, 69.8, 74.9)
-  pave(c, atlas)
+  fillLots(c, atlas ? '#959d9e' : '#54585b')
   c.lineWidth = 0.18
   c.strokeStyle = '#fff7df'
   for (let x of [-156.55, -131.1]) {
@@ -152,7 +152,7 @@ export function surfaces(c, data, atlas = false) {
     [280, 42, 15, 3],
     [175, -274, 3, 19],
     [74, -283, 4, 19],
-    [268, -33, 3, 16],
+    [268, -33, 3, 14.05],
     [298.8, -37, 2.7, 16],
     [-341, -277, 3, 8],
     [-337, -239, 3, 12],
@@ -323,7 +323,7 @@ export function surfaces(c, data, atlas = false) {
     c.lineTo(233.6,a)
     c.fill()
   }
-  crossingPaint(c)
+  if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
   track(c, false)

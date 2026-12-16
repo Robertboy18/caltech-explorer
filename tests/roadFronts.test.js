@@ -31,3 +31,15 @@ test('Wilson palms flank the Broad Walk cycleway in two groups', () => {
   for(const side of [-1,1])
     expect(court.filter(([,z])=>side*(z+263.1)>3.8)).toHaveLength(9)
 })
+
+test('South Mudd street trees are rooted in the two grass strips behind the curb', () => {
+  const trees=[]
+  roadsideTrees(trees)
+  const front=trees.filter(([x,z])=>x>-211 && x< -178 && z>186 && z<192)
+  expect(front).toHaveLength(2)
+  for(const [x,z] of front) {
+    expect(x).toBeGreaterThan(-194.87)
+    expect(z).toBeGreaterThan(188.5)
+    expect(z).toBeLessThan(189.5)
+  }
+})

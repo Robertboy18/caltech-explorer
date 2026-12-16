@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fillLots } from './parking'
 const pi = Math.PI
 // Simulator coordinates from the road network. Mast offsets and the
 // alternating phases are illustrative, independent of actual signal timing.
@@ -203,7 +204,7 @@ export function streetLights(scene, ground) {
 }
 
 // Wilson at California already has surveyed road edges in the Wilson layer.
-export function crossingPaint(c) {
+export function crossingPaint(c, includeHolliston = true) {
   c.save()
   c.fillStyle = '#fcf7e6'
   for (const [x, z, , , tee] of junctions.slice(1)) {
@@ -223,15 +224,11 @@ export function crossingPaint(c) {
     }
     c.restore()
   }
-  hollistonPaint(c)
+  if (includeHolliston) hollistonPaint(c)
   c.restore()
 }
 export function hollistonPaint(c){
   c.save()
-  // Restore asphalt beneath the two stop bars and paint the crossings.
-  c.fillStyle='#74777a'
-  c.fillRect(222.7,-29,9,7.3)
-  c.fillRect(235.8,-18.98,6.4,9)
   c.fillStyle='#fcf7e6'
   for(let i=0;i<7;i++){
     c.fillRect(223.05+i*1.26,-25.8,.62,2.95)
@@ -260,6 +257,19 @@ export function roadDistance({ paths, surfaces }) {
     ctx.lineWidth = width
     ctx.stroke()
   }
+  // Keep dashed lines only on streets outside the detailed campus plan.
+  ctx.save()
+  ctx.globalCompositeOperation = 'source-atop'
+  ctx.strokeStyle = '#ffe6aa'
+  ctx.lineWidth = .38
+  ctx.setLineDash([4,5])
+  for (const [points,width,kind] of paths) {
+    if (!isStreet(kind) || width < 9) continue
+    ctx.beginPath()
+    for (const [x,z] of points) ctx.lineTo(x,z)
+    ctx.stroke()
+  }
+  ctx.restore()
   ctx.clearRect(-239,-361,532,552)
   ctx.clearRect(-237,217,250,345)
   for (const road of [false,true]) {
@@ -274,8 +284,23 @@ export function roadDistance({ paths, surfaces }) {
       ctx.fill('evenodd')
     }
   }
+  // Alpha holds road coverage. Red holds only intentional paint.
+  // Wilson and Holliston have separate higher-resolution decals.
+  ctx.globalCompositeOperation = 'source-atop'
+  crossingPaint(ctx, false)
+  // Union parking with streets so entrances have no intervening curb.
+  // Blue identifies lot asphalt without confusing it with lane markings.
+  ctx.globalCompositeOperation = 'destination-over'
+  fillLots(ctx, '#0000ff')
   const mask = ctx.getImageData(0,0,w,h).data
-  const map = new T.DataTexture(edgeDistances(mask,w),w,h,T.RedFormat)
+  const distances = edgeDistances(mask,w)
+  const pixels = new Uint8Array(2*w*h)
+  for (let i=0;i<distances.length;i++) {
+    pixels[2*i] = distances[i]
+    // Keep asphalt between lot and paint values for seamless interpolation.
+    pixels[2*i+1] = mask[4*i+2] > mask[4*i] ? 0 : 128+(mask[4*i]>>1)
+  }
+  const map = new T.DataTexture(pixels,w,h,T.RGFormat)
   map.minFilter = map.magFilter = T.LinearFilter
   map.needsUpdate = true
   return map
@@ -297,7 +322,10 @@ export function edgeDistances(mask,w) {
     const coverage = mask[i-2*step]+mask[i-step]+mask[i]+mask[i+step]+mask[i+2*step]
     const cosine = Math.max(Math.abs(dx),Math.abs(dz))/Math.hypot(dx,dz)
     const metres = (2.5-coverage/255)*.5*cosine
-    pixels[k] = 128+Math.round(127*Math.max(-1,Math.min(1,metres)))
+    // Near tight bends a five-sample span can cross both edges. Coverage
+    // at the center still determines which side of the curb this point is on.
+    const distance = Math.round(127*Math.max(-1,Math.min(1,metres)))
+    pixels[k] = 128+(mask[i]>127 ? Math.min(distance,-1) : Math.max(distance,1))
   }
   return pixels
 }
