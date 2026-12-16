@@ -1,3 +1,4 @@
+import { gardenBarrier } from './gardenWalls'
 import { yardBarrier } from './northHolliston'
 import { delMarBarrier } from './delMar'
 import { chemistryObstacle } from './chemistryCourt'
@@ -79,6 +80,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     chemistryObstacle(x,z,height,bike?.52:.22) ||
     canopyBarrier(x,z,height,bike?.52:.22) ||
     streetBarrier(x,z,height,bike?.52:.22) ||
+    gardenBarrier(x,z,height,bike?.55:.23) ||
     wellBarrier(x,z,height,bike?.55:.23) ||
     mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||

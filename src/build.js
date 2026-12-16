@@ -1,3 +1,4 @@
+import { chemStorage, dabneyGarden } from './gardenWalls'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
@@ -21,6 +22,7 @@ import { broadStairs } from './broadStairs'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
+import { lindeFront, lindeRoof } from './lindeFront'
 import { browneNorth } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
@@ -245,6 +247,12 @@ function schlingerSouth(h,len,plane,box) {
 function structure(b, o, ground, glass) {
   if (o.code === '383') return delMar(b,o.base,ground)
   if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.
+  if(o.code==='030A')return chemStorage(b,o,ground)
+  if(o.code==='040'){
+    dabneyGarden(b,o,ground)
+    // The low wing occupies the last bay of the mapped east end.
+    o={...o,p:o.p.map(([x,z])=>[Math.min(x,18.5),z])}
+  }
   steppedLabs(b,o)
   if(o.groundPlan){
     groundLevel(b,o)
@@ -317,7 +325,8 @@ function structure(b, o, ground, glass) {
         b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
   }
   // The tiled north slope meets the flat roof behind the glazing.
-  const roofEdge = o.code==='072' ? noyesRoof(p)
+  const roofEdge = o.code==='024' ? lindeRoof(p)
+    : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
     : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
@@ -399,6 +408,7 @@ function structure(b, o, ground, glass) {
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
+      if (o.code === '024' && i === 0) return lindeFront(b,o)
       if (ring===outline && labSides(o,i,len,plane,box,pos,ground)) return
       if (o.code === '074' && ring===p && (i===1||i===3))
         return instituteEnd(b,o,i===1,len,plane,box,pos,ground)
@@ -427,6 +437,7 @@ function structure(b, o, ground, glass) {
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      if (o.code==='040' && i===5) return
       if (o.code==='096' && i===17) return
       if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
@@ -881,6 +892,9 @@ function landscape(scene, data, ground, g, grid, steps) {
   ])
     plant(x, z, 0, h)
   trees.push([248,51,3,8.4])
+  // Shade the Alumni Garden without obstructing either gate.
+  for(const [x,z,h] of [[1,7,9],[14,8,8],[21,9,10],[6,-3,8],[18,-3,9],[22,42,9]])
+    trees.push([x,z,3,h])
   trees.push([-154,-229,0,13.5])
   trees.push([120.6,-28.8,3,11.2])
   trees.push([150.4, 7.8, 3, 12.6])

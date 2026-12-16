@@ -69,6 +69,8 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
+      !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&

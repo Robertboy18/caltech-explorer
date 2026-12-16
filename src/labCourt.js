@@ -129,16 +129,6 @@ export function labSides(o,i,len,plane,box,pos,ground){
   const start=kerckhoff&&i===2 ? depth : 0
   plane(start,-4,end-start,ceiling+4,0,stucco)
   const {window,upper}=mallBays(len,plane,box)
-  if(o.code==='024' && i===0){
-    // Preserve the photographed triple lights beneath the observatory.
-    const m=len/2
-    for(let j=-1;j<=1;j++)window(m+j*1.38,2.9,1.15,4.4,0)
-    for(let j=-1.5;j<2;j++)box(m+j*1.38,5.1,.22,5,.21,.41,sandstone)
-    box(m,7.65,5,.68,.09,.19,sandstone)
-    for(const s of [-1,1])window(m+s*5.73,4,1,2,0)
-    for(let j=-2;j<=2;j++)window(m+3*j,.25,.75,1.22,0)
-    return true
-  }
   if(len<2.6)return true
   const n=Math.round(len/4.2), pitch=len/n
   // Keep doors aligned with their existing stair landings.

@@ -134,6 +134,8 @@ export function courtSteps(b,base,ground,x,z,dir){
     block(x+s*6.95,landing,2,2.5,end)
     b.box(x+s*6.95,end+.46,landing-dir*1.21,2,.92,.16,plaster)
     b.box(x+s*6.95,end+.96,landing-dir*1.21,2,.1,.23,stone)
+    b.box(x+s*7.87,end+.46,landing+dir*.05,.16,.92,2.32,plaster)
+    b.box(x+s*7.87,end+.96,landing+dir*.05,.23,.1,2.32,stone)
   }
 }
 
@@ -151,9 +153,18 @@ export function courtFace(b,o,i,len,plane,box,pos,ground){
     const [x,,z]=pos(mid,0,0)
     courtSteps(b,o.base,ground,x,z,i===0?-1:1)
     for(const u of [-6.95,-3.6,0,3.6,6.95]){
-      const door=Math.abs(u)>6
-      pane(u,door?7.03:8.76,1.65,door?3:3.35,3)
-      if(door)box(mid+u,6.6,.24,.06,.22,.09,'#be985b')
+      if(Math.abs(u)>6){
+        const center=mid+u
+        box(center,7.03,1.68,3,.07,.14,iron)
+        box(center,8.17,1.51,.54,.15,.04,'#527483')
+        for(const side of [-1,1]){
+          const leaf=center+side*.39
+          box(leaf,6.73,.755,2.27,.16,.07,'#453831')
+          box(leaf,6.91,.61,1.69,.21,.04,'#415c6b')
+          box(leaf,5.8,.61,.27,.21,.04,'#77553d')
+          box(center+side*.105,6.59,.044,.48,.29,.1,'#d2aa66')
+        }
+      }else pane(u,8.76,1.65,3.35,3)
       pane(u,14.27,.55,.74)
     }
     return

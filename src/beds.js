@@ -127,6 +127,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
     if (x>-84.9 && x<-61 && z>-253.6 && z<-205) return
     if (x>-94 && x<-84 && z>-208 && z<-201) return
+    if(x>25 && x<29.4 && z>32 && z<56.8)return // Alumni Garden gates and ramp
     if (palmCourt(x,z)) return
     if (roadWalks.some(([a,c,w,d])=>x>a-.45 && x<a+w+.45 && z>c-.45 && z<c+d+.45)) return
     if (entrance(x,z)) return

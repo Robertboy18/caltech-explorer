@@ -1,6 +1,6 @@
 import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
-import { SphereGeometry, ConeGeometry } from 'three'
+import { ConeGeometry } from 'three'
 import { arch } from './labCourt'
 import { hedge, vines, lamp, rack } from './walkDetails'
 
@@ -86,10 +86,6 @@ function ginsburg(b,o){
 }
 
 export function steppedLabs(b,o){
-  if(o.code==='024'){
-    b.cyl(-156,o.base+14,159,3.05,2.25,white)
-    b.shape(new SphereGeometry(1,28,12),-156,o.base+15,159,3.02,2.87,3.02,'#e3e7ea')
-  }
   if(o.code==='096')broad(b,o)
   if(o.code==='036')ginsburg(b,o)
 }

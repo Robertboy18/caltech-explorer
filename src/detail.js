@@ -71,7 +71,11 @@ export function soil(map) {
      (z>70.5 && z<75. && x>264. && x<278.5) ||
      (z>74. && z<91.6 && x>264.6 && x<269.5);
    bool arcades=x> -104.6 && x<30. && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
-   bool sidePaths=(holliston || mooreLinks || venerable || arcades) &&
+   // Extend the running bond through the mall and both gallery returns.
+   bool mall=x> -216. && x<= -104.5 && z>=74. && z<114.;
+   bool returns=x> -104.6 && ((x< -84. && z>58.9 && z<78.) ||
+     (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));
+   bool sidePaths=(mall || returns || holliston || mooreLinks || venerable || arcades) &&
      base.r>base.g && pavement>.5;
    bool brick=moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
@@ -85,7 +89,7 @@ export function soil(map) {
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
    bool institute=abs(x+131.)<25.8 && abs(z+166.1)<13.15;
-   if(institute || mooreCourt || labs || (hall && !sidePaths) || mudd){
+   if(institute || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));
@@ -96,7 +100,7 @@ export function soil(map) {
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
-     base=vec3(.462,.238,.141)*clamp(base.r/.72,.56,1.)*(1.+.33*tone);
+     base=vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
      base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
      pavement=0.;
      lawnMask=0.;

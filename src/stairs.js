@@ -57,7 +57,8 @@ export function stepIndex() {
       c.save()
       c.translate(x, z)
       c.rotate(Math.atan2(dz, dx))
-      c.fillRect(-1.12, -width / 2 - 0.12, length + 2.24, width + 0.24)
+      const margin = hallSteps.some(s=>s.z===z && s.foot===x && z>100) ? -.2 : .12
+      c.fillRect(-1.12, -width / 2 - margin, length + 2.24, width + 2*margin)
       c.restore()
     }
     c.restore()

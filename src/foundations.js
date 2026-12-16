@@ -9,6 +9,7 @@ import { bounds } from './geo'
 export function placeBuilding(o, ground) {
   // Estimated roof and enclosure heights from the service drive doorways.
   // Two window bands and the tall screened level beneath the Braun eaves.
+  if(o.code==='030A')o.h=3.45
   if(o.code==='096R')o.h=4.63
   if(o.code==='127'){
     o.house=o.name.includes('Tolman')

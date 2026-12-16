@@ -1,3 +1,4 @@
+import { hallSteps } from './hallSteps'
 import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
@@ -38,6 +39,16 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
+  // Carry the grass right up to the Linde stair, tapering into each approach.
+  const stair=hallSteps.find(s=>s.z>100)
+  const edge=stair.z-stair.width/2
+  c.fillStyle=colors['Planting beds']
+  c.beginPath()
+  c.moveTo(stair.head-2,edge-2)
+  c.lineTo(stair.head-.3,edge+.12)
+  c.lineTo(stair.foot+.3,edge+.12)
+  c.lineTo(stair.foot+2,edge-2)
+  c.fill()
   // Dry gardens along Wilson. Preserve the paths between beds.
   if(!atlas){
     c.fillStyle='#95765c'
@@ -168,7 +179,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(81, -276.2, 10, 5.2)
   c.fillStyle=colors['Planting beds']
   c.fillRect(114.9,-33.3,12.25,10.7)
-  c.fillStyle='#ac7053'
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  c.fillRect(22,37.19,9,2.52)
+  c.fillRect(25.3,32,3.9,24.5)
+  // The Institute arcade tile ends at its columns. Leave the apron concrete.
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-160,-180,9,27.8)
   c.fillStyle=atlas?'#fff9e9':'#a67357'
   c.fillRect(136,-277.8,67.3,5.6)
