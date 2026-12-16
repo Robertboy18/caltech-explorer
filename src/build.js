@@ -1,3 +1,4 @@
+import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
@@ -242,6 +243,7 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if (o.code === '383') return delMar(b,o.base,ground)
   if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.
   steppedLabs(b,o)
   if(o.groundPlan){
@@ -914,6 +916,8 @@ function landscape(scene, data, ground, g, grid, steps) {
     if(!paved(x,z,.45))trees.push([x,z,3,h])
   trees.push(...hollistonTrees)
   trees.push([-115,-215,0,12],[-96,-222,0,8],[-72,-230,0,10],[-76,-218,1,16],[-109,-253,3,5])
+  trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
+    [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)

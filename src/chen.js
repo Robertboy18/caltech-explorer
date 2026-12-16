@@ -1,5 +1,7 @@
-import { walkX, rail, west, east, turnZ, frontZ } from './chenPlan'
-import { grasses } from './commons'
+import { gardenSeats, walkX, rail, west, east, turnZ, frontZ } from './chenPlan'
+import { ConeGeometry } from 'three'
+import { lamp } from './walkDetails'
+import { grasses, table } from './commons'
 import { facade } from './campus'
 const ink = '#333738',
   beam = '#817d72',
@@ -438,7 +440,25 @@ export function chen(b, o, ground, glass) {
   box(-190.4, 0.46, -270.95, 9.95, 0.68, 0.66, '#e5ddce')
 }
 
+// Round seating groups on the wide turns of the eastern garden path.
 function northGarden(b, ground) {
+  const shade=new ConeGeometry(1.52,.34,10)
+  for(const [x,z,n] of gardenSeats){
+    const y=ground(x,z)
+    const wood='#804e32'
+    table(b,x,y,z,n,false,'round',wood)
+    for(let k=0;k<n;k++){
+      const a=k*2*PI/n+.38, q=Math.sin(a), r=Math.cos(a)
+      for(let i=-2;i<=2;i++)
+        b.box(x+1.18*q+i*.07*r,y+.66,z+1.18*r-i*.07*q,.04,.43,.036,wood,a)
+    }
+    if(n===4){
+      b.cyl(x,y+1.34,z,.036,2.68,ink)
+      b.shape(shade,x,y+2.45,z,1,1,1,'#fffaf0')
+    }
+  }
+  for(const [x,z] of [[-120,-326.3],[-116.7,-331.3],[-114.9,-336.8]])lamp(b,ground,x,z)
+  grasses(b,ground,-115,-329,2.4,6,46)
   function agave(x, z, size) {
     const y = ground(x, z)
     for (let k = 0; k < 21; k++) {
@@ -759,6 +779,8 @@ export function northWalk(b, glass, y) {
     b.box(start + span / 2, y + h, turnZ, span, 0.05, 0.075, cap)
 }
 export function northWalkBarrier(x, z, h, pad) {
+  if(x> -126 && x< -115 && z> -336 && z< -322 &&
+    gardenSeats.some(([a,c,n])=>h<(n===4?2.65:.94) && Math.hypot(x-a,z-c)<1.17+pad))return true
   if (x < -172 || x > -128 || z < -342 || z > -306 || h > railHeight)
     return false
   if (

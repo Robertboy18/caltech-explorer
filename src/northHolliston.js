@@ -31,7 +31,6 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     if(i===7 || i===9){
       for(let j=0;j<3;j++)light((j+.5)*L/3,2.8,4.2,1.05,3,1)
       box(m,4.45,L,.21,1.12,2.38,steel)
-      if(i===9)light(16.8,1.56,3.9,3.34,2,1)
     }
     if(i===12){
       light(L-4.32,5.85,7.13,3.92,4,2,'#969590')
@@ -121,11 +120,20 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   if(center)b.shape(ball,257.3,base+6.69,-260.55,3.36,2.84,3.35,'#478d98')
   if(center || i===1 || i===5 || garage){
     const n=plant?(center?1:2):Math.max(1,Math.round(L/5.6))
+    // Close the arcade with a continuous roof, end returns and full piers.
+    if(plant){
+      const depth=center?.75:4.86
+      box(m,h-.1,L+.035,.22,depth/2,depth+.045,'#a1a198')
+      for(let j=0;j<=n;j++){
+        const edge=j===0||j===n
+        box(j*L/n+(j===0?.17:j===n?-.17:0),h/2-.75,edge?.34:.68,h+1.5,depth/2,depth+.01,sand)
+      }
+    }
     for(let j=0;j<n;j++){
       const u=(j+.5)*L/n,r=L/n/2-.34
-      const H=center?6.98:plant?5.75:4.35,depth=center?.75:plant?4.86:.48
+      const H=plant?h-.13:4.35,depth=center?.75:plant?4.86:.48
       arch(b,{pt:(a,v,d)=>pos(a,v,d+depth),box:(a,v,d,w,H,D,c)=>box(a,v,w,H,d+depth,D,c)},u,1.72,center?3.72:1.94,r,H,depth,sand,sand)
-      for(const s of sides)box(u+s*(r+.17),.54,.34,2.42,depth/2,depth,sand)
+      if(garage)for(const s of sides)box(u+s*(r+.17),.54,.34,2.42,depth/2,depth,sand)
       if(garage)box(u,.23,2*r,2.1,.2,.41,plaster)
     }
   }
@@ -164,19 +172,68 @@ function nitrogenTank(b,y){
     for(const v of [.12,7.18])b.box(X,y+v,z,1.32,.14,1.46,silver)
   }
   for(let j=0;j<10;j++)b.cyl(181+j*.55,y+1.25,-146,.2,2.5,silver)
-  for(let j=0;j<7;j++){
-    const X=173+j*2.4
-    b.cyl(X,y+1.14,-144,.046,2.28,steel)
-    b.cyl(X,y+.58,-143.65,.105,1.16,steel)
-    if(j<6)for(let k=1;k<12;k++)b.box(X+k*.2,y+1.12,-144,.015,2.22,.015,steel)
-  }
-  for(let k=0;k<12;k++)b.box(180.2,y+k*.2,-144,14.4,.019,.019,steel)
+  enclosure(b,y,tankYard)
+  for(let j=0;j<=6;j++)b.cyl(173+j*2.4,y+.58,-143.65,.105,1.16,steel)
   b.box(183.6,y+3.18,-146,6.21,.16,3.74,ivory)
-  for(const s of sides)b.box(183.6+s*3,y+1.59,-144.34,.13,3.2,.13,steel)
+  for(const s of sides)for(const t of sides)b.box(183.6+s*3,y+1.59,-146+t*1.66,.13,3.2,.13,steel)
+}
+
+// Estimated from the service court views. Both yards have four closed runs.
+const tankYard=[172.95,-148.95,187.4,-144], rackYard=[199.9,-171.96,204.1,-162.6]
+export function yardBarrier(x,z,h,r){
+  if(x<172||x>205||z< -173||z> -143)return false
+  const inside=([l,t,a,d])=>x>=l-r&&x<=a+r&&z>=t-r&&z<=d+r
+  return (h<3.3&&inside(tankYard)) || (h<3.6&&inside(rackYard)) ||
+    (h<11.8&&Math.hypot(x-178.2,z+147)<1.9+r) ||
+    (h<7.3&&x>173.4-r&&x<176.32+r&&Math.abs(z+147)<.73+r)
+}
+
+const zinc='#868d90'
+function enclosure(b,y,[l,t,r,d]){
+  function run(x,z,length,dx,dz){
+    const n=Math.ceil(length/2.4)
+    for(let i=0;i<=n;i++)b.cyl(x+dx*i*length/n,y+1.14,z+dz*i*length/n,.042,2.3,zinc)
+    for(const h of [.04,1.13,2.26])b.box(x+dx*length/2,y+h,z+dz*length/2,length,.052,.052,zinc,-dz*Math.PI/2)
+    // Clip both diagonal wire directions at the four frame edges.
+    for(const s of sides)for(let u=-2.2;u<length;u+=.16){
+      const a=Math.max(0,-u),c=Math.min(2.2,length-u)
+      if(c-a<.01)continue
+      const pt=(v,w)=>[x+(u+v+w)*dx,y+1.14+s*(v-1.1),z+(u+v+w)*dz]
+      b.quad(pt(a,0),pt(a,.014),pt(c,.014),pt(c,0),'#555b60')
+    }
+  }
+  for(const x of [l,r])run(x,t,d-t,0,1)
+  for(const z of [t,d])run(l,z,r-l,1,0)
+}
+
+function cylinderStore(b,g){
+  const y=g(202,-161.4)+.65
+  b.box(202,y-.72,-167.28,4.34,1.44,9.55,'#b5ac99')
+  enclosure(b,y,rackYard)
+  b.tread(202.45,y-.61,-161.96,3.44,1.22,1.16,'#b5ac99')
+  for(let i=0;i<3;i++)b.tread(199.98+i*.3,y-.81+i*.16,-161.96,.303,.66,1.16,'#b5ac99')
+  for(const x of [199.55,200.7,202.4,204.1]){
+    const drop=x<200?.48:0
+    b.box(x,y+.44-drop,-161.41,.047,1.12,.047,zinc)
+  }
+  for(const v of [.49,.98]){
+    b.box(202.4,y+v,-161.41,3.45,.054,.054,zinc)
+    b.box(200.13,y+v-.24,-161.41,1.28,.054,.054,zinc,0,.395)
+  }
+  for(const x of [200.1,203.9])for(const z of [-171.75,-162.82])b.box(x,y+1.22,z,.085,2.44,.085,zinc)
+  b.box(202,y+2.46,-167.28,4.35,.12,9.54,'#797978')
+  for(const x of [201,202.55,203.38])for(let j=0;j<12;j++){
+    const z=-163.14-j*.68
+    b.cyl(x,y+.79,z,.225,1.58,['#63787c','#477f8d','#9a9996','#45474a'][j%4])
+    b.cyl(x,y+1.68,z,.095,.21,zinc)
+  }
+  for(const x of [200.08,201.34])b.box(x,y+1.15,-162.56,.065,2.3,.06,zinc)
+  b.box(200.75,y+1.52,-162.52,.42,.52,.04,ivory)
 }
 
 export function industrialCourt(b,g){
   cesStairs(b,g(204,-194))
+  cylinderStore(b,g)
   nitrogenTank(b,g(178,-147))
   lamp(b,g,209,-188)
   hedge(b,g,208,-189,0,12,.75)

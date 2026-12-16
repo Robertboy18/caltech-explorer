@@ -11,7 +11,7 @@ import { lawnFront } from '../src/institute'
 
 test('Chen and Resnick steps meet their raised landings across the new flights', () => {
   const steps = stepIndex()
-  const b = { box() {}, quad() {}, cyl() {}, tread: steps.add }
+  const b = { shape() {}, box() {}, quad() {}, cyl() {}, tread: steps.add }
   const y = grid.elevation(-160, -271) - 0.09
   chen(b, { base: y, foundationDepth: 6.5 }, grid.elevation, b)
   wilsonSteps(b, 3.68)

@@ -1,3 +1,4 @@
+import { carportOpen } from './delMar'
 import { aboveNoyesWing } from './noyesNorth'
 import { chenOpen } from './chenPlan'
 import { resnickOpen, southEntry, westGlass } from './resnickPlan'
@@ -68,6 +69,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < b.top + 0.45 &&
+      !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&

@@ -13,3 +13,6 @@ export function chenOpen(x, z, h) {
     (x > west + 0.1 && x < east - 0.1 && z >= turnZ - 1.4)
   )
 }
+
+// Estimated seating positions on the garden side of the mapped cycleway.
+export const gardenSeats=[[-122.6,-323.72,4],[-118.95,-329.73,2],[-117.23,-333.06,2]]

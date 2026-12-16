@@ -24,7 +24,7 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
         z,
         0.143,
         0.066,
-        1.34,
+        timber==='round' ? 2*Math.sqrt(.67**2-(i*.15)**2) : 1.34,
         i % 2 ? oak : '#ac7042',
       )
     for (const s of [-1, 1])
@@ -66,7 +66,7 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
           0.026,
           0.42,
           0.026,
-          '#575957',
+          timber==='round' ? finish : '#575957',
           a,
         )
   }

@@ -1,3 +1,5 @@
+import { yardBarrier } from './northHolliston'
+import { delMarBarrier } from './delMar'
 import { chemistryObstacle } from './chemistryCourt'
 import { canopyBarrier } from './noyesNorth'
 import { inFlightBridge } from './oliveLabs'
@@ -34,6 +36,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
   const height = y === undefined ? 0 : y - ground(x, z)
   return (
     inFlightBridge(x,z,y) ||
+    yardBarrier(x,z,height,bike?.52:.22) ||
+    delMarBarrier(x,z,height,bike?.52:.22) ||
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||

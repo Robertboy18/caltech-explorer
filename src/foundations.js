@@ -95,6 +95,7 @@ export function placeBuilding(o, ground) {
     o.base = -.6
     o.h = 13.4 // Estimated from the east portal and cornice.
   }
+  if (o.code === '383') o.base = ground(-88.66,-344.32)
   if (o.code === '037') o.base = 0.5
   if (o.code === '043') o.base = -1.93
   if (o.code === '029') o.base = ground(-175.58,8.07)

@@ -1,3 +1,4 @@
+import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
@@ -209,6 +210,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-184,-308.2,51,1.9)
   c.fillRect(-169,-319.7,9,12)
   c.fillStyle=atlas?'#fff9e9':'#d4c9b8'
+  for(const [x,z] of gardenSeats){
+    c.beginPath()
+    c.arc(x,z,1.59,0,2*Math.PI)
+    c.fill()
+  }
   c.fillRect(-170.2,-327.5,8.2,7.9)
   if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
   c.fillRect(-218,-278,6,7)
