@@ -13,8 +13,8 @@ export const junctions = [
 ]
 const stops = [
   [-258, -14, -pi / 2, 'San Pasqual St'],
-  [225, -22, pi, 'Holliston Ave'],
-  [239, -17.4, pi / 2, 'San Pasqual St'],
+  [220.25, -26.4, pi, 'Holliston Ave'],
+  [240.5, -20.25, pi / 2, 'San Pasqual St'],
   [69, -380, pi, 'Chester Ave'],
   [-235, 243.6, pi / 2, ''],
   [-125.5, 210, 0, ''],
@@ -223,8 +223,21 @@ export function crossingPaint(c) {
     }
     c.restore()
   }
-  // Mark the two approaches to Holliston at San Pasqual.
-  c.fillRect(225.7, -22, 3.8, 0.48)
-  c.fillRect(238.5, -16.7, 0.48, 3.7)
+  hollistonPaint(c)
+  c.restore()
+}
+export function hollistonPaint(c){
+  c.save()
+  // Restore asphalt beneath the two stop bars and paint the crossings.
+  c.fillStyle='#74777a'
+  c.fillRect(222.7,-29,9,7.3)
+  c.fillRect(235.8,-18.98,6.4,9)
+  c.fillStyle='#fcf7e6'
+  for(let i=0;i<7;i++){
+    c.fillRect(223.05+i*1.26,-25.8,.62,2.95)
+    c.fillRect(236.65,-18.57+i*1.26,2.95,.62)
+  }
+  c.fillRect(223,-27.25,4.1,.42)
+  c.fillRect(240.6,-18.65,.42,4.1)
   c.restore()
 }

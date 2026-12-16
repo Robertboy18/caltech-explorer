@@ -49,6 +49,7 @@ test('the shaded court keeps the middle open and its edging rideable', () => {
   heartCourt(
     {
       cyl() {},
+      box() {},
       quad() {},
       tread(...args) {
         treads.push(args)
@@ -57,6 +58,7 @@ test('the shaded court keeps the middle open and its edging rideable', () => {
     () => 0,
   )
   expect(treads).toHaveLength(48)
+  expect(courtPost(-161.8,-19.15,0,.22)).toBe(true)
   expect(courtPost(-159, -17, 0, 0.52)).toBe(false)
   expect(courtPost(-150.1, -20.9, 0, 0.52)).toBe(true)
 })

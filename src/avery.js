@@ -1,3 +1,4 @@
+import { garage, drivewayBarrier } from './averyDrive'
 import { arch } from './labCourt'
 
 // Facilities traces the roofs. The southern arcade and the low cross-court
@@ -5,9 +6,10 @@ import { arch } from './labCourt'
 export function openAvery(o) {
   if(o.holes.length!==2) return
   const [north,south]=o.holes
-  o.p=[...o.p.slice(0,10),[132.04,-277.6],...south.slice(4),
+  // End the narrow north return at the wall instead of projecting past it.
+  o.p=[[164,-342.18],...o.p.slice(1,10),[132.04,-277.6],...south.slice(4),
     [148.71,-300.05],...north.slice(24),...north.slice(0,24),
-    [168.51,-300.07],...south.slice(0,4),[200.68,-277.64],...o.p.slice(20)]
+    [168.51,-300.07],...south.slice(0,4),[200.68,-277.64],...o.p.slice(20,-2)]
   o.holes=[]
 }
 
@@ -15,6 +17,7 @@ const pitch=55.6/13
 const ends=[138.9,200.3]
 const iron='#292627', plaster='#f4ede0'
 export function averyBarrier(x,z,h,pad){
+  if(drivewayBarrier(x,z,h,pad))return true
   if(x<135||x>204||z<-301||z>-271) return false
   if(z<-294){
     if(x<146||x>169) return false
@@ -33,6 +36,7 @@ export function averyBarrier(x,z,h,pad){
 }
 
 export function avery(b,ground,sign){
+  garage(b)
   const y=ground(159,-274)
   const box=(x,v,z,w,h,d,c=plaster)=>b.box(x,y+v,z,w,h,d,c)
   box(169.6,4.65,-275.4,55.6,.5,4.8)

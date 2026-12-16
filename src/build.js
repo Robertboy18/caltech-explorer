@@ -346,6 +346,11 @@ function structure(b, o, ground, glass) {
       if (o.code==='093' && ring===p && mooreWall(b,o,i,len,plane,box))return
       if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4
+      if(o.code==='027' && ring===outline && i===0){
+        plane(0,4.22,len,h-4.22,0,wall)
+        plane(0,-4,len-3.55,8.22,0,wall)
+        return facadeBay(b,o,len,plane,box,pos,rnd,ground)
+      }
       if(ring===outline && ((o.code==='027' && i===2) || (o.code==='025' && i===11))){
         // Keep the east entrance and upper windows above the open gallery end.
         plane(0,4.22,len,h-4.22,0,wall)

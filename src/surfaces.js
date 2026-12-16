@@ -1,3 +1,4 @@
+import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
 import { diamond, track, wilson, pitchDetails } from './athletics'
@@ -160,7 +161,9 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-166.8,-237,36.8,14)
   c.fillRect(-166.8,-250,3.2,31)
   c.fillRect(-166.9,-239,39,3.3)
-  c.fillRect(-143,-246,13,7)
+  c.fillRect(-143,-243,13,5)
+  c.fillRect(-140,-251,2,9)
+  c.fillRect(-140,-250,6,2)
   c.fillRect(-150,-250,2.4,13)
   c.fillRect(17.7,-248.84,76.8,5.2)
   c.fillRect(-222,-295.8,8,11.4)
@@ -237,6 +240,7 @@ export function surfaces(c, data, atlas = false) {
   if(atlas) c.lineTo(55.9,39.27)
   c.stroke()
   c.restore()
+  drivePaint(c)
   crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)

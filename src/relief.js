@@ -1,3 +1,4 @@
+import { drivewayGrade } from './averyDrive'
 import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
@@ -55,6 +56,7 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    if(x>181 && x<219 && z> -356 && z< -331) h=drivewayGrade(x,z,h)
     // Keep San Pasqual Walk close to the Crellin door sills. Blend out
     // beyond the portals rather than following the raised survey returns.
     if(x>-125 && x<-105 && z>7 && z<41)
@@ -182,6 +184,9 @@ export function groundMesh(ground) {
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
   for (const z of [57,61,123.7,127.7]) if (!zs.includes(z)) zs.push(z)
   for (const x of [6,10,16,20]) if (!xs.includes(x)) xs.push(x)
+  // Keep the garage landings and the quarter turn on the walking mesh.
+  for(let x=188;x<=202;x+=.5) if(!xs.includes(x)) xs.push(x)
+  for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
   const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)

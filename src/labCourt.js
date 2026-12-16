@@ -35,6 +35,9 @@ export function galleryOpen(o, x, z, y) {
   if (corner && h < 4.2 && x > corner.west && (z-corner.back)*corner.side > 0) return true
   if (o.code === '025' && x > -105.5 && z > 111.08 && z < 113.65 && h < ceiling) return true
   if (o.code === '027' && x > -105 && z > 74.35 && z < 76.9 && h < ceiling) return true
+  // Through the pavilion's east arch into the rear of the gallery.
+  if (o.code === '027' && h < ceiling && x > -216.65 && x < -211.5 &&
+      z > 74.32 && z < 77.12) return true
   if (o.code === '027' && x < -212.15) {
     const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
     if (h >= 5.4) return false
@@ -71,7 +74,7 @@ export function labFront(b, o, len, plane, box, pos) {
   plane(0, ceiling, len, o.h - ceiling, 0, stucco)
   plane(0, -2, len, ceiling+2, -depth, '#b69b79')
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
-  for (const end of o.code === '027' ? [0] : o.code === '025' ? [len] : [0, len])
+  for (const end of o.code === '027' ? [] : o.code === '025' ? [len] : [0, len])
     box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
   for (const [y, h, d, color] of [
     [4.32,.12,.12,sandstone], [4.43,.11,.17,cream],
@@ -117,7 +120,6 @@ export function labFront(b, o, len, plane, box, pos) {
 
 export function pavilion(b,y) {
   gate(b,y,75.32)
-  b.box(-213.77,y+1.64,73.15,3.3,5,.6,stucco)
   b.box(-207,y+.25,80,15,1.7,.36,stucco)
   b.box(-207,y+1.13,80,15.2,.12,.5,sandstone)
 }

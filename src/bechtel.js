@@ -48,6 +48,8 @@ export function bechtel(b, glass, o, ground) {
         box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
+          if(x===107.89 && i===2 && j<2 && x-u>104) continue
+          if((x===44.78 && i===1 && z-u< -324) || (x===95.15 && i===3)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           const study =
             k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
@@ -98,24 +100,34 @@ export function bechtel(b, glass, o, ground) {
   wing(44.27, -282.83, 17.3, 9.41, 2, [0, 1, 2])
   wing(107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3])
   wing(110.15, -320.11, 10.83, 9.7, 2, [1, 3])
-  // Shaded glass connections, vertical cedar screens at the corners.
-  for (const [x, z, a, w] of [
-    [72.93, -327.4, 0, 3.6],
-    [73, -339.9, PI, 3.6],
-    [29, -317, PI / 2, 4.7],
-    [110, -313.37, PI / 2, 4.83],
-    [105, -314, -PI / 2, 6.7],
-    [35.65, -301, PI / 2, 6.22],
-  ]) {
-    const { box } = facade(b, x, y, z, a)
-    box(0, 5.55, -0.07, w, 11, 0.34, graphite)
-    for (let j = 0; j < 3; j++) {
-      box(0, 1.9 + j * 3.65, 0.15, w - 0.1, 3.48, 0.11, '#517383')
-      box(0, 3.65 + j * 3.65, 0.23, w, 0.17, 0.26, steel)
+  // Join the wings at their actual corners, including the staggered north faces.
+  function screen(x,z,X,Z,levels){
+    const h=levels*3.67
+    const w=Math.hypot(X-x,Z-z)
+    const {box}=facade(b,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x))
+    box(0,h/2,-.09,w+.06,h,.22,graphite)
+    for(let j=0;j<levels;j++){
+      box(0,1.9+j*3.67,.06,w-.08,3.48,.11,'#517383')
+      box(0,3.6+j*3.67,.14,w,.14,.24,steel)
     }
-    for (let u = -w / 2; u < w / 2; u += 0.39)
-      box(u, 5.55, 0.42, 0.096, 11, 0.34, wood)
+    const n=Math.ceil(w/.39)
+    for(let i=0;i<n;i++) box(w*((i+.5)/n-.5),h/2,.26,.096,h,.31,wood)
   }
+  function link(x,z,X,Z,A,B,C,D,levels){
+    const h=levels*3.67
+    screen(x,z,X,Z,levels)
+    screen(C,D,A,B,levels)
+    const lid=v=>[[x,y+v,z],[X,y+v,Z],[C,y+v,D],[A,y+v,B]]
+    const top=lid(h+.12),base=lid(h-.05)
+    b.quad(...top,cap)
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4
+      b.quad(base[i],base[j],top[j],top[i],steel)
+    }
+  }
+  link(71.83,-325.1,74.44,-325.1,71.83,-335.28,74.44,-341.095,3)
+  link(115.32,-311.245,115.565,-315.26,104.735,-311.245,104.735,-315.26,2)
+  screen(35.65,-297.89,35.65,-304.11,3)
   // West exterior stairs, upper landing and mesh rails.
   for (let i = 0; i < 22; i++) {
     b.box(

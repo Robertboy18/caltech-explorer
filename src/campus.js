@@ -1,4 +1,5 @@
 import { wilsonRim } from './resnickPlan'
+import { metalTable } from './metalTable'
 import { broadTables } from './broadCafe'
 import { broadSign } from './broadCafe'
 import { umbrellaOrange } from './commons'
@@ -461,17 +462,22 @@ export function details(scene, b, ground, data, deck) {
     [143, 39.5],
     [142.2, 46.6],
     [147, 45.45],
-    ...broadTables,
-    [-126, -217],
-    [-139, -217],
+
   ])
     patio(
       b,
       x,
       ground(x, z),
       z,
-      x < 0 && z < -222 ? '#2471be' : x < 0 ? '#f3d1a2' : x < 152 || z < -270 ? umbrellaOrange : '#db8540',
+      x < 152 || z < -270 ? umbrellaOrange : '#db8540',
     )
+  for (const [x,z,umbrella] of broadTables) {
+    metalTable(b,ground,x,z,true)
+    if (!umbrella) continue
+    const y = ground(x,z)
+    b.cyl(x,y+1.33,z,.033,2.66,steel)
+    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,'#2471be')
+  }
   aquatics(scene, b, ground, sign)
   for (let x of [8.5])
     for (let i = -101; i < -40; i += 4) {

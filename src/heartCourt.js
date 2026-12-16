@@ -1,3 +1,4 @@
+import { metalTable } from './metalTable'
 // Esri World Imagery z20 tiles 180217–18 / 418387–88, south of Noyes.
 // The paving and canopy centres follow the aerial. Heights and tiers are estimates.
 const cx = -159.3,
@@ -7,7 +8,19 @@ const shades = [
   [-150.1, -20.9],
   [-150.4, -13.6],
 ]
+const cafe = [
+  [-161.8, -19.15],
+  [-157.3, -19.55],
+  [-157, -14.7],
+]
 export function courtPost(x, z, height, pad) {
+  if (
+    height < 0.91 &&
+    Math.abs(x - cx) < 6 &&
+    Math.abs(z - cz) < 6 &&
+    cafe.some(([a, b]) => Math.hypot(x - a, z - b) < 1.06 + pad)
+  )
+    return true
   return (
     height < 3.6 &&
     x > -157 &&
@@ -19,26 +32,57 @@ export function heartCourt(b, ground) {
   const tau = Math.PI * 2
   for (const [x, z] of shades) {
     const y = ground(x, z)
-    b.cyl(x, y + 1.73, z, 0.105, 3.6, '#514c43')
-    b.cyl(x, y + 0.12, z, 0.22, 0.32, '#999184')
-    const edge = (a) => {
-      const r = 3.04 + 0.29 * Math.cos(3 * a)
-      return [
-        x + r * Math.cos(a),
-        y + 3.12 + 0.16 * Math.cos(3 * a),
-        z + r * Math.sin(a),
-      ]
+    const white = '#fcfcf8',
+      rim = '#dedfdf'
+    const pt = (a, r, h) => [x + r * Math.cos(a), y + h, z + r * Math.sin(a)]
+    // Four bent steel tubes flare into the concentric frame.
+    for (let i = 0; i < 4; i++) {
+      const a = (i * tau) / 4
+      b.cyl(...pt(a, 0.105, 0.82), 0.053, 1.94, white)
+      for (let j = 0; j < 12; j++) {
+        const arc = (t) => [
+          0.105 + 1.28 * (1 - Math.cos(t)),
+          1.78 + 1.28 * Math.sin(t),
+        ]
+        const [r, h] = arc((j * tau) / 48),
+          [R, H] = arc(((j + 1) * tau) / 48)
+        b.box(
+          ...pt(a, (r + R) / 2, (h + H) / 2),
+          Math.hypot(H - h, R - r) + 0.01,
+          0.084,
+          0.084,
+          white,
+          -a,
+          Math.atan2(H - h, R - r),
+        )
+      }
     }
+    b.cyl(x, y + 3.11, z, 0.68, 0.09, white)
     for (let i = 0; i < 24; i++) {
-      const u = edge((i * tau) / 24),
-        v = edge(((i + 1) * tau) / 24),
-        top = [x, y + 3.75, z]
-      const low = ([a, h, c]) => [a, h - 0.075, c]
-      b.quad(top, v, u, top, '#fff8df')
-      b.quad(low(top), low(u), low(v), low(top), '#e7d9bd')
-      b.quad(u, v, low(v), low(u), '#cbb898')
+      const a = (tau * i) / 24
+      b.box(...pt(a, 1.9, 3.09), 2.66, 0.08, 0.046, white, -a)
+    }
+    for (const r of [0.72, 1.38, 3.22]) {
+      for (let j = 0; j < 64; j++) {
+        const a = (tau * (j + 0.5)) / 64
+        b.box(
+          ...pt(a, r, 3.105),
+          0.066,
+          r > 3 ? 0.155 : 0.09,
+          r * Math.tan(tau / 128) * 2 + 0.004,
+          rim,
+          -a,
+        )
+      }
+    }
+    // Narrow white louvers leave real openings between the radial ribs.
+    for (let j = -39; j <= 39; j++) {
+      const dz = j * 0.08,
+        w = 2 * Math.sqrt(3.19 ** 2 - dz ** 2)
+      b.box(x, y + 3.15, z + dz, w, 0.035, 0.058, white)
     }
   }
+  for (const [x,z] of cafe) metalTable(b,ground,x,z)
   // Leave the west and south approaches open.
   for (let j = 0; j < 2; j++) {
     const r = 5.14 + j * 0.57
@@ -66,13 +110,15 @@ export function heartPaving(ctx) {
   ctx.arc(0, 0, 5.6, 0, 2 * Math.PI)
   ctx.fillStyle = '#9a9286'
   ctx.fill()
-  ctx.rotate(-0.39)
-  ctx.beginPath()
-  ctx.moveTo(0, -2.05)
-  ctx.bezierCurveTo(-2.3, -5.3, -6.8, -0.7, 0, 4.2)
-  ctx.bezierCurveTo(6.8, -0.7, 2.3, -5.3, 0, -2.05)
-  ctx.lineWidth = 0.64
-  ctx.strokeStyle = '#fff2d9'
-  ctx.stroke()
+  ctx.strokeStyle = '#fffaf0'
+  for (const [radius, width] of [
+    [3.34, 0.66],
+    [5.32, 0.46],
+  ]) {
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI)
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
   ctx.restore()
 }

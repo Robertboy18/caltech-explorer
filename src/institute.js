@@ -22,7 +22,17 @@ export function fountain(scene,b){
    b.box(x+s*19.92,y-.48,z,.42,1.22,7.3,'#ede3ce')
    for(let i=0;i<6;i++){
      const a=x-16+i*6.4,c=z+s*6.8
-     b.box(a,y-.27,c+s*.75,5.9,1.75,1.47,'#365328')
+     // Keep the back edge continuous, recess the front around lights and seats.
+     const trim=(l,r,inset)=>{
+       const depth=1.48-inset
+       b.box(a+(l+r)/2,y-.27,c+s*(1.48-depth/2),r-l,1.75,depth,'#365328')
+     }
+     trim(-2.95,-.26,.015)
+     trim(-.26,.26,.31)
+     if(i%2===0){
+       trim(.26,.92,.015)
+       trim(.92,2.95,.52)
+     }else trim(.26,2.95,.015)
      b.cyl(a,y+.22,c,.12,1.55,'#b6a485')
      b.cyl(a,y+1.04,c,.16,.22,'#fff6c7')
      if(i%2===0){

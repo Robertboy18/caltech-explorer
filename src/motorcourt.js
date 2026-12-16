@@ -1,5 +1,7 @@
 import { paintKey } from './halfCourt'
 import { watsonPaving } from './watson'
+import { hollistonPaint } from './streets'
+import { drivePaint } from './averyDrive'
 import { heartPaving } from './heartCourt'
 import { northFieldMarks, diamond, track, pitchDetails, wilson } from './athletics'
 import { pitches } from './fields'
@@ -217,6 +219,8 @@ export function parkCars(scene, Batch, grid) {
     scene.add(decal)
   }
   for (const [l, t, r, b] of [
+    [222,-30,243,-9],
+    [187,-353,222,-334],
     [193, 32, 207, 46],
     [70, -185, 108, -143],
     [-166, -24, -152, -10],
@@ -234,6 +238,8 @@ export function parkCars(scene, Batch, grid) {
     const c = canvas.getContext('2d')
     c.scale(scale, scale)
     c.translate(2 - l, 2 - t)
+    if (t === -30) hollistonPaint(c)
+    if (t === -353) drivePaint(c)
     if (t === 32) paintKey(c)
     if (t === -185) watsonPaving(c)
     if (t === -24) heartPaving(c)

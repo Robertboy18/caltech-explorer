@@ -1,4 +1,5 @@
-import { broadSite } from '../src/broadCafe'
+import { drivewayGrade } from '../src/averyDrive'
+import { broadSite, broadBarrier } from '../src/broadCafe'
 import { libraryRail } from '../src/libraryWalk'
 import { fairchild } from '../src/quads'
 import { placeBuilding } from '../src/foundations'
@@ -197,10 +198,13 @@ test('Broad has one curved café and an open plaza where storage stood',()=>{
       expect(occupied(site.buildings,x,z)).toBeFalsy()
   for(let x=-163;x<-128;x+=.25)
     expect(occupied(site.buildings,x,-238.9)).toBeFalsy()
+  for(let z=-244;z<-234;z+=.2)
+    expect(broadBarrier(-139,z,0,.52)).toBe(false)
+  expect(broadBarrier(-135.31,-240.8,0,.22)).toBe(true)
   // Both edges bow away from the cutout at the southeast corner.
-  for(const [x,z] of [[-147,-224],[-141,-232],[-132,-235]])
+  for(const [x,z] of [[-145,-224],[-140,-230],[-132,-232]])
     expect(occupied([cafe],x,z)).toBe(cafe)
-  for(const [x,z] of [[-138,-224],[-132,-228],[-148,-234]])
+  for(const [x,z] of [[-138,-224],[-132,-228],[-148,-234],[-141,-232],[-132,-235]])
     expect(occupied([cafe],x,z)).toBeFalsy()
 })
 
@@ -210,4 +214,26 @@ test('Gates–Thomas leaves a clear walk beside the library fence',()=>{
   for(let x=62;x<=75;x+=.25)
     expect(occupied([lab],x,54)).toBeUndefined()
   expect(occupied([lab],68,58)).toBe(lab)
+})
+
+test('Avery drive descends west then south to a closed gate',()=>{
+  let last=Infinity
+  for(const [x,z] of [[217,-348.6],[205,-348.6],[198.25,-348.6],[194.01,-346.84],[192.25,-342.6],[192.25,-336]]){
+    const grade=drivewayGrade(x,z,4)
+    expect(grade).toBeLessThan(last)
+    expect(averyBarrier(x,z,0,.52)).toBe(false)
+    last=grade
+  }
+  expect(averyBarrier(192.25,-335.2,0,.22)).toBe(true)
+})
+
+test('Kerckhoff pavilion opens east and Bechtel links follow their rooflines',()=>{
+  const lab=buildings.find(b=>b.code==='027')
+  for(let x=-215;x<-211.6;x+=.2)
+    expect(occupied([lab],x,75.5,lab.base+1)).toBeFalsy()
+  const hall=buildings.find(b=>b.code==='014')
+  expect(occupied([hall],110,-313,hall.base+6)).toBe(hall)
+  expect(occupied([hall],110,-313,hall.base+9)).toBeFalsy()
+  expect(occupied([hall],73,-336,hall.base+9)).toBe(hall)
+  expect(occupied([hall],73,-340,hall.base+9)).toBeFalsy()
 })

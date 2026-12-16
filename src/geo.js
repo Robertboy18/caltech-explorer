@@ -52,6 +52,12 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if (b.code === '014') {
+      if (x>=104.735 && x<=115.32 && z>=-315.26 && z<=-311.245)
+        return y < b.base+7.46
+      if (x>=71.83 && x<=74.44 && z>=-341.095 && z<=-325.1)
+        return z>=-335.28-(x-71.83)*5.815/2.61 && y<b.base+11.13
+    }
     return (
       x >= l &&
       x <= r &&
