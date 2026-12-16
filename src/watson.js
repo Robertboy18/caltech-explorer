@@ -54,6 +54,8 @@ export const lobbyDoors = walls
     height: 2.84,
   }))
 export function watsonObstacle(u, v, h, pad) {
+  if(u>98.56-pad && u<102.12+pad && v> -136.21 && v< -126.5)
+    return (h>3.22 && h<5.51)||(h>7.33 && h<8.66)
   if (u > 68 - pad && u < 90 + pad && v > -166.4 - pad && v < -143 + pad) {
     if (h >= 3.62 && h < 6.05 && u - v < 241 + pad) return true
     if (
@@ -99,6 +101,16 @@ export function watsonPaving(c) {
 export function watson(scene, b, ground) {
   const y = ground(x, z)
   lobby(b, ground, y)
+  // Covered upper walk between Watson and Steele, above the service lane.
+  const deck=ground(100.34,-131.36)+4.03
+  for(const v of [deck,deck+4.02]){
+    b.box(100.34,v,-131.36,3.56,1.07,9.76,"#ece8df")
+    for(let j=0;j<5;j++)b.box(100.34,v-.55,-127.4-j*1.96,.22,.043,.22,"#fff5cf")
+  }
+  for(const u of [98.64,102.03]){
+    for(let j=0;j<4;j++)b.box(u,deck+.69+j*.27,-131.36,.052,.05,9.72,"#9ea6aa")
+    for(let j=0;j<=5;j++)b.box(u,deck+1,-126.55-j*1.92,.06,.99,.06,"#9ea6aa")
+  }
   // Low clipped planting along the window bays. Leave the doors clear.
   for (const [a, c, angle, dir] of [
     [81.7, -174.03, 1, 1],
@@ -284,5 +296,26 @@ function lobby(b, ground, y) {
     [71, -141.4, 6.7, 3.5],
   ]) {
     grasses(b, ground, a, c, w, d, Math.round(w * d * 7))
+  }
+}
+
+// Two stacked lights wrap the ends of each concrete panel. The single-storey
+// glazed lobby uses its own footprint so the court remains open.
+export function watsonFace(len,h,plane,box){
+  const stone='#ece6da',frame='#303841'
+  plane(0,-4,len,h+4,0,stone)
+  for(const v of [4.12,4.64,h-1.22,h-.06])
+    box(len/2,v,len,.038,.01,.034,'#b9b4a9')
+  const bays=Math.max(1,Math.round(len/10))
+  for(let j=0;j<=bays;j++){
+    const w=j===0||j===bays?1.38:1.93
+    const u=j===0?w/2:j===bays?len-w/2:j*len/bays
+    for(const [bottom,top] of [[-.14,4.1],[4.66,h-1.24]]){
+      const H=top-bottom
+      if(j===0)box(0,bottom+H/2,.22,H,.014,.212,frame)
+      box(u,bottom+H/2,w,H,.038,.087,frame)
+      plane(u+.063-w/2,bottom+.07,w-.126,H-.14,.088,'#242e40')
+      for(const f of [.27,.41,.78])box(u,bottom+f*H,w,.071,.109,.066,frame)
+    }
   }
 }

@@ -229,15 +229,32 @@ export function streetFace(b,o,i,L,plane,box,pos){
     }
     return true
   }
-  if((code==='081'&&(i>=21||i<=4))||(code==='079'&&(i<=16||i===35))){
+  if(code==='079'||(code==='081'&&(i<=13||i>=21))){
     wall('#e6e1d2')
-    if(i===21||i===8){
-      const n=i===21?9:6
+    // Preserve the west bay pitch on both east runs and Steele's south return.
+    const n=code==='079'?({8:6,26:6})[i]:({21:9,7:6,8:3,11:4})[i]
+    if(n){
+      const powell=code==='079'
+      const pitch=powell?4.93:Math.min(4.93,L/n)
+      const start=powell||i===21?2.04:pitch/2
       for(let j=0;j<n;j++){
-        const u=2.04+j*4.93
+        const offset=start+j*pitch
+        const u=i===26?L-offset:offset
         window(u,6.36,1.75,12.8,2,6)
         for(const s of sides)box(u+s*.99,6.4,.14,13,.15,.39,white)
       }
+    }
+    if(code==='079'&&i===17){
+      const v=1.46-base
+      window(m,v+1.48,6.1,2.96,3,1)
+      box(m,v+1.47,.07,2.94,.21,.1,iron)
+      for(const d of sides){
+        box(m+d*.13,v+1.22,.045,.74,.29,.11,metal)
+        box(m+d*3.21,v+1.44,.26,3.44,1.03,2.12,white)
+        window(m+d*7.47,6.4,.67,12.63,1,7)
+      }
+      box(m,v+3.14,6.68,.22,1.04,2.14,white)
+      for(let j=1;j<6;j++)box(m,v+3.44+j*1.26,13.7,.026,.014,.03,'#bcb6a9')
     }
     return true
   }
@@ -293,6 +310,20 @@ export function streetBarrier(x,z,h,pad){
 }
 
 export function streetGardens(b,g){
+  // Powell-Booth south portal, twin flights with a central divider.
+  const x0=101.36,top=1.46,foot=g(x0,-28.6)
+  b.tread(x0,top-.76,-32.77,6.47,1.52,2.58,limestone)
+  for(let j=0;j<8;j++)
+    b.tread(x0,foot+(top-foot)*(j+1)/8-.76,-28.78-j*.36,6.47,1.52,.36,'#d1cbbd')
+  b.box(x0,top-.69,-30.29,.47,1.77,3.11,limestone)
+  for(const d of sides){
+    b.steps.flight(x0+d*1.71,-28.6,0,-1,2.88,2.95,true)
+    for(const dx of [.3,3.12]){
+      for(const j of [0,1])b.box(x0+d*dx,(j?top:foot)+.46,-28.6-j*2.88,.05,1,.05,metal)
+      b.box(x0+d*dx,(top+foot)/2+.95,-30.04,.055,.055,Math.hypot(2.88,top-foot),metal,0,0,Math.atan((top-foot)/2.88))
+    }
+    hedge(b,g,x0+d*3.94,-30.9,d*3.3,0,1.24)
+  }
   // Spalding east landing with lateral flights and a continuous guard.
   const landing=g(101,8.48)+.72
   b.tread(102.14,landing-.58,8.48,2.91,1.16,6.6,white)

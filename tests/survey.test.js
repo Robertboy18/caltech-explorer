@@ -1,3 +1,6 @@
+import { hallScreen } from "../src/campus"
+import { watsonFace, watsonObstacle } from "../src/watson"
+import { canopyBarrier } from "../src/noyesNorth"
 import { streetGardens } from '../src/wilsonLabs'
 import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
@@ -316,5 +319,39 @@ test('flight clears the low Noyes wing but stays below the adjacent roofs',()=>{
   expect(occupied([b],-127,-105,b.base+4)).toBe(b)
   expect(occupied([b],-127,-105,b.base+5)).toBeUndefined()
   expect(occupied([b],-144,-105,b.base+5)).toBe(b)
-  expect(occupied([b],-127,-98,b.base+5)).toBe(b)
+  for(const z of [-98,-90,-84,-79]){
+    expect(occupied([b],-127,z,b.base+5)).toBeUndefined()
+    expect(occupied([b],-127,z,b.base+4)).toBe(b)
+    expect(occupied([b],-144,z,b.base+5)).toBe(b)
+  }
+})
+
+test('the Noyes portico clears the approach under the slab and above it',()=>{
+  expect(canopyBarrier(-121.68,-80,1,.22)).toBe(false)
+  expect(canopyBarrier(-123,-79.5,1,.22)).toBe(true)
+  expect(canopyBarrier(-121.68,-80,4.25,.22)).toBe(true)
+  expect(canopyBarrier(-121.68,-80,5,.22)).toBe(false)
+})
+
+test('Watson has two rows of corner lights and a clear lane under the link',()=>{
+  const o={...buildings.find(o=>o.code==='095')}
+  placeBuilding(o,ground)
+  const panes=[]
+  watsonFace(11,o.h,(u,v,w,h,d)=>{if(d>0)panes.push([u,v,w,h])},()=>{})
+  expect(panes).toHaveLength(4)
+  expect(new Set(panes.map(p=>p[1])).size).toBe(2)
+  expect(Math.max(...panes.map(([,v,,h])=>v+h))).toBeLessThan(9)
+  expect(watsonObstacle(100,-131,0,.52)).toBe(false)
+  expect(watsonObstacle(100,-131,4,.22)).toBe(true)
+})
+
+test('Caltech Hall screen has three sets of five aligned under the arches',()=>{
+  const centers=[]
+  hallScreen({quad(){}},{pt:(...p)=>p,box:(u,v,d,w,h)=>{
+    if(w===1.1&&h===1.8)centers.push(u)
+  }})
+  const row=[...new Set(centers)]
+  expect(centers).toHaveLength(8*15)
+  expect(row).toHaveLength(15)
+  expect(row.map((u,i)=>u-row[i-1]>1.6?i:0).filter(Boolean)).toEqual([5,10])
 })

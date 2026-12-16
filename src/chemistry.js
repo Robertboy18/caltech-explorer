@@ -55,10 +55,10 @@ export function noyes(b,o,i,len,plane,box,pos,ground){
     }
     return
   }
-  if([2,16,20,25].includes(i)){
+  if(i===2){
     plane(0,-4,len,h+4,0,glass)
     for(let k=1;k<9;k++)box(len/2,h*k/9,len,.07,.04,.1,frame)
-    if(i===2)noyesEntry(b,o,ground,len,box)
+    noyesEntry(b,o,ground,len,box)
     return
   }
   plane(0,-4,len,h+4,0,'#ceba94')

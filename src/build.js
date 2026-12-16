@@ -1,3 +1,4 @@
+import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
@@ -9,7 +10,7 @@ import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
 import { spaldingTerrace } from './spalding'
-import { watson, watsonTrees } from './watson'
+import { watson, watsonTrees, watsonFace } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
@@ -365,6 +366,8 @@ function structure(b, o, ground, glass) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code==="095" && ring===p) return watsonFace(len,h,plane,box)
+      if (ring===outline && chemistryFace(b,o,i,len,plane,box,pos,ground)) return
       if (ring===outline && oliveLabFace(o,i,len,plane,box)) return
       if (ring===outline && streetFace(b,o,i,len,plane,box,pos)) return
       if (o.code === '075' && ring === p) return braun(o,i,len,plane,box,pos,ground)

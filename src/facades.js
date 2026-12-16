@@ -502,6 +502,23 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground) {
         }
         continue
       }
+      if(o.code==='033W'||o.code==='033E'){
+        // Narrow steel casements along Arms Circle, paired lights on the
+        // court returns. Keep the entrance bays and masonry courses above.
+        const court=o.code==='033W'?pos(u,0,0)[0]>-90:pos(u,0,0)[0]<-65
+        const pair=court&&len>15&&(k===0||k===2||k===n-1||k===n-3)
+        const W=pair?.98:1.11,H=j?2.16:1.47
+        const bottom=j?v+.76:Math.max(grade+.2,.33)
+        for(const a of pair?[u-.79,u+.79]:[u]){
+          const color=court&&j?'#e6ddca':'#292729'
+          panel(a,bottom-.07,W+.14,H+.14,.04,'#37332e')
+          panel(a,bottom,W,H,.06,'#333842')
+          for(const sign of [-1,1])panel(a+sign*W/6,bottom,.043,H,.085,color)
+          for(let t=1;t<(j?4:3);t++)panel(a,bottom+H*t/(j?4:3),W,.036,.09,color)
+          box(a,bottom-.073,W+.22,.088,.074,.18,trim)
+        }
+        continue
+      }
       glazing(u, Y, width, height, 0.08, house ? '#374449' : undefined)
       panel(u, Y, width + 0.09, 0.094, 0.148, trim)
       panel(u, Y, width * 0.036, height, 0.15, house ? dark : trim)

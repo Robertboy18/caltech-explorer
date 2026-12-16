@@ -97,32 +97,54 @@ export function fairchild(b, o, ground) {
   }
 }
 export function kellogg(b, o) {
-  const y = o.base
-  b.box(14.74, y + 2.62, 135.48, 22.42, 11.68, 15.54, '#cbb597')
-  b.box(14.74, y + 8.57, 135.48, 22.9, 0.34, 16.13, edge)
-  const f = facade(b, 14.74, y, 127.62, PI)
-  for (let u of [-10.87, -3, 2.98, 10.88])
-    f.box(u, 4, 0.16, 0.56, 8.92, 0.43, edge)
-  for (let u of [-7, 7]) {
-    const landing = u > 0 ? hallSteps[0].high : hallSteps[0].low
-    const door = facade(b, 14.74, landing, 127.62, PI)
-    door.box(u, 2.49, 0.28, 2.58, 5.29, 0.31, edge)
-    door.box(u, 2.17, 0.46, 2.07, 4.64, 0.19, '#433529')
-    for (let k of [-1, 1])
-      door.box(u + k * 0.44, 2.21, 0.583, 0.78, 3.93, 0.06, '#374449')
-    door.box(u, 4.93, 0.62, 2.89, 0.19, 1.09, stone)
+  const {base:y,h}=o, white='#f6f3eb', trim='#e6e1d6', bronze='#334949'
+  b.box(14.74,y+h/2-1.6,135.48,22.42,h+3.2,15.54,white)
+  for(const [v,w,H,c] of [[h-.46,.48,.19,'#b9b3a7'],[h-.28,.65,.18,trim],[h-.08,.26,.16,white]])
+    b.box(14.74,y+v,135.48,22.42+w,H,15.54+w,c)
+  // Solid walls above the brick walk and on the rear elevation.
+  for(const d of [-1,1]){
+    const face=facade(b,14.74,y,135.48+d*7.77,d>0?0:PI)
+    for(const u of [-10.31,-3,3,10.31])face.box(u,h/2-.7,.12,1.1,h+1.4,.27,white)
+    for(const v of [4.12,h-.65])face.box(0,v,.14,22.6,.1,.36,trim)
   }
-  f.box(0, 8.02, 0.27, 22.87, 0.2, 0.64, edge)
-  for (let i of [-1, 1]) {
-    const side = facade(b, 14.74 + i * 11.25, y, 135.48, (i * PI) / 2)
-    for (let k = -2; k <= 2; k++) {
-      side.box(k * 3.12, 5.25, 0.115, 1.24, 2.17, 0.33, edge)
-      side.box(k * 3.12, 5.24, 0.297, 1.05, 1.91, 0.112, '#374449')
-    }
+  const {box,pt}=facade(b,25.95,y,135.48,PI/2)
+  for(const d of [-1,1]){
+    box(d*6.46,h/2-.5,.16,2.47,h+1.12,.36,white)
+    box(d*6.46,h-.47,.31,2.64,.25,.46,trim)
+    box(d*4.89,9.52,.04,.072,5.36,.1,trim)
+  }
+  for(const v of [4.12,6.82,12.21])box(0,v,.06,10.53,.097,.14,trim)
+  for(const u of [-3,0,3]){
+    box(u,5.86,.054,.24,.76,.12,'#998c78')
+    box(u,6.15,.12,.23,.09,.08,'#655847')
+  }
+  // The east path ends left of the bronze tablet.
+  const u=-3.12
+  box(u,1.32,.17,2.24,3.25,.36,trim)
+  box(u,1.23,.35,1.91,3.01,.12,white)
+  for(const d of [-1,1]){
+    const c=u+d*.41
+    box(c,1.41,.43,.71,2.09,.07,'#242d32')
+    box(c,1.41,.48,.037,2.1,.05,trim)
+    for(const v of [.91,1.41,1.91])box(c,v,.48,.72,.037,.05,trim)
+    box(u+d*.09,1,.53,.04,.34,.07,'#96754a')
+    box(u+d*1.45,2.48,.25,.17,.47,.28,ink)
+    box(u+d*1.45,2.51,.4,.112,.3,.04,'#ffedc7')
+    box(d*1.1,4.12,.18,.37,.95,.36,trim)
+    box(d*1.1,4.64,.24,.59,.13,.5,white)
+  }
+  box(0,3.71,.21,1.03,1.37,.23,bronze)
+  box(0,3.71,.33,.89,1.23,.06,'#46635e')
+  for(let j=0;j<24;j++){
+    const arc=(k,r,v,a)=>pt(r*Math.cos(k*PI/24),v+a*Math.sin(k*PI/24),.34)
+    for(const [r,v,a,t,c] of [[.48,4.39,.44,.44,bronze],[1.44,4.67,.58,.14,trim],[1.49,4.84,.54,.06,white]])
+      b.quad(arc(j+1,r-t,v,a-t),arc(j,r-t,v,a-t),arc(j,r,v,a),arc(j+1,r,v,a),c,.83)
   }
 }
 
 export function campusEntrances(b, ground, sign) {
+  for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
+    sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
   northSteps(b, ground)
   const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)

@@ -22,7 +22,10 @@ export function placeBuilding(o, ground) {
       [130.76,-161],o.p[1],o.p[2],o.p[3],...o.p.slice(4),[127.43,-157.07],[127.43,-161],
     ]
   }
-  if (o.code === "095") openWatson(o)
+  if (o.code === "095") {
+    openWatson(o)
+    o.h=9.65 // Two laboratory floors and a parapet, estimated from the courtyard.
+  }
   if (o.code === '006') {
     o.p = [...o.p.slice(0,9), [-160.2,229.4], [-162,229.4], [-162,225.2],
       [-160.2,225.2], [-160.2,222.63]]
@@ -68,7 +71,10 @@ export function placeBuilding(o, ground) {
   if (o.code === '051') o.base = ground(118, 24)
   if (o.code === '019') o.base = 3.68
   if (o.code === '080') o.base = 0.015
-  if (o.code === '038') o.base = -0.6
+  if (o.code === '038') {
+    o.base = -.6
+    o.h = 13.4 // Estimated from the east portal and cornice.
+  }
   if (o.code === '037') o.base = 0.5
   if (o.code === '043') o.base = -1.93
   if (o.code === '029') o.base = ground(-175.58,8.07)

@@ -25,6 +25,38 @@ export function facade(b, x, y, z, t) {
   const box = (u, v, r, w, h, d, c) => b.box(...pt(u, v, r), w, h, d, c, t)
   return { pt, box }
 }
+// North and south screens each have three groups of five openings.
+// Their depth and vertical spacing are estimated from the courtyard views.
+export function hallScreen(b,{pt,box}){
+  const white='#f1f0e9',glass='#182c50',depth=7.45
+  box(0,20.91,depth+.05,22,32.42,.12,'#d7d5ca')
+  for(const u of [-10.84,-3.62,3.62,10.84])box(u,20.92,depth+.27,.39,32.46,.49,white)
+  for(let group=-1;group<=1;group++){
+    for(let j=-2;j<=2;j++){
+      const u=group*7.24+j*1.37
+      if(j<2)box(u+.685,20.91,depth+.23,.24,32.44,.36,white)
+      for(let k=0;k<8;k++){
+        const v=4.97+3.59*k
+        box(u,v+.9,depth+.14,1.1,1.8,.09,glass)
+        box(u,v+2.69,depth+.15,.72,1.5,.09,'#c2c1b9')
+        box(u,v+2.69,depth+.2,.59,1.4,.04,'#d0cfc9')
+        box(u,v+2.67,depth+.24,1.13,.05,.15,'#b3b2aa')
+      }
+      const spring=35.85,r=.55
+      box(u,(spring+33.69)/2,depth+.14,2*r,spring-33.69,.09,'#394354')
+      const point=(angle,R,d)=>pt(u+R*Math.cos(angle),spring+R*Math.sin(angle),depth+d)
+      for(let k=0;k<12;k++){
+        const a=k*PI/12,c=(k+1)*PI/12
+        const center=pt(u,spring,depth+.185)
+        b.quad(center,point(a,r,.185),point(c,r,.185),center,'#394354')
+        b.quad(point(a,r,.38),point(a,.684,.38),point(c,.684,.38),point(c,r,.38),white)
+        b.quad(point(a,r,.185),point(a,r,.38),point(c,r,.38),point(c,r,.185),white)
+      }
+    }
+  }
+  box(0,36.88,depth+.23,22,.38,.45,white)
+}
+
 function tower(b, y) {
   const x = -77.5,
     z = 92
@@ -43,16 +75,18 @@ function tower(b, y) {
   for(let i=0;i<4;i++){
     const {box,pt}=facade(b,x,y,z,i*PI/2)
     const end=i%2===1, width=end?14.9:22, depth=end?11:7.45
-    const bays=end?9:14, module=width/bays
+    const bays=9, module=width/bays
     box(0,4.57,depth-.21,width,.31,.85,silver)
-    for(let k=0;k<=bays;k++){
-      const u=k*module-width/2
-      box(u,20.91,depth+.055,.052,32.45,.09,'#304267')
-      if(k===bays) break
-      b.quad(pt(u,4.72,depth+.025),pt(u+module,4.72,depth+.025),
-        pt(u+module,37.1,depth+.025),pt(u,37.1,depth+.025),smoked,.71)
-    }
-    for(let j=1;j<9;j++) box(0,4.72+j*3.6,depth+.06,width,.038,.055,'#243653')
+    if(end){
+      for(let k=0;k<=bays;k++){
+        const u=k*module-width/2
+        box(u,20.91,depth+.055,.052,32.45,.09,'#304267')
+        if(k===bays) break
+        b.quad(pt(u,4.72,depth+.025),pt(u+module,4.72,depth+.025),
+          pt(u+module,37.1,depth+.025),pt(u,37.1,depth+.025),smoked,.71)
+      }
+      for(let j=1;j<9;j++) box(0,4.72+j*3.6,depth+.06,width,.038,.055,'#243653')
+    }else hallScreen(b,{pt,box})
     for(const s of [-1,1]){
       box(s*(width/2-.1),20.98,depth+.09,.22,32.73,.21,silver)
       for(const u of [width/2-.25,width/6])
@@ -343,6 +377,10 @@ export function details(scene, b, ground, data, deck) {
   }
   residences(b, ground, sign)
   hillSigns(sign,ground)
+  for(const [j,text] of ["POWELL-BOOTH","LABORATORY","for Computational Science"].entries())
+    sign(103.38,-33.89,4.02-j*.24-ground(103.38,-33.89),1.85,text,0,null,"#ead9b4",j===2?.18:.26)
+  for(const [v,text] of [[2.22,"ARTHUR AMOS NOYES"],[1.86,"L A B O R A T O R Y   O F"],[1.59,"C H E M I C A L   P H Y S I C S"]])
+    sign(-127.82,-78.34,v,3.76,text,0,null,"#211e1a",.31)
   const churchY=ground(-175.58,8.07)-ground(-175.58,8)
   sign(-175.58,8,churchY+8.81,8,'N O R M A N   W.   C H U R C H',Math.PI,null,'#252525',.73)
   sign(-175.58,8,churchY+8.29,13,'L A B O R A T O R Y    F O R    C H E M I C A L    B I O L O G Y',Math.PI,null,'#252525',.56)

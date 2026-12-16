@@ -1,31 +1,93 @@
 // Keep the tall west stair tower. The lower laboratory and entrance canopy
 // heights are estimated from the doors in the service-drive views.
-const split=-101, west=-138, east=-115.68, height=4.65
+import { hedge } from './walkDetails'
+const west=-138, east=-114, height=4.65
+const posts=[-79.5,-84,-88.5].flatMap(z=>[[-123,z],[-120.36,z]])
 const stone='#efece2', metal='#342d2a', pane='#333842'
 const columns=Array.from({length:8},(_,j)=>-137.53+3.03*j)
 export function noyesRoof(p){
-  return [...p.slice(0,28),[east,split],[west,split],...p.slice(36)]
+  return [...p.slice(0,11),[west,p[10][1]],...p.slice(36)]
 }
 export function aboveNoyesWing(o,x,z,y){
-  return x>west && z<split && y>o.base+height+.15
+  return x>(z<o.p[10][1]?west:o.p[10][0]) && z< -77.35 && y>o.base+height+.15
 }
 export function canopyBarrier(x,z,h,pad){
-  if(x<west-pad||x>east+pad||z> -107.9||z< -113.25-pad)return false
-  return (h>=4 && h<4.95) || (h<4.5 && Math.abs(z+112.47)<.16+pad &&
-    columns.some(a=>Math.abs(x-a)<.16+pad))
+  if(x<(z< -89.34?west:-139.37)-pad||x>east+pad||z> -77.35+pad||z< -113.25-pad)return false
+  if(h>=4 && h<4.95)return true
+  if(h>=4.5)return false
+  return (Math.abs(z+112.47)<.16+pad && columns.some(a=>Math.abs(x-a)<.16+pad)) ||
+    posts.some(([a,c])=>Math.abs(x-a)<.19+pad && Math.abs(z-c)<.19+pad)
+}
+
+function approach(b,x,z,w,run,n,foot,top,ramp=false){
+  const color='#c9c3b7',rise=top-foot
+  for(let j=1;j<=n;j++){
+    const h=rise*j/n
+    b.tread(x,foot+h/2-.16,z-run*(j-.5)/n,w,h+.32,run/n,color)
+  }
+  for(const dx of (ramp?[-.77,.77]:[-3.25,-1.08,1.08,3.25])){
+    for(let j=0;j<=4;j++)
+      b.box(x+dx,foot+.44+rise*j/4,z-run*j/4,.043,.98,.043,metal)
+    b.box(x+dx,foot+.92+rise/2,z-run/2,.05,.05,Math.hypot(run,rise),metal,0,0,Math.atan(rise/run))
+  }
+  if(ramp)b.steps.flight(x,z,0,-1,run,w,true)
+  else for(const d of [-2.17,2.17])b.steps.flight(x+d,z,0,-1,run,2.3,true)
+}
+
+function pavilion(b,base,h,ground){
+  // Close the step in the upper roof along the original arched hall.
+  const mid=base+(height+h)/2
+  b.box(west-.07,mid,-98.655,.14,h-height,18.63,'#ceba94')
+  b.box(-138.685,mid,-89.4,1.37,h-height,.12,stone)
+  b.box((west+east)/2,base+height-.22,-95.3,east-west,.44,35.9,stone)
+  b.box(-138.685,base+height-.22,-83.345,1.37,.44,11.99,stone)
+  for(const [x,z] of posts)b.box(x,base+2.16,z,.38,4.16,.38,stone)
+  for(let j=0;j<=5;j++){
+    const z=-77.55-j*2.42
+    b.box(-121.68,base+4.1,z,6.78,.25,.22,stone)
+    if(j<5)for(const x of [-124,-121.68,-119.36])
+      b.box(x,base+4.15,z-1.21,1.19,.14,1.2,'#fff6da')
+  }
+  for(const x of [-123,-120.36])b.box(x,base+4.11,-83.54,.26,.27,12.22,stone)
+  const top=base+.32
+  approach(b,-121.68,-75,6.72,3.4,6,ground(-121.68,-75),top)
+  b.tread(-121.68,top-.4,-84.06,6.73,.8,11.32,'#c9c3b7')
+  approach(b,-114.68,-78,1.67,10.5,48,ground(-114.68,-78),top,true)
+  b.tread(-115.1,top-.4,-91.8,2.5,.8,6.6,'#c9c3b7')
+  for(let j=0;j<13;j++){
+    const z=-78.5-j*2.51
+    b.box(-115.15,base+4.11,z,2.3,.26,.18,stone)
+    b.box(-114.88,base+4.15,z-1.24,.91,.14,1.12,'#fff6da')
+  }
+  hedge(b,ground,-130,-77.3,4,0,.9)
+  hedge(b,ground,-117.53,-77.3,1.7,0,.82)
+  hedge(b,ground,-113.1,-104,0,14,.85)
 }
 
 export function noyesNorth(b,o,i,len,plane,box,pos,ground){
   const {base,h}=o
-  if(i===27){
+  if(i>=10&&i<=27){
+    plane(0,-4,len,height+3.6,0,'#392d28')
+    const m=len/2
+    if(i===20||i===25||i===16){
+      plane(0,.24,len,3.97,.025,'#243139')
+      for(let j=0;j<=6;j++)box(j*len/6,2.25,.09,4,.08,.13,metal)
+      box(m,2.86,len,.19,.09,.16,metal)
+      if(i!==16){
+        for(const d of [-1,1]){
+          box(m+d*.12,1.5,.046,.57,.21,.1,'#d1c6ac')
+          box(m+d*2.16,2.13,.33,4.21,.18,.36,stone)
+        }
+        box(m,.59,2.15,.44,.07,.1,'#603c2b')
+      }
+    }else{
+      plane(0,-1,len,3.91,.025,'#ceba94')
+      for(let u=.06;u<len;u+=.13)plane(u,-1,.024,3.91,.04,'#968365')
+      for(let u=.18;u<len;u+=4.6)box(u,3.56,.29,1.3,.06,.17,stone)
+    }
+    if(i!==27)return true
+    pavilion(b,base,h,ground)
     const mid=(west+east)/2,width=east-west
-    plane(0,-4,len,height+4,0,'#ceba94')
-    plane(0,height,o.p[i][1]-split,h-height,0,'#ceba94')
-    for(let u=.08;u<len;u+=.155)
-      plane(u,-1,.03,(u<o.p[i][1]-split?h:height)+1,.009,'#968365')
-    b.box(mid,base+(height+h)/2,split+.06,width,h-height,.12,stone)
-    b.box(west+.06,base+(height+h)/2,(split-107.97)/2,.12,h-height,6.97,'#ceba94')
-    b.box(mid,base+height-.22,(split-113.25)/2,width,.44,12.25,stone)
     b.box(mid,base+height-.025,-113.23,width+.12,.12,.2,'#fffcf4')
     for(const x of columns)b.box(x,base+1.94,-112.47,.32,4.58,.32,stone)
     for(let j=1;j<columns.length;j++){

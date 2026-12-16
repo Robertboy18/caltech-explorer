@@ -175,7 +175,7 @@ export function instituteEnd(b,o,north,len,plane,box,pos,ground){
     box(u,h-1.32,.66,.52,.035,.08,'#a39786')
     plane(u-.29,h-1.55,.58,.34,.08,'#c9d7dc')
     for(const upper of [false,true]){
-      if(!upper && (north?j>=6:j<2))continue
+      if(!upper && !north && j<2)continue
       const v=upper?7.44:sill+.18,H=upper?2.46:2.76,w=1.72
       box(u,v+H/2,w+.14,H+.14,.052,.12,iron)
       plane(u-w/2,v,w,H,.12,upper?'#333842':'#626565')
@@ -199,7 +199,7 @@ export function instituteEnd(b,o,north,len,plane,box,pos,ground){
     box(u,level+H+.24,.33,.05,.5,.24,'#fff6de')
   }
   if(north){
-    for(const [u,w] of [[m-16.7,2],[m+11.16,4.16],[m+17,2.05]])door(u,w,grade(u)-.05,true)
+    for(const [u,w] of [[m-16.7,2],[m+17,2.05]])door(u,w,grade(u)-.05,true)
     return
   }
   const top=5.53
