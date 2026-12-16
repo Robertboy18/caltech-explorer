@@ -397,3 +397,17 @@ test('Broad Receiving leaves the former garage frontage open to the service driv
     expect(broadBarrier(-136,z,0,.52)).toBe(false)
   }
 })
+
+test('Resnick south approach stays flush with the doors across the fork', () => {
+  for (let x=-226; x<=-211; x++)
+    for (let z=-84; z<=-75; z++)
+      expect(ground(x,z)).toBeCloseTo(3.65, 2)
+})
+
+test('Del Mar sidewalks follow the same gentle cross slope as the road', () => {
+  for (let x=98; x<=215; x+=3) {
+    const z = -380-(x-121)*.36
+    for (let dz=-13; dz<=13; dz++)
+      expect(ground(x,z+dz)-ground(x,z)).toBeCloseTo(-.012*dz, 3)
+  }
+})

@@ -12,14 +12,15 @@ export function haze(shader) {
  #endif`,
   )
 }
-export function soil(map, roads) {
+export function soil(map, roads, planting) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    s.uniforms.planting = { value: planting }
     s.uniforms.roads = { value: roads }
     s.uniforms.grain = { value: grain() }
     s.fragmentShader =
-      'uniform sampler2D roads, grain;\n' +
+      'uniform sampler2D roads, planting, grain;\n' +
       joints +
       s.fragmentShader.replace(
         '#include <map_fragment>',
@@ -32,14 +33,14 @@ export function soil(map, roads) {
    float dist=length(vViewPosition);
    float pavement=smoothstep(.018,.13,diffuseColor.r-diffuseColor.b);
    vec3 base=diffuseColor.rgb;
-   float lawn=base.g-base.r;
    float sharp=1.-smoothstep(25.,150.,dist);
    // Recover a crisp grass/concrete boundary from the antialiased plan.
    if(base.g>base.b&&base.r>base.b&&base.g>.145&&base.r<.74){
-     float fringe=(flecks.g-.5)*.06+(patches.a-.5)*.024;
-     float blade=smoothstep(.017,.029,lawn+fringe);
-     float edge=1.-smoothstep(.045,.18,abs(lawn-.022));
-     base=mix(base,mix(vec3(.646,.568,.47),vec3(.211,.314,.089),blade),edge*sharp*.93);
+     float offset=(texture2D(planting,vMapUv).r*255.-128.)/127.;
+     float blur=clamp(dist*.0009,.009,.09);
+     float blade=1.-smoothstep(-blur,blur,offset);
+     float edge=1.-smoothstep(.24,.72,abs(offset));
+     base=mix(base,mix(vec3(.646,.568,.47),vec3(.211,.314,.089),blade),edge*sharp);
      pavement=mix(pavement,1.-blade,sharp);
    }
    float lawnMask=smoothstep(.012,.078,base.g-base.r)*(1.-smoothstep(-.01,.045,base.b-base.g));
@@ -140,16 +141,16 @@ export function soil(map, roads) {
      base=mix(base,vec3(.98,.91,.74),max(0.,road.g*2.-1.));
      lawnMask=0.;
      pavement=0.;
-   }else if(verge<.96){
+   }else if(verge<.62){
      // Sample outward to fill thin paving remnants along planted edges.
      // Full paths, driveway aprons and crossing paint stay connected.
      vec2 dx=vec2(.25/1500.,0.), dz=vec2(0.,.25/1700.);
      vec2 normal=vec2(texture2D(roads,roadUV+dx).r-texture2D(roads,roadUV-dx).r,
                       texture2D(roads,roadUV+dz).r-texture2D(roads,roadUV-dz).r);
      normal/=max(length(normal),.001);
-     vec3 outside=texture2D(map,vMapUv+normal*vec2(1.,-1.)*(1.18-verge)/2000.).rgb;
-     if(outside.g>max(outside.r,outside.b)+.045){
-       base=outside;
+     vec3 outside=texture2D(map,vMapUv+normal*vec2(1.,-1.)*(.74-verge)/2000.).rgb;
+     if(outside.g>max(outside.r,outside.b)+.045 && lawnMask<.5){
+       base=vec3(.211,.314,.089);
        pavement=0.;
        lawnMask=1.;
      }

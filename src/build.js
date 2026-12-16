@@ -34,7 +34,7 @@ import { instituteEnd, lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
-import { roadDistance, streetObjects, isStreet } from './streets'
+import { plantingDistance, roadDistance, streetObjects, isStreet } from './streets'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -582,6 +582,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
   surfaces(ctx, data)
   steps.pave(ctx)
+  const planting = plantingDistance(ctx)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   for (let { p } of data.buildings) {
@@ -949,7 +950,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   parkCars(scene, Batch, grid)
-  const m = new T.Mesh(g, soil(texture, roadDistance(data)))
+  const m = new T.Mesh(g, soil(texture, roadDistance(data), planting))
   m.receiveShadow = true
   tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.

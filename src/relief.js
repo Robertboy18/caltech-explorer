@@ -56,6 +56,14 @@ export function terrainSampler({ relief, near }, data) {
         weight,
       )
     }
+    // Del Mar east of Chester. Fit the surveyed crown along the diagonal
+    // and retain a gentle cross slope through the two sidewalks.
+    if (x > 87 && x < 224 && z < -345) {
+      const across = z+380+(x-121)*.36
+      const edge = Math.min(x-87,224-x,19-Math.abs(across))
+      const grade = 5.12-.000135*(x-153)**2-.012*across
+      h = blend(h,grade,T.MathUtils.smoothstep(edge,0,5))
+    }
     if(x>181 && x<219 && z> -356 && z< -331) h=drivewayGrade(x,z,h)
     // Interpolate the paving beside the southeast shade from the surrounding grade.
     if (x > -156 && x < -143 && z > -21 && z < -7) {
@@ -144,6 +152,12 @@ export function terrainSampler({ relief, near }, data) {
       const apron=2.28+1.36*T.MathUtils.smoothstep(x,-222,-217)
       h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+238,-216-x,z+120,-104-z),0,4))
     }
+    // Carry the Resnick south door level across the survey trench and
+    // ease down to Wilson and the Braun frontage beyond the fork.
+    if (x > -235 && x < -202 && z > -94 && z < -67) {
+      const edge = Math.min(x+235,-202-x,z+94,-67-z)
+      h = blend(h, 3.65, T.MathUtils.smoothstep(edge,0,8))
+    }
     // Lab entry aprons and ramp landings, with local blends into the survey.
     if (x > 108 && x < 152 && z > -57 && z < -15) {
       const w = T.MathUtils.smoothstep(
@@ -212,7 +226,7 @@ export function groundMesh(ground) {
     return a
   }
   const xs = axis(-409, 360, -80, 25),
-    zs = axis(-390, 560, -175, 120)
+    zs = axis(-474, 560, -175, 120)
   // Resolve the vertical garage edges without smoothing over the stairwell.
   for (const x of [-80.1,-80,-79,-78,-77,-76,-75,-74,-73.9,-58.92])
     if (!xs.includes(x)) xs.push(x)
