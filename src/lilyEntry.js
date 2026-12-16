@@ -4,6 +4,9 @@ const top = 1.12, rise = .18, run = .32, count = 18
 const bottom = top - count * rise
 
 export function entryGrade(x,z,h) {
+  // Join the pond walk to the head of the basement flight on a level apron.
+  const mix = Math.min(1,(x+52)/4,(-33-x)/3,(z+39)/4,(-30-z)/2)
+  if (mix > 0) h += mix * (top - h)
   if (x < -58 || x > -48 || z < -35.75 || z > -32.6) return h
   return Math.max(bottom, top + (x+48)*rise/run)
 }

@@ -1,5 +1,5 @@
 import { eastStairGrass } from './beckman'
-import { hallSteps } from './hallSteps'
+import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
@@ -31,7 +31,16 @@ export function surfaces(c, data, atlas = false) {
   for (const [kind, ...rings] of data.surfaces) {
     c.beginPath()
     for (const ring of rings) {
-      ring.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)))
+      ring.forEach(([x, z], i) => {
+        // Center both planting boundaries on the Spalding entrance at 68.685.
+        if(x>66&&x<73&&z>=-7.32&&z<=1.58){
+          if(x===67.78||x===67.59)x=66.565
+          else if(x===72.02||x===71.97)x=70.805
+          else if(x===66.96||x===72.67)x-=.82
+        }
+        if(i)c.lineTo(x,z)
+        else c.moveTo(x,z)
+      })
       c.closePath()
     }
     c.fillStyle = atlas && kind === 'Path' ? '#fff9e9' : colors[kind]
@@ -53,14 +62,12 @@ export function surfaces(c, data, atlas = false) {
   // Dabney's south lawn meets the outer rail, leaving a level brick apron.
   const dabney=hallSteps.find(s=>s.z<100)
   c.fillRect(dabney.head,dabney.z+dabney.width/2-.12,dabney.foot-dabney.head,3.4)
-  // Dry gardens along Wilson. Preserve the paths between beds.
-  if(!atlas){
-    c.fillStyle='#95765c'
-    c.fillRect(-233,-230,15.7,19.92)
-    c.fillStyle='#e1d1bb'
-    c.fillRect(-234,118.1,20,2.2)
-    c.fillRect(-226,-228,1.9,17.94)
-  }
+  // Broad's west beds flank the narrow concrete walk.
+  c.fillStyle=colors['Lawn areas']
+  c.fillRect(-233,-230,15.7,19.92)
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  c.fillRect(-226,-228,1.9,17.94)
+  if(!atlas) c.fillRect(-234,118.1,20,2.2)
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-216,78,110,29)
   c.fillStyle=atlas?'#fff9e9':'#b6a99e'
@@ -199,6 +206,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-165,-248,35,25)
   c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-166.8,-237,36.8,14)
+  c.fillRect(-165,-224,12.2,2)
   c.fillRect(-166.8,-250,3.2,31)
   c.fillRect(-166.9,-239,39,3.3)
   c.fillRect(-143,-243,13,5)
@@ -248,8 +256,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-232,60,10,11)
   // Follow the Wilson bend through the south lawn to the gate.
   c.beginPath()
-  c.moveTo(-232.79,53.36)
-  for(const [x,z] of [[-227.41,59.85],[-225.58,62.77],[-223.97,67.4],[-224.13,74.73]])c.lineTo(x,z)
+  c.moveTo(-237,42)
+  c.bezierCurveTo(-235.9,49,-233.6,51.1,-227,59.4)
+  c.quadraticCurveTo(-223.8,63.4,-224,68)
+  c.lineTo(-224.13,74.73)
   c.strokeStyle=atlas?'#fff9e9':colors.Path
   c.lineWidth=2.6
   c.stroke()
@@ -331,6 +341,10 @@ export function surfaces(c, data, atlas = false) {
     c.fill()
   }
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(69.4,-118.05,3.4,2.9)
+  c.fillRect(50.04,-112,2.31,5)
+  c.fillRect(66.565,1.45,4.24,.45)
+  c.fillRect(39,-98.96,2.45,1.71)
   c.fillRect(-169.4,-47.5,4,9.1)
   c.fillStyle = colors['Planting beds']
   fillRing([[-179,-34],[-174,-35.3],[-171,-36.5],[-169.7,-38],[-169.85,-44.6],[-179,-45]])
@@ -414,6 +428,25 @@ export function surfaces(c, data, atlas = false) {
   c.beginPath()
   c.roundRect(158.35,-268.1,10.5,2.95,.72)
   c.fill()
+  // Paint just the stair footprints up to the brick, leaving the cross path open.
+  for(const {x} of courtStairs){
+    c.fillStyle=colors['Planting beds']
+    c.fillRect(x-2.9,courtHead,5.8,courtFoot-courtHead)
+    c.fillStyle=atlas?'#fff9e9':colors.Path
+    c.fillRect(x-courtWidth/2,courtHead,courtWidth,courtFoot-courtHead+.15)
+  }
+  // Curve into the west Throop bridge along its deck axis.
+  c.save()
+  c.strokeStyle=atlas?'#fff9e9':colors.Path
+  c.lineWidth=2.22
+  c.beginPath()
+  c.moveTo(-6.2,80.97)
+  c.quadraticCurveTo(-2.79,80.83,-2.5,82)
+  c.lineTo(-2.4,82.4)
+  c.moveTo(-1.14,87.5)
+  c.quadraticCurveTo(-.83,88.75,-1.11,91.58)
+  c.stroke()
+  c.restore()
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

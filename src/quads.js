@@ -91,9 +91,11 @@ export function fairchild(b, o, ground) {
     b.box(33.8+i*.5,top+.004,39.27,.019,.01,8.4,'#d5b79e')
   for(const dz of [-4,-1.28,1.28,4]){
     const z=39.27+dz
-    for(const i of [0,1]) b.cyl(31.8+2*i,top+.48+i*.6,z,.037,1,'#191919')
-    b.box(32.8,top+.68,z,Math.hypot(2,.6),.067,.067,'#191919',0,Math.atan2(.6,2))
-    b.box(34.06,top+.98,z,.52,.067,.067,'#191919')
+    // Seat posts inside the first tread and landing, flush with the rail.
+    for (const [x,base] of [[31.95,top-.45],[33.95,top]])
+      b.cyl(x,base+.46,z,.037,1.04,'#191919')
+    b.box(32.95,top+.755,z,Math.hypot(2,.45),.067,.067,'#191919',0,Math.atan2(.45,2))
+    b.box(34.135,top+.98,z,.37,.067,.067,'#191919')
   }
 }
 export function kellogg(b, o) {

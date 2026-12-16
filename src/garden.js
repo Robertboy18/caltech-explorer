@@ -103,7 +103,8 @@ export function rockGarden(b, ring, ground) {
         dx *= -1
         dz *= -1
       }
-      if (rand() < 0.62)
+      // Keep the west concrete promenade and bridge landing free of tufts.
+      if (rand() < 0.62 && !(u<0 && v<94))
         grasses(b, ground, u + dx * 0.84, v + dz * 0.84, 0.85, 0.83, 5)
       for (let k = 0; k < 4; k++) {
         const s = 0.07 + rand() * 0.21

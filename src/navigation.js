@@ -1,3 +1,4 @@
+import { engineeringBarrier } from './keckEngineering'
 import { gardenBarrier } from './gardenWalls'
 import { yardBarrier } from './northHolliston'
 import { delMarBarrier } from './delMar'
@@ -69,6 +70,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     courtObstruction(x,z,height,bike ? .52 : .22) ||
     (height < 3.3 && porticoPost(x,z,bike ? .52 : .22)) ||
     (y === undefined && stairBarrier(x,z)) ||
+    engineeringBarrier(x,z,height,bike ? .55 : .23) ||
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
     (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||
     (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||

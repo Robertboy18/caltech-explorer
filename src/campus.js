@@ -481,6 +481,9 @@ export function details(scene, b, ground, data, deck) {
     sign(-112.76,19.15,h+4.74,6.3,'ARNOLD AND MABEL BECKMAN',PI,'#e4d8c5','#45362e',.38)
     sign(-112.76,19.15,h+4.31,7.8,'LABORATORY OF CHEMICAL SYNTHESIS',PI,'#e4d8c5','#45362e',.38)
   }
+  const keckLevel=ground(56.38,-71.31)-ground(48.24,-108.63)
+  for(const [i,line] of ['W. M. KECK','ENGINEERING','LABORATORIES','ANDREW AND PEGGY CHERNG','DEPARTMENT OF MEDICAL ENGINEERING'].entries())
+    sign(48.24,-108.63,keckLevel+[2.47,2.14,1.81,1.39,1.16][i],3.13,line,PI,null,'#ded6c5',i<3?.3:.16)
   sign(60.4,-71.31,3.94,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.39)
   for(const [i,line] of ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'].entries())
     sign(92.82,-81.6,3.43-i*.55,3.61,line,-PI/2,'#f3eee5','#353331',.56)

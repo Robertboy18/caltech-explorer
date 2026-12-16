@@ -294,6 +294,7 @@ export function roadDistance({ paths, surfaces }) {
   fillLots(ctx, '#0000ff')
   const mask = ctx.getImageData(0,0,w,h).data
   const distances = edgeDistances(mask,w)
+  refineCurbs(distances,w,surfaces)
   const pixels = new Uint8Array(2*w*h)
   for (let i=0;i<distances.length;i++) {
     pixels[2*i] = distances[i]
@@ -304,6 +305,36 @@ export function roadDistance({ paths, surfaces }) {
   map.minFilter = map.magFilter = T.LinearFilter
   map.needsUpdate = true
   return map
+}
+
+// Use the plan's vector edges where they agree with the merged asphalt mask.
+// Compositing partially covered pixels otherwise makes long diagonals ripple.
+// Road outlines and median holes both have asphalt on the right in plan space.
+export function refineCurbs(distances,w,surfaces) {
+  for (const [kind,...rings] of surfaces) {
+    if (kind !== 'Road') continue
+    for (const ring of rings) {
+      let [a,b] = ring.at(-1)
+      for (const [x,z] of ring) {
+        const dx=x-a, dz=z-b, length=Math.hypot(dx,dz)
+        if (length) {
+          const u=dx/length, v=dz/length
+          for (let j=Math.floor(2*Math.min(b,z))-2;j<=2*Math.max(b,z)+2;j++)
+            for (let i=Math.floor(2*Math.min(a,x))-2;i<=2*Math.max(a,x)+2;i++) {
+              const X=(i+.5)/2-a, Z=(j+.5)/2-b
+              const t=X*u+Z*v, d=Z*u-X*v
+              if (t<0 || t>length || Math.abs(d)>.9) continue
+              const k=(j+1900)*w+i+1400
+              const value=128+Math.round(127*d)
+              // Skip internal joins, parking entrances and crossing streets.
+              if (Math.abs(distances[k]-value)<36) distances[k]=value
+            }
+        }
+        a=x
+        b=z
+      }
+    }
+  }
 }
 
 // Integrate subpixel coverage across the dominant axis, then project onto

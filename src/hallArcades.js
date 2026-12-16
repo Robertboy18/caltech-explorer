@@ -1,3 +1,4 @@
+import { gallery } from './hallSteps'
 import { arch } from './labCourt'
 
 // Runs terminate at the mapped corners of Crellin, Parsons-Gates, Dabney,
@@ -13,7 +14,8 @@ const runs = [
   [-104.55, -100.74, 110.26, -1, 1, 0.9],
   [-18.35, 5.8, 60.05, 1, 6, 1.12],
   [-100.74, -47.8, 123.8, -1, 14, 0.9],
-  [-47.8, -17.1, 123.8, -1, 9, 0.9],
+  [gallery.left, gallery.right, 123.8, -1, gallery.bays, 0.9],
+  [gallery.left, gallery.right, gallery.face, 1, gallery.bays, 0.9],
   [-17.1, 3.25, 123.8, -1, 5, 0.9],
   [-162.05, -142.32, 110.32, -1, 5, 0.86],
   [110.66, 127.4, -157.764, 1, 4, 0.86, true],
@@ -67,7 +69,7 @@ export function hallArcades(b) {
       box(mid, ceiling + 0.13, -depth / 2, length, 0.26, depth, '#dfc399')
       box(mid, 4.94, -depth / 2, length, 0.32, depth, wall)
       box(mid, 5.14, -depth / 2, length + 0.08, 0.11, depth + 0.2, trim)
-    } else if (!link) {
+    } else if (!link && face !== gallery.face) {
       const extension = left === -100.74 ? 3.8 : 0
       box(
         mid - extension / 2,
@@ -109,14 +111,14 @@ export function hallArcades(b) {
       // Both runs meet on one centreline. Only the return owns that post.
       if (
         !link &&
-        !(i === 0 && (left === -100.74 || left === -47.8 || left === -17.1))
+        !(i === 0 && face !== gallery.face && (left === -100.74 || left === -47.8 || left === -17.1))
       ) {
         box(x, (ceiling - 1.58) / 2, -0.34, 0.76, ceiling + 1.58, 0.68, wall)
         box(x, spring - 0.06, -0.34, 0.88, 0.14, 0.81, trim)
       }
       if (i === n) break
       arch(b, pos, x + pitch / 2, spring, pitch / 2 - 0.38, y + ceiling, 0.68)
-      if (!link)
+      if (!link && face !== gallery.face)
         for (let j = 0; j < 4; j++)
           box(
             x + ((j + 0.5) * pitch) / 4,

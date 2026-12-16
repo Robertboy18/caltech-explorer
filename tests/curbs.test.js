@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { edgeDistances, isStreet } from '../src/streets'
+import { edgeDistances, isStreet, refineCurbs } from '../src/streets'
 import data from '../public/data/campus.json'
 
 test('every class of motor street receives the same edge treatment', () => {
@@ -57,4 +57,21 @@ test('diagonal asphalt and curb edges stay parallel through every pixel phase', 
       expect(Math.abs((value-128)/127-offset)).toBeLessThan(.025)
     }
   }
+})
+
+test('Del Mar follows the surveyed diagonal despite noisy raster coverage', () => {
+  const w=2200, distances=new Uint8Array(w*1100).fill(1)
+  const a=[233.98,-411.17], b=[350.02,-445.03]
+  const slope=(b[1]-a[1])/(b[0]-a[0])
+  const sample=[]
+  for(let i=480;i<690;i++){
+    const z=a[1]+((i+.5)/2-a[0])*slope
+    const j=Math.floor(z*2)
+    const k=(j+1900)*w+i+1400
+    const d=((j+.5)/2-z)/Math.hypot(1,slope)
+    distances[k]=128+Math.round(127*d)+(i%2?17:-17)
+    sample.push([k,d])
+  }
+  refineCurbs(distances,w,[['Road',[a,b,[300,-450]]]])
+  for(const [k,d] of sample) expect((distances[k]-128)/127).toBeCloseTo(d,2)
 })

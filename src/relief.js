@@ -237,8 +237,16 @@ export function terrainSampler({ relief, near }, data) {
       const weight=T.MathUtils.smoothstep(Math.min(x-130,139-x,z+216,-204-z),0,2)
       h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/1.8,0,1),weight)
     }
+    if(x>58&&x<74&&z> -124&&z< -109)
+      h=blend(h,.605,T.MathUtils.smoothstep(Math.min(x-58,74-x,z+124,-109-z),0,2.5))
     h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)
+    // Caltech Hall west approach. Match the landings and keep the treads
+    // level across the four-metre opening between the shrub borders.
+    if(x>-104 && x<-92 && z>96 && z<106) {
+      const w=T.MathUtils.smoothstep(Math.min(x+104,-92-x,z-96,106-z),0,3)
+      h=blend(h,.9+1.14*T.MathUtils.clamp((x+101)/6,0,1),w)
+    }
     h = entryGrade(x,z,h)
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
@@ -260,6 +268,8 @@ export function groundMesh(ground) {
     if (!xs.includes(x)) xs.push(x)
   for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
   for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
+  xs.push(359,359.65,365,367,376)
+  zs.push(187.75)
   xs.push(-142.6,-140.6)
   zs.push(-320.1,-35.85,-35.75,-32.6,-32.5,401.9,405.1)
   xs.push(-58.1)

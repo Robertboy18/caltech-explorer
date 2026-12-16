@@ -13,6 +13,8 @@ export function openAvery(o) {
   o.holes=[]
 }
 
+// North courtyard opening, between the two inside corners in openAvery.
+const fence = { left:159.38, right:168.51, z:-300.05 }
 const pitch=55.6/13
 const ends=[138.9,200.3]
 const iron='#292627', plaster='#f4ede0'
@@ -22,8 +24,7 @@ export function averyBarrier(x,z,h,pad){
   if(z<-294){
     if(x<146||x>169) return false
     if(h>=3.3) return h<3.86 && z>=-300.1 && z<=-295.6
-    if(z>=-298.5 && z<=-296 && Math.abs(x-149)<.05+pad) return true
-    return Math.abs(z+296)<.13+pad && (x<149+pad || x>151.5-pad)
+    return Math.abs(z-fence.z)<.05+pad && x>=fence.left-pad && x<=fence.right+pad
   }
   if(z<-278-pad || z>-272+pad) return false
   for(const a of ends) if(Math.abs(x-a)<2.95+pad)
@@ -71,10 +72,10 @@ export function avery(b,ground,sign){
   box(157.5,base+3.84,-297.85,22.1,.095,4.58,'#81503b')
   for(const x of [148.8,151.7,157.2,162.8,168.3])
     box(x,base+1.4,-296,.38,3.85,.44)
-  for(const [l,r] of [[146.5,149],[151.5,168.5]]){
-    for(const v of [.2,2.65,3.06]) box((l+r)/2,base+v,-296,r-l,.075,.09,iron)
-    for(let x=l;x<r;x+=.15) box(x,base+1.41,-296,.04,3.4,.04,iron)
-  }
-  for(const v of [.2,2.65,3.06]) box(149,base+v,-297.25,.09,.08,2.5,iron)
-  for(let i=0;i<=16;i++) box(149,base+1.41,-296-i*.155,.06,3.4,.05,iron)
+  const {left,right,z}=fence
+  const mid=(left+right)/2, width=right-left
+  const floor=ground(mid,z)-y
+  for(const v of [.2,2.65,3.06]) box(mid,floor+v,z,width,.075,.09,iron)
+  const bars=Math.ceil(width/.15)
+  for(let i=0;i<=bars;i++) box(left+i*width/bars,floor+1.41,z,.04,3.4,.04,iron)
 }

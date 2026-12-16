@@ -1,3 +1,4 @@
+import { engineeringCourt, terraceTrees } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
@@ -936,6 +937,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
+  trees.push(...terraceTrees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -988,6 +990,11 @@ function landscape(scene, data, ground, g, grid, steps) {
         )
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
+        if(k===4)list.forEach(([x,z],i)=>{
+          if(!terraceTrees.some(([u,v])=>u===x&&v===z))return
+          if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
+          inst.setColorAt(i,species.setRGB(2.7,3.5,4.8))
+        })
         leaves.receiveShadow = true
         leaves.castShadow = true
         scene.add(clipped(leaves, 515, 314))
@@ -1028,6 +1035,7 @@ export function build(scene, data, terrain, points, wet) {
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
   keckCourt(decor,ground)
+  engineeringCourt(decor,ground)
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)

@@ -1,3 +1,4 @@
+import { engineeringEnd } from './keckEngineering'
 import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
 import { ConeGeometry } from 'three'
@@ -229,6 +230,11 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     for(let u=.1;u<L;u+=.48)box(u,3.91,.107,.16,1,2.22,white)
     return true
   }
+  if(code==='078'&&(i<7||i>=18)){
+    wall('#f2eee5')
+    engineeringEnd(b,o,i)
+    return true
+  }
   if(code==='078'&&i>=7&&i<=17){
     wall()
     if(i===8||i===16){
@@ -299,7 +305,18 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
         box(u+s*1.27,5.37,.32,12.35,.17,.38,white)
       }
       box(m,7.48,6.45,8.15,.15,.51,white)
-      window(m,1.67,4.59,3.48,4,2)
+      // Pair of glazed doors, fixed sidelights and transom under the sign.
+      window(m,2.96,4.16,.82,4,1)
+      for(const s of sides){
+        window(m+s*1.61,1.27,.91,2.42,1,1)
+        const u=m+s*.54
+        box(u,1.24,1.065,2.5,.12,.22,iron)
+        box(u,1.35,.88,2.05,.24,.06,pane)
+        box(u,.17,.92,.26,.25,.07,metal)
+        box(u,1.09,.95,.085,.28,.075,iron)
+        for(const v of [.89,1.39])box(m+s*.17,v,.046,.045,.34,.17,metal)
+        box(m+s*.17,1.14,.052,.55,.42,.052,'#bf995c')
+      }
     }else{
       box(m,7.22,9.82,7.23,.31,.69,white)
       window(m+2,2.03,3.1,3.01,2,1)
@@ -384,7 +401,8 @@ export function streetGardens(b,g){
     }
   }
   for(let i=0;i<55;i++){
-    agave(-232+(i*4.26)%13,-210.8-(i*3.09)%16,.33+.12*Math.sin(i))
+    const x=-232+(i*4.26)%13
+    if (x< -226.3 || x> -223.8) agave(x,-210.8-(i*3.09)%16,.33+.12*Math.sin(i))
   }
   for(let i=0;i<7;i++)agave(-223.1,171.32+i*1.22,1.24,.69)
   for(const [x,z,w,d,H] of walls){
@@ -426,8 +444,8 @@ export function streetGardens(b,g){
     for(const s of sides)b.box(-202,5.27,z+s*1.71,14.6,.19,.16,iron)
   }
   for(const s of sides){
-    for(let i=0;i<5;i++){
-      const x=-227+i*2.7,z=-205.3+s*3.46
+    if(s<0) for(let i=0;i<4;i++){
+      const x=-227+i*2.7,z=-208.76
       b.cyl(x,g(x,z)+.4,z,.104,.83,'#59616a')
     }
     const z=42+s*5,y=g(-212,z)

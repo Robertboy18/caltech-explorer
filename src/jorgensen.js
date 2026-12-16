@@ -95,29 +95,35 @@ export function jorgensen(b, glass, o, ground) {
   table(b, 131.78, y + 0.075, -37.1)
   // Terrace, sloping planting edges and handrails.
   for (const s of [-1, 1]) {
-    f.box(s * 2.63, 0.66, 0.98, 0.046, 0.054, 2.88, graphite, 0, 0.215)
-    for (const z of [0, 1.88])
-      f.box(s * 2.63, 0.25 - z * 0.18, z, 0.044, 0.98, 0.044, graphite)
-    for (let i = 0; i < 12; i++) {
-      const X = 131.78 + s * (3.03 + 0.12 * i) - 0.015 * i * i,
-        Z = -30.6 + i * 0.83
-      b.box(
-        X,
-        ground(X, Z) + 0.09,
-        Z,
-        0.235,
-        0.32,
-        0.926,
-        '#ccc4b5',
-        s * 0.147 - 0.028 * i,
-      )
+    // The facade helper only rotates around Y. Pitch the bar directly
+    // and derive each post head from the same line.
+    const x = 131.78 + s * 2.63, pitch = .215
+    b.box(x,y+.66,-30.6,.046,.054,2.88,graphite,0,0,pitch)
+    for (const offset of [-.98,.9]) {
+      const z = -30.6 + offset
+      const head = y+.66-offset*Math.tan(pitch)
+      const foot = Math.min(ground(x,z),y-.34)-.09
+      b.box(x,(head+foot)/2,z,.044,head-foot,.044,graphite)
+    }
+    // Follow the straight terrace and the west quadratic in surfaces.js.
+    const edge = z => {
+      const t = (24-Math.sqrt(576-36*(z+30)))/18
+      return s>0 ? 135 : Math.min(128,130-4*t-3*t*t)
+    }
+    for (let i=0;i<14;i++) {
+      const z=-30.6+i*.75, a=edge(z), c=edge(z+.75)
+      const low=ground(a,z), high=ground(c,z+.75)
+      const span=Math.hypot(c-a,.75)
+      b.box((a+c)/2,(low+high)/2+.045,z+.375,.235,.41,
+        Math.hypot(span,high-low)+.055,'#ccc4b5',Math.atan2(c-a,.75),0,Math.atan2(low-high,span))
     }
   }
+  const inBed = (x,z) => x>135.45 && z> -30.62+(x-135.68)*.527+.5
   for (let [x, z, w, d] of [
     [141, -30, 9, 7],
     [138, -24, 7, 4],
   ])
-    grasses(b, ground, x, z, w, d, Math.round(w * d * 1.8))
+    grasses(b, ground, x, z, w, d, Math.round(w * d * 1.8), inBed)
   for (let x of [118, 125])
     b.box(x, ground(x, -23) + 0.39, -23, 0.12, 0.98, 0.17, graphite)
 }

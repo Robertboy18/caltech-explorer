@@ -63,14 +63,14 @@ test('sample every path at half metre intervals and check stair contact', () => 
   }
   expect(n).toBeGreaterThan(93000)
 })
-test('mapped steps support the rider and leave a clear centre between rails', () => {
+test('mapped steps support the rider and leave a clear lane between rails', () => {
   expect(count).toBe(25)
   expect(treads.some(([x,,z])=>Math.abs(x-82.88)<.5 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)
-    expect(walk.railBlocked(x, z, 0.52)).toBe(false)
+    expect(walk.railBlocked(x, z === -206.67 ? z + 1.35 : z, 0.52)).toBe(false)
   }
   expect(walk(-32.5, 92)).toBeCloseTo(bridgeDeck(92))
 })
@@ -113,14 +113,49 @@ test('road, driveway and footpath polygon edges stay on continuous terrain', () 
   expect(total).toBeGreaterThan(700)
 })
 
+test('the west pond apron is level up to the separate basement stair', () => {
+  for (let x=-48;x<=-36;x+=.25)
+    expect(walk(x,-32)).toBeCloseTo(1.12,2)
+  expect(walk(-55,-34)).toBeLessThan(-2)
+})
+
+test('both south gallery flights stop at the brick and line up with the second arch', () => {
+  for(const x of [-42.6833,-22.2167]) {
+    const flight=steps.landings.find(f=>Math.abs(f.x-x)<.01 && f.z===130.55)
+    expect(flight.z-flight.length).toBeCloseTo(127.7)
+    for(let z=126;z<132;z+=.1) expect(walk.railBlocked(x,z,.52)).toBe(false)
+    for(const side of [-1,1]) expect(walk.railBlocked(x+side*1.18,129,.22)).toBe(true)
+  }
+})
+
+test('Turtle Pond stair rails end at the crest', () => {
+  expect(walk.railBlocked(-1,103.14,.22)).toBe(true)
+  expect(walk.railBlocked(-5,103.45,.22)).toBe(false)
+})
+
+test('Caltech Hall west stairs cover the slope between the shrub borders', () => {
+  for(let x=-100.9;x<-95;x+=.25) {
+    expect(walk.railBlocked(x,101,.52)).toBe(false)
+    for(const z of [99.1,102.9]) {
+      expect(walk.railBlocked(x,z,.22)).toBe(true)
+      expect(walk(x,z)).toBeCloseTo(walk(x,101),2)
+    }
+  }
+})
+
 test('Broad walk has shallow steps, a landing and a steeper upper flight', () => {
   const flights = steps.landings.filter(f => Math.abs(f.z + 206.6) < .1 && f.x < -200)
   expect(flights).toHaveLength(2)
-  const height = x => walk(x, -206.6)
+  for (const f of flights) {
+    expect(f.width).toBeCloseTo(5.54)
+    for (const z of [-209.37,-206.67,-203.97])
+      expect(walk.railBlocked(f.x+1,z,.23)).toBe(true)
+  }
+  const height = x => walk(x, -208.02)
   expect(height(-205) - height(-206)).toBeGreaterThan(2 * (height(-217) - height(-218)))
   expect(height(-208)).toBeCloseTo(height(-210), 1)
   for (let x = -220; x <= -202; x += .1) {
-    expect(walk.railBlocked(x, -206.6, .52)).toBe(false)
+    for (const z of [-208.02,-205.32]) expect(walk.railBlocked(x,z,.52)).toBe(false)
     expect(Math.abs(height(x) - height(x - .1))).toBeLessThan(.24)
   }
 })
@@ -304,4 +339,20 @@ test('paved approaches have no deep trough between the two shoulders', () => {
     const lowSide = Math.min(grid.elevation(x-dx,z-dz),grid.elevation(x+dx,z+dz))
     expect(lowSide-grid.elevation(x,z), `dip at ${x},${z}`).toBeLessThan(.22)
   }
+})
+
+test('Hill and California sidewalks are level across the verge up to the wall', () => {
+  for (let z=40;z<=185;z+=5)
+    expect(grid.elevation(359.65,z)).toBeCloseTo(grid.elevation(365,z),2)
+  for (let x=235;x<=358;x+=4)
+    expect(grid.elevation(x,187.75)).toBeCloseTo(grid.elevation(x,192),2)
+})
+
+test('Keck terrace follows four risers and leaves the Spalding doors accessible', () => {
+  for(let i=0;i<4;i++)
+    expect(walk(70.3-i*.58,-116.6)).toBeCloseTo(.76+.155*i,3)
+  expect(walk(70.3,-120.7)).toBeCloseTo(.605,2)
+  expect(!!obstruction(at,wet,walk,65.7,-117.3,undefined,true)).toBe(true)
+  for(let z=-7;z<1;z+=.25)
+    expect(!!obstruction(at,wet,walk,68.685,z,undefined,true)).toBe(false)
 })

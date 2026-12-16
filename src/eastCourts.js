@@ -29,12 +29,22 @@ run([[359,53],[359,45.25]],1.1)
 run([[359,42.8],[359,37],[356.65,37]],1.05)
 const posts=[205.8,210.2,224,228.5]
 export function eastGrade(x,z,h){
+  // Carry the estimated street grade across both verges to the retaining
+  // walls. Blend back into the raised lots on the campus side.
+  if(x>354 && x<376 && z>28 && z<202){
+    const w=Math.min(1,(x-354)/5,(376-x)/9,(z-28)/9,(202-z)/9)
+    h+=w*(-5.1+.006*Math.max(0,184-z)-h)
+  }
+  if(x>224 && x<369 && z>184 && z<203){
+    const w=Math.min(1,(x-224)/7,(369-x)/8,(z-184)/3.75,(203-z)/9)
+    h+=w*(-4.08-.012*Math.min(85,Math.max(0,x-274))-h)
+  }
   if(x>279 && x<311 && z>43 && z<73){
     const w=Math.min(1,(x-279)/3,(311-x)/3,(z-43)/3,(73-z)/3)
     return h+w*(-.83-h)
   }
-  if(x>202 && x<233 && z>163 && z<190){
-    const w=Math.min(1,(x-202)/2,(233-x)/2,(z-163)/3,(190-z)/4)
+  if(x>202 && x<233 && z>163 && z<187.75){
+    const w=Math.min(1,(x-202)/2,(233-x)/2,(z-163)/3,(187.75-z)/4)
     return h+w*(-5.9+Math.max(0,z-176)*.12-h)
   }
   if(x>296&&x<334&&z>85&&z<106){

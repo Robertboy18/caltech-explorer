@@ -1,3 +1,4 @@
+import { courtStairs } from './hallSteps'
 import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
@@ -112,6 +113,10 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
+    if(x>61&&x<71.5&&z>-121.2&&z<-111.9)return
+    if(x>66.15&&x<71.23&&z>-6.4&&z<2)return
+    if(x>127.45 && x<135.5 && z> -34 && z< -16)return
+    if(x>135 && x<147 && Math.abs(z+30.13-(x-135.68)*.527)<1.6)return
     if(x>235 && x<252 && z>-132 && z< -30)return
     if(x>249 && x<331 && z>-37 && z< -18)return
     if(x>204 && x<217 && z>-59 && z< -48)return
@@ -137,6 +142,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if (x > 152 && x < 161 && z > -249 && z < -241) return
     if (x > -60 && x < -52 && Math.abs(z-361.5)<2.2) return
     if (westLawn(x, z)) return
+    if (x>-102 && x<-94 && Math.abs(z-101)<2.55) return
+    if (z>126.8 && z<132.5 && courtStairs.some(s=>Math.abs(x-s.x)<1.75)) return
     if (x > -108 && x < 26 && (Math.abs(z - 58) < 3 || Math.abs(z - 125) < 3)) return
     if (southLawn(x, z)) return
     if ((Math.abs(x+175.58)<7.7 && z>4.3 && z<8.2) ||
@@ -275,6 +282,7 @@ export function borders(b, ground, data) {
           A = point(j + 1, -1, top),
           C = point(j + 1, 1, top)
         if(!raised && ring[0][0]===-220.21 && [42,64.5].some(z=>Math.abs((a[2]+A[2])/2-z)<1.85))continue
+        if(!raised && ring[0][0]===-220.21 && a[2]>41 && a[2]<65 && a[0]<-223)continue
         if(raised && ring[0][0]===-216.11 && i<2)continue
         if (entrance(a[0],a[2])) continue
         if (a[0] > 152 && a[0] < 161 && a[2] > -249 && a[2] < -241) continue

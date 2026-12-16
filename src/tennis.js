@@ -68,7 +68,9 @@ export function courtGround(x, z, h) {
       s.rows === 1
         ? -2.81 - (x - 329) * 0.009
         : -1.49 - 0.48 * Math.max(0, Math.min(3, grade))
-    const u = Math.max(0, dist - 3) / 3
+    // End the apron at the Hill retaining wall, including its south return.
+    const u = Math.max(Math.max(0, dist - 3) / 3,
+      s.rows===1 ? Math.min(1,Math.max(0,(x-357)/2,(z-38)/2)) : 0)
     return level + (h - level) * u * u * (3 - 2 * u)
   }
   return h

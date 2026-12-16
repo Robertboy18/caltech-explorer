@@ -1,5 +1,6 @@
+import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
-import { hallSteps } from './hallSteps'
+import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { pageStairs } from './sharedEntry'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
@@ -14,7 +15,7 @@ export function stepIndex() {
   const bins = new Map(),
     rails = new Map(),
     landings = []
-  function flight(x, z, dx, dz, length, width, rail, { pave = true } = {}) {
+  function flight(x, z, dx, dz, length, width, rail, { pave = true, centerRail = false } = {}) {
     landings.push({ x, z, dx, dz, length, width, pave })
     if (!rail) return
     const pad = width / 2 + 1
@@ -33,6 +34,7 @@ export function stepIndex() {
         const k = key(i, j)
         if (!rails.has(k)) rails.set(k, [])
         rails.get(k).push({ x, z, dx, dz, length, offset: width / 2 - 0.065 })
+        if (centerRail) rails.get(k).push({ x, z, dx, dz, length, offset: 0 })
       }
   }
   function blocked(x, z, pad) {
@@ -114,8 +116,10 @@ export function mappedStairs(b, data, survey, terrain) {
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
   let flights = 0
-  for (const [line, width, kind] of stairPaths(data.paths)) {
+  for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
+    // The line along the pond is pavement. The basement flight is in lilyEntry.
+    if (Math.hypot(line[0][0]+36.74,line[0][1]+31.97)<.1) continue
     // Both Bechtel dining approaches follow the paved slope.
     if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1 ||
         Math.hypot(line[0][0]-82.55,line[0][1]+269.64)<.1) continue
@@ -142,7 +146,13 @@ export function mappedStairs(b, data, survey, terrain) {
       X=hall.head
       z=Z=hall.z
     }
-    const span = hall?.width ?? width
+    // End the Turtle Pond rails at the crest, before the level crosswalk.
+    if (Math.hypot(x-1.31,z-101.93)<.05) { X=-2.6; Z=102.23 }
+    const court = courtStairs.find(s=>z===s.start && (x===s.source || x===s.x))
+    if (court) { x=X=court.x; z=courtHead; Z=courtFoot }
+    const caltechHall = Math.hypot(x+96.96,z-100.02)<.05
+    if (caltechHall) { x=-101; X=-95; z=Z=101 }
+    const span = court ? courtWidth : caltechHall ? 4 : hall?.width ?? width
     const rise = survey(X, Z) - survey(x, z)
     if (Math.abs(rise) < 0.18) continue
     if (rise < 0) {
@@ -158,9 +168,10 @@ export function mappedStairs(b, data, survey, terrain) {
     flights++
     // Match the west flight across the Bridge courtyard, even on the lower rise.
     const eastCourt = Math.abs(x+21.09)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
-    const rails = cms || eastCourt || high - low > 0.55
-    const metal = cms ? "#b7babc" : "#434745"
-    b.steps.flight(x, z, dx, dz, length, span, rails)
+    const broad = site === 'broad'
+    const rails = broad || caltechHall || cms || eastCourt || high - low > 0.55
+    const metal = broad || caltechHall ? "#151515" : cms ? "#b7babc" : "#434745"
+    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !broad && !caltechHall && !court })
     const n = cms ? 4 : Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -203,7 +214,7 @@ export function mappedStairs(b, data, survey, terrain) {
     }
     for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
     if (rails) {
-      for (const side of [-1, 1]) {
+      for (const side of broad ? [-1, 0, 1] : [-1, 1]) {
         const offset = side * (span / 2 - 0.065),
           count = cms ? 1 : Math.ceil(length / 1.55)
         let last
@@ -242,7 +253,7 @@ export function walkingSurface(survey, ground, steps) {
     x >= -67 && x <= -64 && z >= 401.55 && z <= 408 ? -3.76 :
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
-      : pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
+      : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
   height.railBlocked = steps.blocked
   return height
 }

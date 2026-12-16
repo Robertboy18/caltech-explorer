@@ -138,7 +138,7 @@ test('Wilson gate and Page–Lloyd walkway leave open routes beside solid suppor
   expect(sharedBarrier(204.25,86.9,0,.23)).toBe(true)
 })
 
-test('Avery arcade and left gate lead through the courtyard',()=>{
+test('Avery arcade and west passage lead through the courtyard',()=>{
   const house={...buildings.find(o=>o.code==='099')}
   openAvery(house)
   for(const [x,end] of [[138.9,-277],[160.9,-294],[200.3,-277]]){
@@ -147,14 +147,16 @@ test('Avery arcade and left gate lead through the courtyard',()=>{
       expect(averyBarrier(x,z,0,.23)).toBe(false)
     }
   }
-  // Turn west after the tables, then north through the left gate.
+  // Turn west after the tables, then north past the fence.
   for(let x=160.9;x>150.2;x-=.2)
     expect(averyBarrier(x,-293.5,0,.23)).toBe(false)
   for(let z=-293.5;z>-299;z-=.2){
     expect(occupied([house],150.2,z)).toBeFalsy()
     expect(averyBarrier(150.2,z,0,.23)).toBe(false)
   }
-  expect(averyBarrier(155,-296,0,.23)).toBe(true)
+  expect(averyBarrier(155,-296,0,.23)).toBe(false)
+  for (const x of [159.4,164,168.49]) expect(averyBarrier(x,-300.05,0,.23)).toBe(true)
+  expect(averyBarrier(164,-296,0,.23)).toBe(false)
   expect(averyBarrier(141.8,-273.5,0,.23)).toBe(true)
   expect(occupied([house],142,-290)).toBe(house)
 })

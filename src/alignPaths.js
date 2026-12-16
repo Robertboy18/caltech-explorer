@@ -1,4 +1,4 @@
-import { hallSteps } from './hallSteps'
+import { hallSteps, courtStairs, courtFoot } from './hallSteps'
 
 // Fit imported centerlines to the modeled walkable surfaces. Shared endpoints
 // move together. These offsets are estimates, not surveyed coordinates.
@@ -6,6 +6,17 @@ const offsets = new Map()
 function shift(x, z, u, v) {
   offsets.set(x + ',' + z, [u, v])
 }
+
+// Use the south lane past both Broad center rails.
+shift(-205.19,-206.57,-205.19,-205.32)
+shift(-218.86,-206.66,-218.86,-205.32)
+for(const s of courtStairs){
+  shift(s.source,s.start,s.x,s.start)
+  shift(s.end,130.88,s.x,courtFoot)
+}
+shift(-3.87,81.88,-2.5,82)
+shift(-1.89,83.9,-2,84.02)
+shift(-1.27,86,-1.06,87.82)
 
 // Del Mar sidewalk past the raised Chen garden wall.
 shift(-233.07, -349.25, -233.07, -350.15)

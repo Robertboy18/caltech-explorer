@@ -101,12 +101,13 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
     b.cyl(x + 0.35, y + 0.95, z - 0.16, 0.063, 0.023, '#ede8de')
   }
 }
-export function grasses(b, ground, x, z, w, d, n) {
+export function grasses(b, ground, x, z, w, d, n, include) {
   const rand = (i) => Math.abs(Math.sin(i * 213.27) * 9521) % 1
   for (let i = 0; i < n; i++) {
     const X = x + (rand(i + 1) - 0.5) * w,
       Z = z + (rand(i + 2) - 0.5) * d,
       y = ground(X, Z)
+    if (include && !include(X,Z)) continue
     const h = 0.22 + rand(i + 3) * 0.43
     for (let k = 0; k < 14; k++) {
       const a = k * 2.4 + X,
