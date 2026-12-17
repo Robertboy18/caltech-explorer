@@ -134,9 +134,17 @@ function entry(box, u) {
   box(u, -0.09, 0.76, 2.44, 0.21, 1.55, '#cfc8b9')
 }
 export function youngClinic(b, o, g) {
-  const north = facade(b, 25.8, o.base, 244.15, Math.PI - 0.156).box
-  north(0, 1, -14.4, 10.75, 4.44, 28.8, cream)
-  north(0, 3.38, -14.4, 12.6, 0.34, 30.6, white)
+  // Share the surveyed entrance edge with both window runs. The west
+  // corner reaches farther into the angled junction with the rear wing.
+  const [, , , [ex, ez], [wx, wz], , [rearX, rearZ]] = o.p
+  const angle = Math.atan2(wz - ez, ex - wx)
+  const width = Math.hypot(ex - wx, wz - ez)
+  const depth = (rearX - wx) * Math.sin(angle) + (rearZ - wz) * Math.cos(angle)
+  const { box: north, pt } = facade(
+    b, (ex + wx) / 2, o.base, (ez + wz) / 2, Math.PI + angle,
+  )
+  north(0, 1, -depth / 2, width, 4.44, depth, cream)
+  north(0, 3.38, -depth / 2, width + 1.85, 0.34, depth + 1.8, white)
   for (let i = -5; i <= 5; i++) north(i, 1.6, 0.025, 0.053, 3.2, 0.075, white)
   entry(north, 0)
   for (const s of [-1, 1]) {
@@ -144,13 +152,7 @@ export function youngClinic(b, o, g) {
       north(s * 1.16, 0.45, d, 0.04, 0.95, 0.04, iron)
     north(s * 1.16, 0.92, 0.88, 0.045, 0.045, 1.24, iron)
     hedge(b, g, 25.8 + s * 1.6, 242.48 - s * 0.25, s * 3.65, -s * 0.57, 0.95)
-    const side = facade(
-      b,
-      s === 1 ? 31.11 : 20.49,
-      o.base,
-      s === 1 ? 243.32 : 244.99,
-      (s * Math.PI) / 2 + 0.156,
-    ).box
+    const side = facade(b, ...pt(-s * width / 2, 0, 0), angle + s * Math.PI / 2).box
     panes(side, -s * 13.55, 23.4, 20, 1.98, 1.91)
   }
   const back = facade(b, 30.24, o.base, 277.4, 0.361).box
@@ -178,9 +180,14 @@ export function youngClinic(b, o, g) {
       277.4 + s * 3.61,
       s === 1 ? 0.361 : Math.PI + 0.361,
     ).box
-    for (const u of [-10, 10]) panes(face, u, 8, 7, 1.98, 1.91)
-    if (s === 1) panes(face, 0, 11, 10, 1.98, 1.91)
-    else entry(face, -7)
+    panes(face, 10, 8, 7, 1.98, 1.91)
+    if (s === 1) {
+      panes(face, -10, 8, 7, 1.98, 1.91)
+      panes(face, 0, 11, 10, 1.98, 1.91)
+    } else {
+      panes(face, -11.25, 5.5, 5, 1.98, 1.91)
+      entry(face, -7)
+    }
   }
   for (const x of rails) {
     for (let i = 0; i <= 6; i++) {
