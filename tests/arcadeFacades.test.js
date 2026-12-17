@@ -1,0 +1,63 @@
+import { expect, test } from 'vitest'
+import { facadeBay } from '../src/facades'
+import { labFront } from '../src/labCourt'
+
+function geometry(x){
+  const planes=[], boxes=[], quads=[]
+  return {
+    planes, boxes, quads,
+    b:{shape(){},quad:(...args)=>quads.push(args)},
+    box:(...args)=>boxes.push(args),
+    plane:(...args)=>planes.push(args),
+    pos:(u,y,d)=>[x-u,y,127.31-d],
+  }
+}
+
+test('the west lab windows clear Arms and the gallery roof',()=>{
+  const {b,plane,box,pos,planes}=geometry(-89.66)
+  facadeBay(b,{code:'033W',base:.1,h:11.55},17.17,plane,box,pos,()=>.5,()=>.9,1)
+  const panes=planes.filter(p=>p[5]==='#333842')
+  expect(panes.length).toBe(8)
+  for(const [u,y,w,h] of panes){
+    expect(pos(u+w,0,0)[0]).toBeGreaterThan(-104.53)
+    expect(y+h+.1<4.8 || y+.1>5.32).toBe(true)
+  }
+})
+
+test('six casement groups flank the arched Annex entrance',()=>{
+  const {b,plane,box,pos,planes,quads}=geometry(-65.02)
+  facadeBay(b,{code:'034',base:.9,h:4.6},24.64,plane,box,pos,()=>.5,()=>.9,0)
+  expect(planes.filter(p=>p[5]==='#405155')).toHaveLength(6)
+  const crown=Math.max(...quads.flatMap(q=>q.slice(0,4).map(p=>p[1])))
+  expect(crown).toBeCloseTo(3.18)
+})
+
+test.each([['025',-104.55,37.77,9],['023',-162.05,49.99,13],['027',-212.15,108.15,27]])(
+  '%s has two upper rows and a projecting stair bay',(code,x,len,count)=>{
+    const {b,plane,box,pos,planes,boxes}=geometry(x)
+    expect(labFront(b,{code,base:0,h:13},len,plane,box,pos)).toBe(true)
+    const panes=planes.filter(p=>p[5]==='#526070')
+    const triplets=code==='027'?5:code==='023'?3:0
+    expect(panes).toHaveLength(2*count+2*triplets)
+    expect(panes.filter(p=>p[2]<.6)).toHaveLength(3*triplets)
+    expect(panes.filter(p=>p[4]>.6)).toHaveLength(2)
+    expect(boxes.filter(([,y,,h])=>y-h/2<5 && y+h/2>14)).toHaveLength(1)
+  })
+
+test.each([
+  ['034',4,14.22,148.75,0,4],
+  ['033W',0,39.07,166.38,-1,0],
+  ['033E',7,39.07,127.29,1,0],
+  ['034',3,5.64,143.12,1,0],
+])('%s edge %i limits courtyard casements to the south Annex face', (code,edge,len,z,direction,count)=>{
+  const {b,plane,box,planes}=geometry(0)
+  const pos=(u,y,d)=>[-77+d,y,z+direction*u]
+  facadeBay(b,{code,base:.9,h:code==='034'?4.6:11.55},len,plane,box,pos,()=>.5,()=>.9,edge)
+  const panes=planes.filter(p=>p[5]==='#405155')
+  expect(panes).toHaveLength(count)
+  for(const [u,,w,h] of panes){
+    expect(w).toBeGreaterThan(2.2)
+    expect(h).toBe(1.68)
+    expect(pos(u+w/2,0,0)[2]).toBeGreaterThan(144)
+  }
+})

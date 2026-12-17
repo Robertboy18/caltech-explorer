@@ -78,12 +78,20 @@ function arch(b, pos, u, y, radius, top, thickness) {
 
 // Use the Bechtel Mall bays on the other Arms and Linde Laboratory walls.
 // Bay spacing outside the gallery is estimated from its nine arches.
-function mallBays(len, plane, box) {
+function mallBays(len, plane, box, lab, gallery=false) {
   for (const [y, h, d, color] of [
     [4.32,.12,.12,sandstone], [4.43,.11,.17,cream],
     [8.5,.19,.22,sandstone], [8.65,.13,.28,cream],
     [11.86,.14,.16,sandstone], [12,.12,.21,cream], [13,.18,.14,cream],
-  ]) box(len/2, y, len, h, 0, d*2, color)
+  ]) {
+    // The west Kerckhoff stair and adjoining windows interrupt the belt course.
+    if(gallery && lab==='027' && y>8){
+      const pitch=len/fronts[lab][4]
+      const left=7*pitch, right=(y<9?12:8)*pitch
+      box(left/2,y,left,h,0,d*2,color)
+      box((len+right)/2,y,len-right,h,0,d*2,color)
+    }else box(len/2, y, len, h, 0, d*2, color)
+  }
   function window(u, y, w, h, s) {
     plane(u-w/2, y, w, h, s+.038, '#302f2d')
     plane(u-w/2+.07, y+.07, w-.14, h-.14, s+.05, '#40505a')
@@ -93,7 +101,23 @@ function mallBays(len, plane, box) {
     box(u,y-.06,w+.31,.12,s+.08,.24,sandstone)
     box(u,y+h+.08,w+.29,.16,s+.07,.22,cream)
   }
+  function sash(u,y,w,h,d=0){
+    const steel='#412e29'
+    plane(u-w/2,y,w,h,d+.02,'#262120')
+    plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
+    for(let i=1;i<4;i++){
+      const bar=i===2?.055:.022
+      plane(u+w*(i-2)/4-bar/2,y,bar,h,d+.055,steel)
+    }
+    for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
+    box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
+  }
   function upper(u, paired) {
+    if(lab!=='024'){
+      sash(u,5.02,1.43,2.37)
+      sash(u,8.73,1.43,2.13)
+      return
+    }
     window(u,5.27,1.18,2.15,0)
     box(u,7.72,.32,.38,.11,.16,cream)
     if (paired) {
@@ -103,7 +127,7 @@ function mallBays(len, plane, box) {
       }
     } else window(u,9.1,1.02,2.12,0)
   }
-  return { window, upper }
+  return { window, upper, sash }
 }
 
 function entrance(o,u,pos,ground,box,plane){
@@ -128,7 +152,7 @@ export function labSides(o,i,len,plane,box,pos,ground){
   plane(0,ceiling,len,o.h-ceiling,0,stucco)
   const start=kerckhoff&&i===2 ? depth : 0
   plane(start,-4,end-start,ceiling+4,0,stucco)
-  const {window,upper}=mallBays(len,plane,box)
+  const {window,upper}=mallBays(len,plane,box,o.code)
   if(len<2.6)return true
   const n=Math.round(len/4.2), pitch=len/n
   // Keep doors aligned with their existing stair landings.
@@ -181,6 +205,71 @@ function lindeHall(o,i,len,plane,box,pos,ground){
   return true
 }
 
+// Shallow carved rosettes. Alternating radii form eight lobes around a boss.
+function rosette(b,pos,u,y,r,d){
+  const point=(i,scale,z)=>pos(u+Math.cos(i*Math.PI/16)*r*scale,y+Math.sin(i*Math.PI/16)*r*scale,z)
+  const rim=i=>i%4===0?.78:1
+  for(let i=0;i<32;i++){
+    b.quad(point(i,.5,d+.04),point(i,rim(i),d),point(i+1,rim(i+1),d),point(i+1,.5,d+.04),
+      i%4<2?'#bca58c':'#e0cbb2')
+    b.quad(point(i,0,d+.08),point(i,.5,d+.04),point(i+1,.5,d+.04),point(i+1,0,d+.08),cream)
+  }
+}
+
+// The two ends facing Wilson mirror each other across the mall.
+function triplet(b,pos,u,box,sash,ornate){
+  sash(u,5.03,1.48,2.1)
+  for(const dx of [-1,0,1])sash(u+dx,8.76,.68,2.61)
+  if(!ornate)return
+  for(const dx of [-1.5,-.5,.5,1.5]){
+    box(u+dx,10.06,.25,2.72,.06,.14,sandstone)
+    for(let j=0;j<6;j++)box(u+dx,9+j*.42,.15,.17,.15,.08,cream)
+  }
+  box(u,11.51,3.98,.2,.09,.28,cream)
+  box(u,8.19,3.98,.42,.05,.14,'#b8a28c')
+  for(let j=-4;j<=4;j++)box(u+j*.43,8.19,.31,.29,.14,.1,sandstone)
+  for(const side of [-1,1]){
+    box(u+side*1.02,6.94,.14,.82,.09,.18,sandstone)
+    for(let i=0;i<5;i++)box(u+side*(.98-i*.16),7.35+i*.12,.21,.18,.12,.22,sandstone)
+  }
+  rosette(b,pos,u,7.67,.42,.22)
+}
+
+// Projecting stair bays seen from Bechtel Mall. Depth, stepped stonework
+// and the relief pattern are estimates from the three courtyard photos.
+function stairBay(b,pos,u,box,sash){
+  box(u,9.52,4.12,10.24,-.25,1.9,stucco)
+  box(u,14.65,4.23,.14,-.25,2.02,cream)
+  box(u,13.52,4.24,.14,.7,.23,sandstone)
+  for(const sign of [-1,1]){
+    box(u+sign*.79,9.28,.16,8.44,.76,.17,cream)
+    box(u+sign*1.75,9.02,.29,9.07,.73,.12,stucco)
+  }
+  for(const y of [6.4,10.08]){
+    sash(u,y,.94,2.37,.7)
+    box(u,y-.06,1.45,.12,.8,.32,sandstone)
+  }
+  for(const y of [5.62,9.37,12.93]){
+    box(u,y,1.36,1.04,.73,.08,'#b3997f')
+    for(let i=-2;i<=2;i++)
+      for(let j=-1;j<=1;j++){
+        const size=(i+j)%2?.12:.21
+        box(u+i*.25,y+j*.3,size,size,.8,.095,sandstone)
+      }
+    box(u,y-.54,1.53,.1,.79,.25,cream)
+  }
+  for(const x of [-1.39,0,1.39])rosette(b,pos,u+x,13.52,x===0?.62:.42,.94)
+}
+
+function flushBay(b,pos,u,box,sash){
+  box(u,13.82,4.05,1.75,-.92,1.88,stucco)
+  box(u,13.53,4.22,.17,.07,.24,sandstone)
+  for(const dx of [-1.45,0,1.45])rosette(b,pos,u+dx,dx?13.53:13.98,dx?.47:.68,.21)
+  for(const y of [5.78,10.08])sash(u,y,.92,2.36)
+  for(const side of [-1,1])box(u+side*.63,9.22,.14,8.18,.072,.16,sandstone)
+  for(const y of [8.53,9.03,9.53,12.88])rosette(b,pos,u,y,.28,.12)
+}
+
 export function labFront(b, o, len, plane, box, pos) {
   const f = fronts[o.code]
   if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
@@ -190,7 +279,26 @@ export function labFront(b, o, len, plane, box, pos) {
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
   for (const end of o.code === '027' ? [] : o.code === '025' ? [len] : [0, len])
     box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
-  const {window,upper}=mallBays(len,plane,box)
+  const {window,upper,sash}=mallBays(len,plane,box,o.code,true)
+  // Mudd has an even number of arches but an odd number of window bays.
+  const count=o.code==='023'?13:n
+  const stair=o.code==='027'?count-7:Math.floor(count/2)
+  for(let i=0;i<count;i++){
+    const center=(i+.5)*len/count
+    const west=o.code==='027'?i:count-1-i
+    if(i===stair)stairBay(b,pos,center,box,sash)
+    else if(o.code!=='025' && west<3){
+      triplet(b,pos,center,box,sash,true)
+      if(west!==1){
+        const divider=center+(west===0?1:-1)*(o.code==='027'?1:-1)*len/count/2
+        for(const y of [9.23,10.06,10.89])rosette(b,pos,divider,y,.31,.13)
+      }
+    }else if(o.code==='027' && i===7)flushBay(b,pos,center,box,sash)
+    else if(o.code==='027' && (i===10 || i===11)){
+      triplet(b,pos,center,box,sash,false)
+      if(i===10)rosette(b,pos,11*pitch,10.58,.52,.14)
+    }else upper(center)
+  }
   for (let i=0;i<=n;i++) {
     const x=i*pitch
     box(x,1.56,.82,5.4,-.34,.68,stucco)
@@ -211,7 +319,6 @@ export function labFront(b, o, len, plane, box, pos) {
     } else window(u,.81,1.25,1.93,-depth)
     for (let j = 0; j < 4; j++)
       box(x + (j + .5) * pitch / 4, ceiling - .13, .18, .29, -2.1, 2.93, '#50311f')
-    upper(u,i<3 || i>=n-3)
   }
   return true
 }
@@ -298,7 +405,7 @@ export function cornerFront(b,o,i,len,h,plane,box){
   plane(0,4.2,len,h-4.2,0,stucco)
   const start=i===0?depth:0, end=i===11?len-width:len
   if(side===1) plane(start,-4,end-start,8.2,0,stucco)
-  const {upper,window}=mallBays(len,plane,box)
+  const {upper,window}=mallBays(len,plane,box,o.code)
   const n=Math.round(len/4.1)
   for(let j=0;j<n;j++){
     const u=(j+.5)*len/n

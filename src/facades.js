@@ -1,3 +1,4 @@
+import { bridgeAnnex } from './bridgeAnnex'
 import { southWindow } from './southHouses'
 import { profiles } from './profiles'
 
@@ -243,6 +244,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     return true
   }
   if (len < 2.3) return true
+  if(o.code==='034' && (edge===0 || edge===4)){
+    // Five bays center the courtyard door between two pairs of casements.
+    const bays=edge===4?5:n
+    bridgeAnnex(b,o,len/bays,bays,plane,box,pos,ground,edge)
+    return true
+  }
+  const bridgeArcade=(o.code==='033W' && edge===1)||(o.code==='033E' && edge===6)
   // Fleming's only arches are the open bays built by southFront.
   const arches = !['057', '034', '023'].includes(o.code) && /arcade|cloister|institute/.test(style),
     classical = /portal|stone|classical|institute/.test(style)
@@ -282,8 +290,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       stripe(v + 0.92, 0.13, 0.41, trim)
       if (style === 'ledge') stripe(v + fh - 0.21, 0.3, 1.86, trim)
     }
-    if (style === 'classical' && j > 0) stripe(v, 0.19, 0.39, trim)
+    if (style === 'classical' && j > 0 && !(bridgeArcade && j===1)) stripe(v, 0.19, 0.39, trim)
     for (let k = 0; k < n; k++) {
+      // The last west bay runs behind the east wall of Arms.
+      if(o.code==='033W' && edge===1 && k===n-1)continue
       const u = (k + 0.5) * w,
         door =
           j === 0 && !wilson && !houseCourt &&
@@ -545,8 +555,12 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         // court returns. Keep the entrance bays and masonry courses above.
         const court=o.code==='033W'?pos(u,0,0)[0]>-90:pos(u,0,0)[0]<-65
         const pair=court&&len>15&&(k===0||k===2||k===n-1||k===n-3)
-        const W=pair?.98:1.11,H=j?2.16:1.47
-        const bottom=j?v+.76:Math.max(grade+.2,.33)
+        const W=pair?.98:1.11
+        const sill=j?v+.76:Math.max(grade+.2,.33)
+        // Clear the arcade roof at 5.32 while retaining the original lintel.
+        const bottom=bridgeArcade && j===1?Math.max(sill,5.68-o.base):sill
+        const H=(j?2.16:1.47)-(bottom-sill)
+        if(H<.65)continue
         for(const a of pair?[u-.79,u+.79]:[u]){
           const color=court&&j?'#e6ddca':'#292729'
           panel(a,bottom-.07,W+.14,H+.14,.04,'#37332e')
