@@ -219,31 +219,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     }
     return true
   }
-  if (style === 'copper') {
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) * w
-      glazing(u, 0, w, 3, 0.1, '#315565')
-      for (let j = 0; j < 2; j++) {
-        let v = 3 + (j * (h - 3)) / 2,
-          H = (h - 3) / 2,
-          d = 0.55 + ((i + 2 * j) % 3) * 0.18
-        box(
-          u,
-          v + H * 0.5,
-          w - 0.028,
-          H - 0.025,
-          d,
-          0.65,
-          (i + j) % 3 === 0 ? '#a7554c' : '#b05d50',
-        )
-        box(u, v + H * 0.25, w - 0.06, 0.031, d + 0.34, 0.04, '#633027')
-        if ((i + j) % 5 === 0)
-          panel(u, v + 0.22, 0.81, H - 0.32, d + 0.39, '#315565')
-        else glazing(u, v + H * 0.4, w - 0.09, H * 0.39, d + 0.39, '#344454')
-      }
-    }
-    return true
-  }
   if (len < 2.3) return true
   if(o.code==='034' && (edge===0 || edge===4)){
     // Five bays center the courtyard door between two pairs of casements.

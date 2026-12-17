@@ -33,8 +33,8 @@ export function placeBuilding(o, ground) {
     o.h=9.65 // Two laboratory floors and a parapet, estimated from the courtyard.
   }
   if (o.code === '006') {
-    o.p = [...o.p.slice(0,9), [-160.2,229.4], [-162,229.4], [-162,225.2],
-      [-160.2,225.2], [-160.2,222.63]]
+    o.p = [...o.p.slice(0,9), [-160.2,228.63], [-162,228.63], [-162,225.97],
+      [-160.2,225.97], [-160.2,222.63]]
   }
   if (o.code === '052' && o.p.length === 32)
     o.p = [...o.p.slice(0,16), [185.99,-6.7],[166,-6.7],[166,-7.31],

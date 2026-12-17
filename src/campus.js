@@ -392,6 +392,9 @@ export function details(scene, b, ground, data, deck) {
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
+  for(const [x,z,t] of [[-160,224.27,PI/2],[-212.8,224.27,-PI/2]])
+    for(const [i,line] of ['Keith Spalding','Administration Building','Spitzer Science Center'].entries())
+      sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=.35
   for(const [j,text] of ["POWELL-BOOTH","LABORATORY","for Computational Science"].entries())
     sign(103.38,-33.89,4.02-j*.24-ground(103.38,-33.89),1.85,text,0,null,"#ead9b4",j===2?.18:.26)
   for(const [v,text] of [[2.22,"ARTHUR AMOS NOYES"],[1.86,"L A B O R A T O R Y   O F"],[1.59,"C H E M I C A L   P H Y S I C S"]])

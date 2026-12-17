@@ -49,6 +49,14 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
+  // Communications house. Center the walk on the green door and carry the
+  // concrete through the narrow verge to meet the adjacent driveway.
+  c.fillStyle=colors['Planting beds']
+  c.fillRect(341.45,-305.46,15.89,2.91)
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  c.fillRect(339.74,-304.42,17.86,1.70)
+  c.fillRect(357.36,-305.81,3.62,3.09)
+  c.fillRect(358.66,-309.22,2.32,3.9)
   // Carry the grass right up to the Linde stair, tapering into each approach.
   const stair=hallSteps.find(s=>s.z>100)
   const edge=stair.z-stair.width/2

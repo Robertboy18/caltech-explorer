@@ -1,3 +1,4 @@
+import { cahill } from './cahill'
 import { quantumLab } from './quantumLab'
 import { campusTrees } from './campusTrees'
 import { engineeringCourt } from './keckEngineering'
@@ -251,6 +252,11 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if (o.code === '006') {
+    eastFront(b,o)
+    return equipment(b,o)
+  }
+  if (o.code === '017') return cahill(b,o)
   if (o.code === '143') return quantumLab(b,ground)
   if (o.code === '290') return fireStation(b,ground)
   if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10)
@@ -323,7 +329,6 @@ function structure(b, o, ground, glass) {
     fh = h / floors
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
-  if (o.code === '006') eastFront(b,o)
   if (o.code === '021') connector(b,o)
   if (o.code === '093') mooreCourt(b,ground)
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
@@ -422,7 +427,6 @@ function structure(b, o, ground, glass) {
       }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
         return serviceWall(o, i, len, plane, box)
-      if (o.code === '006' && ring === p && i >= 8 && i < 13) return
       if (ring === p && southFront(b, o, x, z, X, Z)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return

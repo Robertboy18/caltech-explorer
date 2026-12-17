@@ -171,6 +171,12 @@ test('North Field reaches its fence above the dip and P3 has a level roof with s
     expect(walk(-74.15-i*.3125,403.5)).toBeCloseTo(-3.76-i*.19)
 })
 
+test('Cahill east overhang clears walkers outside the lobby and columns', () => {
+  expect(at(-55, 232)).toBeFalsy()
+  expect(at(-58, 232)?.code).toBe('017')
+  expect(at(-56.09, 237.5)?.code).toBe('017')
+})
+
 test('Spalding east steps rise to the automatic door and stop inside the vestibule', () => {
   for (let i = 0; i < 4; i++)
     expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .15*i)

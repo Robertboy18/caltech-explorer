@@ -1,38 +1,69 @@
 import { table } from './commons'
 import * as T from 'three'
 
-// The inset is the public vestibule. The inner wall remains solid.
+import { facade } from './campus'
+
+// Keith Spalding. The shaded entrance retains the automatic doors and
+// inner vestibule. Frame depths and roof projection estimated from street views.
 export function eastFront(b,o) {
-  const y=o.base
-  const box=(z,h,w,H,d,D,color)=>b.box(-160.2+d,y+h,z,D,H,w,color)
-  const frame='#423f39', stone='#d3c6b3'
-  box(234.045,7.15,22.83,8.8,-.1,.2,stone)
-  for(const [z,w] of [[237.43,16.06],[223.91,2.56]])
-    box(z,-.6,w,6.72,-.1,.2,stone)
-  for(let j=0;j<3;j++){
-    const h=j*3.85
-    box(234.045,h+3.71,22.83,.27,.06,.32,'#f3e9d6')
-    for(let i=0;i<8;i++){
-      if(!j && (i===1 || i===2)) continue
-      const z=224.06+i*2.85
-      box(z,h+2.06,2.8,2.37,.02,.08,frame)
-      box(z,h+2.06,2.69,2.25,.069,.03,'#415c6b')
-      box(z,h+2.06,.06,2.3,.1,.04,frame)
+  const y=o.base, stone='#f3ecdf', trim='#eee1cc', metal='#312d2c'
+  const mass=(x,h,z,w,H,d,c)=>b.box(x,y+h,z,w,H,d,c)
+  mass(-186.4,1,234.04,48.8,5.6,22.68,'#333842')
+  mass(-186.4,6.09,234.04,52.8,4.58,22.84,stone)
+  mass(-186.4,9.23,234.04,52.48,1.7,22.52,'#333842')
+  mass(-186.4,10.815,234.04,55.7,1.47,25.75,'#ded6c7')
+  for(let i=0;i<4;i++){
+    const end=i%2, len=end?22.84:52.8, r=end?26.4:11.42
+    const a=i*Math.PI/2
+    const {box}=facade(b,-186.4+r*Math.sin(a),y,234.04+r*Math.cos(a),a)
+    const n=end?3:8
+    for(let k=0;k<n;k++){
+      const u=(k-(n-1)/2)*(end?5.82:6.29)
+      box(u,5.96,.04,2.59,1.83,.1,metal)
+      box(u,5.96,.108,2.48,1.71,.05,'#182c50')
+      box(u,5.96,.15,.061,1.74,.06,metal)
+      for(const s of [-1,1]){
+        box(u+s*1.37,5.96,.21,.2,2.18,.48,trim)
+        box(u,5.96+s*.99,.21,2.75,.2,.48,trim)
+      }
     }
-  }
-  box(227.3,1.32,4.4,2.94,-1.83,.12,'#534c43')
-  box(227.3,.01,4.4,.08,-.84,2.04,stone)
-  box(227.3,2.72,4.6,.23,-.75,2.42,frame)
-  box(227.3,2.59,.32,.11,.34,.13,'#161718')
-  for(const s of [-1,1]){
-    box(227.3+s*2.15,1.34,.12,2.78,-.82,2.14,stone)
-    box(227.3+s*1.57,1.32,1.05,2.6,-.06,.06,'#354b52')
-    box(227.3+s*1.06,1.32,.08,2.6,0,.12,frame)
+    const panes=end?18:42
+    for(let j=0;j<=panes;j++){
+      const u=(len-.32)*(j/panes-.5)
+      box(u,9.23,-.14,.045,1.7,.085,metal)
+      if(j%2===0){
+        box(u,9.99,.62,.13,.18,1.6,trim)
+        box(u,11.67,1.4,.045,.24,.045,metal)
+      }
+    }
+    box(0,11.8,1.4,len+2.8,.05,.055,metal)
+    if(!end) {
+      for(let j=-15;j<=15;j++)box(j*1.59,1.38,0,.065,4.82,.11,metal)
+      for(let j=-4;j<=4;j++)box(j*6.1,1.38,.06,.43,4.82,.38,'#beb7aa')
+      continue
+    }
+    // Solid end walls flank the recessed, off-centre door.
+    const u=i===1?6.74:-6.74
+    for(const s of [-1,1]){
+      const edge=u+s*1.33
+      const w=len/2-s*edge
+      box(edge+s*w/2,1.1,-.97,w,5.4,1.94,stone)
+      box(u+s*1.19,1.29,-1.37,.27,2.6,.09,'#333842')
+      box(u+s*1.06,1.29,-1.33,.075,2.6,.14,metal)
+    }
+    box(u,3.2,-1.57,2.66,1.2,.74,stone)
+    box(u,2.61,-1.31,2.66,.095,.2,metal)
+    box(u,2.54,-1.19,.31,.094,.11,'#161718')
+    box(u,.012,-.94,4.24,.055,2,'#b8ac98')
+    if(i===3){
+      box(u,1.29,-1.37,2.12,2.58,.09,'#344454')
+      box(u,1.29,-1.31,.075,2.58,.09,metal)
+    }
   }
 }
 
 export function slidingDoors(scene,ground,extra=[]){
-  const entrances=[{x:-160.2,z:227.3,dx:0,dz:1,half:1.06,height:2.6},...extra]
+  const entrances=[{x:-161.42,z:227.3,dx:0,dz:1,half:1.06,height:2.6},...extra]
   const leaves=[]
   const geometry=new T.BoxGeometry()
   const metal=new T.MeshStandardMaterial({color:'#47453f'})

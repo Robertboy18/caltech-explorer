@@ -22,7 +22,21 @@ for(let x=446;x<564;x+=10)
   for(let z=-574;z<-483;z+=18)
     columns.push([x-.37,z-.37,x+.37,z+.37])
 
+// Cahill's recessed glass lobby and the columns below the cantilever.
+export const cahillBase = {clearance:3.48, blocks:[[-123,226.5,-57,256.5]]}
+for(const side of [-1,1]){
+  for(let u=-32;u<33;u+=9){
+    const x=-90+side*u,z=241.5+side*15.91
+    cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
+  }
+  for(let u=-14;u<15;u+=9){
+    const x=-90+side*33.91,z=241.5-side*u
+    cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
+  }
+}
+
 export function groundPlan(o) {
+  if(o.code==='017')return cahillBase
   if(o.name==='Staff Parking Lot No.4'){
     o.h=16.4
     return {blocks:columns,clearance:5.5,garage:true}
