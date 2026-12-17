@@ -452,6 +452,11 @@ export function pools(scene, b, ground, data, courtyard) {
     const hallPool = !pond && z > 0
     const bounds = basins?.map(({x,y,z})=>new T.Sphere(new T.Vector3(x,y,z),3))
     const frustum = new T.Frustum(), projection = new T.Matrix4()
+    // Thin horizontal water surfaces have oversized bounding spheres. Avoid
+    // rendering a second campus when only the sphere intersects the camera.
+    water.updateMatrixWorld()
+    geometry.computeBoundingBox()
+    const surfaceBox = geometry.boundingBox.clone().applyMatrix4(water.matrixWorld).expandByScalar(.5)
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
@@ -462,7 +467,11 @@ export function pools(scene, b, ground, data, courtyard) {
       const dist = cam.position.distanceTo(this.position)
       // The combined bounding sphere also contains the entire auditorium.
       // Only refresh when a nearby basin actually intersects the view.
-      if (bounds) frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+      if(!frustum.intersectsBox(surfaceBox)){
+        this.material.uniforms.useView.value = 0
+        return
+      }
       const enabled = bounds
         ? bounds.some(s => cam.position.distanceTo(s.center) < (renderer.shadowMap.enabled ? 37 : 19) && frustum.intersectsSphere(s))
         : hallPool
@@ -473,7 +482,7 @@ export function pools(scene, b, ground, data, courtyard) {
       const now = performance.now()
       // The previous texture matrix still projects onto the same world plane.
       // Limit small camera movements to 20 Hz (10 Hz on low graphics).
-      if ((hallPool || bounds) && now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
+      if (now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
           && lastLens.equals(cam.projectionMatrix)
           && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (

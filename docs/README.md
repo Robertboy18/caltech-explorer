@@ -9,15 +9,15 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 | Fly over campus | Walk beside the reflecting pool |
 | --- | --- |
 | ![Flying north](campus.png) | ![On foot](pond.png) |
-| **[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike)** | **[Lloyd’s light tree](https://robertboy18.github.io/caltech-simulator/#light-tree)** |
+| **[Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike)** | **[Lloyd’s light tree](https://robertboy18.github.io/caltech-explorer/#light-tree)** |
 | ![The cycling beaver](bike.png) | ![Winter lights on Caltech Hall](light-tree.png) |
-| **[Housing map](https://robertboy18.github.io/caltech-simulator/#housing)** | **[Catalina graduate apartments](https://robertboy18.github.io/caltech-simulator/#catalina-air)** |
+| **[Housing map](https://robertboy18.github.io/caltech-explorer/#housing)** | **[Catalina graduate apartments](https://robertboy18.github.io/caltech-explorer/#catalina-air)** |
 | ![Housing](housing1360.png) | ![Catalina North, Central and South](catalina-air.png) |
-| **[Bechtel study terrace](https://robertboy18.github.io/caltech-simulator/#bechtel-study)** | **[Bechtel south entrance](https://robertboy18.github.io/caltech-simulator/#bechtel)** |
+| **[Bechtel study terrace](https://robertboy18.github.io/caltech-explorer/#bechtel-study)** | **[Bechtel south entrance](https://robertboy18.github.io/caltech-explorer/#bechtel)** |
 | ![Courtyard study tables](bechtel-study.png) | ![Bechtel dining pavilion](bechtel.png) |
-| **[Jorgensen Laboratory](https://robertboy18.github.io/caltech-simulator/#jorgensen)** | **[Sherman Fairchild Library](https://robertboy18.github.io/caltech-simulator/#building-043)** |
+| **[Jorgensen Laboratory](https://robertboy18.github.io/caltech-explorer/#jorgensen)** | **[Sherman Fairchild Library](https://robertboy18.github.io/caltech-explorer/#building-043)** |
 | ![Jorgensen glass entrance](jorgensen.png) | ![East amphitheater](building-043.png) |
-| **[Kellogg](https://robertboy18.github.io/caltech-simulator/#building-038)** | **[Resnick](https://robertboy18.github.io/caltech-simulator/#resnick)** |
+| **[Kellogg](https://robertboy18.github.io/caltech-explorer/#building-038)** | **[Resnick](https://robertboy18.github.io/caltech-explorer/#resnick)** |
 | ![Kellogg clock](building-038.png) | ![Curved Resnick facade](resnick.png) |
 | **East campus flyover** | **Athenaeum tennis courts** |
 | ![Three courts north of the Athenaeum](east-campus.png) | ![Inside the club courts](tennis.png) |
@@ -62,7 +62,7 @@ These are Chromium captures of the running WebGL simulator. Click a screenshot f
 
 ### On the public site
 
-Chromium touch emulation, 390 × 844. Open [Braun Gym](https://robertboy18.github.io/caltech-simulator/#braun) and use the prompts to enter and shoot.
+Chromium touch emulation, 390 × 844. Open [Braun Gym](https://robertboy18.github.io/caltech-explorer/#braun) and use the prompts to enter and shoot.
 
 | Fly | Search | Walk inside | Shoot |
 | --- | --- | --- | --- |

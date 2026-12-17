@@ -474,7 +474,7 @@ let last = performance.now(),
   hoverAfter = 0,
   paintedAt = 0
 const axis = (a, b) => +!!keys[a] - !!keys[b]
-let mapX, mapZ, mapYaw
+let mapX, mapZ, mapYaw, mapTime = -Infinity
 function frame(now) {
   updateSignals(now)
   let delta = (now - last) / 1000,
@@ -586,7 +586,8 @@ function frame(now) {
     'translateX(' +
     -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
     'px)'
-  if (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw) {
+  if (!rooms.inside && !photo && now - mapTime >= 33 && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
+    mapTime = now
     map($('#mini canvas'), p, 128)
     mapX = p.x
     mapZ = p.z
@@ -638,7 +639,7 @@ function frame(now) {
       now - paintedAt > 85 &&
       now > hoverAfter)
   ) {
-    cull(cam.position, low)
+    cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate)
     expose(scene, cam, low)
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800

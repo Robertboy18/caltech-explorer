@@ -81,6 +81,7 @@ export function tour(
   }
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
+    a.hidden = true
     a.textContent = l.name
     a.onclick = () => go(i, l)
     $('#labels').appendChild(a)
@@ -98,7 +99,7 @@ export function tour(
   function openMap(group) {
     atlas(all, go, drawMap, p, group)
   }
-  let last, previousView
+  let last, previousView, shown = []
   function tick(cam, labels, mode, hide) {
     const view = [
       p.x,
@@ -119,6 +120,7 @@ export function tour(
     if (view === previousView) return
     previousView = view
     cam.updateMatrixWorld()
+    const next = []
     let boxes = [],
       closest = Infinity,
       current
@@ -127,7 +129,6 @@ export function tour(
     const catsView = mode === 1 && p.x < -395 && p.z < -80 && p.z > -340
     all.forEach((l, i) => {
       if (i === 53 || i === 54) {
-        chips[i].hidden = true
         return
       }
       let d = Math.hypot(p.x - l.x, p.z - l.z),
@@ -148,7 +149,6 @@ export function tour(
         closest = d
         current = l
       }
-      el.hidden = true
       if (
         !labels ||
         (catsView && (i < 46 || i > 48) && i !== 52) ||
@@ -187,10 +187,13 @@ export function tour(
       const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
       boxes.push({ x, y, w })
-      el.hidden = false
+      next.push(el)
+      if (el.hidden) el.hidden = false
       el.style.transform =
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
     })
+    for (const el of shown) if (!next.includes(el)) el.hidden = true
+    shown = next
     if (arrival && mode === 0) current = arrival
     if (hide) current = null
     if (current !== last) {

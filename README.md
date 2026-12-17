@@ -2,11 +2,11 @@
 
 A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 
-[Play on GitHub Pages](https://robertboy18.github.io/caltech-simulator/) · [2026 building directory](docs/directory.md) · [View the playtest screenshots](docs/)
+[Play on GitHub Pages](https://robertboy18.github.io/caltech-explorer/) · [2026 building directory](docs/directory.md) · [View the playtest screenshots](docs/)
 
-[Open photo view at Caltech Hall](https://robertboy18.github.io/caltech-simulator/?photo=1#hall) · [Compare the before and after views](docs/views/)
+[Open photo view at Caltech Hall](https://robertboy18.github.io/caltech-explorer/?photo=1#hall) · [Compare the before and after views](docs/views/)
 
-[![Caltech Hall and the reflecting pool in the browser](docs/views/hall.png)](https://robertboy18.github.io/caltech-simulator/?photo=1#hall)
+[![Caltech Hall and the reflecting pool in the browser](docs/views/hall.png)](https://robertboy18.github.io/caltech-explorer/?photo=1#hall)
 
 ## How we built this
 
@@ -36,7 +36,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | I | Browse building interiors |
 | H / Esc | Controls / menu or end game |
 
-[Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
+[Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
 
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 
@@ -44,7 +44,7 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 
 **Explore inside.** In Walk mode, approach a building and press E when prompted, or choose Enter building on its map card. Press I or open Settings → Building interiors to search by name, number or room type. Walk with WASD or the joystick and drag to look around. Walk back through the marked exit, press Esc or tap Exit to leave. For unnamed structures, the list uses a simulator #ID. Browsing a room without a mapped stop returns you to your previous walking location.
 
-Try the [Fairchild reading room](https://robertboy18.github.io/caltech-simulator/#inside-043), [Beckman Auditorium](https://robertboy18.github.io/caltech-simulator/#inside-091) or [Browne Dining Hall](https://robertboy18.github.io/caltech-simulator/#inside-052). Each building has one representative space. Layouts, windows and furnishings are imagined, with [Caltech library photos](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) informing the reading room. In-game entry does not indicate real access.
+Try the [Fairchild reading room](https://robertboy18.github.io/caltech-explorer/#inside-043), [Beckman Auditorium](https://robertboy18.github.io/caltech-explorer/#inside-091) or [Browne Dining Hall](https://robertboy18.github.io/caltech-explorer/#inside-052). Each building has one representative space. Layouts, windows and furnishings are imagined, with [Caltech library photos](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) informing the reading room. In-game entry does not indicate real access.
 
 **Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.
 
@@ -52,7 +52,7 @@ Try the [Fairchild reading room](https://robertboy18.github.io/caltech-simulator
 
 ## Athletics and parking
 
-[Pool gate](https://robertboy18.github.io/caltech-simulator/#pools) · [Look across both pools](https://robertboy18.github.io/caltech-simulator/?photo=1#pools-air) · [Athletics flyover](https://robertboy18.github.io/caltech-simulator/#gym-air) · [Beckman parking](https://robertboy18.github.io/caltech-simulator/#parking) · [Catalina courtyard](https://robertboy18.github.io/caltech-simulator/#catalina)
+[Pool gate](https://robertboy18.github.io/caltech-explorer/#pools) · [Look across both pools](https://robertboy18.github.io/caltech-explorer/?photo=1#pools-air) · [Athletics flyover](https://robertboy18.github.io/caltech-explorer/#gym-air) · [Beckman parking](https://robertboy18.github.io/caltech-explorer/#parking) · [Catalina courtyard](https://robertboy18.github.io/caltech-explorer/#catalina)
 
 The 25-yard courses, boards and enclosure draw on [Caltech Athletics](https://gocaltech.com/facilities/pools-braun-and-alumni/5) and Facilities water and retaining wall outlines. Gate locations and deck fixtures are estimates. The simulation keeps the gates closed. The [Catalina housing gallery](https://housing.caltech.edu/grads/lottery-properties) informed the stairways, exterior galleries and recreation patios.
 
@@ -60,11 +60,11 @@ The 25-yard courses, boards and enclosure draw on [Caltech Athletics](https://go
 
 ## Student life
 
-[Housing map](https://robertboy18.github.io/caltech-simulator/#housing) · [Catalina flyover](https://robertboy18.github.io/caltech-simulator/#catalina-air) · [Traditions](https://robertboy18.github.io/caltech-simulator/#traditions) · [Chen](https://robertboy18.github.io/caltech-simulator/#chen)
+[Housing map](https://robertboy18.github.io/caltech-explorer/#housing) · [Catalina flyover](https://robertboy18.github.io/caltech-explorer/#catalina-air) · [Traditions](https://robertboy18.github.io/caltech-explorer/#traditions) · [Chen](https://robertboy18.github.io/caltech-explorer/#chen)
 
 Use **M → Housing** to see all eight undergraduate Houses, Bechtel, Braun and Marks, plus the three Catalina groups. Search by campus number, including 100 through 120. The markers are building locations. The signs and entrances in the simulation are illustrative.
 
-The eight House cards link to reporting in [The California Tech](https://tech.caltech.edu/). Visit [Lloyd’s light tree](https://robertboy18.github.io/caltech-simulator/#light-tree) for a night view of Caltech Hall. [Dabney’s pumpkin drop](https://robertboy18.github.io/caltech-simulator/#pumpkin-drop) has a replay button. The displays are interpretations of the traditions described by [Caltech Admissions](https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks).
+The eight House cards link to reporting in [The California Tech](https://tech.caltech.edu/). Visit [Lloyd’s light tree](https://robertboy18.github.io/caltech-explorer/#light-tree) for a night view of Caltech Hall. [Dabney’s pumpkin drop](https://robertboy18.github.io/caltech-explorer/#pumpkin-drop) has a replay button. The displays are interpretations of the traditions described by [Caltech Admissions](https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks).
 
 Housing references include [undergraduate housing](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences), [graduate residential life](https://ore.caltech.edu/residential-experience/grad), the [Catalina property map](https://housing.caltech.edu/documents/21153/Catalina_Property_Map.pdf) and Caltech's 2026 campus directory. The long building numbered 120 spans two footprint polygons. The [Chen model](src/chen.js) follows the campus footprint and the [project photo gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/chen-neuroscience-research-building). Campus and student reporting URLs are stored with the tour stops.
 
@@ -72,17 +72,17 @@ Housing references include [undergraduate housing](https://housing.caltech.edu/u
 
 The [campus directory](docs/directory.md) has a simulator link for every row in Caltech’s 2026 Buildings by Number list. Press M to search by exact number, with or without leading zeros. Baxter and Ramo share 77. The 109 index rows include one range for 100 through 120. Separate map entries cover the individual Catalina buildings.
 
-- [Bechtel Residence](https://robertboy18.github.io/caltech-simulator/#bechtel) and its [outdoor study tables](https://robertboy18.github.io/caltech-simulator/#bechtel-study) use the [Caltech gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence), [ZGF photographs](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence) and Facilities footprint. The low dining pavilion has a glass wall, wood ceiling, dark fascia and visible furniture. The placement of tables, books, lights and plantings is illustrative.
-- [Resnick Sustainability Center, 19](https://robertboy18.github.io/caltech-simulator/#resnick) follows [Caltech’s exterior and timber gallery photos](https://www.caltech.edu/map/landmark_ajax/613/campus/details). The [Jorgensen Laboratory, 80](https://robertboy18.github.io/caltech-simulator/#jorgensen) model draws from [JFAK’s renovation](https://www.jfak.net/work/resnick-jcap-caltech/) and [the Caltech entry](https://www.caltech.edu/map/landmark_ajax/340/campus/details).
+- [Bechtel Residence](https://robertboy18.github.io/caltech-explorer/#bechtel) and its [outdoor study tables](https://robertboy18.github.io/caltech-explorer/#bechtel-study) use the [Caltech gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence), [ZGF photographs](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence) and Facilities footprint. The low dining pavilion has a glass wall, wood ceiling, dark fascia and visible furniture. The placement of tables, books, lights and plantings is illustrative.
+- [Resnick Sustainability Center, 19](https://robertboy18.github.io/caltech-explorer/#resnick) follows [Caltech’s exterior and timber gallery photos](https://www.caltech.edu/map/landmark_ajax/613/campus/details). The [Jorgensen Laboratory, 80](https://robertboy18.github.io/caltech-explorer/#jorgensen) model draws from [JFAK’s renovation](https://www.jfak.net/work/resnick-jcap-caltech/) and [the Caltech entry](https://www.caltech.edu/map/landmark_ajax/340/campus/details).
 - Caltech's photo entries for [Fairchild Library](https://www.caltech.edu/map/landmark_ajax/360/campus/details), [the amphitheater](https://www.caltech.edu/map/landmark_ajax/361/campus/details), [Kellogg](https://www.caltech.edu/map/landmark_ajax/344/campus/details) and [Parking Structure 3](https://www.caltech.edu/map/landmark_ajax/374/campus/details) informed these exterior models. The simulated parking entrance faces the path south of North Field. The levels below the field are omitted.
 
-[Fly over east campus](https://robertboy18.github.io/caltech-simulator/#east-campus) or start beside [the Athenaeum courts](https://robertboy18.github.io/caltech-simulator/#tennis). Three blue hardcourts sit north of the club. [Athletics](https://robertboy18.github.io/caltech-simulator/#athletics-tennis) has eight sun-faded orange hardcourts in four pairs south of California Boulevard. The map, ground, gates, nets and tree exclusions share [one layout](src/tennis.js). Court grades, wind screens, seating and fixtures are approximations.
+[Fly over east campus](https://robertboy18.github.io/caltech-explorer/#east-campus) or start beside [the Athenaeum courts](https://robertboy18.github.io/caltech-explorer/#tennis). Three blue hardcourts sit north of the club. [Athletics](https://robertboy18.github.io/caltech-explorer/#athletics-tennis) has eight sun-faded orange hardcourts in four pairs south of California Boulevard. The map, ground, gates, nets and tree exclusions share [one layout](src/tennis.js). Court grades, wind screens, seating and fixtures are approximations.
 
-Visit the [Center for Student Services](https://robertboy18.github.io/caltech-simulator/#css), [Red Door at Hameetman](https://robertboy18.github.io/caltech-simulator/#red-door), or the [Athenaeum](https://robertboy18.github.io/caltech-simulator/#athenaeum). Walk beneath the south wing of Hameetman or under the Athenaeum entrance arches. The [Student Activities Center stop](https://robertboy18.github.io/caltech-simulator/#sac) shows the South Houses from outside. The basement is not modeled.
+Visit the [Center for Student Services](https://robertboy18.github.io/caltech-explorer/#css), [Red Door at Hameetman](https://robertboy18.github.io/caltech-explorer/#red-door), or the [Athenaeum](https://robertboy18.github.io/caltech-explorer/#athenaeum). Walk beneath the south wing of Hameetman or under the Athenaeum entrance arches. The [Student Activities Center stop](https://robertboy18.github.io/caltech-explorer/#sac) shows the South Houses from outside. The basement is not modeled.
 
 The models in [east.js](src/east.js) and [hameetman.js](src/hameetman.js) draw on Facilities footprints, aerial imagery and photos from Caltech's [Hameetman project gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center) and campus map entries for [Student Services](https://www.caltech.edu/map/landmark_ajax/320/campus/details), [the Athenaeum](https://www.caltech.edu/map/landmark_ajax/297/campus/details), [the three club courts](https://www.caltech.edu/map/landmark_ajax/389/campus/details) and [the eight Athletics courts](https://www.caltech.edu/map/landmark_ajax/317/campus/details).
 
-Try [Annenberg · CMS](https://robertboy18.github.io/caltech-simulator/#cms), [Chen](https://robertboy18.github.io/caltech-simulator/#chen), [Cahill](https://robertboy18.github.io/caltech-simulator/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-simulator/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 130 modeled Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
+Try [Annenberg · CMS](https://robertboy18.github.io/caltech-explorer/#cms), [Chen](https://robertboy18.github.io/caltech-explorer/#chen), [Cahill](https://robertboy18.github.io/caltech-explorer/#cahill) or [the arched bridge](https://robertboy18.github.io/caltech-explorer/#bridge). The exterior renderer uses [a material and bay schedule](src/profiles.js) keyed to all 130 modeled Facilities codes, [facade geometry](src/facades.js) and [custom landmarks](src/campus.js). Colors, dimensions and details are interpretations, especially where a directory photo shows only one wall or an interior. Glazing uses a generated panorama. The pool uses a mirrored view of the actual scene up close on high quality.
 
 ### How the scene is rendered
 
@@ -103,7 +103,7 @@ The campus models and textures are original. [Caltech Hall](https://www.caltech.
 
 ## Verification and updates
 
-Run `PATH_AUDIT=1 npm test -- --reporter=verbose -t centerlines` to find bike routes blocked for more than two continuous metres. The [December 2026 audit](https://github.com/Robertboy18/caltech-simulator/blob/4c3f0b212dc4e3826fe4e836fd3174f3b1f4a856/PATH_AUDIT.md) documents the original 77 flags and estimated clearances. [Ride through the Calder Arches](https://robertboy18.github.io/caltech-simulator/#calder-arches) to see the Church–Crellin passage.
+Run `PATH_AUDIT=1 npm test -- --reporter=verbose -t centerlines` to find bike routes blocked for more than two continuous metres. The [December 2026 audit](https://github.com/Robertboy18/caltech-explorer/blob/4c3f0b212dc4e3826fe4e836fd3174f3b1f4a856/PATH_AUDIT.md) documents the original 77 flags and estimated clearances. [Ride through the Calder Arches](https://robertboy18.github.io/caltech-explorer/#calder-arches) to see the Church–Crellin passage.
 
 Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. CI uploads these as a workflow artifact.
 

@@ -38,7 +38,8 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
  }`,
     }),
   )
-  dome.renderOrder = -100
+  // Shade only the sky pixels left uncovered by opaque geometry.
+  dome.renderOrder = 100
   scene.add(dome)
   let geo = new T.BufferGeometry()
   const xyz = new Float32Array(stars.length * 3)

@@ -14,15 +14,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Robertboy18/caltech-simulator.git"
+    "url": "git+https://github.com/Robertboy18/caltech-explorer.git"
   },
   "keywords": [],
   "author": "",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/Robertboy18/caltech-simulator/issues"
+    "url": "https://github.com/Robertboy18/caltech-explorer/issues"
   },
-  "homepage": "https://github.com/Robertboy18/caltech-simulator#readme",
+  "homepage": "https://github.com/Robertboy18/caltech-explorer#readme",
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
     "three": "0.187.0"

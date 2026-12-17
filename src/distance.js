@@ -47,15 +47,111 @@ export function clipped(mesh, max, lowMax = max * 0.72) {
   }
   return mesh
 }
+// Foliage tiles can straddle both sides of the camera. Keep one immutable
+// source per attribute, including trees whose crowns share trunk transforms.
+function visibleInstances(meshes) {
+  const first = meshes[0],
+    count = first.count
+  const attributes = new Map(),
+    local = new T.Box3(),
+    matrix = new T.Matrix4()
+  for (const m of meshes) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+    local.union(m.geometry.boundingBox)
+    for (const attr of [m.instanceMatrix, m.instanceColor]) {
+      if (!attr || attributes.has(attr)) continue
+      attributes.set(attr, attr.array.slice())
+      attr.setUsage(T.DynamicDrawUsage)
+    }
+  }
+  const bounds = Array.from({ length: count }, (_, i) => {
+    first.getMatrixAt(i, matrix)
+    return local.clone().applyMatrix4(matrix)
+  })
+  const slots = Int32Array.from(bounds, (_, i) => i)
+  const tile = new T.Box3()
+  for (const box of bounds) tile.union(box)
+  return (frustum, shadow) => {
+    if (!meshes.some((m) => m.visible)) return
+    // Retain even off-screen casters when rebuilding the shadow map.
+    const all = shadow && meshes.some((m) => m.castShadow)
+    let n = 0,
+      dirty = false
+    if (all || frustum.intersectsBox(tile)) {
+      for (let i = 0; i < count; i++) {
+        if (!all && !frustum.intersectsBox(bounds[i])) continue
+        if (slots[n] !== i) {
+          slots[n] = i
+          for (const [attr, source] of attributes) {
+            const stride = attr.itemSize
+            for (let k = 0; k < stride; k++)
+              attr.array[n * stride + k] = source[i * stride + k]
+          }
+          dirty = true
+        }
+        n++
+      }
+    }
+    if (dirty) for (const attr of attributes.keys()) attr.needsUpdate = true
+    for (const mesh of meshes) mesh.count = n
+  }
+}
+
 export function ranges(scene) {
-  const changes = scene.children.map((o) => o.userData.range).filter(Boolean)
+  const changes = [],
+    groups = new Map(),
+    tiles = []
+  for (const m of scene.children) {
+    if (m.userData.range) changes.push(m.userData.range)
+    if (m.isInstancedMesh && m.userData.range) {
+      if (!groups.has(m.instanceMatrix)) groups.set(m.instanceMatrix, [])
+      groups.get(m.instanceMatrix).push(m)
+    }
+    if (m.userData.staticTile) tiles.push(m)
+  }
+  const batches = Array.from(groups.values(), visibleInstances)
+  const mirrors = scene.children.filter((o) => o.isReflector)
+  const reflection = new T.Box3()
+  let lowPlane, highPlane
+  // A tree behind the visible shoreline may still appear in a pool.
+  // Include the union of mirrored bounds for all in-view water heights.
+  const view = {
+    intersectsBox(box) {
+      if (frustum.intersectsBox(box)) return true
+      if (lowPlane > highPlane) return false
+      reflection.copy(box)
+      reflection.min.y = 2 * lowPlane - box.max.y
+      reflection.max.y = 2 * highPlane - box.min.y
+      return frustum.intersectsBox(reflection)
+    },
+  }
+  const frustum = new T.Frustum(),
+    projection = new T.Matrix4()
   let current = null
   const last = new T.Vector3()
-  return (eye, low) => {
-    if (current === low && eye.distanceToSquared(last) < 9) return
-    current = low
-    last.copy(eye)
-    for (const change of changes) change(eye, low)
+  return (eye, low, cam, shadow = false) => {
+    if (current !== low || eye.distanceToSquared(last) >= 9) {
+      current = low
+      last.copy(eye)
+      for (const change of changes) change(eye, low)
+    }
+    if (!cam) return
+    cam.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    )
+    lowPlane = Infinity
+    highPlane = -Infinity
+    for (const m of mirrors) {
+      m.updateMatrixWorld()
+      if (!frustum.intersectsObject(m)) continue
+      lowPlane = Math.min(lowPlane, m.position.y)
+      highPlane = Math.max(highPlane, m.position.y)
+    }
+    for (const update of batches) update(view, shadow)
+    for (const m of tiles)
+      m.visible =
+        (shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox)
   }
 }
 
@@ -99,6 +195,7 @@ export function tileMesh(scene, mesh, size) {
     const m = new T.Mesh(tile, mesh.material)
     m.receiveShadow = mesh.receiveShadow
     m.castShadow = mesh.castShadow
+    m.userData.staticTile = true
     m.matrixAutoUpdate = false
     scene.add(m)
   }

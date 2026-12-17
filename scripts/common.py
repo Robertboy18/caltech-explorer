@@ -13,7 +13,7 @@ def fetch(name, url):
             Request(
                 url,
                 headers={
-                    "User-Agent": "Mozilla/5.0 CaltechCampusSimulator/1.0 (https://github.com/Robertboy18/caltech-simulator)"
+                    "User-Agent": "Mozilla/5.0 CaltechCampusSimulator/1.0 (https://github.com/Robertboy18/caltech-explorer)"
                 },
             ),
             timeout=80,

@@ -56,3 +56,39 @@ test('grass, aggregate and wear share a repeatable mipmapped texture', () => {
     expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(30)
   }
 })
+
+test('turning restores shared foliage, colors, offscreen shadows and reflections', async () => {
+  const { clipped } = await import('../src/distance')
+  const scene = new T.Scene()
+  const cam = new T.PerspectiveCamera(60, 1, .1, 100)
+  const trunk = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3)
+  const leaves = new T.InstancedMesh(new T.BoxGeometry(),trunk.material,3)
+  for(const [i,z] of [10,-10,-10].entries()){
+    trunk.setMatrixAt(i,new T.Matrix4().makeTranslation(0,i===2?10:0,z))
+    trunk.setColorAt(i,new T.Color(i===1?'blue':'red'))
+  }
+  leaves.instanceMatrix=trunk.instanceMatrix
+  leaves.instanceColor=trunk.instanceColor
+  trunk.castShadow=true
+  const pool=new T.Mesh(new T.PlaneGeometry(3,3))
+  pool.isReflector=true
+  pool.position.set(0,5,-10)
+  scene.add(clipped(trunk,50),clipped(leaves,50),pool)
+  const update=ranges(scene)
+  update(cam.position,false,cam)
+  expect(trunk.count).toBe(2)
+  expect(leaves.count).toBe(2)
+  const color=new T.Color()
+  leaves.getColorAt(0,color)
+  expect(color.getHexString()).toBe('0000ff')
+  cam.rotation.y=Math.PI
+  update(cam.position,false,cam)
+  expect(trunk.count).toBe(1)
+  trunk.getColorAt(0,color)
+  expect(color.getHexString()).toBe('ff0000')
+  update(cam.position,false,cam,true)
+  expect(leaves.count).toBe(3)
+  cam.rotation.y=0
+  update(cam.position,false,cam)
+  expect(trunk.count).toBe(2)
+})

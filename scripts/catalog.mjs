@@ -9,7 +9,7 @@ import data from '../public/data/campus.json' with { type: 'json' }
 import points from '../public/data/landmarks.json' with { type: 'json' }
 import index from '../public/data/directory.json' with { type: 'json' }
 
-const root = 'https://robertboy18.github.io/caltech-simulator/#'
+const root = 'https://robertboy18.github.io/caltech-explorer/#'
 const buildings = data.buildings.map((b) => ({
   ...b,
   base: 0,
