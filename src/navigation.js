@@ -1,3 +1,5 @@
+import { downsObstacle } from './downs'
+import { cahillBarrier } from './covered'
 import { trunkBarrier } from './campusTrees'
 import { engineeringBarrier } from './keckEngineering'
 import { gardenBarrier } from './gardenWalls'
@@ -13,7 +15,7 @@ import { mooreBarrier } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier } from './beckman'
-import { terraceSeat } from './spalding'
+import { terraceSeat, spaldingBarrier } from './spalding'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
 import { frontageBarrier } from './roadFronts'
@@ -38,7 +40,10 @@ import { tennisBarrier } from './tennis'
 export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
   const height = y === undefined ? 0 : y - ground(x, z)
   return (
+    downsObstacle(x,z,y,height,bike?.52:.22) ||
     inFlightBridge(x,z,y) ||
+    spaldingBarrier(x,z,height,bike?.52:.22) ||
+    cahillBarrier(x,z,y,bike?.52:.22) ||
     yardBarrier(x,z,height,bike?.52:.22) ||
     delMarBarrier(x,z,height,bike?.52:.22) ||
     Math.abs(x) > 495 ||

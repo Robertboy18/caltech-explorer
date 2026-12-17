@@ -1,3 +1,4 @@
+import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
@@ -107,6 +108,7 @@ export function stepIndex() {
 // Mapped stair centrelines have no reliable riser count. Use the survey
 // to choose the uphill end, then fit the stonework to the visible triangles.
 export function mappedStairs(b, data, survey, terrain) {
+  downsSteps(b,terrain)
   stairTreads(b,terrain)
   garageSteps(b)
   lilyEntry(b)

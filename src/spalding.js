@@ -1,3 +1,4 @@
+import { hedge, vines } from './walkDetails'
 import { table } from './commons'
 import * as T from 'three'
 
@@ -112,6 +113,7 @@ export function terraceSeat(x,z,h,pad) {
     terrace.some(([u,v]) => (x-u)**2+(z-v)**2 < (1.17+pad)**2)
 }
 export function spaldingTerrace(b,ground) {
+  corner(b,ground)
   const fabric = new T.ConeGeometry(1.39,.4,10)
   for (const [x,z] of terrace) {
     const y=ground(x,z)
@@ -119,4 +121,56 @@ export function spaldingTerrace(b,ground) {
     b.cyl(x,y+1.34,z,.037,2.68,'#44423d')
     b.shape(fabric,x,y+2.45,z,1,1,1,'#fff6df')
   }
+}
+
+// Wilson and California. Follow the mapped shrub border and leave a clear
+// approach between its clipped hedge and the west-facing campus inscription.
+const runs = [
+  [-232.55,220.92,-223.55,220.92],
+  [-232.55,220.92,-232.55,241.55],
+  [-232.55,241.55,-217.9,241.55],
+]
+const edge = x => 216.25+(x+219.55)*.067
+const bays = [-211,-202,-193,-184,-175,-166]
+export const spaldingTrees = [
+  [-217,219,4,15],[-215.4,220,4,13],
+  ...bays.map((x,i)=>[x,edge(x)+1,3,5.3+i%3*.46]),
+]
+export function spaldingBarrier(x,z,h,pad){
+  if(h>1.32 || x< -235 || x> -159 || z<215 || z>243)return false
+  return runs.some(([a,b,c,d])=>x>a-.63-pad && x<c+.63+pad && z>b-.63-pad && z<d+.63+pad) ||
+    (Math.abs(x+219.55)<.16+pad && z>=216.25-pad && z<=222.6+pad) ||
+    (x>=-219.55-pad && x<=-160.6+pad && Math.abs(z-edge(x))<.15+pad) ||
+    spaldingTrees.some(([u,v])=>Math.hypot(x-u,z-v)<.32+pad)
+}
+
+function corner(b,g){
+  const stone='#bcb4a3'
+  for(const [x,z,X,Z] of runs){
+    const n=Math.ceil(Math.hypot(X-x,Z-z))
+    for(let i=0;i<n;i++){
+      const u=x+(X-x)*(i+.5)/n,v=z+(Z-z)*(i+.5)/n,y=g(u,v)
+      b.box(u,y-.04,v,1.38,.46,1.38,stone)
+      b.box(u,y+.74,v,.91,1.02,.91,'#415829')
+    }
+    for(const s of [-.16,.16])hedge(b,(u,v)=>g(u,v)+.2,x+(Z===z?0:s),z+(X===x?0:s),X-x,Z-z,1.14)
+  }
+  const top=g(-219.55,219)+1.39
+  b.box(-219.55,top-1.25,219.35,.32,2.5,6.5,stone)
+  const angle=-Math.atan(.067)
+  // Low curb across each tree well, with taller retaining panels between.
+  function panel(a,c,height){
+    const x=(a+c)/2,z=edge(x),y=g(x,z)
+    const {box}=facade(b,x,y,z,angle)
+    box(0,height-.95,0,(c-a)/Math.cos(angle),1.9,.29,stone)
+    if(height>1 && (a< -215 || a===-200.8 || a===-182.8))
+      for(let u=a+.25;u<c-.1;u+=.53)vines(b,u,y+height-.09,edge(u)-.08,.35,.73)
+  }
+  let left=-219.55
+  for(const x of bays){
+    panel(left,x-1.2,1.06)
+    panel(x-1.2,x+1.2,.19)
+    left=x+1.2
+  }
+  panel(left,-160.6,1.06)
 }

@@ -392,6 +392,10 @@ export function details(scene, b, ground, data, deck) {
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
+  sign(-219.78,219,ground(-219.55,219)+1.02-ground(-219.78,219),4.46,
+    'California Institute of Technology',-PI/2,'#eee6d6','#373333',.49)
+  const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'
+  sign(-61.75,216.81,-1.12-ground(-61.75,216.81),13.5,cahillTitle,PI,null,'#49555b',.58).material.alphaTest=.32
   for(const [x,z,t] of [[-160,224.27,PI/2],[-212.8,224.27,-PI/2]])
     for(const [i,line] of ['Keith Spalding','Administration Building','Spitzer Science Center'].entries())
       sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=.35

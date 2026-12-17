@@ -1,3 +1,4 @@
+import { cahillEntry } from './covered'
 import { drivewayGrade } from './averyDrive'
 import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
@@ -248,6 +249,12 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,.9+1.14*T.MathUtils.clamp((x+101)/6,0,1),w)
     }
     h = entryGrade(x,z,h)
+    // The survey falls into the planted light well beside Cahill. Keep the
+    // paved entry at sidewalk level and blend outside its rail and end wall.
+    if(x>-72 && x< -50 && z>222 && z<236){
+      const edge=Math.max(-69.4-x,x+53,225.7-z,z-232.5)
+      h=T.MathUtils.lerp(cahillEntry.floor,h,T.MathUtils.smoothstep(edge,0,2.5))
+    }
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
 }

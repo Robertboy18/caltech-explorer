@@ -1,3 +1,4 @@
+import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
 import { quantumLab } from './quantumLab'
 import { campusTrees } from './campusTrees'
@@ -21,7 +22,7 @@ import { inFountain } from './beckman'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
-import { spaldingTerrace } from './spalding'
+import { spaldingTerrace, spaldingTrees } from './spalding'
 import { watson, watsonTrees, watsonFace } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
@@ -254,6 +255,10 @@ function schlingerSouth(h,len,plane,box) {
 function structure(b, o, ground, glass) {
   if (o.code === '006') {
     eastFront(b,o)
+    return equipment(b,o)
+  }
+  if(o.code==='047'){
+    downs(b,o,ground)
     return equipment(b,o)
   }
   if (o.code === '017') return cahill(b,o)
@@ -961,7 +966,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
-  trees.push(...campusTrees)
+  trees.push(...campusTrees,...spaldingTrees,...labTrees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace

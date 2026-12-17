@@ -23,15 +23,31 @@ for(let x=446;x<564;x+=10)
     columns.push([x-.37,z-.37,x+.37,z+.37])
 
 // Cahill's recessed glass lobby and the columns below the cantilever.
-export const cahillBase = {clearance:3.48, blocks:[[-123,226.5,-57,256.5]]}
+// East approach from the tennis courts. Dimensions estimated from the
+// street view and the mapped path at z=230.98.
+export const cahillEntry = {back:-68.6, glass:230.98, floor:-1.92, door:-65.1}
+export const cahillBase = {clearance:4.17, blocks:[
+  [-123,226.5,cahillEntry.back,256.5],
+  [cahillEntry.back,cahillEntry.glass,-57,256.5],
+  [-55.18,226.17,-54.4,226.99],
+  [-62.48,226.17,-61.96,226.89],
+  [-68.6,226.17,-68.18,cahillEntry.glass],
+]}
+export function cahillBarrier(x,z,y,pad){
+  if(x< -125 || x> -53 || z<216 || z>228 || y>-.57)return false
+  return (x>=-124.24-pad && x<=-54.7+pad && Math.abs(z-216.95)<.14+pad) ||
+    (z>=216.95 && z<223.6 && Math.abs(x+124.1)<.14+pad) ||
+    (z>=216.95 && z<226.6 && Math.abs(x+54.75)<.06+pad) ||
+    (x>=-68.6 && x<=-54.75 && Math.abs(z-226.44)<.06+pad)
+}
 for(const side of [-1,1]){
   for(let u=-32;u<33;u+=9){
     const x=-90+side*u,z=241.5+side*15.91
-    cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
+    if(x< -68.6 || z>231)cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
   }
   for(let u=-14;u<15;u+=9){
     const x=-90+side*33.91,z=241.5-side*u
-    cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
+    if(x< -68.6 || z>231)cahillBase.blocks.push([x-.24,z-.24,x+.24,z+.24])
   }
 }
 

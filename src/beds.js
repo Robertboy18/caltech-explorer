@@ -114,6 +114,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
+    if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
     if(x>355 && x<359 && Math.abs(z+122.8)<1.28)return
     if(x>336 && x<341 && Math.abs(z+361.98)<1.48)return

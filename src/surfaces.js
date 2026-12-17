@@ -49,6 +49,8 @@ export function surfaces(c, data, atlas = false) {
     c.strokeStyle = kind === 'water' ? '#eee2d0' : '#504c403d'
     c.stroke()
   }
+  c.fillStyle=atlas?'#fff9e9':colors.Path
+  c.fillRect(-68.65,226.29,16.24,4.83)
   // Communications house. Center the walk on the green door and carry the
   // concrete through the narrow verge to meet the adjacent driveway.
   c.fillStyle=colors['Planting beds']

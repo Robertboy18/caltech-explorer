@@ -362,3 +362,26 @@ test('Keck terrace follows four risers and leaves the Spalding doors accessible'
   for(let z=-7;z<1;z+=.25)
     expect(!!obstruction(at,wet,walk,68.685,z,undefined,true)).toBe(false)
 })
+
+test('Cahill entrance, rails and Wilson corner leave clear pedestrian routes', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  for (let x=-51;x>=-65.1;x-=.25) {
+    expect(blocked(x,228.7),String(x)).toBe(false)
+    if(x<=-54)expect(walk(x,228.7)).toBeCloseTo(-1.92,1)
+  }
+  for(let z=228.7;z<230.15;z+=.2)expect(blocked(-65.1,z)).toBe(false)
+  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-54.75,223],[-232.55,230],[-219.55,219],[-202,218.43]])
+    expect(blocked(x,z),[x,z].join(',')).toBe(true)
+  for(const [x,z] of [[-85,215],[-221,221],[-234.79,231]])expect(blocked(x,z)).toBe(false)
+})
+
+test('Ginsburg connector blocks flight through the glass but clears the drive', () => {
+  for(const z of [172,173.7,175]){
+    expect(!!obstruction(at,wet,walk,37,z)).toBe(false)
+    expect(!!obstruction(at,wet,walk,37,z,8)).toBe(true)
+    expect(!!obstruction(at,wet,walk,37,z,13)).toBe(false)
+  }
+  for(const x of [49.35,61.7])
+    for(let z=178.5;z<188;z+=.5)
+      expect(!!obstruction(at,wet,walk,x,z)).toBe(false)
+})
