@@ -170,10 +170,12 @@ function home() {
   setMode(1)
   dialog.close()
 }
+const affiliation = $('#loading .affiliation').outerHTML
 function help() {
   modal(
     'Controls',
-    `<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>` +
+    affiliation +
+      `<p>Drag to look around. Click the view to capture the mouse. Press Esc to release it.</p>` +
       [
         ['Move', 'W A S D'],
         ['Bike · pedal / steer', 'W S / A D'],
