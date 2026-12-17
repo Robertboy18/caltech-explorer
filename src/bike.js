@@ -215,7 +215,11 @@ export function bicycle(scene, part, ball, box, stick) {
     if (!bike.visible) return
     frame.visible = !walking
     shadow.visible = !walking
-    for (const l of legs) l.crank.visible = l.pedal.visible = !walking
+    for (const l of legs) {
+      l.crank.visible = l.pedal.visible = !walking
+      l.joint.scale.setScalar(walking ? .116 : .085)
+      l.foot.scale.set(walking ? .11 : .081, .055, walking ? .14 : .119)
+    }
     if (walking) {
       // One complete gait cycle per 1.6 m. Swing opposite arms and feet,
       // lifting only the foot moving forward. Stand square when stopped.
@@ -229,8 +233,8 @@ export function bicycle(scene, part, ball, box, stick) {
         const lift = travel ? Math.max(0, l.s * cos(stride)) : 0
         const foot = [l.hip[0], drop + .055 + .14 * lift, .14 - l.s * .31 * swing]
         const joint = knee(l.hip, foot)
-        between(l.thigh, l.hip, joint, .084)
-        between(l.shin, joint, foot, .064)
+        between(l.thigh, l.hip, joint, .115)
+        between(l.shin, joint, foot, .098)
         l.joint.position.set(...joint)
         l.foot.position.set(...foot)
       }
