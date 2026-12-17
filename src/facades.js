@@ -1,13 +1,37 @@
+import { southWindow } from './southHouses'
 import { profiles } from './profiles'
 
 const dark = '#292e31',
   metal = '#a2a6a1'
 const glazes = ['#415c6b', '#527483', '#466875', '#4e7783']
+// Estimated from the North Houses photo. A recessed three-light sash with
+// a projecting air conditioner and a short bracket below the center light.
+function northWindow(box, u, v, pitch, height) {
+  const w = Math.min(2.26, pitch * .68)
+  const h = Math.min(1.76, height)
+  const frame = '#777679'
+  box(u,v,w,h,.064,.15,frame)
+  box(u,v,w-.32,h-.32,.145,.035,'#292b32')
+  box(u,v,w-.41,h-.41,.17,.025,'#415c6b')
+  for (const side of [-1,1]) {
+    box(u+side*(w-.41)*.25,v,.041,h-.35,.194,.045,'#373941')
+    box(u+side*(w-.16)/2,v,.16,h,.14,.13,frame)
+    box(u,v+side*(h-.16)/2,w-.32,.16,.14,.13,frame)
+  }
+  const y = v-h/2+.44
+  box(u,y,.61,.43,.4,.48,'#dfded7')
+  box(u,y,.52,.34,.645,.022,'#494c55')
+  for(let i=-2;i<=2;i++)box(u,y+i*.058,.5,.019,.663,.02,'#87888a')
+  box(u,y-.36,.064,.31,.28,.08,frame)
+}
+
 export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt = false) {
   const theme = profiles[houseCourt ? '053' : o.code]
   if (!theme) return false
   const { style, wall, trim, pitch } = theme,
     h = o.h
+  const southHouse = ['057','058','059','060'].includes(o.code)
+  const northHouse = houseCourt || ['053','054','055'].includes(o.code)
   const passage =
     o.code === '074' &&
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
@@ -417,6 +441,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
                   ? 0.79
                   : 0.52)
       const [X, , Z] = pos(u, 0, 0.5)
+      // The shared entry replaces Lloyd's first two ground-floor bays.
+      if (o.code === '054' && !j && edge === 4 && X < 222.1) continue
       const grade = ground(X, Z) - o.base
       let Y = door ? grade - 0.06 : v + (fh - height) / 2
       // Orange Walk drops away from the entrance datum along Fleming's west wing.
@@ -531,23 +557,31 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         }
         continue
       }
-      glazing(u, Y, width, height, 0.08, house ? '#374449' : undefined)
-      panel(u, Y, width + 0.09, 0.094, 0.148, trim)
-      panel(u, Y, width * 0.036, height, 0.15, house ? dark : trim)
-      if (classical || house || style === 'ribs') {
-        for (let s of [-1, 1])
-          box(
-            u + (s * width) / 2,
-            Y + height / 2,
-            0.097,
-            height,
-            0.148,
-            0.27,
-            wall,
-          )
-        box(u, Y + height, width + 0.22, 0.16, 0.15, 0.3, wall)
-        box(u, Y, width + 0.29, 0.13, 0.19, 0.42, trim)
-        panel(u, Y + height * 0.64, width, 0.038, 0.166, house ? dark : trim)
+      if (northHouse) {
+        northWindow(box,u,Y+height/2,w,height)
+        continue
+      }
+      if (southHouse) {
+        southWindow(box,u,Y+height/2,Math.min(height,1.64))
+      } else {
+        glazing(u, Y, width, height, 0.08, house ? '#374449' : undefined)
+        panel(u, Y, width + 0.09, 0.094, 0.148, trim)
+        panel(u, Y, width * 0.036, height, 0.15, house ? dark : trim)
+        if (classical || house || style === 'ribs') {
+          for (let s of [-1, 1])
+            box(
+              u + (s * width) / 2,
+              Y + height / 2,
+              0.097,
+              height,
+              0.148,
+              0.27,
+              wall,
+            )
+          box(u, Y + height, width + 0.22, 0.16, 0.15, 0.3, wall)
+          box(u, Y, width + 0.29, 0.13, 0.19, 0.42, trim)
+          panel(u, Y + height * 0.64, width, 0.038, 0.166, house ? dark : trim)
+        }
       }
       if (style === 'ribs') box(k * w, v + fh / 2, 0.27, fh, 0.24, 0.65, trim)
       if (style === 'cottage' || style === 'timber') {

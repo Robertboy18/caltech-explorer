@@ -1,4 +1,5 @@
-import { engineeringCourt, terraceTrees } from './keckEngineering'
+import { campusTrees } from './campusTrees'
+import { engineeringCourt } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
@@ -839,7 +840,10 @@ function landscape(scene, data, ground, g, grid, steps) {
   ])
     plant(x, z, 2, 9)
   for (let x = 42; x < 144; x += 14)
-    for (let z of [83, 102]) plant(x, z, 1, 13 + rnd() * 6)
+    for (let z of [83, 102]) {
+      const height=13+rnd()*6
+      if(z!==102 || (x!==84 && x!==98)) plant(x,z,1,height)
+    }
   for (let x = -103; x < 22; x += 7)
     for (let z of [118, 64]) plant(x, z, 0, 4 + rnd() * 5)
   // Shade the perimeter of the athletic district and the pool deck.
@@ -937,7 +941,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
-  trees.push(...terraceTrees)
+  trees.push(...campusTrees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -991,7 +995,7 @@ function landscape(scene, data, ground, g, grid, steps) {
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
         if(k===4)list.forEach(([x,z],i)=>{
-          if(!terraceTrees.some(([u,v])=>u===x&&v===z))return
+          if(!campusTrees.some(([u,v])=>u===x&&v===z))return
           if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
           inst.setColorAt(i,species.setRGB(2.7,3.5,4.8))
         })

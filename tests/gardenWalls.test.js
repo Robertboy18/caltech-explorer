@@ -21,3 +21,9 @@ test('both ends of both Beckman stairs have capped concrete returns',()=>{
     }
   }
 })
+
+test('Dabney north screens frame an unobstructed stair and landing',()=>{
+  for(const x of [-16,-6])expect(gardenBarrier(x,9.07,0,.22)).toBe(true)
+  for(const x of [-18.22,-3.48])expect(gardenBarrier(x,13,0,.22)).toBe(true)
+  for(let z=7;z<17;z+=.2)expect(gardenBarrier(-10.125,z,0,.55)).toBe(false)
+})

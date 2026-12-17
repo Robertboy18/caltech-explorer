@@ -1,3 +1,5 @@
+import { terraceBeds } from './keckEngineering'
+import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
 import { followOrbit } from './bike'
 import { broadWalk } from './broadStairs'
@@ -38,6 +40,8 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('events'),
 ])
 broadSite(data)
+terraceBeds(data)
+instituteBeds(data)
 data.paths = alignPaths(data.paths)
 terrain.relief = relief
 const canvas = $('#world')

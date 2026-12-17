@@ -1,3 +1,4 @@
+import { trunkBarrier } from './campusTrees'
 import { engineeringBarrier } from './keckEngineering'
 import { gardenBarrier } from './gardenWalls'
 import { yardBarrier } from './northHolliston'
@@ -70,6 +71,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     courtObstruction(x,z,height,bike ? .52 : .22) ||
     (height < 3.3 && porticoPost(x,z,bike ? .52 : .22)) ||
     (y === undefined && stairBarrier(x,z)) ||
+    trunkBarrier(x,z,height,bike ? .55 : .23) ||
     engineeringBarrier(x,z,height,bike ? .55 : .23) ||
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
     (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||

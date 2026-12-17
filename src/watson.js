@@ -15,9 +15,9 @@ export const watsonTrees = [
   [92.35, -155.6],
 ]
 const seats = [
-  [77.5, -165.2],
-  [80.1, -161.9],
-  [82.5, -158.3],
+  [77.68, -165.95],
+  [80.62, -162.94],
+  [83.56, -159.93],
 ]
 export function openWatson(o) {
   if (o.p.length !== 32) return
@@ -296,8 +296,8 @@ function lobby(b, ground, y) {
     if (door) panel(door, 3.25, 0, 2 * halfDoor, 0.7, 0.08, '#315565')
   }
   for (const [a, c, w, d] of [
-    [65, -143, 5.55, 9],
-    [71, -141.4, 6.7, 3.5],
+    [62.88, -143.12, 1.54, 7.2],
+    [67.75, -138.72, 7.3, .82],
   ]) {
     grasses(b, ground, a, c, w, d, Math.round(w * d * 7))
   }

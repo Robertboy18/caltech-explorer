@@ -76,8 +76,13 @@ function column(b, x, y, z, h, ornate) {
 }
 
 function windowBay(b, x, y, z, direction = -1, h = 1.64) {
+  southWindow((u,v,w,H,d,D,color)=>b.box(u,v,z+direction*d,w,H,D,color),x,y,h)
+}
+
+// The same two-by-four casement on the portals, courtyard returns and wings.
+export function southWindow(box, u, v, h = 1.64) {
   const panel = (dx, dy, w, height, d, color) =>
-    b.box(x + dx, y + dy, z + direction * d, w, height, .07, color)
+    box(u+dx, v+dy, w, height, d, .07, color)
   panel(0, 0, 1.08, h + .22, .04, limestone)
   panel(0, 0, .83, h, .085, iron)
   panel(0, 0, .71, h - .12, .13, '#374955')
@@ -244,10 +249,9 @@ export function southFront(b, o, x, z, X, Z) {
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
           panel(u, 1.35, .32, .06, 3.2, wood)
         } else {
-          panel(u, v, .1, 1.28, 1.97, limestone)
-          panel(u, v, .19, 1.04, 1.74, '#415c6b')
-          panel(u, v, .28, .04, 1.74, iron)
-          panel(u, v, .28, 1.04, .05, iron)
+          southWindow((U,V,w,H,d,D,color)=>
+            b.box(x+U*Math.cos(a)+(d+.07)*Math.sin(a),o.base+V,
+              z-U*Math.sin(a)+(d+.07)*Math.cos(a),w,H,D,color,a),u,v)
         }
       }
     }

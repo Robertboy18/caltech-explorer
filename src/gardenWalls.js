@@ -21,6 +21,9 @@ export function gardenBarrier(x,z,h,pad){
   if(z< -4 || z>58 || x< -110 || x>29)return false
   if(x>25.2-pad && x<27.1+pad && z>46.5-pad && z<56.57+pad && h<4.7)return true
   if(h>2.14)return false
+  if(h<1.8 && x>-18.42-pad && x<-3.27+pad && z>8.85-pad && z<17.1 &&
+    (Math.abs(z-9.07)<.22+pad && Math.abs(x+10.85)>1.96-pad ||
+     Math.abs(x+18.22)<.2+pad || Math.abs(x+3.48)<.2+pad))return true
   return (x< -80?storage:garden).some(([a,b,c,d,type])=>{
     if(x<=a-.18-pad || x>=c+.18+pad)return false
     if(type==='gate' && a!==c){
@@ -90,6 +93,20 @@ export function chemStorage(b,o,g){
 
 export function dabneyGarden(b,g){
   enclosure(b,g,garden)
+  // North forecourt returns and pierced screens flank the mapped stair.
+  const deck=g(-10.85,17.09)+.51
+  for(const [outer,end] of [[-18.22,-12.81],[-3.48,-8.89]]){
+    const x=(outer+end)/2, w=Math.abs(end-outer)
+    b.box(outer,deck+.37,13.08,.36,1.5,8.02,cream)
+    b.box(outer,deck+1.15,13.08,.45,.1,8.13,stone)
+    b.box(x,deck-.14,9.07,w,.91,.4,stone)
+    b.box(x,deck+1.13,9.07,w,.13,.49,stone)
+    for(const u of [outer,x,end])b.box(u,deck+.55,9.07,.38,1.21,.43,stone)
+    const n=Math.round(w/.44)
+    for(let i=0;i<n;i++)for(const s of [-1,1])
+      b.box(x-w/2+(i+.5)*w/n,deck+.69,9.07+s*.025,
+        Math.hypot(w/n,.8),.062,.085,'#604f43',0,s*Math.atan2(.8,w/n))
+  }
   hedge(b,g,-2,-.62,26,0,.76)
   hedge(b,(x,z)=>g(25.3,z)+1.42,25.3,6,0,30,1.08)
   b.box(-1.4,g(-1.4,.3)+1.48,.15,1.1,.39,.09,iron)

@@ -12,17 +12,18 @@ const sides = [-1, 1]
 // estimated from the courtyard photographs, relative to the entrance grade.
 export function historicFront(b, o, x, z, X, Z, ground) {
   const gates = o.code === '031'
-  if (
-    !(gates
-      ? x > -48 && X > -48 && Z < z
-      : o.code === '040' && x < -18 && Z > z)
-  )
-    return false
+  // Leave the low exterior east wing to dabneyGarden.
+  if (gates) {
+    if (x <= -48 || X <= -48 || Z >= z) return false
+  } else if (o.code !== '040' || (x > 18 && X > 18)) return false
+  const north = !gates && z < 18 && Z < 18
+  const south = !gates && z > 56 && Z > 56
+  const courtyard = !gates && !north && !south && x > -18
   const t = Math.atan2(z - Z, X - x),
     len = Math.hypot(X - x, Z - z)
   const cx = (x + X) / 2,
     cz = (z + Z) / 2,
-    y = ground(cx, cz)
+    y = south ? 1.12 : ground(cx, cz)
   const { box, pt } = facade(b, cx, y, cz, t)
   const top = o.base + o.h - y
   box(
@@ -87,21 +88,40 @@ export function historicFront(b, o, x, z, X, Z, ground) {
   function tread(u, v, r, w, d, c) {
     b.tread(...pt(u, v - 1, r), w, 2, d, c, t)
   }
+  if (north) {
+    // Plain stucco end, tiled accents and a deep stepped stone surround.
+    box(0,.46,.045,len,1.46,.1,shadow)
+    tread(0,.51,4, len,8.03,'#ba8064')
+    for(let i=0;i<3;i++) tread(0,.38-.14*i,8.21+.38*i,3.9,.39,'#98573e')
+    for(const s of sides){
+      box(s*1.16,2.55,.16,.34,4.15,.36,stone)
+      box(s*1.01,2.43,.28,.1,3.91,.18,shadow)
+      box(s*.47,1.94,.19,.94,2.85,.18,'#3e2923')
+      windowBay(s*.47,2.03,.73,2.18,2,5,'#48312a',.31)
+      box(s*.1,1.93,.41,.04,.42,.07,'#c19d60')
+      box(s*1.7,2.89,.18,.17,.39,.29,iron)
+      box(s*1.7,2.9,.25,.11,.24,.2,'#eac795')
+      for(let i=0;i<5;i++)for(let j=0;j<14;j++)
+        box(s*(1.92+i*.64),1.52+j*.37,.018,.085,.085,.05,(i+j)%3?shadow:'#485c60')
+    }
+    windowBay(0,3.83,1.85,.8,4,2,'#48312a',.22)
+    box(0,4.38,.16,2.4,.2,.4,shadow)
+    box(0,4.59,.22,2.84,.21,.55,stone)
+    return true
+  }
   if (!gates) {
     const teal = '#295858'
     box(0, 7.32, 0.085, len - 0.8, 0.52, 0.19, stone)
     for (const v of [7.03, 7.63]) box(0, v, 0.14, len - 0.74, 0.1, 0.32, shadow)
     box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
     for (const s of sides) {
-      for (const [offset, w] of [
-        [4, 0.94],
-        [8, 3.45],
-        [13, 3.45],
-        [17, 1.44],
-      ]) {
+      const bays = courtyard
+        ? (len<25 ? [[3.7,1.02],[7.45,3.45]] : [[4,.94],[7.9,3.45],[12.1,2.56]])
+        : [[4,.94],[8,3.45],[13,3.45],[17,1.44]]
+      for (const [offset, w] of bays) {
         windowBay(s * offset, 8.44, w * 0.83, 1.48, w > 2 ? 6 : 3, 4, teal)
         windowBay(s * offset, 5.58, w, 2.15, w > 2 ? 9 : 3, 5, teal)
-        if (offset > 4)
+        if (offset > 4 && !(south && s===1 && offset===8))
           windowBay(s * offset, 2.41, w, 2.22, w > 2 ? 9 : 3, 5, teal)
       }
       for (let i = 0; i < 16; i++) {
@@ -120,6 +140,7 @@ export function historicFront(b, o, x, z, X, Z, ground) {
       box(s * 1.74, 3, 0.56, 0.23, 0.52, 0.25, iron)
       box(s * 1.74, 3, 0.58, 0.16, 0.34, 0.28, '#ecd2a0')
       box(s * 1.74, 3.28, 0.5, 0.33, 0.08, 0.34, iron)
+      if (south) continue // Existing arcade landing and east stair.
       box(s * 2.57, 0.43, 1.33, 0.58, 1.32, 2.66, stone)
       for (const r of [0.94, 2.36])
         b.cyl(...pt(s * 1.2, 1.47 - r * 0.29, r), 0.026, 0.86, iron)
@@ -128,11 +149,13 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
     windowBay(0, 5.55, 1.91, 2.1, 6, 5, shadow, 0.3)
     windowBay(0, 8.44, 2.12, 1.48, 6, 4, teal)
-    box(0, 1.93, 0.31, 1.97, 2.42, 0.14, '#31231d')
+    // The arcade floor is already level with the threshold.
+    const drop = south ? .72 : 0
+    box(0, 1.93-drop/2, 0.31, 1.97, 2.42+drop, 0.14, '#31231d')
     for (const s of sides) {
       windowBay(s * 0.45, 2.22, 0.66, 1.41, 3, 4, '#48312a', 0.42)
-      box(s * 0.45, 1.12, 0.41, 0.68, 0.43, 0.09, '#513328')
-      box(s * 0.098, 1.71, 0.53, 0.039, 0.36, 0.05, '#c39d58')
+      box(s * 0.45, 1.12-drop/2, 0.41, 0.68, 0.43+drop, 0.09, '#513328')
+      box(s * 0.098, 1.71-drop*.6, 0.53, 0.039, 0.36, 0.05, '#c39d58')
     }
     arc(0, 3.14, 0.96, 0.59, 0.32, 0.13, shadow, iron)
     box(0, 3.88, 0.37, 2.53, 0.43, 0.38, stone)
@@ -148,6 +171,7 @@ export function historicFront(b, o, x, z, X, Z, ground) {
         0.17,
         stone,
       )
+    if(south) return true
     tread(0, 0.73, 0.64, 4.57, 1.3, '#954e37')
     for (let j = 0; j < 4; j++)
       tread(0, 0.73 - (j + 1) * 0.16, 1.46 + j * 0.36, 4.57, 0.365, '#ad5e40')

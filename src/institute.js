@@ -1,6 +1,15 @@
 import * as T from 'three'
 import { arch } from './labCourt'
 
+// Set the north beds and their shared paving edges back from the double doors.
+export function instituteBeds(data){
+  for(const [, ...rings] of data.surfaces)for(const ring of rings)for(const p of ring){
+    const [x,z]=p
+    if((x===-147.65&&z===-201.14)||(x===-147.71&&z===-203.7))p[0]=-149.8
+    if((x===-114.62&&z===-201.18)||(x===-114.67&&z===-207.97))p[0]=-112.55
+  }
+}
+
 export function fountain(scene,b){
  const x=-80.45,y=3.95,z=-166.3
  const canvas=document.createElement('canvas')

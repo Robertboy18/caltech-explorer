@@ -1,3 +1,4 @@
+import { oliveTrees, planterTree } from './campusTrees'
 import { courtStairs } from './hallSteps'
 import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
@@ -113,6 +114,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false) {
+    if(x>-3.4 && x<.75 && z>28.8 && z<34.8)return
+    if(Math.hypot(x-planterTree[0],z-planterTree[1])<1.15)return
+    if(z>-208.4 && z<-200 && (Math.abs(x+148.045)<2.15 || Math.abs(x+114.345)<2.15))return
     if(x>61&&x<71.5&&z>-121.2&&z<-111.9)return
     if(x>66.15&&x<71.23&&z>-6.4&&z<2)return
     if(x>127.45 && x<135.5 && z> -34 && z< -16)return
@@ -167,6 +171,15 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
     ctx.fillStyle = '#2a260f4a'
     ctx.fill()
+  }
+  for(let i=0;i<5;i++)for(const z of [6.9,8])
+    add(-17.5+i*.96,z,.75+.14*Math.sin(i*7+z),true)
+  // Stagger low shrubs through the grove between the two Olive Walk paths.
+  for(let i=0;i<24;i++)for(let j=0;j<9;j++){
+    const x=59.5+i*1.88+.45*Math.sin(i+7*j), z=83.3+j*1.7+.48*Math.cos(j+3*i)
+    if(x>99 && z<85 || x<74 && z>92+(x-59)*.28)continue
+    if(oliveTrees.some(([u,v])=>Math.hypot(x-u,z-v)<1.35))continue
+    add(x,z,.54+.18*Math.sin(i*3+j*8))
   }
   for(const z of [66,70,77,81,85,95,100,104,112,116]){
     const x=-242.6-.0016*(z-90)**2

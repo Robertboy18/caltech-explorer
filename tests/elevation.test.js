@@ -235,7 +235,7 @@ test('Watson opens to the terrace while walls, basin and seating stay solid', ()
   for (const bike of [false, true]) {
     const blocked = (x, z) => !!obstruction(at, wet, walk, x, z, undefined, bike)
     expect(blocked(89.5, -165.1)).toBe(true)
-    expect(blocked(79.8, -161.4)).toBe(true)
+    expect(blocked(80.62, -162.94)).toBe(true)
     expect(blocked(86, -156)).toBe(false)
     expect(blocked(194.25, 39.05)).toBe(true)
     expect(blocked(200, 39.05)).toBe(false)

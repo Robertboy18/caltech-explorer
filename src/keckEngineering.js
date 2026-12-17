@@ -1,7 +1,30 @@
 import { hedge, lamp } from './walkDetails'
 
-// Photo estimates in metres. Use the same clipped corners for feet and wheels.
-export const terraceTrees = [[65.7,-117.3,4,14],[64.6,-115.9,4,12]]
+import { terraceTrees } from './campusTrees'
+
+// Replace the three survey islands and the corresponding holes in the path
+// with a continuous bed, leaving the east approach to the steps paved.
+export function terraceBeds(data){
+  const bed = [
+    [67.53,-123.65],[63.21,-127.73],[61.7,-128.01],[54,-120.07],
+    [52.29,-117.8],[52.01,-116.68],[52.32,-115.27],[53.06,-114.37],
+    [55.62,-112.42],[57.6,-111.65],[60,-111.05],[63,-110.5],
+    [65,-109.72],[67.2,-109.4],[68.7,-109.7],[70.5,-110.85],
+    [71.22,-111.9],[71.22,-114.5],[70.86,-115.12],[69,-115.12],
+    [69,-118.08],[70.86,-118.08],[71.2,-118.55],[71.18,-120.91],[70.2,-121.77]
+  ]
+  for(const surface of data.surfaces){
+    if(!['Path','Planting beds'].includes(surface[0]))continue
+    for(let i=surface.length-1;i>0;i--){
+      const ring=surface[i]
+      if(ring.length===15 && ring.some(([x,z])=>x===67.53&&z===-123.65))surface[i]=bed
+      if((ring.length===9 && ring.some(([x,z])=>x===63.13&&z===-108.76)) ||
+         (ring.length===10 && ring.some(([x,z])=>x===70.42&&z===-115.7)))surface.splice(i,1)
+    }
+  }
+  data.surfaces=data.surfaces.filter(s=>s.length>1)
+}
+
 const tiers = Array.from({length:4},(_,i)=>({
   a:4.7-.58*i,d:4.4-.5*i,k:1.55-.17*i,y:.76+.155*i
 }))
@@ -15,8 +38,7 @@ export function terraceHeight(x,z){
 }
 
 export function engineeringBarrier(x,z,height,pad){
-  if(z < -123 || z > -64 || x < 31 || x > 73)return false
-  if(z < -110)return height<4 && terraceTrees.some(([u,v])=>Math.hypot(x-u,z-v)<.4+pad)
+  if(z < -110 || z > -64 || x < 31 || x > 73)return false
   return (height<1.55 && Math.abs(x-33.43)<.78+pad && Math.abs(z+68.5)<1.4+pad) ||
     (height<1.25 && Math.abs(x-37.5)<.5+pad && Math.abs(z+71.7)<1.22+pad)
 }

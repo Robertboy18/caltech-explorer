@@ -355,7 +355,8 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(355.5,-21.7,4.1,3.6)
   c.fillRect(359.5,-22.9,4.1,4.8)
   c.fillRect(359.7,-37.35,3.8,14.95)
-  c.fillRect(69.4,-118.05,3.4,2.9)
+  c.fillRect(-12.95,7.5,4.2,1.7) // North Dabney stair
+  c.fillRect(-3.35,29.1,3.75,5.4) // Alumni Garden entrance landing
   c.fillRect(50.04,-112,2.31,5)
   c.fillRect(66.565,1.45,4.24,.45)
   c.fillRect(39,-98.96,2.45,1.71)
@@ -419,11 +420,10 @@ export function surfaces(c, data, atlas = false) {
     c.lineWidth = .08
     c.stroke()
   }
-  // Asphalt apron and the Keck service lane.
-  c.fillStyle = "#84817c"
+  // Continuous concrete north of Beckman Institute.
+  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-134,-220.6,15.1,12.7)
   c.fillRect(-128.6,-228.8,9.7,10)
-  c.fillStyle=atlas?'#fff9e9':colors.Path
   c.fillRect(-138,-222,4.1,10)
   // Keep the planting strip in front of the sign clear of paving.
   c.fillStyle=colors['Planting beds']
