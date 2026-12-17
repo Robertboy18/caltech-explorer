@@ -319,6 +319,10 @@ export function borders(b, ground, data) {
 }
 
 function entrance(x,z) {
+  // Young clinic driveway landing, ramp and the return to the side door.
+  if (x>23.9 && x<27.8 && z>241 && z<245) return true
+  if (z>240 && z<271 && Math.abs(x-35.57-.087*(z-241))<1.52) return true
+  if (x>34 && x<40.8 && z>267 && z<271.5) return true
   if(x>-231 && x<-219 && Math.abs(z-182.18)<2.08)return true
   if(x>-166 && x<-129 && z>-249 && z<-222) return true
   if(x>274 && x<284 && Math.abs(z-63.2)<1.6) return true

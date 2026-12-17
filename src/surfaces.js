@@ -50,6 +50,11 @@ export function surfaces(c, data, atlas = false) {
     c.stroke()
   }
   c.fillStyle=atlas?'#fff9e9':colors.Path
+  // Young clinic. Extend the path around the corner to both thresholds.
+  c.beginPath()
+  for (const [x,z] of [[34.8,267.45],[39.9,267.02],[40.16,269.65],[35.4,271.48]]) c.lineTo(x,z)
+  c.closePath()
+  c.fill()
   c.fillRect(-68.65,226.29,16.24,4.83)
   // Communications house. Center the walk on the green door and carry the
   // concrete through the narrow verge to meet the adjacent driveway.

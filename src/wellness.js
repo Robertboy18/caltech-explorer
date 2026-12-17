@@ -8,6 +8,17 @@ const white = '#faf7ef',
   glass = '#364c50',
   iron = '#292c32',
   cream = '#e8d6bd'
+// Follow the planting bed outside the asphalt, leaving the fork open.
+const lotEdge = [
+  [68.5, 239],
+  [80, 267],
+  [77, 270],
+  [64, 274.7],
+  [62, 272],
+  [51.8, 244.1],
+  [57.2, 242.2],
+]
+const lotBanks = lotEdge.slice(1).map(([x, z], i) => [...lotEdge[i], x, z, 5.1])
 export const ardenTrees = [
   [18, 212, 3, 9],
   [34, 213, 0, 10],
@@ -24,9 +35,17 @@ export const ardenTrees = [
   [23, 214, 0, 10],
   [38, 214, 3, 8],
   // Interlocking evergreen crowns above the dense lower screen.
-  ...Array.from({ length: 13 }, (_, i) => [
-    68.7 + .94 * i, 239.5 + 2.27 * i, i % 3 ? 0 : 3, 5.25 + .65 * Math.sin(i * 4),
-  ]),
+  ...lotBanks.flatMap(([a, c, u, v]) => {
+    const n = Math.ceil(Math.hypot(u - a, v - c) / 2.4)
+    return Array.from({ length: n }, (_, i) => [
+      a + ((u - a) * i) / n,
+      c + ((v - c) * i) / n,
+      i % 3 ? 0 : 3,
+      5.35 + 0.7 * Math.sin(i * 4 + a),
+    ])
+  }),
+  [41, 251, 3, 8.4],
+  [42, 261, 0, 8],
   [77, 260, 3, 8],
   [78, 241, 0, 6],
   [84, 254, 0, 6],
@@ -40,11 +59,11 @@ const banks = [
   [18, 237.7, 37, 234.4, 2.3],
   [37, 234.4, 50, 232.6, 2.3],
   [50, 232.6, 76, 227.2, 2.3],
-  [68.5, 239, 80, 267, 5.1],
+  ...lotBanks,
 ]
 const rails = [34.44, 36.7]
 export function ardenBarrier(x, z, h, pad) {
-  if (x < 10 || x > 87 || z < 208 || z > 270) return false
+  if (x < 10 || x > 87 || z < 208 || z > 278) return false
   if (
     h < 2.6 &&
     Math.abs(z - 210.42) < 0.14 + pad &&
@@ -56,6 +75,12 @@ export function ardenBarrier(x, z, h, pad) {
     z > 241 &&
     z < 250 &&
     rails.some((u) => Math.abs(x - u - 0.09 * (z - 241)) < pad + 0.05)
+  )
+    return true
+  if (
+    h < 1 &&
+    Math.abs(x - 39.63) < 0.33 + pad &&
+    Math.abs(z - 267.4) < 0.91 + pad
   )
     return true
   return (
@@ -87,7 +112,7 @@ function screens(b, g) {
         y = g(x, z)
       for (let k = 0; k < 4; k++) {
         const t = i * 2.7 + k * 1.57,
-          h = H * (H > 4 ? .69 : 1) * (0.87 + 0.12 * Math.sin(t * 2.3)),
+          h = H * (H > 4 ? 0.69 : 1) * (0.87 + 0.12 * Math.sin(t * 2.3)),
           r = H * 0.27
         b.shape(
           crown,
@@ -102,7 +127,7 @@ function screens(b, g) {
           0.08,
         )
       }
-      if (H > 4)
+      if (H > 4 && a === lotEdge[0][0])
         b.shape(
           crown,
           x + 2,
@@ -141,7 +166,11 @@ export function youngClinic(b, o, g) {
   const width = Math.hypot(ex - wx, wz - ez)
   const depth = (rearX - wx) * Math.sin(angle) + (rearZ - wz) * Math.cos(angle)
   const { box: north, pt } = facade(
-    b, (ex + wx) / 2, o.base, (ez + wz) / 2, Math.PI + angle,
+    b,
+    (ex + wx) / 2,
+    o.base,
+    (ez + wz) / 2,
+    Math.PI + angle,
   )
   north(0, 1, -depth / 2, width, 4.44, depth, cream)
   north(0, 3.38, -depth / 2, width + 1.85, 0.34, depth + 1.8, white)
@@ -151,9 +180,24 @@ export function youngClinic(b, o, g) {
     for (const d of [0.3, 1.47])
       north(s * 1.16, 0.45, d, 0.04, 0.95, 0.04, iron)
     north(s * 1.16, 0.92, 0.88, 0.045, 0.045, 1.24, iron)
-    hedge(b, g, 25.8 + s * 1.6, 242.48 - s * 0.25, s * 3.65, -s * 0.57, 0.95)
-    const side = facade(b, ...pt(-s * width / 2, 0, 0), angle + s * Math.PI / 2).box
+    hedge(b, g, 25.8 + s * 2.04, 242.48 - s * 0.32, s * 3.21, -s * 0.5, 0.95)
+    const side = facade(
+      b,
+      ...pt((-s * width) / 2, 0, 0),
+      angle + (s * Math.PI) / 2,
+    ).box
     panes(side, -s * 13.55, 23.4, 20, 1.98, 1.91)
+    if (s === 1) {
+      // The last bay turns onto the landing at the right of the walk.
+      entry(side, -26.63)
+      panes(side, -26.63, 1.85, 3, 2.67, 0.57)
+      side(-26.63, -0.17, 1.22, 2.42, 0.33, 2.44, '#cfc8b9')
+      for (const u of [-26.6, -23, -18.3, -13.6, -8.9, -4.2]) {
+        side(u, 3.07, 0.28, 0.06, 0.08, 0.5, iron)
+        side(u, 2.99, 0.49, 0.21, 0.13, 0.18, iron)
+        side(u, 2.92, 0.49, 0.16, 0.025, 0.14, '#fff2cb')
+      }
+    }
   }
   const back = facade(b, 30.24, o.base, 277.4, 0.361).box
   back(0, 0.96, 0, 31.8, 4.52, 7.72, cream)
@@ -185,8 +229,12 @@ export function youngClinic(b, o, g) {
       panes(face, -10, 8, 7, 1.98, 1.91)
       panes(face, 0, 11, 10, 1.98, 1.91)
     } else {
-      panes(face, -11.25, 5.5, 5, 1.98, 1.91)
-      entry(face, -7)
+      panes(face, -13.15, 3.36, 4, 2.71, 0.54)
+      face(-9.9, 1.14, 0.06, 1.24, 2.29, 0.13, white)
+      face(-9.9, 1.1, 0.14, 1.07, 2.18, 0.055, '#e2e2db')
+      face(-9.9, 1.67, 0.18, 0.34, 0.11, 0.025, iron)
+      face(-10.3, 1, 0.2, 0.055, 0.17, 0.09, iron)
+      face(-9.9, -0.12, 0.78, 2.15, 0.27, 1.58, '#cfc8b9')
     }
   }
   for (const x of rails) {
@@ -211,7 +259,29 @@ export function youngClinic(b, o, g) {
       )
     }
   }
-  hedge(b, g, 38.2, 242, 1.55, 19, 1.05)
+  // Planting tight to the windows stops before the side landing.
+  for (const z of [248, 253, 257.5, 262, 265.5]) {
+    const x = 31.11 + .157 * (z - 243.32) + .65
+    hedge(b, g, x, z, .12, .76, z > 260 ? .93 : .66)
+  }
+  // Slatted bench beside the landing, facing the side entrance.
+  const bench = facade(
+    b,
+    39.63,
+    g(39.63, 267.4),
+    267.4,
+    -Math.PI / 2 + 0.087,
+  ).box
+  for (const u of [-0.68, 0.68]) {
+    bench(u, 0.43, -0.24, 0.08, 0.86, 0.08, '#553830')
+    bench(u, 0.22, 0.23, 0.08, 0.44, 0.08, '#553830')
+    bench(u, 0.61, 0, 0.075, 0.07, 0.6, '#714335')
+  }
+  for (let i = 0; i < 5; i++)
+    bench(0, 0.44, i * 0.11 - 0.22, 1.8, 0.06, 0.093, '#955e42')
+  for (const y of [0.62, 0.76, 0.9])
+    bench(0, y, -0.26, 1.8, 0.105, 0.06, '#774331')
+  hedge(b, g, 38.2, 242, 1.95, 23, 1.05)
   screens(b, g)
 }
 

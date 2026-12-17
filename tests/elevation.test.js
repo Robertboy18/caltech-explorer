@@ -415,3 +415,12 @@ test('Young and Wellness North have separate low roofs and open Arden approaches
   for (let x=26;x<79;x++) expect(blocked(x,240.5-(x-26)*.18)).toBe(false)
   for (let z=242;z<269;z++) expect(blocked(35.57+.09*(z-241),z)).toBe(false)
 })
+
+test('Young lot screen wraps the back and sides without closing the fork or door approaches', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  for (const [x,z] of [[70,272.5],[57,258],[75,255]]) expect(blocked(x,z)).toBe(true)
+  for (let z=237;z<268;z++) expect(blocked(62.8+.38*(z-240),z)).toBe(false)
+  // Keep the player centre outside the 0.82 m building clearance.
+  for (let x=36.25;x<=38;x+=.25) expect(blocked(x,269.2)).toBe(false)
+  for (let z=241;z<243.3;z+=.25) expect(blocked(25.8,z)).toBe(false)
+})
