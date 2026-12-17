@@ -400,3 +400,18 @@ test('Ginsburg connector blocks flight through the glass but clears the drive', 
     for(let z=178.5;z<188;z+=.5)
       expect(!!obstruction(at,wet,walk,x,z)).toBe(false)
 })
+
+test('Young and Wellness North have separate low roofs and open Arden approaches', () => {
+  const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
+  const young = buildings.find(b => b.code === '008')
+  const north = buildings.find(b => b.code === '308')
+  expect(young.name).toBe('Young Health Center')
+  expect(young.h).toBeLessThan(4)
+  expect(north.h).toBeLessThan(5)
+  expect(blocked(30,210.42)).toBe(true)
+  expect(blocked(24.15,210.42)).toBe(false)
+  expect(blocked(50,232.6)).toBe(true)
+  expect(blocked(74.25,253)).toBe(true)
+  for (let x=26;x<79;x++) expect(blocked(x,240.5-(x-26)*.18)).toBe(false)
+  for (let z=242;z<269;z++) expect(blocked(35.57+.09*(z-241),z)).toBe(false)
+})

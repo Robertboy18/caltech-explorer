@@ -1,3 +1,4 @@
+import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
 import { quantumLab } from './quantumLab'
@@ -253,6 +254,8 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if (o.code === '008') return youngClinic(b,o,ground)
+  if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') {
     eastFront(b,o)
     return equipment(b,o)
@@ -966,7 +969,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
-  trees.push(...campusTrees,...spaldingTrees,...labTrees)
+  trees.push(...campusTrees,...spaldingTrees,...labTrees,...ardenTrees)
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace

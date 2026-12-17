@@ -512,6 +512,7 @@ export function details(scene, b, ground, data, deck) {
     '#352b21',
     0.62,
   )
+  sign(80,234.9,.88,1.72,'Young Health Center',1.91,'#523a32','#ffefdd',.32)
   sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
   sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
   sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)

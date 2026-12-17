@@ -1,3 +1,4 @@
+import { ardenBarrier } from './wellness'
 import { downsObstacle } from './downs'
 import { cahillBarrier } from './covered'
 import { trunkBarrier } from './campusTrees'
@@ -40,6 +41,7 @@ import { tennisBarrier } from './tennis'
 export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
   const height = y === undefined ? 0 : y - ground(x, z)
   return (
+    ardenBarrier(x,z,height,bike?.52:.22) ||
     downsObstacle(x,z,y,height,bike?.52:.22) ||
     inFlightBridge(x,z,y) ||
     spaldingBarrier(x,z,height,bike?.52:.22) ||

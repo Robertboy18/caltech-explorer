@@ -67,7 +67,7 @@ const rows = {
     [-305, 68, 7, 'W'],
     [-286, 68, 7, 'E'],
   ],
-  'Student Health Center Lot': [[58, 244, 10, 'W'], [18.94, 257, 6, 'W', .064, 2.35]],
+  'Student Health Center Lot': [[58.15, 246, 9, 'W', .37, 2.35], [18.94, 257, 6, 'W', .064, 2.35]],
   IMSS: [[22.5,-418,6,'E']],
   'Fire Station Lot': [[244.5,-375.3,5,'S']],
   AWS: [[237.1,-350,4,'W']],
@@ -216,6 +216,20 @@ export function serviceYard(surfaces) {
 // Share exact outlines and island cutouts with the street curb mask.
 export function fillLots(c, color, surfaces) {
   c.fillStyle = color
+  // Facilities driveway polygons stop at the sidewalk. Carry each apron to Arden.
+  for (const [kind, ring] of surfaces) {
+    if (kind !== 'Driveway') continue
+    const [x,z] = ring[0]
+    if (x === 14 && z === 279.37)
+      pave([...ring.slice(0,32), [87,231.3], [85,225.7], ...ring.slice(32)])
+    if (x === 73.46 && z === 216.63) pave([...ring, [84,216], [83,213]])
+  }
+  function pave(ring) {
+    c.beginPath()
+    for (const [x,z] of ring) c.lineTo(x,z)
+    c.closePath()
+    c.fill()
+  }
   c.beginPath()
   for (const [x,z] of serviceYard(surfaces)) c.lineTo(x,z)
   c.closePath()

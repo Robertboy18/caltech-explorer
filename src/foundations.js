@@ -50,6 +50,15 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if (o.code === '008') {
+    o.name = 'Young Health Center'
+    o.h = 3.55
+    o.base = ground(26,244) + .22
+  }
+  if (o.code === '308') {
+    o.name = 'Student Wellness North'
+    o.h = 4.35
+  }
   // Align the visible roof edges despite the slope between the labs.
   // Downs has a 7 cm cap above its roof and Synchrotron a 45.2 cm parapet.
   const downsHeight = 18.4
