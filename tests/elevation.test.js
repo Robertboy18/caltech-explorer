@@ -370,9 +370,24 @@ test('Cahill entrance, rails and Wilson corner leave clear pedestrian routes', (
     if(x<=-54)expect(walk(x,228.7)).toBeCloseTo(-1.92,1)
   }
   for(let z=228.7;z<230.15;z+=.2)expect(blocked(-65.1,z)).toBe(false)
-  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-54.75,223],[-232.55,230],[-219.55,219],[-202,218.43]])
+  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-54.75,223],[-232.55,230],[-219.55,219]])
     expect(blocked(x,z),[x,z].join(',')).toBe(true)
   for(const [x,z] of [[-85,215],[-221,221],[-234.79,231]])expect(blocked(x,z)).toBe(false)
+})
+
+test('Synchrotron parapet aligns with the Downs roof cap', () => {
+  const roof = code => {
+    const {base,h} = buildings.find(b => b.code === code)
+    return base + h
+  }
+  expect(roof('049') + .452).toBeCloseTo(roof('047') + .07, 4)
+})
+
+test('Spalding wall borders the sidewalk along its entire length', () => {
+  for (let x = -219; x <= -161; x++) {
+    expect(!!obstruction(at,wet,walk,x,216.2)).toBe(true)
+    expect(!!obstruction(at,wet,walk,x,215.6)).toBe(false)
+  }
 })
 
 test('Ginsburg connector blocks flight through the glass but clears the drive', () => {

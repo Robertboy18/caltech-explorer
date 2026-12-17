@@ -9,7 +9,6 @@ import { bounds } from './geo'
 export function placeBuilding(o, ground) {
   // Estimated roof and enclosure heights from the service drive doorways.
   // Two window bands and the tall screened level beneath the Braun eaves.
-  if(o.code==='047')o.h=18.4
   if(o.code==='030A')o.h=3.45
   if(o.code==='096R')o.h=4.63
   if(o.code==='127'){
@@ -51,6 +50,14 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  // Align the visible roof edges despite the slope between the labs.
+  // Downs has a 7 cm cap above its roof and Synchrotron a 45.2 cm parapet.
+  const downsHeight = 18.4
+  if (o.code === '047') o.h = downsHeight
+  if (o.code === '049') {
+    const downsBase = ground(78.82, 167.935) // centre of the 047 bounds
+    o.h = downsBase + downsHeight + .07 - o.base - .452
+  }
   if(o.code==='127' && o.house)o.base=ground(-84,-247)+.62
   if(o.code==='078')o.base=ground(56.38,-71.31)
   if(o.code==='044')o.base=ground(57.11,75.85)
