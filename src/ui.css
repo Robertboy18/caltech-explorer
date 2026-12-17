@@ -1125,3 +1125,19 @@ dialog .welcome {
   .sky-presets { gap: 5px; }
   .sky-presets button { font-size: 12px; }
 }
+
+#hud #roomType {display:none}
+.room-view #hud #roomType {
+  display:flex; top:calc(var(--edge) + 60px);left:50%; transform:translateX(-50%);
+  font-size:13px;white-space:nowrap;padding:6px 13px;border-radius:16px;
+}
+.room-view #hud #exitGym {max-width:40vw;white-space:normal;font-size:14px;padding:10px 15px}
+#hud #interact {max-width:min(90vw,520px);white-space:normal}
+#roomSearch {width:100%;padding:12px;border-radius:10px;border:1px solid #8098a2;background:#142a3a;color:white;font:inherit}
+#roomResults {max-height:50dvh;overflow:auto;margin-top:12px}
+#roomResults button {text-align:left;white-space:normal}
+#card .enterRoom {color:#ffcc8d;padding:8px 12px;border-radius:10px}
+@media(max-width:950px) {
+  .room-view #hud #exitGym {top:76px;max-width:92vw;width:max-content}
+  .room-view #hud #roomType {top:144px}
+}

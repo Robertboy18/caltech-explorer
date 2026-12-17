@@ -32,7 +32,8 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | Space / C | Climb / descend in flight |
 | M / L | Search the map / toggle labels |
 | P | Toggle photo view. Scroll to zoom. Press Esc or tap to return. |
-| E | Enter Braun Gym or start the activity nearby |
+| E | Enter a nearby building or start an activity |
+| I | Browse building interiors |
 | H / Esc | Controls / menu or end game |
 
 [Ride the bridge](https://robertboy18.github.io/caltech-simulator/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
@@ -40,6 +41,10 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 
 Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.
+
+**Explore inside.** In Walk mode, approach a building and press E when prompted, or choose Enter building on its map card. Press I or open Settings → Building interiors to search by name, number or room type. Walk with WASD or the joystick and drag to look around. Walk back through the marked exit, press Esc or tap Exit to leave. For unnamed structures, the list uses a simulator #ID. Browsing a room without a mapped stop returns you to your previous walking location.
+
+Try the [Fairchild reading room](https://robertboy18.github.io/caltech-simulator/#inside-043), [Beckman Auditorium](https://robertboy18.github.io/caltech-simulator/#inside-091) or [Browne Dining Hall](https://robertboy18.github.io/caltech-simulator/#inside-052). Each building has one representative space. Layouts, windows and furnishings are imagined, with [Caltech library photos](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) informing the reading room. In-game entry does not indicate real access.
 
 **Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.
 

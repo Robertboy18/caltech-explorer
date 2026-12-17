@@ -182,7 +182,8 @@ function help() {
         ['Bike or cart · orbit camera', 'Drag'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
-        ['Enter gym / play nearby game', 'E'],
+        ['Enter building / nearby activity', 'E'],
+        ['Browse interiors', 'I'],
         ['Talk to a student nearby', 'T'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
@@ -200,13 +201,14 @@ function help() {
 function settings() {
   modal(
     'Caltech Explorer menu',
-    '<button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
+    '<button id="interiors">Building interiors · I</button><button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
       (labels ? 'On' : 'Off') +
       '</button><button id="quality">Quality · ' +
       (low ? 'Low' : 'High') +
       '</button><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
     'gear',
   )
+  $('#interiors').onclick = rooms.browse
   $('#home').onclick = home
   $('#names').onclick = () => {
     labels = !labels
@@ -298,6 +300,7 @@ const guide = tour(
   },
   customs.play,
   buildingAt,
+  place=>rooms.forPlace(place),
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
@@ -309,6 +312,13 @@ const rooms = places(p, replay, () => {
     fleet.enter(cart,p)
     document.querySelector('[data-mode="2"]').classList.remove('selected')
   }]
+}, data, item=>{
+  games.stop()
+  reset()
+  const exact=data.visits.findIndex(v=>item.visit?v===item.visit:item.code&&v.code===item.code&&v.name===item.name)
+  const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
+  if(i>=0)guide.go(i)
+  else setMode(0)
 })
 const games = gamesUI({
   rooms,
@@ -399,6 +409,11 @@ onkeydown = (e) => {
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
+  if (e.code === 'KeyI') {
+    e.preventDefault()
+    if(photo)photoMode(false)
+    rooms.browse()
+  }
   if (e.code === 'KeyE') rooms.interact()
   if (e.code === 'Escape' && rooms.inside) return rooms.leave()
   if (e.code === 'KeyM') mini()
@@ -499,7 +514,11 @@ function frame(now) {
     b = Math.cos(p.yaw)
   if (mode === 1)
     p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
-  if (rooms.inside) rooms.walk((a * f + b * s) * step, (-b * f + a * s) * step)
+  if (rooms.inside) {
+    // Shorter strides for navigating between furniture, even on diagonals.
+    const stride = rooms.inGym ? step : step * .61 / Math.max(1, Math.hypot(f, s))
+    rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
+  }
   else
     move(
       p,
@@ -630,6 +649,11 @@ function frame(now) {
 }
 function visitLink() {
   lastUpdate = -Infinity
+  if (location.hash.startsWith('#inside-')) {
+    const i = guide.lookup('#building-' + location.hash.slice(8))
+    const enter = i >= 0 && rooms.forPlace(data.visits[i])
+    if (enter) return enter()
+  }
   if (location.hash === '#housing' || location.hash === '#traditions') {
     reset()
     games.stop()

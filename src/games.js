@@ -257,9 +257,9 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
     intro(
       4,
       '<p>Release a free throw when the moving marker enters the orange zone. Make three of five shots to win.</p>',
-      rooms.inside ? 'Shoot five baskets' : 'Enter Braun Gym',
+      rooms.inGym ? 'Shoot five baskets' : 'Enter Braun Gym',
       () => {
-        if (!rooms.inside) guide.go(10)
+        if (!rooms.inGym) guide.go(10)
         court = rooms.enter()
         court.cam.position.set(0, 1.75, 6.52)
         court.cam.lookAt(0, 2.75, 0)

@@ -1,4 +1,5 @@
-import { $ } from './ui'
+import { catalog, nearby, interior } from './interiors'
+import { $, modal, dialog } from './ui'
 import { gym } from './exhibits'
 import { move } from './geo'
 
@@ -10,7 +11,69 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction) {
+export function places(p, replay, cartAction, data, visit) {
+  const list = catalog(data.buildings, data.visits)
+  let previousView, room, origin, lastX, lastZ, closest
+  function open(item) {
+    leave()
+    if (item.code === '003') return enter()
+    replay.stop()
+    origin = { yaw: p.yaw, pitch: p.pitch }
+    previousView = null
+    room = interior(item)
+    inside = true
+    here = { x: 0, z: room.start }
+    p.yaw = 0
+    p.pitch = -0.06
+    document.body.classList.add('indoors', 'room-view')
+    exit.textContent = '← Exit · ' + item.name
+    exit.title = item.name
+    $('#roomType').textContent = item.type + ' · Imagined interior'
+    show()
+  }
+  function browse() {
+    modal(
+      'Building interiors',
+      '<p>Explore imagined rooms. Search by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Fairchild or 43" aria-label="Search interiors"><div id="roomResults"></div>',
+    )
+    const input = $('#roomSearch'),
+      results = $('#roomResults')
+    const ordered = [...list].sort(
+      (a, b) =>
+        Number(!a.code) - Number(!b.code) ||
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
+    )
+    function render() {
+      results.replaceChildren()
+      const q = input.value.trim().toLowerCase()
+      for (const item of ordered) {
+        const code = item.code?.replace(/^0+/, '') || ''
+        if (
+          q.startsWith('#')
+            ? q !== '#' + item.id
+            : /^\d+[a-z]?$/.test(q)
+              ? code.toLowerCase() !== q.replace(/^0+/, '')
+              : !(item.name + ' ' + item.type).toLowerCase().includes(q)
+        )
+          continue
+        const el = document.createElement('button')
+        el.className = 'wide'
+        el.textContent =
+          (code ? code + ' · ' : '') + item.name + ' — ' + item.type
+        el.onclick = () => {
+          dialog.close()
+          visit(item)
+          open(item)
+        }
+        results.append(el)
+      }
+      if (!results.childElementCount) results.textContent = 'No matching rooms'
+      results.scrollTop = 0
+    }
+    input.oninput = render
+    render()
+    input.focus()
+  }
   let court,
     inside = false,
     action,
@@ -22,10 +85,21 @@ export function places(p, replay, cartAction) {
     if (!inside) return
     inside = false
     document.body.classList.remove('indoors')
+    if (room) {
+      room.dispose()
+      room = null
+      document.body.classList.remove('room-view')
+      Object.assign(p, origin)
+      exit.textContent = '← Exit Braun Gym'
+      exit.title = ''
+      show()
+      return
+    }
     Object.assign(p, { x: -180, z: 403.5, yaw: 1.01, pitch: 0 })
     show()
   }
   function enter() {
+    if (room) leave()
     if (inside) return court
     replay.stop()
     court ??= gym()
@@ -46,6 +120,10 @@ export function places(p, replay, cartAction) {
   button.onclick = () => action?.()
   function update(games, mode, moving) {
     if (games.running) return show()
+    if (room) {
+      if (here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
+      return show()
+    }
     if (inside) {
       if (here.z > 28.1 && Math.abs(here.x) < 1.7) return leave()
       if (here.z < 15.6) {
@@ -67,12 +145,34 @@ export function places(p, replay, cartAction) {
     const e = events.find(([x, z]) => distance(x, z) < 18)
     if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
       return show(e[3], () => games.open(e[2]))
+    if (p.x !== lastX || p.z !== lastZ) {
+      closest = nearby(list, p)
+      lastX = p.x
+      lastZ = p.z
+    }
+    if (closest) return show('Enter ' + closest.name, () => open(closest))
     show()
   }
   return {
+    browse,
+    forPlace(place) {
+      if (!place.code) return
+      const item =
+        list.find((r) => r.visit === place) ||
+        list.find((r) => r.code === place.code && r.name === place.name) ||
+        list.find((r) => r.code === place.code)
+      if (item)
+        return () => {
+          visit(item)
+          open(item)
+        }
+    },
     enter,
     leave,
     update,
+    get inGym() {
+      return inside && !room
+    },
     get inside() {
       return inside
     },
@@ -80,15 +180,28 @@ export function places(p, replay, cartAction) {
       action?.()
     },
     walk(dx, dz) {
+      if (room) return move(here, dx, dz, room.blocked)
       move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
     },
     draw(renderer, aspect) {
-      const { cam, scene, ball } = court
+      if (room) {
+        const key = [
+          here.x,
+          here.z,
+          p.pitch,
+          p.yaw,
+          renderer.domElement.width,
+          renderer.domElement.height,
+        ].join('/')
+        if (previousView === key) return
+        previousView = key
+      }
+      const { cam, scene, ball } = room || court
       cam.aspect = aspect
       cam.updateProjectionMatrix()
       cam.position.set(here.x, 1.76, here.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
-      ball.position.set(0.86, 0.143, 6)
+      if (ball) ball.position.set(0.86, 0.143, 6)
       renderer.render(scene, cam)
     },
   }

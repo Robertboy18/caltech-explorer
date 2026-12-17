@@ -13,6 +13,7 @@ export function tour(
   select,
   play,
   buildingAt,
+  roomFor,
 ) {
   let arrival
   const dest = new T.Vector3()
@@ -239,6 +240,14 @@ export function tour(
       $('#card').innerHTML = current
         ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
         : ''
+      const enter=current&&roomFor?.(current)
+      if(enter){
+        const button=document.createElement('button')
+        button.className='wide enterRoom'
+        button.textContent='Enter building →'
+        button.onclick=enter
+        $('#card article').append(button)
+      }
       if (replay) $('#drop-again').onclick = play
       if (related)
         $('#card a.visit').onclick = (e) => {
