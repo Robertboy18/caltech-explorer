@@ -62,7 +62,7 @@ import { hameetman } from './hameetman'
 import { bikes, studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
-import { glazing, reflects } from './glazing'
+import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
@@ -176,7 +176,7 @@ class Batch {
     if (isBulb(c)) {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
-    } else if ((pane===1 || pane===7 || pane===5) && g===cube) {
+    } else if (isWindow(pane) && g===cube) {
       const glow=windowGlow(x,y,z,Math.max(w,d),h)
       if(glow) this.lamps.push([this.count,n,glow])
     }
@@ -204,10 +204,10 @@ class Batch {
   cyl(x, y, z, r, h, c) {
     this.shape(round, x, y, z, r, h, r, c)
   }
-  quad(a, b, c, d, t, m = 1) {
+  quad(a, b, c, d, t, m = 1, room) {
     const pane=reflects(t)
-    if(pane===1 || pane===7 || (pane===5 && t!=='#243046')){
-      const glow=windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
+    if(isWindow(pane)){
+      const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
       if(glow) this.lamps.push([this.count,6,glow])
     }
     for (const p of [a, b, c, a, c, d])

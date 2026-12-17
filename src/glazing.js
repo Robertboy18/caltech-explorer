@@ -61,6 +61,10 @@ function skyline() {
   return map
 }
 const surface = new Set([
+  '#40505a', '#526070', '#405253', // Throop Memorial Garden labs
+  '#405155', // Bridge Annex
+  '#626565', // Beckman Institute
+  '#374955', // South Houses
   '#526357', '#405b65', // Schlinger behind the sunshades
   '#384447', // Beckman Labs and Baxter
   '#282d30', // Beckman Auditorium
@@ -128,6 +132,7 @@ finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
 finishes.set('#794837',6)
+export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function environment() {
@@ -160,11 +165,7 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- // Braun upper-storey bronze screens. Fade the fine diamonds at distance.
- if(pane>5.5&&pane<6.5){
-   vec2 lattice=vec2(wall.x+wall.y,wall.x-wall.y)*4.5;
-   outgoingLight*=mix(.88,.46+1.8*grout(lattice,.105),detail);
- }else if((pane>.5&&pane<1.5)||pane>4.5){
+ if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,worldN);
    vec2 id=floor(wall/vec2(1.73,3.86));
    vec3 variation=texture2D(grain,(id+.5)/512.).rgb;
@@ -192,7 +193,16 @@ export function glazing(shader) {
    if(pane>6.5){
      vec3 tint=vec3(.009,.021,.067)+insideRoom*.075;
      outgoingLight=tint*(1.-.91*lamps)+reflected*vec3(.056,.097,.19)*(.83+1.7*fresnel*fresnel)*(1.-.97*lamps);
-   }else if(pane>4.5) outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.028,.045,.095)*(1.-.95*lamps);
+   }else if(pane>5.5){
+     // Bronze screen over Braun's top-floor glazing.
+     vec2 lattice=vec2(wall.x+wall.y,wall.x-wall.y)*4.5;
+     outgoingLight=mix(outgoingLight,vColor.rgb*(1.-.91*lamps),.38)
+       *mix(.88,.46+1.8*grout(lattice,.105),detail);
+   }else if(pane>4.5){
+     outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.081,.112,.16)*(.85+1.6*fresnel*fresnel)*(1.-.95*lamps);
+   }
+   // Apply room light after the tint, which replaces the diffuse shading.
+   if(pane>4.5) outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
    if(glow<-.5){
      vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));

@@ -184,7 +184,7 @@ export function braun(o,i,len,plane,box,pos,ground){
 
   function group(center,n,entry=false){
     const w=2.04, width=n*w, start=center-width/2
-    plane(start,7.74,width,h-8.7,.035,'#794837')
+    for(let j=0;j<n;j++)plane(start+j*w,7.74,w,h-8.7,.035,'#794837')
     box(center,7.72,width,.28,.38,.82,cream)
     for(let j=0;j<=n;j++)box(start+j*w,(h+6.83)/2,.36,h-8.66,.27,.57,cream)
     for(const [v,H] of [[1.56,1.88],[6.01,1.59]]){

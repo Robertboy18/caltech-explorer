@@ -1,3 +1,4 @@
+import { windowGlow } from './lighting'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
@@ -42,12 +43,14 @@ export function hallScreen(b,{pt,box}){
         box(u,v+2.67,depth+.24,1.13,.05,.15,'#b3b2aa')
       }
       const spring=35.85,r=.55
-      box(u,(spring+33.69)/2,depth+.14,2*r,spring-33.69,.09,'#394354')
+      box(u,(spring+33.69)/2,depth+.14,2*r,spring-33.69,.09,glass)
+      // Share the light of the rectangular sash across its curved crown.
+      const room=windowGlow(...pt(u,(spring+33.69)/2,depth+.14),2*r,spring-33.69)
       const point=(angle,R,d)=>pt(u+R*Math.cos(angle),spring+R*Math.sin(angle),depth+d)
       for(let k=0;k<12;k++){
         const a=k*PI/12,c=(k+1)*PI/12
         const center=pt(u,spring,depth+.185)
-        b.quad(center,point(a,r,.185),point(c,r,.185),center,'#394354')
+        b.quad(center,point(a,r,.185),point(c,r,.185),center,glass,1,room)
         b.quad(point(a,r,.38),point(a,.684,.38),point(c,.684,.38),point(c,r,.38),white)
         b.quad(point(a,r,.185),point(a,r,.38),point(c,r,.38),point(c,r,.185),white)
       }

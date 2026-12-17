@@ -114,7 +114,28 @@ export function downs(b, { base, h }, ground) {
   const center = 169.65
   b.box(79.28, base + h / 2 - 1, center, 72.56, h + 2, 15.1, stone)
   b.box(79.28, base + h, center, 72.64, 0.14, 15.19, panel)
-  // Same plan positions on both long elevations. Leave the end walls blank.
+  function ribbons(box, left, n, depth) {
+    const width = n * 1.75, x = left + width / 2
+    for (const y of [6.83, 11.2, 15.57]) {
+      box(x, y, depth, width, 1.21, 0.07, bronze)
+      for (const sign of [-1, 1])
+        box(x, y + sign * 0.61, depth + .24, width + 0.23, 0.105, 0.66, stone)
+      for (let i = 0; i < n; i++) {
+        const u = left + i * 1.75
+        box(u + 0.875, y, depth + .06, 1.52, 0.98, 0.1, glass)
+        box(u + 0.875, y, depth + .12, 0.05, 0.98, 0.05, '#bbb6a7')
+        box(u, y, depth + .23, 0.11, 1.18, 0.61, stone)
+      }
+      box(left + width, y, depth + .23, 0.11, 1.18, 0.61, stone)
+    }
+  }
+  // Estimate end runs from the long-side module, clear of the west link.
+  for (const side of [-1, 1]) {
+    const end = side < 0 ? 43 : 115.56
+    const box = (u, y, d, w, H, D, c) =>
+      b.box(end + side * d, base + y, center + u, D, H, w, c)
+    ribbons(box, -6.125, side < 0 ? 4 : 7, .045)
+  }
   for (const s of [-1, 1]) {
     const box = (x, y, d, w, H, D, c) =>
       b.box(x, base + y, center + s * (7.55 + d), w, H, D, c)
@@ -159,18 +180,7 @@ export function downs(b, { base, h }, ground) {
           0.02,
           '#b4aa9a',
         )
-      for (const y of [6.83, 11.2, 15.57]) {
-        box(x, y, 1.44, width, 1.21, 0.07, bronze)
-        for (const sign of [-1, 1])
-          box(x, y + sign * 0.61, 1.68, width + 0.23, 0.105, 0.66, stone)
-        for (let i = 0; i < n; i++) {
-          const u = left + i * 1.75
-          box(u + 0.875, y, 1.5, 1.52, 0.98, 0.1, glass)
-          box(u + 0.875, y, 1.56, 0.05, 0.98, 0.05, '#bbb6a7')
-          box(u, y, 1.67, 0.11, 1.18, 0.61, stone)
-        }
-        box(left + width, y, 1.67, 0.11, 1.18, 0.61, stone)
-      }
+      ribbons(box, left, n, 1.44)
     }
     for (const x of [49.35, 100.3]) {
       const floor = ground(x, center + s * 7.55) - base

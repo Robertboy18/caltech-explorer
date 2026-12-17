@@ -238,23 +238,43 @@ function credits() {
   )
 }
 function time() {
+  const day = afternoon(Date.now())
+  let sunset = day
+  while (solar(sunset).elevation > 2) sunset += 60000
+  const presets = [
+    ['Afternoon', day, 'sun'],
+    ['Sunset', sunset, 'sunset'],
+    ['Night', day + 7 * 3600000, 'moon'],
+  ]
+  const date = new Date(ms).toLocaleDateString('en-US', {
+    timeZone: 'America/Los_Angeles', dateStyle: 'medium',
+  })
+  const live = speed === 1 && Math.abs(ms - Date.now()) < 60000
   modal(
     'Pasadena sky',
-    `<h3>${clock(ms)} · ${new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium' })}</h3><p>Choose a time or sync with Pasadena.</p><div class="row"><button>Live</button><button>Afternoon</button><button>Sunset</button><button>Night</button></div><div class="row">Time speed<select>${[0, 1, 60, 600, 3600].map((v) => '<option value="' + v + '" ' + (v === speed ? 'selected' : '') + '>' + (v ? v + '×' : 'Paused') + '</option>').join('')}</select></div>`,
-    'sun',
+    `<div class="sky-clock">
+      <div><strong>${clock(ms)}</strong><span>${date} · Pacific time</span></div>
+      <button id="sync-time" aria-label="Sync with live Pasadena time" aria-pressed="${live}">${icon('live')} Live</button>
+    </div>
+    <div class="sky-presets">${presets.map(([name, instant, symbol]) =>
+      `<button class="sky-${symbol}" aria-pressed="${!live && Math.abs(ms - instant) < 60000}">
+        ${icon(symbol)}<span>${name}</span><small>${clock(instant)}</small>
+      </button>`).join('')}
+    </div>
+    <label class="sky-speed">Time speed<select>${[0, 1, 60, 600, 3600].map(v =>
+      `<option value="${v}" ${v === speed ? 'selected' : ''}>${v ? v + '×' : 'Paused'}</option>`).join('')}
+    </select></label>`,
+    solar(ms).elevation > 0 ? 'sun' : 'moon',
   )
-  document.querySelectorAll('dialog .row button').forEach(
-    (el, i) =>
-      (el.onclick = () => {
-        let a = afternoon(Date.now())
-        if (i === 2) {
-          while (solar(a).elevation > 2) a += 60000
-        }
-        ms = [Date.now(), a, a, a + 7 * 3600000][i]
-        speed = 1
-        dialog.close()
-      }),
-  )
+  function setTime(instant) {
+    ms = instant
+    speed = 1
+    dialog.close()
+  }
+  $('#sync-time').onclick = () => setTime(Date.now())
+  dialog.querySelectorAll('.sky-presets button').forEach((button, i) => {
+    button.onclick = () => setTime(presets[i][1])
+  })
   $('dialog select').onchange = (e) => {
     speed = +e.target.value
     dialog.close()
