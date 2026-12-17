@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import { facadeBay } from '../src/facades'
+import { streetFace } from '../src/wilsonLabs'
+import { admissions } from '../src/admissions'
 import { labFront } from '../src/labCourt'
 
 function geometry(x){
@@ -60,4 +62,37 @@ test.each([
     expect(h).toBe(1.68)
     expect(pos(u+w/2,0,0)[2]).toBeGreaterThan(144)
   }
+})
+
+test.each([['033W',0,-89.5],['033E',7,-65.1]])(
+  '%s courtyard ground floor repeats the narrow upper sash pattern',(code,edge,x)=>{
+    const {b,plane,box,planes}=geometry(x)
+    facadeBay(b,{code,base:.1,h:11.55},39.07,plane,box,(u,y,d)=>[x,y,150+u],()=>.5,()=>.1,edge)
+    const panes=planes.filter(p=>p[5]==='#333842')
+    const ground=panes.filter(p=>p[1]<3.85)
+    expect(ground).toHaveLength(13)
+    for(const [u,v,w,h] of ground){
+      expect(v).toBeGreaterThan(.69)
+      expect(panes.some(([a,y,width,height])=>a===u && y>4 && width===w && height===h)).toBe(true)
+      expect(planes.filter(([a,y,width,,,color])=>a===u && y>v && y<v+h && width===w && color==='#e6ddca')).toHaveLength(3)
+    }
+  })
+
+test.each([['023',10,110.4,17.07],['027',0,56.31,21.55]])(
+  '%s Wilson steps have two door leaves and matching handles',(code,i,z,len)=>{
+    const {b,plane,box,boxes}=geometry(0)
+    const pos=(u,y,d)=>[-212-d,y,z+u]
+    streetFace({...b,box(){}},{code,base:0,h:13},i,len,plane,box,pos,()=>0)
+    const leaves=boxes.filter(p=>p[6]==='#70422d')
+    expect(leaves).toHaveLength(2)
+    expect(leaves[1][0]-leaves[0][0]).toBeGreaterThan(leaves[0][2])
+    expect(boxes.filter(p=>p[6]==='#e2b567')).toHaveLength(2)
+    if(code==='023')expect(leaves[0][0]+.557-7.05).toBeGreaterThan(3)
+  })
+
+test('admissions has four porch shafts and three separate dormer sills',()=>{
+  const cylinders=[], boxes=[]
+  admissions({cyl:(...args)=>cylinders.push(args),box:(...args)=>boxes.push(args),quad(){},tread(){}},()=>0)
+  expect(cylinders.filter(p=>p[4]>2)).toHaveLength(4)
+  expect(boxes.filter(p=>p[1]===6.69)).toHaveLength(3)
 })

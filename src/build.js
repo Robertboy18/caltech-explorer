@@ -1,6 +1,7 @@
 import { campusTrees } from './campusTrees'
 import { engineeringCourt } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
+import { admissions } from './admissions'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
@@ -247,6 +248,7 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if (o.code === '090') return admissions(b,ground)
   if (o.code === '383') return delMar(b,o.base,ground)
   if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.
   if(o.code==='030A')return chemStorage(b,o,ground)

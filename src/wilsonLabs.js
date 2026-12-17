@@ -91,6 +91,26 @@ export function steppedLabs(b,o){
   if(o.code==='036')ginsburg(b,o)
 }
 
+// Estimated Wilson entrance centers shared by the facades and stair flights.
+const muddEntryZ=120.6, kerckhoffEntryZ=64.56
+
+function woodenPair(box,center,landing){
+  const h=3.83-landing
+  box(center,landing+h/2,2.29,h,.08,.16,'#281b17')
+  for(const side of sides){
+    const u=center+side*.557
+    box(u,landing+h/2,1.08,h-.08,.175,.07,'#70422d')
+    for(const fraction of [.18,.5,.82]){
+      const y=landing+fraction*h
+      box(u,y,.85,h*.267,.216,.032,'#3b241d')
+      box(u,y,.76,h*.235,.238,.036,'#593322')
+    }
+    const x=center+side*.105
+    for(const y of [.93,1.33])box(x,landing+y,.072,.068,.29,.16,'#9d743c')
+    box(x,landing+1.13,.053,.45,.37,.058,'#e2b567')
+  }
+}
+
 export function streetFace(b,o,i,L,plane,box,pos,ground){
   const {code,h,base}=o,m=L/2
   if(code==='028' && i===2){
@@ -141,7 +161,9 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       b.box(...pos(u-w/2+j,v,.2),.39,.39,.09,'#eee0ca',Math.atan2(- (pos(1,0,0)[2]-pos(0,0,0)[2]),pos(1,0,0)[0]-pos(0,0,0)[0]),Math.PI/4)
   }
   if((code==='023'&&i===10)||(code==='027'&&i===0)){
-    const north=code==='023',center=north?m:8.25
+    const north=code==='023'
+    const [x,,z]=pos(0,0,0)
+    const center=(north?muddEntryZ:kerckhoffEntryZ)-z
     plane(0,4.22,L,h-4.22,0,white)
     plane(north?3:0,-4,north?L-3:L-3.55,8.22,0,white)
     box(m,9.17,L,.19,.16,.42,limestone)
@@ -166,7 +188,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       box(center,5.16,3.24,.053,1.36,.07,iron)
       for(let j=-9;j<=9;j++)box(center+j*.17,4.72,.032,.9,1.36,.04,iron)
     }
-    box(center,1.86,2.25,3.94,.1,.19,'#412f2b')
+    woodenPair(box,center,ground(x,z+center)+.745-base)
     for(const s of sides){
       box(center+s*1.28,1.96,.27,4,.19,.33,limestone)
       box(center+s*2.21,2.47,.23,.54,north?1.44:.32,.24,iron)
@@ -457,7 +479,7 @@ export function streetGardens(b,g){
     hedge(b,g,88,-75+s*10,0,s*8,1.17)
     hedge(b,g,68.7+s*6,-.3,s*15,0,.86)
   }
-  for(const [x,z,w] of [[-212,42,5.94],[-212.72,119,3],[-212.2,64.5,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
+  for(const [x,z,w] of [[-212,42,5.94],[-212.72,muddEntryZ,2.86],[-212.2,kerckhoffEntryZ,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
     const mudd=x===-222
     const a=mudd?g(x-1.8,z):g(x,z)
     if(mudd){
