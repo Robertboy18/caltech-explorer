@@ -1,4 +1,4 @@
-# Caltech Campus Simulator
+# Caltech Explorer
 
 A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
 

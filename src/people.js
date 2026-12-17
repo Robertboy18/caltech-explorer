@@ -52,17 +52,28 @@ export function figures(scene, capacity) {
       Math.atan2(z - Z, y - Y),
     )
   }
-  function draw(p, x, y, z, yaw, phase, close) {
+  function draw(p, x, y, z, yaw, phase, close, fall = 0) {
     const { hair, shirt, skin, pants, id } = p
-    const swing = Math.sin(phase),
+    const swing = Math.sin(phase) * (1 - fall),
       hip = 0.93 - 0.041 * swing * swing
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
     const ink = 0x241e22,
       cream = 0xf4eee3,
       jacket = id % 3 === 1
-    root.position.set(x, y, z)
-    root.rotation.y = yaw
+    // Rotate around the hips, then settle face up with the back at grade.
+    const pitch = (-Math.PI / 2) * fall * fall * (3 - 2 * fall)
+    const offset = -hip * p.size * Math.sin(pitch)
+    const height =
+      hip * (1 - Math.cos(pitch)) +
+      2.26 * fall * (1 - fall) -
+      (hip - (p.pack ? 0.23 : 0.14)) * fall * fall
+    root.position.set(
+      x + offset * Math.sin(yaw),
+      y + height * p.size,
+      z + offset * Math.cos(yaw),
+    )
+    root.rotation.set(pitch, yaw, 0, 'YXZ')
     root.scale.setScalar(p.size)
     root.updateMatrix()
     oval(0, hip, 0, width * 0.87, 0.115, 0.121, pants)
@@ -138,13 +149,13 @@ export function figures(scene, capacity) {
       }
       // Bend the recovering knee while the supporting shoe stays planted.
       const f = s * swing,
-        lift = Math.max(0, s * Math.cos(phase))
+        lift = Math.max(0, s * Math.cos(phase)) * (1 - fall)
       const ankle = 0.082 + 0.117 * lift,
         foot = 0.258 * f
       const knee = (hip + ankle) / 2,
         reach = foot / 2 + 0.18 * lift + 0.033
       const leg = s * 0.087,
-        arm = s * (width + 0.012)
+        arm = s * (width + 0.012 + 0.035 * fall)
       limb(leg, hip, 0, knee, reach, 0.092, pants)
       limb(leg, knee, reach, ankle, foot, 0.073, pants)
       oval(leg, knee, reach, 0.073, 0.078, 0.078, pants)

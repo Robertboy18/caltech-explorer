@@ -1,7 +1,7 @@
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
-import { student, schedule } from './students'
+import { student, studentCount, schedule } from './students'
 import { fieldBarrier } from './fields'
 import { figures } from './people'
 import { buildingIndex } from './geo'
@@ -11,9 +11,13 @@ import { deckBarrier } from './aquatics'
 import { mallBarrier } from './mall'
 
 // Use straight stretches of footway so a walker never cuts across a bend.
-export function walkingRoutes(data, ground, wet) {
+export function walkingRoutes(
+  data,
+  ground,
+  wet,
+  at = buildingIndex(data.buildings),
+) {
   const routes = []
-  const at = buildingIndex(data.buildings)
   const clear = (x, z) =>
     !obstruction(at, wet, ground, x, z) &&
     !ground.railBlocked?.(x, z, 0.31) &&
@@ -21,7 +25,7 @@ export function walkingRoutes(data, ground, wet) {
     !courtBarrier(x, z, 0, 0.35) &&
     !fieldBarrier(x, z, 0, 0.45) &&
     !wet(x, z, 0.55) &&
-    !wellBarrier(x,z,0,.45) &&
+    !wellBarrier(x, z, 0, 0.45) &&
     !mallBarrier(x, z, 0, 0.55) &&
     !parkingBarrier(x, z, 0, 0.55) &&
     !deckBarrier(x, z, 0, 0.55)
@@ -57,12 +61,30 @@ export function walkingRoutes(data, ground, wet) {
   return routes
 }
 
+// Cart coordinates use local -Z as forward. Sweep the bumper over the
+// distance travelled this frame, including reverse, with shoulder clearance.
+export function cartImpact(player, travel, x, z) {
+  if (!travel) return null
+  const a = Math.sin(player.yaw),
+    b = Math.cos(player.yaw)
+  const side = (x - player.x) * b + (z - player.z) * a
+  const along = ((x - player.x) * a - (z - player.z) * b) * Math.sign(travel)
+  if (Math.abs(side) > 0.91 || along > 1.66 || along < -1.66 - Math.abs(travel))
+    return null
+  const angle =
+    player.yaw +
+    (travel < 0 ? Math.PI : 0) +
+    Math.sign(travel) * (side < 0 ? -0.62 : 0.62)
+  return { x, z, dx: Math.sin(angle), dz: -Math.cos(angle) }
+}
+
 export function walkers(scene, data, ground, wet) {
   let seed = 3621
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const people = [],
     pick = (a) => a[Math.floor(random() * a.length)]
-  const routes = walkingRoutes(data, ground, wet)
+  const at = buildingIndex(data.buildings)
+  const routes = walkingRoutes(data, ground, wet, at)
   // A short crossing on the lower mall gives new visitors someone to meet.
   routes.unshift({ x: -25, z: -26, dx: 1, dz: 0, length: 6 })
   for (const r of routes) {
@@ -84,13 +106,13 @@ export function walkers(scene, data, ground, wet) {
       long: random() < 0.36,
       pack: random() < 0.65,
     })
-    if (people.length === 80) break
+    if (people.length === studentCount) break
   }
   const crowd = figures(scene, people.length)
   const shifts = [0, 1, 2, 3].map((shift) =>
     people.map((_, i) => people[(i + shift * 11) % people.length]),
   )
-  return (time, eye, low, hour, player, button) => {
+  return (time, eye, low, hour, player, button, travel = 0) => {
     const period = schedule(hour)
     let closest = 6.5,
       friend = null,
@@ -101,8 +123,38 @@ export function walkers(scene, data, ground, wet) {
       const step = time * 0.001 * p.speed,
         t = (step / (length - 2) + p.phase) % 2
       const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
-      const X = x + dx * u,
+      let X = x + dx * u,
         Z = z + dz * u
+      if (!p.fall && travel) {
+        const hit = cartImpact(player, travel, X, Z)
+        if (hit) {
+          const max = 3
+          let run = 0
+          for (let d = 0.25; d <= max; d += 0.25) {
+            const a = X + hit.dx * d,
+              c = Z + hit.dz * d
+            if (
+              wet(a, c, 0.4) ||
+              obstruction(at, wet, ground, a, c) ||
+              Math.abs(ground(a, c) - ground(X, Z)) > 0.45
+            )
+              break
+            run = d
+          }
+          p.fall = { ...hit, time, run: Math.max(0, run - 0.9) }
+        }
+      }
+      let yaw = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
+      let fall = 0
+      if (p.fall) {
+        const f = p.fall
+        fall = Math.min(1, (time - f.time) / 680)
+        const d = f.run * fall * (2 - fall)
+        X = f.x + f.dx * d
+        Z = f.z + f.dz * d
+        yaw = Math.atan2(-f.dx, -f.dz)
+        if (fall < 1) active = true
+      }
       if (Math.hypot(eye.x - X, eye.z - Z) > (low ? 48 : 98)) continue
       const distance = Math.hypot(X - player.x, Z - player.z)
       if (distance < closest) {
@@ -110,8 +162,16 @@ export function walkers(scene, data, ground, wet) {
         friend = p
       }
       if (distance < 22) active = true
-      const yaw = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
-      crowd.draw(p,X,ground(X,Z),Z,yaw,step*4.6,Math.hypot(X-eye.x,Z-eye.z)<20)
+      crowd.draw(
+        p,
+        X,
+        ground(X, Z),
+        Z,
+        yaw,
+        step * 4.6,
+        Math.hypot(X - eye.x, Z - eye.z) < 20,
+        fall,
+      )
     }
     if (button.hidden === !!friend) button.hidden = !friend
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')

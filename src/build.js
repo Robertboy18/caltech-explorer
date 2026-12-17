@@ -1103,12 +1103,18 @@ export function build(scene, data, terrain, points, wet) {
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
       if (z === 97 && x >= 185 && x <= 230) continue
-      const y = ground(x, z)
-      decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
-      for (let i of [-0.75, 0.75])
-        decor.box(x + i, y + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
-      decor.cyl(x + 3, y + 1.6, z, 0.07, 3.2, '#394447')
-      decor.cyl(x + 3, y + 3.3, z, 0.22, 0.45, '#fff8cf')
+      // Keep the east Olive Walk junction clear beside the raised planter.
+      const corner = x === 266 && z === 89
+      if (!corner) {
+        const y = ground(x, z)
+        decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
+        for (const i of [-0.75, 0.75])
+          decor.box(x + i, y + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
+      }
+      const poleX = corner ? 268.3 : x + 3
+      const base = ground(corner ? poleX : x, z)
+      decor.cyl(poleX, base + 1.6, z, 0.07, 3.2, '#394447')
+      decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])

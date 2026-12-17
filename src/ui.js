@@ -13,6 +13,7 @@ const paths = {
     'M9 18V6l11-3v13M9 18a3 2.6 0 1 1-6 0 3 2.6 0 1 1 6 0Zm11-2a3 2.6 0 1 1-6 0 3 2.6 0 1 1 6 0ZM9 10l11-3',
   gear: 'M10 2h4l.7 2.5 2.1 1.2 2.6-.6 2 3.5-1.8 1.8v3.2l1.8 1.8-2 3.5-2.6-.6-2.1 1.2L14 22h-4l-.7-2.5-2.1-1.2-2.6.6-2-3.5 1.8-1.8v-3.2L2.6 8.6l2-3.5 2.6.6 2.1-1.2L10 2ZM15.6 12a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0Z',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12 12 14m0 3v.25',
+  chat: 'M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.4-5.6A8 8 0 0 1 3 11a9 8 0 0 1 18 0ZM8 11h.01M12 11h.01M16 11h.01',
   close: 'M6 6 18 18M18 6 6 18',
   moon: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
   pin: 'M20 10Q20 15 12 22 4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
@@ -33,7 +34,7 @@ export function modal(name, html, k = 'pin') {
 }
 export function ui(actions) {
   $('#hud').innerHTML = `
- <div id="brand" class="glass"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#ff7029"/><path d="M6 28h28M8 25V15l12-6 12 6v10M12 24v-5a2 2 0 0 1 4 0v5m2 0v-6a2 2 0 0 1 4 0v6m2 0v-5a2 2 0 0 1 4 0v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Caltech<small>Campus Simulator</small></div></div>
+ <div id="brand" class="glass"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#ff7029"/><path d="M6 28h28M8 25V15l12-6 12 6v10M12 24v-5a2 2 0 0 1 4 0v5m2 0v-6a2 2 0 0 1 4 0v6m2 0v-5a2 2 0 0 1 4 0v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Caltech<small>Explorer</small></div></div>
  <div id="compass"><div></div></div>
  <div id="tools" class="glass"><button id="time" title="Sky & time"></button><i></i><button id="music" aria-label="Toggle music" title="Music">${icon('music')}</button><button id="settings" aria-label="Settings" title="Menu · Esc">${icon('gear')}</button></div>
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>

@@ -984,9 +984,55 @@ dialog:has(#directory) {
 #hud:has(#interact:not([hidden])) #talk {
   bottom: 174px;
 }
-dialog:has(#reply) .row {
-  flex-wrap: wrap;
-  gap: 8px;
+dialog:has(.topics) {
+  width: min(466px, 94vw);
+}
+dialog .welcome {
+  color: #ffad78;
+  margin-bottom: 4px;
+  font-weight: 750;
+}
+.welcome + p {
+  margin-top: 0;
+}
+.topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 20px;
+}
+.topics button {
+  min-height: 44px;
+  padding: 10px 5px;
+  background: #ffffff0c;
+  border: 1px solid #ffffff21;
+  text-align: center;
+}
+.topics [data-topic='project'] {
+  grid-column: 1 / -1;
+  color: #ffb589;
+  background: #ff762017;
+  border-color: #ff924e70;
+}
+.topics button:hover {
+  background: #ffffff20;
+}
+.topics button[aria-pressed='true'] {
+  color: #162738;
+  background: #ff995e;
+}
+#reply:not(:empty) {
+  margin-top: 17px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--orange);
+  line-height: 1.58;
+  color: #edf4fb;
+}
+#reply strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  color: #ffb589;
 }
 @media (max-width: 700px) {
   #hud #talk {

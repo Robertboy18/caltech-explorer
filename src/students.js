@@ -1,3 +1,5 @@
+import { research } from './research'
+
 const names =
   'Maya Jin Leo Noor Riley Alex Ana Sam Imani Kai Dev Mei Zoe Luca Asha Finn Emi Iris Alexi Ash Nina Theo Sol Ada Ravi Cam Elle Ben Eva Ali Ren Kit'.split(
     ' ',
@@ -36,16 +38,7 @@ const subjects = [
     'I keep getting distracted by the rocks at Turtle Pond. Some are older than complex life.',
   ],
 ]
-const projects = [
-  'We’re timing a pendulum with a phone camera. My lab partner is in charge of keeping the cat away.',
-  'I’m learning to tell cells apart by their outlines. It feels like birdwatching through a microscope.',
-  'I’m drawing a map you can color with just three pencils. Want to try the last region?',
-  'I taught a robot to follow a line. It found a crack in the floor and left the room.',
-  'I grew a blue crystal overnight. The photo is going straight on the fridge.',
-  'I’ve been lining up images of the same sky to spot anything that moves.',
-  'We’re building a tiny bridge out of pasta. Last year the glue weighed more than the noodles.',
-  'I brought back a bag of sand from a field trip. Under the scope it looks like stained glass.',
-]
+export const studentCount = subjects.length * research.Physics.length
 const breaks = [
   'I’m saving that shady table for a friend. You can take the other chair.',
   'Hear the fountain? That’s how I know when to turn without looking up from my book.',
@@ -64,7 +57,6 @@ export function greeting(id, visit) {
   const topic = id % subjects.length
   const turn = (Math.floor(id / subjects.length) + visit) % 6
   if (turn === 0) return subjects[topic][1]
-  if (turn === 3) return projects[topic]
   return breaks[(id + turn) % breaks.length]
 }
 export function student(i) {
@@ -76,6 +68,7 @@ export function student(i) {
       String.fromCharCode(65 + Math.floor(i / names.length)) +
       '.',
     subject,
+    project: research[subject][Math.floor(i / subjects.length)],
     line: greeting(i, 0),
     visits: 0,
     id: i,
@@ -85,8 +78,14 @@ export function schedule(hour) {
   return hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
 }
 export function chat(student, modal) {
-  const { id, name, subject } = student,
-    visit = student.visits++,
+  const { id, name, subject, project } = student
+  const title = name + ' · ' + subject
+  if (student.fall) {
+    modal(title, "<p>Ow, why'd you do that!</p>", 'chat')
+    return
+  }
+  const [professor, description] = project
+  const visit = student.visits++,
     line = greeting(id, visit),
     variant = (id + visit) % 3,
     key = 'caltech-friend-' + id
@@ -107,13 +106,7 @@ export function chat(student, modal) {
               ? 'You heard it too, right?'
               : 'Hey, I’m ' + name
   const choices = [
-    [
-      'What are you working on?',
-      'project',
-      line === projects[id % projects.length]
-        ? subjects[id % subjects.length][1]
-        : projects[id % projects.length],
-    ],
+    ['What are you working on?', 'project', description],
     [
       'Coffee break',
       'coffee',
@@ -150,25 +143,37 @@ export function chat(student, modal) {
     ],
   ]
   modal(
-    name + ' · ' + subject,
-    '<p>' +
-      memory +
-      '</p><p>' +
-      line +
-      '</p><div class="row">' +
-      choices
+    title,
+    `<p class="welcome">${memory}</p><p>${line}</p>
+    <div class="topics" role="group" aria-label="Conversation topics">
+      ${choices
         .map(
           ([label, k]) =>
-            '<button data-topic="' + k + '">' + label + '</button>',
+            `<button data-topic="${k}" aria-pressed="false">${label}</button>`,
         )
-        .join('') +
-      '</div><p id="reply" aria-live="polite"></p>',
+        .join('')}
+    </div><div id="reply" aria-live="polite"></div>`,
+    'chat',
   )
+  const reply = document.querySelector('#reply')
+  const buttons = document.querySelectorAll('.topics button')
   for (const [, k, text] of choices)
-    document.querySelector('[data-topic="' + k + '"]').onclick = () => {
+    document.querySelector('[data-topic="' + k + '"]').onclick = (event) => {
       try {
         localStorage.setItem(key, k)
       } catch {}
-      document.querySelector('#reply').textContent = text
+      for (const button of buttons)
+        button.setAttribute(
+          'aria-pressed',
+          String(button === event.currentTarget),
+        )
+      reply.textContent = text
+      if (k === 'project') {
+        const credit = document.createElement('strong')
+        credit.textContent =
+          'Inspired by Professor ' + professor + '’s research at Caltech'
+        reply.append(credit)
+      }
+      reply.scrollIntoView({ block: 'nearest' })
     }
 }

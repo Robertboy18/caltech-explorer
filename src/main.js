@@ -197,7 +197,7 @@ function help() {
 }
 function settings() {
   modal(
-    'Simulator menu',
+    'Caltech Explorer menu',
     '<button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
       (labels ? 'On' : 'Off') +
       '</button><button id="quality">Quality · ' +
@@ -512,8 +512,8 @@ function frame(now) {
     hour = Number(localHour.format(ms))
     lastUpdate = -Infinity
   }
-  if (now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
-    const state = updateWalkers(now, cam.position, low, hour, p, talk)
+  if ((fleet.active && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
+    const state = updateWalkers(now, cam.position, low, hour, p, talk, fleet.active ? travel : 0)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
