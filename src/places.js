@@ -10,7 +10,7 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay) {
+export function places(p, replay, cartAction) {
   let court,
     inside = false,
     action,
@@ -58,6 +58,8 @@ export function places(p, replay) {
         })
       return
     }
+    const cart = mode !== 1 && cartAction?.()
+    if (cart) return show(...cart)
     if (mode !== 0) return show()
     const d = distance(-185.22, 407)
     if (d < 2.4 && moving) return enter()

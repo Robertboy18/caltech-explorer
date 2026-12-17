@@ -60,10 +60,10 @@ function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
     panel(b,i*w,bottom+levels*1.925,0,.064,levels*3.85,.12,steel)
     if(i===n) break
     const u=(i+.5)*w
-    panel(glass,u,bottom+levels*1.925,0,w-.05,levels*3.85,.027,'#658ca5')
     for(let j=0;j<levels;j++){
       const y=bottom+(j+1)*3.85
       if((i+j*3)%8===3) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#829f95')
+      else panel(glass,u,y-1.925,0,w-.05,3.85,.027,'#68899c')
       if((i+2*j)%4===0)
         for(let k=0;k<7;k++) panel(b,u,y-.18-k*.13,.046,w-.08,.055,.06,beam)
     }
@@ -201,7 +201,7 @@ function glazedDoors(b,glass,base,center,z) {
       const x=center+side*offset
       for(const [h,H] of [[1.19,2.31],[3.03,1.24]]){
         box(x,h,-.04,width,H,.04,'#294246')
-        glass.box(x,base+h,z,width,H,.025,'#40575a')
+        glass.box(x,base+h,z,width,H,.025,'#315565')
       }
     }
     const x=center+side*.13

@@ -61,6 +61,10 @@ function skyline() {
   return map
 }
 const surface = new Set([
+  '#526357', '#405b65', // Schlinger behind the sunshades
+  '#384447', // Beckman Labs and Baxter
+  '#282d30', // Beckman Auditorium
+  '#27343b', // Holliston windows and entry glazing
   '#415c6b',
   '#527483',
   '#466875',
@@ -117,7 +121,10 @@ for (const c of [
 ])
   finishes.set(c, 4)
 // Dark solar-control glazing on Caltech Hall.
+// Deep blue solar glass on Ginsburg and the Downs–Lauritsen link.
+finishes.set('#223353',7)
 finishes.set('#182c50',5)
+finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
 finishes.set('#794837',6)
@@ -154,7 +161,7 @@ export function glazing(shader) {
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
  // Braun upper-storey bronze screens. Fade the fine diamonds at distance.
- if(pane>5.5){
+ if(pane>5.5&&pane<6.5){
    vec2 lattice=vec2(wall.x+wall.y,wall.x-wall.y)*4.5;
    outgoingLight*=mix(.88,.46+1.8*grout(lattice,.105),detail);
  }else if((pane>.5&&pane<1.5)||pane>4.5){
@@ -173,17 +180,25 @@ export function glazing(shader) {
    float blind=step(.72,variation.b)*step(.27+variation.g*.44,fract(wall.y*.26));
    float slats=.5+.5*cos(93.*wall.y);
    vec3 insideRoom=outgoingLight*(.25+.42*interior);
-   insideRoom+=vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
+   insideRoom+=(1.-lamps)*vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
    float vertical=step(.977,fract(room.x*.296));
    insideRoom*=1.-.66*vertical*detail;
    float lightstrip=step(.953,fract(room.y*.26))*step(.32,fract(room.x*.37));
-   insideRoom+=vec3(.31,.263,.183)*lightstrip*step(.51,variation.b)*detail;
+   insideRoom+=(1.-lamps)*vec3(.31,.263,.183)*lightstrip*step(.51,variation.b)*detail;
    float strength=.22+.054*variation.b+.53*pow(fresnel,2.);
    if(opacity<.8)strength+=.22;
    outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
    outgoingLight+=vec3(.05,.066,.074)*pow(fresnel,3.5)*(1.-lamps);
-   if(pane>4.5) outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.028,.045,.095)*(1.-.95*lamps);
+   if(pane>6.5){
+     vec3 tint=vec3(.009,.021,.067)+insideRoom*.075;
+     outgoingLight=tint*(1.-.91*lamps)+reflected*vec3(.056,.097,.19)*(.83+1.7*fresnel*fresnel)*(1.-.97*lamps);
+   }else if(pane>4.5) outgoingLight=vColor.rgb*(1.-.81*lamps)+reflected*vec3(.028,.045,.095)*(1.-.95*lamps);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
+   if(glow<-.5){
+     vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));
+     float roomSeed=fract(sin(dot(cell,vec3(17.19,73.21,41.37)))*43758.545);
+     outgoingLight+=lamps*step(.61,roomSeed)*roomSeed*vec3(.84,.49,.20);
+   }
  }else{
    float fine=tiny.r-.5;
    float weathering=(weather.a-.5)*.128+(weather.r-.5)*.28;

@@ -1,3 +1,4 @@
+import { jets } from './flow'
 import { arch } from './labCourt'
 import * as T from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
@@ -23,6 +24,7 @@ export function courtFountain(scene, b, ground) {
   const x = -130.65,
     z = -166.4,
     y = ground(x, z)
+  const water=jets(scene,x,y,z)
   const stone = snubCube()
   stone.rotateZ(0.26)
   const colors = []
@@ -78,25 +80,11 @@ export function courtFountain(scene, b, ground) {
       '#477d83',
     )
     if (i % 8 === 0) {
-      const p = (r, h) =>
-        new T.Vector3(x + r * Math.cos(a), y + h, z + r * Math.sin(a))
-      const jet = new T.QuadraticBezierCurve3(
-        p(0.55, 0.96),
-        p(0.94, 0.91),
-        p(1.12, 0.23),
-      )
-      b.shape(
-        new T.TubeGeometry(jet, 10, 0.014, 4),
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        '#a1cdd0',
-      )
+      const u=Math.cos(a), v=Math.sin(a)
+      water.stream(.55*u,.96,.55*v,.57*u,-.73,.57*v,.16,38)
     }
   }
+  water.build(2)
 }
 
 const plaster='#eee8db', stone='#d6cbbb', iron='#353434'

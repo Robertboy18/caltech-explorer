@@ -1,3 +1,4 @@
+import { jets as basin } from './flow'
 import * as T from 'three'
 
 // Water Forms 1991, east basin. The folded outlines and spray heights
@@ -26,35 +27,21 @@ function sculpture(b, y) {
 }
 
 export function spray(scene, y, x = -22, z = 92, scale = 1, jets = false) {
-  // Bake a single spray pose. No particle clock or per-frame uploads.
-  const drops = []
-  for (let i = 0; i < 920; i++) {
-    const t = (i * .618034) % 1, a = i * 4.7431, r = (i * .324718) % 1
-    const plume = r < .64
-    const radius = (plume ? .04 + .73*r : 1.2 + r*1.72) * t
-    const rise = plume ? 2.3 + .94*Math.sin(r*38) : .46
-    drops.push(Math.cos(a)*radius, (.53 + 4*rise*t)*(1-t), Math.sin(a)*radius)
+  const water=basin(scene,x,y,z)
+  for(let i=0;i<920;i++){
+    const a=i*4.7431, r=(i*.324718)%1, plume=r<.64
+    const radius=scale*(plume ? .04+.73*r : 1.2+r*1.72)
+    const rise=scale*(plume ? 2.3+.94*Math.sin(r*38) : .46)
+    water.stream(0,.53*scale,0,Math.cos(a)*radius,-.53*scale,Math.sin(a)*radius,rise)
   }
-  if (jets) {
-    // Tight ascending streams break into separate drops near their peaks.
-    for (let j = 0; j < 5; j++) {
-      const angle = j * Math.PI * .4
-      for (let k = 0; k < 200; k++) {
-        const t = k / 200
-        const radius = .29 + .86*t + t*t*.19*Math.sin(73*k)
-        const rise = 4*(2.85 + .54*Math.sin(j*4))*t*(1-t)
-        drops.push(Math.cos(angle)*radius, rise, Math.sin(angle)*radius)
-      }
+  if(jets)for(let j=0;j<5;j++){
+    const angle=j*Math.PI*.4, u=Math.cos(angle)*scale, v=Math.sin(angle)*scale
+    for(let k=0;k<5;k++){
+      const reach=.86+.04*k
+      water.stream(.29*u,0,.29*v,reach*u,0,reach*v,scale*(2.85+.54*Math.sin(j*4)+k*.016),40)
     }
   }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(drops, 3))
-  const points = new T.Points(geo, new T.PointsMaterial({
-    color: '#d9f1ff', size: .047, transparent: true, opacity: .62, depthWrite: false,
-  }))
-  points.position.set(x, y, z)
-  points.scale.setScalar(scale)
-  scene.add(points)
+  water.build(4*scale)
 }
 
 function flag(scene, b, y) {

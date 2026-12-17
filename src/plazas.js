@@ -143,6 +143,11 @@ const ponds = [
   [-6.4, 29.35, -29.47, -24.55, 0.62],
 ]
 export function lilyGrade(x, z, h) {
+  // Carry the east pool apron through the bin alcove at Ramo.
+  if(x>-11 && x<6 && z>-41 && z<-28){
+    const edge=Math.min(x+11,6-x,z+41,-28-z)
+    h=T.MathUtils.lerp(h,ponds[1][4]-.07,T.MathUtils.smoothstep(edge,0,4))
+  }
   if (z < -34 || z > -21) return h
   for (const [l, r, t, d, y] of ponds) {
     const weight = Math.min(

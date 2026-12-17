@@ -12,15 +12,17 @@ export function haze(shader) {
  #endif`,
   )
 }
-export function soil(map, roads, planting) {
+export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    s.uniforms.poolsMap = poolsMap
+    s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }
     s.uniforms.roads = { value: roads }
     s.uniforms.grain = { value: grain() }
     s.fragmentShader =
-      'uniform sampler2D roads, planting, grain;\n' +
+      'uniform sampler2D roads, planting, grain, poolsMap; uniform float night;\n' +
       joints +
       s.fragmentShader.replace(
         '#include <map_fragment>',
@@ -178,7 +180,11 @@ export function soil(map, roads, planting) {
    base*=1.-.055*smoothstep(.45,.51,rings)*lawnMask;
    diffuseColor.rgb=base;
   `,
-      )
+      ).replace('#include <opaque_fragment>', `
+        float pool=texture2D(poolsMap,vMapUv).r;
+        outgoingLight+=night*pool*diffuseColor.rgb*vec3(1.26,.68,.26);
+        #include <opaque_fragment>
+      `)
   }
   return mat
 }

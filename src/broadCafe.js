@@ -54,20 +54,6 @@ const angle = Math.atan2(
   glass[bays][1] - glass[0][1],
   glass[0][0] - glass[bays][0],
 )
-export function broadSign(sign) {
-  sign(
-    x + 0.21 * Math.sin(angle),
-    z + 0.21 * Math.cos(angle),
-    3.68,
-    4.78,
-    'CAFÉ AT BROAD',
-    angle,
-    '#263842',
-    '#fff7e9',
-    0.65,
-  )
-}
-
 export function broadCafe(b, o) {
   const y = o.base,
     stone = '#d6cdbc',
@@ -156,11 +142,11 @@ export function broadCafe(b, o) {
     panel(length / 2, 0.12, 0.04, length, 0.32, 0.18, stone)
     for (let j = 0; j < n; j++) {
       const u = ((j + 0.5) * length) / n
-      panel(u, 2.2, 0.045, length / n - 0.06, 3.92, 0.08, '#59787e')
+      panel(u, 2.2, 0.045, length / n - 0.06, 3.92, 0.08, '#466875')
       panel((j * length) / n, 2.2, 0.09, 0.075, 4, 0.1, steel)
       if (i === bays + 3 || i === bays + 4) {
         panel(u, 1.21, 0.12, length, 2.42, 0.08, steel)
-        panel(u, 1.21, 0.165, length - 0.12, 2.27, 0.035, '#345057')
+        panel(u, 1.21, 0.165, length - 0.12, 2.27, 0.035, '#28424b')
         panel(
           i === bays + 3 ? length - 0.12 : 0.12,
           1.15,

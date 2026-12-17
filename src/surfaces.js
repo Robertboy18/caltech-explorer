@@ -55,7 +55,8 @@ export function surfaces(c, data, atlas = false) {
   for (const [x,z] of [[34.8,267.45],[39.9,267.02],[40.16,269.65],[35.4,271.48]]) c.lineTo(x,z)
   c.closePath()
   c.fill()
-  c.fillRect(-68.65,226.29,16.24,4.83)
+  c.fillRect(-68.65,224.35,18.3,6.8)
+  c.fillRect(-238.3,-115.3,5,10.8)
   // Communications house. Center the walk on the green door and carry the
   // concrete through the narrow verge to meet the adjacent driveway.
   c.fillStyle=colors['Planting beds']
@@ -121,7 +122,6 @@ export function surfaces(c, data, atlas = false) {
   // Trim the hooked remnant of the Jorgensen bed at the path junction.
   c.fillRect(122.9,-15.65,7.4,2.6)
   c.fillRect(106,-219.6,8,7)
-  c.fillRect(133,-216.85,2.6,9)
   // Return the former south stair approach and its cross path to the planting bed.
   c.save()
   c.fillStyle = colors['Planting beds']
@@ -157,8 +157,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle = '#81a251'
   c.fillRect(38, -306, 12, 15.5)
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
-  c.fillRect(133.05,-218,2.5,10)
-  c.fillRect(135.5,-214.8,10,1.65)
+  c.fillRect(132.5,-218,3.6,10.5)
   c.fillRect(152.5, -248.5, 8, 7.2)
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)

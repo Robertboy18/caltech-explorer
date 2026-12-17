@@ -150,8 +150,10 @@ export function campusEntrances(b, ground, sign) {
   mallArcade(b)
   mallSideWalls(b, ground)
   const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)
-  f.box(0, 3.49, -0.33, 12.14, 0.29, 1.98, edge)
-  f.box(0, 1.49, -0.71, 11.21, 3.64, 0.69, ink)
+  // Return the vestibule into the folded wall on both ends.
+  f.box(0, 3.49, -0.87, 12.14, 0.29, 3.06, edge)
+  f.box(0, 1.45, -1.71, 11.21, 3.84, 1.4, stone)
+  f.box(0, 1.49, -0.71, 11.21, 3.74, 0.69, ink)
   for (let i = -3; i <= 3; i++) {
     f.box(i * 1.51, 1.6, -0.31, 1.38, 3.11, 0.17, '#315565')
     f.box(i * 1.51, 1.46, -0.21, 0.046, 2.98, 0.09, edge)

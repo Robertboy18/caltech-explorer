@@ -318,7 +318,7 @@ export function watsonFace(len,h,plane,box){
       const H=top-bottom
       if(j===0)box(0,bottom+H/2,.22,H,.014,.212,frame)
       box(u,bottom+H/2,w,H,.038,.087,frame)
-      plane(u+.063-w/2,bottom+.07,w-.126,H-.14,.088,'#242e40')
+      plane(u+.063-w/2,bottom+.07,w-.126,H-.14,.088,'#517383')
       for(const f of [.27,.41,.78])box(u,bottom+f*H,w,.071,.109,.066,frame)
     }
   }

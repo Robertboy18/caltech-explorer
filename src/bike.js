@@ -25,7 +25,7 @@ export function followOrbit(angle, dt) {
 }
 
 // Keep the wheels in their own coordinate frames so the spokes rotate together.
-function batchParts(parent, moving) {
+export function batchParts(parent, moving) {
   const groups = new Map()
   for (const part of parent.children) {
     if (!part.isMesh || moving.has(part)) continue
@@ -225,29 +225,32 @@ export function bicycle(scene, part, ball, box, stick) {
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
     }
 
-    // Trace the camera arm from the rider to avoid looking through walls.
-    const angle = p.yaw + p.orbit
-    const dx = -sin(angle),
-      dz = cos(angle)
-    const limit = cam.aspect < 0.85 ? 4.9 : 4.38
-    const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
-    const slope = Math.tan(pitch)
-    let r = limit
-    for (let i = 0.48; i < limit; i += 0.21) {
-      if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.11 + slope * i)) {
-        r = Math.max(0.6, i - 0.3)
-        break
-      }
-    }
-    // Retract immediately against walls and ease out when the path clears.
-    if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
-    p.arm = r
-    const rise = r * slope + Math.max(0, 3.6 - r) * 0.83
-    const X = p.x + dx * r,
-      Z = p.z + dz * r
-    cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)
-    cam.lookAt(p.x, y + 1.11, p.z)
-    // Allow room for the mode bar on short landscape screens.
-    cam.rotateX(0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
+    chaseCamera(p,cam,ground,obstacle,y)
   }
+}
+export function chaseCamera(p,cam,ground,obstacle,y,cart=false){
+  // Trace the camera arm from the rider to avoid looking through walls.
+  const angle = p.yaw + p.orbit
+  const dx = -sin(angle),
+    dz = cos(angle)
+  const limit = cart ? 5.65 : cam.aspect < 0.85 ? 4.9 : 4.38
+  const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
+  const slope = Math.tan(pitch)
+  let r = limit
+  for (let i = 0.48; i < limit; i += 0.21) {
+    if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.11 + slope * i)) {
+      r = Math.max(0.6, i - 0.3)
+      break
+    }
+  }
+  // Retract immediately against walls and ease out when the path clears.
+  if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
+  p.arm = r
+  const rise = r * slope + Math.max(0, 3.6 - r) * 0.83
+  const X = p.x + dx * r,
+    Z = p.z + dz * r
+  cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)
+  cam.lookAt(p.x, y + 1.11, p.z)
+  // Allow room for the mode bar on short landscape screens.
+  cam.rotateX(0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
 }

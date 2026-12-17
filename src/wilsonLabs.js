@@ -48,7 +48,7 @@ function ginsburg(b,o){
   const y=o.base
   b.box(-4.74,y+1.64,180.22,20.96,6.9,10.55,'#dfc8a7')
   b.box(-4.74,y+5.25,180.22,21.3,.35,10.83,'#f0e2cb')
-  for(let j=0;j<12;j++)b.box(-14+j*1.68,y+2.23,185.51,1.56,4.3,.12,'#28424b')
+  for(let j=0;j<12;j++)b.box(-14+j*1.68,y+2.23,185.51,1.56,4.3,.12,'#223353')
   for(let j=0;j<22;j++)b.box(-14.9+j*.96,y+5.92,185.27,.052,1.1,.055,iron)
   for(let j=0;j<11;j++)b.box(-15,y+5.92,175.38+j,.05,1.1,.05,iron)
   for(const h of [5.6,6.45])b.box(-15,y+h,180.27,.06,.057,10.1,iron)
@@ -56,7 +56,7 @@ function ginsburg(b,o){
   function curtain(x,z,w,a,n,pairs){
     const bar=(u,h,width,height,d,t,c)=>b.box(x+Math.cos(a)*u+Math.sin(a)*d,y+h,z-Math.sin(a)*u+Math.cos(a)*d,width,height,t,c,a)
     for(let j=0;j<4;j++){
-      bar(w/2,2.25+j*4.5,w,4.51,0,.18,j?'#517383':'#28424b')
+      bar(w/2,2.25+j*4.5,w,4.51,0,.18,'#223353')
       bar(w/2,4.39+j*4.5,w,.23,.14,j?.17:1.02,iron)
       bar(w/2,3.36+j*4.5,w,.054,.11,.08,metal)
     }
@@ -81,7 +81,7 @@ function ginsburg(b,o){
     const n=Math.round(Math.hypot(X-x,Z-z)/1.65)
     for(let j=0;j<n;j++){
       const t=(j+.5)/n
-      b.box(x+(X-x)*t-(i===7?.05:0),y+2.23,z+(Z-z)*t-(i===4?.33:.02),Math.hypot(X-x,Z-z)/n-.07,4.3,.22,'#28424b',Math.atan2(z-Z,X-x))
+      b.box(x+(X-x)*t-(i===7?.05:0),y+2.23,z+(Z-z)*t-(i===4?.33:.02),Math.hypot(X-x,Z-z)/n-.07,4.3,.22,'#223353',Math.atan2(z-Z,X-x))
     }
   }
 }
@@ -150,7 +150,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
   function wall(c=white){plane(0,-4,L,h+4,0,c)}
   function window(u,v,w,H,n=2,k=2,d=.06){
     box(u,v,w+.14,H+.14,d,.1,iron)
-    box(u,v,w,H,d+.06,.06,pane)
+    box(u,v,w,H,d+.06,.06,code==='036'?'#223353':pane)
     for(let j=1;j<n;j++)box(u-w/2+w*j/n,v,.043,H,d+.103,.04,metal)
     for(let j=1;j<k;j++)box(u,v-H/2+H*j/k,w,.043,d+.103,.04,metal)
   }
@@ -445,7 +445,11 @@ export function streetGardens(b,g){
     b.box(x,y+1.29,185.32,.89,3.51,.9,white)
     for(const h of [2.52,2.94,3.09])b.box(x,y+h,185.32,1.1,.13,1.13,limestone)
   }
-  for(const x of [-46,-42,-22,-19])for(let z=174;z<186;z+=3.4)b.cyl(x,g(x,z)+.46,z,.089,.95,iron)
+  for(const x of [-46,-42,-22,-19])for(let z=174;z<186;z+=3.4){
+    const y=g(x,z)
+    b.cyl(x,y+.46,z,.089,.95,iron)
+    b.cyl(x,y+.82,z,.094,.13,'#ffe0a4')
+  }
   hedge(b,g,-39,170.95,14,0,1.21)
   for(const x of [-136,-120,-156,-149])hedge(b,g,x,182,5,0,.66)
   b.box(-153,g(-153,184)+.61,184,4.63,1.17,.43,'#c17d55')

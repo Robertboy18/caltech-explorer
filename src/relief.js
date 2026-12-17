@@ -1,3 +1,4 @@
+import { flowTime } from './flow'
 import { cahillEntry } from './covered'
 import { drivewayGrade } from './averyDrive'
 import { hallGrade } from './hallSteps'
@@ -11,6 +12,7 @@ import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
+import { dabneyGrade } from './dabneySteps'
 import { plazaGrade, lilyGrade } from './plazas'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
@@ -234,9 +236,15 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
-    if(x>130 && x<139 && z>-216 && z<-204){
-      const weight=T.MathUtils.smoothstep(Math.min(x-130,139-x,z+216,-204-z),0,2)
-      h=blend(h,2.2+.64*T.MathUtils.clamp((-208.15-z)/1.8,0,1),weight)
+    // One level forecourt across both south entrances of Moore.
+    if(x>1 && x<101 && z>-227 && z<-193){
+      const edge=Math.min(x-1,101-x,z+227,-193-z)
+      h=blend(h,3.08,T.MathUtils.smoothstep(edge,0,8))
+    }
+    // Annenberg's approach stays at sidewalk height up to the doorway flight.
+    if(x>127 && x<142 && z>-221 && z<-203){
+      const edge=Math.min(x-127,142-x,z+221,-203-z)
+      h=blend(h,2.2+.74*T.MathUtils.clamp((-214.8-z)/1.8,0,1),T.MathUtils.smoothstep(edge,0,4))
     }
     if(x>58&&x<74&&z> -124&&z< -109)
       h=blend(h,.605,T.MathUtils.smoothstep(Math.min(x-58,74-x,z+124,-109-z),0,2.5))
@@ -247,6 +255,17 @@ export function terrainSampler({ relief, near }, data) {
     if(x>-104 && x<-92 && z>96 && z<106) {
       const w=T.MathUtils.smoothstep(Math.min(x+104,-92-x,z-96,106-z),0,3)
       h=blend(h,.9+1.14*T.MathUtils.clamp((x+101)/6,0,1),w)
+    }
+    h = dabneyGrade(x,z,h)
+    // Remove isolated survey peaks on Schlinger Walk and below the
+    // raised Beckman Institute loading platform.
+    if(x>-115 && x<-73 && z>-39 && z<-8){
+      const edge=Math.min(x+115,-73-x,z+39,-8-z)
+      h=blend(h,1.56-.017*(x+83),T.MathUtils.smoothstep(edge,0,5))
+    }
+    if(x>-154 && x<-130 && z>-135 && z<-122){
+      const edge=Math.min(x+154,-130-x,z+135,-122-z)
+      h=blend(h,3.97,T.MathUtils.smoothstep(edge,0,3))
     }
     h = entryGrade(x,z,h)
     // The survey falls into the planted light well beside Cahill. Keep the
@@ -275,6 +294,10 @@ export function groundMesh(ground) {
     if (!xs.includes(x)) xs.push(x)
   for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
   for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
+  xs.push(132.5,136.1)
+  zs.push(-214.8,-216.6)
+  xs.push(152.2,156.7)
+  zs.push(183.95,187.55)
   xs.push(359,359.65,365,367,376)
   zs.push(187.75)
   xs.push(-142.6,-140.6)
@@ -332,7 +355,7 @@ export function pools(scene, b, ground, data) {
             vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec2 tilt;varying vec3 poolPoint;uniform float useView, pond;\n' +
+          'varying vec2 tilt;varying vec3 poolPoint;uniform float useView, pond, seconds;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -348,21 +371,23 @@ export function pools(scene, b, ground, data) {
           vec3 deep=mix(vec3(.005,.039,.044),vec3(.021,.042,.028),pond);
           if(plane.y < -150.){
             float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
-            ripple=cos(45.*r)*exp(-3.*r);
+            ripple=cos(45.*r-9.*seconds)*exp(-3.*r);
             deep=vec3(.008,.085,.23)+vec3(.36)*exp(-8.*r);
             vec2 tile=floor(plane*8.);
             if(abs(mod(tile.x+abs(tile.y+1330.),16.)-8.)<2. && abs(plane.y+166.3)>1.6)
               deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
           }
           if(plane.y>84. && plane.x>-31. && plane.x<-11.){
-            ripple=cos(jet*34.)*exp(-abs(jet-2.7)*2.3);
+            ripple=cos(jet*34.-10.*seconds)*exp(-abs(jet-2.7)*2.3);
           }
           vec3 reflection=mix(deep*1.8,base.rgb,useView);
-          if(pond<.5 && plane.y>80.) {
+          bool hallPool=pond<.5 && plane.y>80.;
+          if(hallPool && useView<.5) {
             float sky=.24+.32*f+.055*wave.y+.07*sin(plane.x*.61+wave.x*.07);
             reflection=mix(deep,vec3(.20,.34,.45),sky);
           }
-          vec3 water=mix(deep,reflection,.18+.59*f)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
+          float reflectance=hallPool ? .46+.42*f : .18+.59*f;
+          vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
             )
@@ -375,15 +400,13 @@ export function pools(scene, b, ground, data) {
     )
     water.rotation.x = -Math.PI / 2
     water.position.set(x, y, z)
+    water.material.uniforms.seconds = flowTime
     water.material.uniforms.slosh = waterMotion
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
     scene.add(water)
-    // Caltech Hall uses static sky tint and spray. Skip the mirrored scene pass.
-    if (!pond && z > 0) {
-      water.onBeforeRender = () => {}
-      return
-    }
+    // One projected reflection covers both sides of the Hall footbridge.
+    const hallPool = !pond && z > 0
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
@@ -392,10 +415,17 @@ export function pools(scene, b, ground, data) {
     water.onBeforeRender = function (renderer, scene, cam, ...rest) {
       if (reflecting) return
       const dist = cam.position.distanceTo(this.position)
-      const enabled = renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
+      const enabled = hallPool
+        ? dist < (renderer.shadowMap.enabled ? 73 : 38)
+        : renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
       this.material.uniforms.useView.value = enabled ? 1 : 0
       if (!enabled) return
       const now = performance.now()
+      // The previous texture matrix still projects onto the same world plane.
+      // Limit small camera movements to 20 Hz (10 Hz on low graphics).
+      if (hallPool && now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
+          && lastLens.equals(cam.projectionMatrix)
+          && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (
         now - lastReflection < 120 &&
         lastView.equals(cam.matrixWorld) &&

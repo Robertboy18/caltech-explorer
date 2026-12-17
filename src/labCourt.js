@@ -356,7 +356,7 @@ export function wells(b,ground){
   for(const k of bollards){
     const z=91.1+k,y=ground(-218,z)
     b.cyl(-218,y+.41,z,.065,.87,'#25212a')
-    for(const v of [.75,.81])b.cyl(-218,y+v,z,.067,.023,'#d7d4cd')
+    b.cyl(-218,y+.78,z,.068,.09,'#ffe0a4')
   }
   for(const side of [-1,1]){
     const z=91.1+side*3.46,y=ground(-218,z),length=side<0?7.66:15.4

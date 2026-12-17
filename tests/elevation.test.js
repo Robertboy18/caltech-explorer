@@ -226,9 +226,11 @@ test('Annenberg southwest porch is open below the upper floors and south steps l
   expect(at(111.3,-218,walk(111.3,-218)+5)?.code).toBe('016')
   expect(at(106.1,-220,walk(106.1,-220)+5)).toBeUndefined()
   expect(blocked(111.3,-220)).toBe(true)
-  const stair=steps.landings.find(f=>Math.abs(f.x-134.3)<.01 && Math.abs(f.z+208.15)<.1)
+  const stair=steps.landings.find(f=>Math.abs(f.x-134.3)<.01 && Math.abs(f.z+214.8)<.1)
   expect(stair?.dx).toBeCloseTo(0)
-  for(let z=-207;z>=-215.9;z-=.1) {
+  expect(stair.width).toBeCloseTo(3.6)
+  expect(stair.z-stair.length).toBeCloseTo(-216.6)
+  for(let z=-207;z>=-216.6;z-=.1) {
     expect(blocked(134.3,z)).toBe(false)
     expect(Math.abs(walk(134.3,z)-walk(134.3,z-.1))).toBeLessThan(.24)
   }
@@ -423,4 +425,15 @@ test('Young lot screen wraps the back and sides without closing the fork or door
   // Keep the player centre outside the 0.82 m building clearance.
   for (let x=36.25;x<=38;x+=.25) expect(blocked(x,269.2)).toBe(false)
   for (let z=241;z<243.3;z+=.25) expect(blocked(25.8,z)).toBe(false)
+})
+
+test('Dabney steps span the walk between both handrails', () => {
+  for (const x of [152.35,154.45,156.5])
+    for (let i=0;i<8;i++)
+      expect(walk(x,187.55-(i+.5)*.45)).toBeCloseTo(-5.04+(i+1)*.155,2)
+  for (const x of [152.265,156.635]) expect(walk.railBlocked(x,185,.22)).toBe(true)
+})
+test('the Moore forecourt is level from the lot to the east approach', () => {
+  for (let x=12;x<=90;x+=2)
+    for (let z=-218;z<=-207;z++) expect(walk(x,z)).toBeCloseTo(3.08,2)
 })

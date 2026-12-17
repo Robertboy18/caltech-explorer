@@ -269,14 +269,4 @@ export function industrialCourt(b,g){
     for(const s of sides)b.box(x+s*1.58,g(x,-131)+.036,-131,.1,.024,5.4,'#4385d5')
   }
   rack(b,g,198,-128)
-  for(const z of [-115,-109]){
-    const x=168.5,y=g(x,z),orange='#da5826'
-    b.box(x,y+.53,z,1.33,.46,2.83,orange)
-    b.box(x,y+1.98,z,1.43,.11,2.91,orange)
-    b.box(x,y+.94,z+.57,1.25,.44,1.17,steel)
-    for(const s of sides)for(const t of sides){
-      b.box(x+s*.62,y+1.34,z+t*1.24,.055,1.24,.055,steel)
-      b.shape(ball,x+s*.59,y+.29,z+t*.91,.16,.29,.29,'#201f20')
-    }
-  }
 }

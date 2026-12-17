@@ -2,7 +2,6 @@ import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
 import { broadTables } from './broadCafe'
-import { broadSign } from './broadCafe'
 import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { diningCourt, mallFurniture, lilyPools } from './plazas'
@@ -163,7 +162,7 @@ function pendant(b,pt){
   b.cyl(...pt(0,h,r),.083,1.04,bronze)
   for(const s of [-1,1])
     for(const [u,v,d] of [[s*.285,0,0],[0,s*.285,0],[0,0,s*.285]])
-      b.shape(globe,...pt(u,h+v,r+d),.207,.207,.207,bronze)
+      b.shape(globe,...pt(u,h+v,r+d),.207,.207,.207,'#fff3d4')
 }
 
 function auditorium(b, y) {
@@ -177,7 +176,11 @@ function auditorium(b, y) {
     let t = (i * tau) / 24
     let { box, pt } = facade(b, x, y, z, t)
     if (i % 4 === 0) {
-      box(0, 5.14, 18, 3.91, 10.3, 0.3, '#282d30')
+      for (let bay = 0; bay < 4; bay++) {
+        const u = (bay - 1.5) * .86
+        box(u, 1.32, 18, .86, 2.66, .3, '#282d30')
+        box(u, 6.47, 18, .86, 7.64, .3, '#282d30')
+      }
       for (let k = -2; k <= 2; k++)
         box(k * 0.86, 5.23, 18.19, 0.065, 10.46, 0.1, '#695844')
       box(0, 2.65, 18.22, 4, 0.17, 0.15, sand)
@@ -477,7 +480,6 @@ export function details(scene, b, ground, data, deck) {
   sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
   sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
-  broadSign(sign)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
   sign(-75.215,-249.31,.98,3.1,"IN HONOR OF W.M. KECK JR.",Math.PI,null,"#544d42",.27)

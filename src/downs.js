@@ -50,7 +50,8 @@ function connector(b) {
     w = east - west,
     h = top - bottom,
     mid = (top + bottom) / 2
-  b.box(x, mid, z, w, h, half * 2, '#355482')
+  for(let i=0;i<8;i++)
+    b.box(west+(i+.5)*w/8, mid, z, w/8, h, half * 2, glass)
   for (const y of [bottom, top])
     b.box(x, y, z, w, 0.17, half * 2 + 0.13, '#514d48')
   for (const s of [-1, 1]) {

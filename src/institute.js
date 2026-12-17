@@ -1,3 +1,4 @@
+import { jets } from './flow'
 import * as T from 'three'
 import { arch } from './labCourt'
 
@@ -12,6 +13,7 @@ export function instituteBeds(data){
 
 export function fountain(scene,b){
  const x=-80.45,y=3.95,z=-166.3
+ const water=jets(scene,x,y,z)
  const canvas=document.createElement('canvas')
  canvas.width=2048;canvas.height=128
  const ctx=canvas.getContext('2d')
@@ -52,13 +54,10 @@ export function fountain(scene,b){
    }
    for(let i=0;i<16;i++){
      const a=x-17.25+i*2.3
-     const p=t=>new T.Vector3(a,y+.025+3.3*t*(1-t),z+s*3.15*(1-t))
-     const curve=new T.QuadraticBezierCurve3(p(0),new T.Vector3(a,y+1.675,z+s*1.575),p(1))
-     const tube=new T.TubeGeometry(curve,18,.019,5,false)
-     const jet=new T.Mesh(tube,new T.MeshBasicMaterial({color:0xd9f7ff,transparent:true,opacity:.74}))
-     scene.add(jet)
+     water.stream(a-x,.025,s*3.15,0,0,-s*3.15,.825,118)
    }
  }
+ water.build(21)
 }
 
 // Matching east and west elevations. The footprint fixes the span and passage axis.

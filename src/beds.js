@@ -116,6 +116,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   function add(x, z, h, designed=false) {
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
+    if(x>-238.3 && x<-233.3 && z>-115.3 && z<-104.5)return
     if(x>355 && x<359 && Math.abs(z+122.8)<1.28)return
     if(x>336 && x<341 && Math.abs(z+361.98)<1.48)return
     if(x>338 && x<341 && Math.abs(z+390.23)<1.84)return
@@ -132,7 +133,6 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if(x> -212 && x< -183.13 && z>28.14 && z<55.86)return // Raised Alles courtyard
     if(Math.abs(x+131)<13.4 && Math.abs(z+166.1)<13.2)return
     if(x>132.4 && x<136.2 && z>-218 && z<-207)return
-    if(x>135 && x<146 && z>-215.3 && z<-212.7)return
     if(x>57 && x<91.6 && z>-279 && z<-266.2)return
     if(x>-234 && x<-229.45 && z>130 && z<161)return
     if(x>-218 && x<-216 && z>118 && z<127)return

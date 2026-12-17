@@ -17,6 +17,7 @@ export function mallGrade(x, z, h) {
 }
 
 export function mallBarrier(x, z, height, pad) {
+  if(height<3.64 && Math.abs(x-8.5)<5.61+pad && z>-37-pad && z<-34.87+pad) return true
   if (hallBarrier(x, z, height, pad)) return true
   if (
     Math.abs(z - z0) > 1.32 + pad ||
@@ -111,13 +112,11 @@ export function northGrade(x, z, h) {
     (z + 130) / 4,
   )
   const clamp = (t) => Math.min(1, Math.max(0, t))
-  const bank = clamp((Math.abs(x + 22) - 12.4) / 4)
   const lawn =
     0.32 +
     1.04 * clamp((-z - 13) / 19) +
     1.28 * clamp((-z - 32) / 98)
-  const target = lawn + bank * clamp((-z - 32) / 10) * Math.max(0, 2.35 - lawn)
-  return h + mix * (target - h)
+  return h + mix * (lawn - h)
 }
 export function mallSideWalls(b, ground) {
   for (const s of [-1, 1]) {

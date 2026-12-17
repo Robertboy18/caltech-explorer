@@ -1,9 +1,9 @@
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
-import { student, schedule, haunt } from './students'
+import { student, schedule } from './students'
 import { fieldBarrier } from './fields'
-import * as T from 'three'
+import { figures } from './people'
 import { buildingIndex } from './geo'
 import { obstruction } from './navigation'
 import { parkingBarrier } from './parking'
@@ -60,7 +60,6 @@ export function walkingRoutes(data, ground, wet) {
 export function walkers(scene, data, ground, wet) {
   let seed = 3621
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const ghosts = haunt(scene)
   const people = [],
     pick = (a) => a[Math.floor(random() * a.length)]
   const routes = walkingRoutes(data, ground, wet)
@@ -87,39 +86,18 @@ export function walkers(scene, data, ground, wet) {
     })
     if (people.length === 80) break
   }
-  const mesh = new T.InstancedMesh(
-    new T.SphereGeometry(1, 8, 6),
-    new T.MeshStandardMaterial({ roughness: 0.94 }),
-    people.length * 16,
-  )
-  mesh.frustumCulled = false
-  mesh.receiveShadow = true
-  scene.add(mesh)
-  const root = new T.Object3D(),
-    part = new T.Object3D(),
-    color = new T.Color()
-  let count = 0
-  function oval(x, y, z, w, h, d, c, angle = 0) {
-    part.position.set(x, y, z)
-    part.scale.set(w, h, d)
-    part.rotation.x = angle
-    part.updateMatrix()
-    mesh.setMatrixAt(count, part.matrix.premultiply(root.matrix))
-    mesh.setColorAt(count++, color.set(c))
-  }
+  const crowd = figures(scene, people.length)
   const shifts = [0, 1, 2, 3].map((shift) =>
     people.map((_, i) => people[(i + shift * 11) % people.length]),
   )
   return (time, eye, low, hour, player, button) => {
-    const period = schedule(hour),
-      targets = []
+    const period = schedule(hour)
     let closest = 6.5,
       friend = null,
       active = false
-    count = 0
+    crowd.begin()
     for (const p of people) {
       const { x, z, dx, dz, length } = shifts[period][p.id]
-      const { skin, hair, shirt, pants, size } = p
       const step = time * 0.001 * p.speed,
         t = (step / (length - 2) + p.phase) % 2
       const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
@@ -132,37 +110,13 @@ export function walkers(scene, data, ground, wet) {
         friend = p
       }
       if (distance < 22) active = true
-      if (period === 3 && distance < 35)
-        targets.push({ x: X, y: ground(X, Z), z: Z, distance })
-      const swing = Math.sin(step * 4.6)
-      root.position.set(X, ground(X, Z) + 0.025 * Math.abs(swing), Z)
-      root.rotation.y = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
-      root.scale.setScalar(size)
-      root.updateMatrix()
-      oval(0, 1.12, 0, 0.235, 0.39, 0.165, shirt)
-      oval(0, 1.58, 0.02, 0.146, 0.18, 0.155, skin)
-      oval(0, 1.68, -0.015, 0.16, 0.115, 0.167, hair)
-      if (p.long) oval(0, 1.5, -0.108, 0.165, 0.244, 0.105, hair)
-      if (p.pack) oval(0, 1.14, -0.17, 0.19, 0.265, 0.11, 0x33364a)
-      for (const s of [-1, 1]) {
-        const f = s * swing
-        oval(s * 0.11, 0.47, f * 0.14, 0.092, 0.444, 0.105, pants, -f * 0.35)
-        oval(s * 0.11, 0.08, f * 0.28 + 0.05, 0.092, 0.076, 0.16, 0xe5e2da)
-        oval(s * 0.238, 1.18, -f * 0.056, 0.079, 0.21, 0.084, shirt, f * 0.32)
-        oval(s * 0.24, 0.91, -f * 0.15, 0.057, 0.18, 0.065, skin, f * 0.32)
-      }
+      const yaw = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
+      crowd.draw(p,X,ground(X,Z),Z,yaw,step*4.6,Math.hypot(X-eye.x,Z-eye.z)<20)
     }
-    ghosts(
-      time,
-      targets.sort((a, b) => a.distance - b.distance),
-      eye,
-    )
     if (button.hidden === !!friend) button.hidden = !friend
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
-    mesh.count = count
-    mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-    return { friend, active: active || targets.length > 0 }
+    crowd.finish()
+    return { friend, active }
   }
 }

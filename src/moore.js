@@ -1,3 +1,4 @@
+import { jets } from './flow'
 import { facade } from './campus'
 import { grasses } from './commons'
 
@@ -276,7 +277,7 @@ function stairs(b, y, s) {
   }
 }
 
-function fountain(b, x, y, z, s) {
+function fountain(b, x, y, z, s, scene) {
   const tile = '#548e91'
   for (const [r, h, v, c] of [
     [1.56, 0.32, 0.15, tile],
@@ -301,17 +302,21 @@ function fountain(b, x, y, z, s) {
         0.785,
       )
   b.box(x + s * 0.03, y + 1.21, z, 0.59, 0.11, 0.16, '#8c805b')
-  b.cyl(x + s * 0.29, y + 0.81, z, 0.035, 0.72, '#a6d1cf')
+  if(scene){
+    const water=jets(scene,x,y,z)
+    water.stream(.29*s,1.16,0,0,-.66,0,.165,36)
+    water.build(1.5)
+  }
 }
 
-export function mooreCourt(b, ground) {
+export function mooreCourt(b, ground, scene) {
   arcade(b, ground)
   const y = ground(55.88, -227.4)
   portal(b, y)
   for (const s of sides) {
     stairs(b, y, s)
     const x = 55.88 + s * 11.81
-    fountain(b, x, ground(x, -237.4), -237.4, -s)
+    fountain(b, x, ground(x, -237.4), -237.4, -s, scene)
     for (const side of sides) {
       const z = -237.4 + side * 4.28,
         u = 55.88 + s * 7.44,

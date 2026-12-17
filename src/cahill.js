@@ -303,7 +303,7 @@ export function cahill(b, { base: y, h }) {
           pt(a * unit + w / 2, deck, 0.02),
           pt(c * unit + w / 2, h, 0.02),
           pt(c * unit - w / 2, h, 0.02),
-          '#527483',
+          '#243046',
         )
     const rows = [
       deck,

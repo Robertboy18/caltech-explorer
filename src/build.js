@@ -1,3 +1,4 @@
+import { isBulb, windowGlow, lightMap } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
@@ -102,7 +103,7 @@ architecture.onBeforeCompile = (shader) => {
     'uniform float lamps; varying float glow;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
-      'outgoingLight+=lamps*glow*vec3(1.,.60,.22);\n#include <opaque_fragment>',
+      'outgoingLight+=lamps*max(0.,glow)*vec3(1.,.58,.235);\n#include <opaque_fragment>',
     )
   glazing(shader)
 }
@@ -125,7 +126,8 @@ function finish(c) {
   return f
 }
 class Batch {
-  constructor(steps) {
+  constructor(steps, fixtures) {
+    this.fixtures = fixtures
     this.steps = steps
   }
   tread(...args) {
@@ -169,6 +171,13 @@ class Batch {
       index = g.index?.array
     const { color, pane } = finish(c)
     const n = index?.length ?? a.length / 3
+    if (isBulb(c)) {
+      this.fixtures?.push([x,y,z])
+      this.lamps.push([this.count,n,2.4])
+    } else if ((pane===1 || pane===7 || pane===5) && g===cube) {
+      const glow=windowGlow(x,y,z,Math.max(w,d),h)
+      if(glow) this.lamps.push([this.count,n,glow])
+    }
     this.reserve(n)
     this.panes.fill(pane, this.count, this.count + n)
     const pos = this.p,
@@ -194,11 +203,11 @@ class Batch {
     this.shape(round, x, y, z, r, h, r, c)
   }
   quad(a, b, c, d, t, m = 1) {
-    if (
-      ['#466875', '#4e7783', '#415c6b', '#527483'].includes(t) &&
-      Math.sin(a[0] * 4.2 + a[1] * 13 + a[2] * 9) > 0.13
-    )
-      this.lamps.push(this.count)
+    const pane=reflects(t)
+    if(pane===1 || pane===7 || (pane===5 && t!=='#243046')){
+      const glow=windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
+      if(glow) this.lamps.push([this.count,6,glow])
+    }
     for (const p of [a, b, c, a, c, d])
       this.vertex(...p, t, p === a || p === b ? m : 1)
   }
@@ -211,7 +220,7 @@ class Batch {
       )
     if (lit) {
       let a = new Float32Array(this.count)
-      for (let i of this.lamps) a.fill(0.84, i, i + 6)
+      for (const [i,n,glow] of this.lamps) a.fill(glow,i,i+n)
       g.setAttribute(
         'glazing',
         new T.BufferAttribute(this.panes.subarray(0, this.count), 1),
@@ -253,7 +262,7 @@ function schlingerSouth(h,len,plane,box) {
   box(len/2,h+.04,len+3.1,.24,.75,3.64,'#70533e')
 }
 
-function structure(b, o, ground, glass) {
+function structure(b, o, ground, glass, scene) {
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') {
@@ -338,7 +347,7 @@ function structure(b, o, ground, glass) {
   if (o.code === '052') browneNorth(b,o,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
-  if (o.code === '093') mooreCourt(b,ground)
+  if (o.code === '093') mooreCourt(b,ground,scene)
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b,ground)
@@ -556,7 +565,7 @@ function structure(b, o, ground, glass) {
     })
   if (core && !terra && !['069','085','066B','082','094','034','096R'].includes(o.code)) equipment(b, o)
 }
-function landscape(scene, data, ground, g, grid, steps) {
+function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 4096
@@ -975,7 +984,7 @@ function landscape(scene, data, ground, g, grid, steps) {
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   parkCars(scene, Batch, grid)
-  const m = new T.Mesh(g, soil(texture, roadDistance(data), planting))
+  const m = new T.Mesh(g, soil(texture, roadDistance(data), planting, poolsMap, nightLight))
   m.receiveShadow = true
   tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
@@ -1040,16 +1049,17 @@ export function build(scene, data, terrain, points, wet) {
     grid = terrainGrid(g),
     steps = stepIndex()
   const ground = grid.elevation
+  const fixtures = [], poolsMap = { value: null }
   const chunks = {},
-    glass = new Batch()
+    glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
     const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
-      new Batch(steps))
-    structure(b, o, ground, glass)
+      new Batch(steps, fixtures))
+    structure(b, o, ground, glass, scene)
     if (o.code === '018') equipment(b, o)
   }
-  for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), mat))
+  for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), architecture))
   if (glass.count) {
     const panels = glass.mesh(true)
     panels.material = architecture.clone()
@@ -1062,8 +1072,8 @@ export function build(scene, data, terrain, points, wet) {
     scene.add(panels)
   }
   data.visits = directory(points, data.buildings, wet)
-  const decor = new Batch(steps),
-    deck = new Batch()
+  const decor = new Batch(steps, fixtures),
+    deck = new Batch(null, fixtures)
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
   keckCourt(decor,ground)
@@ -1071,7 +1081,7 @@ export function build(scene, data, terrain, points, wet) {
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)
-  landscape(scene, data, ground, g, grid, steps)
+  landscape(scene, data, ground, g, grid, steps, poolsMap)
   streetGardens(decor,ground)
   oliveEntries(decor,ground)
   wells(decor,ground)
@@ -1099,6 +1109,7 @@ export function build(scene, data, terrain, points, wet) {
       decor.cyl(x + 3, y + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
+  poolsMap.value = lightMap(fixtures, ground)
   tileMesh(scene, decor.mesh(true), 135)
   return walkingSurface(survey, ground, steps)
 }

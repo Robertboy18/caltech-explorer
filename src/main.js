@@ -1,3 +1,5 @@
+import { carts } from './carts'
+import { fountainClock } from './flow'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
@@ -73,6 +75,7 @@ const wet = waterEdges(data)
 const ground = build(scene, data, terrain, points, wet)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
+const flow = fountainClock(scene)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -121,9 +124,12 @@ function walkingStep(x,z){
   if(mode!==0 || !broad) return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
+const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike))
 const blocked = (x, z, y) =>
+  (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
 function setMode(m) {
+  fleet.leave(p)
   rooms.leave()
   if (m!==mode) stairY=undefined
   mode = m
@@ -171,7 +177,9 @@ function help() {
       [
         ['Move', 'W A S D'],
         ['Bike · pedal / steer', 'W S / A D'],
-        ['Bike · orbit camera', 'Drag'],
+        ['Bike or cart · orbit camera', 'Drag'],
+        ['Ride or park a nearby cart', 'E'],
+        ['Cart · drive / steer', 'W S / A D'],
         ['Enter gym / play nearby game', 'E'],
         ['Talk to a student nearby', 'T'],
         ['Look around', 'Arrow keys'],
@@ -270,7 +278,16 @@ const guide = tour(
   buildingAt,
 )
 const replay = quakes(events, load)
-const rooms = places(p, replay)
+const rooms = places(p, replay, () => {
+  if(fleet.active) return ['Park cart',()=>setMode(0)]
+  const cart=fleet.nearest(p)
+  if(!cart)return
+  return ['Drive cart',()=>{
+    setMode(2)
+    fleet.enter(cart,p)
+    document.querySelector('[data-mode="2"]').classList.remove('selected')
+  }]
+})
 const games = gamesUI({
   rooms,
   p,
@@ -436,6 +453,7 @@ function frame(now) {
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  const oldYaw=p.yaw
   p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
     p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
@@ -454,6 +472,7 @@ function frame(now) {
     s = 0
     p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
   }
+  if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
   let a = Math.sin(p.yaw),
     b = Math.cos(p.yaw)
   if (mode === 1)
@@ -465,6 +484,7 @@ function frame(now) {
       (a * f + b * s) * step,
       (-b * f + a * s) * step,
       (x, z) => {
+        if(fleet.active)return fleet.blocked(x,z,p.yaw)
         const next=walkingStep(x,z)
         if(next===undefined){
           if(stairY!==undefined && stairY>broad.stairBase+.45) return true
@@ -485,7 +505,8 @@ function frame(now) {
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo)
+  fleet.update(p)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo, fleet.active)
   if (minute !== Math.floor(ms / 60000)) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
@@ -494,7 +515,7 @@ function frame(now) {
   if (now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
     const state = updateWalkers(now, cam.position, low, hour, p, talk)
     nearby =
-      mode === 1 || rooms.inside || games.running || photo ? null : state.friend
+      mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
     animate = swim(now, cam.position) || state.active
     lastUpdate = now
@@ -541,6 +562,7 @@ function frame(now) {
     return
   }
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
+  const flowing = flow(now,cam,low)
   const signature = [
     cam.position.x,
     cam.position.y,
@@ -548,6 +570,7 @@ function frame(now) {
     p.pitch,
     p.yaw,
     mode,
+    !!fleet.active,
     low,
     innerWidth,
     innerHeight,
@@ -555,6 +578,7 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
     (animate &&
       mode !== 1 &&
       !photo &&
@@ -578,6 +602,7 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 function visitLink() {
+  lastUpdate = -Infinity
   if (location.hash === '#housing' || location.hash === '#traditions') {
     reset()
     games.stop()
@@ -589,6 +614,7 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#carts': [165.7,-109,1.57,1.77,-.12],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
     '#orange-bikes': [154,160,-.95,3,-.33],
@@ -728,7 +754,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
+      '#carts', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

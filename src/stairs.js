@@ -1,3 +1,4 @@
+import { dabneySteps } from './dabneySteps'
 import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
@@ -114,6 +115,7 @@ export function mappedStairs(b, data, survey, terrain) {
   lilyEntry(b)
   labEntry(b,terrain)
   pageStairs(b,terrain)
+  dabneySteps(b)
   houseSteps(b)
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
@@ -140,7 +142,7 @@ export function mappedStairs(b, data, survey, terrain) {
     }
     // Center the south approach on Annenberg's double doors.
     const cms = Math.abs(x-140.92)<.05 && Math.abs(z+208.15)<.05
-    if (cms) { x=X=134.3; Z=-209.95 }
+    if (cms) { x=X=134.3; z=-214.8; Z=-216.6 }
     const hall = hallSteps.find(s => x>0 && x<7 && Math.abs(Z-z)<.05 &&
       (Math.abs(z-s.z)<.05 || Math.abs(z-s.sourceZ)<.05))
     if (hall) {
@@ -154,7 +156,7 @@ export function mappedStairs(b, data, survey, terrain) {
     if (court) { x=X=court.x; z=courtHead; Z=courtFoot }
     const caltechHall = Math.hypot(x+96.96,z-100.02)<.05
     if (caltechHall) { x=-101; X=-95; z=Z=101 }
-    const span = court ? courtWidth : caltechHall ? 4 : hall?.width ?? width
+    const span = cms ? 3.6 : court ? courtWidth : caltechHall ? 4 : hall?.width ?? width
     const rise = survey(X, Z) - survey(x, z)
     if (Math.abs(rise) < 0.18) continue
     if (rise < 0) {
@@ -172,8 +174,8 @@ export function mappedStairs(b, data, survey, terrain) {
     const eastCourt = Math.abs(x+21.09)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
     const broad = site === 'broad'
     const rails = broad || caltechHall || cms || eastCourt || high - low > 0.55
-    const metal = broad || caltechHall ? "#151515" : cms ? "#b7babc" : "#434745"
-    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !broad && !caltechHall && !court })
+    const metal = broad || caltechHall || cms ? "#151515" : "#434745"
+    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court })
     const n = cms ? 4 : Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -204,7 +206,7 @@ export function mappedStairs(b, data, survey, terrain) {
         run + 0.004,
         top - bottom,
         span,
-        cms ? '#dedbd2' : hall ? '#a96143' : '#d9cbb6',
+        cms ? '#c5bfb5' : hall ? '#a96143' : '#d9cbb6',
         angle,
       )
       const [p, q] = at(start + 0.036)
