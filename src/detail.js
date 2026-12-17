@@ -74,7 +74,13 @@ export function soil(map, roads, planting) {
      (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));
    bool sidePaths=(mall || returns || mooreLinks || venerable || arcades) &&
      base.r>base.g && pavement>.5;
-   bool brick=moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   // Hill Avenue paths. Leave the public sidewalk and crossing driveway clear.
+   float walkCenter=mix(-122.55,-122.81,clamp((x-341.)/18.,0.,1.));
+   bool residence=((x>=331.2 && x<358.7 && (x<334. || x>341.) && abs(z-walkCenter)<.72) ||
+     (x>360.3 && x<362.4 && abs(z+122.9)<.84));
+   bool alumni=x>341.9 && x<357.9 && abs(abs(z+235.5)-.74)<.16;
+   bool rickenbaugh=((x>336.2 && x<357.) || (x>358.46 && x<360.8)) && abs(z+361.98)<.72;
+   bool brick=rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));

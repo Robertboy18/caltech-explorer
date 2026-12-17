@@ -319,13 +319,13 @@ add(
     "Avery Dining is in Avery House. Caltech Dining lists it as a campus lunch stop.",
 )
 add(
-    "Innovation Center · planned",
-    31,
-    -423,
-    10,
-    [32, -459],
-    "https://fpdc.caltech.edu/capital-projects/current-projects/caltech-innovation-center",
-    "Caltech lists a project at 1364 East Green Street. The planning page describes a design phase, so the model shows the existing footprint.",
+    "Caltech IMSS",
+    56,
+    -427.75,
+    4,
+    [65.3, -427.75],
+    "https://www.imss.caltech.edu/services/voice-mobile-conference-calls",
+    "Information Management Systems and Services has offices at 263 S. Chester Avenue. The Telephone Office is in Room 111.",
 )
 add(
     "Annenberg Center · CMS",

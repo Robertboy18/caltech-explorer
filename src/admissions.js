@@ -41,9 +41,27 @@ export function admissions(b,ground){
     }
   }
 
-  gable(0,-11.84,0,17.56,6,3.62)
-  gable(-11.84,-19.31,-5.31,6.91,3.3,2.18)
-  gable(-11.84,-16.33,5.23,7.06,3.3,2.18)
+  const rear=-11.84
+  gable(0,rear,0,17.56,6,3.62)
+  gable(rear,-19.31,-5.31,6.91,3.3,2.18)
+  gable(rear,-16.33,5.23,7.06,3.3,2.18)
+
+  // Center the back door between the inner faces of the two unequal wings.
+  const center=((-5.31+6.91/2)+(5.23-7.06/2))/2
+  const grade=ground(x+rear-.2,z+center)-y
+  box(rear-.07,grade+1.16,center,.16,2.34,1.37,ivory)
+  box(rear-.1,grade+2.36,center,.25,.1,1.51,ivory)
+  box(rear-.16,grade+1.11,center,.06,2.22,1.12,sage)
+  box(rear-.2,grade+1.61,center,.04,.91,.86,glass)
+  box(rear-.23,grade+1.61,center,.03,.035,.86,ivory)
+  for(const s of sides){
+    box(rear-.23,grade+1.61,center+s*.145,.03,.91,.03,ivory)
+    box(rear-.2,grade+.55,center+s*.228,.04,.77,.4,'#40584c')
+    box(rear-.225,grade+.55,center+s*.228,.025,.69,.33,sage)
+  }
+  box(rear-.25,grade+1,center+.43,.13,.14,.09,'#c5a163')
+  box(rear-.16,grade+.025,center,.34,.05,1.38,'#bcb5a8')
+
   function rearWindow(d,v,u){
     box(d-.06,v,u,.12,1.8,1.28,ivory)
     box(d-.14,v,u,.06,1.62,1.12,glass)

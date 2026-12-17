@@ -48,7 +48,12 @@ export function bechtel(b, glass, o, ground) {
         box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
-          if(x===107.89 && i===2 && j<2 && x-u>104) continue
+          // Omit the entire bay, including fins and projecting sill, at joins.
+          if (x===107.89 && i===2 && x-u+1.08>104.735) continue
+          if (x===95.15 && i===0 && x+u+1.08>104.735) continue
+          if (x===44.78 && i===0 && j<2 && x+u-1.08<35.6) continue
+          if (x===27.03 && i===1 && (z-u> -288.62 ||
+              (z-u> -305.19 && z-u< -296.81))) continue
           if((x===44.78 && i===1 && z-u< -324) || (x===95.15 && i===3)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           const study =
@@ -96,10 +101,10 @@ export function bechtel(b, glass, o, ground) {
   }
   wing(44.78, -327.02, 54.1, 16.52, 3, [0, 1, 2, 3])
   wing(95.15, -332.86, 41.42, 16.47, 3, [0, 1, 2, 3])
-  wing(27.03, -298.52, 17.14, 40.81, 3, [0, 1, 3])
+  wing(27.03, -298.52, 17.14, 40.81, 2, [0, 1, 3])
   wing(44.27, -282.83, 17.3, 9.41, 2, [0, 1, 2])
   wing(107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3])
-  wing(110.15, -320.11, 10.83, 9.7, 2, [1, 3])
+  wing(110.15, -319.9425, 10.83, 9.365, 3, [1, 3])
   // Join the wings at their actual corners, including the staggered north faces.
   function screen(x,z,X,Z,levels){
     const h=levels*3.67
@@ -126,8 +131,8 @@ export function bechtel(b, glass, o, ground) {
     }
   }
   link(71.83,-325.1,74.44,-325.1,71.83,-335.28,74.44,-341.095,3)
-  link(115.32,-311.245,115.565,-315.26,104.735,-311.245,104.735,-315.26,2)
-  screen(35.65,-297.89,35.65,-304.11,3)
+  link(115.32,-311.245,115.565,-315.26,104.735,-311.245,104.735,-315.26,3)
+  screen(35.65,-297.89,35.65,-304.11,2)
   // West exterior stairs, upper landing and mesh rails.
   for (let i = 0; i < 22; i++) {
     b.box(

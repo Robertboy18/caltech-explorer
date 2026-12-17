@@ -55,7 +55,7 @@ def refine(bs):
         "052": "Lee F. Browne Dining Hall",
         "096C": "Broad Café",
         "091": "Beckman Auditorium",
-        "010": "1364 E. Green Street",
+        "010": "Caltech IMSS",
         "015": "Building 15",
         "038": "W. K. Kellogg Radiation Laboratory",
         "043": "Sherman Fairchild Library",
@@ -126,6 +126,8 @@ def refine(bs):
                 h, source = match["h"], match["source"]
             if code in estimates:
                 h, source = estimates[code], "estimate"
+            if code in {"010", "011", "015"} and poly.area > 100:
+                h, source = {"010": 7, "011": 5.7, "015": 9}[code], "estimate"
             campus.append(
                 dict(
                     p=ring(poly.exterior),

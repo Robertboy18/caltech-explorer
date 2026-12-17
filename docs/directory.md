@@ -2,7 +2,7 @@
 
 Open any name to visit the simulator. The numbers and grid squares follow the [2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf), page 2. Each row links to an outdoor viewpoint. The check covers map locations and clear arrivals. Building details, elevations and landscape features are approximate.
 
-Baxter and Ramo share number 77. The underground locations at 57B and 126 have exterior viewpoints. The Housing Shop uses number 135 from the published map and the shop footprints labeled 136 in the Facilities data. The site of the planned Innovation Center shows the existing building.
+Baxter and Ramo share number 77. The underground locations at 57B and 126 have exterior viewpoints. The Housing Shop uses number 135 from the published map and the shop footprints labeled 136 in the Facilities data. Building 10 uses the IMSS office name on Chester Avenue.
 
 The [Bechtel study terrace](https://robertboy18.github.io/caltech-simulator/#bechtel-study) and [individual Catalina buildings](#catalina-by-number) are also accessible from the map.
 
@@ -15,7 +15,7 @@ The [Bechtel study terrace](https://robertboy18.github.io/caltech-simulator/#bec
 | 7 | [363 S Hill (Einstein Papers Project)](https://robertboy18.github.io/caltech-simulator/#building-007) | E3 |
 | 8 | [Young Health and Counseling Center](https://robertboy18.github.io/caltech-simulator/#building-008) | C5 |
 | 9 | [295 S Hill (Academic Media Technologies)](https://robertboy18.github.io/caltech-simulator/#building-009) | E2 |
-| 10 | [Caltech Innovation Center—Chester](https://robertboy18.github.io/caltech-simulator/#innovation) | C1 |
+| 10 | [Caltech IMSS](https://robertboy18.github.io/caltech-simulator/#imss) | C1 |
 | 11 | [263 S Chester (International Scholar Svcs)](https://robertboy18.github.io/caltech-simulator/#building-011) | D1 |
 | 14 | [Bechtel Residence](https://robertboy18.github.io/caltech-simulator/#bechtel) | C2-D2 |
 | 15 | [Building 15](https://robertboy18.github.io/caltech-simulator/#building-015) | C1 |

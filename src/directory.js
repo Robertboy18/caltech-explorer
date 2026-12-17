@@ -35,7 +35,7 @@ const names = [
   'South Field',
   'Broad',
   'Avery Dining',
-  'Innovation',
+  'IMSS',
   'Annenberg · CMS',
   'Pool bridge',
   'Cahill',

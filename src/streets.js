@@ -16,7 +16,7 @@ const stops = [
   [-258, -14, -pi / 2, 'San Pasqual St'],
   [220.25, -26.4, pi, 'Holliston Ave'],
   [240.5, -20.25, pi / 2, 'San Pasqual St'],
-  [69, -380, pi, 'Chester Ave'],
+  [66.8, -379.4, pi, 'Chester Ave'],
   [-235, 243.6, pi / 2, ''],
   [-125.5, 210, 0, ''],
 ]
@@ -95,16 +95,16 @@ export function streetLights(scene, ground) {
         c.closePath()
         c.fill()
         c.stroke()
-      } else {
+      } else if (kind !== "station") {
         c.fillRect(-256, -32, 512, 64)
         c.strokeRect(-253, -30, 506, 60)
       }
-      c.fillStyle = 'white'
+      c.fillStyle = kind === 'station' ? '#4c4a47' : 'white'
       c.font = stop ? 'bold 17px sans-serif' : 'bold 43px sans-serif'
       c.fillText(text, 0, 1, stop ? 51 : 490)
       c.restore()
     }
-    for (const s of stop || kind === 'residence' ? [1] : [1, -1]) {
+    for (const s of kind !== 'street' ? [1] : [1, -1]) {
       const u = Math.cos(a) * s,
         v = Math.sin(a) * s
       for (const [i, j] of [
@@ -161,6 +161,7 @@ export function streetLights(scene, ground) {
     label(x, y + 2.32, z, a, 'STOP', 1.02, 1.02, 'stop')
     if (name) label(x, y + 3.04, z, a, name, 2.65, 0.42)
   }
+  label(278.83, ground(279,-408)+4.89, -408.06, pi, 'FIRE STATION NO. 34', 11.4, .89, 'station')
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))

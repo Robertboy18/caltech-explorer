@@ -1,6 +1,9 @@
+import { quantumLab } from './quantumLab'
 import { campusTrees } from './campusTrees'
 import { engineeringCourt } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
+import { chester, fireStation } from './chester'
+import { hillHouse, carriageGarage } from './hillHouses'
 import { admissions } from './admissions'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
@@ -248,6 +251,17 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass) {
+  if (o.code === '143') return quantumLab(b,ground)
+  if (o.code === '290') return fireStation(b,ground)
+  if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10)
+    return chester(b,o,ground)
+  if (!o.code && Math.abs(o.bounds[2]-341.88)<.02 && Math.abs(o.bounds[1]+280.16)<.02)
+    return hillHouse(b,o,ground)
+  if (o.bounds[2]>330 && ['007','097','070','071','009','098','067','390'].includes(o.code))
+    return hillHouse(b,o,ground)
+  // Detached garage on the Einstein driveway has no Facilities code.
+  if (!o.code && Math.abs(o.bounds[2]-317.42)<.02 && Math.abs(o.bounds[1]+226.93)<.02)
+    return carriageGarage(b,o,ground)
   if (o.code === '090') return admissions(b,ground)
   if (o.code === '383') return delMar(b,o.base,ground)
   if(o.code==='027A')return // Open Merkin courtyard, paved with the exterior steps.

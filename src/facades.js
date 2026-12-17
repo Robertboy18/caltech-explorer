@@ -1,3 +1,4 @@
+import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
 import { southWindow } from './southHouses'
 import { profiles } from './profiles'
@@ -260,6 +261,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
   if (style === 'storefront' && o.code === '096C' && len < 6) return true
   if (o.code === '051' && len < 9 && len > 8) return true
   // Estimated offsets along the footprint edges to the paved approaches.
+  const president = o.code === '220' && edge === 25
   const entry = o.code === '055'
     ? { 0: 7.4, 2: 16.56, 3: 7.6, 4: 12.8, 9: 14.8, 10: 7.6 }[edge]
     : houseCourt && edge === 4 ? len / 2 : undefined
@@ -468,6 +470,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       // Entry reveals project beyond the horizontal ledges. Align the
       // threshold, hardware and lintel to the same local grade.
       if (door) {
+        if (president) {
+          presidentEntry(b,ground)
+          continue
+        }
         const depth = style === 'ledge' ? 1.26 : 0.44
         const wood = house || classical
         box(

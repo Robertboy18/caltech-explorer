@@ -25,7 +25,7 @@ const out = [
     index.url +
     '), page 2. Each row links to an outdoor viewpoint. The check covers map locations and clear arrivals. Building details, elevations and landscape features are approximate.',
   '',
-  'Baxter and Ramo share number 77. The underground locations at 57B and 126 have exterior viewpoints. The Housing Shop uses number 135 from the published map and the shop footprints labeled 136 in the Facilities data. The site of the planned Innovation Center shows the existing building.',
+  'Baxter and Ramo share number 77. The underground locations at 57B and 126 have exterior viewpoints. The Housing Shop uses number 135 from the published map and the shop footprints labeled 136 in the Facilities data. Building 10 uses the IMSS office name on Chester Avenue.',
   '',
   'The [Bechtel study terrace](' +
     root +
