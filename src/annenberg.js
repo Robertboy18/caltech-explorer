@@ -8,7 +8,6 @@ const sides = [
   { face:108.7, start:-219.57, dir:-1, width:2.24, end:-244.74 },
 ]
 const run=9.25, landing=2, pitch=run+landing, steps=25
-const solarGlass = '#223353'
 const steel='#283237', beam='#596165', wood='#a06c44'
 const center = s => s.face + s.dir*s.width/2
 
@@ -56,15 +55,15 @@ function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
   }
   // Only ground-floor panels need a skirt below the surveyed grade.
   const skirt = levels === 3 ? 1.3 : 0
-  if(!open) panel(b,length/2,bottom+levels*1.925-skirt/2,-.15,length,levels*3.85+skirt,.16,'#17253c')
+  if(!open) panel(b,length/2,bottom+levels*1.925-skirt/2,-.15,length,levels*3.85+skirt,.16,'#344d60')
   for(let i=0;i<=n;i++){
     panel(b,i*w,bottom+levels*1.925,0,.064,levels*3.85,.12,steel)
     if(i===n) break
     const u=(i+.5)*w
     for(let j=0;j<levels;j++){
       const y=bottom+(j+1)*3.85
-      if((i+j*3)%8===3) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#445565')
-      else panel(glass,u,y-1.925,0,w-.05,3.85,.027,solarGlass)
+      if((i+j*3)%8===3) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#829f95')
+      else panel(glass,u,y-1.925,0,w-.05,3.85,.027,'#68899c')
       if((i+2*j)%4===0)
         for(let k=0;k<7;k++) panel(b,u,y-.18-k*.13,.046,w-.08,.055,.06,beam)
     }
@@ -77,7 +76,7 @@ function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
   for(const u of doors){
     panel(b,u,base+1.4,.11,2.6,2.8,.14,steel)
     for(const s of [-1,1]){
-      panel(b,u+s*.62,base+1.35,.21,1.15,2.57,.07,solarGlass)
+      panel(b,u+s*.62,base+1.35,.21,1.15,2.57,.07,'#527483')
       panel(b,u+s*.14,base+1.15,.29,.05,.62,.08,'#cbc5ba')
     }
     panel(b,u,base+2.98,.78,3.4,.16,1.68,beam)
@@ -113,7 +112,7 @@ function stairSide(b,glass,s,ground) {
     }
     box(width/2,Y-.27,door,width,.24,landing,steel)
     box(.07,Y+1.29,door,.09,2.58,1.32,steel)
-    box(.13,Y+1.3,door,.04,2.4,1.15,solarGlass)
+    box(.13,Y+1.3,door,.04,2.4,1.15,'#648695')
     box(.18,Y+1.08,door+.43,.06,.68,.045,'#d1bf92')
     box(width/2,Y+2.89,door,width,.2,landing,beam)
     box(width/2,Y+2.77,door,.45,.035,.84,'#ffebc0')
@@ -152,13 +151,13 @@ export function stairTower(b,glass,ground) {
   curtain(b,glass,base,east,nose+4.4,0,-243.05-nose-4.4,2,true)
   // Glazed bays over the ground-floor double doors.
   box(154.63,middle-2.15,-242.95,3.8,4.3,.15,steel)
-  box(154.63,(middle+roof)/2,-242.68,3.8,roof-middle,.12,solarGlass)
+  box(154.63,(middle+roof)/2,-242.68,3.8,roof-middle,.12,'#415c6b')
   box(154.63,roof-.14,-242.24,3.8,.08,1.62,steel)
   box(154.63,middle-.15,-242.95,3.8,.3,1.12,beam)
   box(156.46,middle-2.14,-243.04,.18,4.1,.18,'#c1bdb0')
   box(154.53,middle-2.04,-243.08,3.53,3.78,.18,steel)
   for(const s of [-1,1]){
-    box(154.53+s*.71,middle-2.48,-243.19,1.31,2.61,.07,solarGlass)
+    box(154.53+s*.71,middle-2.48,-243.19,1.31,2.61,.07,'#527483')
     box(154.53+s*.12,middle-2.66,-243.26,.05,.65,.06,'#cbc5ba')
     box(154.53+s*.83,middle-.74,-243.19,1.58,.72,.07,'#ab936a')
   }
@@ -202,7 +201,7 @@ function glazedDoors(b,glass,base,center,z) {
       const x=center+side*offset
       for(const [h,H] of [[1.19,2.31],[3.03,1.24]]){
         box(x,h,-.04,width,H,.04,'#294246')
-        glass.box(x,base+h,z,width,H,.025,solarGlass)
+        glass.box(x,base+h,z,width,H,.025,'#315565')
       }
     }
     const x=center+side*.13
