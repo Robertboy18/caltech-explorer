@@ -121,7 +121,7 @@ for (const c of [
 ])
   finishes.set(c, 4)
 // Dark solar-control glazing on Caltech Hall.
-// Deep blue solar glass on Ginsburg and the Downs–Lauritsen link.
+// Deep blue solar glass on Annenberg, Ginsburg and the Downs–Lauritsen link.
 finishes.set('#223353',7)
 finishes.set('#182c50',5)
 finishes.set('#243046',5)
