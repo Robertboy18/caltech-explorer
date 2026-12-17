@@ -1,4 +1,4 @@
-import { isBulb, windowGlow, lightMap } from './lighting'
+import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
@@ -88,11 +88,13 @@ const mat = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 })
 export const nightLight = { value: 0 }
+const poolsMap = { value: null }
 mat.onBeforeCompile = haze
 const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
   haze(shader)
   shader.uniforms.lamps = nightLight
+  shader.uniforms.poolsMap = poolsMap
   shader.vertexShader =
     'attribute float lamp; varying float glow;\n' +
     shader.vertexShader.replace(
@@ -100,7 +102,7 @@ architecture.onBeforeCompile = (shader) => {
       '#include <color_vertex>\nglow=lamp;',
     )
   shader.fragmentShader =
-    'uniform float lamps; varying float glow;\n' +
+    poolShader + 'uniform float lamps; varying float glow;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       'outgoingLight+=lamps*max(0.,glow)*vec3(1.,.58,.235);\n#include <opaque_fragment>',
@@ -1049,7 +1051,7 @@ export function build(scene, data, terrain, points, wet) {
     grid = terrainGrid(g),
     steps = stepIndex()
   const ground = grid.elevation
-  const fixtures = [], poolsMap = { value: null }
+  const fixtures = []
   const chunks = {},
     glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
@@ -1087,14 +1089,14 @@ export function build(scene, data, terrain, points, wet) {
   wells(decor,ground)
   heartCourt(decor,ground)
   fountain(scene,decor)
-  courtFountain(scene,decor,ground)
+  const courtyard = courtFountain(scene,decor,ground)
   for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
-  scene.add(district(deck.mesh(true), mat))
-  pools(scene, decor, ground, data)
+  scene.add(district(deck.mesh(true), architecture))
+  pools(scene, decor, ground, data, courtyard)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
   roadFronts(decor,ground)
@@ -1109,7 +1111,7 @@ export function build(scene, data, terrain, points, wet) {
       decor.cyl(x + 3, y + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
-  poolsMap.value = lightMap(fixtures, ground)
+  poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
   tileMesh(scene, decor.mesh(true), 135)
   return walkingSurface(survey, ground, steps)
 }

@@ -327,26 +327,53 @@ export function groundMesh(ground) {
   g.computeVertexNormals()
   return g
 }
-export function pools(scene, b, ground, data) {
-  auditoriumApron(scene, b, ground)
+// Batch coplanar basins into one mirror. UVs are metres from each nozzle.
+export function basinGeometry(basins) {
+  const positions = [], uv = [], indices = []
+  const origin = new T.Vector3()
+  for (const {x,y,z} of basins) origin.add(new T.Vector3(x,y,z))
+  origin.divideScalar(basins.length)
+  for (const {x,z,radius,segments} of basins) {
+    const start = positions.length / 3
+    function vertex(u,v) {
+      positions.push(x - origin.x + u, origin.z - z + v, 0)
+      uv.push(u,v)
+    }
+    vertex(0,0)
+    for (let i=0; i<segments; i++) {
+      const a = i * 2 * Math.PI / segments, r = radius(a)
+      vertex(r * Math.cos(a), r * Math.sin(a))
+      indices.push(start, start + 1 + i, start + 1 + (i+1)%segments)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions,3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
+  geometry.setIndex(indices)
+  return {geometry, origin}
+}
+
+export function pools(scene, b, ground, data, courtyard) {
+  const auditorium = auditoriumApron(scene, b, ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
   const reflections = []
   let reflecting = false
-  function surface(geometry, x, y, z, pond) {
+  function surface(geometry, x, y, z, pond, basins = null) {
     const water = new Reflector(geometry, {
-      textureWidth: 768,
-      textureHeight: 480,
+      textureWidth: basins ? 512 : 768,
+      textureHeight: basins ? 320 : 480,
       multisample: 0,
       clipBias: 0.001,
       shader: {
         ...shader,
         vertexShader:
-          'uniform vec4 slosh; uniform float pond; varying vec3 poolPoint; varying vec2 tilt;\n' +
+          'uniform vec4 slosh; uniform float pond, splash; varying vec2 nozzle; varying vec3 poolPoint; varying vec2 tilt;\n' +
           shader.vertexShader.replace(
             'vUv = textureMatrix',
             `poolPoint=(modelMatrix*vec4(position,1.)).xyz;
-            vec2 amp=mix(slosh.xy,slosh.zw,pond);
+            nozzle=uv;
+            vec2 amp=splash>0. ? vec2(0.) : mix(slosh.xy,slosh.zw,pond);
             vec2 scale=mix(vec2(.05861,.20087),vec2(.392699),pond);
             vec2 phase=(poolPoint.xz-mix(vec2(-38.9,92.25),vec2(8.,97.),pond))*scale;
             tilt=scale*amp*cos(phase);
@@ -355,7 +382,7 @@ export function pools(scene, b, ground, data) {
             vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec2 tilt;varying vec3 poolPoint;uniform float useView, pond, seconds;\n' +
+          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -369,7 +396,12 @@ export function pools(scene, b, ground, data) {
           float f=pow(1.-max(ray.y,0.),3.);
           vec4 base=texture2D(tDiffuse,p+tilt*.72+wave*.00067+vec2(.002,.004)*ripple);
           vec3 deep=mix(vec3(.005,.039,.044),vec3(.021,.042,.028),pond);
-          if(plane.y < -150.){
+          if(splash>0.){
+            float d=length(nozzle);
+            ripple=cos(28.*d-8.*seconds)*exp(-2.5*abs(d-splash));
+            deep=vec3(.012,.088,.113);
+            base=texture2D(tDiffuse,p+wave*.0015+nozzle*.003*ripple);
+          }else if(plane.y < -150.){
             float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
             ripple=cos(45.*r-9.*seconds)*exp(-3.*r);
             deep=vec3(.008,.085,.23)+vec3(.36)*exp(-8.*r);
@@ -386,7 +418,7 @@ export function pools(scene, b, ground, data) {
             float sky=.24+.32*f+.055*wave.y+.07*sin(plane.x*.61+wave.x*.07);
             reflection=mix(deep,vec3(.20,.34,.45),sky);
           }
-          float reflectance=hallPool ? .46+.42*f : .18+.59*f;
+          float reflectance=splash>0. ? .51+.34*f : hallPool ? .46+.42*f : .18+.59*f;
           vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
@@ -400,6 +432,7 @@ export function pools(scene, b, ground, data) {
     )
     water.rotation.x = -Math.PI / 2
     water.position.set(x, y, z)
+    water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? 1.12 : 2.25) : 0 }
     water.material.uniforms.seconds = flowTime
     water.material.uniforms.slosh = waterMotion
     water.material.uniforms.useView = { value: 0 }
@@ -407,6 +440,8 @@ export function pools(scene, b, ground, data) {
     scene.add(water)
     // One projected reflection covers both sides of the Hall footbridge.
     const hallPool = !pond && z > 0
+    const bounds = basins?.map(({x,y,z})=>new T.Sphere(new T.Vector3(x,y,z),3))
+    const frustum = new T.Frustum(), projection = new T.Matrix4()
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
@@ -415,7 +450,12 @@ export function pools(scene, b, ground, data) {
     water.onBeforeRender = function (renderer, scene, cam, ...rest) {
       if (reflecting) return
       const dist = cam.position.distanceTo(this.position)
-      const enabled = hallPool
+      // The combined bounding sphere also contains the entire auditorium.
+      // Only refresh when a nearby basin actually intersects the view.
+      if (bounds) frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+      const enabled = bounds
+        ? bounds.some(s => cam.position.distanceTo(s.center) < (renderer.shadowMap.enabled ? 37 : 19) && frustum.intersectsSphere(s))
+        : hallPool
         ? dist < (renderer.shadowMap.enabled ? 73 : 38)
         : renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
       this.material.uniforms.useView.value = enabled ? 1 : 0
@@ -423,7 +463,7 @@ export function pools(scene, b, ground, data) {
       const now = performance.now()
       // The previous texture matrix still projects onto the same world plane.
       // Limit small camera movements to 20 Hz (10 Hz on low graphics).
-      if (hallPool && now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
+      if ((hallPool || bounds) && now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
           && lastLens.equals(cam.projectionMatrix)
           && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (
@@ -444,6 +484,10 @@ export function pools(scene, b, ground, data) {
         reflecting = false
       }
     }
+  }
+  for (const basins of [auditorium, [courtyard]]) {
+    const {geometry, origin} = basinGeometry(basins)
+    surface(geometry, origin.x, origin.y, origin.z, false, basins)
   }
   surface(new T.PlaneGeometry(39.7,7.4), -80.45, 3.95, -166.3, false)
   surface(new T.PlaneGeometry(53.6, 15.64, 24, 12), -38.9, level, 92.25, false)

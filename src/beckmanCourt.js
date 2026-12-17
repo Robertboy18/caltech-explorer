@@ -50,8 +50,9 @@ export function courtFountain(scene, b, ground) {
   scene.add(cube)
   b.cyl(x, y + 0.49, z, 0.36, 1.02, '#19363c')
   // Four lobes, turquoise tile courses, pale coping and a recessed pool.
+  const radius = a => 2.38 + 0.23 * Math.cos(4 * a)
   const point = (a, h, inset = 0) => {
-    const r = 2.38 + 0.23 * Math.cos(4 * a) - inset
+    const r = radius(a) - inset
     return [x + r * Math.cos(a), y + h, z + r * Math.sin(a)]
   }
   const tiles = ['#197b88', '#53bcc1', '#358c94', '#439aa3', '#357282']
@@ -71,20 +72,13 @@ export function courtFountain(scene, b, ground) {
     strip(0.27, 0.34, -0.025, -0.025, '#c4b69f')
     strip(0.34, 0.34, -0.025, 0.28, '#e1d6be')
     strip(0.34, 0.22, 0.28, 0.28, '#4e7373')
-    const center = [x, y + 0.23, z]
-    b.quad(
-      point(a, 0.23, 0.28),
-      center,
-      center,
-      point(d, 0.23, 0.28),
-      '#477d83',
-    )
     if (i % 8 === 0) {
       const u=Math.cos(a), v=Math.sin(a)
       water.stream(.55*u,.96,.55*v,.57*u,-.73,.57*v,.16,38)
     }
   }
   water.build(2)
+  return { x, y: y + .23, z, radius: a => radius(a) - .28, segments: 96 }
 }
 
 const plaster='#eee8db', stone='#d6cbbb', iron='#353434'

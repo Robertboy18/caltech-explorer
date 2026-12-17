@@ -1,3 +1,4 @@
+import { poolShader } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
 
@@ -21,8 +22,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
     s.uniforms.planting = { value: planting }
     s.uniforms.roads = { value: roads }
     s.uniforms.grain = { value: grain() }
-    s.fragmentShader =
-      'uniform sampler2D roads, planting, grain, poolsMap; uniform float night;\n' +
+    s.vertexShader = 'varying vec3 terrainPoint;\n' + s.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint=position;')
+    s.fragmentShader = poolShader +
+      'varying vec3 terrainPoint; uniform sampler2D roads, planting, grain; uniform float night;\n' +
       joints +
       s.fragmentShader.replace(
         '#include <map_fragment>',
@@ -181,7 +184,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    diffuseColor.rgb=base;
   `,
       ).replace('#include <opaque_fragment>', `
-        float pool=texture2D(poolsMap,vMapUv).r;
+        float pool=poolLight(terrainPoint);
         outgoingLight+=night*pool*diffuseColor.rgb*vec3(1.26,.68,.26);
         #include <opaque_fragment>
       `)

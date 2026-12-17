@@ -5,6 +5,7 @@ import { batchParts } from './bike'
 export const parkingSpots = [
   [168.5, -115, 0],
   [168.5, -109, Math.PI],
+  [-151, -266, -Math.PI / 2], // Chen south plaza
   [-31, -24, Math.PI / 2],
   [-37, -76, 0],
   [27, -208, Math.PI / 2],

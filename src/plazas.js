@@ -1,3 +1,5 @@
+import { pathLamps } from './pathLamps'
+import { lamp } from './walkDetails'
 import * as T from 'three'
 import { table, umbrellaOrange } from './commons'
 
@@ -116,6 +118,7 @@ export function diningCourt(b, ground) {
   waste(b, 141, -1.39, 21.5)
 }
 export function mallFurniture(b, ground) {
+  for (const [x,z] of pathLamps) lamp(b,ground,x,z)
   for (const s of [-1, 1]) {
     const x = -22 + 18.3 * s
     for (const z of [-43, -58, -74, -88, -105, -119]) {
@@ -125,8 +128,8 @@ export function mallFurniture(b, ground) {
       b.box(x, y + 0.46, z, 0.58, 0.1, 2.35, edge)
     }
     for (const z of [-36, -94]) waste(b, x, ground(x, z), z)
-    for (const z of [-37, -65, -93, -122]) {
-      const u = -22 + 13.15 * s,
+    for (const z of [-44, -65, -88, -113]) {
+      const u = (s > 0 ? -7.25 : -38.4) - (z + 80) * .005,
         y = ground(u, z)
       b.cyl(u, y + 1.79, z, 0.053, 3.72, iron)
       b.cyl(u, y + 0.22, z, 0.13, 0.54, iron)

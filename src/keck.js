@@ -167,7 +167,6 @@ export function keckCourt(b,g){
   hedge(b,g,-93,-249.97,13.15,0,.64,"#f3a644")
   hedge(b,g,-112,-213,8,0,1.46)
   for(const z of [-225,-220,-215])table(b,-95,g(-95,z),z)
-  lamp(b,g,-111,-254)
   lamp(b,g,-105,-214)
   rack(b,g,-141,-208)
   lamp(b,g,-131,-222)

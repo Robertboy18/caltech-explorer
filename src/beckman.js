@@ -91,11 +91,12 @@ export function auditoriumBarrier(u, v, height, pad) {
   )
 }
 export function auditoriumApron(scene, b, ground) {
+  const basins = []
   for (const [a, c] of pads) {
     b.cyl(a, deck - 0.28, c, 2.96, 1.17, '#55514a')
     b.cyl(a, deck + 0.35, c, 3.56, 0.14, '#fcf7e9')
     const level = deck + .45
-    b.cyl(a, level - .023, c, 2.94, .046, '#85b7b5')
+    basins.push({ x: a, y: level, z: c, radius: () => 2.91, segments: 24 })
     // White lip around the shallow water and a recessed dark base.
     const rim = (i, r, y = level + .043) => [
       a + r * Math.sin(i * Math.PI / 12), y, c + r * Math.cos(i * Math.PI / 12),
@@ -135,4 +136,5 @@ export function auditoriumApron(scene, b, ground) {
         Math.atan2(high - low, end - start),
       )
   }
+  return basins
 }
