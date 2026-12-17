@@ -92,3 +92,31 @@ test('flight turns the beaver in place and swings the camera around it', () => {
   expect(cam.position.equals(pivot)).toBe(true)
   expect(beaver.visible).toBe(false)
 })
+
+test('walking uses the upright rider without wheels and follows the stair height', () => {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera()
+  const draw = avatars(cam, scene)
+  const p = { x: 0, z: 0, yaw: 0, orbit: 0, pitch: 0, frameTime: 1 / 60 }
+  const old = globalThis.innerHeight
+  function render(mode, floor) {
+    draw(mode, 0, 0, 1, p, () => 0, .2, () => false, false, null, { floor, heading: 0 })
+    const parts = []
+    scene.traverseVisible(o => { if (o.isMesh) parts.push(o.geometry.type) })
+    return parts
+  }
+  try {
+    globalThis.innerHeight = 720
+    const riding = render(2, 0)
+    expect(riding).toContain('TorusGeometry')
+    const walking = render(0, 0)
+    expect(walking).not.toContain('TorusGeometry')
+    expect(walking).toContain('SphereGeometry')
+    expect(cam.position.z).toBeGreaterThan(3)
+    const y = cam.position.y
+    render(0, 2)
+    expect(cam.position.y).toBeCloseTo(y + 2)
+    expect(render(2, 0)).toEqual(riding)
+  } finally {
+    globalThis.innerHeight = old
+  }
+})

@@ -84,7 +84,7 @@ export function chat(student, modal) {
     modal(title, "<p>Ow, why'd you do that!</p>", 'chat')
     return
   }
-  const [professor, description] = project
+  const [professor, description, profile] = project
   const visit = student.visits++,
     line = greeting(id, visit),
     variant = (id + visit) % 3,
@@ -170,8 +170,12 @@ export function chat(student, modal) {
       reply.textContent = text
       if (k === 'project') {
         const credit = document.createElement('strong')
-        credit.textContent =
-          'Inspired by Professor ' + professor + '’s research at Caltech'
+        const link = document.createElement('a')
+        link.href = profile
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'Professor ' + professor + ' ↗'
+        credit.append('Inspired by the work of ', link)
         reply.append(credit)
       }
       reply.scrollIntoView({ block: 'nearest' })

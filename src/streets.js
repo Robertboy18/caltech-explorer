@@ -13,7 +13,7 @@ export const junctions = [
   [-44.5, 199, 'Athletics', 'California Blvd', true],
 ]
 const stops = [
-  [-258, -14, -pi / 2, 'San Pasqual St'],
+  [-258.4, -11.45, -pi / 2, 'San Pasqual St'],
   [220.25, -26.4, pi, 'Holliston Ave'],
   [240.5, -20.25, pi / 2, 'San Pasqual St'],
   [66.8, -379.4, pi, 'Chester Ave'],

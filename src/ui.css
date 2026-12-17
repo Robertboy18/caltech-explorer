@@ -115,6 +115,15 @@ svg {
   font-weight: 820;
   line-height: 1.02;
 }
+@media (min-width: 900px) {
+  #brand small {
+    display: inline;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+    color: inherit;
+  }
+}
 #brand svg {
   width: 38px;
   height: 38px;
@@ -649,7 +658,7 @@ output {
   }
 }
 @media (max-width: 359px) {
-  #brand small {
+  #brand svg {
     display: none;
   }
   #brand {
@@ -1028,11 +1037,18 @@ dialog .welcome {
   line-height: 1.58;
   color: #edf4fb;
 }
+#reply a {
+  color: #ffb589;
+  text-underline-offset: 3px;
+}
+#reply a:hover, #reply a:focus-visible {
+  color: white;
+}
 #reply strong {
   display: block;
   margin-top: 7px;
-  font-size: 12px;
-  color: #ffb589;
+  font-size: 13px;
+  color: #cedbe5;
 }
 @media (max-width: 700px) {
   #hud #talk {

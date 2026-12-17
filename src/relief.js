@@ -267,6 +267,15 @@ export function terrainSampler({ relief, near }, data) {
       const edge=Math.min(x+154,-130-x,z+135,-122-z)
       h=blend(h,3.97,T.MathUtils.smoothstep(edge,0,3))
     }
+    // California Boulevard opposite Athletics. The vine wall is above the
+    // walk. Keep its rise behind the concrete, with an estimated 0.8% grade
+    // along the sidewalk between the surveyed driveway approaches.
+    if (x > -115 && x < -40 && z > 185.32 && z < 192) {
+      const ends = T.MathUtils.smoothstep(Math.min(x + 115, -40 - x), 0, 7)
+      const across = T.MathUtils.smoothstep(z, 185.32, 186.3)
+        * (1 - T.MathUtils.smoothstep(z, 188.8, 192))
+      h = blend(h, -1.49 - .008 * (x + 108), ends * across)
+    }
     h = entryGrade(x,z,h)
     // The survey falls into the planted light well beside Cahill. Keep the
     // paved entry at sidewalk level and blend outside its rail and end wall.
@@ -298,6 +307,7 @@ export function groundMesh(ground) {
   zs.push(-214.8,-216.6)
   xs.push(152.2,156.7)
   zs.push(183.95,187.55)
+  zs.push(185.32,186.3,188.8)
   xs.push(359,359.65,365,367,376)
   zs.push(187.75)
   xs.push(-142.6,-140.6)

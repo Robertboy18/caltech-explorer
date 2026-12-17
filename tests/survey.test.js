@@ -157,7 +157,11 @@ test('Avery arcade and west passage lead through the courtyard',()=>{
   expect(averyBarrier(155,-296,0,.23)).toBe(false)
   for (const x of [159.4,164,168.49]) expect(averyBarrier(x,-300.05,0,.23)).toBe(true)
   expect(averyBarrier(164,-296,0,.23)).toBe(false)
-  expect(averyBarrier(141.8,-273.5,0,.23)).toBe(true)
+  for(const z of [-273.52,-277.28]){
+    expect(averyBarrier(141.8,z,0,.23)).toBe(true)
+    expect(averyBarrier(143.94,z,0,.23)).toBe(false)
+  }
+  expect(averyBarrier(141.8,-275.4,0,.23)).toBe(false)
   expect(occupied([house],142,-290)).toBe(house)
 })
 

@@ -14,6 +14,10 @@ We’re [Robert](https://github.com/Robertboy18) and [Ari](https://github.com/Ar
 
 A lot of it was us biking around virtual Caltech, talking to the AI and occasionally shouting “BRO WHERE IS THE ELEVATION” lol. We kept asking it to pull up aerial imagery, zoom in and check again.
 
+## Help us improve the map
+
+We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get every detail right. If you spot something that looks off, we’d love a pull request with a fix. Please include the reference photo in the PR description and tell us where on campus it was taken so we can compare the same view.
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
@@ -24,7 +28,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | --- | --- |
 | WASD, Shift | Move, travel faster |
 | Drag or click, mouse, arrow keys | Look around. Escape releases the pointer |
-| 1, 2, 3 | Walk, fly as a beaver, bike |
+| 1, 2, 3 | Walk in third person as the beaver, fly, bike |
 | Space / C | Climb / descend in flight |
 | M / L | Search the map / toggle labels |
 | P | Toggle photo view. Scroll to zoom. Press Esc or tap to return. |

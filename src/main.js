@@ -453,6 +453,7 @@ function frame(now) {
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  p.frameTime = dt
   const oldYaw=p.yaw
   p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
@@ -466,7 +467,6 @@ function frame(now) {
     steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
     p.yaw += s * dt * 1.8
-    p.frameTime = dt
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
     s = 0
@@ -499,14 +499,19 @@ function frame(now) {
   if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
   cam.position.set(p.x, (stairY ?? ground(p.x, p.z)) + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
-  const travel = Math.sign(f) * Math.hypot(p.x - startX, p.z - startZ)
+  const distance = Math.hypot(p.x - startX, p.z - startZ)
+  const travel = mode === 0 ? distance : Math.sign(f) * distance
+  const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
+    floor: stairY ?? ground(p.x, p.z),
+    heading: distance ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
+  } : null
   const tilt =
     mode === 2
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   fleet.update(p)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo, fleet.active)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo, fleet.active, walk)
   if (minute !== Math.floor(ms / 60000)) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))

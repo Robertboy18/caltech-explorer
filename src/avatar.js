@@ -80,8 +80,9 @@ export function avatars(cam, scene) {
     0.1,
   ).rotation.y = -0.51
   const pedal = bicycle(scene, part, soft, box, stick)
-  return (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart) => {
-    pedal(cart ? 0 : mode, p, ground, travel, bank, cam, blocked)
+  return (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
+    const riderMode = cart || (mode === 0 && !walk) ? -1 : mode
+    pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading)
     if(cart){
       beaver.visible=true
       beaver.scale.setScalar(.62)

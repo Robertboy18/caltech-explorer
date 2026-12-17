@@ -16,6 +16,8 @@ export function openAvery(o) {
 // North courtyard opening, between the two inside corners in openAvery.
 const fence = { left:159.38, right:168.51, z:-300.05 }
 const pitch=55.6/13
+// Mirror the Moore Walk arcade about the center of the covered walk.
+const arcadeRows=[-273.52,-277.28]
 const ends=[138.9,200.3]
 const iron='#292627', plaster='#f4ede0'
 export function averyBarrier(x,z,h,pad){
@@ -27,12 +29,14 @@ export function averyBarrier(x,z,h,pad){
     return Math.abs(z-fence.z)<.05+pad && x>=fence.left-pad && x<=fence.right+pad
   }
   if(z<-278-pad || z>-272+pad) return false
-  for(const a of ends) if(Math.abs(x-a)<2.95+pad)
-    return h>=3.25 ? h<6.25 : Math.abs(x-a)>1.62-pad && Math.abs(z+275)>1.72-pad
+  for(const a of ends) if(Math.abs(x-a)<2.95+pad){
+    if(h>=3.25) return h<6.25
+    if(Math.abs(x-a)>1.62-pad && Math.abs(z+275)>1.72-pad) return true
+  }
   if(x<141.8||x>197.4) return false
   if(h>=4.4) return h<4.93
   const offset=(x-141.8)%pitch-pitch/2
-  return Math.abs(z+273.52)<.37+pad &&
+  return arcadeRows.some(row=>Math.abs(z-row)<.37+pad) &&
     (Math.abs(offset)+pad)**2+Math.max(0,h-2.25)**2>=(pitch/2-.46)**2
 }
 
@@ -42,11 +46,12 @@ export function avery(b,ground,sign){
   const box=(x,v,z,w,h,d,c=plaster)=>b.box(x,y+v,z,w,h,d,c)
   box(169.6,4.65,-275.4,55.6,.5,4.8)
   box(169.6,4.93,-275.4,55.7,.075,4.88,'#695446')
-  for(let i=0;i<=13;i++){
+  for(const z of arcadeRows) for(let i=0;i<=13;i++){
+    const outward = Math.sign(z+275.4)
     const x=141.8+i*pitch
-    box(x,1.87,-273.52,.92,5.06,.74)
-    for(const v of [.46,2.25]) box(x,v,-273.52,1,.075,.82,'#cbbda9')
-    if(i<13) arch(b,(a,v,d)=>[a,y+v,-273.15+d],x+pitch/2,2.25,pitch/2-.46,y+4.4,.74)
+    box(x,1.87,z,.92,5.06,.74)
+    for(const v of [.46,2.25]) box(x,v,z,1,.075,.82,'#cbbda9')
+    if(i<13) arch(b,(a,v,d)=>[a,y+v,z+outward*(.37+d)],x+pitch/2,2.25,pitch/2-.46,y+4.4,.74)
   }
   // Three open faces at each end, with recessed lettering over the walk.
   for(const x of ends){

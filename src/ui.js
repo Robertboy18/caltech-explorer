@@ -34,7 +34,7 @@ export function modal(name, html, k = 'pin') {
 }
 export function ui(actions) {
   $('#hud').innerHTML = `
- <div id="brand" class="glass"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#ff7029"/><path d="M6 28h28M8 25V15l12-6 12 6v10M12 24v-5a2 2 0 0 1 4 0v5m2 0v-6a2 2 0 0 1 4 0v6m2 0v-5a2 2 0 0 1 4 0v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Caltech<small>Explorer</small></div></div>
+ <div id="brand" class="glass"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#ff7029"/><path d="M6 28h28M8 25V15l12-6 12 6v10M12 24v-5a2 2 0 0 1 4 0v5m2 0v-6a2 2 0 0 1 4 0v6m2 0v-5a2 2 0 0 1 4 0v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Caltech <small>Explorer</small></div></div>
  <div id="compass"><div></div></div>
  <div id="tools" class="glass"><button id="time" title="Sky & time"></button><i></i><button id="music" aria-label="Toggle music" title="Music">${icon('music')}</button><button id="settings" aria-label="Settings" title="Menu · Esc">${icon('gear')}</button></div>
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>

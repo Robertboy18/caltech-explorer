@@ -437,3 +437,12 @@ test('the Moore forecourt is level from the lot to the east approach', () => {
   for (let x=12;x<=90;x+=2)
     for (let z=-218;z<=-207;z++) expect(walk(x,z)).toBeCloseTo(3.08,2)
 })
+
+test('the California sidewalk opposite Athletics has a level cross section and a continuous grade', () => {
+  for (let x = -105; x <= -50; x++) {
+    const y = grid.elevation(x, 188)
+    for (const z of [186.4, 187, 188.5])
+      expect(grid.elevation(x, z)).toBeCloseTo(y, 3)
+    expect(Math.abs(grid.elevation(x + 1, 188) - y)).toBeLessThan(.01)
+  }
+})

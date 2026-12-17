@@ -133,6 +133,13 @@ export function bicycle(scene, part, ball, box, stick) {
   cube(0xd1271f, 0, 0.797, 0.654, 0.115, 0.052, 0.042)
   cube(tire, 0, 0.76, 0.582, 0.18, 0.032, 0.464)
 
+  // Keep the frame and wheels separate so the same rider can dismount.
+  batchParts(bike, new Set())
+  const frame = new T.Group()
+  frame.add(...bike.children)
+  bike.add(frame)
+  const arms = []
+
   // Upright version of the flying beaver, with scarf, goggles and paddle tail.
   dot(fur, 0, 1.256, 0.117, 0.283, 0.37, 0.29).rotation.x = -0.29
   dot(0xedb06a, 0, 1.242, -0.049, 0.231, 0.265, 0.152)
@@ -152,10 +159,16 @@ export function bicycle(scene, part, ball, box, stick) {
     const shoulder = [s * 0.195, 1.382, 0.035],
       elbow = [s * 0.33, 1.204, -0.153],
       hand = [s * 0.339, 1.16, -0.43]
-    rod(fur, 0.094, shoulder, elbow)
-    dot(fur, ...elbow, 0.093, 0.095, 0.098)
-    rod(fur, 0.077, elbow, hand)
-    dot(paw, ...hand, 0.086, 0.088, 0.097)
+    const arm = new T.Group()
+    arm.position.set(...shoulder)
+    bike.add(arm)
+    arms.push({ arm, s })
+    const local = point => point.map((v,i) => v - shoulder[i])
+    rod(fur, 0.094, [0,0,0], local(elbow), arm)
+    part(arm, ball, fur, ...local(elbow), 0.093, 0.095, 0.098)
+    rod(fur, 0.077, local(elbow), local(hand), arm)
+    part(arm, ball, paw, ...local(hand), 0.086, 0.088, 0.097)
+    batchParts(arm, new Set())
     for (let i = -1; i <= 1; i++) {
       const stripe = cube(
         0x341e19,
@@ -195,10 +208,38 @@ export function bicycle(scene, part, ball, box, stick) {
   const shadow = part(bike, ball, 0x25211e, 0, 0.008, 0, 0.265, 0.006, 0.938)
   shadow.material.transparent = true
   shadow.material.opacity = 0.26
-  let distance = 0
-  return (mode, p, ground, travel, lean, cam, obstacle) => {
-    bike.visible = mode === 2
+  let distance = 0, stride = 0
+  return (mode, p, ground, travel, lean, cam, obstacle, floor, heading) => {
+    const walking = mode === 0
+    bike.visible = walking || mode === 2
     if (!bike.visible) return
+    frame.visible = !walking
+    shadow.visible = !walking
+    for (const l of legs) l.crank.visible = l.pedal.visible = !walking
+    if (walking) {
+      // One complete gait cycle per 1.6 m. Swing opposite arms and feet,
+      // lifting only the foot moving forward. Stand square when stopped.
+      stride += Math.abs(travel) * 2 * PI / 1.6
+      const swing = travel ? sin(stride) : 0
+      const drop = .11 + .045 * swing ** 2
+      bike.position.set(p.x, floor - drop, p.z)
+      bike.rotation.set(0, -heading, 0, 'YXZ')
+      for (const {arm,s} of arms) arm.rotation.x = -1.04 - s * swing * .48
+      for (const l of legs) {
+        const lift = travel ? Math.max(0, l.s * cos(stride)) : 0
+        const foot = [l.hip[0], drop + .055 + .14 * lift, .14 - l.s * .31 * swing]
+        const joint = knee(l.hip, foot)
+        between(l.thigh, l.hip, joint, .084)
+        between(l.shin, joint, foot, .064)
+        l.joint.position.set(...joint)
+        l.foot.position.set(...foot)
+      }
+      scarf.rotation.x = stripe.rotation.x = .42 + .09 * swing
+      stripe.position.y = scarf.position.y - .19 * sin(scarf.rotation.x)
+      chaseCamera(p, cam, ground, obstacle, floor)
+      return
+    }
+    for (const {arm} of arms) arm.rotation.x = 0
     distance += travel
     const a = sin(p.yaw),
       b = cos(p.yaw)

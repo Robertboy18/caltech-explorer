@@ -6,6 +6,11 @@ import { cartImpact, walkers } from '../src/walkers'
 test('every student has a distinct professor and project', () => {
   const students = Array.from({ length: studentCount }, (_, i) => student(i))
   expect(students).toHaveLength(80)
+  const profiles = new Set(students.map((s) => s.project[2]))
+  expect(profiles.size).toBe(studentCount)
+  for (const profile of profiles) {
+    expect(new URL(profile).origin).toMatch(/^https:\/\/[a-z.]+\.caltech\.edu$/)
+  }
   expect(new Set(students.map((s) => s.project[0])).size).toBe(studentCount)
   expect(new Set(students.map((s) => s.project[1])).size).toBe(studentCount)
 })
