@@ -626,7 +626,7 @@ function frame(now) {
   p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
   if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
-    const stride = rooms.inGym ? step : step * .61 / Math.max(1, Math.hypot(f, s))
+    const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
   }
   else if (mode === 2 && !fleet.active) {

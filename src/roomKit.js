@@ -324,7 +324,7 @@ const concrete = {
   `,
 }
 
-// Bake two scales of contact shading into polished, finely scored concrete.
+// Bake two scales of contact shading into a polished floor.
 // The reflection is intentionally diffuse. Low uses the same floor without
 // the extra pass and without changing the position of any objects.
 export function polishedFloor(
@@ -335,18 +335,24 @@ export function polishedFloor(
   depth,
   finish = concrete,
 ) {
-  const texture = painted(1024, 1536, (c, w, h) => {
-    c.fillStyle = finish.color
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 38000; i++) {
-      c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
-      c.fillRect(random() * w, random() * h, random() * 3, random() * 2)
+  const [widthPx, heightPx] = finish.resolution ?? [1024, 1536]
+  const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
+  const texture = painted(widthPx, heightPx, (c, w, h) => {
+    if (finish.color) {
+      c.fillStyle = finish.color
+      c.fillRect(0, 0, w, h)
+      for (let i = 0; i < 38000; i++) {
+        c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
+        c.fillRect(random() * w, random() * h, random() * 3, random() * 2)
+      }
     }
     c.scale(w / width, h / depth)
     c.translate(-left, -back)
-    c.fillStyle = '#261c0d32'
-    for (let z = back; z < back + depth; z += 2.34) c.fillRect(left, z, width, 0.009)
-    for (let x = left; x < left + width; x += 2.34) c.fillRect(x, back, 0.009, depth)
+    if (finish.color) {
+      c.fillStyle = '#261c0d32'
+      for (let z = back; z < back + depth; z += 2.34) c.fillRect(left, z, width, 0.009)
+      for (let x = left; x < left + width; x += 2.34) c.fillRect(x, back, 0.009, depth)
+    }
     finish.paint?.(c)
     for (const [x, z, a, b, opacity, yaw] of contacts) {
       if (yaw) {
@@ -404,10 +410,11 @@ export function polishedFloor(
       void main() {
         float fresnel=1.-abs(dot(normalize(viewPos),floorNormal));
         vec2 st=projection.xy/projection.w;
+        vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
         vec3 blur=vec3(0.);
         for(int i=-2;i<=2;i++) {
           for(int j=-1;j<=1;j++) {
-            blur+=texture2D(tDiffuse,st+vec2(float(j)*.003,float(i)*.005)).rgb;
+            blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
           }
         }
         vec3 base=texture2D(slab,coord).rgb;
@@ -418,8 +425,8 @@ export function polishedFloor(
   }
   const mirror = new Reflector(plane, {
     shader,
-    textureWidth: 384,
-    textureHeight: 240,
+    textureWidth: reflectionWidth,
+    textureHeight: reflectionHeight,
     multisample: 0,
   })
   mirror.material.uniforms.slab = { value: texture }

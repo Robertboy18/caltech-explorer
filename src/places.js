@@ -10,7 +10,7 @@ import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
-import { gym } from './exhibits'
+import { gym } from './braunGym'
 import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -34,7 +34,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   const dining = data.buildings.find(o => o.code==='052')
   const terrace = diningView(scene,cull)
   const ramo = list.find(item => item.code === '077' && item.visit)
+  const gymSlot = roomCache([-190, 399, -181, 415], gym)
   const furnished = new Map([
+    ['003', gymSlot],
     ['032', roomCache(tower.bounds, () => interior(tower))],
     ['052', roomCache(dining.bounds, () => interior(dining))],
   ])
@@ -151,20 +153,23 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       show()
       return
     }
+    court = undefined
     Object.assign(p, { x: -180, z: 403.5, yaw: 1.01, pitch: 0 })
     show()
   }
   function enter() {
     if (room) leave()
+    previousView = null
     if (inside) return court
     replay.stop()
     cafe.evict()
-    for (const slot of furnished.values()) slot.clear()
-    court ??= gym()
+    for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
+    windowUpdate = Infinity
+    court = gymSlot.enter()
     inside = true
-    here = { x: 0, z: 17.3 }
-    p.yaw = 0
-    p.pitch = 0.075
+    const { x, z, yaw, pitch } = court.spawn
+    here = { x, z }
+    Object.assign(p, { yaw, pitch })
     document.body.classList.add('indoors')
     show()
     return court
@@ -227,16 +232,21 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       return show()
     }
     if (inside) {
-      if (here.z > 28.1 && Math.abs(here.x) < 1.7) return leave()
-      if (here.z < 15.6) {
-        show('Play Quantum Hoops', () => games.open(4))
-      } else if (here.z > 25) show('Exit to campus', leave)
-      else
-        show('Step onto the court', () => {
-          here.z = 12
-          p.yaw = 0
-        })
-      return
+      const gap = court.exitGap(here)
+      if (gap < 0.56) return leave()
+      const option = court.seating.action(here)
+      if (option) return show(option[0], () => {
+        option[1]()
+        const seat = court.seating.seat
+        if (seat) Object.assign(p, { yaw: seat.yaw, pitch: seat.pitch })
+        show()
+      })
+      if (gap < 1.25) return show('Exit to campus', leave)
+      if (court.play(here)) return show('Play Quantum Hoops', () => games.open(4))
+      return show('Step onto the court', () => {
+        here = { x: 0, z: 12 }
+        Object.assign(p, { yaw: 0, pitch: 0.075 })
+      })
     }
     const cart = mode !== 1 && cartAction?.()
     if (cart) {
@@ -302,37 +312,34 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       action?.()
     },
     walk(dx, dz) {
-      if (room) {
-        if (dx || dz) room.seating?.stand()
-        return move(here, dx, dz, room.blocked, true, room.maxStride)
-      }
-      move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
+      const current = room || court
+      if (dx || dz) current.seating?.stand()
+      return move(here, dx, dz, current.blocked, true, current.maxStride)
     },
     draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0) {
-      const eye = room?.seating?.seat || here
-      if (room) {
-        // A direct link into Browne may never have rendered the plaza.
-        const ready = room.lookout === 'terrace' && cafe.update(westLanding, daylight)
-        const key = [
-          ready,
-          renderer.domElement.dataset.quality, room.light && daylight, room.light && minute,
-          room.projection?.update(minute, room.seating.seat, aspect, here),
-          eye.x, eye.y, eye.z,
-          p.pitch,
-          p.yaw,
-          renderer.domElement.width,
-          renderer.domElement.height,
-        ].join('/')
-        if (previousView === key && animationTime < windowUpdate) return false
-        previousView = key
-      }
-      const { cam, scene, ball } = room || court
+      const current = room || court
+      const eye = current.seating?.seat || here
+      // A direct link into Browne may never have rendered the plaza.
+      const ready = current.lookout === 'terrace' && cafe.update(westLanding, daylight)
+      const { cam, scene } = current
+      const key = [
+        ready, cam.fov,
+        renderer.domElement.dataset.quality, current.light && daylight, current.light && minute,
+        current.projection?.update(minute, current.seating.seat, aspect, here),
+        eye.x, eye.y, eye.z,
+        p.pitch,
+        p.yaw,
+        renderer.domElement.width,
+        renderer.domElement.height,
+      ].join('/')
+      if (previousView === key && animationTime < windowUpdate) return false
+      previousView = key
       cam.aspect = aspect
       cam.updateProjectionMatrix()
       const height = eye.y ?? room?.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
       cam.position.set(eye.x, height, eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
-      if (ball) ball.position.set(0.86, 0.143, 6)
+      if (court) court.prepare(renderer.domElement.dataset.quality)
       if (room?.light) {
         room.light(daylight,low,sun,renderer)
         const quality = renderer.domElement.dataset.quality

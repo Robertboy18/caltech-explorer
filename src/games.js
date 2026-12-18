@@ -355,6 +355,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
             )
         }
       } else court.ball.position.set(0, 1.76, 5)
+      court.prepare(renderer.domElement.dataset.quality, run.points, run.count, b?.swish)
       court.cam.aspect = cam.aspect
       court.cam.updateProjectionMatrix()
       renderer.render(court.scene, court.cam)
