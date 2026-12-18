@@ -275,7 +275,7 @@ export function bicycle(bike, part, ball, box, stick) {
       }
       scarf.rotation.x = stripe.rotation.x = .42 + .09 * swing
       stripe.position.y = scarf.position.y - .19 * sin(scarf.rotation.x)
-      chaseCamera(p, cam, ground, obstacle, floor)
+      bike.visible = chaseCamera(p, cam, ground, obstacle, floor)
       return
     }
     for (const {arm} of arms) arm.rotation.x = 0
@@ -310,7 +310,7 @@ export function bicycle(bike, part, ball, box, stick) {
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
     }
 
-    chaseCamera(p,cam,ground,obstacle,y)
+    bike.visible = chaseCamera(p,cam,ground,obstacle,y)
   }
 }
 function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
@@ -371,29 +371,48 @@ function seatedCamera(p, cam, ground, obstacle) {
   return true
 }
 
-export function chaseCamera(p,cam,ground,obstacle,y,cart=false){
+export function chaseCamera(p, cam, ground, obstacle, y, cart = false) {
   const angle = p.yaw + p.orbit
   const dx = -sin(angle),
     dz = cos(angle)
   const limit = cart ? 5.65 : cam.aspect < 0.85 ? 4.9 : 4.38
   const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
   const slope = Math.tan(pitch)
-  let r = cameraReach(p, y + 1.11, angle, slope, limit, ground, obstacle)
+  // Use the same ray for the clearance test, retraction and recovery. At
+  // full reach its far end is exactly the original chase camera position.
+  const eye = y + (cart ? 1.11 : 1.69)
+  const rise = cart ? slope : slope - 0.58 / limit
+  let r = cameraReach(p, eye, angle, rise, limit, ground, obstacle)
   // Retract immediately against walls and ease out when the path clears.
   if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
   p.arm = r
+  const framing = 0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580)
+  // At a doorway or a retaining wall, travel back from the eye along the
+  // available arm. Lifting the camera above a short arm shows only the floor.
+  // Keep the cart's chase view outside the canopy.
+  if (!cart) {
+    const blend = T.MathUtils.smoothstep(r, 1.5, 3.6)
+    const reach = r * blend
+    cam.position.set(p.x + dx * reach, eye + rise * reach, p.z + dz * reach)
+    cam.rotation.set(T.MathUtils.lerp(p.pitch, framing - pitch, blend), -angle, 0, 'YXZ')
+    const show = reach > (p.closeView ? 2.61 : 2.27)
+    p.closeView = !show
+    return show
+  }
+  p.closeView = false
   const X = p.x + dx * r,
     Z = p.z + dz * r
   // The extra lift for a retracted arm must also respect ceilings.
   let h = y + 1.11 + r * slope
-  const target = Math.max(ground(X, Z) + .62, h + Math.max(0, 3.6 - r) * .83)
+  const target = Math.max(ground(X, Z) + 0.62, h + Math.max(0, 3.6 - r) * 0.83)
   while (h < target) {
-    const next = Math.min(target, h + .18)
+    const next = Math.min(target, h + 0.18)
     if (obstacle(X, Z, next)) break
     h = next
   }
   cam.position.set(X, h, Z)
   cam.lookAt(p.x, y + 1.11, p.z)
   // Allow room for the mode bar on short landscape screens.
-  cam.rotateX(0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
+  cam.rotateX(framing)
+  return true
 }

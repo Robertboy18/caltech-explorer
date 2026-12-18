@@ -133,6 +133,7 @@ export function tour(
       p.x,
       p.z,
       p.yaw,
+      p.orbit,
       p.pitch,
       p.alt,
       cam.position.x,

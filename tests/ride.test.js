@@ -22,11 +22,15 @@ test('the bike casts along the sun direction and leaves no shadow after dismount
     setRenderTarget: target => { current = target },
     render(scene) {
       expect(scene).toBe(bike)
+      expect(bike.visible).toBe(true)
       expect(current.depthTexture.isDepthTexture).toBe(true)
       renders++
     },
   }
+  // A retracted camera hides the rider only from the player's lens.
+  bike.visible = false
   renderBikeShadow(renderer, sun, bike)
+  expect(bike.visible).toBe(false)
   expect(current).toBe(previous)
   expect(bike.overrideMaterial).toBeNull()
   expect(u.bikeSun.value).toBe(true)
@@ -60,7 +64,8 @@ test('manual orbit returns behind the bike at the same rate across frame rates',
 test('rider follows heading and clears a wall without snapping back', () => {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera()
-  const draw = avatars(cam, scene)
+  const rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
   const p = { x: 0, z: 0, yaw: 0, orbit: 0, pitch: 0, frameTime: 1 / 60 }
   const render = (blocked) => draw(2, 0, 0, 1, p, () => 0, 0.2, blocked, false)
   const old = globalThis.innerHeight
@@ -76,6 +81,10 @@ test('rider follows heading and clears a wall without snapping back', () => {
     render(() => false)
     expect(p.arm).toBeGreaterThan(r)
     expect(p.arm).toBeLessThan(2.5)
+    expect(rider.visible).toBe(false)
+    for (let i = 0; i < 30; i++) render(() => false)
+    expect(rider.visible).toBe(true)
+    expect(cam.position.x).toBeCloseTo(-4.38, 1)
     let calls = 0,
       parts = 0
     scene.traverseVisible((o) => {

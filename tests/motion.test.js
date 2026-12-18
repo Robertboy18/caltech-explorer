@@ -282,3 +282,66 @@ test('a chase camera retracts before a vertical stair support and stays under th
     expect(cam.position.y).toBeLessThanOrEqual(2.5)
   } finally { globalThis.innerHeight = old }
 })
+
+test('a wall behind the player leaves a forward view, with a damped return to chase distance', () => {
+  const cam = new PerspectiveCamera()
+  const p = { x: 0, z: 0, yaw: -Math.PI / 2, orbit: 0, pitch: -0.031, frameTime: 1 / 60 }
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    let wall = 1.52
+    const frame = () =>
+      chaseCamera(
+        p,
+        cam,
+        () => 0,
+        (x) => x > wall,
+        0,
+      )
+    expect(frame()).toBe(false)
+    expect(cam.position.x).toBeCloseTo(0)
+    expect(cam.position.y).toBeCloseTo(1.69)
+    expect(cam.getWorldDirection(cam.position.clone()).x).toBeLessThan(-0.99)
+    wall = 8
+    const eye = cam.position.clone()
+    expect(frame()).toBe(false)
+    expect(eye.distanceTo(cam.position)).toBeLessThan(0.3)
+    for (let i = 0; i < 70; i++) frame()
+    expect(frame()).toBe(true)
+    expect(cam.position.x).toBeCloseTo(4.38, 2)
+    wall = 0.9
+    expect(frame()).toBe(false)
+    expect(cam.position.x).toBeLessThan(0.9)
+  } finally {
+    globalThis.innerHeight = old
+  }
+})
+
+test('a beam at eye level retracts the camera but leaves orbit controls responsive', () => {
+  const cam = new PerspectiveCamera()
+  const p = { x: 0, z: 0, yaw: 0, orbit: 0, pitch: 0, frameTime: 1 / 60 }
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    let beam = true
+    const frame = () =>
+      chaseCamera(
+        p,
+        cam,
+        () => 0,
+        (x, z, h) => beam && z > 0.52 && z < 0.94 && h > 1.75,
+        0,
+      )
+    expect(frame()).toBe(false)
+    const first = cam.position.clone()
+    p.orbit = 0.31
+    expect(frame()).toBe(false)
+    expect(cam.position.distanceTo(first)).toBe(0)
+    expect(cam.getWorldDirection(first.clone()).x).toBeGreaterThan(0.3)
+    beam = false
+    expect(frame()).toBe(false)
+    expect(cam.position.distanceTo(first)).toBeLessThan(0.1)
+  } finally {
+    globalThis.innerHeight = old
+  }
+})

@@ -34,13 +34,17 @@ export function renderBikeShadow(renderer, sun, bike) {
   uniforms.bikeProjection.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   const previous = renderer.getRenderTarget()
   const material = bike.overrideMaterial
+  const visible = bike.visible
   try {
+    // A close wall can hide the rider from our eye, but not from the sun.
+    bike.visible = true
     bike.overrideMaterial = caster
     renderer.setRenderTarget(target)
     renderer.render(bike, camera)
     uniforms.bikeDepth.value = depth
     uniforms.bikeSun.value = true
   } finally {
+    bike.visible = visible
     bike.overrideMaterial = material
     renderer.setRenderTarget(previous)
   }

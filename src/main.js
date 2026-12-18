@@ -191,6 +191,7 @@ function setMode(m) {
     p.pitch = m === 2 ? 0 : 0.17
     p.orbit = 0
     p.arm = undefined
+    p.closeView = false
   } else {
     p.alt = atHome() ? 82 : 39
     p.pitch = p.alt === 82 ? -0.44 : -0.256
@@ -740,6 +741,7 @@ function frame(now) {
     cam.position.z,
     p.pitch,
     p.yaw,
+    p.orbit,
     mode,
     !!fleet.active,
     low,
@@ -767,7 +769,7 @@ function frame(now) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active && bike.visible ? bike : null)
+    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
     expose(scene, cam, low)
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
