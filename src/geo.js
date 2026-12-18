@@ -1,3 +1,4 @@
+import { crossesPlant, plantRoof } from './utilityPlan'
 import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
@@ -50,6 +51,7 @@ export function bounds(p) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.utility) return plantRoof(x, z, eye)
   if (b.catalina) return b.base + wingRoof(b.catalina,x,z)
   if (b.code === '017') return cahillRoof(x,z)
   if (b.mall) return deckHeight(b,x,z,eye)
@@ -89,6 +91,7 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if (b.utility) return y < plantRoof(x, z, y) + 0.45
     if(b.catalina && y>=b.base+b.catalina.soffit)
       return y<roofAt(b,x,z)+.45 && inside(b.catalina.edge,x,z)
     if (b.mall) {
@@ -205,7 +208,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.catalina?.limits ?? building.bounds
+    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j
@@ -265,6 +268,10 @@ export function obscured(lookup, camera, target) {
   }
   for (const o of lookup.between(camera, target)) {
     if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    if (o.utility) {
+      if (crossesPlant(camera, dx, dy, dz, start, end)) return true
+      continue
+    }
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
     const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||

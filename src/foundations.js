@@ -1,3 +1,4 @@
+import { utility } from './utilityPlan'
 import { halls, mallDeck } from './mallDecks'
 import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
@@ -15,7 +16,7 @@ import { bounds } from './geo'
 // LA B23 returns are absolute heights. Subtract 231.98 m and the model base,
 // and exclude known plant, PV and tree peaks (scripts/roof_survey.py).
 const roofPlanes = {
-  '005': 8.1, '021': 15.7, '022': 8.9, '026': 6.5, '030': 14.3,
+  '021': 15.7, '022': 8.9, '026': 6.5, '030': 14.3,
   '031': 12.4, '033E': 13.2, '033W': 13.2, '037': 12.3, '075': 16.9,
   '088': 5.3, '089': 5.5, '273': 3.4, '276': 2.3, '375': 10.9, '400': 3,
 }
@@ -193,6 +194,11 @@ export function placeBuilding(o, ground) {
     o.mall = halls[o.code]
     o.h = mallDeck - o.base
     o.top = o.mall.peak
+  }
+  if (o.code === '005') {
+    o.utility = utility
+    o.h = utility.deck - o.base
+    o.top = utility.peak
   }
   if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : 5.64)
   if (o.code === '017') o.top = 15.1
