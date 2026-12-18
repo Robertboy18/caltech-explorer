@@ -16,6 +16,11 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
+      return code.replace(
+        'const enabled = renderer.shadowMap.enabled &&',
+        'const enabled = scene.userData.qaMirror !== false &&',
+      )
     if (file.endsWith('/src/places.js'))
       return code.replace(
         '    browse,',
@@ -23,6 +28,17 @@ const hooks = {
       )
     if (file.endsWith('/src/main.js')) {
       return code
+        .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
+        .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
+        .replace(
+          'mountains(scene, terrain)',
+          "performance.mark('routes-built'); mountains(scene, terrain)",
+        )
+        .replace(
+          'frame(last)',
+          "performance.mark('start-render'); frame(last); performance.mark('end-render')",
+        )
+        .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('dt = Math.min(0.16, delta)', 'dt = qa.record ? 1/60 : Math.min(0.16, delta)')
         .replace(
           'function frame(now) {',
@@ -228,14 +244,17 @@ async function sample(key, frames = 150) {
     qa.record = false
     return qa.stats.slice(20)
   })
-  const gpu = data.filter((x) => x[4] > 0).map((x) => x[4])
+  const painted = data.filter((x) => x[2] > 0)
+  if (painted.length < 0.95 * frames)
+    throw Error('Too few active frames in ' + key + ': ' + painted.length)
+  const gpu = painted.filter((x) => x[4] > 0).map((x) => x[4])
   const delta = data
     .slice(1)
     .map(([t, , calls], i) => (calls ? Math.round((t - data[i][0]) * 10) / 10 : null))
     .filter((v) => v !== null)
   return {
     frames: data.length,
-    painted: data.filter((x) => x[2] > 0).length,
+    painted: painted.length,
     p50: percent(delta, 0.5),
     p95: percent(delta, 0.95),
     p99: percent(delta, 0.99),
@@ -245,16 +264,16 @@ async function sample(key, frames = 150) {
     cpu95:
       Math.round(
         percent(
-          data.map((x) => x[1]),
+          painted.map((x) => x[1]),
           0.95,
         ) * 10,
       ) / 10,
     draws: percent(
-      data.map((x) => x[2]),
+      painted.map((x) => x[2]),
       0.5,
     ),
     triangles: percent(
-      data.map((x) => x[3]),
+      painted.map((x) => x[3]),
       0.5,
     ),
   }
@@ -279,10 +298,16 @@ async function start(reload = false) {
   }
   if ((await page.evaluate(() => qa.low)) !== (quality === 'low'))
     throw Error('Wrong graphics setting')
+  const selected = await page.locator('#world').getAttribute('data-quality')
+  if (selected && quality !== 'auto' && selected !== quality)
+    throw Error('Wrong effective level: ' + selected)
   return page.evaluate((day) => {
     qa.fixed(day)
     const resources = performance.getEntriesByType('resource')
     return {
+      phases: Object.fromEntries(
+        performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
+      ),
       ready: Math.round(performance.now()),
       lastResponse: Math.round(Math.max(...resources.map((r) => r.responseEnd))),
       bytes: resources.reduce((s, r) => s + r.transferSize, 0),
@@ -328,6 +353,96 @@ async function bench(report) {
   await page.evaluate((t) => qa.fixed(t), night)
   report.night = await sample('ArrowRight')
 }
+// Isolate individual costs on the same hardware and in one browser. Use a
+// separate run for timing and instrumentation to avoid skewing measurements.
+async function trials(report) {
+  const results = {}
+  for (const variant of [
+    'high',
+    'resolution',
+    'post',
+    'shadows',
+    'reflections',
+    'balanced',
+    'low',
+    'maximum',
+    'high-repeat',
+  ]) {
+    await page.evaluate((variant) => {
+      const graphics = document.querySelector('#settings')
+      graphics.click()
+      const choice = document.querySelector('#quality')
+      choice.value = ['balanced', 'low', 'maximum'].includes(variant) ? variant : 'high'
+      choice.dispatchEvent(new Event('change'))
+      document.querySelector('#close').click()
+      if (variant === 'resolution') qa.renderer.setPixelRatio(0.83)
+      qa.raw = variant === 'post'
+      if (variant === 'shadows') qa.renderer.shadowMap.enabled = false
+      qa.scene.userData.qaMirror = !['low', 'reflections'].includes(variant)
+    }, variant)
+    await go('bike')
+    const bike = await sample('w', 100)
+    await outdoor(80, 172, -0.4, -0.45, 60)
+    await page.keyboard.down('Shift')
+    const flight = await sample('w', 100)
+    await page.keyboard.up('Shift')
+    await shot(variant)
+    await go('hall-pool')
+    const pool = await sample('ArrowRight', 48)
+    await shot(variant + '-pool')
+    results[variant] = { bike, flight, pool }
+    console.log(variant, JSON.stringify(results[variant]))
+    await writeFile(dir + '/trials.json', JSON.stringify(results, null, 2))
+    await go('browne-plaza')
+  }
+  report.trials = results
+}
+async function profile() {
+  await go('bike')
+  const result = await page.evaluate(async () => {
+    const { renderer, scene } = qa,
+      rows = {}
+    const draw = renderer.renderBufferDirect
+    renderer.renderBufferDirect = function (camera, s, g, m, obj, group) {
+      const attributes = g.attributes
+      const count = (g.index || attributes.position).count
+      const kind = obj.isInstancedMesh
+        ? 'instances'
+        : obj.userData.staticTile
+          ? 'terrain/decor'
+          : obj.userData.range
+            ? 'district'
+            : g.type
+      const id = kind + ' ' + m.type + ' ' + Object.keys(attributes).join(',')
+      const item = (rows[id] ??= { calls: 0, triangles: 0 })
+      item.calls++
+      item.triangles += Math.floor(((obj.isInstancedMesh ? obj.count : 1) * count) / 3)
+      return draw.call(this, camera, s, g, m, obj, group)
+    }
+    qa.p.yaw += 0.08
+    await new Promise(requestAnimationFrame)
+    renderer.renderBufferDirect = draw
+    const buffers = new Map()
+    scene.traverse((o) => {
+      if (!o.geometry) return
+      for (const a of [
+        ...Object.values(o.geometry.attributes),
+        o.geometry.index,
+        o.instanceMatrix,
+        o.instanceColor,
+      ]) {
+        if (a?.array) buffers.set(a.array.buffer, a.array.byteLength)
+      }
+    })
+    return {
+      rows: Object.entries(rows).sort((a, b) => b[1].triangles - a[1].triangles),
+      used: [...buffers.values()].reduce((a, b) => a + b, 0),
+      reserved: [...buffers.keys()].reduce((sum, b) => sum + b.byteLength, 0),
+    }
+  })
+  await writeFile(dir + '/geometry.json', JSON.stringify(result, null, 2))
+}
+
 try {
   const report = {
     viewport,
@@ -338,10 +453,14 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.VISUAL_ONLY !== '1') await bench(report)
+  if (process.env.TRIALS === '1') {
+    await profile()
+    await go('browne-plaza')
+    await trials(report)
+  } else if (process.env.VISUAL_ONLY !== '1') await bench(report)
   console.log(JSON.stringify(report))
   await writeFile(dir + '/metrics.json', JSON.stringify(report, null, 2))
-  if (process.env.TIMING_ONLY !== '1') {
+  if (process.env.TIMING_ONLY !== '1' && process.env.TRIALS !== '1') {
     await go('red-door')
     await page.evaluate((t) => {
       qa.fixed(t)
