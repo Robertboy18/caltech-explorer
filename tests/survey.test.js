@@ -12,7 +12,7 @@ import { hameetman } from '../src/hameetman'
 import { eastBarrier } from '../src/eastCourts'
 import { openAvery, averyBarrier } from '../src/avery'
 import { wellBarrier } from '../src/labCourt'
-import { sharedBarrier, pageStairs } from '../src/sharedEntry'
+import { northPorch, stairZ } from '../src/northPorch'
 import { stepIndex } from '../src/stairs'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
@@ -121,21 +121,22 @@ test('Wilson gate and Page–Lloyd walkway leave open routes beside solid suppor
     expect(wellBarrier(-218.3, 113 + d, 0, .23)).toBe(false)
   }
   expect(wellBarrier(-216, 115.3, 0, .23)).toBe(true)
-  for (let z = 78; z < 88; z += .25)
-    expect(sharedBarrier(209.8, z, 0, .23)).toBe(false)
-  expect(sharedBarrier(208.4, 87.4, 0, .23)).toBe(true)
   const steps = stepIndex()
-  pageStairs({ tread: steps.add, cyl() {}, box() {} }, ground)
-  const base = ground(199.4, 85.85)
+  northPorch({ steps, tread: steps.add, cyl() {}, box() {} }, ground)
+  const base = ground(199.4, stairZ)
+  const blocked = (x,z)=>steps.solids.hits(x,z,.23,base,base+1.8)
+  for (let z = 78; z < 88; z += .25)
+    expect(blocked(209.8,z)).toBe(false)
+  expect(blocked(210.825,85.508)).toBe(true)
   for (let i = 0; i < 6; i++)
-    expect(steps.height(199.2 - .4*i, 85.85, base)).toBeCloseTo(base + .15*(i+1))
-  for(let z=85.85;z>84.7;z-=.1){
+    expect(steps.height(199.2 - .4*i, stairZ, base)).toBeCloseTo(base + .15*(i+1))
+  for(let z=stairZ;z>83.52;z-=.1){
     expect(steps.height(195.5,z,base)).toBeCloseTo(base+.9)
-    expect(sharedBarrier(195.5,z,0,.23)).toBe(false)
+    expect(blocked(195.5,z)).toBe(false)
   }
-  expect(sharedBarrier(204.55,77.35,0,.23)).toBe(false)
-  expect(sharedBarrier(209.8,77.35,0,.23)).toBe(true)
-  expect(sharedBarrier(204.25,86.9,0,.23)).toBe(true)
+  expect(blocked(204.55,77.35)).toBe(false)
+  expect(blocked(209.8,77.35)).toBe(true)
+  expect(blocked(201.44,85.65)).toBe(true)
 })
 
 test('Avery arcade and west passage lead through the courtyard',()=>{

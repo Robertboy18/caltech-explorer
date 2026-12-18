@@ -44,6 +44,7 @@ import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { oliveRow, oliveTreeLevel, oliveFurniture } from './oliveWalk'
+import { porchShade } from './northPorch'
 import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
@@ -991,6 +992,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   }
   oliveMulch(ctx)
   carriageShade(ctx)
+  porchShade(ctx)
   for (const [x,z,type,h,spread] of [...pondGrove,...eastGrove]) {
     trees.push([x,z,type,h,0,0,type===3,spread])
     const ao = ctx.createRadialGradient(x,z,.27,x,z,h*.43)

@@ -3,7 +3,7 @@ import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
-import { pageStairs } from './sharedEntry'
+import { northPorch } from './northPorch'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
@@ -115,7 +115,7 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
-  pageStairs(b,terrain)
+  northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
   for (let i=0;i<4;i++)

@@ -257,6 +257,34 @@ test('Page steps and the two approaches to the North Houses landing are walkable
   }
 })
 
+test('the North Houses porch ends at the olive planters and clears the path under the clock', () => {
+  const clear = (x, z, y, bike = true) =>
+    expect(!!obstruction(at, wet, walk, x, z, y, bike), String([x, z, y])).toBe(false)
+  const blocked = (x, z, y) =>
+    expect(!!obstruction(at, wet, walk, x, z, y, false), String([x, z, y])).toBe(true)
+  for (let z = 78; z < 92; z += 0.1) clear(209.8, z)
+  for (let z = 74; z < 84; z += 0.1) clear(204.55, z)
+  for (let x = 195.35; x < 201.55; x += 0.1) clear(x, 84.41)
+  for (let z = 84.94; z < 91; z += 0.1) clear(220.49, z)
+  for (const x of [189.95, 202.14, 208.15, 225.7, 230.9]) {
+    blocked(x, 85.2, 2.76)
+    clear(x, 85.2, 3.57, false)
+    clear(x, 87.3, 2.76, false)
+  }
+  // End walls, mail bank, clock-side sorting station and the shared gate.
+  for (const [x, z] of [
+    [223.1, 85.53],
+    [201.44, 85.65],
+    [207.59, 85.31],
+    [209.8, 77.35],
+    [199.27, 85.74],
+    [197.3, 83.07],
+    [226.12, 87.96],
+  ])
+    blocked(x, z)
+  clear(204.55, 77.35)
+})
+
 test('Annenberg southwest porch is open below the upper floors and south steps lead to the doors', () => {
   const blocked = (x,z) => !!obstruction(at,wet,walk,x,z)
   for(let z=-212;z>=-218.6;z-=.1) expect(blocked(111.3,z)).toBe(false)

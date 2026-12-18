@@ -320,7 +320,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     }
   }
   if (classical || house) {
-    if (!passage && !eastGallery && entry === undefined) stripe(0.32, 0.5, 0.25, trim)
+    if (!passage && !eastGallery && entry === undefined) {
+      // The lower terrace at Lloyd has full-height doors and glazing.
+      if (o.code === '054' && edge === 4) {
+        const start = 231.93 - o.p[edge][0]
+        box((start + len) / 2, 0.32, len - start, 0.5, 0.1125, 0.25, trim)
+      } else stripe(0.32, 0.5, 0.25, trim)
+    }
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
@@ -493,8 +499,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
                   ? 0.79
                   : 0.52)
       const [X, , Z] = pos(u, 0, 0.5)
-      // The shared entry replaces Lloyd's first two ground-floor bays.
-      if (o.code === '054' && !j && edge === 4 && X < 222.1) continue
+      // The door pairs and shaded terrace replace the first ground-floor bays.
+      if (o.code === '054' && !j && edge === 4 && X < 231) continue
       const grade = ground(X, Z) - o.base
       let Y = door ? grade - 0.06 : v + (fh - height) / 2
       // Orange Walk drops away from the entrance datum along Fleming's west wing.

@@ -23,7 +23,6 @@ import { frontageBarrier } from './roadFronts'
 import { libraryRail } from './libraryWalk'
 import { averyBarrier } from './avery'
 import { eastBarrier } from './eastCourts'
-import { sharedBarrier } from './sharedEntry'
 import { courtObstruction } from './houseCourts'
 import { labBarrier } from './jorgensenEntry'
 import { porticoPost } from './houseGalleries'
@@ -98,7 +97,6 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (height < 1 && churchBarrier(x,z,bike ? .52 : .22)) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||
     averyBarrier(x,z,height,bike ? .52 : .22) ||
-    sharedBarrier(x,z,height,bike ? .52 : .22) ||
     courtObstruction(x,z,height,bike ? .52 : .22) ||
     (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||

@@ -1,6 +1,7 @@
 import { pixelRatio, profiles, qualityController } from './quality'
 import { carts } from './carts'
 import { fountainClock } from './flow'
+import { porchClock } from './sharedEntry'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
@@ -81,6 +82,7 @@ const ground = build(scene, data, terrain, points, wet)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
+const porchTime = porchClock(scene)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -679,9 +681,20 @@ function frame(now) {
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo || starGuide, fleet.active, walk)
+  if (
+    customs.active &&
+    (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
+  ) {
+    ms = customs.select(null, ms)
+    drawn = null
+  }
+  if (doors(p,dt)) drawn = null
+  if (customs.tick(now)) drawn = null
+  ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
+    porchTime(hour, minute)
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
@@ -693,16 +706,6 @@ function frame(now) {
     animate = swim(now, cam.position) || state.active
     lastUpdate = now
   }
-  if (
-    customs.active &&
-    (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
-  ) {
-    ms = customs.select(null, ms)
-    drawn = null
-  }
-  if (doors(p,dt)) drawn = null
-  if (customs.tick(now)) drawn = null
-  ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
@@ -815,7 +818,7 @@ function visitLink() {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
-    '#page-bench': [203.96, 89.81, 0, 1.72, -.06],
+    '#page-bench': [201.636, 88.203, 0, 1.72, -.06],
     '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
@@ -860,7 +863,10 @@ function visitLink() {
     '#south-drive':[217,199,0,5,-.26],
     '#orange-wall':[161,194,-.25,3,-.15],
     '#page-lloyd':[205,99,0,2.1,.04],
-    '#page-north':[202,85.7,-1.57,2,-.1],
+    '#page-north':[201.36,83.978,-1.57,2,-.1],
+    '#page-landing':[201.084,84.409,-1.571,1.77,.035],
+    '#lloyd-entry':[220.487,87.68,0,1.77,.116],
+    '#porch-clock':[210.123,90.656,-.32,1.77,.28],
     '#avery-front':[167,-249,0,3,.01],
     '#avery-court':[160,-268,0,2,-.03],
     '#avery-gate':[158,-286,0,3,-.12],
@@ -967,7 +973,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

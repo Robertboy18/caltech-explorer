@@ -1,3 +1,4 @@
+import { contactShade } from './contactShade'
 import { TorusGeometry } from 'three'
 
 // The stationary landmark outside Fleming. Positions use three B23 clusters
@@ -243,19 +244,8 @@ export function carriageShade(ctx) {
   ctx.save()
   ctx.translate(x, z)
   ctx.rotate(-angle)
-  function shade(u, v, w, d, alpha) {
-    ctx.save()
-    ctx.translate(u, v)
-    ctx.scale(w, d)
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-    g.addColorStop(0, 'rgba(42,26,22,' + alpha + ')')
-    g.addColorStop(1, '#2a1a1600')
-    ctx.fillStyle = g
-    ctx.fillRect(-1, -1, 2, 2)
-    ctx.restore()
-  }
-  shade(0, 0.822, 1.14, 2.6, 0.38)
-  for (const j of [-1, 1]) shade(j * track, 0, 0.237, 0.62, 0.78)
-  shade(0, 2.824, 0.64, 0.532, 0.67)
+  contactShade(ctx, 0, 0.822, 1.14, 2.6, 0.38)
+  for (const j of [-1, 1]) contactShade(ctx, j * track, 0, 0.237, 0.62, 0.78)
+  contactShade(ctx, 0, 2.824, 0.64, 0.532, 0.67)
   ctx.restore()
 }

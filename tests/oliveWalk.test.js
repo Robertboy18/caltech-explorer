@@ -61,13 +61,13 @@ test('curbs and lamps clear the five residential map arrivals and both approache
   ])
     expect(blocked(x, z)).toBe(true)
   for (const [x, z] of [
-    [203.96, 89.81],
-    [203.96, 88.48],
+    [201.636, 88.203],
+    [201.636, 86.873],
     [205.99, 103],
     [235.22, 103.46],
   ])
     expect(blocked(x, z)).toBe(false)
   // The top landing cuts into the mapped Page planter. It is never a tree well.
-  for (let x = 194.42; x < 200.7; x += 0.1) expect(blocked(x, 85.85, 0.55), String(x)).toBe(false)
+  for (let x = 194.42; x < 200.7; x += 0.1) expect(blocked(x, 84.409, 0.55), String(x)).toBe(false)
   expect(blocked(193, 97.5, 0.22, 0.93)).toBe(false)
 })

@@ -41,7 +41,7 @@ export function plantOlive(b, source) {
   const [first, , , , soil] = olivePlanter(source)
   // At Page the mapped polygon wraps around the front steps. The landing
   // and handrail take priority under the portico. Fill only the street side.
-  const ring = first === 197.62 ? [[197.62, 87.57], [192.5, 87.57], source[5], source[6]] : source
+  const ring = first === 197.62 ? [[197.62, 86.95], [192.5, 86.95], source[5], source[6]] : source
   const north = ring[0][1] < 92
   const rim = soil + (north ? 0.063 : 0.112)
   b.quad(...ring.map(([x, z]) => [x, soil, z]), '#96704d', 0.86)
