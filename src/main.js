@@ -4,6 +4,7 @@ import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
 import { followOrbit, seatYaw } from './bike'
+import { renderBikeShadow } from './bikeShadow'
 import { canRide, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
@@ -84,7 +85,8 @@ const updateWalkers = walkers(scene, data, ground, wet)
 mountains(scene, terrain)
 const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
-  avatar = avatars(cam, scene),
+  bike = new T.Scene(),
+  avatar = avatars(cam, scene, bike),
   map = drawMap(data)
 let low = false
 function resize() {
@@ -727,6 +729,7 @@ function frame(now) {
       now > hoverAfter)
   ) {
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate)
+    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active && bike.visible ? bike : null)
     expose(scene, cam, low)
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800

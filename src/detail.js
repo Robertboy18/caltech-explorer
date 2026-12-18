@@ -1,6 +1,7 @@
 import { poolShader } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
+import { receiveBikeShadow } from './bikeShadow'
 
 // Blend distant blocks into the atmosphere without hiding the mountain silhouette.
 export function haze(shader) {
@@ -17,6 +18,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    receiveBikeShadow(s, 'terrainPoint')
     s.uniforms.poolsMap = poolsMap
     s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }

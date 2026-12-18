@@ -2,7 +2,53 @@ import { test, expect } from 'vitest'
 import * as T from 'three'
 import { avatars } from '../src/avatar'
 import { followOrbit, seatYaw } from '../src/bike'
+import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
 import { heartCourt, courtPost } from '../src/heartCourt'
+
+test('the bike casts along the sun direction and leaves no shadow after dismounting', () => {
+  const bike = new T.Scene(), sun = new T.DirectionalLight()
+  bike.position.set(-32.5, 1.6, 98)
+  bike.rotation.set(.18, .45, -.15)
+  sun.target.position.set(-22, 0, 90)
+  sun.position.set(-122, 100, 290)
+  const shader = { uniforms: {}, fragmentShader: '#include <lights_fragment_end>' }
+  receiveBikeShadow(shader, 'terrainPoint')
+  const u = shader.uniforms
+  const previous = new T.WebGLRenderTarget(4, 4)
+  let current = previous, renders = 0
+  const renderer = {
+    shadowMap: { enabled: true },
+    getRenderTarget: () => current,
+    setRenderTarget: target => { current = target },
+    render(scene) {
+      expect(scene).toBe(bike)
+      expect(current.depthTexture.isDepthTexture).toBe(true)
+      renders++
+    },
+  }
+  renderBikeShadow(renderer, sun, bike)
+  expect(current).toBe(previous)
+  expect(bike.overrideMaterial).toBeNull()
+  expect(u.bikeSun.value).toBe(true)
+  const rider = new T.Vector3(0, 1, 0).applyMatrix4(bike.matrixWorld)
+  const ground = rider.clone().addScaledVector(sun.target.position.clone().sub(sun.position), .01)
+  rider.applyMatrix4(u.bikeProjection.value)
+  ground.applyMatrix4(u.bikeProjection.value)
+  expect(ground.x).toBeCloseTo(rider.x)
+  expect(ground.y).toBeCloseTo(rider.y)
+  expect(ground.z).toBeGreaterThan(rider.z)
+  renderer.shadowMap.enabled = false
+  renderBikeShadow(renderer, sun, bike)
+  expect(u.bikeSun.value).toBe(false)
+  expect(u.bikePresent.value).toBe(true)
+  renderer.shadowMap.enabled = true
+  sun.intensity = 0
+  renderBikeShadow(renderer, sun, bike)
+  expect(u.bikeSun.value).toBe(false)
+  renderBikeShadow(renderer, sun, null)
+  expect(u.bikePresent.value).toBe(false)
+  expect(renders).toBe(1)
+})
 
 test('manual orbit returns behind the bike at the same rate across frame rates', () => {
   for (const fps of [15, 30, 60, 120]) {

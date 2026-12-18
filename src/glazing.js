@@ -1,4 +1,5 @@
 import { grain, joints } from './grain'
+import { receiveBikeShadow } from './bikeShadow'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -141,6 +142,7 @@ export function environment() {
   return (panorama ??= skyline())
 }
 export function glazing(shader) {
+  receiveBikeShadow(shader, 'pointOnWall')
   shader.uniforms.grain = { value: grain() }
   shader.uniforms.environmentStrip = { value: environment() }
   const io = 'varying float pane; varying vec3 pointOnWall;\n'
