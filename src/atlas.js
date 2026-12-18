@@ -1,6 +1,6 @@
 import { homes, houses } from './housing'
 import { $, icon, modal } from './ui'
-import { matchNumber } from './directory'
+import { matchNumber, searchAliases } from './directory'
 
 const aliases = {
   0: 'millikan library',
@@ -216,6 +216,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
               l.short,
               l.indexName || '',
               l.code,
+              searchAliases(l.code),
               aliases[l.i] || '',
               houses.includes(l.i)
                 ? 'undergraduate house interhouse rotation'

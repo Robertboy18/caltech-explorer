@@ -1,7 +1,7 @@
 import { facade } from './campus'
 const snow = '#f7f6f1',
   graphite = '#363632',
-  joint = '#c4c2b9',
+  joint = '#dedbd2',
   glass = '#384a53'
 const { PI } = Math
 // Hameetman wraps the café terrace on its west and south sides. The upper
@@ -9,9 +9,9 @@ const { PI } = Math
 export function hameetman(b, o) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
-  const wall = (x, z, a, w) => {
+  const wall = (x, z, a, w, rows = 5) => {
     const f = facade(b, x, y, z, a)
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < rows; j++) {
       f.box(0, 4.12 + j * 1.23, 0.03, w, 0.026, 0.045, joint)
       for (let k = 3.28 + (j % 2) * 1.64; k < w; k += 3.28)
         f.box(k - w / 2, 4.735 + j * 1.23, 0.03, 0.024, 1.23, 0.045, joint)
@@ -42,19 +42,20 @@ export function hameetman(b, o) {
     f.box(0, 0.18, 0.202, w, 0.24, 0.069, '#777670')
   }
   // Opaque upper cladding on the L, recessed storefront below.
-  for (const [x, z, w, d] of [
-    [124.63, 39.275, 17.87, 27.45],
-    [132.4, 60.44, 33.4, 14.88],
+  // Two distinct roof planes in the LA survey, including the PV racks.
+  for (const [x, z, w, d, top] of [
+    [124.63, 39.275, 17.87, 27.45, 9.04],
+    [132.4, 60.44, 33.4, 14.88, 10.69],
   ]) {
-    box(x, 7.17, z, w, 6.24, d, snow)
-    box(x, 10.31, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
+    box(x, (top+4.05)/2, z, w, top-4.05, d, snow)
+    box(x, top+.03, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
     const cols = Math.floor((w - 2) / 1.2),
       rows = Math.floor((d - 2) / 2)
     for (let i = 0; i < cols; i++)
       for (let j = 0; j < rows; j++) {
         box(
           x + 1.2 * (i - (cols - 1) / 2),
-          10.51,
+          top+.23,
           z + 2 * (j - (rows - 1) / 2),
           1.147,
           0.11,
@@ -72,29 +73,29 @@ export function hameetman(b, o) {
     [117.81, 27.13, 8.25, 3.16],
     [114.8, 49.36, 1.99, 8.86],
   ]) {
-    box(x, 4.6, z, w, 11.2, d, '#eeece7')
-    box(x, 10.23, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
+    box(x, 4, z, w, 10, d, '#eeece7')
+    box(x, 9, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
   }
-  const east = wall(133.57, 39.275, PI / 2, 27.45)
+  const east = wall(133.57, 39.275, PI / 2, 27.45, 4)
   storefront(east, 27.46)
-  for (let u of [-9, 0, 9]) window(east, u, 7.05, 4.86, 3.29, 4)
-  const north = wall(127.77, 25.55, PI, 11.63)
+  for (let u of [-9, 0, 9]) window(east, u, 6.48, 4.42, 2.68, 4)
+  const north = wall(127.77, 25.55, PI, 11.63, 4)
   storefront(north, 11.65)
-  window(north, -1.65, 7.05, 4.35, 3.29, 4)
-  north.box(-2.43, 1.88, 0.78, 3.32, 3.91, 1.46, '#d5131c')
-  north.box(-2.43, 1.76, 1.53, 2.23, 3.6, 0.15, '#6e0e14')
-  for (const u of [-3, -1.86]) {
-    north.box(u, 1.76, 1.64, 1.06, 3.46, 0.08, '#330f16')
-    north.box(u, 1.87, 1.7, 0.93, 3.01, 0.06, glass)
-    north.box(
-      u < -2.43 ? u + 0.43 : u - 0.43,
-      1.32,
-      1.78,
-      0.043,
-      0.7,
-      0.08,
-      '#e6dfd3',
-    )
+  window(north, -1.65, 6.48, 3.71, 2.68, 3)
+  // The red surround projects well past the recessed pair of glass leaves.
+  const red = '#ef1823', frame = '#261d21'
+  box(130.2, 3.09, 24.61, 3.1, .31, 1.88, red)
+  box(130.2, 1.49, 25.18, 2.22, 2.98, .14, frame)
+  box(130.2, 2.65, 25.09, 2.09, .46, .06, '#304047')
+  box(130.2, .01, 24.42, 2.16, .06, 1.46, '#706c64')
+  b.contacts?.box(130.2,25.18,2.22,.14,0,y-.2,y+3)
+  for (const s of [-1,1]) {
+    const x = 130.2 + s * .54, jamb = 130.2 + s * 1.32
+    box(jamb, 1.41, 24.61, .46, 3.07, 1.88, red)
+    b.contacts?.box(jamb,24.61,.46,1.88,0,y-.2,y+3.25)
+    box(x, 1.26, 25.08, .97, 2.13, .07, '#26383e')
+    box(x, 1.03, 25.02, .99, .065, .073, frame)
+    box(130.2+s*.12, 1.1, 24.97, .033, .45, .06, '#c2c2bb')
   }
   // Stair to the upper terrace and railing.
   for (let i = 0; i < 22; i++) {
@@ -112,6 +113,7 @@ export function hameetman(b, o) {
       box(126.37 - i * 0.254, h + 0.46, 23.43, 0.043, 0.99, 0.05, graphite)
   }
   box(123.68, 3.13, 23.43, 6.92, 0.065, 0.061, graphite, 0, -0.647)
+  b.steps?.solids?.box(123.68,23.43,5.58,.06,0,y-.2,y+5.24)
   // Level return to the north-facing upper door.
   b.tread(119.4, y+4.124, 23.78, 3.02, 0.2, 3.55, '#d6d1c6')
   box(119.62, 8.35, 23.3, 4.94, 0.33, 3.54, snow)
@@ -127,6 +129,9 @@ export function hameetman(b, o) {
   box(117.96,4.78,23.78,.14,1.14,3.52,snow)
   box(119.55, 4.79, 22.08, 3.34, 1.16, 0.13, snow)
   box(121.15, 4.79, 22.73, 0.12, 1.16, 1.42, snow)
+  b.steps?.solids?.box(117.96,23.78,.14,3.52,0,y+4,y+5.36)
+  b.steps?.solids?.box(119.55,22.08,3.34,.13,0,y+4,y+5.36)
+  b.steps?.solids?.box(121.15,22.73,.12,1.42,0,y+4,y+5.36)
   box(116.19, 4.11, 23.72, 3.89, 0.14, 0.35, '#ccc7b9')
   const south = wall(132.4, 67.88, 0, 33.4)
   for (let k = -3; k <= 3; k++) {
@@ -147,8 +152,8 @@ export function hameetman(b, o) {
   window(patio, -3.26, 7.23, 1.81, 3.93, 2)
   const end = wall(149.1, 60.45, PI / 2, 14.91)
   for (let u of [-4, 0, 4]) window(end, u, 7.26, 0.94, 2.47, 1)
-  const back = wall(115.69, 46.72, -PI / 2, 42.31)
-  for (let u of [-13, -7, 9, 15]) window(back, u, 7.32, 2.67, 2.91, 2)
+  const back = wall(115.69, 46.72, -PI / 2, 42.31, 4)
+  for (let u of [-13, -7, 9, 15]) window(back, u, 6.48, 2.67, 2.68, 2)
   for (let j = 0; j < 15; j++)
     box(139.12, 4, 53.51 + j * 0.983, 11.29, 0.112, 0.953, '#bc8e60')
 }

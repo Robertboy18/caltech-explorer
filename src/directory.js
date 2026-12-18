@@ -131,6 +131,16 @@ export function matchNumber(search, code) {
   )
 }
 
+// Common spellings and abbreviations used on both the atlas and room list.
+export function searchAliases(code) {
+  if (['273','274','275','276'].includes(code)) return 'substation ' + (Number(code)-272)
+  if (code === '081') return 'Steele Lab Steel Lab'
+  if (code === '080') return 'Earl M Jorgensen Laboratory'
+  if (code === '051') return 'Red Door Marketplace Red Door Cafe'
+  if (code === '052') return 'Chandler Brown Dining Hall'
+  return ''
+}
+
 function arrival(b, buildings, wet) {
   // Stand on the outward normal of a long facade with the view centered on
   // the same wall. A bounding box center may be in a courtyard or next door.
@@ -205,6 +215,10 @@ export function directory(points, buildings, wet) {
       Object.assign(place, { walk: [-184.65, 29.25], x: -181.5, z: 47 })
     if (code === '043') place.walk = [78, 48]
     if (code === '038') place.walk = [19, 111]
+    // Stand clear of the Gates Annex stair rail across the courtyard.
+    if (code === '031') place.walk = [-77.585, 35.617]
+    // Keep the rear wheel inside the flat lane south of the low screen.
+    if (code === '276') place.walk = [-167, 272]
     const name = b.cat
       ? 'Catalina ' + code + ' · ' + cluster(b.cat)
       : b.name.trim()

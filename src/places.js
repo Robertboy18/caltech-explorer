@@ -1,7 +1,11 @@
 import { catalog, nearby, interior } from './interiors'
+import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
 import { gym } from './exhibits'
 import { move } from './geo'
+
+const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
 
 const events = [
   [177, 94, 0, 'Fleming cannon'],
@@ -18,7 +22,9 @@ export function places(p, replay, cartAction, data, visit) {
     leave()
     if (item.code === '003') return enter()
     replay.stop()
-    origin = { yaw: p.yaw, pitch: p.pitch }
+    origin = item.code === '051'
+      ? {x:130.2,z:22.35,yaw:0,pitch:.06}
+      : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
     room = interior(item)
     inside = true
@@ -28,13 +34,14 @@ export function places(p, replay, cartAction, data, visit) {
     document.body.classList.add('indoors', 'room-view')
     exit.textContent = '← Exit · ' + item.name
     exit.title = item.name
-    $('#roomType').textContent = item.type + ' · Imagined interior'
+    $('#roomType').textContent = item.code === '051' ? 'Red Door · Café' :
+      item.code === '052' ? 'Browne · Earlier serving area' : item.type + ' · Imagined interior'
     show()
   }
   function browse() {
     modal(
       'Building interiors',
-      '<p>Explore imagined rooms. Search by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Fairchild or 43" aria-label="Search interiors"><div id="roomResults"></div>',
+      '<p>Explore representative rooms by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Red Door or 51" aria-label="Search interiors"><div id="roomResults"></div>',
     )
     const input = $('#roomSearch'),
       results = $('#roomResults')
@@ -45,7 +52,9 @@ export function places(p, replay, cartAction, data, visit) {
     )
     function render() {
       results.replaceChildren()
-      const q = input.value.trim().toLowerCase()
+      const q = normalize(input.value.trim())
+      const query = words(q)
+      const shown = new Set()
       for (const item of ordered) {
         const code = item.code?.replace(/^0+/, '') || ''
         if (
@@ -53,9 +62,14 @@ export function places(p, replay, cartAction, data, visit) {
             ? q !== '#' + item.id
             : /^\d+[a-z]?$/.test(q)
               ? code.toLowerCase() !== q.replace(/^0+/, '')
-              : !(item.name + ' ' + item.type).toLowerCase().includes(q)
+              : !words(item.name + ' ' + item.type + ' ' + searchAliases(item.code)).includes(query)
         )
           continue
+        // Group multiple outlines of the same place. Filtering first keeps
+        // exact #ID lookups and distinct destinations with a shared number.
+        const key = item.code + ' ' + normalize(item.name)
+        if (item.code && shown.has(key)) continue
+        shown.add(key)
         const el = document.createElement('button')
         el.className = 'wide'
         el.textContent =
