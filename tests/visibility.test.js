@@ -3,7 +3,8 @@ import data from '../public/data/campus.json'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex, obscured } from '../src/geo'
 import { blades, streetObjects } from '../src/streets'
-import { grid } from './terrainFixture'
+import { createContacts } from '../src/contacts'
+import { grid, walk } from './terrainFixture'
 
 const at = buildingIndex(data.buildings.map(source => {
   const b = { ...source }
@@ -34,6 +35,45 @@ test('a thin wall blocks a label until the camera clears it, without hiding its 
   expect(obscured(lookup, eye, target)).toBe(true)
   expect(obscured(lookup, { ...eye, y: 10 }, target)).toBe(false)
   expect(obscured(lookup, eye, { ...target, x: 40.025 })).toBe(false)
+})
+
+test('the wall at the lower Biology doors hides Chem Storage until the eye clears the pond', () => {
+  const eye = { x: -51.382, y: -0.134, z: -31.207 }
+  const target = { x: -98.053, y: 5.284, z: 3.585 }
+  expect(obscured(at, eye, target)).toBe(false)
+  for (let x = -51.3; x > -60; x -= 0.071) {
+    expect(walk.solids.blocksView({ ...eye, x }, target)).toBe(true)
+    expect(walk.solids.blocksView({ ...eye, x, y: 1.65 }, target)).toBe(false)
+  }
+})
+
+test('only opaque walls hide labels, including oblique and axis-parallel views', () => {
+  const barriers = createContacts()
+  const eye = { x: 0, y: 1, z: 0 },
+    target = { x: 22, y: 2, z: 0 }
+  barriers.box(4, 0, 3.3, 1, 0, -1, 4)
+  barriers.circle(5, 0, 2, -1, 4)
+  expect(barriers.blocksView(eye, target)).toBe(false)
+  barriers.wall(7, 0.56, 2.4, 0.07, Math.PI / 4, -1, 3.1)
+  expect(barriers.blocksView(eye, target)).toBe(true)
+  expect(barriers.blocksView(target, eye)).toBe(true)
+  expect(barriers.blocksView({ ...eye, z: -1 }, { ...target, z: -1 })).toBe(false)
+  expect(barriers.blocksView({ ...eye, y: 6 }, target)).toBe(false)
+  expect(barriers.blocksView(eye, { ...target, x: 4 })).toBe(false)
+  const raised = createContacts()
+  raised.polygon(
+    [
+      [-1, 4],
+      [1, 4],
+      [1, 5],
+      [-1, 5],
+    ],
+    0,
+    1.8,
+    0.1,
+  )
+  expect(raised.blocksView(eye, { x: 0, y: 1, z: 16 })).toBe(true)
+  expect(raised.blocksView(eye, { x: 2, y: 6, z: 7 })).toBe(false)
 })
 
 test('San Pasqual and Holliston use paired blades parallel to each named street on solid posts', () => {

@@ -221,7 +221,9 @@ export function tour(
       if (next.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 8 + margin &&
           Math.abs(b.y - y) < 72 + margin)) continue
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z)
-      if (obscured(buildingAt, cam.position, dest)) continue
+      if (ground.solids.blocksView(cam.position, dest) ||
+          ground.contacts.blocksView(cam.position, dest) ||
+          obscured(buildingAt, cam.position, dest)) continue
       const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
       next.push(candidate)

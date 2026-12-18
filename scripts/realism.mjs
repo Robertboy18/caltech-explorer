@@ -18,7 +18,9 @@ const hooks = {
   transform(code, file) {
     if (process.env.AUDIT === '1' && file.endsWith('/src/contacts.js')) {
       // Keep the diagnostic footprint in the isolated test bundle.
-      return code.replaceAll(') return true', ') { hits.last = shape; return true }')
+      return code.replace(/function hits\([\s\S]*?\n  }/, (method) =>
+        method.replaceAll(') return true', ') { hits.last = shape; return true }'),
+      )
     }
     if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
       return code.replace(
@@ -456,11 +458,16 @@ async function pondRides() {
         z: qa.p.z,
         y: qa.ground(qa.p.x, qa.p.z),
         eye: qa.cam.position.toArray(),
+        labels: [...document.querySelectorAll('#labels button:not([hidden])')].map(
+          (chip) => chip.textContent,
+        ),
       }))
       log.push({ side, ...step })
       await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
       if (process.env.TIMING_ONLY !== '1') await shot('ramo-bike-' + side + '-' + k)
       if (k === 1 && Math.abs(step.y + 2.67) > 0.02) throw Error('Missed the low landing ' + side)
+      if (k === 1 && side === 'from-east' && step.labels.includes('Chem Storage Bldg'))
+        throw Error('Label visible through the west pond wall')
     }
     if ((log.at(-1).x - start) * direction < 24)
       throw Error('Could not ride up the opposite BBB stair ' + side)

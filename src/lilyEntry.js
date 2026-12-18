@@ -101,11 +101,11 @@ export function lilyEntry(b) {
   // Stop both lanes at the continuous north wall of the water basin.
   const wall = (x, z, w, top, depth, c = stone, yaw = 0) => {
     b.box(x, (floor + top) / 2 - 0.05, z, w, top - floor + 0.1, depth, c, yaw)
-    b.steps.solids.box(x, z, w, depth, yaw, floor - 0.25, top)
+    b.steps.solids.wall(x, z, w, depth, yaw, floor - 0.25, top)
   }
   wall(center, south, span + 0.09, 1.18, 0.25)
   const [l, r, lip, , water] = westPond
-  b.steps.solids.box((l + r) / 2, lip, r - l, 0.28, 0, water - 0.195, water + 0.195)
+  b.steps.solids.wall((l + r) / 2, lip, r - l, 0.28, 0, water - 0.195, water + 0.195)
   // Leave the visible cap to the pool mesh. Recessed form joints and
   // shallow scoring on the well walls indicate the scale of the descent.
   for (let i = 1; i < 12; i++) {
