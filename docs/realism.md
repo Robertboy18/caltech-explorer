@@ -39,3 +39,9 @@ Use `QUALITY=low`, `balanced`, `high`, `maximum` or `auto` to select a level for
 ### Geometry and reflections
 
 `PROFILE=1` captures the geometry counters in place of a timing run. The byte totals cover unique array buffers attached to the scene at that point. They exclude inactive alternative indices, textures, render targets, the driver and other application memory. Static positions retain 32-bit precision. Signed normalized 16-bit face normals and half-precision linear colors and lamp intensities preserve gradients and highlights. Distant small cylinders reuse eight sides of the original 24, with intact caps. One draw range per tile selects these or the full mesh. The changeover has a distance margin to avoid switching back and forth near a boundary. Water visibility bounds also constrain which trees and terrain tiles are needed for reflections.
+
+### Hameetman windows
+
+The outdoor café preview moves the same furnished mesh group between spaces. A nearby idle request starts the room, a distant jump cancels it, and moving more than 135 m away releases the room. Ordinary graphics levels use a local courtyard model inside, with outdoor table positions and the passage shared. Maximum uses the actual campus through visible glazing and keeps the local scene for the blurred floor reflection. The extra view draws into the same color buffer. A static room with no visible exterior animation reuses its last frame.
+
+Use `WINDOW_TRIALS=counts TIMING_ONLY=1` to compare the work at four headings without using time as a proxy. Use `WINDOW_TRIALS=1 TIMING_ONLY=1` for paired turns and walks. The trial changes only the room's exterior rendering, keeping the drawing-buffer size fixed.

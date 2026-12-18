@@ -1,4 +1,41 @@
-import { Group } from 'three'
+import { Box3, Frustum, Group, Matrix4, PerspectiveCamera, Vector3 } from 'three'
+
+// A second view into the already-loaded campus. Write straight to the color
+// buffer before the room. There is no per-window target or stale panorama.
+export function courtyardView(world, base, cull) {
+  const view = new PerspectiveCamera()
+  const clip = new Matrix4()
+  const frustum = new Frustum()
+  const east = new Box3(new Vector3(-3.44, 0, -22), new Vector3(-3.14, 4.2, 5.42))
+  const north = new Box3(new Vector3(-3.4, 0, 5.12), new Vector3(7.81, 4.2, 5.69))
+  const south = new Box3(new Vector3(-3.44, 0, -22), new Vector3(1.98, 4.2, -21.79))
+  function render(renderer) {
+    cull(
+      view.position,
+      false,
+      view,
+      renderer.shadowMap.needsUpdate,
+      world.userData.graphics === 'maximum',
+    )
+    renderer.render(world, view)
+  }
+  return (cam, live) => {
+    if (!live) return
+    cam.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    )
+    if (![east, north, south].some((window) => frustum.intersectsBox(window))) return
+    view.position.set(130.2 - cam.position.x, base + 0.031 + cam.position.y, 30.93 - cam.position.z)
+    view.rotation.set(cam.rotation.x, Math.PI + cam.rotation.y, cam.rotation.z, 'YXZ')
+    view.fov = cam.fov
+    view.aspect = cam.aspect
+    view.near = 0.061
+    view.far = 34000
+    view.updateProjectionMatrix()
+    return render
+  }
+}
 
 function idle(callback) {
   if (typeof requestIdleCallback === 'function') {

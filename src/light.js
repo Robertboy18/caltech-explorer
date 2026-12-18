@@ -83,7 +83,7 @@ export function photographicLight(renderer) {
     }),
   )
   quad.frustumCulled = false
-  return (scene, cam, low) => {
+  return (scene, cam, low, backdrop) => {
     if (low) return renderer.render(scene, cam)
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
@@ -92,8 +92,20 @@ export function photographicLight(renderer) {
     uniforms.lens.value.set(2 / M[0], 2 / M[5])
     uniforms.limits.value.set(cam.near, cam.far)
     renderer.setRenderTarget(target)
-    renderer.render(scene, cam)
-    renderer.setRenderTarget(null)
+    const background=scene.background, autoClear=renderer.autoClear
+    try {
+      if (backdrop) {
+        backdrop(renderer)
+        renderer.clearDepth()
+        renderer.autoClear=false
+        scene.background=null
+      }
+      renderer.render(scene, cam)
+    } finally {
+      renderer.autoClear=autoClear
+      scene.background=background
+      renderer.setRenderTarget(null)
+    }
     renderer.render(quad, camera)
   }
 }

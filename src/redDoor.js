@@ -1,3 +1,4 @@
+import { patioTrees, terraceIndoor } from './terrace'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { figures } from './people'
@@ -315,35 +316,13 @@ function courtyard({ box, drum, cone, oval, random }) {
   box(1, -0.037, 18, 27, 0.07, 15, '#879a50')
   for (let i = 0; i < 20; i++) box(-17 + i * 1.53, -0.021, -6, 0.022, 0.025, 29, '#978c7e')
   for (let i = 0; i < 20; i++) box(-10, -0.021, 6 - i * 1.53, 14, 0.024, 0.018, '#978c7e')
-  for (const [east, south] of [
-    [136.7, 31],
-    [142, 33.2],
-    [138.2, 36.6],
-    [143, 39.5],
-    [142.2, 46.6],
-    [147, 45.45],
-  ]) {
-    const x = 130.2 - east,
-      z = 30.93 - south
-    drum(x, 1.21, z, 0.054, 2.43, 0.054, '#735038')
-    drum(x, 0.738, z, 1.38, 0.071, 1.38, '#ac734a')
-    cone(x, 2.38, z, 3.19, 0.324, 3.19, '#dd3724')
-    cone(x, 2.61, z, 2.53, 0.171, 2.53, '#ed422b')
-    for (const s of [-1, 1])
-      for (const d of [-0.53, 0.53]) {
-        box(x + s * 0.826, 0.45, z + d, 0.469, 0.052, 0.45, '#ad7649')
-        box(x + s * 1.05, 0.69, z + d, 0.051, 0.481, 0.461, '#b6874e')
-        for (const a of [-1, 1])
-          box(x + s * 0.826, 0.225, z + d + a * 0.188, 0.435, 0.449, 0.05, '#9d6e45')
-      }
-  }
+  terraceIndoor({ box, drum, cone })
   for (const [x, z] of [
     [-3.8, 12],
     [3.1, 16],
     [8.91, 13],
     [-10.91, 8],
-    [-15, -2],
-    [-18, -11],
+    ...patioTrees.map(([x, z]) => [130.2 - x, 30.93 - z]),
     [-22, 14],
   ]) {
     drum(x, 3.27, z, 0.39, 6.56, 0.39, '#716356')
@@ -420,8 +399,15 @@ export function redDoor() {
   scene.add(scenery)
   courtyard(kit)
   const outside = kit.finish(scenery)
+  scenery.traverse((o) => o.layers.set(2))
   const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
+  // The low resolution floor reflection always uses the local scenery.
+  cam.layers.enable(2)
+  scene.children
+    .find((o) => o.isReflector)
+    .getReflectionCamera(cam)
+    .layers.enable(2)
   const sky = new T.HemisphereLight(0xf6f7ff, 0xdbcbbd, 2.11)
   const fill = new T.DirectionalLight(0xffedd1, 1)
   fill.position.set(-8, 7, 5)

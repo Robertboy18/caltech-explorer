@@ -69,6 +69,8 @@ const hooks = {
           const t=performance.now()
           tick(now)
           if (q) gl.endQuery(timer.TIME_ELAPSED_EXT)
+          const {calls,triangles}=renderer.info.render
+          if(calls)qa.last={calls,triangles}
           if (qa.record) {
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
             qa.stats.push(row)
@@ -185,12 +187,13 @@ async function capture() {
   await shot('passage')
   for (const [name, x, z, yaw, pitch] of [
     ['lawn', 140.3, 79.46, -0.17, 0.093],
-    ['underpass', 138.64, 65.21, 0.014, 0.06],
-    ['underpass-exit', 138.54, 54.36, -0.086, -0.026],
+    ['underpass', 140.32, 67.201, 0.122, 0.006],
+    ['underpass-exit', 139.64, 54.36, -0.148, -0.026],
     ['patio', 138.6, 39, -0.075, 0.025],
     ['corner', 137, 30.02, 0.036, 0.024],
     ['front-door', 134.92, 20.52, -2.54, 0.121],
     ['silver-door', 137.55, 51.62, -1.5, 0.034],
+    ['recess', 142.115, 65.14, 0.946, 0.012],
   ]) {
     await outdoor(x, z, yaw, pitch, 1.696)
     await shot(name)
@@ -213,6 +216,12 @@ async function capture() {
   await page.evaluate((t) => qa.fixed(t), day)
   await pose(0.04, 0.08, 1.58, -0.19)
   await shot('espresso')
+  await pose(0.76, 3.124, 1.664, -0.337)
+  await shot('pastries')
+  await pose(-2.54, 3.775, 1.202, -0.071)
+  await shot('front-counter')
+  await pose(1.38, -2.743, 2.73, -0.129)
+  await shot('pickup')
   await pose(1.5, -3.38, 2.85, -0.04)
   await shot('reverse')
   await pose(0, 1.45, Math.PI, 0)
@@ -381,6 +390,34 @@ async function bench(report) {
 }
 // Isolate individual costs on the same hardware and in one browser. Use a
 // separate run for timing and instrumentation to avoid skewing measurements.
+async function windowTrials(report) {
+  await go('inside-051')
+  await page.waitForSelector('body.room-view')
+  report.windows = []
+  for (const live of [false, true, true, false]) {
+    await page.evaluate((live) => {
+      qa.renderer.domElement.dataset.quality = live ? 'maximum' : 'high'
+    }, live)
+    if(process.env.WINDOW_TRIALS==='counts'){
+      const views=[]
+      for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
+        await pose(.04,-1.476,yaw,.01)
+        await settle(3)
+        views.push(await page.evaluate(()=>qa.last))
+      }
+      report.windows.push({live,views})
+      continue
+    }
+    await pose(0.04, -1.476, -1.76, 0.01)
+    await settle(12)
+    const turn = await sample('ArrowRight', 140)
+    await pose(0.04, 3.57, 0, -0.08)
+    await settle(9)
+    const aisle = await sample('w', 146)
+    report.windows.push({ live, turn, aisle })
+  }
+}
+
 async function trials(report) {
   const results = {}
   for (const variant of [
@@ -516,7 +553,7 @@ async function audit() {
     for (const { a, b, yaw, run } of passes) {
       const dx = run.end[0] - a,
         dz = run.end[1] - b
-      run.end=run.end.map(round)
+      run.end = run.end.map(round)
       const d = Math.hypot(dx, dz)
       const heading = d < 0.05 ? yaw : Math.atan2(dx, -dz)
       const u = Math.sin(heading),
@@ -608,7 +645,9 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.AUDIT === '1') {
+  if (process.env.WINDOW_TRIALS) {
+    await windowTrials(report)
+  } else if (process.env.AUDIT === '1') {
     await audit()
   } else if (process.env.PROFILE === '1') {
     await profile()

@@ -405,7 +405,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-}, scene)
+}, scene, cull)
 const games = gamesUI({
   rooms,
   p,
@@ -724,7 +724,7 @@ function frame(now) {
   if (rooms.inside) {
     if (photo) photoMode(false)
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
-      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute)
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
     activeFrame = painted && !games.running && !!(turning || f || s)
     drawn = null
     requestAnimationFrame(frame)

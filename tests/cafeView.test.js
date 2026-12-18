@@ -1,6 +1,60 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
-import { cafeView } from '../src/cafeView'
+import { cafeView, courtyardView } from '../src/cafeView'
+import { photographicLight } from '../src/light'
+
+test('the live courtyard matches the room lens and projected eye on both walls', () => {
+  const scene = new T.Scene()
+  scene.userData.graphics = 'maximum'
+  const cull = vi.fn()
+  const preview = courtyardView(scene, 1.9, cull)
+  const renderer = { shadowMap: { needsUpdate: true }, render: vi.fn() }
+  const cam = new T.PerspectiveCamera(68, 1.4, 0.035, 82)
+  cam.position.set(-1.12, 1.22, 2.12)
+  expect(preview(cam, false)).toBeUndefined()
+  for (const yaw of [Math.PI, Math.PI / 2]) {
+    cam.rotation.set(-0.1, yaw, 0, 'YXZ')
+    preview(cam, true)(renderer)
+    const [world, lens] = renderer.render.mock.lastCall
+    expect(world).toBe(scene)
+    expect(lens.fov).toBe(cam.fov)
+    expect(lens.aspect).toBe(cam.aspect)
+    expect(lens.position.x).toBeCloseTo(131.32)
+    expect(lens.position.y).toBeCloseTo(3.151)
+    expect(lens.position.z).toBeCloseTo(28.81)
+    expect(cull).toHaveBeenLastCalledWith(lens.position, false, lens, true, true)
+    const d = cam.getWorldDirection(new T.Vector3()).multiply(new T.Vector3(-1, 1, -1))
+    expect(d.distanceTo(lens.getWorldDirection(new T.Vector3()))).toBeLessThan(0.0001)
+  }
+  cam.position.set(4.88, 1.66, -7)
+  cam.rotation.set(0, -Math.PI / 2, 0, 'YXZ')
+  expect(preview(cam, true)).toBeUndefined()
+})
+
+test('the indoor rendering pass restores exterior depth and background state after an exception', () => {
+  const scene = new T.Scene()
+  const background = (scene.background = new T.Color('#bbccdd'))
+  const renderer = {
+    autoClear: true,
+    capabilities: { maxSamples: 4 },
+    getDrawingBufferSize: (size) => size.set(120, 80),
+    setRenderTarget: vi.fn(),
+    clearDepth: vi.fn(),
+    render: vi.fn(() => {
+      expect(scene.background).toBeNull()
+      expect(renderer.autoClear).toBe(false)
+      throw new Error('interrupted pass')
+    }),
+  }
+  const paint = photographicLight(renderer),
+    outside = vi.fn()
+  expect(() => paint(scene, new T.PerspectiveCamera(), false, outside)).toThrow('interrupted pass')
+  expect(outside).toHaveBeenCalledWith(renderer)
+  expect(renderer.clearDepth).toHaveBeenCalledOnce()
+  expect(renderer.autoClear).toBe(true)
+  expect(scene.background).toBe(background)
+  expect(renderer.setRenderTarget).toHaveBeenLastCalledWith(null)
+})
 
 function example() {
   const scene = new T.Scene()

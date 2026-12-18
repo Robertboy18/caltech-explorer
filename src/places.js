@@ -1,4 +1,4 @@
-import { cafeView } from './cafeView'
+import { cafeView, courtyardView } from './cafeView'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
@@ -17,11 +17,13 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction, data, visit, scene) {
+export function places(p, replay, cartAction, data, visit, scene, cull) {
   const list = catalog(data.buildings, data.visits)
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene,hub.base,()=>interior(hub))
+  const courtyard = courtyardView(scene,hub.base,cull)
   let previousView, room, origin, lastX, lastZ, closest
+  let windowUpdate=Infinity
   function open(item, patio=false) {
     leave()
     if (item.code === '003') return enter()
@@ -238,7 +240,7 @@ export function places(p, replay, cartAction, data, visit, scene) {
       }
       move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
     },
-    draw(renderer, aspect, expose, low, daylight, sun, minute) {
+    draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0) {
       const eye = room?.cafe?.seat || here
       if (room) {
         const key = [
@@ -249,7 +251,7 @@ export function places(p, replay, cartAction, data, visit, scene) {
           renderer.domElement.width,
           renderer.domElement.height,
         ].join('/')
-        if (previousView === key) return false
+        if (previousView === key && animationTime < windowUpdate) return false
         previousView = key
       }
       const { cam, scene, ball } = room || court
@@ -260,7 +262,13 @@ export function places(p, replay, cartAction, data, visit, scene) {
       if (ball) ball.position.set(0.86, 0.143, 6)
       if (room?.light) {
         room.light(daylight,low,sun)
-        expose(scene,cam,low)
+        const background=room.cafe && courtyard(cam,renderer.domElement.dataset.quality==='maximum')
+        windowUpdate=background ? animationTime+100 : Infinity
+        if (room.cafe) {
+          if (background) cam.layers.disable(2)
+          else cam.layers.enable(2)
+        }
+        expose(scene,cam,low,background)
       } else renderer.render(scene, cam)
       return true
     },
