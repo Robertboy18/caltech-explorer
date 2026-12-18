@@ -39,6 +39,8 @@ const hooks = {
           const count = (window.interiorBuilds ??= {})
           count[room.code] = (count[room.code] || 0) + 1
         `)
+    if (process.env.SKIP_GPU_WARMUP === '1' && file.endsWith('/src/cafeView.js'))
+      return code.replace('return slot.current.warm(renderer)', 'return undefined')
     if (process.env.SKIP_GPU_WARMUP === '1' && file.endsWith('/src/roomCache.js'))
       return code.replace('room.warm?.(renderer)', 'undefined')
     if (process.env.GYM_WALK && file.endsWith('/src/braunGym.js')) {
@@ -1870,6 +1872,207 @@ async function gymPlazaWalk() {
   return log
 }
 
+async function cahillGate() {
+  await go('cahill-entry')
+  await settle(64)
+  const result = await page.evaluate(async () => {
+    const request = (qa.arrival = { indoor: true, start: performance.now() })
+    qa.rooms.interact()
+    while (!request.after) {
+      await new Promise(requestAnimationFrame)
+      if (performance.now() - request.start > 1800) throw Error('Cahill walk-in failed')
+    }
+    await new Promise(requestAnimationFrame)
+    return { enter: request.after, frame: performance.now() - request.start, draw: qa.last }
+  })
+  await page.keyboard.press('Escape')
+  await settle()
+  await go('red-door')
+  await writeFile(dir + '/cahill-gate.json', JSON.stringify(result))
+  return result
+}
+
+async function cahillWalk() {
+  const log = []
+  async function record(name, check) {
+    await settle()
+    const v = await page.evaluate(() => {
+      const { rooms, p, cam, buildingAt, wet, ground, obstruction } = qa
+      const { x, z } = rooms.inside ? rooms.point : p
+      return {
+        x,
+        z,
+        inside: rooms.inside,
+        eye: (rooms.current?.cam || cam).position.toArray(),
+        label: document.getElementById('interact').innerText,
+        seat: !!rooms.current?.seating?.seat,
+        blocked: rooms.inside
+          ? rooms.current.blocked(x, z)
+          : !!obstruction(buildingAt, wet, ground, x, z),
+        draw: qa.last,
+      }
+    })
+    log.push({ name, ...v })
+    await writeFile(dir + '/cahill-walk.json', JSON.stringify(log, null, 2))
+    if (v.blocked || !check(v)) throw Error(name + ' ' + JSON.stringify(v))
+    if (process.env.TIMING_ONLY !== '1') await shot('ch-walk-' + name)
+  }
+  await go('cahill-entry')
+  await settle(24)
+  await record('entry', (v) => !v.inside && /Cahill/i.test(v.label))
+  const start = await page.evaluate(() => performance.now())
+  await page.keyboard.press('e')
+  await page.waitForFunction(() => qa.rooms.inside)
+  const delay = await page.evaluate((t) => Math.round(performance.now() - t), start)
+  await record('spawn', (v) => v.inside && Math.abs(v.z + 1.47) < 0.01)
+  await hold('w', 112)
+  await record('aisle', (v) => Math.abs(v.z + 7.16) < 0.06)
+  await hold('KeyD', 52)
+  await record('foot', (v) => Math.abs(v.x - 2.64) < 0.08)
+  await hold('w', 119)
+  await record('landing', (v) => v.eye[1] > 3.84 && v.z < -13)
+  await page.keyboard.press('e')
+  await record('look', (v) => v.eye[1] > 3.84 && v.z < -13)
+  if (!(await page.evaluate(() => qa.p.pitch > 0.5 && qa.p.yaw < -2)))
+    throw Error('Missed atrium view')
+  await page.evaluate(() => Object.assign(qa.p, { pitch: -0.06, yaw: 0 }))
+  await hold('KeyS', 119)
+  await hold('KeyA', 52)
+  await hold('KeyS', 120)
+  await hold('KeyD', 56)
+  await record('near', (v) => v.inside && /Sit/.test(v.label))
+  await page.keyboard.press('e')
+  await record('seat', (v) => v.seat && v.eye[1] < 1.35)
+  await page.keyboard.press('e')
+  await record('stand', (v) => !v.seat && v.eye[1] > 1.6)
+  await page.evaluate(() => (qa.p.yaw = 0))
+  await hold('KeyA', 56)
+  await hold('w', 32)
+  await hold('KeyA', 143)
+  await hold('KeyS', 10)
+  await record('long', (v) => /Sit/.test(v.label))
+  await page.keyboard.press('e')
+  await record('projection', (v) => v.seat && v.eye[0] < -6.5)
+  await page.keyboard.press('e')
+  await page.evaluate(() => (qa.p.yaw = 0))
+  await hold('w', 10)
+  await hold('KeyD', 143)
+  await hold('KeyS', 52)
+  const outside = (v) => !v.inside && Math.abs(v.x + 73.7) < 1.45 && Math.abs(v.z - 228.36) < 0.24
+  await record('exit', outside)
+  for (const [x, key] of [
+    [-75, 'e'],
+    [-74.18, 'card'],
+    [-73.22, 'e'],
+    [-72.4, 'card'],
+  ]) {
+    await page.evaluate((x) => Object.assign(qa.p, { x, z: 228.18, yaw: 3.26 }), x)
+    await settle(8)
+    if (key === 'card') await page.locator('#card .enterRoom').click({ timeout: 3400 })
+    else await page.keyboard.press(key)
+    await record('enter-' + x, (v) => v.inside)
+    await page.keyboard.press('Escape')
+    await record('return-' + x, (v) => outside(v) && Math.abs(v.x - x) < 0.15)
+  }
+  await page.evaluate(() => {
+    qa.setMode(2)
+    Object.assign(qa.p, { x: -54, z: 228.18, yaw: -Math.PI / 2 })
+  })
+  await hold('w', 127)
+  await record('ride', (v) => !v.inside && v.x < -72 && v.x > -78.6)
+  await go('red-door')
+  return { delay, log }
+}
+
+async function cahillGallery() {
+  const anchors = []
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  async function view(name, x, z, yaw, pitch, fov, alt = 1.685, shift = 0) {
+    const overGround = await page.evaluate(
+      ([x, z, alt]) => alt - 1.92 - qa.ground(x, z),
+      [x, z, alt],
+    )
+    await outdoor(x, z, yaw, pitch, overGround)
+    await page.evaluate(
+      ({ fov, shift }) => {
+        qa.cam.fov = fov
+        qa.cam.clearViewOffset()
+        if (shift) qa.cam.setViewOffset(innerWidth, innerHeight, 0, -shift, innerWidth, innerHeight)
+        qa.cam.updateProjectionMatrix()
+      },
+      { fov, shift },
+    )
+    await shot('ch-' + name)
+    const camera = await page.evaluate(() => qa.cam.position.toArray())
+    anchors.push({ name, x, z, yaw, pitch, fov, alt, shift, camera })
+  }
+  // Caltech's 2013 views down both sides of the glazed wall.
+  await page.setViewportSize({ width: 1024, height: 684 })
+  await view('day', -47.283, 213.018, 3.958285, 0, 56.595, 2.35, -6.66)
+  await view('street', -49.08, 208.33, 4.15, 0.18, 53.1)
+  await view('sign', -55.18, 215.05, 4.455, -0.069, 63.3)
+  await view('arrive', -51.3, 226.1, 4.47, 0.07, 68)
+  await view('door', -73.48, 227.87, 3.261, 0.0, 82)
+  await view('above', -34.17, 198.24, 4.02, -0.521, 58.2, 36.48)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await page.setViewportSize({ width: 1024, height: 720 })
+  await view('night', -47.374, 219.902, 4.09238, 0, 48.125, 1.927, 191.96)
+  await view('lit', -45.35, 211.94, 4.063, 0.157, 56)
+  await view('address', -54.89, 214.55, 4.391, -0.071, 67.1)
+  await view('outward', -74.3, 227.92, 2.15, -0.028, 68)
+  await view('glass', -59.84, 228.85, 4.216, -0.062, 68)
+  await page.evaluate((t) => {
+    qa.cam.clearViewOffset()
+    qa.fixed(t)
+    qa.photoMode(false)
+  }, day)
+  await page.setViewportSize(viewport)
+  await go('inside-017')
+  if (!(await page.evaluate(() => qa.rooms.inside))) throw Error('Missed Cahill')
+  await shot('ch-enter')
+  const spawn = await page.evaluate(() => ({ ...qa.rooms.point }))
+  const lobby = await page.evaluate(() => qa.rooms.current.lookout === 'cahill')
+  await page.setViewportSize({ width: 1024, height: 720 })
+  anchors.push({ name: 'enter', spawn })
+  for (const [name, x, z, yaw, pitch, fov] of [
+    ['reverse', 0, -2.98, Math.PI, -0.024, 73],
+    ['slot', 0.23, 0.94, 0, 0.509, 93],
+    ['turn', 2.61, -11.69, -2.43, 0.575, 73],
+    ['wall', -2.94, -1.06, -1.35, 0.039, 71],
+    ['stair', 0.316, -4.75, 0.046, -0.056, 69],
+    ['fine', 0.827, -3.854, -0.1942, 0.036, 63.75],
+    ['well', 0.66, -5.151, -0.089, 1.168, 70],
+    ['art', -0.621, -5.639, -1.294, 0.27, 67],
+    ['east', -15.84, -1.678, 1.53, 0.054, 76],
+    ['up', 2.728, -11.532, 3.031, -0.355, 76],
+    ['service', -1.236, -0.221, -0.884, 0.012, 70],
+  ]) {
+    // Moving this close to the old generic door would leave the room.
+    if (!lobby && (z > 0 || name === 'east')) continue
+    await pose(x, spawn.z + z, yaw, pitch)
+    await page.evaluate((f) => {
+      qa.rooms.current.cam.fov = f
+    }, fov)
+    await shot('ch-' + name)
+    anchors.push({ name, x, z: spawn.z + z, yaw, pitch, fov })
+  }
+  if (lobby) {
+    await page.setViewportSize({ width: 670, height: 1004 })
+    await pose(0.25, spawn.z + 1.02, 0, 0.316)
+    await page.evaluate(() => {
+      qa.rooms.current.cam.fov = 92
+    })
+    await shot('ch-portrait')
+    anchors.push({ name: 'portrait', x: 0.25, z: spawn.z + 1.02, yaw: 0, pitch: 0.316, fov: 92 })
+    await page.setViewportSize(viewport)
+  }
+  await page.evaluate(() => document.getElementById('exitGym').click())
+  await page.evaluate(() => qa.photoMode(true))
+  await shot('ch-exit')
+  await writeFile(dir + '/ch-entry.json', JSON.stringify(anchors, null, 2))
+}
+
 async function gymEntryGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none!important}' })
@@ -2097,7 +2300,9 @@ async function roomTrials(report) {
   const browne = process.env.ROOM_TRIALS === 'browne'
   const ramo = process.env.ROOM_TRIALS === 'ramo'
   const braun = process.env.ROOM_TRIALS === 'braun'
+  const cahill = process.env.ROOM_TRIALS === 'cahill'
   const [room, outside, first, second, label] = {
+    cahill: ['inside-017','cahill-entry',[-4.15,-2.42,-.93,.046],[.38,-5.93,.1,.05],'cahill'],
     braun: ['inside-003', 'braun', [0.8, 18, 0.68, 0.05], [-6.19, 6.27, 2.383, 0.071], 'braun'],
     ramo: [
       'inside-ramo',
@@ -2108,7 +2313,7 @@ async function roomTrials(report) {
     ],
     browne: ['inside-052', 'browne-plaza', [0, -8.47, 0, -0.06], [-11.55, -6.22, -0.91], 'dining'],
     hall: ['inside-032', 'hall-pool', [-5.17, -2.2, -2.11, 0.04], [-5.17, -3.18, 0], 'hall'],
-  }[braun ? 'braun' : ramo ? 'ramo' : browne ? 'browne' : 'hall']
+  }[cahill ? 'cahill' : braun ? 'braun' : ramo ? 'ramo' : browne ? 'browne' : 'hall']
   const entry = await transition(room, true)
   await settle(20)
   if (browne && !process.env.ROOT) {
@@ -2162,6 +2367,8 @@ async function roomTrials(report) {
   const entries = await page.evaluate(() => window.interiorBuilds)
   if (!process.env.ROOT && browne && (entries?.['051'] !== 1 || entries?.['052'] !== 1))
     throw Error('Dining room rebuilt while nearby · ' + JSON.stringify(entries))
+  if (cahill && (!initial?.['017'] || entries?.['017'] !== initial['017']))
+    throw Error('Cahill rebuilt while nearby · ' + JSON.stringify(entries))
   if (braun && (!initial?.['003'] || entries?.['003'] !== initial['003']))
     throw Error('Braun rebuilt while nearby · ' + JSON.stringify(entries))
   if (ramo && (!initial?.['077'] || entries?.['077'] !== initial['077']))
@@ -2644,6 +2851,8 @@ try {
     errors,
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
+  if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
@@ -2684,6 +2893,7 @@ try {
     else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
+    else if (process.env.SCENES === 'cahill') await cahillGallery()
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()

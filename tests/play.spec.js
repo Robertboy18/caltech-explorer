@@ -788,3 +788,47 @@ test('enter Browne from each side and return through the same pair of doors', as
   await expect(door).toHaveText('Enter Browne · Terrace')
   expect(errors).toEqual([])
 })
+
+test.describe('Cahill lobby on touchscreens', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test('return to the glazed entrance after rotating on a lobby bench', async ({ page }, info) => {
+    const { errors, at, shot } = simulator(page, info)
+    await page.goto('/#cahill-entry')
+    const action = at('#interact')
+    await expect(action).toHaveText(/^Enter Cahill/, { timeout: 90000 })
+    await action.tap()
+    await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
+    // Cross to the long bench on the left. The short bench on the right
+    // follows the angled window away from the visitor.
+    const stick = await at('#stick').boundingBox()
+    const finger = await page.context().newCDPSession(page)
+    const drag = (type, dx) =>
+      finger.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          dx == null ? [] : [{ x: stick.x + stick.width / 2 + dx, y: stick.y + stick.height / 2 }],
+      })
+    await drag('touchStart', 0)
+    try {
+      await drag('touchMove', -28)
+      await expect(action).toHaveText('Sit down', { timeout: 6000 })
+    } finally {
+      await drag('touchEnd')
+      await finger.detach()
+    }
+    await action.tap()
+    await expect(action).toHaveText('Stand up')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await shot('cahill-window-seat')
+    await action.tap()
+    await expect(action).toHaveText('Sit down')
+    await at('#exitGym').tap()
+    await expect(action).toHaveText(/^Enter Cahill/)
+    await action.tap()
+    await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
+    await expect(action).toBeHidden()
+    await at('#exitGym').tap()
+    await expect(action).toHaveText(/^Enter Cahill/)
+    expect(errors).toEqual([])
+  })
+})
