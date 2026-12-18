@@ -1,0 +1,282 @@
+import { ShapeUtils, Vector2 } from 'three'
+import {
+  bay,
+  entryZ,
+  north,
+  south,
+  mallDeck,
+  coping,
+  soffit,
+  chord,
+  panelPitch,
+  panelX,
+  panelRows,
+  panelY,
+  span,
+  service,
+  serviceX,
+  pipeRuns,
+  crossRuns,
+} from './mallDecks'
+import { profiles } from './profiles'
+
+const concrete = '#d6cdbb',
+  edge = '#eee6d7',
+  iron = '#443c33',
+  dark = '#372e28'
+
+// B23 shows repeating 3.5 m ramps, a drop of about 90 cm toward the
+// south. Leave full aisles for the mechanical enclosures and north well.
+function solar(b) {
+  const c = Math.cos(panelPitch),
+    t = Math.tan(panelPitch),
+    depth = chord / c
+  for (const z of panelRows) {
+    b.box(panelX, panelY, z, span, 0.132, depth, '#253d55', 0, 0, panelPitch)
+    for (let j = 0; j <= 15; j++)
+      b.box(
+        panelX + span * (j / 15 - 0.5),
+        panelY + 0.081,
+        z,
+        0.035,
+        0.028,
+        depth,
+        '#82949d',
+        0,
+        0,
+        panelPitch,
+      )
+    for (const side of [-1, 1]) {
+      const foot = side * 1.21
+      b.box(panelX, panelY - foot * t - 0.175, z + foot, span - 0.12, 0.168, 0.154, '#80888a')
+      const h = panelY - foot * t - 0.195 - mallDeck
+      for (let j = -2; j <= 2; j++)
+        b.box(panelX + j * 5.84, mallDeck + h / 2, z + foot, 0.16, h, 0.145, '#8c908d')
+      b.box(
+        panelX,
+        panelY - (side * chord * t) / 2 + 0.03,
+        z + (side * chord) / 2,
+        span,
+        0.112,
+        0.048,
+        '#b1b7b6',
+        0,
+        0,
+        panelPitch,
+      )
+    }
+    b.box(panelX, panelY + 0.086, z, span, 0.025, 0.047, '#708491', 0, 0, panelPitch)
+  }
+}
+
+function mechanical(b, o) {
+  const west = o.code === '076'
+  for (const [x, z, w, d, top] of o.mall.plants) {
+    const h = top - mallDeck
+    // A square well and the light roof monitor sit between the north rows.
+    const well = !west && z < -110
+    const y = mallDeck + (well ? 0.18 : h - 0.23)
+    b.box(x, (mallDeck + y) / 2, z, w, y - mallDeck, d, well ? '#696660' : '#b6b3a9')
+    for (const s of [-1, 1]) {
+      b.box(x + s * (w / 2 - 0.145), (y + top) / 2, z, 0.29, top - y, d, '#d3d1c9')
+      b.box(x, (y + top) / 2, z + s * (d / 2 - 0.145), w - 0.58, top - y, 0.29, '#cbcac4')
+    }
+    if (well) {
+      b.box(x, mallDeck + 0.29, z, 4.55, 0.21, 4.18, '#954c32')
+      b.box(x, mallDeck + 0.6, z, 3.61, 0.42, 3.48, '#a5a29a')
+      b.cyl(x, mallDeck + 0.84, z, 1.22, 0.09, '#646e74')
+    } else {
+      for (let i = 1; i < Math.ceil(d / 2.44); i++)
+        b.box(
+          x,
+          y + 0.045,
+          z + d * (i / Math.ceil(d / 2.44) - 0.5),
+          w - 0.57,
+          0.082,
+          0.044,
+          '#9b9d9a',
+        )
+      if (!west && w < 4) {
+        b.cyl(x, y + 0.052, z, 1.31, 0.108, '#555c5d')
+        b.cyl(x, y + 0.135, z, 0.29, 0.12, '#cdcfc9')
+      }
+    }
+  }
+  if (!west) return
+  // Elevated ducts clustered along the west edge. Service supports and
+  // seam spacings are approximate, only the main runs resolve in the scan.
+  for (const [x, z, d] of pipeRuns) {
+    const y = mallDeck + 0.84
+    b.box(x, y, z, 0.82, 0.79, d, '#afb1ae')
+    for (let i = -d / 2 + 0.79; i < d / 2; i += 3.15) {
+      b.box(x, y - 0.14, z + i, 0.89, 1.35, 0.086, '#868f91')
+    }
+  }
+  for (const [x, z, w] of crossRuns) b.box(x, mallDeck + 0.815, z, w, 0.81, 0.835, '#c1c0b9')
+}
+
+// The fascia spans across the indentations in the GIS footprint.
+// The central band over each concrete fold has eight recessed panels.
+export function hallCanopy(b, o) {
+  const { west, east } = o.mall,
+    width = east - west,
+    d = south - north,
+    cx = (west + east) / 2,
+    cz = (north + south) / 2
+  const underside = 14.22
+  b.box(cx, (mallDeck + underside) / 2, cz, width - 0.52, mallDeck - underside, d - 0.52, '#d0cfc5')
+  const h = coping - soffit,
+    mid = (coping + soffit) / 2
+  for (const end of [north + 0.161, south - 0.161]) {
+    b.box(cx, mid, end, width, h, 0.322, concrete)
+  }
+  for (const s of [-1, 1]) {
+    const x = s === -1 ? west : east
+    b.box(x - s * 0.161, mid, cz, 0.322, h, d - 0.644, concrete)
+    b.box(x - s * 0.15, coping - 0.026, cz, 0.357, 0.064, d, edge)
+    for (let i = -4; i < 8; i++) {
+      const z = entryZ + (i + 0.5) * bay
+      // A shadow line and eight relief strips. Paint the inset on one
+      // sheet so the grooves stay legible far across the lawn.
+      const panel = (u, y, w, H, r, color) => {
+        const p = (a, j) => [x + s * r, y + (j * H) / 2, z - s * (u + (a * w) / 2)]
+        b.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), color)
+      }
+      panel(0, mid, 4.51, h - 0.267, 0.012, '#766d60')
+      for (let j = 0; j < 8; j++)
+        panel((j - 3.5) * 0.556, mid - 0.026, 0.49, h - 0.354, 0.031, '#c3baac')
+      const first = b.count
+      // Outline of the coffer just above the solid V. Scale the taper
+      // to each eave's depth. Keep the valleys between bays in shadow.
+      const face = o.code === '076' ? (s > 0 ? -45.56 : -66.14) : s > 0 ? 18.26 : -1.16
+      const reach = (x - face) * s + 0.72
+      const soff = (u, y, t) => [x - s * t, y, z + s * u]
+      const p = (u, t) => soff(u, soffit, t)
+      function rib(u, t, v, f) {
+        const a = p(u, t),
+          c = p(v, f)
+        b.quad(a, c, soff(v, underside + 0.006, f), soff(u, underside + 0.006, t), '#d9c9ab')
+      }
+      for (const side of [-1, 1]) {
+        rib(side * 2.238, 0.31, side * 2.238, reach * 0.69)
+        rib(side * 2.238, reach * 0.69, 0, reach)
+      }
+      if ((s === 1) === (o.code === '076')) {
+        b.uplight?.(first, (X) => 0.17 + 0.42 * Math.min(1, Math.abs(X - x) / reach))
+      }
+    }
+  }
+  mechanical(b, o)
+  if (o.code === '077') solar(b)
+}
+
+// Each repeated concrete fold consists of two slanted faces. The short
+// facet between folds is a tall slot of dark-framed glazing.
+function wall(b, o, [x, z], [X, Z], low = false) {
+  const len = Math.hypot(X - x, Z - z)
+  if (!len) return
+  const t = (X - x) / len,
+    r = (Z - z) / len,
+    yaw = Math.atan2(-r, t)
+  const point = (u, y, s) => [x + t * u - r * s, y, z + r * u + t * s]
+  function face(u, y, w, h, s, color, glow, shade = 1) {
+    b.quad(
+      point(u, y, s),
+      point(u + w, y, s),
+      point(u + w, y + h, s),
+      point(u, y + h, s),
+      color,
+      shade,
+      glow,
+    )
+  }
+  function box(u, y, w, h, s, d, c) {
+    b.box(...point(u, y, s), w, h, d, c, yaw)
+  }
+  const west = o.code === '076',
+    bayFace =
+      Math.abs(Z - z) > 1 &&
+      (west
+        ? Math.min(x, X) > -46.7 || Math.max(x, X) < -65.46
+        : Math.max(x, X) < 0.65 || Math.min(x, X) > 17.39)
+  const mallSide = bayFace && (west ? x > -50 : x < 2)
+  const slot = bayFace && Math.abs(X - x) < 0.22 && len > 1.52 && len < 2.15
+  const top = low ? service : 14.224,
+    color = profiles[o.code].wall
+  if (low) {
+    face(0, -1.64, len, top + 1.64, 0, color, 0, 0.55)
+    box(len / 2, top - 0.096, len + 0.055, 0.21, 0.021, 0.15, edge)
+    return
+  }
+  const start = b.count
+  const rows = mallSide ? [-2, 2.38, 4.74, 7.9, 10.18, 11.84, 12.98, top] : [-2, 2.38, top]
+  for (let j = 1; j < rows.length; j++) {
+    face(0, rows[j - 1], len, rows[j] - rows[j - 1], 0, slot ? dark : color, 0, j === 1 ? 0.43 : 1)
+  }
+  if (mallSide && !slot) {
+    b.uplight?.(start, (_, y, Z) => {
+      const q = (Z - entryZ) / bay,
+        distance = bay * (q - Math.floor(q) - 0.5)
+      return 0.015 + 0.92 / (1 + 0.18 * distance ** 2 + 0.166 * (y - 13.13) ** 2)
+    })
+  }
+  if (len < 1.36) return
+  if (!slot) {
+    face(0, 9.58, len, 0.023, 0.017, '#aa9881')
+    face(0, 5.94, len, 0.023, 0.017, '#aa9881')
+    face(0, 13.12, len, 0.053, 0.021, '#817261')
+    if (bayFace) return
+  }
+  const count = slot ? 1 : Math.max(1, Math.round(len / 4.3))
+  const startY = 2.56,
+    floor = 3.62
+  for (let j = 0; j < count; j++) {
+    const u = ((j + 0.5) * len) / count,
+      w = slot ? len - 0.23 : Math.min(len - 0.31, 1.14)
+    face(u - w / 2, -0.24, w, 13.9, 0.019, dark)
+    for (const side of [-1, 1])
+      box(u + side * (w / 2 + 0.011), 7.45, 0.134, 12.23, 0.139, 0.385, concrete)
+    for (let k = 0; k < 3; k++) {
+      const y = startY + k * floor
+      face(u - w / 2 + 0.079, y, w - 0.158, floor - 0.48, 0.037, '#384447')
+      box(u, y + 1.04, w, 0.073, 0.064, 0.044, iron)
+      face(u - w / 2, y + floor - 0.45, w, 0.32, 0.056, '#514337')
+    }
+    face(u - w / 2 + 0.079, 0.13, w - 0.158, 2.15, 0.034, '#384447', 0)
+    box(u, 7.49, 0.044, 12.25, 0.082, 0.058, iron)
+  }
+}
+
+function lowWing(b, o) {
+  const wing = o.p.slice(61, 80)
+  for (const tri of ShapeUtils.triangulateShape(
+    wing.map((v) => new Vector2(...v)),
+    [],
+  )) {
+    for (const i of tri) {
+      const [x, z] = wing[i]
+      b.vertex(x, service, z, '#b6afa2')
+    }
+  }
+  for (let i = 61; i < 79; i++) wall(b, o, o.p[i], o.p[i + 1], true)
+}
+
+export function mallHall(b, o) {
+  hallCanopy(b, o)
+  const west = o.code === '076'
+  if (west) lowWing(b, o)
+  const p = o.p
+  for (let i = 0; i < p.length; i++) {
+    if (west && i >= 61 && i < 79) {
+      if (i === 61) {
+        const a = [serviceX, p[61][1]],
+          c = [serviceX, p[79][1]]
+        wall(b, o, p[61], a)
+        wall(b, o, a, c)
+        wall(b, o, c, p[79])
+      }
+      continue
+    }
+    wall(b, o, p[i], p[(i + 1) % p.length])
+  }
+}

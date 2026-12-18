@@ -529,11 +529,4 @@ export function details(scene, b, ground, data, deck) {
     b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,'#2471be')
   }
   aquatics(scene, b, ground, sign)
-  for (let x of [8.5])
-    for (let i = -101; i < -40; i += 4) {
-      const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))
-      b.box(x, y.top - 1.5, i, 16, 0.15, 3.57, '#354657', 0, 0, 0.11)
-      for (let j = -7; j < 8; j += 2)
-        b.box(x + j, y.top - 1.41, i, 0.04, 0.02, 3.57, '#aaa9a8', 0, 0, 0.11)
-    }
 }

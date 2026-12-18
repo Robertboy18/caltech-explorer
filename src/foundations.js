@@ -1,3 +1,4 @@
+import { halls, mallDeck } from './mallDecks'
 import { institutePeak } from './instituteRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
 import { groundPlan } from './covered'
@@ -175,6 +176,11 @@ export function placeBuilding(o, ground) {
       : o.name === 'Caltech Hall'
         ? 40
         : o.h + 2)
+  if (o.code === '076' || o.code === '077') {
+    o.mall = halls[o.code]
+    o.h = mallDeck - o.base
+    o.top = o.mall.peak
+  }
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
   if (o.code === '001') o.top = o.base + 12.4

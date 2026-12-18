@@ -288,6 +288,81 @@ async function gradeGallery() {
     await shot(name)
   }
 }
+async function mallFlight() {
+  // Cross the low west service roof and stop under the BBB concrete
+  // overhang. These checks exercise the final camera clamp too.
+  await page.evaluate(() => qa.photoMode(true))
+  const log = []
+  async function flight(name, key, count) {
+    await hold(key, count)
+    const position = await page.evaluate(() => ({ x: qa.p.x, z: qa.p.z, eye: qa.cam.position.y }))
+    log.push({ name, ...position })
+    await writeFile(dir + '/mall-flight.json', JSON.stringify(log, null, 2))
+    if (process.env.TIMING_ONLY !== '1') await shot('mall-' + name)
+    return position
+  }
+  await page.evaluate(() => {
+    qa.setMode(1)
+    const x = -76,
+      z = -117
+    Object.assign(qa.p, { x, z, alt: 8.06 - qa.ground(x, z), yaw: Math.PI / 2, pitch: 0.14 })
+  })
+  await settle()
+  const over = await flight('under-wing', 'w', 16)
+  if (over.x < -70.7 || over.eye > 10 || over.eye < 7)
+    throw Error('Jumped over the BBB service drive')
+  const up = await flight('ceiling', 'Space', 28)
+  if (up.eye > 13.4 || up.eye < 12.86) throw Error('Clipped through the BBB soffit')
+  const left = await flight('return', 'KeyS', 16)
+  if (left.x > -75.8 || left.eye > 14) throw Error('Caught under eave on return flight')
+  await page.evaluate(() => qa.photoMode(false))
+  return log
+}
+
+async function mallGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none !important}' })
+  // The crosswalk is GIS path 21, between the aligned recessed portals.
+  // The four 'walk' views follow the video south along the Baxter side.
+  async function view(name, x, z, yaw, pitch, alt = 1.66, fov = 62) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((fov) => {
+      qa.cam.fov = fov
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('mall-' + name)
+  }
+  const east = Math.PI / 2
+  await view('center', -21.81, -27.84, 0, 0.092, 1.62, 46)
+  await view('baxter', -34.441, -94.15, east - 0.004, 0.1, 1.568, 42)
+  await view('west', -11.75, -94.105, -east - 0.002, 0.113, 1.62, 42)
+  await view('walk1', -10.11, -121.44, 3.047, 0.14)
+  await view('walk2', -9.78, -99.89, 3.103, 0.072)
+  await view('walk3', -9.823, -82.39, 3.133, 0.041)
+  await view('walk4', -10.021, -43.505, 3.21, 0.041)
+  await view('bays', -8.871, -105.209, 0.884, 0.395)
+  await view('recess', -9.154, -94.162, east, 0.347)
+  await view('door', -1.188, -94.183, east, 0.176)
+  await view('bbb', -37.091, -105.312, -2.135, 0.194)
+  await view('bench', -9.672, -71.715, 0.828, -0.104)
+  await view('north', -22.72, -129.38, Math.PI, 0.043)
+  await view('ramo', -12.16, -27.09, 0.984, 0.156)
+  await view('southwest', -59.713, -24.323, 0.175, 0.171)
+  await view('lab', -78.619, -64.739, 1.079, 0.296)
+  await view('portal', 12.788, -139.871, 3.419, 0.191)
+  await view('plan', -22.42, -79.99, 0, -1.563, 115, 52)
+  await view('panels', -12.91, -43.187, 0.518, -0.714, 42)
+  await view('vents', -70.933, -118.61, 2.69, -0.722, 41)
+  await page.evaluate(() => qa.fixed('2026-12-18T16:42:00-08:00'))
+  await view('sunset', -34.441, -94.15, east - 0.004, 0.063, 1.568, 44)
+  await page.evaluate(() => qa.fixed('2026-12-18T16:57:00-08:00'))
+  await view('evening', -34.441, -94.15, east - 0.004, 0.1, 1.568, 42)
+  await view('dusk', -21.81, -27.84, 0, 0.092, 1.62, 46)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('lamps', -18.113, -100.44, 1.859, 0.216)
+  await view('passage', -4.22, -94.065, east, 0.329)
+}
+
 async function instituteRides() {
   const log = []
   await page.addStyleTag({ content: '#hud{display:none !important}' })
@@ -1139,6 +1214,7 @@ try {
     errors,
   }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
+  if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
   } else if (process.env.ROOM_TRIALS) {
@@ -1163,6 +1239,7 @@ try {
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
     if (process.env.SCENES === 'hall') await hallGallery()
+    else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()
     else if (process.env.SCENES === 'browne') await browneGallery()

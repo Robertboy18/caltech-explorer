@@ -115,3 +115,13 @@ Walk in from the west at `#glanville`. The [Institute's project log](https://bec
 The [Institute's patio photo](https://beckmaninstitute.caltech.edu/public-space) and the March plan show an elevated glazed door, lanterns, a railed path along the wall and short stair flights. The west view is the closest fit to the opening, stair direction and three visible piers. The photograph is undated. The camera uses an estimated 44.4° vertical field of view. The number of risers, landing height, railing spacing and unpictured door details are estimates. The new concrete follows the plan even where the older patio photograph shows brick.
 
 The ride log includes four covered patio visits in addition to the two courtyard staircases. At each western landing, cross the opposing short stair flights and check the ramp behind them. At each eastern landing, use either lane of the divided flight. The doorway marks the end of the public model here.
+
+## Beckman Mall
+
+The [2013 view of Baxter Hall](https://commons.wikimedia.org/wiki/File:Baxter_Hall_Caltech_2013.jpg), [Carol Chin’s November 14, 2025 dusk photos](https://www.carolchin.com/new-blog/2025/11/14/campus-architecture-caltech-at-night) and the supplied walk south from the auditorium show long concrete overhangs, repeating fluted recesses over folded wall bays, narrow dark frames and a warm wash across the upper walls. [Caltech’s 2026 commencement](https://www.caltech.edu/about/news/caltech-celebrates-graduates-at-132nd-commencement) confirms the open lawn. Temporary shade and event seating obscure some of the lower walls.
+
+[Caltech’s June 1972 account](https://calteches.library.caltech.edu/2930/01/themonth.pdf) describes Robert Alexander’s biology building as an architectural counterpart to Baxter with three above-ground floors. Its 300 × 100 ft figure refers to the excavation.
+
+The [LA B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) shows roof surfaces near 14.78 m above the simulator datum, parapet returns near 15.18 m, and a low extension at the west service drive near 5.2 m. The 13 solar rows on Baxter follow the sloped returns and gaps visible in the May 2024 NAIP tiles. Heights and plan limits are rounded. Panel subdivisions, equipment housings, ducts, lighting, soffit depth, window heights and the unphotographed backs are estimates. The overhang and service wing are separate from the wall footprint for flight.
+
+Use `SCENES=mall MALL_FLIGHT=1 AUDIT=1 node scripts/realism.mjs mall` to check the crosswalk, both long fronts, reverse views, the two roofs, shadowed eaves, dusk and night. Fly across the low service roof, climb toward the high slab, then reverse. The script records the actual camera elevations in `mall-flight.json`.

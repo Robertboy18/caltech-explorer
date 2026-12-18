@@ -657,7 +657,10 @@ function frame(now) {
       mode === 0 ? groundStride : undefined,
     )
   let under = mode === 1 && buildingAt(p.x, p.z)
-  if (under) p.alt = Math.max(p.alt, roofAt(under,p.x,p.z) - ground(p.x, p.z) + 2)
+  if (under) {
+    const groundY = ground(p.x, p.z)
+    p.alt = Math.max(p.alt, roofAt(under, p.x, p.z, groundY + p.alt) - groundY + 2)
+  }
   const floor = supportedHeight(p, stairY ?? ground(p.x, p.z), dt)
   cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')

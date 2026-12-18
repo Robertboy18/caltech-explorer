@@ -1,3 +1,4 @@
+import { mallHall } from './mallHalls'
 import { cylinderLOD, packBatch } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
@@ -277,6 +278,7 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass, scene) {
+  if (o.mall) return mallHall(b, o)
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') {
@@ -371,14 +373,6 @@ function structure(b, o, ground, glass, scene) {
   // bridge footprint out of the office roof and curtain walls.
   const outline = o.code === '096' ? [...p.slice(0,18),...p.slice(26)]
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
-  if (o.code === '076' || o.code === '077') {
-    const side = o.code === '076' ? 1 : -1
-    const edge = side === 1 ? -43.1 : -3.7
-    b.box(edge-side*2.15,y+h-.16,-79.7,4.3,.72,82.8,'#eee9dd')
-    for(let i=0;i<11;i++)
-      for(let j=-3;j<=3;j++)
-        b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
-  }
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
     : o.code==='024' ? lindeRoof(p)
@@ -501,31 +495,6 @@ function structure(b, o, ground, glass, scene) {
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
-      if (o.code === '076' || o.code === '077') {
-        // The short facets form solid folded bays. Place the glazing in
-        // the valleys between them, with a continuous fascia above.
-        const west = o.code === '076'
-        const facing = (west ? Math.min(x,X) > -47 : Math.max(x,X) < 1) && Math.abs(Z-z) > 1
-        const slab = '#eee9dd'
-        if (!facing) box(len/2,h-.12,len+.24,.62,.36,1.24,slab)
-        if (len < 1.35) return
-        box(len/2,h-.48,len+.01,.12,.06,.19,'#998569')
-        box(len/2,h*.49,len,.035,.01,.04,'#9b8871')
-        if (facing && Math.abs(X-x)<.4) return
-        const count = Math.max(1,Math.round(len/4.3))
-        for(let k=0;k<count;k++){
-          const u = facing ? (west ? x<X : x>X) ? .33 : len-.33 : (k+.5)*len/count
-          const w = facing ? .59 : .92
-          plane(u-w/2,-.5,w,h-.1,.025,'#312c29')
-          for(let row=0;row<3;row++){
-            plane(u-w/2+.045,row*fh+.12,w-.09,fh-.32,.04,'#384447')
-            box(u,row*fh+1.24,w,.07,.065,.05,'#292620')
-          }
-          for(const side of [-1,1])
-            box(u+side*w/2,h/2-.35,.085,h+.25,.13,.28,'#d7c6a9')
-        }
-        return
-      }
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
       if (core) {

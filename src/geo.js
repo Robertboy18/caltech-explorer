@@ -1,3 +1,4 @@
+import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
 import { carportOpen } from './delMar'
@@ -43,7 +44,8 @@ export function bounds(p) {
 }
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
-export function roofAt(b, x, z) {
+export function roofAt(b, x, z, eye) {
+  if (b.mall) return deckHeight(b,x,z,eye)
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -69,6 +71,11 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if (b.mall) {
+      if (inSlab(b,x,z,y)) return true
+      // The projection on the service drive stops at the low west roof.
+      if (y >= service + .45 && aboveServiceWing(b,x,z)) return false
+    }
     if (b.code === '074' && inEave(b,x,z,y)) return true
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
@@ -223,6 +230,7 @@ export function obscured(lookup, camera, target) {
   }
   for (const o of lookup.between(camera, target)) {
     if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
     const [l, top, r, bottom] = o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
