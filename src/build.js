@@ -47,6 +47,7 @@ import { instituteEnd, lawnFront, fountain } from './institute'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
+import { wilsonDrive } from './wilsonDrive'
 import { plantingDistance, roadDistance, streetObjects, isStreet } from './streets'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
@@ -1115,6 +1116,7 @@ export function build(scene, data, terrain, points, wet) {
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
   decor.posts = []
+  wilsonDrive(decor)
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
   keckCourt(decor,ground)

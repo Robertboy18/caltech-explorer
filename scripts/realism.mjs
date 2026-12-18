@@ -16,6 +16,10 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.AUDIT === '1' && file.endsWith('/src/contacts.js')) {
+      // Keep the diagnostic footprint in the isolated test bundle.
+      return code.replaceAll(') return true', ') { hits.last = shape; return true }')
+    }
     if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
       return code.replace(
         'const enabled = renderer.shadowMap.enabled &&',
@@ -46,7 +50,7 @@ const hooks = {
         renderer.info.autoReset = false
         const qa = window.qa = {
           rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
-          data, buildingAt, wet, obstruction, canRide, ride,
+          data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
             speed = 0
@@ -260,6 +264,23 @@ async function capture() {
   await shot('returned')
   await go('inside-052')
   await shot('browne')
+}
+async function gradeGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  for (const [name, ...position] of [
+    ['garage', -257, 350.03, -1.56, -0.074],
+    ['garage-foot', -269.83, 350.19, -1.55, -0.073],
+    ['polytechnic', -294.42, 340.1, 3.08, -0.17],
+    ['garage-overhead', -264, 383, -0.392, -0.785, 34],
+    ['young', 60.35, 233.72, 2.827, -0.15],
+    ['stair-north', 128.5, 21.38, -1.75, 0.171],
+    ['gates', -74.61, 31.04, 3.14, -0.02],
+    ['avery', 156.46, -275.3, -0.15, -0.024],
+  ]) {
+    await outdoor(...position)
+    await shot(name)
+  }
 }
 async function hallGallery() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
@@ -652,6 +673,12 @@ async function audit() {
               : hit?.code || 'other'
           if (!run || run.cause !== cause) {
             run = { id, cause, x: round(a), z: round(b), length: 0, bypass: [true, true] }
+            const contact =
+              cause === 'contact' ? ground.contacts : cause === 'solid' ? ground.solids : null
+            if (contact?.hits.last) {
+              const { x, z, radius, w, d, bottom, top, meta } = contact.hits.last
+              run.obstacle = { x, z, radius, w, d, bottom, top, seat: !!meta }
+            }
             hits.push(run)
             passes.push({ a, b, yaw, run })
           }
@@ -681,7 +708,27 @@ async function audit() {
       const u = Math.sin(heading),
         v = -Math.cos(heading)
       // Right normal uses (dz, -dx) as in the per-sample bypass probe.
-      run.crossings = [0, -0.9, 0.9, -1.5, 1.5].map((offset) =>
+      run.offsets = [0, -0.9, 0.9, -1.5, 1.5]
+      run.walking = run.offsets.map((offset) =>
+        [1, -1].map((sign) => {
+          const n = Math.ceil((d + 2.4) / 0.12)
+          let last
+          for (let j = 0; j <= n; j++) {
+            const s = -1.2 + ((sign === 1 ? j : n - j) * (d + 2.4)) / n
+            const x = a + s * u + offset * v,
+              z = b + s * v - offset * u
+            const y = ground(x, z)
+            if (
+              obstruction(buildingAt, wet, ground, x, z, undefined, false) ||
+              (last !== undefined && !qa.passableStep(last, y))
+            )
+              return false
+            last = y
+          }
+          return true
+        }),
+      )
+      run.crossings = run.offsets.map((offset) =>
         [1, -1].map((sign) => {
           const start = sign === 1 ? -1.2 : d + 1.2
           const p = {
@@ -789,6 +836,7 @@ try {
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
     if (process.env.SCENES === 'hall') await hallGallery()
+    else if (process.env.SCENES === 'grades') await gradeGallery()
     else await capture()
   }
   if (errors.length) throw Error(errors.join('\n'))

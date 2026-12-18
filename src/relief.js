@@ -2,6 +2,7 @@ import { profiles } from './quality'
 import { flowTime } from './flow'
 import { cahillEntry } from './covered'
 import { drivewayGrade } from './averyDrive'
+import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
@@ -42,7 +43,7 @@ const pavingFloors = [
   [36, -23, -0.14], [48, -22, -0.28],
   [361, 45, -3.77], [335, 54, -3.45], [-426, 137, -1.23],
   [106, 152, -3.56], [112, 156, -3.74], [-170, 156, -2.16], [-98, 168, -1.31],
-  [-426, 179, -1.16], [283, 188, -3.48], [-274, 348, -4.42],
+  [-426, 179, -1.16], [283, 188, -3.48],
   [-295, 349, -2.85],
 ]
 
@@ -102,6 +103,7 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     h = easePaving(x, z, h)
+    if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
     if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.
@@ -319,6 +321,8 @@ export function groundMesh(ground) {
     if (!xs.includes(x)) xs.push(x)
   for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
   for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
+  // Retaining walls either side of the Wilson ramp.
+  zs.push(345.48, 354.72, 355.12)
   xs.push(132.5,136.1)
   zs.push(-214.8,-216.6)
   xs.push(152.2,156.7)

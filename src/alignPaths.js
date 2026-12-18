@@ -59,6 +59,8 @@ shift(14.59, 93.75, 15.5, 93.12)
 shift(13.7, 92.59, 14.63, 91.92)
 shift(12.93, 90.55, 13.4, 90.24)
 shift(12.93, 88.83, 12.5, 89)
+// Keep the shared Browne junction between the two rows of chairs.
+shift(141.2, 14.83, 141.6, 12.97)
 shift(144.48, 22.08, 141.6, 21.24)
 shift(155.77, 23.37, 157.6, 21.24)
 shift(143.49, 4.66, 141.5, 4.66)
@@ -118,7 +120,7 @@ shift(26.56, 70.75, 27, 70.2)
 shift(27.64, 72.26, 28.45, 71.65)
 // Terminate the two entrance spurs outside the garage and Gates Annex.
 shift(248.32, -196.26, 245.7, -196.26)
-shift(-74.59, 42.14, -74.59, 39.5)
+shift(-74.59, 42.14, -76.47, 39.42)
 // Olive Walk runs in front of the east wing, outside its wall.
 shift(254.87, 105.71, 254.87, 102.8)
 shift(268.7, 105.5, 268.7, 102.8)
@@ -136,6 +138,22 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    // Two lanes on Wilson descend to the closed gate. Leave room for a
+    // bike's front wheel when used as an internal path endpoint.
+    if (line[0][0] === -245.62 && line[0][1] === 349.72) {
+      meta[0] = 8.7
+      points[points.length - 1] = [-276.23, 350.1]
+    }
+    if (line.at(-1)[0] === -74.59 && line.at(-1)[1] === 42.14)
+      points.splice(2, 0, [-76.47, 33.4])
+    if (line[0][0] === 112.29 && line[1][0] === 141.2)
+      points.splice(1, 0, [136.14, 12.97])
+    // The west end of the Hameetman walk skirts the upper landing.
+    if (line[0][0] === 144.48 && line[1][0] === 106.97)
+      points.splice(1, 0, [116.32, 21.08])
+    // The path into Avery turns between the patio tables.
+    if (line[0][0] === 156.44 && line[0][1] === -261.03)
+      points.splice(2, 0, [156.46, -278.72], [153.45, -281.42])
     if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) points.splice(4,0,[-170,129.25])
     if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)

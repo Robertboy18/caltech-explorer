@@ -116,7 +116,13 @@ export function diningCourt(b, ground) {
     )
     b.cyl(x, y + 2.76, z, 0.054, 0.09, iron)
   }
-  waste(b, 141, -1.39, 21.5)
+  // Walking Through Caltech at 21:25. A pale rounded bin sits against
+  // the garden edge, outside the two main approaches to the plaza.
+  const x = 137.48, z = 17.76, y = ground(x,z)
+  b.contacts?.circle(x,z,0.49,y-0.1,y+0.85)
+  b.cyl(x,y+0.409,z,0.477,0.843,'#c6ae92')
+  b.cyl(x,y+0.836,z,0.49,0.052,'#dcc6ab')
+  b.cyl(x,y+0.866,z,0.338,0.014,'#302920')
 }
 export function mallFurniture(b, ground) {
   for (const [x,z] of pathLamps) lamp(b,ground,x,z)
