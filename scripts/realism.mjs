@@ -39,11 +39,28 @@ const hooks = {
           const count = (window.interiorBuilds ??= {})
           count[room.code] = (count[room.code] || 0) + 1
         `)
+    if (process.env.SKIP_GPU_WARMUP === '1' && file.endsWith('/src/roomCache.js'))
+      return code.replace('room.warm?.(renderer)', 'undefined')
+    if (process.env.GYM_WALK && file.endsWith('/src/braunGym.js')) {
+      for (const [mark, line] of Object.entries({
+        start: '  const kit = roomKit(315)',
+        structure: '  const net = baskets(kit)',
+        fittings: '  const floor = maple(kit)',
+        maple: '  const { ball, shade } = basketball(scene)',
+        finish: '  return { ...gymPlan()',
+      })) code = code.replace(line, "  performance.mark('gym-" + mark + "')\n" + line)
+    }
+    if ((process.env.ROOM_TRIALS === 'braun' || process.env.GYM_WALK) && /\/src\/(?:exhibits|braunGym)\.js$/.test(file))
+      return code.replace('export function gym() {', `
+        export function gym() {
+          const count = (window.interiorBuilds ??= {})
+          count['003'] = (count['003'] || 0) + 1
+        `)
     if (file.endsWith('/src/places.js'))
       return code.replace(
         '    browse,',
-        '    get point(){return here}, get current(){return room}, browse,',
-      )
+        '    get point(){return here}, get current(){return room || court}, browse,',
+      ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
     if (file.endsWith('/src/main.js')) {
       return code
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
@@ -57,13 +74,14 @@ const hooks = {
           "performance.mark('start-render'); frame(last); performance.mark('end-render')",
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
+        .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
         .replace('dt = Math.min(0.16, delta)', 'dt = qa.record ? 1/60 : Math.min(0.16, delta)')
         .replace(
           'function frame(now) {',
           `
         renderer.info.autoReset = false
         const qa = window.qa = {
-          rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
+          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -96,6 +114,7 @@ const hooks = {
           }
           if (qa.record) {
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
+            if(qa.traceGym)row[5]=rooms.inGym
             qa.stats.push(row)
             if (q) pending.push([q,row])
             if (qa.stats.length===qa.limit) {
@@ -1626,6 +1645,200 @@ async function browneGallery() {
   await page.evaluate((t) => qa.fixed(t), day)
 }
 
+async function gymWalk() {
+  await go('braun')
+  await settle(24)
+  const entryState = await page.evaluate(() => {
+    qa.traceGym = true
+    return {
+      start: [qa.p.x, qa.p.z],
+      prepared: window.interiorBuilds?.['003'] ?? 0,
+      marks: performance
+        .getEntriesByType('mark')
+        .filter((m) => m.name.startsWith('gym-'))
+        .map((m) => [m.name, m.startTime]),
+    }
+  })
+  const frames = await hold('w', 139)
+  const door = frames.findIndex((row) => row[5])
+  const arrival = await page.evaluate(() => {
+    qa.traceGym = false
+    return { inside: qa.rooms.inGym, position: [qa.p.x, qa.p.z] }
+  })
+  if (!arrival.inside || door < 0)
+    throw Error('Missed exterior approach ' + JSON.stringify({ entryState, arrival }))
+  const transition = {
+    ...entryState,
+    ...arrival,
+    door,
+    gpuWarmup: process.env.SKIP_GPU_WARMUP !== '1',
+    cpuMs: frames[door][1],
+    worstFrameMs: Math.max(...frames.slice(1).map((r, i) => r[0] - frames[i][0])),
+    frames: frames.slice(door - 2, door + 5),
+  }
+  if (process.env.TIMING_ONLY === '1') {
+    await go('braun')
+    return { transition }
+  }
+  const log = []
+  async function frame(label, screen = false) {
+    await settle(3)
+    const state = await page.evaluate(() => {
+      const { cam, ball, seating } = qa.rooms.current
+      return {
+        eye: cam.position.toArray(),
+        position: [qa.rooms.point.x, qa.rooms.point.z],
+        seated: !!seating.seat,
+        fov: cam.fov,
+        prompt: document.querySelector('#interact').innerText,
+        ball: ball.position.toArray(),
+        count: qa.games.running?.count,
+        made: qa.games.running?.points,
+      }
+    })
+    log.push({ label, ...state })
+    if (process.env.TIMING_ONLY !== '1') {
+      if (screen) await page.screenshot({ path: dir + '/braun-' + label + '.jpg', quality: 93 })
+      else await shot('braun-' + label)
+    }
+    return state
+  }
+  const entry = await frame('arrive')
+  await hold('w', 104)
+  await frame('entering')
+  await hold('w', 110)
+  const court = await frame('midcourt')
+  if (!court.prompt.includes('Quantum Hoops'))
+    throw Error('Missed court ' + JSON.stringify({ entry, court }))
+  // Hold each sampled moment across screenshot frames. Keep the actual game
+  // and input handlers, camera, shot clock and result dialog.
+  await page.evaluate(() => (qa.gameDelta = 0))
+  await page.keyboard.press('e')
+  await page.locator('#start').click({ timeout: 5000 })
+  const play = await frame('play', true)
+  if (play.eye[2] !== 6.52) throw Error('Missed free throw camera')
+  for (const [power, frames] of [
+    [0, [[1.25, 'bounce']]],
+    [
+      0.852,
+      [
+        [1.038, 'rim'],
+        [1.175, 'glass'],
+      ],
+    ],
+    [
+      0.76,
+      [
+        [0.48, 'arc'],
+        [1, 'make'],
+        [1.108, 'netting'],
+      ],
+    ],
+    [0.92, [[1.134, 'wide']]],
+    [0.79, []],
+  ]) {
+    await page.evaluate((power) => (qa.games.running.t = power), power)
+    await page.keyboard.press('Space')
+    for (const [time, label] of frames) {
+      await page.evaluate((t) => (qa.games.running.ball.t = t), time)
+      const moment = await frame(label)
+      if (label === 'wide' && Math.abs(moment.ball[0]) < 0.36)
+        throw Error('Bank shot scored on a miss')
+      if (moment.ball[1] < 0.121 || (label === 'make' && Math.abs(moment.ball[2]) > 0.02))
+        throw Error('Missed shot ' + JSON.stringify(moment))
+    }
+    await page.evaluate(() => (qa.games.running.ball.t = 1.31))
+    await settle(3)
+  }
+  const result = await page.locator('dialog').innerText()
+  if (!result.includes('2 of 5')) throw Error('Unexpected outcome ' + result)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => delete qa.gameDelta)
+  const end = await frame('return')
+  if (court.eye.join() !== end.eye.join() || end.fov !== court.fov)
+    throw Error('Lost court position')
+  await pose(10.03, 12.7254, -Math.PI / 2)
+  await settle()
+  await page.keyboard.press('e')
+  const seat = await frame('seated', true)
+  await hold('w', 4)
+  const stand = await frame('standing')
+  if (!seat.seated || seat.eye[1] > 1.4 || stand.seated || stand.position[0] >= 10)
+    throw Error('Bleacher seat failure')
+  const exits = []
+  for (const side of [-1, 1]) {
+    for (const [x, z, yaw] of [
+      [13.46, 12.7254 + 14.735 * side, Math.PI / 2],
+      [10.608, 12.7254 + 16.24 * side, side < 0 ? 0 : Math.PI],
+      [-10.608, 12.7254 + 16.24 * side, side < 0 ? 0 : Math.PI],
+    ]) {
+      if (exits.length) {
+        await go('braun')
+        await go('inside-003')
+      }
+      await pose(x, z, yaw)
+      await settle()
+      await hold('w', 3)
+      const to = await page.evaluate(() => ({ inside: qa.rooms.inside, x: qa.p.x, z: qa.p.z }))
+      if (to.inside) throw Error('Missed exit ' + JSON.stringify({ x, z, yaw, to }))
+      exits.push({ x, z, to })
+    }
+  }
+  await go('braun')
+  return { transition, log, result, exits }
+}
+
+async function gymGallery() {
+  await go('inside-003')
+  if (!(await page.evaluate(() => qa.rooms.inGym))) throw Error('Missed Braun Gym')
+  await page.addStyleTag({ content: '#hud { display:none!important }' })
+  const anchors = []
+  const view = async (name, x, y, z, yaw, pitch, fov, roll = 0) => {
+    await page.evaluate(
+      ({ x, y, z, yaw, pitch, fov, roll }) => {
+        Object.assign(qa.rooms.point, { x, y, z })
+        Object.assign(qa.p, { yaw, pitch })
+        qa.roll = roll
+        qa.rooms.current.cam.fov = fov
+      },
+      { x, y, z, yaw, pitch, fov, roll },
+    )
+    await shot('braun-' + name)
+    const pose = await page.evaluate(() => {
+      const { cam } = qa.rooms.current
+      return { eye: cam.position.toArray(), roll: cam.rotation.z, stats: qa.last }
+    })
+    if (Math.abs(pose.roll - roll) > 0.0001) throw Error('Camera roll not applied')
+    anchors.push({ name, x, y, z, yaw, pitch, fov, ...pose })
+  }
+  await shot('braun-spawn')
+  // Two fitted poses for Athletics' end-line and sideline views.
+  // The end-line camera is behind the old back wall. Also take a pair
+  // 61 cm forward for an unobstructed, like-for-like comparison.
+  await page.setViewportSize({ width: 1440, height: 810 })
+  await view('end', 3.149, 0.825, 29.528, -0.2775, 0.0118, 70.514, 0.0016)
+  await view('baseline', 3.149, 0.825, 28.918, -0.2775, 0.0118, 70.514, 0.0016)
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await view('sideline', 9.106, 1.552, 27.913, -0.7583, -0.008, 86.332, 0.0343)
+  await page.setViewportSize(viewport)
+  await view('throw', 0, 1.75, 6.52, 0, Math.atan(1 / 6.52), 59)
+  await view('score', -5.24, 1.7, 2.45, 0.197, 0.313, 55)
+  await view('reverse', -6.19, 1.71, 6.27, 2.383, 0.071, 65)
+  await view('doors', 2.5, 1.67, 21.11, 2.89, 0.094, 69)
+  await view('basket', 0.467, 1.72, 2.89, -0.221, 0.596, 70)
+  await view('net', -1.77, 1.773, 2.21, 0.667, 0.46, 36)
+  await view('torch', -3.079, 1.6, 14.26, -1.537, 0.133, 68)
+  await view('home', 0.276, 1.69, 11.62, 1.44, 0.109, 64)
+  await view('floor', 5.52, 1.78, 11.998, -1.65, -0.506, 71)
+  await view('beams', -4.017, 1.79, 17.91, 0.693, 1.036, 76)
+  await view('court', 7.532, 1.68, 21.751, -0.5, 0.084, 63)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('evening', 7.532, 1.68, 21.751, -0.5, 0.084, 63)
+  await page.keyboard.press('Escape')
+  await shot('braun-exit')
+  await writeFile(dir + '/gym.json', JSON.stringify(anchors, null, 2))
+}
+
 async function hallGallery() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   await go('inside-032')
@@ -1719,6 +1932,20 @@ async function sample(key, frames = 150) {
     ),
   }
 }
+// Optional, separate retained-heap pass. A forced GC belongs outside
+// every frame-time and transition window on this page.
+async function retained() {
+  if (process.env.COLLECT_GC !== '1') return
+  const session = await page.context().newCDPSession(page)
+  try {
+    await session.send('HeapProfiler.collectGarbage')
+    const { usedSize, embedderHeapUsedSize, backingStorageSize } =
+      await session.send('Runtime.getHeapUsage')
+    return { usedSize, embedderHeapUsedSize, backingStorageSize }
+  } finally {
+    await session.detach()
+  }
+}
 async function memory() {
   return page.evaluate(() => ({
     ...qa.renderer.info.memory,
@@ -1743,20 +1970,25 @@ async function transition(hash, indoor) {
 async function roomTrials(report) {
   const browne = process.env.ROOM_TRIALS === 'browne'
   const ramo = process.env.ROOM_TRIALS === 'ramo'
-  const room = ramo ? 'inside-ramo' : browne ? 'inside-052' : 'inside-032',
-    outside = ramo ? 'ramo-doors' : browne ? 'browne-plaza' : 'hall-pool'
+  const braun = process.env.ROOM_TRIALS === 'braun'
+  const [room, outside, first, second, label] = {
+    braun: ['inside-003', 'braun', [0.8, 18, 0.68, 0.05], [-6.19, 6.27, 2.383, 0.071], 'braun'],
+    ramo: [
+      'inside-ramo',
+      'ramo-doors',
+      [-6.18, 9.58, 0.578, -0.184],
+      [4.056, 3.73, 0, -0.21],
+      'ramo',
+    ],
+    browne: ['inside-052', 'browne-plaza', [0, -8.47, 0, -0.06], [-11.55, -6.22, -0.91], 'dining'],
+    hall: ['inside-032', 'hall-pool', [-5.17, -2.2, -2.11, 0.04], [-5.17, -3.18, 0], 'hall'],
+  }[braun ? 'braun' : ramo ? 'ramo' : browne ? 'browne' : 'hall']
   const entry = await transition(room, true)
   await settle(20)
   if (browne && !process.env.ROOT) {
     await page.waitForFunction(() => window.interiorBuilds?.['051'] === 1, null, { timeout: 4000 })
   }
-  await pose(
-    ...(ramo
-      ? [-6.18, 9.58, 0.578, -0.184]
-      : browne
-        ? [0, -8.47, 0, -0.06]
-        : [-5.17, -2.2, -2.11, 0.04]),
-  )
+  await pose(...first)
   await settle(6)
   const turn = await sample('ArrowRight', 204)
   const owned = await page.evaluate(() => {
@@ -1771,9 +2003,7 @@ async function roomTrials(report) {
     })
     return seen.size
   })
-  await pose(
-    ...(ramo ? [4.056, 3.73, 0, -0.21] : browne ? [-11.55, -6.22, -0.91] : [-5.17, -3.18, 0]),
-  )
+  await pose(...second)
   await settle()
   await page.evaluate((t) => qa.fixed(t), night)
   const nightView = await sample('ArrowRight', 164)
@@ -1782,6 +2012,7 @@ async function roomTrials(report) {
   await settle()
   const before = await memory(),
     visits = []
+  const heapBefore = await retained()
   for (let i = 0; i < 10; i++) {
     const enter = await transition(room, true)
     await settle(4)
@@ -1798,9 +2029,12 @@ async function roomTrials(report) {
     await transition(outside, false)
     await settle(4)
   }
+  const heapAfter = await retained()
   const entries = await page.evaluate(() => window.interiorBuilds)
   if (!process.env.ROOT && browne && (entries?.['051'] !== 1 || entries?.['052'] !== 1))
     throw Error('Dining room rebuilt while nearby · ' + JSON.stringify(entries))
+  if (braun && entries?.['003'] !== 1)
+    throw Error('Braun rebuilt while nearby · ' + JSON.stringify(entries))
   if (ramo && entries?.['077'] !== 1)
     throw Error('Ramo rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
@@ -1814,7 +2048,7 @@ async function roomTrials(report) {
     )
   await go(outside)
   const returned = await memory()
-  report[ramo ? 'ramo' : browne ? 'dining' : 'hall'] = {
+  report[label] = {
     entries,
     entry,
     turn,
@@ -1823,6 +2057,8 @@ async function roomTrials(report) {
     visits,
     owned,
     nearbyDisposals,
+    heapBefore,
+    heapAfter,
     distantDisposals,
     returned,
   }
@@ -1889,6 +2125,7 @@ async function bench(report) {
   await page.keyboard.press('Escape')
   await settle()
   report.before = await memory()
+  report.heapBefore = await retained()
   report.transitions = []
   for (let i = 0; i < 10; i++) {
     await page.keyboard.press('e')
@@ -1898,6 +2135,7 @@ async function bench(report) {
     await settle(3)
     report.transitions.push(await memory())
   }
+  report.heapAfter = await retained()
   await go('stargazing')
   await page.evaluate((t) => qa.fixed(t), night)
   report.night = await sample('ArrowRight')
@@ -2276,6 +2514,7 @@ try {
     cold: await start(),
     errors,
   }
+  if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
@@ -2315,6 +2554,7 @@ try {
     else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
+    else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
