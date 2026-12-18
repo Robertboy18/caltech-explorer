@@ -2138,6 +2138,103 @@ async function serviceMotion() {
   await page.setViewportSize({ width: 1200, height: 740 })
 }
 
+async function workshopRides() {
+  const paths = await page.evaluate(() => {
+    const { obstruction, buildingAt, wet, ground, canRide } = qa
+    const blocked = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    const results = []
+    for (const [label, x, z, yaw, length] of [
+      ['HR sidewalk', 217.84, -110, 0, 15],
+      ['HR north', 218.19, -119.34, -Math.PI / 2, 8.06],
+      ['HR middle', 218.19, -117.44, -Math.PI / 2, 8.06],
+      ['HR south', 218.19, -115.54, -Math.PI / 2, 8.06],
+      ['Facilities', 167.79, -21.82, 0, 7.65],
+      ['Arcade', 257.52, -265.88, 0, 6.68],
+      ['Driveway', 232.14, -196.29, Math.PI / 2, 13.13],
+    ]) {
+      let n = 0
+      for (let i = 0; i <= length * 20; i++) {
+        const a = x + (Math.sin(yaw) * i) / 20,
+          c = z - (Math.cos(yaw) * i) / 20
+        if (!canRide(a, c, yaw, ground, blocked) || obstruction(buildingAt, wet, ground, a, c)) {
+          throw Error(
+            'Blocked ' +
+              label +
+              ' ' +
+              [
+                a,
+                c,
+                ground(a, c),
+                ground.railBlocked(a, c, 0.52),
+                ground.contacts.hits(a, c, 0.52, ground(a, c), ground(a, c) + 2.1),
+                ground.solids.hits(a, c, 0.52, ground(a, c), ground(a, c) + 2.1),
+              ],
+          )
+        }
+        n++
+      }
+      results.push([label, n])
+    }
+    return results
+  })
+  const log = []
+  async function position(label) {
+    const state = await page.evaluate(() => {
+      const { p, ground, cam, buildingAt } = qa
+      const { x, y, z } = cam.position
+      if (buildingAt(x, z, y)) throw Error('Camera entered a shop at ' + [x, y, z])
+      return { x: p.x, z: p.z, y: ground(p.x, p.z), camera: [x, y, z] }
+    })
+    log.push({ label, ...state })
+    await writeFile(dir + '/workshop-motion.json', JSON.stringify({ paths, log }, null, 2))
+    return state
+  }
+  for (const [code, x, z, yaw, h] of [
+    ['083', 167.79, -21.82, 0, 0.9],
+    ['084', 218.77, -117.44, -Math.PI / 2, 1.44],
+  ]) {
+    await go('building-' + code)
+    const a = await position(code + ' arrival')
+    if (Math.hypot(a.x - x, a.z - z) > 0.12) throw Error('Arrival at ' + JSON.stringify(a))
+    for (const mode of [0, 2]) {
+      const name = code + (mode ? ' bike' : ' walk')
+      await page.evaluate(
+        ({ x, z, yaw, mode }) => {
+          qa.setMode(mode)
+          Object.assign(qa.p, { x, z, yaw, pitch: -0.074, orbit: 0 })
+        },
+        { x, z, yaw, mode },
+      )
+      await settle()
+      await hold('w', mode ? 60 : 130)
+      const end = await position(name + ' landing')
+      if (Math.abs(end.y - h) > 0.03 || Math.hypot(end.x - x, end.z - z) < 7.5)
+        throw Error(name + ' missed landing ' + JSON.stringify(end))
+      await shot('service-' + code + '-' + mode)
+      const building =
+        code === '083' ? 'Facilities Bldg' : 'Human Resources and Campus Facilities Shops'
+      const title = await page.locator('#card h3').textContent({ timeout: 2500 })
+      if (title !== building) throw Error(code + ' incorrect door card ' + title)
+      if (mode === 0) {
+        await page.locator('#card .enterRoom').click()
+        await settle()
+        if (!(await page.locator('#exitGym').textContent()).includes(building))
+          throw Error(code + ' wrong room')
+        await page.locator('#exitGym').click()
+        await settle()
+        const ret = await position(building + ' card exit')
+        if (Math.hypot(ret.x - end.x, ret.z - end.z) > 0.02)
+          throw Error(code + ' moved outside the door on exit')
+      }
+      await hold('KeyS', mode ? 46 : 101)
+      const ret = await position(name + ' return')
+      if (Math.hypot(end.x - ret.x, end.z - ret.z) < 7) throw Error(name + ' return blocked')
+    }
+  }
+  return { paths, log }
+}
+
 async function serviceRides() {
   const paths = await page.evaluate(() => {
     const { obstruction, buildingAt, wet, ground, canRide } = qa
@@ -2224,6 +2321,47 @@ async function serviceGallery() {
   async function street(name, x, z, X, Z, pitch = 0.11, fov = 63, height = 1.68) {
     const base = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
     return camera(name, x, z, base + height, Math.atan2(X - x, z - Z), pitch, fov)
+  }
+  if (process.env.SCENES==='workshops'){
+    await page.evaluate(t=>qa.fixed(t),'2026-04-22T16:12:00-07:00')
+    await camera('garage-fit',212.28,-253.99,3.43,2.338,.06315,43.66,1080,810)
+    await street('frontage',228.35,-145.2,248.19,-178.37,.127,54)
+    await street('numbers',239.75,-243.17,247.46,-238.21,.298,56)
+    await street('arches',237.29,-225.45,248.16,-211.4,.138,56)
+    await street('terrace',239.55,-194.12,247.37,-177.43,.09,57)
+    await street('ramp',230.29,-196.2,248.22,-196.2,.168,57)
+    await street('dome',240.58,-258.72,254.21,-260.46,.201,47)
+    await street('satellite-top',234.1,-242.1,260,-260,-.67,38,31.85)
+    await street('passage',252.39,-271.3,257.11,-265.96,.23,67)
+    await street('open-sky',257.45,-266.08,257.52,-272.21,.368,74)
+    await street('bay',252.81,-253.83,258,-254.75,.244,65)
+    await street('garage-ramp',301,-145,277,-184,-.432,48,22.8)
+    await street('garage-east',291.67,-178.92,285,-194,.201,67)
+    await street('hr-number',213.27,-119.6,208.73,-120.24,.13,48)
+    await street('garage-top',215.78,-187.9,266.72,-208.65,-.436,53,35)
+    await page.evaluate(t=>qa.fixed(t),day)
+    await camera('facilities-fit',166.22879,-19.88319,1.6,-.06144,.053,55.59,1080,718)
+    await street('facilities-door',167.791,-24.67,167.82,-31.14,.148,54)
+    await street('facilities-steps',172.71,-26.65,167.69,-30.81,.12,61)
+    await street('facilities-garden',154.12,-20.81,173.83,-30.78,.05,54)
+    await street('facilities-roof',147.92,-4.21,170,-38.55,-.482,58,27.7)
+    await page.evaluate(t=>qa.fixed(t),'2026-02-20T09:19:00-08:00')
+    await camera('hr-walk',224,-111.90702,2.10,-1.30218,.00659,46.34449,1080,718)
+    await camera('hr-fit',240.15857,-106.65476,2.18,-1.27082,.00245,22.53124,1080,718)
+    await street('hr-east',225.53,-117.42,208.81,-117.42,.044,46)
+    await street('hr-door',216.96,-117.42,208.81,-117.42,.147,56)
+    await street('hr-side',218.27,-111.02,212,-117.31,.191,64)
+    await street('hr-rails',214.82,-117.34,212.3,-117.42,.045,67)
+    await street('hr-roof',238.53,-138.27,189.58,-98.45,-.62,40,44.2)
+    await street('shop-east',-265.84,-157,-277,-169,-.35,54,9.7)
+    await street('shop-lane',-285.7,-158.53,-285.8,-169,.216,64)
+    await street('shop-west',-315.71,-160,-305.88,-170.6,-.397,53,9.7)
+    await street('shop-top',-295,-171,-295,-172,-1.45,43,36)
+    await page.evaluate(t=>qa.fixed(t),night)
+    await street('hr-night',220.52,-115.23,208.81,-117.48,.087,57)
+    await street('garage-night',232.57,-236.14,248.2,-218.47,.16,61)
+    await writeFile(dir+'/shop-views.json',JSON.stringify(cameras,null,2))
+    return
   }
   await page.evaluate((t) => qa.fixed(t), '2026-02-15T09:35:00-08:00')
   await camera('wilson', -269.82961, 372.23883, 18.90216, 1.56234, -0.37985, 43.53594, 940, 793)
@@ -3330,6 +3468,7 @@ try {
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.SERVICE_MOTION === '1') await serviceMotion()
+  if (process.env.WORKSHOP_RIDES === '1')report.shops=await workshopRides()
   if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
   if (process.env.LILY_TRIALS) {
@@ -3363,7 +3502,7 @@ try {
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'cahill') await cahillGallery()
-    else if (process.env.SCENES === 'service') await serviceGallery()
+    else if (['service', 'workshops'].includes(process.env.SCENES)) await serviceGallery()
     else if (process.env.SCENES === 'catalina') await catalinaGallery()
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()

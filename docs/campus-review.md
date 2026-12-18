@@ -11,6 +11,7 @@ The simulator builds a campus in metres from map polygons, terrain samples and h
 | `#beckman-institute` | Ride the two courtyard stairs. Turn on the landing, try the side rails and back out. |
 | `#steele-alley` | Ride east along the lane between Steele, the substation and Jorgensen toward the parking area. |
 | `#holliston-signs` | Inspect the paired blades for San Pasqual Street and Holliston Avenue. |
+| `#building-083` and `#building-084` | Approach Facilities or HR on foot or by bike. Walk up the steps and compare the card with the door prompt. |
 | `#red-door` | Walk to the red portal, press E and turn around inside to see the exit. |
 | `#inside-051` and `#inside-052` | Compare the Red Door espresso island and an earlier Browne serving area. |
 | `#olive-bench` | Press E to sit. Press E again or start moving to stand up. |
