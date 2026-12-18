@@ -132,11 +132,13 @@ shift(27.64, 72.26, 28.45, 71.65)
 // Terminate the two entrance spurs outside the garage and Gates Annex.
 shift(248.32, -196.26, 245.7, -196.26)
 shift(-74.59, 42.14, -76.47, 39.42)
-// Olive Walk runs in front of the east wing, outside its wall.
-shift(254.87, 105.71, 254.87, 102.8)
-shift(268.7, 105.5, 268.7, 102.8)
-shift(268.68, 136.38, 269.25, 133.4)
-shift(275.12, 136.47, 275.12, 133.4)
+// Through Ricketts, take the southern half of the paired arches to the lawn.
+shift(254.87, 105.71, 254.87, 107.19)
+shift(268.7, 105.5, 268.7, 107.62)
+// The entrance to the return lies between the two columns southwest
+// of the lawn tree. Rejoin the original east path through the opening.
+shift(268.68, 133.32, 267.14, 133.32)
+shift(268.68, 136.38, 267.14, 136.56)
 // Sidewalk setbacks along the perimeter blocks.
 shift(-304.95, -200.14, -304.95, -201.55)
 shift(-259.8, -200.55, -259.8, -201.85)
@@ -153,8 +155,8 @@ export function alignPaths(paths) {
       points.splice(1,0,[-44.03,-31.19])
     if (line[0][0] === -64.18 && line[0][1] === -31.88)
       points.splice(1,0,[-67.1,-31.19])
-    if (line[0][0] === 241.04 && line[0][1] === 105.92)
-      points.splice(1,0,[254.65,107.19])
+    if (line[0][0] === 254.87 && line[0][1] === 105.71)
+      points.splice(1,0,[261,107.19],[263,107.62])
     // Two lanes on Wilson descend to the closed gate. Leave room for a
     // bike's front wheel when used as an internal path endpoint.
     if (line[0][0] === -245.62 && line[0][1] === 349.72) {

@@ -42,65 +42,70 @@ export function underVault(x, z, h) {
   return h < crown(Math.min(side / half, along / span))
 }
 
-// Four ruled patches share the diagonal creases. The arch around each
-// opening follows the same ellipse as the clearance test above.
-function vault(b, x, y) {
+// Four elliptical patches meet on diagonal creases. A gallery can
+// continue the two end curves over the capitals or into a garden arch.
+export function crossVault(b, x, sill, z, halfWidth, halfDepth, lift, edge) {
   const slices = 18
   for (let i = 0; i < slices; i++) {
-    const angle = (j) => (j * Math.PI) / slices
-    const l = Math.cos(angle(i)),
-      r = Math.cos(angle(i + 1))
-    const h = y + spring + rise * Math.sin(angle(i)),
-      H = y + spring + rise * Math.sin(angle(i + 1))
+    const a = (i * Math.PI) / slices,
+      t = ((i + 1) * Math.PI) / slices
+    const l = Math.cos(a),
+      r = Math.cos(t)
+    const h = sill + lift * Math.sin(a),
+      H = sill + lift * Math.sin(t)
     for (const s of [-1, 1]) {
-      const u = x + l * span,
-        v = x + r * span
-      const z = middle + s * half,
-        end = z + s * depth
-      const A = [u, h, z],
-        B = [v, H, z]
+      const u = x + l * halfWidth,
+        v = x + r * halfWidth
+      const Z = z + s * halfDepth,
+        X = x + s * halfWidth
+      const A = [u, h, Z],
+        B = [v, H, Z]
+      const C = [X, h, z + l * halfDepth],
+        D = [X, H, z + r * halfDepth]
       b.quad(
-        [v, H, middle + s * half * Math.abs(r)],
-        [u, h, middle + s * half * Math.abs(l)],
+        [v, H, z + s * halfDepth * Math.abs(r)],
+        [u, h, z + s * halfDepth * Math.abs(l)],
         A,
         B,
         '#e3d3b6',
         0.58,
       )
-      const X = x + s * span
       b.quad(
-        [x + s * span * Math.abs(r), H, middle + half * r],
-        [x + s * span * Math.abs(l), h, middle + half * l],
-        [X, h, middle + half * l],
-        [X, H, middle + half * r],
+        [x + s * halfWidth * Math.abs(r), H, z + halfDepth * r],
+        [x + s * halfWidth * Math.abs(l), h, z + halfDepth * l],
+        C,
+        D,
         '#eee5d1',
         0.92,
       )
-      // A short band bridges the paired capitals on the axis of the walk.
-      const axis = x + (s * pitch) / 2
-      const outer = axis < first + 0.02 ? west : axis > last - 0.02 ? east : axis
-      b.quad(
-        [X, h, middle + half * l],
-        [X, H, middle + half * r],
-        [outer, H, middle + half * r],
-        [outer, h, middle + half * l],
-        rim,
-      )
-      // Arched passage out into the garden.
-      b.quad(A, [u, h, end], [v, H, end], B, '#e7d8be')
-      b.quad([u, h, end], [v, H, end], [v, y + 4.83, end], [u, y + 4.83, end], plaster)
-      b.quad(
-        [u, h, end + s * 0.012],
-        [v, H, end + s * 0.012],
-        [v + r * 0.093, H + 0.093 * Math.sin(angle(i + 1)), end + s * 0.012],
-        [u + l * 0.093, h + 0.093 * Math.sin(angle(i)), end + s * 0.012],
-        rim,
-      )
+      edge?.(s, A, B, C, D, a, t)
     }
   }
 }
 
-function capital(b, x, y, z) {
+function vault(b, x, y) {
+  crossVault(b, x, y + spring, middle, span, half, rise, (s, A, B, C, D, a, t) => {
+    // Bridge the paired capitals, including the wider end returns.
+    const axis = x + (s * pitch) / 2
+    const outer = axis < first + 0.02 ? west : axis > last - 0.02 ? east : axis
+    b.quad(C, D, [outer, D[1], D[2]], [outer, C[1], C[2]], rim)
+    const [u, h, z] = A,
+      [v, H] = B,
+      end = z + s * depth
+    b.quad(A, [u, h, end], [v, H, end], B, '#e7d8be')
+    b.quad([u, h, end], [v, H, end], [v, y + 4.83, end], [u, y + 4.83, end], plaster)
+    const trim = (x, y) => [x, y, end + s * 0.012]
+    b.quad(
+      trim(u, h),
+      trim(v, H),
+      trim(v + 0.093 * Math.cos(t), H + 0.093 * Math.sin(t)),
+      trim(u + 0.093 * Math.cos(a), h + 0.093 * Math.sin(a)),
+      rim,
+    )
+  })
+}
+
+export function capital(b, x, y, z) {
   // Rounded shaft foot, neck rings and the flared carved stone below the impost.
   b.cyl(x, y - 0.383, z, 0.211, 0.068, '#bbab92')
   b.cyl(x, y - 0.331, z, 0.195, 0.036, rim)

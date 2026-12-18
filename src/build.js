@@ -43,6 +43,8 @@ import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
+import { eastGrove } from './ricketts'
+import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
 import { galleryOutline } from './instituteRoof'
@@ -376,7 +378,7 @@ function structure(b, o, ground, glass, scene) {
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
-    : o.code==='059' ? p.slice(2,19) // the arcade has its own lower roof
+    : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
@@ -980,7 +982,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     disk(x,z,1.22,'#45362765')
   }
   oliveMulch(ctx)
-  for (const [x,z,type,h,spread] of pondGrove) {
+  for (const [x,z,type,h,spread] of [...pondGrove,...eastGrove]) {
     trees.push([x,z,type,h,0,0,type===3,spread])
     const ao = ctx.createRadialGradient(x,z,.27,x,z,h*.43)
     ao.addColorStop(0,'#2b2119ab')

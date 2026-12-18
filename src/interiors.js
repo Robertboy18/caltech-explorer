@@ -1,3 +1,4 @@
+import { byHouseEntrance } from './housePortals'
 import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
 import { atRamoDoor } from './ramoPlan'
@@ -72,6 +73,7 @@ export function nearby(list, p) {
     if (room.code === '077' && p.z > -39) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
+    if ((room.code === '057' || room.code === '059') && !byHouseEntrance(room.code, p)) continue
     for (const ring of room.rings) {
       for (let i = 0; i < ring.length; i++) {
         const [x, z] = ring[i],

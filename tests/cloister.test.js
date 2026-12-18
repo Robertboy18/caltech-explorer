@@ -56,9 +56,79 @@ test('the arcade bench faces the open walk and shares the pier gaps', () => {
 test('a hanging lantern stops the flying camera but clears the rider', () => {
   const contacts = createContacts()
   pendant({ contacts, box() {}, cyl() {} }, 209.099, 3.143, 108.07)
-  const hit = (x, y) => !!contacts.hits(x, 108.07, .01, y, y + .1)
+  const hit = (x, y) => !!contacts.hits(x, 108.07, 0.01, y, y + 0.1)
   expect(hit(209.099, 2.2)).toBe(true)
   expect(hit(209.099, 2.9)).toBe(true)
   expect(hit(209.23, 2.9)).toBe(false)
-  expect(hit(209.099, .76)).toBe(false)
+  expect(hit(209.099, 0.76)).toBe(false)
+})
+
+test('the surveyed entrances are narrower than the old exterior mouldings', () => {
+  for (const [code, x, z] of [
+    ['057', 199.14, 104.23],
+    ['059', 235.1, 104.45],
+  ]) {
+    const inside = (delta, h) => southPassage({ ...o, code }, x + delta, z, h + o.base)
+    expect(inside(0.87, 1.7)).toBe(true)
+    expect(inside(0.99, 1.7)).toBe(false)
+    expect(inside(0, 4.15)).toBe(false)
+  }
+})
+test('a high groin vault stops at the lintels and each closed door', () => {
+  for (const [code, center, side] of [
+    ['057', 199.14, -1],
+    ['059', 235.1, 1],
+  ]) {
+    const open = (x, z, h) => southPassage({ ...o, code }, x, z, h + o.base)
+    expect(open(center, 106.45, 4.64)).toBe(true)
+    expect(open(center, 106.45, 6)).toBe(false)
+    expect(open(center, 108.55, 1.2)).toBe(false)
+    for (const x of [center + 4.03 * side, center - 4.03 * side]) {
+      expect(open(x, 106.15, 1.45)).toBe(false)
+      expect(open(x, 107.04, 1.45)).toBe(true)
+      expect(open(x, 107.04, 3.18)).toBe(false)
+    }
+  }
+})
+
+test('the eastern slope stops flight past the arcades', () => {
+  const hall = { ...raw.buildings.find((b) => b.code === '059') }
+  placeBuilding(hall, grid.elevation)
+  const hit = buildingIndex([hall])
+  const top = roofAt(hall, 266.45, 122)
+  expect(top).toBeCloseTo(6.042, 3)
+  expect(hit(266.45, 122, top)).toBe(hall)
+  for (const x of [265.91, 266.36, 267.12]) {
+    expect(hit(x, 122, 5.7)).toBe(hall)
+    expect(hit(x, 122, 5.59)).toBeUndefined()
+  }
+  expect(hit(266.45, 122, top - 0.6)).toBeUndefined()
+  expect(hit(266.45, 122, top + 0.48)).toBeUndefined()
+  expect(hit(267.21, 122, top)).toBeUndefined()
+})
+
+test('the vaulted public gallery turns toward the east walk before its rear wall', () => {
+  const open = (x, z, h = 1.75) => southPassage(o, x, z, o.base + h)
+  expect(open(262.7, 137.69, 3.2)).toBe(true)
+  expect(open(262.7, 137.69, 3.5)).toBe(false)
+  expect(open(264.114, 137.69, 3.5)).toBe(true)
+  for (let z = 117; z <= 136.65; z += 0.07) expect(open(263.904, z)).toBe(true)
+  for (let x = 263.9; x <= 272.41; x += 0.08) expect(open(x, 136.602)).toBe(true)
+  for (const [x, z] of [
+    [265.49, 135.28],
+    [268.79, 135.28],
+    [272.17, 135.37],
+    [262.39, 119.51],
+    [264.88, 117.57],
+    [263.78, 138.47],
+    [268.79, 138.01],
+  ]) {
+    expect(open(x, z), [x, z].join(',')).toBe(false)
+  }
+  for (let i = 0; i < 6; i++) {
+    const z = 117.87 + (i * 17.41) / 6
+    expect(open(265.49, z)).toBe(false)
+    expect(open(265.49, z + 1.43)).toBe(true)
+    expect(open(265.49, z + 1.43, 4.2)).toBe(false)
+  }
 })

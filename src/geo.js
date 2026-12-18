@@ -10,6 +10,8 @@ import { belowLink } from './connectors'
 import { underCalder } from './calder'
 import { stairBay } from './annenberg'
 import { cloisterHeight, belowCloisterRoof } from './cloister'
+import { eastEave, eastRoof } from './ricketts'
+import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
@@ -47,7 +49,17 @@ export function bounds(p) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.mall) return deckHeight(b,x,z,eye)
-  if (b.code === '059' && belowCloisterRoof(x,z)) return b.base+cloisterHeight(z)
+  if (b.code === '057'||b.code==='059') {
+    const g=galleryAt(b.code,x)
+    if(g && galleryReturn(g,x,z))return b.base+7.945
+    const h=g&&galleryTop(g,z)
+    if (h!=null) return h
+  }
+  if (b.code === '059') {
+    if(belowCloisterRoof(x,z))return b.base+cloisterHeight(z)
+    const h=eastRoof(x,z)
+    if(h!=null)return h
+  }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -79,6 +91,13 @@ export function occupied(bs, x, z, y = -Infinity) {
       if (y >= service + .45 && aboveServiceWing(b,x,z)) return false
     }
     if (b.code === '074' && inEave(b,x,z,y)) return true
+    if ((b.code === '059'||b.code==='057') && z<111.13) {
+      const g=galleryAt(b.code,x)
+      if(g && galleryReturn(g,x,z) && y>=b.base+3.913 && y<b.base+8.395) return true
+      const h=g&&galleryTop(g,z)
+      if(z<105.66 && h!=null && y>=h-.302 && y<h+.45)return true
+    }
+    if (b.code === '059' && x > 260 && eastEave(x, z, y)) return true
     if (b.code === '059' && belowCloisterRoof(x,z)) {
       const top = b.base + cloisterHeight(z)
       if (y >= top - .205 && y < top + .45) return true

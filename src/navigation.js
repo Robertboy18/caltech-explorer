@@ -26,7 +26,7 @@ import { eastBarrier } from './eastCourts'
 import { sharedBarrier } from './sharedEntry'
 import { courtObstruction } from './houseCourts'
 import { labBarrier } from './jorgensenEntry'
-import { porticoPost } from './southHouses'
+import { porticoPost } from './houseGalleries'
 import { stairBarrier } from './annenberg'
 import { alongPondWall } from './lilyEntry'
 import { garageWall } from './p3'
@@ -43,13 +43,16 @@ import { tyreRadius } from './motion'
 // Grounded queries reserve the rider's full height under covered walks.
 // A wheel checks the actual ends of the bike, so don't expand its clearance
 // by the full bike length a second time. Camera probes use absolute height.
-export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false) {
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad) {
   const floor = ground(x, z)
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : y + .12
   const radius = wheel ? tyreRadius : bike ? .52 : .22
-  const clearance = wheel ? radius : .82
+  // The South House doorways are only 1.83 m wide. Use the walking
+  // and riding radii here, preserving the wider cart envelope.
+  const narrow = x>167 && x<274 && z>102.5 && z<(x>261?139:110)
+  const clearance = buildingPad ?? (wheel || narrow ? radius : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top) ||
@@ -88,7 +91,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     averyBarrier(x,z,height,bike ? .52 : .22) ||
     sharedBarrier(x,z,height,bike ? .52 : .22) ||
     courtObstruction(x,z,height,bike ? .52 : .22) ||
-    (height < 3.3 && porticoPost(x,z,bike ? .52 : .22)) ||
+    (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||
     trunkBarrier(x,z,height,bike ? .55 : .23) ||
     engineeringBarrier(x,z,height,bike ? .55 : .23) ||

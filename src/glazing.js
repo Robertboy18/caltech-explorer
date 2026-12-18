@@ -145,6 +145,9 @@ for (const c of [
   '#576365', '#48565a', '#424e56', '#2b4040', '#566466',
   '#716e6b', '#42504c', '#59726b', '#608178',
 ]) finishes.set(c, 12)
+// Recessed, varnished door leaves on the South House vestibules.
+finishes.set('#54302a', 13)
+finishes.set('#6c4236', 13)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
@@ -199,7 +202,18 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>11.5){
+ if(pane>12.5){
+   vec4 fibres=texture2D(grain,st*vec2(.76,.086)+.004*weather.a);
+   float veins=.27*(fibres.a-.5)+.48*(fibres.r-.5);
+   vec3 r=reflect(eyeRay,worldN);
+   // Soft reflection of the bright portal across the vestibule.
+   float center=pointOnWall.x<216.?199.14:235.1;
+   vec2 portal=pointOnWall.xy-vec2(center,.33)+r.xy*3.8/max(.1,-r.z);
+   vec2 blur=smoothstep(vec2(.25,1.05),vec2(1.66,2.57),abs(portal+.18*veins));
+   float sheen=(1.-blur.x)*(1.-blur.y)*smoothstep(.1,.66,-r.z)+.029;
+   outgoingLight*=1.+veins*detail;
+   outgoingLight+=vec3(.55,.58,.66)*(.107*sheen+.081*pow(fresnel,3.))*(1.-.95*lamps);
+ }else if(pane>11.5){
    vec4 patina=texture2D(grain,st*vec2(.972,.631));
    vec4 tool=texture2D(grain,st*vec2(.347,.171)+.006*patina.aa);
    float pits=clamp(.8*(tool.r-.5)+.95*(patina.r-.5)+.75*(patina.a-.5),-.47,.58);
@@ -272,7 +286,7 @@ export function glazing(shader) {
    float weathering=(weather.a-.5)*.128+(weather.r-.5)*.28;
    float surface=1.+weathering+.57*fine;
    // Tiled sloping roofs, with separate courses and a per-tile tint.
-   if(abs(worldN.y)>.56&&vColor.r>2.05*vColor.g){
+   if(worldN.y>.56&&vColor.r>2.05*vColor.g){
      vec2 roof=abs(worldN.x)>abs(worldN.z)?st.yx:st;
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;

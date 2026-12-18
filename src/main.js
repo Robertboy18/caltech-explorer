@@ -139,7 +139,7 @@ function walkingStep(x,z){
   if(mode!==0 || !broad) return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike))
+const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
@@ -879,6 +879,8 @@ function visitLink() {
     '#jorgensen-stairs':[152,-35,-.99,4,-.51],
     '#lab-path':[151,-32,0,2.9,-.14],
     '#fleming-walk': [181, 101, 2.27, 1.77, .09],
+    '#ricketts-east': [257.23,107.19,Math.PI/2,1.7,.013],
+    '#ricketts-arcade': [264.15,118.23,Math.PI,1.7,.04],
     '#ricketts-walk': [253, 101, -2.27, 1.77, .09],
     '#annenberg-east': [181,-230,-1.57,6,0],
     '#annenberg-west': [94,-231,1.57,5,.04],
@@ -962,7 +964,7 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     const walking = [
-      '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
+      '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
     ]

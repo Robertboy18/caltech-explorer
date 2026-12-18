@@ -1,6 +1,6 @@
 import { avery } from './avery'
 import { sharedEntry } from './sharedEntry'
-import { houses } from './southHouses'
+import { houses } from './housePortals'
 import * as T from 'three'
 import { facade } from './campus'
 const { PI } = Math
@@ -33,9 +33,13 @@ export function residences(b, ground, sign) {
     }
     if (i === 0 || i === 3) {
       const house = houses[i === 0 ? '057' : '059']
-      for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
-        sign(house.center, house.face - .45, 5.25 - j * .27, 1.01,
-          label, PI, '#dac9ac', '#7a644c', .27)
+      const fleming = i === 0
+      const z = house.face - (fleming ? .331 : .19)
+      const base = ground(house.center, house.face) - ground(house.center,z)
+      const lines = fleming ? ['FLEMING', 'HOUSE', '1931'] : ['RICKETTS HOUSE']
+      for (const [j, label] of lines.entries())
+        sign(house.center,z,base+(fleming ? 5.16-j*.254 : 4.573),
+          fleming ? .668 : 1.692, label, PI, null, '#8e795c', fleming ? .211 : .235)
       continue
     }
     const y = ground(x, z),

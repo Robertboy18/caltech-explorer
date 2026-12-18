@@ -254,6 +254,54 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-bark;
      }
    }
+   // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
+   // instead has square tiles. Both end at pale stone thresholds.
+   if (x>168.35 && x<265.6 && z>104. && z<108.45 && (x<203.53 || x>=230.83)) {
+     bool fleming=x<203.53||x>256.18;
+     bool door=x>=194.74 && x<239.37;
+     bool tile=door?z>(fleming?104.05:104.25):z>105.35;
+     if(tile){
+       vec2 grid=vec2(x-199.14,z-104.53)/vec2(.302,fleming?.302:.134);
+       grid.x+=fleming?0.:.5*mod(floor(grid.y),2.);
+       vec4 fired=texture2D(grain,(floor(grid)+.5)/512.);
+       float joints=grout(grid+vec2(patches.g-.36,patches.r-.5)*.022,.014);
+       base=mix(vec3(.208,.067,.045),vec3(.33,.132,.092),fired.b)*(.94+.25*(weather+patches.a-.5));
+       base=mix(base,vec3(.589,.492,.371),.84*joints*sharp);
+       bool edge=(x>194.74 && x<195.31)||(x>202.93 && x<203.53)||(x>230.83&&x<231.29)||
+          (x>238.91&&x<239.37)||(x>256.18&&x<256.74)||(door&&z<(fleming?104.53:104.67));
+       if(edge)base=vec3(.535,.46,.35)*(1.+.21*weather);
+       float border=min(abs(z-108.4),abs(z-105.43));
+       float spill=door?exp(-.566*pow(abs(x-(fleming?199.14:235.1)),2.)-.122*(z-104.)*(z-104.)):0.;
+       base*=(1.08-.27*exp(-6.*border))*(1.+.78*spill*(1.-night));
+       pavement=0.;
+       lawnMask=0.;
+     }
+   }
+   // The brick apron extends from the column line to the east lawn
+   // and turns toward the path past the end of Ricketts.
+   if((x>=265.67 && x<269.53 && z>96.17 && z<134.98)||
+      (x>=272.42 && x<297.05 && z>=134.99 && z<138.31)){
+     vec2 block=(z<135.?campus.yx:campus)/vec2(.216,.108);
+     block.x+=.5*mod(floor(block.y),2.);
+     float red=texture2D(grain,(floor(block)+.5)/512.).b;
+     base=mix(vec3(.349,.151,.091),vec3(.455,.208,.141),red);
+     base*=1.-.43*grout(block,.032)*sharp;
+     pavement=0.;
+     lawnMask=0.;
+   }
+   if(x>261.98 && x<272.445 && z>=108.45 && z<137.83 && (x<265.67 || z>=134.98)){
+     bool corner=z<117.86;
+     vec2 grid=(campus-vec2(261.98,108.42))/(corner?vec2(.301):vec2(.109,.218));
+     float offset=corner?0.:.5*mod(floor(grid.x),2.);
+     grid.y+=offset;
+     float red=texture2D(grain,(floor(grid)+.5)/512.).b;
+     vec3 fired=mix(vec3(.216,.081,.053),vec3(.391,.151,.096),red);
+     base=mix(fired,vec3(.59,.42,.33),grout(grid,.014)*sharp*(corner?.81:.32));
+     if(abs(z-117.57)<.286 || abs(x-265.457)<.251&&z<135.44 ||
+        abs(z-135.19)<.235&&x>265.47)base=vec3(.58,.5,.395);
+     pavement=0.;
+     lawnMask=0.;
+   }
    // The transverse walk changes to large flagstones between the two
    // house vestibules. Keep the joints in world space across terrain cells.
    if(x>=203.53 && x<230.83 && z>104.96 && z<111.18){

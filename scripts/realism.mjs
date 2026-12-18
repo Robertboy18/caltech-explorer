@@ -779,7 +779,19 @@ async function oliveRides() {
       const x = 204.44 + 3.106 * (i + 0.5)
       path(x, 103, x, 114.5)
     }
-    for (const id of [488, 490, 491]) {
+    for (const z of [106.16, 107.62]) path(262.4, z, 267.64, z)
+    path(263.921, 109.28, 263.921, 118.35)
+    path(264.544, 119.28, 264.544, 136.64)
+    path(264.544, 136.6, 275, 136.6)
+    for (const [x, z] of [
+      [263.12, 119.857],
+      [263.22, 130.915],
+      [265.49, 135.28],
+      [265.4, 106.89],
+    ]) {
+      if (!blocked(x, z, false)) throw Error('Missing rack or post at ' + [x, z])
+    }
+    for (const id of [488, 490, 491, 492, 590, 774]) {
       const [points] = qa.data.paths[id]
       points.slice(1).forEach((p, i) => path(...points[i], ...p))
     }
@@ -825,6 +837,46 @@ async function oliveRides() {
     if (name === 'across' ? p.z < 112 : p.x < 241)
       throw Error('Could not ride ' + name + ' ' + JSON.stringify(p))
   }
+  const wantsEntry = async () =>
+    page.locator('#interact').evaluate((b) => (b.hidden ? '' : b.textContent))
+  for (const [name, x, z] of [
+    ['Fleming', 199.14, 107],
+    ['Ricketts', 235.1, 107],
+    ['Ricketts', 267.63, 136.6],
+  ]) {
+    await outdoor(x, z, Math.PI, 0)
+    await page.evaluate(() => qa.setMode(0))
+    await settle()
+    if (!(await wantsEntry()).includes(name)) throw Error('Missing entry at ' + [x, z])
+    await page.keyboard.press('e')
+    await settle()
+    if (!(await page.locator('#exitGym').textContent()).includes(name))
+      throw Error('Wrong room at ' + [x, z])
+    await page.keyboard.press('Escape')
+    await settle()
+    const [a, b, inside] = await page.evaluate(() => [qa.p.x, qa.p.z, qa.rooms.inside])
+    if (inside || Math.hypot(a - x, b - z) > 0.02) throw Error('Exit moved at ' + [x, z])
+  }
+  await go('ricketts-east')
+  if ((await wantsEntry()).includes('Ricketts')) throw Error('Entry prompt in the open gallery')
+  await hold('w', 80)
+  const turn = await record('turn-east')
+  if (Math.abs(turn.x - 263.9) > 0.14) throw Error('Could not reach eastern twin arches')
+  await hold('ArrowRight', 52)
+  await hold('w', 149)
+  if ((await record('south-door')).z < 118.43) throw Error('Could not reach the bike racks')
+  if ((await wantsEntry()).includes('Ricketts')) throw Error('Entry prompt by the bicycle hoops')
+  await outdoor(264.544, 119.28, Math.PI, 0.027)
+  await page.evaluate(() => qa.setMode(2))
+  await hold('w', 61)
+  await record('bike-racks')
+  await hold('w', 34)
+  const junction = await record('bike-turn')
+  if (junction.z < 136.25 || junction.z > 136.99) throw Error('Missed gallery corner')
+  await hold('ArrowLeft', 52)
+  await hold('w', 58)
+  const end = await record('leave-arcade')
+  if (end.x < 273.2) throw Error('Blocked exiting to east walk ' + JSON.stringify(end))
   return { routes, log }
 }
 
@@ -868,6 +920,24 @@ async function oliveGallery() {
   await view('ricketts-recess', 229.31, 107.73, 1.53, 0.091, 70)
   await view('ricketts-door', 232.9, 106.71, 2.31, 0.127, 73)
   await view('tile', 235.2, 106.9, E, 0.079, 69)
+  await view('fleming-close', 197.88, 99.71, 2.891, 0.378, 50)
+  await view('ricketts-close', 237.41, 99.47, -3.019, 0.404, 48)
+  await view('fleming-dais', 199.33, 104.73, -3.081, -0.037, 79, 1.52)
+  await view('corbel', 201.43, 107, 1.52, 0.489, 64)
+  await view('ricketts-vault', 231.87, 106.96, 1.543, 0.07, 70, 1.585)
+  await view('ricketts-panel', 234.75, 105.18, 2.99, 0.217, 71, 1.637)
+  await view('ricketts-gate', 237.29, 107.155, 1.562, 0.007, 69, 1.561)
+  await view('ricketts-ceiling', 232.73, 107.26, 1.571, 1.01, 71)
+  await view('rafters', 240.64, 107.15, 1.56, 0.106, 65)
+  await view('gallery-end', 251.57, 107.1, 1.571, 0.007, 69)
+  await view('turn', 258.92, 107.12, 1.558, 0.077, 72)
+  await view('east-exit', 262.26, 107, 1.556, 0.027, 75)
+  await view('east-south', 263.46, 109.31, 3.152, 0.039, 67)
+  await view('east-arcade', 264.08, 117.93, 3.169, 0.051, 78)
+  await view('east-rack', 267.24, 121.88, -2.811, 0.034, 72)
+  await view('east-return', 266.85, 126.12, -2.85, 0.057, 69)
+  await view('east-quad', 281.37, 117.84, -1.516, 0.082, 68)
+  await view('east-corner', 271.86, 98.57, -2.525, 0.17, 68)
   await view('gallery-east', 243.51, 106.7, E, 0.034, 73)
   await view('gallery-west', 189.75, 106.75, W, 0.077, 73)
   await view('ricketts-entry', 237.64, 97.51, -2.866, 0.197, 64)
@@ -879,6 +949,8 @@ async function oliveGallery() {
   await view('firestone', 177.1, 94.13, W, 0.042, 73)
   await page.evaluate((t) => qa.fixed(t), night)
   await view('night', 207.22, 108, E, 0.054, 65)
+  await view('warm-tile', 232.63, 107.19, E, 0.164, 72)
+  await view('west-lantern', 199.64, 98.44, 3.2, 0.245, 64)
   await view('lamp', 199.13, 102.41, S, 0.206, 68)
   await view('lanterns', 233.6, 95.41, -2.38, 0.123, 72)
   await writeFile(dir + '/olive.json', JSON.stringify(anchors, null, 2))

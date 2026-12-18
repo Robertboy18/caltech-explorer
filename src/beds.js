@@ -179,6 +179,12 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     // sprigs inside it without changing placement on subsequent beds.
     if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
+    // Facilities classifies the entire east lawn as one planting bed.
+    // Keep its samples in sequence to preserve the other beds' rotations.
+    if (x>=269.5 && x<297.1 && z>99.62 && z<135) {
+      list.push(null)
+      return
+    }
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
@@ -254,22 +260,24 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
     const instance = new T.InstancedMesh(geo, mat, tile.length)
-    for (let i = 0; i < tile.length; i++) {
-      const [x, y, z, h] = tile[i]
+    let count=0
+    for (const sample of tile) {
       obj.rotation.y = rand() * 6.28
+      const color = new T.Color(
+        0.83 + rand() * 0.36,
+        0.82 + rand() * 0.31,
+        0.71 + rand() * 0.69,
+      )
+      if (!sample) continue
+      const [x, y, z, h] = sample
       obj.position.set(x, y, z)
       obj.scale.set(h * 1.15, h * 1.22, h * 1.15)
       obj.updateMatrix()
-      instance.setMatrixAt(i, obj.matrix)
-      instance.setColorAt(
-        i,
-        new T.Color(
-          0.83 + rand() * 0.36,
-          0.82 + rand() * 0.31,
-          0.71 + rand() * 0.69,
-        ),
-      )
+      instance.setMatrixAt(count, obj.matrix)
+      instance.setColorAt(count++,color)
     }
+    instance.count=count
+    if(!count)continue
     instance.receiveShadow = true
     scene.add(clipped(instance, 66, 29))
   }

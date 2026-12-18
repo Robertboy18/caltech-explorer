@@ -27,6 +27,24 @@ test('all modeled footprints and numbered stops have a room', () => {
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
 })
+test('the South House walks offer entry at doors, away from the racks and columns', () => {
+  const entry = (x, z) => nearby(rooms, { x, z })?.code
+  for (const [x, z] of [
+    [257.23, 107.19],
+    [264.03, 119.61],
+    [264.5, 136.6],
+    [243, 107.2],
+    [186, 107.2],
+    [230.2, 107],
+    [204.5, 107],
+    [216.3, 108],
+  ])
+    expect(entry(x, z), String([x, z])).toBeUndefined()
+  expect(entry(199.14, 107)).toBe('057')
+  expect(entry(235.1, 107)).toBe('059')
+  expect(entry(267.63, 136.6)).toBe('059')
+})
+
 test('nearby detects exterior faces and courtyard walls', () => {
   const room = {
     bounds: [0, 0, 30, 30],
