@@ -123,8 +123,10 @@ export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
-    // The line along the pond is pavement. The basement flight is in lilyEntry.
-    if (Math.hypot(line[0][0]+36.74,line[0][1]+31.97)<.1) continue
+    // The two west pond stairs share a lower landing. lilyEntry
+    // follows the Facilities polygons across both raw and aligned paths.
+    if (line[0][0] === -36.74 && line[0][1] === -31.97 ||
+        line.at(-1)[0] === -73.01 && line.at(-1)[1] === -31.67) continue
     // Both Bechtel dining approaches follow the paved slope.
     if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1 ||
         Math.hypot(line[0][0]-82.55,line[0][1]+269.64)<.1) continue

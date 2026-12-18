@@ -210,16 +210,21 @@ test('the Fleming corner exits north and west without opening the residential wi
   expect(blocked(170,105)).toBe(true)
 })
 
-test('the BBB stair descends to a sheltered landing and leaves the pond walk open', () => {
+test('both BBB stairs reach the sheltered landing and keep the pond crossing open', () => {
   const blocked = (x,z) => !!obstruction(at, wet, walk, x, z, undefined, false)
-  for (let x = -56; x < -46; x += .1) {
-    expect(blocked(x,-34.25)).toBe(false)
-    expect(blocked(x,-31.55)).toBe(false)
-    expect(Math.abs(walk(x,-34.25)-walk(x+.1,-34.25))).toBeLessThan(.22)
+  for (let x = -67; x < -44; x += .1) {
+    for (const z of [-31.55,-31.18,-30.95]) {
+      expect(blocked(x,z), [x,z].join()).toBe(false)
+      expect(Math.abs(walk(x,z)-walk(x+.1,z))).toBeLessThan(.2)
+    }
   }
-  expect(walk(-48,-34.25)-walk(-56,-34.25)).toBeCloseTo(3.24)
-  expect(blocked(-55,-32.6)).toBe(true)
-  expect(blocked(-55.88,-35)).toBe(false)
+  for (let x = -63.6; x < -47.8; x += .1) expect(blocked(x,-34.25)).toBe(false)
+  expect(walk(-67,-31.2)-walk(-56,-31.2)).toBeCloseTo(3.77)
+  expect(walk(-45,-31.2)-walk(-56,-31.2)).toBeCloseTo(3.46)
+  for (let z = -31.2; z > -35.1; z -= .1) expect(blocked(-55.88,z)).toBe(false)
+  for (const x of [-63,-49]) expect(blocked(x,-32.14)).toBe(true)
+  expect(blocked(-55.88,-35.56)).toBe(true)
+  expect(blocked(-55.88,-30.33)).toBe(true)
 })
 
 test('both Annenberg exterior stairs climb straight through the second landing', () => {

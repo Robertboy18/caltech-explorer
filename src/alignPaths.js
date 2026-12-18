@@ -7,6 +7,11 @@ function shift(x, z, u, v) {
   offsets.set(x + ',' + z, [u, v])
 }
 
+// Keep the descent to 076 between the handrails on the pond wall
+// and the low court. Both landings share their endpoints with the steps.
+shift(-47.78,-31.94,-51.54,-31.19)
+shift(-64.18,-31.88,-60.33,-31.19)
+
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
 shift(-218.86,-206.66,-218.86,-205.32)
@@ -138,6 +143,10 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    if (line[0][0] === -36.74 && line[0][1] === -31.97)
+      points.splice(1,0,[-44.03,-31.19])
+    if (line[0][0] === -64.18 && line[0][1] === -31.88)
+      points.splice(1,0,[-67.1,-31.19])
     // Two lanes on Wilson descend to the closed gate. Leave room for a
     // bike's front wheel when used as an internal path endpoint.
     if (line[0][0] === -245.62 && line[0][1] === 349.72) {

@@ -9,7 +9,7 @@ import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
 import { labGrade } from './jorgensenEntry'
-import { entryGrade } from './lilyEntry'
+import { entryGrade, pondGrid } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
@@ -334,8 +334,8 @@ export function groundMesh(ground) {
   xs.push(359,359.65,365,367,376)
   zs.push(187.75)
   xs.push(-142.6,-140.6)
-  zs.push(-320.1,-35.85,-35.75,-32.6,-32.5,401.9,405.1)
-  xs.push(-58.1)
+  zs.push(-320.1,401.9,405.1)
+  pondGrid(xs,zs)
   for(const x of [-102.1,-102,-64]) if(!xs.includes(x)) xs.push(x)
   for(const z of [396.9,397,401.55,401.65]) if(!zs.includes(z)) zs.push(z)
   xs.push(142.64,142.74,144.24,144.34,150)

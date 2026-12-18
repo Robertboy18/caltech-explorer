@@ -1,3 +1,4 @@
+import { planterLevel, raisedCorner } from './pondWalk'
 import { oliveTrees, planterTree } from './campusTrees'
 import { courtStairs } from './hallSteps'
 import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
@@ -113,7 +114,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   geo.computeVertexNormals()
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
-  function add(x, z, h, designed=false) {
+  function add(x, z, h, designed=false, soil) {
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
     if(x>-238.3 && x<-233.3 && z>-115.3 && z<-104.5)return
@@ -174,7 +175,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     // Keeping the count also preserves later plants' random rotations.
     if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
-    list.push([x, ground(x, z), z, h])
+    list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
     ctx.fillStyle = '#2a260f4a'
@@ -205,6 +206,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       continue
     const [l, t, r, d] = bounds(ring)
     const step = k === 'Planting beds' ? 1.38 : 0.95
+    const soil = k === 'Raised planters' ? planterLevel(ring) : undefined
     for (let i = l + 0.27; i < r; i += step)
       for (let j = t + 0.28; j < d; j += step) {
         const x = i + rand() * 0.75,
@@ -222,7 +224,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
           continue
         }
         if (G - R < 10 || B > G - 11) continue
-        add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0))
+        add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0),false,soil)
       }
   }
   for (const [x, z, w, d, n] of [
@@ -277,6 +279,11 @@ export function borders(b, ground, data) {
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    const soil = raised && planterLevel(ring)
+    if (soil) {
+      raisedCorner(b, ring, soil)
+      continue
+    }
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]

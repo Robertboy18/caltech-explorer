@@ -181,6 +181,37 @@ export function hallCanopy(b, o) {
   if (o.code === '077') solar(b)
 }
 
+// South end of the Behavioral Biology building. The lecture directions
+// show four tall lights in a single projecting opening. The angled side
+// panels and recessed returns read as solid concrete in that photograph.
+function biologyWindow(b, len, face, box) {
+  const center = len / 2,
+    module = 1.244,
+    w = 4 * module
+  box(center, 7.125, w + 0.36, 13.91, 0.216, 0.465, concrete)
+  face(center - w / 2, 0.211, w, 13.65, 0.459, dark)
+  for (let i = -2; i < 2; i++) {
+    const start = center + i * module
+    for (const [base, h] of [
+      [0.247, 2.026],
+      [2.411, 3.267],
+      [5.816, 3.223],
+      [9.179, 3.287],
+      [12.614, 1.157],
+    ]) {
+      face(start + 0.06, base, module - 0.12, h, 0.479, '#384447')
+      box(start + module / 2, base + h * 0.59, module - 0.086, 0.045, 0.495, 0.051, iron)
+    }
+  }
+  for (let i = -2; i <= 2; i++) {
+    box(center + i * module, 7.049, 0.125, 13.607, 0.521, 0.152, iron)
+    box(center + i * module, 7.049, 0.078, 13.607, 0.619, 0.071, edge)
+  }
+  for (const y of [2.343, 5.746, 9.11, 12.543])
+    box(center, y, w + 0.07, 0.092, 0.489, 0.068, '#514942')
+  b.steps.solids.box(-55.925, -35.659, w + 0.39, 0.69, 0, 0.118, 14.094)
+}
+
 // Each repeated concrete fold consists of two slanted faces. The short
 // facet between folds is a tall slot of dark-framed glazing.
 function wall(b, o, [x, z], [X, Z], low = false, entrance = false) {
@@ -230,6 +261,14 @@ function wall(b, o, [x, z], [X, Z], low = false, entrance = false) {
         distance = bay * (q - Math.floor(q) - 0.5)
       return 0.015 + 0.92 / (1 + 0.18 * distance ** 2 + 0.166 * (y - 13.13) ** 2)
     })
+  }
+  if (west && z > -39.5 && Z > -39.5) {
+    if (z > -36 && Z > -36) biologyWindow(b, len, face, box)
+    else {
+      for (const y of [2.46, 5.94, 9.58, 13.12])
+        face(0,y,len,.029,.007,'#a08f7f')
+    }
+    return
   }
   if (entrance) {
     biologyDoors(len, slot, face, box)

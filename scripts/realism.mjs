@@ -378,6 +378,192 @@ async function mallRides() {
   return log
 }
 
+async function pondRides() {
+  const log = []
+  for (const [x, z] of [
+    [-4, -40],
+    [-41, -39],
+    [2.8, -34.34],
+    [14.2, -34.34],
+  ]) {
+    for (const mode of [0, 2]) {
+      const outcome = await page.evaluate(
+        ({ x, z, mode }) => {
+          qa.setMode(1)
+          Object.assign(qa.p, { x, z, yaw: 0, alt: 6, pitch: 0 })
+          qa.setMode(mode)
+          const { p, obstruction, buildingAt, wet, ground } = qa
+          return {
+            x,
+            z,
+            mode,
+            landed: [p.x, p.z],
+            blocked: !!obstruction(buildingAt, wet, ground, p.x, p.z, undefined, mode === 2),
+          }
+        },
+        { x, z, mode },
+      )
+      log.push(outcome)
+    }
+  }
+  await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
+  if (log.some(({ x, z, landed: [u, v], blocked }) => blocked || Math.hypot(x - u, z - v) < 0.25))
+    throw Error('Landed in a pond planter or vestibule pier')
+  for (const [side, x] of [
+    ['east', -9.82],
+    ['west', -36.74],
+  ]) {
+    await page.evaluate((x) => {
+      qa.setMode(1)
+      Object.assign(qa.p, { x, z: -52.6, yaw: Math.PI, orbit: 0 })
+      qa.setMode(2)
+    }, x)
+    for (let i = 0; i < 4; i++) {
+      await hold('w', 51)
+      const position = await page.evaluate(() => ({
+        x: qa.p.x,
+        z: qa.p.z,
+        y: qa.ground(qa.p.x, qa.p.z),
+      }))
+      log.push({ side, ...position })
+      if (process.env.TIMING_ONLY !== '1') await shot('ramo-bike-' + side + '-' + i)
+    }
+    await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
+    if (log.at(-1).z < -17.66) throw Error('Bike could not cross the ' + side + ' pond walk')
+  }
+  for (const [side, start, direction] of [
+    ['from-east', -43.29, -1],
+    ['from-west', -68.61, 1],
+  ]) {
+    await page.evaluate(
+      ({ start, direction }) => {
+        qa.setMode(1)
+        Object.assign(qa.p, {
+          x: start,
+          z: -31.207,
+          yaw: (direction * Math.PI) / 2,
+          orbit: 0,
+          pitch: -0.151,
+        })
+        qa.setMode(2)
+      },
+      { start, direction },
+    )
+    for (let k = 0; k < 4; k++) {
+      await hold('w', 34)
+      const step = await page.evaluate(() => ({
+        x: qa.p.x,
+        z: qa.p.z,
+        y: qa.ground(qa.p.x, qa.p.z),
+        eye: qa.cam.position.toArray(),
+      }))
+      log.push({ side, ...step })
+      await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
+      if (process.env.TIMING_ONLY !== '1') await shot('ramo-bike-' + side + '-' + k)
+      if (k === 1 && Math.abs(step.y + 2.67) > 0.02) throw Error('Missed the low landing ' + side)
+    }
+    if ((log.at(-1).x - start) * direction < 24)
+      throw Error('Could not ride up the opposite BBB stair ' + side)
+  }
+  await go('biology-steps')
+  const start = await page.evaluate(() => [qa.p.x, qa.p.z])
+  if (Math.abs(start[0] + 43.51) > 0.02 || Math.abs(start[1] + 31.207) > 0.02)
+    throw Error('Missing step view')
+  for (const [name, frames] of [
+    ['head', 36],
+    ['descent', 60],
+    ['foot', 53],
+    ['ascent', 93],
+    ['return', 65],
+  ]) {
+    await hold('w', frames)
+    const walk = await page.evaluate(() => ({
+      x: qa.p.x,
+      z: qa.p.z,
+      height: qa.ground(qa.p.x, qa.p.z),
+      eye: qa.cam.position.y,
+    }))
+    log.push({ walk: name, ...walk })
+    if (process.env.TIMING_ONLY !== '1') await shot('ramo-walk-' + name)
+  }
+  await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
+  if (log.at(-1).x > -68 || Math.abs(log.at(-3).height + 2.67) > 0.011)
+    throw Error('Could not walk through the lower entry and back to grade')
+  await page.evaluate(() => {
+    qa.photoMode(true)
+    Object.assign(qa.p, { yaw: Math.PI / 2, pitch: -0.229 })
+  })
+  for (const [name, n] of [
+    ['top', 26],
+    ['treads', 51],
+    ['lower', 79],
+    ['landing', 67],
+    ['rise', 49],
+    ['street', 40],
+  ]) {
+    await hold('w', n)
+    const point = await page.evaluate(() => ({
+      x: qa.p.x,
+      z: qa.p.z,
+      height: qa.ground(qa.p.x, qa.p.z),
+      eye: qa.cam.position.y,
+    }))
+    log.push({ firstPerson: name, ...point })
+    if (process.env.TIMING_ONLY !== '1') await shot('ramo-eye-' + name)
+    if (Math.abs(point.eye - point.height - 1.77) > 0.1)
+      throw Error('Eye left the walking surface at ' + name)
+  }
+  await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
+  if (log.at(-1).x < -44) throw Error('First person stuck on the way up')
+  await page.evaluate(() => qa.photoMode(false))
+  return log
+}
+
+async function ramoGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  async function view(name, x, z, yaw, pitch, alt = 1.67, fov = 62) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('ramo-' + name)
+  }
+  await view('front', 8.48, -18.066, 0.01, 0.191, 1.731, 53)
+  await view('door', 8.51, -31.207, 0, 0.126, 1.586, 72)
+  await view('east', 14.487, -31.462, -0.845, 0.056, 1.62, 51)
+  await view('west', -1.997, -31.87, 1.177, 0.143, 1.67, 51)
+  await view('sculpture', 18.63, -31.83, -0.315, 0.027, 1.58, 53)
+  await view('pool', 26.982, -26.816, -1.431, 0.022, 0.688, 48)
+  await view('pond', -4.405, -25.207, 1.246, 0.056, 0.5, 47)
+  await view('south', -9.814, -53.64, 3.134, -0.027)
+  await view('wall', -9.787, -42.385, 2.943, -0.048)
+  await view('olive', -9.729, -32.68, 3.127, 0.028)
+  await view('bend', -9.134, -45.765, 3.105, -0.021, 1.64, 71)
+  await view('shade', -9.796, -36.98, 3.118, -0.021, 1.635, 71)
+  await view('trees', -9.638, -27.216, 3.133, -0.056, 1.637, 71)
+  await view('fork', -9.817, -19.939, 3.122, -0.083, 1.63, 71)
+  await view('juncture', -9.833, -11.077, 3.09, -0.042, 1.63, 71)
+  await view('pads', 1.494, -30.619, 0.621 + Math.PI, -0.382, 1.253, 58)
+  await view('hill', -9.687, -29.023, 0.138, 0.111)
+  await view('cross', -18.72, -32.441, 1.611, 0.133)
+  // Offset the camera south to center the ponds at the flight pitch limit.
+  await view('pair', -21.409, -26.764 + 65 / Math.tan(1.46), 0, -1.46, 65, 55)
+  await view('westwall', -35.902, -42.23, 3.235, -0.075)
+  await view('biology', -44.22, -28.714, -1.064, 0.077)
+  await view('stair-east', -43.51, -31.184, -1.493, -0.318, 1.63, 61)
+  await view('stair-west', -67.29, -31.188, 1.494, -0.34, 1.63, 63)
+  await view('bbb-facade', -51.445, -18.07, -0.202, 0.277, 1.53, 52)
+  await view('bbb-plan', -55.71, -27.036, 0, -1.173, 19.46, 53)
+  await view('bbb-turn', -55.961, -31.228, 0, 0.162, 1.61, 69)
+  await view('bbb-return', -55.866, -34.418, 3.141, 0.115, 1.609, 77)
+  await view('bbb-basin', -51.243, -33.9, -1.236, 0.095, 1.603)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('glass', 8.49, -19.11, 0, 0.176, 1.637, 54)
+  await view('night', -11.119, -27.05, 1.017, 0.124, 1.644, 57)
+}
+
 async function mallGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none !important}' })
@@ -1280,6 +1466,7 @@ try {
   }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
+  if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
   if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
@@ -1304,7 +1491,8 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'hall') await hallGallery()
+    if (process.env.SCENES === 'ramo') await ramoGallery()
+    else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()

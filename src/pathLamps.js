@@ -18,7 +18,7 @@ export const pathLamps = [
 
   // South end of Beckman Mall and walks to Parsons-Gates
   [-105,-12.5], [-76,-11], [-49,-6], [-17,-3], [10,-10.7],
-  [-38.7,-21], [-10.9,-19], [-69.9,8], [-64.1,36],
+  [-69.9,8], [-64.1,36],
   [-40,12], [-39.2,39], [-23.6,29], ...row(57.3, [-83,-54,-15,10]),
 
   // Reflecting pool and east of Turtle Pond
@@ -28,7 +28,7 @@ export const pathLamps = [
 
   // West and north approaches to Braun, and the lily ponds
   [-208,4.1], [-215,-17], [-169,-55], [-176,-77],
-  [-60,-31], [10,-30.1], [37,-21.3],
+  [37,-21.3],
 
   // Engineering walk past Keck and Powell-Booth to Jorgensen
   [67.3,-55], [71,-80], [71,-101], [82,-26.5],

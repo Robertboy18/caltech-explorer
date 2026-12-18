@@ -228,6 +228,32 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-endFade;
      }
    }
+   // The southbound camera crosses a broad concrete apron, then
+   // aggregate paving beneath the olive grove. Keep its joints flush.
+   if(z> -34. && z< -7.6 && x> -37. && x< 5.) {
+     float t=smoothstep(-29.48,-29.41,z)*(1.-smoothstep(-10.5,-9.8,z));
+     float lane=(1.-smoothstep(-7.9,-7.83,x)) * smoothstep(-15.,-11.64,x);
+     float verge=smoothstep(-7.90,-7.83,x)*(1.-smoothstep(-22.3,-22.12,z));
+     if(x< -6.39) {
+       float grass=t*verge*pavement;
+       base=mix(base,vec3(.241,.293,.105),grass);
+       lawnMask=max(lawnMask,grass);
+       pavement*=1.-grass;
+     }
+     float aggregateWalk=t*lane*pavement*(1.-lawnMask);
+     base=mix(base,vec3(.213,.176,.155)*(1.+weather*.16),aggregateWalk);
+     seam*=1.-.95*aggregateWalk;
+     score*=1.-aggregateWalk;
+     float dust=smoothstep(.81,.95,flecks.g)*smoothstep(.41,.66,patches.a);
+     base+=vec3(.21,.163,.031)*dust*aggregateWalk*sharp;
+     vec2 tree=campus-vec2(-14.53,-27.41);
+     float bark=1.-smoothstep(2.22,2.81,length(tree*vec2(.96,1.1))+.43*weather+.41*(patches.g-.5));
+     if(bark>0.) {
+       base=mix(base,vec3(.21,.117,.069)*(.86+.88*(flecks.g-.5)),bark);
+       lawnMask*=1.-bark;
+       pavement*=1.-bark;
+     }
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);

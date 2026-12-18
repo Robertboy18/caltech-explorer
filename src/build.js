@@ -1,3 +1,4 @@
+import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { mallHall } from './mallHalls'
 import { cylinderLOD, packBatch } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
@@ -974,6 +975,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     trees.push(tree)
     disk(x,z,1.22,'#45362765')
   }
+  oliveMulch(ctx)
+  for (const [x,z,type,h,spread] of pondGrove) {
+    trees.push([x,z,type,h,0,0,type===3,spread])
+    const ao = ctx.createRadialGradient(x,z,.27,x,z,h*.43)
+    ao.addColorStop(0,'#2b2119ab')
+    ao.addColorStop(.36,'#312c2140')
+    ao.addColorStop(1,'#312c2100')
+    disk(x,z,h*.43,ao)
+  }
   for(const [x,z] of terraceTables){
     const ao=ctx.createRadialGradient(x,z,.29,x,z,1.58)
     ao.addColorStop(0,'#38271964')
@@ -999,33 +1009,35 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     let b = new Batch()
     const foliage = tree(b, fan ? 1 : k, rnd, fan)
     const standard = b.mesh().geometry
+    let forks
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
     for (const { list, forked } of treeBatches(trees, matches)) {
-      let geometry = standard, canopy = foliage
-      if (forked) {
+      if (forked && !forks) {
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
-        canopy = tree(batch, k, rnd, false, true)
-        geometry = batch.mesh().geometry
+        const canopy = tree(batch, k, rnd, false, true)
+        forks = { geometry: batch.mesh().geometry, canopy }
         seed = keep
       }
+      const { geometry, canopy } = forked ? forks : { geometry: standard, canopy: foliage }
       const inst = new T.InstancedMesh(geometry, trunk, list.length)
-      list.forEach(([x, z, h, lean = 0, pitch = 0], i) => {
+      list.forEach(([x, z, h, lean = 0, pitch = 0, spread], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
         const court = k === 3 && x > 130 && x < 193 && z > -15 && z < 20 &&
           browneTrees.some(([u,v])=>x===u && z===v)
         const terrace = k === 3 && x > 135 && x < 148 && z > 24 && z < 51 &&
           patioTrees.some(([u,v])=>x===u && z===v)
         const keep=seed
-        obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
-          terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45)
+        if (spread) seed = Math.floor(Math.abs(x * 313323 + z * 65317)) + 1
+        obj.position.set(x, (forked ? mallTreeHeight(x,z,ground) : ground(x,z)) - 0.12, z)
+        const radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
+          terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
         if (forked) leaningTrunk(steps.contacts, obj, mallStems)
-        else if (lean || pitch) leaningTrunk(steps.contacts, obj)
+        else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
@@ -1035,7 +1047,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
         )
         inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
         if (forked) inst.setColorAt(i,species.lerp(col.setRGB(1.24,1.18,1.12),.46))
-        if (court || terrace) seed=keep
+        if (forked && spread) inst.setColorAt(i, species.multiplyScalar(1.19))
+        if (court || terrace || spread) seed=keep
       })
       inst.castShadow = inst.receiveShadow = true
       scene.add(clipped(inst, 515, 314))
@@ -1128,6 +1141,7 @@ export function build(scene, data, terrain, points, wet) {
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)
+  walkPlanting(decor,ground)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)

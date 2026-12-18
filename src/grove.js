@@ -279,13 +279,13 @@ const trunkSegments = [
 // Split a tile only when its trunk geometry changes.
 export function treeBatches(trees, matches) {
   const tiles = new Map()
-  for (const [x, z, type, h, lean, pitch, forked = false] of trees) {
+  for (const [x, z, type, h, lean, pitch, forked = false, spread] of trees) {
     if (!matches(x, z, type)) continue
     const key = Math.floor(x / 160) + ',' + Math.floor(z / 160)
     if (!tiles.has(key)) tiles.set(key, [])
     const tile = tiles.get(key)
     if (tile.at(-1)?.forked !== forked) tile.push({ forked, list: [] })
-    tile.at(-1).list.push([x, z, h, lean, pitch])
+    tile.at(-1).list.push([x, z, h, lean, pitch, spread])
   }
   return Array.from(tiles.values()).flat()
 }
@@ -339,6 +339,16 @@ export function tree(b, kind, random, fan = false, forked = false) {
     g.dispose()
   }
   if (forked) {
+    // Visible flares where the roots break through the soil. Keep them
+    // below the ankle and share them across all the forked olives.
+    for (let i = 0; i < 7; i++) {
+      const t = i * 2.4, length = .076 + .016 * sin(8.41 * i)
+      stem(
+        [sin(t) * length, .007, cos(t) * length],
+        [sin(t) * .02, .052 + .013 * cos(i), cos(t) * .02],
+        .008, .016, i % 2 ? '#665747' : '#7b6b56', 5,
+      )
+    }
     // Connect horizontal rings at the exact collision cross sections.
     // Independent open cylinders leave dark cracks at each change in angle.
     for (const [a, z, r, R] of mallStems) {
@@ -433,9 +443,14 @@ export function bark(s) {
  #include <color_fragment>
  vec3 p=barkPoint;
  float n=fract(52.982*fract(dot(floor(vec2(p.x+p.z*.74,p.y*.35)*1700.),vec2(.06711,.005837))));
+ // Fade the fine pattern below a screen pixel, especially in flight.
+ float footprint=length(fwidth(p));
+ float grain=1.-smoothstep(.00038,.0016,footprint);
  float split=sin(2881.*(p.x+p.z*.64)+sin(p.y*154.)*.61);
+ float rind=sin(488.*(p.x-p.z*.87)+sin(p.y*93.)*1.9+sin(291.*p.z));
  float ring=sin(p.y*618.+cos(p.x*106.)*.74);
- diffuseColor.rgb *= (.86+.21*n+.083*split+.059*ring)*(.64+.36*smoothstep(0.,.12,p.y));
+ float grooves=(.112*rind+.052*ring)*(1.-smoothstep(.002,.009,footprint));
+ diffuseColor.rgb *= (.965+grain*(.29*(n-.5)+.145*split)+grooves)*(.61+.39*smoothstep(0.,.12,p.y));
  `,
     )
 }

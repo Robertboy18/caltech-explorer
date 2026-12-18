@@ -28,7 +28,7 @@ import { courtObstruction } from './houseCourts'
 import { labBarrier } from './jorgensenEntry'
 import { porticoPost } from './southHouses'
 import { stairBarrier } from './annenberg'
-import { entryBarrier } from './lilyEntry'
+import { alongPondWall } from './lilyEntry'
 import { garageWall } from './p3'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
@@ -93,9 +93,10 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     trunkBarrier(x,z,height,bike ? .55 : .23) ||
     engineeringBarrier(x,z,height,bike ? .55 : .23) ||
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
-    (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||
     (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
-    (y === undefined && wet(x, z, wheel ? radius : bike ? 1.02 : 0.23)) ||
+    // The lower stairs beside the lily pond have a continuous raised
+    // wall with its own collision. Reserve the actual axle and rider widths.
+    (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? 1.02 : .23)) ||
     (height < 1.05 && ground.railBlocked?.(x, z, radius)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||

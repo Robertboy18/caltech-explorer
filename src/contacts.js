@@ -1,3 +1,5 @@
+import { bounds, inside } from './geo'
+
 // Campus coordinates in metres. Keep the vertical interval separate from the
 // footprint so bridges, raised landings and the path below can share a cell.
 export function createContacts() {
@@ -20,6 +22,17 @@ export function createContacts() {
     insert({ x, z, c, s, w, d, bottom, top, meta },
       Math.abs(c) * w + Math.abs(s) * d, Math.abs(s) * w + Math.abs(c) * d)
   }
+  // An edge-only obstacle still lets a visitor land in it from flight.
+  // Test the actual interior, including concavities. The segment boxes
+  // cover contact by the rounded player footprint before its center enters.
+  function polygon(ring, bottom, top, rim = 0, meta) {
+    const [l,t,r,d] = bounds(ring)
+    insert({ x:(l+r)/2, z:(t+d)/2, ring, bottom, top, meta }, (r-l)/2, (d-t)/2)
+    for (let i=0; i<ring.length; i++) {
+      const [x,z] = ring[i], [u,v] = ring[(i+1)%ring.length]
+      box((x+u)/2,(z+v)/2,Math.hypot(u-x,v-z)+rim,2*rim,Math.atan2(z-v,u-x),bottom,top,meta)
+    }
+  }
   function hits(x, z, radius, bottom, top, ignoreMeta) {
     for (let i = cell(x - radius); i <= cell(x + radius); i++)
       for (let j = cell(z - radius); j <= cell(z + radius); j++) {
@@ -31,6 +44,8 @@ export function createContacts() {
           const a = x - shape.x, b = z - shape.z
           if (shape.radius !== undefined) {
             if (a * a + b * b <= (shape.radius + radius) ** 2) return true
+          } else if (shape.ring) {
+            if (inside(shape.ring, x, z)) return true
           } else {
             // Inverse of Three's rotation about Y, including rounded corners
             // for the player's circular cross section.
@@ -42,5 +57,5 @@ export function createContacts() {
       }
     return false
   }
-  return { circle, box, hits }
+  return { circle, box, polygon, hits }
 }

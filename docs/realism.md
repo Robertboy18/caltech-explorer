@@ -133,3 +133,19 @@ Approach `#baxter-steps` from the lawn. The [Division of the Humanities and Soci
 B23 heights on the approach cluster near 1.99 m and rise toward 2.4 m at the landing. Three shallow risers, the 2.47 m landing, planter sizes, individual tile colours, limbs, seating and furniture locations are fitted estimates. The trees share their fork positions with the collision model. The two narrow side caps are usable seats. The entry stops at the exterior doors.
 
 Set `MALL_RIDES=1` alongside `SCENES=mall` to walk and ride up to the doors, reverse over the treads and sit on the capped edge and path bench. See `mall-rides.json` for positions. This option can run alongside the flight check.
+
+### From the Mall to San Pasqual Walk
+
+The supplied walking footage at 7:51–8:28 shows raised planting at the end of the hall, a pale crosswalk and a darker path between the trees. The two large corner beds follow Facilities outlines. The small tree island at the fork is fitted between three mapped paths. Its curb, the position of the bin, the shade trees, and the colours and extent of the different paving surfaces are estimates.
+
+B23 ground returns descend from about 1.3 m at the corner to 0.8 m at the crossing, then about 0.14 m at the east fork. The tree canopies hide parts of the surface. The slopes through the missing sections are interpolated. The two ponds stay level at separate heights. Polygon contacts cover both walls and soil so switching from flight to ground travel cannot strand a visitor in either planter.
+
+`SCENES=ramo POND_RIDES=1 AUDIT=1 node scripts/realism.mjs pond-walk` records both rides, eight mode changes and the campus path audit. Compare the bend, shade, trees, fork and juncture views in sequence. The ground checks include the San Pasqual path and both diagonals.
+
+### The west pond stairwell
+
+From `#biology-steps`, follow the steps west to the lower court, then up the other side. `#pond-walk` looks south along the Baxter approach. The [Caltech directions for room 24](https://www.its.caltech.edu/~squartz/detailed_directions.htm) show a tall central window, a wide eave and the low wall at the water. The image was last modified in December 2000. The description confirms double doors below. The silhouette and glazing use that historic view. Door finishes and trim are estimates.
+
+The Facilities path polygons include two narrow opposing flights with an opening in the middle. B23 returns along the water drop from roughly 1.1 m on the west and 0.8 m on the east to −2.67 m in front of the doors. This replaces an earlier estimate of a single stair at the rear. The model fits 22 and 21 risers, with squared corners on the end walls. Riser counts, lighting, rails, wall details and the precise breaks in grade are estimates.
+
+Use `POND_RIDES=1` to record both directions, a third-person descent and the return at eye height. The route includes the lower door but stops outside. Raw height flags on these three segments reflect the treads. Check rideability and both wheel contacts before interpreting a flagged gradient as a bad height.

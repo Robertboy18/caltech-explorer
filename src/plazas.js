@@ -1,3 +1,4 @@
+import { westPond } from './lilyEntry'
 import { pathLamps } from './pathLamps'
 import { hedge, lamp } from './walkDetails'
 import * as T from 'three'
@@ -53,24 +54,6 @@ export function plazaBarrier(x, z, height, pad) {
       x < 153.46 + pad &&
       Math.abs(Math.abs(z - a) - w / 2) < pad + 0.06,
   )
-}
-function waste(b, x, y, z) {
-  b.contacts?.box(x,z,1.56,.54,0,y-.1,y+1)
-  for (let i = -1; i <= 1; i++) {
-    const u = x + i * 0.52
-    b.box(u, y + 0.46, z, 0.48, 0.98, 0.51, iron)
-    b.box(
-      u,
-      y + 0.96,
-      z,
-      0.5,
-      0.09,
-      0.54,
-      ['#466776', '#53634a', '#525653'][i + 1],
-    )
-    b.box(u, y + 0.8, z + 0.26, 0.32, 0.11, 0.025, '#1c2222')
-    b.box(u, y + 0.6, z + 0.26, 0.21, 0.085, 0.026, edge)
-  }
 }
 export function diningCourt(b, ground) {
   for (const [z, width] of flights) {
@@ -177,8 +160,6 @@ export function mallFurniture(b, ground) {
       }
       b.box(x, y + 0.421, z, 0.519, 0.072, 3.076, '#e2dfd2')
     }
-    const near = s > 0 ? -3.7 : -40.3
-    waste(b, near, ground(near, -36), -36)
   }
   // The three receptacles face the side walk. The two outer apertures
   // are distinct and the colours are small accents on the front plates.
@@ -201,14 +182,24 @@ export function mallFurniture(b, ground) {
 // The two rectangular ponds flank San Pasqual Walk. Keep their water
 // horizontal even where the elevation survey picks up the concrete rims.
 const ponds = [
-  [-72.2, -43.75, -30.25, -24.4, 1.04],
+  westPond,
   [-6.4, 29.35, -29.47, -24.55, 0.62],
 ]
 export function lilyGrade(x, z, h) {
-  // Carry the east pool apron through the bin alcove at Ramo.
-  if(x>-11 && x<6 && z>-41 && z<-28){
-    const edge=Math.min(x+11,6-x,z+41,-28-z)
-    h=T.MathUtils.lerp(h,ponds[1][4]-.07,T.MathUtils.smoothstep(edge,0,4))
+  // The canopy hides the apron from much of the elevation survey.
+  // Follow the open crossing eastward until it meets the pond coping.
+  if (x > -8.9 && x < 24 && z > -42 && z < -27) {
+    const edge = Math.min(x + 8.9, 24 - x, z + 42, -27 - z)
+    const crossing = 0.652 - 0.0106 * x - 0.016 * (z + 32)
+    h = T.MathUtils.lerp(h, crossing, T.MathUtils.smoothstep(edge, 0, 5))
+  }
+  if (x > -10 && x < 14 && z > -26 && z < -9) {
+    // Fit the diagonal walk from the pond to the low court. Leave
+    // the pool level, including its southern retaining wall.
+    const edge = Math.min(x + 10, 14 - x, z + 26, -9 - z)
+    const low = -0.038 - 0.023 * x
+    const slope = T.MathUtils.clamp((-z - 13) / 10, 0, 1)
+    h = T.MathUtils.lerp(h, low + (0.556 - low) * slope, T.MathUtils.smoothstep(edge, 0, 5))
   }
   if (z < -34 || z > -21) return h
   for (const [l, r, t, d, y] of ponds) {
@@ -223,6 +214,7 @@ export function lilyGrade(x, z, h) {
   }
   return h
 }
+
 export function lilyPools(b) {
   const leaf = new T.CylinderGeometry(1, 1, 1, 9, 1, false, 0.15, 5.95)
   for (const [l, r, t, d, y] of ponds) {

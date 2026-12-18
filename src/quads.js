@@ -1,7 +1,7 @@
 import { libraryWalk } from './libraryWalk'
 import { arch } from './east'
 import { garageFront } from './p3'
-import { mallArcade, mallSideWalls } from './mall'
+import { mallArcade } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 const stone = '#cfbb9c',
@@ -148,7 +148,6 @@ export function campusEntrances(b, ground, sign) {
   for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
     sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
-  mallSideWalls(b, ground)
   const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)
   // Return the vestibule into the folded wall on both ends.
   f.box(0, 3.49, -0.87, 12.14, 0.29, 3.06, edge)
@@ -158,7 +157,11 @@ export function campusEntrances(b, ground, sign) {
     f.box(i * 1.51, 1.6, -0.31, 1.38, 3.11, 0.17, '#315565')
     f.box(i * 1.51, 1.46, -0.21, 0.046, 2.98, 0.09, edge)
   }
-  for (let i of [-1, 1]) f.box(i * 5.7, 1.57, 0.32, 0.41, 3.69, 0.5, edge)
+  for (const i of [-1, 1]) {
+    f.box(i * 5.7, 1.57, 0.32, 0.41, 3.69, 0.5, edge)
+    const [x,y,z] = f.pt(i*5.7,1.57,.32)
+    b.contacts.box(x,z,.41,.5,0,y-1.845,y+1.845)
+  }
   sign(
     54.48,
     39.27,

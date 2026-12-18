@@ -1,4 +1,5 @@
 import { alignPaths } from '../src/alignPaths'
+import { ride } from '../src/motion'
 import { obstruction } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { test, expect } from 'vitest'
@@ -113,10 +114,46 @@ test('road, driveway and footpath polygon edges stay on continuous terrain', () 
   expect(total).toBeGreaterThan(700)
 })
 
-test('the west pond apron is level up to the separate basement stair', () => {
-  for (let x=-48;x<=-36;x+=.25)
-    expect(walk(x,-32)).toBeCloseTo(1.12,2)
-  expect(walk(-55,-34)).toBeLessThan(-2)
+test('the two west pond stairs descend from measured crests to a shared sunken entry', () => {
+  // B23 returns between z=-31.93 and -30.43 on the narrow strip next to the pool.
+  for (const [x, y] of [
+    [-67, 1.11],
+    [-63.75, -0.5],
+    [-61, -2.02],
+    [-56, -2.67],
+    [-48.5, -1.1],
+    [-45, 0.85],
+    [-37, 0.84],
+  ])
+    expect(Math.abs(walk(x, -31.26) - y), String(x)).toBeLessThan(0.25)
+  for (let x = -60.3; x < -51.86; x += 0.25) {
+    for (let z = -35.55; z < -30.5; z += 0.25)
+      expect(walk(x, z), [x, z].join()).toBeCloseTo(-2.67, 2)
+  }
+  for (let x = -69; x < -37; x += 0.07) {
+    const z = -31.39
+    expect(Math.abs(walk(x + 0.07, z) - walk(x, z)), String(x)).toBeLessThan(0.21)
+    expect(obstruction(at, wet, walk, x, z, undefined, true), String(x)).toBeFalsy()
+  }
+})
+
+test('a bicycle can cross the west pond stairs both ways but cannot drop through either rail', () => {
+  const blocked = (x, z, wheel) => obstruction(at, wet, walk, x, z, undefined, true, wheel)
+  const p = { x: -43.29, z: -31.207, yaw: -Math.PI / 2 }
+  ride(p, 0, 25, walk, blocked)
+  expect(p.x).toBeCloseTo(-68.29)
+  ride(p, 0, -25, walk, blocked)
+  expect(p.x).toBeCloseTo(-43.29)
+  expect(p.fall).toBeUndefined()
+  for (const x of [-64, -62, -50, -48]) {
+    expect(blocked(x, -31.19, false)).toBeFalsy()
+    for (const z of [-32.15, -30.525]) {
+      expect(blocked(x, z, true)).toBeTruthy()
+      expect(obstruction(at, wet, walk, x, z, walk(x, -31.22) + 0.935, false)).toBeTruthy()
+    }
+  }
+  expect(walk.solids.hits(-64.012, -33.86, 0.01, 2.02, 2.05)).toBe(true)
+  expect(walk.solids.hits(-64.012, -33.86, 0.01, 2.06, 2.26)).toBe(false)
 })
 
 test('both south gallery flights stop at the brick and line up with the second arch', () => {
