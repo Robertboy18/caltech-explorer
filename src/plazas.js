@@ -1,7 +1,8 @@
 import { pathLamps } from './pathLamps'
-import { lamp } from './walkDetails'
+import { hedge, lamp } from './walkDetails'
 import * as T from 'three'
-import { table, umbrellaOrange } from './commons'
+import { tabletop, umbrellaOrange } from './commons'
+import { patioFurniture } from './terrace'
 
 // The Facilities plan has two openings either side of the planting island.
 // The survey gives the landings. Tread counts and furniture are estimates.
@@ -9,17 +10,19 @@ const flights = [
   [4.05, 2.78],
   [21.24, 2.44],
 ]
-const chairs = [
-  [139.2, 6.2],
-  [139.2, 10.7],
-  [139.2, 15.2],
-  [143.7, 18.5],
-  [143.7, 7.2],
-  [143.7, 10.7],
-  [154.95, 6.4],
-  [154.95, 10.55],
-  [154.95, 14.7],
-  [154.95, 18.2],
+// Tables, orange fabric and the clipped bank are visible in the May 2024
+// courtyard view. The umbrella count changes between stills and the walk.
+const tables = [
+  [139.2, 6.2, 1, .23],
+  [139.2, 10.7, 0, .07],
+  [139.2, 15.2, 1, -.14],
+  [143.7, 18.5, 1, .32],
+  [143.7, 7.2, 1, .18],
+  [143.7, 10.7, 0, -.03],
+  [154.95, 6.4, 1, -.13],
+  [154.95, 10.55, 1, .11],
+  [154.95, 14.7, 1, -.11],
+  [154.95, 18.2, 0, .14],
 ]
 const stone = '#d8c5a8',
   edge = '#f1e1c9',
@@ -40,7 +43,9 @@ export function plazaGrade(x, z, h) {
 export function plazaBarrier(x, z, height, pad) {
   if (x < 135 || x > 160 || z < 0 || z > 26 || height > 1.15) return false
   if ((x - 150.4) ** 2 + (z - 7.8) ** 2 < (0.46 + pad) ** 2) return true
-  if (chairs.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
+  if (x > 149.12 - pad && x < 153.52 + pad && z > 5.76 - pad && z < 19.56 + pad)
+    return true
+  if (tables.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
     return true
   return flights.some(
     ([a, w]) =>
@@ -82,48 +87,81 @@ export function diningCourt(b, ground) {
         b.cyl(x, ground(x, z) + 0.47, v, 0.027, 1.02, iron)
       }
       for (const h of [0.5, 0.97])
-        b.box(
-          151.48,
-          h - 0.71,
-          v,
-          4.21,
-          0.055,
-          0.055,
-          iron,
-          0,
-          Math.atan2(1.36, 3.96),
-        )
+        b.box(151.48, h - 0.71, v, 4.21, 0.055, 0.055, iron, 0, Math.atan2(1.36, 3.96))
     }
   }
   b.box(153.35, -0.69, 12.74, 0.26, 1.68, 14.35, stone)
   b.box(153.35, 0.16, 12.74, 0.37, 0.09, 14.42, edge)
-  const canopy = new T.ConeGeometry(1.64, 0.47, 8)
-  for (const [x, z] of chairs) {
-    const y = ground(x, z)
-    table(b, x, y, z, 4, z === 10.7, true)
-    if (![6.2, 6.4, 18.2].includes(z)) continue
-    b.cyl(x, y + 1.34, z, 0.031, 2.69, iron)
-    b.shape(
-      canopy,
-      x,
-      y + 2.5,
-      z,
-      1,
-      1,
-      1,
-      umbrellaOrange,
-      0.39,
-    )
-    b.cyl(x, y + 2.76, z, 0.054, 0.09, iron)
+  for (const [x, start, end, h] of [
+    [149.67, 6.39, 18.97, 0.98],
+    [152.78, 6.24, 19.03, 0.96],
+  ])
+    hedge(b, ground, x, start, 0, end - start, h)
+  for (const z of [6.26, 18.96]) hedge(b, ground, 149.78, z, 2.98, 0, 0.9)
+  patioFurniture(b, ground, tables, [umbrellaOrange, '#e8702a', '#f87c2e', '#eb6d21', '#db682e'])
+  for (const [x, z] of tables) if (z === 10.7) tabletop(b, x, ground(x, z) + 0.026, z)
+  const grade = ground(146.33, 13.95)
+  b.cyl(146.33, grade + 0.012, 13.95, 1.249, 0.109, '#96856e')
+  b.cyl(146.33, grade + 0.061, 13.95, 1.163, 0.048, '#5f4c3b')
+  // Walking Through Caltech at 21:25. A two-opening waste container
+  // follows the curved planter edge outside the two principal approaches.
+  const x = 137.48,
+    z = 17.76,
+    y = ground(x, z),
+    a = -0.423
+  const c = Math.cos(a),
+    s = Math.sin(a)
+  b.contacts?.box(x, z, 0.58, 1.59, a, y - 0.1, y + 0.86)
+  // Oblong aggregate shell with two semicircular ends and a single lid.
+  const rim = []
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= 10; i++) {
+      const angle = (i * Math.PI) / 10
+      const u = side * 0.287 * Math.cos(angle),
+        v = side * (0.503 + 0.287 * Math.sin(angle))
+      rim.push([x + c * u + s * v, y + 0.804, z - s * u + c * v])
+    }
+    b.cyl(x + s * 0.317 * side, y + 0.808, z + c * 0.317 * side, 0.158, 0.016, '#39332c')
   }
-  // Walking Through Caltech at 21:25. A pale rounded bin sits against
-  // the garden edge, outside the two main approaches to the plaza.
-  const x = 137.48, z = 17.76, y = ground(x,z)
-  b.contacts?.circle(x,z,0.49,y-0.1,y+0.85)
-  b.cyl(x,y+0.409,z,0.477,0.843,'#c6ae92')
-  b.cyl(x,y+0.836,z,0.49,0.052,'#dcc6ab')
-  b.cyl(x,y+0.866,z,0.338,0.014,'#302920')
+  const base = ([X, , Z]) => [X, y - 0.057, Z]
+  for (const [i, p] of rim.entries()) {
+    const q = rim[(i + 1) % rim.length]
+    b.quad(base(p), base(q), q, p, '#ceba9f', 0.74)
+    if (i % 2 === 0) b.quad([x, y + 0.804, z], p, q, rim[(i + 2) % rim.length], '#dac3a5')
+  }
+  planter(b, ground)
+  hedge(b, ground, 137.38, 3.69, 0, 4.781, 0.857)
 }
+
+function planter(b, ground) {
+  // Shared vertices keep the rim and soil continuous as the lawn rises.
+  const center = [133.26, ground(133.26, 16.13) - 0.04, 16.13]
+  const section = (t) => {
+    const corner = (r, h) => {
+      const x = 133.26 + r * Math.cos(t),
+        z = 16.13 + r * Math.sin(t)
+      return [x, ground(x, z) + h, z]
+    }
+    return [corner(4.1, -0.055), corner(4.1, 0.318), corner(3.84, 0.318), corner(3.84, 0.255)]
+  }
+  let prev = section(-0.544)
+  for (let i = 0; i < 11; i++) {
+    const t = -0.457 + i * 0.174,
+      u = 133.26 + 3.97 * Math.cos(t),
+      v = 16.13 + 3.97 * Math.sin(t)
+    const g = ground(u, v),
+      next = section(t + 0.087)
+    b.contacts?.box(u, v, 0.27, 0.7, -t, g - 0.09, g + 0.318)
+    b.quad(prev[0], next[0], next[1], prev[1], '#a8917e', 0.74)
+    b.quad(prev[1], next[1], next[2], prev[2], '#c6ac93')
+    b.quad(prev[2], next[2], next[3], prev[3], '#958073')
+    b.quad(center, prev[3], section(t)[3], next[3], '#796045')
+    if (i === 0) b.quad(prev[0], prev[1], prev[2], prev[3], '#98795f')
+    if (i === 10) b.quad(next[0], next[1], next[2], next[3], '#98795f')
+    prev = next
+  }
+}
+
 export function mallFurniture(b, ground) {
   for (const [x,z] of pathLamps) lamp(b,ground,x,z)
   for (const s of [-1, 1]) {

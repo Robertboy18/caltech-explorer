@@ -1,3 +1,4 @@
+import { lowDeck, portal, porchX } from './brownePlan'
 import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
@@ -46,7 +47,7 @@ export function placeBuilding(o, ground) {
   }
   if (o.code === '052' && o.p.length === 32)
     o.p = [...o.p.slice(0,16), [185.99,-6.7],[166,-6.7],[166,-7.31],
-      [163.9,-7.31],[163.9,-3.3],[160.5,-3.3],[160.5,-7.31],
+      [porchX,-7.31],[porchX,-3.3],[160.5,-3.3],[160.5,-7.31],
       [158.65,-7.31],[158.65,.75],...o.p.slice(30)]
   if (o.code === '051') o.p = [[121.92,25.55],[113.67,25.55],...o.p.slice(2)]
   // Estimated shallower north bow, keeping the tie-ins to the long wall.
@@ -62,6 +63,11 @@ export function placeBuilding(o, ground) {
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if (o.code === '052') {
+    // Match the measured west terrace. The upper decks are separate.
+    o.base = 0
+    o.h = lowDeck
+  }
   if (o.code === '008') {
     o.name = 'Young Health Center'
     o.h = 3.55
@@ -147,7 +153,7 @@ export function placeBuilding(o, ground) {
   if (o.code === '305' && l < 60) o.h = 2.9
   if (o.code === '067' && r < 315 && l > 304) o.h = 4.5
   // Flat outbuilding returns don't support the default cottage gable.
-  o.flatRoof = o.h <= 3 || o.code === '375' || (o.code === '067' && o.h === 4.5)
+  o.flatRoof = o.code === '052' || o.h <= 3 || o.code === '375' || (o.code === '067' && o.h === 4.5)
   // At Steele the south edge includes returns from the neighboring lab.
   // Use the height of the screens facing the alley.
   if (o.code === '274') o.h = 3
@@ -168,6 +174,7 @@ export function placeBuilding(o, ground) {
       : o.name === 'Caltech Hall'
         ? 40
         : o.h + 2)
+  if (o.code === '052') o.top = portal
   if (o.code === '001') o.top = o.base + 12.4
   if (['066', '123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
   return [x, z]

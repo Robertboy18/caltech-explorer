@@ -282,6 +282,57 @@ async function gradeGallery() {
     await shot(name)
   }
 }
+async function browneGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  for (const [name, ...args] of [
+    ['browne-west', 142.14, 23.22, 0.937, 0.023, 1.64],
+    ['browne-terrace', 139.13, 21.78, 1.22, 0.068, 1.61],
+    ['browne-east-walk', 143.09, 20.94, 1.42, 0.13, 1.7],
+    ['browne-doors', 155.73, 10, 1.57, 0.113, 1.7],
+    ['browne-path', 140.68, 23.79, -0.072, -0.06, 1.69],
+    ['browne-bin', 138.81, 20.83, 0.037, -0.22, 1.64],
+    ['browne-sign', 158.3, -12.8, 2.49, 0.137, 1.66],
+    ['browne-north', 154.4, -18.9, 2.372, 0.104, 1.65],
+    ['browne-vestibule', 162.2, -9.73, 3.14, 0.057, 1.68],
+    ['browne-roof', 171.62, -23.54, 2.97, -0.72, 32],
+  ]) {
+    await outdoor(...args)
+    await shot(name)
+  }
+  await go('inside-052')
+  await shot('browne-spawn')
+  const detailed = await page.evaluate(() => !!qa.rooms.current.seating)
+  for (const [name, x, z, yaw, pitch] of detailed
+    ? [
+        ['browne-register', 0, 1.61, 0, -0.056],
+        ['browne-view', 1.8, -8.43, 0.031, -0.042],
+        ['browne-food', -0.753, -10.12, -0.221, -0.13],
+        ['browne-seating', 1.49, -1.9, 2.69, -0.106],
+        ['browne-doorway', -14.87, -0.72, 0.6, -0.09],
+        ['browne-gallery', -10.76, -7.43, -2.3, -0.035],
+        ['browne-exit', 0, 2.4, Math.PI, -0.08],
+      ]
+    : [
+        ['browne-register', 0, 2.35, 0, -0.056],
+        ['browne-view', 0, 0.05, 0.031, -0.042],
+        ['browne-food', 0, -0.97, -0.221, -0.13],
+        ['browne-seating', 3.78, 1.45, 1.93, -0.106],
+        ['browne-exit', 0, 2.4, Math.PI, -0.08],
+      ]) {
+    await pose(x, z, yaw, pitch)
+    await shot(name)
+  }
+  await page.evaluate((t) => qa.fixed(t), night)
+  await pose(0, 1.72, 0)
+  await shot('browne-dusk')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => qa.photoMode(true))
+  await outdoor(154.4, -18.9, 2.372, 0.104, 1.65)
+  await shot('browne-night')
+  await page.evaluate((t) => qa.fixed(t), day)
+}
+
 async function hallGallery() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   await go('inside-032')
@@ -496,7 +547,9 @@ async function bench(report) {
   Object.assign(report, gl)
   await go('bike')
   report.bike = await sample('w', 110)
-  await go('browne-plaza')
+  // View links evolve along with the model. Pin the actual camera instead.
+  await outdoor(141.58,21.67,1.19,.041,2.05)
+  await settle()
   report.turn = await sample('ArrowRight')
   await outdoor(80, 172, -0.4, -0.45, 60)
   await page.keyboard.down('Shift')
@@ -876,6 +929,7 @@ try {
     }, day)
     if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
+    else if (process.env.SCENES === 'browne') await browneGallery()
     else await capture()
   }
   if (errors.length) throw Error(errors.join('\n'))

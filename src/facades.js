@@ -40,15 +40,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
   const eastGallery = (o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01)
-  const browneWest =
-    o.code === '052' &&
-    Math.abs(pos(len / 2, 0, 0)[0] - 158.66) < 0.1 &&
-    len > 18
   const broad = style === 'broad'
   const wilson = broad && Math.abs(pos(0,0,0)[0]+217.15)<.1 && len>25
-  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : browneWest
-      ? 5
-      : passage
+  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : passage
         ? len > 20
           ? 21
           : 5
@@ -346,7 +340,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         door =
           j === 0 && !wilson && !houseCourt &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
-          (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
+          k === Math.floor(n / 2) &&
           n >= 4 &&
           ![
             '014',
@@ -515,21 +509,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       // Entry reveals project beyond the horizontal ledges. Align the
       // threshold, hardware and lintel to the same local grade.
       if (door) {
-        if (browneWest) {
-          // Thin storefront frames. The terrace doors share the vestibule's
-          // dark finish and a continuous transom above both leaves.
-          panel(u,Y,2.36,2.86,.06,dark)
-          panel(u,Y+2.32,2.22,.46,.084,'#63777d')
-          for (const side of [-1,1]) {
-            const a=u+side*.57
-            panel(a,Y+.16,1.05,2.09,.087,'#384b51')
-            box(a,Y+1.04,1.07,.063,.11,.06,dark)
-            box(u+side*.13,Y+1.12,.032,.42,.16,.05,metal)
-            box(u+side*1.16,Y+1.43,.066,2.86,.088,.16,dark)
-          }
-          box(u,Y+.069,2.36,.067,.12,.24,metal)
-          continue
-        }
         if (president) {
           presidentEntry(b,ground)
           continue

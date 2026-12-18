@@ -27,8 +27,8 @@ const walnut = ['#815c40', '#936b49', '#ab7f50', '#a17148']
 const teak = ['#ae845b', '#bc8c5d', '#c59961', '#cfa26f']
 const weathered = ['#736d5d', '#776e5c', '#837863', '#867a68']
 
-export function terrace({ table, chair, shade }) {
-  for (const [i, [x, z, cover, a]] of terraceTables.entries()) {
+export function terrace({ table, chair, shade }, layout = terraceTables) {
+  for (const [i, [x, z, cover, a]] of layout.entries()) {
     const timber = cover ? (i % 2 ? walnut : teak) : i % 3 === 1 ? weathered : teak
     table(x, z, a, timber)
     for (let j = 0; j < 4; j++) {
@@ -40,25 +40,27 @@ export function terrace({ table, chair, shade }) {
   }
 }
 
+// Orient all timber slats relative to the frame. Use ordinary decor batches
+// so their detail follows the same tile visibility as nearby street seats.
+const frameAt =
+  (b) =>
+  (x, y, z, a) =>
+  (u, h, v, w, t, d, c, tilt = 0) =>
+    b.box(
+      x + Math.cos(a) * u + Math.sin(a) * v,
+      y + h,
+      z - Math.sin(a) * u + Math.cos(a) * v,
+      w,
+      t,
+      d,
+      c,
+      a,
+      0,
+      tilt,
+    )
+
 export function terraceOutdoor(b, ground) {
-  const steel = '#49443e'
-  // Orient all timber slats relative to the frame. Use ordinary decor batches
-  // so their detail follows the same tile visibility as nearby street seats.
-  const local =
-    (x, y, z, a) =>
-    (u, h, v, w, t, d, c, tilt = 0) =>
-      b.box(
-        x + Math.cos(a) * u + Math.sin(a) * v,
-        y + h,
-        z - Math.sin(a) * u + Math.cos(a) * v,
-        w,
-        t,
-        d,
-        c,
-        a,
-        0,
-        tilt,
-      )
+  const local = frameAt(b)
   for (const [x, z] of patioTrees) {
     const y = ground(x, z)
     b.box(x, y + 0.006, z, 1.246, 0.026, 1.246, '#b9a887')
@@ -98,7 +100,14 @@ export function terraceOutdoor(b, ground) {
     ground(132.373, 23.7) - 0.2,
     ground(132.373, 23.7) + 0.97,
   )
-  terrace({
+  patioFurniture(b, ground)
+}
+
+const red = ['#ef3c23', '#e73821', '#e13224', '#f3461f', '#bf2c1c']
+export function patioFurniture(b, ground, layout, cloth = red) {
+  const steel = '#49443e',
+    local = frameAt(b)
+  const furniture = {
     table(x, z, a, palette) {
       const y = ground(x, z),
         box = local(x, y, z, a)
@@ -142,8 +151,7 @@ export function terraceOutdoor(b, ground) {
       b.contacts?.circle(x, z, 0.643, y + 2.635, y + 2.819)
       b.cyl(x, y + 1.417, z, 0.028, 2.832, '#6b5541')
       b.cyl(x, y + 2.837, z, 0.057, 0.096, steel)
-      const top = [x, y + 2.79, z],
-        cloth = ['#ef3c23', '#e73821', '#e13224', '#f3461f']
+      const top = [x, y + 2.79, z]
       const at = (i, r, h) => [
         x + r * Math.sin(a + (i * Math.PI) / 4),
         y + h,
@@ -164,12 +172,13 @@ export function terraceOutdoor(b, ground) {
           at(j, 0.418, 2.744),
           at(j + 1, 0.418, 2.744),
           at(j + 1, 0.33, 2.719),
-          '#bf2c1c',
+          cloth[4],
         )
       }
       b.cyl(x, y + 2.149, z, 0.058, 0.061, steel)
     },
-  })
+  }
+  terrace(furniture, layout)
 }
 
 // The café uses a separate scene to keep window reflections and parallax

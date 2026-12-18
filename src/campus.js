@@ -473,8 +473,10 @@ export function details(scene, b, ground, data, deck) {
     '#363638',
     0.51,
   ).material.alphaTest=.25
-  sign(165.1,-7.34,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
-  sign(165.1,-7.34,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
+  for (const [x,z] of [[165.1,-7.34], [190.42,-8.007]]) {
+    sign(x,z,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
+    sign(x,z,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
+  }
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)

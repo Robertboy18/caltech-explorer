@@ -1,3 +1,4 @@
+import { browneHeight } from './brownePlan'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing } from './noyesNorth'
 import { chenOpen } from './chenPlan'
@@ -42,6 +43,7 @@ export function bounds(p) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z) {
+  if (b.code === '052') return browneHeight(x, z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
   if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
   if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
@@ -67,6 +69,9 @@ export function occupied(bs, x, z, y = -Infinity) {
     const [l, t, r, d] = b.bounds
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
+    // Browne's projecting porch spans the north indentation in the ground outline.
+    if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
+      return y < b.top + 0.45
     if (b.code === '014') {
       if (x>=18.46 && x<=35.6 && z>=-318.76 && z<=-278.115)
         return y < b.base+7.47
@@ -96,7 +101,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
-      !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
+      !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.14) &&
       !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
       !(b.code === '016' && x>132.55 && x<136.05 && z>-217.9 && y<b.base+3.29) &&
       !(b.code === '016' && x < 108.7 && z >= -221.87 && z <= -219.57 && y > b.base + 2.5) &&

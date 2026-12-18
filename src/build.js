@@ -36,7 +36,7 @@ import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { lindeFront, lindeRoof } from './lindeFront'
-import { browneNorth } from './browne'
+import { browneExterior, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
@@ -345,14 +345,14 @@ function structure(b, o, ground, glass, scene) {
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
   const roof = o.cat
     ? '#d2cfc0'
-    : profile?.roof ||
+    : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
         : pick(['#aeabb0', '#b5ad98', '#7e7365']))
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
-  if (o.code === '052') browneNorth(b,o,ground)
+  if (o.code === '052') browneExterior(b,ground)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
   if (o.code === '093') mooreCourt(b,ground,scene)
@@ -379,7 +379,7 @@ function structure(b, o, ground, glass, scene) {
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
     : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
     : o.code === '052'
-    ? [...outline.slice(0,14),[194.26,-4.4],[185.99,-4.4],[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(29)]
+    ? [...outline.slice(0,16),[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(24)]
     : o.code === '016'
       ? [[105.88,-244.74],[105.88,-242.07],[108.7,-242.07],[108.7,-216.82],
          [160.04,-216.82],[160.04,-218.93],[156.53,-218.93],[156.53,-237.03],
@@ -407,7 +407,7 @@ function structure(b, o, ground, glass, scene) {
     ring.forEach(([x, z], i) => {
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
-      if (o.code === '052' && ring === p && i >= 14 && i < 24) return
+      if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
       if (o.code === '016') return
       const [X, Z] = ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
@@ -476,7 +476,7 @@ function structure(b, o, ground, glass, scene) {
         plane(3.55,-4,len-3.55,8.22,0,wall)
         return facadeBay(b,o,len,plane,box,pos,rnd,ground)
       }
-      // Stop at the back of the solid pier built by browneNorth.
+      // Stop at the back of the solid pier built by browneExterior.
       if (o.code === '052' && ring === p && i === 13) {
         plane(0, -skirt, z + 4.4, h + skirt, 0, wall, 0.52)
         return
@@ -519,6 +519,7 @@ function structure(b, o, ground, glass, scene) {
         return
       }
       if (len < 1.1) return
+      if (o.code === '052' && i >= 25) return
       if (core) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
@@ -940,7 +941,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     trees.push([x,z,3,h])
   trees.push([-154,-229,0,13.5])
   trees.push([120.6,-28.8,3,11.2])
-  trees.push([150.4, 7.8, 3, 12.6])
+  trees.push(...browneTrees)
   disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.
   for (const side of [-1, 1])
@@ -1031,11 +1032,13 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
       let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
       list.forEach(([x, z, h], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
+        const court = k === 3 && x > 130 && x < 193 && z > -15 && z < 20 &&
+          browneTrees.some(([u,v])=>x===u && z===v)
         const terrace = k === 3 && x > 135 && x < 148 && z > 24 && z < 51 &&
           patioTrees.some(([u,v])=>x===u && z===v)
         const keep=seed
         obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : terrace ? .78 : 0.88 + rnd() * 0.45)
+        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 : terrace ? .78 : 0.88 + rnd() * 0.45)
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
@@ -1048,7 +1051,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           0.86 + rnd() * 0.26,
         )
         inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
-        if(terrace)seed=keep
+        if (court || terrace) seed=keep
       })
       inst.castShadow = inst.receiveShadow = true
       scene.add(clipped(inst, 515, 314))
