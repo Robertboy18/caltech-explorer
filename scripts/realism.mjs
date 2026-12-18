@@ -380,6 +380,18 @@ async function roomTrials(report) {
   await pose(-5.17, -2.2, -2.11, 0.04)
   await settle(6)
   const turn = await sample('ArrowRight', 204)
+  const owned = await page.evaluate(() => {
+    const seen = new Set()
+    qa.disposed = []
+    qa.rooms.current.scene.traverse(({ geometry }) => {
+      if (!geometry || seen.has(geometry)) return
+      const index = seen.size
+      seen.add(geometry)
+      qa.disposed[index] = 0
+      geometry.addEventListener('dispose', () => qa.disposed[index]++)
+    })
+    return seen.size
+  })
   await pose(-5.17, -3.18, 0)
   await settle()
   await page.evaluate((t) => qa.fixed(t), night)
@@ -396,7 +408,28 @@ async function roomTrials(report) {
     await settle(4)
     visits.push({ enter, exit, ...(await memory()) })
   }
-  report.hall = { entry, turn, nightView, before, visits }
+  const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
+  await go('bechtel-gate')
+  const released = await page.evaluate(() => qa.disposed)
+  const distantDisposals = released.reduce((a, b) => a + b, 0)
+  if (!process.env.ROOT && (!owned || nearbyDisposals || released.some((n) => n !== 1)))
+    throw Error(
+      'Expected one disposal per room geometry after the jump · ' +
+        JSON.stringify({ owned, nearbyDisposals, released }),
+    )
+  await go('hall-pool')
+  const returned = await memory()
+  report.hall = {
+    entry,
+    turn,
+    nightView,
+    before,
+    visits,
+    owned,
+    nearbyDisposals,
+    distantDisposals,
+    returned,
+  }
 }
 async function start(reload = false) {
   if (reload) await page.reload()

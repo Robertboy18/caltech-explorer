@@ -1,5 +1,6 @@
 import { cafeView, courtyardView } from './cafeView'
 import { hallView } from './hallView'
+import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
@@ -23,7 +24,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene,hub.base,()=>interior(hub))
   const courtyard = courtyardView(scene,hub.base,cull)
-  const outlook = hallView(scene, data.buildings.find(o => o.code === '032').base, cull)
+  const tower = data.buildings.find(o => o.code === '032')
+  const outlook = hallView(scene, tower.base, cull)
+  const study = roomCache(tower.bounds, () => interior(tower))
   let previousView, room, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
   function open(item, patio=false) {
@@ -34,11 +37,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       ? (patio ? patioExit : northExit)
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
-    if (item.code==='051') room = cafe.enter()
-    else {
-      cafe.evict()
-      room = interior(item)
-    }
+    if (item.code !== '032') study.clear()
+    if (item.code !== '051') cafe.evict()
+    room = item.code === '051' ? cafe.enter() : item.code === '032' ? study.enter() : interior(item)
     inside = true
     here = room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     p.yaw = patio ? Math.PI/2 : 0
@@ -113,7 +114,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     document.body.classList.remove('indoors')
     if (room) {
       if (room.cafe) cafe.release()
-      else room.dispose()
+      else if (!room.lookout) room.dispose()
       room = null
       document.body.classList.remove('room-view')
       Object.assign(p, origin)
@@ -130,6 +131,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     if (inside) return court
     replay.stop()
     cafe.evict()
+    study.clear()
     court ??= gym()
     inside = true
     here = { x: 0, z: 17.3 }
@@ -211,7 +213,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
   }
   return {
     browse,
-    prepare: cafe.update,
+    prepare(eye, daylight, onFoot) {
+      study.update(eye, onFoot)
+      return cafe.update(eye, daylight)
+    },
     forPlace(place) {
       if (!place.code) return
       const item =
