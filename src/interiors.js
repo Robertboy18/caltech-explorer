@@ -1,3 +1,4 @@
+import { redDoor } from './redDoor'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { bounds, inside } from './geo'
@@ -91,7 +92,8 @@ export function nearby(list, p) {
 }
 
 export function interior(room) {
-  const red = room.code === '051', dining = red || room.code === '052'
+  if (room.code === '051') return redDoor()
+  const dining = room.code === '052'
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)
   const kind = room.type,
@@ -197,15 +199,14 @@ export function interior(room) {
   const vista = new T.CanvasTexture(view)
   vista.colorSpace = T.SRGBColorSpace
   const windows = []
-  const concrete = garage ? '#9d9d96' : red ? '#f5f1ee' : dining ? '#e6b868' : cream
+  const concrete = garage ? '#9d9d96' : dining ? '#e6b868' : cream
   for (const s of [-1, 1]) {
     box(0, H / 2, s * (D + 0.1), 2 * W + 0.4, H, 0.2, concrete)
     box(s * (W + 0.1), H / 2, 0, 0.2, H, D * 2, concrete)
     box(0, 0.12, s * (D - 0.02), 2 * W, 0.24, 0.06, oak)
     box(s * (W - 0.02), 0.12, 0, 0.06, 0.24, D * 2, oak)
-    const windowHeight = red ? 3.46 : 2.53, windowWidth = red ? 3.32 : 2.76
+    const windowHeight = 2.53, windowWidth = 2.76
     for (let z = -D + 2; z < D - 1; z += 3.4) {
-      if(red && s<0)continue
       box(s * (W - 0.04), 2.06, z, 0.1, windowHeight+.17, windowWidth+.17, ink)
       const pane = new T.PlaneGeometry(windowWidth, windowHeight)
       pane.rotateY((-s * Math.PI) / 2)
@@ -215,8 +216,8 @@ export function interior(room) {
         uv.setX(i, 0.5 + (s * z + (uv.getX(i) - 0.5) * windowWidth) / (2 * D + 2))
       windows.push(pane)
       box(s * (W - 0.14), 2.06, z, 0.07, windowHeight+.02, 0.07, ink)
-      box(s * (W - 0.14), red?.29:.72, z, 0.32, 0.1, windowWidth+.2, red?ink:oak)
-      box(s * (W - 0.13), red?3.1:2.74, z, 0.06, 0.065, windowWidth+.14, ink)
+      box(s * (W - 0.14), .72, z, 0.32, 0.1, windowWidth+.2, oak)
+      box(s * (W - 0.13), 2.74, z, 0.06, 0.065, windowWidth+.14, ink)
     }
     if (!dining) for (let z = -D + 1.5; z < D; z += 3) {
       box(s * W * 0.52, H - 0.13, z, 2.5, 0.13, 0.32, ink)
@@ -342,7 +343,7 @@ export function interior(room) {
         'leaf',
       )
   }
-  if (dining) diningRoom({ box, solid, sign, chair, table, W, D, H }, red)
+  if (dining) diningRoom({ box, solid, sign, chair, table, W, D, H })
   else for (const s of [-1, 1]) {
     if (!garage) plant(s * (W - 0.82), D - 1.5)
     if (cafe || lab || library) plant(s * (W - 1.15), -D + 2)
@@ -503,7 +504,7 @@ export function interior(room) {
   const floor = document.createElement('canvas')
   floor.width = floor.height = 1024
   const ctx = floor.getContext('2d')
-  ctx.fillStyle = dining && !red ? '#82694e' : garage || dining
+  ctx.fillStyle = dining ? '#82694e' : garage
     ? '#999993'
     : library
       ? '#596a66'

@@ -665,7 +665,8 @@ function frame(now) {
   if (customs.tick(now)) drawn = null
   ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
-  nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
+  const sunlight = solar(ms)
+  nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   const label = clock(ms)
   if ($('#time').textContent !== label)
     $('#time').innerHTML =
@@ -691,7 +692,7 @@ function frame(now) {
   }
   if (rooms.inside) {
     if (photo) photoMode(false)
-    rooms.draw(renderer, cam.aspect)
+    rooms.draw(renderer, cam.aspect, expose, low, Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute)
     drawn = null
     requestAnimationFrame(frame)
     return

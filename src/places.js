@@ -136,6 +136,21 @@ export function places(p, replay, cartAction, data, visit) {
     if (games.running) return show()
     if (room) {
       if (here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
+      if (room.cafe) {
+        const now = performance.now()
+        const label = room.cafe.label(now)
+        const type = $('#roomType')
+        if (type.textContent !== label) type.textContent = label
+        const option = room.cafe.action(here, now)
+        if (option) return show(option[0], () => {
+          option[1]()
+          if (room.cafe.seat) {
+            p.yaw = room.cafe.seat.yaw
+            p.pitch = -.17
+          }
+          show()
+        })
+      }
       return show()
     }
     if (inside) {
@@ -194,14 +209,18 @@ export function places(p, replay, cartAction, data, visit) {
       action?.()
     },
     walk(dx, dz) {
-      if (room) return move(here, dx, dz, room.blocked)
+      if (room) {
+        if (dx || dz) room.cafe?.stand()
+        return move(here, dx, dz, room.blocked)
+      }
       move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
     },
-    draw(renderer, aspect) {
+    draw(renderer, aspect, expose, low, daylight, sun, minute) {
+      const eye = room?.cafe?.seat || here
       if (room) {
         const key = [
-          here.x,
-          here.z,
+          low, room.light && daylight, room.light && minute,
+          eye.x, eye.y, eye.z,
           p.pitch,
           p.yaw,
           renderer.domElement.width,
@@ -213,10 +232,13 @@ export function places(p, replay, cartAction, data, visit) {
       const { cam, scene, ball } = room || court
       cam.aspect = aspect
       cam.updateProjectionMatrix()
-      cam.position.set(here.x, 1.76, here.z)
+      cam.position.set(eye.x, eye.y ?? (room?.cafe ? 1.66 : 1.76), eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (ball) ball.position.set(0.86, 0.143, 6)
-      renderer.render(scene, cam)
+      if (room?.light) {
+        room.light(daylight,low,sun)
+        expose(scene,cam,low)
+      } else renderer.render(scene, cam)
     },
   }
 }
