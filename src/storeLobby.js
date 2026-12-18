@@ -92,35 +92,92 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
     drum(5.358, 3.486, z, 0.093, 0.228, 0.093, white, 'matte', 0, 0, 0.568)
     drum(5.417, 3.39, z, 0.09, 0.009, 0.09, '#fff5dc', 'light', 0, 0, 0.568)
   }
-  // One transparent atlas keeps the hanging to one draw call.
-  const art = painted(2048, 600, (c, w, h) => {
-    const colors = ['#b94a36', '#f0b24f', '#284664', '#95bdbf', '#764b39', '#61774b', '#da9458']
-    for (let i = 0; i < 12; i++) {
-      const tall = i % 4 === 1
-      for (let j = 0; j < (tall ? 1 : 2); j++) {
-        const x = 20 + i * 168,
-          y = 40 + j * 257 + random() * 56,
-          width = 100 + random() * 51,
-          height = tall ? 403 : 112 + random() * 93
-        c.fillStyle = '#201d1b'
-        c.fillRect(x, y, width, height)
-        c.fillStyle = '#ece6d7'
-        c.fillRect(x + 4, y + 4, width - 8, height - 8)
-        c.fillStyle = colors[(i + j) % colors.length]
-        c.fillRect(x + 10, y + 10, width - 20, height - 20)
-        for (let k = 0; k < 31; k++) {
-          c.fillStyle = colors[(i + j + k) % colors.length] + 'be'
-          const a = x + 22 + random() * (width - 44),
-            b = y + 24 + random() * (height - 48)
+  // Photo evidence establishes the salon hanging and small labels. These
+  // temporary works are original prints, all using one transparent atlas.
+  const art = painted(2048, 600, (c) => {
+    const frames = [
+      [35, 135, 166, 150],
+      [56, 321, 137, 174],
+      [227, 72, 183, 379],
+      [436, 137, 141, 155],
+      [448, 332, 179, 169],
+      [604, 155, 130, 131],
+      [652, 315, 106, 117],
+      [782, 42, 237, 431],
+      [1050, 91, 190, 192],
+      [1061, 334, 116, 115],
+      [1212, 350, 143, 148],
+      [1262, 45, 129, 237],
+      [1419, 122, 161, 206],
+      [1439, 363, 134, 107],
+      [1609, 71, 212, 425],
+      [1851, 116, 121, 116],
+      [1846, 279, 171, 178],
+    ]
+    function circle(x, y, r, color) {
+      c.fillStyle = color
+      c.beginPath()
+      c.arc(x, y, r, 0, Math.PI * 2)
+      c.fill()
+    }
+    for (const [i, [x, y, w, h]] of frames.entries()) {
+      c.fillStyle = '#2c2721'
+      c.fillRect(x, y, w, h)
+      c.fillStyle = '#eee8d9'
+      c.fillRect(x + 4, y + 4, w - 8, h - 8)
+      const left = x + 10,
+        top = y + 10,
+        a = w - 20,
+        b = h - 20
+      if (i % 3 === 1) {
+        // San Gabriel ridges.
+        c.fillStyle = i % 2 ? '#b3d2d5' : '#e1b986'
+        c.fillRect(left, top, a, b)
+        circle(left + a * 0.63, top + b * 0.244, Math.min(a, b) * 0.139, '#fff2cf')
+        for (let j = 0; j < 5; j++) {
+          c.fillStyle = ['#909297', '#737f88', '#526778', '#35545d', '#283735'][j]
           c.beginPath()
-          c.arc(a, b, 2 + 11 * random(), 0, 2 * Math.PI)
+          c.moveTo(left, top + b)
+          for (let q = 0; q <= 24; q++) {
+            const k = q / 24
+            c.lineTo(
+              left + a * k,
+              top + b * (0.432 + 0.102 * j + 0.071 * Math.cos(k * 8 + j * 4) + 0.047 * random()),
+            )
+          }
+          c.lineTo(left + a, top + b)
           c.fill()
         }
-        c.fillStyle = '#f6efe6'
-        c.fillRect(x + width - 34, y + height + 5, 34, 14)
-        c.fillStyle = '#75695b'
-        c.fillRect(x + width - 33, y + height + 9, 23, 2)
+      } else if (i % 3 === 2) {
+        c.fillStyle = '#20304a'
+        c.fillRect(left, top, a, b)
+        for (let j = 0; j < 97; j++) {
+          const cx = 0.05 + 0.9 * random()
+          circle(
+            left + cx * a,
+            top + b * (0.045 + 0.91 * random()),
+            0.51 + random() * 1.11,
+            '#e0eaf1',
+          )
+        }
+        circle(left + 0.48 * a, top + 0.52 * b, Math.min(a, b) * 0.31, '#f1d4b6')
+        circle(left + 0.594 * a, top + 0.46 * b, Math.min(a, b) * 0.29, '#20304a')
+      } else {
+        const colors = ['#ae4939', '#f2be62', '#384a55', '#87b2bb', '#785131', '#5c775d', '#e6833f']
+        for (let k = 0; k < 23; k++) {
+          c.fillStyle = colors[(i + k * 2) % 7] + 'bf'
+          c.fillRect(
+            left + random() * a * 0.64,
+            top + random() * b * 0.54,
+            (0.14 + random() * 0.22) * a,
+            (0.065 + random() * 0.37) * b,
+          )
+        }
       }
+      c.fillStyle = '#f6efe6'
+      c.fillRect(x + w - 39, y + h + 7, 38, 18)
+      c.fillStyle = '#75695b'
+      for (let j = 0; j < 3; j++) c.fillRect(x + w - 35, y + h + 11 + j * 4, j === 2 ? 14 : 27, 2)
     }
   })
   panel(5.804, 1.858, -9.895, 7.438, 2.179, art, -half)

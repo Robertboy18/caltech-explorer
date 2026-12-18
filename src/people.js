@@ -54,8 +54,9 @@ export function figures(scene, capacity) {
   }
   function draw(p, x, y, z, yaw, phase, close, fall = 0) {
     const { hair, shirt, skin, pants, id } = p
-    const swing = Math.sin(phase) * (1 - fall),
-      hip = 0.93 - 0.041 * swing * swing
+    const seated = p.seatHeight > 0
+    const swing = seated || p.stationary ? 0 : Math.sin(phase) * (1 - fall),
+      hip = seated ? p.seatHeight / p.size + .111 : 0.93 - 0.041 * swing * swing
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
     const ink = 0x241e22,
@@ -149,11 +150,11 @@ export function figures(scene, capacity) {
       }
       // Bend the recovering knee while the supporting shoe stays planted.
       const f = s * swing,
-        lift = Math.max(0, s * Math.cos(phase)) * (1 - fall)
-      const ankle = 0.082 + 0.117 * lift,
-        foot = 0.258 * f
-      const knee = (hip + ankle) / 2,
-        reach = foot / 2 + 0.18 * lift + 0.033
+        lift = seated || p.stationary ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall)
+      const ankle = seated ? Math.max(.082,hip-.49) : 0.082 + 0.117 * lift,
+        foot = seated ? .291 + s * .043 : 0.258 * f
+      const knee = seated ? hip-.045 : (hip + ankle) / 2,
+        reach = seated ? .395 : foot / 2 + 0.18 * lift + 0.033
       const leg = s * 0.087,
         arm = s * (width + 0.012 + 0.035 * fall)
       limb(leg, hip, 0, knee, reach, 0.092, pants)
@@ -169,6 +170,14 @@ export function figures(scene, capacity) {
         id % 2 ? shirt : cream,
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
+      if(seated || p.serving){
+        const elbow=hip+.217, hand=hip+(p.serving?.261:.287)
+        limb(arm,hip+.435,0,elbow,.132,.073,shirt)
+        limb(arm,elbow,.132,hand,.389,.052,jacket?shirt:skin)
+        oval(arm,elbow,.132,.055,.055,.056,jacket?shirt:skin)
+        oval(arm,hand,.427,.046,.036,.072,skin)
+        continue
+      }
       const elbow = hip + 0.166 + 0.034 * f * f,
         hand = elbow - 0.257 + 0.036 * f * f
       limb(arm, hip + 0.435, 0, elbow, -0.108 * f, 0.073, shirt)
@@ -199,8 +208,10 @@ export function figures(scene, capacity) {
     begin() {
       round.count = cloth.count = 0
     },
-    finish() {
+    finish(stationary = false) {
       for (const mesh of [round, cloth]) {
+        mesh.frustumCulled = stationary
+        if(stationary)mesh.computeBoundingSphere()
         mesh.instanceMatrix.needsUpdate = true
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       }

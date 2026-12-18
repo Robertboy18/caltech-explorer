@@ -1,6 +1,6 @@
 import { patioTrees, terraceIndoor } from './terrace'
 import * as T from 'three'
-import { roomKit, painted, polishedFloor } from './roomKit'
+import { roomKit, painted, polishedFloor, counterProbe } from './roomKit'
 import { figures } from './people'
 import { cafe } from './cafe'
 import { market, menu } from './market'
@@ -134,6 +134,7 @@ function shell({ box, drum, solid, panel }) {
 }
 
 function seating({ box, drum, oval, solid, contact, seats, random }) {
+  const patrons = []
   function chair(x, z, side, high = false) {
     const h = high ? 0.744 : 0.437
     const color = high ? '#f2ede7' : oak
@@ -216,22 +217,75 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
       const x = -1.94 + s * (0.697 + random() * 0.052)
       chair(x, z, s)
       if (s > 0) seats.push({ x, z, y: 1.22, yaw: -pi / 2 })
+      else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.461])
     }
     drum(-1.94, 0.797, z, 0.076, 0.026, 0.076, metal, 'metal')
     drum(-1.94, 0.934, z, 0.011, 0.275, 0.011, metal, 'metal')
     oval(-1.94, 1.08, z, 0.042, 0.042, 0.042, metal, 'metal')
   }
   // Round tables and taller study tables along the glass.
-  for (const z of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43]) {
+  for (const [i, z] of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43].entries()) {
     const high = z < -11,
       h = high ? 1.049 : 0.761,
-      x = -1.708
+      x = high ? -1.708 : -1.65 + 0.097 * Math.sin(2 * i)
     solid(x, z, 1.17, high ? 1.87 : 1.16)
     if (high) box(x, h, z, 1.071, 0.063, 1.87, '#996948', 'wood')
     else drum(x, h, z, 1.16, 0.054, 1.16, '#fffafa')
     drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
     drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
-    for (const s of [-1, 1]) for (const dz of [-0.338, 0.338]) chair(x + s * 0.745, z + dz, s, high)
+    for (const s of [-1, 1])
+      for (const dz of [-0.338, 0.338]) {
+        chair(x + s * 0.745, z + dz, s, high)
+        if (dz > 0 && ((s === -1 && i % 2 === 0) || (s === 1 && i === 2)))
+          patrons.push([x + s * 0.745, z + dz, (-s * pi) / 2, high ? 0.768 : 0.461])
+      }
+  }
+  // A second staggered row sits directly beside the backless queue seats.
+  for (const z of [-6.19, -9.186]) {
+    const x = z < -7 ? 0.997 : 1.097
+    solid(x, z, 0.974, 0.974)
+    drum(x, 0.745, z, 0.981, 0.045, 0.981, '#f3ebe3')
+    drum(x, 0.367, z, 0.094, 0.733, 0.094, '#58585d', 'metal')
+    drum(x, 0.035, z, 0.588, 0.059, 0.588, '#65636a', 'metal')
+    for (const s of [-1, 1]) {
+      const cz = z + s * 0.717
+      solid(x, cz, 0.457, 0.46)
+      box(x, 0.449, cz, 0.447, 0.042, 0.452, '#a57954', 'wood')
+      box(x, 0.726, cz + s * 0.219, 0.422, 0.295, 0.042, '#a5724c', 'wood', 0, s * 0.094)
+      for (const r of [-1, 1]) {
+        box(
+          x + r * 0.187,
+          0.359,
+          cz + s * 0.197,
+          0.031,
+          0.696,
+          0.03,
+          '#323032',
+          'metal',
+          0,
+          s * 0.067,
+        )
+        box(
+          x + r * 0.187,
+          0.215,
+          cz - s * 0.164,
+          0.03,
+          0.432,
+          0.031,
+          '#323032',
+          'metal',
+          0,
+          -s * 0.084,
+        )
+      }
+      if (s < 0) patrons.push([x, cz, 0, 0.47])
+      else seats.push({ x, z: cz, y: 1.22, yaw: 0 })
+    }
+    drum(x - 0.124, 0.841, z + 0.149, 0.083, 0.152, 0.083, '#f5f0e5')
+    drum(x - 0.124, 0.921, z + 0.149, 0.086, 0.014, 0.086, dark)
+    box(x, 0.776, z - 0.134, 0.362, 0.015, 0.251, '#46474a', 'metal')
+    box(x, 0.878, z - 0.024, 0.351, 0.209, 0.015, '#78797c', 'metal', 0, 0.244)
+    box(x, 0.879, z - 0.032, 0.325, 0.182, 0.013, '#486989', 'matte', 0, 0.244)
   }
   for (const [z, color] of [
     [-13.23, '#627e9b'],
@@ -275,6 +329,7 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
     box(5.48, 1.38, z, 0.033, 0.126, 0.023, dark)
     box(5.44, 1.443, z, 0.11, 0.028, 0.03, metal)
   }
+  return patrons
 }
 
 function studyDetails({ box, drum }) {
@@ -286,9 +341,8 @@ function studyDetails({ box, drum }) {
   }
 }
 
-function baristas(scene) {
-  const staff = figures(scene, 2)
-  staff.begin()
+function cafeFigures(scene, patrons) {
+  const staff = figures(scene, 2 + patrons.length)
   const uniform = {
     shirt: 0x352e2d,
     pants: 0x31353b,
@@ -296,18 +350,48 @@ function baristas(scene) {
     skin: 0xb87757,
     id: 3,
     size: 0.99,
+    stationary: true,
+    serving: true,
   }
-  staff.draw(uniform, 2.866, 0, 1.57, -1.52, 0, true)
-  staff.draw(
-    { ...uniform, id: 5, long: true, size: 0.965, skin: 0xdaa176 },
-    4.477,
-    0,
-    -0.58,
-    -0.917,
-    0,
-    true,
-  )
-  staff.finish()
+  let lastCount
+  return (day) => {
+    const count = day > 0.63 ? patrons.length : day > 0.2 ? 5 : 3
+    if (count === lastCount) return
+    lastCount = count
+    staff.begin()
+    staff.draw(uniform, 2.866, 0, 1.57, -1.52, 0, true)
+    staff.draw(
+      { ...uniform, id: 5, long: true, size: 0.965, skin: 0xdaa176 },
+      4.477,
+      0,
+      -0.58,
+      -0.917,
+      0,
+      true,
+    )
+    for (let j = 0; j < count; j++) {
+      const [x, z, yaw, seatHeight] = patrons[j]
+      staff.draw(
+        {
+          id: j + 9,
+          seatHeight,
+          size: 0.945 + 0.032 * (j % 4),
+          long: j % 3 === 1,
+          shirt: [0x305675, 0x974536, 0x7e8b73, 0x453e39, 0xbbaa83, 0x343842][j % 6],
+          pants: 0x373744,
+          skin: [0xbb795b, 0xdca98d, 0x92562f, 0xeac29d][j % 4],
+          hair: [0x241c1b, 0x473325, 0x271f20, 0x91643b][j % 4],
+        },
+        x,
+        0,
+        z,
+        yaw,
+        0,
+        true,
+      )
+    }
+    staff.finish(true)
+  }
 }
 
 function courtyard({ box, drum, cone, oval, random }) {
@@ -388,12 +472,12 @@ export function redDoor() {
     { scene, blocked, seats, dispose } = kit
   shell(kit)
   market(kit)
-  seating(kit)
+  const patrons = seating(kit)
   studyDetails(kit)
   serviceLine(kit, menu)
   storeLobby(kit)
   const model = kit.assembly
-  baristas(model)
+  const people = cafeFigures(model, patrons)
   const finishes = kit.finish()
   const scenery = new T.Group()
   scene.add(scenery)
@@ -404,10 +488,7 @@ export function redDoor() {
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   // The low resolution floor reflection always uses the local scenery.
   cam.layers.enable(2)
-  scene.children
-    .find((o) => o.isReflector)
-    .getReflectionCamera(cam)
-    .layers.enable(2)
+  floor.mirror.getReflectionCamera(cam).layers.enable(2)
   const sky = new T.HemisphereLight(0xf6f7ff, 0xdbcbbd, 2.11)
   const fill = new T.DirectionalLight(0xffedd1, 1)
   fill.position.set(-8, 7, 5)
@@ -419,18 +500,21 @@ export function redDoor() {
   scene.add(sky, fill, sun, counter, lounge)
   scene.background = new T.Color()
   scene.fog = new T.Fog(0xcddbe1, 15, 55)
-  function light(day, low, dir = [0, 1, 0]) {
-    floor(day, low, dir)
+  const probe = counterProbe(scene, finishes, floor.dry)
+  function light(day, low, dir = [0, 1, 0], renderer) {
+    people(day)
+    floor.update(day, low, dir)
     for (const mat of outside)
       mat.color.setRGB(0.035 + day * 1.39, 0.061 + day * 1.39, 0.123 + day * 1.36)
-    sky.intensity = 1.09 + 0.79 * day
-    fill.intensity = 0.16 + day * 1.18
+    sky.intensity = 1.03 + 0.53 * day
+    fill.intensity = 0.13 + day * 1.15
     sun.position.set(-dir[0], dir[1], -dir[2])
     sun.intensity = day * 0.76 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
     counter.intensity = 5.9 - 2.55 * day
     lounge.intensity = 7 - 1.8 * day
     scene.background.set('#142639').lerp(new T.Color('#b7dff7'), day)
     scene.fog.color.copy(scene.background)
+    probe.update(renderer, day, low)
   }
   light(1, false)
   return {
@@ -438,6 +522,8 @@ export function redDoor() {
     model,
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
+      people(day)
+      probe.clear()
       for (const mat of finishes) {
         if (mat.isMeshBasicMaterial) continue
         mat.color.setScalar(0.52 + day * 0.105)
@@ -454,7 +540,10 @@ export function redDoor() {
     cam,
     seats,
     light,
-    dispose,
+    dispose() {
+      probe.dispose()
+      dispose()
+    },
     cafe: cafe(seats),
     start: 4.48,
     exit: 4.91,

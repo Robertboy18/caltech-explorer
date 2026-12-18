@@ -261,7 +261,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (ball) ball.position.set(0.86, 0.143, 6)
       if (room?.light) {
-        room.light(daylight,low,sun)
+        room.light(daylight,low,sun,renderer)
         const background=room.cafe && courtyard(cam,renderer.domElement.dataset.quality==='maximum')
         windowUpdate=background ? animationTime+100 : Infinity
         if (room.cafe) {

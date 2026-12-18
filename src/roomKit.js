@@ -55,7 +55,16 @@ export function roomKit(seed) {
         specular: 0xffffff,
         shininess: 77,
       }),
-    wood: () => new T.MeshLambertMaterial({ map: oak(random) }),
+    wood: () => {
+      const grain = oak(random)
+      return new T.MeshPhongMaterial({
+        map: grain,
+        bumpMap: grain,
+        bumpScale: 0.0021,
+        specular: 0x261a10,
+        shininess: 17,
+      })
+    },
   }
   // Angles are in radians. Yaw, then local pitch and roll.
   function put(shape, x, y, z, w, h, d, color, finish = 'matte', yaw = 0, pitch = 0, roll = 0) {
@@ -151,6 +160,59 @@ export function roomKit(seed) {
   }
 }
 
+// Take a small local reflection at the counter. The probe excludes reflective
+// meshes and the planar mirror itself so it never samples its render target.
+// Keep the same map until a substantial change from daytime to night.
+export function counterProbe(scene, materials, dry) {
+  const reflect = materials.filter((m) => m.isMeshPhongMaterial && !m.map)
+  const excluded = []
+  scene.traverse((obj) => {
+    if (obj.isReflector || reflect.includes(obj.material)) excluded.push(obj)
+  })
+  let target, probe, bright
+  function attach(map) {
+    for (const mat of reflect) {
+      if (mat.envMap === map) continue
+      mat.envMap = map
+      mat.combine = T.MixOperation
+      mat.reflectivity = mat.transparent ? 0.39 : 0.195
+      mat.needsUpdate = true
+    }
+  }
+  function update(renderer, day, low) {
+    if (!renderer || low) return attach(null)
+    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
+    if (next === bright) return attach(target.texture)
+    if (!probe) {
+      target = new T.WebGLCubeRenderTarget(96, {
+        generateMipmaps: true,
+        minFilter: T.LinearMipmapLinearFilter,
+      })
+      probe = new T.CubeCamera(0.07, 66, target)
+      probe.position.set(1.17, 1.59, 0.235)
+      probe.layers.enable(2)
+    }
+    const visibility = excluded.map((o) => o.visible)
+    const shadows = renderer.shadowMap.needsUpdate,
+      wasDry = dry.visible
+    try {
+      for (const obj of excluded) obj.visible = false
+      dry.visible = true
+      renderer.shadowMap.needsUpdate = false
+      probe.update(renderer, scene)
+    } finally {
+      renderer.shadowMap.needsUpdate = shadows
+      dry.visible = wasDry
+      excluded.forEach((obj, i) => {
+        obj.visible = visibility[i]
+      })
+    }
+    attach(target.texture)
+    bright = next
+  }
+  return { update, clear: () => attach(null), dispose: () => target?.dispose() }
+}
+
 // Bake two scales of contact shading into polished, finely scored concrete.
 // The reflection is intentionally diffuse. Low uses the same floor without
 // the extra pass and without changing the position of any objects.
@@ -240,11 +302,12 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
   mirror.position.copy(dry.position)
   mirror.rotation.copy(dry.rotation)
   scene.add(mirror, dry)
-  return (daylight, low, dir) => {
+  function update(daylight, low, dir) {
     mirror.material.uniforms.sun.value.set(-dir[0], dir[1], -dir[2])
     dry.visible = low
     mirror.visible = !low
     mirror.material.uniforms.daylight.value = daylight
     dry.material.color.setScalar(0.5 + daylight * 0.55)
   }
+  return { mirror, dry, update }
 }

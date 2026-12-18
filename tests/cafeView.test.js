@@ -2,6 +2,76 @@ import * as T from 'three'
 import { expect, test, vi } from 'vitest'
 import { cafeView, courtyardView } from '../src/cafeView'
 import { photographicLight } from '../src/light'
+import { counterProbe } from '../src/roomKit'
+import { figures } from '../src/people'
+
+test('the counter reflection sees the dry floor and skips the mirror, itself and Low', () => {
+  const scene = new T.Scene(),
+    dry = new T.Mesh(),
+    mirror = new T.Mesh()
+  mirror.isReflector = true
+  dry.visible = false
+  const steel = new T.MeshPhongMaterial(),
+    kettle = new T.Mesh(new T.BoxGeometry(), steel)
+  scene.add(dry, mirror, kettle)
+  const probe = counterProbe(scene, [steel], dry)
+  const renderer = { shadowMap: { needsUpdate: true } }
+  let resource
+  const capture = vi.spyOn(T.CubeCamera.prototype, 'update').mockImplementation(function () {
+    resource = this.renderTarget
+    expect(dry.visible).toBe(true)
+    expect(kettle.visible || mirror.visible).toBe(false)
+    expect(renderer.shadowMap.needsUpdate).toBe(false)
+  })
+  try {
+    probe.update(renderer, 1, true)
+    expect(capture).not.toHaveBeenCalled()
+    probe.update(renderer, 1, false)
+    expect(dry.visible).toBe(false)
+    expect(kettle.visible && mirror.visible).toBe(true)
+    expect(renderer.shadowMap.needsUpdate).toBe(true)
+    expect(steel.envMap).toBe(resource.texture)
+    probe.update(renderer, 0.47, false)
+    probe.update(renderer, 0, true)
+    expect(steel.envMap).toBeNull()
+    probe.update(renderer, 0.51, false)
+    expect(steel.envMap).toBe(resource.texture)
+    expect(capture).toHaveBeenCalledOnce()
+    probe.update(renderer, 0.1, false)
+    probe.update(renderer, 0.43, false)
+    expect(capture).toHaveBeenCalledTimes(2)
+    probe.clear()
+    expect(steel.envMap).toBeNull()
+    const released = vi.fn()
+    resource.addEventListener('dispose', released)
+    probe.dispose()
+    expect(released).toHaveBeenCalledOnce()
+  } finally {
+    capture.mockRestore()
+  }
+})
+
+test('a seated patron faces the table with both shoes grounded and bounded batches', () => {
+  const scene = new T.Scene(),
+    group = figures(scene, 1),
+    mat = new T.Matrix4()
+  const person = { id: 3, size: 1, seatHeight: 0.461, hair: 0, skin: 0, pants: 0, shirt: 0 }
+  group.begin()
+  group.draw(person, 0, 0, 0, 0, 0, true)
+  group.finish(true)
+  const [round] = scene.children
+  const feet = []
+  for (let i = 0; i < round.count; i++) {
+    round.getMatrixAt(i, mat)
+    if (mat.elements[13] < 0.05) feet.push(new T.Vector3().setFromMatrixPosition(mat))
+  }
+  expect(feet).toHaveLength(2)
+  for (const foot of feet) {
+    expect(foot.y).toBeCloseTo(0.035)
+    expect(foot.z).toBeGreaterThan(0.26)
+  }
+  expect(scene.children.every((o) => o.frustumCulled && o.boundingSphere.radius < 1)).toBe(true)
+})
 
 test('the live courtyard matches the room lens and projected eye on both walls', () => {
   const scene = new T.Scene()

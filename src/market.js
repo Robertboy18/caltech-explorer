@@ -127,9 +127,31 @@ export function market(kit) {
   guard(3.75, north - 0.05, 4, 0.012, 0.93)
   guard(2, south + 0.05, 0.63, 0.012)
   // Espresso machine, group heads, porcelain and grinders at pickup.
-  box(2.12, 1.29, -0.55, 0.56, 0.45, 1.18, '#777a7a', 'metal')
-  box(2.13, 1.47, -0.55, 0.62, 0.13, 1.21, '#c6c8c7', 'metal')
-  box(1.828, 1.33, -0.55, 0.036, 0.26, 1.07, dark)
+  box(2.12, 1.29, -0.55, 0.56, 0.45, 1.18, '#959998', 'metal')
+  box(2.13, 1.47, -0.55, 0.62, 0.13, 1.21, '#d4d6d5', 'metal')
+  box(1.831, 1.326, -0.55, 0.032, 0.133, 1.127, '#454646', 'metal')
+  for (const y of [1.134, 1.252, 1.397, 1.526])
+    box(1.811, y, -0.55, 0.021, 0.012, 1.148, steel, 'metal')
+  for (const side of [-1, 1]) {
+    const at = -0.55 + side * 0.529
+    for (const y of [1.24, 1.448])
+      drum(1.805, y, at, 0.017, 0.012, 0.017, dark, 'metal', 0, 0, half)
+    box(2.112, 1.42, at + side * 0.075, 0.632, 0.23, 0.016, '#bcc0be', 'metal')
+    for (let j = 0; j < 9; j++)
+      box(2.043 + j * 0.032, 1.437, at + side * 0.086, 0.017, 0.124, 0.004, '#56585b')
+  }
+  box(1.806, 1.464, -0.55, 0.024, 0.066, 0.222, '#d0cabe', 'metal')
+  box(1.788, 1.464, -0.55, 0.015, 0.025, 0.177, '#af2925')
+  for (const x of [1.94, 2.312]) {
+    drum(x, 1.644, -0.55, 0.015, 1.139, 0.015, steel, 'metal', 0, half)
+    for (const z of [-1.092, -0.02]) drum(x, 1.59, z, 0.014, 0.112, 0.014, steel, 'metal')
+  }
+  for (let i = 0; i < 10; i++) {
+    const x = 2.277,
+      at = -0.359
+    drum(x, 1.546 + i * 0.014, at, 0.169, 0.013, 0.169, i % 2 ? '#414849' : '#515656', 'metal')
+    drum(x, 1.553 + i * 0.014, at, 0.153, 0.005, 0.153, '#25292a')
+  }
   box(2.43, 1.23, -0.55, 0.18, 0.04, 1.19, steel, 'metal')
   for (const cz of [-0.94, -0.55, -0.16]) {
     drum(2.435, 1.37, cz, 0.13, 0.13, 0.13, steel, 'metal')
@@ -158,6 +180,14 @@ export function market(kit) {
     const cz = -1.53 + 0.147 * i
     cone(1.84, 1.15, cz, 0.129, 0.2, 0.129, '#eeeeea', 'matte', 0, Math.PI)
     drum(1.84, 1.255, cz, 0.13, 0.03, 0.13, dark)
+    for (let j = 0; j < 6 + i; j++)
+      drum(1.84, 1.276 + j * 0.014, cz, 0.127, 0.011, 0.127, '#efece4')
+  }
+  // Clear jars and the white canister next to the dispenser at pickup.
+  for (const z of [-1.554, -1.376]) {
+    drum(2.34, 1.152, z, 0.145, 0.211, 0.145, '#cbe0e0', 'glass')
+    drum(2.34, 1.129, z, 0.133, 0.134, 0.133, z < -1.45 ? '#b69b72' : '#efe8cb')
+    drum(2.34, 1.271, z, 0.155, 0.025, 0.155, steel, 'metal')
   }
   // Undercounter cold wells, low pastry showcase and two separate tills.
   for (const cz of [1.51, 3.24]) {
@@ -191,30 +221,7 @@ export function market(kit) {
   guard(1.61, 3.23, 0.012, 1.56)
   box(1.97, 1.647, 3.23, 0.74, 0.012, 1.59, '#c3e3e9', 'glass')
   for (const side of [-1, 1]) guard(1.97, 3.23 + side * 0.79, 0.72, 0.012)
-  for (let j = 0; j < 3; j++) {
-    const h = 1.088 + j * 0.182
-    box(1.947, h, 3.23, 0.615, 0.023, 1.43, '#4b4743', 'metal')
-    for (let i = 0; i < 6; i++)
-      for (let k = 0; k < 2; k++) {
-        const cx = 1.78 + k * 0.28,
-          cz = 2.658 + i * 0.231
-        const tint = ['#d89c54', '#af6b36', '#7e452b'][(j + k) % 3]
-        oval(cx, h + 0.062, cz, 0.157, 0.093, 0.191, tint)
-        for (let m = -1; m <= 1; m++)
-          oval(
-            cx - 0.018,
-            h + 0.082,
-            cz + 0.048 * m,
-            0.141,
-            0.073,
-            0.053,
-            j === 1 ? '#e8b779' : '#c58848',
-            'matte',
-            0.31,
-          )
-      }
-    for (const cz of [2.8, 3.31, 3.73]) box(1.624, h + 0.027, cz, 0.012, 0.064, 0.135, white)
-  }
+  showcase(kit)
   // The freestanding menu is below eye level. Keep the main path clear.
   solid(0.85, 1.98, 0.42, 0.41)
   drum(0.85, 0.035, 1.98, 0.43, 0.06, 0.43, steel, 'metal')
@@ -240,6 +247,42 @@ export function market(kit) {
   box(5.98, 0.84, -0.02, 0.047, 0.055, 0.46, steel, 'metal')
   // Pendant canopy above the footprint and a bank of separate light channels.
   box(x, 2.89, z, 4.54, 0.136, 6.13, '#f9f8f4')
+  // The black wire pendant on the service side has five exposed tips.
+  drum(4.52, 2.812, -0.94, 0.127, 0.046, 0.127, dark)
+  drum(4.52, 2.672, -0.94, 0.014, 0.276, 0.014, dark)
+  for (let j = 0; j < 5; j++) {
+    const a = j * Math.PI * 0.4,
+      dx = Math.cos(a),
+      dz = -Math.sin(a)
+    box(
+      4.52 + 0.291 * dx,
+      2.542,
+      -0.94 + 0.291 * dz,
+      0.599,
+      0.014,
+      0.014,
+      dark,
+      'matte',
+      a,
+      0,
+      0.076,
+    )
+    box(
+      4.52 + 0.283 * dx,
+      2.656,
+      -0.94 + 0.283 * dz,
+      0.618,
+      0.008,
+      0.008,
+      dark,
+      'matte',
+      a,
+      0,
+      -0.361,
+    )
+    drum(4.52 + 0.577 * dx, 2.482, -0.94 + 0.577 * dz, 0.041, 0.171, 0.041, dark)
+    oval(4.52 + 0.577 * dx, 2.364, -0.94 + 0.577 * dz, 0.082, 0.137, 0.082, '#fff1cf', 'light')
+  }
   box(x, 3.61, z, 1.81, 1.34, 1.39, '#838183')
   for (const cx of [1.92, 3.69, 5.52]) {
     box(cx, 2.713, z, 0.12, 0.13, 5.72, '#e0e0dc')
@@ -291,4 +334,151 @@ export function market(kit) {
   }
   contact(10.53, 1.5, 0.42, 6.8)
   solid(10.68, 1.5, 0.42, 6.8, false)
+}
+
+// The display changes. Model the pair of dark tiered frames and sample
+// assortments in the public case photo. Don't attach old prices to them.
+function showcase({ box, drum, cone, oval, random, panel }) {
+  const chocolate = '#542c20',
+    berry = '#51405a'
+  const pastry = ['#a66130', '#b57040', '#cb8548', '#dc9b55', '#c88345']
+  function croissant(x, y, z, i) {
+    for (let k = -3; k <= 3; k++) {
+      oval(
+        x - 0.006 * k * k,
+        y + 0.037 - 0.001 * k * k,
+        z + 0.027 * k,
+        0.128 - 0.01 * Math.abs(k),
+        0.076 - 0.005 * Math.abs(k),
+        0.055,
+        pastry[(k + i + 5) % 5],
+        'matte',
+        -0.17 * k,
+      )
+      if (k % 2 === 0)
+        oval(
+          x - 0.025 - 0.006 * k * k,
+          y + 0.049 - 0.001 * k * k,
+          z + 0.027 * k,
+          0.076,
+          0.059 - 0.006 * Math.abs(k),
+          0.011,
+          '#f0bb71',
+          'matte',
+          -0.17 * k,
+        )
+    }
+  }
+  function muffin(x, y, z, i) {
+    cone(x, y + 0.033, z, 0.108, 0.063, 0.108, '#9c6b45', 'matte', 0, Math.PI)
+    oval(x, y + 0.076, z, 0.131, 0.065, 0.137, i % 3 === 2 ? '#955634' : '#d89854')
+    for (let k = 0; k < 8; k++) {
+      const a = random() * Math.PI * 2,
+        r = 0.051 * Math.sqrt(random())
+      oval(
+        x + r * Math.sin(a),
+        y + 0.106 - r * r * 7,
+        z + r * Math.cos(a),
+        0.016,
+        0.012,
+        0.016,
+        i % 2 ? berry : '#7c522f',
+      )
+    }
+  }
+  for (const sign of [-1, 1]) {
+    const z = 3.23 + sign * 0.474
+    for (const s of [-1, 1]) {
+      drum(1.791, 1.334, z + s * 0.221, 0.016, 0.517, 0.016, dark, 'metal')
+      oval(1.791, 1.596, z + s * 0.221, 0.026, 0.026, 0.026, dark, 'metal')
+    }
+    for (let j = 0; j < 3; j++) {
+      const y = 1.075 + j * 0.184,
+        x = 1.895 + j * 0.045
+      box(x, y, z, 0.419, 0.016, 0.419, white)
+      box(x, y - 0.016, z, 0.461, 0.014, 0.449, dark, 'metal')
+      for (let k = 0; k < 2; k++)
+        for (let i = 0; i < (j === 1 ? 3 : 2); i++) {
+          const cx = x - 0.097 + k * 0.194
+          const cz = z + (i - (j === 1 ? 1 : 0.5)) * (j === 1 ? 0.138 : 0.205) + random() * 0.011
+          if (j === 2) croissant(cx, y + 0.009, cz, i + k)
+          if (j === 1) muffin(cx, y + 0.009, cz, i + k)
+          if (!j && sign === -1) {
+            drum(cx, y + 0.021, cz, 0.176, 0.026, 0.173, '#bb7541')
+            for (let n = 0; n < 8; n++) {
+              const a = n * 2.4,
+                r = 0.075 * Math.sqrt(random())
+              oval(
+                cx + r * Math.sin(a),
+                y + 0.035,
+                cz + r * Math.cos(a),
+                0.017,
+                0.008,
+                0.018,
+                chocolate,
+              )
+            }
+          } else if (!j) {
+            box(cx, y + 0.039, cz, 0.167, 0.063, 0.131, '#743827')
+            box(cx, y + 0.072, cz, 0.158, 0.005, 0.129, '#dba762')
+            for (let s = 0; s < 5; s++)
+              oval(
+                cx + random() * 0.126 - 0.063,
+                y + 0.075,
+                cz + 0.105 * random() - 0.053,
+                0.033,
+                0.012,
+                0.027,
+                '#a83938',
+              )
+          }
+        }
+    }
+  }
+  const x = 1.969,
+    z = 3.23
+  for (const [j, tint] of [chocolate, '#884625'].entries()) {
+    const y = 1.114 + j * 0.193
+    drum(x, y - 0.058, z, 0.071, 0.088, 0.071, steel, 'metal')
+    drum(x, y, z, 0.394, 0.017, 0.394, white)
+    drum(x, y + 0.057, z, 0.365, 0.095, 0.365, tint)
+    drum(x, y + 0.108, z, 0.368, 0.012, 0.368, j ? '#b37945' : '#431f17')
+    for (let k = 0; k < 34; k++) {
+      const a = k * 2.399,
+        r = 0.168 * Math.sqrt(random())
+      oval(
+        x + r * Math.cos(a),
+        y + 0.12,
+        z + r * Math.sin(a),
+        0.022,
+        0.019,
+        0.031,
+        k % 2 ? '#e0b679' : '#925835',
+      )
+    }
+  }
+  // One alpha-tested atlas of small blackboard labels, no extra font fetch.
+  const labels = painted(1536, 562, (c) => {
+    const rows = [
+      ['Bear Claw', '', 'Butter Croissant'],
+      ['Blueberry Muffin', 'Coffee Cake', 'Chocolate Muffin'],
+      ['Chocolate Chip', 'Chocolate Cake', 'Berry Loaf'],
+    ]
+    c.textAlign = 'center'
+    c.font = 'italic bold 35px Georgia, serif'
+    for (const [j, row] of rows.entries())
+      for (const [k, title] of row.entries()) {
+        if (!title) continue
+        const x = 255 + 513 * k,
+          y = 60 + 189 * j
+        c.fillStyle = '#222324'
+        c.fillRect(x - 98, y - 38, 196, 78)
+        c.fillRect(x - 7, y + 39, 14, 59)
+        c.fillStyle = '#f5f0e2'
+        const i = title.indexOf(' ')
+        c.fillText(title.slice(0, i), x, y - 5, 177)
+        c.fillText(title.slice(i + 1), x, y + 30, 180)
+      }
+  })
+  panel(1.65, 1.324, 3.23, 1.409, 0.515, labels, -half)
 }
