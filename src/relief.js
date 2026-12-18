@@ -477,22 +477,19 @@ export function pools(scene, b, ground, data, courtyard) {
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
     let lastReflection = -Infinity
+    // Share the same tight bounds with the foliage and terrain culler. An
+    // inactive pool must not retain every object in its reflected frustum.
+    water.userData.inView = (eye, view) => {
+      if (!view.intersectsBox(surfaceBox)) return false
+      if (bounds)
+        return bounds.some(s => eye.distanceTo(s.center) < 37 && view.intersectsSphere(s))
+      return eye.distanceTo(water.position) < (hallPool ? 73 : pond ? 47 : 87)
+    }
     reflections.push(water)
     water.onBeforeRender = function (renderer, scene, cam, ...rest) {
       if (reflecting) return
-      const dist = cam.position.distanceTo(this.position)
-      // The combined bounding sphere also contains the entire auditorium.
-      // Only refresh when a nearby basin actually intersects the view.
       frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
-      if(!frustum.intersectsBox(surfaceBox)){
-        this.material.uniforms.useView.value = 0
-        return
-      }
-      const enabled = renderer.shadowMap.enabled && (bounds
-        ? bounds.some(s => cam.position.distanceTo(s.center) < 37 && frustum.intersectsSphere(s))
-        : hallPool
-        ? dist < 73
-        : dist < (pond ? 47 : 87))
+      const enabled = renderer.shadowMap.enabled && this.userData.inView(cam.position, frustum)
       this.material.uniforms.useView.value = enabled ? 1 : 0
       if (!enabled) return
       const now = performance.now()

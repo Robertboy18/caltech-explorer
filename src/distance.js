@@ -135,9 +135,9 @@ export function ranges(scene) {
     )
     lowPlane = Infinity
     highPlane = -Infinity
-    for (const m of mirrors) {
+    if (!low) for (const m of mirrors) {
       m.updateMatrixWorld()
-      if (!frustum.intersectsObject(m)) continue
+      if (!frustum.intersectsObject(m) || (m.userData.inView && !m.userData.inView(eye, frustum))) continue
       lowPlane = Math.min(lowPlane, m.position.y)
       highPlane = Math.max(highPlane, m.position.y)
     }
@@ -150,23 +150,32 @@ export function ranges(scene) {
 
 // Tile existing triangles, sharing all vertex attributes. The camera and
 // shadow frusta can reject whole tiles without simplifying the surface.
-export function tileMesh(scene, mesh, size) {
+export function tileMesh(scene, mesh, size, posts = [], lod) {
   const g = mesh.geometry,
     p = g.attributes.position.array,
     index = g.index?.array
   const bins = new Map()
+  // Keep each post in one bin, even where a tile boundary cuts it.
+  let cursor = 0, end = -1
   for (let i = 0; i < (index?.length ?? p.length / 3); i += 3) {
     const a = index ? index[i] : i,
       b = index ? index[i + 1] : i + 1,
       c = index ? index[i + 2] : i + 2
+    if (i === end) cursor++
+    const first = posts[cursor]
+    if (i === first) end = i + lod.count
+    const detail = i < end
+    const anchor = detail ? first : a
     const key =
-      Math.floor(p[3 * a] / size) * 1000 + Math.floor(p[3 * a + 2] / size)
+      Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
     let bin = bins.get(key)
     if (!bin) {
-      bin = { indices: [], bounds: new T.Box3() }
+      bin = { indices: [], details: [], coarse: [], bounds: new T.Box3() }
       bins.set(key, bin)
     }
-    bin.indices.push(a, b, c)
+    if (i === first) for (const offset of lod.simplified) bin.coarse.push(i + offset)
+    const list = detail ? bin.details : bin.indices
+    list.push(a, b, c)
     const { min, max } = bin.bounds
     for (let j = i; j < i + 3; j++) {
       const k = 3 * (index ? index[j] : j)
@@ -178,17 +187,34 @@ export function tileMesh(scene, mesh, size) {
       max.z = Math.max(max.z, p[k + 2])
     }
   }
-  for (const { indices, bounds } of bins.values()) {
+  for (const { indices, details, coarse, bounds } of bins.values()) {
     const tile = new T.BufferGeometry()
     for (const [name, attr] of Object.entries(g.attributes))
       tile.setAttribute(name, attr)
-    tile.setIndex(indices)
+    // Slide a single draw range over [coarse posts, unchanged faces, fine
+    // posts]. Poles, lamps, bench legs and support structures never vanish.
+    const full = indices.length + details.length
+    const far = indices.length + coarse.length
+    const data = g.attributes.position.count > 65535 ? new Uint32Array(full + coarse.length) : new Uint16Array(full + coarse.length)
+    data.set(coarse)
+    data.set(indices, coarse.length)
+    data.set(details, far)
+    tile.setIndex(new T.BufferAttribute(data, 1))
     tile.boundingBox = bounds
     tile.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
     const m = new T.Mesh(tile, mesh.material)
     m.receiveShadow = mesh.receiveShadow
     m.castShadow = mesh.castShadow
     m.userData.staticTile = true
+    if (details.length) {
+      let near = true
+      tile.setDrawRange(coarse.length, full)
+      m.userData.range = (eye, low, maximum) => {
+        const limit = low ? 86 : maximum ? 360 : 171
+        near = bounds.distanceToPoint(eye) < limit + (near ? 9 : -9)
+        tile.setDrawRange(near ? coarse.length : 0, near ? full : far)
+      }
+    }
     m.matrixAutoUpdate = false
     scene.add(m)
   }

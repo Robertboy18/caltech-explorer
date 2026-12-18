@@ -1,3 +1,4 @@
+import { cylinderLOD, packBatch } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
@@ -113,6 +114,7 @@ architecture.onBeforeCompile = (shader) => {
 }
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
+  postLOD = cylinderLOD(round),
   ball = new T.IcosahedronGeometry(1)
 const obj = new T.Object3D(),
   col = new T.Color()
@@ -187,6 +189,7 @@ class Batch {
       if (this.trim.at(-1) === this.count) this.trim[this.trim.length - 1] += n
       else this.trim.push(this.count, this.count + n)
     }
+    if (g === round && Math.abs(w) <= .4) this.posts?.push(this.count)
     if (isBulb(c)) {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
@@ -228,24 +231,8 @@ class Batch {
       this.vertex(...p, t, p === a || p === b ? m : 1)
   }
   mesh(lit = false) {
-    const g = new T.BufferGeometry()
-    if (lit) g.userData.trim = this.trim
-    for (let k of ['p', 'c'])
-      g.setAttribute(
-        k == 'p' ? 'position' : 'color',
-        new T.BufferAttribute(this[k].subarray(0, this.count * 3), 3),
-      )
-    if (lit) {
-      let a = new Float32Array(this.count)
-      for (const [i,n,glow] of this.lamps) a.fill(glow,i,i+n)
-      g.setAttribute(
-        'glazing',
-        new T.BufferAttribute(this.panes.subarray(0, this.count), 1),
-      )
-      g.setAttribute('lamp', new T.BufferAttribute(a, 1))
-    }
-    g.computeVertexNormals()
-    let m = new T.Mesh(g, lit ? architecture : mat)
+    const g = packBatch(this, lit)
+    const m = new T.Mesh(g, lit ? architecture : mat)
     m.receiveShadow = m.castShadow = true
     return m
   }
@@ -1101,6 +1088,7 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
+  decor.posts = []
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
   keckCourt(decor,ground)
@@ -1145,7 +1133,7 @@ export function build(scene, data, terrain, points, wet) {
     }
   }
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
-  tileMesh(scene, decor.mesh(true), 135)
+  tileMesh(scene, decor.mesh(true), 135, decor.posts, postLOD)
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches})
 }
 export function mountains(scene, { far }) {

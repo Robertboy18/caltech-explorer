@@ -405,7 +405,7 @@ async function profile() {
     const draw = renderer.renderBufferDirect
     renderer.renderBufferDirect = function (camera, s, g, m, obj, group) {
       const attributes = g.attributes
-      const count = (g.index || attributes.position).count
+      const count = Math.min((g.index || attributes.position).count, g.drawRange.count)
       const kind = obj.isInstancedMesh
         ? 'instances'
         : obj.userData.staticTile
@@ -436,6 +436,8 @@ async function profile() {
     })
     return {
       rows: Object.entries(rows).sort((a, b) => b[1].triangles - a[1].triangles),
+      scope:
+        'Backing buffers of attached scene geometry, excluding inactive LODs, textures, render targets and driver allocations',
       used: [...buffers.values()].reduce((a, b) => a + b, 0),
       reserved: [...buffers.keys()].reduce((sum, b) => sum + b.byteLength, 0),
     }
@@ -453,7 +455,9 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.TRIALS === '1') {
+  if (process.env.PROFILE === '1') {
+    await profile()
+  } else if (process.env.TRIALS === '1') {
     await profile()
     await go('browne-plaza')
     await trials(report)
