@@ -212,6 +212,33 @@ export function bicycle(bike, part, ball, box, stick) {
   bike.traverse((o) => {
     if (o.isMesh) o.receiveShadow = true
   })
+  // Fold the whole paddle across the bench. Its tip clears the arms of
+  // the narrow cloister bench and the scarf hangs in front of the slats.
+  const scarfStart = scarf.position.clone(), stripeStart = stripe.position.clone()
+  let folded = false
+  function benchPose(sitting) {
+    if (folded === sitting) return
+    folded = sitting
+    if (sitting) {
+      paddle.rotation.set(-tail.rotation.x, PI / 2, 0, 'YXZ')
+      paddle.scale.z = .78
+      vector.copy(tail.position).multiply(paddle.scale).applyQuaternion(paddle.quaternion)
+      paddle.position.set(.407, .968, .205).sub(vector)
+      scarf.rotation.set(1.13, -1.16, 0, 'YXZ')
+      stripe.rotation.copy(scarf.rotation)
+      vector.set(0, 0, 1).applyQuaternion(scarf.quaternion)
+      scarf.position.set(-.174, 1.46, .21).addScaledVector(vector, .26)
+      stripe.position.copy(scarf.position).addScaledVector(vector, .19)
+    } else {
+      paddle.position.set(0, 0, 0)
+      paddle.rotation.set(0, 0, 0)
+      paddle.scale.z = 1
+      scarf.position.copy(scarfStart)
+      stripe.position.copy(stripeStart)
+      scarf.rotation.set(.13, -.34, 0, 'XYZ')
+      stripe.rotation.copy(scarf.rotation)
+    }
+  }
   let distance = 0, stride = 0
   return (mode, p, ground, travel, lean, cam, obstacle, floor, heading, cart) => {
     const walking = mode === 0
@@ -221,6 +248,7 @@ export function bicycle(bike, part, ball, box, stick) {
     bike.scale.setScalar(cart ? .86 : 1)
     frame.visible = cycling
     drivingArms.visible = !!cart
+    benchPose(walking && !!p.seat && !cart)
     paddle.visible = scarf.visible = stripe.visible = !cart
     for (const {arm} of arms) arm.visible = !cart
     for (const l of legs) {
@@ -248,7 +276,7 @@ export function bicycle(bike, part, ball, box, stick) {
       } else {
         // Leave the player's standing position reserved while the avatar sits.
         const {x,y,z,yaw} = p.seat
-        bike.position.set(x + .18 * sin(yaw), y - .89, z + .18 * cos(yaw))
+        bike.position.set(x + .241 * sin(yaw), y - .89, z + .241 * cos(yaw))
         bike.rotation.set(0, yaw + PI, 0)
         for (const {arm} of arms) arm.rotation.x = -.52
         bike.visible = seatedCamera(p, cam, ground, obstacle)

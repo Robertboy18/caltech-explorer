@@ -81,6 +81,7 @@ export function tour(
     if (l.code === '038') p.pitch = 0.093
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
+  const card = $('#card')
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
     a.hidden = true
@@ -143,6 +144,7 @@ export function tour(
       labels,
       mode,
       hide,
+      !!p.seat,
       entryCode,
       arrival?.name,
       innerWidth,
@@ -150,6 +152,8 @@ export function tour(
     ].join('/')
     if (view === previousView) return
     previousView = view
+    // Keep the current card and its dismissal state while enjoying the view.
+    if (card.hidden !== !!p.seat) card.hidden = !!p.seat
     cam.updateMatrixWorld()
     const next = [], candidates = []
     let closest = Infinity,
@@ -181,6 +185,7 @@ export function tour(
         current = l
       }
       if (
+        p.seat ||
         !labels ||
         (catsView && (i < 46 || i > 48) && i !== 52) ||
         (mode === 0 && arrival && i === 42) ||
@@ -282,7 +287,7 @@ export function tour(
         'light-tree': ['pumpkin-drop', 'Pumpkin drop'],
         'pumpkin-drop': ['light-tree', 'Light tree'],
       }[slug]
-      $('#card').innerHTML = current
+      card.innerHTML = current
         ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
         : ''
       const enter=current&&roomFor?.(current)
@@ -291,10 +296,10 @@ export function tour(
         button.className='wide enterRoom'
         button.textContent='Enter building →'
         button.onclick=enter
-        $('#card article').append(button)
+        card.querySelector('article').append(button)
       }
       if (replay) $('#drop-again').onclick = play
-      for (const link of $('#card').querySelectorAll('a[href^="#"]:not([target])')) {
+      for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
         link.onclick = (e) => {
           // Same-hash navigation fires no hashchange. Replay the normal
           // router, which also understands views without walking stops.
@@ -303,7 +308,7 @@ export function tour(
           visitLink()
         }
       }
-      if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
+      if (current) card.querySelector('button').onclick = () => (card.innerHTML = '')
     }
   }
   return { go, tick, openMap, lookup }

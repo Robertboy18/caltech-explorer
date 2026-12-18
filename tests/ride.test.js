@@ -179,6 +179,50 @@ test('seated views clear a wall without lifting the camera over the bench', () =
   }
 })
 
+test('a seated tail folds across the slats, clears the back and extends again on foot', () => {
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(),
+    rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
+  const floor = () => 0
+  const seat = { x: 0, y: 0.495, z: 0, yaw: 0 }
+  const p = { seat, x: 0, z: 1, yaw: Math.PI, pitch: 0, orbit: 0, frameTime: 1 / 60 }
+  function silhouette() {
+    draw(0, 0, 0, 1, p, floor, 0, () => false, false, null, { floor: 0, heading: p.yaw })
+    rider.updateMatrixWorld()
+    const bounds = new T.Box3(),
+      point = new T.Vector3(),
+      world = new T.Matrix4()
+    rider.traverseVisible((o) => {
+      if (!o.isMesh) return
+      for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
+        if (o.isInstancedMesh) {
+          o.getMatrixAt(i, world)
+          world.premultiply(o.matrixWorld)
+        } else world.copy(o.matrixWorld)
+        const vertices = o.geometry.attributes.position
+        for (let j = 0; j < vertices.count; j++)
+          bounds.expandByPoint(point.fromBufferAttribute(vertices, j).applyMatrix4(world))
+      }
+    })
+    return bounds
+  }
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    const sitting = silhouette()
+    expect(sitting.min.z).toBeGreaterThan(-0.17)
+    expect(sitting.min.x).toBeLessThan(-0.6)
+    expect(sitting.min.x).toBeGreaterThan(-0.736)
+    p.seat = null
+    const standing = silhouette()
+    expect(standing.min.x).toBeGreaterThan(-0.5)
+    expect(standing.min.z).toBeLessThan(0.1)
+  } finally {
+    globalThis.innerHeight = old
+  }
+})
+
 test('walking uses the upright rider without wheels and follows the stair height', () => {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera()
   const draw = avatars(cam, scene)

@@ -696,6 +696,7 @@ output {
   bottom: auto;
   top: var(--edge);
 }
+#hud #card[hidden],
 #hud #interact[hidden],
 .playing #hud #interact,
 .indoors #hud #compass,
@@ -931,16 +932,16 @@ dialog:has(#directory) {
 
 /* Keep the map accessible when a tour card occupies the upper left. */
 @media (pointer: coarse) {
-  #hud:has(#card article) #mini {
+  #hud:has(#card:not([hidden]) article) #mini {
     top: 84px;
     right: var(--edge);
     left: auto;
     padding: 3px;
   }
-  #hud:has(#card article) #mini canvas {
+  #hud:has(#card:not([hidden]) article) #mini canvas {
     width: clamp(44px, 15vw, 80px);
   }
-  #hud:has(#card article) #mini b,
+  #hud:has(#card:not([hidden]) article) #mini b,
   #mini kbd {
     display: none;
   }
