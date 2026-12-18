@@ -127,7 +127,7 @@ function northCourt(b) {
     box(x, 4.953, -3.064, 0.221, 0.188, length, '#ae7557', 0, 0, pitch)
 }
 
-export function browneExterior(b, ground) {
+export function browneExterior(b) {
   westWing(b)
   northCourt(b)
   // High center and service return over the lower east wing, stepped down
@@ -140,6 +140,9 @@ export function browneExterior(b, ground) {
     b.box(x, 5.14, z, w, 2.09, d, '#beaa90')
     b.box(x, mainDeck, z, w + 0.049, 0.135, d + 0.048, '#a9a49c')
   }
+}
+
+export function browneGarden(b, ground) {
   // Flower bed at the north corner on both the 2022 and 2026 approaches.
   hedge(b, ground, 165.38, -8.692, 3.52, -0.78, 1.07)
   hedge(b, ground, 165.31, -11.517, 1.042, -0.21, 0.741, true)

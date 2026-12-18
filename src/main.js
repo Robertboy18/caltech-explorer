@@ -9,6 +9,7 @@ import { renderBikeShadow } from './bikeShadow'
 import { canRide, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
+import { westLanding, northLanding } from './brownePlan'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
@@ -371,7 +372,7 @@ const guide = tour(
   },
   customs.play,
   buildingAt,
-  place=>rooms.forPlace(place),
+  place => rooms.forPlace(place, true),
   visitLink,
 )
 const replay = quakes(events, load)
@@ -711,8 +712,8 @@ function frame(now) {
     mapYaw = p.yaw
   }
   replay.tick(cam, delta)
-  rooms.update(games, mode, !!(f || s))
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside)
+  const entryCode = rooms.update(games, mode, !!(f || s))
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
@@ -796,6 +797,8 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#browne-door': [westLanding.x, westLanding.z, Math.PI/2, 1.77, -.028],
+    '#browne-porch': [northLanding.x, northLanding.z, Math.PI/2, 1.77, -.028],
     '#red-door-patio': [135.46,51.34,-1.57,1.77,0],
     '#carts': [165.7,-109,1.57,1.77,-.12],
     '#holliston-signs': [226,-31,-2.24,3,0.028],
@@ -941,7 +944,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

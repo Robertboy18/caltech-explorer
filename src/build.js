@@ -36,7 +36,7 @@ import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { lindeFront, lindeRoof } from './lindeFront'
-import { browneExterior, browneTrees } from './browne'
+import { browneExterior, browneGarden, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
@@ -352,7 +352,7 @@ function structure(b, o, ground, glass, scene) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
-  if (o.code === '052') browneExterior(b,ground)
+  if (o.code === '052') browneExterior(b)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
   if (o.code === '093') mooreCourt(b,ground,scene)
@@ -1094,9 +1094,9 @@ export function build(scene, data, terrain, points, wet) {
     glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
-    // Keep the tower shell separate so we can look out of the reading room
-    // without hiding any of the surrounding campus.
-    const key = o.code === '032' ? 'tower' : Math.floor(x / 90) + ',' + Math.floor(z / 90)
+    // Separate occupied rooms from the scenery visible through their glass.
+    const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
+      Math.floor(x / 90) + ',' + Math.floor(z / 90)
     const b = (chunks[key] ??= new Batch(steps, fixtures))
     structure(b, o, ground, glass, scene)
     if (o.code === '018') equipment(b, o)
@@ -1104,6 +1104,7 @@ export function build(scene, data, terrain, points, wet) {
   for (const b of Object.values(chunks)) {
     const block = district(b.mesh(true), architecture)
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
+    if (b === chunks.browne) block.name = 'Browne exterior'
     scene.add(block)
   }
   if (glass.count) {
@@ -1121,6 +1122,7 @@ export function build(scene, data, terrain, points, wet) {
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
   decor.posts = []
+  browneGarden(decor,ground)
   wilsonDrive(decor)
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)

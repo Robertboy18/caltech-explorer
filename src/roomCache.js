@@ -45,13 +45,14 @@ export function deferredRoom(build, schedule = idle) {
   }
 }
 
-// Keep one furnished study floor only while nearby. Its chair selection
-// belongs to one visit, even when the geometry survives a return to the plaza.
+// Keep a furnished room only while nearby. A chair selection belongs to
+// one visit, even when the geometry survives a return to the plaza.
 export function roomCache(bounds, build, schedule) {
   const [left, north, right, south] = bounds
   const slot = deferredRoom(build, schedule)
   return {
     clear: slot.clear,
+    stop: slot.stop,
     enter() {
       const room = slot.enter()
       room.seating?.stand()

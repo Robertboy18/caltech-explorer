@@ -604,3 +604,43 @@ test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator'
   await shot('hall-back')
   expect(errors).toEqual([])
 })
+
+test('enter Browne from each side and return through the same pair of doors', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const door = at('#interact'),
+    body = at('body')
+  for (const [hash, name] of [
+    ['browne-door', 'Terrace'],
+    ['browne-porch', 'North porch'],
+  ]) {
+    await page.goto('/#' + hash)
+    await expect(door).toHaveText('Enter Browne · ' + name, { timeout: 90000 })
+    await expect(door).toBeVisible()
+    await key('e')
+    await expect(at('#roomType')).toHaveText('Browne · Dining hall')
+    await expect(body).toHaveClass(/room-view/)
+    await shot(hash + '-entry')
+    await page.keyboard.down('s')
+    try {
+      await expect(body).not.toHaveClass(/room-view/, { timeout: 9000 })
+    } finally {
+      await page.keyboard.up('s')
+    }
+    await expect(door).toBeVisible()
+    await expect(door).toHaveText('Enter Browne · ' + name)
+    await expect(at('#card h3')).toContainText('Browne')
+    await at('#card .enterRoom').click()
+    await expect(body).toHaveClass(/room-view/)
+    await key('Escape')
+    await expect(body).not.toHaveClass(/room-view/)
+    await expect(door).toHaveText('Enter Browne · ' + name)
+    await shot(hash + '-return')
+  }
+  await page.goto('/#inside-052')
+  await expect(body).toHaveClass(/room-view/)
+  await key('Escape')
+  await expect(door).toHaveText('Enter Browne · Terrace')
+  expect(errors).toEqual([])
+})

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
-import { hallView } from '../src/hallView'
+import { hallView, diningView } from '../src/hallView'
 import { photographicLight } from '../src/light'
 
 test('the ninth-floor camera can see through the tower while sunlight still hits it', () => {
@@ -57,4 +57,38 @@ test('the direct Low pass draws the room over the campus, restoring render state
   expect(sequence).toEqual(['campus', 'depth', 'room'])
   expect(room.background).toBe(bg)
   expect(renderer.autoClear).toBe(true)
+})
+
+test('Browne windows turn a southward interior axis into the matching campus camera', () => {
+  const scene = new T.Scene()
+  const exterior = new T.Mesh()
+  exterior.name = 'Browne exterior'
+  scene.add(exterior)
+  const ranges = []
+  const cull = vi.fn((position, compact, eye) => ranges.push([compact, eye.far]))
+  const window = diningView(scene, cull)
+  const cam = new T.PerspectiveCamera(68, 1.62, 0.035, 60)
+  cam.position.set(-2.55, 1.66, 3.6)
+  cam.rotation.y = Math.PI
+  const renderer = {
+    shadowMap: { enabled: false },
+    render(world, eye) {
+      expect(world).toBe(scene)
+      expect(exterior.layers.test(eye.layers)).toBe(false)
+      expect(eye.far).toBe(34000)
+      expect(eye.position.x).toBeCloseTo(161.06)
+      expect(eye.position.z).toBeCloseTo(7.55)
+      expect(eye.getWorldDirection(new T.Vector3()).x).toBeCloseTo(-1)
+    },
+  }
+  window.through(cam, 'high')(renderer)
+  window.through(cam, 'maximum')(renderer)
+  expect(ranges).toEqual([
+    [true, 184],
+    [false, 34000],
+  ])
+  expect(exterior.layers.mask).toBe(1)
+  cam.position.set(0, 1.66, -14)
+  cam.rotation.y = 0
+  expect(window.through(cam, 'high')).toBeUndefined()
 })

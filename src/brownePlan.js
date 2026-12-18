@@ -17,3 +17,19 @@ export function browneHeight(x, z) {
   if (x >= 195 && x <= 202.84 && z >= 1.79 && z <= 10.48) return mainDeck
   return lowDeck
 }
+
+// The local camera faces east. Increasing room x moves south, z moves west.
+export const roomOrigin = front + 6
+export const porchU = porchZ - entryZ,
+  porchV = roomOrigin - porchX
+export const westLanding = { x: front - 1.57, z: entryZ, yaw: -Math.PI / 2, pitch: -0.031 }
+export const northLanding = { x: porchX - 1.4, z: porchZ, yaw: -Math.PI / 2, pitch: -0.031 }
+
+export function diningEntry({ x, z }) {
+  if (x < front && Math.hypot(x - front, z - entryZ) < 2.57) return 'west'
+  if (x < porchX && x > 160.42 && z < -3.55 && z > -6.74) return 'porch'
+}
+export function exitTo({ x, z }) {
+  if (z > 5.235 && Math.abs(x) < 0.83) return westLanding
+  if (z > porchV - 0.746 && Math.abs(x - porchU) < 1.27) return northLanding
+}

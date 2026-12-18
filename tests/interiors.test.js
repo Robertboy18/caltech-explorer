@@ -1,3 +1,4 @@
+import { Raycaster, Vector3 } from 'three'
 import { move } from '../src/geo'
 import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
@@ -51,6 +52,8 @@ test('nearby detects exterior faces and courtyard walls', () => {
 test('entrances, aisles and exits stay clear in every generated room', () => {
   const context = {
     createLinearGradient: () => ({ addColorStop() {} }),
+    save() {},
+    restore() {},
     beginPath() {},
     arc() {},
     lineTo() {},
@@ -60,6 +63,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     fillText() {},
     scale() {},
     translate() {},
+    rotate() {},
   }
   vi.stubGlobal('document', {
     createElement: () => ({ getContext: () => context }),
@@ -234,4 +238,91 @@ test('the door by the passage connects the queue, book exchange and store lobby'
     room.dispose()
     vi.unstubAllGlobals()
   }
+})
+
+test('both Browne doors lead to the checkout, food island and north dining tables', () => {
+  const gradient = () => ({ addColorStop() {} })
+  const ctx = new Proxy(
+    { createLinearGradient: gradient, createRadialGradient: gradient },
+    { get: (t, k) => t[k] || (() => {}) },
+  )
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  try {
+    const room = interior({ code: '052' })
+    const p = { ...room.spawn }
+    function walk(x, z) {
+      move(p, x - p.x, z - p.z, room.blocked)
+      expect([p.x, p.z]).toEqual([expect.closeTo(x, 4), expect.closeTo(z, 4)])
+    }
+    expect(room.blocked(p.x, p.z)).toBe(false)
+    expect(room.title).toContain('Browne')
+    expect(room.exitTo(p)).toBeUndefined()
+    walk(0, 5.53)
+    expect(room.exitTo(p)?.x).toBeLessThan(158.5)
+    walk(0, 0.81)
+    walk(0, -7.9)
+    walk(0, -10.12)
+    expect(room.blocked(0, -12.6)).toBe(true)
+    expect(room.blocked(1.88, -3.15)).toBe(true)
+    expect(room.blocked(5.82, -12.25)).toBe(true)
+    walk(4.17, -10.12)
+    walk(4.17, -14.94)
+    expect(room.blocked(4.96, -14.2)).toBe(true)
+    expect(room.blocked(8, -19)).toBe(false)
+    // The service counter must end at the partition without protruding
+    // through it into the public aisle by the rear door.
+    expect(room.blocked(5.2, -20.65)).toBe(false)
+    room.scene.updateMatrixWorld()
+    const down = new Raycaster(new Vector3(5.2, 1.41, -20.65), new Vector3(0, -1, 0), 0, 1.28)
+    expect(down.intersectObjects(room.scene.children)).toHaveLength(0)
+    expect(room.blocked(-1.216, -4.868)).toBe(true)
+    expect(room.blocked(-1.216, -3.254)).toBe(false)
+    expect(room.blocked(-16.643, -2.131)).toBe(false)
+    expect(room.blocked(-16.643, -6.62)).toBe(true)
+    expect(room.blocked(-17.187, -1.16)).toBe(true)
+    walk(4.17, -15.849)
+    walk(8, -15.849)
+    walk(8, -19.254)
+    walk(8, -15.849)
+    walk(4.17, -15.849)
+    walk(4.17, -14.94)
+    walk(-4.9, -14.94)
+    walk(-4.9, -8.33)
+    walk(-7.71, -8.33)
+    walk(-7.71, -6.38)
+    walk(-11.55, -6.38)
+    walk(-11.55, -1.28)
+    walk(-15.32, -1.28)
+    walk(-15.32, 0.28)
+    expect(room.exitTo(p)?.x).toBeLessThan(163.9)
+    expect(room.exitTo(p)?.z).toBeCloseTo(-5.22)
+    expect(room.blocked(-8, 2)).toBe(false)
+    expect(room.blocked(-10, 3)).toBe(true)
+    expect(room.blocked(0, 6.14)).toBe(true)
+    expect(room.blocked(-16.55, -12)).toBe(true)
+    expect(room.blocked(-15.32, 1.17)).toBe(true)
+    expect(room.blocked(-2.32, -23.03)).toBe(true)
+    walk(-15.32, -1.28)
+    walk(-11.55, -1.28)
+    walk(-11.55, -9.38)
+    const chosen = room.seating.action(p)
+    expect(chosen?.[0]).toBe('Sit down')
+    chosen[1]()
+    expect(room.seating.seat.y).toBeLessThan(1.35)
+    room.seating.stand()
+    expect(room.seating.seat).toBeUndefined()
+    room.dispose()
+    expect(room.scene.children).toHaveLength(0)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('Browne can be entered at either pair of glass doors, away from the service walls', () => {
+  const items = catalog(raw.buildings, [])
+  const code = (x, z) => nearby(items, { x, z })?.code
+  expect(code(157.28, 10.16)).toEqual('052')
+  expect(code(162.77, -5.18)).toEqual('052')
+  expect(code(157.49, 14.98)).not.toEqual('052')
+  expect(code(172.24, -8.93)).not.toEqual('052')
 })

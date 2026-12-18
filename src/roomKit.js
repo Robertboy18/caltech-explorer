@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 // All the room's material maps are owned by the room. A batch may be shared
@@ -55,6 +56,33 @@ export function roomKit(seed) {
         specular: 0xffffff,
         shininess: 77,
       }),
+    granite: () => {
+      const map = painted(512, 128, (c) => {
+        c.fillStyle = '#453b35'
+        c.fillRect(0, 0, 512, 128)
+        const colors = ['#a18e71', '#211e1c', '#756b5e', '#c7b7a0', '#8e765b', '#241e1e']
+        for (let i = 0; i < 11800; i++) {
+          c.fillStyle = colors[i % colors.length]
+          c.fillRect(random() * 512, random() * 128, 0.2 + random() * 1.18, 0.2 + random() * 1.29)
+        }
+      })
+      return new T.MeshPhongMaterial({ map, specular: 0x968871, shininess: 69 })
+    },
+    fabric: () => {
+      const map = painted(256, 256, (c) => {
+        c.fillStyle = '#ad7250'
+        c.fillRect(0, 0, 256, 256)
+        const color = ['#a14c39', '#604d44', '#be925b', '#d99c58']
+        for (let i = 0; i < 7; i++)
+          for (let j = 0; j < 7; j++) {
+            c.fillStyle = color[(i * 3 + j * 5) % 4]
+            c.fillRect(37 * i + 4, 37 * j + 4, 29, 29)
+            c.fillStyle = '#d6b28b'
+            c.fillRect(37 * i + 11, 37 * j + 11, 14, 14)
+          }
+      })
+      return new T.MeshLambertMaterial({ map })
+    },
     wood: () => {
       const grain = oak(random)
       return new T.MeshPhongMaterial({
@@ -73,18 +101,44 @@ export function roomKit(seed) {
     parts.get(key).items.push([x, y, z, w, h, d, color, yaw, pitch, roll])
   }
   const box = (...args) => put('box', ...args)
+  const rounded = (...args) => put('rounded', ...args)
   const drum = (...args) => put('drum', ...args)
   const oval = (...args) => put('oval', ...args)
   const cone = (...args) => put('cone', ...args)
-  function solid(x, z, w, d, shadow = true) {
-    blocks.push([x, z, w / 2, d / 2])
-    if (shadow) contact(x, z, w, d)
+  function solid(x, z, w, d, shadow = true, yaw = 0) {
+    blocks.push([x, z, w / 2 + 0.23, d / 2 + 0.23, Math.cos(yaw), Math.sin(yaw)])
+    if (shadow) contact(x, z, w, d, 0.36, yaw)
   }
-  function contact(x, z, w, d, opacity = 0.36) {
-    contacts.push([x, z, w, d, opacity])
+  function contact(x, z, w, d, opacity = 0.36, yaw = 0) {
+    contacts.push([x, z, w, d, opacity, yaw])
   }
   function blocked(x, z) {
-    return blocks.some(([a, b, w, d]) => Math.abs(x - a) < w + 0.23 && Math.abs(z - b) < d + 0.23)
+    for (const [a, b, w, d, c, s] of blocks) {
+      const dx = x - a,
+        dz = z - b
+      if (Math.abs(dx * c - dz * s) < w && Math.abs(dx * s + dz * c) < d) return true
+    }
+    return false
+  }
+  // Keep a rotated fixture, its signs, footprints and baked floor contacts
+  // in the same frame without splitting the room's geometry batches.
+  function fixture(x, z, yaw) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    const part =
+      (draw) =>
+      (u, y, v, w, h, d, color, finish, angle = 0, ...rest) =>
+        draw(x + u * c + v * s, y, z - u * s + v * c, w, h, d, color, finish, angle + yaw, ...rest)
+    return {
+      box: part(box),
+      rounded: part(rounded),
+      drum: part(drum),
+      oval: part(oval),
+      cone: part(cone),
+      panel: (u, y, v, w, h, tex, angle = 0, pitch = 0) =>
+        panel(x + u * c + v * s, y, z - u * s + v * c, w, h, tex, yaw + angle, pitch),
+      solid: (u, v, w, d, shadow) => solid(x + u * c + v * s, z - u * s + v * c, w, d, shadow, yaw),
+    }
   }
   function panel(x, y, z, w, h, texture, yaw = 0, pitch = 0) {
     const mesh = new T.Mesh(
@@ -105,13 +159,15 @@ export function roomKit(seed) {
       color = new T.Color()
     for (const { shape, finish, items } of parts.values()) {
       const geometry =
-        shape === 'oval'
-          ? new T.SphereGeometry(0.5, 10, 7)
-          : shape === 'drum'
-            ? new T.CylinderGeometry(0.5, 0.5, 1, 16)
-            : shape === 'cone'
-              ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
-              : new T.BoxGeometry()
+        shape === 'rounded'
+          ? new RoundedBoxGeometry(1, 1, 1, 1, 0.095)
+          : shape === 'oval'
+            ? new T.SphereGeometry(0.5, 10, 7)
+            : shape === 'drum'
+              ? new T.CylinderGeometry(0.5, 0.5, 1, 16)
+              : shape === 'cone'
+                ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
+                : new T.BoxGeometry()
       const material = surface[finish]?.() || new T.MeshLambertMaterial()
       materials.push(material)
       const mesh = new T.InstancedMesh(geometry, material, items.length)
@@ -145,6 +201,7 @@ export function roomKit(seed) {
     scene,
     assembly,
     random,
+    fixture,
     solid,
     contact,
     blocked,
@@ -152,6 +209,7 @@ export function roomKit(seed) {
     seats,
     panel,
     box,
+    rounded,
     drum,
     cone,
     oval,
@@ -163,7 +221,7 @@ export function roomKit(seed) {
 // Take a small local reflection at the counter. The probe excludes reflective
 // meshes and the planar mirror itself so it never samples its render target.
 // Keep the same map until a substantial change from daytime to night.
-export function counterProbe(scene, materials, dry) {
+export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.235]) {
   const reflect = materials.filter((m) => m.isMeshPhongMaterial && !m.map)
   const excluded = []
   scene.traverse((obj) => {
@@ -189,7 +247,7 @@ export function counterProbe(scene, materials, dry) {
         minFilter: T.LinearMipmapLinearFilter,
       })
       probe = new T.CubeCamera(0.07, 66, target)
-      probe.position.set(1.17, 1.59, 0.235)
+      probe.position.set(...position)
       probe.layers.enable(2)
     }
     const visibility = excluded.map((o) => o.visible)
@@ -213,12 +271,38 @@ export function counterProbe(scene, materials, dry) {
   return { update, clear: () => attach(null), dispose: () => target?.dispose() }
 }
 
+const concrete = {
+  color: '#95897e',
+  light: `
+        // The east glazing and north entrance are the main sources of fill.
+        float fill=exp(-coord.x*5.)+.72*exp(-coord.y*8.);
+        vec3 lit=base*mix(vec3(.53,.44,.37),vec3(.58,.58,.61)+fill*.95,daylight);
+        // Intersect the ray to the sun with the east window. Keep the
+        // shadow bands in world space so they never slide with the camera.
+        float distanceToGlass=coord.x*15.08/max(.01,-sun.x);
+        vec2 at=vec2(0.,5.41-coord.y*27.41)+distanceToGlass*sun.yz;
+        float bay=abs(fract((at.y-5.38)/1.437+.5)-.5);
+        float opening=smoothstep(.2,.27,at.x)*(1.-smoothstep(3.85,4.,at.x));
+        opening*=1.-smoothstep(5.3,5.4,at.y);
+        opening*=smoothstep(.02,.057,bay)*smoothstep(.02,.08,abs(at.x-3.19));
+        lit+=base*vec3(1.17,1.06,.92)*opening*smoothstep(.01,.26,-sun.x)*daylight;
+        float reflection=.115+.235*fresnel*fresnel;
+  `,
+}
+
 // Bake two scales of contact shading into polished, finely scored concrete.
 // The reflection is intentionally diffuse. Low uses the same floor without
 // the extra pass and without changing the position of any objects.
-export function polishedFloor({ scene, random, contacts }, left, back, width, depth) {
+export function polishedFloor(
+  { scene, random, contacts },
+  left,
+  back,
+  width,
+  depth,
+  finish = concrete,
+) {
   const texture = painted(1024, 1536, (c, w, h) => {
-    c.fillStyle = '#95897e'
+    c.fillStyle = finish.color
     c.fillRect(0, 0, w, h)
     for (let i = 0; i < 38000; i++) {
       c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
@@ -229,7 +313,14 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
     c.fillStyle = '#261c0d32'
     for (let z = back; z < back + depth; z += 2.34) c.fillRect(left, z, width, 0.009)
     for (let x = left; x < left + width; x += 2.34) c.fillRect(x, back, 0.009, depth)
-    for (const [x, z, a, b, opacity] of contacts) {
+    finish.paint?.(c)
+    for (const [x, z, a, b, opacity, yaw] of contacts) {
+      if (yaw) {
+        c.save()
+        c.translate(x, z)
+        c.rotate(-yaw)
+        c.translate(-x, -z)
+      }
       c.shadowColor = '#241910'
       c.fillStyle = '#241910'
       for (const blur of [28, 7]) {
@@ -237,9 +328,21 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
         c.shadowBlur = blur
         c.fillRect(x - a / 2, z - b / 2, a, b)
       }
+      if (yaw) c.restore()
     }
   })
-  const plane = new T.PlaneGeometry(width, depth)
+  let plane
+  if (finish.outline) {
+    // One shared outline for the reflective and dry floor. Keep UVs tied
+    // to the same world coordinates as the contact map, also at recesses.
+    const path = new T.Shape(
+      finish.outline.map(([x, z]) => new T.Vector2(x - left - width / 2, back + depth / 2 - z)),
+    )
+    plane = new T.ShapeGeometry(path)
+    const { position, uv } = plane.attributes
+    for (let i = 0; i < position.count; i++)
+      uv.setXY(i, position.getX(i) / width + 0.5, position.getY(i) / depth + 0.5)
+  } else plane = new T.PlaneGeometry(width, depth)
   const dry = new T.Mesh(plane, new T.MeshBasicMaterial({ map: texture }))
   dry.rotation.x = -Math.PI / 2
   dry.position.set(left + width / 2, 0, back + depth / 2)
@@ -274,19 +377,8 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
           }
         }
         vec3 base=texture2D(slab,coord).rgb;
-        // The east glazing and north entrance are the main sources of fill.
-        float fill=exp(-coord.x*5.)+.72*exp(-coord.y*8.);
-        vec3 lit=base*mix(vec3(.53,.44,.37),vec3(.58,.58,.61)+fill*.95,daylight);
-        // Intersect the ray to the sun with the east window. Keep the
-        // shadow bands in world space so they never slide with the camera.
-        float distanceToGlass=coord.x*15.08/max(.01,-sun.x);
-        vec2 at=vec2(0.,5.41-coord.y*27.41)+distanceToGlass*sun.yz;
-        float bay=abs(fract((at.y-5.38)/1.437+.5)-.5);
-        float opening=smoothstep(.2,.27,at.x)*(1.-smoothstep(3.85,4.,at.x));
-        opening*=1.-smoothstep(5.3,5.4,at.y);
-        opening*=smoothstep(.02,.057,bay)*smoothstep(.02,.08,abs(at.x-3.19));
-        lit+=base*vec3(1.17,1.06,.92)*opening*smoothstep(.01,.26,-sun.x)*daylight;
-        gl_FragColor=vec4(mix(lit,blur/15.,.115+.235*fresnel*fresnel),1.);
+        ${finish.light}
+        gl_FragColor=vec4(mix(lit,blur/15.,reflection),1.);
         #include <colorspace_fragment>
       }`,
   }

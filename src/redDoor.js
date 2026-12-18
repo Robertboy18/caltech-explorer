@@ -1,7 +1,7 @@
 import { patioTrees, terraceIndoor } from './terrace'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe } from './roomKit'
-import { figures } from './people'
+import { diningCrowd } from './diningCrowd'
 import { cafe } from './cafe'
 import { market, menu } from './market'
 import { serviceLine, storeLobby } from './storeLobby'
@@ -341,59 +341,6 @@ function studyDetails({ box, drum }) {
   }
 }
 
-function cafeFigures(scene, patrons) {
-  const staff = figures(scene, 2 + patrons.length)
-  const uniform = {
-    shirt: 0x352e2d,
-    pants: 0x31353b,
-    hair: 0x211c19,
-    skin: 0xb87757,
-    id: 3,
-    size: 0.99,
-    stationary: true,
-    serving: true,
-  }
-  let lastCount
-  return (day) => {
-    const count = day > 0.63 ? patrons.length : day > 0.2 ? 5 : 3
-    if (count === lastCount) return
-    lastCount = count
-    staff.begin()
-    staff.draw(uniform, 2.866, 0, 1.57, -1.52, 0, true)
-    staff.draw(
-      { ...uniform, id: 5, long: true, size: 0.965, skin: 0xdaa176 },
-      4.477,
-      0,
-      -0.58,
-      -0.917,
-      0,
-      true,
-    )
-    for (let j = 0; j < count; j++) {
-      const [x, z, yaw, seatHeight] = patrons[j]
-      staff.draw(
-        {
-          id: j + 9,
-          seatHeight,
-          size: 0.945 + 0.032 * (j % 4),
-          long: j % 3 === 1,
-          shirt: [0x305675, 0x974536, 0x7e8b73, 0x453e39, 0xbbaa83, 0x343842][j % 6],
-          pants: 0x373744,
-          skin: [0xbb795b, 0xdca98d, 0x92562f, 0xeac29d][j % 4],
-          hair: [0x241c1b, 0x473325, 0x271f20, 0x91643b][j % 4],
-        },
-        x,
-        0,
-        z,
-        yaw,
-        0,
-        true,
-      )
-    }
-    staff.finish(true)
-  }
-}
-
 function courtyard({ box, drum, cone, oval, random }) {
   // Reduced courtyard scenery for parallax. Positions use the campus datum.
   box(-11, -0.14, -4, 47, 0.23, 57, '#dad2be')
@@ -477,7 +424,7 @@ export function redDoor() {
   serviceLine(kit, menu)
   storeLobby(kit)
   const model = kit.assembly
-  const people = cafeFigures(model, patrons)
+  const people = diningCrowd(model, patrons, [[2.866,1.57,-1.52],[4.477,-.58,-.917]])
   const finishes = kit.finish()
   const scenery = new T.Group()
   scene.add(scenery)

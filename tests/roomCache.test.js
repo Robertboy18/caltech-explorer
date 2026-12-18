@@ -24,6 +24,7 @@ test('only prepare the study room on foot and cancel before a jump, even on a la
   cache.update(front, true)
   scheduled()
   const room = cache.enter()
+  cache.stop()
   cache.update({ x: -13, z: 92 }, false)
   expect(cache.enter()).toBe(room)
   expect(room.seating.stand).toHaveBeenCalledTimes(2)

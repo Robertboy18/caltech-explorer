@@ -1,3 +1,4 @@
+import { cullCourtyard } from './distance'
 import { deferredRoom } from './roomCache'
 import { Box3, Frustum, Group, Matrix4, PerspectiveCamera, Vector3 } from 'three'
 
@@ -12,17 +13,7 @@ export function courtyardView(world, base, cull) {
   const south = new Box3(new Vector3(-3.44, 0, -22), new Vector3(1.98, 4.2, -21.79))
   function render(renderer) {
     const maximum = world.userData.graphics === 'maximum'
-    // The closest façades enclose the view. Limit the expensive foliage and
-    // terrain pass on High, then restore the full sky and mountain projection.
-    if (!maximum) {
-      view.far = 184
-      view.updateProjectionMatrix()
-    }
-    cull(view.position, !maximum, view, renderer.shadowMap.needsUpdate, maximum)
-    if (!maximum) {
-      view.far = 34000
-      view.updateProjectionMatrix()
-    }
+    cullCourtyard(view, cull, renderer.shadowMap.needsUpdate, maximum)
     renderer.render(world, view)
   }
   return (cam, live) => {

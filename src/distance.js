@@ -1,5 +1,21 @@
 import * as T from 'three'
 
+// From enclosed ground-floor rooms the opposite wing fills the horizon.
+// Limit the tile and foliage search, but draw the sky and mountain profiles
+// at their real distances. Maximum retains the full outdoor detail pass.
+export function cullCourtyard(view, cull, shadow, maximum) {
+  if (maximum) return cull(view.position, false, view, shadow, true)
+  const far = view.far
+  try {
+    view.far = Math.min(far, 184)
+    view.updateProjectionMatrix()
+    cull(view.position, true, view, shadow, false)
+  } finally {
+    view.far = far
+    view.updateProjectionMatrix()
+  }
+}
+
 // Static blocks share position and colour buffers across distance levels.
 // Only the compact list of indices changes. A narrow triangle can span a
 // whole roof, so omit only the ranges tagged as complete trim objects.

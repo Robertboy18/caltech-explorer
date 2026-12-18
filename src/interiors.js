@@ -1,3 +1,4 @@
+import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
 import { redDoor } from './redDoor'
 import { readingRoom } from './readingRoom'
@@ -56,10 +57,11 @@ export function nearby(list, p) {
   const atDoor = Math.hypot(p.x-130.2,p.z-23.95) < 2.9 &&
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
   if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
+  if (diningEntry(p)) return list.find(room => room.code === '052')
   let best = 36,
     result
   for (const room of list) {
-    if (room.code === '051') continue
+    if (room.code === '051' || room.code === '052') continue
     if (!room.bounds) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
@@ -96,7 +98,7 @@ export function nearby(list, p) {
 export function interior(room) {
   if (room.code === '051') return redDoor()
   if (room.code === '032') return readingRoom()
-  const dining = room.code === '052'
+  if (room.code === '052') return diningRoom()
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)
   const kind = room.type,
@@ -105,8 +107,8 @@ export function interior(room) {
     garage = kind === 'Parking deck',
     lab = kind === 'Teaching lab',
     cafe = kind === 'Café'
-  const W = stage || garage ? 10 : dining ? 8 : 6 + (room.id % 3),
-    D = stage ? 13 : garage ? 12 : dining ? 7 : 8 + (room.id % 3),
+  const W = stage || garage ? 10 : 6 + (room.id % 3),
+    D = stage ? 13 : garage ? 12 : 8 + (room.id % 3),
     H = stage ? 6 : 4
   const oak = library ? '#9d5232' : '#b47246',
     ink = '#243641',
@@ -202,7 +204,7 @@ export function interior(room) {
   const vista = new T.CanvasTexture(view)
   vista.colorSpace = T.SRGBColorSpace
   const windows = []
-  const concrete = garage ? '#9d9d96' : dining ? '#e6b868' : cream
+  const concrete = garage ? '#9d9d96' : cream
   for (const s of [-1, 1]) {
     box(0, H / 2, s * (D + 0.1), 2 * W + 0.4, H, 0.2, concrete)
     box(s * (W + 0.1), H / 2, 0, 0.2, H, D * 2, concrete)
@@ -222,7 +224,7 @@ export function interior(room) {
       box(s * (W - 0.14), .72, z, 0.32, 0.1, windowWidth+.2, oak)
       box(s * (W - 0.13), 2.74, z, 0.06, 0.065, windowWidth+.14, ink)
     }
-    if (!dining) for (let z = -D + 1.5; z < D; z += 3) {
+    for (let z = -D + 1.5; z < D; z += 3) {
       box(s * W * 0.52, H - 0.13, z, 2.5, 0.13, 0.32, ink)
       box(s * W * 0.52, H - 0.21, z, 2.38, 0.045, 0.24, '#fff6cb', 0, 'lit')
     }
@@ -234,8 +236,8 @@ export function interior(room) {
     ),
   )
   for (const pane of windows) pane.dispose()
-  box(0, H + 0.12, 0, W * 2, 0.24, D * 2, dining ? '#1c1d22' : concrete)
-  if (!dining) for (let z = -D + 0.3; z < D; z += library ? 0.24 : 2)
+  box(0, H + 0.12, 0, W * 2, 0.24, D * 2, concrete)
+  for (let z = -D + 0.3; z < D; z += library ? 0.24 : 2)
     box(
       0,
       H - 0.05,
@@ -264,7 +266,7 @@ export function interior(room) {
       box(s * 3.4, 2.88, 0, 0.18, 0.15, 2 * D, '#fff1c1', 0, 'lit')
   }
   // An entrance gallery with a clear route through the middle.
-  if (!garage && !stage && !dining)
+  if (!garage && !stage)
     for (const s of [-1, 1]) {
       const width = W - 1.7
       box(s * (W - width / 2), H / 2, D - 3, width, H, 0.18, cream)
@@ -289,8 +291,8 @@ export function interior(room) {
     box(s * 0.16, 1.1, D - 0.24, 0.06, 0.55, 0.08, '#ffe0a0')
   }
   sign(0, 2.85, D - 0.12, 1.45, 0.43, 'EXIT  →', '#19604d', '#ffffff', true)
-  if (!dining) sign(0, H - 0.65, -D + 0.08, Math.min(10, W * 1.45), 0.82, room.name, accent)
-  if (!garage && !stage && !dining) {
+  sign(0, H - 0.65, -D + 0.08, Math.min(10, W * 1.45), 0.82, room.name, accent)
+  if (!garage && !stage) {
     box(0, 3.47, D - 3, 3.5, 1.06, 0.2, ink)
     sign(0, 3.42, D - 2.88, 3.3, 0.55, kind.toUpperCase())
   }
@@ -346,8 +348,7 @@ export function interior(room) {
         'leaf',
       )
   }
-  if (dining) diningRoom({ box, solid, sign, chair, table, W, D, H })
-  else for (const s of [-1, 1]) {
+  for (const s of [-1, 1]) {
     if (!garage) plant(s * (W - 0.82), D - 1.5)
     if (cafe || lab || library) plant(s * (W - 1.15), -D + 2)
     if (stage) {
@@ -472,7 +473,7 @@ export function interior(room) {
     box(0, 0.32, -D + 2.1, 2 * W, 0.64, 4.2, oak)
     sign(0, 2.96, -D + 0.22, 8, 2.94, 'Caltech', '#f4ecdc', '#de6328')
     box(-2, 1.25, -D + 3, 0.96, 1.23, 0.7, oak)
-  } else if ((cafe && !dining) || kind === 'Reception') {
+  } else if (cafe || kind === 'Reception') {
     table(0, -D + 1.7, 7)
     box(0, 0.42, -D + 1.7, 6.9, 0.77, 1, accent)
     for (let i = -8; i <= 8; i++)
@@ -501,13 +502,13 @@ export function interior(room) {
       '∫ f(x) dx      ·      ∇ × E = −∂B/∂t',
       '#23483f',
     )
-  } else if (!library && !garage && !dining && kind !== 'Common room')
+  } else if (!library && !garage && kind !== 'Common room')
     sign(0, 1.75, -D + 0.12, 4, 1.6, 'CALTECH   /   PASADENA', ink)
   // Bake contact shadows into a single floor texture.
   const floor = document.createElement('canvas')
   floor.width = floor.height = 1024
   const ctx = floor.getContext('2d')
-  ctx.fillStyle = dining ? '#82694e' : garage
+  ctx.fillStyle = garage
     ? '#999993'
     : library
       ? '#596a66'
@@ -518,20 +519,8 @@ export function interior(room) {
   ctx.scale(512 / W, 512 / D)
   ctx.translate(W, D)
   ctx.fillStyle = '#432b1919'
-  for (let z = -D; z < D; z += dining ? 1.5 : .5) ctx.fillRect(-W, z, 2 * W, 0.014)
-  if (dining) {
-    for (let x=-W; x<W; x+=1.6) ctx.fillRect(x,-D,.014,2*D)
-    // Light pools cast by the pendants, baked once with the contact shadows.
-    for(const x of [-3.3,3.3]) {
-      const pool=ctx.createLinearGradient(x-1.1,0,x+1.1,0)
-      pool.addColorStop(0,'#fff4d600')
-      pool.addColorStop(.5,'#fff4d626')
-      pool.addColorStop(1,'#fff4d600')
-      ctx.fillStyle=pool
-      ctx.fillRect(x-1.1,-D,2.2,2*D)
-    }
-  }
-  if (!garage && !dining) {
+  for (let z = -D; z < D; z += .5) ctx.fillRect(-W, z, 2 * W, 0.014)
+  if (!garage) {
     ctx.fillStyle = stage ? '#a85145' : library ? '#365055' : accent
     ctx.fillRect(-1, -D + 4, 2, 2 * D - 7)
     ctx.fillStyle = '#e7bc80'
@@ -583,7 +572,7 @@ export function interior(room) {
   return {
     scene,
     cam,
-    start: dining ? 2.35 : D - 1.1,
+    start: D - 1.1,
     exit: D - 0.52,
     blocked: (x, z) =>
       Math.abs(x) > W - 0.35 ||

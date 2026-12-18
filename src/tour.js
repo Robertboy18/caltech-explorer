@@ -128,7 +128,7 @@ export function tour(
   resetWidths()
   document.fonts.ready.then(resetWidths)
   addEventListener('resize', resetWidths)
-  function tick(cam, labels, mode, hide) {
+  function tick(cam, labels, mode, hide, entryCode) {
     const view = [
       p.x,
       p.z,
@@ -143,6 +143,7 @@ export function tour(
       labels,
       mode,
       hide,
+      entryCode,
       arrival?.name,
       innerWidth,
       innerHeight,
@@ -233,6 +234,7 @@ export function tour(
     for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
     shown = next
     if (arrival && mode === 0) current = arrival
+    if (entryCode) current = all.find(l => l.code === entryCode) ?? current
     if (hide) current = null
     if (current !== last) {
       last = current
