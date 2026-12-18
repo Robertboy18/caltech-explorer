@@ -55,6 +55,20 @@ function easePaving(x, z, h) {
   return h
 }
 
+// Follow the mapped cycleway between Steele, substation 274 and Jorgensen.
+// Survey shoulders near x=106 and 130 are about +0.94 and -0.03 m. The
+// intervening paving grade is estimated. Blend beyond the lane to allow
+// for interpolation across the 3 m terrain triangles at this location.
+function steeleAlley(x, z, h) {
+  const axis = x <= 109.3 ? -75.77 : x <= 119.1
+    ? -75.77 - (x - 109.3) * 4.15 / 9.8
+    : -79.92 + (x - 119.1) * .28 / 39.4
+  const { smoothstep, lerp } = T.MathUtils
+  const weight = smoothstep(x, 102, 109.3) * (1 - smoothstep(x, 127, 133))
+    * (1 - smoothstep(Math.abs(z - axis), 3, 6))
+  return lerp(h, .94 - .97 * smoothstep(x, 106, 130), weight)
+}
+
 export function terrainSampler({ relief, near }, data) {
   const pond = pondRing(data)
   const blend = T.MathUtils.lerp
@@ -87,6 +101,7 @@ export function terrainSampler({ relief, near }, data) {
       )
     }
     h = easePaving(x, z, h)
+    if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.
     if (x > 87 && x < 224 && z < -345) {
