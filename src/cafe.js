@@ -1,25 +1,21 @@
+import { seating } from './seating'
 import { books } from './storeLobby'
 
 export const northExit = { x: 130.2, z: 22.35, yaw: 0, pitch: 0.06 }
 export const patioExit = { x: 135.46, z: 51.34, yaw: Math.PI / 2, pitch: 0 }
 export const atPatio = ({ x, z }) => x > 133.49 && Math.hypot(x - 133.74, z - 51.34) < 2.72
 
-// Leave the visitor's last standing position untouched while seated. Moving or
-// standing restores that clear position, even at a table against the windows.
 export function cafe(seats) {
-  let seat,
-    order = false,
+  const chairs = seating(seats)
+  let order = false,
     readyAt = 0,
     noticeUntil = 0,
     ticket = 0
-  const stand = () => {
-    seat = undefined
-  }
   return {
     get seat() {
-      return seat
+      return chairs.seat
     },
-    stand,
+    stand: chairs.stand,
     label(now) {
       if (order)
         return now < readyAt
@@ -29,7 +25,7 @@ export function cafe(seats) {
       return 'Red Door · Café'
     },
     action({ x, z }, now) {
-      if (seat) return ['Stand up', stand]
+      if (chairs.seat) return chairs.action({ x, z })
       if (!order && Math.hypot(x - books.x, z - books.z) < 1.3 && z > books.z)
         return [
           'Browse the book exchange',
@@ -55,22 +51,7 @@ export function cafe(seats) {
             },
           ]
       }
-      let nearest,
-        distance = 0.965
-      for (const candidate of seats) {
-        const gap = Math.hypot(x - candidate.x, z - candidate.z)
-        if (gap < distance) {
-          nearest = candidate
-          distance = gap
-        }
-      }
-      if (nearest)
-        return [
-          'Sit down',
-          () => {
-            seat = nearest
-          },
-        ]
+      return chairs.action({ x, z })
     },
   }
 }

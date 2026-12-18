@@ -1,5 +1,6 @@
 import { atPatio } from './cafe'
 import { redDoor } from './redDoor'
+import { readingRoom } from './readingRoom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { bounds, inside } from './geo'
@@ -94,6 +95,7 @@ export function nearby(list, p) {
 
 export function interior(room) {
   if (room.code === '051') return redDoor()
+  if (room.code === '032') return readingRoom()
   const dining = room.code === '052'
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)

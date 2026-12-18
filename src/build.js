@@ -1088,12 +1088,18 @@ export function build(scene, data, terrain, points, wet) {
     glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
-    const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
-      new Batch(steps, fixtures))
+    // Keep the tower shell separate so we can look out of the reading room
+    // without hiding any of the surrounding campus.
+    const key = o.code === '032' ? 'tower' : Math.floor(x / 90) + ',' + Math.floor(z / 90)
+    const b = (chunks[key] ??= new Batch(steps, fixtures))
     structure(b, o, ground, glass, scene)
     if (o.code === '018') equipment(b, o)
   }
-  for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), architecture))
+  for (const b of Object.values(chunks)) {
+    const block = district(b.mesh(true), architecture)
+    if (b === chunks.tower) block.name = 'Caltech Hall exterior'
+    scene.add(block)
+  }
   if (glass.count) {
     const panels = glass.mesh(true)
     panels.material = architecture.clone()

@@ -545,6 +545,9 @@ export function redDoor() {
       dispose()
     },
     cafe: cafe(seats),
+    get seating() {
+      return this.cafe
+    },
     start: 4.48,
     exit: 4.91,
     blocked: (x, z) =>

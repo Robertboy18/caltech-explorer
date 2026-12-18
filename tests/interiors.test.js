@@ -66,7 +66,9 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
   })
   try {
     for (const item of rooms) {
-      if (item.type === 'Braun Gym') continue
+      // These entrances have their own movement tests. The library has
+      // elevators facing west, so its center is inside the service core.
+      if (item.type === 'Braun Gym' || item.code === '032') continue
       const room = interior(item)
       for (let z = room.exit + 0.1; z >= -2; z -= 0.25) {
         if (room.blocked(0, z)) throw Error(item.name + ' blocked at ' + z)
@@ -88,6 +90,62 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     vi.unstubAllGlobals()
   }
 }, 30000)
+
+test('the ninth floor links both elevators, the north study tables and south classroom', () => {
+  const ctx = {
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fillRect() {},
+    fillText() {},
+    scale() {},
+    translate() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    fill() {},
+  }
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  try {
+    const room = interior(rooms.find((item) => item.code === '032'))
+    expect(room.title).toMatch(/9/)
+    const p = { ...room.spawn }
+    const walk = (x, z) => {
+      move(p, x - p.x, z - p.z, room.blocked)
+      expect([p.x, p.z]).toEqual([expect.closeTo(x, 4), expect.closeTo(z, 4)])
+    }
+    expect(room.blocked(p.x, p.z)).toBe(false)
+    expect(room.leaveAt(p)).toBe(false)
+    expect(room.blocked(0, 0)).toBe(true)
+    expect(room.blocked(-5, -7.4)).toBe(true)
+    expect(room.blocked(0, 7.4)).toBe(true)
+    expect(room.blocked(-8, 6)).toBe(true)
+    walk(-5.1, -4.85)
+    walk(-7.24, -4.85)
+    walk(-7.24, -5.21)
+    const sit = room.seating.action(p)
+    expect(sit[0]).toBe('Sit down')
+    sit[1]()
+    expect(room.seating.seat.yaw).toBeCloseTo(0)
+    expect(room.seating.seat.y).toBeLessThan(1.35)
+    room.seating.stand()
+    expect(room.seating.seat).toBeUndefined()
+    walk(-7.24, -4.85)
+    walk(5.16, -4.85)
+    walk(5.16, 4.377)
+    walk(-5.1, 4.377)
+    walk(-5.1, 1.53)
+    for (const z of [1.53, -1.65]) {
+      walk(-5.1, z)
+      walk(-3.94, z)
+      expect(room.leaveAt(p)).toBe(true)
+      walk(-5.1, z)
+    }
+    room.dispose()
+    expect(room.scene.children).toHaveLength(0)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
 
 test('Red Door links the north portal, espresso counter, lounge and store aisles',()=>{
   const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}

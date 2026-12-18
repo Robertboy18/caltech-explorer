@@ -567,3 +567,40 @@ test('Auto ignores idle frames, adapts to sustained load and preserves a manual 
   await expect(canvas).toHaveAttribute('data-quality','maximum')
   expect(errors).toEqual([])
 })
+
+test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const room = at('#roomType'),
+    button = at('#interact')
+  await page.goto('/#inside-032')
+  await expect(room).toHaveText('Caltech Hall · 9th floor', { timeout: 90000 })
+  await shot('hall-study')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toBeVisible({ timeout: 7000 })
+    await expect(button).toHaveText('Sit down')
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('Stand up')
+  await shot('hall-seated')
+  await key('e')
+  await expect(button).toHaveText('Sit down')
+  await key('Escape')
+  await expect(at('body')).not.toHaveClass(/room-view/)
+  await page.goto('/#red-door-patio')
+  await expect(at('#interact')).toBeVisible()
+  await page.goto('/#inside-032')
+  await expect(at('body')).toHaveClass(/room-view/)
+  await page.keyboard.down('d')
+  try {
+    await expect(at('body')).not.toHaveClass(/room-view/)
+  } finally {
+    await page.keyboard.up('d')
+  }
+  await shot('hall-back')
+  expect(errors).toEqual([])
+})

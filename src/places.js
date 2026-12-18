@@ -1,4 +1,5 @@
 import { cafeView, courtyardView } from './cafeView'
+import { hallView } from './hallView'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
@@ -22,6 +23,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene,hub.base,()=>interior(hub))
   const courtyard = courtyardView(scene,hub.base,cull)
+  const outlook = hallView(scene, data.buildings.find(o => o.code === '032').base, cull)
   let previousView, room, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
   function open(item, patio=false) {
@@ -38,14 +40,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       room = interior(item)
     }
     inside = true
-    here = patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
+    here = room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     p.yaw = patio ? Math.PI/2 : 0
     p.pitch = -0.06
     document.body.classList.add('indoors', 'room-view')
     exit.textContent = '← Exit · ' + item.name
     exit.title = item.name
-    $('#roomType').textContent = item.code === '051' ? 'Red Door · Café' :
-      item.code === '052' ? 'Browne · Earlier serving area' : item.type + ' · Imagined interior'
+    $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' :
+      item.code === '052' ? 'Browne · Earlier serving area' : item.type + ' · Imagined interior')
     show()
   }
   function browse() {
@@ -153,6 +155,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
   function update(games, mode, moving) {
     if (games.running) return show()
     if (room) {
+      if (room.leaveAt?.(here)) return leave()
       if (here.z > room.exit && Math.abs(here.x) < 1.2) {
         if (room.cafe) origin = northExit
         return leave()
@@ -161,17 +164,17 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
         origin = patioExit
         return leave()
       }
-      if (room.cafe) {
+      if (room.seating) {
         const now = performance.now()
-        const label = room.cafe.label(now)
+        const label = room.cafe?.label(now) ?? room.title
         const type = $('#roomType')
         if (type.textContent !== label) type.textContent = label
-        const option = room.cafe.action(here, now)
+        const option = room.seating.action(here, now)
         if (option) return show(option[0], () => {
           option[1]()
-          if (room.cafe.seat) {
-            p.yaw = room.cafe.seat.yaw
-            p.pitch = -.17
+          if (room.seating.seat) {
+            p.yaw = room.seating.seat.yaw
+            p.pitch = room.seating.seat.pitch ?? -.17
           }
           show()
         })
@@ -235,13 +238,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     },
     walk(dx, dz) {
       if (room) {
-        if (dx || dz) room.cafe?.stand()
+        if (dx || dz) room.seating?.stand()
         return move(here, dx, dz, room.blocked)
       }
       move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
     },
     draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0) {
-      const eye = room?.cafe?.seat || here
+      const eye = room?.seating?.seat || here
       if (room) {
         const key = [
           renderer.domElement.dataset.quality, room.light && daylight, room.light && minute,
@@ -257,13 +260,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       const { cam, scene, ball } = room || court
       cam.aspect = aspect
       cam.updateProjectionMatrix()
-      cam.position.set(eye.x, eye.y ?? (room?.cafe ? 1.66 : 1.76), eye.z)
+      cam.position.set(eye.x, eye.y ?? (room?.seating ? 1.66 : 1.76), eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (ball) ball.position.set(0.86, 0.143, 6)
       if (room?.light) {
         room.light(daylight,low,sun,renderer)
         const quality = renderer.domElement.dataset.quality
-        const background=room.cafe && courtyard(cam,quality==='high' || quality==='maximum')
+        const background = room.lookout ? outlook.through(cam, quality) :
+          room.cafe && courtyard(cam,quality==='high' || quality==='maximum')
         windowUpdate=background ? animationTime+100 : Infinity
         if (room.cafe) {
           if (background) cam.layers.disable(2)

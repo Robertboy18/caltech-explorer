@@ -71,6 +71,10 @@ const hooks = {
           if (q) gl.endQuery(timer.TIME_ELAPSED_EXT)
           const {calls,triangles}=renderer.info.render
           if(calls)qa.last={calls,triangles}
+          if(calls && qa.arrival && rooms.inside===qa.arrival.indoor) {
+            qa.arrival.after=performance.now()-qa.arrival.start
+            qa.arrival=null
+          }
           if (qa.record) {
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
             qa.stats.push(row)
@@ -257,6 +261,42 @@ async function capture() {
   await go('inside-052')
   await shot('browne')
 }
+async function hallGallery() {
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await go('inside-032')
+  await page.waitForSelector('body.room-view')
+  await shot('hall-arrival')
+  await pose(-5, 2, 0)
+  await shot('hall-original')
+  const poses = [
+    ['hall-north', -6.84, -1.63, 0, -0.022],
+    ['hall-tables', 2.91, -4.92, -1, -0.186, 50],
+    ['hall-lifts', -7.56, -0.54, 1.76, 0.018],
+    ['hall-west', -5.17, -1.59, -1.47, -0.105],
+    ['hall-pods', -1.419, -5.29, Math.PI, -0.362, 78],
+    ['hall-class', 6.403, 4.62, -1.49, -0.102, 51],
+    ['hall-east', 5.68, -3.71, 2.69, -0.09],
+    ['hall-south', 6.46, 5.11, Math.PI, -0.181],
+    ['hall-mountains', -5.87, -5.36, 0, -0.043, 55],
+  ]
+  for (const [name, x, z, yaw, pitch, fov = 68] of poses) {
+    await page.evaluate(
+      ({ name, x, z, fov }) => {
+        const room = qa.rooms.current
+        if (room.lookout && room.blocked(x, z)) throw Error('Unavailable camera · ' + name)
+        room.cam.fov = fov
+      },
+      { name, x, z, fov },
+    )
+    await pose(x, z, yaw, pitch)
+    await shot(name)
+  }
+  // Keep the last pose and lens fixed as the lights come on.
+  await page.evaluate((t) => qa.fixed(t), night)
+  await shot('hall-night')
+  await page.keyboard.press('Escape')
+  await shot('hall-return')
+}
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
@@ -319,6 +359,44 @@ async function memory() {
     programs: qa.renderer.info.programs.length,
     heap: performance.memory?.usedJSHeapSize,
   }))
+}
+async function transition(hash, indoor) {
+  return page.evaluate(
+    async ({ hash, indoor }) => {
+      const request = (qa.arrival = { indoor, start: performance.now() })
+      location.hash = hash
+      do {
+        await new Promise(requestAnimationFrame)
+        if (performance.now() - request.start > 15000) throw Error('Scene did not draw · ' + hash)
+      } while (!request.after)
+      return Math.round(request.after)
+    },
+    { hash, indoor },
+  )
+}
+async function roomTrials(report) {
+  const entry = await transition('inside-032', true)
+  await settle(20)
+  await pose(-5.17, -2.2, -2.11, 0.04)
+  await settle(6)
+  const turn = await sample('ArrowRight', 204)
+  await pose(-5.17, -3.18, 0)
+  await settle()
+  await page.evaluate((t) => qa.fixed(t), night)
+  const nightView = await sample('ArrowRight', 164)
+  await page.evaluate((t) => qa.fixed(t), day)
+  await transition('hall-pool', false)
+  await settle()
+  const before = await memory(),
+    visits = []
+  for (let i = 0; i < 10; i++) {
+    const enter = await transition('inside-032', true)
+    await settle(4)
+    const exit = await transition('hall-pool', false)
+    await settle(4)
+    visits.push({ enter, exit, ...(await memory()) })
+  }
+  report.hall = { entry, turn, nightView, before, visits }
 }
 async function start(reload = false) {
   if (reload) await page.reload()
@@ -656,7 +734,9 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.WINDOW_TRIALS) {
+  if (process.env.ROOM_TRIALS) {
+    await roomTrials(report)
+  } else if (process.env.WINDOW_TRIALS) {
     await windowTrials(report)
   } else if (process.env.AUDIT === '1') {
     await audit()
@@ -675,7 +755,8 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    await capture()
+    if (process.env.SCENES === 'hall') await hallGallery()
+    else await capture()
   }
   if (errors.length) throw Error(errors.join('\n'))
 } finally {
