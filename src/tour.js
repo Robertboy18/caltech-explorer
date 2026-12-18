@@ -45,7 +45,6 @@ export function tour(
       10: gymDoor,
       11: [198, 105],
       26: [-168.7, 415.4],
-      47: [-332.2, -239],
       56: [11.7, -34.1],
       18: [183, -273],
       20: [321, 121],
@@ -100,6 +99,12 @@ export function tour(
           l.code.replace(/^0+/, '').toLowerCase() === key.replace(/^0+/, '')),
     )
   }
+  // Navigate before the next keydown. Waiting for hashchange after a
+  // card click can erase the first movement input or close a reopened map.
+  function follow(hash) {
+    if (location.hash !== hash) history.pushState(null, '', hash)
+    visitLink()
+  }
   function openMap(group) {
     const views = [
       { name:'San Pasqual St & Holliston Ave', short:'San Pasqual', indexName:'San Pasqual and Holliston Halston',
@@ -110,10 +115,7 @@ export function tour(
     atlas([...all,...views], (i,place) => {
       if (!place.hash) return go(i,place)
       dialog.close()
-      // Apply the view before the next keypress. A delayed hashchange
-      // would close the map if the visitor immediately reopens it.
-      if (location.hash !== place.hash) history.pushState(null,'',place.hash)
-      visitLink()
+      follow(place.hash)
     }, drawMap, p, group)
   }
   let last, previousView, shown = []
@@ -277,6 +279,9 @@ export function tour(
         tennis: ['club-air', 'See the club courts'],
         'south-field': ['fox-track', 'See the track lanes'],
         braun: ['braun-court', 'View the entrance court'],
+        catalina: ['catalina-patio', 'Visit the patio'],
+        'catalina-south': ['catalina-steps', 'Climb the apartment stairs'],
+        'catalina-north': ['del-mar-court', 'See the Del Mar courtyard'],
         cahill: ['cahill-entry', 'Walk to the astronomy lobby'],
         mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'Return to south entrance'],
@@ -303,11 +308,9 @@ export function tour(
       if (replay) $('#drop-again').onclick = play
       for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
         link.onclick = (e) => {
-          // Same-hash navigation fires no hashchange. Replay the normal
-          // router, which also understands views without walking stops.
-          if (link.hash !== location.hash || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
           e.preventDefault()
-          visitLink()
+          follow(link.hash)
         }
       }
       if (current) card.querySelector('button').onclick = () => (card.innerHTML = '')

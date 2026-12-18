@@ -1,4 +1,5 @@
 import { homes, houses } from './housing'
+import { streetNumber } from './catalinaPlan'
 import { $, icon, modal } from './ui'
 import { matchNumber, searchAliases } from './directory'
 
@@ -209,7 +210,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
         (category === 'All' ||
           groups[category].includes(l.i) ||
           (category === 'Housing' && l.cat)) &&
-        (matchNumber(q, l.code) ??
+        (streetNumber(l.code)===Number(q) || (matchNumber(q, l.code) ??
           norm(
             [
               l.name,
@@ -225,7 +226,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
               l.cat ? 'graduate apartments' : '',
               [46, 47, 48].includes(l.i) ? 'catalina ' + l.code : '',
             ].join(' '),
-          ).includes(q)),
+          ).includes(q))),
     )
     if (category !== 'All')
       matches.sort(

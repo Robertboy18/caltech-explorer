@@ -239,6 +239,11 @@ test('search housing, traditions and building links', async ({ page }, info) => 
   await expect(at('#stops button')).toHaveCount(8)
   await at('#search').fill('catalina')
   await expect(at('#stops button')).toHaveCount(21)
+  for (const [address, number] of [['434','100'],['1024','119']]){
+    await at('#search').fill(address)
+    await expect(at('#stops button')).toHaveCount(1)
+    await expect(at('#stops')).toContainText('Catalina '+number)
+  }
   await at('#search').fill('120')
   await expect(at('#stops')).toContainText('Catalina 120')
   await page.setViewportSize({ width: 1280, height: 760 })
@@ -518,6 +523,49 @@ test.describe('touchscreen riding', () => {
     await page.tap('#mini')
     await expect(page.locator('#directory')).toBeVisible()
   })
+})
+
+test('climb from Catalina South, visit the central patio and return to the Del Mar courtyard', async ({
+  page,
+}, info) => {
+  const { at, click, key, errors, shot, lowQuality } = simulator(page, info)
+  await page.goto('/#catalina-south')
+  await expect(at('#card a[href="#catalina-steps"]')).toBeVisible({ timeout: 90000 })
+  await lowQuality()
+  await click('#card a[href="#catalina-steps"]')
+  await expect(page).toHaveURL(/#catalina-steps$/)
+  await page.keyboard.down('w')
+  await page.evaluate(async () => {
+    const until = performance.now() + 1150
+    let frames = 0
+    while (frames < 9 || performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      frames++
+    }
+  })
+  await page.keyboard.up('w')
+  await key('3')
+  await expect(at('dialog[open]')).toContainText('Walk back down')
+  await expect(at('#modes .selected')).toContainText('Walk')
+  await key('Escape')
+  await shot('catalina-landing')
+  await page.goto('/#bike')
+  await expect(at('#modes .selected')).toContainText('Bike')
+  await page.goto('/#catalina')
+  await click('#card a[href="#catalina-patio"]')
+  await expect(at('#interact')).toHaveText('Sit at table')
+  await key('e')
+  await expect(at('#interact')).toHaveText('Stand up')
+  await shot('catalina-table')
+  await click('#interact')
+  await expect(at('#interact')).toHaveText('Sit at table')
+  await page.goto('/#catalina-north')
+  await click('#card a[href="#del-mar-court"]')
+  await expect(page).toHaveURL(/#del-mar-court$/)
+  await key('3')
+  await expect(at('#modes .selected')).toContainText('Bike')
+  await shot('del-mar-court')
+  expect(errors).toEqual([])
 })
 
 test('walk the Red Door queue, collect an espresso and walk back out', async ({page}, info)=>{

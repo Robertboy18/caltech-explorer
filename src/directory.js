@@ -1,5 +1,6 @@
 import { inside, occupied } from './geo.js'
 import { cluster } from './housing.js'
+import { courtyardView, streetAddress } from './catalinaPlan.js'
 import index from '../public/data/directory.json' with { type: 'json' }
 
 const names = [
@@ -138,7 +139,7 @@ export function searchAliases(code) {
   if (code === '080') return 'Earl M Jorgensen Laboratory'
   if (code === '051') return 'Red Door Marketplace Red Door Cafe'
   if (code === '052') return 'Chandler Brown Dining Hall'
-  return ''
+  return streetAddress(code)
 }
 
 function arrival(b, buildings, wet) {
@@ -205,7 +206,7 @@ export function directory(points, buildings, wet) {
       parcels.set(key, { code, b, size })
   }
   for (const { code, b } of parcels.values()) {
-    const place = arrival(b, buildings, wet)
+    const place = b.cat ? courtyardView(b) : arrival(b, buildings, wet)
     if (!place) continue
     // The longest walls of Church and Alles face the enclosed biology court.
     // Approach Church from the north and Alles along the western passage.
@@ -232,7 +233,7 @@ export function directory(points, buildings, wet) {
       slug:
         'building-' + (name.includes('Tolman') ? 'tolman' : code.toLowerCase()),
       text: b.cat
-        ? 'Part of Catalina ' +
+        ? streetAddress(code)+' · Catalina ' +
           cluster(b.cat) +
           '. Caltech numbers the graduate housing complex from 100 to 120.'
         : '',
@@ -240,6 +241,10 @@ export function directory(points, buildings, wet) {
     })
   }
   for (const l of list) {
+    if(l.i>=46 && l.i<=48){
+      const club=buildings.find(b=>b.cat===Number(l.code))
+      if(club)Object.assign(l,courtyardView(club))
+    }
     const row = index.entries.find(({ number, name }) =>
       number === '100-120'
         ? l.cat
