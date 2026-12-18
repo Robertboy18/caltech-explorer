@@ -1,4 +1,5 @@
-import { test, expect } from 'vitest'
+import { Scene } from 'three'
+import { test, expect, vi } from 'vitest'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex } from '../src/geo'
 import { obstruction } from '../src/navigation'
@@ -7,7 +8,7 @@ import { alignPaths } from '../src/alignPaths'
 import { createContacts } from '../src/contacts'
 import { lilyPools } from '../src/plazas'
 import { reflects, isWindow } from '../src/glazing'
-import { pondSculpture, ramoWall } from '../src/ramoFront'
+import { pondSculpture, ramoWall, ramoSigns } from '../src/ramoFront'
 import { waterEdges } from '../src/water'
 import { ramoDoors, atRamoDoor } from '../src/ramoPlan'
 import campus from '../public/data/campus.json'
@@ -38,6 +39,27 @@ test('the folded entrance has two recessed bays and a solid ribbed panel', () =>
   placeBuilding(o, grid.elevation)
   expect(o.p).toEqual(first)
 })
+test('the two Ramo inscriptions sit on the back walls of opposite recesses', () => {
+  const scene = new Scene()
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText() {} }) }) })
+  try {
+    ramoSigns(scene)
+    const [left, right] = scene.children
+    expect(left.position.x).toBeCloseTo(4.165)
+    expect(right.position.x).toBeCloseTo(19.185)
+    for (const plane of [left, right]) {
+      expect(plane.position.z).toBeLessThan(-37.72)
+      expect(plane.position.z).toBeGreaterThan(-37.81)
+    }
+  } finally {
+    vi.unstubAllGlobals()
+    const [sign] = scene.children
+    sign?.material.map.dispose()
+    sign?.material.dispose()
+    sign?.geometry.dispose()
+  }
+})
+
 test('the four panes in each pair of doors use tinted glass at dusk', () => {
   for (const { edge } of ramoDoors) {
     const panes = []

@@ -645,7 +645,10 @@ async function entranceGallery() {
   await view('magazine', 33.33, -24.65, -1.212, 0.018, 1.09, 14.64)
   await view('sculpture-lawn', 7.477, -17.522, 0.373, 0.184, 2.11, 54)
   await page.setViewportSize({ width: 1280, height: 720 })
-  await view('bronze', 11.376, -16.58, 0.126, 0.07, 1.49, 14.15)
+  await view('bronze', 10.518, -16.219, 0.3067, 0.0781, 1.394, 12.81)
+  // The wide symposium crop shows both the canopy and the east inscription.
+  await page.setViewportSize({ width: 1600, height: 582 })
+  await view('symposium', 20.229, -27.797, -0.5314, 0.0287, 2.169, 26.37)
   await page.setViewportSize(viewport)
   await view('back', 5.03, -36.48, -2.967, -0.052, 2.402, 71)
   await view('foot', 14.937, -30.871, -0.291, 0.103, 2.257, 53)

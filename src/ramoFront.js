@@ -76,7 +76,7 @@ function display(len, face, box) {
   }
 }
 
-// Both lettered panels sit to the left of their doors as seen from the lawn.
+// The lettered panels face the lawn from the back of each recess.
 // Short, deeply scored panels sit above the dark bronze on the angled faces.
 export function ramoWall(b, edge, len, face, box) {
   const door = ramoDoors.find((d) => d.edge === edge)
@@ -103,19 +103,23 @@ export function ramoSigns(scene) {
   canvas.width = 1024
   canvas.height = 172
   const c = canvas.getContext('2d')
-  c.font = 'bold 56px Arial'
+  c.font = 'bold 61px Arial'
   c.textAlign = 'center'
-  c.letterSpacing = '10px'
+  c.letterSpacing = '14px'
   for (const [i, text] of ['Ramo Auditorium &', 'Baxter Lecture Hall'].entries()) {
-    c.fillStyle = '#392f28'
-    c.fillText(text, 512, 67 + i * 70, 941)
+    const y = 67 + i * 70
+    // Small stand-offs leave a dark rim under each raised metal letter.
+    c.fillStyle = '#211e1ca1'
+    c.fillText(text, 514, y + 4, 941)
+    c.fillStyle = '#3b3b39'
+    c.fillText(text, 512, y, 941)
   }
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const plane = new T.PlaneGeometry(2.94, 0.496)
   const mat = new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false })
-  for (const side of [2, 10]) {
+  for (const side of [2, 12]) {
     const [x, z] = ramoFront[side],
       [X, Z] = ramoFront[side + 1]
     const sign = new T.Mesh(plane, mat)
