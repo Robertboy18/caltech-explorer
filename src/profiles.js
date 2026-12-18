@@ -3,7 +3,7 @@
 const schedule = `
 001 gym d8d3c7 e5e1dc 907f71 5
 003 gym e9e0d1 f5f0df b6ad9d 4
-005 plant b4a891 776e64 969390 6
+005 plant 998773 c4b7a3 b6b5ae 6
 006 ledge cbbda7 f4ebd9 b9b09f 4
 007 timber e8c7a3 744f3f a4775f 3
 008 strip d4cca8 e3dbc2 b7ac91 2
@@ -50,7 +50,7 @@ const schedule = `
 049 plant d1c5ac c6b696 b4aa98 6
 050 ribs eadfca c9bda2 bcb2a4 3.2
 051 storefront f2f1ed 393f40 d9d5ce 3.4
-052 dining b79476 755543 b45f45 4.2
+052 dining e5cdae 675846 b45f45 4.2
 053 dorm d5c4aa 7c624d ab593c 3.7
 054 dorm e5d5ba ae8263 a35b38 3.4
 055 dorm d5c4aa 7c624d ab593c 3.7

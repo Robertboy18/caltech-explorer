@@ -113,8 +113,15 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   if(!plant && !garage)return false
   plane(0,-4,L,h+4,0,'#e6d1ac')
   if(garage){
-    for(let k=0;k<3;k++)box(m,2.05+3.62*k,L,1.78,.04,.1,'#373332')
-    for(let u=.15;u<L;u+=6)box(u,h/2,.45,h,.13,.33,plaster)
+    // Two open rows above a largely solid base, with occasional arches.
+    const n=Math.max(1,Math.round(L/5.6))
+    for (const v of [4.52,7.22]) {
+      plane(0,v,L,1.63,.04,'#373332')
+      box(m,v-.08,L,.16,.12,.28,sand)
+      box(m,v+1.68,L,.1,.12,.28,plaster)
+    }
+    for(let j=0;j<=n;j++)box(j*L/n,h/2,.46,h,.13,.33,plaster)
+    box(m,h-.13,L,.26,.17,.41,plaster)
   }
   const center=plant && i===3
   if(center)b.shape(ball,257.3,base+6.69,-260.55,3.36,2.84,3.35,'#478d98')
@@ -130,6 +137,7 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
       }
     }
     for(let j=0;j<n;j++){
+      if(garage && j!==0 && j!==n-1)continue
       const u=(j+.5)*L/n,r=L/n/2-.34
       const H=plant?h-.13:4.35,depth=center?.75:plant?4.86:.48
       arch(b,{pt:(a,v,d)=>pos(a,v,d+depth),box:(a,v,d,w,H,D,c)=>box(a,v,w,H,d+depth,D,c)},u,1.72,center?3.72:1.94,r,H,depth,sand,sand)

@@ -175,7 +175,7 @@ export function churchBarrier(x,z,pad){
 export function braun(o,i,len,plane,box,pos,ground){
   const h=o.h, cream='#e3d6b7', joint='#b0a287'
   plane(0,-4,len,h+4,0,cream)
-  for(let j=1;j<=6;j++)plane(0,j*2.05,len,.025,.012,joint)
+  for(let j=1;j<=6;j++)plane(0,j*(h-.96)/6,len,.025,.012,joint)
   for(let j=3.1;j<len;j+=3.1)plane(j,-1,.024,h,.012,joint)
   plane(0,h-.96,len,.96,.02,'#514139')
   box(len/2,h-.08,len+4.7,.2,1.06,2.74,'#cfb798')
@@ -184,10 +184,11 @@ export function braun(o,i,len,plane,box,pos,ground){
 
   function group(center,n,entry=false){
     const w=2.04, width=n*w, start=center-width/2
-    for(let j=0;j<n;j++)plane(start+j*w,7.74,w,h-8.7,.035,'#794837')
-    box(center,7.72,width,.28,.38,.82,cream)
-    for(let j=0;j<=n;j++)box(start+j*w,(h+6.83)/2,.36,h-8.66,.27,.57,cream)
-    for(const [v,H] of [[1.56,1.88],[6.01,1.59]]){
+    const screen = h*.59
+    for(let j=0;j<n;j++)plane(start+j*w,screen,w,h-.96-screen,.035,'#794837')
+    box(center,screen,width,.28,.38,.82,cream)
+    for(let j=0;j<=n;j++)box(start+j*w,(h-.96+screen)/2,.36,h-.96-screen,.27,.57,cream)
+    for(const [v,H] of [[1.56,2.39],[screen-2.19,2.06]]){
       plane(start,v,width,H,.045,'#243440')
       for(let j=0;j<=2*n;j++){
         const pier=j%4===0

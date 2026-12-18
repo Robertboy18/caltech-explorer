@@ -325,21 +325,17 @@ export function aquatics(scene, b, ground, sign) {
   }
 }
 
-// Brown's west elevation overlooks the two pools. Its shaded clerestory and
+// Brown's west elevation overlooks the two pools. Its shaded windows and
 // service doors face the deck, separate from the north-facing public entry.
 export function brownFront(len, plane, box) {
   const mid = len / 2
-  plane(0, 0, len, 8, 0.035, '#d4c8b2')
-  box(mid, 7.92, len + 0.29, 0.26, 0.42, 1, '#e9e3d2')
-  plane(2, 5.53, len - 4, 2.09, 0.076, '#364543')
-  for (let u = 2; u < len - 1.8; u += 1.38)
-    box(u, 6.56, 0.063, 2.18, 0.125, 0.111, '#878e8b')
-  box(mid, 5.31, len - 0.94, 0.31, 0.69, 1.42, stone)
-  box(mid, 3.42, len - 12, 1.13, 0.157, 0.28, '#655c52')
+  plane(0, 0, len, 3.36, 0.035, '#d4c8b2')
+  box(mid, 3.28, len + 0.29, 0.26, 0.42, 1, '#e9e3d2')
+  box(mid, 2.04, len - 12, 1.13, 0.157, 0.28, '#655c52')
   for (let i = -7; i <= 7; i++) {
     const u = mid + 1.18 * i
-    plane(u - 0.52, 2.96, 1.02, 0.92, 0.31, '#344454')
-    box(u + 0.56, 3.45, 0.085, 1, 0.33, 0.084, '#b3a497')
+    plane(u - 0.52, 1.57, 1.02, 0.92, 0.31, '#344454')
+    box(u + 0.56, 2.04, 0.085, 1, 0.33, 0.084, '#b3a497')
   }
   for (let s of [-1, 1]) {
     const u = mid + s * 10.8
@@ -370,20 +366,34 @@ export function brownFront(len, plane, box) {
 export function gymRoof(b, o) {
   const y = o.base + o.h
   if (o.code === '001') {
-    b.box(-96, y + 0.32, 431, 26, 0.64, 25, '#cfc7b6')
-    for (const s of [-1, 1]) {
-      b.box(-96 + s * 12.7, y + 0.76, 431, 0.31, 0.53, 24.62, stone)
-      b.box(-96, y + 0.76, 431 + s * 12.33, 25.68, 0.53, 0.31, stone)
+    // Separate the raised square west of the gym from its barrel. Fit a
+    // circular segment to the LA B23 eaves and crown, about 10.7 m at centre.
+    b.box(-96, y + .93, 431, 19.9, 1.9, 19.9, '#bcb6a8')
+    b.box(-96, y + 1.91, 431, 20.3, .17, 20.3, '#ddd9d1')
+    const half = 20.42, rise = 7.37, radius = (half * half + rise * rise) / (2 * rise)
+    const arc = (i, z) => {
+      const dx = half * (i / 18 - 1)
+      return [-59.9 + dx, y + rise + Math.sqrt(radius ** 2 - dx ** 2) - radius, z]
     }
-    b.box(-59.9, o.base + 16.52, 434, 3.9, 0.27, 22.4, '#627070')
-    for (let z = 423; z < 446; z += 1.41)
-      b.box(-59.9, o.base + 16.68, z, 4, 0.12, 0.083, '#bdbaac')
+    for (let i = 0; i < 36; i++) {
+      b.quad(arc(i, 420.5), arc(i, 450.5), arc(i+1, 450.5), arc(i+1, 420.5), '#989792')
+      for (const z of [420.5, 450.5]) {
+        const a = arc(i, z), c = arc(i+1, z)
+        b.quad([a[0], y-.12, z], [c[0], y-.12, z], c, a, '#ecebe4')
+      }
+    }
+    // Long shallow lantern along the crown.
+    b.box(-59.9, o.base + 10.87, 435.5, 6.65, .98, 23, '#627070')
+    for (const s of [-1, 1]) {
+      b.box(-59.9 + s*3.28, o.base + 11.77, 435.5, .14, .95, 23, '#a19d91')
+      b.box(-59.9 + s*1.66, o.base + 11.83, 435.5, 3.46, .14, 23.2, '#deded6', 0, s*.26)
+    }
     return
   }
   for (const [cx, z, w, n] of [
-    [-213, 423, 32, 8],
-    [-213, 441, 32, 4],
-    [-212, 403, 25.8, 4],
+    [-212.5, 429.7, 25, 10],
+    [-214, 411, 24, 5],
+    [-219.5, 399, 11, 3],
   ]) {
     for (let j = 0; j < n; j++) {
       const v = z + j * 1.87

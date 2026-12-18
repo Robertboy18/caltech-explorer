@@ -39,6 +39,16 @@ export function bounds(p) {
     z = p.map((t) => t[1])
   return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
 }
+// The camera and the horizontal collision probe must agree at roof steps.
+// Allow clearance above the local wing without jumping to the main ridge.
+export function roofAt(b, x, z) {
+  if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
+  if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
+  if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
+    return b.base + (Math.abs(x+96)<10.2 && Math.abs(z-431)<10.2 ? 5.36 : 3.68)
+  }
+  return b.top
+}
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
     const u=(x-76.74)*.99049+(z+288.66)*.13756
@@ -70,7 +80,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       x <= r &&
       z >= t &&
       z <= d &&
-      y < b.top + 0.45 &&
+      y < roofAt(b,x,z) + 0.45 &&
       !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
@@ -123,8 +133,8 @@ export function occupied(bs, x, z, y = -Infinity) {
     )
   })
 }
-export function move(player, dx, dz, blocked, slide = true) {
-  const n = Math.ceil(Math.hypot(dx, dz) / 0.38)
+export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
+  const n = Math.ceil(Math.hypot(dx, dz) / maxStride)
   for (let i = 0; i < n; i++) {
     if (!slide) {
       // A bicycle can brake or reverse at an edge, but cannot sidestep.
@@ -153,28 +163,80 @@ export function buildingIndex(buildings) {
         cells.get(key).push(building)
       }
   }
-  return (x, z, y) => {
+  const lookup = (x, z, y) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
     if (near) return occupied(near, x, z, y)
   }
+  // Reuse the movement index for the few labels that survive screen clipping.
+  lookup.between = (a, b) => {
+    const buildings = new Set()
+    for (let i = cell(Math.min(a.x, b.x)); i <= cell(Math.max(a.x, b.x)); i++)
+      for (let j = cell(Math.min(a.z, b.z)); j <= cell(Math.max(a.z, b.z)); j++) {
+        const near = cells.get(i * 1024 + j)
+        if (near) for (const o of near) buildings.add(o)
+      }
+    return buildings
+  }
+  return lookup
 }
 
-// Sample only candidates that survived screen clipping and label spacing.
-// A landmark anchored inside its own footprint should still be labelled.
+// Split the sightline at actual footprint edges. Stepping along it in 3 m
+// increments skips narrow walls and clips corners differently on each frame.
+function cuts(ring, eye, dx, dz, start, end, times) {
+  let [x, z] = ring.at(-1)
+  for (const [X, Z] of ring) {
+    const u = X - x, v = Z - z
+    const det = dx * v - dz * u
+    if (det) {
+      const s = ((x - eye.x) * dz - (z - eye.z) * dx) / det
+      const t = ((x - eye.x) * v - (z - eye.z) * u) / det
+      if (s >= 0 && s <= 1 && t > start && t < end) times.push(t)
+    }
+    x = X
+    z = Z
+  }
+}
+
 export function obscured(lookup, camera, target) {
   const dx = target.x - camera.x,
     dz = target.z - camera.z
   const distance = Math.hypot(dx, dz)
   if (distance < 8) return false
   const owner = lookup(target.x, target.z)
-  for (let i = 3; i < distance - 2; i += 3) {
-    const t = i / distance
-    const hit = lookup(
-      camera.x + t * dx,
-      camera.z + t * dz,
-      camera.y + t * (target.y - camera.y),
-    )
-    if (hit && hit !== owner) return true
+  const dy = target.y - camera.y
+  const start = 0.2 / distance, end = 1 - 0.2 / distance
+  if (!lookup.between) {
+    // A point-only lookup has no footprint edges to intersect.
+    for (let t = start; t < end; t += 0.25 / distance) {
+      const hit = lookup(camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+      if (hit && hit !== owner) return true
+    }
+    return false
+  }
+  for (const o of lookup.between(camera, target)) {
+    if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    const [l, top, r, bottom] = o.bounds
+    if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
+        top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
+    const times = [start, end]
+    cuts(o.p, camera, dx, dz, start, end, times)
+    for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
+    if (dy) {
+      const roof = (o.top + 0.45 - camera.y) / dy
+      if (roof > start && roof < end) times.push(roof)
+    }
+    times.sort((a, b) => a - b)
+    // Keep occupied's modeled openings and low wings, including passages
+    // that do not have their own rings in the GIS outlines.
+    const solid = (t) => occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+    for (let i = 1; i < times.length; i++) {
+      const a = times[i - 1], b = times[i]
+      if (b - a < 1e-7) continue
+      const mid = (a + b) / 2
+      if (!inside(o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      const inset = Math.min((b - a) / 4, 0.01 / distance)
+      if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
+    }
   }
   return false
 }

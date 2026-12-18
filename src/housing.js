@@ -110,8 +110,11 @@ export function catsFacade(b, o, len, plane, box, pos) {
   box(mid, h - 0.52, len + 0.84, 0.2, reach / 2, reach + 0.37, '#a9774d')
   box(mid, h - 0.38, len + 0.83, 0.27, reach + 0.16, 0.21, edge)
   if (gallery) {
-    for (let j = 0; j <= n; j++)
+    for (let j = 0; j <= n; j++) {
       box(j * pitch, h / 2 - 0.27, 0.15, h - 0.4, 1.55, 0.16, rail)
+      const [x,y,z]=pos(j*pitch,0,1.55)
+      b.contacts?.circle(x,z,.105,y-.3,y+h-.4)
+    }
   } else {
     // Each long roof carries its own row of ventilators.
     for (let i = 0; i < n; i++) {
@@ -125,7 +128,8 @@ export function catsFacade(b, o, len, plane, box, pos) {
   function window(u, y, W, H) {
     plane(u - W / 2 - 0.094, y - 0.08, W + 0.188, H + 0.17, 0.045, '#40352d')
     plane(u - W / 2, y, W, H, 0.07, '#42525c')
-    plane(u - 0.025, y, 0.05, H, 0.08, edge)
+    plane(u - 0.025, y, 0.05, H, 0.098, edge)
+    box(u, y+H+.058, W+.21, .084, .11, .22, timber)
     box(u, y - 0.1, W + 0.25, 0.114, 0.108, 0.22, edge)
   }
   for (let j = 0; j < 3; j++) {
@@ -162,6 +166,8 @@ export function catsFacade(b, o, len, plane, box, pos) {
             0.89,
             '#52392b',
           )
+          const [tx,ty,tz]=pos(a,v,back ? 1.38 : .49)
+          b.contacts?.box(tx,tz,du,.89,Math.atan2(X-x,Z-z),ty-.13,ty)
           if (k % 2 === 0)
             box(a, v + 0.46, 0.046, 1, back ? 1.832 : 0.067, 0.048, rail)
         }
@@ -193,8 +199,9 @@ export function catsFacade(b, o, len, plane, box, pos) {
       }
       if (gallery) {
         const a = u + pitch * 0.25
-        plane(a - 0.594, y - 0.11, 1.19, 2.53, 0.04, edge)
-        plane(a - 0.511, y - 0.08, 1.02, 2.39, 0.07, '#e5dcca')
+        plane(a - 0.594, y - 0.11, 1.19, 2.3, 0.04, edge)
+        plane(a - 0.511, y - 0.08, 1.02, 2.19, 0.07, '#e5dcca')
+        box(a,y-.082,1.08,.06,.128,.23,'#8e877e')
         box(a + 0.39, y + 1.02, 0.075, 0.1, 0.12, 0.099, ironDoor)
         box(a + 0.87, y + 1.98, 0.32, 0.29, 0.123, 0.21, '#ecdec2')
         window(u + pitch * 0.701, y + 0.71, pitch * 0.326, 1.55)

@@ -21,6 +21,7 @@ import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chem
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
+import { morrisroe } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
@@ -325,6 +326,7 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
   if (o.code === '051') return hameetman(b, o)
+  if (o.code === '022') return morrisroe(b, o)
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
@@ -332,7 +334,7 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
-  const terra = o.cat ? false : (profile?.pitched ?? rnd() < 0.38)
+  const terra = o.cat || (o.code && o.flatRoof) ? false : (profile?.pitched ?? rnd() < 0.38)
   const wall = o.cat
     ? '#dac5a3'
     : profile?.wall ||
@@ -565,7 +567,7 @@ function structure(b, o, ground, glass, scene) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !['069','085','066B','082','094','034','096R'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   const buildingAt = buildingIndex(data.buildings)

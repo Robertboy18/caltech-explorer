@@ -69,6 +69,8 @@ const surface = new Set([
   '#384447', // Beckman Labs and Baxter
   '#282d30', // Beckman Auditorium
   '#27343b', // Holliston windows and entry glazing
+  '#688399', '#2e4044', // Morrisroe
+  '#26383e', '#304047', '#38454a', '#384b51', '#63777d', '#79898c', // Dining
   '#415c6b',
   '#527483',
   '#466875',
@@ -179,7 +181,9 @@ export function glazing(shader) {
    float ceiling=fract(room.y*.256);
    float interior=smoothstep(.04,.24,ceiling)*(1.-smoothstep(.815,.96,ceiling));
    float blind=step(.72,variation.b)*step(.27+variation.g*.44,fract(wall.y*.26));
-   float slats=.5+.5*cos(93.*wall.y);
+   // Window blinds are only resolvable at sidewalk distances. Fade to
+   // their average coverage before the pitch drops below two pixels.
+   float slats=.5+.5*cos(93.*wall.y)*(1.-smoothstep(.016,.034,fwidth(wall.y)));
    vec3 insideRoom=outgoingLight*(.25+.42*interior);
    insideRoom+=(1.-lamps)*vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
    float vertical=step(.977,fract(room.x*.296));
@@ -218,8 +222,11 @@ export function glazing(shader) {
      vec2 roof=abs(worldN.x)>abs(worldN.z)?st.yx:st;
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
-     float ridge=cos(cell.x*6.283);
-     surface*=1.+(.225*ridge-.41*grout(cell,.034)+.3*tile)*(1.-smoothstep(29.,92.,dist));
+     // Fade courses before they become subpixel stripes at a grazing angle.
+     vec2 footprint=fwidth(cell);
+     float ridge=cos(cell.x*6.283)*(1.-smoothstep(.22,.5,footprint.x));
+     float courses=1.-smoothstep(.25,.75,max(footprint.x,footprint.y));
+     surface*=1.+(.225*ridge+courses*(-.41*grout(cell,.034)+.3*tile))*(1.-smoothstep(29.,92.,dist));
    }else if(pane>1.5&&pane<2.5){
      vec4 fibers=texture2D(grain,vec2(st.x*.89,st.y*.057)+.002*weather.a);
      surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
@@ -233,10 +240,13 @@ export function glazing(shader) {
    }else if(vColor.r>.28&&abs(worldN.y)<.1){
      vec2 joint=st/vec2(2.48,1.24);
      vec4 wash=texture2D(grain,vec2(st.x*.43,st.y*.025));
-     surface-=.176*grout(joint,.003);
-     surface+=.20*(wash.a-.5)+.13*(wash.r-.5);
+     // Large white cast panels have joints. Warm plaster on the historic
+     // buildings is continuous, with softer streaking under the cornice.
+     float castPanel=1.-smoothstep(.06,.18,vColor.r-vColor.b);
+     surface-=.155*castPanel*grout(joint,.003)*detail;
+     surface+=(.13+.07*castPanel)*(wash.a-.5)+.105*(wash.r-.5);
    }else if(vColor.r>.19 && abs(worldN.y)>.99){
-     surface-=.19*grout(st/1.87,.004);
+     surface-=.12*grout(st/1.87,.004)*(1.-smoothstep(12.,40.,dist));
    }
    outgoingLight*=mix(1.,surface,.45+.55*detail);
    if(lamps>0. && worldN.y>.5 && glow<=0.)

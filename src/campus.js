@@ -242,6 +242,7 @@ function auditorium(b, y) {
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
 function patio(b, x, y, z, color) {
+  b.contacts?.circle(x,z,1.28,y-.1,y+1)
   const chair = x > 130 && x < 152 ? '#b88450' : steel
   b.cyl(x, y + 0.79, z, 0.78, 0.08, '#9c7e5a')
   b.cyl(x, y + 1.48, z, 0.05, 3, steel)
@@ -255,24 +256,42 @@ function patio(b, x, y, z, color) {
 }
 function braun(b, y) {
   const { box, pt } = facade(b, -185.22, y, 407, 2.131)
-  box(0, 5, 0, 17.65, 12, 0.5, ivory)
-  for (let j = 0; j < 4; j++)
-    box(0, 9.7 + j * 0.32, 0.28, 17.7, 0.15, 0.55 + j * 0.16, sand)
+  // Five glazed arches and a shallow cornice in the Facilities entry photo.
+  box(0, 4.05, 0, 17.65, 10.1, 0.5, ivory)
+  box(0, 7.22, .3, 17.65, .17, .48, sand)
+  box(0, 7.37, .26, 17.65, .11, .38, ivory)
+  box(0, 7.96, .31, 13.1, .95, .17, '#e5dac6')
+  for (let j = 0; j < 3; j++)
+    box(0, 8.62 + j * .21, .28, 17.7, .14, .47 + j * .18, sand)
   for (let j = -2; j <= 2; j++) {
-    let u = 3.25 * j
+    const u = 3.25 * j
     box(u, 2.72, 0.26, 2.45, 5.7, 0.24, steel)
+    const room = windowGlow(...pt(u, 4.26, .41), 2.4, 2.51)
     for (let i = 0; i < 14; i++) {
-      const arc = (n, r) =>
-        pt(u + C((n * PI) / 14) * r, 5.56 + S((n * PI) / 14) * r, 0.41)
-      b.quad(arc(i, 1.23), arc(i + 1, 1.23), arc(0, 0), arc(0, 0), steel)
-      b.quad(arc(i, 1.23), arc(i + 1, 1.23), arc(i + 1, 1.4), arc(i, 1.4), sand)
+      const arc = (n, r, d) =>
+        pt(u + C((n * PI) / 14) * r, 5.56 + S((n * PI) / 14) * r, d)
+      const center = arc(0, 0, .41)
+      b.quad(arc(i, 1.21, .41), arc(i + 1, 1.21, .41), center, center, glass, 1, room)
+      b.quad(arc(i, 1.21, .41), arc(i + 1, 1.21, .41), arc(i + 1, 1.21, .55), arc(i, 1.21, .55), sand)
+      b.quad(arc(i, 1.21, .55), arc(i + 1, 1.21, .55), arc(i + 1, 1.33, .55), arc(i, 1.33, .55), ivory)
     }
-    for (let k = -1; k <= 1; k++) {
-      box(u + k * 0.78, 4.31, 0.41, 0.72, 2.32, 0.04, glass)
-      box(u + k * 0.78, 1.36, 0.4, 0.68, 2.3, 0.06, '#273536')
-      box(u + k * 0.78, 1.2, 0.47, 0.38, 0.042, 0.06, sand)
+    b.quad(pt(u-1.2,2.71,.41),pt(u+1.2,2.71,.41),
+      pt(u+1.2,5.56,.41),pt(u-1.2,5.56,.41),glass,1,room)
+    for (const k of [-1, 0, 1]) {
+      const top = 5.56 + Math.sqrt(1.21 ** 2 - (k * .606) ** 2)
+      box(u + k * .606, (top + 2.7) / 2, .45, .048, top - 2.7, .05, steel)
     }
-    box(u, 2.87, 0.49, 2.46, 0.33, 0.28, ivory)
+    for (let k = 0; k <= 5; k++) {
+      const v = 3.16 + k * .59
+      box(u, v, .45, 2 * Math.sqrt(1.21 ** 2 - Math.max(v - 5.56, 0) ** 2), .056, .046, steel)
+    }
+    for (const s of [-1, 1]) {
+      box(u + s * 1.265, 2.78, .38, .11, 5.56, .34, ivory)
+      box(u + s * .6, 1.37, .415, 1.11, 2.36, .05, '#273536')
+      box(u + s * .6, 1.08, .46, 1.08, .055, .06, steel)
+      box(u + s * .115, 1.17, .5, .035, .39, .051, '#998979')
+    }
+    box(u, 2.67, 0.46, 2.46, 0.24, 0.18, ivory)
     if (j < 2) {
       box(u + 1.62, 3.46, 0.44, 0.25, 0.7, 0.34, steel)
       box(u + 1.62, 3.5, 0.63, 0.16, 0.47, 0.07, '#ffe2a0')
@@ -291,32 +310,6 @@ export function landmark(b, o) {
     case '003':
       braun(b, y)
       break
-    case '001': {
-      const arc = (i, z) => [
-        -59.8 + 20.35 * C((PI * i) / 32),
-        y + 7.95 + 8 * S((PI * i) / 32),
-        z,
-      ]
-      for (let i = 0; i < 32; i++) {
-        b.quad(
-          arc(i, 418),
-          arc(i + 1, 418),
-          arc(i + 1, 451),
-          arc(i, 451),
-          i % 2 ? '#998e7e' : '#a49785',
-        )
-        for (let z of [418, 451])
-          b.quad(
-            arc(i, z),
-            arc(i + 1, z),
-            [-60, y + 7.7, z],
-            [-60, y + 7.7, z],
-            ivory,
-          )
-      }
-      b.box(-60, y + 15.8, 434, 5, 1.25, 25, '#9a9b91')
-      break
-    }
     case '143': {
       const { box } = facade(b, 261.9, y, -337.2, 0)
       const w = 26
@@ -430,7 +423,7 @@ export function details(scene, b, ground, data, deck) {
   sign(
     -184.77,
     406.72,
-    8.53,
+    7.96,
     12.7,
     'BRAUN  ATHLETIC  CENTER',
     2.131,
@@ -468,7 +461,6 @@ export function details(scene, b, ground, data, deck) {
     const [x,z]=wilsonRim(positions.getX(i),9.61)
     positions.setXYZ(i,x,3.39+positions.getY(i),z)
   }
-  sign(130.2, 23.94, 3.79, 3.5, 'RED DOOR  CAFÉ', PI, '#a4161d', ivory, 0.49)
   sign(
     138.95,
     68.03,
@@ -480,8 +472,8 @@ export function details(scene, b, ground, data, deck) {
     '#33322c',
     0.57,
   )
-  sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
-  sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
+  sign(165.1,-7.34,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
+  sign(165.1,-7.34,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
@@ -537,7 +529,7 @@ export function details(scene, b, ground, data, deck) {
       x,
       ground(x, z),
       z,
-      x < 152 || z < -270 ? umbrellaOrange : '#db8540',
+      z > 0 ? '#ef3929' : umbrellaOrange,
     )
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)

@@ -2,6 +2,7 @@ import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
 import { southWindow } from './southHouses'
 import { profiles } from './profiles'
+import { plantWall } from './plant'
 
 const dark = '#292e31',
   metal = '#a2a6a1'
@@ -53,7 +54,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
           : 5
         : Math.max(1, Math.round(len / pitch)),
     w = len / n
-  const floors = broad ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
+  const floors = o.code==='031' ? 2 : broad || o.code==='030' ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
   const panel = (u, y, width, height, depth, color) =>
     plane(u - width / 2, y, width, height, depth, color)
@@ -98,6 +99,18 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     if(len<3) return true
   }
   if (style === 'plant') {
+    if (o.code==='005') {
+      plantWall(len,h,box,plane)
+      return true
+    }
+    if (['273','274','276'].includes(o.code)) {
+      // Low opaque service screens. No loading bays or upper storeys.
+      const count = Math.ceil(len/2.6)
+      for (let i=0;i<count;i++)
+        box(i*len/count,h/2,.12,h,.08,.18,trim)
+      stripe(h-.13,.12,.21,trim)
+      return true
+    }
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) * w
       box(i * w, h * 0.5, 0.31, h, 0.17, 0.33, trim)
@@ -126,11 +139,68 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     return true
   }
   if (style === 'garage') {
-    for (let j = 0; j < floors; j++) {
-      plane(0, j * fh + 0.78, len, fh - 1, 0.06, '#303235')
-      stripe(j * fh + 0.52, 0.98, 0.51, wall)
+    // Facilities photos show broad open bays above the skirt and exposed
+    // columns. Wilson South has blue screens along the lower openings.
+    const south = o.code === '124', holliston = o.code === '066'
+    const rows = holliston ? 2 : 3
+    const opening = holliston ? 1.63 : south ? 1.86 : 2.03
+    const pitch = holliston ? 2.7 : h/rows
+    if (len < 3.5) return true
+    for (let j = 0; j < rows; j++) {
+      const v = holliston ? 4.52 + j*pitch : (j+1)*pitch - opening - .48
+      plane(0, v, len, opening, .052, '#282628')
+      stripe(v-.1, .2, .34, wall)
+      stripe(v+opening+.12, .24, .34, wall)
+      if (!j && south) {
+        plane(0, v, len, opening*.78, .095, '#305462')
+        stripe(v+opening*.78, .076, .21, trim)
+      }
     }
-    for (let i = 0; i < n; i++) box(i * w, h / 2, 0.47, h, 0.21, 0.67, trim)
+    for (let i = 0; i <= n; i++) {
+      const [x,,z] = pos(i*w,0,.42), v = Math.min(0, ground(x,z)-o.base-.12)
+      box(i*w, (h+v)/2, south ? .52 : .61, h-v, .22, .54, wall)
+      if (south) box(i*w,(h+v)/2,.04,h-v,.492,.012,trim)
+    }
+    if ((south && edge === 2) || (o.code === '123' && edge === 6)) {
+      // Align the pairs of garage doors to the Facilities driveway polygons.
+      // Wilson North has separate drives at z=-244 and -254.
+      for (const i of south ? [1,2] : [7,9]) {
+        const u = (i+.5)*w, [x,,z] = pos(u,0,.48)
+        const v = ground(x,z) - o.base - .12
+        panel(u, v, w-.57, pitch-.47-v, .36, '#19191b')
+        if (south) box(u,pitch-.62,w-.65,.31,.39,.09,'#284e48')
+        else for (let a = .5; a < w-.34; a += .15)
+          box(i*w+a, (v+pitch-.47)/2, .037, pitch-.47-v, .38, .04, '#555452')
+      }
+    }
+    return true
+  }
+  if (o.code === '001') {
+    // The track-facing end has a continuous dark band below the barrel
+    // and a low, flat service wing with a blue door on its east end.
+    if (len < 4) return true
+    if (edge === 13) {
+      plane(.35, 1.75, len-.7, 1.16, .057, '#263034')
+      for (let u = .35; u < len-.2; u += 1.7)
+        box(u,2.33,.057,1.19,.091,.07,metal)
+    } else {
+      const bays = Math.max(1,Math.round(len/2.2))
+      const span = len/bays
+      for(let i=0; i<bays; i++) {
+        const u = (i+.5)*span
+        if ((edge === 11 && i === bays-4) || (edge === 5 && i === 2)) {
+          const [x,,z] = pos(u,0,.22), v = ground(x,z) - o.base
+          panel(u,v,span,2.51,.084,'#35414c')
+          for (const s of [-1,1]) {
+            panel(u+s*span/4,v+.03,span/2-.087,2.39,.11,'#245587')
+            box(u+s*.14,v+1.1,.046,.27,.16,.06,metal)
+          }
+        } else if(edge !== 11 || i < bays-4) {
+          glazing(u,1.61,span-.24,1.06,.067,'#455456')
+          box(u,2.84,span,.16,.23,.51,trim)
+        }
+      }
+    }
     return true
   }
   if (['prism', 'bronze', 'fins', 'blades', 'quantum'].includes(style)) {
@@ -445,6 +515,21 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       // Entry reveals project beyond the horizontal ledges. Align the
       // threshold, hardware and lintel to the same local grade.
       if (door) {
+        if (browneWest) {
+          // Thin storefront frames. The terrace doors share the vestibule's
+          // dark finish and a continuous transom above both leaves.
+          panel(u,Y,2.36,2.86,.06,dark)
+          panel(u,Y+2.32,2.22,.46,.084,'#63777d')
+          for (const side of [-1,1]) {
+            const a=u+side*.57
+            panel(a,Y+.16,1.05,2.09,.087,'#384b51')
+            box(a,Y+1.04,1.07,.063,.11,.06,dark)
+            box(u+side*.13,Y+1.12,.032,.42,.16,.05,metal)
+            box(u+side*1.16,Y+1.43,.066,2.86,.088,.16,dark)
+          }
+          box(u,Y+.069,2.36,.067,.12,.24,metal)
+          continue
+        }
         if (president) {
           presidentEntry(b,ground)
           continue
@@ -496,7 +581,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             0.48,
             depth + 0.139,
             0.07,
-            '#e9c071',
+            wood ? '#ab8d61' : metal,
           )
         }
         box(u, Y + 0.075, width + 0.38, 0.154, depth + 0.08, 0.48, trim)

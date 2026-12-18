@@ -72,7 +72,7 @@ function residence(b,o,i,len,plane,box,pos,g){
     if(braun && i===6 && u>len-3)continue
     for(let j=0;j<2;j++){
       if(entrance && Math.abs(start+u-entrance)<(j?1.12:1.95))continue
-      const v=h-(1-j)*3.04-1.13
+      const v=(j+1)*h/2-1.13
       box(u,v,1.39,1.65,.025,.06,metal)
       for(const s of [-1,1])box(u+s*.337,v,.62,1.54,.067,.036,s<0?'#827e70':'#415c6b')
       box(u,v+.86,1.53,.1,.1,.23,white)
