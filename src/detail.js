@@ -254,6 +254,29 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-bark;
      }
    }
+   // The transverse walk changes to large flagstones between the two
+   // house vestibules. Keep the joints in world space across terrain cells.
+   if(x>=203.53 && x<230.83 && z>104.96 && z<111.18){
+     vec2 flag=vec2(x-203.53,z-104.96);
+     float course=floor(flag.y/.691);
+     float lengthOfBlock=1.07+.184*cos(course*2.41);
+     vec2 block=flag/vec2(lengthOfBlock,.691);
+     block.x+=.53*course+.18*sin(6.08*course);
+     vec4 tint=texture2D(grain,(floor(block)+.5)/512.);
+     float crack=grout(block+vec2(patches.b-.5,flecks.r-.5)*.013,.013);
+     // Fine fissures and uneven flaking collect along worn joint edges.
+     vec2 edge=abs(fract(block)-.5);
+     float wear=smoothstep(.39,.493,max(edge.x,edge.y));
+     float tone=.84+.219*(tint.b-.5)+.32*weather+.41*(patches.a-.5)+.16*(coarse.a-.5);
+     tone+=sharp*((patches.r-.5)*.54+(flecks.r-.5)*.23+wear*((flecks.b-.5)*.38-.09));
+     base=mix(vec3(.337,.296,.228),vec3(.417,.397,.352),smoothstep(.22,.85,tint.r))*tone;
+     base*=1.-.48*crack*sharp;
+     float dx=abs(mod(x-204.44+1.553,3.106)-1.553);
+     float dz=max(0.,abs(abs(z-108.07)-2.538)-.445);
+     base*=1.-.47*exp(-3.5*(dx*dx+dz*dz));
+     pavement=0.;
+     lawnMask=0.;
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);

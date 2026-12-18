@@ -1,10 +1,9 @@
-import { arch } from './labCourt'
+import { cloister, underVault } from './cloister'
 
 // Olive Walk. The setbacks and court edges follow campus.json. Column spacing,
 // vaults and portal mouldings are estimated from the supplied street views and
 // https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/breezeways-and-walkways
-const west = 203.53, east = 230.83, front = 104.96, back = 111.18
-const pitch = (east - west) / 8
+const west = 203.53, east = 230.83, back = 111.18
 const plaster = '#f6eedb', limestone = '#dac9ac', shade = '#ae987c'
 const iron = '#292825', tile = '#9e5031', wood = '#553525'
 export const houses = {
@@ -14,7 +13,6 @@ export const houses = {
 // Side openings connect the two vestibules to the passage under the vaults.
 // These estimated limits also keep the rear of each house closed.
 const opening = [105.65, 108.35]
-const rows = [front + .6, back - .6]
 
 export function southLawn(x, z) {
   return (x > 178 && x < 256 && z > 97 && z < 109) ||
@@ -25,13 +23,7 @@ export function southPassage(o, x, z, y) {
   const house = houses[o.code]
   if (!house || z > 111.25) return false
   const height = y - o.base
-  if (o.code === '059' && x > west && x < east) {
-    if (height >= 4.8) return false
-    const offset = Math.abs(x - west - pitch * Math.round((x - west) / pitch))
-    const atRow = rows.some(row => Math.abs(z - row) < .59)
-    return !atRow || (offset > .25 &&
-      (pitch / 2 - offset) ** 2 + Math.max(0, height - 2.95) ** 2 < (pitch / 2 - .21) ** 2)
-  }
+  if (o.code === '059' && x > west && x < east) return underVault(x, z, height)
   if (o.code === '057' && x < 178.14) {
     return height < 3.98 && z < 108.25 &&
       (z > 105.61 || Math.abs(x-173.3) < 1.34)
@@ -60,18 +52,12 @@ export function porticoPost(x,z,pad) {
     Math.abs(x-left-i*pitch) < pad+.24
 }
 
-function column(b, x, y, z, h, ornate) {
+function column(b, x, y, z, h) {
   b.box(x, y - .24, z, .54, .72, .54, limestone)
   b.cyl(x, y + .17, z, .24, .14, shade)
   b.cyl(x, y + h / 2, z, .17, h - .37, limestone)
   b.cyl(x, y + h - .32, z, .2, .09, shade)
   b.cyl(x, y + h - .19, z, .24, .22, limestone)
-  if (ornate)
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4
-      b.box(x + .23 * Math.sin(a), y + h - .19, z + .23 * Math.cos(a),
-        .09, .22, .09, plaster, a, 0, .4)
-    }
   b.box(x, y + h - .045, z, .6, .11, .6, limestone)
 }
 
@@ -170,54 +156,9 @@ function portal(b, o, house) {
   windowBay(b, x, y + 6.95, z, -1, .78)
 }
 
-function breezeway(b, o) {
-  const y = o.base
-  for (const s of [-1, 1]) {
-    const z = s < 0 ? front : back
-    const pos = (x, h, d) => [x, y + h, z + s * d]
-    b.box((west + east) / 2, y + 6.4, z - s * .29, east - west, 3.2, .58, plaster)
-    b.box((west + east) / 2, y + 5.67, z, east - west, .12, .21, limestone)
-    for (let i = 0; i <= 8; i++) {
-      const x = west + i * pitch
-      if (i && i < 8)
-        for (const d of [.29, .92]) column(b, x, y, z - s * d, 2.95, true)
-      b.box(x, y + 3.875, z - s * .56, .43, 1.85, 1.12, plaster)
-      if (i === 8) continue
-      arch(b, pos, x + pitch / 2, 2.95, pitch / 2 - .21, y + 4.8, 1.12)
-      if (i % 2 === 0) windowBay(b, x + pitch / 2, y + 6.6, z, s)
-    }
-  }
-  // A single ridge covers both faces of the Student Activities Center arcade.
-  // The wall caps reach 8 m, above the footprint deck at the eaves.
-  const ridge=(front+back)/2
-  for(const edge of [front-.52,back+.52]){
-    const run=Math.abs(ridge-edge)
-    b.box((west+east)/2,y+8.53,(ridge+edge)/2,east-west+.34,.17,
-      Math.hypot(run,.96),tile,0,0,Math.sign(edge-ridge)*Math.atan2(.96,run))
-  }
-  b.box((west+east)/2,y+9.08,ridge,east-west+.42,.17,.31,tile)
-  for(const x of [west,east]){
-    const point=(z,h)=>[x,y+h,z]
-    b.quad(point(front,7.8),point(back,7.8),point(ridge,9),point(ridge,9),tile)
-  }
-  // Barrel vaults run from the front arches through to the garden.
-  for (let i = 0; i < 8; i++) {
-    const x = west + (i + .5) * pitch
-    const point = (j, z) => [x + pitch / 2 * Math.cos(j * Math.PI / 16),
-      y + 2.95 + 1.64 * Math.sin(j * Math.PI / 16), z]
-    for (let j = 0; j < 16; j++)
-      b.quad(point(j, front + 1.11), point(j + 1, front + 1.11),
-        point(j + 1, back - 1.11), point(j, back - 1.11), '#e3d4bb')
-    if (i % 2) {
-      b.cyl(x, y + 4.28, 108, .022, .71, iron)
-      lantern(b, x, y + 3.59, 108)
-    }
-  }
-}
-
 // Replace only the Olive Walk elevations. Retain the surveyed side walls,
 // courtyard wings and upper roof polygons.
-export function southFront(b, o, x, z, X, Z) {
+export function southFront(b, o, x, z, X, Z, ground) {
   const house = houses[o.code]
   if (!house) return false
   if (Math.max(z, Z) > 111.25) {
@@ -277,7 +218,7 @@ export function southFront(b, o, x, z, X, Z) {
   }
   const len = Math.abs(X - x), mid = (x + X) / 2
   if (len > 25 && z > 110) return true
-  if (len > 25) { breezeway(b, o); return true }
+  if (len > 25) { cloister(b, o, ground, windowBay); return true }
   else if (Math.abs(mid - house.center) < 1) portal(b, o, house)
   else {
     const wall = len > 12 ? z + 2.7 : z
@@ -294,7 +235,7 @@ export function southFront(b, o, x, z, X, Z) {
       windowBay(b, u, y + 1.94, wall)
     }
     if (len > 12) {
-      for (let j = house.side < 0 ? 1 : 0; j <= n; j++) column(b, X + j * len / n, y, wall - porticoDepth, 3.22, false)
+      for (let j = house.side < 0 ? 1 : 0; j <= n; j++) column(b, X + j * len / n, y, wall - porticoDepth, 3.22)
       b.box(mid, y + 3.27, wall - porticoDepth, len + .2, .22, .29, wood)
       b.box(mid, y + 3.65, wall - 1.82, len + .3, .15, 4.01, tile, 0, 0, -.17)
       for (let j = 0; j < len; j += .23)

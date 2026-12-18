@@ -757,6 +757,133 @@ async function auditoriumGallery() {
   await writeFile(dir + '/auditorium.json', JSON.stringify(anchors, null, 2))
 }
 
+async function oliveRides() {
+  const routes = await page.evaluate(() => {
+    const { obstruction, buildingAt, wet, ground, canRide } = qa
+    const blocked = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    let checks = 0
+    const path = (x, z, u, v) => {
+      const n = Math.ceil(Math.hypot(u - x, v - z) * 12)
+      for (let i = 0; i <= n; i++) {
+        const a = x + ((u - x) * i) / n,
+          b = z + ((v - z) * i) / n
+        if (obstruction(buildingAt, wet, ground, a, b, undefined, false))
+          throw Error('Walk blocked at ' + [a, b])
+        if (!canRide(a, b, Math.atan2(u - x, z - v), ground, blocked))
+          throw Error('Bike blocked at ' + [a, b])
+        checks++
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = 204.44 + 3.106 * (i + 0.5)
+      path(x, 103, x, 114.5)
+    }
+    for (const id of [488, 490, 491]) {
+      const [points] = qa.data.paths[id]
+      points.slice(1).forEach((p, i) => path(...points[i], ...p))
+    }
+    return checks
+  })
+  const log = []
+  async function record(name) {
+    await settle()
+    const pose = await page.evaluate(() => ({
+      x: qa.p.x,
+      z: qa.p.z,
+      eye: qa.cam.position.toArray(),
+      seat: qa.p.seat?.y,
+      arm: qa.p.seatArm,
+      inWall: qa.buildingAt(qa.cam.position.x, qa.cam.position.z, qa.cam.position.y)?.code,
+    }))
+    log.push({ name, ...pose })
+    await writeFile(dir + '/olive-rides.json', JSON.stringify(log, null, 2))
+    if (process.env.TIMING_ONLY !== '1') await shot('olive-' + name)
+    if (pose.inWall) throw Error('Camera in wall ' + JSON.stringify(pose))
+    return pose
+  }
+  await go('cloister-bench')
+  const here = await record('sit-here')
+  if (Math.hypot(here.x - 207.69, here.z - 108.71) > 0.01) throw Error('Arcade bench link moved')
+  await page.keyboard.press('e')
+  const sitting = await record('seated')
+  if (sitting.seat == null || sitting.eye[1] < sitting.seat + 0.63)
+    throw Error('No view from arcade bench')
+  await page.keyboard.press('e')
+  if ((await record('stand')).seat != null) throw Error('Still seated in arcade')
+  for (const [name, x, z, yaw, count] of [
+    ['across', 215.31, 101.61, Math.PI, 86],
+    ['along', 191.3, 107.19, Math.PI / 2, 285],
+  ]) {
+    await outdoor(x, z, yaw, 0.085)
+    await page.evaluate(() => qa.setMode(2))
+    for (let i = 0; i < 3; i++) {
+      await hold('w', Math.round(count / 3))
+      await record(name + '-' + i)
+    }
+    const p = log.at(-1)
+    if (name === 'across' ? p.z < 112 : p.x < 241)
+      throw Error('Could not ride ' + name + ' ' + JSON.stringify(p))
+  }
+  return { routes, log }
+}
+
+async function oliveGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  const anchors = []
+  async function view(name, x, z, yaw, pitch = 0, fov = 72, alt = 1.69) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('olive-' + name)
+    const point = await page.evaluate(() => qa.cam.position.toArray())
+    anchors.push({ name, x, z, yaw, pitch, fov, alt, point })
+  }
+  const E = Math.PI / 2,
+    S = Math.PI,
+    W = -E
+  await page.setViewportSize({ width: 1232, height: 720 })
+  await view('filming', 204.368, 107.703, 1.550585, -0.00387, 64.465, 1.734)
+  await view('west', 221.27, 108.19, -1.58, 0.045, 47, 1.72)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await view('seat', 207.69, 108.71, Math.PI, -0.171, 69)
+  await view('junction', 165.3, 94.19, E, 0.034, 73)
+  await view('toward-houses', 179.54, 94.13, E, 0.051, 73)
+  await view('cannon', 192.31, 94.36, 1.862, 0.023, 76)
+  await view('cannon-left', 193.44, 96.18, 2.25, 0.041, 64)
+  await view('entrance', 198.41, 97.41, 3.108, 0.15, 71)
+  await view('gate', 199.19, 102.92, 3.12, 0.045, 67)
+  await view('fleming-door', 198.54, 105.2, 2.76, 0.124, 78)
+  await view('fleming-east', 200.53, 106.86, E, 0.021, 70)
+  await view('first-bay', 204.82, 107.27, 1.35, 0.17, 76)
+  await view('gallery', 206.18, 108, E, 0.097, 65)
+  await view('reverse', 229.28, 108.23, W, 0.031, 64)
+  await view('ceiling', 215.22, 107.73, 1.5, 0.88, 78)
+  await view('capital', 219.95, 107.67, 0.312, 0.435, 49)
+  await view('garden', 215.37, 107.97, 3.144, -0.041, 76)
+  await view('stone', 215.47, 108.15, 1.89, -0.74, 68)
+  await view('ricketts-recess', 229.31, 107.73, 1.53, 0.091, 70)
+  await view('ricketts-door', 232.9, 106.71, 2.31, 0.127, 73)
+  await view('tile', 235.2, 106.9, E, 0.079, 69)
+  await view('gallery-east', 243.51, 106.7, E, 0.034, 73)
+  await view('gallery-west', 189.75, 106.75, W, 0.077, 73)
+  await view('ricketts-entry', 237.64, 97.51, -2.866, 0.197, 64)
+  await view('arches', 211.51, 94.43, 2.807, 0.18, 69)
+  await view('court', 211.24, 125.24, 0.278, 0.13, 65)
+  await view('roof', 199, 76, 2.741, -0.634, 58, 35)
+  await view('north', 230.03, 94.31, W, 0.067, 74)
+  await view('lloyd', 218.39, 97.41, -0.362, 0.08, 73)
+  await view('firestone', 177.1, 94.13, W, 0.042, 73)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('night', 207.22, 108, E, 0.054, 65)
+  await view('lamp', 199.13, 102.41, S, 0.206, 68)
+  await view('lanterns', 233.6, 95.41, -2.38, 0.123, 72)
+  await writeFile(dir + '/olive.json', JSON.stringify(anchors, null, 2))
+}
+
 async function entranceGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none!important}' })
@@ -1801,6 +1928,7 @@ try {
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
+  if (process.env.OLIVE_RIDES === '1') report.oliveRides = await oliveRides()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
@@ -1831,6 +1959,7 @@ try {
     }, day)
     if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
+    else if (process.env.SCENES === 'olive') await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()

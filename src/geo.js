@@ -9,6 +9,7 @@ import { floorSolid } from './covered'
 import { belowLink } from './connectors'
 import { underCalder } from './calder'
 import { stairBay } from './annenberg'
+import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { southPassage } from './southHouses'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
@@ -46,6 +47,7 @@ export function bounds(p) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.mall) return deckHeight(b,x,z,eye)
+  if (b.code === '059' && belowCloisterRoof(x,z)) return b.base+cloisterHeight(z)
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
@@ -77,6 +79,10 @@ export function occupied(bs, x, z, y = -Infinity) {
       if (y >= service + .45 && aboveServiceWing(b,x,z)) return false
     }
     if (b.code === '074' && inEave(b,x,z,y)) return true
+    if (b.code === '059' && belowCloisterRoof(x,z)) {
+      const top = b.base + cloisterHeight(z)
+      if (y >= top - .205 && y < top + .45) return true
+    }
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
     // Browne's projecting porch spans the north indentation in the ground outline.

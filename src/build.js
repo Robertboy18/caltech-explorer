@@ -376,6 +376,7 @@ function structure(b, o, ground, glass, scene) {
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code==='059' ? p.slice(2,19) // the arcade has its own lower roof
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
@@ -455,7 +456,7 @@ function structure(b, o, ground, glass, scene) {
       }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
         return serviceWall(o, i, len, plane, box)
-      if (ring === p && southFront(b, o, x, z, X, Z)) return
+      if (ring === p && southFront(b, o, x, z, X, Z, ground)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (o.code === '024' && i === 0) return lindeFront(b,o)

@@ -99,6 +99,9 @@ shift(-204.99, -79.36, -204.99, -77.4)
 shift(-178, -79.37, -177, -77.4)
 shift(166.95, 106.5, 166.95, 106.95)
 shift(179.05, 106.35, 179.05, 106.95)
+// Carry the public path through the openings in both vestibules.
+shift(193.16, 106.64, 193.16, 107.19)
+shift(241.04, 105.92, 241.04, 107.19)
 shift(277.05, 46.68, 277.05, 43.8)
 shift(297.58, 47.05, 280, 43.8)
 
@@ -150,6 +153,8 @@ export function alignPaths(paths) {
       points.splice(1,0,[-44.03,-31.19])
     if (line[0][0] === -64.18 && line[0][1] === -31.88)
       points.splice(1,0,[-67.1,-31.19])
+    if (line[0][0] === 241.04 && line[0][1] === 105.92)
+      points.splice(1,0,[254.65,107.19])
     // Two lanes on Wilson descend to the closed gate. Leave room for a
     // bike's front wheel when used as an internal path endpoint.
     if (line[0][0] === -245.62 && line[0][1] === 349.72) {

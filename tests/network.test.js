@@ -149,14 +149,45 @@ test('walking straight from the Braun tour stop reaches the gym entrance', () =>
   throw Error('Blocked on the approach to Braun Gym at ' + JSON.stringify(player))
 })
 
+test('the public path runs through both vestibules and between column pairs', () => {
+  for (const id of [488, 490, 491]) {
+    const [line] = d.paths[id]
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1],
+        [X, Z] = line[i]
+      for (const bike of [false, true]) {
+        const p = { x, z }
+        move(
+          p,
+          X - x,
+          Z - z,
+          (x, z) => obstruction(at, wet, walk, x, z, undefined, bike),
+          false,
+          0.1,
+        )
+        expect(p.x, [id, bike, p.x, p.z].join(',')).toBeCloseTo(X)
+        expect(p.z).toBeCloseTo(Z)
+      }
+    }
+  }
+})
+
 test('all eight South House arches lead through to the lawn', () => {
   for (let i = 0; i < 8; i++) {
-    const x = 203.53 + (i + .5) * 27.3 / 8
-    for (let z = 103; z < 116; z += .25)
-      expect(!!obstruction(at, wet, walk, x, z, undefined, false)).toBe(false)
+    // Centres between the column pairs fitted to the B23 returns.
+    const x = 204.44 + (i + 0.5) * 3.106
+    for (const bike of [false, true])
+      for (let z = 103; z < 116; z += 0.25)
+        expect(!!obstruction(at, wet, walk, x, z, undefined, bike), [x, z, bike].join(',')).toBe(
+          false,
+        )
     expect(at(x, 108, 6)?.code).toBe('059')
   }
-  expect(at(217.18, 105.3)?.code).toBe('059')
+  for (const x of [204.44, 207.55, 210.65, 213.76, 216.86, 219.97, 223.07, 226.18, 229.29]) {
+    expect(at(x, 105.32)?.code).toBe('059')
+    expect(at(x, 110.84)?.code).toBe('059')
+    expect(at(x, 108.07)).toBeUndefined()
+  }
 })
 
 test('both covered galleries lead to recessed house doors', () => {
