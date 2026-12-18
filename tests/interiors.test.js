@@ -110,6 +110,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
   })
   try {
     for (const item of rooms) {
+      if (item.code === '017') continue // The entrance crosses a sloping storefront. See cahill.test.
       if (item.code === '077' && item.visit) continue // Ramo has two side aisles.
       // These entrances have their own movement tests. The library has
       // elevators facing west, so its center is inside the service core.

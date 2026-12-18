@@ -221,9 +221,9 @@ export function roomKit(seed) {
 // Work between frames as the visitor approaches. The linear floor pass
 // needs different shader variants from those used for the final display.
 // The caller cancels any pending stages before entering or disposing.
-export function warmRoom(renderer, scene, cam, mirror) {
+export function warmRoom(renderer, scene, cam, mirror, subject = scene) {
   const maps = new Set()
-  scene.traverse(({ material }) => {
+  subject.traverse(({ material }) => {
     if (material?.map?.isCanvasTexture) maps.add(material.map)
   })
   const textures = Array.from(maps)
@@ -236,7 +236,7 @@ export function warmRoom(renderer, scene, cam, mirror) {
     if (textures.length) return upload
   }
   function display() {
-    void renderer.compileAsync(scene, cam)
+    void renderer.compileAsync(subject, cam, scene)
     return upload
   }
   if (!mirror || renderer.domElement.dataset.quality === 'low') return display
@@ -244,7 +244,7 @@ export function warmRoom(renderer, scene, cam, mirror) {
     const target = renderer.getRenderTarget()
     try {
       renderer.setRenderTarget(mirror.getRenderTarget())
-      renderer.compile(scene, cam)
+      renderer.compile(subject, cam, scene)
     } finally {
       renderer.setRenderTarget(target)
     }

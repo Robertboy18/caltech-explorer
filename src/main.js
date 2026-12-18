@@ -745,7 +745,7 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
-  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer)
+  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
   const signature = [
@@ -957,6 +957,7 @@ function visitLink() {
     '#san-pasqual': [249, -12, -1.57, 2.3, 0],
     '#wilson-lights': [-243, 222, -0.14, 2.4, 0.06],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],
+    '#cahill-entry': [-73.5, 227.76, 3.263, 1.69, -.02],
     '#braun-court': [-164, 395, -2.09, 5, -0.18],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],
   }[location.hash]
@@ -974,7 +975,7 @@ function visitLink() {
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
-      '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
+      '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench', '#cahill-entry',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly

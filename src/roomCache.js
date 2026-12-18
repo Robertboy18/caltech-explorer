@@ -41,6 +41,12 @@ export function deferredRoom(build, schedule = idle) {
         return ready?.(current)
       })
     },
+    // A window model can already be on the street when the visitor
+    // approaches the door. Precompile the indoor variants in the same
+    // cancellable queue, without moving the visible model.
+    stage(step) {
+      if (current && !pending && !next) enqueue(step)
+    },
     enter() {
       stop()
       next = undefined

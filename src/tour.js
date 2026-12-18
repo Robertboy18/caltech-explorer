@@ -277,6 +277,7 @@ export function tour(
         tennis: ['club-air', 'See the club courts'],
         'south-field': ['fox-track', 'See the track lanes'],
         braun: ['braun-court', 'View the entrance court'],
+        cahill: ['cahill-entry', 'Walk to the astronomy lobby'],
         mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'Return to south entrance'],
         bechtel: ['bechtel-study', 'View private courtyard'],

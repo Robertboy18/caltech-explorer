@@ -4,6 +4,8 @@ import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
 import { atRamoDoor } from './ramoPlan'
 import { redDoor } from './redDoor'
+import { cahillLobby } from './cahillLobby'
+import { atCahillDoor } from './cahillPlan'
 import { ramoRoom } from './ramoRoom'
 import { readingRoom } from './readingRoom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -14,6 +16,7 @@ import { diningRoom } from './diningRooms'
 // One representative shared space per footprint. Never infer private room layouts.
 export function roomType({ name = '', code, cat }) {
   if (code === '003') return 'Braun Gym'
+  if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
   if (/library|libraries/i.test(name)) return 'Reading room'
   if (/auditorium|theater|theatre|concert|music/i.test(name))
@@ -61,6 +64,7 @@ export function nearby(list, p) {
   const atDoor = Math.hypot(p.x-130.2,p.z-23.95) < 2.9 &&
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
   if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
+  if (atCahillDoor(p)) return list.find(room => room.code === '017')
   if (diningEntry(p)) return list.find(room => room.code === '052')
   if (porchHouse(p)) {
     const code = porchDoor(p)
@@ -73,7 +77,7 @@ export function nearby(list, p) {
   let best = 36,
     result
   for (const room of list) {
-    if (room.code === '051' || room.code === '052') continue
+    if (room.code === '051' || room.code === '052' || room.code === '017') continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
     const [l, t, r, d] = room.bounds
@@ -111,6 +115,7 @@ export function nearby(list, p) {
 
 export function interior(room) {
   if (room.code === '051') return redDoor()
+  if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
   if (room.code === '052') return diningRoom()
   if (room.code === '077' && room.visit) return ramoRoom(room.stars)
