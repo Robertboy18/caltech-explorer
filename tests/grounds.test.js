@@ -116,3 +116,25 @@ test('parked bikes have solid frames and spokes in the correct plane', () => {
   for (const color of ['#913834','#6f8793','#394237','#a3aaa9'])
     expect(colors.has(color)).toBe(true)
 })
+
+test('planting rows match the exact polygon at bends, band edges and holes', async () => {
+  const { plantingRing } = await import('../src/planting')
+  let samples = 0
+  for (const [, ...rings] of data.surfaces) {
+    for (const ring of rings) {
+      if (ring.length < 13) continue
+      const contains = plantingRing(ring)
+      const [l,t,r,b] = bounds(ring)
+      const checks = []
+      for (let z = Math.floor(t / 6) * 6; z <= b+6; z += 6) {
+        for (let i=0; i<=8; i++) checks.push([l+(r-l)*i/8,z])
+      }
+      for (const [x,z] of ring) checks.push([x,z],[x-.0001,z+.0001])
+      for (const [x,z] of checks) {
+        samples++
+        if (contains(x,z)!==inside(ring,x,z)) throw Error('Planting mismatch at '+x+', '+z)
+      }
+    }
+  }
+  expect(samples).toBeGreaterThan(4000)
+})

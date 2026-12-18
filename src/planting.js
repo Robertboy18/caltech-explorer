@@ -1,11 +1,40 @@
 import { bounds, inside } from './geo'
 import lots from '../public/data/lots.json'
 
+const cell = (x) => Math.floor(x / 6)
+
+// A campus path can have hundreds of corners. Only edges crossing the
+// sample's row can affect the even-odd test. Preserve the arithmetic and
+// half-open endpoint rules of inside(), including at shared vertices.
+export function plantingRing(points) {
+  const [left, top, right, bottom] = bounds(points)
+  const rows = new Map()
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = points[i], [c, d] = points[j]
+    if (b === d) continue
+    for (let z = cell(Math.min(b, d)); z <= cell(Math.max(b, d)); z++) {
+      if (!rows.has(z)) rows.set(z, [])
+      rows.get(z).push(a, b, c - a, d, d - b)
+    }
+  }
+  return (x, z) => {
+    if (x < left || x > right || z < top || z > bottom) return false
+    const row = rows.get(cell(z))
+    if (!row) return false
+    let odd = false
+    for (let i = 0; i < row.length; i += 5) {
+      const b = row[i + 1]
+      if ((b > z) !== (row[i + 3] > z) &&
+          x < row[i + 2] * (z - b) / row[i + 4] + row[i]) odd = !odd
+    }
+    return odd
+  }
+}
+
 // Spatial buckets in campus metres. Test the full painted width, plus a
 // verge for the trunk. This works even under tree shadows and road markings.
 export function plantingMask(data) {
   const cells = new Map()
-  const cell = (x) => Math.floor(x / 12)
   const key = (i, j) => i * 1024 + j
   function add([l, t, r, b], pad, hit) {
     for (let i = cell(l - pad); i <= cell(r + pad); i++)
@@ -29,6 +58,8 @@ export function plantingMask(data) {
     )
   }
   function exclude([kind, ring, ...holes]) {
+    const contains = (p) => p.length > 12 ? plantingRing(p) : (x, z) => inside(p, x, z)
+    const outer = contains(ring), inner = holes.map(contains)
     // The field polygon runs past the backstop onto the lawn by the pool.
     add(
       bounds(ring),
@@ -41,8 +72,8 @@ export function plantingMask(data) {
           z > 397 &&
           z < 409
         ) &&
-        inside(ring, x, z) &&
-        !holes.some((h) => inside(h, x, z)),
+        outer(x, z) &&
+        !inner.some((hit) => hit(x, z)),
     )
     for (const p of [ring, ...holes])
       p.forEach((a, i) => edge(a, p[(i + 1) % p.length]))
