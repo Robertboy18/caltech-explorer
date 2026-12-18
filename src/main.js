@@ -37,7 +37,7 @@ import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : 'campus61')).then((r) => r.json())
+  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -793,7 +793,7 @@ function frame(now) {
 function visitLink() {
   lastUpdate = -Infinity
   if (location.hash.startsWith('#inside-')) {
-    const i = guide.lookup('#building-' + location.hash.slice(8))
+    const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
     const enter = i >= 0 && rooms.forPlace(data.visits[i])
     if (enter) return enter()
   }

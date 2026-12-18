@@ -1,6 +1,8 @@
 import { cafeView, courtyardView } from './cafeView'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
 import { hallView, diningView } from './hallView'
+import { atRamoDoor, ramoDoors } from './ramoPlan'
+import { ramoLanding } from './ramoHouse'
 import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
@@ -29,35 +31,42 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
   const outlook = hallView(scene, tower.base, cull)
   const dining = data.buildings.find(o => o.code==='052')
   const terrace = diningView(scene,cull)
+  const ramo = list.find(item => item.code === '077' && item.visit)
   const furnished = new Map([
     ['032', roomCache(tower.bounds, () => interior(tower))],
     ['052', roomCache(dining.bounds, () => interior(dining))],
   ])
-  let previousView, room, origin, lastX, lastZ, closest
+  if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior(ramo)))
+  let previousView, room, cached, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
   function open(item, door) {
     const patio = door === 'patio'
+    const key = item === ramo ? 'ramo' : item.code
+    const east = item === ramo && door === ramoDoors[1]
     leave()
     if (item.code === '003') return enter()
     replay.stop()
-    origin = item.code === '051'
+    origin = item === ramo && !atRamoDoor(p) ? ramoLanding(east)
+      : item.code === '051'
       ? (patio ? patioExit : northExit)
       : item.code === '052' ? (door === 'porch' ? northLanding : westLanding)
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
+    windowUpdate = Infinity
     // Both dining rooms overlook the same plaza. Keep their nearby slots
     // together. Otherwise each Browne exit rebuilds the visible café.
     for (const [code, slot] of furnished) {
-      if (code === item.code) continue
+      if (code === key) continue
       if (code === '052' && item.code === '051') slot.stop()
       else slot.clear()
     }
     if (item.code !== '051' && item.code !== '052') cafe.evict()
-    room = item.code === '051' ? cafe.enter() : furnished.get(item.code)?.enter() ?? interior(item)
+    cached = furnished.get(key)
+    room = item.code === '051' ? cafe.enter() : cached?.enter() ?? interior(item)
     inside = true
-    here = door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
+    here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     p.yaw = patio ? Math.PI/2 : 0
-    p.pitch = -0.06
+    p.pitch = item === ramo ? -.208 : -0.06
     document.body.classList.add('indoors', 'room-view')
     exit.textContent = '← Exit · ' + item.name
     exit.title = item.name
@@ -128,7 +137,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     document.body.classList.remove('indoors')
     if (room) {
       if (room.cafe) cafe.release()
-      else if (!room.lookout) room.dispose()
+      else if (!cached) room.dispose()
+      cached = undefined
       room = null
       document.body.classList.remove('room-view')
       Object.assign(p, origin)
@@ -171,7 +181,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       if (door === 'west') return show('Enter Browne · Terrace', () => open(item, door))
       return show()
     }
-    if (item) return show('Enter ' + item.name, () => open(item))
+    if (item) return show('Enter ' + item.name, () => open(item, item === ramo ? atRamoDoor(p) : undefined))
     show()
   }
   function update(games, mode, moving) {
@@ -256,6 +266,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
           // room links and map visits still enter by the primary door.
           let door
           if (fromCard && !inside) {
+            if (item === ramo) door = atRamoDoor(p)
             if (item.code === '052') door = diningEntry(p)
             if (item.code === '051' && atPatio(p)) door = 'patio'
           }
@@ -278,7 +289,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     walk(dx, dz) {
       if (room) {
         if (dx || dz) room.seating?.stand()
-        return move(here, dx, dz, room.blocked)
+        return move(here, dx, dz, room.blocked, true, room.maxStride)
       }
       move(here, dx, dz, (x, z) => Math.abs(x) > 7.9 || z < -3.2 || z > 28.25)
     },
@@ -302,7 +313,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       const { cam, scene, ball } = room || court
       cam.aspect = aspect
       cam.updateProjectionMatrix()
-      cam.position.set(eye.x, eye.y ?? (room?.seating ? 1.66 : 1.76), eye.z)
+      const height = eye.y ?? room?.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
+      cam.position.set(eye.x, height, eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (ball) ball.position.set(0.86, 0.143, 6)
       if (room?.light) {

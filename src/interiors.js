@@ -2,6 +2,7 @@ import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
 import { atRamoDoor } from './ramoPlan'
 import { redDoor } from './redDoor'
+import { ramoRoom } from './ramoRoom'
 import { readingRoom } from './readingRoom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
@@ -105,6 +106,7 @@ export function interior(room) {
   if (room.code === '051') return redDoor()
   if (room.code === '032') return readingRoom()
   if (room.code === '052') return diningRoom()
+  if (room.code === '077' && room.visit) return ramoRoom()
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)
   const kind = room.type,

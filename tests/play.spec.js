@@ -577,6 +577,44 @@ test('Auto ignores idle frames, adapts to sustained load and preserves a manual 
   expect(errors).toEqual([])
 })
 
+test('take a numbered Ramo seat and keep Baxter available at the same campus number', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const room = at('#roomType'),
+    button = at('#interact')
+  await page.goto('/#inside-ramo')
+  await expect(room).toHaveText('Ramo Auditorium', { timeout: 90000 })
+  await shot('ramo-aisle')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toBeVisible({ timeout: 10000 })
+    await expect(button).toHaveText(/^Sit · [A-Z]\d+$/)
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('Stand up')
+  await shot('ramo-seated')
+  await button.click()
+  await expect(button).toHaveText(/^Sit · [A-Z]\d+$/)
+  await key('Escape')
+  await expect(at('body')).not.toHaveClass(/room-view/)
+  await expect(button).toHaveText('Enter Ramo Auditorium')
+  await button.click()
+  await expect(room).toHaveText('Ramo Auditorium')
+  await page.keyboard.down('s')
+  try {
+    await expect(at('body')).not.toHaveClass(/room-view/, { timeout: 12000 })
+  } finally {
+    await page.keyboard.up('s')
+  }
+  await page.goto('/#inside-077')
+  await expect(at('#exitGym')).toContainText('Baxter')
+  await expect(room).not.toHaveText('Ramo Auditorium')
+  expect(errors).toEqual([])
+})
+
 test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator', async ({
   page,
 }, info) => {

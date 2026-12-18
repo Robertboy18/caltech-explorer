@@ -615,6 +615,108 @@ async function ramoRides() {
   return log
 }
 
+async function auditoriumWalk() {
+  const paths = []
+  // Walk both running aisles without camera teleports. Capture actual entrance,
+  // seating eye and final outdoor landing, and check repeated room ownership.
+  for (const [side, x, z, yaw] of [
+    ['west', 4.73, -36.23, 1.235],
+    ['east', 18.73, -36.24, -1.272],
+  ]) {
+    await outdoor(x, z, yaw, 0)
+    await page.evaluate(() => qa.setMode(0))
+    await settle()
+    await page.keyboard.press('e')
+    await settle()
+    const path = []
+    async function trace(label) {
+      const v = await page.evaluate(() => ({
+        eye: qa.rooms.current?.cam.position.toArray(),
+        p: [qa.rooms.point?.x, qa.rooms.point?.z],
+        draw: qa.last,
+        mem: { ...qa.renderer.info.memory },
+        seat: qa.rooms.current?.seating.seat?.id,
+      }))
+      if (!v.eye || v.eye[0] * (side === 'west' ? -1 : 1) < 2.8)
+        throw Error('Wrong aisle ' + side + JSON.stringify(v))
+      path.push({ label, ...v })
+      if (process.env.TIMING_ONLY !== '1') await shot('auditorium-' + side + '-' + label)
+    }
+    await trace('arrival')
+    await hold('w', 56)
+    await trace('turn')
+    await page.keyboard.press('e')
+    await settle()
+    await trace('sitting')
+    if (!path.at(-1).seat) throw Error('Missed chair')
+    await page.keyboard.press('e')
+    await page.evaluate(() => Object.assign(qa.p, { yaw: 0, pitch: -0.155 }))
+    for (let k = 0; k < 5; k++) {
+      await hold('w', 44)
+      await trace('step-' + k)
+    }
+    const last = path.at(-1)
+    if (last.p[1] > -3 || last.p[1] < -3.25 || last.eye[1] !== 1.66)
+      throw Error('Did not stop at stage ' + JSON.stringify(last))
+    await page.evaluate(() => Object.assign(qa.p, { yaw: Math.PI, pitch: 0.065 }))
+    await hold('w', 308)
+    const exit = await page.evaluate(() => ({ p: [qa.p.x, qa.p.z], inside: qa.rooms.inside }))
+    if (exit.inside || exit.p[1] < z + 0.89 || Math.abs(exit.p[0] - x) > 1.55)
+      throw Error('Could not exit to plaza ' + JSON.stringify(exit))
+    paths.push({ side, path, exit })
+  }
+  return paths
+}
+
+async function auditoriumGallery() {
+  await page.evaluate(() => {
+    const item = qa.data.visits.find((v) => v.name === 'Ramo Auditorium')
+    qa.rooms.forPlace(item)()
+  })
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await shot('auditorium-entry')
+  const anchors = []
+  // Use identical optical centres for the old room and the inclined house.
+  // Entering normally is the exception, since the original door was central.
+  async function view(name, x, y, z, yaw, pitch, fov = 67) {
+    const result = await page.evaluate(
+      ({ x, y, z, yaw, pitch, fov }) => {
+        const room = qa.rooms.current
+        Object.assign(qa.rooms.point, { x, y, z })
+        Object.assign(qa.p, { yaw, pitch })
+        room.cam.fov = fov
+        room.cam.updateProjectionMatrix()
+        return { blocked: room.blocked(x, z), expected: room.eyeHeight?.(x, z) }
+      },
+      { x, y, z, yaw, pitch, fov },
+    )
+    await shot('auditorium-' + name)
+    const eye = await page.evaluate(() => qa.rooms.current.cam.position.toArray())
+    if (Math.hypot(eye[0] - x, eye[1] - y, eye[2] - z) > 0.01) throw Error('Camera missed ' + name)
+    anchors.push({ name, eye, yaw, pitch, fov, ...result })
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await view('house', -6.18, 4.516, 9.58, 0.578, -0.184, 39.36)
+  await view('chart', -6.29, 4.516, 8.68, 0.586, -0.205, 40.2)
+  await view('level', -6.19, 4.516, 9.32, 0.58, -0.193, 41.52)
+  await view('left', -4.05, 4.312, 8.4, 0.449, -0.265, 54)
+  await view('wide', -4.12, 4.516, 10.72, 0.506, -0.193, 62)
+  await page.setViewportSize(viewport)
+  await view('reverse', 0, 1.7, -2.78, Math.PI, 0.14, 76)
+  await view('rows', 4.05, 3.12, 3.754, -1.48, -0.131, 59)
+  await view('wings', -4.04, 3.11, 3.75, -1.35, -0.172, 69)
+  await view('aisle', 4.045, 4.521, 10.43, 0, -0.241, 66)
+  await view('booth', -4.05, 4.12, 7.35, 2.48, 0.12, 69)
+  await view('rear', 4.045, 4.53, 9.71, Math.PI, 0.025, 69)
+  await view('apron', -4.05, 1.66, -2.731, 0.568, 0.013, 70)
+  await view('center', 0, 2.68, 1.933, 0, -0.084, 58)
+  await view('velour', 3.85, 1.66, -2.78, -0.356, 0.21, 64)
+  await view('positions', 4.06, 2.51, 0.986, -0.432, 0.85, 84)
+  await view('west', -4.04, 3.67, 6.16, 0.19, -0.134, 62)
+  await view('armrests', 4.06, 2.09, -0.642, -1.14, -0.512, 58)
+  await writeFile(dir + '/auditorium.json', JSON.stringify(anchors, null, 2))
+}
+
 async function entranceGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none!important}' })
@@ -1647,6 +1749,7 @@ try {
   }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
+  if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
@@ -1677,6 +1780,7 @@ try {
     }, day)
     if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
+    else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
