@@ -11,6 +11,7 @@ import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
+import { createContacts } from './contacts'
 // Use the same tread rectangles for rendering and wheel contact. Only
 // nearby cells need checking, including for walkers on the far side of campus.
 export function stepIndex() {
@@ -103,7 +104,7 @@ export function stepIndex() {
       }
     return y
   }
-  return { add, height, flight, blocked, pave, landings }
+  return { add, height, flight, blocked, pave, landings, solids: createContacts() }
 }
 
 // Mapped stair centrelines have no reliable riser count. Use the survey
@@ -259,5 +260,6 @@ export function walkingSurface(survey, ground, steps) {
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
   height.railBlocked = steps.blocked
+  height.solids = steps.solids
   return height
 }

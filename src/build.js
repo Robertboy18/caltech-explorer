@@ -21,6 +21,7 @@ import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chem
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
+import { createContacts } from './contacts'
 import { morrisroe } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
@@ -132,6 +133,8 @@ class Batch {
   constructor(steps, fixtures) {
     this.fixtures = fixtures
     this.steps = steps
+    this.contacts = steps?.contacts
+    this.bench = steps?.bench
   }
   tread(...args) {
     this.steps.add(...args)
@@ -1025,6 +1028,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
       list.forEach(([x, z, h], i) => {
         obj.position.set(x, ground(x, z) - 0.12, z)
         const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
+        const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
+        steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(0, rnd() * tau, 0)
         obj.updateMatrix()
@@ -1063,6 +1068,13 @@ export function build(scene, data, terrain, points, wet) {
   const g = groundMesh(survey),
     grid = terrainGrid(g),
     steps = stepIndex()
+  const contacts = createContacts(), benches = []
+  steps.contacts = contacts
+  steps.bench = (x,z,y,w,d,yaw) => {
+    const seat = {x,z,y,w,d,yaw}
+    benches.push(seat)
+    contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
+  }
   const ground = grid.elevation
   const fixtures = []
   const chunks = {},
@@ -1120,19 +1132,21 @@ export function build(scene, data, terrain, points, wet) {
       const corner = x === 266 && z === 89
       if (!corner) {
         const y = ground(x, z)
+          decor.bench(x,z,y+.56,2,.6,z===89 ? 0 : Math.PI)
         decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
         for (const i of [-0.75, 0.75])
           decor.box(x + i, y + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
       }
       const poleX = corner ? 268.3 : x + 3
       const base = ground(corner ? poleX : x, z)
+      contacts.circle(poleX,z,.07,base-.1,base+3.3)
       decor.cyl(poleX, base + 1.6, z, 0.07, 3.2, '#394447')
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
   tileMesh(scene, decor.mesh(true), 135)
-  return walkingSurface(survey, ground, steps)
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches})
 }
 export function mountains(scene, { far }) {
   // Keep the 200 m samples even in the foothills. Relief detail between

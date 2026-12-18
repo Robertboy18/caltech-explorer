@@ -14,6 +14,7 @@ export function pane(glass, f, u, z, w, h, base = 0) {
   )
 }
 export function table(b, x, y, z, count = 4, work = false, timber = false, metal = null) {
+  b.contacts?.circle(x,z,.75,y-.1,y+.78)
   const c = metal || (work ? '#a77850' : '#ece8da')
   const finish = metal || graphite
   if (timber) {
@@ -37,6 +38,7 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
       q = Math.sin(a),
       r = Math.cos(a)
     const box = (s, v, ...rest) => b.box(x + s * q, y + v, z + s * r, ...rest)
+    b.contacts?.box(x+.96*q,z+.96*r,.49,.5,a,y,y+.92)
     if (timber) {
       for (let i = 0; i < 4; i++)
         box(0.77 + i * 0.12, 0.449, 0.49, 0.058, 0.11, oak, a)

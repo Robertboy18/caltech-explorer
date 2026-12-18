@@ -48,6 +48,7 @@ export function fountain(scene,b){
      b.cyl(a,y+1.04,c,.16,.22,'#fff6c7')
      if(i%2===0){
        b.box(a+2,y+.26,c,1.85,.14,.54,'#95603e')
+       b.bench?.(a+2,c,y+.33,1.85,.54,s>0?Math.PI:0)
        b.box(a+2,y+.57,c+s*.26,1.85,.56,.1,'#95603e')
        for(const d of [-.72,.72])b.box(a+2+d,y-.19,c,.09,.85,.42,'#353536')
      }
@@ -222,6 +223,10 @@ export function instituteEnd(b,o,north,len,plane,box,pos,ground){
     if(s<0){
       door(m-11.16,4.25,top-o.base,true)
       slab(x+4.7,z+1.05,7.1,2.1,top)
+      // The dock's exposed face starts beside the stair and wraps its
+      // east end. Riders can still approach from the west ramp.
+      b.steps.solids?.box(x+4.7,z+2.05,7.1,.1,0,top-2,top)
+      b.steps.solids?.box(x+8.2,z+1.05,.1,2.1,0,top-2,top)
       // A flush run of shallow treads follows the sloping ramp surface.
       const start=x-1.15,run=7.6,low=ground(start-run,z+1.05)
       for(let k=0;k<64;k++)slab(start-run*(k+.5)/64,z+1.05,run/64,2.1,top-(top-low)*k/64)
@@ -239,6 +244,7 @@ export function instituteEnd(b,o,north,len,plane,box,pos,ground){
       b.box(a,(low+top)/2+1,foot-run/2,.06,.06,Math.hypot(run,top-low),iron,0,0,Math.atan2(top-low,run))
       for(let k=0;k<=18;k++)b.box(a,low+.51+(top-low)*k/18,foot-run*k/18,.038,1,.038,iron)
       if(s>0){
+        b.steps.solids?.box(a,z+1.05,.06,2.1,0,top-2,top+1.03)
         b.box(a,top+1,z+1.05,.06,.06,2.1,iron)
         for(let k=1;k<=9;k++)b.box(a,top+.5,z+2.1-k*.2,.038,1,.038,iron)
       }

@@ -326,6 +326,7 @@ export function mooreCourt(b, ground, scene) {
       grasses(b, () => h + 0.36, u, z, 9.32, 1.92, 140)
       const seat = 55.88 + s * 5.43,
         v = z - side * 1.59
+      b.bench?.(seat,v+side*.2,h+.485,1.99,.48,side>0 ? Math.PI : 0)
       for (let j = 0; j < 5; j++)
         b.box(seat, h + 0.45, v + side * j * 0.093, 1.99, 0.07, 0.08, wood)
       for (let j = -7; j <= 7; j++)
@@ -344,6 +345,7 @@ export function mooreCourt(b, ground, scene) {
         const Z = -237.4 + side * 1.98,
           H = ground(X, Z)
         b.cyl(X, H + 0.24, Z, 0.29, 0.49, '#ad5939')
+        b.contacts?.circle(X,Z,.34,H-.05,H+.54)
         b.cyl(X, H + 0.48, Z, 0.34, 0.11, '#c06c48')
         grasses(b, () => H + 0.52, X, Z, 0.31, 0.31, 27)
       }

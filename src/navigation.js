@@ -38,9 +38,20 @@ import { mallBarrier } from './mall'
 import { deckBarrier } from './aquatics'
 import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
-export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
-  const height = y === undefined ? 0 : y - ground(x, z)
+import { tyreRadius } from './motion'
+// Grounded queries reserve the rider's full height under covered walks.
+// A wheel checks the actual ends of the bike, so don't expand its clearance
+// by the full bike length a second time. Camera probes use absolute height.
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false) {
+  const floor = ground(x, z)
+  const height = y === undefined ? 0 : y - floor
+  const bottom = y ?? floor
+  const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : y + .12
+  const radius = wheel ? tyreRadius : bike ? .52 : .22
+  const clearance = wheel ? radius : .82
   return (
+    ground.solids?.hits(x, z, radius, bottom, top) ||
+    ground.contacts?.hits(x, z, radius, bottom, top) ||
     ardenBarrier(x,z,height,bike?.52:.22) ||
     downsObstacle(x,z,y,height,bike?.52:.22) ||
     inFlightBridge(x,z,y) ||
@@ -83,8 +94,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
     (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||
     (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
-    (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
-    (height < 1.05 && ground?.railBlocked?.(x, z, bike ? 0.52 : 0.21)) ||
+    (y === undefined && wet(x, z, wheel ? radius : bike ? 1.02 : 0.23)) ||
+    (height < 1.05 && ground.railBlocked?.(x, z, radius)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
@@ -97,13 +108,9 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
     parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
     tennisBarrier(x, z, height) ||
-    buildingAt(x, z, y) ||
+    buildingAt(x, z, y ?? top) ||
     (y === undefined &&
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].some(([a, b]) => buildingAt(x + a * 0.82, z + b * 0.82)))
+      (buildingAt(x + clearance, z, top) || buildingAt(x - clearance, z, top) ||
+       buildingAt(x, z + clearance, top) || buildingAt(x, z - clearance, top)))
   )
 }

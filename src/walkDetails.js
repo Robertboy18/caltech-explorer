@@ -28,6 +28,7 @@ export function rack(b,g,x,z){
 }
 export function lamp(b,g,x,z){
   const y=g(x,z)
+  b.contacts?.circle(x,z,.055,y-.1,y+3.75)
   b.cyl(x,y+1.85,z,.054,3.7,iron)
   b.cyl(x,y+3.72,z,.21,.14,'#fff3d4')
   b.cyl(x,y+3.9,z,.34,.26,iron)

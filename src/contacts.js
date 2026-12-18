@@ -1,0 +1,46 @@
+// Campus coordinates in metres. Keep the vertical interval separate from the
+// footprint so bridges, raised landings and the path below can share a cell.
+export function createContacts() {
+  const cells = new Map()
+  const cell = value => Math.floor(value / 8)
+  const key = (i, j) => i * 4096 + j
+  function insert(shape, rx, rz) {
+    for (let i = cell(shape.x - rx); i <= cell(shape.x + rx); i++)
+      for (let j = cell(shape.z - rz); j <= cell(shape.z + rz); j++) {
+        const id = key(i, j)
+        if (!cells.has(id)) cells.set(id, [])
+        cells.get(id).push(shape)
+      }
+  }
+  function circle(x, z, radius, bottom, top, meta) {
+    insert({ x, z, radius, bottom, top, meta }, radius, radius)
+  }
+  function box(x, z, width, depth, yaw, bottom, top, meta) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), w = width / 2, d = depth / 2
+    insert({ x, z, c, s, w, d, bottom, top, meta },
+      Math.abs(c) * w + Math.abs(s) * d, Math.abs(s) * w + Math.abs(c) * d)
+  }
+  function hits(x, z, radius, bottom, top, ignoreMeta) {
+    for (let i = cell(x - radius); i <= cell(x + radius); i++)
+      for (let j = cell(z - radius); j <= cell(z + radius); j++) {
+        const near = cells.get(key(i, j))
+        if (!near) continue
+        for (const shape of near) {
+          if (top <= shape.bottom || bottom >= shape.top ||
+              (ignoreMeta !== undefined && shape.meta === ignoreMeta)) continue
+          const a = x - shape.x, b = z - shape.z
+          if (shape.radius !== undefined) {
+            if (a * a + b * b <= (shape.radius + radius) ** 2) return true
+          } else {
+            // Inverse of Three's rotation about Y, including rounded corners
+            // for the player's circular cross section.
+            const u = Math.max(0, Math.abs(a * shape.c - b * shape.s) - shape.w)
+            const v = Math.max(0, Math.abs(a * shape.s + b * shape.c) - shape.d)
+            if (u * u + v * v <= radius * radius) return true
+          }
+        }
+      }
+    return false
+  }
+  return { circle, box, hits }
+}

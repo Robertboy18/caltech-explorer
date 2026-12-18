@@ -49,6 +49,11 @@ shift(347.45, 156.56, 345.2, 156.56)
 shift(346.26, 155.06, 345, 155.06)
 shift(2.22, -257.03, 2.22, -258.5)
 shift(-43.81, -256.79, -43.81, -258.5)
+// Center both Institute walks between the pool coping and bench fronts.
+shift(-57.92, -159.89, -57.92, -160.95)
+shift(-101.72, -159.71, -101.72, -160.95)
+shift(-101.59, -172.66, -101.59, -171.65)
+shift(-57.83, -172.17, -57.83, -171.65)
 // Throop Garden footbridge and two openings in the Browne terrace rail.
 shift(14.59, 93.75, 15.5, 93.12)
 shift(13.7, 92.59, 14.63, 91.92)

@@ -103,6 +103,9 @@ export function courtSteps(b,base,ground,x,z,dir){
     }
     for(const s of [-1,1]){
       const u=X+dz*s*(width/2-.065), v=Z-dx*s*(width/2-.065)
+      // A rail sits on a solid flight. From below, its supporting wall
+      // extends down to the courtyard, not just one metre below the rail.
+      b.steps.solids?.box(u+dx*length/2,v+dz*length/2,length,.13,angle,start-.45,high+.02)
       for(let k=0;k<=4;k++)
         b.box(u+dx*k*length/4,low+.51+(high-low)*k/4,v+dz*k*length/4,.045,1.03,.045,iron)
       b.box(u+dx*length/2,(low+high)/2+1,v+dz*length/2,
@@ -114,6 +117,8 @@ export function courtSteps(b,base,ground,x,z,dir){
   for(const s of [-1,1]){
     run(x+s*1.7,landing,s,0,2.2,half,end)
     block(x+s*6.95,landing,2,2.5,end)
+    b.steps.solids?.box(x+s*6.95,landing-dir*1.21,2,.23,0,start-.45,end+1.01)
+    b.steps.solids?.box(x+s*7.87,landing+dir*.05,.23,2.32,0,start-.45,end+1.01)
     b.box(x+s*6.95,end+.46,landing-dir*1.21,2,.92,.16,plaster)
     b.box(x+s*6.95,end+.96,landing-dir*1.21,2,.1,.23,stone)
     b.box(x+s*7.87,end+.46,landing+dir*.05,.16,.92,2.32,plaster)
@@ -169,13 +174,18 @@ export function courtFace(b,o,i,len,plane,box,pos,ground){
   plane(0,5.53,len,o.h-5.53,0,plaster)
   // Three openings line up with the outer arcade. The central window
   // group repeats the radiating shell on the lawn facade.
+  function pier(u, width) {
+    const [x,,z]=pos(u,0,-.36)
+    b.steps.solids?.box(x,z,.72,width,0,o.base-1.14,o.base+5.54)
+    box(u,2.2,width,6.68,-.36,.72,plaster)
+  }
   for(const u of [-5.4,0,5.4])arch(b,pos,mid+u,3.04,2.25,o.base+5.54,.72)
   for(const u of [-2.7,2.7]){
-    box(mid+u,2.2,.9,6.68,-.36,.72,plaster)
+    pier(mid+u,.9)
     box(mid+u,3,1.04,.15,-.36,.86,stone)
   }
   const edge=mid-7.65+.36
-  for(const u of [edge/2-.36,len-edge/2+.36])box(u,2.2,edge,6.68,-.36,.72,plaster)
+  for(const u of [edge/2-.36,len-edge/2+.36])pier(u,edge)
   for(const v of [5.82,12.95,13.22])box(mid,v,len,.17,.18,.58,stone)
   for(const u of [-6,-3.8,-1.47,0,1.47,3.8,6]){
     for(const v of [7.36,11.33])pane(u,v,1.23,2.39)
