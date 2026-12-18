@@ -390,19 +390,79 @@ export function gymRoof(b, o) {
     }
     return
   }
-  for (const [cx, z, w, n] of [
-    [-212.5, 429.7, 25, 10],
-    [-214, 411, 24, 5],
-    [-219.5, 399, 11, 3],
-  ]) {
-    for (let j = 0; j < n; j++) {
-      const v = z + j * 1.87
-      b.box(cx, y + 0.53, v, w, 0.095, 1.72, '#304757', 0, 0, 0.115)
-      b.box(cx, y + 0.43, v + 0.85, w, 0.075, 0.045, '#a2a6a1')
-      for (let x = cx - w / 2; x < cx + w / 2; x += 1.11)
-        b.box(x, y + 0.587, v, 0.022, 0.019, 1.71, '#9da8ae', 0, 0, 0.115)
+  // Braun. North array split around the roof hatches, with two banks
+  // on the shallow south ridge. Fit the panel tops to LA B23, not the
+  // higher isolated returns from the plant along the east edge.
+  function row(l, r, z, y, tilt, depth = 1.7) {
+    const w = r - l,
+      x = (l + r) / 2,
+      n = Math.round(w / 1.08)
+    const c = Math.cos(tilt),
+      s = Math.sin(tilt)
+    b.box(x, y, z, w, 0.081, depth, '#304757', 0, 0, tilt)
+    for (const side of [-1, 1])
+      b.box(
+        x,
+        y - (side * s * depth) / 2,
+        z + (side * c * depth) / 2,
+        w,
+        0.1,
+        0.043,
+        '#a2a6a1',
+        0,
+        0,
+        tilt,
+      )
+    for (let i = 0; i <= n; i++)
+      b.box(
+        l + (i * w) / n,
+        y + 0.045 * c,
+        z + 0.045 * s,
+        0.035,
+        0.02,
+        depth,
+        '#9da8ae',
+        0,
+        0,
+        tilt,
+      )
+    for (let i = 0; i < n; i += 3) {
+      const offset = -0.21 * depth
+      const height = 0.9 - offset * s
+      b.box(
+        l + ((i + 0.5) * w) / n,
+        y - 0.92 + height / 2,
+        z + offset * c,
+        0.094,
+        height,
+        0.118,
+        '#81888c',
+      )
     }
   }
+  for (let i = 0; i < 11; i++) {
+    if (i === 6) continue
+    const r = i < 4 ? -209.72 : i <= 7 ? -217.69 : -201.86
+    row(-226.76, r, 396.91 + i * 2.207, 5.375 + i * 0.069, 0.091)
+  }
+  for (let i = 0; i < 4; i++) row(-228.94, -196.23, 426.79 + 2.796 * i, 6.19 + 0.249 * i, 0.157)
+  // Keep the outer walls continuous below the raised roof planes.
+  const ridge = 436.63,
+    z0 = 425.22,
+    z1 = 448.78,
+    l = -230.38,
+    r = -196.22
+  for (const z of [z0, z1]) {
+    b.quad([l, y, z], [r, y, z], [r, 6.254, ridge], [l, 6.254, ridge], '#c7c1b3')
+    for (const x of [l, r]) {
+      b.vertex(x, y, z, '#b2aa9a')
+      b.vertex(x, y, ridge, '#b2aa9a')
+      b.vertex(x, 6.254, ridge, '#b2aa9a')
+    }
+  }
+  // Tight row spacing on the continuous south-facing bank.
+  for (let i = -2; i <= 2; i++)
+    row(-226.79, -201.75, 444.01 + i * 1.969, 6.219 - 0.164 * i, 0.083, 1.913)
   for (let z = 422; z < 445; z += 6.3) {
     b.box(-186, y + 0.47, z, 3.5, 0.92, 2.8, '#c4c0b4')
     b.cyl(-186, y + 0.96, z, 1.04, 0.062, iron)

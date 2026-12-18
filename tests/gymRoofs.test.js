@@ -13,12 +13,17 @@ function model(code) {
   const b = {
     box: (...args) => boxes.push(args),
     quad: (a,b,c,d) => faces.push([a,b,c,d]),
+    vertex: (x,y,z) => faces.push([[x,y,z]]),
     cyl() {},
   }
   if (code === '001' || code === '003') gymRoof(b, o)
   else equipment(b, o)
-  const top = Math.max(...boxes.map(([,y,,w,h,,,,tilt=0]) =>
-    y + (h*Math.cos(tilt) + w*Math.abs(Math.sin(tilt)))/2))
+  const top = Math.max(
+    ...boxes.map(([, y, , w, h, d, , , roll = 0, pitch = 0]) => {
+      const span = h * Math.abs(Math.cos(roll)) + w * Math.abs(Math.sin(roll))
+      return y + (span * Math.abs(Math.cos(pitch)) + d * Math.abs(Math.sin(pitch))) / 2
+    }),
+  )
   return { o, faces, boxes, top }
 }
 
@@ -59,4 +64,21 @@ test('Wilson South stops at the edge of its low driveway', () => {
   const { o } = model('124')
   expect(!!occupied([o],-290,-60)).toBe(true)
   expect(!!occupied([o],-290,-50)).toBe(false)
+})
+
+test('the three Braun roof slopes carry the short and full rows from the aerial survey', () => {
+  const { boxes, top, o } = model('003')
+  const panels = boxes.filter(([, , , w, , , color]) => color === '#304757' && w > 7)
+  const north = panels.filter(([, , z]) => z < 422)
+  expect(north).toHaveLength(10)
+  expect(north[0][1]).toBeCloseTo(5.38, 1)
+  expect(north[4][3]).toBeLessThan(10)
+  expect(north[8][3]).toBeGreaterThan(23)
+  expect(north.at(-1)[1]).toBeCloseTo(6.06, 1)
+  for (const [x, , z, w] of panels) {
+    expect(x - w / 2).toBeGreaterThan(z < 422 ? -227.6 : -230.91)
+    expect(x + w / 2).toBeLessThan(-195.7)
+  }
+  expect(Math.max(...panels.map((a) => a[1]))).toBeGreaterThan(6.9)
+  expect(top).toBeLessThan(o.top)
 })

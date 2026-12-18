@@ -194,6 +194,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       list.push(null)
       return
     }
+    if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)

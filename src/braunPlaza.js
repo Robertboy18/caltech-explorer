@@ -151,9 +151,8 @@ function doors({ b, pt, box }, u) {
 
 const lampLid = new T.ConeGeometry(1, 1, 8)
 const lantern = new T.CylinderGeometry(1, 0.57, 1, 8)
-function fixture({ b, pt, box }, u) {
-  const v = reveal + 0.27,
-    h = 2.97
+function fixture({ b, pt, box }, u, h = 2.97) {
+  const v = reveal + 0.27
   box(u, h - 0.01, reveal + 0.03, 0.14, 0.53, 0.081, iron)
   box(u, h + 0.25, reveal + 0.159, 0.044, 0.048, 0.281, iron)
   box(u, h - 0.238, reveal + 0.146, 0.032, 0.045, 0.247, iron)
@@ -299,4 +298,62 @@ export function gymPlaza(scene, b, ground, y) {
       b.cyl(...f.pt(u, 0.018, v), 0.418, 0.1, '#82786d')
     }
   }
+}
+
+// The 2023 tower photographs show the gym's plain north and west walls.
+// Estimated stations along the north wall increase toward Wilson.
+export function gymSide(b, o, edge, len, pos, put) {
+  const north = edge === 24
+  const box = (u, v, s, w, h, d, c) => put(u, v, w, h, s, d, c)
+  const lamp = {
+    b,
+    pt: (u, v, s) => pos(u, v, s - reveal),
+    box: (u, v, s, ...args) => box(u, v, s - reveal, ...args),
+  }
+  const n = Math.round(len / 5.35)
+  for (let i = 1; i < n; i++) box((len * i) / n, 4.25, 0.013, 0.03, 9.5, 0.027, '#ccbeaa')
+  if (!north) {
+    const u = 14.12
+    box(u, 1.89, 0.036, 2.53, 4.15, 0.11, stone)
+    for (const s of [-1, 1]) {
+      box(u + s * 0.514, 1.24, 0.097, 0.994, 2.67, 0.114, '#c7c3b8')
+      box(u + s * 0.114, 1.12, 0.175, 0.037, 0.48, 0.051, iron)
+      fixture(lamp, u + s * 1.76, 3.31)
+    }
+    box(u, 3.17, 0.094, 2.11, 1.08, 0.108, iron)
+    for (let i = 0; i < 6; i++) box(u, 2.77 + i * 0.15, 0.16, 2.03, 0.066, 0.079, '#524c45')
+    return
+  }
+  // Dark return windows and red leaf seen from the outfield.
+  const door = 22.06
+  for (let i = 0; i < 6; i++) {
+    const u = door - 3.49 * i
+    for (const y of i ? [1.86, 5.84] : [5.84]) {
+      box(u, y, 0.037, 1.38, 2.06, 0.097, stone)
+      box(u, y, 0.103, 1.18, 1.82, 0.059, glass)
+      box(u, y, 0.147, 0.063, 1.82, 0.05, iron)
+      for (const s of [-1, 1]) box(u, y + s * 0.304, 0.148, 1.18, 0.049, 0.053, iron)
+    }
+  }
+  box(door, 1.28, 0.066, 1.51, 2.71, 0.15, stone)
+  box(door, 1.22, 0.149, 1.13, 2.51, 0.081, '#ac412a')
+  box(door - 0.296, 1.61, 0.194, 0.236, 0.69, 0.037, glass)
+  box(door - 0.425, 1.03, 0.218, 0.074, 0.217, 0.076, iron)
+  for (const u of [20.55, 27.94, 35.68]) fixture(lamp, u, 2.42)
+  // The two hanging flags are visible edge-on. Their lettering is unresolved.
+  for (const u of [door, door - 3.49]) {
+    for (const y of [3.28, 3.96]) box(u, y, 0.36, 0.051, 0.052, 0.759, iron)
+    box(u, 3.62, 0.37, 0.038, 0.632, 0.586, '#9e3825')
+    box(u, 3.827, 0.37, 0.043, 0.037, 0.578, '#edd4ab')
+  }
+  const railY = 0.92
+  function barrier(u, v, w, d) {
+    const [x, , z] = pos(u, 0, v)
+    box(u, railY, v, w, 0.054, d, rail)
+    b.contacts?.box(x, z, w, d, 0, o.base - 0.32, o.base + railY + 0.038)
+  }
+  barrier(19.84, 1.77, 6.56, 0.052)
+  barrier(23.12, 0.934, 0.052, 1.69)
+  for (const u of [16.56, 18.2, 19.84, 21.48, 23.12]) box(u, 0.317, 1.77, 0.053, 1.23, 0.053, rail)
+  box(23.12, 0.317, 0.106, 0.053, 1.23, 0.053, rail)
 }

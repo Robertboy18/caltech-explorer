@@ -1,8 +1,8 @@
 import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
+import { gymSide } from './braunPlaza'
 import { southWindow } from './southHouses'
 import { profiles } from './profiles'
-import { plantWall } from './plant'
 
 const dark = '#292e31',
   metal = '#a2a6a1'
@@ -78,6 +78,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       c,
     )
   }
+  if (o.code === '003' && (edge === 24 || edge === 25)) {
+    // Account for the former window tints without changing the seed
+    // for the rest of the campus. One of the lower bays was a door.
+    for (let i = 0; i < floors * n - 1; i++) rnd()
+    gymSide(b, o, edge, len, pos, box)
+    return true
+  }
   if (style === 'mall') return false
   if (len < 1.4) return true
   if (broad) {
@@ -93,10 +100,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     if(len<3) return true
   }
   if (style === 'plant') {
-    if (o.code==='005') {
-      plantWall(len,h,box,plane)
-      return true
-    }
     if (['273','274','276'].includes(o.code)) {
       // Low opaque service screens. No loading bays or upper storeys.
       const count = Math.ceil(len/2.6)

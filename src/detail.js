@@ -293,6 +293,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-bark;
      }
    }
+   // The two small beds beside the new cooling towers are open mulch.
+   // Use the original bed mask, leaving their rounded kerbs and cross path.
+   if(x> -238. && x< -230. && z>355.6 && z<385.7){
+     base=mix(base,vec3(.188,.128,.087)*(.95+.79*(flecks.g-.5)),lawnMask);
+     lawnMask=0.;
+   }
    // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
    // instead has square tiles. Both end at pale stone thresholds.
    if (x>168.35 && x<265.6 && z>104. && z<108.45 && (x<203.53 || x>=230.83)) {

@@ -25,7 +25,7 @@ import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { createContacts } from './contacts'
-import { morrisroe } from './plant'
+import { morrisroe, centralPlant } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
@@ -353,6 +353,7 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
   if (o.code === '051') return hameetman(b, o, glass)
+  if (o.utility) return centralPlant(b)
   if (o.code === '022') return morrisroe(b, o)
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
@@ -409,7 +410,9 @@ function structure(b, o, ground, glass, scene) {
   )) {
     for (let i of tri) {
       let [x, z] = points[i]
-      b.vertex(x, y + h, z, roof)
+      // Braun's north roof falls about 70 cm toward the service lane.
+      const fall = o.code === '003' ? Math.max(0, 422.36 - z) * .0251 : 0
+      b.vertex(x, y + h - fall, z, roof)
     }
     if(o.groundPlan)for(const i of [...tri].reverse()){
       const [x,z]=points[i]
@@ -1001,6 +1004,18 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
        [-344.06,-213.66,8.4],[-333.94,-290.41,9.02]])
      trees.push([x,z,3,h,0,0,true,1.116])
   trees.push([-331.39,-144.13,0,7.72,-.208,-.003,false,.789])
+  // USGS returns and the 2024 aerial show broad crowns on Wilson.
+  // Keep trunks in the mapped beds, out of the curb walk and gym door.
+  for (const [x, z, h, spread] of [
+    [-235.38, 340.12, 13.78, 1.014],
+    [-235.67, 348.12, 10.61, 0.98],
+    [-235.13, 403.54, 7.83, 1.018],
+    [-235.88, 420.53, 12.93, 1.076],
+    [-235.68, 430.08, 14.38, 0.998],
+  ]) {
+    if (!paved(x, z, 0.48) && !trees.some(([u, v]) => Math.hypot(x - u, z - v) < 3.2))
+      trees.push([x, z, 0, h, -0.039, 0.024, false, spread])
+  }
   gardenBeds(scene, data, ground, ctx, paved)
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
