@@ -1,3 +1,5 @@
+import { garageHeight } from './hollistonDeck'
+import { crossesShop, shopHeight } from './shopPlan'
 import { crossesPlant, plantRoof } from './utilityPlan'
 import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
@@ -52,6 +54,8 @@ export function bounds(p) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.utility) return plantRoof(x, z, eye)
+  if (b.shop) return shopHeight(b.shop,x,z)
+  if (b.truss) return garageHeight(x,z)
   if (b.catalina) return b.base + wingRoof(b.catalina,x,z)
   if (b.code === '017') return cahillRoof(x,z)
   if (b.mall) return deckHeight(b,x,z,eye)
@@ -92,6 +96,8 @@ export function occupied(bs, x, z, y = -Infinity) {
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
     if (b.utility) return y < plantRoof(x, z, y) + 0.45
+    if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
+    if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
     if(b.catalina && y>=b.base+b.catalina.soffit)
       return y<roofAt(b,x,z)+.45 && inside(b.catalina.edge,x,z)
     if (b.mall) {
@@ -208,7 +214,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.bounds
+    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j
@@ -272,6 +278,8 @@ export function obscured(lookup, camera, target) {
       if (crossesPlant(camera, dx, dy, dz, start, end)) return true
       continue
     }
+    const section=o.shop ?? o.truss
+    if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
     const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||

@@ -1,3 +1,4 @@
+import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
 
 // The large mechanical runs, glazed monitors and terraces are expressed in
@@ -85,7 +86,6 @@ const rim = '#dcd9cf',
 // Approximate solar canopy limits and pitches from LA B23 roof sections.
 // Leave the exposed deck and the two west-side ramp openings uncovered.
 const canopies = {
-  '066': [[248.4, 272.9, -232.65, -159.95]],
   '123': [
     [-287.6, -268.65, -284, -206],
     [-307.45, -287.6, -230.5, -206],
@@ -103,8 +103,8 @@ function solarGarage(b, code, deck) {
     const w = (right-left)/cols, d = (south-north)/rows
     for (let i = 0; i < cols; i++) {
       const x = left + (i+.5)*w
-      const pitch = code === '066' || x < spine ? .031 : -.031
-      const h = 2.87 + (code === '066' ? (x-260)*pitch : .31 - Math.abs(x-spine)*.031)
+      const pitch = x < spine ? .031 : -.031
+      const h = 3.18 - Math.abs(x-spine)*.031
       const y = deck + h
       for (let j = 0; j < rows; j++) {
         const z = north + (j+.5)*d
@@ -173,6 +173,7 @@ export function equipment(b, o) {
     if (code === '006') return
   }
   if (code === '001' || code === '003' || o.cat) return
+  if (code==='066')return hollistonSolar(b)
   if (canopies[code]) return solarGarage(b, code, y)
   if (code === '018') {
     const frames = [

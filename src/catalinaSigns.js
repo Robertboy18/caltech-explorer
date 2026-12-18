@@ -2,7 +2,7 @@ import * as T from 'three'
 import { housePlates, wallDepth, wingPoint } from './catalinaPlan'
 import { clipped } from './distance'
 
-// One small atlas and one draw for all the street numbers. No apartment
+// One small atlas shared between Catalina and Holliston. No apartment
 // numbers or residents' names. Keep this independent of the floating pins.
 export function courtNumbers(scene, buildings, ground) {
   const atlas = document.createElement('canvas')
@@ -45,6 +45,20 @@ export function courtNumbers(scene, buildings, ground) {
       }
     }
   }
+  // Use two spare cells after buildings 100–120. The Facilities and
+  // street photographs locate the numbers on the east and west walls.
+  for(const [column,address,X,Y,Z,width,dir] of [
+    [1,'399',208.771,3.26,-121.01,.572,-1],
+    [2,'3 7 0',247.029,5.966,-240.18,1.22,1],
+  ]){
+    const x=column*256, y=400
+    ctx.fillStyle='#514438'
+    ctx.fillText(address,x+128,y+43,223)
+    for(const [a,c] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+      points.push(X,Y+(c-.5)*width*80/256,Z+dir*(a-.5)*width)
+      uv.push((x+a*256)/1024,1-(y+80*(1-c))/512)
+    }
+  }
   const map = new T.CanvasTexture(atlas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
@@ -55,6 +69,6 @@ export function courtNumbers(scene, buildings, ground) {
     geo,
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
   )
-  mesh.name = 'Catalina street numbers'
+  mesh.name = 'Street numbers'
   scene.add(clipped(mesh, 95, 56))
 }

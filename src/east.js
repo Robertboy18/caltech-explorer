@@ -42,7 +42,7 @@ function pane(
 }
 
 // Open, load-bearing arch with a curved soffit and a projecting stone border.
-export function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, edge) {
+export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, wall, edge) {
   const point = (i, ext = 0, d = 0) => {
     const t = (PI * i) / 24
     return pt(u + (radius + ext) * cos(t), spring + (rise + ext) * sin(t), d)
@@ -50,6 +50,10 @@ export function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, 
   const cap = (i) => pt(u + radius * cos((PI * i) / 24), top, 0)
   for (let i = 0; i < 24; i++) {
     b.quad(point(i), cap(i), cap(i + 1), point(i + 1), wall)
+    if (back) {
+      const a=point(i,0,-depth),c=point(i+1,0,-depth)
+      b.quad(a,[a[0],cap(i)[1],a[2]],[c[0],cap(i+1)[1],c[2]],c,wall)
+    }
     b.quad(
       point(i),
       point(i + 1),

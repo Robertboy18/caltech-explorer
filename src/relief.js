@@ -307,6 +307,13 @@ export function terrainSampler({ relief, near }, data) {
       const edge=Math.max(side,Math.min(1,bank*8)*2.5,218-z)
       h=T.MathUtils.lerp(cahillEntry.floor,h,T.MathUtils.smoothstep(edge,0,2.5))
     }
+    // B23 puts the HR terrace near 1.34 and the east walk near .60.
+    // Lower the bank below the brickwork only between the cheek walls.
+    if (x>211 && x<221 && Math.abs(z+117.44)<5) {
+      const edge=Math.min(x-211,221-x,5-Math.abs(z+117.44))
+      const bank=1.28-.69*T.MathUtils.clamp((x-214.24)/2.38,0,1)
+      h=blend(h,Math.min(bank,h),T.MathUtils.smoothstep(edge,0,1.6))
+    }
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
 }
@@ -330,6 +337,7 @@ export function groundMesh(ground) {
   // Sharp grade breaks behind the two rails on the Cahill walk.
   xs.push(lightWell.east-.17,lightWell.east)
   zs.push(lightWell.north-.63,lightWell.north,lightWell.south-.17,lightWell.south)
+  xs.push(214.24,216.62)
   // Retaining walls either side of the Wilson ramp.
   zs.push(345.48, 354.72, 355.12)
   xs.push(132.5,136.1)

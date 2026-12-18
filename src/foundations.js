@@ -1,3 +1,5 @@
+import { truss, westDeck, solarTop, panels } from './hollistonDeck'
+import { shopPlan } from './shopPlan'
 import { utility } from './utilityPlan'
 import { halls, mallDeck } from './mallDecks'
 import { ramoFront, ramoStart } from './ramoPlan'
@@ -179,7 +181,7 @@ export function placeBuilding(o, ground) {
   if (o.code === '003') o.h = 9.1
   // Roof returns here include the raised solar structures. Estimate
   // the deck datum separately, about 2.9 m below the median panel.
-  if (o.code === '066') o.h = 9.6
+  if (o.code === '066') o.h = westDeck - o.base
   if (o.code === '123') o.h = 11.8
   if (o.code === '124') o.h = 10
   o.groundPlan = groundPlan(o)
@@ -195,6 +197,12 @@ export function placeBuilding(o, ground) {
     o.h = mallDeck - o.base
     o.top = o.mall.peak
   }
+  const shop=shopPlan(o)
+  if(shop) {
+    o.shop=shop
+    o.h=shop.floor-o.base
+    o.top=shop.peak
+  }
   if (o.code === '005') {
     o.utility = utility
     o.h = utility.deck - o.base
@@ -205,6 +213,10 @@ export function placeBuilding(o, ground) {
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
   if (o.code === '001') o.top = o.base + 12.4
-  if (['066', '123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
+  if(o.code==='066'){
+    o.truss=truss
+    o.top=solarTop(panels.right)
+  }
+  if (['123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
   return [x, z]
 }

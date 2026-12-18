@@ -47,8 +47,8 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   }
   if(code==='084' && (i===6||i===7) || code==='082'){
     const yard=code==='084', west=yard&&i===7
-    plane(0,-4,L,h+4,0,yard?sand:plaster)
-    box(m,h-.11,L+.25,.23,west?1.25:.55,west?2.6:1.22,steel)
+    plane(0,-4,L,h+4+(yard?.14:0),0,yard?sand:plaster)
+    if(!yard)box(m,h-.11,L+.25,.23,.55,1.22,steel)
     if(L<3)return true
     const n=Math.max(1,Math.round(L/6))
     for(let j=0;j<n;j++){
@@ -60,8 +60,13 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
         const [x,,z]=pos(u,0,0)
         light(u,g(x,z)-base+1.34,1.91,2.72,2,1)
       }else light(u,h-2.14,2.38,1.77)
-      if(west)box(u-2.3,1.87,.14,6.35,2.34,.14,steel)
-      if(yard && !west && j%2===0)box(u+1.94,2,.09,6,.12,.11,steel)
+      if(west){
+        const [x,,z]=pos(u-2.3,0,2.34),top=5.18
+        const bottom=g(x,z)-.29
+        box(u-2.3,(top+bottom)/2-base,.14,top-bottom,2.34,.14,steel)
+        b.contacts?.box(x,z,.14,.14,0,bottom,top)
+      }
+      if(yard && !west && j%2===0)box(u+1.94,(h-1)/2,.09,h+1,.12,.11,steel)
     }
     return true
   }
@@ -109,40 +114,39 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     }
     return true
   }
-  const plant=code==='066B' && o.bounds[0]<255, garage=code==='066' && [1,2,4,6,11].includes(i)
-  if(!plant && !garage)return false
+  if(!o.shop?.cap)return false
   plane(0,-4,L,h+4,0,'#e6d1ac')
-  if(garage){
-    // Two open rows above a largely solid base, with occasional arches.
-    const n=Math.max(1,Math.round(L/5.6))
-    for (const v of [4.52,7.22]) {
-      plane(0,v,L,1.63,.04,'#373332')
-      box(m,v-.08,L,.16,.12,.28,sand)
-      box(m,v+1.68,L,.1,.12,.28,plaster)
-    }
-    for(let j=0;j<=n;j++)box(j*L/n,h/2,.46,h,.13,.33,plaster)
-    box(m,h-.13,L,.26,.17,.41,plaster)
-  }
-  const center=plant && i===3
-  if(center)b.shape(ball,257.3,base+6.69,-260.55,3.36,2.84,3.35,'#478d98')
-  if(center || i===1 || i===5 || garage){
-    const n=plant?(center?1:2):Math.max(1,Math.round(L/5.6))
-    // Close the arcade with a continuous roof, end returns and full piers.
-    if(plant){
-      const depth=center?.75:4.86
-      box(m,h-.1,L+.035,.22,depth/2,depth+.045,'#a1a198')
-      for(let j=0;j<=n;j++){
-        const edge=j===0||j===n
-        box(j*L/n+(j===0?.17:j===n?-.17:0),h/2-.75,edge?.34:.68,h+1.5,depth/2,depth+.01,sand)
-      }
+  {
+    const center=i===3
+    if(!center && i!==1 && i!==5)return true
+    // The projecting arcade faces west. Keep the old two bays at each
+    // side, and match their cornices to the surveyed rear roof and dome.
+    const cap=o.shop.cap
+    if(center)b.shape(ball,cap.x,cap.y,cap.z,cap.r,cap.h,cap.r,'#478d98')
+    const limit= (center?7.71:i===1?7.47:7.46)-base
+    const n=center?1:2, projection=center?.21:3.26, depth=center?.21:1.075
+    const radius=L/n/2-.34, spring=center?1.66:1.87, rise=center?2.8:1.96
+    const pt=(u,v,d)=>pos(u,v,d+projection)
+    const trim=(a,v,d,w,H,D,c)=>box(a,v,w,H,d+projection,D,c)
+    if(center)plane(0,h,L,limit-h,0,'#dfcdb3')
+    for(let j=0;j<=n;j++){
+      const edge=j===0||j===n
+      const u=j*L/n+(j===0?.17:j===n?-.17:0),w=edge?.34:.68
+      box(u,limit/2-.66,w,limit+1.32,projection-depth/2,depth+.014,sand)
+      const [x,,z]=pos(u,0,projection-depth/2)
+      b.contacts?.wall(x,z,depth,w,0,base-1.32,base+limit)
     }
     for(let j=0;j<n;j++){
-      if(garage && j!==0 && j!==n-1)continue
-      const u=(j+.5)*L/n,r=L/n/2-.34
-      const H=plant?h-.13:4.35,depth=center?.75:plant?4.86:.48
-      arch(b,{pt:(a,v,d)=>pos(a,v,d+depth),box:(a,v,d,w,H,D,c)=>box(a,v,w,H,d+depth,D,c)},u,1.72,center?3.72:1.94,r,H,depth,sand,sand)
-      if(garage)for(const s of sides)box(u+s*(r+.17),.54,.34,2.42,depth/2,depth,sand)
-      if(garage)box(u,.23,2*r,2.1,.2,.41,plaster)
+      const u=(j+.5)*L/n
+      arch(b,{pt,box:trim,back:!center},u,spring,rise,radius,limit,depth,sand,sand)
+      if(center)continue
+      // Approximate the arch intrados with short strips for the eye probe.
+      for(let k=0;k<16;k++){
+        const a=(k+.5)/8-1, w=radius/8
+        const [x,,z]=pos(u+radius*a,0,projection-depth/2)
+        const y=base+spring+rise*Math.sqrt(1-a*a)
+        b.contacts?.box(x,z,depth,w,0,y,base+limit)
+      }
     }
   }
   return true

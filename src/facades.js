@@ -138,13 +138,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
   if (style === 'garage') {
     // Facilities photos show broad open bays above the skirt and exposed
     // columns. Wilson South has blue screens along the lower openings.
-    const south = o.code === '124', holliston = o.code === '066'
-    const rows = holliston ? 2 : 3
-    const opening = holliston ? 1.63 : south ? 1.86 : 2.03
-    const pitch = holliston ? 2.7 : h/rows
+    const south = o.code === '124'
+    const rows = 3
+    const opening = south ? 1.86 : 2.03
+    const pitch = h/rows
     if (len < 3.5) return true
     for (let j = 0; j < rows; j++) {
-      const v = holliston ? 4.52 + j*pitch : (j+1)*pitch - opening - .48
+      const v = (j+1)*pitch - opening - .48
       plane(0, v, len, opening, .052, '#282628')
       stripe(v-.1, .2, .34, wall)
       stripe(v+opening+.12, .24, .34, wall)

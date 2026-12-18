@@ -15,6 +15,8 @@ import { admissions } from './admissions'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
+import { hollistonGarage } from './hollistonGarage'
+import { shopRoofs } from './shopRoofs'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
@@ -292,6 +294,10 @@ function schlingerSouth(h,len,plane,box) {
 
 function structure(b, o, ground, glass, scene) {
   if (o.mall) return mallHall(b, o)
+  if(o.truss){
+    hollistonGarage(b,o,ground)
+    return equipment(b,o)
+  }
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') {
@@ -401,7 +407,8 @@ function structure(b, o, ground, glass, scene) {
       : outline
   const rings = [outline, ...holes],
     points = [roofEdge, ...holes].flat()
-  for (let tri of T.ShapeUtils.triangulateShape(
+  if(o.shop) shopRoofs(b,o)
+  else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
@@ -510,7 +517,7 @@ function structure(b, o, ground, glass, scene) {
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
-      if (core) {
+      if (core && !o.shop) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
@@ -562,7 +569,7 @@ function structure(b, o, ground, glass, scene) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   const buildingAt = buildingIndex(data.buildings)
@@ -966,6 +973,24 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for(const [x,z,h] of [[-222,-55,10],[-225,-46,7],[-220,-33,10],[-223,-28,6],[-177,-57,6],[-177,-27,5]])
     if(!paved(x,z,.45))trees.push([x,z,3,h])
   trees.push(...hollistonTrees)
+  // Broad crowns from the LA B23 survey and the Facilities frontage photos.
+  // Fixed spreads keep the rest of the campus on the same random sequence.
+  for(const [x,z,h,w,lean] of [
+    [159.38,-26.23,7.77,1.22,.089],[163.46,-25.77,5.34,1.39,-.103],
+    [175.6,-25.75,5.72,1.225,-.09],[185.82,-23.38,7.58,1.196,.119],
+    [244.24,-235.34,19.98,.827,-.118],[243.28,-203.32,7.75,1.21,.059],
+    [244.16,-187.11,12.96,.967,-.084],[243.65,-177.62,10.66,1.172,-.021],
+    [244.24,-166.98,9.44,1.159,.12],[242.22,-155.55,17.81,.996,-.072],
+  ]){
+    if(!paved(x,z,.39) && !trees.some(([X,Z])=>Math.hypot(x-X,z-Z)<2.34)){
+      trees.push([x,z,0,h,lean,-.031,false,w])
+      const shadow=ctx.createRadialGradient(x,z,.11,x,z,h*.38)
+      shadow.addColorStop(0,'#3421189e')
+      shadow.addColorStop(.28,'#30251b42')
+      shadow.addColorStop(1,'#24190000')
+      disk(x,z,h*.38,shadow)
+    }
+  }
   trees.push([-115,-215,0,12],[-96,-222,0,8],[-72,-230,0,10],[-76,-218,1,16],[-109,-253,3,5])
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
