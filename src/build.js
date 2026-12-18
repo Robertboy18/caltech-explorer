@@ -326,7 +326,7 @@ function structure(b, o, ground, glass, scene) {
   } = o
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
-  if (o.code === '051') return hameetman(b, o)
+  if (o.code === '051') return hameetman(b, o, glass)
   if (o.code === '022') return morrisroe(b, o)
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
