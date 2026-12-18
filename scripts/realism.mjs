@@ -1788,6 +1788,132 @@ async function gymWalk() {
   return { transition, log, result, exits }
 }
 
+async function gymPlazaWalk() {
+  const log = []
+  const angle = 2.131,
+    pitch = 3.665
+  const pos = (bay, v) => ({
+    x: -185.22 + Math.cos(angle) * (bay * pitch - 0.78) + Math.sin(angle) * v,
+    z: 407 - Math.sin(angle) * (bay * pitch - 0.78) + Math.cos(angle) * v,
+    yaw: -angle,
+    pitch: 0.044,
+  })
+  await go('braun')
+  const land = async (bay, v, mode) => {
+    await page.evaluate(
+      ({ p, mode }) => {
+        qa.setMode(0)
+        Object.assign(qa.p, p)
+        qa.setMode(mode)
+      },
+      { p: pos(bay, v), mode },
+    )
+    await settle(8)
+  }
+  const state = async (bay, action) => {
+    const row = await page.evaluate(() => {
+      const { p, rooms, ground, buildingAt, wet, obstruction, cam } = qa
+      return {
+        x: p.x,
+        z: p.z,
+        inside: rooms.inGym,
+        alt: p.alt,
+        eye: cam.position.toArray(),
+        blocked: !rooms.inGym && !!obstruction(buildingAt, wet, ground, p.x, p.z),
+      }
+    })
+    log.push({ bay, action, ...row })
+    await writeFile(dir + '/gym-bays.json', JSON.stringify(log, null, 2))
+    return row
+  }
+  for (const bay of [2, -2, 1, -1, 0]) {
+    for (const method of ['walk', 'key', 'card']) {
+      await land(bay, 3.79, 0)
+      if (method === 'walk') await hold('w', 29)
+      else if (method === 'key') await page.keyboard.press('e')
+      else {
+        const btn = page.locator('#card .enterRoom')
+        if (!(await btn.isVisible()))
+          throw Error(
+            'Card unavailable for bay ' + bay + ' ' + (await page.locator('#card').textContent()),
+          )
+        await btn.click({ timeout: 7500 })
+      }
+      await settle()
+      if (!(await state(bay, method)).inside) throw Error('Missed bay ' + bay + ' ' + method)
+      await page.keyboard.press('Escape')
+      await settle()
+      const row = await state(bay, 'exit-' + method),
+        target = pos(bay, 3.79)
+      if (row.inside || row.blocked || Math.hypot(row.x - target.x, row.z - target.z) > 0.01)
+        throw Error('Wrong return ' + JSON.stringify(row))
+    }
+  }
+  for (const [bay, v] of [
+    [0, 12.8],
+    [1, 5.26],
+    [-0.5, 5.26],
+  ]) {
+    await land(bay, v, 2)
+    await hold('w', 60)
+    const r = await state(bay, 'bike')
+    const distance = Math.hypot(r.x - pos(bay, 0).x, r.z - pos(bay, 0).z)
+    if (
+      r.inside ||
+      r.blocked ||
+      distance < (bay === 0 ? 9.79 : bay === 1 ? 2.08 : 2.97) ||
+      distance > v - 0.13
+    )
+      throw Error('Bike contact at ' + JSON.stringify(r))
+  }
+  await go('red-door')
+  return log
+}
+
+async function gymEntryGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  // Fixed local frame also works before the survey correction.
+  const t = 2.131,
+    s = Math.sin(t),
+    c = Math.cos(t),
+    anchors = []
+  async function view(name, u, v, yaw, pitch, fov, height = 1.69) {
+    const x = -185.22 + c * (u - 0.78) + s * v,
+      z = 407 - s * (u - 0.78) + c * v
+    await outdoor(x, z, yaw - t, pitch, height)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('gym-' + name)
+    const point = await page.evaluate(() => qa.cam.position.toArray())
+    anchors.push({ name, x, z, yaw: yaw - t, pitch, fov, height, point })
+  }
+  // Caltech Athletics, approximate cameras for the two archive views.
+  await page.setViewportSize({ width: 1221, height: 810 })
+  await view('oblique', -9.7751, 11.359, 0.6962, 0.2083, 51.13, 2.175)
+  await page.setViewportSize({ width: 1185, height: 666 })
+  await view('front', -0.538, 9.8018, 0.0714, 0.5148, 41.86, 0.842)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await view('plaza', -0.55, 17.85, 0.04, 0.147, 53.9)
+  await view('left', -4.133, 12.529, 0.226, 0.154, 69.5)
+  await view('arch', -0.63, 4.85, 0.158, 0.277, 75)
+  await view('lock', -3.19, 3.1, -0.207, -0.113, 82)
+  await view('pedestal', -2.53, 8.79, 1.065, -0.184, 48)
+  await view('right', 7.95, 10.271, -0.687, 0.159, 61)
+  await view('landing', 0, 3.79, Math.PI, -0.075, 75)
+  await view('overhead', 2.23, 14.6, -0.313, -1.081, 68, 22.4)
+  await view('cypress', -2.57, 11.49, 3.1, 0.355, 86)
+  await view('field', 16.44, 39, -0.435, -0.286, 51, 16)
+  await view('path', 5.56, 4.735, -1.434, -0.113, 78)
+  await page.evaluate((time) => qa.fixed(time), night)
+  await view('lamps', 2.63, 9.981, -0.21, 0.17, 68)
+  await page.evaluate((time) => qa.fixed(time), day)
+  await page.setViewportSize(viewport)
+  await writeFile(dir + '/gym-entry.json', JSON.stringify(anchors, null, 2))
+}
+
 async function gymGallery() {
   await go('inside-003')
   if (!(await page.evaluate(() => qa.rooms.inGym))) throw Error('Missed Braun Gym')
@@ -1988,6 +2114,9 @@ async function roomTrials(report) {
   if (browne && !process.env.ROOT) {
     await page.waitForFunction(() => window.interiorBuilds?.['051'] === 1, null, { timeout: 4000 })
   }
+  // Earlier journeys may have deliberately released a distant room.
+  // Count only new builds between this visit and the nearby repeats.
+  const initial = await page.evaluate(() => window.interiorBuilds)
   await pose(...first)
   await settle(6)
   const turn = await sample('ArrowRight', 204)
@@ -2033,9 +2162,9 @@ async function roomTrials(report) {
   const entries = await page.evaluate(() => window.interiorBuilds)
   if (!process.env.ROOT && browne && (entries?.['051'] !== 1 || entries?.['052'] !== 1))
     throw Error('Dining room rebuilt while nearby · ' + JSON.stringify(entries))
-  if (braun && entries?.['003'] !== 1)
+  if (braun && (!initial?.['003'] || entries?.['003'] !== initial['003']))
     throw Error('Braun rebuilt while nearby · ' + JSON.stringify(entries))
-  if (ramo && entries?.['077'] !== 1)
+  if (ramo && (!initial?.['077'] || entries?.['077'] !== initial['077']))
     throw Error('Ramo rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
   await go('bechtel-gate')
@@ -2515,6 +2644,7 @@ try {
     errors,
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
@@ -2555,6 +2685,7 @@ try {
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'braun') await gymGallery()
+    else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
