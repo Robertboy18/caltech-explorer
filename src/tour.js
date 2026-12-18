@@ -132,7 +132,7 @@ export function tour(
   resetWidths()
   document.fonts.ready.then(resetWidths)
   addEventListener('resize', resetWidths)
-  function tick(cam, labels, mode, hide, entryCode) {
+  function tick(cam, labels, mode, hide, entry) {
     const view = [
       p.x,
       p.z,
@@ -148,7 +148,7 @@ export function tour(
       mode,
       hide,
       !!p.seat,
-      entryCode,
+      entry?.name ?? entry,
       arrival?.name,
       innerWidth,
       innerHeight,
@@ -178,7 +178,9 @@ export function tour(
               ? l.short
               : l.name
       if (
-        i < points.length &&
+        // A riding visitor has no walking prompt. Near a directory pin
+        // prefer its building to a landmark on the opposite side of the street.
+        (i < points.length || (mode === 2 && d < 6.5)) &&
         mode !== 1 &&
         d < closest &&
         Math.min(d, Math.hypot(p.x - l.walk[0], p.z - l.walk[1]) + 9) <
@@ -244,7 +246,11 @@ export function tour(
     for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
     shown = next
     if (arrival && mode === 0) current = arrival
-    if (entryCode) current = all.find(l => l.code === entryCode) ?? current
+    // An explicit stop keeps its card until the visitor moves away. After
+    // that, match the offered door before falling back to a nearby landmark.
+    // Named portals keep their existing priority even at a shared arrival.
+    if (typeof entry === 'string') current = all.find(l => l.code === entry) ?? current
+    else if (entry && !arrival) current = entry
     if (hide) current = null
     if (current !== last) {
       last = current

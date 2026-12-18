@@ -9,7 +9,7 @@ import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
 import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
-import { catalog, nearby, interior } from './interiors'
+import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
 import { gym } from './braunGym'
@@ -140,6 +140,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     inside = false,
     action,
     offeredRoom,
+    offeredVisit,
     here
   const button = $('#interact'),
     exit = $('#exitGym')
@@ -187,6 +188,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   function show(title, fn, item) {
     action = fn
+    if (offeredRoom !== item) offeredVisit = entryVisit(data.visits, item)
     offeredRoom = item
     button.hidden = !title
     button.classList.toggle('on-bench', !!p.seat)
@@ -286,7 +288,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     offerEntry(closest)
     // These public entrances are far from their building's map pin.
     if (closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
-    return porchHouse(p)
+    return porchHouse(p) ?? offeredVisit
   }
   return {
     browse,
@@ -304,7 +306,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         return () => {
           // Use the active doorway, including its exact return position.
           // A map visit would move us to a different side of the building.
-          if (fromCard && item === offeredRoom) return action()
+          if (fromCard && (item === offeredRoom || place === offeredVisit)) return action()
           // Cards outside walking range and direct links are map visits.
           let door
           if (fromCard && !inside) {

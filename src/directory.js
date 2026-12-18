@@ -220,6 +220,9 @@ export function directory(points, buildings, wet) {
     if (code === '031') place.walk = [-77.585, 35.617]
     // Keep the rear wheel inside the flat lane south of the low screen.
     if (code === '276') place.walk = [-167, 272]
+    // Face the glazed public entrances. The longest wall at 084 is the service yard.
+    if (code === '083') Object.assign(place,{walk:[167.79,-21.82],x:167.79,z:-32.8})
+    if (code === '084') Object.assign(place,{walk:[218.77,-117.44],x:206.78,z:-117.44})
     const name = b.cat
       ? 'Catalina ' + code + ' · ' + cluster(b.cat)
       : b.name.trim()

@@ -614,6 +614,15 @@ export function interior(room) {
 }
 
 // A few directory destinations share a footprint or sit beneath the field.
+// Some buildings share a number (Baxter and Ramo, Keck and Tolman-Bacher).
+// Preserve the exact directory object so a card button can follow the
+// current doorway even when several wings have the same name and number.
+export function entryVisit(visits, room) {
+  if (!room?.code) return
+  return room.visit ?? visits.find((v) => v.code === room.code && v.name === room.name)
+    ?? visits.find((v) => v.code === room.code)
+}
+
 export function catalog(buildings, visits) {
   const list = roomList(buildings)
   for (const v of visits) {

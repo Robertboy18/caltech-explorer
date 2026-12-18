@@ -697,7 +697,8 @@ test('take a numbered Ramo seat and keep Baxter available at the same campus num
   await key('Escape')
   await expect(at('body')).not.toHaveClass(/room-view/)
   await expect(button).toHaveText('Enter Ramo Auditorium')
-  await button.click()
+  await expect(at('#card h3')).toHaveText('Ramo Auditorium')
+  await at('#card .enterRoom').click()
   await expect(room).toHaveText('Ramo Auditorium')
   await page.keyboard.down('w')
   try {

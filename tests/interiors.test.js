@@ -3,7 +3,7 @@ import { move } from '../src/geo'
 import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { catalog, nearby, interior } from '../src/interiors'
+import { catalog, nearby, interior, entryVisit } from '../src/interiors'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
@@ -14,6 +14,18 @@ broadSite(data)
 for (const b of data.buildings) placeBuilding(b, grid.elevation)
 const visits = directory(points, data.buildings, waterEdges(data))
 const rooms = catalog(data.buildings, visits)
+
+test('a doorway resolves to the exact directory card, including shared numbers', () => {
+  for (const visit of visits.filter(v => ['077','127','083','084'].includes(v.code))) {
+    const room = rooms.find(r => r.code === visit.code && r.name === visit.name)
+    expect(entryVisit(visits,room),visit.name).toBe(visit)
+  }
+  for (const p of [{x:167.79,z:-29.71}, {x:209.61,z:-117.44}]) {
+    const entry=nearby(rooms,p)
+    expect(entryVisit(visits,entry)?.name).toBe(entry.name)
+  }
+  expect(entryVisit(visits, undefined)).toBeUndefined()
+})
 test('all modeled footprints and numbered stops have a room', () => {
   expect(rooms.filter((r) => r.bounds)).toHaveLength(data.buildings.length)
   for (const v of visits)
