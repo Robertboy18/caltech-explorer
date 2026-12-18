@@ -1,26 +1,18 @@
 import * as T from 'three'
 
 // Static blocks share position and colour buffers across distance levels.
-// Only the compact list of indices changes. Drop trim smaller than a few
-// pixels at the second level, while retaining the footprint and fenestration.
+// Only the compact list of indices changes. A narrow triangle can span a
+// whole roof, so omit only the ranges tagged as complete trim objects.
 export function district(mesh, farMaterial) {
   const g = mesh.geometry
   g.computeBoundingSphere()
-  const index = [],
-    p = g.attributes.position.array
-  for (let i = 0; i < p.length; i += 9) {
-    const x = p[i + 3] - p[i],
-      y = p[i + 4] - p[i + 1],
-      z = p[i + 5] - p[i + 2]
-    const a = p[i + 6] - p[i],
-      b = p[i + 7] - p[i + 1],
-      c = p[i + 8] - p[i + 2]
-    if (
-      (y * c - z * b) ** 2 + (z * a - x * c) ** 2 + (x * b - y * a) ** 2 >
-      0.81
-    )
-      index.push(i / 3, i / 3 + 1, i / 3 + 2)
+  const index = [], trim = g.userData.trim ?? []
+  let start = 0
+  for (let i = 0; i < trim.length; i += 2) {
+    for (let k = start; k < trim[i]; k++) index.push(k)
+    start = trim[i + 1]
   }
+  for (let k = start; k < g.attributes.position.count; k++) index.push(k)
   const far = new T.BufferGeometry()
   for (const [name, attribute] of Object.entries(g.attributes))
     far.setAttribute(name, attribute)
@@ -31,7 +23,7 @@ export function district(mesh, farMaterial) {
   const nearMat = mesh.material
   mesh.userData.range = (eye, low) => {
     const dist = eye.distanceTo(center) - r
-    const near = dist < (low ? 73 : 166)
+    const near = dist < (low ? 73 : 166) + (mesh.geometry === g ? 6 : -6)
     mesh.geometry = near ? g : far
     mesh.material = near ? nearMat : farMaterial
     mesh.visible = dist < (low ? 435 : 735)

@@ -150,6 +150,26 @@ export function glazing(shader) {
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\npane=glazing;pointOnWall=position;',
+    ).replace(
+      '#include <shadowmap_vertex>',
+      `
+      #include <shadowmap_vertex>
+      #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+        // Batch vertices are in world space. Roof triangles may wind either
+        // way, but a shadow lookup must move toward the sun-facing surface.
+        // Match the bias to the projected filter footprint as the sun lowers
+        // and the orthographic shadow map widens in flight.
+        if(abs(normal.y)>.56){
+          mat3 light=mat3(directionalShadowMatrix[0]);
+          float scale=length(vec3(light[0].x,light[1].x,light[2].x));
+          vec3 projected=light*normal;
+          float slope=length(projected.xy)/scale;
+          float texel=1./(scale*directionalLightShadows[0].shadowMapSize.x);
+          float lift=min(.48,1.9*slope*texel);
+          vDirectionalShadowCoord[0].xyz+=projected*(
+            lift*sign(normal.y)-directionalLightShadows[0].shadowNormalBias);
+        }
+      #endif`,
     )
   shader.fragmentShader =
     io +

@@ -139,6 +139,7 @@ class Batch {
   }
   count = 0
   lamps = []
+  trim = []
   p = new Float32Array(3072)
   c = new Float32Array(3072)
   panes = new Uint8Array(1024)
@@ -174,6 +175,15 @@ class Batch {
       index = g.index?.array
     const { color, pane } = finish(c)
     const n = index?.length ?? a.length / 3
+    // Remove only entire small solids at distance. Irregular roof
+    // triangulations, wall sheets and custom meshes always stay intact.
+    const diameter = g === round ? 2 * w : w
+    const depth = g === round ? diameter : d
+    if ((g === cube || g === round) &&
+        Math.max(Math.abs(diameter * h), Math.abs(diameter * depth), Math.abs(h * depth)) <= 0.9) {
+      if (this.trim.at(-1) === this.count) this.trim[this.trim.length - 1] += n
+      else this.trim.push(this.count, this.count + n)
+    }
     if (isBulb(c)) {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
@@ -216,6 +226,7 @@ class Batch {
   }
   mesh(lit = false) {
     const g = new T.BufferGeometry()
+    if (lit) g.userData.trim = this.trim
     for (let k of ['p', 'c'])
       g.setAttribute(
         k == 'p' ? 'position' : 'color',
