@@ -10,7 +10,9 @@ function foliage(flowering) {
   const g = canvas.getContext('2d')
   let seed = 6710
   const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-  const colors = flowering
+  const colors = flowering === 'pink'
+    ? ['#576b35','#385533','#79924a','#7f9555','#567844','#e887a2','#f3c8d6','#f8d3df']
+    : flowering
     ? ['#dc2c5a', '#b41835', '#f13d5b', '#8c1031', '#46612e', '#314f2a', '#c02144', '#db1f46']
     : ['#a0b558', '#748c3e', '#43652f', '#637f37', '#879643', '#627538', '#4d732e']
   for (let i = 0; i < 44; i++) {
@@ -123,7 +125,7 @@ diffuseColor.a *= 1. - .65 * smoothstep(36.,94.,vFogDepth);
     col = new T.Color()
   for (const list of tiles.values()) {
     const mesh = new T.InstancedMesh(geo, material, list.length)
-    mesh.name = flowering ? 'Bougainvillea' : 'Hedge foliage'
+    mesh.name = flowering==='pink' ? 'Pink flowering shrubs' : flowering ? 'Bougainvillea' : 'Hedge foliage'
     mesh.receiveShadow = true
     list.forEach(([x, y, z, h, width = 1, droop = 0], i) => {
       const t = x * 7 + z * 11

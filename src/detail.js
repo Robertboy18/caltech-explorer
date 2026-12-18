@@ -128,7 +128,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      (x>360.3 && x<362.4 && abs(z+122.9)<.84));
    bool alumni=x>341.9 && x<357.9 && abs(abs(z+235.5)-.74)<.16;
    bool rickenbaugh=((x>336.2 && x<357.) || (x>358.46 && x<360.8)) && abs(z+361.98)<.72;
-   bool brick=rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   // Brick courts at Del Mar, the central lawn and 434 S. Catalina.
+   bool catalina=(x> -347.15+.5*abs(z+323.55) && x< -336.65 && z> -326.32 && z< -321.54) ||
+     (x> -334.51 && x< -329.79 && z> -195.26 && z< -191.41) ||
+     (z< -138.2 && z> -145.34 && x> -339.01 && x< -330.02 &&
+       z> -145.29-.804*min(0.,x+337.84));
+   bool brick=catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
@@ -155,8 +160,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
-     base=vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
+     base=catalina ? vec3(.592,.391,.286)*(1.+.36*tone) :
+       vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
      base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
+     if(catalina && z> -148. && z< -135.){
+       // The young tree and shrub grow out of a cutout in the pavers.
+       vec2 bed=campus+vec2(331.39,144.13);
+       float edge=length(vec2(bed.x-clamp(bed.x,-1.21,0.),bed.y));
+       float radius=clamp(dist*.0012,.015,.21);
+       base=mix(vec3(.156,.081,.041)*(.48+flecks.r),base,smoothstep(.49-radius,.49+radius,edge));
+     }
      pavement=0.;
      lawnMask=0.;
    }

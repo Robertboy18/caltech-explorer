@@ -71,7 +71,13 @@ import { directory } from './directory'
 import { bechtel } from './bechtel'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
-import { catsFacade } from './housing'
+import { catalinaBuilding } from './catalina'
+import { accessPlan } from './catalinaAccess'
+import { plantCourts, courtyardPaths, courtyardSoil } from './catalinaCourt'
+import { clubPatio } from './catalinaPatio'
+import { courtNumbers } from './catalinaSigns'
+import { drawAccess } from './catalinaSteps'
+import { redwoods, courtEdge, groveInfill, southTrees } from './catalinaGrove'
 import { hameetman } from './hameetman'
 import { patioTrees, terraceTables } from './terrace'
 import { bikes, studentServices, southBalcony, athenaeum } from './east'
@@ -343,6 +349,7 @@ function structure(b, o, ground, glass, scene) {
     base: y,
     bounds: [l, t, r, d],
   } = o
+  if (o.catalina) return catalinaBuilding(b,o,ground)
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
   if (o.code === '051') return hameetman(b, o, glass)
@@ -354,14 +361,10 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
-  const terra = o.cat || (o.code && o.flatRoof) ? false : (profile?.pitched ?? rnd() < 0.38)
-  const wall = o.cat
-    ? '#dac5a3'
-    : profile?.wall ||
+  const terra = (o.code && o.flatRoof) ? false : (profile?.pitched ?? rnd() < 0.38)
+  const wall = profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
-  const roof = o.cat
-    ? '#d2cfc0'
-    : o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
+  const roof = o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
         : pick(['#aeabb0', '#b5ad98', '#7e7365']))
@@ -499,7 +502,6 @@ function structure(b, o, ground, glass, scene) {
         return
       }
       if (o.code==='096' && i===17) return
-      if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
@@ -614,7 +616,13 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
   surfaces(ctx, data)
   steps.pave(ctx)
+  // Paint the paths into the grass distance field, retaining the raw
+  // surfaces for the deterministic campus planting passes below.
+  const housing = data.buildings.filter(o=>o.catalina)
+  const boundary = ctx.getImageData(1280,1312,167,624)
+  courtyardPaths(housing,line)
   const planting = plantingDistance(ctx)
+  ctx.putImageData(boundary,1280,1312)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   // Building shadows come from the lighting pass. Footprint strokes
@@ -716,35 +724,26 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   trees.push([49.3,-273.7,0,6.1])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
+    // Retain the gap on Catalina Ave at 370. It used to depend on the
+    // directory pointing to the back of the building.
+    if(z===-181)continue
     const x = z < -295 ? -365 : z < -160 ? -364 : -363
     plant(x, z, 0, 9.8 + 1.6 * Math.cos(z))
   }
+  function courtTrees(tall,spread) {
+    for (const [x,z,h] of tall) {
+      trees.push([x,z,0,h,0,0,'redwood',spread])
+      const size=h*.207
+      const shade=ctx.createRadialGradient(x,z,.19,x,z,size)
+      shade.addColorStop(0,'#20191090')
+      shade.addColorStop(.19,'#251e1754')
+      shade.addColorStop(1,'#28201400')
+      disk(x,z,size,shade)
+    }
+  }
+  courtTrees(redwoods)
   for (const [x, z] of [
-    [-348, -322],
-    [-340, -322],
-    [-349, -293],
-    [-342, -300],
-    [-331, -289],
-    [-335, -296],
-    [-331, -270],
-    [-323, -270],
-    [-348, -255],
-    [-323, -219],
-    [-347, -229],
-    [-350, -216],
-    [-339, -191],
-    [-332, -195],
-    [-346, -186],
-    [-339, -144],
-    [-336, -115],
-    [-346, -136],
-    [-331, -149],
-    [-338, -135],
-    [-353, -196],
-    [-346, -165],
-    [-320, -143],
     [-363, -107],
-    [-346, -93],
     [-48, -290],
     [-33, -274],
     [-16, -278],
@@ -766,17 +765,9 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     [-112, -290, 9],
     [-77, -291, 9],
     [-28, -308, 9],
-    [-348.5, -275.5, 9],
-    [-349, -250, 9],
-    [-347, -224, 8],
-    [-328, -228.5, 8],
-    [-331, -211.5, 9],
-    [-335, -184, 10],
-    [-337, -135, 10],
-    [-336, -86, 8],
-    [-341, -90, 6],
   ])
     plant(x, z, 0, h)
+  courtTrees([southTrees[0]])
   for (let [x, z, palm] of data.trees)
     if (!(x > -118 && x < -58 && z > 199 && z < 222))
       plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
@@ -803,22 +794,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     if (!turf(x, z)) continue
     plant(x, z, rnd() < 0.075 ? 1 : rnd() < 0.04 ? 2 : 0, 7 + rnd() * 9)
   }
+  courtTrees(courtEdge)
+  plant(-362, -154, 0, 7 + Math.sin(-362) * 2)
+  courtTrees([southTrees[1]])
   for (const [x, z] of [
     [-309, -310],
     [-311, -273],
-    [-347, -291],
-    [-347, -317],
     [-366, -275],
     [-365, -302],
-    [-347, -250],
-    [-350, -230],
-    [-329, -219],
-    [-329, -192],
     [-365, -206],
-    [-341, -185],
-    [-362, -154],
-    [-336, -137],
-    [-331, -109],
     [-364, -91],
     [-366, -119],
     [-308, -174],
@@ -1010,7 +994,16 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     ao.addColorStop(1,'#38271900')
     disk(x,z,1.59,ao)
   }
+  courtTrees(groveInfill,.85)
+  // Smaller crowns beneath B23's taller conifers. A fixed width keeps
+  // their transforms independent of the older campus tree sequence.
+  for(const [x,z,h] of [[-336.82,-320.05,9.15],[-334.46,-186.48,8.78],
+       [-344.06,-213.66,8.4],[-333.94,-290.41,9.02]])
+     trees.push([x,z,3,h,0,0,true,1.116])
+  trees.push([-331.39,-144.13,0,7.72,-.208,-.003,false,.789])
   gardenBeds(scene, data, ground, ctx, paved)
+  courtyardPaths(housing,line)
+  courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
@@ -1056,7 +1049,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
-        if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
+        if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
+        else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
         else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
         else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
@@ -1102,6 +1096,7 @@ export function build(scene, data, terrain, points, wet) {
   steps.contacts = contacts
   steps.shrubs = []
   steps.blooms = []
+  steps.chairs = []
   steps.bench = (x,z,y,w,d,yaw) => {
     const seat = {x,z,y,w,d,yaw}
     benches.push(seat)
@@ -1110,6 +1105,7 @@ export function build(scene, data, terrain, points, wet) {
   const ground = grid.elevation
   const fixtures = []
   const chunks = {},
+    housing = new Map(),
     glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
@@ -1117,9 +1113,14 @@ export function build(scene, data, terrain, points, wet) {
     const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
       Math.floor(x / 90) + ',' + Math.floor(z / 90)
     const b = (chunks[key] ??= new Batch(steps, fixtures))
+    if (o.catalina) housing.set(o,b)
     structure(b, o, ground, glass, scene)
     if (o.code === '018') equipment(b, o)
   }
+  const galleries = accessPlan(housing.keys(),ground)
+  drawAccess(galleries,o=>housing.get(o))
+  courtNumbers(scene,housing.keys(),ground)
+  for(const [o,b] of housing)if (!o.catalina.bays) clubPatio(b,o,ground)
   for (const b of Object.values(chunks)) {
     const block = district(b.mesh(true), architecture)
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
@@ -1162,6 +1163,7 @@ export function build(scene, data, terrain, points, wet) {
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)
+  shrubbery(scene,plantCourts(decor,ground),'pink')
   walkPlanting(decor,ground)
   flemingCannon(decor, ground)
   oliveFurniture(decor, ground)
@@ -1193,7 +1195,7 @@ export function build(scene, data, terrain, points, wet) {
   shrubbery(scene, steps.blooms, true)
   steps.blooms.length = 0
   tileMesh(scene, decor.mesh(true), 135, decor.posts, postLOD)
-  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches})
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
 export function mountains(scene, { far }) {
   // Keep the 200 m samples even in the foothills. Relief detail between

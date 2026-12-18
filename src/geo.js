@@ -1,3 +1,4 @@
+import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
@@ -49,6 +50,7 @@ export function bounds(p) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.catalina) return b.base + wingRoof(b.catalina,x,z)
   if (b.code === '017') return cahillRoof(x,z)
   if (b.mall) return deckHeight(b,x,z,eye)
   if (b.code === '057'||b.code==='059') {
@@ -87,6 +89,8 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if(b.catalina && y>=b.base+b.catalina.soffit)
+      return y<roofAt(b,x,z)+.45 && inside(b.catalina.edge,x,z)
     if (b.mall) {
       if (inSlab(b,x,z,y)) return true
       // The projection on the service drive stops at the low west roof.
@@ -126,6 +130,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z >= t &&
       z <= d &&
       y < roofAt(b,x,z) + 0.45 &&
+      !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
       !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
@@ -200,7 +205,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.bounds
+    const [l, t, r, d] = building.catalina?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j
@@ -261,11 +266,15 @@ export function obscured(lookup, camera, target) {
   for (const o of lookup.between(camera, target)) {
     if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
-    const [l, top, r, bottom] = o.bounds
+    const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.catalina){
+      cuts(o.catalina.edge,camera,dx,dz,start,end,times)
+      cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
+    }
     for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
     if (dy) {
       const roof = (o.top + 0.45 - camera.y) / dy
@@ -279,7 +288,7 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!inside(o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      if (!inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }

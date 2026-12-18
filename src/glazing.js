@@ -134,6 +134,10 @@ finishes.set('#182c50',5)
 finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
+// Glazing recessed below Catalina's timber galleries.
+finishes.set('#232323',17)
+finishes.set('#262727',17)
+finishes.set('#242625',18)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.
@@ -153,7 +157,7 @@ finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
 for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
-export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
+export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function environment() {
@@ -207,7 +211,22 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>15.5){
+ if(pane>16.5){
+   // An upward ray hits the overhang, with diffuse amber light on
+   // the soffit. Keep the lower part of the reflected courtyard.
+   vec3 ray=reflect(eyeRay,worldN);
+   vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.48+.73*ray.y);
+   // A broad reflection in the shaded glass. The lowest mip here
+   // merges individual windows in the distant panorama.
+   vec3 court=textureLod(environmentStrip,uv,3.38+1.64*(1.-detail)).rgb;
+   vec3 roof=vec3(.129,.081,.041)*(.76+.24*weather.g);
+   vec3 glass=mix(court*vec3(.085,.099,.108),roof*.58,smoothstep(.07,.61,ray.y));
+   float blinds=.7+.3*cos(116.*wall.y)*(1.-smoothstep(.012,.038,fwidth(wall.y)));
+   float curtain=step(17.5,pane)*(.84+.16*detail);
+   outgoingLight=vColor.rgb*.61+glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
+   outgoingLight+=curtain*blinds*vec3(.028,.025,.021)*(1.-lamps);
+   outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
+ }else if(pane>15.5){
    outgoingLight*=1.+detail*(.63*(tiny.r-.5)+.72*(tiny.a-.5)+.52*(weather.r-.5));
  }else if(pane>14.5){
    vec2 cell=wall/vec2(.211,.089);

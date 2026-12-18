@@ -1,3 +1,4 @@
+import { courtPlanter } from './catalinaCourt'
 import { pondLawn } from './lilyEntry'
 import { olivePlanter, plantOlive } from './oliveWalk'
 import { planterLevel, raisedCorner } from './pondWalk'
@@ -186,7 +187,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     // Facilities classifies the entire east lawn as one planting bed.
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
-    if ((x>=269.5 && x<297.1 && z>99.62 && z<135) ||
+    // The shared Catalina courts also include lawns and sitting areas.
+    if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
+        (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97)) {
       list.push(null)
       return
@@ -305,6 +308,10 @@ export function borders(b, ground, data) {
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    if(raised && ring[0][0]===-348.59 && ring[0][1]===-107.32){
+      courtPlanter(b,ground,ring)
+      continue
+    }
     if(raised && olivePlanter(ring)) {
       plantOlive(b,ring)
       continue

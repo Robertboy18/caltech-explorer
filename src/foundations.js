@@ -7,7 +7,8 @@ import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
 import { openAvery } from './avery'
-import { catsNumber, rooms as recRooms } from './housing'
+import { catsNumber } from './housing'
+import { wingPlan, deck as apartmentDeck, eave, fall, rim } from './catalinaPlan'
 import { bounds } from './geo'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
@@ -105,7 +106,10 @@ export function placeBuilding(o, ground) {
   // Chen spans a nearly six-metre drop from the plaza to the low side.
   o.foundationDepth = o.code === '018' ? 6.5 : 4
   o.cat = catsNumber(o.bounds)
-  if (o.cat) o.h = recRooms.includes(o.cat) ? 4.28 : 8.45
+  if (o.cat) {
+    o.catalina = wingPlan(o)
+    o.h = o.catalina.bays ? apartmentDeck : 2.74
+  }
   if (o.code === '091') o.base = auditoriumDeck - .11
   // Street-level estimates from the two rows of dorm windows and the single HR entrance.
   if(o.code==='088'||o.code==='089'){
@@ -190,6 +194,7 @@ export function placeBuilding(o, ground) {
     o.h = mallDeck - o.base
     o.top = o.mall.peak
   }
+  if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : 5.64)
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak

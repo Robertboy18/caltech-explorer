@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { needles, redwoodLimb } from './redwood'
 import { haze } from './detail'
 
 const { sin, cos, PI } = Math
@@ -138,12 +139,12 @@ function frond(random) {
 }
 function crown(kind, rand, fan, forked) {
   const mature = forked === 'olive'
-  const map = new T.CanvasTexture(kind === 1 ? frond(rand) : spray(kind, rand, mature))
+  const map = new T.CanvasTexture(kind === 1 ? frond(rand) : forked==='redwood'?needles(sheet(512),rand):spray(kind, rand, mature))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 2
   const material = new T.MeshLambertMaterial({
     map,
-    alphaTest: 0.35,
+    alphaTest: forked==='redwood' ? .416 : .35,
     side: T.DoubleSide,
     vertexColors: true,
   })
@@ -175,7 +176,31 @@ function crown(kind, rand, fan, forked) {
     [1, 1],
     [0, 1],
   ]
-  if(forked==='cypress'){
+  if(forked==='redwood'){
+    for(let i=0;i<=73;i++){
+      const {x,y,z,lift,width,f,tx,tz,lean}=redwoodLimb(i)
+      // Cross the main branch with a shorter, drooping secondary spray
+      // so that the crown still has depth looking up from the path.
+      for(let j=0;j<2;j++){
+        const tilt=j?1.27+lean*.69:.57*lean
+        for(let k=0;k<2;k++)for(const [u,t] of uv6){
+          const v=(t+k)/2
+          const side=(u-.5)*width*(j?.77:1)
+          const travel=j?v*.817+.109:v
+          const shift=side*cos(tilt)+width*lean*travel*travel*.14
+          const px=travel*x+tz*shift
+          const pz=travel*z-tx*shift
+          const dip=width*v*((1-v)*.257+(j?.253:0))
+          pos.push(px,y+travel*lift+side*sin(tilt)-dip,pz)
+          uv.push(u,v)
+          tan.set(px,.082+.102*v,pz).normalize()
+          norm.push(tan.x,tan.y,tan.z)
+          const tint=.592+.185*f+.215*v+.071*lean
+          rgb.push(.941*tint,tint,.987*tint)
+        }
+      }
+    }
+  }else if(forked==='cypress'){
     // Layer short upright sprays around a narrow, tapered core.
     for(let i=0;i<65;i++){
       const a=i*2.4, f=i/64, y=.134+.799*f,
@@ -377,7 +402,18 @@ export function tree(b, kind, random, fan = false, forked = false) {
     b.shape(g, ...A.lerp(Z, 0.5).toArray(), 1, D.length(), 1, c, rot.y, rot.z, rot.x)
     g.dispose()
   }
-  if(forked==='cypress'){
+  if(forked==='redwood'){
+    // Flared fibrous bases and a clear trunk beneath the high boughs.
+    const color='#684738'
+    stem([0,-.054,0],[0,.034,0],.032,.0207,color,13)
+    stem([0,.034,0],[0,.31,0],.0207,.0165,color,13)
+    stem([0,.31,0],[0,.718,0],.0165,.0091,color,9)
+    stem([0,.718,0],[0,.99,0],.0091,.0024,color,7)
+    for(let i=0;i<72;i++){
+      const {x,y,z,lift,f}=redwoodLimb(i)
+      stem([0,y,0],[x*.638,y+lift*.638,z*.638],.0031-.00165*f,.00071,color,4)
+    }
+  }else if(forked==='cypress'){
     stem([0,-.04,0],[0,.81,0],.012,.003,wood,7)
     // Dense inner needles hold the column silhouette between sprays.
     stem([0,.063,0],[0,.51,0],.026,.031,'#253527',8)

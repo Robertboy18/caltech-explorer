@@ -11,7 +11,10 @@ import { placeBuilding } from '../src/foundations'
 import { buildingIndex, roofAt } from '../src/geo'
 import { hameetman } from '../src/hameetman'
 import { terraceOutdoor, terraceTables } from '../src/terrace'
-import { catsFacade } from '../src/housing'
+import { wingPoint } from '../src/catalinaPlan'
+import { accessPlan } from '../src/catalinaAccess'
+import { catalinaBuilding } from '../src/catalina'
+import { drawAccess } from '../src/catalinaSteps'
 import { instituteEnd } from '../src/institute'
 import { canRide, ride, supportedHeight } from '../src/motion'
 import { flightBlocked, obstruction } from '../src/navigation'
@@ -93,13 +96,21 @@ test('ride the shaded Hameetman passage and stop at the real patio furniture', (
 
 test('Catalina galleries block posts and stair undersides at their actual height', () => {
   const contacts = createContacts()
-  const pos = (u,v,s) => [u-359,v,-160+s]
-  catsFacade({contacts,quad(){}},{h:8.45,cat:102,bounds:[-359,-164,-335,-160]},
-    24,()=>{},()=>{},pos)
-  expect(contacts.hits(-359,-158.45,.22,0,1.86)).toBe(true)
-  expect(contacts.hits(-359,-158.45,.52,0,2.1)).toBe(true)
-  expect(contacts.hits(-357,-158.45,.22,0,1.86)).toBe(false)
-  expect(contacts.hits(-346,-159.5,.22,0,1.86)).toBe(true)
+  const blocks = structuredClone(data.buildings)
+  for(const b of blocks)placeBuilding(b,grid.elevation)
+  const row = blocks.find(b=>b.cat===102)
+  const mesh={contacts,box(){},quad(){}}
+  catalinaBuilding(mesh,row)
+  const plan=accessPlan(blocks,grid.elevation)
+  drawAccess(plan,()=>mesh)
+  const w=row.catalina,post=wingPoint(w,w.length/4,.206)
+  const blocked=(point,r,h)=>contacts.hits(...point,r,row.base,row.base+h)
+  expect(blocked(post,.22,1.86)).toBe(true)
+  expect(blocked(post,.52,2.1)).toBe(true)
+  expect(blocked(wingPoint(w,1.84,-.45),.22,1.86)).toBe(false)
+  const stair=plan.towers.find(t=>t.host===row)
+  expect(blocked(wingPoint(stair,-.65,1.127),.22,1.86)).toBe(true)
+  expect(blocked(wingPoint(stair,.65,.228),.11,1.86)).toBe(false)
 })
 
 test('a low flyover clears stepped wings and still collides with the high wing', () => {
