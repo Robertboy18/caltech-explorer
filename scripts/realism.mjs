@@ -16,6 +16,10 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.CAT_TREES && file.endsWith('/src/build.js')) {
+      return code.replace("const trunk = mat.clone()","window.treeLog=[]; const trunk = mat.clone()")
+        .replace("inst.setMatrixAt(i, obj.matrix)", "window.treeLog.push([x,z,h,k,spread,forked,seed]);inst.setMatrixAt(i, obj.matrix)")
+    }
     if (process.env.AUDIT === '1' && file.endsWith('/src/contacts.js')) {
       // Keep the diagnostic footprint in the isolated test bundle.
       return code.replace(/function hits\([\s\S]*?\n  }/, (method) =>
@@ -77,7 +81,7 @@ const hooks = {
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
-        .replace('dt = Math.min(0.16, delta)', 'dt = qa.record ? 1/60 : Math.min(0.16, delta)')
+        .replace('dt = Math.min(0.16, delta)', 'dt = (qa.record || qa.driving) ? 1/60 : Math.min(0.16, delta)')
         .replace(
           'function frame(now) {',
           `
@@ -91,7 +95,7 @@ const hooks = {
             ms = Date.parse(time)
             drawn = null
           },
-          get low(){return low}, photoMode, stats: [],
+          get support(){return stairY}, get low(){return low}, photoMode, stats: [],
         }
         const gl=renderer.getContext(), timer=gl.getExtension('EXT_disjoint_timer_query_webgl2')
         const pending=[]
@@ -1872,6 +1876,301 @@ async function gymPlazaWalk() {
   return log
 }
 
+async function catalinaSeats() {
+  const chairs = await page.evaluate(() => qa.ground.chairs)
+  if (chairs.length !== 12) throw Error('Incomplete Catalina seating')
+  const results = []
+  for (const [i, c] of chairs.entries()) {
+    const result = await page.evaluate(
+      ({ c }) => {
+        const { p, ground, obstruction, wet, buildingAt } = qa
+        qa.setMode(1)
+        for (const r of [0.57, 0.68, 0.79])
+          for (const offset of [0, -0.32, 0.32, -0.6, 0.6])
+            for (const sign of [1, -1]) {
+              const a = c.yaw + sign * (Math.PI / 2 + offset),
+                x = c.x + Math.sin(a) * r,
+                z = c.z + Math.cos(a) * r
+              if (
+                Math.abs(ground(x, z) - c.y + 0.46) > 0.08 ||
+                obstruction(buildingAt, wet, ground, x, z, undefined, false)
+              )
+                continue
+              if (
+                ground.chairs.some((q) => q.x !== c.x && Math.hypot(q.x - x, q.z - z) < r - 0.001)
+              )
+                continue
+              Object.assign(p, { x, z, yaw: Math.PI - c.yaw, pitch: 0 })
+              qa.setMode(0)
+              return { x, z }
+            }
+        return { error: 'No clear approach' }
+      },
+      { c },
+    )
+    results.push({ i, c, ...result })
+    if (result.error) continue
+    await settle()
+    await page.keyboard.press('e')
+    await settle()
+    const on = await page.evaluate(() => ({
+      index: qa.ground.chairs.indexOf(qa.p.seat),
+      eye: qa.cam.position.toArray(),
+    }))
+    const row = results.at(-1)
+    Object.assign(row, on)
+    if (i !== on.index || on.eye[1] < c.y + 0.62) row.error = 'Missed seat or low camera'
+    await shot('cats-chair-' + i)
+    if (on.index !== -1) await page.keyboard.press('e')
+    await settle()
+    if (await page.evaluate(() => !!qa.p.seat)) row.error = 'Could not stand'
+  }
+  await writeFile(dir + '/chairs.json', JSON.stringify(results, null, 2))
+  if (results.some((r) => r.error)) throw Error('Table seating issues')
+}
+
+async function catalinaArrivals() {
+  const visits = await page.evaluate(() =>
+    qa.data.visits
+      .filter((row) => Number(row.code) >= 100 && Number(row.code) <= 120)
+      .map((row) => ({ code: row.code, walk: row.walk, name: row.name })),
+  )
+  if (visits.length !== 21) throw Error('Missing Catalina destinations')
+  const results = []
+  for (const { code, name, walk } of visits.sort((a, b) => a.code - b.code)) {
+    await go(
+      { 106: 'catalina-south', 111: 'catalina', 116: 'catalina-north' }[code] || 'building-' + code,
+    )
+    const check = await page.evaluate(() => {
+      const { p, ground, wet, buildingAt, obstruction, canRide } = qa
+      const blocked = (x, z, wheel) =>
+        obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+      return {
+        start: [p.x, p.z],
+        walkable: !obstruction(buildingAt, wet, ground, p.x, p.z, undefined, false),
+        ride: canRide(p.x, p.z, p.yaw, ground, blocked),
+        yaw: p.yaw,
+        mode: document.querySelector('.mode.selected').dataset.mode,
+      }
+    })
+    if (Math.hypot(check.start[0] - walk[0], check.start[1] - walk[1]) > 0.05)
+      check.error = 'Wrong destination'
+    await shot('cats-arrive-' + code)
+    await hold('w', 14)
+    const walked = await page.evaluate(([x, z]) => Math.hypot(qa.p.x - x, qa.p.z - z), check.start)
+    if (!check.walkable || !check.ride || walked < 1.01 || check.mode !== '0')
+      check.error = 'Blocked'
+    results.push({ code, name, ...check, walked })
+  }
+  await writeFile(dir + '/cats-arrivals.json', JSON.stringify(results, null, 2))
+  const failed = results.filter((r) => r.error)
+  if (failed.length) throw Error('Arrival checks ' + JSON.stringify(failed))
+}
+
+async function catalinaStairs() {
+  const count = await page.evaluate(() => qa.ground.galleries.towers.length)
+  const results = []
+  for (let id = 0; id < count; id++) {
+    if (process.env.CAT_ONLY && !process.env.CAT_ONLY.split(',').includes(String(id))) continue
+    const result = await page.evaluate(async (id) => {
+      const { p, ground, keys } = qa,
+        t = ground.galleries.towers[id]
+      const pt = (u, v) => [t.x + t.c * u - t.s * v, t.z + t.s * u + t.c * v]
+      const [x, z] = pt(-0.66, -0.72)
+      qa.setMode(1)
+      Object.assign(p, { x, z })
+      qa.setMode(0)
+      const report = { id, label: t.label, spawn: [x, z, p.x, p.z], floor: [], maxJump: 0 }
+      const finish = (error) => {
+        qa.driving = false
+        keys.KeyW = false
+        if (error) report.error = error
+        return report
+      }
+      if (Math.hypot(p.x - x, p.z - z) > 0.02) return finish('Cannot start')
+      qa.driving = true
+      let last = ground(x, z)
+      const path = []
+      for (let i = 0; i < 2; i++)
+        path.push(
+          [-0.66, 2.96],
+          [0.66, 2.96],
+          [0.66, -0.72, i + 1],
+          ...(!i ? [[-0.66, -0.72]] : []),
+        )
+      for (let i = 2; i > 0; i--)
+        path.push(
+          [0.66, 2.96],
+          [-0.66, 2.96],
+          [-0.66, -0.72, i - 1],
+          ...(i > 1 ? [[0.66, -0.72]] : []),
+        )
+      for (const [u, v, n] of path) {
+        const [X, Z] = pt(u, v)
+        const len = Math.hypot(X - p.x, Z - p.z)
+        const steps = Math.round(len * 12)
+        keys.KeyW = true
+        p.yaw = Math.atan2(X - p.x, p.z - Z)
+        p.pitch = v > 0 ? 0.19 : -0.28
+        for (let i = 0; i < steps; i++) {
+          await new Promise(requestAnimationFrame)
+          const y = qa.support ?? ground(p.x, p.z)
+          report.maxJump = Math.max(report.maxJump, Math.abs(y - last))
+          last = y
+        }
+        keys.KeyW = false
+        if (Math.hypot(X - p.x, Z - p.z) > 0.087)
+          return finish({
+            target: [u, v, X, Z],
+            actual: [p.x, p.z, last],
+            hit: ground.contacts.hits.last,
+          })
+        if (n !== undefined) {
+          report.floor.push(last)
+          if (Math.abs(last - (n ? t.base + n * 2.72 : ground(X, Z))) > 0.16)
+            return finish('Wrong level ' + n)
+        }
+      }
+      return finish(report.maxJump > 0.32 ? 'Too high a step' : null)
+    }, id)
+    results.push(result)
+    console.log(JSON.stringify(result))
+    await writeFile(dir + '/cats-stairs.json', JSON.stringify(results, null, 2))
+  }
+  if (results.some((r) => r.error)) throw Error('Incomplete Catalina stair runs')
+}
+
+async function catalinaPerformance() {
+  const tests = []
+  // Hold a fixed lens, clock and path. Keep the ground turns away from
+  // upper-storey footprints, including the unmodified comparator's roofs.
+  await page.setViewportSize({ width: 1200, height: 740 })
+  for (const [name, x, z, yaw, pitch, alt, input] of [
+    ['approach', -391, -309, 1.55, -0.772, 49, 'w'],
+    ['lawn', -337.96, -136.45, -1.347, 0.049, 1.77, 'ArrowRight'],
+    ['street', -337.51, -317.92, -1.703, 0.053, 1.77, 'ArrowRight'],
+    ['flight', -338, -247, Math.PI, -0.647, 29, 'w'],
+    ['evening', -334.82, -306.73, 2.714, 0.115, 1.77, 'ArrowRight'],
+  ]) {
+    if (name === 'evening') await page.evaluate((t) => qa.fixed(t), night)
+    await outdoor(x, z, yaw, pitch, alt)
+    await settle(12)
+    const start = await page.evaluate(() => qa.cam.position.toArray())
+    const timing = await sample(input, 150)
+    const end = await page.evaluate(() => qa.cam.position.toArray())
+    tests.push({ name, start, end, ...timing })
+  }
+  const resources = await memory()
+  await writeFile(dir + '/catalina.json', JSON.stringify({ tests, resources }, null, 2))
+}
+
+async function catalinaLanding() {
+  await go('catalina-steps')
+  await shot('cats-foot')
+  await hold('w', 32)
+  await shot('cats-ascent')
+  await hold('w', 42)
+  const state = () => page.evaluate(() => [qa.p.x, qa.p.z, qa.support, qa.cam.position.y])
+  const edge = await state()
+  await hold('w', 18)
+  const stopped = await state()
+  if (!stopped[2] || Math.abs(edge[0] - stopped[0]) > 0.024)
+    throw Error('Walked through the landing rail')
+  await page.evaluate(() => {
+    qa.p.pitch = -0.987
+    qa.p.yaw = 1.13
+  })
+  await shot('cats-guard')
+  await page.evaluate(() => {
+    qa.p.pitch = -0.477
+    qa.p.yaw = -1.58
+  })
+  await shot('cats-descent')
+  await page.keyboard.press('3')
+  const warning = await page.locator('dialog[open]').innerText()
+  if (!warning.includes('Walk back down')) throw Error('Mounted on landing')
+  await page.keyboard.press('Escape')
+  await go('bike')
+  const ride = await state()
+  if (ride[2] != null || Math.abs(ride[0] + 32.5) > 0.02)
+    throw Error('Did not release gallery height')
+  await writeFile(dir + '/landing.json', JSON.stringify({ edge, stopped, ride }))
+}
+
+async function catalinaGallery() {
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  if (process.env.CAT_TIMING) return catalinaPerformance()
+  if (process.env.CAT_LANDING) return catalinaLanding()
+  if (process.env.CAT_SEATS) return catalinaSeats()
+  if (process.env.CAT_ARRIVALS) return catalinaArrivals()
+  if (process.env.CAT_WALK) return catalinaStairs()
+  if (process.env.CAT_TREES)
+    return writeFile(dir + '/trees.json', JSON.stringify(await page.evaluate(() => window.treeLog)))
+  const cameras = []
+  const view = async (name, x, z, X, Z, pitch = 0, fov = 67, alt = 1.66) => {
+    const yaw = Math.atan2(X - x, z - Z)
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('cats-' + name)
+    const actual = await page.evaluate(() => qa.cam.position.toArray())
+    const base = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
+    if (Math.hypot(x - actual[0], base + alt - actual[1], z - actual[2]) > 0.04)
+      throw Error('Camera moved off the Catalina mark at ' + name)
+    cameras.push({ name, x, z, yaw, pitch, alt, fov, actual })
+  }
+  await view('north', -374, -272, -341, -307, -0.812, 58, 55)
+  await view('central', -378, -165, -338, -206, -0.813, 58, 56)
+  await view('south', -378, -70, -337, -113, -0.82, 58, 56)
+  await page.setViewportSize({ width: 990, height: 556 })
+  await view('middle-lawn', -329.08, -200.18, -336.63, -186.41, 0.101, 51)
+  await view('middle-lawn-2', -328.12, -198.41, -336.55, -183.24, 0.114, 51)
+  await view('middle-bench', -328.79, -196.96, -337.38, -183.72, 0.069, 48)
+  await view('dining', -334.71, -207.475, -339.293, -216.25, -0.042, 47.6, 1.651)
+  await view('front', -326.532, -137.083, -332.976, -144.421, 0.185, 38.75, 1.85)
+  await view('brick', -327.51, -140.35, -332.43, -146.64, 0.064, 57)
+  await page.evaluate((t) => qa.fixed(t), '2026-03-15T10:50:00-07:00')
+  await view('morning', -334.71, -207.475, -339.293, -216.25, -0.042, 47.6, 1.651)
+  await page.evaluate((t) => qa.fixed(t), day)
+  await view('stair-south', -330.67, -123.69, -336.66, -110.71, 0.074, 52)
+  await view('south-lawn', -326.84, -86.02, -339.71, -86.73, 0.06, 54)
+  await page.setViewportSize({ width: 990, height: 742 })
+  await view('courtyard', -339.34, -318.87, -349.63, -329.51, 0.076, 62)
+  await page.setViewportSize({ width: 990, height: 556 })
+  await view('doors', -341.91, -140.77, -328.75, -147.34, 0.181, 63)
+  await view('court', -334.28, -135.61, -341.35, -146.78, 0.067)
+  await view('stair', -334.82, -306.73, -337.73, -297.35, 0.118, 56)
+  await view('stair-2', -334.09, -306.8, -339.08, -293.45, 0.067, 48)
+  await view('stair-3', -335.62, -305.68, -339.88, -292.7, 0.11, 67)
+  await view('south-face', -341.34, -114.28, -340.73, -104.66, 0.085)
+  await view('passage', -327.2, -141.49, -327.5, -148.5, 0.172, 73)
+  await view('eaves', -344.95, -109.18, -340.18, -118.97, 0.115, 68)
+  await view('south-club', -330.08, -107.78, -343.2, -103, 0.041, 68)
+  await view('garden', -342.18, -109.2, -338.64, -104.33, -0.03, 65)
+  await view('central-club', -329.47, -229.91, -343.29, -233.44, 0.038)
+  await view('rec', -346.85, -232.52, -333.58, -227.83, 0.004, 64)
+  await view('tower', -332.02, -210.62, -323.17, -217.49, 0.139, 67)
+  await view('diagonal', -347.85, -191.43, -345, -205.58, 0.12)
+  await view('north-club', -334.23, -274.27, -343, -279.82, 0.089, 63)
+  await view('gallery', -344.33, -323.58, -351.29, -314.65, 0.18)
+  await view('link', -337.66, -329.06, -348.6, -329.94, 0.186, 69)
+  await view('walk', -346.51, -322.97, -332.88, -333.56, 0.069, 63.3)
+  await view('corner', -342.89, -270.52, -348.74, -264.77, 0.11, 72)
+  await view('deck', -348.53, -274.93, -340, -277.44, 0.025, 64)
+  await view('bright', -334.28, -143.9, -340.4, -147.36, 0.225, 66)
+  await view('lawn', -337.96, -136.45, -346.89, -143.14, 0.044, 64.2)
+  await view('west-club', -341.81, -209.01, -335.8, -216.6, 0.033, 56)
+  await view('top', -347.01, -148.15, -346.6, -137.6, -0.181, 70, 7.176)
+  await view('street', -365.59, -289.61, -358.81, -277.97, 0.129, 66)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('lantern', -341.91, -140.77, -328.75, -147.34, 0.181, 63)
+  await view('evening', -334.82, -306.73, -337.73, -297.35, 0.118, 56)
+  await writeFile(dir + '/cats-view.json', JSON.stringify(cameras, null, 2))
+}
+
 async function cahillGate() {
   await go('cahill-entry')
   await settle(64)
@@ -2894,6 +3193,7 @@ try {
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'cahill') await cahillGallery()
+    else if (process.env.SCENES === 'catalina') await catalinaGallery()
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
