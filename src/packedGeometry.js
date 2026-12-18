@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Non-indexed, flat-shaded triangles. Compute one face normal and write it
 // three times without allocating a campus-sized floating point scratch buffer.
-function faceNormals(p) {
+function faceNormals(p, curved) {
   const out = new Int16Array(p.length)
   for (let i = 0; i < p.length; i += 9) {
     const ux = p[i + 3] - p[i],
@@ -19,6 +19,35 @@ function faceNormals(p) {
     out[i + 1] = out[i + 4] = out[i + 7] = Math.round(scale * y)
     out[i + 2] = out[i + 5] = out[i + 8] = Math.round(scale * z)
   }
+  // Only weld positions within an explicitly curved part. In particular
+  // do not share a statue's normals with the plinth or the rest of its tile.
+  for (const [start, end] of curved ?? []) {
+    const normals = new Map(),
+      refs = []
+    for (let i = 3 * start; i < 3 * end; i += 3) {
+      // 17 bits per axis, relative to the part. Close the seam of a
+      // spherical primitive without welding separate edges together.
+      const key =
+        (Math.round((p[i] - p[start * 3]) * 4096) * 131072 +
+          Math.round((p[i + 1] - p[start * 3 + 1]) * 4096)) *
+          131072 +
+        Math.round((p[i + 2] - p[start * 3 + 2]) * 4096)
+      let n = normals.get(key)
+      if (!n) normals.set(key, (n = new T.Vector3()))
+      n.x += out[i]
+      n.y += out[i + 1]
+      n.z += out[i + 2]
+      refs.push(n)
+    }
+    for (const n of normals.values()) n.normalize().multiplyScalar(32767)
+    for (let i = 0; i < refs.length; i++) {
+      const s = 3 * (start + i),
+        n = refs[i]
+      out[s] = Math.round(n.x)
+      out[s + 1] = Math.round(n.y)
+      out[s + 2] = Math.round(n.z)
+    }
+  }
   return new T.BufferAttribute(out, 3, true)
 }
 
@@ -30,7 +59,7 @@ export function packBatch(batch, lit) {
   const n = count * 3
   const p = (batch.p = batch.p.slice(0, n))
   g.setAttribute('position', new T.BufferAttribute(p, 3))
-  g.setAttribute('normal', faceNormals(p))
+  g.setAttribute('normal', faceNormals(p, batch.curved))
   // Half precision keeps highlights above white and the subtle gradients
   // in the dark storefronts that an 8-bit linear palette would lose.
   const color = new T.Float16BufferAttribute(n, 3)

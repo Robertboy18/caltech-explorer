@@ -107,3 +107,18 @@ test('a baked pool of light affects only the supplied vertices and keeps bulbs a
   expect(lamp.getX(5)).toBeCloseTo(.671)
   expect(input.uplights).toBeNull()
 })
+
+test('cast curves can share normals without softening adjacent masonry', () => {
+  const input = batch()
+  input.count = 9
+  input.p.set([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])
+  input.curved = [[0, 6]]
+  const { normal } = packBatch(input, true).attributes
+  for (const i of [0, 1, 3, 5]) {
+    expect(normal.getX(i)).toBeCloseTo(0)
+    expect(normal.getY(i)).toBeCloseTo(Math.SQRT1_2, 4)
+    expect(normal.getZ(i)).toBeCloseTo(Math.SQRT1_2, 4)
+  }
+  expect(normal.getZ(2)).toBeCloseTo(1)
+  expect(normal.getX(6)).toBeCloseTo(1)
+})
