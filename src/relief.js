@@ -21,6 +21,7 @@ import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
+import { genePool } from './genePool'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sample } from './geo'
@@ -383,7 +384,7 @@ export function basinGeometry(basins) {
   return {geometry, origin}
 }
 
-export function pools(scene, b, ground, data, courtyard) {
+export function pools(scene, b, ground, data, courtyard, nightLight) {
   const auditorium = auditoriumApron(scene, b, ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
@@ -412,7 +413,7 @@ export function pools(scene, b, ground, data, courtyard) {
             vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash;\n' +
+          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -432,12 +433,32 @@ export function pools(scene, b, ground, data, courtyard) {
             deep=vec3(.012,.088,.113);
             base=texture2D(tDiffuse,p+wave*.0015+nozzle*.003*ripple);
           }else if(plane.y < -150.){
-            float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
-            ripple=cos(45.*r-9.*seconds)*exp(-3.*r);
-            deep=vec3(.008,.085,.23)+vec3(.36)*exp(-8.*r);
-            vec2 tile=floor(plane*8.);
-            if(abs(mod(tile.x+abs(tile.y+1330.),16.)-8.)<2. && abs(plane.y+166.3)>1.6)
-              deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
+            vec2 pool=plane+vec2(80.45,166.3);
+            float nozzleX=clamp(floor(pool.x/2.3)+.5,-7.5,7.5)*2.3;
+            vec2 spray=pool-vec2(nozzleX,0.);
+            float r=length(spray);
+            ripple=cos(45.*r-9.*seconds)*exp(-2.4*r);
+            // Refract the sightline through a shallow layer of water. Step
+            // each strand on the tile grid, retaining larger shapes at a distance.
+            vec2 slope=.013*wave+spray*.15*ripple;
+            vec3 below=refract(-ray,normalize(vec3(slope.x,1.,slope.y)),.75);
+            vec2 tile=(pool-.38*below.xz/min(-.1,below.y))/.075;
+            vec2 texel=max(vec2(.001),fwidth(tile));
+            vec2 coarse=tile*.25;
+            vec2 cell=mix(floor(coarse)+.5,coarse,smoothstep(.54,3.,texel));
+            float bend=8.15*sin(.147*cell.x+.27);
+            float aa=.14+min(2.,.11*(texel.x+texel.y));
+            vec2 bands=1.-smoothstep(vec2(.72-aa),vec2(.72+aa),abs(cell.y+vec2(bend,-bend)));
+            deep=vec3(.033,.09,.159);
+            deep=mix(deep,vec3(.275,.066,.023),bands.x);
+            deep=mix(deep,vec3(.51,.469,.221),bands.y);
+            float glaze=fract(52.982*fract(dot(floor(tile),vec2(.06711,.005837))));
+            vec2 seam=abs(fract(tile)-.5);
+            vec2 fill=smoothstep(.016-texel*.49,.016+texel*.49,.5-seam);
+            deep*=mix(.63+.28*fill.x*fill.y+.16*glaze,1.,smoothstep(.16,.84,max(texel.x,texel.y)));
+            deep=(deep+vec3(.38)*exp(-9.*r))*mix(1.,.068,night);
+            ripple*=1.-.75*night;
+            base=texture2D(tDiffuse,p+tilt*.72+slope*.047);
           }
           if(plane.y>84. && plane.x>-31. && plane.x<-11.){
             ripple=cos(jet*34.-10.*seconds)*exp(-abs(jet-2.7)*2.3);
@@ -464,6 +485,7 @@ export function pools(scene, b, ground, data, courtyard) {
     water.position.set(x, y, z)
     water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? 1.12 : 2.25) : 0 }
     water.material.uniforms.seconds = flowTime
+    water.material.uniforms.night = nightLight
     water.material.uniforms.slosh = waterMotion
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
@@ -525,7 +547,8 @@ export function pools(scene, b, ground, data, courtyard) {
     const {geometry, origin} = basinGeometry(basins)
     surface(geometry, origin.x, origin.y, origin.z, false, basins)
   }
-  surface(new T.PlaneGeometry(39.7,7.4), -80.45, 3.95, -166.3, false)
+  surface(new T.PlaneGeometry(2*genePool.halfWidth, 2*genePool.halfDepth),
+    genePool.x, genePool.y, genePool.z, false)
   surface(new T.PlaneGeometry(53.6, 15.64, 24, 12), -38.9, level, 92.25, false)
   const ring = pondRing(data)
   if (ring) {

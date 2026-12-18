@@ -241,6 +241,32 @@ function crown(kind, rand, fan) {
 }
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.
+const trunkSegments = [
+  [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021, 9],
+  [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019, 9],
+  [[-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012, 7],
+  [[0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003, 5],
+]
+
+// Only the leaning pines need depth slices. Use the same bends as the mesh,
+// expanding each slice by half its horizontal travel so no gaps can open.
+export function leaningTrunk(contacts, tree) {
+  const radius = Math.max(tree.scale.x, tree.scale.z)
+  const center = new T.Vector3()
+  for (const [a, z, r, R] of trunkSegments) {
+    const start = new T.Vector3(...a).applyMatrix4(tree.matrix)
+    const end = new T.Vector3(...z).applyMatrix4(tree.matrix)
+    const travel = Math.hypot(start.x - end.x, start.z - end.z)
+    const count = Math.max(1, Math.ceil(travel / 0.21))
+    const step = (end.y - start.y) / count
+    for (let i = 0; i < count; i++) {
+      center.lerpVectors(start, end, (i + 0.5) / count)
+      const width = radius * T.MathUtils.lerp(r, R, i / count) + travel / (count * 2)
+      contacts.circle(center.x, center.z, width, center.y - step / 2, center.y + step / 2)
+    }
+  }
+}
+
 export function tree(b, kind, random, fan=false) {
   const wood = kind === 3 ? '#695b4e' : kind === 4 ? '#98806a' : '#716252'
   function stem(a, z, r, R, c = wood, n = 5) {
@@ -276,9 +302,7 @@ export function tree(b, kind, random, fan=false) {
     stem([0, 0.89, 0], [0, 0.982, 0], 0.013, 0.026, '#625339', 10)
     stem([0, 0.973, 0], [0, 1.012, 0], 0.027, 0.01, '#554528', 10)
   } else {
-    stem([0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021, wood, 9)
-    stem([0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019, wood, 9)
-    stem([-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012, wood, 7)
+    for(const [a,z,r,R,n] of trunkSegments) stem(a,z,r,R,wood,n)
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
         y = 0.29 + i * 0.033
@@ -294,7 +318,6 @@ export function tree(b, kind, random, fan=false) {
         stem(end, e, 0.009, 0.0037, wood, 4)
       }
     }
-    stem([0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003)
   }
 
   // Fruit shares the trunk and canopy transform, including wind-independent

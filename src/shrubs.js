@@ -123,11 +123,11 @@ diffuseColor.a *= 1. - .65 * smoothstep(36.,94.,vFogDepth);
     const mesh = new T.InstancedMesh(geo, material, list.length)
     mesh.name = 'Hedge foliage'
     mesh.receiveShadow = true
-    list.forEach(([x, y, z, h], i) => {
+    list.forEach(([x, y, z, h, width = 1], i) => {
       const t = x * 7 + z * 11
       obj.position.set(x, y, z)
       obj.rotation.y = t
-      obj.scale.set(1, h * (0.945 + 0.04 * Math.sin(t)), 1)
+      obj.scale.set(width, h * (0.945 + 0.04 * Math.sin(t)), width)
       obj.updateMatrix()
       mesh.setMatrixAt(i, obj.matrix)
       const green = 0.96 + 0.13 * Math.cos(t * 2)

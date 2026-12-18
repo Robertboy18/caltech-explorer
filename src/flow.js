@@ -18,17 +18,17 @@ export function jets(scene, x, y, z) {
         timing.push((i / count + seed) % 1, 1 / duration, rise)
       }
     },
-    build(radius) {
+    build(radius, size = .052, opacity = .78) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(starts, 3))
       g.setAttribute('path', new T.Float32BufferAttribute(paths, 3))
       g.setAttribute('flight', new T.Float32BufferAttribute(timing, 3))
       g.boundingSphere = new T.Sphere(new T.Vector3(), radius)
       const mat = new T.PointsMaterial({
-        size: 0.052,
+        size,
         color: 0xd9f5ff,
         transparent: true,
-        opacity: 0.78,
+        opacity,
         depthWrite: false,
       })
       mat.onBeforeCompile = (s) => {

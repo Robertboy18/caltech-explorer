@@ -1,4 +1,3 @@
-import { jets } from './flow'
 import * as T from 'three'
 import { arch } from './labCourt'
 
@@ -11,9 +10,7 @@ export function instituteBeds(data){
   }
 }
 
-export function fountain(scene,b){
- const x=-80.45,y=3.95,z=-166.3
- const water=jets(scene,x,y,z)
+export function instituteSigns(scene){
  const canvas=document.createElement('canvas')
  canvas.width=2048;canvas.height=128
  const ctx=canvas.getContext('2d')
@@ -28,37 +25,6 @@ export function fountain(scene,b){
  westLetters.rotation.y=-Math.PI/2
  westLetters.position.set(-157.36,18.66,-166.08)
  scene.add(westLetters)
- for(const s of [-1,1]){
-   b.box(x,y-.48,z+s*3.82,40.2,1.22,.42,'#ede3ce')
-   b.box(x+s*19.92,y-.48,z,.42,1.22,7.3,'#ede3ce')
-   for(let i=0;i<6;i++){
-     const a=x-16+i*6.4,c=z+s*6.8
-     // Keep the back edge continuous, recess the front around lights and seats.
-     const trim=(l,r,inset)=>{
-       const depth=1.48-inset
-       b.box(a+(l+r)/2,y-.27,c+s*(1.48-depth/2),r-l,1.75,depth,'#365328')
-     }
-     trim(-2.95,-.26,.015)
-     trim(-.26,.26,.31)
-     if(i%2===0){
-       trim(.26,.92,.015)
-       trim(.92,2.95,.52)
-     }else trim(.26,2.95,.015)
-     b.cyl(a,y+.22,c,.12,1.55,'#b6a485')
-     b.cyl(a,y+1.04,c,.16,.22,'#fff6c7')
-     if(i%2===0){
-       b.box(a+2,y+.26,c,1.85,.14,.54,'#95603e')
-       b.bench?.(a+2,c,y+.33,1.85,.54,s>0?Math.PI:0)
-       b.box(a+2,y+.57,c+s*.26,1.85,.56,.1,'#95603e')
-       for(const d of [-.72,.72])b.box(a+2+d,y-.19,c,.09,.85,.42,'#353536')
-     }
-   }
-   for(let i=0;i<16;i++){
-     const a=x-17.25+i*2.3
-     water.stream(a-x,.025,s*3.15,0,0,-s*3.15,.825,118)
-   }
- }
- water.build(21)
 }
 
 // Matching east and west elevations. The footprint fixes the span and passage axis.

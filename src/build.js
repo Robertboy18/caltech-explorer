@@ -43,7 +43,8 @@ import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
-import { instituteEnd, lawnFront, fountain } from './institute'
+import { instituteEnd, lawnFront, instituteSigns } from './institute'
+import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
@@ -71,7 +72,7 @@ import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark } from './grove'
+import { tree, bark, leaningTrunk } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
@@ -951,8 +952,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
       trees.push([x, z, 3, 7.35 + .44 * Math.sin(i * 7.8 + side)])
       disk(x, z, 2.6, '#27342135')
     }
-  for (const side of [-1,1])
-    for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
+  trees.push(...poolTrees)
+  for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
   for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
     trees.push([x, z, 3, 7.7])
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
@@ -1021,16 +1022,18 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     const canopy = tree(b, fan ? 1 : k, rnd, fan)
     let mesh = b.mesh(),
       groups = {}
-    for (let [x, z, type, h] of trees)
+    for (let [x, z, type, h, lean, pitch] of trees)
       if ((type===1 && palmCourt(x,z) ? 6 : type) === k)
         (groups[Math.floor(x / 160) + ',' + Math.floor(z / 160)] ??= []).push([
           x,
           z,
           h,
+          lean,
+          pitch,
         ])
     for (let list of Object.values(groups)) {
       let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
-      list.forEach(([x, z, h], i) => {
+      list.forEach(([x, z, h, lean = 0, pitch = 0], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
         const court = k === 3 && x > 130 && x < 193 && z > -15 && z < 20 &&
           browneTrees.some(([u,v])=>x===u && z===v)
@@ -1040,10 +1043,11 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
         obj.position.set(x, ground(x, z) - 0.12, z)
         const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 : terrace ? .78 : 0.88 + rnd() * 0.45)
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
-        steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
-        obj.rotation.set(0, rnd() * tau, 0)
+        obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
+        if (lean || pitch) leaningTrunk(steps.contacts, obj)
+        else steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
           0.82 + rnd() * 0.35,
@@ -1136,7 +1140,8 @@ export function build(scene, data, terrain, points, wet) {
   oliveEntries(decor,ground)
   wells(decor,ground)
   heartCourt(decor,ground)
-  fountain(scene,decor)
+  instituteSigns(scene)
+  promenade(scene,decor,ground)
   const courtyard = courtFountain(scene,decor,ground)
   for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
@@ -1144,7 +1149,7 @@ export function build(scene, data, terrain, points, wet) {
   borders(decor, ground, data)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
-  pools(scene, decor, ground, data, courtyard)
+  pools(scene, decor, ground, data, courtyard, nightLight)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
   roadFronts(decor,ground)

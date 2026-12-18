@@ -88,3 +88,10 @@ The interior faces east. Convert room coordinates to campus coordinates with X =
 Enter at `#browne-door` or `#browne-porch` with E, or start at `#inside-052`. The building card uses the same entrance. Sit with E at a free chair and step away to stand. Walk back through either pair of doors. Leaving with Escape returns to the entrance used. The terrace and north windows look onto the campus at the current time of day.
 
 With `ROOM_TRIALS=browne TIMING_ONLY=1 node scripts/realism.mjs dining` the isolated browser build counts room constructions, turns past the windows by day and at night, makes ten return visits, crosses the plaza to Red Door and back, then jumps to Bechtel. Both dining rooms should build once while nearby. The check follows each geometry owned by Browne until its single disposal on leaving the district.
+
+## Beckman Institute and the Gene Pool
+
+Reviewed December 18, 2026. Use `#institute-pool` for the long view and `#gene-pool-bench` to sit on the south walk. Run the camera script with `SCENES=institute VISUAL_ONLY=1`. Add `AUDIT=1` to check campus paths, including 97 and 375–377.
+
+- [Caltech's campus photographs](https://thisis.caltech.edu/community) and the [1989 project description](https://calteches.library.caltech.edu/3608/1/Beckman.pdf#page=13) identify the double helix. [Views published July 3, 2026](https://walkthroughthecity.com/2026/07/03/a-classic-for-all-ages/) show the stepped color bands, glassy surface, lamp spacing and limestone edge. The stepped pattern, 7.5 cm tile pitch, 38 cm optical depth and 16 opposing pairs of jets are estimates. The water outline follows the local map, straightened along its long axis.
+- The supplied walk at 4:24–5:48 shows a broad level path, leaning pines, benches set into two hedge heights and a band of reddish paving. LA B23 canopy heights guided the trees. Individual trunk angles, timber sections, lamp heights and seat positions are estimates. Test both directions on both sides, including the standing space between each bench and the water.

@@ -352,6 +352,15 @@ test.describe('campus interaction regressions', () => {
     await expect(at('#interact')).toHaveText('Stand up')
     await key('e')
     await expect(at('#interact')).toHaveText('Sit on bench')
+    await page.goto('/#institute-pool')
+    await expect(at('#interact')).toBeHidden()
+    await page.goto('/#gene-pool-bench')
+    await expect(at('#interact')).toBeVisible()
+    await expect(at('#interact')).toHaveText('Sit on bench')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Sit on bench')
 
     await key('i')
     for (const query of ['red door', 'cafe', 'café', '051']) {

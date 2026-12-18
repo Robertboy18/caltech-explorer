@@ -288,6 +288,51 @@ async function gradeGallery() {
     await shot(name)
   }
 }
+async function instituteGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none !important}' })
+  for (const [name, ...pose] of [
+    ['promenade', -65.885, -171.455, -1.423, 0.073, 1.64],
+    ['benches', -80.912, -171.43, -1.714, 0.044, 1.64],
+    ['pool', -59.27, -166.37, -Math.PI / 2, 0.075, 1.69],
+    ['tile', -72.54, -161.352, -0.38, -0.42, 1.535],
+    ['reverse', -99.39, -161.332, 1.361, 0.046, 1.616],
+    ['entry', -93.458, -171.53, -1.166, 0.325, 1.68],
+    ['vine', -99.46, -170.813, -1.409, 0.561, 1.596],
+    ['arcade', -102.22, -166.34, -Math.PI / 2, 0.121, 1.681],
+    ['court', -119.1, -166.152, -Math.PI / 2, 0.087, 1.641],
+    ['cube', -125.311, -168.218, -1.617, 0.01, 1.67],
+    ['steps', -130.991, -160.978, Math.PI, 0.284, 1.699],
+    ['walk', -134.98, -161.715, 0.215, 0.067, 1.681],
+    ['top', -131, -165.61, 0, -1.44, 46],
+    ['lawn', -194.83, -166.213, Math.PI / 2, 0.151, 1.642],
+    ['bloom', -164.549, -169.414, 1.814, 0.457, 1.637],
+    ['roof', -194.5, -190.213, 1.951, -0.426, 35],
+  ]) {
+    await outdoor(...pose)
+    await shot('bi-' + name)
+  }
+  const seat = await page.evaluate(() =>
+    qa.ground.benches.some((b) => Math.abs(b.x + 81.678) < 0.01),
+  )
+  if (seat) {
+    await go('gene-pool-bench')
+    await page.keyboard.press('e')
+    await settle()
+    if (!(await page.evaluate(() => !!qa.p.seat))) throw Error('Could not sit in the hedge recess')
+    await shot('bi-seated')
+    await page.keyboard.press('e')
+    await settle()
+    // Interacting with a seat leaves photo mode. Hide the flying avatar again.
+    await page.evaluate(() => qa.photoMode(true))
+  }
+  await page.evaluate((t) => qa.fixed(t), night)
+  await outdoor(-75.917, -171.242, -1.391, 0.113, 1.67)
+  await shot('bi-night')
+  await outdoor(-121.91, -165.48, -1.591, 0.099, 1.62)
+  await shot('bi-nightcourt')
+}
+
 async function browneGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud {display:none !important}' })
@@ -972,6 +1017,7 @@ try {
     }, day)
     if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
+    else if (process.env.SCENES === 'institute') await instituteGallery()
     else if (process.env.SCENES === 'browne') await browneGallery()
     else await capture()
   }
