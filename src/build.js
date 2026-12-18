@@ -72,6 +72,7 @@ import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark } from './grove'
+import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
@@ -1078,6 +1079,7 @@ export function build(scene, data, terrain, points, wet) {
     steps = stepIndex()
   const contacts = createContacts(), benches = []
   steps.contacts = contacts
+  steps.shrubs = []
   steps.bench = (x,z,y,w,d,yaw) => {
     const seat = {x,z,y,w,d,yaw}
     benches.push(seat)
@@ -1161,6 +1163,8 @@ export function build(scene, data, terrain, points, wet) {
     }
   }
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
+  shrubbery(scene, steps.shrubs)
+  steps.shrubs.length = 0
   tileMesh(scene, decor.mesh(true), 135, decor.posts, postLOD)
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches})
 }

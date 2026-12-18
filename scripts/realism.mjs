@@ -561,6 +561,43 @@ async function windowTrials(report) {
   }
 }
 
+// Toggle only the overlapping foliage sprays, keeping the same walk and
+// opaque hedge body. Use two passes in each direction to limit order bias.
+async function leafTrials(report) {
+  report.foliage = []
+  await page.evaluate(() => {
+    qa.leafMasks = qa.scene.children
+      .filter((m) => m.name === 'Hedge foliage')
+      .map((m) => [m, m.layers.mask])
+  })
+  try {
+    for (const enabled of [false, true, true, false]) {
+      const instances = await page.evaluate((on) => {
+        let count = 0
+        for (const [m, mask] of qa.leafMasks) {
+          m.layers.mask = on ? mask : 0
+          count += m.instanceMatrix.count
+        }
+        return count
+      }, enabled)
+      if (!instances) throw Error('No hedge instances to compare')
+      await outdoor(150.18, -17.11, 1.16, 0.004, 1.68)
+      await settle(28)
+      const north = await sample('ArrowRight', 68)
+      await outdoor(143.35, 21.1, 1.346, 0.097, 1.71)
+      await settle()
+      if (report.foliage.length < 2) await shot(enabled ? 'leaf' : 'base')
+      const west = await sample('ArrowLeft', 73)
+      report.foliage.push({ enabled, instances, north, west })
+    }
+  } finally {
+    await page.evaluate(() => {
+      for (const [m, mask] of qa.leafMasks) m.layers.mask = mask
+      delete qa.leafMasks
+    })
+  }
+}
+
 async function trials(report) {
   const results = {}
   for (const variant of [
@@ -814,7 +851,9 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.ROOM_TRIALS) {
+  if (process.env.LEAF_TRIALS === '1') {
+    await leafTrials(report)
+  } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {
     await windowTrials(report)
