@@ -138,6 +138,7 @@ finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.
 finishes.set('#92babc',8)
 finishes.set('#f8f7f2',9)
+finishes.set('#f9f3da',10)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
@@ -192,7 +193,9 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>8.5){
+ if(pane>9.5){
+   outgoingLight=vec3(1.44,1.34,1.06);
+ }else if(pane>8.5){
    outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5))*detail;
  }else if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,worldN);
@@ -237,7 +240,8 @@ export function glazing(shader) {
    // Apply room light after the tint, which replaces the diffuse shading.
    if(pane>4.5) outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
-   if(pane>7.5) diffuseColor.a=mix(.26-.14*lamps+.52*fresnel*fresnel,1.,smoothstep(40.,72.,dist));
+   if(pane>7.5) diffuseColor.a=gl_FrontFacing
+     ? mix(.26-.14*lamps+.52*fresnel*fresnel,1.,smoothstep(40.,72.,dist)) : 0.;
    if(glow<-.5){
      vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));
      float roomSeed=fract(sin(dot(cell,vec3(17.19,73.21,41.37)))*43758.545);

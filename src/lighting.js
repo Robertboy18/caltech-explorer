@@ -2,6 +2,7 @@ import * as T from 'three'
 
 // The batch builder identifies materials by their authored swatches.
 const bulbs = new Set([
+  '#f9f3da',
   '#f7efd9',
   '#fff3d4',
   '#fff8cf',

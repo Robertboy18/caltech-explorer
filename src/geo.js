@@ -114,7 +114,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(
         b.code === '051' &&
         x > 133.59 &&
-        x < 144.7 &&
+        (x < 144.7 || (z > 62.04 && z < 65.6)) &&
         z > 52.95 &&
         y < b.base + 3.5
       ) &&

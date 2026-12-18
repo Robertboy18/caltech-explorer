@@ -10,6 +10,7 @@ import { directory } from '../src/directory'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex, roofAt } from '../src/geo'
 import { hameetman } from '../src/hameetman'
+import { terraceOutdoor, terraceTables } from '../src/terrace'
 import { catsFacade } from '../src/housing'
 import { instituteEnd } from '../src/institute'
 import { canRide, ride, supportedHeight } from '../src/motion'
@@ -60,6 +61,34 @@ test('the Red Door stairs remain rideable without letting wheels cross the handr
   expect(p.x).toBeLessThan(120)
   expect(ground(p.x,p.z)).toBeCloseTo(b.base+4.224)
   expect(blocked(130.2,25.1,false)).toBeTruthy()
+})
+
+test('ride the shaded Hameetman passage and stop at the real patio furniture', () => {
+  const b = structuredClone(data.buildings.find(b => b.code==='051'))
+  placeBuilding(b,grid.elevation)
+  const steps = stepIndex(), contacts = createContacts()
+  const mesh = {steps,contacts,tread:steps.add,box(){},quad(){},cyl(){}}
+  hameetman(mesh,b)
+  const ground = walkingSurface(survey,grid.elevation,steps)
+  ground.contacts = contacts
+  terraceOutdoor(mesh,ground)
+  const at = buildingIndex([b]), wet = waterEdges(data)
+  const blocked = (x,z,wheel) => obstruction(at,wet,ground,x,z,undefined,!wheel,wheel)
+  for (const [x,z] of terraceTables) expect(blocked(x,z,false)).toBeTruthy()
+  const [cx,cz] = terraceTables[0]
+  const floor=ground(cx,cz)
+  expect(contacts.hits(cx,cz,.09,floor+1.1,floor+1.6)).toBe(true)
+  expect(contacts.hits(cx+1.56,cz,.09,floor+2.25,floor+2.38)).toBe(true)
+  expect(contacts.hits(cx+1.56,cz,.09,floor+1.1,floor+2.1)).toBe(false)
+  for (const [x,z,yaw] of [[143.33,69.56,0],[143.33,51.4,Math.PI]]) {
+    const p={x,z,yaw}
+    ride(p,0,18.16,ground,blocked)
+    expect(p.z).toBeCloseTo(yaw ? 69.56 : 51.4,3)
+  }
+  expect(blocked(147,63.38,false)).toBeFalsy()
+  expect(blocked(147,61.91,false)).toBeTruthy()
+  expect(blocked(147,66,false)).toBeTruthy()
+  expect(blocked(135.46,51.34,false)).toBeFalsy()
 })
 
 test('Catalina galleries block posts and stair undersides at their actual height', () => {

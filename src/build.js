@@ -62,6 +62,7 @@ import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
 import { catsFacade } from './housing'
 import { hameetman } from './hameetman'
+import { patioTrees, terraceTables } from './terrace'
 import { bikes, studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
@@ -984,6 +985,20 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
   trees.push(...campusTrees,...spaldingTrees,...labTrees,...ardenTrees)
+  // Trees set in the terrace pavement, visible along the window wall
+  // in the 2024 guide and the northbound walk through Hameetman.
+  for(const tree of patioTrees){
+    const [x,z]=tree
+    trees.push(tree)
+    disk(x,z,1.22,'#45362765')
+  }
+  for(const [x,z] of terraceTables){
+    const ao=ctx.createRadialGradient(x,z,.29,x,z,1.58)
+    ao.addColorStop(0,'#38271964')
+    ao.addColorStop(.57,'#38271931')
+    ao.addColorStop(1,'#38271900')
+    disk(x,z,1.59,ao)
+  }
   gardenBeds(scene, data, ground, ctx, paved)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -1013,8 +1028,12 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     for (let list of Object.values(groups)) {
       let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
       list.forEach(([x, z, h], i) => {
+        // Extra courtyard specimens shouldn't reshuffle every later species.
+        const terrace = k === 3 && x > 135 && x < 148 && z > 24 && z < 51 &&
+          patioTrees.some(([u,v])=>x===u && z===v)
+        const keep=seed
         obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
+        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : terrace ? .78 : 0.88 + rnd() * 0.45)
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
@@ -1027,6 +1046,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           0.86 + rnd() * 0.26,
         )
         inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
+        if(terrace)seed=keep
       })
       inst.castShadow = inst.receiveShadow = true
       scene.add(clipped(inst, 515, 314))

@@ -1,3 +1,4 @@
+import { terraceOutdoor } from './terrace'
 import { windowGlow } from './lighting'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
@@ -243,7 +244,7 @@ function auditorium(b, y) {
 }
 function patio(b, x, y, z, color) {
   b.contacts?.circle(x,z,1.28,y-.1,y+1)
-  const chair = x > 130 && x < 152 ? '#b88450' : steel
+  const chair = steel
   b.cyl(x, y + 0.79, z, 0.78, 0.08, '#9c7e5a')
   b.cyl(x, y + 1.48, z, 0.05, 3, steel)
   b.shape(new T.ConeGeometry(1.93, 0.72, 8), x, y + 2.93, z, 1, 1, 1, color)
@@ -463,15 +464,15 @@ export function details(scene, b, ground, data, deck) {
   }
   sign(
     138.95,
-    68.03,
-    4.62,
-    10.9,
+    67.872,
+    4.586,
+    11.7,
     'H A M E E T M A N    C E N T E R',
     0,
-    '#edece6',
-    '#33322c',
-    0.57,
-  )
+    null,
+    '#363638',
+    0.51,
+  ).material.alphaTest=.25
   sign(165.1,-7.34,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
   sign(165.1,-7.34,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
@@ -516,21 +517,8 @@ export function details(scene, b, ground, data, deck) {
   for (let [x, z] of [
     [150,-283],[156,-283],[165,-283],
     [150,-290],[156,-290],[165,-290],
-    [136.7, 31],
-    [142, 33.2],
-    [138.2, 36.6],
-    [143, 39.5],
-    [142.2, 46.6],
-    [147, 45.45],
-
-  ])
-    patio(
-      b,
-      x,
-      ground(x, z),
-      z,
-      z > 0 ? '#ef3929' : umbrellaOrange,
-    )
+  ]) patio(b,x,ground(x,z),z,umbrellaOrange)
+  terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)
     if (!umbrella) continue
