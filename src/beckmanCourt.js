@@ -179,13 +179,28 @@ export function courtFace(b,o,i,len,plane,box,pos,ground){
     b.steps.solids?.box(x,z,.72,width,0,o.base-1.14,o.base+5.54)
     box(u,2.2,width,6.68,-.36,.72,plaster)
   }
+  const start=b.count
   for(const u of [-5.4,0,5.4])arch(b,pos,mid+u,3.04,2.25,o.base+5.54,.72)
-  for(const u of [-2.7,2.7]){
+  for(const u of [-8.1,-2.7,2.7,8.1]){
     pier(mid+u,.9)
     box(mid+u,3,1.04,.15,-.36,.86,stone)
   }
-  const edge=mid-7.65+.36
-  for(const u of [edge/2-.36,len-edge/2+.36])pier(u,edge)
+  // Fixtures on the rear piers are visible all the way across the
+  // Gene Pool. Keep their bowls and light on the gallery side.
+  for (const k of [-1.5,-.5,.5,1.5]) {
+    const u=mid+k*5.4
+    for(let j=0;j<4;j++)
+      box(u,2.608+j*.064,.251+j*.078,.069,-.764-j*.023,.135+j*.065,'#9e7549')
+    box(u,2.875,.531,.082,-.817,.349,'#ffedc3')
+  }
+  const [,floor,center]=pos(mid,0,0)
+  b.uplight?.(start, (x,y,z)=>{
+    const h=y-floor-2.893
+    const u=Math.abs(z-center)
+    const r=Math.abs(u-5.4*(Math.floor(u/5.4)+.5))
+    const beam=Math.max(0,1-r/(.71+Math.max(0,h)*.83))
+    return .213+beam*(h>0?1.044:.56)*Math.exp(-.565*Math.abs(h))
+  })
   for(const v of [5.82,12.95,13.22])box(mid,v,len,.17,.18,.58,stone)
   for(const u of [-6,-3.8,-1.47,0,1.47,3.8,6]){
     for(const v of [7.36,11.33])pane(u,v,1.23,2.39)

@@ -41,12 +41,19 @@ export function packBatch(batch, lit) {
   if (lit) {
     g.userData.trim = trim
     const lamp = new T.Float16BufferAttribute(count, 1)
+    // Fill the final buffer directly. Authored bulbs and window values
+    // take precedence even when they are surrounded by lit masonry.
+    for (const [start, end, intensity] of batch.uplights ?? [])
+      for (let i = start; i < end; i++) {
+        const j = i * 3
+        lamp.setX(i, intensity(p[j], p[j + 1], p[j + 2]))
+      }
     for (const [i, length, glow] of lamps)
       lamp.array.fill(T.DataUtils.toHalfFloat(glow), i, i + length)
     g.setAttribute('lamp', lamp)
     g.setAttribute('glazing', new T.BufferAttribute(panes.slice(0, count), 1))
   }
-  batch.c = batch.panes = batch.lamps = null
+  batch.c = batch.panes = batch.lamps = batch.uplights = null
   return g
 }
 

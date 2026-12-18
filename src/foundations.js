@@ -1,3 +1,4 @@
+import { institutePeak } from './instituteRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
 import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
@@ -175,6 +176,7 @@ export function placeBuilding(o, ground) {
         ? 40
         : o.h + 2)
   if (o.code === '052') o.top = portal
+  if (o.code === '074') o.top = institutePeak
   if (o.code === '001') o.top = o.base + 12.4
   if (['066', '123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
   return [x, z]

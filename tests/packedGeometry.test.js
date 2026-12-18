@@ -97,3 +97,13 @@ test('a street light crossing a tile seam stays upright at all distances', async
   update(eye.set(0, 0, 20), true)
   expect(tile.drawRange.count).toBe(291)
 })
+
+test('a baked pool of light affects only the supplied vertices and keeps bulbs and windows intact',()=>{
+  const input=batch()
+  input.uplights=[[2,6,(x,y,z)=>.671+Math.abs(x+y+z)]]
+  const {lamp}=packBatch(input,true).attributes
+  expect(lamp.getX(2)).toBeCloseTo(2.4)
+  expect(lamp.getX(4)).toBeCloseTo(-.024)
+  expect(lamp.getX(5)).toBeCloseTo(.671)
+  expect(input.uplights).toBeNull()
+})

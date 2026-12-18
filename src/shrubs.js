@@ -4,13 +4,15 @@ import { clipped } from './distance'
 
 // A single cutout of live shoots. Keep the dense, darker leaves near the
 // center so the upper rim of a hedge catches light one leaf at a time.
-function foliage() {
+function foliage(flowering) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const g = canvas.getContext('2d')
   let seed = 6710
   const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-  const colors = ['#a0b558', '#748c3e', '#43652f', '#637f37', '#879643', '#627538', '#4d732e']
+  const colors = flowering
+    ? ['#dc2c5a', '#b41835', '#f13d5b', '#8c1031', '#46612e', '#314f2a', '#c02144', '#db1f46']
+    : ['#a0b558', '#748c3e', '#43652f', '#637f37', '#879643', '#627538', '#4d732e']
   for (let i = 0; i < 44; i++) {
     const base = 68 + 120 * rand(),
       dx = (rand() - 0.5) * 184,
@@ -90,12 +92,12 @@ export function shrubGeometry() {
   return g
 }
 
-export function shrubbery(scene, shrubs) {
+export function shrubbery(scene, shrubs, flowering = false) {
   if (!shrubs.length) return
   const geo = shrubGeometry()
   const material = new T.MeshLambertMaterial({
     side: T.DoubleSide,
-    map: foliage(),
+    map: foliage(flowering),
     vertexColors: true,
     alphaTest: 0.32,
   })
@@ -121,17 +123,17 @@ diffuseColor.a *= 1. - .65 * smoothstep(36.,94.,vFogDepth);
     col = new T.Color()
   for (const list of tiles.values()) {
     const mesh = new T.InstancedMesh(geo, material, list.length)
-    mesh.name = 'Hedge foliage'
+    mesh.name = flowering ? 'Bougainvillea' : 'Hedge foliage'
     mesh.receiveShadow = true
-    list.forEach(([x, y, z, h, width = 1], i) => {
+    list.forEach(([x, y, z, h, width = 1, droop = 0], i) => {
       const t = x * 7 + z * 11
       obj.position.set(x, y, z)
-      obj.rotation.y = t
+      obj.rotation.set(droop, t, 0, 'YXZ')
       obj.scale.set(width, h * (0.945 + 0.04 * Math.sin(t)), width)
       obj.updateMatrix()
       mesh.setMatrixAt(i, obj.matrix)
       const green = 0.96 + 0.13 * Math.cos(t * 2)
-      mesh.setColorAt(i, col.setRGB(green, green, 1.04))
+      mesh.setColorAt(i, col.setRGB(green, green, 1.04).multiplyScalar(droop ? 1.586 : 1))
     })
     scene.add(clipped(mesh, 96, 54))
   }

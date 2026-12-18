@@ -1,3 +1,4 @@
+import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing } from './noyesNorth'
@@ -44,6 +45,7 @@ export function bounds(p) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z) {
   if (b.code === '052') return browneHeight(x, z)
+  if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
   if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
   if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
@@ -67,6 +69,7 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if (b.code === '074' && inEave(b,x,z,y)) return true
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
     // Browne's projecting porch spans the north indentation in the ground outline.

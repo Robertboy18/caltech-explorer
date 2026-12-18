@@ -43,6 +43,7 @@ import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
 import { southFront, southLawn } from './southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
+import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
@@ -234,6 +235,11 @@ class Batch {
     for (const p of [a, b, c, a, c, d])
       this.vertex(...p, t, p === a || p === b ? m : 1)
   }
+  // Bake falloff on a small range of masonry vertices. Reuse the dusk
+  // uniform and preserve any bulbs already authored in that range.
+  uplight(start, intensity) {
+    ;(this.uplights ??= []).push([start, this.count, intensity])
+  }
   mesh(lit = false) {
     const g = packBatch(this, lit)
     const m = new T.Mesh(g, lit ? architecture : mat)
@@ -346,7 +352,7 @@ function structure(b, o, ground, glass, scene) {
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
   const roof = o.cat
     ? '#d2cfc0'
-    : o.code === '052' ? '#b7b2a7' : profile?.roof ||
+    : o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
         : pick(['#aeabb0', '#b5ad98', '#7e7365']))
@@ -374,7 +380,8 @@ function structure(b, o, ground, glass, scene) {
         b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
   }
   // The tiled north slope meets the flat roof behind the glazing.
-  const roofEdge = o.code==='024' ? lindeRoof(p)
+  const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
@@ -1087,6 +1094,7 @@ export function build(scene, data, terrain, points, wet) {
   const contacts = createContacts(), benches = []
   steps.contacts = contacts
   steps.shrubs = []
+  steps.blooms = []
   steps.bench = (x,z,y,w,d,yaw) => {
     const seat = {x,z,y,w,d,yaw}
     benches.push(seat)
@@ -1175,6 +1183,8 @@ export function build(scene, data, terrain, points, wet) {
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
   shrubbery(scene, steps.shrubs)
   steps.shrubs.length = 0
+  shrubbery(scene, steps.blooms, true)
+  steps.blooms.length = 0
   tileMesh(scene, decor.mesh(true), 135, decor.posts, postLOD)
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches})
 }

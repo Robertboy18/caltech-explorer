@@ -148,7 +148,7 @@ test('inner arcade piers and stair returns block at ground and landing height', 
   for (const bike of [false,true]) {
     const blocked = (x,z,y) => !!obstruction(at,wet,ground,x,z,y,bike)
     for (const x of [-144.62,-117.38]) {
-      for (const z of [-163.4,-168.8]) expect(blocked(x,z)).toBe(true)
+      for (const z of [-158.02,-163.4,-168.8,-174.22]) expect(blocked(x,z)).toBe(true)
       for (const z of [-166.1,-160.7,-171.5]) expect(blocked(x,z)).toBe(false)
     }
     for (const z of [-177.81,-154.4]) {
