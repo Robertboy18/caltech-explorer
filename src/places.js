@@ -22,7 +22,7 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction, data, visit, scene, cull) {
+export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   const list = catalog(data.buildings, data.visits)
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene,hub.base,()=>interior(hub))
@@ -36,7 +36,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     ['032', roomCache(tower.bounds, () => interior(tower))],
     ['052', roomCache(dining.bounds, () => interior(dining))],
   ])
-  if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior(ramo)))
+  if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior({...ramo,stars})))
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
   function open(item, door) {
@@ -136,6 +136,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
     inside = false
     document.body.classList.remove('indoors')
     if (room) {
+      room.projection?.stop()
       if (room.cafe) cafe.release()
       else if (!cached) room.dispose()
       cached = undefined
@@ -206,12 +207,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
         const label = room.cafe?.label(now) ?? room.title
         const type = $('#roomType')
         if (type.textContent !== label) type.textContent = label
-        const option = room.seating.action(here, now)
+        const option = room.seating.action(here, now) ?? room.projection?.action(here)
         if (option) return show(option[0], () => {
           option[1]()
-          if (room.seating.seat) {
-            p.yaw = room.seating.seat.yaw
-            p.pitch = room.seating.seat.pitch ?? -.17
+          const seat = room.seating.seat
+          const view = room.projection?.aim(seat || {...here, y:room.eyeHeight(here.x,here.z)}) ?? seat
+          if (view) {
+            p.yaw = view.yaw
+            p.pitch = view.pitch ?? -.17
           }
           show()
         })
@@ -301,6 +304,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
         const key = [
           ready,
           renderer.domElement.dataset.quality, room.light && daylight, room.light && minute,
+          room.projection?.update(minute, room.seating.seat, aspect, here),
           eye.x, eye.y, eye.z,
           p.pitch,
           p.yaw,

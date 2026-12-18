@@ -603,6 +603,21 @@ test('take a numbered Ramo seat and keep Baxter available at the same campus num
   await expect(button).toHaveText('Enter Ramo Auditorium')
   await button.click()
   await expect(room).toHaveText('Ramo Auditorium')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toHaveText('Show tonight’s sky', { timeout: 15000 })
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('End projection')
+  await shot('ramo-sky')
+  await button.click()
+  await expect(button).toHaveText('Show tonight’s sky')
+  await key('Escape')
+  await expect(button).toHaveText('Enter Ramo Auditorium')
+  await button.click()
+  await expect(room).toHaveText('Ramo Auditorium')
   await page.keyboard.down('s')
   try {
     await expect(at('body')).not.toHaveClass(/room-view/, { timeout: 12000 })

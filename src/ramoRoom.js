@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { roomKit, painted } from './roomKit'
+import { projection } from './houseSky'
 import { housePlan } from './ramoHouse'
 
 // The room is enclosed. Paint light pools, foot shadows and the scalloped
@@ -262,7 +263,7 @@ function portals(kit, p) {
 
 function stage(surface, kit, p) {
   const { patch } = surface
-  const { box, drum, oval } = kit
+  const { box } = kit
   const top = 0.102,
     pro = -8.95,
     width = 4.877,
@@ -344,6 +345,12 @@ function stage(surface, kit, p) {
     }
   chair.box(0, 0.569, 0, 0.467, 0.076, 0.423, 0x292439)
   chair.box(0, 0.791, -0.218, 0.445, 0.424, 0.057, 0x332e43, 'matte', 0, -0.16)
+}
+
+function lamp(kit) {
+  const { drum, oval } = kit
+  const stand = new T.Group()
+  kit.assembly.add(stand)
   // A single ghost light, as seen in Caltech's view from the back aisle.
   const x = 0.69,
     z = -3.91
@@ -364,9 +371,12 @@ function stage(surface, kit, p) {
   halo.material.transparent = true
   halo.material.depthWrite = false
   halo.material.blending = T.AdditiveBlending
+  stand.add(halo)
+  kit.finish(stand)
+  return stand
 }
 
-export function ramoRoom() {
+export function ramoRoom(stars) {
   const kit = roomKit(7701),
     plan = housePlan(),
     surface = panels()
@@ -390,5 +400,14 @@ export function ramoRoom() {
   mesh.name = 'Ramo · rake and stage'
   assembly.add(mesh)
   kit.finish()
-  return { ...plan, cam, scene, title: 'Ramo Auditorium', dispose: kit.dispose }
+  const light = lamp(kit)
+  const projector = stars && projection(kit, stars, light, mesh.material, plan.lip, cam)
+  return {
+    ...plan,
+    cam,
+    scene,
+    projection: projector,
+    title: 'Ramo Auditorium',
+    dispose: kit.dispose,
+  }
 }

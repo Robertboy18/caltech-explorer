@@ -714,6 +714,46 @@ async function auditoriumGallery() {
   await view('positions', 4.06, 2.51, 0.986, -0.432, 0.85, 84)
   await view('west', -4.04, 3.67, 6.16, 0.19, -0.134, 62)
   await view('armrests', 4.06, 2.09, -0.642, -1.14, -0.512, 58)
+  if (process.env.SCREEN === '1') {
+    await view('dark', 0, 1.66, -2.79, 0, 0.098, 55)
+    await page.keyboard.press('e')
+    await settle()
+    if (
+      !(await page.evaluate(() => qa.rooms.current.scene.getObjectByName('Southern sky')?.visible))
+    )
+      throw Error('Projection did not start')
+    await shot('auditorium-winter')
+    await page.setViewportSize({width:390,height:844})
+    await shot('auditorium-apron-mobile')
+    await page.setViewportSize(viewport)
+    await page.evaluate(() => qa.fixed('2026-07-01T11:30:00-07:00'))
+    await shot('auditorium-summer')
+    await view('lectern', -3.6, 1.66, -2.88, 0.297, 0.045, 52)
+    await view('lecture', -4.05, 4.516, 10.35, 0.226, -0.154, 52)
+    await view('evening', 0, 2.68, 1.933, 0, -0.084, 58)
+    await page.evaluate((time) => qa.fixed(time), day)
+    async function sit(id, mobile = false) {
+      await page.setViewportSize(mobile ? { width: 390, height: 844 } : viewport)
+      await page.evaluate((id) => {
+        const c = qa.rooms.current.chairs.find((v) => v.id === id)
+        Object.assign(qa.rooms.point, { x: c.x, z: c.z - 0.417 })
+        delete qa.rooms.point.y
+      }, id)
+      await settle()
+      await page.keyboard.press('e')
+      await settle()
+      const seat = await page.evaluate(() => qa.rooms.current.seating.seat?.id)
+      if (seat !== id) throw Error('Projection from ' + id + ' selected ' + seat)
+      await shot('auditorium-seat-' + id + (mobile ? '-mobile' : ''))
+      await page.keyboard.press('e')
+      await settle()
+    }
+    await sit('U108')
+    await sit('J4')
+    await sit('D1', true)
+    await sit('S112', true)
+    await page.setViewportSize(viewport)
+  }
   await writeFile(dir + '/auditorium.json', JSON.stringify(anchors, null, 2))
 }
 
@@ -1224,14 +1264,21 @@ async function transition(hash, indoor) {
 }
 async function roomTrials(report) {
   const browne = process.env.ROOM_TRIALS === 'browne'
-  const room = browne ? 'inside-052' : 'inside-032',
-    outside = browne ? 'browne-plaza' : 'hall-pool'
+  const ramo = process.env.ROOM_TRIALS === 'ramo'
+  const room = ramo ? 'inside-ramo' : browne ? 'inside-052' : 'inside-032',
+    outside = ramo ? 'ramo-doors' : browne ? 'browne-plaza' : 'hall-pool'
   const entry = await transition(room, true)
   await settle(20)
   if (browne && !process.env.ROOT) {
     await page.waitForFunction(() => window.interiorBuilds?.['051'] === 1, null, { timeout: 4000 })
   }
-  await pose(...(browne ? [0, -8.47, 0, -0.06] : [-5.17, -2.2, -2.11, 0.04]))
+  await pose(
+    ...(ramo
+      ? [-6.18, 9.58, 0.578, -0.184]
+      : browne
+        ? [0, -8.47, 0, -0.06]
+        : [-5.17, -2.2, -2.11, 0.04]),
+  )
   await settle(6)
   const turn = await sample('ArrowRight', 204)
   const owned = await page.evaluate(() => {
@@ -1246,7 +1293,9 @@ async function roomTrials(report) {
     })
     return seen.size
   })
-  await pose(...(browne ? [-11.55, -6.22, -0.91] : [-5.17, -3.18, 0]))
+  await pose(
+    ...(ramo ? [4.056, 3.73, 0, -0.21] : browne ? [-11.55, -6.22, -0.91] : [-5.17, -3.18, 0]),
+  )
   await settle()
   await page.evaluate((t) => qa.fixed(t), night)
   const nightView = await sample('ArrowRight', 164)
@@ -1274,6 +1323,8 @@ async function roomTrials(report) {
   const entries = await page.evaluate(() => window.interiorBuilds)
   if (!process.env.ROOT && browne && (entries?.['051'] !== 1 || entries?.['052'] !== 1))
     throw Error('Dining room rebuilt while nearby · ' + JSON.stringify(entries))
+  if (ramo && entries?.['077'] !== 1)
+    throw Error('Ramo rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
   await go('bechtel-gate')
   const released = await page.evaluate(() => qa.disposed)
@@ -1285,7 +1336,7 @@ async function roomTrials(report) {
     )
   await go(outside)
   const returned = await memory()
-  report[browne ? 'dining' : 'hall'] = {
+  report[ramo ? 'ramo' : browne ? 'dining' : 'hall'] = {
     entries,
     entry,
     turn,

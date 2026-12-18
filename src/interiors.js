@@ -106,7 +106,7 @@ export function interior(room) {
   if (room.code === '051') return redDoor()
   if (room.code === '032') return readingRoom()
   if (room.code === '052') return diningRoom()
-  if (room.code === '077' && room.visit) return ramoRoom()
+  if (room.code === '077' && room.visit) return ramoRoom(room.stars)
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)
   const kind = room.type,

@@ -407,7 +407,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-}, scene, cull)
+}, scene, cull, stars)
 const games = gamesUI({
   rooms,
   p,
