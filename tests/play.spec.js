@@ -398,6 +398,40 @@ test.describe('campus interaction regressions', () => {
 
   test.describe('small touchscreens', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } })
+    test('sit at Page without covering the view or touch controls', async ({ page }) => {
+      await page.goto('/#page-bench')
+      const button = page.locator('#interact')
+      await expect(button).toHaveText('Sit on bench', { timeout: 90000 })
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+        [568, 320],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await button.tap()
+        await expect(button).toHaveText('Stand up')
+        await expect(page.locator('#card article')).toBeHidden()
+        const rect = await button.boundingBox()
+        if (width > height) expect(rect.x).toBeGreaterThan(width * 0.64)
+        expect(rect.y).toBeGreaterThan(height * 0.6)
+        expect(rect.height).toBeGreaterThanOrEqual(44)
+        for (const selector of ['#stick', '#modes', '#actions', '#talk', '#mini']) {
+          const b = await page.locator(selector).boundingBox()
+          if (b)
+            expect(
+              rect.y + rect.height <= b.y ||
+                rect.y >= b.y + b.height ||
+                rect.x + rect.width <= b.x ||
+                rect.x >= b.x + b.width,
+              selector,
+            ).toBe(true)
+        }
+        await button.tap()
+        await expect(button).toHaveText('Sit on bench')
+      }
+    })
+
     test('long place names and simultaneous prompts clear other touch targets', async ({page}) => {
       for (const [width,height,hash] of [
         [320,568,'building-043'], [320,568,'building-072'],

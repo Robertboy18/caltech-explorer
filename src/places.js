@@ -170,6 +170,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   function show(title, fn) {
     action = fn
     button.hidden = !title
+    button.classList.toggle('on-bench', !!p.seat)
     if (title && button.textContent !== title) button.textContent = title
   }
   exit.onclick = leave
