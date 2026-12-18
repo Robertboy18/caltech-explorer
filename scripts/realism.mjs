@@ -939,12 +939,13 @@ async function oliveFrontRides() {
     eye: qa.cam.position.toArray(),
     arm: qa.p.seatArm,
   }))
-  if (bench.x !== 203.96 || bench.z !== 88.48 || bench.eye[2] < 87.945)
+  if (bench.x !== 201.636 || bench.z !== 86.873 || bench.eye[2] < 86.341)
     throw Error('Bulletin board obscured the view ' + JSON.stringify(bench))
   await page.keyboard.press('e')
   await settle()
   if (await page.evaluate(() => !!qa.p.seat)) throw Error('Could not leave Page bench')
   if (!(await card.isVisible())) throw Error('Missing card after standing')
+  if ((await card.locator('h3').textContent()) !== 'Page House') throw Error('Wrong bulletin board card')
   await card.getByRole('button', { name: 'Dismiss' }).click()
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('e')
@@ -978,6 +979,115 @@ async function oliveFrontRides() {
   return { route, log }
 }
 
+async function northPorchRides() {
+  const paths = await page.evaluate(() => {
+    const { obstruction, buildingAt, wet, ground, canRide } = qa
+    const blocked = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    let n = 0
+    for (const [x, z, yaw, len] of [
+      [201.084, 84.409, -Math.PI / 2, 5.56],
+      [204.55, 82.9, 0, 8.61],
+      [209.8, 90.9, 0, 12.3],
+      [220.49, 91.41, 0, 5.61],
+    ]) {
+      for (let i = 0; i <= len * 12; i++) {
+        const a = x + (Math.sin(yaw) * i) / 12,
+          b = z - (Math.cos(yaw) * i) / 12
+        if (!canRide(a, b, yaw, ground, blocked)) throw Error('Porch bicycle blocked at ' + [a, b])
+        if (obstruction(buildingAt, wet, ground, a, b)) throw Error('Porch blocked at ' + [a, b])
+        n++
+      }
+    }
+    return n
+  })
+  for (const [x, z] of [
+    [208.32, 86.672],
+    [209.8, 85.25],
+    [209.8, 80.8],
+    [198.08, 84.4],
+    [226.8, 87.5],
+  ]) {
+    await outdoor(x, z, 0, 0)
+    await page.evaluate(() => qa.setMode(0))
+    await settle()
+    if (
+      (await page.locator('#interact').evaluate((o) => (o.hidden ? '' : o.textContent))).includes(
+        'House',
+      )
+    )
+      throw Error('False doorway at ' + [x, z])
+  }
+  const log = []
+  async function record(name) {
+    await settle()
+    const state = await page.evaluate(() => {
+      const { p, cam, obstruction, buildingAt, wet, ground } = qa
+      const q = cam.position
+      return {
+        x: p.x,
+        z: p.z,
+        y: ground(p.x, p.z),
+        eye: q.toArray(),
+        hit: !!obstruction(buildingAt, wet, ground, q.x, q.z, q.y, false),
+      }
+    })
+    log.push({ name, ...state })
+    await writeFile(dir + '/porch-path.json', JSON.stringify(log, null, 2))
+    if (process.env.TIMING_ONLY !== '1') await shot('olive-north-' + name)
+    if (state.hit) throw Error('Porch camera in a solid at ' + JSON.stringify(state))
+    return state
+  }
+  for (const [id, title, n] of [
+    ['page-landing', 'Page', 67],
+    ['lloyd-entry', 'Lloyd', 30],
+  ]) {
+    await go(id)
+    const start = await record(id)
+    await hold('w', n)
+    const door = await record(id + '-at')
+    if (id === 'page-landing' && (door.y - start.y < 0.78 || door.x > 196.1))
+      throw Error('Failed to reach landing')
+    if (id === 'lloyd-entry' && door.z > 85.73) throw Error('Failed to approach Lloyd')
+    const label = await page.locator('#interact').evaluate((o) => (o.hidden ? '' : o.textContent))
+    if (!label.includes(title)) throw Error('Wrong door at ' + id + ' ' + label)
+    await page.keyboard.press('e')
+    await settle()
+    if (!(await page.locator('#exitGym').textContent()).includes(title))
+      throw Error('Wrong room at ' + id)
+    await page.keyboard.press('Escape')
+    const landing = await record(id + '-exit')
+    if (Math.hypot(landing.x - door.x, landing.z - door.z) > 0.025) throw Error('Exit moved ' + id)
+    const card = page.locator('#card article')
+    if (!(await card.locator('h3').textContent()).includes(title))
+      throw Error('Wrong card at ' + id)
+    await card.locator('.enterRoom').click()
+    await settle()
+    if (!(await page.locator('#exitGym').textContent()).includes(title))
+      throw Error('Card missed ' + id)
+    await page.keyboard.press('Escape')
+    const back = await record(id + '-card')
+    if (Math.hypot(back.x - door.x, back.z - door.z) > 0.025)
+      throw Error('Card exit moved ' + id + ' to ' + [back.x, back.z])
+  }
+  await go('page-landing')
+  await page.evaluate(() => qa.setMode(2))
+  await hold('w', 21)
+  await record('climbing')
+  await hold('w', 10)
+  const top = await record('top')
+  if (top.x > 196.09 || top.y < -0.72) throw Error('Bike missed top of Page steps')
+  await hold('KeyS', 31)
+  const down = await record('down')
+  if (down.x < 200.2 || down.y > -1.24) throw Error('Bike trapped on landing')
+  await outdoor(209.8, 90.76, 0, 0)
+  await page.evaluate(() => qa.setMode(2))
+  await hold('w', 55)
+  const court = await record('court')
+  if (court.z > 81.4) throw Error('Blocked in passage')
+  return { paths, log }
+}
+
 async function oliveGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none!important}' })
@@ -995,6 +1105,35 @@ async function oliveGallery() {
   const E = Math.PI / 2,
     S = Math.PI,
     W = -E
+  if (process.env.SCENES === 'north-porch') {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await view('north-crossing', 218.6, 93.09, -1.344, 0.105, 80)
+    await view('north-clock', 211.44, 90.44, -0.746, 0.31, 73)
+    await view('north-recycle', 212.715, 91.029, -1.247, 0.252, 83)
+    await view('north-bin', 208.58, 89.15, -0.355, 0.258, 61)
+    await view('north-approach', 197.35, 93.43, 1.424, 0.086, 80)
+    await view('north-page', 198.42, 92.23, 0.667, 0.123, 65)
+    await view('north-board', 204.781, 89.068, -0.841, 0.111, 69)
+    await view('north-bench', 201.853, 89.309, -0.111, 0.041, 67, 1.51)
+    await view('north-screen', 204.05, 89.42, -1.36, 0.15, 77)
+    await view('north-stair', 200.28, 84.341, W, -0.039, 76)
+    await view('north-stair-back', 195.35, 84.814, E, -0.114, 71, 1.733)
+    await view('north-window', 192.192, 92.675, 0.34, 0.181, 74)
+    await view('north-mail', 204.945, 82.021, -2.601, 0.006, 69)
+    await view('north-walk', 205.786, 91.6, -0.096, 0.015, 75)
+    await view('north-gate', 204.55, 82.27, 0.11, 0.074, 64)
+    await view('north-lobby', 220.295, 88.76, 0.042, 0.158, 68)
+    await view('north-trellis', 227.335, 92.079, -1.084, 0.173, 78)
+    await view('north-side', 234.812, 92.64, -1.114, 0.127, 70)
+    await view('north-wall', 234.183, 89.295, -0.769, 0.194, 73)
+    await view('north-roof', 209.077, 85.49, 0, -1.564, 42, 44)
+    await page.evaluate((t) => qa.fixed(t), night)
+    await view('north-night', 210.301, 90.071, -0.601, 0.209, 68)
+    await view('north-aisle', 206.376, 82.31, -2.167, 0.059, 74)
+    await view('north-face', 208.38, 89.312, 0.139, 0.71, 40)
+    await writeFile(dir + '/olive.json', JSON.stringify(anchors, null, 2))
+    return
+  }
   if (process.env.SCENES === 'olive-front') {
     // Fit to the two wheels and Fleming portal in the January 2024 view.
     await page.setViewportSize({ width: 1024, height: 768 })
@@ -2141,6 +2280,7 @@ try {
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
   if (process.env.OLIVE_RIDES === '1') report.oliveRides = await oliveRides()
+  if (process.env.NORTH_PORCH_RIDES === '1') report.northPorch = await northPorchRides()
   if (process.env.OLIVE_FRONT_RIDES === '1') report.oliveFrontRides = await oliveFrontRides()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
@@ -2172,7 +2312,7 @@ try {
     }, day)
     if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
-    else if (['olive', 'olive-front'].includes(process.env.SCENES)) await oliveGallery()
+    else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()

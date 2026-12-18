@@ -1,3 +1,4 @@
+import { porchHouse, porchDoor } from './northPorch'
 import { byHouseEntrance } from './housePortals'
 import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
@@ -61,6 +62,10 @@ export function nearby(list, p) {
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
   if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
   if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (porchHouse(p)) {
+    const code = porchDoor(p)
+    return code && list.find(room => room.code === code)
+  }
   if (atRamoDoor(p)) {
     const auditorium = list.find(room => room.code === '077' && room.visit)
     if (auditorium) return auditorium

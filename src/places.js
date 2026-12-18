@@ -1,3 +1,4 @@
+import { porchHouse } from './northPorch'
 import { cannonSite } from './fleming'
 import { cafeView, courtyardView } from './cafeView'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
@@ -128,6 +129,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   let court,
     inside = false,
     action,
+    offeredRoom,
     here
   const button = $('#interact'),
     exit = $('#exitGym')
@@ -167,8 +169,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     show()
     return court
   }
-  function show(title, fn) {
+  function show(title, fn, item) {
     action = fn
+    offeredRoom = item
     button.hidden = !title
     button.classList.toggle('on-bench', !!p.seat)
     if (title && button.textContent !== title) button.textContent = title
@@ -176,16 +179,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   exit.onclick = leave
   button.onclick = () => action?.()
   function offerEntry(item) {
-    if (item?.code === '051' && atPatio(p))
-      return show('Enter Red Door · Patio', () => open(item, 'patio'))
-    if (item?.code === '052') {
+    if (!item) return show()
+    const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
+    if (item.code === '051' && atPatio(p)) return offer('Red Door · Patio', 'patio')
+    if (item.code === '052') {
       const door = diningEntry(p)
-      if (door === 'porch') return show('Enter Browne · North porch', () => open(item, door))
-      if (door === 'west') return show('Enter Browne · Terrace', () => open(item, door))
+      if (door === 'porch') return offer('Browne · North porch', door)
+      if (door === 'west') return offer('Browne · Terrace', door)
       return show()
     }
-    if (item) return show('Enter ' + item.name, () => open(item, item === ramo ? atRamoDoor(p) : undefined))
-    show()
+    return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
   function update(games, mode, moving) {
     if (games.running) return show()
@@ -236,7 +239,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       return
     }
     const cart = mode !== 1 && cartAction?.()
-    if (cart) return show(...cart)
+    if (cart) {
+      show(...cart)
+      return mode === 0 ? porchHouse(p) : undefined
+    }
     if (mode !== 0) return show()
     const d = distance(-185.22, 407)
     if (d < 2.4 && moving) return enter()
@@ -253,6 +259,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     offerEntry(closest)
     // These public entrances are far from their building's map pin.
     if (closest?.code === '051' || closest?.code === '052') return closest.code
+    return porchHouse(p)
   }
   return {
     browse,
@@ -268,8 +275,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         list.find((r) => r.code === place.code)
       if (item)
         return () => {
-          // At a specific door the card should behave just like E. Direct
-          // room links and map visits still enter by the primary door.
+          // Use the active doorway, including its exact return position.
+          // A map visit would move us to a different side of the building.
+          if (fromCard && item === offeredRoom) return action()
+          // Cards outside walking range and direct links are map visits.
           let door
           if (fromCard && !inside) {
             if (item === ramo) door = atRamoDoor(p)

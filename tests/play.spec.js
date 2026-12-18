@@ -563,7 +563,8 @@ test('enter Red Door through the silver patio doors and step back onto the terra
   await expect(button).toBeVisible({timeout:90000})
   await expect(button).toHaveText('Enter Red Door · Patio')
   for (let i=0;i<3;i++){
-    await page.keyboard.press('e')
+    if (i === 1) await page.locator('#card .enterRoom').click()
+    else await page.keyboard.press('e')
     await expect(page.locator('body')).toHaveClass(/room-view/)
     await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
     if(!i) await page.screenshot({path:info.outputPath('patio-entry.png')})
@@ -711,6 +712,40 @@ test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator'
     await page.keyboard.up('d')
   }
   await shot('hall-back')
+  expect(errors).toEqual([])
+})
+
+test('return to the North Houses porch from both the card and keyboard', async ({ page }, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const door = at('#interact')
+  await page.goto('/#page-landing')
+  await expect(at('#card h3')).toHaveText('Page House', { timeout: 90000 })
+  await expect(door).toBeHidden()
+  await page.keyboard.down('w')
+  try {
+    await expect(door).toHaveText('Enter Page House', { timeout: 9000 })
+  } finally {
+    await page.keyboard.up('w')
+  }
+  for (const house of ['Page House', 'Lloyd House']) {
+    if (house === 'Lloyd House') await page.goto('/#lloyd-entry')
+    const label = 'Enter ' + house
+    await expect(door).toHaveText(label)
+    await expect(at('#card h3')).toHaveText(house)
+    await at('#card .enterRoom').click()
+    await expect(at('#exitGym')).toContainText(house)
+    await key('Escape')
+    await expect(door).toHaveText(label)
+    await expect(door).toBeVisible()
+    await key('e')
+    await expect(at('#exitGym')).toContainText(house)
+    await at('#exitGym').click()
+    await expect(door).toHaveText(label)
+    await shot(house.split(' ')[0].toLowerCase() + '-landing')
+  }
+  await page.goto('/#page-bench')
+  await expect(door).toHaveText('Sit on bench')
+  await expect(at('#card h3')).toHaveText('Page House')
   expect(errors).toEqual([])
 })
 

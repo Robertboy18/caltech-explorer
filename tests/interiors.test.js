@@ -27,6 +27,28 @@ test('all modeled footprints and numbered stops have a room', () => {
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
 })
+test('North Houses offer entry from each threshold but leave the shared walkway free', () => {
+  const entry = (x, z) => nearby(rooms, { x, z })?.code
+  expect(entry(195.35, 84.4)).toBe('053')
+  expect(entry(220.49, 87.68)).toBe('054')
+  expect(entry(220.49, 85.25)).toBe('054')
+  for (const [x, z] of [
+    [191, 87.2],
+    [198.08, 84.4],
+    [201.63, 88.22],
+    [204.55, 80],
+    [209.8, 80.8],
+    [209.8, 85.25],
+    [217, 85.54],
+    [220.49, 89.56],
+    [226.8, 87.5],
+  ])
+    expect(entry(x, z), String([x, z])).toBeUndefined()
+  // The modeled entrance rules only apply in the shared southern porch.
+  expect(entry(185, 85)).toBe('053')
+  expect(entry(235, 85)).toBe('054')
+})
+
 test('the South House walks offer entry at doors, away from the racks and columns', () => {
   const entry = (x, z) => nearby(rooms, { x, z })?.code
   for (const [x, z] of [
