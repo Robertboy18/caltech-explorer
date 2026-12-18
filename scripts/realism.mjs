@@ -880,6 +880,80 @@ async function oliveRides() {
   return { routes, log }
 }
 
+async function oliveFrontRides() {
+  const route = await page.evaluate(() => {
+    const { obstruction, buildingAt, wet, ground, canRide } = qa
+    const blocked = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    let n = 0
+    for (const [x, z] of [
+      [196.85, 97.68],
+      [198.56, 97.94],
+      [197.23, 100.39],
+    ])
+      if (!blocked(x, z, false)) throw Error('Missing carriage at ' + [x, z])
+    for (const [x, z, d, f] of [
+      [163, 93.72, 101, 0],
+      [199.401, 94, 0, 11.6],
+      [235.12, 93.8, 0, 11.8],
+    ]) {
+      for (let i = 0; i <= Math.hypot(d, f) * 10; i++) {
+        const a = x + (d ? i / 10 : 0),
+          b = z + (f ? i / 10 : 0)
+        if (!canRide(a, b, d ? Math.PI / 2 : Math.PI, ground, blocked))
+          throw Error('Bike blocked near Fleming at ' + [a, b])
+        if (obstruction(buildingAt, wet, ground, a, b, undefined, false))
+          throw Error('Walk blocked near Fleming at ' + [a, b])
+        n++
+      }
+    }
+    return n
+  })
+  const log = []
+  async function record(name) {
+    await settle()
+    const point = await page.evaluate(() => [qa.p.x, qa.p.z])
+    if (process.env.TIMING_ONLY !== '1') await shot('olive-' + name)
+    log.push({ name, point })
+    return point
+  }
+  await outdoor(196.558, 96.07, Math.PI / 2, -0.18, 3.23)
+  await hold('w', 4)
+  const approach = await record('overhang')
+  await hold('KeyC', 2)
+  const clearance = await page.evaluate(() => {
+    const { p, cam, obstruction, buildingAt, wet, ground } = qa
+    const y = cam.position.y
+    return { x: p.x, z: p.z, y, inside: !!obstruction(buildingAt, wet, ground, p.x, p.z, y, false) }
+  })
+  if (approach[0] > 197.85 || clearance.inside)
+    throw Error('Crossed overhang ' + JSON.stringify(clearance))
+  await go('fleming-cannon')
+  const start = await record('landmark')
+  if (Math.abs(start[0] - 192.73) > 0.02) throw Error('Fleming link moved')
+  await outdoor(199.401, 94, Math.PI, 0)
+  await page.evaluate(() => qa.setMode(0))
+  await hold('w', 43)
+  await record('beside')
+  await page.keyboard.press('e')
+  await page
+    .locator('dialog[open]')
+    .getByText('Begin search', { exact: true })
+    .waitFor({ timeout: 3000 })
+  await page.keyboard.press('Escape')
+  await settle()
+  await hold('w', 112)
+  if ((await record('arrived'))[1] < 106) throw Error('Entry walk blocked')
+  await outdoor(179, 93.72, Math.PI / 2, 0)
+  await page.evaluate(() => qa.setMode(2))
+  for (let i = 0; i < 6; i++) {
+    await hold('w', 67)
+    await record('ride-east-' + i)
+  }
+  if (log.at(-1).point[0] < 249) throw Error('Ride along Olive Walk blocked')
+  return { route, log }
+}
+
 async function oliveGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none!important}' })
@@ -897,6 +971,39 @@ async function oliveGallery() {
   const E = Math.PI / 2,
     S = Math.PI,
     W = -E
+  if (process.env.SCENES === 'olive-front') {
+    // Fit to the two wheels and Fleming portal in the January 2024 view.
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await view('carriage', 193.812, 96.301, 2.01429, 0.14242, 67.202, 1.371)
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await view('carriage-east', 201.94, 95.68, -2.14, 0.007, 58)
+    await view('carriage-south', 199.43, 102.67, -0.348, -0.147, 57)
+    await view('wheel', 195.041, 96.95, 2.025, -0.292, 61, 1.33)
+    await view('gatehouse', 193.14, 94.26, 1.813, 0.014, 79, 1.54)
+    await view('front', 199.652, 96.113, 3.192, 0.114, 76)
+    await view('direction', 180.03, 94.43, 1.589, 0.055, 77)
+    await view('path', 185.83, 94.42, 1.621, 0.079, 73)
+    await view('shade', 174.13, 94.1, 1.447, 0.075, 75)
+    await view('fleming', 198.61, 94.39, 3.082, 0.227, 64)
+    await view('grove', 199.22, 97.05, 1.441, 0.008, 76)
+    await view('lamp-tree', 201.09, 95.21, 2.034, 0.067, 69)
+    await view('ricketts-est', 227.39, 94.52, 2.229, 0.187, 67)
+    await view('south-beds', 209.58, 94.24, 0.587, 0.036, 73)
+    await view('north-beds', 216.32, 95.04, -1.63, 0.054, 69)
+    await view('north-front', 204.44, 95.83, -0.453, 0.137, 73)
+    await view('logs', 226.47, 107.73, -1.937, 0.031, 73)
+    await view('plantings', 243.2, 106.85, 1.204, -0.02, 71)
+    await view('ring', 241.69, 92.67, 1.763, -0.009, 71)
+    await view('court-west', 261.23, 92.82, -1.624, 0.022, 68)
+    await view('plan', 211, 92.5, 0, -1.567, 47, 78)
+    await view('north-east', 263.54, 108.36, 2.443, 0.026, 78)
+    await view('south-east', 269.49, 124.04, -2.964, 0.063, 71)
+    await page.evaluate((t) => qa.fixed(t), night)
+    await view('fleming-light', 193.14, 94.26, 1.813, 0.014, 70)
+    await view('east-lights', 193.94, 93.975, 1.613, 0.06, 60)
+    await writeFile(dir + '/olive.json', JSON.stringify(anchors, null, 2))
+    return
+  }
   await page.setViewportSize({ width: 1232, height: 720 })
   await view('filming', 204.368, 107.703, 1.550585, -0.00387, 64.465, 1.734)
   await view('west', 221.27, 108.19, -1.58, 0.045, 47, 1.72)
@@ -2001,6 +2108,7 @@ try {
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
   if (process.env.OLIVE_RIDES === '1') report.oliveRides = await oliveRides()
+  if (process.env.OLIVE_FRONT_RIDES === '1') report.oliveFrontRides = await oliveFrontRides()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
@@ -2031,7 +2139,7 @@ try {
     }, day)
     if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
-    else if (process.env.SCENES === 'olive') await oliveGallery()
+    else if (['olive', 'olive-front'].includes(process.env.SCENES)) await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()

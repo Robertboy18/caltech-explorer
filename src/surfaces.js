@@ -190,7 +190,13 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(178, 98, 78, 7.7)
   c.fillRect(204, 111, 26, 22)
   c.fillStyle = atlas ? '#fff9e9' : '#b88669'
-  for (const x of [199.14, 235.1]) c.fillRect(x - 2.3, 94, 4.6, 15)
+  // The Fleming apron reaches the planter at the west of the carriage.
+  // The opposite side narrows at the southwest corner of bed 64.
+  c.beginPath()
+  for (const [x,z] of [[194.62,95.76],[203.25,93.81],[200.71,96.43],
+    [200.72,99.21],[203.54,102.1],[203.54,109],[194.74,109]]) c.lineTo(x,z)
+  c.fill()
+  c.fillRect(232.8, 94, 4.6, 15)
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(178, 105, 78, 4)
   c.fillRect(178.13,104.12,16.62,1)

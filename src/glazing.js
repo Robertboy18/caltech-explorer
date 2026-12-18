@@ -148,6 +148,8 @@ for (const c of [
 // Recessed, varnished door leaves on the South House vestibules.
 finishes.set('#54302a', 13)
 finishes.set('#6c4236', 13)
+// Burnished metal on the historic carriage.
+for (const c of ['#8f5440','#653a30','#b6805e']) finishes.set(c, 14)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
@@ -202,7 +204,16 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>12.5){
+ if(pane>13.5){
+   vec3 ray=reflect(eyeRay,worldN);
+   vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.5+.78*ray.y);
+   vec3 sheen=texture2D(environmentStrip,uv,3.).rgb;
+   float edge=pow(fresnel,3.);
+   float shine=pow(max(0.,ray.y),8.);
+   outgoingLight*=.48+.36*(tiny.a-.5)+.55*(weather.r-.5);
+   outgoingLight+=sheen*vec3(.89,.774,.76)*(.048+.26*edge+.187*shine)*(1.-.94*lamps);
+   outgoingLight+=vec3(.72,.81,1.)*(.164*shine)*(1.-lamps);
+ }else if(pane>12.5){
    vec4 fibres=texture2D(grain,st*vec2(.76,.086)+.004*weather.a);
    float veins=.27*(fibres.a-.5)+.48*(fibres.r-.5);
    vec3 r=reflect(eyeRay,worldN);

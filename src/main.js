@@ -906,6 +906,7 @@ function visitLink() {
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
     '#orange-walk': [154.7, 143, .68, 1.77, .17],
+    '#fleming-cannon': [192.73, 94.04, 2.116, 1.72, .025],
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
     '#cloister': [204.368, 107.703, 1.550585, 1.734, -.00387],
     '#cloister-bench': [207.69, 108.71, Math.PI, 1.7, -.18],
@@ -965,7 +966,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

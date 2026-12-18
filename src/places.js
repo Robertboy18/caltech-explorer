@@ -1,3 +1,4 @@
+import { cannonSite } from './fleming'
 import { cafeView, courtyardView } from './cafeView'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
 import { hallView, diningView } from './hallView'
@@ -239,6 +240,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     const d = distance(-185.22, 407)
     if (d < 2.4 && moving) return enter()
     if (d < 17.5) return show('Enter Braun Gym', enter)
+    if (distance(...cannonSite) < 2.83) return show('Fleming cannon', () => games.open(0))
     const e = events.find(([x, z]) => distance(x, z) < 18)
     if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
       return show(e[3], () => games.open(e[2]))

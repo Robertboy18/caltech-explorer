@@ -201,3 +201,9 @@ The front walls, sign layouts and lights follow Caltech Housing's [Fleming](http
 The notches in Facilities paths 1710 and 1711 establish the lateral openings of about 1.83 m and the east turn. B23 gives low roof samples at 2.14 and 2.05 m in scene coordinates near z=107, with an upper ridge near 7.07 m at the east end. The timber spacing, grille work, carvings, arch profiles, lane furniture, bulb brightness and exact grades are estimated. The common rooms remain representative. Only the covered public routes are reconstructed here.
 
 Start at `#ricketts-east` for the timber ceiling and twin arches or `#ricketts-arcade` for the turn beside the bike racks. The Olive Walk browser run above now checks three house doors and the return from each, both narrow arches, the six realigned public path segments and the eastbound ride around the racks.
+
+### Olive Walk by Fleming
+
+[Fleming House](https://fleming.caltech.edu/fleming-house) locates its cannon on Olive Walk. A [January 29, 2024 photograph](https://swt.org/hssb/2024-0129-JPL/1-caltech/20240129-067.jpg), the Housing view above and the west approach in *Walking Through Caltech* at about 14:56 show the landmark in front of the entrance. Comparing B23 points with the wheel silhouettes and portal gives a scene position near (197.71, 97.81). Wheel diameter about 1.41 m, yaw, surface finishes and smaller details are model estimates. The chain follows the apron in these views. Its exact placement may change.
+
+Use `#fleming-cannon` to approach. E by the wheels opens the existing game. Its delivery marker remains on the main walk. For the fitted camera, movement samples and overhang check use `SCENES=olive-front VISUAL_ONLY=1 OLIVE_FRONT_RIDES=1 AUDIT=1 node scripts/realism.mjs olive-front`. The browser approaches the high end sideways, descends, walks past the wheels, opens and closes the challenge and rides along the walk. Omit `OLIVE_FRONT_RIDES` for comparisons with older versions.

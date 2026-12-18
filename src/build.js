@@ -43,6 +43,7 @@ import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
+import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
@@ -982,6 +983,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     disk(x,z,1.22,'#45362765')
   }
   oliveMulch(ctx)
+  carriageShade(ctx)
   for (const [x,z,type,h,spread] of [...pondGrove,...eastGrove]) {
     trees.push([x,z,type,h,0,0,type===3,spread])
     const ao = ctx.createRadialGradient(x,z,.27,x,z,h*.43)
@@ -1148,6 +1150,7 @@ export function build(scene, data, terrain, points, wet) {
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)
   walkPlanting(decor,ground)
+  flemingCannon(decor, ground)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)
