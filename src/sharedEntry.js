@@ -4,7 +4,7 @@ const iron='#252426', stone='#e2dccc'
 export function sharedBarrier(x,z,h,pad){
   if(x<188||x>223||z<76||z>89.5) return false
   if(h>=3.7) return h<5 && z<88 && (z>83.9 || (x>193.7 && x<215.4))
-  return (x>189.8-pad && x<198.1+pad && z>87.4-pad && z<88.65+pad) ||
+  return (x>189.8-pad && x<197.92+pad && z>87.4-pad && z<87.61+pad) ||
     (x<199.4+pad && x>193.7-pad && z>82-pad && z<84.4+pad) ||
     (Math.abs(x-193.8)<.2+pad && z>84 && z<87.5) ||
     (x>201.8-pad && x<206.1+pad && z>86.6-pad && z<87.85+pad) ||
@@ -67,12 +67,8 @@ export function sharedEntry(b,ground,sign){
   }
   screen(190,22,10)
   screen(201.8,12,7)
-  box(193.95,.21,88.1,8.3,.81,1.04,stone)
-  for(let i=0;i<50;i++){
-    const t=Math.sin(i*24)
-    b.box(190.1+i*.156,y+.68,88.1+.18*t,.28,.28+.13*t,.29,
-      t>0?'#56703b':'#395532',i,t)
-  }
+  // The olive in the Page planter sits outside the stair rail.
+  // Its raised masonry and soil use the Facilities outline in oliveWalk.
   // Round clock on the fascia.
   for(let i=0;i<24;i++){
     const a=i*Math.PI/24
@@ -86,6 +82,7 @@ export function sharedEntry(b,ground,sign){
   for(let i=0;i<7;i++) box(202.68+i*.42,1.85,87.83,.31,.43,.02,'#eee8da')
   for(let i=0;i<5;i++) box(203.96,.48+i*.11,88.27,1.89,.09,.08,'#996441')
   box(203.96,.45,88.48,1.89,.09,.46,'#ab794f')
+  b.bench(203.96,88.48,y+.495,1.89,.46,0)
   for(const x of [203.2,204.72]) box(x,.18,88.48,.08,.51,.42,iron)
 
   // North-facing bank of letter boxes behind the bulletin board.

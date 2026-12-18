@@ -815,6 +815,7 @@ function visitLink() {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
+    '#page-bench': [203.96, 89.81, 0, 1.72, -.06],
     '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
@@ -910,7 +911,7 @@ function visitLink() {
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
     '#cloister': [204.368, 107.703, 1.550585, 1.734, -.00387],
     '#cloister-bench': [207.69, 108.71, Math.PI, 1.7, -.18],
-    '#south-arches': [206, 96, 2.32, 1.77, .18],
+    '#south-arches': [212.14, 95.66, 2.738, 1.77, .18],
     '#south-court': [219, 122, -.28, 1.77, .15],
     '#page-hoop': [205,40,-1.48,4,-.29],
     '#holliston-solar': [225,-119,.57,57,-.62],
@@ -966,7 +967,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

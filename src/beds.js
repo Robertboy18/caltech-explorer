@@ -1,4 +1,5 @@
 import { pondLawn } from './lilyEntry'
+import { olivePlanter, plantOlive } from './oliveWalk'
 import { planterLevel, raisedCorner } from './pondWalk'
 import { oliveTrees, planterTree } from './campusTrees'
 import { courtStairs } from './hallSteps'
@@ -180,8 +181,10 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
     // Facilities classifies the entire east lawn as one planting bed.
-    // Keep its samples in sequence to preserve the other beds' rotations.
-    if (x>=269.5 && x<297.1 && z>99.62 && z<135) {
+    // Olive Walk also has lawn between its measured beds and low palms.
+    // Keep the samples in sequence to preserve the other beds' rotations.
+    if ((x>=269.5 && x<297.1 && z>99.62 && z<135) ||
+        (x>148.36 && x<265.7 && z>84.05 && z<103.97)) {
       list.push(null)
       return
     }
@@ -292,6 +295,10 @@ export function borders(b, ground, data) {
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    if(raised && olivePlanter(ring)) {
+      plantOlive(b,ring)
+      continue
+    }
     const soil = raised && planterLevel(ring)
     if (soil) {
       raisedCorner(b, ring, soil)

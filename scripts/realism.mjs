@@ -928,6 +928,30 @@ async function oliveFrontRides() {
   })
   if (approach[0] > 197.85 || clearance.inside)
     throw Error('Crossed overhang ' + JSON.stringify(clearance))
+  await go('page-bench')
+  await page.keyboard.press('e')
+  await record('bulletin')
+  const card = page.locator('#card article')
+  if (await card.isVisible()) throw Error('Building card obscures seat')
+  const bench = await page.evaluate(() => ({
+    x: qa.p.seat?.x,
+    z: qa.p.seat?.z,
+    eye: qa.cam.position.toArray(),
+    arm: qa.p.seatArm,
+  }))
+  if (bench.x !== 203.96 || bench.z !== 88.48 || bench.eye[2] < 87.945)
+    throw Error('Bulletin board obscured the view ' + JSON.stringify(bench))
+  await page.keyboard.press('e')
+  await settle()
+  if (await page.evaluate(() => !!qa.p.seat)) throw Error('Could not leave Page bench')
+  if (!(await card.isVisible())) throw Error('Missing card after standing')
+  await card.getByRole('button', { name: 'Dismiss' }).click()
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('e')
+    await settle()
+  }
+  if (await card.isVisible()) throw Error('Dismissed card reappeared after sitting')
+  log.push({ name: 'seat', ...bench })
   await go('fleming-cannon')
   const start = await record('landmark')
   if (Math.abs(start[0] - 192.73) > 0.02) throw Error('Fleming link moved')
@@ -980,7 +1004,16 @@ async function oliveGallery() {
     await view('carriage-south', 199.43, 102.67, -0.348, -0.147, 57)
     await view('wheel', 195.041, 96.95, 2.025, -0.292, 61, 1.33)
     await view('gatehouse', 193.14, 94.26, 1.813, 0.014, 79, 1.54)
-    await view('front', 199.652, 96.113, 3.192, 0.114, 76)
+    await view('front', 200.128, 94.081, 3.125, 0.094, 80)
+    await view('page-walk', 201.726, 92.082, -1.226, 0.292, 76)
+    await view('page-aisle', 201.303, 91.264, -0.976, 0.245, 69)
+    await view('house-clock', 211.42, 92.466, -1.134, 0.181, 73)
+    await view('lloyd-tree', 221.584, 92.39, -0.919, 0.273, 78)
+    await view('east-bollard', 226.27, 92.966, -1.133, 0.098, 71)
+    await view('west-bend', 249.63, 93.137, -1.548, 0.066, 77)
+    await view('west-lane', 260.819, 92.993, -1.61, 0.04, 77)
+    await view('two-trees', 198.795, 92.224, -1.486, 0.198, 77)
+    await view('notice', 208.179, 91.066, -1.341, 0.032, 77)
     await view('direction', 180.03, 94.43, 1.589, 0.055, 77)
     await view('path', 185.83, 94.42, 1.621, 0.079, 73)
     await view('shade', 174.13, 94.1, 1.447, 0.075, 75)

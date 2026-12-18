@@ -10,9 +10,10 @@ function sheet(size) {
 
 // A spray is built from a branching skeleton, with groups of sun and shade
 // leaves on the terminal twigs. Its silhouette also cuts out the shadow.
-function spray(kind, random) {
+function spray(kind, random, olive) {
   const c = sheet(512)
-  const pigment = [
+  const pigment = olive ?
+    ['#343c2e','#49553e','#64705a','#828d6b','#96a17b','#aeb693','#c9cbb2'] : [
     [
       '#263527',
       '#364629',
@@ -73,7 +74,7 @@ function spray(kind, random) {
     } else {
       if (X < 33 || X > 479 || Y < 36 || Y > 482) return
       const tint = random() * 2.5 + (260 - Y) / 90
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < (olive ? 26 : 36); i++) {
         const a = random() * 6.28,
           r = Math.sqrt(random()) * 29,
           u = X + cos(a) * r,
@@ -90,8 +91,8 @@ function spray(kind, random) {
         c.ellipse(
           u,
           v,
-          2.8 + random() * 5.5,
-          1.6 + random() * 2.4,
+          (olive ? 3.2 : 2.8) + random() * 5.5,
+          olive ? 1.06 + random() * 1.46 : 1.6 + random() * 2.4,
           t + a * 0.53,
           0,
           6.29,
@@ -136,7 +137,8 @@ function frond(random) {
   return c.canvas
 }
 function crown(kind, rand, fan, forked) {
-  const map = new T.CanvasTexture(kind === 1 ? frond(rand) : spray(kind, rand))
+  const mature = forked === 'olive'
+  const map = new T.CanvasTexture(kind === 1 ? frond(rand) : spray(kind, rand, mature))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 2
   const material = new T.MeshLambertMaterial({
@@ -176,19 +178,20 @@ function crown(kind, rand, fan, forked) {
   if (forked) {
     // The Mall crowns grow upward in distinct tufts around the ends of
     // each fork. Close the top with inclined sprays, with air below.
-    for (let i = 0; i < 55; i++) {
+    const axes = mature ? oliveStems : mallStems
+    for (let i = 0; i < (mature ? 68 : 55); i++) {
       const j = i % 5,
         a = j * 2.4 + 0.37,
         t = i * 2.733,
-        end = mallStems[j * 3 + 3][1],
-        upper = i >= 40,
+        end = axes[j * 3 + 3][1],
+        upper = i >= (mature ? 52 : 40),
         tilt = upper ? 0.42 + rand() * 0.83 : 0.145 + rand() * 0.739,
         radius = (i < 25 ? 0.114 : 0.087) + rand() * 0.033,
-        breadth = 0.262 + rand() * 0.123,
-        height = (upper ? 0.244 : 0.324) + rand() * 0.125,
+        breadth = (mature ? .217 : 0.262) + rand() * 0.123,
+        height = (upper ? 0.244 : mature ? .284 : 0.324) + rand() * 0.125,
         X = end[0] + radius * sin(t),
         Z = end[2] + radius * cos(t),
-        Y = (i < 25 ? 0.52 : upper ? 0.779 : 0.671) + 0.043 * sin(a) + rand() * 0.071,
+        Y = (i < 25 ? (mature ? .577 : .52) : upper ? 0.779 : 0.671) + 0.043 * sin(a) + rand() * 0.071,
         orientation = t + rand() * 0.56
       for (const [u, v] of uv6) {
         const dx = (u - 0.5) * breadth,
@@ -307,6 +310,25 @@ for (let i = 0; i < 5; i++) {
   )
 }
 
+// Along Olive Walk the heavy central trunk divides higher. The outward
+// limbs twist and spread below a more open canopy. Keep the same ordering
+// as the younger specimens so leaves and collisions share the fork tips.
+export const oliveStems = [[[0, -0.024, 0], [0.007, 0.091, -0.002], 0.056, 0.038]]
+for (let i = 0; i < 5; i++) {
+  const a = i * 2.4 + 0.37
+  const pt = (r, h, turn) => [Math.sin(a + turn) * r, h, Math.cos(a + turn) * r]
+  const root = pt(0.021, 0.06 + 0.009 * i, -0.19)
+  const fork = pt(0.036 + 0.013 * Math.sin(2.7 * i), 0.163 + 0.058 * Math.cos(4.2 * i), 0.075)
+  const elbow = pt(0.156 + 0.034 * Math.sin(3.91 * i), 0.376 + 0.057 * Math.cos(3.8 * i), -0.149)
+  const tip = pt(0.235 + 0.052 * Math.sin(4.4 * i), 0.676 + 0.087 * Math.cos(2.1 * i), 0.068)
+  oliveStems.push(
+    [root, fork, 0.026, 0.022],
+    [fork, elbow, 0.022, 0.0123],
+    [elbow, tip, 0.0123, 0.0048],
+  )
+}
+oliveStems.push([[0.007, 0.091, -0.002], [0, 0.216, 0.009], 0.038, 0.0067])
+
 // For leaning trunks and forked specimens use the same bends as the mesh,
 // expanding each slice by half its horizontal travel so no gaps can open.
 export function leaningTrunk(contacts, tree, segments = trunkSegments) {
@@ -351,10 +373,12 @@ export function tree(b, kind, random, fan = false, forked = false) {
     }
     // Connect horizontal rings at the exact collision cross sections.
     // Independent open cylinders leave dark cracks at each change in angle.
-    for (const [a, z, r, R] of mallStems) {
+    const mature = forked === 'olive'
+    const axes = mature ? oliveStems : mallStems
+    for (const [a, z, r, R] of axes) {
       function point(p, width, j) {
         const t = (2 * PI * (j % 10)) / 10
-        const f = width * (1 + 0.057 * sin(t * 5 + 0.73) + 0.042 * sin(t * 3 + 0.5))
+        const f = width * (1 + (mature ? .129 : .057) * sin(t * 5 + 0.73) + 0.042 * sin(t * 3 + 0.5))
         return [p[0] + sin(t) * f, p[1], p[2] + cos(t) * f]
       }
       for (let j = 0; j < 10; j++)
@@ -363,11 +387,11 @@ export function tree(b, kind, random, fan = false, forked = false) {
           point(a, r, j + 1),
           point(z, R, j + 1),
           point(z, R, j),
-          j % 3 === 0 ? '#817768' : '#8e8374',
+          mature ? (j%3===0?'#615446':'#7d6956') : j % 3 === 0 ? '#817768' : '#8e8374',
         )
     }
     for (let i = 0; i < 5; i++) {
-      const [a, end] = mallStems[i * 3 + 3]
+      const [a, end] = axes[i * 3 + 3]
       for (let j = 0; j < 5; j++) {
         const t = i * 2.4 + j * 2.114
         const pos = a.map((x, k) => x + (end[k] - x) * (0.19 + j * 0.116))

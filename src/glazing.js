@@ -148,6 +148,8 @@ for (const c of [
 // Recessed, varnished door leaves on the South House vestibules.
 finishes.set('#54302a', 13)
 finishes.set('#6c4236', 13)
+finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
+finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
 for (const c of ['#8f5440','#653a30','#b6805e']) finishes.set(c, 14)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
@@ -204,7 +206,16 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>13.5){
+ if(pane>15.5){
+   outgoingLight*=1.+detail*(.63*(tiny.r-.5)+.72*(tiny.a-.5)+.52*(weather.r-.5));
+ }else if(pane>14.5){
+   vec2 cell=wall/vec2(.211,.089);
+   cell.x+=.5*mod(floor(cell.y),2.);
+   float tint=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
+   float joints=grout(cell,.052);
+   outgoingLight*=1.+.384*tint+.28*(tiny.a-.5);
+   outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.5,2.29,3.36),joints*.57*detail);
+ }else if(pane>13.5){
    vec3 ray=reflect(eyeRay,worldN);
    vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.5+.78*ray.y);
    vec3 sheen=texture2D(environmentStrip,uv,3.).rgb;

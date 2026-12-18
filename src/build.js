@@ -43,6 +43,7 @@ import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
+import { oliveRow, oliveTreeLevel, oliveFurniture } from './oliveWalk'
 import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
@@ -78,7 +79,7 @@ import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark, leaningTrunk, mallStems, treeBatches } from './grove'
+import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
@@ -940,8 +941,14 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   }
   trees.push(...poolTrees)
   for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
-  for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
-    trees.push([x, z, 3, 7.7])
+  trees.push([208, 123, 3, 7.7], [226, 127, 3, 7.7], ...oliveRow)
+  for(const [x,z,,h] of oliveRow) {
+    const r=h*.468, ao=ctx.createRadialGradient(x,z,.26,x,z,r)
+    ao.addColorStop(0,'#3124179c')
+    ao.addColorStop(.43,'#301d1339')
+    ao.addColorStop(1,'#32241600')
+    disk(x,z,r,ao)
+  }
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
     trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
@@ -1017,17 +1024,17 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     let b = new Batch()
     const foliage = tree(b, fan ? 1 : k, rnd, fan)
     const standard = b.mesh().geometry
-    let forks
+    const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
     for (const { list, forked } of treeBatches(trees, matches)) {
-      if (forked && !forks) {
+      if (!variants.has(forked)) {
         // The extra leaf atlas should not reshuffle the rest of the campus.
         const keep = seed, batch = new Batch()
-        const canopy = tree(batch, k, rnd, false, true)
-        forks = { geometry: batch.mesh().geometry, canopy }
+        const canopy = tree(batch, k, rnd, false, forked)
+        variants.set(forked, { geometry: batch.mesh().geometry, canopy })
         seed = keep
       }
-      const { geometry, canopy } = forked ? forks : { geometry: standard, canopy: foliage }
+      const { geometry, canopy } = variants.get(forked)
       const inst = new T.InstancedMesh(geometry, trunk, list.length)
       list.forEach(([x, z, h, lean = 0, pitch = 0, spread], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
@@ -1037,14 +1044,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           patioTrees.some(([u,v])=>x===u && z===v)
         const keep=seed
         if (spread) seed = Math.floor(Math.abs(x * 313323 + z * 65317)) + 1
-        obj.position.set(x, (forked ? mallTreeHeight(x,z,ground) : ground(x,z)) - 0.12, z)
+        const base = forked ? oliveTreeLevel(x,z) ?? mallTreeHeight(x,z,ground) : ground(x,z)
+        obj.position.set(x, base - 0.12, z)
         const radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
           terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
-        if (forked) leaningTrunk(steps.contacts, obj, mallStems)
+        if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
         else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
@@ -1151,6 +1159,7 @@ export function build(scene, data, terrain, points, wet) {
   borders(decor, ground, data)
   walkPlanting(decor,ground)
   flemingCannon(decor, ground)
+  oliveFurniture(decor, ground)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)
@@ -1159,18 +1168,15 @@ export function build(scene, data, terrain, points, wet) {
   roadFronts(decor,ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
-      if (z === 97 && x >= 185 && x <= 230) continue
-      // Keep the east Olive Walk junction clear beside the raised planter.
-      const corner = x === 266 && z === 89
-      if (!corner) {
-        const y = ground(x, z)
-          decor.bench(x,z,y+.56,2,.6,z===89 ? 0 : Math.PI)
-        decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
-        for (const i of [-0.75, 0.75])
-          decor.box(x + i, y + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
-      }
-      const poleX = corner ? 268.3 : x + 3
-      const base = ground(corner ? poleX : x, z)
+      // The two surveyed rows have raised planters and separate lanterns.
+      if (x >= 166 && x <= 266) continue
+      const base = ground(x, z)
+      decor.bench(x,z,base+.56,2,.6,z===89 ? 0 : Math.PI)
+      decor.box(x, base + 0.48, z, 2, 0.16, 0.6, '#995335')
+      for (const i of [-0.75, 0.75])
+        decor.box(x + i, base + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
+      if (x === 146 && z === 89) continue
+      const poleX = x + 3
       contacts.circle(poleX,z,.07,base-.1,base+3.3)
       decor.cyl(poleX, base + 1.6, z, 0.07, 3.2, '#394447')
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
