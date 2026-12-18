@@ -1,0 +1,41 @@
+#skyDate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#skyDate label { grid-column: 1 / -1; }
+#skyDate input,
+.sky-speed select {
+  min-width: 0;
+  font: inherit;
+  color-scheme: dark;
+  color: white;
+  background: #0e2031;
+  border: var(--line);
+  border-radius: 9px;
+  padding: 9px;
+}
+#skyDate button { background: #304b64; }
+#skyOptions {
+  border: none;
+  border-top: var(--line);
+  margin: 18px 0 0;
+  padding: 9px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#skyOptions legend { padding: 0 10px 0 0; }
+#skyOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 37px;
+}
+#skyOptions input { margin: 0; width: 17px; height: 17px; }
+.sky-note { color: #b9c9d8; font-size: 12px; margin-bottom: 0; }
+@media (max-width: 390px) {
+  #skyDate { grid-template-columns: minmax(0, 1fr); }
+  #skyOptions { font-size: 12px; }
+}

@@ -1,3 +1,5 @@
+import { Equator, Illumination, Observer, Rotation_EQJ_HOR } from 'astronomy-engine'
+
 const rad = Math.PI / 180,
   lat = 34.1377 * rad,
   lon = -118.1253
@@ -55,7 +57,7 @@ export function solar(ms) {
   return { dir, elevation, apparent: a + corr / 3600, azimuth, eq, lambda }
 }
 export function sunrise(ms) {
-  let noon = Math.floor((ms - 8 * 3600000) / 86400000) * 86400000 + 20 * 3600000
+  const noon = pasadenaTime(localDateTime(ms).slice(0, 10) + 'T12:00')
   let lo = noon - 43200000,
     hi = noon
   for (let i = 0; i < 24; i++) {
@@ -65,35 +67,78 @@ export function sunrise(ms) {
   }
   return hi
 }
-export const sidereal = (ms) => 280.46061837 + 360.98564736629 * days(ms) + lon
-export function lunar(ms) {
-  const d = days(ms),
-    L = 218.316 + 13.176396 * d,
-    M = 134.963 + 13.064993 * d,
-    F = 93.272 + 13.22935 * d,
-    D = 297.85 + 12.190749 * d
-  const l =
-    L +
-    6.289 * sin(M) +
-    1.274 * sin(2 * D - M) +
-    0.658 * sin(2 * D) +
-    0.214 * sin(2 * M) -
-    0.186 * sin(357.529 + 0.9856 * d)
-  const b = 5.128 * sin(F) + 0.28 * sin(M + F) + 0.277 * sin(M - F),
-    e = 23.439
-  const ra =
-    Math.atan2(sin(l) * cos(e) - Math.tan(b * rad) * sin(e), cos(l)) / rad
-  const dec = Math.asin(sin(b) * cos(e) + cos(b) * sin(e) * sin(l)) / rad
+const observer = new Observer(34.1377, lon, 230)
+
+// The library rotates J2000 into north, west, up including precession,
+// nutation and sidereal time. Three uses east, up, south, in column order.
+export function skyRotation(ms) {
+  return Rotation_EQJ_HOR(new Date(ms), observer).rot.flatMap(
+    ([north, west, up]) => [-west, up, -north],
+  )
+}
+export function toHorizon(matrix, [x, y, z]) {
+  return [0, 1, 2].map(
+    (i) => matrix[i] * x + matrix[i + 3] * y + matrix[i + 6] * z,
+  )
+}
+
+// Apply the two proper-motion components in the tangent plane. This remains
+// well-conditioned at both celestial poles, without dividing by cos(dec).
+export function starVector([ra, dec, , , , pmRA, pmDec], ms) {
+  const years = days(ms) / 365.25
+  const east = pmRA * years * rad / 3600000
+  const north = pmDec * years * rad / 3600000
+  const flat = cos(dec) - north * sin(dec)
+  const length = Math.hypot(1, east, north)
+  return [
+    (flat * cos(ra) - east * sin(ra)) / length,
+    (flat * sin(ra) + east * cos(ra)) / length,
+    (sin(dec) + north * cos(dec)) / length,
+  ]
+}
+
+export const planets = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']
+export function bodyPosition(name, ms) {
+  const time = new Date(ms)
+  const { vec, dist } = Equator(name, time, observer, false, true)
+  const { mag, phase_fraction } = Illumination(name, time)
   return {
-    dir: horizontal(sidereal(ms) - ra, dec),
-    phase: (1 - cos(l - solar(ms).lambda) * cos(b)) / 2,
+    eq: [vec.x / dist, vec.y / dist, vec.z / dist],
+    mag,
+    phase: phase_fraction,
+    distanceKm: dist * 149597870.7,
   }
 }
+
+export function lunar(ms) {
+  const { eq, phase, distanceKm } = bodyPosition('Moon', ms)
+  return {
+    dir: toHorizon(skyRotation(ms), eq),
+    phase,
+    radius: Math.asin(1737.4 / distanceKm),
+  }
+}
+
+const zone = 'America/Los_Angeles'
 const fmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Los_Angeles',
+  timeZone: zone,
   hour: 'numeric',
   minute: '2-digit',
 })
 export const clock = (ms) => fmt.format(ms)
+const pacific = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: zone, dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
+})
+export const localDateTime = (ms) => pacific.format(ms).replace(' ', 'T')
+
+// Round-trip both Pacific offsets. A spring gap has no valid instant, and
+// the first occurrence of a repeated November hour is the daylight one.
+export function pasadenaTime(local) {
+  const utc = Date.parse(local + 'Z')
+  if (!Number.isFinite(utc)) return undefined
+  return [utc + 7 * 3600000, utc + 8 * 3600000].find(
+    (ms) => localDateTime(ms) === local,
+  )
+}
 export const afternoon = (ms) =>
-  Math.floor((ms - 8 * 3600000) / 86400000) * 86400000 + 22.5 * 3600000
+  pasadenaTime(localDateTime(ms).slice(0, 10) + 'T14:30')

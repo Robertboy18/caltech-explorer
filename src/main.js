@@ -25,14 +25,15 @@ import { soundtrack } from './music'
 import { tour } from './tour'
 import { quakes } from './quakes'
 import * as T from 'three'
-import { atmosphere } from './sky'
-import { clock, afternoon, solar } from './astro'
+import { atmosphere, skyOptions } from './sky'
+import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
+import './sky.css'
 import { build, mountains, nightLight } from './build'
 import { move, buildingIndex } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=campus61').then((r) => r.json())
+  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : 'campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -102,6 +103,7 @@ function resize() {
 resize()
 addEventListener('resize', resize)
 let ms = afternoon(Date.now()),
+  syncClock = false,
   speed = 1,
   mode = 1,
   labels = true
@@ -234,15 +236,15 @@ function credits() {
     `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
  <p>Pool references come from <a href="https://gocaltech.com/facilities/pools-braun-and-alumni/5" target="_blank" rel="noopener">Caltech Athletics</a>. The <a href="https://housing.caltech.edu/grads/lottery-properties" target="_blank" rel="noopener">Housing gallery</a> shows Catalina apartments. Lot boundaries use <a href="https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Campus_Parking_Service_v2/FeatureServer/4" target="_blank" rel="noopener">Caltech Facilities permit parking</a>. Gates, individual bays and parked vehicles are illustrative.</p>
  <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
- <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
+ <p>Sky calculations use NOAA solar equations, <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> and Yale Bright Star Catalogue 5 (<a href="./data/stars-license.txt" target="_blank" rel="noopener">Bretton Wade’s conversion</a>). Skyglow, clouds and the Milky Way are illustrative.</p>
  <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
  <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Unofficial student-built simulation. Some heights and locations are approximate.</p>`,
   )
 }
 function time() {
-  const day = afternoon(Date.now())
+  const day = afternoon(ms)
   let sunset = day
-  while (solar(sunset).elevation > 2) sunset += 60000
+  while (solar(sunset).elevation > -.833) sunset += 60000
   const presets = [
     ['Afternoon', day, 'sun'],
     ['Sunset', sunset, 'sunset'],
@@ -251,7 +253,7 @@ function time() {
   const date = new Date(ms).toLocaleDateString('en-US', {
     timeZone: 'America/Los_Angeles', dateStyle: 'medium',
   })
-  const live = speed === 1 && Math.abs(ms - Date.now()) < 60000
+  const live = syncClock && speed === 1 && !customs.active
   modal(
     'Pasadena sky',
     `<div class="sky-clock">
@@ -263,21 +265,49 @@ function time() {
         ${icon(symbol)}<span>${name}</span><small>${clock(instant)}</small>
       </button>`).join('')}
     </div>
+    <form id="skyDate">
+      <label for="skyInstant">Pasadena date and time</label>
+      <input type="datetime-local" id="skyInstant" value="${localDateTime(ms)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
+      <button>Set time</button>
+    </form>
     <label class="sky-speed">Time speed<select>${[0, 1, 60, 600, 3600].map(v =>
       `<option value="${v}" ${v === speed ? 'selected' : ''}>${v ? v + '×' : 'Paused'}</option>`).join('')}
-    </select></label>`,
+    </select></label>
+    <fieldset id="skyOptions">
+      <legend>Sky &amp; stargazing</legend>
+      ${Object.entries({dark:'Dark sky', clear:'Clear sky', names:'Star names', planets:'Planet names', lines:'Constellations'}).map(([k, name]) =>
+        `<label><input type="checkbox" name="${k}" ${skyOptions[k] ? 'checked' : ''}>${name}</label>`).join('')}
+    </fieldset>
+    <p class="sky-note">Choose Night and look up. Dark sky removes Pasadena’s city glow. Clear sky removes clouds.</p>`,
     solar(ms).elevation > 0 ? 'sun' : 'moon',
   )
-  function setTime(instant) {
+  function setTime(instant, sync = false) {
+    if (customs.active) customs.select(null, ms)
     ms = instant
+    syncClock = sync
     speed = 1
+    drawn = null
     dialog.close()
   }
-  $('#sync-time').onclick = () => setTime(Date.now())
+  $('#sync-time').onclick = () => setTime(Date.now(), true)
+  const instant = $('#skyInstant')
+  instant.oninput = () => instant.setCustomValidity('')
+  $('#skyDate').onsubmit = (event) => {
+    event.preventDefault()
+    const t = pasadenaTime(instant.value)
+    if (t !== undefined) return setTime(t)
+    instant.setCustomValidity('The clock jumps forward in Pasadena. Choose another time.')
+    instant.reportValidity()
+  }
+  $('#skyOptions').onchange = ({ target }) => {
+    skyOptions[target.name] = target.checked
+    drawn = null
+  }
   dialog.querySelectorAll('.sky-presets button').forEach((button, i) => {
     button.onclick = () => setTime(presets[i][1])
   })
   $('dialog select').onchange = (e) => {
+    syncClock = false
     speed = +e.target.value
     dialog.close()
   }
@@ -552,7 +582,9 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   fleet.update(p)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo, fleet.active, walk)
+  const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
+    (skyOptions.lines || skyOptions.names || skyOptions.planets)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo || starGuide, fleet.active, walk)
   if (minute !== Math.floor(ms / 60000)) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
@@ -575,8 +607,8 @@ function frame(now) {
   }
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
-  ms += delta * 1000 * speed
-  updateSky(ms, cam)
+  ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
+  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
   const label = clock(ms)
   if ($('#time').textContent !== label)
@@ -625,6 +657,7 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
     (animate &&
       mode !== 1 &&
@@ -667,6 +700,7 @@ function visitLink() {
     : stopIndex(location.hash)
   const fly = {
     '#carts': [165.7,-109,1.57,1.77,-.12],
+    '#stargazing': [-22,12,0,19,.39],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
     '#orange-bikes': [154,160,-.95,3,-.33],
@@ -812,6 +846,15 @@ function visitLink() {
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly
     Object.assign(p, { x, z, yaw, alt, pitch })
+    if (location.hash === '#stargazing') {
+      // Leave the Light Tree before applying the preset, since it restores its saved clock.
+      if (customs.active) ms = customs.select(null, ms)
+      ms = afternoon(ms) + 7*3600000
+      syncClock = false
+      speed = 1
+      Object.assign(skyOptions, {dark:true,clear:true,names:true,lines:true})
+      drawn = null
+    }
   } else guide.go(index)
 }
 addEventListener('hashchange', visitLink)
