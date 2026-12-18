@@ -396,6 +396,7 @@ const reset = () => {
 let photo = false
 function photoMode(enabled) {
   photo = enabled
+  document.body.classList.toggle('photo', enabled)
   $('#hud').style.visibility = enabled ? 'hidden' : ''
   cam.fov = 62
   cam.updateProjectionMatrix()
@@ -438,7 +439,7 @@ onkeydown = (e) => {
   keys[e.code] = true
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
-  if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
+  if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
     e.preventDefault()

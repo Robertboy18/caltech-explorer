@@ -945,7 +945,7 @@ dialog:has(#directory) {
     display: none;
   }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 580px) {
   body {
     --edge: 10px;
   }
@@ -1056,12 +1056,33 @@ dialog .welcome {
   font-size: 13px;
   color: #cedbe5;
 }
-@media (max-width: 700px) {
+.photo #hud #lift {visibility: hidden !important}
+@media (max-width: 950px) and (orientation: landscape) {
+  #hud:has(#interact:not([hidden])) #talk {
+    bottom: 204px;
+  }
+  #hud:has(#interact:not([hidden]), #talk:not([hidden])) #card {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #hud #card {bottom: 210px}
+  #hud #interact {
+    bottom: 210px;
+    width: max-content;
+  }
   #hud #talk {
-    bottom: 152px;
+    bottom: 210px;
   }
   #hud:has(#interact:not([hidden])) #talk {
-    bottom: 208px;
+    bottom: 278px;
+  }
+  #hud:has(#interact:not([hidden])) #card {
+    bottom: 282px;
+  }
+  #hud:has(#interact:not([hidden])) #card article {
+    max-height: calc(100dvh - 360px);
+    overflow-y: auto;
   }
   #hud:has(#talk:not([hidden])) #card {
     display: none;
