@@ -72,8 +72,15 @@ function wetGranite(night) {
         float around=.63661977*atan(q.x,q.z);
         vec2 course=vec2(around,q.y-.62*length(q.xz));
         vec2 run=course*vec2(.5,.143)+vec2(0.,seconds*.218);
-        float wake=texture2D(grit,run).a-.5;
-        vec2 trickle=texture2D(grit,run*vec2(1.5,.52)+vec2(wake*.021,.17*seconds)).rg-.5;
+        // Use local derivatives across the angular seam as well. The
+        // periodic change from +2 to -2 should not blur an entire mip.
+        vec2 gx=dFdx(run),gy=dFdy(run);
+        gx.x-=2.*round(gx.x*.5);
+        gy.x-=2.*round(gy.x*.5);
+        float wake=textureGrad(grit,run,gx,gy).a-.5;
+        vec2 repeatRate=vec2(1.5,.52);
+        vec2 trickle=textureGrad(grit,run*repeatRate+vec2(wake*.021,.17*seconds),
+          gx*repeatRate,gy*repeatRate).rg-.5;
         vec3 slope=vec3(outward.z,0.,-outward.x)*trickle.x+vec3(0.,trickle.y,0.);
         normal=normalize(normal+mat3(viewMatrix)*slope*.114);
       `,
@@ -92,7 +99,7 @@ function wetGranite(night) {
         vec3 coolSky=mix(sky*vec3(.23,.25,.41),1.4*sky,smoothstep(-.08,.28,mirrored.y));
         vec3 reflected=mix(coolSky,vec3(.102,.053,.017),dusk);
         float line=fract(5.*course.x+.16*wake+.012*sin(14.*q.y+6.*seconds));
-        float aa=clamp(5.*fwidth(course.x),.01,.44);
+        float aa=clamp(10.*(abs(gx.x)+abs(gy.x)),.01,.44);
         float bright=1.-smoothstep(.006,.019+aa,abs(line-.5));
         float fall=(bright*.009/(aa+.025)+max(0.,4.1*trickle.x+.54*wake-.24))
           *(1.-abs(outward.y))*(.27+.73*smoothstep(-.29,.15,wake));

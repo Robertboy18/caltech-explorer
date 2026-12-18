@@ -251,7 +251,7 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
     }
     h = fieldGrade(x,z,h)
-    if (x > -158 && x < -104 && z > -181 && z < -151) h = glanvilleGrade(x, z, h)
+    if (x > -158 && x < -104 && z > -183 && z < -150) h = glanvilleGrade(x, z, h)
     h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)

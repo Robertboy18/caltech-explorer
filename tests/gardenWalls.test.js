@@ -1,5 +1,6 @@
 import { expect,test } from 'vitest'
 import { gardenBarrier } from '../src/gardenWalls'
+import { stepIndex } from '../src/stairs'
 import { courtSteps } from '../src/beckmanCourt'
 
 test('Alumni Garden gates leave both approaches clear for bikes',()=>{
@@ -14,7 +15,8 @@ test('Alumni Garden gates leave both approaches clear for bikes',()=>{
 test('both ends of both Beckman stairs have capped concrete returns',()=>{
   for(const dir of [-1,1]){
     const boxes=[]
-    courtSteps({steps:{flight(){}},tread(){},box(...args){boxes.push(args)}},0,()=>0,0,0,dir)
+    const steps = stepIndex()
+    courtSteps({steps,tread:steps.add,box(...args){boxes.push(args)}},0,()=>0,0,0,dir)
     for(const s of [-1,1]){
       const ends=boxes.filter(([x])=>x===s*7.87)
       expect(ends.map(a=>a.slice(3,7))).toEqual([[.16,.92,2.32,'#eee8db'],[.23,.1,2.32,'#d6cbbb']])

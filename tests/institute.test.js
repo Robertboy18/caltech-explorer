@@ -1,5 +1,6 @@
 import { flightElevation } from '../src/motion'
 import { expect, test } from 'vitest'
+import { createContacts } from '../src/contacts'
 import { lawnFront } from '../src/institute'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex, roofAt } from '../src/geo'
@@ -14,7 +15,7 @@ const at = buildingIndex([institute])
 function front(i) {
   const boxes = [],
     quads = [],
-    steps = { shrubs: [], blooms: [] }
+    steps = { shrubs: [], blooms: [], solids: createContacts() }
   const [x, z] = institute.p[i],
     [X, Z] = institute.p[i + 1]
   const length = Math.hypot(X - x, Z - z),
@@ -84,6 +85,22 @@ test('arch planting leaves each passage clear and the springing piers solid', ()
       }
     }
     expect(i === 0 ? steps.shrubs.length : steps.blooms.length).toBeGreaterThan(100)
+  }
+})
+
+test('flight probes can pass under the gallery beams but cannot enter their ends', () => {
+  for (const i of [0, 2]) {
+    const { pos, mid, steps } = front(i)
+    const stops = (u, depth, h) => {
+      const [x, y, z] = pos(mid + u, h, depth)
+      return steps.solids.hits(x, z, 0.22, y, y + 0.12)
+    }
+    expect(stops(2.7, -6.16, 4.56)).toBe(false)
+    expect(stops(2.7, -6.16, 4.92)).toBe(true)
+    expect(stops(2.7, -11.33, 4.43)).toBe(true)
+    expect(stops(2.7, -11.33, 3.52)).toBe(false)
+    expect(stops(0, -5.246, 5.26)).toBe(true)
+    expect(stops(0, -6.16, 5.26)).toBe(false)
   }
 })
 

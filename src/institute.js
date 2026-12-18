@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { patioWall } from './coveredPatios'
 import { galleryRoof } from './instituteRoof'
 import { arch } from './labCourt'
 
@@ -165,17 +166,52 @@ export function lawnFront(b, o, len, plane, box, pos) {
   // Coffered soffit and five wide through arches. Keep their radii and
   // spring line in step with the public passage in geo.js.
   plane(mid - 13.86, 5.65, 27.72, 8.88, -0.236, plaster)
-  slab(0, 5.64, 27.1, 0.22, -6.17, 12.34, '#bd9b77')
+  slab(0, 5.64, 27.1, 0.22, -6.25, 12.5, '#cdb39d')
   for (const s of [-1, 1]) {
     plane(s < 0 ? 0 : mid + 13.86, -4, mid - 13.86, 19.4, 0, plaster)
-    slab(s * 13.54, 1.9, 0.3, 8, -8.85, 17.7, plaster)
+    slab(s * 13.56, 1.9, 0.3, 8, -8.85, 17.7, plaster)
+    patioWall(b, point, s, o.base)
+  }
+  // Only these ribs descend below the through passage used by flight.
+  // Use the same local offsets as the soffit so spaces between ribs stay open.
+  function beam(u, d, span, depth, underside) {
+    const [x, y, z] = point(u, underside, d)
+    b.steps?.solids?.box(x, z, depth, span, 0, y, o.base + 5.54)
   }
   const start = b.count
   for (let i = -2; i <= 2; i++) {
     const u = i * 5.4
     arch(b, pos, mid + u, 3.04, 2.25, o.base + 5.67, 0.94)
-    for (let j = 0; j < 6; j++) slab(u, 5.436, 5.38, 0.269, -1.52 - j * 1.863, 0.328, '#ceb394')
-    for (const s of [-1, 1]) slab(u + s * 2.52, 5.348, 0.37, 0.382, -6.07, 10.74, '#d8bd9d')
+    for (let j = 0; j < 6; j++) {
+      const d = -1.52 - j * 1.863
+      beam(u, d, 5.38, 0.61, 5.208)
+      slab(u, 5.407, 5.38, 0.33, d, 0.61, '#e6d1bc')
+      slab(u, 5.229, 4.66, 0.042, d, 0.579, '#e9d6c3')
+      // Flush recesses on the soffit, small enough to disappear at distance.
+      for (const s of [-1, 1]) slab(u + s * 1.74, 5.205, 0.078, 0.011, d, 0.078, '#997f70')
+    }
+  }
+  // The beam ends are supported by tapered plaster corbels. Keep their
+  // lower corner above the springing line and tucked against the piers.
+  for (let i = -2.5; i <= 2.5; i++) {
+    const u = i * 5.4
+    beam(u, -6.16, 0.704, 10.96, 4.914)
+    slab(u, 5.224, 0.704, 0.62, -6.16, 10.96, '#d9bfa7')
+    for (const end of [-1, 1]) {
+      if (end < 0 && Math.abs(i) > 1.5) continue
+      const at = (s, a, h) => point(u + 0.328 * s, h, -6.16 + end * (5.48 - a))
+      const top = 4.942
+      for (let j = 0; j < 4; j++) {
+        const a = j / 4,
+          c = (j + 1) / 4
+        const y = 4.882 - 0.982 * (1 - a) ** 2,
+          Y = 4.882 - 0.982 * (1 - c) ** 2
+        beam(u, -6.16 + end * (5.48 - a - 0.125), 0.656, 0.25, y)
+        b.quad(at(-1, a, y), at(1, a, y), at(1, c, Y), at(-1, c, Y), '#c9ad94')
+        for (const s of [-1, 1])
+          b.quad(at(s, a, y), at(s, c, Y), at(s, c, top), at(s, a, top), '#dcc4ae')
+      }
+    }
   }
   for (let i = 0; i <= 5; i++) {
     const u = (i - 2.5) * 5.4

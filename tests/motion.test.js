@@ -135,6 +135,82 @@ test('a bike can follow the entire mapped fountain loop in either direction', ()
   }
 })
 
+test('the four covered patio landings connect to both a short stair and a side ramp', () => {
+  const { ground, blocked, top } = site
+  const end = top - 4.94
+  for (const dir of [-1, 1])
+    for (const side of [-1, 1]) {
+      const east = side > 0
+      const z = -166.14 + dir * (east ? 11.97 : 10.412),
+        x = -131 + side * 19.54
+      const p = east
+        ? { x: x - 0.98, z: z - dir * 4.7, yaw: dir > 0 ? Math.PI : 0 }
+        : { x: x - 4.65, z, yaw: Math.PI / 2 }
+      const [startX, startZ] = [p.x, p.z]
+      const through = east ? 4.7 : 4.65
+      const offset = ground(startX, startZ)
+      expect(offset).toBeLessThan(end - 0.74)
+      ride(p, 0, through, ground, blocked)
+      expect(ground(p.x, p.z)).toBeCloseTo(end, 2)
+      expect(p.z).toBeCloseTo(z)
+      expect(p.x).toBeCloseTo(east ? x - 0.98 : x)
+      const back = structuredClone(p)
+      ride(back, 0, -through, ground, blocked)
+      expect(back.x).toBeCloseTo(startX)
+      expect(back.z).toBeCloseTo(startZ)
+      expect(back.wheels).toBeUndefined()
+      if (east) {
+        const nearDoor = structuredClone(p)
+        ride(nearDoor, 0, 2, ground, blocked)
+        expect((nearDoor.z + 166.14) * dir + 0.598 + 0.365).toBeLessThan(13.166)
+        ride(p, (dir * Math.PI) / 2, 0, ground, blocked)
+      } else {
+        // The west landing has opposing stairs in front of a separate ramp.
+        const stairs = structuredClone(p)
+        ride(stairs, 0, 4.47, ground, blocked)
+        expect(stairs.x).toBeCloseTo(x + 4.47)
+        expect(ground(stairs.x, stairs.z)).toBeLessThan(end - 0.7)
+        ride(stairs, 0, -4.47, ground, blocked)
+        expect(ground(stairs.x, stairs.z)).toBeCloseTo(end)
+        ride(p, (dir * Math.PI) / 2, 0, ground, blocked)
+        ride(p, 0, 1.509, ground, blocked)
+        ride(p, (-dir * Math.PI) / 2, 0, ground, blocked)
+        ride(p, dir * 0.24, 0, ground, blocked)
+        ride(p, 0, 1.15, ground, blocked)
+        expect(Math.abs(p.z + 166.14)).toBeGreaterThan(12.11)
+        ride(p, -dir * 0.24, 0, ground, blocked)
+      }
+      const rampStart = p.x
+      expect(Math.sin(p.yaw)).toBeCloseTo(-side)
+      for (let i = 0; i < 91; i++) {
+        const h = ground(p.x, p.z)
+        ride(p, 0, 0.1, ground, blocked)
+        expect(Math.abs(h - ground(p.x, p.z))).toBeLessThan(0.034)
+      }
+      expect(p.x).toBeCloseTo(rampStart - 9.1 * side)
+      expect(ground(p.x, p.z)).toBeLessThan(end - 0.45)
+      expect(p.wheels).toBeUndefined()
+      if (east) expect(blocked(x, z - dir * 2.1, false)).toBeTruthy()
+      expect(blocked(x - side * 3.45, z + dir * (east ? -1.02 : 1.071), false)).toBeTruthy()
+    }
+})
+
+test('a low flight clears the patio stairs but stops at the lanterns and projecting door leaves', () => {
+  const { at, wet, ground, top } = site
+  const y = top - 4.94
+  for (const dir of [-1, 1])
+    for (const side of [-1, 1]) {
+      const x = -131 + side * 19.54
+      const probe = (offset, h, v) =>
+        !!obstruction(at, wet, ground, x + offset, -166.14 + dir * v, y + h, false)
+      expect(probe(0.41, 1.52, 12.56)).toBe(false)
+      expect(probe(0.41, 1.52, 12.96)).toBe(true)
+      expect(probe(1.47, 2.13, 12.59)).toBe(true)
+      expect(probe(1.47, 2.91, 12.59)).toBe(false)
+      expect(probe(1.47, 1.29, 12.59)).toBe(false)
+    }
+})
+
 test('both Beckman Institute stairs support riding, turning and reversing to each door', () => {
   const { ground, blocked, top } = site
   for (const dir of [-1,1]) for (const side of [-1,1]) {

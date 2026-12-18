@@ -338,6 +338,38 @@ async function instituteRides() {
     const end = await state(label + '-back')
     if (Math.hypot(start.x - end.x, start.z - end.z) > 0.46) throw Error(label + ' return blocked')
   }
+  for (const dir of [-1, 1])
+    for (const east of [false, true]) {
+      const label = 'patio-' + (dir < 0 ? 'n' : 's') + (east ? 'e' : 'w')
+      await page.evaluate(
+        ({ dir, east }) => {
+          qa.setMode(2)
+          Object.assign(qa.p, {
+            x: east ? -112.44 : -155.19,
+            z: -166.14 + dir * (east ? 7.27 : 10.412),
+            yaw: east ? (dir > 0 ? Math.PI : 0) : Math.PI / 2,
+            pitch: -0.047,
+            orbit: 0,
+          })
+        },
+        { dir, east },
+      )
+      await settle()
+      const base = await state(label + '-start')
+      await hold('w', 25)
+      const high = await state(label + '-door')
+      if (Math.abs(high.y - 5.044) > 0.065 || high.eye < high.y + 0.32)
+        throw Error(label + ' missed covered patio landing')
+      if (!east) {
+        await hold('w', 25)
+        const across = await state(label + '-across')
+        if (across.x < -146.26 || across.y > 4.45) throw Error(label + ' missed opposing flight')
+      }
+      await hold('KeyS', east ? 25 : 50)
+      const end = await state(label + '-back')
+      if (Math.hypot(end.x - base.x, end.z - base.z) > 0.28)
+        throw Error(label + ' patio return blocked')
+    }
   for (const [key, y] of [
     ['Space', 16.22],
     ['KeyC', 23.9],
@@ -391,6 +423,11 @@ async function instituteGallery() {
     ['rear', -128.337, -162.08, 1.067, 0.382, 1.65],
     ['southwall', -134.921, -160.666, 2.845, 0.301, 1.65],
     ['side', -113.558, -170.756, 0.532, 0.176, 1.73],
+    ['covered', -108.689, -173.311, 3.416, 0.067, 1.68],
+    ['frontsteps', -112.698, -168.541, 0.097, 0.123, 1.661],
+    ['ramp', -122.24, -174.01, 1.128, 0.129, 1.672],
+    ['weststeps', -149.418, -164.37, -0.146, 0.102, 1.687],
+    ['westdoor', -153.245, -158.356, 2.805, 0.148, 1.71],
     ['steps', -130.991, -160.978, Math.PI, 0.284, 1.699],
     ['walk', -134.98, -161.715, 0.215, 0.067, 1.681],
     ['top', -131, -165.61, 0, -1.44, 46],
@@ -403,19 +440,19 @@ async function instituteGallery() {
     await shot('bi-' + name)
   }
   // Match the narrow field of the end-on reference photos with a longer lens.
-  async function axial(name, alt, pitch, fov) {
-    await page.evaluate(
-      ({ alt, pitch, fov }) => {
-        qa.setMode(1)
-        Object.assign(qa.p, { x: -59.14, z: -166.27, yaw: -Math.PI / 2, pitch, alt })
-        qa.cam.fov = fov
-        qa.cam.updateProjectionMatrix()
-      },
-      { alt, pitch, fov },
-    )
+  async function axial(name, alt, pitch, fov, x = -59.14, z = -166.27, yaw = -Math.PI / 2) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((fov) => {
+      qa.cam.fov = fov
+      qa.cam.updateProjectionMatrix()
+    }, fov)
     await shot(name)
     await page.evaluate(() => qa.photoMode(true))
   }
+  // Compare the covered patio from either side. The public photograph
+  // shows the inner piers on the right and a bank of lamps on the left.
+  await axial('bi-under-east', 1.91, 0.097, 44.36, -107.08, -176.04, 3.604)
+  await axial('bi-under-west', 1.91, 0.097, 44.36, -154.92, -156.24, 0.4624)
   await axial('bi-elevation', 1.49, 0.143, 30.2)
   const seat = await page.evaluate(() =>
     qa.ground.benches.some((b) => Math.abs(b.x + 81.678) < 0.01),
@@ -437,6 +474,8 @@ async function instituteGallery() {
   await axial('bi-lanterns', 0.91, 0.032, 15.84)
   await outdoor(-121.91, -165.48, -1.591, 0.099, 1.62)
   await shot('bi-nightcourt')
+  await outdoor(-109.51, -161.47, 3.505, 0.114, 1.68)
+  await shot('bi-nightpatio')
 }
 
 async function browneGallery() {

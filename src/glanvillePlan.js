@@ -17,7 +17,9 @@ export const glanville = {
 export function glanvilleGrade(x, z, h) {
   const u = Math.abs(x - glanville.x),
     v = Math.abs(z - glanville.z)
-  const edge = Math.max((u - 24.45) / 2.1, (v - 10) / 4.1)
+  // Carry the intercept through the covered ramp exits. Blend back
+  // to the old heights inside the building, past its two end walls.
+  const edge = Math.max((u - 24.45) / 2.1, (v - 13.5) / 2.4)
   if (edge >= 1) return h
   const t = Math.max(0, edge)
   const floor = 4.454 - 0.0185 * Math.max(0, u - 2.15)

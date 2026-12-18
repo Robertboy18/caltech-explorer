@@ -1,3 +1,4 @@
+import { coveredPatios, guard } from './coveredPatios'
 import { arch } from './labCourt'
 export { snubCube, courtFountain } from './glanville'
 
@@ -25,11 +26,10 @@ export function courtSteps(b,base,ground,x,z,dir){
       const u=X+dz*s*(width/2-.065), v=Z-dx*s*(width/2-.065)
       // A rail sits on a solid flight. From below, its supporting wall
       // extends down to the courtyard, not just one metre below the rail.
-      b.steps.solids?.box(u+dx*length/2,v+dz*length/2,length,.13,angle,start-.45,high+.02)
-      for(let k=0;k<=4;k++)
-        b.box(u+dx*k*length/4,low+.51+(high-low)*k/4,v+dz*k*length/4,.045,1.03,.045,iron)
-      b.box(u+dx*length/2,(low+high)/2+1,v+dz*length/2,
-        Math.hypot(length,high-low),.055,.055,iron,angle,Math.atan2(high-low,length))
+      guard(b,u,v,dx,dz,length,low,high,start-.45,'#984b39')
+      // The painted handrail sits above a low plaster edge on each side.
+      b.box(u+dx*length/2,(low+high)/2+.071,v+dz*length/2,
+        Math.hypot(length,high-low),.269,.132,plaster,angle,Math.atan2(high-low,length))
     }
   }
   run(x,foot,0,dir,3.4,start,half)
@@ -58,7 +58,9 @@ export function courtFace(b,o,i,len,plane,box,pos,ground){
   if(i===0 || i===4){
     plane(0,-4,len,o.h+4,0,plaster)
     const [x,,z]=pos(mid,0,0)
-    courtSteps(b,o.base,ground,x,z,i===0?-1:1)
+    const dir=i===0?-1:1
+    courtSteps(b,o.base,ground,x,z,dir)
+    coveredPatios(b,o.base,ground,dir)
     for(const u of [-6.95,-3.6,0,3.6,6.95]){
       if(Math.abs(u)>6){
         const center=mid+u
