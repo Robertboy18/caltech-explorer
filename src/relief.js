@@ -15,7 +15,8 @@ import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
 import { dabneyGrade } from './dabneySteps'
-import { plazaGrade, lilyGrade } from './plazas'
+import { plazaGrade, lilyGrade, lilyPonds } from './plazas'
+import { waterLilies, lilyShader } from './waterLilies'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
@@ -392,13 +393,13 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
   const shader = Reflector.ReflectorShader
   const reflections = []
   let reflecting = false
-  function surface(geometry, x, y, z, pond, basins = null) {
+  function surface(geometry, x, y, z, pond, basins = null, pads = null) {
     const water = new Reflector(geometry, {
-      textureWidth: basins ? 512 : 768,
-      textureHeight: basins ? 320 : 480,
+      textureWidth: pads ? 384 : basins ? 512 : 768,
+      textureHeight: pads ? 240 : basins ? 320 : 480,
       multisample: 0,
       clipBias: 0.001,
-      shader: {
+      shader: pads ? lilyShader(shader) : {
         ...shader,
         vertexShader:
           'uniform vec4 slosh; uniform float pond, splash; varying vec2 nozzle; varying vec3 poolPoint; varying vec2 tilt;\n' +
@@ -486,7 +487,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             .replace('blendOverlay( base.rgb, color )', 'water'),
       },
     })
-    water.material.vertexShader = water.material.vertexShader.replace(
+    if (pads) water.material.uniforms.pads = { value: pads }
+    else water.material.vertexShader = water.material.vertexShader.replace(
       'modelViewMatrix * vec4( position, 1.0 )',
       'modelViewMatrix * vec4( position + vec3(0.,0.,rise), 1.0 )',
     )
@@ -516,6 +518,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     // inactive pool must not retain every object in its reflected frustum.
     water.userData.inView = (eye, view) => {
       if (!view.intersectsBox(surfaceBox)) return false
+      if (pads) return eye.y > y && surfaceBox.distanceToPoint(eye) < 14 &&
+        (scene.userData.graphics === 'high' || scene.userData.graphics === 'maximum')
       if (bounds)
         return bounds.some(s => eye.distanceTo(s.center) < 37 && view.intersectsSphere(s))
       return eye.distanceTo(water.position) < (hallPool ? 73 : pond ? 47 : 87)
@@ -525,7 +529,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
       if (reflecting) return
       frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
       const enabled = renderer.shadowMap.enabled && this.userData.inView(cam.position, frustum)
-      this.material.uniforms.useView.value = enabled ? 1 : 0
+      this.material.uniforms.useView.value = !enabled ? 0 :
+        pads ? 1 - T.MathUtils.smoothstep(surfaceBox.distanceToPoint(cam.position), 7, 14) : 1
       if (!enabled) return
       const now = performance.now()
       // The previous texture matrix still projects onto the same world plane.
@@ -551,6 +556,10 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
         reflecting = false
       }
     }
+  }
+  for (const rim of lilyPonds) {
+    const { geometry, x, y, z, shade } = waterLilies(scene, rim)
+    surface(geometry, x, y, z, false, null, shade)
   }
   for (const basins of [auditorium, [courtyard]]) {
     const {geometry, origin} = basinGeometry(basins)

@@ -149,3 +149,11 @@ From `#biology-steps`, follow the steps west to the lower court, then up the oth
 The Facilities path polygons include two narrow opposing flights with an opening in the middle. B23 returns along the water drop from roughly 1.1 m on the west and 0.8 m on the east to −2.67 m in front of the doors. This replaces an earlier estimate of a single stair at the rear. The model fits 22 and 21 risers, with squared corners on the end walls. Riser counts, lighting, rails, wall details and the precise breaks in grade are estimates.
 
 Use `POND_RIDES=1` to record both directions, a third-person descent and the return at eye height. The route includes the lower door but stops outside. Raw height flags on these three segments reflect the treads. Check rideability and both wheel contacts before interpreting a flagged gradient as a bad height.
+
+### The lily ponds
+
+[Caltech's Ramo page](https://auditoriums.caltech.edu/ramo-auditorium) looks west along the coping over dense rolled pads. The [spring 2025 magazine photograph](https://magazine.caltech.edu/post/kaleidoscope-vision) shows patches of open water reflecting the entrance. [The California Tech, January 13, 2026](https://tech.caltech.edu/2026/01/13/caltech-wildlife-the-pond-ecosystem/) describes both ponds and the summer blooms. The model approximates one warm-season planting. The clusters, colours, blossom count and water levels are estimates.
+
+The B23 survey returns inside the west and east rectangles have medians of 1.25 and 0.76 m in scene coordinates, including foliage and other returns. Water sits 67 mm below each modelled rim, at 1.168 and 0.748 m respectively. The west water plane clears the interpolated grade at the top of the west flight. The existing coping, walking grades and Facilities water collision polygons are unchanged.
+
+Run `SCENES=lilies LILY_TRIALS=both node scripts/realism.mjs lilies` to compare the same camera turn and 9.67 m walk with and without the extra reflection pass. The script records effective profiles and counts reflections on rendered frames after warm-up. High and Maximum reflect the nearby scene, fading out beyond 7 m and stopping at 14 m from the padded bounds. Low and Balanced retain the leaf meshes, filtered contact texture and rippled sky colour. Cameras below the surface skip the extra view.

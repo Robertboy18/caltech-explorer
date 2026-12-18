@@ -22,6 +22,12 @@ const hooks = {
         method.replaceAll(') return true', ') { hits.last = shape; return true }'),
       )
     }
+    if (process.env.LILY_TRIALS && file.endsWith('/src/relief.js'))
+      return code
+        .replace('if (pads) return eye.y', 'if (pads) return scene.userData.qaMirror !== false && eye.y')
+        .replace('render.call(this, renderer, scene, cam, ...rest)', (call) =>
+          call + '; if (this.material.uniforms.pads && window.qa?.record && qa.stats.length>=20) qa.views++',
+        )
     if (process.env.TRIALS === '1' && file.endsWith('/src/relief.js'))
       return code.replace(
         'const enabled = renderer.shadowMap.enabled &&',
@@ -80,6 +86,7 @@ const hooks = {
           renderer.info.reset()
           const t=performance.now()
           tick(now)
+          if (qa.record && qa.profiles && qa.stats.length >= 20) qa.profiles.add(scene.userData.graphics)
           if (q) gl.endQuery(timer.TIME_ELAPSED_EXT)
           const {calls,triangles}=renderer.info.render
           if(calls)qa.last={calls,triangles}
@@ -524,6 +531,37 @@ async function pondRides() {
   if (log.at(-1).x < -44) throw Error('First person stuck on the way up')
   await page.evaluate(() => qa.photoMode(false))
   return log
+}
+
+async function lilyGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  async function view(name, x, z, yaw, pitch, y, fov = 52) {
+    const alt = await page.evaluate(([x, z, y]) => y - qa.ground(x, z), [x, z, y])
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('ramo-' + name)
+    const actual = await page.evaluate(() => qa.cam.position.y)
+    if (Math.abs(actual - y) > 0.005)
+      throw Error('Eye height changed in ' + name + ' ' + actual + ' / ' + y)
+  }
+  // The venue photo looks along the rim, west toward the crossing.
+  await view('lip', 29.78, -26.371, -1.566, 0.036, 1.103, 48)
+  await view('rim', 29.882, -26.643, -1.564, 0.064, 0.937, 47)
+  await view('water', 26.982, -26.816, -1.431, 0.022, 1.238, 48)
+  await view('bloom', -4.405, -25.207, 1.246, 0.056, 1.05, 47)
+  await view('island', 3.822, -30.988, -2.415, -0.39, 2.158, 62)
+  await view('apron', 9.612, -26.157, -0.917, 0.081, 1.287, 34)
+  await view('petals', 29.593, -26.928, -1.48, -0.41, 1.66, 46)
+  await view('reverse', 10.58, -31.066, 2.8, -0.023, 2.187, 68)
+  await view('west-pool', -69.727, -26.469, 1.091, -0.136, 1.763, 56)
+  await view('aerial', -18.26, 4.116, 0.042, -1.17, 55.12, 53)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('night-pool', -0.848, -31.176, 2.402, -0.122, 2.243, 61)
+  await view('night-lip', 26.982, -26.816, -1.431, 0.022, 1.238, 48)
 }
 
 async function ramoGallery() {
@@ -1181,6 +1219,49 @@ async function windowTrials(report) {
   }
 }
 
+// Toggle only the close-range pond reflections. Count actual renders on
+// the same frames as the movement statistics, including when using Low.
+async function lilyTrials(report) {
+  report.ponds = []
+  await page.evaluate(() => qa.photoMode(true))
+  for (const enabled of process.env.LILY_TRIALS === 'once' ? [true] : [false, true, true, false]) {
+    const mirrors = await page.evaluate((enabled) => {
+      qa.scene.userData.qaMirror = enabled
+      qa.profiles = new Set()
+      qa.views = 0
+      return qa.scene.children.filter((m) => m.material?.uniforms?.pads).length
+    }, enabled)
+    await outdoor(18.66, -30.79, -2.14, -0.242, 1.672)
+    await settle(32)
+    const turn = await sample('ArrowLeft', 57)
+    const mirrorStats = () => page.evaluate(() => ({ views: qa.views, levels: [...qa.profiles] }))
+    Object.assign(turn, await mirrorStats())
+    await page.evaluate(() => {
+      qa.views = 0
+      qa.profiles.clear()
+      qa.setMode(0)
+      Object.assign(qa.p, { x: 19.71, z: -31.885, yaw: -1.749, pitch: -0.19 })
+    })
+    await settle(15)
+    const walk = await sample('w', 96)
+    Object.assign(walk, await mirrorStats())
+    for (const pass of [turn, walk]) {
+      const active = (level) => enabled && mirrors > 0 && ['high', 'maximum'].includes(level)
+      if (pass.views ? !pass.levels.some(active) : pass.levels.every(active))
+        throw Error('Unexpected lily reflection count: ' + JSON.stringify(pass))
+    }
+    const end = await page.evaluate(() => [qa.p.x, qa.p.z])
+    if (Math.abs(end[0] - 10.196) > 0.1 || Math.abs(end[1] + 30.171) > 0.1)
+      throw Error('Walking path stopped at ' + end)
+    report.ponds.push({ enabled, mirrors, turn, walk, end, memory: await memory() })
+  }
+  await page.evaluate(() => {
+    delete qa.scene.userData.qaMirror
+    delete qa.profiles
+    delete qa.views
+  })
+}
+
 // Toggle only the overlapping foliage sprays, keeping the same walk and
 // opaque hedge body. Use two passes in each direction to limit order bias.
 async function leafTrials(report) {
@@ -1475,7 +1556,9 @@ try {
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
-  if (process.env.LEAF_TRIALS === '1') {
+  if (process.env.LILY_TRIALS) {
+    await lilyTrials(report)
+  } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
@@ -1498,7 +1581,8 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'ramo') await ramoGallery()
+    if (process.env.SCENES === 'lilies') await lilyGallery()
+    else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()

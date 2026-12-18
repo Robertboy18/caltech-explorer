@@ -181,7 +181,7 @@ export function mallFurniture(b, ground) {
 
 // The two rectangular ponds flank San Pasqual Walk. Keep their water
 // horizontal even where the elevation survey picks up the concrete rims.
-const ponds = [
+export const lilyPonds = [
   westPond,
   [-6.4, 29.35, -29.47, -24.55, 0.62],
 ]
@@ -202,7 +202,7 @@ export function lilyGrade(x, z, h) {
     h = T.MathUtils.lerp(h, low + (0.556 - low) * slope, T.MathUtils.smoothstep(edge, 0, 5))
   }
   if (z < -34 || z > -21) return h
-  for (const [l, r, t, d, y] of ponds) {
+  for (const [l, r, t, d, y] of lilyPonds) {
     const weight = Math.min(
       1,
       (x - l + 3) / 2.5,
@@ -216,50 +216,10 @@ export function lilyGrade(x, z, h) {
 }
 
 export function lilyPools(b) {
-  const leaf = new T.CylinderGeometry(1, 1, 1, 9, 1, false, 0.15, 5.95)
-  for (const [l, r, t, d, y] of ponds) {
+  for (const [l, r, t, d, y] of lilyPonds) {
     const x = (l + r) / 2,
       z = (t + d) / 2
-    b.box(x, y - 0.06, z, r - l, 0.12, d - t, '#396966')
     for (const a of [l, r]) b.box(a, y, z, 0.28, 0.39, d - t + 0.28, stone)
     for (const a of [t, d]) b.box(x, y, a, r - l, 0.39, 0.28, stone)
-    for (let i = 0; i < 19; i++) {
-      const u = l + 1.22 + ((r - l - 2.44) * i) / 18,
-        v = z + Math.sin(i * 2.33) * 1.21
-      for (let j = 0; j < 10; j++) {
-        const a = j * 2.4 + i,
-          k = 0.26 * Math.sqrt(j),
-          size = 0.14 + 0.074 * Math.sin(2 * i + j) ** 2
-        b.shape(
-          leaf,
-          u + k * Math.cos(a),
-          y + 0.016 + j * 0.002,
-          v + k * Math.sin(a),
-          size,
-          0.015,
-          size * 0.91,
-          ['#557440', '#76934a', '#44654a'][j % 3],
-          a,
-        )
-      }
-      if (i % 3 === 1) {
-        for (let j = 0; j < 7; j++) {
-          const a = (j * 2 * Math.PI) / 7
-          b.box(
-            u + 0.073 * Math.sin(a),
-            y + 0.091,
-            v + 0.073 * Math.cos(a),
-            0.067,
-            0.03,
-            0.15,
-            '#e7a6bf',
-            a,
-            0,
-            -0.61,
-          )
-        }
-        b.cyl(u, y + 0.081, v, 0.05, 0.06, '#e5af49')
-      }
-    }
   }
 }
