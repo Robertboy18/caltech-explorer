@@ -218,6 +218,40 @@ export function roomKit(seed) {
   }
 }
 
+// Work between frames as the visitor approaches. The linear floor pass
+// needs different shader variants from those used for the final display.
+// The caller cancels any pending stages before entering or disposing.
+export function warmRoom(renderer, scene, cam, mirror) {
+  const maps = new Set()
+  scene.traverse(({ material }) => {
+    if (material?.map?.isCanvasTexture) maps.add(material.map)
+  })
+  const textures = Array.from(maps)
+  textures.sort((a, b) => a.image.width * a.image.height - b.image.width * b.image.height)
+  function upload() {
+    const start = performance.now()
+    let count = 0
+    while (textures.length && count++ < 4 && performance.now() - start < 2.4)
+      renderer.initTexture(textures.pop())
+    if (textures.length) return upload
+  }
+  function display() {
+    void renderer.compileAsync(scene, cam)
+    return upload
+  }
+  if (!mirror || renderer.domElement.dataset.quality === 'low') return display
+  return () => {
+    const target = renderer.getRenderTarget()
+    try {
+      renderer.setRenderTarget(mirror.getRenderTarget())
+      renderer.compile(scene, cam)
+    } finally {
+      renderer.setRenderTarget(target)
+    }
+    return display
+  }
+}
+
 // Take a small local reflection at the counter. The probe excludes reflective
 // meshes and the planar mirror itself so it never samples its render target.
 // Keep the same map until a substantial change from daytime to night.

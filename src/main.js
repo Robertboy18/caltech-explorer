@@ -745,7 +745,7 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
-  const cafeReady = rooms.prepare(p,Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active)
+  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
   const signature = [

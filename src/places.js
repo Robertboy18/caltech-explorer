@@ -263,8 +263,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   return {
     browse,
-    prepare(eye, daylight, onFoot) {
-      for (const slot of furnished.values()) slot.update(eye,onFoot)
+    prepare(eye, daylight, onFoot, renderer) {
+      for (const slot of furnished.values()) slot.update(eye, onFoot, renderer)
       return cafe.update(eye, daylight)
     },
     forPlace(place, fromCard = false) {

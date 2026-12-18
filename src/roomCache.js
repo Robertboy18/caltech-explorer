@@ -10,35 +10,47 @@ function idle(callback) {
 // Each room has a single owner. Cancelling a request also invalidates callbacks
 // already queued by the browser before a flight, door entry or map jump.
 export function deferredRoom(build, schedule = idle) {
-  let current, pending
+  let current, pending, next
   function stop() {
     const job = pending
     pending = undefined
     job?.cancel?.()
+  }
+  // A stage can return the next small piece of work. Invalidate each
+  // callback independently, including callbacks already in the event loop.
+  function enqueue(step) {
+    const job = {}
+    pending = job
+    job.cancel = schedule(() => {
+      if (pending !== job) return
+      pending = undefined
+      next = step()
+      if (next) enqueue(next)
+    })
   }
   return {
     get current() {
       return current
     },
     prepare(ready) {
-      if (pending || current) return
-      const job = {}
-      pending = job
-      job.cancel = schedule(() => {
-        if (pending !== job) return
-        pending = undefined
+      if (pending) return
+      if (next) return enqueue(next)
+      if (current) return
+      enqueue(() => {
         current = build()
-        ready?.(current)
+        return ready?.(current)
       })
     },
     enter() {
       stop()
+      next = undefined
       current ??= build()
       return current
     },
     stop,
     clear() {
       stop()
+      next = undefined
       current?.dispose()
       current = undefined
     },
@@ -58,11 +70,11 @@ export function roomCache(bounds, build, schedule) {
       room.seating?.stand()
       return room
     },
-    update({ x, z }, walking) {
+    update({ x, z }, walking, renderer) {
       const distance = Math.max(left - x, x - right, north - z, z - south)
       if (distance > 82) slot.clear()
       else if (!walking || distance > 11) slot.stop()
-      else slot.prepare()
+      else slot.prepare((room) => renderer && room.warm?.(renderer))
     },
   }
 }
