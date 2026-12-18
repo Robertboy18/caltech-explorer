@@ -1,12 +1,11 @@
 import * as T from 'three'
+import { axle, supportedHeight, tyreRadius as radius } from './motion'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
   chrome = 0xc4ccd2,
   orange = 0xf86a1d,
   fur = 0x98512e,
   paw = 0x4d281b
-const radius = 0.365,
-  axle = 0.598
 
 // Solve the two equal-length leg links in the bike's yz plane.
 // The forward solution keeps the knee ahead of the seat through a full turn.
@@ -44,11 +43,9 @@ export function batchParts(parent, moving) {
     parent.add(mesh)
   }
 }
-export function bicycle(scene, part, ball, box, stick) {
-  const bike = new T.Group(),
-    wheels = [],
+export function bicycle(bike, part, ball, box, stick) {
+  const wheels = [],
     legs = []
-  scene.add(bike)
   const dot = (color, x, y, z, w, h, d) =>
     part(bike, ball, color, x, y, z, w, h, d)
   const cube = (color, x, y, z, w, h, d) =>
@@ -147,7 +144,9 @@ export function bicycle(scene, part, ball, box, stick) {
   dot(0x603721, 0, 1.712, -0.04, 0.366, 0.069, 0.316)
   cube(0xf6ad3a, 0, 1.72, 0.274, 0.114, 0.074, 0.023)
   cube(paw, 0, 1.72, 0.288, 0.078, 0.039, 0.01)
-  const tail = dot(0x573127, 0, 1.035, 0.619, 0.171, 0.066, 0.398)
+  const paddle = new T.Group(), drivingArms = new T.Group()
+  bike.add(paddle, drivingArms)
+  const tail = part(paddle, ball, 0x573127, 0, 1.035, 0.619, 0.171, 0.066, 0.398)
   tail.rotation.x = 0.26
   for (const s of [-1, 1]) {
     dot(fur, s * 0.276, 1.898, -0.048, 0.106, 0.122, 0.089)
@@ -169,8 +168,14 @@ export function bicycle(scene, part, ball, box, stick) {
     rod(fur, 0.077, local(elbow), local(hand), arm)
     part(arm, ball, paw, ...local(hand), 0.086, 0.088, 0.097)
     batchParts(arm, new Set())
+    // The cart's wheel is narrower and farther forward than the handlebars.
+    const bend = [s * .32, 1.15, -.285], grip = [s * .21, 1.146, -.692]
+    rod(fur, .094, shoulder, bend, drivingArms)
+    part(drivingArms, ball, fur, ...bend, .095, .095, .095)
+    rod(fur, .078, bend, grip, drivingArms)
+    part(drivingArms, ball, paw, ...grip, .09, .09, .105)
     for (let i = -1; i <= 1; i++) {
-      const stripe = cube(
+      const stripe = part(paddle, box,
         0x341e19,
         0,
         1.094 - i * 0.032,
@@ -200,25 +205,55 @@ export function bicycle(scene, part, ball, box, stick) {
   scarf.rotation.set(0.13, -0.34, 0)
   stripe.rotation.copy(scarf.rotation)
   const moving = new Set([scarf, stripe, ...legs.flatMap(Object.values)])
+  batchParts(paddle, moving)
+  batchParts(drivingArms, moving)
   for (const wheel of wheels) batchParts(wheel, moving)
   batchParts(bike, moving)
   bike.traverse((o) => {
     if (o.isMesh) o.receiveShadow = true
   })
-  const shadow = part(bike, ball, 0x25211e, 0, 0.008, 0, 0.265, 0.006, 0.938)
-  shadow.material.transparent = true
-  shadow.material.opacity = 0.26
   let distance = 0, stride = 0
-  return (mode, p, ground, travel, lean, cam, obstacle, floor, heading) => {
+  return (mode, p, ground, travel, lean, cam, obstacle, floor, heading, cart) => {
     const walking = mode === 0
     bike.visible = walking || mode === 2
     if (!bike.visible) return
-    frame.visible = !walking
-    shadow.visible = !walking
+    const cycling = !walking && !cart
+    bike.scale.setScalar(cart ? .86 : 1)
+    frame.visible = cycling
+    drivingArms.visible = !!cart
+    paddle.visible = scarf.visible = stripe.visible = !cart
+    for (const {arm} of arms) arm.visible = !cart
     for (const l of legs) {
-      l.crank.visible = l.pedal.visible = !walking
-      l.joint.scale.setScalar(walking ? .116 : .085)
-      l.foot.scale.set(walking ? .11 : .081, .055, walking ? .14 : .119)
+      l.crank.visible = l.pedal.visible = cycling
+      l.joint.scale.setScalar(cycling ? .085 : .116)
+      l.foot.scale.set(cycling ? .081 : .11, .055, cycling ? .119 : .14)
+    }
+    if (cart || (walking && p.seat)) {
+      for (const l of legs) {
+        const x = cart ? l.s * .24 : l.hip[0]
+        const joint = cart ? [x, .98, -.34] : [x, .99, -.32]
+        const foot = cart ? [x, .49, -.59] : [x, .52, -.41]
+        between(l.thigh, l.hip, joint, .115)
+        between(l.shin, joint, foot, .098)
+        l.joint.position.set(...joint)
+        l.foot.position.set(...foot)
+      }
+      if (cart) {
+        // Anchor the hips to the .88 m cushion. The cart faces local -Z,
+        // and the soles rest on the .49 m deck even when the chassis pitches.
+        bike.position.set(0, .88 - .89 * bike.scale.y, .065)
+          .applyQuaternion(cart.quaternion).add(cart.position)
+        bike.quaternion.copy(cart.quaternion)
+        chaseCamera(p, cam, ground, obstacle, cart.position.y + .19, true)
+      } else {
+        // Leave the player's standing position reserved while the avatar sits.
+        const {x,y,z,yaw} = p.seat
+        bike.position.set(x + .18 * sin(yaw), y - .89, z + .18 * cos(yaw))
+        bike.rotation.set(0, yaw + PI, 0)
+        for (const {arm} of arms) arm.rotation.x = -.52
+        bike.visible = seatedCamera(p, cam, ground, obstacle)
+      }
+      return
     }
     if (walking) {
       // One complete gait cycle per 1.6 m. Swing opposite arms and feet,
@@ -247,9 +282,14 @@ export function bicycle(scene, part, ball, box, stick) {
     distance += travel
     const a = sin(p.yaw),
       b = cos(p.yaw)
-    const y1 = ground(p.x + a * axle, p.z - b * axle),
+    let y1 = ground(p.x + a * axle, p.z - b * axle),
       y2 = ground(p.x - a * axle, p.z + b * axle)
-    const y = (y1 + y2) * 0.5
+    if (p.wheels) {
+      y1 = supportedHeight(p.wheels.front, y1, p.frameTime)
+      y2 = supportedHeight(p.wheels.rear, y2, p.frameTime)
+      if (!p.wheels.front.fall && !p.wheels.rear.fall) p.wheels = undefined
+    }
+    const y = (y1 + y2) * .5
     bike.position.set(p.x, y + 0.016, p.z)
     bike.rotation.set(Math.atan2(y1 - y2, axle * 2), -p.yaw, lean, 'YXZ')
     for (const w of wheels) w.rotation.x = -distance / radius
@@ -273,28 +313,86 @@ export function bicycle(scene, part, ball, box, stick) {
     chaseCamera(p,cam,ground,obstacle,y)
   }
 }
+function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
+  const dx = -sin(angle), dz = cos(angle)
+  for (let i = .24; i <= limit + .18; i += .18) {
+    const d = Math.min(i, limit), x = origin.x + dx * d, z = origin.z + dz * d
+    const h = y + slope * d
+    if (ground(x, z) + .16 > h || obstacle(x, z, h)) return Math.max(.15, d - .3)
+  }
+  return limit
+}
+
+// Check the sides of the view too. A single ray can graze a column and
+// leave the near plane inside its projecting trim.
+function seatReach(seat, angle, slope, limit, ground, obstacle) {
+  const dx = .4 * cos(angle), dz = .4 * sin(angle)
+  return cameraReach(seat, seat.y + .79, angle, slope, limit, ground, (x,z,h) =>
+    obstacle(x,z,h) || obstacle(x+dx,z+dz,h) || obstacle(x-dx,z-dz,h))
+}
+
+// Choose an opening once, on sitting down. After that the player controls
+// the angle, even when looking back toward the obstacle.
+export function seatYaw(seat, ground, obstacle) {
+  const facing = PI - seat.yaw
+  const reach = angle => seatReach(seat, angle, Math.tan(.315), 3.7, ground, obstacle)
+  let best = facing, score = reach(facing)
+  if (score >= 3.1) return facing
+  for (let i = 1; i <= 6; i++) {
+    for (const sign of [-1, 1]) {
+      const angle = facing + sign * i * PI / 12
+      const value = reach(angle) - i * .21
+      if (value > score) {
+        best = angle
+        score = value
+      }
+    }
+  }
+  return best
+}
+
+function seatedCamera(p, cam, ground, obstacle) {
+  const seat = p.seat, y = seat.y + .79
+  const slope = Math.tan(T.MathUtils.clamp(.315 - p.pitch, .015, 1.04))
+  const limit = cam.aspect < .85 ? 4.9 : 4.38
+  let r = seatReach(seat, p.yaw, slope, limit, ground, obstacle)
+  if (p.seatArm < r) r -= (r - p.seatArm) * Math.exp(-8 * p.frameTime)
+  p.seatArm = r
+  // With no room for the avatar, look out from the seated eye position.
+  // Lifting a shortened camera arm here would point straight at the bench.
+  if (r < 1.35) {
+    cam.position.set(seat.x + .2 * sin(seat.yaw), y, seat.z + .2 * cos(seat.yaw))
+    cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+    return false
+  }
+  cam.position.set(seat.x - r * sin(p.yaw), y + r * slope, seat.z + r * cos(p.yaw))
+  cam.lookAt(seat.x, y, seat.z)
+  cam.rotateX(.012 + .1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
+  return true
+}
+
 export function chaseCamera(p,cam,ground,obstacle,y,cart=false){
-  // Trace the camera arm from the rider to avoid looking through walls.
   const angle = p.yaw + p.orbit
   const dx = -sin(angle),
     dz = cos(angle)
   const limit = cart ? 5.65 : cam.aspect < 0.85 ? 4.9 : 4.38
   const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
   const slope = Math.tan(pitch)
-  let r = limit
-  for (let i = 0.48; i < limit; i += 0.21) {
-    if (obstacle(p.x + dx * i, p.z + dz * i, y + 1.11 + slope * i)) {
-      r = Math.max(0.6, i - 0.3)
-      break
-    }
-  }
+  let r = cameraReach(p, y + 1.11, angle, slope, limit, ground, obstacle)
   // Retract immediately against walls and ease out when the path clears.
   if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
   p.arm = r
-  const rise = r * slope + Math.max(0, 3.6 - r) * 0.83
   const X = p.x + dx * r,
     Z = p.z + dz * r
-  cam.position.set(X, Math.max(ground(X, Z) + 0.62, y + 1.11 + rise), Z)
+  // The extra lift for a retracted arm must also respect ceilings.
+  let h = y + 1.11 + r * slope
+  const target = Math.max(ground(X, Z) + .62, h + Math.max(0, 3.6 - r) * .83)
+  while (h < target) {
+    const next = Math.min(target, h + .18)
+    if (obstacle(X, Z, next)) break
+    h = next
+  }
+  cam.position.set(X, h, Z)
   cam.lookAt(p.x, y + 1.11, p.z)
   // Allow room for the mode bar on short landscape screens.
   cam.rotateX(0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580))

@@ -3,7 +3,8 @@ import { fountainClock } from './flow'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
-import { followOrbit } from './bike'
+import { followOrbit, seatYaw } from './bike'
+import { canRide, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { lobbyDoors } from './watson'
@@ -29,7 +30,7 @@ import { atmosphere, skyOptions } from './sky'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
-import { move, buildingIndex } from './geo'
+import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
@@ -130,7 +131,16 @@ const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
+const bikeBlocked = (x, z, wheel) =>
+  fleet.parked(x, z, wheel ? tyreRadius : .52) ||
+  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
+  bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
 function setMode(m) {
+  p.fall = undefined
+  p.wheels = undefined
+  p.pedalSpeed = 0
+  p.seat = null
   fleet.leave(p)
   rooms.leave()
   if (m!==mode) stairY=undefined
@@ -139,13 +149,25 @@ function setMode(m) {
     if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
-    if (stairY===undefined && blocked(p.x, p.z))
+    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, ground, bikeBlocked) : !blocked(x, z)
+    // Prefer an orientation that fits the current path over relocating
+    // the player when mounting alongside a wall or on a narrow bridge.
+    if (m === 2 && !fits(p.x, p.z) && !bikeBlocked(p.x, p.z, false)) {
+      for (const turn of [1, -1, 2, -2, 3, -3, 4]) {
+        const yaw = p.yaw + turn * Math.PI / 8
+        if (canRide(p.x, p.z, yaw, ground, bikeBlocked)) {
+          p.yaw = yaw
+          break
+        }
+      }
+    }
+    if (stairY===undefined && !fits(p.x, p.z))
       for (let r = 1; r < 130; r++) {
         let found = false
         for (let i = 0; i < 24; i++) {
           let x = p.x + Math.cos(i) * r,
             z = p.z + Math.sin(i) * r
-          if (!blocked(x, z)) {
+          if (fits(x, z)) {
             p.x = x
             p.z = z
             found = true
@@ -187,6 +209,7 @@ function help() {
         ['Enter building / nearby activity', 'E'],
         ['Browse interiors', 'I'],
         ['Talk to a student nearby', 'T'],
+        ['Sit on a bench or stand up', 'E'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
@@ -335,8 +358,23 @@ const guide = tour(
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
+  if (p.seat) return ['Stand up', () => { p.seat = null }]
   if(fleet.active) return ['Park cart',()=>setMode(0)]
   const cart=fleet.nearest(p)
+  if (mode === 0) {
+    const reach = cart ? Math.min(1.65,Math.hypot(p.x-cart.position.x,p.z-cart.position.z)) : 1.65
+    const seat = ground.benches.find(b =>
+      Math.hypot(p.x-b.x,p.z-b.z) < reach &&
+      Math.abs(b.y-ground(p.x,p.z)-.5) < .4 &&
+      (p.x-b.x)*Math.sin(b.yaw)+(p.z-b.z)*Math.cos(b.yaw) > .2)
+    if (seat) return ['Sit on bench', () => {
+      p.seat = seat
+      p.seatArm = undefined
+      p.yaw = seatYaw(seat, ground, blocked)
+      p.pitch = 0
+      reset()
+    }]
+  }
   if(!cart)return
   return ['Drive cart',()=>{
     setMode(2)
@@ -523,6 +561,7 @@ function frame(now) {
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   p.frameTime = dt
+  if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
   p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
@@ -544,38 +583,50 @@ function frame(now) {
   if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
   let a = Math.sin(p.yaw),
     b = Math.cos(p.yaw)
-  if (mode === 1)
-    p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
+  const lift = axis('Space', 'KeyC')
+  if (mode === 1 && lift)
+    p.alt = T.MathUtils.clamp(p.alt + lift * dt * 17, Math.min(3, p.alt), 190)
+  p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
   if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
     const stride = rooms.inGym ? step : step * .61 / Math.max(1, Math.hypot(f, s))
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
   }
-  else
+  else if (mode === 2 && !fleet.active) {
+    const turn = p.yaw - oldYaw
+    p.yaw = oldYaw
+    ride(p, turn, f * step, ground, bikeTraffic)
+  } else
     move(
       p,
       (a * f + b * s) * step,
       (-b * f + a * s) * step,
       (x, z) => {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if(mode===1)return blocked(x,z,ground(x,z)+p.alt-1)
         const next=walkingStep(x,z)
         if(next===undefined){
           if(stairY!==undefined && stairY>broad.stairBase+.45) return true
-          if(blocked(x,z,mode===1 ? ground(x,z)+p.alt-1 : undefined)) return true
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
+          const from = stairY ?? ground(p.x,p.z), to = ground(x,z)
+          if(!passableStep(from,to)) return true
+          startDrop(p,from,to)
         } else if(next===null || Math.abs(next-(stairY ?? broad.stairBase))>.45) return true
         stairY=next
         return false
       },
       mode !== 2,
+      mode === 0 ? groundStride : undefined,
     )
   let under = mode === 1 && buildingAt(p.x, p.z)
-  if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
-  cam.position.set(p.x, (stairY ?? ground(p.x, p.z)) + (mode === 1 ? p.alt : 1.77), p.z)
+  if (under) p.alt = Math.max(p.alt, roofAt(under,p.x,p.z) - ground(p.x, p.z) + 2)
+  const floor = supportedHeight(p, stairY ?? ground(p.x, p.z), dt)
+  cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
   const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
-    floor: stairY ?? ground(p.x, p.z),
+    floor,
     heading: distance ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
   const tilt =
@@ -705,6 +756,7 @@ function visitLink() {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
+    '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
     '#orange-bikes': [154,160,-.95,3,-.33],
@@ -844,7 +896,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#carts', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
+      '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

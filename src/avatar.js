@@ -1,6 +1,6 @@
-import { bicycle, chaseCamera } from './bike'
+import { bicycle } from './bike'
 import * as T from 'three'
-export function avatars(cam, scene) {
+export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
   scene.add(beaver)
   const arm = new T.Vector3()
@@ -79,18 +79,11 @@ export function avatars(cam, scene) {
     -0.12,
     0.1,
   ).rotation.y = -0.51
-  const pedal = bicycle(scene, part, soft, box, stick)
+  scene.add(bike)
+  const pedal = bicycle(bike, part, soft, box, stick)
   return (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
-    const riderMode = cart || (mode === 0 && !walk) ? -1 : mode
-    pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading)
-    if(cart){
-      beaver.visible=true
-      beaver.scale.setScalar(.62)
-      beaver.position.set(0,1.105,.075).applyQuaternion(cart.quaternion).add(cart.position)
-      beaver.quaternion.copy(cart.quaternion)
-      chaseCamera(p,cam,ground,blocked,cart.position.y+.19,true)
-      return
-    }
+    const riderMode = mode === 0 && !walk ? -1 : mode
+    pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading, cart)
     beaver.visible = mode === 1 && !photo
     if (!beaver.visible) return
 

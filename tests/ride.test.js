@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
 import { avatars } from '../src/avatar'
-import { followOrbit } from '../src/bike'
+import { followOrbit, seatYaw } from '../src/bike'
 import { heartCourt, courtPost } from '../src/heartCourt'
 
 test('manual orbit returns behind the bike at the same rate across frame rates', () => {
@@ -91,6 +91,37 @@ test('flight turns the beaver in place and swings the camera around it', () => {
   fly(undefined, true)
   expect(cam.position.equals(pivot)).toBe(true)
   expect(beaver.visible).toBe(false)
+})
+
+test('seated views clear a wall without lifting the camera over the bench', () => {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(), rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
+  const seat = { x: 0, y: .56, z: 0, yaw: 0 }
+  const floor = () => 0
+  const wall = (x, z) => z < -1
+  expect(seatYaw(seat, floor, () => false)).toBe(Math.PI)
+  const p = { seat, x: 0, z: 1, pitch: 0, yaw: seatYaw(seat, floor, wall), frameTime: 1/60 }
+  const render = () => draw(0, 0, 0, 1, p, floor, 0, wall, false, null, { floor: 0, heading: p.yaw })
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    render()
+    expect(Math.abs(cam.position.x)).toBeGreaterThan(3)
+    expect(cam.position.z).toBeGreaterThan(-1)
+    expect(cam.position.y).toBeLessThan(3)
+    expect(rider.visible).toBe(true)
+    // Rotate manually until the wall is directly behind the seat.
+    p.yaw = Math.PI
+    render()
+    expect(cam.position.y).toBeCloseTo(1.35)
+    expect(cam.position.z).toBeGreaterThan(0)
+    expect(rider.visible).toBe(false)
+    p.seat = null
+    render()
+    expect(rider.visible).toBe(true)
+  } finally {
+    globalThis.innerHeight = old
+  }
 })
 
 test('walking uses the upright rider without wheels and follows the stair height', () => {
