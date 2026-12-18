@@ -41,7 +41,7 @@ function mark(c, w, h) {
   c.fill()
 }
 
-function menu(c, w, h) {
+export function menu(c, w, h) {
   c.fillStyle = '#18283e'
   c.fillRect(0, 0, w, h)
   for (const [i, title] of ['COFFEE', 'TEA'].entries()) {
@@ -59,7 +59,7 @@ function menu(c, w, h) {
             'Black tea',
             'Green tea',
             'Chai',
-            'Herbal tea',
+            'Iced matcha latte',
             'Iced tea',
             'Matcha',
             'Milk',
@@ -71,9 +71,9 @@ function menu(c, w, h) {
             'Cappuccino',
             'Latte',
             'Mocha',
-            'Iced coffee',
+            'Iced latte',
             'Cold brew',
-            'Drip coffee',
+            'Iced americano',
           ]
       c.fillText(rows[j], left + 35, 174 + 57 * j)
       c.fillStyle = '#d5c4ad'

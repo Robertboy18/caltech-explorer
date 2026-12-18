@@ -405,7 +405,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-})
+}, scene)
 const games = gamesUI({
   rooms,
   p,
@@ -730,9 +730,11 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  const cafeReady = rooms.prepare(p,Math.round((1-nightLight.value)*64)/64)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
   const signature = [
+    cafeReady,
     cam.position.x,
     cam.position.y,
     cam.position.z,
@@ -792,6 +794,7 @@ function visitLink() {
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#red-door-patio': [135.46,51.34,-1.57,1.77,0],
     '#carts': [165.7,-109,1.57,1.77,-.12],
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
@@ -936,7 +939,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
+      '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

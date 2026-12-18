@@ -1,3 +1,5 @@
+import { cafeView } from './cafeView'
+import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
@@ -15,21 +17,27 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction, data, visit) {
+export function places(p, replay, cartAction, data, visit, scene) {
   const list = catalog(data.buildings, data.visits)
+  const hub = data.buildings.find(o => o.code==='051')
+  const cafe = cafeView(scene,hub.base,()=>interior(hub))
   let previousView, room, origin, lastX, lastZ, closest
-  function open(item) {
+  function open(item, patio=false) {
     leave()
     if (item.code === '003') return enter()
     replay.stop()
     origin = item.code === '051'
-      ? {x:130.2,z:22.35,yaw:0,pitch:.06}
+      ? (patio ? patioExit : northExit)
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
-    room = interior(item)
+    if (item.code==='051') room = cafe.enter()
+    else {
+      cafe.evict()
+      room = interior(item)
+    }
     inside = true
-    here = { x: 0, z: room.start }
-    p.yaw = 0
+    here = patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
+    p.yaw = patio ? Math.PI/2 : 0
     p.pitch = -0.06
     document.body.classList.add('indoors', 'room-view')
     exit.textContent = '← Exit · ' + item.name
@@ -100,7 +108,8 @@ export function places(p, replay, cartAction, data, visit) {
     inside = false
     document.body.classList.remove('indoors')
     if (room) {
-      room.dispose()
+      if (room.cafe) cafe.release()
+      else room.dispose()
       room = null
       document.body.classList.remove('room-view')
       Object.assign(p, origin)
@@ -116,6 +125,7 @@ export function places(p, replay, cartAction, data, visit) {
     if (room) leave()
     if (inside) return court
     replay.stop()
+    cafe.evict()
     court ??= gym()
     inside = true
     here = { x: 0, z: 17.3 }
@@ -132,10 +142,23 @@ export function places(p, replay, cartAction, data, visit) {
   }
   exit.onclick = leave
   button.onclick = () => action?.()
+  function offerEntry(item) {
+    if (item?.code === '051' && atPatio(p))
+      return show('Enter Red Door · Patio', () => open(item, true))
+    if (item) return show('Enter ' + item.name, () => open(item))
+    show()
+  }
   function update(games, mode, moving) {
     if (games.running) return show()
     if (room) {
-      if (here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
+      if (here.z > room.exit && Math.abs(here.x) < 1.2) {
+        if (room.cafe) origin = northExit
+        return leave()
+      }
+      if (room.cafe && here.x < -2.78 && Math.abs(here.z + 20.406) < .84) {
+        origin = patioExit
+        return leave()
+      }
       if (room.cafe) {
         const now = performance.now()
         const label = room.cafe.label(now)
@@ -179,11 +202,11 @@ export function places(p, replay, cartAction, data, visit) {
       lastX = p.x
       lastZ = p.z
     }
-    if (closest) return show('Enter ' + closest.name, () => open(closest))
-    show()
+    offerEntry(closest)
   }
   return {
     browse,
+    prepare: cafe.update,
     forPlace(place) {
       if (!place.code) return
       const item =

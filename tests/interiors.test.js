@@ -138,3 +138,42 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     vi.unstubAllGlobals()
   }
 })
+
+test('the door by the passage connects the queue, book exchange and store lobby', () => {
+  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
+  const room=interior({code:'051'})
+  try {
+    expect(nearby(rooms,{x:135.3,z:51.3})?.code).toBe('051')
+    const p = {x:-2.216,z:-20.406}
+    const to = (x,z) => {
+      move(p,x-p.x,z-p.z,room.blocked)
+      expect([p.x,p.z]).toEqual([expect.closeTo(x,4),expect.closeTo(z,4)])
+    }
+    to(0,-20.406)
+    to(0,-15.64)
+    to(1,-15.64)
+    to(1,-15.02)
+    to(2.35,-15.02)
+    const exchange=room.cafe.action(p,100)
+    expect(exchange[0]).toContain('book')
+    exchange[1]()
+    expect(room.cafe.label(400)).toContain('Moshaal')
+    expect(room.cafe.label(6000)).toBe('Red Door · Café')
+    to(3.93,-15.02)
+    to(3.93,-11.02)
+    to(3.51,-10.98)
+    to(3.51,-4.2)
+    to(1.429,-4.2)
+    to(1.17,-2.27)
+    to(0,-2.16)
+    expect(room.blocked(2.65,-7.4)).toBe(true)
+    expect(room.blocked(2.38,-15.55)).toBe(true)
+    expect(room.blocked(9.6,-18.55)).toBe(true)
+    expect(room.blocked(4.8,-17.26)).toBe(false)
+    expect(room.blocked(0,-19.55)).toBe(false)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})

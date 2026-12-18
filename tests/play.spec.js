@@ -500,6 +500,29 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
   expect(errors).toEqual([])
 })
 
+test('enter Red Door through the silver patio doors and step back onto the terrace',async({page},info)=>{
+  const errors=monitor(page)
+  await page.goto('/#red-door-patio')
+  const button=page.locator('#interact')
+  await expect(button).toBeVisible({timeout:90000})
+  await expect(button).toHaveText('Enter Red Door · Patio')
+  for (let i=0;i<3;i++){
+    await page.keyboard.press('e')
+    await expect(page.locator('body')).toHaveClass(/room-view/)
+    await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
+    if(!i) await page.screenshot({path:info.outputPath('patio-entry.png')})
+    // Back up no farther than the width of the threshold.
+    await page.keyboard.down('s')
+    try {
+      await page.waitForFunction(()=>!document.body.classList.contains('room-view'),null,{timeout:2800})
+    } finally { await page.keyboard.up('s') }
+    await expect(button).toBeVisible()
+    await expect(button).toHaveText('Enter Red Door · Patio')
+  }
+  await page.screenshot({path:info.outputPath('patio-return.png')})
+  expect(errors).toEqual([])
+})
+
 test('Auto ignores idle frames, adapts to sustained load and preserves a manual lock',async({page},info)=>{
   const errors=monitor(page)
   // Control the simulation timestamp without busy waiting or changing GPU load.

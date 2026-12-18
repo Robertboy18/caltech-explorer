@@ -2,7 +2,8 @@ import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { figures } from './people'
 import { cafe } from './cafe'
-import { market } from './market'
+import { market, menu } from './market'
+import { serviceLine, storeLobby } from './storeLobby'
 
 // North doors in campus coordinates (130.2,25.55); local east glass at x=-3.3.
 // See docs/realism.md for the matched views and the limits of this survey.
@@ -19,9 +20,8 @@ function shell({ box, drum, solid, panel }) {
   // The lounge opens up to the south. A service wall separates the C-store.
   box(11.72, 2.12, 1.25, 0.2, 4.24, 8.5, white)
   box(8.8, 2.12, -2.79, 5.94, 4.24, 0.16, white)
-  box(5.92, 2.12, -12.27, 0.2, 4.24, 19, white)
-  box(5.79, 0.08, -12.26, 0.075, 0.16, 18.9, dark)
-  box(1.28, 2.1, -21.98, 9.21, 4.2, 0.2, '#dad8d2')
+  box(5.92, 2.12, -8.409, 0.2, 4.24, 11.274, white)
+  box(5.79, 0.08, -8.401, 0.075, 0.16, 11.28, dark)
   box(9.79, 2.12, 5.43, 4.1, 4.24, 0.17, white)
   box(4.76, 0.12, 5.32, 5.93, 0.24, 0.19, metal)
   box(-2.45, 0.12, 5.32, 1.71, 0.24, 0.19, metal)
@@ -33,7 +33,7 @@ function shell({ box, drum, solid, panel }) {
   box(-2.48, 1.75, 5.4, 1.69, 3.09, 0.018, '#b0dbdf', 'glass')
   for (let j = 0; j <= 19; j++) {
     const z = 5.38 - j * 1.437
-    box(-3.295, 2.1, z, 0.181, 4.2, 0.058, frame)
+    if (j !== 18) box(-3.295, 2.1, z, 0.181, 4.2, 0.058, frame)
     if (j % 5 === 4) {
       solid(-3.15, z, 0.36, 0.29)
       box(-3.15, 2.08, z, 0.36, 4.16, 0.29, '#393738')
@@ -221,8 +221,8 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
     oval(-1.94, 1.08, z, 0.042, 0.042, 0.042, metal, 'metal')
   }
   // Round tables and taller study tables along the glass.
-  for (const z of [-4.69, -7.12, -13.46, -16.18, -19.12]) {
-    const high = z < -10,
+  for (const z of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43]) {
+    const high = z < -11,
       h = high ? 1.049 : 0.761,
       x = -1.708
     solid(x, z, 1.17, high ? 1.87 : 1.16)
@@ -233,11 +233,10 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
     for (const s of [-1, 1]) for (const dz of [-0.338, 0.338]) chair(x + s * 0.745, z + dz, s, high)
   }
   for (const [z, color] of [
-    [-7.32, '#b6afa8'],
     [-13.23, '#627e9b'],
     [-17.9, '#547598'],
   ]) {
-    for (let j = -2; j <= 2; j++) {
+    for (let j = z === -13.23 ? -1 : -2; j <= 2; j++) {
       const cz = z + j * 0.73
       solid(0.92, cz, 0.848, 0.727, false)
       contact(0.92, cz, 0.78, 0.72, 0.63)
@@ -260,16 +259,16 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
     }
   }
   // Low counter against the lounge wall, with a bank of pumps.
-  solid(5.44, -4.14, 0.645, 2.41)
-  box(5.44, 0.47, -4.14, 0.645, 0.935, 2.41, metal, 'metal')
-  box(5.44, 0.96, -4.14, 0.684, 0.065, 2.43, dark)
-  for (const z of [-3.27, -3.65]) {
+  solid(5.44, -4.99, 0.645, 2.34)
+  box(5.44, 0.47, -4.99, 0.645, 0.935, 2.34, metal, 'metal')
+  box(5.44, 0.96, -4.99, 0.684, 0.065, 2.36, dark)
+  for (const z of [-4.12, -4.5]) {
     drum(5.46, 1.204, z, 0.327, 0.423, 0.327, metal, 'metal')
     drum(5.46, 1.422, z, 0.341, 0.079, 0.341, dark)
     box(5.274, 1.17, z, 0.134, 0.084, 0.051, dark)
   }
   for (let j = 0; j < 7; j++) {
-    const z = -5.12 + 0.17 * j
+    const z = -5.97 + 0.17 * j
     drum(5.51, 1.155, z, 0.131, 0.329, 0.131, ['#9c4928', '#421f14', '#bd7636'][j % 3])
     drum(5.51, 1.174, z, 0.134, 0.16, 0.134, white)
     box(5.48, 1.38, z, 0.033, 0.126, 0.023, dark)
@@ -277,63 +276,7 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
   }
 }
 
-// The FPDC lobby shows rotating art on easels. These small abstract
-// prints are original placeholders for that changing exhibition.
-function exhibits({ panel, box, drum, solid, random }) {
-  const colors = ['#cc754e', '#8db5c1', '#214e54', '#396682', '#caa050', '#59855a']
-  const artwork = painted(1536, 264, (c, w, h) => {
-    for (const [i, tint] of colors.entries()) {
-      const x = i * 256
-      c.fillStyle = tint
-      c.fillRect(x + 8, 0, 240, h)
-      for (let j = 0; j < 50; j++) {
-        c.fillStyle = j % 2 ? '#fff6de55' : '#17254255'
-        c.beginPath()
-        c.arc(x + 35 + random() * 180, 36 + random() * 186, random() * 25, 0, 2 * pi)
-        c.fill()
-      }
-      c.fillStyle = '#fffaef'
-      c.fillRect(x + 18, 238, 55, 18)
-    }
-  })
-  panel(5.43, 1.54, -10.4, 5.82, 1, artwork, -pi / 2)
-  for (let i = 0; i < 6; i++) {
-    const z = -12.825 + i * 0.97
-    solid(5.47, z, 0.48, 0.83)
-    for (const s of [-1, 1])
-      box(5.478, 1.065, z + s * 0.178, 0.036, 2.18, 0.035, dark, 'matte', 0, s * 0.158)
-    box(5.437, 1.028, z, 0.053, 0.037, 0.945, dark)
-  }
-  // Lounge display and a shallow stair reveal at the far end.
-  box(5.751, 1.49, -16.62, 0.091, 1.12, 2.46, dark)
-  panel(
-    5.7,
-    1.49,
-    -16.62,
-    2.41,
-    1.06,
-    painted(768, 338, (c, w, h) => {
-      c.fillStyle = '#142441'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#ede3b8'
-      for (let i = 0; i < 140; i++) c.fillRect(random() * w, random() * h, 2, 2)
-      c.fillStyle = '#ab7051'
-      c.beginPath()
-      c.arc(625, 277, 204, 0, 2 * pi)
-      c.fill()
-      c.fillStyle = '#fff9ee'
-      c.font = 'bold 54px sans-serif'
-      c.fillText('InSight', 45, 103)
-    }),
-    -pi / 2,
-  )
-  solid(2.29, -20.95, 4.49, 1.68)
-  for (let i = 0; i < 16; i++) {
-    const x = 4.28 - i * 0.267
-    box(x, 0.18 + i * 0.176, -21, 0.275, 0.086, 1.54, '#989895')
-    if (!(i % 2)) drum(x, 0.66 + i * 0.176, -20.25, 0.035, 1, 0.035, metal)
-  }
-  box(2.28, 2.49, -20.24, 5.14, 0.05, 0.06, metal, 'metal', 0, 0, -0.58)
+function studyDetails({ box, drum }) {
   for (const z of [-2.09, 0.29, 2.302]) {
     drum(-1.66, 0.862, z, 0.091, 0.154, 0.091, '#e4decc')
     drum(-1.66, 0.941, z, 0.096, 0.013, 0.096, dark)
@@ -429,6 +372,29 @@ function courtyard({ box, drum, cone, oval, random }) {
     drum(x, 3.367, z, 0.47, 0.137, 0.47, '#fff2ca', 'light')
     drum(x, 3.47, z, 0.51, 0.105, 0.51, dark)
   }
+  box(-4.35, 3.918, -29.43, 12.48, 0.12, 14.84, '#ae815a', 'wood')
+  box(-4.35, -0.072, -29.43, 12.48, 0.124, 14.84, '#c7bdab')
+  for (const x of [-8.3, -4.93, -1.21])
+    for (const z of [-23.78, -27.42, -32.18, -35.1])
+      box(x, 3.831, z, 1.052, 0.08, 0.157, '#fceada', 'light')
+  box(-11.16, 1.94, -29.43, 1.23, 4.1, 15.04, '#a99c94')
+  box(7.4, 3.32, -52.84, 48, 7.12, 3.41, '#cbbe9f')
+  box(0, -0.28, -45, 44, 0.18, 24, '#879855')
+  for (let j = 0; j < 10; j++) {
+    const x = -20 + j * 4
+    box(x, 1.59, -51.07, 2.93, 3.06, 0.198, '#3a4951')
+    drum(x, 3.74, -42, 0.313, 7.54, 0.327, '#58453c')
+    for (let k = 0; k < 14; k++)
+      oval(
+        x + random() * 3 - 1.5,
+        4.65 + random() * 3,
+        -42 + random() * 3,
+        2.14,
+        1.986,
+        2.46,
+        k % 2 ? '#686c34' : '#5b8138',
+      )
+  }
   box(0, 5.1, 28, 51, 10.2, 4, '#d6c7aa')
   box(-25, 4, 1, 6, 8, 57, '#e6d7bc')
   for (let j = -7; j <= 7; j++)
@@ -444,11 +410,16 @@ export function redDoor() {
   shell(kit)
   market(kit)
   seating(kit)
-  exhibits(kit)
-  baristas(scene)
-  kit.finish()
+  studyDetails(kit)
+  serviceLine(kit, menu)
+  storeLobby(kit)
+  const model = kit.assembly
+  baristas(model)
+  const finishes = kit.finish()
+  const scenery = new T.Group()
+  scene.add(scenery)
   courtyard(kit)
-  const outside = kit.finish()
+  const outside = kit.finish(scenery)
   const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   const sky = new T.HemisphereLight(0xf6f7ff, 0xdbcbbd, 2.11)
@@ -468,8 +439,8 @@ export function redDoor() {
       mat.color.setRGB(0.035 + day * 1.39, 0.061 + day * 1.39, 0.123 + day * 1.36)
     sky.intensity = 1.09 + 0.79 * day
     fill.intensity = 0.16 + day * 1.18
-    sun.position.set(-dir[0],dir[1],-dir[2])
-    sun.intensity = day * .76 * T.MathUtils.smoothstep(dir[0],0,.54)
+    sun.position.set(-dir[0], dir[1], -dir[2])
+    sun.intensity = day * 0.76 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
     counter.intensity = 5.9 - 2.55 * day
     lounge.intensity = 7 - 1.8 * day
     scene.background.set('#142639').lerp(new T.Color('#b7dff7'), day)
@@ -478,6 +449,22 @@ export function redDoor() {
   light(1, false)
   return {
     scene,
+    model,
+    // Daylight through the glass is dimmer than direct outdoor light.
+    windowLight(day) {
+      for (const mat of finishes) {
+        if (mat.isMeshBasicMaterial) continue
+        mat.color.setScalar(0.52 + day * 0.105)
+        mat.emissive.setRGB(0.178, 0.127, 0.078).multiplyScalar(1 - day)
+      }
+    },
+    reset() {
+      this.cafe = cafe(seats)
+      for (const mat of finishes) {
+        mat.color.setScalar(1)
+        mat.emissive?.setScalar(0)
+      }
+    },
     cam,
     seats,
     light,
@@ -486,6 +473,12 @@ export function redDoor() {
     start: 4.48,
     exit: 4.91,
     blocked: (x, z) =>
-      x < -2.99 || x > 11.37 || z > 5.11 || z < -21.59 || (x > 5.57 && z < -2.44) || blocked(x, z),
+      x < -2.99 ||
+      x > 11.37 ||
+      z > 5.11 ||
+      z < -21.59 ||
+      (x > 5.57 && z < -2.44 && z > -14.31) ||
+      (x > 10.23 && z <= -14.31) ||
+      blocked(x, z),
   }
 }

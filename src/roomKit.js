@@ -90,7 +90,7 @@ export function roomKit(seed) {
     assembly.add(mesh)
     return mesh
   }
-  function finish() {
+  function finish(target = assembly) {
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
@@ -115,7 +115,7 @@ export function roomKit(seed) {
         mesh.setMatrixAt(i, obj.matrix)
         mesh.setColorAt(i, color.set(tint))
       })
-      assembly.add(mesh)
+      target.add(mesh)
     }
     parts.clear()
     return materials
@@ -134,6 +134,7 @@ export function roomKit(seed) {
   }
   return {
     scene,
+    assembly,
     random,
     solid,
     contact,
@@ -155,7 +156,7 @@ export function roomKit(seed) {
 // the extra pass and without changing the position of any objects.
 export function polishedFloor({ scene, random, contacts }, left, back, width, depth) {
   const texture = painted(1024, 1536, (c, w, h) => {
-    c.fillStyle = '#afa9a1'
+    c.fillStyle = '#95897e'
     c.fillRect(0, 0, w, h)
     for (let i = 0; i < 38000; i++) {
       c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
@@ -213,7 +214,7 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
         vec3 base=texture2D(slab,coord).rgb;
         // The east glazing and north entrance are the main sources of fill.
         float fill=exp(-coord.x*5.)+.72*exp(-coord.y*8.);
-        vec3 lit=base*mix(vec3(.53,.44,.37),vec3(.73,.73,.76)+fill*.73,daylight);
+        vec3 lit=base*mix(vec3(.53,.44,.37),vec3(.58,.58,.61)+fill*.95,daylight);
         // Intersect the ray to the sun with the east window. Keep the
         // shadow bands in world space so they never slide with the camera.
         float distanceToGlass=coord.x*15.08/max(.01,-sun.x);
@@ -223,7 +224,7 @@ export function polishedFloor({ scene, random, contacts }, left, back, width, de
         opening*=1.-smoothstep(5.3,5.4,at.y);
         opening*=smoothstep(.02,.057,bay)*smoothstep(.02,.08,abs(at.x-3.19));
         lit+=base*vec3(1.17,1.06,.92)*opening*smoothstep(.01,.26,-sun.x)*daylight;
-        gl_FragColor=vec4(mix(lit,blur/15.,.085+.21*fresnel*fresnel),1.);
+        gl_FragColor=vec4(mix(lit,blur/15.,.115+.235*fresnel*fresnel),1.);
         #include <colorspace_fragment>
       }`,
   }

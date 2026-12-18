@@ -1,3 +1,4 @@
+import { atPatio } from './cafe'
 import { redDoor } from './redDoor'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
@@ -50,10 +51,10 @@ export function roomList(buildings) {
 
 // Distance to the façade, including courtyards. Only scan nearby edges.
 export function nearby(list, p) {
-  // The marketplace opens onto the north terrace, not the rear passage.
+  // The red portal opens onto the north terrace. The silver pair faces east.
   const atDoor = Math.hypot(p.x-130.2,p.z-23.95) < 2.9 &&
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
-  if (atDoor) return list.find(room => room.code === '051')
+  if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
   let best = 36,
     result
   for (const room of list) {
