@@ -25,6 +25,12 @@ const hooks = {
         'const enabled = renderer.shadowMap.enabled &&',
         'const enabled = scene.userData.qaMirror !== false &&',
       )
+    if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
+      return code.replace('export function interior(room) {', `
+        export function interior(room) {
+          const count = (window.interiorBuilds ??= {})
+          count[room.code] = (count[room.code] || 0) + 1
+        `)
     if (file.endsWith('/src/places.js'))
       return code.replace(
         '    browse,',
@@ -303,13 +309,18 @@ async function browneGallery() {
   await go('inside-052')
   await shot('browne-spawn')
   const detailed = await page.evaluate(() => !!qa.rooms.current.seating)
-  for (const [name, x, z, yaw, pitch] of detailed
+  for (const [name, x, z, yaw, pitch, fov = 68] of detailed
     ? [
-        ['browne-register', 0, 1.61, 0, -0.056],
-        ['browne-view', 1.8, -8.43, 0.031, -0.042],
-        ['browne-food', -0.753, -10.12, -0.221, -0.13],
+        ['browne-register', 2.438, 1.16, -0.141, -0.052, 52],
+        ['browne-pos', 1.677, 0.422, -0.052, -0.034, 53],
+        ['browne-view', 1.76, -8.415, 0.115, -0.028, 56],
+        ['browne-food', -0.22, -9.688, -0.34, -0.07, 52],
         ['browne-seating', 1.49, -1.9, 2.69, -0.106],
         ['browne-doorway', -14.87, -0.72, 0.6, -0.09],
+        ['browne-table', -14.277, -16.64, 2.739, -0.119, 59],
+        ['browne-aisle', -11.55, -6.1, -0.207, -0.114, 69],
+        ['browne-coffee', 3.15, -9.973, 0.746, -0.063, 68],
+        ['browne-porch', -15.32, -1.91, 3.098, -0.056, 65],
         ['browne-gallery', -10.76, -7.43, -2.3, -0.035],
         ['browne-exit', 0, 2.4, Math.PI, -0.08],
       ]
@@ -320,6 +331,14 @@ async function browneGallery() {
         ['browne-seating', 3.78, 1.45, 1.93, -0.106],
         ['browne-exit', 0, 2.4, Math.PI, -0.08],
       ]) {
+    await page.evaluate(
+      ({ name, x, z, fov }) => {
+        const room = qa.rooms.current
+        if (room.seating && room.blocked(x, z)) throw Error('Unreachable camera · ' + name)
+        room.cam.fov = fov
+      },
+      { name, x, z, fov },
+    )
     await pose(x, z, yaw, pitch)
     await shot(name)
   }
@@ -447,9 +466,15 @@ async function transition(hash, indoor) {
   )
 }
 async function roomTrials(report) {
-  const entry = await transition('inside-032', true)
+  const browne = process.env.ROOM_TRIALS === 'browne'
+  const room = browne ? 'inside-052' : 'inside-032',
+    outside = browne ? 'browne-plaza' : 'hall-pool'
+  const entry = await transition(room, true)
   await settle(20)
-  await pose(-5.17, -2.2, -2.11, 0.04)
+  if (browne && !process.env.ROOT) {
+    await page.waitForFunction(() => window.interiorBuilds?.['051'] === 1, null, { timeout: 4000 })
+  }
+  await pose(...(browne ? [0, -8.47, 0, -0.06] : [-5.17, -2.2, -2.11, 0.04]))
   await settle(6)
   const turn = await sample('ArrowRight', 204)
   const owned = await page.evaluate(() => {
@@ -464,22 +489,34 @@ async function roomTrials(report) {
     })
     return seen.size
   })
-  await pose(-5.17, -3.18, 0)
+  await pose(...(browne ? [-11.55, -6.22, -0.91] : [-5.17, -3.18, 0]))
   await settle()
   await page.evaluate((t) => qa.fixed(t), night)
   const nightView = await sample('ArrowRight', 164)
   await page.evaluate((t) => qa.fixed(t), day)
-  await transition('hall-pool', false)
+  await transition(outside, false)
   await settle()
   const before = await memory(),
     visits = []
   for (let i = 0; i < 10; i++) {
-    const enter = await transition('inside-032', true)
+    const enter = await transition(room, true)
     await settle(4)
-    const exit = await transition('hall-pool', false)
+    const exit = await transition(outside, false)
     await settle(4)
     visits.push({ enter, exit, ...(await memory()) })
   }
+  if (browne) {
+    await transition('inside-051', true)
+    await settle(4)
+    await transition(outside, false)
+    await transition(room, true)
+    await settle(4)
+    await transition(outside, false)
+    await settle(4)
+  }
+  const entries = await page.evaluate(() => window.interiorBuilds)
+  if (!process.env.ROOT && browne && (entries?.['051'] !== 1 || entries?.['052'] !== 1))
+    throw Error('Dining room rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
   await go('bechtel-gate')
   const released = await page.evaluate(() => qa.disposed)
@@ -489,9 +526,10 @@ async function roomTrials(report) {
       'Expected one disposal per room geometry after the jump · ' +
         JSON.stringify({ owned, nearbyDisposals, released }),
     )
-  await go('hall-pool')
+  await go(outside)
   const returned = await memory()
-  report.hall = {
+  report[browne ? 'dining' : 'hall'] = {
+    entries,
     entry,
     turn,
     nightView,
@@ -503,9 +541,14 @@ async function roomTrials(report) {
     returned,
   }
 }
+
 async function start(reload = false) {
   if (reload) await page.reload()
-  else await page.goto(server.resolvedUrls.local[0] + '#red-door')
+  else {
+    // Start outside the dining district so a room visit exercises cold entry.
+    const hash = process.env.ROOM_TRIALS === 'browne' ? '#hall-pool' : '#red-door'
+    await page.goto(server.resolvedUrls.local[0] + hash)
+  }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
     timeout: 90000,
   })
