@@ -40,14 +40,23 @@ import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
 import { glanvilleBarrier } from './glanvillePlan'
 import { tyreRadius } from './motion'
+// The flight camera has a metre of clearance below its eye and a short
+// margin overhead. Test this entire vertical interval against measured
+// solids. The building index also needs the eye itself for thin roofs.
+export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
+  return obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
+    buildingAt(x, z, eye) ||
+    obstruction(buildingAt, wet, ground, x, z, eye + .25, false)
+}
+
 // Grounded queries reserve the rider's full height under covered walks.
 // A wheel checks the actual ends of the bike, so don't expand its clearance
 // by the full bike length a second time. Camera probes use absolute height.
-export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad) {
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling) {
   const floor = ground(x, z)
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
-  const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : y + .12
+  const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
   const radius = wheel ? tyreRadius : bike ? .52 : .22
   // The South House doorways are only 1.83 m wide. Use the walking
   // and riding radii here, preserving the wider cart envelope.

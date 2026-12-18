@@ -13,7 +13,7 @@ import { westLanding, northLanding } from './brownePlan'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
-import { obstruction } from './navigation'
+import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
@@ -640,7 +640,7 @@ function frame(now) {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
         if (mode === 1) {
           const eye = ground(x, z) + p.alt
-          return blocked(x, z, eye - 1) || blocked(x, z, eye + .25)
+          return flightBlocked(buildingAt, wet, ground, x, z, eye)
         }
         const next=walkingStep(x,z)
         if(next===undefined){

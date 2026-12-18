@@ -14,11 +14,17 @@ export function flightElevation(eye, delta, obstructed) {
   let clear = eye
   // A mode switch or map jump can start inside the edge of an object.
   // Let the camera leave that overlap before enforcing the next boundary.
+  // A link or a sideways step above a thin overhang can put the lower
+  // probe below the obstruction. Track the eye independently so either
+  // probe can exit its initial overlap without masking a later contact.
   let escaping = obstructed(eye + lead)
+  let eyeOverlap = obstructed(eye)
   for (let i = 1; i <= n; i++) {
     const y = eye + delta * i / n
     if (!obstructed(y + lead)) escaping = false
     else if (!escaping) break
+    if (!obstructed(y)) eyeOverlap = false
+    else if (!eyeOverlap) break
     clear = y
   }
   return clear

@@ -14,7 +14,7 @@ import { terraceOutdoor, terraceTables } from '../src/terrace'
 import { catsFacade } from '../src/housing'
 import { instituteEnd } from '../src/institute'
 import { canRide, ride, supportedHeight } from '../src/motion'
-import { obstruction } from '../src/navigation'
+import { flightBlocked, obstruction } from '../src/navigation'
 import { walkStart } from '../src/routes'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { waterEdges } from '../src/water'
@@ -355,6 +355,18 @@ test('turns sweep the front tyre and cannot cut across a thin post', () => {
   expect(p.z).toBeGreaterThan(.8)
 })
 
+test('thin objects between the flight probes stop sideways travel without shrinking the path below', () => {
+  const contacts = createContacts()
+  contacts.box(0, 0, .17, 4, 0, 4.76, 4.811)
+  const ground = Object.assign(() => 0, { contacts })
+  const fly = (x, y) => !!flightBlocked(() => false, () => false, ground, x, 0, y)
+  expect(fly(.28, 5.4)).toBe(true)
+  expect(fly(.31, 5.4)).toBe(false)
+  expect(fly(0, 4.38)).toBe(false)
+  expect(fly(0, 4.41)).toBe(true)
+  expect(fly(0, 5.83)).toBe(false)
+  expect(flightBlocked((x,z,h) => h === 8, () => false, ground, 0, 0, 8)).toBe(true)
+})
 test('raised and rotated colliders work across cell boundaries and can exclude a selected seat', () => {
   const index = createContacts(), seat = {}
   index.box(-8,0,3,.5,Math.PI/4,3,4,seat)
