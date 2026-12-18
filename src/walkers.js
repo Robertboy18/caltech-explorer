@@ -63,13 +63,15 @@ export function walkingRoutes(
 
 // Cart coordinates use local -Z as forward. Sweep the bumper over the
 // distance travelled this frame, including reverse, with shoulder clearance.
-export function cartImpact(player, travel, x, z) {
+export function cartImpact(player, travel, x, z, bike = false) {
   if (!travel) return null
+  if (bike && Math.abs(travel) <= 6 * player.frameTime) return null
   const a = Math.sin(player.yaw),
     b = Math.cos(player.yaw)
   const side = (x - player.x) * b + (z - player.z) * a
   const along = ((x - player.x) * a - (z - player.z) * b) * Math.sign(travel)
-  if (Math.abs(side) > 0.91 || along > 1.66 || along < -1.66 - Math.abs(travel))
+  const nose = bike ? 1.16 : 1.66
+  if (Math.abs(side) > (bike ? .54 : .91) || along > nose || along < -nose - Math.abs(travel))
     return null
   const angle =
     player.yaw +
@@ -112,23 +114,66 @@ export function walkers(scene, data, ground, wet) {
   const shifts = [0, 1, 2, 3].map((shift) =>
     people.map((_, i) => people[(i + shift * 11) % people.length]),
   )
-  return (time, eye, low, hour, player, button, travel = 0) => {
+  let nearby = []
+  return (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
     const period = schedule(hour)
+    const bike = vehicle === 'bike'
+    const sameLevel = (x,z) => Math.abs(ground(x,z)-floor) < 1.2
+    ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z) => {
+      if (mode === 2 && Math.abs(player.pedalSpeed) > 6) return false
+      return nearby.some(p => {
+        const d = (x-p.X)**2 + (z-p.Z)**2
+        return !p.fall && d < (mode === 2 ? .68 : .58)**2 &&
+          d < (oldX-p.X)**2 + (oldZ-p.Z)**2 && sameLevel(p.X,p.Z)
+      })
+    }
+    nearby = []
+    const occupied = []
     let closest = 6.5,
       friend = null,
       active = false
     crowd.begin()
     for (const p of people) {
       const { x, z, dx, dz, length } = shifts[period][p.id]
-      const step = time * 0.001 * p.speed,
+      if (p.fall && time >= p.fall.time + 4000) {
+        p.delay = (p.delay || 0) + 4000
+        p.fall = undefined
+        p.recovered = time
+      }
+      const step = ((p.fall?.time ?? time) - (p.delay || 0)) * 0.001 * p.speed,
         t = (step / (length - 2) + p.phase) % 2
       const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
       let X = x + dx * u,
         Z = z + dz * u
-      if (!p.fall && travel) {
-        const hit = cartImpact(player, travel, X, Z)
-        if (hit) {
-          const max = 3
+      // Leave the path temporarily to pass a stationary or approaching
+      // visitor. Retain the chosen side until the visitor is behind us.
+      if (p.period !== period) p.offset = 0
+      const pass = vehicle === 'walk' || (bike && Math.abs(player.pedalSpeed || 0) <= 6)
+      const gap = bike ? 1.31 : .74
+      if (!p.fall && pass && p.period === period) {
+        const along = (player.x-X)*dx + (player.z-Z)*dz
+        const side = (player.x-X)*dz - (player.z-Z)*dx
+        const approaching = along*(t>1 ? -1 : 1) > 0
+        let goal = 0
+        if (Math.abs(along)<2 && Math.abs(side)<gap && (approaching || p.offset) && sameLevel(X,Z))
+          goal = Math.sign(p.offset || -side || 1) * gap
+        const stride = Math.min(.12,(time-p.time)*.0016)
+        const offset = p.offset + Math.max(-stride,Math.min(stride,goal-p.offset))
+        if (offset || p.offset) {
+          const a = X + dz*offset, c = Z - dx*offset
+          if (!obstruction(at,wet,ground,a,c) && !ground.railBlocked?.(a,c,.31) &&
+              Math.abs(ground(a,c)-ground(X,Z)) < .18) {
+            p.offset = offset
+            X = a
+            Z = c
+          } else p.offset = 0
+        }
+      } else if (!p.fall) p.offset = 0
+      if (!p.fall && travel && (bike || vehicle === 'cart') &&
+          time - (p.recovered ?? -Infinity) > 1500) {
+        const hit = cartImpact(player, travel, X, Z, bike)
+        if (hit && sameLevel(X,Z) && !obstruction(at,wet,ground,(X+player.x)/2,(Z+player.z)/2)) {
+          const max = bike ? 1.8 : 3
           let run = 0
           for (let d = 0.25; d <= max; d += 0.25) {
             const a = X + hit.dx * d,
@@ -148,17 +193,38 @@ export function walkers(scene, data, ground, wet) {
       let fall = 0
       if (p.fall) {
         const f = p.fall
-        fall = Math.min(1, (time - f.time) / 680)
-        const d = f.run * fall * (2 - fall)
+        const age = time-f.time
+        fall = Math.min(1, age/680, Math.max(0,(3150-age)/600))
+        const progress = Math.min(1,age/680)
+        const d = f.run * progress * (2-progress) * Math.min(1,(4000-age)/850)
         X = f.x + f.dx * d
         Z = f.z + f.dz * d
         yaw = Math.atan2(-f.dx, -f.dz)
         if (fall < 1) active = true
+      } else {
+        // Pause route progress at a crossing instead of snapping past the
+        // obstruction when it clears. Keep the encounter on the same floor.
+        const distance = Math.hypot(X-player.x,Z-player.z)
+        const yieldToPlayer = pass && distance < (bike ? 1.24 : .65) &&
+          distance < Math.hypot(p.X-player.x,p.Z-player.z) && sameLevel(X,Z)
+        if (p.period === period && (yieldToPlayer ||
+            occupied.some(q => (q.X-X)**2+(q.Z-Z)**2 < .6**2))) {
+          p.delay = (p.delay || 0) + time-p.time
+          X = p.X
+          Z = p.Z
+        }
       }
+      p.period = period
+      p.time = time
+      p.X = X
+      p.Z = Z
+      occupied.push(p)
       if (Math.hypot(eye.x - X, eye.z - Z) > (low ? 48 : 98)) continue
       const distance = Math.hypot(X - player.x, Z - player.z)
-      if (distance < closest) {
+      if (distance < 16) nearby.push(p)
+      if (distance < closest && sameLevel(X,Z)) {
         closest = distance
+        p.hour = hour
         friend = p
       }
       if (distance < 22) active = true

@@ -1000,10 +1000,21 @@ dialog:has(#directory) {
   bottom: 174px;
 }
 dialog:has(.topics) {
-  width: min(466px, 94vw);
+  width: min(438px, 94vw);
+  background: #17242c;
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+}
+dialog:has(.topics) header {margin: 0}
+dialog:has(.topics) header > svg {display: none}
+dialog .subject {
+  margin: -4px 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a6bdc9;
 }
 dialog .welcome {
-  color: #ffad78;
+  color: #fff;
   margin-bottom: 4px;
   font-weight: 750;
 }
@@ -1011,30 +1022,28 @@ dialog .welcome {
   margin-top: 0;
 }
 .topics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  border-top: 1px solid #ffffff24;
 }
 .topics button {
-  min-height: 44px;
-  padding: 10px 5px;
-  background: #ffffff0c;
-  border: 1px solid #ffffff21;
-  text-align: center;
+  min-height: 43px;
+  padding: 8px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 0;
+  border-bottom: 1px solid #ffffff16;
+  justify-content: space-between;
+  text-align: left;
 }
-.topics [data-topic='project'] {
-  grid-column: 1 / -1;
-  color: #ffb589;
-  background: #ff762017;
-  border-color: #ff924e70;
-}
+.topics button::after {content: '›'; font-size: 19px; color: #b0c1c9}
 .topics button:hover {
   background: #ffffff20;
 }
 .topics button[aria-pressed='true'] {
-  color: #162738;
-  background: #ff995e;
+  color: #ffb387;
+  background: #ffffff08;
 }
 #reply:not(:empty) {
   margin-top: 17px;

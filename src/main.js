@@ -643,8 +643,9 @@ function frame(now) {
     hour = Number(localHour.format(ms))
     lastUpdate = -Infinity
   }
-  if ((fleet.active && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
-    const state = updateWalkers(now, cam.position, low, hour, p, talk, fleet.active ? travel : 0)
+  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
+    const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
+    const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
