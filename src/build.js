@@ -1150,7 +1150,7 @@ export function build(scene, data, terrain, points, wet) {
   heartCourt(decor,ground)
   instituteSigns(scene)
   promenade(scene,decor,ground)
-  const courtyard = courtFountain(scene,decor,ground)
+  const courtyard = courtFountain(scene,decor,ground,nightLight)
   for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)

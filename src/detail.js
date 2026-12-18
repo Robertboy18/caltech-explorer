@@ -14,6 +14,40 @@ export function haze(shader) {
  #endif`,
   )
 }
+// Institute's March 2026 plan. The diamond field is set out around
+// the snub cube. Long panels run across the covered approaches.
+const courtPaving = `
+vec3 glanvillePaving(vec2 p){
+ vec2 d=abs(p);
+ vec2 lane=vec2(min(abs(d.x-13.75),abs(d.x-25.23)),abs(mod(d.y,5.4)-2.7));
+ vec2 uv=vec2(p.x/.616,p.y/5.4+.5);
+ bool accent=lane.x<.49 || lane.y<.58 || d.x<9.7;
+ float shade=1.;
+ if(d.x<8.52){
+   uv=vec2(p.x+p.y,p.x-p.y)/1.715+.5;
+   vec2 cell=abs(floor(uv));
+   float major=max(cell.x,cell.y),minor=min(cell.x,cell.y);
+   accent=(major==3. && minor==3.) || (major==4. && minor==1.) ||
+     (minor==0. && (major==6. || major==7.));
+   // Soft contact at the tiled base. Account for all four lobes.
+   float u=max(d.x,d.y), v=min(d.x,d.y);
+   float edge=min(length(vec2(u-.86,v))-1.008,u-1.328);
+   shade=.54+.46*smoothstep(-.02,.24,edge);
+ }else if(d.x<9.7 || lane.x<.49){
+   uv=vec2((d.x-8.52)/1.18,p.y/.616);
+ }
+ vec3 color=accent ? vec3(.413,.195,.109) : vec3(.629,.393,.222);
+ float tint=texture2D(grain,(floor(uv)+.5)/512.).b-.5;
+ float lines=grout(uv, .009);
+ color=mix(color*(1.+.144*tint),vec3(.81,.636,.447),.81*lines);
+ if(d.x>9.7 && lane.x<.49 && lane.y<.58){
+   float slots=smoothstep(.16,.24,abs(fract(p.x*17.)-.5));
+   vec3 metal=vec3(.073,.079,.088)*mix(.54+slots*.57,.82,smoothstep(.08,.58,fwidth(p.x)*17.));
+   color=(lane.x<.364 && lane.y<.465) ? metal : vec3(.341,.322,.31);
+ }
+ return color*shade;
+}
+`
 export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
@@ -28,7 +62,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint=position;')
     s.fragmentShader = poolShader +
       'varying vec3 terrainPoint; uniform sampler2D roads, planting, grain; uniform float night;\n' +
-      joints +
+      joints + courtPaving +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -98,8 +132,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
-   bool institute=abs(x+131.)<25.8 && abs(z+166.1)<13.15;
-   if(institute || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
+   vec2 court=campus+vec2(131.,166.155);
+   if(abs(court.x)<25.8 && abs(court.y)<13.15){
+     base=glanvillePaving(court);
+     pavement=0.;
+     lawnMask=0.;
+   }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));

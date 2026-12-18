@@ -1,3 +1,4 @@
+import { glanville, basinRadius } from './glanvillePlan'
 import { eastStairGrass } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { gardenSeats } from './chenPlan'
@@ -232,12 +233,16 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-116.2,27.2,7.3,6)
   c.fillRect(-104.5,59,4.1,18.72)
   c.fillRect(-104.6,110.26,4.2,13.74)
-  c.fillStyle='#bc8168'
+  c.fillStyle='#cb9f78'
   c.fillRect(-144.3,-179.1,26.6,26)
-  if(atlas){
-    c.fillStyle=colors.water
+  if (atlas) {
+    c.fillStyle = colors.water
     c.beginPath()
-    c.arc(-130.65,-166.4,2.55,0,2*Math.PI)
+    for (let i = 0; i < 128; i++) {
+      const a = i * Math.PI / 64, r = basinRadius(a)
+      c.lineTo(glanville.x + Math.cos(a) * r, glanville.z + Math.sin(a) * r)
+    }
+    c.closePath()
     c.fill()
   }
   // Chen's south forecourt. Keep a paved aisle between the two rows.

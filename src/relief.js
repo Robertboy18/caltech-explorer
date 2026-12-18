@@ -21,6 +21,7 @@ import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
+import { glanvilleGrade } from './glanvillePlan'
 import { genePool } from './genePool'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -250,6 +251,7 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
     }
     h = fieldGrade(x,z,h)
+    if (x > -158 && x < -104 && z > -181 && z < -151) h = glanvilleGrade(x, z, h)
     h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
@@ -431,6 +433,12 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             float d=length(nozzle);
             ripple=cos(28.*d-8.*seconds)*exp(-2.5*abs(d-splash));
             deep=vec3(.012,.088,.113);
+            // Pale tiling shows through the shallow Glanville basin.
+            if(splash<1.) {
+              float foam=exp(-abs(d-splash)*9.)*(.52+.12*wave.y+.11*ripple);
+              deep=(vec3(.104,.146,.125)+foam)*mix(1.,.14,night);
+              ripple*=1.3-.94*night;
+            }
             base=texture2D(tDiffuse,p+wave*.0015+nozzle*.003*ripple);
           }else if(plane.y < -150.){
             vec2 pool=plane+vec2(80.45,166.3);
@@ -470,6 +478,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             reflection=mix(deep,vec3(.20,.34,.45),sky);
           }
           float reflectance=splash>0. ? .51+.34*f : hallPool ? .46+.42*f : .18+.59*f;
+          if(splash>0. && splash<1.) reflectance=.29+.55*f;
           vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
@@ -483,7 +492,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     )
     water.rotation.x = -Math.PI / 2
     water.position.set(x, y, z)
-    water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? 1.12 : 2.25) : 0 }
+    water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? .31 : 2.25) : 0 }
     water.material.uniforms.seconds = flowTime
     water.material.uniforms.night = nightLight
     water.material.uniforms.slosh = waterMotion

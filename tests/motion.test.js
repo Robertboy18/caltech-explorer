@@ -117,6 +117,24 @@ test('a low flyover clears stepped wings and still collides with the high wing',
   }
 })
 
+test('a bike can follow the entire mapped fountain loop in either direction', () => {
+  const { ground, blocked } = site
+  const [ring] = data.paths[378]
+  for (const path of [ring, [...ring].reverse()]) {
+    const p = { x: path[0][0], z: path[0][1], yaw: 0 }
+    for (const [x, z] of path.slice(1)) {
+      const dx = x - p.x,
+        dz = z - p.z
+      const turn = Math.atan2(dx, -dz) - p.yaw
+      ride(p, Math.atan2(Math.sin(turn), Math.cos(turn)), 0, ground, blocked)
+      ride(p, 0, Math.hypot(dx, dz), ground, blocked)
+      expect(p.x).toBeCloseTo(x)
+      expect(p.z).toBeCloseTo(z)
+      expect(p.wheels).toBeUndefined()
+    }
+  }
+})
+
 test('both Beckman Institute stairs support riding, turning and reversing to each door', () => {
   const { ground, blocked, top } = site
   for (const dir of [-1,1]) for (const side of [-1,1]) {

@@ -38,6 +38,7 @@ import { mallBarrier } from './mall'
 import { deckBarrier } from './aquatics'
 import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
+import { glanvilleBarrier } from './glanvillePlan'
 import { tyreRadius } from './motion'
 // Grounded queries reserve the rider's full height under covered walks.
 // A wheel checks the actual ends of the bike, so don't expand its clearance
@@ -63,7 +64,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     z > 561 ||
     z < -575 ||
     (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?.52:.22)) ||
-    (height<2.74 && (x+130.65)**2+(z+166.4)**2 < (height<.35 ? (bike?3.08:2.8)**2 : 1.4**2)) ||
+    glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? .52 : .22) ||
     mooreBarrier(x,z,height,bike ? .52 : .22) ||
     (height < .68 && z < -266.5 && z > -277.5 && (

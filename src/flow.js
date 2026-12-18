@@ -63,7 +63,7 @@ export function jets(scene, x, y, z) {
 }
 
 export function fountainClock(scene) {
-  const clouds = scene.children.filter((o) => o.userData.jetRadius)
+  const animated = scene.children.filter((o) => o.userData.jetRadius || o.userData.flowRadius)
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4(),
     bounds = new T.Sphere()
@@ -73,10 +73,11 @@ export function fountainClock(scene) {
       matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
     )
     let nearby = false
-    for (const cloud of clouds) {
-      const r = cloud.userData.jetRadius
+    for (const cloud of animated) {
+      const r = cloud.userData.jetRadius ?? cloud.userData.flowRadius
       const distance = cam.position.distanceTo(cloud.position) - r
-      cloud.visible = distance < (low ? 55 : 110)
+      // Only particle sprays disappear at a distance. The solid stone stays.
+      if (cloud.userData.jetRadius) cloud.visible = distance < (low ? 55 : 110)
       if (
         distance < (low ? 20 : 38) &&
         frustum.intersectsSphere(bounds.set(cloud.position, r))

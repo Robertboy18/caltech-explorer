@@ -117,3 +117,29 @@ test('leaving an initial overlap does not skip the next overhead fixture', () =>
   expect(eye).toBeGreaterThan(4.67)
   expect(eye).toBeLessThan(4.85)
 })
+
+test('Glanville paving falls toward both drain rows with no remaining planter humps', () => {
+  const { elevation } = grid
+  for (const z of [-174.1, -171.55, -166.16, -160.71, -158]) {
+    const high = elevation(-131, z)
+    expect(high).toBeGreaterThan(4.4)
+    expect(high).toBeLessThan(4.52)
+    for (const side of [-1, 1]) {
+      let h = high
+      for (let i = 1; i <= 24; i++) {
+        const v = elevation(-131 + side * i, z)
+        expect(Math.abs(h - v)).toBeLessThan(0.044)
+        expect(v).toBeLessThanOrEqual(h + 0.012)
+        h = v
+      }
+      expect(h).toBeGreaterThan(3.99)
+      expect(h).toBeLessThan(4.15)
+    }
+  }
+  for (let j = 0; j < 36; j++) {
+    const u = (j * Math.PI) / 18
+    expect(
+      Math.abs(elevation(-131 + 1.94 * Math.cos(u), -166.155 + 1.94 * Math.sin(u)) - 4.454),
+    ).toBeLessThan(0.021)
+  }
+})
