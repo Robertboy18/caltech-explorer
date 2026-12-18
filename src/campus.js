@@ -1,3 +1,4 @@
+import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { terraceOutdoor } from './terrace'
@@ -257,50 +258,6 @@ function patio(b, x, y, z, color) {
     for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, chair)
   }
 }
-function braun(b, y) {
-  const { box, pt } = facade(b, -185.22, y, 407, 2.131)
-  // Five glazed arches and a shallow cornice in the Facilities entry photo.
-  box(0, 4.05, 0, 17.65, 10.1, 0.5, ivory)
-  box(0, 7.22, .3, 17.65, .17, .48, sand)
-  box(0, 7.37, .26, 17.65, .11, .38, ivory)
-  box(0, 7.96, .31, 13.1, .95, .17, '#e5dac6')
-  for (let j = 0; j < 3; j++)
-    box(0, 8.62 + j * .21, .28, 17.7, .14, .47 + j * .18, sand)
-  for (let j = -2; j <= 2; j++) {
-    const u = 3.25 * j
-    box(u, 2.72, 0.26, 2.45, 5.7, 0.24, steel)
-    const room = windowGlow(...pt(u, 4.26, .41), 2.4, 2.51)
-    for (let i = 0; i < 14; i++) {
-      const arc = (n, r, d) =>
-        pt(u + C((n * PI) / 14) * r, 5.56 + S((n * PI) / 14) * r, d)
-      const center = arc(0, 0, .41)
-      b.quad(arc(i, 1.21, .41), arc(i + 1, 1.21, .41), center, center, glass, 1, room)
-      b.quad(arc(i, 1.21, .41), arc(i + 1, 1.21, .41), arc(i + 1, 1.21, .55), arc(i, 1.21, .55), sand)
-      b.quad(arc(i, 1.21, .55), arc(i + 1, 1.21, .55), arc(i + 1, 1.33, .55), arc(i, 1.33, .55), ivory)
-    }
-    b.quad(pt(u-1.2,2.71,.41),pt(u+1.2,2.71,.41),
-      pt(u+1.2,5.56,.41),pt(u-1.2,5.56,.41),glass,1,room)
-    for (const k of [-1, 0, 1]) {
-      const top = 5.56 + Math.sqrt(1.21 ** 2 - (k * .606) ** 2)
-      box(u + k * .606, (top + 2.7) / 2, .45, .048, top - 2.7, .05, steel)
-    }
-    for (let k = 0; k <= 5; k++) {
-      const v = 3.16 + k * .59
-      box(u, v, .45, 2 * Math.sqrt(1.21 ** 2 - Math.max(v - 5.56, 0) ** 2), .056, .046, steel)
-    }
-    for (const s of [-1, 1]) {
-      box(u + s * 1.265, 2.78, .38, .11, 5.56, .34, ivory)
-      box(u + s * .6, 1.37, .415, 1.11, 2.36, .05, '#273536')
-      box(u + s * .6, 1.08, .46, 1.08, .055, .06, steel)
-      box(u + s * .115, 1.17, .5, .035, .39, .051, '#998979')
-    }
-    box(u, 2.67, 0.46, 2.46, 0.24, 0.18, ivory)
-    if (j < 2) {
-      box(u + 1.62, 3.46, 0.44, 0.25, 0.7, 0.34, steel)
-      box(u + 1.62, 3.5, 0.63, 0.16, 0.47, 0.07, '#ffe2a0')
-    }
-  }
-}
 export function landmark(b, o) {
   let y = o.base
   switch (o.code) {
@@ -311,7 +268,7 @@ export function landmark(b, o) {
       tower(b, y)
       return true
     case '003':
-      braun(b, y)
+      gymFacade(b, y - .057)
       break
     case '143': {
       const { box } = facade(b, 261.9, y, -337.2, 0)
@@ -426,16 +383,7 @@ export function details(scene, b, ground, data, deck) {
   pondSculpture(b, ground)
   lilyPools(b)
   sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
-  sign(
-    -184.77,
-    406.72,
-    7.96,
-    12.7,
-    'BRAUN  ATHLETIC  CENTER',
-    2.131,
-    '#e5dac6',
-    steel,
-  )
+  gymPlaza(scene,b,ground,data.buildings.find(o => o.code === '003').base - .057)
   sign(
     -201.4,
     -270.95,

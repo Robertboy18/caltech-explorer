@@ -1,0 +1,302 @@
+import * as T from 'three'
+import { gymGarden } from './braunGarden'
+import { windowGlow } from './lighting'
+import {
+  gymYaw,
+  gymPoint,
+  gymPitch,
+  reveal,
+  glassLine,
+  halfBay,
+  halfFront,
+  outerTrim,
+  atPiers,
+} from './braunPlan'
+
+const stone = '#f4e9d8',
+  recess = '#d0c0ab',
+  edge = '#dacbb6',
+  iron = '#292228'
+const glass = '#494b4e',
+  rail = '#322a2b'
+const { sin, cos, PI } = Math
+const spring = 4.11,
+  rise = 1.71,
+  head = 2.16
+const cobble = '#90523c'
+
+// Take the sill as the common datum for both glazed leaves and lettering.
+// The flight model uses the grade independently on the two wings.
+function frame(b, y) {
+  function pt(u, h, v) {
+    const [x, z] = gymPoint(u, v)
+    return [x, y + h, z]
+  }
+  function box(u, h, v, w, d, t, color) {
+    b.box(...pt(u, h, v), w, d, t, color, gymYaw)
+  }
+  // A flat metal bar. Used only where it sits directly on a pane.
+  function strip(x, h, X, H, width, v, color = iron) {
+    const k = (width * 0.5) / Math.hypot(X - x, H - h),
+      a = (H - h) * k,
+      c = (x - X) * k
+    b.quad(
+      pt(x + a, h + c, v),
+      pt(X + a, H + c, v),
+      pt(X - a, H - c, v),
+      pt(x - a, h - c, v),
+      color,
+    )
+  }
+  return { b, pt, box, strip }
+}
+
+function fanlight({ b, pt, box, strip }, u) {
+  const R = halfBay,
+    t = glassLine
+  const glow = windowGlow(...pt(u, 3.37, t), 2 * R, 3.21)
+  const center = pt(u, spring, t)
+  const point = (i, v) => pt(u + R * cos((i * PI) / 20), spring + rise * sin((i * PI) / 20), v)
+  const crown = spring + rise
+  for (let i = 0; i < 20; i++) {
+    const a = point(i, t),
+      c = point(i + 1, t),
+      A = point(i, reveal),
+      C = point(i + 1, reveal)
+    b.quad(center, a, c, center, glass, 1, glow)
+    // Deep plaster reveal with a dark soffit and a solid spandrel.
+    b.quad(c, a, A, C, recess, 0.55)
+    b.quad(A, [A[0], center[1] + rise, A[2]], [C[0], center[1] + rise, C[2]], C, stone, 0.92)
+    for (const [scale, width] of [
+      [0.96, 0.065],
+      [0.56, 0.048],
+    ]) {
+      const r = scale * R,
+        h = scale * rise
+      const p = (i * PI) / 20,
+        q = ((i + 1) * PI) / 20
+      strip(
+        u + r * cos(p),
+        spring + h * sin(p),
+        u + r * cos(q),
+        spring + h * sin(q),
+        width,
+        t + 0.02,
+      )
+    }
+  }
+  for (const a of [0.25, 0.5, 0.75]) {
+    const angle = PI * a
+    strip(u, spring, u + R * 0.96 * cos(angle), spring + rise * 0.96 * sin(angle), 0.048, t + 0.03)
+  }
+  const sill = head + 0.365
+  b.quad(
+    pt(u - R, sill, t),
+    pt(u + R, sill, t),
+    pt(u + R, spring, t),
+    pt(u - R, spring, t),
+    glass,
+    1,
+    glow,
+  )
+  for (let j = 0; j <= 4; j++)
+    box(
+      u + (j - 2) * R * 0.5,
+      (sill + spring) * 0.5,
+      t + 0.024,
+      j % 4 ? 0.047 : 0.088,
+      spring - sill,
+      0.05,
+      iron,
+    )
+  for (let j = 0; j <= 3; j++)
+    box(u, sill + (j * (spring - sill)) / 3, t + 0.04, 2 * R, j % 3 ? 0.052 : 0.079, 0.055, iron)
+  box(u, (head + sill) * 0.5, t + 0.073, 2 * R, sill - head - 0.022, 0.16, '#e8dcca')
+  box(u, head + 0.018, t + 0.16, 2 * R, 0.04, 0.046, '#ab9987')
+  // Shade the perimeter, keeping the strips away from the door handles.
+  for (const k of [-1, 1]) {
+    box(u + k * (R - 0.045), spring * 0.5, t + 0.016, 0.088, spring, 0.115, iron)
+    box(u + k * (R - 0.056), spring * 0.5, t - 0.065, 0.113, spring, 0.113, recess)
+  }
+  box(u, crown + 0.01, t - 0.135, 2 * R, 0.16, 0.2, recess)
+}
+
+function doors({ b, pt, box }, u) {
+  const r = halfBay
+  const v = glassLine
+  const room = windowGlow(...pt(u, 1, v), r * 2, head)
+  b.quad(
+    pt(u - r, 0.04, v),
+    pt(u + r, 0.04, v),
+    pt(u + r, head, v),
+    pt(u - r, head, v),
+    '#29262a',
+    0.79,
+    room,
+  )
+  // Paired doors, two narrow sidelights, centre kick plates and separate pulls.
+  for (const y of [0.046, 1.2, head - 0.042]) box(u, y, v + 0.056, 2 * r, 0.09, 0.075, rail)
+  box(u, 1.05, v + 0.058, 0.114, 2.1, 0.092, iron)
+  for (const k of [-1, 1]) {
+    box(u + k * 0.902, head * 0.5, v + 0.052, 0.093, head, 0.09, iron)
+    box(u + k * 0.45, 0.143, v + 0.051, 0.86, 0.24, 0.062, '#30282a')
+    box(u + k * 0.45, 1.668, v + 0.061, 0.87, 0.052, 0.055, iron)
+    box(u + k * 0.116, 1.092, v + 0.106, 0.13, 0.435, 0.029, '#53473f')
+    box(u + k * 0.111, 1.084, v + 0.193, 0.031, 0.369, 0.031, '#af9b7f')
+    for (const d of [-1, 1])
+      box(u + k * 0.111, 1.084 + d * 0.167, v + 0.15, 0.031, 0.03, 0.081, '#8a765a')
+  }
+  box(u, 0.014, v + 0.181, 2 * r, 0.041, 0.437, '#9e9384')
+}
+
+const lampLid = new T.ConeGeometry(1, 1, 8)
+const lantern = new T.CylinderGeometry(1, 0.57, 1, 8)
+function fixture({ b, pt, box }, u) {
+  const v = reveal + 0.27,
+    h = 2.97
+  box(u, h - 0.01, reveal + 0.03, 0.14, 0.53, 0.081, iron)
+  box(u, h + 0.25, reveal + 0.159, 0.044, 0.048, 0.281, iron)
+  box(u, h - 0.238, reveal + 0.146, 0.032, 0.045, 0.247, iron)
+  b.shape(lantern, ...pt(u, h, v), 0.144, 0.496, 0.144, '#fff3d4')
+  for (const d of [-1, 1]) {
+    box(u + d * 0.106, h, v + 0.072, 0.021, 0.516, 0.051, iron)
+    box(u + d * 0.067, h, v + 0.099, 0.016, 0.503, 0.028, iron)
+  }
+  b.shape(lampLid, ...pt(u, h + 0.362, v), 0.215, 0.247, 0.215, iron)
+  for (const [dy, r, l] of [
+    [-0.26, 0.11, 0.076],
+    [0.244, 0.193, 0.058],
+    [0.491, 0.04, 0.094],
+    [-0.35, 0.044, 0.116],
+  ])
+    b.cyl(...pt(u, h + dy, v), r, l, iron)
+}
+
+export function gymFacade(b, y) {
+  const f = frame(b, y),
+    { box } = f
+  const width = 2 * halfFront,
+    pier = gymPitch - 2 * halfBay
+  box(0, 4.424, 0.53, width, 10.665, 1.28, recess)
+  box(0, 7.8, 1.548, width, 3.96, 0.704, stone)
+  for (let j = -2; j <= 2; j++) {
+    fanlight(f, j * gymPitch)
+    doors(f, j * gymPitch)
+  }
+  for (let j = -2.5; j <= 2.5; j++) {
+    const u = j * gymPitch,
+      outside = Math.abs(j) === 2.5
+    const x = outside ? u + (outerTrim / 2) * Math.sign(j) : u,
+      w = outside ? pier + outerTrim : pier
+    box(x, 2.49, 1.51, w, 6.66, 0.78, stone)
+    box(x, spring, reveal - 0.34, w + 0.074, 0.082, 0.82, edge)
+    box(x, 0.028, reveal - 0.32, w + 0.032, 0.232, 0.714, cobble)
+    fixture(f, u)
+  }
+  // B23 horizontal returns cluster at about 7.5 and 9.25 m over the doors.
+  for (const [y, h, v, d, c] of [
+    [7.035, 0.084, 1.98, 0.16, recess],
+    [7.184, 0.22, 2.036, 0.32, edge],
+    [7.371, 0.157, 2.14, 0.54, stone],
+    [8.945, 0.094, 2.028, 0.28, edge],
+    [9.075, 0.156, 2.052, 0.4, stone],
+    [9.211, 0.116, 2.137, 0.552, edge],
+    [9.805, 0.122, 1.202, 1.841, stone],
+  ])
+    box(0, y, v, width + 0.142, h, d, c)
+  for (const [u, w] of [
+    [0, 10.47],
+    [-7.449, 3.024],
+    [7.449, 3.024],
+  ]) {
+    box(u, 8.238, 1.985, w, 1.036, 0.19, edge)
+    box(u, 8.238, 2.064, w - 0.201, 0.826, 0.063, stone)
+    box(u, 7.72, 2.058, w + 0.105, 0.071, 0.204, recess)
+    box(u, 8.751, 2.048, w + 0.02, 0.05, 0.131, edge)
+  }
+  for (let i = -2; i <= 2; i++) box(i * gymPitch, 6.401, 1.903, 0.014, 1.16, 0.014, edge)
+  box(1.5 * gymPitch, 1.675, reveal + 0.052, 0.478, 0.332, 0.095, '#3d2b20')
+}
+
+function signs(scene, { pt }) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1536
+  canvas.height = 256
+  const g = canvas.getContext('2d')
+  g.fillStyle = '#523f3159'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '95px Georgia, serif'
+  const text = 'BRAUN   ATHLETIC   CENTER'
+  g.fillText(text, 771, 80, 1352)
+  g.fillStyle = '#524640'
+  g.fillText(text, 768, 76, 1352)
+  g.fillStyle = '#ffe8b2'
+  g.font = 'bold 34px Georgia, serif'
+  for (const [i, s] of ['BRAUN', 'ATHLETIC', 'CENTER'].entries())
+    g.fillText(s, 112, 153 + i * 36, 196)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  const p = [],
+    uv = [],
+    indices = []
+  function label(u, v, h, w, H, W, top, bottom) {
+    const n = p.length / 3
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        p.push(...pt(u + b * w * 0.5, h + a * H * 0.5, v))
+        uv.push(b < 0 ? 0 : W / 1536, 1 - (a > 0 ? top : bottom) / 256)
+      }
+    indices.push(n, n + 1, n + 3, n, n + 3, n + 2)
+  }
+  label(0, 2.117, 8.235, 10.14, 0.875, 1536, 0, 134)
+  label(gymPitch * 1.5, 2.009, 1.675, 0.444, 0.297, 224, 135, 252)
+  const planes = new T.BufferGeometry()
+  planes.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  planes.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  planes.setIndex(indices)
+  planes.computeVertexNormals()
+  const mesh = new T.Mesh(planes, new T.MeshLambertMaterial({ map, alphaTest: 0.41 }))
+  mesh.receiveShadow = true
+  scene.add(mesh)
+}
+
+const tapered = new T.CylinderGeometry(1, 0.79, 1, 12)
+const rim = new T.CylinderGeometry(1, 1, 1, 36)
+function tuft({ b, pt }, u, v, y, w, index) {
+  for (let i = 0; i < 19; i++) {
+    const a = 2.4 * i + index * 0.8,
+      H = w * (0.6 + 0.076 * (i % 9)),
+      radius = w * (0.09 + 0.045 * i)
+    const dx = sin(a) * 0.1 * w,
+      dz = -cos(a) * 0.1 * w
+    const tip = pt(u + radius * cos(a), y + H - 0.38 * radius, v + radius * sin(a))
+    b.quad(
+      pt(u - dx, y, v - dz),
+      pt(u + dx, y, v + dz),
+      tip,
+      tip,
+      ['#819062', '#9ba67b', '#788460', '#687e63'][i % 4],
+      0.47,
+    )
+  }
+}
+export function gymPlaza(scene, b, ground, y) {
+  signs(scene, frame(b, y))
+  const groundFrame = frame(b, 0)
+  gymGarden(b, ground, (...args) => tuft(groundFrame, ...args))
+  for (const { u, v, r, h, type } of atPiers) {
+    const f = frame(b, ground(...gymPoint(u, v)))
+    if (type === 'pot') {
+      b.shape(tapered, ...f.pt(u, 0.185, v), r * 0.895, 0.45, r * 0.895, '#b7613c')
+      b.cyl(...f.pt(u, 0.428, v), r, 0.075, '#cc7046')
+      b.cyl(...f.pt(u, 0.468, v), r * 0.84, 0.016, '#594734')
+      tuft(f, u, v, 0.47, h - 0.46, 7)
+    } else {
+      b.shape(rim, ...f.pt(u, 0.487, v), r, 0.928, r, '#bbb4a7')
+      b.shape(rim, ...f.pt(u, 0.951, v), r * 0.743, 0.005, r * 0.743, '#473f39')
+      b.cyl(...f.pt(u, 0.018, v), 0.418, 0.1, '#82786d')
+    }
+  }
+}

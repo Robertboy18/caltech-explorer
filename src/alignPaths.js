@@ -157,6 +157,20 @@ export function alignPaths(paths) {
       points.splice(1,0,[-67.1,-31.19])
     if (line[0][0] === 254.87 && line[0][1] === 105.71)
       points.splice(1,0,[261,107.19],[263,107.62])
+    // The pool-to-field line cut through the raised circular bed. Follow
+    // the public aisle between the door mats and its inner brick apron.
+    if (line[3]?.[0] === -170.49 && line[4]?.[0] === -186.32) {
+      points.splice(
+        4,
+        0,
+        [-176.53, 410.73],
+        [-178.99, 408.73],
+        [-181.33, 405.48],
+        [-183.14, 401.89],
+        [-184.3, 397.9],
+        [-185.78, 394.11],
+      )
+    }
     // Two lanes on Wilson descend to the closed gate. Leave room for a
     // bike's front wheel when used as an internal path endpoint.
     if (line[0][0] === -245.62 && line[0][1] === 349.72) {

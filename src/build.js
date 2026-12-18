@@ -58,6 +58,7 @@ import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
 import { plantingDistance, roadDistance, streetObjects, isStreet } from './streets'
+import { gymTrees } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -983,6 +984,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
   trees.push(...campusTrees,...spaldingTrees,...labTrees,...ardenTrees)
+  trees.push(...gymTrees)
   // Trees set in the terrace pavement, visible along the window wall
   // in the 2024 guide and the northbound walk through Hameetman.
   for(const tree of patioTrees){
@@ -1054,7 +1056,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
-        if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
+        if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
+        else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
         else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)

@@ -11,8 +11,9 @@ import { buildingIndex, move } from '../src/geo'
 import { walkingRoutes } from '../src/walkers'
 import { directory } from '../src/directory'
 
-import { obstruction } from '../src/navigation'
+import { obstruction, flightBlocked } from '../src/navigation'
 import { courts } from '../src/tennis'
+import { gymPoint, gymDoor, gymThreshold, gymLanding, gymPitch, gymReturn } from '../src/braunPlan'
 import { stops, walkStart } from '../src/routes'
 const d = { ...raw, buildings: raw.buildings.map(b => ({ ...b })), paths: alignPaths(raw.paths) }
 broadSite(d)
@@ -139,14 +140,51 @@ test('walking straight from the Braun tour stop reaches the gym entrance', () =>
   const i = stops.indexOf('braun')
   const [x, z] = walkStart(i, entries[i])
   const player = { x, z }
-  const dx = -185.22 - x, dz = 407 - z
+  const [X, Z] = gymDoor
+  const dx = X - x, dz = Z - z
   const distance = Math.hypot(dx, dz)
   const blocked = (a, b) => obstruction(at, wet, walk, a, b, undefined, false)
   for (let step = 0; step < distance / 0.2; step++) {
     move(player, (0.2 * dx) / distance, (0.2 * dz) / distance, blocked)
-    if (Math.hypot(player.x + 185.22, player.z - 407) < 2.4) return
+    if (gymThreshold(player) === 0) return
   }
   throw Error('Blocked on the approach to Braun Gym at ' + JSON.stringify(player))
+})
+
+test('each glazed bay has its own clear approach and return, independent of the arch piers', () => {
+  for (let bay = -2; bay <= 2; bay++) {
+    const landing = gymLanding(bay)
+    expect(gymThreshold(landing)).toBeUndefined()
+    expect(gymReturn(landing)).toEqual(landing)
+    expect(obstruction(at, wet, walk, landing.x, landing.z, undefined, true)).toBeFalsy()
+    for (let v = 3.4; v > 1.62; v -= 0.1) {
+      const [x, z] = gymPoint(bay * gymPitch, v)
+      expect(obstruction(at, wet, walk, x, z)).toBeFalsy()
+      if (v < 1.9) expect(gymThreshold({ x, z })).toBe(bay)
+    }
+    for (const offset of [0, 0.5, -0.5]) {
+      const [x, z] = gymPoint((bay + offset) * gymPitch, offset ? 1.86 : 1.24)
+      expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
+      expect(gymThreshold({ x, z })).toBeUndefined()
+    }
+  }
+})
+
+test('the outer faces of the end piers are solid to the edge of the plaster', () => {
+  for (const side of [-1, 1]) {
+    const [x, z] = gymPoint(side * 10.05, 1.8)
+    expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
+  }
+})
+
+test('each lantern stops low flight while allowing the camera above', () => {
+  for (let bay = -2.5; bay <= 2.5; bay++) {
+    const [x, z] = gymPoint(bay * gymPitch, 2.28)
+    const floor = walk(x, z)
+    expect(flightBlocked(at, wet, walk, x, z, floor + 3)).toBeTruthy()
+    expect(flightBlocked(at, wet, walk, x, z, floor + 4.1)).toBeTruthy()
+    expect(flightBlocked(at, wet, walk, x, z, floor + 4.75)).toBeFalsy()
+  }
 })
 
 test('the public path runs through both vestibules and between column pairs', () => {
@@ -513,4 +551,21 @@ test('Wilson approach clears Broad’s stepped roofs and reaches the Merkin cour
   for (let x = -220; x < -185; x++)
     expect(obstruction(at, wet, walk, x, 42, undefined, false)).toBeFalsy()
   expect(obstruction(at, wet, walk, -212, 33, undefined, false)).toBeTruthy()
+})
+
+test('the pool footway skirts the garden and reaches the field on foot and by bike', () => {
+  const [path] = d.paths[24]
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [X, Z] = path[i],
+      n = Math.ceil(10 * Math.hypot(X - x, Z - z))
+    for (let k = 0; k <= n; k++) {
+      const a = x + ((X - x) * k) / n,
+        b = z + ((Z - z) * k) / n
+      if (a > -157 || a < -192) continue
+      for (const bike of [false, true]) {
+        if (obstruction(at, wet, walk, a, b, undefined, bike)) throw Error([a, b, bike])
+      }
+    }
+  }
 })

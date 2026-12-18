@@ -225,14 +225,13 @@ export function parkCars(scene, Batch, grid) {
     [70, -185, 108, -143],
     [-166, -24, -152, -10],
     [-260, 180, -228, 549],
-    [-188, 394, -168, 412],
     [-204, 459, -30, 555],
     [-198, 271, -57, 384],
   ]) {
     const canvas = document.createElement('canvas'),
       w = r - l + 4,
       d = b - t + 4
-    const scale = t === -24 || t === 32 ? 28 : t === 180 ? 5 : t === 394 ? 24 : 9
+    const scale = t === -24 || t === 32 ? 28 : t === 180 ? 5 : 9
     canvas.width = w * scale
     canvas.height = d * scale
     const c = canvas.getContext('2d')
@@ -244,18 +243,6 @@ export function parkCars(scene, Batch, grid) {
     if (t === -185) watsonPaving(c)
     if (t === -24) heartPaving(c)
     if (t === 180) wilson(c)
-    if (t === 394) {
-      c.beginPath()
-      c.arc(-178, 403, 8, 0, Math.PI * 2)
-      c.clip()
-      c.fillStyle = '#c49c84'
-      c.fillRect(l, t, w, d)
-      for (let j = 0; j < 68; j++)
-        for (let i = 0; i < 40; i++) {
-          c.fillStyle = ['#a7664b', '#ad7056', '#a06a52'][(i * 7 + j * j) % 3]
-          c.fillRect(l + i * 0.5 + (j % 2) * 0.25, t + j * 0.25, 0.47, 0.22)
-        }
-    }
     if (t === 271) diamond(c, true)
     if (t > 400) track(c, true)
     for (const [x, z, a] of pitches)

@@ -175,7 +175,24 @@ function crown(kind, rand, fan, forked) {
     [1, 1],
     [0, 1],
   ]
-  if (forked) {
+  if(forked==='cypress'){
+    // Layer short upright sprays around a narrow, tapered core.
+    for(let i=0;i<65;i++){
+      const a=i*2.4, f=i/64, y=.134+.799*f,
+        r=(.035-.032*f*f)*(.9+rand()*.19),
+        w=(.119-.087*f*f)*(.84+rand()*.23)
+      for(const [u,v] of uv6){
+        const side=(u-.5)*w, d=r+v*.007,
+          x=side*cos(a)+d*sin(a), z=d*cos(a)-side*sin(a)
+        pos.push(x,y+(v-.5)*(.238-.109*f),z)
+        uv.push(u,v)
+        tan.set(x,.004+v*.012,z).normalize()
+        norm.push(tan.x,tan.y,tan.z)
+        const k=.456+.123*f+.112*v
+        rgb.push(k*.713,k,k*.942)
+      }
+    }
+  }else if (forked) {
     // The Mall crowns grow upward in distinct tufts around the ends of
     // each fork. Close the top with inclined sprays, with air below.
     const axes = mature ? oliveStems : mallStems
@@ -360,7 +377,12 @@ export function tree(b, kind, random, fan = false, forked = false) {
     b.shape(g, ...A.lerp(Z, 0.5).toArray(), 1, D.length(), 1, c, rot.y, rot.z, rot.x)
     g.dispose()
   }
-  if (forked) {
+  if(forked==='cypress'){
+    stem([0,-.04,0],[0,.81,0],.012,.003,wood,7)
+    // Dense inner needles hold the column silhouette between sprays.
+    stem([0,.063,0],[0,.51,0],.026,.031,'#253527',8)
+    stem([0,.51,0],[0,.99,0],.031,.0022,'#2d3d2a',8)
+  }else if (forked) {
     // Visible flares where the roots break through the soil. Keep them
     // below the ankle and share them across all the forked olives.
     for (let i = 0; i < 7; i++) {

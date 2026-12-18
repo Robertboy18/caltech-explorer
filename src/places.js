@@ -11,6 +11,7 @@ import { catalog, nearby, interior } from './interiors'
 import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
 import { gym } from './braunGym'
+import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -34,6 +35,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   const dining = data.buildings.find(o => o.code==='052')
   const terrace = diningView(scene,cull)
   const ramo = list.find(item => item.code === '077' && item.visit)
+  const gymEntry = list.find(item => item.code === '003')
   const gymSlot = roomCache([-190, 399, -181, 415], gym)
   const furnished = new Map([
     ['003', gymSlot],
@@ -154,7 +156,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       return
     }
     court = undefined
-    Object.assign(p, { x: -180, z: 403.5, yaw: 1.01, pitch: 0 })
+    Object.assign(p, origin)
     show()
   }
   function enter() {
@@ -165,6 +167,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     cafe.evict()
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
     windowUpdate = Infinity
+    origin = gymReturn(p)
     court = gymSlot.enter()
     inside = true
     const { x, z, yaw, pitch } = court.spawn
@@ -254,9 +257,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       return mode === 0 ? porchHouse(p) : undefined
     }
     if (mode !== 0) return show()
-    const d = distance(-185.22, 407)
-    if (d < 2.4 && moving) return enter()
-    if (d < 17.5) return show('Enter Braun Gym', enter)
+    const d = distance(...gymDoor)
+    if (d < 10 && moving && gymThreshold(p) !== undefined) return enter()
+    if (d < 17.5) return show('Enter Braun Gym', enter, gymEntry)
     if (distance(...cannonSite) < 2.83) return show('Fleming cannon', () => games.open(0))
     const e = events.find(([x, z]) => distance(x, z) < 18)
     if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))

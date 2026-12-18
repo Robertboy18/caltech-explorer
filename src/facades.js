@@ -626,6 +626,19 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         }
         continue
       }
+      // Narrow, six-pane windows in the two short returns beside the
+      // Athletic Center arches. Both use the pattern in the east wing.
+      if (o.code === '003' && (edge === 17 || edge === 23)) {
+        const bottom = j ? 4.82 : grade + 0.17
+        const span = j ? 1.18 : 1.24,
+          rise = j ? 1.83 : 2.14
+        box(u, bottom + rise / 2, span + 0.24, rise + 0.23, 0.024, 0.075, '#d4c6b2')
+        glazing(u, bottom, span, rise)
+        box(u, bottom - 0.063, span + 0.28, 0.098, 0.101, 0.184, '#ede2d2')
+        panel(u, bottom, 0.053, rise, 0.132, dark)
+        for (const d of [1, 2]) panel(u, bottom + (d * rise) / 3, span, 0.051, 0.134, dark)
+        continue
+      }
       if (northHouse) {
         northWindow(box,u,Y+height/2,w,height)
         continue

@@ -134,6 +134,7 @@ finishes.set('#182c50',5)
 finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
+finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.
 finishes.set('#92babc',8)
@@ -151,7 +152,7 @@ finishes.set('#6c4236', 13)
 finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
-for (const c of ['#8f5440','#653a30','#b6805e']) finishes.set(c, 14)
+for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama

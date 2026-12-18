@@ -1,3 +1,5 @@
+import { gymBarrier } from './braunPlan'
+
 // Six lanes per Caltech's SCIAC meet notes. Fit the measured lap to the
 // map footprint. Straight length and finish location are approximations.
 export const straight = 80,
@@ -77,39 +79,14 @@ export function wilson(c) {
   for (const x of [-246.25, -245.75]) c.fillRect(x, 213, 0.18, 334)
   c.restore()
 }
-const planters = [
-  [-176, 401.2, 1.9],
-  [-188.05, 399.07, 0.56],
-  [-179.35, 412.93, 0.56],
-]
-export function courtBarrier(x, z, height, pad) {
-  if (height > 1.5) return false
-  if (Math.abs(z - 210) < 0.33 + pad && Math.abs(x + 267) < 6.5 + pad)
+export function courtBarrier(x, z, height, pad, top) {
+  if (height <= 1.5 && Math.abs(z - 210) < 0.33 + pad && Math.abs(x + 267) < 6.5 + pad)
     return true
-  if (height > 1 || z < 397 || z > 415) return false
-  return planters.some(
-    ([a, c, r]) => (x - a) ** 2 + (z - c) ** 2 < (r + pad) ** 2,
-  )
+  return gymBarrier(x, z, height, pad, top)
 }
 export function athletics(b, ground, sign) {
   const stone = '#d7bf98',
     metal = '#2c3739'
-  function planter(x, z, r) {
-    const y = ground(x, z)
-    b.cyl(x, y + 0.22, z, r, 0.56, stone)
-    b.cyl(x, y + 0.51, z, r + 0.05, 0.09, '#efdbc0')
-    b.cyl(x, y + 0.59, z, r * 0.87, 0.18, '#465e2c')
-    for (let i = 0; i < 7; i++)
-      b.cyl(
-        x + Math.cos(i * 0.898) * r * 0.55,
-        y + 0.7,
-        z + Math.sin(i * 0.898) * r * 0.55,
-        r * 0.31,
-        0.35 + 0.09 * Math.sin(i * 4),
-        i % 2 ? '#637f3e' : '#516938',
-      )
-  }
-  for (const item of planters) planter(...item)
   // Monument at the California / Wilson corner, facing the boulevard.
   b.box(-267, ground(-267, 210) + 0.64, 210, 13, 1.55, 0.65, stone)
   sign(-267, 209.58, 1, 11, 'POLYTECHNIC SCHOOL', Math.PI, stone, metal, 0.88)

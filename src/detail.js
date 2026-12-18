@@ -1,3 +1,4 @@
+import { gymYaw, gymPoint, bedDepth } from './braunPlan'
 import { poolShader } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
@@ -16,7 +17,13 @@ export function haze(shader) {
 }
 // Institute's March 2026 plan. The diamond field is set out around
 // the snub cube. Long panels run across the covered approaches.
+const [bedX, bedZ] = gymPoint(0, bedDepth)
 const courtPaving = `
+vec2 gymOffset(vec2 p) {
+ vec2 t=vec2(${Math.cos(gymYaw)},${Math.sin(gymYaw)});
+ vec2 d=p-vec2(${bedX}, ${bedZ});
+ return vec2(dot(d,t*vec2(1.,-1.)),dot(d,t.yx));
+}
 vec3 glanvillePaving(vec2 p){
  vec2 d=abs(p);
  vec2 lane=vec2(min(abs(d.x-13.75),abs(d.x-25.23)),abs(mod(d.y,5.4)-2.7));
@@ -152,6 +159,25 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
      pavement=0.;
      lawnMask=0.;
+   }
+   // The brick courses around the Braun planter are narrower than one
+   // ground texel. Keep the contact shade fixed to the brick apron.
+   if(x> -194. && x< -168. && z>390. && z<417.){
+     vec2 gym=gymOffset(campus);
+     float r=length(gym);
+     if(r<7.57 || (abs(gym.x)<9.43 && gym.y> -6.4 && gym.y< -2.2)){
+       vec2 tile=vec2(gym.x-gym.y,gym.x+gym.y)/vec2(.311,.156);
+       tile.x+=.5*mod(floor(tile.y),2.);
+       float tint=texture2D(grain,(floor(tile)+.5)/512.).b-.5;
+       vec3 brick=mix(vec3(.337,.129,.088)*(1.+tint*.42),vec3(.61,.44,.317),.79*grout(tile,.029));
+       float gaps=min(r-3.09,min(abs(r-6.32)-.226,gym.y+5.23));
+       float aa=clamp(dist*.00082,.006,.24);
+       vec3 path=vec3(.622,.599,.546)*(.97+.66*(flecks.r-.5)+.17*(coarse.a-.5));
+       base=mix(brick,path,smoothstep(-aa,aa,gaps));
+       base*=.61+.39*smoothstep(1.69,2.05,r);
+       pavement=0.;
+       lawnMask=0.;
+     }
    }
    // Resolve the flush sand edges more finely than the half-metre terrain texels.
    if(x> -236. && x< -220. && z> -279. && z< -248.){

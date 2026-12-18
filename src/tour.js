@@ -1,4 +1,5 @@
 import { obscured } from './geo'
+import { gymDoor } from './braunPlan'
 import { stops, walkStart } from './routes'
 import { atlas } from './atlas'
 import * as T from 'three'
@@ -41,7 +42,7 @@ export function tour(
                   : -0.07
     const target = {
       2: [8, 99],
-      10: [-185.22, 407],
+      10: gymDoor,
       11: [198, 105],
       26: [-168.7, 415.4],
       47: [-332.2, -239],

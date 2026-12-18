@@ -152,8 +152,11 @@ test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
   expect(labels).toEqual(['1', '2', '3', '4', '5', '6'])
 })
 test('planters and the Poly sign are solid while the gym exit stays open', () => {
-  expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(true)
-  expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(false)
+  expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(false)
+  expect(courtBarrier(-178.55, 403.75, 1.57, 0.22)).toBe(true)
+  expect(courtBarrier(-178.55, 403.75, 2.2, 0.22)).toBe(false)
+  expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(true)
+  expect(courtBarrier(-181.6, 405.65, 0, 0.55)).toBe(false)
   expect(courtBarrier(-267, 210, 0, 0.55)).toBe(true)
 })
 

@@ -7,6 +7,7 @@ import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
+import { gymPoint, bedDepth } from './braunPlan'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
@@ -420,10 +421,22 @@ export function surfaces(c, data, atlas = false) {
   if (atlas) wilson(c)
   track(c, false)
   if (atlas) track(c, true)
-  c.fillStyle = '#a67357'
-  c.beginPath()
-  c.arc(-178, 403, 8, 0, Math.PI * 2)
-  c.fill()
+  // The circular bed has a brick apron and a narrow band across the walk.
+  if (atlas) {
+    c.save()
+    const [x, z] = gymPoint(0, bedDepth)
+    c.strokeStyle = '#a67357'
+    for (const [r, w] of [
+      [6.32, 0.46],
+      [2.44, 1.31],
+    ]) {
+      c.lineWidth = w
+      c.beginPath()
+      c.arc(x, z, r, 0, Math.PI * 2)
+      c.stroke()
+    }
+    c.restore()
+  }
   function pitch(x, z, angle) {
     c.strokeStyle = '#fffdf0'
     c.lineWidth = 0.26

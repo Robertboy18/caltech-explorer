@@ -109,7 +109,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? 1.02 : .23)) ||
     (height < 1.05 && ground.railBlocked?.(x, z, radius)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
-    courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
+    courtBarrier(x, z, height, bike ? 0.55 : 0.22, top - floor) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
     chemistryObstacle(x,z,height,bike?.52:.22) ||
     canopyBarrier(x,z,height,bike?.52:.22) ||
