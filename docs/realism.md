@@ -125,3 +125,11 @@ The [2013 view of Baxter Hall](https://commons.wikimedia.org/wiki/File:Baxter_Ha
 The [LA B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) shows roof surfaces near 14.78 m above the simulator datum, parapet returns near 15.18 m, and a low extension at the west service drive near 5.2 m. The 13 solar rows on Baxter follow the sloped returns and gaps visible in the May 2024 NAIP tiles. Heights and plan limits are rounded. Panel subdivisions, equipment housings, ducts, lighting, soffit depth, window heights and the unphotographed backs are estimates. The overhang and service wing are separate from the wall footprint for flight.
 
 Use `SCENES=mall MALL_FLIGHT=1 AUDIT=1 node scripts/realism.mjs mall` to check the crosswalk, both long fronts, reverse views, the two roofs, shadowed eaves, dusk and night. Fly across the low service roof, climb toward the high slab, then reverse. The script records the actual camera elevations in `mall-flight.json`.
+
+### Baxter steps and crosswalk
+
+Approach `#baxter-steps` from the lawn. The [Division of the Humanities and Social Sciences](https://www.hss.caltech.edu/) shows a pair of doors on the left facet, a tall glazed transom, narrow staggered modules, pale caps on the step walls and three lines of lettering on the low stone marker. The picture is undated. Compare with the November 2025 view after dark and the supplied walk around 6:55–7:26. The west building has lighter doors and shallower side lights.
+
+B23 heights on the approach cluster near 1.99 m and rise toward 2.4 m at the landing. Three shallow risers, the 2.47 m landing, planter sizes, individual tile colours, limbs, seating and furniture locations are fitted estimates. The trees share their fork positions with the collision model. The two narrow side caps are usable seats. The entry stops at the exterior doors.
+
+Set `MALL_RIDES=1` alongside `SCENES=mall` to walk and ride up to the doors, reverse over the treads and sit on the capped edge and path bench. See `mall-rides.json` for positions. This option can run alongside the flight check.

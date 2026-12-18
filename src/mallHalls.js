@@ -7,6 +7,7 @@ import {
   mallDeck,
   coping,
   soffit,
+  underside,
   chord,
   panelPitch,
   panelX,
@@ -18,6 +19,7 @@ import {
   pipeRuns,
   crossRuns,
 } from './mallDecks'
+import { hallEntry } from './baxter'
 import { profiles } from './profiles'
 
 const concrete = '#d6cdbb',
@@ -123,7 +125,6 @@ export function hallCanopy(b, o) {
     d = south - north,
     cx = (west + east) / 2,
     cz = (north + south) / 2
-  const underside = 14.22
   b.box(cx, (mallDeck + underside) / 2, cz, width - 0.52, mallDeck - underside, d - 0.52, '#d0cfc5')
   const h = coping - soffit,
     mid = (coping + soffit) / 2
@@ -166,13 +167,23 @@ export function hallCanopy(b, o) {
       }
     }
   }
+  // Small floodlight housings punctuate the parapet in the dusk photo.
+  // The wash itself is baked into the wall vertices.
+  const dir = o.code === '076' ? 1 : -1,
+    lip = (dir === 1 ? east : west) - dir * 0.193
+  for (let j = -2; j <= 4; j++) {
+    const z = entryZ + j * 2 * bay
+    b.box(lip, coping + 0.087, z, 0.073, 0.175, 0.076, '#5a6060')
+    b.box(lip, coping + 0.212, z, 0.195, 0.164, 0.233, '#4b5354', 0, dir * 0.34)
+    b.box(lip + dir * 0.084, coping + 0.242, z, 0.041, 0.139, 0.202, '#9caaa6', 0, dir * 0.34)
+  }
   mechanical(b, o)
   if (o.code === '077') solar(b)
 }
 
 // Each repeated concrete fold consists of two slanted faces. The short
 // facet between folds is a tall slot of dark-framed glazing.
-function wall(b, o, [x, z], [X, Z], low = false) {
+function wall(b, o, [x, z], [X, Z], low = false, entrance = false) {
   const len = Math.hypot(X - x, Z - z)
   if (!len) return
   const t = (X - x) / len,
@@ -220,6 +231,12 @@ function wall(b, o, [x, z], [X, Z], low = false) {
       return 0.015 + 0.92 / (1 + 0.18 * distance ** 2 + 0.166 * (y - 13.13) ** 2)
     })
   }
+  if (entrance) {
+    biologyDoors(len, slot, face, box)
+    const d = slot ? 0.266 : 0.176
+    const [u, , v] = point(len / 2, 2.47, d / 2)
+    b.steps.solids.box(u, v, len, d, yaw, 2.36, 5.94)
+  }
   if (len < 1.36) return
   if (!slot) {
     face(0, 9.58, len, 0.023, 0.017, '#aa9881')
@@ -233,18 +250,60 @@ function wall(b, o, [x, z], [X, Z], low = false) {
   for (let j = 0; j < count; j++) {
     const u = ((j + 0.5) * len) / count,
       w = slot ? len - 0.23 : Math.min(len - 0.31, 1.14)
-    face(u - w / 2, -0.24, w, 13.9, 0.019, dark)
+    const bottom = entrance ? 5.94 : -0.24
+    face(u - w / 2, bottom, w, 13.66 - bottom, 0.019, dark)
     for (const side of [-1, 1])
-      box(u + side * (w / 2 + 0.011), 7.45, 0.134, 12.23, 0.139, 0.385, concrete)
-    for (let k = 0; k < 3; k++) {
+      box(
+        u + side * (w / 2 + 0.011),
+        entrance ? 9.75 : 7.45,
+        0.134,
+        entrance ? 7.63 : 12.23,
+        0.139,
+        0.385,
+        concrete,
+      )
+    for (let k = entrance ? 1 : 0; k < 3; k++) {
       const y = startY + k * floor
       face(u - w / 2 + 0.079, y, w - 0.158, floor - 0.48, 0.037, '#384447')
       box(u, y + 1.04, w, 0.073, 0.064, 0.044, iron)
       face(u - w / 2, y + floor - 0.45, w, 0.32, 0.056, '#514337')
     }
+    if (entrance) {
+      box(u, 9.75, 0.044, 7.63, 0.082, 0.058, iron)
+      continue
+    }
     face(u - w / 2 + 0.079, 0.13, w - 0.158, 2.15, 0.034, '#384447', 0)
     box(u, 7.49, 0.044, 12.25, 0.082, 0.058, iron)
   }
+}
+
+// Walking Through Caltech at 6:55. Metal double doors and dark
+// sidelights below the central slot, flush with the folded bay.
+function biologyDoors(len, leaves, face, box) {
+  const metal = '#c8bca7',
+    glass = '#333842',
+    mid = len / 2
+  face(0, 2.29, len, 3.65, 0.026, dark)
+  for (const s of [-1, 1]) {
+    const u = mid + (s * len) / 4,
+      w = mid - 0.111
+    face(u - w / 2, 4.797, w, 1.065, 0.062, glass, 0.079)
+    if (leaves) {
+      face(u - w / 2, 2.623, w, 0.701, 0.068, glass, 0.122)
+      face(u - w / 2, 3.453, w, 1.219, 0.068, glass, 0.122)
+      box(u, 2.539, mid, 0.176, 0.111, 0.112, metal)
+      box(u, 3.382, mid, 0.142, 0.111, 0.112, metal)
+      box(u, 3.407, mid - 0.19, 0.044, 0.232, 0.043, '#989894')
+      for (const side of [-1, 1]) box(u + side * 0.329, 3.407, 0.049, 0.047, 0.19, 0.105, '#989894')
+      face(u - 0.126, 3.851, 0.252, 0.32, 0.079, '#e2ddce')
+      for (let i = 0; i < 4; i++) face(u - 0.098, 4.083 - i * 0.038, 0.185, 0.011, 0.092, '#9a9884')
+    } else {
+      face(u - w / 2, 2.476, w, 2.216, 0.062, glass, 0.079)
+      box(u, 3.337, mid, 0.058, 0.098, 0.087, metal)
+    }
+  }
+  for (const u of [0.03, mid, len - 0.03]) box(u, 4.18, 0.089, 3.434, 0.103, 0.103, metal)
+  for (const y of [4.736, 5.907]) box(mid, y, len, 0.096, 0.102, 0.128, metal)
 }
 
 function lowWing(b, o) {
@@ -265,8 +324,10 @@ export function mallHall(b, o) {
   hallCanopy(b, o)
   const west = o.code === '076'
   if (west) lowWing(b, o)
+  else hallEntry(b, o)
   const p = o.p
   for (let i = 0; i < p.length; i++) {
+    if (!west && (i === 16 || i === 17)) continue
     if (west && i >= 61 && i < 79) {
       if (i === 61) {
         const a = [serviceX, p[61][1]],
@@ -277,6 +338,6 @@ export function mallHall(b, o) {
       }
       continue
     }
-    wall(b, o, p[i], p[(i + 1) % p.length])
+    wall(b, o, p[i], p[(i + 1) % p.length], false, west && i >= 44 && i <= 46)
   }
 }

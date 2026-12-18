@@ -2,6 +2,7 @@
 // canopies have almost identical levels. The folded walls below them have
 // quite different footprints. Equipment envelopes are rounded estimates.
 export const mallDeck = 14.78,
+  underside = 14.22,
   soffit = 13.54,
   coping = 15.18,
   service = 5.24

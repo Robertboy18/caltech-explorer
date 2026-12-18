@@ -46,7 +46,7 @@ export function packBatch(batch, lit) {
     for (const [start, end, intensity] of batch.uplights ?? [])
       for (let i = start; i < end; i++) {
         const j = i * 3
-        lamp.setX(i, intensity(p[j], p[j + 1], p[j + 2]))
+        lamp.setX(i, intensity(p[j], p[j + 1], p[j + 2], c[j]))
       }
     for (const [i, length, glow] of lamps)
       lamp.array.fill(T.DataUtils.toHalfFloat(glow), i, i + length)

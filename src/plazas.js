@@ -163,26 +163,38 @@ function planter(b, ground) {
 }
 
 export function mallFurniture(b, ground) {
-  for (const [x,z] of pathLamps) lamp(b,ground,x,z)
+  for (const [x, z] of pathLamps) lamp(b, ground, x, z)
+  // Path-side furniture in the supplied southbound walk, 7:04–7:25.
+  // Keep the two crossings free and the seats clear of splayed trunks.
   for (const s of [-1, 1]) {
-    const x = -22 + 18.3 * s
-    for (const z of [-43, -58, -74, -88, -105, -119]) {
+    const x = s > 0 ? -6.828 : -38.68
+    for (const z of [-72.06, -83.049, -106.99, -114.21]) {
       const y = ground(x, z)
-      b.bench?.(x,z,y+.51,2.35,.58,-s*Math.PI/2)
-      for (const side of [-1, 1])
-        b.box(x, y + 0.18, z + side * 0.82, 0.47, 0.54, 0.17, '#92816c')
-      b.box(x, y + 0.46, z, 0.58, 0.1, 2.35, edge)
+      b.bench?.(x, z, y + 0.457, 3.076, 0.519, (-s * Math.PI) / 2)
+      for (const j of [-1, 0, 1]) {
+        b.box(x, y + 0.147, z + j * 1.374, 0.438, 0.541, 0.092, '#b5b1a6')
+        b.box(x, y + 0.387, z + j * 1.374, 0.477, 0.07, 0.123, '#aaa69b')
+      }
+      b.box(x, y + 0.421, z, 0.519, 0.072, 3.076, '#e2dfd2')
     }
-    for (const z of [-36, -94]) waste(b, x, ground(x, z), z)
-    for (const z of [-44, -65, -88, -113]) {
-      const u = (s > 0 ? -7.25 : -38.4) - (z + 80) * .005,
-        y = ground(u, z)
-      b.contacts?.circle(u,z,.13,y-.1,y+3.72)
-      b.cyl(u, y + 1.79, z, 0.053, 3.72, iron)
-      b.cyl(u, y + 0.22, z, 0.13, 0.54, iron)
-      b.cyl(u, y + 3.72, z, 0.21, 0.38, '#f8edce')
-      b.cyl(u, y + 3.95, z, 0.29, 0.09, iron)
-    }
+    const near = s > 0 ? -3.7 : -40.3
+    waste(b, near, ground(near, -36), -36)
+  }
+  // The three receptacles face the side walk. The two outer apertures
+  // are distinct and the colours are small accents on the front plates.
+  const x = -6.871,
+    z = -79.724,
+    y = ground(x, z)
+  b.contacts?.box(x, z, 0.64, 1.844, 0, y - 0.094, y + 1.13)
+  for (let i = 0; i < 3; i++) {
+    const u = z + (i - 1) * 0.619
+    b.box(x, y + 0.519, u, 0.615, 1.127, 0.606, '#222e36')
+    b.box(x, y + 1.077, u, 0.638, 0.079, 0.612, '#36414a')
+    b.box(x - 0.314, y + 0.565, u, 0.031, 0.967, 0.533, '#4f575d')
+    b.box(x - 0.333, y + 0.889, u, 0.024, 0.19, 0.481, ['#3392ba', '#24303a', '#87a64a'][i])
+    b.box(x - 0.352, y + 0.886, u, 0.028, 0.12, i === 1 ? 0.36 : 0.218, '#111819')
+    b.box(x - 0.347, y + 0.705, u, 0.024, 0.072, 0.252, '#dddcd4')
+    b.box(x - 0.348, y + 0.51, u - 0.186, 0.033, 0.068, 0.039, '#22272a')
   }
 }
 

@@ -213,6 +213,21 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      lawnMask*=1.-curb;
      pavement=mix(pavement,1.,curb);
    }
+   // Keep the surveyed lawn edge and soften the joints in the two
+   // long concrete walks. Leaf litter is confined to the narrow beds.
+   if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
+     float endFade=smoothstep(0.,3.,min(-39.-z,z+123.));
+     float concrete=endFade*pavement*(1.-lawnMask);
+     base*=mix(vec3(1.),vec3(.762,.836,.946),concrete);
+     seam*=1.-.48*concrete;
+     score*=1.-.51*concrete;
+     if((x> -8.45 || x< -38.15) && lawnMask>.01){
+       vec3 bark=vec3(.216,.119,.064)*(.88+.87*(flecks.g-.5)+.55*(patches.r-.5));
+       base=mix(base,bark,endFade*lawnMask);
+       lawnMask*=1.-endFade;
+       pavement*=1.-endFade;
+     }
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);

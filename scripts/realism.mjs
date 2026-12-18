@@ -319,6 +319,65 @@ async function mallFlight() {
   return log
 }
 
+async function mallRides() {
+  const log = []
+  async function position(name) {
+    const pose = await page.evaluate(() => ({
+      x: qa.p.x,
+      z: qa.p.z,
+      y: qa.ground(qa.p.x, qa.p.z),
+      seat: qa.p.seat?.y,
+      eye: qa.cam.position.y,
+    }))
+    log.push({ name, ...pose })
+    await writeFile(dir + '/mall-rides.json', JSON.stringify(log, null, 2))
+    if (process.env.TIMING_ONLY !== '1') await shot('mall-' + name)
+    return pose
+  }
+  await go('baxter-steps')
+  const arrival = await position('arrival')
+  if (Math.abs(arrival.x + 10.82) > 0.04) throw Error('Missed Baxter walking link')
+  for (const mode of [0, 2]) {
+    const label = mode === 0 ? 'walk' : 'bike'
+    await page.evaluate((mode) => {
+      qa.setMode(mode)
+      Object.assign(qa.p, { x: -8.14, z: -95.92, yaw: Math.PI / 2, orbit: 0, pitch: -0.097 })
+    }, mode)
+    await settle()
+    await hold('w', mode === 0 ? 67 : 30)
+    const climb = await position(label + '-climb')
+    if (climb.y < 2.23 || climb.y > 2.51) throw Error(label + ' missed Baxter steps')
+    await hold('w', mode === 0 ? 108 : 51)
+    const end = await position(label + '-end')
+    if (end.x < 3.71 || end.x > 5.19 || Math.abs(end.y - 2.47) > 0.03)
+      throw Error(label + ' missed the landing or passed through the doors')
+    await hold('KeyS', mode === 0 ? 124 : 54)
+    const back = await position(label + '-back')
+    if (back.x > -4.6 || back.y > 2.11) throw Error(label + ' blocked on stair return')
+  }
+  for (const [name, x, z] of [
+    ['cap', -3.645, -90.918],
+    ['mall-seat', -7.93, -83.05],
+  ]) {
+    await page.evaluate(
+      ({ x, z }) => {
+        qa.setMode(0)
+        Object.assign(qa.p, { x, z, yaw: Math.PI / 2, pitch: 0 })
+      },
+      { x, z },
+    )
+    await settle()
+    await page.keyboard.press('e')
+    await settle()
+    const seated = await position(name)
+    if (!seated.seat || seated.eye < seated.seat + 0.64) throw Error(name + ' seat obstructed')
+    await page.keyboard.press('e')
+    await settle()
+    if (await page.evaluate(() => !!qa.p.seat)) throw Error('Could not stand up')
+  }
+  return log
+}
+
 async function mallGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none !important}' })
@@ -335,6 +394,12 @@ async function mallGallery() {
   const east = Math.PI / 2
   await view('center', -21.81, -27.84, 0, 0.092, 1.62, 46)
   await view('baxter', -34.441, -94.15, east - 0.004, 0.1, 1.568, 42)
+  await view('marker', -9.947, -90.765, east + 0.37, -0.231, 1.522, 51)
+  await view('cheek', -6.113, -91.562, east - 0.453, -0.138, 1.594, 56)
+  await view('trail', -9.385, -96.929, 3.045, 0.015, 1.777, 66)
+  await view('bins', -9.17, -82.83, 2.458, -0.119)
+  await view('bbb-entry', -37.25, -97.46, -1.963, 0.104)
+  await view('bbb-glass', -41.109, -94.349, -Math.PI / 2, -0.011)
   await view('west', -11.75, -94.105, -east - 0.002, 0.113, 1.62, 42)
   await view('walk1', -10.11, -121.44, 3.047, 0.14)
   await view('walk2', -9.78, -99.89, 3.103, 0.072)
@@ -1215,6 +1280,7 @@ try {
   }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
+  if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
   if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
   } else if (process.env.ROOM_TRIALS) {

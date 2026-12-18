@@ -74,7 +74,7 @@ import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark, leaningTrunk } from './grove'
+import { tree, bark, leaningTrunk, mallStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
@@ -874,7 +874,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     plant(x, 570 + Math.sin(x) * 3, 0, 9 + Math.abs(Math.cos(x)) * 7)
 
   for (let z = -125; z < -32; z += 3.5)
-    for (let x of [-39, -6]) plant(x, z, 0, 2.8)
+    for (let x of [-39, -6]) plant(x, z, 0, .49)
   for (let x of [108, 119, 125, 143, 150, 154])
     plant(x, -211, 0, 2.6 + Math.abs(S(x)) * 2.4)
   for (let x = -209; x < -140; x += 3)
@@ -921,13 +921,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   trees.push(...browneTrees)
   disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.
-  for (const side of [-1, 1])
-    for (let i = 0; i < 14; i++) {
-      const x = -23.4 + side * 19.1,
-        z = -41 - i * 5.94
-      trees.push([x, z, 3, 7.35 + .44 * Math.sin(i * 7.8 + side)])
+  for (const side of [-1, 1]) {
+    const row = [-124.16,-115.72,-109.11,-104.41,-99.43,-89.12,-78.72,-73.1,-66.02,-60.94,-53.38,-47.96,-43.22,-37.49]
+    for (const [i, z] of row.entries()) {
+      const x = (side > 0 ? -4.915 : -40.65) + .31 * Math.sin(i * 7.8 + side)
+      const h = (side > 0 ? 8.514 : 7.75) + .583 * Math.sin(i * 7.8 + side)
+      trees.push([x, z, 3, h, 0, 0, true])
       disk(x, z, 2.6, '#27342135')
     }
+  }
   trees.push(...poolTrees)
   for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
   for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
@@ -995,20 +997,19 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for (let k = 0; k <= 6; k++) {
     const fan = k===6
     let b = new Batch()
-    const canopy = tree(b, fan ? 1 : k, rnd, fan)
-    let mesh = b.mesh(),
-      groups = {}
-    for (let [x, z, type, h, lean, pitch] of trees)
-      if ((type===1 && palmCourt(x,z) ? 6 : type) === k)
-        (groups[Math.floor(x / 160) + ',' + Math.floor(z / 160)] ??= []).push([
-          x,
-          z,
-          h,
-          lean,
-          pitch,
-        ])
-    for (let list of Object.values(groups)) {
-      let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
+    const foliage = tree(b, fan ? 1 : k, rnd, fan)
+    const standard = b.mesh().geometry
+    const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
+    for (const { list, forked } of treeBatches(trees, matches)) {
+      let geometry = standard, canopy = foliage
+      if (forked) {
+        // The extra leaf atlas should not reshuffle the rest of the campus.
+        const keep = seed, batch = new Batch()
+        canopy = tree(batch, k, rnd, false, true)
+        geometry = batch.mesh().geometry
+        seed = keep
+      }
+      const inst = new T.InstancedMesh(geometry, trunk, list.length)
       list.forEach(([x, z, h, lean = 0, pitch = 0], i) => {
         // Extra courtyard specimens shouldn't reshuffle every later species.
         const court = k === 3 && x > 130 && x < 193 && z > -15 && z < 20 &&
@@ -1017,13 +1018,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           patioTrees.some(([u,v])=>x===u && z===v)
         const keep=seed
         obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 : terrace ? .78 : 0.88 + rnd() * 0.45)
+        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
+          terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45)
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
-        if (lean || pitch) leaningTrunk(steps.contacts, obj)
-        else steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
+        if (forked) leaningTrunk(steps.contacts, obj, mallStems)
+        else if (lean || pitch) leaningTrunk(steps.contacts, obj)
+        else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
           0.82 + rnd() * 0.35,
@@ -1031,6 +1034,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           0.86 + rnd() * 0.26,
         )
         inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
+        if (forked) inst.setColorAt(i,species.lerp(col.setRGB(1.24,1.18,1.12),.46))
         if (court || terrace) seed=keep
       })
       inst.castShadow = inst.receiveShadow = true

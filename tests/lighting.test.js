@@ -32,7 +32,10 @@ test('walkway lamp bases stay on mapped pavement with room for the foot', () => 
     },
     () => 0,
   )
-  expect(posts).toHaveLength(89)
+  // Beckman Mall is lit from the roof. The eight unsupported posts in
+  // the video sightlines have been removed, all mapped path lamps remain.
+  expect(pathLamps).toHaveLength(81)
+  expect(posts).toEqual(pathLamps)
   for (const [x, z] of posts) {
     for (const [dx, dz] of [
       [0.16, 0],

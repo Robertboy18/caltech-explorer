@@ -916,6 +916,7 @@ function visitLink() {
     '#heart-court': [-160,1,.04,21,-.97],
     '#lab-court': [-101,91,-1.57,3,.07],
     '#kerckhoff-gate': [-231,86,1,3,.22],
+    '#baxter-steps': [-10.82,-94.28,Math.PI/2,1.77,.114],
     '#glanville': [-137.085, -166.32, Math.PI / 2 + .023, 1.64, -.022],
     '#institute-pool': [-59.27,-166.37,-Math.PI/2,1.69,.075],
     '#gene-pool-bench': [-81.678,-159.97,Math.PI,1.7,-.38],
@@ -958,7 +959,7 @@ function visitLink() {
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
-      '#lab-court', '#kerckhoff-gate', '#glanville', '#institute-pool', '#gene-pool-bench',
+      '#lab-court', '#kerckhoff-gate', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly

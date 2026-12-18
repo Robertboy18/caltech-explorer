@@ -170,6 +170,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       const curb = -242.65 + .58*(z+206.62)/80.39
       x = curb + 1.25 + .25*(x-curb-1)
     }
+    // Tuck the sprigs behind the stone marker under Baxter's olive.
+    // Keeping the count also preserves later plants' random rotations.
+    if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
     list.push([x, ground(x, z), z, h])
     ctx.beginPath()

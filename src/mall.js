@@ -115,7 +115,11 @@ export function northGrade(x, z, h) {
   const lawn =
     0.32 +
     1.04 * clamp((-z - 13) / 19) +
-    1.28 * clamp((-z - 32) / 98)
+    // B23 medians along both walks flatten near the low walls, then
+    // climb about 1.5% from z=-60 to the north end of the lawn.
+    0.13 * clamp((-z - 42) / 18) +
+    0.95 * clamp((-z - 60) / 63) +
+    0.2 * clamp((-z - 123) / 7)
   return h + mix * (lawn - h)
 }
 export function mallSideWalls(b, ground) {
