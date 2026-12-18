@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { isWindow } from './glazing'
 
 // Non-indexed, flat-shaded triangles. Compute one face normal and write it
 // three times without allocating a campus-sized floating point scratch buffer.
@@ -75,7 +76,11 @@ export function packBatch(batch, lit) {
     for (const [start, end, intensity] of batch.uplights ?? [])
       for (let i = start; i < end; i++) {
         const j = i * 3
-        lamp.setX(i, intensity(p[j], p[j + 1], p[j + 2], c[j]))
+        // Dark panes have no later lamp override. Don't turn the neutral
+        // wash on their surround into the per-room lighting sentinel.
+        const wash = intensity(p[j], p[j + 1], p[j + 2], c[j])
+        if (wash <= -1 && isWindow(panes[i])) continue
+        lamp.setX(i, wash)
       }
     for (const [i, length, glow] of lamps)
       lamp.array.fill(T.DataUtils.toHalfFloat(glow), i, i + length)

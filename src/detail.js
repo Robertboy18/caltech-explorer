@@ -363,7 +363,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   `,
       ).replace('#include <opaque_fragment>', `
         float pool=poolLight(terrainPoint);
-        outgoingLight+=night*pool*diffuseColor.rgb*vec3(1.26,.68,.26);
+        outgoingLight+=night*pool*diffuseColor.rgb*poolColor(terrainPoint);
         #include <opaque_fragment>
       `)
   }

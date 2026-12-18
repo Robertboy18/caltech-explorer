@@ -340,8 +340,9 @@ export function glazing(shader) {
      surface-=.12*grout(st/1.87,.004)*(1.-smoothstep(12.,40.,dist));
    }
    outgoingLight*=mix(1.,surface,.45+.55*detail);
+   if(glow < -1.)outgoingLight+=lamps*(-glow-1.)*diffuseColor.rgb*vec3(.853,.976,1.039);
    if(lamps>0. && worldN.y>.5 && glow<=0.)
-     outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*vec3(1.26,.68,.26);
+     outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*poolColor(pointOnWall);
  }
  #include <opaque_fragment>
 `,

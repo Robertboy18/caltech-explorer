@@ -48,8 +48,10 @@ export function district(mesh, farMaterial) {
   return mesh
 }
 export function clipped(mesh, max, lowMax = max * 0.72) {
-  mesh.computeBoundingSphere()
-  const { center, radius } = mesh.boundingSphere
+  // Batched instances and world-space detail meshes have separate bounds.
+  const source = mesh.isInstancedMesh ? mesh : mesh.geometry
+  source.computeBoundingSphere()
+  const { center, radius } = source.boundingSphere
   mesh.userData.range = (eye, low, maximum) => {
     mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : maximum ? max * 1.4 : max)
   }

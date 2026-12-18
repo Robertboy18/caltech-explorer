@@ -122,3 +122,15 @@ test('cast curves can share normals without softening adjacent masonry', () => {
   expect(normal.getZ(2)).toBeCloseTo(1)
   expect(normal.getX(6)).toBeCloseTo(1)
 })
+
+test('a cool canopy wash leaves the room mask and unlit panes untouched', async () => {
+  const {neutralWash}=await import('../src/lighting')
+  const input=batch()
+  input.lamps=[[0,1,-1]]
+  input.uplights=[[0,6,()=>neutralWash(.43)]]
+  const {lamp}=packBatch(input,true).attributes
+  expect(lamp.getX(0)).toBe(-1)
+  expect(lamp.getX(1)).toBeCloseTo(-1.43)
+  expect(lamp.getX(2)).toBe(0)
+  expect(lamp.getX(5)).toBeCloseTo(-1.43)
+})
