@@ -118,6 +118,8 @@ const hooks = {
             qa.arrival.after=performance.now()-qa.arrival.start
             qa.arrival=null
           }
+          if (calls > 0 && qa.record && qa.capture && qa.stats.length % qa.capture.stride === 0)
+            qa.capture.images.push(renderer.domElement.toDataURL('image/jpeg',.94))
           if (qa.record) {
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
             if(qa.traceGym)row[5]=rooms.inGym
@@ -2097,6 +2099,172 @@ async function catalinaLanding() {
   await writeFile(dir + '/landing.json', JSON.stringify({ edge, stopped, ride }))
 }
 
+// Capture real simulation steps after draw and before the browser clears
+// its drawing buffer. Never use these readback frames as timing samples.
+async function motionStrip(name, key, frames, stride = 3) {
+  await page.evaluate((stride) => {
+    qa.capture = { images: [], stride }
+  }, stride)
+  await hold(key, frames)
+  const images = await page.evaluate(() => {
+    const { images } = qa.capture
+    delete qa.capture
+    return images
+  })
+  if (images.length !== Math.ceil(frames / stride)) throw Error('Missing motion frames: ' + name)
+  for (let i = 0; i < images.length; i++) {
+    const bytes = Buffer.from(images[i].split(',')[1], 'base64')
+    if (bytes.length < 2000) throw Error('Empty frame: ' + name)
+    await writeFile(dir + '/' + name + '-' + String(i).padStart(3, '0') + '.jpg', bytes)
+  }
+}
+
+async function serviceMotion() {
+  await page.evaluate((t) => {
+    qa.fixed(t)
+    qa.photoMode(true)
+  }, day)
+  await page.setViewportSize({ width: 960, height: 540 })
+  for (const [name, x, z, y, pitch] of [
+    ['panels', -254.2, 353.86, 2.72, 0.04],
+    ['roof', -242.78, 353.86, 18.38, -0.47],
+  ]) {
+    const base = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
+    await outdoor(x, z, Math.PI / 2, pitch, y - base)
+    await settle()
+    await motionStrip('service-' + name, 'KeyD', 99)
+  }
+  await page.evaluate(() => qa.photoMode(false))
+  await page.setViewportSize({ width: 1200, height: 740 })
+}
+
+async function serviceRides() {
+  const paths = await page.evaluate(() => {
+    const { obstruction, buildingAt, wet, ground, canRide } = qa
+    const blocked = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    const result = []
+    for (const [x, z, yaw, length] of [
+      [-238.48, 391, 0, 38],
+      [-235.19, 389.85, Math.PI / 2, 36],
+      [-231.13, 383.4, 0, 24.5],
+    ]) {
+      let n = 0
+      for (let i = 0; i <= length * 12; i++) {
+        const a = x + (Math.sin(yaw) * i) / 12,
+          b = z - (Math.cos(yaw) * i) / 12
+        if (!canRide(a, b, yaw, ground, blocked) || obstruction(buildingAt, wet, ground, a, b))
+          throw Error('Blocked plant approach at ' + [a, b])
+        n++
+      }
+      result.push(n)
+    }
+    return result
+  })
+  const log = []
+  async function start(x, z, yaw, mode, pitch = 0.08, eye = 1) {
+    const h = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
+    await outdoor(x, z, yaw, pitch, eye - h)
+    if (mode !== 1) await page.evaluate((m) => qa.setMode(m), mode)
+    await settle()
+  }
+  async function drive(key, n, label) {
+    await hold(key, n)
+    const p = await page.evaluate(() => {
+      const { p, ground, cam, buildingAt } = qa
+      const { x, y, z } = cam.position
+      if (buildingAt(x, z, y)) throw Error('Camera inside building at ' + [x, y, z])
+      return { x: p.x, z: p.z, flight: p.alt + ground(p.x, p.z), camera: [x, y, z] }
+    })
+    log.push({ label, ...p })
+    await writeFile(dir + '/service-motion.json', JSON.stringify({ paths, log }, null, 2))
+    return p
+  }
+  // A bicycle and pedestrian must both stop short of the service ramp.
+  for (const mode of [0, 2]) {
+    await start(-210.22, 388.43, Math.PI, mode)
+    const p = await drive('w', mode ? 31 : 61, 'rail-' + mode)
+    if (p.z >= 392 || p.z < 390.44) throw Error('Missed gym railing ' + JSON.stringify(p))
+  }
+  await start(-231, 368, 0, 1, 0.33, 3.83)
+  const up = await drive('Space', 21, 'soffit')
+  if (up.flight > 6.32 || up.flight < 6.19)
+    throw Error('Passed through soffit ' + JSON.stringify(up))
+  await start(-220.6, 387.45, 0, 1, -0.6, 12)
+  const down = await drive('KeyC', 22, 'coping')
+  if (down.flight < 9.07 || down.flight > 9.21) throw Error('Missed rim ' + JSON.stringify(down))
+  await start(-231.39, 372, Math.PI / 2, 1, 0.13, 0.28)
+  const stop = await drive('w', 20, 'wall')
+  // The forward probe starts clear. Stop within one integration step of the wall.
+  if (stop.x < -229.62 - 22 / 60 || stop.x > -229.62 || stop.flight > 2.2)
+    throw Error('Passed through west wall ' + JSON.stringify(stop))
+  return { paths, log }
+}
+
+async function serviceGallery() {
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  const cameras = []
+  // The drone views use absolute scene height and vertical field of view.
+  // Fits use four outer roof corners and the centres of the first and last rims.
+  async function camera(name, x, z, y, yaw, pitch, fov, width = 1040, height = 630) {
+    await page.setViewportSize({ width, height })
+    const base = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
+    await outdoor(x, z, yaw, pitch, y - base)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('service-' + name)
+    const actual = await page.evaluate(() => qa.cam.position.toArray())
+    const error = Math.hypot(actual[0] - x, actual[1] - y, actual[2] - z)
+    cameras.push({ name, x, z, y, yaw, pitch, fov, width, height, actual, error })
+    if (!(error <= 0.04)) throw Error('Service camera moved: ' + name + ' by ' + error)
+  }
+  async function street(name, x, z, X, Z, pitch = 0.11, fov = 63, height = 1.68) {
+    const base = await page.evaluate(([x, z]) => qa.ground(x, z), [x, z])
+    return camera(name, x, z, base + height, Math.atan2(X - x, z - Z), pitch, fov)
+  }
+  await page.evaluate((t) => qa.fixed(t), '2026-02-15T09:35:00-08:00')
+  await camera('wilson', -269.82961, 372.23883, 18.90216, 1.56234, -0.37985, 43.53594, 940, 793)
+  await camera('overlook', -250.00838, 425.52212, 32.58872, 0.5093, -0.52661, 50.13915, 940, 793)
+  await camera('diamond', -182.0394, 372.80372, 23.6124, -1.53881, -0.4847, 40.29324, 1048, 589)
+  await camera('wells', -259.17459, 409.27853, 45.08156, 0.7842, -0.62485, 31.79582, 960, 486)
+  await page.evaluate((t) => qa.fixed(t), day)
+  await street('street', -246.76, 366.25, -228.37, 373.8, 0.211, 55)
+  await street('sidewalk', -235.75, 390.42, -231.55, 379.77, 0.277)
+  await street('braun', -218.32, 390.36, -234.6, 390.13, 0.085, 69)
+  await street('north-leaf', -206.71, 388.68, -213.77, 393.82, 0.122, 61)
+  await street('west-leaf', -232.14, 399.97, -227.66, 408.61, 0.187, 61)
+  await street('arrays', -245.2, 374.56, -208.23, 412.17, -0.519, 48, 34)
+  await street('track', -190.64, 351.84, -215.46, 366.47, 0.197, 52)
+  await street('field', -152.46, 343.26, -214.44, 365.4, 0.061, 36)
+  await street('plant', -238.36, 302.2, -228.74, 289.4, 0.147, 66)
+  await street('corner', -238.41, 247.68, -220.12, 268.24, 0.139, 63)
+  await street('north', -267, 252, -205.2, 284.08, -0.65, 54, 51)
+  await street('above', -274.43, 332.24, -225, 294, -0.681, 57, 66)
+  await street('roof', -224.1, 303.7, -220.6, 321.61, -1.31, 66, 98)
+  await street('fascia', -223.6, 393.12, -220, 374, -0.48, 63, 21.5)
+  await street('long', -229.29, 407.69, -225.1, 339, -0.336, 52, 24.1)
+  await street('stacks', -228, 321.67, -222.48, 341.76, -0.235, 58, 17.2)
+  await street('holliston', 232.84, -253.83, 250.14, -223.34, 0.132, 51)
+  await street('garage', 231.38, -222.01, 249.79, -215.3, 0.15, 57)
+  await street('parking', 235.96, -177.94, 254.85, -162.86, 0.168, 56)
+  await street('satellite', 236.34, -279.19, 260.04, -260.83, 0.107, 56)
+  await street('canopies', 210.35, -151.22, 259.11, -224.66, -0.578, 54, 54)
+  await street('arch', 199.32, -130.96, 273.6, -222.56, -0.326, 42, 47)
+  await street('shop', -310.89, -153.19, -290.87, -172.43, -0.684, 51, 26.1)
+  await street('facilities', 179.6, -12.76, 185.68, -48, 0.092, 47)
+  await street('human', 216.31, -65.89, 202.36, -78.58, 0.129, 67)
+  await street('garden', 215.24, -107.9, 201.94, -92, 0.144, 62)
+  await street('yard', 231.25, -35.85, 184.46, -66.67, -0.66, 53, 56)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await street('lanterns', -205.76, 390.01, -214.31, 393.4, 0.071, 56)
+  await street('lights', -236.61, 387.47, -230.3, 371.59, 0.235, 56)
+  await street('evening', 233.47, -229.61, 249.68, -212.26, 0.176, 54)
+  await writeFile(dir + '/service-views.json', JSON.stringify(cameras, null, 2))
+}
+
 async function catalinaGallery() {
   await page.addStyleTag({ content: '#hud{display:none!important}' })
   await page.evaluate(() => qa.photoMode(true))
@@ -3161,6 +3329,8 @@ try {
   if (process.env.OLIVE_FRONT_RIDES === '1') report.oliveFrontRides = await oliveFrontRides()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
+  if (process.env.SERVICE_MOTION === '1') await serviceMotion()
+  if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
   if (process.env.LILY_TRIALS) {
     await lilyTrials(report)
@@ -3193,6 +3363,7 @@ try {
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'cahill') await cahillGallery()
+    else if (process.env.SCENES === 'service') await serviceGallery()
     else if (process.env.SCENES === 'catalina') await catalinaGallery()
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
