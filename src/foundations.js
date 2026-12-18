@@ -2,6 +2,7 @@ import { halls, mallDeck } from './mallDecks'
 import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
+import { cahillEntry, cahillDeck } from './cahillPlan'
 import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
@@ -127,6 +128,11 @@ export function placeBuilding(o, ground) {
   if (o.code === '057') o.base = ground(199.14, 104.06)
   if (o.code === '059') o.base = ground(235.1, 104.25)
   if (o.code === '032') o.base = ground(-45, 92)
+  // Set Cahill from the lobby slab, not the bottom of the sunken garden.
+  if (o.code === '017') {
+    o.base = cahillEntry.floor
+    o.h = cahillDeck - o.base
+  }
   if (o.code === '003') o.base = ground(-185, 407)
   if (o.code === '051') o.base = ground(118, 24)
   if (o.code === '019') o.base = 3.68
@@ -184,6 +190,7 @@ export function placeBuilding(o, ground) {
     o.h = mallDeck - o.base
     o.top = o.mall.peak
   }
+  if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
   if (o.code === '001') o.top = o.base + 12.4

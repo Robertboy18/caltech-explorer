@@ -416,6 +416,10 @@ export function surfaces(c, data, atlas = false) {
       fillRing(ring)
     }
   }
+  // The grass polygon above the basement light well extends east to
+  // the roof outline. End it at the rail on the actual corner approach.
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(-57.45,216.42,5.04,10.07)
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)

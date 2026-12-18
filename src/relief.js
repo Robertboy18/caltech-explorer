@@ -1,6 +1,6 @@
 import { profiles } from './quality'
 import { flowTime } from './flow'
-import { cahillEntry } from './covered'
+import { cahillEntry, lightWell } from './cahillPlan'
 import { drivewayGrade } from './averyDrive'
 import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
@@ -301,8 +301,10 @@ export function terrainSampler({ relief, near }, data) {
     h = entryGrade(x,z,h)
     // The survey falls into the planted light well beside Cahill. Keep the
     // paved entry at sidewalk level and blend outside its rail and end wall.
-    if(x>-72 && x< -50 && z>222 && z<236){
-      const edge=Math.max(-69.4-x,x+53,225.7-z,z-232.5)
+    if(x>-81 && x< -50 && z>216 && z<236){
+      const side=Math.max(cahillEntry.back-x,x+53,z-232.5)
+      const bank=Math.min(lightWell.south-.06-z,lightWell.east-.06-x)
+      const edge=Math.max(side,Math.min(1,bank*8)*2.5,218-z)
       h=T.MathUtils.lerp(cahillEntry.floor,h,T.MathUtils.smoothstep(edge,0,2.5))
     }
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
@@ -325,6 +327,9 @@ export function groundMesh(ground) {
     if (!xs.includes(x)) xs.push(x)
   for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
   for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
+  // Sharp grade breaks behind the two rails on the Cahill walk.
+  xs.push(lightWell.east-.17,lightWell.east)
+  zs.push(lightWell.north-.63,lightWell.north,lightWell.south-.17,lightWell.south)
   // Retaining walls either side of the Wilson ramp.
   zs.push(345.48, 354.72, 355.12)
   xs.push(132.5,136.1)

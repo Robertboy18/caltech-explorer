@@ -1,3 +1,4 @@
+import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
@@ -48,6 +49,7 @@ export function bounds(p) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '017') return cahillRoof(x,z)
   if (b.mall) return deckHeight(b,x,z,eye)
   if (b.code === '057'||b.code==='059') {
     const g=galleryAt(b.code,x)
@@ -90,6 +92,9 @@ export function occupied(bs, x, z, y = -Infinity) {
       // The projection on the service drive stops at the low west roof.
       if (y >= service + .45 && aboveServiceWing(b,x,z)) return false
     }
+    // At Cahill the lower east wall runs straight below the notched roof.
+    if (b.groundPlan === cahillBase && y < b.base + cahillBase.clearance)
+      return floorSolid(b,x,z,y)
     if (b.code === '074' && inEave(b,x,z,y)) return true
     if ((b.code === '059'||b.code==='057') && z<111.13) {
       const g=galleryAt(b.code,x)

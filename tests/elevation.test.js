@@ -437,7 +437,7 @@ test('Cahill entrance, rails and Wilson corner leave clear pedestrian routes', (
     if(x<=-54)expect(walk(x,228.7)).toBeCloseTo(-1.92,1)
   }
   for(let z=228.7;z<230.15;z+=.2)expect(blocked(-65.1,z)).toBe(false)
-  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-54.75,223],[-232.55,230],[-219.55,219]])
+  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-57.47,223],[-232.55,230],[-219.55,219]])
     expect(blocked(x,z),[x,z].join(',')).toBe(true)
   for(const [x,z] of [[-85,215],[-221,221],[-234.79,231]])expect(blocked(x,z)).toBe(false)
 })

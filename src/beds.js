@@ -117,6 +117,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
   function add(x, z, h, designed=false, soil) {
+    if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
     if(x>-238.3 && x<-233.3 && z>-115.3 && z<-104.5)return
@@ -161,6 +162,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if ((Math.abs(x+175.58)<7.7 && z>4.3 && z<8.2) ||
         (Math.abs(x+147.39)<2.5 && z< -40 && z> -47.3)) return
     if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
+    // The 2013 photographs show the sidewalk wrapping the light well.
+    if (x > -57.49 && x < -52.4 && z > 216.4 && z < 226.44) return
     if (!designed && paved(x,z,.18)) return
     if (
       data.visits.some(
@@ -260,6 +263,13 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if(Math.hypot(x-120.6,z+28.8)>1)
       add(x,z,(j>8?.44:.72)+.13*Math.cos(i*3+j*8),true)
   }
+  // Low, staggered planting beneath the two crowns and beside the east glass.
+  for(let i=0;i<45;i++)for(let j=0;j<4;j++){
+    const x=-78.68+i*.464+.076*Math.sin(i*j*19),z=217.4+j*.54+.21*Math.sin(3*i+21*j)
+    add(x,z,.692+.185*Math.cos(i+7*j),true)
+  }
+  for(let i=0;i<9;i++)for(let j=0;j<3;j++)
+    add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
     const instance = new T.InstancedMesh(geo, mat, tile.length)

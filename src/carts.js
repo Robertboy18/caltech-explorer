@@ -13,7 +13,7 @@ export const parkingSpots = [
   [78, 93, Math.PI / 2],
   [-146, 91, Math.PI / 2],
   [122, -207.5, Math.PI / 2],
-  [-60, 225, Math.PI / 2],
+  [-66.25, 260.34, Math.PI / 2], // paved apron south of Cahill
 ]
 
 function model() {
