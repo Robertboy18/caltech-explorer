@@ -38,6 +38,7 @@ import { deckBarrier } from './aquatics'
 import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
 import { glanvilleBarrier } from './glanvillePlan'
+import { inCatalina } from './catalinaAccess'
 import { tyreRadius } from './motion'
 // The flight camera has a metre of clearance below its eye and a short
 // margin overhead. Test this entire vertical interval against measured
@@ -58,10 +59,10 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
   const radius = wheel ? tyreRadius : bike ? .52 : .22
   // Use the walking and riding radii in narrow South House doorways
-  // and between the Cahill piers and glass. Keep the wider cart envelope.
+  // and covered galleries. Keep the wider cart envelope.
   const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
-  const clearance = buildingPad ?? (wheel || narrow ? radius : .82)
+  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top) ||

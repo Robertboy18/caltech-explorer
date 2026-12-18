@@ -8,6 +8,8 @@ import { alignPaths } from './alignPaths'
 import { followOrbit, seatYaw } from './bike'
 import { renderBikeShadow } from './bikeShadow'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
+import { catalinaWalk, inCatalina } from './catalinaAccess'
+import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
@@ -138,7 +140,9 @@ const keys = {},
 const broad = data.buildings.find(o=>o.code==='096')
 let stairY
 function walkingStep(x,z){
-  if(mode!==0 || !broad) return undefined
+  if(mode!==0) return undefined
+  if(inCatalina(x,z)) return catalinaWalk(ground.galleries,x,z,stairY,ground.contacts)
+  if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
 const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
@@ -150,7 +154,19 @@ const bikeBlocked = (x, z, wheel) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
   bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
+function onUpperWalk(){
+  if(stairY===undefined)return false
+  const clearance = inCatalina(p.x,p.z) ? .045 : .35
+  return stairY>ground(p.x,p.z)+clearance
+}
+function startLevel(x,z){
+  return inCatalina(x,z) ? ground(p.x,p.z) : broad.stairBase
+}
 function setMode(m) {
+  if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
+    modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
+    return
+  }
   graphics.reset(performance.now())
   p.fall = undefined
   p.wheels = undefined
@@ -384,11 +400,12 @@ const rooms = places(p, replay, () => {
   const cart=fleet.nearest(p)
   if (mode === 0) {
     const reach = cart ? Math.min(1.65,Math.hypot(p.x-cart.position.x,p.z-cart.position.z)) : 1.65
-    const seat = ground.benches.find(b =>
+    const chair = inCatalina(p.x,p.z) && patioChair(ground,p,reach)
+    const seat = chair || ground.benches.find(b =>
       Math.hypot(p.x-b.x,p.z-b.z) < reach &&
       Math.abs(b.y-ground(p.x,p.z)-.5) < .4 &&
       (p.x-b.x)*Math.sin(b.yaw)+(p.z-b.z)*Math.cos(b.yaw) > .2)
-    if (seat) return ['Sit on bench', () => {
+    if (seat) return [chair?'Sit at table':'Sit on bench', () => {
       p.seat = seat
       p.seatArm = undefined
       p.yaw = seatYaw(seat, ground, blocked)
@@ -646,12 +663,12 @@ function frame(now) {
         }
         const next=walkingStep(x,z)
         if(next===undefined){
-          if(stairY!==undefined && stairY>broad.stairBase+.45) return true
+          if(stairY!==undefined && stairY>startLevel(x,z)+.45) return true
           if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
           const from = stairY ?? ground(p.x,p.z), to = ground(x,z)
           if(!passableStep(from,to)) return true
           startDrop(p,from,to)
-        } else if(next===null || Math.abs(next-(stairY ?? broad.stairBase))>.45) return true
+        } else if(next===null || Math.abs(next-(stairY ?? startLevel(x,z)))>.45) return true
         stairY=next
         return false
       },
@@ -725,7 +742,7 @@ function frame(now) {
     mapYaw = p.yaw
   }
   replay.tick(cam, delta)
-  const entryCode = rooms.update(games, mode, !!(f || s))
+  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s))
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
@@ -936,6 +953,9 @@ function visitLink() {
     '#institute-pool': [-59.27,-166.37,-Math.PI/2,1.69,.075],
     '#gene-pool-bench': [-81.678,-159.97,Math.PI,1.7,-.38],
     '#east-campus': [258, -6, 2.415, 41, -0.414],
+    '#catalina-steps':[-325.7875,-143.1552,1.56,1.77,.171],
+    '#catalina-patio':[-339.738,-213.382,-1.903,1.77,-.137],
+    '#del-mar-court':[-338.52,-318.03,-.769,1.77,.106],
     '#catalina-air': [-432, -179, 1.41, 78, -0.675],
     '#parking': [-78, -252, 1.51, 40, -0.64],
     '#pools-air': [-171.6, 429, 1.57, 11.8, -0.42],
@@ -966,6 +986,8 @@ function visitLink() {
   reset()
   games.stop()
   replay.stop()
+  // Destination links start at the new location, including #bike from a gallery.
+  stairY=undefined
   if (ride) {
     dialog.close()
     setMode(2)
@@ -975,6 +997,7 @@ function visitLink() {
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#catalina-steps', '#catalina-patio', '#del-mar-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench', '#cahill-entry',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)
