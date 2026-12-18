@@ -2,6 +2,7 @@ import { createContacts } from '../src/contacts'
 import { inside } from '../src/geo'
 import {
   planterLevel,
+  planterRing,
   raisedCorner,
   mallTreeHeight,
   oliveIsland,
@@ -79,8 +80,9 @@ test('only the two surveyed planter walls close the turn into the pond crossing'
     if (soil) {
       raisedCorner(b, ring, soil)
       beds.push(ring)
-      for (const [i, [x, z]] of ring.entries()) {
-        const [u, v] = ring[(i + 1) % ring.length]
+      const fitted = planterRing(ring)
+      for (const [i, [x, z]] of fitted.entries()) {
+        const [u, v] = fitted[(i + 1) % fitted.length]
         expect(contacts.hits((x + u) / 2, (z + v) / 2, 0.01, soil - 0.18, soil + 0.025)).toBe(true)
         expect(contacts.hits((x + u) / 2, (z + v) / 2, 0.01, soil + 0.2, soil + 0.41)).toBe(false)
       }
@@ -90,7 +92,8 @@ test('only the two surveyed planter walls close the turn into the pond crossing'
   for (const [x, z] of [
     [-4, -40],
     [-41, -39],
-    [1, -38],
+    [0.42, -38],
+    [-2.2, -35.72],
   ]) {
     const y = grid.elevation(x, z)
     expect(contacts.hits(x, z, 0.22, y, y + 1.86), 'flight to walking in a raised bed').toBe(true)

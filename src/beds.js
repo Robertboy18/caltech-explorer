@@ -1,3 +1,4 @@
+import { pondLawn } from './lilyEntry'
 import { planterLevel, raisedCorner } from './pondWalk'
 import { oliveTrees, planterTree } from './campusTrees'
 import { courtStairs } from './hallSteps'
@@ -174,6 +175,9 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     // Tuck the sprigs behind the stone marker under Baxter's olive.
     // Keeping the count also preserves later plants' random rotations.
     if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
+    // The Ramo display case is the end of the wall. Keep the last
+    // sprigs inside it without changing placement on subsequent beds.
+    if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
@@ -274,7 +278,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
 // A narrow concrete lip follows the edge of in-ground lawns. Sample both
 // sides of the survey lines so the coping sits on the sloped surface.
 export function borders(b, ground, data) {
-  for (const [k, ring] of data.surfaces) {
+  for (const [k, source] of data.surfaces) {
+    const ring = k === 'Lawn areas' ? pondLawn(source) : source
     if (k !== 'Lawn areas' && k !== 'Raised planters') continue
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue

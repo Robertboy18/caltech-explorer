@@ -12,6 +12,9 @@ function shift(x, z, u, v) {
 shift(-47.78,-31.94,-51.54,-31.19)
 shift(-64.18,-31.88,-60.33,-31.19)
 
+// Carry the full bike lane beyond the northeast corner of the lily pond.
+shift(31.28, -31.15, 32.53, -31.15)
+
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
 shift(-218.86,-206.66,-218.86,-205.32)

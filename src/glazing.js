@@ -139,6 +139,12 @@ finishes.set('#794837',6)
 finishes.set('#92babc',8)
 finishes.set('#f8f7f2',9)
 finishes.set('#f9f3da',10)
+// Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
+finishes.set('#d5c3a3', 11)
+for (const c of [
+  '#576365', '#48565a', '#424e56', '#2b4040', '#566466',
+  '#716e6b', '#42504c', '#59726b', '#608178',
+]) finishes.set(c, 12)
 export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
@@ -193,7 +199,21 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>9.5){
+ if(pane>11.5){
+   vec4 patina=texture2D(grain,st*vec2(.972,.631));
+   vec4 tool=texture2D(grain,st*vec2(.347,.171)+.006*patina.aa);
+   float pits=clamp(.8*(tool.r-.5)+.95*(patina.r-.5)+.75*(patina.a-.5),-.47,.58);
+   float oxide=smoothstep(.41,.7,tool.a+.18*pits);
+   outgoingLight*=1.+detail*pits;
+   outgoingLight+=outgoingLight*vec3(-.23,.092,.115)*oxide;
+   outgoingLight+=vec3(.62,.72,.93)*(.072*fresnel+.036*max(0.,pits))*(1.-lamps);
+ }else if(pane>10.5){
+   // Embedded stones are millimetres across. Mipmaps filter out the
+   // grain beyond the apron and leave a much broader mottling.
+   vec4 stone=texture2D(grain,st*.223);
+   float aggregate=1.13*(stone.r-.5)+.35*(tiny.r-.5)+.23*(stone.a-.5);
+   outgoingLight*=1.+clamp(aggregate*detail+.22*(weather.a-.5),-.48,.42);
+ }else if(pane>9.5){
    outgoingLight=vec3(1.44,1.34,1.06);
  }else if(pane>8.5){
    outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5))*detail;

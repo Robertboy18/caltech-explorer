@@ -1,4 +1,4 @@
-import { westPond } from './lilyEntry'
+import { westPond, eastPond } from './lilyEntry'
 import { pathLamps } from './pathLamps'
 import { hedge, lamp } from './walkDetails'
 import * as T from 'three'
@@ -181,10 +181,7 @@ export function mallFurniture(b, ground) {
 
 // The two rectangular ponds flank San Pasqual Walk. Keep their water
 // horizontal even where the elevation survey picks up the concrete rims.
-export const lilyPonds = [
-  westPond,
-  [-6.4, 29.35, -29.47, -24.55, 0.62],
-]
+export const lilyPonds = [westPond, eastPond]
 export function lilyGrade(x, z, h) {
   // The canopy hides the apron from much of the elevation survey.
   // Follow the open crossing eastward until it meets the pond coping.
@@ -201,7 +198,14 @@ export function lilyGrade(x, z, h) {
     const slope = T.MathUtils.clamp((-z - 13) / 10, 0, 1)
     h = T.MathUtils.lerp(h, low + (0.556 - low) * slope, T.MathUtils.smoothstep(edge, 0, 5))
   }
-  if (z < -34 || z > -21) return h
+  // The bike path descends past the east retaining wall. The surface
+  // stays level and the coping stands roughly 1.4 m above the low end.
+  if (x > 26 && x < 39 && z > -37 && z < -15) {
+    const edge = Math.min(x - 26, 39 - x, z + 37, -15 - z)
+    const lane = T.MathUtils.clamp(-0.022 - 0.066 * (z + 32), -0.59, 0.16)
+    h = T.MathUtils.lerp(h, lane, T.MathUtils.smoothstep(edge, 0, 5))
+  }
+  if (z < -34 || z > -20) return h
   for (const [l, r, t, d, y] of lilyPonds) {
     const weight = Math.min(
       1,
@@ -210,7 +214,11 @@ export function lilyGrade(x, z, h) {
       (z - t + 3) / 2.5,
       (d - z + 3) / 2.5,
     )
-    if (weight > 0) return h + weight * (y - 0.07 - h)
+    if (weight > 0) {
+      const apron = r < 0 ? y - 0.07 : y - 0.07 + 0.073 * T.MathUtils.smoothstep(-z, 24, 30)
+      const bed = T.MathUtils.lerp(apron, Math.min(h, apron), T.MathUtils.smoothstep(x, 16, 31))
+      return T.MathUtils.lerp(h, bed, weight)
+    }
   }
   return h
 }
@@ -219,6 +227,18 @@ export function lilyPools(b) {
   for (const [l, r, t, d, y] of lilyPonds) {
     const x = (l + r) / 2,
       z = (t + d) / 2
+    if (r > 0) {
+      // Ground travel checks the water polygon. A camera may also hit
+      // the exposed side of the basin before it reaches the water.
+      for (const a of [l, r]) {
+        b.box(a, y - 0.91, z, 0.238, 1.61, d - t + 0.23, '#878277')
+        b.contacts.box(a, z, 0.28, d - t + 0.28, 0, y - 1.715, y + 0.195)
+      }
+      for (const a of [t, d]) {
+        b.box(x, y - 0.91, a, r - l, 1.61, 0.238, '#888273')
+        b.contacts.box(x, a, r - l, 0.28, 0, y - 1.715, y + 0.195)
+      }
+    }
     for (const a of [l, r]) b.box(a, y, z, 0.28, 0.39, d - t + 0.28, stone)
     for (const a of [t, d]) b.box(x, y, a, r - l, 0.39, 0.28, stone)
   }

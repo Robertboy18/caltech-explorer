@@ -1,4 +1,5 @@
 import { halls, mallDeck } from './mallDecks'
+import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
 import { groundPlan } from './covered'
@@ -61,6 +62,8 @@ export function placeBuilding(o, ground) {
   // returns drop from the canopy to grade just south of z = -57.
   if (o.code === '124' && o.p.length === 6)
     o.p = [o.p[0], [-304.94, -57], [-266.84, -57], o.p[5]]
+  if (o.code === '077' && o.p.length === 85)
+    o.p = [...o.p.slice(0,ramoStart), ...ramoFront, ...o.p.slice(54)]
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2

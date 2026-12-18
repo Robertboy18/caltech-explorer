@@ -392,6 +392,8 @@ async function pondRides() {
   for (const [x, z] of [
     [-4, -40],
     [-41, -39],
+    [11.69, -34.54],
+    [22.42, -35.83],
     [2.8, -34.34],
     [14.2, -34.34],
   ]) {
@@ -416,8 +418,10 @@ async function pondRides() {
     }
   }
   await writeFile(dir + '/pond-rides.json', JSON.stringify(log, null, 2))
-  if (log.some(({ x, z, landed: [u, v], blocked }) => blocked || Math.hypot(x - u, z - v) < 0.25))
-    throw Error('Landed in a pond planter or vestibule pier')
+  for(const {x,z,landed:[u,v],blocked} of log){
+    const formerPier = z === -34.34
+    if(blocked || (formerPier ? Math.hypot(x-u,z-v)>.01 : Math.hypot(x-u,z-v)<.25))throw Error('Bad pond landing at '+[x,z]+' -> '+[u,v])
+  }
   for (const [side, x] of [
     ['east', -9.82],
     ['west', -36.74],
@@ -549,19 +553,105 @@ async function lilyGallery() {
       throw Error('Eye height changed in ' + name + ' ' + actual + ' / ' + y)
   }
   // The venue photo looks along the rim, west toward the crossing.
-  await view('lip', 29.78, -26.371, -1.566, 0.036, 1.103, 48)
-  await view('rim', 29.882, -26.643, -1.564, 0.064, 0.937, 47)
+  await view('lip', 31.29, -26.371, -1.566, 0.036, 1.103, 48)
+  await view('rim', 31.392, -26.643, -1.564, 0.064, 0.937, 47)
   await view('water', 26.982, -26.816, -1.431, 0.022, 1.238, 48)
   await view('bloom', -4.405, -25.207, 1.246, 0.056, 1.05, 47)
   await view('island', 3.822, -30.988, -2.415, -0.39, 2.158, 62)
   await view('apron', 9.612, -26.157, -0.917, 0.081, 1.287, 34)
-  await view('petals', 29.593, -26.928, -1.48, -0.41, 1.66, 46)
+  await view('petals', 31.103, -26.928, -1.48, -0.41, 1.66, 46)
   await view('reverse', 10.58, -31.066, 2.8, -0.023, 2.187, 68)
   await view('west-pool', -69.727, -26.469, 1.091, -0.136, 1.763, 56)
   await view('aerial', -18.26, 4.116, 0.042, -1.17, 55.12, 53)
   await page.evaluate((t) => qa.fixed(t), night)
   await view('night-pool', -0.848, -31.176, 2.402, -0.122, 2.243, 61)
   await view('night-lip', 26.982, -26.816, -1.431, 0.022, 1.238, 48)
+}
+
+async function ramoRides() {
+  const log = []
+  for (const [side, x, z, yaw] of [
+    ['west', 4.73, -36.23, 1.235],
+    ['east', 18.73, -36.24, -1.272],
+  ]) {
+    await outdoor(x, z, yaw, 0)
+    await page.evaluate(() => qa.setMode(0))
+    await settle()
+    const prompt = await page.locator('#interact').innerText()
+    if (!prompt.includes('Ramo')) throw Error(side + ' offered ' + prompt)
+    await page.keyboard.press('e')
+    await settle()
+    const title = await page.locator('#exitGym').textContent()
+    if (!title.includes('Ramo')) throw Error(side + ' entered ' + title)
+    await page.keyboard.press('Escape')
+    await settle()
+    const outside = await page.evaluate(() => [qa.p.x, qa.p.z, qa.rooms.inside])
+    if (outside[2] || Math.hypot(outside[0] - x, outside[1] - z) > 0.02)
+      throw Error('Exit failed ' + side)
+    await hold('w', 38)
+    const { x: u, z: v } = await page.evaluate(() => qa.p)
+    if (Math.hypot(u - x, v - z) > 1.41) throw Error('Wall passed on foot ' + side)
+    log.push({ side, prompt, title, outside, stopped: [u, v] })
+  }
+  await outdoor(34, -24, Math.PI / 2, 0)
+  await page.evaluate(() => {
+    qa.setMode(2)
+    qa.p.pitch = 0.3
+  })
+  await settle(26)
+  const camera = await page.evaluate(() => qa.cam.position.toArray())
+  if (camera[0] < 31) throw Error('Chase camera in east pond ' + camera)
+  log.push({ camera })
+  await outdoor(32.85, -34, Math.PI, 0)
+  await page.evaluate(() => qa.setMode(2))
+  for (let i = 0; i < 4; i++) {
+    await hold('w', 32)
+    const state = await page.evaluate(() => [qa.p.x, qa.p.z, qa.ground(qa.p.x, qa.p.z)])
+    log.push({ riding: state })
+    if (process.env.TIMING_ONLY !== '1') await shot('pond-lane-' + i)
+  }
+  if (log.at(-1).riding[1] < -15.1)
+    throw Error('Bike blocked on east pond lane ' + JSON.stringify(log))
+  return log
+}
+
+async function entranceGallery() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  async function view(name, x, z, yaw, pitch, y, fov = 56) {
+    const alt = await page.evaluate(([x, z, y]) => y - qa.ground(x, z), [x, z, y])
+    await outdoor(x, z, yaw, pitch, alt)
+    await page.evaluate((f) => {
+      qa.cam.fov = f
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot('ramo-' + name)
+    const actual = await page.evaluate(() => qa.cam.position.y)
+    if (Math.abs(actual - y) > 0.01)
+      throw Error('Height mismatch in ' + name + ' ' + actual + ' / ' + y)
+  }
+  // Match the 16:9 Visit Pasadena photo at the west pond corner.
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await view('pasadena', -3.655, -20.734, 0.3962, 0.364, 1.68, 57.41)
+  await page.setViewportSize(viewport)
+  await view('arrive', -7.74, -32.014, 1.245, 0.23, 2.41, 56)
+  await view('poster', 0.137, -31.77, 0.609, 0.052, 2.283, 51)
+  await view('west-entry', 3.71, -34.96, 0.966, 0.009, 2.374, 65)
+  await view('entrance', 4.478, -35.885, 1.161, -0.155, 2.422, 78)
+  await view('fins', 11.71, -30.866, 0, 0.5, 2.297, 85)
+  await view('south-wall', 11.872, -16.958, 0, 0.217, 2.147, 56)
+  await view('east-entry', 20.195, -35.13, -1.196, 0.007, 2.285, 67)
+  await view('east-apron', 26.944, -30.285, -1.211, 0.193, 2.285, 57)
+  await view('magazine', 33.33, -24.65, -1.212, 0.018, 1.09, 14.64)
+  await view('sculpture-lawn', 7.477, -17.522, 0.373, 0.184, 2.11, 54)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await view('bronze', 11.376, -16.58, 0.126, 0.07, 1.49, 14.15)
+  await page.setViewportSize(viewport)
+  await view('back', 5.03, -36.48, -2.967, -0.052, 2.402, 71)
+  await view('foot', 14.937, -30.871, -0.291, 0.103, 2.257, 53)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await view('west-night', 3.71, -34.96, 0.966, 0.009, 2.374, 65)
+  await view('dusk', 11.872, -16.958, 0, 0.217, 2.147, 56)
 }
 
 async function ramoGallery() {
@@ -1554,6 +1644,7 @@ try {
   }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
+  if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
   if (process.env.LILY_TRIALS) {
@@ -1582,6 +1673,7 @@ try {
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
     if (process.env.SCENES === 'lilies') await lilyGallery()
+    else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
     else if (process.env.SCENES === 'ramo') await ramoGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()

@@ -17,7 +17,6 @@ export function mallGrade(x, z, h) {
 }
 
 export function mallBarrier(x, z, height, pad) {
-  if(height<3.64 && Math.abs(x-8.5)<5.61+pad && z>-37-pad && z<-34.87+pad) return true
   if (hallBarrier(x, z, height, pad)) return true
   if (
     Math.abs(z - z0) > 1.32 + pad ||

@@ -140,7 +140,7 @@ The supplied walking footage at 7:51–8:28 shows raised planting at the end of 
 
 B23 ground returns descend from about 1.3 m at the corner to 0.8 m at the crossing, then about 0.14 m at the east fork. The tree canopies hide parts of the surface. The slopes through the missing sections are interpolated. The two ponds stay level at separate heights. Polygon contacts cover both walls and soil so switching from flight to ground travel cannot strand a visitor in either planter.
 
-`SCENES=ramo POND_RIDES=1 AUDIT=1 node scripts/realism.mjs pond-walk` records both rides, eight mode changes and the campus path audit. Compare the bend, shade, trees, fork and juncture views in sequence. The ground checks include the San Pasqual path and both diagonals.
+`SCENES=ramo POND_RIDES=1 AUDIT=1 node scripts/realism.mjs pond-walk` records both rides, twelve mode changes and the campus path audit. Compare the bend, shade, trees, fork and juncture views in sequence. The ground checks include the San Pasqual path and both diagonals.
 
 ### The west pond stairwell
 
@@ -154,6 +154,16 @@ Use `POND_RIDES=1` to record both directions, a third-person descent and the ret
 
 [Caltech's Ramo page](https://auditoriums.caltech.edu/ramo-auditorium) looks west along the coping over dense rolled pads. The [spring 2025 magazine photograph](https://magazine.caltech.edu/post/kaleidoscope-vision) shows patches of open water reflecting the entrance. [The California Tech, January 13, 2026](https://tech.caltech.edu/2026/01/13/caltech-wildlife-the-pond-ecosystem/) describes both ponds and the summer blooms. The model approximates one warm-season planting. The clusters, colours, blossom count and water levels are estimates.
 
-The B23 survey returns inside the west and east rectangles have medians of 1.25 and 0.76 m in scene coordinates, including foliage and other returns. Water sits 67 mm below each modelled rim, at 1.168 and 0.748 m respectively. The west water plane clears the interpolated grade at the top of the west flight. The existing coping, walking grades and Facilities water collision polygons are unchanged.
+The B23 survey returns inside the west and east rectangles have medians of 1.25 and 0.76 m in scene coordinates, including foliage and other returns. Water sits 67 mm below each modelled rim, at 1.168 and 0.748 m respectively. The west water plane clears the interpolated grade at the top of the west flight. The east basin follows the footprint described below.
 
 Run `SCENES=lilies LILY_TRIALS=both node scripts/realism.mjs lilies` to compare the same camera turn and 9.67 m walk with and without the extra reflection pass. The script records effective profiles and counts reflections on rendered frames after warm-up. High and Maximum reflect the nearby scene, fading out beyond 7 m and stopping at 14 m from the padded bounds. Low and Balanced retain the leaf meshes, filtered contact texture and rippled sky colour. Cameras below the surface skip the extra view.
+
+### Ramo entrance and the eastern lily pond
+
+Start at `#ramo-doors` and press E. The two recessed, angled doorways lead to Ramo. The canopy covers a pale central panel with a small service fitting. [Visit Pasadena](https://www.visitpasadena.com/directory/caltech-auditoriums/) shows the dark doors, lettered walls, notice frames and raised planter. The photo filename suggests May 26, 2023. The [2026 workshop directions](https://nexsci.caltech.edu/workshop/2026/proto.shtml) place the auditorium inside Baxter Hall. The western doors are better documented. The eastern hardware, exact inscription, finishes, tree shape, bin and fixtures are estimates.
+
+B23 points below the eaves locate the central canopy about three metres east of the old plan's central fold. The local comparison fits 14 features of the façade, planter and canopy to the Pasadena image. The resulting camera estimate has about 4 pixels of root mean square error per image coordinate at 800 × 450. This measures agreement with the same points used for fitting. The other two angles use the Caltech photo of the sculpture and the magazine view above the water.
+
+The supplied walk at 8:07–8:11 shows a broad crossing, a tree and a raised pool. B23 returns between 0.73 and 1.0 m end near x = −0.6 m on the west and x = 30.9 m on the east. The imported polygon reached almost six metres too far across the approach at one end and fell short at the other. The new 31.51 × 5.88 m estimate drives water, coping, map, ground travel and planting. The east wall is exposed as the cycleway descends. Three isolated returns between 1.55 and 2.21 m above datum support the position of the bronze. Its section, finish and reverse face are approximate.
+
+Run `SCENES=ramo-doors RAMO_RIDES=1 POND_RIDES=1 AUDIT=1 node scripts/realism.mjs ramo-check` for the walk, flight landings, both stairs, cycleway and entrance checks. The audit samples imported path indices 41 and 515 after moving their shared junction clear of the pond. The remaining grade flags include real stairs.

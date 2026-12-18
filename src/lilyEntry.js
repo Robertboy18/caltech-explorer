@@ -16,6 +16,41 @@ const flights = [
 const [west, east] = flights
 export const westPond = [-72.2, -43.75, -30.25, -24.4, 1.04]
 
+// The imported water ring runs under the open paving west of the tree.
+// The B23 returns at water level end beside the lawn, east of that paving.
+export const eastPond = [-0.65, 30.86, -29.32, -23.44, 0.62]
+
+export function pondOutline(ring) {
+  if (ring.length !== 4 || ring[0][0] !== 29.36 || ring[0][1] !== -24.57) return ring
+  const [l, r, t, d] = eastPond
+  return [
+    [r, d],
+    [r, t],
+    [l, t],
+    [l, d],
+  ]
+}
+
+// The northern tip of the curved lawn wraps around the western end of
+// this pond. Keep its curb on the lawn, clear of the crossing and water.
+export function pondLawn(ring) {
+  if (ring[0][0] !== -6.29 || ring[0][1] !== -22.28) return ring
+  const [l, , t, d] = eastPond
+  return [
+    ...ring.slice(0, -2),
+    [30.51, d],
+    [l, d],
+    [l, t],
+    [-1.92, t],
+    [-2.8, -29.22],
+    [-3.55, -28.89],
+    [-4.12, -28.38],
+    [-4.58, -27.66],
+    [-6.04, -24.71],
+    [-6.32, -23.45],
+  ]
+}
+
 // Inside the stepped channel the solid coping already separates the
 // wheels and the rider from the water along its entire length.
 export function alongPondWall(x, z) {

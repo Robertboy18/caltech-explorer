@@ -926,7 +926,10 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     const row = [-124.16,-115.72,-109.11,-104.41,-99.43,-89.12,-78.72,-73.1,-66.02,-60.94,-53.38,-47.96,-43.22,-37.49]
     for (const [i, z] of row.entries()) {
       const x = (side > 0 ? -4.915 : -40.65) + .31 * Math.sin(i * 7.8 + side)
-      const h = (side > 0 ? 8.514 : 7.75) + .583 * Math.sin(i * 7.8 + side)
+      // The last olive sits on soil a metre above the walk. Its crown
+      // reaches about 8.8 m above datum beneath the Ramo overhang.
+      const h = side > 0 && z === -37.49 ? 6.77
+        : (side > 0 ? 8.514 : 7.75) + .583 * Math.sin(i * 7.8 + side)
       trees.push([x, z, 3, h, 0, 0, true])
       disk(x, z, 2.6, '#27342135')
     }

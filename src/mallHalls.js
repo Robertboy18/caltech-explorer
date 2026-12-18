@@ -21,6 +21,8 @@ import {
 } from './mallDecks'
 import { hallEntry } from './baxter'
 import { profiles } from './profiles'
+import { ramoStart, ramoFront } from './ramoPlan'
+import { ramoWall } from './ramoFront'
 
 const concrete = '#d6cdbb',
   edge = '#eee6d7',
@@ -214,7 +216,7 @@ function biologyWindow(b, len, face, box) {
 
 // Each repeated concrete fold consists of two slanted faces. The short
 // facet between folds is a tall slot of dark-framed glazing.
-function wall(b, o, [x, z], [X, Z], low = false, entrance = false) {
+function wall(b, o, [x, z], [X, Z], low = false, entrance = false, ramo = -1) {
   const len = Math.hypot(X - x, Z - z)
   if (!len) return
   const t = (X - x) / len,
@@ -261,6 +263,10 @@ function wall(b, o, [x, z], [X, Z], low = false, entrance = false) {
         distance = bay * (q - Math.floor(q) - 0.5)
       return 0.015 + 0.92 / (1 + 0.18 * distance ** 2 + 0.166 * (y - 13.13) ** 2)
     })
+  }
+  if (!west && ramo>=0 && ramo<ramoFront.length-1) {
+    ramoWall(b,ramo,len,face,box)
+    return
   }
   if (west && z > -39.5 && Z > -39.5) {
     if (z > -36 && Z > -36) biologyWindow(b, len, face, box)
@@ -377,6 +383,6 @@ export function mallHall(b, o) {
       }
       continue
     }
-    wall(b, o, p[i], p[(i + 1) % p.length], false, west && i >= 44 && i <= 46)
+    wall(b, o, p[i], p[(i + 1) % p.length], false, west && i >= 44 && i <= 46, i - ramoStart)
   }
 }

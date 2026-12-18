@@ -9,7 +9,14 @@ export function planterLevel([[x, z]]) {
   if (x === -45.23 && z === -42.4) return west
 }
 
+// Below the eave, B23 shows the southern wall meeting the poster pier.
+export function planterRing(ring) {
+  if (planterLevel(ring) !== east) return ring
+  return [ring[0], ring[1], [-6.99, -35.65], [0.513, -35.65], [0.513, -38.99], [-0.43, -38.98]]
+}
+
 export function raisedCorner(b, ring, soil) {
+  ring=planterRing(ring)
   const triangles = ShapeUtils.triangulateShape(
     ring.map(([x, z]) => new Vector2(x, z)),
     [],
@@ -50,8 +57,8 @@ export const pondGrove = [
   [-14.18, -1.16, 3, 7.9, 1.41],
   [-4.6, -1.81, 3, 7.64, 1.47],
   [2.49, -3.52, 3, 6.79, 1.15],
-  [-4.19, -23.043, 0, 15.92, 1.13],
-  [5.55, -18.63, 0, 14.37, 1.13],
+  [1.48, -20.46, 0, 15.92, 1.19],
+  [-2.87, -37.24, 3, 6.32, 1.21],
   [-43.85, -17.11, 0, 21.57, 0.97],
   [-47.14, -11.38, 0, 22.47, 0.85],
   [-40.295, -5.11, 0, 22.305, 0.93],
@@ -127,6 +134,15 @@ function islandCurb(b, ground) {
 // broad, shallow beds underneath the trees opposite the path junction.
 export function walkPlanting(b, ground) {
   islandCurb(b, ground)
+  // The small round bin against the planter in both entrance photographs.
+  const rimX = -6.45,
+    rimZ = -35.176,
+    rimY = ground(rimX, rimZ)
+  b.cyl(rimX, rimY + 0.306, rimZ, 0.231, 0.646, '#95897b')
+  b.cyl(rimX, rimY + 0.595, rimZ, 0.253, 0.095, '#524b42')
+  b.cyl(rimX, rimY + 0.682, rimZ, 0.274, 0.083, '#bead9a')
+  b.cyl(rimX, rimY + 0.744, rimZ, 0.217, 0.042, '#cdbba8')
+  b.contacts.circle(rimX, rimZ, 0.274, rimY - 0.026, rimY + 0.765)
   for (const [x, z, n, dx, dz, h] of [
     [-6.412, -56.01, 32, -0.005, 0.413, 0.24],
     [-6.15, -53.927, 26, -0.005, 0.413, 0.205],

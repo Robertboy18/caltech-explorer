@@ -1,3 +1,4 @@
+import { pondOutline } from './lilyEntry'
 import { bounds, inside } from './geo'
 import lots from '../public/data/lots.json'
 
@@ -85,7 +86,7 @@ export function plantingMask(data) {
     if (
       ['Road', 'Path', 'Driveway', 'water', 'Athletic Field'].includes(item[0])
     )
-      exclude(item)
+      exclude(item[0] === 'water' ? [item[0], pondOutline(item[1]), ...item.slice(2)] : item)
   for (const lot of lots) exclude(lot)
   for (const { p, holes } of data.buildings) exclude(['building', p, ...holes])
   return (x, z, r = 0.65) =>

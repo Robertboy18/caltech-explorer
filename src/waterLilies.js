@@ -166,17 +166,18 @@ export function waterLilies(scene, [l, r, t, d, rim]) {
   const y = rim + 0.128,
     pads = [],
     blooms = []
-  let seed = l < -10 ? 2747 : 9323
+  const east = l > -10
+  let seed = east ? 9323 : 2747
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const colors = [
     0x72903a, 0x557329, 0x416328, 0x67833b, 0x647c37, 0x4c7b37, 0x8e9b4c, 0x766730, 0x628234,
     0x819436, 0x497238,
   ]
-  // The 2025 view shows clear water near the crossing. Vary the footprint
-  // of the mats by bank, keeping the east end densely covered.
+  // The eastern pool has lower, open mats in the magazine photograph.
+  // Caltech’s view along the coping also shows tightly packed patches.
   for (let i = l + 0.38; i < r - 0.28; i += 0.194) {
     for (let j = t + 0.37; j < d - 0.28; j += 0.194) {
-      const radius = 0.075 + 0.126 * random()
+      const radius = (0.075 + 0.126 * random()) * (east ? 0.864 : 1)
       const gap = radius * 1.04 + 0.142
       const x = T.MathUtils.clamp(i + (random() - 0.5) * 0.196, l + gap, r - gap)
       const z = T.MathUtils.clamp(j + (random() - 0.5) * 0.196, t + gap, d - gap)
@@ -185,7 +186,7 @@ export function waterLilies(scene, [l, r, t, d, rim]) {
         0.42 * Math.sin(x * 0.74 + z * 0.61) +
         0.31 * Math.cos(z * 1.08 - x * 0.48) +
         0.23 * Math.sin(1.12 * x - z * 0.33) +
-        0.55 * T.MathUtils.smoothstep(x, 17, 25)
+        0.25 * T.MathUtils.smoothstep(x, 17, 25)
       if (random() > cover) continue
       // Lay the leaves in three staggered layers. Test just the last
       // three columns. Reject a fourth leaf or a buried center.
@@ -201,8 +202,8 @@ export function waterLilies(scene, [l, r, t, d, rim]) {
       }
       if (taken === 7) continue
       const layer = !(taken & 1) ? 0 : taken & 2 ? 2 : 1
-      const yy = y + [0.002, 0.025, 0.066][layer] + random() * 0.004
-      const curl = [0.037, 0.076, 0.224][layer] * (0.26 + 0.74 * random())
+      const yy = y + [0.002, 0.025, 0.066][layer] * (east ? 0.59 : 1) + random() * 0.004
+      const curl = [0.037, 0.076, 0.224][layer] * (0.26 + 0.74 * random()) * (east ? 0.57 : 1)
       pads.push([
         x,
         yy,

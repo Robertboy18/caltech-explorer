@@ -1,4 +1,5 @@
 import { baxterSign } from './baxter'
+import { ramoSigns, pondSculpture } from './ramoFront'
 import { terraceOutdoor } from './terrace'
 import { windowGlow } from './lighting'
 import { hillSigns } from './eastCourts'
@@ -421,6 +422,8 @@ export function details(scene, b, ground, data, deck) {
   diningCourt(b, ground)
   mallFurniture(b, ground)
   baxterSign(scene, b, ground)
+  ramoSigns(scene)
+  pondSculpture(b, ground)
   lilyPools(b)
   sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
   sign(

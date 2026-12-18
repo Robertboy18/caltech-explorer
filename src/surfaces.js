@@ -1,3 +1,5 @@
+import { pondOutline, pondLawn } from './lilyEntry'
+import { planterRing } from './pondWalk'
 import { glanville, basinRadius } from './glanvillePlan'
 import { eastStairGrass } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
@@ -31,7 +33,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-237, 217, 250, 345)
   for (const [kind, ...rings] of data.surfaces) {
     c.beginPath()
-    for (const ring of rings) {
+    for (const source of rings) {
+      const ring = kind === 'water' ? pondOutline(source)
+        : kind === 'Raised planters' ? planterRing(source)
+        : kind === 'Lawn areas' ? pondLawn(source) : source
       ring.forEach(([x, z], i) => {
         // Center both planting boundaries on the Spalding entrance at 68.685.
         if(x>66&&x<73&&z>=-7.32&&z<=1.58){

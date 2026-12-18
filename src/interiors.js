@@ -1,5 +1,6 @@
 import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
+import { atRamoDoor } from './ramoPlan'
 import { redDoor } from './redDoor'
 import { readingRoom } from './readingRoom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -58,11 +59,16 @@ export function nearby(list, p) {
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
   if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
   if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (atRamoDoor(p)) {
+    const auditorium = list.find(room => room.code === '077' && room.visit)
+    if (auditorium) return auditorium
+  }
   let best = 36,
     result
   for (const room of list) {
     if (room.code === '051' || room.code === '052') continue
     if (!room.bounds) continue
+    if (room.code === '077' && p.z > -39) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
     for (const ring of room.rings) {
