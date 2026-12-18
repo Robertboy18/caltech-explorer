@@ -88,3 +88,53 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     vi.unstubAllGlobals()
   }
 }, 30000)
+
+test('Red Door links the north portal, espresso counter, lounge and store aisles',()=>{
+  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
+  const room=interior({code:'051'})
+  try {
+    const p={x:0,z:room.start}
+    function walk(x,z) {
+      move(p,x-p.x,z-p.z,room.blocked)
+      expect([p.x,p.z]).toEqual([expect.closeTo(x,4),expect.closeTo(z,4)])
+    }
+    walk(0,1.43)
+    const order=room.cafe.action(p,0)
+    expect(order[0]).toBe('Order an espresso')
+    order[1]()
+    expect(room.cafe.action(p,200)).toBeUndefined()
+    walk(0,-1)
+    expect(room.cafe.action(p,900)).toBeUndefined()
+    expect(room.cafe.label(3300)).toContain('Pick up')
+    room.cafe.action(p,3300)[1]()
+    expect(room.cafe.label(3301)).toBe('Red Door · Café')
+    walk(-.4,-1)
+    const seat=room.cafe.action(p,3400)
+    seat[1]()
+    expect(room.cafe.seat.y).toBeLessThan(1.3)
+    room.cafe.action(p,3401)[1]()
+    expect(room.cafe.seat).toBeUndefined()
+    walk(0,-1)
+    walk(0,-12)
+    walk(0,-2.16)
+    walk(6.42,-2.16)
+    for (const z of [.39,2.38]){
+      walk(6.42,z)
+      walk(9.9,z)
+      walk(6.42,z)
+    }
+    for(const [x,z] of [[2,0],[4,3],[8.2,1.38],[10.62,2],[-2.88,-.37],[5.65,-6],[-1.708,-14.36],[-1.708,-12.56]])
+      expect(room.blocked(x,z),x+'/'+z).toBe(true)
+    walk(6.42,-2.16)
+    walk(0,-2.16)
+    walk(0,5)
+    expect(p.z).toBeGreaterThan(room.exit)
+    const disposed=vi.fn()
+    room.scene.traverse(o=>{ if(o.isReflector)o.getRenderTarget().addEventListener('dispose',disposed) })
+    room.dispose()
+    expect(disposed).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
