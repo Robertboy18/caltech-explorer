@@ -5,6 +5,25 @@ export const tyreRadius = .365
 export const groundStride = .12
 const riser = .24, shortDrop = .65
 
+// Probe the leading edge of the camera on short increments. This keeps a
+// late frame from carrying a flight through a canopy or an open arcade.
+export function flightElevation(eye, delta, obstructed) {
+  if (!delta) return eye
+  const lead = delta > 0 ? .25 : -1
+  const n = Math.ceil(Math.abs(delta) / groundStride)
+  let clear = eye
+  // A mode switch or map jump can start inside the edge of an object.
+  // Let the camera leave that overlap before enforcing the next boundary.
+  let escaping = obstructed(eye + lead)
+  for (let i = 1; i <= n; i++) {
+    const y = eye + delta * i / n
+    if (!obstructed(y + lead)) escaping = false
+    else if (!escaping) break
+    clear = y
+  }
+  return clear
+}
+
 // Compare consecutive supports, not the terrain below a staircase. This
 // permits individual treads but never lets the player climb a retaining wall.
 export function passableStep(from, to) {

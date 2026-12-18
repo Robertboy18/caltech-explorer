@@ -6,7 +6,7 @@ import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
 import { followOrbit, seatYaw } from './bike'
 import { renderBikeShadow } from './bikeShadow'
-import { canRide, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
@@ -615,8 +615,12 @@ function frame(now) {
   let a = Math.sin(p.yaw),
     b = Math.cos(p.yaw)
   const lift = axis('Space', 'KeyC')
-  if (mode === 1 && lift)
-    p.alt = T.MathUtils.clamp(p.alt + lift * dt * 17, Math.min(3, p.alt), 190)
+  if (mode === 1 && lift) {
+    const terrain = ground(p.x, p.z)
+    const target = T.MathUtils.clamp(p.alt + lift * dt * 17, Math.min(3, p.alt), 190)
+    const eye = flightElevation(terrain + p.alt, target - p.alt, y => blocked(p.x, p.z, y))
+    p.alt = eye - terrain
+  }
   p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
   if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
@@ -634,7 +638,10 @@ function frame(now) {
       (-b * f + a * s) * step,
       (x, z) => {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
-        if(mode===1)return blocked(x,z,ground(x,z)+p.alt-1)
+        if (mode === 1) {
+          const eye = ground(x, z) + p.alt
+          return blocked(x, z, eye - 1) || blocked(x, z, eye + .25)
+        }
         const next=walkingStep(x,z)
         if(next===undefined){
           if(stairY!==undefined && stairY>broad.stairBase+.45) return true
@@ -740,6 +747,7 @@ function frame(now) {
     cam.position.x,
     cam.position.y,
     cam.position.z,
+    cam.fov,
     p.pitch,
     p.yaw,
     p.orbit,

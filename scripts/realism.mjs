@@ -288,6 +288,89 @@ async function gradeGallery() {
     await shot(name)
   }
 }
+async function instituteRides() {
+  const log = []
+  await page.addStyleTag({ content: '#hud{display:none !important}' })
+  async function state(name) {
+    const pose = await page.evaluate(() => {
+      const { p, ground, cam } = qa
+      return { x: p.x, z: p.z, yaw: p.yaw, y: ground(p.x, p.z), eye: cam.position.y }
+    })
+    log.push({ name, ...pose })
+    await writeFile(dir + '/institute.json', JSON.stringify(log, null, 2))
+    if (process.env.TIMING_ONLY !== '1') await shot('bi-' + name)
+    return pose
+  }
+  for (const [label, dir, x, z] of [
+    ['north', -1, -131.015, -177.81],
+    ['south', 1, -130.98, -154.4],
+  ]) {
+    await page.evaluate(
+      ({ x, z, dir }) => {
+        qa.setMode(2)
+        Object.assign(qa.p, {
+          x,
+          z: z - dir * 6.5,
+          yaw: dir > 0 ? Math.PI : 0,
+          pitch: -0.047,
+          orbit: 0,
+        })
+      },
+      { x, z, dir },
+    )
+    await settle()
+    const start = await state(label + '-start')
+    await hold('w', 18)
+    await state(label + '-climb')
+    await hold('w', 17)
+    const landing = await state(label + '-landing')
+    if (Math.abs(landing.z - z) > 0.21 || landing.y < start.y + 2.1)
+      throw Error(label + ' blocked below first landing')
+    // Turn toward the east doors and keep riding until the guard stops the tyre.
+    await hold(dir > 0 ? 'KeyA' : 'KeyD', 52)
+    await hold('w', 51)
+    const top = await state(label + '-top')
+    if (top.x - x < 6.57 || top.x - x > 6.94 || top.y < landing.y + 2.4)
+      throw Error(label + ' rider missed upper landing')
+    await hold('KeyS', 37)
+    await hold(dir > 0 ? 'KeyD' : 'KeyA', 52)
+    await hold('KeyS', 35)
+    const end = await state(label + '-back')
+    if (Math.hypot(start.x - end.x, start.z - end.z) > 0.46) throw Error(label + ' return blocked')
+  }
+  for (const [key, y] of [
+    ['Space', 16.22],
+    ['KeyC', 23.9],
+  ]) {
+    await page.evaluate((y) => {
+      qa.setMode(1)
+      qa.photoMode(true)
+      Object.assign(qa.p, {
+        x: -104.8,
+        z: -166.14,
+        yaw: -Math.PI / 2,
+        alt: y - qa.ground(-104.8, -166.14),
+        pitch: 0,
+      })
+    }, y)
+    await hold(key, 20)
+    const { eye } = await state('eave-' + key)
+    if (key === 'Space' ? eye < 16.36 || eye > 16.87 : eye < 22.3 || eye > 23.2)
+      throw Error('Crossed the cornice with ' + key)
+  }
+  // Browne's deep soffit uses the solids index, outside its footprint.
+  await page.evaluate(() => {
+    const x = 157.88,
+      z = 10.1
+    Object.assign(qa.p, { x, z, yaw: Math.PI / 2, alt: 6.4 - qa.ground(x, z), pitch: -0.49 })
+  })
+  await hold('KeyC', 19)
+  const over = await state('soffit')
+  if (over.eye < 5.3 || over.eye > 5.49) throw Error('Crossed the Browne canopy')
+  await page.evaluate(() => qa.photoMode(false))
+  return log
+}
+
 async function instituteGallery() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud{display:none !important}' })
@@ -307,11 +390,27 @@ async function instituteGallery() {
     ['top', -131, -165.61, 0, -1.44, 46],
     ['lawn', -194.83, -166.213, Math.PI / 2, 0.151, 1.642],
     ['bloom', -164.549, -169.414, 1.814, 0.457, 1.637],
+    ['frieze', -166.534, -166.81, 1.621, 0.68, 1.635],
     ['roof', -194.5, -190.213, 1.951, -0.426, 35],
   ]) {
     await outdoor(...pose)
     await shot('bi-' + name)
   }
+  // Match the narrow field of the end-on reference photos with a longer lens.
+  async function axial(name, alt, pitch, fov) {
+    await page.evaluate(
+      ({ alt, pitch, fov }) => {
+        qa.setMode(1)
+        Object.assign(qa.p, { x: -59.14, z: -166.27, yaw: -Math.PI / 2, pitch, alt })
+        qa.cam.fov = fov
+        qa.cam.updateProjectionMatrix()
+      },
+      { alt, pitch, fov },
+    )
+    await shot(name)
+    await page.evaluate(() => qa.photoMode(true))
+  }
+  await axial('bi-elevation', 1.49, 0.143, 30.2)
   const seat = await page.evaluate(() =>
     qa.ground.benches.some((b) => Math.abs(b.x + 81.678) < 0.01),
   )
@@ -329,6 +428,7 @@ async function instituteGallery() {
   await page.evaluate((t) => qa.fixed(t), night)
   await outdoor(-75.917, -171.242, -1.391, 0.113, 1.67)
   await shot('bi-night')
+  await axial('bi-lanterns', 0.91, 0.032, 15.84)
   await outdoor(-121.91, -165.48, -1.591, 0.099, 1.62)
   await shot('bi-nightcourt')
 }
@@ -436,14 +536,14 @@ async function hallGallery() {
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
-async function sample(key, frames = 150) {
+async function hold(key, frames) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
   await page.evaluate(
     ({ key, frames }) => {
       qa.stats = []
       qa.input = key === 'w' ? 'KeyW' : key
-      qa.limit = frames + 20
+      qa.limit = frames
       qa.keys[qa.input] = true
       qa.record = true
     },
@@ -451,10 +551,11 @@ async function sample(key, frames = 150) {
   )
   await page.waitForFunction(() => !qa.record, null, { timeout: 120000 })
   await settle(6)
-  const data = await page.evaluate(() => {
-    qa.record = false
-    return qa.stats.slice(20)
-  })
+  return page.evaluate(() => qa.stats)
+}
+
+async function sample(key, frames = 150) {
+  const data = (await hold(key,frames+20)).slice(20)
   const painted = data.filter((x) => x[2] > 0)
   if (painted.length < 0.95 * frames)
     throw Error('Too few active frames in ' + key + ': ' + painted.length)
@@ -992,6 +1093,7 @@ try {
     cold: await start(),
     errors,
   }
+  if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
   } else if (process.env.ROOM_TRIALS) {

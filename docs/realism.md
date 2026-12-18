@@ -95,3 +95,11 @@ Reviewed December 18, 2026. Use `#institute-pool` for the long view and `#gene-p
 
 - [Caltech's campus photographs](https://thisis.caltech.edu/community) and the [1989 project description](https://calteches.library.caltech.edu/3608/1/Beckman.pdf#page=13) identify the double helix. [Views published July 3, 2026](https://walkthroughthecity.com/2026/07/03/a-classic-for-all-ages/) show the stepped color bands, glassy surface, lamp spacing and limestone edge. The stepped pattern, 7.5 cm tile pitch, 38 cm optical depth and 16 opposing pairs of jets are estimates. The water outline follows the local map, straightened along its long axis.
 - The supplied walk at 4:24–5:48 shows a broad level path, leaning pines, benches set into two hedge heights and a band of reddish paving. LA B23 canopy heights guided the trees. Individual trunk angles, timber sections, lamp heights and seat positions are estimates. Test both directions on both sides, including the standing space between each bench and the water.
+
+### Galleries and flight clearance
+
+The May 2024 NAIP aerial and LA B23 lidar cross sections show two raised gallery roofs with lower end bays. The central ridges reach roughly 22.5 m in the simulator datum, about 18.5 m above the adjoining walks. The simulated outer bays drop about 43 cm. Roof pitch and end transitions are fitted to the samples. Both the tiles and flight clearance use the same section.
+
+The [architectural photographs](https://walkthroughthecity.com/2026/07/03/a-classic-for-all-ages/) show the two sets of eleven casements, shell, west bougainvillea and east wisteria. The walk near 5:08 confirms a green canopy over the pool approach. The west elevation keeps the photographed flowering season. Glazing depth, grooves, lettering, foliage density and [nighttime uplighting](https://www.admissions.caltech.edu/visit/message-from-the-dean) are estimates. The lighting uses stored falloff on the arches and piers. The existing dusk control fades it in.
+
+With `SCENES=institute RIDES=1 VISUAL_ONLY=1`, the camera script rides the north and south stairs to the east doors and reverses back down. The `institute.json` log includes the start, intermediate landing, top, return and vertical flight stops at Beckman and Browne. Use these for geometry checks. Repeated pause-and-capture frames do not contribute to the timing comparison.
