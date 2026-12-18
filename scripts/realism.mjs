@@ -46,6 +46,7 @@ const hooks = {
         renderer.info.autoReset = false
         const qa = window.qa = {
           rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
+          data, buildingAt, wet, obstruction, canRide, ride,
           fixed(time) {
             syncClock = false
             speed = 0
@@ -182,6 +183,18 @@ async function capture() {
   await shot('terrace')
   await outdoor(142, 86, -0.13, 0.095)
   await shot('passage')
+  for (const [name, x, z, yaw, pitch] of [
+    ['lawn', 140.3, 79.46, -0.17, 0.093],
+    ['underpass', 138.64, 65.21, 0.014, 0.06],
+    ['underpass-exit', 138.54, 54.36, -0.086, -0.026],
+    ['patio', 138.6, 39, -0.075, 0.025],
+    ['corner', 137, 30.02, 0.036, 0.024],
+    ['front-door', 134.92, 20.52, -2.54, 0.121],
+    ['silver-door', 137.55, 51.62, -1.5, 0.034],
+  ]) {
+    await outdoor(x, z, yaw, pitch, 1.696)
+    await shot(name)
+  }
   await go('inside-051')
   await page.waitForSelector('body.room-view')
   await shot('arrival')
@@ -211,6 +224,19 @@ async function capture() {
     await shot('lounge')
     await pose(7.1, -2.05, 2.48, -0.12)
     await shot('shop')
+    for (const [name, x, z, yaw, pitch] of [
+      ['queue', 3.907, -11.75, -2.915, -0.126],
+      ['from-lobby', 3.936, -16.86, -2.909, -0.06],
+      ['gallery', 2.63, -11.524, 2.102, 0.057],
+      ['exchange', 2.823, -14.352, -0.36, -0.474],
+      ['lobby', 5.343, -17.443, 0.004, -0.055],
+      ['patio-exit', -0.02, -20.48, -1.553, -0.095],
+      ['stairs', 6.62, -17.748, 1.386, 0.036],
+      ['pastry', 0.674, 3.087, 1.528, -0.285],
+    ]) {
+      await pose(x, z, yaw, pitch)
+      await shot(name)
+    }
   }
   await page.evaluate((t) => qa.fixed(t), night)
   await pose(-0.45, -4.36, 2.38, -0.052)
@@ -397,6 +423,133 @@ async function trials(report) {
   }
   report.trials = results
 }
+// Include the actual rendered contacts. The unit-test terrain fixture only
+// contains permanent obstructions. Keep parked carts out of the static count.
+async function audit() {
+  const paths = await page.evaluate(() => {
+    const { data, buildingAt, wet, obstruction, ground, canRide, ride } = qa
+    const block = (x, z, wheel) =>
+      obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+    const hits = [],
+      slopes = [],
+      passes = [],
+      stretches = []
+    const round = (x) => Number(x.toFixed(2))
+    for (const [id, [line]] of data.paths.entries()) {
+      let run,
+        passage,
+        grade = 0,
+        steepest
+      for (let i = 1; i < line.length; i++) {
+        const [x, z] = line[i - 1],
+          [X, Z] = line[i],
+          dx = X - x,
+          dz = Z - z
+        const length = Math.hypot(dx, dz),
+          n = Math.ceil(length * 4)
+        for (let j = 0; j < n; j++) {
+          const t = (j + 0.5) / n,
+            a = x + dx * t,
+            b = z + dz * t
+          if (Math.abs(a) > 495 || b > 561 || b < -575) {
+            run = passage = null
+            continue
+          }
+          const bottom = ground(a, b),
+            top = bottom + 2.1,
+            yaw = Math.atan2(dx, -dz)
+          const slope = Math.abs(
+            ground(a + (0.5 * dx) / length, b + (0.5 * dz) / length) -
+              ground(a - (0.5 * dx) / length, b - (0.5 * dz) / length),
+          )
+          if (slope > grade) {
+            grade = slope
+            steepest = { id, grade: round(grade), x: round(a), z: round(b) }
+          }
+          // Sample both wheels too. Record these failures independently so
+          // the earlier rider-centre survey can still be reproduced.
+          const fits = canRide(a, b, yaw, ground, block)
+          const hit = !fits && block(a, b)
+          if (!fits) {
+            const reason = hit
+              ? 'rider'
+              : canRide(a, b, yaw, ground, () => false)
+                ? 'wheel'
+                : 'grade'
+            if (!passage || passage.reason !== reason) {
+              passage = { id, reason, x: round(a), z: round(b), length: 0 }
+              stretches.push(passage)
+            }
+            passage.length += length / n
+          } else passage = null
+          if (!hit) {
+            run = null
+            continue
+          }
+          const cause = ground.contacts?.hits(a, b, 0.52, bottom, top)
+            ? 'contact'
+            : ground.solids?.hits(a, b, 0.52, bottom, top)
+              ? 'solid'
+              : hit?.code || 'other'
+          if (!run || run.cause !== cause) {
+            run = { id, cause, x: round(a), z: round(b), length: 0, bypass: [true, true] }
+            hits.push(run)
+            passes.push({ a, b, yaw, run })
+          }
+          run.length += length / n
+          run.end = [a, b]
+          for (const [k, side] of [-0.9, 0.9].entries()) {
+            run.bypass[k] &&= canRide(
+              a + (side * dz) / length,
+              b - (side * dx) / length,
+              yaw,
+              ground,
+              block,
+            )
+          }
+        }
+      }
+      if (grade > 0.1) slopes.push(steepest)
+    }
+    // Test straight approach chords 1.2 m beyond each contact. These are
+    // diagnostics for an artist, not a guarantee of a turn at a junction.
+    for (const { a, b, yaw, run } of passes) {
+      const dx = run.end[0] - a,
+        dz = run.end[1] - b
+      run.end=run.end.map(round)
+      const d = Math.hypot(dx, dz)
+      const heading = d < 0.05 ? yaw : Math.atan2(dx, -dz)
+      const u = Math.sin(heading),
+        v = -Math.cos(heading)
+      // Right normal uses (dz, -dx) as in the per-sample bypass probe.
+      run.crossings = [0, -0.9, 0.9, -1.5, 1.5].map((offset) =>
+        [1, -1].map((sign) => {
+          const start = sign === 1 ? -1.2 : d + 1.2
+          const p = {
+            x: a + start * u + offset * v,
+            z: b + start * v - offset * u,
+            yaw: heading + (sign === 1 ? 0 : Math.PI),
+          }
+          if (!canRide(p.x, p.z, p.yaw, ground, block)) return false
+          const { x, z } = p
+          ride(p, 0, d + 2.4, ground, block)
+          return Math.hypot(p.x - x, p.z - z) > d + 2.39
+        }),
+      )
+      run.length = round(run.length)
+    }
+    for (const segment of stretches) segment.length = round(segment.length)
+    return {
+      count: data.paths.length,
+      blocked: new Set(hits.map((r) => r.id)).size,
+      hits,
+      stretches,
+      slopes: slopes.sort((a, b) => b.grade - a.grade),
+    }
+  })
+  await writeFile(dir + '/paths.json', JSON.stringify(paths, null, 2))
+}
+
 async function profile() {
   await go('bike')
   const result = await page.evaluate(async () => {
@@ -455,7 +608,9 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.PROFILE === '1') {
+  if (process.env.AUDIT === '1') {
+    await audit()
+  } else if (process.env.PROFILE === '1') {
     await profile()
   } else if (process.env.TRIALS === '1') {
     await profile()
