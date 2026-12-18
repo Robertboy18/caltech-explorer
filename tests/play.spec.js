@@ -2,13 +2,14 @@ import { test, expect } from '@playwright/test'
 
 function monitor(page) {
   const errors = []
+  const local = new URL(test.info().project.use.baseURL).origin + '/'
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.on('request', (r) => {
     if (
-      !r.url().startsWith('http://127.0.0.1:4173/') &&
+      !r.url().startsWith(local) &&
       !r.url().startsWith('data:')
     )
       errors.push('External request ' + r.url())
@@ -276,6 +277,147 @@ test('search housing, traditions and building links', async ({ page }, info) => 
   await expect(at('#stops button')).toHaveCount(1)
   await expect(at('#stops')).toContainText('Resnick Sustainability Center')
   expect(errors).toEqual([])
+})
+
+test.describe('campus interaction regressions', () => {
+  test('find service routes, distinguish shared building numbers and explore the sky', async ({page},info) => {
+    const { errors, at, click, key, start } = simulator(page,info)
+    await start()
+    await key('m')
+    for (const [query,match] of [['substation','Substn'],['Steel Lab','Steele']]) {
+      await at('#search').fill(query)
+      await expect(at('#stops')).toContainText(match)
+    }
+    await at('#search').fill('San Pasqual')
+    await click('#stops button')
+    await expect(page).toHaveURL(/#holliston-signs$/)
+    await key('m')
+    await at('#search').fill('service alley')
+    await click('#stops button')
+    await expect(page).toHaveURL(/#steele-alley$/)
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await key('i')
+    for (const [query,count] of [['139',1],['120',1],['135',1],['077',2],['127',2],
+      ['Earl M. Jorgensen Laboratory',1],['substation #2',1]]) {
+      await at('#roomSearch').fill(query)
+      await expect(at('#roomResults button')).toHaveCount(count)
+    }
+    await key('Escape')
+    await page.goto('/#light-tree')
+    await expect(at('#card')).toContainText('Lloyd Light Tree')
+    await page.goto('/#stargazing')
+    await expect(at('#modes .selected')).toContainText('Fly')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(at('#time')).toContainText('9:30')
+    await click('#time')
+    await expect(at('#skyOptions input[name="lines"]')).toBeChecked()
+    await at('#skyInstant').fill('2026-01-12T22:20')
+    await click('#skyDate button')
+    await expect(at('#time')).toContainText('10:20')
+    await click('#time')
+    await click('#sync-time')
+    await click('#time')
+    await expect(at('#sync-time')).toHaveAttribute('aria-pressed','true')
+    expect(errors).toEqual([])
+  })
+
+  test('switch modes while sprinting and revisit the same terrace flyover', async ({ page }, info) => {
+    const { errors, at, click, key, lowQuality } = simulator(page, info)
+    await page.goto('/#browne-plaza')
+    await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
+    await lowQuality()
+    await key('1')
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await key('Shift+Digit2')
+    await expect(at('#modes .selected')).toContainText('Fly')
+
+    await key('m')
+    await at('#search').fill('Red Door')
+    await at('#stops button').first().click()
+    await expect(at('#card h3')).toContainText('Red Door')
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await expect(page).toHaveURL(/#browne-plaza$/)
+    await click('#card a[href="#browne-plaza"]')
+    await expect(at('#modes .selected')).toContainText('Fly')
+    await expect(at('#card article')).toBeHidden()
+    expect(errors).toEqual([])
+  })
+
+  test('sit, stand, search for Red Door and exit onto its terrace', async ({ page }, info) => {
+    const { errors, at, click, key, lowQuality } = simulator(page, info)
+    await page.goto('/#olive-bench')
+    await expect(at('#interact')).toHaveText('Sit on bench', { timeout: 90000 })
+    await lowQuality()
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Sit on bench')
+
+    await key('i')
+    for (const query of ['red door', 'cafe', 'café', '051']) {
+      await at('#roomSearch').fill(query)
+      await expect(at('#roomResults')).toContainText('Red Door')
+    }
+    await key('Escape')
+    await page.goto('/#inside-051')
+    await expect(at('#roomType')).toContainText('Red Door')
+    await click('#exitGym')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    await page.keyboard.down('s')
+    await page.waitForTimeout(1100)
+    await page.keyboard.up('s')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    await key('e')
+    await expect(at('#exitGym')).toBeVisible()
+    await key('Escape')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    expect(errors).toEqual([])
+  })
+
+  test.describe('small touchscreens', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } })
+    test('long place names and simultaneous prompts clear other touch targets', async ({page}) => {
+      for (const [width,height,hash] of [
+        [320,568,'building-043'], [320,568,'building-072'],
+        [568,320,'olive-bench'], [668,375,'olive-bench'],
+      ]) {
+        await page.setViewportSize({width,height})
+        await page.goto('/#'+hash)
+        await expect(page.locator('#interact')).toBeVisible({timeout:90000})
+        const prompt = await page.locator('#interact').boundingBox()
+        for (const selector of ['#stick','#actions','#talk']) {
+          const b = await page.locator(selector).boundingBox()
+          if (b) expect(prompt.y+prompt.height<=b.y || prompt.y>=b.y+b.height ||
+            prompt.x+prompt.width<=b.x || prompt.x>=b.x+b.width).toBe(true)
+        }
+      }
+    })
+    test('joystick clears action prompts and photo view hides both lift buttons', async ({ page }, info) => {
+      const { errors, at, lowQuality } = simulator(page, info)
+      await page.goto('/#braun')
+      await expect(at('#interact')).toHaveText('Enter Braun Gym', { timeout: 90000 })
+      await lowQuality()
+      for (const selector of ['#interact', '#talk']) {
+        if (selector === '#talk') await page.goto('/#mall')
+        await expect(at(selector)).toBeVisible()
+        const stick = await at('#stick').boundingBox()
+        const prompt = await at(selector).boundingBox()
+        expect(prompt.y + prompt.height).toBeLessThanOrEqual(stick.y)
+        // A tap in the upper-right quadrant used to trigger the prompt.
+        await page.touchscreen.tap(stick.x + 76, stick.y + 22)
+        await expect(at('dialog')).toBeHidden()
+        await expect(at('#exitGym')).toBeHidden()
+      }
+      await page.tap('[data-mode="1"]')
+      await expect(at('#lift button:visible')).toHaveCount(2)
+      await page.tap('#settings')
+      await page.tap('#photo')
+      await expect(at('#lift button:visible')).toHaveCount(0)
+      await page.touchscreen.tap(160, 280)
+      await expect(at('#lift button:visible')).toHaveCount(2)
+      expect(errors).toEqual([])
+    })
+  })
 })
 
 test.describe('touchscreen riding', () => {
