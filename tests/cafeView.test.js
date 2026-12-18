@@ -126,6 +126,26 @@ test('the indoor rendering pass restores exterior depth and background state aft
   expect(renderer.setRenderTarget).toHaveBeenLastCalledWith(null)
 })
 
+test('High draws a compact exterior through the glass without clipping the actual sky', () => {
+  const scene = new T.Scene()
+  scene.userData.graphics = 'high'
+  const views = []
+  const cull = (pos, compact, camera, shadow, maximum) =>
+    views.push({ compact, shadow, maximum, far: camera.far })
+  const courtyard = courtyardView(scene, 2, cull)
+  const cam = new T.PerspectiveCamera(66, 1.5, 0.03, 80)
+  cam.position.set(0, 1.65, -1)
+  cam.rotation.y = Math.PI
+  const renderer = { shadowMap: { needsUpdate: false }, render: vi.fn() }
+  courtyard(cam, true)(renderer)
+  expect(views[0]).toMatchObject({ compact: true, shadow: false, maximum: false })
+  expect(views[0].far).toBeLessThan(250)
+  expect(renderer.render.mock.lastCall[1].far).toBe(34000)
+  scene.userData.graphics = 'maximum'
+  courtyard(cam, true)(renderer)
+  expect(views[1]).toMatchObject({ compact: false, maximum: true, far: 34000 })
+})
+
 function example() {
   const scene = new T.Scene()
   let pending

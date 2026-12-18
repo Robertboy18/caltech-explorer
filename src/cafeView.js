@@ -10,13 +10,18 @@ export function courtyardView(world, base, cull) {
   const north = new Box3(new Vector3(-3.4, 0, 5.12), new Vector3(7.81, 4.2, 5.69))
   const south = new Box3(new Vector3(-3.44, 0, -22), new Vector3(1.98, 4.2, -21.79))
   function render(renderer) {
-    cull(
-      view.position,
-      false,
-      view,
-      renderer.shadowMap.needsUpdate,
-      world.userData.graphics === 'maximum',
-    )
+    const maximum = world.userData.graphics === 'maximum'
+    // The closest façades enclose the view. Limit the expensive foliage and
+    // terrain pass on High, then restore the full sky and mountain projection.
+    if (!maximum) {
+      view.far = 184
+      view.updateProjectionMatrix()
+    }
+    cull(view.position, !maximum, view, renderer.shadowMap.needsUpdate, maximum)
+    if (!maximum) {
+      view.far = 34000
+      view.updateProjectionMatrix()
+    }
     renderer.render(world, view)
   }
   return (cam, live) => {

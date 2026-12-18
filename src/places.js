@@ -262,7 +262,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull) {
       if (ball) ball.position.set(0.86, 0.143, 6)
       if (room?.light) {
         room.light(daylight,low,sun,renderer)
-        const background=room.cafe && courtyard(cam,renderer.domElement.dataset.quality==='maximum')
+        const quality = renderer.domElement.dataset.quality
+        const background=room.cafe && courtyard(cam,quality==='high' || quality==='maximum')
         windowUpdate=background ? animationTime+100 : Infinity
         if (room.cafe) {
           if (background) cam.layers.disable(2)

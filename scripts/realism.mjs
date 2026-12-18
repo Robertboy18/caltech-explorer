@@ -394,27 +394,38 @@ async function windowTrials(report) {
   await go('inside-051')
   await page.waitForSelector('body.room-view')
   report.windows = []
-  for (const live of [false, true, true, false]) {
-    await page.evaluate((live) => {
-      qa.renderer.domElement.dataset.quality = live ? 'maximum' : 'high'
-    }, live)
-    if(process.env.WINDOW_TRIALS==='counts'){
-      const views=[]
-      for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
-        await pose(.04,-1.476,yaw,.01)
-        await settle(3)
-        views.push(await page.evaluate(()=>qa.last))
+  const initial = await page.evaluate(() => [
+    qa.renderer.domElement.dataset.quality,
+    qa.scene.userData.graphics,
+  ])
+  try {
+    for (const level of ['balanced', 'high', 'maximum', 'maximum', 'high', 'balanced']) {
+      await page.evaluate((level) => {
+        qa.renderer.domElement.dataset.quality = qa.scene.userData.graphics = level
+      }, level)
+      if (process.env.WINDOW_TRIALS === 'counts') {
+        const views = []
+        for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          await pose(0.04, -1.476, yaw, 0.01)
+          await settle(3)
+          views.push(await page.evaluate(() => qa.last))
+        }
+        report.windows.push({ level, views })
+        continue
       }
-      report.windows.push({live,views})
-      continue
+      await pose(0.04, -1.476, -1.76, 0.01)
+      await settle(12)
+      const turn = await sample('ArrowRight', 140)
+      await pose(0.04, 3.57, 0, -0.08)
+      await settle(9)
+      const aisle = await sample('w', 146)
+      report.windows.push({ level, turn, aisle })
     }
-    await pose(0.04, -1.476, -1.76, 0.01)
-    await settle(12)
-    const turn = await sample('ArrowRight', 140)
-    await pose(0.04, 3.57, 0, -0.08)
-    await settle(9)
-    const aisle = await sample('w', 146)
-    report.windows.push({ live, turn, aisle })
+  } finally {
+    await page.evaluate(([quality, graphics]) => {
+      qa.renderer.domElement.dataset.quality = quality
+      qa.scene.userData.graphics = graphics
+    }, initial)
   }
 }
 
