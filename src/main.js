@@ -331,6 +331,7 @@ const guide = tour(
   customs.play,
   buildingAt,
   place=>rooms.forPlace(place),
+  visitLink,
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
@@ -700,6 +701,8 @@ function visitLink() {
     : stopIndex(location.hash)
   const fly = {
     '#carts': [165.7,-109,1.57,1.77,-.12],
+    '#holliston-signs': [226,-31,-2.24,3,0.028],
+    '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
@@ -840,7 +843,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#carts', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
+      '#carts', '#steele-alley', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
       '#lab-court', '#kerckhoff-gate', '#institute-pool',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)

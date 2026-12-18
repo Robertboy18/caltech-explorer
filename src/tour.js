@@ -14,11 +14,13 @@ export function tour(
   play,
   buildingAt,
   roomFor,
+  visitLink,
 ) {
   let arrival
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
     select(i)
+    last = previousView = undefined
     arrival = l
     dialog.close()
     setMode(0)
@@ -97,9 +99,35 @@ export function tour(
     )
   }
   function openMap(group) {
-    atlas(all, go, drawMap, p, group)
+    const views = [
+      { name:'San Pasqual St & Holliston Ave', short:'San Pasqual', indexName:'San Pasqual and Holliston Halston',
+        x:226,z:-31,hash:'#holliston-signs' },
+      { name:'Steele–Jorgensen service alley', short:'Steele alley', indexName:'Steele alley bike path',
+        x:109.3,z:-75.77,hash:'#steele-alley' },
+    ]
+    atlas([...all,...views], (i,place) => {
+      if (!place.hash) return go(i,place)
+      dialog.close()
+      // Apply the view before the next keypress. A delayed hashchange
+      // would close the map if the visitor immediately reopens it.
+      if (location.hash !== place.hash) history.pushState(null,'',place.hash)
+      visitLink()
+    }, drawMap, p, group)
   }
   let last, previousView, shown = []
+  const measure = document.createElement('canvas').getContext('2d')
+  const widths = new Map()
+  let padding
+  function resetWidths() {
+    const style = getComputedStyle(chips[0])
+    measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
+    padding = 2 * parseFloat(style.paddingLeft) + 4
+    widths.clear()
+    previousView = undefined
+  }
+  resetWidths()
+  document.fonts.ready.then(resetWidths)
+  addEventListener('resize', resetWidths)
   function tick(cam, labels, mode, hide) {
     const view = [
       p.x,
@@ -110,6 +138,7 @@ export function tour(
       cam.position.x,
       cam.position.y,
       cam.position.z,
+      cam.fov,
       labels,
       mode,
       hide,
@@ -120,9 +149,8 @@ export function tour(
     if (view === previousView) return
     previousView = view
     cam.updateMatrixWorld()
-    const next = []
-    let boxes = [],
-      closest = Infinity,
+    const next = [], candidates = []
+    let closest = Infinity,
       current
     if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
       arrival = null
@@ -131,8 +159,9 @@ export function tour(
       if (i === 53 || i === 54) {
         return
       }
-      let d = Math.hypot(p.x - l.x, p.z - l.z),
+      const d = Math.hypot(p.x - l.x, p.z - l.z),
         el = chips[i],
+        retained = !el.hidden,
         title =
           i >= 46 && i <= 48
             ? l.name.split(' ·')[0]
@@ -156,43 +185,51 @@ export function tour(
         (arrival &&
           mode === 0 &&
           (l.cat || arrival.i >= 53 || arrival.i === 43 || arrival.slug)) ||
-        (mode === 1 && l.cat && d > 158) ||
+        (mode === 1 && l.cat && d > (retained ? 163 : 158)) ||
         arrival?.name === l.name ||
         hide ||
-        d > (mode === 1 ? 412 : 60) ||
-        boxes.length >= (innerWidth < 700 ? 2 : 4) ||
-        d < 22
+        d > (mode === 1 ? 412 : 60) + (retained ? 5 : 0) ||
+        d < (retained ? 20 : 22)
       )
         return
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
-      let x = ((1 + dest.x) * innerWidth) / 2,
+      const key = title + (mode === 1 ? ' · 888 m' : '')
+      if (!widths.has(key)) widths.set(key, Math.ceil(measure.measureText(key).width + padding))
+      const x = ((1 + dest.x) * innerWidth) / 2,
         y = ((1 - dest.y) * innerHeight) / 2 - 44,
-        w = title.length * 7 + (mode === 1 ? 95 : 40)
+        w = widths.get(key),
+        margin = retained ? 0 : 8
       if (
         dest.z > 1 ||
         dest.z < 0 ||
-        x < w / 2 + 14 ||
-        x > innerWidth - 14 - w / 2 ||
-        y < (mode === 1 && innerWidth > 700 ? 84 : 108) ||
-        y > innerHeight - 160 ||
-        (Math.abs(x - innerWidth / 2) < 120 && y > innerHeight * 0.54) ||
-        boxes.some(
-          (b) =>
-            Math.abs(b.x - x) < (b.w + w) / 2 + 12 && Math.abs(b.y - y) < 76,
-        )
+        x < w / 2 + 10 + margin ||
+        x > innerWidth - 10 - margin - w / 2 ||
+        y < (mode === 1 && innerWidth > 700 ? 80 : 104) + margin ||
+        y > innerHeight - 156 - margin ||
+        (Math.abs(x - innerWidth / 2) < 116 + margin && y > innerHeight * 0.54 - margin)
       )
         return
+      candidates.push({ l, el, title, x, y, w, d, margin })
+    })
+    // Keep existing labels in their slots. A new one needs a little more
+    // breathing room than a retained one to avoid swapping at the boundary.
+    candidates.sort((a, b) => a.margin - b.margin)
+    for (const candidate of candidates) {
+      const { l, el, title, x, y, w, d, margin } = candidate
+      if (next.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 8 + margin &&
+          Math.abs(b.y - y) < 72 + margin)) continue
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z)
-      if (obscured(buildingAt, cam.position, dest)) return
+      if (obscured(buildingAt, cam.position, dest)) continue
       const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
-      boxes.push({ x, y, w })
-      next.push(el)
+      next.push(candidate)
+      el.style.width = w + 'px'
       if (el.hidden) el.hidden = false
       el.style.transform =
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
-    })
-    for (const el of shown) if (!next.includes(el)) el.hidden = true
+      if (next.length === (innerWidth < 700 ? 2 : 4)) break
+    }
+    for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
     shown = next
     if (arrival && mode === 0) current = arrival
     if (hide) current = null
@@ -252,13 +289,15 @@ export function tour(
         $('#card article').append(button)
       }
       if (replay) $('#drop-again').onclick = play
-      if (related)
-        $('#card a.visit').onclick = (e) => {
-          if (location.hash === '#' + related[0]) {
-            e.preventDefault()
-            go(stops.indexOf(related[0]))
-          }
+      for (const link of $('#card').querySelectorAll('a[href^="#"]:not([target])')) {
+        link.onclick = (e) => {
+          // Same-hash navigation fires no hashchange. Replay the normal
+          // router, which also understands views without walking stops.
+          if (link.hash !== location.hash || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          visitLink()
         }
+      }
       if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
     }
   }
