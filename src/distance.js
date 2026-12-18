@@ -21,12 +21,12 @@ export function district(mesh, farMaterial) {
   const center = g.boundingSphere.center,
     r = g.boundingSphere.radius
   const nearMat = mesh.material
-  mesh.userData.range = (eye, low) => {
+  mesh.userData.range = (eye, low, maximum) => {
     const dist = eye.distanceTo(center) - r
-    const near = dist < (low ? 73 : 166) + (mesh.geometry === g ? 6 : -6)
+    const near = dist < (low ? 73 : maximum ? 345 : 166) + (mesh.geometry === g ? 6 : -6)
     mesh.geometry = near ? g : far
     mesh.material = near ? nearMat : farMaterial
-    mesh.visible = dist < (low ? 435 : 735)
+    mesh.visible = dist < (low ? 435 : maximum ? 1020 : 735)
     mesh.castShadow = dist < (low ? 85 : 330)
   }
   return mesh
@@ -34,8 +34,8 @@ export function district(mesh, farMaterial) {
 export function clipped(mesh, max, lowMax = max * 0.72) {
   mesh.computeBoundingSphere()
   const { center, radius } = mesh.boundingSphere
-  mesh.userData.range = (eye, low) => {
-    mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : max)
+  mesh.userData.range = (eye, low, maximum) => {
+    mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : maximum ? max * 1.4 : max)
   }
   return mesh
 }
@@ -119,13 +119,14 @@ export function ranges(scene) {
   }
   const frustum = new T.Frustum(),
     projection = new T.Matrix4()
-  let current = null
+  let current = null, maxDetail = false
   const last = new T.Vector3()
-  return (eye, low, cam, shadow = false) => {
-    if (current !== low || eye.distanceToSquared(last) >= 9) {
+  return (eye, low, cam, shadow = false, maximum = false) => {
+    if (current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
       current = low
+      maxDetail = maximum
       last.copy(eye)
-      for (const change of changes) change(eye, low)
+      for (const change of changes) change(eye, low, maximum)
     }
     if (!cam) return
     cam.updateMatrixWorld()

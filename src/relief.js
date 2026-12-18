@@ -1,3 +1,4 @@
+import { profiles } from './quality'
 import { flowTime } from './flow'
 import { cahillEntry } from './covered'
 import { drivewayGrade } from './averyDrive'
@@ -487,17 +488,17 @@ export function pools(scene, b, ground, data, courtyard) {
         this.material.uniforms.useView.value = 0
         return
       }
-      const enabled = bounds
-        ? bounds.some(s => cam.position.distanceTo(s.center) < (renderer.shadowMap.enabled ? 37 : 19) && frustum.intersectsSphere(s))
+      const enabled = renderer.shadowMap.enabled && (bounds
+        ? bounds.some(s => cam.position.distanceTo(s.center) < 37 && frustum.intersectsSphere(s))
         : hallPool
-        ? dist < (renderer.shadowMap.enabled ? 73 : 38)
-        : renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
+        ? dist < 73
+        : dist < (pond ? 47 : 87))
       this.material.uniforms.useView.value = enabled ? 1 : 0
       if (!enabled) return
       const now = performance.now()
       // The previous texture matrix still projects onto the same world plane.
-      // Limit small camera movements to 20 Hz (10 Hz on low graphics).
-      if (now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
+      // Larger turns and jumps invalidate the projection immediately.
+      if (now - lastReflection < profiles[scene.userData.graphics ?? 'high'].reflection
           && lastLens.equals(cam.projectionMatrix)
           && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (

@@ -219,14 +219,14 @@ export function places(p, replay, cartAction, data, visit) {
       const eye = room?.cafe?.seat || here
       if (room) {
         const key = [
-          low, room.light && daylight, room.light && minute,
+          renderer.domElement.dataset.quality, room.light && daylight, room.light && minute,
           eye.x, eye.y, eye.z,
           p.pitch,
           p.yaw,
           renderer.domElement.width,
           renderer.domElement.height,
         ].join('/')
-        if (previousView === key) return
+        if (previousView === key) return false
         previousView = key
       }
       const { cam, scene, ball } = room || court
@@ -239,6 +239,7 @@ export function places(p, replay, cartAction, data, visit) {
         room.light(daylight,low,sun)
         expose(scene,cam,low)
       } else renderer.render(scene, cam)
+      return true
     },
   }
 }

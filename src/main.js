@@ -1,3 +1,4 @@
+import { pixelRatio, profiles, qualityController } from './quality'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { terraceBeds } from './keckEngineering'
@@ -88,23 +89,31 @@ const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
   map = drawMap(data)
-let low = false
+const graphics = qualityController()
+let low
 function resize() {
-  renderer.setPixelRatio(
-    low
-      ? 0.66
-      : Math.min(
-          1.5,
-          devicePixelRatio,
-          Math.sqrt(2420000 / (innerWidth * innerHeight)),
-        ),
-  )
+  renderer.setPixelRatio(pixelRatio(graphics.level, devicePixelRatio, innerWidth, innerHeight))
   renderer.setSize(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
 }
-resize()
-addEventListener('resize', resize)
+function applyGraphics() {
+  const level = graphics.level
+  low = level === 'low'
+  scene.userData.graphics = level
+  renderer.shadowMap.enabled = !low
+  renderer.shadowMap.needsUpdate = true
+  canvas.dataset.quality = level
+  canvas.dataset.preference = graphics.choice
+  const label = profiles[level].name
+  $('#settings').title = 'Settings · ' + (graphics.choice === 'auto' ? 'Auto · ' : '') + label
+  resize()
+}
+addEventListener('resize', () => {
+  graphics.reset(performance.now())
+  resize()
+})
+document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
 let ms = afternoon(Date.now()),
   syncClock = false,
   speed = 1,
@@ -139,6 +148,7 @@ const bikeBlocked = (x, z, wheel) =>
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
   bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
 function setMode(m) {
+  graphics.reset(performance.now())
   p.fall = undefined
   p.wheels = undefined
   p.pedalSpeed = 0
@@ -230,9 +240,12 @@ function settings() {
     'Caltech Explorer menu',
     '<button id="interiors">Building interiors · I</button><button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
       (labels ? 'On' : 'Off') +
-      '</button><button id="quality">Quality · ' +
-      (low ? 'Low' : 'High') +
-      '</button><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
+      '</button><label class="quality wide">Graphics' +
+      '<select aria-label="Graphics quality" id="quality">' +
+      '<option value="auto">Auto · ' + profiles[graphics.level].name + '</option>' +
+      Object.entries(profiles).map(([value, profile]) =>
+        '<option value="' + value + '">' + profile.name + '</option>').join('') +
+      '</select></label><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -241,12 +254,13 @@ function settings() {
     labels = !labels
     settings()
   }
-  $('#quality').onclick = () => {
-    low = !low
-    renderer.shadowMap.enabled = !low
-    renderer.shadowMap.needsUpdate = true
-    resize()
-    settings()
+  const quality = $('#quality')
+  quality.value = graphics.choice
+  quality.onchange = () => {
+    graphics.select(quality.value, performance.now())
+    applyGraphics()
+    drawn = null
+    quality.options[0].text = 'Auto · High'
   }
   $('#photo').onclick = () => {
     dialog.close()
@@ -341,6 +355,7 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
+applyGraphics()
 const customs = traditions(scene, ground)
 const guide = tour(
   points,
@@ -547,11 +562,23 @@ let last = performance.now(),
   paintedAt = 0
 const axis = (a, b) => +!!keys[a] - !!keys[b]
 let mapX, mapZ, mapYaw, mapTime = -Infinity
+let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 function frame(now) {
   updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
+  if (previousIndoor !== rooms.inside || dialog.open) {
+    graphics.reset(now)
+    previousIndoor = rooms.inside
+  }
+  // The interval ending now belongs to the preceding render. Never train
+  // on sky animation, hover, loading, cached frames or a hidden tab.
+  if (graphics.observe(now, activeFrame && !document.hidden && !dialog.open)) {
+    applyGraphics()
+    drawn = null
+  }
+  activeFrame = false
   if (dialog.open) {
     reset()
     requestAnimationFrame(frame)
@@ -690,9 +717,15 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  const turning = previousYaw !== p.yaw || previousPitch !== p.pitch || previousOrbit !== p.orbit
+  previousYaw = p.yaw
+  previousPitch = p.pitch
+  previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
-    rooms.draw(renderer, cam.aspect, expose, low, Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute)
+    const painted = rooms.draw(renderer, cam.aspect, expose, low,
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute)
+    activeFrame = painted && !games.running && !!(turning || f || s)
     drawn = null
     requestAnimationFrame(frame)
     return
@@ -729,7 +762,9 @@ function frame(now) {
       now - paintedAt > 85 &&
       now > hoverAfter)
   ) {
-    cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate)
+    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
+      graphics.level === 'maximum')
     renderBikeShadow(renderer, sun, mode === 2 && !fleet.active && bike.visible ? bike : null)
     expose(scene, cam, low)
     if (performance.now() - now > 55 || delta > 0.085)

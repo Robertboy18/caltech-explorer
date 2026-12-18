@@ -1171,3 +1171,12 @@ dialog .welcome {
   .room-view #hud #exitGym {top:76px;max-width:92vw;width:max-content}
   .room-view #hud #roomType {top:144px}
 }
+
+dialog .quality {
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+.quality select { cursor: pointer; min-width: 132px; }

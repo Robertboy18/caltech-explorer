@@ -21,7 +21,7 @@ test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
   const errors = monitor(page)
   await page.goto('/#bridge')
   await page.locator('#settings').click()
-  await page.locator('#quality').click()
+  await page.locator('#quality').selectOption('low')
   await page.keyboard.press('Escape')
   const activity = page.locator('#activity')
   async function play() {
@@ -63,8 +63,8 @@ function simulator(page, info) {
   }
   async function lowQuality() {
     await click('#settings')
-    await click('#quality')
-    await expect(at('#quality')).toContainText('Low')
+    await at('#quality').selectOption('low')
+    await expect(at('#quality')).toHaveValue('low')
     await key('Escape')
   }
   return { errors, at, click, key, shot, start, lowQuality }
@@ -497,5 +497,50 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
   await expect(button).toHaveText('Sit down')
   await page.keyboard.press('Escape')
   await expect(button).toContainText('Enter Red Door')
+  expect(errors).toEqual([])
+})
+
+test('Auto ignores idle frames, adapts to sustained load and preserves a manual lock',async({page},info)=>{
+  const errors=monitor(page)
+  // Control the simulation timestamp without busy waiting or changing GPU load.
+  await page.addInitScript(()=>{
+    const raf=window.requestAnimationFrame.bind(window)
+    let time, previous
+    window.requestAnimationFrame=(fn)=>raf(now=>{
+      if (previous!==now) {
+        time=window.simulatedMs && time!==undefined ? time+window.simulatedMs : now
+        previous=now
+      }
+      fn(time)
+    })
+  })
+  const canvas=page.locator('#world')
+  await page.goto('/#inside-051')
+  await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
+  await expect(canvas).toHaveAttribute('data-preference','auto')
+  await page.evaluate(()=>window.simulatedMs=80)
+  await page.evaluate(async()=>{for(let i=0;i<60;i++)await new Promise(requestAnimationFrame)})
+  await expect(canvas).toHaveAttribute('data-quality','high')
+  await page.keyboard.down('ArrowRight')
+  await expect(canvas).toHaveAttribute('data-quality','balanced',{timeout:20000})
+  await page.evaluate(()=>window.simulatedMs=16.67)
+  await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
+  await page.keyboard.up('ArrowRight')
+  await page.locator('#settings').click()
+  const menu=page.locator('#quality')
+  await expect(menu).toHaveValue('auto')
+  await page.screenshot({path:info.outputPath('graphics.png')})
+  for(const level of ['low','balanced','high','maximum']){
+    await menu.selectOption(level)
+    await expect(canvas).toHaveAttribute('data-quality',level)
+  }
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect(canvas).toHaveAttribute('data-quality','maximum',{timeout:90000})
+  await page.evaluate(()=>window.simulatedMs=96)
+  await page.keyboard.down('ArrowRight')
+  await page.evaluate(async()=>{for(let i=0;i<80;i++)await new Promise(requestAnimationFrame)})
+  await page.keyboard.up('ArrowRight')
+  await expect(canvas).toHaveAttribute('data-quality','maximum')
   expect(errors).toEqual([])
 })
