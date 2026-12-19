@@ -7,6 +7,14 @@ function shift(x, z, u, v) {
   offsets.set(x + ',' + z, [u, v])
 }
 
+// Keep the descent to 076 between the handrails on the pond wall
+// and the low court. Both landings share their endpoints with the steps.
+shift(-47.78,-31.94,-51.54,-31.19)
+shift(-64.18,-31.88,-60.33,-31.19)
+
+// Carry the full bike lane beyond the northeast corner of the lily pond.
+shift(31.28, -31.15, 32.53, -31.15)
+
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
 shift(-218.86,-206.66,-218.86,-205.32)
@@ -49,11 +57,18 @@ shift(347.45, 156.56, 345.2, 156.56)
 shift(346.26, 155.06, 345, 155.06)
 shift(2.22, -257.03, 2.22, -258.5)
 shift(-43.81, -256.79, -43.81, -258.5)
+// Center both Institute walks between the pool coping and bench fronts.
+shift(-57.92, -159.89, -57.92, -160.95)
+shift(-101.72, -159.71, -101.72, -160.95)
+shift(-101.59, -172.66, -101.59, -171.65)
+shift(-57.83, -172.17, -57.83, -171.65)
 // Throop Garden footbridge and two openings in the Browne terrace rail.
 shift(14.59, 93.75, 15.5, 93.12)
 shift(13.7, 92.59, 14.63, 91.92)
 shift(12.93, 90.55, 13.4, 90.24)
 shift(12.93, 88.83, 12.5, 89)
+// Keep the shared Browne junction between the two rows of chairs.
+shift(141.2, 14.83, 141.6, 12.97)
 shift(144.48, 22.08, 141.6, 21.24)
 shift(155.77, 23.37, 157.6, 21.24)
 shift(143.49, 4.66, 141.5, 4.66)
@@ -84,6 +99,9 @@ shift(-204.99, -79.36, -204.99, -77.4)
 shift(-178, -79.37, -177, -77.4)
 shift(166.95, 106.5, 166.95, 106.95)
 shift(179.05, 106.35, 179.05, 106.95)
+// Carry the public path through the openings in both vestibules.
+shift(193.16, 106.64, 193.16, 107.19)
+shift(241.04, 105.92, 241.04, 107.19)
 shift(277.05, 46.68, 277.05, 43.8)
 shift(297.58, 47.05, 280, 43.8)
 
@@ -113,12 +131,14 @@ shift(26.56, 70.75, 27, 70.2)
 shift(27.64, 72.26, 28.45, 71.65)
 // Terminate the two entrance spurs outside the garage and Gates Annex.
 shift(248.32, -196.26, 245.7, -196.26)
-shift(-74.59, 42.14, -74.59, 39.5)
-// Olive Walk runs in front of the east wing, outside its wall.
-shift(254.87, 105.71, 254.87, 102.8)
-shift(268.7, 105.5, 268.7, 102.8)
-shift(268.68, 136.38, 269.25, 133.4)
-shift(275.12, 136.47, 275.12, 133.4)
+shift(-74.59, 42.14, -76.47, 39.42)
+// Through Ricketts, take the southern half of the paired arches to the lawn.
+shift(254.87, 105.71, 254.87, 107.19)
+shift(268.7, 105.5, 268.7, 107.62)
+// The entrance to the return lies between the two columns southwest
+// of the lawn tree. Rejoin the original east path through the opening.
+shift(268.68, 133.32, 267.14, 133.32)
+shift(268.68, 136.38, 267.14, 136.56)
 // Sidewalk setbacks along the perimeter blocks.
 shift(-304.95, -200.14, -304.95, -201.55)
 shift(-259.8, -200.55, -259.8, -201.85)
@@ -131,6 +151,42 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    if (line[0][0] === -36.74 && line[0][1] === -31.97)
+      points.splice(1,0,[-44.03,-31.19])
+    if (line[0][0] === -64.18 && line[0][1] === -31.88)
+      points.splice(1,0,[-67.1,-31.19])
+    if (line[0][0] === 254.87 && line[0][1] === 105.71)
+      points.splice(1,0,[261,107.19],[263,107.62])
+    // The pool-to-field line cut through the raised circular bed. Follow
+    // the public aisle between the door mats and its inner brick apron.
+    if (line[3]?.[0] === -170.49 && line[4]?.[0] === -186.32) {
+      points.splice(
+        4,
+        0,
+        [-176.53, 410.73],
+        [-178.99, 408.73],
+        [-181.33, 405.48],
+        [-183.14, 401.89],
+        [-184.3, 397.9],
+        [-185.78, 394.11],
+      )
+    }
+    // Two lanes on Wilson descend to the closed gate. Leave room for a
+    // bike's front wheel when used as an internal path endpoint.
+    if (line[0][0] === -245.62 && line[0][1] === 349.72) {
+      meta[0] = 8.7
+      points[points.length - 1] = [-276.23, 350.1]
+    }
+    if (line.at(-1)[0] === -74.59 && line.at(-1)[1] === 42.14)
+      points.splice(2, 0, [-76.47, 33.4])
+    if (line[0][0] === 112.29 && line[1][0] === 141.2)
+      points.splice(1, 0, [136.14, 12.97])
+    // The west end of the Hameetman walk skirts the upper landing.
+    if (line[0][0] === 144.48 && line[1][0] === 106.97)
+      points.splice(1, 0, [116.32, 21.08])
+    // The path into Avery turns between the patio tables.
+    if (line[0][0] === 156.44 && line[0][1] === -261.03)
+      points.splice(2, 0, [156.46, -278.72], [153.45, -281.42])
     if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) points.splice(4,0,[-170,129.25])
     if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)

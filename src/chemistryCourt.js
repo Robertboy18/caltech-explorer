@@ -1,5 +1,5 @@
 import { ConeGeometry } from 'three'
-import { table } from './commons'
+import { table, umbrellaOrange } from './commons'
 import { hedge } from './walkDetails'
 
 // Bay sizes, stone profiles and stair rise estimated from the courtyard views.
@@ -123,7 +123,7 @@ function portal(b,o,box,m,ground){
     const a=center+s*5.25,y=ground(a,33.5)
     table(b,a,y,33.5,4,false,true)
     b.cyl(a,y+1.43,33.5,.035,2.86,wood)
-    b.shape(canopy,a,y+2.56,33.5,1,1,1,'#788383')
+    b.shape(canopy,a,y+2.56,33.5,1,1,1,umbrellaOrange)
     b.cyl(a,top+.32,39.31,.36,.63,clay)
     hedge(b,()=>top+.58,a,39.31,.1,0,.64)
   }

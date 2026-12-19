@@ -81,5 +81,7 @@ export function stopIndex(hash) {
 }
 
 export function walkStart(i, entry) {
+  // Leave the rear tyre clear of the curb behind the Blacker viewpoint.
+  if (entry.code === '060') return [242, 186.5]
   return i === 2 ? [7.7, 103.85] : entry.walk
 }

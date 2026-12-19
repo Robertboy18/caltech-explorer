@@ -1,8 +1,9 @@
+import { Raycaster, Vector3 } from 'three'
 import { move } from '../src/geo'
 import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
-import { catalog, nearby, interior } from '../src/interiors'
+import { catalog, nearby, interior, entryVisit } from '../src/interiors'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
@@ -13,6 +14,18 @@ broadSite(data)
 for (const b of data.buildings) placeBuilding(b, grid.elevation)
 const visits = directory(points, data.buildings, waterEdges(data))
 const rooms = catalog(data.buildings, visits)
+
+test('a doorway resolves to the exact directory card, including shared numbers', () => {
+  for (const visit of visits.filter(v => ['077','127','083','084'].includes(v.code))) {
+    const room = rooms.find(r => r.code === visit.code && r.name === visit.name)
+    expect(entryVisit(visits,room),visit.name).toBe(visit)
+  }
+  for (const p of [{x:167.79,z:-29.71}, {x:209.61,z:-117.44}]) {
+    const entry=nearby(rooms,p)
+    expect(entryVisit(visits,entry)?.name).toBe(entry.name)
+  }
+  expect(entryVisit(visits, undefined)).toBeUndefined()
+})
 test('all modeled footprints and numbered stops have a room', () => {
   expect(rooms.filter((r) => r.bounds)).toHaveLength(data.buildings.length)
   for (const v of visits)
@@ -26,6 +39,46 @@ test('all modeled footprints and numbered stops have a room', () => {
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
 })
+test('North Houses offer entry from each threshold but leave the shared walkway free', () => {
+  const entry = (x, z) => nearby(rooms, { x, z })?.code
+  expect(entry(195.35, 84.4)).toBe('053')
+  expect(entry(220.49, 87.68)).toBe('054')
+  expect(entry(220.49, 85.25)).toBe('054')
+  for (const [x, z] of [
+    [191, 87.2],
+    [198.08, 84.4],
+    [201.63, 88.22],
+    [204.55, 80],
+    [209.8, 80.8],
+    [209.8, 85.25],
+    [217, 85.54],
+    [220.49, 89.56],
+    [226.8, 87.5],
+  ])
+    expect(entry(x, z), String([x, z])).toBeUndefined()
+  // The modeled entrance rules only apply in the shared southern porch.
+  expect(entry(185, 85)).toBe('053')
+  expect(entry(235, 85)).toBe('054')
+})
+
+test('the South House walks offer entry at doors, away from the racks and columns', () => {
+  const entry = (x, z) => nearby(rooms, { x, z })?.code
+  for (const [x, z] of [
+    [257.23, 107.19],
+    [264.03, 119.61],
+    [264.5, 136.6],
+    [243, 107.2],
+    [186, 107.2],
+    [230.2, 107],
+    [204.5, 107],
+    [216.3, 108],
+  ])
+    expect(entry(x, z), String([x, z])).toBeUndefined()
+  expect(entry(199.14, 107)).toBe('057')
+  expect(entry(235.1, 107)).toBe('059')
+  expect(entry(267.63, 136.6)).toBe('059')
+})
+
 test('nearby detects exterior faces and courtyard walls', () => {
   const room = {
     bounds: [0, 0, 30, 30],
@@ -51,6 +104,8 @@ test('nearby detects exterior faces and courtyard walls', () => {
 test('entrances, aisles and exits stay clear in every generated room', () => {
   const context = {
     createLinearGradient: () => ({ addColorStop() {} }),
+    save() {},
+    restore() {},
     beginPath() {},
     arc() {},
     lineTo() {},
@@ -60,13 +115,18 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     fillText() {},
     scale() {},
     translate() {},
+    rotate() {},
   }
   vi.stubGlobal('document', {
     createElement: () => ({ getContext: () => context }),
   })
   try {
     for (const item of rooms) {
-      if (item.type === 'Braun Gym') continue
+      if (item.code === '017') continue // The entrance crosses a sloping storefront. See cahill.test.
+      if (item.code === '077' && item.visit) continue // Ramo has two side aisles.
+      // These entrances have their own movement tests. The library has
+      // elevators facing west, so its center is inside the service core.
+      if (item.type === 'Braun Gym' || item.code === '032') continue
       const room = interior(item)
       for (let z = room.exit + 0.1; z >= -2; z -= 0.25) {
         if (room.blocked(0, z)) throw Error(item.name + ' blocked at ' + z)
@@ -88,3 +148,246 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     vi.unstubAllGlobals()
   }
 }, 30000)
+
+test('the ninth floor links both elevators, the north study tables and south classroom', () => {
+  const ctx = {
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fillRect() {},
+    fillText() {},
+    scale() {},
+    translate() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    fill() {},
+  }
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  try {
+    const room = interior(rooms.find((item) => item.code === '032'))
+    expect(room.title).toMatch(/9/)
+    const p = { ...room.spawn }
+    const walk = (x, z) => {
+      move(p, x - p.x, z - p.z, room.blocked)
+      expect([p.x, p.z]).toEqual([expect.closeTo(x, 4), expect.closeTo(z, 4)])
+    }
+    expect(room.blocked(p.x, p.z)).toBe(false)
+    expect(room.leaveAt(p)).toBe(false)
+    expect(room.blocked(0, 0)).toBe(true)
+    expect(room.blocked(-5, -7.4)).toBe(true)
+    expect(room.blocked(0, 7.4)).toBe(true)
+    expect(room.blocked(-8, 6)).toBe(true)
+    walk(-5.1, -4.85)
+    walk(-7.24, -4.85)
+    walk(-7.24, -5.21)
+    const sit = room.seating.action(p)
+    expect(sit[0]).toBe('Sit down')
+    sit[1]()
+    expect(room.seating.seat.yaw).toBeCloseTo(0)
+    expect(room.seating.seat.y).toBeLessThan(1.35)
+    room.seating.stand()
+    expect(room.seating.seat).toBeUndefined()
+    walk(-7.24, -4.85)
+    walk(5.16, -4.85)
+    walk(5.16, 4.377)
+    walk(-5.1, 4.377)
+    walk(-5.1, 1.53)
+    for (const z of [1.53, -1.65]) {
+      walk(-5.1, z)
+      walk(-3.94, z)
+      expect(room.leaveAt(p)).toBe(true)
+      walk(-5.1, z)
+    }
+    room.dispose()
+    expect(room.scene.children).toHaveLength(0)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('Red Door links the north portal, espresso counter, lounge and store aisles',()=>{
+  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
+  const room=interior({code:'051'})
+  try {
+    const p={x:0,z:room.start}
+    function walk(x,z) {
+      move(p,x-p.x,z-p.z,room.blocked)
+      expect([p.x,p.z]).toEqual([expect.closeTo(x,4),expect.closeTo(z,4)])
+    }
+    walk(0,1.43)
+    expect(room.cafe.action(p,0)).toBeUndefined()
+    walk(0,-4.18)
+    walk(3.5,-4.18)
+    const order=room.cafe.action(p,0)
+    expect(order[0]).toBe('Order at the register')
+    order[1]()
+    expect(room.cafe.action(p,200)).toBeUndefined()
+    walk(0,-4.18)
+    walk(0,1.13)
+    expect(room.cafe.action(p,900)).toBeUndefined()
+    expect(room.cafe.label(5300)).toContain('Pick up')
+    room.serviceFrame(5300)
+    expect(room.model.getObjectByName('Espresso').visible).toBe(true)
+    room.cafe.action(p,5300)[1]()
+    room.serviceFrame(5301)
+    expect(room.model.getObjectByName('Espresso').visible).toBe(false)
+    expect(room.cafe.service(5400).collected).toBe(true)
+    expect(room.cafe.service(8500)).toBeNull()
+    expect(room.cafe.label(5301)).toBe('Red Door · Café')
+    walk(0,-1)
+    walk(-.4,-1)
+    const seat=room.cafe.action(p,3400)
+    seat[1]()
+    expect(room.cafe.seat.y).toBeLessThan(1.3)
+    room.cafe.action(p,3401)[1]()
+    expect(room.cafe.seat).toBeUndefined()
+    walk(0,-1)
+    walk(0,-12)
+    walk(0,-2.16)
+    walk(6.42,-2.16)
+    for (const z of [.39,2.38]){
+      walk(6.42,z)
+      walk(9.9,z)
+      walk(6.42,z)
+    }
+    for(const [x,z] of [[2,0],[4,3],[8.2,1.38],[10.62,2],[-2.88,-.37],[5.65,-6],[-1.708,-14.36],[-1.708,-12.56]])
+      expect(room.blocked(x,z),x+'/'+z).toBe(true)
+    walk(6.42,-2.16)
+    walk(0,-2.16)
+    walk(0,5)
+    expect(p.z).toBeGreaterThan(room.exit)
+    const disposed=vi.fn()
+    room.scene.traverse(o=>{ if(o.isReflector)o.getRenderTarget().addEventListener('dispose',disposed) })
+    room.dispose()
+    expect(disposed).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('the door by the passage connects the queue, book exchange and store lobby', () => {
+  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
+  const room=interior({code:'051'})
+  try {
+    expect(nearby(rooms,{x:135.3,z:51.3})?.code).toBe('051')
+    const p = {x:-2.216,z:-20.406}
+    const to = (x,z) => {
+      move(p,x-p.x,z-p.z,room.blocked)
+      expect([p.x,p.z]).toEqual([expect.closeTo(x,4),expect.closeTo(z,4)])
+    }
+    to(0,-20.406)
+    to(0,-15.64)
+    to(1,-15.64)
+    to(1,-15.02)
+    to(2.35,-15.02)
+    const exchange=room.cafe.action(p,100)
+    expect(exchange[0]).toContain('book')
+    exchange[1]()
+    expect(room.cafe.label(400)).toContain('Moshaal')
+    expect(room.cafe.label(6000)).toBe('Red Door · Café')
+    to(3.93,-15.02)
+    to(3.93,-11.02)
+    to(3.51,-10.98)
+    to(3.51,-4.2)
+    to(1.429,-4.2)
+    to(1.17,-2.27)
+    to(0,-2.16)
+    expect(room.blocked(2.65,-7.4)).toBe(true)
+    expect(room.blocked(2.38,-15.55)).toBe(true)
+    expect(room.blocked(9.6,-18.55)).toBe(true)
+    expect(room.blocked(4.8,-17.26)).toBe(false)
+    expect(room.blocked(0,-19.55)).toBe(false)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('both Browne doors lead to the checkout, food island and north dining tables', () => {
+  const gradient = () => ({ addColorStop() {} })
+  const ctx = new Proxy(
+    { createLinearGradient: gradient, createRadialGradient: gradient },
+    { get: (t, k) => t[k] || (() => {}) },
+  )
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  try {
+    const room = interior({ code: '052' })
+    const p = { ...room.spawn }
+    function walk(x, z) {
+      move(p, x - p.x, z - p.z, room.blocked)
+      expect([p.x, p.z]).toEqual([expect.closeTo(x, 4), expect.closeTo(z, 4)])
+    }
+    expect(room.blocked(p.x, p.z)).toBe(false)
+    expect(room.title).toContain('Browne')
+    expect(room.exitTo(p)).toBeUndefined()
+    walk(0, 5.53)
+    expect(room.exitTo(p)?.x).toBeLessThan(158.5)
+    walk(0, 0.81)
+    walk(0, -7.9)
+    walk(0, -10.12)
+    expect(room.blocked(0, -12.6)).toBe(true)
+    expect(room.blocked(1.88, -3.15)).toBe(true)
+    expect(room.blocked(5.82, -12.25)).toBe(true)
+    walk(4.17, -10.12)
+    walk(4.17, -14.94)
+    expect(room.blocked(4.96, -14.2)).toBe(true)
+    expect(room.blocked(8, -19)).toBe(false)
+    // The service counter must end at the partition without protruding
+    // through it into the public aisle by the rear door.
+    expect(room.blocked(5.2, -20.65)).toBe(false)
+    room.scene.updateMatrixWorld()
+    const down = new Raycaster(new Vector3(5.2, 1.41, -20.65), new Vector3(0, -1, 0), 0, 1.28)
+    expect(down.intersectObjects(room.scene.children)).toHaveLength(0)
+    expect(room.blocked(-1.216, -4.868)).toBe(true)
+    expect(room.blocked(-1.216, -3.254)).toBe(false)
+    expect(room.blocked(-16.643, -2.131)).toBe(false)
+    expect(room.blocked(-16.643, -6.62)).toBe(true)
+    expect(room.blocked(-17.187, -1.16)).toBe(true)
+    walk(4.17, -15.849)
+    walk(8, -15.849)
+    walk(8, -19.254)
+    walk(8, -15.849)
+    walk(4.17, -15.849)
+    walk(4.17, -14.94)
+    walk(-4.9, -14.94)
+    walk(-4.9, -8.33)
+    walk(-7.71, -8.33)
+    walk(-7.71, -6.38)
+    walk(-11.55, -6.38)
+    walk(-11.55, -1.28)
+    walk(-15.32, -1.28)
+    walk(-15.32, 0.28)
+    expect(room.exitTo(p)?.x).toBeLessThan(163.9)
+    expect(room.exitTo(p)?.z).toBeCloseTo(-5.22)
+    expect(room.blocked(-8, 2)).toBe(false)
+    expect(room.blocked(-10, 3)).toBe(true)
+    expect(room.blocked(0, 6.14)).toBe(true)
+    expect(room.blocked(-16.55, -12)).toBe(true)
+    expect(room.blocked(-15.32, 1.17)).toBe(true)
+    expect(room.blocked(-2.32, -23.03)).toBe(true)
+    walk(-15.32, -1.28)
+    walk(-11.55, -1.28)
+    walk(-11.55, -9.38)
+    const chosen = room.seating.action(p)
+    expect(chosen?.[0]).toBe('Sit down')
+    chosen[1]()
+    expect(room.seating.seat.y).toBeLessThan(1.35)
+    room.seating.stand()
+    expect(room.seating.seat).toBeUndefined()
+    room.dispose()
+    expect(room.scene.children).toHaveLength(0)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('Browne can be entered at either pair of glass doors, away from the service walls', () => {
+  const items = catalog(raw.buildings, [])
+  const code = (x, z) => nearby(items, { x, z })?.code
+  expect(code(157.28, 10.16)).toEqual('052')
+  expect(code(162.77, -5.18)).toEqual('052')
+  expect(code(157.49, 14.98)).not.toEqual('052')
+  expect(code(172.24, -8.93)).not.toEqual('052')
+})

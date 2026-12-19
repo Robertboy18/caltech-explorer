@@ -1,3 +1,4 @@
+import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
 
 // The large mechanical runs, glazed monitors and terraces are expressed in
@@ -59,11 +60,6 @@ const runs = {
     [-131, -190, 29, 3],
     [-131, -140, 30, 3],
   ],
-  '076': [
-    [-60, -90, 40, 7, true],
-    [-61, -53, 16, 5, true],
-  ],
-  '077': [[8, -113, 11, 4]],
   '078': [
     [46, -90, 24, 4, true],
     [47, -48, 14, 4, true],
@@ -86,6 +82,49 @@ const rim = '#dcd9cf',
   channel = '#828581',
   duct = '#b1b6b4',
   vent = '#404744'
+
+// Approximate solar canopy limits and pitches from LA B23 roof sections.
+// Leave the exposed deck and the two west-side ramp openings uncovered.
+const canopies = {
+  '123': [
+    [-287.6, -268.65, -284, -206],
+    [-307.45, -287.6, -230.5, -206],
+  ],
+  '124': [
+    [-289.5, -267.25, -127.4, -57.6],
+    [-304.7, -289.5, -127.4, -120],
+    [-304.7, -289.5, -82, -57.6],
+  ],
+}
+function solarGarage(b, code, deck) {
+  const spine = code === '123' ? -287.6 : -286
+  for (const [left, right, north, south] of canopies[code]) {
+    const cols = Math.round((right-left)/3.3), rows = Math.round((south-north)/4.9)
+    const w = (right-left)/cols, d = (south-north)/rows
+    for (let i = 0; i < cols; i++) {
+      const x = left + (i+.5)*w
+      const pitch = x < spine ? .031 : -.031
+      const h = 3.18 - Math.abs(x-spine)*.031
+      const y = deck + h
+      for (let j = 0; j < rows; j++) {
+        const z = north + (j+.5)*d
+        b.box(x, y, z, w-.068, .124, d-.083, '#293e52', 0, pitch)
+        b.box(x, y+.076, z, .029, .038, d-.08, '#83919a', 0, pitch)
+        b.box(x, y-.13, z+d/2, w, .14, .083, duct, 0, pitch)
+        if (i % 2 === 0 || i === cols-1)
+          b.box(x, deck+h/2-.05, z, .164, h-.1, .164, channel)
+        // Short diagonal braces from the exposed edge columns to the rails.
+        if (!i || i === cols-1) {
+          const run = d*.44, rise = 1.08
+          for (const s of [-1, 1])
+            b.box(x, y-.18-rise/2, z+s*run/2, .08, .08, Math.hypot(run,rise),
+              duct, 0, 0, -s*Math.atan2(rise,run))
+        }
+      }
+      b.box(x, y-.12, (north+south)/2, .15, .15, south-north, duct)
+    }
+  }
+}
 export function equipment(b, o) {
   const {
     bounds: [l, t, r, d],
@@ -134,21 +173,8 @@ export function equipment(b, o) {
     if (code === '006') return
   }
   if (code === '001' || code === '003' || o.cat) return
-  // Wilson structures carry elevated photovoltaic arrays. Leave out the
-  // ramp opening and the south end of Structure 2 as seen from above.
-  if (code === '123' || code === '124' || code === '066') {
-    for (let x = l + (code === '123' ? 5.1 : 2.2); x < r - 1.8; x += 3.38) {
-      for (let z = t + 2.6; z < d - (code === '124' ? 11 : 2.5); z += 4.91) {
-        if (code === '066' && x < 257 && (z < -231 || z > -162)) continue
-        if (code === '124' && x < -286 && z > -108 && z < -68) continue
-        b.box(x, y + 2.87, z, 3.31, 0.124, 4.8, '#293e52', 0, 0, 0.052)
-        b.box(x, y + 2.75, z + 2.4, 3.38, 0.124, 0.055, duct)
-        b.box(x, y + 2.95, z, 0.029, 0.038, 4.8, '#83919a', 0, 0, 0.052)
-        b.box(x, y + 1.36, z, 0.164, 2.9, 0.164, channel)
-      }
-    }
-    return
-  }
+  if (code==='066')return hollistonSolar(b)
+  if (canopies[code]) return solarGarage(b, code, y)
   if (code === '018') {
     const frames = [
       [-199.6, -295, 6, 6],

@@ -2,6 +2,7 @@ import * as T from 'three'
 
 // The batch builder identifies materials by their authored swatches.
 const bulbs = new Set([
+  '#f9f3da',
   '#f7efd9',
   '#fff3d4',
   '#fff8cf',
@@ -33,6 +34,10 @@ const bulbs = new Set([
   '#fff3cf',
   '#ffdda0',
 ])
+// Non-negative lamp values are amber fixture emission. -1 selects a
+// per-room window mask. Lower values light masonry with a neutral fixture
+// while keeping its authored material color. No extra vertex attribute.
+export const neutralWash = (strength) => -1 - Math.max(0, strength)
 export const isBulb = (color) => bulbs.has(color)
 
 // Stable across frames and detail changes. Large curtain walls use a
@@ -50,6 +55,12 @@ export function windowGlow(x, y, z, w, h) {
 // between two levels doesn't produce a band of phantom heights.
 export const poolShader = `
 uniform sampler2D poolsMap;
+vec3 poolColor(vec3 point) {
+  // Cooler downlights over the covered walkway at the astronomy lobby.
+  vec2 d=abs(point.xz-vec2(-66.7,227.95));
+  float cool=1.-smoothstep(0.,1.47,max(d.x-12.3,d.y-3.21));
+  return mix(vec3(1.26,.68,.26),vec3(.735,.853,.89),cool);
+}
 float poolLight(vec3 point) {
   vec2 uv=.5+point.xz*vec2(.0005,-.0005);
   ivec2 pixel=ivec2(uv*vec2(textureSize(poolsMap,0)));

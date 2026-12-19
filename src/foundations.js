@@ -1,9 +1,27 @@
+import { truss, westDeck, solarTop, panels } from './hollistonDeck'
+import { shopPlan } from './shopPlan'
+import { utility } from './utilityPlan'
+import { halls, mallDeck } from './mallDecks'
+import { ramoFront, ramoStart } from './ramoPlan'
+import { institutePeak } from './instituteRoof'
+import { lowDeck, portal, porchX } from './brownePlan'
+import { cahillEntry, cahillDeck } from './cahillPlan'
 import { groundPlan } from './covered'
 import { deck as auditoriumDeck } from './beckman'
 import { openWatson } from './watson'
 import { openAvery } from './avery'
-import { catsNumber, rooms as recRooms } from './housing'
+import { catsNumber } from './housing'
+import { wingPlan, deck as apartmentDeck, eave, fall, rim } from './catalinaPlan'
 import { bounds } from './geo'
+
+// Rounded roof-plane estimates, metres above each model's entrance datum.
+// LA B23 returns are absolute heights. Subtract 231.98 m and the model base,
+// and exclude known plant, PV and tree peaks (scripts/roof_survey.py).
+const roofPlanes = {
+  '021': 15.7, '022': 8.9, '026': 6.5, '030': 14.3,
+  '031': 12.4, '033E': 13.2, '033W': 13.2, '037': 12.3, '075': 16.9,
+  '088': 5.3, '089': 5.5, '273': 3.4, '276': 2.3, '375': 10.9, '400': 3,
+}
 
 // Use the entrance datum for buildings that straddle two grades.
 export function placeBuilding(o, ground) {
@@ -18,7 +36,6 @@ export function placeBuilding(o, ground) {
   if(o.code==='078')o.h=12.5
   if(o.code==='028')o.h=12.7
   if(o.code==='027A')o.h=.75
-  if (o.code === '075') o.h = 13.15
   if (o.code === '069') o.h = 3.35
   if (o.code === '270') {
     const x = o.p[0][0]
@@ -38,7 +55,7 @@ export function placeBuilding(o, ground) {
   }
   if (o.code === '052' && o.p.length === 32)
     o.p = [...o.p.slice(0,16), [185.99,-6.7],[166,-6.7],[166,-7.31],
-      [163.9,-7.31],[163.9,-3.3],[160.5,-3.3],[160.5,-7.31],
+      [porchX,-7.31],[porchX,-3.3],[160.5,-3.3],[160.5,-7.31],
       [158.65,-7.31],[158.65,.75],...o.p.slice(30)]
   if (o.code === '051') o.p = [[121.92,25.55],[113.67,25.55],...o.p.slice(2)]
   // Estimated shallower north bow, keeping the tie-ins to the long wall.
@@ -46,10 +63,21 @@ export function placeBuilding(o, ground) {
     [74.1,58.9],[72.4,57.8],[70.4,57.3],[66.5,57.3],
     [64.6,57.8],[63.5,58.9],...o.p.slice(10)]
   if (o.code === '099') openAvery(o)
+  // Wilson South's mapped parcel includes the low driveway. LA B23
+  // returns drop from the canopy to grade just south of z = -57.
+  if (o.code === '124' && o.p.length === 6)
+    o.p = [o.p[0], [-304.94, -57], [-266.84, -57], o.p[5]]
+  if (o.code === '077' && o.p.length === 85)
+    o.p = [...o.p.slice(0,ramoStart), ...ramoFront, ...o.p.slice(54)]
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2
   o.base = ground(x, z)
+  if (o.code === '052') {
+    // Match the measured west terrace. The upper decks are separate.
+    o.base = 0
+    o.h = lowDeck
+  }
   if (o.code === '008') {
     o.name = 'Young Health Center'
     o.h = 3.55
@@ -81,12 +109,14 @@ export function placeBuilding(o, ground) {
   // Chen spans a nearly six-metre drop from the plaza to the low side.
   o.foundationDepth = o.code === '018' ? 6.5 : 4
   o.cat = catsNumber(o.bounds)
-  if (recRooms.includes(o.cat)) o.h = 4.28
+  if (o.cat) {
+    o.catalina = wingPlan(o)
+    o.h = o.catalina.bays ? apartmentDeck : 2.74
+  }
   if (o.code === '091') o.base = auditoriumDeck - .11
   // Street-level estimates from the two rows of dorm windows and the single HR entrance.
   if(o.code==='088'||o.code==='089'){
     o.base=o.code==='088'?ground(268,-28.9)+.64:ground(298.8,-36.6)
-    o.h=6.42
   }
   // One-story Bridge Annex shares the north arcade floor datum.
   if(o.code==='034'){o.base=.9;o.h=4.6}
@@ -105,6 +135,11 @@ export function placeBuilding(o, ground) {
   if (o.code === '057') o.base = ground(199.14, 104.06)
   if (o.code === '059') o.base = ground(235.1, 104.25)
   if (o.code === '032') o.base = ground(-45, 92)
+  // Set Cahill from the lobby slab, not the bottom of the sunken garden.
+  if (o.code === '017') {
+    o.base = cahillEntry.floor
+    o.h = cahillDeck - o.base
+  }
   if (o.code === '003') o.base = ground(-185, 407)
   if (o.code === '051') o.base = ground(118, 24)
   if (o.code === '019') o.base = 3.68
@@ -125,8 +160,30 @@ export function placeBuilding(o, ground) {
   }
   if (o.code === '016') o.base = ground(133, -217)
   if (o.code === '036') o.base = ground(9, 185)
-  if (o.code === '031') o.h = 9.7
+  if (roofPlanes[o.code]) o.h = roofPlanes[o.code]
+  if (o.name === 'Caltech Postdoc Housing') o.h = 8.8
+  // Ancillary structures sharing a code with the main house or workshop.
+  if (o.code === '121' && l < -300) o.h = 2.9
+  if (o.code === '065' && l < -300 && t < 120) o.h = 2.7
+  if (o.code === '135' && l < -300) o.h = 2.9
+  if (o.code === '220' && t > -74 && r < 310) o.h = 2.6
+  if (o.code === '304' && l < 60) o.h = 3
+  if (o.code === '305' && l < 60) o.h = 2.9
+  if (o.code === '067' && r < 315 && l > 304) o.h = 4.5
+  // Flat outbuilding returns don't support the default cottage gable.
+  o.flatRoof = o.code === '052' || o.h <= 3 || o.code === '375' || (o.code === '067' && o.h === 4.5)
+  // At Steele the south edge includes returns from the neighboring lab.
+  // Use the height of the screens facing the alley.
+  if (o.code === '274') o.h = 3
   if (o.code === '051') o.h = 10.6
+  // Brown's low wing and Braun's flat roof, before the barrel and PV.
+  if (o.code === '001') o.h = 3.36
+  if (o.code === '003') o.h = 9.1
+  // Roof returns here include the raised solar structures. Estimate
+  // the deck datum separately, about 2.9 m below the median panel.
+  if (o.code === '066') o.h = westDeck - o.base
+  if (o.code === '123') o.h = 11.8
+  if (o.code === '124') o.h = 10
   o.groundPlan = groundPlan(o)
   o.top =
     o.base +
@@ -135,5 +192,31 @@ export function placeBuilding(o, ground) {
       : o.name === 'Caltech Hall'
         ? 40
         : o.h + 2)
+  if (o.code === '076' || o.code === '077') {
+    o.mall = halls[o.code]
+    o.h = mallDeck - o.base
+    o.top = o.mall.peak
+  }
+  const shop=shopPlan(o)
+  if(shop) {
+    o.shop=shop
+    o.h=shop.floor-o.base
+    o.top=shop.peak
+  }
+  if (o.code === '005') {
+    o.utility = utility
+    o.h = utility.deck - o.base
+    o.top = utility.peak
+  }
+  if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : 5.64)
+  if (o.code === '017') o.top = 15.1
+  if (o.code === '052') o.top = portal
+  if (o.code === '074') o.top = institutePeak
+  if (o.code === '001') o.top = o.base + 12.4
+  if(o.code==='066'){
+    o.truss=truss
+    o.top=solarTop(panels.right)
+  }
+  if (['123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
   return [x, z]
 }

@@ -1,3 +1,4 @@
+import { officeDoor, officeSteps } from './shopDoors'
 import { hedge, rack, lamp } from './walkDetails'
 
 // Facilities footprint edges, with heights, room spacing and setbacks
@@ -7,29 +8,21 @@ const glass='#344454'
 
 // Local coordinates run along the wall and out toward the street.
 export function approach(b,g,x,z,east,width,count){
+  if(east)return officeSteps(b,x,z,true)
   const run=count*.38, depth=2.1
-  const at=(u,d)=>east?[x+d,z-u]:[x+u,z+d]
-  const [X,Z]=at(0,depth+run), y=g(X,Z), top=y+.16*count
+  const y=g(x,z+depth+run), top=y+.16*count
   function slab(d,D,h){
-    const [a,c]=at(0,d)
-    b.tread(a,h-.59,c,east?D:width,1.18,east?width:D,'#cfc7b9')
+    b.tread(x,h-.59,z+d,width,1.18,D,'#cfc7b9')
   }
   slab(depth/2,depth,top)
   for(let k=0;k<count;k++)slab(depth+.38*(k+.5),.381,top-.16*k)
-  const lanes=east?3:1
-  for(let j=0;j<lanes;j++){
-    const [a,c]=at(-width/2+width*(j+.5)/lanes,depth+run)
-    b.steps.flight(a,c,east?-1:0,east?0:-1,run,width/lanes,true)
-  }
-  for(let j=0;j<=lanes;j++){
-    const u=(width-.13)*(j/lanes-.5)
-    for(const d of [depth,depth+run]){
-      const [a,c]=at(u,d)
-      b.box(a,(d===depth?top:y)+.47,c,.045,.94,.045,dark)
-    }
-    const [a,c]=at(u,depth+run/2)
-    b.box(a,(top+y)/2+.94,c,Math.hypot(run,top-y),.05,.05,dark,
-      east?0:-Math.PI/2,-Math.atan2(top-y,run))
+  b.steps.flight(x,z+depth+run,0,-1,run,width,true)
+  for(const s of [-1,1]){
+    const X=x+s*(width-.13)*.5
+    for(const d of [depth,depth+run])
+      b.box(X,(d===depth?top:y)+.47,z+d,.045,.94,.045,dark)
+    b.box(X,(top+y)/2+.94,z+depth+run/2,Math.hypot(run,top-y),.05,.05,dark,
+      -Math.PI/2,-Math.atan2(top-y,run))
   }
   return top
 }
@@ -72,7 +65,7 @@ function residence(b,o,i,len,plane,box,pos,g){
     if(braun && i===6 && u>len-3)continue
     for(let j=0;j<2;j++){
       if(entrance && Math.abs(start+u-entrance)<(j?1.12:1.95))continue
-      const v=h-(1-j)*3.04-1.13
+      const v=(j+1)*h/2-1.13
       box(u,v,1.39,1.65,.025,.06,metal)
       for(const s of [-1,1])box(u+s*.337,v,.62,1.54,.067,.036,s<0?'#827e70':'#415c6b')
       box(u,v+.86,1.53,.1,.1,.23,white)
@@ -90,32 +83,32 @@ export function hollistonFace(b,o,i,len,plane,box,pos,g){
   }
   const hr=o.code==='084'
   if(!hr && o.code!=='083')return false
-  const h=o.h
+  const south=!hr && i===3
+  const h=hr?5.16-o.base:([5,6,7,8].includes(i)?3.67:3.82)-o.base
   plane(0,-4,len,h+4,0,sand)
-  box(len/2,h-.12,len+.14,.24,.56,1.22,'#926846')
-  box(len/2,h+.04,len+.18,.09,.59,1.31,'#726c65')
   if(len<6)return true
   if(hr && i===5){
-    const u=pos(0,0,0)[2]+117.75
-    const [x,,z]=pos(u,0,0)
-    const v=approach(b,g,x,z,true,5.7,6)-o.base
-    entry(box,u,v,1.9,dark)
-    for(const s of [-1,1]){
-      box(u+s*1.72,v+1.25,1.55,2.5,.06,.1,glass)
-      box(u+s*1.72,v+1.25,.05,2.5,.16,.07,dark)
-      for(let k=0;k<=4;k++)box(u+s*1.72,v+k*.625,1.55,.055,.15,.07,dark)
-      box(u+s*3.2,v+2.16,.22,.47,.12,.2,dark)
-      box(u+s*3.2,v+2.16,.16,.39,.23,.04,'#fff1cc')
-    }
-    box(u,v+2.79,5,.54,.07,.12,glass)
-    for(let k=-3;k<=3;k++)box(u+k*.81,v+2.79,.05,.55,.15,.08,dark)
+    const u=pos(0,0,0)[2]+117.44
+    officeDoor(b,o,box,pos,u,true)
+    for(const s of [-1,1])box(u+s*6.14,(h-1)/2,.089,h+1,.106,.098,'#947b5e')
     return true
   }
-  // South walk between the first two clerestory banks.
-  if(!hr && i===3){
+  if(south){
     const u=167.79-pos(0,0,0)[0]
-    const [x,,z]=pos(u,0,.3)
-    entry(box,u,g(x,z)-o.base,2.18,dark)
+    officeDoor(b,o,box,pos,u,false)
+    // Leave the stucco shoulders intact either side of the recessed door.
+    for(const [a,A] of [[.59,9.57],[20.63,31.58],[33.11,len-.77]]){
+      const n=Math.round((A-a)/1.43), w=(A-a)/n
+      for(let j=0;j<n;j++){
+        const x=a+w*j
+        plane(x,h-1.62,w,1.385,.04,glass)
+        box(x,h-.93,.059,1.42,.097,.104,'#594733')
+        if(j===n-1)box(A,h-.93,.058,1.42,.097,.104,'#594733')
+        if(j%3===1)plane(x,h-.89,w,.664,.052,'#a49b86')
+      }
+      for(const v of [-1.62,-.89,-.235])box((a+A)*.5,h+v,A-a+.048,.059,.086,.078,'#604732')
+    }
+    return true
   }
   const door=(!hr && i===4)||(hr && i===0)
   const u=door?len*.46:0
@@ -126,7 +119,7 @@ export function hollistonFace(b,o,i,len,plane,box,pos,g){
   const n=Math.max(1,Math.round(len/13))
   for(let k=0;k<n;k++){
     const mid=len*(k+.5)/n,w=len/n*.76
-    const H=hr && i===3?1.07:2.02
+    const H=hr && i===3?1.07:Math.min(1.75,h-1.22)
     const bottom=h-.65-H
     const panes=Math.ceil(w/1.26)
     for(let j=0;j<panes;j++){
@@ -182,6 +175,8 @@ export function hollistonCourt(b,g){
     [301,-31.5,18,0,1.15],[320,-35,8,0,.95],[249.7,-44,0,7.5,.95],
     [247.9,-85,0,22,.89],[251,-100,0,-8,.93],[251,-116,0,-14,1],
     [210,-113,0,10,.87],[210,-122,0,-3,.88],
+    [158.56,-29.17,7.16,0,1.08],[170.23,-29.24,4.24,0,1.01],
+    [245.02,-240.06,0,6.47,.91],[245.68,-230.98,0,6.52,.86],
     [232.67,-129,0,13,.39],[232.67,-108,0,12,.42],[232.67,-89,0,36,.4],[232.67,-43,0,14,.39],
     [221,-126,0,6,.4],[221,-115,0,9,.4],[221,-101,0,37,.42],[221,-46,0,18,.42],
     [242.9,-20,17.1,0,.39],[271,-19.9,21,0,.39],[301,-19.8,28,0,.39]

@@ -23,7 +23,7 @@ test('only a moving cart in contact knocks someone down', () => {
   expect(cartImpact(cart, 0.3, 1.5, -1)).toBeNull()
 })
 
-test('after landing a student stays still across shifts and responds to the collision', () => {
+test('a student responds to the collision, recovers, and resumes walking', () => {
   const scene = new Scene()
   const tick = walkers(
     scene,
@@ -40,11 +40,69 @@ test('after landing a student stays still across shifts and responds to the coll
   expect(friend.fall).toBeDefined()
   tick(800, player, false, 9, player, button)
   const pose = scene.children.map((m) => m.instanceMatrix.array.slice())
-  expect(tick(18000, player, false, 21, player, button).friend).toBe(friend)
+  expect(tick(2400, player, false, 9, player, button).friend).toBe(friend)
   expect(scene.children.map((m) => m.instanceMatrix.array)).toEqual(pose)
   let reply
   chat(friend, (_, html) => {
     reply = html
   })
   expect(reply).toBe("<p>Ow, why'd you do that!</p>")
+  tick(4100, player, false, 9, player, button)
+  expect(friend.fall).toBeUndefined()
+  const before = friend.X
+  tick(4400, player, false, 9, player, button)
+  expect(friend.X).not.toBe(before)
+})
+
+test('bikes only knock down on a fast, direct impact including reverse', () => {
+  const bike = {x:0,z:0,yaw:0,frameTime:.1}
+  expect(cartImpact(bike,.55,0,-1,true)).toBeNull()
+  expect(cartImpact(bike,.9,.8,-1,true)).toBeNull()
+  expect(cartImpact(bike,.9,0,-1,true).dz).toBeLessThan(0)
+  expect(cartImpact(bike,-.9,0,1,true).dz).toBeGreaterThan(0)
+})
+
+test('a visitor following a walker never locks the pair in place', () => {
+  const ground = () => 0
+  const tick = walkers(new Scene(), {buildings: [], paths: []}, ground, () => false)
+  const player = {x:-25,z:-26,yaw:Math.PI/2}
+  for (let i=0; i<30; i++) {
+    const {friend} = tick(i*50, player, false, 9, player, {}, 0, 'walk')
+    if (!ground.peopleBlocked(player.x+.25,player.z,0)) player.x += .25
+    expect(Math.hypot(friend.X-player.x,friend.Z-player.z)).toBeGreaterThanOrEqual(.58)
+  }
+  expect(player.x).toBeGreaterThan(-23)
+})
+
+test('walkers pass a stationary visitor and return to the path', () => {
+  const tick = walkers(new Scene(), {buildings: [], paths: []}, () => 0, () => false)
+  const player = {x:-22,z:-26,yaw:0}
+  let passed = false
+  for (let i=0; i<60; i++) {
+    const {friend} = tick(i*50, player, false, 9, player, {}, 0, 'walk')
+    expect(Math.hypot(friend.X-player.x,friend.Z-player.z)).toBeGreaterThanOrEqual(.58)
+    if (friend.X > player.x && Math.abs(friend.Z-player.z)>.6) passed = true
+  }
+  expect(passed).toBe(true)
+})
+
+test('flight height simplifies a walker without oscillating at the boundary or overriding Maximum', () => {
+  const scene = new Scene()
+  const tick = walkers(scene, { buildings: [], paths: [] }, () => 0, () => false)
+  const player = { x: -22, z: -26, yaw: 0 }
+  let now = 0
+  const at = y => {
+    tick(now += 50, { ...player, y }, false, 9, player, {}, 0, 'none')
+    return scene.children.filter(m => m.count).map(m => m.geometry.index.count)
+  }
+  const near = at(2)
+  expect(near).toHaveLength(2)
+  expect(at(23)).toEqual(near)
+  const far = at(60)
+  expect(far).toHaveLength(2)
+  expect(far[0]).toBeLessThan(near[0])
+  expect(at(23)).toEqual(far)
+  expect(at(19)).toEqual(near)
+  scene.userData.graphics = 'maximum'
+  expect(at(60)).toEqual(near)
 })

@@ -1,3 +1,7 @@
+import { courtPlanter } from './catalinaCourt'
+import { pondLawn } from './lilyEntry'
+import { olivePlanter, plantOlive } from './oliveWalk'
+import { planterLevel, raisedCorner } from './pondWalk'
 import { oliveTrees, planterTree } from './campusTrees'
 import { courtStairs } from './hallSteps'
 import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
@@ -113,7 +117,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   geo.computeVertexNormals()
   const tiles = {}
   const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
-  function add(x, z, h, designed=false) {
+  function add(x, z, h, designed=false, soil) {
+    if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
     if(x>-238.3 && x<-233.3 && z>-115.3 && z<-104.5)return
@@ -158,6 +163,8 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if ((Math.abs(x+175.58)<7.7 && z>4.3 && z<8.2) ||
         (Math.abs(x+147.39)<2.5 && z< -40 && z> -47.3)) return
     if (courtPlanting(x,z) || (x>-105 && x<-59 && Math.abs(z+166.3)<10)) return
+    // The 2013 photographs show the sidewalk wrapping the light well.
+    if (x > -57.49 && x < -52.4 && z > 216.4 && z < 226.44) return
     if (!designed && paved(x,z,.18)) return
     if (
       data.visits.some(
@@ -170,8 +177,25 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       const curb = -242.65 + .58*(z+206.62)/80.39
       x = curb + 1.25 + .25*(x-curb-1)
     }
+    // Tuck the sprigs behind the stone marker under Baxter's olive.
+    // Keeping the count also preserves later plants' random rotations.
+    if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
+    // The Ramo display case is the end of the wall. Keep the last
+    // sprigs inside it without changing placement on subsequent beds.
+    if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
     const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
-    list.push([x, ground(x, z), z, h])
+    // Facilities classifies the entire east lawn as one planting bed.
+    // Olive Walk also has lawn between its measured beds and low palms.
+    // Keep the samples in sequence to preserve the other beds' rotations.
+    // The shared Catalina courts also include lawns and sitting areas.
+    if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
+        (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
+        (x>148.36 && x<265.7 && z>84.05 && z<103.97)) {
+      list.push(null)
+      return
+    }
+    if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
+    list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
     ctx.arc(x, z, h * 0.61, 0, Math.PI * 2)
     ctx.fillStyle = '#2a260f4a'
@@ -202,6 +226,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
       continue
     const [l, t, r, d] = bounds(ring)
     const step = k === 'Planting beds' ? 1.38 : 0.95
+    const soil = k === 'Raised planters' ? planterLevel(ring) : undefined
     for (let i = l + 0.27; i < r; i += step)
       for (let j = t + 0.28; j < d; j += step) {
         const x = i + rand() * 0.75,
@@ -219,7 +244,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
           continue
         }
         if (G - R < 10 || B > G - 11) continue
-        add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0))
+        add(x, z, 0.33 + rand() * 0.46 + (k === 'Shrub borders' ? 0.39 : 0),false,soil)
       }
   }
   for (const [x, z, w, d, n] of [
@@ -242,25 +267,34 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
     if(Math.hypot(x-120.6,z+28.8)>1)
       add(x,z,(j>8?.44:.72)+.13*Math.cos(i*3+j*8),true)
   }
+  // Low, staggered planting beneath the two crowns and beside the east glass.
+  for(let i=0;i<45;i++)for(let j=0;j<4;j++){
+    const x=-78.68+i*.464+.076*Math.sin(i*j*19),z=217.4+j*.54+.21*Math.sin(3*i+21*j)
+    add(x,z,.692+.185*Math.cos(i+7*j),true)
+  }
+  for(let i=0;i<9;i++)for(let j=0;j<3;j++)
+    add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
     const instance = new T.InstancedMesh(geo, mat, tile.length)
-    for (let i = 0; i < tile.length; i++) {
-      const [x, y, z, h] = tile[i]
+    let count=0
+    for (const sample of tile) {
       obj.rotation.y = rand() * 6.28
+      const color = new T.Color(
+        0.83 + rand() * 0.36,
+        0.82 + rand() * 0.31,
+        0.71 + rand() * 0.69,
+      )
+      if (!sample) continue
+      const [x, y, z, h] = sample
       obj.position.set(x, y, z)
       obj.scale.set(h * 1.15, h * 1.22, h * 1.15)
       obj.updateMatrix()
-      instance.setMatrixAt(i, obj.matrix)
-      instance.setColorAt(
-        i,
-        new T.Color(
-          0.83 + rand() * 0.36,
-          0.82 + rand() * 0.31,
-          0.71 + rand() * 0.69,
-        ),
-      )
+      instance.setMatrixAt(count, obj.matrix)
+      instance.setColorAt(count++,color)
     }
+    instance.count=count
+    if(!count)continue
     instance.receiveShadow = true
     scene.add(clipped(instance, 66, 29))
   }
@@ -269,11 +303,25 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
 // A narrow concrete lip follows the edge of in-ground lawns. Sample both
 // sides of the survey lines so the coping sits on the sloped surface.
 export function borders(b, ground, data) {
-  for (const [k, ring] of data.surfaces) {
+  for (const [k, source] of data.surfaces) {
+    const ring = k === 'Lawn areas' ? pondLawn(source) : source
     if (k !== 'Lawn areas' && k !== 'Raised planters') continue
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    if(raised && ring[0][0]===-348.59 && ring[0][1]===-107.32){
+      courtPlanter(b,ground,ring)
+      continue
+    }
+    if(raised && olivePlanter(ring)) {
+      plantOlive(b,ring)
+      continue
+    }
+    const soil = raised && planterLevel(ring)
+    if (soil) {
+      raisedCorner(b, ring, soil)
+      continue
+    }
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]

@@ -2,13 +2,14 @@ import { test, expect } from '@playwright/test'
 
 function monitor(page) {
   const errors = []
+  const local = new URL(test.info().project.use.baseURL).origin + '/'
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.on('request', (r) => {
     if (
-      !r.url().startsWith('http://127.0.0.1:4173/') &&
+      !r.url().startsWith(local) &&
       !r.url().startsWith('data:')
     )
       errors.push('External request ' + r.url())
@@ -20,7 +21,7 @@ test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
   const errors = monitor(page)
   await page.goto('/#bridge')
   await page.locator('#settings').click()
-  await page.locator('#quality').click()
+  await page.locator('#quality').selectOption('low')
   await page.keyboard.press('Escape')
   const activity = page.locator('#activity')
   async function play() {
@@ -62,8 +63,8 @@ function simulator(page, info) {
   }
   async function lowQuality() {
     await click('#settings')
-    await click('#quality')
-    await expect(at('#quality')).toContainText('Low')
+    await at('#quality').selectOption('low')
+    await expect(at('#quality')).toHaveValue('low')
     await key('Escape')
   }
   return { errors, at, click, key, shot, start, lowQuality }
@@ -238,6 +239,11 @@ test('search housing, traditions and building links', async ({ page }, info) => 
   await expect(at('#stops button')).toHaveCount(8)
   await at('#search').fill('catalina')
   await expect(at('#stops button')).toHaveCount(21)
+  for (const [address, number] of [['434','100'],['1024','119']]){
+    await at('#search').fill(address)
+    await expect(at('#stops button')).toHaveCount(1)
+    await expect(at('#stops')).toContainText('Catalina '+number)
+  }
   await at('#search').fill('120')
   await expect(at('#stops')).toContainText('Catalina 120')
   await page.setViewportSize({ width: 1280, height: 760 })
@@ -278,11 +284,238 @@ test('search housing, traditions and building links', async ({ page }, info) => 
   expect(errors).toEqual([])
 })
 
+test.describe('campus interaction regressions', () => {
+  test('find service routes, distinguish shared building numbers and explore the sky', async ({page},info) => {
+    const { errors, at, click, key, start } = simulator(page,info)
+    await start()
+    await key('m')
+    for (const [query,match] of [['substation','Substn'],['Steel Lab','Steele']]) {
+      await at('#search').fill(query)
+      await expect(at('#stops')).toContainText(match)
+    }
+    await at('#search').fill('San Pasqual')
+    await click('#stops button')
+    await expect(page).toHaveURL(/#holliston-signs$/)
+    await key('m')
+    await at('#search').fill('service alley')
+    await click('#stops button')
+    await expect(page).toHaveURL(/#steele-alley$/)
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await key('i')
+    for (const [query,count] of [['139',1],['120',1],['135',1],['077',2],['127',2],
+      ['Earl M. Jorgensen Laboratory',1],['substation #2',1]]) {
+      await at('#roomSearch').fill(query)
+      await expect(at('#roomResults button')).toHaveCount(count)
+    }
+    await key('Escape')
+    await page.goto('/#light-tree')
+    await expect(at('#card')).toContainText('Lloyd Light Tree')
+    await page.goto('/#stargazing')
+    await expect(at('#modes .selected')).toContainText('Fly')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(at('#time')).toContainText('9:30')
+    await click('#time')
+    await expect(at('#skyOptions input[name="lines"]')).toBeChecked()
+    await at('#skyInstant').fill('2026-01-12T22:20')
+    await click('#skyDate button')
+    await expect(at('#time')).toContainText('10:20')
+    await click('#time')
+    await click('#sync-time')
+    await click('#time')
+    await expect(at('#sync-time')).toHaveAttribute('aria-pressed','true')
+    expect(errors).toEqual([])
+  })
+
+  test('switch modes while sprinting and revisit the same terrace flyover', async ({ page }, info) => {
+    const { errors, at, click, key, lowQuality } = simulator(page, info)
+    await page.goto('/#browne-plaza')
+    await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
+    await lowQuality()
+    await key('1')
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await key('Shift+Digit2')
+    await expect(at('#modes .selected')).toContainText('Fly')
+
+    await key('m')
+    await at('#search').fill('Red Door')
+    await at('#stops button').first().click()
+    await expect(at('#card h3')).toContainText('Red Door')
+    await expect(at('#modes .selected')).toContainText('Walk')
+    await expect(page).toHaveURL(/#browne-plaza$/)
+    await click('#card a[href="#browne-plaza"]')
+    await expect(at('#modes .selected')).toContainText('Fly')
+    await expect(at('#card article')).toBeHidden()
+    expect(errors).toEqual([])
+  })
+
+  test('sit, stand, search for Red Door and exit onto its terrace', async ({ page }, info) => {
+    const { errors, at, click, key, lowQuality } = simulator(page, info)
+    await page.goto('/#olive-bench')
+    await expect(at('#interact')).toHaveText('Sit on bench', { timeout: 90000 })
+    await lowQuality()
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Sit on bench')
+    await page.goto('/#page-bench')
+    await expect(at('#interact')).toHaveText('Sit on bench')
+    await expect(at('#card article')).toBeVisible()
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await expect(at('#card article')).toBeHidden()
+    await key('e')
+    await click('#card button[aria-label="Dismiss"]')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Sit on bench')
+    await expect(at('#card article')).toHaveCount(0)
+    await page.goto('/#institute-pool')
+    await expect(at('#interact')).toBeHidden()
+    await page.goto('/#gene-pool-bench')
+    await expect(at('#interact')).toBeVisible()
+    await expect(at('#interact')).toHaveText('Sit on bench')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Stand up')
+    await key('e')
+    await expect(at('#interact')).toHaveText('Sit on bench')
+
+    await key('i')
+    for (const query of ['red door', 'cafe', 'café', '051']) {
+      await at('#roomSearch').fill(query)
+      await expect(at('#roomResults')).toContainText('Red Door')
+    }
+    await key('Escape')
+    await page.goto('/#inside-051')
+    await expect(at('#roomType')).toContainText('Red Door')
+    await click('#exitGym')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    await page.keyboard.down('s')
+    await page.waitForTimeout(1100)
+    await page.keyboard.up('s')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    await key('e')
+    await expect(at('#exitGym')).toBeVisible()
+    await key('Escape')
+    await expect(at('#interact')).toContainText('Enter Red Door')
+    expect(errors).toEqual([])
+  })
+
+  test.describe('small touchscreens', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } })
+    test('sit at Page without covering the view or touch controls', async ({ page }) => {
+      await page.goto('/#page-bench')
+      const button = page.locator('#interact')
+      await expect(button).toHaveText('Sit on bench', { timeout: 90000 })
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+        [568, 320],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await button.tap()
+        await expect(button).toHaveText('Stand up')
+        await expect(page.locator('#card article')).toBeHidden()
+        const rect = await button.boundingBox()
+        if (width > height) expect(rect.x).toBeGreaterThan(width * 0.64)
+        expect(rect.y).toBeGreaterThan(height * 0.6)
+        expect(rect.height).toBeGreaterThanOrEqual(44)
+        for (const selector of ['#stick', '#modes', '#actions', '#talk', '#mini']) {
+          const b = await page.locator(selector).boundingBox()
+          if (b)
+            expect(
+              rect.y + rect.height <= b.y ||
+                rect.y >= b.y + b.height ||
+                rect.x + rect.width <= b.x ||
+                rect.x >= b.x + b.width,
+              selector,
+            ).toBe(true)
+        }
+        await button.tap()
+        await expect(button).toHaveText('Sit on bench')
+      }
+    })
+
+    test('long place names and simultaneous prompts clear other touch targets', async ({page}) => {
+      for (const [width,height,hash] of [
+        [320,568,'building-043'], [320,568,'building-072'],
+        [568,320,'olive-bench'], [668,375,'olive-bench'],
+      ]) {
+        await page.setViewportSize({width,height})
+        await page.goto('/#'+hash)
+        await expect(page.locator('#interact')).toBeVisible({timeout:90000})
+        const prompt = await page.locator('#interact').boundingBox()
+        for (const selector of ['#stick','#actions','#talk']) {
+          const b = await page.locator(selector).boundingBox()
+          if (b) expect(prompt.y+prompt.height<=b.y || prompt.y>=b.y+b.height ||
+            prompt.x+prompt.width<=b.x || prompt.x>=b.x+b.width).toBe(true)
+        }
+      }
+    })
+    test('joystick clears action prompts and photo view hides both lift buttons', async ({ page }, info) => {
+      const { errors, at, lowQuality } = simulator(page, info)
+      await page.goto('/#braun')
+      await expect(at('#interact')).toHaveText('Enter Braun Gym', { timeout: 90000 })
+      await lowQuality()
+      for (const selector of ['#interact', '#talk']) {
+        if (selector === '#talk') await page.goto('/#mall')
+        await expect(at(selector)).toBeVisible()
+        const stick = await at('#stick').boundingBox()
+        const prompt = await at(selector).boundingBox()
+        expect(prompt.y + prompt.height).toBeLessThanOrEqual(stick.y)
+        // A tap in the upper-right quadrant used to trigger the prompt.
+        await page.touchscreen.tap(stick.x + 76, stick.y + 22)
+        await expect(at('dialog')).toBeHidden()
+        await expect(at('#exitGym')).toBeHidden()
+      }
+      await page.tap('[data-mode="1"]')
+      await expect(at('#lift button:visible')).toHaveCount(2)
+      await page.tap('#settings')
+      await page.tap('#photo')
+      await expect(at('#lift button:visible')).toHaveCount(0)
+      await page.touchscreen.tap(160, 280)
+      await expect(at('#lift button:visible')).toHaveCount(2)
+      expect(errors).toEqual([])
+    })
+  })
+})
+
 test.describe('touchscreen riding', () => {
   test.use({
     hasTouch: true,
     isMobile: true,
     viewport: { width: 390, height: 844 },
+  })
+  test('sprint tolerates steering and clears when a two-finger gesture is cancelled', async ({ page }) => {
+    await page.goto('/')
+    await page.tap('[data-mode="0"]', { timeout: 90000 })
+    const stick = page.locator('#stick')
+    const bounds = await stick.boundingBox()
+    const input = await page.context().newCDPSession(page)
+    const finger = forward => ({
+      id: 1, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 - forward,
+    })
+    const look = { id: 2, x: 310, y: 360 }
+    const send = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', finger(0))
+    await send('touchMove', finger(35))
+    await expect(stick).not.toHaveClass(/sprinting/)
+    await send('touchMove', finger(64))
+    await expect(stick).toHaveClass(/sprinting/)
+    await send('touchStart', finger(64), look)
+    await send('touchMove', finger(48), { ...look, x: 255 })
+    await expect(stick).toHaveClass(/sprinting/)
+    await send('touchCancel')
+    await expect(stick).not.toHaveClass(/sprinting/)
+    expect(await page.evaluate(() => visualViewport.scale)).toBe(1)
+    await send('touchStart', finger(0))
+    await send('touchMove', finger(64))
+    await expect(stick).toHaveClass(/sprinting/)
+    await page.setViewportSize({ width: 390, height: 672 })
+    await expect(stick).not.toHaveClass(/sprinting/)
+    await send('touchCancel')
+    await input.detach()
   })
   test('the map, tour and joystick stay usable on rotation', async ({
     page,
@@ -319,5 +552,393 @@ test.describe('touchscreen riding', () => {
     }
     await page.tap('#mini')
     await expect(page.locator('#directory')).toBeVisible()
+  })
+})
+
+test('climb from Catalina South, visit the central patio and return to the Del Mar courtyard', async ({
+  page,
+}, info) => {
+  const { at, click, key, errors, shot, lowQuality } = simulator(page, info)
+  await page.goto('/#catalina-south')
+  await expect(at('#card a[href="#catalina-steps"]')).toBeVisible({ timeout: 90000 })
+  await lowQuality()
+  await click('#card a[href="#catalina-steps"]')
+  await expect(page).toHaveURL(/#catalina-steps$/)
+  await page.keyboard.down('w')
+  await page.evaluate(async () => {
+    const until = performance.now() + 1150
+    let frames = 0
+    while (frames < 9 || performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      frames++
+    }
+  })
+  await page.keyboard.up('w')
+  await key('3')
+  await expect(at('dialog[open]')).toContainText('Walk back down')
+  await expect(at('#modes .selected')).toContainText('Walk')
+  await key('Escape')
+  await shot('catalina-landing')
+  await page.goto('/#bike')
+  await expect(at('#modes .selected')).toContainText('Bike')
+  await page.goto('/#catalina')
+  await click('#card a[href="#catalina-patio"]')
+  await expect(at('#interact')).toHaveText('Sit at table')
+  await key('e')
+  await expect(at('#interact')).toHaveText('Stand up')
+  await shot('catalina-table')
+  await click('#interact')
+  await expect(at('#interact')).toHaveText('Sit at table')
+  await page.goto('/#catalina-north')
+  await click('#card a[href="#del-mar-court"]')
+  await expect(page).toHaveURL(/#del-mar-court$/)
+  await key('3')
+  await expect(at('#modes .selected')).toContainText('Bike')
+  await shot('del-mar-court')
+  expect(errors).toEqual([])
+})
+
+test('walk the Red Door queue, collect an espresso and walk back out', async ({page}, info)=>{
+  const errors=monitor(page)
+  // Fixed movement ticks let us turn the corner around the display even
+  // when the test browser is busy. The order clock still uses real time.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    let time, previous
+    window.requestAnimationFrame = fn => raf(now => {
+      if (now !== previous) {
+        time = time === undefined ? now : time + 50
+        previous = now
+      }
+      fn(time)
+    })
+  })
+  const walk = (code, frames) => page.evaluate(async ([code, frames]) => {
+    await new Promise(requestAnimationFrame)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    while (frames--) await new Promise(requestAnimationFrame)
+    window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+  }, [code, frames])
+  await page.goto('/#inside-051')
+  const button=page.locator('#interact')
+  await expect(page.locator('#roomType')).toContainText('Red Door',{timeout:90000})
+  async function moveUntil(key,locator,text){
+    await page.keyboard.down(key)
+    try { await expect(locator).toContainText(text,{timeout:6000}) }
+    finally { await page.keyboard.up(key) }
+  }
+  await walk('KeyW',58)
+  await walk('KeyD',23)
+  await expect(button).toHaveText('Order at the register')
+  await page.keyboard.press('e')
+  await expect(page.locator('#espresso')).toBeVisible()
+  await page.screenshot({path:info.outputPath('register.png')})
+  await page.locator('#withPastry').click()
+  await expect(page.locator('#roomType')).toContainText('Order 1')
+  await page.keyboard.press('Escape')
+  await expect(button).toContainText('Enter Red Door')
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Order 1')
+  await page.goto('/#inside-051')
+  await page.reload()
+  await expect(page.locator('#roomType')).toContainText('Order 1', {timeout:90000})
+  await walk('KeyW',22)
+  await expect(page.locator('#roomType')).toContainText('Pick up')
+  await expect(button).toContainText('Pick up espresso and croissant')
+  await button.click()
+  await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
+  await page.screenshot({path:info.outputPath('coffee-aisle.png')})
+  await moveUntil('s',button,'Enter Red Door')
+  await expect(page.locator('#exitGym')).toBeHidden()
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
+  await walk('KeyW',20)
+  await expect(button).not.toHaveText('Order at the register')
+  await moveUntil('a',button,'Sit down')
+  await button.click()
+  await expect(button).toHaveText('Stand up')
+  await page.screenshot({path:info.outputPath('window-seat.png')})
+  await page.keyboard.press('e')
+  await expect(button).toHaveText('Sit down')
+  await page.keyboard.press('Escape')
+  await expect(button).toContainText('Enter Red Door')
+  expect(errors).toEqual([])
+})
+
+test('enter Red Door through the silver patio doors and step back onto the terrace',async({page},info)=>{
+  const errors=monitor(page)
+  await page.goto('/#red-door-patio')
+  const button=page.locator('#interact')
+  await expect(button).toBeVisible({timeout:90000})
+  await expect(button).toHaveText('Enter Red Door · Patio')
+  for (let i=0;i<3;i++){
+    if (i === 1) await page.locator('#card .enterRoom').click()
+    else await page.keyboard.press('e')
+    await expect(page.locator('body')).toHaveClass(/room-view/)
+    await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
+    if(!i) await page.screenshot({path:info.outputPath('patio-entry.png')})
+    // Back up no farther than the width of the threshold.
+    await page.keyboard.down('s')
+    try {
+      await page.waitForFunction(()=>!document.body.classList.contains('room-view'),null,{timeout:2800})
+    } finally { await page.keyboard.up('s') }
+    await expect(button).toBeVisible()
+    await expect(button).toHaveText('Enter Red Door · Patio')
+  }
+  await page.screenshot({path:info.outputPath('patio-return.png')})
+  expect(errors).toEqual([])
+})
+
+test('Auto ignores idle frames, adapts to sustained load and preserves a manual lock',async({page},info)=>{
+  const errors=monitor(page)
+  // Control the simulation timestamp without busy waiting or changing GPU load.
+  await page.addInitScript(()=>{
+    const raf=window.requestAnimationFrame.bind(window)
+    let time, previous
+    window.requestAnimationFrame=(fn)=>raf(now=>{
+      if (previous!==now) {
+        time=window.simulatedMs && time!==undefined ? time+window.simulatedMs : now
+        previous=now
+      }
+      fn(time)
+    })
+  })
+  const canvas=page.locator('#world')
+  await page.goto('/#inside-051')
+  await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
+  await expect(canvas).toHaveAttribute('data-preference','auto')
+  await page.evaluate(()=>window.simulatedMs=80)
+  await page.evaluate(async()=>{for(let i=0;i<60;i++)await new Promise(requestAnimationFrame)})
+  await expect(canvas).toHaveAttribute('data-quality','high')
+  await page.keyboard.down('ArrowRight')
+  await expect(canvas).toHaveAttribute('data-quality','balanced',{timeout:20000})
+  await page.evaluate(()=>window.simulatedMs=16.67)
+  await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
+  await page.keyboard.up('ArrowRight')
+  await page.locator('#settings').click()
+  const menu=page.locator('#quality')
+  await expect(menu).toHaveValue('auto')
+  await page.screenshot({path:info.outputPath('graphics.png')})
+  for(const level of ['low','performance','balanced','high','maximum']){
+    await menu.selectOption(level)
+    await expect(canvas).toHaveAttribute('data-quality',level)
+  }
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect(canvas).toHaveAttribute('data-quality','maximum',{timeout:90000})
+  await page.evaluate(()=>window.simulatedMs=96)
+  await page.keyboard.down('ArrowRight')
+  await page.evaluate(async()=>{for(let i=0;i<80;i++)await new Promise(requestAnimationFrame)})
+  await page.keyboard.up('ArrowRight')
+  await expect(canvas).toHaveAttribute('data-quality','maximum')
+  expect(errors).toEqual([])
+})
+
+test('take a numbered Ramo seat and keep Baxter available at the same campus number', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const room = at('#roomType'),
+    button = at('#interact')
+  await page.goto('/#inside-ramo')
+  await expect(room).toHaveText('Ramo Auditorium', { timeout: 90000 })
+  await shot('ramo-aisle')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toBeVisible({ timeout: 10000 })
+    await expect(button).toHaveText(/^Sit · [A-Z]\d+$/)
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('Stand up')
+  await shot('ramo-seated')
+  await button.click()
+  await expect(button).toHaveText(/^Sit · [A-Z]\d+$/)
+  await key('Escape')
+  await expect(at('body')).not.toHaveClass(/room-view/)
+  await expect(button).toHaveText('Enter Ramo Auditorium')
+  await expect(at('#card h3')).toHaveText('Ramo Auditorium')
+  await at('#card .enterRoom').click()
+  await expect(room).toHaveText('Ramo Auditorium')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toHaveText('Show tonight’s sky', { timeout: 15000 })
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('End projection')
+  await shot('ramo-sky')
+  await button.click()
+  await expect(button).toHaveText('Show tonight’s sky')
+  await key('Escape')
+  await expect(button).toHaveText('Enter Ramo Auditorium')
+  await button.click()
+  await expect(room).toHaveText('Ramo Auditorium')
+  await page.keyboard.down('s')
+  try {
+    await expect(at('body')).not.toHaveClass(/room-view/, { timeout: 12000 })
+  } finally {
+    await page.keyboard.up('s')
+  }
+  await page.goto('/#inside-077')
+  await expect(at('#exitGym')).toContainText('Baxter')
+  await expect(room).not.toHaveText('Ramo Auditorium')
+  expect(errors).toEqual([])
+})
+
+test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const room = at('#roomType'),
+    button = at('#interact')
+  await page.goto('/#inside-032')
+  await expect(room).toHaveText('Caltech Hall · 9th floor', { timeout: 90000 })
+  await shot('hall-study')
+  await page.keyboard.down('w')
+  try {
+    await expect(button).toBeVisible({ timeout: 7000 })
+    await expect(button).toHaveText('Sit down')
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await key('e')
+  await expect(button).toHaveText('Stand up')
+  await shot('hall-seated')
+  await key('e')
+  await expect(button).toHaveText('Sit down')
+  await key('Escape')
+  await expect(at('body')).not.toHaveClass(/room-view/)
+  await page.goto('/#red-door-patio')
+  await expect(at('#interact')).toBeVisible()
+  await page.goto('/#inside-032')
+  await expect(at('body')).toHaveClass(/room-view/)
+  await page.keyboard.down('d')
+  try {
+    await expect(at('body')).not.toHaveClass(/room-view/)
+  } finally {
+    await page.keyboard.up('d')
+  }
+  await shot('hall-back')
+  expect(errors).toEqual([])
+})
+
+test('return to the North Houses porch from both the card and keyboard', async ({ page }, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const door = at('#interact')
+  await page.goto('/#page-landing')
+  await expect(at('#card h3')).toHaveText('Page House', { timeout: 90000 })
+  await expect(door).toBeHidden()
+  await page.keyboard.down('w')
+  try {
+    await expect(door).toHaveText('Enter Page House', { timeout: 9000 })
+  } finally {
+    await page.keyboard.up('w')
+  }
+  for (const house of ['Page House', 'Lloyd House']) {
+    if (house === 'Lloyd House') await page.goto('/#lloyd-entry')
+    const label = 'Enter ' + house
+    await expect(door).toHaveText(label)
+    await expect(at('#card h3')).toHaveText(house)
+    await at('#card .enterRoom').click()
+    await expect(at('#exitGym')).toContainText(house)
+    await key('Escape')
+    await expect(door).toHaveText(label)
+    await expect(door).toBeVisible()
+    await key('e')
+    await expect(at('#exitGym')).toContainText(house)
+    await at('#exitGym').click()
+    await expect(door).toHaveText(label)
+    await shot(house.split(' ')[0].toLowerCase() + '-landing')
+  }
+  await page.goto('/#page-bench')
+  await expect(door).toHaveText('Sit on bench')
+  await expect(at('#card h3')).toHaveText('Page House')
+  expect(errors).toEqual([])
+})
+
+test('enter Browne from each side and return through the same pair of doors', async ({
+  page,
+}, info) => {
+  const { errors, at, key, shot } = simulator(page, info)
+  const door = at('#interact'),
+    body = at('body')
+  for (const [hash, name] of [
+    ['browne-door', 'Terrace'],
+    ['browne-porch', 'North porch'],
+  ]) {
+    await page.goto('/#' + hash)
+    await expect(door).toHaveText('Enter Browne · ' + name, { timeout: 90000 })
+    await expect(door).toBeVisible()
+    await key('e')
+    await expect(at('#roomType')).toHaveText('Browne · Dining hall')
+    await expect(body).toHaveClass(/room-view/)
+    await shot(hash + '-entry')
+    await page.keyboard.down('s')
+    try {
+      await expect(body).not.toHaveClass(/room-view/, { timeout: 9000 })
+    } finally {
+      await page.keyboard.up('s')
+    }
+    await expect(door).toBeVisible()
+    await expect(door).toHaveText('Enter Browne · ' + name)
+    await expect(at('#card h3')).toContainText('Browne')
+    await at('#card .enterRoom').click()
+    await expect(body).toHaveClass(/room-view/)
+    await key('Escape')
+    await expect(body).not.toHaveClass(/room-view/)
+    await expect(door).toHaveText('Enter Browne · ' + name)
+    await shot(hash + '-return')
+  }
+  await page.goto('/#inside-052')
+  await expect(body).toHaveClass(/room-view/)
+  await key('Escape')
+  await expect(door).toHaveText('Enter Browne · Terrace')
+  expect(errors).toEqual([])
+})
+
+test.describe('Cahill lobby on touchscreens', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test('return to the glazed entrance after rotating on a lobby bench', async ({ page }, info) => {
+    const { errors, at, shot } = simulator(page, info)
+    await page.goto('/#cahill-entry')
+    const action = at('#interact')
+    await expect(action).toHaveText(/^Enter Cahill/, { timeout: 90000 })
+    await action.tap()
+    await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
+    // Cross to the long bench on the left. The short bench on the right
+    // follows the angled window away from the visitor.
+    const stick = await at('#stick').boundingBox()
+    const finger = await page.context().newCDPSession(page)
+    const drag = (type, dx) =>
+      finger.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          dx == null ? [] : [{ x: stick.x + stick.width / 2 + dx, y: stick.y + stick.height / 2 }],
+      })
+    await drag('touchStart', 0)
+    try {
+      await drag('touchMove', -28)
+      await expect(action).toHaveText('Sit down', { timeout: 6000 })
+    } finally {
+      await drag('touchEnd')
+      await finger.detach()
+    }
+    await action.tap()
+    await expect(action).toHaveText('Stand up')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await shot('cahill-window-seat')
+    await action.tap()
+    await expect(action).toHaveText('Sit down')
+    await at('#exitGym').tap()
+    await expect(action).toHaveText(/^Enter Cahill/)
+    await action.tap()
+    await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
+    await expect(action).toBeHidden()
+    await at('#exitGym').tap()
+    await expect(action).toHaveText(/^Enter Cahill/)
+    expect(errors).toEqual([])
   })
 })

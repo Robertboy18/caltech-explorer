@@ -18,9 +18,31 @@ A lot of it was us biking around virtual Caltech, talking to the AI and occasion
 
 We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get every detail right. If you spot something that looks off, we’d love a pull request with a fix. Please include the reference photo in the PR description and tell us where on campus it was taken so we can compare the same view.
 
+Stand where the problem shows and choose **Settings → Report a fix**. Describe the problem, then choose **Review on GitHub**. This opens a draft in [the project’s public issue tracker](https://github.com/Robertboy18/caltech-explorer/issues). Sign in, review the description and view link, paste or attach the screenshot if desired, and select **Create issue**. Leave out personal details and check photos for faces and location metadata. You can save a local copy if you are offline or pop-ups are blocked.
+
+The simulator limits draft openings and shares to three per minute with a three-second gap. This is a browser safeguard against repeated taps. GitHub handles accounts and submission controls. Sharing a copy with a different recipient does not file an issue.
+
+Indoor reports include the room, entrance, camera and seat when available. If a saved spot is blocked, the room opens at its entrance instead.
+
+## Explore on foot
+
+Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf). Start anywhere. In Walk mode, open **Walking tour** on a place card for a detail to look for. A checkmark on the map list means you’ve visited that stop. The next suggestion follows the booklet order.
+
+At Red Door, order at the register beside the pastries and collect your espresso at the main counter. You can leave and come back while it brews.
+
+The simulator remembers visited stops for 180 days from your last new stop and an uncollected order for up to a day. It uses two cookies scoped to this site’s app directory. Progress stays in the current tab if cookies are blocked. Choose **Settings → Reset walk and café order** to clear both. A new preview address has its own progress.
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
+
+## Install the app
+
+Open a production build over HTTPS or localhost (`npm run build` then `npm run preview`). In Chrome or Edge, choose **Settings → Install app** and confirm the browser prompt. On recent Macs with Safari, use **File → Add to Dock**. On iPhone and iPad, use **Share → Add to Home Screen**. Open the installed app once online and wait for **Ready offline** in Settings before disconnecting. The campus is stored in browser storage. Clearing site data removes the offline copy.
+
+The installed app runs in its own window using the browser’s graphics engine. **Settings → Graphics → Maximum** enables full detail immediately. Choose **Restart** to request the high-performance GPU when the browser creates the next WebGL context. Switching back to another setting also resets the GPU preference on restart. The system decides which GPU to use. Auto can reach Maximum detail without requesting extra power.
+
+For updates, visit the same address online and close all Explorer tabs and windows after the new build downloads. The next launch uses the new files. The development server skips offline caching.
 
 ## Controls
 
@@ -32,19 +54,28 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 | Space / C | Climb / descend in flight |
 | M / L | Search the map / toggle labels |
 | P | Toggle photo view. Scroll to zoom. Press Esc or tap to return. |
-| E | Enter a nearby building or start an activity |
+| E | Enter, use a cart, sit down, stand up or start an activity |
 | I | Browse building interiors |
+| T | Talk to a nearby student |
 | H / Esc | Controls / menu or end game |
 
 [Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
 
-Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Low quality lowers render resolution and disables shadows. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
+Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Open **Settings → Graphics** to see the active level or lock a preset across visits. **Auto** starts at High. It samples movement and turns, stepping down under sustained load and trying more detail after a longer smooth stretch. **Maximum** keeps fine architectural and planting detail farther away. **Low** lowers render resolution and disables real-time shadows and water reflections. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
+
+**Stargazing.** Open the clock to set a Pasadena date and time, pause the sky or speed it up. Try the local route `#stargazing` for a north-facing view at 9:30 pm with dark skies, clear weather, star names and constellations. Turn off Dark sky for approximate Pasadena skyglow. The live clock uses your device time. Clouds, visibility and the Milky Way are illustrative.
+
+**Moving around campus.** Approach a bench from the front, the back or either end and press **E**. A wall or screen behind the bench leaves only its open sides. Press **E** again or move to get up. In Bike mode, line up both wheels with a stair run. A rail or wall stops the bike. Short open drops settle under gravity. Fast bike and cart impacts briefly knock a pedestrian down. They get up and resume their route.
+
+At the [Fleming cannon](https://robertboy18.github.io/caltech-explorer/#fleming-cannon), walk onto the end of the trail from behind in Walk mode and keep going up the barrel. Near the muzzle the barrel tips on its trunnions and carries you down until it rests on the bricks, while the carriage stays put. It stays down until someone raises it. Step off, stand beside it and press **E** to squat and lift it back. If nobody does, after a minute a student leaves Olive Walk to set it right and then carries on. The tipping and the lift are inventions, not a record of the real cannon. [Tom Mannion’s office](https://robertboy18.github.io/caltech-explorer/#mannion-office) is the door right of the Lloyd House entrance. Its position is an estimate from the walking video.
 
 Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.
 
 **Explore inside.** In Walk mode, approach a building and press E when prompted, or choose Enter building on its map card. Press I or open Settings → Building interiors to search by name, number or room type. Walk with WASD or the joystick and drag to look around. Walk back through the marked exit, press Esc or tap Exit to leave. For unnamed structures, the list uses a simulator #ID. Browsing a room without a mapped stop returns you to your previous walking location.
 
-Try the [Fairchild reading room](https://robertboy18.github.io/caltech-explorer/#inside-043), [Beckman Auditorium](https://robertboy18.github.io/caltech-explorer/#inside-091) or [Browne Dining Hall](https://robertboy18.github.io/caltech-explorer/#inside-052). Each building has one representative space. Layouts, windows and furnishings are imagined, with [Caltech library photos](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) informing the reading room. In-game entry does not indicate real access.
+Try the red portal on the north side of Hameetman, or enter `#inside-051` directly. At Red Door, press **E** near the register to order espresso, collect it at the espresso station or sit at the long table. See the [reference photos, dimensions and benchmark instructions](docs/realism.md). Browne (`#inside-052`) depicts an earlier [Chandler serving area](https://www.caltech.edu/map/landmark_ajax/314/campus/details). Dimensions, circulation and furniture placement are estimates. Other buildings use representative spaces, with [Caltech library photos](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) informing the reading room. In-game entry does not indicate real access.
+
+See the [campus review](docs/campus-review.md) for source coverage, local test routes and remaining accuracy limits.
 
 **Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.
 
@@ -97,7 +128,7 @@ The campus models and textures are original. [Caltech Hall](https://www.caltech.
 - [Caltech Facilities public GIS](https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e) provides the campus footprints, dining locations and outlines of walks, lawns, planting beds and water. See [Buildings](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Sara_Building_Info/FeatureServer/0), [Dining](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Dining_Services/FeatureServer/0) and [Public Campus Canvas](https://arcgis.facilities.caltech.edu/Server/rest/services/Public_Campus_Canvas_Basemap/MapServer) layers 8–10. Also checked against the [2026 directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf), campus photos and Esri World Imagery for visual reference. The [Ginsburg project](https://fpdc.caltech.edu/capital-projects/current-projects/ginsburg-cqpm) lists September 2026 occupancy. Estimated arrivals for directory entries are for exploration only. The layout, sports markings and building interiors are illustrative.
 - [USGS 3DEP, LA B23 tile 11 x39y378](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_LosAngeles_B23/TIFF/USGS_1M_11_x39y378_CA_LosAngeles_B23.tif) is the one-meter survey for the core campus, published August 2025. The 1001 × 1201 crop in `relief.bin` contains signed 16-bit little-endian centimetres relative to 230 m. Local surfaces include the arched pool bridge, pool waterline and steps on the approach to Beckman. These details are fitted approximations. Terrain may predate recent construction.
 - [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) including USGS elevation data, sampled at 10 m near campus and 200 m across a 60 km square. Grid spacing can be finer than the underlying data. The surrounding neighborhood is simplified.
-- [NOAA solar calculator](https://gml.noaa.gov/grad/solcalc/) for solar geometry, refraction and sunrise. [Yale Bright Star Catalogue, 5th edition](https://github.com/brettonw/YaleBrightStarCatalog) via Bretton Wade’s conversion, to visual magnitude 6. Approximate lunar orbit and Sun-facing illumination. Apparent sizes are enlarged.
+- [NOAA solar calculator](https://gml.noaa.gov/grad/solcalc/) for solar geometry, refraction and sunrise. [Yale Bright Star Catalogue, 5th edition](https://github.com/brettonw/YaleBrightStarCatalog) via Bretton Wade’s conversion, 8,404 entries through visual magnitude 6.5. [Astronomy Engine](https://github.com/cosinekitty/astronomy) provides the orientation and positions of the Moon and five bright planets. Run `uv run scripts/check_sky.py` to compare with Astropy.
 - [Southern California Seismic Network](https://doi.org/10.7914/SN/CI), Caltech and USGS, via [SCEDC FDSN](https://service.scedc.caltech.edu/). Event locations and magnitudes from USGS [Hector Mine](https://earthquake.usgs.gov/earthquakes/eventpage/ci9108652), [Parkfield](https://earthquake.usgs.gov/earthquakes/eventpage/nc30228270) and [Yucaipa](https://earthquake.usgs.gov/earthquakes/eventpage/ci14155260). CI.PAS HL channels end in October 2006, before the suggested 2008, 2014 and 2019 events. ObsPy removes the response using 0.08/0.16/18/22 Hz prefilter corners, then resamples 80 Hz data to 50 Hz. Each 40 s clip starts seven seconds before the filtered peak vector acceleration. Columns are east, north, vertical displacement in m, then acceleration in m/s² in the same order. Gain magnifies camera motion. These clips do not model structural damage or local soil response.
 - [Caltech walking tour](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf), campus map, Caltech Athletics and Wikipedia. Individual sources are linked in `public/data/landmarks.json` and the game introductions. Manrope is distributed under the SIL Open Font License. No web images are used.
 

@@ -1,0 +1,26 @@
+#pins button.walked:not(:hover):not(.active) {
+  background: #14615b;
+}
+#stops .walked b {
+  color: #8fdec5;
+}
+#stops .suggested {
+  background: #ff8b381a;
+}
+#stops .suggested small {
+  display: block;
+  color: #ffb17d;
+}
+.tour-note {
+  margin-block: 5px;
+}
+.tour-note summary {
+  color: #ffcc8d;
+  font-weight: 700;
+  cursor: pointer;
+}
+#card article:has(.tour-note[open]) {
+  max-height: max(96px, min(50dvh, 100dvh - 250px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

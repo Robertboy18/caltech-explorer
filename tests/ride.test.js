@@ -1,8 +1,58 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
 import { avatars } from '../src/avatar'
-import { followOrbit } from '../src/bike'
+import { followOrbit, seatYaw } from '../src/bike'
+import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
 import { heartCourt, courtPost } from '../src/heartCourt'
+
+test('the bike casts along the sun direction and leaves no shadow after dismounting', () => {
+  const bike = new T.Scene(), sun = new T.DirectionalLight()
+  bike.position.set(-32.5, 1.6, 98)
+  bike.rotation.set(.18, .45, -.15)
+  sun.target.position.set(-22, 0, 90)
+  sun.position.set(-122, 100, 290)
+  const shader = { uniforms: {}, fragmentShader: '#include <lights_fragment_end>' }
+  receiveBikeShadow(shader, 'terrainPoint')
+  const u = shader.uniforms
+  const previous = new T.WebGLRenderTarget(4, 4)
+  let current = previous, renders = 0
+  const renderer = {
+    shadowMap: { enabled: true },
+    getRenderTarget: () => current,
+    setRenderTarget: target => { current = target },
+    render(scene) {
+      expect(scene).toBe(bike)
+      expect(bike.visible).toBe(true)
+      expect(current.depthTexture.isDepthTexture).toBe(true)
+      renders++
+    },
+  }
+  // A retracted camera hides the rider only from the player's lens.
+  bike.visible = false
+  renderBikeShadow(renderer, sun, bike)
+  expect(bike.visible).toBe(false)
+  expect(current).toBe(previous)
+  expect(bike.overrideMaterial).toBeNull()
+  expect(u.bikeSun.value).toBe(true)
+  const rider = new T.Vector3(0, 1, 0).applyMatrix4(bike.matrixWorld)
+  const ground = rider.clone().addScaledVector(sun.target.position.clone().sub(sun.position), .01)
+  rider.applyMatrix4(u.bikeProjection.value)
+  ground.applyMatrix4(u.bikeProjection.value)
+  expect(ground.x).toBeCloseTo(rider.x)
+  expect(ground.y).toBeCloseTo(rider.y)
+  expect(ground.z).toBeGreaterThan(rider.z)
+  renderer.shadowMap.enabled = false
+  renderBikeShadow(renderer, sun, bike)
+  expect(u.bikeSun.value).toBe(false)
+  expect(u.bikePresent.value).toBe(true)
+  renderer.shadowMap.enabled = true
+  sun.intensity = 0
+  renderBikeShadow(renderer, sun, bike)
+  expect(u.bikeSun.value).toBe(false)
+  renderBikeShadow(renderer, sun, null)
+  expect(u.bikePresent.value).toBe(false)
+  expect(renders).toBe(1)
+})
 
 test('manual orbit returns behind the bike at the same rate across frame rates', () => {
   for (const fps of [15, 30, 60, 120]) {
@@ -14,7 +64,8 @@ test('manual orbit returns behind the bike at the same rate across frame rates',
 test('rider follows heading and clears a wall without snapping back', () => {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera()
-  const draw = avatars(cam, scene)
+  const rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
   const p = { x: 0, z: 0, yaw: 0, orbit: 0, pitch: 0, frameTime: 1 / 60 }
   const render = (blocked) => draw(2, 0, 0, 1, p, () => 0, 0.2, blocked, false)
   const old = globalThis.innerHeight
@@ -30,6 +81,10 @@ test('rider follows heading and clears a wall without snapping back', () => {
     render(() => false)
     expect(p.arm).toBeGreaterThan(r)
     expect(p.arm).toBeLessThan(2.5)
+    expect(rider.visible).toBe(false)
+    for (let i = 0; i < 30; i++) render(() => false)
+    expect(rider.visible).toBe(true)
+    expect(cam.position.x).toBeCloseTo(-4.38, 1)
     let calls = 0,
       parts = 0
     scene.traverseVisible((o) => {
@@ -91,6 +146,81 @@ test('flight turns the beaver in place and swings the camera around it', () => {
   fly(undefined, true)
   expect(cam.position.equals(pivot)).toBe(true)
   expect(beaver.visible).toBe(false)
+})
+
+test('seated views clear a wall without lifting the camera over the bench', () => {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(), rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
+  const seat = { x: 0, y: .56, z: 0, yaw: 0 }
+  const floor = () => 0
+  const wall = (x, z) => z < -1
+  expect(seatYaw(seat, floor, () => false)).toBe(Math.PI)
+  const p = { seat, x: 0, z: 1, pitch: 0, yaw: seatYaw(seat, floor, wall), frameTime: 1/60 }
+  const render = () => draw(0, 0, 0, 1, p, floor, 0, wall, false, null, { floor: 0, heading: p.yaw })
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    render()
+    expect(Math.abs(cam.position.x)).toBeGreaterThan(3)
+    expect(cam.position.z).toBeGreaterThan(-1)
+    expect(cam.position.y).toBeLessThan(3)
+    expect(rider.visible).toBe(true)
+    // Rotate manually until the wall is directly behind the seat.
+    p.yaw = Math.PI
+    render()
+    expect(cam.position.y).toBeCloseTo(1.35)
+    expect(cam.position.z).toBeGreaterThan(0)
+    expect(rider.visible).toBe(false)
+    p.seat = null
+    render()
+    expect(rider.visible).toBe(true)
+  } finally {
+    globalThis.innerHeight = old
+  }
+})
+
+test('a seated tail folds across the slats, clears the back and extends again on foot', () => {
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(),
+    rider = new T.Scene()
+  const draw = avatars(cam, scene, rider)
+  const floor = () => 0
+  const seat = { x: 0, y: 0.495, z: 0, yaw: 0 }
+  const p = { seat, x: 0, z: 1, yaw: Math.PI, pitch: 0, orbit: 0, frameTime: 1 / 60 }
+  function silhouette() {
+    draw(0, 0, 0, 1, p, floor, 0, () => false, false, null, { floor: 0, heading: p.yaw })
+    rider.updateMatrixWorld()
+    const bounds = new T.Box3(),
+      point = new T.Vector3(),
+      world = new T.Matrix4()
+    rider.traverseVisible((o) => {
+      if (!o.isMesh) return
+      for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
+        if (o.isInstancedMesh) {
+          o.getMatrixAt(i, world)
+          world.premultiply(o.matrixWorld)
+        } else world.copy(o.matrixWorld)
+        const vertices = o.geometry.attributes.position
+        for (let j = 0; j < vertices.count; j++)
+          bounds.expandByPoint(point.fromBufferAttribute(vertices, j).applyMatrix4(world))
+      }
+    })
+    return bounds
+  }
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    const sitting = silhouette()
+    expect(sitting.min.z).toBeGreaterThan(-0.17)
+    expect(sitting.min.x).toBeLessThan(-0.6)
+    expect(sitting.min.x).toBeGreaterThan(-0.736)
+    p.seat = null
+    const standing = silhouette()
+    expect(standing.min.x).toBeGreaterThan(-0.5)
+    expect(standing.min.z).toBeLessThan(0.1)
+  } finally {
+    globalThis.innerHeight = old
+  }
 })
 
 test('walking uses the upright rider without wheels and follows the stair height', () => {

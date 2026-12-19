@@ -25,10 +25,12 @@ test('distance simplification keeps large faces and restores trim on return', ()
   raw.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [0, 0, 0, 5, 0, 0, 0, 3, 0, 0, 0, 0, 0.05, 0, 0, 0, 0.1, 0],
+      [0, 0, 0, 5, 0, 0, 0, 3, 0, 0, 0, 0, 0.05, 0, 0, 0, 0.1, 0,
+        0, 3, 0, 5, 0, 0, 5, 0.04, 0],
       3,
     ),
   )
+  raw.userData.trim = [3, 6]
   const s = new T.Scene()
   const m = district(
     new T.Mesh(raw, new T.MeshLambertMaterial()),
@@ -37,8 +39,23 @@ test('distance simplification keeps large faces and restores trim on return', ()
   s.add(m)
   const set = ranges(s)
   set(new T.Vector3(0, 0, 250), false)
-  expect(m.geometry.index.count).toEqual(3)
+  expect([...m.geometry.index.array]).toEqual([0, 1, 2, 6, 7, 8])
+  const far = m.geometry
+  const r = raw.boundingBox.max.z - raw.boundingSphere.center.z
+  const approach = (distance) => set(raw.boundingSphere.center.clone().add(new T.Vector3(0, 0, r + distance)), false)
+  approach(82)
+  expect(m.geometry).toBe(far)
+  approach(76)
+  expect(m.geometry).toBe(raw)
+  approach(86)
+  expect(m.geometry).toBe(raw)
   set(new T.Vector3(), false)
+  expect(m.geometry).toBe(raw)
+  s.userData.graphics = 'balanced'
+  approach(86)
+  expect(m.geometry).toBe(far)
+  s.userData.graphics = 'maximum'
+  set(new T.Vector3(0, 0, 86), false, undefined, false, true)
   expect(m.geometry).toBe(raw)
   set(new T.Vector3(0, 0, 800), false)
   expect(m.visible).toEqual(false)

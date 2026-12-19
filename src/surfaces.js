@@ -1,9 +1,13 @@
+import { pondOutline, pondLawn } from './lilyEntry'
+import { planterRing } from './pondWalk'
+import { glanville, basinRadius } from './glanvillePlan'
 import { eastStairGrass } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { gardenSeats } from './chenPlan'
 import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
+import { gymPoint, bedDepth } from './braunPlan'
 import { diamond, track, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
@@ -30,7 +34,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-237, 217, 250, 345)
   for (const [kind, ...rings] of data.surfaces) {
     c.beginPath()
-    for (const ring of rings) {
+    for (const source of rings) {
+      const ring = kind === 'water' ? pondOutline(source)
+        : kind === 'Raised planters' ? planterRing(source)
+        : kind === 'Lawn areas' ? pondLawn(source) : source
       ring.forEach(([x, z], i) => {
         // Center both planting boundaries on the Spalding entrance at 68.685.
         if(x>66&&x<73&&z>=-7.32&&z<=1.58){
@@ -184,7 +191,13 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(178, 98, 78, 7.7)
   c.fillRect(204, 111, 26, 22)
   c.fillStyle = atlas ? '#fff9e9' : '#b88669'
-  for (const x of [199.14, 235.1]) c.fillRect(x - 2.3, 94, 4.6, 15)
+  // The Fleming apron reaches the planter at the west of the carriage.
+  // The opposite side narrows at the southwest corner of bed 64.
+  c.beginPath()
+  for (const [x,z] of [[194.62,95.76],[203.25,93.81],[200.71,96.43],
+    [200.72,99.21],[203.54,102.1],[203.54,109],[194.74,109]]) c.lineTo(x,z)
+  c.fill()
+  c.fillRect(232.8, 94, 4.6, 15)
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(178, 105, 78, 4)
   c.fillRect(178.13,104.12,16.62,1)
@@ -232,12 +245,16 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-116.2,27.2,7.3,6)
   c.fillRect(-104.5,59,4.1,18.72)
   c.fillRect(-104.6,110.26,4.2,13.74)
-  c.fillStyle='#bc8168'
+  c.fillStyle='#cb9f78'
   c.fillRect(-144.3,-179.1,26.6,26)
-  if(atlas){
-    c.fillStyle=colors.water
+  if (atlas) {
+    c.fillStyle = colors.water
     c.beginPath()
-    c.arc(-130.65,-166.4,2.55,0,2*Math.PI)
+    for (let i = 0; i < 128; i++) {
+      const a = i * Math.PI / 64, r = basinRadius(a)
+      c.lineTo(glanville.x + Math.cos(a) * r, glanville.z + Math.sin(a) * r)
+    }
+    c.closePath()
     c.fill()
   }
   // Chen's south forecourt. Keep a paved aisle between the two rows.
@@ -399,27 +416,44 @@ export function surfaces(c, data, atlas = false) {
       fillRing(ring)
     }
   }
+  // The grass polygon above the basement light well extends east to
+  // the roof outline. End it at the rail on the actual corner approach.
+  c.fillStyle = atlas ? '#fff9e9' : colors.Path
+  c.fillRect(-57.45,216.42,5.04,10.07)
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
+  // Facilities maps the whole running surface as one path outline. Colour
+  // it with the track so no paving shows at the shoulders of each curve.
+  c.fillStyle = '#bc593a'
+  for (const [kind, ring] of data.surfaces)
+    if (kind === 'Path' && ring[0][0] === -37.03 && ring[0][1] === 474.53) fillRing(ring)
   track(c, false)
   if (atlas) track(c, true)
-  c.fillStyle = '#a67357'
-  c.beginPath()
-  c.arc(-178, 403, 8, 0, Math.PI * 2)
-  c.fill()
-  function pitch(x, z, angle) {
+  // The circular bed has a brick apron and a narrow band across the walk.
+  if (atlas) {
+    c.save()
+    const [x, z] = gymPoint(0, bedDepth)
+    c.strokeStyle = '#a67357'
+    for (const [r, w] of [
+      [6.32, 0.46],
+      [2.44, 1.31],
+    ]) {
+      c.lineWidth = w
+      c.beginPath()
+      c.arc(x, z, r, 0, Math.PI * 2)
+      c.stroke()
+    }
+    c.restore()
+  }
+  // North Field is uniform turf. South Field's mowing bands come with the track.
+  function pitch(x, z, angle, length, wide) {
     c.strokeStyle = '#fffdf0'
     c.lineWidth = 0.26
     c.save()
     c.translate(x, z)
     c.rotate(angle)
-    if (x !== -164)
-      for (let i = -5; i < 5; i++) {
-        c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
-        c.fillRect(i * 10, -30, 10, 60)
-      }
-    pitchDetails(c, 0.22)
+    pitchDetails(c, 0.22, length, wide)
     c.restore()
   }
   // Service lane markings between Watson and the 40-metre lab.

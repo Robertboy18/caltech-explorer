@@ -1,3 +1,4 @@
+import { pondOutline } from './lilyEntry.js'
 import { pondDeck } from './pondBridges.js'
 import { bounds, inside } from './geo.js'
 
@@ -6,7 +7,7 @@ import { bounds, inside } from './geo.js'
 export function waterEdges({ surfaces, areas }) {
   const rings = surfaces
     .filter(([kind]) => kind === 'water')
-    .map(([, ...p]) => p)
+    .map(([, rim, ...holes]) => [pondOutline(rim), ...holes])
   for (const [ring, kind] of areas) {
     const [x, z] = ring[0]
     if (

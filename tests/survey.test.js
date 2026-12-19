@@ -12,7 +12,7 @@ import { hameetman } from '../src/hameetman'
 import { eastBarrier } from '../src/eastCourts'
 import { openAvery, averyBarrier } from '../src/avery'
 import { wellBarrier } from '../src/labCourt'
-import { sharedBarrier, pageStairs } from '../src/sharedEntry'
+import { northPorch, stairZ } from '../src/northPorch'
 import { stepIndex } from '../src/stairs'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
@@ -121,21 +121,22 @@ test('Wilson gate and Page–Lloyd walkway leave open routes beside solid suppor
     expect(wellBarrier(-218.3, 113 + d, 0, .23)).toBe(false)
   }
   expect(wellBarrier(-216, 115.3, 0, .23)).toBe(true)
-  for (let z = 78; z < 88; z += .25)
-    expect(sharedBarrier(209.8, z, 0, .23)).toBe(false)
-  expect(sharedBarrier(208.4, 87.4, 0, .23)).toBe(true)
   const steps = stepIndex()
-  pageStairs({ tread: steps.add, cyl() {}, box() {} }, ground)
-  const base = ground(199.4, 85.85)
+  northPorch({ steps, tread: steps.add, cyl() {}, box() {} }, ground)
+  const base = ground(199.4, stairZ)
+  const blocked = (x,z)=>steps.solids.hits(x,z,.23,base,base+1.8)
+  for (let z = 78; z < 88; z += .25)
+    expect(blocked(209.8,z)).toBe(false)
+  expect(blocked(210.825,85.508)).toBe(true)
   for (let i = 0; i < 6; i++)
-    expect(steps.height(199.2 - .4*i, 85.85, base)).toBeCloseTo(base + .15*(i+1))
-  for(let z=85.85;z>84.7;z-=.1){
+    expect(steps.height(199.2 - .4*i, stairZ, base)).toBeCloseTo(base + .15*(i+1))
+  for(let z=stairZ;z>83.52;z-=.1){
     expect(steps.height(195.5,z,base)).toBeCloseTo(base+.9)
-    expect(sharedBarrier(195.5,z,0,.23)).toBe(false)
+    expect(blocked(195.5,z)).toBe(false)
   }
-  expect(sharedBarrier(204.55,77.35,0,.23)).toBe(false)
-  expect(sharedBarrier(209.8,77.35,0,.23)).toBe(true)
-  expect(sharedBarrier(204.25,86.9,0,.23)).toBe(true)
+  expect(blocked(204.55,77.35)).toBe(false)
+  expect(blocked(209.8,77.35)).toBe(true)
+  expect(blocked(201.44,85.65)).toBe(true)
 })
 
 test('Avery arcade and west passage lead through the courtyard',()=>{
@@ -173,7 +174,16 @@ test('Fairchild approaches and café return have continuous walking surfaces',()
     expect(steps.height(32.05+i*.5,39.27,-.93)).toBeCloseTo(-.78+i*.15)
   expect(steps.height(36,39.27,-.93)).toBeCloseTo(-.33)
   expect(ground(55.9,39.27)).toBeCloseTo(-.65)
-  expect(ground(58,39.27)).toBeCloseTo(-4.75)
+  // Surveyed lawn, about 2.4 m below the terrace. No deeper trench at the wall.
+  for(let x=58;x<=72;x+=.5) for(let z=29;z<=49.5;z+=.5){
+    expect(ground(x,z)).toBeGreaterThan(-3.2)
+    expect(ground(x,z)).toBeLessThan(-.65)
+    expect(Math.abs(ground(x+.5,z)-ground(x,z))).toBeLessThan(.22)
+  }
+  for(let x=58;x<=66;x+=.5) expect(Math.abs(ground(x,39.27)+3.1)).toBeLessThan(.08)
+  // The east walk meets the bank without the former raised rim.
+  expect(ground(72,39.27)-ground(66,39.27)).toBeLessThan(1.1)
+  expect(ground(76,39.27)-ground(66,39.27)).toBeLessThan(1.8)
   for(let z=26.6;z<52;z+=.2){
     expect(steps.height(55.9,z,ground(55.9,z))).toBeCloseTo(-.65)
     expect(libraryRail(55.9,z,0,.52)).toBe(false)

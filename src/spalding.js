@@ -1,5 +1,5 @@
 import { hedge, vines } from './walkDetails'
-import { table } from './commons'
+import { table, umbrellaOrange } from './commons'
 import * as T from 'three'
 
 import { facade } from './campus'
@@ -106,7 +106,7 @@ export function slidingDoors(scene,ground,extra=[]){
   }
 }
 
-// Five pale umbrellas on the paved east terrace, clear of the sliding doors.
+// Five orange umbrellas on the paved east terrace, clear of the sliding doors.
 const terrace = [[-156,234.7],[-153.1,235.8],[-150.25,237.4],[-155.4,238.65],[-152.55,239.65]]
 export function terraceSeat(x,z,h,pad) {
   return x > -159 && x < -148 && z > 232 && z < 242 && h < 2.8 &&
@@ -119,7 +119,7 @@ export function spaldingTerrace(b,ground) {
     const y=ground(x,z)
     table(b,x,y,z)
     b.cyl(x,y+1.34,z,.037,2.68,'#44423d')
-    b.shape(fabric,x,y+2.45,z,1,1,1,'#fff6df')
+    b.shape(fabric,x,y+2.45,z,1,1,1,umbrellaOrange)
   }
 }
 

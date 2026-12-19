@@ -1,12 +1,49 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { carts, parkingSpots } from '../src/carts'
+import { avatars } from '../src/avatar'
 import data from '../public/data/campus.json'
 import { obstruction } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex } from '../src/geo'
 import { waterEdges } from '../src/water'
 import { walk } from './terrainFixture'
+import { alignPaths } from '../src/alignPaths'
+
+test('the upright driver stays in the seat on slopes and faces the wheel during camera orbits', () => {
+  const scene = new T.Scene(), rider = new T.Scene(), cam = new T.PerspectiveCamera()
+  const draw = avatars(cam, scene, rider)
+  const ground = (x, z) => x * .08 - z * .1
+  const clear = () => false
+  const fleet = carts(scene, ground, clear)
+  const p = { x: 168.5, z: -109, frameTime: 1/60 }
+  fleet.enter(fleet.nearest(p), p)
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    for (const angle of [0, .7, Math.PI]) {
+      p.yaw = angle
+      p.orbit = -angle
+      fleet.update(p)
+      const cart = fleet.active
+      draw(2, 0, 0, 1, p, ground, .1, clear, false, cart)
+      expect(rider.visible).toBe(true)
+      expect(rider.quaternion.angleTo(cart.quaternion)).toBeCloseTo(0)
+      const seat = cart.worldToLocal(rider.localToWorld(new T.Vector3(0, .89, 0)))
+      expect(seat.y).toBeCloseTo(.88)
+      expect(seat.z).toBeGreaterThan(-.06)
+      expect(seat.z).toBeLessThan(.465)
+      const parts = []
+      rider.traverseVisible(o => { if (o.isMesh) parts.push(o.geometry.type) })
+      expect(parts).not.toContain('TorusGeometry')
+    }
+    fleet.leave(p)
+    draw(0, 0, 0, 1, p, ground, 0, clear, false, null, { floor: ground(p.x,p.z), heading: p.yaw })
+    expect(rider.scale.toArray()).toEqual([1, 1, 1])
+  } finally {
+    globalThis.innerHeight = old
+  }
+})
 
 test('parked carts have clear footprints, driving lanes and exits', () => {
   const scene = new T.Scene()
@@ -35,4 +72,15 @@ test('parked carts have clear footprints, driving lanes and exits', () => {
     expect(fleet.parked(p.x, p.z)).toBe(false)
   }
   expect(bad).toEqual([])
+  // A clear parking bay still fails if the cart blocks a through route.
+  for (const [line] of alignPaths(data.paths)) {
+    for (let i = 1; i < line.length; i++) {
+      const [x,z] = line[i-1], [X,Z] = line[i]
+      const n = Math.ceil(Math.hypot(X-x,Z-z)*4)
+      for (let j=0;j<=n;j++) {
+        const u = x + (X-x)*j/n, v = z + (Z-z)*j/n
+        if (fleet.parked(u,v,.52)) throw Error('Cart obstructs bike lane at ' + [u,v])
+      }
+    }
+  }
 })

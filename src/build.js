@@ -1,3 +1,6 @@
+import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
+import { mallHall } from './mallHalls'
+import { cylinderLOD, packBatch } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
@@ -12,6 +15,8 @@ import { admissions } from './admissions'
 import { delMar } from './delMar'
 import { keckBuilding, keckCourt, receivingWall } from './keck'
 import { northHolliston, industrialCourt } from './northHolliston'
+import { hollistonGarage } from './hollistonGarage'
+import { shopRoofs } from './shopRoofs'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
@@ -21,6 +26,8 @@ import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chem
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
+import { createContacts } from './contacts'
+import { morrisroe, centralPlant } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
@@ -33,18 +40,27 @@ import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
 import { lindeFront, lindeRoof } from './lindeFront'
-import { browneNorth } from './browne'
+import { browneExterior, browneGarden, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
 import { stairTower } from './annenberg'
 import { eastFront } from './spalding'
 import { westLawn } from './westLawn'
+import { oliveRow, oliveTreeLevel, oliveFurniture } from './oliveWalk'
+import { porchShade } from './northPorch'
+import { carriageShade, flemingCannon } from './fleming'
+import { eastGrove } from './ricketts'
+import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
 import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
-import { instituteEnd, lawnFront, fountain } from './institute'
+import { galleryOutline } from './instituteRoof'
+import { instituteEnd, lawnFront, instituteSigns } from './institute'
+import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
+import { wilsonDrive } from './wilsonDrive'
 import { plantingDistance, roadDistance, streetObjects, isStreet } from './streets'
+import { gymTrees } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -57,8 +73,15 @@ import { directory } from './directory'
 import { bechtel } from './bechtel'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
-import { catsFacade } from './housing'
+import { catalinaBuilding } from './catalina'
+import { accessPlan } from './catalinaAccess'
+import { plantCourts, courtyardPaths, courtyardSoil } from './catalinaCourt'
+import { clubPatio } from './catalinaPatio'
+import { courtNumbers } from './catalinaSigns'
+import { drawAccess } from './catalinaSteps'
+import { redwoods, courtEdge, groveInfill, southTrees } from './catalinaGrove'
 import { hameetman } from './hameetman'
+import { patioTrees, terrace } from './terrace'
 import { bikes, studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
@@ -66,7 +89,8 @@ import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
-import { tree, bark } from './grove'
+import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
+import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
 import { surfaces } from './surfaces'
 import { landmark, details } from './campus'
@@ -111,6 +135,7 @@ architecture.onBeforeCompile = (shader) => {
 }
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
+  postLOD = cylinderLOD(round),
   ball = new T.IcosahedronGeometry(1)
 const obj = new T.Object3D(),
   col = new T.Color()
@@ -131,6 +156,8 @@ class Batch {
   constructor(steps, fixtures) {
     this.fixtures = fixtures
     this.steps = steps
+    this.contacts = steps?.contacts
+    this.bench = steps?.bench
   }
   tread(...args) {
     this.steps.add(...args)
@@ -138,6 +165,7 @@ class Batch {
   }
   count = 0
   lamps = []
+  trim = []
   p = new Float32Array(3072)
   c = new Float32Array(3072)
   panes = new Uint8Array(1024)
@@ -173,6 +201,26 @@ class Batch {
       index = g.index?.array
     const { color, pane } = finish(c)
     const n = index?.length ?? a.length / 3
+    // Remove only entire small solids at distance. Irregular roof
+    // triangulations, wall sheets and custom meshes always stay intact.
+    const diameter = g === round ? 2 * w : w
+    const depth = g === round ? diameter : d
+    // Beyond the close range, draw thin panels as the original pair of
+    // broad faces. Keep their exact UV-free glazing, normals and night masks.
+    // BoxGeometry emits ±X, ±Y, ±Z in twelve-vertex pairs.
+    const area = Math.max(Math.abs(diameter * h), Math.abs(diameter * depth), Math.abs(h * depth))
+    if (g === cube || g === round) {
+      const small = area <= (this.posts ? 0.24 : 0.9)
+      const short = Math.min(Math.abs(w), Math.abs(h), Math.abs(d))
+      if (g === cube && (isWindow(pane) || isBulb(c) || (short <= 0.09 && area >= 0.28))) {
+        const start = this.count + (short === Math.abs(w) ? 0 : short === Math.abs(h) ? 12 : 24)
+        if (start > this.count) this.trim.push(this.count, start)
+        if (start + 12 < this.count + n) this.trim.push(start + 12, this.count + n)
+      } else if (small && !(this.posts && g === round)) {
+        this.trim.push(this.count, this.count + n)
+      }
+    }
+    if (g === round && Math.abs(w) <= .4) this.posts?.push(this.count)
     if (isBulb(c)) {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
@@ -213,24 +261,14 @@ class Batch {
     for (const p of [a, b, c, a, c, d])
       this.vertex(...p, t, p === a || p === b ? m : 1)
   }
+  // Bake falloff on a small range of masonry vertices. Reuse the dusk
+  // uniform and preserve any bulbs already authored in that range.
+  uplight(start, intensity) {
+    ;(this.uplights ??= []).push([start, this.count, intensity])
+  }
   mesh(lit = false) {
-    const g = new T.BufferGeometry()
-    for (let k of ['p', 'c'])
-      g.setAttribute(
-        k == 'p' ? 'position' : 'color',
-        new T.BufferAttribute(this[k].subarray(0, this.count * 3), 3),
-      )
-    if (lit) {
-      let a = new Float32Array(this.count)
-      for (const [i,n,glow] of this.lamps) a.fill(glow,i,i+n)
-      g.setAttribute(
-        'glazing',
-        new T.BufferAttribute(this.panes.subarray(0, this.count), 1),
-      )
-      g.setAttribute('lamp', new T.BufferAttribute(a, 1))
-    }
-    g.computeVertexNormals()
-    let m = new T.Mesh(g, lit ? architecture : mat)
+    const g = packBatch(this, lit)
+    const m = new T.Mesh(g, lit ? architecture : mat)
     m.receiveShadow = m.castShadow = true
     return m
   }
@@ -265,6 +303,11 @@ function schlingerSouth(h,len,plane,box) {
 }
 
 function structure(b, o, ground, glass, scene) {
+  if (o.mall) return mallHall(b, o)
+  if(o.truss){
+    hollistonGarage(b,o,ground)
+    return equipment(b,o)
+  }
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
   if (o.code === '006') {
@@ -322,9 +365,12 @@ function structure(b, o, ground, glass, scene) {
     base: y,
     bounds: [l, t, r, d],
   } = o
+  if (o.catalina) return catalinaBuilding(b,o,ground)
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
-  if (o.code === '051') return hameetman(b, o)
+  if (o.code === '051') return hameetman(b, o, glass)
+  if (o.utility) return centralPlant(b)
+  if (o.code === '022') return morrisroe(b, o)
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
@@ -332,21 +378,17 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
-  const terra = o.cat ? false : (profile?.pitched ?? rnd() < 0.38)
-  const wall = o.cat
-    ? '#dac5a3'
-    : profile?.wall ||
+  const terra = (o.code && o.flatRoof) ? false : (profile?.pitched ?? rnd() < 0.38)
+  const wall = profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
-  const roof = o.cat
-    ? '#d2cfc0'
-    : profile?.roof ||
+  const roof = o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
         : pick(['#aeabb0', '#b5ad98', '#7e7365']))
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
-  if (o.code === '052') browneNorth(b,o,ground)
+  if (o.code === '052') browneExterior(b)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
   if (o.code === '093') mooreCourt(b,ground,scene)
@@ -358,22 +400,16 @@ function structure(b, o, ground, glass, scene) {
   // bridge footprint out of the office roof and curtain walls.
   const outline = o.code === '096' ? [...p.slice(0,18),...p.slice(26)]
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
-  if (o.code === '076' || o.code === '077') {
-    const side = o.code === '076' ? 1 : -1
-    const edge = side === 1 ? -43.1 : -3.7
-    b.box(edge-side*2.15,y+h-.16,-79.7,4.3,.72,82.8,'#eee9dd')
-    for(let i=0;i<11;i++)
-      for(let j=-3;j<=3;j++)
-        b.box(edge,y+h-.16,-43.1-7.31*i+j*.32,.06,.64,.045,'#bfb9ad')
-  }
   // The tiled north slope meets the flat roof behind the glazing.
-  const roofEdge = o.code==='024' ? lindeRoof(p)
+  const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
+    : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
     : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
     : o.code === '052'
-    ? [...outline.slice(0,14),[194.26,-4.4],[185.99,-4.4],[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(29)]
+    ? [...outline.slice(0,16),[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(24)]
     : o.code === '016'
       ? [[105.88,-244.74],[105.88,-242.07],[108.7,-242.07],[108.7,-216.82],
          [160.04,-216.82],[160.04,-218.93],[156.53,-218.93],[156.53,-237.03],
@@ -381,7 +417,8 @@ function structure(b, o, ground, glass, scene) {
       : outline
   const rings = [outline, ...holes],
     points = [roofEdge, ...holes].flat()
-  for (let tri of T.ShapeUtils.triangulateShape(
+  if(o.shop) shopRoofs(b,o)
+  else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>
       i
         ? s.map((v) => v.map((a) => new T.Vector2(...a)))
@@ -390,7 +427,9 @@ function structure(b, o, ground, glass, scene) {
   )) {
     for (let i of tri) {
       let [x, z] = points[i]
-      b.vertex(x, y + h, z, roof)
+      // Braun's north roof falls about 70 cm toward the service lane.
+      const fall = o.code === '003' ? Math.max(0, 422.36 - z) * .0251 : 0
+      b.vertex(x, y + h - fall, z, roof)
     }
     if(o.groundPlan)for(const i of [...tri].reverse()){
       const [x,z]=points[i]
@@ -401,7 +440,7 @@ function structure(b, o, ground, glass, scene) {
     ring.forEach(([x, z], i) => {
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
-      if (o.code === '052' && ring === p && i >= 14 && i < 24) return
+      if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
       if (o.code === '016') return
       const [X, Z] = ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
@@ -446,7 +485,7 @@ function structure(b, o, ground, glass, scene) {
       }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
         return serviceWall(o, i, len, plane, box)
-      if (ring === p && southFront(b, o, x, z, X, Z)) return
+      if (ring === p && southFront(b, o, x, z, X, Z, ground)) return
       if (ring === outline && cornerFront(b,o,o.code==='027' && i>=2 ? i+6 : i,len,h,plane,box)) return
       if (labFront(b,o,len,plane,box,pos)) return
       if (o.code === '024' && i === 0) return lindeFront(b,o)
@@ -470,7 +509,7 @@ function structure(b, o, ground, glass, scene) {
         plane(3.55,-4,len-3.55,8.22,0,wall)
         return facadeBay(b,o,len,plane,box,pos,rnd,ground)
       }
-      // Stop at the back of the solid pier built by browneNorth.
+      // Stop at the back of the solid pier built by browneExterior.
       if (o.code === '052' && ring === p && i === 13) {
         plane(0, -skirt, z + 4.4, h + skirt, 0, wall, 0.52)
         return
@@ -483,37 +522,12 @@ function structure(b, o, ground, glass, scene) {
         return
       }
       if (o.code==='096' && i===17) return
-      if (o.cat) return catsFacade(b, o, len, plane, box, pos)
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
-      if (o.code === '076' || o.code === '077') {
-        // The short facets form solid folded bays. Place the glazing in
-        // the valleys between them, with a continuous fascia above.
-        const west = o.code === '076'
-        const facing = (west ? Math.min(x,X) > -47 : Math.max(x,X) < 1) && Math.abs(Z-z) > 1
-        const slab = '#eee9dd'
-        if (!facing) box(len/2,h-.12,len+.24,.62,.36,1.24,slab)
-        if (len < 1.35) return
-        box(len/2,h-.48,len+.01,.12,.06,.19,'#998569')
-        box(len/2,h*.49,len,.035,.01,.04,'#9b8871')
-        if (facing && Math.abs(X-x)<.4) return
-        const count = Math.max(1,Math.round(len/4.3))
-        for(let k=0;k<count;k++){
-          const u = facing ? (west ? x<X : x>X) ? .33 : len-.33 : (k+.5)*len/count
-          const w = facing ? .59 : .92
-          plane(u-w/2,-.5,w,h-.1,.025,'#312c29')
-          for(let row=0;row<3;row++){
-            plane(u-w/2+.045,row*fh+.12,w-.09,fh-.32,.04,'#384447')
-            box(u,row*fh+1.24,w,.07,.065,.05,'#292620')
-          }
-          for(const side of [-1,1])
-            box(u+side*w/2,h/2-.35,.085,h+.25,.13,.28,'#d7c6a9')
-        }
-        return
-      }
       if (len < 1.1) return
-      if (core) {
+      if (o.code === '052' && i >= 25) return
+      if (core && !o.shop) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
@@ -565,7 +579,7 @@ function structure(b, o, ground, glass, scene) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !['069','085','066B','082','094','034','096R'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   const buildingAt = buildingIndex(data.buildings)
@@ -622,7 +636,13 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
   surfaces(ctx, data)
   steps.pave(ctx)
+  // Paint the paths into the grass distance field, retaining the raw
+  // surfaces for the deterministic campus planting passes below.
+  const housing = data.buildings.filter(o=>o.catalina)
+  const boundary = ctx.getImageData(1280,1312,167,624)
+  courtyardPaths(housing,line)
   const planting = plantingDistance(ctx)
+  ctx.putImageData(boundary,1280,1312)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   // Building shadows come from the lighting pass. Footprint strokes
@@ -724,35 +744,26 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   trees.push([49.3,-273.7,0,6.1])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
+    // Retain the gap on Catalina Ave at 370. It used to depend on the
+    // directory pointing to the back of the building.
+    if(z===-181)continue
     const x = z < -295 ? -365 : z < -160 ? -364 : -363
     plant(x, z, 0, 9.8 + 1.6 * Math.cos(z))
   }
+  function courtTrees(tall,spread) {
+    for (const [x,z,h] of tall) {
+      trees.push([x,z,0,h,0,0,'redwood',spread])
+      const size=h*.207
+      const shade=ctx.createRadialGradient(x,z,.19,x,z,size)
+      shade.addColorStop(0,'#20191090')
+      shade.addColorStop(.19,'#251e1754')
+      shade.addColorStop(1,'#28201400')
+      disk(x,z,size,shade)
+    }
+  }
+  courtTrees(redwoods)
   for (const [x, z] of [
-    [-348, -322],
-    [-340, -322],
-    [-349, -293],
-    [-342, -300],
-    [-331, -289],
-    [-335, -296],
-    [-331, -270],
-    [-323, -270],
-    [-348, -255],
-    [-323, -219],
-    [-347, -229],
-    [-350, -216],
-    [-339, -191],
-    [-332, -195],
-    [-346, -186],
-    [-339, -144],
-    [-336, -115],
-    [-346, -136],
-    [-331, -149],
-    [-338, -135],
-    [-353, -196],
-    [-346, -165],
-    [-320, -143],
     [-363, -107],
-    [-346, -93],
     [-48, -290],
     [-33, -274],
     [-16, -278],
@@ -774,17 +785,9 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     [-112, -290, 9],
     [-77, -291, 9],
     [-28, -308, 9],
-    [-348.5, -275.5, 9],
-    [-349, -250, 9],
-    [-347, -224, 8],
-    [-328, -228.5, 8],
-    [-331, -211.5, 9],
-    [-335, -184, 10],
-    [-337, -135, 10],
-    [-336, -86, 8],
-    [-341, -90, 6],
   ])
     plant(x, z, 0, h)
+  courtTrees([southTrees[0]])
   for (let [x, z, palm] of data.trees)
     if (!(x > -118 && x < -58 && z > 199 && z < 222))
       plant(x, z, palm ? 1 : 0, 7 + rnd() * 8)
@@ -811,22 +814,15 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     if (!turf(x, z)) continue
     plant(x, z, rnd() < 0.075 ? 1 : rnd() < 0.04 ? 2 : 0, 7 + rnd() * 9)
   }
+  courtTrees(courtEdge)
+  plant(-362, -154, 0, 7 + Math.sin(-362) * 2)
+  courtTrees([southTrees[1]])
   for (const [x, z] of [
     [-309, -310],
     [-311, -273],
-    [-347, -291],
-    [-347, -317],
     [-366, -275],
     [-365, -302],
-    [-347, -250],
-    [-350, -230],
-    [-329, -219],
-    [-329, -192],
     [-365, -206],
-    [-341, -185],
-    [-362, -154],
-    [-336, -137],
-    [-331, -109],
     [-364, -91],
     [-366, -119],
     [-308, -174],
@@ -890,7 +886,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     plant(x, 570 + Math.sin(x) * 3, 0, 9 + Math.abs(Math.cos(x)) * 7)
 
   for (let z = -125; z < -32; z += 3.5)
-    for (let x of [-39, -6]) plant(x, z, 0, 2.8)
+    for (let x of [-39, -6]) plant(x, z, 0, .49)
   for (let x of [108, 119, 125, 143, 150, 154])
     plant(x, -211, 0, 2.6 + Math.abs(S(x)) * 2.4)
   for (let x = -209; x < -140; x += 3)
@@ -934,20 +930,31 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     trees.push([x,z,3,h])
   trees.push([-154,-229,0,13.5])
   trees.push([120.6,-28.8,3,11.2])
-  trees.push([150.4, 7.8, 3, 12.6])
+  trees.push(...browneTrees)
   disk(150.4, 7.8, 3.6, '#27342135')
   // Shade trees beside the two long walks, outside the clear lawn.
-  for (const side of [-1, 1])
-    for (let i = 0; i < 14; i++) {
-      const x = -23.4 + side * 19.1,
-        z = -41 - i * 5.94
-      trees.push([x, z, 3, 7.35 + .44 * Math.sin(i * 7.8 + side)])
+  for (const side of [-1, 1]) {
+    const row = [-124.16,-115.72,-109.11,-104.41,-99.43,-89.12,-78.72,-73.1,-66.02,-60.94,-53.38,-47.96,-43.22,-37.49]
+    for (const [i, z] of row.entries()) {
+      const x = (side > 0 ? -4.915 : -40.65) + .31 * Math.sin(i * 7.8 + side)
+      // The last olive sits on soil a metre above the walk. Its crown
+      // reaches about 8.8 m above datum beneath the Ramo overhang.
+      const h = side > 0 && z === -37.49 ? 6.77
+        : (side > 0 ? 8.514 : 7.75) + .583 * Math.sin(i * 7.8 + side)
+      trees.push([x, z, 3, h, 0, 0, true])
       disk(x, z, 2.6, '#27342135')
     }
-  for (const side of [-1,1])
-    for (const x of [-68,-80,-92]) trees.push([x,-166.3+side*9.2,0,11])
-  for (const [x, z] of [[208, 123], [226, 127], [181, 100], [249, 100]])
-    trees.push([x, z, 3, 7.7])
+  }
+  trees.push(...poolTrees)
+  for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
+  trees.push([208, 123, 3, 7.7], [226, 127, 3, 7.7], ...oliveRow)
+  for(const [x,z,,h] of oliveRow) {
+    const r=h*.468, ao=ctx.createRadialGradient(x,z,.26,x,z,r)
+    ao.addColorStop(0,'#3124179c')
+    ao.addColorStop(.43,'#301d1339')
+    ao.addColorStop(1,'#32241600')
+    disk(x,z,r,ao)
+  }
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
     trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
@@ -976,12 +983,84 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for(const [x,z,h] of [[-222,-55,10],[-225,-46,7],[-220,-33,10],[-223,-28,6],[-177,-57,6],[-177,-27,5]])
     if(!paved(x,z,.45))trees.push([x,z,3,h])
   trees.push(...hollistonTrees)
+  // Broad crowns from the LA B23 survey and the Facilities frontage photos.
+  // Fixed spreads keep the rest of the campus on the same random sequence.
+  for(const [x,z,h,w,lean] of [
+    [159.38,-26.23,7.77,1.22,.089],[163.46,-25.77,5.34,1.39,-.103],
+    [175.6,-25.75,5.72,1.225,-.09],[185.82,-23.38,7.58,1.196,.119],
+    [244.24,-235.34,19.98,.827,-.118],[243.28,-203.32,7.75,1.21,.059],
+    [244.16,-187.11,12.96,.967,-.084],[243.65,-177.62,10.66,1.172,-.021],
+    [244.24,-166.98,9.44,1.159,.12],[242.22,-155.55,17.81,.996,-.072],
+  ]){
+    if(!paved(x,z,.39) && !trees.some(([X,Z])=>Math.hypot(x-X,z-Z)<2.34)){
+      trees.push([x,z,0,h,lean,-.031,false,w])
+      const shadow=ctx.createRadialGradient(x,z,.11,x,z,h*.38)
+      shadow.addColorStop(0,'#3421189e')
+      shadow.addColorStop(.28,'#30251b42')
+      shadow.addColorStop(1,'#24190000')
+      disk(x,z,h*.38,shadow)
+    }
+  }
   trees.push([-115,-215,0,12],[-96,-222,0,8],[-72,-230,0,10],[-76,-218,1,16],[-109,-253,3,5])
   trees.push([-115,-324,0,10],[-114.6,-335.8,0,11],[-118,-327.4,3,5],
     [-101,-315.6,3,8],[-84.2,-315.5,0,10],[-96,-348,1,14])
   roadsideTrees(trees)
   trees.push(...campusTrees,...spaldingTrees,...labTrees,...ardenTrees)
+  trees.push(...gymTrees)
+  // Trees set in the terrace pavement, visible along the window wall
+  // in the 2024 guide and the northbound walk through Hameetman.
+  for(const tree of patioTrees){
+    const [x,z]=tree
+    trees.push(tree)
+    disk(x,z,1.22,'#45362765')
+  }
+  oliveMulch(ctx)
+  carriageShade(ctx)
+  porchShade(ctx)
+  for (const [x,z,type,h,spread] of [...pondGrove,...eastGrove]) {
+    trees.push([x,z,type,h,0,0,type===3,spread])
+    const ao = ctx.createRadialGradient(x,z,.27,x,z,h*.43)
+    ao.addColorStop(0,'#2b2119ab')
+    ao.addColorStop(.36,'#312c2140')
+    ao.addColorStop(1,'#312c2100')
+    disk(x,z,h*.43,ao)
+  }
+  // Reuse the furniture layout for contact shade in the paving texture.
+  // The directional shadow pass still follows the sun.
+  function patioShade(x, z, radius, center, edge) {
+    const ao = ctx.createRadialGradient(x, z, radius * .15, x, z, radius)
+    ao.addColorStop(0, center)
+    ao.addColorStop(.57, edge)
+    ao.addColorStop(1, '#38271900')
+    disk(x, z, radius, ao)
+  }
+  terrace({
+    table: (x, z) => patioShade(x, z, 1.58, '#38271978', '#38271941'),
+    chair: (x, z) => patioShade(x, z, .44, '#3525197a', '#35251938'),
+    shade: (x, z) => patioShade(x, z, 2.35, '#31241f39', '#31241f31'),
+  })
+  courtTrees(groveInfill,.85)
+  // Smaller crowns beneath B23's taller conifers. A fixed width keeps
+  // their transforms independent of the older campus tree sequence.
+  for(const [x,z,h] of [[-336.82,-320.05,9.15],[-334.46,-186.48,8.78],
+       [-344.06,-213.66,8.4],[-333.94,-290.41,9.02]])
+     trees.push([x,z,3,h,0,0,true,1.116])
+  trees.push([-331.39,-144.13,0,7.72,-.208,-.003,false,.789])
+  // USGS returns and the 2024 aerial show broad crowns on Wilson.
+  // Keep trunks in the mapped beds, out of the curb walk and gym door.
+  for (const [x, z, h, spread] of [
+    [-235.38, 340.12, 13.78, 1.014],
+    [-235.67, 348.12, 10.61, 0.98],
+    [-235.13, 403.54, 7.83, 1.018],
+    [-235.88, 420.53, 12.93, 1.076],
+    [-235.68, 430.08, 14.38, 0.998],
+  ]) {
+    if (!paved(x, z, 0.48) && !trees.some(([u, v]) => Math.hypot(x - u, z - v) < 3.2))
+      trees.push([x, z, 0, h, -0.039, 0.024, false, spread])
+  }
   gardenBeds(scene, data, ground, ctx, paved)
+  courtyardPaths(housing,line)
+  courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
@@ -997,24 +1076,48 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   for (let k = 0; k <= 6; k++) {
     const fan = k===6
     let b = new Batch()
-    const canopy = tree(b, fan ? 1 : k, rnd, fan)
-    let mesh = b.mesh(),
-      groups = {}
-    for (let [x, z, type, h] of trees)
-      if ((type===1 && palmCourt(x,z) ? 6 : type) === k)
-        (groups[Math.floor(x / 160) + ',' + Math.floor(z / 160)] ??= []).push([
-          x,
-          z,
-          h,
-        ])
-    for (let list of Object.values(groups)) {
-      let inst = new T.InstancedMesh(mesh.geometry, trunk, list.length)
-      list.forEach(([x, z, h], i) => {
-        obj.position.set(x, ground(x, z) - 0.12, z)
-        const radius = h * (fan ? 1.04 : k === 1 ? 0.89 : 0.88 + rnd() * 0.45)
+    const foliage = tree(b, fan ? 1 : k, rnd, fan)
+    const standard = b.mesh().geometry
+    const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
+    const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
+    for (const { list, forked } of treeBatches(trees, matches)) {
+      if (!variants.has(forked)) {
+        // The extra leaf atlas should not reshuffle the rest of the campus.
+        const keep = seed, batch = new Batch()
+        const canopy = tree(batch, k, rnd, false, forked)
+        variants.set(forked, { geometry: batch.mesh().geometry, canopy })
+        seed = keep
+      }
+      const { geometry, canopy } = variants.get(forked)
+      const inst = new T.InstancedMesh(geometry, trunk, list.length)
+      list.forEach(([x, z, h, lean = 0, pitch = 0, spread], i) => {
+        // Extra courtyard specimens shouldn't reshuffle every later species.
+        const court = k === 3 && x > 130 && x < 193 && z > -15 && z < 20 &&
+          browneTrees.some(([u,v])=>x===u && z===v)
+        const terrace = k === 3 && x > 135 && x < 148 && z > 24 && z < 51 &&
+          patioTrees.some(([u,v])=>x===u && z===v)
+        const keep=seed
+        if (spread) seed = Math.floor(Math.abs(x * 313323 + z * 65317)) + 1
+        const base = forked ? oliveTreeLevel(x,z) ?? mallTreeHeight(x,z,ground) : ground(x,z)
+        obj.position.set(x, base - 0.12, z)
+        const radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
+          terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
+        const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
-        obj.rotation.set(0, rnd() * tau, 0)
+        // Break up repeated crown silhouettes along the Gene Pool and
+        // Olive Walk. Keep the original survey height and seeded rotation.
+        if (forked === 'olive' || (k === 0 && Math.abs(x + 80) < 48 && Math.abs(z + 166) < 30)) {
+          const aspect = 1 + .135 * Math.sin(x * 2.87 + z * .49)
+          obj.scale.x *= aspect
+          obj.scale.z /= aspect
+        }
+        obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
+        if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
+        else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
+        else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
+        else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
+        else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
           0.82 + rnd() * 0.35,
@@ -1022,6 +1125,9 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           0.86 + rnd() * 0.26,
         )
         inst.setColorAt(i, species.multiplyScalar(0.73 + rnd() * 0.51))
+        if (forked) inst.setColorAt(i,species.lerp(col.setRGB(1.24,1.18,1.12),.46))
+        if (forked && spread) inst.setColorAt(i, species.multiplyScalar(1.19))
+        if (court || terrace || spread) seed=keep
       })
       inst.castShadow = inst.receiveShadow = true
       scene.add(clipped(inst, 515, 314))
@@ -1050,18 +1156,41 @@ export function build(scene, data, terrain, points, wet) {
   const g = groundMesh(survey),
     grid = terrainGrid(g),
     steps = stepIndex()
+  const contacts = createContacts(), benches = []
+  steps.contacts = contacts
+  steps.shrubs = []
+  steps.blooms = []
+  steps.chairs = []
+  steps.bench = (x,z,y,w,d,yaw) => {
+    const seat = {x,z,y,w,d,yaw}
+    benches.push(seat)
+    contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
+  }
   const ground = grid.elevation
   const fixtures = []
   const chunks = {},
+    housing = new Map(),
     glass = new Batch(null, fixtures)
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
-    const b = (chunks[Math.floor(x / 90) + ',' + Math.floor(z / 90)] ??=
-      new Batch(steps, fixtures))
+    // Separate occupied rooms from the scenery visible through their glass.
+    const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
+      Math.floor(x / 90) + ',' + Math.floor(z / 90)
+    const b = (chunks[key] ??= new Batch(steps, fixtures))
+    if (o.catalina) housing.set(o,b)
     structure(b, o, ground, glass, scene)
     if (o.code === '018') equipment(b, o)
   }
-  for (let b of Object.values(chunks)) scene.add(district(b.mesh(true), architecture))
+  const galleries = accessPlan(housing.keys(),ground)
+  drawAccess(galleries,o=>housing.get(o))
+  courtNumbers(scene,housing.keys(),ground)
+  for(const [o,b] of housing)if (!o.catalina.bays) clubPatio(b,o,ground)
+  for (const b of Object.values(chunks)) {
+    const block = district(b.mesh(true), architecture)
+    if (b === chunks.tower) block.name = 'Caltech Hall exterior'
+    if (b === chunks.browne) block.name = 'Browne exterior'
+    scene.add(block)
+  }
   if (glass.count) {
     const panels = glass.mesh(true)
     panels.material = architecture.clone()
@@ -1076,6 +1205,9 @@ export function build(scene, data, terrain, points, wet) {
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
+  decor.posts = []
+  browneGarden(decor,ground)
+  wilsonDrive(decor)
   hollistonCourt(decor,ground)
   industrialCourt(decor,ground)
   keckCourt(decor,ground)
@@ -1088,38 +1220,46 @@ export function build(scene, data, terrain, points, wet) {
   oliveEntries(decor,ground)
   wells(decor,ground)
   heartCourt(decor,ground)
-  fountain(scene,decor)
-  const courtyard = courtFountain(scene,decor,ground)
+  instituteSigns(scene)
+  promenade(scene,decor,ground)
+  const courtyard = courtFountain(scene,decor,ground,nightLight)
   for(const z of [154,164]) bikes(decor,ground,148,z)
   watson(scene,decor,ground)
   spaldingTerrace(decor,ground)
   borders(decor, ground, data)
+  shrubbery(scene,plantCourts(decor,ground),'pink')
+  walkPlanting(decor,ground)
+  flemingCannon(decor, ground, scene, () => new Batch())
+  oliveFurniture(decor, ground)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
-  pools(scene, decor, ground, data, courtyard)
+  pools(scene, decor, ground, data, courtyard, nightLight)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
   roadFronts(decor,ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
-      if (z === 97 && x >= 185 && x <= 230) continue
-      // Keep the east Olive Walk junction clear beside the raised planter.
-      const corner = x === 266 && z === 89
-      if (!corner) {
-        const y = ground(x, z)
-        decor.box(x, y + 0.48, z, 2, 0.16, 0.6, '#995335')
-        for (const i of [-0.75, 0.75])
-          decor.box(x + i, y + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
-      }
-      const poleX = corner ? 268.3 : x + 3
-      const base = ground(corner ? poleX : x, z)
+      // The two surveyed rows have raised planters and separate lanterns.
+      if (x >= 166 && x <= 266) continue
+      const base = ground(x, z)
+      decor.bench(x,z,base+.56,2,.6,z===89 ? 0 : Math.PI)
+      decor.box(x, base + 0.48, z, 2, 0.16, 0.6, '#995335')
+      for (const i of [-0.75, 0.75])
+        decor.box(x + i, base + 0.25, z, 0.12, 0.5, 0.5, '#48464a')
+      if (x === 146 && z === 89) continue
+      const poleX = x + 3
+      contacts.circle(poleX,z,.07,base-.1,base+3.3)
       decor.cyl(poleX, base + 1.6, z, 0.07, 3.2, '#394447')
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
-  tileMesh(scene, decor.mesh(true), 135)
-  return walkingSurface(survey, ground, steps)
+  shrubbery(scene, steps.shrubs)
+  steps.shrubs.length = 0
+  shrubbery(scene, steps.blooms, true)
+  steps.blooms.length = 0
+  tileMesh(scene, decor.mesh(true), 86, decor.posts, postLOD)
+  return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
 export function mountains(scene, { far }) {
   // Keep the 200 m samples even in the foothills. Relief detail between
@@ -1175,5 +1315,9 @@ export function mountains(scene, { far }) {
         .replace('#include <fog_fragment>', '')
     s.uniforms.night = nightLight
   }
-  scene.add(new T.Mesh(g, mat))
+  // The horizon wraps the entire campus. Reject sectors behind the
+  // camera and below the view without resampling the mountain profile.
+  const horizon = new T.Mesh(g, mat)
+  horizon.userData.horizon = true
+  tileMesh(scene, horizon, 12000)
 }

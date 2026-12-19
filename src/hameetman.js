@@ -1,20 +1,20 @@
 import { facade } from './campus'
-const snow = '#f7f6f1',
+const snow = '#f8f7f2',
   graphite = '#363632',
-  joint = '#c4c2b9',
+  joint = '#dedbd2',
   glass = '#384a53'
 const { PI } = Math
 // Hameetman wraps the café terrace on its west and south sides. The upper
 // floor carries over an open passage to the lawn along Olive Walk.
-export function hameetman(b, o) {
+export function hameetman(b, o, clear) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
-  const wall = (x, z, a, w) => {
+  const wall = (x, z, a, w, rows = 5) => {
     const f = facade(b, x, y, z, a)
-    for (let j = 0; j < 5; j++) {
-      f.box(0, 4.12 + j * 1.23, 0.03, w, 0.026, 0.045, joint)
-      for (let k = 3.28 + (j % 2) * 1.64; k < w; k += 3.28)
-        f.box(k - w / 2, 4.735 + j * 1.23, 0.03, 0.024, 1.23, 0.045, joint)
+    for (let j = 0; j < rows; j++) {
+      f.box(0, 4.12 + j * 1.23, 0.008, w, 0.012, 0.013, joint)
+      for (let k = 3.28; k < w; k += 3.28)
+        f.box(k - w / 2, 4.735 + j * 1.23, 0.008, 0.012, 1.23, 0.013, joint)
     }
     f.box(0, 4.04, 0, w, 0.105, 0.18, graphite)
     return f
@@ -36,25 +36,36 @@ export function hameetman(b, o) {
     }
     box(u, v + h / 2, r + 0.022, w + 0.11, 0.086, 0.45, graphite)
   }
-  function storefront(f, w) {
-    window(f, 0, 1.97, w, 4.16, Math.round(w / 1.44), 0.04)
-    f.box(0, 3.21, 0.206, w, 0.058, 0.085, graphite)
-    f.box(0, 0.18, 0.202, w, 0.24, 0.069, '#777670')
+  function pane({ pt }, left, right, bottom = 0.13, top = 4.04, r = 0.014) {
+    clear?.quad(
+      pt(left, bottom, r),
+      pt(right, bottom, r),
+      pt(right, top, r),
+      pt(left, top, r),
+      '#92babc',
+    )
+  }
+  function storefront(f, left, right, mullions) {
+    pane(f, left, right)
+    for (const x of mullions) f.box(x, 2.03, 0.021, 0.048, 4.02, 0.119, graphite)
+    f.box((left + right) / 2, 3.221, 0.023, right - left, 0.06, 0.123, graphite)
+    f.box((left + right) / 2, 0.113, 0.012, right - left, 0.224, 0.111, '#777670')
   }
   // Opaque upper cladding on the L, recessed storefront below.
-  for (const [x, z, w, d] of [
-    [124.63, 39.275, 17.87, 27.45],
-    [132.4, 60.44, 33.4, 14.88],
+  // Two distinct roof planes in the LA survey, including the PV racks.
+  for (const [x, z, w, d, top] of [
+    [124.63, 39.275, 17.87, 27.45, 9.04],
+    [132.4, 60.44, 33.4, 14.88, 10.69],
   ]) {
-    box(x, 7.17, z, w, 6.24, d, snow)
-    box(x, 10.31, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
+    box(x, (top + 4.05) / 2, z, w, top - 4.05, d, snow)
+    box(x, top + 0.03, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
     const cols = Math.floor((w - 2) / 1.2),
       rows = Math.floor((d - 2) / 2)
     for (let i = 0; i < cols; i++)
       for (let j = 0; j < rows; j++) {
         box(
           x + 1.2 * (i - (cols - 1) / 2),
-          10.51,
+          top + 0.23,
           z + 2 * (j - (rows - 1) / 2),
           1.147,
           0.11,
@@ -66,89 +77,251 @@ export function hameetman(b, o) {
         )
       }
   }
-  box(124.59, 1.55, 46.71, 17.78, 5, 42.28, '#575552')
-  box(146.91, 1.55, 60.43, 4.38, 5, 14.86, '#686765')
+  // Retain the opaque west spine and the shop stockroom. The public café
+  // and lobby use the same geometry through the glass as they do indoors.
+  box(117, 1.55, 46.71, 2.62, 5, 42.28, '#d9d5cb')
+  box(124.59, -0.451, 46.71, 17.78, 0.96, 42.28, '#7d7166')
+  box(123.26, 1.55, 61.52, 9.95, 5, 12.71, '#484442')
+  box(121.12, 1.55, 39.3, 5.7, 5, 10.9, '#4c4943')
   for (const [x, z, w, d] of [
     [117.81, 27.13, 8.25, 3.16],
     [114.8, 49.36, 1.99, 8.86],
   ]) {
-    box(x, 4.6, z, w, 11.2, d, '#eeece7')
-    box(x, 10.23, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
+    box(x, 4, z, w, 10, d, '#eeece7')
+    box(x, 9, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
   }
-  const east = wall(133.57, 39.275, PI / 2, 27.45)
-  storefront(east, 27.46)
-  for (let u of [-9, 0, 9]) window(east, u, 7.05, 4.86, 3.29, 4)
-  const north = wall(127.77, 25.55, PI, 11.63)
-  storefront(north, 11.65)
-  window(north, -1.65, 7.05, 4.35, 3.29, 4)
-  north.box(-2.43, 1.88, 0.78, 3.32, 3.91, 1.46, '#d5131c')
-  north.box(-2.43, 1.76, 1.53, 2.23, 3.6, 0.15, '#6e0e14')
-  for (const u of [-3, -1.86]) {
-    north.box(u, 1.76, 1.64, 1.06, 3.46, 0.08, '#330f16')
-    north.box(u, 1.87, 1.7, 0.93, 3.01, 0.06, glass)
-    north.box(
-      u < -2.43 ? u + 0.43 : u - 0.43,
-      1.32,
-      1.78,
-      0.043,
-      0.7,
-      0.08,
-      '#e6dfd3',
+  const east = wall(133.57, 39.275, PI / 2, 27.45, 4)
+  const eastBars = Array.from({ length: 18 }, (_, i) => 13.725 - 1.437 * i)
+  storefront(east, -11.037, 13.725, eastBars)
+  storefront(east, -13.725, -13.093, [-13.725])
+  // Brushed double doors at the bookstore end, separate from the red portal.
+  const silver = facade(b, 133.57, y, 51.34, PI / 2)
+  pane(silver, -1.028, 1.028, 0.09, 4.04, 0.009)
+  for (const s of [-1, 1]) {
+    const u = s * 0.514
+    for (const i of [-1, 1]) silver.box(u + i * 0.484, 1.312, 0.035, 0.056, 2.62, 0.123, '#b8b9b3')
+    for (const v of [0.12, 1.066, 2.594]) silver.box(u, v, 0.038, 1.028, 0.079, 0.126, '#c2c1bb')
+    for (const v of [0.92, 1.403]) silver.box(s * 0.149, v, 0.143, 0.032, 0.032, 0.101, '#aeafa9')
+    silver.box(s * 0.149, 1.16, 0.201, 0.035, 0.534, 0.034, '#d6d6cd')
+    silver.box(u, 1.455, 0.02, 0.131, 0.131, 0.018, '#d8b453')
+    silver.box(s * 1.028, 2.019, 0.04, 0.067, 4.04, 0.146, '#a6a8a5')
+  }
+  silver.box(0, 3.221, 0.021, 2.06, 0.06, 0.123, graphite)
+  for (let u of [-9, 0, 9]) window(east, u, 6.48, 4.42, 2.68, 4)
+  const north = wall(127.77, 25.55, PI, 11.63, 4)
+  storefront(north, -5.815, -3.98, [-5.785, -3.98])
+  storefront(north, -0.88, 5.815, [-0.88, 0.63, 2.18, 3.73, 5.28])
+  pane(north, -3.98, -0.88, 3.12)
+  north.box(-2.43, 3.221, 0.021, 3.11, 0.06, 0.123, graphite)
+  window(north, -1.65, 6.48, 3.71, 2.68, 3)
+  // The red surround projects well past the recessed pair of glass leaves.
+  const red = '#ef1823',
+    frame = '#261d21'
+  box(130.2, 3.09, 24.61, 3.1, 0.31, 1.88, red)
+  const doors = facade(b, 130.2, y, 25.18, PI)
+  pane(doors, -1.1, 1.1, 0.091, 2.96, 0.025)
+  doors.box(0, 2.781, 0.038, 2.25, 0.105, 0.098, frame)
+  box(130.2, 0.01, 24.42, 2.16, 0.06, 1.46, '#706c64')
+  b.contacts?.box(130.2, 25.18, 2.22, 0.14, 0, y - 0.2, y + 3)
+  for (const s of [-1, 1]) {
+    const x = 130.2 + s * 0.54,
+      jamb = 130.2 + s * 1.32
+    box(jamb, 1.41, 24.61, 0.46, 3.07, 1.88, red)
+    b.contacts?.box(jamb, 24.61, 0.46, 1.88, 0, y - 0.2, y + 3.25)
+    for (const j of [-1, 1]) box(x + j * 0.505, 1.39, 25.15, 0.072, 2.79, 0.113, frame)
+    box(x, 0.132, 25.15, 1.079, 0.245, 0.116, frame)
+    box(x, 1.054, 25.192, 1.06, 0.068, 0.072, frame)
+    box(130.2 + s * 0.127, 1.16, 25.011, 0.033, 0.491, 0.033, '#d0d0cb')
+    for (const v of [0.95, 1.37]) box(130.2 + s * 0.127, v, 25.07, 0.034, 0.031, 0.121, '#acb0ad')
+  }
+  // White split R/D emblem on the east jamb, visible along the courtyard.
+  const rd = facade(b, 131.75, y, 24.61, PI / 2)
+  for (const [u, v, w, h] of [
+    [0, 30, 40, 9],
+    [0, 31, 8, 41],
+    [33, 35, 7, 16],
+    [6, 46, 34, 8],
+    [49, 0, 2, 100],
+    [59, 30, 41, 9],
+    [92, 38, 8, 27],
+    [59, 62, 41, 9],
+    [59, 45, 7, 22],
+  ])
+    rd.box(
+      (u + w / 2 - 50) * 0.0071,
+      2.12 + (0.5 - (v + h / 2) / 100) * 0.56,
+      0.006,
+      w * 0.0071,
+      h * 0.0056,
+      0.01,
+      '#fffef7',
     )
-  }
+  b.quad(
+    rd.pt(-0.298, 2.11, 0.012),
+    rd.pt(-0.078, 2.004, 0.012),
+    rd.pt(-0.078, 2.054, 0.012),
+    rd.pt(-0.205, 2.11, 0.012),
+    '#fffef7',
+  )
   // Stair to the upper terrace and railing.
   for (let i = 0; i < 22; i++) {
     const h = (i + 1) * 0.192
-    b.tread(
-      126.37 - i * 0.254,
-      y + h * 0.5 - 0.19,
-      24.51,
-      0.258,
-      h + 0.38,
-      2.06,
-      '#c9c5b8',
-    )
-    if (!(i % 3))
-      box(126.37 - i * 0.254, h + 0.46, 23.43, 0.043, 0.99, 0.05, graphite)
+    b.tread(126.37 - i * 0.254, y + h * 0.5 - 0.19, 24.51, 0.258, h + 0.38, 2.06, '#c9c5b8')
+    if (!(i % 3)) box(126.37 - i * 0.254, h + 0.46, 23.43, 0.043, 0.99, 0.05, graphite)
   }
   box(123.68, 3.13, 23.43, 6.92, 0.065, 0.061, graphite, 0, -0.647)
+  b.steps?.solids?.box(123.68, 23.43, 5.58, 0.06, 0, y - 0.2, y + 5.24)
   // Level return to the north-facing upper door.
-  b.tread(119.4, y+4.124, 23.78, 3.02, 0.2, 3.55, '#d6d1c6')
+  b.tread(119.4, y + 4.124, 23.78, 3.02, 0.2, 3.55, '#d6d1c6')
   box(119.62, 8.35, 23.3, 4.94, 0.33, 3.54, snow)
   box(117.97, 6.19, 22.32, 0.18, 4.04, 0.18, graphite)
-  box(119.4,5.56,25.47,1.72,2.68,.16,graphite)
+  box(119.4, 5.56, 25.47, 1.72, 2.68, 0.16, graphite)
   // Set the leaf slightly inward toward the south.
-  const door=facade(b,119.4,y,25.22,PI+.21)
-  door.box(0,5.49,0,1.5,2.53,.09,'#665548')
-  door.box(0,5.95,.06,1.18,1.13,.045,glass)
-  door.box(.58,5.28,.1,.055,.42,.09,'#d7d2bd')
-  for(const s of [-1,1]) box(119.4+s*.83,5.56,25.22,.16,2.68,.58,graphite)
-  box(119.4,6.9,25.22,1.82,.16,.58,graphite)
-  box(117.96,4.78,23.78,.14,1.14,3.52,snow)
+  const door = facade(b, 119.4, y, 25.22, PI + 0.21)
+  door.box(0, 5.49, 0, 1.5, 2.53, 0.09, '#665548')
+  door.box(0, 5.95, 0.06, 1.18, 1.13, 0.045, glass)
+  door.box(0.58, 5.28, 0.1, 0.055, 0.42, 0.09, '#d7d2bd')
+  for (const s of [-1, 1]) box(119.4 + s * 0.83, 5.56, 25.22, 0.16, 2.68, 0.58, graphite)
+  box(119.4, 6.9, 25.22, 1.82, 0.16, 0.58, graphite)
+  box(117.96, 4.78, 23.78, 0.14, 1.14, 3.52, snow)
   box(119.55, 4.79, 22.08, 3.34, 1.16, 0.13, snow)
   box(121.15, 4.79, 22.73, 0.12, 1.16, 1.42, snow)
+  b.steps?.solids?.box(117.96, 23.78, 0.14, 3.52, 0, y + 4, y + 5.36)
+  b.steps?.solids?.box(119.55, 22.08, 3.34, 0.13, 0, y + 4, y + 5.36)
+  b.steps?.solids?.box(121.15, 22.73, 0.12, 1.42, 0, y + 4, y + 5.36)
   box(116.19, 4.11, 23.72, 3.89, 0.14, 0.35, '#ccc7b9')
   const south = wall(132.4, 67.88, 0, 33.4)
   for (let k = -3; k <= 3; k++) {
     if (k === 1) window(south, 3.77, 7.58, 1.86, 4.24, 2)
-    else
-      window(
-        south,
-        3.73 * k,
-        7.53 + (k % 2 ? 0.73 : -0.59),
-        0.58,
-        1.66,
-        1,
-        0.06,
-      )
+    else window(south, 3.73 * k, 7.53 + (k % 2 ? 0.73 : -0.59), 0.58, 1.66, 1, 0.06)
   }
-  storefront(facade(b, 124.61, y, 67.88, 0), 17.81)
+  window(facade(b, 121.96, y, 67.88, 0), 0, 1.97, 12.53, 4.16, 8, 0.04)
+  storefront(facade(b, 130.89, y, 67.88, 0), -2.665, 2.665, [-2.66, -1.33, 0, 1.33, 2.66])
+  storefront(
+    facade(b, 133.57, y, 60.44, PI / 2),
+    -7.44,
+    7.44,
+    Array.from({ length: 11 }, (_, i) => 7.44 - 1.488 * i),
+  )
   const patio = wall(141.34, 53, PI, 15.5)
   window(patio, -3.26, 7.23, 1.81, 3.93, 2)
   const end = wall(149.1, 60.45, PI / 2, 14.91)
   for (let u of [-4, 0, 4]) window(end, u, 7.26, 0.94, 2.47, 1)
-  const back = wall(115.69, 46.72, -PI / 2, 42.31)
-  for (let u of [-13, -7, 9, 15]) window(back, u, 7.32, 2.67, 2.91, 2)
-  for (let j = 0; j < 15; j++)
-    box(139.12, 4, 53.51 + j * 0.983, 11.29, 0.112, 0.953, '#bc8e60')
+  const back = wall(115.69, 46.72, -PI / 2, 42.31, 4)
+  for (let u of [-13, -7, 9, 15]) window(back, u, 6.48, 2.67, 2.68, 2)
+  passage(b, box, y)
+}
+
+// The 2024 tour and walk from Olive Walk show a continuous timber soffit,
+// a recessed return stair to the right and shop windows to the left.
+function passage(b, box, y) {
+  box(146.91, 1.55, 54.98, 4.38, 5, 3.96, '#dbd6cd')
+  box(146.91, 1.55, 66.74, 4.38, 5, 2.28, '#dbd6cd')
+  box(148.694, 1.55, 59.49, 0.806, 5, 5.1, '#bcb2a6')
+  box(144.957, 1.55, 59.49, 0.474, 5, 5.1, '#dfd9ce')
+  for (const v of [0.13, 1.301, 2.476, 3.656]) box(144.716, v, 57.52, 0.017, 0.012, 9.04, joint)
+  for (let j = 0; j < 18; j++) {
+    const h = 0.175 * (j + 1),
+      z = 61.911 - j * 0.267
+    box(146.74, h / 2, z, 3.12, h, 0.268, '#aba195')
+    box(146.74, h, z + 0.101, 3.12, 0.024, 0.058, '#625c55')
+    if (j % 3 === 0) box(146.767, h + 0.51, z, 0.042, 1.02, 0.047, graphite)
+  }
+  for (const x of [145.25, 146.767, 148.23]) {
+    for (const h of [0.54, 0.999])
+      box(x, 1.663 + h, 59.641, 0.044, 0.047, 5.61, graphite, 0, 0, 0.58)
+    box(x, 1.164, 61.99, 0.043, 0.058, 0.264, graphite)
+  }
+  // Bronze dedication plaque on the passage wall and bin outside the stair.
+  box(144.69, 1.658, 66.77, 0.069, 0.926, 1.56, '#c4ab86')
+  box(144.652, 1.658, 66.77, 0.024, 0.865, 1.486, '#655344')
+  for (let i = 0; i < 17; i++)
+    box(144.636, 1.97 - i * 0.04, 66.77, 0.009, 0.011, i % 4 ? 1.33 : 1.09, '#bca982')
+  box(149.009, 0.46, 62.611, 0.612, 0.92, 0.573, '#464039')
+  box(149.009, 0.944, 62.611, 0.662, 0.114, 0.623, '#312e29')
+  box(148.688, 0.815, 62.611, 0.032, 0.154, 0.398, '#1d1b1a')
+  b.contacts?.box(149.009, 62.611, 0.67, 0.625, 0, y - 0.19, y + 1.04)
+  // Low foliage in the narrow bed along the eastern wall.
+  box(144.404, 0.032, 57.47, 0.574, 0.101, 8.905, '#7f6e58')
+  b.contacts?.box(144.44, 57.47, 0.531, 8.9, 0, y - 0.15, y + 0.56)
+  for (let i = 0; i < 31; i++) {
+    const x = 144.373 + 0.094 * Math.sin(i * 7),
+      z = 53.14 + i * 0.286
+    for (let j = 0; j < 7; j++) {
+      const a = i + j * 0.897,
+        h = 0.39 + 0.13 * Math.sin(i * 3 + j * 0.82)
+      b.quad(
+        [x, y + 0.06, z],
+        [x + 0.256 * Math.sin(a), y + h, z + 0.283 * Math.cos(a)],
+        [x + 0.107 * Math.sin(a + 0.51), y + h * 0.71, z + 0.137 * Math.cos(a + 0.51)],
+        [x + 0.048 * Math.sin(a + 1), y + 0.087, z + 0.061 * Math.cos(a + 1)],
+        ['#446238', '#4d763b', '#667f45', '#819454'][(i + j) % 4],
+      )
+    }
+  }
+  // Shallow shop display along the passage. Keep the through-view into
+  // the patio clear from the north lobby instead of blocking the corner.
+  box(130.893, 3.958, 60.479, 5.357, 0.112, 14.828, '#3d3633')
+  box(128.271, 1.967, 61.479, 0.101, 4.038, 12.841, '#8e877e')
+  for (let j = 0; j < 5; j++) {
+    const z = 56.21 + 2.303 * j
+    box(129.323, 3.568, z, 1.14, 0.051, 0.111, '#fff8cf')
+    box(131.684, 3.568, z, 1.14, 0.051, 0.111, '#fff8cf')
+    for (const x of [128.837, 131.43]) {
+      const rows = x < 129 ? 4 : 2
+      box(x, 0.171, z, 0.826, 0.326, 1.755, '#5d5146')
+      for (let k = 0; k < rows; k++) {
+        const v = 0.367 + k * 0.46
+        box(x, v, z, 0.836, 0.078, 1.769, '#b48f69')
+        for (let i = 0; i < 6; i++)
+          box(
+            x + 0.084,
+            v + 0.18,
+            z - 0.711 + i * 0.284,
+            0.41,
+            0.304,
+            0.253,
+            ['#bda58d', '#364451', '#c07035', '#514845', '#e1d6c2'][(i + j + 2 * k) % 5],
+          )
+      }
+    }
+  }
+  box(139.127, 4.002, 60.44, 11.289, 0.103, 14.88, '#593e32')
+  box(146.916, 3.971, 63.82, 4.469, 0.13, 3.57, '#e1ddd1')
+  // More sky reaches the open ends than the middle of the passage.
+  // Bake that falloff into the timber instead of adding another light.
+  const boards = ['#bd8156', '#bf8559', '#cb8b5d', '#bb8058', '#c8895e', '#c47f50', '#c18a60']
+  const shade = ['#966044', '#9e6849', '#a56e4c', '#a16a4c', '#ac7754', '#9b6546', '#aa7249']
+  for (let i = 0; i < 104; i++) {
+    const x = 133.57 + (i + 0.5) * 0.1073
+    const split = 57.19 + ((i * 91) % 67) * 0.091
+    const start = 54.28 + (split - 57.19) * 0.324
+    const end = 66.65 - ((i * 23) % 11) * 0.17
+    // Only the underside is visible. The backing closes the narrow joints.
+    const plank = (a, c, tint) => b.quad(
+      [x - 0.052, y + 3.9325, a],
+      [x + 0.052, y + 3.9325, a],
+      [x + 0.052, y + 3.9325, c],
+      [x - 0.052, y + 3.9325, c],
+      tint,
+    )
+    plank(53, start, boards[i % 7])
+    plank(start, end, shade[(i + 3) % 7])
+    plank(end, 67.88, boards[(i + 5) % 7])
+  }
+  for (const [i, x] of [135.33, 138.45, 141.55, 143.44].entries()) {
+    for (let j = 0; j < 4; j++) {
+      const z = 54.29 + 3.535 * j + (i % 2) * 1.42
+      box(x, 3.915, z, 1.172, 0.043, 0.25, '#9d8066')
+      box(x, 3.893, z, 1.115, 0.023, 0.197, '#f9f3da')
+    }
+  }
+  for (const x of [134.08, 143.94]) {
+    box(x, 4.747, 67.974, 0.295, 0.108, 0.233, '#4e4d48')
+    box(x, 4.676, 68.035, 0.285, 0.045, 0.153, '#fff3d4')
+  }
+  box(146.14, 1.72, 67.917, 0.729, 1.009, 0.078, '#c4b79c')
+  box(146.14, 1.72, 67.961, 0.611, 0.872, 0.018, '#84654d')
+  for (let i = 0; i < 14; i++)
+    box(146.14, 2.032 - i * 0.051, 67.974, i % 4 ? 0.423 : 0.292, 0.012, 0.008, '#d6bf98')
 }

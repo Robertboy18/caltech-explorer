@@ -1,4 +1,5 @@
 import { grain, joints } from './grain'
+import { receiveBikeShadow } from './bikeShadow'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -69,6 +70,8 @@ const surface = new Set([
   '#384447', // Beckman Labs and Baxter
   '#282d30', // Beckman Auditorium
   '#27343b', // Holliston windows and entry glazing
+  '#688399', '#2e4044', // Morrisroe
+  '#26383e', '#304047', '#38454a', '#384b51', '#63777d', '#79898c', // Dining
   '#415c6b',
   '#527483',
   '#466875',
@@ -131,14 +134,37 @@ finishes.set('#182c50',5)
 finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
+// Glazing recessed below Catalina's timber galleries.
+finishes.set('#232323',17)
+finishes.set('#262727',17)
+finishes.set('#242625',18)
+finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
-export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7
+// Through-glass views into a furnished room and smooth rainscreen panels.
+finishes.set('#92babc',8)
+finishes.set('#f8f7f2',9)
+finishes.set('#f9f3da',10)
+// Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
+finishes.set('#d5c3a3', 11)
+for (const c of [
+  '#576365', '#48565a', '#424e56', '#2b4040', '#566466',
+  '#716e6b', '#42504c', '#59726b', '#608178',
+]) finishes.set(c, 12)
+// Recessed, varnished door leaves on the South House vestibules.
+finishes.set('#54302a', 13)
+finishes.set('#6c4236', 13)
+finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
+finishes.set('#96704d',16) // Dry mulch in the raised beds.
+// Burnished metal on the historic carriage.
+for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
+export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function environment() {
   return (panorama ??= skyline())
 }
 export function glazing(shader) {
+  receiveBikeShadow(shader, 'pointOnWall')
   shader.uniforms.grain = { value: grain() }
   shader.uniforms.environmentStrip = { value: environment() }
   const io = 'varying float pane; varying vec3 pointOnWall;\n'
@@ -148,6 +174,26 @@ export function glazing(shader) {
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\npane=glazing;pointOnWall=position;',
+    ).replace(
+      '#include <shadowmap_vertex>',
+      `
+      #include <shadowmap_vertex>
+      #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+        // Batch vertices are in world space. Roof triangles may wind either
+        // way, but a shadow lookup must move toward the sun-facing surface.
+        // Match the bias to the projected filter footprint as the sun lowers
+        // and the orthographic shadow map widens in flight.
+        if(abs(normal.y)>.56){
+          mat3 light=mat3(directionalShadowMatrix[0]);
+          float scale=length(vec3(light[0].x,light[1].x,light[2].x));
+          vec3 projected=light*normal;
+          float slope=length(projected.xy)/scale;
+          float texel=1./(scale*directionalLightShadows[0].shadowMapSize.x);
+          float lift=min(.48,1.9*slope*texel);
+          vDirectionalShadowCoord[0].xyz+=projected*(
+            lift*sign(normal.y)-directionalLightShadows[0].shadowNormalBias);
+        }
+      #endif`,
     )
   shader.fragmentShader =
     io +
@@ -165,7 +211,69 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if((pane>.5&&pane<1.5)||pane>4.5){
+ if(pane>16.5){
+   // An upward ray hits the overhang, with diffuse amber light on
+   // the soffit. Keep the lower part of the reflected courtyard.
+   vec3 ray=reflect(eyeRay,worldN);
+   vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.48+.73*ray.y);
+   // A broad reflection in the shaded glass. The lowest mip here
+   // merges individual windows in the distant panorama.
+   vec3 court=textureLod(environmentStrip,uv,3.38+1.64*(1.-detail)).rgb;
+   vec3 roof=vec3(.129,.081,.041)*(.76+.24*weather.g);
+   vec3 glass=mix(court*vec3(.085,.099,.108),roof*.58,smoothstep(.07,.61,ray.y));
+   float blinds=.7+.3*cos(116.*wall.y)*(1.-smoothstep(.012,.038,fwidth(wall.y)));
+   float curtain=step(17.5,pane)*(.84+.16*detail);
+   outgoingLight=vColor.rgb*.61+glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
+   outgoingLight+=curtain*blinds*vec3(.028,.025,.021)*(1.-lamps);
+   outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
+ }else if(pane>15.5){
+   outgoingLight*=1.+detail*(.63*(tiny.r-.5)+.72*(tiny.a-.5)+.52*(weather.r-.5));
+ }else if(pane>14.5){
+   vec2 cell=wall/vec2(.211,.089);
+   cell.x+=.5*mod(floor(cell.y),2.);
+   float tint=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
+   float joints=grout(cell,.052);
+   outgoingLight*=1.+.384*tint+.28*(tiny.a-.5);
+   outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.5,2.29,3.36),joints*.57*detail);
+ }else if(pane>13.5){
+   vec3 ray=reflect(eyeRay,worldN);
+   vec2 uv=vec2(.5+atan(ray.z,ray.x)*.159155,.5+.78*ray.y);
+   vec3 sheen=texture2D(environmentStrip,uv,3.).rgb;
+   float edge=pow(fresnel,3.);
+   float shine=pow(max(0.,ray.y),8.);
+   outgoingLight*=.48+.36*(tiny.a-.5)+.55*(weather.r-.5);
+   outgoingLight+=sheen*vec3(.89,.774,.76)*(.048+.26*edge+.187*shine)*(1.-.94*lamps);
+   outgoingLight+=vec3(.72,.81,1.)*(.164*shine)*(1.-lamps);
+ }else if(pane>12.5){
+   vec4 fibres=texture2D(grain,st*vec2(.76,.086)+.004*weather.a);
+   float veins=.27*(fibres.a-.5)+.48*(fibres.r-.5);
+   vec3 r=reflect(eyeRay,worldN);
+   // Soft reflection of the bright portal across the vestibule.
+   float center=pointOnWall.x<216.?199.14:235.1;
+   vec2 portal=pointOnWall.xy-vec2(center,.33)+r.xy*3.8/max(.1,-r.z);
+   vec2 blur=smoothstep(vec2(.25,1.05),vec2(1.66,2.57),abs(portal+.18*veins));
+   float sheen=(1.-blur.x)*(1.-blur.y)*smoothstep(.1,.66,-r.z)+.029;
+   outgoingLight*=1.+veins*detail;
+   outgoingLight+=vec3(.55,.58,.66)*(.107*sheen+.081*pow(fresnel,3.))*(1.-.95*lamps);
+ }else if(pane>11.5){
+   vec4 patina=texture2D(grain,st*vec2(.972,.631));
+   vec4 tool=texture2D(grain,st*vec2(.347,.171)+.006*patina.aa);
+   float pits=clamp(.8*(tool.r-.5)+.95*(patina.r-.5)+.75*(patina.a-.5),-.47,.58);
+   float oxide=smoothstep(.41,.7,tool.a+.18*pits);
+   outgoingLight*=1.+detail*pits;
+   outgoingLight+=outgoingLight*vec3(-.23,.092,.115)*oxide;
+   outgoingLight+=vec3(.62,.72,.93)*(.072*fresnel+.036*max(0.,pits))*(1.-lamps);
+ }else if(pane>10.5){
+   // Embedded stones are millimetres across. Mipmaps filter out the
+   // grain beyond the apron and leave a much broader mottling.
+   vec4 stone=texture2D(grain,st*.223);
+   float aggregate=1.13*(stone.r-.5)+.35*(tiny.r-.5)+.23*(stone.a-.5);
+   outgoingLight*=1.+clamp(aggregate*detail+.22*(weather.a-.5),-.48,.42);
+ }else if(pane>9.5){
+   outgoingLight=vec3(1.44,1.34,1.06);
+ }else if(pane>8.5){
+   outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5))*detail;
+ }else if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,worldN);
    vec2 id=floor(wall/vec2(1.73,3.86));
    vec3 variation=texture2D(grain,(id+.5)/512.).rgb;
@@ -179,7 +287,9 @@ export function glazing(shader) {
    float ceiling=fract(room.y*.256);
    float interior=smoothstep(.04,.24,ceiling)*(1.-smoothstep(.815,.96,ceiling));
    float blind=step(.72,variation.b)*step(.27+variation.g*.44,fract(wall.y*.26));
-   float slats=.5+.5*cos(93.*wall.y);
+   // Window blinds are only resolvable at sidewalk distances. Fade to
+   // their average coverage before the pitch drops below two pixels.
+   float slats=.5+.5*cos(93.*wall.y)*(1.-smoothstep(.016,.034,fwidth(wall.y)));
    vec3 insideRoom=outgoingLight*(.25+.42*interior);
    insideRoom+=(1.-lamps)*vec3(.093,.082,.071)*blind*(.83+.17*slats)*detail;
    float vertical=step(.977,fract(room.x*.296));
@@ -190,7 +300,9 @@ export function glazing(shader) {
    if(opacity<.8)strength+=.22;
    outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
    outgoingLight+=vec3(.05,.066,.074)*pow(fresnel,3.5)*(1.-lamps);
-   if(pane>6.5){
+   if(pane>7.5){
+     outgoingLight=(reflected*vec3(.55,.71,.81)+vec3(.018,.037,.042))*(1.-.91*lamps);
+   }else if(pane>6.5){
      vec3 tint=vec3(.009,.021,.067)+insideRoom*.075;
      outgoingLight=tint*(1.-.91*lamps)+reflected*vec3(.056,.097,.19)*(.83+1.7*fresnel*fresnel)*(1.-.97*lamps);
    }else if(pane>5.5){
@@ -204,6 +316,8 @@ export function glazing(shader) {
    // Apply room light after the tint, which replaces the diffuse shading.
    if(pane>4.5) outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
+   if(pane>7.5) diffuseColor.a=gl_FrontFacing
+     ? mix(.26-.14*lamps+.52*fresnel*fresnel,1.,smoothstep(40.,72.,dist)) : 0.;
    if(glow<-.5){
      vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));
      float roomSeed=fract(sin(dot(cell,vec3(17.19,73.21,41.37)))*43758.545);
@@ -214,12 +328,15 @@ export function glazing(shader) {
    float weathering=(weather.a-.5)*.128+(weather.r-.5)*.28;
    float surface=1.+weathering+.57*fine;
    // Tiled sloping roofs, with separate courses and a per-tile tint.
-   if(abs(worldN.y)>.56&&vColor.r>2.05*vColor.g){
+   if(worldN.y>.56&&vColor.r>2.05*vColor.g){
      vec2 roof=abs(worldN.x)>abs(worldN.z)?st.yx:st;
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
-     float ridge=cos(cell.x*6.283);
-     surface*=1.+(.225*ridge-.41*grout(cell,.034)+.3*tile)*(1.-smoothstep(29.,92.,dist));
+     // Fade courses before they become subpixel stripes at a grazing angle.
+     vec2 footprint=fwidth(cell);
+     float ridge=cos(cell.x*6.283)*(1.-smoothstep(.22,.5,footprint.x));
+     float courses=1.-smoothstep(.25,.75,max(footprint.x,footprint.y));
+     surface*=1.+(.225*ridge+courses*(-.41*grout(cell,.034)+.3*tile))*(1.-smoothstep(29.,92.,dist));
    }else if(pane>1.5&&pane<2.5){
      vec4 fibers=texture2D(grain,vec2(st.x*.89,st.y*.057)+.002*weather.a);
      surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
@@ -233,14 +350,18 @@ export function glazing(shader) {
    }else if(vColor.r>.28&&abs(worldN.y)<.1){
      vec2 joint=st/vec2(2.48,1.24);
      vec4 wash=texture2D(grain,vec2(st.x*.43,st.y*.025));
-     surface-=.176*grout(joint,.003);
-     surface+=.20*(wash.a-.5)+.13*(wash.r-.5);
+     // Large white cast panels have joints. Warm plaster on the historic
+     // buildings is continuous, with softer streaking under the cornice.
+     float castPanel=1.-smoothstep(.06,.18,vColor.r-vColor.b);
+     surface-=.155*castPanel*grout(joint,.003)*detail;
+     surface+=(.13+.07*castPanel)*(wash.a-.5)+.105*(wash.r-.5);
    }else if(vColor.r>.19 && abs(worldN.y)>.99){
-     surface-=.19*grout(st/1.87,.004);
+     surface-=.12*grout(st/1.87,.004)*(1.-smoothstep(12.,40.,dist));
    }
    outgoingLight*=mix(1.,surface,.45+.55*detail);
+   if(glow < -1.)outgoingLight+=lamps*(-glow-1.)*diffuseColor.rgb*vec3(.853,.976,1.039);
    if(lamps>0. && worldN.y>.5 && glow<=0.)
-     outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*vec3(1.26,.68,.26);
+     outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*poolColor(pointOnWall);
  }
  #include <opaque_fragment>
 `,

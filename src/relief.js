@@ -1,24 +1,29 @@
+import { profiles } from './quality'
 import { flowTime } from './flow'
-import { cahillEntry } from './covered'
+import { cahillEntry, lightWell } from './cahillPlan'
 import { drivewayGrade } from './averyDrive'
+import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
 import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
 import { labGrade } from './jorgensenEntry'
-import { entryGrade } from './lilyEntry'
+import { entryGrade, pondGrid } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
 import { dabneyGrade } from './dabneySteps'
-import { plazaGrade, lilyGrade } from './plazas'
+import { plazaGrade, lilyGrade, lilyPonds } from './plazas'
+import { waterLilies, lilyShader } from './waterLilies'
 import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
+import { glanvilleGrade } from './glanvillePlan'
+import { genePool } from './genePool'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sample } from './geo'
@@ -41,7 +46,7 @@ const pavingFloors = [
   [36, -23, -0.14], [48, -22, -0.28],
   [361, 45, -3.77], [335, 54, -3.45], [-426, 137, -1.23],
   [106, 152, -3.56], [112, 156, -3.74], [-170, 156, -2.16], [-98, 168, -1.31],
-  [-426, 179, -1.16], [283, 188, -3.48], [-274, 348, -4.42],
+  [-426, 179, -1.16], [283, 188, -3.48],
   [-295, 349, -2.85],
 ]
 
@@ -55,9 +60,36 @@ function easePaving(x, z, h) {
   return h
 }
 
+// Follow the mapped cycleway between Steele, substation 274 and Jorgensen.
+// Survey shoulders near x=106 and 130 are about +0.94 and -0.03 m. The
+// intervening paving grade is estimated. Blend beyond the lane to allow
+// for interpolation across the 3 m terrain triangles at this location.
+function steeleAlley(x, z, h) {
+  const axis = x <= 109.3 ? -75.77 : x <= 119.1
+    ? -75.77 - (x - 109.3) * 4.15 / 9.8
+    : -79.92 + (x - 119.1) * .28 / 39.4
+  const { smoothstep, lerp } = T.MathUtils
+  const weight = smoothstep(x, 102, 109.3) * (1 - smoothstep(x, 127, 133))
+    * (1 - smoothstep(Math.abs(z - axis), 3, 6))
+  return lerp(h, .94 - .97 * smoothstep(x, 106, 130), weight)
+}
+
 export function terrainSampler({ relief, near }, data) {
   const pond = pondRing(data)
   const blend = T.MathUtils.lerp
+  // One metre survey, before any fitted grade.
+  function lidar(x, z) {
+    const a = x + 500,
+      b = z + 600,
+      u = a % 1,
+      v = b % 1,
+      i = Math.floor(b) * 1001 + Math.floor(a)
+    return 230 - datum + 0.01 * blend(
+      blend(relief[i], relief[i + 1], u),
+      blend(relief[i + 1001], relief[i + 1002], u),
+      v,
+    )
+  }
   return function ground(x, z, deck = true) {
     // Blend the one metre survey into the regional terrain at the perimeter.
     const weight = T.MathUtils.smoothstep(
@@ -67,26 +99,10 @@ export function terrainSampler({ relief, near }, data) {
     )
     let h = 0
     if (weight < 1) h = sample(near, x, z) - sample(near, 0, 0)
-    if (weight > 0) {
-      const a = x + 500,
-        b = z + 600,
-        u = a % 1,
-        v = b % 1,
-        i = Math.floor(b) * 1001 + Math.floor(a)
-      h = blend(
-        h,
-        230 -
-          datum +
-          0.01 *
-            blend(
-              blend(relief[i], relief[i + 1], u),
-              blend(relief[i + 1001], relief[i + 1002], u),
-              v,
-            ),
-        weight,
-      )
-    }
+    if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
+    if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
+    if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.
     if (x > 87 && x < 224 && z < -345) {
@@ -218,7 +234,10 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,-.93,T.MathUtils.smoothstep(Math.min(x-27,42-x,9-Math.abs(z-39.27)),0,3))
     if (x > 68 && x < 107 && z > -184 && z < -141)
       h = blend(h,.98,T.MathUtils.smoothstep(Math.min(x-68,107-x,z+184,-141-z),0,5))
-    h=libraryGrade(x,z,h)
+    h=libraryGrade(x,z,h,lidar)
+    // The library tread supplies the finished paving and walking surface.
+    // Recess the terrain vertices under it so the lawn cannot fight the slab.
+    if (!deck && x >= 52 && x <= 57.9 && z >= 25 && z <= 54) h -= .025
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.
     if (x > -151 && x < -131 && z > 223 && z < 240) {
@@ -231,6 +250,7 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
     }
     h = fieldGrade(x,z,h)
+    if (x > -158 && x < -104 && z > -183 && z < -150) h = glanvilleGrade(x, z, h)
     h = lawnGrade(x, z, h)
     h = plazaGrade(x, z, h)
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
@@ -279,9 +299,18 @@ export function terrainSampler({ relief, near }, data) {
     h = entryGrade(x,z,h)
     // The survey falls into the planted light well beside Cahill. Keep the
     // paved entry at sidewalk level and blend outside its rail and end wall.
-    if(x>-72 && x< -50 && z>222 && z<236){
-      const edge=Math.max(-69.4-x,x+53,225.7-z,z-232.5)
+    if(x>-81 && x< -50 && z>216 && z<236){
+      const side=Math.max(cahillEntry.back-x,x+53,z-232.5)
+      const bank=Math.min(lightWell.south-.06-z,lightWell.east-.06-x)
+      const edge=Math.max(side,Math.min(1,bank*8)*2.5,218-z)
       h=T.MathUtils.lerp(cahillEntry.floor,h,T.MathUtils.smoothstep(edge,0,2.5))
+    }
+    // B23 puts the HR terrace near 1.34 and the east walk near .60.
+    // Lower the bank below the brickwork only between the cheek walls.
+    if (x>211 && x<221 && Math.abs(z+117.44)<5) {
+      const edge=Math.min(x-211,221-x,5-Math.abs(z+117.44))
+      const bank=1.28-.69*T.MathUtils.clamp((x-214.24)/2.38,0,1)
+      h=blend(h,Math.min(bank,h),T.MathUtils.smoothstep(edge,0,1.6))
     }
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
@@ -303,6 +332,12 @@ export function groundMesh(ground) {
     if (!xs.includes(x)) xs.push(x)
   for(const x of [-228,-223.8,-222,-220]) if(!xs.includes(x)) xs.push(x)
   for(const z of [180.18,184.18,187.18]) if(!zs.includes(z)) zs.push(z)
+  // Sharp grade breaks behind the two rails on the Cahill walk.
+  xs.push(lightWell.east-.17,lightWell.east)
+  zs.push(lightWell.north-.63,lightWell.north,lightWell.south-.17,lightWell.south)
+  xs.push(214.24,216.62)
+  // Retaining walls either side of the Wilson ramp.
+  zs.push(345.48, 354.72, 355.12)
   xs.push(132.5,136.1)
   zs.push(-214.8,-216.6)
   xs.push(152.2,156.7)
@@ -311,8 +346,8 @@ export function groundMesh(ground) {
   xs.push(359,359.65,365,367,376)
   zs.push(187.75)
   xs.push(-142.6,-140.6)
-  zs.push(-320.1,-35.85,-35.75,-32.6,-32.5,401.9,405.1)
-  xs.push(-58.1)
+  zs.push(-320.1,401.9,405.1)
+  pondGrid(xs,zs)
   for(const x of [-102.1,-102,-64]) if(!xs.includes(x)) xs.push(x)
   for(const z of [396.9,397,401.55,401.65]) if(!zs.includes(z)) zs.push(z)
   xs.push(142.64,142.74,144.24,144.34,150)
@@ -320,6 +355,8 @@ export function groundMesh(ground) {
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
   for (const z of [57,61,123.7,127.7]) if (!zs.includes(z)) zs.push(z)
   for (const x of [6,10,16,20,27,28,29,30]) if (!xs.includes(x)) xs.push(x)
+  // Vertical terrace wall above the Fairchild lawn.
+  xs.push(57.9)
   // Keep the garage landings and the quarter turn on the walking mesh.
   for(let x=188;x<=202;x+=.5) if(!xs.includes(x)) xs.push(x)
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
@@ -363,19 +400,19 @@ export function basinGeometry(basins) {
   return {geometry, origin}
 }
 
-export function pools(scene, b, ground, data, courtyard) {
+export function pools(scene, b, ground, data, courtyard, nightLight) {
   const auditorium = auditoriumApron(scene, b, ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
   const reflections = []
   let reflecting = false
-  function surface(geometry, x, y, z, pond, basins = null) {
+  function surface(geometry, x, y, z, pond, basins = null, pads = null) {
     const water = new Reflector(geometry, {
-      textureWidth: basins ? 512 : 768,
-      textureHeight: basins ? 320 : 480,
+      textureWidth: pads ? 384 : basins ? 512 : 768,
+      textureHeight: pads ? 240 : basins ? 320 : 480,
       multisample: 0,
       clipBias: 0.001,
-      shader: {
+      shader: pads ? lilyShader(shader) : {
         ...shader,
         vertexShader:
           'uniform vec4 slosh; uniform float pond, splash; varying vec2 nozzle; varying vec3 poolPoint; varying vec2 tilt;\n' +
@@ -392,7 +429,7 @@ export function pools(scene, b, ground, data, courtyard) {
             vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash;\n' +
+          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -410,14 +447,40 @@ export function pools(scene, b, ground, data, courtyard) {
             float d=length(nozzle);
             ripple=cos(28.*d-8.*seconds)*exp(-2.5*abs(d-splash));
             deep=vec3(.012,.088,.113);
+            // Pale tiling shows through the shallow Glanville basin.
+            if(splash<1.) {
+              float foam=exp(-abs(d-splash)*9.)*(.52+.12*wave.y+.11*ripple);
+              deep=(vec3(.104,.146,.125)+foam)*mix(1.,.14,night);
+              ripple*=1.3-.94*night;
+            }
             base=texture2D(tDiffuse,p+wave*.0015+nozzle*.003*ripple);
           }else if(plane.y < -150.){
-            float r=length(vec2(mod(plane.x+98.85,2.3)-1.15,plane.y+166.3));
-            ripple=cos(45.*r-9.*seconds)*exp(-3.*r);
-            deep=vec3(.008,.085,.23)+vec3(.36)*exp(-8.*r);
-            vec2 tile=floor(plane*8.);
-            if(abs(mod(tile.x+abs(tile.y+1330.),16.)-8.)<2. && abs(plane.y+166.3)>1.6)
-              deep=plane.y<-166.3?vec3(.29,.37,.3):vec3(.18,.057,.025);
+            vec2 pool=plane+vec2(80.45,166.3);
+            float nozzleX=clamp(floor(pool.x/2.3)+.5,-7.5,7.5)*2.3;
+            vec2 spray=pool-vec2(nozzleX,0.);
+            float r=length(spray);
+            ripple=cos(45.*r-9.*seconds)*exp(-2.4*r);
+            // Refract the sightline through a shallow layer of water. Step
+            // each strand on the tile grid, retaining larger shapes at a distance.
+            vec2 slope=.013*wave+spray*.15*ripple;
+            vec3 below=refract(-ray,normalize(vec3(slope.x,1.,slope.y)),.75);
+            vec2 tile=(pool-.38*below.xz/min(-.1,below.y))/.075;
+            vec2 texel=max(vec2(.001),fwidth(tile));
+            vec2 coarse=tile*.25;
+            vec2 cell=mix(floor(coarse)+.5,coarse,smoothstep(.54,3.,texel));
+            float bend=8.15*sin(.147*cell.x+.27);
+            float aa=.14+min(2.,.11*(texel.x+texel.y));
+            vec2 bands=1.-smoothstep(vec2(.72-aa),vec2(.72+aa),abs(cell.y+vec2(bend,-bend)));
+            deep=vec3(.033,.09,.159);
+            deep=mix(deep,vec3(.275,.066,.023),bands.x);
+            deep=mix(deep,vec3(.51,.469,.221),bands.y);
+            float glaze=fract(52.982*fract(dot(floor(tile),vec2(.06711,.005837))));
+            vec2 seam=abs(fract(tile)-.5);
+            vec2 fill=smoothstep(.016-texel*.49,.016+texel*.49,.5-seam);
+            deep*=mix(.63+.28*fill.x*fill.y+.16*glaze,1.,smoothstep(.16,.84,max(texel.x,texel.y)));
+            deep=(deep+vec3(.38)*exp(-9.*r))*mix(1.,.068,night);
+            ripple*=1.-.75*night;
+            base=texture2D(tDiffuse,p+tilt*.72+slope*.047);
           }
           if(plane.y>84. && plane.x>-31. && plane.x<-11.){
             ripple=cos(jet*34.-10.*seconds)*exp(-abs(jet-2.7)*2.3);
@@ -429,6 +492,9 @@ export function pools(scene, b, ground, data, courtyard) {
             reflection=mix(deep,vec3(.20,.34,.45),sky);
           }
           float reflectance=splash>0. ? .51+.34*f : hallPool ? .46+.42*f : .18+.59*f;
+          if(splash>0. && splash<1.) reflectance=.29+.55*f;
+          // The shallow Gene Pool mosaic remains visible through the sky reflection.
+          if(splash==0. && plane.y < -150.) reflectance=.115+.49*f;
           vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,
@@ -436,14 +502,16 @@ export function pools(scene, b, ground, data, courtyard) {
             .replace('blendOverlay( base.rgb, color )', 'water'),
       },
     })
-    water.material.vertexShader = water.material.vertexShader.replace(
+    if (pads) water.material.uniforms.pads = { value: pads }
+    else water.material.vertexShader = water.material.vertexShader.replace(
       'modelViewMatrix * vec4( position, 1.0 )',
       'modelViewMatrix * vec4( position + vec3(0.,0.,rise), 1.0 )',
     )
     water.rotation.x = -Math.PI / 2
     water.position.set(x, y, z)
-    water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? 1.12 : 2.25) : 0 }
+    water.material.uniforms.splash = { value: basins ? (basins.length === 1 ? .31 : 2.25) : 0 }
     water.material.uniforms.seconds = flowTime
+    water.material.uniforms.night = nightLight
     water.material.uniforms.slosh = waterMotion
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
@@ -461,28 +529,28 @@ export function pools(scene, b, ground, data, courtyard) {
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
     let lastReflection = -Infinity
+    // Share the same tight bounds with the foliage and terrain culler. An
+    // inactive pool must not retain every object in its reflected frustum.
+    water.userData.inView = (eye, view) => {
+      if (!view.intersectsBox(surfaceBox)) return false
+      if (pads) return eye.y > y && surfaceBox.distanceToPoint(eye) < 14 &&
+        (scene.userData.graphics === 'high' || scene.userData.graphics === 'maximum')
+      if (bounds)
+        return bounds.some(s => eye.distanceTo(s.center) < 37 && view.intersectsSphere(s))
+      return eye.distanceTo(water.position) < (hallPool ? 73 : pond ? 47 : 87)
+    }
     reflections.push(water)
     water.onBeforeRender = function (renderer, scene, cam, ...rest) {
       if (reflecting) return
-      const dist = cam.position.distanceTo(this.position)
-      // The combined bounding sphere also contains the entire auditorium.
-      // Only refresh when a nearby basin actually intersects the view.
       frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
-      if(!frustum.intersectsBox(surfaceBox)){
-        this.material.uniforms.useView.value = 0
-        return
-      }
-      const enabled = bounds
-        ? bounds.some(s => cam.position.distanceTo(s.center) < (renderer.shadowMap.enabled ? 37 : 19) && frustum.intersectsSphere(s))
-        : hallPool
-        ? dist < (renderer.shadowMap.enabled ? 73 : 38)
-        : renderer.shadowMap.enabled && dist < (pond ? 47 : 87)
-      this.material.uniforms.useView.value = enabled ? 1 : 0
+      const enabled = renderer.shadowMap.enabled && this.userData.inView(cam.position, frustum)
+      this.material.uniforms.useView.value = !enabled ? 0 :
+        pads ? 1 - T.MathUtils.smoothstep(surfaceBox.distanceToPoint(cam.position), 7, 14) : 1
       if (!enabled) return
       const now = performance.now()
       // The previous texture matrix still projects onto the same world plane.
-      // Limit small camera movements to 20 Hz (10 Hz on low graphics).
-      if (now - lastReflection < (renderer.shadowMap.enabled ? 50 : 100)
+      // Larger turns and jumps invalidate the projection immediately.
+      if (now - lastReflection < profiles[scene.userData.graphics ?? 'high'].reflection
           && lastLens.equals(cam.projectionMatrix)
           && lastView.elements.every((v,i)=>Math.abs(cam.matrixWorld.elements[i]-v)<(i<12?.07:.6))) return
       if (
@@ -504,11 +572,16 @@ export function pools(scene, b, ground, data, courtyard) {
       }
     }
   }
+  for (const rim of lilyPonds) {
+    const { geometry, x, y, z, shade } = waterLilies(scene, rim)
+    surface(geometry, x, y, z, false, null, shade)
+  }
   for (const basins of [auditorium, [courtyard]]) {
     const {geometry, origin} = basinGeometry(basins)
     surface(geometry, origin.x, origin.y, origin.z, false, basins)
   }
-  surface(new T.PlaneGeometry(39.7,7.4), -80.45, 3.95, -166.3, false)
+  surface(new T.PlaneGeometry(2*genePool.halfWidth, 2*genePool.halfDepth),
+    genePool.x, genePool.y, genePool.z, false)
   surface(new T.PlaneGeometry(53.6, 15.64, 24, 12), -38.9, level, 92.25, false)
   const ring = pondRing(data)
   if (ring) {

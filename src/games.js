@@ -4,7 +4,7 @@ import { scoreboard, wired } from './rules/score'
 import { puzzles, press, solved } from './rules/stack'
 import { relay, patrols, spots } from './rules/relay'
 import { launch } from './rules/flight'
-import { shot, meter, made } from './rules/hoops'
+import { freeThrow, meter, made } from './rules/hoops'
 import { sunrise, clock } from './astro'
 const wiki = 'https://en.wikipedia.org/wiki/'
 const games = [
@@ -66,6 +66,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   function stop() {
     if (!run) return
     if (run.kind === 0) sky.set(...run.saved)
+    if (run.kind === 4) court = undefined
 
     for (let g of [crate, ...(guards || []), rocket?.g])
       if (g) g.visible = false
@@ -275,7 +276,9 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   }
   function shoot() {
     if (run?.kind === 4 && !run.ball) {
-      run.ball = { power: meter(run.t), t: 0 }
+      const power = meter(run.t)
+      run.ball = { power, t: 0, sample: freeThrow(power), swish: made(power) }
+      $('#stats').textContent = 'Shot ' + (run.count + 1) + ' of 5 · ' + run.points + ' made'
       $('#throw').disabled = true
     }
   }
@@ -330,18 +333,18 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
       $('.meter b').style.left = 100 * (b ? b.power : meter(t)) + '%'
       if (b) {
         b.t += dt
-        court.ball.position.set(...shot(b.power, b.t))
+        court.ball.position.set(...b.sample(b.t))
         court.ball.rotation.x = b.t * 8
         if (b.t > 1.3) {
           run.count++
-          run.points += Number(made(b.power))
+          run.points += Number(b.swish)
           $('#stats').textContent =
-            (made(b.power) ? 'Swish!' : 'Miss') +
+            (b.swish ? 'Swish!' : 'Miss') +
             ' · ' +
             run.points +
             ' made in ' +
             run.count +
-            ' shots'
+            (run.count === 1 ? ' shot' : ' shots')
           run.ball = null
           $('#throw').disabled = false
           if (run.count === 5)
@@ -352,6 +355,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
             )
         }
       } else court.ball.position.set(0, 1.76, 5)
+      court.prepare(renderer.domElement.dataset.quality, run.points, run.count, b?.swish)
       court.cam.aspect = cam.aspect
       court.cam.updateProjectionMatrix()
       renderer.render(court.scene, court.cam)

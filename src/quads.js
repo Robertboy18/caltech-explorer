@@ -1,7 +1,7 @@
 import { libraryWalk } from './libraryWalk'
 import { arch } from './east'
 import { garageFront } from './p3'
-import { mallArcade, mallSideWalls } from './mall'
+import { mallArcade } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
 const stone = '#cfbb9c',
@@ -25,14 +25,18 @@ export function fairchild(b, o, ground) {
         if(i===0 && (j===0 || (s<0 && j===1))) continue
         const u = i * 3.08
         const inner = Math.abs(i) <= 1
+        // The east transom starts above the door header. A full-height
+        // second-floor window would run its sill through the entrance.
+        const transom = s > 0 && i === 0 && j === 1
+        const mid = v + (transom ? .3 : 0)
         const w = inner ? 2.54 : 1.68,
-          H = j === 0 ? 3.45 : 2.2
+          H = j === 0 ? 3.45 : transom ? 1.6 : 2.2
         const r = inner ? 0.051 : 0.18
-        f.box(u, v + 1.98, r, w, H, 0.14, ink)
+        f.box(u, mid + 1.98, r, w, H, 0.14, ink)
         for (let k = -1; k <= 1; k++)
           f.box(
             u + (k * (w - 0.08)) / 3,
-            v + 1.98,
+            mid + 1.98,
             r + 0.085,
             w / 3 - 0.082,
             H - 0.16,
@@ -40,9 +44,9 @@ export function fairchild(b, o, ground) {
             ['#374449', '#415c6b', '#517383'][(i + 6 + j) % 3],
           )
         for (let k of [0.59, 1.21, 1.81, 2.41, 3.02])
-          if (j === 0 || k > 0.6)
+          if (j === 0 || k > (transom ? 1.3 : 0.6))
             f.box(u, v + k, r + 0.13, w, 0.058, 0.075, ink)
-        f.box(u, v + 1.94 - H * 0.5, r + 0.19, w + 0.23, 0.16, 0.33, '#b09977')
+        f.box(u, mid + 1.94 - H * 0.5, r + 0.19, w + 0.23, 0.16, 0.33, '#b09977')
         if (inner && j === 2) {
           f.box(u, 8.06, 0.99, 2.66, 1.2, 0.09, ink)
           for (let k = -6; k <= 6; k++)
@@ -51,6 +55,8 @@ export function fairchild(b, o, ground) {
       }
     }
     for (let u of [-4.86, 4.86, -1.52, 1.52]) {
+      b.contacts?.box(s > 0 ? 53.73 : 37.24, 39.27 - s * u,
+        1.04, Math.abs(u) > 4 ? .74 : .42, 0, y - .04, y + 11.56)
       f.box(u, 5.76, 0.54, Math.abs(u) > 4 ? 0.74 : 0.42, 11.6, 1.04, edge)
       f.box(u, 11.62, 0.52, 0.92, 0.4, 1.33, stone)
     }
@@ -68,7 +74,7 @@ export function fairchild(b, o, ground) {
     }
     for(const v of [.3,1.55,2.45]) entry.box(0,v,.24,2.57,.075,.06,ink)
     if(s>0){
-      libraryWalk(b)
+      libraryWalk(b,ground)
       continue
     }
     arch(b,facade(b,36.67,y+threshold,39.27,-PI/2),0,2.37,1.2,1.3,4.9,.95,stone,edge)
@@ -148,17 +154,6 @@ export function campusEntrances(b, ground, sign) {
   for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
     sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
-  mallSideWalls(b, ground)
-  const f = facade(b, 8.5, ground(8.5, -34.67), -34.66, 0)
-  // Return the vestibule into the folded wall on both ends.
-  f.box(0, 3.49, -0.87, 12.14, 0.29, 3.06, edge)
-  f.box(0, 1.45, -1.71, 11.21, 3.84, 1.4, stone)
-  f.box(0, 1.49, -0.71, 11.21, 3.74, 0.69, ink)
-  for (let i = -3; i <= 3; i++) {
-    f.box(i * 1.51, 1.6, -0.31, 1.38, 3.11, 0.17, '#315565')
-    f.box(i * 1.51, 1.46, -0.21, 0.046, 2.98, 0.09, edge)
-  }
-  for (let i of [-1, 1]) f.box(i * 5.7, 1.57, 0.32, 0.41, 3.69, 0.5, edge)
   sign(
     54.48,
     39.27,

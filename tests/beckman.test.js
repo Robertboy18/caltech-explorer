@@ -1,7 +1,10 @@
+import { fountainClock } from '../src/flow'
+import { glanville, basinRadius, glanvilleBarrier } from '../src/glanvillePlan'
+import campus from '../public/data/campus.json'
 import { basinGeometry } from '../src/relief'
 import { courtFountain } from '../src/beckmanCourt'
 import { expect, test } from 'vitest'
-import { Scene } from 'three'
+import { Scene, PerspectiveCamera } from 'three'
 import { auditoriumApron, inFountain, deck } from '../src/beckman'
 
 test('each Beckman basin excludes trees and contains the animated spray', () => {
@@ -49,11 +52,72 @@ test('four separate auditorium mirrors share one plane and stay inside their rim
   })
 })
 
-test('the courtyard mirror follows the four lobes at the spray landing height', () => {
-  const basin = courtFountain(new Scene(), { cyl(){}, quad(){} }, () => 3)
+test('Glanville water follows the mapped four-lobed basin and clears its outside wall', () => {
+  const scene = new Scene()
+  const basin = courtFountain(scene, { quad() {} }, () => 3)
   const { geometry, origin } = basinGeometry([basin])
-  expect(origin.y).toBeCloseTo(3.23)
-  const p = geometry.attributes.position
-  expect(p.getX(1)).toBeCloseTo(2.33)
-  expect(Math.hypot(p.getX(13), p.getY(13))).toBeCloseTo(1.87)
+  const surface = campus.surfaces.find(
+    ([k, p]) => k === 'water' && Math.abs(p[0][0] + 131) < 4 && Math.abs(p[0][1] + 166) < 4,
+  )
+  const { position } = geometry.attributes
+  expect(origin.y).toBeCloseTo(3.256)
+  for (const [i, axis] of ['x', 'z'].entries()) {
+    const values = surface[1].map((p) => p[i])
+    expect(Math.abs((Math.min(...values) + Math.max(...values)) / 2 - origin[axis])).toBeLessThan(
+      0.04,
+    )
+    const radius = (Math.max(...values) - Math.min(...values)) / 2
+    expect(Math.abs(position.getComponent(1 + (i * basin.segments) / 4, i) - radius)).toBeLessThan(
+      0.025,
+    )
+  }
+  const stone = scene.children.find((o) => o.name === 'Glanville granite')
+  stone.geometry.computeBoundingBox()
+  const { max, min } = stone.geometry.boundingBox
+  expect(max.x - min.x).toBeGreaterThan(1.33)
+  expect(max.x - min.x).toBeLessThan(1.6)
+  expect(max.y + stone.position.y - 3).toBeCloseTo(2.23, 1)
+  expect(scene.children.some((o) => o.isPoints)).toBe(false)
+  const camera = new PerspectiveCamera()
+  camera.position.set(basin.x, 4.4, basin.z + 5)
+  camera.updateMatrixWorld()
+  expect(fountainClock(scene)(5000, camera, false)).toBe(true)
+  camera.position.z += 320
+  camera.updateMatrixWorld()
+  expect(fountainClock(scene)(8000, camera, false)).toBe(false)
+  expect(stone.visible).toBe(true)
+})
+
+test('the coping and granite stop a camera but leave room for the fountain loop', () => {
+  const { x, z } = glanville
+  for (let j = 0; j < 128; j++) {
+    const a = (Math.PI * j) / 64,
+      c = Math.cos(a),
+      s = Math.sin(a)
+    const r = basinRadius(a, glanville.rim)
+    expect(glanvilleBarrier(x + (r - 0.001) * c, z + (r - 0.001) * s, 0.16, 0)).toBe(true)
+    expect(glanvilleBarrier(x + (r + 0.001) * c, z + (r + 0.001) * s, 0.16, 0)).toBe(false)
+  }
+  for (const pad of [0.22, 0.52, 0.365]) {
+    for (let j = 0; j < 128; j++) {
+      const a = (Math.PI * j) / 64,
+        c = Math.cos(a),
+        s = Math.sin(a)
+      const r = basinRadius(a, glanville.rim)
+      expect(glanvilleBarrier(x + r * c, z + r * s, 0.17, pad)).toBe(true)
+      expect(
+        glanvilleBarrier(x + (r + pad + 0.275) * c, z + (r + pad + 0.275) * s, 0.16, pad),
+      ).toBe(false)
+    }
+    expect(glanvilleBarrier(x, z, 2.14, pad)).toBe(true)
+    expect(glanvilleBarrier(x, z, 2.44, pad)).toBe(false)
+    expect(glanvilleBarrier(x + 1.57, z, 1.12, pad)).toBe(false)
+  }
+  const [ring] = campus.paths[378]
+  for (let i = 1; i < ring.length; i++) {
+    const [u, v] = ring[i - 1],
+      [U, V] = ring[i]
+    for (let j = 0; j < 16; j++)
+      expect(glanvilleBarrier(u + ((U - u) * j) / 16, v + ((V - v) * j) / 16, 0, 0.52)).toBe(false)
+  }
 })

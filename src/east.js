@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { parkedBike } from './parkedBike'
 import { facade } from './campus'
 const { PI, sin, cos } = Math
 const west = -PI / 2,
@@ -41,7 +42,7 @@ function pane(
 }
 
 // Open, load-bearing arch with a curved soffit and a projecting stone border.
-export function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, edge) {
+export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, wall, edge) {
   const point = (i, ext = 0, d = 0) => {
     const t = (PI * i) / 24
     return pt(u + (radius + ext) * cos(t), spring + (rise + ext) * sin(t), d)
@@ -49,6 +50,10 @@ export function arch(b, { pt, box }, u, spring, rise, radius, top, depth, wall, 
   const cap = (i) => pt(u + radius * cos((PI * i) / 24), top, 0)
   for (let i = 0; i < 24; i++) {
     b.quad(point(i), cap(i), cap(i + 1), point(i + 1), wall)
+    if (back) {
+      const a=point(i,0,-depth),c=point(i+1,0,-depth)
+      b.quad(a,[a[0],cap(i)[1],a[2]],[c[0],cap(i+1)[1],c[2]],c,wall)
+    }
     b.quad(
       point(i),
       point(i + 1),
@@ -115,7 +120,6 @@ function hedge(b, ground, x, z, dx, dz, flower) {
 }
 
 export function bikes(b, ground, x0=240, z0=-97.29) {
-  const wheel = new T.TorusGeometry(0.335, 0.024, 5, 28)
   for (let i = 0; i < 3; i++) {
     const x = x0 + i * 0.92,
       z = z0 - 0.28 * sin(i),
@@ -125,35 +129,7 @@ export function bikes(b, ground, x0=240, z0=-97.29) {
       b.box(x+.46,y+.8,z0,.068,.068,1.06,iron)
     }
     const frame = i === 0 ? '#913834' : i === 1 ? '#6f8793' : '#394237'
-    const beam = (a, h, c, k, color = frame, r = 0.034) =>
-      b.box(
-        x,
-        y + (h + k) / 2,
-        z + (a + c) / 2,
-        Math.hypot(c - a, k - h),
-        r,
-        r,
-        color,
-        west,
-        Math.atan2(k - h, c - a),
-        0,
-      )
-    for (let j of [-0.53, 0.53]) {
-      b.shape(wheel, x, y + 0.36, z + j, 1, 1, 1, iron, west)
-      for (let k = 0; k < 5; k++) {
-        const u = sin((k * PI) / 5) * 0.33,
-          v = cos((k * PI) / 5) * 0.33
-        beam(j - u, 0.36 - v, j + u, 0.36 + v, '#a3aaa9', 0.009)
-      }
-    }
-    beam(-0.53, 0.36, -0.07, 0.32)
-    beam(-0.07, 0.32, -0.18, 0.93)
-    beam(-0.53, 0.36, -0.18, 0.86)
-    beam(-0.18, 0.86, 0.33, 0.82)
-    beam(-0.07, 0.32, 0.33, 0.82)
-    beam(0.53, 0.36, 0.27, 1.07)
-    b.box(x, y + 0.96, z - 0.2, 0.18, 0.07, 0.23, iron)
-    b.box(x, y + 1.06, z + 0.27, 0.55, 0.035, 0.04, iron)
+    parkedBike(b,x,y,z,frame)
   }
 }
 

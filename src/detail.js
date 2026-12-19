@@ -1,6 +1,8 @@
+import { gymYaw, gymPoint, bedDepth } from './braunPlan'
 import { poolShader } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
+import { receiveBikeShadow } from './bikeShadow'
 
 // Blend distant blocks into the atmosphere without hiding the mountain silhouette.
 export function haze(shader) {
@@ -13,10 +15,51 @@ export function haze(shader) {
  #endif`,
   )
 }
+// Institute's March 2026 plan. The diamond field is set out around
+// the snub cube. Long panels run across the covered approaches.
+const [bedX, bedZ] = gymPoint(0, bedDepth)
+const courtPaving = `
+vec2 gymOffset(vec2 p) {
+ vec2 t=vec2(${Math.cos(gymYaw)},${Math.sin(gymYaw)});
+ vec2 d=p-vec2(${bedX}, ${bedZ});
+ return vec2(dot(d,t*vec2(1.,-1.)),dot(d,t.yx));
+}
+vec3 glanvillePaving(vec2 p){
+ vec2 d=abs(p);
+ vec2 lane=vec2(min(abs(d.x-13.75),abs(d.x-25.23)),abs(mod(d.y,5.4)-2.7));
+ vec2 uv=vec2(p.x/.616,p.y/5.4+.5);
+ bool accent=lane.x<.49 || lane.y<.58 || d.x<9.7;
+ float shade=1.;
+ if(d.x<8.52){
+   uv=vec2(p.x+p.y,p.x-p.y)/1.715+.5;
+   vec2 cell=abs(floor(uv));
+   float major=max(cell.x,cell.y),minor=min(cell.x,cell.y);
+   accent=(major==3. && minor==3.) || (major==4. && minor==1.) ||
+     (minor==0. && (major==6. || major==7.));
+   // Soft contact at the tiled base. Account for all four lobes.
+   float u=max(d.x,d.y), v=min(d.x,d.y);
+   float edge=min(length(vec2(u-.86,v))-1.008,u-1.328);
+   shade=.54+.46*smoothstep(-.02,.24,edge);
+ }else if(d.x<9.7 || lane.x<.49){
+   uv=vec2((d.x-8.52)/1.18,p.y/.616);
+ }
+ vec3 color=accent ? vec3(.413,.195,.109) : vec3(.629,.393,.222);
+ float tint=texture2D(grain,(floor(uv)+.5)/512.).b-.5;
+ float lines=grout(uv, .009);
+ color=mix(color*(1.+.144*tint),vec3(.81,.636,.447),.81*lines);
+ if(d.x>9.7 && lane.x<.49 && lane.y<.58){
+   float slots=smoothstep(.16,.24,abs(fract(p.x*17.)-.5));
+   vec3 metal=vec3(.073,.079,.088)*mix(.54+slots*.57,.82,smoothstep(.08,.58,fwidth(p.x)*17.));
+   color=(lane.x<.364 && lane.y<.465) ? metal : vec3(.341,.322,.31);
+ }
+ return color*shade;
+}
+`
 export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
     haze(s)
+    receiveBikeShadow(s, 'terrainPoint')
     s.uniforms.poolsMap = poolsMap
     s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }
@@ -26,7 +69,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint=position;')
     s.fragmentShader = poolShader +
       'varying vec3 terrainPoint; uniform sampler2D roads, planting, grain; uniform float night;\n' +
-      joints +
+      joints + courtPaving +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -85,7 +128,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      (x>360.3 && x<362.4 && abs(z+122.9)<.84));
    bool alumni=x>341.9 && x<357.9 && abs(abs(z+235.5)-.74)<.16;
    bool rickenbaugh=((x>336.2 && x<357.) || (x>358.46 && x<360.8)) && abs(z+361.98)<.72;
-   bool brick=rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   // Brick courts at Del Mar, the central lawn and 434 S. Catalina.
+   bool catalina=(x> -347.15+.5*abs(z+323.55) && x< -336.65 && z> -326.32 && z< -321.54) ||
+     (x> -334.51 && x< -329.79 && z> -195.26 && z< -191.41) ||
+     (z< -138.2 && z> -145.34 && x> -339.01 && x< -330.02 &&
+       z> -145.29-.804*min(0.,x+337.84));
+   bool brick=catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));
@@ -96,8 +144,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
-   bool institute=abs(x+131.)<25.8 && abs(z+166.1)<13.15;
-   if(institute || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
+   vec2 court=campus+vec2(131.,166.155);
+   if(abs(court.x)<25.8 && abs(court.y)<13.15){
+     base=glanvillePaving(court);
+     pavement=0.;
+     lawnMask=0.;
+   }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));
@@ -108,10 +160,37 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
-     base=vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
+     base=catalina ? vec3(.592,.391,.286)*(1.+.36*tone) :
+       vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
      base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
+     if(catalina && z> -148. && z< -135.){
+       // The young tree and shrub grow out of a cutout in the pavers.
+       vec2 bed=campus+vec2(331.39,144.13);
+       float edge=length(vec2(bed.x-clamp(bed.x,-1.21,0.),bed.y));
+       float radius=clamp(dist*.0012,.015,.21);
+       base=mix(vec3(.156,.081,.041)*(.48+flecks.r),base,smoothstep(.49-radius,.49+radius,edge));
+     }
      pavement=0.;
      lawnMask=0.;
+   }
+   // The brick courses around the Braun planter are narrower than one
+   // ground texel. Keep the contact shade fixed to the brick apron.
+   if(x> -194. && x< -168. && z>390. && z<417.){
+     vec2 gym=gymOffset(campus);
+     float r=length(gym);
+     if(r<7.57 || (abs(gym.x)<9.43 && gym.y> -6.4 && gym.y< -2.2)){
+       vec2 tile=vec2(gym.x-gym.y,gym.x+gym.y)/vec2(.311,.156);
+       tile.x+=.5*mod(floor(tile.y),2.);
+       float tint=texture2D(grain,(floor(tile)+.5)/512.).b-.5;
+       vec3 brick=mix(vec3(.337,.129,.088)*(1.+tint*.42),vec3(.61,.44,.317),.79*grout(tile,.029));
+       float gaps=min(r-3.09,min(abs(r-6.32)-.226,gym.y+5.23));
+       float aa=clamp(dist*.00082,.006,.24);
+       vec3 path=vec3(.622,.599,.546)*(.97+.66*(flecks.r-.5)+.17*(coarse.a-.5));
+       base=mix(brick,path,smoothstep(-aa,aa,gaps));
+       base*=.61+.39*smoothstep(1.69,2.05,r);
+       pavement=0.;
+       lawnMask=0.;
+     }
    }
    // Resolve the flush sand edges more finely than the half-metre terrain texels.
    if(x> -236. && x< -220. && z> -279. && z< -248.){
@@ -173,6 +252,124 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      lawnMask*=1.-curb;
      pavement=mix(pavement,1.,curb);
    }
+   // Keep the surveyed lawn edge and soften the joints in the two
+   // long concrete walks. Leaf litter is confined to the narrow beds.
+   if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
+     float endFade=smoothstep(0.,3.,min(-39.-z,z+123.));
+     float concrete=endFade*pavement*(1.-lawnMask);
+     base*=mix(vec3(1.),vec3(.762,.836,.946),concrete);
+     seam*=1.-.48*concrete;
+     score*=1.-.51*concrete;
+     if((x> -8.45 || x< -38.15) && lawnMask>.01){
+       vec3 bark=vec3(.216,.119,.064)*(.88+.87*(flecks.g-.5)+.55*(patches.r-.5));
+       base=mix(base,bark,endFade*lawnMask);
+       lawnMask*=1.-endFade;
+       pavement*=1.-endFade;
+     }
+   }
+   // The southbound camera crosses a broad concrete apron, then
+   // aggregate paving beneath the olive grove. Keep its joints flush.
+   if(z> -34. && z< -7.6 && x> -37. && x< 5.) {
+     float t=smoothstep(-29.48,-29.41,z)*(1.-smoothstep(-10.5,-9.8,z));
+     float lane=(1.-smoothstep(-7.9,-7.83,x)) * smoothstep(-15.,-11.64,x);
+     float verge=smoothstep(-7.90,-7.83,x)*(1.-smoothstep(-22.3,-22.12,z));
+     if(x< -6.39) {
+       float grass=t*verge*pavement;
+       base=mix(base,vec3(.241,.293,.105),grass);
+       lawnMask=max(lawnMask,grass);
+       pavement*=1.-grass;
+     }
+     float aggregateWalk=t*lane*pavement*(1.-lawnMask);
+     base=mix(base,vec3(.213,.176,.155)*(1.+weather*.16),aggregateWalk);
+     seam*=1.-.95*aggregateWalk;
+     score*=1.-aggregateWalk;
+     float dust=smoothstep(.81,.95,flecks.g)*smoothstep(.41,.66,patches.a);
+     base+=vec3(.21,.163,.031)*dust*aggregateWalk*sharp;
+     vec2 tree=campus-vec2(-14.53,-27.41);
+     float bark=1.-smoothstep(2.22,2.81,length(tree*vec2(.96,1.1))+.43*weather+.41*(patches.g-.5));
+     if(bark>0.) {
+       base=mix(base,vec3(.21,.117,.069)*(.86+.88*(flecks.g-.5)),bark);
+       lawnMask*=1.-bark;
+       pavement*=1.-bark;
+     }
+   }
+   // The two small beds beside the new cooling towers are open mulch.
+   // Use the original bed mask, leaving their rounded kerbs and cross path.
+   if(x> -238. && x< -230. && z>355.6 && z<385.7){
+     base=mix(base,vec3(.188,.128,.087)*(.95+.79*(flecks.g-.5)),lawnMask);
+     lawnMask=0.;
+   }
+   // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
+   // instead has square tiles. Both end at pale stone thresholds.
+   if (x>168.35 && x<265.6 && z>104. && z<108.45 && (x<203.53 || x>=230.83)) {
+     bool fleming=x<203.53||x>256.18;
+     bool door=x>=194.74 && x<239.37;
+     bool tile=door?z>(fleming?104.05:104.25):z>105.35;
+     if(tile){
+       vec2 grid=vec2(x-199.14,z-104.53)/vec2(.302,fleming?.302:.134);
+       grid.x+=fleming?0.:.5*mod(floor(grid.y),2.);
+       vec4 fired=texture2D(grain,(floor(grid)+.5)/512.);
+       float joints=grout(grid+vec2(patches.g-.36,patches.r-.5)*.022,.014);
+       base=mix(vec3(.208,.067,.045),vec3(.33,.132,.092),fired.b)*(.94+.25*(weather+patches.a-.5));
+       base=mix(base,vec3(.589,.492,.371),.84*joints*sharp);
+       bool edge=(x>194.74 && x<195.31)||(x>202.93 && x<203.53)||(x>230.83&&x<231.29)||
+          (x>238.91&&x<239.37)||(x>256.18&&x<256.74)||(door&&z<(fleming?104.53:104.67));
+       if(edge)base=vec3(.535,.46,.35)*(1.+.21*weather);
+       float border=min(abs(z-108.4),abs(z-105.43));
+       float spill=door?exp(-.566*pow(abs(x-(fleming?199.14:235.1)),2.)-.122*(z-104.)*(z-104.)):0.;
+       base*=(1.08-.27*exp(-6.*border))*(1.+.78*spill*(1.-night));
+       pavement=0.;
+       lawnMask=0.;
+     }
+   }
+   // The brick apron extends from the column line to the east lawn
+   // and turns toward the path past the end of Ricketts.
+   if((x>=265.67 && x<269.53 && z>96.17 && z<134.98)||
+      (x>=272.42 && x<297.05 && z>=134.99 && z<138.31)){
+     vec2 block=(z<135.?campus.yx:campus)/vec2(.216,.108);
+     block.x+=.5*mod(floor(block.y),2.);
+     float red=texture2D(grain,(floor(block)+.5)/512.).b;
+     base=mix(vec3(.349,.151,.091),vec3(.455,.208,.141),red);
+     base*=1.-.43*grout(block,.032)*sharp;
+     pavement=0.;
+     lawnMask=0.;
+   }
+   if(x>261.98 && x<272.445 && z>=108.45 && z<137.83 && (x<265.67 || z>=134.98)){
+     bool corner=z<117.86;
+     vec2 grid=(campus-vec2(261.98,108.42))/(corner?vec2(.301):vec2(.109,.218));
+     float offset=corner?0.:.5*mod(floor(grid.x),2.);
+     grid.y+=offset;
+     float red=texture2D(grain,(floor(grid)+.5)/512.).b;
+     vec3 fired=mix(vec3(.216,.081,.053),vec3(.391,.151,.096),red);
+     base=mix(fired,vec3(.59,.42,.33),grout(grid,.014)*sharp*(corner?.81:.32));
+     if(abs(z-117.57)<.286 || abs(x-265.457)<.251&&z<135.44 ||
+        abs(z-135.19)<.235&&x>265.47)base=vec3(.58,.5,.395);
+     pavement=0.;
+     lawnMask=0.;
+   }
+   // The transverse walk changes to large flagstones between the two
+   // house vestibules. Keep the joints in world space across terrain cells.
+   if(x>=203.53 && x<230.83 && z>104.96 && z<111.18){
+     vec2 flag=vec2(x-203.53,z-104.96);
+     float course=floor(flag.y/.691);
+     float lengthOfBlock=1.07+.184*cos(course*2.41);
+     vec2 block=flag/vec2(lengthOfBlock,.691);
+     block.x+=.53*course+.18*sin(6.08*course);
+     vec4 tint=texture2D(grain,(floor(block)+.5)/512.);
+     float crack=grout(block+vec2(patches.b-.5,flecks.r-.5)*.013,.013);
+     // Fine fissures and uneven flaking collect along worn joint edges.
+     vec2 edge=abs(fract(block)-.5);
+     float wear=smoothstep(.39,.493,max(edge.x,edge.y));
+     float tone=.84+.219*(tint.b-.5)+.32*weather+.41*(patches.a-.5)+.16*(coarse.a-.5);
+     tone+=sharp*((patches.r-.5)*.54+(flecks.r-.5)*.23+wear*((flecks.b-.5)*.38-.09));
+     base=mix(vec3(.337,.296,.228),vec3(.417,.397,.352),smoothstep(.22,.85,tint.r))*tone;
+     base*=1.-.48*crack*sharp;
+     float dx=abs(mod(x-204.44+1.553,3.106)-1.553);
+     float dz=max(0.,abs(abs(z-108.07)-2.538)-.445);
+     base*=1.-.47*exp(-3.5*(dx*dx+dz*dz));
+     pavement=0.;
+     lawnMask=0.;
+   }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);
@@ -185,7 +382,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   `,
       ).replace('#include <opaque_fragment>', `
         float pool=poolLight(terrainPoint);
-        outgoingLight+=night*pool*diffuseColor.rgb*vec3(1.26,.68,.26);
+        outgoingLight+=night*pool*diffuseColor.rgb*poolColor(terrainPoint);
         #include <opaque_fragment>
       `)
   }

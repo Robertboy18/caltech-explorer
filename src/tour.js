@@ -1,4 +1,6 @@
+import { guide, tourKey, tourStops, recordVisit } from './tourProgress'
 import { obscured } from './geo'
+import { gymDoor } from './braunPlan'
 import { stops, walkStart } from './routes'
 import { atlas } from './atlas'
 import * as T from 'three'
@@ -14,11 +16,13 @@ export function tour(
   play,
   buildingAt,
   roomFor,
+  visitLink,
 ) {
   let arrival
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
     select(i)
+    last = previousView = undefined
     arrival = l
     dialog.close()
     setMode(0)
@@ -39,11 +43,10 @@ export function tour(
                   : -0.07
     const target = {
       2: [8, 99],
-      10: [-185.22, 407],
+      10: gymDoor,
       11: [198, 105],
       26: [-168.7, 415.4],
-      47: [-332.2, -239],
-      56: [8.5, -34.8],
+      56: [11.7, -34.1],
       18: [183, -273],
       20: [321, 121],
       54: [-64.8, 102.1],
@@ -79,6 +82,8 @@ export function tour(
     if (l.code === '038') p.pitch = 0.093
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
+  const card = $('#card')
+  const walkthrough = new Set(all.filter(l => tourStops.has(tourKey(l))))
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
     a.hidden = true
@@ -96,33 +101,67 @@ export function tour(
           l.code.replace(/^0+/, '').toLowerCase() === key.replace(/^0+/, '')),
     )
   }
-  function openMap(group) {
-    atlas(all, go, drawMap, p, group)
+  // Navigate before the next keydown. Waiting for hashchange after a
+  // card click can erase the first movement input or close a reopened map.
+  function follow(hash) {
+    if (location.hash !== hash) history.pushState(null, '', hash)
+    visitLink()
   }
-  let last, previousView, shown = []
-  function tick(cam, labels, mode, hide) {
+  function openMap(group) {
+    const views = [
+      { name:'San Pasqual St & Holliston Ave', short:'San Pasqual', indexName:'San Pasqual and Holliston Halston',
+        x:226,z:-31,hash:'#holliston-signs' },
+      { name:'Steele–Jorgensen service alley', short:'Steele alley', indexName:'Steele alley bike path',
+        x:109.3,z:-75.77,hash:'#steele-alley' },
+    ]
+    atlas([...all,...views], (i,place) => {
+      if (!place.hash) return go(i,place)
+      dialog.close()
+      follow(place.hash)
+    }, drawMap, p, group)
+  }
+  let last, previousView, lastVisit, shown = []
+  const measure = document.createElement('canvas').getContext('2d')
+  const widths = new Map()
+  let padding
+  function resetWidths() {
+    const style = getComputedStyle(chips[0])
+    measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
+    padding = 2 * parseFloat(style.paddingLeft) + 4
+    widths.clear()
+    previousView = undefined
+  }
+  resetWidths()
+  document.fonts.ready.then(resetWidths)
+  addEventListener('resize', resetWidths)
+  function tick(cam, labels, mode, hide, entry) {
     const view = [
       p.x,
       p.z,
       p.yaw,
+      p.orbit,
       p.pitch,
       p.alt,
       cam.position.x,
       cam.position.y,
       cam.position.z,
+      cam.fov,
       labels,
       mode,
       hide,
+      !!p.seat,
+      entry?.name ?? entry,
       arrival?.name,
       innerWidth,
       innerHeight,
     ].join('/')
     if (view === previousView) return
     previousView = view
+    // Keep the current card and its dismissal state while enjoying the view.
+    if (card.hidden !== !!p.seat) card.hidden = !!p.seat
     cam.updateMatrixWorld()
-    const next = []
-    let boxes = [],
-      closest = Infinity,
+    const next = [], candidates = []
+    let closest = Infinity,
       current
     if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
       arrival = null
@@ -131,8 +170,9 @@ export function tour(
       if (i === 53 || i === 54) {
         return
       }
-      let d = Math.hypot(p.x - l.x, p.z - l.z),
+      const d = Math.hypot(p.x - l.x, p.z - l.z),
         el = chips[i],
+        retained = !el.hidden,
         title =
           i >= 46 && i <= 48
             ? l.name.split(' ·')[0]
@@ -140,7 +180,9 @@ export function tour(
               ? l.short
               : l.name
       if (
-        i < points.length &&
+        // A riding visitor has no walking prompt. Near a directory pin
+        // prefer its building to a landmark on the opposite side of the street.
+        (i < points.length || (mode === 0 && walkthrough.has(l)) || (mode === 2 && d < 6.5)) &&
         mode !== 1 &&
         d < closest &&
         Math.min(d, Math.hypot(p.x - l.walk[0], p.z - l.walk[1]) + 9) <
@@ -150,55 +192,81 @@ export function tour(
         current = l
       }
       if (
+        p.seat ||
         !labels ||
         (catsView && (i < 46 || i > 48) && i !== 52) ||
         (mode === 0 && arrival && i === 42) ||
         (arrival &&
           mode === 0 &&
           (l.cat || arrival.i >= 53 || arrival.i === 43 || arrival.slug)) ||
-        (mode === 1 && l.cat && d > 158) ||
+        (mode === 1 && l.cat && d > (retained ? 163 : 158)) ||
         arrival?.name === l.name ||
         hide ||
-        d > (mode === 1 ? 412 : 60) ||
-        boxes.length >= (innerWidth < 700 ? 2 : 4) ||
-        d < 22
+        d > (mode === 1 ? 412 : 60) + (retained ? 5 : 0) ||
+        d < (retained ? 20 : 22)
       )
         return
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
-      let x = ((1 + dest.x) * innerWidth) / 2,
+      const key = title + (mode === 1 ? ' · 888 m' : '')
+      if (!widths.has(key)) widths.set(key, Math.ceil(measure.measureText(key).width + padding))
+      const x = ((1 + dest.x) * innerWidth) / 2,
         y = ((1 - dest.y) * innerHeight) / 2 - 44,
-        w = title.length * 7 + (mode === 1 ? 95 : 40)
+        w = widths.get(key),
+        margin = retained ? 0 : 8
       if (
         dest.z > 1 ||
         dest.z < 0 ||
-        x < w / 2 + 14 ||
-        x > innerWidth - 14 - w / 2 ||
-        y < (mode === 1 && innerWidth > 700 ? 84 : 108) ||
-        y > innerHeight - 160 ||
-        (Math.abs(x - innerWidth / 2) < 120 && y > innerHeight * 0.54) ||
-        boxes.some(
-          (b) =>
-            Math.abs(b.x - x) < (b.w + w) / 2 + 12 && Math.abs(b.y - y) < 76,
-        )
+        x < w / 2 + 10 + margin ||
+        x > innerWidth - 10 - margin - w / 2 ||
+        y < (mode === 1 && innerWidth > 700 ? 80 : 104) + margin ||
+        y > innerHeight - 156 - margin ||
+        (Math.abs(x - innerWidth / 2) < 116 + margin && y > innerHeight * 0.54 - margin)
       )
         return
+      candidates.push({ l, el, title, x, y, w, d, margin })
+    })
+    // Keep existing labels in their slots. A new one needs a little more
+    // breathing room than a retained one to avoid swapping at the boundary.
+    candidates.sort((a, b) => a.margin - b.margin)
+    for (const candidate of candidates) {
+      const { l, el, title, x, y, w, d, margin } = candidate
+      if (next.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 8 + margin &&
+          Math.abs(b.y - y) < 72 + margin)) continue
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z)
-      if (obscured(buildingAt, cam.position, dest)) return
+      if (ground.solids.blocksView(cam.position, dest) ||
+          ground.contacts.blocksView(cam.position, dest) ||
+          obscured(buildingAt, cam.position, dest)) continue
       const text = title + (mode === 1 ? ' · ' + Math.round(d) + ' m' : '')
       if (el.textContent !== text) el.textContent = text
-      boxes.push({ x, y, w })
-      next.push(el)
+      next.push(candidate)
+      el.style.width = w + 'px'
       if (el.hidden) el.hidden = false
       el.style.transform =
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
-    })
-    for (const el of shown) if (!next.includes(el)) el.hidden = true
+      if (next.length === (innerWidth < 700 ? 2 : 4)) break
+    }
+    for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
     shown = next
     if (arrival && mode === 0) current = arrival
+    // An explicit stop keeps its card until the visitor moves away. After
+    // that, match the offered door before falling back to a nearby landmark.
+    // Named portals keep their existing priority even at a shared arrival.
+    if (typeof entry === 'string') current = all.find(l => l.code === entry) ?? current
+    else if (entry && !arrival) current = entry
     if (hide) current = null
+    // A reset at the current stop should stick until we leave and return.
+    const visit = current && !p.seat && mode === 0 ? tourKey(current) : null
+    if (visit !== lastVisit) {
+      lastVisit = visit
+      if (visit) recordVisit(visit)
+    }
     if (current !== last) {
       last = current
       const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
+      const stop = tourStops.get(slug)
+      const note = stop
+        ? `<details class="tour-note"><summary>Walking tour · Stop ${stop.number}</summary><p>${stop.note}</p><a target="_blank" rel="noopener" href="${guide}#page=${stop.page}">Caltech walking guide ↗</a></details>`
+        : ''
       const cats = slug?.startsWith('catalina')
         ? ' · <a href="#catalina-air">Flyover</a>'
         : slug === 'beckman'
@@ -224,11 +292,15 @@ export function tour(
       const related = {
         'red-door': ['browne-plaza', 'View the dining terrace'],
         browne: ['browne-plaza', 'View the dining terrace'],
-        'north-field': ['north-field-air', 'See both pitches'],
+        'north-field': ['north-field-air', 'See the pitch and diamond'],
         'athletics-tennis': ['tennis-air', 'See the eight courts'],
         tennis: ['club-air', 'See the club courts'],
         'south-field': ['fox-track', 'See the track lanes'],
         braun: ['braun-court', 'View the entrance court'],
+        catalina: ['catalina-patio', 'Visit the patio'],
+        'catalina-south': ['catalina-steps', 'Climb the apartment stairs'],
+        'catalina-north': ['del-mar-court', 'See the Del Mar courtyard'],
+        cahill: ['cahill-entry', 'Walk to the astronomy lobby'],
         mall: ['mall-steps', 'View the terraces'],
         'bechtel-study': ['bechtel', 'Return to south entrance'],
         bechtel: ['bechtel-study', 'View private courtyard'],
@@ -240,8 +312,8 @@ export function tour(
         'light-tree': ['pumpkin-drop', 'Pumpkin drop'],
         'pumpkin-drop': ['light-tree', 'Light tree'],
       }[slug]
-      $('#card').innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
+      card.innerHTML = current
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${note}${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
         : ''
       const enter=current&&roomFor?.(current)
       if(enter){
@@ -249,17 +321,17 @@ export function tour(
         button.className='wide enterRoom'
         button.textContent='Enter building →'
         button.onclick=enter
-        $('#card article').append(button)
+        card.querySelector('article').append(button)
       }
       if (replay) $('#drop-again').onclick = play
-      if (related)
-        $('#card a.visit').onclick = (e) => {
-          if (location.hash === '#' + related[0]) {
-            e.preventDefault()
-            go(stops.indexOf(related[0]))
-          }
+      for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
+        link.onclick = (e) => {
+          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          follow(link.hash)
         }
-      if (current) $('#card button').onclick = () => ($('#card').innerHTML = '')
+      }
+      if (current) card.querySelector('button').onclick = () => (card.innerHTML = '')
     }
   }
   return { go, tick, openMap, lookup }

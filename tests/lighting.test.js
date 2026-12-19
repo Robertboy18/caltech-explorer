@@ -32,7 +32,10 @@ test('walkway lamp bases stay on mapped pavement with room for the foot', () => 
     },
     () => 0,
   )
-  expect(posts).toHaveLength(89)
+  // The roof lights the Mall. The southbound walk and pond photographs
+  // also show unobstructed approaches to the groves and Ramo doors.
+  expect(pathLamps).toHaveLength(77)
+  expect(posts).toEqual(pathLamps)
   for (const [x, z] of posts) {
     for (const [dx, dz] of [
       [0.16, 0],

@@ -1,3 +1,11 @@
+import { garageHeight } from './hollistonDeck'
+import { crossesShop, shopHeight } from './shopPlan'
+import { crossesPlant, plantRoof } from './utilityPlan'
+import { belowGallery, wingRoof } from './catalinaPlan'
+import { cahillRoof, cahillBase } from './cahillPlan'
+import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
+import { instituteHeight, inEave } from './instituteRoof'
+import { browneHeight } from './brownePlan'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing } from './noyesNorth'
 import { chenOpen } from './chenPlan'
@@ -6,6 +14,9 @@ import { floorSolid } from './covered'
 import { belowLink } from './connectors'
 import { underCalder } from './calder'
 import { stairBay } from './annenberg'
+import { cloisterHeight, belowCloisterRoof } from './cloister'
+import { eastEave, eastRoof } from './ricketts'
+import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
@@ -39,6 +50,35 @@ export function bounds(p) {
     z = p.map((t) => t[1])
   return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
 }
+// The camera and the horizontal collision probe must agree at roof steps.
+// Allow clearance above the local wing without jumping to the main ridge.
+export function roofAt(b, x, z, eye) {
+  if (b.utility) return plantRoof(x, z, eye)
+  if (b.shop) return shopHeight(b.shop,x,z)
+  if (b.truss) return garageHeight(x,z)
+  if (b.catalina) return b.base + wingRoof(b.catalina,x,z)
+  if (b.code === '017') return cahillRoof(x,z)
+  if (b.mall) return deckHeight(b,x,z,eye)
+  if (b.code === '057'||b.code==='059') {
+    const g=galleryAt(b.code,x)
+    if(g && galleryReturn(g,x,z))return b.base+7.945
+    const h=g&&galleryTop(g,z)
+    if (h!=null) return h
+  }
+  if (b.code === '059') {
+    if(belowCloisterRoof(x,z))return b.base+cloisterHeight(z)
+    const h=eastRoof(x,z)
+    if(h!=null)return h
+  }
+  if (b.code === '052') return browneHeight(x, z)
+  if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
+  if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
+  if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
+    return b.base + (Math.abs(x+96)<10.2 && Math.abs(z-431)<10.2 ? 5.36 : 3.68)
+  }
+  return b.top
+}
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
     const u=(x-76.74)*.99049+(z+288.66)*.13756
@@ -55,8 +95,36 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    if (b.utility) return y < plantRoof(x, z, y) + 0.45
+    if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
+    if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
+    if(b.catalina && y>=b.base+b.catalina.soffit)
+      return y<roofAt(b,x,z)+.45 && inside(b.catalina.edge,x,z)
+    if (b.mall) {
+      if (inSlab(b,x,z,y)) return true
+      // The projection on the service drive stops at the low west roof.
+      if (y >= service + .45 && aboveServiceWing(b,x,z)) return false
+    }
+    // At Cahill the lower east wall runs straight below the notched roof.
+    if (b.groundPlan === cahillBase && y < b.base + cahillBase.clearance)
+      return floorSolid(b,x,z,y)
+    if (b.code === '074' && inEave(b,x,z,y)) return true
+    if ((b.code === '059'||b.code==='057') && z<111.13) {
+      const g=galleryAt(b.code,x)
+      if(g && galleryReturn(g,x,z) && y>=b.base+3.913 && y<b.base+8.395) return true
+      const h=g&&galleryTop(g,z)
+      if(z<105.66 && h!=null && y>=h-.302 && y<h+.45)return true
+    }
+    if (b.code === '059' && x > 260 && eastEave(x, z, y)) return true
+    if (b.code === '059' && belowCloisterRoof(x,z)) {
+      const top = b.base + cloisterHeight(z)
+      if (y >= top - .205 && y < top + .45) return true
+    }
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
+    // Browne's projecting porch spans the north indentation in the ground outline.
+    if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
+      return y < b.top + 0.45
     if (b.code === '014') {
       if (x>=18.46 && x<=35.6 && z>=-318.76 && z<=-278.115)
         return y < b.base+7.47
@@ -70,7 +138,8 @@ export function occupied(bs, x, z, y = -Infinity) {
       x <= r &&
       z >= t &&
       z <= d &&
-      y < b.top + 0.45 &&
+      y < roofAt(b,x,z) + 0.45 &&
+      !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
       !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
@@ -86,7 +155,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
-      !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.2) &&
+      !(b.code === '052' && x<=160.51 && z>-6.85 && z<-3.45 && y<b.base+3.14) &&
       !(b.code === '016' && x>=108.7 && x<113.9 && z> -219.57 && y<b.base+3.5) &&
       !(b.code === '016' && x>132.55 && x<136.05 && z>-217.9 && y<b.base+3.29) &&
       !(b.code === '016' && x < 108.7 && z >= -221.87 && z <= -219.57 && y > b.base + 2.5) &&
@@ -104,7 +173,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(
         b.code === '051' &&
         x > 133.59 &&
-        x < 144.7 &&
+        (x < 144.7 || (z > 62.04 && z < 65.6)) &&
         z > 52.95 &&
         y < b.base + 3.5
       ) &&
@@ -123,8 +192,8 @@ export function occupied(bs, x, z, y = -Infinity) {
     )
   })
 }
-export function move(player, dx, dz, blocked, slide = true) {
-  const n = Math.ceil(Math.hypot(dx, dz) / 0.38)
+export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
+  const n = Math.ceil(Math.hypot(dx, dz) / maxStride)
   for (let i = 0; i < n; i++) {
     if (!slide) {
       // A bicycle can brake or reverse at an edge, but cannot sidestep.
@@ -145,7 +214,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.bounds
+    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j
@@ -153,28 +222,91 @@ export function buildingIndex(buildings) {
         cells.get(key).push(building)
       }
   }
-  return (x, z, y) => {
+  const lookup = (x, z, y) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
     if (near) return occupied(near, x, z, y)
   }
+  // Reuse the movement index for the few labels that survive screen clipping.
+  lookup.between = (a, b) => {
+    const buildings = new Set()
+    for (let i = cell(Math.min(a.x, b.x)); i <= cell(Math.max(a.x, b.x)); i++)
+      for (let j = cell(Math.min(a.z, b.z)); j <= cell(Math.max(a.z, b.z)); j++) {
+        const near = cells.get(i * 1024 + j)
+        if (near) for (const o of near) buildings.add(o)
+      }
+    return buildings
+  }
+  return lookup
 }
 
-// Sample only candidates that survived screen clipping and label spacing.
-// A landmark anchored inside its own footprint should still be labelled.
+// Split the sightline at actual footprint edges. Stepping along it in 3 m
+// increments skips narrow walls and clips corners differently on each frame.
+function cuts(ring, eye, dx, dz, start, end, times) {
+  let [x, z] = ring.at(-1)
+  for (const [X, Z] of ring) {
+    const u = X - x, v = Z - z
+    const det = dx * v - dz * u
+    if (det) {
+      const s = ((x - eye.x) * dz - (z - eye.z) * dx) / det
+      const t = ((x - eye.x) * v - (z - eye.z) * u) / det
+      if (s >= 0 && s <= 1 && t > start && t < end) times.push(t)
+    }
+    x = X
+    z = Z
+  }
+}
+
 export function obscured(lookup, camera, target) {
   const dx = target.x - camera.x,
     dz = target.z - camera.z
   const distance = Math.hypot(dx, dz)
   if (distance < 8) return false
   const owner = lookup(target.x, target.z)
-  for (let i = 3; i < distance - 2; i += 3) {
-    const t = i / distance
-    const hit = lookup(
-      camera.x + t * dx,
-      camera.z + t * dz,
-      camera.y + t * (target.y - camera.y),
-    )
-    if (hit && hit !== owner) return true
+  const dy = target.y - camera.y
+  const start = 0.2 / distance, end = 1 - 0.2 / distance
+  if (!lookup.between) {
+    // A point-only lookup has no footprint edges to intersect.
+    for (let t = start; t < end; t += 0.25 / distance) {
+      const hit = lookup(camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+      if (hit && hit !== owner) return true
+    }
+    return false
+  }
+  for (const o of lookup.between(camera, target)) {
+    if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    if (o.utility) {
+      if (crossesPlant(camera, dx, dy, dz, start, end)) return true
+      continue
+    }
+    const section=o.shop ?? o.truss
+    if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
+    if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
+    const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
+    if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
+        top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
+    const times = [start, end]
+    cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.catalina){
+      cuts(o.catalina.edge,camera,dx,dz,start,end,times)
+      cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
+    }
+    for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
+    if (dy) {
+      const roof = (o.top + 0.45 - camera.y) / dy
+      if (roof > start && roof < end) times.push(roof)
+    }
+    times.sort((a, b) => a - b)
+    // Keep occupied's modeled openings and low wings, including passages
+    // that do not have their own rings in the GIS outlines.
+    const solid = (t) => occupied([o], camera.x + t * dx, camera.z + t * dz, camera.y + t * dy)
+    for (let i = 1; i < times.length; i++) {
+      const a = times[i - 1], b = times[i]
+      if (b - a < 1e-7) continue
+      const mid = (a + b) / 2
+      if (!inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      const inset = Math.min((b - a) / 4, 0.01 / distance)
+      if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
+    }
   }
   return false
 }

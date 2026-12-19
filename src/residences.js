@@ -1,6 +1,6 @@
 import { avery } from './avery'
 import { sharedEntry } from './sharedEntry'
-import { houses } from './southHouses'
+import { houses } from './housePortals'
 import * as T from 'three'
 import { facade } from './campus'
 const { PI } = Math
@@ -18,9 +18,6 @@ const entrances = [
   ['BECHTEL RESIDENCE'],
   ['BRAUN HOUSE'],
   ['MARKS HOUSE'],
-  ['CATALINA NORTH', -340.7, -276.88, 0, '#224d43'],
-  ['CATALINA CENTRAL', -337, -229.34, PI, '#224d43'],
-  ['CATALINA SOUTH', -337.8, -91.94, 0, '#224d43'],
 ]
 export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
@@ -33,9 +30,13 @@ export function residences(b, ground, sign) {
     }
     if (i === 0 || i === 3) {
       const house = houses[i === 0 ? '057' : '059']
-      for (const [j, label] of [house.name, 'HOUSE', '1931'].entries())
-        sign(house.center, house.face - .45, 5.25 - j * .27, 1.01,
-          label, PI, '#dac9ac', '#7a644c', .27)
+      const fleming = i === 0
+      const z = house.face - (fleming ? .331 : .19)
+      const base = ground(house.center, house.face) - ground(house.center,z)
+      const lines = fleming ? ['FLEMING', 'HOUSE', '1931'] : ['RICKETTS HOUSE']
+      for (const [j, label] of lines.entries())
+        sign(house.center,z,base+(fleming ? 5.16-j*.254 : 4.573),
+          fleming ? .668 : 1.692, label, PI, null, '#8e795c', fleming ? .211 : .235)
       continue
     }
     const y = ground(x, z),
@@ -48,7 +49,7 @@ export function residences(b, ground, sign) {
       old ? 3.79 : 3.1,
       4.51,
       0.86,
-      i >= 11 ? '#79533b' : ivory,
+      ivory,
     )
     f.box(0, 0.003, 0.73, 3.6, 0.18, 1.76, '#cbbba6')
     // Portal trim for the older houses, overhanging lintels on the newer ones.
@@ -130,57 +131,6 @@ export function residences(b, ground, sign) {
         f.box(0, 5.66, 0.73, 0.42, 0.69, 0.23, '#b99670')
         f.box(0, 5.7, 0.76, 0.87, 0.18, 0.24, '#c4a57a')
       }
-    }
-  }
-  for (const [x, z] of [
-    [-336, -271],
-    [-342, -234],
-    [-333, -88],
-  ]) {
-    const Y = ground(x, z)
-    // A recreation-room patio with a brick plinth, railing and timber seating.
-    const green = '#19645a',
-      brick = '#9e5942'
-    const s = z === -234 ? -1 : 1
-    const v = z + s * 1.54
-    b.box(x, Y - 0.067, z, 4.52, 0.246, 3.53, '#b69b7a')
-    b.box(x, Y + 0.17, v, 4.42, 0.36, 0.283, brick)
-    for (let i = 0; i < 3; i++)
-      b.box(x, Y + 0.08 + i * 0.119, v, 4.48, 0.016, 0.292, '#c09880')
-    for (let i = -12; i <= 12; i++)
-      b.box(x + i * 0.18, Y + 0.752, v, 0.037, 0.89, 0.048, iron)
-    b.box(x, Y + 1.2, v, 4.5, 0.065, 0.087, iron)
-    b.cyl(x, Y + 1.4, z, 0.036, 2.7, iron)
-    for (let i = 0; i < 12; i++) {
-      const edge = (k) => [
-        x + Math.cos((k * PI) / 6) * 1.86,
-        Y + 2.22,
-        z + Math.sin((k * PI) / 6) * 1.86,
-      ]
-      const c = [x, Y + 2.87, z]
-      b.quad(edge(i), edge(i + 1), c, c, i % 2 ? green : '#226f66')
-    }
-    const a = x + (x === -333 ? -2.12 : 2.12)
-    b.cyl(a, Y + 1.83, v, 0.061, 3.81, iron)
-    b.shape(
-      new T.CylinderGeometry(0.247, 0.074, 0.293, 12),
-      a,
-      Y + 3.72,
-      v,
-      1,
-      1,
-      1,
-      '#efe6cb',
-    )
-    b.cyl(a, Y + 3.95, v, 0.257, 0.23, iron)
-    b.cyl(a, Y + 4.08, v, 0.23, 0.052, iron)
-
-    b.cyl(x, Y + 0.76, z, 0.72, 0.076, '#94633c')
-    b.cyl(x, Y + 0.38, z, 0.081, 0.78, iron)
-    for (let d of [-1, 1]) {
-      b.box(x, Y + 0.44, z + d * 1.04, 1.58, 0.1, 0.37, '#9e7446')
-      for (let u of [-0.47, 0.47])
-        b.box(x + u, Y + 0.22, z + d * 1.04, 0.11, 0.49, 0.29, iron)
     }
   }
   avery(b,ground,sign)

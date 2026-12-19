@@ -1,5 +1,6 @@
 import { inside, occupied } from './geo.js'
 import { cluster } from './housing.js'
+import { courtyardView, streetAddress } from './catalinaPlan.js'
 import index from '../public/data/directory.json' with { type: 'json' }
 
 const names = [
@@ -131,6 +132,16 @@ export function matchNumber(search, code) {
   )
 }
 
+// Common spellings and abbreviations used on both the atlas and room list.
+export function searchAliases(code) {
+  if (['273','274','275','276'].includes(code)) return 'substation ' + (Number(code)-272)
+  if (code === '081') return 'Steele Lab Steel Lab'
+  if (code === '080') return 'Earl M Jorgensen Laboratory'
+  if (code === '051') return 'Red Door Marketplace Red Door Cafe'
+  if (code === '052') return 'Chandler Brown Dining Hall'
+  return streetAddress(code)
+}
+
 function arrival(b, buildings, wet) {
   // Stand on the outward normal of a long facade with the view centered on
   // the same wall. A bounding box center may be in a courtyard or next door.
@@ -195,7 +206,7 @@ export function directory(points, buildings, wet) {
       parcels.set(key, { code, b, size })
   }
   for (const { code, b } of parcels.values()) {
-    const place = arrival(b, buildings, wet)
+    const place = b.cat ? courtyardView(b) : arrival(b, buildings, wet)
     if (!place) continue
     // The longest walls of Church and Alles face the enclosed biology court.
     // Approach Church from the north and Alles along the western passage.
@@ -205,6 +216,13 @@ export function directory(points, buildings, wet) {
       Object.assign(place, { walk: [-184.65, 29.25], x: -181.5, z: 47 })
     if (code === '043') place.walk = [78, 48]
     if (code === '038') place.walk = [19, 111]
+    // Stand clear of the Gates Annex stair rail across the courtyard.
+    if (code === '031') place.walk = [-77.585, 35.617]
+    // Keep the rear wheel inside the flat lane south of the low screen.
+    if (code === '276') place.walk = [-167, 272]
+    // Face the glazed public entrances. The longest wall at 084 is the service yard.
+    if (code === '083') Object.assign(place,{walk:[167.79,-21.82],x:167.79,z:-32.8})
+    if (code === '084') Object.assign(place,{walk:[218.77,-117.44],x:206.78,z:-117.44})
     const name = b.cat
       ? 'Catalina ' + code + ' · ' + cluster(b.cat)
       : b.name.trim()
@@ -218,7 +236,7 @@ export function directory(points, buildings, wet) {
       slug:
         'building-' + (name.includes('Tolman') ? 'tolman' : code.toLowerCase()),
       text: b.cat
-        ? 'Part of Catalina ' +
+        ? streetAddress(code)+' · Catalina ' +
           cluster(b.cat) +
           '. Caltech numbers the graduate housing complex from 100 to 120.'
         : '',
@@ -226,6 +244,10 @@ export function directory(points, buildings, wet) {
     })
   }
   for (const l of list) {
+    if(l.i>=46 && l.i<=48){
+      const club=buildings.find(b=>b.cat===Number(l.code))
+      if(club)Object.assign(l,courtyardView(club))
+    }
     const row = index.entries.find(({ number, name }) =>
       number === '100-120'
         ? l.cat

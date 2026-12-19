@@ -265,6 +265,7 @@ export function youngClinic(b, o, g) {
     hedge(b, g, x, z, .12, .76, z > 260 ? .93 : .66)
   }
   // Slatted bench beside the landing, facing the side entrance.
+  b.bench?.(39.63,267.4,g(39.63,267.4)+.47,1.8,.55,-Math.PI/2+.087)
   const bench = facade(
     b,
     39.63,

@@ -1,4 +1,5 @@
 import { alignPaths } from '../src/alignPaths'
+import { ride } from '../src/motion'
 import { obstruction } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { test, expect } from 'vitest'
@@ -7,6 +8,9 @@ import { buildingIndex } from '../src/geo'
 import { waterEdges } from '../src/water'
 import { bridgeDeck } from '../src/relief'
 import { grid, steps, treads, count, walk } from './terrainFixture'
+import { stepIndex } from '../src/stairs'
+import { fairchild } from '../src/quads'
+import { libraryRail } from '../src/libraryWalk'
 const buildings = data.buildings.map((b) => {
   const model = { ...b }
   placeBuilding(model, grid.elevation)
@@ -113,10 +117,46 @@ test('road, driveway and footpath polygon edges stay on continuous terrain', () 
   expect(total).toBeGreaterThan(700)
 })
 
-test('the west pond apron is level up to the separate basement stair', () => {
-  for (let x=-48;x<=-36;x+=.25)
-    expect(walk(x,-32)).toBeCloseTo(1.12,2)
-  expect(walk(-55,-34)).toBeLessThan(-2)
+test('the two west pond stairs descend from measured crests to a shared sunken entry', () => {
+  // B23 returns between z=-31.93 and -30.43 on the narrow strip next to the pool.
+  for (const [x, y] of [
+    [-67, 1.11],
+    [-63.75, -0.5],
+    [-61, -2.02],
+    [-56, -2.67],
+    [-48.5, -1.1],
+    [-45, 0.85],
+    [-37, 0.84],
+  ])
+    expect(Math.abs(walk(x, -31.26) - y), String(x)).toBeLessThan(0.25)
+  for (let x = -60.3; x < -51.86; x += 0.25) {
+    for (let z = -35.55; z < -30.5; z += 0.25)
+      expect(walk(x, z), [x, z].join()).toBeCloseTo(-2.67, 2)
+  }
+  for (let x = -69; x < -37; x += 0.07) {
+    const z = -31.39
+    expect(Math.abs(walk(x + 0.07, z) - walk(x, z)), String(x)).toBeLessThan(0.21)
+    expect(obstruction(at, wet, walk, x, z, undefined, true), String(x)).toBeFalsy()
+  }
+})
+
+test('a bicycle can cross the west pond stairs both ways but cannot drop through either rail', () => {
+  const blocked = (x, z, wheel) => obstruction(at, wet, walk, x, z, undefined, true, wheel)
+  const p = { x: -43.29, z: -31.207, yaw: -Math.PI / 2 }
+  ride(p, 0, 25, walk, blocked)
+  expect(p.x).toBeCloseTo(-68.29)
+  ride(p, 0, -25, walk, blocked)
+  expect(p.x).toBeCloseTo(-43.29)
+  expect(p.fall).toBeUndefined()
+  for (const x of [-64, -62, -50, -48]) {
+    expect(blocked(x, -31.19, false)).toBeFalsy()
+    for (const z of [-32.15, -30.525]) {
+      expect(blocked(x, z, true)).toBeTruthy()
+      expect(obstruction(at, wet, walk, x, z, walk(x, -31.22) + 0.935, false)).toBeTruthy()
+    }
+  }
+  expect(walk.solids.hits(-64.012, -33.86, 0.01, 2.02, 2.05)).toBe(true)
+  expect(walk.solids.hits(-64.012, -33.86, 0.01, 2.06, 2.26)).toBe(false)
 })
 
 test('both south gallery flights stop at the brick and line up with the second arch', () => {
@@ -218,6 +258,34 @@ test('Page steps and the two approaches to the North Houses landing are walkable
     }
     expect(previous-walk(x,z)).toBeGreaterThan(.55)
   }
+})
+
+test('the North Houses porch ends at the olive planters and clears the path under the clock', () => {
+  const clear = (x, z, y, bike = true) =>
+    expect(!!obstruction(at, wet, walk, x, z, y, bike), String([x, z, y])).toBe(false)
+  const blocked = (x, z, y) =>
+    expect(!!obstruction(at, wet, walk, x, z, y, false), String([x, z, y])).toBe(true)
+  for (let z = 78; z < 92; z += 0.1) clear(209.8, z)
+  for (let z = 74; z < 84; z += 0.1) clear(204.55, z)
+  for (let x = 195.35; x < 201.55; x += 0.1) clear(x, 84.41)
+  for (let z = 84.94; z < 91; z += 0.1) clear(220.49, z)
+  for (const x of [189.95, 202.14, 208.15, 225.7, 230.9]) {
+    blocked(x, 85.2, 2.76)
+    clear(x, 85.2, 3.57, false)
+    clear(x, 87.3, 2.76, false)
+  }
+  // End walls, mail bank, clock-side sorting station and the shared gate.
+  for (const [x, z] of [
+    [223.1, 85.53],
+    [201.44, 85.65],
+    [207.59, 85.31],
+    [209.8, 77.35],
+    [199.27, 85.74],
+    [197.3, 83.07],
+    [226.12, 87.96],
+  ])
+    blocked(x, z)
+  clear(204.55, 77.35)
 })
 
 test('Annenberg southwest porch is open below the upper floors and south steps lead to the doors', () => {
@@ -372,7 +440,7 @@ test('Cahill entrance, rails and Wilson corner leave clear pedestrian routes', (
     if(x<=-54)expect(walk(x,228.7)).toBeCloseTo(-1.92,1)
   }
   for(let z=228.7;z<230.15;z+=.2)expect(blocked(-65.1,z)).toBe(false)
-  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-54.75,223],[-232.55,230],[-219.55,219]])
+  for(const [x,z] of [[-65.1,231.1],[-80,216.95],[-124.1,220],[-57.47,223],[-232.55,230],[-219.55,219]])
     expect(blocked(x,z),[x,z].join(',')).toBe(true)
   for(const [x,z] of [[-85,215],[-221,221],[-234.79,231]])expect(blocked(x,z)).toBe(false)
 })
@@ -444,5 +512,36 @@ test('the California sidewalk opposite Athletics has a level cross section and a
     for (const z of [186.4, 187, 188.5])
       expect(grid.elevation(x, z)).toBeCloseTo(y, 3)
     expect(Math.abs(grid.elevation(x + 1, 188) - y)).toBeLessThan(.01)
+  }
+})
+
+test('the Fairchild terrace is level to its rail above a shallow surveyed lawn', () => {
+  const deck = stepIndex(), boxes = []
+  fairchild({ tread: deck.add, box: (...a) => boxes.push(a), cyl() {}, quad() {} }, { base: -1.93 }, grid.elevation)
+  const floor = (x, z) => deck.height(x, z, grid.elevation(x, z))
+  for (let x = 53.4; x <= 57.9; x += .25)
+    for (let z = 26; z <= 52.5; z += .5) expect(floor(x, z)).toBeCloseTo(-.65)
+  // Sample the rendered terrain, not just the analytic survey. Exposed
+  // terrain at slab height flickers through the pavement as the camera moves.
+  for (let x = 53.4; x <= 57.8; x += .2)
+    for (let z = 25.4; z < 53.17; z += .25)
+      expect(floor(x,z) - grid.elevation(x,z)).toBeGreaterThan(.01)
+  // The drop is a wall under the rail. Beyond it the lawn is nearly flat.
+  for (let z = 31; z <= 47; z += 1) expect(libraryRail(57.5, z, 0, .22)).toBe(true)
+  for (let x = 58.2; x <= 66; x += .6) {
+    expect(Math.abs(floor(x, 39.27) + 3.1)).toBeLessThan(.1)
+    for (let z = 30; z <= 48.5; z += .5) {
+      expect(floor(x, z)).toBeGreaterThan(-3.2)
+      expect(Math.abs(floor(x + .6, z) - floor(x, z))).toBeLessThan(.2)
+    }
+  }
+  // Each fence bay on the two returns stands on the grade it crosses.
+  const bases = boxes.filter(a => a[6] === '#984f37' && a[4] === 1.2 && a[0] > 58)
+  expect(bases.length).toBeGreaterThan(6)
+  for (const [x, y, z, w] of bases) {
+    const g = [-1, 0, 1].map(i => grid.elevation(x + i * w / 2, z))
+    expect(y + .6).toBeGreaterThan(Math.min(...g) + .3)
+    expect(y - .6).toBeLessThan(Math.min(...g))
+    expect(y + .6 - Math.max(...g)).toBeLessThan(1)
   }
 })

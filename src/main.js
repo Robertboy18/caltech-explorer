@@ -1,15 +1,39 @@
+import { dragControl } from './drag'
+import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
+import { installButton, saveCampus } from './install'
 import { carts } from './carts'
 import { fountainClock } from './flow'
+import { porchClock } from './sharedEntry'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
-import { followOrbit } from './bike'
+import { followOrbit, seatYaw } from './bike'
+import { renderBikeShadow } from './bikeShadow'
+import {
+  cannonAboard,
+  cannonAside,
+  cannonCarries,
+  cannonDeck,
+  cannonHolds,
+  cannonMetal,
+  cannonSpine,
+  cannonTick,
+} from './fleming'
+import { benchInReach } from './benchReach'
+import { resetTourProgress } from './tourProgress'
+import { resetCafeOrder } from './cafe'
+import { parseView, report, viewLink } from './report'
+import { cannonCrew } from './cannonCrew'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
+import { catalinaWalk, inCatalina } from './catalinaAccess'
+import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
+import { westLanding, northLanding } from './brownePlan'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
-import { obstruction } from './navigation'
+import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
@@ -25,14 +49,15 @@ import { soundtrack } from './music'
 import { tour } from './tour'
 import { quakes } from './quakes'
 import * as T from 'three'
-import { atmosphere } from './sky'
-import { clock, afternoon, solar } from './astro'
+import { atmosphere, skyOptions } from './sky'
+import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
+import './sky.css'
 import { build, mountains, nightLight } from './build'
-import { move, buildingIndex } from './geo'
+import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 const load = (k) =>
-  fetch('./data/' + k + '.json?v=campus61').then((r) => r.json())
+  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
@@ -47,7 +72,14 @@ instituteBeds(data)
 data.paths = alignPaths(data.paths)
 terrain.relief = relief
 const canvas = $('#world')
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const graphics = qualityController()
+// WebGL chooses its GPU when the context is created. Auto may temporarily
+// reach Maximum, but only a deliberate Maximum launch asks for more power.
+const performanceGPU = graphics.choice === 'maximum'
+const renderer = new T.WebGLRenderer({
+  canvas, antialias: true,
+  powerPreference: performanceGPU ? 'high-performance' : 'default',
+})
 const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
@@ -76,32 +108,43 @@ const ground = build(scene, data, terrain, points, wet)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
+const porchTime = porchClock(scene)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
+const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
-  avatar = avatars(cam, scene),
+  bike = new T.Scene(),
+  avatar = avatars(cam, scene, bike),
   map = drawMap(data)
-let low = false
+let low
 function resize() {
-  renderer.setPixelRatio(
-    low
-      ? 0.66
-      : Math.min(
-          1.5,
-          devicePixelRatio,
-          Math.sqrt(2420000 / (innerWidth * innerHeight)),
-        ),
-  )
+  renderer.setPixelRatio(pixelRatio(graphics.level, devicePixelRatio, innerWidth, innerHeight))
   renderer.setSize(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
 }
-resize()
-addEventListener('resize', resize)
+function applyGraphics() {
+  const level = graphics.level
+  low = lightweight(level)
+  scene.userData.graphics = level
+  renderer.shadowMap.enabled = !low
+  renderer.shadowMap.needsUpdate = true
+  canvas.dataset.quality = level
+  canvas.dataset.preference = graphics.choice
+  const label = profiles[level].name
+  $('#settings').title = 'Settings · ' + (graphics.choice === 'auto' ? 'Auto · ' : '') + label
+  resize()
+}
+addEventListener('resize', () => {
+  graphics.reset(performance.now())
+  resize()
+})
+document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
 let ms = afternoon(Date.now()),
+  syncClock = false,
   speed = 1,
   mode = 1,
   labels = true
@@ -120,30 +163,73 @@ const keys = {},
   touch = [0, 0]
 const broad = data.buildings.find(o=>o.code==='096')
 let stairY
+// Height of the Fleming cannon's spine while the visitor stands on it.
+let perch, perchAt = [0, 0]
 function walkingStep(x,z){
-  if(mode!==0 || !broad) return undefined
+  if(mode!==0) return undefined
+  if(inCatalina(x,z)) return catalinaWalk(ground.galleries,x,z,stairY,ground.contacts)
+  if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike))
+const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
+// The gun is open ironwork. It stops a walker but never closes the chase view.
+const sight = (x, z, y) =>
+  y === undefined
+    ? blocked(x, z)
+    : obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
+const bikeBlocked = (x, z, wheel) =>
+  fleet.parked(x, z, wheel ? tyreRadius : .52) ||
+  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
+  bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
+function onUpperWalk(){
+  if(stairY===undefined)return false
+  const clearance = inCatalina(p.x,p.z) ? .045 : .35
+  return stairY>ground(p.x,p.z)+clearance
+}
+function startLevel(x,z){
+  return inCatalina(x,z) ? ground(p.x,p.z) : broad.stairBase
+}
 function setMode(m) {
+  if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
+    modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
+    return
+  }
+  graphics.reset(performance.now())
+  p.fall = undefined
+  p.wheels = undefined
+  p.pedalSpeed = 0
+  p.seat = null
   fleet.leave(p)
   rooms.leave()
-  if (m!==mode) stairY=undefined
+  if (m!==mode) stairY=perch=undefined
   mode = m
   if (m !== 1) {
     if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
-    if (stairY===undefined && blocked(p.x, p.z))
+    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, ground, bikeBlocked) : !blocked(x, z)
+    // Prefer an orientation that fits the current path over relocating
+    // the player when mounting alongside a wall or on a narrow bridge.
+    if (m === 2 && !fits(p.x, p.z) && !bikeBlocked(p.x, p.z, false)) {
+      for (const turn of [1, -1, 2, -2, 3, -3, 4]) {
+        const yaw = p.yaw + turn * Math.PI / 8
+        if (canRide(p.x, p.z, yaw, ground, bikeBlocked)) {
+          p.yaw = yaw
+          break
+        }
+      }
+    }
+    if (stairY===undefined && !fits(p.x, p.z))
       for (let r = 1; r < 130; r++) {
         let found = false
         for (let i = 0; i < 24; i++) {
           let x = p.x + Math.cos(i) * r,
             z = p.z + Math.sin(i) * r
-          if (!blocked(x, z)) {
+          if (fits(x, z)) {
             p.x = x
             p.z = z
             found = true
@@ -155,6 +241,7 @@ function setMode(m) {
     p.pitch = m === 2 ? 0 : 0.17
     p.orbit = 0
     p.arm = undefined
+    p.closeView = false
   } else {
     p.alt = atHome() ? 82 : 39
     p.pitch = p.alt === 82 ? -0.44 : -0.256
@@ -185,6 +272,9 @@ function help() {
         ['Enter building / nearby activity', 'E'],
         ['Browse interiors', 'I'],
         ['Talk to a student nearby', 'T'],
+        ['Sit on a bench or stand up', 'E'],
+        ['Tip the Fleming cannon · walk up its trail from behind', 'W'],
+        ['Lift the tipped Fleming cannon', 'E'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
@@ -194,7 +284,7 @@ function help() {
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
-      '<p>On touchscreens, drag the joystick to move and swipe the scene to look around.</p>',
+      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
     'help',
   )
 }
@@ -203,9 +293,15 @@ function settings() {
     'Caltech Explorer menu',
     '<button id="interiors">Building interiors · I</button><button id="home">Return to campus view</button><button id="names">Landmark labels · ' +
       (labels ? 'On' : 'Off') +
-      '</button><button id="quality">Quality · ' +
-      (low ? 'Low' : 'High') +
-      '</button><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
+      '</button><label class="quality wide">Graphics' +
+      '<select aria-label="Graphics quality" id="quality">' +
+      '<option value="auto">Auto · ' + profiles[graphics.level].name + '</option>' +
+      Object.entries(profiles).map(([value, profile]) =>
+        '<option value="' + value + '">' + profile.name + '</option>').join('') +
+      '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      (import.meta.env.PROD ? '<button id="install">' + icon('install') +
+        '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -214,35 +310,92 @@ function settings() {
     labels = !labels
     settings()
   }
-  $('#quality').onclick = () => {
-    low = !low
-    renderer.shadowMap.enabled = !low
-    renderer.shadowMap.needsUpdate = true
-    resize()
-    settings()
+  const quality = $('#quality')
+  if (import.meta.env.PROD) installButton($('#install'))
+  const gpu = $('#gpu')
+  function gpuNotice() {
+    const maximum = graphics.choice === 'maximum'
+    gpu.hidden = maximum === performanceGPU || readQuality() !== graphics.choice
+    gpu.querySelector('span').textContent = maximum
+      ? 'Restart to request the high-performance GPU. This can use more battery.'
+      : 'Restart to return GPU selection to the system default.'
+  }
+  gpu.querySelector('button').onclick = () => location.reload()
+  gpuNotice()
+  quality.value = graphics.choice
+  quality.onchange = () => {
+    graphics.select(quality.value, performance.now())
+    gpuNotice()
+    applyGraphics()
+    drawn = null
+    quality.options[0].text = 'Auto · High'
   }
   $('#photo').onclick = () => {
     dialog.close()
     photoMode(true)
   }
   $('#keys').onclick = help
-  $('#credits').onclick = credits
+  $('#clearVisits').onclick = event => {
+    resetTourProgress()
+    resetCafeOrder()
+    event.currentTarget.textContent = 'Walk and order cleared'
+    event.currentTarget.disabled = true
+  }
+  $('#report').onclick = reportFix
 }
-function credits() {
-  modal(
-    'Data & credits',
-    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
- <p>Pool references come from <a href="https://gocaltech.com/facilities/pools-braun-and-alumni/5" target="_blank" rel="noopener">Caltech Athletics</a>. The <a href="https://housing.caltech.edu/grads/lottery-properties" target="_blank" rel="noopener">Housing gallery</a> shows Catalina apartments. Lot boundaries use <a href="https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Campus_Parking_Service_v2/FeatureServer/4" target="_blank" rel="noopener">Caltech Facilities permit parking</a>. Gates, individual bays and parked vehicles are illustrative.</p>
- <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
- <p>Sky calculations use NOAA solar equations, approximate lunar elements and Yale Bright Star Catalogue 5 (Bretton Wade’s JSON conversion).</p>
- <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
- <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Unofficial student-built simulation. Some heights and locations are approximate.</p>`,
-  )
+// The drawing buffer is only readable in the task that rendered it, so
+// the next painted frame hands over a copy. Only a view that never paints
+// times out. Encoding a painted frame may take longer on a slow device.
+let snapshot
+function capture() {
+  if (rooms.inside) rooms.invalidate()
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      snapshot = undefined
+      resolve(null)
+    }, 1500)
+    snapshot = () => {
+      clearTimeout(timer)
+      canvas.toBlob(resolve, 'image/jpeg', 0.9)
+    }
+    drawn = null
+  })
+}
+function develop() {
+  const take = snapshot
+  snapshot = undefined
+  take?.()
+}
+async function reportFix() {
+  if (snapshot) return
+  // Describe the view now. The visitor may move before the frame is encoded.
+  const near = rooms.inside ? null : data.buildings.reduce((best, o) => {
+    if (!o.name) return best
+    const [l, t, r, d] = o.bounds
+    const gap = Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.z, 0, p.z - d))
+    return !best || gap < best.gap ? { gap, name: o.name } : best
+  }, null)
+  const indoors = rooms.reportPose()
+  const view = {
+    link: viewLink(location.origin + location.pathname, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    x: p.x,
+    z: p.z,
+    place: indoors?.name ?? near?.name,
+    clock: clock(ms),
+  }
+  dialog.close()
+  reset()
+  const shot = await capture()
+  try {
+    report(shot, view)
+  } catch {
+    modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
+  }
 }
 function time() {
-  const day = afternoon(Date.now())
+  const day = afternoon(ms)
   let sunset = day
-  while (solar(sunset).elevation > 2) sunset += 60000
+  while (solar(sunset).elevation > -.833) sunset += 60000
   const presets = [
     ['Afternoon', day, 'sun'],
     ['Sunset', sunset, 'sunset'],
@@ -251,7 +404,7 @@ function time() {
   const date = new Date(ms).toLocaleDateString('en-US', {
     timeZone: 'America/Los_Angeles', dateStyle: 'medium',
   })
-  const live = speed === 1 && Math.abs(ms - Date.now()) < 60000
+  const live = syncClock && speed === 1 && !customs.active
   modal(
     'Pasadena sky',
     `<div class="sky-clock">
@@ -263,21 +416,49 @@ function time() {
         ${icon(symbol)}<span>${name}</span><small>${clock(instant)}</small>
       </button>`).join('')}
     </div>
+    <form id="skyDate">
+      <label for="skyInstant">Pasadena date and time</label>
+      <input type="datetime-local" id="skyInstant" value="${localDateTime(ms)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
+      <button>Set time</button>
+    </form>
     <label class="sky-speed">Time speed<select>${[0, 1, 60, 600, 3600].map(v =>
       `<option value="${v}" ${v === speed ? 'selected' : ''}>${v ? v + '×' : 'Paused'}</option>`).join('')}
-    </select></label>`,
+    </select></label>
+    <fieldset id="skyOptions">
+      <legend>Sky &amp; stargazing</legend>
+      ${Object.entries({dark:'Dark sky', clear:'Clear sky', names:'Star names', planets:'Planet names', lines:'Constellations'}).map(([k, name]) =>
+        `<label><input type="checkbox" name="${k}" ${skyOptions[k] ? 'checked' : ''}>${name}</label>`).join('')}
+    </fieldset>
+    <p class="sky-note">Choose Night and look up. Dark sky removes Pasadena’s city glow. Clear sky removes clouds.</p>`,
     solar(ms).elevation > 0 ? 'sun' : 'moon',
   )
-  function setTime(instant) {
+  function setTime(instant, sync = false) {
+    if (customs.active) customs.select(null, ms)
     ms = instant
+    syncClock = sync
     speed = 1
+    drawn = null
     dialog.close()
   }
-  $('#sync-time').onclick = () => setTime(Date.now())
+  $('#sync-time').onclick = () => setTime(Date.now(), true)
+  const instant = $('#skyInstant')
+  instant.oninput = () => instant.setCustomValidity('')
+  $('#skyDate').onsubmit = (event) => {
+    event.preventDefault()
+    const t = pasadenaTime(instant.value)
+    if (t !== undefined) return setTime(t)
+    instant.setCustomValidity('The clock jumps forward in Pasadena. Choose another time.')
+    instant.reportValidity()
+  }
+  $('#skyOptions').onchange = ({ target }) => {
+    skyOptions[target.name] = target.checked
+    drawn = null
+  }
   dialog.querySelectorAll('.sky-presets button').forEach((button, i) => {
     button.onclick = () => setTime(presets[i][1])
   })
   $('dialog select').onchange = (e) => {
+    syncClock = false
     speed = +e.target.value
     dialog.close()
   }
@@ -286,6 +467,7 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
+applyGraphics()
 const customs = traditions(scene, ground)
 const guide = tour(
   points,
@@ -300,12 +482,29 @@ const guide = tour(
   },
   customs.play,
   buildingAt,
-  place=>rooms.forPlace(place),
+  place => rooms.forPlace(place, true),
+  visitLink,
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
+  // No other prompt while the visitor's hands are on the cannon.
+  if (crew.busy) return ['', () => {}]
+  if (p.seat) return ['Stand up', () => { p.seat = null }]
   if(fleet.active) return ['Park cart',()=>setMode(0)]
   const cart=fleet.nearest(p)
+  if (mode === 0) {
+    if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
+    const reach = cart ? Math.min(1.65,Math.hypot(p.x-cart.position.x,p.z-cart.position.z)) : 1.65
+    const chair = inCatalina(p.x,p.z) && patioChair(ground,p,reach)
+    const seat = chair || benchInReach(ground.benches, p, ground(p.x,p.z), reach, blocked)
+    if (seat) return [chair?'Sit at table':'Sit on bench', () => {
+      p.seat = seat
+      p.seatArm = undefined
+      p.yaw = seatYaw(seat, ground, blocked)
+      p.pitch = 0
+      reset()
+    }]
+  }
   if(!cart)return
   return ['Drive cart',()=>{
     setMode(2)
@@ -319,7 +518,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-})
+}, scene, cull, stars)
 const games = gamesUI({
   rooms,
   p,
@@ -360,11 +559,13 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
-  touch.fill(0)
+  cancelLook()
+  cancelStick()
 }
 let photo = false
 function photoMode(enabled) {
   photo = enabled
+  document.body.classList.toggle('photo', enabled)
   $('#hud').style.visibility = enabled ? 'hidden' : ''
   cam.fov = 62
   cam.updateProjectionMatrix()
@@ -407,7 +608,7 @@ onkeydown = (e) => {
   keys[e.code] = true
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
-  if (/^Digit[123]$/.test(e.code)) setMode(+e.key - 1)
+  if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
     e.preventDefault()
@@ -423,42 +624,62 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => (keys[e.code] = false)
 let drag = 0, looking = false, holdUntil = 0
-canvas.onlostpointercapture = () => { looking = false }
-canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId)
+const cancelLook = dragControl(canvas, (event, dx, dy) => {
+  drag += Math.abs(dx) + Math.abs(dy)
+  if (mode === 2) {
+    p.orbit += dx * 0.006
+    holdUntil = performance.now() + 280
+  } else p.yaw += dx * 0.003
+  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, 1.45)
+}, () => {
   looking = true
   drag = 0
-}
-canvas.onpointerup = (e) => {
-  if (photo && drag < 4) return photoMode(false)
-  if (e.pointerType === 'mouse' && drag < 4 && !document.pointerLockElement)
+}, event => {
+  looking = false
+  if (event?.type !== 'pointerup' || drag >= 4) return
+  if (photo) return photoMode(false)
+  if (event.pointerType === 'mouse' && !document.pointerLockElement)
     canvas.requestPointerLock?.()?.catch(() => {})
-}
-canvas.onpointermove = (e) => {
-  if (e.buttons || document.pointerLockElement) {
-    drag += Math.abs(e.movementX) + Math.abs(e.movementY)
-    if (mode === 2) {
-      p.orbit += e.movementX * 0.006
-      holdUntil = performance.now() + 280
-    }
-    else p.yaw += e.movementX * 0.003
-    p.pitch = T.MathUtils.clamp(p.pitch - e.movementY * 0.003, -1.45, 1.45)
-  }
-}
+})
+
 const stick = $('#stick')
-stick.onpointerdown = (e) => stick.setPointerCapture(e.pointerId)
-stick.onpointermove = (e) => {
-  if (e.buttons) {
-    let r = stick.getBoundingClientRect()
-    touch[0] = T.MathUtils.clamp((e.clientX - r.x - 46) / 34, -1, 1)
-    touch[1] = T.MathUtils.clamp((r.y + 46 - e.clientY) / 34, -1, 1)
-    $('#stick div').style.transform =
-      'translate(' + touch[0] * 30 + 'px,' + -touch[1] * 30 + 'px)'
-  }
-}
-stick.onlostpointercapture = () => {
+const knob = stick.firstElementChild
+let sprinting = false, centerX, centerY
+const cancelStick = dragControl(stick, event => {
+  const dx = event.clientX - centerX
+  const forward = centerY - event.clientY
+  touch[0] = T.MathUtils.clamp(dx / 34, -1, 1)
+  touch[1] = T.MathUtils.clamp(forward / 34, -1, 1)
+  // Leave room to steer without repeatedly crossing the sprint threshold.
+  sprinting = !games.running && forward > (sprinting ? 42 : 55)
+  stick.classList.toggle('sprinting', sprinting)
+  const scale = 30 / Math.max(34, Math.hypot(dx, forward))
+  knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
+}, () => {
+  const bounds = stick.getBoundingClientRect()
+  centerX = bounds.left + bounds.width / 2
+  centerY = bounds.top + bounds.height / 2
+}, () => {
+  sprinting = false
   touch.fill(0)
-  $('#stick div').style.transform = 'none'
+  knob.style.transform = 'none'
+  stick.classList.remove('sprinting')
+})
+window.addEventListener('orientationchange', reset)
+function cancelDrags() {
+  cancelStick()
+  cancelLook()
+}
+window.addEventListener('resize', cancelDrags)
+window.visualViewport?.addEventListener('resize', cancelDrags)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) reset()
+})
+// Safari also sends non-standard gesture events for two-finger page zoom.
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, event => {
+    if (!dialog.open || event.target.closest?.('#atlas')) event.preventDefault()
+  }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
   let k = i ? 'KeyC' : 'Space'
@@ -475,22 +696,37 @@ let last = performance.now(),
   paintedAt = 0
 const axis = (a, b) => +!!keys[a] - !!keys[b]
 let mapX, mapZ, mapYaw, mapTime = -Infinity
+let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 function frame(now) {
   updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
+  if (previousIndoor !== rooms.inside || dialog.open) {
+    graphics.reset(now)
+    previousIndoor = rooms.inside
+  }
+  // The interval ending now belongs to the preceding render. Never train
+  // on sky animation, hover, loading, cached frames or a hidden tab.
+  if (graphics.observe(now, activeFrame && !document.hidden && !dialog.open)) {
+    applyGraphics()
+    drawn = null
+  }
+  activeFrame = false
   if (dialog.open) {
     reset()
     requestAnimationFrame(frame)
     return
   }
   if (games.frozen) reset()
-  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft ? 2 : 1)
+  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  // The visitor's hands are full while they raise the cannon.
+  if (crew.busy) f = s = 0
   p.frameTime = dt
+  if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
   p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
@@ -499,9 +735,9 @@ function frame(now) {
     1.46,
   )
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
-  const startX = p.x,
-    startZ = p.z,
-    steering = s + axis('ArrowRight', 'ArrowLeft')
+  let startX = p.x,
+    startZ = p.z
+  const steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
     p.yaw += s * dt * 1.8
     if (!looking && now >= holdUntil && (f || steering))
@@ -512,39 +748,105 @@ function frame(now) {
   if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
   let a = Math.sin(p.yaw),
     b = Math.cos(p.yaw)
-  if (mode === 1)
-    p.alt = T.MathUtils.clamp(p.alt + axis('Space', 'KeyC') * dt * 17, 3, 190)
+  const lift = axis('Space', 'KeyC')
+  if (mode === 1 && lift) {
+    const terrain = ground(p.x, p.z)
+    const target = T.MathUtils.clamp(p.alt + lift * dt * 17, Math.min(3, p.alt), 190)
+    const eye = flightElevation(terrain + p.alt, target - p.alt, y => blocked(p.x, p.z, y))
+    p.alt = eye - terrain
+  }
+  p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
   if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
-    const stride = rooms.inGym ? step : step * .61 / Math.max(1, Math.hypot(f, s))
+    const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
   }
-  else
+  else if (mode === 2 && !fleet.active) {
+    const turn = p.yaw - oldYaw
+    p.yaw = oldYaw
+    ride(p, turn, f * step, ground, bikeTraffic)
+  } else
     move(
       p,
       (a * f + b * s) * step,
       (-b * f + a * s) * step,
       (x, z) => {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if (mode === 1) {
+          const eye = ground(x, z) + p.alt
+          return flightBlocked(buildingAt, wet, ground, x, z, eye)
+        }
         const next=walkingStep(x,z)
         if(next===undefined){
-          if(stairY!==undefined && stairY>broad.stairBase+.45) return true
-          if(blocked(x,z,mode===1 ? ground(x,z)+p.alt-1 : undefined)) return true
-        } else if(next===null || Math.abs(next-(stairY ?? broad.stairBase))>.45) return true
+          if(stairY!==undefined && stairY>startLevel(x,z)+.45) return true
+          // The turning barrel carries its rider, who cannot step until it stops.
+          if(perch!==undefined && cannonCarries()) return true
+          const from = stairY ?? perch ?? ground(p.x,p.z), to = ground(x,z)
+          const deck = cannonDeck(x,z)
+          if(deck!==undefined && deck>to-.08 && passableStep(from,deck)){
+            perch=deck
+            stairY=undefined
+            return false
+          }
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
+          // The raised or moving gun holds a visitor. Once it rests low they can hop off.
+          if(perch!==undefined && cannonHolds(from,to)) return true
+          if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
+          startDrop(p,from,to)
+          perch=undefined
+        } else if(next===null || Math.abs(next-(stairY ?? startLevel(x,z)))>.45) return true
         stairY=next
         return false
       },
       mode !== 2,
+      mode === 0 ? groundStride : undefined,
     )
+  // A visitor on the gun is drawn toward the middle of its spine as they walk.
+  if (perch !== undefined && mode === 0 && !rooms.inside && !fleet.active) {
+    const [x, z] = cannonSpine(startX, startZ, p.x, p.z)
+    Object.assign(p, { x, z })
+  }
   let under = mode === 1 && buildingAt(p.x, p.z)
-  if (under) p.alt = Math.max(p.alt, under.top - ground(p.x, p.z) + 2)
-  cam.position.set(p.x, (stairY ?? ground(p.x, p.z)) + (mode === 1 ? p.alt : 1.77), p.z)
+  if (under) {
+    const groundY = ground(p.x, p.z)
+    p.alt = Math.max(p.alt, roofAt(under, p.x, p.z, groundY + p.alt) - groundY + 2)
+  }
+  if (perch !== undefined) {
+    // The spine moves under a standing visitor and may leave them in the air.
+    const deck = mode === 0 && !rooms.inside ? cannonDeck(p.x, p.z) : undefined
+    // A map jump or doorway leaves the gun without a fall.
+    if (deck === undefined && Math.hypot(p.x - perchAt[0], p.z - perchAt[1]) < 1)
+      startDrop(p, perch, ground(p.x, p.z))
+    perch = deck
+  }
+  if (perch !== undefined) perchAt = [p.x, p.z]
+  const sweptX = p.x,
+    sweptZ = p.z
+  const tipping = cannonTick(dt, perch === undefined ? null : p)
+  if (tipping) {
+    drawn = null
+    if (tipping === 2) renderer.shadowMap.needsUpdate = true
+    // A rider stands on the barrel where it is now.
+    if (perch !== undefined) perch = cannonDeck(p.x, p.z) ?? perch
+    // The falling barrel must not close over a visitor standing below it.
+    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && blocked(p.x, p.z)) {
+      const clear = cannonAside(p.x, p.z).find(([x, z]) => !blocked(x, z))
+      if (clear) Object.assign(p, { x: clear[0], z: clear[1] })
+    }
+    // Being carried or set aside by the barrel is not a stride of their own.
+    startX += p.x - sweptX
+    startZ += p.z - sweptZ
+  }
+  p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
+  if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
+  const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
+  cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
   const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
-    floor: stairY ?? ground(p.x, p.z),
-    heading: distance ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
+    floor,
+    heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
   const tilt =
     mode === 2
@@ -552,20 +854,9 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   fleet.update(p)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo, fleet.active, walk)
-  if (minute !== Math.floor(ms / 60000)) {
-    minute = Math.floor(ms / 60000)
-    hour = Number(localHour.format(ms))
-    lastUpdate = -Infinity
-  }
-  if ((fleet.active && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
-    const state = updateWalkers(now, cam.position, low, hour, p, talk, fleet.active ? travel : 0)
-    nearby =
-      mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
-    if (!nearby) talk.hidden = true
-    animate = swim(now, cam.position) || state.active
-    lastUpdate = now
-  }
+  const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
+    (skyOptions.lines || skyOptions.names || skyOptions.planets)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
   if (
     customs.active &&
     (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
@@ -575,18 +866,34 @@ function frame(now) {
   }
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
-  ms += delta * 1000 * speed
-  updateSky(ms, cam)
-  nightLight.value = 1 - T.MathUtils.smoothstep(solar(ms).elevation, -5, 5)
+  ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
+  if (minute !== Math.floor(ms / 60000)) {
+    minute = Math.floor(ms / 60000)
+    hour = Number(localHour.format(ms))
+    porchTime(hour, minute)
+    lastUpdate = -Infinity
+  }
+  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
+    const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
+    const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
+    nearby =
+      mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
+    if (!nearby) talk.hidden = true
+    animate = swim(now, cam.position) || state.active
+    lastUpdate = now
+  }
+  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
+  const sunlight = solar(ms)
+  nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   const label = clock(ms)
   if ($('#time').textContent !== label)
     $('#time').innerHTML =
-      icon(solar(ms).elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+      icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
   $('#compass div').style.transform =
     'translateX(' +
     -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
     'px)'
-  if (!rooms.inside && !photo && now - mapTime >= 33 && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
+  if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
     map($('#mini canvas'), p, 128)
     mapX = p.x
@@ -594,28 +901,39 @@ function frame(now) {
     mapYaw = p.yaw
   }
   replay.tick(cam, delta)
-  rooms.update(games, mode, !!(f || s))
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside)
+  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s))
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
     return
   }
+  const turning = previousYaw !== p.yaw || previousPitch !== p.pitch || previousOrbit !== p.orbit
+  previousYaw = p.yaw
+  previousPitch = p.pitch
+  previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
-    rooms.draw(renderer, cam.aspect)
+    const painted = rooms.draw(renderer, cam.aspect, expose, low,
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
+    activeFrame = painted && !games.running && !!(turning || f || s)
+    if (painted) develop()
     drawn = null
     requestAnimationFrame(frame)
     return
   }
+  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute, mode === 1 ? p.alt : 0)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
   const signature = [
+    cafeReady,
     cam.position.x,
     cam.position.y,
     cam.position.z,
+    cam.fov,
     p.pitch,
     p.yaw,
+    p.orbit,
     mode,
     !!fleet.active,
     low,
@@ -625,6 +943,7 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
     (animate &&
       mode !== 1 &&
@@ -636,11 +955,15 @@ function frame(now) {
     (mode === 1 &&
       !photo &&
       delta < 0.045 &&
-      now - paintedAt > 85 &&
+      now - paintedAt > 150 &&
       now > hoverAfter)
   ) {
-    cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate)
+    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
+      graphics.level === 'maximum')
+    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
     expose(scene, cam, low)
+    develop()
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
     paintedAt = now
@@ -648,10 +971,18 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-function visitLink() {
+function visitLink(event) {
+  if (event?.type === 'hashchange' && !location.hash) {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    home()
+    return
+  }
   lastUpdate = -Infinity
   if (location.hash.startsWith('#inside-')) {
-    const i = guide.lookup('#building-' + location.hash.slice(8))
+    const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
     const enter = i >= 0 && rooms.forPlace(data.visits[i])
     if (enter) return enter()
   }
@@ -662,11 +993,35 @@ function visitLink() {
     guide.openMap(location.hash === '#housing' ? 'Housing' : 'Traditions')
     return
   }
+  const at = parseView(location.hash)
+  if (at) {
+    // A view shared from the report form.
+    reset()
+    games.stop()
+    replay.stop()
+    dialog.close()
+    if (at.room) return rooms.restorePose(at)
+    const { mode: travel, ...view } = at
+    // Place the visitor first so the mode change can move them out of a wall.
+    Object.assign(p, view)
+    stairY = perch = undefined
+    setMode(travel)
+    Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
+    return
+  }
   const index = location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
     : stopIndex(location.hash)
   const fly = {
+    '#browne-door': [westLanding.x, westLanding.z, Math.PI/2, 1.77, -.028],
+    '#browne-porch': [northLanding.x, northLanding.z, Math.PI/2, 1.77, -.028],
+    '#red-door-patio': [135.46,51.34,-1.57,1.77,0],
     '#carts': [165.7,-109,1.57,1.77,-.12],
+    '#holliston-signs': [226,-31,-2.24,3,0.028],
+    '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
+    '#stargazing': [-22,12,0,19,.39],
+    '#page-bench': [201.636, 88.203, 0, 1.72, -.06],
+    '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
     '#facilities-yard': [155,-78,0,14,-.64],
     '#orange-bikes': [154,160,-.95,3,-.33],
@@ -710,7 +1065,11 @@ function visitLink() {
     '#south-drive':[217,199,0,5,-.26],
     '#orange-wall':[161,194,-.25,3,-.15],
     '#page-lloyd':[205,99,0,2.1,.04],
-    '#page-north':[202,85.7,-1.57,2,-.1],
+    '#page-north':[201.36,83.978,-1.57,2,-.1],
+    '#page-landing':[201.084,84.409,-1.571,1.77,.035],
+    '#lloyd-entry':[220.487,87.68,0,1.77,.116],
+    '#mannion-office':[224.3,87.4,.12,1.77,.06],
+    '#porch-clock':[210.123,90.656,-.32,1.77,.28],
     '#avery-front':[167,-249,0,3,.01],
     '#avery-court':[160,-268,0,2,-.03],
     '#avery-gate':[158,-286,0,3,-.12],
@@ -730,6 +1089,8 @@ function visitLink() {
     '#jorgensen-stairs':[152,-35,-.99,4,-.51],
     '#lab-path':[151,-32,0,2.9,-.14],
     '#fleming-walk': [181, 101, 2.27, 1.77, .09],
+    '#ricketts-east': [257.23,107.19,Math.PI/2,1.7,.013],
+    '#ricketts-arcade': [264.15,118.23,Math.PI,1.7,.04],
     '#ricketts-walk': [253, 101, -2.27, 1.77, .09],
     '#annenberg-east': [181,-230,-1.57,6,0],
     '#annenberg-west': [94,-231,1.57,5,.04],
@@ -755,8 +1116,11 @@ function visitLink() {
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
     '#orange-walk': [154.7, 143, .68, 1.77, .17],
+    '#fleming-cannon': [192.73, 94.04, 2.116, 1.72, .025],
     '#fleming-entry': [201.5, 94, -2.85, 1.77, .2],
-    '#south-arches': [206, 96, 2.32, 1.77, .18],
+    '#cloister': [204.368, 107.703, 1.550585, 1.734, -.00387],
+    '#cloister-bench': [207.69, 108.71, Math.PI, 1.7, -.18],
+    '#south-arches': [212.14, 95.66, 2.738, 1.77, .18],
     '#south-court': [219, 122, -.28, 1.77, .15],
     '#page-hoop': [205,40,-1.48,4,-.29],
     '#holliston-solar': [225,-119,.57,57,-.62],
@@ -767,12 +1131,21 @@ function visitLink() {
     '#heart-court': [-160,1,.04,21,-.97],
     '#lab-court': [-101,91,-1.57,3,.07],
     '#kerckhoff-gate': [-231,86,1,3,.22],
-    '#institute-pool': [-57,-166.3,-1.57,3,.06],
+    '#biology-steps': [-43.51,-31.207,-Math.PI/2,1.69,-.298],
+    '#pond-walk': [-9.82,-45.765,Math.PI,1.69,-.042],
+    '#baxter-steps': [-10.82,-94.28,Math.PI/2,1.77,.114],
+    '#ramo-doors': [3.46,-34.26,.807,1.77,.026],
+    '#glanville': [-137.085, -166.32, Math.PI / 2 + .023, 1.64, -.022],
+    '#institute-pool': [-59.27,-166.37,-Math.PI/2,1.69,.075],
+    '#gene-pool-bench': [-81.678,-159.97,Math.PI,1.7,-.38],
     '#east-campus': [258, -6, 2.415, 41, -0.414],
+    '#catalina-steps':[-325.7875,-143.1552,1.56,1.77,.171],
+    '#catalina-patio':[-339.738,-213.382,-1.903,1.77,-.137],
+    '#del-mar-court':[-338.52,-318.03,-.769,1.77,.106],
     '#catalina-air': [-432, -179, 1.41, 78, -0.675],
     '#parking': [-78, -252, 1.51, 40, -0.64],
     '#pools-air': [-171.6, 429, 1.57, 11.8, -0.42],
-    '#browne-plaza': [136, 17, 1.3, 3.6, -0.11],
+    '#browne-plaza': [142.14, 23.22, 0.937, 1.64, 0.023],
     '#mall-walk': [-32, -21.8, 0.15, 3, -0.035],
     '#south-steps': [-19.8, 137, 0, 2.4, -0.17],
     '#garden-steps': [18, 59, -1.57, 2, -0.09],
@@ -790,6 +1163,7 @@ function visitLink() {
     '#san-pasqual': [249, -12, -1.57, 2.3, 0],
     '#wilson-lights': [-243, 222, -0.14, 2.4, 0.06],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],
+    '#cahill-entry': [-73.5, 227.76, 3.263, 1.69, -.02],
     '#braun-court': [-164, 395, -2.09, 5, -0.18],
     '#gym-air': [-133, 362, -2.97, 43, -0.54],
   }[location.hash]
@@ -798,6 +1172,8 @@ function visitLink() {
   reset()
   games.stop()
   replay.stop()
+  // Destination links start at the new location, including #bike from a gallery.
+  stairY=undefined
   if (ride) {
     dialog.close()
     setMode(2)
@@ -805,13 +1181,23 @@ function visitLink() {
   } else if (fly) {
     dialog.close()
     const walking = [
-      '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#carts', '#orange-walk', '#fleming-entry', '#south-arches', '#south-court',
-      '#lab-court', '#kerckhoff-gate', '#institute-pool',
+      '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#catalina-steps', '#catalina-patio', '#del-mar-court',
+      '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench', '#cahill-entry',
     ]
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly
     Object.assign(p, { x, z, yaw, alt, pitch })
+    if (location.hash === '#stargazing') {
+      // Leave the Light Tree before applying the preset, since it restores its saved clock.
+      if (customs.active) ms = customs.select(null, ms)
+      ms = afternoon(ms) + 7*3600000
+      syncClock = false
+      speed = 1
+      Object.assign(skyOptions, {dark:true,clear:true,names:true,lines:true})
+      drawn = null
+    }
   } else guide.go(index)
 }
 addEventListener('hashchange', visitLink)
@@ -819,3 +1205,4 @@ visitLink()
 if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 $('#loading').remove()
+if (import.meta.env.PROD) saveCampus()

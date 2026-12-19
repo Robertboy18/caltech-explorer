@@ -1,10 +1,22 @@
+import { porchHouse, porchDoor } from './northPorch'
+import { byHouseEntrance } from './housePortals'
+import { diningEntry } from './brownePlan'
+import { atPatio } from './cafe'
+import { atRamoDoor } from './ramoPlan'
+import { redDoor } from './redDoor'
+import { cahillLobby } from './cahillLobby'
+import { atCahillDoor } from './cahillPlan'
+import { ramoRoom } from './ramoRoom'
+import { readingRoom } from './readingRoom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { bounds, inside } from './geo'
+import { diningRoom } from './diningRooms'
 
-// A fictional shared space per footprint. Never infer private room layouts.
+// One representative shared space per footprint. Never infer private room layouts.
 export function roomType({ name = '', code, cat }) {
   if (code === '003') return 'Braun Gym'
+  if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
   if (/library|libraries/i.test(name)) return 'Reading room'
   if (/auditorium|theater|theatre|concert|music/i.test(name))
@@ -36,7 +48,7 @@ export function roomList(buildings) {
       ? 'Catalina ' + o.cat
       : o.name?.trim() || 'Building #' + (i + 1)
     return {
-      name,
+      name: o.code === '051' ? 'Red Door Café · Hameetman Center' : name,
       code: o.cat ? String(o.cat) : o.code,
       id: i + 1,
       type: roomType(o),
@@ -48,12 +60,29 @@ export function roomList(buildings) {
 
 // Distance to the façade, including courtyards. Only scan nearby edges.
 export function nearby(list, p) {
+  // The red portal opens onto the north terrace. The silver pair faces east.
+  const atDoor = Math.hypot(p.x-130.2,p.z-23.95) < 2.9 &&
+    (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
+  if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
+  if (atCahillDoor(p)) return list.find(room => room.code === '017')
+  if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (porchHouse(p)) {
+    const code = porchDoor(p)
+    return code && list.find(room => room.code === code)
+  }
+  if (atRamoDoor(p)) {
+    const auditorium = list.find(room => room.code === '077' && room.visit)
+    if (auditorium) return auditorium
+  }
   let best = 36,
     result
   for (const room of list) {
+    if (room.code === '051' || room.code === '052' || room.code === '017') continue
     if (!room.bounds) continue
+    if (room.code === '077' && p.z > -39) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
+    if ((room.code === '057' || room.code === '059') && !byHouseEntrance(room.code, p)) continue
     for (const ring of room.rings) {
       for (let i = 0; i < ring.length; i++) {
         const [x, z] = ring[i],
@@ -85,6 +114,11 @@ export function nearby(list, p) {
 }
 
 export function interior(room) {
+  if (room.code === '051') return redDoor()
+  if (room.code === '017') return cahillLobby(room.stars)
+  if (room.code === '032') return readingRoom()
+  if (room.code === '052') return diningRoom()
+  if (room.code === '077' && room.visit) return ramoRoom(room.stars)
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)
   const kind = room.type,
@@ -196,18 +230,19 @@ export function interior(room) {
     box(s * (W + 0.1), H / 2, 0, 0.2, H, D * 2, concrete)
     box(0, 0.12, s * (D - 0.02), 2 * W, 0.24, 0.06, oak)
     box(s * (W - 0.02), 0.12, 0, 0.06, 0.24, D * 2, oak)
+    const windowHeight = 2.53, windowWidth = 2.76
     for (let z = -D + 2; z < D - 1; z += 3.4) {
-      box(s * (W - 0.04), 2.06, z, 0.1, 2.7, 2.93, ink)
-      const pane = new T.PlaneGeometry(2.76, 2.53)
+      box(s * (W - 0.04), 2.06, z, 0.1, windowHeight+.17, windowWidth+.17, ink)
+      const pane = new T.PlaneGeometry(windowWidth, windowHeight)
       pane.rotateY((-s * Math.PI) / 2)
       pane.translate(s * (W - 0.11), 2.06, z)
       const uv = pane.attributes.uv
       for (let i = 0; i < uv.count; i++)
-        uv.setX(i, 0.5 + (s * z + (uv.getX(i) - 0.5) * 2.76) / (2 * D + 2))
+        uv.setX(i, 0.5 + (s * z + (uv.getX(i) - 0.5) * windowWidth) / (2 * D + 2))
       windows.push(pane)
-      box(s * (W - 0.14), 2.06, z, 0.07, 2.55, 0.07, ink)
-      box(s * (W - 0.14), 0.72, z, 0.32, 0.1, 3, oak)
-      box(s * (W - 0.13), 2.74, z, 0.06, 0.065, 2.9, ink)
+      box(s * (W - 0.14), 2.06, z, 0.07, windowHeight+.02, 0.07, ink)
+      box(s * (W - 0.14), .72, z, 0.32, 0.1, windowWidth+.2, oak)
+      box(s * (W - 0.13), 2.74, z, 0.06, 0.065, windowWidth+.14, ink)
     }
     for (let z = -D + 1.5; z < D; z += 3) {
       box(s * W * 0.52, H - 0.13, z, 2.5, 0.13, 0.32, ink)
@@ -504,7 +539,7 @@ export function interior(room) {
   ctx.scale(512 / W, 512 / D)
   ctx.translate(W, D)
   ctx.fillStyle = '#432b1919'
-  for (let z = -D; z < D; z += 0.5) ctx.fillRect(-W, z, 2 * W, 0.014)
+  for (let z = -D; z < D; z += .5) ctx.fillRect(-W, z, 2 * W, 0.014)
   if (!garage) {
     ctx.fillStyle = stage ? '#a85145' : library ? '#365055' : accent
     ctx.fillRect(-1, -D + 4, 2, 2 * D - 7)
@@ -579,6 +614,15 @@ export function interior(room) {
 }
 
 // A few directory destinations share a footprint or sit beneath the field.
+// Some buildings share a number (Baxter and Ramo, Keck and Tolman-Bacher).
+// Preserve the exact directory object so a card button can follow the
+// current doorway even when several wings have the same name and number.
+export function entryVisit(visits, room) {
+  if (!room?.code) return
+  return room.visit ?? visits.find((v) => v.code === room.code && v.name === room.name)
+    ?? visits.find((v) => v.code === room.code)
+}
+
 export function catalog(buildings, visits) {
   const list = roomList(buildings)
   for (const v of visits) {

@@ -3,7 +3,7 @@ import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
-import { pageStairs } from './sharedEntry'
+import { northPorch } from './northPorch'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
@@ -11,6 +11,7 @@ import { lilyEntry } from './lilyEntry'
 import { garageSteps } from './p3'
 import { pondDeck } from './pondBridges.js'
 import { stairPaths } from './westLawn'
+import { createContacts } from './contacts'
 // Use the same tread rectangles for rendering and wheel contact. Only
 // nearby cells need checking, including for walkers on the far side of campus.
 export function stepIndex() {
@@ -103,7 +104,7 @@ export function stepIndex() {
       }
     return y
   }
-  return { add, height, flight, blocked, pave, landings }
+  return { add, height, flight, blocked, pave, landings, solids: createContacts() }
 }
 
 // Mapped stair centrelines have no reliable riser count. Use the survey
@@ -114,7 +115,7 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
-  pageStairs(b,terrain)
+  northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
   for (let i=0;i<4;i++)
@@ -122,8 +123,10 @@ export function mappedStairs(b, data, survey, terrain) {
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
-    // The line along the pond is pavement. The basement flight is in lilyEntry.
-    if (Math.hypot(line[0][0]+36.74,line[0][1]+31.97)<.1) continue
+    // The two west pond stairs share a lower landing. lilyEntry
+    // follows the Facilities polygons across both raw and aligned paths.
+    if (line[0][0] === -36.74 && line[0][1] === -31.97 ||
+        line.at(-1)[0] === -73.01 && line.at(-1)[1] === -31.67) continue
     // Both Bechtel dining approaches follow the paved slope.
     if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1 ||
         Math.hypot(line[0][0]-82.55,line[0][1]+269.64)<.1) continue
@@ -259,5 +262,6 @@ export function walkingSurface(survey, ground, steps) {
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
   height.railBlocked = steps.blocked
+  height.solids = steps.solids
   return height
 }

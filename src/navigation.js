@@ -23,12 +23,11 @@ import { frontageBarrier } from './roadFronts'
 import { libraryRail } from './libraryWalk'
 import { averyBarrier } from './avery'
 import { eastBarrier } from './eastCourts'
-import { sharedBarrier } from './sharedEntry'
 import { courtObstruction } from './houseCourts'
 import { labBarrier } from './jorgensenEntry'
-import { porticoPost } from './southHouses'
+import { porticoPost } from './houseGalleries'
 import { stairBarrier } from './annenberg'
-import { entryBarrier } from './lilyEntry'
+import { alongPondWall } from './lilyEntry'
 import { garageWall } from './p3'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
@@ -38,9 +37,37 @@ import { mallBarrier } from './mall'
 import { deckBarrier } from './aquatics'
 import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
-export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
-  const height = y === undefined ? 0 : y - ground(x, z)
+import { glanvilleBarrier } from './glanvillePlan'
+import { inCatalina } from './catalinaAccess'
+import { tyreRadius } from './motion'
+// The flight camera has a metre of clearance below its eye and a short
+// margin overhead. Test this entire vertical interval against measured
+// solids. The building index also needs the eye itself for thin roofs.
+export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
+  return obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
+    buildingAt(x, z, eye) ||
+    obstruction(buildingAt, wet, ground, x, z, eye + .25, false)
+}
+
+// Grounded queries reserve the rider's full height under covered walks.
+// A wheel checks the actual ends of the bike, so don't expand its clearance
+// by the full bike length a second time. Camera probes use absolute height.
+// ignore names contact shapes to leave out, for a view that may pass
+// through open ironwork a walker cannot.
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore) {
+  const floor = ground(x, z)
+  const height = y === undefined ? 0 : y - floor
+  const bottom = y ?? floor
+  const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
+  const radius = wheel ? tyreRadius : bike ? .52 : .22
+  // Use the walking and riding radii in narrow South House doorways
+  // and covered galleries. Keep the wider cart envelope.
+  const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+    (x> -80 && x< -54 && z>226 && z<232.1)
+  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : .82)
   return (
+    ground.solids?.hits(x, z, radius, bottom, top) ||
+    ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
     ardenBarrier(x,z,height,bike?.52:.22) ||
     downsObstacle(x,z,y,height,bike?.52:.22) ||
     inFlightBridge(x,z,y) ||
@@ -52,7 +79,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     z > 561 ||
     z < -575 ||
     (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?.52:.22)) ||
-    (height<2.74 && (x+130.65)**2+(z+166.4)**2 < (height<.35 ? (bike?3.08:2.8)**2 : 1.4**2)) ||
+    glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? .52 : .22) ||
     mooreBarrier(x,z,height,bike ? .52 : .22) ||
     (height < .68 && z < -266.5 && z > -277.5 && (
@@ -74,19 +101,19 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     (height < 1 && churchBarrier(x,z,bike ? .52 : .22)) ||
     eastBarrier(x,z,height,bike ? .52 : .22) ||
     averyBarrier(x,z,height,bike ? .52 : .22) ||
-    sharedBarrier(x,z,height,bike ? .52 : .22) ||
     courtObstruction(x,z,height,bike ? .52 : .22) ||
-    (height < 3.3 && porticoPost(x,z,bike ? .52 : .22)) ||
+    (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||
     trunkBarrier(x,z,height,bike ? .55 : .23) ||
     engineeringBarrier(x,z,height,bike ? .55 : .23) ||
     (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
-    (y === undefined && entryBarrier(x,z,bike ? .55 : .23)) ||
     (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
-    (y === undefined && wet(x, z, bike ? 1.02 : 0.23)) ||
-    (height < 1.05 && ground?.railBlocked?.(x, z, bike ? 0.52 : 0.21)) ||
+    // The lower stairs beside the lily pond have a continuous raised
+    // wall with its own collision. Reserve the actual axle and rider widths.
+    (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? 1.02 : .23)) ||
+    (height < 1.05 && ground.railBlocked?.(x, z, radius)) ||
     plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
-    courtBarrier(x, z, height, bike ? 0.55 : 0.22) ||
+    courtBarrier(x, z, height, bike ? 0.55 : 0.22, top - floor) ||
     fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
     chemistryObstacle(x,z,height,bike?.52:.22) ||
     canopyBarrier(x,z,height,bike?.52:.22) ||
@@ -97,13 +124,9 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike) {
     deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
     parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
     tennisBarrier(x, z, height) ||
-    buildingAt(x, z, y) ||
+    buildingAt(x, z, y ?? top) ||
     (y === undefined &&
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].some(([a, b]) => buildingAt(x + a * 0.82, z + b * 0.82)))
+      (buildingAt(x + clearance, z, top) || buildingAt(x - clearance, z, top) ||
+       buildingAt(x, z + clearance, top) || buildingAt(x, z - clearance, top)))
   )
 }

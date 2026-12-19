@@ -1,5 +1,6 @@
 import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
+import { gymSide } from './braunPlaza'
 import { southWindow } from './southHouses'
 import { profiles } from './profiles'
 
@@ -39,21 +40,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
   const eastGallery = (o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01)
-  const browneWest =
-    o.code === '052' &&
-    Math.abs(pos(len / 2, 0, 0)[0] - 158.66) < 0.1 &&
-    len > 18
   const broad = style === 'broad'
   const wilson = broad && Math.abs(pos(0,0,0)[0]+217.15)<.1 && len>25
-  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : browneWest
-      ? 5
-      : passage
+  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : passage
         ? len > 20
           ? 21
           : 5
         : Math.max(1, Math.round(len / pitch)),
     w = len / n
-  const floors = broad ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
+  const floors = o.code==='031' ? 2 : broad || o.code==='030' ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
   const panel = (u, y, width, height, depth, color) =>
     plane(u - width / 2, y, width, height, depth, color)
@@ -83,6 +78,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       c,
     )
   }
+  if (o.code === '003' && (edge === 24 || edge === 25)) {
+    // Account for the former window tints without changing the seed
+    // for the rest of the campus. One of the lower bays was a door.
+    for (let i = 0; i < floors * n - 1; i++) rnd()
+    gymSide(b, o, edge, len, pos, box)
+    return true
+  }
   if (style === 'mall') return false
   if (len < 1.4) return true
   if (broad) {
@@ -98,6 +100,14 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     if(len<3) return true
   }
   if (style === 'plant') {
+    if (['273','274','276'].includes(o.code)) {
+      // Low opaque service screens. No loading bays or upper storeys.
+      const count = Math.ceil(len/2.6)
+      for (let i=0;i<count;i++)
+        box(i*len/count,h/2,.12,h,.08,.18,trim)
+      stripe(h-.13,.12,.21,trim)
+      return true
+    }
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) * w
       box(i * w, h * 0.5, 0.31, h, 0.17, 0.33, trim)
@@ -126,11 +136,68 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     return true
   }
   if (style === 'garage') {
-    for (let j = 0; j < floors; j++) {
-      plane(0, j * fh + 0.78, len, fh - 1, 0.06, '#303235')
-      stripe(j * fh + 0.52, 0.98, 0.51, wall)
+    // Facilities photos show broad open bays above the skirt and exposed
+    // columns. Wilson South has blue screens along the lower openings.
+    const south = o.code === '124'
+    const rows = 3
+    const opening = south ? 1.86 : 2.03
+    const pitch = h/rows
+    if (len < 3.5) return true
+    for (let j = 0; j < rows; j++) {
+      const v = (j+1)*pitch - opening - .48
+      plane(0, v, len, opening, .052, '#282628')
+      stripe(v-.1, .2, .34, wall)
+      stripe(v+opening+.12, .24, .34, wall)
+      if (!j && south) {
+        plane(0, v, len, opening*.78, .095, '#305462')
+        stripe(v+opening*.78, .076, .21, trim)
+      }
     }
-    for (let i = 0; i < n; i++) box(i * w, h / 2, 0.47, h, 0.21, 0.67, trim)
+    for (let i = 0; i <= n; i++) {
+      const [x,,z] = pos(i*w,0,.42), v = Math.min(0, ground(x,z)-o.base-.12)
+      box(i*w, (h+v)/2, south ? .52 : .61, h-v, .22, .54, wall)
+      if (south) box(i*w,(h+v)/2,.04,h-v,.492,.012,trim)
+    }
+    if ((south && edge === 2) || (o.code === '123' && edge === 6)) {
+      // Align the pairs of garage doors to the Facilities driveway polygons.
+      // Wilson North has separate drives at z=-244 and -254.
+      for (const i of south ? [1,2] : [7,9]) {
+        const u = (i+.5)*w, [x,,z] = pos(u,0,.48)
+        const v = ground(x,z) - o.base - .12
+        panel(u, v, w-.57, pitch-.47-v, .36, '#19191b')
+        if (south) box(u,pitch-.62,w-.65,.31,.39,.09,'#284e48')
+        else for (let a = .5; a < w-.34; a += .15)
+          box(i*w+a, (v+pitch-.47)/2, .037, pitch-.47-v, .38, .04, '#555452')
+      }
+    }
+    return true
+  }
+  if (o.code === '001') {
+    // The track-facing end has a continuous dark band below the barrel
+    // and a low, flat service wing with a blue door on its east end.
+    if (len < 4) return true
+    if (edge === 13) {
+      plane(.35, 1.75, len-.7, 1.16, .057, '#263034')
+      for (let u = .35; u < len-.2; u += 1.7)
+        box(u,2.33,.057,1.19,.091,.07,metal)
+    } else {
+      const bays = Math.max(1,Math.round(len/2.2))
+      const span = len/bays
+      for(let i=0; i<bays; i++) {
+        const u = (i+.5)*span
+        if ((edge === 11 && i === bays-4) || (edge === 5 && i === 2)) {
+          const [x,,z] = pos(u,0,.22), v = ground(x,z) - o.base
+          panel(u,v,span,2.51,.084,'#35414c')
+          for (const s of [-1,1]) {
+            panel(u+s*span/4,v+.03,span/2-.087,2.39,.11,'#245587')
+            box(u+s*.14,v+1.1,.046,.27,.16,.06,metal)
+          }
+        } else if(edge !== 11 || i < bays-4) {
+          glazing(u,1.61,span-.24,1.06,.067,'#455456')
+          box(u,2.84,span,.16,.23,.51,trim)
+        }
+      }
+    }
     return true
   }
   if (['prism', 'bronze', 'fins', 'blades', 'quantum'].includes(style)) {
@@ -256,7 +323,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     }
   }
   if (classical || house) {
-    if (!passage && !eastGallery && entry === undefined) stripe(0.32, 0.5, 0.25, trim)
+    if (!passage && !eastGallery && entry === undefined) {
+      // The lower terrace at Lloyd has full-height doors and glazing.
+      if (o.code === '054' && edge === 4) {
+        const start = 231.93 - o.p[edge][0]
+        box((start + len) / 2, 0.32, len - start, 0.5, 0.1125, 0.25, trim)
+      } else stripe(0.32, 0.5, 0.25, trim)
+    }
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
@@ -276,7 +349,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         door =
           j === 0 && !wilson && !houseCourt &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
-          (browneWest ? k >= 1 && k <= 3 : k === Math.floor(n / 2)) &&
+          k === Math.floor(n / 2) &&
           n >= 4 &&
           ![
             '014',
@@ -429,8 +502,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
                   ? 0.79
                   : 0.52)
       const [X, , Z] = pos(u, 0, 0.5)
-      // The shared entry replaces Lloyd's first two ground-floor bays.
-      if (o.code === '054' && !j && edge === 4 && X < 222.1) continue
+      // The door pairs and shaded terrace replace the first ground-floor bays.
+      if (o.code === '054' && !j && edge === 4 && X < 231) continue
       const grade = ground(X, Z) - o.base
       let Y = door ? grade - 0.06 : v + (fh - height) / 2
       // Orange Walk drops away from the entrance datum along Fleming's west wing.
@@ -496,7 +569,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             0.48,
             depth + 0.139,
             0.07,
-            '#e9c071',
+            wood ? '#ab8d61' : metal,
           )
         }
         box(u, Y + 0.075, width + 0.38, 0.154, depth + 0.08, 0.48, trim)
@@ -554,6 +627,19 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
           for(let t=1;t<rows;t++)panel(a,bottom+H*t/rows,W,.036,.09,color)
           box(a,bottom-.073,W+.22,.088,.074,.18,trim)
         }
+        continue
+      }
+      // Narrow, six-pane windows in the two short returns beside the
+      // Athletic Center arches. Both use the pattern in the east wing.
+      if (o.code === '003' && (edge === 17 || edge === 23)) {
+        const bottom = j ? 4.82 : grade + 0.17
+        const span = j ? 1.18 : 1.24,
+          rise = j ? 1.83 : 2.14
+        box(u, bottom + rise / 2, span + 0.24, rise + 0.23, 0.024, 0.075, '#d4c6b2')
+        glazing(u, bottom, span, rise)
+        box(u, bottom - 0.063, span + 0.28, 0.098, 0.101, 0.184, '#ede2d2')
+        panel(u, bottom, 0.053, rise, 0.132, dark)
+        for (const d of [1, 2]) panel(u, bottom + (d * rise) / 3, span, 0.051, 0.134, dark)
         continue
       }
       if (northHouse) {

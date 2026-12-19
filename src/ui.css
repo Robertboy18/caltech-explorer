@@ -62,6 +62,7 @@ svg {
 #loading span {
   color: #cbd7e2;
 }
+.affiliation a { color: inherit; }
 #loading .affiliation,
 dialog .affiliation {
   color: #dae5ef;
@@ -696,6 +697,7 @@ output {
   bottom: auto;
   top: var(--edge);
 }
+#hud #card[hidden],
 #hud #interact[hidden],
 .playing #hud #interact,
 .indoors #hud #compass,
@@ -931,21 +933,21 @@ dialog:has(#directory) {
 
 /* Keep the map accessible when a tour card occupies the upper left. */
 @media (pointer: coarse) {
-  #hud:has(#card article) #mini {
+  #hud:has(#card:not([hidden]) article) #mini {
     top: 84px;
     right: var(--edge);
     left: auto;
     padding: 3px;
   }
-  #hud:has(#card article) #mini canvas {
+  #hud:has(#card:not([hidden]) article) #mini canvas {
     width: clamp(44px, 15vw, 80px);
   }
-  #hud:has(#card article) #mini b,
+  #hud:has(#card:not([hidden]) article) #mini b,
   #mini kbd {
     display: none;
   }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 580px) {
   body {
     --edge: 10px;
   }
@@ -974,7 +976,7 @@ dialog:has(#directory) {
     left: 16px;
   }
   #hud #lift {
-    margin: 0 86px 60px 0;
+    margin: 0 0 60px 0;
   }
   #actions {
     bottom: var(--edge);
@@ -1000,10 +1002,21 @@ dialog:has(#directory) {
   bottom: 174px;
 }
 dialog:has(.topics) {
-  width: min(466px, 94vw);
+  width: min(438px, 94vw);
+  background: #17242c;
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+}
+dialog:has(.topics) header {margin: 0}
+dialog:has(.topics) header > svg {display: none}
+dialog .subject {
+  margin: -4px 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a6bdc9;
 }
 dialog .welcome {
-  color: #ffad78;
+  color: #fff;
   margin-bottom: 4px;
   font-weight: 750;
 }
@@ -1011,30 +1024,28 @@ dialog .welcome {
   margin-top: 0;
 }
 .topics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  border-top: 1px solid #ffffff24;
 }
 .topics button {
-  min-height: 44px;
-  padding: 10px 5px;
-  background: #ffffff0c;
-  border: 1px solid #ffffff21;
-  text-align: center;
+  min-height: 43px;
+  padding: 8px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 0;
+  border-bottom: 1px solid #ffffff16;
+  justify-content: space-between;
+  text-align: left;
 }
-.topics [data-topic='project'] {
-  grid-column: 1 / -1;
-  color: #ffb589;
-  background: #ff762017;
-  border-color: #ff924e70;
-}
+.topics button::after {content: '›'; font-size: 19px; color: #b0c1c9}
 .topics button:hover {
   background: #ffffff20;
 }
 .topics button[aria-pressed='true'] {
-  color: #162738;
-  background: #ff995e;
+  color: #ffb387;
+  background: #ffffff08;
 }
 #reply:not(:empty) {
   margin-top: 17px;
@@ -1056,14 +1067,62 @@ dialog .welcome {
   font-size: 13px;
   color: #cedbe5;
 }
-@media (max-width: 700px) {
+.photo #hud #lift {visibility: hidden !important}
+@media (max-width: 950px) and (orientation: landscape) {
+  #hud:has(#interact:not([hidden])) #talk {
+    bottom: 204px;
+  }
+  #hud:has(#interact:not([hidden]), #talk:not([hidden])) #card {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #hud #card {bottom: 210px}
+  #hud #interact {
+    bottom: 210px;
+    width: max-content;
+  }
   #hud #talk {
-    bottom: 152px;
+    bottom: 210px;
   }
   #hud:has(#interact:not([hidden])) #talk {
-    bottom: 208px;
+    bottom: 278px;
+  }
+  #hud:has(#interact:not([hidden])) #card {
+    bottom: 282px;
+  }
+  #hud:has(#interact:not([hidden])) #card article {
+    max-height: calc(100dvh - 360px);
+    overflow-y: auto;
   }
   #hud:has(#talk:not([hidden])) #card {
+    display: none;
+  }
+}
+
+/* The seated camera frames the character at the center of a short screen.
+   Keep Stand up just above the modes and between the two thumb controls. */
+#hud #interact.on-bench {
+  bottom: 92px;
+  min-height: 44px;
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #hud #interact.on-bench {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+    bottom: 73px;
+    padding: 8px 14px;
+  }
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  #hud #interact.on-bench {
+    left: calc(50% + 31px);
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 380px) and (pointer: coarse) and (orientation: portrait) {
+  #interact.on-bench::before {
     display: none;
   }
 }
@@ -1140,4 +1199,139 @@ dialog .welcome {
 @media(max-width:950px) {
   .room-view #hud #exitGym {top:76px;max-width:92vw;width:max-content}
   .room-view #hud #roomType {top:144px}
+}
+
+dialog .quality {
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+.quality select { cursor: pointer; min-width: 132px; }
+#install svg { color: #ff924f; }
+#install small {
+  margin-left: auto;
+  color: #c3d0dc;
+  font-size: 12px;
+  font-weight: 600;
+}
+#install:disabled { cursor: default; }
+#gpu:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3d0dc;
+  padding: 9px 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#gpu button { background: #ffffff14; color: white; }
+
+/* Report a fix: screenshot, note and reference photos. */
+dialog:has(#reportNote) { width: min(520px, 94vw); }
+.shot { margin: 0 0 12px; }
+.shot img {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: var(--line);
+}
+.shot figcaption,
+dialog .hint,
+dialog .status {
+  font-size: 13px;
+  color: #c3d0dc;
+  margin: 7px 0 0;
+}
+dialog .status:empty { display: none; }
+dialog .status { color: #ffd0b3; }
+.field {
+  display: block;
+  font-weight: 650;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.field textarea,
+.field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-weight: 500;
+  color: white;
+  border: var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: #ffffff13;
+  resize: vertical;
+}
+.field ::placeholder { color: #9fb0bf; }
+dialog:has(#reportNote) summary {
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 12px;
+}
+dialog:has(#reportNote) :is(textarea, input) { font-size: 16px; }
+#reportStatus a { color: inherit; }
+#reportStatus { overflow-wrap: anywhere; }
+
+@media (pointer: coarse) {
+  html, body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  #hud button, #world {
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  #hud { touch-action: pan-y; }
+  dialog button { touch-action: manipulation; }
+  /* Prevent Safari from magnifying the page when a search field gets focus. */
+  dialog :is(input, textarea, select, #search, #roomSearch) { font-size: 16px; }
+  #tools :is(#music, #settings) { min-width: 40px; min-height: 40px; }
+  #stick { position: relative; }
+  body:not(.playing) #stick::before {
+    content: 'Sprint';
+    position: absolute;
+    top: 3px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 10px;
+    background: #122435ca;
+    pointer-events: none;
+  }
+  #stick.sprinting { border-color: #ff914d; background: #a3451599; }
+  #stick.sprinting div { background: #ff914d; }
+  body:not(.playing) #stick.sprinting::before {
+    background: #122435;
+    color: #ffb078;
+    transform: translateY(39px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 580px) {
+  dialog:has(#directory) { padding: 10px 14px; }
+  dialog:has(#directory) header { margin-bottom: 6px; }
+  #directory {
+    flex-direction: row;
+    height: calc(96dvh - 76px);
+    gap: 12px;
+  }
+  #atlas {
+    height: auto;
+    width: min(42%, 96dvh - 76px);
+    flex: none;
+    align-self: center;
+  }
+  #finder { gap: 6px; }
+  #types {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex: none;
+  }
+  #types button { white-space: nowrap; padding: 8px 6px; }
 }

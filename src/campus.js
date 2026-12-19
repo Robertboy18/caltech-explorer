@@ -1,3 +1,8 @@
+import { gardenRail } from './cahillGarden'
+import { gymFacade, gymPlaza } from './braunPlaza'
+import { baxterSign } from './baxter'
+import { ramoSigns, pondSculpture } from './ramoFront'
+import { terraceOutdoor } from './terrace'
 import { windowGlow } from './lighting'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
@@ -242,7 +247,8 @@ function auditorium(b, y) {
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
 function patio(b, x, y, z, color) {
-  const chair = x > 130 && x < 152 ? '#b88450' : steel
+  b.contacts?.circle(x,z,1.28,y-.1,y+1)
+  const chair = steel
   b.cyl(x, y + 0.79, z, 0.78, 0.08, '#9c7e5a')
   b.cyl(x, y + 1.48, z, 0.05, 3, steel)
   b.shape(new T.ConeGeometry(1.93, 0.72, 8), x, y + 2.93, z, 1, 1, 1, color)
@@ -251,32 +257,6 @@ function patio(b, x, y, z, color) {
     box(0, 0.47, 1.11, 0.5, 0.08, 0.5, chair)
     box(0, 0.75, 1.33, 0.49, 0.49, 0.066, chair)
     for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, chair)
-  }
-}
-function braun(b, y) {
-  const { box, pt } = facade(b, -185.22, y, 407, 2.131)
-  box(0, 5, 0, 17.65, 12, 0.5, ivory)
-  for (let j = 0; j < 4; j++)
-    box(0, 9.7 + j * 0.32, 0.28, 17.7, 0.15, 0.55 + j * 0.16, sand)
-  for (let j = -2; j <= 2; j++) {
-    let u = 3.25 * j
-    box(u, 2.72, 0.26, 2.45, 5.7, 0.24, steel)
-    for (let i = 0; i < 14; i++) {
-      const arc = (n, r) =>
-        pt(u + C((n * PI) / 14) * r, 5.56 + S((n * PI) / 14) * r, 0.41)
-      b.quad(arc(i, 1.23), arc(i + 1, 1.23), arc(0, 0), arc(0, 0), steel)
-      b.quad(arc(i, 1.23), arc(i + 1, 1.23), arc(i + 1, 1.4), arc(i, 1.4), sand)
-    }
-    for (let k = -1; k <= 1; k++) {
-      box(u + k * 0.78, 4.31, 0.41, 0.72, 2.32, 0.04, glass)
-      box(u + k * 0.78, 1.36, 0.4, 0.68, 2.3, 0.06, '#273536')
-      box(u + k * 0.78, 1.2, 0.47, 0.38, 0.042, 0.06, sand)
-    }
-    box(u, 2.87, 0.49, 2.46, 0.33, 0.28, ivory)
-    if (j < 2) {
-      box(u + 1.62, 3.46, 0.44, 0.25, 0.7, 0.34, steel)
-      box(u + 1.62, 3.5, 0.63, 0.16, 0.47, 0.07, '#ffe2a0')
-    }
   }
 }
 export function landmark(b, o) {
@@ -289,34 +269,8 @@ export function landmark(b, o) {
       tower(b, y)
       return true
     case '003':
-      braun(b, y)
+      gymFacade(b, y - .057)
       break
-    case '001': {
-      const arc = (i, z) => [
-        -59.8 + 20.35 * C((PI * i) / 32),
-        y + 7.95 + 8 * S((PI * i) / 32),
-        z,
-      ]
-      for (let i = 0; i < 32; i++) {
-        b.quad(
-          arc(i, 418),
-          arc(i + 1, 418),
-          arc(i + 1, 451),
-          arc(i, 451),
-          i % 2 ? '#998e7e' : '#a49785',
-        )
-        for (let z of [418, 451])
-          b.quad(
-            arc(i, z),
-            arc(i + 1, z),
-            [-60, y + 7.7, z],
-            [-60, y + 7.7, z],
-            ivory,
-          )
-      }
-      b.box(-60, y + 15.8, 434, 5, 1.25, 25, '#9a9b91')
-      break
-    }
     case '143': {
       const { box } = facade(b, 261.9, y, -337.2, 0)
       const w = 26
@@ -400,8 +354,9 @@ export function details(scene, b, ground, data, deck) {
   hillSigns(sign,ground)
   sign(-219.78,219,ground(-219.55,219)+1.02-ground(-219.78,219),4.46,
     'California Institute of Technology',-PI/2,'#eee6d6','#373333',.49)
+  gardenRail(scene,b,ground)
   const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'
-  sign(-61.75,216.81,-1.12-ground(-61.75,216.81),13.5,cahillTitle,PI,null,'#49555b',.58).material.alphaTest=.32
+  sign(-64.98,216.81,-1.115-ground(-64.98,216.81),14.98,cahillTitle,PI,null,'#343d42',.54).material.alphaTest=.32
   for(const [x,z,t] of [[-160,224.27,PI/2],[-212.8,224.27,-PI/2]])
     for(const [i,line] of ['Keith Spalding','Administration Building','Spitzer Science Center'].entries())
       sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=.35
@@ -425,18 +380,12 @@ export function details(scene, b, ground, data, deck) {
   athletics(b, ground, sign)
   diningCourt(b, ground)
   mallFurniture(b, ground)
+  baxterSign(scene, b, ground)
+  ramoSigns(scene)
+  pondSculpture(b, ground)
   lilyPools(b)
   sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
-  sign(
-    -184.77,
-    406.72,
-    8.53,
-    12.7,
-    'BRAUN  ATHLETIC  CENTER',
-    2.131,
-    '#e5dac6',
-    steel,
-  )
+  gymPlaza(scene,b,ground,data.buildings.find(o => o.code === '003').base - .057)
   sign(
     -201.4,
     -270.95,
@@ -468,20 +417,21 @@ export function details(scene, b, ground, data, deck) {
     const [x,z]=wilsonRim(positions.getX(i),9.61)
     positions.setXYZ(i,x,3.39+positions.getY(i),z)
   }
-  sign(130.2, 23.94, 3.79, 3.5, 'RED DOOR  CAFÉ', PI, '#a4161d', ivory, 0.49)
   sign(
     138.95,
-    68.03,
-    4.62,
-    10.9,
+    67.872,
+    4.586,
+    11.7,
     'H A M E E T M A N    C E N T E R',
     0,
-    '#edece6',
-    '#33322c',
-    0.57,
-  )
-  sign(165.1,-7.33,3.33,1.68,'LEE F. BROWNE',PI,'#dcb699','#271f1d',.31)
-  sign(165.1,-7.33,3.02,1.68,'DINING HALL',PI,'#dcb699','#271f1d',.31)
+    null,
+    '#363638',
+    0.51,
+  ).material.alphaTest=.25
+  for (const [x,z] of [[165.1,-7.34], [190.42,-8.007]]) {
+    sign(x,z,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
+    sign(x,z,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
+  }
   sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
@@ -524,34 +474,14 @@ export function details(scene, b, ground, data, deck) {
   for (let [x, z] of [
     [150,-283],[156,-283],[165,-283],
     [150,-290],[156,-290],[165,-290],
-    [136.7, 31],
-    [142, 33.2],
-    [138.2, 36.6],
-    [143, 39.5],
-    [142.2, 46.6],
-    [147, 45.45],
-
-  ])
-    patio(
-      b,
-      x,
-      ground(x, z),
-      z,
-      x < 152 || z < -270 ? umbrellaOrange : '#db8540',
-    )
+  ]) patio(b,x,ground(x,z),z,umbrellaOrange)
+  terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)
     if (!umbrella) continue
     const y = ground(x,z)
     b.cyl(x,y+1.33,z,.033,2.66,steel)
-    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,'#2471be')
+    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,umbrellaOrange)
   }
   aquatics(scene, b, ground, sign)
-  for (let x of [8.5])
-    for (let i = -101; i < -40; i += 4) {
-      const y = data.buildings.find((o) => o.code === (x < 0 ? '076' : '077'))
-      b.box(x, y.top - 1.5, i, 16, 0.15, 3.57, '#354657', 0, 0, 0.11)
-      for (let j = -7; j < 8; j += 2)
-        b.box(x + j, y.top - 1.41, i, 0.04, 0.02, 3.57, '#aaa9a8', 0, 0, 0.11)
-    }
 }

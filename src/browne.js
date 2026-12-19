@@ -1,46 +1,152 @@
-// North court, looking south. Match the west terrace at x=158.65.
-// Recess depth, glazing bays and transom height are photo estimates.
-export function browneNorth(b,o,ground) {
-  const stucco='#dcb699', bronze='#322c29', glass='#455457'
-  const y=ground(162.2,-4), h=o.base+o.h-y
-  const box=(x,v,z,w,H,d,c,pitch=0)=>b.box(x,y+v,z,w,H,d,c,0,0,pitch)
-  function block(l,r,front,back){
-    box((l+r)/2,(h-1)/2,(front+back)/2,r-l,h+1,back-front,stucco)
-    box((l+r)/2,h,front,r-l,.1,.12,'#bf957e')
+import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, windows } from './brownePlan'
+import { hedge } from './walkDetails'
+
+const stucco = '#e5cdb2',
+  bronze = '#322e2b',
+  stone = '#cba88c'
+const darkGlass = '#38454a'
+const sides = [-1, 1]
+
+// Views from San Pasqual and the supplied northbound walking tour. Tree
+// positions and mature heights are estimates, registered to the path edges.
+export const browneTrees = [
+  [150.4, 7.8, 3, 12.6],
+  [166.79, -10.14, 3, 7.75],
+  [184.2, -9.05, 3, 6.3],
+  [155.88, -3.51, 3, 10.72],
+  [135.83, 17.42, 3, 10.9],
+  [146.33, 13.95, 3, 12.2],
+]
+
+function westWing(b) {
+  // The 2024 terrace view shows a deep flat soffit, a coarse aggregate
+  // fascia and narrow openings. Keep the lower two landings unobstructed.
+  const wall = (z, y, depth, w, h, d, c) => b.box(front - depth, y, entryZ + z, d, h, w, c)
+  wall(0, 1.56, -0.19, 18.78, 5.42, 0.34, stucco)
+  wall(0, 3.62, 0.77, 18.78, 1.14, 2.17, '#d9b898')
+  wall(0, 3.047, 0.79, 18.82, 0.04, 2.15, '#ecdac4')
+  wall(0, 3.7, 1.84, 18.87, 0.99, 0.15, '#b6957f')
+  wall(0, 4.24, 0.78, 18.95, 0.104, 2.45, '#e2cdb2')
+  wall(0, 3.134, 1.85, 18.84, 0.081, 0.185, stone)
+  for (let j = -4; j <= 4; j++) wall(j * 2.341, 3.68, 1.92, 0.038, 1.02, 0.033, '#dfbfa0')
+  b.steps.solids.box(157.88, entryZ, 2.42, 18.9, 0, 3, 4.31)
+  for (const u of windows) {
+    wall(u, 1.74, 0.034, 0.97, 2.45, 0.087, bronze)
+    wall(u, 1.71, 0.084, 0.83, 2.25, 0.026, '#40505a')
+    wall(u, 0.52, 0.114, 1.11, 0.069, 0.218, stone)
+    wall(u, 2.24, 0.118, 0.941, 0.052, 0.085, bronze)
   }
-  // One flat concrete cap covers the entire corner up to the tile edges.
-  box(162.325,h+.06,-3.28,7.35,.14,8.06,stucco)
-  // The north and west portals share one covered vestibule.
-  block(158.65,160.5,-7.31,-6.85)
-  block(158.65,160.5,-3.45,.75)
-  box(159.575,(h+4.4)/2,-5.15,1.85,h-4.4,3.4,stucco)
-  box(158.74,3.83,-5.15,.2,1.2,3.4,bronze)
-  box(158.62,3.83,-5.15,.05,.94,3.14,'#b5ab8e')
-  block(163.9,166,-7.31,-3.2)
-  block(185.99,194.26,-7.97,-4.4)
-  box(190.125,h+.06,-6.185,8.27,.14,3.57,stucco)
-  box(162.2,(h+4.4)/2,-5.25,3.4,h-4.4,4.12,stucco)
-  box(162.2,2.2,-3.23,3.42,4.5,.15,'#765949')
-  box(163.8,1.55,-5.26,.2,3.1,3.14,bronze)
-  box(162.2,3.83,-7.22,3.4,1.2,.2,bronze)
-  box(162.2,3.83,-7.34,3.14,.94,.05,'#b5ab8e')
-  for(const s of [-1,1]){
-    box(158.65,1.62,-5.15+s*1.65,.15,3.24,.11,bronze)
-    box(158.53,2,-5.15+s*1.92,.2,.65,.18,bronze)
-    box(158.41,2,-5.15+s*1.92,.1,.41,.14,'#ffe0a1')
-    box(163.68,1.49,-5.26+s*.73,.06,2.84,1.37,glass)
-    box(163.58,1.18,-5.26+s*.13,.08,.59,.05,'#d3b47a')
-    box(162.2+s*1.65,1.62,-7.31,.11,3.24,.15,bronze)
-    const x=162.2+s*1.92
-    box(x,2,-7.43,.18,.65,.2,bronze)
-    box(x,2,-7.55,.14,.41,.1,'#ffe0a1')
+  wall(0, 1.37, 0.04, 2.074, 2.87, 0.151, bronze)
+  wall(0, 2.51, 0.121, 1.94, 0.432, 0.037, darkGlass)
+  wall(0, 0.021, 0.151, 2.08, 0.044, 0.331, '#88786d')
+  for (const s of sides) {
+    wall(s * 0.481, 1.16, 0.138, 0.875, 2.013, 0.037, darkGlass)
+    wall(s * 0.48, 1.031, 0.19, 0.951, 0.065, 0.101, bronze)
+    wall(s * 0.119, 1.075, 0.225, 0.043, 0.43, 0.088, '#90918a')
+    wall(s * 0.987, 1.38, 0.136, 0.069, 2.75, 0.078, '#635548')
+    wall(s * 1.56, 1.676, 0.043, 0.091, 2.74, 0.075, stone)
   }
-  box(176,2,-6.54,20,6,.32,stucco)
-  box(176,2.07,-6.79,18.55,4.14,.16,glass)
-  for(let i=0;i<=12;i++) box(166.76+i*1.54,2.07,-6.92,.085,4.14,.12,bronze)
-  for(const v of [.12,3.39,4.1]) box(176,v,-6.92,18.58,.11,.13,bronze)
-  box(176,4.42,-6.97,20,.56,.72,stucco)
-  box(176,4.74,-7.37,20,.13,.16,bronze)
-  box(176,5.96,-5.84,20.06,.16,4.02,'#944330',-.64)
-  for(let i=0;i<100;i++) box(166.1+i*.2,6.05,-5.9,.105,.07,4.03,'#b05b40',-.64)
+  wall(0, 2.9, 0.23, 0.492, 0.102, 0.25, bronze)
+  wall(0, 2.863, 0.26, 0.38, 0.05, 0.183, '#ffe4a8')
+  wall(0, 0.014, 0.724, 2.09, 0.026, 1.14, '#514339')
+  // Surface-mounted conduit at the south return.
+  for (const k of [0, 1]) {
+    wall(8.23, 2.5 - k * 0.134, 0.059, 2.12, 0.044, 0.054, '#ac8a74')
+    wall(7.19 + k * 0.119, 1.892 - k * 0.134, 0.059, 0.044, 1.23, 0.054, '#ac8a74')
+  }
+}
+
+function northCourt(b) {
+  // Twin openings to a common vestibule. The doors are on the east return.
+  const block = (l, r, a, d, top = portal) => {
+    b.box((l + r) / 2, (top - 1) / 2, (a + d) / 2, r - l, top + 1, d - a, stucco)
+    b.box((l + r) / 2, top, a, r - l, 0.081, 0.125, '#b38c73')
+  }
+  block(158.65, 160.5, -7.31, -6.85)
+  block(158.65, 160.5, -3.45, 0.75)
+  block(porchX, 166, -7.31, 0.75)
+  block(160.5, porchX, -3.3, 0.75)
+  block(185.99, 194.26, -7.97, -4.4, lowDeck - 0.045)
+  const box = (...args) => b.box(...args)
+  box(162.325, portal + 0.036, -3.28, 7.39, 0.105, 8.11, '#c6b699')
+  box(159.575, 5.44, -5.15, 1.85, 2.28, 3.4, stucco)
+  box(162.2, 5.44, -5.25, 3.4, 2.28, 4.12, stucco)
+  box(162.199, 4.39, -7.316, 7.37, 0.029, 0.023, '#ad9178')
+  box(162.2, 5.491, -7.321, 0.021, 2.159, 0.021, '#b99d82')
+  box(158.74, 3.75, -5.15, 0.2, 1.2, 3.4, bronze)
+  box(158.62, 3.75, -5.15, 0.05, 1.03, 3.23, '#727d7d')
+  box(162.2, 3.75, -7.22, 3.4, 1.2, 0.2, bronze)
+  box(162.2, 3.75, -7.34, 3.23, 1.03, 0.05, '#727d7d')
+  box(162.2, 1.7, -3.323, 3.4, 3.6, 0.06, '#9e876f')
+  box(162.66, 0.012, -5.15, 1.84, 0.035, 2.81, '#54493e')
+  box(porchX + 0.088, 1.55, porchZ, 0.2, 3.19, 3.27, bronze)
+  box(porchX - 0.02, 2.82, porchZ, 0.056, 0.488, 3.08, darkGlass)
+  box(162.28, 3.178, -5.23, 3.43, 0.06, 4.02, '#bdab95')
+  box(159.58, 3.179, -5.15, 1.84, 0.07, 3.43, '#bdab95')
+  for (const s of sides) {
+    box(158.65, 1.565, -5.15 + s * 1.65, 0.15, 3.21, 0.11, bronze)
+    box(porchX - 0.044, 1.238, porchZ + s * 0.764, 0.06, 2.35, 1.418, darkGlass)
+    box(porchX - 0.105, 1.058, porchZ + s * 0.764, 0.06, 0.067, 1.519, bronze)
+    box(porchX - 0.16, 1.168, porchZ + s * 0.13, 0.071, 0.443, 0.038, '#abaeac')
+    box(162.2 + s * 1.65, 1.57, -7.31, 0.11, 3.21, 0.15, bronze)
+    for (const [x, z, angle] of [
+      [162.2 + s * 1.93, -7.476, 0],
+      [158.483, -5.15 + s * 1.94, Math.PI / 2],
+    ]) {
+      box(x, 2.0, z, 0.155, 0.62, 0.154, bronze, angle)
+      b.cyl(x, 2.02, z, 0.089, 0.394, '#fff1c8')
+      for (const h of [1.813, 2.23]) b.cyl(x, h, z, 0.13, 0.084, bronze)
+      b.cyl(x, 2.318, z, 0.053, 0.136, bronze)
+    }
+  }
+
+  // The window wall has plain piers at the entry end and a shaded recess
+  // near the east. Leave a continuous strip of shadow below the tile.
+  box(175.99, 1.68, -6.319, 20.03, 4.7, 0.13, stucco)
+  box(168.15, 1.83, -6.574, 4.3, 4.22, 0.65, stucco)
+  box(177.11, 1.77, -6.488, 13.62, 3.543, 0.175, darkGlass)
+  for (let i = 0; i <= 9; i++) box(170.34 + i * 1.504, 1.765, -6.607, 0.081, 3.57, 0.133, bronze)
+  for (const v of [0.12, 2.877, 3.495]) box(177.105, v, -6.614, 13.63, 0.095, 0.116, bronze)
+  box(175.99, 3.704, -6.726, 20.06, 0.365, 1.121, stucco)
+  box(176, 3.9, -7.236, 20.074, 0.102, 0.141, bronze)
+  for (const x of [166.17, 185.81]) b.cyl(x, 1.933, -7.017, 0.065, 4.12, bronze)
+  // Cross section fitted to the north slope in B23. Ridges remain close
+  // to the lift of the tile to avoid comb-like silhouettes from the air.
+  const rise = mainDeck - 3.9,
+    run = 8.43,
+    pitch = -Math.atan2(rise, run),
+    length = Math.hypot(rise, run)
+  box(176, 5.045, -3.065, 20.07, 0.185, length, '#a05b42', 0, 0, pitch)
+  for (let i = 0; i < 94; i++) {
+    const x = 166.1 + i * 0.2129
+    box(x, 5.142, -3.084, 0.104, 0.052, length, i % 3 ? '#bb704f' : '#ac6648', 0, 0, pitch)
+  }
+  // East cheek of the sloped roof where the adjoining flat wing steps down.
+  b.quad([186, -0.01, -6.7], [186, 4.01, -6.7], [186, 6.164, 1.15], [186, 0, 1.15], stucco)
+  for (const x of [166.103, 185.916])
+    box(x, 4.953, -3.064, 0.221, 0.188, length, '#ae7557', 0, 0, pitch)
+}
+
+export function browneExterior(b) {
+  westWing(b)
+  northCourt(b)
+  // High center and service return over the lower east wing, stepped down
+  // about two metres to the side roofs.
+  for (const [x, z, w, d] of [
+    [181.15, 10.3, 28.3, 18.3],
+    [199.06, 6.14, 7.56, 8.68],
+    [166.46, 1.374, 1.153, 1.45],
+  ]) {
+    b.box(x, 5.14, z, w, 2.09, d, '#beaa90')
+    b.box(x, mainDeck, z, w + 0.049, 0.135, d + 0.048, '#a9a49c')
+  }
+}
+
+export function browneGarden(b, ground) {
+  // Flower bed at the north corner on both the 2022 and 2026 approaches.
+  hedge(b, ground, 165.38, -8.692, 3.52, -0.78, 1.07)
+  hedge(b, ground, 165.31, -11.517, 1.042, -0.21, 0.741, true)
+  hedge(b, ground, 159.51, -8.24, -1.752, 1.07, 1.359)
+  hedge(b, ground, 170.39, -8.432, 15.02, 0, 1.124)
+  hedge(b, ground, 184.32, -8.68, 7.21, -0.75, 1.08)
 }

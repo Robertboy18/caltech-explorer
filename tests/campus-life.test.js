@@ -20,7 +20,7 @@ import data from '../public/data/campus.json'
 import rows from '../public/data/hm.json'
 
 test('goals have open fronts and solid rear nets, fences have walkable gates', () => {
-  expect(goals.length).toBe(6)
+  expect(goals.length).toBe(4)
   for (const { a, b, c, d } of goals) {
     expect(fieldBarrier((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)).toBe(false)
     expect(fieldBarrier((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)).toBe(true)
@@ -141,7 +141,7 @@ test('Browne has a clear aisle between the timber tables and glass doors', () =>
   expect(plazaBarrier(154.95, 10.55, 0, 0.22)).toBe(true)
 })
 
-test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
+test('Fox Stanton has eight sprint lanes and a 400 m inside lap', () => {
   expect(2 * straight + 2 * Math.PI * (radius + 0.3)).toBeCloseTo(400)
   const labels = []
   const c = new Proxy(
@@ -149,11 +149,14 @@ test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
     { get: (obj, key) => obj[key] ?? (() => {}) },
   )
   track(c, true)
-  expect(labels).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(labels).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
 })
 test('planters and the Poly sign are solid while the gym exit stays open', () => {
-  expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(true)
-  expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(false)
+  expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(false)
+  expect(courtBarrier(-178.55, 403.75, 1.57, 0.22)).toBe(true)
+  expect(courtBarrier(-178.55, 403.75, 2.2, 0.22)).toBe(false)
+  expect(courtBarrier(-180, 403.5, 0, 0.55)).toBe(true)
+  expect(courtBarrier(-181.6, 405.65, 0, 0.55)).toBe(false)
   expect(courtBarrier(-267, 210, 0, 0.55)).toBe(true)
 })
 

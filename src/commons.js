@@ -1,6 +1,8 @@
 // Details in local wall coordinates. Clear panes are batched separately so
 // the room behind each window still participates in the depth buffer.
+// Every campus table umbrella shares the one orange cloth.
 export const umbrellaOrange = '#ed832c'
+export const umbrellaCloth = Array(5).fill(umbrellaOrange)
 export const graphite = '#292b2d',
   oak = '#bf8052'
 export function pane(glass, f, u, z, w, h, base = 0) {
@@ -14,6 +16,7 @@ export function pane(glass, f, u, z, w, h, base = 0) {
   )
 }
 export function table(b, x, y, z, count = 4, work = false, timber = false, metal = null) {
+  b.contacts?.circle(x,z,.75,y-.1,y+.78)
   const c = metal || (work ? '#a77850' : '#ece8da')
   const finish = metal || graphite
   if (timber) {
@@ -37,6 +40,7 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
       q = Math.sin(a),
       r = Math.cos(a)
     const box = (s, v, ...rest) => b.box(x + s * q, y + v, z + s * r, ...rest)
+    b.contacts?.box(x+.96*q,z+.96*r,.49,.5,a,y,y+.92)
     if (timber) {
       for (let i = 0; i < 4; i++)
         box(0.77 + i * 0.12, 0.449, 0.49, 0.058, 0.11, oak, a)
@@ -70,36 +74,15 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
           a,
         )
   }
-  if (work) {
-    b.box(x - 0.18, y + 0.79, z + 0.22, 0.4, 0.025, 0.29, '#aeb1ae')
-    b.box(
-      x - 0.18,
-      y + 0.926,
-      z + 0.09,
-      0.4,
-      0.28,
-      0.026,
-      '#303439',
-      0,
-      0,
-      -0.18,
-    )
-    b.box(
-      x - 0.18,
-      y + 0.93,
-      z + 0.105,
-      0.36,
-      0.235,
-      0.008,
-      '#72b1cd',
-      0,
-      0,
-      -0.18,
-    )
-    b.box(x + 0.27, y + 0.79, z + 0.17, 0.22, 0.04, 0.31, '#b8c7b3', -0.2)
-    b.cyl(x + 0.35, y + 0.86, z - 0.16, 0.059, 0.17, '#d8773b')
-    b.cyl(x + 0.35, y + 0.95, z - 0.16, 0.063, 0.023, '#ede8de')
-  }
+  if (work) tabletop(b, x, y, z)
+}
+export function tabletop(b, x, y, z) {
+  b.box(x - 0.18, y + 0.79, z + 0.22, 0.4, 0.025, 0.29, '#aeb1ae')
+  b.box(x - 0.18, y + 0.926, z + 0.09, 0.4, 0.28, 0.026, '#303439', 0, 0, -0.18)
+  b.box(x - 0.18, y + 0.93, z + 0.105, 0.36, 0.235, 0.008, '#72b1cd', 0, 0, -0.18)
+  b.box(x + 0.27, y + 0.79, z + 0.17, 0.22, 0.04, 0.31, '#b8c7b3', -0.2)
+  b.cyl(x + 0.35, y + 0.86, z - 0.16, 0.059, 0.17, '#d8773b')
+  b.cyl(x + 0.35, y + 0.95, z - 0.16, 0.063, 0.023, '#ede8de')
 }
 export function grasses(b, ground, x, z, w, d, n, include) {
   const rand = (i) => Math.abs(Math.sin(i * 213.27) * 9521) % 1

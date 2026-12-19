@@ -11,8 +11,9 @@ import { buildingIndex, move } from '../src/geo'
 import { walkingRoutes } from '../src/walkers'
 import { directory } from '../src/directory'
 
-import { obstruction } from '../src/navigation'
+import { obstruction, flightBlocked } from '../src/navigation'
 import { courts } from '../src/tennis'
+import { gymPoint, gymDoor, gymThreshold, gymLanding, gymPitch, gymReturn } from '../src/braunPlan'
 import { stops, walkStart } from '../src/routes'
 const d = { ...raw, buildings: raw.buildings.map(b => ({ ...b })), paths: alignPaths(raw.paths) }
 broadSite(d)
@@ -139,24 +140,92 @@ test('walking straight from the Braun tour stop reaches the gym entrance', () =>
   const i = stops.indexOf('braun')
   const [x, z] = walkStart(i, entries[i])
   const player = { x, z }
-  const dx = -185.22 - x, dz = 407 - z
+  const [X, Z] = gymDoor
+  const dx = X - x, dz = Z - z
   const distance = Math.hypot(dx, dz)
   const blocked = (a, b) => obstruction(at, wet, walk, a, b, undefined, false)
   for (let step = 0; step < distance / 0.2; step++) {
     move(player, (0.2 * dx) / distance, (0.2 * dz) / distance, blocked)
-    if (Math.hypot(player.x + 185.22, player.z - 407) < 2.4) return
+    if (gymThreshold(player) === 0) return
   }
   throw Error('Blocked on the approach to Braun Gym at ' + JSON.stringify(player))
 })
 
+test('each glazed bay has its own clear approach and return, independent of the arch piers', () => {
+  for (let bay = -2; bay <= 2; bay++) {
+    const landing = gymLanding(bay)
+    expect(gymThreshold(landing)).toBeUndefined()
+    expect(gymReturn(landing)).toEqual(landing)
+    expect(obstruction(at, wet, walk, landing.x, landing.z, undefined, true)).toBeFalsy()
+    for (let v = 3.4; v > 1.62; v -= 0.1) {
+      const [x, z] = gymPoint(bay * gymPitch, v)
+      expect(obstruction(at, wet, walk, x, z)).toBeFalsy()
+      if (v < 1.9) expect(gymThreshold({ x, z })).toBe(bay)
+    }
+    for (const offset of [0, 0.5, -0.5]) {
+      const [x, z] = gymPoint((bay + offset) * gymPitch, offset ? 1.86 : 1.24)
+      expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
+      expect(gymThreshold({ x, z })).toBeUndefined()
+    }
+  }
+})
+
+test('the outer faces of the end piers are solid to the edge of the plaster', () => {
+  for (const side of [-1, 1]) {
+    const [x, z] = gymPoint(side * 10.05, 1.8)
+    expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
+  }
+})
+
+test('each lantern stops low flight while allowing the camera above', () => {
+  for (let bay = -2.5; bay <= 2.5; bay++) {
+    const [x, z] = gymPoint(bay * gymPitch, 2.28)
+    const floor = walk(x, z)
+    expect(flightBlocked(at, wet, walk, x, z, floor + 3)).toBeTruthy()
+    expect(flightBlocked(at, wet, walk, x, z, floor + 4.1)).toBeTruthy()
+    expect(flightBlocked(at, wet, walk, x, z, floor + 4.75)).toBeFalsy()
+  }
+})
+
+test('the public path runs through both vestibules and between column pairs', () => {
+  for (const id of [488, 490, 491, 492, 590, 774]) {
+    const [line] = d.paths[id]
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1],
+        [X, Z] = line[i]
+      for (const bike of [false, true]) {
+        const p = { x, z }
+        move(
+          p,
+          X - x,
+          Z - z,
+          (x, z) => obstruction(at, wet, walk, x, z, undefined, bike),
+          false,
+          0.1,
+        )
+        expect(p.x, [id, bike, p.x, p.z].join(',')).toBeCloseTo(X)
+        expect(p.z).toBeCloseTo(Z)
+      }
+    }
+  }
+})
+
 test('all eight South House arches lead through to the lawn', () => {
   for (let i = 0; i < 8; i++) {
-    const x = 203.53 + (i + .5) * 27.3 / 8
-    for (let z = 103; z < 116; z += .25)
-      expect(!!obstruction(at, wet, walk, x, z, undefined, false)).toBe(false)
+    // Centres between the column pairs fitted to the B23 returns.
+    const x = 204.44 + (i + 0.5) * 3.106
+    for (const bike of [false, true])
+      for (let z = 103; z < 116; z += 0.25)
+        expect(!!obstruction(at, wet, walk, x, z, undefined, bike), [x, z, bike].join(',')).toBe(
+          false,
+        )
     expect(at(x, 108, 6)?.code).toBe('059')
   }
-  expect(at(217.18, 105.3)?.code).toBe('059')
+  for (const x of [204.44, 207.55, 210.65, 213.76, 216.86, 219.97, 223.07, 226.18, 229.29]) {
+    expect(at(x, 105.32)?.code).toBe('059')
+    expect(at(x, 110.84)?.code).toBe('059')
+    expect(at(x, 108.07)).toBeUndefined()
+  }
 })
 
 test('both covered galleries lead to recessed house doors', () => {
@@ -166,6 +235,22 @@ test('both covered galleries lead to recessed house doors', () => {
     for (let d = 0; d < 19; d += .2)
       expect(!!obstruction(at, wet, walk, x + direction * d, 107.25, undefined, false)).toBe(false)
     expect(at(x, 109)).toBeDefined()
+  }
+})
+
+test('a walker or bicycle can enter off centre without clipping the narrow jambs', () => {
+  for (const [x, z] of [
+    [199.14, 104.25],
+    [235.1, 104.45],
+  ]) {
+    for (const bike of [false, true]) {
+      const block = (a, b) => !!obstruction(at, wet, walk, a, b, undefined, bike)
+      for (const s of [-1, 1]) {
+        expect(block(x + s * (bike ? 0.32 : 0.61), z)).toBe(false)
+        expect(block(x + s * (bike ? 0.43 : 0.72), z)).toBe(true)
+      }
+      for (let u = x - 4.001; u <= x + 4.01; u += 0.16) expect(block(u, 107)).toBe(false)
+    }
   }
 })
 
@@ -210,16 +295,21 @@ test('the Fleming corner exits north and west without opening the residential wi
   expect(blocked(170,105)).toBe(true)
 })
 
-test('the BBB stair descends to a sheltered landing and leaves the pond walk open', () => {
+test('both BBB stairs reach the sheltered landing and keep the pond crossing open', () => {
   const blocked = (x,z) => !!obstruction(at, wet, walk, x, z, undefined, false)
-  for (let x = -56; x < -46; x += .1) {
-    expect(blocked(x,-34.25)).toBe(false)
-    expect(blocked(x,-31.55)).toBe(false)
-    expect(Math.abs(walk(x,-34.25)-walk(x+.1,-34.25))).toBeLessThan(.22)
+  for (let x = -67; x < -44; x += .1) {
+    for (const z of [-31.55,-31.18,-30.95]) {
+      expect(blocked(x,z), [x,z].join()).toBe(false)
+      expect(Math.abs(walk(x,z)-walk(x+.1,z))).toBeLessThan(.2)
+    }
   }
-  expect(walk(-48,-34.25)-walk(-56,-34.25)).toBeCloseTo(3.24)
-  expect(blocked(-55,-32.6)).toBe(true)
-  expect(blocked(-55.88,-35)).toBe(false)
+  for (let x = -63.6; x < -47.8; x += .1) expect(blocked(x,-34.25)).toBe(false)
+  expect(walk(-67,-31.2)-walk(-56,-31.2)).toBeCloseTo(3.77)
+  expect(walk(-45,-31.2)-walk(-56,-31.2)).toBeCloseTo(3.46)
+  for (let z = -31.2; z > -35.1; z -= .1) expect(blocked(-55.88,z)).toBe(false)
+  for (const x of [-63,-49]) expect(blocked(x,-32.14)).toBe(true)
+  expect(blocked(-55.88,-35.56)).toBe(true)
+  expect(blocked(-55.88,-30.33)).toBe(true)
 })
 
 test('both Annenberg exterior stairs climb straight through the second landing', () => {
@@ -240,6 +330,80 @@ test('both Annenberg exterior stairs climb straight through the second landing',
     }
     expect(blocked(x,start+dir*22.5)).toBe(true)
     for(const side of [-1,1]) expect(blocked(x+side*1.15,start+dir*6)).toBe(true)
+  }
+})
+
+test('the camera cannot cross the gallery returns between storeys', () => {
+  for (const [code, x] of [
+    ['057', 178.172],
+    ['057', 194.717],
+    ['059', 239.402],
+    ['059', 256.132],
+  ]) {
+    const b = buildings.find((o) => o.code === code)
+    expect(at(x, 106.5, b.base + 5.5)?.code).toBe(code)
+    expect(at(x, 106.5, b.base + 1.5)).toBeUndefined()
+  }
+})
+
+test('the low gallery walls stop feet and wheels but leave the view open', () => {
+  for (const [code, left, right] of [
+    ['057', 178.13, 194.75],
+    ['059', 239.37, 256.18],
+  ]) {
+    const b = buildings.find((o) => o.code === code)
+    for (let i = 0; i < 5; i++) {
+      const x = left + ((right - left) * (i + 0.5)) / 5
+      for (const bike of [false, true]) {
+        expect(!!obstruction(at, wet, walk, x, 105.58, undefined, bike)).toBe(true)
+        expect(!!obstruction(at, wet, walk, x, 107.19, undefined, bike)).toBe(false)
+      }
+      expect(!!obstruction(at, wet, walk, x, 105.58, b.base + 1.73)).toBe(false)
+      expect(at(x, 105.4, b.base + 3.24)?.code).toBe(code)
+      expect(at(x, 105.4, b.base + 4.5)).toBeUndefined()
+      expect(at(x, 107.8, b.base + 4.5)).toBeUndefined()
+      expect(at(x, 107.8, b.base + 7.35)?.code).toBe(code)
+    }
+  }
+})
+
+test('both transverse arches lead out to the lawn at the turn', () => {
+  for (const x of [267.14, 270.44]) {
+    for (let z = 133.4; z < 136.56; z += 0.05) {
+      for (const bike of [false, true])
+        expect(!!obstruction(at, wet, walk, x, z, undefined, bike), [x, z, bike].join(',')).toBe(
+          false,
+        )
+    }
+  }
+})
+
+test('Ricketts opens at the twin arches and retains the wall between them', () => {
+  const b = buildings.find((o) => o.code === '059')
+  for (const z of [106.16, 107.62]) {
+    for (let x = 261; x < 268; x += 0.09) {
+      for (const bike of [false, true]) {
+        if (obstruction(at, wet, walk, x, z, undefined, bike))
+          throw Error('Blocked at ' + [x, z, bike])
+      }
+    }
+    expect(at(265.4, z, b.base + 3.15)?.code).toBe('059')
+  }
+  for (let z = 106.8; z < 117.25; z += 0.1) {
+    expect(!!obstruction(at, wet, walk, 263.71, z, undefined, true)).toBe(false)
+  }
+  for (const [x, z] of [
+    [265.31, 106.89],
+    [265.33, 109.77],
+    [263, 105.09],
+    [261.6, 110],
+    [259.23, 108.71],
+    [260, 104.98],
+  ])
+    expect(at(x, z, b.base + 1.4)?.code).toBe('059')
+  for (let x = 243; x < 268; x += 0.1) {
+    const z = x < 261 ? 107.19 : 107.19 + 0.43 * Math.min(1, (x - 261) / 2)
+    if (obstruction(at, wet, walk, x, z, undefined, true)) throw Error('Blocked at ' + [x, z])
   }
 })
 
@@ -387,4 +551,21 @@ test('Wilson approach clears Broad’s stepped roofs and reaches the Merkin cour
   for (let x = -220; x < -185; x++)
     expect(obstruction(at, wet, walk, x, 42, undefined, false)).toBeFalsy()
   expect(obstruction(at, wet, walk, -212, 33, undefined, false)).toBeTruthy()
+})
+
+test('the pool footway skirts the garden and reaches the field on foot and by bike', () => {
+  const [path] = d.paths[24]
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [X, Z] = path[i],
+      n = Math.ceil(10 * Math.hypot(X - x, Z - z))
+    for (let k = 0; k <= n; k++) {
+      const a = x + ((X - x) * k) / n,
+        b = z + ((Z - z) * k) / n
+      if (a > -157 || a < -192) continue
+      for (const bike of [false, true]) {
+        if (obstruction(at, wet, walk, a, b, undefined, bike)) throw Error([a, b, bike])
+      }
+    }
+  }
 })

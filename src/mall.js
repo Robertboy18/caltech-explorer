@@ -17,7 +17,6 @@ export function mallGrade(x, z, h) {
 }
 
 export function mallBarrier(x, z, height, pad) {
-  if(height<3.64 && Math.abs(x-8.5)<5.61+pad && z>-37-pad && z<-34.87+pad) return true
   if (hallBarrier(x, z, height, pad)) return true
   if (
     Math.abs(z - z0) > 1.32 + pad ||
@@ -112,22 +111,19 @@ export function northGrade(x, z, h) {
     (z + 130) / 4,
   )
   const clamp = (t) => Math.min(1, Math.max(0, t))
+  // Surveyed paths on the east and west sides of the grove diverge
+  // by ~60 cm. They come to a common grade north of the two planters.
+  const west = clamp((-x - 10) / 26)
+  const grove = 0.11 + 0.56 * west
+  const pond = 0.665 + 0.14 * west
   const lawn =
     0.32 +
-    1.04 * clamp((-z - 13) / 19) +
-    1.28 * clamp((-z - 32) / 98)
+    (grove - 0.32) * clamp((12 - z) / 12) +
+    (pond - grove) * clamp((-z - 15) / 13) +
+    (0.815 - pond + 0.045 * west) * clamp((-z - 28) / 7) +
+    (0.48 - 0.045 * west) * clamp((-z - 35) / 7) +
+    0.195 * clamp((-z - 42) / 18) +
+    0.95 * clamp((-z - 60) / 63) +
+    0.2 * clamp((-z - 123) / 7)
   return h + mix * (lawn - h)
-}
-export function mallSideWalls(b, ground) {
-  for (const s of [-1, 1]) {
-    // The west planting edge is at x ≈ -39.25, farther from the lawn
-    // than its counterpart at Ramo. Align the back of the cap to the bed.
-    const x = s < 0 ? -39 : -6.75
-    for (let i = 0; i < 18; i++) {
-      const z = -33 - 2 * i
-      const top = ground(x, z) + 0.32
-      b.box(x, top - 0.39, z, 0.52, 0.78, 2.01, '#bcaa91')
-      b.box(x, top, z, 0.62, 0.1, 2.01, '#efdfc7')
-    }
-  }
 }

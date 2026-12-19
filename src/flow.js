@@ -18,17 +18,17 @@ export function jets(scene, x, y, z) {
         timing.push((i / count + seed) % 1, 1 / duration, rise)
       }
     },
-    build(radius) {
+    build(radius, size = .052, opacity = .78) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(starts, 3))
       g.setAttribute('path', new T.Float32BufferAttribute(paths, 3))
       g.setAttribute('flight', new T.Float32BufferAttribute(timing, 3))
       g.boundingSphere = new T.Sphere(new T.Vector3(), radius)
       const mat = new T.PointsMaterial({
-        size: 0.052,
+        size,
         color: 0xd9f5ff,
         transparent: true,
-        opacity: 0.78,
+        opacity,
         depthWrite: false,
       })
       mat.onBeforeCompile = (s) => {
@@ -63,7 +63,7 @@ export function jets(scene, x, y, z) {
 }
 
 export function fountainClock(scene) {
-  const clouds = scene.children.filter((o) => o.userData.jetRadius)
+  const animated = scene.children.filter((o) => o.userData.jetRadius || o.userData.flowRadius)
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4(),
     bounds = new T.Sphere()
@@ -73,10 +73,11 @@ export function fountainClock(scene) {
       matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
     )
     let nearby = false
-    for (const cloud of clouds) {
-      const r = cloud.userData.jetRadius
+    for (const cloud of animated) {
+      const r = cloud.userData.jetRadius ?? cloud.userData.flowRadius
       const distance = cam.position.distanceTo(cloud.position) - r
-      cloud.visible = distance < (low ? 55 : 110)
+      // Only particle sprays disappear at a distance. The solid stone stays.
+      if (cloud.userData.jetRadius) cloud.visible = distance < (low ? 55 : 110)
       if (
         distance < (low ? 20 : 38) &&
         frustum.intersectsSphere(bounds.set(cloud.position, r))

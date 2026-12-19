@@ -1,49 +1,65 @@
 import * as T from 'three'
 
+// From enclosed ground-floor rooms the opposite wing fills the horizon.
+// Limit the tile and foliage search, but draw the sky and mountain profiles
+// at their real distances. Maximum retains the full outdoor detail pass.
+export function cullCourtyard(view, cull, shadow, maximum) {
+  if (maximum) return cull(view.position, false, view, shadow, true)
+  const far = view.far
+  try {
+    view.far = Math.min(far, 184)
+    view.updateProjectionMatrix()
+    cull(view.position, true, view, shadow, false)
+  } finally {
+    view.far = far
+    view.updateProjectionMatrix()
+  }
+}
+
+// An indoor pass can request compact geometry even on a High display.
+function detailRange(level, low) {
+  if (low) return level === 'performance' ? 45 : 36
+  return level === 'balanced' ? 54 : 84
+}
+
 // Static blocks share position and colour buffers across distance levels.
-// Only the compact list of indices changes. Drop trim smaller than a few
-// pixels at the second level, while retaining the footprint and fenestration.
+// Only the compact list of indices changes. A narrow triangle can span a
+// whole roof, so omit only authored trim or thin edge faces.
 export function district(mesh, farMaterial) {
   const g = mesh.geometry
   g.computeBoundingSphere()
-  const index = [],
-    p = g.attributes.position.array
-  for (let i = 0; i < p.length; i += 9) {
-    const x = p[i + 3] - p[i],
-      y = p[i + 4] - p[i + 1],
-      z = p[i + 5] - p[i + 2]
-    const a = p[i + 6] - p[i],
-      b = p[i + 7] - p[i + 1],
-      c = p[i + 8] - p[i + 2]
-    if (
-      (y * c - z * b) ** 2 + (z * a - x * c) ** 2 + (x * b - y * a) ** 2 >
-      0.81
-    )
-      index.push(i / 3, i / 3 + 1, i / 3 + 2)
+  g.computeBoundingBox()
+  const index = [], trim = g.userData.trim ?? []
+  let start = 0
+  for (let i = 0; i < trim.length; i += 2) {
+    for (let k = start; k < trim[i]; k++) index.push(k)
+    start = trim[i + 1]
   }
+  for (let k = start; k < g.attributes.position.count; k++) index.push(k)
   const far = new T.BufferGeometry()
   for (const [name, attribute] of Object.entries(g.attributes))
     far.setAttribute(name, attribute)
   far.setIndex(index)
   far.boundingSphere = g.boundingSphere
-  const center = g.boundingSphere.center,
-    r = g.boundingSphere.radius
   const nearMat = mesh.material
-  mesh.userData.range = (eye, low) => {
-    const dist = eye.distanceTo(center) - r
-    const near = dist < (low ? 73 : 166)
+  mesh.userData.range = (eye, low, maximum, level) => {
+    const dist = g.boundingBox.distanceToPoint(eye)
+    const limit = maximum ? 345 : detailRange(level, low)
+    const near = dist < limit + (mesh.geometry === g ? 6 : -6)
     mesh.geometry = near ? g : far
     mesh.material = near ? nearMat : farMaterial
-    mesh.visible = dist < (low ? 435 : 735)
+    mesh.visible = dist < (low ? 435 : maximum ? 1020 : 735)
     mesh.castShadow = dist < (low ? 85 : 330)
   }
   return mesh
 }
 export function clipped(mesh, max, lowMax = max * 0.72) {
-  mesh.computeBoundingSphere()
-  const { center, radius } = mesh.boundingSphere
-  mesh.userData.range = (eye, low) => {
-    mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : max)
+  // Batched instances and world-space detail meshes have separate bounds.
+  const source = mesh.isInstancedMesh ? mesh : mesh.geometry
+  source.computeBoundingSphere()
+  const { center, radius } = source.boundingSphere
+  mesh.userData.range = (eye, low, maximum) => {
+    mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : maximum ? max * 1.4 : max)
   }
   return mesh
 }
@@ -76,7 +92,7 @@ function visibleInstances(meshes) {
     // Retain even off-screen casters when rebuilding the shadow map.
     const all = shadow && meshes.some((m) => m.castShadow)
     let n = 0,
-      dirty = false
+      start = count, end = 0
     if (all || frustum.intersectsBox(tile)) {
       for (let i = 0; i < count; i++) {
         if (!all && !frustum.intersectsBox(bounds[i])) continue
@@ -87,12 +103,22 @@ function visibleInstances(meshes) {
             for (let k = 0; k < stride; k++)
               attr.array[n * stride + k] = source[i * stride + k]
           }
-          dirty = true
+          start = Math.min(start, n)
+          end = n + 1
         }
         n++
       }
     }
-    if (dirty) for (const attr of attributes.keys()) attr.needsUpdate = true
+    // An off-camera batch can accumulate pending edits before its next
+    // GPU upload. Coalesce those edits with this frame's changed slots.
+    if (end > start) for (const attr of attributes.keys()) {
+      const pending = attr.updateRanges[0]
+      const from = Math.min(start * attr.itemSize, pending?.start ?? Infinity)
+      const to = Math.max(end * attr.itemSize, pending ? pending.start + pending.count : 0)
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(from, to - from)
+      attr.needsUpdate = true
+    }
     for (const mesh of meshes) mesh.count = n
   }
 }
@@ -127,13 +153,16 @@ export function ranges(scene) {
   }
   const frustum = new T.Frustum(),
     projection = new T.Matrix4()
-  let current = null
+  let current = null, maxDetail = false, profile
   const last = new T.Vector3()
-  return (eye, low, cam, shadow = false) => {
-    if (current !== low || eye.distanceToSquared(last) >= 9) {
+  return (eye, low, cam, shadow = false, maximum = false) => {
+    const level = scene.userData.graphics
+    if (profile !== level || current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
+      profile = level
       current = low
+      maxDetail = maximum
       last.copy(eye)
-      for (const change of changes) change(eye, low)
+      for (const change of changes) change(eye, low, maximum, level)
     }
     if (!cam) return
     cam.updateMatrixWorld()
@@ -142,9 +171,9 @@ export function ranges(scene) {
     )
     lowPlane = Infinity
     highPlane = -Infinity
-    for (const m of mirrors) {
+    if (!low) for (const m of mirrors) {
       m.updateMatrixWorld()
-      if (!frustum.intersectsObject(m)) continue
+      if (!frustum.intersectsObject(m) || (m.userData.inView && !m.userData.inView(eye, frustum))) continue
       lowPlane = Math.min(lowPlane, m.position.y)
       highPlane = Math.max(highPlane, m.position.y)
     }
@@ -157,23 +186,34 @@ export function ranges(scene) {
 
 // Tile existing triangles, sharing all vertex attributes. The camera and
 // shadow frusta can reject whole tiles without simplifying the surface.
-export function tileMesh(scene, mesh, size) {
+export function tileMesh(scene, mesh, size, posts = [], lod) {
   const g = mesh.geometry,
     p = g.attributes.position.array,
     index = g.index?.array
   const bins = new Map()
+  // Keep each post in one bin, even where a tile boundary cuts it.
+  const trim = g.userData.trim ?? []
+  let cursor = 0, end = -1, cut = 0
   for (let i = 0; i < (index?.length ?? p.length / 3); i += 3) {
     const a = index ? index[i] : i,
       b = index ? index[i + 1] : i + 1,
       c = index ? index[i + 2] : i + 2
+    if (i === end) cursor++
+    const first = posts[cursor]
+    if (i === first) end = i + lod.count
+    while (cut < trim.length && i >= trim[cut + 1]) cut += 2
+    const detail = i < end || (cut < trim.length && i >= trim[cut])
+    const anchor = i < end ? first : a
     const key =
-      Math.floor(p[3 * a] / size) * 1000 + Math.floor(p[3 * a + 2] / size)
+      Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
     let bin = bins.get(key)
     if (!bin) {
-      bin = { indices: [], bounds: new T.Box3() }
+      bin = { indices: [], details: [], coarse: [], bounds: new T.Box3() }
       bins.set(key, bin)
     }
-    bin.indices.push(a, b, c)
+    if (i === first) for (const offset of lod.simplified) bin.coarse.push(i + offset)
+    const list = detail ? bin.details : bin.indices
+    list.push(a, b, c)
     const { min, max } = bin.bounds
     for (let j = i; j < i + 3; j++) {
       const k = 3 * (index ? index[j] : j)
@@ -185,17 +225,36 @@ export function tileMesh(scene, mesh, size) {
       max.z = Math.max(max.z, p[k + 2])
     }
   }
-  for (const { indices, bounds } of bins.values()) {
+  for (const { indices, details, coarse, bounds } of bins.values()) {
     const tile = new T.BufferGeometry()
     for (const [name, attr] of Object.entries(g.attributes))
       tile.setAttribute(name, attr)
-    tile.setIndex(indices)
+    // Slide a single draw range over [coarse posts, unchanged faces, fine
+    // posts]. Poles, lamps, bench legs and support structures never vanish.
+    const full = indices.length + details.length
+    const far = indices.length + coarse.length
+    const data = g.attributes.position.count > 65535 ? new Uint32Array(full + coarse.length) : new Uint16Array(full + coarse.length)
+    data.set(coarse)
+    data.set(indices, coarse.length)
+    data.set(details, far)
+    tile.setIndex(new T.BufferAttribute(data, 1))
     tile.boundingBox = bounds
     tile.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
     const m = new T.Mesh(tile, mesh.material)
     m.receiveShadow = mesh.receiveShadow
     m.castShadow = mesh.castShadow
-    m.userData.staticTile = true
+    // Distant hills use the renderer's full frustum even when a window
+    // temporarily shortens the search radius for campus detail.
+    m.userData.staticTile = !mesh.userData.horizon
+    if (details.length) {
+      let near = true
+      tile.setDrawRange(coarse.length, full)
+      m.userData.range = (eye, low, maximum, level) => {
+        const limit = maximum ? 360 : detailRange(level, low)
+        near = bounds.distanceToPoint(eye) < limit + (near ? 9 : -9)
+        tile.setDrawRange(near ? coarse.length : 0, near ? full : far)
+      }
+    }
     m.matrixAutoUpdate = false
     scene.add(m)
   }

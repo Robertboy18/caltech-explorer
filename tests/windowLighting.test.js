@@ -35,8 +35,8 @@ test('both Caltech Hall screens keep each arched crown lit with its sash', () =>
 test('Braun upper panes are separate rooms on every principal elevation', () => {
   for (const edge of [0, 1, 3, 5, 6, 7]) {
     const panes = []
-    braun({h:13.15}, edge, 64, (u,y,w,h,d,color) => {
-      if (y > 7 && isWindow(reflects(color))) panes.push(w)
+    braun({h:16.9}, edge, 64, (u,y,w,h,d,color) => {
+      if (y > 9 && isWindow(reflects(color))) panes.push(w)
     }, () => {}, () => [0,0,0], () => 0)
     expect(panes.length).toBeGreaterThan(0)
     expect(new Set(panes)).toEqual(new Set([2.04]))

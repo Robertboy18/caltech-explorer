@@ -12,14 +12,23 @@ export const junctions = [
   [82.6, 199.4, 'Arden Rd', 'California Blvd', true],
   [-44.5, 199, 'Athletics', 'California Blvd', true],
 ]
+// Caltech's July 2026 campus map provides the street axes. The direction
+// each bracket extends from its post and the panel sizes are estimates.
 const stops = [
-  [-258.4, -11.45, -pi / 2, 'San Pasqual St'],
-  [220.25, -26.4, pi, 'Holliston Ave'],
-  [240.5, -20.25, pi / 2, 'San Pasqual St'],
-  [66.8, -379.4, pi, 'Chester Ave'],
-  [-235, 243.6, pi / 2, ''],
-  [-125.5, 210, 0, ''],
+  [-258.4, -11.45, -pi / 2, 'San Pasqual St', 'Wilson Ave', 1, -1],
+  [220.25, -26.4, pi, 'San Pasqual St', 'Holliston Ave', 1, 1],
+  [240.5, -20.25, pi / 2, 'San Pasqual St', 'Holliston Ave', -1, 1],
+  [66.8, -379.4, pi, 'Del Mar Blvd', 'Chester Ave', 1, 1],
+  [-235, 243.6, pi / 2],
+  [-125.5, 210, 0],
 ]
+export const blades = stops.flatMap(([x, z, , east, north, dx, dz]) =>
+  east ? [east, north].map((name, i) => {
+    const width = 0.23 + 0.102 * name.length
+    const a = i ? -dz * pi / 2 : dx > 0 ? 0 : pi
+    return { x, z, a, name, width, height: 3.02 + i * 0.24 }
+  }) : [],
+)
 export function phase(seconds, axis) {
   const t = (seconds + axis * 24) % 48
   return t < 19 ? 2 : t < 22 ? 1 : 0
@@ -27,8 +36,11 @@ export function phase(seconds, axis) {
 export function streetObjects(b, ground) {
   const iron = '#374044',
     pole = '#828984'
-  const post = (x, z, h) =>
-    b.cyl(x, ground(x, z) + h / 2 - 0.12, z, 0.085, h + 0.24, pole)
+  const post = (x, z, h, signal = true) => {
+    const y = ground(x, z)
+    b.cyl(x, y + h / 2 - 0.12, z, signal ? 0.085 : 0.038, h + 0.24, pole)
+    b.contacts?.circle(x, z, 0.085, y - 0.1, y + h)
+  }
   for (const [x, z, , , tee] of junctions) {
     for (let i = 0; i < 4; i++) {
       if (tee && i === 2) continue
@@ -57,7 +69,22 @@ export function streetObjects(b, ground) {
         )
     }
   }
-  for (const [x, z, , name] of stops) post(x, z, name ? 3.04 : 2.42)
+  for (const [x, z, , name] of stops) {
+    post(x, z, name ? 2.91 : 2.77, false)
+    // City of Pasadena plan S-718. 57 mm square extension, 610 mm long
+    // with 150 mm overlap. The paired blades sit on separate strap brackets.
+    if (name) b.box(x, ground(x, z) + 3.065, z, .057, .61, .057, '#a7afaf')
+  }
+  for (const { x, z, a, height, width } of blades) {
+    const y = ground(x, z) + height
+    for (const side of [-1, 1]) {
+      b.box(x, y + side * .076, z, .082, .015, .082, iron)
+      b.box(x + .14 * Math.cos(a), y + side * .102, z - .14 * Math.sin(a),
+        .21, .012, .036, pole, a)
+    }
+    const offset = .057 + width / 2
+    b.box(x + offset * Math.cos(a), y, z - offset * Math.sin(a), width, .2, .018, '#13523d', a)
+  }
 }
 // One shared sheet for the roadside lettering, one draw for all lenses.
 export function streetLights(scene, ground) {
@@ -70,20 +97,16 @@ export function streetLights(scene, ground) {
     lights = []
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  function label(x, y, z, a, text, w, h, kind = 'street') {
-    const stop = kind === 'stop'
+  function label(x, y, z, a, text, w, h, kind = 'street', offset = .11) {
+    const stop = kind === 'stop' || kind === 'back'
     let row = rows.get(text)
     if (row === undefined) {
       row = rows.size
       rows.set(text, row)
       c.save()
       c.translate(256, 32 + 64 * row)
-      c.fillStyle = stop
-        ? '#bf211d'
-        : kind === 'residence'
-          ? '#303536'
-          : '#16634c'
-      c.strokeStyle = '#fff'
+      c.fillStyle = kind === 'back' ? '#a4acad' : stop ? '#bf211d' : '#116047'
+      c.strokeStyle = kind === 'back' ? '#858c8e' : '#fff'
       c.lineWidth = 2
       if (stop) {
         c.beginPath()
@@ -100,7 +123,7 @@ export function streetLights(scene, ground) {
         c.strokeRect(-253, -30, 506, 60)
       }
       c.fillStyle = kind === 'station' ? '#4c4a47' : 'white'
-      c.font = stop ? 'bold 17px sans-serif' : 'bold 43px sans-serif'
+      c.font = stop ? 'bold 17px sans-serif' : 'bold 45px sans-serif'
       c.fillText(text, 0, 1, stop ? 51 : 490)
       c.restore()
     }
@@ -116,9 +139,9 @@ export function streetLights(scene, ground) {
         [0, 1],
       ]) {
         points.push(
-          x + u * (i - 0.5) * w + 0.11 * v,
+          x + u * (i - 0.5) * w + offset * v,
           y + (j - 0.5) * h,
-          z - v * (i - 0.5) * w + 0.11 * u,
+          z - v * (i - 0.5) * w + offset * u,
         )
         uv.push(
           (256 + (i - 0.5) * (stop ? 64 : 510)) / 1024,
@@ -156,10 +179,15 @@ export function streetLights(scene, ground) {
         ])
     }
   }
-  for (const [x, z, a, name] of stops) {
-    const y = ground(x, z)
-    label(x, y + 2.32, z, a, 'STOP', 1.02, 1.02, 'stop')
-    if (name) label(x, y + 3.04, z, a, name, 2.65, 0.42)
+  for (const [x, z, a] of stops) {
+    const y = ground(x, z) + 2.47
+    label(x, y, z, a, 'STOP', .9, .9, 'stop', .054)
+    label(x, y, z, a + pi, '', .9, .9, 'back', -.044)
+  }
+  for (const { x, z, a, name, width, height } of blades) {
+    const offset = .057 + width / 2
+    label(x + offset * Math.cos(a), ground(x, z) + height, z - offset * Math.sin(a),
+      a, name, width, .2, 'street', .014)
   }
   label(278.83, ground(279,-408)+4.89, -408.06, pi, 'FIRE STATION NO. 34', 11.4, .89, 'station')
   const g = new T.BufferGeometry()
@@ -171,7 +199,7 @@ export function streetLights(scene, ground) {
   scene.add(
     new T.Mesh(
       g,
-      new T.MeshBasicMaterial({ map, alphaTest: 0.45, side: T.DoubleSide }),
+      new T.MeshBasicMaterial({ map, alphaTest: 0.45 }),
     ),
   )
   const bulbs = new T.InstancedMesh(

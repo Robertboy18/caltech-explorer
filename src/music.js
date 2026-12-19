@@ -5,6 +5,7 @@ export function soundtrack(button) {
     timer,
     beat = 0,
     when
+  const voices = new Set()
   const chords = [
     [50, 57, 61, 66],
     [47, 54, 57, 62],
@@ -28,6 +29,8 @@ export function soundtrack(button) {
     g.gain.setValueAtTime(0.00001, time)
     g.gain.exponentialRampToValueAtTime(gain, time + 0.035)
     g.gain.exponentialRampToValueAtTime(0.00001, time + len)
+    voices.add(osc)
+    osc.onended = () => voices.delete(osc)
     osc.start(time)
     osc.stop(time + len + 0.03)
   }
@@ -49,25 +52,63 @@ export function soundtrack(button) {
       when += 60 / 84 / 2
     }
   }
-  button.onclick = async () => {
-    if (!ctx) {
-      ctx = new AudioContext()
-      bus = ctx.createGain()
-      bus.gain.value = 0.54
-      bus.connect(ctx.destination)
+  let enabled = false
+  function playback(type) {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = type
+    } catch {
+      // Playback category selection is optional on older WebKit builds.
     }
-    if (timer) {
-      clearInterval(timer)
-      timer = null
-      bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06)
-    } else {
-      await ctx.resume()
+  }
+  function sync() {
+    const playing = enabled && ctx?.state === 'running'
+    if (playing && !timer) {
       bus.gain.setTargetAtTime(0.54, ctx.currentTime, 0.08)
       when = ctx.currentTime + 0.06
       fill()
       timer = setInterval(fill, 220)
+    } else if (!playing && timer) {
+      clearInterval(timer)
+      timer = null
+      // Silence queued voices before the next sequence starts at +60 ms.
+      bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.008)
+      for (const voice of voices) voice.stop(ctx.currentTime + 0.05)
+      voices.clear()
     }
-    button.classList.toggle('on', !!timer)
-    button.setAttribute('aria-pressed', String(!!timer))
+    button.classList.toggle('on', playing)
+    button.setAttribute('aria-pressed', String(playing))
   }
+  function stop() {
+    enabled = false
+    sync()
+    playback('auto')
+  }
+  function resume() {
+    if (!enabled || document.hidden || ctx.state === 'running') return
+    ctx.resume().then(sync, () => {
+      if (ctx.state !== 'running') stop()
+    })
+  }
+  button.onclick = () => {
+    if (timer) return stop()
+    playback('playback')
+    try {
+      if (!ctx || ctx.state === 'closed') {
+        ctx = new AudioContext()
+        bus = ctx.createGain()
+        bus.gain.value = 0.54
+        bus.connect(ctx.destination)
+        ctx.onstatechange = sync
+      }
+      enabled = true
+      resume()
+      sync()
+    } catch {
+      stop()
+    }
+  }
+  window.addEventListener('pageshow', resume)
+  window.addEventListener('focus', resume)
+  document.addEventListener('visibilitychange', resume)
+  sync()
 }

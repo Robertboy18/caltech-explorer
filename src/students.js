@@ -79,14 +79,16 @@ export function schedule(hour) {
 }
 export function chat(student, modal) {
   const { id, name, subject, project } = student
-  const title = name + ' · ' + subject
+  const title = name
   if (student.fall) {
     modal(title, "<p>Ow, why'd you do that!</p>", 'chat')
     return
   }
   const [professor, description, profile] = project
   const visit = student.visits++,
-    line = greeting(id, visit),
+    line = student.hour >= 20 && !visit && subject === 'Astronomy'
+      ? 'It’s clear enough for a look at the stars. Try the constellation lines in the sky menu.'
+      : greeting(id, visit),
     variant = (id + visit) % 3,
     key = 'caltech-friend-' + id
   let last
@@ -111,7 +113,7 @@ export function chat(student, modal) {
       'Coffee break',
       'coffee',
       [
-        'Red Door? I’ll grab us a table outside.',
+        student.hour < 10 ? 'Morning coffee at Red Door? I’m in.' : 'Red Door? I’ll grab us a table outside.',
         'I’d love to. Give me five minutes to return this book.',
         'Tea for me. My hands are still shaking from the last espresso.',
       ][variant],
@@ -144,7 +146,7 @@ export function chat(student, modal) {
   ]
   modal(
     title,
-    `<p class="welcome">${memory}</p><p>${line}</p>
+    `<p class="subject">${subject}</p><p class="welcome">${memory}</p><p>${line}</p>
     <div class="topics" role="group" aria-label="Conversation topics">
       ${choices
         .map(

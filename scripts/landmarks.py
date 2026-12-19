@@ -545,7 +545,7 @@ add(
     7,
     [12, -16.6],
     571,
-    "Ramo Auditorium occupies the south end of Baxter Hall. Its 371 seats host audiences for lectures, films and live performances.",
+    "Ramo Auditorium occupies the south end of Baxter Hall. Two aisles descend to a curved stage used for lectures, films and live performances.",
 )
 add(
     "California Parking Structure · underground",
