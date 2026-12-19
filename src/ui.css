@@ -1208,6 +1208,24 @@ dialog .quality {
   padding: 8px 14px;
 }
 .quality select { cursor: pointer; min-width: 132px; }
+#install svg { color: #ff924f; }
+#install small {
+  margin-left: auto;
+  color: #c3d0dc;
+  font-size: 12px;
+  font-weight: 600;
+}
+#install:disabled { cursor: default; }
+#gpu:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3d0dc;
+  padding: 9px 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#gpu button { background: #ffffff14; color: white; }
 
 /* Report a fix: screenshot, note and reference photos. */
 dialog:has(#reportNote) { width: min(520px, 94vw); }

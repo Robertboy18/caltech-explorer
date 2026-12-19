@@ -2,6 +2,7 @@ import { surfaces } from './surfaces'
 import './ui.css'
 import '@fontsource-variable/manrope'
 const paths = {
+  install: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   walk: 'M14 5a1.65 1.65 0 1 1 0-3.3A1.65 1.65 0 1 1 14 5M5 12l1-4 6-1 3 4 4 1M12 7l-2 7 5 3 1 5M10 14l-2 4-4 3',
   fly: 'M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3',
   bike: 'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm14 0a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 16 10 8h6l-5 8H5m6 0L8 6H6m13 10L15 4h3',

@@ -24,6 +24,14 @@ You can also report from inside the simulator. Stand where the problem shows, op
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
 
+## Install the app
+
+Open a production build over HTTPS or localhost (`npm run build` then `npm run preview`). In Chrome or Edge, choose **Settings → Install app** and confirm the browser prompt. On recent Macs with Safari, use **File → Add to Dock**. On iPhone and iPad, use **Share → Add to Home Screen**. Open the installed app once online and wait for **Ready offline** in Settings before disconnecting. The campus is stored in browser storage. Clearing site data removes the offline copy.
+
+The installed app runs in its own window using the browser’s graphics engine. **Settings → Graphics → Maximum** enables full detail immediately. Choose **Restart** to request the high-performance GPU when the browser creates the next WebGL context. Switching back to another setting also resets the GPU preference on restart. The system decides which GPU to use. Auto can reach Maximum detail without requesting extra power.
+
+For updates, visit the same address online and close all Explorer tabs and windows after the new build downloads. The next launch uses the new files. The development server skips offline caching.
+
 ## Controls
 
 | Input | Action |

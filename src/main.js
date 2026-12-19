@@ -1,4 +1,5 @@
-import { lightweight, pixelRatio, profiles, qualityController } from './quality'
+import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
+import { installButton, saveCampus } from './install'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
@@ -68,7 +69,14 @@ instituteBeds(data)
 data.paths = alignPaths(data.paths)
 terrain.relief = relief
 const canvas = $('#world')
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const graphics = qualityController()
+// WebGL chooses its GPU when the context is created. Auto may temporarily
+// reach Maximum, but only a deliberate Maximum launch asks for more power.
+const performanceGPU = graphics.choice === 'maximum'
+const renderer = new T.WebGLRenderer({
+  canvas, antialias: true,
+  powerPreference: performanceGPU ? 'high-performance' : 'default',
+})
 const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
@@ -108,7 +116,6 @@ const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
   map = drawMap(data)
-const graphics = qualityController()
 let low
 function resize() {
   renderer.setPixelRatio(pixelRatio(graphics.level, devicePixelRatio, innerWidth, innerHeight))
@@ -288,7 +295,10 @@ function settings() {
       '<option value="auto">Auto · ' + profiles[graphics.level].name + '</option>' +
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
-      '</select></label><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="credits">Data & credits</button>',
+      '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      (import.meta.env.PROD ? '<button id="install">' + icon('install') +
+        '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="credits">Data & credits</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -298,9 +308,21 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  if (import.meta.env.PROD) installButton($('#install'))
+  const gpu = $('#gpu')
+  function gpuNotice() {
+    const maximum = graphics.choice === 'maximum'
+    gpu.hidden = maximum === performanceGPU || readQuality() !== graphics.choice
+    gpu.querySelector('span').textContent = maximum
+      ? 'Restart to request the high-performance GPU. This can use more battery.'
+      : 'Restart to return GPU selection to the system default.'
+  }
+  gpu.querySelector('button').onclick = () => location.reload()
+  gpuNotice()
   quality.value = graphics.choice
   quality.onchange = () => {
     graphics.select(quality.value, performance.now())
+    gpuNotice()
     applyGraphics()
     drawn = null
     quality.options[0].text = 'Auto · High'
@@ -1154,3 +1176,4 @@ visitLink()
 if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 $('#loading').remove()
+if (import.meta.env.PROD) saveCampus()
