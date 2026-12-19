@@ -141,7 +141,7 @@ test('Browne has a clear aisle between the timber tables and glass doors', () =>
   expect(plazaBarrier(154.95, 10.55, 0, 0.22)).toBe(true)
 })
 
-test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
+test('Fox Stanton has eight sprint lanes and a 400 m inside lap', () => {
   expect(2 * straight + 2 * Math.PI * (radius + 0.3)).toBeCloseTo(400)
   const labels = []
   const c = new Proxy(
@@ -149,7 +149,7 @@ test('Fox Stanton has six numbered lanes and a 400 m inside lap', () => {
     { get: (obj, key) => obj[key] ?? (() => {}) },
   )
   track(c, true)
-  expect(labels).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(labels).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
 })
 test('planters and the Poly sign are solid while the gym exit stays open', () => {
   expect(courtBarrier(-176, 401.2, 0, 0.55)).toBe(false)

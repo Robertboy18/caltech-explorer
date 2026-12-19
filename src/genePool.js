@@ -117,7 +117,7 @@ function planting(b, g, side) {
     for (let i = 0; i < n; i++) {
       const u = a + pitch * (0.5 + i),
         base = g(u, v)
-      const H = height + 0.019 * Math.cos(u * 5.17 + v)
+      const H = height + 0.046 * Math.cos(u * 5.17 + v) + 0.037 * Math.sin(u * 1.28 - v)
       b.box(
         u,
         base + H * 0.41 - 0.216,
@@ -125,9 +125,9 @@ function planting(b, g, side) {
         pitch + 0.008,
         H * 0.865 + 0.454,
         depth * 0.807,
-        back ? '#455830' : i % 2 ? '#566e31' : '#556e2e',
+        back ? '#3f542e' : Math.cos(u * 2.79) > 0 ? '#536832' : '#4a632e',
       )
-      b.steps.shrubs.push([u, base, v, H, Math.min(end - a + 0.035, depth * 0.966)])
+      b.steps.shrubs.push([u, base, v + 0.038 * Math.sin(u * 7), H, Math.min(end - a + 0.035, depth * 0.966)])
     }
   }
   for (let i = 0; i < 6; i++) {

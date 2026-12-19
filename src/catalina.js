@@ -104,9 +104,13 @@ function rails(f, y) {
   box(length / 2, y - 0.129, center, length, 0.259, galleryWidth, edge)
   box(length / 2, y - 0.273, center - 0.037, length, 0.032, galleryWidth - 0.12, soffit)
   contact(length / 2, y - 0.141, center, length, 0.286, galleryWidth)
+  // A dark reveal at the lip of the timber soffit runs the full length
+  // of the gallery, including the shaded bays between downlights.
+  box(length / 2, y - 0.283, front - 0.067, length, 0.04, 0.054, walnut)
   // Narrow joints and recessed rectangular downlights under each gallery.
   for (let j = 0; j < bays; j++) {
     const x = ((j + 0.5) * length) / bays
+    if (j) box(j * length / bays, y - 0.289, center - 0.037, 0.018, 0.012, galleryWidth - 0.12, walnut)
     box(x, y - 0.301, center, 0.419, 0.04, 0.25, edge)
     box(x, y - 0.326, center, 0.322, 0.013, 0.174, '#fff3cf')
     for (const s of [-1, 1]) box(x + s * 0.094, y - 0.342, center, 0.01, 0.018, 0.177, metal)

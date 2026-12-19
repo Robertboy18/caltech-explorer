@@ -152,10 +152,16 @@ export function market(kit) {
     drum(x, 1.546 + i * 0.014, at, 0.169, 0.013, 0.169, i % 2 ? '#414849' : '#515656', 'metal')
     drum(x, 1.553 + i * 0.014, at, 0.153, 0.005, 0.153, '#25292a')
   }
+  // Recess the drip grate between two stainless lips below the group heads.
   box(2.43, 1.23, -0.55, 0.18, 0.04, 1.19, steel, 'metal')
+  box(2.454, 1.25, -0.55, 0.104, 0.006, 1.143, dark)
+  for (let i = 0; i < 23; i++)
+    box(2.454, 1.255, -1.097 + i * 0.05, 0.108, 0.006, 0.014, steel, 'metal')
   for (const cz of [-0.94, -0.55, -0.16]) {
     drum(2.435, 1.37, cz, 0.13, 0.13, 0.13, steel, 'metal')
     box(2.54, 1.34, cz, 0.205, 0.033, 0.039, dark)
+    for (const s of [-1, 1])
+      drum(2.446, 1.291, cz + 0.022 * s, 0.016, 0.036, 0.016, steel, 'metal')
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 2; j++) {
         cone(1.99 + j * 0.17, 1.565 + i * 0.04, cz, 0.126, 0.071, 0.126, white, 'matte', 0, Math.PI)
@@ -236,6 +242,14 @@ export function market(kit) {
   guard(2.65, -3.69, 1.56, 0.012)
   side.box(1.97, 1.647, 3.23, 0.74, 0.012, 1.59, '#c3e3e9', 'glass')
   for (const s of [-1, 1]) guard(2.65 + s * 0.79, -3.33, 0.012, 0.72)
+  // Thin channels frame the pastry case on the queue side. The register
+  // beside it stays open, as does the pickup pass on the long counter.
+  for (const s of [-1, 1]) {
+    side.box(1.612, 1.35, 3.23 + s * 0.789, 0.023, 0.599, 0.024, steel, 'metal')
+    side.box(1.97, 1.061, 3.23 + s * 0.789, 0.736, 0.018, 0.024, steel, 'metal')
+  }
+  side.box(1.612, 1.648, 3.23, 0.029, 0.022, 1.599, steel, 'metal')
+  side.box(1.626, 1.632, 3.23, 0.024, 0.009, 1.528, '#fff1d9', 'light')
   showcase({ ...side, random: kit.random })
   function sign(text) {
     return painted(768, 144, (c, w, h) => {

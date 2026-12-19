@@ -140,12 +140,16 @@ function storefront(kit) {
     const u = (a + b) / 2,
       v = edge(u) - 0.52
     const { box, solid } = kit.fixture(u, v, angle)
-    solid(0, 0, length, 0.424)
+    solid(0, 0, length, 0.424, false)
+    // Keep a soft penumbra under the raised bench. Reserve the darkest
+    // contacts for its metal footplates, including at reduced quality.
+    kit.contact(u, v, length, 0.424, 0.14, angle)
     for (let j = 0; j < 7; j++)
-      box(0, 0.456, (j - 3) * 0.061, length, 0.055, 0.058, j % 2 ? '#e8b459' : '#deb160', 'wood')
+      box(0, 0.456, (j - 3) * 0.061, length, 0.055, 0.058, ['#d4a468', '#e2b678', '#deb171', '#d7a96b'][j % 4], 'wood')
     const count = Math.ceil(length / 2.09)
     for (let j = 0; j <= count; j++) {
       const x = length * 0.5 - 0.172 - (j * (length - 0.344)) / count
+      kit.contact(u + x * Math.cos(angle), v - x * Math.sin(angle), 0.106, 0.222, 0.55, angle)
       box(x, 0.222, 0, 0.064, 0.424, 0.143, alum, 'metal')
       box(x, 0.013, 0, 0.093, 0.026, 0.205, trim, 'metal')
       box(x, 0.4, 0, 0.074, 0.052, 0.407, trim, 'metal')

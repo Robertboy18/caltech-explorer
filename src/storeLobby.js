@@ -76,6 +76,15 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
       drum(x, y + 0.216, -3.87, 0.05, 0.03, 0.05, ash)
     }
   }
+  // Carry the frame forward around the recessed shelf ends. Keep the
+  // cooler door and gasket clear of the shelf fronts.
+  for (const s of [-1, 1]) {
+    box(4.895 + s * 0.338, 1.012, -3.86, 0.043, 1.474, 0.158, ash, 'metal')
+    box(4.895 + s * 0.313, 1.012, -3.928, 0.015, 1.45, 0.022, dark)
+    box(4.895, 1.012 + s * 0.726, -3.86, 0.64, 0.03, 0.159, ash, 'metal')
+    box(4.622, 1.012 + s * 0.196, -3.961, 0.024, 0.024, 0.071, silver, 'metal')
+  }
+  box(4.622, 1.012, -3.994, 0.024, 0.417, 0.025, silver, 'metal')
   box(4.895, 1.012, -3.924, 0.636, 1.43, 0.016, '#95dbde', 'glass')
   box(4.895, 1.587, -3.94, 0.63, 0.18, 0.022, '#295853')
   box(4.895, 1.587, -3.954, 0.283, 0.036, 0.014, '#c1e2d0', 'light')

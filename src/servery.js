@@ -121,6 +121,9 @@ function shields({ box, drum }, x, z, w, count) {
     box(u, 1.663, z, 0.043, 0.058, 0.699, steel, 'metal')
   }
   box(x, 1.674, z, w, 0.027, 0.692, glass, 'glass')
+  // Green cut edges under the continuous serving shelf.
+  for (const s of sides)
+    box(x + s * w / 2, 1.674, z, 0.009, 0.027, 0.692, '#57867c', 'metal')
   for (const s of sides) {
     box(x, 1.534, z + s * 0.401, w, 0.286, 0.014, glass, 'glass', 0, -s * 0.415)
     box(x, 1.407, z + s * 0.461, w, 0.012, 0.013, '#407974', 'metal')
@@ -148,7 +151,9 @@ function hotIsland(kit) {
   // Sample plates above the glass and paper tags on the shelf. Dishes
   // rotate. Avoid assigning a permanent menu to a particular steam pan.
   for (const [i, u] of [-2.094, -1.2, -0.347, 0.49].entries()) {
+    drum(u, 1.692, z, 0.219, 0.01, 0.219, '#a99981')
     drum(u, 1.716, z, 0.362, 0.042, 0.366, '#e9dfcc')
+    drum(u, 1.737, z, 0.316, 0.008, 0.318, '#fff4dc')
     for (let j = -1; j <= 1; j++)
       oval(
         u + j * 0.083,
@@ -159,6 +164,7 @@ function hotIsland(kit) {
         0.174,
         ['#a24b28', '#8c9945', '#e3b85d', '#c77b4e'][(j + i + 2) % 4],
       )
+    box(u, 1.701, z - 0.164, 0.228, 0.024, 0.071, steel, 'metal')
     box(u, 1.873, z - 0.191, 0.221, 0.367, 0.019, '#faf5ec', 'matte', 0, -0.144)
     for (let j = 0; j < 4; j++) {
       const y = 1.972 - j * 0.043

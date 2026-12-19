@@ -490,6 +490,8 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
           }
           float reflectance=splash>0. ? .51+.34*f : hallPool ? .46+.42*f : .18+.59*f;
           if(splash>0. && splash<1.) reflectance=.29+.55*f;
+          // The shallow Gene Pool mosaic remains visible through the sky reflection.
+          if(splash==0. && plane.y < -150.) reflectance=.115+.49*f;
           vec3 water=mix(deep,reflection,reflectance)+vec3(.001,.001,.0015)*(wave.x+.4*wave.y)+.014*ripple;
           water+=.26*exp(-abs(jet-1.79)*11.)*(.31+.32*abs(wave.y));
         `,

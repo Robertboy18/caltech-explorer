@@ -34,8 +34,8 @@ export function terrace({ table, chair, shade }, layout = terraceTables) {
     table(x, z, a, timber)
     for (let j = 0; j < 4; j++) {
       const theta = a + (j * Math.PI) / 2
-      const offset = 0.918 + 0.054 * Math.sin(7 * i + 3 * j)
-      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta, timber)
+      const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
+      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), timber)
     }
     if (cover) shade(x, z, a)
   }
@@ -64,7 +64,20 @@ export function terraceOutdoor(b, ground) {
   const local = frameAt(b)
   for (const [x, z] of patioTrees) {
     const y = ground(x, z)
-    b.box(x, y + 0.006, z, 1.246, 0.026, 1.246, '#b9a887')
+    b.box(x, y + 0.006, z, 1.246, 0.026, 1.246, '#76553d')
+    // Bark pieces stay inside the steel edging, batched with the paving.
+    for (let i = 0; i < 29; i++) {
+      const u = x + 0.522 * Math.sin(2.39 * i + z)
+      const v = z + 0.519 * Math.sin(i * 5.94 + x)
+      const h = y + 0.025 + (i % 3) * 0.001
+      b.quad(
+        [u - 0.051, h, v],
+        [u, h, v + 0.02],
+        [u + 0.045, h, v + 0.014],
+        [u + 0.012, h, v - 0.018],
+        i % 2 ? '#957153' : '#55412c',
+      )
+    }
     for (const s of [-1, 1]) {
       b.box(x + s * 0.62, y + 0.019, z, 0.048, 0.03, 1.289, '#938672')
       b.box(x, y + 0.019, z + s * 0.62, 1.201, 0.03, 0.047, '#938672')

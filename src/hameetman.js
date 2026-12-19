@@ -288,12 +288,26 @@ function passage(b, box, y) {
   }
   box(139.127, 4.002, 60.44, 11.289, 0.103, 14.88, '#593e32')
   box(146.916, 3.971, 63.82, 4.469, 0.13, 3.57, '#e1ddd1')
-  const boards = ['#ae704c', '#b27550', '#be7a53', '#b47755', '#b57e59', '#af734f', '#c58356']
+  // More sky reaches the open ends than the middle of the passage.
+  // Bake that falloff into the timber instead of adding another light.
+  const boards = ['#bd8156', '#bf8559', '#cb8b5d', '#bb8058', '#c8895e', '#c47f50', '#c18a60']
+  const shade = ['#966044', '#9e6849', '#a56e4c', '#a16a4c', '#ac7754', '#9b6546', '#aa7249']
   for (let i = 0; i < 104; i++) {
     const x = 133.57 + (i + 0.5) * 0.1073
     const split = 57.19 + ((i * 91) % 67) * 0.091
-    box(x, 3.97, (53 + split) / 2, 0.104, 0.075, split - 53, boards[i % 7])
-    box(x, 3.97, (split + 67.88) / 2, 0.104, 0.075, 67.88 - split, boards[(i + 3) % 7])
+    const start = 54.28 + (split - 57.19) * 0.324
+    const end = 66.65 - ((i * 23) % 11) * 0.17
+    // Only the underside is visible. The backing closes the narrow joints.
+    const plank = (a, c, tint) => b.quad(
+      [x - 0.052, y + 3.9325, a],
+      [x + 0.052, y + 3.9325, a],
+      [x + 0.052, y + 3.9325, c],
+      [x - 0.052, y + 3.9325, c],
+      tint,
+    )
+    plank(53, start, boards[i % 7])
+    plank(start, end, shade[(i + 3) % 7])
+    plank(end, 67.88, boards[(i + 5) % 7])
   }
   for (const [i, x] of [135.33, 138.45, 141.55, 143.44].entries()) {
     for (let j = 0; j < 4; j++) {

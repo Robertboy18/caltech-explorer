@@ -81,7 +81,7 @@ import { courtNumbers } from './catalinaSigns'
 import { drawAccess } from './catalinaSteps'
 import { redwoods, courtEdge, groveInfill, southTrees } from './catalinaGrove'
 import { hameetman } from './hameetman'
-import { patioTrees, terraceTables } from './terrace'
+import { patioTrees, terrace } from './terrace'
 import { bikes, studentServices, southBalcony, athenaeum } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
@@ -1025,13 +1025,20 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     ao.addColorStop(1,'#312c2100')
     disk(x,z,h*.43,ao)
   }
-  for(const [x,z] of terraceTables){
-    const ao=ctx.createRadialGradient(x,z,.29,x,z,1.58)
-    ao.addColorStop(0,'#38271964')
-    ao.addColorStop(.57,'#38271931')
-    ao.addColorStop(1,'#38271900')
-    disk(x,z,1.59,ao)
+  // Reuse the furniture layout for contact shade in the paving texture.
+  // The directional shadow pass still follows the sun.
+  function patioShade(x, z, radius, center, edge) {
+    const ao = ctx.createRadialGradient(x, z, radius * .15, x, z, radius)
+    ao.addColorStop(0, center)
+    ao.addColorStop(.57, edge)
+    ao.addColorStop(1, '#38271900')
+    disk(x, z, radius, ao)
   }
+  terrace({
+    table: (x, z) => patioShade(x, z, 1.58, '#38271978', '#38271941'),
+    chair: (x, z) => patioShade(x, z, .44, '#3525197a', '#35251938'),
+    shade: (x, z) => patioShade(x, z, 2.35, '#31241f39', '#31241f31'),
+  })
   courtTrees(groveInfill,.85)
   // Smaller crowns beneath B23's taller conifers. A fixed width keeps
   // their transforms independent of the older campus tree sequence.
@@ -1097,6 +1104,13 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
           terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
+        // Break up repeated crown silhouettes along the Gene Pool and
+        // Olive Walk. Keep the original survey height and seeded rotation.
+        if (forked === 'olive' || (k === 0 && Math.abs(x + 80) < 48 && Math.abs(z + 166) < 30)) {
+          const aspect = 1 + .135 * Math.sin(x * 2.87 + z * .49)
+          obj.scale.x *= aspect
+          obj.scale.z /= aspect
+        }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         obj.updateMatrix()
         if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)

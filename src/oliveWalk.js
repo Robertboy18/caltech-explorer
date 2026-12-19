@@ -44,7 +44,7 @@ export function plantOlive(b, source) {
   const ring = first === 197.62 ? [[197.62, 86.95], [192.5, 86.95], source[5], source[6]] : source
   const north = ring[0][1] < 92
   const rim = soil + (north ? 0.063 : 0.112)
-  b.quad(...ring.map(([x, z]) => [x, soil, z]), '#96704d', 0.86)
+  b.quad(...ring.map(([x, z]) => [x, soil, z]), '#79543d', 0.86)
   b.contacts.polygon(ring, rim - 0.94, rim, 0.093)
   for (let i = 0; i < 4; i++) {
     const [x, z] = ring[i],
@@ -54,7 +54,22 @@ export function plantOlive(b, source) {
     const X = (x + u) / 2,
       Z = (z + v) / 2
     b.box(X, rim - 0.509, Z, len + 0.056, 0.938, 0.171, north ? '#a46746' : '#dbceba', yaw)
-    b.box(X, rim - 0.034, Z, len + 0.181, 0.068, 0.189, north ? '#c59976' : '#eee2d0', yaw)
+    b.box(X, rim - 0.034, Z, len + 0.181, 0.068, 0.189, north ? '#d0ae8e' : '#eee2d0', yaw)
+    if (!north) continue
+    // Divide the brick cap on its existing footprint. A single face per
+    // brick leaves the lighter mortar visible without a box per joint.
+    const count = Math.max(1, Math.round((len - 0.19) / 0.224))
+    const point = (s, t) => [
+      x + Math.cos(yaw) * s + Math.sin(yaw) * t,
+      rim + 0.004,
+      z - Math.sin(yaw) * s + Math.cos(yaw) * t,
+    ]
+    for (let j = 0; j < count; j++) {
+      const pitch = (len - 0.19) / count
+      const a = 0.101 + pitch * j, c = a + pitch - 0.012
+      const tint = ['#b77653', '#b9744a', '#c58c68', '#c3815a', '#b97654'][(j * 3 + i) % 5]
+      b.quad(point(a, -0.093), point(a, 0.093), point(c, 0.093), point(c, -0.093), tint)
+    }
   }
 }
 

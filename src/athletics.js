@@ -59,16 +59,19 @@ export function track(c, paint) {
     for (let i = 0; i <= 8; i++) {
       const r = radius + i * lane
       c.fillRect(-half - chute, r - 0.05, i > 6 ? straight + chute + runout : chute, 0.105)
-      if (i > 6) continue
-      ring(r)
-      c.stroke()
-      if (i === 6) continue
+      if (i <= 6) {
+        ring(r)
+        c.stroke()
+      }
+      // Sprint lanes seven and eight also cross the finish line.
+      if (i === 8) continue
       c.fillRect(half - 0.06, r, 0.13, lane)
       c.save()
       c.translate(half - 1.25, r + lane / 2)
       c.rotate(Math.PI / 2)
       c.fillText(String(i + 1), 0, 0)
       c.restore()
+      if (i >= 6) continue
       // Stagger one full lap. Lane one is measured 30 cm from the curb.
       if (i) {
         c.save()
