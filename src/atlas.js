@@ -1,3 +1,4 @@
+import { dragControl } from './drag'
 import { homes, houses } from './housing'
 import { streetNumber } from './catalinaPlan'
 import { $, icon, modal } from './ui'
@@ -314,20 +315,11 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
       (2 * e.offsetY) / map.clientHeight - 1,
     )
   }
-  map.onpointerdown = (e) => map.setPointerCapture(e.pointerId)
-  map.onpointermove = (e) => {
-    if (map.hasPointerCapture(e.pointerId)) {
-      x = Math.max(
-        -455,
-        Math.min(455, x - (e.movementX * 2 * r) / map.clientWidth),
-      )
-      z = Math.max(
-        -500,
-        Math.min(550, z - (e.movementY * 2 * r) / map.clientWidth),
-      )
-      paint()
-    }
-  }
+  dragControl(map, (event, dx, dy) => {
+    x = Math.max(-455, Math.min(455, x - (dx * 2 * r) / map.clientWidth))
+    z = Math.max(-500, Math.min(550, z - (dy * 2 * r) / map.clientWidth))
+    paint()
+  })
   search.oninput = filter
   search.onkeydown = (e) => {
     if (e.key === 'Enter') stops.querySelector('button')?.click()

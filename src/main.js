@@ -1,3 +1,4 @@
+import { dragControl } from './drag'
 import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
 import { installButton, saveCampus } from './install'
 import { carts } from './carts'
@@ -281,7 +282,7 @@ function help() {
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
-      '<p>On touchscreens, drag the joystick to move and swipe the scene to look around.</p>',
+      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
     'help',
   )
 }
@@ -560,7 +561,8 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
-  touch.fill(0)
+  cancelLook()
+  cancelStick()
 }
 let photo = false
 function photoMode(enabled) {
@@ -624,42 +626,56 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => (keys[e.code] = false)
 let drag = 0, looking = false, holdUntil = 0
-canvas.onlostpointercapture = () => { looking = false }
-canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId)
+const cancelLook = dragControl(canvas, (event, dx, dy) => {
+  drag += Math.abs(dx) + Math.abs(dy)
+  if (mode === 2) {
+    p.orbit += dx * 0.006
+    holdUntil = performance.now() + 280
+  } else p.yaw += dx * 0.003
+  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, 1.45)
+}, () => {
   looking = true
   drag = 0
-}
-canvas.onpointerup = (e) => {
-  if (photo && drag < 4) return photoMode(false)
-  if (e.pointerType === 'mouse' && drag < 4 && !document.pointerLockElement)
+}, event => {
+  looking = false
+  if (event?.type !== 'pointerup' || drag >= 4) return
+  if (photo) return photoMode(false)
+  if (event.pointerType === 'mouse' && !document.pointerLockElement)
     canvas.requestPointerLock?.()?.catch(() => {})
-}
-canvas.onpointermove = (e) => {
-  if (e.buttons || document.pointerLockElement) {
-    drag += Math.abs(e.movementX) + Math.abs(e.movementY)
-    if (mode === 2) {
-      p.orbit += e.movementX * 0.006
-      holdUntil = performance.now() + 280
-    }
-    else p.yaw += e.movementX * 0.003
-    p.pitch = T.MathUtils.clamp(p.pitch - e.movementY * 0.003, -1.45, 1.45)
-  }
-}
+})
+
 const stick = $('#stick')
-stick.onpointerdown = (e) => stick.setPointerCapture(e.pointerId)
-stick.onpointermove = (e) => {
-  if (e.buttons) {
-    let r = stick.getBoundingClientRect()
-    touch[0] = T.MathUtils.clamp((e.clientX - r.x - 46) / 34, -1, 1)
-    touch[1] = T.MathUtils.clamp((r.y + 46 - e.clientY) / 34, -1, 1)
-    $('#stick div').style.transform =
-      'translate(' + touch[0] * 30 + 'px,' + -touch[1] * 30 + 'px)'
-  }
-}
-stick.onlostpointercapture = () => {
+const knob = stick.firstElementChild
+let sprinting = false, centerX, centerY
+const cancelStick = dragControl(stick, event => {
+  const dx = event.clientX - centerX
+  const forward = centerY - event.clientY
+  touch[0] = T.MathUtils.clamp(dx / 34, -1, 1)
+  touch[1] = T.MathUtils.clamp(forward / 34, -1, 1)
+  // Leave room to steer without repeatedly crossing the sprint threshold.
+  sprinting = !games.running && forward > (sprinting ? 42 : 55)
+  stick.classList.toggle('sprinting', sprinting)
+  const scale = 30 / Math.max(34, Math.hypot(dx, forward))
+  knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
+}, () => {
+  const bounds = stick.getBoundingClientRect()
+  centerX = bounds.left + bounds.width / 2
+  centerY = bounds.top + bounds.height / 2
+}, () => {
+  sprinting = false
   touch.fill(0)
-  $('#stick div').style.transform = 'none'
+  knob.style.transform = 'none'
+  stick.classList.remove('sprinting')
+})
+window.addEventListener('orientationchange', reset)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) reset()
+})
+// Safari also sends non-standard gesture events for two-finger page zoom.
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, event => {
+    if (!dialog.open || event.target.closest?.('#atlas')) event.preventDefault()
+  }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
   let k = i ? 'KeyC' : 'Space'
@@ -699,7 +715,7 @@ function frame(now) {
     return
   }
   if (games.frozen) reset()
-  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft ? 2 : 1)
+  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]

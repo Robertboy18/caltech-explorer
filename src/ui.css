@@ -975,7 +975,7 @@ dialog:has(#directory) {
     left: 16px;
   }
   #hud #lift {
-    margin: 0 86px 60px 0;
+    margin: 0 0 60px 0;
   }
   #actions {
     bottom: var(--edge);
@@ -1281,4 +1281,61 @@ dialog .status { color: #ffd0b3; }
   object-fit: cover;
   border-radius: 8px;
   border: var(--line);
+}
+
+@media (pointer: coarse) {
+  html, body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  #hud button, #world {
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  #hud { touch-action: pan-y; }
+  dialog button { touch-action: manipulation; }
+  /* Prevent Safari from magnifying the page when a search field gets focus. */
+  dialog :is(input, textarea, select, #search, #roomSearch) { font-size: 16px; }
+  #tools :is(#music, #settings) { min-width: 40px; min-height: 40px; }
+  #stick { position: relative; }
+  body:not(.playing) #stick::before {
+    content: 'Sprint';
+    position: absolute;
+    top: 3px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 10px;
+    background: #122435ca;
+    pointer-events: none;
+  }
+  #stick.sprinting { border-color: #ff914d; background: #a3451599; }
+  #stick.sprinting div { background: #ff914d; }
+  body:not(.playing) #stick.sprinting::before {
+    background: #122435;
+    color: #ffb078;
+    transform: translateY(39px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 580px) {
+  dialog:has(#directory) { padding: 10px 14px; }
+  dialog:has(#directory) header { margin-bottom: 6px; }
+  #directory {
+    flex-direction: row;
+    height: calc(96dvh - 76px);
+    gap: 12px;
+  }
+  #atlas {
+    height: auto;
+    width: min(42%, 96dvh - 76px);
+    flex: none;
+    align-self: center;
+  }
+  #finder { gap: 6px; }
+  #types {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex: none;
+  }
+  #types button { white-space: nowrap; padding: 8px 6px; }
 }

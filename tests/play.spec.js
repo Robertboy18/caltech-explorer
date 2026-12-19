@@ -487,6 +487,30 @@ test.describe('touchscreen riding', () => {
     isMobile: true,
     viewport: { width: 390, height: 844 },
   })
+  test('sprint tolerates steering and clears when a two-finger gesture is cancelled', async ({ page }) => {
+    await page.goto('/')
+    await page.tap('[data-mode="0"]', { timeout: 90000 })
+    const stick = page.locator('#stick')
+    const bounds = await stick.boundingBox()
+    const input = await page.context().newCDPSession(page)
+    const finger = forward => ({
+      id: 1, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 - forward,
+    })
+    const look = { id: 2, x: 310, y: 360 }
+    const send = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', finger(0))
+    await send('touchMove', finger(35))
+    await expect(stick).not.toHaveClass(/sprinting/)
+    await send('touchMove', finger(64))
+    await expect(stick).toHaveClass(/sprinting/)
+    await send('touchStart', finger(64), look)
+    await send('touchMove', finger(48), { ...look, x: 255 })
+    await expect(stick).toHaveClass(/sprinting/)
+    await send('touchCancel')
+    await expect(stick).not.toHaveClass(/sprinting/)
+    expect(await page.evaluate(() => visualViewport.scale)).toBe(1)
+    await input.detach()
+  })
   test('the map, tour and joystick stay usable on rotation', async ({
     page,
   }, info) => {
