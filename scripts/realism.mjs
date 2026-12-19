@@ -95,7 +95,7 @@ const hooks = {
             ms = Date.parse(time)
             drawn = null
           },
-          get support(){return stairY}, get low(){return low}, photoMode, stats: [],
+          get clock(){return ms}, get support(){return stairY}, get low(){return low}, photoMode, stats: [],
         }
         const gl=renderer.getContext(), timer=gl.getExtension('EXT_disjoint_timer_query_webgl2')
         const pending=[]
@@ -177,8 +177,18 @@ async function go(hash) {
   await page.waitForFunction((hash) => location.hash === '#' + hash, hash)
   await settle()
 }
+const cameras = {}
 async function shot(name) {
   await settle()
+  cameras[name] = await page.evaluate(() => {
+    const indoor = qa.rooms.inside
+    const camera = indoor ? qa.rooms.current.cam : qa.cam
+    return {
+      hash: location.hash, indoor, position: camera.position.toArray(),
+      quaternion: camera.quaternion.toArray(), verticalFov: camera.fov,
+      aspect: camera.aspect, time: new Date(qa.clock).toISOString(),
+    }
+  })
   await page.locator('#world').screenshot({ path: dir + '/' + name + '.jpg', quality: 94 })
 }
 async function pose(x, z, yaw, pitch = -0.06) {
@@ -2881,6 +2891,8 @@ async function sample(key, frames = 150) {
     p95: percent(delta, 0.95),
     p99: percent(delta, 0.99),
     over33: delta.filter((v) => v > 33.5).length,
+    over50: delta.filter(v => v > 50).length,
+    over100: delta.filter(v => v > 100).length,
     gpuSamples: gpu.length,
     gpu95: gpu.length ? Math.round(percent(gpu, 0.95) * 10) / 10 : null,
     cpu95:
@@ -3541,6 +3553,15 @@ try {
     await profile()
     await go('browne-plaza')
     await trials(report)
+  } else if (process.env.SOAK === '1') {
+    const startTime = performance.now()
+    report.rounds = []
+    do {
+      const round = {}
+      await bench(round)
+      report.rounds.push(round)
+      await writeFile(dir + '/rounds.json', JSON.stringify(report.rounds))
+    } while (performance.now() - startTime < 300000)
   } else if (process.env.VISUAL_ONLY !== '1') await bench(report)
   console.log(JSON.stringify(report))
   await writeFile(dir + '/metrics.json', JSON.stringify(report, null, 2))
@@ -3568,6 +3589,8 @@ try {
     else if (process.env.SCENES === 'browne') await browneGallery()
     else await capture()
   }
+  if (Object.keys(cameras).length)
+    await writeFile(dir + '/cameras.json', JSON.stringify(cameras, null, 2))
   if (errors.length) throw Error(errors.join('\n'))
 } finally {
   await browser.close()

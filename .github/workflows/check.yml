@@ -5,7 +5,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -15,10 +19,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+        if: matrix.shard == 1
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --fully-parallel --workers=1 --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: campus-screenshots
+          name: campus-screenshots-${{ matrix.shard }}
           path: test-results/
