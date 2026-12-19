@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
-import { clockCenter, notice, northPorch, soffit, stairZ } from '../src/northPorch'
+import { clockCenter, lloydDoor, notice, northPorch, soffit, stairZ } from '../src/northPorch'
 import { porchClock, sharedEntry } from '../src/sharedEntry'
 import { grid } from './terrainFixture'
 import { stepIndex } from '../src/stairs'
@@ -45,8 +45,12 @@ test('both entrance signs clear the ceiling, the Page bench fits, and the two sl
   sharedEntry(b, ground, (x, z, v, w, name, yaw, bg, ink, h) =>
     signs.push({ name, x, bottom: ground(x, z) + v - h / 2, top: ground(x, z) + v + h / 2 }),
   )
-  expect(signs.map((s) => s.name)).toEqual(['PAGE HOUSE', 'OFFICE', 'LLOYD HOUSE'])
-  for (const sign of signs) {
+  expect(signs.map((s) => s.name)).toEqual(['PAGE HOUSE', 'LLOYD HOUSE', 'OFFICE', 'TOM MANNION'])
+  const office = signs.find((s) => s.name === 'OFFICE')
+  // Tom Mannion's office is right of the Lloyd doors, short of the terrace wall.
+  expect(office.x).toBeGreaterThan(lloydDoor[0] + 2.6)
+  expect(office.x + 1.3).toBeLessThan(226.4)
+  for (const sign of signs.slice(0, 3)) {
     expect(sign.top).toBeLessThan(soffit)
     expect(sign.bottom - steps.height(sign.x, stairZ, ground(sign.x, stairZ))).toBeGreaterThan(2.1)
   }

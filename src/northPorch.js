@@ -17,6 +17,9 @@ const stone = '#d8ccba',
 
 export const pageDoor = [195.5, 83.012],
   lloydDoor = [220.258, 84.158]
+// Tom Mannion's office, right of the Lloyd doors beside the terrace corner.
+// The position replaces two glazed bays of the return and is an estimate.
+export const officeDoor = [225.056, 84.158]
 
 // Keep the correct house card along the shared passage, but limit entry
 // to the two door aprons. The other sides retain normal façade entry.

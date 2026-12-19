@@ -1,4 +1,4 @@
-import { porchHouse } from './northPorch'
+import { porchHouse, officeDoor } from './northPorch'
 import { cannonSite } from './fleming'
 import { cafeView, courtyardView } from './cafeView'
 import { cahillWindows } from './cahillLobby'
@@ -18,6 +18,8 @@ import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
+
+const officeCard = `<p>Tom Mannion, Caltech’s senior director of student activities and programs, has his office beside the Lloyd House entrance on Olive Walk.</p><p>The door position is an estimate and the room is not modeled.</p>`
 
 const events = [
   [177, 94, 0, 'Fleming cannon'],
@@ -277,6 +279,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     if (d < 10 && moving && gymThreshold(p) !== undefined) return enter()
     if (d < 17.5) return show('Enter Braun Gym', enter, gymEntry)
     if (distance(...cannonSite) < 2.83) return show('Fleming cannon', () => games.open(0))
+    if (p.z > officeDoor[1] && distance(...officeDoor) < 2.1) {
+      show('Tom Mannion’s office', () => modal('Tom Mannion’s office', officeCard))
+      return porchHouse(p)
+    }
     const e = events.find(([x, z]) => distance(x, z) < 18)
     if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
       return show(e[3], () => games.open(e[2]))

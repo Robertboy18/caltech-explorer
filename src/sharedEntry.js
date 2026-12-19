@@ -4,6 +4,7 @@ import {
   front,
   pageDoor,
   lloydDoor,
+  officeDoor,
   notice,
   soffit,
   stairZ,
@@ -256,6 +257,8 @@ function terrace(b, ground) {
   // Narrow return with dark-framed terrace glazing, seen beneath the vine.
   for (let i = 0; i < 6; i++) {
     const x = 222.897 + i * 1.439
+    // The office doors take the two bays next to the terrace wall.
+    if (Math.abs(x - officeDoor[0]) < 1.4) continue
     b.box(x, 0.104, 84.052, 1.438, 2.97, 0.218, iron)
     b.box(x, 0.177, 84.176, 1.36, 2.606, 0.06, '#47585d')
     b.box(x, 0.862, 84.218, 1.384, 0.041, 0.071, iron)
@@ -290,8 +293,14 @@ export function sharedEntry(b, ground, sign) {
     )
   }
   pair(...pageDoor, y + 0.9, 'PAGE HOUSE')
-  pair(216.921, 84.158, ground(216.921, 84.5), 'OFFICE')
   pair(...lloydDoor, ground(lloydDoor[0], 84.5), 'LLOYD HOUSE')
+  const [officeX, officeZ] = officeDoor,
+    floor = ground(officeX, 84.5)
+  pair(officeX, officeZ, floor, 'OFFICE')
+  // Name plate at eye level on the glazed bay left of the leaves.
+  const plateX = officeX - 1.86,
+    plateZ = officeZ + 0.11
+  sign(plateX, plateZ, floor - ground(plateX, plateZ) + 1.55, 0.84, 'TOM MANNION', 0, stone, iron, 0.15)
   fascia(b)
   screen(b, 191.577, -0.697, 85.917, 5.027, 2.913, 11)
   notices(b, ground)

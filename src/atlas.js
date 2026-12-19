@@ -18,7 +18,7 @@ const aliases = {
   11: 'cannon flemchella',
   14: 'ricketts hovse norse',
   15: 'page y2k',
-  16: 'lloyd lloyderhouse',
+  16: 'lloyd lloyderhouse tom mannion office student activities and programs',
   17: 'ruddock grant d venerable',
   18: 'ravery',
   43: 'unaffiliated residence dorm betchel bechtel residence',
