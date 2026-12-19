@@ -225,6 +225,28 @@ async function exportScene() {
   })
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
+async function counterViews() {
+  await go('inside-051')
+  await pose(3.49, -5.03, Math.PI, -0.21)
+  await shot('register')
+  await pose(3.48, -4.47, Math.PI, -0.25)
+  await page.keyboard.press('e')
+  await page.locator('#withPastry').click()
+  // Pin the service clock only in the local visual fixture.
+  await page.evaluate(() => {
+    const cafe = qa.rooms.current.cafe
+    const service = cafe.service.bind(cafe)
+    const start = performance.now() - service(performance.now()).elapsed
+    cafe.service = () => service(start + qa.offset)
+    qa.offset = 0
+  })
+  for (const [offset, name] of [[900,'walk'],[2400,'brew'],[4040,'carry'],[5300,'ready'],[7600,'return']]) {
+    await page.evaluate(t => qa.offset = t, offset)
+    await pose(0.32, 0.48, 1.57, -0.21)
+    await shot(name)
+  }
+}
+
 async function capture() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud {display:none !important}' })
@@ -266,13 +288,13 @@ async function capture() {
   await page.evaluate((t) => qa.fixed(t), day)
   await pose(0.04, 0.08, 1.58, -0.19)
   await shot('espresso')
-  await pose(0.76, 3.124, 1.664, -0.337)
+  await pose(2.65, -4.7, Math.PI, -0.337)
   await shot('pastries')
   await pose(-2.54, 3.775, 1.202, -0.071)
   await shot('front-counter')
-  await pose(1.38, -2.743, 2.73, -0.129)
+  await pose(0.18, 1.19, Math.PI / 2, -0.23)
   await shot('pickup')
-  await pose(1.5, -3.38, 2.85, -0.04)
+  await pose(3.49, -5.03, Math.PI, -0.21)
   await shot('reverse')
   await pose(0, 1.45, Math.PI, 0)
   await shot('exit')
@@ -291,7 +313,7 @@ async function capture() {
       ['lobby', 5.343, -17.443, 0.004, -0.055],
       ['patio-exit', -0.02, -20.48, -1.553, -0.095],
       ['stairs', 6.62, -17.748, 1.386, 0.036],
-      ['pastry', 0.674, 3.087, 1.528, -0.285],
+      ['pastry', 2.65, -4.77, Math.PI, -0.285],
     ]) {
       await pose(x, z, yaw, pitch)
       await shot(name)
@@ -3009,18 +3031,19 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const hash = process.env.ROOM_TRIALS === 'browne' ? '#hall-pool' : '#red-door'
+    const hash = process.env.FLY_THROUGH === '1' ? '#hall-pool' : process.env.ROOM_TRIALS === 'browne' ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
     timeout: 90000,
   })
-  if (quality === 'low' && !(await page.evaluate(() => qa.low))) {
+  const lightweight = quality === 'low' || quality === 'performance'
+  if (lightweight && !(await page.evaluate(() => qa.low))) {
     await page.click('#settings')
     await page.click('#quality')
     await page.keyboard.press('Escape')
   }
-  if ((await page.evaluate(() => qa.low)) !== (quality === 'low'))
+  if ((await page.evaluate(() => qa.low)) !== lightweight)
     throw Error('Wrong graphics setting')
   const selected = await page.locator('#world').getAttribute('data-quality')
   if (selected && quality !== 'auto' && selected !== quality)
@@ -3039,6 +3062,24 @@ async function start(reload = false) {
     }
   }, day)
 }
+// Cross both room streaming boundaries, then turn to reveal unseen tiles.
+async function flyThrough() {
+  await outdoor(126, 264, 0, -0.49, 62)
+  await settle(30)
+  await page.keyboard.down('Shift')
+  const path = await hold('w', 710)
+  await page.keyboard.up('Shift')
+  const turn = await hold('ArrowRight', 210)
+  await writeFile(dir + '/flight.json', JSON.stringify({ path, turn }))
+  await outdoor(126, 133, 0, -0.48, 62)
+  await settle()
+  await shot('flight')
+  await profile(false)
+  await outdoor(138, 37, -1.57, -0.06, 4)
+  await settle()
+  await shot('windows')
+}
+
 async function bench(report) {
   report.warm = await start(true)
   const gl = await page.evaluate(() => {
@@ -3397,8 +3438,8 @@ async function audit() {
   await writeFile(dir + '/paths.json', JSON.stringify(paths, null, 2))
 }
 
-async function profile() {
-  await go('bike')
+async function profile(bike = true) {
+  if (bike) await go('bike')
   const result = await page.evaluate(async () => {
     const { renderer, scene } = qa,
       rows = {}
@@ -3455,6 +3496,7 @@ try {
     cold: await start(),
     errors,
   }
+  if (process.env.FLY_THROUGH === '1') await flyThrough()
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
@@ -3496,7 +3538,8 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'lilies') await lilyGallery()
+    if (process.env.SCENES === 'counter') await counterViews()
+    else if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
     else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()
     else if (process.env.SCENES === 'auditorium') await auditoriumGallery()
