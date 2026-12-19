@@ -176,7 +176,7 @@ const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x
 const driveSound = cartMotor()
 function syncCartSound() {
   const forward = fleet.active && keys.KeyW && !keys.KeyS
-  driveSound(forward ? (keys.ShiftLeft ? 2 : 1) : 0)
+  driveSound.drive(forward ? (keys.ShiftLeft ? 2 : 1) : 0)
 }
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
@@ -210,7 +210,7 @@ function setMode(m) {
   p.pedalSpeed = 0
   p.seat = null
   fleet.leave(p)
-  driveSound()
+  driveSound.stop()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
   mode = m
@@ -516,6 +516,7 @@ const rooms = places(p, replay, () => {
   return ['Drive cart',()=>{
     setMode(2)
     fleet.enter(cart,p)
+    driveSound.enter()
     syncCartSound()
     document.querySelector('[data-mode="2"]').classList.remove('selected')
   }]
@@ -567,7 +568,7 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
-  driveSound()
+  driveSound.stop()
   cancelLook()
   cancelStick()
 }

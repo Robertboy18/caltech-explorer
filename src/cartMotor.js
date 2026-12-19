@@ -1,51 +1,78 @@
-// A low, pulsing motor with a quieter gear whine. Run the pitch and volume
-// envelopes on the audio clock so they stay smooth during slow frames.
+import ignitionUrl from './audio/cart-ignition.wav'
+import engineUrl from './audio/cart-engine.wav'
+
 export function cartMotor() {
-  let ctx, wave, motor, whine, volume, throttle = 0
-  return function drive(next = 0) {
-    if (next === throttle) return
-    if (!next) {
-      const now = ctx.currentTime
-      volume.gain.setTargetAtTime(0, now, 0.035)
-      motor.frequency.setTargetAtTime(29, now, 0.09)
-      whine.frequency.setTargetAtTime(235, now, 0.09)
-      motor.stop(now + 0.22)
-      whine.stop(now + 0.22)
-      throttle = 0
-      return
-    }
-    if (!throttle) {
-      try {
-        if (!ctx || ctx.state === 'closed') {
-          ctx = new AudioContext()
-          const harmonics = new Float32Array([0, .32, .9, .17, .46, .09, .25, .06, .14])
-          wave = ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics)
-        }
-        if (ctx.state !== 'running') ctx.resume().catch(() => {})
-      } catch {
-        // Driving also works when the browser has disabled audio.
-        return
+  let ctx, starter, engine, throttle = 0, entry = 0
+  const samples = new Map()
+
+  // Unlock audio in the input handler, then decode each recording only once.
+  async function load(url) {
+    try {
+      ctx ??= new AudioContext()
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      if (!samples.has(url)) {
+        samples.set(url, fetch(url)
+          .then(response => response.arrayBuffer())
+          .then(bytes => ctx.decodeAudioData(bytes)))
       }
-      volume = ctx.createGain()
-      volume.gain.value = 0
-      volume.connect(ctx.destination)
-      motor = ctx.createOscillator()
-      motor.setPeriodicWave(wave)
-      motor.frequency.value = 29
-      motor.connect(volume)
-      whine = ctx.createOscillator()
-      whine.frequency.value = 235
-      const gears = ctx.createGain()
-      gears.gain.value = 0.075
-      whine.connect(gears).connect(volume)
-      motor.start()
-      whine.start()
+      return await samples.get(url)
+    } catch {
+      // Audio may be disabled or a download may have failed. Allow a retry.
+      samples.delete(url)
     }
-    throttle = next
-    const now = ctx.currentTime
-    const hz = next === 2 ? 87 : 61
-    motor.frequency.setTargetAtTime(hz, now, 0.32)
-    whine.frequency.setTargetAtTime(hz * 8.06, now, 0.32)
-    volume.gain.setTargetAtTime(next === 2 ? 0.13 : 0.105, now, 0.045)
   }
+
+  function play(buffer, loop, rate, level) {
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.loop = loop
+    source.playbackRate.value = rate
+    const volume = ctx.createGain()
+    volume.gain.value = level
+    source.connect(volume).connect(ctx.destination)
+    source.start()
+    return { source, gain: volume.gain }
+  }
+
+  function fade(voice) {
+    if (!voice) return
+    const now = ctx.currentTime
+    voice.gain.setTargetAtTime(0, now, 0.045)
+    voice.source.stop(now + 0.28)
+  }
+
+  async function enter() {
+    const id = ++entry
+    const buffer = await load(ignitionUrl)
+    // A driver can already be holding W when they get in.
+    if (!buffer || id !== entry) return
+    starter = play(buffer, false, 1.08, throttle ? 0.11 : 0.16)
+  }
+
+  async function drive(next) {
+    if (next === throttle) return
+    if (!next) return stop()
+    throttle = next
+    if (!engine) {
+      const buffer = await load(engineUrl)
+      if (!buffer || !throttle || engine) return
+      starter?.gain.setTargetAtTime(0.11, ctx.currentTime, 0.08)
+      engine = play(buffer, true, 0.52, 0)
+    }
+    // The engine was recorded under load at 2500 rpm.
+    const fast = throttle === 2
+    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : 1.02, ctx.currentTime, 0.48)
+    engine.gain.setTargetAtTime(fast ? 0.18 : 0.15, ctx.currentTime, 0.065)
+  }
+
+  function stop() {
+    entry++
+    throttle = 0
+    fade(starter)
+    starter = null
+    engine?.source.playbackRate.setTargetAtTime(0.52, ctx.currentTime, 0.12)
+    fade(engine)
+    engine = null
+  }
+  return { enter, drive, stop }
 }
