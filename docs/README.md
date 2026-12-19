@@ -1,8 +1,27 @@
-# Campus playtest
+# Caltech Explorer in pictures
 
-**[See the current outdoor scenes and comparisons](views/)**
+These screenshots show the simulator running in Chrome with **Settings → Graphics → Maximum**. Choose a location to open it in the [simulator](https://robertboy18.github.io/caltech-explorer/), or browse the [campus gallery and comparisons](views/).
 
-## Earlier playtests and controls
+| [Fly over campus](https://robertboy18.github.io/caltech-explorer/) | [Cycle across the reflecting pool](https://robertboy18.github.io/caltech-explorer/#bike) |
+| --- | --- |
+| ![Aerial view of campus with the flight controls](views/campus.png) | ![Bike mode on the bridge](views/bike-ui.png) |
+| [Drive at Chen](https://robertboy18.github.io/caltech-explorer/#at=-151,-264.4,0,0,1.77,0) · Press **E** to get in | [Visit the Browne patio](https://robertboy18.github.io/caltech-explorer/#at=133.7,11.2,0.60,-0.73,5.8,1) |
+| ![Driving an orange cart outside Chen](views/cart.png) | ![Orange umbrellas and tables beside the dining hall stairs](views/browne.png) |
+| [Explore the campus map](https://robertboy18.github.io/caltech-explorer/#hall) · Press **M** | [Red Door Café in photo view](https://robertboy18.github.io/caltech-explorer/?photo=1#red-door) |
+| ![Map and searchable tour stops](views/map.png) | ![The Red Door entrance and café terrace](views/red-door.png) |
+
+## On a phone
+
+Drag the joystick to move and swipe across the scene to look around. Tap the minimap to find a destination.
+
+| Fly | Bike | Map |
+| --- | --- | --- |
+| ![Flying over Caltech Hall](views/phone-home.png) | ![Cycling across the bridge](views/phone-bike.png) | ![Campus map and directory](views/phone-map.png) |
+
+![Landscape bike controls on a phone](views/phone-landscape.png)
+
+<details>
+<summary>Earlier playtests and controls</summary>
 
 These are Chromium captures of the running WebGL simulator. Click a screenshot for the full frame. [Visit any building in the 2026 index](directory.md).
 
@@ -77,3 +96,5 @@ Drag the joystick to pedal and steer. Drag across the scene to look around the r
 | Portrait | Landscape |
 | --- | --- |
 | ![Bike on a portrait screen](bike-phone.png) | ![Bike on a landscape screen](bike-landscape.png) |
+
+</details>

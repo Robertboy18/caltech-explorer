@@ -106,7 +106,10 @@ test('the Browne crossing clears the bins, both chair rows and the Hameetman lan
   const building = structuredClone(data.buildings.find((b) => b.code === '051'))
   placeBuilding(building, height)
   hameetman(mesh, building)
+  steps.shrubs = []
   diningCourt(mesh, height)
+  // Leave the paved approach to the western umbrella table clear.
+  expect(steps.shrubs.some(([x, , z]) => x > 137 && x < 138 && z > 4 && z < 8)).toBe(false)
   const ground = walkingSurface(survey, height, steps)
   ground.contacts = contacts
   const at = buildingIndex([building]),

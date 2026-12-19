@@ -113,7 +113,6 @@ export function diningCourt(b, ground) {
     if (i % 2 === 0) b.quad([x, y + 0.804, z], p, q, rim[(i + 2) % rim.length], '#dac3a5')
   }
   planter(b, ground)
-  hedge(b, ground, 137.38, 3.69, 0, 4.781, 0.857)
 }
 
 function planter(b, ground) {

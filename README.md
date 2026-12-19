@@ -1,16 +1,18 @@
 # Caltech Explorer
 
-A browser-based 3D model of Caltech in Pasadena, built with three.js WebGLRenderer and Vite. Fly north over the reflecting pool, visit 58 tour stops, replay three earthquakes or try five campus challenges. All assets and simulation data load locally.
+Explore Caltech in your browser as a beaver. Fly over Pasadena, bike across the reflecting pool or take an orange cart for a spin. The campus has 58 tour stops, three earthquake replays and five playable challenges.
 
-[Play on GitHub Pages](https://robertboy18.github.io/caltech-explorer/) · [2026 building directory](docs/directory.md) · [View the playtest screenshots](docs/)
+[Play Caltech Explorer](https://robertboy18.github.io/caltech-explorer/) · [2026 building directory](docs/directory.md) · [Screenshots and controls](docs/) · [Before and after](docs/views/#campus-material-comparisons)
 
-[Open photo view at Caltech Hall](https://robertboy18.github.io/caltech-explorer/?photo=1#hall) · [Compare the before and after views](docs/views/)
+[![Flying toward the mountains with the compass, campus map and travel controls visible](docs/views/campus.png)](https://robertboy18.github.io/caltech-explorer/)
 
-[![Caltech Hall and the reflecting pool in the browser](docs/views/hall.png)](https://robertboy18.github.io/caltech-explorer/?photo=1#hall)
+| [Caltech Hall in photo view](https://robertboy18.github.io/caltech-explorer/?photo=1#hall) | [Ride the reflecting pool bridge](https://robertboy18.github.io/caltech-explorer/#bike) |
+| --- | --- |
+| [![Caltech Hall reflected in the pool](docs/views/hall.png)](https://robertboy18.github.io/caltech-explorer/?photo=1#hall) | [![The beaver riding a bike across the bridge](docs/views/bike-ui.png)](https://robertboy18.github.io/caltech-explorer/#bike) |
 
 ## How we built this
 
-We’re [Robert](https://github.com/Robertboy18) and [Ari](https://github.com/Arimitsu06). We built this together in about three days of work using a mix of Astra 6.3 and Skydive.
+Hi, we’re [Robert](https://github.com/Robertboy18), [Ari](https://github.com/Arimitsu06), and [Om](https://github.com/anti-integral). We built this together in about three days of work using a mix of Astra 6.3 and Skydive.
 
 A lot of it was us biking around virtual Caltech, talking to the AI and occasionally shouting “BRO WHERE IS THE ELEVATION” lol. We kept asking it to pull up aerial imagery, zoom in and check again.
 
@@ -33,6 +35,8 @@ At Red Door, order at the register beside the pastries and collect your espresso
 The simulator remembers visited stops for 180 days from your last new stop and an uncollected order for up to a day. It uses two cookies scoped to this site’s app directory. Progress stays in the current tab if cookies are blocked. Choose **Settings → Reset walk and café order** to clear both. A new preview address has its own progress.
 
 ## Run
+
+The simulator uses three.js WebGLRenderer and Vite. All assets and simulation data load locally.
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. GitHub Pages must use GitHub Actions as its source. Check the visibility of the resulting site before deploying.
 
@@ -60,6 +64,8 @@ For updates, visit the same address online and close all Explorer tabs and windo
 | H / Esc | Controls / menu or end game |
 
 [Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
+
+[Start beside an orange cart at Chen](https://robertboy18.github.io/caltech-explorer/#at=-151,-264.4,0,0,1.77,0). Press **E** to get in or park. Use **W** and **S** to drive forward and reverse, **A** and **D** to steer, and **Shift** to go faster. The engine idles quietly when you release the keys.
 
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Open **Settings → Graphics** to see the active level or lock a preset across visits. **Auto** starts at High. It samples movement and turns, stepping down under sustained load and trying more detail after a longer smooth stretch. **Maximum** keeps fine architectural and planting detail farther away. **Low** lowers render resolution and disables real-time shadows and water reflections. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 
@@ -117,7 +123,7 @@ Try [Annenberg · CMS](https://robertboy18.github.io/caltech-explorer/#cms), [Ch
 
 ### How the scene is rendered
 
-The high quality setting uses depth-based contact shading, cutout foliage shadows, planar water reflections, and procedural materials for surfaces including plaster, concrete, timber and turf. Glass uses an estimated skyline and a parallax effect. Interior details behind most windows are illustrative. The glass pavilions also have modeled interiors. Choose **Settings → Quality** to switch to Low, which skips contact shading, planar reflections and sun shadows, draws less distant detail and reduces resolution.
+The high quality setting uses depth-based contact shading, cutout foliage shadows, planar water reflections, and procedural materials for surfaces including plaster, concrete, timber and turf. Glass uses an estimated skyline and a parallax effect. Interior details behind most windows are illustrative. The glass pavilions also have modeled interiors. Choose **Settings → Graphics → Low** for a lighter preset, which skips contact shading, planar reflections and sun shadows, draws less distant detail and reduces resolution.
 
 The campus models and textures are original. [Caltech Hall](https://www.caltech.edu/map/landmark_ajax/288/campus/details) and [Beckman Auditorium](https://www.caltech.edu/map/landmark_ajax/301/campus/details) use Caltech’s exterior photographs as references. [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) informed the visual review of rooflines, tree cover and courtyards. Roof equipment, glass reflections, planting species, terrain transitions and the two basin levels at Turtle Pond are estimates. Beyond the mapped streets, the city texture is illustrative. No aerial photos or map tiles are bundled with the simulator.
 
