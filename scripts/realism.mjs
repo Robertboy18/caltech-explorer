@@ -232,18 +232,30 @@ async function counterViews() {
   await pose(3.48, -4.47, Math.PI, -0.25)
   await page.keyboard.press('e')
   await page.locator('#withPastry').click()
-  // Pin the service clock only in the local visual fixture.
+  // Advance the barista, ticket and interaction prompt on the same clock.
+  // Only this visual fixture overrides the café methods.
   await page.evaluate(() => {
     const cafe = qa.rooms.current.cafe
-    const service = cafe.service.bind(cafe)
-    const start = performance.now() - service(performance.now()).elapsed
-    cafe.service = () => service(start + qa.offset)
+    const now = performance.now()
+    const start = now - cafe.service(now).elapsed
     qa.offset = 0
+    const { service, label, action } = cafe
+    cafe.service = () => service(start + qa.offset)
+    cafe.label = () => label(start + qa.offset)
+    cafe.action = point => action(point, start + qa.offset)
   })
-  for (const [offset, name] of [[900,'walk'],[2400,'brew'],[4040,'carry'],[5300,'ready'],[7600,'return']]) {
-    await page.evaluate(t => qa.offset = t, offset)
-    await pose(0.32, 0.48, 1.57, -0.21)
+  for (const [offset, name] of [
+    [900, 'walk'], [2400, 'brew'], [4040, 'carry'], [5300, 'ready'], [7600, 'return'],
+  ]) {
+    await page.evaluate(t => { qa.offset = t }, offset)
+    if (offset < 3000) await pose(1.33, -2.4, 2.36, -0.16)
+    else await pose(0.32, 1.17, Math.PI / 2, -0.23)
     await shot(name)
+    if (name === 'ready') {
+      const prompt = page.locator('#interact')
+      if (!(await prompt.innerText()).includes('Pick up espresso')) throw Error('Missing pickup prompt')
+      await prompt.click()
+    }
   }
 }
 
