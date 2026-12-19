@@ -5,6 +5,7 @@ export function soundtrack(button) {
     timer,
     beat = 0,
     when
+  const voices = new Set()
   const chords = [
     [50, 57, 61, 66],
     [47, 54, 57, 62],
@@ -28,6 +29,8 @@ export function soundtrack(button) {
     g.gain.setValueAtTime(0.00001, time)
     g.gain.exponentialRampToValueAtTime(gain, time + 0.035)
     g.gain.exponentialRampToValueAtTime(0.00001, time + len)
+    voices.add(osc)
+    osc.onended = () => voices.delete(osc)
     osc.start(time)
     osc.stop(time + len + 0.03)
   }
@@ -67,7 +70,10 @@ export function soundtrack(button) {
     } else if (!playing && timer) {
       clearInterval(timer)
       timer = null
-      bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06)
+      // Silence queued voices before the next sequence starts at +60 ms.
+      bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.008)
+      for (const voice of voices) voice.stop(ctx.currentTime + 0.05)
+      voices.clear()
     }
     button.classList.toggle('on', playing)
     button.setAttribute('aria-pressed', String(playing))

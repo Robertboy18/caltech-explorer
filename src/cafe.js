@@ -8,13 +8,51 @@ export const atPatio = ({ x, z }) => x > 133.49 && Math.hypot(x - 133.74, z - 51
 export const brewTime = 5200
 export const returnTime = 3100
 
+const cookie = 'caltech_order_v1='
+const lifetime = 86400
+let pending, observed, activeReset
+function storedOrder() {
+  return document.cookie.split(/;\s*/).find(c => c.startsWith(cookie))?.slice(cookie.length)
+}
+function saveOrder(value) {
+  pending = value
+  try {
+    document.cookie = cookie + (value || '') + '; Path=' + new URL('.', location.href).pathname +
+      '; SameSite=Lax; Max-Age=' + (value ? lifetime : 0)
+    observed = storedOrder()
+  } catch { /* Retain the ticket in memory when cookies are blocked. */ }
+}
+export function resetCafeOrder() {
+  activeReset?.()
+  saveOrder()
+}
+
+function readOrder() {
+  if (typeof document === 'undefined') return
+  try {
+    const current = storedOrder()
+    if (current !== observed) pending = current
+    observed = current
+  } catch { /* Cookies blocked. */ }
+  if (!pending || !/^[1-9]\d{0,8}\.[01]\.\d{13}$/.test(pending)) return
+  const [ticket, pastry, placed] = pending.split('.').map(Number)
+  const elapsed = Date.now() - placed
+  if (elapsed >= 0 && elapsed < lifetime * 1000)
+    return { ticket, pastry: Boolean(pastry), readyAt: performance.now() + brewTime - elapsed }
+}
+
 export function cafe(seats) {
   const chairs = seating(seats)
-  let order = false,
-    pastry = false,
-    readyAt = 0,
+  const saved = readOrder()
+  let order = !!saved,
+    pastry = saved?.pastry ?? false,
+    readyAt = saved?.readyAt ?? 0,
     noticeUntil = 0,
+    ticket = saved?.ticket ?? 0
+  activeReset = () => {
     ticket = 0
+    order = false
+  }
   return {
     get seat() {
       return chairs.seat
@@ -49,13 +87,17 @@ export function cafe(seats) {
             order = true
             pastry = withPastry
             readyAt = placed + brewTime
+            saveOrder([ticket, Number(pastry), Date.now()].join('.'))
           },
           'register',
         ]
       if (order && now >= readyAt && x > -0.08 && x < 1.6 && z > 0.31 && z < 2.07)
         return [
           (pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + ticket,
-          () => { order = false },
+          () => {
+            order = false
+            saveOrder()
+          },
         ]
       return chairs.action({ x, z })
     },

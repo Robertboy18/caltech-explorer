@@ -20,6 +20,8 @@ import {
   cannonTick,
 } from './fleming'
 import { benchInReach } from './benchReach'
+import { resetTourProgress } from './tourProgress'
+import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
 import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
@@ -299,7 +301,7 @@ function settings() {
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       (import.meta.env.PROD ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
-      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="credits">Data & credits</button>',
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="clearVisits">Reset walk and café order</button><button id="credits">Data & credits</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -333,6 +335,12 @@ function settings() {
     photoMode(true)
   }
   $('#keys').onclick = help
+  $('#clearVisits').onclick = event => {
+    resetTourProgress()
+    resetCafeOrder()
+    event.currentTarget.textContent = 'Walk and order cleared'
+    event.currentTarget.disabled = true
+  }
   $('#report').onclick = reportFix
   $('#credits').onclick = credits
 }
@@ -341,6 +349,7 @@ function settings() {
 // times out. Encoding a painted frame may take longer on a slow device.
 let snapshot
 function capture() {
+  if (rooms.inside) rooms.invalidate()
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       snapshot = undefined
@@ -367,11 +376,12 @@ async function reportFix() {
     const gap = Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.z, 0, p.z - d))
     return !best || gap < best.gap ? { gap, name: o.name } : best
   }, null)
+  const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.href, { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    link: viewLink(location.href, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
     x: p.x,
     z: p.z,
-    place: near?.name,
+    place: indoors?.name ?? near?.name,
     clock: clock(ms),
   }
   dialog.close()
@@ -668,6 +678,12 @@ const cancelStick = dragControl(stick, event => {
   stick.classList.remove('sprinting')
 })
 window.addEventListener('orientationchange', reset)
+function cancelDrags() {
+  cancelStick()
+  cancelLook()
+}
+window.addEventListener('resize', cancelDrags)
+window.visualViewport?.addEventListener('resize', cancelDrags)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) reset()
 })
@@ -967,7 +983,15 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-function visitLink() {
+function visitLink(event) {
+  if (event?.type === 'hashchange' && !location.hash) {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    home()
+    return
+  }
   lastUpdate = -Infinity
   if (location.hash.startsWith('#inside-')) {
     const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
@@ -988,6 +1012,7 @@ function visitLink() {
     games.stop()
     replay.stop()
     dialog.close()
+    if (at.room) return rooms.restorePose(at)
     const { mode: travel, ...view } = at
     // Place the visitor first so the mode change can move them out of a wall.
     Object.assign(p, view)

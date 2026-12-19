@@ -31,3 +31,14 @@ export function seating(seats) {
     },
   }
 }
+
+// Resolve through the active room's real seating layout. Never invoke another
+// interaction (such as placing an order) when a former chair has moved.
+export function restoreSeat(seating, here, expected) {
+  if (!seating || !expected) return
+  const option = seating.action(here, performance.now())
+  if (!option || !option[0].startsWith('Sit ')) return
+  option[1]()
+  const seat = seating.seat
+  if (seat && Math.hypot(seat.x - expected.x, seat.z - expected.z) > 1e-5) seating.stand()
+}

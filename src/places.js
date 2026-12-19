@@ -14,6 +14,7 @@ import { searchAliases } from './directory'
 import { $, modal, dialog } from './ui'
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
+import { restoreSeat } from './seating'
 import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -49,6 +50,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     ['052', roomCache(dining.bounds, () => interior(dining))],
   ])
   if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior({...ramo,stars})))
+  // Several footprints can share a campus code. Keep their reports distinct.
+  const roomKeys = new Map()
+  for (const item of list) {
+    const key = item === ramo ? 'ramo' : item.code
+    roomKeys.set(key && /^[a-zA-Z0-9-]+$/.test(key) && !roomKeys.has(key) ? key : 'building-' + item.id, item)
+  }
+  let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
   function open(item, door) {
@@ -57,6 +65,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     const east = item === ramo && door === ramoDoors[1]
     leave()
     if (item.code === '003') return enter()
+    activeItem = item
+    entry = east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : 'main'
     replay.stop()
     origin = item === cahill ? cahillLanding(atCahillDoor(p) ? cahillEntry.door-p.x : 0)
       : item === ramo && !atRamoDoor(p) ? ramoLanding(east)
@@ -179,6 +189,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
     windowUpdate = Infinity
     origin = gymReturn(p)
+    activeItem = gymEntry
+    entry = 'main'
     court = gymSlot.enter()
     inside = true
     const { x, z, yaw, pitch } = court.spawn
@@ -312,6 +324,27 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   return {
     browse,
+    reportPose() {
+      if (!inside || !activeItem) return
+      const [key] = [...roomKeys].find(([, item]) => item === activeItem)
+      return { room: key, name: activeItem.name, entry, x: here.x, z: here.z,
+        yaw: p.yaw, pitch: p.pitch, seat: (room || court).seating?.seat }
+    },
+    restorePose(view) {
+      const item = roomKeys.get(view.room)
+      if (!item) return
+      visit(item)
+      open(item, view.entry === 'east' ? ramoDoors[1] : view.entry)
+      const current = room || court
+      // If a later model changed walls or exits, keep the safe entrance.
+      if (current.blocked(view.x, view.z) || current.exitGap?.(view) < 0.56 ||
+          current.exitTo?.(view) || current.leaveAt?.(view) ||
+          (!current.exitTo && view.z > current.exit && Math.abs(view.x) < 1.2) ||
+          (current.cafe && view.x < -2.78 && Math.abs(view.z + 20.406) < .84)) return
+      here = { x: view.x, z: view.z }
+      restoreSeat(current.seating, here, view.seat)
+      Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
+    },
     prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer)
       // Do not construct a furnished room as the camera passes over its roof.
@@ -358,6 +391,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       if (dx || dz) current.seating?.stand()
       return move(here, dx, dz, current.blocked, true, current.maxStride)
     },
+    invalidate() { previousView = null },
     draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0) {
       const current = room || court
       const eye = current.seating?.seat || here
