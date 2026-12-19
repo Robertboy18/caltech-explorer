@@ -313,3 +313,30 @@ The [2026 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Ma
 The [2010 street photograph](https://commons.wikimedia.org/wiki/File:Holliston_Parking_Caltech_2010.jpg) and [Caltech garage photo](https://caltech-prod.resources.caltech.edu/main/images/HollistonPkg.2e16d0ba.fill-340x226.jpg) guide the garage frontage. [USGS Los Angeles B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) returns relative to the 231.98 m scene datum place the west deck near 8.88 m, the east ramp drop near 2.96 m, the panels around 12.62–13.53 m and the 066B dome near 10.90 m. The open strips and four Housing shop roofs follow the survey. Sparse returns leave some roof edges, plant arches and finishes uncertain. Interiors remain representative.
 
 Run `SCENES=workshops VISUAL_ONLY=1 node scripts/realism.mjs shop-views` for the matched views and `WORKSHOP_RIDES=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs shop-rides` for the movement checks. Check all three lanes at each stair and confirm that entering and leaving returns the player to the same landing.
+
+## December 19, 2026 · Walk and rendering checks
+
+The [official map collection](https://www.caltech.edu/about/visit/campus-maps) and the July 16, 2026 map remain the location references. The [self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf) provides the stop sequence and the short notes on landmark cards. A stop can represent a group, including the South Houses at Fleming. Time-of-day crowd concentrations are illustrative. Walkers use existing clear paths and wait to change routes out of sight.
+
+| Walking Through Caltech | Observed | Simulator estimate |
+| --- | --- | --- |
+| 04:51, 05:14 | Beckman arcade, tree cover, shallow Gene Pool and benches | Crown aspect, hedge variation and water reflectance. The mosaic layout is unchanged. |
+| 14:59, 20:01 | Olive Walk planting edges, cannon and notice area | Brick spacing and mulch colors. The cannon finish is unchanged. |
+| 20:45, 20:54 | Timber soffit, glazing, stair core and courtyard opening | Shading between the two ends of the passage. Keep both bicycle approaches clear. |
+| 21:00, 21:10 | Umbrellas, round tables, slatted chairs and tree wells | Chair angles, contact shade and bark pieces. Table centers retain their previous positions. |
+
+The recording date is unknown. These are nearby sight lines with different lenses. The walk stays outside Red Door. The side register, pastry case and main pickup follow the visitor’s December 18 correction. Interior trim, equipment proportions, guards and finish colors are estimates. The six oval lanes and two extra sprint lanes at Fox Stanton share a finish in the model. Its exact location remains approximate.
+
+### Reproduce a comparison
+
+Use Node 24 with Playwright Chromium. Run the same commands with a different output name for each revision. Set `ROOT` to an archived checkout with dependencies to test an earlier revision with the same harness.
+
+```sh
+export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+VISUAL_ONLY=1 SCENES=institute node scripts/realism.mjs institute-review
+SOAK=1 TIMING_ONLY=1 node scripts/realism.mjs sustained-high
+```
+
+Other camera sets include `olive-front`, `counter`, `cahill`, `catalina` and `browne`. Omit `SCENES` for Hameetman and Red Door. Standard shots save position, quaternion, vertical field of view, aspect, clock and indoor state in `cameras.json` under `.cache/realism/<run>/`. Indoor coordinates are local to the room. Keep comparison imagery outside the public build.
+
+The sustained run repeats warm startup, biking, turning, fast flight, the café, ten reentries and a night turn for at least five minutes. Inspect `rounds.json` for per-route percentiles, counts over 50 and 100 ms, GPU samples and resource counts. Measure with the machine free of other workloads. Desktop viewport emulation cannot establish phone thermals, touch behavior or Safari audio output on a device.

@@ -20,6 +20,16 @@ We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get
 
 You can also report from inside the simulator. Stand where the problem shows, open **Settings → Report a fix · send a photo**, describe what looks off and add photos of the real place. The form captures the current view and a link that returns to it. **Share** sends everything through your device’s share sheet. **Open a GitHub issue** opens a prefilled issue and copies the screenshot so you can paste it and drop in your photos. The simulator has no server, so nothing uploads from the page itself.
 
+Indoor reports include the room, entrance, camera and seat when available. If a saved spot is blocked, the room opens at its entrance instead.
+
+## Explore on foot
+
+Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf). Start anywhere. In Walk mode, open **Walking tour** on a place card for a detail to look for. A checkmark on the map list means you’ve visited that stop. The next suggestion follows the booklet order.
+
+At Red Door, order at the register beside the pastries and collect your espresso at the main counter. You can leave and come back while it brews.
+
+The simulator remembers visited stops for 180 days from your last new stop and an uncollected order for up to a day. It uses two cookies scoped to this site’s app directory. Progress stays in the current tab if cookies are blocked. Choose **Settings → Reset walk and café order** to clear both. A new preview address has its own progress.
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
