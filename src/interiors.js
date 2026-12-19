@@ -12,12 +12,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { bounds, inside } from './geo'
 import { diningRoom } from './diningRooms'
+import { campusRoom, namedRoom } from './campusRooms'
 
 // One representative shared space per footprint. Never infer private room layouts.
 export function roomType({ name = '', code, cat }) {
   if (code === '003') return 'Braun Gym'
   if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
+  if (code === '043') return 'Reading room'
+  if (namedRoom(code)) return namedRoom(code)
   if (/library|libraries/i.test(name)) return 'Reading room'
   if (/auditorium|theater|theatre|concert|music/i.test(name))
     return 'Auditorium'
@@ -114,6 +117,7 @@ export function nearby(list, p) {
 }
 
 export function interior(room) {
+  if (namedRoom(room.code)) return campusRoom(room.code)
   if (room.code === '051') return redDoor()
   if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
@@ -169,7 +173,8 @@ export function interior(room) {
     if (reverse) panel.rotation.y = Math.PI
     scene.add(panel)
   }
-  scene.add(new T.HemisphereLight(0xfff6e8, 0xd8c8b5, 1.92))
+  const ambient = new T.HemisphereLight(0xfff6e8, 0xd8c8b5, 1.92)
+  scene.add(ambient)
   const sun = new T.DirectionalLight(0xffedcc, 1.58)
   sun.position.set(-6, 9, 4)
   scene.add(sun)
@@ -249,12 +254,8 @@ export function interior(room) {
       box(s * W * 0.52, H - 0.21, z, 2.38, 0.045, 0.24, '#fff6cb', 0, 'lit')
     }
   }
-  scene.add(
-    new T.Mesh(
-      mergeGeometries(windows),
-      new T.MeshBasicMaterial({ map: vista }),
-    ),
-  )
+  const glass = new T.MeshBasicMaterial({ map: vista })
+  scene.add(new T.Mesh(mergeGeometries(windows), glass))
   for (const pane of windows) pane.dispose()
   box(0, H + 0.12, 0, W * 2, 0.24, D * 2, concrete)
   for (let z = -D + 0.3; z < D; z += library ? 0.24 : 2)
@@ -592,6 +593,13 @@ export function interior(room) {
   return {
     scene,
     cam,
+    // Keep the fixtures warm at night while the illustrated foothills fade.
+    light(day) {
+      ambient.intensity = 1.24 + 0.68 * day
+      sun.intensity = 0.37 + 1.21 * day
+      glass.color.setRGB(0.022 + 0.978 * day, 0.044 + 0.956 * day, 0.095 + 0.905 * day)
+      mat.color.setRGB(0.6 + 0.4 * day, 0.5 + 0.5 * day, 0.41 + 0.59 * day)
+    },
     start: D - 1.1,
     exit: D - 0.52,
     blocked: (x, z) =>

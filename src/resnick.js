@@ -61,19 +61,16 @@ export function resnick(b, glass, o, ground) {
           )
         }
       }
-      if (i % 3 === 1) {
-        box(x, 10.9, edge(x) - side * 0.63, 0.284, 13.15, 0.46, timber)
-        // Alternating glulam diagonals behind the clear envelope.
-        for (let j = 0; j < 3; j++) {
-          const v = 4.25 + j * 4.37,
-            X2 = x + ((j + i) % 2 ? 1 : -1) * 1.5
-          b.quad(
-            surface(x - 0.18, v, -0.88),
-            surface(x + 0.18, v, -0.88),
-            surface(X2 + 0.18, v + 4.37, -0.88),
-            surface(X2 - 0.18, v + 4.37, -0.88),
-            timber,
-          )
+      if (i % 3 === 1 && i + 2 <= N) {
+        // Solid glulam braces with steel shoes follow the local chord.
+        const z = edge(x)-side*.76, dx = 1.62, dz = edge(x+dx)-edge(x)
+        const run = Math.hypot(dx,dz), yaw = Math.atan2(-dz,dx)
+        box(x,(groundFloor+17.4)/2,z,.29,17.4-groundFloor,.34,timber)
+        for (let j=groundFloor ? 1 : 0; j<4; j++) {
+          const v=j*4.37, roll=-Math.atan2(run,4.37)
+          box(x+dx/2,v+2.185,z+dz/2,.26,Math.hypot(run,4.37),.31,timber,yaw,roll)
+          for (const t of [.046,.954])
+            box(x+dx*t,v+4.37*t,z+dz*t,.284,.4,.328,frame,yaw,roll)
         }
       }
       if (groundFloor === 0)
@@ -169,29 +166,32 @@ export function resnick(b, glass, o, ground) {
       f.box(i, 8.7 + bottom / 2, 0.134, 0.079, 17.5 - bottom, 0.147, frame)
   }
   // Bright slatted soffit in the east throughway.
-  for (let i = 0; i < 13; i++)
+  for (let i = 0; i < 43; i++)
     box(
-      -178.24 + i * 0.84,
+      -178.24 + i * 0.252,
       4.17,
       -96.4,
       0.114,
       0.152,
       31,
-      i % 4 === 0 ? '#fff1bc' : '#89755d',
+      i % 13 === 1 ? '#fff6da' : '#a9774d',
     )
   // The north curtain turns into the west wall of the passage. Fit the
   // two doors into individual bays so no mullion crosses a door leaf.
   function bay(x,z,X,Z,door=false) {
     const w = Math.hypot(X-x,Z-z)
     const f = facade(b,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x))
-    f.box(0,1.76,-.035,w+.012,4.6,.07,'#415c6b')
+    const lobby = z < -108 && Z < -108 && x > -199 && X > -199
+    const pane = lobby ? facade(glass,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x)) : f
+    pane.box(0,1.76,-.035,w+.012,4.6,.07,'#415c6b')
     f.box(-w/2,1.76,0,.065,4.6,.1,frame)
     f.box(0,3.19,0,w,.075,.1,frame)
     f.box(0,.05,0,w,.14,.11,frame)
     if (!door) return
     for (const side of [-1,1]) {
-      f.box(side*w/4,1.41,.045,w/2,2.82,.1,frame)
-      f.box(side*w/4,1.46,.105,w/2-.13,2.56,.04,'#527483')
+      f.box(side*w*.49,1.41,.045,.071,2.82,.1,frame)
+      f.box(side*.036,1.41,.045,.069,2.82,.1,frame)
+      if (!lobby) f.box(side*w/4,1.46,.105,w/2-.13,2.56,.04,'#527483')
       f.box(side*.14,1.26,.2,.046,.78,.05,trim)
       for (const v of [.92,1.6]) f.box(side*.14,v,.15,.046,.043,.12,trim)
     }
@@ -238,6 +238,29 @@ export function resnick(b, glass, o, ground) {
   curve(westGlass,-179.35,1)
   bay(-179.35,north(-179.35),-181.75,north(-181.75),true)
   curve(-181.75,-215.52,25)
+  // Photographed foyer stair, glass balustrade and wood baffles. Estimated
+  // placement behind the north glass keeps the public passage clear.
+  box(-188.3,.01,-110.38,19.7,.095,5.84,'#a6a099')
+  for(let i=0;i<23;i++)
+    box(-184.7-.33*i,(i+1)*4.3/23-.103,-110.62,.346,.206,1.93,'#c9c5ba')
+  const tilt=-Math.atan2(4.3,7.59)
+  for(const z of [-111.59,-109.65]) {
+    box(-188.3,2.095,z,8.74,.21,.087,frame,0,tilt)
+    box(-188.3,3.117,z,8.74,.069,.074,trim,0,tilt)
+    glass.box(-188.3,y+2.62,z,8.69,.85,.029,'#68899c',0,tilt)
+    for(let i=0;i<=5;i++)box(-184.57-1.51*i,.54+.86*i,z,.051,1,.05,trim)
+  }
+  for(let i=0;i<22;i++)
+    box(-188.3,3.93,-107.96-i*.216,19.6,.17,.072,i%7===1?'#fff6da':'#a9774d')
+  for(const x of [-183.3,-188.7,-194.1]){
+    box(x,1.97,-108.75,.33,3.94,.33,pale)
+    box(x,2.82,-108.02,4.65,.043,.105,'#fff6da')
+  }
+  for(const x of [-183.64,-190.24,-196.84]) {
+    const z=north(x)+.64
+    box(x,2.07,z,.28,4.14,.325,timber)
+    box(x+.71,2.07,z,.216,4.39,.26,timber,0,-.331)
+  }
   bay(westGlass,corner+.98,westGlass,corner)
   bay(westGlass,corner+3.38,westGlass,corner+.98,true)
   const width = (corner+3.38+85.53)/18

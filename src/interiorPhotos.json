@@ -1,0 +1,781 @@
+{
+  "001": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Brown_gym.fd107827.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/310/campus/details",
+      "subject": "Brown gym floor and roof"
+    }
+  ],
+  "003": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/braun_bball2.9306cd85.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Braun_Recreation_7150.eba8f035.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Braun_Recreation_7186.144e9a37.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Braun_bball.140319f8.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/303/campus/details",
+      "subject": "Court and fitness equipment"
+    }
+  ],
+  "009": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/AMT.0767c960.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/555/campus/details",
+      "subject": "Media production room"
+    }
+  ],
+  "014": [
+    {
+      "credit": "Caltech Planning, Design & Construction",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/B30-1600_-_Dining_hall.cf606b89.fill-790x400-c100.jpg"
+      ],
+      "source": "https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence",
+      "subject": "Dining pavilion"
+    },
+    {
+      "credit": "ZGF Architects",
+      "photos": [
+        "https://www.zgf.com/images/2019_04_6b12538d-0e86-47e9-9a4f-518c1ae286ad.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_10ab6156-cbcf-4773-ae5d-174889096c0d.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_e06cce19-268f-49cb-ab21-bcf3bbac667b.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_1c9fb557-0b74-438f-b6a1-18177d942573.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_a54727aa-4009-4060-801f-2c825dd1cc10.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_99227d77-f904-4140-8c7a-c8f86427fd53.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_00b5969f-411a-4220-91c2-e6e3f19a8562.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_7bcc6104-7bd5-4603-90ad-9e31f3b3770f.jpg?w=1600",
+        "https://www.zgf.com/images/2019_04_5a382f5e-3a74-4fe3-97d5-0d02992b786b.jpg?w=1600"
+      ],
+      "source": "https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence",
+      "subject": "Dining, lounges and common kitchens"
+    }
+  ],
+  "016": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/annenberg_treehouse1.9530c0be.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/annenberg_treehouse2.3e278b92.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/annenberg_treehouse3.e29b3b4f.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Treehouse lounge and spiral stair"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Annenberg_lounge.fac772c7.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Second-floor lounge"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Annenberg_2012_ot_170.19b4a22d.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Annenberg_May_2012_ot_214.d7f19a73.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/292/campus/details",
+      "subject": "Communal seating and windows"
+    }
+  ],
+  "017": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Cahill_B.c5398f30.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Cahill_Int-Hallway-0015.d1fa9d91.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Hameetman-Auditorium_0052.e5c795c1.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/290/campus/details",
+      "subject": "Display, stairwell and auditorium"
+    }
+  ],
+  "018": [
+    {
+      "credit": "Caltech Planning, Design & Construction",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Chen_Atrium_floors_2_and_3.46698a11.fill-790x400-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Chen_Lab_Write-Up_Area.d446348b.fill-790x400-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/CNRB_Lab_Area.1e881947.fill-790x400-c100.jpg"
+      ],
+      "source": "https://fpdc.caltech.edu/capital-projects/recent-past-projects/chen-neuroscience-research-building",
+      "subject": "Atrium and work spaces"
+    },
+    {
+      "credit": "Caltech Biology and Biological Engineering",
+      "photos": [
+        "https://divisions-prod-assets.resources.caltech.edu/bbe20/images/Chen_130_B.ef66301c.fill-990x556-c100.jpg",
+        "https://divisions-prod-assets.resources.caltech.edu/bbe20/images/Chen_100_A.a06ef109.fill-990x556-c100.jpg"
+      ],
+      "source": "https://www.bbe.caltech.edu/resources/bbe-rooms",
+      "subject": "Chen 130 and Chen 100"
+    }
+  ],
+  "019": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/RSC_lounge_2.4034236a.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/RSC_lounge_3.ba403008.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Timber lounge and pendant cluster"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/RSC_classroom.4712c5ee.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "Classroom"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Resnick_lobby.fee3fc66.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways",
+      "subject": "Foyer staircase"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Resnick-Sustainability-Center.1f6929c9.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/613/campus/details",
+      "subject": "Window braces and leather sofas"
+    }
+  ],
+  "020": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Schlinger-Interior.34dc9570.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/289/campus/details",
+      "subject": "Laboratory corridor"
+    }
+  ],
+  "021": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Gutenberg_Library_South_Mudd_.f10a2cf3.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Gutenberg_Library_South_Mudd_.761d878a.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Gutenberg Library and globes"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Benioff_Room_South_Mudd.a52ff33d.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Benioff_Room_South_Mudd_2.a993cccf.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "Benioff Room"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/South_Mudd.94c60555.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/362/campus/details",
+      "subject": "Geoscience displays"
+    }
+  ],
+  "023": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Mudd_Library2.dd40fb82.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Mudd_Library3.8c026f4a.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Mudd Library"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/North_Mudd_hallway.2488d709.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways",
+      "subject": "North Mudd hall"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/North-Mudd_8587.e6260585.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/352/campus/details",
+      "subject": "Vaulted corridor"
+    },
+    {
+      "credit": "Caltech Library",
+      "photos": [
+        "https://libapps.s3.amazonaws.com/customers/64/images/geology-interior-b.jpg",
+        "https://libapps.s3.amazonaws.com/customers/64/images/geology-interior.jpg"
+      ],
+      "source": "https://library.caltech.edu/locations/mudd",
+      "subject": "Geology stacks and study tables"
+    }
+  ],
+  "024": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Linde_heliostat_lounge.55cb9b96.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Linde_laboratory_lounge.293e88a5.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Linde Laboratory heliostat lounge"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Linde_hallway.e714c6a6.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways",
+      "subject": "Linde Laboratory corridor"
+    }
+  ],
+  "026": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/gates_annex.d4448009.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Gates_annex_library2.9be72d45.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Gates Annex Library"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Gates_Annex-Library_9761enfus.97669577.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Gates_Annex-Library_9767enfus.8af98f96.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/336/campus/details",
+      "subject": "Mosaic ceiling and stacks"
+    },
+    {
+      "credit": "Caltech Chemistry and Chemical Engineering",
+      "photos": [
+        "https://divisions-prod-assets.resources.caltech.edu/cce70/images/GatesAnnexLibrary_9776.a48bf91b.width-650.jpg"
+      ],
+      "source": "https://cce.caltech.edu/resources/caltech-library",
+      "subject": "Reading table and library ladder"
+    }
+  ],
+  "027": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Morgan_library.4c47ffc1.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Morgan Library"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Kerckhoff-interior.c22b7b1d.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/345/campus/details",
+      "subject": "Arcaded hall"
+    },
+    {
+      "credit": "Caltech Biology and Biological Engineering",
+      "photos": [
+        "https://divisions-prod-assets.resources.caltech.edu/bbe20/images/Morgan_A.eecb33b7.fill-990x556-c100.jpg"
+      ],
+      "source": "https://www.bbe.caltech.edu/resources/bbe-rooms",
+      "subject": "Morgan Library windows"
+    }
+  ],
+  "029": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Church_hallway.6cf492e6.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways",
+      "subject": "Church corridor"
+    }
+  ],
+  "032": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Millikan_interior.9f840846.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Millikan_interior-2.8bbc0f4a.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/288/campus/details",
+      "subject": "Library seating and collections"
+    },
+    {
+      "credit": "Caltech Library",
+      "photos": [
+        "https://d2jv02qf7xgjwx.cloudfront.net/accounts/399639/images/caltech_study_room.jpg",
+        "https://d2jv02qf7xgjwx.cloudfront.net/accounts/399639/images/caltech_tables.jpg",
+        "https://d2jv02qf7xgjwx.cloudfront.net/accounts/399639/images/Nook.jpg",
+        "https://d2jv02qf7xgjwx.cloudfront.net/accounts/399639/images/open_conf_space.jpg"
+      ],
+      "source": "https://library.caltech.edu/locations/study",
+      "subject": "Study rooms, desks and ninth-floor pods"
+    }
+  ],
+  "037": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Linde_hall_lounge.bd35ae97.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Linde_Hall_of_Mathematics_and.6f1b0dca.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Linde Hall study nook and seating"
+    }
+  ],
+  "040": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Dabney_Hall_east_wing_2.76c00b05.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Dabney_Hall_east_wing_1.6af1fb3d.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "East wing trusses, fireplace and gallery"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Dabney_library2.121584fc.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/dabney_library.c17fa5b3.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Dabney_Library3.134b5c88.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Dabney Library"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Dabney_interior.30778f45.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/325/campus/details",
+      "subject": "Stair hall"
+    }
+  ],
+  "043": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Sherman_Fairchild_library.1de9a2f9.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Barrel vault and reading tables"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/SFL_int_2.3cc0c3ed.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/360/campus/details",
+      "subject": "Lounge and stacks"
+    },
+    {
+      "credit": "Caltech Library",
+      "photos": [
+        "https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up-fisheye.jpg",
+        "https://libapps.s3.amazonaws.com/customers/64/images/SFL_second_floor_study_rooms.PNG",
+        "https://libapps.s3.amazonaws.com/accounts/244874/images/L1040452-min.JPG",
+        "https://libapps.s3.amazonaws.com/customers/64/images/study-space-SFL-basement.jpg",
+        "https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up-24.jpg",
+        "https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up.jpg",
+        "https://libapps.s3.amazonaws.com/customers/64/images/our-organization-support-the-library.jpg"
+      ],
+      "source": "https://library.caltech.edu/locations/sfl",
+      "subject": "Stacks, group rooms and vault"
+    },
+    {
+      "credit": "Caltech Library",
+      "photos": [
+        "https://libapps.s3.amazonaws.com/accounts/168684/images/SFL1-Shushbooths.png",
+        "https://libapps.s3.amazonaws.com/accounts/168684/images/sfl-studytables.png",
+        "https://libapps.s3.amazonaws.com/accounts/168684/images/sfl-computer-workstations.png",
+        "https://libapps.s3.amazonaws.com/accounts/87478/images/MCR.jpg"
+      ],
+      "source": "https://library.caltech.edu/locations/study",
+      "subject": "Study booths, computers and conference room"
+    }
+  ],
+  "044": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/gates_thomas_lounge.dbce27b1.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas",
+      "subject": "Gates–Thomas lounge"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/10-Gates-Thomas-Laboratory_37.2879f90a.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/293/campus/details",
+      "subject": "Stair hall"
+    }
+  ],
+  "045": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/GALCIT_Opening00455.1bd11887.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Guggenheim.c0124678.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/GALCIT_Opening00469.40d9b917.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/337/campus/details",
+      "subject": "Guggenheim lounge and displays"
+    }
+  ],
+  "046": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Von_Karmann_lecture_hall.0bb985f6.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "Von Kármán lecture hall"
+    }
+  ],
+  "051": [
+    {
+      "credit": "Caltech Planning, Design & Construction",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Hameetman_Lobby_Photo_1-R_How.bc77a2a9.fill-790x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Hameetman_Red_Door_Interior_P.6489e9bb.fill-790x450-c100.jpg"
+      ],
+      "source": "https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center",
+      "subject": "Lobby and Red Door counter"
+    },
+    {
+      "credit": "Foodservice Equipment Reports · June 2019",
+      "photos": [
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-at-Hameetman-Student-Center.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Ventless-Combi-Oven.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-POS-Stations.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Espresso-Machines.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Production-Equipment.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-C-Store.jpg",
+        "https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Wall-of-Refrigerators.jpg"
+      ],
+      "source": "https://www.fermag.com/articles/9373-inside-caltechs-ventless-red-door-marketplace/",
+      "subject": "Red Door service island and store"
+    }
+  ],
+  "052": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Chandler_interior.7430838f.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/314/campus/details",
+      "subject": "Historic Chandler serving area"
+    }
+  ],
+  "054": [
+    {
+      "credit": "Caltech Housing",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/housing70/images/Lloyd_House.33414da4.fill-990x556-c100.jpg"
+      ],
+      "source": "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences",
+      "subject": "Lloyd billiard table"
+    }
+  ],
+  "055": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Ruddock.2dfc42fc.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/358/campus/details",
+      "subject": "House hallway"
+    }
+  ],
+  "057": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Fleming_House.c933e6e9.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/335/campus/details",
+      "subject": "Common space"
+    },
+    {
+      "credit": "Caltech Housing",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/housing70/images/20220330_091000.c617b40c.fill-990x556-c100.jpg"
+      ],
+      "source": "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences",
+      "subject": "Fleming dining room"
+    }
+  ],
+  "060": [
+    {
+      "credit": "Caltech Housing",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/housing70/images/20220318_092753.b4bf190b.fill-990x556-c100.jpg"
+      ],
+      "source": "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences",
+      "subject": "Blacker hall artwork"
+    }
+  ],
+  "061": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Ath_dinning_room.7c91c46d.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Ath_Library_2.9dffa322.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Athenaeum-4003-LH.0ce92768.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/297/campus/details",
+      "subject": "Dining room and library"
+    },
+    {
+      "credit": "Lance Hayashida / Caltech",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.87004ba1.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.5494b89d.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.5eead057.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.407f173d.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.7c020792.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.33532357.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.238cdfda.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.eb6c5643.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.e10b700c.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.7f7c3d1d.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.b86b0a75.fill-1440x810-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/dandc70/images/Rathskeller_at_the_Athenaeum.b914732e.fill-1440x810-c100.jpg"
+      ],
+      "source": "https://fpdc.caltech.edu/capital-projects/recent-past-projects/rathskeller",
+      "subject": "Rathskeller bar and game room"
+    }
+  ],
+  "072": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Noyes_lecture_hall.61218a37.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "Noyes lecture hall"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/NoyesLec.Hall00005.4c5284b5.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/353/campus/details",
+      "subject": "Lecture room in use"
+    }
+  ],
+  "074": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/BI_auditorium_3.86a29bc5.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/BI_auditorium_2.dd902af9.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/BI_auditorium.original.d0a91fd4.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums",
+      "subject": "Institute Auditorium seating and boards"
+    },
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/beckman_auditorium.6d8ef249.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/300/campus/details",
+      "subject": "Lecture in Beckman Institute"
+    }
+  ],
+  "076": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/BBB_lecture_hall.236911a8.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/323/campus/details",
+      "subject": "Lecture hall and desks"
+    }
+  ],
+  "077": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/baxter_lecture_hall.8f486b61.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/299/campus/details",
+      "subject": "Baxter lecture hall"
+    }
+  ],
+  "080": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Jorgensen_A.52dc9e02.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Jorgensen.6bddcdf8.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/340/campus/details",
+      "subject": "Earth imagery and lobby"
+    },
+    {
+      "credit": "Fotoworks / JFAK Architects · 2012 project",
+      "photos": [
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_7-and-9.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_17.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_15-1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_16-1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_13-and-14.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_18.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_6.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_11-1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_8.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_12-1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_10-1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_1.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_5.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_3.jpg",
+        "https://www.jfak.net/wp-content/uploads/2020/02/Resnick_4.jpg"
+      ],
+      "source": "https://www.jfak.net/work/resnick-jcap-caltech/",
+      "subject": "Jorgensen renovation and atrium"
+    }
+  ],
+  "085": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/FLUME-Lab_5622.bb8e6404.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/313/campus/details",
+      "subject": "Workshop overview"
+    }
+  ],
+  "091": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Beckman_audIint.a13b2e76.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/301/campus/details",
+      "subject": "Gold canopy and balcony"
+    },
+    {
+      "credit": "Caltech · September 24, 2026 article",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Tissot_Francois-Watson-Lectu.9cdd2012.fill-1600x810-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/about/news/look-inside-caltech-watson-series-lecture",
+      "subject": "Watson Lecture stage"
+    },
+    {
+      "credit": "Caltech Auditoriums",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/auditoriums/images/beckman-interior.1.b778db34.fill-933x525-c100.jpg"
+      ],
+      "source": "https://auditoriums.caltech.edu/beckman-auditorium",
+      "subject": "Balcony and canopy detail"
+    }
+  ],
+  "096": [
+    {
+      "credit": "Caltech Biology and Biological Engineering",
+      "photos": [
+        "https://divisions-prod-assets.resources.caltech.edu/bbe20/images/Broad_100_B.07357c79.fill-990x556-c100.jpg"
+      ],
+      "source": "https://www.bbe.caltech.edu/resources/bbe-rooms",
+      "subject": "Broad 100"
+    }
+  ],
+  "096C": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Broad_Cafe_2.634fd8ea.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/309/campus/details",
+      "subject": "Café at Broad counter"
+    }
+  ],
+  "099": [
+    {
+      "credit": "Caltech Housing",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/housing70/images/20220317_082914.fe11d038.fill-990x556-c100.jpg"
+      ],
+      "source": "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences",
+      "subject": "Avery dining room"
+    }
+  ],
+  "127": [
+    {
+      "credit": "Caltech campus map",
+      "photos": [
+        "https://caltech-prod.resources.caltech.edu/main/images/Tolman-Bacher-4.4eac6691.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Tolman-Bacher-1.98e95501.fill-768x432-c100.jpg",
+        "https://caltech-prod.resources.caltech.edu/main/images/Tolman-Bacher-3.2dec1afb.fill-768x432-c100.jpg"
+      ],
+      "source": "https://www.caltech.edu/map/landmark_ajax/368/campus/details",
+      "subject": "Keck Center lobby and classroom"
+    }
+  ],
+  "ramo": [
+    {
+      "credit": "Caltech Auditoriums",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/auditoriums/images/ramo-auditorium-interior.orig.cbf82a37.fill-933x525-c100.jpg"
+      ],
+      "source": "https://auditoriums.caltech.edu/ramo-auditorium",
+      "subject": "Stage and seating"
+    }
+  ],
+  "unplaced": [
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Koonin_Reading_Room2.4fe11610.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/Koonin_Reading_Room3.1151d965.fill-750x450-c100.jpg",
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/koonin_reading_room.bf96b4b9.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Koonin Reading Room · building unconfirmed"
+    },
+    {
+      "credit": "Caltech Filming",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/filminginfo/images/gutenberg_reading_room.3ab86adc.fill-750x450-c100.jpg"
+      ],
+      "source": "https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms",
+      "subject": "Mudd caption, Gutenberg file name · conflicting attribution"
+    },
+    {
+      "credit": "Caltech Housing",
+      "photos": [
+        "https://caltechsites-prod-assets.resources.caltech.edu/housing70/images/20220318_092441.3dc14bac.fill-990x556-c100.jpg"
+      ],
+      "source": "https://housing.caltech.edu/undergrads/undergrad-houses-and-residences",
+      "subject": "Lounge · Page section and Fleming caption disagree"
+    }
+  ]
+}

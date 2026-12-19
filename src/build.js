@@ -1170,15 +1170,17 @@ export function build(scene, data, terrain, points, wet) {
   const fixtures = []
   const chunks = {},
     housing = new Map(),
-    glass = new Batch(null, fixtures)
+    glass = new Batch(null, fixtures),
+    loungeGlass = { '016': new Batch(null, fixtures), '019': new Batch(null, fixtures) }
   for (let o of data.buildings) {
     const [x, z] = placeBuilding(o, ground)
     // Separate occupied rooms from the scenery visible through their glass.
     const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
+      loungeGlass[o.code] ? o.code :
       Math.floor(x / 90) + ',' + Math.floor(z / 90)
     const b = (chunks[key] ??= new Batch(steps, fixtures))
     if (o.catalina) housing.set(o,b)
-    structure(b, o, ground, glass, scene)
+    structure(b, o, ground, loungeGlass[o.code] ?? glass, scene)
     if (o.code === '018') equipment(b, o)
   }
   const galleries = accessPlan(housing.keys(),ground)
@@ -1189,10 +1191,14 @@ export function build(scene, data, terrain, points, wet) {
     const block = district(b.mesh(true), architecture)
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
     if (b === chunks.browne) block.name = 'Browne exterior'
+    for (const code of Object.keys(loungeGlass))
+      if (b === chunks[code]) block.name = code + ' exterior'
     scene.add(block)
   }
-  if (glass.count) {
-    const panels = glass.mesh(true)
+  for (const [code, batch] of Object.entries({ campus: glass, ...loungeGlass })) {
+    if (!batch.count) continue
+    const panels = batch.mesh(true)
+    panels.name = code + ' glass'
     panels.material = architecture.clone()
     panels.material.onBeforeCompile = architecture.onBeforeCompile
     panels.material.transparent = true

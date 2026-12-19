@@ -2,6 +2,7 @@ import { surfaces } from './surfaces'
 import './ui.css'
 import '@fontsource-variable/manrope'
 const paths = {
+  camera: 'M3 6h4l2-3h6l2 3h4v14H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   install: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   walk: 'M14 5a1.65 1.65 0 1 1 0-3.3A1.65 1.65 0 1 1 14 5M5 12l1-4 6-1 3 4 4 1M12 7l-2 7 5 3 1 5M10 14l-2 4-4 3',
   fly: 'M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3',
@@ -43,7 +44,7 @@ export function ui(actions) {
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>
  <div id="modes" class="glass">${['Walk', 'Fly', 'Bike'].map((v, i) => `<button class="mode" data-mode="${i}">${icon(v.toLowerCase())}${v}<kbd>${i + 1}</kbd></button>`).join('')}</div>
  <div id="actions" class="glass"><button id="games">${icon('games')}<span>Games</span></button><i></i><button id="quakes">${icon('quake')}<span>Quakes</span></button><i></i><button id="help" aria-label="Help" title="Help · H">${icon('help')}</button></div>
- <div id="labels"></div><div id="card"></div><div id="roomType" class="glass"></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">← Exit Braun Gym</button>
+ <div id="labels"></div><div id="card"></div><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomPhotos" hidden></button></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">← Exit Braun Gym</button>
  <div id="touch"><div id="stick"><div></div></div><div id="lift"><button>↑</button><button>↓</button></div></div>`
   for (let id in actions) $('#' + id).onclick = actions[id]
   const ruler = $('#compass div')

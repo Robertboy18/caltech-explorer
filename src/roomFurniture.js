@@ -1,0 +1,113 @@
+import { painted } from './roomKit'
+const black = '#272a2d'
+const brass = '#c19253'
+const pi = Math.PI
+
+// A positive yaw turns the front (+z) toward +x. The seated view uses
+// the game's opposite yaw convention and looks forward along -z.
+export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
+  const { box, rounded, solid } = k.fixture(x, z, yaw)
+  const span = (width - (arms ? 0.2 : 0)) / count
+  solid(0, 0, width, 0.86)
+  rounded(0, 0.28, 0, width, 0.28, 0.85, color)
+  for (const s of [-1, 1]) {
+    if (arms) rounded(s * (width / 2 - 0.063), 0.53, 0, 0.126, 0.5, 0.84, color)
+    for (const t of [-1, 1]) box(s * (width / 2 - 0.12), 0.093, t * 0.33, 0.042, 0.186, 0.042, black)
+  }
+  for (let i = 0; i < count; i++) {
+    const u = (i - (count - 1) / 2) * span
+    rounded(u, 0.441, 0.09, span - 0.018, 0.13, 0.635, color)
+    rounded(u, 0.665, -0.31, span - 0.014, 0.48, 0.215, color, 'matte', 0, -0.115)
+    k.seats.push({ x: x + u * Math.cos(yaw), y: 1.23, z: z - u * Math.sin(yaw), yaw: pi - yaw })
+  }
+}
+
+export function table(k, x, z, w, d, h, color, round = false) {
+  k.solid(x, z, w, d, false)
+  k.contact(x, z, w, d, 0.17)
+  if (round) {
+    k.drum(x, h, z, w, 0.045, d, color)
+    k.drum(x, h / 2, z, 0.065, h, 0.065, color, 'metal')
+    k.drum(x, 0.026, z, w * 0.55, 0.05, d * 0.55, color, 'metal')
+  } else {
+    k.rounded(x, h, z, w, 0.078, d, color, 'wood')
+    for (const s of [-1, 1])
+      for (const t of [-1, 1])
+        k.box(x + s * (w / 2 - 0.082), h / 2, z + t * (d / 2 - 0.082), 0.055, h, 0.055, black)
+  }
+}
+
+export function chair(k, x, z, yaw, color, wood = false) {
+  const { box, rounded, solid } = k.fixture(x, z, yaw)
+  solid(0, 0, 0.49, 0.49)
+  rounded(0, 0.45, 0, 0.49, 0.08, 0.48, color)
+  rounded(0, 0.782, -0.226, 0.48, wood ? 0.115 : 0.37, 0.063, color, 'matte', 0, -0.12)
+  if (wood) for (let i = -2; i <= 2; i++) box(0.084 * i, 0.635, -0.213, 0.028, 0.32, 0.031, color)
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) box(0.188 * s, 0.224, 0.19 * t, 0.036, 0.45, 0.036, wood ? color : black)
+  k.seats.push({ x, z, y: 1.19, yaw: pi - yaw })
+}
+
+export function chandelier(k, x, z, h, y, r) {
+  k.drum(x, (h + y) / 2, z, 0.033, h - y, 0.033, '#45372e')
+  k.cone(x, y - 0.115, z, 0.35, 0.245, 0.35, brass, 'metal')
+  for (let i = 0; i < 12; i++) {
+    const a = (i * pi) / 6,
+      u = x + r * Math.sin(a),
+      v = z + r * Math.cos(a)
+    k.box(u, y, v, r * 0.55, 0.115, 0.06, brass, 'metal', a)
+    k.drum(u, y + 0.174, v, 0.081, 0.26, 0.081, '#fff1c1', 'light')
+    if (i % 3 === 0) {
+      k.box(
+        (u + x) / 2,
+        y + 0.5,
+        (v + z) / 2,
+        0.021,
+        Math.hypot(1, r),
+        0.021,
+        '#514031',
+        'matte',
+        a,
+        -Math.atan(r),
+      )
+      k.box((u + x) / 2, y, (v + z) / 2, 0.043, 0.05, r, brass, 'metal', a)
+    }
+  }
+}
+
+// Diffuse garden light for the shallow leaded windows in older buildings.
+export function clerestory(k, side, z, w, sill, top, arched = false) {
+  const h = top - sill,
+    x = side * (k.w - (arched ? 0.24 : 0.045))
+  const tex = painted(192, 384, (c, W, H) => {
+    const g = c.createLinearGradient(0, 0, 0, H)
+    g.addColorStop(0, '#bcdeef')
+    g.addColorStop(0.55, '#fff9d8')
+    g.addColorStop(1, '#a4b478')
+    c.fillStyle = g
+    c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 480; i++) {
+      const a = k.random() * W,
+        b = H * (0.4 + k.random() * 0.65)
+      c.fillStyle = i % 2 ? '#88964b23' : '#fff7ca36'
+      c.beginPath()
+      c.arc(a, b, 3 + k.random() * 16, 0, 2 * pi)
+      c.fill()
+    }
+    if (arched) {
+      c.fillStyle = '#e3dbce'
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(W, 0)
+      c.arc(W / 2, W / 2, W / 2, 0, pi, true)
+      c.fill()
+    }
+  })
+  const pane = k.panel(x, (sill + top) / 2, z, w, h, tex, (-side * pi) / 2)
+  const frame = '#514b3f'
+  for (let j = -2; j <= 2; j++)
+    k.box(x - side * 0.03, (sill + top) / 2, z + (j * w) / 4, 0.077, h, 0.035, frame)
+  for (let i = 0; i <= 6; i++) k.box(x - side * 0.034, sill + (h * i) / 6, z, 0.079, 0.032, w, frame)
+  k.box(x - side * 0.072, sill, z, 0.22, 0.084, w + 0.14, '#e0d4bc')
+  return pane
+}
