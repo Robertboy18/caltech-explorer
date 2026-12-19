@@ -75,3 +75,28 @@ test('only images within the size and count limits are kept', () => {
   expect(refused[0]).toMatch(/notes\.pdf is not an image/)
   expect(refused[1]).toMatch(/huge\.jpg is over 15 MB/)
 })
+
+test('draft guard survives stale storage, allows recovery and stores no report text', async () => {
+  const { beginReport } = await import('../src/report')
+  const setItem = vi.fn(() => { throw Error('quota') })
+  vi.stubGlobal('localStorage', { getItem: () => '[1000]', setItem })
+  try {
+    expect(beginReport(2000)).toBe(2)
+    expect(beginReport(4000)).toBe(0)
+    expect(beginReport(4100)).toBe(3)
+    expect(beginReport(7000)).toBe(0)
+    expect(beginReport(11000)).toBe(50)
+    expect(beginReport(61000)).toBe(0)
+    expect(setItem).toHaveBeenLastCalledWith('caltech.reportTimes', '[4000,7000,61000]')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('enforce a combined photo budget and refuse active image formats', () => {
+  const files = [8, 8].map(size => ({name:'image.jpg', type:'image/jpeg', size:size * 2**20}))
+  files.push({name:'graphic.svg', type:'image/svg+xml', size:1000})
+  const result = acceptPhotos(files)
+  expect(result.kept).toHaveLength(1)
+  expect(result.refused).toHaveLength(2)
+})

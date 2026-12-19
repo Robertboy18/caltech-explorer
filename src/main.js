@@ -301,7 +301,7 @@ function settings() {
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       (import.meta.env.PROD ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
-      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="clearVisits">Reset walk and café order</button><button id="credits">Data & credits</button>',
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -342,7 +342,6 @@ function settings() {
     event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
-  $('#credits').onclick = credits
 }
 // The drawing buffer is only readable in the task that rendered it, so
 // the next painted frame hands over a copy. Only a view that never paints
@@ -378,7 +377,7 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.href, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    link: viewLink(location.origin + location.pathname, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -392,17 +391,6 @@ async function reportFix() {
   } catch {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
   }
-}
-function credits() {
-  modal(
-    'Data & credits',
-    `<p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), LA County LARIAC6 and Caltech’s 2026 campus directory and <a href="https://arcgis.facilities.caltech.edu/portal/apps/experiencebuilder/experience/?id=0d2f065c04d84e418193f087cec8342e" target="_blank" rel="noopener">Facilities GIS</a>. Campus elevation from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a> 1 m Los Angeles B23. Regional elevations from AWS Terrain Tiles.</p>
- <p>Pool references come from <a href="https://gocaltech.com/facilities/pools-braun-and-alumni/5" target="_blank" rel="noopener">Caltech Athletics</a>. The <a href="https://housing.caltech.edu/grads/lottery-properties" target="_blank" rel="noopener">Housing gallery</a> shows Catalina apartments. Lot boundaries use <a href="https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Campus_Parking_Service_v2/FeatureServer/4" target="_blank" rel="noopener">Caltech Facilities permit parking</a>. Gates, individual bays and parked vehicles are illustrative.</p>
- <p>Residential details draw on <a href="https://housing.caltech.edu/undergrads/undergrad-houses-and-residences" target="_blank" rel="noopener">Caltech Housing</a>, the Catalina property map and campus photos from Planning, Design &amp; Construction. Roof and landscape references include <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a>. Traditions draw on <a href="https://www.admissions.caltech.edu/why-caltech/student-life/traditions-pranks" target="_blank" rel="noopener">Caltech Admissions</a> and student reporting in <a href="https://tech.caltech.edu/" target="_blank" rel="noopener">The California Tech</a>.</p>
- <p>Sky calculations use NOAA solar equations, <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> and Yale Bright Star Catalogue 5 (<a href="./data/stars-license.txt" target="_blank" rel="noopener">Bretton Wade’s conversion</a>). Skyglow, clouds and the Milky Way are illustrative.</p>
- <p>Earthquakes from Caltech/USGS Southern California Seismic Network via SCEDC, with USGS event metadata. Displacements are band-limited estimates.</p>
- <p>Tour and traditions from Caltech, Caltech Athletics and Wikipedia. Each story links to its source. Manrope typeface · SIL OFL. Original music synthesized in your browser.</p><p>Unofficial student-built simulation. Some heights and locations are approximate.</p>`,
-  )
 }
 function time() {
   const day = afternoon(ms)

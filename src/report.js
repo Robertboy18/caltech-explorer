@@ -71,11 +71,17 @@ export function parseView(hash) {
 export function acceptPhotos(files) {
   const kept = [],
     refused = []
+  let total = 0
   for (const file of files) {
-    if (!file.type.startsWith('image/')) refused.push(`${file.name} is not an image`)
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || !file.size) refused.push(`${file.name} is not an image`)
     else if (file.size > limits.megabytes * 2 ** 20) refused.push(`${file.name} is over ${limits.megabytes} MB`)
     else if (kept.length >= limits.photos) refused.push(`${file.name} is past the limit of ${limits.photos} photos`)
-    else kept.push(file)
+    else if (total + file.size > limits.megabytes * 2 ** 20)
+      refused.push('Photos exceed the combined ' + limits.megabytes + ' MB limit')
+    else {
+      kept.push(file)
+      total += file.size
+    }
   }
   return { kept, refused }
 }
@@ -108,7 +114,7 @@ export function issueURL(details) {
   const subject = details.note?.trim().split('\n')[0].slice(0, 70)
   const title = `Campus fix: ${subject || details.place || 'report'}`
   const address = (note) =>
-    `${issues}?${new URLSearchParams({ title, body: reportText({ ...details, note }), labels: 'campus-fix' })}`
+    `${issues}?${new URLSearchParams({ title, body: reportText({ ...details, note }) })}`
   // Non-Latin text grows when encoded. Shorten the note until the address
   // fits what GitHub accepts. The full text stays in the form to copy.
   let note = details.note ?? '',
@@ -123,17 +129,37 @@ export function issueURL(details) {
 const escape = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-function toPNG(blob) {
-  return createImageBitmap(blob).then(
-    (image) =>
-      new Promise((resolve, reject) => {
-        const canvas = document.createElement('canvas')
-        canvas.width = image.width
-        canvas.height = image.height
-        canvas.getContext('2d').drawImage(image, 0, 0)
-        canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('No PNG'))), 'image/png')
-      }),
-  )
+async function toPNG(blob) {
+  const image = await createImageBitmap(blob)
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    canvas.getContext('2d').drawImage(image, 0, 0)
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(png => png ? resolve(png) : reject(new Error('No PNG')), 'image/png')
+    })
+  } finally {
+    image.close()
+  }
+}
+
+// A small local guard against double taps and repeated handoffs across
+// tabs. GitHub owns authentication and submission. Store only timestamps.
+const historyKey = 'caltech.reportTimes'
+let recent = []
+export function beginReport(now) {
+  try {
+    const raw = localStorage.getItem(historyKey)
+    const saved = raw && raw.length < 128 ? JSON.parse(raw) : null
+    if (Array.isArray(saved)) recent = [...new Set([...recent, ...saved])]
+  } catch { /* Use the in-memory limit when storage is unavailable. */ }
+  recent = recent.filter(t => Number.isFinite(t) && t <= now && now - t < 60000).sort((a, b) => a - b).slice(-3)
+  if (recent.length >= 3) return Math.ceil((recent[0] + 60000 - now) / 1000)
+  if (now - recent.at(-1) < 3000) return Math.ceil((recent.at(-1) + 3000 - now) / 1000)
+  recent.push(now)
+  try { localStorage.setItem(historyKey, JSON.stringify(recent)) } catch { /* Session only. */ }
+  return 0
 }
 
 function save(blob, name) {
@@ -150,91 +176,120 @@ function save(blob, name) {
  * @param {{link:string,x:number,z:number,place?:string,clock?:string}} view
  */
 export function report(shot, view) {
-  const urls = []
-  const address = (blob) => {
-    const url = URL.createObjectURL(blob)
-    urls.push(url)
-    return url
-  }
+  const preview = shot && URL.createObjectURL(shot)
   const name = `caltech-explorer-${Math.round(view.x)}-${Math.round(view.z)}.jpg`
   const screenshot = shot && new File([shot], name, { type: 'image/jpeg' })
-  const sharing = !!navigator.canShare?.(screenshot ? { files: [screenshot] } : { text: 'report' })
+  const sharing = !!(navigator.share && navigator.canShare)
   modal(
     'Report a fix',
-    `<p>Seen something that doesn’t match the real campus? Send this view with a photo of the real place.</p>
- ${screenshot ? `<figure class="shot"><img alt="Current simulator view" src="${address(shot)}"><figcaption>This view${view.place ? ' · near ' + escape(view.place) : ''}</figcaption></figure>` : '<p class="status">The screenshot could not be captured here. The link to this view is still included.</p>'}
- <label class="field">What looks off?<textarea id="reportNote" rows="3" maxlength="${limits.note}" placeholder="The doors on the north side are glass, not wood…"></textarea></label>
+    `<p>Reports go to the <strong>public Caltech Explorer issue tracker</strong>. Review your draft on GitHub, sign in and select <strong>Create issue</strong> to send it.</p>
+ ${screenshot ? `<figure class="shot"><img alt="Current simulator view" src="${preview}"><figcaption>This view${view.place ? ' · near ' + escape(view.place) : ''}</figcaption></figure>` : '<p class="status">The screenshot could not be captured here. The link to this view is still included.</p>'}
+ <label class="field">What looks off?<textarea id="reportNote" rows="3" required maxlength="${limits.note}" placeholder="The doors on the north side are glass, not wood…"></textarea></label>
  <label class="field">Where and when was your photo taken?<input id="reportWhere" maxlength="${limits.where}" placeholder="North side of Lloyd, facing south, May 2026"></label>
- <label class="field">Photos of the real place<input id="reportPhotos" type="file" accept="image/*" multiple></label>
- <div id="reportThumbs"></div><p class="status" id="reportStatus" role="status"></p>
- ${sharing ? '<button class="primary" id="reportShare">Share report with images…</button>' : ''}
- <button${sharing ? '' : ' class="primary"'} id="reportIssue">Open a GitHub issue</button>
- ${screenshot ? '<button id="reportSave">Save the screenshot</button>' : ''}
- <p class="hint">Nothing uploads from this page. The GitHub issue opens already filled in, with the screenshot on your clipboard. Paste it and drop your photos into the issue text. Photos can carry their location, so check them before posting.</p>`,
+ <p class="hint">Your description and view link go to GitHub when you open the draft. Leave out personal details. Attach photos there only after checking faces and location metadata.</p>
+ <button class="primary" id="reportIssue">Review on GitHub ↗</button>
+ <p class="status" id="reportStatus" role="status"></p>
+ ${screenshot ? '<button id="reportSave">Save screenshot</button>' : ''}
+ <button id="reportText">Save full report as text</button>
+ ${sharing ? `<details><summary>Share a copy with someone else</summary>
+ <label class="field">Optional photos · up to ${limits.photos}, ${limits.megabytes} MB total<input id="reportPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
+ <button id="reportShare">Choose recipient…</button></details>` : ''}`,
     'chat',
   )
+  const message = $('#reportStatus')
+  const note = $('#reportNote')
+  const where = $('#reportWhere')
+  const status = text => { message.textContent = text }
   let photos = []
-  const status = (text) => ($('#reportStatus').textContent = text)
   const details = () => ({
     ...view,
-    note: $('#reportNote').value,
-    where: $('#reportWhere').value,
+    note: note.value,
+    where: where.value,
     photos: photos.length,
     screenshot: !!screenshot,
   })
-  $('#reportPhotos').onchange = (e) => {
-    const { kept, refused } = acceptPhotos([...e.target.files])
-    photos = kept
-    const thumbs = $('#reportThumbs')
-    for (const old of thumbs.children) URL.revokeObjectURL(old.src)
-    thumbs.replaceChildren(
-      ...kept.map((file) => {
-        const image = document.createElement('img')
-        image.src = address(file)
-        image.alt = file.name
-        return image
-      }),
-    )
-    status(refused.join('. '))
+  function allowed() {
+    if (!note.value.trim()) {
+      status('Describe the problem first.')
+      note.focus()
+      return false
+    }
+    const wait = beginReport(Date.now())
+    if (wait) status('Please wait ' + wait + ' seconds before trying again. Your draft is still here.')
+    return !wait
   }
-  if (sharing)
-    $('#reportShare').onclick = async () => {
+  if (sharing) {
+    const share = $('#reportShare')
+    $('#reportPhotos').onchange = e => {
+      const input = e.target
+      // Reject the entire selection instead of silently dropping photos.
+      const selection = acceptPhotos(Array.prototype.slice.call(input.files, 0, limits.photos + 1))
+      const error = selection.refused[0]
+      photos = error ? [] : selection.kept
+      if (error) input.value = ''
+      status(error ? error + '. Choose the photos again.' : '')
+    }
+    share.onclick = async () => {
       const files = [screenshot, ...photos].filter(Boolean)
+      const data = { title: 'Caltech Explorer fix', text: reportText(details()) }
+      if (files.length) data.files = files
       try {
-        await navigator.share({
-          title: 'Caltech Explorer fix',
-          text: reportText(details()),
-          ...(navigator.canShare({ files }) ? { files } : {}),
-        })
-        status('Shared. Thank you!')
+        if (!navigator.canShare(data)) return status('This device cannot share this selection. Save the files instead.')
+        if (!allowed()) return
+        share.disabled = true
+        await navigator.share(data)
+        status('Copy shared. To report the issue to the project, use GitHub.')
       } catch (error) {
-        if (error.name !== 'AbortError') status('Sharing failed here. Try the GitHub issue instead.')
+        status(error.name === 'AbortError' ? 'Sharing cancelled.' : 'Sharing failed. Your draft is still here.')
+      } finally {
+        share.disabled = false
       }
     }
-  $('#reportIssue').onclick = async () => {
-    // Open the tab first, while the click still counts as a user action.
-    // A noopener window always returns null, so detach the opener by hand.
-    const opened = open(issueURL(details()), '_blank')
-    if (opened) opened.opener = null
+  }
+  const issue = $('#reportIssue')
+  issue.onclick = async () => {
+    if (!allowed()) return
+    const draft = { ...details(), photos: 0 }
+    const url = issueURL(draft)
+    let opened
+    try {
+      opened = window.open(url, '_blank')
+      if (opened) opened.opener = null
+    } catch { /* Keep the draft when pop-ups are unavailable. */ }
+    if (!opened) {
+      status('GitHub did not open. Allow pop-ups or save your report and open the tracker manually.')
+      const link = document.createElement('a')
+      link.href = issues
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = ' Open tracker'
+      message.append(link)
+      return
+    }
+    issue.disabled = true
+    const shortened = new URL(url).searchParams.get('body') !== reportText(draft)
     let copied = false
-    if (screenshot && navigator.clipboard?.write && window.ClipboardItem) {
-      try {
+    try {
+      if (screenshot && navigator.clipboard?.write && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPNG(shot) })])
         copied = true
-      } catch {
-        copied = false
       }
+    } catch {
+      // The screenshot remains available for manual download.
+    } finally {
+      issue.disabled = false
     }
-    if (screenshot && !copied) save(shot, name)
-    status(
-      (opened ? '' : 'Allow pop-ups to open the issue. ') +
-        (copied
-          ? 'Screenshot copied. Paste it into the issue, then drop in your photos.'
-          : screenshot
-            ? 'Screenshot saved to your downloads. Drop it and your photos into the issue.'
-            : 'Drop your photos into the issue.'),
-    )
+    status([
+      'Draft opened. Select Create issue on GitHub to submit.',
+      shortened && 'The draft was shortened. Save the full report and paste its text into GitHub.',
+      screenshot && (copied ? 'Paste the copied screenshot there.' : 'Save and attach the screenshot there.'),
+    ].filter(Boolean).join(' '))
   }
-  if (screenshot) $('#reportSave').onclick = () => save(shot, name)
-  dialog.addEventListener('close', () => urls.forEach((url) => URL.revokeObjectURL(url)), { once: true })
+  $('#reportText').onclick = () => save(new Blob([reportText({ ...details(), photos: 0 })], {
+    type: 'text/plain;charset=utf-8',
+  }), 'caltech-explorer-report.txt')
+  if (screenshot) {
+    $('#reportSave').onclick = () => save(shot, name)
+    dialog.addEventListener('close', () => URL.revokeObjectURL(preview), { once: true })
+  }
 }

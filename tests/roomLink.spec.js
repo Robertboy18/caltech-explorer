@@ -24,13 +24,21 @@ test('a report from inside Red Door restores its camera and patio exit', async (
   })
   async function reportLink() {
     await page.locator('#settings').click()
+    await expect(page.locator('#credits')).toHaveCount(0)
     await page.locator('#report').click()
+    await expect(page.locator('#reportNote')).toBeVisible()
+    await page.locator('#reportIssue').click()
+    await expect(page.locator('#reportStatus')).toContainText('Describe')
+    await page.locator('#reportNote').fill('Check the glass by the patio')
     await page.locator('#reportIssue').click()
     const url = await page.evaluate(() => {
       const issue = window.issue
       delete window.issue
       return issue
     })
+    expect(new URL(url).pathname).toBe('/Robertboy18/caltech-explorer/issues/new')
+    await page.locator('#reportIssue').click()
+    await expect(page.locator('#reportStatus')).toContainText('Please wait')
     const body = new URL(url).searchParams.get('body')
     expect(body).toContain('Red Door')
     await page.keyboard.press('Escape')
@@ -51,6 +59,7 @@ test('a report from inside Red Door restores its camera and patio exit', async (
   expect(Number(new URL(link).hash.split(',')[4])).not.toBeCloseTo(Math.PI / 2, 6)
   await page.goto('/#bike')
   await expect(page.locator('#modes .selected')).toContainText('Bike')
+  await page.clock.setFixedTime(new Date(Date.now() + 4000))
   await page.goto(link)
   await expect(page.locator('body')).toHaveClass(/room-view/)
   expect(await reportLink()).toBe(link)

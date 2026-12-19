@@ -18,7 +18,9 @@ A lot of it was us biking around virtual Caltech, talking to the AI and occasion
 
 We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get every detail right. If you spot something that looks off, we’d love a pull request with a fix. Please include the reference photo in the PR description and tell us where on campus it was taken so we can compare the same view.
 
-You can also report from inside the simulator. Stand where the problem shows, open **Settings → Report a fix · send a photo**, describe what looks off and add photos of the real place. The form captures the current view and a link that returns to it. **Share** sends everything through your device’s share sheet. **Open a GitHub issue** opens a prefilled issue and copies the screenshot so you can paste it and drop in your photos. The simulator has no server, so nothing uploads from the page itself.
+Stand where the problem shows and choose **Settings → Report a fix**. Describe the problem, then choose **Review on GitHub**. This opens a draft in [the project’s public issue tracker](https://github.com/Robertboy18/caltech-explorer/issues). Sign in, review the description and view link, paste or attach the screenshot if desired, and select **Create issue**. Leave out personal details and check photos for faces and location metadata. You can save a local copy if you are offline or pop-ups are blocked.
+
+The simulator limits draft openings and shares to three per minute with a three-second gap. This is a browser safeguard against repeated taps. GitHub handles accounts and submission controls. Sharing a copy with a different recipient does not file an issue.
 
 Indoor reports include the room, entrance, camera and seat when available. If a saved spot is blocked, the room opens at its entrance instead.
 
