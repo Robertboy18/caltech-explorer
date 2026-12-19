@@ -53,21 +53,15 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
     for (const s of [-1, 1]) box(x + s * 0.036, 0.013, z, 0.045, 0.004, 0.116, dark)
   }
   const walnut = '#633b23'
-  solid(3.35, -3.33, 2.15, 0.687)
-  box(3.35, 1.021, -3.33, 2.16, 0.095, 0.69, walnut, 'wood')
+  solid(3.15, -3.33, 2.64, 0.74)
+  box(3.15, 1.004, -3.33, 2.64, 0.094, 0.74, walnut, 'wood')
+  box(3.15, 0.77, -3.665, 2.61, 0.39, 0.06, walnut, 'wood')
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
-      box(3.35 + s * 0.965, 0.505, -3.33 + t * 0.253, 0.09, 1, 0.09, ash, 'metal')
-      drum(3.35 + s * 0.965, 0.058, -3.33 + t * 0.253, 0.1, 0.105, 0.1, dark, 'matte', 0, half)
+      box(3.15 + s * 1.204, 0.505, -3.33 + t * 0.253, 0.09, 1, 0.09, ash, 'metal')
+      drum(3.15 + s * 1.204, 0.058, -3.33 + t * 0.253, 0.1, 0.105, 0.1, dark, 'matte', 0, half)
     }
-  box(3.35, 0.18, -3.33, 2.06, 0.045, 0.55, ash)
-  box(3.34, 1.17, -3.47, 0.42, 0.195, 0.353, ash)
-  for (let i = 0; i < 7; i++) {
-    const x = 2.61 + i * 0.202
-    box(x, 1.31, -3.19, 0.176, 0.486, 0.087, i % 2 ? white : '#bdbbb5')
-    box(x, 1.437, -3.239, 0.135, 0.024, 0.009, ash)
-    for (let j = 0; j < 5; j++) box(x, 1.378 - j * 0.041, -3.239, 0.127, 0.008, 0.009, silver)
-  }
+  box(3.15, 0.18, -3.33, 2.49, 0.045, 0.55, ash)
   // Drinks cooler facing down the queue.
   solid(4.895, -3.452, 0.72, 0.676)
   box(4.895, 0.94, -3.452, 0.72, 1.88, 0.676, ash)

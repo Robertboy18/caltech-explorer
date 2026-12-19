@@ -570,6 +570,25 @@ test('climb from Catalina South, visit the central patio and return to the Del M
 
 test('walk the Red Door queue, collect an espresso and walk back out', async ({page}, info)=>{
   const errors=monitor(page)
+  // Fixed movement ticks let us turn the corner around the display even
+  // when the test browser is busy. The order clock still uses real time.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    let time, previous
+    window.requestAnimationFrame = fn => raf(now => {
+      if (now !== previous) {
+        time = time === undefined ? now : time + 50
+        previous = now
+      }
+      fn(time)
+    })
+  })
+  const walk = (code, frames) => page.evaluate(async ([code, frames]) => {
+    await new Promise(requestAnimationFrame)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    while (frames--) await new Promise(requestAnimationFrame)
+    window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+  }, [code, frames])
   await page.goto('/#inside-051')
   const button=page.locator('#interact')
   await expect(page.locator('#roomType')).toContainText('Red Door',{timeout:90000})
@@ -578,11 +597,18 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
     try { await expect(locator).toContainText(text,{timeout:6000}) }
     finally { await page.keyboard.up(key) }
   }
-  await moveUntil('w',button,'Order an espresso')
+  await walk('KeyW',58)
+  await walk('KeyD',23)
+  await expect(button).toHaveText('Order at the register')
   await page.keyboard.press('e')
+  await expect(page.locator('#espresso')).toBeVisible()
+  await page.screenshot({path:info.outputPath('register.png')})
+  await page.locator('#withPastry').click()
   await expect(page.locator('#roomType')).toContainText('Order 1')
+  await walk('KeyA',23)
+  await walk('KeyS',36)
   await expect(page.locator('#roomType')).toContainText('Pick up')
-  await moveUntil('w',button,'Pick up espresso')
+  await expect(button).toContainText('Pick up espresso and croissant')
   await button.click()
   await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
   await page.screenshot({path:info.outputPath('coffee-aisle.png')})
@@ -590,9 +616,8 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
   await expect(page.locator('#exitGym')).toBeHidden()
   await page.keyboard.press('e')
   await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
-  await page.keyboard.down('w')
-  await expect(button).toContainText('Order an espresso')
-  await page.keyboard.up('w')
+  await walk('KeyW',20)
+  await expect(button).not.toHaveText('Order at the register')
   await moveUntil('a',button,'Sit down')
   await button.click()
   await expect(button).toHaveText('Stand up')
@@ -658,7 +683,7 @@ test('Auto ignores idle frames, adapts to sustained load and preserves a manual 
   const menu=page.locator('#quality')
   await expect(menu).toHaveValue('auto')
   await page.screenshot({path:info.outputPath('graphics.png')})
-  for(const level of ['low','balanced','high','maximum']){
+  for(const level of ['low','performance','balanced','high','maximum']){
     await menu.selectOption(level)
     await expect(canvas).toHaveAttribute('data-quality',level)
   }

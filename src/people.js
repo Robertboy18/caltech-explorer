@@ -193,7 +193,7 @@ export function figures(scene, capacity) {
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
       if(seated || p.serving){
-        const elbow=hip+.217, hand=hip+(p.serving?.261:.287)
+        const elbow=hip+.217, hand=hip+(p.serving ? .261 + (p.press ?? 0) : .287)
         limb(arm,hip+.435,0,elbow,.132,.073,shirt)
         limb(arm,elbow,.132,hand,.389,.052,jacket?shirt:skin)
         oval(arm,elbow,.132,.055,.055,.056,jacket?shirt:skin)

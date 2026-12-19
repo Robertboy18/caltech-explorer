@@ -240,6 +240,20 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         if (type.textContent !== label) type.textContent = label
         const option = room.seating.action(here, now) ?? room.projection?.action(here)
         if (option) return show(option[0], () => {
+          if (option[2] === 'register') {
+            modal('Red Door Marketplace',
+              '<p>Order here. Collect your drink around the corner at the main counter.</p>' +
+              '<button class="primary" id="espresso">Espresso</button>' +
+              '<button id="withPastry">Espresso and butter croissant</button>')
+            const placeOrder = (pastry) => {
+              option[1](pastry, performance.now())
+              dialog.close()
+              show()
+            }
+            $('#espresso').onclick = () => placeOrder(false)
+            $('#withPastry').onclick = () => placeOrder(true)
+            return
+          }
           option[1]()
           const seat = room.seating.seat
           const view = room.projection?.aim(seat || {...here, y:room.eyeHeight(here.x,here.z)}) ?? seat
@@ -351,7 +365,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       const ready = current.lookout === 'terrace' && cafe.update(westLanding, daylight)
       const { cam, scene } = current
       const key = [
-        ready, cam.fov,
+        ready, cam.fov, current.serviceFrame?.(performance.now()),
         renderer.domElement.dataset.quality, current.light && daylight, current.light && minute,
         current.projection?.update(minute, current.seating.seat, aspect, here),
         eye.x, eye.y, eye.z,

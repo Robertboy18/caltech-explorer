@@ -3,6 +3,7 @@ import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe } from './roomKit'
 import { diningCrowd } from './diningCrowd'
 import { cafe } from './cafe'
+import { counterService } from './counterService'
 import { market, menu } from './market'
 import { serviceLine, storeLobby } from './storeLobby'
 
@@ -424,7 +425,8 @@ export function redDoor() {
   serviceLine(kit, menu)
   storeLobby(kit)
   const model = kit.assembly
-  const people = diningCrowd(model, patrons, [[2.866,1.57,-1.52],[4.477,-.58,-.917]])
+  const people = diningCrowd(model, patrons, [[4.477,-.58,-.917]])
+  const serve = counterService(model)
   const finishes = kit.finish()
   const scenery = new T.Group()
   scene.add(scenery)
@@ -470,6 +472,7 @@ export function redDoor() {
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
       people(day)
+      serve(null)
       probe.clear()
       for (const mat of finishes) {
         if (mat.isMeshBasicMaterial) continue
@@ -492,6 +495,9 @@ export function redDoor() {
       dispose()
     },
     cafe: cafe(seats),
+    serviceFrame(now) {
+      return serve(this.cafe.service(now))
+    },
     get seating() {
       return this.cafe
     },

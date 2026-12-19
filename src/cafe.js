@@ -5,9 +5,13 @@ export const northExit = { x: 130.2, z: 22.35, yaw: 0, pitch: 0.06 }
 export const patioExit = { x: 135.46, z: 51.34, yaw: Math.PI / 2, pitch: 0 }
 export const atPatio = ({ x, z }) => x > 133.49 && Math.hypot(x - 133.74, z - 51.34) < 2.72
 
+export const brewTime = 5200
+export const returnTime = 3100
+
 export function cafe(seats) {
   const chairs = seating(seats)
   let order = false,
+    pastry = false,
     readyAt = 0,
     noticeUntil = 0,
     ticket = 0
@@ -16,11 +20,15 @@ export function cafe(seats) {
       return chairs.seat
     },
     stand: chairs.stand,
+    service(now) {
+      if (!ticket || (!order && now >= readyAt + returnTime)) return null
+      return { elapsed: Math.max(0, now - readyAt + brewTime), pastry, collected: !order }
+    },
     label(now) {
       if (order)
         return now < readyAt
-          ? 'Red Door · Order ' + ticket
-          : 'Order ' + ticket + ' · Pick up by the espresso machine'
+          ? 'Order ' + ticket + ' · Making espresso'
+          : 'Order ' + ticket + ' · Pick up at the main counter'
       if (now < noticeUntil) return 'Moshaal · Take a book or leave one for another reader'
       return 'Red Door · Café'
     },
@@ -33,24 +41,22 @@ export function cafe(seats) {
             noticeUntil = now + 4400
           },
         ]
-      if (x > -0.08 && x < 1.6) {
-        if (!order && z > 0.67 && z < 3.08)
-          return [
-            'Order an espresso',
-            () => {
-              ticket++
-              order = true
-              readyAt = now + 3200
-            },
-          ]
-        if (order && now >= readyAt && z > -2.24 && z < -0.33)
-          return [
-            'Pick up espresso · ' + ticket,
-            () => {
-              order = false
-            },
-          ]
-      }
+      if (!order && x > 2.78 && x < 4.51 && z < -3.7 && z > -5.14)
+        return [
+          'Order at the register',
+          (withPastry = false, placed = now) => {
+            ticket++
+            order = true
+            pastry = withPastry
+            readyAt = placed + brewTime
+          },
+          'register',
+        ]
+      if (order && now >= readyAt && x > -0.08 && x < 1.6 && z > 0.31 && z < 2.07)
+        return [
+          (pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + ticket,
+          () => { order = false },
+        ]
       return chairs.action({ x, z })
     },
   }

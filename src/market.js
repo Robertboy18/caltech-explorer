@@ -189,7 +189,7 @@ export function market(kit) {
     drum(2.34, 1.129, z, 0.133, 0.134, 0.133, z < -1.45 ? '#b69b72' : '#efe8cb')
     drum(2.34, 1.271, z, 0.155, 0.025, 0.155, steel, 'metal')
   }
-  // Undercounter cold wells, low pastry showcase and two separate tills.
+  // The long counter faces the common table. Leave the pass open for pickup.
   for (const cz of [1.51, 3.24]) {
     box(1.58, 0.687, cz, 0.058, 0.58, 1.58, '#171b1d')
     box(1.534, 0.912, cz, 0.025, 0.017, 1.49, '#fff1dd', 'light')
@@ -205,29 +205,53 @@ export function market(kit) {
     box(1.49, 0.435, cz, 0.014, 0.066, 1.5, '#333637')
     box(1.49, 0.77, cz, 0.014, 0.017, 1.5, steel)
   }
-  for (const [cx, cz] of [
-    [1.94, 1.33],
-    [1.94, 2.03],
-    [5.45, -1.26],
-  ]) {
-    const dir = cx > 3 ? 1 : -1
+  box(1.99, 1.061, 1.23, 0.75, 0.018, 0.83, '#514139', 'wood')
+  // Rotate the display and both registers as a unit to face the red belts.
+  // Keep the original case coordinates so all tray and label offsets agree.
+  const side = kit.fixture(2.65 + 3.23, -3.33 - 1.97, -half)
+  const display = painted(480, 256, (c, w, h) => {
+    c.fillStyle = '#192e32'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#fcf5eb'
+    c.font = 'bold 44px sans-serif'
+    c.fillText('RED DOOR', 28, 63)
+    c.fillStyle = '#c74a32'
+    c.fillRect(28, 86, 420, 6)
+    c.font = '32px sans-serif'
+    c.fillStyle = '#b4d6cb'
+    c.fillText('Espresso', 28, 150)
+    c.fillText('Butter croissant', 28, 207)
+  })
+  for (const cz of [1.65, 2.15]) {
+    const { box, drum } = side
+    const cx = 1.94, dir = -1
     box(cx, 1.086, cz, 0.265, 0.07, 0.35, dark)
     drum(cx, 1.215, cz, 0.067, 0.25, 0.067, dark)
     box(cx, 1.36, cz, 0.063, 0.304, 0.384, dark, 'matte', 0, 0, dir * 0.18)
     box(cx + dir * 0.052, 1.392, cz, 0.019, 0.177, 0.332, '#3a4142', 'matte', 0, 0, dir * 0.18)
+    side.panel(cx - 0.068, 1.374, cz, 0.32, 0.17, display, -half, -0.18)
     box(cx + 0.23 * dir, 1.14, cz, 0.14, 0.08, 0.16, dark)
     box(cx + 0.23 * dir, 1.186, cz, 0.085, 0.014, 0.134, '#59818b')
   }
-  guard(1.61, 3.23, 0.012, 1.56)
-  box(1.97, 1.647, 3.23, 0.74, 0.012, 1.59, '#c3e3e9', 'glass')
-  for (const side of [-1, 1]) guard(1.97, 3.23 + side * 0.79, 0.72, 0.012)
-  showcase(kit)
-  // The freestanding menu is below eye level. Keep the main path clear.
-  solid(0.85, 1.98, 0.42, 0.41)
-  drum(0.85, 0.035, 1.98, 0.43, 0.06, 0.43, steel, 'metal')
-  drum(0.85, 0.611, 1.98, 0.046, 1.19, 0.046, steel, 'metal')
-  box(0.85, 1.274, 1.98, 0.047, 0.561, 0.82, '#414146', 'metal', 0, 0, -0.27)
-  panel(0.82, 1.282, 1.98, 0.784, 0.52, painted(1024, 680, menu), -half, -0.27)
+  guard(2.65, -3.69, 1.56, 0.012)
+  side.box(1.97, 1.647, 3.23, 0.74, 0.012, 1.59, '#c3e3e9', 'glass')
+  for (const s of [-1, 1]) guard(2.65 + s * 0.79, -3.33, 0.012, 0.72)
+  showcase({ ...side, random: kit.random })
+  function sign(text) {
+    return painted(768, 144, (c, w, h) => {
+      c.fillStyle = '#252729'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#fdf9eb'
+      c.textAlign = 'center'
+      c.font = 'bold 70px sans-serif'
+      c.fillText(text, w / 2, 98)
+    })
+  }
+  panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
+  panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('← ORDER'), -half)
+  box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
+  panel(1.568, 1.16, 2.04, 1.13, 0.212, sign('PICK UP'), -half)
+  box(1.62, 1.16, 2.04, 0.09, 0.217, 1.14, dark)
   // Cutting board, blenders, inset sinks and low ventless oven.
   for (const cz of [-0.92, 0.61, 2.5]) {
     box(3.7, 0.94, cz, 0.53, 0.024, 0.65, '#474747')
