@@ -235,6 +235,9 @@ export function terrainSampler({ relief, near }, data) {
     if (x > 68 && x < 107 && z > -184 && z < -141)
       h = blend(h,.98,T.MathUtils.smoothstep(Math.min(x-68,107-x,z+184,-141-z),0,5))
     h=libraryGrade(x,z,h,lidar)
+    // The library tread supplies the finished paving and walking surface.
+    // Recess the terrain vertices under it so the lawn cannot fight the slab.
+    if (!deck && x >= 52 && x <= 57.9 && z >= 25 && z <= 54) h -= .025
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.
     if (x > -151 && x < -131 && z > 223 && z < 240) {

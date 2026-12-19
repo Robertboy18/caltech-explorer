@@ -25,14 +25,18 @@ export function fairchild(b, o, ground) {
         if(i===0 && (j===0 || (s<0 && j===1))) continue
         const u = i * 3.08
         const inner = Math.abs(i) <= 1
+        // The east transom starts above the door header. A full-height
+        // second-floor window would run its sill through the entrance.
+        const transom = s > 0 && i === 0 && j === 1
+        const mid = v + (transom ? .3 : 0)
         const w = inner ? 2.54 : 1.68,
-          H = j === 0 ? 3.45 : 2.2
+          H = j === 0 ? 3.45 : transom ? 1.6 : 2.2
         const r = inner ? 0.051 : 0.18
-        f.box(u, v + 1.98, r, w, H, 0.14, ink)
+        f.box(u, mid + 1.98, r, w, H, 0.14, ink)
         for (let k = -1; k <= 1; k++)
           f.box(
             u + (k * (w - 0.08)) / 3,
-            v + 1.98,
+            mid + 1.98,
             r + 0.085,
             w / 3 - 0.082,
             H - 0.16,
@@ -40,9 +44,9 @@ export function fairchild(b, o, ground) {
             ['#374449', '#415c6b', '#517383'][(i + 6 + j) % 3],
           )
         for (let k of [0.59, 1.21, 1.81, 2.41, 3.02])
-          if (j === 0 || k > 0.6)
+          if (j === 0 || k > (transom ? 1.3 : 0.6))
             f.box(u, v + k, r + 0.13, w, 0.058, 0.075, ink)
-        f.box(u, v + 1.94 - H * 0.5, r + 0.19, w + 0.23, 0.16, 0.33, '#b09977')
+        f.box(u, mid + 1.94 - H * 0.5, r + 0.19, w + 0.23, 0.16, 0.33, '#b09977')
         if (inner && j === 2) {
           f.box(u, 8.06, 0.99, 2.66, 1.2, 0.09, ink)
           for (let k = -6; k <= 6; k++)
@@ -51,6 +55,8 @@ export function fairchild(b, o, ground) {
       }
     }
     for (let u of [-4.86, 4.86, -1.52, 1.52]) {
+      b.contacts?.box(s > 0 ? 53.73 : 37.24, 39.27 - s * u,
+        1.04, Math.abs(u) > 4 ? .74 : .42, 0, y - .04, y + 11.56)
       f.box(u, 5.76, 0.54, Math.abs(u) > 4 ? 0.74 : 0.42, 11.6, 1.04, edge)
       f.box(u, 11.62, 0.52, 0.92, 0.4, 1.33, stone)
     }

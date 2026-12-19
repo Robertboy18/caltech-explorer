@@ -521,6 +521,11 @@ test('the Fairchild terrace is level to its rail above a shallow surveyed lawn',
   const floor = (x, z) => deck.height(x, z, grid.elevation(x, z))
   for (let x = 53.4; x <= 57.9; x += .25)
     for (let z = 26; z <= 52.5; z += .5) expect(floor(x, z)).toBeCloseTo(-.65)
+  // Sample the rendered terrain, not just the analytic survey. Exposed
+  // terrain at slab height flickers through the pavement as the camera moves.
+  for (let x = 53.4; x <= 57.8; x += .2)
+    for (let z = 25.4; z < 53.17; z += .25)
+      expect(floor(x,z) - grid.elevation(x,z)).toBeGreaterThan(.01)
   // The drop is a wall under the rail. Beyond it the lawn is nearly flat.
   for (let z = 31; z <= 47; z += 1) expect(libraryRail(57.5, z, 0, .22)).toBe(true)
   for (let x = 58.2; x <= 66; x += .6) {
