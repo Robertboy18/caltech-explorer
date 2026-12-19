@@ -42,6 +42,7 @@ export function qualityController(initial = readQuality()) {
     target = 60,
     stalls = 0,
     capped = 0
+  const recent = []
   let promotedAt = -Infinity,
     retryAt = 0
   function clear() {
@@ -50,6 +51,7 @@ export function qualityController(initial = readQuality()) {
   }
   function reset(now) {
     clear()
+    recent.length = 0
     last = undefined
     fast = slow = stalls = capped = 0
     skipUntil = now + 1200
@@ -78,18 +80,33 @@ export function qualityController(initial = readQuality()) {
     }
     let dt = now - last
     last = active ? now : undefined
+    if (!active) recent.length = 0
     if (!active || dt <= 350) stalls = 0
     if (choice !== 'auto' || !active || now < skipUntil) return false
     if (!Number.isFinite(dt) || dt <= 0) return false
     // An isolated stall is not a performance trend. Several in succession
     // are actionable, even if every frame misses the regular sample window.
+    recent.push(dt)
+    if (recent.length > 64) recent.shift()
+    let periodic = false
     if (dt > 350) {
-      if (++stalls < 3) return false
+      // Separate bursts can consume most of the active time even when
+      // every intervening frame meets the target.
+      let lost = 0, total = 0, count = 0, bursts = 0
+      for (let i = 0; i < recent.length; i++) {
+        total += recent[i]
+        if (recent[i] <= 350) continue
+        if (!i || recent[i - 1] <= 350) bursts++
+        lost += recent[i]
+        count++
+      }
+      periodic = count >= 4 && bursts >= 2 && lost > total * 0.6
+      if (++stalls < 3 && !periodic) return false
       dt = 350
     }
     samples.push(dt)
     windowMs += dt
-    if (windowMs < 1200 || (samples.length < 12 && stalls < 6)) return false
+    if (!periodic && (windowMs < 1200 || (samples.length < 12 && stalls < 6))) return false
     samples.sort((a, b) => a - b)
     const median = samples[Math.floor(samples.length * 0.5)]
     const p85 = samples[Math.floor(samples.length * 0.85)]
@@ -104,7 +121,8 @@ export function qualityController(initial = readQuality()) {
     const headroom = (median < 18 && p85 < 19.5) || (target === 30 && uniform30)
     slow = slipping ? slow + 1 : 0
     fast = headroom && now >= retryAt ? fast + 1 : 0
-    if (slow >= 2) {
+    if (periodic || slow >= 2) {
+      recent.length = 0
       if (index === 0) {
         target = 30
         slow = 0

@@ -92,7 +92,7 @@ function visibleInstances(meshes) {
     // Retain even off-screen casters when rebuilding the shadow map.
     const all = shadow && meshes.some((m) => m.castShadow)
     let n = 0,
-      dirty = false
+      start = count, end = 0
     if (all || frustum.intersectsBox(tile)) {
       for (let i = 0; i < count; i++) {
         if (!all && !frustum.intersectsBox(bounds[i])) continue
@@ -103,12 +103,22 @@ function visibleInstances(meshes) {
             for (let k = 0; k < stride; k++)
               attr.array[n * stride + k] = source[i * stride + k]
           }
-          dirty = true
+          start = Math.min(start, n)
+          end = n + 1
         }
         n++
       }
     }
-    if (dirty) for (const attr of attributes.keys()) attr.needsUpdate = true
+    // An off-camera batch can accumulate pending edits before its next
+    // GPU upload. Coalesce those edits with this frame's changed slots.
+    if (end > start) for (const attr of attributes.keys()) {
+      const pending = attr.updateRanges[0]
+      const from = Math.min(start * attr.itemSize, pending?.start ?? Infinity)
+      const to = Math.max(end * attr.itemSize, pending ? pending.start + pending.count : 0)
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(from, to - from)
+      attr.needsUpdate = true
+    }
     for (const mesh of meshes) mesh.count = n
   }
 }

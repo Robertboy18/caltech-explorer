@@ -100,3 +100,14 @@ test('severe persistent active stalls still trigger a reduction', () => {
   feed(600, 25)
   expect(q.level).toBe('low')
 })
+
+test.each([[1, 420], [3, 390], [8, 420], [15, 420]])('Auto detects %i smooth frames between recurring pauses', (frames, pause) => {
+  const { q, feed } = stream()
+  for (let i = 0; i < 5; i++) {
+    feed(16.67, frames)
+    feed(pause, 1)
+  }
+  expect(q.level).toBe('balanced')
+  feed(16.67, 620)
+  expect(q.level).toBe('high')
+})

@@ -869,7 +869,7 @@ function frame(now) {
     porchTime(hour, minute)
     lastUpdate = -Infinity
   }
-  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s)) || crew.active) {
+  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
@@ -884,12 +884,12 @@ function frame(now) {
   const label = clock(ms)
   if ($('#time').textContent !== label)
     $('#time').innerHTML =
-      icon(solar(ms).elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+      icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
   $('#compass div').style.transform =
     'translateX(' +
     -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
     'px)'
-  if (!rooms.inside && !photo && now - mapTime >= 33 && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
+  if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
     map($('#mini canvas'), p, 128)
     mapX = p.x
@@ -951,7 +951,7 @@ function frame(now) {
     (mode === 1 &&
       !photo &&
       delta < 0.045 &&
-      now - paintedAt > 85 &&
+      now - paintedAt > 150 &&
       now > hoverAfter)
   ) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
