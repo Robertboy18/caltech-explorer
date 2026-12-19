@@ -1,7 +1,7 @@
 import * as T from 'three'
 
-// Two shared batches for the entire crowd. Local +Z is the direction of travel.
-export function figures(scene, capacity) {
+// Two shared batches per detail level. Local +Z is the direction of travel.
+export function figures(scene, capacity, distant = false) {
   const material = new T.MeshStandardMaterial({ roughness: 0.86 })
   function batch(geometry, parts) {
     const mesh = new T.InstancedMesh(geometry, material, capacity * parts)
@@ -10,7 +10,7 @@ export function figures(scene, capacity) {
     scene.add(mesh)
     return mesh
   }
-  const round = batch(new T.SphereGeometry(1, 12, 9), 56)
+  const round = batch(new T.SphereGeometry(1, distant ? 6 : 12, distant ? 5 : 9), 56)
   const profile = [
     [0.001, -1],
     [0.78, -1],
@@ -23,7 +23,7 @@ export function figures(scene, capacity) {
   const cloth = batch(
     new T.LatheGeometry(
       profile.map(([r, y]) => new T.Vector2(r, y)),
-      12,
+      distant ? 6 : 12,
     ),
     14,
   )
@@ -258,8 +258,14 @@ export function figures(scene, capacity) {
       for (const mesh of [round, cloth]) {
         mesh.frustumCulled = stationary
         if(stationary)mesh.computeBoundingSphere()
-        mesh.instanceMatrix.needsUpdate = true
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+        if (!mesh.count) continue
+        // Each animation tick rewrites a dense prefix. No unused slots
+        // need uploading, even when a whole batch sat offscreen.
+        for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+          attr.clearUpdateRanges()
+          attr.addUpdateRange(0, mesh.count * attr.itemSize)
+          attr.needsUpdate = true
+        }
       }
     },
   }

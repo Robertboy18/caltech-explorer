@@ -64,3 +64,23 @@ test('standing up, the palms follow the barrel as high as the arms reach', () =>
   const tall = drawn({ ...student, size: 1.09, pose: { crouch: 0, hold: 1, hands: 2.6 } })
   expect(tall.palms[0].position.y).toBeGreaterThan(palms[0].position.y + 0.1)
 })
+
+test('distant walkers keep the same animated parts with fewer triangles and compact uploads', () => {
+  const render = distant => {
+    const scene = new T.Scene()
+    const group = figures(scene, 10, distant)
+    group.begin()
+    group.draw(student, 2, 0, 1, .4, .7, false)
+    group.finish()
+    return scene.children.map(mesh => {
+      const n = mesh.count * 16
+      expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: n }])
+      return { triangles: mesh.geometry.index.count / 3, pose: mesh.instanceMatrix.array.slice(0, n) }
+    })
+  }
+  const full = render(false)
+  render(true).forEach(({triangles, pose}, i) => {
+    expect(triangles).toBeLessThanOrEqual(full[i].triangles / 2)
+    expect(pose).toEqual(full[i].pose)
+  })
+})

@@ -131,6 +131,7 @@ export function walkers(scene, data, ground, wet) {
     if (people.length === studentCount) break
   }
   const crowd = figures(scene, people.length)
+  const distant = figures(scene, people.length, true)
   const shifts = campusShifts(people, routes)
   let nearby = []
   // One walker at a time can be called off the path to a spot nearby. They
@@ -263,6 +264,7 @@ export function walkers(scene, data, ground, wet) {
       friend = null,
       active = false
     crowd.begin()
+    distant.begin()
     for (const p of people) {
       let period = shift
       if (p.period !== undefined && p.period !== shift) {
@@ -370,7 +372,8 @@ export function walkers(scene, data, ground, wet) {
       p.X = X
       p.Z = Z
       occupied.push(p)
-      if (Math.hypot(eye.x - X, eye.z - Z) > (low ? 48 : 98)) continue
+      const horizontal = Math.hypot(eye.x - X, eye.z - Z)
+      if (horizontal > (low ? 48 : 98)) continue
       const distance = Math.hypot(X - player.x, Z - player.z)
       if (distance < 16) nearby.push(p)
       if (distance < closest && sameLevel(X,Z)) {
@@ -379,14 +382,20 @@ export function walkers(scene, data, ground, wet) {
         friend = p
       }
       if (distance < 22) active = true
-      crowd.draw(
+      // Keep the same poses and colors. Only simplify the curves once
+      // they are small on screen, including directly below a flight.
+      const y = ground(X, Z)
+      const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
+      p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
+      const group = p.distant ? distant : crowd
+      group.draw(
         p,
         X,
-        ground(X, Z),
+        y,
         Z,
         yaw,
         (step + (away ? away.walked : 0)) * 4.6,
-        Math.hypot(X - eye.x, Z - eye.z) < 20,
+        range < 20,
         fall,
       )
     }
@@ -394,6 +403,7 @@ export function walkers(scene, data, ground, wet) {
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
     crowd.finish()
+    distant.finish()
     return { friend, active: active || !!errand }
   }
   tick.summon = summon

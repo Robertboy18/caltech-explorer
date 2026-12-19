@@ -85,3 +85,24 @@ test('walkers pass a stationary visitor and return to the path', () => {
   }
   expect(passed).toBe(true)
 })
+
+test('flight height simplifies a walker without oscillating at the boundary or overriding Maximum', () => {
+  const scene = new Scene()
+  const tick = walkers(scene, { buildings: [], paths: [] }, () => 0, () => false)
+  const player = { x: -22, z: -26, yaw: 0 }
+  let now = 0
+  const at = y => {
+    tick(now += 50, { ...player, y }, false, 9, player, {}, 0, 'none')
+    return scene.children.filter(m => m.count).map(m => m.geometry.index.count)
+  }
+  const near = at(2)
+  expect(near).toHaveLength(2)
+  expect(at(23)).toEqual(near)
+  const far = at(60)
+  expect(far).toHaveLength(2)
+  expect(far[0]).toBeLessThan(near[0])
+  expect(at(23)).toEqual(far)
+  expect(at(19)).toEqual(near)
+  scene.userData.graphics = 'maximum'
+  expect(at(60)).toEqual(near)
+})
