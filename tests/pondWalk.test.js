@@ -108,6 +108,19 @@ test('only the two surveyed planter walls close the turn into the pond crossing'
   expect(mallTreeHeight(-5, -52, walk)).toBe(walk(-5, -52))
 })
 
+test('the three shade trees south of the west lily pond stay inside the planting bed', () => {
+  const [, bed] = data.surfaces.find(([kind, ring]) =>
+    kind === 'Planting beds' && inside(ring, -45, -14))
+  const trees = pondGrove.filter(([x, , type]) => x < -38 && type === 0)
+  expect(trees).toHaveLength(3)
+  for (const [x, z, , h, spread] of trees) {
+    const radius = h * spread * 0.043
+    for (const dx of [-radius, radius])
+      for (const dz of [-radius, radius])
+        expect(inside(bed, x + dx, z + dz), [x, z].join()).toBe(true)
+  }
+})
+
 test('curb and olive groundcover fit between all three walks at the San Pasqual fork', () => {
   const shrubs = []
   walkPlanting({ box() {}, cyl() {}, contacts: createContacts(), steps: { shrubs } }, walk)
