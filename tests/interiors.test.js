@@ -4,6 +4,7 @@ import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
 import { catalog, nearby, interior, entryVisit } from '../src/interiors'
+import { namedRoom } from '../src/campusRooms'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
@@ -128,6 +129,13 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
       // elevators facing west, so its center is inside the service core.
       if (item.type === 'Braun Gym' || item.code === '032') continue
       const room = interior(item)
+      if (namedRoom(item.code)) {
+        expect(room.title).toBe(namedRoom(item.code))
+        expect(room.blocked(room.spawn.x, room.spawn.z), item.name).toBe(false)
+        expect(room.seating).toBeDefined()
+        room.light(0, true)
+        room.light(1, false)
+      }
       for (let z = room.exit + 0.1; z >= -2; z -= 0.25) {
         if (room.blocked(0, z)) throw Error(item.name + ' blocked at ' + z)
       }

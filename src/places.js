@@ -4,14 +4,17 @@ import { cafeView, courtyardView } from './cafeView'
 import { cahillWindows } from './cahillLobby'
 import { atCahillDoor, cahillEntry, cahillLanding } from './cahillPlan'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
-import { hallView, diningView } from './hallView'
+import { hallView, diningView, loungeView } from './hallView'
 import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
 import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
-import { $, modal, dialog } from './ui'
+import { $, modal, dialog, icon } from './ui'
+import { compare } from './photoGuide'
+import { photoCount, photoSubjects, roomEvidence } from './photoCatalog'
+import { namedRoom } from './campusRooms'
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
@@ -59,6 +62,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowUpdate=Infinity
+  function showPhotos(item) {
+    const photos = $('#roomPhotos')
+    const count = photoCount(item)
+    photos.hidden = !count
+    photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
+    photos.onclick = () => compare(item, entryVisit(data.visits, item))
+  }
   function open(item, door) {
     const patio = door === 'patio'
     const key = item === ramo ? 'ramo' : item.code
@@ -87,21 +97,26 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     if (item !== cahill) lobby.evict()
     cached = furnished.get(key)
     room = item.code === '051' ? cafe.enter() : item === cahill ? lobby.enter() : cached?.enter() ?? interior(item)
+    if (room.windows) {
+      const building = data.buildings.find(o => o.code === item.code)
+      room.campusView = loungeView(scene, cull, item.code, building.base, room.windows)
+    }
     inside = true
     here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     p.yaw = patio ? Math.PI/2 : room.spawn?.yaw ?? 0
-    p.pitch = item === ramo ? -.208 : -0.06
+    p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
     document.body.classList.add('indoors', 'room-view')
     exit.textContent = '← Exit · ' + item.name
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' :
       item.type + ' · Imagined interior')
+    showPhotos(item)
     show()
   }
   function browse() {
     modal(
       'Building interiors',
-      '<p>Explore representative rooms by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Red Door or 51" aria-label="Search interiors"><div id="roomResults"></div>',
+      '<p>Search by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Treehouse, Fairchild or 19" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" id="withPhotos"> Buildings with interior photos</label><div id="roomResults"></div>',
     )
     const input = $('#roomSearch'),
       results = $('#roomResults')
@@ -115,14 +130,18 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       const q = normalize(input.value.trim())
       const query = words(q)
       const shown = new Set()
+      const withPhotos = $('#withPhotos').checked
       for (const item of ordered) {
+        const count = photoCount(item)
+        if (withPhotos && !count) continue
         const code = item.code?.replace(/^0+/, '') || ''
         if (
           q.startsWith('#')
             ? q !== '#' + item.id
             : /^\d+[a-z]?$/.test(q)
               ? code.toLowerCase() !== q.replace(/^0+/, '')
-              : !words(item.name + ' ' + item.type + ' ' + searchAliases(item.code)).includes(query)
+              : !words([item.name, item.type, namedRoom(item.code), searchAliases(item.code),
+                  photoSubjects(item)].join(' ')).includes(query)
         )
           continue
         // Group multiple outlines of the same place. Filtering first keeps
@@ -134,6 +153,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         el.className = 'wide'
         el.textContent =
           (code ? code + ' · ' : '') + item.name + ' — ' + item.type
+        if (count) {
+          const details = document.createElement('small')
+          details.textContent = roomEvidence(item) + ' · ' + count + (count === 1 ? ' photo' : ' photos')
+          el.append(details)
+        }
         el.onclick = () => {
           dialog.close()
           visit(item)
@@ -145,6 +169,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       results.scrollTop = 0
     }
     input.oninput = render
+    $('#withPhotos').onchange = render
     render()
     input.focus()
   }
@@ -190,6 +215,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     windowUpdate = Infinity
     origin = gymReturn(p)
     activeItem = gymEntry
+    showPhotos(gymEntry)
     entry = 'main'
     court = gymSlot.enter()
     inside = true
@@ -420,7 +446,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         room.display?.update(minute)
         room.light(daylight,low,sun,renderer)
         const quality = renderer.domElement.dataset.quality
-        const background = room.lookout === 'cahill' ? lobby.through(cam, true) :
+        const background = room.campusView ? room.campusView.through(cam, quality) :
+          room.lookout === 'cahill' ? lobby.through(cam, true) :
           room.lookout === 'terrace' ? terrace.through(cam,quality) :
           room.lookout ? outlook.through(cam, quality) :
           room.cafe && courtyard(cam,quality==='high' || quality==='maximum')

@@ -42,7 +42,17 @@ export function diningView(world, cull) {
   )
 }
 
-function windowView(world, cull, name, panes, origin, angle = 0, courtyard = false) {
+// Approximate upper-floor viewpoints. The room axes follow the window walls.
+export function loungeView(world, cull, code, base, { w, d, h }) {
+  const resnick = code === '019'
+  const panes = [new Box3(new Vector3(-w, 0, -d), new Vector3(w, h, -d + .2))]
+  if (resnick) panes.push(new Box3(new Vector3(-w, 0, -d), new Vector3(-w + .2, h, d)))
+  return windowView(world, cull, code + ' exterior', panes,
+    resnick ? new Vector3(-196, base + 8.69, -110.2) : new Vector3(149, base + 3.85, -221.5),
+    resnick ? -Math.PI / 2 : Math.PI, false, world.getObjectByName(code + ' glass'))
+}
+
+function windowView(world, cull, name, panes, origin, angle = 0, courtyard = false, glass) {
   const shell = world.getObjectByName(name)
   const orientation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle)
   const clip = new Matrix4(),
@@ -57,15 +67,18 @@ function windowView(world, cull, name, panes, origin, angle = 0, courtyard = fal
     if (courtyard) cullCourtyard(eye, cull, updateShadows, maximum)
     else cull(eye.position, compact, eye, updateShadows, maximum)
     const mask = shell.layers.mask
+    const glassMask = glass?.layers.mask
     const oldShadow = shadow?.layers.mask
     try {
       // The light still sees the building even when the eye looks through it.
       // Restore both layer masks before any other campus view.
       shell.layers.set(3)
+      glass?.layers.set(3)
       shadow?.layers.enable(3)
       renderer.render(world, eye)
     } finally {
       shell.layers.mask = mask
+      if (glass) glass.layers.mask = glassMask
       if (shadow) shadow.layers.mask = oldShadow
     }
   }

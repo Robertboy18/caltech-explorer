@@ -252,6 +252,7 @@ export function directory(points, buildings, wet) {
       number === '100-120'
         ? l.cat
         : matchNumber(number.toLowerCase(), l.code) &&
+          (number !== '127' || !l.name.includes('Tolman')) &&
           (number !== '77' || name.startsWith(l.short)),
     )
     if (!row) continue

@@ -22,6 +22,12 @@ const buildings = d.buildings.map((b) => ({
 }))
 const entries = directory(points, buildings, wet)
 
+test('only the Keck Center inherits its directory name at number 127', () => {
+  const shared = entries.filter((entry) => entry.code === '127')
+  expect(shared.find((entry) => /Keck/.test(entry.name)).indexName).toBe('Keck Center')
+  expect(shared.find((entry) => /Tolman/.test(entry.name)).indexName).toBeUndefined()
+})
+
 test('every row of the 2026 numbered directory is represented, including shared locations', () => {
   expect(index.entries).toHaveLength(109)
   for (const row of index.entries)

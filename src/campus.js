@@ -173,13 +173,63 @@ function pendant(b,pt){
       b.shape(globe,...pt(u,h+v,r+d),.207,.207,.207,'#fff3d4')
 }
 
+// Two open, scalloped skylights per column bay in Caltech's venue photos.
+// Construct the entire soffit once so the sky is visible through the rim
+// and the apertures work from above and in the directional shadow map.
+export function auditoriumEave() {
+  const rim = new T.Shape()
+  rim.absarc(0, 0, 24.18, 0, tau, false)
+  const inside = new T.Path()
+  inside.absarc(0, 0, 21.95, 0, tau, true)
+  rim.holes.push(inside)
+  for (let i=0;i<48;i++) {
+    const a = (i+.5)*tau/48
+    const hole = new T.Path()
+    for (let j=0;j<=14;j++) {
+      const t = j*PI/14, u = 1.31*C(t), r = 23.94 - 1.41*S(t)
+      const x = r*C(a)-u*S(a), y = r*S(a)+u*C(a)
+      if (j) hole.lineTo(x,y)
+      else hole.moveTo(x,y)
+    }
+    hole.closePath()
+    rim.holes.push(hole)
+  }
+  return new T.ExtrudeGeometry(rim, {
+    depth: .29, bevelEnabled: false, curveSegments: 96,
+  }).rotateX(-PI/2)
+}
+
+function flaredCapital() {
+  // A flared capital spreads along the eave without closing the openings.
+  const profile = []
+  for (let j = 0; j <= 12; j++) {
+    const a = j*PI/24
+    profile.push(new T.Vector2(.27+2.55*(1-C(a)),9.94+2.26*S(a)))
+  }
+  const capital = new T.LatheGeometry(profile, 24)
+  // Compress just the radial flare. The stem still meets a round shaft.
+  const positions = capital.attributes.position
+  for (let k = 0; k < positions.count; k++) {
+    const r = Math.hypot(positions.getX(k), positions.getZ(k))
+    positions.setZ(k, positions.getZ(k)*(.27 + (r-.27)*.27)/r)
+  }
+  capital.computeVertexNormals()
+  return capital
+}
+
 function auditorium(b, y) {
   const x = -22,
     z = -165.6
   b.cyl(x, y - 0.19, z, 24, 0.6, '#ddcdbc')
   // Back the grooves when distant geometry drops the narrow bevels.
   b.shape(new T.CylinderGeometry(17.92,17.92,12.2,72),x,y+6.1,z,1,1,1,ivory)
+  const start = b.count
+  const capital = flaredCapital()
   auditoriumWall(b,x,y,z)
+  b.uplight?.(start, (u, v, r) => {
+    const a = Math.atan2(u-x,r-z)
+    return .028 + .48 / (1 + .22*(v-y-4.12)**2 + 8*Math.sin(12*a)**2)
+  })
   for (let i = 0; i < 24; i++) {
     let t = (i * tau) / 24
     let { box, pt } = facade(b, x, y, z, t)
@@ -188,59 +238,36 @@ function auditorium(b, y) {
         const u = (bay - 1.5) * .86
         box(u, 1.32, 18, .86, 2.66, .3, '#282d30')
         box(u, 6.47, 18, .86, 7.64, .3, '#282d30')
+        box(u, .18, 18.185, .805, .32, .075, '#796a50')
+        const pull = u + (bay%2 ? -.31 : .31)
+        box(pull, 1.21, 18.26, .038, .68, .061, '#bd9d67')
+        for (const h of [.93,1.49]) box(pull,h,18.21,.038,.041,.14,'#91734c')
       }
       for (let k = -2; k <= 2; k++)
         box(k * 0.86, 5.23, 18.19, 0.065, 10.46, 0.1, '#695844')
       box(0, 2.65, 18.22, 4, 0.17, 0.15, sand)
     } else pendant(b,pt)
     const f = facade(b, x, y, z, t + PI / 24)
-    b.cyl(...f.pt(0, 5.75, 21.55), 0.27, 11.6, ivory)
-    for (let j = 0; j < 5; j++) {
-      const r = 0.26 + 2.56 * (j / 5) ** 2,
-        R = 0.26 + 2.56 * ((j + 1) / 5) ** 2
-      b.shape(
-        new T.CylinderGeometry(R, r, 0.43, 12),
-        ...f.pt(0, 10.37 + j * 0.42, 21.55),
-        1,
-        1,
-        1,
-        ivory,
-      )
-    }
+    b.cyl(...f.pt(0, 4.98, 21.55), 0.27, 10.04, ivory)
+    b.shape(capital, ...f.pt(0,0,21.55), 1,1,1, ivory, t+PI/24)
   }
-  for (let i = 0; i < 24; i++) {
-    const f = facade(b, x, y, z, (i * tau) / 24 + PI / 24)
-    f.box(0, 12.36, 22.83, 6.14, 0.28, 2.48, ivory)
-    f.box(0, 12.19, 23.96, 6.25, 0.037, 0.089, '#b3a58d')
-    f.box(0, 12.52, 24.12, 6.36, 0.127, 0.19, ivory)
-    for (let side of [-1, 1])
-      for (let j = 0; j < 9; j++) {
-        const a = ((j + 0.5) * PI) / 18
-        f.box(
-          side * (0.23 + 2.43 * (1 - Math.cos(a))),
-          9.94 + 2.32 * Math.sin(a),
-          21.54,
-          0.225,
-          0.453,
-          0.14,
-          ivory,
-          -side * a,
-        )
-      }
-  }
-  b.cyl(x, y + 12.32, z, 24, 0.42, ivory)
-  b.shape(new T.ConeGeometry(24, 6.5, 48), x, y + 15.7, z, 1, 1, 1, '#fffcef')
+  capital.dispose()
+  const eave = auditoriumEave()
+  b.shape(eave, x, y+12.18, z, 1, 1, 1, ivory)
+  eave.dispose()
+  b.shape(new T.CylinderGeometry(22.29,22.29,.36,96),x,y+12.30,z,1,1,1,ivory)
+  b.shape(new T.ConeGeometry(22.3, 6.5, 96), x, y + 15.72, z, 1, 1, 1, '#fffcef')
   for (let i = 0; i < 96; i++) {
     const f = facade(b, x, y, z, (tau * i) / 96)
     b.box(
-      ...f.pt(0, 15.716, 12),
+      ...f.pt(0, 15.736, 11.15),
       0.044,
       0.061,
-      24.81,
+      23.21,
       '#dedaca',
       (tau * i) / 96,
       0,
-      0.2645,
+      Math.atan2(6.5,22.3),
     )
   }
   b.cyl(x, y + 19.25, z, 0.115, 2, steel)
