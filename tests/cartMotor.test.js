@@ -17,7 +17,7 @@ function setup() {
     createBufferSource() {
       const source = {
         playbackRate: { setTargetAtTime: vi.fn() },
-        connect, start: vi.fn(), stop: vi.fn(),
+        connect: vi.fn(connect), start: vi.fn(), stop: vi.fn(),
       }
       voices.push(source)
       return source
@@ -37,7 +37,7 @@ test('entering plays a single ignition even when W is already down', async () =>
   for (const source of voices) expect(source.stop).toHaveBeenCalledOnce()
 })
 
-test('W reuses a single loop, Shift revs it higher and release winds it down', async () => {
+test('idle keeps the normal driving pitch at lower volume until parking', async () => {
   const { motor, voices } = setup()
   await motor.enter()
   await motor.drive(0)
@@ -50,12 +50,19 @@ test('W reuses a single loop, Shift revs it higher and release winds it down', a
   expect(engine.loop).toBe(true)
   expect(engine.buffer).toContain('cart-engine')
   const pitch = engine.playbackRate.setTargetAtTime.mock.calls
-  expect(pitch).toHaveLength(2)
-  expect(pitch[1][0]).toBeGreaterThan(pitch[0][0])
+  const levels = engine.connect.mock.calls[0][0].gain.setTargetAtTime.mock.calls
+  expect(pitch).toHaveLength(3)
+  expect(pitch[0][0]).toBe(pitch[1][0])
+  expect(pitch[2][0]).toBeGreaterThan(pitch[1][0])
+  expect(levels[0][0]).toBeGreaterThan(0)
+  expect(levels[0][0]).toBeLessThan(levels[1][0])
   await motor.drive(0)
-  expect(pitch[2][0]).toBeLessThan(pitch[0][0])
+  expect(pitch[3][0]).toBe(pitch[0][0])
+  expect(levels[3][0]).toBe(levels[0][0])
+  expect(engine.stop).not.toHaveBeenCalled()
+  motor.stop()
   expect(engine.stop.mock.calls[0][0]).toBeGreaterThan(1)
-  await motor.drive(1)
+  await motor.drive(0)
   expect(voices).toHaveLength(3)
   expect(fetch).toHaveBeenCalledTimes(2)
 })

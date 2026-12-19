@@ -162,6 +162,7 @@ addEventListener('resize', () => {
 })
 const keys = {},
   touch = [0, 0]
+const axis = (a, b) => +!!keys[a] - !!keys[b]
 const broad = data.buildings.find(o=>o.code==='096')
 let stairY
 // Height of the Fleming cannon's spine while the visitor stands on it.
@@ -175,8 +176,9 @@ function walkingStep(x,z){
 const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
 const driveSound = cartMotor()
 function syncCartSound() {
-  const forward = fleet.active && keys.KeyW && !keys.KeyS
-  driveSound.drive(forward ? (keys.ShiftLeft ? 2 : 1) : 0)
+  if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
+  const driving = axis('KeyW', 'KeyS') !== 0
+  driveSound.drive(driving ? (keys.ShiftLeft ? 2 : 1) : 0)
 }
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
@@ -594,6 +596,8 @@ canvas.addEventListener(
   { passive: false },
 )
 onblur = reset
+window.addEventListener('focus', syncCartSound)
+dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
   if (dialog.open) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
@@ -616,7 +620,7 @@ onkeydown = (e) => {
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
   keys[e.code] = true
-  if (fleet.active) syncCartSound()
+  syncCartSound()
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
@@ -635,7 +639,7 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => {
   keys[e.code] = false
-  if (fleet.active) syncCartSound()
+  syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
 const cancelLook = dragControl(canvas, (event, dx, dy) => {
@@ -688,6 +692,7 @@ window.addEventListener('resize', cancelDrags)
 window.visualViewport?.addEventListener('resize', cancelDrags)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) reset()
+  else syncCartSound()
 })
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
@@ -708,7 +713,6 @@ let last = performance.now(),
   drawn,
   hoverAfter = 0,
   paintedAt = 0
-const axis = (a, b) => +!!keys[a] - !!keys[b]
 let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 function frame(now) {
