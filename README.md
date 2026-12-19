@@ -34,7 +34,7 @@ The simulator remembers visited stops for 180 days from your last new stop and a
 
 ## Run
 
-Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
+Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. GitHub Pages must use GitHub Actions as its source. Check the visibility of the resulting site before deploying.
 
 ## Install the app
 
@@ -137,6 +137,6 @@ The campus models and textures are original. [Caltech Hall](https://www.caltech.
 
 Run `PATH_AUDIT=1 npm test -- --reporter=verbose -t centerlines` to find bike routes blocked for more than two continuous metres. The [December 2026 audit](https://github.com/Robertboy18/caltech-explorer/blob/4c3f0b212dc4e3826fe4e836fd3174f3b1f4a856/PATH_AUDIT.md) documents the original 77 flags and estimated clearances. [Ride through the Calder Arches](https://robertboy18.github.io/caltech-explorer/#calder-arches) to see the Church–Crellin passage.
 
-Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. CI uploads these as a workflow artifact.
+Run `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. To use an installed Chromium, set `CHROME_PATH`. Playwright writes screenshots to `test-results/`. On pull requests and pushes to main, Check simulator runs the unit tests, builds once, and checks entry and exit at Red Door in Chromium. Documentation-only updates under docs/ or to root Markdown files skip this workflow. Once checks pass on main, Cloudflare Pages and GitHub Pages publish the same build. Run Full browser tests from the Actions tab for the complete suite without deploying. Failed browser jobs upload diagnostic artifacts.
 
 Run `python scripts/directory.py` with Poppler installed to extract the numbered directory, then `node scripts/catalog.mjs` to refresh its links. The checked-in JSON is ready to use. To refresh it, install `scripts/requirements.txt` in a Python virtual environment. From the repository root run `python scripts/NAME.py` for each of campus, terrain, relief, stars, quakes and landmarks. Downloads are cached in `.cache/`. Recheck the hand-tuned tour arrivals and landmarks after a data refresh.
