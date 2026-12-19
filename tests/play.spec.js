@@ -1,5 +1,38 @@
 import { test, expect } from '@playwright/test'
 
+// Software WebGL can spend several seconds on a single scene change.
+// Let movement depend on rendered frames, keeping the café's real order clock.
+async function fixedFrames(page, ms = 50) {
+  await page.addInitScript(step => {
+    const raf = window.requestAnimationFrame.bind(window)
+    window.simulatedMs = step
+    let time, previous
+    window.requestAnimationFrame = fn => raf(now => {
+      if (now !== previous) {
+        time = time === undefined ? now : time + window.simulatedMs
+        previous = now
+      }
+      fn(time)
+    })
+  }, ms)
+  return (code, frames) => page.evaluate(async ([code, frames]) => {
+    await new Promise(requestAnimationFrame)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    try {
+      while (frames--) await new Promise(requestAnimationFrame)
+    } finally {
+      window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+    }
+  }, [code, frames])
+}
+
+// Use the saved Low preset from the first draw on navigation tests.
+async function useLowGraphics(page) {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+}
+
+const expectScene = expect.configure({ timeout: 90000 })
+
 function monitor(page) {
   const errors = []
   const local = new URL(test.info().project.use.baseURL).origin + '/'
@@ -19,10 +52,10 @@ function monitor(page) {
 
 test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
   const errors = monitor(page)
+  // The 40-second recording should not expire during Playwright's click checks.
+  await fixedFrames(page)
+  await useLowGraphics(page)
   await page.goto('/#bridge')
-  await page.locator('#settings').click()
-  await page.locator('#quality').selectOption('low')
-  await page.keyboard.press('Escape')
   const activity = page.locator('#activity')
   async function play() {
     await page.locator('#quakes').click()
@@ -30,12 +63,9 @@ test('replay, stop and adjust a CI.PAS recording', async ({ page }, info) => {
     await expect(activity).toContainText('CI.PAS')
   }
 
-  // The recording ends after 40 s of wall time. Check Stop first, then
-  // capture a separate replay so slow screenshot encoding cannot race it.
+  // Stop the first recording, then adjust a fresh replay.
   await play()
-  await page
-    .getByRole('button', { name: 'Stop replay' })
-    .click({ timeout: 25000 })
+  await page.getByRole('button', { name: 'Stop replay' }).click({ timeout: 90000 })
   await expect(activity).toBeEmpty()
   await play()
   const gain = activity.locator('output')
@@ -71,12 +101,12 @@ function simulator(page, info) {
 }
 
 test('explore campus and enter Braun Gym', async ({ page }, info) => {
-  const { errors, at, click, key, shot, start, lowQuality } = simulator(page, info)
+  const { errors, at, click, key, shot, start } = simulator(page, info)
+  await useLowGraphics(page)
   await start()
   await shot('campus')
-  await lowQuality()
   await key('1')
-  await expect(at('#card')).toContainText('Turtle Pond')
+  await expectScene(at('#card')).toContainText('Turtle Pond')
   await shot('pond')
   await key('3')
   await expect(at('#modes .selected')).toContainText('Bike')
@@ -327,10 +357,10 @@ test.describe('campus interaction regressions', () => {
   })
 
   test('switch modes while sprinting and revisit the same terrace flyover', async ({ page }, info) => {
-    const { errors, at, click, key, lowQuality } = simulator(page, info)
+    const { errors, at, click, key } = simulator(page, info)
+    await useLowGraphics(page)
     await page.goto('/#browne-plaza')
-    await expect(at('#modes .selected')).toContainText('Fly', { timeout: 90000 })
-    await lowQuality()
+    await expectScene(at('#modes .selected')).toContainText('Fly')
     await key('1')
     await expect(at('#modes .selected')).toContainText('Walk')
     await key('Shift+Digit2')
@@ -339,7 +369,7 @@ test.describe('campus interaction regressions', () => {
     await key('m')
     await at('#search').fill('Red Door')
     await at('#stops button').first().click()
-    await expect(at('#card h3')).toContainText('Red Door')
+    await expectScene(at('#card h3')).toContainText('Red Door')
     await expect(at('#modes .selected')).toContainText('Walk')
     await expect(page).toHaveURL(/#browne-plaza$/)
     await click('#card a[href="#browne-plaza"]')
@@ -600,33 +630,11 @@ test('climb from Catalina South, visit the central patio and return to the Del M
 
 test('walk the Red Door queue, collect an espresso and walk back out', async ({page}, info)=>{
   const errors=monitor(page)
-  // Fixed movement ticks let us turn the corner around the display even
-  // when the test browser is busy. The order clock still uses real time.
-  await page.addInitScript(() => {
-    const raf = window.requestAnimationFrame.bind(window)
-    let time, previous
-    window.requestAnimationFrame = fn => raf(now => {
-      if (now !== previous) {
-        time = time === undefined ? now : time + 50
-        previous = now
-      }
-      fn(time)
-    })
-  })
-  const walk = (code, frames) => page.evaluate(async ([code, frames]) => {
-    await new Promise(requestAnimationFrame)
-    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
-    while (frames--) await new Promise(requestAnimationFrame)
-    window.dispatchEvent(new KeyboardEvent('keyup', { code }))
-  }, [code, frames])
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
   await page.goto('/#inside-051')
   const button=page.locator('#interact')
   await expect(page.locator('#roomType')).toContainText('Red Door',{timeout:90000})
-  async function moveUntil(key,locator,text){
-    await page.keyboard.down(key)
-    try { await expect(locator).toContainText(text,{timeout:6000}) }
-    finally { await page.keyboard.up(key) }
-  }
   await walk('KeyW',58)
   await walk('KeyD',23)
   await expect(button).toHaveText('Order at the register')
@@ -648,13 +656,16 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
   await button.click()
   await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
   await page.screenshot({path:info.outputPath('coffee-aisle.png')})
-  await moveUntil('s',button,'Enter Red Door')
+  // Retrace the 22 steps to the pickup, then cross the north threshold.
+  await walk('KeyS', 25)
+  await expectScene(button).toContainText('Enter Red Door')
   await expect(page.locator('#exitGym')).toBeHidden()
   await page.keyboard.press('e')
   await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
   await walk('KeyW',20)
   await expect(button).not.toHaveText('Order at the register')
-  await moveUntil('a',button,'Sit down')
+  await walk('KeyA', 3)
+  await expect(button).toHaveText('Sit down')
   await button.click()
   await expect(button).toHaveText('Stand up')
   await page.screenshot({path:info.outputPath('window-seat.png')})
@@ -667,6 +678,8 @@ test('walk the Red Door queue, collect an espresso and walk back out', async ({p
 
 test('enter Red Door through the silver patio doors and step back onto the terrace',async({page},info)=>{
   const errors=monitor(page)
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
   await page.goto('/#red-door-patio')
   const button=page.locator('#interact')
   await expect(button).toBeVisible({timeout:90000})
@@ -677,12 +690,10 @@ test('enter Red Door through the silver patio doors and step back onto the terra
     await expect(page.locator('body')).toHaveClass(/room-view/)
     await expect(page.locator('#roomType')).toHaveText('Red Door · Café')
     if(!i) await page.screenshot({path:info.outputPath('patio-entry.png')})
-    // Back up no farther than the width of the threshold.
-    await page.keyboard.down('s')
-    try {
-      await page.waitForFunction(()=>!document.body.classList.contains('room-view'),null,{timeout:2800})
-    } finally { await page.keyboard.up('s') }
-    await expect(button).toBeVisible()
+    // Four 50 ms strides cover 0.61 m, just across the patio threshold.
+    await walk('KeyS', 4)
+    await expect(page.locator('body')).not.toHaveClass(/room-view/)
+    await expectScene(button).toBeVisible()
     await expect(button).toHaveText('Enter Red Door · Patio')
   }
   await page.screenshot({path:info.outputPath('patio-return.png')})
@@ -691,30 +702,24 @@ test('enter Red Door through the silver patio doors and step back onto the terra
 
 test('Auto ignores idle frames, adapts to sustained load and preserves a manual lock',async({page},info)=>{
   const errors=monitor(page)
-  // Control the simulation timestamp without busy waiting or changing GPU load.
-  await page.addInitScript(()=>{
-    const raf=window.requestAnimationFrame.bind(window)
-    let time, previous
-    window.requestAnimationFrame=(fn)=>raf(now=>{
-      if (previous!==now) {
-        time=window.simulatedMs && time!==undefined ? time+window.simulatedMs : now
-        previous=now
-      }
-      fn(time)
-    })
-  })
+  // Baxter has no live campus view through the windows. Recovery needs
+  // hundreds of rendered frames, even with a simulated clock.
+  const hold = await fixedFrames(page, 80)
+  await page.setViewportSize({ width: 640, height: 380 })
   const canvas=page.locator('#world')
-  await page.goto('/#inside-051')
+  await page.goto('/#inside-077')
+  await expectScene(page.locator('#exitGym')).toContainText('Baxter')
   await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
   await expect(canvas).toHaveAttribute('data-preference','auto')
-  await page.evaluate(()=>window.simulatedMs=80)
   await page.evaluate(async()=>{for(let i=0;i<60;i++)await new Promise(requestAnimationFrame)})
   await expect(canvas).toHaveAttribute('data-quality','high')
-  await page.keyboard.down('ArrowRight')
-  await expect(canvas).toHaveAttribute('data-quality','balanced',{timeout:20000})
-  await page.evaluate(()=>window.simulatedMs=16.67)
-  await expect(canvas).toHaveAttribute('data-quality','high',{timeout:90000})
-  await page.keyboard.up('ArrowRight')
+  // Stop after two slow sampling windows, before a second downgrade.
+  await hold('ArrowRight', 40)
+  await expect(canvas).toHaveAttribute('data-quality', 'balanced')
+  // Ten simulated seconds cover the cooldown and five fast windows.
+  await page.evaluate(() => window.simulatedMs = 16.67)
+  await hold('ArrowRight', 600)
+  await expect(canvas).toHaveAttribute('data-quality', 'high')
   await page.locator('#settings').click()
   const menu=page.locator('#quality')
   await expect(menu).toHaveValue('auto')
@@ -727,9 +732,7 @@ test('Auto ignores idle frames, adapts to sustained load and preserves a manual 
   await page.reload()
   await expect(canvas).toHaveAttribute('data-quality','maximum',{timeout:90000})
   await page.evaluate(()=>window.simulatedMs=96)
-  await page.keyboard.down('ArrowRight')
-  await page.evaluate(async()=>{for(let i=0;i<80;i++)await new Promise(requestAnimationFrame)})
-  await page.keyboard.up('ArrowRight')
+  await hold('ArrowRight', 80)
   await expect(canvas).toHaveAttribute('data-quality','maximum')
   expect(errors).toEqual([])
 })
@@ -794,12 +797,14 @@ test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator'
   const { errors, at, key, shot } = simulator(page, info)
   const room = at('#roomType'),
     button = at('#interact')
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
   await page.goto('/#inside-032')
   await expect(room).toHaveText('Caltech Hall · 9th floor', { timeout: 90000 })
   await shot('hall-study')
   await page.keyboard.down('w')
   try {
-    await expect(button).toBeVisible({ timeout: 7000 })
+    await expectScene(button).toBeVisible()
     await expect(button).toHaveText('Sit down')
   } finally {
     await page.keyboard.up('w')
@@ -815,12 +820,8 @@ test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator'
   await expect(at('#interact')).toBeVisible()
   await page.goto('/#inside-032')
   await expect(at('body')).toHaveClass(/room-view/)
-  await page.keyboard.down('d')
-  try {
-    await expect(at('body')).not.toHaveClass(/room-view/)
-  } finally {
-    await page.keyboard.up('d')
-  }
+  await walk('KeyD', 4)
+  await expect(at('body')).not.toHaveClass(/room-view/)
   await shot('hall-back')
   expect(errors).toEqual([])
 })
@@ -828,12 +829,13 @@ test('walk to a ninth-floor window, sit, and leave by the Caltech Hall elevator'
 test('return to the North Houses porch from both the card and keyboard', async ({ page }, info) => {
   const { errors, at, key, shot } = simulator(page, info)
   const door = at('#interact')
+  await useLowGraphics(page)
   await page.goto('/#page-landing')
   await expect(at('#card h3')).toHaveText('Page House', { timeout: 90000 })
   await expect(door).toBeHidden()
   await page.keyboard.down('w')
   try {
-    await expect(door).toHaveText('Enter Page House', { timeout: 9000 })
+    await expectScene(door).toHaveText('Enter Page House')
   } finally {
     await page.keyboard.up('w')
   }
@@ -865,6 +867,8 @@ test('enter Browne from each side and return through the same pair of doors', as
   const { errors, at, key, shot } = simulator(page, info)
   const door = at('#interact'),
     body = at('body')
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
   for (const [hash, name] of [
     ['browne-door', 'Terrace'],
     ['browne-porch', 'North porch'],
@@ -876,13 +880,9 @@ test('enter Browne from each side and return through the same pair of doors', as
     await expect(at('#roomType')).toHaveText('Browne · Dining hall')
     await expect(body).toHaveClass(/room-view/)
     await shot(hash + '-entry')
-    await page.keyboard.down('s')
-    try {
-      await expect(body).not.toHaveClass(/room-view/, { timeout: 9000 })
-    } finally {
-      await page.keyboard.up('s')
-    }
-    await expect(door).toBeVisible()
+    await walk('KeyS', 7)
+    await expect(body).not.toHaveClass(/room-view/)
+    await expectScene(door).toBeVisible()
     await expect(door).toHaveText('Enter Browne · ' + name)
     await expect(at('#card h3')).toContainText('Browne')
     await at('#card .enterRoom').click()
@@ -903,6 +903,7 @@ test.describe('Cahill lobby on touchscreens', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
   test('return to the glazed entrance after rotating on a lobby bench', async ({ page }, info) => {
     const { errors, at, shot } = simulator(page, info)
+    await useLowGraphics(page)
     await page.goto('/#cahill-entry')
     const action = at('#interact')
     await expect(action).toHaveText(/^Enter Cahill/, { timeout: 90000 })
@@ -921,7 +922,7 @@ test.describe('Cahill lobby on touchscreens', () => {
     await drag('touchStart', 0)
     try {
       await drag('touchMove', -28)
-      await expect(action).toHaveText('Sit down', { timeout: 6000 })
+      await expectScene(action).toHaveText('Sit down')
     } finally {
       await drag('touchEnd')
       await finger.detach()
@@ -933,12 +934,12 @@ test.describe('Cahill lobby on touchscreens', () => {
     await action.tap()
     await expect(action).toHaveText('Sit down')
     await at('#exitGym').tap()
-    await expect(action).toHaveText(/^Enter Cahill/)
+    await expectScene(action).toHaveText(/^Enter Cahill/)
     await action.tap()
     await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
     await expect(action).toBeHidden()
     await at('#exitGym').tap()
-    await expect(action).toHaveText(/^Enter Cahill/)
+    await expectScene(action).toHaveText(/^Enter Cahill/)
     expect(errors).toEqual([])
   })
 })

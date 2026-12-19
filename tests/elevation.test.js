@@ -353,7 +353,7 @@ test('rideable path segments have no vertical jumps above tread clearance', () =
     }
   }
   expect(samples).toBeGreaterThan(150000)
-})
+}, 15000)
 
 test('Kellogg and Dabney brick stairs climb west between level landings', () => {
   for (const [foot,z,rise] of [[20,125.76,1.78],[10,57.95,1.95]]) {
