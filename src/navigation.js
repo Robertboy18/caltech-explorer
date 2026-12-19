@@ -52,7 +52,9 @@ export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
 // Grounded queries reserve the rider's full height under covered walks.
 // A wheel checks the actual ends of the bike, so don't expand its clearance
 // by the full bike length a second time. Camera probes use absolute height.
-export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling) {
+// ignore names contact shapes to leave out, for a view that may pass
+// through open ironwork a walker cannot.
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore) {
   const floor = ground(x, z)
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
@@ -65,7 +67,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
-    ground.contacts?.hits(x, z, radius, bottom, top) ||
+    ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
     ardenBarrier(x,z,height,bike?.52:.22) ||
     downsObstacle(x,z,y,height,bike?.52:.22) ||
     inFlightBridge(x,z,y) ||

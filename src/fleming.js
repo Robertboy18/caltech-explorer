@@ -1,5 +1,26 @@
 import { contactShade } from './contactShade'
-import { TorusGeometry } from 'three'
+import { Group, TorusGeometry } from 'three'
+import {
+  barrelSpan,
+  carried,
+  carriageSpan,
+  deckHeight,
+  deckReach,
+  fallAt,
+  fallTime,
+  grip,
+  hop,
+  liftAt,
+  liftPose,
+  liftTime,
+  muzzle,
+  pivot,
+  raisedAfter,
+  releaseAngle,
+  restAngle,
+  stations,
+  trunnion,
+} from './cannonTip'
 
 // The stationary landmark outside Fleming. Positions use three B23 clusters
 // on the entrance apron. The silhouette and spoke pattern are fitted to the
@@ -10,12 +31,17 @@ const angle = -0.18,
   c = Math.cos(angle),
   s = Math.sin(angle)
 export const cannonSite = [x, z]
-const radius = 0.704,
+const radius = pivot,
   track = 0.867,
   red = '#bd3c37',
   oxblood = '#872929',
   iron = '#382f2b'
 const tau = Math.PI * 2
+// Depth of one collision slice, how near the muzzle starts the tip and
+// how far from the barrel's axis a lifter stands.
+const slice = 0.3,
+  reach = 0.62,
+  stand = 0.46
 
 // A turned strip (radii on either end). Profile changes share ring vertices.
 // Supply the mapping for a wheel, a hub or the long copper-coloured surface.
@@ -82,23 +108,12 @@ function wheel(b, p, side) {
     b.box(...ring(0.071, 0.131, (tau * i) / 8), 0.024, 0.018, 0.019, '#856752', angle)
 }
 
-function carriage(b, p) {
-  const box = (u, h, v, w, H, d, k, tilt = 0) => b.box(...p(u, h, v), w, H, d, k, angle, 0, tilt)
-  box(0, radius, 0, 2.006, 0.11, 0.128, iron)
+function carriage(b, p, yaw) {
+  const box = (u, h, v, w, H, d, k, tilt = 0) => b.box(...p(u, h, v), w, H, d, k, yaw, 0, tilt)
   for (const j of [-1, 1]) {
     const u = j * 0.204
     // Side plates and tapered trail. Keep the small raised edge instead
     // of drawing dark lines across the panels in the distance.
-    const stations = [
-      [-0.226, 0.654, 0.855],
-      [0.067, 0.615, 1.683],
-      [0.336, 0.542, 1.705],
-      [0.762, 0.442, 1.034],
-      [1.182, 0.382, 0.695],
-      [2.674, 0.045, 0.285],
-      [2.892, 0.036, 0.19],
-      [3.021, 0.142, 0.151],
-    ]
     for (let i = 1; i < stations.length; i++) {
       const [v, h, H] = stations[i - 1],
         [V, t, T] = stations[i]
@@ -205,27 +220,63 @@ function chain(b, p, ground) {
   link.dispose()
 }
 
+// Marks every collision shape of the gun, so a view can pass through it.
+export const cannonMetal = 'fleming-cannon'
+
 function outline(contacts, p) {
   function box(u, v, w, d, lo, hi) {
     const [a, b, c] = p(u, lo, v)
-    contacts.box(a, c, w, d, angle, b, b + hi - lo)
+    contacts.box(a, c, w, d, angle, b, b + hi - lo, cannonMetal)
   }
   for (const j of [-1, 1]) {
     box(track * j, 0, 0.112, 1.39, 0.183, 1.222)
     box(track * j, 0, 0.11, 0.878, -0.045, 1.43)
   }
   box(0, 0, 1.991, 0.204, 0.584, 0.811)
-  box(0, 0.334, 0.49, 1.137, 0.53, 1.748)
-  for (let i = 0; i < 5; i++)
-    box(0, 1.011 + i * 0.445, 0.494, 0.491, 0.302 - i * 0.099, 0.944 - i * 0.138)
-  // The high end projects over open air. Keep the view clear underneath.
-  for (let i = -6; i <= 3; i++) {
-    const v = i * 0.336
-    box(0, 0.217 + v, 0.29, 0.359, 1.46 - v * 0.626, 2.011 - v * 0.626)
+  // Fixed slices of the carriage and trail, then narrow ones that take
+  // the height of the barrel above them as it turns. The raised muzzle
+  // projects over open air, which keeps the view clear underneath.
+  const slabs = []
+  for (let v = -3.15; v < 3.1; v += slice) {
+    const [a, b, c] = p(0, 0, v + slice / 2),
+      fixed = carriageSpan(v, v + slice)
+    if (fixed) contacts.box(a, c, 0.49, slice, angle, b + fixed[0], b + fixed[1], cannonMetal)
+    if (v > -2.5 && v < 1.5)
+      slabs.push({ v, base: b, shape: contacts.box(a, c, 0.2, slice, angle, 0, 0, cannonMetal) })
+  }
+  return slabs
+}
+
+function settle(slabs, tilt) {
+  for (const { v, base, shape } of slabs) {
+    const span = barrelSpan(v, v + slice, tilt)
+    shape.bottom = span ? base + span[0] : Infinity
+    shape.top = span ? base + span[1] : -Infinity
   }
 }
 
-export function flemingCannon(b, ground) {
+// The barrel is up, falling, down on the paving or rising in someone's
+// hands. waited counts the seconds it has lain there, and carry is set
+// while it moves with a rider on it.
+const site = {
+  y: 0,
+  drop: 1.36,
+  slabs: [],
+  tilt: 0,
+  state: 'up',
+  clock: 0,
+  waited: 0,
+  armed: true,
+  carry: false,
+  lift: null,
+  body: null,
+}
+const world = (u, v) => [x + c * u + s * v, z - s * u + c * v]
+
+// The wheels, carriage, trail and chain stay with the paving. Given a
+// separate batch and scene, the barrel is built about its trunnions so
+// it can tip. Otherwise it is drawn in place.
+export function flemingCannon(b, ground, scene, batch) {
   const y = ground(x, z)
   const p = (u, h, v) => [x + c * u + s * v, y + h, z - s * u + c * v]
   for (const j of [-1, 1]) {
@@ -233,10 +284,188 @@ export function flemingCannon(b, ground) {
       offset = ground(a, d) - y
     wheel(b, (u, h, v) => p(u, h + offset, v), j)
   }
-  carriage(b, p)
-  bronze(b, p)
+  b.box(...p(0, radius, 0), 2.006, 0.11, 0.128, iron, angle)
+  carriage(b, p, angle)
+  const part = batch?.()
+  if (part) {
+    site.body?.parent.removeFromParent()
+    const [tv, th] = trunnion
+    bronze(part, (u, h, v) => [u, h - th, v - tv])
+    const mount = new Group()
+    mount.position.set(...p(0, th, tv))
+    mount.rotation.y = angle
+    site.body = part.mesh()
+    mount.add(site.body)
+    scene.add(mount)
+  } else bronze(b, p)
   chain(b, p, ground)
-  outline(b.contacts, p)
+  // The muzzle comes to rest on the sloping bricks in front of the axle.
+  const drop = restAngle((v) => ground(...world(0, v)) - y)
+  Object.assign(site, {
+    y,
+    drop,
+    slabs: outline(b.contacts, p),
+    tilt: 0,
+    state: 'up',
+    clock: 0,
+    waited: 0,
+    armed: true,
+    carry: false,
+    lift: null,
+  })
+  settle(site.slabs, 0)
+}
+
+function along(X, Z) {
+  const dx = X - x,
+    dz = Z - z
+  if (Math.abs(dx) > 4 || Math.abs(dz) > 4) return
+  const v = s * dx + c * dz
+  if (Math.abs(c * dx - s * dz) <= deckReach(v)) return v
+}
+
+// Scene height of the walkable spine below a point, at the current tilt.
+export function cannonDeck(X, Z) {
+  const v = along(X, Z),
+    h = v === undefined ? v : deckHeight(v, site.tilt, site.state === 'down')
+  if (h !== undefined) return site.y + h
+}
+
+// True for a visitor standing up on the gun. The bricks at the foot of
+// the trail, where the way on begins, do not count.
+export function cannonAboard(X, Z) {
+  const v = along(X, Z)
+  return v !== undefined && deckHeight(v, site.tilt, site.state === 'down') > 0.16
+}
+
+// A visitor walking along the spine is drawn toward its centre line, by
+// more the further they walk. Returns where a step from one point to
+// another leaves them.
+const centring = 1.6
+export function cannonSpine(fromX, fromZ, X, Z) {
+  const before = along(fromX, fromZ),
+    v = along(X, Z)
+  if (before === undefined || v === undefined || v === before) return [X, Z]
+  const u = c * (X - x) - s * (Z - z)
+  return world(u * Math.exp(-centring * Math.abs(v - before)), v)
+}
+
+// Places beside the gun for a visitor caught under it: level with them
+// and clear of its widest collision slab, nearer side first. Empty for a
+// visitor who is not under the gun.
+export function cannonAside(X, Z) {
+  const dx = X - x,
+    dz = Z - z,
+    u = c * dx - s * dz,
+    v = s * dx + c * dz,
+    side = u < 0 ? -1 : 1
+  if (Math.abs(u) > 0.5 || Math.abs(v) > 3.6) return []
+  return [0.5, -0.5, 0.75, -0.75].map((gap) => world(side * gap, v))
+}
+
+// Keep a rider's place on the barrel as it turns from one angle to
+// another. False for anyone standing elsewhere.
+function carry(rider, from, to) {
+  const v = along(rider.x, rider.z),
+    next = v === undefined ? v : carried(v, from, to)
+  if (next === undefined) return false
+  const [a, d] = world(c * (rider.x - x) - s * (rider.z - z), next)
+  rider.x = a
+  rider.z = d
+  return true
+}
+
+// True while the turning barrel has the visitor on it. They ride it and
+// cannot take a step until it stops.
+export const cannonCarries = () => site.carry
+
+// A visitor stays on the spine while the barrel is moving, and wherever
+// the fall to the paving would be too high.
+export function cannonHolds(from, to) {
+  return site.state === 'falling' || site.state === 'rising' || from - to > hop
+}
+
+// Seconds the barrel has lain on the paving, or undefined otherwise.
+export function cannonDown() {
+  if (site.state === 'down') return site.waited
+}
+
+// Where a lifter stands beside the fallen barrel, and the direction they
+// face across it. They take the side nearer the given point unless
+// someone to avoid is already standing there.
+export function cannonStation(X, Z, avoid) {
+  let side = c * (X - x) - s * (Z - z) < 0 ? -1 : 1
+  if (avoid) {
+    const [a, d] = world(side * stand, grip)
+    if (Math.hypot(avoid.x - a, avoid.z - d) < 0.8) side = -side
+  }
+  const [a, d] = world(side * stand, grip)
+  return { x: a, z: d, face: [-side * c, side * s], side }
+}
+
+// Start raising the fallen barrel with hands that reach a given height
+// above the bricks.
+export function cannonLift(reach) {
+  if (site.state !== 'down') return false
+  site.state = 'rising'
+  site.lift = { clock: 0, reach, release: releaseAngle(reach, site.drop) }
+  return true
+}
+
+// The lifter's pose, from the first look until their hands are dusted.
+export function cannonPose() {
+  const lift = site.lift
+  return lift ? liftPose(lift.clock, site.drop, lift.release, lift.reach) : null
+}
+
+// Advance the barrel. A rider is the visitor's position while standing
+// on the spine. Reaching the muzzle tips it, and the turning barrel moves
+// the rider with it. Returns 1 while the barrel moves and 2 on the frame
+// it comes to rest, when its shadow should be redrawn.
+export function cannonTick(dt, rider) {
+  const lift = site.lift
+  if (lift && (lift.clock += dt) >= liftTime) site.lift = null
+  if (site.state === 'up') {
+    const v = rider ? along(rider.x, rider.z) : undefined
+    if (v === undefined || v > 0) site.armed = true
+    else if (site.armed && v < muzzle + reach) {
+      site.armed = false
+      site.state = 'falling'
+      site.clock = 0
+      site.carry = true
+    }
+    return 0
+  }
+  if (site.state === 'down') {
+    site.waited += dt
+    return 0
+  }
+  let tilt,
+    rest = false
+  if (site.state === 'falling') {
+    site.clock += dt
+    tilt = fallAt(site.clock, site.drop)
+    if (site.clock >= fallTime) {
+      site.state = 'down'
+      site.waited = 0
+      rest = true
+    }
+  } else if (lift && lift.clock < raisedAfter) tilt = liftAt(lift.clock, site.drop, lift.release)
+  else {
+    // A visitor still on the muzzle must step back before it tips again.
+    tilt = 0
+    site.state = 'up'
+    site.armed = false
+    rest = true
+  }
+  if (tilt !== site.tilt) {
+    site.carry = !!rider && carry(rider, site.tilt, tilt)
+    site.tilt = tilt
+    settle(site.slabs, tilt)
+    if (site.body) site.body.rotation.x = -tilt
+  }
+  if (rest) site.carry = false
+  return rest ? 2 : 1
 }
 
 // Ground contact stays beneath the wheels even at noon and on Low.

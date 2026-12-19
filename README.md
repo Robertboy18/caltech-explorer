@@ -18,6 +18,8 @@ A lot of it was us biking around virtual Caltech, talking to the AI and occasion
 
 We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get every detail right. If you spot something that looks off, we’d love a pull request with a fix. Please include the reference photo in the PR description and tell us where on campus it was taken so we can compare the same view.
 
+You can also report from inside the simulator. Stand where the problem shows, open **Settings → Report a fix · send a photo**, describe what looks off and add photos of the real place. The form captures the current view and a link that returns to it. **Share** sends everything through your device’s share sheet. **Open a GitHub issue** opens a prefilled issue and copies the screenshot so you can paste it and drop in your photos. The simulator has no server, so nothing uploads from the page itself.
+
 ## Run
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. The manual Pages workflow requires Pages configured for GitHub Actions. Check the visibility of the resulting site before deploying.
@@ -43,7 +45,9 @@ Touch controls appear on touch devices. The clock starts in the afternoon on the
 
 **Stargazing.** Open the clock to set a Pasadena date and time, pause the sky or speed it up. Try the local route `#stargazing` for a north-facing view at 9:30 pm with dark skies, clear weather, star names and constellations. Turn off Dark sky for approximate Pasadena skyglow. The live clock uses your device time. Clouds, visibility and the Milky Way are illustrative.
 
-**Moving around campus.** Approach a bench from the front and press **E**. Press **E** again or move to get up. In Bike mode, line up both wheels with a stair run. A rail or wall stops the bike. Short open drops settle under gravity. Fast bike and cart impacts briefly knock a pedestrian down. They get up and resume their route.
+**Moving around campus.** Approach a bench from the front, the back or either end and press **E**. A wall or screen behind the bench leaves only its open sides. Press **E** again or move to get up. In Bike mode, line up both wheels with a stair run. A rail or wall stops the bike. Short open drops settle under gravity. Fast bike and cart impacts briefly knock a pedestrian down. They get up and resume their route.
+
+At the [Fleming cannon](https://robertboy18.github.io/caltech-explorer/#fleming-cannon), walk onto the end of the trail from behind in Walk mode and keep going up the barrel. Near the muzzle the barrel tips on its trunnions and carries you down until it rests on the bricks, while the carriage stays put. It stays down until someone raises it. Step off, stand beside it and press **E** to squat and lift it back. If nobody does, after a minute a student leaves Olive Walk to set it right and then carries on. The tipping and the lift are inventions, not a record of the real cannon. [Tom Mannion’s office](https://robertboy18.github.io/caltech-explorer/#mannion-office) is the door right of the Lloyd House entrance. Its position is an estimate from the walking video.
 
 Use **M** to find a place by name or building number. Drag and zoom the map or select a destination to walk there. The 3D labels in flight give horizontal distance from your current position. Tour cards offer optional links to Google Maps satellite views. The simulator loads no external map tiles.
 

@@ -115,7 +115,119 @@ export function walkers(scene, data, ground, wet) {
     people.map((_, i) => people[(i + shift * 11) % people.length]),
   )
   let nearby = []
-  return (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
+  // One walker at a time can be called off the path to a spot nearby. They
+  // hurry along their own route until they are abreast of it, cross over,
+  // hold whatever pose the caller sets and go back the way they came.
+  let errand
+  const hurry = 2.5,
+    stroll = 1.5
+  const open = (a, b) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25)
+    let y = ground(a.x, a.z)
+    for (let i = 1; i <= n; i++) {
+      const u = a.x + ((b.x - a.x) * i) / n,
+        v = a.z + ((b.z - a.z) * i) / n,
+        h = ground(u, v)
+      if (Math.abs(h - y) > 0.18 || obstruction(at, wet, ground, u, v) || wet(u, v, 0.4)) return false
+      y = h
+    }
+    return true
+  }
+  // station(x, z) returns where to stand and the direction to face when
+  // coming from that point. Returns a handle, or nothing if nobody can
+  // reach the spot on level ground within a short walk of their route.
+  function summon(station, range = 30) {
+    if (errand) return
+    let best
+    for (const p of people) {
+      if (p.fall || p.period === undefined) continue
+      const r = shifts[p.period][p.id],
+        aim = station(p.X, p.Z)
+      const along = (x, z) => Math.max(1, Math.min(r.length - 1, (x - r.x) * r.dx + (z - r.z) * r.dz))
+      // Stand on the side that faces the route and leave it abreast of there.
+      const first = along(aim.x, aim.z),
+        S = station(r.x + r.dx * first, r.z + r.dz * first),
+        uD = along(S.x, S.z),
+        D = { x: r.x + r.dx * uD, z: r.z + r.dz * uD },
+        cross = Math.hypot(S.x - D.x, S.z - D.z)
+      if (cross > range) continue
+      const cost = Math.abs(along(p.X, p.Z) - uD) / hurry + cross / stroll
+      if ((!best || cost < best.cost) && open(D, S)) best = { p, r, uD, D, S, cost }
+    }
+    if (!best) return
+    const { p, r, uD, D, S } = best
+    errand = {
+      p,
+      r,
+      uD,
+      D,
+      S,
+      station,
+      stage: 'path',
+      x: p.X,
+      z: p.Z,
+      yaw: Math.atan2(r.dx, r.dz),
+      walked: 0,
+      ready: false,
+      pose: null,
+      name: p.name,
+      size: p.size,
+      // Turn back at once, from wherever they are.
+      leave() {
+        if (this.stage === 'path') {
+          this.D = { x: this.x, z: this.z }
+          this.uD = Math.max(1, Math.min(r.length - 1, (this.x - r.x) * r.dx + (this.z - r.z) * r.dz))
+        }
+        this.stage = 'back'
+        this.ready = false
+        this.pose = null
+      },
+    }
+    return errand
+  }
+  function run(e, time, step, length) {
+    const p = e.p,
+      dt = Math.min(0.1, Math.max(0, (time - p.time) * 0.001 || 0))
+    // Hold the place on the route until the walker returns to it.
+    p.delay = (p.delay || 0) + (time - p.time || 0)
+    const turn = (yaw) => {
+      const gap = Math.atan2(Math.sin(yaw - e.yaw), Math.cos(yaw - e.yaw))
+      e.yaw += gap * Math.min(1, dt * 9)
+    }
+    const head = (to, speed) => {
+      const d = Math.hypot(to.x - e.x, to.z - e.z),
+        move = Math.min(d, speed * dt)
+      if (d > 0.001) {
+        turn(Math.atan2(to.x - e.x, to.z - e.z))
+        e.x += ((to.x - e.x) / d) * move
+        e.z += ((to.z - e.z) / d) * move
+        e.walked += move
+      }
+      return d - move < 0.02
+    }
+    if (e.stage === 'path') {
+      if (head(e.D, hurry)) {
+        // Whoever was in the way at the start may have moved since.
+        const S = e.station(e.x, e.z)
+        if (open(e, S)) e.S = S
+        e.stage = 'cross'
+      }
+    } else if (e.stage === 'cross') {
+      if (head(e.S, stroll)) e.stage = 'ready'
+    } else if (e.stage === 'ready') {
+      turn(Math.atan2(e.S.face[0], e.S.face[1]))
+      e.ready = true
+    } else if (head(e.D, stroll)) {
+      // Rejoin the route at this point, outbound.
+      if (shifts[p.period]?.[p.id] === e.r)
+        p.phase = ((((e.uD - 1 - step) / (length - 2)) % 2) + 2) % 2
+      p.pose = undefined
+      errand = undefined
+      return
+    }
+    p.pose = e.stage === 'ready' ? e.pose ?? { crouch: 0, hold: 0 } : undefined
+  }
+  const tick = (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
     const period = schedule(hour)
     const bike = vehicle === 'bike'
     const sameLevel = (x,z) => Math.abs(ground(x,z)-floor) < 1.2
@@ -145,12 +257,23 @@ export function walkers(scene, data, ground, wet) {
       const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
       let X = x + dx * u,
         Z = z + dz * u
+      const away = errand?.p === p ? errand : undefined
+      if (away) {
+        // Knocked down, they give up the errand and go back once they are up.
+        if (!p.fall) run(away, time, step, length)
+        else if (away.stage !== 'back') {
+          away.leave()
+          p.pose = undefined
+        }
+        X = away.x
+        Z = away.z
+      }
       // Leave the path temporarily to pass a stationary or approaching
       // visitor. Retain the chosen side until the visitor is behind us.
       if (p.period !== period) p.offset = 0
       const pass = vehicle === 'walk' || (bike && Math.abs(player.pedalSpeed || 0) <= 6)
       const gap = bike ? 1.31 : .74
-      if (!p.fall && pass && p.period === period) {
+      if (!p.fall && pass && p.period === period && !away) {
         const along = (player.x-X)*dx + (player.z-Z)*dz
         const side = (player.x-X)*dz - (player.z-Z)*dx
         const approaching = along*(t>1 ? -1 : 1) > 0
@@ -189,7 +312,7 @@ export function walkers(scene, data, ground, wet) {
           p.fall = { ...hit, time, run: Math.max(0, run - 0.9) }
         }
       }
-      let yaw = Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
+      let yaw = away ? away.yaw : Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
       let fall = 0
       if (p.fall) {
         const f = p.fall
@@ -207,7 +330,7 @@ export function walkers(scene, data, ground, wet) {
         const distance = Math.hypot(X-player.x,Z-player.z)
         const yieldToPlayer = pass && distance < (bike ? 1.24 : .65) &&
           distance < Math.hypot(p.X-player.x,p.Z-player.z) && sameLevel(X,Z)
-        if (p.period === period && (yieldToPlayer ||
+        if (p.period === period && !away && (yieldToPlayer ||
             occupied.some(q => (q.X-X)**2+(q.Z-Z)**2 < .6**2))) {
           p.delay = (p.delay || 0) + time-p.time
           X = p.X
@@ -234,7 +357,7 @@ export function walkers(scene, data, ground, wet) {
         ground(X, Z),
         Z,
         yaw,
-        step * 4.6,
+        (step + (away ? away.walked : 0)) * 4.6,
         Math.hypot(X - eye.x, Z - eye.z) < 20,
         fall,
       )
@@ -243,6 +366,8 @@ export function walkers(scene, data, ground, wet) {
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
     crowd.finish()
-    return { friend, active }
+    return { friend, active: active || !!errand }
   }
+  tick.summon = summon
+  return tick
 }

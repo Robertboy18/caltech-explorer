@@ -1205,7 +1205,7 @@ export function build(scene, data, terrain, points, wet) {
   borders(decor, ground, data)
   shrubbery(scene,plantCourts(decor,ground),'pink')
   walkPlanting(decor,ground)
-  flemingCannon(decor, ground)
+  flemingCannon(decor, ground, scene, () => new Batch())
   oliveFurniture(decor, ground)
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))

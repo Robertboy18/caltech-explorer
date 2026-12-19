@@ -40,6 +40,16 @@ export function figures(scene, capacity) {
   }
   const oval = add.bind(null, round),
     taper = add.bind(null, cloth)
+  // In a squat everything above the hips leans forward about them. The
+  // legs stay under the figure, so the shoes remain flat on the ground.
+  let pivot = 0,
+    lean = 0,
+    lc = 1,
+    ls = 0
+  const bent = (part) => (x, y, z, w, h, d, c, rx = 0, rz = 0) =>
+    part(x, pivot + (y - pivot) * lc - z * ls, (y - pivot) * ls + z * lc, w, h, d, c, rx + lean, rz)
+  const bentOval = bent(oval),
+    bentTaper = bent(taper)
   function limb(x, y, z, Y, Z, r, c) {
     taper(
       x,
@@ -55,10 +65,20 @@ export function figures(scene, capacity) {
   function draw(p, x, y, z, yaw, phase, close, fall = 0) {
     const { hair, shirt, skin, pants, id } = p
     const seated = p.seatHeight > 0
-    const swing = seated || p.stationary ? 0 : Math.sin(phase) * (1 - fall),
-      hip = seated ? p.seatHeight / p.size + .111 : 0.93 - 0.041 * swing * swing
+    // A pose holds a standing figure still. crouch lowers the hips over
+    // planted feet and hold raises the palms to a height above the ground.
+    const pose = seated ? undefined : p.pose,
+      crouch = pose?.crouch ?? 0
+    const swing = seated || p.stationary || pose ? 0 : Math.sin(phase) * (1 - fall),
+      hip = seated ? p.seatHeight / p.size + .111 : 0.93 - 0.041 * swing * swing - 0.47 * crouch
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
+    pivot = hip
+    lean = 0.55 * crouch
+    lc = Math.cos(lean)
+    ls = Math.sin(lean)
+    const upper = lean ? bentOval : oval,
+      drape = lean ? bentTaper : taper
     const ink = 0x241e22,
       cream = 0xf4eee3,
       jacket = id % 3 === 1
@@ -78,25 +98,25 @@ export function figures(scene, capacity) {
     root.scale.setScalar(p.size)
     root.updateMatrix()
     oval(0, hip, 0, width * 0.87, 0.115, 0.121, pants)
-    taper(0, hip + 0.229, 0, width, 0.293, 0.13, shirt)
-    oval(0, hip + 0.405, 0, width + 0.054, 0.092, 0.115, shirt)
-    oval(0, hip + 0.52, 0, 0.068, 0.105, 0.068, skin)
-    oval(0, hip + 0.49, 0, 0.105, 0.038, 0.096, jacket ? cream : shirt)
-    if (jacket) taper(0, hip + 0.24, 0.119, 0.051, 0.24, 0.014, cream)
+    drape(0, hip + 0.229, 0, width, 0.293, 0.13, shirt)
+    upper(0, hip + 0.405, 0, width + 0.054, 0.092, 0.115, shirt)
+    upper(0, hip + 0.52, 0, 0.068, 0.105, 0.068, skin)
+    upper(0, hip + 0.49, 0, 0.105, 0.038, 0.096, jacket ? cream : shirt)
+    if (jacket) drape(0, hip + 0.24, 0.119, 0.051, 0.24, 0.014, cream)
     if (p.pack) {
-      taper(0, hip + 0.203, -0.174, 0.181, 0.239, 0.101, 0x32354a)
-      oval(0, hip + 0.114, -0.255, 0.122, 0.093, 0.032, pants)
+      drape(0, hip + 0.203, -0.174, 0.181, 0.239, 0.101, 0x32354a)
+      upper(0, hip + 0.114, -0.255, 0.122, 0.093, 0.032, pants)
     }
-    oval(0, head, 0.018, 0.123, 0.158, 0.127, skin)
-    oval(0, head + 0.084, -0.001, 0.133, 0.097, 0.144, hair)
-    oval(0, head + 0.022, -0.062, 0.127, 0.129, 0.085, hair)
-    if (p.long) oval(0, head - 0.06, -0.107, 0.14, 0.214, 0.072, hair)
-    if (id % 4 === 1) oval(0, head + 0.152, -0.092, 0.095, 0.09, 0.092, hair)
+    upper(0, head, 0.018, 0.123, 0.158, 0.127, skin)
+    upper(0, head + 0.084, -0.001, 0.133, 0.097, 0.144, hair)
+    upper(0, head + 0.022, -0.062, 0.127, 0.129, 0.085, hair)
+    if (p.long) upper(0, head - 0.06, -0.107, 0.14, 0.214, 0.072, hair)
+    if (id % 4 === 1) upper(0, head + 0.152, -0.092, 0.095, 0.09, 0.092, hair)
     if (close) {
-      oval(-0.043, head + 0.092, 0.107, 0.094, 0.044, 0.035, hair, 0, 0.28)
+      upper(-0.043, head + 0.092, 0.107, 0.094, 0.044, 0.035, hair, 0, 0.28)
       if (id % 4 === 2)
         for (let j = -3; j <= 3; j++)
-          oval(
+          upper(
             0.034 * j,
             head + 0.141 - 0.006 * j * j,
             0.07,
@@ -105,15 +125,15 @@ export function figures(scene, capacity) {
             0.062,
             hair,
           )
-      oval(0, head - 0.031, 0.141, 0.015, 0.022, 0.016, skin)
-      oval(0, head - 0.076, 0.132, 0.029, 0.005, 0.005, 0x783f36)
+      upper(0, head - 0.031, 0.141, 0.015, 0.022, 0.016, skin)
+      upper(0, head - 0.076, 0.132, 0.029, 0.005, 0.005, 0x783f36)
     }
     for (const s of [-1, 1]) {
       if (close) {
-        oval(0.12 * s, head - 0.019, 0, 0.019, 0.032, 0.021, skin)
-        oval(0.046 * s, head + 0.003, 0.136, 0.013, 0.017, 0.008, ink)
-        oval(0.043 * s, head + 0.009, 0.143, 0.004, 0.004, 0.002, cream)
-        oval(
+        upper(0.12 * s, head - 0.019, 0, 0.019, 0.032, 0.021, skin)
+        upper(0.046 * s, head + 0.003, 0.136, 0.013, 0.017, 0.008, ink)
+        upper(0.043 * s, head + 0.009, 0.143, 0.004, 0.004, 0.002, cream)
+        upper(
           0.047 * s,
           head + 0.036,
           0.131,
@@ -124,7 +144,7 @@ export function figures(scene, capacity) {
           0,
           -s * 0.12,
         )
-        oval(
+        upper(
           0.029 * s,
           head - 0.072,
           0.128,
@@ -136,7 +156,7 @@ export function figures(scene, capacity) {
           s * 0.49,
         )
         if (p.pack)
-          oval(
+          upper(
             0.125 * s,
             hip + 0.314,
             0.082,
@@ -150,11 +170,13 @@ export function figures(scene, capacity) {
       }
       // Bend the recovering knee while the supporting shoe stays planted.
       const f = s * swing,
-        lift = seated || p.stationary ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall)
+        lift = seated || p.stationary || pose ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall)
       const ankle = seated ? Math.max(.082,hip-.49) : 0.082 + 0.117 * lift,
-        foot = seated ? .291 + s * .043 : 0.258 * f
+        foot = seated ? .291 + s * .043 : 0.258 * f + 0.1 * crouch
+      // In a squat the knee travels forward over the planted shoe.
+      const fold = Math.sqrt(Math.max(0, 0.18 - ((hip - ankle) / 2) ** 2)) * Math.min(1, crouch * 4)
       const knee = seated ? hip-.045 : (hip + ankle) / 2,
-        reach = seated ? .395 : foot / 2 + 0.18 * lift + 0.033
+        reach = seated ? .395 : foot / 2 + 0.18 * lift + 0.033 + fold
       const leg = s * 0.087,
         arm = s * (width + 0.012 + 0.035 * fall)
       limb(leg, hip, 0, knee, reach, 0.092, pants)
@@ -176,6 +198,30 @@ export function figures(scene, capacity) {
         limb(arm,elbow,.132,hand,.389,.052,jacket?shirt:skin)
         oval(arm,elbow,.132,.055,.055,.056,jacket?shirt:skin)
         oval(arm,hand,.427,.046,.036,.072,skin)
+        continue
+      }
+      if (pose?.hold > 0) {
+        // Two equal links from the leaning shoulder to the palm, which is
+        // set by its height and its distance in front of the hips. The
+        // elbow stays below that line. An arm that cannot reach points
+        // at its target.
+        const top = hip + 0.435 * lc,
+          front = 0.435 * ls,
+          h = pose.hold,
+          y = (hip - 0.127) * (1 - h) + (pose.hands / p.size) * h + (pose.brush ? s * 0.035 : 0),
+          v = 0.07 * (1 - h) + (pose.reach ?? 0.3) * h
+        const far = Math.hypot(y - top, v - front),
+          near = Math.min(1, 0.525 / far),
+          Y = top + (y - top) * near,
+          V = front + (v - front) * near,
+          d = Math.min(0.525, far),
+          bend = d > 1e-4 ? Math.sqrt(Math.max(0, 0.0689 - (d * d) / 4)) / d : 0
+        const elbowY = (top + Y) / 2 - (V - front) * bend,
+          elbowZ = (front + V) / 2 + (Y - top) * bend
+        limb(arm, top, front, elbowY, elbowZ, 0.073, shirt)
+        limb(arm, elbowY, elbowZ, Y, V, 0.052, jacket ? shirt : skin)
+        oval(arm, elbowY, elbowZ, 0.055, 0.055, 0.056, jacket ? shirt : skin)
+        oval(arm, Y, V + 0.03, 0.046, 0.05, 0.07, skin)
         continue
       }
       const elbow = hip + 0.166 + 0.034 * f * f,

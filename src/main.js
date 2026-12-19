@@ -7,6 +7,19 @@ import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
 import { followOrbit, seatYaw } from './bike'
 import { renderBikeShadow } from './bikeShadow'
+import {
+  cannonAboard,
+  cannonAside,
+  cannonCarries,
+  cannonDeck,
+  cannonHolds,
+  cannonMetal,
+  cannonSpine,
+  cannonTick,
+} from './fleming'
+import { benchInReach } from './benchReach'
+import { parseView, report, viewLink } from './report'
+import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
@@ -88,6 +101,7 @@ const porchTime = porchClock(scene)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
+const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
@@ -139,6 +153,8 @@ const keys = {},
   touch = [0, 0]
 const broad = data.buildings.find(o=>o.code==='096')
 let stairY
+// Height of the Fleming cannon's spine while the visitor stands on it.
+let perch, perchAt = [0, 0]
 function walkingStep(x,z){
   if(mode!==0) return undefined
   if(inCatalina(x,z)) return catalinaWalk(ground.galleries,x,z,stairY,ground.contacts)
@@ -149,6 +165,11 @@ const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
+// The gun is open ironwork. It stops a walker but never closes the chase view.
+const sight = (x, z, y) =>
+  y === undefined
+    ? blocked(x, z)
+    : obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeBlocked = (x, z, wheel) =>
   fleet.parked(x, z, wheel ? tyreRadius : .52) ||
   obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
@@ -174,7 +195,7 @@ function setMode(m) {
   p.seat = null
   fleet.leave(p)
   rooms.leave()
-  if (m!==mode) stairY=undefined
+  if (m!==mode) stairY=perch=undefined
   mode = m
   if (m !== 1) {
     if (atHome()) {
@@ -242,6 +263,8 @@ function help() {
         ['Browse interiors', 'I'],
         ['Talk to a student nearby', 'T'],
         ['Sit on a bench or stand up', 'E'],
+        ['Tip the Fleming cannon · walk up its trail from behind', 'W'],
+        ['Lift the tipped Fleming cannon', 'E'],
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
@@ -265,7 +288,7 @@ function settings() {
       '<option value="auto">Auto · ' + profiles[graphics.level].name + '</option>' +
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
-      '</select></label><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="credits">Data & credits</button>',
+      '</select></label><button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix · send a photo</button><button id="credits">Data & credits</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -287,7 +310,55 @@ function settings() {
     photoMode(true)
   }
   $('#keys').onclick = help
+  $('#report').onclick = reportFix
   $('#credits').onclick = credits
+}
+// The drawing buffer is only readable in the task that rendered it, so
+// the next painted frame hands over a copy. Only a view that never paints
+// times out. Encoding a painted frame may take longer on a slow device.
+let snapshot
+function capture() {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      snapshot = undefined
+      resolve(null)
+    }, 1500)
+    snapshot = () => {
+      clearTimeout(timer)
+      canvas.toBlob(resolve, 'image/jpeg', 0.9)
+    }
+    drawn = null
+  })
+}
+function develop() {
+  const take = snapshot
+  snapshot = undefined
+  take?.()
+}
+async function reportFix() {
+  if (snapshot) return
+  // Describe the view now. The visitor may move before the frame is encoded.
+  const near = rooms.inside ? null : data.buildings.reduce((best, o) => {
+    if (!o.name) return best
+    const [l, t, r, d] = o.bounds
+    const gap = Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.z, 0, p.z - d))
+    return !best || gap < best.gap ? { gap, name: o.name } : best
+  }, null)
+  const view = {
+    link: viewLink(location.href, { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    x: p.x,
+    z: p.z,
+    place: near?.name,
+    clock: clock(ms),
+  }
+  dialog.close()
+  reset()
+  const shot = await capture()
+  try {
+    report(shot, view)
+  } catch {
+    modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
+  }
 }
 function credits() {
   modal(
@@ -395,16 +466,16 @@ const guide = tour(
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
+  // No other prompt while the visitor's hands are on the cannon.
+  if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
   if(fleet.active) return ['Park cart',()=>setMode(0)]
   const cart=fleet.nearest(p)
   if (mode === 0) {
+    if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
     const reach = cart ? Math.min(1.65,Math.hypot(p.x-cart.position.x,p.z-cart.position.z)) : 1.65
     const chair = inCatalina(p.x,p.z) && patioChair(ground,p,reach)
-    const seat = chair || ground.benches.find(b =>
-      Math.hypot(p.x-b.x,p.z-b.z) < reach &&
-      Math.abs(b.y-ground(p.x,p.z)-.5) < .4 &&
-      (p.x-b.x)*Math.sin(b.yaw)+(p.z-b.z)*Math.cos(b.yaw) > .2)
+    const seat = chair || benchInReach(ground.benches, p, ground(p.x,p.z), reach, blocked)
     if (seat) return [chair?'Sit at table':'Sit on bench', () => {
       p.seat = seat
       p.seatArm = undefined
@@ -610,6 +681,8 @@ function frame(now) {
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  // The visitor's hands are full while they raise the cannon.
+  if (crew.busy) f = s = 0
   p.frameTime = dt
   if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
@@ -620,9 +693,9 @@ function frame(now) {
     1.46,
   )
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
-  const startX = p.x,
-    startZ = p.z,
-    steering = s + axis('ArrowRight', 'ArrowLeft')
+  let startX = p.x,
+    startZ = p.z
+  const steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
     p.yaw += s * dt * 1.8
     if (!looking && now >= holdUntil && (f || steering))
@@ -664,10 +737,21 @@ function frame(now) {
         const next=walkingStep(x,z)
         if(next===undefined){
           if(stairY!==undefined && stairY>startLevel(x,z)+.45) return true
+          // The turning barrel carries its rider, who cannot step until it stops.
+          if(perch!==undefined && cannonCarries()) return true
+          const from = stairY ?? perch ?? ground(p.x,p.z), to = ground(x,z)
+          const deck = cannonDeck(x,z)
+          if(deck!==undefined && deck>to-.08 && passableStep(from,deck)){
+            perch=deck
+            stairY=undefined
+            return false
+          }
           if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
-          const from = stairY ?? ground(p.x,p.z), to = ground(x,z)
-          if(!passableStep(from,to)) return true
+          // The raised or moving gun holds a visitor. Once it rests low they can hop off.
+          if(perch!==undefined && cannonHolds(from,to)) return true
+          if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
           startDrop(p,from,to)
+          perch=undefined
         } else if(next===null || Math.abs(next-(stairY ?? startLevel(x,z)))>.45) return true
         stairY=next
         return false
@@ -675,19 +759,52 @@ function frame(now) {
       mode !== 2,
       mode === 0 ? groundStride : undefined,
     )
+  // A visitor on the gun is drawn toward the middle of its spine as they walk.
+  if (perch !== undefined && mode === 0 && !rooms.inside && !fleet.active) {
+    const [x, z] = cannonSpine(startX, startZ, p.x, p.z)
+    Object.assign(p, { x, z })
+  }
   let under = mode === 1 && buildingAt(p.x, p.z)
   if (under) {
     const groundY = ground(p.x, p.z)
     p.alt = Math.max(p.alt, roofAt(under, p.x, p.z, groundY + p.alt) - groundY + 2)
   }
-  const floor = supportedHeight(p, stairY ?? ground(p.x, p.z), dt)
+  if (perch !== undefined) {
+    // The spine moves under a standing visitor and may leave them in the air.
+    const deck = mode === 0 && !rooms.inside ? cannonDeck(p.x, p.z) : undefined
+    // A map jump or doorway leaves the gun without a fall.
+    if (deck === undefined && Math.hypot(p.x - perchAt[0], p.z - perchAt[1]) < 1)
+      startDrop(p, perch, ground(p.x, p.z))
+    perch = deck
+  }
+  if (perch !== undefined) perchAt = [p.x, p.z]
+  const sweptX = p.x,
+    sweptZ = p.z
+  const tipping = cannonTick(dt, perch === undefined ? null : p)
+  if (tipping) {
+    drawn = null
+    if (tipping === 2) renderer.shadowMap.needsUpdate = true
+    // A rider stands on the barrel where it is now.
+    if (perch !== undefined) perch = cannonDeck(p.x, p.z) ?? perch
+    // The falling barrel must not close over a visitor standing below it.
+    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && blocked(p.x, p.z)) {
+      const clear = cannonAside(p.x, p.z).find(([x, z]) => !blocked(x, z))
+      if (clear) Object.assign(p, { x: clear[0], z: clear[1] })
+    }
+    // Being carried or set aside by the barrel is not a stride of their own.
+    startX += p.x - sweptX
+    startZ += p.z - sweptZ
+  }
+  p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
+  if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
+  const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
   cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
   const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
     floor,
-    heading: distance ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
+    heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
   const tilt =
     mode === 2
@@ -697,7 +814,7 @@ function frame(now) {
   fleet.update(p)
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, blocked, photo || starGuide, fleet.active, walk)
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
   if (
     customs.active &&
     (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
@@ -714,7 +831,7 @@ function frame(now) {
     porchTime(hour, minute)
     lastUpdate = -Infinity
   }
-  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s))) {
+  if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode !== 2 && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
@@ -758,6 +875,7 @@ function frame(now) {
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
     activeFrame = painted && !games.running && !!(turning || f || s)
+    if (painted) develop()
     drawn = null
     requestAnimationFrame(frame)
     return
@@ -803,6 +921,7 @@ function frame(now) {
       graphics.level === 'maximum')
     renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
     expose(scene, cam, low)
+    develop()
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
     paintedAt = now
@@ -822,6 +941,21 @@ function visitLink() {
     games.stop()
     replay.stop()
     guide.openMap(location.hash === '#housing' ? 'Housing' : 'Traditions')
+    return
+  }
+  const at = parseView(location.hash)
+  if (at) {
+    // A view shared from the report form.
+    reset()
+    games.stop()
+    replay.stop()
+    dialog.close()
+    const { mode: travel, ...view } = at
+    // Place the visitor first so the mode change can move them out of a wall.
+    Object.assign(p, view)
+    stairY = perch = undefined
+    setMode(travel)
+    Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
     return
   }
   const index = location.hash.startsWith('#building-')
@@ -883,6 +1017,7 @@ function visitLink() {
     '#page-north':[201.36,83.978,-1.57,2,-.1],
     '#page-landing':[201.084,84.409,-1.571,1.77,.035],
     '#lloyd-entry':[220.487,87.68,0,1.77,.116],
+    '#mannion-office':[224.3,87.4,.12,1.77,.06],
     '#porch-clock':[210.123,90.656,-.32,1.77,.28],
     '#avery-front':[167,-249,0,3,.01],
     '#avery-court':[160,-268,0,2,-.03],
@@ -996,7 +1131,7 @@ function visitLink() {
     dialog.close()
     const walking = [
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
-      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
+      '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#catalina-steps', '#catalina-patio', '#del-mar-court',
       '#lab-court', '#kerckhoff-gate', '#biology-steps', '#pond-walk', '#ramo-doors', '#baxter-steps', '#glanville', '#institute-pool', '#gene-pool-bench', '#cahill-entry',
     ]

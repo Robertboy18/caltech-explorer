@@ -1208,3 +1208,59 @@ dialog .quality {
   padding: 8px 14px;
 }
 .quality select { cursor: pointer; min-width: 132px; }
+
+/* Report a fix: screenshot, note and reference photos. */
+dialog:has(#reportNote) { width: min(520px, 94vw); }
+.shot { margin: 0 0 12px; }
+.shot img {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: var(--line);
+}
+.shot figcaption,
+dialog .hint,
+dialog .status {
+  font-size: 13px;
+  color: #c3d0dc;
+  margin: 7px 0 0;
+}
+dialog .status:empty { display: none; }
+dialog .status { color: #ffd0b3; }
+.field {
+  display: block;
+  font-weight: 650;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.field textarea,
+.field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-weight: 500;
+  color: white;
+  border: var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: #ffffff13;
+  resize: vertical;
+}
+.field ::placeholder { color: #9fb0bf; }
+#reportThumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+#reportThumbs img {
+  width: 84px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: var(--line);
+}

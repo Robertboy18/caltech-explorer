@@ -287,14 +287,21 @@ export function bicycle(bike, part, ball, box, stick) {
       // One complete gait cycle per 1.6 m. Swing opposite arms and feet,
       // lifting only the foot moving forward. Stand square when stopped.
       stride += Math.abs(travel) * 2 * PI / 1.6
-      const swing = travel ? sin(stride) : 0
-      const drop = .11 + .045 * swing ** 2
-      bike.position.set(p.x, floor - drop, p.z)
+      // A lift holds the beaver still. It squats over planted feet and
+      // swings both arms from the shoulder to a palm height above the ground.
+      const pose = p.lift
+      const swing = travel && !pose ? sin(stride) : 0
+      const drop = .11 + .045 * swing ** 2, sink = pose ? .46 * pose.crouch : 0
+      bike.position.set(p.x, floor - drop - sink, p.z)
       bike.rotation.set(0, -heading, 0, 'YXZ')
-      for (const {arm,s} of arms) arm.rotation.x = -1.04 - s * swing * .48
+      const raised = pose ? Math.asin(T.MathUtils.clamp(
+        (pose.hands + drop + sink - 1.382) / .515, -1, 1)) + .445 : 0
+      for (const {arm,s} of arms) arm.rotation.x = pose
+        ? T.MathUtils.lerp(-1.04, raised + (pose.brush ? s * .1 : 0), pose.hold)
+        : -1.04 - s * swing * .48
       for (const l of legs) {
-        const lift = travel ? Math.max(0, l.s * cos(stride)) : 0
-        const foot = [l.hip[0], drop + .055 + .14 * lift, .14 - l.s * .31 * swing]
+        const lift = travel && !pose ? Math.max(0, l.s * cos(stride)) : 0
+        const foot = [l.hip[0], drop + sink + .055 + .14 * lift, .14 - l.s * .31 * swing]
         const joint = knee(l.hip, foot)
         between(l.thigh, l.hip, joint, .115)
         between(l.shin, joint, foot, .098)
