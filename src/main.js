@@ -46,6 +46,7 @@ import { stopIndex } from './routes'
 import { places } from './places'
 import { gamesUI } from './games'
 import { soundtrack } from './music'
+import { cartMotor } from './cartMotor'
 import { tour } from './tour'
 import { quakes } from './quakes'
 import * as T from 'three'
@@ -172,6 +173,11 @@ function walkingStep(x,z){
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
 const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
+const driveSound = cartMotor()
+function syncCartSound() {
+  const forward = fleet.active && keys.KeyW && !keys.KeyS
+  driveSound(forward ? (keys.ShiftLeft ? 2 : 1) : 0)
+}
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
@@ -204,6 +210,7 @@ function setMode(m) {
   p.pedalSpeed = 0
   p.seat = null
   fleet.leave(p)
+  driveSound()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
   mode = m
@@ -509,6 +516,7 @@ const rooms = places(p, replay, () => {
   return ['Drive cart',()=>{
     setMode(2)
     fleet.enter(cart,p)
+    syncCartSound()
     document.querySelector('[data-mode="2"]').classList.remove('selected')
   }]
 }, data, item=>{
@@ -559,6 +567,7 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
+  driveSound()
   cancelLook()
   cancelStick()
 }
@@ -606,6 +615,7 @@ onkeydown = (e) => {
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
   keys[e.code] = true
+  if (fleet.active) syncCartSound()
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
@@ -622,7 +632,10 @@ onkeydown = (e) => {
   if (e.code === 'KeyH') help()
   if (e.code === 'Escape') settings()
 }
-onkeyup = (e) => (keys[e.code] = false)
+onkeyup = (e) => {
+  keys[e.code] = false
+  if (fleet.active) syncCartSound()
+}
 let drag = 0, looking = false, holdUntil = 0
 const cancelLook = dragControl(canvas, (event, dx, dy) => {
   drag += Math.abs(dx) + Math.abs(dy)
