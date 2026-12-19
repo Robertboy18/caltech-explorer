@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { grasses, table } from './commons'
+import { grasses, table, umbrellaOrange } from './commons'
 import { spray } from './waterForms'
 
 // Caltech Facilities traces the pool but includes the terrace in the roof.
@@ -148,7 +148,7 @@ export function watson(scene, b, ground) {
       1,
       1,
       1,
-      '#f4ebdb',
+      umbrellaOrange,
     )
   }
   // The measured basin is slightly oval. Keep the cap joints radial.

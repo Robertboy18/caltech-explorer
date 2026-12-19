@@ -1,7 +1,7 @@
 import { gardenSeats, walkX, rail, west, east, turnZ, frontZ } from './chenPlan'
 import { ConeGeometry } from 'three'
 import { lamp } from './walkDetails'
-import { grasses, table } from './commons'
+import { grasses, table, umbrellaOrange } from './commons'
 import { facade } from './campus'
 const ink = '#333738',
   beam = '#817d72',
@@ -454,7 +454,7 @@ function northGarden(b, ground) {
     }
     if(n===4){
       b.cyl(x,y+1.34,z,.036,2.68,ink)
-      b.shape(shade,x,y+2.45,z,1,1,1,'#fffaf0')
+      b.shape(shade,x,y+2.45,z,1,1,1,umbrellaOrange)
     }
   }
   for(const [x,z] of [[-120,-326.3],[-116.7,-331.3],[-114.9,-336.8]])lamp(b,ground,x,z)

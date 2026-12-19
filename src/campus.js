@@ -481,7 +481,7 @@ export function details(scene, b, ground, data, deck) {
     if (!umbrella) continue
     const y = ground(x,z)
     b.cyl(x,y+1.33,z,.033,2.66,steel)
-    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,'#2471be')
+    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,umbrellaOrange)
   }
   aquatics(scene, b, ground, sign)
 }

@@ -2,7 +2,7 @@ import { westPond, eastPond } from './lilyEntry'
 import { pathLamps } from './pathLamps'
 import { hedge, lamp } from './walkDetails'
 import * as T from 'three'
-import { tabletop, umbrellaOrange } from './commons'
+import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
 
 // The Facilities plan has two openings either side of the planting island.
@@ -81,7 +81,7 @@ export function diningCourt(b, ground) {
   ])
     hedge(b, ground, x, start, 0, end - start, h)
   for (const z of [6.26, 18.96]) hedge(b, ground, 149.78, z, 2.98, 0, 0.9)
-  patioFurniture(b, ground, tables, [umbrellaOrange, '#e8702a', '#f87c2e', '#eb6d21', '#db682e'])
+  patioFurniture(b, ground, tables)
   for (const [x, z] of tables) if (z === 10.7) tabletop(b, x, ground(x, z) + 0.026, z)
   const grade = ground(146.33, 13.95)
   b.cyl(146.33, grade + 0.012, 13.95, 1.249, 0.109, '#96856e')

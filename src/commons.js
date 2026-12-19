@@ -1,6 +1,8 @@
 // Details in local wall coordinates. Clear panes are batched separately so
 // the room behind each window still participates in the depth buffer.
+// Every campus table umbrella shares the one orange cloth.
 export const umbrellaOrange = '#ed832c'
+export const umbrellaCloth = Array(5).fill(umbrellaOrange)
 export const graphite = '#292b2d',
   oak = '#bf8052'
 export function pane(glass, f, u, z, w, h, base = 0) {

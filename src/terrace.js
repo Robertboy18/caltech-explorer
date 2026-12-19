@@ -1,3 +1,4 @@
+import { umbrellaCloth, umbrellaOrange } from './commons'
 // Metres in the campus frame. The student center landscape plan establishes
 // the two bands of tables. Their count, position and colors vary by date.
 export const terraceTables = [
@@ -103,8 +104,7 @@ export function terraceOutdoor(b, ground) {
   patioFurniture(b, ground)
 }
 
-const red = ['#ef3c23', '#e73821', '#e13224', '#f3461f', '#bf2c1c']
-export function patioFurniture(b, ground, layout, cloth = red) {
+export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
   const steel = '#49443e',
     local = frameAt(b)
   const furniture = {
@@ -221,9 +221,9 @@ export function terraceIndoor({ box, drum, cone }) {
       const x = 130.2 - e,
         z = 30.93 - s
       drum(x, 1.416, z, 0.056, 2.832, 0.056, '#735038')
-      cone(x, 2.389, z, 3.832, 0.241, 3.832, '#e43523')
-      cone(x, 2.596, z, 2.944, 0.179, 2.944, '#ef4125')
-      cone(x, 2.731, z, 2.239, 0.102, 2.239, '#ee422a')
+      cone(x, 2.389, z, 3.832, 0.241, 3.832, umbrellaOrange)
+      cone(x, 2.596, z, 2.944, 0.179, 2.944, umbrellaOrange)
+      cone(x, 2.731, z, 2.239, 0.102, 2.239, umbrellaOrange)
     },
   })
 }
