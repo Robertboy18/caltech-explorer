@@ -80,6 +80,26 @@ export function cartImpact(player, travel, x, z, bike = false) {
   return { x, z, dx: Math.sin(angle), dz: -Math.cos(angle) }
 }
 
+// Move a small share of the population toward the Mall, lunch, athletics
+// and housing on already checked footways. Preserve the Mall crossing.
+export function campusShifts(people, routes) {
+  return [[-22, -65], [132, 34], [-120, 310], [205, 100]].map(([x, z]) => {
+    const assigned = people.slice()
+    const distance = r => Math.hypot(r.x + r.dx * r.length / 2 - x, r.z + r.dz * r.length / 2 - z)
+    const candidates = routes.filter(r => distance(r) < 90).sort((a,b) => distance(a) - distance(b))
+    const slots = people.map((_, i) => i).filter(i => i && distance(people[i]) > 150)
+      .sort((a, b) => distance(people[b]) - distance(people[a]))
+    let moved = 0
+    for (const route of candidates) {
+      if (moved >= Math.floor(people.length / 8) || moved >= slots.length) break
+      if (assigned.some(r => Math.hypot(r.x - route.x + (r.dx*r.length-route.dx*route.length)/2,
+        r.z - route.z + (r.dz*r.length-route.dz*route.length)/2) < 14)) continue
+      assigned[slots[moved++]] = route
+    }
+    return assigned
+  })
+}
+
 export function walkers(scene, data, ground, wet) {
   let seed = 3621
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -111,9 +131,7 @@ export function walkers(scene, data, ground, wet) {
     if (people.length === studentCount) break
   }
   const crowd = figures(scene, people.length)
-  const shifts = [0, 1, 2, 3].map((shift) =>
-    people.map((_, i) => people[(i + shift * 11) % people.length]),
-  )
+  const shifts = campusShifts(people, routes)
   let nearby = []
   // One walker at a time can be called off the path to a spot nearby. They
   // hurry along their own route until they are abreast of it, cross over,
@@ -228,7 +246,7 @@ export function walkers(scene, data, ground, wet) {
     p.pose = e.stage === 'ready' ? e.pose ?? { crouch: 0, hold: 0 } : undefined
   }
   const tick = (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
-    const period = schedule(hour)
+    const shift = schedule(hour)
     const bike = vehicle === 'bike'
     const sameLevel = (x,z) => Math.abs(ground(x,z)-floor) < 1.2
     ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z) => {
@@ -246,6 +264,16 @@ export function walkers(scene, data, ground, wet) {
       active = false
     crowd.begin()
     for (const p of people) {
+      let period = shift
+      if (p.period !== undefined && p.period !== shift) {
+        const next = shifts[shift][p.id]
+        // Finish errands and recover in place. Wait until both routes are
+        // out of sight before changing destinations.
+        if (p.fall || errand?.p === p ||
+            Math.hypot(eye.x - p.X, eye.z - p.Z) < 100 ||
+            Math.hypot(eye.x - next.x, eye.z - next.z) < 100 + next.length)
+          period = p.period
+      }
       const { x, z, dx, dz, length } = shifts[period][p.id]
       if (p.fall && time >= p.fall.time + 4000) {
         p.delay = (p.delay || 0) + 4000

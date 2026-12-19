@@ -1,3 +1,4 @@
+import { guide, tourKey, tourStops, recordVisit } from './tourProgress'
 import { obscured } from './geo'
 import { gymDoor } from './braunPlan'
 import { stops, walkStart } from './routes'
@@ -82,6 +83,7 @@ export function tour(
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
   const card = $('#card')
+  const walkthrough = new Set(all.filter(l => tourStops.has(tourKey(l))))
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
     a.hidden = true
@@ -118,7 +120,7 @@ export function tour(
       follow(place.hash)
     }, drawMap, p, group)
   }
-  let last, previousView, shown = []
+  let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')
   const widths = new Map()
   let padding
@@ -180,7 +182,7 @@ export function tour(
       if (
         // A riding visitor has no walking prompt. Near a directory pin
         // prefer its building to a landmark on the opposite side of the street.
-        (i < points.length || (mode === 2 && d < 6.5)) &&
+        (i < points.length || (mode === 0 && walkthrough.has(l)) || (mode === 2 && d < 6.5)) &&
         mode !== 1 &&
         d < closest &&
         Math.min(d, Math.hypot(p.x - l.walk[0], p.z - l.walk[1]) + 9) <
@@ -252,9 +254,19 @@ export function tour(
     if (typeof entry === 'string') current = all.find(l => l.code === entry) ?? current
     else if (entry && !arrival) current = entry
     if (hide) current = null
+    // A reset at the current stop should stick until we leave and return.
+    const visit = current && !p.seat && mode === 0 ? tourKey(current) : null
+    if (visit !== lastVisit) {
+      lastVisit = visit
+      if (visit) recordVisit(visit)
+    }
     if (current !== last) {
       last = current
       const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
+      const stop = tourStops.get(slug)
+      const note = stop
+        ? `<details class="tour-note"><summary>Walking tour · Stop ${stop.number}</summary><p>${stop.note}</p><a target="_blank" rel="noopener" href="${guide}#page=${stop.page}">Caltech walking guide ↗</a></details>`
+        : ''
       const cats = slug?.startsWith('catalina')
         ? ' · <a href="#catalina-air">Flyover</a>'
         : slug === 'beckman'
@@ -301,7 +313,7 @@ export function tour(
         'pumpkin-drop': ['light-tree', 'Light tree'],
       }[slug]
       card.innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${note}${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
         : ''
       const enter=current&&roomFor?.(current)
       if(enter){

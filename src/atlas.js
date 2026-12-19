@@ -1,9 +1,18 @@
+import { tourKey, tourStops, hasVisited, visitCount, suggestedStop } from './tourProgress'
+import './walk.css'
 import { dragControl } from './drag'
 import { homes, houses } from './housing'
 import { streetNumber } from './catalinaPlan'
 import { $, icon, modal } from './ui'
 import { matchNumber, searchAliases } from './directory'
 
+const tourLabels = {
+  '093': 'Moore Lab',
+  '078': 'Keck Labs',
+  '031': 'Parsons-Gates',
+  '023': 'North Mudd',
+  '024': 'Linde Lab',
+}
 const aliases = {
   0: 'millikan library',
   6: 'rsc sustainability center resnick institute',
@@ -66,6 +75,9 @@ const norm = (s) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
 export function atlas(list, go, drawMap, p, initial = 'All') {
+  const number = l => tourStops.get(tourKey(l))?.number
+  const suggestion = suggestedStop()
+  const next = list.find(l => suggestion && tourKey(l) === suggestion)
   let x = 25,
     z = 50,
     r = 545,
@@ -83,7 +95,11 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     stops = $('#stops'),
     search = $('#search')
   const fit = () => {
-    if (category === 'Housing') {
+    if (category === 'Tour') {
+      x = 40
+      z = -28
+      r = 364
+    } else if (category === 'Housing') {
       x = -22
       z = -90
       r = 450
@@ -168,7 +184,10 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
       let u = w * (0.5 + (l.x - x) / (2 * r)),
         v = w * (0.5 + (l.z - z) / (2 * r))
       if (u < 1 || v < 1 || u > w - 1 || v > w - 1) return
-      let width = l.short.length * 6.35 + 18
+      const seen = category === 'Tour' && hasVisited(tourKey(l))
+      const short = category === 'Tour' ? tourLabels[l.code] || l.short : l.short
+      const label = seen ? '✓ ' + short : short
+      let width = label.length * 6.35 + 18
       const left = Math.min(w - width - 4, Math.max(u - width / 2, 4))
       if (
         boxes.some(
@@ -179,22 +198,27 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
         return
       boxes.push([left, v, width])
       const btn = document.createElement('button')
-      btn.textContent = l.short
+      btn.textContent = label
       btn.title = l.name
       btn.className =
-        l === hover
+        l === hover || (category === 'Tour' && l === next)
           ? 'active'
           : groups.Dining.includes(l.i)
             ? 'food'
             : groups.Sports.includes(l.i)
               ? 'sport'
               : ''
+      if (seen) btn.classList.add('walked')
       btn.style.left = left + 'px'
       btn.style.top = v + 'px'
       btn.onclick = () => go(l.i, l)
       pins.append(btn)
     }
     if (hover) pin(hover)
+    if (category === 'Tour') {
+      if (next && matches.includes(next)) pin(next)
+      for (const l of matches) if (hasVisited(tourKey(l))) pin(l)
+    }
     if (category === 'All' && !search.value) {
       for (let i of [
         1, 0, 10, 6, 43, 47, 33, 7, 22, 23, 24, 25, 3, 5, 29, 28, 4, 35, 18, 27,
@@ -209,7 +233,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     matches = list.filter(
       (l) =>
         (category === 'All' ||
-          groups[category].includes(l.i) ||
+          (category === 'Tour' ? number(l) : groups[category].includes(l.i)) ||
           (category === 'Housing' && l.cat)) &&
         (streetNumber(l.code)===Number(q) || (matchNumber(q, l.code) ??
           norm(
@@ -229,7 +253,8 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
             ].join(' '),
           ).includes(q))),
     )
-    if (category !== 'All')
+    if (category === 'Tour') matches.sort((a, b) => number(a) - number(b))
+    else if (category !== 'All')
       matches.sort(
         (a, b) =>
           (groups[category].indexOf(a.i) + 1 || 100) -
@@ -237,6 +262,12 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
       )
     stops.replaceChildren()
     hover = null
+    if (category === 'Tour' && matches.length) {
+      const summary = document.createElement('h4')
+      summary.textContent = visitCount() + ' of ' + tourStops.size + ' visited · ' +
+        (next ? 'Explore in any order' : 'Walk complete')
+      stops.append(summary)
+    }
     if (!matches.length)
       stops.textContent = 'No matches. Try a different name or category.'
     for (const l of matches) {
@@ -257,6 +288,17 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
       a.innerHTML = '<b></b><span></span>' + icon('arrow')
       a.querySelector('b').textContent = l.code || '•'
       a.querySelector('span').textContent = l.name
+      if (category === 'Tour') {
+        const seen = hasVisited(tourKey(l))
+        a.querySelector('b').textContent = (seen ? '✓ ' : '') + number(l)
+        if (seen) a.classList.add('walked')
+        if (l === next) {
+          const suggestion = document.createElement('small')
+          suggestion.textContent = 'Suggested'
+          a.querySelector('span').prepend(suggestion)
+          a.classList.add('suggested')
+        }
+      }
       a.onclick = () => go(l.i, l)
       a.onmouseenter = () => {
         hover = l
@@ -278,7 +320,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     } else fit()
     paint()
   }
-  for (const group of ['All', ...Object.keys(groups)]) {
+  for (const group of ['All', 'Tour', ...Object.keys(groups)]) {
     const b = document.createElement('button')
     b.textContent = group
     b.onclick = () => {
