@@ -184,9 +184,13 @@ export function report(shot, view) {
     'Report a fix',
     `<p>Reports go to the <strong>public Caltech Explorer issue tracker</strong>. Review your draft on GitHub, sign in and select <strong>Create issue</strong> to send it.</p>
  ${screenshot ? `<figure class="shot"><img alt="Current simulator view" src="${preview}"><figcaption>This view${view.place ? ' · near ' + escape(view.place) : ''}</figcaption></figure>` : '<p class="status">The screenshot could not be captured here. The link to this view is still included.</p>'}
- <label class="field">What looks off?<textarea id="reportNote" rows="3" required maxlength="${limits.note}" placeholder="The doors on the north side are glass, not wood…"></textarea></label>
+ <div class="field">
+   <label for="reportNote">What looks off?</label>
+   <p class="hint" id="reportPhotoHint">A real-life photo from the same angle is especially helpful. You can attach it on GitHub.</p>
+   <textarea id="reportNote" aria-describedby="reportPhotoHint" rows="3" required maxlength="${limits.note}" placeholder="The doors on the north side are glass, not wood…"></textarea>
+ </div>
  <label class="field">Where and when was your photo taken?<input id="reportWhere" maxlength="${limits.where}" placeholder="North side of Lloyd, facing south, May 2026"></label>
- <p class="hint">Your description and view link go to GitHub when you open the draft. Leave out personal details. Attach photos there only after checking faces and location metadata.</p>
+ <p class="hint">Your description and view link go to GitHub when you open the draft. Leave out personal details. Check photos for faces and location metadata before attaching them.</p>
  <button class="primary" id="reportIssue">Review on GitHub ↗</button>
  <p class="status" id="reportStatus" role="status"></p>
  ${screenshot ? '<button id="reportSave">Save screenshot</button>' : ''}
