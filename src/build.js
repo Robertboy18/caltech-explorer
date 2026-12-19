@@ -581,12 +581,14 @@ function structure(b, o, ground, glass, scene) {
     })
   if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
-function landscape(scene, data, ground, g, grid, steps, poolsMap) {
+function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
   const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 4096
+  // Scale the backing store before allocating the planting mask and readbacks.
+  const scale = compact ? 0.5 : 1
+  canvas.width = canvas.height = 4096 * scale
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  ctx.scale(2.048, 2.048)
+  ctx.scale(2.048 * scale, 2.048 * scale)
   ctx.translate(1000, 1000)
   ctx.fillStyle = '#aec476'
   ctx.fillRect(-1000, -1000, 2000, 2000)
@@ -639,19 +641,19 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
   // Paint the paths into the grass distance field, retaining the raw
   // surfaces for the deterministic campus planting passes below.
   const housing = data.buildings.filter(o=>o.catalina)
-  const boundary = ctx.getImageData(1280,1312,167,624)
+  const boundary = ctx.getImageData(1280*scale,1312*scale,Math.ceil(167*scale),624*scale)
   courtyardPaths(housing,line)
   const planting = plantingDistance(ctx)
-  ctx.putImageData(boundary,1280,1312)
+  ctx.putImageData(boundary,1280*scale,1312*scale)
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   // Building shadows come from the lighting pass. Footprint strokes
   // leave dark lines through recessed doors and open colonnades.
   const paved = plantingMask(data)
-  const green = ctx.getImageData(928, 770, 2370, 2310).data
+  const green = ctx.getImageData(928*scale, 770*scale, 2370*scale, 2310*scale).data
   function turf(x, z) {
     const i =
-      4 * (Math.floor(1120 + x * 2.048) + 2370 * Math.floor(1278 + z * 2.048))
+      4 * (Math.floor((1120 + x * 2.048)*scale) + 2370*scale * Math.floor((1278 + z * 2.048)*scale))
     return green[i + 1] > green[i] + 9 && green[i + 1] > green[i + 2] + 12
   }
   const trees = []
@@ -1058,7 +1060,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     if (!paved(x, z, 0.48) && !trees.some(([u, v]) => Math.hypot(x - u, z - v) < 3.2))
       trees.push([x, z, 0, h, -0.039, 0.024, false, spread])
   }
-  gardenBeds(scene, data, ground, ctx, paved)
+  gardenBeds(scene, data, ground, ctx, paved, scale)
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
@@ -1151,7 +1153,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap) {
     }
   }
 }
-export function build(scene, data, terrain, points, wet) {
+export function build(scene, data, terrain, points, wet, compact = false) {
   const survey = terrainSampler(terrain, data)
   const g = groundMesh(survey),
     grid = terrainGrid(g),
@@ -1221,7 +1223,7 @@ export function build(scene, data, terrain, points, wet) {
   eastCourts(decor,ground)
   houseCourts(decor,ground)
   mappedStairs(decor, data, survey, ground)
-  landscape(scene, data, ground, g, grid, steps, poolsMap)
+  landscape(scene, data, ground, g, grid, steps, poolsMap, compact)
   streetGardens(decor,ground)
   oliveEntries(decor,ground)
   wells(decor,ground)

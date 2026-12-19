@@ -15,7 +15,7 @@ import { haze } from './detail'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
-export function gardenBeds(scene, data, ground, ctx, paved) {
+export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   let seed = 742782
   function rand() {
     return (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -116,7 +116,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
   geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
   geo.computeVertexNormals()
   const tiles = {}
-  const pixels = ctx.getImageData(1024, 976, 2048, 2332).data
+  const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
@@ -234,7 +234,7 @@ export function gardenBeds(scene, data, ground, ctx, paved) {
         if (!inside(ring, x, z) || holes.some((h) => inside(h, x, z))) continue
         const index =
           4 *
-          (Math.round(1024 + x * 2.048) + Math.round(1072 + z * 2.048) * 2048)
+          (Math.round((1024 + x * 2.048)*rasterScale) + Math.round((1072 + z * 2.048)*rasterScale) * 2048*rasterScale)
         const R = pixels[index],
           G = pixels[index + 1],
           B = pixels[index + 2]

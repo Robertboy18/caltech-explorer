@@ -73,12 +73,15 @@ instituteBeds(data)
 data.paths = alignPaths(data.paths)
 terrain.relief = relief
 const canvas = $('#world')
-const graphics = qualityController()
+const compact = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+  navigator.deviceMemory <= 4
+const graphics = qualityController(readQuality(), compact)
 // WebGL chooses its GPU when the context is created. Auto may temporarily
 // reach Maximum, but only a deliberate Maximum launch asks for more power.
 const performanceGPU = graphics.choice === 'maximum'
 const renderer = new T.WebGLRenderer({
-  canvas, antialias: true,
+  canvas, antialias: !compact,
   powerPreference: performanceGPU ? 'high-performance' : 'default',
 })
 const expose = photographicLight(renderer)
@@ -105,7 +108,7 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
-const ground = build(scene, data, terrain, points, wet)
+const ground = build(scene, data, terrain, points, wet, compact)
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -337,7 +340,7 @@ function settings() {
     gpuNotice()
     applyGraphics()
     drawn = null
-    quality.options[0].text = 'Auto · High'
+    quality.options[0].text = 'Auto · ' + profiles[graphics.level].name
   }
   $('#photo').onclick = () => {
     dialog.close()
@@ -715,7 +718,24 @@ let last = performance.now(),
   paintedAt = 0
 let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
+// Three.js rebuilds GPU state on restore. Invalidate our cached frame too.
+let suspended = false
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault()
+  suspended = true
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  suspended = false
+  if (graphics.choice === 'auto') graphics.select('auto', performance.now())
+  applyGraphics()
+  drawn = null
+  last = performance.now()
+})
 function frame(now) {
+  if (suspended || renderer.getContext().isContextLost()) {
+    requestAnimationFrame(frame)
+    return
+  }
   updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
