@@ -20,7 +20,7 @@ import data from '../public/data/campus.json'
 import rows from '../public/data/hm.json'
 
 test('goals have open fronts and solid rear nets, fences have walkable gates', () => {
-  expect(goals.length).toBe(6)
+  expect(goals.length).toBe(4)
   for (const { a, b, c, d } of goals) {
     expect(fieldBarrier((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)).toBe(false)
     expect(fieldBarrier((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)).toBe(true)

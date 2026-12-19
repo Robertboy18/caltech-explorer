@@ -280,7 +280,7 @@ export function tour(
       const related = {
         'red-door': ['browne-plaza', 'View the dining terrace'],
         browne: ['browne-plaza', 'View the dining terrace'],
-        'north-field': ['north-field-air', 'See both pitches'],
+        'north-field': ['north-field-air', 'See the pitch and diamond'],
         'athletics-tennis': ['tennis-air', 'See the eight courts'],
         tennis: ['club-air', 'See the club courts'],
         'south-field': ['fox-track', 'See the track lanes'],

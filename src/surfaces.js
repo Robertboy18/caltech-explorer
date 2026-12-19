@@ -423,6 +423,11 @@ export function surfaces(c, data, atlas = false) {
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
+  // Facilities maps the whole running surface as one path outline. Colour
+  // it with the track so no paving shows at the shoulders of each curve.
+  c.fillStyle = '#bc593a'
+  for (const [kind, ring] of data.surfaces)
+    if (kind === 'Path' && ring[0][0] === -37.03 && ring[0][1] === 474.53) fillRing(ring)
   track(c, false)
   if (atlas) track(c, true)
   // The circular bed has a brick apron and a narrow band across the walk.
@@ -441,18 +446,14 @@ export function surfaces(c, data, atlas = false) {
     }
     c.restore()
   }
-  function pitch(x, z, angle) {
+  // North Field is uniform turf. South Field's mowing bands come with the track.
+  function pitch(x, z, angle, length, wide) {
     c.strokeStyle = '#fffdf0'
     c.lineWidth = 0.26
     c.save()
     c.translate(x, z)
     c.rotate(angle)
-    if (x !== -164)
-      for (let i = -5; i < 5; i++) {
-        c.fillStyle = i % 2 ? '#83ab56' : '#789e4d'
-        c.fillRect(i * 10, -30, 10, 60)
-      }
-    pitchDetails(c, 0.22)
+    pitchDetails(c, 0.22, length, wide)
     c.restore()
   }
   // Service lane markings between Watson and the 40-metre lab.

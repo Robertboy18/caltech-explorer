@@ -1,9 +1,11 @@
-// Pitch coordinates are shared with the surface drawing. The two north
-// pitches overlap the baseball markings on the multi-use turf.
+import { home, basePath } from './athletics'
+// Centre, heading, length and width. Shared with the surface drawing.
+// Touchlines in Esri World Imagery put North Field at 115 by 72 yards.
+// South Field's fainter lines fit the 100 by 60 m default within a metre.
+// The diamond's foul lines cross the north pitch on the multi-use turf.
 export const pitches = [
-  [-100, 333, Math.PI / 2],
-  [-164, 327, Math.PI / 2],
-  [-117, 507, 0],
+  [-99.4, 333.3, Math.PI / 2, 105.16, 65.84],
+  [-114.5, 503.2, -0.008, 100, 60],
 ]
 const rails = [
   [-59, 275, -59, 304, 5],
@@ -27,13 +29,13 @@ const rails = [
 const bend = t => [-128 - 6*t, 273 - 4*t*t*(3-2*t)]
 for (let i=0; i<8; i++) rails.push([...bend(i/8), ...bend((i+1)/8), 5])
 export const goals = []
-for (const [x, z, angle] of pitches)
+for (const [x, z, angle, length] of pitches)
   for (const s of [-1, 1]) {
     const dx = s * Math.cos(angle),
       dz = s * Math.sin(angle)
     const point = (u, v) => [
-      x + dx * (50 + v) - dz * u,
-      z + dz * (50 + v) + dx * u,
+      x + dx * (length / 2 + v) - dz * u,
+      z + dz * (length / 2 + v) + dx * u,
     ]
     const a = point(-3.66, 0),
       b = point(3.66, 0),
@@ -50,7 +52,7 @@ for (const { a, b, c, d } of goals)
   ])
     barriers.push([...p, ...q, 2.44])
 export function fieldBarrier(x, z, height = 0, pad = 0.25) {
-  if (x < -205 || x > -56 || z < 267 || z > 513 || (z > 394 && z < 501))
+  if (x < -205 || x > -56 || z < 267 || z > 513 || (z > 394 && z < 497))
     return false
   return barriers.some(([a, b, c, d, h]) => {
     if (height > h) return false
@@ -82,9 +84,9 @@ export function fields(b, ground, panel) {
       Math.atan2(c - a, len),
     )
   }
-  for (const [cx, cz, a] of pitches)
-    for (const u of [-50.2, 50.2])
-      for (const v of [-30.2, 30.2]) {
+  for (const [cx, cz, a, length, wide] of pitches)
+    for (const u of [-length / 2 - 0.2, length / 2 + 0.2])
+      for (const v of [-wide / 2 - 0.2, wide / 2 + 0.2]) {
         const x = cx + u * Math.cos(a) - v * Math.sin(a),
           z = cz + u * Math.sin(a) + v * Math.cos(a),
           y = ground(x, z)
@@ -136,9 +138,9 @@ export function fields(b, ground, panel) {
     }
   }
   for (const [x, z] of [
-    [-158.57, 374],
-    [-158.57, 346.57],
-    [-186, 346.57],
+    [home[0] + basePath, home[1]],
+    [home[0] + basePath, home[1] - basePath],
+    [home[0], home[1] - basePath],
   ])
     b.box(x, ground(x, z) + 0.05, z, 0.46, 0.1, 0.46, white)
 }

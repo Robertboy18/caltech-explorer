@@ -225,8 +225,8 @@ export function parkCars(scene, Batch, grid) {
     [70, -185, 108, -143],
     [-166, -24, -152, -10],
     [-260, 180, -228, 549],
-    [-204, 459, -30, 555],
-    [-198, 271, -57, 384],
+    [-204, 459, -24, 555],
+    [-198, 271, -57, 387],
   ]) {
     const canvas = document.createElement('canvas'),
       w = r - l + 4,
@@ -245,12 +245,12 @@ export function parkCars(scene, Batch, grid) {
     if (t === 180) wilson(c)
     if (t === 271) diamond(c, true)
     if (t > 400) track(c, true)
-    for (const [x, z, a] of pitches)
+    for (const [x, z, a, length, wide] of pitches)
       if (x >= l && x <= r && z >= t && z <= b) {
         c.save()
         c.translate(x, z)
         c.rotate(a)
-        pitchDetails(c)
+        pitchDetails(c, undefined, length, wide)
         c.restore()
       }
     if (t === 271) northFieldMarks(c)
