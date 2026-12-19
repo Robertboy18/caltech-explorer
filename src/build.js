@@ -205,10 +205,20 @@ class Batch {
     // triangulations, wall sheets and custom meshes always stay intact.
     const diameter = g === round ? 2 * w : w
     const depth = g === round ? diameter : d
-    if ((g === cube || g === round) &&
-        Math.max(Math.abs(diameter * h), Math.abs(diameter * depth), Math.abs(h * depth)) <= 0.9) {
-      if (this.trim.at(-1) === this.count) this.trim[this.trim.length - 1] += n
-      else this.trim.push(this.count, this.count + n)
+    // Beyond the close range, draw thin panels as the original pair of
+    // broad faces. Keep their exact UV-free glazing, normals and night masks.
+    // BoxGeometry emits ±X, ±Y, ±Z in twelve-vertex pairs.
+    const area = Math.max(Math.abs(diameter * h), Math.abs(diameter * depth), Math.abs(h * depth))
+    if (g === cube || g === round) {
+      const small = area <= (this.posts ? 0.24 : 0.9)
+      const short = Math.min(Math.abs(w), Math.abs(h), Math.abs(d))
+      if (g === cube && (isWindow(pane) || isBulb(c) || (short <= 0.09 && area >= 0.28))) {
+        const start = this.count + (short === Math.abs(w) ? 0 : short === Math.abs(h) ? 12 : 24)
+        if (start > this.count) this.trim.push(this.count, start)
+        if (start + 12 < this.count + n) this.trim.push(start + 12, this.count + n)
+      } else if (small && !(this.posts && g === round)) {
+        this.trim.push(this.count, this.count + n)
+      }
     }
     if (g === round && Math.abs(w) <= .4) this.posts?.push(this.count)
     if (isBulb(c)) {
@@ -1234,7 +1244,7 @@ export function build(scene, data, terrain, points, wet) {
   steps.shrubs.length = 0
   shrubbery(scene, steps.blooms, true)
   steps.blooms.length = 0
-  tileMesh(scene, decor.mesh(true), 135, decor.posts, postLOD)
+  tileMesh(scene, decor.mesh(true), 86, decor.posts, postLOD)
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
 export function mountains(scene, { far }) {
@@ -1291,5 +1301,9 @@ export function mountains(scene, { far }) {
         .replace('#include <fog_fragment>', '')
     s.uniforms.night = nightLight
   }
-  scene.add(new T.Mesh(g, mat))
+  // The horizon wraps the entire campus. Reject sectors behind the
+  // camera and below the view without resampling the mountain profile.
+  const horizon = new T.Mesh(g, mat)
+  horizon.userData.horizon = true
+  tileMesh(scene, horizon, 12000)
 }

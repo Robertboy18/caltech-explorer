@@ -194,6 +194,24 @@ test('the same café serves exterior views and indoor transitions, and evicts sa
   expect(room.model.parent).toBe(room.scene)
 })
 
+test('overflights cancel window builds and reuse furnished rooms on descent', () => {
+  const { slot, build, pending } = example()
+  const eye = { x: 128, z: 40 }
+  slot.update(eye, 1)
+  const stale = pending()
+  expect(slot.update(eye, 1, 0, null, true)).toBe(false)
+  stale()
+  expect(build).not.toHaveBeenCalled()
+  slot.update(eye, 1)
+  pending()()
+  const model = build.mock.results[0].value.model
+  slot.update(eye, 1, 0, null, true)
+  expect(model.parent.visible).toBe(false)
+  expect(slot.update(eye, 1)).toBe(true)
+  expect(model.parent.visible).toBe(true)
+  expect(build).toHaveBeenCalledOnce()
+})
+
 test('jumping away or opening the room cancels idle work, even if the callback is delivered late', () => {
   const { slot, build, pending } = example()
   slot.update({ x: 145, z: 39 }, 0.6)

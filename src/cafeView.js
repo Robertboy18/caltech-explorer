@@ -75,12 +75,22 @@ export function windowModel(scene, origin, [x, z], build, schedule) {
     },
     evict,
     release,
-    update(eye, daylight, minute, renderer) {
+    update(eye, daylight, minute, renderer, overhead = false) {
+      const d2 = (eye.x - x) ** 2 + (eye.z - z) ** 2
+      if (d2 > 135 ** 2) {
+        evict()
+        return false
+      }
+      // A pending build can take hundreds of milliseconds even when called
+      // from an idle callback. Cancel it and reuse any existing model on descent.
+      anchor.visible = !overhead
+      if (overhead) {
+        slot.stop()
+        return false
+      }
       const relight = day !== daylight
       day = daylight
-      const d2 = (eye.x - x) ** 2 + (eye.z - z) ** 2
-      if (d2 > 135 ** 2) evict()
-      else if (slot.current) {
+      if (slot.current) {
         if (relight) slot.current.windowLight(day)
         slot.current.display?.update(minute)
         if (slot.current.warm) {
@@ -94,6 +104,7 @@ export function windowModel(scene, origin, [x, z], build, schedule) {
             })
         }
       } else if (d2 < 93 ** 2) slot.prepare(release)
+      else slot.stop()
       return !!slot.current
     },
   }

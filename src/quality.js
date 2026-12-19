@@ -1,10 +1,13 @@
 export const profiles = {
   low: { name: 'Low', scale: 0.66, pixels: 1430000, reflection: 120 },
+  performance: { name: 'Performance', scale: 0.81, pixels: 1560000, reflection: 100 },
   balanced: { name: 'Balanced', scale: 0.83, pixels: 1700000, reflection: 85 },
   high: { name: 'High', scale: 1, pixels: 2420000, reflection: 50 },
   maximum: { name: 'Maximum', scale: 1, pixels: 5400000, reflection: 33 },
 }
 const levels = Object.keys(profiles)
+const high = levels.indexOf('high')
+export const lightweight = level => level === 'low' || level === 'performance'
 const key = 'caltech.quality'
 
 export function readQuality() {
@@ -19,7 +22,7 @@ export function readQuality() {
 
 export function pixelRatio(level, dpr, width, height) {
   const { scale, pixels } = profiles[level]
-  const native = level === 'low' ? 1 : Math.min(level === 'maximum' ? 2 : 1.5, dpr)
+  const native = lightweight(level) ? 1 : Math.min(level === 'maximum' ? 2 : 1.5, dpr)
   return Math.min(native * scale, Math.sqrt(pixels / Math.max(1, width * height)))
 }
 
@@ -28,7 +31,7 @@ export function pixelRatio(level, dpr, width, height) {
 // requires substantially more evidence than demotion. Back off failed probes.
 export function qualityController(initial = readQuality()) {
   let choice = initial,
-    index = initial === 'auto' ? 2 : levels.indexOf(initial)
+    index = initial === 'auto' ? high : levels.indexOf(initial)
   let last,
     lastActive,
     skipUntil = 0,
@@ -54,7 +57,7 @@ export function qualityController(initial = readQuality()) {
   function select(value, now) {
     if (!levels.includes(value) && value !== 'auto') return
     choice = value
-    index = value === 'auto' ? 2 : levels.indexOf(value)
+    index = value === 'auto' ? high : levels.indexOf(value)
     target = 60
     retryAt = 0
     promotedAt = -Infinity
@@ -95,7 +98,7 @@ export function qualityController(initial = readQuality()) {
     // A very regular 30 Hz cadence that survives a quality reduction can
     // indicate a capped display. Probe upward slowly, watching for misses.
     capped = uniform30 ? capped + 1 : 0
-    if (index < 2 && capped >= 2) target = 30
+    if (index < high && capped >= 2) target = 30
     if (target === 30 && median < 19 && p85 < 22) target = 60
     const slipping = target === 60 ? median > 21 || p85 > 27 : median > 38 || p85 > 44
     const headroom = (median < 18 && p85 < 19.5) || (target === 30 && uniform30)
@@ -108,9 +111,10 @@ export function qualityController(initial = readQuality()) {
         return false
       }
       if (now - promotedAt < 18000) retryAt = now + 90000
-      index--
+      // Skip the intermediate resolution when even 20 fps is out of reach.
+      index = levels[index] === 'balanced' && median > 50 ? 0 : index - 1
     } else if (
-      fast >= (index === 2 ? 10 : 5) * (target === 30 ? 2 : 1) &&
+      fast >= (index === high ? 10 : 5) * (target === 30 ? 2 : 1) &&
       index < levels.length - 1
     ) {
       index++

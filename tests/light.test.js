@@ -41,15 +41,21 @@ test('distance simplification keeps large faces and restores trim on return', ()
   set(new T.Vector3(0, 0, 250), false)
   expect([...m.geometry.index.array]).toEqual([0, 1, 2, 6, 7, 8])
   const far = m.geometry
-  const r = raw.boundingSphere.radius
+  const r = raw.boundingBox.max.z - raw.boundingSphere.center.z
   const approach = (distance) => set(raw.boundingSphere.center.clone().add(new T.Vector3(0, 0, r + distance)), false)
-  approach(164)
+  approach(82)
   expect(m.geometry).toBe(far)
-  approach(158)
+  approach(76)
   expect(m.geometry).toBe(raw)
-  approach(168)
+  approach(86)
   expect(m.geometry).toBe(raw)
   set(new T.Vector3(), false)
+  expect(m.geometry).toBe(raw)
+  s.userData.graphics = 'balanced'
+  approach(86)
+  expect(m.geometry).toBe(far)
+  s.userData.graphics = 'maximum'
+  set(new T.Vector3(0, 0, 86), false, undefined, false, true)
   expect(m.geometry).toBe(raw)
   set(new T.Vector3(0, 0, 800), false)
   expect(m.visible).toEqual(false)

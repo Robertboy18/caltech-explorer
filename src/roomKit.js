@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lightweight } from './quality'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
@@ -239,7 +240,7 @@ export function warmRoom(renderer, scene, cam, mirror, subject = scene) {
     void renderer.compileAsync(subject, cam, scene)
     return upload
   }
-  if (!mirror || renderer.domElement.dataset.quality === 'low') return display
+  if (!mirror || lightweight(renderer.domElement.dataset.quality)) return display
   return () => {
     const target = renderer.getRenderTarget()
     try {

@@ -179,7 +179,10 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     ambient.color.set(0x7394d8).lerp(new T.Color(0xc4dcff), day)
     ambient.groundColor.set(0x454679).lerp(new T.Color(0xcbbca8), day)
     scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(new T.Color(0xb6d0ed), day)
-    if (anchor.distanceTo(cam.position) > 20 || Math.abs(ms - shadowTime) > 45000) {
+    // A high flight sees a much wider shadow map. Keep its center stable
+    // instead of rebuilding all casters every half second at sprint speed.
+    const step = Math.min(64, 20 + Math.max(0, cam.position.y - 18) * 0.75)
+    if (anchor.distanceTo(cam.position) > step || Math.abs(ms - shadowTime) > 45000) {
       anchor.copy(cam.position)
       shadowTime = ms
       const radius = T.MathUtils.clamp(77 + Math.max(0, cam.position.y - 12) * 2.15, 77, 288)

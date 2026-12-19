@@ -1,5 +1,6 @@
 import { Box3, Frustum, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 
+import { lightweight } from './quality'
 import { cullCourtyard } from './distance'
 import { entryZ, porchU, porchV, roomOrigin, windows } from './brownePlan'
 
@@ -82,7 +83,7 @@ function windowView(world, cull, name, panes, origin, angle = 0, courtyard = fal
       eye.aspect = cam.aspect
       eye.updateProjectionMatrix()
       maximum = level === 'maximum'
-      compact = level === 'balanced' || level === 'low'
+      compact = level === 'balanced' || lightweight(level)
       return draw
     },
   }

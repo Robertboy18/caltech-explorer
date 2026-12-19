@@ -1,4 +1,4 @@
-import { pixelRatio, profiles, qualityController } from './quality'
+import { lightweight, pixelRatio, profiles, qualityController } from './quality'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
@@ -118,7 +118,7 @@ function resize() {
 }
 function applyGraphics() {
   const level = graphics.level
-  low = level === 'low'
+  low = lightweight(level)
   scene.userData.graphics = level
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
@@ -880,7 +880,7 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
-  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute)
+  const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute, mode === 1 ? p.alt : 0)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
   const signature = [

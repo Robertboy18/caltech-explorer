@@ -16,12 +16,19 @@ export function cullCourtyard(view, cull, shadow, maximum) {
   }
 }
 
+// An indoor pass can request compact geometry even on a High display.
+function detailRange(level, low) {
+  if (low) return level === 'performance' ? 45 : 36
+  return level === 'balanced' ? 54 : 84
+}
+
 // Static blocks share position and colour buffers across distance levels.
 // Only the compact list of indices changes. A narrow triangle can span a
-// whole roof, so omit only the ranges tagged as complete trim objects.
+// whole roof, so omit only authored trim or thin edge faces.
 export function district(mesh, farMaterial) {
   const g = mesh.geometry
   g.computeBoundingSphere()
+  g.computeBoundingBox()
   const index = [], trim = g.userData.trim ?? []
   let start = 0
   for (let i = 0; i < trim.length; i += 2) {
@@ -34,12 +41,11 @@ export function district(mesh, farMaterial) {
     far.setAttribute(name, attribute)
   far.setIndex(index)
   far.boundingSphere = g.boundingSphere
-  const center = g.boundingSphere.center,
-    r = g.boundingSphere.radius
   const nearMat = mesh.material
-  mesh.userData.range = (eye, low, maximum) => {
-    const dist = eye.distanceTo(center) - r
-    const near = dist < (low ? 73 : maximum ? 345 : 166) + (mesh.geometry === g ? 6 : -6)
+  mesh.userData.range = (eye, low, maximum, level) => {
+    const dist = g.boundingBox.distanceToPoint(eye)
+    const limit = maximum ? 345 : detailRange(level, low)
+    const near = dist < limit + (mesh.geometry === g ? 6 : -6)
     mesh.geometry = near ? g : far
     mesh.material = near ? nearMat : farMaterial
     mesh.visible = dist < (low ? 435 : maximum ? 1020 : 735)
@@ -137,14 +143,16 @@ export function ranges(scene) {
   }
   const frustum = new T.Frustum(),
     projection = new T.Matrix4()
-  let current = null, maxDetail = false
+  let current = null, maxDetail = false, profile
   const last = new T.Vector3()
   return (eye, low, cam, shadow = false, maximum = false) => {
-    if (current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
+    const level = scene.userData.graphics
+    if (profile !== level || current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
+      profile = level
       current = low
       maxDetail = maximum
       last.copy(eye)
-      for (const change of changes) change(eye, low, maximum)
+      for (const change of changes) change(eye, low, maximum, level)
     }
     if (!cam) return
     cam.updateMatrixWorld()
@@ -174,7 +182,8 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
     index = g.index?.array
   const bins = new Map()
   // Keep each post in one bin, even where a tile boundary cuts it.
-  let cursor = 0, end = -1
+  const trim = g.userData.trim ?? []
+  let cursor = 0, end = -1, cut = 0
   for (let i = 0; i < (index?.length ?? p.length / 3); i += 3) {
     const a = index ? index[i] : i,
       b = index ? index[i + 1] : i + 1,
@@ -182,8 +191,9 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
     if (i === end) cursor++
     const first = posts[cursor]
     if (i === first) end = i + lod.count
-    const detail = i < end
-    const anchor = detail ? first : a
+    while (cut < trim.length && i >= trim[cut + 1]) cut += 2
+    const detail = i < end || (cut < trim.length && i >= trim[cut])
+    const anchor = i < end ? first : a
     const key =
       Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
     let bin = bins.get(key)
@@ -223,12 +233,14 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
     const m = new T.Mesh(tile, mesh.material)
     m.receiveShadow = mesh.receiveShadow
     m.castShadow = mesh.castShadow
-    m.userData.staticTile = true
+    // Distant hills use the renderer's full frustum even when a window
+    // temporarily shortens the search radius for campus detail.
+    m.userData.staticTile = !mesh.userData.horizon
     if (details.length) {
       let near = true
       tile.setDrawRange(coarse.length, full)
-      m.userData.range = (eye, low, maximum) => {
-        const limit = low ? 86 : maximum ? 360 : 171
+      m.userData.range = (eye, low, maximum, level) => {
+        const limit = maximum ? 360 : detailRange(level, low)
         near = bounds.distanceToPoint(eye) < limit + (near ? 9 : -9)
         tile.setDrawRange(near ? coarse.length : 0, near ? full : far)
       }

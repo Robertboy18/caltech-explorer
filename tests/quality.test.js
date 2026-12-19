@@ -31,12 +31,14 @@ test('two bad windows lower quality, a cooldown prevents thrashing, stable frame
   expect(q.level).toBe('balanced')
   expect(feed(43, 55)).toBe(0)
   expect(feed(44, 91)).toBe(1)
+  expect(q.level).toBe('performance')
+  expect(feed(44, 145)).toBe(1)
   expect(q.level).toBe('low')
   feed(36, 210)
   expect(q.target).toBe(30)
-  expect(feed(16.7, 395)).toBe(1)
+  expect(feed(16.7, 475)).toBe(1)
   expect(q.target).toBe(60)
-  expect(q.level).toBe('balanced')
+  expect(q.level).toBe('performance')
   expect(feed(40, 200)).toBe(1)
   expect(feed(16.7, 1100)).toBe(0)
   expect(q.level).toBe('low')
@@ -49,7 +51,7 @@ test('sustained headroom can reach maximum, manual choices stay fixed with or wi
   const data = new Map()
   vi.stubGlobal('localStorage', { getItem: (k) => data.get(k), setItem: (k, v) => data.set(k, v) })
   try {
-    for (const value of ['low', 'balanced', 'high', 'maximum', 'auto']) {
+    for (const value of ['low', 'performance', 'balanced', 'high', 'maximum', 'auto']) {
       q.select(value, 0)
       expect(readQuality()).toBe(value)
       if (value !== 'auto') {
@@ -69,7 +71,7 @@ test('the graphics ladder bounds high-DPI buffers without enlarging Low on huge 
   expect(pixelRatio('low', 2, 1200, 740)).toBe(0.66)
   expect(pixelRatio('maximum', 3, 1200, 740)).toBe(2)
   let previous = 0
-  for (const level of ['low', 'balanced', 'high', 'maximum']) {
+  for (const level of ['low', 'performance', 'balanced', 'high', 'maximum']) {
     const ratio = pixelRatio(level, 2, 3840, 2160)
     expect(ratio).toBeGreaterThan(previous)
     previous = ratio

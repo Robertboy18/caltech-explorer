@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lightweight } from './quality'
 import { roomKit, painted, warmRoom } from './roomKit'
 import { basket } from './rules/hoops'
 import { court, gymPlan } from './braunCourt'
@@ -446,7 +447,7 @@ export function gym() {
     }
     shade()
     net(swish, ball.position.y)
-    floor.dry.visible = level === 'low'
+    floor.dry.visible = lightweight(level)
     floor.mirror.visible = !floor.dry.visible
   }
   prepare('high')

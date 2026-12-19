@@ -298,9 +298,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   return {
     browse,
-    prepare(eye, daylight, onFoot, renderer, minute) {
+    prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer)
-      return Number(cafe.update(eye, daylight)) + 2 * Number(lobby.update(eye,daylight,minute,onFoot && renderer))
+      // Do not construct a furnished room as the camera passes over its roof.
+      const overhead = altitude > 10
+      return Number(cafe.update(eye, daylight, minute, null, overhead)) +
+        2 * Number(lobby.update(eye, daylight, minute, onFoot && renderer, overhead))
     },
     forPlace(place, fromCard = false) {
       if (!place.code) return
