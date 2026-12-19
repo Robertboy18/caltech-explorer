@@ -68,7 +68,7 @@ export function fairchild(b, o, ground) {
     }
     for(const v of [.3,1.55,2.45]) entry.box(0,v,.24,2.57,.075,.06,ink)
     if(s>0){
-      libraryWalk(b)
+      libraryWalk(b,ground)
       continue
     }
     arch(b,facade(b,36.67,y+threshold,39.27,-PI/2),0,2.37,1.2,1.3,4.9,.95,stone,edge)

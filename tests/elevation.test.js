@@ -8,6 +8,9 @@ import { buildingIndex } from '../src/geo'
 import { waterEdges } from '../src/water'
 import { bridgeDeck } from '../src/relief'
 import { grid, steps, treads, count, walk } from './terrainFixture'
+import { stepIndex } from '../src/stairs'
+import { fairchild } from '../src/quads'
+import { libraryRail } from '../src/libraryWalk'
 const buildings = data.buildings.map((b) => {
   const model = { ...b }
   placeBuilding(model, grid.elevation)
@@ -509,5 +512,31 @@ test('the California sidewalk opposite Athletics has a level cross section and a
     for (const z of [186.4, 187, 188.5])
       expect(grid.elevation(x, z)).toBeCloseTo(y, 3)
     expect(Math.abs(grid.elevation(x + 1, 188) - y)).toBeLessThan(.01)
+  }
+})
+
+test('the Fairchild terrace is level to its rail above a shallow surveyed lawn', () => {
+  const deck = stepIndex(), boxes = []
+  fairchild({ tread: deck.add, box: (...a) => boxes.push(a), cyl() {}, quad() {} }, { base: -1.93 }, grid.elevation)
+  const floor = (x, z) => deck.height(x, z, grid.elevation(x, z))
+  for (let x = 53.4; x <= 57.9; x += .25)
+    for (let z = 26; z <= 52.5; z += .5) expect(floor(x, z)).toBeCloseTo(-.65)
+  // The drop is a wall under the rail. Beyond it the lawn is nearly flat.
+  for (let z = 31; z <= 47; z += 1) expect(libraryRail(57.5, z, 0, .22)).toBe(true)
+  for (let x = 58.2; x <= 66; x += .6) {
+    expect(Math.abs(floor(x, 39.27) + 3.1)).toBeLessThan(.1)
+    for (let z = 30; z <= 48.5; z += .5) {
+      expect(floor(x, z)).toBeGreaterThan(-3.2)
+      expect(Math.abs(floor(x + .6, z) - floor(x, z))).toBeLessThan(.2)
+    }
+  }
+  // Each fence bay on the two returns stands on the grade it crosses.
+  const bases = boxes.filter(a => a[6] === '#984f37' && a[4] === 1.2 && a[0] > 58)
+  expect(bases.length).toBeGreaterThan(6)
+  for (const [x, y, z, w] of bases) {
+    const g = [-1, 0, 1].map(i => grid.elevation(x + i * w / 2, z))
+    expect(y + .6).toBeGreaterThan(Math.min(...g) + .3)
+    expect(y - .6).toBeLessThan(Math.min(...g))
+    expect(y + .6 - Math.max(...g)).toBeLessThan(1)
   }
 })

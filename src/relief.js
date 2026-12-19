@@ -77,6 +77,19 @@ function steeleAlley(x, z, h) {
 export function terrainSampler({ relief, near }, data) {
   const pond = pondRing(data)
   const blend = T.MathUtils.lerp
+  // One metre survey, before any fitted grade.
+  function lidar(x, z) {
+    const a = x + 500,
+      b = z + 600,
+      u = a % 1,
+      v = b % 1,
+      i = Math.floor(b) * 1001 + Math.floor(a)
+    return 230 - datum + 0.01 * blend(
+      blend(relief[i], relief[i + 1], u),
+      blend(relief[i + 1001], relief[i + 1002], u),
+      v,
+    )
+  }
   return function ground(x, z, deck = true) {
     // Blend the one metre survey into the regional terrain at the perimeter.
     const weight = T.MathUtils.smoothstep(
@@ -86,25 +99,7 @@ export function terrainSampler({ relief, near }, data) {
     )
     let h = 0
     if (weight < 1) h = sample(near, x, z) - sample(near, 0, 0)
-    if (weight > 0) {
-      const a = x + 500,
-        b = z + 600,
-        u = a % 1,
-        v = b % 1,
-        i = Math.floor(b) * 1001 + Math.floor(a)
-      h = blend(
-        h,
-        230 -
-          datum +
-          0.01 *
-            blend(
-              blend(relief[i], relief[i + 1], u),
-              blend(relief[i + 1001], relief[i + 1002], u),
-              v,
-            ),
-        weight,
-      )
-    }
+    if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
     if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
     if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
@@ -239,7 +234,7 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,-.93,T.MathUtils.smoothstep(Math.min(x-27,42-x,9-Math.abs(z-39.27)),0,3))
     if (x > 68 && x < 107 && z > -184 && z < -141)
       h = blend(h,.98,T.MathUtils.smoothstep(Math.min(x-68,107-x,z+184,-141-z),0,5))
-    h=libraryGrade(x,z,h)
+    h=libraryGrade(x,z,h,lidar)
     if (z > 408 && z < 455 && x > -179 && x < -108) return deckGrade(x, z, h)
     // The two planter edges bound the Spalding plaza stair.
     if (x > -151 && x < -131 && z > 223 && z < 240) {
@@ -357,6 +352,8 @@ export function groundMesh(ground) {
   for(const x of [235,239,246,248]) if(!xs.includes(x)) xs.push(x)
   for (const z of [57,61,123.7,127.7]) if (!zs.includes(z)) zs.push(z)
   for (const x of [6,10,16,20,27,28,29,30]) if (!xs.includes(x)) xs.push(x)
+  // Vertical terrace wall above the Fairchild lawn.
+  xs.push(57.9)
   // Keep the garage landings and the quarter turn on the walking mesh.
   for(let x=188;x<=202;x+=.5) if(!xs.includes(x)) xs.push(x)
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)

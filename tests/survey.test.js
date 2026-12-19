@@ -174,7 +174,16 @@ test('Fairchild approaches and café return have continuous walking surfaces',()
     expect(steps.height(32.05+i*.5,39.27,-.93)).toBeCloseTo(-.78+i*.15)
   expect(steps.height(36,39.27,-.93)).toBeCloseTo(-.33)
   expect(ground(55.9,39.27)).toBeCloseTo(-.65)
-  expect(ground(58,39.27)).toBeCloseTo(-4.75)
+  // Surveyed lawn, about 2.4 m below the terrace. No deeper trench at the wall.
+  for(let x=58;x<=72;x+=.5) for(let z=29;z<=49.5;z+=.5){
+    expect(ground(x,z)).toBeGreaterThan(-3.2)
+    expect(ground(x,z)).toBeLessThan(-.65)
+    expect(Math.abs(ground(x+.5,z)-ground(x,z))).toBeLessThan(.22)
+  }
+  for(let x=58;x<=66;x+=.5) expect(Math.abs(ground(x,39.27)+3.1)).toBeLessThan(.08)
+  // The east walk meets the bank without the former raised rim.
+  expect(ground(72,39.27)-ground(66,39.27)).toBeLessThan(1.1)
+  expect(ground(76,39.27)-ground(66,39.27)).toBeLessThan(1.8)
   for(let z=26.6;z<52;z+=.2){
     expect(steps.height(55.9,z,ground(55.9,z))).toBeCloseTo(-.65)
     expect(libraryRail(55.9,z,0,.52)).toBe(false)
