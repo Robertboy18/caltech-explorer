@@ -45,15 +45,17 @@ export function viewShaders(models) {
 
 // The desktop terrain is a single 64 MiB canvas. Upload complete bands
 // between input turns. Keep the original image for GL context restoration.
-export async function uploadTerrain(renderer, texture) {
+export function uploadTerrain(renderer, texture) {
+  // Keep the ordinary texture path synchronous, including setup errors.
+  if (!texture.isCanvasTexture || !texture.image) return renderer.initTexture(texture)
   const { width, height } = texture.image
   // Three may resize oversized images. Let its normal path handle them.
-  if (
-    !texture.isCanvasTexture ||
-    height < 4096 ||
-    Math.max(width, height) > renderer.capabilities.maxTextureSize
-  )
+  if (height < 4096 || Math.max(width, height) > renderer.capabilities.maxTextureSize)
     return renderer.initTexture(texture)
+  return uploadBands(renderer, texture, width, height)
+}
+
+async function uploadBands(renderer, texture, width, height) {
   // A separate CPU source avoids a framebuffer copy from the empty target.
   const source = texture.clone()
   const band = new T.Box2(),
