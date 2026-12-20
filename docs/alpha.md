@@ -179,3 +179,23 @@ Recreate the converted files with Node 24, curl and ImageMagick 7 Q16 using `nod
 Run `VISUAL_ONLY=1 SCENES=telescope node scripts/realism.mjs sky`. A pre-telescope reference checkout displays the same target and time at the regular outdoor field of view. The script records the camera and eyepiece field separately. Reference imagery stays private.
 
 [Horizons observer tables](https://ssd.jpl.nasa.gov/horizons/manual.html) for December 19, 2026 at 05:30 UT check the Moon, Mercury, Mars, Jupiter and Saturn. Use Earth geodetic coordinates as above and quantities 4, 9, 10, 13, 14, 15, 17 and 20. The regression allows 0.006° in altitude and azimuth and 0.02 percentage points in illuminated fraction. At 09:30 UT the four Galilean satellite offsets relative to Jupiter agree within 0.55 arcsecond per coordinate. These tolerances describe the tested instants only.
+
+## On foot and at Fox Stanton
+
+Walk up to either end of the south sprint lanes, choose **Games → Fox Stanton · 100 m**, or open `#sprint`. Wait for **Go!**, then tap **Stride** or press Space each time the dot reaches the orange band. Two beats per second build speed. A held key gives one push, then the runner coasts. The 13 s target, acceleration and beat windows are game rules. Escape or **End game** returns control where you stop. No score leaves the browser.
+
+- [Caltech Athletics](https://gocaltech.com/sports/2023/4/13/fox-stanton-track-south-field.aspx) confirms a 400 m track. The [2018 reopening photo](https://www.caltech.edu/about/news/fox-stanton-track-reopens-south-field-83285) shows lane numbers, staggered markings and the orange polyurethane surface. The two facility photos have February 2023 filenames. The [April 2026 map](https://www.caltech.edu/documents/14/2026_Accessibility_Map.pdf) locates the oval. Visiting teams’ photos from 2026 were not used to measure the home venue.
+- Relative to the existing rotated oval, the May 2024 USDA NAIP image has a strong cross-track stripe around +36 m, with faint marks near −64 and −73 m. Treat the new finish as an estimate. The USGS B23 intensity returns did not reliably resolve individual painted stripes. A 100 m straight and 110 m start follow from the estimated finish. The six lap starts use the difference in arc length, including starts that still fall on the straight. No reference pixels ship in the simulator.
+- The camera looks west over the finish in the comparison. Font, weathering and exact colors are estimates. The line shader uses ground coordinates and filtered stripe coverage. The numbered stencils fit into unused space on the existing decal. The small map keeps just the finish numbers.
+- Walkers ease through turns, slow down for brief pauses and can give way to someone catching up from behind. Off-screen schedules thin out late at night. A conversation pauses the walker clock. The visitor's planted paw stays still relative to flat ground at constant speed. Moving shadows use the existing bike depth pass at higher quality and local contact shading at all levels.
+
+Use `STRIDE_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs lane` and add `QUALITY=low MOBILE=1` for touch emulation. Each pass covers the same 20 m down lane four. The first 20 frames are warm-up. The motion strip, finish and overview are captured outside the timing window.
+
+| Chrome on M3 Max, Dec 20 | Walk p95 | Sprint p95 | Median draw calls, walk / sprint |
+| --- | ---: | ---: | ---: |
+| High at 2996c9b | 16.7 ms | 16.7 ms | 170 / 170 |
+| High with shadows and striping | 16.7 ms | 16.8 ms | 188 / 188 |
+| Low phone emulation at 2996c9b | 16.7 ms | 16.8 ms | 70 / 70 |
+| Low phone emulation with contact shading and striping | 16.7 ms | 16.8 ms | 70 / 70 |
+
+There were no frames over 33.5 ms in those windows. This tests browser layout on a desktop GPU. A physical phone can have different memory, thermal and frame-rate limits.
