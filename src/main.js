@@ -1160,6 +1160,7 @@ function frame(now) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.
     renderBikeShadow(renderer, sun, null)
+    fleet.detail(cam.position, low, graphics.level === 'maximum', nightLight.value)
     const patioWind = Number.isFinite(weatherFrame) && rooms.inCafe
     const liveWindows = (animate || air.rainfall.value > 0 || patioWind) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
@@ -1210,10 +1211,10 @@ function frame(now) {
       now > hoverAfter)
   ) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
-    fleet.detail(cam.position, low, graphics.level === 'maximum')
+    fleet.detail(cam.position, low, graphics.level === 'maximum', nightLight.value)
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active)
+    renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active, sight)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)

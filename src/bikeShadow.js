@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { axle } from './motion.js'
+import { lampUniforms, beam, lampShader } from './cartLights.js'
 import { halfTrack, cartAxle } from './cartStops.js'
 
 // The sun's campus map is cached for seconds at a time. Render just the
@@ -25,7 +26,8 @@ const uniforms = {
   bikeDepth: { value: null },
 }
 
-export function renderBikeShadow(renderer, sun, bike, walking = false, cart = null) {
+export function renderBikeShadow(renderer, sun, bike, walking = false, cart = null, sight) {
+  beam(cart, sight)
   uniforms.bikePresent.value = !!bike
   uniforms.bikeSun.value = false
   if (!bike) return
@@ -60,7 +62,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
   const material = bike.overrideMaterial
   const visible = bike.visible
   const other = cart?.overrideMaterial, clear = renderer.autoClear
-  const glass = cart?.glass?.visible
+  const glass = cart?.glass?.visible, lights = cart?.lights?.visible
   try {
     // A close wall can hide the rider from our eye, but not from the sun.
     bike.visible = true
@@ -70,6 +72,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
     if (cart) {
       renderer.autoClear = false
       if (cart.glass) cart.glass.visible = false
+      if (cart.lights) cart.lights.visible = false
       cart.overrideMaterial = caster
       renderer.render(cart, camera)
     }
@@ -78,6 +81,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
   } finally {
     if (cart) cart.overrideMaterial = other
     if (cart?.glass) cart.glass.visible = glass
+    if (cart?.lights) cart.lights.visible = lights
     renderer.autoClear = clear
     bike.visible = visible
     bike.overrideMaterial = material
@@ -119,14 +123,18 @@ export function receiveCabShadow(shader) {
 }
 
 export function receiveBikeShadow(shader, point) {
-  Object.assign(shader.uniforms, uniforms)
-  shader.fragmentShader = projection + shader.fragmentShader.replace('#include <lights_fragment_end>', `
+  Object.assign(shader.uniforms, uniforms, lampUniforms)
+  shader.fragmentShader = projection + lampShader + shader.fragmentShader.replace('#include <lights_fragment_end>', `
     #include <lights_fragment_end>
     if (bikePresent && length(vViewPosition) < 22.) {
       if (bikeSun) reflectedLight.directDiffuse *= 1. - riderShadow(${point});
       // Soft contact at the tyres or paws, even in shade or on Low.
       // Foot lift and drops both release the shadow from the ground.
       vec3 local = (bikeLocal * vec4(${point}, 1.)).xyz;
+      if (cartLamp.x > 0.) {
+        vec3 surface = mat3(bikeLocal) * (vec4(normal, 0.) * viewMatrix).xyz;
+        reflectedLight.directDiffuse += diffuseColor.rgb * drivingLight(local, surface);
+      }
       if (wheelOffset > 0.) local.x = abs(local.x) - wheelOffset;
       vec3 a = (local - contactA) * contactScale, b = (local - contactB) * contactScale;
       float contact = 1. - .48 * exp(-min(dot(a, a), dot(b, b)));

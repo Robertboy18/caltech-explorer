@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import * as T from 'three'
 import { carts } from '../src/carts'
 import { renderBikeShadow, receiveBikeShadow } from '../src/bikeShadow'
+import { beam, lampUniforms } from '../src/cartLights'
 
 const vehicle = () =>
   carts(
@@ -17,6 +18,62 @@ const casters = (cart) => {
   })
   return pieces.length
 }
+
+test('only a ridden cart projects its lamps forward, with independent stops across the road', () => {
+  const fleet = carts(
+    new T.Scene(),
+    () => 0,
+    () => false,
+  )
+  const [other, car] = fleet.models
+  const view = car.position.clone()
+  const p = {}
+  let count = 0
+  const wall = (x, z, y) => {
+    count++
+    return x > p.x && z > p.z + 5 && y < 1
+  }
+  fleet.detail(view, true, false, 1)
+  expect(car.lights.visible).toBe(false)
+  fleet.enter(car, p)
+  const { cartLamp, cartStops } = lampUniforms
+  fleet.detail(view, true, false, 0)
+  beam(car, wall)
+  expect(count).toBe(0)
+  expect(cartLamp.value.x).toBe(0)
+  other.occupied = 42
+  fleet.detail(view, true, false, 0.8)
+  expect(car.lights.visible).toBe(true)
+  expect(other.lights.visible).toBe(true)
+  beam(car, wall, 100)
+  expect(cartLamp.value.x).toBe(0.8)
+  expect(cartLamp.value.y).toBeCloseTo(0.388)
+  expect(cartStops.value[0]).toBeGreaterThan(3)
+  expect(cartStops.value[0]).toBeLessThan(4)
+  expect(cartStops.value.at(-1)).toBeGreaterThan(10)
+  expect(count).toBeLessThanOrEqual(153)
+  const calls = count
+  beam(car, wall, 180)
+  expect(count).toBe(calls)
+  beam(car, wall, 261)
+  expect(count).toBe(2 * calls)
+  car.occupied = 1
+  beam(car, wall, 270)
+  expect(count).toBe(3 * calls)
+  delete car.occupied
+  p.yaw = 0
+  fleet.update(p)
+  beam(car, wall)
+  expect(Math.min(...cartStops.value)).toBeGreaterThan(10)
+  fleet.leave(p)
+  fleet.detail(view, true, false, 1)
+  beam(fleet.active, wall)
+  expect(cartLamp.value.x).toBe(0)
+  expect(car.lights.visible).toBe(false)
+  expect(other.lights.visible).toBe(true)
+  fleet.detail(new T.Vector3(-250, 100, -345), true, false, 1)
+  expect(other.lights.visible).toBe(false)
+})
 
 test('only starting, parking or relocating a stationary cart invalidates the campus shadow', () => {
   const fleet = vehicle(),

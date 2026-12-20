@@ -104,8 +104,23 @@ export async function cartViews({ page, dir, go, outdoor, shot, day, night, hold
     )
     await record(name)
   }
+  await page.evaluate(() =>
+    Object.assign(qa.p, { x: 157, z: -113, orbit: 0, pitch: -0.24, arm: undefined }),
+  )
+  await record('night-road')
+  const rolling = await hold('w', 60)
+  await record('night-passing')
   await page.evaluate((t) => qa.fixed(t), day)
-  await page.evaluate(() => Object.assign(qa.p, { orbit: 0, pitch: -0.35, arm: undefined }))
+  await page.evaluate(() =>
+    Object.assign(qa.p, {
+      x: 168.5,
+      z: -109,
+      yaw: Math.PI,
+      orbit: 0,
+      pitch: -0.35,
+      arm: undefined,
+    }),
+  )
   await record('departure')
   const movement = await hold('w', 18)
   await record('drive-off')
@@ -118,7 +133,11 @@ export async function cartViews({ page, dir, go, outdoor, shot, day, night, hold
   await record('parked')
   await writeFile(
     dir + '/carts.json',
-    JSON.stringify({ bays, views, drive: frameSample(movement, 'drive') }, null, 2),
+    JSON.stringify(
+      { bays, views, drive: frameSample(movement, 'drive'), night: frameSample(rolling, 'night') },
+      null,
+      2,
+    ),
   )
   for (const bay of bays) {
     if (!bay.free || bay.clear < 3) throw Error('Blocked parking bay ' + JSON.stringify(bay))

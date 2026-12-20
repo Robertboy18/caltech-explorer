@@ -187,6 +187,15 @@ do
 done
 ```
 
+### Driving a Facilities cart
+
+Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to look around. The camera moves to the occupied seat when an obstruction leaves too little room behind the vehicle. The steering and rolling wheels follow actual travel. The four wheel contacts set the pitch and bank on a slope. Park to resume exploring on foot.
+
+- A private campus walk shows the sloping windshield and inset lamps at 11:31, the side rails and Facilities lettering at 17:50–17:52, and a ladder rack at 20:10–20:11. The recording date is unknown. The roof, front wheel and tail positions in the side view informed the length of the cargo bed. The [Facilities orientation slides](https://facilities.caltech.edu/documents/16357/Final_New_Employee_Indoc_August_19_2020.pdf#page=41) from August 2020 show a second cab with a pale roof, a single central headlamp and thin posts. The [Buildings and Grounds page](https://facilitiesoperations.caltech.edu/facilities-operations-homepage---draft/guide-services-tester/buildings--grounds) reuses that photo. Artwork, photos and video frames stay outside the build.
+- The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.
+- At a distance the chassis shares its vertex buffers with a single draw containing simple wheels. Maximum keeps full detail. When a vehicle leaves the static outdoor shadow map, the cart and the local rider share a small moving sun map. The underbody contact patches remain on Low. Lights on the local vehicle use a short fan of visibility samples, so narrow posts and shapes between samples can cast approximate shadows. Occupied peer vehicles show their running lights. Only the local vehicle casts a beam.
+- Repeat with `SCENES=carts VISUAL_ONLY=1 node scripts/realism.mjs cart-views`. The check tries every bay against the built campus in 12.5 cm steps up to five metres, checks dismounts, captures the driver's view behind another cart, drives at night, parks and looks back at the original shadow. The unit tests also check paving, through paths, seat height, turning wheels and camera clearance.
+
 ## Local multiplayer
 
 Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler CLI. It builds a separate site under `.cache/rooms` and runs the Worker, room objects and assets on [127.0.0.1:4201](http://127.0.0.1:4201/) with local storage. The standard build keeps solo play and offline installation. It omits the multiplayer client and has no room endpoint.

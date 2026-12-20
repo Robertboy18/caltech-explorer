@@ -327,7 +327,22 @@ function seat({ box }) {
   }
 }
 
-function cartBody(kind, shared, mat, glazing) {
+function lenses(grounds) {
+  const { add, finish } = assembly()
+  if (grounds)
+    add(new T.CircleGeometry(0.074, 16), 0xfff3cd, 0, 0.876, -1.697, 1, 1, 1, Math.PI + 0.159)
+  for (const side of [-1, 1]) {
+    if (!grounds) {
+      add(face, 0xfff6df, side * 0.388, 0.76, -1.662, 0.145, 0.068, 1, Math.PI + 0.159)
+      add(face, 0xffac44, side * 0.512, 0.76, -1.662, 0.072, 0.066, 1, Math.PI + 0.159)
+    }
+    add(face, 0xf72e16, side * 0.564, 0.587, 1.766, 0.108, 0.084, 1)
+    add(face, 0xff9484, side * 0.564, 0.613, 1.768, 0.091, 0.014, 1)
+  }
+  return finish()
+}
+
+function cartBody(kind, shared, mat, glazing, lights) {
   const solid = assembly(),
     glass = assembly(true)
   chassis(solid, glass, kind === 'ladder')
@@ -350,6 +365,7 @@ function cartBody(kind, shared, mat, glazing) {
   const { near, distant } = solid.body()
   add('cart body', near, mat)
   add('cart glass', glass.finish(), glazing)
+  add('running lights', lenses(kind === 'grounds'), lights)
   return { group, near, distant }
 }
 
@@ -364,13 +380,18 @@ export function cartModels(shared) {
     depthWrite: false,
   })
   glazing.forceSinglePass = true
+  const lights = new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+  })
   const wheel = roadWheel(),
     tire = new T.MeshLambertMaterial({ vertexColors: true })
   const models = new Map()
   return (i) => {
     const style =
       i === 0 || i === 3 || i === 8 ? 'grounds' : i === 5 || i === 9 ? 'ladder' : 'service'
-    if (!models.has(style)) models.set(style, cartBody(style, shared, material, glazing))
+    if (!models.has(style)) models.set(style, cartBody(style, shared, material, glazing, lights))
     const { group, near, distant } = models.get(style)
     const cart = group.clone()
     const chassis = cart.getObjectByName('cart body')
@@ -387,6 +408,8 @@ export function cartModels(shared) {
     cart.add(wheels)
     cart.wheels = wheels
     cart.glass = cart.getObjectByName('cart glass')
+    cart.lights = cart.getObjectByName('running lights')
+    cart.lights.visible = false
     cart.roll = 0
     rotateWheels(cart, 0, 0)
     return cart

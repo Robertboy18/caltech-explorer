@@ -132,13 +132,20 @@ export function carts(scene, ground, obstacle, shared = false) {
         shadowMoved = true
       pose(cart, x, z, yaw, true)
     },
-    detail(position, low, maximum) {
+    detail(position, low, maximum, darkness = 0) {
       const range = low ? 46 : 66
-      for (const cart of fleet)
+      for (const cart of fleet) {
         cart.detail(
           current === cart || maximum ? 0 : cart.position.distanceToSquared(position),
           range,
         )
+        cart.lights.visible = !!(
+          darkness &&
+          cart.glass.visible &&
+          (cart === current || cart.occupied)
+        )
+        if (cart.lights.visible) cart.lights.material.opacity = darkness
+      }
     },
     parked,
     blocked,
