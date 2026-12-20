@@ -1,3 +1,5 @@
+import { hall } from './hallPlan'
+import { hallEnd, hallPlanters, techHub } from './hallFront'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
@@ -32,113 +34,107 @@ export function facade(b, x, y, z, t) {
 }
 // North and south screens each have three groups of five openings.
 // Their depth and vertical spacing are estimated from the courtyard views.
-export function hallScreen(b,{pt,box}){
-  const white='#f1f0e9',glass='#182c50',depth=7.45
-  box(0,20.91,depth+.05,22,32.42,.12,'#d7d5ca')
-  for(const u of [-10.84,-3.62,3.62,10.84])box(u,20.92,depth+.27,.39,32.46,.49,white)
-  for(let group=-1;group<=1;group++){
-    for(let j=-2;j<=2;j++){
-      const u=group*7.24+j*1.37
-      if(j<2)box(u+.685,20.91,depth+.23,.24,32.44,.36,white)
-      for(let k=0;k<8;k++){
-        const v=4.97+3.59*k
-        box(u,v+.9,depth+.14,1.1,1.8,.09,glass)
-        box(u,v+2.69,depth+.15,.72,1.5,.09,'#c2c1b9')
-        box(u,v+2.69,depth+.2,.59,1.4,.04,'#d0cfc9')
-        box(u,v+2.67,depth+.24,1.13,.05,.15,'#b3b2aa')
+export function hallScreen(b, { pt, box }) {
+  const white = '#f1f0e9',
+    glass = '#182c50',
+    depth = 7.45
+  box(0, 22, depth + 0.05, 22, 34.6, 0.12, '#d7d5ca')
+  for (const u of [-10.84, -3.62, 3.62, 10.84]) box(u, 22, depth + 0.27, 0.39, 34.61, 0.49, white)
+  for (let group = -1; group <= 1; group++) {
+    for (let j = -2; j <= 2; j++) {
+      const u = group * 7.24 + j * 1.37
+      if (j < 2) box(u + 0.685, 22, depth + 0.23, 0.24, 34.58, 0.36, white)
+      for (let k = 0; k < 8; k++) {
+        const v = 4.97 + ((hall.sill - 4.97) * k) / 8
+        box(u, v + 0.9, depth + 0.14, 1.1, 1.8, 0.09, glass)
+        box(u, v + 2.69, depth + 0.15, 0.72, 1.5, 0.09, '#c2c1b9')
+        box(u, v + 2.69, depth + 0.2, 0.59, 1.4, 0.04, '#d0cfc9')
+        box(u, v + 2.67, depth + 0.24, 1.13, 0.05, 0.15, '#b3b2aa')
       }
-      const spring=35.85,r=.55
-      box(u,(spring+33.69)/2,depth+.14,2*r,spring-33.69,.09,glass)
+      const spring = hall.sill + 2.16,
+        r = 0.55
+      box(u, (spring + hall.sill) / 2, depth + 0.14, 2 * r, spring - hall.sill, 0.09, glass)
       // Share the light of the rectangular sash across its curved crown.
-      const room=windowGlow(...pt(u,(spring+33.69)/2,depth+.14),2*r,spring-33.69)
-      const point=(angle,R,d)=>pt(u+R*Math.cos(angle),spring+R*Math.sin(angle),depth+d)
-      for(let k=0;k<12;k++){
-        const a=k*PI/12,c=(k+1)*PI/12
-        const center=pt(u,spring,depth+.185)
-        b.quad(center,point(a,r,.185),point(c,r,.185),center,glass,1,room)
-        b.quad(point(a,r,.38),point(a,.684,.38),point(c,.684,.38),point(c,r,.38),white)
-        b.quad(point(a,r,.185),point(a,r,.38),point(c,r,.38),point(c,r,.185),white)
+      const room = windowGlow(
+        ...pt(u, (spring + hall.sill) / 2, depth + 0.14),
+        2 * r,
+        spring - hall.sill,
+      )
+      const point = (angle, R, d) =>
+        pt(u + R * Math.cos(angle), spring + R * Math.sin(angle), depth + d)
+      for (let k = 0; k < 12; k++) {
+        const a = (k * PI) / 12,
+          c = ((k + 1) * PI) / 12
+        const center = pt(u, spring, depth + 0.185)
+        b.quad(center, point(a, r, 0.185), point(c, r, 0.185), center, glass, 1, room)
+        b.quad(
+          point(a, r, 0.38),
+          point(a, 0.684, 0.38),
+          point(c, 0.684, 0.38),
+          point(c, r, 0.38),
+          white,
+        )
+        b.quad(point(a, r, 0.185), point(a, r, 0.38), point(c, r, 0.38), point(c, r, 0.185), white)
       }
     }
   }
-  box(0,36.88,depth+.23,22,.38,.45,white)
+  box(0, hall.roof - 0.24, depth + 0.23, 22, 0.38, 0.45, white)
 }
 
-function tower(b, y) {
+function tower(b, y, pool = y) {
   const x = -77.5,
     z = 92
-  b.box(x,y+20.75,z,22,32.7,14.9,'#242f47')
-  b.box(x,y+1.8,z,20,5.1,13.2,'#243440')
-  b.box(-62, y + 1.9, z, 10, 5, 5, glass)
-  b.cyl(-53, y + 2, z, 6.7, 5, '#243440')
+  b.box(x, y + 21.9, z, 22, 34.72, 14.9, '#242f47')
+  b.box(x, y + 1.8, z, 20, 5.1, 13.2, '#243440')
+  b.box(-62, pool + 1.9, z, 10, 5, 5, glass)
+  b.cyl(-53, pool + 2, z, 6.7, 5, '#243440')
   for (let i = 0; i < 24; i++) {
-    const { box } = facade(b, -53, y, z, (i * tau) / 24)
+    const { box } = facade(b, -53, pool, z, (i * tau) / 24)
     box(0, 2, 6.72, 0.14, 5, 0.16, ivory)
     box(0, 3.75, 6.79, 1.82, 0.1, 0.09, sand)
   }
-  for (let h of [0.13, 4.52]) b.cyl(-53, y + h, z, 7.35, 0.35, ivory)
-  // Pool elevation: two continuous smoked glass bays flanking a raised spine.
-  const smoked='#182c50', silver='#dce1e5'
-  for(let i=0;i<4;i++){
-    const {box,pt}=facade(b,x,y,z,i*PI/2)
-    const end=i%2===1, width=end?14.9:22, depth=end?11:7.45
-    const bays=9, module=width/bays
-    box(0,4.57,depth-.21,width,.31,.85,silver)
-    if(end){
-      for(let k=0;k<=bays;k++){
-        const u=k*module-width/2
-        box(u,20.91,depth+.055,.052,32.45,.09,'#304267')
-        if(k===bays) break
-        b.quad(pt(u,4.72,depth+.025),pt(u+module,4.72,depth+.025),
-          pt(u+module,37.1,depth+.025),pt(u,37.1,depth+.025),smoked,.71)
-      }
-      for(let j=1;j<9;j++) box(0,4.72+j*3.6,depth+.06,width,.038,.055,'#243653')
-    }else hallScreen(b,{pt,box})
-    for(const s of [-1,1]){
-      box(s*(width/2-.1),20.98,depth+.09,.22,32.73,.21,silver)
-      for(const u of [width/2-.25,width/6])
-        box(s*u,1.98,depth-.2,.45,5.03,.56,silver)
+  for (let h of [0.13, 4.52]) b.cyl(-53, pool + h, z, 7.35, 0.35, ivory)
+  const silver = '#e9e7de'
+  for (let i = 0; i < 4; i++) {
+    const face = facade(b, x, y, z, (i * PI) / 2)
+    const { box } = face
+    const end = i % 2 === 1,
+      width = end ? 14.9 : 22,
+      depth = end ? 11 : 7.45
+    box(0, 4.57, depth - 0.21, width, 0.31, 0.85, silver)
+    if (end) hallEnd(b, face, i === 3)
+    else {
+      hallScreen(b, face)
+      techHub(b, face, i === 0)
     }
-    if(end){
-      box(0,21.8,depth+.62,4.96,34.28,1.24,'#59739a')
-      for(const s of [-1,1]) box(s*2.48,21.8,depth+.62,.14,34.34,1.35,silver)
-      for(let j=1;j<18;j++) box(0,4.66+j*1.9,depth+1.25,4.91,.019,.024,'#496086')
-      box(0,38.99,depth+.63,5.1,.12,1.38,silver)
+    for (const s of [-1, 1]) {
+      box(s * (width / 2 - 0.1), 22, depth + 0.09, 0.22, 34.63, 0.21, silver)
+      for (const u of [width / 2 - 0.25, width / 6])
+        box(s * u, 1.98, depth - 0.2, 0.45, 5.03, 0.56, silver)
     }
-    box(0,37.19,depth,width,.16,.32,silver)
+    box(0, hall.roof, depth, width, 0.16, 0.32, silver)
   }
-  b.box(x,y+37.14,z,22,.14,14.9,'#778498')
-  b.box(x,y+37.92,z,17,1.47,5,'#667590')
-  for (let s of [-1, 1])
+  hallPlanters(b, y)
+  b.box(x, y + hall.roof - 0.07, z, 22, 0.14, 14.9, '#878988')
+  b.box(x, y + 40.89, z, 22.05, 3.29, 8.04, '#8d8c88')
+  b.box(x, y + 42.57, z, 22.16, 0.14, 8.21, '#cecdc6')
+  for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
-      b.box(x + 6 * s, y + 38.96, z + 3 * j - 3, 3.51, 0.59, 2.6, '#d7d6cd')
-      for (let n of [-1, 1])
-        b.cyl(
-          x + 6 * s + 0.81 * n,
-          y + 39.28,
-          z + 3 * j - 3,
-          0.61,
-          0.15,
-          '#4e5350',
-        )
+      b.box(x + 6 * s, y + 42.75, z + 2.57 * j - 2.57, 3.51, 0.31, 2.41, '#d7d6cd')
+      for (const n of [-1, 1])
+        b.cyl(x + 6 * s + 0.81 * n, y + 42.94, z + 2.57 * j - 2.57, 0.61, 0.11, '#4e5350')
     }
+  }
   for (let i = 0; i < 24; i++) {
-    const f = facade(b, -53, y, z, (i * tau) / 24)
+    const f = facade(b, -53, pool, z, (i * tau) / 24)
     f.box(0, 4.05, 6.92, 1.86, 0.12, 0.22, ivory)
     f.box(0, 0.32, 6.99, 1.86, 0.41, 0.35, '#aba193')
     f.box(0, 2, 6.94, 0.124, 4.18, 0.18, ivory)
     for (let j = 0; j < 3; j++)
-      f.box(
-        0,
-        4.05 + 0.101 * j,
-        6.92 + 0.05 * j,
-        0.17 * (1 + j),
-        0.12,
-        0.23,
-        ivory,
-      )
+      f.box(0, 4.05 + 0.101 * j, 6.92 + 0.05 * j, 0.17 * (1 + j), 0.12, 0.23, ivory)
   }
 }
+
 // The July 2024 view shows ivory panels with narrow recessed joints.
 // Stagger alternate rows by half a panel and share the bottom of each
 // V groove with its neighbour. Clip the end rows at the deck and soffit.
@@ -293,7 +289,7 @@ export function landmark(b, o) {
       auditorium(b, y)
       return true
     case '032':
-      tower(b, y)
+      tower(b, y, o.poolBase)
       return true
     case '003':
       gymFacade(b, y - .057)
@@ -375,6 +371,11 @@ export function details(scene, b, ground, data, deck) {
     scene.add(mesh)
     return mesh
   }
+  // Warm metal lettering between the two inner lights on the curved pier.
+  const terrace = ground(...hall.terrace)
+  const nameplate = sign(-92.24,92,terrace+3.33-ground(-92.24,92),4.55,
+    'C A L T E C H    H A L L',-PI/2,null,'#f4d0a0',.54)
+  nameplate.material.alphaTest = .28
   residences(b, ground, sign)
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)

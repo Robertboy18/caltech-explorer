@@ -1,11 +1,11 @@
 import { Box3, Frustum, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 
 import { lightweight } from './quality'
+import { hallFloor } from './hallPlan'
 import { cullCourtyard } from './distance'
 import { entryZ, porchU, porchV, roomOrigin, windows } from './brownePlan'
 
-// The glass starts 0.85 m above the ninth-floor carpet. This ties the floor
-// height to the existing exterior sill (base + 33.69), not to a surveyed level.
+// The glass starts an estimated 0.85 m above the ninth-floor carpet.
 export function hallView(world, base, cull) {
   return windowView(
     world,
@@ -15,7 +15,7 @@ export function hallView(world, base, cull) {
       new Box3(new Vector3(-10.84, 0.82, -7.54), new Vector3(10.84, 3.05, -7.19)),
       new Box3(new Vector3(-6.82, 0.82, 7.19), new Vector3(10.84, 3.05, 7.54)),
     ],
-    new Vector3(-77.5, base + 32.84, 92),
+    new Vector3(-77.5, base + hallFloor, 92),
   )
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import * as T from 'three'
+import { roofAt } from '../src/geo'
 import { hallView, diningView } from '../src/hallView'
 import { photographicLight } from '../src/light'
 
@@ -23,7 +24,8 @@ test('the ninth-floor camera can see through the tower while sunlight still hits
       expect(tower.layers.test(eye.layers)).toBe(false)
       expect(tower.layers.test(shadows)).toBe(true)
       expect(eye.position.x).toBeCloseTo(-76.03)
-      expect(eye.position.y).toBeCloseTo(36.7)
+      // Terrace + exterior sill - the 85 cm interior sill + eye level.
+      expect(eye.position.y).toBeCloseTo(2.2 + 35.86 - 0.85 + 1.66)
       expect(eye.position.z).toBeCloseTo(87.18)
       throw new Error('interrupted')
     },
@@ -91,4 +93,13 @@ test('Browne windows turn a southward interior axis into the matching campus cam
   cam.position.set(0, 1.66, -14)
   cam.rotation.y = 0
   expect(window.through(cam, 'high')).toBeUndefined()
+})
+
+test('survey levels separate the Caltech Hall roof, east pier and pool rotunda',()=>{
+  const tower={code:'032',base:2.1,poolBase:1.32}
+  expect(roofAt(tower,-92,92)).toBeCloseTo(46.3)
+  expect(roofAt(tower,-62.6,96.275)).toBeCloseTo(46.3)
+  expect(roofAt(tower,-77,92)).toBeCloseTo(45.05)
+  expect(roofAt(tower,-77,85)).toBeCloseTo(41.4)
+  expect(roofAt(tower,-53,92)).toBeCloseTo(6.02)
 })
