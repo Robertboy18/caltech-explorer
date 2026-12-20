@@ -1,3 +1,6 @@
+// Split campus-sized triangle lists at whole faces, preserving corner offsets.
+export const batchCorners = 3 * 65536
+
 // A resolved promise alone keeps the browser inside the same task.
 // WebKit adds delay to consecutive timers. Give each caller a one-shot
 // channel so cancelled routes and startup work can never share a resolver.

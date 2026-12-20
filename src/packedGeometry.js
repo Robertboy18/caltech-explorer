@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { isWindow } from './glazing'
+import { batchCorners, complete } from './loadSlices'
 
 // Non-indexed, flat-shaded triangles. Compute one face normal and write it
 // three times without allocating a campus-sized floating point scratch buffer.
@@ -97,6 +98,10 @@ export function packBatch(batch, table) {
 // Compare the actual packed values, including lighting, before sharing
 // a corner. Offsets in trim, posts and the receiver pass stay unchanged.
 export function shareCorners(g) {
+  return complete(cornerBatches(g))
+}
+
+export function* cornerBatches(g) {
   const { position, normal, finish, glazing } = g.attributes
   const p = position.array,
     n = normal.array,
@@ -106,33 +111,38 @@ export function shareCorners(g) {
   const Index = count > 65535 ? Uint32Array : Uint16Array
   const indices = new Index(count)
   let kept = 0
-  for (let start = 0; start < count; start += 3) {
-    corner: for (let i = start; i < start + 3; i++) {
-      const a = i * 3
-      for (let j = Math.max(0, start - 3); j < start; j++) {
-        const b = j * 3
-        if (
-          p[a] !== p[b] ||
-          p[a + 1] !== p[b + 1] ||
-          p[a + 2] !== p[b + 2] ||
-          n[a] !== n[b] ||
-          n[a + 1] !== n[b + 1] ||
-          n[a + 2] !== n[b + 2] ||
-          f[i] !== f[j] ||
-          w[i] !== w[j]
-        )
-          continue
-        indices[i] = indices[j]
-        continue corner
+  for (let first = 0; first < count; first += batchCorners) {
+    if (first) yield
+    const stop = Math.min(count, first + batchCorners)
+    for (let start = first; start < stop; start += 3) {
+      // Stop only between whole triangles. Keep the previous face available
+      // for a quad that straddles a batch boundary.
+      corner: for (let i = start; i < start + 3; i++) {
+        const a = i * 3
+        for (let j = Math.max(0, start - 3); j < start; j++) {
+          const b = j * 3
+          if (
+            p[a] !== p[b] ||
+            p[a + 1] !== p[b + 1] ||
+            p[a + 2] !== p[b + 2] ||
+            n[a] !== n[b] ||
+            n[a + 1] !== n[b + 1] ||
+            n[a + 2] !== n[b + 2] ||
+            f[i] !== f[j] ||
+            w[i] !== w[j]
+          )
+            continue
+          indices[i] = indices[j]
+          continue corner
+        }
+        indices[i] = kept++
       }
-      indices[i] = kept++
     }
   }
   // A batch of rounded furniture may have too few repeated vertices to
   // offset the extra index. Leave its original vertex arrays alone.
   if ((count - kept) * (19 + f.BYTES_PER_ELEMENT) <= indices.byteLength) return
   const remap = kept <= 65535 && count > 65535 ? new Uint16Array(indices) : indices
-  g.setIndex(new T.BufferAttribute(remap, 1))
   // Walk a large district once, keeping the original floating-point
   // survey buffer intact for the light receiver and collision passes.
   const points = new Float32Array(3 * kept),
@@ -140,19 +150,24 @@ export function shareCorners(g) {
   const finishes = new f.constructor(kept),
     panes = new Uint8Array(kept)
   let next = 0
-  for (let i = 0; i < count; i++) {
-    if (indices[i] !== next) continue
-    const to = next * 3,
-      from = i * 3
-    points[to] = p[from]
-    points[to + 1] = p[from + 1]
-    points[to + 2] = p[from + 2]
-    normals[to] = n[from]
-    normals[to + 1] = n[from + 1]
-    normals[to + 2] = n[from + 2]
-    finishes[next] = f[i]
-    panes[next++] = w[i]
+  for (let first = 0; first < count; first += 2 * batchCorners) {
+    if (first || count >= batchCorners) yield
+    const stop = Math.min(count, first + 2 * batchCorners)
+    for (let i = first; i < stop; i++) {
+      if (indices[i] !== next) continue
+      const to = next * 3,
+        from = i * 3
+      points[to] = p[from]
+      points[to + 1] = p[from + 1]
+      points[to + 2] = p[from + 2]
+      normals[to] = n[from]
+      normals[to + 1] = n[from + 1]
+      normals[to + 2] = n[from + 2]
+      finishes[next] = f[i]
+      panes[next++] = w[i]
+    }
   }
+  g.setIndex(new T.BufferAttribute(remap, 1))
   for (const [attribute, array] of [
     [position, points],
     [normal, normals],
