@@ -1363,6 +1363,7 @@ function visitLink(event) {
     if (photo) photoMode(false)
     return openStories()
   }
+  if (/^#inside-043(?:-[12])?$/.test(location.hash)) return rooms.landmark(location.hash.slice(8))
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
   if (location.hash.startsWith('#inside-')) {

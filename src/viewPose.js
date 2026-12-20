@@ -56,6 +56,7 @@ export function parseView(hash) {
     const [room, entry, ...pose] = hash.slice(6).split(',')
     if (!/^[a-zA-Z0-9-]{1,24}$/.test(room) || !entry) return
     if (entry !== 'main' && !(
+      (/^043(?:-[12])?$/.test(room) && entry === 'west') ||
       (room === '051' && entry === 'patio') ||
       (room === '052' && entry === 'porch') ||
       (room === 'ramo' && entry === 'east')

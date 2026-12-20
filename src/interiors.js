@@ -1,3 +1,4 @@
+import { libraryEntry } from './fairchildPlan'
 import { porchHouse, porchDoor } from './northPorch'
 import { byHouseEntrance } from './housePortals'
 import { diningEntry } from './brownePlan'
@@ -21,7 +22,7 @@ export function roomType({ name = '', code, cat }) {
   if (code === '003') return 'Braun Gym'
   if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
-  if (code === '043') return 'Reading room'
+  if (code === '043') return 'Library · Three floors'
   const title = namedRoom(roomKey({ code, name }))
   if (title) return title
   if (/library|libraries/i.test(name)) return 'Reading room'
@@ -70,6 +71,7 @@ export function nearby(list, p) {
   const atDoor = Math.hypot(p.x-130.2,p.z-23.95) < 2.9 &&
     (p.z < 24.1 || (Math.abs(p.x-130.2) < 1.1 && p.z < 25.11))
   if (atDoor || atPatio(p)) return list.find(room => room.code === '051')
+  if (libraryEntry(p)) return list.find(room => room.code === '043')
   if (atCahillDoor(p)) return list.find(room => room.code === '017')
   if (diningEntry(p)) return list.find(room => room.code === '052')
   if (porchHouse(p)) {
@@ -83,7 +85,7 @@ export function nearby(list, p) {
   let best = 36,
     result
   for (const room of list) {
-    if (room.code === '051' || room.code === '052' || room.code === '017') continue
+    if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043') continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
     const [l, t, r, d] = room.bounds
@@ -121,7 +123,7 @@ export function nearby(list, p) {
 
 export function interior(room, staged = false) {
   const key = roomKey(room)
-  if (namedRoom(key)) return campusRoom(key)
+  if (namedRoom(key)) return campusRoom(key,room.level,staged)
   if (room.code === '051' || room.code === '052') {
     const draft = room.code === '051' ? redDoor(room.base) : diningRoom()
     return staged ? draft : finishRoom(draft)

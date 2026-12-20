@@ -1,3 +1,4 @@
+import { libraryOrigin, librarySlab } from './fairchildPlan'
 import { windowClip } from './windowClip'
 import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 
@@ -53,10 +54,26 @@ export function loungeView(world, cull, code, base, { w, d, h }) {
     resnick ? -Math.PI / 2 : Math.PI, false, world.getObjectByName(code + ' glass'))
 }
 
-function windowView(world, cull, name, panes, origin, angle = 0, courtyard = false, glass) {
+export function libraryView(world, cull, base, { panes, level, offset, screens }) {
+  const { x, z } = libraryOrigin
+  const height = librarySlab[level]
+  return windowView(
+    world,
+    cull,
+    '043 exterior',
+    panes,
+    new Vector3(x, base + height, z - offset),
+    level === 3 ? Math.PI : 0,
+    false,
+    null,
+    screens,
+  )
+}
+
+function windowView(world, cull, name, panes, origin, angle = 0, courtyard = false, glass, screens) {
   const shell = world.getObjectByName(name)
   const orientation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle)
-  const clip = windowClip(panes)
+  const clip = windowClip(panes,screens)
   const eye = new PerspectiveCamera(68, 1, 0.23, 34000)
   const shadow = world.children.find((o) => o.isDirectionalLight && o.castShadow)?.shadow.camera
   let compact, maximum

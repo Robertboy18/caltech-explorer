@@ -1,9 +1,10 @@
+import { fairchildRoom } from './fairchildRoom'
 import { einstein, feynman } from './historyRooms'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
-import { fairchild, gates, dabney, gutenberg } from './historicRooms'
+import { gates, dabney, gutenberg } from './historicRooms'
 import { lecture, auditorium } from './lectureRooms'
 import { weddingCake } from './beckmanStage'
 import { halfWidth, halfDepth } from './beckmanPlan'
@@ -48,14 +49,13 @@ const plans = {
   '026': ['Gates Annex Library', 4.1, 5.2, 5, gates, '#744732'],
   '037': ['Linde Hall study nook', 4.6, 5.3, 3.45, studyNook, '#b5ada0'],
   '040': ['Dabney Hall east wing', 5.15, 9.4, 8.2, dabney, '#ae8661'],
-  '043': ['Fairchild reading room', 7.5, 11, 6.1, fairchild, '#4c524d'],
   '044': ['Gates–Thomas lounge', 5.5, 6.8, 3.8, gatesThomas, '#9a9387'],
   '072': ['Noyes lecture hall', 7, 8, 7.5, lecture, '#757471'],
   '074': ['Beckman Institute Auditorium', 8.3, 7.7, 6.25, lecture, '#827973'],
   '091': ['Beckman Auditorium', halfWidth, halfDepth, 14.3, weddingCake, '#794237'],
 }
 
-export const namedRoom = (code) => plans[code]?.[0]
+export const namedRoom = (code) => code === '043' ? 'Fairchild · Reading room' : plans[code]?.[0]
 
 function threshold({ box, panel, d }, base) {
   for (const side of [-1, 1]) {
@@ -83,7 +83,8 @@ function threshold({ box, panel, d }, base) {
   )
 }
 
-export function campusRoom(code) {
+export function campusRoom(code,level,staged) {
+  if (code === '043') return fairchildRoom(level,staged)
   const [title, w, d, h, build, color] = plans[code]
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
   const { box, scene, blocked, seats, random } = kit
@@ -107,7 +108,6 @@ export function campusRoom(code) {
     '009',
     '016',
     '021',
-    '043',
     '046',
     '054',
     '055',
@@ -149,7 +149,7 @@ export function campusRoom(code) {
       float reflection = .105 + .24*fresnel*fresnel;
     `,
   })
-  const warm = ['einstein', '023', '024', '026', '027', '040', '043', '057', '061', '091'].includes(code)
+  const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
   const sun = new T.DirectionalLight(open ? 0xfff5e0 : 0xffebd0)
   sun.position.set(-6, 6, -4)

@@ -24,7 +24,7 @@ function insidePath(location, place, player, now) {
   const { code, current, here } = location
   const coffee = current.cafe?.service(now)
   const pickup = !!coffee && !coffee.collected
-  const goal = indoorTarget(code, pickup)
+  const goal = indoorTarget(code, pickup, current.level)
   if (!goal) return
   const path = roomPath(current, xy(here), goal)
   if (!path) return
@@ -227,7 +227,8 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const near = distance(point, path.line.at(-1)) < (path.indoor ? 0.53 : bike ? 2.2 : 1.35)
+    const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? 1.35)
+    const near = distance(point, path.line.at(-1)) < radius
     if (near) arrived ??= now
     else arrived = undefined
     if (near && !path.goal.entry && !path.finish && !local?.current.cafe && now - arrived > 5000)

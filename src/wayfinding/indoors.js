@@ -1,9 +1,9 @@
+import { libraryGoal } from '../fairchildPlan'
 import { distance, lengthOf } from './journey.js'
 
 const targets = {
   '051': ['Order counter', 3.48, -4.47, Math.PI],
   '052': ['Serving line', 2.438, 1.16],
-  '043': ['Reading tables', 0.12, 3.13],
   '032': ['North windows', -5.87, -5.36],
   '003': ['Center court', 0, 12.8],
   '017': ['Atrium landing', 2.61, -11.69],
@@ -11,7 +11,8 @@ const targets = {
   '091': ['Orchestra aisle', -2.5, -6.89],
 }
 
-export function indoorTarget(code, order) {
+export function indoorTarget(code, order, level) {
+  if (code === '043') return libraryGoal(level)
   const target =
     code === '051' && order ? ['Pickup counter', 0.32, 1.17, Math.PI / 2] : targets[code]
   if (target) return { name: target[0], position: target.slice(1, 3), face: target[3] }

@@ -1,3 +1,4 @@
+import { oakDesk, printer, readingCase, readingChair, windowDesk } from './fairchildFittings'
 import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
@@ -59,12 +60,11 @@ function lamp(k, x, z, y) {
 }
 
 export function fairchild(k) {
-  const { box, d, h } = k,
-    shelves = stacks(k, 5)
+  const { box, d, h } = k
   // In the Library views the pale end wall is brightest just inside the
   // timber arch, with two warm lamps framing the desk below it.
   const vault = painted(512, 384, (c, width, height) => {
-    c.fillStyle = '#ddbe95'
+    c.fillStyle = '#e7d4b5'
     c.fillRect(0, 0, width, height)
     const fill = c.createRadialGradient(256, 217, 82, 256, 217, 232)
     fill.addColorStop(0, '#eed3a5')
@@ -72,13 +72,13 @@ export function fairchild(k) {
     fill.addColorStop(0.79, '#fff6eb')
     fill.addColorStop(1, '#f6d197')
     c.fillStyle = fill
-    c.fillRect(0, 0, width, 217)
-    for (const x of [91, 421]) {
-      pool(c, x, 241, 57, 104, '#fff1a4')
-      pool(c, x, 241, 21, 39, '#ffffe7')
+    c.fillRect(0, 0, width, height)
+    for (const x of [113, 399]) {
+      pool(c, x, 381, 75, 144, '#ffe6ae')
+      pool(c, x, 381, 34, 64, '#fff7dd')
     }
   })
-  k.panel(0, 3.03, -d + 0.007, 8.28, 6.06, vault)
+  k.panel(0, 4.46, -d + 0.204, 8.28, 3.19, vault)
   // Elliptical section with individual timber battens and clerestory slots.
   for (let i = 0; i < 97; i++) {
     const a = ((i + 0.5) * pi) / 97
@@ -91,21 +91,21 @@ export function fairchild(k) {
       fromEdge < 3
         ? '#fff9c1'
         : fromEdge < 7
-          ? '#fff0bc'
-          : ['#e1bd9b', '#e8bd94', '#d9b690', '#ddb287'][i % 4]
-    box(x, y, 0, width - 0.008, 0.104, 2 * d, color, 'cove', 0, 0, roll)
+          ? '#edb577'
+          : ['#ba8259', '#d89e66', '#c78f60', '#b57a55'][i % 4]
+    box(x, y, 0, width - 0.006, 0.139, 2 * d, color, 'cove', 0, 0, roll)
     // Short louvres follow the vault on both sides above the tables.
     if (fromEdge >= 5 && fromEdge <= 19 && fromEdge % 2) {
       for (let j = 0; j < 10; j++) {
         const z = -8.81 + j * 0.69
         box(
-          x + 0.064 * Math.sin(roll),
-          y - 0.064 * Math.cos(roll),
+          x + 0.072 * Math.sin(roll),
+          y - 0.072 * Math.cos(roll),
           z,
           width - 0.018,
           0.024,
           0.587,
-          j % 3 ? '#ada9a5' : '#ddd8cc',
+          j % 3 ? '#f4f6f9' : '#e0edf6',
           'light',
           0,
           0,
@@ -126,7 +126,7 @@ export function fairchild(k) {
         0.115,
         0.064,
         2 * d,
-        ['#b4866a', '#b68d75', '#a97655', '#91604f', '#71483b', '#613322'][i],
+        ['#6c4036', '#905649', '#bd9185', '#794336', '#56291c', '#421e18'][i],
         'cove',
         0,
         0,
@@ -139,16 +139,30 @@ export function fairchild(k) {
       box(s * 4.32, 1.41, z, 0.35, 2.82, 0.39, '#efe4c9')
       box(s * 4.12, 1.982, z, 0.092, 0.36, 0.133, '#fff2bf', 'light')
       box(s * 4.073, 1.982, z, 0.035, 0.089, 0.144, brass, 'metal')
-      box(s * 4.012, 2.77, z, 0.218, 0.21, 0.034, walnut)
+      for (let i = 0; i < 6; i++) {
+        const a = ((i + 0.5) * pi) / 12
+        box(
+          s * (4.28 - 0.413 * Math.cos(a)),
+          2.99 - 0.412 * Math.sin(a),
+          z,
+          0.126,
+          0.067,
+          0.035,
+          '#43261c',
+          'matte',
+          0,
+          0,
+          s * (a - pi / 2),
+        )
+      }
       k.solid(s * 4.32, z, 0.35, 0.39)
-      shelves(s * 5.61, z + 1.79, 0, 3)
+      if (z < 7 && !(z === -9 && s < 0)) readingCase(k, s * 5.72, z + 1.79)
     }
     for (const z of [-6.4, -2.6, 1.2]) {
-      table(k, 2 * s, z, 2.51, 1.31, 0.76, '#c28756')
-      lamp(k, s * 2, z, 0.81)
+      oakDesk(k, s * 2, z, 2.51, 1.31)
       for (const a of [-1, 1])
         for (const b of [-1, 1])
-          chair(k, 2 * s + a * 0.58, z + b * 0.99, b === 1 ? pi : 0, oak, true)
+          readingChair(k, 2 * s + a * 0.58, z + b * 0.99, b === 1 ? pi : 0)
     }
     // The real pair is closer together. Keep the simulator aisle between
     // the two chairs and retain a route on both sides of the lounge.
@@ -156,8 +170,8 @@ export function fairchild(k) {
     bench(k, 0.99 * s, 4.54, 1.076, 0, '#e8b968', 1)
     table(k, 2.15 * s, 4.53, 1.16, 0.93, 0.62, oak)
     lamp(k, 2.15 * s, 4.53, 0.689)
-    box(s * 2.67, 2.249, -d + 0.12, 0.18, 0.48, 0.22, '#fff5cb', 'light')
-    box(s * 2.67, 2.249, -d + 0.243, 0.19, 0.09, 0.05, brass, 'metal')
+    box(s * 2.36, 2.39, -d + 0.44, 0.21, 0.37, 0.19, '#fff5cb', 'light')
+    box(s * 2.36, 2.39, -d + 0.54, 0.218, 0.058, 0.045, brass, 'metal')
   }
   for (let i = 0; i < 36; i++) {
     const a = ((i + 0.5) * pi) / 36
@@ -177,14 +191,49 @@ export function fairchild(k) {
   }
   for (let i = -3; i <= 3; i++)
     k.drum(0, h - 0.21, i * 2.81, 0.155, 0.06, 0.155, '#ffe4b0', 'light')
-  box(0, 2.06, -d + 0.12, 5.22, 0.28, 0.28, '#d8c7ae')
+  // The camera faces the open stair at the south end. On the opposite
+  // wall the earlier photo shows the timber bench beneath a second arch.
   for (const s of [-1, 1]) {
-    box(s * 2.5, 1, -d + 0.12, 0.23, 2, 0.27, '#d8c7ae')
-    box(s * 1.38, 1.03, -d + 0.059, 2.1, 1.8, 0.096, '#f5e1b7', 'light')
+    box(s * 2.325, 1.447, -10.72, 0.734, 2.894, 0.34, '#e8d5b9')
+    k.solid(s * 2.325, -10.72, 0.734, 0.34)
+    box(s * 3.65, 1.34, 10.92, 0.24, 2.68, 0.48, '#dbccae')
+    k.solid(s * 3.65, 10.92, 0.24, 0.48)
+    box(s * 2.76, 2.08, 11.21, 0.198, 0.35, 0.162, '#ffdf9d', 'light')
   }
-  box(0, 0.58, -d + 0.56, 2.06, 1.16, 0.79, oak, 'wood')
-  k.solid(0, -d + 0.56, 2.06, 0.79)
-  return { spawn: { x: 0, z: 9.54, pitch: 0.074 } }
+  for (let i = 0; i < 36; i++) {
+    const a = ((i + 0.5) * pi) / 36
+    box(
+      3.52 * Math.cos(a),
+      2.68 + 2.82 * Math.sin(a),
+      10.92,
+      0.31,
+      0.258,
+      0.4,
+      '#ebd8bf',
+      'matte',
+      0,
+      0,
+      a - pi / 2,
+    )
+  }
+  for (let i = -2; i <= 2; i++) {
+    const a = i * 0.233,
+      x = 4.73 * Math.sin(a),
+      z = 5.93 + 4.73 * Math.cos(a)
+    bench(k, x, z, 1.093, pi + a, '#9b643f', 1, false)
+  }
+  windowDesk(k)
+  printer(k, -5.46, -8.632, pi / 2)
+  for (const s of [-1, 1]) {
+    const x = 2.28 + s * 0.184
+    box(x, 0.336, -10.24, 0.354, 0.668, 0.413, '#385b93')
+    box(x, 0.683, -10.24, 0.373, 0.057, 0.437, '#496495')
+    box(x, 0.72, -10.24, 0.256, 0.018, 0.187, '#20262c')
+  }
+  k.solid(2.28, -10.24, 0.749, 0.432)
+  // Printer bench and reading stations just inside the stair.
+  oakDesk(k, -5.73, -10.182, 2.32, 0.829, false)
+  for (const x of [-5.17, -6.26]) chair(k, x, -9.429, pi, oak, true)
 }
 
 export function gates(k) {

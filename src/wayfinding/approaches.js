@@ -1,3 +1,4 @@
+import { fairchildDoors } from '../fairchildPlan'
 import { northExit, patioExit } from '../cafe'
 import { westLanding, northLanding } from '../brownePlan'
 import { gymLanding } from '../braunPlan'
@@ -27,8 +28,9 @@ const entries = {
   '003': [[pose(gymLanding(0)), 'Gym doors', gymLanding(0).yaw - Math.PI]],
   '017': [[pose(cahillLanding()), 'Glazed entrance', cahillLanding().yaw + Math.PI]],
   '043': [
-    [[55.1, 39.27], 'East terrace', -Math.PI / 2],
-    [[35.84, 39.27], 'West doors', Math.PI / 2],
+    // The prompt is only available between the stone jambs.
+    [pose(fairchildDoors.main), 'East terrace', -Math.PI / 2, 1.08],
+    [pose(fairchildDoors.west), 'West doors', Math.PI / 2, 1.08],
   ],
   '053': [[porch(pageDoor), 'Page porch']],
   '054': [[[lloydDoor[0] + 0.92, lloydDoor[1] + 2.22], 'Lloyd porch']],
@@ -62,7 +64,7 @@ export function approaches(place) {
     stops[place.i] === 'ramo'
       ? ramoDoors.map((p, i) => [pose(p), i ? 'East doors' : 'West doors', p.yaw])
       : (entries[place.code] ?? landing(place))
-  if (known) return known.map(([position, name, face]) => ({ position, name, face, entry: true }))
+  if (known) return known.map(([position, name, face, walkRadius]) => ({ position, name, face, walkRadius, entry: true }))
   const position = place.walk ? walkStart(place.i, place) : [place.x, place.z]
   if (!position?.every(Number.isFinite)) return []
   const goal = { position, name: place.pointLabel || (place.code ? 'Building approach' : 'Viewpoint') }
