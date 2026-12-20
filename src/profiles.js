@@ -38,10 +38,10 @@ const schedule = `
 036 quantum ebd7b9 d4a96e c0b19f 2.3
 037 stone e1dac8 c3b9a1 b5a695 3.7
 038 ribs c9b797 e3d7bd aaa193 3.3
-039 cottage f1d68c 585950 926647 3
+039 cottage f1d68c 30302e 926647 3
 040 portal dbcab0 a09273 bc9c7a 4
 041 ribs d0c4a0 e2d4bf b3aaa2 3
-042 cottage e3d2b1 f4ece3 a86340 3
+042 cottage e3d2b1 3f4a41 b6aa91 3
 043 terrace b59b86 c5ad9a b07f62 3.2
 044 ribs d1c4b0 efe7cb bfb298 3.5
 045 portal d7c9ac b59773 bcb3a9 4
@@ -59,7 +59,7 @@ const schedule = `
 059 portalhouse efe1ca b29c7b a45839 3.2
 060 balcony f0e9dc 896b51 954930 3.5
 061 cloister eee9db c8b595 b26546 4.6
-063 timber a35544 e9e6d4 62504a 3
+063 timber eee9dc 34463b 694e44 3
 064 cottage ebdcc7 88553a 984731 3.4
 065 cottage e9d9a8 455440 755f4f 3.1
 066 garage d8cdb8 b1a58e 928d85 6.1
@@ -68,7 +68,7 @@ const schedule = `
 069 plant c5b9a7 aaa298 b3b4aa 6
 070 cottage e5cdb4 956650 ac6347 3
 071 cottage e6eada 446655 655948 3
-071A cottage d7c5ac 81604c 8d7568 3
+071A cottage ebdabc 3a4941 755844 3
 072 arcade e3dccd f7f4e7 bbb3aa 3.1
 074 institute e7cca3 c69760 a58268 3.4
 075 ledge bdab89 786041 8d826c 3.5

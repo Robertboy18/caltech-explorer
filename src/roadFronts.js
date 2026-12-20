@@ -1,3 +1,6 @@
+import { IcosahedronGeometry } from 'three'
+
+const hedgeCrown = new IcosahedronGeometry(1,0)
 // Positions in campus metres. Wall heights, planting and bay spacing are
 // estimates from road panoramas, independent of the surveyed building bounds.
 const limestone='#e5dac5', concrete='#b9b5a9', metal='#34393b'
@@ -17,6 +20,11 @@ const walls=[
 ]
 // Same paved limits on the terrain, map and planting mask.
 export const roadWalks=[
+  // Front paths across the west-side lawns. Tie the new porches into
+  // the mapped pavement and leave the door swings free of shrubs.
+  [-274.4,75.91,18.3,1.56],[-271.77,99.93,13.9,1.64],
+  [-269.5,126.27,11.6,1.58],[-269.71,150.51,4.65,1.62],
+  [-269,174.22,2.6,1.67],
   [208.7,-120.6,9.85,5.7],[204.1,-56.7,6.7,7.4],
   [235,-50,15.5,3.6],[235,-113,17.6,2.8],
   [98,-34.1,6.72,6.1],
@@ -96,10 +104,18 @@ export function roadFronts(b,g){
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,x=a+t*(u-a),z=c+t*(v-c),y=g(x,z)
       const r=Math.sin(i*47+a)
-      b.box(x,y+h*.43,z,.84,h*(1.05+.07*r),d,r>0?'#425f30':'#526c38',Math.atan2(c-v,u-a),.07*r)
-      b.box(x,y+h*.87,z,.62,.26,d*.76,r>.4?'#668045':'#516d35',Math.atan2(c-v,u-a),r*.26)
-      b.box(x+.21*r,y+h*.92,z+.3*d*Math.cos(i*17),.36,.32,.38,r>0?'#526c38':'#607c40',i,.48*r)
+      const angle=Math.atan2(c-v,u-a)
+      b.shape(hedgeCrown,x,y+h*.45,z,.58,h*(.61+.045*r),d*.56,
+        r>0?'#3b522f':'#475e33',angle,.12*r)
+      for(const s of [-1,1]){
+        const reach=s*d*.27
+        b.steps?.shrubs?.push([x+reach*Math.sin(angle),y,z+reach*Math.cos(angle),h*1.14+.065*r,.92])
+      }
     }
+  }
+  for(const [x,z,span,h] of [[-270.1,76.69,6,.91],[-269.31,100.75,4.9,.65],
+    [-268.24,127.06,5.94,.69],[-267.71,151.32,4.75,.93]]){
+    for(const s of [-1,1])hedge(x,z+1.65*s,x,z+s*span,h,.84)
   }
   hedge(-50,-332,-50,-301,1.1)
   hedge(-50,-298,-50,-285,1.1)
@@ -138,10 +154,16 @@ export function roadFronts(b,g){
 export function roadFacade(o,len,box,pos,ground){
   const [x,,z]=pos(len/2,0,0)
   if(o.code==='049' && (x>139 || (z>175 && x>126))){
-    // High vents in the otherwise uninterrupted service wall.
+    // Perforated blocks just below the coping on the California return.
     for(let u=2;u<len-1;u+=5){
-      box(u,o.h*.78,.87,.75,.06,.1,concrete)
-      for(let i=-2;i<=2;i++)box(u,o.h*.78+i*.12,.72,.06,.13,.04,metal)
+      const y=o.h-1.46
+      box(u,y,.91,1.04,.056,.12,'#ecdfc6')
+      box(u,y,.72,.89,.129,.046,'#534b42')
+      for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++){
+        const a=u+i*.22+(j%2?.045:0)
+        box(a,y+j*.166,.046,.17,.174,.061,'#decdb0')
+        box(a,y+j*.166,.209,.041,.178,.061,'#decdb0')
+      }
     }
     return true
   }

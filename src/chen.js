@@ -130,7 +130,7 @@ export function chen(b, o, ground, glass) {
       ) {
         for (let k = 0; k < 8; k++) {
           const v = u + ((k + 0.5) * w) / 8
-          const copper = ['#a66a41', '#915435', '#bf8959', '#a9774d'][k % 4]
+          const copper = ['#874e3e', '#744638', '#9e6050', '#855142'][k % 4]
           b.box(...pt(v, 10.07, 0.45), 0.093, 10.35, 0.48, copper, a + 0.24)
         }
       }
@@ -227,7 +227,7 @@ export function chen(b, o, ground, glass) {
       5, 5.55, 6.42, 9.2, 10.18, 10.74, 11.54, 14.03, 14.76, 15.36,
     ])
       box(0, h, 0.15, len, 0.064, 0.12, ink)
-    const copper = ['#bc8457', '#a66540', '#d39b65', '#b77749', '#ca8c57']
+    const copper = ['#915848', '#804437', '#a56550', '#935443', '#9f6251']
     for (const [start, stop] of bands) {
       const cols = Math.ceil((stop - start) / 0.31),
         pitch = (stop - start) / cols
@@ -356,7 +356,7 @@ export function chen(b, o, ground, glass) {
         0.245,
         2.47,
         0.16,
-        i % 2 ? '#bc8457' : '#a66540',
+        i % 2 ? '#915848' : '#804437',
       )
     box(-181.36, h, -309.24, 5.92, 0.34, 3.29, '#bfb7a7')
     box(-181.36, h + 1.18, -310.77, 5.92, 0.05, 0.06, cap)
@@ -436,6 +436,14 @@ export function chen(b, o, ground, glass) {
     }
   }
   box(center, 0.18, -272.6, 22, 1.1, 2.62, '#c4baaa')
+  // The long planter between the flights sits above grade. Keep planting
+  // behind the two inscriptions and below the sightline to the lobby.
+  box(center,.744,-272.83,21.63,.05,1.76,'#96704d')
+  for (let i=0;i<40;i++){
+    const x=center-10.43+i*.535
+    b.steps?.shrubs?.push([x,y+.744,-272.54,.56+.08*Math.cos(i*4),1.1])
+  }
+  grasses(b,()=>y+.765,center,-273.25,21,.75,80)
   box(-201.4, 0.82, -271.39, 11.2, 1.17, 0.71, '#452f26')
   box(-190.4, 0.46, -270.95, 9.95, 0.68, 0.66, '#e5ddce')
 }

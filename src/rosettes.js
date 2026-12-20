@@ -1,0 +1,95 @@
+import * as T from 'three'
+import { clipped } from './distance'
+import { haze } from './detail'
+
+// The Lura entrance beds have blue-green agave rosettes among low grasses.
+// Each folded leaf rises out of the shaded crown, fans out and tapers to
+// a point. Older leaves are longer and lie closer to the soil.
+export function agaveGeometry() {
+  const positions = [],
+    colors = [],
+    indices = []
+  for (let j = 0; j < 21; j++) {
+    const angle = j * 2.39996,
+      c = Math.cos(angle),
+      s = Math.sin(angle)
+    const mature = j / 20,
+      reach = 0.08 + 0.53 * mature,
+      rise = 0.83 - 0.55 * mature
+    const color = new T.Color(['#88a99c', '#85a599', '#709689', '#93ad9a'][j % 4])
+    const start = positions.length / 3
+    for (let i = 0; i < 4; i++) {
+      const f = [0, 0.34, 0.69, 1][i],
+        distance = reach * f
+      for (const side of [-1, 0, 1]) {
+        const w = side * [0.035, 0.105, 0.079, 0][i] * (0.73 + 0.39 * mature)
+        const y = -0.025 + rise * f + 0.11 * Math.sin(f * Math.PI) + 0.39 * Math.abs(w)
+        positions.push(c * distance - s * w, y, s * distance + c * w)
+        const light = (0.43 + 0.57 * f) * (side === 0 ? 0.84 : 1)
+        colors.push(light * color.r, light * color.g, light * color.b)
+      }
+      if (i)
+        for (let k = 0; k < 2; k++) {
+          const n = start + 3 * i + k
+          indices.push(n - 3, n - 2, n)
+          if (i < 3) indices.push(n, n - 2, n + 1)
+        }
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function rosettes(scene, tiles, ground) {
+  const geo = agaveGeometry()
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  mat.onBeforeCompile = haze
+  const obj = new T.Object3D()
+  const beds = [
+    ...Object.values(tiles).map((samples) =>
+      samples.filter((p) => {
+        if (!p) return false
+        const [x, , z, h] = p
+        // Reuse only medium-size plants already clear of circulation and
+        // doorways, clustering accents instead of changing the planting seed.
+        const dry = (x < -80 && z < -70) || (x > 147 && z < -50) || (z > 153 && z < 189)
+        return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
+      }),
+    ),
+    // Lura's narrow island south of the two flights, and the Holliston beds.
+    [
+      [-179, -268.7],
+      [-178.1, -268.9],
+      [-177.1, -268.6],
+      [-175.6, -269.35],
+      [-180.1, -268.5],
+      [-181.2, -268.1],
+    ].map(([x, z]) => [x, ground(x, z), z, 1.04]),
+    [
+      [212, -198],
+      [213, -198.4],
+      [215, -197],
+      [212, -185.3],
+      [214, -185.2],
+      [215, -185.4],
+    ].map(([x, z]) => [x, ground(x, z), z, 1.04]),
+  ]
+  for (const bed of beds) {
+    if (!bed.length) continue
+    const mesh = new T.InstancedMesh(geo, mat, bed.length)
+    mesh.name = 'Garden agaves'
+    mesh.receiveShadow = true
+    bed.forEach(([x, y, z, h], i) => {
+      obj.position.set(x, y, z)
+      obj.rotation.y = x * 1.7 + z
+      obj.scale.setScalar(h * (1 + 0.13 * Math.sin(17 * x + z)))
+      obj.updateMatrix()
+      mesh.setMatrixAt(i, obj.matrix)
+    })
+    scene.add(clipped(mesh, 62, 28))
+  }
+}

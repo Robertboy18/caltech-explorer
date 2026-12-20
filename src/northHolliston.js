@@ -54,8 +54,9 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     for(let j=0;j<n;j++){
       const u=L*(j+.5)/n
       if(!yard && L>12){
-        box(u,1.67,4.15,3.5,.06,.12,'#baae9c')
-        for(let k=0;k<12;k++)box(u,.1+k*.29,4.12,.021,.14,.03,steel)
+        const clearance=h-.36
+        box(u,clearance/2-.04,4.15,clearance+.08,.06,.12,'#baae9c')
+        for(let k=0;k<12;k++)box(u,(k+.5)*clearance/12,4.12,.021,.14,.03,steel)
       }else if(west && j%3===1){
         const [x,,z]=pos(u,0,0)
         light(u,g(x,z)-base+1.34,1.91,2.72,2,1)

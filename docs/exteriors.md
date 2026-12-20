@@ -1,0 +1,46 @@
+# Campus exteriors
+
+[Find a building by number](exterior-ledger.md) · [Compare eleven street cameras](road-views.md) · [Open the campus map](https://www.caltech.edu/map/campus)
+
+## What changed
+
+| Avery House from Moore Walk | Ricketts House court |
+| --- | --- |
+| [![Avery House arcade with its glazed corner tower](views/avery-east.jpg)](https://robertboy18.github.io/caltech-explorer/?photo=1#at=186,-250,0.48,0.14,2.3,1) | [![Ricketts columns framing the tree well and recessed doors](views/ricketts-court.jpg)](https://robertboy18.github.io/caltech-explorer/?photo=1#at=248,130,0.14,0.09,1.78,1) |
+| **South Houses from California Boulevard** | **515 South Wilson Avenue** |
+| [![Connected clay roof hips around the four courts](views/south-roofs.jpg)](https://robertboy18.github.io/caltech-explorer/?photo=1#at=200,235,0,-0.58,74,1) | [![Three dormers and a white gable facing the street](views/wilson-515.jpg)](https://robertboy18.github.io/caltech-explorer/?photo=1#at=-251,76.5,-1.57,0.08,2,1) |
+
+Select a render to open the camera on the live site. It will show the changes after deployment.
+
+- **Avery** has a taller glazed tower at the southeast corner and a low gable at the opposite end of the arcade. See Caltech’s [southeast view](https://caltech-prod.resources.caltech.edu/main/images/Avery-V_SE.8308636e.fill-768x432-c100.jpg) and [outer court](https://caltech-prod.resources.caltech.edu/main/images/Avery-Outer-Courtyard_2081.22c2e18c.fill-768x432-c100.jpg).
+- **South Houses** have 24 open bays along four inner courts, with curved soffits, carved stone capitals, roof beams, shaded doors and lanterns. The columns and overhead arch profiles block movement. The bays open onto the covered walk inside each court. They do not create new routes through occupied rooms. Compare [Fleming](https://caltech-prod.resources.caltech.edu/main/images/Fleming00034.26dd4f4a.fill-768x432-c100.jpg), [Dabney](https://caltech-prod.resources.caltech.edu/main/images/Dabney_courtyard.651c7762.fill-768x432-c100.jpg), [Ricketts](https://caltech-prod.resources.caltech.edu/main/images/Ricketts_Arches_Columns_0879.7f895c64.fill-768x432-c100.jpg) and [Blacker](https://caltech-prod.resources.caltech.edu/main/images/Blacker_Arches_0882.053edd30.fill-768x432-c100.jpg).
+- **Wilson Avenue** now has five distinct house fronts. Compare the [brick walk and dormers at 515](https://www.google.com/maps/@?api=1&map_action=pano&pano=sZAwRBKgIeSzegx-UqgBKQ&heading=270), [recessed porch at 525](https://www.google.com/maps/@?api=1&map_action=pano&pano=XGEbWuYhp6qoLwZqY5Y1cQ&heading=270), [Fitzhugh House](https://www.google.com/maps/@?api=1&map_action=pano&pano=3NwBRMkvDUmiotZ009oM_A&heading=270), [low tiled brow of the investment office](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=34.136357%2C-118.128000&heading=270) and [arched porch near California](https://www.google.com/maps/@?api=1&map_action=pano&pano=edUIIh4A6dflDRcDVrMRBQ&heading=270). The Fitzhugh panorama here is from 2015. The other four are from October 2026.
+- **Rooflines** follow the residential wings and leave their courtyards open. Moore has tile on its south wing. Braun has a pitched perimeter around a flat centre. Eleven more buildings have grouped solar panels, including both levels at Morrisroe. Compare [Rooftops of Caltech](https://magazine.caltech.edu/post/rooftops) and the [Linde Center design](https://lindecenter.caltech.edu/our-building/green-design).
+- **Windows and grounds** include shaded glazing edges, lighter reflections, recessed three-light North House sashes, flower reliefs at Dabney, leafy hedges and folded agaves near Lura and Holliston.
+
+## Review scope
+
+The index covers 194 individually rendered footprints across 150 campus numbers, including shared numbers, auxiliary structures and 22 Catalina wings and pavilions. Each row gives the original footprint index in `public/data/campus.json`. The other 671 rendered footprints are background scenery. They received an automated survey check. Twenty duplicate background polygons were removed.
+
+Overlapping [Google Earth views](https://earth.google.com/web/@34.137700,-118.125300,240a,850d,35y,0h,0t,0r) provided roof shapes, groupings and planting context. The imagery displayed December 2, 2025. The November and October 2026 street views are more recent along several road frontages. Sixteen Street View positions were checked directly, including the five on Wilson above. Some show trees, a service yard or a different wing. The Street View searches in the index can snap to a nearby road. They are starting points for review, not confirmation of a clear view at every footprint.
+
+The [Facilities directory](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Sara_Building_Info/FeatureServer/0) supplies 98 distinct photo links for 123 of the 150 numbers. Some cover a whole complex, a courtyard or an interior. The [campus map](https://www.caltech.edu/map/campus) and [exterior gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/building-exteriors) supplement the street views. For Ginsburg, [Caltech’s dedication photos](https://www.caltech.edu/about/news/ginsburg-center-for-quantum-precision-hosts-dedication-ceremony) supersede the older construction survey. No external imagery ships with the simulator.
+
+## Reading the heights
+
+The [USGS Los Angeles B23 survey](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) yielded a usable cluster for 192 of the 194 campus footprints. A Housing Shop shed and a Safety Storage enclosure had too few samples. Both keep estimated heights. The model figure is the building record’s height above its base. Custom meshes can add raised screens, cupolas, solar canopies and pitched roofs, or use their own level for a wing. The comparison figure uses the most common band of survey returns above the same base. High differences can indicate multiple decks, trees, roof equipment or construction. The two figures are not a measurement of total height error.
+
+Only background roofs with more than 80 returns, at least 68% within 40 cm of the dominant elevation and a 90th percentile less than 1.35 m above that elevation receive automatic deck estimates. The accepted heights range from 2.6 m to under 26 m above local surveyed ground. This supplied 126 flat roofs. Campus elevations are set independently. Bay counts, hidden elevations, materials, exact panel layouts, trees and trim dimensions remain estimates.
+
+## Refresh the index
+
+Run these commands from the repository root with project dependencies installed. The two surveys cache their source material locally under `.cache`.
+
+```sh
+uv run scripts/roof_survey.py --all
+uv run scripts/facade_references.py
+node scripts/exterior-review.mjs --heights
+node scripts/exterior-review.mjs --ledger
+```
+
+Edit the final column of the index for manual observations. The generator keeps those notes by building number and original footprint index, updates the measurements and links, and writes a wider local table to `.cache/exterior.csv`. If the inventory changes, review the affected rows before regenerating.

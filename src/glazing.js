@@ -19,8 +19,9 @@ function skyline() {
     [0.27, '#9dcee5'],
     [0.45, '#e1edf1'],
     [0.5, '#dadabf'],
-    [0.51, '#899778'],
-    [1, '#b8a479'],
+    [0.56, '#86927e'],
+    [0.75, '#64766c'],
+    [1, '#aa9f8f'],
   ])
     sky.addColorStop(s, c)
   g.fillStyle = sky
@@ -55,6 +56,15 @@ function skyline() {
       g.arc(x + Math.sin(t) * d, y + Math.cos(t) * d, rnd() * 2.9 + 1, 0, 6.29)
       g.fill()
     }
+  }
+  // Soften the hard horizon of the reflected lawn with a second, lower
+  // layer of garden foliage. Keep it independent of the tree layout seed.
+  for (let i=0;i<380;i++){
+    const x=rnd()*2048, y=257+12*Math.sin(x*.025)
+    g.fillStyle=['#36483d','#516247','#667558','#425543'][i%4]
+    g.beginPath()
+    g.ellipse(x,y,6+22*rnd(),4+12*rnd(),0,0,Math.PI*2)
+    g.fill()
   }
   const map = new T.CanvasTexture(a)
   map.wrapS = T.RepeatWrapping
@@ -94,6 +104,7 @@ const surface = new Set([
 ])
 const finishes = new Map([...surface].map((c) => [c, 1]))
 for (const c of [
+  '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
   '#ab683c',
   '#bf8052',
   '#be875f',
@@ -157,7 +168,10 @@ finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
 for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
-export const isWindow = (pane) => pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
+export function isWindow(value) {
+  const pane = value & 31
+  return pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
+}
 export const reflects = (color) => finishes.get(color) || 0
 let panorama
 export function environment() {
@@ -167,13 +181,16 @@ export function glazing(shader) {
   receiveBikeShadow(shader, 'pointOnWall')
   shader.uniforms.grain = { value: grain() }
   shader.uniforms.environmentStrip = { value: environment() }
-  const io = 'varying float pane; varying vec3 pointOnWall;\n'
+  const io = 'varying float pane; varying vec3 pointOnWall; varying vec3 sash;\n'
   shader.vertexShader =
     io +
     'attribute float glazing;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\npane=glazing;pointOnWall=position;',
+      `#include <begin_vertex>
+       pane=mod(glazing,32.);
+       sash=mod(floor(glazing/vec3(64.,128.,32.)),2.);
+       pointOnWall=position;`,
     ).replace(
       '#include <shadowmap_vertex>',
       `
@@ -281,7 +298,7 @@ export function glazing(shader) {
    coord.x+=dot(pointOnWall.xz,vec2(.0019,.0012));
    coord.y+=min(.18,max(0.,pointOnWall.y)*.0078);
    coord+=.0021*(variation.gb-.5)+vec2(.0017,.0021)*sin(wall*vec2(3.8,2.1));
-   vec3 reflected=texture2D(environmentStrip,coord).rgb;
+   vec3 reflected=texture2D(environmentStrip,coord,1.55).rgb;
    vec2 roomRay=vec2(dot(eyeRay.xz,worldN.zx*vec2(1.,-1.)),eyeRay.y);
    vec2 room=wall+roomRay*(1.85+.7*variation.b);
    float ceiling=fract(room.y*.256);
@@ -295,7 +312,7 @@ export function glazing(shader) {
    float vertical=step(.977,fract(room.x*.296));
    insideRoom*=1.-.66*vertical*detail;
    float lightstrip=step(.953,fract(room.y*.26))*step(.32,fract(room.x*.37));
-   insideRoom+=(1.-lamps)*vec3(.31,.263,.183)*lightstrip*step(.51,variation.b)*detail;
+   insideRoom+=(1.-lamps)*vec3(.154,.139,.114)*lightstrip*step(.51,variation.b)*detail;
    float strength=.22+.054*variation.b+.53*pow(fresnel,2.);
    if(opacity<.8)strength+=.22;
    outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
@@ -329,7 +346,12 @@ export function glazing(shader) {
    float surface=1.+weathering+.57*fine;
    // Tiled sloping roofs, with separate courses and a per-tile tint.
    if(worldN.y>.56&&vColor.r>2.05*vColor.g){
-     vec2 roof=abs(worldN.x)>abs(worldN.z)?st.yx:st;
+     // Follow the eaves even on a rotated lot. Use horizontal courses for
+     // a level cap, where there is no projected normal to normalize.
+     vec2 slope=worldN.xz/max(.001,length(worldN.xz));
+     if(dot(slope,slope)<.5)slope=vec2(0.,1.);
+     vec2 roof=vec2(dot(pointOnWall.xz,vec2(slope.y,-slope.x)),
+                    dot(pointOnWall.xz,slope)/max(.56,worldN.y));
      vec2 cell=roof*vec2(4.9,2.77);
      float tile=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      // Fade courses before they become subpixel stripes at a grazing angle.
@@ -337,6 +359,8 @@ export function glazing(shader) {
      float ridge=cos(cell.x*6.283)*(1.-smoothstep(.22,.5,footprint.x));
      float courses=1.-smoothstep(.25,.75,max(footprint.x,footprint.y));
      surface*=1.+(.225*ridge+courses*(-.41*grout(cell,.034)+.3*tile))*(1.-smoothstep(29.,92.,dist));
+     // Larger patches of weathering survive the flight camera's mip levels.
+     surface*=1.+.38*(texture2D(grain,pointOnWall.xz*.023).r-.5);
    }else if(pane>1.5&&pane<2.5){
      vec4 fibers=texture2D(grain,vec2(st.x*.89,st.y*.057)+.002*weather.a);
      surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
@@ -362,6 +386,19 @@ export function glazing(shader) {
    if(glow < -1.)outgoingLight+=lamps*(-glow-1.)*diffuseColor.rgb*vec3(.853,.976,1.039);
    if(lamps>0. && worldN.y>.5 && glow<=0.)
      outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*poolColor(pointOnWall);
+ }
+ // Contact shadow under the lintel and at both jambs, with a thin,
+ // sky-facing glazing bead. Fade it before the sash is subpixel.
+ if(sash.z>.5 && abs(worldN.y)<.25){
+   vec2 fw=fwidth(sash.xy);
+   vec2 edge=min(sash.xy,1.-sash.xy);
+   float visible=1.-smoothstep(.026,.105,max(fw.x,fw.y));
+   float clearance=min(edge.x,sash.y);
+   float jamb=smoothstep(.009,.094,clearance);
+   float head=smoothstep(.018,.17,1.-sash.y);
+   float bead=1.-smoothstep(.006,.022+fw.y,abs(sash.y-.018));
+   outgoingLight*=mix(1.,(.66+.34*jamb)*(.55+.45*head),visible);
+   outgoingLight+=visible*bead*vec3(.072,.086,.095)*(1.-.85*lamps);
  }
  #include <opaque_fragment>
 `,
