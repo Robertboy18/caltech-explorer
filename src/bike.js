@@ -416,6 +416,13 @@ export function seatYaw(seat, ground, obstacle) {
   return best
 }
 
+// Stop lowering the arm when it is nearly level, but keep rotating the
+// lens. A walker or a seated visitor can still look up at a tall building.
+function framingTilt(p) {
+  const lift = .012 + .1 * T.MathUtils.smoothstep(innerHeight, 320, 580)
+  return lift + Math.max(0, p.pitch - .3)
+}
+
 function seatedCamera(p, cam, ground, obstacle) {
   const seat = p.seat, y = seat.y + .79
   const slope = Math.tan(T.MathUtils.clamp(.315 - p.pitch, .015, 1.04))
@@ -432,7 +439,7 @@ function seatedCamera(p, cam, ground, obstacle) {
   }
   cam.position.set(seat.x - r * sin(p.yaw), y + r * slope, seat.z + r * cos(p.yaw))
   cam.lookAt(seat.x, y, seat.z)
-  cam.rotateX(.012 + .1 * T.MathUtils.smoothstep(innerHeight, 320, 580))
+  cam.rotateX(framingTilt(p))
   return true
 }
 
@@ -451,7 +458,7 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling =
   const targetReach = cameraReach(p, eye, angle, rise, limit, ground, clear)
   const r = recoverReach(p.arm, targetReach, p.frameTime)
   p.arm = r
-  const framing = 0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580)
+  const framing = framingTilt(p)
   // At a doorway or a retaining wall, travel back from the eye along the
   // available arm. Lifting the camera above a short arm shows only the floor.
   // Keep the cart's chase view outside the canopy.

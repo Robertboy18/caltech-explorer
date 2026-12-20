@@ -165,6 +165,11 @@ test('seated views clear a wall without lifting the camera over the bench', () =
     expect(cam.position.z).toBeGreaterThan(-1)
     expect(cam.position.y).toBeLessThan(3)
     expect(rider.visible).toBe(true)
+    p.pitch = 0.95
+    render()
+    expect(cam.getWorldDirection(new T.Vector3()).y).toBeGreaterThan(0.58)
+    expect(cam.position.z).toBeGreaterThan(-1)
+    p.pitch = 0
     // Rotate manually until the wall is directly behind the seat.
     p.yaw = Math.PI
     render()
