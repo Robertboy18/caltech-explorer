@@ -9,7 +9,7 @@ import { drivePaint } from './averyDrive'
 import { roadWalks, wilsonPalms } from './roadFronts'
 import { crossingPaint } from './streets'
 import { gymPoint, bedDepth } from './braunPlan'
-import { diamond, track, wilson, pitchDetails } from './athletics'
+import { diamond, track, trackColor, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
@@ -440,7 +440,7 @@ export function surfaces(c, data, atlas = false) {
   if (atlas) wilson(c)
   // Facilities maps the whole running surface as one path outline. Colour
   // it with the track so no paving shows at the shoulders of each curve.
-  c.fillStyle = '#bc593a'
+  c.fillStyle = trackColor
   for (const [kind, ring] of data.surfaces)
     if (kind === 'Path' && ring[0][0] === -37.03 && ring[0][1] === 474.53) fillRing(ring)
   track(c, false)

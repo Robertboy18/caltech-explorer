@@ -9,6 +9,7 @@ import { environment } from './glazing'
 import * as T from 'three'
 import { parks } from './parking'
 import { haze } from './detail'
+import { laneStencils, trackPaint } from './trackPaint'
 
 // Build the body in transverse sections, including the sloped windshield,
 // inset greenhouse and rocker panels. Paint and trim share instance matrices.
@@ -184,7 +185,7 @@ export function parkCars(scene, Batch, grid) {
   const variants = [0, 1, 2].map((model) => vehicle(Batch, model))
   const groups = new Map()
   const { p, index, stride, xs, zs, cell, elevation } = grid
-  function decalLayer(canvas, l, t, r, b, w, d) {
+  function decalLayer(canvas, l, t, r, b, w, d, decorate = haze) {
     const pos = [],
       uv = []
     const iEnd = cell(xs, r + 2),
@@ -213,7 +214,7 @@ export function parkCars(scene, Batch, grid) {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     })
-    m.onBeforeCompile = haze
+    m.onBeforeCompile = decorate
     const decal = new T.Mesh(g, m)
     decal.receiveShadow = true
     scene.add(decal)
@@ -244,7 +245,10 @@ export function parkCars(scene, Batch, grid) {
     if (t === -24) heartPaving(c)
     if (t === 180) wilson(c)
     if (t === 271) diamond(c, true)
-    if (t > 400) track(c, true)
+    if (t > 400) {
+      track(c, true, true)
+      laneStencils(c)
+    }
     for (const [x, z, a, length, wide] of pitches)
       if (x >= l && x <= r && z >= t && z <= b) {
         c.save()
@@ -254,7 +258,7 @@ export function parkCars(scene, Batch, grid) {
         c.restore()
       }
     if (t === 271) northFieldMarks(c)
-    decalLayer(canvas, l, t, r, b, w, d)
+    decalLayer(canvas, l, t, r, b, w, d, t > 400 ? trackPaint : haze)
   }
   for (const {
     rect: [l, t, r, b],
