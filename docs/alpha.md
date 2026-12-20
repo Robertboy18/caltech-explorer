@@ -256,9 +256,12 @@ Enter at either pair of power doors. Walk to the other pair to leave by the oppo
 
 The [library directory](https://library.caltech.edu/locations/sfl) was updated December 18, 2026. The [access guide](https://library.caltech.edu/about/accessibility/sfl) locates the ramps, book returns, stairs, elevator and printers. The diagrams establish relationships between rooms. Their symbols are not survey marks. These models are for simulator exploration.
 
-- [First floor](https://library.caltech.edu/ld.php?content_id=67021168) · `#inside-043-1` from the east. The desk faces the cross passage. The returns are on the west, two printers are on the east and the puzzle table is in the northwest corner.
+- [Basement](https://library.caltech.edu/ld.php?content_id=67021247) · `#inside-043-b`. The lower floor extends east beneath the terrace. Three windows face the lawn. Workstations and chairs use the library’s finishes, with positions fitted to the plan.
+- [First floor](https://library.caltech.edu/ld.php?content_id=67021168) · `#inside-043-1` from the east. The desk faces the cross passage. The returns are on the west, two printers are on the east and the puzzle table is in the northwest corner. Try sitting inside the open quiet booth on the north side.
 - [Second floor](https://library.caltech.edu/ld.php?content_id=67021195) · `#inside-043-2`. A central aisle separates two banks of shelving. [Seth Hansen’s library photograph](https://physics.caltech.edu/academics) guides the pale metal uprights, book labels and workstation beyond an aisle. The metalwork and exact row spacing are estimates.
 - [Third floor](https://library.caltech.edu/ld.php?content_id=67021214) · `#inside-043` still opens looking south over the seating. The [dedication notice](https://www.caltech.edu/about/news/state-art-library-be-dedicated-145), [Caltech filming collection](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) and [2009 reverse view](https://commons.wikimedia.org/wiki/File:Fairchild_Library_Reading_Room.jpg) show the arched cherry ceiling, louvres and north bench. The library’s [window desk](https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up-24.jpg) and [stair landing](https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up.jpg) have March 31, 2021 image dates. The desk with plants is fitted to a plausible bay. Chair spacing allows visitors to stand up.
+
+The [study guide](https://library.caltech.edu/locations/study) shows the booths, workstations, group rooms and multimedia room. The booth image was last modified March 4, 2024. The other images carry October 26, 2022 dates. These are file dates. The north carrels, paired booths and mobile whiteboards have estimated positions. Room 328 uses the listed 20 seats and 90-inch display. Its desk arrangement, projection direction and nine places in 326 are estimates. The model leaves both rooms open for exploration. Actual reservations and access are separate.
 
 The [May 2019 west elevation](https://commons.wikimedia.org/wiki/File:Sherman_Fairchild_Library_Caltech_2019.jpg) and a private walk-through around 9m25s–9m34s show the arch, split title, flanking lamps, steps, tile inset and the paved bike rack area. The recording date is unknown. The east terrace follows the library photography. No reference pixels are shipped.
 
@@ -271,9 +274,10 @@ VISUAL_ONLY=1 SCENES=library node scripts/realism.mjs library
 VISUAL_ONLY=1 SCENES=fairchild node scripts/realism.mjs reading
 VISUAL_ONLY=1 TIMING_ONLY=1 PANE_TRIALS=library node scripts/realism.mjs check-panes
 VISUAL_ONLY=1 TIMING_ONLY=1 ROOM_TRIALS=stacks node scripts/realism.mjs repeat-stacks
+VISUAL_ONLY=1 TIMING_ONLY=1 FAIRCHILD_VISITS=1 node scripts/realism.mjs lobby-visits
 ```
 
-Use `service`, `stacks` or `fairchild` for the timed room runs. The pane check compares pixels with the full scene and records the calls and triangles in both passes.
+Use `basement`, `service`, `stacks` or `fairchild` for the timed room runs. `FAIRCHILD_VISITS` takes nine trips from the service desk to a different floor, exits to the west and rebuilds the lobby. It records time from button click through the first submitted draw, program count and live geometry and texture counts. The pane check compares pixels with the full scene and records the calls and triangles in both passes.
 
 ### Cahill, Browne and Braun
 

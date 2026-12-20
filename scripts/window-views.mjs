@@ -30,6 +30,13 @@ const stops = {
 // The reading level has its own south-facing axes. Include an eye in
 // each study area, the power doors, a carrel and both ends of the vault.
 const libraryStops = {
+  '043-b': [
+    [0, 3.46],
+    [7.85, 0.22],
+    [11.71, 2.33],
+    [0, -6.874],
+    [-2.93, 14.815],
+  ],
   '043-1': [
     [-2.036, 0],
     [1.55, 0],

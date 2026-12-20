@@ -3340,6 +3340,7 @@ async function roomTrials(report) {
   const braun = process.env.ROOM_TRIALS === 'braun'
   const cahill = process.env.ROOM_TRIALS === 'cahill'
   const [room, outside, first, second, label] = {
+    basement: ['inside-043-b','building-043',[0,3.46,0,-.038],[7.85,.22,1.571,-.034],'basement'],
     fairchild: ['inside-043','building-043',[0,8.7,0,.156],[.13,-2.94,1.633,.06],'fairchild'],
     service: ['inside-043-1','building-043',[5.89,0,-1.57,-.054],[0,-5.915,0,-.123],'service'],
     stacks: ['inside-043-2','building-043',[0,3.46,0,-.038],[1.433,-8.749,1.571,-.121],'stacks'],
@@ -4505,6 +4506,10 @@ try {
   if (process.env.OLIVE_FRONT_RIDES === '1') report.oliveFrontRides = await oliveFrontRides()
   if (process.env.RAMO_RIDES === '1') report.ramoRides = await ramoRides()
   if (process.env.POND_RIDES === '1') report.pondRides = await pondRides()
+  if (process.env.FAIRCHILD_VISITS === '1') {
+    const { fairchildVisits } = await import('./fairchild-views.mjs')
+    report.libraryVisits = await fairchildVisits({ page, go, settle })
+  }
   if (process.env.SERVICE_MOTION === '1') await serviceMotion()
   if (process.env.WORKSHOP_RIDES === '1')report.shops=await workshopRides()
   if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()

@@ -43,6 +43,19 @@ export async function fairchildViews({ page, go, shot, pose, day, night }) {
   const left = -Math.PI / 2,
     right = -left
   const floors = {
+    '043-b': [
+      ['lower-entry', 0, 3.46, 0, -0.038],
+      ['lower-window', 7.85, 0.22, right, -0.034],
+      ['lower-lawn', 11.816, 0.201, right, 0.12],
+      ['lower-reverse', 11.71, 2.33, -1.286, -0.127],
+      ['lower-screen', 6.882, 2.273, 2.213, -0.181],
+      ['lower-aisle', 0, -6.874, -1.59, -0.051],
+      ['lower-journals', -2.93, 14.815, Math.PI, -0.091],
+      ['lower-study', -2.981, 6.041, -2.09, -0.123],
+      ['lower-printer', -3.546, 1.397, -2.179, -0.211],
+      ['lower-quiet', 0, -16.026, Math.PI, -0.092],
+      ['lower-dusk', 7.85, 0.22, right, 0, night],
+    ],
     '043-1': [
       ['entry', 5.89, 0, left],
       ['service', 1.25, -0.81, -1.947, -0.13],
@@ -54,9 +67,14 @@ export async function fairchildViews({ page, go, shot, pose, day, night }) {
       ['lift', -3.41, 9.51, 2.522],
       ['main-stair', 0, 0.09, Math.PI],
       ['reference', 0, -5.915, 0, -0.123],
+      ['mobile-board', -2.631, -2.389, -0.304, -0.182],
+      ['quiet-booths', -1.239, -15.239, -0.927, -0.17],
+      ['quiet-inside', -2.69, -16.47, -0.728, -0.187],
       ['puzzle', -5.363, -14.849, -0.089, -0.21],
     ],
     '043-2': [
+      ['screen-231', 5.826, 9.148, 0, -0.165],
+      ['screen-220', -6.318, 14.257, 0.185, -0.149],
       ['stacks', 0, 3.483, 0],
       ['aisle', 1.433, -8.749, right, -0.121],
       ['carrels', 5.348, -2.29, -0.03, -0.118],
@@ -65,10 +83,15 @@ export async function fairchildViews({ page, go, shot, pose, day, night }) {
       ['silent', 0, 15.114, Math.PI, -0.165],
     ],
     '043': [
+      ['meeting-doors', 3.31, -20.438, -1.644, -0.12],
+      ['group-326', 2.52, -21.91, 0.668, -0.246],
+      ['media-328', -6.956, -22.219, 1.165, -0.164],
+      ['media-projector', -3.113, -21.739, 0, -0.131],
       ['from-stairs', 0, -9.81, Math.PI, 0.106],
       ['vault', 0, 8.7, 0, 0.156],
       ['table', 0.12, 3.13, -0.356, 0.168],
       ['window-table', -4.485, 4.251, -0.763, -0.308],
+      ['north-carrels', 3.771, 8.87, 0.91, -0.292],
       ['window-reverse', -4.61, 1.328, -2.462, -0.26],
       ['blinds', -4.028, 2.477, -1.683, -0.128],
       ['landing', 0.031, -2.974, -0.021, -0.044],
@@ -99,4 +122,61 @@ export async function fairchildViews({ page, go, shot, pose, day, night }) {
     await page.keyboard.press('Escape')
     await page.waitForSelector('body.room-view', { state: 'detached' })
   }
+}
+
+// First submitted draw after a real button click. Allow the idle queue to
+// settle outside the west doorway between visits to all four floors.
+export async function fairchildVisits({ page, go, settle }) {
+  await go('at=35.84,39.27,1.57,-0.1,1.7,0')
+  await settle(60)
+  return page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame)
+    const results = []
+    const press = async (selector, inside) => {
+      const button = document.querySelector(selector)
+      if (!button || button.disabled || !button.offsetWidth)
+        throw Error('Inactive library control ' + selector)
+      await frame()
+      const request = (qa.arrival = { indoor: inside, start: performance.now() })
+      button.click()
+      const click = performance.now() - request.start
+      while (!request.after) {
+        await frame()
+        if (performance.now() - request.start > 5000) throw Error('No first draw ' + selector)
+      }
+      return {
+        click: Math.round(click),
+        draw: Math.round(request.after),
+        programs: request.programs,
+      }
+    }
+    const service = await press('#interact', true)
+    for (const n of [2, 3, 0, 3, 2, 0, 2, 0, 3]) {
+      await frame()
+      document.querySelector('#libraryLevel').click()
+      await frame()
+      const move = await press('#libraryLevels button:nth-child(' + (n + 1) + ')', true)
+      if (qa.rooms.current?.level !== n) throw Error('Wrong level ' + n)
+      await frame()
+      const exit = await press('#exitGym', false)
+      let worst = 0,
+        previous = await frame()
+      for (let i = 0; i < 44; i++) {
+        const now = await frame()
+        worst = Math.max(worst, now - previous)
+        previous = now
+      }
+      const returned = await press('#interact', true)
+      if (qa.rooms.current.level !== 1) throw Error('Missed the service desk')
+      results.push({
+        floor: n,
+        move,
+        exit,
+        worst: Math.round(worst),
+        returned,
+        memory: { ...qa.renderer.info.memory },
+      })
+    }
+    return { service, results }
+  })
 }

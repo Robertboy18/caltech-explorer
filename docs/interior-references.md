@@ -14,7 +14,7 @@ The simulator draws the geometry, materials, signs and lighting locally. Opening
 | `#inside-026` | [Gates Annex Library][libraries] | Full-height shelving, ladder, leather sofas and reading lamps |
 | `#inside-037` | [Linde Hall][study] | Green patterned corner, low seating and blue partition |
 | `#inside-040` | [Dabney Hall east wing][lecture] | Timber trusses, paneled walls, suspended lights, gallery and fireplace |
-| `#inside-043-1` · `#inside-043-2` · `#inside-043` | [Sherman Fairchild Library][libraries] | Service counter and book returns, aisles of stacks, cherry vault with louvres and lamp-lit reading tables. Use the floor button or press **E** at a stair or the elevator. [Plans and evidence](alpha.md#sherman-fairchild-library--sfl-west) |
+| `#inside-043-b` · `#inside-043-1` · `#inside-043-2` · `#inside-043` | [Sherman Fairchild Library][libraries] | Window study bay, service counter and book returns, quiet booths, stacks, group study, multimedia room and a cherry vault above lamp-lit tables. Use the floor button or press **E** at a stair or the elevator. [Plans and evidence](alpha.md#sherman-fairchild-library--sfl-west) |
 | `#inside-044` | [Gates–Thomas lounge][study] | Kitchen island, window benches, circular floor inlay and colored stools |
 | `#inside-072` | [Noyes lecture hall][lecture] | Stepped seating, sliding board banks and periodic table |
 | `#inside-074` | [Beckman Institute Auditorium][lecture] | Blue seating, ceiling grid, projector and boards beside the screen |
