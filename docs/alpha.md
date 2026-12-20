@@ -71,6 +71,27 @@ We tried packing after merging the geometry, then tagging each vertex when the b
 
 The shared 256 × 120 texture adds 245,760 bytes before driver overhead. The attached geometry count excludes textures. In a separate rendering check the old and new outdoor materials were drawn on the same frame, isolating them from moving people and clouds. All 15,406,904 sampled pixels matched across Red Door, Caltech Hall, a flight above the courts and the gym area at two times, on High, phone-sized Low and Maximum with rain selected. The small WebGL test checks the two finishes on either side of a row boundary.
 
+### Responsive startup and stable tree placement
+
+A second matched pair on December 20 compares `6d9ded0` with the revised loader. Chrome 159, M3 Max, 1:30 pm Pacific on December 18 in the simulation, fair weather and the same Red Door camera. Desktop ran at 1200 × 740 High. The slower run used Pixel 7 Auto with `CPU_RATE=4` and the same desktop GPU. These single pairs illustrate performance on this computer. They cannot predict a particular phone's frame rate.
+
+| Launch measurement | Desktop before | Desktop after | Slowed mobile before | Slowed mobile after |
+|---|---:|---:|---:|---:|
+| Cold ready, ms | 2878 | 2490 | 9488 | 8075 |
+| Warm ready, ms | 2568 | 2166 | 8603 | 7134 |
+| Longest cold task, ms | 247 | 166 | 917 | 310 |
+| Cold time beyond 50 ms per task, ms | 1485 | 307 | 6625 | 2238 |
+| Warm time beyond 50 ms per task, ms | 1322 | 236 | 5921 | 1813 |
+| Cold transfer, kB | 2193.8 | 2195.3 | 2193.8 | 2195.3 |
+
+Terrain rows, planting beds and walking routes yield between batches. The loader uses [scheduler.yield](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) or a short-lived [message channel](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel). A separate WebKit check on the Mac at iPhone 15 Pro dimensions found over 200 ms of waiting across 41–42 consecutive timer breaks. Message delivery brought that down to 44–45 ms. In an intermediate build with the new breaks, three launches took 2264–2272 ms against 2657–2706 ms before this pass. No physical iPhone was measured.
+
+The first-frame test at Red Door used 29 shader programs after the initial draw. Compiling all instanced materials early raised that to 32. Warming representative plant shaders instead moved four compilations out of the first draw without spending memory on the other three. Explicit requests take priority, including both painted car bodies and uncolored trim.
+
+Previously, sampling grass color from different canvas sizes shifted subsequent tree positions, widths and walking clearance. The compact texture changed the radius of a trunk at campus (216, −199) from 0.256 to 0.310 m, blocking one pedestrian sample. Procedural infill now uses a 600-byte map of candidates from the original full-size terrain. The ordinary building, path and spacing checks still apply. These are illustrative trees. The file does not estimate tree locations from photos.
+
+Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.

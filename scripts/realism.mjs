@@ -35,6 +35,10 @@ const hooks = {
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
     if (file.endsWith('/src/build.js')) {
+      if (process.env.BAKE_TREES === '1') {
+        code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
+          code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
+      }
       // Keep profiling marks out of the shipped renderer. Alternate source
       // revisions can omit a phase, so compare only like-for-like markers.
       for (const [mark, needle] of [
@@ -44,6 +48,7 @@ const hooks = {
           'landscape(scene, data, ground, g, grid, steps, poolsMap, compact'],
         ['planting-start', 'const planting = '],
         ['planting-end', 'ctx.putImageData(boundary,'],
+        ['gardens-start', 'await assemble(gardenBeds('],
         ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
         ['cars-start', 'parkCars(scene, Batch, grid'],
         ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
@@ -51,6 +56,9 @@ const hooks = {
         ['groves-start', 'const trunk = mat.clone()'],
         ['landscape-end', 'streetGardens(decor,ground)'],
         ['fixtures-start', 'poolsMap.value = lightMap('],
+        ['decor-pack', 'const fittings = packBatch(decor, table)'],
+        ['decor-share', 'const furniture = decor.mesh(table, fittings)'],
+        ['tiles-start', 'tileMesh(scene, furniture'],
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
@@ -3304,6 +3312,7 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
+      scene: location.hash,
       effectiveQuality: document.getElementById('world').dataset.quality,
       longTasks: window.startupTasks,
       survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
@@ -4233,6 +4242,10 @@ try {
   if (process.env.ROUTE_TRIALS === '1') {
     const { routeTrials } = await import('./route-trials.mjs')
     await routeTrials(page,dir)
+  }
+  if (process.env.BAKE_TREES === '1') {
+    const sites = await page.evaluate(() => Array.from(window.treeSites))
+    await writeFile(dir + '/treeSites.bin', new Uint8Array(sites))
   }
   if (process.env.BAKE_WAYS === '1') {
     const { bakeWays } = await import('./bake-ways.mjs')

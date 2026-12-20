@@ -31,6 +31,10 @@ for (const run of [before,after]) {
   if (run.quality !== 'auto' && run.warm.effectiveQuality && run.quality !== run.warm.effectiveQuality)
     throw Error('Manual quality changed')
 }
+for (const stage of ['cold','warm']) {
+  const a = before[stage].scene, b = after[stage].scene
+  if (a && b && a !== b) throw Error('Mismatched '+stage+' scene')
+}
 const movement = Boolean(before.bike)
 if (movement !== Boolean(after.bike)) throw Error('Cannot compare a startup-only run with a movement run')
 const round = n => Number.isFinite(n) ? Math.round(n*10)/10 : '–'
