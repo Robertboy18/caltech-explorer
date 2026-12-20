@@ -3,6 +3,7 @@ import { acceptPhotos, limits, reportText } from './report'
 import {
   draftDetails,
   keepReport,
+  reviewImage,
   savedReports,
   reviewReport,
   reviewLimits,
@@ -286,8 +287,8 @@ export function review({ details, shot, save, status }) {
     entries.querySelector('.review-description').textContent = row.note
     entries.querySelector('.review-where').textContent = row.where
     const pair = entries.querySelector('.review-pair')
-    if (row.shot) picture(pair, row.shot, 'Simulator')
-    if (row.photo) picture(pair, row.photo, 'Reference photo')
+    if (row.shot) picture(pair, reviewImage(row.shot), 'Simulator')
+    if (row.photo) picture(pair, reviewImage(row.photo), 'Reference photo')
     const previous = $('#review-list')
     previous.onclick = () => {
       compose.hidden = false
@@ -359,7 +360,7 @@ export function review({ details, shot, save, status }) {
               new Blob([text], { type: 'text/plain;charset=utf-8' }),
               'campus-report-' + item.id + '.txt',
             )
-          } else save(item[kind], 'campus-' + kind + '-' + item.id + '.jpg')
+          } else save(reviewImage(item[kind]), 'campus-' + kind + '-' + item.id + '.jpg')
         } catch (e) {
           failure(e)
         }

@@ -13,8 +13,16 @@ export function draftDetails({ note, where, link, x, z, clock, place }) {
   return { note, where: where?.trim(), hash, x, z, clock, place }
 }
 
+const bytes = (image) => image?.size ?? image?.byteLength ?? 0
+
 export function sizeOf(draft) {
-  return (draft.shot?.size || 0) + (draft.photo?.size || 0)
+  return bytes(draft.shot) + bytes(draft.photo)
+}
+
+// Convert only when displaying or exporting a selected image. The list
+// and the admission check can count both formats without copying pixels.
+export function reviewImage(value) {
+  return value instanceof ArrayBuffer ? new Blob([value], { type: 'image/jpeg' }) : value
 }
 
 export function screenQueue(list, draft) {
@@ -80,20 +88,59 @@ export function savedReports() {
   return transaction('readonly', (_, list) => list.reverse())
 }
 
+// Some WebKit profiles accept bytes in IndexedDB but reject a JPEG Blob at
+// commit. Keep existing storage where supported for older offline clients.
+// An approval rewrites the whole row and can encounter this error too.
+let bytesOnly = false
+async function writeReport(id, decide) {
+  let retry
+  function attempt(images) {
+    return transaction('readwrite', (store, list) => {
+      const row = decide(list)
+      if (!row) {
+        store.delete(id)
+        return true
+      }
+      if (images) {
+        if (id != null && row.created !== retry.created)
+          throw Error('This report changed. Reopen the review list.')
+        Object.assign(row, images)
+      } else if (row.shot instanceof Blob || row.photo instanceof Blob) {
+        retry = row
+        if (bytesOnly) return
+      }
+      if (id == null) store.add(row)
+      else store.put(row)
+      // If a request fails, the transaction rejects before this result
+      // reaches the caller. A skipped write above must still be retried.
+      return true
+    })
+  }
+  try {
+    if (await attempt()) return
+  } catch (error) {
+    if (!retry || (error?.name !== 'UnknownError' && error?.name !== 'DataCloneError')) throw error
+  }
+  // Only redrawn JPEGs reach this layer. Read the bytes with no transaction
+  // open, then recheck the size limit, duplicates or current review status.
+  const bytes = (image) => (image instanceof Blob ? image.arrayBuffer() : image)
+  const [shot, photo] = await Promise.all([bytes(retry.shot), bytes(retry.photo)])
+  await attempt({ shot, photo })
+  bytesOnly = true
+}
+
 export function keepReport(draft) {
-  return transaction('readwrite', (store, list) => {
+  return writeReport(null, (list) => {
     screenQueue(list, draft)
-    store.add({ ...draft, status: 'pending', created: Date.now() })
+    return { ...draft, status: 'pending', created: Date.now() }
   })
 }
 
 export function reviewReport(id, action) {
-  return transaction('readwrite', (store, list) => {
-    const row = changeReview(
+  return writeReport(id, (list) =>
+    changeReview(
       list.find((entry) => entry.id === id),
       action,
-    )
-    if (row) store.put(row)
-    else store.delete(id)
-  })
+    ),
+  )
 }
