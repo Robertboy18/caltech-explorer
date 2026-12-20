@@ -1,4 +1,5 @@
 import { groundStride, ride, canRide, passableStep } from '../motion.js'
+import { yieldTask } from '../loadSlices.js'
 import { network, waypoint } from './grid.js'
 
 export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -87,8 +88,7 @@ function frameBudget(signal) {
   return async () => {
     signal?.throwIfAborted()
     if (performance.now() - then < 4) return
-    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
-    else await new Promise((resolve) => setTimeout(resolve, 0))
+    await yieldTask()
     signal?.throwIfAborted()
     then = performance.now()
   }

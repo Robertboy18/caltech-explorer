@@ -40,9 +40,10 @@ import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
-import { walkers } from './walkers'
+import { walkers, routeBatches } from './walkers'
+import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { photographicLight } from './light'
+import { campusShaders, photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -130,7 +131,7 @@ const fields = surfaceBake(data)
 // construction stages. A microtask alone does not let the browser paint.
 function loadingStep(label) {
   if (label) $('#loading span').textContent = label
-  return globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))
+  return yieldTask()
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
 let shaders
@@ -138,9 +139,9 @@ const ground = await build(scene, data, terrain, points, wet, compact, fields, l
   shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
 })
 await loadingStep('Preparing your view…')
-for (const mesh of scene.children)
-  if (mesh.userData.prepareShader)
-    expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+for (const mesh of campusShaders(scene.children))
+  expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+await loadingStep()
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -148,7 +149,8 @@ const porchTime = porchClock(scene)
 const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
-const updateWalkers = walkers(scene, data, ground, wet)
+const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
+const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 await fields.finish()
@@ -1522,6 +1524,7 @@ if (localRooms) {
     },
   })
 }
+await loadingStep()
 addEventListener('hashchange', visitLink)
 visitLink()
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)

@@ -3,7 +3,22 @@ import * as T from 'three'
 import { pondRing, pondGeometry, pondLevel, bank } from '../src/garden'
 import { district, ranges } from '../src/distance'
 import { grain } from '../src/grain'
+import { campusShaders } from '../src/light'
 import data from '../public/data/campus.json'
+
+test('preparing car paint also prepares its uncolored trim, and honors explicit shaders', () => {
+  const g = new T.BoxGeometry()
+  const m = new T.MeshLambertMaterial({ vertexColors: true })
+  const part = () => new T.InstancedMesh(g, m, 1)
+  const body = part(), trim = part(), extra = part(), pane = new T.Mesh(g, m)
+  body.setColorAt(0, new T.Color(0x88aa66))
+  expect([...campusShaders([body, trim, extra])]).toEqual([body, trim])
+  body.userData.prepareShader = trim.userData.prepareShader = pane.userData.prepareShader = true
+  const meshes = [body, trim, extra, pane, new T.Mesh(g, m)]
+  expect([...campusShaders(meshes)]).toEqual([body, trim, pane])
+  extra.userData.prepareShader = true
+  expect([...campusShaders(meshes)]).toEqual([body, trim, extra, pane])
+})
 
 test('Turtle Pond uses the mapped shore and two level basins', () => {
   const r = pondRing(data)
