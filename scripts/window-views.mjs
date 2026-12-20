@@ -123,7 +123,9 @@ async function sampleRooms(page, go, settle, when) {
   }, when)
   await settle(24)
   const results = {}
+  const diners = process.env.PANE_TRIALS === 'diners'
   for (const [id, positions] of Object.entries(stops)) {
+    if (diners && id !== '051' && id !== '052') continue
     await go('inside-' + id)
     await page.waitForFunction((id) => qa.rooms.location()?.code === id, id)
     await settle(12)
@@ -141,7 +143,7 @@ async function sampleRooms(page, go, settle, when) {
       (await page.evaluate(
         () => !['high', 'maximum'].includes(qa.renderer.domElement.dataset.quality),
       ))
-    if (!patio && !totals.saved)
+    if ((diners || !patio) && !totals.saved)
       throw Error('No geometry saved in room ' + id + '. Check comparison hooks.')
     results[id] = totals
   }

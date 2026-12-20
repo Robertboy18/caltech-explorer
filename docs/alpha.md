@@ -134,6 +134,24 @@ On December 20, Chrome 159 on an M3 Max produced identical colors in 3,360 pairs
 
 For motion use `ROOM_TRIALS=hall TIMING_ONLY=1 COLLECT_GC=1 node scripts/realism.mjs hall` or `ROOM_TRIALS=cafe`. On the full-size High run the 95th percentile GPU time for a daytime turn fell from 8.2 to 7.4 ms in the tower and from 8.8 to 4.8 ms at the café. In phone Auto emulation the tower measured 3.0 and 3.2 ms. These are single matched runs. Frame intervals stayed at 16.7–16.8 ms at the 95th percentile across day and night, with no frames over 33 ms. All 17 and 57 tracked resources respectively were released on eviction in both builds.
 
+### Dining room turns
+
+Each seated guest and each server has a visibility box that extends below the floor to include their reflected image. Turning away can remove their body parts in one batch. The whole-room sort centers stay fixed until daylight changes the number of diners. The street, the counter probe and the offline lighting export still see every occupied seat.
+
+Run `PANE_TRIALS=diners TIMING_ONLY=1 node scripts/realism.mjs diners`. The control draws everyone in exactly the same frame. On December 20, 2026 Chrome 159 returned identical RGB values in 1,680 pairs across Red Door and Browne, including 480 pairs at night. These are average submitted triangles per view before the subsequent furniture pass.
+
+| Preset and viewport | All seats | Visible seats | Reduction |
+| --- | ---: | ---: | ---: |
+| Maximum, desktop | 2,033,159 | 1,935,992 | 4.8% |
+| High, desktop | 1,350,839 | 1,253,672 | 7.2% |
+| Balanced, desktop | 859,100 | 761,933 | 11.3% |
+| Performance, phone | 408,993 | 349,878 | 14.5% |
+| Low, phone | 408,488 | 349,374 | 14.5% |
+| High, rainy night, desktop | 1,251,383 | 1,218,795 | 2.6% |
+| Auto, night, phone | 359,417 | 339,013 | 5.7% |
+
+Repeat motion with `ROOM_TRIALS=cafe` or `ROOM_TRIALS=browne`. With `MOBILE=1 QUALITY=low CPU_RATE=4` the daytime 95th percentile CPU time went from 1.9 to 1.8 ms in Red Door and stayed at 7.0 ms in Browne. Both kept 16.7–16.8 ms frame intervals at the 95th percentile. The M3 Max still handled the GPU work. This does not measure a phone's graphics performance.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.

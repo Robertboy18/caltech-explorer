@@ -21,6 +21,17 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
+      // Keep off-camera shadow casters in the offline lighting study. For
+      // the comparison, the first draw is always the whole dining room.
+      const anchor = '  return (day, cam) => {'
+      if (!code.includes(anchor) && process.env.PANE_TRIALS === 'diners')
+        throw Error('Dining room comparison hook is out of date')
+      const full = process.env.PANE_TRIALS === 'diners'
+        ? 'window.qa?.exporting || window.qa?.fullWindow'
+        : 'window.qa?.exporting'
+      return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
+    }
     if (process.env.PANE_TRIALS === '1' && file.endsWith('/src/windowClip.js')) {
       // Reproduce the original whole-wall test in the same animation frame.
       const anchor = '    bounds.makeEmpty()'
@@ -325,7 +336,20 @@ async function outdoor(x, z, yaw, pitch, alt = 1.7) {
 }
 async function exportScene() {
   const { roomReference } = await import('./room-reference.mjs')
-  const scene = await page.evaluate(roomReference)
+  function frame(exporting) {
+    qa.exporting = exporting
+    qa.rooms.invalidate()
+    qa.fixed(new Date(qa.clock).toISOString())
+  }
+  let scene
+  try {
+    await page.evaluate(frame, true)
+    await settle(2)
+    scene = await page.evaluate(roomReference)
+  } finally {
+    await page.evaluate(frame, false)
+    await settle(2)
+  }
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
 // Eye-height comparisons at the public entrance and along the center aisle.
@@ -4328,7 +4352,7 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
-  } else if (process.env.PANE_TRIALS === '1') {
+  } else if (['1', 'diners'].includes(process.env.PANE_TRIALS)) {
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {
