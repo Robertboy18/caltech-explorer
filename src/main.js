@@ -275,6 +275,7 @@ function setMode(m) {
   p.seat = null
   if (fleet.active) social?.park()
   fleet.leave(p)
+  $('#interact').classList.remove('in-cart')
   driveSound.stop()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
@@ -664,6 +665,7 @@ const rooms = places(p, replay, () => {
 function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
+  $('#interact').classList.add('in-cart')
   driveSound.enter()
   syncCartSound()
   document.querySelector('[data-mode="2"]').classList.remove('selected')

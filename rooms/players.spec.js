@@ -268,3 +268,120 @@ test('parking during a menu and moving between real interiors keeps the room in 
     await ctx.close()
   }
 })
+
+test.describe('small touch screens', () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
+  test('a host and passenger can rotate during a shared ride and still manage the room', async ({
+    page: host,
+    browser,
+  }) => {
+    const errors = []
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+    })
+    const guest = await ctx.newPage()
+    const tap = (page, button) => named(page, button).tap()
+    async function within(page, label) {
+      await shot(page, label)
+      const over = await page.locator('dialog[open]').evaluate((panel) => {
+        const rect = panel.getBoundingClientRect()
+        const limits = [Math.max(0, rect.left), Math.min(innerWidth, rect.right)]
+        const errors = []
+        if (panel.scrollWidth > panel.clientWidth + 1)
+          errors.push('scroll ' + (panel.scrollWidth - panel.clientWidth))
+        for (const el of panel.querySelectorAll(
+          'button,input,.room-player strong,.room-player small',
+        )) {
+          const { left, right, width } = el.getBoundingClientRect()
+          if (width > 0 && (left < limits[0] - 1 || right > limits[1] + 1))
+            errors.push(el.textContent || el.tagName)
+        }
+        return errors
+      })
+      expect.soft(over, label).toEqual([])
+    }
+    try {
+      await visitor(host, '/#carts', errors)
+      await tap(host, 'Play together')
+      await tap(host, 'Create private room')
+      await tap(host, 'Copy invitation')
+      await visitor(guest, await host.evaluate(() => window.invite), errors)
+      await tap(guest, 'Join room')
+      await expect(host.locator('.room-list')).toContainText('Comet')
+      await within(host, 'host-small')
+      await tap(host, 'Mute')
+      await expect(named(host, 'Unmute')).toBeVisible()
+      await tap(host, 'Remove')
+      await expect(named(host, 'Remove & lock')).toBeVisible()
+      await within(host, 'host-confirm')
+      await host.setViewportSize({ width: 568, height: 320 })
+      await within(host, 'host-rotated')
+      await tap(host, 'Unmute')
+      await expect(named(host, 'Mute')).toBeVisible()
+      await tap(host, 'Close')
+      await tap(guest, 'Close')
+      await guest.evaluate(() => (location.hash = 'carts'))
+      await expect(guest.locator('#interact')).toHaveText('Drive cart')
+      await host.locator('#interact').tap()
+      await expect(guest.locator('#interact')).toHaveText('Ride along')
+      await guest.locator('#interact').tap()
+      await expect(guest.locator('#interact')).toHaveText('Leave cart')
+      await guest.setViewportSize({ width: 844, height: 390 })
+      await host.setViewportSize({ width: 320, height: 568 })
+      await expect(host.locator('#stick')).toBeVisible()
+      await expect(guest.locator('#stick')).toBeHidden()
+      await expect(guest.locator('#interact')).toBeInViewport()
+      const clearAction = async (p) => {
+        await expect(p.locator('#interact.in-cart')).toBeInViewport({ ratio: 0.99 })
+        const overlap = await p.locator('#interact').evaluate((button) => {
+          const b = button.getBoundingClientRect()
+          return [...document.querySelectorAll('#stick,#actions,#modes,#tools,#mini')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect()
+              return (
+                r.width > 0 &&
+                r.left < b.right &&
+                r.right > b.left &&
+                r.top < b.bottom &&
+                r.bottom > b.top
+              )
+            })
+            .map((el) => el.id)
+        })
+        expect.soft(overlap).toEqual([])
+      }
+      await expect(host.locator('#brand svg')).toBeVisible()
+      await clearAction(host)
+      await clearAction(guest)
+      await shot(host, 'driving-small')
+      await shot(guest, 'riding-wide')
+      await host.setViewportSize({ width: 568, height: 320 })
+      await clearAction(host)
+      await shot(host, 'driving-short')
+      await tap(guest, 'Play together')
+      await within(guest, 'passenger-list')
+      await tab(guest, 'Nearby')
+      await guest.getByLabel('Message nearby').fill('See you at the cafe')
+      await guest.setViewportSize({ width: 390, height: 844 })
+      await expect(guest.getByLabel('Message nearby')).toHaveValue('See you at the cafe')
+      await within(guest, 'passenger-chat')
+      await tap(guest, 'Close')
+      await guest.locator('#interact').tap()
+      await expect(guest.locator('#interact')).toHaveText('Ride along')
+      await host.locator('#interact').tap()
+      await expect(host.locator('#interact')).not.toHaveClass(/in-cart/)
+      await tap(guest, 'Play together')
+      await tab(guest, 'People')
+      await tap(guest, 'Leave room')
+      await tap(host, 'Play together')
+      await tab(host, 'People')
+      await tap(host, 'Leave room')
+      expect(errors).toEqual([])
+    } finally {
+      await ctx.close()
+    }
+  })
+})

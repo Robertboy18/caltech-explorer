@@ -1213,14 +1213,14 @@ dialog .welcome {
   }
 }
 
-/* The seated camera frames the character at the center of a short screen.
-   Keep Stand up just above the modes and between the two thumb controls. */
-#hud #interact.on-bench {
+/* Keep bench and cart actions above the mode bar and out of the view
+   between the two thumb controls, especially on short screens. */
+#hud #interact:is(.on-bench, .in-cart) {
   bottom: 92px;
   min-height: 44px;
 }
 @media (orientation: landscape) and (max-height: 580px) {
-  #hud #interact.on-bench {
+  #hud #interact:is(.on-bench, .in-cart) {
     left: auto;
     right: var(--edge);
     transform: none;
@@ -1229,13 +1229,13 @@ dialog .welcome {
   }
 }
 @media (max-width: 400px) and (orientation: portrait) {
-  #hud #interact.on-bench {
+  #hud #interact:is(.on-bench, .in-cart) {
     left: calc(50% + 31px);
     padding: 8px 10px;
   }
 }
 @media (max-width: 380px) and (pointer: coarse) and (orientation: portrait) {
-  #interact.on-bench::before {
+  #interact:is(.on-bench, .in-cart)::before {
     display: none;
   }
 }
