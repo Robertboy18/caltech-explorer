@@ -263,7 +263,7 @@ export function bicycle(bike, part, ball, box, stick) {
       stripe.rotation.copy(scarf.rotation)
     }
   }
-  let distance = 0, stride = 0
+  let distance = 0, phase = 0, stride = 0
   return (mode, p, ground, travel, lean, cam, obstacle, floor, heading, cart) => {
     const walking = mode === 0
     bike.visible = walking || mode === 2
@@ -362,7 +362,8 @@ export function bicycle(bike, part, ball, box, stick) {
     bike.position.set(p.x, y + 0.016, p.z)
     bike.rotation.set(Math.atan2(y1 - y2, axle * 2), -p.yaw, lean, 'YXZ')
     for (const w of wheels) w.rotation.x = -distance / radius
-    const phase = distance * 0.91
+    // The freewheel lets the tyres continue turning under resting feet.
+    if (p.pedalling !== false) phase += travel * 0.91
     scarf.rotation.x = stripe.rotation.x = 0.125 + 0.056 * sin(phase * 4)
     stripe.position.y = scarf.position.y - 0.19 * sin(scarf.rotation.x)
     for (const l of legs) {

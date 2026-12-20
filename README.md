@@ -70,6 +70,7 @@ For updates, visit the same address online and close all Explorer tabs and windo
 | Drag or click, mouse, arrow keys | Look around. Escape releases the pointer |
 | 1, 2, 3 | Walk in third person as the beaver, fly, bike |
 | Space / C | Climb / descend in flight |
+| Space | Brake a bike or cart |
 | M / L | Search the map / toggle labels |
 | P | Toggle photo view. Scroll to zoom. Press Esc or tap to return. |
 | E | Enter, use a cart, sit down, stand up or start an activity |
@@ -79,7 +80,9 @@ For updates, visit the same address online and close all Explorer tabs and windo
 
 [Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
 
-[Start beside an orange cart at Chen](https://robertboy18.github.io/caltech-explorer/#at=-151,-264.4,0,0,1.77,0). Press **E** to get in or park. Use **W** and **S** to drive forward and reverse, **A** and **D** to steer, and **Shift** to go faster. The engine idles quietly when you release the keys.
+[Start beside the Facilities carts](https://robertboy18.github.io/caltech-explorer/#carts) or use `#carts` on your local build. Press **E** to get in or park. Use **W** to drive, **A** and **D** to steer, and **Shift** to go faster.
+
+On a bike or in a cart, release the controls to coast. Press **Space** to brake. You can also pull the joystick back or press **S**. Keep holding after the short stop to reverse at half speed. The engine follows the cart’s motion on both keyboard and touch.
 
 Touch controls appear on touch devices. The clock starts in the afternoon on the Pasadena date for visibility. Select **Live** for the current time, or choose a preset and time speed. Use the music button to start the original synthesized score. Open **Settings → Graphics** to see the active level or lock a preset across visits. **Auto** starts at High on most desktops and at Low on phones, tablets and low-memory devices. It measures movement and turns. Slow frames lower the level. A longer smooth stretch earns more detail. On compact devices, Auto can sharpen the image while keeping lightweight lighting. **Settings → Performance and offline copies** shows the current render size. **Maximum** keeps fine architectural and planting detail farther away. **Low** lowers render resolution and disables real-time shadows and water reflections. The scene uses instanced vegetation, merged building geometry by district and one shadow light.
 

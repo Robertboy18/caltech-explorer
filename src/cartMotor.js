@@ -2,7 +2,7 @@ import ignitionUrl from './audio/cart-ignition.wav'
 import engineUrl from './audio/cart-engine.wav'
 
 export function cartMotor() {
-  // null is off, 0 is idling, 1 and 2 are normal and boosted driving.
+  // null is off, 0 idle, -1 backing up, 1 cruise and 2 boosted.
   let ctx, starter, engine, throttle = null, entry = 0
   const samples = new Map()
 
@@ -50,9 +50,13 @@ export function cartMotor() {
     starter = play(buffer, false, 1.08, throttle ? 0.11 : 0.16)
   }
 
-  async function drive(next) {
+  function drive(next) {
     if (next === throttle) return
     throttle = next
+    return adjust()
+  }
+
+  async function adjust() {
     if (!engine) {
       const buffer = await load(engineUrl)
       if (!buffer || throttle === null || engine) return
@@ -61,8 +65,9 @@ export function cartMotor() {
     // The engine was recorded under load at 2500 rpm.
     if (throttle) starter?.gain.setTargetAtTime(0.11, ctx.currentTime, 0.08)
     const fast = throttle === 2
-    const level = throttle === 0 ? 0.09 : fast ? 0.18 : 0.15
-    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : 1.02, ctx.currentTime, 0.48)
+    const reverse = throttle === -1
+    const level = throttle === 0 ? 0.09 : fast ? 0.18 : reverse ? 0.12 : 0.15
+    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : reverse ? .88 : 1.02, ctx.currentTime, 0.48)
     engine.gain.setTargetAtTime(level, ctx.currentTime, throttle ? 0.065 : 0.25)
   }
 

@@ -3,6 +3,7 @@ import { lightweight, profiles, qualityController, readQuality } from './quality
 import { installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
 import { carts } from './carts'
+import { roll, stopRolling, cruise } from './momentum'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
 import { kelloggClock } from './throopClock'
@@ -237,8 +238,7 @@ const fleet = carts(scene, ground, (x, z, driving) =>
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
-  const driving = axis('KeyW', 'KeyS') !== 0
-  driveSound.drive(driving ? (keys.ShiftLeft ? 2 : 1) : 0)
+  driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
@@ -271,7 +271,7 @@ function setMode(m) {
   p.fall = undefined
   p.wheels = undefined
   p.flightArm = undefined
-  p.pedalSpeed = 0
+  stopRolling(p)
   p.seat = null
   if (fleet.active) social?.park()
   fleet.leave(p)
@@ -340,6 +340,7 @@ function help() {
         ['Move', 'W A S D'],
         ['Bike · pedal / steer', 'W S / A D'],
         ['Bike or cart · orbit camera', 'Drag'],
+        ['Bike or cart · brake', 'Space'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
         ['Enter building / nearby activity', 'E'],
@@ -358,7 +359,8 @@ function help() {
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
       '<p>Open the map and choose Walk or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
-      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
+      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>' +
+      '<p>Release to coast. Pull back or press S to brake, then keep holding to reverse.</p>',
     'help',
   )
 }
@@ -663,7 +665,7 @@ const rooms = places(p, replay, () => {
   else setMode(0)
 }, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
 function detailCarts(position) {
-  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value)
+  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
 function enterCart(cart) {
   setMode(2)
@@ -747,6 +749,7 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
+  stopRolling(p)
   driveSound.stop()
   cancelLook()
   cancelStick()
@@ -851,11 +854,14 @@ const cancelStick = dragControl(stick, event => {
   stick.classList.toggle('sprinting', sprinting)
   const scale = 30 / Math.max(34, Math.hypot(dx, forward))
   knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
-}, () => {
+}, event => {
+  // Capturing a pointer still permits a WebKit selection drag underneath.
+  event.preventDefault()
   const bounds = stick.getBoundingClientRect()
   centerX = bounds.left + bounds.width / 2
   centerY = bounds.top + bounds.height / 2
-}, () => {
+}, event => {
+  if (event?.type !== 'pointerup') stopRolling(p)
   sprinting = false
   touch.fill(0)
   knob.style.transform = 'none'
@@ -899,6 +905,7 @@ let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = fal
 let suspended = false
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
+  reset()
   contextLosses++
   suspended = true
 })
@@ -949,7 +956,8 @@ function frame(now) {
   }
   social?.move(dt)
   if (games.frozen) reset()
-  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
+  const fast = keys.ShiftLeft || sprinting
+  let step = dt * (mode === 1 ? 22 : 5) * (fast ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
@@ -976,6 +984,12 @@ function frame(now) {
     startZ = p.z
   const steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
+    const brake = keys.Space || (keys.KeyW && keys.KeyS)
+    const travel = social?.passenger ? 0 : roll(p, dt, f, fast, brake, !!fleet.active)
+    p.pedalling = !brake && f * travel > 0
+    p.pedalSpeed = !fleet.active && dt ? travel / dt : 0
+    step = Math.abs(travel)
+    f = Math.sign(travel)
     p.yaw += s * dt * 1.8
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
@@ -992,7 +1006,7 @@ function frame(now) {
     const eye = flightElevation(terrain + p.alt, target - p.alt, y => blocked(p.x, p.z, y))
     p.alt = eye - terrain
   }
-  p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
+  let bikeBlockedStep = false
   if (games.running?.dash) {
     games.stride(document.hidden ? 0 : dt)
   } else if (rooms.inside) {
@@ -1003,7 +1017,7 @@ function frame(now) {
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
-    ride(p, turn, f * step, ground, bikeTraffic)
+    bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
   } else
     move(
       p,
@@ -1082,6 +1096,10 @@ function frame(now) {
   cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
+  // A rider held at a wall must restart from rest, even if they keep
+  // pressing forward. Steering in place and backing out remain possible.
+  if (bikeBlockedStep || (fleet.active && distance + .0001 < step)) stopRolling(p)
+  if (fleet.active) syncCartSound()
   const travel = mode === 0 ? distance : Math.sign(f) * distance
   // Look out from eye height at the two Hall events. The chase camera
   // puts the visitor's head directly over the landing and lower lights.
@@ -1191,6 +1209,7 @@ function frame(now) {
     p.orbit,
     mode,
     !!fleet.active,
+    fleet.active && p.braking,
     low,
     innerWidth,
     innerHeight,
