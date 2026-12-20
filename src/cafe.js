@@ -1,9 +1,16 @@
 import { seating } from './seating'
+import { marketDoor } from './marketDoor'
 import { books } from './storeLobby'
 
 export const northExit = { x: 130.2, z: 22.35, yaw: 0, pitch: 0.06 }
 export const patioExit = { x: 135.46, z: 51.34, yaw: Math.PI / 2, pitch: 0 }
 export const atPatio = ({ x, z }) => x > 133.49 && Math.hypot(x - 133.74, z - 51.34) < 2.72
+
+export function marketExit({ x, z }) {
+  // Leave space for the walker's shoulders beside the fixed sidelights.
+  if (z > marketDoor.threshold && Math.abs(x) < marketDoor.leaf - 0.16) return northExit
+  if (x < -2.78 && Math.abs(z + 20.406) < 0.84) return patioExit
+}
 
 export const brewTime = 5200
 export const returnTime = 3100

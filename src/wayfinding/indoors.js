@@ -22,7 +22,7 @@ function free(room, x, z) {
   const p = { x, z }
   if (room.exitTo?.(p) || room.leaveAt?.(p) || room.exitGap?.(p) < 0.56) return false
   if (!room.exitTo && z > room.exit && Math.abs(x) < 1.2) return false
-  return !room.cafe || x >= -2.78 || Math.abs(z + 20.406) >= 0.84
+  return true
 }
 
 // Walk each proposed chord in the same axis order as the room controller.

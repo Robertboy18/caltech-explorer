@@ -1,9 +1,10 @@
+import { marketDoor, doorFrame } from './marketDoor'
 import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe, prepareRoom, warmRoom } from './roomKit'
 import { diningCrowd } from './diningCrowd'
-import { cafe } from './cafe'
+import { cafe, marketExit } from './cafe'
 import { counterService } from './counterService'
 import { market, menu } from './market'
 import { lightMarket, marketSlab } from './marketLight'
@@ -22,8 +23,7 @@ function shell({ box, drum, solid, panel }) {
   const frame = '#29292a'
   box(4.2, 4.28, -8.2, 15.3, 0.21, 27.4, '#272629')
   // Folded ribs of the dark exposed deck, behind the suspended lights.
-  for (let j = 0; j < 85; j++)
-    box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
+  for (let j = 0; j < 85; j++) box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
   // The lounge opens up to the south. A service wall separates the C-store.
   box(11.72, 2.12, 1.25, 0.2, 4.24, 8.5, white)
   box(8.8, 2.12, -2.79, 5.94, 4.24, 0.16, white)
@@ -35,7 +35,12 @@ function shell({ box, drum, solid, panel }) {
   for (const x of [-3.31, -1.51, 1.51, 3.06, 4.61, 6.16, 7.71]) {
     box(x, 2.1, 5.38, 0.079, 4.2, 0.17, frame)
   }
-  for (const y of [0.21, 3.19, 3.99]) box(2.2, y, 5.38, 11.06, 0.064, 0.165, frame)
+  for (const [x, w] of [
+    [-2.425, 1.75],
+    [4.613, 6.126],
+  ])
+    box(x, 0.21, 5.38, w, 0.064, 0.165, frame)
+  for (const y of [3.19, 3.99]) box(2.2, y, 5.38, 11.06, 0.064, 0.165, frame)
   box(4.65, 1.75, 5.4, 6.14, 3.09, 0.018, '#b0dbdf', 'glass')
   box(-2.48, 1.75, 5.4, 1.69, 3.09, 0.018, '#b0dbdf', 'glass')
   for (let j = 0; j <= 19; j++) {
@@ -49,57 +54,64 @@ function shell({ box, drum, solid, panel }) {
   }
   for (const y of [0.16, 3.19, 3.99])
     box(-3.295, y, -8.265, 0.2, y < 1 ? 0.23 : 0.065, 27.32, frame)
-  // Recessed doors, transom, jambs and push bars seen in the Pankow photos.
+  // Pankow cafeteria views 1 and 6 show fixed sidelights beside the pair.
+  const { reveal, half, top, head, leaf, bar } = marketDoor
+  const face = marketDoor.originZ - marketDoor.z
+  const inner = 5.14,
+    glassWall = marketDoor.originZ - marketDoor.wall
+  const jamb = (half + reveal) * 0.5
+  doorFrame(
+    (x, y, w, h) => box(x, y, face - 0.031, w, h, 0.062, '#393638'),
+    (x, y, w, h) => box(x, y, face - 0.04, w, h, 0.023, '#b1cfde', 'glass'),
+  )
+  box(0, (top + head) / 2, (inner + glassWall) / 2, 2 * reveal, top - head, glassWall - inner, red)
   for (const s of [-1, 1]) {
-    box(1.327 * s, 1.56, 5.46, 0.445, 3.12, 0.6, red)
-    solid(1.327 * s, 5.46, 0.445, 0.6)
-    // The inside face abuts the outer stile at campus z = 25.21. Leave
-    // clearance for the push bar, closer and hinge pins on this side.
-    for (const x of [0.035, 1.045]) box(x * s, 1.36, 5.67, 0.072, 2.79, 0.083, frame)
-    box(0.54 * s, 1.38, 5.68, 0.984, 2.57, 0.025, '#98c4cc', 'glass')
-    box(0.54 * s, 0.104, 5.67, 1.08, 0.245, 0.082, frame)
-    box(0.54 * s, 1.023, 5.655, 1.06, 0.068, 0.087, frame)
-    box(0.54 * s, 1.023, 5.578, 1, 0.069, 0.083, '#4d4949', 'metal')
-    box(0.62 * s, 2.65, 5.595, 0.33, 0.099, 0.087, metal, 'metal')
-    box(1.324 * s, 1.02, 5.139, 0.061, 0.11, 0.039, metal, 'metal')
-    for (const y of [0.34, 1.36, 2.38]) box(1.096 * s, y, 5.624, 0.037, 0.106, 0.059, metal, 'metal')
+    box(jamb * s, top / 2, (inner + glassWall) / 2, half - reveal, top, glassWall - inner, red)
+    solid(jamb * s, (inner + glassWall) / 2, half - reveal, glassWall - inner)
+    box(jamb * s, 1.579, inner - 0.004, half - reveal, 0.012, 0.008, '#921725')
+    box(s * leaf, (top + 3.19) / 2, 5.38, 0.052, 3.19 - top, 0.123, frame)
+    // Push bars, latch housings and overhead closers.
+    box(0.47 * s, bar, face - 0.137, 0.857, 0.039, 0.044, '#a3a09c', 'metal')
+    for (const x of [0.077, 0.897])
+      box(x * s, bar, face - 0.091, 0.056, 0.065, 0.092, '#555256', 'metal')
+    box(s * 0.066, bar - 0.036, face - 0.093, 0.049, 0.192, 0.055, '#777778', 'metal')
+    box(s * 0.54, 2.439, face - 0.116, 0.308, 0.091, 0.112, '#aaa9a4', 'metal')
+    box(s * 0.55, 2.508, face - 0.178, 0.346, 0.018, 0.045, '#68676b', 'metal')
+    for (const y of [0.28, 1.26, 2.28])
+      box(leaf * s, y, face - 0.07, 0.023, 0.086, 0.041, metal, 'metal')
   }
-  box(0, 2.97, 5.45, 3.1, 0.342, 0.6, red)
-  box(0, 2.75, 5.67, 2.23, 0.108, 0.081, frame)
-  box(0, 0.004, 5.44, 2.16, 0.02, 0.57, '#706c64')
+  box(-jamb, 1.086, inner - 0.02, 0.1, 0.144, 0.041, '#ac1421')
+  box(-jamb, 1.097, inner - 0.051, 0.062, 0.023, 0.044, '#fff8ee', 'light')
+  box(0, 0.003, 5.3, 2 * reveal, 0.012, 0.16, '#85817c')
+  box(0, 3.146, inner, 0.41, 0.03, 0.107, frame)
   panel(
     0,
-    3.34,
-    5.17,
-    0.44,
-    0.158,
-    painted(384, 136, (c, w, h) => {
-      c.fillStyle = '#102219'
+    3.061,
+    inner,
+    0.298,
+    0.157,
+    painted(288, 152, (c, w, h) => {
+      c.fillStyle = '#15231d'
       c.fillRect(0, 0, w, h)
-      c.fillStyle = '#7dfa88'
-      c.font = 'bold 110px sans-serif'
-      c.fillText('EXIT', 68, 109)
+      c.fillStyle = '#60e75b'
+      c.font = 'bold 139px sans-serif'
+      c.fillText('EXIT', 14, 126, w - 26)
     }),
     pi,
   )
-  box(-0.04, 0.009, 4.37, 2.04, 0.018, 1.53, '#aa1124')
-  box(1.04, 0.009, 1.63, 0.949, 0.018, 3.52, '#1e2228')
-  panel(
-    1.05,
-    0.019,
-    2.6,
-    1.3,
-    0.317,
-    painted(614, 145, (c, w, h) => {
-      c.fillStyle = '#1e2228'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#f18529'
-      c.font = 'bold 124px sans-serif'
-      c.fillText('Caltech', 77, 118)
-    }),
-    pi / 2,
-    -pi / 2,
-  )
+  // Both entrance and collection mats carry the same orange lettering.
+  const logo = painted(616, 152, (c, w, h) => {
+    c.fillStyle = '#191c23'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#ef9229'
+    c.font = 'bold 142px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('Caltech', w / 2, 127)
+  })
+  box(0, 0.007, 4.865, 1.856, 0.014, 0.709, '#15181e')
+  panel(0, 0.015, 4.865, 1.764, 0.459, logo, pi, -pi / 2)
+  box(1.04, 0.009, 1.63, 0.949, 0.018, 3.52, '#191c23')
+  panel(1.05, 0.019, 2.6, 1.3, 0.317, logo, pi / 2, -pi / 2)
   // Exposed ducts with collars, drops, diffuser rings and suspended strips.
   for (const x of [-2.15, 0.91, 3.29]) {
     drum(x, 3.836, -8.18, 0.453, 27.24, 0.453, '#48474b', 'matte', 0, pi / 2)
@@ -472,7 +484,8 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
       return this.cafe
     },
     start: 4.48,
-    exit: 4.91,
+    exit: marketDoor.threshold,
+    exitTo: marketExit,
     blocked: (x, z) =>
       x < -2.99 ||
       x > 11.37 ||

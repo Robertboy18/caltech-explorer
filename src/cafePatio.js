@@ -1,3 +1,4 @@
+import { redSurround } from './marketDoor'
 import * as T from 'three'
 import { painted } from './roomKit'
 import { cafeOrigin } from './cafeView'
@@ -81,9 +82,7 @@ function backdrop(b) {
   for (let j = 0; j < 6; j++)
     for (const h of [1.94, 5.19]) b.box(181.77, h, 21.61 + j * 3.2, 0.17, 1.63, 1.32, '#435457')
   for (let j = 0; j < 11; j++) b.box(112.6 + j * 2.85, 4.71, -31.54, 1.86, 3.42, 0.31, '#435557')
-  b.box(130.2, 3.09, 24.61, 3.1, 0.31, 1.88, '#ef1823')
-  for (const x of [128.88, 131.52]) b.box(x, 1.41, 24.61, 0.46, 3.07, 1.88, '#ef1823')
-  b.box(130.2, 0.01, 24.42, 2.16, 0.06, 1.46, '#706c64')
+  redSurround(b.box)
   b.box(168.12, 3.73, 48.8, 20.45, 7.82, 20.22, '#c59972')
   b.box(168, 7.77, 48.8, 21.41, 0.27, 21.18, '#884f39')
   for (let j = 0; j < 6; j++) {

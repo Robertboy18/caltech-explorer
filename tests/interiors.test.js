@@ -13,6 +13,8 @@ import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
 import { directory } from '../src/directory'
 import { grid } from './terrainFixture'
+import { northExit, patioExit } from '../src/cafe'
+import { acrossRoom } from '../src/wayfinding/indoors'
 const data = structuredClone(raw)
 broadSite(data)
 for (const b of data.buildings) placeBuilding(b, grid.elevation)
@@ -317,6 +319,28 @@ test('cancelling a partly furnished market frees its unpublished meshes', () => 
     expect(draft.next().done).toBe(true)
   } finally {
     close.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('only the Red Door leaves lead outdoors, including when checking a route', () => {
+  const room = redDoorRoom()
+  try {
+    for (const s of [-1, 1]) {
+      const fixed = { x: s * 1.01, z: 5 }
+      expect(room.blocked(fixed.x, fixed.z)).toBe(false)
+      expect(room.exitTo(fixed)).toBeUndefined()
+      expect(acrossRoom(room, [fixed.x, 4.61], [fixed.x, 5])).toBe(true)
+      expect(room.blocked(fixed.x, 5.2)).toBe(true)
+      const x = s * 0.68
+      expect(room.exitTo({ x, z: room.start })).toBeUndefined()
+      expect(room.exitTo({ x, z: 5 })).toEqual(northExit)
+      expect(acrossRoom(room, [x, 4.6], [x, 5])).toBe(false)
+    }
+    expect(room.exitTo({ x: -2.85, z: -20.406 })).toEqual(patioExit)
+    expect(acrossRoom(room, [-2.23, -20.406], [-2.85, -20.406])).toBe(false)
+  } finally {
+    room.dispose()
     vi.unstubAllGlobals()
   }
 })

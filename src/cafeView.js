@@ -1,9 +1,10 @@
 import { windowClip } from './windowClip'
+import { marketDoor } from './marketDoor'
 import { cullCourtyard } from './distance'
 import { deferredRoom } from './roomCache'
 import { Box3, Group, PerspectiveCamera, Vector3 } from 'three'
 
-export const cafeOrigin = (base) => [130.2, base + 0.031, 30.93]
+export const cafeOrigin = (base) => [marketDoor.x, base + marketDoor.rise, marketDoor.originZ]
 
 // A timing change is not a camera change. In particular, a slow frame
 // should delay the next rain pass without invalidating an otherwise idle view.
