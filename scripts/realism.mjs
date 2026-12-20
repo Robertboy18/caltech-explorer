@@ -1,7 +1,7 @@
 // Run from the checkout with Node 24. Hooks live only in this temporary Vite
 // build. ROOT can be an archived revision with the same module boundaries.
 import { build, preview } from 'vite'
-import { chromium } from 'playwright'
+import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
@@ -16,6 +16,39 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (file.endsWith('/src/heights.js')) {
+      return code
+        .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
+        .replace('return unpackHeights(new Uint8Array(buf))',
+          "{ const relief = unpackHeights(new Uint8Array(buf)); performance.mark('height-decoded'); return relief }")
+    }
+    if (file.endsWith('/src/surfaceBake.js')) {
+      return code.replace('pending.get(data.kind)', `
+        for (const [event, time] of Object.entries(data.timing ?? {}))
+          performance.mark(data.kind + '-raster-' + event, {startTime: time - performance.timeOrigin})
+        pending.get(data.kind)`).replace('map.image.data = pixels ?? fallback()',
+        "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
+    }
+    if (file.endsWith('/src/build.js')) {
+      // Keep profiling marks out of the shipped renderer. Alternate source
+      // revisions can omit a phase, so compare only like-for-like markers.
+      for (const [mark, needle] of [
+        ['terrain-built', 'const contacts = createContacts()'],
+        ['buildings-built', 'data.visits = directory('],
+        ['landscape-start', (code.includes('await landscape(') ? '  await ' : '  ') +
+          'landscape(scene, data, ground, g, grid, steps, poolsMap, compact'],
+        ['planting-start', 'const planting = '],
+        ['planting-end', 'ctx.putImageData(boundary,'],
+        ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
+        ['cars-start', 'parkCars(scene, Batch, grid)'],
+        ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
+        ['ground-tiles', 'tileMesh(scene, m, 225)'],
+        ['groves-start', 'const trunk = mat.clone()'],
+        ['landscape-end', 'streetGardens(decor,ground)'],
+        ['fixtures-start', 'poolsMap.value = lightMap('],
+        ['tiles-start', 'tileMesh(scene, decor.mesh('],
+      ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
+    }
     if (process.env.CAT_TREES && file.endsWith('/src/build.js')) {
       return code.replace("const trunk = mat.clone()","window.treeLog=[]; const trunk = mat.clone()")
         .replace("inst.setMatrixAt(i, obj.matrix)", "window.treeLog.push([x,z,h,k,spread,forked,seed]);inst.setMatrixAt(i, obj.matrix)")
@@ -67,10 +100,12 @@ const hooks = {
         '    browse,',
         '    get point(){return here}, get current(){return room || court}, browse,',
       ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
+    if (file.endsWith('/src/build.js')) return code
     if (file.endsWith('/src/main.js')) {
       return code
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
+        .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
         .replace(
           'mountains(scene, terrain)',
           "performance.mark('routes-built'); mountains(scene, terrain)",
@@ -136,7 +171,17 @@ const hooks = {
     }
   },
 }
-await build({ root, plugins: [hooks], logLevel: 'error', build: { outDir, emptyOutDir: true } })
+const rasterTiming = {
+  name: 'surface-worker-timing',
+  enforce: 'pre',
+  transform(code,file) {
+    if (file.endsWith('/src/surfaceWorker.js')) return code
+      .replace('const pixels =', 'const begin = performance.timeOrigin + performance.now(); const pixels =')
+      .replace('kind: data.kind, pixels', 'kind: data.kind, pixels, timing:{begin, end: performance.timeOrigin + performance.now()}')
+  },
+}
+await build({ root, plugins: [hooks], worker: {plugins: () => [rasterTiming]},
+  logLevel: 'error', build: { outDir, emptyOutDir: true } })
 const server = await preview({
   root,
   build: { outDir },
@@ -147,10 +192,11 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
   args: ['--enable-unsafe-swiftshader', '--enable-precise-memory-info'],
 })
-const viewport = { width: 1200, height: 740 }
+const mobile = process.env.MOBILE === '1'
+const viewport = mobile ? devices['Pixel 7'].viewport : { width: 1200, height: 740 }
 const day = '2026-12-18T13:30:00-08:00',
   night = '2026-12-18T21:30:00-08:00'
-const page = await browser.newPage({ viewport })
+const page = await browser.newPage(mobile ? devices['Pixel 7'] : { viewport })
 const errors = []
 page.on('pageerror', (e) => {
   errors.push(e.message)
@@ -161,6 +207,12 @@ page.on('console', (m) => {
 })
 await page.addInitScript(
   ({ quality, day }) => {
+    window.startupTasks = []
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+      new PerformanceObserver(list => {
+        for (const task of list.getEntries()) window.startupTasks.push(Math.round(task.duration))
+      }).observe({ type: 'longtask', buffered: true })
+    }
     let seed = 131
     Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     Date.now = () => Date.parse(day)
@@ -3061,13 +3113,13 @@ async function start(reload = false) {
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
     timeout: 90000,
   })
-  const lightweight = quality === 'low' || quality === 'performance'
+  const lightweight = quality === 'low' || quality === 'performance' || (mobile && quality === 'auto')
   if (lightweight && !(await page.evaluate(() => qa.low))) {
     await page.click('#settings')
     await page.click('#quality')
     await page.keyboard.press('Escape')
   }
-  if ((await page.evaluate(() => qa.low)) !== lightweight)
+  if (quality !== 'auto' && (await page.evaluate(() => qa.low)) !== lightweight)
     throw Error('Wrong graphics setting')
   const selected = await page.locator('#world').getAttribute('data-quality')
   if (selected && quality !== 'auto' && selected !== quality)
@@ -3080,6 +3132,10 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
+      effectiveQuality: document.getElementById('world').dataset.quality,
+      longTasks: window.startupTasks,
+      survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
+        .map(r => ({ url: new URL(r.name).pathname, responseEnd: Math.round(r.responseEnd), bytes:r.transferSize })),
       lastResponse: Math.round(Math.max(...resources.map((r) => r.responseEnd))),
       bytes: resources.reduce((s, r) => s + r.transferSize, 0),
       body: resources.reduce((s, r) => s + r.decodedBodySize, 0),
@@ -3133,11 +3189,21 @@ async function bench(report) {
   report.before = await memory()
   report.heapBefore = await retained()
   report.transitions = []
+  report.entryMs = []
+  report.exitMs = []
+  const timeKey = async (key, indoor) => {
+    await page.evaluate(indoor => {
+      qa.transition = qa.arrival = { indoor, start: performance.now() }
+    }, indoor)
+    await page.keyboard.press(key)
+    await page.waitForFunction(() => qa.transition.after !== undefined)
+    return page.evaluate(() => Math.round(qa.transition.after))
+  }
   for (let i = 0; i < 10; i++) {
-    await page.keyboard.press('e')
+    report.entryMs.push(await timeKey('e', true))
     await page.waitForSelector('body.room-view')
     await settle(2)
-    await page.keyboard.press('Escape')
+    report.exitMs.push(await timeKey('Escape', false))
     await settle(3)
     report.transitions.push(await memory())
   }
@@ -3513,6 +3579,7 @@ async function profile(bike = true) {
 try {
   const report = {
     viewport,
+    device: mobile ? 'Pixel 7 emulation' : 'desktop',
     quality,
     day,
     nightTime: night,
