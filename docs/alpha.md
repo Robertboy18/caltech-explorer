@@ -180,6 +180,30 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
+#### The café tables and winter window light
+
+In [Pankow’s second, third and fifth cafeteria photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), the communal slab has an uneven edge. Bent plywood chairs face it and the round white tables. View 6 shows high seats with handholds and metal runners. The model uses estimated seat heights of 46 and 76 cm. Collision follows the turned chairs. The seated figures reach their table edges and rest their feet on the floor or rail. Individual grain, numbers, people and exact positions are illustrative. The register and pastry case follow the more recent on-site description even where older photos show other equipment.
+
+The shadows on the floor in view 1 give a median slope of about 0.83 in room coordinates across six segments, using the fitted camera. The simulated sun at 09:02 PST on February 10, 2026 has an azimuth of 129.6° and altitude of 24.7°. This fits the light direction. The photograph’s date is unknown. The browser projects shadows from the posts and furniture. Weather softens them. A single texture carries the floor joints and contact shadows. Only the fine stone grain repeats.
+
+For a second lighting comparison, export a daylight view and render it in a separate Blender 4.5 process. These commands use the same camera, sun direction and generated furniture. The browser image, scene description and offline render stay in the local run directory.
+
+```sh
+VISUAL_ONLY=1 SCENES=market EXPORT_SCENE=winter node scripts/realism.mjs market-feb
+blender --background --factory-startup -t 6 --python-exit-code 1 -P scripts/market_cycles.py -- .cache/realism/market-feb
+```
+
+Compare `winter.jpg` with `cycles.png`. For the table detail use `EXPORT_SCENE=number` and a fresh run name. The private comparison used 48 samples at 1200 × 800. Cycles uses approximate area lights, glass opacity and a local courtyard. Its store and ceiling are brighter and the shadows softer. The original photo shows fewer foreground chairs, a clearer aisle and different stock behind the register. Use the regular eye-height and phone views to check movement.
+
+| Chrome 159 on M3 Max, first entry from Hall | At `f2facb4`, ms | With revised seating, text and grain, ms | Daytime triangles before | After |
+|---|---:|---:|---:|---:|
+| High | 165 | 148 | 1,361,371 | 1,340,579 |
+| Maximum | 167 | 148 | 2,045,630 | 2,024,838 |
+| Pixel 7 emulation, Low | 140 | 132 | 229,914 | 224,130 |
+| Pixel 7 emulation, Auto | 129 | 115 | 229,914 | 224,130 |
+
+Each row is one matched `ROOM_TRIALS=cafe` pair. Day and night turns stayed within 16.7–16.8 ms at the 95th percentile. The revised room released 63 of 63 tracked resources when evicted. The slowest repeated entry in these four runs took 23 ms. These figures describe this Mac and browser.
+
 ### Beckman Auditorium · #inside-091
 
 The [stage section](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) gives a 16-inch rise, 43 × 17 ft opening, 24 ft center depth and 8 ft side depth. The [projection specifications](https://auditoriums.caltech.edu/beckman-auditorium/beckman-projection-rigging) give a 30 × 15 ft screen and 60 and 90 ft throws. The model follows the [numbered seating chart](https://auditoriums.caltech.edu/documents/30837/seating-chart-beckman-auditorium.pdf) and [house capacity](https://auditoriums.caltech.edu/beckman-auditorium). There are 836 seats on the floor and 300 above. Rows wrap around four aisles, with rear gaps and a console. The rake, pitch, arc radii and fabric colors are estimates. The balcony is visible only until its approach can be verified. The folded canopy uses 2,880 triangles in place of 10,368 overlapping triangles.
