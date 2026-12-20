@@ -29,6 +29,23 @@ export const icon = (k) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 export const $ = (q) => document.querySelector(q)
 export const dialog = $('dialog')
+// Focus before the browser inserts the first character. When a dialog is
+// replaced in place, keyboard focus can temporarily be on the document.
+window.addEventListener('keydown', event => {
+  if (!dialog.open || event.defaultPrevented || event.isComposing ||
+      event.ctrlKey || event.metaKey || event.altKey ||
+      event.key.length !== 1 || !event.key.trim()) return
+  if (event.target.isContentEditable ||
+      event.target.matches('textarea, select, input:not([type="checkbox"])')) return
+  const fields = dialog.querySelectorAll('input[type="search"], input[type="text"], input:not([type]), textarea')
+  for (const field of fields) {
+    if (!field.disabled && !field.readOnly && field.getClientRects().length) {
+      field.focus()
+      break
+    }
+  }
+})
+
 export function modal(name, html, k = 'pin') {
   if (document.pointerLockElement) document.exitPointerLock()
   dialog.innerHTML = `<header>${icon(k)}<h2>${name}</h2><button aria-label="Close" id="close">${icon('close')}</button></header>${html}`
