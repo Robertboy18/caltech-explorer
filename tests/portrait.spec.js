@@ -9,7 +9,8 @@ test('a portrait arrival keeps the door in sight and can still open the full wal
   const card = page.locator('#card article')
   await expect(card.locator('h3')).toContainText('Red Door', { timeout: 90000 })
   const details = card.getByRole('button', { name: 'Details' })
-  const enter = card.locator('.enterRoom')
+  const enter = card.getByRole('button', { name: 'Enter building', exact: true })
+  await expect(enter.locator('svg')).toBeVisible()
   for (const [width, height] of [
     [393, 659],
     [320, 568],
@@ -43,6 +44,14 @@ test('a portrait arrival keeps the door in sight and can still open the full wal
   await enter.tap()
   await expect(page.locator('body')).toHaveClass(/room-view/)
   await expect(page.locator('#roomPhotos')).toBeVisible()
+  const exit = page.getByRole('button', { name: /^Exit · Red Door/ })
+  await expect(exit.locator('svg')).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 568 })
+  const bounds = await exit.boundingBox()
+  expect(bounds.x).toBeGreaterThanOrEqual(0)
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320)
+  await exit.tap()
+  await expect(enter).toBeVisible()
 })
 
 test('both visit controls fit above the walker with directions on a short screen', async ({

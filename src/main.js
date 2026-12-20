@@ -1273,8 +1273,8 @@ function frame(now) {
     !!fleet.active,
     fleet.active && p.braking,
     low,
-    innerWidth,
-    innerHeight,
+    renderWidth,
+    renderHeight,
     Math.floor(ms / 15000),
   ].join('/')
   if (

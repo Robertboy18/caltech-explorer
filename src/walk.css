@@ -14,6 +14,19 @@
 .tour-note {
   margin-block: 5px;
 }
+#card a > svg {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.28em;
+}
+#card a[target='_blank'] > svg {
+  transform: rotate(-45deg);
+}
+#card .enterRoom svg,
+#hunt-place svg:last-child {
+  width: 17px;
+  height: 17px;
+}
 .tour-note summary {
   color: #ffcc8d;
   font-weight: 700;

@@ -774,8 +774,15 @@ output {
   padding: 4px 9px;
   border-radius: 8px;
 }
+#hud #exitGym svg {
+  width: 17px;
+  height: 17px;
+  transform: rotate(180deg);
+  vertical-align: middle;
+}
 #hud #exitGym {
   display: none;
+  gap: 4px;
   bottom: auto;
   top: var(--edge);
 }
@@ -1375,7 +1382,7 @@ dialog .welcome {
   .room-view #hud #exitGym {top:76px;max-width:92vw;width:max-content}
   .indoors:not(.playing) #hud #roomInfo {top:122px;font-size:12px}
   .indoors:not(.room-view):not(.playing) #hud #roomInfo {top:128px}
-  .room-view #hud #exitGym {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .room-view #hud #exitGym span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 
 dialog .quality {
