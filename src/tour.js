@@ -81,6 +81,7 @@ export function tour(
     if (i === 34) p.pitch = -0.102
     if (i === 33 || i === 7 || i === 6) p.pitch = 0.21
     if (l.code === '043') p.pitch = 0.085
+    if (l.code === '093') p.pitch = 0.09
     if (l.code === '038') p.pitch = 0.093
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
@@ -324,7 +325,7 @@ export function tour(
         const refs = document.createElement('button')
         refs.className = 'placePhotos'
         refs.innerHTML = icon('camera') + (photoCount(current) ? 'Photos & map views' : 'Earth & Street View')
-        refs.onclick = () => compare(current, current)
+        refs.onclick = () => compare(current, current, true)
         card.querySelector('article').append(refs)
       }
       const enter=current&&roomFor?.(current)
@@ -346,5 +347,5 @@ export function tour(
       if (current) card.querySelector('button').onclick = () => (card.innerHTML = '')
     }
   }
-  return { go, tick, openMap, lookup }
+  return { go, tick, openMap, lookup, get arrival() { return arrival } }
 }

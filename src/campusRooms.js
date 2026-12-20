@@ -1,4 +1,5 @@
 import { einstein, feynman } from './historyRooms'
+import { mooreLab } from './mooreLab'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { seating } from './seating'
@@ -15,7 +16,8 @@ import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
 // never survey dimensions. Keep the entrance at +z and the center aisle open.
 const plans = {
   '047': ['Feynman’s office · Historical reconstruction', 2.83, 2.97, 3.058, feynman, '#9d896e'],
-  einstein: ['Einstein Suite · Restored parlor study', 3.74, 4.92, 3.52, einstein, '#a5643b'],
+  einstein: ['Einstein Suite · Restored parlor', 2.63, 3.65, 3.12, einstein, '#c8b8a1'],
+  '093': ['Moore · Marandi optics lab', 4.27, 4.88, 3.05, mooreLab, '#d7d6ce'],
   '001': ['Brown Gym court', 11.6, 15, 9.5, brown, '#c18c50'],
   '009': ['Academic Media control room', 4.6, 5.1, 3.1, studio, '#333845'],
   '014': ['Bechtel dining pavilion', 7.4, 10, 4.7, bechtel, '#a89e91'],
@@ -88,7 +90,7 @@ export function campusRoom(code) {
   const open = code === '016' || code === '019'
   const dayPanes = []
   const props = { ...kit, code, w, d, h, dayPanes }
-  const wall = code === '074' ? '#99979a' : '#e3dbce'
+  const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
@@ -99,9 +101,10 @@ export function campusRoom(code) {
   }
   box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
   const features = build(props) ?? {}
-  threshold(props, features.rise?.(d) ?? 0)
+  if (!features.customDoor) threshold(props, features.rise?.(d) ?? 0)
   kit.finish()
   const carpet = [
+    'einstein',
     '009',
     '016',
     '021',
@@ -148,6 +151,7 @@ export function campusRoom(code) {
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '043', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
+  if (code === '093') sky.groundColor.set('#fbf8f1')
   const sun = new T.DirectionalLight(open ? 0xfff5e0 : 0xffebd0)
   sun.position.set(-6, 6, -4)
   scene.add(sky, sun)
@@ -166,7 +170,7 @@ export function campusRoom(code) {
     eyeHeight: features.rise && ((x, z) => features.rise(z) + 1.66),
     blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 || blocked(x, z),
     light(day, low, dir = [0, 1, 0]) {
-      sky.intensity = 1.14 + day * (open ? 0.83 : 0.52)
+      sky.intensity = code === '093' ? 2.08 : 1.14 + day * (open ? 0.83 : 0.52)
       sun.intensity = 0.64 + day * (open ? 1.56 : 0.91)
       floor.update(day, low || carpet, dir)
       for (const pane of dayPanes) pane.material.color.setScalar(0.095 + 0.905 * day)

@@ -1,18 +1,31 @@
-import { bench, table, chair, chandelier } from './roomFurniture'
+import { table, chair, chandelier } from './roomFurniture'
 import { painted } from './roomKit'
-import { gardenWindow, lamp, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
+import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
 const pi = Math.PI
 
 export function lloyd(k) {
-  const { box, w, d, h } = k
-  gardenWindow(k, 0, -d + 0.073, 0, 5.13, 0.08, 2.87, 4, steel, 1)
+  const { box, d, h } = k
+  gardenWindow(k, 0, -d + 0.073, 0, 3.25, 0.08, 2.87, 3, steel, 1)
   for (const s of sides) {
-    for (let j = 0; j < 15; j++)
-      k.drum(s * (2.42 + 0.15 * j), 1.54, -d + 0.24, 0.21, 3.08, 0.24, j % 2 ? '#5b4c43' : '#796957')
+    for (let j = 0; j < 22; j++)
+      k.drum(s * (1.63 + 0.147 * j), h / 2, -d + 0.24, 0.21, h, 0.24, j % 2 ? '#47433f' : '#665f59')
     box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
-    bench(k, s * 4.18, 0.41, 3.36, (-s * pi) / 2, '#926346', 3)
   }
-  // Stained-glass billiard light, baize, rail diamonds and a racked set.
+  // The Lloyd lamp photo shows a honey-colored piano beside the drapes.
+  const piano = k.fixture(-3.01, -4.11, 0.45)
+  piano.solid(0, 0, 1.58, 1.84)
+  piano.rounded(0, 0.851, 0, 1.58, 0.23, 1.74, '#ad6529', 'wood')
+  piano.drum(0.312, 0.844, -0.624, 0.94, 0.22, 0.92, '#ae682b', 'wood')
+  piano.box(0, 0.754, 0.91, 1.366, 0.065, 0.254, cream)
+  piano.box(0, 1.061, 0.559, 0.68, 0.352, 0.032, '#8b481f', 'wood', 0, -0.24)
+  for (let j = 0; j < 52; j++) {
+    const u = (j - 25.5) * 0.026
+    piano.box(u, 0.788, 0.91, 0.002, 0.006, 0.254, steel)
+    if (![1, 4].includes(j % 7)) piano.box(u, 0.811, 0.871, 0.014, 0.036, 0.15, '#1d1916')
+  }
+  for (const u of [-0.684, 0.684]) piano.box(u, 0.364, 0.756, 0.083, 0.725, 0.084, walnut, 'wood')
+  piano.box(0.32, 0.364, -0.644, 0.09, 0.725, 0.09, walnut, 'wood')
+  // Stained-glass billiard light, baize and rail diamonds.
   const z = -2.93
   k.solid(0, z, 2.87, 1.58)
   for (const s of sides)
@@ -27,18 +40,6 @@ export function lloyd(k) {
       else box(i * 0.326, 0.912, z + s * 0.72, 0.036, 0.009, 0.036, cream, 'matte', pi / 4)
     }
   }
-  for (let i = 0; i < 5; i++)
-    for (let j = 0; j <= i; j++)
-      k.oval(
-        0.42 + 0.059 * i,
-        0.882,
-        z + (j - i / 2) * 0.067,
-        0.066,
-        0.066,
-        0.066,
-        ['#a92224', '#f9b53b', '#204694', '#221b18'][j % 4],
-      )
-  k.oval(-0.58, 0.882, z, 0.067, 0.067, 0.067, cream)
   box(0, 2.37, -2.72, 2.32, 0.51, 0.589, '#31271e')
   box(0, 2.096, -2.72, 2.23, 0.05, 0.55, '#fff2b9', 'light')
   k.panel(
@@ -62,16 +63,35 @@ export function lloyd(k) {
         c.fillText('Lloyd House', 389 - j * 4, 69 - j * 4)
         c.fillText('Billiards', 389 - j * 4, 142 - j * 4)
       }
-      for (const x of [61, 707]) {
-        circle(c, x, 78, 46, '#36281b')
-        circle(c, x, 78, 25, cream)
-        c.fillStyle = '#322a24'
-        c.font = 'bold 34px Georgia'
-        c.fillText('8', x, 89)
+      for (const [x, y, n] of [
+        [75, 52, 4],
+        [41, 106, 8],
+        [98, 109, 9],
+      ]) {
+        circle(c, x, y, 29, n === 4 ? '#9f4131' : '#f69a38')
+        circle(c, x, y, 17, '#eed29b')
+        c.fillStyle = '#613c2b'
+        c.font = 'bold 24px Georgia'
+        c.fillText(String(n), x, y + 8)
+      }
+      for (const [x, y] of [
+        [681, 46],
+        [649, 102],
+        [716, 108],
+      ]) {
+        c.save()
+        c.translate(x, y)
+        c.rotate(0.36)
+        c.fillStyle = '#b52721'
+        c.fillRect(-27, -18, 54, 47)
+        c.fillStyle = '#f4dac7'
+        c.fillRect(-27, -26, 54, 38)
+        circle(c, 0, -7, 9, '#af8389')
+        c.restore()
       }
     }),
   )
-  return { spawn: { x: 0.184, z: 1.38, yaw: -0.073, pitch: -0.039 } }
+  return { spawn: { x: -0.89, z: -0.3, yaw: 0.235, pitch: 0.065 } }
 }
 
 function hallway(k, dark) {

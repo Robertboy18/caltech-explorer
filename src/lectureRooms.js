@@ -10,7 +10,8 @@ const fabrics = {
   '072': '#37383a',
   '074': '#21709a',
   '076': '#bbb9b3',
-  '077': '#b57b45',
+  '077': '#654534',
+  '096': '#803549',
 }
 
 // The aisles use the same grade as the rows. A row is split at the
@@ -29,11 +30,12 @@ function rake(k, first, count, pitch, step, columns, color) {
       for (let j = 0; j < n; j++) {
         const x = s * (1.03 + j * 0.608)
         // BBB has long writing surfaces that wrap toward the lecturer.
-        const arc = k.code === '076' ? x * x * 0.008 : 0
+        const arc = k.code === '076' ? x * x * 0.014 : 0
         if (k.code === '076') {
-          const tilt = x * 0.016
-          box(x, y + 0.397, z - arc - 0.369, 0.63, 0.734, 0.092, '#613c2d', 'wood', tilt)
-          box(x, y + 0.772, z - arc - 0.36, 0.628, 0.052, 0.382, cream, 'matte', tilt)
+          const tilt = x * 0.028
+          box(x, y + 0.501, z - arc - 0.369, 0.63, 0.517, 0.092, '#53291c', 'wood', tilt)
+          box(x, y + 0.772, z - arc - 0.36, 0.628, 0.076, 0.424, cream, 'matte', tilt)
+          if (j % 3 === 0) box(x, y + 0.153, z - arc - 0.36, 0.047, 0.3, 0.046, steel)
         }
         box(x, y + 0.258, z - arc, 0.107, 0.506, 0.28, black)
         box(x, y + 0.45, z - arc, 0.55, 0.134, 0.46, upholstery)
@@ -238,41 +240,83 @@ export function auditorium(k) {
       box(s * (w - 0.047), h / 2, z, 0.089, h, d / 3 - 0.021, wall)
       box(s * w * 0.41, h - 0.13, z, w * 0.57, 0.078, 0.264, cream, 'light')
     }
-    for (let j = 0; j < 2; j++) blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * 0.647, 1.129)
+    if (baxter || code === '046')
+      for (let j = 0; j < 2; j++)
+        blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * 0.647, 1.129)
   }
-  if (baxter || broad || bbb) {
-    const y = broad ? 2.28 : 3.16,
-      height = broad ? 2.1 : 3.31
-    box(0, y, -d + 0.32, w * 0.85, height, 0.096, '#f0f1eb', 'light')
-    for (const s of sides) box(0, y + (s * height) / 2, -d + 0.32, w * 0.865, 0.062, 0.117, black)
-    if (baxter) box(-5.17, 3.6, -d + 0.51, 2.41, 1.71, 0.09, cream, 'light', 0.26)
+  if (baxter) {
+    // The second screen is on the right when looking down the rake.
+    for (const [x, y, width, height] of [
+      [-0.81, 3.13, 5.25, 3.46],
+      [4.04, 3.33, 2.41, 1.71],
+    ]) {
+      box(x, y, -d + 0.39, width + 0.117, height + 0.116, 0.105, black)
+      box(x, y, -d + 0.452, width, height, 0.028, '#c4c4c2')
+    }
+    box(5.925, 1.137, -d + 0.24, 1.079, 2.274, 0.085, '#938975')
+    box(5.925, 2.426, -d + 0.249, 0.437, 0.177, 0.096, '#edf8d7', 'light')
+    gardenWindow(k, w - 0.124, -4.21, -pi / 2, 2.27, 1.264, 4.87, 1, cream, 1)
+  } else if (code === '046') {
+    // Von Kármán has a suspended projector and paired doors left of the boards.
+    for (const s of sides) {
+      box(-4.53 + s * 0.429, 1.086, -d + 0.111, 0.833, 2.172, 0.08, '#7d463b', 'wood')
+      box(-4.53 + s * 0.094, 1.046, -d + 0.191, 0.038, 0.331, 0.095, steel, 'metal')
+    }
+    box(0, h - 0.218, -1.78, 0.047, 0.419, 0.047, steel)
+    box(0, h - 0.523, -1.78, 0.568, 0.209, 0.447, cream)
+    k.drum(0.152, h - 0.525, -2.004, 0.131, 0.074, 0.131, black, 'matte', 0, pi / 2)
+    gardenWindow(k, w - 0.124, -1.27, -pi / 2, 6.924, 0.514, h - 0.35, 4, cream)
   }
   if (bbb) {
-    box(0, base + 2.98, d - 0.125, 6.57, 1.24, 0.12, black)
-    for (let j = -1; j <= 1; j++)
-      box(j * 2.15, base + 2.98, d - 0.197, 2.09, 1.11, 0.055, '#445762', 'glass')
-  } else {
-    gardenWindow(k, w - 0.124, 0, -pi / 2, d * 1.77, base + 1.14, h - 0.35, broad ? 5 : 12, cream)
-  }
-  if (broad)
-    for (let j = -2; j <= 2; j++) {
-      k.drum(j * 1.55, h - 0.24, 0, 0.284, d * 2, 0.284, '#a3a3a1', 'metal', 0, pi / 2)
-      for (let i = -2; i <= 2; i++)
-        k.drum(j * 1.55, h - 0.24, i * 2.6, 0.313, 0.05, 0.313, steel, 'metal', 0, pi / 2)
+    box(0, (base + h + 2.85) / 2, d - 0.343, 4.41, h - base - 2.85, 0.672, '#492518', 'wood')
+    box(0, base + 3.334, d - 0.697, 2.93, 0.875, 0.07, black)
+    box(0, base + 3.334, d - 0.74, 2.86, 0.816, 0.036, '#3c4344', 'metal')
+    for (const s of sides) {
+      box(s * 1.688, base + 1.425, d - 0.343, 1.034, 2.85, 0.672, '#492518', 'wood')
+      box(s * 2.073, (base + h) / 2, d - 0.748, 0.16, h - base, 0.175, '#6e3926', 'wood')
+      k.solid(s * 1.688, d - 0.343, 1.034, 0.672)
     }
-  const x = bbb || broad ? -1.58 : 2.12,
-    z = -d + 1.62
-  box(x, 0.49, z, 1.39, 0.98, 0.68, bbb || broad ? steel : oak, 'wood')
-  box(x, 1.03, z, 1.54, 0.101, 0.875, '#524134')
-  box(x + 0.18, 1.26, z, 0.546, 0.37, 0.106, black, 'matte', 0, 0.32)
-  box(x - 0.48, 1.27, z, 0.021, 0.447, 0.021, black, 'metal', 0, -0.4)
-  k.oval(x - 0.48, 1.48, z - 0.083, 0.064, 0.074, 0.104, black)
-  k.solid(x, z, 1.54, 0.875)
+  }
+  if (broad) {
+    // Looking out from the demonstration counter, the blue door and two
+    // narrow window banks are on the right (local negative X).
+    for (const s of sides) {
+      gardenWindow(k, -w + 0.13, 1.247 + s * 1.063, pi / 2, 0.987, 1.067, 3.183, 3, steel, 4)
+      box(s * 3.74, base + 1.062, d - 0.115, 1.73, 2.124, 0.127, '#433536', 'wood')
+      box(s * 3.74, base + 2.273, d - 0.15, 0.367, 0.144, 0.138, '#7ad59a', 'light')
+      k.drum(s * (w - 0.36), h - 0.321, 0, 0.417, 2 * d, 0.417, '#d1cbc2', 'metal', 0, pi / 2)
+      for (let i = -2; i <= 2; i++)
+        k.drum(s * (w - 0.36), h - 0.321, i * 2.67, 0.427, 0.039, 0.427, '#868484', 'metal', 0, pi / 2)
+    }
+    box(-w + 0.143, 1.708, 1.247, 0.085, 2.97, 1.121, '#223347')
+    box(-w + 0.201, 1.39, 1.247, 0.06, 0.062, 0.912, steel, 'metal')
+    box(-1.9, 0.471, -d + 2.029, 2.464, 0.942, 0.84, '#4d4b47')
+    box(-1.9, 0.968, -d + 2.029, 2.493, 0.064, 0.922, cream)
+    box(-1.51, 1.12, -d + 2.029, 0.68, 0.229, 0.43, steel, 'matte', 0, -0.196)
+    for (let j = -3; j <= 3; j++)
+      k.drum(-1.51 + j * 0.078, 1.251, -d + 2.041, 0.041, 0.046, 0.041, black)
+    k.solid(-1.9, -d + 2.029, 2.493, 0.922)
+  }
+  if (baxter || code === '046') {
+    const x = baxter ? -4.83 : 2.79,
+      z = -d + 1.62
+    box(x, 0.49, z, 1.39, 0.98, 0.68, oak, 'wood')
+    box(x, 1.03, z, 1.54, 0.101, 0.875, '#524134')
+    box(x + 0.18, 1.26, z, 0.546, 0.37, 0.106, black, 'matte', 0, 0.32)
+    box(x - 0.48, 1.27, z, 0.021, 0.447, 0.021, black, 'metal', 0, -0.4)
+    k.oval(x - 0.48, 1.48, z - 0.083, 0.064, 0.074, 0.104, black)
+    k.solid(x, z, 1.54, 0.875)
+  }
   return {
     rise,
     spawn:
       bbb || broad
-        ? { x: 0, z: -d + 0.86, yaw: pi, pitch: bbb ? 0.115 : 0.019 }
+        ? {
+            x: bbb ? 1.75 : 0,
+            z: -d + 0.86,
+            yaw: bbb ? pi + 0.253 : pi + 0.172,
+            pitch: bbb ? 0.115 : -0.08,
+          }
         : { x: 0.08, z: d - 0.99, pitch: baxter ? -0.202 : -0.14 },
   }
 }

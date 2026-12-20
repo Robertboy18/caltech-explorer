@@ -98,7 +98,25 @@ export function athenaeum(k) {
         f.oval(0, 3.19, 0.39, 0.21, 0.48, 0.21, '#ffe6b3', 'light')
       }
     }
-    for (const z of [-5.93, 0.08, 6]) lamp(k, 3.35 * s, z, 4.15, 1.27)
+    for (const z of [-5.93, 0.08, 6]) {
+      const x = 3.35 * s
+      lamp(k, x, z, 4.15, 1.27)
+      for (let j = 0; j < 3; j++) {
+        const a = (j * 2 * pi) / 3
+        k.drum(
+          x + 0.24 * Math.sin(a),
+          5.29,
+          z + 0.24 * Math.cos(a),
+          0.022,
+          2.21,
+          0.022,
+          bronze,
+          'metal',
+          a,
+          -0.21,
+        )
+      }
+    }
     for (let j = 0; j < 4; j++)
       for (const x of [2.04, 5.6]) {
         const z = -6.56 + 4.28 * j
@@ -121,19 +139,17 @@ export function athenaeum(k) {
           )
       }
   }
-  for (let i = -1; i <= 1; i++) {
-    gardenWindow(k, i * 4.57, -d + 0.086, 0, 3.14, 0.23, 4.48, 4, walnut, 5)
-    for (const s of sides)
-      for (let j = 0; j < 5; j++)
-        k.drum(
-          i * 4.57 + s * (1.47 + j * 0.1),
-          2.365,
-          -d + 0.26,
-          0.15,
-          4.73,
-          0.21,
-          j % 2 ? '#b08762' : '#98623f',
-        )
+  // The end wall in the dining photograph has one central opening,
+  // a valance and paired uplights below the painted lunettes.
+  for (let i = -3; i <= 3; i++) k.panel(i * 2.21, h - 0.967, -d + 0.054, 2.21, 1.76, rosette)
+  box(0, h - 1.8, -d + 0.17, 2 * w, 0.19, 0.34, gold)
+  gardenWindow(k, 0, -d + 0.086, 0, 3.14, 0.23, 4.48, 4, walnut, 5)
+  box(0, 4.385, -d + 0.306, 4.17, 0.61, 0.294, '#bb935d')
+  for (const s of sides) {
+    box(3.41 * s, 2.58, -d + 0.188, 0.096, 1.02, 0.171, bronze)
+    k.oval(3.41 * s, 3.078, -d + 0.264, 0.783, 0.217, 0.447, '#fff1bd', 'light')
+    for (let j = 0; j < 5; j++)
+      k.drum(s * (1.47 + j * 0.1), 2.365, -d + 0.26, 0.15, 4.73, 0.21, j % 2 ? '#b08762' : '#98623f')
   }
   return { spawn: { x: 0, z: 8.37, pitch: 0.152 } }
 }

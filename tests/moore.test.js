@@ -11,6 +11,14 @@ test('Moore has clear longitudinal, end and courtyard crossings bounded by piers
   expect(mooreBarrier(54.1, -244.25, 0, 0.22)).toBe(true)
   const steps = stepIndex()
   mooreCourt({ box() {}, quad() {}, cyl() {}, tread: steps.add }, () => 0)
+  for (let z = -249; z < -227.97; z += 0.1) {
+    expect(mooreBarrier(55.88, z, 1.65, 0.22)).toBe(false)
+    expect(steps.height(55.88, z, 0) ?? 0).toBe(0)
+  }
+  expect(mooreBarrier(55.88, -227.9, 0, 0.22)).toBe(true)
+  expect(mooreBarrier(55.88, -209.75, 1.65, 0.22)).toBe(false)
+  expect(mooreBarrier(58, -211.4, 1.65, 0.22)).toBe(false)
+  expect(mooreBarrier(58, -209.75, 1.65, 0.22)).toBe(true)
   for (const side of [-1, 1]) {
     let h = 0
     for (let u = 2.6; u < 13.1; u += 0.1) {

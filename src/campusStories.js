@@ -7,14 +7,14 @@ const stories = [
     'Einstein Suite',
     'inside-einstein',
     'Athenaeum · 61',
-    'The restored parlor has wood paneling and a patio looking onto Olive Walk. The furniture arrangement and violin are interpretive details. The dining room is a separate stop.',
+    'The restored parlor has wood paneling and a patio looking onto Olive Walk. The model follows the Athenaeum’s photographs of the restored suite. The dining room is a separate stop.',
     'https://www.athenaeumcaltech.com/accommodations',
   ],
   [
     'Feynman’s office',
     'inside-feynman',
     'Downs–Lauritsen · 47',
-    'Stephen Wolfram remembers visiting Richard Feynman on the fourth floor of Lauritsen in 1978. The board, shelves and desk follow an archival photograph. The equations are illustrative.',
+    'Stephen Wolfram remembers visiting Richard Feynman on the fourth floor of Lauritsen in 1978. The chalkboard, paper shelves and telephone follow a 1974 office photograph.',
     'https://cerncourier.com/a/memories-from-caltech/',
   ],
   [

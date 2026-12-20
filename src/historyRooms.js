@@ -1,14 +1,13 @@
 import { painted } from './roomKit'
-import { bench, table, chair, chandelier } from './roomFurniture'
-import { stacks } from './historicRooms'
-import { gardenWindow, planks, sides, cream, bronze, walnut, steel, circle } from './roomDetails'
+import { bench, table, chair } from './roomFurniture'
+import { sides, cream, bronze, walnut, steel } from './roomDetails'
 
 const pi = Math.PI
 
 // The Alumni photograph establishes the proportions of the board, chalk
-// rail, desk and shelf line. The workings in chalk are illustrative.
+// rail, desk and shelf line. Leave the unseen side walls unadorned.
 export function feynman(k) {
-  const { w, d, h, box } = k
+  const { d, box } = k
   const chalk = painted(1536, 512, (c, W, H) => {
     c.fillStyle = '#2d3231'
     c.fillRect(0, 0, W, H)
@@ -16,53 +15,35 @@ export function feynman(k) {
       c.fillStyle = i % 2 ? '#e9efef09' : '#12141114'
       c.fillRect(k.random() * W, k.random() * H, k.random() * 123, k.random() * 12)
     }
-    const notes = [
-      [
-        'K(b,a) = ∑ φ[x(t)]',
-        'φ = A exp(i S / ℏ)',
-        'S = ∫ L (ẋ, x, t) dt',
-        '     t₁ < t < t₂',
-        'L = ½ m ẋ² − V(x)',
-        '∂S / ∂x = p',
-      ],
-      ['e⁻                       e⁻', 'p′ − p = q', '', '', 'q² = q₀² − |q|²', 'p² = m²    (c = 1)'],
-      [
-        'H ψ = iℏ ∂ψ / ∂t',
-        'U(t) = exp(−iHt / ℏ)',
-        '⟨ b | U | a ⟩',
-        '  = ∑ ⟨ b | U₂ | n ⟩',
-        '          × ⟨ n | U₁ | a ⟩',
-        'U⁺ U = 1',
-      ],
-      [
-        '∇ · E = ρ / ε₀',
-        '∇ × E = −∂B / ∂t',
-        '∇ · B = 0',
-        '∇ × B = μ₀ J +',
-        '           1/c² ∂E / ∂t',
-        'c² = 1/(μ₀ ε₀)',
-      ],
-    ]
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 6; j++) {
+    // The portrait shows sparse, partly erased groups of marks to the
+    // right of the panel joint. Do not invent legible equations.
+    for (const [x, y, n] of [
+      [440, 100, 4],
+      [595, 144, 7],
+      [577, 188, 3],
+      [562, 246, 4],
+      [684, 263, 5],
+      [768, 115, 7],
+      [776, 151, 6],
+      [773, 184, 4],
+      [749, 266, 7],
+      [739, 326, 6],
+      [729, 381, 5],
+    ]) {
+      for (let j = 0; j < n; j++) {
         c.save()
-        c.translate(38 + i * 383, 65 + j * 73 + k.random() * 14)
-        c.rotate((k.random() - 0.5) * 0.078)
-        c.font = '34px "Segoe Print", "Comic Sans MS", cursive'
-        let u = 0
-        for (const ch of notes[i][j]) {
-          c.fillStyle = k.random() > 0.5 ? '#e4e7d9cb' : '#ebeee4ed'
-          c.fillText(ch, u, 3 * k.random(), 19)
-          u += ch === ' ' ? 10 : 17
-        }
+        c.translate(x + j * 13, y + 7 * k.random())
+        c.rotate(k.random() - 0.48)
+        c.fillStyle = '#e3e5d882'
+        c.fillRect(0, 0, 2, 10 + 11 * k.random())
+        c.fillRect(-3, 3, 9, 1.5)
+        c.rotate(k.random() * 1.8)
+        c.fillRect(3, 1, 1.6, 14)
         c.restore()
       }
-    for (let i = 0; i < 180; i++) {
-      const a = i / 180
-      for (const s of sides)
-        circle(c, 566 + s * (70 + Math.abs(a - 0.5) * 112), 162 + a * 154, 1.8, '#eceddcd9')
-      circle(c, 496 + a * 140, 239 + 8 * Math.sin(a * 14 * pi), 1.9, '#f1dd98df')
     }
+    for (const y of [88, 135, 176, 215]) c.fillRect(716, y, 191, 1.2)
+    c.fillRect(716, 88, 1.4, 127)
   })
   box(0, 1.975, -d + 0.079, 5.23, 1.804, 0.13, walnut, 'wood')
   k.panel(0, 1.98, -d + 0.15, 5.12, 1.706, chalk)
@@ -89,9 +70,6 @@ export function feynman(k) {
     [1.79, 4],
   ])
     papers(x, 0.558, -d + 0.33, n)
-  stacks(k, 6)(-w + 0.252, -0.16, pi / 2, 4)
-  gardenWindow(k, w - 0.1, -0.25, -pi / 2, 3.91, 0.98, 2.68, 4, walnut)
-  for (let j = 0; j < 10; j++) box(w - 0.19, 2.7 - j * 0.053, -0.25, 0.11, 0.036, 4.04, '#d8cebf')
   function papers(x, y, z, n) {
     for (let i = 0; i < n; i++)
       box(
@@ -136,114 +114,183 @@ export function feynman(k) {
       '#201f1f',
     )
   }
-  table(k, -1.42, -0.43, 1.84, 0.978, 0.775, '#915635')
-  box(-2.032, 0.384, -0.456, 0.508, 0.77, 0.82, walnut, 'wood')
-  for (let i = 0; i < 3; i++) box(-2.032, 0.19 + 0.21 * i, -0.023, 0.158, 0.035, 0.034, bronze)
-  chair(k, -1.16, -1.37, 0.2, '#603a28')
-  for (let i = 0; i < 3; i++) papers(-2 + i * 0.49, 0.818, -0.65, 3 + 4 * i)
-  papers(-0.79, 0.818, -0.266, 4)
-  papers(-1.44, 0.818, -0.213, 2)
-  box(-1.3, 0.884, -0.191, 0.16, 0.013, 0.013, '#232323', 'matte', 0.37)
-  chair(k, 1.42, 0.87, -1.88, '#855139', true)
-  for (const x of sides) box(x, h - 0.06, 0, 0.38, 0.078, 2.21, cream, 'light')
+  table(k, 1.61, -0.43, 1.84, 0.978, 0.775, '#63432e')
+  chair(k, 1.23, -1.37, -0.14, '#795c48')
+  for (let i = 0; i < 3; i++) papers(2 - i * 0.49, 0.818, -0.65, 3 + 2 * i)
+  papers(0.94, 0.818, -0.266, 4)
+  papers(1.44, 0.818, -0.213, 2)
   return {
-    spawn: { x: 0.478, z: 1.16, yaw: -0.186, pitch: -0.08 },
+    spawn: { x: 0.064, z: 0.395, yaw: 0.075, pitch: -0.036 },
     exhibit: {
       x: 0.32,
       z: -2.56,
       radius: 1.85,
       title: 'Feynman at the blackboard',
-      text: 'The wavy line on this board represents a photon exchanged between two electrons. The diagram is an illustration. You can hear Feynman himself teach physics in Caltech’s collection of original lecture recordings.',
+      text: 'The 1974 office photograph shows the blackboard, chalk rail, piles of papers and a telephone. Listen to Feynman teach physics in Caltech’s original lecture recordings.',
       source: 'https://www.feynmanlectures.caltech.edu/recordings.html',
       action: 'Explore the lecture recordings',
     },
   }
 }
 
-// Present-day restored parlor, not a claim about the suite's 1931 contents.
+// Athenaeum parlor photograph 100004353, looking toward the bedroom.
+// Only the slice of the bedroom visible in the opening is represented.
 export function einstein(k) {
   const { box, w, d, h } = k
-  for (const s of sides) {
-    const f = k.fixture(s * (w - 0.078), 0, (-s * pi) / 2)
-    f.box(0, h / 2, 0, d * 2, h, 0.126, walnut, 'wood')
-    for (let j = -4; j <= 4; j++) {
-      const x = j * 1.094
-      for (const y of [0.57, 2.19]) {
-        const size = y < 1 ? 0.798 : 2.06
-        f.box(x, y, 0.062, 0.935, size, 0.073, '#865236', 'wood')
-        f.box(x, y, 0.093, 0.813, size - 0.129, 0.035, '#744329', 'wood')
+  const oak = '#995c34',
+    dark = '#532f21',
+    leather = '#633825'
+  function paneling(f, width, count) {
+    f.box(0, h / 2, 0, width, h, 0.085, walnut, 'wood')
+    for (let i = 0; i < count; i++) {
+      const x = ((i - (count - 1) / 2) * width) / count
+      for (const [y, size] of [
+        [0.46, 0.66],
+        [1.93, 2.04],
+      ]) {
+        f.box(x, y, 0.05, width / count - 0.06, size, 0.047, oak, 'wood')
+        f.box(x, y, 0.079, width / count - 0.126, size - 0.081, 0.031, '#88502e', 'wood')
       }
     }
-    for (const y of [0.13, 1.056, h - 0.12]) f.box(0, y, 0.122, d * 2, 0.11, 0.17, walnut, 'wood')
-    box(2.97 * s, 1.73, -d + 0.11, 1.54, 3.46, 0.23, walnut, 'wood')
+    for (const y of [0.09, 0.85, h - 0.08]) f.box(0, y, 0.1, width, 0.092, 0.085, walnut, 'wood')
   }
-  gardenWindow(k, 0, -d + 0.05, 0, 4.47, 0.08, 3.13, 8, walnut, 5)
+  for (const s of sides) paneling(k.fixture(s * (w - 0.04), 0, (-s * pi) / 2), 2 * d, 7)
+  paneling(k.fixture(0, d - 0.043, pi), 2 * w, 5)
+  paneling(k.fixture(-1.1, -d + 0.055, 0), 3.06, 3)
+  paneling(k.fixture(2.085, -d + 0.055, 0), 1.09, 1)
+  box(0.985, 2.672, -d + 0.056, 1.11, 0.9, 0.125, oak, 'wood')
+  for (const s of sides) box(0.985 + s * 0.556, 1.14, -d + 0.16, 0.115, 2.28, 0.146, walnut, 'wood')
+  box(0.985, 2.256, -d + 0.16, 1.24, 0.132, 0.146, walnut, 'wood')
+  box(0.985, 1.1, -d - 0.02, 1.18, 2.23, 0.02, dark)
+  for (let i = 0; i < 19; i++) {
+    const x = 0.49 + i * 0.055
+    k.drum(x, 1.42, -d + 0.012, 0.082, 1.31, 0.087, i % 2 ? '#703820' : '#934631')
+    box(x, 2.052, -d + 0.064, 0.055, 0.254, 0.05, '#ecdbba')
+  }
+  box(0.985, 0.365, -d + 0.066, 1.06, 0.44, 0.116, '#e3dfd8')
+  box(0.985, 0.63, -d + 0.072, 1.06, 0.151, 0.113, '#30666f')
+  box(0.985, 0.78, -d + 0.077, 1.06, 0.163, 0.105, cream)
+  for (const s of sides) k.rounded(0.985 + s * 0.241, 0.974, -d + 0.05, 0.467, 0.284, 0.107, cream)
+  // Paneled entry and the brass plaque.
+  box(0, 1.069, d - 0.183, 1.165, 2.138, 0.08, dark, 'wood')
+  for (const s of sides)
+    for (const y of [0.52, 1.578]) box(s * 0.263, y, d - 0.242, 0.469, 0.899, 0.055, walnut, 'wood')
+  k.panel(
+    0,
+    1.531,
+    d - 0.28,
+    0.436,
+    0.11,
+    painted(512, 128, (c) => {
+      c.fillStyle = '#d3a765'
+      c.fillRect(0, 0, 512, 128)
+      c.fillStyle = '#30241f'
+      c.font = 'italic 71px Georgia'
+      c.fillText('Einstein Suite', 36, 83)
+    }),
+    pi,
+  )
+  k.oval(-0.463, 1.03, d - 0.304, 0.086, 0.086, 0.106, bronze, 'metal')
+  const couch = k.fixture(-1.966, 0.031, pi / 2)
+  bench(k, -1.966, 0.031, 2.44, pi / 2, leather, 3)
+  for (let i = -8; i <= 8; i++)
+    for (let j = 0; j < 3; j++)
+      couch.oval(i * 0.12 + (j % 2) * 0.06, 0.596 + 0.108 * j, -0.197, 0.039, 0.03, 0.027, dark)
   for (const s of sides) {
-    for (let j = 0; j < 12; j++)
-      k.drum(s * (2.16 + j * 0.085), 1.59, -d + 0.323, 0.129, 3.17, 0.169, j % 2 ? '#bea173' : '#dfcda5')
-    const x = s * 2.76
-    table(k, x, -2.76, 0.796, 0.796, 0.693, walnut, true)
-    k.drum(x, 0.822, -2.76, 0.099, 0.26, 0.099, bronze, 'metal')
-    k.oval(x, 1, -2.76, 0.271, 0.35, 0.271, '#719398')
-    k.cone(x, 1.318, -2.76, 0.49, 0.383, 0.49, '#ffe3ab', 'light')
-    bench(k, s * 2.92, -0.68, 2.44, (-s * pi) / 2, '#e9d9bb', 3)
-    for (const a of sides)
-      k.rounded(
-        x,
-        0.689,
-        -0.68 + a * 0.81,
-        0.21,
-        0.465,
-        0.447,
-        a === s ? '#b37d51' : '#506763',
+    couch.drum(s * 1.124, 0.733, 0, 0.216, 0.854, 0.216, leather, 'matte', 0, pi / 2)
+    couch.rounded(s * 0.866, 0.729, -0.018, 0.414, 0.449, 0.18, '#dac69e', 'matte', 0, -0.17, -s * 0.24)
+    for (let i = -3; i <= 3; i++)
+      couch.box(
+        s * 0.866 + i * 0.049,
+        0.739 - s * i * 0.012,
+        0.073,
+        0.022,
+        0.39,
+        0.009,
+        '#323b38',
         'matte',
-        0.19,
-        0.085,
-        -s * 0.17,
+        0,
+        -0.17,
+        -s * 0.24,
       )
   }
-  table(k, -1.43, -0.75, 1.34, 1.59, 0.492, walnut)
-  // A nod to Einstein's violin playing.
-  k.rounded(-1.45, 0.565, -0.61, 0.41, 0.076, 0.984, '#412d2a')
+  // Framed artwork is kept at the scale and palette of the wall photograph.
+  couch.box(0, 1.914, -0.414, 1.257, 1.435, 0.08, bronze, 'metal')
+  couch.box(0, 1.914, -0.364, 1.145, 1.315, 0.047, dark)
+  couch.box(0, 1.914, -0.331, 1.049, 1.219, 0.031, '#555744')
   for (const s of sides)
-    k.oval(-1.45, 0.64, -0.48 + 0.13 * s, 0.238 + s * 0.025, 0.081, 0.259, '#ad562c')
-  k.box(-1.45, 0.664, -0.778, 0.055, 0.038, 0.472, '#372722')
-  for (let j = 0; j < 4; j++) box(-1.466 + j * 0.011, 0.686, -0.638, 0.003, 0.003, 0.656, cream)
-  box(-1.281, 0.62, -0.615, 0.012, 0.012, 0.76, bronze)
-  table(k, 2.96, 2.64, 0.932, 2.21, 0.797, walnut)
-  chair(k, 2.02, 2.64, pi / 2, '#81432c', true)
-  box(2.94, 0.845, 2.64, 0.36, 0.018, 0.43, cream)
-  box(2.95, 0.861, 2.711, 0.029, 0.029, 0.226, steel, 'matte', 0.37)
-  stacks(k, 6, true)(-w + 0.45, 2.52, pi / 2, 3)
-  chandelier(k, 0, 0, h, 2.69, 0.566)
+    for (const t of sides)
+      box(
+        -0.81 + s * 0.226,
+        0.225,
+        0.055 + t * 0.493,
+        0.047,
+        0.45,
+        0.047,
+        dark,
+        'wood',
+        0,
+        t * 0.115,
+        -s * 0.086,
+      )
+  k.drum(-0.81, 0.471, 0.055, 0.733, 0.064, 1.422, '#824629', 'wood')
+  k.drum(-0.81, 0.148, 0.055, 0.406, 0.049, 0.866, walnut, 'wood')
+  k.solid(-0.81, 0.055, 0.733, 1.422)
+  k.drum(-0.81, 0.586, 0.055, 0.147, 0.157, 0.147, '#646f50')
+  for (let i = 0; i < 22; i++)
+    k.oval(
+      -0.81 + 0.116 * Math.sin(i * 2.4),
+      0.696 + k.random() * 0.105,
+      0.055 + 0.11 * Math.cos(i * 2.4),
+      0.105,
+      0.1,
+      0.103,
+      i % 2 ? '#b32853' : '#db416b',
+    )
+  table(k, -1.124, -2.944, 1.397, 0.657, 0.775, dark)
+  chair(k, -1.195, -2.22, pi, dark, true)
+  box(-1.124, 0.669, -2.944, 1.293, 0.154, 0.58, walnut, 'wood')
+  k.oval(-0.67, 1.023, -3.05, 0.157, 0.243, 0.157, '#374150')
+  k.cone(-0.67, 1.267, -3.05, 0.353, 0.276, 0.353, '#ffe3ab', 'light')
+  for (const s of sides) {
+    k.drum(-1.32 + s * 0.124, 2.258, -d + 0.241, 0.036, 0.184, 0.036, '#fff0ba', 'light')
+    box(-1.32 + s * 0.124, 2.085, -d + 0.24, 0.037, 0.205, 0.037, bronze, 'metal')
+    for (const z of [-2.28, 1.98])
+      k.drum(s * 1.16, h - 0.017, z, 0.136, 0.025, 0.136, '#fef6df', 'light')
+  }
+  box(-1.32, 1.524, -d + 0.191, 0.691, 0.553, 0.067, cream)
+  box(-1.32, 1.524, -d + 0.229, 0.55, 0.39, 0.014, '#475253')
+  chair(k, 1.922, -2.68, -pi / 2, '#8c5e44', true)
   return {
-    spawn: { x: -0.39, z: 3.47, yaw: 0.086, pitch: -0.104, portraitYaw: -0.216 },
+    customDoor: true,
+    spawn: { x: 0.536, z: 2.864, yaw: -0.339, pitch: -0.148, portraitYaw: -0.47 },
     exhibit: {
-      x: -1.45,
-      z: -0.61,
-      radius: 1.78,
+      x: -0.81,
+      z: 0.055,
+      radius: 1.48,
       title: 'Einstein and the violin',
-      text: 'Einstein played violin and piano. For his fiftieth birthday in 1929, Paul Dessau wrote him a piece for violin and keyboard. The instrument on the table recalls that story. Its placement here is imagined.',
+      text: 'Einstein played violin and piano. For his fiftieth birthday in 1929, Paul Dessau wrote him a piece for violin and keyboard.',
       source: 'https://www.caltech.edu/about/news/einstein-beach-and-caltech-41017',
       action: 'Read about Caltech’s exhibition',
     },
     paint(c) {
-      planks(k, c)
-      for (const [i, color] of ['#622e2b', '#d5b179', '#703830', '#ddd0ae', '#903e33'].entries()) {
-        c.fillStyle = color
-        c.fillRect(-2.41 + 0.09 * i, -2.84 + 0.09 * i, 4.82 - 0.18 * i, 4.84 - 0.18 * i)
-      }
-      for (let j = -4; j <= 4; j++)
-        for (let i = -4; i <= 4; i++) {
-          c.save()
-          c.translate(0.436 * i, 0.436 * j - 0.44)
-          c.rotate(pi / 4)
-          c.fillStyle = '#d69e66'
-          c.fillRect(-0.118, -0.118, 0.236, 0.236)
-          c.fillStyle = (i + j) % 2 ? '#803b2d' : '#445458'
-          c.fillRect(-0.09, -0.09, 0.18, 0.18)
-          c.restore()
+      for (const s of [0, 1]) {
+        c.save()
+        c.rotate((s * pi) / 2)
+        for (let i = -7; i <= 7; i++) {
+          for (const [u, size, tint] of [
+            [0, 0.145, '#815b5240'],
+            [-0.073, 0.016, '#814939'],
+            [0.069, 0.012, '#945f4b'],
+            [0.29, 0.021, '#70635c88'],
+            [0.32, 0.009, '#634c48'],
+          ]) {
+            c.fillStyle = tint
+            c.fillRect(i * 0.584 + u, -4, size, 8)
+          }
         }
+        c.restore()
+      }
     },
   }
 }

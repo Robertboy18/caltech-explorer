@@ -14,7 +14,7 @@ import { searchAliases } from './directory'
 import { $, modal, dialog, icon } from './ui'
 import { compare } from './photoGuide'
 import { openStories } from './campusStories'
-import { photoCount, photoSubjects, roomEvidence } from './photoCatalog'
+import { hasInterior, photoCount, photoSubjects, roomEvidence } from './photoCatalog'
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
@@ -35,6 +35,11 @@ const events = [
 ]
 export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   const list = catalog(data.roomFootprints, data.visits)
+  const byVisit = new Map()
+  for (const item of list) {
+    const stop = entryVisit(data.visits, item)
+    if (stop && !byVisit.has(stop)) byVisit.set(stop, item)
+  }
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene,hub.base,()=>interior(hub))
   const courtyard = courtyardView(scene,hub.base,cull)
@@ -65,17 +70,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   function showPhotos(item) {
     const photos = $('#roomPhotos')
     const count = photoCount(item)
-    if (item.variant === 'einstein') {
-      photos.hidden = false
-      photos.textContent = 'History'
-      photos.onclick = openStories
-      return
-    }
     photos.hidden = !count
     photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
     photos.onclick = () => compare(item, entryVisit(data.visits, item))
   }
   function open(item, door) {
+    if (!hasInterior(item)) return
     const patio = door === 'patio'
     const key = item === ramo ? 'ramo' : item.code
     const east = item === ramo && door === ramoDoors[1]
@@ -116,15 +116,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     const shortName = entryVisit(data.visits,item)?.indexName
     exit.textContent = '← Exit · ' + (item.name.length > 45 && shortName ? shortName : item.name)
     exit.title = item.name
-    $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' :
-      item.type + ' · Imagined interior')
+    $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
     showPhotos(item)
     show()
   }
   function browse() {
     modal(
       'Building interiors',
-      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Einstein, Feynman, Treehouse or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" id="withPhotos"> Buildings with interior photos</label><div id="roomResults"></div>',
+      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Moore, Einstein, Feynman or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" checked id="withPhotos"> Only rooms with photos</label><div id="roomResults"></div>',
     )
     $('.storyLink').onclick = openStories
     const input = $('#roomSearch'),
@@ -142,7 +141,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       const withPhotos = $('#withPhotos').checked
       for (const item of ordered) {
         const count = photoCount(item)
-        if (withPhotos && !count) continue
+        if (withPhotos && !hasInterior(item)) continue
         const code = item.code?.replace(/^0+/, '') || ''
         if (
           q.startsWith('#')
@@ -174,7 +173,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         }
         results.append(el)
       }
-      if (!results.childElementCount) results.textContent = 'No matching rooms'
+      if (!results.childElementCount) results.textContent = withPhotos
+        ? 'No photographed room found. Clear the filter to search exterior stops.'
+        : 'No matching buildings'
       results.scrollTop = 0
     }
     input.oninput = render
@@ -246,7 +247,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   exit.onclick = leave
   button.onclick = () => action?.()
   function offerEntry(item) {
-    if (!item) return show()
+    if (!hasInterior(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
     if (item.code === '051' && atPatio(p)) return offer('Red Door · Patio', 'patio')
     if (item.code === '052') {
@@ -257,7 +258,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
-  function update(games, mode, moving) {
+  function update(games, mode, moving, arrival) {
     if (games.running) return show()
     if (room) {
       const landing = room.exitTo?.(here)
@@ -361,6 +362,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       lastX = p.x
       lastZ = p.z
     }
+    // A directory viewpoint can be nearer the opposite building (Noyes
+    // and Resnick) or well back from the facade (Fairchild and Moore).
+    // At that spot E should agree with the selected map card. Once walking,
+    // use the physical doorway and its return position.
+    const selected = arrival && byVisit.get(arrival)
+    if (selected && distance(...arrival.walk) < 0.65 &&
+        !['003', '017', '051', '052', '077'].includes(selected.code)) {
+      offerEntry(selected)
+      return offeredVisit
+    }
     offerEntry(closest)
     // These public entrances are far from their building's map pin.
     if (closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
@@ -384,6 +395,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       const item = roomKeys.get(view.room)
       if (!item) return
       visit(item)
+      if (!hasInterior(item)) return
       open(item, view.entry === 'east' ? ramoDoors[1] : view.entry)
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.
@@ -405,10 +417,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     forPlace(place, fromCard = false) {
       if (!place.code) return
       const item =
-        list.find((r) => r.visit === place) ||
+        byVisit.get(place) ||
         list.find((r) => r.code === place.code && r.name === place.name) ||
         list.find((r) => r.code === place.code)
-      if (item)
+      if (hasInterior(item))
         return () => {
           // Use the active doorway, including its exact return position.
           // A map visit would move us to a different side of the building.

@@ -15,81 +15,24 @@ export function circle(c, x, y, r, color) {
   c.fill()
 }
 
-// An illustrative court painted once across the whole window bank. The
-// recessed mullions, stool and rails remain solid when viewed obliquely.
+// For rooms without a registered campus view, show diffuse daylight.
+// Keep the photographed window divisions without inventing a courtyard.
 export function gardenWindow(k, x, z, yaw, width, sill, top, bays, frame = steel, rows = 2) {
   const h = top - sill,
     y = top - h / 2,
     f = k.fixture(x, z, yaw)
-  const tex = painted(1024, 384, (c, w, h) => {
-    const sky = c.createLinearGradient(0, 0, 0, h)
-    sky.addColorStop(0, '#99c3de')
-    sky.addColorStop(0.67, '#f2ebd5')
-    sky.addColorStop(1, '#b5b5a1')
-    c.fillStyle = sky
+  const tex = painted(256, 192, (c, w, h) => {
+    const daylight = c.createLinearGradient(0, 0, 0, h)
+    const lloyd = k.code === '054'
+    daylight.addColorStop(0, lloyd ? '#98b4df' : '#d8e6f0')
+    daylight.addColorStop(0.52, lloyd ? '#8d9ab6' : '#fff9e7')
+    daylight.addColorStop(1, lloyd ? '#656070' : '#bac2ae')
+    c.fillStyle = daylight
     c.fillRect(0, 0, w, h)
-    const modern = ['014', '018', '080', '085', '096', '096C', '127'].includes(k.code)
-    const upper = k.code === '047' || k.code === 'einstein'
-    const horizon = upper ? 106 : 0
-    c.save()
-    c.translate(0, horizon)
-    c.fillStyle = modern ? '#d2ccbf' : '#ead8b8'
-    c.fillRect(0, 108, w, 176)
-    c.fillStyle = modern ? '#8b9090' : '#ad6549'
-    c.fillRect(0, 98, w, 16)
-    for (let i = 0; i < 16; i++) {
-      const a = i * 67
-      if (!modern) circle(c, a, 206, 24, '#716e5c')
-      c.fillStyle = modern ? '#698189' : '#716e5c'
-      c.fillRect(a - 24, 206, 48, 70)
-      if (modern) {
-        c.fillStyle = '#bbc5be'
-        c.fillRect(a - 1, 206, 2, 70)
-      }
-      c.fillStyle = '#637883'
-      c.fillRect(a - 17, 128, 34, 38)
-    }
-    c.fillStyle = '#91a469'
-    c.fillRect(0, 274, w, 48)
-    c.restore()
-    const trunks = k.code === 'einstein' ? 7 : 10
-    for (let i = 0; i < trunks; i++) {
-      const u = (i * w) / trunks + k.random() * 50
-      const crown = 78 + Math.sin(i * 3.23 + x) * 24 + horizon * 1.25
-      c.fillStyle = '#685441'
-      c.fillRect(u, crown, 8, 311 + horizon - crown)
-      for (let j = 0; j < 190; j++) {
-        const a = k.random() * pi * 2,
-          r = Math.sqrt(k.random())
-        circle(
-          c,
-          u + r * 98 * Math.cos(a),
-          crown + r * 131 * Math.sin(a),
-          k.random() * 18 + 3,
-          ['#587149a8', '#748751b8', '#b7c574ac', '#445c35b0', '#cdd17f73'][j % 5],
-        )
-      }
-    }
-    for (let i = 0; i < 140; i++)
-      circle(
-        c,
-        k.random() * w,
-        287 + horizon + k.random() * 13,
-        3 + k.random() * 9,
-        i % 2 ? '#678248' : '#9eae5b',
-      )
-    // Layered foreground shrubs soften the path and avoid a hard horizon.
-    for (let i = 0; i < 650; i++) {
-      const u = k.random() * w
-      circle(
-        c,
-        u,
-        375 + 21 * Math.sin(u * 0.017) + k.random() * 26,
-        6 + k.random() * 31,
-        ['#476749ae', '#5e7952ba', '#849857ae', '#a3ac71aa'][i % 4],
-      )
-    }
-    c.fillStyle = '#d6ebfa35'
+    const sheen = c.createLinearGradient(0, 0, w, h * 0.35)
+    for (let i = 0; i <= 12; i++)
+      sheen.addColorStop(i / 12, i % 3 === 1 ? '#ffffff42' : '#ffffff00')
+    c.fillStyle = sheen
     c.fillRect(0, 0, w, h)
   })
   k.dayPanes.push(f.panel(0, y, 0, width, h, tex))

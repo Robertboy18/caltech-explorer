@@ -1,6 +1,5 @@
-import galleries from './interiorPhotos.json'
 import { latLon } from './report'
-import { photoKey, roomEvidence } from './photoCatalog'
+import { photoGroups, roomEvidence } from './photoCatalog'
 import { modal, $ } from './ui'
 
 function comparisonLinks({ x, z, walk, code }) {
@@ -34,18 +33,19 @@ function external(parent, title, url) {
   return link
 }
 
-export function compare(item, place) {
-  const groups = galleries[photoKey(item)] ?? []
+export function compare(item, place, includeBuilding = false) {
+  const groups = photoGroups(item)
+  const other = includeBuilding ? photoGroups(item, true) : []
   modal('Compare views', '<section id="comparison"></section>', 'camera')
   const root = $('#comparison')
   element(root, 'h3', item.name)
   if (groups.length) {
     const status = roomEvidence(item)
-    const note =
-      status === 'Representative room'
-        ? 'These views show the building. The simulated room uses a shared layout.'
-        : 'Dimensions and furnishings are estimates. Simulated entry does not imply public access.'
-    element(root, 'p', status + '. ' + note)
+    element(
+      root,
+      'p',
+      status + '. Dimensions and placement are estimates. Simulated entry does not imply public access.',
+    )
   }
   if (place) {
     const nav = element(root, 'nav')
@@ -57,7 +57,9 @@ export function compare(item, place) {
       'Google imagery may predate construction. Street View opens the nearest available panorama.',
     )
   }
-  for (const { subject, credit, photos, source } of groups) {
+  for (const group of [...groups, ...other]) {
+    const { subject, credit, photos, source } = group
+    if (group === other[0]) element(root, 'h3', 'Elsewhere in the building')
     const row = element(root, 'section')
     element(row, 'strong', subject)
     external(row, credit + ' ↗', source)

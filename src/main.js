@@ -534,6 +534,13 @@ const rooms = places(p, replay, () => {
   const exact=data.visits.findIndex(v=>item.visit?v===item.visit:item.code&&v.code===item.code&&v.name===item.name)
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
+  else if (item.bounds) {
+    // Unnamed footprints have stable IDs but no directory approach.
+    const [left, top, right, bottom] = item.bounds
+    setMode(1)
+    Object.assign(p, { x: (left + right) / 2, z: bottom + 14, yaw: 0,
+      pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
+  }
   else setMode(0)
 }, scene, cull, stars)
 const games = gamesUI({
@@ -950,7 +957,7 @@ function frame(now) {
     mapYaw = p.yaw
   }
   replay.tick(cam, delta)
-  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s))
+  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
@@ -1037,6 +1044,7 @@ function visitLink(event) {
     const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
     const enter = i >= 0 && rooms.forPlace(data.visits[i])
     if (enter) return enter()
+    if (i >= 0) return guide.go(i)
   }
   if (location.hash === '#housing' || location.hash === '#traditions') {
     reset()

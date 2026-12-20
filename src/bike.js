@@ -1,12 +1,11 @@
+import { fur, paw } from './beaver'
 import * as T from 'three'
 import { recoverReach, sweptCamera } from './lens'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
   chrome = 0xc4ccd2,
-  orange = 0xf86a1d,
-  fur = 0x98512e,
-  paw = 0x4d281b
+  orange = 0xf86a1d
 
 // Solve the two equal-length leg links in the bike's yz plane.
 // The forward solution keeps the knee ahead of the seat through a full turn.
@@ -44,7 +43,7 @@ export function batchParts(parent, moving) {
     parent.add(mesh)
   }
 }
-export function bicycle(bike, part, ball, box, stick) {
+export function bicycle(bike, part, ball, box, stick, model) {
   const wheels = [],
     legs = []
   const dot = (color, x, y, z, w, h, d) =>
@@ -77,8 +76,8 @@ export function bicycle(bike, part, ball, box, stick) {
     hoop(wheel, tire, 0.328, 0.037)
     hoop(wheel, chrome, 0.298, 0.012)
     hoop(wheel, 0xf1a85a, 0.307, 0.005)
-    for (let j = 0; j < 16; j++) {
-      const t = (j * PI) / 8
+    for (let j = 0; j < 24; j++) {
+      const t = (j * PI) / 12
       rod(
         0xafb2ae,
         0.0035,
@@ -137,25 +136,15 @@ export function bicycle(bike, part, ball, box, stick) {
   frame.add(...bike.children)
   bike.add(frame)
   const arms = []
+  // The leg links run along local Y from hip to knee and knee to ankle.
+  // Broaden the upper leg and taper into a darker, narrow ankle.
+  const thighShape = new T.CylinderGeometry(1.016, 1.31, 1, 16)
+  const shinShape = new T.CylinderGeometry(0.77, 1.124, 1, 16)
 
-  // Upright version of the flying beaver, with scarf, goggles and paddle tail.
-  dot(fur, 0, 1.256, 0.117, 0.283, 0.37, 0.29).rotation.x = -0.29
-  dot(0xedb06a, 0, 1.242, -0.049, 0.231, 0.265, 0.152)
-  dot(0xb66435, 0, 1.669, -0.043, 0.355, 0.317, 0.315)
-  dot(0x603721, 0, 1.712, -0.04, 0.366, 0.069, 0.316)
-  cube(0xf6ad3a, 0, 1.72, 0.274, 0.114, 0.074, 0.023)
-  cube(paw, 0, 1.72, 0.288, 0.078, 0.039, 0.01)
   const paddle = new T.Group(), drivingArms = new T.Group()
   bike.add(paddle, drivingArms)
-  const tail = part(paddle, ball, 0x573127, 0, 1.035, 0.619, 0.171, 0.066, 0.398)
-  tail.rotation.x = 0.26
+  const tail = model.standing(bike, paddle)
   for (const s of [-1, 1]) {
-    dot(fur, s * 0.276, 1.898, -0.048, 0.106, 0.122, 0.089)
-    dot(paw, s * 0.277, 1.907, 0.008, 0.069, 0.081, 0.05)
-    dot(0xf7b144, s * 0.201, 1.72, -0.278, 0.155, 0.136, 0.092)
-    dot(0x243445, s * 0.201, 1.726, -0.303, 0.134, 0.113, 0.092)
-    dot(0xe2a16a, s * 0.084, 1.586, -0.326, 0.111, 0.084, 0.072)
-    cube(0xfff4dd, s * 0.038, 1.526, -0.361, 0.069, 0.094, 0.046)
     const shoulder = [s * 0.195, 1.382, 0.035],
       elbow = [s * 0.33, 1.204, -0.153],
       hand = [s * 0.339, 1.16, -0.43]
@@ -175,38 +164,19 @@ export function bicycle(bike, part, ball, box, stick) {
     part(drivingArms, ball, fur, ...bend, .095, .095, .095)
     rod(fur, .078, bend, grip, drivingArms)
     part(drivingArms, ball, paw, ...grip, .09, .09, .105)
-    for (let i = -1; i <= 1; i++) {
-      const stripe = part(paddle, box,
-        0x341e19,
-        0,
-        1.094 - i * 0.032,
-        0.628 + i * 0.12,
-        0.011,
-        0.011,
-        0.318,
-      )
-      stripe.rotation.set(0.26, 0.88 * s, 0)
-    }
     const hip = [0.19 * s, 1.049, 0.18]
     legs.push({
       s,
       hip,
-      thigh: rod(fur, 0.084, hip, elbow),
-      shin: rod(fur, 0.068, hip, elbow),
+      thigh: part(bike, thighShape, fur, 0, 0, 0, 1, 1, 1),
+      shin: part(bike, shinShape, 0x703b26, 0, 0, 0, 1, 1, 1),
       joint: dot(fur, 0, 0, 0, 0.085, 0.085, 0.085),
       foot: dot(paw, 0, 0, 0, 0.081, 0.055, 0.119),
       crank: rod(chrome, 0.017, hip, elbow),
       pedal: cube(tire, 0, 0, 0, 0.148, 0.036, 0.074),
     })
   }
-  dot(paw, 0, 1.621, -0.397, 0.064, 0.046, 0.04)
-  dot(0xff5409, 0, 1.464, 0.05, 0.305, 0.094, 0.253)
-  const scarf = cube(0xff5709, -0.251, 1.412, 0.451, 0.144, 0.039, 0.523)
-  const stripe = cube(0xfff1d6, -0.315, 1.39, 0.629, 0.146, 0.042, 0.049)
-  scarf.rotation.set(0.13, -0.34, 0)
-  stripe.rotation.copy(scarf.rotation)
-  const moving = new Set([scarf, stripe, ...legs.flatMap(Object.values)])
-  batchParts(paddle, moving)
+  const moving = new Set(legs.flatMap(Object.values))
   batchParts(drivingArms, moving)
   for (const wheel of wheels) batchParts(wheel, moving)
   batchParts(bike, moving)
@@ -214,8 +184,7 @@ export function bicycle(bike, part, ball, box, stick) {
     if (o.isMesh) o.receiveShadow = true
   })
   // Fold the whole paddle across the bench. Its tip clears the arms of
-  // the narrow cloister bench and the scarf hangs in front of the slats.
-  const scarfStart = scarf.position.clone(), stripeStart = stripe.position.clone()
+  // the narrow cloister bench.
   let folded = false
   function benchPose(sitting) {
     if (folded === sitting) return
@@ -225,19 +194,10 @@ export function bicycle(bike, part, ball, box, stick) {
       paddle.scale.z = .78
       vector.copy(tail.position).multiply(paddle.scale).applyQuaternion(paddle.quaternion)
       paddle.position.set(.407, .968, .205).sub(vector)
-      scarf.rotation.set(1.13, -1.16, 0, 'YXZ')
-      stripe.rotation.copy(scarf.rotation)
-      vector.set(0, 0, 1).applyQuaternion(scarf.quaternion)
-      scarf.position.set(-.174, 1.46, .21).addScaledVector(vector, .26)
-      stripe.position.copy(scarf.position).addScaledVector(vector, .19)
     } else {
       paddle.position.set(0, 0, 0)
       paddle.rotation.set(0, 0, 0)
       paddle.scale.z = 1
-      scarf.position.copy(scarfStart)
-      stripe.position.copy(stripeStart)
-      scarf.rotation.set(.13, -.34, 0, 'XYZ')
-      stripe.rotation.copy(scarf.rotation)
     }
   }
   let distance = 0, stride = 0
@@ -249,13 +209,16 @@ export function bicycle(bike, part, ball, box, stick) {
     bike.scale.setScalar(cart ? .86 : 1)
     frame.visible = cycling
     drivingArms.visible = !!cart
+    tail.rotation.y = 0
+    tail.rotation.x = walking && !p.seat ? 0.54 : 0.26
+    tail.position.y = walking && !p.seat ? 0.872 : 1.035
     benchPose(walking && !!p.seat && !cart)
-    paddle.visible = scarf.visible = stripe.visible = !cart
+    paddle.visible = !cart
     for (const {arm} of arms) arm.visible = !cart
     for (const l of legs) {
       l.crank.visible = l.pedal.visible = cycling
       l.joint.scale.setScalar(cycling ? .085 : .116)
-      l.foot.scale.set(cycling ? .081 : .11, .055, cycling ? .119 : .14)
+      l.foot.scale.set(cycling ? .081 : .112, .061, cycling ? .119 : .168)
     }
     if (cart || (walking && p.seat)) {
       for (const l of legs) {
@@ -309,8 +272,7 @@ export function bicycle(bike, part, ball, box, stick) {
         l.joint.position.set(...joint)
         l.foot.position.set(...foot)
       }
-      scarf.rotation.x = stripe.rotation.x = .42 + .09 * swing
-      stripe.position.y = scarf.position.y - .19 * sin(scarf.rotation.x)
+      tail.rotation.y = swing * 0.072
       bike.visible = chaseCamera(p, cam, ground, obstacle, floor)
       return
     }
@@ -330,8 +292,7 @@ export function bicycle(bike, part, ball, box, stick) {
     bike.rotation.set(Math.atan2(y1 - y2, axle * 2), -p.yaw, lean, 'YXZ')
     for (const w of wheels) w.rotation.x = -distance / radius
     const phase = distance * 0.91
-    scarf.rotation.x = stripe.rotation.x = 0.125 + 0.056 * sin(phase * 4)
-    stripe.position.y = scarf.position.y - 0.19 * sin(scarf.rotation.x)
+    tail.rotation.y = 0.026 * sin(phase * 2)
     for (const l of legs) {
       const x = l.hip[0],
         v = 0.36 + l.s * 0.155 * cos(phase),

@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { auditoriumEave } from '../src/campus'
-import { photoCount, photoKey, roomEvidence } from '../src/photoCatalog'
+import {
+  hasInterior,
+  photoCount,
+  photoGroups,
+  photoKey,
+  photoSubjects,
+  roomEvidence,
+} from '../src/photoCatalog'
 import images from '../src/interiorPhotos.json'
 import { namedRoom } from '../src/campusRooms'
 import { roomList } from '../src/interiors'
@@ -30,6 +37,7 @@ test('every placed gallery resolves once and each new room cites its references'
   const data = structuredClone(campus)
   broadSite(data)
   const list = [...roomList(data.buildings), { code: '077', name: 'Ramo Auditorium' }]
+  list.push({ code: '061', variant: 'einstein' })
   expect(list.filter(photoCount).map(photoKey).sort()).toEqual(
     Object.keys(images)
       .filter((x) => x !== 'unplaced')
@@ -41,14 +49,26 @@ test('every placed gallery resolves once and each new room cites its references'
   expect(roomEvidence({ code: '052' })).toMatch(/Historic/)
   expect(roomEvidence({ code: '077', name: 'Baxter Hall' })).toMatch(/photographs/)
   const rooms = list.filter((item) => namedRoom(photoKey(item)))
-  expect(rooms).toHaveLength(36)
+  expect(rooms).toHaveLength(38)
   expect(namedRoom(photoKey({ code: '077', name: 'Ramo Auditorium' }))).toBeUndefined()
   expect(namedRoom(photoKey({ code: '127', name: 'Tolman-Bacher House' }))).toBeUndefined()
-  expect(list.filter(photoCount).filter(item=>roomEvidence(item)==='Representative room')).toEqual([])
+  expect(list.filter(hasInterior)).toEqual(list.filter(photoCount))
+  expect(roomEvidence({ code: '053' })).toBe('Exterior only')
   for (const room of rooms) {
     expect(photoCount(room), room.name).toBeGreaterThan(0)
     expect(roomEvidence(room)).toMatch(/photographs/)
   }
+})
+
+test('photos of nearby spaces never count toward a room or its search terms', () => {
+  const club = { code: '061' }
+  expect(photoCount(club)).toBe(1)
+  expect(photoSubjects(club)).toContain('dining room')
+  expect(photoSubjects(club)).not.toMatch(/library|Rathskeller/)
+  expect(photoGroups(club, true).flatMap((g) => g.photos)).toHaveLength(14)
+  expect(photoCount({ code: '093' })).toBe(5)
+  expect(photoCount({ code: '053' })).toBe(0)
+  expect(hasInterior({ code: 'unplaced' })).toBe(false)
 })
 
 test('the 48 skylights in the Beckman eave transmit light and retain a continuous rim', () => {

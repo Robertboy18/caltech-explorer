@@ -518,7 +518,7 @@ function structure(b, o, ground, glass, scene) {
       if (o.code === '074' && Math.abs(Z-z)>69) return lawnFront(b,o,len,plane,box,pos)
       if (o.code === '074' && ring !== p)
         return courtFace(b,o,i,len,plane,box,pos,ground)
-      if (o.code==='093' && ring===p && mooreWall(o,i,len,plane,box,pos,ground))return
+      if (o.code==='093' && ring===p && mooreWall(o,i,len,plane,box))return
       if (ring === p && historicFront(b,o,x,z,X,Z,ground)) return
       const skirt=o.groundPlan?0:4
       if(o.code==='027' && ring===outline && i===0){
@@ -664,6 +664,8 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
       z = -27.8
     }
     if (x>17 && x<95 && z>-250 && z<-243) return
+    if (x > 42 && x < 70 && z > -243.7 && z < -227.3) return
+    if (Math.abs(x - 55.88) < 3.1 && z > -214 && z < -204) return
     if (x>-238 && x<-217 && z>-347 && z<-337) return
     if (x>-185 && x<-119 && z>-354 && z<-308) return
     if (x>-235 && x<-217 && z>-245 && z<-230) return

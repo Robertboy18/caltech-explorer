@@ -1,16 +1,29 @@
 import { test, expect } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 600 } })
 
-test('a saved link and exact search still open the original unnamed room', async ({ page }) => {
+test('a saved link and exact search locate the original footprint without inventing a room', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
   await page.goto('/#room=building-884,main,0,0,0,0')
-  const exit = page.locator('#exitGym')
-  await expect(exit).toContainText('Building #884', { timeout: 90000 })
-  await exit.click()
+  await expect(page.locator('#modes .selected')).toHaveAttribute('data-mode','1',{timeout:90000})
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
   await page.keyboard.press('i')
   await page.locator('#roomSearch').fill('#884')
+  await expect(page.locator('#roomResults button')).toHaveCount(0)
+  await page.locator('#withPhotos').uncheck()
+  await expect(page.locator('#roomResults button')).toHaveText('Building #884 — Exterior only')
   await page.locator('#roomResults button').click()
-  await expect(exit).toContainText('Building #884')
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
+  await page.goto('/#building-093')
+  await expect(page.locator('#interact')).toContainText('Moore')
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Marandi optics lab')
+  await page.locator('#roomPhotos').click()
+  await expect(page.locator('#comparison a[href*="h2igroup.com/wp-content"]')).toHaveCount(5)
+  await page.keyboard.press('Escape')
+  await page.goto('/#inside-053')
+  await expect(page.locator('#card h3')).toHaveText('Page House')
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
+  await expect(page.locator('#card .enterRoom')).toHaveCount(0)
 })
 
 test('a stationary room redraws on the first frame after WebGL recovery', async ({ page }) => {

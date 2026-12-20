@@ -1,8 +1,18 @@
 # Caltech interiors and photograph guide
 
-Press **I** or choose **Settings → Building interiors**. Select **Buildings with interior photos** and try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. Open a room and select its photo count to compare it with the original sources. The photo button on a map card works before entry. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
+Press **I** or choose **Settings → Building interiors**. The browser opens with **Only rooms with photos** selected. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. Open a room and select its photo count to compare it with the original sources. The photo button on a map card works before entry. In a furnished room, approach a seat and press **E**. Walk to stand up. Return to the entrance or press **Esc** to leave.
 
 The simulator draws the geometry, materials, signs and lighting locally. Opening a photo, source or map takes you to the publisher in another tab and requires a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
+
+## Moore Laboratory
+
+At `#building-093`, look south along the tiled path from the arcade. The [courtyard photograph](https://caltech-prod.resources.caltech.edu/main/images/Moore_Lab.002438ce.fill-768x432-c100.jpg) and [Caltech’s courtyard gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards) show a level approach under a fanlight. Two staircases run along the wall to the upper landings. The south lawn faces a projecting arched porch. Its depth and the dimensions of the staircases are estimates.
+
+At `#inside-093`, compare the tables, suspended racks, dark divider, cabinetry and whiteboard with [H2I Group’s Marandi lab photographs](https://h2igroup.com/projects/moore-marandi-lab-caltech/). The model covers the two-table bay. The ceiling grid gives an approximate scale. Entry skips the route from the exterior to the lab.
+
+| North courtyard | Marandi optics lab |
+|---|---|
+| ![Moore courtyard and level central approach](views/rooms/moore-court.jpg) | ![Two optical tables and suspended equipment racks](views/rooms/moore-lab.jpg) |
 
 ## What to look for
 
@@ -25,13 +35,13 @@ The simulator draws the geometry, materials, signs and lighting locally. Opening
 [lecture]: https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums
 [venue]: https://auditoriums.caltech.edu/beckman-auditorium
 
-The window views at Annenberg and Resnick render the campus from estimated upper-floor positions. Other rooms use illustrated glazing or enclosed walls. Room dimensions, seat counts, furniture, lighting, sightlines and circulation are visual estimates. For example, the [real Beckman seating plan](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) has more seats. The model keeps the central aisle open, offers seats at the row ends and treats the balcony as scenery. The stair in the Treehouse is also scenery.
+The window views at Annenberg and Resnick render the campus from estimated upper-floor positions. Other rooms use diffuse glazing or enclosed walls. Room dimensions, seat counts, furniture, lighting, sightlines and circulation are visual estimates. For example, the [real Beckman seating plan](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) has more seats. The model keeps the central aisle open, offers seats at the row ends and treats the balcony as scenery. The stair in the Treehouse is also scenery.
 
 ## Additional spaces
 
 View all 24 models in two screenshot sheets, [Brown Gym through Lloyd](views/rooms/interiors-a.jpg) and [Venerable through Keck](views/rooms/interiors-b.jpg).
 
-The following rooms replace shared layouts. The same building may have references to several spaces. This pass models the room identified in the last column. Furniture positions, murals, equipment, projected imagery and window views are illustrative.
+Each model focuses on one photographed space. Furniture positions, artwork and equipment dimensions are estimates. Unverified views through windows use diffuse light.
 
 | Link fragment | Reference | Modeled details |
 |---|---|---|
@@ -44,9 +54,9 @@ The following rooms replace shared layouts. The same building may have reference
 | `#inside-024` | [Linde Laboratory](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas) | Heliostat display, lounge chairs and tall windows |
 | `#inside-027` | [Morgan Library at Kerckhoff](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) | Coffered ceiling, large windows and low bookcases |
 | `#inside-029` | [Church](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways) | Sequence of vaults and pendant lights above a tiled corridor |
-| `#inside-045` | [Guggenheim](https://www.caltech.edu/map/landmark_ajax/337/campus/details) | Ribbed balloon display and upper gallery |
+| `#inside-045` | [Guggenheim](https://www.caltech.edu/map/landmark_ajax/337/campus/details) | Ribbed balloon, kitchenette and upper gallery |
 | `#inside-046` | [Von Kármán](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums) | Stepped rows with dark seats, wooden arms and paired chalkboards |
-| `#inside-054` | [Lloyd](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Stained-glass billiard light, rail markings and racked balls |
+| `#inside-054` | [Lloyd](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Billiard light, piano and dark curtains |
 | `#inside-055` | [Venerable](https://www.caltech.edu/map/landmark_ajax/358/campus/details) | Hallway with board game motifs |
 | `#inside-057` | [Fleming](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Long dining tables, red drapes and chandeliers |
 | `#inside-060` | [Blacker](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Hallway with illustrated masonry and blue flames |
@@ -62,10 +72,12 @@ The following rooms replace shared layouts. The same building may have reference
 
 ## History and campus life
 
-Open `#stories` or use **I → Caltech stories & traditions** to browse 18 visits. The guide includes Rotation, Ditch Day, the 1961 card stunt, the Fleming cannon, student performances and the gardens. **Map → Traditions** also includes the light tree and pumpkin drop. In the historical rooms, approach the chalkboard or violin and press **E** to learn more. The chalkboard links to [Caltech’s original lecture recordings](https://www.feynmanlectures.caltech.edu/recordings.html).
+The [beaver model](views/rooms/beaver.jpg) shares its head, coat and paddle across walking, cycling, riding in a cart and flying. The paddle folds to one side when seated on a bench.
 
-- **Feynman’s office** (`#inside-feynman` or `#inside-047`). [Stephen Wolfram’s account](https://cerncourier.com/a/memories-from-caltech/) locates the office on Lauritsen’s fourth floor in 1978. A [Caltech Archives photograph](https://www.alumni.caltech.edu/techer/stories/richard-feynman-and-the-math-of-menu-choices/) shows the chalkboard, two levels of shelving, rotary phone and papers. The writing, other walls and overall dimensions are reconstructions.
-- **Einstein Suite** (`#inside-einstein`). [The Athenaeum](https://www.athenaeumcaltech.com/accommodations) describes the restored wood-paneled parlor and patio overlooking Olive Walk. This scene interprets that parlor. The violin recalls [Einstein’s interest in music](https://www.caltech.edu/about/news/einstein-beach-and-caltech-41017). The furniture placement and window view are estimates. The [original visits](https://magazine.caltech.edu/esblog/caltech-as-living-history-main) date to the 1930s. The dining room remains at `#inside-061`.
+Open `#stories` or use **I → Caltech stories & traditions** to browse 18 visits. The guide includes Rotation, Ditch Day, the 1961 card stunt, the Fleming cannon, student performances and the gardens. **Map → Traditions** also includes the light tree and pumpkin drop. In the historical rooms, approach the chalkboard or the flowers on the parlor table and press **E** to learn more. The chalkboard links to [Caltech’s original lecture recordings](https://www.feynmanlectures.caltech.edu/recordings.html).
+
+- **Feynman’s office** (`#inside-feynman` or `#inside-047`). [Stephen Wolfram’s account](https://cerncourier.com/a/memories-from-caltech/) locates the office on Lauritsen’s fourth floor in 1978. A [1974 Caltech Archives photograph](https://digital.archives.caltech.edu/ark:77914/qczm0f) shows the chalkboard, two levels of shelving, rotary phone and papers. Chalk marks suggest the distribution of writing. The side walls are plain because the photograph does not show them.
+- **Einstein Suite** (`#inside-einstein`). [The Athenaeum](https://www.athenaeumcaltech.com/accommodations) shows the restored parlor with a leather sofa, striped cushions, oval table, flowers and plaid carpet. The doorway frames a partial view of the bedroom. An exhibit covers [Einstein’s interest in music](https://www.caltech.edu/about/news/einstein-beach-and-caltech-41017). The [original visits](https://magazine.caltech.edu/esblog/caltech-as-living-history-main) date to the 1930s. The dining room remains at `#inside-061`.
 - **Turtle Pond** (`#turtles`). Eight swimmers and nine basking turtles share the pools at Throop Memorial Garden. Their markings draw on [a student wildlife guide](https://tech.caltech.edu/caltech-wildlife-a-welcome-guide-2026). The population and scale are artistic choices.
 - **Covered walk** (`#mudd-passage`). Walk east through the tiled pavilion, past North Mudd and into the Arms arcade. Compare the stucco, tile and growing patterns with [Caltech’s exterior photographs](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/building-exteriors). The dimensions of the openings and covered connections are estimates.
 
@@ -82,12 +94,12 @@ The footprint and naming references are the [Facilities GIS](https://arcgis.faci
 
 ## Coverage and uncertainty
 
-The [photo index](../src/interiorPhotos.json) contains **164 unique image URLs from 50 source pages** as of December 19, 2026. Of these, **159** have a building association across **42 destinations** with 41 distinct codes. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
+The [photo index](../src/interiorPhotos.json) contains **172 unique image URLs from 52 source pages**. The **44 modeled destinations** have **104 room references**. Map cards list another **63** photos under **Elsewhere in the building**. Five images have uncertain attribution. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
 
-The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. The review compared files and captions, removed known duplicates and checked that all 164 image URLs returned images and all 50 source pages responded. A link can change after review.
+The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. Captions and image content were checked for attribution. Links can change after review.
 
-- **Based on photographs** means the room has a dedicated model informed by references. Photos of other spaces in the same building may appear alongside it.
-- **Historic dining scene** marks the earlier Chandler serving area in Browne. **Representative room** marks a shared layout. All 42 stops with linked photographs now have a dedicated scene. A missing link means this review did not establish an interior reference.
+- **Based on photographs** means the room has a dedicated model informed by references. Photo counts and search subjects refer to the modeled space. A photograph of a different room cannot enable entry.
+- **Historic dining scene** marks the earlier Chandler serving area in Browne. **Exterior only** marks a stop without an identified room reference. Clear the photo filter to find these by name or #ID. Their saved links return to the exterior.
 - Use `077` for Baxter Hall and `ramo` for Ramo Auditorium. Only the Keck Center receives the `127` photos. Tolman-Bacher shares that number. Dabney Hall differs from Dabney House, as does the Beckman Institute from Beckman Auditorium.
 - The five images under `unplaced` stay out of the game. The Koonin Reading Room lacks a confirmed building, one Mudd label conflicts with its Gutenberg filename, and one housing caption disagrees with the page section.
 
@@ -95,7 +107,7 @@ To export all 889 simulator entries, including aliases and gaps, run `node scrip
 
 ## Checking the campus
 
-Run `node scripts/campus-audit.mjs` after installing Playwright Chromium or setting `CHROME_PATH`. The audit loads the full scene in a temporary local server. It checks each footprint for finite geometry and heights, checks numbered destination positions against building bounds, and tests 169 arrivals, 130 arch crossings and three long covered routes. Student Activities and the underground parking structure have separate directory destinations without matching exterior shells. These checks test the model’s internal consistency. They cannot establish real-world dimensions, public access or whether every facade matches present conditions.
+Run `node scripts/campus-audit.mjs` after installing Playwright Chromium or setting `CHROME_PATH`. The audit loads the full scene in a temporary local server. It checks each footprint for finite geometry and heights, checks numbered destination positions against building bounds, and tests 169 arrivals, 130 arch crossings and five routes, including Moore Walk and the courtyard approach. Student Activities and the underground parking structure have separate directory destinations without matching exterior shells. These checks test the model’s internal consistency. They cannot establish real-world dimensions, public access or whether every facade matches present conditions.
 
 ## New views
 

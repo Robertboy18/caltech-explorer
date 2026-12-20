@@ -376,6 +376,7 @@ export function details(scene, b, ground, data, deck) {
     return mesh
   }
   residences(b, ground, sign)
+  sign(55.88, -209.32, 4.56, 4.29, 'MOORE LABORATORY', 0, null, '#695840', 0.43)
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)

@@ -49,7 +49,7 @@ test('both Athenaeum rooms return to the club without sharing photos', () => {
   expect(rooms.map(photoKey)).toEqual(['061', 'einstein'])
   expect(rooms.map((r) => entryVisit([club], r))).toEqual([club, club])
   expect(photoCount(rooms[0])).toBeGreaterThan(0)
-  expect(photoCount(rooms[1])).toBe(0)
+  expect(photoCount(rooms[1])).toBe(3)
   expect(photoKey({ code: '077', visit: { name: 'Ramo Auditorium' } })).toBe('ramo')
 })
 

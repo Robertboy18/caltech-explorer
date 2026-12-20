@@ -217,8 +217,25 @@ export function guggenheim(k) {
     }),
     pi / 2,
   )
-  gardenWindow(k, 0, -d + 0.055, 0, 10, 0.07, 3.63, 7)
-  for (const s of sides) roundSet(k, 2.35 * s, -4.26, 1.25, 4, '#54674b')
+  // In the balloon photograph, a pale green wall and the kitchenette
+  // occupy the back of the lounge. Glazed doors flank the casework.
+  box(0, 1.75, -d + 0.04, 7.88, 3.5, 0.1, '#d0d8b3')
+  for (const s of sides)
+    gardenWindow(k, s * 4.92, -d + 0.055, 0, 1.82, 0.07, 3.31, 2, cream, 2)
+  for (let j = 0; j < 6; j++) {
+    const x = 0.106 + j * 0.595
+    box(x, 0.479, -d + 0.44, 0.587, 0.923, 0.689, '#dba264', 'wood')
+    box(x, 1.868, -d + 0.267, 0.587, 0.857, 0.36, '#e1b477', 'wood')
+    box(x + 0.186, 0.803, -d + 0.802, 0.035, 0.126, 0.026, steel)
+    box(x + 0.186, 1.591, -d + 0.457, 0.021, 0.122, 0.027, steel)
+  }
+  box(1.594, 0.953, -d + 0.463, 3.63, 0.063, 0.754, '#464036')
+  k.solid(1.594, -d + 0.463, 3.63, 0.754)
+  table(k, -1.91, -5.43, 1.65, 0.887, 0.754, '#bf8956')
+  for (const s of sides) chair(k, -1.91 + s * 0.46, -4.75, pi, '#657868')
+  table(k, 1.75, -4.65, 2.311, 0.895, 0.933, '#978778')
+  box(1.75, 2.28, -4.65, 2.16, 0.131, 0.159, '#fff5dc', 'light')
+  for (const s of sides) k.drum(1.75 + s * 0.886, 2.946, -4.65, 0.016, 1.33, 0.016, steel)
   box(2.93, 0.64, 2.4, 0.72, 1.28, 0.72, walnut, 'wood')
   k.solid(2.93, 2.4, 0.72, 0.72)
   k.oval(2.93, 1.48, 2.4, 0.58, 0.29, 0.37, '#514735', 'metal')

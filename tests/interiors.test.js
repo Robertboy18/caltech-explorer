@@ -5,6 +5,7 @@ import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
 import { catalog, nearby, interior, entryVisit } from '../src/interiors'
 import { roomKey } from '../src/roomKey'
+import { photoCount, hasInterior } from '../src/photoCatalog'
 import { namedRoom } from '../src/campusRooms'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
@@ -38,7 +39,7 @@ test('a doorway resolves to the exact directory card, including shared numbers',
   }
   expect(entryVisit(visits, undefined)).toBeUndefined()
 })
-test('all modeled footprints and numbered stops have a room', () => {
+test('all footprints and numbered stops keep their directory entry', () => {
   const outlines = new Set(rooms.filter(r => r.bounds).map(r => r.rings[0]))
   for (const building of data.buildings) expect(outlines.has(building.p)).toBe(true)
   for (const v of visits)
@@ -51,6 +52,11 @@ test('all modeled footprints and numbered stops have a room', () => {
   expect(rooms.find((r) => r.code === '043').type).toBe('Reading room')
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
+})
+test('Moore uses the center of each entry, never a side wall or staircase', () => {
+  expect(nearby(rooms, {x:55.88,z:-228.4})?.code).toBe('093')
+  expect(nearby(rooms, {x:55.88,z:-211.4})?.code).toBe('093')
+  for(const x of [46, 52, 60, 66]) expect(nearby(rooms,{x,z:-228.6})?.code).not.toBe('093')
 })
 test('North Houses offer entry from each threshold but leave the shared walkway free', () => {
   const entry = (x, z) => nearby(rooms, { x, z })?.code
@@ -135,12 +141,24 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
   })
   try {
     for (const item of rooms) {
+      if (!photoCount(item)) {
+        expect(hasInterior(item), item.name).toBe(false)
+        expect(interior(item), item.name).toBeUndefined()
+        continue
+      }
+      expect(hasInterior(item), item.name).toBe(true)
       if (item.code === '017') continue // The entrance crosses a sloping storefront. See cahill.test.
       if (item.code === '077' && item.visit) continue // Ramo has two side aisles.
       // These entrances have their own movement tests. The library has
       // elevators facing west, so its center is inside the service core.
       if (item.type === 'Braun Gym' || item.code === '032') continue
       const room = interior(item)
+      if (item.code === '093') {
+        for (const side of [-1, 1]) {
+          expect(room.blocked(side * 1.27, -0.37)).toBe(true)
+          for (let z = -3; z < 3; z += 0.15) expect(room.blocked(side * 2.67, z)).toBe(false)
+        }
+      }
       if (namedRoom(roomKey(item))) {
         expect(room.title).toBe(namedRoom(roomKey(item)))
         expect(room.blocked(room.spawn.x, room.spawn.z), item.name).toBe(false)
@@ -155,7 +173,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
       move(walker, 0, -room.start, room.blocked)
       expect(walker.z).toBeCloseTo(0)
       move(walker, 12, 0, room.blocked)
-      expect(walker.x).toBeGreaterThan(0.3)
+      expect(walker.x, item.name).toBeGreaterThan(0.3)
       move(walker, -walker.x, 0, room.blocked)
       move(walker, 0, room.exit + 0.1, room.blocked)
       expect(walker.z).toBeGreaterThan(room.exit)

@@ -340,6 +340,7 @@ test.describe('campus interaction regressions', () => {
     await expect(page).toHaveURL(/#steele-alley$/)
     await expect(at('#modes .selected')).toContainText('Walk')
     await key('i')
+    await at('#withPhotos').uncheck()
     for (const [query,count] of [['139',1],['120',1],['135',1],['077',2],['127',2],
       ['Earl M. Jorgensen Laboratory',1],['substation #2',1]]) {
       await at('#roomSearch').fill(query)
@@ -483,6 +484,8 @@ test.describe('campus interaction regressions', () => {
         await page.setViewportSize({width,height})
         await page.goto('/#'+hash)
         await expect(page.locator('#interact')).toBeVisible({timeout:90000})
+        if (hash === 'building-043') await expect(page.locator('#interact')).toContainText('Fairchild')
+        if (hash === 'building-072') await expect(page.locator('#interact')).toContainText('Noyes')
         const prompt = await page.locator('#interact').boundingBox()
         for (const selector of ['#stick','#actions','#talk']) {
           const b = await page.locator(selector).boundingBox()
@@ -830,14 +833,12 @@ test('return to the North Houses porch from both the card and keyboard', async (
   await page.goto('/#page-landing')
   await expect(at('#card h3')).toHaveText('Page House', { timeout: 90000 })
   await expect(door).toBeHidden()
-  await page.keyboard.down('w')
-  try {
-    await expectScene(door).toHaveText('Enter Page House')
-  } finally {
-    await page.keyboard.up('w')
-  }
-  for (const house of ['Page House', 'Lloyd House']) {
-    if (house === 'Lloyd House') await page.goto('/#lloyd-entry')
+  await expect(at('#card .enterRoom')).toHaveCount(0)
+  await key('e')
+  await expect(at('body')).not.toHaveClass(/indoors/)
+  await page.goto('/#lloyd-entry')
+  {
+    const house = 'Lloyd House'
     const label = 'Enter ' + house
     await expect(door).toHaveText(label)
     await expect(at('#card h3')).toHaveText(house)

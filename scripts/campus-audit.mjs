@@ -74,6 +74,7 @@ try {
       ['North Mudd and Arms', -225, 112.5, -106],
       ['Kerckhoff', -222, 75.72, -101.5],
       ['Avery', 135, -275.41, 204],
+      ['Moore Walk', 19.6, -246.25, 92.1],
     ]
     for (const [name, x, z, end] of routes) {
       for (let u = x; u < end; u += 0.18) {
@@ -85,6 +86,19 @@ try {
           issues.push(name + ' blocked at ' + u)
           break
         }
+      }
+    }
+    // Walk from the north arcade down the tiled centerline. The staircase
+    // treads must remain entirely to the sides of the level entrance.
+    const { axle, tyreRadius } = await import('/src/motion.js')
+    const { mooreDoor } = await import('/src/moore.js')
+    for (let z = -249; z < mooreDoor.z - 0.22; z += 0.12) {
+      // Put the front wheel at the sample, not the midpoint of the frame.
+      const wheelZ = Math.min(z, mooreDoor.z - tyreRadius - 0.01)
+      if (blocked(55.88, z) || !ride(55.88, wheelZ - axle, Math.PI) ||
+          Math.abs(ground(55.88, z) - ground(55.88, z - 0.12)) > 0.08) {
+        issues.push('Moore court blocked at ' + z)
+        break
       }
     }
     // Cross the front plane perpendicular to each row. Endpoints run
@@ -124,7 +138,7 @@ try {
       footprints: data.buildings.length,
       arrivals: data.visits.length,
       bays,
-      walks: routes.length,
+      walks: routes.length + 1,
       issues,
     }
   })

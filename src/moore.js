@@ -13,17 +13,24 @@ const stone = '#e3d5bc',
   steel = '#454345',
   wood = '#986239'
 const sides = [-1, 1]
+// Outside face of the timber doors, proud of the surveyed wall by 40 cm.
+export const mooreDoor = { x: 55.88, z: -227.74 }
 export function mooreBarrier(x, z, h, pad) {
+  // Three open faces of the projecting south porch.
+  if (z > -213.4 && z < -209.3 + pad && Math.abs(x - 55.88) < 2.72 + pad) {
+    const offset = Math.abs(x - 55.88)
+    return (h > 3.87 && h < 8.2) || (offset > 1.72 - pad && (z > -210.16 - pad || z < -212.68 + pad))
+  }
   if (x < 17 || x > 95 || z < -250 || z > -227) return false
+  if (h < 2.5 && Math.abs(x - mooreDoor.x) < 2.46 + pad && z > mooreDoor.z - pad) return true
+  if (h < 1.5 && Math.abs(z + 229.65) < 0.21 + pad && Math.abs(Math.abs(x - 55.88) - 2.54) < 0.21 + pad)
+    return true
   if (Math.abs(z - axis) < 2.5 + pad) {
     const d = Math.abs(x - left - pitch * Math.round((x - left) / pitch))
     const cross = Math.abs(Math.abs(z - axis) - 2)
     if (h > 4.95) return false
     if (h > 4.1) return true
-    if (
-      cross < 0.36 + pad &&
-      (d < 0.38 + pad || (2 - d) ** 2 + Math.max(0, h - 2.22) ** 2 > 1.62 ** 2)
-    )
+    if (cross < 0.36 + pad && (d < 0.38 + pad || (2 - d) ** 2 + Math.max(0, h - 2.22) ** 2 > 1.62 ** 2))
       return true
     if (
       h < 1 &&
@@ -32,11 +39,7 @@ export function mooreBarrier(x, z, h, pad) {
     )
       return true
   }
-  if (
-    h < 1.2 &&
-    Math.abs(z + 237.4) < 1.84 + pad &&
-    ((x < 44.3 && x > 42) || (x > 67.36 && x < 70))
-  )
+  if (h < 1.2 && Math.abs(z + 237.4) < 1.84 + pad && ((x < 44.3 && x > 42) || (x > 67.36 && x < 70)))
     return true
   return false
 }
@@ -52,20 +55,8 @@ function arcade(b, ground) {
         return pt(1.62 * Math.cos(t), top ? 4.56 : 2.22 + 1.62 * Math.sin(t), r)
       }
       for (const r of [-0.35, 0.35])
-        b.quad(
-          edge(j, r),
-          edge(j, r, true),
-          edge(j + 1, r, true),
-          edge(j + 1, r),
-          stone,
-        )
-      b.quad(
-        edge(j, -0.35),
-        edge(j, 0.35),
-        edge(j + 1, 0.35),
-        edge(j + 1, -0.35),
-        '#c8ae88',
-      )
+        b.quad(edge(j, r), edge(j, r, true), edge(j + 1, r, true), edge(j + 1, r), stone)
+      b.quad(edge(j, -0.35), edge(j, 0.35), edge(j + 1, 0.35), edge(j + 1, -0.35), '#c8ae88')
     }
   }
   b.box(56.1, y + 4.47, axis, 76.76, 0.25, 4.7, stone)
@@ -95,15 +86,14 @@ function arcade(b, ground) {
         b.box(u, h + 0.22, z + k * 0.19, 0.033, 0.61, 0.033, steel, 0, k * 0.72)
         b.box(u + s * 0.2, h + 0.63, z + k * 0.19, 0.03, 0.48, 0.03, steel)
       }
-      for (const v of [0.76, 0.85])
-        b.box(u + s * 0.2, h + v, z, 0.038, 0.054, 0.42, steel)
+      for (const v of [0.76, 0.85]) b.box(u + s * 0.2, h + v, z, 0.038, 0.054, 0.42, steel)
     }
   }
 }
 
 // Repeat the courtyard glazing around the entire perimeter. The corner returns carry
 // upper doorways reached by the two flights flanking the fanlight.
-export function mooreWall(o, i, len, plane, box, pos, ground) {
+export function mooreWall(o, i, len, plane, box) {
   const exterior = i < 5 || i > 13
   plane(0, -4, len, o.h + 4, 0, stone)
   box(len / 2, o.h - 0.43, len, 0.54, 0.08, 0.23, '#b7afa2')
@@ -116,33 +106,25 @@ export function mooreWall(o, i, len, plane, box, pos, ground) {
     const u = ((j + 0.5) * len) / count
     for (let k = 0; k < 3; k++) {
       if (center && k === 0) continue
-      if (exterior && !k && count >= 4 && j === Math.floor(count / 2)) {
-        const [x, , z] = pos(u, 0, .5)
-        const sill = ground(x, z) - o.base
-        box(u, sill + 1.41, 2.48, 2.94, .13, .31, trim)
-        box(u, sill + 1.34, 2.1, 2.74, .32, .11, wood)
-        for (const s of sides) {
-          box(u + s * .52, sill + 1.62, .86, 1.82, .39, .05, '#315565')
-          box(u + s * .11, sill + 1.28, .046, .44, .46, .08, trim)
-        }
-        continue
-      }
-      const balcony = k === 2 && (exterior
-        ? count >= 4 && (j % 5 === 1 || j % 5 === 2) && j < count - 1
-        : center ? j > 1 && j < 6 : j === 1 || j === 2)
+      if (i === 1 && k < 2 && Math.abs(u - len / 2) < 2.72) continue
+      const balcony =
+        k === 2 &&
+        (exterior
+          ? count >= 4 && (j % 5 === 1 || j % 5 === 2) && j < count - 1
+          : center
+            ? j > 1 && j < 6
+            : j === 1 || j === 2)
       const door = flank && (i === 6 ? j === 3 : j === 0) && k !== 2
       const height = door ? 2.7 : balcony ? 2.34 : 1.72
       const v = door ? k * 3.98 + 1.34 : 1.81 + k * 3.75
       box(u, v, 1.79, height + 0.15, 0.032, 0.08, '#423b37')
-      plane(u - 0.81, v - height / 2, 1.62, height, 0.081, '#315565')
-      for (const s of sides)
-        box(u + s * 0.29, v, 0.035, height, 0.118, 0.05, steel)
-      for (const s of sides)
-        box(u, v + (s * height) / 6, 1.62, 0.043, 0.115, 0.04, steel)
+      plane(u - 0.81, v - height / 2, 1.62, height, 0.081, '#53606c')
+      box(u, v, 0.044, height, 0.118, 0.05, steel)
+      box(u, v, 1.62, 0.042, 0.115, 0.04, steel)
+      box(u, v - height / 2 - 0.053, 1.83, 0.072, 0.09, 0.255, '#baae98')
       if (balcony) {
         box(u, v - 0.45, 1.8, 0.05, 0.22, 0.06, steel)
-        for (let n = -6; n <= 6; n++)
-          box(u + n * 0.14, v - 0.81, 0.026, 0.74, 0.22, 0.04, steel)
+        for (let n = -6; n <= 6; n++) box(u + n * 0.14, v - 0.81, 0.026, 0.74, 0.22, 0.04, steel)
       }
     }
   }
@@ -156,45 +138,21 @@ function portal(b, y) {
   for (const s of sides) {
     box(s * 1.99, 1.31, 0.22, 0.85, 2.78, 0.46, slate)
     box(s * 2, 2.69, 0.24, 0.96, 0.18, 0.58, '#c4c1b9')
+    box(s * 2, 2.85, 0.53, 0.41, 0.18, 0.29, '#4b7964')
+    box(s * 2, 2.996, 0.54, 0.587, 0.117, 0.367, '#3b6655')
     box(s * 0.54, 1.25, 0.29, 1.05, 2.5, 0.1, wood)
     for (let j = 0; j < 5; j++)
       for (const k of sides)
-        box(
-          s * 0.54 + k * 0.235,
-          0.29 + j * 0.49,
-          0.35,
-          0.35,
-          0.354,
-          0.04,
-          '#392f29',
-        )
-    for (let k = 0; k <= 5; k++)
-      box(s * 1.33, 0.49 * k, 0.32, 0.52, 0.052, 0.08, wood)
+        box(s * 0.54 + k * 0.235, 0.29 + j * 0.49, 0.35, 0.35, 0.354, 0.04, '#392f29')
+    for (let k = 0; k <= 5; k++) box(s * 1.33, 0.49 * k, 0.32, 0.52, 0.052, 0.08, wood)
+    box(s * 0.106, 1.11, 0.401, 0.036, 0.372, 0.06, '#c89c63')
+    box(s * 1.549, 1.24, 0.33, 0.051, 2.48, 0.067, wood)
     for (let k = 0; k < 3; k++)
-      box(
-        s * (1.61 + 0.115 * k),
-        1.25,
-        0.46 - 0.09 * k,
-        0.13,
-        2.52,
-        0.13,
-        slate,
-      )
+      box(s * (1.61 + 0.115 * k), 1.25, 0.46 - 0.09 * k, 0.13, 2.52, 0.13, slate)
   }
-  const p = (i, r, d) =>
-    pt(
-      r * Math.cos((i * Math.PI) / 32),
-      2.49 + r * Math.sin((i * Math.PI) / 32),
-      d,
-    )
+  const p = (i, r, d) => pt(r * Math.cos((i * Math.PI) / 32), 2.49 + r * Math.sin((i * Math.PI) / 32), d)
   for (let j = 0; j < 32; j++) {
-    b.quad(
-      pt(0, 2.49, 0.225),
-      p(j, 1.62, 0.225),
-      p(j + 1, 1.62, 0.225),
-      pt(0, 2.49, 0.225),
-      '#292421',
-    )
+    b.quad(pt(0, 2.49, 0.225), p(j, 1.62, 0.225), p(j + 1, 1.62, 0.225), pt(0, 2.49, 0.225), '#292421')
     for (const [r, d, w, color] of [
       [1.04, 0.32, 0.065, wood],
       [1.55, 0.32, 0.055, wood],
@@ -202,21 +160,9 @@ function portal(b, y) {
       [1.73, 0.39, 0.12, '#807e79'],
       [1.85, 0.31, 0.44, slate],
     ])
-      b.quad(
-        p(j, r, d),
-        p(j + 1, r, d),
-        p(j + 1, r + w, d),
-        p(j, r + w, d),
-        color,
-      )
+      b.quad(p(j, r, d), p(j + 1, r, d), p(j + 1, r + w, d), p(j, r + w, d), color)
     if (j % 2 === 0)
-      b.quad(
-        p(j, 1.06, 0.33),
-        p(j, 1.56, 0.33),
-        p(j + 0.39, 1.56, 0.33),
-        p(j + 0.39, 1.06, 0.33),
-        wood,
-      )
+      b.quad(p(j, 1.06, 0.33), p(j, 1.56, 0.33), p(j + 0.39, 1.56, 0.33), p(j + 0.39, 1.06, 0.33), wood)
   }
   box(0, 4.49, 0.4, 0.72, 0.85, 0.25, '#a4a09a')
 }
@@ -225,8 +171,11 @@ function stairs(b, y, s) {
   const z = -228.61
   const lamp = (x, v) => {
     b.box(x, v + 0.69, z - 1.04, 0.41, 1.38, 0.42, stone)
-    b.cyl(x, v + 1.52, z - 1.04, 0.146, 0.28, '#aed3ce')
-    b.cyl(x, v + 1.68, z - 1.04, 0.21, 0.07, steel)
+    b.box(x, v + 1.52, z - 1.04, 0.28, 0.28, 0.28, '#d1e3cd')
+    for (const side of sides)
+      for (const back of sides)
+        b.box(x + side * 0.14, v + 1.52, z - 1.04 + back * 0.14, 0.036, 0.3, 0.036, '#335c4d')
+    b.box(x, v + 1.68, z - 1.04, 0.402, 0.068, 0.402, '#335c4d')
   }
   const at = (u) => 55.88 + s * u
   lamp(at(2.54), y)
@@ -234,35 +183,15 @@ function stairs(b, y, s) {
     const u = 2.75 + j * 0.369 + (j >= 12 ? 1.42 : 0)
     const h = ((j + 1) * 3.98) / 24
     b.tread(at(u), y + h / 2 - 0.25, z, 0.372, h + 0.5, 2.2, stone)
+    b.box(at(u), y + h - 0.015, z - 1.118, 0.372, 0.042, 0.081, '#b9ae9c')
     b.box(at(u), y + h + 0.38, z - 1.03, 0.372, 0.81, 0.17, stone)
-    if (j % 3 === 0)
-      b.box(at(u), y + h + 0.84, z - 1.16, 0.04, 0.48, 0.04, steel)
+    if (j % 3 === 0) b.box(at(u), y + h + 0.84, z - 1.16, 0.04, 0.48, 0.04, steel)
   }
   for (const k of [0, 1]) {
     const x = at(4.78 + k * 5.85)
-    b.box(
-      x,
-      y + 1.9 + k * 1.99,
-      z - 1.03,
-      4.87,
-      0.075,
-      0.26,
-      '#bbaf9f',
-      0,
-      s * 0.422,
-    )
+    b.box(x, y + 1.9 + k * 1.99, z - 1.03, 4.87, 0.075, 0.26, '#bbaf9f', 0, s * 0.422)
     for (const dz of [-1.16, 0.89])
-      b.box(
-        x,
-        y + 2.1 + k * 1.99,
-        z + dz,
-        4.91,
-        0.066,
-        0.068,
-        steel,
-        0,
-        s * 0.422,
-      )
+      b.box(x, y + 2.1 + k * 1.99, z + dz, 4.91, 0.066, 0.068, steel, 0, s * 0.422)
     const u = k ? 13.15 : 7.7,
       h = y + 1.99 * (k + 1)
     b.tread(at(u), h - 0.95, z, k ? 0.66 : 1.46, 1.9, 2.2, stone)
@@ -272,8 +201,7 @@ function stairs(b, y, s) {
   for (let j = 0; j < 4; j++) {
     const x = at(7.56 + j * 1.3)
     b.box(x, y + 0.78, z - 1.128, 1.16, 1.49, 0.047, '#373230')
-    for (const d of sides)
-      b.box(x, y + 0.78, z - 1.17, 0.045, 1.81, 0.04, steel, 0, d * 0.64)
+    for (const d of sides) b.box(x, y + 0.78, z - 1.17, 0.045, 1.81, 0.04, steel, 0, d * 0.64)
   }
 }
 
@@ -302,19 +230,69 @@ function fountain(b, x, y, z, s, scene) {
         0.785,
       )
   b.box(x + s * 0.03, y + 1.21, z, 0.59, 0.11, 0.16, '#8c805b')
-  if(scene){
-    const water=jets(scene,x,y,z)
-    water.stream(.29*s,1.16,0,0,-.66,0,.165,36)
+  if (scene) {
+    const water = jets(scene, x, y, z)
+    water.stream(0.29 * s, 1.16, 0, 0, -0.66, 0, 0.165, 36)
     water.build(1.5)
   }
 }
 
+// The south elevation has a projecting, three-sided entry. Estimate its
+// depth and arch spring from Caltech's south lawn view, keeping the doors
+// on the surveyed building line.
+function southPorch(b, y) {
+  const x = 55.88
+  b.box(x, y + 5.94, -211.37, 5.44, 4.14, 4.08, stone)
+  b.box(x, y + 8.03, -211.37, 5.59, 0.11, 4.19, trim)
+  for (const s of sides) {
+    for (const z of [-209.745, -213.005]) b.box(x + s * 2.22, y + 1.68, z, 1, 4.38, 0.83, stone)
+    b.box(x + s * 0.56, y + 1.286, -213.233, 1.117, 2.572, 0.122, wood)
+    b.box(x + s * 0.56, y + 1.417, -213.16, 0.918, 1.964, 0.041, '#333539')
+    b.box(x + s * 0.123, y + 1.097, -213.084, 0.052, 0.414, 0.057, trim)
+  }
+  function vault(cx, z, angle, r, depth) {
+    const { pt } = facade(b, cx, y, z, angle)
+    const edge = (j, t, top) => {
+      const a = (Math.PI * j) / 24
+      return pt(r * Math.cos(a), top ? 3.9 : 2.15 + r * Math.sin(a), t * depth)
+    }
+    for (let j = 0; j < 24; j++) {
+      for (const t of sides)
+        b.quad(edge(j, t), edge(j, t, true), edge(j + 1, t, true), edge(j + 1, t), stone)
+      b.quad(edge(j, -1), edge(j, 1), edge(j + 1, 1), edge(j + 1, -1), '#bdab8c')
+    }
+  }
+  vault(x, -209.745, 0, 1.72, 0.415)
+  for (const s of sides) vault(x + s * 2.22, -211.375, (s * Math.PI) / 2, 1.215, 0.5)
+}
+
 export function mooreCourt(b, ground, scene) {
   arcade(b, ground)
+  southPorch(b, ground(55.88, -210.1))
   const y = ground(55.88, -227.4)
   portal(b, y)
   for (const s of sides) {
     stairs(b, y, s)
+    // The low paired beds frame the fanlight without narrowing the tile path.
+    const bed = 55.88 + s * 3.72
+    b.contacts?.circle(bed, -230.78, 0.85, y - 0.07, y + 0.91)
+    b.box(bed, y + 0.097, -230.78, 2.42, 0.24, 1.96, trim)
+    b.box(bed, y + 0.213, -230.78, 2.23, 0.046, 1.77, '#73604c')
+    grasses(b, () => y + 0.232, bed, -230.78, 1.95, 1.44, 32)
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4,
+        dx = Math.cos(a),
+        dz = Math.sin(a)
+      const r = 0.42 + (0.34 * (i % 3)) / 2
+      const p = (u, v, t) => [bed + dx * u - dz * t, y + v, -230.78 + dz * u + dx * t]
+      b.quad(
+        p(0, 0.42, 0),
+        p(r / 2, 0.955, -0.083),
+        p(r, 1.35 - r * 0.67, 0),
+        p(r / 2, 0.955, 0.083),
+        i % 2 ? '#476734' : '#345532',
+      )
+    }
     const x = 55.88 + s * 11.81
     fountain(b, x, ground(x, -237.4), -237.4, -s, scene)
     for (const side of sides) {
@@ -326,26 +304,16 @@ export function mooreCourt(b, ground, scene) {
       grasses(b, () => h + 0.36, u, z, 9.32, 1.92, 140)
       const seat = 55.88 + s * 5.43,
         v = z - side * 1.59
-      b.bench?.(seat,v+side*.2,h+.485,1.99,.48,side>0 ? Math.PI : 0)
-      for (let j = 0; j < 5; j++)
-        b.box(seat, h + 0.45, v + side * j * 0.093, 1.99, 0.07, 0.08, wood)
+      b.bench?.(seat, v + side * 0.2, h + 0.485, 1.99, 0.48, side > 0 ? Math.PI : 0)
+      for (let j = 0; j < 5; j++) b.box(seat, h + 0.45, v + side * j * 0.093, 1.99, 0.07, 0.08, wood)
       for (let j = -7; j <= 7; j++)
-        b.box(
-          seat + j * 0.13,
-          h + 0.72,
-          v + side * 0.42,
-          0.089,
-          0.57 - 0.004 * j * j,
-          0.077,
-          wood,
-        )
-      for (const d of sides)
-        b.box(seat + d * 0.8, h + 0.2, v + side * 0.22, 0.1, 0.49, 0.49, steel)
+        b.box(seat + j * 0.13, h + 0.72, v + side * 0.42, 0.089, 0.57 - 0.004 * j * j, 0.077, wood)
+      for (const d of sides) b.box(seat + d * 0.8, h + 0.2, v + side * 0.22, 0.1, 0.49, 0.49, steel)
       for (const X of [55.88 + s * 3.31, x - s * 0.66]) {
         const Z = -237.4 + side * 1.98,
           H = ground(X, Z)
         b.cyl(X, H + 0.24, Z, 0.29, 0.49, '#ad5939')
-        b.contacts?.circle(X,Z,.34,H-.05,H+.54)
+        b.contacts?.circle(X, Z, 0.34, H - 0.05, H + 0.54)
         b.cyl(X, H + 0.48, Z, 0.34, 0.11, '#c06c48')
         grasses(b, () => H + 0.52, X, Z, 0.31, 0.31, 27)
       }

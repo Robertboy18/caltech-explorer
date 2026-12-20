@@ -216,6 +216,8 @@ export function directory(points, buildings, wet) {
     if (code === '028')
       Object.assign(place, { walk: [-184.65, 29.25], x: -181.5, z: 47 })
     if (code === '043') place.walk = [78, 48]
+    // Face the level fanlight doorway from the center of Moore's north court.
+    if (code === '093') Object.assign(place, { walk: [55.88, -239.4], x: 55.88, z: -222 })
     if (code === '038') place.walk = [19, 111]
     // Stand clear of the Gates Annex stair rail across the courtyard.
     if (code === '031') place.walk = [-77.585, 35.617]

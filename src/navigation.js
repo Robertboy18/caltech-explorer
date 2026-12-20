@@ -12,7 +12,7 @@ import { inFlightBridge } from './oliveLabs'
 import { streetBarrier } from './wilsonLabs'
 import { churchBarrier } from './chemistry'
 import { northWalkBarrier } from './chen'
-import { mooreBarrier } from './moore'
+import { mooreBarrier, mooreDoor } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier } from './beckman'
@@ -63,6 +63,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // Use the walking and riding radii in narrow South House doorways
   // and covered galleries. Keep the wider cart envelope.
   const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+    (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
   const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : .82)
   return (
@@ -81,7 +82,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?.52:.22)) ||
     glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? .52 : .22) ||
-    mooreBarrier(x,z,height,bike ? .52 : .22) ||
+    mooreBarrier(x,z,height,radius) ||
     (height < .68 && z < -266.5 && z > -277.5 && (
       (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? .52 : .22)) ||
       (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? .52 : .22)) ||
