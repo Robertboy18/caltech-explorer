@@ -5,6 +5,7 @@ const dark = '#242427',
   silver = '#a6a8a5',
   white = '#f5f2eb'
 const half = Math.PI / 2
+export const orderDesk = {x: 3.15, z: -3.33, width: 2.64, depth: 0.74, top: 1.051}
 
 // The July 2024 customer photograph shows belts, small grey ottomans
 // and a loose gallery hanging. Paintings and changing signs are illustrative.
@@ -53,8 +54,9 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
     for (const s of [-1, 1]) box(x + s * 0.036, 0.013, z, 0.045, 0.004, 0.116, dark)
   }
   const walnut = '#633b23'
-  solid(3.15, -3.33, 2.64, 0.74)
-  box(3.15, 1.004, -3.33, 2.64, 0.094, 0.74, walnut, 'wood')
+  const {x, z, width, depth, top} = orderDesk
+  solid(x, z, width, depth)
+  box(x, top - 0.047, z, width, 0.094, depth, walnut, 'wood')
   box(3.15, 0.77, -3.665, 2.61, 0.39, 0.06, walnut, 'wood')
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {

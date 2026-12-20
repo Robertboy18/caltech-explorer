@@ -306,25 +306,6 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
   return { update, clear: () => attach(null), dispose: () => target?.dispose() }
 }
 
-const concrete = {
-  color: '#95897e',
-  light: `
-        // The east glazing and north entrance are the main sources of fill.
-        float fill=exp(-coord.x*5.)+.72*exp(-coord.y*8.);
-        vec3 lit=base*mix(vec3(.53,.44,.37),vec3(.58,.58,.61)+fill*.95,daylight);
-        // Intersect the ray to the sun with the east window. Keep the
-        // shadow bands in world space so they never slide with the camera.
-        float distanceToGlass=coord.x*15.08/max(.01,-sun.x);
-        vec2 at=vec2(0.,5.41-coord.y*27.41)+distanceToGlass*sun.yz;
-        float bay=abs(fract((at.y-5.38)/1.437+.5)-.5);
-        float opening=smoothstep(.2,.27,at.x)*(1.-smoothstep(3.85,4.,at.x));
-        opening*=1.-smoothstep(5.3,5.4,at.y);
-        opening*=smoothstep(.02,.057,bay)*smoothstep(.02,.08,abs(at.x-3.19));
-        lit+=base*vec3(1.17,1.06,.92)*opening*smoothstep(.01,.26,-sun.x)*daylight;
-        float reflection=.115+.235*fresnel*fresnel;
-  `,
-}
-
 // Bake two scales of contact shading into a polished floor.
 // The reflection is intentionally diffuse. Low uses the same floor without
 // the extra pass and without changing the position of any objects.
@@ -334,7 +315,7 @@ export function polishedFloor(
   back,
   width,
   depth,
-  finish = concrete,
+  finish,
 ) {
   const [widthPx, heightPx] = finish.resolution ?? [1024, 1536]
   const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
@@ -408,6 +389,7 @@ export function polishedFloor(
       varying vec4 projection;
       varying vec2 coord;
       varying vec3 viewPos, floorNormal;
+      ${finish.functions ?? ''}
       void main() {
         float fresnel=1.-abs(dot(normalize(viewPos),floorNormal));
         vec2 st=projection.xy/projection.w;
@@ -441,7 +423,7 @@ export function polishedFloor(
     dry.visible = low
     mirror.visible = !low
     mirror.material.uniforms.daylight.value = daylight
-    dry.material.color.setScalar(0.5 + daylight * 0.55)
+    if (!finish.litWhenDry) dry.material.color.setScalar(0.5 + daylight * 0.55)
   }
   return { mirror, dry, update }
 }

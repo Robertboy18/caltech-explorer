@@ -226,6 +226,23 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     }
     walk(0,1.43)
     expect(room.cafe.action(p,0)).toBeUndefined()
+    // Low keeps directional daylight across the windows and furniture,
+    // but never binds a live mirror as a sampler.
+    const slab=room.scene.getObjectByName('Red Door · matte floor')
+    const mirror=room.scene.children.find(m=>m.isReflector)
+    room.light(1,true,[.6,.8,0])
+    expect(mirror.visible).toBe(false)
+    expect(slab.visible).toBe(true)
+    const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+    slab.material.onBeforeCompile(shader)
+    expect(shader.uniforms.sun).toBe(mirror.material.uniforms.sun)
+    expect(shader.uniforms.sun.value.x).toBeCloseTo(-.6)
+    expect(shader.uniforms.tDiffuse).toBeUndefined()
+    room.light(0,false,[0,-1,0])
+    expect(slab.visible).toBe(false)
+    expect(mirror.visible).toBe(true)
+    expect(shader.uniforms.daylight.value).toBe(0)
+    room.light(1,false,[.6,.8,0])
     walk(0,-4.18)
     walk(3.5,-4.18)
     const order=room.cafe.action(p,0)
