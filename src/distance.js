@@ -25,13 +25,58 @@ function detailRange(level, low) {
   return level === 'balanced' ? 54 : 84
 }
 
+// Static campus positions are packed XYZ triples. A single min/max pass
+// gives both distance levels their box and the center for Three's sphere.
+function districtBounds(g) {
+  const a = g.attributes.position
+  if (
+    !(a.array instanceof Float32Array) ||
+    a.isInterleavedBufferAttribute ||
+    a.normalized ||
+    a.itemSize !== 3 ||
+    g.morphAttributes.position
+  ) {
+    g.computeBoundingBox()
+    g.computeBoundingSphere()
+    return
+  }
+  const p = a.array
+  let l = Infinity,
+    b = Infinity,
+    n = Infinity,
+    r = -Infinity,
+    t = -Infinity,
+    s = -Infinity
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i],
+      y = p[i + 1],
+      z = p[i + 2]
+    l = Math.min(l, x)
+    r = Math.max(r, x)
+    b = Math.min(b, y)
+    t = Math.max(t, y)
+    n = Math.min(n, z)
+    s = Math.max(s, z)
+  }
+  const box = new T.Box3(new T.Vector3(l, b, n), new T.Vector3(r, t, s))
+  const center = box.getCenter(new T.Vector3())
+  let radius = 0
+  for (let i = 0; i < p.length; i += 3) {
+    const x = center.x - p[i],
+      y = center.y - p[i + 1],
+      z = center.z - p[i + 2]
+    radius = Math.max(radius, x * x + y * y + z * z)
+  }
+  g.boundingBox = box
+  g.boundingSphere = new T.Sphere(center, Math.sqrt(radius))
+}
+
 // Static blocks share position and colour buffers across distance levels.
 // Only the compact list of indices changes. A narrow triangle can span a
 // whole roof, so omit only authored trim or thin edge faces.
 export function district(mesh, farMaterial) {
   const g = mesh.geometry
-  g.computeBoundingSphere()
-  g.computeBoundingBox()
+  districtBounds(g)
   const trim = g.userData.trim ?? [], source = g.index?.array
   const total = source?.length ?? g.attributes.position.count
   let kept = total

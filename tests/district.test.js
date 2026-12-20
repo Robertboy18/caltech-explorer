@@ -2,6 +2,27 @@ import { test, expect } from 'vitest'
 import * as T from 'three'
 import { cullCourtyard, district, ranges } from '../src/distance'
 
+test.each([0, 3, 8, 410])(
+  'shared district bounds agree with Three for %i corners including trim',
+  (count) => {
+    const g = new T.BufferGeometry()
+    const p = Float32Array.from(
+      { length: 3 * count },
+      (_, i) => Math.cos(i * 0.013) * Math.sin(i) * 320.9,
+    )
+    g.setAttribute('position', new T.BufferAttribute(p, 3))
+    const reference = g.clone()
+    reference.computeBoundingBox()
+    reference.computeBoundingSphere()
+    const m = district(new T.Mesh(g))
+    expect(g.boundingBox.equals(reference.boundingBox)).toBe(true)
+    expect(g.boundingSphere.equals(reference.boundingSphere)).toBe(true)
+    m.userData.range(new T.Vector3(0, 0, 860), false, false, 'high')
+    expect(m.geometry.boundingSphere).toBe(g.boundingSphere)
+    expect(m.geometry.boundingBox).toBe(g.boundingBox)
+  },
+)
+
 test('a courtyard detail cutoff preserves the more distant skyline', () => {
   const scene = new T.Scene()
   const cam = new T.PerspectiveCamera(65, 1, .1, 34000)

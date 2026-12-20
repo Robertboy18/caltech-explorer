@@ -98,8 +98,11 @@ export function packBatch(batch, table) {
 // a corner. Offsets in trim, posts and the receiver pass stay unchanged.
 export function shareCorners(g) {
   const { position, normal, finish, glazing } = g.attributes
-  const p = position.array, n = normal.array, f = finish.array
-  const w = glazing.array, count = position.count
+  const p = position.array,
+    n = normal.array,
+    f = finish.array
+  const w = glazing.array,
+    count = position.count
   const Index = count > 65535 ? Uint32Array : Uint16Array
   const indices = new Index(count)
   let kept = 0
@@ -108,9 +111,17 @@ export function shareCorners(g) {
       const a = i * 3
       for (let j = Math.max(0, start - 3); j < start; j++) {
         const b = j * 3
-        if (p[a] !== p[b] || p[a+1] !== p[b+1] || p[a+2] !== p[b+2] ||
-            n[a] !== n[b] || n[a+1] !== n[b+1] || n[a+2] !== n[b+2] ||
-            f[i] !== f[j] || w[i] !== w[j]) continue
+        if (
+          p[a] !== p[b] ||
+          p[a + 1] !== p[b + 1] ||
+          p[a + 2] !== p[b + 2] ||
+          n[a] !== n[b] ||
+          n[a + 1] !== n[b + 1] ||
+          n[a + 2] !== n[b + 2] ||
+          f[i] !== f[j] ||
+          w[i] !== w[j]
+        )
+          continue
         indices[i] = indices[j]
         continue corner
       }
@@ -122,20 +133,33 @@ export function shareCorners(g) {
   if ((count - kept) * (19 + f.BYTES_PER_ELEMENT) <= indices.byteLength) return
   const remap = kept <= 65535 && count > 65535 ? new Uint16Array(indices) : indices
   g.setIndex(new T.BufferAttribute(remap, 1))
-  for (const attribute of Object.values(g.attributes)) {
-    const { array, itemSize } = attribute
-    const compact = new array.constructor(kept * itemSize)
-    let next = 0
-    for (let i = 0; i < count; i++) {
-      if (indices[i] !== next) continue
-      const to = next++ * itemSize, from = i * itemSize
-      compact[to] = array[from]
-      if (itemSize === 3) {
-        compact[to+1] = array[from+1]
-        compact[to+2] = array[from+2]
-      }
-    }
-    attribute.array = compact
+  // Walk a large district once, keeping the original floating-point
+  // survey buffer intact for the light receiver and collision passes.
+  const points = new Float32Array(3 * kept),
+    normals = new Int16Array(3 * kept)
+  const finishes = new f.constructor(kept),
+    panes = new Uint8Array(kept)
+  let next = 0
+  for (let i = 0; i < count; i++) {
+    if (indices[i] !== next) continue
+    const to = next * 3,
+      from = i * 3
+    points[to] = p[from]
+    points[to + 1] = p[from + 1]
+    points[to + 2] = p[from + 2]
+    normals[to] = n[from]
+    normals[to + 1] = n[from + 1]
+    normals[to + 2] = n[from + 2]
+    finishes[next] = f[i]
+    panes[next++] = w[i]
+  }
+  for (const [attribute, array] of [
+    [position, points],
+    [normal, normals],
+    [finish, finishes],
+    [glazing, panes],
+  ]) {
+    attribute.array = array
     attribute.count = kept
   }
 }
