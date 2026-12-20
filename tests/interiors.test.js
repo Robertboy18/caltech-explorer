@@ -1,4 +1,4 @@
-import { Raycaster, Vector3 } from 'three'
+import { InstancedMesh, Raycaster, Vector3 } from 'three'
 import { move } from '../src/geo'
 import { air } from '../src/weather'
 import { test, expect, vi } from 'vitest'
@@ -281,7 +281,7 @@ test('the ninth floor links both elevators, the north study tables and south cla
   }
 })
 
-function redDoorRoom() {
+function redDoorRoom(staged = false) {
   const gradient = () => ({ addColorStop() {} })
   const ctx = {
     fillRect() {},
@@ -301,8 +301,25 @@ function redDoorRoom() {
     createRadialGradient: gradient,
   }
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
-  return interior({ code: '051', base: -1.36 })
+  return interior({ code: '051', base: -1.36 }, staged)
 }
+
+test('cancelling a partly furnished market frees its unpublished meshes', () => {
+  const close = vi.spyOn(InstancedMesh.prototype, 'dispose')
+  const draft = redDoorRoom(true)
+  try {
+    expect(draft.next().done).toBe(false)
+    expect(draft.next().done).toBe(false)
+    expect(draft.next().done).toBe(false)
+    draft.return()
+    expect(close.mock.calls.length).toBeGreaterThan(0)
+    expect(new Set(close.mock.instances).size).toBe(close.mock.calls.length)
+    expect(draft.next().done).toBe(true)
+  } finally {
+    close.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
 
 test('Red Door links the north portal, espresso counter, lounge and store aisles',()=>{
   const room=redDoorRoom()

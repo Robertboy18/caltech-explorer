@@ -138,6 +138,9 @@ const ground = await build(scene, data, terrain, points, wet, compact, fields, l
   shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
 })
 await loadingStep('Preparing your view…')
+for (const mesh of scene.children)
+  if (mesh.userData.prepareShader)
+    expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -642,7 +645,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-}, scene, cull, stars)
+}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low))
 function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)

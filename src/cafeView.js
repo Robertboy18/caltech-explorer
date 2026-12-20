@@ -50,11 +50,11 @@ export function campusView(world, cull, [x, y, z], windows) {
 
 // A single detailed model serves two coordinate systems. Move the group,
 // never clone the meshes, lights, indoor mirror or its render target.
-export function cafeView(scene, base, build, schedule) {
-  return windowModel(scene, cafeOrigin(base), [127, 39], build, schedule)
+export function cafeView(scene, base, build, { schedule, prepareModel } = {}) {
+  return windowModel(scene, cafeOrigin(base), [127, 39], build, schedule, prepareModel)
 }
 
-export function windowModel(scene, origin, [x, z], build, schedule) {
+export function windowModel(scene, origin, [x, z], build, schedule, prepareModel) {
   const anchor = new Group()
   anchor.position.set(...origin)
   anchor.rotation.y = Math.PI
@@ -74,6 +74,10 @@ export function windowModel(scene, origin, [x, z], build, schedule) {
     if (cached && cached.model.parent !== cached.scene) cached.scene.add(cached.model)
     prepared = false
     slot.clear()
+  }
+  function publish(room) {
+    release()
+    prepareModel?.(room.model)
   }
   return {
     enter() {
@@ -113,7 +117,7 @@ export function windowModel(scene, origin, [x, z], build, schedule) {
               return slot.current.warm(renderer)
             })
         }
-      } else if (d2 < 93 ** 2) slot.prepare(release)
+      } else if (d2 < 93 ** 2) slot.prepare(publish)
       else slot.stop()
       return !!slot.current
     },

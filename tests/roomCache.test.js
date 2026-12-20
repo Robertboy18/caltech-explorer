@@ -1,5 +1,92 @@
 import { expect, test, vi } from 'vitest'
-import { roomCache } from '../src/roomCache'
+import { deferredRoom, roomCache } from '../src/roomCache'
+
+function stagedSlot() {
+  const queue = []
+  const room = { dispose: vi.fn() }
+  const cleanup = vi.fn()
+  const steps = []
+  function* build() {
+    try {
+      steps.push('furniture')
+      yield
+      steps.push('court')
+      yield
+      steps.push('floor')
+      return room
+    } finally {
+      if (!steps.includes('floor')) cleanup()
+    }
+  }
+  const slot = deferredRoom(build, (fn) => {
+    queue.push(fn)
+  })
+  return { slot, room, steps, cleanup, run: () => queue.shift()() }
+}
+
+test('entering early finishes the draft once and never publishes it outdoors', () => {
+  const { slot, room, steps, cleanup, run } = stagedSlot()
+  const release = vi.fn()
+  slot.prepare(release)
+  run()
+  expect(steps).toEqual(['furniture'])
+  expect(slot.current).toBeUndefined()
+  expect(slot.enter()).toBe(room)
+  run() // a stale idle callback
+  expect(slot.enter()).toBe(room)
+  expect(steps).toEqual(['furniture', 'court', 'floor'])
+  expect(release).not.toHaveBeenCalled()
+  expect(cleanup).not.toHaveBeenCalled()
+  slot.clear()
+  expect(room.dispose).toHaveBeenCalledOnce()
+})
+
+test('a stopped draft can resume and eviction releases it before any late callback', () => {
+  const { slot, room, steps, cleanup, run } = stagedSlot()
+  const release = vi.fn()
+  slot.prepare(release)
+  run()
+  slot.stop()
+  run()
+  slot.prepare(release)
+  run()
+  expect(steps).toEqual(['furniture', 'court'])
+  slot.clear()
+  expect(cleanup).toHaveBeenCalledOnce()
+  run()
+  expect(slot.current).toBeUndefined()
+  expect(release).not.toHaveBeenCalled()
+  slot.prepare(release)
+  run()
+  run()
+  run()
+  expect(release).toHaveBeenCalledExactlyOnceWith(room)
+  expect(slot.enter()).toBe(room)
+  expect(steps).toEqual(['furniture', 'court', 'furniture', 'court', 'floor'])
+})
+
+test.each([false, true])('a failed stage can be retried after early entry = %s', (enter) => {
+  let run,
+    attempts = 0
+  const room = {}
+  const slot = deferredRoom(
+    function* () {
+      attempts++
+      yield
+      if (attempts === 1) throw Error('drawing interrupted')
+      return room
+    },
+    (fn) => {
+      run = fn
+    },
+  )
+  slot.prepare()
+  run()
+  expect(enter ? slot.enter : run).toThrow('drawing interrupted')
+  expect(slot.current).toBeUndefined()
+  expect(slot.enter()).toBe(room)
+  expect(attempts).toBe(2)
+})
 
 test('only prepare the study room on foot and cancel before a jump, even on a late idle callback', () => {
   const bounds = [-93, 84, -46, 100]

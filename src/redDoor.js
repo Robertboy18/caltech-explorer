@@ -349,24 +349,38 @@ function studyDetails({ box, drum }) {
   }
 }
 
-export function redDoor(base) {
-  const kit = roomKit(51, { smallParts: true }),
-    { scene, blocked, seats, dispose } = kit
-  shell(kit)
-  market(kit)
-  const patrons = seating(kit)
-  studyDetails(kit)
-  serviceLine(kit, menu)
-  storeLobby(kit)
-  const model = kit.assembly
-  const people = diningCrowd(model, patrons, [[4.477,-.58,-.917]])
-  const serve = counterService(model)
-  const finishes = kit.finish()
-  const scenery = new T.Group()
-  scene.add(scenery)
-  const patio = cafePatio(kit, scenery, base)
-  scenery.traverse((o) => o.layers.set(2))
-  const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
+// Keep the assembly private until every piece, including the floor, is
+// complete. A flyover can pause it and a jump out of the district cancels it.
+export function* redDoor(base) {
+  const kit = roomKit(51, { smallParts: true })
+  let room
+  try {
+    shell(kit)
+    market(kit)
+    const patrons = seating(kit)
+    studyDetails(kit)
+    serviceLine(kit, menu)
+    storeLobby(kit)
+    yield
+    const people = diningCrowd(kit.assembly, patrons, [[4.477, -0.58, -0.917]])
+    const serve = counterService(kit.assembly)
+    const finishes = kit.finish()
+    yield
+    const scenery = new T.Group()
+    kit.scene.add(scenery)
+    const patio = cafePatio(kit, scenery, base)
+    scenery.traverse((o) => o.layers.set(2))
+    yield
+    const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
+    room = openMarket(kit, people, serve, finishes, scenery, patio, floor)
+    return room
+  } finally {
+    if (!room) kit.dispose()
+  }
+}
+
+function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
+  const { scene, assembly: model, blocked, seats, dispose } = kit
   lightMarket(finishes, floor)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   // The low resolution floor reflection always uses the local scenery.

@@ -38,10 +38,10 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
+export function places(p, replay, cartAction, data, visit, scene, cull, stars, prepareModel) {
   const list = catalog(data.roomFootprints, data.visits)
   const hub = data.buildings.find(o => o.code==='051')
-  const cafe = cafeView(scene,hub.base,()=>interior(hub))
+  const cafe = cafeView(scene, hub.base, () => interior(hub, true), { prepareModel })
   const courtyard = courtyardView(scene,hub.base,cull)
   const cahill = list.find(o => o.code === '017')
   const lobby = cahillWindows(scene,cull,()=>interior({...cahill,stars}))

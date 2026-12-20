@@ -246,12 +246,13 @@ function example() {
     scene.add(model)
     return { scene, model, start: 4.48, reset: vi.fn(), windowLight: vi.fn(), dispose: vi.fn() }
   })
-  const slot = cafeView(scene, 1.25, build, idle)
-  return { scene, build, slot, flush: () => pending?.(), pending: () => pending }
+  const prepareModel = vi.fn()
+  const slot = cafeView(scene, 1.25, build, { schedule: idle, prepareModel })
+  return { scene, build, slot, prepareModel, flush: () => pending?.(), pending: () => pending }
 }
 
 test('the same café serves exterior views and indoor transitions, and evicts safely', () => {
-  const { scene, build, slot, flush } = example()
+  const { scene, build, slot, flush, prepareModel } = example()
   expect(slot.update({ x: 139, z: 49 }, 0.8)).toBe(false)
   expect(build).not.toHaveBeenCalled()
   flush()
@@ -271,6 +272,7 @@ test('the same café serves exterior views and indoor transitions, and evicts sa
     slot.release()
   }
   expect(room.reset).toHaveBeenCalledTimes(12)
+  expect(prepareModel).toHaveBeenCalledExactlyOnceWith(room.model)
   expect(build).toHaveBeenCalledOnce()
   expect(room.dispose).not.toHaveBeenCalled()
   slot.update({ x: -198, z: -201 }, 0)
@@ -319,6 +321,7 @@ test.each([true, false])('ground preparation restores the render target before t
   const renderer = {
     capabilities: { maxSamples: 4 },
     shadowMap: {},
+    compile: vi.fn(() => { expect(target === previous).toBe(low) }),
     initTexture: vi.fn(),
     getRenderTarget: () => target,
     setRenderTarget(next) { target = next },
@@ -332,6 +335,10 @@ test.each([true, false])('ground preparation restores the render target before t
   const ground = new T.Mesh(new T.PlaneGeometry(), new T.MeshLambertMaterial({ map: new T.Texture() }))
   const expose = photographicLight(renderer)
   const done = expose.prepareGround(ground, outside, cam, low)
+  expose.prepareModel(ground, outside, cam, low)
+  expect(renderer.compile).toHaveBeenCalledExactlyOnceWith(ground, cam, outside)
+  renderer.compile.mockImplementationOnce(() => { throw Error('interrupt') })
+  expect(() => expose.prepareModel(ground, outside, cam, low)).toThrow('interrupt')
   expect(target).toBe(previous)
   expect(renderer.shadowMap.enabled).toBe(!low)
   expect(renderer.initTexture).toHaveBeenCalledWith(ground.material.map)

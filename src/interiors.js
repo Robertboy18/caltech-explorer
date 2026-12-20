@@ -4,6 +4,7 @@ import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
 import { atRamoDoor } from './ramoPlan'
 import { redDoor } from './redDoor'
+import { finishRoom } from './roomCache'
 import { cahillLobby } from './cahillLobby'
 import { atCahillDoor } from './cahillPlan'
 import { ramoRoom } from './ramoRoom'
@@ -118,10 +119,13 @@ export function nearby(list, p) {
   return result
 }
 
-export function interior(room) {
+export function interior(room, staged = false) {
   const key = roomKey(room)
   if (namedRoom(key)) return campusRoom(key)
-  if (room.code === '051') return redDoor(room.base)
+  if (room.code === '051') {
+    const cafe = redDoor(room.base)
+    return staged ? cafe : finishRoom(cafe)
+  }
   if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
   if (room.code === '052') return diningRoom()
