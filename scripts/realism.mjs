@@ -422,11 +422,38 @@ async function counterViews() {
     cafe.label = () => label(start + qa.offset)
     cafe.action = point => action(point, start + qa.offset)
   })
+  // Diagnostic staff-side camera aligned to FER's June 2019 equipment photo.
+  // Keep the customer walk and the actual pickup interaction at eye height.
+  if (!mobile) {
+    await page.setViewportSize({ width: 1200, height: 800 })
+    const fov = await page.evaluate(() => {
+      const { cam } = qa.rooms.current
+      const previous = cam.fov
+      cam.fov = 43.176
+      qa.rooms.point.y = 1.429
+      return previous
+    })
+    await pose(3.371, -2.07, -2.6085, -0.0205)
+    await shot('station')
+    await page.evaluate(() => {
+      qa.offset = 2400
+      qa.rooms.point.y = 1.29
+    })
+    await pose(3.18, -1.16, -2.3, -0.11)
+    await shot('extraction')
+    await page.evaluate(previous => {
+      delete qa.rooms.point.y
+      qa.rooms.current.cam.fov = previous
+    }, fov)
+    await page.setViewportSize(viewport)
+  }
   for (const [offset, name] of [
-    [900, 'walk'], [2400, 'brew'], [4040, 'carry'], [5300, 'ready'], [7600, 'return'],
+    [900, 'walk'], [2400, 'brew'], [4040, 'carry'], [4830, 'handoff'],
+    [5240, 'pickup-detail'], [5300, 'ready'], [7600, 'return'],
   ]) {
     await page.evaluate(t => { qa.offset = t }, offset)
     if (offset < 3000) await pose(1.33, -2.4, 2.36, -0.16)
+    else if (name === 'handoff' || name === 'pickup-detail') await pose(1.26, 1.17, 1.62, -0.42)
     else await pose(0.32, 1.17, Math.PI / 2, -0.23)
     await shot(name)
     if (name === 'ready') {

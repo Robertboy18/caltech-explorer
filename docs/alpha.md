@@ -125,6 +125,10 @@ The [project record](https://fpdc.caltech.edu/capital-projects/recent-past-proje
 
 Follow the queue to the side register and pastry case. Order an espresso, watch the preparation and walk to the long counter to collect it. Register placement follows the supplied correction. Equipment spacing and the pickup animation are estimates. Daylight on the furniture uses the window spacing. The east glass samples a procedurally drawn reflection of the terrace with parallax, so looking across several panes does not require rendering the campus again. Thin rainscreen joints fade with distance. Umbrella transmission, tint and surface roughness are visual estimates.
 
+The [June 2019 espresso station](https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Espresso-Machines.jpg) shows three groups, elevated grating on cylindrical feet, black cups, two wands, pressure dials, a grinder and saucer stacks. I used the three-group dimensions on page 4 of [La Marzocco’s Linea manual](https://lamarzoccousa.com/wp-content/uploads/2012/08/Linea-Classic-Manual-6.0.pdf#page=4) as a size reference. The catalog dimensions are 93 × 56 × 45.5 cm. The exact variant and its current fittings are unconfirmed. Fitting the tray corners, legs, face and cup locations to that scale gives an estimated 17 cm from the worktop to the grate. The diagnostic view faces the red portal from the staff aisle with a 43° vertical field of view. Its position and the folding of the paper bag are estimates.
+
+The barista picks up a pastry bag only for a combined order. Espresso flows into a separate cup, which slides clear of the spouts before the barista turns. The animation compresses service into the existing 5.2 seconds. It uses the ticket timestamp, so returning to the café midway restores the same stage. In `SCENES=counter`, compare `station` and `extraction` on desktop, then `handoff` and `pickup-detail` from the customer side on any viewport.
+
 Through the glass, High and Maximum draw the campus itself. For the three lighter settings and the floor reflection, the courtyard uses the same table, chair, umbrella and passage geometry with a smaller set of trees and building fronts. The outer walls and planters follow the [2026 Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the simulator's elevation samples. Distant windows, tree heights, pools of lamplight and reflections of the two indoor lighting rows are estimates. The portal faces now meet at the edge of the entry. No photo or video footage is included in the scene.
 
 On the same M3 Max, direct visits from Caltech Hall took 304–306 ms at High in `1b0e4db` and 177–182 ms after changing how the floor shadows and shaders are prepared. Two matched Pixel 7 Low emulations took 168 ms each before and 122–140 ms after. The gym retains the default canvas backing because it was faster for that large court with few contacts. These measurements end at frame submission and include the room build. Walking in normally lets the browser prepare the room earlier.
@@ -133,6 +137,7 @@ Run the following separately, keeping the viewport, browser and quality the same
 
 ```sh
 VISUAL_ONLY=1 SCENES=cafe-patio node scripts/realism.mjs patio
+VISUAL_ONLY=1 SCENES=counter node scripts/realism.mjs espresso
 VISUAL_ONLY=1 TIMING_ONLY=1 FLOOR_TIMING=1 node scripts/realism.mjs floors
 VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=long node scripts/realism.mjs walk-in
 VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs plaza-jump
