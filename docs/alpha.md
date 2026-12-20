@@ -19,6 +19,8 @@ node scripts/compare-realism.mjs before after
 
 For a second matched pair, prefix both timing commands with `MOBILE=1 QUALITY=auto` and choose new output names. This emulates a Pixel 7 viewport and touch input on the host GPU. It cannot reproduce a physical phone's thermal limits or WebGL memory budget. A separate run with `TRIALS=1` sweeps internal resolution, reflection passes, postprocessing, shadows and manual quality levels.
 
+Earlier measurements use the corresponding commits in the current branch history. Some were captured before a separate pedestrian experiment was removed. The first-frame comparison below was repeated on the current history.
+
 The long path runs for 710 flying frames followed by a 210-frame camera turn. Shorter active samples exclude 20 warmup frames. GPU timer queries are optional. Entry and exit times cover the input event through submission of the first frame in the new space. Cold and warm transfer refer to the browser's reported subresource bytes from the local test server. A warm load is a reload in the same context. These measurements exclude real internet latency.
 
 ## Startup and flight
@@ -47,7 +49,7 @@ A local KTX2 encoding trial used the procedural 512 × 512 four-channel terrain 
 
 Auto starts at High on desktop and Low on compact devices. It uses sustained frame timing during movement to step down and requires longer stable runs to recover. Like adaptive video quality, it keeps the user's preference separate from the level currently playing. Here the browser changes the rendering work and pixel count. The HUD and controls retain display resolution. Manual settings stay fixed. Maximum is available explicitly, including on mobile where it can exceed the device's memory budget.
 
-On compact displays, Auto can raise resolution above the manual Performance preset while retaining its simpler lighting. A 52.5 s continuous turn in Pixel 7 emulation on the same Mac compared `cc46140` to this change. Both runs had 3,152 frames, 16.7 ms p95 and none over 33.5 ms. Both started at 271 × 553 and reached 333 × 679 after 6.1 s. The revision reached 412 × 839 at 19.3 s, 515 × 1048 at 32.4 s and 618 × 1258 at 45.6 s. The last stage had a GPU p95 of 4.2 ms. A physical phone may stay at the first step. The [controller notes](realism.md#adaptive-graphics) cover the limits and backoff.
+On compact displays, Auto can raise resolution above the manual Performance preset while retaining its simpler lighting. A 52.5 s continuous turn in Pixel 7 emulation on the same Mac compared `1ad76ae` to this change. Both runs had 3,152 frames, 16.7 ms p95 and none over 33.5 ms. Both started at 271 × 553 and reached 333 × 679 after 6.1 s. The revision reached 412 × 839 at 19.3 s, 515 × 1048 at 32.4 s and 618 × 1258 at 45.6 s. The last stage had a GPU p95 of 4.2 ms. A physical phone may stay at the first step. The [controller notes](realism.md#adaptive-graphics) cover the limits and backoff.
 
 ```sh
 MOBILE=1 QUALITY=auto RESOLUTION_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs sharpness
@@ -63,7 +65,7 @@ The large exterior batches repeat 30,680 distinct combinations of paint and illu
 
 We tried packing after merging the geometry, then tagging each vertex when the builder reads the painted surface. The latter avoids allocating another large color array. In three alternating starts on the same M3 Max, the median cold launch went from 2,943 to 2,858 ms and the median warm launch from 2,659 to 2,564 ms. The initial post-merge version took longer. The revised version precompiles both opaque blocks and glazing.
 
-| Check against `9cd61a3` | High before | High after | Mobile Auto before | Mobile Auto after |
+| Check against `eab69fa` | High before | High after | Mobile Auto before | Mobile Auto after |
 |---|---:|---:|---:|---:|
 | Attached geometry, MB | 275.4 | 230.8 | 272.7 | 228.1 |
 | Chrome backing storage after ten visits, MB | 393.2 | 346.6 | 355.0 | 308.5 |
@@ -73,7 +75,7 @@ The shared 256 × 120 texture adds 245,760 bytes before driver overhead. The att
 
 ### Responsive startup and stable tree placement
 
-A second matched pair on December 20 compares `6d9ded0` with the revised loader. Chrome 159, M3 Max, 1:30 pm Pacific on December 18 in the simulation, fair weather and the same Red Door camera. Desktop ran at 1200 × 740 High. The slower run used Pixel 7 Auto with `CPU_RATE=4` and the same desktop GPU. These single pairs illustrate performance on this computer. They cannot predict a particular phone's frame rate.
+A second matched pair on December 20 compares `c1b9097` with the revised loader. Chrome 159, M3 Max, 1:30 pm Pacific on December 18 in the simulation, fair weather and the same Red Door camera. Desktop ran at 1200 × 740 High. The slower run used Pixel 7 Auto with `CPU_RATE=4` and the same desktop GPU. These single pairs illustrate performance on this computer. They cannot predict a particular phone's frame rate.
 
 | Launch measurement | Desktop before | Desktop after | Slowed mobile before | Slowed mobile after |
 |---|---:|---:|---:|---:|
@@ -94,22 +96,22 @@ Rebuild candidate bits after an intentional background planting change with `BAK
 
 ### First frame and input during startup
 
-On December 20 we compared `061daee` with `c178e5d` in alternating order. Each column shows medians of three launches on the M3 Max in Chrome 159. Run `STARTUP_ONLY=1 TIMING_ONLY=1 STARTUP_HOME=1 node scripts/realism.mjs home` for the desktop opening flight on High. Replace `STARTUP_HOME=1` with `MOBILE=1 QUALITY=auto CPU_RATE=4` to start at Red Door in phone emulation. Compare within each pair. The slowdown applies to the browser page and does not simulate a slower worker, GPU or phone memory.
+On December 20 we compared `8ba36b9` with `6473513` in alternating order. Each column shows medians of three launches on the M3 Max in Chrome 159. Run `STARTUP_ONLY=1 TIMING_ONLY=1 STARTUP_HOME=1 node scripts/realism.mjs home` for the desktop opening flight on High. Replace `STARTUP_HOME=1` with `MOBILE=1 QUALITY=auto CPU_RATE=4` to start at Red Door in phone emulation. Compare within each pair. The slowdown applies to the browser page and does not simulate a slower worker, GPU or phone memory.
 
 | Launch measurement | Home before | Home after | Red Door before | Red Door after |
 |---|---:|---:|---:|---:|
-| Cold ready, ms | 2496 | 2455 | 8411 | 8279 |
-| Warm ready, ms | 2303 | 2220 | 7898 | 7551 |
-| First draw, cold, ms | 184 | 160 | 322 | 265 |
-| First draw, warm, ms | 155 | 125 | 231 | 161 |
-| Cold time beyond 50 ms per task, ms | 350 | 134 | 2523 | 1961 |
-| Warm time beyond 50 ms per task, ms | 267 | 106 | 2203 | 1537 |
+| Cold ready, ms | 2540 | 2477 | 8474 | 8174 |
+| Warm ready, ms | 2333 | 2212 | 7710 | 7326 |
+| First draw, cold, ms | 215 | 166 | 317 | 258 |
+| First draw, warm, ms | 146 | 121 | 195 | 146 |
+| Cold time beyond 50 ms per task, ms | 370 | 149 | 2639 | 1936 |
+| Warm time beyond 50 ms per task, ms | 291 | 103 | 2093 | 1474 |
 | Programs added on first draw | 24 | 13 | 17 | 4 |
 | Programs after first draw | 40 | 43 | 32 | 33 |
 
-The third pair coincided with higher load from other applications on the Mac. Its phone runs took 24.9 and 17.8 seconds cold, compared with 8.2–8.4 seconds in the first two pairs. The medians include all runs. Small differences in total startup time are inconclusive.
+Total launch time varied between runs. In a separate earlier comparison during heavy background activity, both phone simulations took more than 17 seconds to load. The time spent in long tasks and the cost of the first draw were more consistent indicators than total elapsed time.
 
-The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a sample of the door, signal, horizon and vehicle materials while the scene loads. [Parallel shader compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) depends on browser support. The table counts changes in the program cache. Some prepared programs only become visible later. The increase in total programs and 2.1 kB more cold transfer buy less work in the first draw. That interval ends after submission, before display.
+The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a sample of the door, signal, horizon and vehicle materials while the scene loads. [Parallel shader compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) depends on browser support. The table counts changes in the program cache. Some prepared programs only become visible later. The increase in total programs and 1.9 kB more cold transfer buy less work in the first draw. That interval ends after submission, before display.
 
 The desktop terrain uploads in four horizontal strips. All 13 texture levels matched the original after WebGL context loss and recovery in Chrome and WebKit on this Mac, comparing each browser against itself. The worker generates the four channels of surface grain, with a main-thread fallback. Terrain normals retain the original face order. Large furniture batches give the browser time for input between complete groups of triangles. Both profiles kept byte-identical geometry, including the near and far post indices, in matched startup captures.
 
@@ -125,7 +127,7 @@ Follow the queue to the side register and pastry case. Order an espresso, watch 
 
 Through the glass, High and Maximum draw the campus itself. For the three lighter settings and the floor reflection, the courtyard uses the same table, chair, umbrella and passage geometry with a smaller set of trees and building fronts. The outer walls and planters follow the [2026 Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the simulator's elevation samples. Distant windows, tree heights, pools of lamplight and reflections of the two indoor lighting rows are estimates. The portal faces now meet at the edge of the entry. No photo or video footage is included in the scene.
 
-On the same M3 Max, direct visits from Caltech Hall took 304–306 ms at High in `49e2bc2` and 177–182 ms after changing how the floor shadows and shaders are prepared. Two matched Pixel 7 Low emulations took 168 ms each before and 122–140 ms after. The gym retains the default canvas backing because it was faster for that large court with few contacts. These measurements end at frame submission and include the room build. Walking in normally lets the browser prepare the room earlier.
+On the same M3 Max, direct visits from Caltech Hall took 304–306 ms at High in `1b0e4db` and 177–182 ms after changing how the floor shadows and shaders are prepared. Two matched Pixel 7 Low emulations took 168 ms each before and 122–140 ms after. The gym retains the default canvas backing because it was faster for that large court with few contacts. These measurements end at frame submission and include the room build. Walking in normally lets the browser prepare the room earlier.
 
 Run the following separately, keeping the viewport, browser and quality the same in both versions. Set `ROOT` to the archived checkout for the earlier version. Use `SKIP_GPU_WARMUP=1` on the gate trial to isolate the cost of preparing shaders at entry.
 
@@ -141,9 +143,9 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 
 | Dec 20, Chrome 159 on M3 Max | First interval, ms | Longest later interval, ms | Door to frame submission, ms |
 |---|---:|---:|---:|
-| High at `70c93f9`, two runs | 66.7–83.3 | 83.4–100 | 33.4–34.7 |
+| High at `7789834`, two runs | 66.7–83.3 | 83.4–100 | 33.4–34.7 |
 | High with staged loading, two runs | 50–66.7 | 16.8 | 35.1–36.5 |
-| Pixel 7 emulation on Low at `70c93f9` | 50.1 | 100 | 12.3 |
+| Pixel 7 emulation on Low at `7789834` | 50.1 | 100 | 12.3 |
 | Pixel 7 emulation on Low with staged loading | 33.4 | 16.8 | 19.7 |
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
@@ -211,6 +213,8 @@ done
 ### Ground cameras
 
 Follow is the default. Select **First person** under **Settings → Ground view**, or use V outdoors. A fixed eye follows the walking surface, bench cushion, bicycle axles or occupied cart seat. Looking to the side on a bicycle keeps the same steering direction. Walking and cycling report links can include the ground camera, and cycling links preserve the look angle independently. Opening a link temporarily overrides the camera until the next mode change. The link cannot change a saved browser preference.
+
+Outdoor reports preserve the standing point as well as the bench or patio chair. The simulator checks what is actually within reach before seating the visitor. A saved driver view reopens silently in a solo cart that is still parked at the same spot and angle. Driving starts the motor. If the vehicle has moved or the visitor is in a shared room, the view opens on foot. Links cannot move carts or claim shared seats.
 
 The first-person model uses the same geometry as the follow camera. It shows the rider's arms and controls while keeping the head and scarf visible to the shadow camera. In a local room, each player controls their own view. The handlebar fittings are illustrative. The camera and grip positions are animation anchors.
 
@@ -367,6 +371,8 @@ Choose **Settings → Report a fix → Save or review on this device**. The text
 Each report starts pending. Select one to compare the view with the photo and revisit the simulated location. **Approve for export** enables separate downloads of the report, screenshot and optional reference photo. Approval is a local decision by the person at this browser. It gives no project endorsement or publishing rights. Reopen to withdraw approval. Decline or delete to remove a draft and its copies, after confirmation. This does not remove files already downloaded. If the browser denies storage you can still save your unsaved note as text.
 
 Only this browser profile at this site and project path sees the review queue. It is shared with other people using that profile and can be lost when the browser clears site data. Keep private material out. Originals are decoded and redrawn to JPEG, with a 1440 px long side for references and 1024 px for the simulator. This discards the original file metadata and name. It leaves any visible identifying details in the image. Files over 15 MB are rejected. The image budget is 10 MiB total with eight reports at most. An IndexedDB write transaction checks duplicates and limits together. The local copy retains a view fragment and descriptive fields. Downloads reconstruct the address without query parameters. A local tab notification contains only a request to refresh.
+
+Some WebKit profiles rejected a JPEG Blob in IndexedDB during testing. The simulator retries with the same redrawn JPEG as [binary data](https://developer.mozilla.org/en-US/docs/Web/API/Blob/arrayBuffer) when that happens. It also handles older drafts when reviewing or withdrawing approval. Both formats count toward the same limit. Each retry checks the latest queue inside a new transaction. Browser storage and private browsing limits still apply.
 
 The public GitHub draft and the system share sheet remain separate, deliberate handoffs from the original form. There is no new endpoint, server-side moderation, account or automatic issue submission. Local decisions do not consume the public draft-opening allowance.
 
