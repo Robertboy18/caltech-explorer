@@ -8,6 +8,10 @@ import { halfTrack, cartAxle } from './cartStops.js'
 const size = 256
 const riderCamera = new T.OrthographicCamera(-1.65, 1.65, 1.65, -1.65, .1, 16)
 const cartCamera = new T.OrthographicCamera(-2.25, 2.25, 2.25, -2.25, .1, 16)
+// The eye camera sits inside the rider. The sun still sees the whole model.
+export const riderShadowLayer = 4
+riderCamera.layers.enable(riderShadowLayer)
+cartCamera.layers.enable(riderShadowLayer)
 const depth = new T.DepthTexture(size, size)
 depth.minFilter = depth.magFilter = T.LinearFilter
 depth.compareFunction = T.LessEqualCompare
@@ -113,6 +117,15 @@ const projection = `
 // and the inside of the cab. Offset the receiver towards the lit side.
 export function receiveCabShadow(shader) {
   Object.assign(shader.uniforms, uniforms)
+  // Looking to the side brings a shoulder inside the 20 cm near plane.
+  // Remap just the rider and vehicle within 1 m. The new depth meets the
+  // original at 1 m and reaches the clip plane at 9.1 cm. Moving the
+  // camera's near plane instead costs precision on distant roof trim.
+  shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+    #include <project_vertex>
+    if (isPerspectiveMatrix(projectionMatrix))
+      gl_Position.z = max(gl_Position.z, .76 * gl_Position.w - .16);
+  `)
   shader.fragmentShader = projection + shader.fragmentShader.replace('#include <lights_fragment_end>', `
     #include <lights_fragment_end>
     if (bikeSun && wheelOffset > 0. && length(vViewPosition) < 14.) {

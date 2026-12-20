@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { recoverReach, sweptCamera } from './lens'
 import { driverZ } from './cartStops'
-import { receiveCabShadow } from './bikeShadow'
+import { receiveCabShadow, riderShadowLayer } from './bikeShadow'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
@@ -135,9 +135,38 @@ export function bicycle(bike, part, ball, box, stick) {
   rod(chrome, 0.029, [0, 0.83, 0.17], [0, 0.99, 0.219])
   dot(tire, 0, 0.976, 0.198, 0.151, 0.055, 0.199)
   rod(tire, 0.026, [0, 1.013, -0.366], [0, 1.138, -0.443])
-  rod(chrome, 0.019, [-0.42, 1.14, -0.44], [0.42, 1.14, -0.44])
+  // Stem clamp, cable housings and a brass thumb bell. These use the
+  // frame's existing three geometry batches at any viewing distance.
+  const graphite = 0x303139
+  rod(0x989fa8, .016, [-.42, 1.14, -.44], [.42, 1.14, -.44])
+  rod(graphite, .024, [-.05, 1.14, -.44], [.05, 1.14, -.44])
+  cube(graphite, 0, 1.139, -.428, .065, .039, .08)
+  cube(orange, 0, 1.159, -.418, .033, .002, .009)
+  rod(tire, .022, [-.153, 1.14, -.44], [-.129, 1.14, -.44])
+  rod(graphite, .011, [-.141, 1.14, -.44], [-.141, 1.177, -.44])
+  dot(tire, -.141, 1.166, -.44, .046, .009, .046)
+  dot(0xd5983e, -.141, 1.175, -.44, .044, .029, .044)
+  dot(0x6a4630, -.141, 1.202, -.44, .007, .006, .007)
+  cube(graphite, -.174, 1.158, -.414, .064, .011, .012).rotation.y = .62
+  cube(tire, -.2, 1.16, -.396, .023, .013, .024)
   for (const s of [-1, 1]) {
+    for (const x of [.028, .044]) {
+      rod(chrome, .0035, [s*x, 1.155, -.44], [s*x, 1.166, -.44])
+    }
+    rod(graphite, .024, [s*.212, 1.14, -.44], [s*.243, 1.14, -.44])
+    rod(orange, .032, [s*.244, 1.14, -.44], [s*.253, 1.14, -.44])
     rod(tire, 0.036, [s * 0.25, 1.14, -0.44], [s * 0.43, 1.14, -0.44])
+    rod(graphite, .018, [s*.226, 1.14, -.44], [s*.216, 1.121, -.503])
+    rod(graphite, .009, [s*.216, 1.121, -.503], [s*.269, 1.106, -.545])
+    rod(graphite, .008, [s*.269, 1.106, -.545], [s*.368, 1.101, -.536])
+    dot(graphite, s*.368, 1.101, -.536, .012, .012, .012)
+    const cable = new T.CubicBezierCurve3(
+      new T.Vector3(s*.217, 1.121, -.499),
+      new T.Vector3(s*.088, 1.11, -.628),
+      new T.Vector3(-s*.046, .99, -.549),
+      new T.Vector3(-s*.046, .843, -.433),
+    ).getPoints(8)
+    for (let i=1; i<cable.length; i++) rod(tire, .004, cable[i-1], cable[i])
     rod(
       tire,
       0.006,
@@ -184,14 +213,16 @@ export function bicycle(bike, part, ball, box, stick) {
     arms.push({ arm, s })
     const local = point => point.map((v,i) => v - shoulder[i])
     rod(fur, 0.094, [0,0,0], local(elbow), arm)
-    part(arm, ball, fur, ...local(elbow), 0.093, 0.095, 0.098)
+    part(arm, ball, fur, 0, 0, 0, .099, .099, .099)
+    part(arm, ball, fur, ...local(elbow), .099, .099, .099)
     rod(fur, 0.077, local(elbow), local(hand), arm)
     part(arm, ball, paw, ...local(hand), 0.086, 0.088, 0.097)
     batchParts(arm, new Set())
     // The cart's wheel is narrower and farther forward than the handlebars.
     const bend = [s * .32, 1.15, -.285], grip = [s * .21, 1.146, -.692]
     rod(fur, .094, shoulder, bend, drivingArms)
-    part(drivingArms, ball, fur, ...bend, .095, .095, .095)
+    part(drivingArms, ball, fur, ...shoulder, .099, .099, .099)
+    part(drivingArms, ball, fur, ...bend, .099, .099, .099)
     rod(fur, .078, bend, grip, drivingArms)
     part(drivingArms, ball, paw, ...grip, .09, .09, .105)
     for (let i = -1; i <= 1; i++) {
@@ -231,6 +262,17 @@ export function bicycle(bike, part, ball, box, stick) {
   batchParts(drivingArms, moving)
   for (const wheel of wheels) batchParts(wheel, moving)
   batchParts(bike, moving)
+  // The static head and torso are batched on the root. Keep the real
+  // handlebar, steering paws and pedals in view, even when looking down.
+  const upper = bike.children.filter(o => o.isMesh && !moving.has(o))
+  upper.push(scarf, stripe, paddle)
+  let masked = false
+  function maskRider(inside) {
+    if (inside === masked) return
+    masked = inside
+    const layer = inside ? riderShadowLayer : 0
+    for (const part of upper) part.traverse(o => o.layers.set(layer))
+  }
   bike.traverse((o) => {
     if (!o.isMesh) return
     o.receiveShadow = true
@@ -269,6 +311,8 @@ export function bicycle(bike, part, ball, box, stick) {
     bike.visible = walking || mode === 2
     if (!bike.visible) return
     const cycling = !walking && !cart
+    if (!cycling || !p.firstPerson) p.saddleGrade = undefined
+    maskRider(!!obstacle && !!p.firstPerson && !walking)
     bike.scale.setScalar(cart ? .86 : 1)
     frame.visible = cycling
     const passenger = cart?.seatX > 0
@@ -360,8 +404,18 @@ export function bicycle(bike, part, ball, box, stick) {
     }
     const y = (y1 + y2) * .5
     bike.position.set(p.x, y + 0.016, p.z)
-    bike.rotation.set(Math.atan2(y1 - y2, axle * 2), -p.yaw, lean, 'YXZ')
-    for (const w of wheels) w.rotation.x = -distance / radius
+    let grade = Math.atan2(y1 - y2, axle * 2)
+    if (obstacle && p.firstPerson) {
+      // Keep each individual tread from kicking the grips back and forth.
+      // The wheel contacts for movement and drops remain independent.
+      if (p.saddleGrade !== undefined && Math.abs(grade - p.saddleGrade) > .0005)
+        grade = T.MathUtils.damp(p.saddleGrade, grade, 16, p.frameTime)
+      p.saddleGrade = grade
+    }
+    bike.rotation.set(grade, -p.yaw, lean, 'YXZ')
+    // Spin about the local axle after turning the front wheel into a bend.
+    wheels[0].rotation.set(-distance / radius, Math.sign(travel) * lean * .82, 0, 'YXZ')
+    wheels[1].rotation.x = -distance / radius
     // The freewheel lets the tyres continue turning under resting feet.
     if (p.pedalling !== false) phase += travel * 0.91
     scarf.rotation.x = stripe.rotation.x = 0.125 + 0.056 * sin(phase * 4)
@@ -380,7 +434,9 @@ export function bicycle(bike, part, ball, box, stick) {
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
     }
 
-    bike.visible = !obstacle || chaseCamera(p,cam,ground,obstacle,y,false,true)
+    if (obstacle && p.firstPerson) {
+      saddleView(p, cam, ground, obstacle, y, bike.rotation.x)
+    } else bike.visible = !obstacle || chaseCamera(p,cam,ground,obstacle,y,false,true)
   }
 }
 function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
@@ -432,9 +488,9 @@ function seatedCamera(p, cam, ground, obstacle) {
   const seat = p.seat, y = seat.y + .79
   const slope = Math.tan(T.MathUtils.clamp(.315 - p.pitch, .015, 1.04))
   const limit = cam.aspect < .85 ? 4.9 : 4.38
-  let r = seatReach(seat, p.yaw, slope, limit, ground, obstacle)
+  let r = p.firstPerson ? 0 : seatReach(seat, p.yaw, slope, limit, ground, obstacle)
   if (p.seatArm < r) r -= (r - p.seatArm) * Math.exp(-8 * p.frameTime)
-  p.seatArm = r
+  p.seatArm = p.firstPerson ? undefined : r
   // With no room for the avatar, look out from the seated eye position.
   // Lifting a shortened camera arm here would point straight at the bench.
   if (r < 1.35) {
@@ -448,8 +504,46 @@ function seatedCamera(p, cam, ground, obstacle) {
   return true
 }
 
+function cabView(cart, cam, pitch, angle) {
+  cam.position.set(cart.seatX ?? 0, 1.61, driverZ + .115)
+    .applyQuaternion(cart.quaternion).add(cart.position)
+  cam.rotation.set(pitch, -angle, 0, 'YXZ')
+}
+
+// On a flight of steps the bars tilt back as the front wheel climbs.
+// Let the rider shift with the grade without rolling the horizon in turns.
+function saddleView(p, cam, ground, obstacle, y, grade) {
+  const tilt = T.MathUtils.clamp(.8 * grade, -.5, .5)
+  const portrait = T.MathUtils.smoothstep(1 - cam.aspect, 0, .55)
+  const offset = .155 + .16 * portrait
+  const eye = y + 1.61 * cos(tilt) - offset * sin(tilt)
+  let back = offset * cos(tilt) + 1.61 * sin(tilt)
+  const angle = p.yaw + p.orbit
+  if (Math.abs(back) > .32) {
+    const reach = cameraReach(p, eye, back < 0 ? p.yaw + PI : p.yaw, 0,
+      Math.abs(back), ground, sweptCamera(obstacle, angle, cam.aspect))
+    back = Math.sign(back) * reach
+  }
+  cam.position.set(p.x - sin(p.yaw) * back, eye, p.z + cos(p.yaw) * back)
+  const pitch = p.pitch - .21 + .09 * portrait + (grade < 0 ? .72 : .5) * grade * cos(p.orbit)
+  cam.rotation.set(pitch, -angle, 0, 'YXZ')
+  p.arm = undefined
+  p.closeView = false
+}
+
 export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling = false) {
   const angle = p.yaw + p.orbit
+  if (p.firstPerson) {
+    p.arm = undefined
+    p.closeView = false
+    if (cart) {
+      cabView(cart, cam, p.pitch - .15, angle)
+      return !(cart.seatX > 0)
+    }
+    cam.position.set(p.x, y + 1.69, p.z)
+    cam.rotation.set(Math.max(-1.52, p.pitch - .14), -angle, 0, 'YXZ')
+    return false
+  }
   const dx = -sin(angle),
     dz = cos(angle)
   const narrow = T.MathUtils.smoothstep(1 - cam.aspect, 0, .55)
@@ -481,9 +575,7 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling =
   // the cab until there is clear space for the chase camera again.
   if (r < (p.closeView ? 3.24 : 2.48)) {
     p.closeView = true
-    cam.position.set(cart.seatX ?? 0, 1.61, driverZ + .115)
-      .applyQuaternion(cart.quaternion).add(cart.position)
-    cam.rotation.set(p.pitch, -angle, 0, 'YXZ')
+    cabView(cart, cam, p.pitch, angle)
     return false
   }
   p.closeView = false

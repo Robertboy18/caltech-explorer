@@ -211,6 +211,25 @@ const overview = () =>
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
 const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
+const cameraKey = 'caltech.groundView'
+let preferFirst = false, linkedView
+try {
+  preferFirst = localStorage.getItem(cameraKey) === 'first'
+} catch { /* Settings still work with storage disabled. */ }
+function chooseCamera(first) {
+  linkedView = undefined
+  preferFirst = first
+  try {
+    localStorage.setItem(cameraKey, first ? 'first' : 'follow')
+  } catch { /* Keep the choice for this session. */ }
+  drawn = null
+}
+function usesGroundView() {
+  return mode !== 1 && !photo && !rooms.inside && !games.running && !customs.active && !crew.busy
+}
+function firstPerson() {
+  return (linkedView ?? preferFirst) && usesGroundView()
+}
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
 }
@@ -268,8 +287,10 @@ function setMode(m) {
     return
   }
   graphics.reset(performance.now())
+  linkedView = undefined
   p.fall = undefined
   p.wheels = undefined
+  p.saddleGrade = undefined
   p.flightArm = undefined
   stopRolling(p)
   p.seat = null
@@ -353,6 +374,7 @@ function help() {
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
         ['Walk / Fly / Bike', '1 / 2 / 3'],
+        ['Ground view · follow or first person', 'V'],
         ['Map / Labels', 'M / L'],
         ['Help / Menu', 'H / Esc'],
       ]
@@ -375,6 +397,8 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      '<label class="quality wide">Ground view<select id="groundView">' +
+      '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
@@ -391,6 +415,9 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  const groundView = $('#groundView')
+  groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
+  groundView.onchange = () => chooseCamera(groundView.value === 'first')
   if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
@@ -468,7 +495,9 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.origin + location.pathname, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    link: viewLink(location.origin + location.pathname, indoors ?? {
+      ...p, firstPerson: firstPerson(), alt: mode === 1 ? p.alt : 1.77, mode,
+    }),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -805,6 +834,8 @@ onkeydown = (e) => {
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
+  if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
+    chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
     e.preventDefault()
@@ -964,8 +995,9 @@ function frame(now) {
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy || social?.passenger) f = s = 0
   p.frameTime = dt
+  p.firstPerson = firstPerson()
   if (!photo) {
-    const target = fieldOfView(mode, cam.aspect)
+    const target = fieldOfView(mode, cam.aspect, p.firstPerson)
     if (target !== cam.fov) {
       cam.fov = Math.abs(target - cam.fov) < .025 ? target : T.MathUtils.damp(cam.fov, target, 10, dt)
       cam.updateProjectionMatrix()
@@ -1318,6 +1350,7 @@ function visitLink(event) {
   const at = parseView(location.hash)
   if (at) {
     // A view shared from the report form.
+    if (photo) photoMode(false)
     reset()
     games.stop()
     replay.stop()
@@ -1330,6 +1363,10 @@ function visitLink(event) {
     Object.assign(p, view)
     stairY = perch = undefined
     setMode(travel)
+    // Recreate the framing of a shared view until the next change of
+    // travel mode. Opening a report must not overwrite a saved preference.
+    if (travel !== 1) linkedView = !!view.firstPerson
+    if (travel === 2) p.orbit = view.orbit ?? 0
     Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
     return
   }
