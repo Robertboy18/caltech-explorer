@@ -4,16 +4,27 @@
 // lounge) so old links, seats and multiplayer poses still share one frame.
 const turn = Math.PI / 2
 export const libraryFloors = [
+  { level: 0, key: '043-b', title: 'Basement', detail: 'Journals and window study' },
   { level: 1, key: '043-1', title: 'Service desk', detail: 'Quiet study, returns and printers' },
   { level: 2, key: '043-2', title: 'Stacks', detail: 'Collections, carrels and silent study' },
   { level: 3, key: '043', title: 'Reading room', detail: 'Silent study under the cherry vault' },
 ]
 
 export const libraryOrigin = { x: 45.48, z: 39.27 }
+// The lower reading area projects beneath the terrace. Locate the inside
+// face from the three glazed bays, rather than scaling the diagram twice.
+export const lowerWindows = {
+  wall: 12.63,
+  edge: 4.73,
+  centers: [-3.1, 0, 3.1],
+  width: 2.86,
+  sill: 1.38,
+  top: 2.9,
+}
 export const vaultOffset = 6.35
 // Approximate register of the two long elevations. Both the indoor
 // apertures and their outside frames follow these offsets from the doors.
-export const librarySlab = [0, 1.44, 5.17, 8.78]
+export const librarySlab = [-2.16, 1.44, 5.17, 8.78]
 export const libraryBays = [7.65, 13.13, 18.61]
 export function libraryWindows(level, side) {
   const windows = []
@@ -76,6 +87,7 @@ export function libraryArrival(level, door, via) {
 }
 
 export function libraryGoal(level) {
+  if (level === 0) return { name: 'Window study', position: [7.85, 0.22], face: turn }
   if (level === 1) return { name: 'Service desk', position: [-5.41, 0.5], face: Math.PI }
   if (level === 2) return { name: 'Stacks', position: [0, -4.58], face: turn }
   return { name: 'Reading tables', position: [0.12, 3.13] }

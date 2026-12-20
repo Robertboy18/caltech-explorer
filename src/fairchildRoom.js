@@ -1,16 +1,33 @@
 import { Color, DirectionalLight, HemisphereLight, MathUtils, PerspectiveCamera } from 'three'
+import { mobileBoard, seminarRooms } from './fairchildStudy'
+import { lowerStudy } from './fairchildBasement'
 import { libraryFloor } from './fairchildFloor'
 import { libraryScreens } from './windowScreens'
 import { seating } from './seating'
 import { roomKit, warmRoom } from './roomKit'
 import { finishRoom } from './roomCache'
 import { fairchild } from './historicRooms'
-import { bookFinish, lampFinish, serviceFloor, stackFloor } from './fairchildFittings'
+import {
+  readingCarrels,
+  wovenBack,
+  bookFinish,
+  lampFinish,
+  serviceFloor,
+  stackFloor,
+} from './fairchildFittings'
 import { envelope, onPlan } from './fairchildFrame'
-import { libraryArrival, libraryExit, libraryFloors, planPoint, vaultOffset } from './fairchildPlan'
+import {
+  lowerWindows,
+  libraryArrival,
+  libraryExit,
+  libraryFloors,
+  planPoint,
+  vaultOffset,
+} from './fairchildPlan'
 
 function lighting(frame) {
   const { level, box } = frame
+  if (level === 0) return
   const reading = level === 3
   for (const s of [-1, 1]) {
     for (let i = -5; i <= 1; i++) {
@@ -40,7 +57,9 @@ export function fairchildRoom(level = 3, staged = false) {
 }
 
 function* furnish(level) {
-  const kit = roomKit(43000 + level, { finishes: { spines: bookFinish, litOak: lampFinish } })
+  const kit = roomKit(43000 + level, {
+    finishes: { weave: wovenBack, spines: bookFinish, litOak: lampFinish },
+  })
   let room
   try {
     const frame = onPlan(kit, level),
@@ -48,9 +67,16 @@ function* furnish(level) {
     const windows = envelope(frame)
     lighting(frame)
     yield
-    if (reading) fairchild({ ...kit, d: 11, h: 6.1 })
-    else if (level === 1) serviceFloor(kit, frame)
-    else stackFloor(kit, frame)
+    if (level === 0) lowerStudy(kit, frame)
+    else if (reading) {
+      fairchild({ ...kit, d: 11, h: 6.1 })
+      seminarRooms(kit, frame)
+      readingCarrels(kit)
+      mobileBoard(kit.fixture(6.836, 11.835, -Math.PI / 2))
+    } else if (level === 1) {
+      serviceFloor(kit, frame)
+      mobileBoard(kit.fixture(-3.819, -5.442, 0.232))
+    } else stackFloor(kit, frame)
     yield
     kit.finish()
     yield
@@ -69,7 +95,7 @@ function finish(kit, level, windows) {
   sun.position.set(-6, 6, -4)
   scene.add(sky, sun)
   scene.background = new Color('#afc5ca')
-  const info = libraryFloors[level - 1]
+  const info = libraryFloors[level]
   const cam = new PerspectiveCamera(68, 1, 0.035, 75)
   return {
     title: 'Fairchild · ' + info.title,
@@ -92,7 +118,14 @@ function finish(kit, level, windows) {
     blocked(x, z) {
       const [u, v] = planPoint(level, x, z)
       return (
-        Math.abs(u) > 7.12 || v < -20.62 || v > (level === 2 ? 20.62 : 14.59) || kit.blocked(x, z)
+        u < -7.12 ||
+        u >
+          (level === 0 && Math.abs(v) < lowerWindows.edge - 0.35
+            ? lowerWindows.wall - 0.36
+            : 7.12) ||
+        v < -20.62 ||
+        v > (level === 1 ? 14.59 : 20.62) ||
+        kit.blocked(x, z)
       )
     },
     light(day) {

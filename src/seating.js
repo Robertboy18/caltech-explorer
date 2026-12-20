@@ -17,6 +17,10 @@ export function seating(seats) {
       for (const candidate of seats) {
         const gap = Math.hypot(x - candidate.x, z - candidate.z)
         if (gap < distance) {
+          if (candidate.approach) {
+            const [left, near, right, far] = candidate.approach
+            if (x < left || x > right || z < near || z > far) continue
+          }
           nearest = candidate
           distance = gap
         }

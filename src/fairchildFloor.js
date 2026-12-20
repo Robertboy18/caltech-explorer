@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
-import { vaultOffset } from './fairchildPlan'
+import { lowerWindows, vaultOffset } from './fairchildPlan'
 
 // The carpets are matte. One small weave tile supplies the fibers and one
 // shadow stamp supplies both the short contact and wider penumbra.
@@ -58,9 +58,10 @@ function contacts(c, kit) {
 }
 
 export function libraryFloor(kit, level, windows) {
-  const back = level === 3 ? -14.96 - vaultOffset : -21,
+  const back = level === 3 ? -21 - vaultOffset : -21,
     end = level === 3 ? 21 - vaultOffset : level === 1 ? 14.96 : 21
-  const width = 15.06,
+  const extension = level === 0 ? lowerWindows.wall - 7.48 : 0
+  const width = 15.06 + extension,
     depth = end - back
   const map = painted(
     576,
@@ -69,7 +70,15 @@ export function libraryFloor(kit, level, windows) {
       textile(c, kit.random, level)
       c.fillRect(0, 0, w, h)
       c.scale(w / width, h / depth)
-      c.translate(width / 2, -back)
+      c.translate(7.53, -back)
+      if (level === 3) {
+        // The media room and the adjacent seminar room have lower ceilings
+        // and a darker carpet than the reading room.
+        c.fillStyle = '#670d0eaf'
+        c.fillRect(-7.53, back, 15.06, 6.064)
+        c.fillStyle = '#14071324'
+        for (let i = 0; i < 60; i++) c.fillRect(-7.53, back + i * 0.1, 15.06, 0.03)
+      }
       if (level === 1) {
         c.fillStyle = '#c5bba8'
         c.fillRect(-7.54, -3.92, 15.08, 8.49)
@@ -85,7 +94,15 @@ export function libraryFloor(kit, level, windows) {
       }
       for (const s of [-1, 1]) {
         c.fillStyle = '#28140509'
-        for (let j = 0; j < 21; j++) c.fillRect(s * 7.56, back, -s * j * 0.036, end - back)
+        for (let j = 0; j < 21; j++) {
+          const x = s * 7.56,
+            d = -s * j * 0.036
+          if (s === 1 && extension) {
+            c.fillRect(x, back, d, 21 - lowerWindows.edge)
+            c.fillRect(x + extension, -lowerWindows.edge, d, 2 * lowerWindows.edge)
+            c.fillRect(x, lowerWindows.edge, d, 21 - lowerWindows.edge)
+          } else c.fillRect(x, back, d, end - back)
+        }
       }
 
       for (const pane of windows) {
@@ -99,7 +116,7 @@ export function libraryFloor(kit, level, windows) {
   )
   const floor = new Mesh(new PlaneGeometry(width, depth), new MeshBasicMaterial({ map }))
   floor.rotation.x = -Math.PI / 2
-  floor.position.z = (end + back) / 2
+  floor.position.set(extension / 2, 0, (end + back) / 2)
   kit.scene.add(floor)
   return (day) => floor.material.color.setScalar(0.736 + 0.298 * day)
 }

@@ -3,6 +3,7 @@ import { stubRoomCanvas } from './roomCanvas'
 import { fairchildRoom } from '../src/fairchildRoom'
 import {
   libraryFloors,
+  planPoint,
   libraryArrival,
   libraryEntry,
   libraryExit,
@@ -17,6 +18,9 @@ import { nearby } from '../src/interiors'
 import { move } from '../src/geo'
 
 afterEach(() => vi.unstubAllGlobals())
+test('the library directory links all four floor codes to valid views', () => {
+  expect(libraryFloors.map((f) => f.key)).toEqual(['043-b', '043-1', '043-2', '043'])
+})
 test('a door arrival is always near the same power door, never the adjacent windows', () => {
   const library = {
     code: '043',
@@ -118,6 +122,50 @@ test('enter at the power doors and leave through the opposite pair', () => {
   room.dispose()
 })
 
+test('the open quiet booth has a reachable stool and the closed door holds', () => {
+  stubRoomCanvas()
+  const room = fairchildRoom(1)
+  try {
+    expect(room.blocked(-1.9, -17.25)).toBe(false)
+    expect(room.seating.action({ x: -1.9, z: -17.25 })).toBeUndefined()
+    const position = [-2.69, -16.47]
+    const path = roomPath(room, [room.spawn.x, room.spawn.z], { position })
+    expect(path).toBeTruthy()
+    const sit = room.seating.action({ x: position[0], z: position[1] })
+    expect(sit?.[0]).toBe('Sit down')
+    sit[1]()
+    expect(room.seating.seat.z).toBeLessThan(-17)
+    expect(room.blocked(-4.18, -16.56)).toBe(true)
+    expect(room.blocked(-3.38, -16.04)).toBe(true)
+  } finally {
+    room.dispose()
+  }
+})
+test('walk from the reading room into both southern meeting rooms', () => {
+  stubRoomCanvas()
+  const room = fairchildRoom(3)
+  const from = [room.spawn.x, room.spawn.z]
+  try {
+    for (const point of [
+      [-2.635, 18.693],
+      [3.1, 17.527],
+    ]) {
+      const destination = planPoint(3, ...point)
+      const path = roomPath(room, from, { position: destination })
+      expect(path, String(point)).toBeTruthy()
+      const eye = { ...room.spawn }
+      for (const [x, z] of path.line) {
+        move(eye, x - eye.x, z - eye.z, room.blocked, true, room.maxStride)
+        expect(eye.x).toBeCloseTo(x, 3)
+        expect(eye.z).toBeCloseTo(z, 3)
+      }
+    }
+    for (const s of [-1, 1]) expect(room.blocked(...planPoint(3, 5.913 * s, 9.12))).toBe(true)
+  } finally {
+    room.dispose()
+  }
+})
+
 test('walk into all four second floor study rooms and use their chairs', () => {
   stubRoomCanvas()
   const room = fairchildRoom(2)
@@ -147,15 +195,16 @@ test('walk into all four second floor study rooms and use their chairs', () => {
 // Sample only positions reachable from the real entrance. Count a seat only
 // when the interaction that actually wins there is Sit down.
 for (const [level, count] of [
-  [1, 30],
+  [0, 34],
+  [1, 31],
   [2, 62],
-  [3, 41],
+  [3, 74],
 ])
   test('sit and stand at every library seat on level ' + level, () => {
     stubRoomCanvas()
     const room = fairchildRoom(level)
     const step = room.maxStride,
-      width = Math.ceil(16 / step) + 2
+      width = Math.ceil(21 / step) + 2
     const points = [[0, 0]]
     const seen = new Set([0]),
       found = new Set()

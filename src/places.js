@@ -97,7 +97,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const option = document.createElement('button')
       option.className = 'wide'
       option.disabled = level === room.level
-      option.textContent = level + ' · ' + title + (option.disabled ? ' · Here' : '')
+      option.textContent = (level || 'B') + ' · ' + title + (option.disabled ? ' · Here' : '')
       const note = document.createElement('small')
       note.textContent = detail
       option.append(note)
@@ -166,10 +166,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (fairchild) {
       const levels = document.createElement('button')
       levels.id = 'libraryLevel'
-      levels.ariaLabel = 'Choose a library floor. Floor ' + room.level + ', ' + libraryFloors[room.level-1].title
+      const levelLabel = (room.level || 'B') + ' · ' + libraryFloors[room.level].title
+      levels.ariaLabel = 'Choose a library floor. Floor ' + levelLabel
       const buildingName=document.createElement('span')
       buildingName.textContent = 'Fairchild · '
-      levels.append(buildingName, room.level + ' · ' + libraryFloors[room.level-1].title)
+      levels.append(buildingName, levelLabel)
       levels.onclick = () => chooseLevel(transferAt(room.level,here))
       $('#roomType').replaceChildren(levels)
     }

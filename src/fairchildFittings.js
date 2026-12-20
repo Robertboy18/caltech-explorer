@@ -78,7 +78,7 @@ export function readingCase(k, x, z) {
   f.box(0, 2.153, 0, 3.06, 0.054, 0.556, oak, 'wood')
 }
 
-function stack(k, x, z, yaw, w, low = false) {
+export function stack(k, x, z, yaw, w, low = false) {
   const { box, solid } = k.fixture(x, z, yaw)
   const h = low ? 1.66 : 2.15
   solid(0, 0, w, 0.65)
@@ -170,6 +170,26 @@ export function readingChair(k, x, z, yaw) {
   k.box(x, 0.502, z, 0.424, 0.029, 0.368, '#603445', 'matte', yaw)
 }
 
+// Paired study carrels behind the lounge. Fit the wood screens seen in
+// the study guide inside the north bays, clear of the stair landing.
+export function readingCarrels(k) {
+  for (const side of sides) {
+    const x = side * 5.638,
+      z = 7.077
+    oakDesk(k, x, z, 1.293, 1.477, false)
+    const f = k.fixture(x, z, 0)
+    f.box(0, 1.088, 0, 1.247, 0.64, 0.061, cherry, 'wood')
+    for (const s of sides) {
+      f.box(0.621 * s, 1.082, 0, 0.049, 0.626, 1.371, oak, 'wood')
+      f.box(0.621 * s, 1.402, 0, 0.052, 0.018, 1.389, cherry)
+      f.box(0, 1.203, s * 0.192, 1.204, 0.043, 0.334, cherry, 'wood')
+      f.box(0, 1.172, s * 0.261, 0.957, 0.029, 0.084, '#fff5d9', 'light')
+      f.box(0.406, 0.883, s * 0.039, 0.156, 0.078, 0.038, '#342925')
+      readingChair(k, x, z + 1.019 * s, s === 1 ? pi : 0)
+    }
+  }
+}
+
 // One gently folded blade turning down at the tip. The front and back
 // have independent normals. Repeat the profile around the small pots.
 function frond() {
@@ -259,12 +279,47 @@ export function windowDesk(k) {
   pot(z + 1.149, 0, '#ad7547')
 }
 
-function monitor(f, x, y, z) {
+export function monitor(f, x, y, z) {
   f.box(x, y + 0.025, z, 0.25, 0.032, 0.182, ink)
   f.box(x, y + 0.184, z, 0.044, 0.332, 0.051, ink)
   f.box(x, y + 0.348, z, 0.502, 0.33, 0.051, ink)
   f.box(x, y + 0.353, z + 0.028, 0.471, 0.279, 0.009, '#213240', 'light')
   f.box(x, y + 0.023, z + 0.236, 0.351, 0.028, 0.129, '#555351')
+}
+
+// One masked surface for the fine weave in the workstation and media
+// room photos. Mip levels merge the openings into a continuous dark back.
+export function wovenBack() {
+  const map = painted(192, 192, (c) => {
+    c.fillStyle = '#454549'
+    c.fillRect(0, 0, 192, 192)
+    for (let y = 3; y < 189; y += 6)
+      for (let x = 3; x < 189; x += 6) {
+        c.clearRect(x + (y % 12 < 6 ? 0 : 2), y, 3, 4)
+      }
+  })
+  return new MeshLambertMaterial({ map, alphaTest: 0.43 })
+}
+export function taskChair(k, x, z, yaw, pad = '#8b3f69') {
+  const { box, rounded, solid } = k.fixture(x, z, yaw)
+  solid(0, 0, 0.524, 0.528)
+  rounded(0, 0.461, 0, 0.496, 0.086, 0.463, pad)
+  box(0, 0.237, 0, 0.066, 0.433, 0.065, ink)
+  for (let i = 0; i < 5; i++) {
+    const t = (2 * pi * i) / 5
+    box(0.122 * Math.sin(t), 0.075, 0.122 * Math.cos(t), 0.036, 0.046, 0.253, ink, 'matte', t)
+    box(0.229 * Math.sin(t), 0.042, 0.229 * Math.cos(t), 0.058, 0.073, 0.054, ink, 'matte', t)
+  }
+  for (const s of sides) {
+    box(0.21 * s, 0.71, -0.231, 0.028, 0.5, 0.046, ink, 'matte', 0, -0.115)
+    box(0.242 * s, 0.54, 0.038, 0.025, 0.225, 0.027, ink)
+    box(0.242 * s, 0.655, 0.019, 0.044, 0.041, 0.236, ink)
+  }
+  box(0, 0.739, -0.229, 0.414, 0.447, 0.017, '#b7b7bc', 'weave', 0, -0.115)
+  for (const s of sides)
+    box(s * 0.095, 0.742, -0.267, 0.044, 0.464, 0.04, '#23272b', 'matte', 0, -0.115, -s * 0.433)
+  box(0, 0.967, -0.256, 0.448, 0.034, 0.047, ink)
+  k.seats.push({ x, z, y: 1.19, yaw: pi - yaw })
 }
 
 export function printer(k, x, z, yaw) {
@@ -327,7 +382,61 @@ function circulation(frame) {
   monitor(desk, 0.85, 1.025, 0.374)
 }
 
+// Caltech locates both quiet booths on the north side. This wall,
+// the opening swing and the footprint are fitted to the reading aisle.
+function quietBooths(k) {
+  const frost = '#e6e5df',
+    felt = '#aea9a4',
+    z = -17.144
+  for (const [x, open] of [
+    [-4.174, false],
+    [-2.83, true],
+  ]) {
+    const f = k.fixture(x, z, 0)
+    for (const s of sides) {
+      f.box(s * 0.617, 1.131, 0, 0.087, 2.252, 1.302, frost)
+      f.solid(s * 0.617, 0, 0.087, 1.302, false)
+      f.box(s * 0.569, 1.124, 0, 0.027, 2.097, 1.194, felt)
+      f.box(0, 1.128 + s * 1.078, 0, 1.225, 0.095, 1.299, frost)
+      f.drum(s * 0.287, 2.154, 0, 0.134, 0.034, 0.134, '#f1f9ff', 'light')
+    }
+    f.box(0, 1.12, -0.604, 1.212, 2.248, 0.087, '#c9c6c1')
+    f.solid(0, -0.604, 1.212, 0.087, false)
+    f.box(0, 0.107, 0, 1.147, 0.033, 1.203, '#505052')
+    f.box(-0.375, 1.094, -0.118, 0.38, 0.086, 0.722, frost)
+    f.box(-0.535, 1.329, -0.268, 0.037, 0.094, 0.195, ink)
+    f.solid(-0.375, -0.118, 0.38, 0.722, false)
+    for (let i = 0; i < 5; i++)
+      f.box(-0.544, 0.294 + i * 0.024, -0.19, 0.032, 0.012, 0.251, '#5c5c5d')
+    f.drum(0.162, 0.172, -0.106, 0.38, 0.041, 0.38, '#b3b0ad', 'metal')
+    f.drum(0.162, 0.427, -0.106, 0.054, 0.506, 0.054, '#a3a6a5', 'metal')
+    f.drum(0.162, 0.677, -0.106, 0.367, 0.081, 0.367, '#444041')
+    f.solid(0.162, -0.106, 0.319, 0.328, false)
+    if (open) {
+      // Stay inside the reveal of the open door. The next aisle is within
+      // reach of the stool but separated from it by a full-height wall.
+      k.seats.push({
+        x: x + 0.162,
+        z: z - 0.106,
+        y: 1.37,
+        yaw: -pi / 2,
+        approach: [x - 0.51, z + 0.27, x + 0.51, z + 0.9],
+      })
+    }
+    const door = open ? k.fixture(x - 0.563, z + 1.221, -pi / 2) : k.fixture(x, z + 0.656, 0)
+    door.box(0, 1.112, 0, 1.096, 2.016, 0.029, '#cddcd9', 'glass')
+    door.solid(0, 0, 1.149, 0.059, false)
+    for (const s of sides) {
+      door.box(0.548 * s, 1.108, 0, 0.047, 2.095, 0.061, frost)
+      door.box(0, 1.108 + s * 1.017, 0, 1.091, 0.068, 0.061, frost)
+      door.box(0.466, 1.033, 0.088 * s, 0.191, 0.028, 0.031, '#999793', 'metal')
+    }
+    door.box(0.501, 1.033, 0, 0.044, 0.163, 0.172, ink)
+  }
+}
+
 export function serviceFloor(k, frame) {
+  quietBooths(k)
   circulation(frame)
   for (const x of [5.03, 6.383]) printer(k, x, 2.393, pi)
   frame.sign(frame.at(5.69, 4.54, pi), 'Printers', 0, 2.36, 0.064, 1.34, 0.234)

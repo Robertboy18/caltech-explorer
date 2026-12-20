@@ -22,7 +22,7 @@ export function roomType({ name = '', code, cat }) {
   if (code === '003') return 'Braun Gym'
   if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
-  if (code === '043') return 'Library · Three floors'
+  if (code === '043') return 'Library · Four floors'
   const title = namedRoom(roomKey({ code, name }))
   if (title) return title
   if (/library|libraries/i.test(name)) return 'Reading room'

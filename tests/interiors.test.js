@@ -53,7 +53,7 @@ test('all modeled footprints and numbered stops have a room', () => {
         v.name,
       ).toBe(true)
   expect(rooms.find((r) => r.code === '003').type).toBe('Braun Gym')
-  expect(rooms.find((r) => r.code === '043').type).toBe('Library · Three floors')
+  expect(rooms.find((r) => r.code === '043').type).toBe('Library · Four floors')
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
 })
@@ -153,7 +153,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
         room.light(0, true)
         room.light(1, false)
       }
-      // Fairchild has two lateral power doors and three connected levels.
+      // Fairchild has two lateral power doors and four connected levels.
       // tests/fairchild.test.js walks their paths and both thresholds.
       if (item.code === '043') {
         room.dispose()

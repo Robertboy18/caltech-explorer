@@ -248,7 +248,7 @@ export function fairchild(b, o, ground, approaches = b) {
   for (const s of sides) bays(b, s, o.base)
   eastFront(b)
   westFront(b, approaches)
-  libraryWalk(approaches, ground)
+  libraryWalk(approaches, ground, b)
   fairchildSteps(approaches, ground)
 }
 

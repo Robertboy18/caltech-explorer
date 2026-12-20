@@ -1359,6 +1359,10 @@ dialog .welcome {
   #libraryLevels .wide {padding:7px 12px;margin:5px 0}
   #libraryLevels small {margin-top:1px;font-size:12px}
 }
+@media (max-height: 350px) {
+  #libraryLevels small {display:none}
+  #libraryLevels .wide {min-height:39px}
+}
 #hud #roomPhotos, #card .placePhotos {
   display:flex; align-items:center; gap:6px; font-size:13px;
   white-space:nowrap; color:#ffd09e; padding:7px 10px; border-radius:17px;

@@ -1,5 +1,7 @@
 import { Box3, Vector3 } from 'three'
 import { painted } from './roomKit'
+import { board, display } from './fairchildStudy'
+import { lowerEnvelope, lowerAisles } from './fairchildBasement'
 import { libraryWindows, planPoint } from './fairchildPlan'
 
 const pi = Math.PI,
@@ -112,7 +114,7 @@ function groupStudy(frame, s, h) {
   const { box, at, solid, sign } = frame
   const x = s * 5.84
   for (const z of [4.63, 9.78, 14.93]) {
-    box(x, h / 2, z, 3.22, h, 0.147, wall)
+    box(x, h / 2, z, 3.22, h, 0.147, '#5b5b44')
     solid(x, z, 3.22, 0.147, false)
     for (const a of sides) box(x, 0.074, z + a * 0.079, 3.2, 0.148, 0.03, '#756358')
   }
@@ -135,6 +137,12 @@ function groupStudy(frame, s, h) {
     sign(door, 'Group ' + number, 0, 2.529, 0.112, 0.91, 0.204)
     box(4.132 * s, 0.071, mid, 0.052, 0.142, 3.664, '#756358')
     box(x, 3.303, z + direction * 1.64, 0.49, 0.06, 2.641, '#fff8e4', 'light')
+    // A dark end wall carries the display. Leave the window wall clear.
+    display(at(x, z + direction * 4.179, direction < 0 ? 0 : pi), 1.397, 1.49)
+    board(at(s * 4.328, mid, (s * pi) / 2), 1.8)
+    const outlets = at(x, z + direction * 4.287, direction < 0 ? 0 : pi)
+    for (const dx of [-0.622, 0.215, 0.48])
+      outlets.box(dx, 0.852, 0, 0.147, 0.097, 0.034, '#eee5cf')
   }
   if (s === 1) {
     box(5.651, h / 2, 18.027, 3.658, h, 6.083, wall)
@@ -152,7 +160,7 @@ function centralStair(frame, h) {
   box(0, h / 2, 11.02, 4.54, h, 4.99, wall)
   box(0, h / 2, 8.49, 4.5, h, 0.21, '#f2eddf', level === 3 ? 'light' : 'matte')
   const front = at(0, 4.53, pi)
-  const top = level === 3 ? 2.87 : 2.96
+  const top = level === 3 ? 2.87 : level === 0 ? 2.8 : 2.96
   box(0, (h + top) / 2, 4.6, 4.5, h - top, 0.22, wall)
   box(0, top - 0.05, 4.58, 4.44, 0.084, 0.23, '#c0aa8c')
   if (level !== 3) sign(front, 'Stairs', 0, top + 0.165, 0.072, 0.74, 0.191)
@@ -225,9 +233,10 @@ function centralStair(frame, h) {
 
 export function envelope(frame) {
   const { level, at, box, solid, sign } = frame
-  const end = level === 2 ? 21 : 14.96,
-    h = level === 3 ? 6.1 : 3.34
-  for (const s of sides) sideWall(frame, s, end, h)
+  const end = level === 1 ? 14.96 : 21,
+    h = level === 3 ? 6.1 : level === 0 ? 3.09 : 3.34
+  if (level === 0) lowerEnvelope(frame, h)
+  else for (const s of sides) sideWall(frame, s, end, h)
   for (const z of [-21, end]) box(0, h / 2, z, 15, h, 0.22, wall)
   box(0, h + 0.08, (end - 21) / 2, 15, 0.16, end + 21, wall)
   // Restrooms and north stair, with a lounge at the northwest corner.
@@ -243,6 +252,10 @@ export function envelope(frame) {
   sign(north, 'Water', 0, 1.54, 0.072, 0.59, 0.157)
   solid(2.91, -17.74, 1, 0.4)
   centralStair(frame, h)
+  if (level === 0) {
+    lowerAisles(frame, h)
+    return frame.panes
+  }
   for (const s of sides) {
     const width = level === 2 ? 3.15 : 3.61
     const x = (7.48 - width / 2) * s
