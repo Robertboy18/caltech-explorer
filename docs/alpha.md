@@ -134,6 +134,24 @@ On December 20, Chrome 159 on an M3 Max produced identical colors in 3,360 pairs
 
 For motion use `ROOM_TRIALS=hall TIMING_ONLY=1 COLLECT_GC=1 node scripts/realism.mjs hall` or `ROOM_TRIALS=cafe`. On the full-size High run the 95th percentile GPU time for a daytime turn fell from 8.2 to 7.4 ms in the tower and from 8.8 to 4.8 ms at the café. In phone Auto emulation the tower measured 3.0 and 3.2 ms. These are single matched runs. Frame intervals stayed at 16.7–16.8 ms at the 95th percentile across day and night, with no frames over 33 ms. All 17 and 57 tracked resources respectively were released on eviction in both builds.
 
+### Passing a pedestrian
+
+Walkers keep their routes, conversations and contact checks when the camera turns away. Each camera now builds the visible poses in two batches per detail level. A pool can keep a walker in view through a reflection. The compact campus view through a window also checks for reflections when the graphics preset still shows them.
+
+When a chase or flight camera cuts into a walker, the entire figure fades over the last few centimeters. One fixed pattern covers all the layers, including hair and backpacks. The clearance follows the hips, legs and leaning torso, even partway through a fall. The normal 58 cm walking clearance keeps the tallest standing student opaque.
+
+Run `PANE_TRIALS=walkers VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs walkers` in Chrome. The comparison freezes the pool animation, forces new reflections, then repeats each frame with all nearby poses submitted. It compares RGB values before the simulation advances. Indoor controls must save geometry in at least one room. These checks isolate visibility. A separate near-camera test checks that the walker clears the lens.
+
+| December 20, 2026 | Outdoor pairs with fewer triangles, out of 288 | Indoor pairs with fewer triangles, out of 480 | RGB mismatches |
+| --- | ---: | ---: | ---: |
+| High, desktop | 264 | 408 | 0 |
+| Low, phone | 256 | 208 | 0 |
+| Maximum, desktop at night | 286 | 401 | 0 |
+| Balanced, phone at night | 287 | 222 | 0 |
+| Performance, phone | 256 | 208 | 0 |
+
+The outdoor views are 632 × 378 or 320 × 566. The interior turns use 640 × 390 or 380 × 720. The phone sizes are emulated. In separate full-size paired motion checks on the M3 Max, Maximum submitted an average of 1,675,052 triangles during the 710-frame flight, down from 1,703,109. The 95th percentile frame interval during flight and turning was 16.7–16.8 ms across High, Low and Maximum on both versions. GPU time varied between runs.
+
 ### Dining room turns
 
 Each seated guest and each server has a visibility box that extends below the floor to include their reflected image. Turning away can remove their body parts in one batch. The whole-room sort centers stay fixed until daylight changes the number of diners. The street, the counter probe and the offline lighting export still see every occupied seat.

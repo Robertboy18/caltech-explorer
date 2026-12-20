@@ -137,6 +137,8 @@ async function sampleRooms(page, go, settle, when) {
   }, when)
   await settle(24)
   const results = {}
+  // Depending on time of day, a room may have no walkers outside.
+  const walkers = process.env.PANE_TRIALS === 'walkers'
   const diners = process.env.PANE_TRIALS === 'diners'
   const carpet = process.env.PANE_TRIALS === 'carpet'
   for (const [id, positions] of Object.entries(stops)) {
@@ -163,9 +165,11 @@ async function sampleRooms(page, go, settle, when) {
       ))
     const matte = carpet && (await page.evaluate(() => qa.low))
     if (matte && totals.saved) throw Error('Unexpected mirror pass on a matte floor')
-    if (!matte && (diners || !patio) && !totals.saved)
+    if (!walkers && !matte && (diners || !patio) && !totals.saved)
       throw Error('No geometry saved in room ' + id + '. Check comparison hooks.')
     results[id] = totals
   }
+  if (walkers && !Object.values(results).some((sample) => sample.saved))
+    throw Error('No offscreen walkers excluded in any window. Check comparison hooks.')
   return results
 }
