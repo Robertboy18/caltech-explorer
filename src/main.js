@@ -723,9 +723,10 @@ onkeydown = (e) => {
       games.stop()
       return
     }
-    if (!e.repeat && e.code === 'Space') {
-      games.shoot()
+    if (e.code === 'Space') {
       e.preventDefault()
+      if (!e.repeat) games.shoot()
+      return
     }
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
@@ -917,7 +918,9 @@ function frame(now) {
     p.alt = eye - terrain
   }
   p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
-  if (rooms.inside) {
+  if (games.running?.dash) {
+    games.stride(document.hidden ? 0 : dt)
+  } else if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
@@ -1005,7 +1008,7 @@ function frame(now) {
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
-  const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
+  const walk = mode === 0 && !photo && !rooms.inside && (!games.running || games.running.dash) ? {
     floor,
     heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
@@ -1144,6 +1147,13 @@ function frame(now) {
 function visitLink(event) {
   if (social?.link()) return
   navigation.stop()
+  if (location.hash === '#sprint') {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    return games.open(5)
+  }
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
     games.stop()
@@ -1153,7 +1163,11 @@ function visitLink(event) {
     return
   }
   lastUpdate = -Infinity
-  if (location.hash === '#stories') return openStories()
+  if (location.hash === '#stories') {
+    games.stop()
+    if (photo) photoMode(false)
+    return openStories()
+  }
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
   if (location.hash.startsWith('#inside-')) {
@@ -1404,7 +1418,7 @@ if (localRooms) {
 }
 addEventListener('hashchange', visitLink)
 visitLink()
-if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
+if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 $('#loading').remove()
 if (import.meta.env.PROD && !localRooms) saveCampus()

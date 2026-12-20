@@ -101,3 +101,83 @@ test('pause for a quick conversation on the Mall and pick it back up', async ({ 
   await page.keyboard.up('a')
   expect(errors).toEqual([])
 })
+
+test('race lane four from the painted start, then take the same event from the finish', async ({
+  page,
+}, info) => {
+  const errors = await campus(page, '#inside-051')
+  await page.keyboard.press('Escape')
+  await play(page, 'Fox Stanton')
+  await page.click('#start')
+  await page.keyboard.press('Space')
+  await expect(page.locator('dialog')).toContainText('False start')
+  await page.click('#again')
+  await page.click('#start')
+  await expect(page).toHaveURL(/#sprint$/)
+  const cue = page.locator('#dash-feedback')
+  await expect(cue).toContainText('Go!')
+  await page.keyboard.down('Space')
+  await expect(cue).toContainText('Coasting')
+  await page.keyboard.up('Space')
+  await page.screenshot({ path: info.outputPath('on-lane.jpg') })
+  for (let i = 0; i < 3; i++) {
+    await expect(page.locator('.rhythm i')).toHaveCSS('visibility', 'visible')
+    await page.waitForFunction(
+      () => parseFloat(document.querySelector('.rhythm i').style.left) < 47,
+    )
+    await page.waitForFunction(
+      () => parseFloat(document.querySelector('.rhythm i').style.left) >= 47,
+    )
+    await page.keyboard.press('Space')
+  }
+  await expect(page.locator('#dash-distance')).not.toHaveText('0 m')
+  await expect(page.locator('dialog')).toContainText(/\d+\.\d{2} s · \d+ on beat/, {
+    timeout: 27000,
+  })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#interact')).toContainText('100 m')
+  await page.keyboard.press('e')
+  await page.click('#start')
+  await page.goto('./#inside-051')
+  await expect(page.locator('#dash-tap')).toHaveCount(0)
+  await expect(page.locator('#exitGym')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('dialog')).toContainText('Fox Stanton')
+  await page.keyboard.press('Escape')
+  expect(errors).toEqual([])
+})
+
+test.describe('trackside touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test('rotate mid-race, tap to run and leave the lane with the joystick', async ({ page }) => {
+    const errors = await campus(page, '#at=-177.9,539.1,1.56,0,1.8,0')
+    await expect(page.locator('#interact')).toContainText('100 m')
+    await page.tap('#interact')
+    await page.tap('#start')
+    await expect(page.locator('#stick')).toBeHidden()
+    await expect(page.locator('#dash-tap')).toBeInViewport()
+    await page.setViewportSize({ width: 680, height: 360 })
+    await expect(page.locator('#dash-feedback')).toHaveText('Go!')
+    await page.tap('#dash-tap')
+    await expect(page.locator('#dash-distance')).not.toHaveText('0 m')
+    await expect(page.locator('#dash-tap')).toBeInViewport({ ratio: 0.99 })
+    await page.tap('#end')
+    await expect(page.locator('#stick')).toBeVisible()
+    await expect(page.locator('#dash-tap')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+})
+
+test('a photo link cannot hide the race controls or trap a game behind Stories', async ({
+  page,
+}) => {
+  const errors = await campus(page, '?photo=1#sprint')
+  await page.click('#start')
+  await expect(page.locator('#dash-tap')).toBeVisible({ timeout: 1600 })
+  await page.goto('./?photo=1#stories')
+  await expect(page.locator('dialog')).toBeVisible()
+  await expect(page.locator('#dash-tap')).toHaveCount(0, { timeout: 1600 })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#games')).toBeVisible()
+  expect(errors).toEqual([])
+})

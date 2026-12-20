@@ -656,6 +656,32 @@ output {
   margin: 14px 0;
   position: relative;
 }
+.split-time {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.split-time time { text-align: right; }
+#dash-feedback { color: #ffb686; font-weight: 800; }
+#dash-tap { height: 46px; touch-action: none; justify-content: center; }
+.rhythm {
+  position: relative;
+  height: 8px;
+  margin: 13px 4px;
+  background: linear-gradient(90deg, #ffffff29 26%, #ff762b 26% 74%, #ffffff29 74%);
+  border-radius: 5px;
+}
+.rhythm i {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #1325328a;
+  transform: translate(-50%,-50%);
+}
 .meter b {
   position: absolute;
   width: 5px;
