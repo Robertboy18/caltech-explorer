@@ -74,9 +74,43 @@
   #hud #card article:has(#placeDetails) {
     width: min(330px, 100vw - 2 * var(--edge) - clamp(78px, 19vw, 100px));
     max-height: calc(100dvh - 285px);
+  }
+}
+/* Keep the entrance above the joystick in landscape. Short phones
+   place directions in the toolbar. Taller screens add a second row. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 700px) {
+  #hud:has(.mode.selected) #card:has(#placeDetails) {
+    --place-top: calc(var(--edge) + 60px);
+    --stick-room: 114px;
+    top: var(--place-top);
+    bottom: auto;
+    align-items: flex-start;
+  }
+  #hud:has(.mode.selected) #card article:has(#placeDetails) {
+    width: clamp(216px, 35vw, 300px);
+    max-height: calc(100dvh - var(--place-top) - var(--stick-room));
+  }
+  #hud #card article:has(#placeDetails[aria-expanded='false']) > p { display: none }
+  #card article:has(#placeDetails) header { order: -2 }
+  #card .placeActions { order: -1 }
+  @media (min-height: 541px) and (max-width: 1000px) {
+    #hud:has(#directions:not([hidden])) #card:has(#placeDetails) {
+      --place-top: calc(var(--edge) + 127px);
+    }
+  }
+  @media (min-height: 581px) {
+    #hud:has(.mode.selected) #card:has(#placeDetails) { --stick-room: 188px }
+  }
+  @media (max-height: 289px) {
+    #hud #card { --place-padding: 4px }
+  }
+}
+@media (pointer: coarse) and (max-width: 700px) and (orientation: portrait),
+       (pointer: coarse) and (orientation: landscape) and (max-height: 700px) {
+  #hud #card article:has(#placeDetails) {
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 9px 12px;
+    padding: var(--place-padding, 9px) 12px;
     font-size: 12px;
     display: flex;
     flex-direction: column;

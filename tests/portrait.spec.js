@@ -37,6 +37,13 @@ test('a portrait arrival keeps the door in sight and can still open the full wal
   await details.tap()
   await expect(summary).toBeHidden()
   await page.setViewportSize({ width: 844, height: 390 })
+  await expect(details).toBeInViewport({ ratio: 0.99 })
+  await expect(enter).toBeInViewport({ ratio: 0.99 })
+  await expect(summary).toBeHidden()
+  await details.tap()
+  await expect(summary).toBeVisible()
+  await details.tap()
+  await page.setViewportSize({ width: 1024, height: 768 })
   await expect(summary).toBeVisible()
   await expect(details).toBeHidden()
   await page.setViewportSize({ width: 393, height: 659 })
@@ -78,8 +85,57 @@ test('both visit controls fit above the walker with directions on a short screen
   expect(box.y).toBeGreaterThanOrEqual(route.y + route.height)
   expect(box.y + box.height).toBeLessThan(568 * 0.43)
   expect(box.x + box.width).toBeLessThan(map.x)
+  for (const [width, height] of [
+    [480, 270],
+    [568, 320],
+    [667, 375],
+    [844, 390],
+    [568, 550],
+    [993, 590],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const selector of ['h3', '#placeDetails', '.enterRoom']) {
+      await expect(card.locator(selector)).toBeInViewport({ ratio: 0.99, timeout: 2500 })
+    }
+    const bounds = await card.boundingBox()
+    const stick = await page.locator('#stick').boundingBox()
+    const route = await page.locator('#directions').boundingBox()
+    const tools = await page.locator('#tools').boundingBox()
+    expect(bounds.y).toBeGreaterThanOrEqual(route.y + route.height)
+    if (route.y < tools.y + tools.height) {
+      expect(route.x + route.width).toBeLessThan(tools.x)
+    }
+    expect(bounds.y + bounds.height).toBeLessThan(stick.y)
+    expect(bounds.x + bounds.width).toBeLessThan(width / 2)
+  }
   await page.tap('#placeDetails')
   await expect(card.locator('.tour-note summary')).toHaveText(/Walking tour/)
   await page.tap('#directions [aria-label="End route"]')
   await expect(page.locator('#directions')).toBeHidden()
+})
+
+test('at a bike arrival, the destination, Dismount and clock remain separate in landscape', async ({
+  page,
+}) => {
+  await page.goto('/#at=55.84,39.27,-1.57,0,1.67,2')
+  await page.tap('#mini', { timeout: 90000 })
+  await page.locator('#routeModes button', { hasText: 'Bike' }).tap()
+  await page.locator('#search').fill('Sherman Fairchild')
+  await page.locator('#stops button').first().tap()
+  await page.tap('#startTrip', { timeout: 7500 })
+  const dismount = page.getByRole('button', { name: 'Dismount' })
+  await expect(dismount).toBeVisible({ timeout: 4500 })
+  for (const width of [781, 610, 480, 420]) {
+    await page.setViewportSize({ width, height: 320 })
+    await expect(dismount).toBeInViewport({ ratio: 0.99 })
+    const [panel, tools, modes, actions] = await Promise.all(
+      ['#directions', '#tools', '#modes', '#actions'].map((s) => page.locator(s).boundingBox()),
+    )
+    expect(panel.x + panel.width).toBeLessThan(tools.x)
+    expect(modes.x + modes.width).toBeLessThan(actions.x)
+    expect((await page.locator('#routeReadout b').boundingBox()).width).toBeGreaterThan(50)
+  }
+  await dismount.tap()
+  await expect(page.locator('[data-mode="0"]')).toHaveClass(/selected/)
+  await expect(dismount).toBeHidden()
 })

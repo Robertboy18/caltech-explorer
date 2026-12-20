@@ -223,6 +223,22 @@
     padding-inline: 4px;
   }
 }
+/* On short screens fit the route between the wordmark and the clock. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) and (max-width: 1000px) {
+  #hud #directions { left: calc(50% - 50px) }
+  @media (max-width: 700px) {
+    #hud:has(#directions:not([hidden])) #brand svg { display: none }
+    #hud #directions { max-width: calc(100vw - 310px) }
+  }
+  @media (max-width: 552px) {
+    #hud:has(#directions:not([hidden])) #brand { display: none }
+    #hud #directions {
+      left: var(--edge);
+      transform: none;
+      max-width: calc(100vw - 210px);
+    }
+  }
+}
 @media (min-width: 701px) and (max-width: 1000px) and (min-height: 541px) {
   .indoors #hud #directions {
     top: calc(var(--edge) + 163px);

@@ -1109,6 +1109,18 @@ dialog:has(#directory) {
     flex-direction: row;
   }
 }
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 540px) and (max-height: 580px) {
+  #modes button {
+    gap: 4px;
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  @media (max-width: 470px) {
+    #modes { left: calc(50% - 10px) }
+    #modes button { min-width: 44px; min-height: 40px }
+    #modes svg { display: none }
+  }
+}
 #card small.where {
   color: #ffb379;
   letter-spacing: 1px;
