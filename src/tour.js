@@ -391,6 +391,7 @@ export function tour(
       }
       if (current) {
         narration = reader(card.querySelector('.tour-note'), current.name)
+        if (!replay) placePreview(card.querySelector('article'), narration)
         collapsePlace()
         card.querySelector('header button').onclick = () => {
           narration?.dispose()
@@ -401,6 +402,45 @@ export function tour(
     }
   }
   return { go, tick, openMap, lookup, follow, compactPlace }
+}
+
+// Keep the entrance available at the first tap on portrait phones. Move
+// the existing links rather than recreating them on every rotation.
+let sentences
+function placePreview(article, narration) {
+  const lead = article.querySelector('p')
+  if (Intl.Segmenter && lead.childNodes.length === 1 && lead.firstChild.nodeType === Node.TEXT_NODE) {
+    sentences ??= new Intl.Segmenter('en', { granularity: 'sentence' })
+    const text = lead.textContent
+    const first = sentences.segment(text).containing(0)?.segment
+    if (first && first.length < text.length) {
+      const rest = document.createElement('span')
+      rest.append(lead.firstChild.splitText(first.length))
+      lead.append(rest)
+    }
+  }
+  const enter = article.querySelector('.enterRoom')
+  const story = document.createElement('div')
+  story.id = 'placeStory'
+  while (lead.nextSibling) story.append(lead.nextSibling)
+  const actions = document.createElement('div')
+  actions.className = 'placeActions'
+  const toggle = document.createElement('button')
+  toggle.id = 'placeDetails'
+  toggle.innerHTML = 'Details' + icon('down')
+  toggle.setAttribute('aria-controls', story.id)
+  toggle.setAttribute('aria-expanded', 'false')
+  toggle.onclick = () => {
+    const open = toggle.getAttribute('aria-expanded') === 'true'
+    toggle.setAttribute('aria-expanded', String(!open))
+    if (open) {
+      narration?.stop()
+      article.scrollTop = 0
+    }
+  }
+  actions.append(toggle)
+  if (enter) actions.append(enter)
+  article.append(story, actions)
 }
 
 function traditionCard(article, play) {
