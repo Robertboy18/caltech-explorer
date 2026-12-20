@@ -374,12 +374,20 @@ export function polishedFloor(
   const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
   const paint = (c, w, h) => {
     if (finish.color) {
-      c.fillStyle = finish.color
-      c.fillRect(0, 0, w, h)
-      for (let i = 0; i < 38000; i++) {
-        c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
-        c.fillRect(random() * w, random() * h, random() * 3, random() * 2)
+      // A quarter-size tile keeps the same fine aggregate density. Leave
+      // joints, room-specific art and furniture contacts at full resolution.
+      const tile = document.createElement('canvas')
+      tile.width = w / 4
+      tile.height = h / 4
+      const t = tile.getContext('2d', { willReadFrequently: true })
+      t.fillStyle = finish.color
+      t.fillRect(0, 0, tile.width, tile.height)
+      for (let i = 0; i < 38000 / 16; i++) {
+        t.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
+        t.fillRect(random() * tile.width, random() * tile.height, random() * 3, random() * 2)
       }
+      c.fillStyle = c.createPattern(tile, 'repeat')
+      c.fillRect(0, 0, w, h)
     }
     c.scale(w / width, h / depth)
     c.translate(-left, -back)

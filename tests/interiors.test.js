@@ -131,6 +131,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     lineTo() {},
     moveTo() {},
     fill() {},
+    createPattern() {},
     fillRect() {},
     fillText() {},
     scale() {},
@@ -230,6 +231,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
 test('the ninth floor links both elevators, the north study tables and south classroom', () => {
   const ctx = {
     createLinearGradient: () => ({ addColorStop() {} }),
+    createPattern() {},
     fillRect() {},
     fillText() {},
     scale() {},
@@ -287,6 +289,7 @@ function redDoorRoom(staged = false) {
   const gradient = () => ({ addColorStop() {} })
   const ctx = {
     rotate() {},
+    createPattern() {},
     fillRect() {},
     fillText() {},
     scale() {},
