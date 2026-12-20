@@ -13,14 +13,17 @@ const at = buildingIndex(data.buildings.map(source => {
 }))
 
 test.each([
-  ['Gates–Thomas behind Fairchild', -50.74, 22.44, 36.65, 70, 11.02, 69],
-  ['Baxter behind Keck Engineering', 137, 21.94, -81, 12, 13.6, -81],
-])('%s remains occluded throughout a 14 m approach', (_, x, y, z, X, Y, Z) => {
+  // The first sightline crosses the gable. The second just grazes the
+  // southwest corner above the low parapet, formerly a full-height slab.
+  ['Gates–Thomas behind Fairchild’s ridge', -50.74, 22.44, 11, 70, 11.02, 69, true],
+  ['Gates–Thomas over Fairchild’s parapet', -50.74, 22.44, 36.65, 70, 11.02, 69, false],
+  ['Baxter behind Keck Engineering', 137, 21.94, -81, 12, 13.6, -81, true],
+])('%s remains stable throughout a 14 m approach', (_, x, y, z, X, Y, Z, hidden) => {
   const d = Math.hypot(X - x, Z - z)
   for (let i = 0; i <= 70; i++) {
     const t = i / (5 * d)
     const eye = { x: x + t * (X - x), y, z: z + t * (Z - z) }
-    expect(obscured(at, eye, { x: X, y: Y, z: Z }), i + ' steps').toBe(true)
+    expect(obscured(at, eye, { x: X, y: Y, z: Z }), i + ' steps').toBe(hidden)
   }
 })
 

@@ -101,7 +101,7 @@ import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
-import { surfaces } from './surfaces'
+import { surfaces, libraryPaving } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
 import { canopySpacing, plantingMask } from './planting'
@@ -327,7 +327,7 @@ function schlingerSouth(h,len,plane,box) {
   box(len/2,h+.04,len+3.1,.24,.75,3.64,'#70533e')
 }
 
-function structure(b, o, ground, glass, scene) {
+function structure(b, o, ground, glass, scene, approaches) {
   if (o.mall) return mallHall(b, o)
   if(o.truss){
     hollistonGarage(b,o,ground)
@@ -379,7 +379,7 @@ function structure(b, o, ground, glass, scene) {
 
   if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
-  if (o.code === '043') return fairchild(b, o, ground)
+  if (o.code === '043') return fairchild(b, o, ground, approaches)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
   if (o.code === '019') return resnick(b, glass, o, ground)
   const {
@@ -657,8 +657,14 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   const housing = data.buildings.filter(o=>o.catalina)
   await pause()
   const boundary = ctx.getImageData(1280*scale,1312*scale,Math.ceil(167*scale),624*scale)
+  // This small patch covers the Fairchild bike racks in the same
+  // 4096-pixel grid. Sample the original planting polygon until the
+  // beds are placed so the seed stays in sync everywhere else.
+  const apron = ctx.getImageData(2098*scale,2100*scale,16*scale,48*scale)
   courtyardPaths(housing,line)
+  libraryPaving(ctx)
   const planting = fields.planting(ctx)
+  ctx.putImageData(apron,2098*scale,2100*scale)
   ctx.putImageData(boundary,1280*scale,1312*scale)
   await pause('Planting the gardens…')
   for (let i = 0; i < 42000; i++)
@@ -729,7 +735,14 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (size > 5 && crowded(x, z)) return
     const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
     if (k === 0 && size > 6 && phase < 0.145) k = 4
-    trees.push([x, z, k, size])
+    // In the walk-through the trunk clears the rack on the garden
+    // side of the wall. B23 puts the high crown over the walk.
+    if (x > 25 && x < 29.82 && z > 26.52 && z < 30) {
+      x = 23.94
+      z = 28.8
+      size = 22.85
+      trees.push([x, z, k, size, -.185, .034])
+    } else trees.push([x, z, k, size])
     const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
     shade.addColorStop(0, '#1e2015a5')
     shade.addColorStop(0.15, '#1e20154a')
@@ -1066,6 +1079,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
   courtyardPaths(housing,line)
+  libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -1194,12 +1208,14 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
     }
     const [x, z] = placeBuilding(o, ground)
     // Separate occupied rooms from the scenery visible through their glass.
+    const districtKey = Math.floor(x / 90) + ',' + Math.floor(z / 90)
     const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
-      loungeGlass[o.code] ? o.code :
-      Math.floor(x / 90) + ',' + Math.floor(z / 90)
+      loungeGlass[o.code] || o.code === '043' ? o.code : districtKey
     const b = (chunks[key] ??= new Batch(steps, fixtures))
     if (o.catalina) housing.set(o,b)
-    structure(b, o, ground, loungeGlass[o.code] ?? glass, scene)
+    // Keep the east terrace and the west steps visible through the power doors.
+    const approaches = o.code === '043' ? (chunks[districtKey] ??= new Batch(steps, fixtures)) : undefined
+    structure(b, o, ground, loungeGlass[o.code] ?? glass, scene, approaches)
     roofDetails(b,o)
     if (o.code === '018') equipment(b, o)
   }
@@ -1219,6 +1235,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
       block.userData.prepareShader = true
       prepared = true
     }
+    if (b === chunks['043']) block.name = '043 exterior'
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
     if (b === chunks.browne) block.name = 'Browne exterior'
     for (const code of Object.keys(loungeGlass))

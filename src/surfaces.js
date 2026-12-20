@@ -14,6 +14,14 @@ import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
+// The walk-through shows pavement up to the garden wall beneath both
+// sets of racks. The north bed ends just before the first one.
+export function libraryPaving(c, atlas = false) {
+  c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
+  c.fillRect(25.24, 26.86, 5.11, 8.95)
+  c.fillRect(25.24, 42.85, 5.11, 3.74)
+}
+
 export function surfaces(c, data, atlas = false) {
   const colors = {
     'Planting beds': '#648048',
@@ -435,6 +443,7 @@ export function surfaces(c, data, atlas = false) {
   // the roof outline. End it at the rail on the actual corner approach.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(-57.45,216.42,5.04,10.07)
+  if (atlas) libraryPaving(c, true)
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
