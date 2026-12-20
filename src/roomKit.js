@@ -283,7 +283,7 @@ export function prepareRoom(renderer, scene, cam, mirror, subject = scene) {
 // Work between frames as the visitor approaches. The linear floor pass
 // needs different shader variants from those used for the final display.
 // The caller cancels any pending stages before entering or disposing.
-export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, probe } = {}) {
+export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, probe, prepareModel } = {}) {
   const maps = new Set()
   subject.traverse(({ material }) => {
     const map = material?.map
@@ -310,7 +310,12 @@ export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, 
     }
   }
   function display() {
-    link(() => renderer.compileAsync(subject, cam, scene))
+    // A postprocessed view draws into a linear target. Use that view's
+    // compiler when supplied so the first frame can reuse this stage.
+    link(() => {
+      if (prepareModel) prepareModel(subject, scene, cam)
+      else renderer.compileAsync(subject, cam, scene)
+    })
     return upload
   }
   if (!mirror || lightweight(renderer.domElement.dataset.quality)) return display

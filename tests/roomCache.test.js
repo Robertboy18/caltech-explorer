@@ -197,9 +197,10 @@ test.each(['enter', 'walk away', 'fly', 'jump'])('stop staged GPU preparation on
   const room = { warm: vi.fn(() => stage), dispose: vi.fn() }
   const cache = roomCache([0, 0, 5, 5], () => room, schedule)
   const front = { x: 2, z: -5 }
-  cache.update(front, true, renderer)
+  const prepareModel = vi.fn()
+  cache.update(front, true, renderer, prepareModel)
   queue.shift().step()
-  expect(room.warm).toHaveBeenCalledWith(renderer)
+  expect(room.warm).toHaveBeenCalledWith(renderer, prepareModel)
   expect(stage).not.toHaveBeenCalled()
   queue.shift().step()
   expect(stage).toHaveBeenCalledOnce()

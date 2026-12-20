@@ -139,10 +139,18 @@ const hooks = {
           const count = (window.interiorBuilds ??= {})
           count[room.code] = (count[room.code] || 0) + 1
         `)
-    if (process.env.SKIP_GPU_WARMUP === '1' && file.endsWith('/src/cafeView.js'))
-      return code.replace('return slot.current.warm(renderer)', 'return undefined')
-    if (process.env.SKIP_GPU_WARMUP === '1' && file.endsWith('/src/roomCache.js'))
-      return code.replace('room.warm?.(renderer)', 'undefined')
+    if (process.env.SKIP_GPU_WARMUP === '1') {
+      // Allow comparison with builds before the view compiler was added.
+      const warm = file.endsWith('/src/cafeView.js')
+        ? /slot\.current\.warm\(renderer\)/
+        : file.endsWith('/src/roomCache.js')
+          ? /room\.warm\?\.\(renderer(?:, prepareModel)?\)/
+          : null
+      if (warm) {
+        if (!warm.test(code)) throw Error('GPU warmup hook missing in ' + file)
+        return code.replace(warm, 'undefined')
+      }
+    }
     if (process.env.GYM_WALK && file.endsWith('/src/braunGym.js')) {
       for (const [mark, line] of Object.entries({
         start: '  const kit = roomKit(315)',

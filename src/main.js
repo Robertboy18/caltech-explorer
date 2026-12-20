@@ -718,7 +718,7 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
+}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }

@@ -135,11 +135,11 @@ export function roomCache(bounds, build, schedule) {
         throw error
       }
     },
-    update({ x, z }, walking, renderer) {
+    update({ x, z }, walking, renderer, prepareModel) {
       const distance = Math.max(left - x, x - right, north - z, z - south)
       if (distance > 82) clear()
       else if (!walking || distance > 11) slot.stop()
-      else slot.prepare((room) => renderer && room.warm?.(renderer))
+      else slot.prepare((room) => renderer && room.warm?.(renderer, prepareModel))
     },
   }
 }

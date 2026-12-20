@@ -4,6 +4,7 @@ import { lowerStudy } from './fairchildBasement'
 import { libraryFloor } from './fairchildFloor'
 import { libraryScreens } from './windowScreens'
 import { seating } from './seating'
+import { lightweight } from './quality'
 import { roomKit, warmRoom } from './roomKit'
 import { finishRoom } from './roomCache'
 import { fairchild } from './historicRooms'
@@ -103,7 +104,15 @@ function finish(kit, level, windows) {
     level,
     libraryKey: info.key,
     cam,
-    warm: (renderer) => warmRoom(renderer, scene, cam),
+    warm(renderer, prepareModel) {
+      if (!prepareModel) return warmRoom(renderer, scene, cam)
+      return warmRoom(renderer, scene, cam, undefined, {
+        prepareModel: (model, target, view) => {
+          prepareModel(model, target, view)
+          this.linkedLow = lightweight(renderer.domElement.dataset.quality)
+        },
+      })
+    },
     windows: {
       panes: windows,
       level,

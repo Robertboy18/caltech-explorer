@@ -105,6 +105,36 @@ for (const { level, title } of libraryFloors) {
   })
 }
 
+test.each([
+  ['high', false],
+  ['performance', true],
+])('prepare the library for the current %s output before uploading textures', (quality, low) => {
+  stubRoomCanvas()
+  const room = fairchildRoom(1)
+  const renderer = {
+    domElement: { dataset: { quality } },
+    initTexture: vi.fn(),
+    compileAsync: vi.fn(),
+  }
+  const prepare = vi.fn()
+  try {
+    const link = room.warm(renderer, prepare)
+    expect(prepare).not.toHaveBeenCalled()
+    expect(room.linkedLow).toBeUndefined()
+    // A quality adjustment after the idle job is queued applies to the new frame.
+    renderer.domElement.dataset.quality = low ? 'balanced' : 'low'
+    let upload = link()
+    expect(prepare).toHaveBeenCalledExactlyOnceWith(room.scene, room.scene, room.cam)
+    expect(renderer.compileAsync).not.toHaveBeenCalled()
+    expect(renderer.initTexture).not.toHaveBeenCalled()
+    expect(room.linkedLow).toBe(!low)
+    while (upload) upload = upload()
+    expect(renderer.initTexture).toHaveBeenCalled()
+  } finally {
+    room.dispose()
+  }
+})
+
 test('enter at the power doors and leave through the opposite pair', () => {
   stubRoomCanvas()
   const room = fairchildRoom(1)
