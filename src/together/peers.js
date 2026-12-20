@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { driverZ } from '../cartStops'
 import { avatars } from '../avatar'
 import { batchParts } from '../bike'
 import { colors, nicknames } from './protocol'
@@ -60,12 +61,9 @@ function peer() {
       floor: v.y,
       heading: v.yaw,
     })
-    const inCar = cart ? cart.seatX : 0
-    point.set(
-      v.x + Math.cos(v.yaw) * inCar,
-      v.y + (cart ? 2.38 : v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18),
-      v.z + Math.sin(v.yaw) * inCar,
-    )
+    if (cart)
+      point.set(cart.seatX, 2.38, driverZ).applyQuaternion(cart.quaternion).add(cart.position)
+    else point.set(v.x, v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18), v.z)
   }
   function label(player, cam, blocked, reaction) {
     if (!root.visible) return

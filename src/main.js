@@ -232,7 +232,8 @@ function walkingStep(x,z){
 // Only the dedicated local build includes the room client.
 const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 let social
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82), localRooms)
+const fleet = carts(scene, ground, (x, z, driving) =>
+  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
@@ -1094,7 +1095,7 @@ function frame(now) {
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
-  if (fleet.update(p)) {
+  if (fleet.update(p, social?.passenger)) {
     renderer.shadowMap.needsUpdate = true
     drawn = null
   }
@@ -1209,6 +1210,7 @@ function frame(now) {
       now > hoverAfter)
   ) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    fleet.detail(cam.position, low, graphics.level === 'maximum')
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
     renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active)

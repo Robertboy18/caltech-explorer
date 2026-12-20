@@ -1,11 +1,12 @@
 import * as T from 'three'
-import { axle } from './motion'
+import { axle } from './motion.js'
+import { halfTrack, cartAxle } from './cartStops.js'
 
 // The sun's campus map is cached for seconds at a time. Render just the
 // moving visitor, bike or cart from the same direction at 1–2 cm per texel.
 const size = 256
 const riderCamera = new T.OrthographicCamera(-1.65, 1.65, 1.65, -1.65, .1, 16)
-const cartCamera = new T.OrthographicCamera(-2.04, 2.04, 2.04, -2.04, .1, 16)
+const cartCamera = new T.OrthographicCamera(-2.25, 2.25, 2.25, -2.25, .1, 16)
 const depth = new T.DepthTexture(size, size)
 depth.minFilter = depth.magFilter = T.LinearFilter
 depth.compareFunction = T.LessEqualCompare
@@ -29,10 +30,10 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
   uniforms.bikeSun.value = false
   if (!bike) return
   const a = uniforms.contactA.value, b = uniforms.contactB.value
-  uniforms.wheelOffset.value = cart ? .59 : 0
+  uniforms.wheelOffset.value = cart ? halfTrack : 0
   if (cart) {
-    a.set(0, 0, -.91)
-    b.set(0, 0, .91)
+    a.set(0, 0, -cartAxle)
+    b.set(0, 0, cartAxle)
     uniforms.contactScale.value.set(1 / .2, 1 / .13, 1 / .245)
   } else if (walking) {
     const [left, right] = bike.userData.feet
@@ -59,6 +60,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
   const material = bike.overrideMaterial
   const visible = bike.visible
   const other = cart?.overrideMaterial, clear = renderer.autoClear
+  const glass = cart?.glass?.visible
   try {
     // A close wall can hide the rider from our eye, but not from the sun.
     bike.visible = true
@@ -67,6 +69,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
     renderer.render(bike, camera)
     if (cart) {
       renderer.autoClear = false
+      if (cart.glass) cart.glass.visible = false
       cart.overrideMaterial = caster
       renderer.render(cart, camera)
     }
@@ -74,6 +77,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
     uniforms.bikeSun.value = true
   } finally {
     if (cart) cart.overrideMaterial = other
+    if (cart?.glass) cart.glass.visible = glass
     renderer.autoClear = clear
     bike.visible = visible
     bike.overrideMaterial = material
@@ -83,9 +87,7 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
 
 // Both terrain and the built surfaces (stairs, bridges, walls) have world
 // positions. Modulate sunlight only, so a building's shade stays the same.
-export function receiveBikeShadow(shader, point) {
-  Object.assign(shader.uniforms, uniforms)
-  shader.fragmentShader = `
+const projection = `
     uniform bool bikePresent, bikeSun;
     uniform vec3 contactA, contactB, contactScale;
     uniform float wheelOffset;
@@ -101,7 +103,24 @@ export function receiveBikeShadow(shader, point) {
           shade += 1. - texture(bikeDepth, vec3(q.xy + vec2(x,y)*texel, q.z - .0006));
       return shade * (1. - smoothstep(.74, 1., q.z)) / 9.;
     }
-  ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
+  `
+
+// When a cart leaves the static map, its canopy can still shade the driver
+// and the inside of the cab. Offset the receiver towards the lit side.
+export function receiveCabShadow(shader) {
+  Object.assign(shader.uniforms, uniforms)
+  shader.fragmentShader = projection + shader.fragmentShader.replace('#include <lights_fragment_end>', `
+    #include <lights_fragment_end>
+    if (bikeSun && wheelOffset > 0. && length(vViewPosition) < 14.) {
+      vec3 hit = cameraPosition + (vec4(.032 * normal - vViewPosition, 0.) * viewMatrix).xyz;
+      reflectedLight.directDiffuse *= 1. - riderShadow(hit);
+    }
+  `)
+}
+
+export function receiveBikeShadow(shader, point) {
+  Object.assign(shader.uniforms, uniforms)
+  shader.fragmentShader = projection + shader.fragmentShader.replace('#include <lights_fragment_end>', `
     #include <lights_fragment_end>
     if (bikePresent && length(vViewPosition) < 22.) {
       if (bikeSun) reflectedLight.directDiffuse *= 1. - riderShadow(${point});
