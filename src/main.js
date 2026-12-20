@@ -751,6 +751,9 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  // A queued frame can predate initialization or WebGL restoration.
+  // Running exponential camera damping backwards can invert the view.
+  now = Math.max(now, last)
   updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)

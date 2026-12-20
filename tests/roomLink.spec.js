@@ -1,6 +1,48 @@
 import { test, expect } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 600 } })
 
+test('an early animation timestamp cannot invert the opening flight camera', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    const raf = window.requestAnimationFrame.bind(window)
+    // Model one frame queued before a long compilation, then resume.
+    let early = true
+    window.requestAnimationFrame = (callback) =>
+      raf((t) => {
+        const stale = early && !document.querySelector('#loading')
+        if (stale) early = false
+        callback(stale ? t - 5000 : t)
+      })
+    window.projections = []
+    const gl = WebGL2RenderingContext.prototype
+    const update = gl.uniformMatrix4fv
+    gl.uniformMatrix4fv = function (location, transpose, v, ...rest) {
+      // Only the outdoor perspective matrix has the 20 cm near plane.
+      if (
+        v[11] === -1 &&
+        Math.abs(v[14] + 0.4) < 0.0001 &&
+        window.projections.length < 64 &&
+        window.projections.at(-1) !== v[5]
+      )
+        window.projections.push(v[5])
+      return update.call(this, location, transpose, v, ...rest)
+    }
+  })
+  await page.goto('/#mall-fronts')
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  const scales = await page.evaluate(async () => {
+    for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame)
+    return window.projections
+  })
+  expect(scales.length).toBeGreaterThan(1)
+  // From 62° at initialization to 54° in flight. A negative damping
+  // interval otherwise drives the projection through arbitrarily many turns.
+  expect(
+    scales.every((scale) => scale >= 1.6 && scale <= 2.01),
+    JSON.stringify(scales),
+  ).toBe(true)
+})
+
 test('a saved link and exact search still open the original unnamed room', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
   await page.goto('/#room=building-884,main,0,0,0,0')
