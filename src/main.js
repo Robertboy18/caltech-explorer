@@ -54,6 +54,10 @@ import { tour } from './tour'
 import { quakes } from './quakes'
 import * as T from 'three'
 import { atmosphere, skyOptions } from './sky'
+import { air, weatherSystem } from './weather'
+import { soundscape } from './soundscape'
+import { weatherPanel, weatherSummary } from './weatherPanel'
+import { selectWeather } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
@@ -120,7 +124,10 @@ function loadingStep(label) {
   return globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
-const ground = await build(scene, data, terrain, points, wet, compact, fields, loadingStep)
+let shaders
+const ground = await build(scene, data, terrain, points, wet, compact, fields, loadingStep, mesh => {
+  shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
+})
 await loadingStep('Preparing your view…')
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
@@ -132,7 +139,11 @@ const updateWalkers = walkers(scene, data, ground, wet)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 await fields.finish()
+await shaders
+shaders = undefined
 const cull = ranges(scene)
+const weather = weatherSystem(scene, ground, buildingAt, skyOptions)
+const ambient = soundscape(scene, skyOptions)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
@@ -449,6 +460,7 @@ function time() {
         ${icon(symbol)}<span>${name}</span><small>${clock(instant)}</small>
       </button>`).join('')}
     </div>
+    <button class="sky-control" id="conditions">${icon('cloud')}Weather &amp; sound <small>${weatherSummary(skyOptions,ambient)}</small></button>
     <form id="skyDate">
       <label for="skyInstant">Pasadena date and time</label>
       <input type="datetime-local" id="skyInstant" value="${localDateTime(ms)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
@@ -474,6 +486,10 @@ function time() {
     dialog.close()
   }
   $('#sync-time').onclick = () => setTime(Date.now(), true)
+  $('#conditions').onclick = () => weatherPanel(skyOptions, ambient, () => {
+    rooms.invalidate()
+    drawn = null
+  }, time)
   const instant = $('#skyInstant')
   instant.oninput = () => instant.setCustomValidity('')
   $('#skyDate').onsubmit = (event) => {
@@ -484,7 +500,11 @@ function time() {
     instant.reportValidity()
   }
   $('#skyOptions').onchange = ({ target }) => {
-    skyOptions[target.name] = target.checked
+    if (target.name === 'clear') {
+      selectWeather(skyOptions, target.checked ? 'clear' : 'fair')
+      $('#conditions small').textContent = weatherSummary(skyOptions, ambient)
+      rooms.invalidate()
+    } else skyOptions[target.name] = target.checked
     drawn = null
   }
   dialog.querySelectorAll('.sky-presets button').forEach((button, i) => {
@@ -811,6 +831,9 @@ function frame(now) {
   }
   activeFrame = false
   if (dialog.open) {
+    // The clock and motion pause here. Preview sound while the weather
+    // menu is open, including a change from rain to clear and back.
+    if (ambient.active) ambient.tick(now, cam, p, mode, 0, rooms.location())
     reset()
     requestAnimationFrame(frame)
     return
@@ -987,6 +1010,7 @@ function frame(now) {
     animate = swim(now, cam.position) || state.active
     lastUpdate = now
   }
+  const weatherFrame = weather.step(now, low, now <= hoverAfter || delta >= .1)
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
@@ -1009,6 +1033,7 @@ function frame(now) {
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s))
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
+  if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
@@ -1021,8 +1046,9 @@ function frame(now) {
   previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
+    const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
-      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
     social?.indoor()
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()
@@ -1051,6 +1077,7 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (!photo && now - paintedAt >= weatherFrame) ||
     (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
     (animate &&
@@ -1133,6 +1160,7 @@ function visitLink(event) {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
+    '#rain': [142,26,-1.6,1.7,-.13],
     '#page-bench': [201.636, 88.203, 0, 1.72, -.06],
     '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
@@ -1296,6 +1324,7 @@ function visitLink(event) {
   } else if (fly) {
     dialog.close()
     const walking = [
+      '#rain',
       '#mudd-passage',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
@@ -1305,6 +1334,11 @@ function visitLink(event) {
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly
     Object.assign(p, { x, z, yaw, alt, pitch })
+    if (location.hash === '#rain') {
+      selectWeather(skyOptions, 'rain')
+      skyOptions.wind = 3.5
+      drawn = null
+    }
     if (location.hash === '#stargazing') {
       // Leave the Light Tree before applying the preset, since it restores its saved clock.
       if (customs.active) ms = customs.select(null, ms)

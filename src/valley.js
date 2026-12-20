@@ -75,6 +75,10 @@ export function valleyMaterial(shader, night) {
       vec3 air=fogColor*mix(vec3(.68,.74,.82),vec3(.4,.539,.751),foothill);
       float mist=.095+.63*smoothstep(1200.,22400.,d);
       outgoingLight=mix(face,air,mist+(1.-foothill)*.075);
+      #ifdef FOG_EXP2
+        float veil=smoothstep(.00015,.0013,fogDensity);
+        outgoingLight=mix(outgoingLight,fogColor,veil*smoothstep(135.,2850.,d));
+      #endif
       #include <opaque_fragment>`,
       )
       .replace('#include <fog_fragment>', '')

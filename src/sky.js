@@ -1,14 +1,19 @@
 import * as T from 'three'
 import { solar, lunar, planets, bodyPosition, skyRotation, starVector } from './astro'
 import { skyGuide } from './skyGuide'
+import { air } from './weather'
+import { presets, weatherKind } from './conditions'
 
 export const skyOptions = {
   dark: false, clear: false, names: false, planets: false, lines: false,
+  climate: 'fair', wind: 1.5,
 }
 
 // A single procedural cloud field masks the sky and everything plotted on it.
 const clouds = `
 uniform bool clearSky;
+uniform vec2 cloudShift;
+uniform float overcast;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){
   vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -16,11 +21,15 @@ float noise(vec2 p){
 }
 float cloud(vec3 r) {
   if(clearSky || r.y<.01) return 0.;
-  vec2 p=r.xz/(r.y+.015)*vec2(1.6,1.7);
+  vec2 p=r.xz/(r.y+.015)*vec2(1.6,1.7)+cloudShift;
   p+=vec2(noise(p*.61),noise(p*.9))*.77;
   return .44*noise(p)+.24*noise(p*2.14)+.15*noise(p*4.53)+.095*noise(p*10.2)+.053*noise(p*21.);
 }
-float cover(float f,float h){return smoothstep(.548,.735,f)*smoothstep(.02,.18,h);}
+float cover(float f,float h){
+  if(clearSky)return 0.;
+  float clumps=smoothstep(.548-overcast*.35,.735-overcast*.32,f)*smoothstep(.02,.18,h);
+  return mix(clumps,1.,smoothstep(.18,1.,overcast));
+}
 `
 const visibility = clouds + `
 uniform mat3 horizon;
@@ -72,7 +81,13 @@ void main(){
   float f=cloud(r);
   vec3 nightCloud=dark?vec3(.021,.027,.041):vec3(.18,.17,.19);
   vec3 sunlit=vec3(.84,.855,.884)+vec3(.27,.21,.139)*smoothstep(.48,.81,f);
-  c=mix(c,mix(nightCloud+moonlight*.11,sunlit,day),cover(f,h)*.96);
+  // A low layer is brighter toward the horizon. Cloud gaps share the
+  // very same moving coordinates as stars, labels and the Moon.
+  vec3 storm=mix(vec3(.72,.78,.84),vec3(.38,.44,.53),h*.65);
+  storm+=vec3(.32,.3,.32)*(f-.44)+dusk*vec3(.05,.01,-.02);
+  sunlit=mix(sunlit,storm,overcast);
+  nightCloud=mix(nightCloud,vec3(.132,.147,.185)+.124*(f-.4)*smoothstep(.01,.18,h),overcast);
+  c=mix(c,mix(nightCloud+moonlight*.11,sunlit,day),cover(f,h)*mix(.96,1.,overcast));
   gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
   #include <colorspace_fragment>
 }`
@@ -101,6 +116,7 @@ void main(){
 
 export function atmosphere(scene, sun, ambient, stars, renderer) {
   const U = {
+    overcast: air.overcast, cloudShift: air.cloudShift,
     day: { value: 1 }, night: { value: 0 }, dusk: { value: 0 },
     clearSky: { value: false }, dark: { value: false },
     time: { value: 0 }, ratio: { value: 1 }, limit: { value: 4 },
@@ -157,6 +173,7 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
   let moonTime = -Infinity, phase
   return function update(ms, cam, hideGuide = false) {
     const { dir, elevation: h } = solar(ms)
+    const config = presets[weatherKind(skyOptions)]
     dome.position.copy(cam.position)
     U.sol.value.fromArray(dir)
     if (Math.abs(ms - moonTime) >= 1000) {
@@ -173,12 +190,18 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     U.clearSky.value = skyOptions.clear
     U.dark.value = skyOptions.dark
     U.dusk.value = Math.exp(-(h * h) / 60)
-    sun.intensity = 4.25 * T.MathUtils.smoothstep(h, -1, 19)
+    sun.intensity = config.sunlight * 4.25 * T.MathUtils.smoothstep(h, -1, 19)
     sun.color.set(0xffae76).lerp(new T.Color(0xfff3e3), T.MathUtils.smoothstep(h, 0, 28))
     ambient.intensity = .85 + day * .63 + moonlight * .22
+    ambient.intensity *= 1 + day * (config.ambient - 1)
     ambient.color.set(0x7394d8).lerp(new T.Color(0xc4dcff), day)
     ambient.groundColor.set(0x454679).lerp(new T.Color(0xcbbca8), day)
     scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(new T.Color(0xb6d0ed), day)
+    scene.fog.density = config.haze
+    if (config.cloud) scene.fog.color.lerp(
+      new T.Color(0x22262f).lerp(new T.Color(0xb8c6d6), day), config.cloud)
+    air.skylight.value.copy(scene.fog.color)
+    air.sunward.value.copy(U.sol.value)
     // A high flight sees a much wider shadow map. Keep its center stable
     // instead of rebuilding all casters every half second at sprint speed.
     const step = Math.min(64, 20 + Math.max(0, cam.position.y - 18) * 0.75)

@@ -227,3 +227,33 @@ test('jumping away or opening the room cancels idle work, even if the callback i
   expect(build).toHaveBeenCalledOnce()
   expect(active.model.parent).toBe(active.scene)
 })
+
+test.each([true, false])('ground preparation restores the render target before the campus draw on low=%s', async low => {
+  const previous = new T.WebGLRenderTarget()
+  let target = previous
+  const renderer = {
+    capabilities: { maxSamples: 4 },
+    shadowMap: {},
+    initTexture: vi.fn(),
+    getRenderTarget: () => target,
+    setRenderTarget(next) { target = next },
+    compileAsync: vi.fn((object, camera, world) => {
+      if (world) expect(target === previous).toBe(low)
+      return Promise.resolve(object)
+    }),
+  }
+  const outside = new T.Scene()
+  const cam = new T.PerspectiveCamera()
+  const ground = new T.Mesh(new T.PlaneGeometry(), new T.MeshLambertMaterial({ map: new T.Texture() }))
+  const expose = photographicLight(renderer)
+  const done = expose.prepareGround(ground, outside, cam, low)
+  expect(target).toBe(previous)
+  expect(renderer.shadowMap.enabled).toBe(!low)
+  expect(renderer.initTexture).toHaveBeenCalledWith(ground.material.map)
+  expect(renderer.compileAsync).toHaveBeenCalledTimes(low ? 1 : 2)
+  expect(renderer.compileAsync).toHaveBeenLastCalledWith(ground, cam, outside)
+  await done
+  renderer.initTexture.mockImplementationOnce(() => { throw Error('cancelled') })
+  expect(() => expose.prepareGround(ground, outside, cam, low)).toThrow('cancelled')
+  expect(target).toBe(previous)
+})
