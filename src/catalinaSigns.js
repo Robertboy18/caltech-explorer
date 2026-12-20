@@ -70,5 +70,6 @@ export function courtNumbers(scene, buildings, ground) {
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
   )
   mesh.name = 'Street numbers'
+  mesh.userData.prepareShader = true
   scene.add(clipped(mesh, 95, 56))
 }

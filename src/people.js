@@ -11,6 +11,8 @@ export function figures(scene, capacity, distant = false) {
     return mesh
   }
   const round = batch(new T.SphereGeometry(1, distant ? 6 : 12, distant ? 5 : 9), 56)
+  // Choose the coloured instance program even before the first walker update.
+  if (!distant && capacity) round.setColorAt(0, new T.Color())
   const profile = [
     [0.001, -1],
     [0.78, -1],

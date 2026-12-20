@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { air } from './weather'
+import { yieldTask } from './loadSlices'
 
 // Only sample repeated vegetation once per program. Explicit requests
 // include variants like car paint and trim that may share one material.
@@ -14,6 +15,72 @@ export function* campusShaders(meshes) {
     } else if (!required) continue
     yield mesh
   }
+}
+
+// The moving models and horizon arrive after the static campus. Sample
+// their common materials without compiling every hand, door and hill tile.
+// This is only a warmup list. Three still chooses the actual program.
+export function viewShaders(models) {
+  const samples = new Map()
+  for (const model of models) {
+    model.traverse((mesh) => {
+      if (!mesh.isMesh) return
+      const m = mesh.material
+      if (!m || Array.isArray(m) || (m.transparent && !m.isMeshStandardMaterial)) return
+      if (mesh.isInstancedMesh && !mesh.instanceColor) return
+      const key = [
+        m.type,
+        m.customProgramCacheKey(),
+        !!mesh.instanceColor,
+        m.vertexColors,
+        !!m.map,
+        m.transparent,
+        m.side,
+      ].join(':')
+      if (!samples.has(key)) samples.set(key, mesh)
+    })
+  }
+  return samples.values()
+}
+
+// The desktop terrain is a single 64 MiB canvas. Upload complete bands
+// between input turns. Keep the original image for GL context restoration.
+export async function uploadTerrain(renderer, texture) {
+  const { width, height } = texture.image
+  // Three may resize oversized images. Let its normal path handle them.
+  if (
+    !texture.isCanvasTexture ||
+    height < 4096 ||
+    Math.max(width, height) > renderer.capabilities.maxTextureSize
+  )
+    return renderer.initTexture(texture)
+  // A separate CPU source avoids a framebuffer copy from the empty target.
+  const source = texture.clone()
+  const band = new T.Box2(),
+    dest = new T.Vector2()
+  try {
+    texture.source.dataReady = false
+    texture.mipmapsAutoUpdate = false
+    renderer.initTexture(texture)
+    texture.source.dataReady = true
+    for (let y = 0; y < height; y += 1024) {
+      const end = Math.min(height, y + 1024)
+      // The browser flips a canvas before selecting the source rectangle.
+      band.min.set(0, y)
+      band.max.set(width, end)
+      texture.mipmapsAutoUpdate = end === height
+      renderer.copyTextureToTexture(source, texture, band, dest.set(0, y))
+      if (end !== height) await yieldTask()
+    }
+    return
+  } catch {
+    // Re-upload the complete map if the browser rejected a subregion.
+    texture.needsUpdate = true
+  } finally {
+    texture.source.dataReady = true
+    texture.mipmapsAutoUpdate = true
+  }
+  renderer.initTexture(texture)
 }
 
 // Contact shading from the depth of the same frame. No second scene traversal.
@@ -198,8 +265,7 @@ export function photographicLight(renderer) {
     try {
       if (!low) renderer.setRenderTarget(target)
       const soil = renderer.compileAsync(mesh, cam, scene)
-      renderer.initTexture(mesh.material.map)
-      return Promise.all([finish, soil])
+      return Promise.all([finish, soil, uploadTerrain(renderer, mesh.material.map)])
     } finally {
       renderer.setRenderTarget(previous)
     }
