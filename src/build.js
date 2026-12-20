@@ -1,5 +1,6 @@
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
+import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
 import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
@@ -1080,12 +1081,13 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   for (const tree of gardenCanopy)
     if (!trees.some(([x,z]) => Math.hypot(tree[0]-x,tree[1]-z) < 1.48)) trees.push(tree)
   gardenShade(patioShade)
+  fieldPlanting(trees,patioShade)
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
-  parkCars(scene, Batch, grid)
+  parkCars(scene, Batch, grid, poolsMap, nightLight)
   const m = new T.Mesh(g, soil(texture, fields.roads, planting, poolsMap, nightLight))
   m.receiveShadow = true
   await pause()
@@ -1140,7 +1142,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
         else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
-        else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
+        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(

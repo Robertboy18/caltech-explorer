@@ -181,7 +181,7 @@ function vehicle(Batch, model) {
 
 // Copy only triangles under the lot. The lane paint and contact shadows
 // then follow the exact terrain at every slope without lifting off the ground.
-export function parkCars(scene, Batch, grid) {
+export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
   const variants = [0, 1, 2].map((model) => vehicle(Batch, model))
   const groups = new Map()
   const { p, index, stride, xs, zs, cell, elevation } = grid
@@ -226,7 +226,7 @@ export function parkCars(scene, Batch, grid) {
     [70, -185, 108, -143],
     [-166, -24, -152, -10],
     [-260, 180, -228, 549],
-    [-204, 459, -24, 555],
+    [-204, 459, -24, 560],
     [-198, 271, -57, 387],
   ]) {
     const canvas = document.createElement('canvas'),
@@ -258,7 +258,8 @@ export function parkCars(scene, Batch, grid) {
         c.restore()
       }
     if (t === 271) northFieldMarks(c)
-    decalLayer(canvas, l, t, r, b, w, d, t > 400 ? trackPaint : haze)
+    decalLayer(canvas, l, t, r, b, w, d,
+      t > 400 ? shader => trackPaint(shader, poolsMap, nightLight) : haze)
   }
   for (const {
     rect: [l, t, r, b],
