@@ -219,6 +219,8 @@ const hooks = {
           if(calls)qa.last={calls,triangles}
           if(calls && qa.arrival && rooms.inside===qa.arrival.indoor) {
             qa.arrival.after=performance.now()-qa.arrival.start
+            qa.arrival.frameStart=t-qa.arrival.start
+            qa.arrival.programs=renderer.info.programs.length
             qa.arrival=null
           }
           if (calls > 0 && qa.record && qa.capture && qa.stats.length % qa.capture.stride === 0)
@@ -2791,6 +2793,7 @@ async function diningGate() {
     const programs = qa.renderer.info.programs.length
     const request = (qa.arrival = { indoor: true, start: performance.now() })
     qa.rooms.interact()
+    const interact = performance.now() - request.start
     while (!request.after) {
       await new Promise(requestAnimationFrame)
       if (performance.now() - request.start > 2200)
@@ -2801,6 +2804,9 @@ async function diningGate() {
       x,
       z,
       enter: request.after,
+      interact,
+      wait: request.frameStart - interact,
+      render: request.after - request.frameStart,
       frame: performance.now() - request.start,
       programs,
       room: qa.rooms.location()?.code,
@@ -2811,7 +2817,14 @@ async function diningGate() {
   return {
     ...result,
     frames: ahead.length,
-    ...(jump && { first: ahead[0], afterFirst: Math.max(...ahead.slice(1)) }),
+    ...(jump && {
+      first: ahead[0],
+      firstCpu: approach[0][1],
+      firstCalls: approach[0][2],
+      firstTriangles: approach[0][3],
+      firstGpu: approach[0][4] ?? null,
+      afterFirst: Math.max(...ahead.slice(1)),
+    }),
     p95: percent(ahead, 0.95),
     longest: Math.max(...ahead),
     over33: ahead.filter((t) => t > 33.5).length,
@@ -3114,6 +3127,44 @@ async function gymGallery() {
   await writeFile(dir + '/gym.json', JSON.stringify(anchors, null, 2))
 }
 
+async function parkingGallery() {
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  // Older builds keep separate trim and enamel instances. Count each
+  // vehicle once and report all the geometry, including off-camera cars.
+  const parked = await page.evaluate(() => {
+    const totals = { cars: 0, batches: 0, triangles: 0, matrixBytes: 0 }
+    for (const m of qa.scene.children) {
+      if (!m.isInstancedMesh || !m.material.customProgramCacheKey().includes('coatSky')) continue
+      const count = m.instanceMatrix.count
+      if (m.instanceColor) totals.cars += count
+      totals.batches++
+      totals.triangles += (count * (m.geometry.index ?? m.geometry.attributes.position).count) / 3
+      totals.matrixBytes += m.instanceMatrix.array.byteLength
+    }
+    return totals
+  })
+  if (!parked.cars) throw Error('Missing parked cars')
+  await writeFile(dir + '/parking.json', JSON.stringify(parked, null, 2))
+  await page.evaluate(() => {
+    qa.cam.fov = 52
+    qa.cam.updateProjectionMatrix()
+  })
+  for (const [name, x, z, X, Z, pitch, alt = 1.67] of [
+    ['steele', 162.4, -95, 166.9, -92, -0.15],
+    ['lamp', 298.8, -154.3, 296.9, -149.8, -0.173, 1.52],
+    ['tire', 299.7, -150.4, 296.9, -149.8, -0.24, 1.36],
+    ['side', 294.5, -147.2, 296.2, -148.5, -0.4, 1.22],
+    ['aisle', 285.7, -106.5, 282, -85, -0.07],
+    ['night', 162.4, -95, 166.9, -92, -0.15],
+  ]) {
+    await page.evaluate((time) => qa.fixed(time), name === 'night' ? night : day)
+    await outdoor(x, z, Math.atan2(X - x, z - Z), pitch, alt)
+    await settle(10)
+    await shot('parking-' + name)
+  }
+}
+
 async function hallGallery() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   await go('inside-032')
@@ -3384,7 +3435,8 @@ async function start(reload = false) {
     // Start outside the dining district so a room visit exercises cold entry.
     const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
       ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
-    const hash = process.env.STARTUP_HOME === '1' ? '' :
+    const hash = process.env.PARKING_PASS === '1' ? '#carts' :
+      process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
@@ -3848,6 +3900,65 @@ async function strideTrials(report) {
   await shot('turn')
   await page.evaluate(() => qa.photoMode(false))
 }
+async function parkingPass() {
+  await settle(70)
+  // Start inside the actual click dispatch, before the simulator starts
+  // the motor. Stop counting new programs on the first submitted frame.
+  const button = page.locator('#interact')
+  await button.evaluate((control) => {
+    control.addEventListener(
+      'click',
+      () => {
+        qa.board = qa.arrival = {
+          start: performance.now(),
+          indoor: false,
+          before: qa.renderer.info.programs.length,
+        }
+        qa.stats = []
+        qa.limit = 32
+        qa.input = 'KeyW'
+        qa.keys.KeyW = true
+        qa.record = true
+      },
+      { capture: true, once: true },
+    )
+    control.addEventListener(
+      'click',
+      () => {
+        qa.board.handler = performance.now() - qa.board.start
+      },
+      { once: true },
+    )
+  })
+  await button.click()
+  await page.waitForFunction(() => qa.board?.after && !qa.record)
+  await settle(6)
+  const { boarding, click } = await page.evaluate(() => {
+    if (!qa.fleet.active) throw Error('No cart at the boarding point')
+    return { boarding: qa.stats, click: qa.board }
+  })
+  // Fly north along the same aisle, then pan across both rows of cars.
+  await outdoor(285.5, -71, 0, -0.12, 2)
+  await settle(45)
+  const pass = await hold('w', 150)
+  await outdoor(285.5, -105, 0.82, -0.13, 1.64)
+  await settle(30)
+  const turn = await hold('ArrowRight', 200)
+  await writeFile(dir + '/parking-motion.json', JSON.stringify({ boarding, pass, turn }))
+  return {
+    boarding: {
+      programs: click.programs - click.before,
+      handler: click.handler,
+      clickToRender: click.after,
+      cpu: boarding[0][1],
+      next: boarding[1][0] - boarding[0][0],
+      gpu: boarding[0][4] ?? null,
+    },
+    pass: frameSample(pass, 'north aisle'),
+    turn: frameSample(turn, 'parked cars'),
+  }
+}
+
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -4357,6 +4468,7 @@ try {
     report.captured.geometry = true
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.PARKING_PASS === '1') report.parking = await parkingPass()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
   if (process.env.CAFE_GATE || process.env.BROWNE_GATE) report.gate = await diningGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
@@ -4462,6 +4574,7 @@ try {
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
+    else if (process.env.SCENES === 'parking') await parkingGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()
