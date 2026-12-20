@@ -94,6 +94,20 @@ test('a self-guided hunt preserves the route preview and never awards from fligh
   expect(errors).toEqual([])
 })
 
+test('a hash link can replace a hunt route preview before a pause', async ({ page }) => {
+  const errors = await setup(page, '#red-door')
+  await page.click('#games')
+  await page.locator('.game', { hasText: 'Campus hunts' }).click()
+  await page.click('[data-chapter="0"]')
+  await hint(page)
+  await page.click('#hunt-route')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.goto('./#hunts')
+  await page.click('#hunt-pause', { timeout: 5000 })
+  await expect(page.locator('.chapter')).toHaveCount(2)
+  expect(errors).toEqual([])
+})
+
 test('a cart driver needs to park to follow a clue on a bike', async ({ page }) => {
   const errors = await setup(page, '#carts')
   await expect(page.locator('#interact')).toHaveText('Drive cart')

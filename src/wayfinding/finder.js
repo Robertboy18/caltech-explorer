@@ -52,7 +52,7 @@ export function directionsPanel(finder, nav, show, goal) {
     panel.hidden = true
     finder.classList.remove('route-selected')
     place = preview = undefined
-    show()
+    if (finder.isConnected && dialog.open) show()
   }
   function paint(path) {
     preview = path
