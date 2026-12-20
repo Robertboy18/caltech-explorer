@@ -21,6 +21,11 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
+      const anchor = 'if (frustum.intersectsBox(tiles))'
+      if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
+      return code.replace(anchor, 'if (window.qa?.fullWindow || frustum.intersectsBox(tiles))')
+    }
     if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
       // Keep off-camera shadow casters in the offline lighting study. For
       // the comparison, the first draw is always the whole dining room.
@@ -1862,6 +1867,24 @@ async function browneGallery() {
   await go('inside-052')
   await shot('browne-spawn')
   const detailed = await page.evaluate(() => !!qa.rooms.current.seating)
+  if (detailed && !mobile) {
+    // The published guide is tilted. The table positions and camera are
+    // estimates, so use the fixed partition and door as the wall anchors.
+    await page.setViewportSize({ width: 1229, height: 830 })
+    await page.evaluate(() => {
+      qa.roll = -0.196
+      qa.rooms.point.y = 1.73
+      qa.rooms.current.cam.fov = 49.34
+      if (qa.rooms.current.blocked(-14.54, -14.31)) throw Error('Browne table blocks the aisle')
+    })
+    await pose(-14.54, -14.31, 2.896, -0.295)
+    await shot('browne-lunch')
+    await page.evaluate(() => {
+      qa.roll = 0
+      delete qa.rooms.point.y
+    })
+    await page.setViewportSize(viewport)
+  }
   for (const [name, x, z, yaw, pitch, fov = 68] of detailed
     ? [
         ['browne-register', 2.438, 1.16, -0.141, -0.052, 52],
@@ -1871,6 +1894,8 @@ async function browneGallery() {
         ['browne-seating', 1.49, -1.9, 2.69, -0.106],
         ['browne-doorway', -14.87, -0.72, 0.6, -0.09],
         ['browne-table', -14.277, -16.64, 2.739, -0.119, 59],
+        ['browne-place', -11.67, -12.13, -1.55, -0.253, 53],
+        ['browne-frames', -12.48, -5.293, 2.939, -0.068, 54],
         ['browne-aisle', -11.55, -6.1, -0.207, -0.114, 69],
         ['browne-coffee', 3.15, -9.973, 0.746, -0.063, 68],
         ['browne-porch', -15.32, -1.91, 3.098, -0.056, 65],
@@ -4359,7 +4384,7 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
-  } else if (['1', 'diners'].includes(process.env.PANE_TRIALS)) {
+  } else if (['1', 'diners', 'carpet'].includes(process.env.PANE_TRIALS)) {
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {

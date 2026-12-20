@@ -236,6 +236,22 @@ The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-
 - The [2021 Browne serving line](https://cdn7.localdatacdn.com/ca/pasadena/3396278/original/DjHJivoeNg.jpg) and [2024 trays](https://cdn10.localdatacdn.com/ca/pasadena/3396278/original/0u373mpMDa.jpg) guide the dispenser finish, taps and hot line. Furniture clearances and nozzle spacing are estimated. Red Door ordering is independent of this room.
 - [Braun Gymnasium](https://gocaltech.com/facilities/braun-gymnasium/1) and [December 2, 2026 game coverage](https://gocaltech.com/news/2026/12/2/womens-basketball-phaychanpheng-scores-19-against-chapman.aspx) show backboards and supports. Bracing and net knots are estimates. In practice the two upper clocks show the number of shots remaining, a game convention. They stay dark outside practice. Set `GYM_WALK=1` when capturing `braun` to include the interactive check.
 
+#### Lunch at Browne · #inside-052
+
+The [Caltech walking tour, page 8](https://chats.caltech.edu/documents/24581/Caltech_Walking_Tour_2023.pdf#page=8) shows the north return, paired pictures, wall light, screens, dark chevron carpet and curved plywood backs. The PDF dates to January 2023. The photograph may be older. The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) places Browne at D4, building 52. Two [dining photographs](https://www.restaurantji.com/ca/pasadena/chandler-cafe-/photos/) show [yellow dishes on a dark top](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/v4t62jm1UP.jpg) and [a different table finish](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/ycufhH9pgr.jpg). Their dates are unknown. Checked December 20, 2026.
+
+Seven background features constrain the camera. The median discrepancy was about eight pixels on the 878 × 593 image with the lens against the glazing. The playable comparison moves the lens into the aisle and keeps the tilt of the photograph. Use `SCENES=browne VISUAL_ONLY=1 node scripts/realism.mjs lunch`. Compare `browne-lunch` for the room, `browne-frames` for the wall and `browne-place` for the window highlights. Frame spacing, sconce height, colors, dishes, crowd and table spacing are estimates. The artwork is abstract. No photograph ships in the scene.
+
+The floor draws a reflection only when the tile beside the servery can be visible. The seat glides and soft contact shadows stay baked into the carpet. `PANE_TRIALS=carpet TIMING_ONLY=1 node scripts/realism.mjs carpet` turns through 48 directions at each of 13 positions and checks the clipped image before drawing the full mirror. All 3,120 comparisons matched across High, phone-sized High, Maximum at night, Balanced in rain and phone-sized Low. The average triangle reduction was 2.5% on desktop High and 4.8% on the narrow High view. Low already skips the mirror.
+
+Use `BROWNE_GATE=jump TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs browne-door` for a 14 m walk from the terrace approach. Preparing geometry, textures and the reflective shader in stages cut time from interaction to the first submitted indoor frame. These are single paired runs against `98dea7f` in Chrome 159 on the M3 Max. The phone uses viewport emulation. A direct indoor link has no approach time.
+
+| View | Before | With preparation | New programs at entry | Approach p95 |
+| --- | ---: | ---: | ---: | ---: |
+| High | 76.1 ms | 29.1 ms | 12 → 0 | 16.8 ms |
+| Low, phone | 73.6 ms | 23.6 ms | 11 → 0 | 16.8 ms |
+| Maximum | 74.6 ms | 33.1 ms | 12 → 0 | 16.8 ms |
+
 ### The San Gabriel Valley from Caltech Hall and in flight
 
 Checked December 20, 2026 against the [north study view](https://library.caltech.edu/locations/caltech-hall), [study spaces](https://library.caltech.edu/locations/study) and [student handbook](https://orientation.caltech.edu/documents/34671/2026_New_Student_Handbook.pdf#page=21). The old haze ended at a hard rectangular seam. The existing elevation mesh now carries a continuous transition between developed blocks and slopes. The [USGS 2025 surface fractions](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-land-cover-annual-nlcd-collection-1-fractional-impervious) measure the area occupied by impervious surfaces including roads. They do not identify individual buildings. The skyline, tree mix and night lights are illustrative. Distant residential lots still repeat in the band just outside the playable area.
