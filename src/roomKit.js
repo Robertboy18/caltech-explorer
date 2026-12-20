@@ -325,10 +325,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       mat.needsUpdate = true
     }
   }
-  function update(renderer, day, low, fullCrowd) {
-    if (!renderer || low) return attach(null)
-    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
-    if (next === bright) return attach(target.texture)
+  // Link the reflective materials on approach. Wait for the actual visit
+  // before capturing the six faces in the current light.
+  function prepare() {
     if (!probe) {
       target = new T.WebGLCubeRenderTarget(96, {
         generateMipmaps: true,
@@ -338,6 +337,13 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       probe.position.set(...position)
       probe.layers.enable(2)
     }
+    attach(target.texture)
+  }
+  function update(renderer, day, low, fullCrowd) {
+    if (!renderer || low) return attach(null)
+    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
+    prepare()
+    if (next === bright) return
     // The counter reflects the whole room, including people behind the viewer.
     fullCrowd?.(day)
     const visibility = excluded.map((o) => o.visible)
@@ -355,10 +361,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
         obj.visible = visibility[i]
       })
     }
-    attach(target.texture)
     bright = next
   }
-  return { update, clear: () => attach(null), dispose: () => target?.dispose() }
+  return { prepare, update, clear: () => attach(null), dispose: () => target?.dispose() }
 }
 
 // Bake two scales of contact shading into a polished floor.

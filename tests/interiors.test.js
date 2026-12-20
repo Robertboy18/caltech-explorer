@@ -118,7 +118,7 @@ test('nearby detects exterior faces and courtyard walls', () => {
   expect(nearby([room], { x: 6, z: 15 })).toBe(room)
   expect(nearby([room], { x: 15, z: 15 })).toBeUndefined()
 })
-test('entrances, aisles and exits stay clear in every generated room', () => {
+function stubRoomCanvas() {
   const context = {
     createLinearGradient: () => ({ addColorStop() {} }),
     createRadialGradient: () => ({ addColorStop() {} }),
@@ -141,6 +141,10 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
   vi.stubGlobal('document', {
     createElement: () => ({ getContext: () => context }),
   })
+}
+
+test('entrances, aisles and exits stay clear in every generated room', () => {
+  stubRoomCanvas()
   try {
     for (const item of rooms) {
       if (item.code === '017') continue // The entrance crosses a sloping storefront. See cahill.test.
@@ -286,27 +290,7 @@ test('the ninth floor links both elevators, the north study tables and south cla
 })
 
 function redDoorRoom(staged = false) {
-  const gradient = () => ({ addColorStop() {} })
-  const ctx = {
-    rotate() {},
-    createPattern() {},
-    fillRect() {},
-    fillText() {},
-    scale() {},
-    translate() {},
-    beginPath() {},
-    moveTo() {},
-    lineTo() {},
-    arc() {},
-    fill() {},
-    save() {},
-    restore() {},
-    stroke() {},
-    ellipse() {},
-    createLinearGradient: gradient,
-    createRadialGradient: gradient,
-  }
-  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  stubRoomCanvas()
   return interior({ code: '051', base: -1.36 }, staged)
 }
 
@@ -493,15 +477,82 @@ test('the door by the passage connects the queue, book exchange and store lobby'
   }
 })
 
-test('both Browne doors lead to the checkout, food island and north dining tables', () => {
-  const gradient = () => ({ addColorStop() {} })
-  const ctx = new Proxy(
-    { createLinearGradient: gradient, createRadialGradient: gradient },
-    { get: (t, k) => t[k] || (() => {}) },
-  )
-  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+function diningRoom(staged = false) {
+  stubRoomCanvas()
+  return interior({ code: '052' }, staged)
+}
+
+test('a paused Browne approach releases every completed batch on eviction', () => {
+  const close = vi.spyOn(InstancedMesh.prototype, 'dispose')
   try {
-    const room = interior({ code: '052' })
+    const draft = diningRoom(true)
+    for (let i = 0; i < 3; i++) expect(draft.next().done).toBe(false)
+    draft.return()
+    expect(close.mock.calls.length).toBeGreaterThan(0)
+    expect(new Set(close.mock.instances).size).toBe(close.mock.calls.length)
+    expect(draft.next().done).toBe(true)
+  } finally {
+    close.mockRestore()
+    vi.unstubAllGlobals()
+  }
+})
+
+test.each(['low', 'high'])(
+  'prepare the %s dining room and avoid duplicate texture uploads',
+  (quality) => {
+    let room
+    try {
+      room = diningRoom()
+      const r = {
+        domElement: { dataset: { quality } },
+        compile: vi.fn(),
+        compileAsync: vi.fn(),
+        initTexture: vi.fn(),
+        setRenderTarget: vi.fn(),
+        getRenderTarget: () => null,
+      }
+      let next = room.warm(r)
+      while (next) next = next()
+      expect(r.compileAsync).toHaveBeenCalledOnce()
+      expect(r.compile).toHaveBeenCalledTimes(quality === 'low' ? 0 : 1)
+      const uploads = r.initTexture.mock.calls.map(([map]) => map)
+      expect(uploads.length).toBeGreaterThan(0)
+      expect(new Set(uploads).size).toBe(uploads.length)
+      const glass = room.scene.getObjectByName('box glass').material
+      expect(!!glass.envMap).toBe(quality !== 'low')
+      const release = vi.fn()
+      uploads[0].addEventListener('dispose', release)
+      room.dispose()
+      room = undefined
+      expect(release).toHaveBeenCalledOnce()
+    } finally {
+      room?.dispose()
+      vi.unstubAllGlobals()
+    }
+  },
+)
+
+test('entering on Low while High is warming compiles the matte scene', () => {
+  const room = diningRoom()
+  try {
+    const glass = room.scene.getObjectByName('box glass').material
+    const renderer = {
+      domElement: { dataset: { quality: 'high' } },
+      compile: vi.fn(() => expect(glass.envMap).toBeNull()),
+    }
+    room.warm(renderer)
+    renderer.domElement.dataset.quality = 'low'
+    room.light(1, true, undefined, renderer)
+    expect(renderer.compile).toHaveBeenCalledOnce()
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('both Browne doors lead to the checkout, food island and north dining tables', () => {
+  try {
+    const room = diningRoom()
     const p = { ...room.spawn }
     function walk(x, z) {
       move(p, x - p.x, z - p.z, room.blocked)

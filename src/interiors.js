@@ -122,13 +122,12 @@ export function nearby(list, p) {
 export function interior(room, staged = false) {
   const key = roomKey(room)
   if (namedRoom(key)) return campusRoom(key)
-  if (room.code === '051') {
-    const cafe = redDoor(room.base)
-    return staged ? cafe : finishRoom(cafe)
+  if (room.code === '051' || room.code === '052') {
+    const draft = room.code === '051' ? redDoor(room.base) : diningRoom()
+    return staged ? draft : finishRoom(draft)
   }
   if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
-  if (room.code === '052') return diningRoom()
   if (room.code === '077' && room.visit) return ramoRoom(room.stars)
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(68, 1, 0.035, 55)

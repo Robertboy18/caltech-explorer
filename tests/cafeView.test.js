@@ -115,7 +115,11 @@ test('the counter reflection sees the dry floor and skips the mirror, itself and
   })
   try {
     const allSeats = vi.fn()
+    probe.prepare()
+    expect(steel.envMap?.isCubeTexture).toBe(true)
+    expect(capture).not.toHaveBeenCalled()
     probe.update(renderer, 1, true, allSeats)
+    expect(steel.envMap).toBeNull()
     expect(allSeats).not.toHaveBeenCalled()
     expect(capture).not.toHaveBeenCalled()
     probe.update(renderer, 1, false, allSeats)

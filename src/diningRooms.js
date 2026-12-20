@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { exitTo, porchU, porchV, windows } from './brownePlan'
-import { roomKit, counterProbe, polishedFloor, painted } from './roomKit'
+import { roomKit, counterProbe, polishedFloor, painted, warmRoom, prepareRoom } from './roomKit'
+import { lightweight } from './quality'
 import { diningCrowd } from './diningCrowd'
 import { diningFurniture } from './diningFurniture'
 import { servery } from './servery'
@@ -201,15 +202,30 @@ function diningFloor(kit) {
   return polishedFloor(kit, -17.4, -22.6, 26.85, 28.8, { color: '#5d4439', paint, light, outline })
 }
 
-export function diningRoom() {
+// Work during idle frames on the terrace. A jump inside finishes the same
+// draft synchronously. A move to another district can discard it at any yield.
+export function* diningRoom() {
   const kit = roomKit(52129)
+  let room
+  try {
+    envelope(kit)
+    const patrons = diningFurniture(kit)
+    yield
+    const crew = servery(kit)
+    yield
+    const crowd = diningCrowd(kit.scene, patrons, crew)
+    const materials = kit.finish()
+    yield
+    const floor = diningFloor(kit)
+    room = openRoom(kit, crowd, materials, floor)
+    return room
+  } finally {
+    if (!room) kit.dispose()
+  }
+}
+
+function openRoom(kit, crowd, materials, floor) {
   const { scene, seats, blocked } = kit
-  envelope(kit)
-  const patrons = diningFurniture(kit)
-  const crew = servery(kit)
-  const crowd = diningCrowd(scene, patrons, crew)
-  const materials = kit.finish()
-  const floor = diningFloor(kit)
   const probe = counterProbe(scene, materials, floor.dry, [-0.31, 1.63, -10.8])
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 68)
   const sky = new T.HemisphereLight(0xfff9ed, 0xecd7be, 1.334)
@@ -230,6 +246,11 @@ export function diningRoom() {
   })
   scene.background = new T.Color('#c5d3df')
   scene.add(sky, windowsLight, ceiling, ...lamps)
+  let preparedLow
+  function selectMaterials(low) {
+    if (low) probe.clear()
+    else probe.prepare()
+  }
   return {
     scene,
     cam,
@@ -241,6 +262,13 @@ export function diningRoom() {
     exit: 5.235,
     seating: seating(seats),
     exitTo,
+    warm(renderer) {
+      const low = lightweight(renderer.domElement.dataset.quality)
+      selectMaterials(low)
+      return warmRoom(renderer, scene, cam, floor.mirror, scene, () => {
+        preparedLow = low
+      })
+    },
     blocked(x, z) {
       const left = z > -5.34 ? -17.285 : north
       if (x < left + 0.388 || x > south - 0.411 || z < east + 0.42 || z > west - 0.328) return true
@@ -254,6 +282,11 @@ export function diningRoom() {
       ceiling.intensity = 1.04 + day * 0.164
       scene.background.set('#213042').lerp(new T.Color('#ceddeb'), day)
       floor.update(day, low, [-dir[2], dir[1], dir[0]])
+      if (renderer && preparedLow !== low) {
+        selectMaterials(low)
+        prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
+        preparedLow = low
+      }
       probe.update(renderer, day, low, crowd)
     },
     dispose() {

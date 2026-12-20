@@ -2747,14 +2747,19 @@ async function floorTiming() {
   return results
 }
 
-async function cafeGate() {
-  const jump = process.env.CAFE_GATE === 'jump'
-  const long = jump || process.env.CAFE_GATE === 'long'
+async function diningGate() {
+  const browne = Boolean(process.env.BROWNE_GATE)
+  const gate = process.env.BROWNE_GATE || process.env.CAFE_GATE
+  const jump = gate === 'jump'
+  const long = jump || gate === 'long'
   if (jump) await settle(75)
-  const approach = await hold('w', long ? 304 : 64, {
-    mode: 0,
-    pose: { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 },
-  })
+  // Follow the strip between the umbrella tables and the west wall, then
+  // use the same interaction as a walker at the door.
+  const pose = browne
+    ? { x: 157.315, z: long ? -3.96 : 2.04, yaw: Math.PI, pitch: 0 }
+    : { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 }
+  const frames = browne ? (long ? 168 : 96) : long ? 304 : 64
+  const approach = await hold('w', frames, { mode: 0, pose })
   const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
   const result = await page.evaluate(async () => {
     const { x, z } = qa.p
@@ -2764,7 +2769,7 @@ async function cafeGate() {
     while (!request.after) {
       await new Promise(requestAnimationFrame)
       if (performance.now() - request.start > 2200)
-        throw Error('Unable to enter Red Door at ' + x + ',' + z)
+        throw Error('Unable to enter dining area at ' + x + ',' + z)
     }
     await new Promise(requestAnimationFrame)
     return {
@@ -2773,9 +2778,11 @@ async function cafeGate() {
       enter: request.after,
       frame: performance.now() - request.start,
       programs,
+      room: qa.rooms.location()?.code,
       newPrograms: qa.renderer.info.programs.length - programs,
     }
   })
+  if (result.room !== (browne ? '052' : '051')) throw Error('Entered the wrong dining room')
   return {
     ...result,
     frames: ahead.length,
@@ -3350,7 +3357,7 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
+    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
       ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
     const hash = process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
@@ -4326,7 +4333,7 @@ try {
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
-  if (process.env.CAFE_GATE) report.gate = await cafeGate()
+  if (process.env.CAFE_GATE || process.env.BROWNE_GATE) report.gate = await diningGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()

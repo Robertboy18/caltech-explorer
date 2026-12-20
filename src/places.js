@@ -55,7 +55,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const furnished = new Map([
     ['003', gymSlot],
     ['032', roomCache(tower.bounds, () => interior(tower))],
-    ['052', roomCache(dining.bounds, () => interior(dining))],
+    ['052', roomCache(dining.bounds, () => interior(dining, true))],
   ])
   if (ramo) furnished.set('ramo', roomCache([3,-38,21,-35], () => interior({...ramo,stars})))
   // Several footprints can share a campus code. Keep their reports distinct.
