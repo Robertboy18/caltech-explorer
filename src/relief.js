@@ -521,6 +521,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     scene.add(water)
     // One projected reflection covers both sides of the Hall footbridge.
     const hallPool = !pond && z > 0
+    if (hallPool) water.userData.prepareShader = true
     const bounds = basins?.map(({x,y,z})=>new T.Sphere(new T.Vector3(x,y,z),3))
     const frustum = new T.Frustum(), projection = new T.Matrix4()
     // Thin horizontal water surfaces have oversized bounding spheres. Avoid

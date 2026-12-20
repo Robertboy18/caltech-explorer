@@ -376,6 +376,7 @@ export function details(scene, b, ground, data, deck) {
   const nameplate = sign(-92.24,92,terrace+3.33-ground(-92.24,92),4.55,
     'C A L T E C H    H A L L',-PI/2,null,'#f4d0a0',.54)
   nameplate.material.alphaTest = .28
+  nameplate.userData.prepareShader = true
   residences(b, ground, sign)
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)

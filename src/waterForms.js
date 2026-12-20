@@ -77,6 +77,7 @@ function flag(scene, b, y) {
   cloth.translate(2.09, -1.1, 0)
   const mesh = new T.Mesh(cloth, new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
   mesh.position.set(-12, y + 13.5, 91.74)
+  mesh.userData.prepareShader = true
   mesh.rotation.y = -2.38
   mesh.castShadow = true
   const p = cloth.attributes.position
