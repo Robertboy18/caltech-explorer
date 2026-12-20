@@ -21,7 +21,7 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
-    if (process.env.PANE_TRIALS === 'walkers') {
+    if (['walkers','library'].includes(process.env.PANE_TRIALS)) {
       // Compare the same instant, without a ripple advancing or a pool
       // reusing the first draw's reflection in the second draw.
       const hooks = [
@@ -30,6 +30,7 @@ const hooks = {
         ['/src/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
       ]
       for (const [name, anchor, value] of hooks) {
+        if (name === '/src/distance.js' && process.env.PANE_TRIALS !== 'walkers') continue
         if (!file.endsWith(name)) continue
         if (!code.includes(anchor)) throw Error('Walker comparison hook is out of date in ' + name)
         return code.replace(anchor, value)
@@ -51,7 +52,7 @@ const hooks = {
         : 'window.qa?.exporting'
       return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
     }
-    if (process.env.PANE_TRIALS === '1' && file.endsWith('/src/windowClip.js')) {
+    if (['1','library'].includes(process.env.PANE_TRIALS) && file.endsWith('/src/windowClip.js')) {
       // Reproduce the original whole-wall test in the same animation frame.
       const anchor = '    bounds.makeEmpty()'
       if (!code.includes(anchor)) throw Error('Window reference hook is out of date')
@@ -3339,6 +3340,9 @@ async function roomTrials(report) {
   const braun = process.env.ROOM_TRIALS === 'braun'
   const cahill = process.env.ROOM_TRIALS === 'cahill'
   const [room, outside, first, second, label] = {
+    fairchild: ['inside-043','building-043',[0,8.7,0,.156],[.13,-2.94,1.633,.06],'fairchild'],
+    service: ['inside-043-1','building-043',[5.89,0,-1.57,-.054],[0,-5.915,0,-.123],'service'],
+    stacks: ['inside-043-2','building-043',[0,3.46,0,-.038],[1.433,-8.749,1.571,-.121],'stacks'],
     cafe: ['inside-051', 'red-door', [-1.12, -3.46, -1.57, -0.11], [-1.15, 1.38, -1.93, 0.03], 'cafe'],
     cahill: ['inside-017','cahill-entry',[-4.15,-2.42,-.93,.046],[.38,-5.93,.1,.05],'cahill'],
     braun: ['inside-003', 'braun', [0.8, 18, 0.68, 0.05], [-6.19, 6.27, 2.383, 0.071], 'braun'],
@@ -4511,7 +4515,7 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
-  } else if (['1', 'diners', 'carpet', 'walkers'].includes(process.env.PANE_TRIALS)) {
+  } else if (['1', 'library', 'diners', 'carpet', 'walkers'].includes(process.env.PANE_TRIALS)) {
     if (process.env.PANE_TRIALS === 'walkers') {
       const { compareWalkers } = await import('./walker-views.mjs')
       const dark = process.env.DARK === '1'
@@ -4565,6 +4569,14 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'library') {
+      const { libraryApproaches } = await import('./fairchild-views.mjs')
+      await libraryApproaches({ page,go,shot,outdoor,night })
+    }
+    else if (process.env.SCENES === 'fairchild') {
+      const { fairchildViews } = await import('./fairchild-views.mjs')
+      await fairchildViews({ page,go,shot,pose,day,night })
+    }
     else if (process.env.SCENES === 'market') {
       const { marketViews } = await import('./market-views.mjs')
       await marketViews({ page, go, shot, outdoor, pose, day, night, mobile, exportScene })
