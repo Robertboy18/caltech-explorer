@@ -43,6 +43,28 @@ test('use only available footways and retain the Mall meeting point', () => {
   })
 })
 
+test('a second tap cancels music even while the default output opens', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', { addEventListener() {} })
+  vi.stubGlobal('document', { addEventListener() {} })
+  const output = Promise.withResolvers()
+  const volume = vi.fn()
+  vi.stubGlobal('AudioContext', class {
+    state = 'running'
+    constructor(options) { this.sinkId = options.sinkId }
+    setSinkId() { return output.promise }
+    createGain() { return { gain: { setTargetAtTime: volume }, connect() {} } }
+  })
+  const button = { classList: { toggle() {} }, setAttribute: vi.fn() }
+  soundtrack(button)
+  button.onclick()
+  button.onclick()
+  output.resolve()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(volume).not.toHaveBeenCalled()
+  expect(button.setAttribute).toHaveBeenLastCalledWith('aria-pressed', 'false')
+})
+
 test('stop every scheduled note before the next playback starts', () => {
   vi.useFakeTimers()
   const voices = []
