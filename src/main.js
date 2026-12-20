@@ -1094,7 +1094,10 @@ function frame(now) {
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
-  fleet.update(p)
+  if (fleet.update(p)) {
+    renderer.shadowMap.needsUpdate = true
+    drawn = null
+  }
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
@@ -1208,7 +1211,7 @@ function frame(now) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, walk || (mode === 2 && !fleet.active) ? bike : null, !!walk)
+    renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)

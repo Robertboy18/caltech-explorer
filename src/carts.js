@@ -4,7 +4,7 @@ import { parkingSpots } from './cartStops'
 export { parkingSpots }
 
 function model(shared) {
-  const body = new T.Group(),
+  const body = new T.Scene(),
     cube = new T.BoxGeometry(),
     tire = new T.CylinderGeometry(1, 1, 1, 18)
   const orange = 0xed591a,
@@ -91,10 +91,11 @@ export function carts(scene, ground, obstacle, shared = false) {
   const fleet = parkingSpots.map(([x, z, yaw]) => {
     const cart = template.clone()
     pose(cart, x, z, yaw)
+    cart.parkedShadow = true
     scene.add(cart)
     return cart
   })
-  let current = null
+  let current = null, shadowMoved = false
   function parked(x, z, pad = 0.22, y) {
     return fleet.some((c) => {
       if (c === current) return false
@@ -166,7 +167,10 @@ export function carts(scene, ground, obstacle, shared = false) {
     // then put the solo fleet back where the visitor left it.
     get models() { return fleet },
     place(index, {x, z, yaw}) {
-      pose(fleet[index], x, z, yaw)
+      const cart = fleet[index]
+      if (cart.parkedShadow && (cart.position.x !== x || cart.position.z !== z || cart.yaw !== yaw))
+        shadowMoved = true
+      pose(cart, x, z, yaw)
     },
     parked,
     blocked,
@@ -188,6 +192,20 @@ export function carts(scene, ground, obstacle, shared = false) {
     },
     update(p) {
       if (current) pose(current, p.x, p.z, p.yaw)
+      // The outdoor shadow is cached for tens of metres. Redraw it once
+      // on taking or returning a vehicle, never for every wheel rotation.
+      let changed = shadowMoved
+      shadowMoved = false
+      for (const cart of fleet) {
+        const parked = cart !== current && !cart.occupied
+        if (parked === cart.parkedShadow) continue
+        changed = true
+        cart.parkedShadow = parked
+        cart.traverse(o => {
+          if (o.isMesh && !o.material.transparent) o.castShadow = parked
+        })
+      }
+      return changed
     },
   }
 }
