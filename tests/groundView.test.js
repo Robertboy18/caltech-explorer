@@ -163,6 +163,45 @@ test('report views round trip the ground camera without changing old links or fl
   expect(parseView('#at=12,14,-0.32,0.12,1.8,0')).toEqual({ ...view, mode: 0 })
 })
 
+test('an outdoor report keeps the standing point distinct from the seat and the cart distinct from a bike', () => {
+  const stand = { x: 112.023245, z: -2.805089, pitch: -0.104, yaw: -1.572, alt: 1.8, mode: 0 }
+  const seat = { x: 112.521462, z: -3.053984 }
+  for (const yaw of [Math.PI, -Math.PI]) {
+    for (const view of [
+      { ...stand, yaw, seat },
+      { ...stand, yaw, mode: 2, orbit: yaw },
+      { ...stand, yaw, mode: 2, orbit: yaw, cart: true },
+    ]) {
+      const hash = viewLink('', view)
+      expect(viewLink('', parseView(hash))).toBe(hash)
+    }
+  }
+  for (const camera of [{}, { firstPerson: true }]) {
+    for (const pose of [
+      { ...stand, ...camera, seat },
+      { ...stand, ...camera, mode: 2, cart: true, orbit: 0 },
+      { ...stand, ...camera, mode: 2, cart: true, orbit: -0.034142 },
+    ]) {
+      const hash = new URL(viewLink('https://example.org/#carts', pose)).hash
+      expect(parseView(hash)).toEqual(pose)
+      expect(parseView(hash + ',0')).toBeUndefined()
+    }
+  }
+  for (const fields of [
+    '0,first,seat,1',
+    '0,first,seat,0,NaN',
+    '0,follow,seat,0,2',
+    '0,first,cart,0',
+    '1,follow,seat,0,0',
+    '1,first,cart,0',
+    '2,first,seat,1,0',
+    '2,first,cart',
+    '2,follow,cart,',
+    '2,first,cart,3.2',
+  ])
+    expect(parseView('#at=0,0,0,0,1.8,' + fields), fields).toBeUndefined()
+})
+
 test('a side glance on a bike is independent of steering and bounded to one turn', () => {
   const view = { x: -32.5, z: 98, pitch: -0.05, yaw: 0, alt: 1.8, mode: 2 }
   for (const camera of [{}, { firstPerson: true }]) {

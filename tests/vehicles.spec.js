@@ -1,6 +1,61 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+async function watchCartSound(page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    // Watch the real looping engine voice, not the ignition sample.
+    window.rates = []
+    window.cartMeters = []
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (target, ...args) {
+      if (this instanceof GainNode && target === this.context.destination) {
+        const meter = this.context.createAnalyser()
+        connect.call(this, meter)
+        window.cartMeters.push(meter)
+      }
+      return connect.call(this, target, ...args)
+    }
+    // Keep the WebKit wrappers alive during this observation.
+    const engines = new Set()
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) engines.add(this.playbackRate)
+      return start.apply(this, args)
+    }
+    const set = AudioParam.prototype.setTargetAtTime
+    AudioParam.prototype.setTargetAtTime = function (value, ...args) {
+      if (engines.has(this)) window.rates.push(value)
+      return set.call(this, value, ...args)
+    }
+  })
+}
+
+async function expectCartSound(page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        return window.cartMeters.some((meter) => {
+          if (meter.context.state !== 'running' || meter.context.sinkId?.type === 'none')
+            return false
+          const data = new Float32Array(meter.fftSize)
+          meter.getFloatTimeDomainData(data)
+          return Math.max(...data) > 0.0001
+        })
+      }),
+    )
+    .toBe(true)
+}
+
+async function reportHash(page) {
+  await page.click('#report')
+  const next = page.waitForEvent('download', { timeout: 6000 })
+  await page.click('#reportText')
+  const report = await readFile(await (await next).path(), 'utf8')
+  await page.click('#close')
+  return report.match(/#at=\S+/)?.[0]
+}
+
 test('ground view follows the player but a report preserves a cyclist’s own look direction', async ({
   page,
 }) => {
@@ -23,19 +78,11 @@ test('ground view follows the player but a report preserves a cyclist’s own lo
   expect(await stored()).toBe('first')
   await page.click('#settings')
   await expect(page.locator('#groundView')).toHaveValue('first')
-  const reportHash = async () => {
-    await page.click('#report')
-    const next = page.waitForEvent('download', { timeout: 6000 })
-    await page.click('#reportText')
-    const report = await readFile(await (await next).path(), 'utf8')
-    await page.click('#close')
-    return report.match(/#at=\S+/)?.[0]
-  }
-  const hash = await reportHash()
+  const hash = await reportHash(page)
   expect(hash).toMatch(/,2,first,0\.79\d$/)
   await page.click('#settings')
   await page.selectOption('#groundView', 'follow')
-  expect(await reportHash()).toBe(hash.replace(',first,', ',follow,'))
+  expect(await reportHash(page)).toBe(hash.replace(',first,', ',follow,'))
   await page.keyboard.press('p')
   await expect(page.locator('body')).toHaveClass(/photo/)
   await page.goto('/' + hash)
@@ -43,11 +90,80 @@ test('ground view follows the player but a report preserves a cyclist’s own lo
   await page.click('#settings')
   await expect(page.locator('#groundView')).toHaveValue('first')
   expect(await stored()).toBe('follow')
-  expect(await reportHash()).toBe(hash)
+  expect(await reportHash(page)).toBe(hash)
   await page.keyboard.press('1')
   await page.click('#settings')
   await expect(page.locator('#groundView')).toHaveValue('follow')
   expect(errors).toEqual([])
+})
+
+test('seat reports return to the same bench or chair with a safe place to stand', async ({
+  page,
+}) => {
+  const action = page.locator('#interact')
+  for (const [name, prompt] of [
+    ['cloister-bench', 'Sit on bench'],
+    ['olive-bench', 'Sit on bench'],
+    ['catalina-patio', 'Sit at table'],
+  ]) {
+    await page.goto('/#' + name)
+    await expect(action).toHaveText(prompt, { timeout: 90000 })
+    await action.click()
+    if (name === 'olive-bench') await page.keyboard.press('v')
+    await expect(action).toHaveText('Stand up')
+    await page.click('#settings')
+    const hash = await reportHash(page)
+    expect(hash).toContain(',seat,')
+    await page.goto('/#bike')
+    await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+    await page.goto('/' + hash)
+    await expect(action).toHaveText('Stand up')
+    await page.click('#settings')
+    expect(await reportHash(page)).toBe(hash)
+    await action.click()
+    await expect(action).toHaveText(prompt)
+    // The coordinates of a former seat must not invent a seat at that point.
+    const stand = hash.slice(4).split(',').slice(0, 2).join(',')
+    await page.goto('/#bike')
+    await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+    await page.goto('/' + hash.split(',seat,')[0] + ',seat,' + stand)
+    await expect(page.locator('.mode.selected')).toHaveText(/Walk/)
+    await expect(action).toHaveText(prompt)
+  }
+})
+
+test('a cart report waits for throttle to start audio and respects a moved vehicle', async ({
+  page,
+}) => {
+  await watchCartSound(page)
+  const action = page.locator('#interact')
+  await page.goto('/#carts')
+  await expect(action).toHaveText('Drive cart', { timeout: 90000 })
+  await action.click()
+  await expect(action).toHaveText('Park cart')
+  await page.keyboard.press('v')
+  await page.click('#settings')
+  const hash = await reportHash(page)
+  expect(hash).toContain(',first,cart,')
+  await page.goto('/' + hash)
+  await page.reload()
+  await expect(action).toHaveText('Park cart', { timeout: 90000 })
+  await page.click('#settings')
+  expect(await reportHash(page)).toBe(hash)
+  expect(await page.evaluate(() => [window.rates.length, window.cartMeters.length])).toEqual([0, 0])
+  await page.keyboard.down('w')
+  try {
+    await expectCartSound(page)
+    // Keydown can start the idle loop a frame before the wheels move.
+    await expect.poll(() => page.evaluate(() => Math.max(...window.rates))).toBeGreaterThan(1)
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await page.goto('/#bike')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+  await page.goto('/' + hash)
+  await expect(page.locator('.mode.selected')).toHaveText(/Walk/)
+  await expect(action).not.toHaveClass(/in-cart/)
 })
 
 test.describe('ground vehicles on a phone', () => {
@@ -88,33 +204,7 @@ test.describe('ground vehicles on a phone', () => {
   test('a cart follows the stick from sprint to braking, reverse and idle', async ({ page }) => {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(() => {
-      localStorage.setItem('caltech.quality', 'low')
-      // Watch the real looping engine voice, not the ignition sample.
-      window.rates = []
-      window.cartMeters = []
-      const connect = AudioNode.prototype.connect
-      AudioNode.prototype.connect = function (target, ...args) {
-        if (this instanceof GainNode && target === this.context.destination) {
-          const meter = this.context.createAnalyser()
-          connect.call(this, meter)
-          window.cartMeters.push(meter)
-        }
-        return connect.call(this, target, ...args)
-      }
-      // Keep the WebKit wrappers alive during this observation.
-      const engines = new Set()
-      const start = AudioBufferSourceNode.prototype.start
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.loop) engines.add(this.playbackRate)
-        return start.apply(this, args)
-      }
-      const set = AudioParam.prototype.setTargetAtTime
-      AudioParam.prototype.setTargetAtTime = function (value, ...args) {
-        if (engines.has(this)) window.rates.push(value)
-        return set.call(this, value, ...args)
-      }
-    })
+    await watchCartSound(page)
     await page.goto('/#carts')
     const action = page.locator('#interact')
     await expect(action).toHaveText('Drive cart', { timeout: 90000 })
@@ -122,19 +212,7 @@ test.describe('ground vehicles on a phone', () => {
     await expect(action).toHaveText('Park cart')
     const rates = () => page.evaluate(() => window.rates)
     await expect.poll(rates).toHaveLength(1)
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          return window.cartMeters.some((meter) => {
-            if (meter.context.state !== 'running' || meter.context.sinkId?.type === 'none')
-              return false
-            const data = new Float32Array(meter.fftSize)
-            meter.getFloatTimeDomainData(data)
-            return Math.max(...data) > 0.0001
-          })
-        }),
-      )
-      .toBe(true)
+    await expectCartSound(page)
     const [idle] = await rates()
     const rect = await page.locator('#stick').boundingBox()
     const drag = (dy) => page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2 + dy)

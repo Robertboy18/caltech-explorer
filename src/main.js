@@ -263,9 +263,17 @@ let social
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
 const driveSound = cartMotor()
+let parkedView = false
 prepare(viewShaders(scene.children.slice(crowdStart)))
+function startParkedCart() {
+  // A saved view should be silent. Open audio on the first driving input,
+  // while browsers still recognize the visitor's gesture.
+  if (!parkedView || !fleet.active) return
+  parkedView = false
+  driveSound.enter()
+}
 function syncCartSound() {
-  if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
+  if (!fleet.active || parkedView || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
@@ -505,7 +513,7 @@ async function reportFix() {
   const indoors = rooms.reportPose()
   const view = {
     link: viewLink(location.origin + location.pathname, indoors ?? {
-      ...p, firstPerson: firstPerson(), alt: mode === 1 ? p.alt : 1.77, mode,
+      ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
     }),
     x: p.x,
     z: p.z,
@@ -672,6 +680,15 @@ const guide = tour(
   () => navigation,
 )
 const replay = quakes(events, load)
+// Reports and the interaction prompt must agree about which seat is in
+// reach. Only a seat from the current scene supplies its height and facing.
+function outdoorSeat(cart) {
+  const reach = cart ? Math.min(1.65, Math.hypot(p.x - cart.position.x, p.z - cart.position.z)) : 1.65
+  const chair = inCatalina(p.x, p.z) && patioChair(ground, p, reach)
+  if (chair) return { seat: chair, prompt: 'Sit at table' }
+  const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
+  if (seat) return { seat, prompt: 'Sit on bench' }
+}
 const rooms = places(p, replay, () => {
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
@@ -680,10 +697,9 @@ const rooms = places(p, replay, () => {
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
-    const reach = cart ? Math.min(1.65,Math.hypot(p.x-cart.position.x,p.z-cart.position.z)) : 1.65
-    const chair = inCatalina(p.x,p.z) && patioChair(ground,p,reach)
-    const seat = chair || benchInReach(ground.benches, p, ground(p.x,p.z), reach, blocked)
-    if (seat) return [chair?'Sit at table':'Sit on bench', () => {
+    const place = outdoorSeat(cart)
+    if (place) return [place.prompt, () => {
+      const { seat } = place
       p.seat = seat
       p.seatArm = undefined
       p.yaw = seatYaw(seat, ground, blocked)
@@ -705,11 +721,12 @@ const rooms = places(p, replay, () => {
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
-function enterCart(cart) {
+function enterCart(cart, fromReport = false) {
   setMode(2)
   fleet.enter(cart,p)
   $('#interact').classList.add('in-cart')
-  driveSound.enter()
+  parkedView = fromReport
+  if (!parkedView) driveSound.enter()
   syncCartSound()
   document.querySelector('[data-mode="2"]').classList.remove('selected')
 }
@@ -839,6 +856,7 @@ onkeydown = (e) => {
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
   keys[e.code] = true
+  if (e.code === 'KeyW' || e.code === 'KeyS') startParkedCart()
   syncCartSound()
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
@@ -897,6 +915,8 @@ const cancelStick = dragControl(stick, event => {
 }, event => {
   // Capturing a pointer still permits a WebKit selection drag underneath.
   event.preventDefault()
+  startParkedCart()
+  syncCartSound()
   const bounds = stick.getBoundingClientRect()
   centerX = bounds.left + bounds.width / 2
   centerY = bounds.top + bounds.height / 2
@@ -1364,18 +1384,42 @@ function visitLink(event) {
     games.stop()
     replay.stop()
     dialog.close()
+    // Finish any old trip before applying the destination. Leaving a cart
+    // can choose a nearby exit and send the last driver pose to a room.
+    if (fleet.active) setMode(0)
+    else social?.park() // Cancel a pending seat request before a late grant.
     if (at.room) return rooms.restorePose(at)
-    const { mode: travel, ...view } = at
-    // A room exit writes its original door pose. Apply the saved point last.
     rooms.leave()
-    // Place the visitor first so the mode change can move them out of a wall.
-    Object.assign(p, view)
+    const { mode: travel, seat, cart, ...view } = at
     stairY = perch = undefined
-    setMode(travel)
+    if (cart) {
+      // Never reserve a shared seat or reposition a vehicle from a URL.
+      const vehicle = !social?.connected && fleet.nearest(view)
+      if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
+          Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
+        enterCart(vehicle, true)
+        linkedView = !!view.firstPerson
+        p.pitch = view.pitch
+        p.orbit = view.orbit
+        return
+      }
+      // A cart that has since moved can still be reviewed on foot.
+      view.yaw += view.orbit
+    }
+    // Place the visitor first so the mode change can move them out of a wall.
+    Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+    setMode(cart ? 0 : travel)
+    if (seat) {
+      const candidate = outdoorSeat(fleet.nearest(p))?.seat
+      if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+        p.seat = candidate
+        p.seatArm = undefined
+      }
+    }
     // Recreate the framing of a shared view until the next change of
     // travel mode. Opening a report must not overwrite a saved preference.
     if (travel !== 1) linkedView = !!view.firstPerson
-    if (travel === 2) p.orbit = view.orbit ?? 0
+    if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
     Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
     return
   }
