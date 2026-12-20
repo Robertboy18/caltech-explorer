@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { afternoon } from './astro'
+import { eastScreen, hall } from './hallPlan'
+import { lloydLights, sizeGlow } from './lloyd'
 
 // Two opt-in traditions tied to Caltech Hall. Use the local simulation clock
 // for the lighting, and elapsed seconds for the pumpkin's free fall.
@@ -8,7 +10,8 @@ export function traditions(scene, ground) {
     drop = new T.Group()
   scene.add(tree, drop)
   tree.visible = drop.visible = false
-  const base = ground(-45, 92)
+  const base = ground(...hall.terrace)
+  let letters
   const sphere = new T.SphereGeometry(1, 12, 8)
   const mat = new T.MeshBasicMaterial(),
     obj = new T.Object3D()
@@ -20,8 +23,8 @@ export function traditions(scene, ground) {
     for (let k = 1; k <= 38; k++) {
       const u = k / 38
       obj.position.set(
-        -65.91 + u * 0.41,
-        base + 38.53 - 32.8 * u,
+        eastScreen(4.26) + 0.22 + u * 0.29,
+        base + hall.peak - 2.6 - 35.8 * u,
         92 + j * 1.14 * u,
       )
       obj.scale.setScalar(0.127)
@@ -35,8 +38,9 @@ export function traditions(scene, ground) {
   const halo = new T.Points(
     new T.BufferGeometry().setFromPoints(nodes),
     new T.ShaderMaterial({
+      uniforms: { scale: { value: 1 } },
       vertexShader:
-        'void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(780./-p.z,2.,48.);gl_Position=projectionMatrix*p;}',
+        'uniform float scale; void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(scale*projectionMatrix[1][1]/-p.z,2.,48.);gl_Position=projectionMatrix*p;}',
       fragmentShader:
         'void main(){float t=1.-smoothstep(0.,.5,length(gl_PointCoord-.5));gl_FragColor=vec4(1.,.72,.28,.32*t*t);}',
       blending: T.AdditiveBlending,
@@ -44,6 +48,7 @@ export function traditions(scene, ground) {
       depthWrite: false,
     }),
   )
+  sizeGlow(halo, 0.68)
   tree.add(halo)
   const shape = new T.Shape()
   for (let i = 0; i < 10; i++) {
@@ -57,7 +62,7 @@ export function traditions(scene, ground) {
     new T.ShapeGeometry(shape),
     new T.MeshBasicMaterial({ color: 0xffdf61, side: T.DoubleSide }),
   )
-  star.position.set(-65.75, base + 39.28, 92)
+  star.position.set(eastScreen(4.26) + 0.22, base + hall.peak - 1.7, 92)
   star.rotation.y = Math.PI / 2
   tree.add(star)
   const fruit = new T.Group()
@@ -92,10 +97,20 @@ export function traditions(scene, ground) {
     chunks.setColorAt(j, new T.Color(j % 3 ? 0xfa7022 : 0xffcc65))
   chunks.frustumCulled = false
   const floor = ground(-64.8, 102.1)
-  const height = base + 39.35 - floor
+  const height = base + hall.roof - floor
   const impact = Math.sqrt((2 * height) / 9.81)
   let state, start, daytime
   function play() {
+    if (state === 53) {
+      if (!letters) {
+        letters = lloydLights(base)
+        scene.add(letters)
+      }
+      letters.visible = tree.visible
+      tree.visible = !letters.visible
+      return tree.visible ? 'See Lloyd lettering' : 'See light tree'
+    }
+    if (!drop.visible) return
     start = performance.now()
     fruit.visible = true
     flash.visible = chunks.visible = false
@@ -103,6 +118,7 @@ export function traditions(scene, ground) {
   function select(index, ms) {
     if (state === 53) ms = daytime
     state = index
+    if (letters) letters.visible = false
     tree.visible = state === 53
     drop.visible = state === 54
     if (tree.visible) {
@@ -119,7 +135,7 @@ export function traditions(scene, ground) {
     if (dt < 0) {
       fruit.position.set(
         -65.3 + (0.5 * t) / impact,
-        base + 39.35 - 4.905 * t * t,
+        base + hall.roof - 4.905 * t * t,
         100 + (2.1 * t) / impact,
       )
       fruit.rotation.set(0.71 * t, 0, 0.41 * t)
@@ -155,7 +171,7 @@ export function traditions(scene, ground) {
     tick,
     play,
     get active() {
-      return tree.visible || drop.visible
+      return tree.visible || drop.visible || !!letters?.visible
     },
   }
 }

@@ -995,10 +995,47 @@ dialog:has(#directory) {
 #atlas:has(.house-pin) #zoom button {
   padding: 4px 9px;
 }
-#drop-again {
+#drop-again,
+#switch-lights {
   padding: 5px 9px;
   background: #cb4d11;
   font-size: 12px;
+}
+#card .tradition [aria-controls] { display: none }
+@media (max-height: 580px), (max-width: 850px) {
+  #card .tradition [aria-controls] {
+    display: inline-flex;
+    padding: 8px 10px;
+    font-size: 12px;
+    margin: 5px 0 0 4px;
+    background: #ffffff17;
+  }
+  #card .tradition [aria-expanded="false"] + #tradition-info { display: none }
+  #card .tradition :is(#drop-again, #switch-lights) {
+    padding: 8px 9px;
+    margin-top: 5px;
+  }
+}
+@media (max-width: 850px) and (orientation: portrait) {
+  #hud:has(.mode.selected) #card:has(.tradition) {
+    top: 73px;
+    bottom: auto;
+  }
+  #card article.tradition {
+    width: min(314px, 73vw);
+    padding: 8px 10px;
+    max-height: calc(100dvh - 286px);
+    overflow-y: auto;
+  }
+}
+
+/* Keep the star and first letter clear even on 320 × 568 screens. */
+@media (orientation: portrait) and (max-height: 819px) {
+  #hud:has(.mode.selected) #card:has(.tradition) { top: 66px }
+  #card article.tradition { padding: 4px 6px }
+  #card .tradition:not(:has([aria-expanded="true"])) header { float: right; padding-top: 2px }
+  #card .tradition:not(:has([aria-expanded="true"])) header > :is(h3, svg) { display: none }
+  #hud #card .tradition :is(#drop-again, #switch-lights, [aria-controls]) { margin-top: 0 }
 }
 
 /* Keep the map accessible when a tour card occupies the upper left. */

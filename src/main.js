@@ -43,7 +43,7 @@ import { ranges } from './distance'
 import { photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
-import { stopIndex } from './routes'
+import { eventView, stopIndex } from './routes'
 import { places } from './places'
 import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
@@ -565,7 +565,11 @@ const guide = tour(
     ms = customs.select(i, ms)
     drawn = null
   },
-  customs.play,
+  () => {
+    const caption = customs.play()
+    drawn = null
+    return caption
+  },
   buildingAt,
   place => rooms.forPlace(place, true),
   visitLink,
@@ -1008,7 +1012,15 @@ function frame(now) {
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
-  const walk = mode === 0 && !photo && !rooms.inside && (!games.running || games.running.dash) ? {
+  // Look out from eye height at the two Hall events. The chase camera
+  // puts the visitor's head directly over the landing and lower lights.
+  if (customs.active &&
+    (mode !== 0 || Math.hypot(p.x - eventView[0], p.z - eventView[1]) > 7 ||
+      games.running || fleet.active || p.seat)) {
+    ms = customs.select(null, ms)
+    drawn = null
+  }
+  const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
     floor,
     heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
@@ -1021,13 +1033,6 @@ function frame(now) {
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
-  if (
-    customs.active &&
-    (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
-  ) {
-    ms = customs.select(null, ms)
-    drawn = null
-  }
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
@@ -1067,7 +1072,7 @@ function frame(now) {
   }
   replay.tick(cam, delta)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s))
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {

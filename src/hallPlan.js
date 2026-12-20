@@ -10,6 +10,10 @@ export const hall = {
   terrace: [-85.25, 101.25],
 }
 export const hallFloor = hall.sill - 0.85
+// The east face of the stone screen bows inward between the two end fins.
+export const pierSpan = 8.55
+export const pierDepth = (u) => 14.65 + 0.43 * (u / (pierSpan / 2)) ** 2
+export const eastScreen = (u) => -77.5 + pierDepth(u)
 export function hallRoof(b, x, z) {
   if (x > -62.35) return (b.poolBase ?? b.base) + 4.7
   const end = x < -88.22 || x > -66.78

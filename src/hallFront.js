@@ -1,5 +1,5 @@
 import { IcosahedronGeometry } from 'three'
-import { hall } from './hallPlan'
+import { hall, pierSpan, pierDepth } from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
 // The B23 crown returns define the envelope. Joints, reveals and light
@@ -13,7 +13,7 @@ const foliage = new IcosahedronGeometry(1, 1)
 export function hallEnd(b, { box, pt }, west) {
   const height = hall.peak,
     bottom = west ? -0.3 : 4.36
-  const span = 8.55,
+  const span = pierSpan,
     width = 14.9
   const depth = 11
   // The glass rises above the terrace soffit either side of the fin.
@@ -40,14 +40,13 @@ export function hallEnd(b, { box, pt }, west) {
   }
   // Faceted sweep of the central pier. The ends reach about 40 cm
   // farther into the terrace than the centre.
-  const extent = (u) => 14.65 + 0.43 * (u / (span / 2)) ** 2
   const v = (height + bottom) / 2
   box(0, v, 12.62, span, height - bottom, 3.96, '#888481')
   const first = b.count
   for (let j = 0; j < 6; j++) {
     const u = span * (j / 6 - 0.5),
       t = u + span / 6
-    const at = (x, y, d = 0) => pt(x, y, extent(x) + d)
+    const at = (x, y, d = 0) => pt(x, y, pierDepth(x) + d)
     // Additional vertices near the lights let the per-vertex wash fade
     // into the stone without a separate pass or real-time lights.
     const levels = west ? [bottom, 1, 2.7, 3.5, 4.45, 5.4, 7.5, 11, height] : [bottom, height]
@@ -87,7 +86,7 @@ export function hallEnd(b, { box, pt }, west) {
   })
   for (let k = 0; k < 4; k++) {
     const u = (k - 1.5) * 2.05,
-      r = extent(u)
+      r = pierDepth(u)
     box(u, 4.94, r + 0.12, 0.24, 0.86, 0.23, '#686663')
     box(u, 4.94, r + 0.24, 0.19, 0.82, 0.13, '#c6c1b8')
     box(u, 4.52, r + 0.17, 0.22, 0.04, 0.21, '#ffedc3')
