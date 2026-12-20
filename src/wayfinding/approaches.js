@@ -52,8 +52,12 @@ const entries = {
     [[-114.2, -202.9], 'North doors'],
   ],
 }
+// The study terrace has its own tour view. Its exterior alternative is a
+// separate destination, never a final segment through the residence.
+export const privateTerrace = (place) => stops[place.i] === 'bechtel-study'
+
 export function approaches(place) {
-  if (stops[place.i] === 'bechtel-study') return []
+  if (privateTerrace(place)) return []
   const known =
     stops[place.i] === 'ramo'
       ? ramoDoors.map((p, i) => [pose(p), i ? 'East doors' : 'West doors', p.yaw])

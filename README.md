@@ -34,7 +34,7 @@ For private review, open **Report a fix → Save or review on this device**. Sav
 
 Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf). Start anywhere. In Walk mode, open **Walking tour** on a place card for a detail to look for. A checkmark on the map list means you’ve visited that stop. The next suggestion follows the booklet order.
 
-Choose **Walk** or **Bike** at the top of the map, then pick a place. Check the entrance and travel time, leave the turquoise line on or hide it, then start. Tap the distance to reopen the map, change the line or end the route. The path updates if you turn off it. **Jump** still takes you straight to a viewpoint. These are simulator directions only. They use your character's position and don’t use device location.
+Choose **Walk** or **Bike** at the top of the map, then pick a place. Check the entrance and travel time, leave the turquoise line on or hide it, then start. Tap the distance to reopen the map, change the line or end the route. The path updates if you turn off it. **Jump** still takes you straight to a viewpoint. For the Bechtel study tables, choose **Route to Bechtel entrance** to preview an exterior route or **Jump to terrace** to visit the separate viewpoint. These are simulator directions only. They use your character's position and don’t use device location.
 
 Open a tour note and choose **Listen** to read it aloud with an English voice installed on the device. Close the note or choose **Stop listening** to end playback. Text works even when the browser has no local voice.
 
