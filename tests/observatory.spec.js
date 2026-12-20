@@ -86,7 +86,7 @@ test('follow the Moon from the clock, find a star and aim the outdoor camera', a
   // a little above center. Use the actual point rather than its label.
   await page.click('#fieldWide')
   await ready(page, 2491)
-  const size = await page.locator('#eyepiece').evaluate(c => c.clientWidth)
+  const size = await page.locator('#eyepiece').evaluate((c) => c.clientWidth)
   const radius = size / 2 - 5
   await page.locator('#eyepiece').click({
     position: { x: size / 2 + 0.692 * radius, y: size / 2 - 0.2313 * radius },
@@ -149,6 +149,73 @@ test('a stalled lunar texture cannot block other planets and a missing map still
 
 test.describe('phone telescope', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
+  test('tap the altitude chart, keep the time through a target change and aim at night high', async ({
+    page,
+  }, info) => {
+    const errors = await setup(page)
+    await page.goto('./#telescope')
+    await page.tap('#showNight', { timeout: 90000 })
+    await page.tap('[data-object=Jupiter]')
+    await ready(page, 'Jupiter')
+    const slider = page.locator('#nightMinute')
+    const when = page.locator('#scopeTime time')
+    const point = page.locator('#pointSky')
+    const dialog = page.locator('dialog')
+    await expect(slider).toBeVisible()
+    await expect(page.locator('#coordinates')).toBeHidden()
+    expect(
+      await dialog.evaluate((d) => [
+        d.scrollWidth - d.clientWidth,
+        d.scrollHeight - d.clientHeight,
+      ]),
+    ).toEqual([0, 0])
+    await page.screenshot({ path: info.outputPath('night.jpg') })
+    const box = await slider.boundingBox()
+    await slider.tap({ position: { x: box.width / 3, y: box.height / 3 } })
+    const selected = await when.getAttribute('datetime')
+    expect(Date.parse(selected)).toBeLessThan(Date.parse('2026-12-19T04:10:00Z'))
+    await expect(point).toBeDisabled()
+    await page.tap('[data-object="2491"]')
+    await expect(when).toHaveAttribute('datetime', selected)
+    await expect(point).toBeEnabled()
+    await slider.press('ArrowRight')
+    await expect(when).toHaveAttribute(
+      'datetime',
+      new Date(Date.parse(selected) + 60000).toISOString(),
+    )
+    for (const [name, note] of [
+      ['HR 4730', 'Below the horizon'],
+      ['Polaris', 'Above the horizon'],
+      ['Neptune', 'telescope only'],
+    ]) {
+      await page.fill('#objectName', name)
+      await page.press('#objectName', 'Enter')
+      await expect(page.locator('#observing')).toContainText(note)
+      if (name !== 'Neptune') {
+        await expect(page.locator('#nightRise')).toBeDisabled()
+        await expect(page.locator('#nightSet')).toBeDisabled()
+      }
+      if (name === 'Polaris') await expect(point).toBeEnabled()
+      else await expect(point).toBeDisabled()
+    }
+    await page.tap('[data-object=Jupiter]')
+    for (const id of ['#nightRise', '#nightSet', '#nightBest']) {
+      await page.tap(id)
+      await expect(point).toBeEnabled()
+    }
+    const best = await when.getAttribute('datetime')
+    expect(Math.abs(Date.parse(best) - Date.parse('2026-12-19T11:58Z'))).toBeLessThan(60000)
+    await page.tap('#showNight')
+    await expect(slider).toBeHidden()
+    await expect(when).toHaveAttribute('datetime', best)
+    await expect(page.locator('#coordinates')).toContainText('69.2°')
+    const stamp = await page.locator('#scopeTime time').innerText()
+    await point.tap()
+    await closed(page)
+    await expect(page.locator('#time')).toContainText(stamp.split(' PT')[0])
+    expect(errors).toEqual([])
+  })
+
   test('open offline, pinch the lens without zooming the page, then rotate and choose a satellite system', async ({
     page,
     context,
@@ -164,6 +231,10 @@ test.describe('phone telescope', () => {
     await ready(page, 'Moon')
     const dialog = page.locator('dialog')
     expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0)
+    await page.tap('#showNight')
+    await page.tap('#nightBest')
+    await expect(page.locator('#scopeTime time')).toContainText('7:1')
+    await page.tap('#showNight')
     await page.tap('#fieldWide')
     await ready(page, 'Moon')
     const box = await page.locator('#eyepiece').boundingBox()
