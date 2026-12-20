@@ -1,0 +1,190 @@
+#hunt-place {
+  max-width: min(65vw, 264px);
+  padding: 10px 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+#hunt-place span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#hud #card:has(#hunt-place) {
+  top: 75px;
+  bottom: auto;
+}
+#hud #card #hunt-place + article {
+  display: none;
+}
+#games[data-clue] {
+  position: relative;
+}
+#games[data-clue]::after {
+  content: attr(data-clue);
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  border-radius: 50%;
+  background: #ffbb84;
+  color: #402410;
+  font-size: 12px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 19px;
+  width: 19px;
+  box-shadow: 0 0 0 2px #172735;
+}
+#games[data-near='true']::after {
+  content: attr(data-clue) ' ✓';
+  background: #abf2c4;
+  color: #123825;
+  width: 30px;
+  border-radius: 10px;
+}
+#hunt {
+  font-size: 14px;
+}
+#hunt :is(.chapter, .answers button, details button) {
+  background: #ffffff10;
+  min-height: 43px;
+}
+#hunt :is(.chapter, .answers button, details button):hover {
+  background: #ffffff1f;
+}
+#hunt .chapter {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 15px;
+  margin: 9px 0;
+  text-align: left;
+  gap: 14px;
+}
+#hunt .chapter span:last-child {
+  text-align: right;
+  color: #ffa468;
+  white-space: nowrap;
+}
+#hunt em {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 520;
+  color: #d0dde7;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+#hunt small {
+  color: #ffb378;
+  letter-spacing: 1.2px;
+}
+#hunt h3 {
+  margin: 12px 0;
+  font-size: 17px;
+}
+#hunt .hunt-fine {
+  color: #ccdae3;
+  font-size: 12px;
+}
+#hunt .answers {
+  display: grid;
+  gap: 5px;
+}
+#hunt .answers button {
+  justify-content: flex-start;
+}
+#hunt .answers button:disabled {
+  opacity: 0.52;
+  text-decoration: line-through;
+}
+#hunt .primary {
+  width: 100%;
+  min-height: 44px;
+  color: #251d14;
+}
+#hunt details {
+  border-top: var(--line);
+  margin-top: 12px;
+}
+#hunt summary {
+  font-weight: 750;
+  color: #ffb378;
+  padding: 12px 0;
+  cursor: pointer;
+}
+#hunt details div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+#hunt details button {
+  flex: auto;
+  gap: 6px;
+  font-size: 13px;
+}
+#hunt details svg {
+  width: 16px;
+  height: 16px;
+}
+#hunt footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-top: var(--line);
+  padding-top: 5px;
+  margin-top: 12px;
+}
+#hunt footer button {
+  font-size: 13px;
+  padding: 9px 5px;
+}
+#hunt-games {
+  margin-left: auto;
+}
+#hunt-feedback {
+  color: #ffbc7d;
+  font-size: 13px;
+}
+#hunt-feedback:empty {
+  display: none;
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  dialog:has(#hunt) {
+    width: min(660px, 93vw);
+    padding: 11px 18px;
+  }
+  dialog:has(#hunt) > header {
+    margin-bottom: 6px;
+  }
+  #hunt .answers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #hunt .answers button {
+    justify-content: center;
+    padding: 6px;
+  }
+  #hunt h3 {
+    font-size: 15px;
+    margin: 8px 0;
+  }
+  #hunt p {
+    line-height: 1.4;
+    margin: 8px 0;
+  }
+  #hunt .chapter {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 400px) {
+  dialog:has(#hunt) {
+    padding: 16px;
+  }
+  #hunt .chapter {
+    padding: 12px;
+  }
+  #hunt details button {
+    padding: 8px 7px;
+  }
+}

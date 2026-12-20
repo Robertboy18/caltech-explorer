@@ -7,6 +7,7 @@ import { launch } from './rules/flight'
 import { freeThrow, meter, made } from './rules/hoops'
 import { sunrise, clock } from './astro'
 import { dashPanel, dash } from './activities/sprint'
+import { huntSession } from './activities/huntSession'
 const wiki = 'https://en.wikipedia.org/wiki/'
 const games = [
   [
@@ -46,15 +47,17 @@ const games = [
     'https://www.caltech.edu/about/news/fox-stanton-track-reopens-south-field-83285',
   ],
   ['Michelson lab', 'Try a tabletop experiment from LIGO'],
+  ['Campus hunts', 'Find eight details on two self-guided walks'],
 ]
 function story(i) {
   const [, , text, source] = games[i]
   const href = source.startsWith('https://') ? source : wiki + source
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
-export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
+export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor }) {
   let run, court, crate, guards, rocket
-  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench][i]()
+  const hunts = huntSession({p, guide, menu, stopFor, outdoors: () => !run && outdoors()})
+  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open][i]()
   const area = $('#activity')
   function menu() {
     stop()
@@ -72,7 +75,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
       .querySelectorAll('.game')
       .forEach((a, i) => (a.onclick = () => open(i)))
   }
-  $('#games').onclick = menu
+  $('#games').onclick = () => hunts.active ? hunts.open() : menu()
   function stop() {
     if (!run) return
     if (run.kind === 0) sky.set(...run.saved)
@@ -420,6 +423,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   return {
     tick,
     open,
+    hunts,
     stride(dt) {
       const message = run.dash.frame(dt)
       if (message) result(message)

@@ -89,6 +89,26 @@ export function tour(
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
   const card = $('#card')
+  let compact = false
+  function collapsePlace() {
+    if (!compact || !card.querySelector('article:not(.tradition)') || card.querySelector('#hunt-place')) return
+    const button = document.createElement('button')
+    button.id = 'hunt-place'
+    button.className = 'glass'
+    button.innerHTML = icon('pin') + '<span></span> ▾'
+    const title = card.querySelector('h3').textContent
+    button.querySelector('span').textContent = title
+    button.setAttribute('aria-label', 'Show details for ' + title)
+    button.onclick = () => button.remove()
+    card.prepend(button)
+    narration?.stop()
+  }
+  function compactPlace(enabled) {
+    if (compact === enabled) return
+    compact = enabled
+    if (enabled) collapsePlace()
+    else card.querySelector('#hunt-place')?.remove()
+  }
   const walkthrough = new Set(all.filter(l => tourStops.has(tourKey(l))))
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
@@ -113,7 +133,7 @@ export function tour(
     if (location.hash !== hash) history.pushState(null, '', hash)
     visitLink()
   }
-  function openMap(group) {
+  function openMap(group, goal) {
     const views = [
       { name:'San Pasqual St & Holliston Ave', short:'San Pasqual', indexName:'San Pasqual and Holliston Halston',
         x:226,z:-31,hash:'#holliston-signs' },
@@ -124,7 +144,7 @@ export function tour(
       if (!place.hash) return go(i,place)
       dialog.close()
       follow(place.hash)
-    }, drawMap, p, group, directions?.())
+    }, drawMap, p, group, directions?.(), goal)
   }
   let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')
@@ -357,6 +377,7 @@ export function tour(
       }
       if (current) {
         narration = reader(card.querySelector('.tour-note'), current.name)
+        collapsePlace()
         card.querySelector('header button').onclick = () => {
           narration?.dispose()
           narration = undefined
@@ -365,7 +386,7 @@ export function tour(
       }
     }
   }
-  return { go, tick, openMap, lookup }
+  return { go, tick, openMap, lookup, follow, compactPlace }
 }
 
 function traditionCard(article, play) {
