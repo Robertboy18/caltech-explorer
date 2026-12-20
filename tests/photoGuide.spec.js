@@ -29,7 +29,7 @@ test('find a photographed interior, compare, sit and return through the map card
   await page.keyboard.press('i')
   await page.locator('#withPhotos').check()
   const choices = page.locator('#roomResults button')
-  await expect(choices).toHaveCount(41)
+  await expect(choices).toHaveCount(42)
   const query = page.locator('#roomSearch')
   await query.fill('Tolman')
   await expect(choices).toHaveCount(0)
@@ -56,5 +56,45 @@ test('find a photographed interior, compare, sit and return through the map card
   await page.keyboard.up('w')
   await page.keyboard.press('Escape')
   await expect(photos).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('visit the two historical rooms, their sources and the pond from campus stories', async ({
+  page,
+}) => {
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#traditions')
+  await page.locator('#stops .storyLink').click({ timeout: 90000 })
+  const stories = page.locator('#campusStories article')
+  await expect(stories).toHaveCount(18)
+  await stories.filter({ hasText: 'Einstein' }).locator('button').click()
+  await expect(page.locator('#roomType')).toContainText('Einstein Suite')
+  await page.locator('#roomPhotos').click()
+  await stories.filter({ hasText: 'Feynman' }).locator('button').click()
+  await expect(page.locator('#roomType')).toContainText('Feynman')
+  await page.locator('#roomPhotos').click()
+  await expect(page.locator('#comparison a[href*="Feynman-1.jpg"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('i')
+  await page.locator('.storyLink').click()
+  await stories.filter({ hasText: 'Red-eared' }).locator('button').click()
+  await expect(page).toHaveURL(/#turtles$/)
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
+  for (const key of ['1', '2', '3']) {
+    await page.keyboard.press(key)
+    await expect(page.locator('#modes .selected')).toHaveAttribute('data-mode', String(Number(key) - 1))
+  }
+  for (const [pose, title, source] of [
+    ['047,main,0,-1.55,0,0', 'Feynman at the blackboard', 'recordings.html'],
+    ['einstein,main,0,-0.61,-1.57,-0.4', 'Einstein and the violin', 'einstein-beach-and-caltech'],
+  ]) {
+    await page.goto('/#room=' + pose)
+    await expect(page.locator('#interact')).toHaveText(title)
+    await page.keyboard.press('e')
+    await expect(page.locator('#exhibitSource')).toHaveAttribute('href', new RegExp(source))
+    await page.keyboard.press('Escape')
+  }
   expect(errors).toEqual([])
 })

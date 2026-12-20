@@ -7,14 +7,14 @@ const pi = Math.PI,
 
 // The spines are drawn once per bookcase style. Shelf edges and uprights
 // remain three-dimensional at grazing angles. A room owns the shared maps.
-function stacks(k, rows, old = false) {
+export function stacks(k, rows, old = false, colors) {
   const height = rows * 0.38 + 0.1,
     wood = old ? walnut : oak
   const textures = Array.from({ length: 3 }, () =>
     painted(384, rows * 90, (c, w) => {
-      const palette = old
+      const palette = colors ?? (old
         ? ['#803d26', '#543427', '#815526', '#41251e', '#a4613b', '#673421']
-        : ['#943734', '#2d3846', '#79664b', '#e4cca6', '#486662', '#31435e', '#45352d']
+        : ['#943734', '#2d3846', '#79664b', '#e4cca6', '#486662', '#31435e', '#45352d'])
       c.fillStyle = '#201613'
       c.fillRect(0, 0, w, rows * 90)
       for (let i = 0; i < rows; i++) {

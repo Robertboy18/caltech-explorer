@@ -134,6 +134,7 @@ export function matchNumber(search, code) {
 
 // Common spellings and abbreviations used on both the atlas and room list.
 export function searchAliases(code) {
+  if (code === '047') return 'Richard Feynman office chalkboard Downs Lauritsen'
   if (['273','274','275','276'].includes(code)) return 'substation ' + (Number(code)-272)
   if (code === '081') return 'Steele Lab Steel Lab'
   if (code === '080') return 'Earl M Jorgensen Laboratory'
@@ -220,6 +221,9 @@ export function directory(points, buildings, wet) {
     if (code === '031') place.walk = [-77.585, 35.617]
     // Keep the rear wheel inside the flat lane south of the low screen.
     if (code === '276') place.walk = [-167, 272]
+    // Clear the street trees and leave room for both bicycle wheels.
+    if (code === '375') place.walk = [-332.13, -327]
+    if (code === '090A') place.walk = [287.76, -195.88]
     // Face the glazed public entrances. The longest wall at 084 is the service yard.
     if (code === '083') Object.assign(place,{walk:[167.79,-21.82],x:167.79,z:-32.8})
     if (code === '084') Object.assign(place,{walk:[218.77,-117.44],x:206.78,z:-117.44})
@@ -244,6 +248,7 @@ export function directory(points, buildings, wet) {
     })
   }
   for (const l of list) {
+    if (l.code === '060') l.walk = [241.73, 186.16]
     if(l.i>=46 && l.i<=48){
       const club=buildings.find(b=>b.cat===Number(l.code))
       if(club)Object.assign(l,courtyardView(club))

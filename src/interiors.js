@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { bounds, inside } from './geo'
 import { diningRoom } from './diningRooms'
+import { roomKey } from './roomKey'
 import { campusRoom, namedRoom } from './campusRooms'
 
 // One representative shared space per footprint. Never infer private room layouts.
@@ -20,7 +21,8 @@ export function roomType({ name = '', code, cat }) {
   if (code === '017') return 'Astronomy lobby'
   if (code === '032') return 'Reading room'
   if (code === '043') return 'Reading room'
-  if (namedRoom(code)) return namedRoom(code)
+  const title = namedRoom(roomKey({ code, name }))
+  if (title) return title
   if (/library|libraries/i.test(name)) return 'Reading room'
   if (/auditorium|theater|theatre|concert|music/i.test(name))
     return 'Auditorium'
@@ -117,7 +119,8 @@ export function nearby(list, p) {
 }
 
 export function interior(room) {
-  if (namedRoom(room.code)) return campusRoom(room.code)
+  const key = roomKey(room)
+  if (namedRoom(key)) return campusRoom(key)
   if (room.code === '051') return redDoor()
   if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
@@ -642,6 +645,15 @@ export function catalog(buildings, visits) {
       id: list.length + 1,
       type: roomType(v),
       visit: v,
+    })
+  }
+  if (list.some(r => r.code === '061')) {
+    list.push({
+      code: '061',
+      variant: 'einstein',
+      name: 'Einstein Suite · Athenaeum',
+      type: namedRoom('einstein'),
+      id: list.length + 1,
     })
   }
   return list

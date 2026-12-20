@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 const vite = await createServer({
   configFile: false,
+  logLevel: 'error',
   appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null },
 })
@@ -39,7 +40,7 @@ try {
       item.code,
       item.name,
       [...aliases].join(' | '),
-      namedRoom(item.code) ?? item.type,
+      namedRoom(photoKey(item)) ?? item.type,
       roomEvidence(item),
       count ? photoKey(item) : '',
       count,

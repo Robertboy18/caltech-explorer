@@ -1,14 +1,24 @@
+import { gardenWindow, cream, sides, steel } from './roomDetails'
 import { painted } from './roomKit'
 
 const pi = Math.PI,
   black = '#202027',
   oak = '#a1603d'
 
+const fabrics = {
+  '046': '#29282a',
+  '072': '#37383a',
+  '074': '#21709a',
+  '076': '#bbb9b3',
+  '077': '#b57b45',
+}
+
 // The aisles use the same grade as the rows. A row is split at the
 // center to keep a navigable route even with a narrow phone viewport.
 function rake(k, first, count, pitch, step, columns, color) {
   const { box, d, w } = k
   const back = k.code === '091' ? box : k.rounded
+  const upholstery = fabrics[k.code] ?? '#8c2035'
   const rise = (z) => step * Math.max(0, Math.min(count, Math.floor((z - first) / pitch) + 1))
   for (let i = 0; i < count; i++) {
     const z = first + (i + 0.5) * pitch,
@@ -18,17 +28,24 @@ function rake(k, first, count, pitch, step, columns, color) {
       const n = columns + (k.code === '074' ? Math.min(2, Math.floor(i / 3)) : 0)
       for (let j = 0; j < n; j++) {
         const x = s * (1.03 + j * 0.608)
-        const upholstery = k.code === '072' ? '#37383a' : k.code === '074' ? '#21709a' : '#8c2035'
-        box(x, y + 0.258, z, 0.107, 0.506, 0.28, black)
-        box(x, y + 0.45, z, 0.55, 0.134, 0.46, upholstery)
-        back(x, y + 0.717, z + 0.204, 0.566, 0.611, 0.104, upholstery, 'matte', 0, 0.109)
-        box(x + s * 0.285, y + 0.52, z, 0.05, 0.36, 0.45, black)
-        box(x + s * 0.285, y + 0.71, z, 0.059, 0.04, 0.456, oak)
+        // BBB has long writing surfaces that wrap toward the lecturer.
+        const arc = k.code === '076' ? x * x * 0.008 : 0
+        if (k.code === '076') {
+          const tilt = x * 0.016
+          box(x, y + 0.397, z - arc - 0.369, 0.63, 0.734, 0.092, '#613c2d', 'wood', tilt)
+          box(x, y + 0.772, z - arc - 0.36, 0.628, 0.052, 0.382, cream, 'matte', tilt)
+        }
+        box(x, y + 0.258, z - arc, 0.107, 0.506, 0.28, black)
+        box(x, y + 0.45, z - arc, 0.55, 0.134, 0.46, upholstery)
+        back(x, y + 0.717, z - arc + 0.204, 0.566, 0.611, 0.104, upholstery, 'matte', 0, 0.109)
+        box(x + s * 0.285, y + 0.52, z - arc, 0.05, 0.36, 0.45, black)
+        box(x + s * 0.285, y + 0.71, z - arc, 0.059, 0.04, 0.456, oak)
         if (j === 0 || j === n - 1)
-          k.seats.push({ x, z, y: y + 1.2, yaw: Math.atan2(-x, z + d), pitch: -0.12 })
+          k.seats.push({ x, z: z - arc, y: y + 1.2, yaw: Math.atan2(-x, z + d), pitch: -0.12 })
       }
       const width = n * 0.608
-      k.solid(s * (0.726 + width / 2), z, width, 0.552, false)
+      if (k.code === '076') k.solid(s * (0.726 + width / 2), z - 0.36, width, 1.38, false)
+      else k.solid(s * (0.726 + width / 2), z, width, 0.552, false)
       box(s * (w - 0.57), y + 0.012, z - pitch / 2 + 0.04, 1.1, 0.02, 0.038, '#efcd91', 'light')
     }
   }
@@ -191,3 +208,71 @@ export function weddingCake(k) {
   return { rise, spawn: { x: 0, z: 5.3, pitch: 0.197 } }
 }
 const walnut = '#653725'
+
+export function auditorium(k) {
+  const { box, w, d, h, code } = k
+  const bbb = code === '076',
+    baxter = code === '077',
+    broad = code === '096'
+  const count = baxter ? 12 : bbb ? 9 : broad ? 9 : 8,
+    step = baxter ? 0.234 : bbb ? 0.265 : broad ? 0.079 : 0.163
+  const pitch = bbb ? 1.33 : 0.964,
+    base = count * step
+  const rise = rake(
+    k,
+    -d + 3.58,
+    count,
+    pitch,
+    step,
+    baxter ? 10 : bbb ? 9 : 7,
+    broad ? '#864534' : '#868480',
+  )
+  const wall = bbb ? '#644333' : baxter ? '#c9ccad' : broad ? '#939194' : '#dcd7ce'
+  for (let j = -7; j <= 7; j++) {
+    box((j * w) / 7, h / 2, d - 0.03, w / 7 - 0.012, h, 0.059, wall, bbb ? 'wood' : 'matte')
+    if (j % 2 === 0) box((j * w) / 7, h - 0.105, 0, 0.051, 0.179, 2 * d, bbb ? oak : cream)
+  }
+  for (const s of sides) {
+    for (let j = 0; j < 6; j++) {
+      const z = (d * (j - 2.5)) / 3
+      box(s * (w - 0.047), h / 2, z, 0.089, h, d / 3 - 0.021, wall)
+      box(s * w * 0.41, h - 0.13, z, w * 0.57, 0.078, 0.264, cream, 'light')
+    }
+    for (let j = 0; j < 2; j++) blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * 0.647, 1.129)
+  }
+  if (baxter || broad || bbb) {
+    const y = broad ? 2.28 : 3.16,
+      height = broad ? 2.1 : 3.31
+    box(0, y, -d + 0.32, w * 0.85, height, 0.096, '#f0f1eb', 'light')
+    for (const s of sides) box(0, y + (s * height) / 2, -d + 0.32, w * 0.865, 0.062, 0.117, black)
+    if (baxter) box(-5.17, 3.6, -d + 0.51, 2.41, 1.71, 0.09, cream, 'light', 0.26)
+  }
+  if (bbb) {
+    box(0, base + 2.98, d - 0.125, 6.57, 1.24, 0.12, black)
+    for (let j = -1; j <= 1; j++)
+      box(j * 2.15, base + 2.98, d - 0.197, 2.09, 1.11, 0.055, '#445762', 'glass')
+  } else {
+    gardenWindow(k, w - 0.124, 0, -pi / 2, d * 1.77, base + 1.14, h - 0.35, broad ? 5 : 12, cream)
+  }
+  if (broad)
+    for (let j = -2; j <= 2; j++) {
+      k.drum(j * 1.55, h - 0.24, 0, 0.284, d * 2, 0.284, '#a3a3a1', 'metal', 0, pi / 2)
+      for (let i = -2; i <= 2; i++)
+        k.drum(j * 1.55, h - 0.24, i * 2.6, 0.313, 0.05, 0.313, steel, 'metal', 0, pi / 2)
+    }
+  const x = bbb || broad ? -1.58 : 2.12,
+    z = -d + 1.62
+  box(x, 0.49, z, 1.39, 0.98, 0.68, bbb || broad ? steel : oak, 'wood')
+  box(x, 1.03, z, 1.54, 0.101, 0.875, '#524134')
+  box(x + 0.18, 1.26, z, 0.546, 0.37, 0.106, black, 'matte', 0, 0.32)
+  box(x - 0.48, 1.27, z, 0.021, 0.447, 0.021, black, 'metal', 0, -0.4)
+  k.oval(x - 0.48, 1.48, z - 0.083, 0.064, 0.074, 0.104, black)
+  k.solid(x, z, 1.54, 0.875)
+  return {
+    rise,
+    spawn:
+      bbb || broad
+        ? { x: 0, z: -d + 0.86, yaw: pi, pitch: bbb ? 0.115 : 0.019 }
+        : { x: 0.08, z: d - 0.99, pitch: baxter ? -0.202 : -0.14 },
+  }
+}

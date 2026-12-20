@@ -83,6 +83,10 @@ Try the red portal on the north side of Hameetman, or enter `#inside-051` direct
 
 **Compare with campus.** Press **I** and check **Buildings with interior photos**. Try the Annenberg Treehouse (`#inside-016`), Resnick’s timber lounge (`#inside-019`), Fairchild’s reading room (`#inside-043`) or Beckman Auditorium (`#inside-091`). Select the photo count to open links to real views and their sources. Map cards also offer Google Earth, satellite, street map and Street View links. The simulator works offline. External references need a connection. See the [room guide, photo coverage and visual comparisons](docs/interior-references.md).
 
+**Explore campus history.** Press **I → Caltech stories & traditions** or visit `#stories`. In Feynman’s office (`#inside-feynman`), approach the chalkboard and press **E** to find the original lecture recordings. In the Einstein Suite (`#inside-einstein`), look for the violin on the table. Both rooms are historical interpretations. The Athenaeum dining room has its own entrance at `#inside-061`.
+
+**Try the covered walk.** Start at `#mudd-passage` and head east beneath the tiled pavilion. Walk or cycle along the gallery from North Mudd to Arms. Use `#turtles` for a close view of the swimmers and basking turtles at Throop Memorial Garden.
+
 See the [campus review](docs/campus-review.md) for source coverage, local test routes and remaining accuracy limits.
 
 **Walk into Braun Gym** by searching for Quantum Hoops, selecting Braun Gym, then holding W through the doors until the game prompt appears. Press E to play and Esc to end the game. Walk to the exit, tap Exit Braun Gym or press Esc again to leave. Touch players can use the prompts for each step. Look for more activities at Fleming, Dabney, Blacker, Guggenheim and South Field.

@@ -292,6 +292,9 @@ export function tour(
           ' ↗</a> · '
         : ''
       const related = {
+        athenaeum: ['inside-einstein', 'Visit the Einstein Suite'],
+        'turtle-pond': ['turtles', 'Watch the turtles'],
+        'building-023': ['mudd-passage', 'Walk through the tiled pavilion'],
         'red-door': ['browne-plaza', 'View the dining terrace'],
         browne: ['browne-plaza', 'View the dining terrace'],
         'north-field': ['north-field-air', 'See the pitch and diamond'],

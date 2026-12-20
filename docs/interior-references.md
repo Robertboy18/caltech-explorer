@@ -27,6 +27,46 @@ The simulator draws the geometry, materials, signs and lighting locally. Opening
 
 The window views at Annenberg and Resnick render the campus from estimated upper-floor positions. Other rooms use illustrated glazing or enclosed walls. Room dimensions, seat counts, furniture, lighting, sightlines and circulation are visual estimates. For example, the [real Beckman seating plan](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) has more seats. The model keeps the central aisle open, offers seats at the row ends and treats the balcony as scenery. The stair in the Treehouse is also scenery.
 
+## Additional spaces
+
+The following rooms replace shared layouts. The same building may have references to several spaces. This pass models the room identified in the last column. Furniture positions, murals, equipment, projected imagery and window views are illustrative.
+
+| Link fragment | Reference | Modeled details |
+|---|---|---|
+| `#inside-001` | [Brown Gym](https://www.caltech.edu/map/landmark_ajax/310/campus/details) | Diamond roof lattice, bleachers, hanging hoops and maple court |
+| `#inside-009` | [Academic Media](https://www.caltech.edu/map/landmark_ajax/555/campus/details) | Monitor wall, equipment racks and mixing desks |
+| `#inside-014` | [Bechtel](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence) | Slatted timber ceiling, angular lights and glazed dining pavilion |
+| `#inside-018` | [Chen](https://fpdc.caltech.edu/capital-projects/recent-past-projects/chen-neuroscience-research-building) | Upper walkway, round skylight and atrium work tables |
+| `#inside-020` | [Schlinger](https://www.caltech.edu/map/landmark_ajax/289/campus/details) | Glazed laboratory doors and the central service core |
+| `#inside-023` | [North Mudd](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) | Reading tables, display shelves and timber screens |
+| `#inside-024` | [Linde Laboratory](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lounges-and-study-areas) | Heliostat display, lounge chairs and tall windows |
+| `#inside-027` | [Morgan Library at Kerckhoff](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) | Coffered ceiling, large windows and low bookcases |
+| `#inside-029` | [Church](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways) | Sequence of vaults and pendant lights above a tiled corridor |
+| `#inside-045` | [Guggenheim](https://www.caltech.edu/map/landmark_ajax/337/campus/details) | Ribbed balloon display and upper gallery |
+| `#inside-046` | [Von Kármán](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums) | Stepped rows with dark seats, wooden arms and paired chalkboards |
+| `#inside-054` | [Lloyd](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Stained-glass billiard light, rail markings and racked balls |
+| `#inside-055` | [Venerable](https://www.caltech.edu/map/landmark_ajax/358/campus/details) | Hallway with board game motifs |
+| `#inside-057` | [Fleming](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Long dining tables, red drapes and chandeliers |
+| `#inside-060` | [Blacker](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Hallway with illustrated masonry and blue flames |
+| `#inside-061` | [The Athenaeum](https://www.caltech.edu/map/landmark_ajax/297/campus/details) | Dining room with decorative arch panels, ceiling coffers and round tables |
+| `#inside-076` | [BBB](https://www.caltech.edu/map/landmark_ajax/323/campus/details) | Curved writing surfaces, pale seats and rear projection booth |
+| `#inside-077` | [Baxter](https://www.caltech.edu/map/landmark_ajax/299/campus/details) | Wood seats, projection screens and chalkboards |
+| `#inside-080` | [Jorgensen](https://www.caltech.edu/map/landmark_ajax/340/campus/details) | Earth panels, timber ceiling and atrium stair |
+| `#inside-085` | [Central Engineering](https://www.caltech.edu/map/landmark_ajax/313/campus/details) | Overhead rails, pipes, tanks and hoists |
+| `#inside-096` | [Broad 100](https://www.bbe.caltech.edu/resources/bbe-rooms) | Burgundy seats, exposed ducts and rear entrance |
+| `#inside-096C` | [Café at Broad](https://www.caltech.edu/map/landmark_ajax/309/campus/details) | Pastry case, tiled wall and counter lighting |
+| `#inside-099` | [Avery](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) | Fireplace, dining tables and gallery rails |
+| `#inside-127` | [Keck Center](https://www.caltech.edu/map/landmark_ajax/368/campus/details) | Reception counter, red seats and glazing |
+
+## History and campus life
+
+Open `#stories` or use **I → Caltech stories & traditions** to browse 18 visits. The guide includes Rotation, Ditch Day, the 1961 card stunt, the Fleming cannon, student performances and the gardens. **Map → Traditions** also includes the light tree and pumpkin drop. In the historical rooms, approach the chalkboard or violin and press **E** to learn more. The chalkboard links to [Caltech’s original lecture recordings](https://www.feynmanlectures.caltech.edu/recordings.html).
+
+- **Feynman’s office** (`#inside-feynman` or `#inside-047`). [Stephen Wolfram’s account](https://cerncourier.com/a/memories-from-caltech/) locates the office on Lauritsen’s fourth floor in 1978. A [Caltech Archives photograph](https://www.alumni.caltech.edu/techer/stories/richard-feynman-and-the-math-of-menu-choices/) shows the chalkboard, two levels of shelving, rotary phone and papers. The writing, other walls and overall dimensions are reconstructions.
+- **Einstein Suite** (`#inside-einstein`). [The Athenaeum](https://www.athenaeumcaltech.com/accommodations) describes the restored wood-paneled parlor and patio overlooking Olive Walk. This scene interprets that parlor. The violin recalls [Einstein’s interest in music](https://www.caltech.edu/about/news/einstein-beach-and-caltech-41017). The furniture placement and window view are estimates. The [original visits](https://magazine.caltech.edu/esblog/caltech-as-living-history-main) date to the 1930s. The dining room remains at `#inside-061`.
+- **Turtle Pond** (`#turtles`). Eight swimmers and nine basking turtles share the pools at Throop Memorial Garden. Their markings draw on [a student wildlife guide](https://tech.caltech.edu/caltech-wildlife-a-welcome-guide-2026). The population and scale are artistic choices.
+- **Covered walk** (`#mudd-passage`). Walk east through the tiled pavilion, past North Mudd and into the Arms arcade. Compare the stucco, tile and growing patterns with [Caltech’s exterior photographs](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/building-exteriors). The dimensions of the openings and covered connections are estimates.
+
 ## Exterior checks
 
 The [venue photographs][venue] show daylight through the scalloped edge of Beckman Auditorium. The model now has two openings per column bay, flared capitals and light on the diamond-patterned wall after dark. Open `#at=-22,-137,0,0.61,2.2,1` to look up from the south apron. At `#resnick-corner`, look through the north glass for the stairs, balustrade, ceiling slats and braced frame. Compare the [campus gallery](https://www.caltech.edu/map/landmark_ajax/613/campus/details) and [foyer photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/hallways). Dimensions and positions of the new details are estimates.
@@ -40,18 +80,41 @@ The footprint and naming references are the [Facilities GIS](https://arcgis.faci
 
 ## Coverage and uncertainty
 
-The [photo index](../src/interiorPhotos.json) contains **163 unique image URLs from 49 source pages** as of December 19, 2026. Of these, **158** have a building association across **41 destinations** with 40 distinct codes. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
+The [photo index](../src/interiorPhotos.json) contains **164 unique image URLs from 50 source pages** as of December 19, 2026. Of these, **159** have a building association across **42 destinations** with 41 distinct codes. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
 
-The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. The review compared files and captions, removed known duplicates and checked that all 163 image URLs returned images and all 49 source pages responded. A link can change after review.
+The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. The review compared files and captions, removed known duplicates and checked that all 164 image URLs returned images and all 50 source pages responded. A link can change after review.
 
 - **Based on photographs** means the room has a dedicated model informed by references. Photos of other spaces in the same building may appear alongside it.
-- **Historic dining scene** marks the earlier Chandler serving area in Browne. **Representative room** marks a shared layout, including at 24 destinations with building photos. A missing link means this review did not establish an interior reference.
+- **Historic dining scene** marks the earlier Chandler serving area in Browne. **Representative room** marks a shared layout. All 42 stops with linked photographs now have a dedicated scene. A missing link means this review did not establish an interior reference.
 - Use `077` for Baxter Hall and `ramo` for Ramo Auditorium. Only the Keck Center receives the `127` photos. Tolman-Bacher shares that number. Dabney Hall differs from Dabney House, as does the Beckman Institute from Beckman Auditorium.
 - The five images under `unplaced` stay out of the game. The Koonin Reading Room lacks a confirmed building, one Mudd label conflicts with its Gutenberg filename, and one housing caption disagrees with the page section.
 
-To export all 888 simulator entries, including aliases and gaps, run `node scripts/interior-index.mjs > interiors.csv` from the project root. There are 885 modeled footprints plus three extra directory destinations. The list includes unnamed outlines and multiple wings. Treat the simulator ID as specific to the current data revision. Use the campus code and name together to match sources.
+To export all 889 simulator entries, including aliases and gaps, run `node scripts/interior-index.mjs > interiors.csv` from the project root. There are 885 modeled footprints plus three extra directory destinations and a second room at the Athenaeum. The list includes unnamed outlines and multiple wings. Treat the simulator ID as specific to the current data revision. Use the campus code and name together to match sources.
 
-## Visual comparisons
+## Checking the campus
+
+Run `node scripts/campus-audit.mjs` after installing Playwright Chromium or setting `CHROME_PATH`. The audit loads the full scene in a temporary local server. It checks each footprint for finite geometry and heights, checks numbered destination positions against building bounds, and tests 169 arrivals, 130 arch crossings and three long covered routes. Student Activities and the underground parking structure have separate directory destinations without matching exterior shells. These checks test the model’s internal consistency. They cannot establish real-world dimensions, public access or whether every facade matches present conditions.
+
+## New views
+
+The first four pairs use the same links on `626948c` and this revision. The two historical rooms have no earlier equivalent.
+
+| Previous | Updated |
+|---|---|
+| ![Former Athenaeum](views/rooms/club-before.jpg) | ![Athenaeum dining room](views/rooms/club-after.jpg) |
+| ![Former Chen](views/rooms/chen-before.jpg) | ![Chen atrium](views/rooms/chen-after.jpg) |
+| ![Former Church](views/rooms/church-before.jpg) | ![Church vaulted corridor](views/rooms/church-after.jpg) |
+| ![Earlier Kerckhoff arcade](views/rooms/arches-before.jpg) | ![Kerckhoff ivy and trim](views/rooms/arches-after.jpg) |
+
+| Feynman’s office | Einstein Suite |
+|---|---|
+| ![Office](views/rooms/feynman.jpg) | ![Parlor](views/rooms/einstein.jpg) |
+
+| Throop Memorial Garden | North Mudd passage |
+|---|---|
+| ![Turtles](views/rooms/turtles.jpg) | ![View through the gate](views/rooms/passage.jpg) |
+
+## Earlier visual comparisons
 
 The left column shows commit `000cbe4`. Both columns use the same share links and viewport sizes. The exterior camera is fixed. Indoor links use each room's starting viewpoint, which moves to suit its new layout. All images below show simulator output.
 
