@@ -19,10 +19,12 @@ export function tour(
   buildingAt,
   roomFor,
   visitLink,
+  directions,
 ) {
   let arrival
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
+    directions?.().stop()
     select(i)
     last = previousView = undefined
     arrival = l
@@ -120,7 +122,7 @@ export function tour(
       if (!place.hash) return go(i,place)
       dialog.close()
       follow(place.hash)
-    }, drawMap, p, group)
+    }, drawMap, p, group, directions?.())
   }
   let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')

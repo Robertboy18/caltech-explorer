@@ -374,6 +374,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       visit(item)
       open(item)
     },
+    location() {
+      if (!inside || !activeItem) return
+      return { code:activeItem===ramo?'ramo':activeItem.code, current:room||court, here, origin }
+    },
     reportPose() {
       if (!inside || !activeItem) return
       const [key] = [...roomKeys].find(([, item]) => item === activeItem)

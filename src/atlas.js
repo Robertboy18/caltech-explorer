@@ -1,5 +1,6 @@
 import { tourKey, tourStops, hasVisited, visitCount, suggestedStop } from './tourProgress'
 import './walk.css'
+import { directionsPanel } from './wayfinding/finder'
 import { dragControl } from './drag'
 import { homes, houses } from './housing'
 import { streetNumber } from './catalinaPlan'
@@ -76,7 +77,11 @@ const norm = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
-export function atlas(list, go, drawMap, p, initial = 'All') {
+export function atlas(list, jump, drawMap, p, initial = 'All', nav) {
+  let panel,preview
+  function go(i,l) {
+    if(!panel?.choose(l)) jump(i,l)
+  }
   const number = l => tourStops.get(tourKey(l))?.number
   const suggestion = suggestedStop()
   const next = list.find(l => suggestion && tourKey(l) === suggestion)
@@ -114,13 +119,14 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
   function paint() {
     // The stories view replaces the contents of this same dialog.
     if (!map.isConnected) return
-    drawMap(map, p, r, x, z)
+    drawMap(map,preview?.marker??p,r,x,z,preview)
     pins.replaceChildren()
     const w = map.clientWidth,
       boxes = []
-    let span = r > 285 ? 100 : r > 116 ? 50 : 20
+    let span = r > 285 ? 100 : r > 116 ? 50 : r>35?20:r>12?5:2
     $('#scale').style.width = (w * span) / (2 * r) + 'px'
     $('#scale').textContent = span + ' m'
+    if(preview)return
     if (
       category === 'Housing' &&
       !search.value &&
@@ -351,7 +357,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     $('#types').append(b)
   }
   function zoom(scale, u = 0, v = 0) {
-    let R = Math.max(55, Math.min(560, r * scale))
+    let R = Math.max(preview?.indoor?4:preview?18:55, Math.min(preview?.indoor?32:preview?820:560, r * scale))
     x += u * (r - R)
     z += v * (r - R)
     r = R
@@ -361,6 +367,7 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     (b, i) =>
       (b.onclick = () => {
         if (i === 2) {
+          if(preview)return frameTrip(preview)
           fit()
           paint()
         } else zoom(i ? 1.45 : 0.69)
@@ -388,5 +395,25 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
   map
     .closest('dialog')
     .addEventListener('close', () => observer.disconnect(), { once: true })
+  function frameTrip(trip) {
+    preview=trip
+    if(trip){
+      const all=[...trip.line,...(trip.finish??[])]
+      const bounds=axis=>{
+        const v=all.map(p=>p[axis])
+        return [Math.min(...v),Math.max(...v)]
+      }
+      const [a,b]=bounds(0), [u,v]=bounds(1)
+      x=(a+b)/2
+      z=(u+v)/2
+      r=Math.max(trip.indoor?6:26,.68*Math.max(b-a,v-u))
+      $('#north').textContent=trip.indoor?'Indoor · schematic':'↑ N'
+      paint()
+    }else{
+      $('#north').textContent='↑ N'
+      filter()
+    }
+  }
   filter()
+  if(nav)panel=directionsPanel($('#finder'),nav,frameTrip)
 }

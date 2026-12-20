@@ -103,6 +103,19 @@ const hooks = {
       ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
     if (file.endsWith('/src/build.js')) return code
     if (file.endsWith('/src/main.js')) {
+      if (process.env.ROUTE_TRIALS === '1') {
+        code += `
+          import { journey, clearance } from './wayfinding/journey'
+          import { approaches } from './wayfinding/approaches'
+          import { indoorTarget,roomPath } from './wayfinding/indoors'
+          import { engine } from './wayfinding/engine'
+          import { catalog,nearby as nearRoom } from './interiors'
+          const roomsByDoor=catalog(data.roomFootprints,data.visits)
+          Object.assign(qa, {journey,clearance,approaches,engine,bikeBlocked,indoorTarget,roomPath,navigation,
+            roomAt:(x,z)=>{const r=nearRoom(roomsByDoor,{x,z});return r && [r.code,r.name]},
+            walkBlocked:(x,z)=>obstruction(buildingAt,wet,ground,x,z)||fleet.parked(x,z,.22)})
+        `
+      }
       return code
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
@@ -3207,6 +3220,48 @@ async function start(reload = false) {
   }, day)
 }
 // Cross both room streaming boundaries, then turn to reveal unseen tiles.
+async function landingViews() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  for (const [name, x, z, yaw, pitch, eye = 1.66] of [
+    ['hall-sw', -85.25, 105, 0, -0.025],
+    ['hall-west', -117, 92.25, Math.PI / 2, 0.087],
+    ['hall-wing', -121.5, 92.25, Math.PI / 2, 0.456],
+    ['hall-east', -14.6, 91.8, -Math.PI / 2, 0.34],
+    ['hall-above', -108, 110, 1.1, -0.48, 61],
+    ['hall-nw', -85.25, 79.5, Math.PI, -0.025],
+    ['hall-return', -84.25, 101.25, 0.12, -0.19],
+    ['baxter-west', 1, -95, 1.57, -0.06],
+    ['fairchild-east', 58, 39.27, -1.57, 0.01],
+    ['watson-south', 76.6, -141, 0, -0.05],
+    ['broad-cafe', -136, -238.6, 2.84, -0.1],
+    ['bridge-north', -100.25, 122, Math.PI, -0.02],
+    ['bridge-west', -67, 148.75, 1.57, -0.03],
+    ['keck-west', -127, -247.5, 1.57, 0],
+    ['resnick-north', -182.25, -118, Math.PI, -0.04],
+    ['parsons-east', -45, 36.25, -1.57, 0.03],
+    ['annenberg-north', 143.33, -248, Math.PI, -0.01],
+  ]) {
+    await outdoor(x, z, yaw, pitch, eye)
+    await shot(name)
+  }
+  await page.setViewportSize({ width: 720, height: 1080 })
+  await outdoor(-118, 92.25, Math.PI / 2, 0.48, 1.66)
+  await page.evaluate(() => {
+    qa.cam.fov = 74
+    qa.cam.updateProjectionMatrix()
+  })
+  await shot('hall-portrait')
+  await page.evaluate(() => {
+    qa.cam.fov = 62
+    qa.cam.updateProjectionMatrix()
+  })
+  await page.setViewportSize(viewport)
+  await page.evaluate((t) => qa.fixed(t), night)
+  await outdoor(-117, 92.25, Math.PI / 2, 0.087, 1.66)
+  await shot('hall-dusk')
+}
+
 async function horizonViews() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   const rows = {}
@@ -3679,6 +3734,14 @@ try {
     cold: await start(),
     errors,
   }
+  if (process.env.ROUTE_TRIALS === '1') {
+    const { routeTrials } = await import('./route-trials.mjs')
+    await routeTrials(page,dir)
+  }
+  if (process.env.BAKE_WAYS === '1') {
+    const { bakeWays } = await import('./bake-ways.mjs')
+    await bakeWays(page, dir)
+  }
   if (process.env.FLY_THROUGH === '1') await flyThrough()
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
@@ -3730,7 +3793,12 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'public-rooms') await publicRooms()
+    if (process.env.SCENES === 'directions') {
+      const { tripViews } = await import('./route-trials.mjs')
+      await tripViews(page,dir)
+    }
+    else if (process.env.SCENES === 'landings') await landingViews()
+    else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()
     else if (process.env.SCENES === 'counter') await counterViews()

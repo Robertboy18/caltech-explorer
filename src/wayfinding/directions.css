@@ -1,0 +1,237 @@
+#routeModes {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: var(--line);
+  background: #06141c45;
+  border-radius: 12px;
+}
+#routeModes button {
+  flex: 1;
+  font-size: 13px;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 9px;
+}
+#routeModes button[aria-pressed='true'] {
+  background: #304857;
+  box-shadow: 0 2px 4px #05101c38;
+}
+#routeModes svg {
+  width: 17px;
+  height: 17px;
+  color: #ffab75;
+}
+#finder.route-selected > :is(#types, #stops, #search),
+#hud #directions[hidden],
+#directions [hidden],
+#routePreview [hidden] {
+  display: none;
+}
+#finder > small {
+  font-size: 10px;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+}
+#routePreview {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+#routePreview h3 {
+  font-size: 23px;
+  margin: 24px 0 6px;
+  line-height: 1.15;
+}
+#routePreview p {
+  font-size: 14px;
+  color: #d3e2e9;
+  margin: 8px 0 22px;
+  line-height: 1.55;
+}
+#routePreview label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+#routePreview input {
+  width: 18px;
+  height: 18px;
+}
+#changeGoal {
+  margin-left: -8px;
+  color: #ffb37f;
+  padding: 8px;
+  font-size: 12px;
+}
+#routePreview > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#hud #directions {
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 45vw;
+  padding: 3px;
+  gap: 1px;
+  z-index: 1;
+}
+#hud:has(#directions:not([hidden])) #compass {
+  display: none;
+}
+#directions i {
+  display: flex;
+  color: #79eeed;
+}
+#directions button {
+  padding: 7px;
+}
+#directions #routeReadout {
+  min-width: 0;
+  text-align: left;
+  padding-left: 10px;
+}
+#routeReadout span {
+  min-width: 0;
+}
+#routeReadout b,
+#routeReadout em {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#routeReadout b {
+  font-size: 13px;
+}
+#routeReadout em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d2f4f4;
+  font-variant-numeric: tabular-nums;
+}
+#walkLast {
+  font-size: 12px;
+  background: #006975;
+}
+@media (max-width: 1000px) {
+  #hud #directions {
+    top: calc(var(--edge) + 62px);
+    max-width: 86vw;
+  }
+  .indoors #hud #directions {
+    top: calc(var(--edge) + 119px);
+  }
+}
+@media (max-width: 790px), (max-height: 640px) {
+  #routeModes button {
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+  #routePreview h3 {
+    margin: 5px 0;
+    font-size: 18px;
+  }
+  #routePreview p {
+    font-size: 13px;
+    margin: 5px 0;
+  }
+  #routePreview label {
+    margin: 0 0 5px;
+  }
+  #changeGoal {
+    padding: 4px;
+    margin-left: -4px;
+  }
+  #finder > small {
+    font-size: 9px;
+    margin: 0;
+  }
+  #routePreview .primary {
+    margin: 0;
+  }
+}
+@media (max-width: 700px) {
+  #hud #directions {
+    top: calc(var(--edge) + 60px);
+    max-width: 86vw;
+  }
+  .indoors #hud #directions {
+    top: calc(var(--edge) + 154px);
+  }
+  #hud:has(#directions:not([hidden])) #card {
+    top: calc(var(--edge) + 119px);
+    bottom: auto;
+  }
+}
+@media (max-height: 540px) {
+  #hud #directions,
+  .indoors #hud #directions {
+    top: 6px;
+    max-width: 36vw;
+  }
+  #directions button {
+    padding: 5px;
+  }
+  #routeReadout b {
+    font-size: 11px;
+  }
+  #directions #routeReadout {
+    padding-left: 6px;
+    gap: 4px;
+  }
+  #routeReadout em {
+    font-size: 10px;
+  }
+}
+@media (min-width: 1001px) {
+  .indoors #hud #directions {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+    top: calc(var(--edge) + 66px);
+    max-width: 28vw;
+  }
+}
+@media (max-width: 700px) {
+  #hud:has(#directions:not([hidden])) #card article {
+    max-height: 18dvh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  #hud #directions {
+    max-width: calc(100vw - 180px);
+  }
+  #directions #walkLast {
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 541px) {
+  .indoors #hud #directions {
+    top: calc(var(--edge) + 163px);
+  }
+  #hud:has(#directions:not([hidden])) #card {
+    top: calc(var(--edge) + 127px);
+  }
+}
+#hud #roomMap {
+  padding: 6px 9px;
+  color: #ffbe88;
+  border-left: var(--line);
+  border-radius: 0 15px 15px 0;
+}
+#roomMap svg {
+  height: 17px;
+  width: 17px;
+}
+@media (max-width: 950px) and (min-height: 541px) {
+  .indoors #hud #directions {
+    top: 184px;
+  }
+}

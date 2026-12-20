@@ -1,0 +1,141 @@
+import { icon, dialog } from '../ui'
+import { lengthOf } from './journey.js'
+import { indoorTarget } from './indoors.js'
+
+export function estimate(path, metres = lengthOf(path.line)) {
+  const onFoot = path.finish ? lengthOf(path.finish) : 0
+  const seconds = Math.ceil(metres / (path.bike ? 11 : path.indoor ? 3.05 : 5) + onFoot / 5)
+  const eta =
+    seconds < 60
+      ? seconds + ' s'
+      : Math.floor(seconds / 60) + ' min' + (seconds % 60 ? ' ' + (seconds % 60) + ' s' : '')
+  return Math.ceil(metres + onFoot) + ' m · ' + eta
+}
+
+export function directionsPanel(finder, nav, show) {
+  const controls = document.createElement('div')
+  controls.id = 'routeModes'
+  controls.setAttribute('role', 'group')
+  controls.setAttribute('aria-label', 'Choose how to visit')
+  controls.innerHTML =
+    '<button>' +
+    icon('pin') +
+    'Jump</button><button>' +
+    icon('walk') +
+    'Walk</button><button>' +
+    icon('bike') +
+    'Bike</button>'
+  const panel = document.createElement('section')
+  panel.id = 'routePreview'
+  panel.hidden = true
+  panel.innerHTML = `
+ <button id="changeGoal">← Destinations</button>
+ <h3></h3>
+ <p role="status"></p>
+ <label><input type="checkbox" checked> Show line in the world</label>
+ <div><button class="primary" id="startTrip"></button><button id="stopTrip">End route</button></div>`
+  const note = finder.querySelector('small')
+  const source = note.innerHTML
+  const start = panel.querySelector('#startTrip')
+  const end = panel.querySelector('#stopTrip')
+  const line = panel.querySelector('input')
+  const status = panel.querySelector('p')
+  line.checked = nav.visible
+  let mode = 0,
+    place,
+    preview,
+    controller
+  finder.prepend(controls)
+  note.before(panel)
+  function reset() {
+    controller?.abort()
+    panel.hidden = true
+    finder.classList.remove('route-selected')
+    place = preview = undefined
+    show()
+  }
+  function paint(path) {
+    preview = path
+    const running = Boolean(path.original)
+    const indoor = path.indoor
+    const final = indoor ? null : indoorTarget(place.code)
+    const extra = path.finish ? ' · Walk the last ' + Math.ceil(lengthOf(path.finish)) + ' m' : ''
+    const where = path.goal.name + (final ? ' → ' + final.name : '')
+    status.textContent = where + ' · ' + estimate(path) + extra
+    start.textContent = running
+      ? 'Continue'
+      : indoor
+        ? 'Show indoor path'
+        : path.bike
+          ? 'Start ride'
+          : 'Start walk'
+    start.hidden = false
+    end.hidden = !nav.running
+    panel.querySelector('label').hidden = false
+    show(path)
+  }
+  async function select(destination, ready) {
+    controller?.abort()
+    controller = new AbortController()
+    const { signal } = controller
+    place = destination
+    preview = undefined
+    finder.classList.add('route-selected')
+    panel.hidden = false
+    panel.querySelector('h3').textContent = place.short || place.name
+    start.hidden = panel.querySelector('label').hidden = true
+    end.hidden = !nav.running
+    status.textContent = 'Checking the path…'
+    panel.querySelector('#changeGoal').focus({ preventScroll: true })
+    if (ready) return paint(ready)
+    try {
+      const path = await nav.plan(place, mode === 2, signal)
+      if (signal.aborted || !finder.isConnected || !dialog.open) return
+      if (path) paint(path)
+      else {
+        show()
+        status.textContent = nav.unavailable(place, mode === 2)
+      }
+    } catch {
+      if (signal.aborted) return
+      status.textContent = 'Route data unavailable. Try again or jump to the location.'
+      show()
+    }
+  }
+  function choose(i) {
+    mode = i
+    for (const [k, el] of [...controls.children].entries())
+      el.setAttribute('aria-pressed', String(k === i))
+    note.innerHTML = i ? 'Simulator routes only · Times assume normal speed' : source
+    if (!i) reset()
+    else if (place) select(place)
+  }
+  for (const [i, el] of [...controls.children].entries()) el.onclick = () => choose(i)
+  panel.querySelector('#changeGoal').onclick = () => {
+    reset()
+    finder.querySelector('input[type=search]').focus()
+  }
+  end.onclick = () => {
+    nav.stop()
+    reset()
+  }
+  start.onclick = () => {
+    if (!preview) return
+    dialog.close()
+    nav.start(preview, line.checked)
+  }
+  dialog.addEventListener('close', () => controller?.abort(), { once: true })
+  const active = nav.active
+  choose(active ? (active.bike ? 2 : 1) : 0)
+  if (active) select(active.place, active)
+  return {
+    choose(place) {
+      if (!mode) return false
+      select(place)
+      return true
+    },
+    get route() {
+      return preview
+    },
+  }
+}
