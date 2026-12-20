@@ -124,6 +124,8 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
     restore() {},
     beginPath() {},
     arc() {},
+    ellipse() {},
+    stroke() {},
     lineTo() {},
     moveTo() {},
     fill() {},
@@ -279,10 +281,31 @@ test('the ninth floor links both elevators, the north study tables and south cla
   }
 })
 
+function redDoorRoom() {
+  const gradient = () => ({ addColorStop() {} })
+  const ctx = {
+    fillRect() {},
+    fillText() {},
+    scale() {},
+    translate() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    fill() {},
+    save() {},
+    restore() {},
+    stroke() {},
+    ellipse() {},
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+  }
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+  return interior({ code: '051', base: -1.36 })
+}
+
 test('Red Door links the north portal, espresso counter, lounge and store aisles',()=>{
-  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
-  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
-  const room=interior({code:'051'})
+  const room=redDoorRoom()
   try {
     const p={x:0,z:room.start}
     function walk(x,z) {
@@ -367,7 +390,13 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     walk(0,5)
     expect(p.z).toBeGreaterThan(room.exit)
     const drops = room.scene.getObjectByName('Passing rain')
-    const released = [drops.geometry, drops.material].map(resource => {
+    // Sky and planting on layer two belong to the room even while the
+    // detailed furniture is on the outdoor campus for street views.
+    const scenery=['patio foliage','patio sky','patio paving'].map(name=>room.scene.getObjectByName(name))
+    for(const item of scenery) expect(item.layers.mask).toBe(1<<2)
+    expect(scenery[0].geometry.attributes.position.count/3).toBeLessThan(60)
+    const owned=scenery.flatMap(m=>[m.geometry,m.material,m.material.map]).filter(Boolean)
+    const released = [drops.geometry, drops.material, ...owned].map(resource => {
       const spy = vi.fn()
       resource.addEventListener('dispose', spy)
       return spy
@@ -383,9 +412,7 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
 })
 
 test('the door by the passage connects the queue, book exchange and store lobby', () => {
-  const ctx={fillRect(){},fillText(){},scale(){},translate(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){}}
-  vi.stubGlobal('document',{createElement:()=>({getContext:()=>ctx})})
-  const room=interior({code:'051'})
+  const room=redDoorRoom()
   try {
     expect(nearby(rooms,{x:135.3,z:51.3})?.code).toBe('051')
     const p = {x:-2.216,z:-20.406}

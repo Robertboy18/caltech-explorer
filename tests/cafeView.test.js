@@ -1,9 +1,94 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
-import { cafeView, courtyardView } from '../src/cafeView'
+import { cafeView, courtyardView, windowDelay } from '../src/cafeView'
 import { photographicLight } from '../src/light'
-import { counterProbe } from '../src/roomKit'
+import { counterProbe, prepareRoom, roomKit, warmRoom } from '../src/roomKit'
 import { figures } from '../src/people'
+
+test('the window clock slows down in rain recovery and never wakes a hidden patio', () => {
+  expect(windowDelay('patio', true, 65)).toBe(125)
+  expect(windowDelay('patio', true, 166)).toBe(166)
+  expect(windowDelay('patio', false, 440)).toBe(440)
+  expect(windowDelay('patio', true, Infinity)).toBe(Infinity)
+  expect(windowDelay('campus', false, 440)).toBe(100)
+  expect(windowDelay(undefined, true, 33)).toBe(Infinity)
+})
+
+test('small products keep one allocation across automatic reductions and manual recovery', () => {
+  const kit = roomKit(51, { smallParts: true })
+  kit.drum(1, 0, 0, 0.08, 0.22, 0.08, '#dc2322')
+  kit.drum(0, 0, 1, 0.67, 0.06, 0.67, '#fff')
+  kit.oval(1, 0, 1, 0.12, 0.08, 0.1, '#fb923c')
+  kit.finish()
+  const table = kit.assembly.getObjectByName('drum matte')
+  for (const [shape, full, low] of [
+    ['drum', 64, 32],
+    ['oval', 120, 56],
+  ]) {
+    const mesh = kit.assembly.getObjectByName('small ' + shape + ' matte')
+    const index = mesh.geometry.index
+    for (const quality of ['maximum', 'performance', 'high', 'low', 'balanced', 'maximum']) {
+      mesh.onBeforeRender({ domElement: { dataset: { quality } } })
+      const { start, count } = mesh.geometry.drawRange
+      const reduced = ['low', 'performance'].includes(quality)
+      expect(count / 3).toBe(reduced ? low : full)
+      expect(start).toBe(reduced ? full * 3 : 0)
+      expect(index).toBe(mesh.geometry.index)
+      const vertices = index.array.slice(start, start + count)
+      expect(Math.max(...vertices)).toBeLessThan(mesh.geometry.attributes.position.count)
+      expect(table.geometry.index.count).toBe(64 * 3)
+    }
+  }
+  kit.dispose()
+})
+
+test('cold room preparation restores the outdoor render target even after cancellation', () => {
+  const original = {},
+    reflected = {}
+  let target = original
+  const mirror = { getRenderTarget: () => reflected }
+  const renderer = {
+    getRenderTarget: () => target,
+    setRenderTarget: vi.fn((next) => {
+      target = next
+    }),
+    compile: () => {
+      expect(target).toBe(reflected)
+      throw Error('cancelled')
+    },
+  }
+  const room = new T.Scene()
+  const cam = new T.PerspectiveCamera()
+  expect(() => prepareRoom(renderer, room, cam, mirror)).toThrow('cancelled')
+  expect(target).toBe(original)
+  renderer.compile = vi.fn()
+  renderer.setRenderTarget.mockClear()
+  prepareRoom(renderer, room, cam, null)
+  expect(renderer.setRenderTarget).not.toHaveBeenCalled()
+  expect(renderer.compile).toHaveBeenCalledExactlyOnceWith(room, cam, room)
+})
+
+test('warm the anchored furniture and patio on separate idle callbacks without reparenting', () => {
+  const renderer = {
+    domElement: { dataset: { quality: 'low' } },
+    compileAsync: vi.fn(),
+    initTexture: vi.fn(),
+  }
+  const room = new T.Scene()
+  const anchored = new T.Group()
+  const campus = new T.Scene()
+  campus.add(anchored)
+  const cam = new T.PerspectiveCamera()
+  const inside = warmRoom(renderer, room, cam, null)
+  const display = warmRoom(renderer, room, cam, null, anchored, inside)
+  expect(renderer.compileAsync).not.toHaveBeenCalled()
+  const maps = display()
+  expect(renderer.compileAsync).toHaveBeenCalledExactlyOnceWith(anchored, cam, room)
+  expect(maps()).toBe(inside)
+  expect(inside()()).toBeUndefined()
+  expect(renderer.compileAsync).toHaveBeenLastCalledWith(room, cam, room)
+  expect(anchored.parent).toBe(campus)
+})
 
 test('the counter reflection sees the dry floor and skips the mirror, itself and Low', () => {
   const scene = new T.Scene(),

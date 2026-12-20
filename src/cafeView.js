@@ -2,13 +2,23 @@ import { cullCourtyard } from './distance'
 import { deferredRoom } from './roomCache'
 import { Box3, Frustum, Group, Matrix4, PerspectiveCamera, Vector3 } from 'three'
 
+export const cafeOrigin = (base) => [130.2, base + 0.031, 30.93]
+
+// A timing change is not a camera change. In particular, a slow frame
+// should delay the next rain pass without invalidating an otherwise idle view.
+export function windowDelay(view, rain, cadence) {
+  if (view === 'campus') return 100
+  if (view !== 'patio') return Infinity
+  return rain ? Math.max(125, cadence) : cadence
+}
+
 // A second view into the already-loaded campus. Write straight to the color
 // buffer before the room. There is no per-window target or stale panorama.
 export function courtyardView(world, base, cull) {
   const east = new Box3(new Vector3(-3.44, 0, -22), new Vector3(-3.14, 4.2, 5.42))
   const north = new Box3(new Vector3(-3.4, 0, 5.12), new Vector3(7.81, 4.2, 5.69))
   const south = new Box3(new Vector3(-3.44, 0, -22), new Vector3(1.98, 4.2, -21.79))
-  return campusView(world, cull, [130.2, base + 0.031, 30.93], [east, north, south])
+  return campusView(world, cull, cafeOrigin(base), [east, north, south])
 }
 
 export function campusView(world, cull, [x, y, z], windows) {
@@ -41,7 +51,7 @@ export function campusView(world, cull, [x, y, z], windows) {
 // A single detailed model serves two coordinate systems. Move the group,
 // never clone the meshes, lights, indoor mirror or its render target.
 export function cafeView(scene, base, build, schedule) {
-  return windowModel(scene, [130.2, base + 0.031, 30.93], [127, 39], build, schedule)
+  return windowModel(scene, cafeOrigin(base), [127, 39], build, schedule)
 }
 
 export function windowModel(scene, origin, [x, z], build, schedule) {

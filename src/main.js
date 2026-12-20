@@ -1139,9 +1139,11 @@ function frame(now) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.
     renderBikeShadow(renderer, sun, null)
-    const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
+    const patioWind = Number.isFinite(weatherFrame) && rooms.inCafe
+    const liveWindows = (animate || air.rainfall.value > 0 || patioWind) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
-      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0,
+      document.hidden ? Infinity : weatherFrame)
     social?.indoor()
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()

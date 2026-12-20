@@ -121,7 +121,7 @@ export function nearby(list, p) {
 export function interior(room) {
   const key = roomKey(room)
   if (namedRoom(key)) return campusRoom(key)
-  if (room.code === '051') return redDoor()
+  if (room.code === '051') return redDoor(room.base)
   if (room.code === '017') return cahillLobby(room.stars)
   if (room.code === '032') return readingRoom()
   if (room.code === '052') return diningRoom()

@@ -1,15 +1,16 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lightweight } from './quality'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 // All the room's material maps are owned by the room. A batch may be shared
 // by hundreds of individual objects, but it has just one GPU allocation.
-export function painted(w, h, paint) {
+export function painted(w, h, paint, options) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  paint(canvas.getContext('2d'), w, h)
+  paint(canvas.getContext('2d', options), w, h)
   const tex = new T.CanvasTexture(canvas)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
@@ -37,7 +38,27 @@ function oak(random) {
   return texture
 }
 
-export function roomKit(seed) {
+// At café scale a bottle cap does not need the radial subdivision of a
+// table. Keep both outlines in one immutable buffer. Switching levels while
+// inside the room or looking in through a window never allocates a new mesh.
+function smallGeometry(shape, full) {
+  const coarse =
+    shape === 'drum' ? new T.CylinderGeometry(0.5, 0.5, 1, 8) : new T.SphereGeometry(0.5, 7, 5)
+  const fineCount = full.index.count
+  const lowCount = coarse.index.count
+  const geometry = mergeGeometries([full, coarse])
+  geometry.setDrawRange(0, fineCount)
+  return {
+    geometry,
+    select(renderer) {
+      if (lightweight(renderer.domElement.dataset.quality))
+        geometry.setDrawRange(fineCount, lowCount)
+      else geometry.setDrawRange(0, fineCount)
+    },
+  }
+}
+
+export function roomKit(seed, { smallParts = false } = {}) {
   const scene = new T.Scene(),
     assembly = new T.Group(),
     parts = new Map()
@@ -100,8 +121,13 @@ export function roomKit(seed) {
   }
   // Angles are in radians. Yaw, then local pitch and roll.
   function put(shape, x, y, z, w, h, d, color, finish = 'matte', yaw = 0, pitch = 0, roll = 0) {
-    const key = shape + '-' + finish
-    if (!parts.has(key)) parts.set(key, { shape, finish, items: [] })
+    const small =
+      smallParts &&
+      finish === 'matte' &&
+      ((shape === 'drum' && Math.max(w, d) <= 0.14) ||
+        (shape === 'oval' && Math.max(w, h, d) <= 0.26))
+    const key = shape + '-' + finish + (small ? '-small' : '')
+    if (!parts.has(key)) parts.set(key, { shape, finish, small, items: [] })
     parts.get(key).items.push([x, y, z, w, h, d, color, yaw, pitch, roll])
   }
   const box = (...args) => put('box', ...args)
@@ -161,7 +187,7 @@ export function roomKit(seed) {
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
-    for (const { shape, finish, items } of parts.values()) {
+    for (const { shape, finish, small, items } of parts.values()) {
       const geometry =
         shape === 'rounded'
           ? new RoundedBoxGeometry(1, 1, 1, 1, 0.095)
@@ -173,9 +199,12 @@ export function roomKit(seed) {
                 ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
                 : new T.BoxGeometry()
       const material = surface[finish]?.() || new T.MeshLambertMaterial()
+      material.name = finish
       materials.push(material)
-      const mesh = new T.InstancedMesh(geometry, material, items.length)
-      mesh.name = shape + ' ' + finish
+      const detail = small && smallGeometry(shape, geometry)
+      const mesh = new T.InstancedMesh(detail ? detail.geometry : geometry, material, items.length)
+      if (detail) mesh.onBeforeRender = detail.select
+      mesh.name = (small ? 'small ' : '') + shape + ' ' + finish
       items.forEach(([x, y, z, w, h, d, tint, yaw, pitch, roll], i) => {
         obj.position.set(x, y, z)
         obj.rotation.set(pitch, yaw, roll, 'YXZ')
@@ -222,10 +251,27 @@ export function roomKit(seed) {
   }
 }
 
+// Submit a first batch of programs together. On a cold jump this lets the
+// driver start linking before the first material needs its uniform locations.
+// Reflections and the onscreen Low view use different output colour spaces.
+export function prepareRoom(renderer, scene, cam, mirror, subject = scene) {
+  if (!mirror) {
+    renderer.compile(subject, cam, scene)
+    return
+  }
+  const target = renderer.getRenderTarget()
+  try {
+    renderer.setRenderTarget(mirror.getRenderTarget())
+    renderer.compile(subject, cam, scene)
+  } finally {
+    renderer.setRenderTarget(target)
+  }
+}
+
 // Work between frames as the visitor approaches. The linear floor pass
 // needs different shader variants from those used for the final display.
 // The caller cancels any pending stages before entering or disposing.
-export function warmRoom(renderer, scene, cam, mirror, subject = scene) {
+export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
   const maps = new Set()
   subject.traverse(({ material }) => {
     if (material?.map?.isCanvasTexture) maps.add(material.map)
@@ -237,7 +283,7 @@ export function warmRoom(renderer, scene, cam, mirror, subject = scene) {
     let count = 0
     while (textures.length && count++ < 4 && performance.now() - start < 2.4)
       renderer.initTexture(textures.pop())
-    if (textures.length) return upload
+    return textures.length ? upload : next
   }
   function display() {
     void renderer.compileAsync(subject, cam, scene)
@@ -245,13 +291,7 @@ export function warmRoom(renderer, scene, cam, mirror, subject = scene) {
   }
   if (!mirror || lightweight(renderer.domElement.dataset.quality)) return display
   return () => {
-    const target = renderer.getRenderTarget()
-    try {
-      renderer.setRenderTarget(mirror.getRenderTarget())
-      renderer.compile(subject, cam, scene)
-    } finally {
-      renderer.setRenderTarget(target)
-    }
+    prepareRoom(renderer, scene, cam, mirror, subject)
     return display
   }
 }
@@ -322,7 +362,7 @@ export function polishedFloor(
 ) {
   const [widthPx, heightPx] = finish.resolution ?? [1024, 1536]
   const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
-  const texture = painted(widthPx, heightPx, (c, w, h) => {
+  const paint = (c, w, h) => {
     if (finish.color) {
       c.fillStyle = finish.color
       c.fillRect(0, 0, w, h)
@@ -355,7 +395,12 @@ export function polishedFloor(
       }
       if (yaw) c.restore()
     }
-  })
+  }
+  // Two blurs per furniture contact can stall the graphics queue. Prefer
+  // CPU-backed canvases for furnished rooms. Large open surfaces like the
+  // gym's maple court upload faster with the default backing.
+  const backing = contacts.length >= 20 ? { willReadFrequently: true } : undefined
+  const texture = painted(widthPx, heightPx, paint, backing)
   let plane
   if (finish.outline) {
     // One shared outline for the reflective and dry floor. Keep UVs tied

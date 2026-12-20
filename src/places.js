@@ -1,6 +1,6 @@
 import { porchHouse, officeDoor } from './northPorch'
 import { cannonSite } from './fleming'
-import { cafeView, courtyardView } from './cafeView'
+import { cafeView, courtyardView, windowDelay } from './cafeView'
 import { cahillWindows } from './cahillLobby'
 import { atCahillDoor, cahillEntry, cahillLanding } from './cahillPlan'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
@@ -66,7 +66,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
-  let windowUpdate=Infinity
+  let windowView, windowPainted = 0
   function showPhotos(item) {
     const photos = $('#roomPhotos')
     const count = photoCount(item)
@@ -96,7 +96,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       : item.code === '052' ? (door === 'porch' ? northLanding : westLanding)
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
-    windowUpdate = Infinity
+    windowView = undefined
     // Both dining rooms overlook the same plaza. Keep their nearby slots
     // together. Otherwise each Browne exit rebuilds the visible café.
     for (const [code, slot] of furnished) {
@@ -237,7 +237,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     cafe.evict()
     lobby.evict()
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
-    windowUpdate = Infinity
+    windowView = undefined
     origin = gymReturn(p)
     activeItem = gymEntry
     showPhotos(gymEntry)
@@ -420,7 +420,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer)
       // Do not construct a furnished room as the camera passes over its roof.
       const overhead = altitude > 10
-      return Number(cafe.update(eye, daylight, minute, null, overhead)) +
+      return Number(cafe.update(eye, daylight, minute, onFoot && renderer, overhead)) +
         2 * Number(lobby.update(eye, daylight, minute, onFoot && renderer, overhead))
     },
     forPlace(place, fromCard = false) {
@@ -448,6 +448,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     enter,
     leave,
     update,
+    get inCafe() {
+      return !!room?.cafe
+    },
     get inGym() {
       return inside && !room
     },
@@ -463,7 +466,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       return move(here, dx, dz, current.blocked, true, current.maxStride)
     },
     invalidate() { previousView = null },
-    draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0) {
+    draw(renderer, aspect, expose, low, daylight, sun, minute, animationTime=0, weatherFrame=Infinity) {
       const current = room || court
       const eye = current.seating?.seat || here
       // A direct link into Browne may never have rendered the plaza.
@@ -479,7 +482,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
         renderer.domElement.width,
         renderer.domElement.height,
       ].join('/')
-      if (previousView === key && animationTime < windowUpdate) return false
+      const interval = windowDelay(windowView, current.patioRain, weatherFrame)
+      if (previousView === key && animationTime - windowPainted < interval) return false
       previousView = key
       cam.aspect = aspect
       if (current.fieldOfView) cam.fov = current.fieldOfView(aspect)
@@ -498,10 +502,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
           room.lookout === 'terrace' ? terrace.through(cam,quality) :
           room.lookout ? outlook.through(cam, quality) :
           room.cafe && courtyard(cam, livePatio)
-        // Economical modes use the local terrace model. Only animate
-        // drops when one of the three glazed faces is in view.
-        const patio = room.cafe && !background && room.patioRain && courtyard(cam, true)
-        windowUpdate = background ? animationTime + 100 : patio ? animationTime + 125 : Infinity
+        // Reuse still frames when no glass is visible. The inexpensive
+        // patio can follow the outdoor cloud cadence without a campus pass.
+        const patio = room.cafe && !background && courtyard(cam, true)
+        windowView = background ? 'campus' : patio ? 'patio' : undefined
+        windowPainted = animationTime
         if (room.cafe) {
           if (background) cam.layers.disable(2)
           else cam.layers.enable(2)

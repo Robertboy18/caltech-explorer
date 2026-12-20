@@ -96,8 +96,9 @@ export function shower(scene, terrace = false) {
       vec3 source=offset+cameraPosition;
       #ifdef TERRACE
       float height=(source.x < -3.6 || source.z > 5.7 || source.z < -22.2) ? 0. : 20.;
-      // South timber canopy in the reduced courtyard, outside the lounge.
-      if(abs(source.x+4.35)<6.24 && abs(source.z+29.43)<7.42)height=3.978;
+      // Hameetman's full upper wing runs over the shop and open passage.
+      if(abs(source.x+2.2)<16.7 && abs(source.z+29.51)<7.44)height=10.66;
+      if(abs(source.x)<1.55 && abs(source.z-6.32)<.94)height=3.21;
       #else
       float height=texture2D(rainField,(source.xz-tile.xy)*tile.z).r;
       #endif
