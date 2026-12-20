@@ -1,0 +1,310 @@
+import { connect, invitation } from './connection'
+import { packPose, reactions } from './protocol'
+import { visitors, scarf } from './peers'
+import { roomPanel } from './panel'
+import { canRide, tyreRadius } from '../motion'
+
+// The rest of the simulator owns travel, camera and collision. This adapter
+// only lends it vehicles that the room has actually assigned to this user.
+export function together(api) {
+  const { rooms, fleet, p, ground, avatar, mode, enterCart, dismount, invalidate } = api
+  const peers = visitors(api)
+  const tint = scarf(avatar)
+  let wire,
+    id,
+    state,
+    seat,
+    saved,
+    request,
+    releasing,
+    active = false
+  let lastPose,
+    lastSend = -Infinity,
+    lastCheck = -Infinity,
+    here,
+    key,
+    floor
+  function pose() {
+    const where = rooms.location()
+    if (where) {
+      const room = where.current
+      if (room !== here) {
+        here = room
+        key = rooms.reportPose().room
+      }
+      const chair = room.seating?.seat
+      const { x, z } = chair || where.here
+      const y = chair ? (chair.y ?? 1.22) - 0.77 : (room.eyeHeight?.(x, z) ?? 1.66) - 1.66
+      return packPose({
+        room: key,
+        x,
+        y,
+        z,
+        mode: 0,
+        yaw: chair?.yaw ?? p.yaw,
+        pitch: p.pitch,
+        sitting: !!chair,
+      })
+    }
+    here = undefined
+    const sitting = p.seat
+    const { x, z } = sitting || p
+    const y =
+      sitting?.y ?? fleet.active?.position.y ?? (floor ?? ground(x, z)) + (mode() === 1 ? p.alt : 0)
+    return packPose({
+      room: '',
+      x,
+      z,
+      y,
+      yaw: sitting ? Math.PI - sitting.yaw : p.yaw,
+      pitch: p.pitch,
+      mode: mode(),
+      sitting: !!sitting,
+    })
+  }
+  function share(force = false) {
+    if (!active || seat === 'passenger' || releasing) return
+    const now = performance.now()
+    if (!force && now - lastCheck < 90) return
+    lastCheck = now
+    const next = pose()
+    if (!next) return
+    const current = JSON.stringify(next)
+    if (!force && current === lastPose && now - lastSend < 5000) return
+    if (wire.send({ type: 'move', pose: next })) {
+      lastPose = current
+      lastSend = now
+    }
+  }
+  function send(msg) {
+    if (!active) return
+    if (['check', 'chat', 'board', 'emote'].includes(msg.type)) share(true)
+    return wire.send(msg)
+  }
+  function steering(car, offset) {
+    for (const name of ['steering wheel', 'steering column'])
+      car.getObjectByName(name).position.x = offset
+  }
+  function disembark() {
+    if (!seat) return
+    request = null
+    seat = null
+    document.body.classList.remove('cart-passenger')
+    if (fleet.active) dismount()
+  }
+  function clearVehicleOverlap() {
+    if (rooms.inside || mode() === 1) return
+    // Only test the newly installed fleet. Existing support on a stair or
+    // in a short drop must survive a change of room membership.
+    if (mode() === 2) {
+      if (
+        !canRide(
+          p.x,
+          p.z,
+          p.yaw,
+          () => 0,
+          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : 0.52),
+        )
+      )
+        dismount()
+    } else if (fleet.parked(p.x, p.z)) dismount()
+  }
+  function release() {
+    if (!saved) return
+    releasing = null
+    request = null
+    disembark()
+    for (const [i, car] of fleet.models.entries()) {
+      steering(car, 0)
+      delete car.seatX
+      delete car.occupied
+      fleet.place(i, saved[i])
+    }
+    saved = null
+    clearVehicleOverlap()
+  }
+  function park(reject = false) {
+    request = null
+    if (!seat && !releasing && !reject) return
+    if (seat && !releasing) share(true)
+    send({ type: 'park' })
+    releasing = performance.now() + 650
+    seat = null
+    document.body.classList.remove('cart-passenger')
+  }
+  function assign() {
+    if (!saved) {
+      if (fleet.active) dismount()
+      saved = fleet.models.map((car) => ({ x: car.position.x, z: car.position.z, yaw: car.yaw }))
+    }
+    const index = state.carts.findIndex((c) => c.driver === id || c.passenger === id)
+    if (index < 0) {
+      // Driver can park while the passenger is in a menu or hidden tab.
+      // Catch up to the final location before choosing a safe place to stand.
+      if (seat === 'passenger' && fleet.active) {
+        const i = fleet.models.indexOf(fleet.active)
+        const { x, z, yaw } = state.carts[i]
+        fleet.place(i, state.carts[i])
+        Object.assign(p, { x, z, yaw })
+      }
+      releasing = null
+      disembark()
+    }
+    for (const [i, c] of state.carts.entries()) {
+      const car = fleet.models[i]
+      if (!c.driver || (c.driver === id && !seat) || !car.occupied) fleet.place(i, c)
+      car.occupied = c.driver
+      steering(car, c.passenger ? -0.3025 : 0)
+      car.seatX = c.passenger ? (c.passenger === id ? 0.3025 : -0.3025) : 0
+    }
+    if (index < 0 || releasing) return
+    if (!seat) {
+      // A stale grant must not pull a visitor back after a jump or mode change.
+      const cart = state.carts[index]
+      if (
+        request !== index ||
+        rooms.inside ||
+        mode() === 1 ||
+        Math.hypot(p.x - cart.x, p.z - cart.z) > 5
+      ) {
+        park(true)
+        return
+      }
+      request = null
+      enterCart(fleet.models[index])
+    }
+    seat = state.carts[index].passenger === id ? 'passenger' : 'driver'
+    document.body.classList.toggle('cart-passenger', seat === 'passenger')
+  }
+  function receive(msg) {
+    if (msg.type === 'joined') {
+      id = msg.id
+      lastPose = null
+      return
+    }
+    if (msg.type === 'state') {
+      const first = !active
+      state = msg
+      active = true
+      peers.sync(state, id)
+      assign()
+      if (first && !seat) clearVehicleOverlap()
+      tint(state.players.find((v) => v.id === id)?.look)
+      panel.update(state, id, first)
+      if (first) share(true)
+      invalidate()
+      return
+    }
+    if (!active) return
+    if (msg.type === 'move') {
+      const player = state.players.find((v) => v.id === msg.id)
+      if (!player) return
+      player.pose = msg.pose
+      const cart = state.carts.find((c) => c.driver === msg.id)
+      if (cart) {
+        const { x, z, yaw } = msg.pose
+        Object.assign(cart, { x, z, yaw })
+        const rider = state.players.find((v) => v.id === cart.passenger)
+        if (rider) rider.pose = msg.pose
+      }
+      return
+    }
+    if (msg.type === 'correct') {
+      if (seat === 'driver') {
+        const { x, z, yaw } = msg.pose
+        Object.assign(p, { x, z, yaw })
+        fleet.update(p)
+        lastPose = null
+        invalidate()
+      }
+      return
+    }
+    if (msg.type === 'emote') peers.emote(msg.id, reactions[msg.index])
+    panel.event(msg)
+  }
+  function pause() {
+    active = false
+    state = null
+    peers.sync(null)
+    tint()
+    release()
+    here = null
+    invalidate()
+  }
+  function begin(invite, create) {
+    if (wire) return
+    wire = connect(
+      invite,
+      create,
+      receive,
+      (progress) => {
+        if (active) pause()
+        panel.progress(progress, invite)
+      },
+      (reason) => {
+        pause()
+        wire = null
+        panel.end(reason)
+      },
+    )
+  }
+  const panel = roomPanel({
+    begin,
+    send,
+    leave() {
+      wire?.leave()
+    },
+    pose,
+    navigation: api.navigation,
+  })
+  function link() {
+    if (!location.hash.startsWith('#invite=')) return false
+    const invite = invitation(location.hash)
+    history.replaceState(history.state, '', location.pathname + location.search)
+    panel.prompt(invite)
+    return true
+  }
+  return {
+    link,
+    open: panel.open,
+    get connected() {
+      return active
+    },
+    get passenger() {
+      return seat === 'passenger'
+    },
+    park,
+    offer(cart) {
+      const index = fleet.models.indexOf(cart)
+      const car = state.carts[index]
+      if (car.passenger || releasing) return
+      return [
+        car.driver ? 'Ride along' : 'Drive cart',
+        () => {
+          request = index
+          send({ type: 'board', index, seat: car.driver ? 'passenger' : 'driver' })
+        },
+      ]
+    },
+    move(dt) {
+      if (!active) return
+      if (releasing && performance.now() >= releasing) park()
+      if (peers.advance(state, id, dt)) invalidate()
+      if (seat === 'passenger' && fleet.active) {
+        const { position, yaw } = fleet.active
+        Object.assign(p, { x: position.x, z: position.z, yaw })
+      }
+    },
+    tick(now, y, dt) {
+      floor = y
+      if (!active) return
+      share()
+      const me = pose()
+      if (me && peers.draw(state, me, now, dt)) invalidate()
+      if (!rooms.inside) peers.labels(state)
+    },
+    indoor() {
+      if (active) peers.labels(state)
+    },
+  }
+}

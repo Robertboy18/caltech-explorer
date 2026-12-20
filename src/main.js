@@ -190,7 +190,10 @@ function walkingStep(x,z){
   if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
+// Only the dedicated local build includes the room client.
+const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+let social
+const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82), localRooms)
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
@@ -204,7 +207,8 @@ const blocked = (x, z, y) =>
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
+    : (fleet.active && fleet.parked(x, z, .09, y)) ||
+      obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeBlocked = (x, z, wheel) =>
   fleet.parked(x, z, wheel ? tyreRadius : .52) ||
   obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
@@ -229,6 +233,7 @@ function setMode(m) {
   p.flightArm = undefined
   p.pedalSpeed = 0
   p.seat = null
+  if (fleet.active) social?.park()
   fleet.leave(p)
   driveSound.stop()
   rooms.leave()
@@ -327,7 +332,7 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
-      (import.meta.env.PROD ? '<button id="install">' + icon('install') +
+      (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
     'gear',
@@ -339,7 +344,7 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
-  if (import.meta.env.PROD) installButton($('#install'))
+  if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
     const maximum = graphics.choice === 'maximum'
@@ -520,7 +525,7 @@ const rooms = places(p, replay, () => {
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
-  if(fleet.active) return ['Park cart',()=>setMode(0)]
+  if (fleet.active) return [social?.passenger ? 'Leave cart' : 'Park cart', () => setMode(0)]
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
@@ -536,13 +541,8 @@ const rooms = places(p, replay, () => {
     }]
   }
   if(!cart)return
-  return ['Drive cart',()=>{
-    setMode(2)
-    fleet.enter(cart,p)
-    driveSound.enter()
-    syncCartSound()
-    document.querySelector('[data-mode="2"]').classList.remove('selected')
-  }]
+  if (social?.connected) return social.offer(cart)
+  return ['Drive cart', () => enterCart(cart)]
 }, data, item=>{
   games.stop()
   reset()
@@ -551,6 +551,13 @@ const rooms = places(p, replay, () => {
   if(i>=0)guide.go(i)
   else setMode(0)
 }, scene, cull, stars)
+function enterCart(cart) {
+  setMode(2)
+  fleet.enter(cart,p)
+  driveSound.enter()
+  syncCartSound()
+  document.querySelector('[data-mode="2"]').classList.remove('selected')
+}
 const navigation = directions({
   p,
   scene,
@@ -808,13 +815,14 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  social?.move(dt)
   if (games.frozen) reset()
   let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   // The visitor's hands are full while they raise the cannon.
-  if (crew.busy) f = s = 0
+  if (crew.busy || social?.passenger) f = s = 0
   p.frameTime = dt
   if (!photo) {
     const target = fieldOfView(mode, cam.aspect)
@@ -825,7 +833,7 @@ function frame(now) {
   }
   if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
-  p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
+  if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
     p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
     -1.46,
@@ -971,7 +979,7 @@ function frame(now) {
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
-    const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
+    const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
@@ -1006,6 +1014,7 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  social?.tick(now, floor, dt)
   const turning = previousYaw !== p.yaw || previousPitch !== p.pitch || previousOrbit !== p.orbit
   previousYaw = p.yaw
   previousPitch = p.pitch
@@ -1014,6 +1023,7 @@ function frame(now) {
     if (photo) photoMode(false)
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
+    social?.indoor()
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()
     drawn = null
@@ -1070,6 +1080,7 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 function visitLink(event) {
+  if (social?.link()) return
   navigation.stop()
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
@@ -1305,9 +1316,21 @@ function visitLink(event) {
     }
   } else guide.go(index)
 }
+if (localRooms) {
+  const { together } = await import('./together/client')
+  social = together({
+    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation,
+    mode: () => mode,
+    dismount: () => setMode(0),
+    invalidate() {
+      drawn = null
+      rooms.invalidate()
+    },
+  })
+}
 addEventListener('hashchange', visitLink)
 visitLink()
 if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 $('#loading').remove()
-if (import.meta.env.PROD) saveCampus()
+if (import.meta.env.PROD && !localRooms) saveCampus()

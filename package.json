@@ -9,6 +9,9 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "vite build",
+    "rooms": "npm run build:rooms && npm run serve:rooms",
+    "build:rooms": "vite build --mode rooms --outDir .cache/rooms/site",
+    "serve:rooms": "cd rooms && npx --yes wrangler@4.176.0 dev --local --ip 127.0.0.1 --port 4201 --inspector-port 0 --persist-to ../.cache/rooms/state --show-interactive-dev-session=false",
     "e2e": "playwright test",
     "preview": "vite preview"
   },

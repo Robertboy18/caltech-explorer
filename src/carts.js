@@ -1,22 +1,9 @@
 import * as T from 'three'
 import { batchParts } from './bike'
+import { parkingSpots } from './cartStops'
+export { parkingSpots }
 
-// The first pair replaces the parked models in the Industrial Area.
-export const parkingSpots = [
-  [168.5, -115, 0],
-  [168.5, -109, Math.PI],
-  [-151, -266, -Math.PI / 2], // Chen south plaza
-  [-31, -24, Math.PI / 2],
-  [-38, -76, 0],
-  [27, -208, Math.PI / 2],
-  [-26, 178, 0],
-  [78, 93, Math.PI / 2],
-  [-146, 91, Math.PI / 2],
-  [122, -207.5, Math.PI / 2],
-  [-66.25, 260.34, Math.PI / 2], // paved apron south of Cahill
-]
-
-function model() {
+function model(shared) {
   const body = new T.Group(),
     cube = new T.BoxGeometry(),
     tire = new T.CylinderGeometry(1, 1, 1, 18)
@@ -40,8 +27,9 @@ function model() {
   piece(0, 1.98, 0, 1.47, 0.11, 2.88, orange)
   piece(0, 0.48, -1.41, 1.42, 0.12, 0.1, black)
   piece(0, 0.64, 1.39, 0.47, 0.15, 0.03, 0xf4dfc1)
-  piece(0, 0.83, -0.71, 0.06, 0.68, 0.06, black).rotation.x = 0.46
-  piece(
+  const column = piece(0, 0.83, -0.71, 0.06, 0.68, 0.06, black)
+  column.rotation.x = 0.46
+  const wheel = piece(
     0,
     1.1,
     -0.53,
@@ -50,7 +38,10 @@ function model() {
     1,
     black,
     new T.TorusGeometry(0.18, 0.023, 6, 20),
-  ).rotation.x = -0.82
+  )
+  wheel.rotation.x = -0.82
+  wheel.name = 'steering wheel'
+  column.name = 'steering column'
   for (const s of [-1, 1]) {
     piece(s * 0.47, 0.66, -1.41, 0.23, 0.13, 0.04, 0xffefbd)
     piece(s * 0.5, 0.65, 1.39, 0.19, 0.12, 0.04, 0xc5200c)
@@ -79,15 +70,15 @@ function model() {
       ).rotation.z = Math.PI / 2
     }
   }
-  batchParts(body, new Set())
+  batchParts(body, new Set(shared ? [column] : []))
   body.traverse((o) => {
     if (o.isMesh) o.receiveShadow = o.castShadow = true
   })
   return body
 }
 
-export function carts(scene, ground, obstacle) {
-  const template = model()
+export function carts(scene, ground, obstacle, shared = false) {
+  const template = model(shared)
   function pose(cart, x, z, yaw) {
     const a = Math.sin(yaw) * 0.91,
       b = Math.cos(yaw) * 0.91
@@ -104,9 +95,11 @@ export function carts(scene, ground, obstacle) {
     return cart
   })
   let current = null
-  function parked(x, z, pad = 0.22) {
+  function parked(x, z, pad = 0.22, y) {
     return fleet.some((c) => {
       if (c === current) return false
+      // Include the lower edge of the chase view above the 2 m roof.
+      if (y !== undefined && (y < c.position.y || y > c.position.y + 2.62)) return false
       const dx = x - c.position.x,
         dz = z - c.position.z
       if (Math.abs(dx) > 3 || Math.abs(dz) > 3) return false
@@ -169,6 +162,12 @@ export function carts(scene, ground, obstacle) {
     }
   }
   return {
+    // A room can temporarily take over the same cars used for collision,
+    // then put the solo fleet back where the visitor left it.
+    get models() { return fleet },
+    place(index, {x, z, yaw}) {
+      pose(fleet[index], x, z, yaw)
+    },
     parked,
     blocked,
     leave,
