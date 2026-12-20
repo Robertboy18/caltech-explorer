@@ -292,6 +292,32 @@ function kitchen(kit) {
   }
 }
 
+// Original display graphics. The serving-line photo resolves the blue
+// fountain display and the red lettering on the mat, but no individual
+// flavors or prices can be read.
+function fountainFace() {
+  return painted(256, 256, (g, w, h) => {
+    g.fillStyle = '#20272c'
+    g.fillRect(0, 0, w, h)
+    g.translate(w / 2, h / 2)
+    const disc = (x, y, r, c) => {
+      g.beginPath()
+      g.arc(x, y, r, 0, Math.PI * 2)
+      g.fillStyle = c
+      g.fill()
+    }
+    disc(0, 0, 123, '#6597bb')
+    disc(0, 0, 115, '#143654')
+    disc(0, 0, 106, '#d7edf2')
+    const buttons = ['#b11e1f', '#087a55', '#e0931e', '#2981a2', '#8b392d']
+    for (let j = -2; j <= 2; j++) {
+      const span = 4 - Math.abs(j)
+      for (let i = 0; i <= span; i++)
+        disc((i - span / 2) * 36, j * 34, 14, buttons[(i + j + 3) % buttons.length])
+    }
+  })
+}
+
 function beverage(kit) {
   const { box, rounded, solid, drum, panel } = kit
   // The red fountain and coffee dispenser stand to the right when looking
@@ -302,12 +328,24 @@ function beverage(kit) {
   box(x, 0.046, z, 1.274, 0.095, 2.301, iron)
   rounded(x, 1.095, z, 1.242, 2.047, 2.268, '#b61e19')
   rounded(x - 0.132, 1.104, z + 0.089, 1.228, 2.054, 1.098, '#e32622')
-  box(x - 0.768, 1.344, z + 0.086, 0.074, 0.828, 0.854, '#302a2b')
-  drum(x - 0.819, 1.344, z + 0.086, 0.636, 0.063, 0.636, '#5d98c3', 'light', half, half)
-  drum(x - 0.853, 1.344, z + 0.086, 0.518, 0.016, 0.518, '#c6dbde', 'light', half, half)
+  box(x - 0.768, 1.422, z + 0.086, 0.074, 0.828, 0.854, '#20272c')
+  panel(x - 0.808, 1.461, z + 0.086, 0.666, 0.666, fountainFace(), -half)
   box(x - 0.729, 0.884, z + 0.084, 0.217, 0.449, 0.571, iron)
   box(x - 0.847, 0.64, z + 0.084, 0.181, 0.033, 0.651, steel, 'metal')
-  box(x - 0.938, 0.012, z, 1.248, 0.027, 2.246, '#3b3533')
+  const mat = painted(384, 192, (g, w, h) => {
+    g.fillStyle = '#292627'
+    g.fillRect(0, 0, w, h)
+    for (let j = 6; j < h - 6; j += 4) {
+      g.fillStyle = '#443c391f'
+      g.fillRect(6, j, w - 12, 2)
+    }
+    g.font = 'italic bold 58px Georgia'
+    g.fillStyle = '#c34e41'
+    g.textAlign = 'center'
+    g.fillText('freestyle', w / 2, 122)
+  })
+  box(x - 1.324, 0.006, z, 1.07, 0.012, 2.019, '#201c1c')
+  panel(x - 1.324, 0.014, z, 1.983, 1.035, mat, -half, -half)
   const label = painted(272, 602, (g, w, h) => {
     g.fillStyle = '#b72021'
     g.fillRect(0, 0, w, h)
@@ -317,8 +355,17 @@ function beverage(kit) {
     g.font = 'italic bold 85px Georgia'
     g.fillText('Coca-Cola', 0, 68)
   })
-  panel(x - 0.318, 1.537, z + 1.141, 0.433, 1.002, label)
+  panel(x, 1.235, z + 1.141, 0.872, 1.57, label)
+  for (const dx of [-0.47, -0.36, 0.43])
+    box(x + dx, 1.77, z + 1.142, 0.019, 0.428, 0.006, '#e96059', 'light')
   box(5.979, 3.609, -14.439, 1.483, 3.076, 2.694, '#c3bfb5', 'metal')
+  for (const h of [2.138, 3.274]) box(5.979, h, -14.439, 1.496, 0.026, 2.709, steel, 'metal')
+  for (const d of [-1, 0, 1]) {
+    const v = -14.439 + d * 0.755
+    drum(4.905, 3.789, v, 0.018, 2.068, 0.018, iron)
+    drum(4.905, 2.62, v, 0.138, 0.475, 0.138, '#fff9ec', 'light')
+    box(5.228, 2.62, v + 0.012, 0.021, 0.561, 0.117, '#ede4d1', 'metal')
+  }
   // Vented coffee cabinet and cup stacks.
   solid(5.843, -11.607, 2.438, 2.523)
   box(5.848, 0.508, -11.616, 2.106, 0.918, 2.21, laminate, 'wood')
@@ -326,7 +373,18 @@ function beverage(kit) {
   box(5.822, 0.947, -11.616, 2.27, 0.09, 2.312, '#ffffff', 'granite')
   rounded(5.348, 1.522, -12.144, 1.18, 1.019, 1.01, '#28272a')
   box(4.762, 1.628, -12.144, 0.067, 0.481, 0.821, '#1c2428')
-  box(4.726, 1.657, -12.144, 0.043, 0.167, 0.268, '#5a849a', 'light')
+  box(4.726, 1.657, -12.144, 0.043, 0.188, 0.393, '#537587', 'light')
+  for (let i = 0; i < 4; i++) {
+    const v = -12.274 + i * 0.088
+    box(4.701, 1.667, v, 0.009, 0.101, 0.064, '#d9e7e6', 'light')
+    box(4.697, 1.672, v, 0.009, 0.043, 0.051, i < 2 ? '#967148' : '#543930')
+  }
+  for (let i = 0; i < 10; i++) box(5.453, 1.159 + i * 0.018, -11.637, 0.593, 0.008, 0.01, '#151619')
+  box(5.014, 1.877, -11.636, 0.304, 0.059, 0.018, '#a8a292', 'metal')
+  // Tall clear stack of lids at the end of the line.
+  drum(4.943, 1.174, -11.049, 0.145, 0.368, 0.145, '#363637')
+  for (let j = 0; j < 6; j++)
+    drum(4.943, 1.353 + j * 0.013, -11.049, 0.123, 0.012, 0.123, '#c6c5bc', 'metal')
   for (const d of sides) {
     drum(4.711, 1.364, -12.144 + d * 0.227, 0.078, 0.181, 0.078, chrome, 'metal')
     box(4.701, 1.052, -12.144 + d * 0.227, 0.264, 0.051, 0.332, steel, 'metal')

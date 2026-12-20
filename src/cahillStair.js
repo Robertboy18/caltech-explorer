@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { painted } from './roomKit'
 
 // At the first landing the public study stops. The returning flights,
 // apertures and shaft above it are scenery viewed from the ground floor.
@@ -93,6 +94,39 @@ function aperture(kit, panel) {
   for (const x of [left, right])
     box(x, y, (front + rear) / 2, 0.048, 0.058, front - rear, '#d8d9d8')
   drum(0.126, 5.054, -2.554, 0.095, 0.02, 0.095, '#acb5b6', 'metal', 0, Math.atan2(3.339, 4.015))
+}
+
+// One open steel grille per tread. The perforations can be much finer
+// than the former 320 bars without drawing a box around every strip.
+// Keep the steel nosings, risers and stringers solid from the side.
+function grating(kit, x, z, yaw) {
+  const map = painted(512, 96, (c, width, height) => {
+    for (let i = 0; i < width; i += 8) {
+      const edge = Math.pow(Math.abs(i / (width / 2) - 1), 3)
+      const spill = 0.25 + 0.75 * edge
+      c.fillStyle = `rgb(${102 + 127 * spill},${92 + 72 * spill},${83 + 26 * spill})`
+      c.fillRect(i, 0, 3, height)
+      c.fillStyle = '#ffdba091'
+      c.fillRect(i, 0, 1, height)
+    }
+    for (let j = 0; j < height; j += 12) {
+      c.fillStyle = '#514643'
+      c.fillRect(0, j, width, 3)
+      c.fillStyle = '#d7a670'
+      c.fillRect(0, j + 3, width, 1)
+    }
+  })
+  const grill = new T.InstancedMesh(
+    new T.PlaneGeometry(1.58, 0.245).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map, alphaTest: 0.29, side: T.DoubleSide }),
+    16,
+  )
+  grill.name = 'Cahill return grating'
+  grill.position.set(x, 0, z)
+  grill.rotation.y = yaw
+  kit.assembly.add(grill)
+  const matrix = new T.Matrix4()
+  return (i, y, v) => grill.setMatrixAt(i, matrix.makeTranslation(0, y, v + 0.143))
 }
 
 export function cahillStair(kit) {
@@ -361,15 +395,15 @@ export function cahillStair(kit) {
     0.64,
   )
   // Open steel return, thin crossbars, two strings and a glass guard.
-  const ret = kit.fixture(0.49, -12.77, 0.245)
+  const home = [0.49, -12.77, 0.245]
+  const ret = kit.fixture(...home)
+  const tread = grating(kit, ...home)
   for (let i = 0; i < 16; i++) {
     const z = i * 0.294,
       y = 2.306 + i * 0.162
     ret.box(0, y, z, 1.68, 0.063, 0.042, steel, 'metal')
-    for (let j = 1; j < 6; j++) ret.box(0, y, z + 0.048 * j, 1.68, 0.024, 0.016, '#797775', 'metal')
-    ret.box(0, y - 0.085, z - 0.02, 1.59, 0.117, 0.018, '#767067', 'metal')
-    for (let j = -7; j <= 7; j++)
-      ret.box(j * 0.11, y - 0.018, z + 0.135, 0.012, 0.026, 0.298, '#65656a', 'metal')
+    tread(i, y, z)
+    ret.box(0, y - 0.085, z - 0.02, 1.59, 0.117, 0.018, '#927665', 'metal')
     ret.box(0.743, y - 0.033, z, 0.035, 0.028, 0.034, '#ffe8b7', 'light')
   }
   for (const sign of [-1, 1]) {
@@ -378,7 +412,9 @@ export function cahillStair(kit) {
     ret.box(sign * 0.798, 3.51, 2.26, 0.061, 0.136, 5.48, '#748785', 'metal', 0, -0.502)
     ret.box(sign * 0.798, 4.54, 2.26, 0.043, 0.038, 5.48, metal, 'metal', 0, -0.502)
     ret.box(sign * 0.7, 4.328, 2.26, 0.051, 0.046, 5.373, '#99836a', 'metal', 0, -0.502)
-    ret.box(sign * 0.668, 3.457, 2.26, 0.038, 0.041, 5.37, '#ffe1a0', 'light', 0, -0.502)
+    ret.box(sign * 0.678, 3.358, 2.26, 0.045, 0.047, 5.29, '#ffe2b2', 'light', 0, -0.502)
+    if (sign > 0)
+      ret.box(0.837, 3.372, 2.264, 0.06, 0.036, 5.31, '#ffe8c8', 'light', 0, -0.502)
     for (let i = 0; i <= 3; i++) {
       const z = 0.092 + i * 1.426,
         y = 4.328 + 0.55 * (z - 2.26)
