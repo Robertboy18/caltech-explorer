@@ -11,6 +11,8 @@ const run = process.argv[2] || 'current'
 if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(run)) throw Error('Use a simple run name')
 const dir = resolve('.cache/realism', run)
 const quality = process.env.QUALITY || 'high'
+const climate = process.env.WEATHER || 'fair'
+if(!['fair','clear','marine','rain','after'].includes(climate))throw Error('Unknown weather preset')
 await mkdir(dir, { recursive: true })
 const outDir = resolve(dir, 'build')
 const hooks = {
@@ -129,6 +131,8 @@ const hooks = {
           "performance.mark('start-render'); frame(last); performance.mark('end-render')",
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
+        .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
+        .replace('weather.step(now,', 'weather.step(qa.weatherAt ?? now,')
         .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
         .replace('dt = Math.min(0.16, delta)', 'dt = (qa.record || qa.driving) ? 1/60 : Math.min(0.16, delta)')
         .replace(
@@ -3262,6 +3266,49 @@ async function landingViews() {
   await shot('hall-dusk')
 }
 
+async function climateViews() {
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await page.evaluate(() => { qa.photoMode(true); qa.weatherAt = 14850 })
+  const afternoon = '2026-12-18T14:05:00-08:00'
+  const sunset = '2026-12-18T16:47:00-08:00'
+  const late = '2026-12-19T23:38:29-08:00'
+  const olive = [124,90.7,-1.57,-.13,1.65]
+  const pool = [-72,-166,-1.55,-.1,1.77]
+  const sky = [-76,98,0,-.12,44]
+  for (const [name,at,time,preset,motion] of [
+    ['leaves',olive,afternoon,'fair'],
+    ['marine',pool,'2026-06-18T08:00:00-07:00','marine'],
+    ['horizon',sky,afternoon,'marine'],
+    ['drizzle',olive,afternoon,'rain'],
+    ['drizzle-next',olive,afternoon,'rain',15009],
+    ['after',[-11,103,-1.27,-.14,1.72],sunset,'after'],
+    ['road',[169,-107,Math.PI,-.19,1.7],afternoon,'after'],
+    ['rain-night',[142,26,-1.6,-.13,1.7],night,'rain'],
+    ['night-hills',[-76,98,0,.36,44],late,'fair'],
+    ['storm-hills',sky,late,'rain'],
+    ['clear-sky',[-22,12,0,.55,19],night,'clear'],
+    ['sky-overcast',[-22,12,0,.55,19],night,'marine'],
+    ['sky-summer',[-22,12,0,-.21,120],'2026-06-21T13:30:00-07:00','fair'],
+    ['sky-winter',[-22,12,0,-.21,120],'2026-12-21T13:30:00-08:00','fair']
+  ]) {
+    await page.evaluate(([time,preset,motion]) => {
+      Object.assign(qa.skyOptions,{climate:preset,clear:preset==='clear',wind:3.5})
+      qa.weatherAt=motion
+      qa.fixed(time)
+    },[time,preset,motion??14850])
+    await outdoor(...at)
+    await page.evaluate(()=>{qa.cam.fov=62;qa.cam.updateProjectionMatrix()})
+    await shot(name)
+  }
+  await go('inside-051')
+  await page.waitForSelector('body.room-view')
+  await page.evaluate(t => {
+    Object.assign(qa.skyOptions,{climate:'rain',clear:false})
+    qa.fixed(t)
+  }, afternoon)
+  await pose(-1.12,-3.46,-1.57,-.11)
+  await shot('wet-patio')
+}
 async function horizonViews() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   const rows = {}
@@ -3319,6 +3366,7 @@ async function bench(report) {
     }
   })
   Object.assign(report, gl)
+  if (process.env.STARTUP_ONLY === '1') return
   await go('bike')
   report.bike = await sample('w', 110)
   // View links evolve along with the model. Pin the actual camera instead.
@@ -3729,6 +3777,7 @@ try {
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
     quality,
     day,
+    climate,
     nightTime: night,
     browser: browser.version(),
     cold: await start(),
@@ -3787,18 +3836,22 @@ try {
   } else if (process.env.VISUAL_ONLY !== '1') await bench(report)
   console.log(JSON.stringify(report))
   await writeFile(dir + '/metrics.json', JSON.stringify(report, null, 2))
-  if (process.env.TIMING_ONLY !== '1' && process.env.TRIALS !== '1') {
+  if (process.env.TIMING_ONLY !== '1' && process.env.STARTUP_ONLY !== '1' && process.env.TRIALS !== '1') {
     await go('red-door')
-    await page.evaluate((t) => {
+    await page.evaluate(([t,preset]) => {
+      Object.assign(qa.skyOptions, {
+        dark: false, clear: preset === 'clear', names: false, lines: false,
+        climate: preset === 'clear' ? 'fair' : preset,
+      })
       qa.fixed(t)
-      Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
-    }, day)
+    }, [day, climate])
     if (process.env.SCENES === 'directions') {
       const { tripViews } = await import('./route-trials.mjs')
       await tripViews(page,dir)
     }
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'climate') await climateViews()
     else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()
     else if (process.env.SCENES === 'counter') await counterViews()
