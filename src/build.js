@@ -2,6 +2,7 @@ import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
+import { finishShader, finishTable } from './finishTable'
 import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
@@ -122,17 +123,13 @@ export const nightLight = { value: 0 }
 const poolsMap = { value: null }
 const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze
+const finishes = { value: null }
 const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
   haze(shader)
   shader.uniforms.lamps = nightLight
   shader.uniforms.poolsMap = poolsMap
-  shader.vertexShader =
-    'attribute float lamp; varying float glow;\n' +
-    shader.vertexShader.replace(
-      '#include <color_vertex>',
-      '#include <color_vertex>\nglow=lamp;',
-    )
+  finishShader(shader, finishes)
   shader.fragmentShader =
     poolShader + 'uniform float lamps; varying float glow;\n' +
     shader.fragmentShader.replace(
@@ -289,10 +286,10 @@ class Batch {
   uplight(start, intensity) {
     ;(this.uplights ??= []).push([start, this.count, intensity])
   }
-  mesh(lit = false) {
-    const g = packBatch(this, lit)
-    if (lit) shareCorners(g)
-    const m = new T.Mesh(g, lit ? architecture : mat)
+  mesh(table) {
+    const g = packBatch(this, table)
+    if (table) shareCorners(g)
+    const m = new T.Mesh(g, table ? architecture : mat)
     m.receiveShadow = m.castShadow = true
     return m
   }
@@ -1202,6 +1199,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   const ground = grid.elevation
   const fixtures = []
   await pause('Building the campus…')
+  const table = finishTable()
   const chunks = {},
     housing = new Map(),
     glass = new Batch(null, fixtures),
@@ -1227,12 +1225,18 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   drawAccess(galleries,o=>housing.get(o))
   courtNumbers(scene,housing.keys(),ground)
   for(const [o,b] of housing)if (!o.catalina.bays) clubPatio(b,o,ground)
+  // One opaque block and one glass sheet warm the two finish programs.
+  let prepared = false
   for (const b of Object.values(chunks)) {
     if (performance.now() - slice > 64) {
       await pause()
       slice = performance.now()
     }
-    const block = district(b.mesh(true), architecture)
+    const block = district(b.mesh(table), architecture)
+    if (!prepared) {
+      block.userData.prepareShader = true
+      prepared = true
+    }
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
     if (b === chunks.browne) block.name = 'Browne exterior'
     for (const code of Object.keys(loungeGlass))
@@ -1241,7 +1245,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   }
   for (const [code, batch] of Object.entries({ campus: glass, ...loungeGlass })) {
     if (!batch.count) continue
-    const panels = batch.mesh(true)
+    const panels = batch.mesh(table)
+    if (code === 'campus') panels.userData.prepareShader = true
     panels.name = code + ' glass'
     panels.material = architecture.clone()
     panels.material.onBeforeCompile = architecture.onBeforeCompile
@@ -1287,7 +1292,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   flemingCannon(decor, ground, scene, () => new Batch())
   oliveFurniture(decor, ground)
   details(scene, decor, ground, data, deck)
-  scene.add(district(deck.mesh(true), architecture))
+  scene.add(district(deck.mesh(table), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)
   gardenDetails(decor, ground)
   tennis(scene, decor, ground)
@@ -1315,7 +1320,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   steps.shrubs.length = 0
   shrubbery(scene, steps.blooms, true)
   steps.blooms.length = 0
-  tileMesh(scene, decor.mesh(true), 86, decor.posts, postLOD)
+  tileMesh(scene, decor.mesh(table), 86, decor.posts, postLOD)
+  finishes.value = table.texture()
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
 export function mountains(scene, survey) {
