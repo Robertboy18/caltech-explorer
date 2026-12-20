@@ -18,8 +18,36 @@
     <div id="loading" role="status">
       <strong>Caltech Explorer</strong>
       <span>Loading the campus…</span>
+      <div id="retry" hidden>
+        <a href="./">Reload campus</a>
+        <a href="?restore=previous" hidden>Open previous offline copy</a>
+      </div>
       <p class="affiliation">Caltech Explorer is an independent project and is not affiliated with Caltech.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
     </div>
+    <script>
+      // Stay usable even if the main module failed before it could draw the menu.
+      setTimeout(() => {
+        const retry = document.getElementById('retry')
+        if (!retry) return
+        retry.hidden = false
+        const url = new URL(location.href)
+        url.searchParams.delete('restore')
+        const [reload, restore] = retry.querySelectorAll('a')
+        reload.href = url.href
+        if (reload.href === location.href) reload.onclick = () => { location.reload(); return false }
+        const worker = navigator.serviceWorker?.controller
+        if (!worker) return
+        const {port1, port2} = new MessageChannel()
+        port1.onmessage = ({data}) => {
+          port1.close()
+          if (!data?.previous || data.previous === document.documentElement.dataset.release) return
+          url.searchParams.set('restore', data.previous)
+          restore.href = url.href
+          restore.hidden = false
+        }
+        worker.postMessage('campus-editions', [port2])
+      }, 16000)
+    </script>
     <canvas id="world"></canvas>
     <div id="hud"></div>
     <dialog></dialog>
