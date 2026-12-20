@@ -673,6 +673,34 @@ output {
 #throw {
   background: var(--orange);
 }
+@media (pointer: coarse) {
+  #throw span { display: none; }
+  .playing #activity #end { width: 42px; height: 42px; margin: -6px -9px -6px auto; }
+  .playing #activity section { padding: 12px 16px; }
+}
+/* Keep the mission clear of the stick, including short portrait displays. */
+@media (max-width: 600px) and (pointer: coarse) {
+  .playing:not(.arena) #hud #brand { display: none; }
+  .playing:not(.arena) #activity {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .playing #activity { bottom: max(18px, env(safe-area-inset-bottom)); }
+}
+/* Preserve a clear sight line from the ball to the hoop and up the Mall. */
+@media (min-width: 520px) and (max-height: 560px) {
+  .playing.arena #activity {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: none;
+    width: min(220px, 34vw);
+  }
+  .playing.arena #activity section { padding: 10px 14px; }
+  .playing.arena #activity h3 { font-size: 14px; }
+  .playing.arena #activity header { gap: 4px; }
+  .playing.arena #activity #end { flex-shrink: 0; }
+}
 @media (min-width: 900px) {
   .arena #activity {
     left: auto;
