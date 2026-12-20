@@ -45,6 +45,7 @@ test('preview options, leave the private terrace alone, start a bike route and c
   await page.keyboard.press('1')
   await expect(hud).toContainText(/\d+ m · /)
   await hud.click()
+  await expect(page.locator('#stopTrip')).toBeVisible()
   await expect(page.locator('#routePreview input')).toBeChecked()
   await page.click('#stopTrip')
   await page.keyboard.press('Escape')
@@ -89,7 +90,15 @@ test('on a phone, plan indoors and ride to the other side of campus offline', as
     await expect(page.locator('#startTrip')).toHaveText('Start ride')
     await page.tap('#startTrip')
     await expect(page.locator('#routeReadout')).toContainText('Beckman Institute')
+    await page.setViewportSize({ width: 320, height: 568 })
+    const eta = page.locator('#routeReadout em')
+    await expect(eta).toContainText(/\d+ m · /)
+    await expect.poll(() => eta.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const map = await page.locator('#mini').boundingBox()
+    const bar = await page.locator('#directions').boundingBox()
+    expect(bar.x + bar.width).toBeLessThan(map.x)
     await page.tap('#routeReadout')
+    await page.setViewportSize({ width: 844, height: 390 })
     await page.tap('#changeGoal')
     await choose(page, 'Walk', 'Bechtel study')
     await expect(page.locator('#stopTrip')).toBeVisible()
@@ -135,6 +144,8 @@ test('keep the destination and End route available while a bike-to-walk path is 
   await page.locator('#startTrip').click()
   const readout = page.locator('#routeReadout')
   for (const [key, action] of [
+    ['1', 'press'],
+    ['3', 'edge'],
     ['1', 'continue'],
     ['3', 'change'],
     ['1', 'cancel'],
@@ -146,11 +157,25 @@ test('keep the destination and End route available while a bike-to-walk path is 
     await page.keyboard.press(key)
     await expect(readout).toContainText('Finding a new path')
     await page.waitForFunction(() => !!window.sendRoute, null, { timeout: 3500 })
-    await readout.click()
+    const pressing = action === 'press' || action === 'edge'
+    if (pressing) {
+      // Finish the route between press and release. WebKit can drop the
+      // click if the title changes or a shorter ETA shifts the button.
+      const box = await readout.boundingBox()
+      const x = action === 'edge' ? 3 : box.width / 2
+      await page.mouse.move(box.x + x, box.y + box.height / 2)
+      await page.mouse.down()
+      try {
+        await page.evaluate(() => window.sendRoute())
+        await expect(readout).toContainText(/\d+ m · /)
+      } finally {
+        await page.mouse.up()
+      }
+    } else await readout.click()
     await expect(page.locator('#stopTrip')).toBeVisible({ timeout: 2000 })
     await expect(page.locator('#routePreview')).toContainText('Braun Gym')
-    if (action === 'continue') {
-      await page.evaluate(() => window.sendRoute())
+    if (action === 'continue' || pressing) {
+      if (action === 'continue') await page.evaluate(() => window.sendRoute())
       await expect(page.locator('#startTrip')).toHaveText('Continue')
       await page.locator('#startTrip').click()
       await expect(readout).toContainText('Braun Gym')

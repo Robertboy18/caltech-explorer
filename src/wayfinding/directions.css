@@ -96,8 +96,19 @@
   text-align: left;
   padding-left: 10px;
 }
+/* A reroute can replace both text nodes during a press. Keep the button
+   itself as the hit target and reserve room for the searching message. */
+#routeReadout * {
+  pointer-events: none;
+}
 #routeReadout span {
   min-width: 0;
+  overflow: hidden;
+}
+#routeReadout span::after {
+  display: block;
+  content: '';
+  width: 7.25rem;
 }
 #routeReadout b,
 #routeReadout em {
@@ -244,5 +255,18 @@
   }
   #hud:has(#directions:not([hidden])) #mini b {
     display: none;
+  }
+}
+/* Reserve one map width on narrow phones, even between tour cards. */
+@media (pointer: coarse) and (max-width: 390px) and (min-height: 541px) {
+  #hud:has(#directions:not([hidden])) #mini {
+    left: auto;
+    right: var(--edge);
+  }
+  #hud #directions {
+    max-width: calc(100vw - 104px);
+  }
+  body:not(.indoors) #hud #directions {
+    left: calc(50% - 40px);
   }
 }
