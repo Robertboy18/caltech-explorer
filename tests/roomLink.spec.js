@@ -1,6 +1,33 @@
 import { test, expect } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 600 } })
 
+test('a stationary room redraws on the first frame after WebGL recovery', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#inside-043')
+  await expect(page.locator('#roomType')).toContainText('Fairchild', { timeout: 90000 })
+  const colors = await page.locator('#world').evaluate(async canvas => {
+    const gl = canvas.getContext('webgl2')
+    const extension = gl.getExtension('WEBGL_lose_context')
+    const once = type => new Promise(resolve => canvas.addEventListener(type, resolve, { once: true }))
+    const lost = once('webglcontextlost')
+    extension.loseContext()
+    await lost
+    // Let the loss event finish dispatching before requesting restoration.
+    await new Promise(requestAnimationFrame)
+    const restored = once('webglcontextrestored')
+    extension.restoreContext()
+    await restored
+    // Sample the room before the browser discards the drawing buffer.
+    await new Promise(requestAnimationFrame)
+    const row = new Uint8Array(gl.drawingBufferWidth * 4)
+    gl.readPixels(0, Math.floor(gl.drawingBufferHeight / 2), gl.drawingBufferWidth, 1,
+      gl.RGBA, gl.UNSIGNED_BYTE, row)
+    return new Set(new Uint32Array(row.buffer)).size
+  })
+  expect(colors).toBeGreaterThan(1)
+})
+
 test('Back restores the opening flight and Forward returns to the bike', async ({ page }) => {
   await page.goto('/')
   const mode = page.locator('#modes .selected')

@@ -718,7 +718,7 @@ let last = performance.now(),
   paintedAt = 0
 let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
-// Three.js rebuilds GPU state on restore. Invalidate our cached frame too.
+// Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
@@ -729,6 +729,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
   drawn = null
+  rooms.invalidate()
   last = performance.now()
 })
 function frame(now) {
