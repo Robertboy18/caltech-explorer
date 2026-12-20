@@ -5,6 +5,7 @@ import { frameStats } from './frameStats'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
+import { kelloggClock } from './throopClock'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
@@ -141,6 +142,7 @@ const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
 const porchTime = porchClock(scene)
+const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -1075,6 +1077,7 @@ function frame(now) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
     porchTime(hour, minute)
+    gardenTime(hour, minute)
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
@@ -1344,6 +1347,8 @@ function visitLink(event) {
     '#p3-roof': [-54, 396, -1.91, 8, -.38],
     '#field-edge': [-40, 350, -1.91, 6, -.29],
     '#turtles': [7.88, 102, 0, 1.1, -.51],
+    '#throop-clock': [23, 118, -3.112, 1.66, .62],
+    '#throop-rocks': [31.62, 89.34, -1.59, 1.69, -.115],
     '#mudd-passage': [-225.2,112.51,Math.PI/2,1.77,.16],
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
@@ -1355,7 +1360,7 @@ function visitLink(event) {
     '#kerckhoff-corner':[-100,57.3,-1.57,1.8,.09],
     '#mudd-drive': [-220,129.3,1.57,1.9,.14],
     '#broad-link': [-163.4,-208,0,1.85,.19],
-    '#calder-arches': [-112.76,4,3.14159,1.9,.27],
+    '#calder-arches': [-112.76,6.48,Math.PI,1.9,.43],
     '#kerckhoff-walk': [-125, 75.9, -1.57, 1.77, .13],
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
@@ -1426,7 +1431,7 @@ function visitLink(event) {
     dialog.close()
     const walking = [
       '#rain',
-      '#mudd-passage',
+      '#mudd-passage', '#throop-clock', '#throop-rocks',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#catalina-steps', '#catalina-patio', '#del-mar-court',
