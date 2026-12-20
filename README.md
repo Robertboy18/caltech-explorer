@@ -46,6 +46,10 @@ The simulator uses three.js WebGLRenderer and Vite. All assets and simulation da
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. GitHub Pages must use GitHub Actions as its source. Check the visibility of the resulting site before deploying.
 
+### Local multiplayer preview
+
+Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
+
 ## Install the app
 
 Open a production build over HTTPS or localhost (`npm run build` then `npm run preview`). In Chrome or Edge, choose **Settings → Install app** and confirm the browser prompt. On recent Macs with Safari, use **File → Add to Dock**. On iPhone and iPad, use **Share → Add to Home Screen**. Open the installed app once online and wait for **Ready offline** in Settings before disconnecting. The campus is stored in browser storage. Clearing site data removes the offline copy.
