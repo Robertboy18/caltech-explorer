@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { joystick } from './touchInput'
 
 async function campus(page, hash = '#olive-walk') {
   const errors = []
@@ -79,20 +80,13 @@ test.describe('games on a touchscreen', () => {
     const panel = () => box('#activity section')
     const stick = await box('#stick')
     expect(disjoint(stick, await panel())).toBe(true)
-    const session = await page.context().newCDPSession(page)
-    const send = (type, offset) =>
-      session.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints:
-          offset === null
-            ? []
-            : [{ x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 + offset }],
-      })
+    const input = await joystick(page)
     const initial = await page.locator('#mission').innerText()
-    await send('touchStart', 0)
-    await send('touchMove', -54)
+    await input.start()
+    await input.move(0, -54)
     await expect(page.locator('#mission')).not.toHaveText(initial)
-    await send('touchEnd', null)
+    await input.end()
+    await input.close()
     await page.screenshot({ path: info.outputPath('mission.jpg') })
     await page.tap('#end')
     await page.setViewportSize({ width: 680, height: 360 })
