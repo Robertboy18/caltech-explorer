@@ -151,13 +151,15 @@ test('a cart report waits for throttle to start audio and respects a moved vehic
   await page.click('#settings')
   expect(await reportHash(page)).toBe(hash)
   expect(await page.evaluate(() => [window.rates.length, window.cartMeters.length])).toEqual([0, 0])
+  await page.keyboard.down('Shift')
   await page.keyboard.down('w')
   try {
     await expectCartSound(page)
     // Keydown can start the idle loop a frame before the wheels move.
-    await expect.poll(() => page.evaluate(() => Math.max(...window.rates))).toBeGreaterThan(1)
+    await expect.poll(() => page.evaluate(() => Math.max(...window.rates))).toBeGreaterThan(1.02)
   } finally {
     await page.keyboard.up('w')
+    await page.keyboard.up('Shift')
   }
   await page.goto('/#bike')
   await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
