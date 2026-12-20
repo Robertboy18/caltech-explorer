@@ -9,6 +9,7 @@ import { obstruction } from './navigation'
 import { parkingBarrier } from './parking'
 import { deckBarrier } from './aquatics'
 import { mallBarrier } from './mall'
+import { paceRoute, rejoinPhase, turnout } from './stroll'
 
 // Use straight stretches of footway so a walker never cuts across a bend.
 export function walkingRoutes(
@@ -119,6 +120,7 @@ export function walkers(scene, data, ground, wet) {
       a,
       c,
       phase: random() * 2,
+      stride: {},
       speed: 1.04 + random() * 0.45,
       size: 0.89 + random() * 0.2,
       skin: pick([0x633928, 0x99583e, 0xbc7951, 0xe3a675, 0xf4c5a2]),
@@ -159,7 +161,7 @@ export function walkers(scene, data, ground, wet) {
     if (errand) return
     let best
     for (const p of people) {
-      if (p.fall || p.period === undefined) continue
+      if (p.fall || p.period === undefined || p.offstage) continue
       const r = shifts[p.period][p.id],
         aim = station(p.X, p.Z)
       const along = (x, z) => Math.max(1, Math.min(r.length - 1, (x - r.x) * r.dx + (z - r.z) * r.dz))
@@ -239,13 +241,14 @@ export function walkers(scene, data, ground, wet) {
     } else if (head(e.D, stroll)) {
       // Rejoin the route at this point, outbound.
       if (shifts[p.period]?.[p.id] === e.r)
-        p.phase = ((((e.uD - 1 - step) / (length - 2)) % 2) + 2) % 2
+        p.phase = rejoinPhase(p, step - (time - p.time) * .001 * p.speed, length, e.uD)
       p.pose = undefined
       errand = undefined
       return
     }
     p.pose = e.stage === 'ready' ? e.pose ?? { crouch: 0, hold: 0 } : undefined
   }
+  const probes = new Set()
   const tick = (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
     const shift = schedule(hour)
     const bike = vehicle === 'bike'
@@ -254,8 +257,10 @@ export function walkers(scene, data, ground, wet) {
       if (mode === 2 && Math.abs(player.pedalSpeed) > 6) return false
       return nearby.some(p => {
         const d = (x-p.X)**2 + (z-p.Z)**2
-        return !p.fall && d < (mode === 2 ? .68 : .58)**2 &&
+        const hit = !p.fall && d < (mode === 2 ? .68 : .58)**2 &&
           d < (oldX-p.X)**2 + (oldZ-p.Z)**2 && sameLevel(p.X,p.Z)
+        if (hit) probes.add(p)
+        return hit
       })
     }
     nearby = []
@@ -272,19 +277,24 @@ export function walkers(scene, data, ground, wet) {
         // Finish errands and recover in place. Wait until both routes are
         // out of sight before changing destinations.
         if (p.fall || errand?.p === p ||
-            Math.hypot(eye.x - p.X, eye.z - p.Z) < 100 ||
+            (!p.offstage && Math.hypot(eye.x - p.X, eye.z - p.Z) < 100) ||
             Math.hypot(eye.x - next.x, eye.z - next.z) < 100 + next.length)
           period = p.period
       }
-      const { x, z, dx, dz, length } = shifts[period][p.id]
+      const route = shifts[period][p.id]
+      p.offstage = !turnout(p.id, period, route !== p)
+      if (p.offstage) {
+        p.period = period
+        continue
+      }
+      const { x, z, dx, dz, length } = route
       if (p.fall && time >= p.fall.time + 4000) {
         p.delay = (p.delay || 0) + 4000
         p.fall = undefined
         p.recovered = time
       }
-      const step = ((p.fall?.time ?? time) - (p.delay || 0)) * 0.001 * p.speed,
-        t = (step / (length - 2) + p.phase) % 2
-      const u = 1 + (1 - Math.abs(1 - t)) * (length - 2)
+      const step = ((p.fall?.time ?? time) - (p.delay || 0)) * 0.001 * p.speed
+      const { u, reverse, rotation, pace } = paceRoute(p, step, length, p.stride)
       let X = x + dx * u,
         Z = z + dz * u
       const away = errand?.p === p ? errand : undefined
@@ -299,16 +309,16 @@ export function walkers(scene, data, ground, wet) {
         Z = away.z
       }
       // Leave the path temporarily to pass a stationary or approaching
-      // visitor. Retain the chosen side until the visitor is behind us.
+      // visitor, including one catching up from behind. Keep the same side.
       if (p.period !== period) p.offset = 0
       const pass = vehicle === 'walk' || (bike && Math.abs(player.pedalSpeed || 0) <= 6)
       const gap = bike ? 1.31 : .74
       if (!p.fall && pass && p.period === period && !away) {
         const along = (player.x-X)*dx + (player.z-Z)*dz
         const side = (player.x-X)*dz - (player.z-Z)*dx
-        const approaching = along*(t>1 ? -1 : 1) > 0
+        const approaching = along*(reverse ? -1 : 1) > 0
         let goal = 0
-        if (Math.abs(along)<2 && Math.abs(side)<gap && (approaching || p.offset) && sameLevel(X,Z))
+        if (Math.abs(along)<2 && Math.abs(side)<gap && (approaching || p.offset || probes.has(p)) && sameLevel(X,Z))
           goal = Math.sign(p.offset || -side || 1) * gap
         const stride = Math.min(.12,(time-p.time)*.0016)
         const offset = p.offset + Math.max(-stride,Math.min(stride,goal-p.offset))
@@ -342,8 +352,9 @@ export function walkers(scene, data, ground, wet) {
           p.fall = { ...hit, time, run: Math.max(0, run - 0.9) }
         }
       }
-      let yaw = away ? away.yaw : Math.atan2(dx, dz) + (t > 1 ? Math.PI : 0)
+      let yaw = away ? away.yaw : Math.atan2(dx, dz) + rotation
       let fall = 0
+      let gait = away ? 1 : pace
       if (p.fall) {
         const f = p.fall
         const age = time-f.time
@@ -363,8 +374,14 @@ export function walkers(scene, data, ground, wet) {
         if (p.period === period && !away && (yieldToPlayer ||
             occupied.some(q => (q.X-X)**2+(q.Z-Z)**2 < .6**2))) {
           p.delay = (p.delay || 0) + time-p.time
+          gait = 0
           X = p.X
           Z = p.Z
+        } else if (p.period === period && !away && time > p.time) {
+          // A person can sidestep to let a visitor pass while waiting at
+          // the end of a route. Animate feet even when forward pace is zero.
+          const lateral = Math.abs((X - p.X) * dz - (Z - p.Z) * dx)
+          gait = Math.min(1, Math.max(pace, lateral * 1000 / ((time - p.time) * p.speed)))
         }
       }
       p.period = period
@@ -397,6 +414,7 @@ export function walkers(scene, data, ground, wet) {
         (step + (away ? away.walked : 0)) * 4.6,
         range < 20,
         fall,
+        gait,
       )
     }
     if (button.hidden === !!friend) button.hidden = !friend
@@ -404,6 +422,7 @@ export function walkers(scene, data, ground, wet) {
       button.textContent = 'Talk to ' + friend.name + ' · T'
     crowd.finish()
     distant.finish()
+    probes.clear()
     return { friend, active: active || !!errand }
   }
   tick.summon = summon

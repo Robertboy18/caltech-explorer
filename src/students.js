@@ -53,7 +53,11 @@ const breaks = [
   'I got up early to run a lap and ended up photographing hummingbirds instead.',
   'I’m taking the long way back. The jacarandas are worth the detour.',
 ]
-export function greeting(id, visit) {
+export function greeting(id, visit, weather) {
+  if (weather === 'rain' && (id + visit) % 3 === 0)
+    return 'I thought I could beat the rain. I’m taking the arcade back.'
+  if (weather === 'after' && (id + visit) % 5 === 0)
+    return 'Have you seen the mountains since the rain stopped?'
   const topic = id % subjects.length
   const turn = (Math.floor(id / subjects.length) + visit) % 6
   if (turn === 0) return subjects[topic][1]
@@ -77,7 +81,7 @@ export function student(i) {
 export function schedule(hour) {
   return hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
 }
-export function chat(student, modal) {
+export function chat(student, modal, weather) {
   const { id, name, subject, project } = student
   const title = name
   if (student.fall) {
@@ -86,9 +90,9 @@ export function chat(student, modal) {
   }
   const [professor, description, profile] = project
   const visit = student.visits++,
-    line = student.hour >= 20 && !visit && subject === 'Astronomy'
-      ? 'It’s clear enough for a look at the stars. Try the constellation lines in the sky menu.'
-      : greeting(id, visit),
+    line = (student.hour >= 20 || student.hour < 6) && !visit && subject === 'Astronomy'
+      ? 'I’m checking what’s up tonight. Try the telescope in the clock menu.'
+      : greeting(id, visit, weather),
     variant = (id + visit) % 3,
     key = 'caltech-friend-' + id
   let last
