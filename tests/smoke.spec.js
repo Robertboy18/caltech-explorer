@@ -10,6 +10,9 @@ test('load the campus, leave Red Door and re-enter from outside', async ({ page 
     if (response.status() >= 400) errors.push(response.url())
   })
   const scene = expect.configure({ timeout: 90000 })
+  // Cloudflare Pages canonicalizes index.html even during worker installation.
+  await page.context().route('**/index.html', route =>
+    route.fulfill({ status: 308, headers: { location: './' } }))
   await page.goto('/#inside-051')
   const room = page.locator('#roomType')
   const enter = page.locator('#interact')
@@ -20,6 +23,10 @@ test('load the campus, leave Red Door and re-enter from outside', async ({ page 
   await scene(enter).toContainText('Enter Red Door')
   await page.keyboard.press('e')
   await scene(page.locator('#exitGym')).toBeVisible()
+  await scene(room).toContainText('Red Door')
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 })
+  const response = await page.reload()
+  expect(response.fromServiceWorker()).toBe(true)
   await scene(room).toContainText('Red Door')
   expect(errors).toEqual([])
 })
