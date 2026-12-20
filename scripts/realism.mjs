@@ -57,8 +57,11 @@ const hooks = {
         ['landscape-end', 'streetGardens(decor,ground)'],
         ['fixtures-start', 'poolsMap.value = lightMap('],
         ['decor-pack', 'const fittings = packBatch(decor, table)'],
-        ['decor-share', 'const furniture = decor.mesh(table, fittings)'],
+        ['decor-share', 'await assemble(cornerBatches(fittings), pause)'],
+        [code.includes('cornerBatches(fittings)') ? 'decor-ready' : 'decor-share',
+          'const furniture = decor.mesh(table, fittings)'],
         ['tiles-start', 'tileMesh(scene, furniture'],
+        ['tiles-start', 'await assemble(tileBatches(scene, furniture'],
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
@@ -143,7 +146,11 @@ const hooks = {
         )
         .replace(
           'frame(last)',
-          "performance.mark('start-render'); frame(last); performance.mark('end-render')",
+          `const prepared = renderer.info.programs.length
+          performance.mark('start-render')
+          frame(last)
+          performance.mark('end-render')
+          qa.programs = { prepared, firstDraw: renderer.info.programs.length - prepared }`,
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
@@ -248,9 +255,13 @@ page.on('console', (m) => {
 await page.addInitScript(
   ({ quality, day }) => {
     window.startupTasks = []
+    window.startupSpans = []
     if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
       new PerformanceObserver(list => {
-        for (const task of list.getEntries()) window.startupTasks.push(Math.round(task.duration))
+        for (const task of list.getEntries()) {
+          window.startupTasks.push(Math.round(task.duration))
+          window.startupSpans.push([Math.round(task.startTime), Math.round(task.duration)])
+        }
       }).observe({ type: 'longtask', buffered: true })
     }
     let seed = 131
@@ -3302,7 +3313,8 @@ async function start(reload = false) {
     // Start outside the dining district so a room visit exercises cold entry.
     const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
       ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
-    const hash = process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
+    const hash = process.env.STARTUP_HOME === '1' ? '' :
+      process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -3327,9 +3339,11 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
-      scene: location.hash,
+      scene: location.hash || 'home',
+      programs: qa.programs,
       effectiveQuality: document.getElementById('world').dataset.quality,
       longTasks: window.startupTasks,
+      spans: window.startupSpans,
       survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
         .map(r => ({ url: new URL(r.name).pathname, responseEnd: Math.round(r.responseEnd), bytes:r.transferSize })),
       lastResponse: Math.round(Math.max(...resources.map((r) => r.responseEnd))),
