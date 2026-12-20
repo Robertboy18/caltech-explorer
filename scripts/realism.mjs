@@ -12,6 +12,8 @@ if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(run)) throw Error('Use a simple run nam
 const dir = resolve('.cache/realism', run)
 const quality = process.env.QUALITY || 'high'
 const climate = process.env.WEATHER || 'fair'
+const cpuRate = Number(process.env.CPU_RATE ?? 1)
+if (!Number.isFinite(cpuRate) || cpuRate < 1) throw Error('CPU_RATE must be at least 1')
 if(!['fair','clear','marine','rain','after'].includes(climate))throw Error('Unknown weather preset')
 await mkdir(dir, { recursive: true })
 const outDir = resolve(dir, 'build')
@@ -43,7 +45,7 @@ const hooks = {
         ['planting-start', 'const planting = '],
         ['planting-end', 'ctx.putImageData(boundary,'],
         ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
-        ['cars-start', 'parkCars(scene, Batch, grid)'],
+        ['cars-start', 'parkCars(scene, Batch, grid'],
         ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
         ['ground-tiles', 'tileMesh(scene, m, 225)'],
         ['groves-start', 'const trunk = mat.clone()'],
@@ -4210,9 +4212,16 @@ async function profile(bike = true) {
 }
 
 try {
+  if (cpuRate !== 1) {
+    // Slow the renderer process only. The host GPU, memory and network
+    // are unchanged, including when using a mobile viewport.
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
+  }
   const report = {
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
+    cpuRate,
     quality,
     day,
     climate,
@@ -4229,7 +4238,11 @@ try {
     const { bakeWays } = await import('./bake-ways.mjs')
     await bakeWays(page, dir)
   }
-  if (process.env.FLY_THROUGH === '1') await flyThrough()
+  report.captured = { flight: process.env.FLY_THROUGH === '1', geometry: false }
+  if (report.captured.flight) {
+    await flyThrough()
+    report.captured.geometry = true
+  }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
   if (process.env.CAFE_GATE) report.gate = await cafeGate()
@@ -4262,10 +4275,12 @@ try {
     await audit()
   } else if (process.env.PROFILE === '1') {
     await profile()
+    report.captured.geometry = true
   } else if (process.env.RESOLUTION_TRIALS === '1') {
     await resolutionTrials(report)
   } else if (process.env.TRIALS === '1') {
     await profile()
+    report.captured.geometry = true
     await go('browne-plaza')
     await trials(report)
   } else if (process.env.SOAK === '1') {

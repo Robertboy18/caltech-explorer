@@ -57,6 +57,20 @@ This saves one matched outdoor, café and flight view before and after the turn.
 
 A separate built-site check delivered every fourth browser animation callback while holding a turn. It left the clock and Auto controller unmodified. The emulated phone returned from 412 × 839 to 271 × 553 in 5.9 s. When normal callbacks resumed, it waited 95.3 s before trying Performance, then 13.2 s before restoring the next resolution step. Manual Maximum held 824 × 1678 through the same slowdown for 11.5 s. This tests the controller under a simulated slowdown. It does not measure thermal performance.
 
+### Exterior surface memory
+
+The large exterior batches repeat 30,680 distinct combinations of paint and illumination on the reference build. They share a [Three.js data texture](https://threejs.org/docs/pages/DataTexture.html) containing their existing half-precision values. A 16-bit finish number replaces four half floats per vertex. Glass and corner information, position and normals stay independent. The shader looks up the finish before interpolating across a triangle. A new district can widen its own indices if the number of finishes passes 65,536.
+
+We tried packing after merging the geometry, then tagging each vertex when the builder reads the painted surface. The latter avoids allocating another large color array. In three alternating starts on the same M3 Max, the median cold launch went from 2,943 to 2,858 ms and the median warm launch from 2,659 to 2,564 ms. The initial post-merge version took longer. The revised version precompiles both opaque blocks and glazing.
+
+| Check against `9cd61a3` | High before | High after | Mobile Auto before | Mobile Auto after |
+|---|---:|---:|---:|---:|
+| Attached geometry, MB | 275.4 | 230.8 | 272.7 | 228.1 |
+| Chrome backing storage after ten visits, MB | 393.2 | 346.6 | 355.0 | 308.5 |
+| Long flight frames over 50 ms | 0 | 0 | 0 | 0 |
+
+The shared 256 × 120 texture adds 245,760 bytes before driver overhead. The attached geometry count excludes textures. In a separate rendering check the old and new outdoor materials were drawn on the same frame, isolating them from moving people and clouds. All 15,406,904 sampled pixels matched across Red Door, Caltech Hall, a flight above the courts and the gym area at two times, on High, phone-sized Low and Maximum with rain selected. The small WebGL test checks the two finishes on either side of a row boundary.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
