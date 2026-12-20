@@ -187,6 +187,14 @@ do
 done
 ```
 
+### Ground cameras
+
+Follow is the default. Select **First person** under **Settings → Ground view**, or use V outdoors. A fixed eye follows the walking surface, bench cushion, bicycle axles or occupied cart seat. Looking to the side on a bicycle keeps the same steering direction. Walking and cycling report links can include the ground camera, and cycling links preserve the look angle independently. Opening a link temporarily overrides the camera until the next mode change. The link cannot change a saved browser preference.
+
+The first-person model uses the same geometry as the follow camera. It shows the rider's arms and controls while keeping the head and scarf visible to the shadow camera. In a local room, each player controls their own view. The handlebar fittings are illustrative. The camera and grip positions are animation anchors.
+
+Use `VISUAL_ONLY=1 SCENES=ground node scripts/realism.mjs ground-views` for paired terrace, bench, bridge, shoulder, stairs, driving and night views. Add `MOBILE=1 QUALITY=auto` for a phone viewport. The check verifies the player remains in the same spot and records 120 active frames across the bridge for each camera in `ground.json`. On the north Beckman stairs it also projects the handlebar into the viewport for 62 frames in each direction. The grip follows a filtered slope. Each tyre still uses its own contact with the stair for travel and drops.
+
 ### Driving a Facilities cart
 
 Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to look around. The camera moves to the occupied seat when an obstruction leaves too little room behind the vehicle. The steering and rolling wheels follow actual travel. The four wheel contacts set the pitch and bank on a slope. Park to resume exploring on foot.

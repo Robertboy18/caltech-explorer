@@ -78,7 +78,9 @@ For updates, visit the same address online and close all Explorer tabs and windo
 | T | Talk to a nearby student |
 | H / Esc | Controls / menu or end game |
 
-[Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike) in third person. In Bike mode use W and S to pedal, A and D to steer, and drag to orbit the camera around the beaver. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
+**Ground view.** Press **V** outdoors or choose **Settings → Ground view → First person** to sit at the handlebars, look out of a cart or explore on foot. Switch back with **V** or **Follow**. The browser remembers your choice. Flying, games, interiors and Photo view keep their own cameras.
+
+[Ride the bridge](https://robertboy18.github.io/caltech-explorer/#bike). In Bike mode use W and S to pedal, A and D to steer, and drag to look around. Select Bike again to recenter. The bike brakes at ponds and pool edges. Reverse or steer away to continue. You can ride the entire arched bridge.
 
 [Start beside the Facilities carts](https://robertboy18.github.io/caltech-explorer/#carts) or use `#carts` on your local build. Press **E** to get in or park. Use **W** to drive, **A** and **D** to steer, and **Shift** to go faster.
 

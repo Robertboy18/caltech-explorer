@@ -1,6 +1,121 @@
 import { writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
+// Compare both lenses at the same stops without driving the rider with a
+// camera script. The keyboard and interaction button are the real inputs.
+export async function groundViews({ go, page, dir, shot, day, night, hold, frameSample }) {
+  const stats = {}
+  const capture = async (name, first) => {
+    await page.waitForFunction((first) => qa.p.firstPerson === first, first, { timeout: 4000 })
+    await page.evaluate(async () => {
+      let last = qa.cam.fov
+      for (let i = 0; i < 100; ++i) {
+        await new Promise(requestAnimationFrame)
+        if (qa.cam.fov === last) break
+        last = qa.cam.fov
+      }
+    })
+    const key = (first ? 'first-' : 'follow-') + name
+    await shot(key)
+    stats[key] = await page.evaluate(() => ({
+      ...qa.last,
+      body: [qa.p.x, qa.p.z, qa.p.yaw],
+      camera: qa.cam.position.toArray(),
+    }))
+    if (first) {
+      // Coasting integrates the last few millimetres over real frame intervals.
+      const follow = stats['follow-' + name].body
+      assert.ok(
+        stats[key].body.every((v, i) => Math.abs(v - follow[i]) < 1e-5),
+        name,
+      )
+    }
+  }
+  for (const first of [false, true]) {
+    await page.evaluate((t) => qa.fixed(t), day)
+    await go('red-door')
+    if (first) await page.keyboard.press('v')
+    await capture('terrace', first)
+    await go('cloister-bench')
+    await page.locator('#interact').filter({ hasText: 'Sit on bench' }).click({ timeout: 6000 })
+    await capture('bench', first)
+    await go('bike')
+    await capture('bridge', first)
+    await page.evaluate(() => {
+      qa.p.orbit = 1.08
+    })
+    await capture('shoulder', first)
+    await page.evaluate(() => {
+      qa.p.orbit = 0
+    })
+    const sample = await hold('w', 140, undefined, true)
+    stats[first ? 'first-ride' : 'follow-ride'] = frameSample(sample.slice(20), 'bridge')
+    await page.evaluate(() => {
+      qa.setMode(2)
+      Object.assign(qa.p, { x: -131.015, z: -171.31, yaw: 0, pitch: -0.047 })
+    })
+    await hold('w', 18)
+    await capture('stairs', first)
+    if (first) stats.steps = await stairControls(page)
+    await go('carts')
+    await page.locator('#interact').filter({ hasText: 'Drive cart' }).click({ timeout: 6000 })
+    await capture('drive', first)
+    await page.evaluate((t) => {
+      qa.fixed(t)
+      qa.p.pitch = -0.43
+    }, night)
+    await capture('wheel', first)
+  }
+  await writeFile(dir + '/ground.json', JSON.stringify(stats, null, 2))
+}
+
+// Watch the centre of the real handlebar for clipping or sudden image
+// jumps as each wheel crosses a riser on the north Beckman flight.
+async function stairControls(page) {
+  const results = await page.evaluate(async () => {
+    const { p, keys, avatar, cam } = qa
+    const bike = avatar.models[1]
+    const point = cam.position.clone()
+    const samples = []
+    qa.driving = true
+    try {
+      for (const up of [true, false]) {
+        qa.setMode(2)
+        const z = up ? -171.31 : -177.81
+        Object.assign(p, { x: -131.015, z, yaw: up ? 0 : Math.PI, pitch: -0.047, orbit: 0 })
+        keys.KeyW = true
+        let previous,
+          visible = 0,
+          blocked = 0,
+          jump = 0
+        const frames = 62
+        for (let i = 0; i < frames; i++) {
+          await new Promise(requestAnimationFrame)
+          bike.updateMatrixWorld()
+          cam.updateMatrixWorld()
+          point.set(0, 1.14, -0.44).applyMatrix4(bike.matrixWorld).project(cam)
+          if (Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < 1) visible++
+          if (previous !== undefined) jump = Math.max(jump, Math.abs(point.y - previous) / 2)
+          previous = point.y
+          if (qa.sight(cam.position.x, cam.position.z, cam.position.y)) blocked++
+        }
+        samples.push({ up, frames, visible, blocked, jump, travelled: (p.z - z) * (up ? -1 : 1) })
+      }
+    } finally {
+      keys.KeyW = false
+      qa.driving = false
+    }
+    return samples
+  })
+  for (const sample of results) {
+    assert.ok(sample.travelled > 6, 'Ride across the whole flight')
+    assert.equal(sample.visible, sample.frames)
+    assert.equal(sample.blocked, 0)
+    assert.ok(sample.jump < 0.03, 'Handlebar jumped on a riser')
+  }
+  return results
+}
+
 // Fixed inputs on two straight sections of the actual scene. This measures
 // travel in metres, independently from frame pacing in the flight benchmark.
 export async function groundControls({ go, page, dir }) {

@@ -1,7 +1,89 @@
 import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+test('ground view follows the player but a report preserves a cyclist’s own look direction', async ({
+  page,
+}) => {
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/#bike')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/, { timeout: 90000 })
+  const stored = () => page.evaluate(() => localStorage.getItem('caltech.groundView'))
+  await page.keyboard.press('Control+v')
+  expect(await stored()).toBeNull()
+  await page.mouse.move(704, 387)
+  await page.mouse.down()
+  await page.mouse.move(837, 387, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.press('v')
+  await expect.poll(stored).toBe('first')
+  await page.keyboard.press('p')
+  await page.keyboard.press('v')
+  await page.keyboard.press('p')
+  expect(await stored()).toBe('first')
+  await page.click('#settings')
+  await expect(page.locator('#groundView')).toHaveValue('first')
+  const reportHash = async () => {
+    await page.click('#report')
+    const next = page.waitForEvent('download', { timeout: 6000 })
+    await page.click('#reportText')
+    const report = await readFile(await (await next).path(), 'utf8')
+    await page.click('#close')
+    return report.match(/#at=\S+/)?.[0]
+  }
+  const hash = await reportHash()
+  expect(hash).toMatch(/,2,first,0\.79\d$/)
+  await page.click('#settings')
+  await page.selectOption('#groundView', 'follow')
+  expect(await reportHash()).toBe(hash.replace(',first,', ',follow,'))
+  await page.keyboard.press('p')
+  await expect(page.locator('body')).toHaveClass(/photo/)
+  await page.goto('/' + hash)
+  await expect(page.locator('body')).not.toHaveClass(/photo/)
+  await page.click('#settings')
+  await expect(page.locator('#groundView')).toHaveValue('first')
+  expect(await stored()).toBe('follow')
+  expect(await reportHash()).toBe(hash)
+  await page.keyboard.press('1')
+  await page.click('#settings')
+  await expect(page.locator('#groundView')).toHaveValue('follow')
+  expect(errors).toEqual([])
+})
 
 test.describe('ground vehicles on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a touch camera choice survives a visit indoors, a cart ride and an offline restart', async ({
+    page,
+    context,
+  }) => {
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/#olive-bench')
+    await page.tap('#settings', { timeout: 90000 })
+    await expect(page.locator('#install')).toContainText('Ready offline')
+    await page.selectOption('#groundView', 'first')
+    await page.tap('#close')
+    await page.tap('#interact')
+    await expect(page.locator('#interact')).toHaveText('Stand up')
+    await page.tap('#interact')
+    await page.goto('/#inside-051')
+    await expect(page.locator('#roomType')).toContainText('Red Door')
+    await page.keyboard.press('v')
+    await context.setOffline(true)
+    await page.goto('/#carts')
+    await page.reload()
+    await expect(page.locator('#interact')).toHaveText('Drive cart', { timeout: 90000 })
+    await page.tap('#interact')
+    await expect(page.locator('#interact')).toHaveText('Park cart')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.tap('#settings')
+    await expect(page.locator('#groundView')).toHaveValue('first')
+    await page.tap('#close')
+    await page.tap('#interact')
+    await expect(page.locator('#interact')).toHaveText('Drive cart')
+    expect(errors).toEqual([])
+  })
 
   test('a cart follows the stick from sprint to braking, reverse and idle', async ({ page }) => {
     const errors = []

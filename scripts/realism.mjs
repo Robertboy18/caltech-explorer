@@ -155,7 +155,7 @@ const hooks = {
           `
         renderer.info.autoReset = false
         const qa = window.qa = {
-          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet,
+          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet, avatar, sight,
           get mode(){return mode},
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
@@ -4347,6 +4347,10 @@ try {
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
+    else if (process.env.SCENES === 'ground') {
+      const { groundViews } = await import('./vehicle-trials.mjs')
+      await groundViews({ page, dir, go, shot, day, night, hold, frameSample })
+    }
     else if (process.env.SCENES === 'carts') {
       const { cartViews } = await import('./cart-trials.mjs')
       await cartViews({ page, dir, go, outdoor, shot, day, night, hold, frameSample })
