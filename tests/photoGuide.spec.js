@@ -68,7 +68,7 @@ test('visit the two historical rooms, their sources and the pond from campus sto
   await page.goto('/#traditions')
   await page.locator('#stops .storyLink').click({ timeout: 90000 })
   const stories = page.locator('#campusStories article')
-  await expect(stories).toHaveCount(18)
+  await expect(stories).toHaveCount(19)
   await stories.filter({ hasText: 'Einstein' }).locator('button').click()
   await expect(page.locator('#roomType')).toContainText('Einstein Suite')
   await page.locator('#roomPhotos').click()

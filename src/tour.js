@@ -130,7 +130,15 @@ export function tour(
   // Navigate before the next keydown. Waiting for hashchange after a
   // card click can erase the first movement input or close a reopened map.
   function follow(hash) {
-    if (location.hash !== hash) history.pushState(null, '', hash)
+    if (location.hash !== hash) {
+      // Pair the entries themselves. A destination in the comparison
+      // can have exactly the same URL as the walk that opened it.
+      if (hash === '#throop') {
+        const walkReturn = Date.now()
+        history.replaceState({ ...history.state, walkEntry: walkReturn }, '')
+        history.pushState({ walkReturn }, '', hash)
+      } else history.pushState(null, '', hash)
+    }
     visitLink()
   }
   function openMap(group, goal) {
@@ -368,6 +376,12 @@ export function tour(
         card.querySelector('article').append(button)
       }
       if (replay) traditionCard(card.querySelector('article'), play)
+      if (slug === 'turtle-pond' && stop) {
+        const past = document.createElement('a')
+        past.href = '#throop'
+        past.textContent = 'Compare the site in 1910, 1957 and 2026 →'
+        card.querySelector('.tour-note').append(document.createElement('br'), past)
+      }
       for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
         link.onclick = (e) => {
           if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return

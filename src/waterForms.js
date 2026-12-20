@@ -3,7 +3,7 @@ import * as T from 'three'
 
 // Water Forms 1991, east basin. The folded outlines and spray heights
 // are approximations from the pool photograph, in campus metres.
-function sculpture(b, y) {
+export function sculpture(b, y) {
   const pt = (u, v, h) => [-22 + u, y + h, 92 + v]
   for (const side of [-1, 1]) {
     const root = pt(0, 0, .3)

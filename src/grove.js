@@ -12,7 +12,7 @@ function sheet(size) {
 
 // A spray is built from a branching skeleton, with groups of sun and shade
 // leaves on the terminal twigs. Its silhouette also cuts out the shadow.
-function spray(kind, random, olive) {
+export function spray(kind, random, olive) {
   const c = sheet(512)
   const pigment = olive ?
     ['#343c2e','#49553e','#64705a','#828d6b','#96a17b','#aeb693','#c9cbb2'] : [
@@ -184,6 +184,11 @@ function crown(kind, rand, fan, forked) {
      #include <opaque_fragment>`,
       )
   }
+  return { geometry: leafGeometry(kind, rand, fan, forked), material }
+}
+
+export function leafGeometry(kind, rand, fan = false, forked = false) {
+  const mature = forked === 'olive'
   const pos = [],
     uv = [],
     norm = [],
@@ -329,7 +334,7 @@ function crown(kind, rand, fan, forked) {
     uv,
   }))
     g.setAttribute(name, new T.Float32BufferAttribute(list, name === 'uv' ? 2 : 3))
-  return { geometry: g, material }
+  return g
 }
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.

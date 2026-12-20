@@ -462,6 +462,17 @@ async function reportFix() {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
   }
 }
+async function past(year) {
+  modal('Throop through time', '<div id="archive">Opening the model…</div>', 'map')
+  const opening = $('#archive')
+  try {
+    const { openHistory } = await import('./history')
+    if (dialog.open && opening.isConnected) openHistory(opening, data, ground, compact, year)
+  } catch (error) {
+    console.warn('Campus history unavailable', error)
+    if (opening.isConnected) opening.textContent = 'Campus history could not load. Try again when online.'
+  }
+}
 let tracked
 async function telescope() {
   modal('Pasadena telescope', '<p id="aiming">Opening the star catalog…</p>', 'telescope')
@@ -843,7 +854,7 @@ document.addEventListener('visibilitychange', () => {
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece')) event.preventDefault()
+    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece, .era-stage')) event.preventDefault()
   }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
@@ -1188,8 +1199,30 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+const periodLink = /#throop(?:-(1910|1957|2026))?$/
+let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  // Back from the tour note dismisses a comparison. Replaying the previous
+  // hash would teleport to an old destination or the opening flight.
+  const returning = event?.type === 'hashchange' && walkReturn !== undefined &&
+    walkReturn === history.state?.walkEntry && periodLink.test(event.oldURL)
+  walkReturn = undefined
+  if (returning) {
+    dialog.close()
+    return
+  }
+  const period = location.hash.match(periodLink)
+  if (period?.index === 0) {
+    // Comparing the site is a pause in the walk. Keep an active route
+    // until the visitor chooses a location from the model.
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    walkReturn = history.state?.walkReturn
+    return past(Number(period[1] || 1957))
+  }
   navigation.stop()
   if (location.hash === '#sprint' || location.hash === '#interferometer' || location.hash === '#hunts') {
     reset()
