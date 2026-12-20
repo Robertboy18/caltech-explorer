@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { poolOutline, poolTop } from './braunPlan'
 
 // Caltech Facilities pool footprints, rectified to a flat 25-yard course.
 // Retaining walls anchor the perimeter. Gate positions and heights are estimates.
@@ -363,6 +364,45 @@ export function brownFront(len, plane, box) {
       box(u + j * 0.31, 0.264, 0.061, 0.56, 1.05, 0.37, silver)
   }
 }
+// The south-facing portion of the deck runs beneath the main gym roof.
+// Its low white sheet roof is visible from both the pools and the track.
+function poolWing(b, o) {
+  const footprint = poolOutline(o.p)
+  const top = ([x, z], offset = 0) => [x, poolTop(o, x, z) + offset, z]
+  for (const triangle of T.ShapeUtils.triangulateShape(
+    footprint.map(([x, z]) => new T.Vector2(x, z)),
+    [],
+  )) {
+    for (const i of triangle) b.vertex(...top(footprint[i]), '#e3e5df')
+  }
+  for (const [i, a] of footprint.entries()) {
+    const end = footprint[(i + 1) % footprint.length]
+    if (i >= footprint.length - 2) {
+      // Join the two returns of the high roof to the lower roof.
+      const upper = ([x, z]) => [x, o.base + o.h, z]
+      b.quad(top(a), top(end), upper(end), upper(a), '#ded8cc')
+      b.quad(
+        upper(a),
+        upper(end),
+        [end[0], o.base + o.h + 0.16, end[1]],
+        [a[0], o.base + o.h + 0.16, a[1]],
+        '#bcb8ab',
+      )
+      continue
+    }
+    const bottom = ([x, z]) => [x, o.base - 2, z]
+    b.quad(bottom(a), bottom(end), top(end, -0.16), top(a, -0.16), '#d6cbb6')
+    b.quad(top(a, -0.16), top(end, -0.16), top(end), top(a), '#939899')
+  }
+  // Folded seams on the drive side. Clip to the diagonal end walls.
+  for (let z = 448.27; z < 451.7; z += 0.29) {
+    const l = -179.9 + (z - 448.15) * (3.62 / 3.61)
+    const r = -167.58 - Math.abs(z - 450.2)
+    const x = (l + r) / 2
+    b.box(x, poolTop(o, x, z) + 0.012, z, r - l, 0.031, 0.029, '#b2b7b8', 0, 0.047)
+  }
+}
+
 export function gymRoof(b, o) {
   const y = o.base + o.h
   if (o.code === '001') {
@@ -390,6 +430,7 @@ export function gymRoof(b, o) {
     }
     return
   }
+  poolWing(b, o)
   // Braun. North array split around the roof hatches, with two banks
   // on the shallow south ridge. Fit the panel tops to LA B23, not the
   // higher isolated returns from the plant along the east edge.

@@ -2,7 +2,7 @@ import { test, expect } from 'vitest'
 import data from '../public/data/campus.json'
 import { gymRoof } from '../src/aquatics'
 import { placeBuilding } from '../src/foundations'
-import { occupied } from '../src/geo'
+import { occupied, roofAt } from '../src/geo'
 import { equipment } from '../src/roofs'
 import { grid } from './terrainFixture'
 
@@ -26,6 +26,28 @@ function model(code) {
   )
   return { o, faces, boxes, top }
 }
+
+test('clear the low service roof from the track and keep the gym behind it solid', () => {
+  const { o, faces } = model('003')
+  for (const [x, z] of [
+    [-176, 450],
+    [-174, 447],
+    [-170, 449],
+    [-172.9, 445.4],
+  ]) {
+    const top = roofAt(o, x, z)
+    expect(top - o.base).toBeGreaterThan(2.4)
+    expect(top - o.base).toBeLessThan(3.3)
+    expect(occupied([o], x, z, top - 0.1)).toBe(o)
+    expect(occupied([o], x, z, top + 0.7)).toBeUndefined()
+  }
+  expect(occupied([o], -174, 445.9, o.base + 6)).toBe(o)
+  expect(occupied([o], -191, 447, o.base + 6)).toBe(o)
+  // No two-storey panels over the low wing on the pool side.
+  const edge = faces.flat().filter(([x, , z]) => x > -179 && z > 448.1)
+  expect(edge.length).toBeGreaterThan(8)
+  for (const [x, y, z] of edge) expect(y).toBeLessThanOrEqual(roofAt(o, x, z) + 0.01)
+})
 
 test('the rounded gym rises above Brown’s low wing, with a separate flat roof at Braun', () => {
   const { o, faces, top } = model('001')

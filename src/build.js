@@ -62,7 +62,7 @@ import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
 import { streetObjects, isStreet } from './streets'
-import { gymTrees } from './braunPlan'
+import { gymTrees, gymOutline } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -429,6 +429,7 @@ function structure(b, o, ground, glass, scene) {
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
@@ -468,6 +469,12 @@ function structure(b, o, ground, glass, scene) {
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      if (o.code === '003' && ring === p && i >= 5 && i < 11) {
+        // The service roof replaces six two-storey bays. Keep their
+        // tint samples in the sequence for the rest of campus.
+        if (i === 5) for (let j = 0; j < 12; j++) rnd()
+        return
+      }
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i <= 24) return

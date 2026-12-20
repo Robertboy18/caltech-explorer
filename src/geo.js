@@ -1,5 +1,6 @@
 import { inside, bounds } from './polygons'
 import { hallRoof } from './hallPlan'
+import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
 import { crossesShop, shopHeight } from './shopPlan'
@@ -43,6 +44,7 @@ export function sample({ h, n, step }, x, z) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.code === '032') return hallRoof(b,x,z)
+  if (b.code === '003') return gymHeight(b,x,z)
   if (b.utility) return plantRoof(x, z, eye)
   if (b.shop) return shopHeight(b.shop,x,z)
   if (b.truss) return garageHeight(x,z)
