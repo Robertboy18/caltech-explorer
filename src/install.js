@@ -24,7 +24,8 @@ function refresh() {
 
 export async function saveCampus() {
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js')
+    const raw = typeof DecompressionStream === 'undefined'
+    const registration = await navigator.serviceWorker.register(raw ? './sw.js?raw' : './sw.js')
     const worker = registration.installing
     if (!registration.active && worker) {
       await new Promise((resolve, reject) => {
