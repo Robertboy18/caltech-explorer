@@ -1,4 +1,5 @@
 import { DataTexture, LinearFilter, RedFormat, RGFormat } from 'three'
+import { grain } from './grain'
 import { edgeDistances, roadPixels, plantingCoverage, roadCoverage } from './surfacePixels'
 
 // Queue the street field while buildings are assembled. Protect older
@@ -39,6 +40,11 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
     const map = new DataTexture(null, w, h, planting ? RedFormat : RGFormat)
     map.flipY = planting
     map.minFilter = map.magFilter = LinearFilter
+    schedule(message, map, fallback)
+    return map
+  }
+
+  function schedule(message, map, fallback) {
     function apply(pixels) {
       map.image.data = pixels ?? fallback()
       map.needsUpdate = true
@@ -51,7 +57,6 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
         try { worker.postMessage(message, message.mask ? [message.mask.buffer] : []) } catch { stop() }
       }).then(apply))
     } else apply()
-    return map
   }
 
   // Keep both canvas reads on the main thread. OffscreenCanvas readback
@@ -64,6 +69,9 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
     return mask
   }
   const mask = draw()
+  const roads = bake({ kind: 'roads', mask, surfaces }, 3000, 3400, () =>
+    roadPixels(mask.byteLength ? mask : draw(), surfaces))
+  if (worker) grain((map, fallback) => schedule({ kind: 'grain' }, map, fallback))
   return {
     // Give the worker one chance to take ownership of the mask. Once a
     // long build starts, some browsers delay outstanding worker messages.
@@ -73,8 +81,7 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
       await ready
       clearTimeout(timer)
     },
-    roads: bake({ kind: 'roads', mask, surfaces }, 3000, 3400, () =>
-      roadPixels(mask.byteLength ? mask : draw(), surfaces)),
+    roads,
     planting(ctx) {
       const width = ctx.canvas.width
       const coverage = plantingCoverage(ctx)
