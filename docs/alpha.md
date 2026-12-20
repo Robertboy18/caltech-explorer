@@ -47,6 +47,16 @@ A local KTX2 encoding trial used the procedural 512 × 512 four-channel terrain 
 
 Auto starts at High on desktop and Low on compact devices. It uses sustained frame timing during movement to step down and requires longer stable runs to recover. Like adaptive video quality, it keeps the user's preference separate from the level currently playing. Here the browser changes the rendering work and pixel count. The HUD and controls retain display resolution. Manual settings stay fixed. Maximum is available explicitly, including on mobile where it can exceed the device's memory budget.
 
+On compact displays, Auto can raise resolution above the manual Performance preset while retaining its simpler lighting. A 52.5 s continuous turn in Pixel 7 emulation on the same Mac compared `cc46140` to this change. Both runs had 3,152 frames, 16.7 ms p95 and none over 33.5 ms. Both started at 271 × 553 and reached 333 × 679 after 6.1 s. The revision reached 412 × 839 at 19.3 s, 515 × 1048 at 32.4 s and 618 × 1258 at 45.6 s. The last stage had a GPU p95 of 4.2 ms. A physical phone may stay at the first step. The [controller notes](realism.md#adaptive-graphics) cover the limits and backoff.
+
+```sh
+MOBILE=1 QUALITY=auto RESOLUTION_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs sharpness
+```
+
+This saves one matched outdoor, café and flight view before and after the turn. Compare the active intervals in `resolution.stages` and the whole turn's frame statistics in `resolution`. Screen captures happen outside the timed motion.
+
+A separate built-site check delivered every fourth browser animation callback while holding a turn. It left the clock and Auto controller unmodified. The emulated phone returned from 412 × 839 to 271 × 553 in 5.9 s. When normal callbacks resumed, it waited 95.3 s before trying Performance, then 13.2 s before restoring the next resolution step. Manual Maximum held 824 × 1678 through the same slowdown for 11.5 s. This tests the controller under a simulated slowdown. It does not measure thermal performance.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
