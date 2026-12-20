@@ -91,7 +91,7 @@ The review included 250 image entries from 103 numbered Caltech map records, 42 
 - Use `077` for Baxter Hall and `ramo` for Ramo Auditorium. Only the Keck Center receives the `127` photos. Tolman-Bacher shares that number. Dabney Hall differs from Dabney House, as does the Beckman Institute from Beckman Auditorium.
 - The five images under `unplaced` stay out of the game. The Koonin Reading Room lacks a confirmed building, one Mudd label conflicts with its Gutenberg filename, and one housing caption disagrees with the page section.
 
-To export all 889 simulator entries, including aliases and gaps, run `node scripts/interior-index.mjs > interiors.csv` from the project root. There are 885 modeled footprints plus three extra directory destinations and a second room at the Athenaeum. The list includes unnamed outlines and multiple wings. Treat the simulator ID as specific to the current data revision. Use the campus code and name together to match sources.
+To export all 889 simulator entries, including aliases and gaps, run `node scripts/interior-index.mjs > interiors.csv` from the project root. The first 885 entries retain their original IDs for saved links. Twenty repeat an exterior footprint, so the simulator draws 865 unique footprints. Three extra directory destinations and a second room at the Athenaeum complete the list. Use the campus code and name together to match sources.
 
 ## Checking the campus
 

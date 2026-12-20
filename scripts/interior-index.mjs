@@ -23,7 +23,7 @@ try {
   broadSite(data)
   for (const b of data.buildings) placeBuilding(b, grid.elevation)
   const visits = directory(read('landmarks'), data.buildings, waterEdges(data))
-  const rooms = catalog(data.buildings, visits)
+  const rooms = catalog(data.roomFootprints, visits)
   const row = (fields) =>
     console.log(fields.map((s) => '"' + String(s ?? '').replaceAll('"', '""') + '"').join(','))
   row(['ID', 'Code', 'Name', 'Other names and search terms', 'Room', 'Model', 'Photo key', 'Images'])
