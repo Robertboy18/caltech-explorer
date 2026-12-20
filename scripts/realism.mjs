@@ -4400,6 +4400,10 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'market') {
+      const { marketViews } = await import('./market-views.mjs')
+      await marketViews({ page, go, shot, outdoor, pose, day, night, mobile })
+    }
     else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
     else if (process.env.SCENES === 'ground') {
