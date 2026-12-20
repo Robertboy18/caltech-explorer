@@ -278,10 +278,10 @@ export function figures(scene, capacity, distant = false) {
     begin() {
       round.count = cloth.count = 0
     },
-    finish(stationary = false) {
+    finish(stationary = false, options) {
       for (const mesh of [round, cloth]) {
         mesh.frustumCulled = stationary
-        if(stationary)mesh.computeBoundingSphere()
+        if (stationary && !options?.keepBounds) mesh.computeBoundingSphere()
         if (!mesh.count) continue
         // Each animation tick rewrites a dense prefix. No unused slots
         // need uploading, even when a whole batch sat offscreen.

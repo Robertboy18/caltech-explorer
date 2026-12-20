@@ -325,7 +325,7 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       mat.needsUpdate = true
     }
   }
-  function update(renderer, day, low) {
+  function update(renderer, day, low, fullCrowd) {
     if (!renderer || low) return attach(null)
     const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
     if (next === bright) return attach(target.texture)
@@ -338,6 +338,8 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       probe.position.set(...position)
       probe.layers.enable(2)
     }
+    // The counter reflects the whole room, including people behind the viewer.
+    fullCrowd?.(day)
     const visibility = excluded.map((o) => o.visible)
     const shadows = renderer.shadowMap.needsUpdate,
       wasDry = dry.visible

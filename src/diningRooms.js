@@ -248,13 +248,13 @@ export function diningRoom() {
       return blocked(x, z)
     },
     light(day, low, dir = [0, 1, 0], renderer) {
-      crowd(day)
+      crowd(day, cam)
       sky.intensity = 1.216 + day * 0.379
       windowsLight.intensity = 0.14 + day * 0.89
       ceiling.intensity = 1.04 + day * 0.164
       scene.background.set('#213042').lerp(new T.Color('#ceddeb'), day)
       floor.update(day, low, [-dir[2], dir[1], dir[0]])
-      probe.update(renderer, day, low)
+      probe.update(renderer, day, low, crowd)
     },
     dispose() {
       probe.dispose()
