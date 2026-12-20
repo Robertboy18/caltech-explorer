@@ -156,6 +156,7 @@ const hooks = {
         renderer.info.autoReset = false
         const qa = window.qa = {
           games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet,
+          get mode(){return mode},
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -587,7 +588,7 @@ async function mallRides() {
     const end = await position(label + '-end')
     if (end.x < 3.71 || end.x > 5.19 || Math.abs(end.y - 2.47) > 0.03)
       throw Error(label + ' missed the landing or passed through the doors')
-    await hold('KeyS', mode === 0 ? 124 : 54)
+    await backtrack(mode === 0 ? 124 : 54)
     const back = await position(label + '-back')
     if (back.x > -4.6 || back.y > 2.11) throw Error(label + ' blocked on stair return')
   }
@@ -1304,7 +1305,7 @@ async function northPorchRides() {
   await hold('w', 10)
   const top = await record('top')
   if (top.x > 196.09 || top.y < -0.72) throw Error('Bike missed top of Page steps')
-  await hold('KeyS', 31)
+  await backtrack(31)
   const down = await record('down')
   if (down.x < 200.2 || down.y > -1.24) throw Error('Bike trapped on landing')
   await outdoor(209.8, 90.76, 0, 0)
@@ -1601,7 +1602,7 @@ async function mallGallery() {
 
 async function instituteRides() {
   const log = []
-  await page.addStyleTag({ content: '#hud{display:none !important}' })
+  const hideHud = await page.addStyleTag({ content: '#hud{display:none !important}' })
   async function state(name) {
     const pose = await page.evaluate(() => {
       const { p, ground, cam } = qa
@@ -1643,9 +1644,9 @@ async function instituteRides() {
     const top = await state(label + '-top')
     if (top.x - x < 6.57 || top.x - x > 6.94 || top.y < landing.y + 2.4)
       throw Error(label + ' rider missed upper landing')
-    await hold('KeyS', 37)
+    await backtrack(37)
     await hold(dir > 0 ? 'KeyD' : 'KeyA', 52)
-    await hold('KeyS', 35)
+    await backtrack(35)
     const end = await state(label + '-back')
     if (Math.hypot(start.x - end.x, start.z - end.z) > 0.46) throw Error(label + ' return blocked')
   }
@@ -1676,7 +1677,7 @@ async function instituteRides() {
         const across = await state(label + '-across')
         if (across.x < -146.26 || across.y > 4.45) throw Error(label + ' missed opposing flight')
       }
-      await hold('KeyS', east ? 25 : 50)
+      await backtrack(east ? 25 : 50)
       const end = await state(label + '-back')
       if (Math.hypot(end.x - base.x, end.z - base.z) > 0.28)
         throw Error(label + ' patio return blocked')
@@ -1711,6 +1712,7 @@ async function instituteRides() {
   const over = await state('soffit')
   if (over.eye < 5.3 || over.eye > 5.49) throw Error('Crossed the Browne canopy')
   await page.evaluate(() => qa.photoMode(false))
+  await hideHud.evaluate(style => style.remove())
   return log
 }
 
@@ -2427,7 +2429,7 @@ async function workshopRides() {
         if (Math.hypot(ret.x - end.x, ret.z - end.z) > 0.02)
           throw Error(code + ' moved outside the door on exit')
       }
-      await hold('KeyS', mode ? 46 : 101)
+      await backtrack(mode ? 46 : 101)
       const ret = await position(name + ' return')
       if (Math.hypot(end.x - ret.x, end.z - ret.z) < 7) throw Error(name + ' return blocked')
     }
@@ -3069,16 +3071,17 @@ async function hallGallery() {
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
-async function hold(key, limit, start) {
+async function hold(key, limit, start, cruising = false) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
   await page.evaluate(
-    ({ key, limit, start }) => {
+    ({ key, limit, start, cruising }) => {
       // No animation frame may slip between a map jump and recording.
       if (start) {
         qa.setMode(start.mode)
         Object.assign(qa.p, start.pose)
       }
+      if (cruising && qa.mode === 2 && qa.p.speed !== undefined) qa.p.speed = 11
       qa.stats = []
       qa.input = key === 'w' ? 'KeyW' : key
       qa.durationMs = limit.durationMs
@@ -3086,15 +3089,27 @@ async function hold(key, limit, start) {
       qa.keys[qa.input] = true
       qa.record = true
     },
-    { key, limit, start },
+    { key, limit, start, cruising },
   )
   await page.waitForFunction(() => !qa.record, null, { timeout: 120000 })
   await settle(6)
+  // Observe the final pose after coasting, without adding idle frames to
+  // the measured interval. Older comparison builds have no vehicle speed.
+  if (key === 'w' || key === 'KeyS')
+    await page.waitForFunction(() => !qa.p.speed || qa.mode !== 2, null, { timeout: 3000 })
   return page.evaluate(() => qa.stats)
 }
 
+// Return over the same ground. The new reverse gear runs at half speed.
+async function backtrack(frames) {
+  const reverse = await page.evaluate(() => qa.mode === 2 && qa.p.speed !== undefined)
+  return hold('KeyS', reverse ? 2 * frames : frames)
+}
+
 async function sample(key, frames = 150) {
-  return frameSample((await hold(key, frames + 20)).slice(20), key)
+  // Compare the same steady-speed stretch of the bridge across revisions.
+  // Separate ride trials exercise the full acceleration and coasting curve.
+  return frameSample((await hold(key, frames + 20, undefined, key === 'w')).slice(20), key)
 }
 
 function frameSample(data, key) {
@@ -4262,6 +4277,10 @@ try {
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
+  if (process.env.VEHICLE_TRIALS === '1') {
+    const { groundControls } = await import('./vehicle-trials.mjs')
+    report.controls = await groundControls({ go, page, dir })
+  }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
