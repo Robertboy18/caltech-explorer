@@ -1,5 +1,5 @@
 import lots from '../public/data/lots.json'
-import { bounds, inside } from './geo'
+import { bounds, inside } from './polygons'
 
 // First stall centre, count, direction the front of a parked vehicle faces.
 // Paired rows follow aerial imagery. Individual occupied bays are illustrative.

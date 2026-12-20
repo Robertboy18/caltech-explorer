@@ -1,4 +1,5 @@
 import { profiles } from './quality'
+import { terrainBuffers } from './terrainGrid'
 import { flowTime } from './flow'
 import { cahillEntry, lightWell } from './cahillPlan'
 import { drivewayGrade } from './averyDrive'
@@ -362,17 +363,7 @@ export function groundMesh(ground) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  const g = new T.PlaneGeometry(2000, 2000, xs.length - 1, zs.length - 1)
-  for (let j = 0; j < zs.length; j++)
-    for (let i = 0; i < xs.length; i++) {
-      const x = xs[i],
-        z = zs[j],
-        k = j * xs.length + i
-      g.attributes.position.setXYZ(k, x, ground(x, z, false), z)
-      g.attributes.uv.setXY(k, 0.5 + x / 2000, 0.5 - z / 2000)
-    }
-  g.computeVertexNormals()
-  return g
+  return terrainBuffers(xs, zs, ground)
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

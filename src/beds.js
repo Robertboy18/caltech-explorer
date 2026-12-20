@@ -9,7 +9,8 @@ import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
 import * as T from 'three'
-import { bounds, inside } from './geo'
+import { bounds } from './geo'
+import { plantingRing } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
 
@@ -116,6 +117,18 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
   geo.computeVertexNormals()
   const tiles = {}
+  // A planting bed can contain tens of thousands of samples. Avoid
+  // rescanning every arrival point for each blade of grass.
+  const approaches = new Map()
+  for (const { walk: [x,z] } of data.visits) {
+    for (let i = Math.floor((x-1.3)/8); i <= Math.floor((x+1.3)/8); i++) {
+      for (let j = Math.floor((z-1.3)/8); j <= Math.floor((z+1.3)/8); j++) {
+        const key = i * 1024 + j
+        if (!approaches.has(key)) approaches.set(key, [])
+        approaches.get(key).push([x,z])
+      }
+    }
+  }
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
@@ -166,12 +179,8 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // The 2013 photographs show the sidewalk wrapping the light well.
     if (x > -57.49 && x < -52.4 && z > 216.4 && z < 226.44) return
     if (!designed && paved(x,z,.18)) return
-    if (
-      data.visits.some(
-        ({ walk: [a, b] }) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3,
-      )
-    )
-      return
+    const nearby = approaches.get(Math.floor(x/8) * 1024 + Math.floor(z/8))
+    if (nearby?.some(([a,b]) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3)) return
     // Center the Wilson shrubs between the Beckman lawn walk and curb.
     if (x > -242.7 && x < -239.6 && z > -206.62 && z < -126.23) {
       const curb = -242.65 + .58*(z+206.62)/80.39
@@ -226,12 +235,13 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       continue
     const [l, t, r, d] = bounds(ring)
     const step = k === 'Planting beds' ? 1.38 : 0.95
+    const contains = plantingRing(ring), exclusions = holes.map(plantingRing)
     const soil = k === 'Raised planters' ? planterLevel(ring) : undefined
     for (let i = l + 0.27; i < r; i += step)
       for (let j = t + 0.28; j < d; j += step) {
         const x = i + rand() * 0.75,
           z = j + rand() * 0.73
-        if (!inside(ring, x, z) || holes.some((h) => inside(h, x, z))) continue
+        if (!contains(x, z) || exclusions.some(hit => hit(x, z))) continue
         const index =
           4 *
           (Math.round((1024 + x * 2.048)*rasterScale) + Math.round((1072 + z * 2.048)*rasterScale) * 2048*rasterScale)
