@@ -199,3 +199,9 @@ Use `STRIDE_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs lane` and add `QUALI
 | Low phone emulation with contact shading and striping | 16.7 ms | 16.8 ms | 70 / 70 |
 
 There were no frames over 33.5 ms in those windows. This tests browser layout on a desktop GPU. A physical phone can have different memory, thermal and frame-rate limits.
+
+### Michelson lab
+
+Open Games → Michelson lab or [the bench](../#interferometer). Slide the upper mirror until the two beams add at the output, then find the next dark fringe. Repeat with a different color. The live traces show the two returning fields and their sum. A 1 nm step on the slider represents 2 nm of round-trip path change.
+
+The layout follows the [October 2025 tabletop demonstration](https://dcc.ligo-wa.caltech.edu/LIGO-G2502341/public) and [Caltech LIGO's explanation](https://www.ligo.caltech.edu/page/what-is-interferometer). It models an ideal balanced splitter with equal return amplitudes. Relative power at the initially dark port is sin²(2π ΔL/λ). Mirror travel, beam widths, animation speed and laser colors are illustrations. The [observatories](https://www.ligo.caltech.edu/page/ligos-ifo) have additional optical cavities. No video or remote services are needed to play.

@@ -45,6 +45,7 @@ const games = [
     'South Field has a 400 m track. Caltech reopened it in 2018 with a new orange surface.',
     'https://www.caltech.edu/about/news/fox-stanton-track-reopens-south-field-83285',
   ],
+  ['Michelson lab', 'Try a tabletop experiment from LIGO'],
 ]
 function story(i) {
   const [, , text, source] = games[i]
@@ -53,7 +54,7 @@ function story(i) {
 }
 export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   let run, court, crate, guards, rocket
-  const open = (i) => [hunt, score, stack, lab, basket, sprint][i]()
+  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench][i]()
   const area = $('#activity')
   function menu() {
     stop()
@@ -288,6 +289,17 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
         $('#throw').onclick = shoot
       },
     )
+  }
+  async function bench() {
+    modal(games[6][0], '<p id="bench-loading">Setting up the mirrors…</p>', 'games')
+    const opening = $('#bench-loading')
+    try {
+      const { optics } = await import('./activities/optics')
+      if (dialog.open && opening.isConnected) optics(menu)
+    } catch (error) {
+      console.warn('Optics bench unavailable', error)
+      if (opening.isConnected) opening.textContent = 'The lab could not open. Reload and try again.'
+    }
   }
   function sprint() {
     intro(

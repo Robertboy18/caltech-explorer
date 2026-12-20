@@ -1147,12 +1147,12 @@ function frame(now) {
 function visitLink(event) {
   if (social?.link()) return
   navigation.stop()
-  if (location.hash === '#sprint') {
+  if (location.hash === '#sprint' || location.hash === '#interferometer') {
     reset()
     games.stop()
     replay.stop()
     if (photo) photoMode(false)
-    return games.open(5)
+    return games.open(location.hash === '#sprint' ? 5 : 6)
   }
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
