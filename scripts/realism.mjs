@@ -21,6 +21,17 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.PANE_TRIALS === '1' && file.endsWith('/src/windowClip.js')) {
+      // Reproduce the original whole-wall test in the same animation frame.
+      const anchor = '    bounds.makeEmpty()'
+      if (!code.includes(anchor)) throw Error('Window reference hook is out of date')
+      return code.replace(anchor, `
+        if (window.qa?.fullWindow) {
+          crop = false
+          return panes.some(box => view.intersectsBox(box))
+        }
+        bounds.makeEmpty()`)
+    }
     if (file.endsWith('/src/heights.js')) {
       return code
         .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
@@ -4340,6 +4351,9 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
+  } else if (process.env.PANE_TRIALS === '1') {
+    const { compareWindows } = await import('./window-views.mjs')
+    report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {

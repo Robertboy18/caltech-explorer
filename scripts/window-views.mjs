@@ -1,0 +1,149 @@
+// Compare final framebuffer colors without advancing the clock, moving the
+// characters or letting Auto change quality between the two draws.
+const stops = {
+  '032': [
+    [-5.17, -2.2],
+    [1.47, -4.82],
+    [-5.17, -3.18],
+    [0, 0],
+  ],
+  '051': [
+    [-1.12, -3.46],
+    [1.26, 1.17],
+    [0.2, 4.29],
+    [6.27, -5.73],
+    [-2.4, -20.25],
+  ],
+  '052': [
+    [0, -8.47],
+    [-11.55, -6.22],
+    [-15, -12.3],
+  ],
+  '017': [
+    [-4.15, -2.42],
+    [0.38, -5.93],
+  ],
+  '019': [],
+  '016': [],
+}
+
+function turn({ x, z, pose }) {
+  const { renderer, rooms } = qa
+  const gl = renderer.getContext()
+  const w = gl.drawingBufferWidth,
+    h = gl.drawingBufferHeight
+  const a = new Uint8Array(w * h * 4),
+    b = new Uint8Array(a.length)
+  const summary = { frames: 0, saved: 0, full: [0, 0], clipped: [0, 0] }
+  function draw(full, pixels) {
+    qa.fullWindow = full
+    renderer.info.reset()
+    rooms.invalidate()
+    if (!rooms.draw(...qa.drawParams)) throw Error('Idle room during comparison')
+    if (!pixels) return
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    const { calls, triangles } = renderer.info.render
+    if (!calls || !triangles || gl.isContextLost() || gl.getError() !== gl.NO_ERROR)
+      throw Error('Window readback failed')
+    const total = full ? summary.full : summary.clipped
+    total[0] += calls
+    total[1] += triangles
+    return triangles
+  }
+  Object.assign(rooms.point, { x, z })
+  let firstCenter
+  const pitches = [-0.08, 0.18, -0.21, 0.02, 0.03, -0.4, 0.48, -0.23]
+  for (let i = 0; i < 24; i++) {
+    const yaw = Math.PI * (i / 12 - 1) + 0.08 * pose
+    const pitch = pitches[(i + pose * 2) % pitches.length]
+    Object.assign(qa.p, { yaw, pitch })
+    draw(true) // Let the room update its mirror for the new direction.
+    const before = draw(true, a)
+    const after = draw(false, b)
+    if (after < before) summary.saved++
+    summary.frames++
+    const center = (Math.floor(h / 2) * w + Math.floor(w / 2)) * 4
+    const color = (a[center] << 16) | (a[center + 1] << 8) | a[center + 2]
+    if (!i) firstCenter = color
+    if (color !== firstCenter) summary.moved = true
+    for (let k = 0; k < a.length; k += 4) {
+      if (a[k] === b[k] && a[k + 1] === b[k + 1] && a[k + 2] === b[k + 2]) continue
+      throw Error(
+        'Changed window pixel ' +
+          JSON.stringify({
+            room: rooms.location().code,
+            x,
+            z,
+            yaw,
+            pitch,
+            pixel: [(k / 4) % w, Math.floor(k / (4 * w))],
+            full: Array.from(a.slice(k, k + 3)),
+            clipped: Array.from(b.slice(k, k + 3)),
+          }),
+      )
+    }
+  }
+  if (!summary.moved) throw Error('No change in center pixel during a full turn')
+  return summary
+}
+
+export async function compareWindows({ page, go, settle, when, mobile }) {
+  const previous = page.viewportSize()
+  const viewport = mobile ? { width: 380, height: 720 } : { width: 640, height: 390 }
+  try {
+    await page.setViewportSize(viewport)
+    const rooms = await sampleRooms(page, go, settle, when)
+    return { viewport, when, rooms }
+  } finally {
+    await page.evaluate(() => qa.restoreWindow?.())
+    await page.setViewportSize(previous)
+  }
+}
+
+async function sampleRooms(page, go, settle, when) {
+  await page.evaluate((time) => {
+    const draw = qa.rooms.draw
+    const original = new Date(qa.clock).toISOString()
+    const weather = qa.weatherAt
+    qa.restoreWindow = () => {
+      qa.rooms.draw = draw
+      qa.fixed(original)
+      qa.weatherAt = weather
+      delete qa.restoreWindow
+      delete qa.fullWindow
+      delete qa.drawParams
+      qa.rooms.invalidate()
+    }
+    qa.fixed(time)
+    qa.weatherAt = 9394
+    qa.rooms.draw = function (...args) {
+      qa.drawParams = args
+      return draw.apply(this, args)
+    }
+  }, when)
+  await settle(24)
+  const results = {}
+  for (const [id, positions] of Object.entries(stops)) {
+    await go('inside-' + id)
+    await page.waitForFunction((id) => qa.rooms.location()?.code === id, id)
+    await settle(12)
+    const start = await page.evaluate(() => [qa.rooms.point.x, qa.rooms.point.z])
+    const totals = { frames: 0, saved: 0, full: [0, 0], clipped: [0, 0] }
+    for (const [pose, [x, z]] of [start, ...positions].entries()) {
+      const part = await page.evaluate(turn, { x, z, pose })
+      totals.frames += part.frames
+      totals.saved += part.saved
+      for (const key of ['full', 'clipped']) for (const i of [0, 1]) totals[key][i] += part[key][i]
+    }
+    // The café uses a separate patio model below High, with no live campus pass.
+    const patio =
+      id === '051' &&
+      (await page.evaluate(
+        () => !['high', 'maximum'].includes(qa.renderer.domElement.dataset.quality),
+      ))
+    if (!patio && !totals.saved)
+      throw Error('No geometry saved in room ' + id + '. Check comparison hooks.')
+    results[id] = totals
+  }
+  return results
+}
