@@ -371,6 +371,11 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      lawnMask=0.;
    }
    float slabs=(texture2D(grain,(floor(metres*.524)+.5)/512.).b-.5)*.048;
+   // A warm, scored concrete apron extends from the timber soffit
+   // around the east face of the café. Feather it into the public walk.
+   vec2 apron=abs(campus-vec2(141.5,39.4))-vec2(7.6,14.35);
+   float terrace=(1.-smoothstep(-.75,1.2,max(apron.x,apron.y)))*pavement*(1.-lawnMask);
+   base*=mix(vec3(1.),vec3(1.115,.976,.88),terrace);
    base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);
    vec3 grassColor=vec3(.78,.795,.715)*blades;
