@@ -111,3 +111,14 @@ test.each([[1, 420], [3, 390], [8, 420], [15, 420]])('Auto detects %i smooth fra
   feed(16.67, 620)
   expect(q.level).toBe('high')
 })
+
+test('compact Auto stays lightweight and respects manual overrides', () => {
+  const q = qualityController('auto', true)
+  expect(q.level).toBe('low')
+  for (let i = 0; i < 3000; i++) q.observe(i * 16, true)
+  expect(q.level).toBe('performance')
+  q.select('high', 50000)
+  expect(q.level).toBe('high')
+  q.select('auto', 51000)
+  expect(q.level).toBe('low')
+})

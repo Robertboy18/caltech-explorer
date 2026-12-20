@@ -29,9 +29,12 @@ export function pixelRatio(level, dpr, width, height) {
 // Count rendered movement, never wall-clock time spent at a menu or at rest.
 // The percentile guards against isolated shader or GC spikes. Promotion
 // requires substantially more evidence than demotion. Back off failed probes.
-export function qualityController(initial = readQuality()) {
+export function qualityController(initial = readQuality(), compact = false) {
+  // Frame timing cannot detect memory pressure before the first frame.
+  const start = compact ? levels.indexOf('low') : high
+  const ceiling = compact ? levels.indexOf('performance') : levels.length - 1
   let choice = initial,
-    index = initial === 'auto' ? high : levels.indexOf(initial)
+    index = initial === 'auto' ? start : levels.indexOf(initial)
   let last,
     lastActive,
     skipUntil = 0,
@@ -59,7 +62,7 @@ export function qualityController(initial = readQuality()) {
   function select(value, now) {
     if (!levels.includes(value) && value !== 'auto') return
     choice = value
-    index = value === 'auto' ? high : levels.indexOf(value)
+    index = value === 'auto' ? start : levels.indexOf(value)
     target = 60
     retryAt = 0
     promotedAt = -Infinity
@@ -133,7 +136,7 @@ export function qualityController(initial = readQuality()) {
       index = levels[index] === 'balanced' && median > 50 ? 0 : index - 1
     } else if (
       fast >= (index === high ? 10 : 5) * (target === 30 ? 2 : 1) &&
-      index < levels.length - 1
+      index < ceiling
     ) {
       index++
       promotedAt = now
