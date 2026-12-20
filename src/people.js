@@ -1,9 +1,34 @@
 import * as T from 'three'
 
+// Share the pivot with the camera clearance test. Heights are in body
+// units until we apply p.size. During a fall the hips stay over (x, z).
+export function bodyPose(p, phase, fall, gait, out) {
+  const seated = p.seatHeight > 0
+  const pose = seated ? undefined : p.pose
+  const crouch = pose?.crouch ?? 0
+  const swing = seated || p.stationary || pose ? 0 : Math.sin(phase) * (1 - fall) * gait
+  const hip = seated ? p.seatHeight / p.size + 0.111 : 0.93 - 0.041 * swing * swing - 0.47 * crouch
+  out.seated = seated
+  out.pose = pose
+  out.crouch = crouch
+  out.swing = swing
+  out.hip = hip
+  out.lean = p.lean ?? 0.55 * crouch
+  out.pitch = (-Math.PI / 2) * fall * fall * (3 - 2 * fall)
+  out.lift = 2.26 * fall * (1 - fall) - (hip - (p.pack ? 0.23 : 0.14)) * fall * fall
+  return out
+}
+
 // Two shared batches per detail level. Local +Z is the direction of travel.
-export function figures(scene, capacity, distant = false) {
+export function figures(scene, capacity, distant = false, nearEye = false) {
   const material = new T.MeshStandardMaterial({ roughness: 0.86 })
+  if (nearEye) material.onBeforeCompile = nearFade
   function batch(geometry, parts) {
+    if (nearEye)
+      geometry.setAttribute(
+        'visibility',
+        new T.InstancedBufferAttribute(new Uint8Array(capacity * parts), 1, true),
+      )
     const mesh = new T.InstancedMesh(geometry, material, capacity * parts)
     mesh.frustumCulled = false
     mesh.receiveShadow = true
@@ -64,19 +89,16 @@ export function figures(scene, capacity, distant = false) {
       Math.atan2(z - Z, y - Y),
     )
   }
-  function draw(p, x, y, z, yaw, phase, close, fall = 0, gait = 1) {
+  const body = {}
+  function draw(p, x, y, z, yaw, phase, close, fall = 0, gait = 1, opacity = 1) {
+    const startRound = round.count,
+      startCloth = cloth.count
     const { hair, shirt, skin, pants, id } = p
-    const seated = p.seatHeight > 0
-    // A pose holds a standing figure still. crouch lowers the hips over
-    // planted feet and hold raises the palms to a height above the ground.
-    const pose = seated ? undefined : p.pose,
-      crouch = pose?.crouch ?? 0
-    const swing = seated || p.stationary || pose ? 0 : Math.sin(phase) * (1 - fall) * gait,
-      hip = seated ? p.seatHeight / p.size + .111 : 0.93 - 0.041 * swing * swing - 0.47 * crouch
+    const { seated, pose, crouch, swing, hip, pitch, lift } = bodyPose(p, phase, fall, gait, body)
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
     pivot = hip
-    lean = p.lean ?? 0.55 * crouch
+    lean = body.lean
     lc = Math.cos(lean)
     ls = Math.sin(lean)
     const upper = lean ? bentOval : oval,
@@ -85,12 +107,8 @@ export function figures(scene, capacity, distant = false) {
       cream = 0xf4eee3,
       jacket = id % 3 === 1
     // Rotate around the hips, then settle face up with the back at grade.
-    const pitch = (-Math.PI / 2) * fall * fall * (3 - 2 * fall)
     const offset = -hip * p.size * Math.sin(pitch)
-    const height =
-      hip * (1 - Math.cos(pitch)) +
-      2.26 * fall * (1 - fall) -
-      (hip - (p.pack ? 0.23 : 0.14)) * fall * fall
+    const height = hip * (1 - Math.cos(pitch)) + lift
     root.position.set(
       x + offset * Math.sin(yaw),
       y + height * p.size,
@@ -275,6 +293,11 @@ export function figures(scene, capacity, distant = false) {
         -0.25 + 0.32 * f,
       )
     }
+    if (nearEye) {
+      const alpha = Math.round(255 * opacity)
+      round.geometry.attributes.visibility.array.fill(alpha, startRound, round.count)
+      cloth.geometry.attributes.visibility.array.fill(alpha, startCloth, cloth.count)
+    }
   }
   return {
     draw,
@@ -288,7 +311,12 @@ export function figures(scene, capacity, distant = false) {
         if (!mesh.count) continue
         // Each animation tick rewrites a dense prefix. No unused slots
         // need uploading, even when a whole batch sat offscreen.
-        for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+        for (const attr of [
+          mesh.instanceMatrix,
+          mesh.instanceColor,
+          mesh.geometry.attributes.visibility,
+        ]) {
+          if (!attr) continue
           attr.clearUpdateRanges()
           attr.addUpdateRange(0, mesh.count * attr.itemSize)
           attr.needsUpdate = true
@@ -296,4 +324,26 @@ export function figures(scene, capacity, distant = false) {
       }
     },
   }
+}
+
+// Use one fixed screen-space threshold for all the parts of a walker.
+// No sorting, and the transparent pixels never enter the depth buffer.
+function nearFade(shader) {
+  shader.vertexShader =
+    'attribute float visibility; varying float visiblePart;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n visiblePart = visibility;',
+    )
+  shader.fragmentShader =
+    'varying float visiblePart;\n' +
+    shader.fragmentShader.replace(
+      '#include <alphatest_fragment>',
+      `
+  #include <alphatest_fragment>
+  if (visiblePart < 1.) {
+    float d = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    if (visiblePart < d) discard;
+  }`,
+    )
 }

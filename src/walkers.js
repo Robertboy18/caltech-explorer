@@ -4,7 +4,7 @@ import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
 import { student, studentCount, schedule } from './students'
 import { fieldBarrier } from './fields'
-import { figures } from './people'
+import { walkerView } from './walkerView'
 import { buildingIndex } from './geo'
 import { obstruction } from './navigation'
 import { parkingBarrier } from './parking'
@@ -145,8 +145,7 @@ export function walkers(
     })
     if (people.length === studentCount) break
   }
-  const crowd = figures(scene, people.length)
-  const distant = figures(scene, people.length, true)
+  const peopleView = walkerView(scene, people.length)
   const shifts = campusShifts(people, routes)
   let nearby = []
   // One walker at a time can be called off the path to a spot nearby. They
@@ -281,8 +280,7 @@ export function walkers(
     let closest = 6.5,
       friend = null,
       active = false
-    crowd.begin()
-    distant.begin()
+    peopleView.begin()
     for (const p of people) {
       let period = shift
       if (p.period !== undefined && p.period !== shift) {
@@ -417,12 +415,9 @@ export function walkers(
       const y = ground(X, Z)
       const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
       p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
-      const group = p.distant ? distant : crowd
-      group.draw(
+      peopleView.queue(
         p,
-        X,
         y,
-        Z,
         yaw,
         (step + (away ? away.walked : 0)) * 4.6,
         range < 20,
@@ -433,11 +428,10 @@ export function walkers(
     if (button.hidden === !!friend) button.hidden = !friend
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
-    crowd.finish()
-    distant.finish()
     probes.clear()
     return { friend, active: active || !!errand }
   }
+  tick.draw = peopleView.draw
   tick.summon = summon
   return tick
 }

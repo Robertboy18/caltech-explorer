@@ -165,7 +165,7 @@ mountains(scene, terrain)
 await fields.finish()
 await shaders
 shaders = undefined
-const cull = ranges(scene)
+const cull = ranges(scene, updateWalkers.draw)
 const weather = weatherSystem(scene, ground, buildingAt, skyOptions)
 const ambient = soundscape(scene, skyOptions)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
