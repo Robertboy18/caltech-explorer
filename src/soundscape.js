@@ -1,3 +1,4 @@
+import { espresso } from './espressoMachine'
 import { airflow, presets, weatherKind } from './conditions'
 import { playbackDevice } from './audioOutput'
 
@@ -165,8 +166,8 @@ export function soundscape(scene, options) {
     shower(rain * 0.109 * outside * broadband, 0, room ? 830 : 4200)
     surface(rain * 0.175 * outside)
     const service = room?.current.cafe?.service(now)
-    const pour = service && !service.collected && service.elapsed > 1930 && service.elapsed < 3100
-    const machine = placement(ear, { x: 2.44, y: 1.29, z: -0.55 }, 13)
+    const pour = service && !service.collected && service.elapsed > espresso.start && service.elapsed < espresso.end
+    const machine = placement(ear, espresso, 13)
     steam(pour ? machine.gain * 0.14 : 0, machine.pan)
   }
   document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()))
