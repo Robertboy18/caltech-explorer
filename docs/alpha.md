@@ -67,8 +67,20 @@ Run the following separately, keeping the viewport, browser and quality the same
 VISUAL_ONLY=1 SCENES=cafe-patio node scripts/realism.mjs patio
 VISUAL_ONLY=1 TIMING_ONLY=1 FLOOR_TIMING=1 node scripts/realism.mjs floors
 VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=long node scripts/realism.mjs walk-in
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs plaza-jump
 TIMING_ONLY=1 ROOM_TRIALS=cafe COLLECT_GC=1 node scripts/realism.mjs returns
 ```
+
+The jump check first settles at Caltech Hall, then moves to the plaza and starts recording in the same browser task. It separates the first frame after the jump from the remaining walk. The café builds its contents, furniture batches, courtyard and floor on separate idle callbacks. Visitors who enter partway through finish the same room. The renderer also prepares a small set of shaders for the parked cars, athletics and gym before the first view. They appeared together in a trace of the southward approach.
+
+| Dec 20, Chrome 159 on M3 Max | First interval, ms | Longest later interval, ms | Door to frame submission, ms |
+|---|---:|---:|---:|
+| High at `70c93f9`, two runs | 66.7–83.3 | 83.4–100 | 33.4–34.7 |
+| High with staged loading, two runs | 50–66.7 | 16.8 | 35.1–36.5 |
+| Pixel 7 emulation on Low at `70c93f9` | 50.1 | 100 | 12.3 |
+| Pixel 7 emulation on Low with staged loading | 33.4 | 16.8 | 19.7 |
+
+The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
 ### Beckman Auditorium · #inside-091
 

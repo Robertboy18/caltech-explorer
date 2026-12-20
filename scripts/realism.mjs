@@ -79,8 +79,8 @@ const hooks = {
         'scene.userData.floor = { widthPx, heightPx, shadows: contacts.length }; const [reflectionWidth, reflectionHeight]',
       )
     if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
-      return code.replace('export function interior(room) {', `
-        export function interior(room) {
+      return code.replace(/export function interior\(room[^)]*\) \{/, (header) => `
+        ${header}
           const count = (window.interiorBuilds ??= {})
           count[room.code] = (count[room.code] || 0) + 1
         `)
@@ -2680,15 +2680,13 @@ async function floorTiming() {
 }
 
 async function cafeGate() {
-  const long = process.env.CAFE_GATE === 'long'
-  await page.evaluate(
-    (z) => {
-      qa.setMode(0)
-      Object.assign(qa.p, { x: 130.2, z, yaw: Math.PI, pitch: 0 })
-    },
-    long ? 4.09 : 20.34,
-  )
-  const approach = await hold('w', long ? 304 : 64)
+  const jump = process.env.CAFE_GATE === 'jump'
+  const long = jump || process.env.CAFE_GATE === 'long'
+  if (jump) await settle(75)
+  const approach = await hold('w', long ? 304 : 64, {
+    mode: 0,
+    pose: { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 },
+  })
   const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
   const result = await page.evaluate(async () => {
     const { x, z } = qa.p
@@ -2713,6 +2711,7 @@ async function cafeGate() {
   return {
     ...result,
     frames: ahead.length,
+    ...(jump && { first: ahead[0], afterFirst: Math.max(...ahead.slice(1)) }),
     p95: percent(ahead, 0.95),
     longest: Math.max(...ahead),
     over33: ahead.filter((t) => t > 33.5).length,
@@ -3054,18 +3053,23 @@ async function hallGallery() {
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
-async function hold(key, frames) {
+async function hold(key, frames, start) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
   await page.evaluate(
-    ({ key, frames }) => {
+    ({ key, frames, start }) => {
+      // No animation frame may slip between a map jump and recording.
+      if (start) {
+        qa.setMode(start.mode)
+        Object.assign(qa.p, start.pose)
+      }
       qa.stats = []
       qa.input = key === 'w' ? 'KeyW' : key
       qa.limit = frames
       qa.keys[qa.input] = true
       qa.record = true
     },
-    { key, frames },
+    { key, frames, start },
   )
   await page.waitForFunction(() => !qa.record, null, { timeout: 120000 })
   await settle(6)
@@ -3260,7 +3264,8 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const coldDining = process.env.FLOOR_TIMING || ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
+    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
+      ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
     const hash = process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
