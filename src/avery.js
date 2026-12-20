@@ -19,6 +19,7 @@ const pitch=55.6/13
 // Mirror the Moore Walk arcade about the center of the covered walk.
 const arcadeRows=[-273.52,-277.28]
 const ends=[138.9,200.3]
+const towerPeak=10.97
 const iron='#292627', plaster='#f4ede0'
 export function averyBarrier(x,z,h,pad){
   if(drivewayBarrier(x,z,h,pad))return true
@@ -30,7 +31,7 @@ export function averyBarrier(x,z,h,pad){
   }
   if(z<-278-pad || z>-272+pad) return false
   for(const a of ends) if(Math.abs(x-a)<2.95+pad){
-    if(h>=3.25) return h<6.25
+    if(h>=3.25) return h<(a===ends[1]?towerPeak:6.25)
     if(Math.abs(x-a)>1.62-pad && Math.abs(z+275)>1.72-pad) return true
   }
   if(x<141.8||x>197.4) return false
@@ -61,6 +62,10 @@ export function avery(b,ground,sign){
     box(x,3.59,-272.1,3.26,.52,.09,'#c9b9a1')
     for(const v of [3.29,3.9]) box(x,v,-272.04,3.42,.095,.22)
     sign(x,-272.035,y-ground(x,-272.035)+3.59,3.11,'AVERY HOUSE',0,'#c9b9a1','#786552',.47)
+    if(x===ends[1]){
+      cornerTower(b,x,y)
+      continue
+    }
     for(const s of [-1,1])
       b.box(x+s*1.45,y+5.9,-275,3.13,.14,6.02,'#805140',0,-s*.26)
     for(const z of [-272.12,-277.88]){
@@ -83,4 +88,34 @@ export function avery(b,ground,sign){
   for(const v of [.2,2.65,3.06]) box(mid,floor+v,z,width,.075,.09,iron)
   const bars=Math.ceil(width/.15)
   for(let i=0;i<=bars;i++) box(left+i*width/bars,floor+1.41,z,.04,3.4,.04,iron)
+}
+
+// The southeast corner overlooks Moore Walk. The west end has the lower
+// gable and round vent. LA B23 puts the east cap near 247 m absolute.
+function cornerTower(b,x,y){
+  const eave=10.16, trim='#d6c6ad', sash='#384a43'
+  b.box(x,y+(eave+5.54)/2,-275,5.8,eave-5.54,5.76,plaster)
+  b.box(x,y+4.43,-275,5.94,.14,5.94,trim)
+  for(let i=0;i<4;i++){
+    const angle=i*Math.PI/2, c=Math.cos(angle),s=Math.sin(angle)
+    function panel(u,h,w,H,d,color){
+      const r=2.905+d
+      b.box(x+u*c+r*s,y+h,-275+r*c-u*s,w,H,.08,color,angle)
+    }
+    for(const u of [-2.04,0,2.04]){
+      const h=u===0?3.97:1.16, bottom=9.84-h
+      panel(u,bottom+h/2,1.37,h,.052,sash)
+      for(const side of [-1,1]){
+        panel(u+side*.31,bottom+h/2,.558,h-.12,.102,'#405253')
+        panel(u+side*.698,bottom+h/2,.093,h+.18,.145,trim)
+      }
+      panel(u,bottom-.066,1.62,.137,.17,trim)
+      if(!u)panel(u,8.62,1.33,.088,.154,sash)
+    }
+    const corner=t=>[x+t*c+3.25*s,y+eave,-275+3.25*c-t*s]
+    const peak=[x,y+towerPeak,-275]
+    b.quad(corner(-3.25),corner(3.25),peak,peak,'#a35838',.81)
+  }
+  b.box(x,y+eave-.086,-275,6.51,.178,6.51,'#533c30')
+  b.box(x,y+eave-.236,-275,6.15,.129,6.15,trim)
 }

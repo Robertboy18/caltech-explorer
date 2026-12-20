@@ -68,6 +68,9 @@ export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, 
       point(i, 0.17, 0.04),
       edge,
     )
+    // A thin outer return catches sunlight as the viewer crosses the bay.
+    b.quad(point(i,.17,.04),point(i+1,.17,.04),point(i+1,.17),point(i,.17),stone)
+    b.quad(point(i,0),point(i+1,0),point(i+1,0,.04),point(i,0,.04),trim)
   }
   for (const s of [-1, 1])
     box(u + s * (radius + 0.08), spring + 0.025, 0.02, 0.25, 0.15, 0.23, edge)
@@ -90,6 +93,8 @@ function hedge(b, ground, x, z, dx, dz, flower) {
       y = ground(u, v),
       a = j * 11.7
     const h = 0.51 + 0.09 * sin(a)
+    b.steps?.shrubs?.push([u,y,v,h*2.06,1.3])
+    if(flower)b.steps?.blooms?.push([u,y+h*.69,v,h*1.28,.97])
     b.shape(
       leaf,
       u,

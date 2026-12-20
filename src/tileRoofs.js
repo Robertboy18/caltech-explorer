@@ -1,0 +1,209 @@
+// Long, connected roof runs, in campus metres. Approximate hip intersections
+// from the Facilities outlines and aerial views. Keep the lower, separately
+// built Olive Walk galleries and covered walks out of these planes.
+export const wings = {
+  '053': [
+    [182, 19, 194, 84],
+    [158, 46, 194, 59],
+    [158, 39, 171, 59],
+  ],
+  '054': [
+    [211, 27, 223, 46],
+    [215, 35, 228, 84],
+    [215, 71, 251, 84],
+  ],
+  '055': [
+    [223, 11, 254, 24],
+    [241, 14, 254, 45],
+    [241, 32, 273, 45],
+    [260, 32, 273, 61],
+  ],
+  '057': [
+    [161, 108, 170, 145],
+    [161, 133, 204, 144],
+    [192, 104, 204, 144],
+    [168, 110.9, 195, 118],
+    [204, 133, 231, 144],
+  ],
+  '058': [
+    [166, 145, 175, 174],
+    [166, 162, 203, 173],
+    [192, 144, 203, 176],
+  ],
+  '059': [
+    [231, 104, 242, 145],
+    [239, 110.9, 256, 118],
+    [239, 133, 272, 145],
+    [256, 105, 264.4, 135],
+    [262, 135, 272, 155],
+  ],
+  '060': [
+    [203, 157, 240, 166],
+    [231, 138, 240, 176],
+    [231, 162, 272, 173],
+    [262, 154, 272, 174],
+  ],
+  '099': [
+    [132, -341, 164, -326],
+    [132, -341, 145, -277.6],
+    [159, -333, 202, -322],
+    [189, -335, 201, -278],
+    [169, -289, 201, -278],
+    [169, -300, 179, -278],
+    [145, -309, 159, -300],
+  ],
+}
+
+const clay = '#b55f3e',
+  edge = '#8d4933',
+  cap = '#ca7650'
+
+function hip(b, y, [l, t, r, d], rise, shade) {
+  const across = r - l > d - t
+  const run = Math.min(d - t, r - l) / 2 + 0.31
+  const inset = Math.min(run - 0.31, 4.45)
+  const start = across ? [l + inset, y + rise, (t + d) / 2] : [(l + r) / 2, y + rise, t + inset]
+  const end = across ? [r - inset, y + rise, (t + d) / 2] : [(l + r) / 2, y + rise, d - inset]
+  const C = [
+    [l - 0.31, t - 0.31],
+    [r + 0.31, t - 0.31],
+    [r + 0.31, d + 0.31],
+    [l - 0.31, d + 0.31],
+  ].map(([x, z]) => [x, y, z])
+  const peaks = across ? [start, end, end, start] : [start, start, end, end]
+  function roll([x, Y, z], [X, H, Z], size) {
+    const w = Math.hypot(X - x, Z - z)
+    if (w < 0.02) return
+    b.box(
+      (x + X) / 2,
+      (Y + H) / 2 + 0.015,
+      (z + Z) / 2,
+      Math.hypot(w, H - Y),
+      size,
+      size * 1.32,
+      cap,
+      Math.atan2(z - Z, X - x),
+      Math.atan2(H - Y, w),
+    )
+  }
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    const a = C[i],
+      c = C[j]
+    b.quad(a, c, peaks[j], peaks[i], shade, 0.82)
+    const [x, , z] = a,
+      [X, , Z] = c
+    const angle = Math.atan2(z - Z, X - x),
+      length = Math.hypot(x - X, z - Z)
+    b.box((x + X) / 2, y - 0.088, (z + Z) / 2, length + 0.035, 0.18, 0.1, edge, angle)
+    b.box((x + X) / 2, y - 0.188, (z + Z) / 2, length, 0.072, 0.085, '#674335', angle)
+    roll(a, peaks[i], 0.092)
+  }
+  roll(start, end, 0.137)
+}
+
+export function houseRoofs(b, o) {
+  const runs = wings[o.code]
+  if (!runs) return false
+  const north = ['053', '054', '055'].includes(o.code)
+  const y = o.base + o.h + 0.185
+  runs.forEach((run, i) => {
+    const [x, z, X, Z] = run
+    const rise = Math.min(north ? 1.28 : 1.69, Math.min(X - x, Z - z) * 0.17)
+    hip(b, y + 0.009 * i, run, rise, north ? '#a85e45' : i % 3 === 1 ? '#af593c' : clay)
+  })
+  return true
+}
+
+// For smaller houses intersect each original roof triangle with the four
+// slopes of a hip. A ridge may cross many triangles. Interpolate at each
+// crossing so adjoining facets share a clean seam, including on a rotated
+// lot. A return in the plan gets a wall up to the roof, never a flying hip.
+export function hipPlanes(p) {
+  let max = 0,
+    a = 1,
+    c = 0
+  for (let i = 0; i < p.length; i++) {
+    const [x, z] = p[i],
+      [X, Z] = p[(i + 1) % p.length],
+      length = Math.hypot(X - x, Z - z)
+    if (length > max) {
+      max = length
+      a = (X - x) / length
+      c = (Z - z) / length
+    }
+  }
+  const U = p.map(([x, z]) => a * x + c * z),
+    V = p.map(([x, z]) => a * z - c * x)
+  const l = Math.min(...U),
+    r = Math.max(...U),
+    t = Math.min(...V),
+    d = Math.max(...V)
+  const slope = Math.min(0.39, 3.62 / Math.max(0.1, Math.min(r - l, d - t)))
+  return [
+    [a, c, -l],
+    [-a, -c, r],
+    [-c, a, -t],
+    [c, -a, d],
+  ].map((s) => s.map((v) => v * slope))
+}
+
+const height = ([a, c, k], [x, z]) => a * x + c * z + k
+function facet(points, plane, planes) {
+  for (const other of planes) {
+    if (other === plane) continue
+    const next = []
+    let a = points.at(-1),
+      h = height(other, a) - height(plane, a)
+    for (const b of points) {
+      const k = height(other, b) - height(plane, b)
+      if (k >= 0 !== h >= 0) {
+        const f = h / (h - k)
+        next.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])
+      }
+      if (k >= 0) next.push(b)
+      a = b
+      h = k
+    }
+    if (!next.length) return []
+    points = next
+  }
+  return points
+}
+
+export function pitchTriangle(b, tri, planes, y, color) {
+  for (const plane of planes) {
+    const face = facet(tri, plane, planes)
+    for (let i = 2; i < face.length; i++) {
+      for (const p of [face[0], face[i - 1], face[i]]) {
+        b.vertex(p[0], y + 0.16 + height(plane, p), p[1], color)
+      }
+    }
+  }
+}
+
+export function gableReturn(b, start, end, planes, y, wall, trim) {
+  for (const plane of planes) {
+    // Treat the edge as a closed two-point polygon and take its extremes.
+    const pts = facet([start, end], plane, planes)
+    if (pts.length < 2) continue
+    const a = pts[0],
+      c = pts.find((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) > 0.015)
+    if (!c) continue
+    const l = [a[0], y + 0.16 + height(plane, a), a[1]],
+      r = [c[0], y + 0.16 + height(plane, c), c[1]]
+    b.quad([a[0], y, a[1]], [c[0], y, c[1]], r, l, wall, 0.85)
+    const w = Math.hypot(a[0] - c[0], a[1] - c[1])
+    b.box(
+      (a[0] + c[0]) / 2,
+      (l[1] + r[1]) / 2 - 0.031,
+      (a[1] + c[1]) / 2,
+      Math.hypot(w, l[1] - r[1]) + 0.06,
+      0.146,
+      0.41,
+      trim,
+      Math.atan2(a[1] - c[1], c[0] - a[0]),
+      Math.atan2(r[1] - l[1], w),
+    )
+  }
+}

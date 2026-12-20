@@ -501,7 +501,7 @@ export function details(scene, b, ground, data, deck) {
   for (let [x, z] of [
     [150,-283],[156,-283],[165,-283],
     [150,-290],[156,-290],[165,-290],
-  ]) patio(b,x,ground(x,z),z,umbrellaOrange)
+  ]) patio(b,x,ground(x,z),z,'#276458')
   terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)

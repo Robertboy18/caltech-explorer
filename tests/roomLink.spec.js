@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test'
 test.use({ viewport: { width: 900, height: 600 } })
 
+test('a saved link and exact search still open the original unnamed room', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#room=building-884,main,0,0,0,0')
+  const exit = page.locator('#exitGym')
+  await expect(exit).toContainText('Building #884', { timeout: 90000 })
+  await exit.click()
+  await page.keyboard.press('i')
+  await page.locator('#roomSearch').fill('#884')
+  await page.locator('#roomResults button').click()
+  await expect(exit).toContainText('Building #884')
+})
+
 test('a stationary room redraws on the first frame after WebGL recovery', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))

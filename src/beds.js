@@ -13,6 +13,7 @@ import { bounds } from './geo'
 import { plantingRing } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
+import { rosettes } from './rosettes'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
@@ -210,6 +211,10 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     ctx.fillStyle = '#2a260f4a'
     ctx.fill()
   }
+  for(let i=0;i<7;i++)for(let j=0;j<5;j++){
+    const x=-269+i*1.59+.38*Math.cos(i*7+j*11), z=69.19+j*3.15+.55*Math.sin(i+j*4)
+    if (Math.abs(z-76.69)>1.36)add(x,z,.36+.14*Math.sin(i*8+j*5),true)
+  }
   for(let i=0;i<5;i++)for(const z of [6.9,8])
     add(-17.5+i*.96,z,.75+.14*Math.sin(i*7+z),true)
   // Stagger low shrubs through the grove between the two Olive Walk paths.
@@ -284,6 +289,7 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   }
   for(let i=0;i<9;i++)for(let j=0;j<3;j++)
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
+  rosettes(scene,tiles,ground)
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
     const instance = new T.InstancedMesh(geo, mat, tile.length)
@@ -298,7 +304,8 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       if (!sample) continue
       const [x, y, z, h] = sample
       obj.position.set(x, y, z)
-      obj.scale.set(h * 1.15, h * 1.22, h * 1.15)
+      const spread=h*(1.47+.24*Math.sin(x*4+z*11))
+      obj.scale.set(spread, h * 1.22, spread)
       obj.updateMatrix()
       instance.setMatrixAt(count, obj.matrix)
       instance.setColorAt(count++,color)

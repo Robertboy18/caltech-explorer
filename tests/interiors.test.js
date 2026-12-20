@@ -16,7 +16,17 @@ const data = structuredClone(raw)
 broadSite(data)
 for (const b of data.buildings) placeBuilding(b, grid.elevation)
 const visits = directory(points, data.buildings, waterEdges(data))
-const rooms = catalog(data.buildings, visits)
+const rooms = catalog(data.roomFootprints, visits)
+
+test('scenery deduplication preserves shared room IDs and the footprints they refer to', () => {
+  const byId = new Map(rooms.map(room => [room.id, room]))
+  expect(byId.get(861).rings[0][0]).toEqual([-440.76, -627.03])
+  expect(byId.get(862).rings[0][0]).toEqual([-422.74, -88.55])
+  expect(byId.get(884)?.name).toBe('Building #884')
+  expect(byId.get(884).rings[0]).toEqual(byId.get(850).rings[0])
+  expect(byId.get(887)?.name).toBe('Ramo Auditorium')
+  expect(byId.get(889)?.variant).toBe('einstein')
+})
 
 test('a doorway resolves to the exact directory card, including shared numbers', () => {
   for (const visit of visits.filter(v => ['077','127','083','084'].includes(v.code))) {
@@ -30,7 +40,8 @@ test('a doorway resolves to the exact directory card, including shared numbers',
   expect(entryVisit(visits, undefined)).toBeUndefined()
 })
 test('all modeled footprints and numbered stops have a room', () => {
-  expect(rooms.filter((r) => r.bounds)).toHaveLength(data.buildings.length)
+  const outlines = new Set(rooms.filter(r => r.bounds).map(r => r.rings[0]))
+  for (const building of data.buildings) expect(outlines.has(building.p)).toBe(true)
   for (const v of visits)
     if (v.code)
       expect(
