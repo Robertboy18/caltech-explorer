@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
-import { bentChair, liveEdge, stoolShell } from '../src/marketFurniture'
+import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
+import { bentChair, diningBack, liveEdge, stoolShell } from '../src/marketFurniture'
 import { diningCrowd } from '../src/diningCrowd'
 
-describe('Red Door seating', () => {
+describe('Dining room seating', () => {
   test.each([
     ['plywood chair', bentChair, 320],
     ['stool', stoolShell, 200],
+    ['Browne seat back', diningBack, 108],
     ['table', () => liveEdge(() => 0.35), 800],
   ])('the %s sheet is closed at the cuts and within the compact budget', (_, make, budget) => {
     const mesh = make()
@@ -29,6 +30,25 @@ describe('Red Door seating', () => {
         edges.set(edge, dirs)
       }
     expect([...edges.values()].filter((d) => d.length !== 2 || d[0] + d[1] !== 0)).toEqual([])
+  })
+
+  test('each dining chair back rests against both uprights', () => {
+    const shell = new Mesh(diningBack(), new MeshBasicMaterial({ side: DoubleSide }))
+    for (const x of [-0.188, 0.188])
+      for (const y of [0.57, 0.66, 0.716, 0.79]) {
+        const rail = 0.223 + (y - 0.397) * Math.tan(0.069) - 0.015 / Math.cos(0.069)
+        const [back, front] = new Raycaster(
+          new Vector3(x, y, 0.47),
+          new Vector3(0, 0, -1),
+        ).intersectObject(shell)
+        expect(back.point.z).toBeGreaterThanOrEqual(rail - 0.0001)
+        expect(back.point.z - rail).toBeLessThan(0.002)
+        expect(back.point.z - front.point.z).toBeCloseTo(0.012, 3)
+      }
+    const middle = new Raycaster(new Vector3(0, 0.71, 0.47), new Vector3(0, 0, -1)).intersectObject(
+      shell,
+    )[0]
+    expect(middle.point.z).toBeGreaterThan(0.254)
   })
 
   test('both seats meet their supports and the handhold is open', () => {

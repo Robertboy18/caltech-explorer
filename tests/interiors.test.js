@@ -120,6 +120,11 @@ test('nearby detects exterior faces and courtyard walls', () => {
 })
 function stubRoomCanvas() {
   const context = {
+    bezierCurveTo() {},
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }),
+    putImageData() {},
+    drawImage() {},
+    clearRect() {},
     createLinearGradient: () => ({ addColorStop() {} }),
     createRadialGradient: () => ({ addColorStop() {} }),
     save() {},
@@ -520,8 +525,11 @@ test.each(['low', 'high'])(
       expect(new Set(uploads).size).toBe(uploads.length)
       const glass = room.scene.getObjectByName('box glass').material
       expect(!!glass.envMap).toBe(quality !== 'low')
+      const table = room.scene.getObjectByName('rounded laminate').material
+      expect(room.scene.getObjectByName('drum laminate').material).toBe(table)
+      expect(uploads).toContain(table.map)
       const release = vi.fn()
-      uploads[0].addEventListener('dispose', release)
+      table.map.addEventListener('dispose', release)
       room.dispose()
       room = undefined
       expect(release).toHaveBeenCalledOnce()

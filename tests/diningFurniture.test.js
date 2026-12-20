@@ -11,7 +11,8 @@ function lunch() {
     kit[shape] = (x, y, z, w, h, d) =>
       pieces.push({ shape, x, z, w, d, top: y + h / 2, base: y - h / 2 })
   }
-  const patrons = diningFurniture(kit)
+  const { patrons, chairs } = diningFurniture(kit)
+  expect(chairs).toHaveLength(44)
   const scene = new Scene()
   diningCrowd(scene, patrons, [])(1)
   const tables = pieces.filter((o) => o.w > 1 && o.d > 1 && o.top > 0.75 && o.top < 0.8)
