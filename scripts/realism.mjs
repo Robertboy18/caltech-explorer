@@ -73,6 +73,11 @@ const hooks = {
         'const enabled = renderer.shadowMap.enabled &&',
         'const enabled = scene.userData.qaMirror !== false &&',
       )
+    if (process.env.FLOOR_TIMING && file.endsWith('/src/roomKit.js'))
+      return code.replace(
+        'const [reflectionWidth, reflectionHeight]',
+        'scene.userData.floor = { widthPx, heightPx, shadows: contacts.length }; const [reflectionWidth, reflectionHeight]',
+      )
     if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
       return code.replace('export function interior(room) {', `
         export function interior(room) {
@@ -287,11 +292,13 @@ async function exportScene() {
       if (!obj.isMesh || obj.isReflector) return
       const g = obj.geometry,
         m = obj.material
+      const { start, count } = g.drawRange
+      const index = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i)
       meshes.push({
         name: obj.name,
         position: Array.from(g.attributes.position.array),
-        uv: Array.from(g.attributes.uv.array),
-        index: Array.from(g.index.array),
+        uv: Array.from(g.attributes.uv?.array ?? new Float32Array(g.attributes.position.count * 2)),
+        index: Array.from(index.slice(start, start + count)),
         matrices: obj.instanceMatrix
           ? Array.from(obj.instanceMatrix.array.slice(0, obj.count * 16))
           : obj.matrixWorld.toArray(),
@@ -2654,6 +2661,64 @@ async function catalinaGallery() {
   await writeFile(dir + '/cats-view.json', JSON.stringify(cameras, null, 2))
 }
 
+// Run each comparison in a new browser. Let the previous outdoor frame
+// settle before forcing a direct jump from another district, without approach.
+async function floorTiming() {
+  const results = {}
+  for (const code of ['051', '052', '017', '003', '043']) {
+    await settle(75)
+    const enter = await transition('inside-' + code, true)
+    await settle(10)
+    const { current, floor } = await page.evaluate(() => ({
+      current: qa.rooms.location().code,
+      floor: qa.rooms.current.scene.userData.floor,
+    }))
+    if (current !== code) throw Error('Landed in the wrong room for ' + code)
+    results[code] = { enter, floor, return: await transition('hall-pool', false) }
+  }
+  return results
+}
+
+async function cafeGate() {
+  const long = process.env.CAFE_GATE === 'long'
+  await page.evaluate(
+    (z) => {
+      qa.setMode(0)
+      Object.assign(qa.p, { x: 130.2, z, yaw: Math.PI, pitch: 0 })
+    },
+    long ? 4.09 : 20.34,
+  )
+  const approach = await hold('w', long ? 304 : 64)
+  const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
+  const result = await page.evaluate(async () => {
+    const { x, z } = qa.p
+    const programs = qa.renderer.info.programs.length
+    const request = (qa.arrival = { indoor: true, start: performance.now() })
+    qa.rooms.interact()
+    while (!request.after) {
+      await new Promise(requestAnimationFrame)
+      if (performance.now() - request.start > 2200)
+        throw Error('Unable to enter Red Door at ' + x + ',' + z)
+    }
+    await new Promise(requestAnimationFrame)
+    return {
+      x,
+      z,
+      enter: request.after,
+      frame: performance.now() - request.start,
+      programs,
+      newPrograms: qa.renderer.info.programs.length - programs,
+    }
+  })
+  return {
+    ...result,
+    frames: ahead.length,
+    p95: percent(ahead, 0.95),
+    longest: Math.max(...ahead),
+    over33: ahead.filter((t) => t > 33.5).length,
+  }
+}
+
 async function cahillGate() {
   await go('cahill-entry')
   await settle(64)
@@ -3086,6 +3151,7 @@ async function roomTrials(report) {
   const braun = process.env.ROOM_TRIALS === 'braun'
   const cahill = process.env.ROOM_TRIALS === 'cahill'
   const [room, outside, first, second, label] = {
+    cafe: ['inside-051', 'red-door', [-1.12, -3.46, -1.57, -0.11], [-1.15, 1.38, -1.93, 0.03], 'cafe'],
     cahill: ['inside-017','cahill-entry',[-4.15,-2.42,-.93,.046],[.38,-5.93,.1,.05],'cahill'],
     braun: ['inside-003', 'braun', [0.8, 18, 0.68, 0.05], [-6.19, 6.27, 2.383, 0.071], 'braun'],
     ramo: [
@@ -3097,7 +3163,11 @@ async function roomTrials(report) {
     ],
     browne: ['inside-052', 'browne-plaza', [0, -8.47, 0, -0.06], [-11.55, -6.22, -0.91], 'dining'],
     hall: ['inside-032', 'hall-pool', [-5.17, -2.2, -2.11, 0.04], [-5.17, -3.18, 0], 'hall'],
-  }[cahill ? 'cahill' : braun ? 'braun' : ramo ? 'ramo' : browne ? 'browne' : 'hall']
+  }[process.env.ROOM_TRIALS === '1' ? 'hall' : process.env.ROOM_TRIALS]
+  if (label === 'cafe') await settle(75)
+  if (label === 'cafe' && await page.evaluate(() => window.interiorBuilds?.['051'])) {
+    throw Error('Café was built before the direct-entry timing')
+  }
   const entry = await transition(room, true)
   await settle(20)
   if (browne && !process.env.ROOT) {
@@ -3157,6 +3227,8 @@ async function roomTrials(report) {
     throw Error('Braun rebuilt while nearby · ' + JSON.stringify(entries))
   if (ramo && (!initial?.['077'] || entries?.['077'] !== initial['077']))
     throw Error('Ramo rebuilt while nearby · ' + JSON.stringify(entries))
+  if (label === 'cafe' && (!initial?.['051'] || entries?.['051'] !== initial['051']))
+    throw Error('Café rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
   await go('bechtel-gate')
   const released = await page.evaluate(() => qa.disposed)
@@ -3188,7 +3260,8 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const hash = process.env.FLY_THROUGH === '1' ? '#hall-pool' : process.env.ROOM_TRIALS === 'browne' ? '#hall-pool' : '#red-door'
+    const coldDining = process.env.FLOOR_TIMING || ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
+    const hash = process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -3486,6 +3559,61 @@ async function telescopeViews() {
       await page.click('#close')
     }
   }
+}
+
+async function patioViews() {
+  await go('inside-051')
+  await page.waitForSelector('body.room-view')
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await page.evaluate(() => {
+    qa.photoMode(true)
+    qa.weatherAt = 14850
+  })
+  const day = '2026-12-18T14:05:00-08:00'
+  const rows = {}
+  for (const [name, x, z, yaw, pitch, time = day, preset = 'fair'] of [
+    ['trees', -1.15, 1.38, -1.93, 0.03],
+    ['shade', -1.12, -3.46, -1.57, -0.11],
+    ['porch', -0.3, 3.84, -2.91, -0.06],
+    ['lane', -2.1, -9.5, -1.38, -0.08],
+    ['south', -0.5, -18.28, -0.33, -0.09],
+    ['wet', -1.12, -3.46, -1.57, -0.11, day, 'rain'],
+    ['evening', -1.15, 1.38, -1.93, 0.03, night],
+    ['lamps', -0.3, 3.84, -2.91, -0.06, night, 'rain'],
+  ]) {
+    await page.evaluate(
+      ([time, preset]) => {
+        Object.assign(qa.skyOptions, { climate: preset, clear: false, wind: 3.5 })
+        qa.fixed(time)
+      },
+      [time, preset],
+    )
+    await pose(x, z, yaw, pitch)
+    await shot(name)
+    rows[name] = await page.evaluate(() => qa.last)
+  }
+  const costs = await page.evaluate(() => {
+    const meshes = []
+    qa.rooms.current.scene.traverse((o) => {
+      if (!o.isMesh) return
+      const count = o.isInstancedMesh ? o.count : 1
+      const triangles =
+        Math.min(
+          o.geometry.drawRange.count,
+          o.geometry.index?.count ?? o.geometry.attributes.position.count,
+        ) / 3
+      meshes.push({
+        name: o.name,
+        layer: o.layers.mask,
+        count,
+        triangles,
+        total: count * triangles,
+      })
+    })
+    return { meshes: meshes.sort((a, b) => b.total - a.total) }
+  })
+  await writeFile(dir + '/batches.json', JSON.stringify(costs, null, 2))
+  await writeFile(dir + '/patio.json', JSON.stringify(rows, null, 2))
 }
 
 async function climateViews() {
@@ -4049,6 +4177,8 @@ try {
   }
   if (process.env.FLY_THROUGH === '1') await flyThrough()
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
+  if (process.env.CAFE_GATE) report.gate = await cafeGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
@@ -4112,6 +4242,7 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
     else if (process.env.SCENES === 'telescope') await telescopeViews()
     else if (process.env.SCENES === 'horizon') await horizonViews()

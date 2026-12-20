@@ -57,6 +57,19 @@ The [project record](https://fpdc.caltech.edu/capital-projects/recent-past-proje
 
 Follow the queue to the side register and pastry case. Order an espresso, watch the preparation and walk to the long counter to collect it. Register placement follows the supplied correction. Equipment spacing and the pickup animation are estimates. Daylight on the furniture uses the window spacing. The east glass samples a procedurally drawn reflection of the terrace with parallax, so looking across several panes does not require rendering the campus again. Thin rainscreen joints fade with distance. Umbrella transmission, tint and surface roughness are visual estimates.
 
+Through the glass, High and Maximum draw the campus itself. For the three lighter settings and the floor reflection, the courtyard uses the same table, chair, umbrella and passage geometry with a smaller set of trees and building fronts. The outer walls and planters follow the [2026 Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the simulator's elevation samples. Distant windows, tree heights, pools of lamplight and reflections of the two indoor lighting rows are estimates. The portal faces now meet at the edge of the entry. No photo or video footage is included in the scene.
+
+On the same M3 Max, direct visits from Caltech Hall took 304–306 ms at High in `49e2bc2` and 177–182 ms after changing how the floor shadows and shaders are prepared. Two matched Pixel 7 Low emulations took 168 ms each before and 122–140 ms after. The gym retains the default canvas backing because it was faster for that large court with few contacts. These measurements end at frame submission and include the room build. Walking in normally lets the browser prepare the room earlier.
+
+Run the following separately, keeping the viewport, browser and quality the same in both versions. Set `ROOT` to the archived checkout for the earlier version. Use `SKIP_GPU_WARMUP=1` on the gate trial to isolate the cost of preparing shaders at entry.
+
+```sh
+VISUAL_ONLY=1 SCENES=cafe-patio node scripts/realism.mjs patio
+VISUAL_ONLY=1 TIMING_ONLY=1 FLOOR_TIMING=1 node scripts/realism.mjs floors
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=long node scripts/realism.mjs walk-in
+TIMING_ONLY=1 ROOM_TRIALS=cafe COLLECT_GC=1 node scripts/realism.mjs returns
+```
+
 ### Beckman Auditorium · #inside-091
 
 The [stage section](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) gives a 16-inch rise, 43 × 17 ft opening, 24 ft center depth and 8 ft side depth. The [projection specifications](https://auditoriums.caltech.edu/beckman-auditorium/beckman-projection-rigging) give a 30 × 15 ft screen and 60 and 90 ft throws. The model follows the [numbered seating chart](https://auditoriums.caltech.edu/documents/30837/seating-chart-beckman-auditorium.pdf) and [house capacity](https://auditoriums.caltech.edu/beckman-auditorium). There are 836 seats on the floor and 300 above. Rows wrap around four aisles, with rear gaps and a console. The rake, pitch, arc radii and fabric colors are estimates. The balcony is visible only until its approach can be verified. The folded canopy uses 2,880 triangles in place of 10,368 overlapping triangles.
