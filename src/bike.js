@@ -18,6 +18,23 @@ export function knee(hip, foot) {
     Math.sqrt(Math.max(0, 0.452 ** 2 - (d * d) / 4)) / Math.max(0.001, d)
   return [hip[0], hip[1] + y * 0.5 - z * k, hip[2] + z * 0.5 + y * k]
 }
+
+// The supporting paw travels backward by exactly the distance covered by
+// the body. Roll off the toes, then bring the raised paw back in an arc.
+function strideFoot(phase, length, run) {
+  const d = (phase - Math.round(phase)) * length
+  const half = .4 - .074 * run
+  const away = Math.abs(d) - half
+  if (away <= 0) return [d, 0]
+  const arc = length / 2 - half
+  const roll = .06 + .08 * run
+  const reach = away < roll
+    ? half + away * (1 - .5 * away / roll)
+    : (half + roll / 2) * cos((away - roll) / (arc - roll) * PI / 2)
+  const t = away / arc * PI / 2
+  const lift = sin(t) * (.14 + run * (.22 + .09 * Math.sign(d) * cos(t)))
+  return [Math.sign(d) * reach, lift]
+}
 // Ease along the shortest arc after a manual look, even after several spins.
 export function followOrbit(angle, dt) {
   const next = Math.atan2(sin(angle), cos(angle)) * Math.exp(-6 * dt)
@@ -206,6 +223,8 @@ export function bicycle(bike, part, ball, box, stick) {
   scarf.rotation.set(0.13, -0.34, 0)
   stripe.rotation.copy(scarf.rotation)
   const moving = new Set([scarf, stripe, ...legs.flatMap(Object.values)])
+  // Keep references to the animated feet in local space for the ground shader.
+  bike.userData.feet = legs.map(l => l.foot.position)
   batchParts(paddle, moving)
   batchParts(drivingArms, moving)
   for (const wheel of wheels) batchParts(wheel, moving)
@@ -289,31 +308,37 @@ export function bicycle(bike, part, ball, box, stick) {
       return
     }
     if (walking) {
-      // One complete gait cycle per 1.6 m. Swing opposite arms and feet,
-      // lifting only the foot moving forward. Stand square when stopped.
-      stride += Math.abs(travel) * 2 * PI / 1.6
+      // Lengthen a running stride with speed. A fixed walking stride
+      // used to produce over six full gait cycles a second on Shift.
+      const speed = p.frameTime > 0 ? Math.abs(travel) / p.frameTime : 0
+      const run = T.MathUtils.smoothstep(speed, 2, 7)
+      const length = Math.max(1.6, .43 * speed + .44 * run)
+      stride = (stride + Math.abs(travel) / length) % 1
       // A lift holds the beaver still. It squats over planted feet and
       // swings both arms from the shoulder to a palm height above the ground.
       const pose = p.lift
-      const swing = travel && !pose ? sin(stride) : 0
-      const drop = .11 + .045 * swing ** 2, sink = pose ? .46 * pose.crouch : 0
+      const swing = travel && !pose ? -sin(2 * PI * stride) : 0
+      const drop = T.MathUtils.lerp(.11 + .095 * swing ** 2, .201 - .052 * swing ** 2, run)
+      const sink = pose ? .46 * pose.crouch : 0
       bike.position.set(p.x, floor - drop - sink, p.z)
       bike.rotation.set(0, -heading, 0, 'YXZ')
       const raised = pose ? Math.asin(T.MathUtils.clamp(
         (pose.hands + drop + sink - 1.382) / .515, -1, 1)) + .445 : 0
       for (const {arm,s} of arms) arm.rotation.x = pose
         ? T.MathUtils.lerp(-1.04, raised + (pose.brush ? s * .1 : 0), pose.hold)
-        : -1.04 - s * swing * .48
+        : -1.04 - s * swing * (.48 + .23 * run)
       for (const l of legs) {
-        const lift = travel && !pose ? Math.max(0, l.s * cos(stride)) : 0
-        const foot = [l.hip[0], drop + sink + .055 + .14 * lift, .14 - l.s * .31 * swing]
+        const [offset, lift] = travel && !pose
+          ? strideFoot(stride + (l.s < 0 ? .5 : 0), length, run)
+          : [-.04, 0]
+        const foot = [l.hip[0], drop + sink + .055 + lift, l.hip[2] + offset]
         const joint = knee(l.hip, foot)
         between(l.thigh, l.hip, joint, .115)
         between(l.shin, joint, foot, .098)
         l.joint.position.set(...joint)
         l.foot.position.set(...foot)
       }
-      scarf.rotation.x = stripe.rotation.x = .42 + .09 * swing
+      scarf.rotation.x = stripe.rotation.x = .42 - .26 * run + .09 * swing
       stripe.position.y = scarf.position.y - .19 * sin(scarf.rotation.x)
       bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor)
       return

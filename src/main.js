@@ -1079,6 +1079,8 @@ function frame(now) {
   previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
+    // Some interior windows draw the campus again using the outdoor materials.
+    renderBikeShadow(renderer, sun, null)
     const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
@@ -1129,7 +1131,7 @@ function frame(now) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
+    renderBikeShadow(renderer, sun, walk || (mode === 2 && !fleet.active) ? bike : null, !!walk)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)
