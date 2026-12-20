@@ -101,6 +101,8 @@ Try the red portal on the north side of Hameetman, or enter `#inside-051` direct
 
 **Compare with campus.** Press **I** and check **Buildings with interior photos**. Try the Annenberg Treehouse (`#inside-016`), Resnick’s timber lounge (`#inside-019`), Fairchild’s reading room (`#inside-043`) or Beckman Auditorium (`#inside-091`). Select the photo count to open links to real views and their sources. Map cards also offer Google Earth, satellite, street map and Street View links. The simulator works offline. External references need a connection. See the [room guide, photo coverage and visual comparisons](docs/interior-references.md).
 
+**Check the models.** Open **Settings → Campus reconstruction** or `#reconstruction`. Tap a footprint or search for a name, map number or room. Select **View exterior** for its camera, or compare a documented room with its sources. Try `#reconstruction-051` for Red Door. The notes and map work offline. External photos require a connection.
+
 **Explore campus history.** Press **I → Caltech stories & traditions** or visit `#stories`. In Feynman’s office (`#inside-feynman`), approach the chalkboard and press **E** to find the original lecture recordings. In the Einstein Suite (`#inside-einstein`), look for the violin on the table. Both rooms are historical interpretations. The Athenaeum dining room has its own entrance at `#inside-061`.
 
 **Try the covered walk.** Start at `#mudd-passage` and head east beneath the tiled pavilion. Walk or cycle along the gallery from North Mudd to Arms. Use `#turtles` for a close view of the swimmers and basking turtles at Throop Memorial Garden.
