@@ -59,7 +59,7 @@ import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
-import { terrainGrid, terrainRows } from './terrainGrid'
+import { surveyNormals, terrainGrid, terrainRows } from './terrainGrid'
 import { assemble } from './loadSlices'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
@@ -1332,7 +1332,7 @@ export function mountains(scene, survey) {
     col.copy(brush).lerp(stone, T.MathUtils.smoothstep(h, 120, 1200)).toArray(cols, i * 3)
   }
   g.setAttribute('color', new T.BufferAttribute(cols, 3))
-  g.computeVertexNormals()
+  surveyNormals(g)
   const mat = new T.MeshLambertMaterial({ vertexColors: true })
   mat.onBeforeCompile = shader => valleyMaterial(shader, nightLight)
   // The horizon wraps the entire campus. Reject sectors behind the
