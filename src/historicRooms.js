@@ -1,5 +1,6 @@
 import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
+import { pool } from './roomDetails'
 const pi = Math.PI,
   oak = '#9b6241',
   walnut = '#67412a',
@@ -60,6 +61,24 @@ function lamp(k, x, z, y) {
 export function fairchild(k) {
   const { box, d, h } = k,
     shelves = stacks(k, 5)
+  // In the Library views the pale end wall is brightest just inside the
+  // timber arch, with two warm lamps framing the desk below it.
+  const vault = painted(512, 384, (c, width, height) => {
+    c.fillStyle = '#ddbe95'
+    c.fillRect(0, 0, width, height)
+    const fill = c.createRadialGradient(256, 217, 82, 256, 217, 232)
+    fill.addColorStop(0, '#eed3a5')
+    fill.addColorStop(0.42, '#f4dcb6')
+    fill.addColorStop(0.79, '#fff6eb')
+    fill.addColorStop(1, '#f6d197')
+    c.fillStyle = fill
+    c.fillRect(0, 0, width, 217)
+    for (const x of [91, 421]) {
+      pool(c, x, 241, 57, 104, '#fff1a4')
+      pool(c, x, 241, 21, 39, '#ffffe7')
+    }
+  })
+  k.panel(0, 3.03, -d + 0.007, 8.28, 6.06, vault)
   // Elliptical section with individual timber battens and clerestory slots.
   for (let i = 0; i < 97; i++) {
     const a = ((i + 0.5) * pi) / 97
@@ -67,9 +86,15 @@ export function fairchild(k) {
       y = 2.79 + 3.23 * Math.sin(a)
     const roll = Math.atan2(-3.23 * Math.cos(a), 4.14 * Math.sin(a))
     const width = (Math.hypot(4.14 * Math.sin(a), 3.23 * Math.cos(a)) * pi) / 97
-    box(x, y, 0, width - 0.009, 0.104, 2 * d, '#efbb80', 'wood', 0, 0, roll)
-    // Short louvres follow the vault on both sides above the tables.
     const fromEdge = Math.min(i, 96 - i)
+    const color =
+      fromEdge < 3
+        ? '#fff9c1'
+        : fromEdge < 7
+          ? '#fff0bc'
+          : ['#e1bd9b', '#e8bd94', '#d9b690', '#ddb287'][i % 4]
+    box(x, y, 0, width - 0.008, 0.104, 2 * d, color, 'cove', 0, 0, roll)
+    // Short louvres follow the vault on both sides above the tables.
     if (fromEdge >= 5 && fromEdge <= 19 && fromEdge % 2) {
       for (let j = 0; j < 10; j++) {
         const z = -8.81 + j * 0.69
@@ -80,8 +105,8 @@ export function fairchild(k) {
           width - 0.018,
           0.024,
           0.587,
-          j % 3 ? '#827a71' : '#b0b3ad',
-          'metal',
+          j % 3 ? '#ada9a5' : '#ddd8cc',
+          'light',
           0,
           0,
           roll,
@@ -91,9 +116,30 @@ export function fairchild(k) {
   }
   for (const s of [-1, 1]) {
     box(s * 5.84, 2.82, 0, 3.56, 0.18, 2 * d, '#e4d5bc')
-    box(s * 4.06, 2.85, 0, 0.11, 0.135, 2 * d, '#ffdfa3', 'light')
+    // Dark curved fascia below the timber and a continuous recessed light.
+    for (let i = 0; i < 6; i++) {
+      const a = ((i + 0.5) * pi) / 12
+      box(
+        s * (4.28 - 0.398 * Math.cos(a)),
+        2.99 - 0.395 * Math.sin(a),
+        0,
+        0.115,
+        0.064,
+        2 * d,
+        ['#b4866a', '#b68d75', '#a97655', '#91604f', '#71483b', '#613322'][i],
+        'cove',
+        0,
+        0,
+        s * (a - pi / 2),
+      )
+    }
+    box(s * 4.32, 2.61, 0, 0.24, 0.056, 2 * d, '#fff7da', 'light')
+    box(s * 4.61, 2.693, 0, 0.23, 0.064, 2 * d, '#fffcef', 'light')
     for (const z of [-9, -5, -1, 3, 7]) {
       box(s * 4.32, 1.41, z, 0.35, 2.82, 0.39, '#efe4c9')
+      box(s * 4.12, 1.982, z, 0.092, 0.36, 0.133, '#fff2bf', 'light')
+      box(s * 4.073, 1.982, z, 0.035, 0.089, 0.144, brass, 'metal')
+      box(s * 4.012, 2.77, z, 0.218, 0.21, 0.034, walnut)
       k.solid(s * 4.32, z, 0.35, 0.39)
       shelves(s * 5.61, z + 1.79, 0, 3)
     }
@@ -101,12 +147,17 @@ export function fairchild(k) {
       table(k, 2 * s, z, 2.51, 1.31, 0.76, '#c28756')
       lamp(k, s * 2, z, 0.81)
       for (const a of [-1, 1])
-        for (const b of [-1, 1]) chair(k, 2 * s + a * 0.58, z + b * 0.99, b === 1 ? pi : 0, oak, true)
+        for (const b of [-1, 1])
+          chair(k, 2 * s + a * 0.58, z + b * 0.99, b === 1 ? pi : 0, oak, true)
     }
-    bench(k, 2.58 * s, 6.65, 2.53, (-s * pi) / 2, '#dda555', 2)
-    table(k, 2.49 * s, 4.53, 1.08, 0.93, 0.58, oak)
-    lamp(k, 2.49 * s, 4.53, 0.62)
-    box(s * 3.45, 1.95, -d + 0.12, 0.18, 0.56, 0.22, '#ffe5b6', 'light')
+    // The real pair is closer together. Keep the simulator aisle between
+    // the two chairs and retain a route on both sides of the lounge.
+    bench(k, 2.36 * s, 6.59, 2.61, (-s * pi) / 2, '#e7b774', 2)
+    bench(k, 0.99 * s, 4.54, 1.076, 0, '#e8b968', 1)
+    table(k, 2.15 * s, 4.53, 1.16, 0.93, 0.62, oak)
+    lamp(k, 2.15 * s, 4.53, 0.689)
+    box(s * 2.67, 2.249, -d + 0.12, 0.18, 0.48, 0.22, '#fff5cb', 'light')
+    box(s * 2.67, 2.249, -d + 0.243, 0.19, 0.09, 0.05, brass, 'metal')
   }
   for (let i = 0; i < 36; i++) {
     const a = ((i + 0.5) * pi) / 36
@@ -117,14 +168,15 @@ export function fairchild(k) {
       0.31,
       0.22,
       0.32,
-      '#f2debd',
-      'matte',
+      '#f5deb8',
+      'light',
       0,
       0,
       a - pi / 2,
     )
   }
-  for (let i = -3; i <= 3; i++) k.drum(0, h - 0.21, i * 2.81, 0.155, 0.06, 0.155, '#ffe4b0', 'light')
+  for (let i = -3; i <= 3; i++)
+    k.drum(0, h - 0.21, i * 2.81, 0.155, 0.06, 0.155, '#ffe4b0', 'light')
   box(0, 2.06, -d + 0.12, 5.22, 0.28, 0.28, '#d8c7ae')
   for (const s of [-1, 1]) {
     box(s * 2.5, 1, -d + 0.12, 0.23, 2, 0.27, '#d8c7ae')

@@ -107,6 +107,7 @@ test('nearby detects exterior faces and courtyard walls', () => {
 test('entrances, aisles and exits stay clear in every generated room', () => {
   const context = {
     createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
     save() {},
     restore() {},
     beginPath() {},
@@ -131,6 +132,22 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
       // elevators facing west, so its center is inside the service core.
       if (item.type === 'Braun Gym' || item.code === '032') continue
       const room = interior(item)
+      if (item.code === '043') {
+        expect(room.blocked(.99, 4.54)).toBe(true)
+        expect(room.blocked(-.99, 4.54)).toBe(true)
+        const seat = room.seating.action({x:.99,z:5.36})
+        expect(seat?.[0]).toBe('Sit down')
+        seat[1]()
+        expect(Math.cos(room.seating.seat.yaw)).toBeCloseTo(-1)
+        room.seating.stand()
+      }
+      if (item.code === '074') {
+        expect(room.scene.getObjectByName('rounded matte').count).toBe(206)
+        expect(room.scene.getObjectByName('Institute · curved risers')).toBeDefined()
+        expect(room.blocked(2.06,-6.72)).toBe(true)
+        expect(room.blocked(-3.79,-5.85)).toBe(true)
+        expect(room.blocked(0,-6.72)).toBe(false)
+      }
       if (namedRoom(roomKey(item))) {
         expect(room.title).toBe(namedRoom(roomKey(item)))
         expect(room.blocked(room.spawn.x, room.spawn.z), item.name).toBe(false)

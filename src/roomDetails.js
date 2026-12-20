@@ -15,6 +15,20 @@ export function circle(c, x, y, r, color) {
   c.fill()
 }
 
+// Bake a soft oval of light into an opaque panel. The room pays no extra
+// per-frame lighting cost, even when the wall has many small fixtures.
+export function pool(c, x, y, width, height, color) {
+  c.save()
+  c.translate(x, y)
+  c.scale(width, height)
+  const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+  shade.addColorStop(0, color)
+  shade.addColorStop(1, color.slice(0, 7) + '00')
+  c.fillStyle = shade
+  c.fillRect(-1, -1, 2, 2)
+  c.restore()
+}
+
 // An illustrative court painted once across the whole window bank. The
 // recessed mullions, stool and rails remain solid when viewed obliquely.
 export function gardenWindow(k, x, z, yaw, width, sill, top, bays, frame = steel, rows = 2) {

@@ -47,6 +47,9 @@ export function roomKit(seed) {
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const surface = {
+    // Cove-lit timber viewed from below. The color on each slat carries
+    // the local bounce light, independent of the outdoor solar direction.
+    cove: () => new T.MeshBasicMaterial({ map: oak(random) }),
     metal: () => new T.MeshPhongMaterial({ color: 0xffffff, specular: 0x898985, shininess: 36 }),
     light: () => new T.MeshBasicMaterial(),
     glass: () =>
