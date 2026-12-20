@@ -5,6 +5,7 @@ import { homes, houses } from './housing'
 import { streetNumber } from './catalinaPlan'
 import { $, icon, modal } from './ui'
 import { matchNumber, searchAliases } from './directory'
+import { openStories } from './campusStories'
 
 const tourLabels = {
   '093': 'Moore Lab',
@@ -15,6 +16,7 @@ const tourLabels = {
 }
 const aliases = {
   0: 'millikan library',
+  20: 'einstein suite parlor',
   6: 'rsc sustainability center resnick institute',
   37: 'jrg jcap earle m jorgensen',
   55: 'bechtel courtyard study spot patio glass pavilion betchel study',
@@ -62,7 +64,7 @@ const aliases = {
 }
 const groups = {
   Housing: [...homes, 55],
-  Traditions: [53, 54, 4, ...houses, 29, 49, 50, 51, 52],
+  Traditions: [53, 54, 4, ...houses, 2, 19, 20, 29, 49, 50, 51, 52],
   Dining: [22, 23, 24, 31, 20],
   Sports: [10, 25, 26, 28, 29, 39, 41],
   Games: [10, 11, 12, 13, 19, 29],
@@ -110,6 +112,8 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
     }
   }
   function paint() {
+    // The stories view replaces the contents of this same dialog.
+    if (!map.isConnected) return
     drawMap(map, p, r, x, z)
     pins.replaceChildren()
     const w = map.clientWidth,
@@ -234,7 +238,8 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
       (l) =>
         (category === 'All' ||
           (category === 'Tour' ? number(l) : groups[category].includes(l.i)) ||
-          (category === 'Housing' && l.cat)) &&
+          (category === 'Housing' && l.cat) ||
+          (category === 'Traditions' && l.code === '047')) &&
         (streetNumber(l.code)===Number(q) || (matchNumber(q, l.code) ??
           norm(
             [
@@ -261,6 +266,18 @@ export function atlas(list, go, drawMap, p, initial = 'All') {
             (groups[category].indexOf(b.i) + 1 || 100) || a.code - b.code,
       )
     stops.replaceChildren()
+    if (category === 'Traditions' && !q) {
+      const link = document.createElement('a')
+      link.href = '#stories'
+      link.textContent = 'Caltech stories & traditions →'
+      link.className = 'storyLink'
+      link.onclick = (event) => {
+        event.preventDefault()
+        observer.disconnect()
+        openStories()
+      }
+      stops.append(link)
+    }
     hover = null
     if (category === 'Tour' && matches.length) {
       const summary = document.createElement('h4')

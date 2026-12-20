@@ -44,6 +44,8 @@ import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { stopIndex } from './routes'
 import { places } from './places'
+import { openStories } from './campusStories'
+import { fieldOfView } from './lens'
 import { gamesUI } from './games'
 import { soundtrack } from './music'
 import { cartMotor } from './cartMotor'
@@ -212,6 +214,7 @@ function setMode(m) {
   graphics.reset(performance.now())
   p.fall = undefined
   p.wheels = undefined
+  p.flightArm = undefined
   p.pedalSpeed = 0
   p.seat = null
   fleet.leave(p)
@@ -582,7 +585,7 @@ function photoMode(enabled) {
   photo = enabled
   document.body.classList.toggle('photo', enabled)
   $('#hud').style.visibility = enabled ? 'hidden' : ''
-  cam.fov = 62
+  cam.fov = enabled ? 62 : fieldOfView(mode,cam.aspect)
   cam.updateProjectionMatrix()
   reset()
   drawn = null
@@ -765,6 +768,13 @@ function frame(now) {
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy) f = s = 0
   p.frameTime = dt
+  if (!photo) {
+    const target = fieldOfView(mode, cam.aspect)
+    if (target !== cam.fov) {
+      cam.fov = Math.abs(target - cam.fov) < .025 ? target : T.MathUtils.damp(cam.fov, target, 10, dt)
+      cam.updateProjectionMatrix()
+    }
+  }
   if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
   p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
@@ -1020,6 +1030,9 @@ function visitLink(event) {
     return
   }
   lastUpdate = -Infinity
+  if (location.hash === '#stories') return openStories()
+  if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
+  if (location.hash === '#inside-feynman') return rooms.landmark('047')
   if (location.hash.startsWith('#inside-')) {
     const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
     const enter = i >= 0 && rooms.forPlace(data.visits[i])
@@ -1140,6 +1153,8 @@ function visitLink(event) {
     '#north-fence': [-124, 263, -2.45, 7, -.45],
     '#p3-roof': [-54, 396, -1.91, 8, -.38],
     '#field-edge': [-40, 350, -1.91, 6, -.29],
+    '#turtles': [7.88, 102, 0, 1.1, -.51],
+    '#mudd-passage': [-225.2,112.51,Math.PI/2,1.77,.16],
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
     '#water-forms': [-29, 81, 2.48, 1.77, .19],
@@ -1220,6 +1235,7 @@ function visitLink(event) {
   } else if (fly) {
     dialog.close()
     const walking = [
+      '#mudd-passage',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#catalina-steps', '#catalina-patio', '#del-mar-court',

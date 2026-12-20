@@ -1,13 +1,45 @@
+import { einstein, feynman } from './historyRooms'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { fairchild, gates, dabney, gutenberg } from './historicRooms'
-import { lecture, weddingCake } from './lectureRooms'
+import { lecture, weddingCake, auditorium } from './lectureRooms'
+import { brown, studio, workshop } from './workRooms'
+import { chen, jorgensen, keck, guggenheim } from './atriums'
+import { schlinger, mudd, linde, morgan, church } from './academicRooms'
+import { lloyd, venerable, fleming, blacker } from './houseRooms'
+import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
 
 // Local metres. Width and depth are half extents. These are visual estimates,
 // never survey dimensions. Keep the entrance at +z and the center aisle open.
 const plans = {
+  '047': ['Feynman’s office · Historical reconstruction', 2.83, 2.97, 3.058, feynman, '#9d896e'],
+  einstein: ['Einstein Suite · Restored parlor study', 3.74, 4.92, 3.52, einstein, '#a5643b'],
+  '001': ['Brown Gym court', 11.6, 15, 9.5, brown, '#c18c50'],
+  '009': ['Academic Media control room', 4.6, 5.1, 3.1, studio, '#333845'],
+  '014': ['Bechtel dining pavilion', 7.4, 10, 4.7, bechtel, '#a89e91'],
+  '018': ['Chen atrium', 7.9, 12, 8.6, chen, '#d6d2c7'],
+  '020': ['Schlinger laboratory corridor', 3.1, 10.4, 3.25, schlinger, '#bdab86'],
+  '023': ['North Mudd library', 6.2, 7.3, 4.8, mudd, '#ae7843'],
+  '024': ['Linde heliostat lounge', 4.7, 6, 4.6, linde, '#ad7c51'],
+  '027': ['Morgan Library', 5.4, 7.6, 6, morgan, '#a56e3d'],
+  '029': ['Church vaulted corridor', 1.9, 14.6, 4.25, church, '#925843'],
+  '045': ['Guggenheim balloon gallery', 5.8, 7.6, 6.85, guggenheim, '#cac4b4'],
+  '046': ['Von Kármán lecture hall', 5.7, 6.7, 4.9, auditorium, '#9c9893'],
+  '054': ['Lloyd billiards room', 4.85, 5.8, 3.46, lloyd, '#545050'],
+  '055': ['Venerable House hallway', 1.68, 10, 2.7, venerable, '#49505d'],
+  '057': ['Fleming dining room', 5.9, 11.2, 5.7, fleming, '#978271'],
+  '060': ['Blacker House hallway', 1.53, 10.4, 2.69, blacker, '#39383a'],
+  '061': ['Athenaeum dining room', 7.8, 10.5, 6.85, athenaeum, '#702b37'],
+  '076': ['BBB lecture hall', 7.5, 8.6, 6.2, auditorium, '#898786'],
+  '077': ['Baxter lecture hall', 7.8, 8.95, 6.75, auditorium, '#898886'],
+  '080': ['Jorgensen Earth gallery', 6.8, 10.6, 7.6, jorgensen, '#e5dfd2'],
+  '085': ['Central Engineering workshop', 6.2, 10.6, 6.6, workshop, '#908d81'],
+  '096': ['Broad 100', 5.9, 7.3, 3.82, auditorium, '#853e32'],
+  '096C': ['Café at Broad', 5.5, 7, 3.65, broadCafe, '#aea49c'],
+  '099': ['Avery dining room', 6.5, 8.55, 7.9, avery, '#948678'],
+  127: ['Keck Center reception', 5.4, 8.5, 3.6, keck, '#91887b'],
   '016': ['Annenberg Treehouse', 4.6, 4.7, 3.6, treehouse, '#757c7b'],
   '019': ['Resnick timber lounge', 4.2, 6.5, 4.1, lounge, '#928e86'],
   '021': ['Gutenberg Library', 3.7, 5.4, 3.25, gutenberg, '#535453'],
@@ -51,10 +83,11 @@ function threshold({ box, panel, d }, base) {
 
 export function campusRoom(code) {
   const [title, w, d, h, build, color] = plans[code]
-  const kit = roomKit(31415 + Number(code))
+  const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
-  const props = { ...kit, code, w, d, h }
+  const dayPanes = []
+  const props = { ...kit, code, w, d, h, dayPanes }
   const wall = code === '074' ? '#99979a' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
@@ -68,7 +101,22 @@ export function campusRoom(code) {
   const features = build(props) ?? {}
   threshold(props, features.rise?.(d) ?? 0)
   kit.finish()
-  const carpet = ['016', '021', '043', '072', '074', '091'].includes(code)
+  const carpet = [
+    '009',
+    '016',
+    '021',
+    '043',
+    '046',
+    '054',
+    '055',
+    '060',
+    '061',
+    '072',
+    '074',
+    '076',
+    '077',
+    '091',
+  ].includes(code)
   const floor = polishedFloor(kit, -w, -d, 2 * w, 2 * d, {
     resolution: [768, 1024],
     reflectionSize: [320, 192],
@@ -98,7 +146,7 @@ export function campusRoom(code) {
       float reflection = .105 + .24*fresnel*fresnel;
     `,
   })
-  const warm = ['026', '040', '043', '091'].includes(code)
+  const warm = ['einstein', '023', '024', '026', '027', '040', '043', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
   const sun = new T.DirectionalLight(open ? 0xfff5e0 : 0xffebd0)
   sun.position.set(-6, 6, -4)
@@ -108,6 +156,8 @@ export function campusRoom(code) {
     title,
     scene,
     cam: new T.PerspectiveCamera(68, 1, 0.035, 75),
+    fieldOfView: (aspect) => 68 + 14 * (1 - T.MathUtils.smoothstep(aspect, 0.42, 1.05)),
+    exhibit: features.exhibit,
     windows: open ? { w, d, h } : undefined,
     seating: seating(seats),
     start: d - 1.2,
@@ -119,6 +169,7 @@ export function campusRoom(code) {
       sky.intensity = 1.14 + day * (open ? 0.83 : 0.52)
       sun.intensity = 0.64 + day * (open ? 1.56 : 0.91)
       floor.update(day, low || carpet, dir)
+      for (const pane of dayPanes) pane.material.color.setScalar(0.095 + 0.905 * day)
       features.light?.(day)
     },
     dispose: kit.dispose,

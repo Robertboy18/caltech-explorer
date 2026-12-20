@@ -122,66 +122,20 @@ export function rockGarden(b, ring, ground) {
       }
     }
   }
-  // Basking turtles, their shells, marginal scutes, limbs and heads.
-  for (const [x, z, a] of [
-    [7.3, 100.61, 0.45],
-    [8.35, 100.79, 2.1],
-    [10.95, 94.7, 1.3],
-    [11.64, 98, 3.8],
-    [20.3, 76.98, 1.2],
-    [23.1, 86.1, 2.7],
-  ]) {
-    const y = pondLevel(x)
-    b.shape(shapes[2], x, y + 0.035, z, 0.61, 0.226, 0.48, '#605848')
-    b.shape(
-      new T.SphereGeometry(1, 12, 7),
-      x,
-      y + 0.256,
-      z,
-      0.174,
-      0.124,
-      0.229,
-      '#4f5025',
-      a,
-    )
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) {
-        const u = i * 0.086,
-          v = j * 0.11
-        b.shape(
-          shapes[1],
-          x + u * Math.cos(a) + v * Math.sin(a),
-          y + 0.385 - 0.026 * (i * i + j * j),
-          z + v * Math.cos(a) - u * Math.sin(a),
-          0.05,
-          0.013,
-          0.065,
-          '#68622b',
-          a,
-        )
-      }
-    for (let s of [-1, 1])
-      for (let j of [-1, 1])
-        b.shape(
-          shapes[0],
-          x + s * 0.148 * Math.cos(a) + j * 0.145 * Math.sin(a),
-          y + 0.25,
-          z + j * 0.145 * Math.cos(a) - s * 0.148 * Math.sin(a),
-          0.065,
-          0.045,
-          0.052,
-          '#565a32',
-        )
-    b.shape(
-      shapes[2],
-      x + Math.sin(a) * 0.235,
-      y + 0.302,
-      z + Math.cos(a) * 0.235,
-      0.06,
-      0.064,
-      0.094,
-      '#696e3b',
-      a,
-    )
+  for(const [x,z] of basking){
+    b.shape(shapes[2], x, pondLevel(x) + 0.035, z, 0.61, 0.226, 0.48, '#605848')
   }
 }
+
+// Shared rock locations and basking directions in both basins.
+export const basking = [
+  [7.3, 100.61, 0.45],
+  [8.35, 100.79, 1.98],
+  [10.95, 94.7, 1.3],
+  [11.64, 98, 3.8],
+  [20.3, 76.98, 1.2],
+  [23.1, 86.1, 2.7],
+  [6.27,100.34,5.8],
+  [9.59,100.2,4.65],
+  [23.56,77.95,2.6],
+]

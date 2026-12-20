@@ -1,4 +1,5 @@
 import { bicycle } from './bike'
+import { recoverReach, sweptCamera } from './lens'
 import * as T from 'three'
 export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
@@ -85,7 +86,10 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     const riderMode = mode === 0 && !walk ? -1 : mode
     pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading, cart)
     beaver.visible = mode === 1 && !photo
-    if (!beaver.visible) return
+    if (!beaver.visible) {
+      p.flightArm = undefined
+      return
+    }
 
     // The frame starts at the player's world position. Swing the camera
     // behind that pivot, keeping the beaver low in the frame.
@@ -93,15 +97,17 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     beaver.rotation.set(p.pitch + 0.16, -p.yaw, bank, 'YXZ')
     arm.set(0, 1.15, 5).applyQuaternion(cam.quaternion).normalize()
     let distance = reach
+    const clear = sweptCamera(blocked,p.yaw,aspect)
     for (let d = 0.25; d < reach + 0.25; d += 0.25) {
       const r = Math.min(d, reach)
       const x = p.x + arm.x * r, z = p.z + arm.z * r
       const y = beaver.position.y + arm.y * r
-      if (y < ground(x, z) + 0.35 || blocked(x, z, y)) {
+      if (y < ground(x, z) + 0.35 || clear(x, z, y)) {
         distance = Math.max(0, r - 0.35)
         break
       }
     }
+    distance = p.flightArm = recoverReach(p.flightArm,distance,p.frameTime)
     cam.position.addScaledVector(arm, distance)
     beaver.visible = distance > 0.65
     beaver.scale.setScalar(Math.min(0.65, aspect * 0.56) * distance / reach)

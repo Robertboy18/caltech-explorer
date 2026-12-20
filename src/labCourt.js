@@ -35,14 +35,16 @@ export function wellBarrier(x, z, height, pad) {
 }
 
 // Carve the gallery out of the surveyed footprint, including the corner
-// pavilion. Keep solid piers at the spring lines and closed end walls.
+// pavilion. Both Mudd and Arms return into the covered crosswalk. Leave
+// the piers solid, with a continuous aisle behind their plinths.
 export function galleryOpen(o, x, z, y) {
   const f = fronts[o.code]
   if (!f) return false
   const h = y - o.base
   const corner = recess[o.code]
   if (corner && h < 4.2 && x > corner.west && (z-corner.back)*corner.side > 0) return true
-  if (o.code === '025' && x > -105.5 && z > 111.08 && z < 113.65 && h < ceiling) return true
+  if (o.code === '025' && (x > -105.5 || x < -141.2) && z > 111.15 && z < 113.65 && h < ceiling) return true
+  if (o.code === '023' && (x < -211 || x > -163.2) && z > 111.29 && z < 113.75 && h < ceiling) return true
   if (o.code === '027' && x > -105 && z > 74.35 && z < 76.9 && h < ceiling) return true
   // Through the pavilion's east arch into the rear of the gallery.
   if (o.code === '027' && h < ceiling && x > -216.65 && x < -211.5 &&
@@ -63,16 +65,22 @@ export function galleryOpen(o, x, z, y) {
 }
 
 function arch(b, pos, u, y, radius, top, thickness) {
+  // A returned plaster lip and shaded intrados read from inside the walk,
+  // too. Keep the inner radius identical to the collision profile.
+  const segments=24
   const point = (j, r, d) =>
-    pos(u + r * Math.cos(j * Math.PI / 18), y + r * Math.sin(j * Math.PI / 18), d)
-  for (let j = 0; j < 18; j++) {
+    pos(u + r * Math.cos(j * Math.PI / segments), y + r * Math.sin(j * Math.PI / segments), d)
+  for (let j = 0; j < segments; j++) {
     const a = point(j, radius, 0), c = point(j + 1, radius, 0)
     const A = point(j, radius, -thickness), C = point(j + 1, radius, -thickness)
-    b.quad(a, c, C, A, sandstone)
+    b.quad(a, c, C, A, '#d8c3a6')
     for (const [l, r] of [[a,c],[A,C]])
       b.quad(l, r, [r[0], top, r[2]], [l[0], top, l[2]], stucco)
-    b.quad(point(j, radius, .025), point(j+1, radius, .025),
-      point(j+1, radius+.12, .025), point(j, radius+.12, .025), cream)
+    const p=point(j,radius,.046),q=point(j+1,radius,.046)
+    const r=point(j,radius+.105,.046),s=point(j+1,radius+.105,.046)
+    b.quad(a,c,q,p,sandstone)
+    b.quad(p,q,s,r,cream)
+    b.quad(r,s,point(j+1,radius+.105,0),point(j,radius+.105,0),sandstone)
   }
 }
 
@@ -150,7 +158,7 @@ export function labSides(o,i,len,plane,box,pos,ground){
   // Keep the eastern exit of the Arms gallery open.
   const end=arms && i===11 ? len-depth : len
   plane(0,ceiling,len,o.h-ceiling,0,stucco)
-  const start=kerckhoff&&i===2 ? depth : 0
+  const start=(kerckhoff&&i===2)||(arms&&i===1) ? depth : 0
   plane(start,-4,end-start,ceiling+4,0,stucco)
   const {window,upper}=mallBays(len,plane,box,o.code)
   if(len<2.6)return true
@@ -277,8 +285,6 @@ export function labFront(b, o, len, plane, box, pos) {
   plane(0, ceiling, len, o.h - ceiling, 0, stucco)
   plane(0, -2, len, ceiling+2, -depth, '#b69b79')
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
-  for (const end of o.code === '027' ? [] : o.code === '025' ? [len] : [0, len])
-    box(end, 1.6, .42, 5.4, -depth/2, depth, stucco)
   const {window,upper,sash}=mallBays(len,plane,box,o.code,true)
   // Mudd has an even number of arches but an odd number of window bays.
   const count=o.code==='023'?13:n
@@ -302,8 +308,10 @@ export function labFront(b, o, len, plane, box, pos) {
   for (let i=0;i<=n;i++) {
     const x=i*pitch
     box(x,1.56,.82,5.4,-.34,.68,stucco)
-    box(x,spring-.07,.98,.15,-.34,.85,cream)
-    box(x,.14,.95,.45,-.34,.8,sandstone)
+    box(x,spring-.042,1.006,.084,-.34,.865,cream)
+    box(x,spring-.119,.916,.074,-.34,.79,sandstone)
+    box(x,.046,.937,.274,-.34,.791,sandstone)
+    box(x,.216,.94,.066,-.34,.795,cream)
     if (i===n) break
     const u=x+pitch/2
     if(i%5!==3){
@@ -339,13 +347,35 @@ function gate(b,y,z){
   b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
   for(const s of [-1,1]){
     b.box(x+s*2.69,y+5.93,z,.43,.58,5.82,stucco)
-    for(let j=-1;j<=1;j++)b.box(x+s*2.69,y+6.26,z+j*1.6,.54,j?.25:.76,1.78,cream)
     b.box(x,y+5.99,z+s*2.68,5.7,.51,.45,stucco)
   }
   b.cyl(x,y+5.85,z,2.7,.32,stucco)
-  const point=(i,j)=>[x+2.58*Math.cos(i*.15708)*Math.cos(j*Math.PI/20),y+6+1.72*Math.sin(i*.15708),z+2.58*Math.cos(i*.15708)*Math.sin(j*Math.PI/20)]
-  for(let i=0;i<10;i++)for(let j=0;j<40;j++)
-    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),(i+j)%3?'#48889e':'#649eaa')
+  // The green glazed courses and stepped parapet follow the Wilson
+  // Avenue photo. Tile widths and the dome profile are estimates.
+  const point=(i,j,offset=0)=>{
+    const phi=i*Math.PI/38, theta=j*Math.PI/36
+    const r=(2.58+offset)*Math.cos(phi)
+    return [x+r*Math.cos(theta),y+6+(1.72+offset)*Math.sin(phi),z+r*Math.sin(theta)]
+  }
+  const tiles=['#558d88','#669d94','#73a399','#61958e','#608f8b']
+  for(let i=0;i<19;i++)for(let j=0;j<72;j++){
+    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),tiles[(i*17+j*3+i*j)%tiles.length])
+    b.quad(point(i,j,.01),point(i+.064,j,.01),point(i+.064,j+1,.01),point(i,j+1,.01),'#436e68')
+  }
+  for(const s of [-1,1])for(const t of [-1,1]){
+    for(const [v,size,height,c] of [[.22,1.35,.51,sandstone],[2.86,1.34,.08,sandstone],[2.97,1.43,.14,cream]]){
+      b.box(x+s*2.28,y+v,z+t*2.28,size,height,size,c)
+    }
+  }
+  for(const s of [-1,1]){
+    const profile=t=>6.23+.49*Math.exp(-t*t*3)+.16*Math.exp(-Math.pow(Math.abs(t)-1.96,2)*9)
+    for(let i=-16;i<16;i++){
+      const p=(j,h,d)=>[x+s*d,y+h,z+j*.182]
+      const h=profile(i*.182),v=profile((i+1)*.182)
+      b.quad(p(i,6.2,2.97),p(i,h,2.97),p(i+1,v,2.97),p(i+1,6.2,2.97),stucco)
+      b.quad(p(i,h,2.97),p(i,h,2.4),p(i+1,v,2.4),p(i+1,v,2.97),cream)
+    }
+  }
 }
 
 export function muddGate(b,ground){
@@ -403,7 +433,8 @@ export function cornerFront(b,o,i,len,h,plane,box){
     }
   }
   plane(0,4.2,len,h-4.2,0,stucco)
-  const start=i===0?depth:0, end=i===11?len-width:len
+  // The east wall of North Mudd ends at its recessed gallery wall.
+  const start=i===0?depth:0, end=i===11?len-width:len-3.1
   if(side===1) plane(start,-4,end-start,8.2,0,stucco)
   const {upper,window}=mallBays(len,plane,box,o.code)
   const n=Math.round(len/4.1)

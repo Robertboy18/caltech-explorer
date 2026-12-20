@@ -42,12 +42,21 @@ export function hedge(b, g, x, z, dx, dz, h = 1, flowers = false) {
   }
 }
 
+// Long tendrils collect above the piers, leaving the arch crowns visible.
 export function vines(b,x,y,z,w,h){
-  for(let i=0;i<w*4;i++){
-    const drop=h*(.65+.21*Math.sin(i*.37)+.15*Math.cos(i*2.4))
-    for(let j=0;j<3;j++)
-      b.shape(leaf,x+i*.25,y+.14-drop*j*.34,z,.38,.25+drop*.22,.32,
-        ['#617737','#475d2b','#344e2c'][j],i,.16*Math.sin(i))
+  const phase=x*.71+z*1.37
+  for(let i=0;i<w*5;i++){
+    const t=(i+.5)/(w*5), a=i*12.71+phase
+    const drop=h*(.18+.12*Math.sin(a*4)+.62*Math.pow(Math.cos(t*Math.PI),4))
+    const u=x+t*w
+    for(let j=0;j<4;j++){
+      const v=y+.08-drop*j/3, d=z+.083*Math.sin(a+j)
+      b.shape(leaf,u+.088*Math.cos(a*j),v,d,.226,.156+drop*.069,.166,
+        ['#779341','#577933','#527332','#36532d'][j],a,.31*Math.sin(i))
+      if(j===3 || i%2===0)
+        b.shape(leaf,u+.12*Math.sin(a),v-.102,d+(z>100?-.134:.134),
+          .145,.052,.1,j===3?'#6d8837':'#879d42',a*.7,.7*Math.sin(a))
+    }
   }
 }
 export function rack(b,g,x,z){

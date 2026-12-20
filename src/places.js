@@ -13,8 +13,8 @@ import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
 import { $, modal, dialog, icon } from './ui'
 import { compare } from './photoGuide'
+import { openStories } from './campusStories'
 import { photoCount, photoSubjects, roomEvidence } from './photoCatalog'
-import { namedRoom } from './campusRooms'
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
@@ -56,7 +56,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   // Several footprints can share a campus code. Keep their reports distinct.
   const roomKeys = new Map()
   for (const item of list) {
-    const key = item === ramo ? 'ramo' : item.code
+    const key = item === ramo ? 'ramo' : item.variant ?? item.code
     roomKeys.set(key && /^[a-zA-Z0-9-]+$/.test(key) && !roomKeys.has(key) ? key : 'building-' + item.id, item)
   }
   let activeItem, entry
@@ -65,6 +65,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   function showPhotos(item) {
     const photos = $('#roomPhotos')
     const count = photoCount(item)
+    if (item.variant === 'einstein') {
+      photos.hidden = false
+      photos.textContent = 'History'
+      photos.onclick = openStories
+      return
+    }
     photos.hidden = !count
     photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
     photos.onclick = () => compare(item, entryVisit(data.visits, item))
@@ -103,10 +109,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     }
     inside = true
     here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
-    p.yaw = patio ? Math.PI/2 : room.spawn?.yaw ?? 0
+    const portrait = innerWidth < innerHeight && room.spawn?.portraitYaw !== undefined
+    p.yaw = patio ? Math.PI/2 : portrait ? room.spawn.portraitYaw : room.spawn?.yaw ?? 0
     p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
     document.body.classList.add('indoors', 'room-view')
-    exit.textContent = '← Exit · ' + item.name
+    const shortName = entryVisit(data.visits,item)?.indexName
+    exit.textContent = '← Exit · ' + (item.name.length > 45 && shortName ? shortName : item.name)
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' :
       item.type + ' · Imagined interior')
@@ -116,8 +124,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   function browse() {
     modal(
       'Building interiors',
-      '<p>Search by name, campus number, room type or #ID.</p><input id="roomSearch" placeholder="Try Treehouse, Fairchild or 19" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" id="withPhotos"> Buildings with interior photos</label><div id="roomResults"></div>',
+      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Einstein, Feynman, Treehouse or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" id="withPhotos"> Buildings with interior photos</label><div id="roomResults"></div>',
     )
+    $('.storyLink').onclick = openStories
     const input = $('#roomSearch'),
       results = $('#roomResults')
     const ordered = [...list].sort(
@@ -140,7 +149,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
             ? q !== '#' + item.id
             : /^\d+[a-z]?$/.test(q)
               ? code.toLowerCase() !== q.replace(/^0+/, '')
-              : !words([item.name, item.type, namedRoom(item.code), searchAliases(item.code),
+              : !words([item.name, item.type, searchAliases(item.code),
                   photoSubjects(item)].join(' ')).includes(query)
         )
           continue
@@ -302,6 +311,15 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
           show()
         })
       }
+      const exhibit = room.exhibit
+      if (exhibit && Math.hypot(here.x-exhibit.x, here.z-exhibit.z) < exhibit.radius) {
+        return show(exhibit.title, () => {
+          modal(exhibit.title, '<p id="exhibitText"></p><a id="exhibitSource" target="_blank" rel="noopener"></a>')
+          $('#exhibitText').textContent = exhibit.text
+          $('#exhibitSource').href = exhibit.source
+          $('#exhibitSource').textContent = exhibit.action + ' ↗'
+        })
+      }
       return show()
     }
     if (inside) {
@@ -350,6 +368,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   return {
     browse,
+    landmark(key) {
+      const item = roomKeys.get(key)
+      if (!item) return
+      visit(item)
+      open(item)
+    },
     reportPose() {
       if (!inside || !activeItem) return
       const [key] = [...roomKeys].find(([, item]) => item === activeItem)
@@ -437,6 +461,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       if (previousView === key && animationTime < windowUpdate) return false
       previousView = key
       cam.aspect = aspect
+      if (current.fieldOfView) cam.fov = current.fieldOfView(aspect)
       cam.updateProjectionMatrix()
       const height = eye.y ?? room?.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
       cam.position.set(eye.x, height, eye.z)

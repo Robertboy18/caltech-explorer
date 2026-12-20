@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { recoverReach, sweptCamera } from './lens'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
@@ -345,7 +346,7 @@ export function bicycle(bike, part, ball, box, stick) {
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
     }
 
-    bike.visible = chaseCamera(p,cam,ground,obstacle,y)
+    bike.visible = chaseCamera(p,cam,ground,obstacle,y,false,true)
   }
 }
 function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
@@ -406,20 +407,20 @@ function seatedCamera(p, cam, ground, obstacle) {
   return true
 }
 
-export function chaseCamera(p, cam, ground, obstacle, y, cart = false) {
+export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling = false) {
   const angle = p.yaw + p.orbit
   const dx = -sin(angle),
     dz = cos(angle)
   const limit = cart ? 5.65 : cam.aspect < 0.85 ? 4.9 : 4.38
-  const pitch = T.MathUtils.clamp(0.315 - p.pitch, 0.015, 1.04)
+  const pitch = T.MathUtils.clamp((cycling ? .263 : .315) - p.pitch, 0.015, 1.04)
   const slope = Math.tan(pitch)
   // Use the same ray for the clearance test, retraction and recovery. At
   // full reach its far end is exactly the original chase camera position.
   const eye = y + (cart ? 1.11 : 1.69)
   const rise = cart ? slope : slope - 0.58 / limit
-  let r = cameraReach(p, eye, angle, rise, limit, ground, obstacle)
-  // Retract immediately against walls and ease out when the path clears.
-  if (p.arm < r) r -= (r - p.arm) * Math.exp(-8 * p.frameTime)
+  const clear = sweptCamera(obstacle, angle, cam.aspect)
+  const targetReach = cameraReach(p, eye, angle, rise, limit, ground, clear)
+  const r = recoverReach(p.arm, targetReach, p.frameTime)
   p.arm = r
   const framing = 0.012 + 0.1 * T.MathUtils.smoothstep(innerHeight, 320, 580)
   // At a doorway or a retaining wall, travel back from the eye along the
@@ -442,7 +443,7 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false) {
   const target = Math.max(ground(X, Z) + 0.62, h + Math.max(0, 3.6 - r) * 0.83)
   while (h < target) {
     const next = Math.min(target, h + 0.18)
-    if (obstacle(X, Z, next)) break
+    if (clear(X, Z, next)) break
     h = next
   }
   cam.position.set(X, h, Z)
