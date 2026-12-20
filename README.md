@@ -28,6 +28,8 @@ The simulator limits draft openings and shares to three per minute with a three-
 
 Indoor reports include the room, entrance, camera and seat when available. If a saved spot is blocked, the room opens at its entrance instead.
 
+For private review, open **Report a fix → Save or review on this device**. Save a view with an optional photo, check the images, then approve for local download or decline and delete. Approval never posts a report. The queue stores up to eight reports and 10 MB of images in this browser profile. Anyone with that profile can see them. A reference photo needs permission, a place and a date. A new JPEG discards camera metadata. Check for personal details visible in the image itself.
+
 ## Explore on foot
 
 Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf). Start anywhere. In Walk mode, open **Walking tour** on a place card for a detail to look for. A checkmark on the map list means you’ve visited that stop. The next suggestion follows the booklet order.

@@ -1228,6 +1228,8 @@ function visitLink(event) {
     dialog.close()
     if (at.room) return rooms.restorePose(at)
     const { mode: travel, ...view } = at
+    // A room exit writes its original door pose. Apply the saved point last.
+    rooms.leave()
     // Place the visitor first so the mode change can move them out of a wall.
     Object.assign(p, view)
     stairY = perch = undefined
