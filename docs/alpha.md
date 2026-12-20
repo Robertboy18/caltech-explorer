@@ -198,6 +198,8 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
+The furniture visible from the terrace also serves the indoor camera. It now uses the indoor counter reflection while compiling each program, then clears it before the next outdoor draw. A second comparison against `6a7440c` on the same jump reduced new programs at entry from two to zero. In one pair, the time at the door fell from 43.6 to 22.6 ms on Maximum and from 33.5 to 31.6 ms on High. The first interval after jumping remained about 67 ms, with a maximum of 16.8 ms during the following walk.
+
 #### The café tables and winter window light
 
 In [Pankow’s second, third and fifth cafeteria photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), the communal slab has an uneven edge. Bent plywood chairs face it and the round white tables. View 6 shows high seats with handholds and metal runners. The model uses estimated seat heights of 46 and 76 cm. Collision follows the turned chairs. The seated figures reach their table edges and rest their feet on the floor or rail. Individual grain, numbers, people and exact positions are illustrative. The register and pastry case follow the more recent on-site description even where older photos show other equipment.

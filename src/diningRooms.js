@@ -256,8 +256,10 @@ function openRoom(kit, crowd, materials, floor) {
     warm(renderer) {
       const low = lightweight(renderer.domElement.dataset.quality)
       selectMaterials(low)
-      return warmRoom(renderer, scene, cam, floor.mirror, scene, () => {
-        preparedLow = low
+      return warmRoom(renderer, scene, cam, floor.mirror, {
+        next() {
+          preparedLow = low
+        },
       })
     },
     blocked(x, z) {

@@ -1,3 +1,4 @@
+import { lightweight } from './quality'
 import { bentChair, burl, liveEdge, stoolShell, pedestal } from './marketFurniture'
 import { marketDoor, doorFrame } from './marketDoor'
 import { air, shower } from './weather'
@@ -402,7 +403,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
   scene.fog = new T.Fog(0xcddbe1, 26, 82)
   const probe = counterProbe(scene, finishes, floor.dry)
   const clearDay = new T.Color('#b7dff7')
-  let drops, prepared = false
+  let drops, preparedLow
   function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
     const cloud = air.overcast.value
     const diffuse = day * (1 - cloud * .23)
@@ -422,9 +423,11 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
       drops.layers.set(2)
     }
     if (drops) drops.visible = localView && air.rainfall.value > 0
-    if (renderer && !prepared) {
+    if (renderer && preparedLow !== low) {
+      if (low) probe.clear()
+      else probe.prepare()
       prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
-      prepared = true
+      preparedLow = low
     }
     probe.update(renderer, day, low, people)
   }
@@ -435,8 +438,17 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
     // While outside, the interior furniture is on the campus instead of
     // in this scene. Prepare it and the separate window layers in stages.
     warm(renderer) {
-      const views = warmRoom(renderer, scene, cam, floor.mirror, scene, () => { prepared = true })
-      return warmRoom(renderer, scene, cam, floor.mirror, model, views)
+      const low = lightweight(renderer.domElement.dataset.quality)
+      const views = warmRoom(renderer, scene, cam, floor.mirror, {
+        next() {
+          preparedLow = low
+        },
+      })
+      return warmRoom(renderer, scene, cam, floor.mirror, {
+        subject: model,
+        probe: low ? null : probe,
+        next: views,
+      })
     },
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {

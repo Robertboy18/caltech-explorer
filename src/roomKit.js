@@ -283,7 +283,7 @@ export function prepareRoom(renderer, scene, cam, mirror, subject = scene) {
 // Work between frames as the visitor approaches. The linear floor pass
 // needs different shader variants from those used for the final display.
 // The caller cancels any pending stages before entering or disposing.
-export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
+export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, probe } = {}) {
   const maps = new Set()
   subject.traverse(({ material }) => {
     const map = material?.map
@@ -298,13 +298,24 @@ export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
       renderer.initTexture(textures.pop())
     return textures.length ? upload : next
   }
+  // Through the windows, the campus draws the furniture without an indoor
+  // reflection. compileAsync selects its programs synchronously, then polls
+  // for completion. Restore the street materials before the next draw.
+  function link(compile) {
+    try {
+      probe?.prepare()
+      compile()
+    } finally {
+      probe?.clear()
+    }
+  }
   function display() {
-    void renderer.compileAsync(subject, cam, scene)
+    link(() => renderer.compileAsync(subject, cam, scene))
     return upload
   }
   if (!mirror || lightweight(renderer.domElement.dataset.quality)) return display
   return () => {
-    prepareRoom(renderer, scene, cam, mirror, subject)
+    link(() => prepareRoom(renderer, scene, cam, mirror, subject))
     return display
   }
 }

@@ -144,7 +144,11 @@ function stubRoomCanvas() {
     rotate() {},
   }
   vi.stubGlobal('document', {
-    createElement: () => ({ getContext: () => context }),
+    createElement() {
+      const ctx = Object.create(context)
+      ctx.canvas = { getContext: () => ctx }
+      return ctx.canvas
+    },
   })
 }
 
@@ -298,6 +302,73 @@ function redDoorRoom(staged = false) {
   stubRoomCanvas()
   return interior({ code: '051', base: -1.36 }, staged)
 }
+
+test.each(['high', 'performance'])(
+  'prepare the %s Red Door counter between street views and enter on Low',
+  (quality) => {
+    const room = redDoorRoom()
+    try {
+      const steel = room.model.getObjectByName('box metal').material
+      room.model.removeFromParent()
+      room.windowLight(1)
+      const variants = []
+      function compile(model) {
+        if (model === room.model) variants.push(steel.envMap)
+      }
+      const renderer = {
+        domElement: { dataset: { quality } },
+        compile: vi.fn(compile),
+        compileAsync: vi.fn(compile),
+        initTexture: vi.fn(),
+        setRenderTarget: vi.fn(),
+        getRenderTarget: () => null,
+      }
+      let stage = room.warm(renderer)
+      while (stage) {
+        stage = stage()
+        expect(steel.envMap).toBeNull()
+      }
+      if (quality === 'high') {
+        expect(variants[0]?.isCubeTexture).toBe(true)
+        expect(variants).toEqual([variants[0], variants[0]])
+      } else expect(variants).toEqual([null])
+      renderer.compile.mockClear()
+      room.scene.add(room.model)
+      room.reset()
+      room.light(1, true, undefined, renderer)
+      expect(steel.envMap).toBeNull()
+      expect(renderer.compile).toHaveBeenCalledTimes(quality === 'high' ? 1 : 0)
+    } finally {
+      room.scene.add(room.model)
+      room.dispose()
+      vi.unstubAllGlobals()
+    }
+  },
+)
+
+test('an interrupted Red Door warmup leaves the counter ready for the street', () => {
+  const room = redDoorRoom()
+  try {
+    const steel = room.model.getObjectByName('box metal').material
+    const renderer = {
+      domElement: { dataset: { quality: 'maximum' } },
+      compile: vi.fn(),
+      compileAsync() {
+        expect(steel.envMap?.isCubeTexture).toBe(true)
+        throw Error('cancelled')
+      },
+      setRenderTarget: vi.fn(),
+      getRenderTarget: () => null,
+    }
+    const display = room.warm(renderer)()
+    expect(steel.envMap).toBeNull()
+    expect(display).toThrow('cancelled')
+    expect(steel.envMap).toBeNull()
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
 
 test('cancelling a partly furnished market frees its unpublished meshes', () => {
   const close = vi.spyOn(InstancedMesh.prototype, 'dispose')

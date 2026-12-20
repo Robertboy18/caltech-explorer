@@ -84,7 +84,7 @@ test('warm the anchored furniture and patio on separate idle callbacks without r
   anchored.add(new T.Mesh(new T.BoxGeometry(), wood))
   const cam = new T.PerspectiveCamera()
   const inside = warmRoom(renderer, room, cam, null)
-  const display = warmRoom(renderer, room, cam, null, anchored, inside)
+  const display = warmRoom(renderer, room, cam, null, { subject: anchored, next: inside })
   expect(renderer.compileAsync).not.toHaveBeenCalled()
   const maps = display()
   expect(renderer.compileAsync).toHaveBeenCalledExactlyOnceWith(anchored, cam, room)
