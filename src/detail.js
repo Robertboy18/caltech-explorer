@@ -11,7 +11,7 @@ export function haze(shader) {
     `
  #include <fog_fragment>
  #ifdef USE_FOG
- gl_FragColor.rgb=mix(gl_FragColor.rgb, fogColor, .56*smoothstep(95.,870.,vFogDepth));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb, fogColor, .30*smoothstep(105.,970.,vFogDepth));
  #endif`,
   )
 }

@@ -4,6 +4,7 @@ import { build, preview } from 'vite'
 import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { fieldOfView } from '../src/lens.js'
 
 const root = resolve(process.env.ROOT || '.')
 const run = process.argv[2] || 'current'
@@ -3206,6 +3207,34 @@ async function start(reload = false) {
   }, day)
 }
 // Cross both room streaming boundaries, then turn to reveal unseen tiles.
+async function horizonViews() {
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  const rows = {}
+  for (const [name, x, z, yaw, pitch, altitude] of [
+    ['foothills', -76, 98, 0, -0.12, 44],
+    ['north-high', 3, 119, 0, -0.22, 190],
+    ['west-high', -150, 246, -1.42, -0.23, 167],
+    ['east', 232, 62, 1.8, -0.15, 63],
+    ['south', 84, 324, 3.1, -0.19, 117],
+    ['evening', 3, 119, 0, -0.22, 190],
+  ]) {
+    if (name === 'evening') await page.evaluate((t) => qa.fixed(t), night)
+    await outdoor(x, z, yaw, pitch, altitude)
+    // A slow historical build can start with an inverted lens. Lock both
+    // sides of the comparison to the same settled field of view.
+    const fov = fieldOfView(1, viewport.width / viewport.height)
+    await page.evaluate((v) => {
+      qa.cam.fov = v
+      qa.cam.updateProjectionMatrix()
+    }, fov)
+    await shot(name)
+    if (Math.abs(cameras[name].verticalFov - fov) > 0.001)
+      throw Error('Unsettled horizon camera ' + name)
+    rows[name] = await page.evaluate(() => qa.last)
+  }
+  await writeFile(dir + '/horizon.json', JSON.stringify(rows, null, 2))
+}
+
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -3702,6 +3731,7 @@ try {
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
     if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()
     else if (process.env.SCENES === 'counter') await counterViews()
     else if (process.env.SCENES === 'lilies') await lilyGallery()
