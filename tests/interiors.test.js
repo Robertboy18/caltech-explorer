@@ -286,6 +286,7 @@ test('the ninth floor links both elevators, the north study tables and south cla
 function redDoorRoom(staged = false) {
   const gradient = () => ({ addColorStop() {} })
   const ctx = {
+    rotate() {},
     fillRect() {},
     fillText() {},
     scale() {},

@@ -1,3 +1,4 @@
+import { bentChair, burl, liveEdge, stoolShell, pedestal } from './marketFurniture'
 import { marketDoor, doorFrame } from './marketDoor'
 import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
@@ -16,8 +17,7 @@ const dark = '#26252b',
   metal = '#9f9fa0',
   white = '#eeede8',
   red = '#e11323'
-const oak = '#eab579',
-  pi = Math.PI
+const pi = Math.PI
 
 function shell({ box, drum, solid, panel }) {
   const frame = '#29292a'
@@ -153,95 +153,72 @@ function shell({ box, drum, solid, panel }) {
   }
 }
 
-function seating({ box, drum, oval, solid, contact, seats, random }) {
+function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
   const patrons = []
-  function chair(x, z, side, high = false) {
-    const h = high ? 0.744 : 0.437
-    const color = high ? '#f2ede7' : oak
-    solid(x, z, 0.482, 0.472, false)
-    contact(x, z, 0.415, 0.413, 0.19)
-    for (const s of [-1, 1])
-      for (const r of [-1, 1]) {
-        drum(
-          x + s * 0.182,
-          h / 2,
-          z + r * 0.181,
-          0.036,
-          h,
-          0.036,
-          high ? metal : '#935c31',
-          'matte',
-          0,
-          r * 0.089,
-          -s * 0.081,
-        )
-        contact(x + s * 0.202, z + r * 0.204, 0.061, 0.061, 0.71)
-      }
-    if (high) box(x - side * 0.2, 0.29, z, 0.034, 0.039, 0.414, metal)
-    box(x, h, z, 0.451, 0.047, 0.449, color, 'matte', 0, 0, side * 0.021)
-    for (const s of [-1, 1])
-      box(
-        x + side * 0.193,
-        h + 0.139,
-        z + s * 0.163,
-        0.032,
-        0.29,
-        0.034,
-        color,
-        'matte',
-        0,
-        0,
-        -side * 0.132,
-      )
-    box(x + side * 0.226, h + 0.292, z, 0.041, 0.283, 0.427, color, 'matte', 0, 0, -side * 0.13)
-    oval(x + side * 0.24, h + 0.424, z, 0.041, 0.089, 0.427, color)
-    for (const s of [-1, 1])
-      box(
-        x + side * 0.19,
-        h + 0.29,
-        z + s * 0.216,
-        0.048,
-        0.257,
-        0.064,
-        color,
-        'matte',
-        s * side * 0.28,
-        0,
-        -side * 0.13,
-      )
+  const maple = profile('Plywood', 'wood', bentChair())
+  const stool = profile('Study stool', 'matte', stoolShell())
+  const base = profile('Pedestal', 'matte', pedestal())
+  const rail = { reach: 0.208, height: 0.296 }
+  function chair(x, z, side, high, tone, yaw = side > 0 ? 0 : pi) {
+    solid(x, z, 0.482, 0.472, false, yaw)
+    contact(x, z, 0.415, 0.413, 0.21, yaw)
+    if (!high) {
+      maple(x, 0, z, ['#ead4b9', '#f2e2d3', '#eedabe', '#fff5e8'][tone % 4], yaw)
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw)
+      for (const a of [-0.185, 0.185])
+        for (const b of [-0.124, 0.124])
+          contact(x + a * c + b * s, z - a * s + b * c, 0.04, 0.096, 0.63, yaw)
+      return
+    }
+    stool(x, 0, z, '#f4f0e8', yaw)
+    for (const a of [-1, 1]) {
+      const v = z + 0.182 * a
+      box(x, 0.008, v, 0.485, 0.016, 0.016, metal, 'metal')
+      contact(x, v, 0.487, 0.027, 0.41)
+      for (const b of [-1, 1])
+        box(x + 0.198 * b, 0.383, v, 0.014, 0.759, 0.014, metal, 'metal', 0, 0, 0.105 * b)
+    }
+    box(x - side * rail.reach, rail.height - 0.009, z, 0.018, 0.018, 0.38, metal, 'metal')
   }
   // Long live-edge slab against the east window bank.
   solid(-1.94, 0.12, 0.91, 6.33, false)
   contact(-1.94, 0.12, 0.965, 6.33, 0.25)
-  box(-1.94, 0.737, 0.12, 0.89, 0.087, 6.33, '#7f604e', 'wood')
-  for (let i = 0; i < 64; i++)
-    for (const s of [-1, 1]) {
-      box(
-        -1.94 + s * (0.443 + random() * 0.014),
-        0.737,
-        -3 + i * 0.0988,
-        0.042,
-        0.078,
-        0.103,
-        '#916441',
-        'wood',
-      )
-    }
+  profile('Dining slab', 'wood', liveEdge(random), burl())(-1.94, 0.737, 0.12, '#dcc8b2')
   for (const z of [-2.49, 0.12, 2.72]) {
-    box(-1.94, 0.345, z, 0.7, 0.69, 0.091, '#493529')
+    box(-1.94, 0.347, z, 0.7, 0.694, 0.091, '#493529')
     box(-1.94, 0.065, z, 0.77, 0.091, 0.15, '#392c27')
   }
   for (let j = 0; j < 9; j++) {
     const z = -2.67 + j * 0.69
     for (const s of [-1, 1]) {
       const x = -1.94 + s * (0.697 + random() * 0.052)
-      chair(x, z, s)
+      chair(x, z, s, false, j + s + 1)
       if (s > 0) seats.push({ x, z, y: 1.22, yaw: -pi / 2 })
-      else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.461])
+      else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.458, 0.7805])
     }
-    drum(-1.94, 0.797, z, 0.076, 0.026, 0.076, metal, 'metal')
-    drum(-1.94, 0.934, z, 0.011, 0.275, 0.011, metal, 'metal')
-    oval(-1.94, 1.08, z, 0.042, 0.042, 0.042, metal, 'metal')
+    // Small stainless clips sit directly on the slab. One table number
+    // is readable in the photographer's view over the end of the table.
+    drum(-1.94, 0.786, z, 0.074, 0.012, 0.074, '#b3b6b9', 'metal')
+    drum(-1.94, 0.796, z, 0.048, 0.013, 0.048, metal, 'metal')
+    drum(-1.94, 0.891, z, 0.005, 0.182, 0.005, metal, 'metal')
+    for (const a of [-1, 1]) {
+      box(-1.94, 0.993, z + a * 0.009, 0.005, 0.031, 0.004, metal, 'metal', 0, a * 0.51)
+      box(-1.94, 1.016, z + a * 0.009, 0.005, 0.023, 0.004, metal, 'metal', 0, -a * 0.71)
+    }
+    if (j === 6) {
+      const number = painted(96, 114, (c, w, h) => {
+        c.fillStyle = '#fffdf4'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#192439'
+        c.textAlign = 'center'
+        c.font = 'bold 81px Arial'
+        c.fillText('26', w / 2, 86, w - 10)
+      })
+      box(-1.94, 1.059, z, 0.004, 0.108, 0.092, white)
+      for (const s of [-1, 1])
+        panel(-1.94 + s * 0.0023, 1.059, z, 0.092, 0.108, number, (s * pi) / 2)
+    }
   }
   // Round tables and taller study tables along the glass.
   for (const [i, z] of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43].entries()) {
@@ -249,15 +226,29 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
       h = high ? 1.049 : 0.761,
       x = high ? -1.708 : -1.65 + 0.097 * Math.sin(2 * i)
     solid(x, z, 1.17, high ? 1.87 : 1.16)
-    if (high) box(x, h, z, 1.071, 0.063, 1.87, '#996948', 'wood')
-    else drum(x, h, z, 1.16, 0.054, 1.16, '#fffafa')
-    drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
-    drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
+    if (high) {
+      box(x, h, z, 1.071, 0.063, 1.87, '#674837', 'wood')
+      drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
+      drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
+    } else {
+      drum(x, h, z, 1.16, 0.043, 1.16, '#fffafa')
+      base(x, 0, z, '#f4ede3')
+    }
     for (const s of [-1, 1])
       for (const dz of [-0.338, 0.338]) {
-        chair(x + s * 0.745, z + dz, s, high)
+        const px = x + s * 0.745,
+          pz = z + dz
+        const facing = high ? (-s * pi) / 2 : Math.atan2(-s * 0.745, -dz)
+        chair(px, pz, s, high, i + s + 1, facing + pi / 2)
         if (dz > 0 && ((s === -1 && i % 2 === 0) || (s === 1 && i === 2)))
-          patrons.push([x + s * 0.745, z + dz, (-s * pi) / 2, high ? 0.768 : 0.461])
+          patrons.push([
+            px,
+            pz,
+            facing,
+            high ? 0.763 : 0.458,
+            h + (high ? 0.0315 : 0.0215),
+            high ? rail : undefined,
+          ])
       }
   }
   // A second staggered row sits directly beside the backless queue seats.
@@ -298,7 +289,7 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
           -s * 0.084,
         )
       }
-      if (s < 0) patrons.push([x, cz, 0, 0.47])
+      if (s < 0) patrons.push([x, cz, 0, 0.484, 0.7675])
       else seats.push({ x, z: cz, y: 1.22, yaw: 0 })
     }
     drum(x - 0.124, 0.841, z + 0.149, 0.083, 0.152, 0.083, '#f5f0e5')
@@ -354,10 +345,10 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
 
 function studyDetails({ box, drum }) {
   for (const z of [-2.09, 0.29, 2.302]) {
-    drum(-1.66, 0.862, z, 0.091, 0.154, 0.091, '#e4decc')
-    drum(-1.66, 0.941, z, 0.096, 0.013, 0.096, dark)
-    box(-1.69, 0.806, z + 0.179, 0.234, 0.028, 0.173, '#244d68', 'matte', 0.21)
-    box(-1.69, 0.818, z + 0.179, 0.219, 0.01, 0.16, '#ded5be', 'matte', 0.21)
+    drum(-1.66, 0.857, z, 0.091, 0.154, 0.091, '#e4decc')
+    drum(-1.66, 0.94, z, 0.096, 0.013, 0.096, dark)
+    box(-1.69, 0.794, z + 0.179, 0.234, 0.028, 0.173, '#244d68', 'matte', 0.21)
+    box(-1.69, 0.805, z + 0.179, 0.219, 0.01, 0.16, '#ded5be', 'matte', 0.21)
   }
 }
 

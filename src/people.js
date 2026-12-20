@@ -173,8 +173,14 @@ export function figures(scene, capacity, distant = false) {
       // Bend the recovering knee while the supporting shoe stays planted.
       const f = s * swing,
         lift = seated || p.stationary || pose ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall) * gait
-      const ankle = seated ? Math.max(.082,hip-.49) : 0.082 + 0.117 * lift,
-        foot = seated ? .291 + s * .043 : 0.258 * f + 0.1 * crouch
+      // The shoe sole is 78 mm below the ankle at unit scale. A raised
+      // foot bar fixes both the height and the forward reach of the shoe.
+      const ankle = seated ? 0.078 + (p.footrest?.height ?? 0) / p.size : 0.082 + 0.117 * lift,
+        foot = seated
+          ? p.footrest
+            ? p.footrest.reach / p.size - 0.052
+            : 0.291 + s * 0.043
+          : 0.258 * f + 0.1 * crouch
       // In a squat the knee travels forward over the planted shoe.
       const fold = Math.sqrt(Math.max(0, 0.18 - ((hip - ankle) / 2) ** 2)) * Math.min(1, crouch * 4)
       const knee = seated ? hip-.045 : (hip + ankle) / 2,
@@ -194,12 +200,23 @@ export function figures(scene, capacity, distant = false) {
         id % 2 ? shirt : cream,
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
-      if(seated || p.serving){
-        const elbow=hip+.217, hand=hip+(p.serving ? .261 : .287)
-        limb(arm,hip+.435,0,elbow,.132,.073,shirt)
-        limb(arm,elbow,.132,hand,.389,.052,jacket?shirt:skin)
-        oval(arm,elbow,.132,.055,.055,.056,jacket?shirt:skin)
-        oval(arm,hand,.427,.046,.036,.072,skin)
+      if (seated || p.serving) {
+        const hand = p.tableHeight
+          ? p.tableHeight / p.size + 0.035
+          : hip + (p.serving ? 0.261 : 0.287)
+        const elbow = p.tableHeight ? hand + 0.02 : hip + 0.217
+        limb(arm, hip + 0.435, 0, elbow, 0.132, 0.073, shirt)
+        limb(
+          arm,
+          elbow,
+          0.132,
+          hand + (p.tableHeight ? 0.017 : 0),
+          0.389,
+          0.052,
+          jacket ? shirt : skin,
+        )
+        oval(arm, elbow, 0.132, 0.055, 0.055, 0.056, jacket ? shirt : skin)
+        oval(arm, hand, 0.427, 0.046, 0.036, 0.072, skin)
         continue
       }
       const palm = p.palms?.[s < 0 ? 0 : 1]
