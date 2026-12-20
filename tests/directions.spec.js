@@ -84,3 +84,71 @@ test('on a phone, plan indoors and ride to the other side of campus offline', as
     await context.close()
   }
 })
+
+test('keep the destination and End route available while a bike-to-walk path is recalculated', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Delay just the route search, without delaying the terrain worker.
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (data, ...args) {
+      if (window.holdRoute && data?.id && Array.isArray(data.args)) {
+        window.holdRoute = false
+        window.sendRoute = () =>
+          new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('No reply to delayed route')), 5000)
+            const done = (event) => {
+              if (event.data?.id !== data.id) return
+              clearTimeout(timeout)
+              this.removeEventListener('message', done)
+              requestAnimationFrame(() => resolve())
+            }
+            this.addEventListener('message', done)
+            post.call(this, data, ...args)
+          })
+        return
+      }
+      return post.call(this, data, ...args)
+    }
+  })
+  await page.goto('./#red-door')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Bike', 'Braun Gym')
+  await page.locator('#startTrip').click()
+  const readout = page.locator('#routeReadout')
+  for (const [key, action] of [
+    ['1', 'continue'],
+    ['3', 'change'],
+    ['1', 'cancel'],
+  ]) {
+    await page.evaluate(() => {
+      window.holdRoute = true
+      window.sendRoute = null
+    })
+    await page.keyboard.press(key)
+    await expect(readout).toContainText('Finding a new path')
+    await page.waitForFunction(() => !!window.sendRoute, null, { timeout: 3500 })
+    await readout.click()
+    await expect(page.locator('#stopTrip')).toBeVisible({ timeout: 2000 })
+    await expect(page.locator('#routePreview')).toContainText('Braun Gym')
+    if (action === 'continue') {
+      await page.evaluate(() => window.sendRoute())
+      await expect(page.locator('#startTrip')).toHaveText('Continue')
+      await page.locator('#startTrip').click()
+      await expect(readout).toContainText('Braun Gym')
+    } else if (action === 'change') {
+      await page.locator('#changeGoal').click()
+      await choose(page, 'Walk', 'Beckman Institute')
+      await expect(page.locator('#startTrip')).toHaveText('Start walk')
+      await page.evaluate(() => window.sendRoute())
+      await expect(page.locator('#routePreview')).toContainText('Beckman Institute')
+      await page.keyboard.press('Escape')
+      await expect(readout).toContainText('Braun Gym')
+    } else {
+      await page.locator('#stopTrip').click()
+      await page.evaluate(() => window.sendRoute())
+      await page.keyboard.press('Escape')
+      await expect(readout).toBeHidden()
+    }
+  }
+})

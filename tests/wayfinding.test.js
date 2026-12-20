@@ -2,6 +2,7 @@ import { test, expect, vi } from 'vitest'
 import { progress, clearance, journey, lengthOf } from '../src/wayfinding/journey'
 import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
+import { mapLabel } from '../src/wayfinding/line'
 import { engine } from '../src/wayfinding/engine'
 import { stops } from '../src/routes'
 import { readFileSync } from 'node:fs'
@@ -251,4 +252,12 @@ test('indoor directions stay on the public side of a counter and avoid an exit',
   expect(lengthOf(line)).toBeGreaterThan(8)
   expect(line.at(-1)).toEqual(goal.position)
   for (let i = 1; i < line.length; i++) expect(acrossRoom(room, line[i - 1], line[i])).toBe(true)
+})
+
+test('route captions avoid the map scale, zoom keys and compass on a narrow display', () => {
+  expect(mapLabel(44, 266, 83, 332, false)).toEqual({ dx: 3.5, dy: -37 })
+  expect(mapLabel(292, 257, 104, 332, false)).toEqual({ dx: -18, dy: -37 })
+  expect(mapLabel(38, 70, 64, 332, true)).toEqual({ dx: 0, dy: 13 })
+  expect(mapLabel(0, 0, 78, 332, false)).toBeUndefined()
+  expect(mapLabel(-5, 125, 60, 332, true)).toBeUndefined()
 })

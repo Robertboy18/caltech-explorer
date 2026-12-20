@@ -235,3 +235,14 @@
     top: 184px;
   }
 }
+@media (pointer: coarse) and (max-width: 700px) and (min-height: 541px) {
+  #hud:has(#directions:not([hidden])) #mini {
+    padding: 3px;
+  }
+  #hud:has(#directions:not([hidden])) #mini canvas {
+    width: 60px;
+  }
+  #hud:has(#directions:not([hidden])) #mini b {
+    display: none;
+  }
+}

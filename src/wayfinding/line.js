@@ -104,6 +104,18 @@ export function ribbon(scene, line, ground, inside) {
   }
 }
 
+// In CSS pixels, leave the compass, scale and zoom buttons around the edge
+// of the large map. The destination dot stays fixed when its caption shifts.
+export function mapLabel(x, y, width, size, above) {
+  if (x < 0 || x > size || y < 0 || y > size || width + 12 > size) return
+  const cx = Math.max(6 + width / 2, Math.min(size - 6 - width / 2, x))
+  for (const top of above ? [y - 37, y + 13] : [y + 13, y - 37]) {
+    if (top < 6 || top + 24 > size - 57) continue
+    if (top < 48 && cx - width / 2 < 60) continue
+    return { dx: cx - x, dy: top - y }
+  }
+}
+
 export function paintLine(ctx, path, s, canvas) {
   if (!path?.line.length) return
   ctx.save()
@@ -140,17 +152,30 @@ export function paintLine(ctx, path, s, canvas) {
     ctx.font = '750 12px "Manrope Variable",sans-serif'
     ctx.textAlign = 'center'
     const w = ctx.measureText(name).width + 22
-    const above = path.marker.z > dest[1]
-    const y = above ? -37 : 13
+    const { e, f } = ctx.getTransform()
+    const size = canvas.clientWidth
+    const offset = mapLabel(
+      (e * size) / canvas.width,
+      (f * size) / canvas.width,
+      w,
+      size,
+      path.marker.z > dest[1],
+    )
+    if (!offset) {
+      ctx.restore()
+      ctx.restore()
+      return
+    }
+    const { dx, dy } = offset
     ctx.beginPath()
-    ctx.roundRect(-w / 2, y, w, 24, 8)
+    ctx.roundRect(dx - w / 2, dy, w, 24, 8)
     ctx.fillStyle = '#004e5e'
     ctx.fill()
     ctx.lineWidth = 1.3
     ctx.strokeStyle = '#fff'
     ctx.stroke()
     ctx.fillStyle = '#fff'
-    ctx.fillText(name, 0, y + 16)
+    ctx.fillText(name, dx, dy + 16)
     ctx.restore()
   }
   ctx.restore()

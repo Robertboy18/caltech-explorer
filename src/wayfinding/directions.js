@@ -42,7 +42,7 @@ function insidePath(location, place, player, now) {
 }
 
 export function directions({ p, scene, paths, rooms, world, origin, depart, invalidate, openMap }) {
-  let request, network, cleanup, path, strip, remainder
+  let request, network, cleanup, path, strip, remainder, pending
   let visible = true,
     next = 0,
     arrived,
@@ -66,6 +66,7 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     strip?.dispose()
     strip = undefined
     path = stripPath
+    pending = undefined
     remainder = undefined
     arrived = undefined
     next = 0
@@ -170,7 +171,11 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     }
     change(route)
   }
-  async function reroute(bike, now) {
+  function reroute(bike, now) {
+    // A map opened during the search still needs a trip it can cancel.
+    pending = { place: path.place, bike, search: replaceRoute(bike, now) }
+  }
+  async function replaceRoute(bike, now) {
     const ticket = (request = new AbortController())
     busy = true
     next = now + 1200
@@ -257,12 +262,16 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     unavailable,
     start,
     stop,
+    stopFor(destination) {
+      // Preserve an unrelated trip even while a relay reroute is pending.
+      if (path?.place === destination) stop()
+    },
     tick,
     get visible() {
       return visible
     },
     get active() {
-      return currentTrip()
+      return currentTrip() ?? pending
     },
     get running() {
       return !!path

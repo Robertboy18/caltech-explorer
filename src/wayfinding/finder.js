@@ -87,6 +87,17 @@ export function directionsPanel(finder, nav, show) {
     end.hidden = !nav.running
     status.textContent = 'Checking the path…'
     panel.querySelector('#changeGoal').focus({ preventScroll: true })
+    if (ready?.search) {
+      // Keep End route visible, reuse the in-flight search, and never paint
+      // a late result over a new selection or a dismissed map.
+      await ready.search
+      if (signal.aborted || !finder.isConnected || !dialog.open) return
+      const latest = nav.active
+      if (latest?.original && latest.place === place) return paint(latest)
+      if (!nav.running) return reset()
+      status.textContent = 'Move to a clear path to continue.'
+      return
+    }
     if (ready) return paint(ready)
     try {
       const path = await nav.plan(place, mode === 2, signal)
