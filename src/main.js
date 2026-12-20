@@ -1,5 +1,5 @@
 import { dragControl } from './drag'
-import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
+import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
 import { carts } from './carts'
@@ -161,12 +161,21 @@ const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
   map = drawMap(data)
-let low
+let low, renderWidth, renderHeight
 function resize() {
-  renderer.setPixelRatio(pixelRatio(graphics.level, devicePixelRatio, innerWidth, innerHeight))
-  renderer.setSize(innerWidth, innerHeight)
-  cam.aspect = innerWidth / innerHeight
+  const width = Math.max(1, innerWidth)
+  const height = Math.max(1, innerHeight)
+  const ratio = graphics.renderRatio(devicePixelRatio, width, height)
+  if (renderWidth === width && renderHeight === height && renderer.getPixelRatio() === ratio)
+    return false
+  // CSS sizes the view. Set both the viewport and pixel density once to
+  // avoid allocating a second full buffer at the old orientation.
+  renderWidth = width
+  renderHeight = height
+  renderer.setDrawingBufferSize(width, height, ratio)
+  cam.aspect = width / height
   cam.updateProjectionMatrix()
+  return true
 }
 function applyGraphics() {
   stats.reset()
@@ -182,8 +191,11 @@ function applyGraphics() {
   resize()
 }
 addEventListener('resize', () => {
+  if (!resize()) return
+  stats.reset()
   graphics.reset(performance.now())
-  resize()
+  drawn = null
+  rooms.invalidate()
 })
 document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
 let ms = afternoon(Date.now()),
