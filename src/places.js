@@ -38,7 +38,7 @@ const events = [
   [-119, 462, 1, 'Rose Bowl ’84'],
   [-119, 508, 1, 'Rose Bowl ’84'],
 ]
-export function places(p, replay, cartAction, data, visit, scene, cull, stars, prepareModel) {
+export function places(p, replay, cartAction, data, visit, scene, cull, stars, prepareModel, prepareWindow) {
   const list = catalog(data.roomFootprints, data.visits)
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene, hub.base, () => interior(hub, true), { prepareModel })
@@ -66,7 +66,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   }
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
-  let windowView, windowPainted = 0
+  let windowView, windowPosition, windowPainted = 0
   function showPhotos(item) {
     const photos = $('#roomPhotos')
     const count = photoCount(item)
@@ -96,7 +96,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       : item.code === '052' ? (door === 'porch' ? northLanding : westLanding)
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
-    windowView = undefined
+    windowView = windowPosition = undefined
     // Both dining rooms overlook the same plaza. Keep their nearby slots
     // together. Otherwise each Browne exit rebuilds the visible café.
     for (const [code, slot] of furnished) {
@@ -237,7 +237,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     cafe.evict()
     lobby.evict()
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
-    windowView = undefined
+    windowView = windowPosition = undefined
     origin = gymReturn(p)
     activeItem = gymEntry
     showPhotos(gymEntry)
@@ -457,6 +457,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     get inside() {
       return inside
     },
+    get windowPosition() {
+      return inside && windowPosition
+    },
     interact() {
       action?.()
     },
@@ -506,6 +509,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         // patio can follow the outdoor cloud cadence without a campus pass.
         const patio = room.cafe && !background && courtyard(cam, true)
         windowView = background ? 'campus' : patio ? 'patio' : undefined
+        // A saved ninth-floor view may be far from the door used to enter.
+        // Use the transformed camera for outdoor detail and room visitors.
+        windowPosition = background?.position
+        if (windowPosition) prepareWindow(windowPosition)
         windowPainted = animationTime
         if (room.cafe) {
           if (background) cam.layers.disable(2)

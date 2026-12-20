@@ -269,6 +269,75 @@ test('parking during a menu and moving between real interiors keeps the room in 
   }
 })
 
+test('a visitor passes the Cahill lobby glass without crossing into its chat or labels', async ({
+  page: observer,
+  browser,
+}) => {
+  const errors = []
+  const ctx = await browser.newContext()
+  const guest = await ctx.newPage()
+  try {
+    await visitor(observer, '/#room=017,main,0.57,-2.42,3.14159,-0.13', errors)
+    await expect(observer.locator('#roomType')).toContainText('Cahill')
+    await click(observer, 'Play together')
+    await click(observer, 'Create private room')
+    await click(observer, 'Copy invitation')
+    await visitor(guest, await observer.evaluate(() => window.invite), errors)
+    await click(guest, 'Join room')
+    await expect(observer.locator('.room-player')).toHaveCount(2)
+    for (const page of [observer, guest]) await click(page, 'Close')
+    // Compare the clear center of the left pane to itself. This catches
+    // a frozen window even when both browsers have the right network pose.
+    async function pane() {
+      const png = await observer.screenshot({ clip: { x: 597, y: 339, width: 86, height: 110 } })
+      return observer.evaluate(async (encoded) => {
+        const img = await createImageBitmap(
+          await (await fetch('data:image/png;base64,' + encoded)).blob(),
+        )
+        const ctx = new OffscreenCanvas(8, 10).getContext('2d')
+        ctx.drawImage(img, 0, 0, 8, 10)
+        img.close()
+        return [...ctx.getImageData(0, 0, 8, 10).data]
+      }, png.toString('base64'))
+    }
+    const empty = await pane()
+    async function difference() {
+      const pixels = await pane()
+      return pixels.reduce((sum, c, i) => sum + Math.abs(c - empty[i]), 0) / pixels.length
+    }
+    await shot(observer, 'glass-empty')
+    const outside = async (x) => {
+      await guest.evaluate((x) => (location.hash = 'at=' + x + ',228.4,3.14,0,1.7,0'), x)
+      await expect
+        .poll(() =>
+          observer.evaluate(
+            () => window.roomUpdates.findLast((m) => m.type === 'move' && m.id === 2)?.pose.x,
+          ),
+        )
+        .toBeCloseTo(x, 1)
+      await expect(observer.locator('.visitor-name')).not.toBeVisible()
+    }
+    await outside(-74.25)
+    await expect.poll(difference).toBeGreaterThan(12)
+    await shot(observer, 'glass-door')
+    await outside(-71.1)
+    await expect.poll(difference).toBeLessThan(6)
+    await shot(observer, 'glass-side')
+    await click(guest, 'Play together')
+    await expect(guest.locator('.room-list')).toContainText('Indoors')
+    await tab(guest, 'Nearby')
+    await click(guest, 'Hello!')
+    await expect(guest.locator('.room-log')).toContainText('Hello!')
+    expect(
+      await observer.evaluate(() => window.roomUpdates.some((m) => m.type === 'message')),
+    ).toBe(false)
+    await shot(guest, 'glass-chat')
+    expect(errors).toEqual([])
+  } finally {
+    await ctx.close()
+  }
+})
+
 test.describe('small touch screens', () => {
   test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
   test('a host and passenger can rotate during a shared ride and still manage the room', async ({

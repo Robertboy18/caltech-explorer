@@ -303,8 +303,13 @@ export function together(api) {
       if (me && peers.draw(state, me, now, dt)) invalidate()
       if (!rooms.inside) peers.labels(state)
     },
-    indoor() {
-      if (active) peers.labels(state)
+    get windowChanged() {
+      return active && peers.windowChanged
+    },
+    indoor(painted) {
+      if (!active) return
+      peers.labels(state)
+      if (painted) peers.painted()
     },
   }
 }

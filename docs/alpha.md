@@ -204,7 +204,8 @@ Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler C
 - **People** controls scarf colour, invitations, muting, removal and locking. Removing someone also closes admission. The driver chooses **Drive cart** and the second player chooses **Ride along**. A passenger can step off independently. Parking or losing the driver ends both rides.
 - **Nearby** reaches other players within 18 simulated metres in the same space. Preset replies and reactions go directly. The host sees a guest’s typed message before sharing it. Drafts expire after 30 seconds or on host departure. The log shows at most 12 messages for one minute.
 - In **Games** the host starts the Ditch Day switches or a four-stop relay. Anyone can work a switch. Follow the optional relay route outdoors and check in on foot or by bike within seven simulated metres.
-- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and two browser walkthroughs run separately from the static site’s CI.
+- At a window with a live campus view, watch another visitor walk or drive past. Their name and chat stay outside. Outdoor movement refreshes the window up to ten times a second when the viewer is still. The lightweight Red Door patio on lower settings has no live campus pass.
+- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and four browser walkthroughs run separately from the static site’s CI.
 
 ### Runtime boundary
 

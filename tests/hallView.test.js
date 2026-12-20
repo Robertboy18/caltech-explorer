@@ -30,7 +30,9 @@ test('the ninth-floor camera can see through the tower while sunlight still hits
       throw new Error('interrupted')
     },
   }
-  expect(() => outlook.through(cam, 'maximum')(renderer)).toThrow('interrupted')
+  const background = outlook.through(cam, 'maximum')
+  expect(background.position.x).toBeCloseTo(-76.03)
+  expect(() => background(renderer)).toThrow('interrupted')
   expect(tower.layers.mask).toBe(1)
   expect(shadows.mask).toBe(1)
   expect(cull).toHaveBeenCalledWith(expect.anything(), false, expect.anything(), true, true)

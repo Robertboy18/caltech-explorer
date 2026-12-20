@@ -661,7 +661,10 @@ const rooms = places(p, replay, () => {
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
   if(i>=0)guide.go(i)
   else setMode(0)
-}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low))
+}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
+function detailCarts(position) {
+  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value)
+}
 function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
@@ -1162,13 +1165,12 @@ function frame(now) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.
     renderBikeShadow(renderer, sun, null)
-    fleet.detail(cam.position, low, graphics.level === 'maximum', nightLight.value)
     const patioWind = Number.isFinite(weatherFrame) && rooms.inCafe
-    const liveWindows = (animate || air.rainfall.value > 0 || patioWind) && !document.hidden
+    const liveWindows = (animate || social?.windowChanged || air.rainfall.value > 0 || patioWind) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0,
       document.hidden ? Infinity : weatherFrame)
-    social?.indoor()
+    social?.indoor(painted)
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()
     drawn = null
@@ -1213,7 +1215,7 @@ function frame(now) {
       now > hoverAfter)
   ) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
-    fleet.detail(cam.position, low, graphics.level === 'maximum', nightLight.value)
+    detailCarts(cam.position)
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
     renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active, sight)

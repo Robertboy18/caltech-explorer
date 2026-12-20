@@ -30,6 +30,7 @@ export function campusView(world, cull, [x, y, z], windows) {
     cullCourtyard(view, cull, renderer.shadowMap.needsUpdate, maximum)
     renderer.render(world, view)
   }
+  render.position = view.position
   return (cam, live) => {
     if (!live) return
     cam.updateMatrixWorld()
