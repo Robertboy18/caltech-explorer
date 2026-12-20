@@ -29,6 +29,8 @@ The window views at Annenberg and Resnick render the campus from estimated upper
 
 ## Additional spaces
 
+View all 24 models in two screenshot sheets, [Brown Gym through Lloyd](views/rooms/interiors-a.jpg) and [Venerable through Keck](views/rooms/interiors-b.jpg).
+
 The following rooms replace shared layouts. The same building may have references to several spaces. This pass models the room identified in the last column. Furniture positions, murals, equipment, projected imagery and window views are illustrative.
 
 | Link fragment | Reference | Modeled details |
