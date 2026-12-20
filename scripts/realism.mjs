@@ -287,6 +287,69 @@ async function exportScene() {
   })
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
+// Eye-height comparisons at the public entrance and along the center aisle.
+// Compare the occupied part of each room without inventing a floor plan.
+async function publicRooms() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud { display:none !important }' })
+  const views = {
+    '043': [
+      ['fairchild-vault', 0, 8.7, 0, 0.156],
+      ['fairchild-table', 0.12, 3.13, -0.356, 0.168],
+      ['fairchild-side', 0.13, -2.94, 1.633, 0.06],
+      ['fairchild-reverse', 0.1, -8.6, Math.PI, 0.095],
+    ],
+    '074': [
+      ['institute-stage', 0.03, 5.6, 0, -0.12],
+      ['institute-seats', 3.96, -5.41, -2.51, 0.08],
+      ['institute-boards', 0.03, -3.9, 0, 0.156],
+    ],
+    '091': [
+      ['beckman-stage', 0, 11.4, 0, 0.107],
+      ['beckman-canopy', -2.5, -6.89, 2.973, 0.34],
+      ['beckman-bay', 7.75, -6.86, -2.508, 0.116],
+    ],
+  }
+  for (const [code, poses] of Object.entries(views)) {
+    await go('inside-' + code)
+    await page.waitForSelector('body.room-view')
+    await shot(code + '-arrival')
+    for (const [name, x, z, yaw, pitch] of poses) {
+      await pose(x, z, yaw, pitch)
+      await shot(name)
+    }
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('body.room-view', { state: 'detached' })
+    await shot(code + '-door')
+  }
+}
+async function terraceViews() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud { display:none !important }' })
+  const frames = [
+    ['overhang', 139.65, 64.45, -0.112, 0.019],
+    ['patio-entry', 138.51, 53.42, -0.159, -0.008],
+    ['silver-angle', 137.42, 48.33, -2.135, 0.07],
+    ['tables', 138.91, 43.3, -0.067, -0.018],
+    ['patio-middle', 138.42, 38.48, -0.77, 0.003],
+    ['patio-pane', 136.24, 34.19, -1.23, 0.024],
+    ['patio-lookback', 138.14, 29.12, -2.72, -0.015],
+    ['patio-last', 140.73, 28.11, -0.42, 0.067],
+    ['patio-door', 134.92, 20.52, -2.54, 0.121],
+    ['patio-wide', 152.73, 14.38, -2.414, 0.145],
+    ['patio-cladding', 138, 37, -1.57, -0.06, 4],
+  ]
+  for (const [name, x, z, yaw, pitch, alt = 1.692] of frames) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await shot(name)
+  }
+  await page.evaluate((t) => qa.fixed(t), night)
+  for (const [name, x, z, yaw, pitch] of frames.slice(4, 6)) {
+    await outdoor(x, z, yaw, pitch, 1.692)
+    await shot(name + '-night')
+  }
+}
+
 async function counterViews() {
   await go('inside-051')
   await pose(3.49, -5.03, Math.PI, -0.21)
@@ -3638,7 +3701,9 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'counter') await counterViews()
+    if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'terrace') await terraceViews()
+    else if (process.env.SCENES === 'counter') await counterViews()
     else if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
     else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()
