@@ -4,7 +4,9 @@ import { roomKit, painted, polishedFloor } from './roomKit'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { fairchild, gates, dabney, gutenberg } from './historicRooms'
-import { lecture, weddingCake, auditorium } from './lectureRooms'
+import { lecture, auditorium } from './lectureRooms'
+import { weddingCake } from './beckmanStage'
+import { halfWidth, halfDepth } from './beckmanPlan'
 import { brown, studio, workshop } from './workRooms'
 import { chen, jorgensen, keck, guggenheim } from './atriums'
 import { schlinger, mudd, linde, morgan, church } from './academicRooms'
@@ -12,7 +14,7 @@ import { lloyd, venerable, fleming, blacker } from './houseRooms'
 import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
 
 // Local metres. Width and depth are half extents. These are visual estimates,
-// never survey dimensions. Keep the entrance at +z and the center aisle open.
+// never survey dimensions. Keep an open path from the entrance at +z.
 const plans = {
   '047': ['Feynman’s office · Historical reconstruction', 2.83, 2.97, 3.058, feynman, '#9d896e'],
   einstein: ['Einstein Suite · Restored parlor study', 3.74, 4.92, 3.52, einstein, '#a5643b'],
@@ -50,7 +52,7 @@ const plans = {
   '044': ['Gates–Thomas lounge', 5.5, 6.8, 3.8, gatesThomas, '#9a9387'],
   '072': ['Noyes lecture hall', 7, 8, 7.5, lecture, '#757471'],
   '074': ['Beckman Institute Auditorium', 8.3, 7.7, 6.25, lecture, '#827973'],
-  '091': ['Beckman Auditorium', 15, 14, 14, weddingCake, '#794237'],
+  '091': ['Beckman Auditorium', halfWidth, halfDepth, 14.3, weddingCake, '#794237'],
 }
 
 export const namedRoom = (code) => plans[code]?.[0]
@@ -118,6 +120,7 @@ export function campusRoom(code) {
     '091',
   ].includes(code)
   const floor = polishedFloor(kit, -w, -d, 2 * w, 2 * d, {
+    ramp: features.ramp,
     resolution: [768, 1024],
     reflectionSize: [320, 192],
     roughness: 2,
@@ -163,8 +166,9 @@ export function campusRoom(code) {
     start: d - 1.2,
     exit: d - 0.53,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
-    eyeHeight: features.rise && ((x, z) => features.rise(z) + 1.66),
-    blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 || blocked(x, z),
+    eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
+    blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
+      Boolean(features.blocked?.(x, z)) || blocked(x, z),
     light(day, low, dir = [0, 1, 0]) {
       sky.intensity = 1.14 + day * (open ? 0.83 : 0.52)
       sun.intensity = 0.64 + day * (open ? 1.56 : 0.91)

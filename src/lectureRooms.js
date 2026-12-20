@@ -17,7 +17,7 @@ const fabrics = {
 // center to keep a navigable route even with a narrow phone viewport.
 function rake(k, first, count, pitch, step, columns, color) {
   const { box, d, w } = k
-  const back = k.code === '091' ? box : k.rounded
+  const back = k.rounded
   const upholstery = fabrics[k.code] ?? '#8c2035'
   const rise = (z) => step * Math.max(0, Math.min(count, Math.floor((z - first) / pitch) + 1))
   for (let i = 0; i < count; i++) {
@@ -134,80 +134,6 @@ export function lecture(k) {
   return { rise, spawn: { x: 0, z: d - 1.08, pitch: noyes ? -0.144 : -0.097 } }
 }
 const white = '#ede4da'
-
-export function weddingCake(k) {
-  const { box, d, w } = k
-  const rise = rake(k, -6.15, 18, 0.93, 0.091, 20, '#842a38')
-  // Convex apron, red legs and a presentation screen. A reduced seat count
-  // keeps the auditorium within the same rendering budget as other rooms.
-  for (let i = -21; i <= 21; i++) {
-    const x = i * 0.316,
-      depth = 5.81 - 0.045 * x * x
-    box(x, 0.42, -d + depth / 2, 0.32, 0.84, depth, '#413638')
-    box(x, 0.846, -d + depth / 2, 0.32, 0.057, depth, black)
-    k.solid(x, -d + depth / 2, 0.32, depth, false)
-  }
-  box(0, 4.05, -d + 0.1, 2 * w, 8.1, 0.24, '#282124')
-  box(0, 4.28, -d + 0.71, 11, 6.17, 0.19, black)
-  box(0, 4.28, -d + 0.84, 10.73, 5.9, 0.14, '#e3dbcc')
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 29; j++) {
-      k.drum(s * (5.64 + j * 0.33), 4.29, -d + 1.4, 0.421, 8.58, 0.61, j % 3 ? '#8d1a2e' : '#65182b')
-      if (j % 4 === 0)
-        k.drum(s * (5.64 + j * 0.33), 8.72, -d + 2.053, 0.212, 0.466, 0.211, '#ffe1ab', 'light')
-    }
-  }
-  box(-4.9, 1.43, -10.89, 0.87, 1.13, 0.63, oak, 'wood')
-  box(-4.9, 2.02, -10.89, 0.97, 0.106, 0.692, walnut, 'wood')
-  // Gilded canopy. Radial folds descend from the oculus and terminate
-  // just above the curved balcony. Flat facets catch different light.
-  for (let i = 0; i < 144; i++) {
-    const a = (i * pi) / 72
-    const f = k.fixture(0, 0, a)
-    const y = 11.67 + 0.111 * Math.cos(24 * a)
-    for (let j = 0; j < 6; j++) {
-      const r = 1.25 + j * 2.5
-      f.box(
-        0,
-        y + (7.5 - r) * 0.205,
-        r,
-        r * 0.048 + 0.13,
-        0.134,
-        2.61,
-        ['#daba78', '#d5a052', '#ae7f42', '#875629', '#ad753b', '#e6ad57'][i % 6],
-        'metal',
-        0,
-        0.202,
-      )
-    }
-    f.box(0, 10.08, 14, 0.647, 0.196, 0.46, '#ffcf86', 'light')
-  }
-  k.drum(0, 13.22, 0, 1.57, 0.316, 1.57, '#fff4c4', 'light')
-  for (let i = -24; i <= 24; i++) {
-    const x = i * 0.594,
-      front = 7.9 - 0.034 * x * x
-    const depth = d - front
-    box(x, 5.11, d - depth / 2, 0.602, 0.38, depth, white)
-    box(x, 5.57, front, 0.607, 0.98, 0.236, white)
-    box(x, 5.97, front - 0.13, 0.609, 0.097, 0.066, '#a27d41')
-    for (let j = 0; j < 5; j++)
-      box(x, 6.09 + 0.273 * j, front + 0.75 + 0.95 * j, 0.55, 0.69, 0.42, '#8b2335')
-    if (i % 3 === 0) k.drum(x, 4.894, front + 0.68, 0.21, 0.06, 0.21, '#ffdfa4', 'light')
-  }
-  const pattern = painted(512, 256, (c) => {
-    c.fillStyle = '#e3d5b7'
-    c.fillRect(0, 0, 512, 256)
-    c.fillStyle = '#9b795d'
-    for (let i = 0; i < 54; i++)
-      for (let j = 0; j < 26; j++) c.fillRect(i * 10 + (j % 2) * 5, j * 10, 2, 2)
-  })
-  for (const s of [-1, 1]) {
-    k.panel(s * (w - 0.03), 5, 0, d * 2, 10, pattern, (-s * pi) / 2).material.color.setScalar(0.7)
-    box(s * (w - 0.09), 9.65, 0, 0.21, 0.213, 2 * d, '#ffe7b9', 'light')
-  }
-  return { rise, spawn: { x: 0, z: 5.3, pitch: 0.197 } }
-}
-const walnut = '#653725'
 
 export function auditorium(k) {
   const { box, w, d, h, code } = k

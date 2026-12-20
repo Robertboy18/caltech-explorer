@@ -364,6 +364,15 @@ export function polishedFloor(
     const { position, uv } = plane.attributes
     for (let i = 0; i < position.count; i++)
       uv.setXY(i, position.getX(i) / width + 0.5, position.getY(i) / depth + 0.5)
+  } else if (finish.ramp) {
+    plane = new T.PlaneGeometry(width, depth, 48, 48)
+    const { position } = plane.attributes
+    for (let i = 0; i < position.count; i++) {
+      const x = left + width / 2 + position.getX(i)
+      const z = back + depth / 2 - position.getY(i)
+      position.setZ(i, finish.ramp(x, z))
+    }
+    plane.computeVertexNormals()
   } else plane = new T.PlaneGeometry(width, depth)
   const dry = new T.Mesh(plane, new T.MeshBasicMaterial({ map: texture }))
   dry.rotation.x = -Math.PI / 2
