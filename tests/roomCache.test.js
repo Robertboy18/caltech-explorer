@@ -1,6 +1,63 @@
 import { expect, test, vi } from 'vitest'
 import { deferredRoom, roomCache } from '../src/roomCache'
 
+test('a floor change cancels a lobby draft, keeps one room warm and resets after a map jump', () => {
+  const work = [],
+    builds = [],
+    dropped = []
+  const cache = roomCache(
+    [38, 18, 53, 60],
+    function* (floor) {
+      builds.push(floor)
+      let finished = false
+      try {
+        yield
+        finished = true
+        return { floor, dispose: vi.fn() }
+      } finally {
+        if (!finished) dropped.push(floor)
+      }
+    },
+    (fn) => {
+      work.push(fn)
+    },
+  )
+  const door = { x: 55, z: 39 }
+  cache.update(door, true)
+  work.shift()()
+  const reading = cache.enter(3)
+  work.shift()()
+  expect(dropped).toEqual([1])
+  cache.update(door, true)
+  expect(cache.enter(3)).toBe(reading)
+  const stacks = cache.enter(2)
+  expect(reading.dispose).not.toHaveBeenCalled()
+  cache.release()
+  cache.release()
+  expect(reading.dispose).toHaveBeenCalledOnce()
+  cache.update({ x: 22, z: -118 }, true)
+  expect(stacks.dispose).toHaveBeenCalledOnce()
+  cache.update(door, true)
+  work.shift()()
+  expect(cache.enter().floor).toBe(1)
+  expect(builds).toEqual([1, 3, 2, 1])
+  cache.clear()
+})
+
+test('drop the previous floor when the next draw is skipped or construction fails', () => {
+  const cache = roomCache([0, 0, 5, 5], (level) => {
+    if (level === 4) throw Error('missing')
+    return { dispose: vi.fn() }
+  })
+  const first = cache.enter()
+  const second = cache.enter(2)
+  const third = cache.enter(3)
+  expect(first.dispose).toHaveBeenCalledOnce()
+  expect(() => cache.enter(4)).toThrow('missing')
+  cache.clear()
+  for(const floor of [first,second,third]) expect(floor.dispose).toHaveBeenCalledOnce()
+})
+
 function stagedSlot() {
   const queue = []
   const room = { dispose: vi.fn() }
