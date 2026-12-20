@@ -13,6 +13,7 @@ import { openAvery } from './avery'
 import { catsNumber } from './housing'
 import { wingPlan, deck as apartmentDeck, eave, fall, rim } from './catalinaPlan'
 import { bounds } from './geo'
+import contextRoofs from './contextRoofs.json'
 
 // Rounded roof-plane estimates, metres above each model's entrance datum.
 // LA B23 returns are absolute heights. Subtract 231.98 m and the model base,
@@ -35,6 +36,12 @@ export function placeBuilding(o, ground) {
   }
   if(o.code==='078')o.h=12.5
   if(o.code==='028')o.h=12.7
+  // The low California Blvd grade cuts through a third level at Dabney.
+  // Its shared north wall should meet Fleming at about +6.3 m, rather
+  // than dropping a full storey. Heights here stop at the eaves.
+  if (o.code==='058') o.h=11.05
+  if (o.code==='060') o.h=8.52
+  if (['053','054','055'].includes(o.code)) o.h=6.85
   if(o.code==='027A')o.h=.75
   if (o.code === '069') o.h = 3.35
   if (o.code === '270') {
@@ -122,7 +129,7 @@ export function placeBuilding(o, ground) {
   if(o.code==='034'){o.base=.9;o.h=4.6}
   if(o.code==='094'){o.base=ground(195,-221)+.48;o.h=6.36}
   if(o.code==='085'){o.base=ground(204,-194);o.h=9.9}
-  if(o.code==='082')o.h=4.54
+  if(o.code==='082')o.h=3.25
   if(o.code==='084'){
     o.base=ground(213.1,-117.75)
     o.h=5.05
@@ -164,14 +171,20 @@ export function placeBuilding(o, ground) {
   if (o.name === 'Caltech Postdoc Housing') o.h = 8.8
   // Ancillary structures sharing a code with the main house or workshop.
   if (o.code === '121' && l < -300) o.h = 2.9
-  if (o.code === '065' && l < -300 && t < 120) o.h = 2.7
+  if (o.code === '065' && l < -300) o.h = t < 120 ? 2.7 : 3.6
+  // One-storey office and consultation annex in the Facilities photos.
+  if (o.code === '042') o.h = 3.74
+  if (o.code === '071A') o.h = 3.35
+  if (o.code === '063') o.h = 6.2
+  if (o.code === '064') o.h = 6.48
+  if (o.code === '065' && l > -300) o.h = 7.34
   if (o.code === '135' && l < -300) o.h = 2.9
   if (o.code === '220' && t > -74 && r < 310) o.h = 2.6
   if (o.code === '304' && l < 60) o.h = 3
   if (o.code === '305' && l < 60) o.h = 2.9
   if (o.code === '067' && r < 315 && l > 304) o.h = 4.5
   // Flat outbuilding returns don't support the default cottage gable.
-  o.flatRoof = o.code === '052' || o.h <= 3 || o.code === '375' || (o.code === '067' && o.h === 4.5)
+  o.flatRoof = ['042', '052', '375'].includes(o.code) || o.h <= 3 || (o.code === '067' && o.h === 4.5)
   // At Steele the south edge includes returns from the neighboring lab.
   // Use the height of the screens facing the alley.
   if (o.code === '274') o.h = 3
@@ -185,6 +198,14 @@ export function placeBuilding(o, ground) {
   if (o.code === '123') o.h = 11.8
   if (o.code === '124') o.h = 10
   o.groundPlan = groundPlan(o)
+  // Neighbouring lots can share a corner. Key by the whole bounding box.
+  if (!o.code && !o.cat && !o.groundPlan) {
+    const deck = contextRoofs[o.bounds.join(',')]
+    if (deck) {
+      o.h = deck
+      o.surveyFlat = true
+    }
+  }
   o.top =
     o.base +
     (/Beckman Auditorium/.test(o.name)

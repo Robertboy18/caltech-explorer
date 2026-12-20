@@ -73,7 +73,7 @@ function arch(b, pos, u, y, radius, top, thickness) {
   for (let j = 0; j < segments; j++) {
     const a = point(j, radius, 0), c = point(j + 1, radius, 0)
     const A = point(j, radius, -thickness), C = point(j + 1, radius, -thickness)
-    b.quad(a, c, C, A, '#d8c3a6')
+    b.quad(A, C, c, a, '#d8c3a6',.67)
     for (const [l, r] of [[a,c],[A,C]])
       b.quad(l, r, [r[0], top, r[2]], [l[0], top, l[2]], stucco)
     const p=point(j,radius,.046),q=point(j+1,radius,.046)
@@ -81,6 +81,13 @@ function arch(b, pos, u, y, radius, top, thickness) {
     b.quad(a,c,q,p,sandstone)
     b.quad(p,q,s,r,cream)
     b.quad(r,s,point(j+1,radius+.105,0),point(j,radius+.105,0),sandstone)
+    // A second, recessed bead at the garden side. Return the intrados
+    // moulding on the passage side as well, without narrowing the arch.
+    if(radius>1){
+      const ring=(k,w,d)=>point(k,radius+w,d)
+      b.quad(ring(j,.105,.021),ring(j+1,.105,.021),ring(j+1,.146,.021),ring(j,.146,.021),sandstone)
+      b.quad(A,C,ring(j+1,.074,-thickness-.018),ring(j,.074,-thickness-.018),cream)
+    }
   }
 }
 

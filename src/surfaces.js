@@ -1,4 +1,5 @@
 import { pondOutline, pondLawn } from './lilyEntry'
+import { courtPaving } from './residenceArcades'
 import { planterRing } from './pondWalk'
 import { glanville, basinRadius } from './glanvillePlan'
 import { eastStairGrass } from './beckman'
@@ -187,6 +188,7 @@ export function surfaces(c, data, atlas = false) {
   ])
     c.fillRect(x - w / 2, z, w, d)
   // South Houses lawn, entry aprons and the open breezeway to the court.
+  courtPaving(c,atlas)
   c.fillStyle = '#83a755'
   c.fillRect(178, 98, 78, 7.7)
   c.fillRect(204, 111, 26, 22)
@@ -259,6 +261,9 @@ export function surfaces(c, data, atlas = false) {
   }
   // Chen's south forecourt. Keep a paved aisle between the two rows.
   c.fillStyle=colors['Planting beds']
+  c.beginPath()
+  c.ellipse(-178.5,-268.53,4.8,1.53,-.12,0,2*Math.PI)
+  c.fill()
   c.fillRect(-150.6,-273.55,15.2,3.1)
   c.fillRect(-145.6,-269.65,13.7,3.7)
   // Continuous beds in Chen's north light well. Only the deck crosses it.
@@ -306,6 +311,16 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-223.7,157.18,4,4.4)
   c.fillStyle=atlas?'#fff9e9':colors.Path
   for(const rect of roadWalks)c.fillRect(...rect)
+  // October 2026 west Wilson frontage. Mulch replaces lawn at 515,
+  // and a narrow brick path meets the concrete sidewalk.
+  if(!atlas){
+    c.fillStyle='#ae9272'
+    c.fillRect(-269.8,68.6,11.25,15.2)
+    c.fillStyle='#9e5d46'
+    c.fillRect(-274.4,75.95,16.22,1.47)
+    c.fillStyle='#cb9071'
+    for(let i=0;i<49;i++)c.fillRect(-274.28+i*.33,75.95,.052,1.47)
+  }
   // Ground texture keeps the sand and its stone edging level with the plaza.
   c.fillRect(-236,-279,16,31)
   for(const [x,z] of wilsonPalms){

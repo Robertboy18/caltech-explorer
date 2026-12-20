@@ -8,12 +8,14 @@ Run `uv run scripts/roof_survey.py` at the repository root. Results are indexed
 by raw campus.json footprint. Each row records local median ground and dominant
 return elevation (both absolute metres), the fraction within 0.4 m of that
 peak, 90th percentile elevation and sample count. Confirm estimates visually.
-Solar panels, trees and rooftop equipment can all obscure a roof.
+Solar panels, trees and rooftop equipment can all obscure a roof. Pass
+--all for the wider Pasadena context and the exterior comparison ledger.
 """
 
 import io
 import json
 import math
+import sys
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -39,7 +41,7 @@ def fetch(key: str) -> bytes:
     return path.read_bytes()
 
 
-def tiles() -> Iterator[str]:
+def tiles(full=False) -> Iterator[str]:
     # EPT is a progressive octree. Include coarse nodes as well as leaves.
     x, y, z, right, _, _ = json.loads(fetch("ept.json"))["bounds"]
     pending = ["0-0-0-0"]
@@ -51,9 +53,9 @@ def tiles() -> Iterator[str]:
             step = (right - x) / (2**depth)
             a, b, h = x + i * step, y + j * step, z + k * step
             if (
-                a > X0 + 515
-                or a + step < X0 - 530
-                or b > Y0 + 680
+                a > X0 + (930 if full else 515)
+                or a + step < X0 - (710 if full else 530)
+                or b > Y0 + (1070 if full else 680)
                 or b + step < Y0 - 680
                 or h > 307
                 or h + step < 195
@@ -65,11 +67,14 @@ def tiles() -> Iterator[str]:
                 yield name
 
 
-def load(key: str) -> np.ndarray:
+def load(key: str, full=False) -> np.ndarray:
     cloud = laspy.read(io.BytesIO(fetch("ept-data/" + key + ".laz")))
     x = np.degrees((np.asarray(cloud.x) - X0) / R) * 92240
     z = (34.1377 - np.degrees(np.arctan(np.sinh(np.asarray(cloud.y) / R)))) * 110935
-    keep = (abs(x) < 430) & (abs(z) < 565)
+    if full:
+        keep = (x > -575) & (x < 755) & (z > -875) & (z < 550)
+    else:
+        keep = (abs(x) < 430) & (abs(z) < 565)
     return np.stack(
         [
             x[keep],
@@ -111,20 +116,22 @@ def survey(points: np.ndarray, building: dict) -> list[float] | None:
 
 
 if __name__ == "__main__":
-    keys = list(tiles())
+    full = "--all" in sys.argv
+    keys = list(tiles(full))
     print(len(keys), "tiles", flush=True)
     with ThreadPoolExecutor(6) as pool:
-        points = np.concatenate(list(pool.map(load, keys)))
+        points = np.concatenate(list(pool.map(lambda key: load(key, full), keys)))
     print(
         len(points), "points", np.unique(points[:, 3], return_counts=True), flush=True
     )
     buildings = json.loads(Path("public/data/campus.json").read_text())["buildings"]
-    results = {
-        str(i): survey(points, b)
-        for i, b in enumerate(buildings)
-        if b.get("code")
-        or b["p"][0][0] < -305
-        or b.get("name")
-        or 290 < b["p"][0][0] < 350
-    }
-    (CACHE / "estimates.json").write_text(json.dumps(results, indent=2))
+    # Sort once so each footprint only scans points in its own north/south strip.
+    points = points[points[:, 1].argsort()]
+    results = {}
+    for i, b in enumerate(buildings):
+        if full or b.get("code") or b["p"][0][0] < -305 or b.get("name") or 290 < b["p"][0][0] < 350:
+            z = [v[1] for v in b["p"]]
+            a, c = np.searchsorted(points[:, 1], [min(z) - 5, max(z) + 5])
+            results[str(i)] = survey(points[a:c], b)
+    output = "all.json" if full else "estimates.json"
+    (CACHE / output).write_text(json.dumps(results, indent=2))

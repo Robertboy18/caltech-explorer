@@ -647,10 +647,40 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         continue
       }
       if (southHouse) {
+        // Double doors set in the back wall of each covered court. These
+        // sit on the local grade even at the sunken end of Dabney.
+        const gallery = !j && k===Math.floor(n/2) && len>11 && (
+          (o.code==='057' && Math.abs(Z-118.31)<.12 && X>170 && X<192) ||
+          (o.code==='059' && Math.abs(Z-118.38)<.12 && X>242 && X<256) ||
+          (o.code==='058' && Math.abs(Z-161.05)<.12 && X>175 && X<192) ||
+          (o.code==='060' && Math.abs(Z-161.14)<.12 && X>239 && X<262))
+        if (gallery) {
+          box(u,grade+1.19,2.18,2.78,.09,.27,'#c9b797')
+          box(u,grade+2.57,2.42,.17,.19,.41,'#e7dbc4')
+          box(u,grade+1.12,1.76,2.48,.23,.13,'#382b23')
+          for(const s of [-1,1]){
+            const x=u+s*.419
+            box(x,grade+1.54,.69,1.38,.297,.07,'#374955')
+            for(const y of [1.26,1.8])box(x,grade+y,.7,.04,.353,.04,dark)
+            box(x,grade+.44,.66,.58,.305,.071,'#523c30')
+            box(u+s*.121,grade+1.06,.046,.34,.384,.077,'#caac71')
+          }
+          continue
+        }
         southWindow(box,u,Y+height/2,Math.min(height,1.64))
       } else {
         glazing(u, Y, width, height, 0.08, house ? '#374449' : undefined)
         panel(u, Y, width + 0.09, 0.094, 0.148, trim)
+        if(style==='avery'){
+          const frame='#384a43'
+          for(const s of [-1,1]){
+            box(u+s*width/2,Y+height/2,.097,height+.17,.114,.23,'#e6d9bf')
+            panel(u+s*width*.245,Y,.041,height,.151,frame)
+          }
+          panel(u,Y+height*.69,width,.052,.153,frame)
+          box(u,Y-.079,width+.29,.136,.145,.33,'#c8b695')
+          box(u,Y+height+.06,width+.24,.123,.11,.25,'#e4d9c2')
+        }
         panel(u, Y, width * 0.036, height, 0.15, house ? dark : trim)
         if (classical || house || style === 'ribs') {
           for (let s of [-1, 1])
@@ -670,8 +700,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       }
       if (style === 'ribs') box(k * w, v + fh / 2, 0.27, fh, 0.24, 0.65, trim)
       if (style === 'cottage' || style === 'timber') {
-        for (let s of [-1, 1])
+        for (let s of [-1, 1]){
           panel(u + s * width * 0.65, Y, width * 0.23, height, 0.19, trim)
+          for (const f of [.08,.5,.92])
+            panel(u+s*width*.65,Y+height*f,width*.24,.055,.213,dark)
+        }
+        panel(u,Y+height*.33,width,.041,.171,dark)
+        box(u,Y-.1,width+.26,.105,.185,.39,'#e8dcca')
       }
       if (
         (style === 'balcony' || style === 'classical') &&

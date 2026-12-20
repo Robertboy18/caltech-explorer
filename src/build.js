@@ -66,6 +66,10 @@ import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { grain } from './grain'
 import { equipment, parapet } from './roofs'
+import { roofDetails } from './roofDetails'
+import { courtArcades, courtPlantings } from './residenceArcades'
+import { wilsonFront } from './wilsonHouses'
+import { gableReturn, hipPlanes, houseRoofs, pitchTriangle } from './tileRoofs'
 import { fairchild, kellogg } from './quads'
 import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
@@ -230,6 +234,15 @@ class Batch {
     }
     this.reserve(n)
     this.panes.fill(pane, this.count, this.count + n)
+    // The three spare high bits carry a rectangular glass corner. Reuse
+    // the cube's vertex UVs so rotated walls need no second UV buffer.
+    if (g === cube && isWindow(pane) && pane !== 6 && h > .42 && Math.max(w,d) > .34) {
+      const uv = g.attributes.uv.array
+      for (let i = 0; i < n; i++) {
+        const k = index[i] * 2
+        this.panes[this.count + i] |= 32 + 64 * uv[k] + 128 * uv[k+1]
+      }
+    }
     const pos = this.p,
       rgb = this.c
     for (let i = 0, j = this.count * 3; i < n; i++, j += 3) {
@@ -260,6 +273,12 @@ class Batch {
     }
     for (const p of [a, b, c, a, c, d])
       this.vertex(...p, t, p === a || p === b ? m : 1)
+    // Arch fans and triangular lights must not get a border on each facet.
+    if (isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
+        d[1]-a[1]>.42 && Math.hypot(b[0]-a[0],b[2]-a[2])>.34 &&
+        a[0]===d[0] && a[2]===d[2] && b[0]===c[0] && b[2]===c[2]) {
+      this.panes.set([pane+32,pane+96,pane+224,pane+32,pane+224,pane+160], this.count-6)
+    }
   }
   // Bake falloff on a small range of masonry vertices. Reuse the dusk
   // uniform and preserve any bulbs already authored in that range.
@@ -378,7 +397,7 @@ function structure(b, o, ground, glass, scene) {
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
-  const terra = (o.code && o.flatRoof) ? false : (profile?.pitched ?? rnd() < 0.38)
+  const terra = !(o.code && o.flatRoof) && (profile?.pitched ?? rnd() < 0.38) && !o.surveyFlat
   const wall = profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
   const roof = o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
@@ -417,6 +436,8 @@ function structure(b, o, ground, glass, scene) {
       : outline
   const rings = [outline, ...holes],
     points = [roofEdge, ...holes].flat()
+  const wilsonEdges = wilsonFront(b,o,ground)
+  const hip = terra && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
   if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>
@@ -425,7 +446,8 @@ function structure(b, o, ground, glass, scene) {
         : s.map((a) => new T.Vector2(...a)),
     ),
   )) {
-    for (let i of tri) {
+    if(hip) pitchTriangle(b,tri.map(i=>points[i]),hip,y+h,roof)
+    else for (let i of tri) {
       let [x, z] = points[i]
       // Braun's north roof falls about 70 cm toward the service lane.
       const fall = o.code === '003' ? Math.max(0, 422.36 - z) * .0251 : 0
@@ -445,6 +467,7 @@ function structure(b, o, ground, glass, scene) {
       const [X, Z] = ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
+      if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,trim)
       const a = (X - x) / len,
         c = (Z - z) / len,
         ang = Math.atan2(-c, a)
@@ -517,6 +540,7 @@ function structure(b, o, ground, glass, scene) {
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      if (ring===p && wilsonEdges?.includes(i)) return
       if (o.code==='040' && i===5) {
         parapet(b,x,z,X,Z,y+h)
         return
@@ -527,37 +551,9 @@ function structure(b, o, ground, glass, scene) {
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
-      if (core && !o.shop) {
+      if (core && !o.shop && !hip) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
-      }
-      if (terra && len > 5) {
-        b.quad(
-          pos(0, h + 0.14, 0.5),
-          pos(len, h + 0.14, 0.5),
-          pos(len - 2, h + 2, -3.6),
-          pos(2, h + 2, -3.6),
-          roof,
-          0.87,
-        )
-        b.quad(
-          pos(2, h + 2, -3.6),
-          pos(len - 2, h + 2, -3.6),
-          pos(len - 2, h, -6.5),
-          pos(2, h, -6.5),
-          roof,
-        )
-        for (let end of [0, len]) {
-          let u = end ? len - 2 : 2
-          b.quad(
-            pos(end, h, 0.5),
-            pos(u, h, -6.5),
-            pos(u, h + 2, -3.6),
-            pos(end, h, 0.5),
-            roof,
-          )
-        }
-        if (core) box(len / 2, h, len + 0.6, 0.24, 0.3, 0.62, '#954527')
       }
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
@@ -658,6 +654,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
   }
   const trees = []
   function plant(x, z, k, size, designed = false) {
+    if(x>-270 && x<-258 && z>68.6 && z<83.8)return
     if(x>-96 && x<-85 && z>-349 && z<-339)return
     if(x>-79 && x<-76 && z>-245 && z<-223)x=-74
     if(x>62&&x<76&&z> -9&&z<1)return
@@ -1061,6 +1058,16 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
       trees.push([x, z, 0, h, -0.039, 0.024, false, spread])
   }
   gardenBeds(scene, data, ground, ctx, paved, scale)
+  // Palms on the Wilson parkway and taller, narrow trees behind the walk.
+  for(const [x,z,k,h,spread] of [[-255.54,97.3,1,14.2,.91],[-255.8,149.2,1,16.1,.94],
+    [-264,85.1,0,12.58,.79],[-262.7,96.86,0,8.35,.75],[-263.1,143.7,0,11.5,.63],
+    [-264.56,157.4,2,8.9,.81],[-266.85,132.77,2,7.6,.74]]){
+    if (!trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.75))trees.push([x,z,k,h,0,0,false,spread])
+  }
+  for(const tree of courtPlantings){
+    trees.push(tree)
+    patioShade(tree[0],tree[1],tree[3]*.53,'#3429139c','#31261a39')
+  }
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
@@ -1183,6 +1190,7 @@ export function build(scene, data, terrain, points, wet, compact = false) {
     const b = (chunks[key] ??= new Batch(steps, fixtures))
     if (o.catalina) housing.set(o,b)
     structure(b, o, ground, loungeGlass[o.code] ?? glass, scene)
+    roofDetails(b,o)
     if (o.code === '018') equipment(b, o)
   }
   const galleries = accessPlan(housing.keys(),ground)
@@ -1210,6 +1218,8 @@ export function build(scene, data, terrain, points, wet, compact = false) {
     panels.castShadow = false
     scene.add(panels)
   }
+  // Pin the pre-cleanup planting sequence independently of scenery count.
+  seed = 860194488
   data.visits = directory(points, data.buildings, wet)
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
@@ -1222,6 +1232,7 @@ export function build(scene, data, terrain, points, wet, compact = false) {
   engineeringCourt(decor,ground)
   eastCourts(decor,ground)
   houseCourts(decor,ground)
+  courtArcades(decor,ground)
   mappedStairs(decor, data, survey, ground)
   landscape(scene, data, ground, g, grid, steps, poolsMap, compact)
   streetGardens(decor,ground)

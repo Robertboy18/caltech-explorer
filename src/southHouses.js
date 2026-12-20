@@ -43,6 +43,8 @@ export function southWindow(box, u, v, h = 1.64) {
   panel(0, 0, .71, h - .12, .13, '#374955')
   panel(0, 0, .04, h, .17, iron)
   for (let i = -1; i <= 1; i++) panel(0, i * h / 4, .78, .04, .17, iron)
+  box(u,v-h/2-.1,1.25,.107,.142,.312,'#d0bfa6')
+  box(u,v+h/2+.112,1.19,.087,.093,.214,'#f4e8d1')
 }
 
 function lantern(b, x, y, z) {

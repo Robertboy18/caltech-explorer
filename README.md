@@ -20,6 +20,8 @@ A lot of it was us biking around virtual Caltech, talking to the AI and occasion
 
 We aimed for a 1:1 recreation of Caltech’s campus, but we know we didn’t get every detail right. If you spot something that looks off, we’d love a pull request with a fix. Please include the reference photo in the PR description and tell us where on campus it was taken so we can compare the same view.
 
+Compare [exterior details and sources](docs/exteriors.md) or find a building in the [footprint index](docs/exterior-ledger.md). Each row opens a simulator view alongside aerial and street references.
+
 Stand where the problem shows and choose **Settings → Report a fix**. Describe the problem, then choose **Review on GitHub**. This opens a draft in [the project’s public issue tracker](https://github.com/Robertboy18/caltech-explorer/issues). Sign in, review the description and view link, paste or attach the screenshot if desired, and select **Create issue**. Leave out personal details and check photos for faces and location metadata. You can save a local copy if you are offline or pop-ups are blocked.
 
 The simulator limits draft openings and shares to three per minute with a three-second gap. This is a browser safeguard against repeated taps. GitHub handles accounts and submission controls. Sharing a copy with a different recipient does not file an issue.

@@ -41,7 +41,17 @@ export function broadSite(data) {
     [-141.63,-221.3],[-141.62,-220.18],
   ]
   // The substation polygon is landscaped at street level in the Wilson view.
-  data.buildings = data.buildings.filter((o) => o.code !== '275')
+  // Some overlapping county tiles repeat entire unnumbered buildings.
+  // Keep just one mesh so different roof finishes cannot flicker in flight.
+  const scenery = new Set()
+  data.buildings = data.buildings.filter((o) => {
+    if (o.code === '275') return false
+    if (o.code || o.name || o.cat) return true
+    const key = JSON.stringify([o.p, o.holes])
+    if (scenery.has(key)) return false
+    scenery.add(key)
+    return true
+  })
   // Both survey polygons belong to one café. Replace them before indexing.
   const cafe = data.buildings.find((o) => o.code === '096C')
   if (!cafe) return

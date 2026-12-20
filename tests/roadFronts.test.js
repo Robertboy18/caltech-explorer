@@ -18,7 +18,7 @@ test('driveways, footpaths and field gate remain open between wall ends', () => 
 
 test('Holliston steps reach the landing in four equal rises', () => {
   const steps=stepIndex()
-  roadFronts({ box(){}, cyl(){}, tread:steps.add },()=>-2)
+  roadFronts({ box(){}, cyl(){}, shape(){}, tread:steps.add },()=>-2)
   for(let i=0;i<=5;i++)
     expect(steps.height(208.4-i*.4,-194,-2)).toBeCloseTo(-2+.15*Math.min(4,i))
 })
