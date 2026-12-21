@@ -1,3 +1,4 @@
+import { beaverLeg } from './beaverLeg'
 import { fur, paw } from './beaver'
 import * as T from 'three'
 import { recoverReach, sweptCamera } from './lens'
@@ -136,17 +137,6 @@ export function bicycle(bike, part, ball, box, stick, model) {
   frame.add(...bike.children)
   bike.add(frame)
   const arms = []
-  // The leg links run along local Y from hip to knee and knee to ankle.
-  // Round the hip end into the coat without adding separate haunches.
-  const thighShape = new T.LatheGeometry([
-    new T.Vector2(0, -0.68),
-    new T.Vector2(0.63, -0.65),
-    new T.Vector2(0.96, -0.58),
-    new T.Vector2(1.08, -0.48),
-    new T.Vector2(1.016, 0.5),
-  ], 16)
-  const shinShape = new T.CylinderGeometry(0.77, 1.124, 1, 16)
-
   const paddle = new T.Group(), drivingArms = new T.Group()
   bike.add(paddle, drivingArms)
   const tail = model.standing(bike, paddle)
@@ -171,12 +161,12 @@ export function bicycle(bike, part, ball, box, stick, model) {
     rod(fur, .078, bend, grip, drivingArms)
     part(drivingArms, ball, paw, ...grip, .09, .09, .105)
     const hip = [0.169 * s, 1.049, 0.151]
+    const leg = beaverLeg(hip)
+    bike.add(leg.mesh)
     legs.push({
       s,
       hip,
-      thigh: part(bike, thighShape, fur, 0, 0, 0, 1, 1, 1),
-      shin: part(bike, shinShape, 0x703b26, 0, 0, 0, 1, 1, 1),
-      joint: dot(fur, 0, 0, 0, 0.085, 0.085, 0.085),
+      ...leg,
       foot: dot(paw, 0, 0, 0, 0.081, 0.055, 0.119),
       crank: rod(chrome, 0.017, hip, elbow),
       pedal: cube(tire, 0, 0, 0, 0.148, 0.036, 0.074),
@@ -223,7 +213,6 @@ export function bicycle(bike, part, ball, box, stick, model) {
     for (const {arm} of arms) arm.visible = !cart
     for (const l of legs) {
       l.crank.visible = l.pedal.visible = cycling
-      l.joint.scale.setScalar(cycling ? .085 : .116)
       l.foot.scale.set(cycling ? .081 : .112, .061, cycling ? .119 : .168)
     }
     if (cart || (walking && p.seat)) {
@@ -231,9 +220,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
         const x = cart ? l.s * .24 : l.hip[0]
         const joint = cart ? [x, .98, -.34] : [x, .99, -.32]
         const foot = cart ? [x, .49, -.59] : [x, .52, -.41]
-        between(l.thigh, l.hip, joint, .115)
-        between(l.shin, joint, foot, .098)
-        l.joint.position.set(...joint)
+        l.pose(joint, foot, .115)
         l.foot.position.set(...foot)
       }
       if (cart) {
@@ -273,9 +260,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
         const lift = travel && !pose ? Math.max(0, l.s * cos(stride)) : 0
         const foot = [l.hip[0], drop + sink + .055 + .14 * lift, .14 - l.s * .31 * swing]
         const joint = knee(l.hip, foot)
-        between(l.thigh, l.hip, joint, .115)
-        between(l.shin, joint, foot, .098)
-        l.joint.position.set(...joint)
+        l.pose(joint, foot, .115)
         l.foot.position.set(...foot)
       }
       tail.rotation.y = swing * 0.072
@@ -305,9 +290,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
         z = 0.02 - l.s * 0.155 * sin(phase)
       const foot = [x, v + 0.073, z],
         joint = knee(l.hip, foot)
-      between(l.thigh, l.hip, joint, 0.084)
-      between(l.shin, joint, foot, 0.064)
-      l.joint.position.set(...joint)
+      l.pose(joint, foot, 0.084)
       l.foot.position.set(...foot)
       l.pedal.position.set(x, v, z)
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)

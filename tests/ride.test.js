@@ -1,7 +1,8 @@
 import { test, expect } from 'vitest'
 import * as T from 'three'
 import { avatars } from '../src/avatar'
-import { followOrbit, seatYaw } from '../src/bike'
+import { beaverLeg } from '../src/beaverLeg'
+import { followOrbit, knee, seatYaw } from '../src/bike'
 import { receiveBikeShadow, renderBikeShadow } from '../src/bikeShadow'
 import { heartCourt, courtPost } from '../src/heartCourt'
 
@@ -249,4 +250,27 @@ test('walking uses the upright rider without wheels and follows the stair height
   } finally {
     globalThis.innerHeight = old
   }
+})
+
+test('the continuous leg follows a pedal revolution and stays still at rest', () => {
+  const hip = [.169, 1.049, .151]
+  const { mesh, pose } = beaverLeg(hip)
+  const geometry = mesh.geometry
+  const { position } = geometry.attributes
+  const point = new T.Vector3()
+  for (let i = 0; i < 24; i++) {
+    const angle = i * Math.PI / 12
+    const foot = [hip[0], .433 + .155 * Math.cos(angle), .02 - .155 * Math.sin(angle)]
+    const joint = knee(hip, foot)
+    pose(joint, foot, .084)
+    expect(geometry.attributes.normal.array.every(Number.isFinite)).toBe(true)
+    expect(geometry.boundingSphere.containsPoint(point.fromArray(foot))).toBe(true)
+    // The rounded end must stay inside the moving paw.
+    expect(point.fromBufferAttribute(position, position.count - 1)
+      .distanceTo(new T.Vector3(...foot))).toBeLessThan(.055)
+    const version = position.version
+    pose(joint, foot, .084)
+    expect(position.version).toBe(version)
+  }
+  geometry.dispose()
 })
