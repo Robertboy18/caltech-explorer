@@ -1,3 +1,4 @@
+import { roomObjects } from './roomObjects'
 import { windowClip } from './windowClip'
 import { marketDoor } from './marketDoor'
 import { cullCourtyard } from './distance'
@@ -58,7 +59,8 @@ export function windowModel(scene, origin, [x, z], build, schedule, prepareModel
   anchor.rotation.y = Math.PI
   scene.add(anchor)
   const slot = deferredRoom(build, schedule)
-  let day = 1,
+  let service,
+    day = 1,
     prepared = false
 
   function release() {
@@ -78,6 +80,7 @@ export function windowModel(scene, origin, [x, z], build, schedule, prepareModel
     prepareModel?.(room.model)
   }
   return {
+    get service() { return anchor.visible && slot.current ? service : undefined },
     enter() {
       const cached = slot.enter()
       if (cached.model.parent !== cached.scene) cached.scene.add(cached.model)
@@ -103,7 +106,10 @@ export function windowModel(scene, origin, [x, z], build, schedule, prepareModel
       const relight = day !== daylight
       day = daylight
       if (slot.current) {
-        if (relight) slot.current.windowLight(day)
+        // Share the counter animation with visitors looking in through the glass.
+        const shared = roomObjects && d2 < 42 ** 2 && slot.current.serviceFrame
+        if (relight || (service !== undefined && !shared)) slot.current.windowLight(day)
+        service = shared ? slot.current.serviceFrame(performance.now()) : undefined
         slot.current.display?.update(minute)
         if (slot.current.warm) {
           if (!renderer || d2 >= 24 ** 2) slot.stop()

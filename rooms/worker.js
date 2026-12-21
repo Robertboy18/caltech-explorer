@@ -1,3 +1,5 @@
+import { advanceWorld } from './world.js'
+import { roomNow } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
 import { protocol, validID } from '../src/together/protocol.js'
 import {
@@ -37,6 +39,7 @@ export class CampusRoom extends DurableObject {
     super(ctx, env)
     const saved = ctx.storage.kv.get('room')
     this.sockets = new Map()
+    this.moves = new Map()
     const attachments = []
     for (const ws of ctx.getWebSockets()) {
       const ticket = ws.deserializeAttachment()
@@ -59,21 +62,26 @@ export class CampusRoom extends DurableObject {
       request.headers.get('Sec-WebSocket-Protocol')?.split(/,\s*/) || []
     if (
       version !== protocol ||
-      !['create', 'join', 'return'].includes(action) ||
+      !['create', 'join', 'return', 'owner'].includes(action) ||
       !validID(key) ||
-      (action === 'return' && !validID(token))
+      (['return', 'owner'].includes(action) && !validID(token))
     )
       return denied()
     const { 0: client, 1: server } = new WebSocketPair()
     const now = Date.now()
+    if (this.state) {
+      prune(this.state, now)
+      this.expireLegacy()
+    }
     const state = this.state
-    if (state) prune(state, now)
     const fresh = action === 'create'
-    const room = fresh ? lobby(key) : state
+    const room = fresh ? lobby(key, now) : state
+    const owner = action === 'owner'
     const member =
       room &&
-      (fresh ? !state?.players.length : !!state?.players.length) &&
-      enter(room, key, action === 'return' ? token : null, now)
+      (!fresh || !state) &&
+      (!owner || token === room.ownerKey) &&
+      enter(room, key, action === 'return' ? token : null, now, fresh || owner)
     if (!member) {
       server.accept()
       server.close(4003, 'Invite unavailable, room locked or full.')
@@ -82,23 +90,30 @@ export class CampusRoom extends DurableObject {
     this.state = room
     this.ctx.acceptWebSocket(server)
     this.sockets.set(member.id, server)
-    this.send(server, { type: 'joined', id: member.id, token: member.token })
+    this.send(server, {
+      type: 'joined',
+      id: member.id,
+      token: member.token,
+      ownerKey: member.owner ? room.ownerKey : undefined,
+    })
     this.save()
     return new Response(null, { ...options, webSocket: client })
   }
   send(ws, event) {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(event))
   }
+  expireLegacy() {
+    // Before v2, rooms had neither a persistent owner nor a delete control.
+    if (this.state.ownerKey || this.state.players.length) return false
+    this.ctx.storage.kv.delete('room')
+    this.state = undefined
+    return true
+  }
   save() {
+    if (this.expireLegacy()) return
     const s = this.state
-    // An empty room cannot accept a stale invitation. Reap it on the
-    // same grace period as a lost socket, even when no tab comes back.
-    if (!s.players.length) {
-      this.ctx.storage.kv.delete('room')
-      this.state = undefined
-      return
-    }
-    this.ctx.storage.kv.put('room', persist(s))
+    this.checkpoint()
+    this.schedule()
     let next = Infinity
     const state = snapshot(s)
     for (const p of s.players) {
@@ -114,6 +129,58 @@ export class CampusRoom extends DurableObject {
     }
     if (Number.isFinite(next)) this.ctx.storage.setAlarm(next)
   }
+  checkpoint() {
+    this.lastWorld = new Map(
+      Object.entries(this.state.world).map(([key, v]) => [key, JSON.stringify(v)]),
+    )
+    this.lastCheckpoint = Date.now()
+    this.ctx.storage.kv.put('room', persist(this.state, this.lastCheckpoint))
+  }
+  publishWorld() {
+    const s = this.state
+    const changes = {}
+    for (const [key, value] of Object.entries(s.world)) {
+      if (JSON.stringify(value) !== this.lastWorld.get(key)) changes[key] = value
+    }
+    if (!Object.keys(changes).length) return
+    if (changes.motion) {
+      // A collision can dismount someone who hasn't sent input (for example
+      // while their map is open). Update existing observers and the socket
+      // attachment together so recovery never brings back the old bicycle.
+      const before = JSON.parse(this.lastWorld.get('motion')).falls
+      for (const player of s.players) {
+        const { id, pose } = player
+        const hit = changes.motion.falls[id]
+        if (before[id]?.time === hit?.time) continue
+        this.sockets.get(id)?.serializeAttachment(attachment(player))
+        if (!hit || !pose) continue
+        this.moves.delete(id)
+        for (const socket of this.sockets.values()) {
+          this.distant?.get(socket)?.delete(id)
+          this.send(socket, { type: 'move', id, pose })
+        }
+      }
+    }
+    s.revision++
+    this.checkpoint()
+    const event = { type: 'world', revision: s.revision, now: roomNow(s, Date.now()), changes }
+    for (const ws of this.sockets.values()) this.send(ws, event)
+  }
+  schedule() {
+    if (this.timer || !this.sockets.size) return
+    // Timed actions use absolute room time. No catch-up loop after an idle spell.
+    this.timer = setTimeout(() => {
+      this.timer = null
+      if (!this.state || !this.sockets.size) return
+      const wall = Date.now()
+      const now = roomNow(this.state, wall)
+      for (const id of this.moves.keys()) this.flushMove(id)
+      if (advanceWorld(this.state, now)) this.publishWorld()
+      // Bound the rollback on a hard process stop. Normal closes save exactly.
+      if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
+      this.schedule()
+    }, 50)
+  }
   alarm() {
     if (!this.state) return
     prune(this.state, Date.now())
@@ -126,6 +193,7 @@ export class CampusRoom extends DurableObject {
   disconnect(ws, explicit) {
     const p = this.member(ws)
     if (!p) return
+    this.moves.delete(p.id)
     this.sockets.delete(p.id)
     const withdrawn = leave(this.state, p, Date.now(), explicit)
     for (const id of withdrawn)
@@ -149,19 +217,71 @@ export class CampusRoom extends DurableObject {
     const p = this.member(ws)
     if (!p) return
     if (typeof raw !== 'string' || raw.length > 1024) return ws.close(1009, 'Short messages only')
-    if (raw === 'ping') return ws.send('pong')
+    if (raw === 'ping')
+      return this.send(ws, {
+        type: 'clock',
+        revision: this.state.revision,
+        now: roomNow(this.state, Date.now()),
+      })
     let msg
     try {
       msg = JSON.parse(raw)
     } catch {
       return ws.close(1007, 'Expected JSON')
     }
+    // Sample ordinary movement once per simulation tick, using its original
+    // receive time for speed checks. Never reorder actions before their poses.
+    if (msg?.type === 'move') {
+      if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
+      p.seq = msg.seq
+      if (!msg.jump && p.pose && !this.state.world.motion.falls[p.id]) {
+        this.moves.set(p.id, { ws, p, msg, at: Date.now() })
+        return
+      }
+    }
+    this.flushMove(p.id)
     if (msg?.type === 'leave') {
       this.disconnect(ws, true)
       return ws.close(4000, 'Left the room')
     }
-    const result = handle(this.state, p, msg, Date.now())
+    if (msg?.type === 'delete' && p.owner) {
+      this.ctx.storage.kv.delete('room')
+      this.ctx.storage.deleteAlarm()
+      clearTimeout(this.timer)
+      this.timer = null
+      this.state = undefined
+      for (const socket of this.sockets.values()) socket.close(4004, 'World deleted')
+      this.moves.clear()
+      this.sockets.clear()
+      return
+    }
+    if (msg?.type === 'resync') {
+      if (!p.resync || Date.now() - p.resync > 500) this.send(ws, snapshot(this.state))
+      p.resync = Date.now()
+      return
+    }
+    this.apply(ws, p, msg, Date.now())
+  }
+  flushMove(id) {
+    const pending = this.moves.get(id)
+    if (!pending) return
+    this.moves.delete(id)
+    const { ws, p, msg, at } = pending
+    if (this.sockets.get(id) === ws) this.apply(ws, p, msg, at)
+  }
+  apply(ws, p, msg, wall) {
+    const result = handle(this.state, p, msg, wall)
     if (!result) {
+      if (['environment', 'object', 'activity', 'talk'].includes(msg?.type) && p.budget >= 1) {
+        this.send(ws, snapshot(this.state))
+        this.send(ws, {
+          type: 'notice',
+          text:
+            msg.type === 'object' && msg.action === 'sit'
+              ? 'That seat is unavailable.'
+              : 'That action is unavailable. Check your position or try again.',
+        })
+      }
       if (['board', 'check', 'chat'].includes(msg?.type))
         this.send(ws, {
           type: 'notice',
@@ -169,18 +289,22 @@ export class CampusRoom extends DurableObject {
             msg.type === 'board'
               ? 'That seat is unavailable.'
               : msg.type === 'check'
-                ? 'Move closer to the checkpoint on foot or by bike.'
+                ? 'Approach the checkpoint on foot or by bike from outside the seven-metre circle.'
                 : 'Message held back. Wait a moment and keep it short.',
         })
       return
     }
     if (result.kick) {
       this.sockets.get(result.kick)?.close(4003, 'Removed by the host.')
+      this.moves.delete(result.kick)
       this.sockets.delete(result.kick)
     }
     if (result.save) this.save()
     else {
       ws.serializeAttachment(attachment(p))
+      if (result.world) this.publishWorld()
+      if (!result.event) return
+      if (result.correct) this.send(ws, { type: 'correct', pose: p.pose, seq: msg.seq })
       if (msg.type === 'judge') {
         const sender = this.state.players.find((v) => v.id === msg.id)
         if (sender) this.sockets.get(sender.id)?.serializeAttachment(attachment(sender))
@@ -190,9 +314,37 @@ export class CampusRoom extends DurableObject {
         const deadlines = this.state.players.map((p) => p.until || p.pending?.expires || Infinity)
         this.ctx.storage.setAlarm(Math.min(...deadlines))
       }
-      for (const [id, socket] of this.sockets)
-        if (result.except !== id && (!result.to || result.to.includes(id)))
-          this.send(socket, result.event)
+      for (const [id, socket] of this.sockets) {
+        if (result.except === id || (result.to && !result.to.includes(id))) continue
+        if (result.event.type === 'move' && !result.event.jump && !result.correct) {
+          const other = this.state.players.find((a) => a.id === id)?.pose
+          const far =
+            other &&
+            (other.room !== p.pose.room || Math.hypot(other.x - p.pose.x, other.z - p.pose.z) > 110)
+          if (far && !this.state.carts.some((c) => c.driver === p.id)) {
+            this.queueDistant(socket, result.event)
+            continue
+          }
+        }
+        if (result.event.type === 'move') this.distant?.get(socket)?.delete(p.id)
+        this.send(socket, result.event)
+      }
+    }
+  }
+  queueDistant(socket, event) {
+    this.distant ??= new Map()
+    if (!this.distant.has(socket)) this.distant.set(socket, new Map())
+    this.distant.get(socket).set(event.id, event)
+    if (!this.flush) {
+      this.flush = setTimeout(() => {
+        for (const [target, moves] of this.distant)
+          for (const move of moves.values()) {
+            const player = this.state?.players.find((v) => v.id === move.id)
+            if (player && !player.until && player.pose === move.pose) this.send(target, move)
+          }
+        this.flush = null
+        this.distant.clear()
+      }, 200)
     }
   }
 }

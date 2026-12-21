@@ -21,6 +21,7 @@ import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
 import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
+import { roomObjects } from './roomObjects'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
@@ -92,7 +93,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       option.append(note)
       option.onclick = () => {
         dialog.close()
-        if (room?.libraryKey === previous) open(library, entry, level, via)
+        const arrive = () => {
+          if (room?.libraryKey === previous) open(library, entry, level, via)
+        }
+        if (roomObjects && via === 'lift') roomObjects.ride(level, arrive)
+        else arrive()
       }
       $('#libraryLevels').append(option)
     }
@@ -241,6 +246,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const distance = (x, z) => Math.hypot(x - p.x, z - p.z)
   function leave() {
     if (!inside) return
+    if (roomObjects) (room || court).seating?.stand()
     inside = false
     document.body.classList.remove('indoors')
     if (room) {
@@ -320,6 +326,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (!room.exitTo && here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
       if (room.libraryKey && !room.seating.seat) {
         const via = transferAt(room.level, here)
+        if (via === 'lift' && roomObjects?.elevator?.end > roomObjects?.now()) {
+          const car = roomObjects.elevator
+          return show('Elevator · Going to ' + (car.to || 'B'), () => {})
+        }
         if (via) return show(via === 'lift' ? 'Use elevator' : 'Use stairs', () => chooseLevel(via))
       }
       const viewpoint = room.viewpoint?.(here,p)
@@ -349,14 +359,18 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
             $('#withPastry').onclick = () => placeOrder(true)
             return
           }
-          option[1]()
-          const seat = room.seating.seat
-          const view = room.projection?.aim(seat || {...here, y:room.eyeHeight(here.x,here.z)}) ?? seat
-          if (view) {
-            p.yaw = view.yaw
-            p.pitch = view.pitch ?? -.17
+          const run = () => {
+            option[1]()
+            const seat = room.seating.seat
+            const view = room.projection?.aim(seat || {...here, y:room.eyeHeight(here.x,here.z)}) ?? seat
+            if (view) {
+              p.yaw = view.yaw
+              p.pitch = view.pitch ?? -.17
+            }
+            show()
           }
-          show()
+          if (roomObjects && option[2]) roomObjects.sit(option[2], run)
+          else run()
         })
       }
       const exhibit = room.exhibit
@@ -375,10 +389,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (gap < 0.56) return leave()
       const option = court.seating.action(here)
       if (option) return show(option[0], () => {
-        option[1]()
-        const seat = court.seating.seat
-        if (seat) Object.assign(p, { yaw: seat.yaw, pitch: seat.pitch })
-        show()
+        const run = () => {
+          option[1]()
+          const seat = court.seating.seat
+          if (seat) Object.assign(p, { yaw: seat.yaw, pitch: seat.pitch })
+          show()
+        }
+        if (roomObjects && option[2]) roomObjects.sit(option[2], run)
+        else run()
       })
       if (gap < 1.25) return show('Exit to campus', leave)
       if (court.play(here)) return show('Play Quantum Hoops', () => games.open(4))
@@ -456,15 +474,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           current.exitTo?.(view) || current.leaveAt?.(view) ||
           (!current.exitTo && view.z > current.exit && Math.abs(view.x) < 1.2)) return
       here = { x: view.x, z: view.z }
-      restoreSeat(current.seating, here, view.seat)
+      if (!roomObjects) restoreSeat(current.seating, here, view.seat)
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
     },
     prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer, prepareModel)
       // Do not construct a furnished room as the camera passes over its roof.
       const overhead = altitude > 10
-      return Number(cafe.update(eye, daylight, minute, onFoot && renderer, overhead)) +
+      const ready = Number(cafe.update(eye, daylight, minute, onFoot && renderer, overhead)) +
         2 * Number(lobby.update(eye, daylight, minute, onFoot && renderer, overhead))
+      return cafe.service === undefined ? ready : ready + ':' + cafe.service
     },
     forPlace(place, fromCard = false) {
       if (!place.code) return

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { protocol } from '../src/together/protocol'
 
-test('two live sockets arbitrate a cart, reconnect, share a game and retire the invitation', async ({
+test('two live sockets arbitrate a cart, reconnect, share a game and restore a saved world and delete it as owner', async ({
   page,
 }) => {
   // A static asset document gives us the same web origin without WebGL.
@@ -10,10 +10,10 @@ test('two live sockets arbitrate a cart, reconnect, share a game and retire the 
     const room = crypto.randomUUID()
     const key = crypto.randomUUID()
     const url = 'ws://' + location.host + '/_room/' + room
-    function connect(token, create = false) {
+    function connect(token, create = false, owner = false) {
       const ws = new WebSocket(url, [
         protocol,
-        create ? 'create' : token ? 'return' : 'join',
+        create ? 'create' : owner ? 'owner' : token ? 'return' : 'join',
         key,
         ...(token ? [token] : []),
       ])
@@ -61,9 +61,18 @@ test('two live sockets arbitrate a cart, reconnect, share a game and retire the 
     const b = connect()
     const g = await b.get('joined')
     const together = await a.get('state', (s) => s.players.length === 2)
+    if (!h.ownerKey || g.ownerKey || JSON.stringify(together).includes(h.ownerKey))
+      throw Error('Owner access leaked')
+    b.send({ type: 'environment', action: 'weather', kind: 'rain', wind: 8 })
+    await b.get('notice')
+    a.send({ type: 'environment', action: 'weather', kind: 'marine', wind: 3 })
+    const weather = await b.get('world', (m) => m.changes.climate?.kind === 'marine')
+    a.send({ type: 'environment', action: 'era', year: 1910 })
+    await b.get('world', (m) => m.changes.era === 1910)
     for (const u of [a, b])
       u.send({
         type: 'move',
+        seq: 1,
         pose: { x: 168.5, z: -113.4, y: 3, room: '', mode: 0, pitch: 0, yaw: 0 },
       })
     await Promise.all([a.get('move'), b.get('move')])
@@ -92,10 +101,24 @@ test('two live sockets arbitrate a cart, reconnect, share a game and retire the 
     await c.get('state', (s) => s.host === g.id)
     c.send({ type: 'leave' })
     await c.get('closed')
+    const visit = connect()
+    await visit.get('joined')
+    const restored = await visit.get('state')
+    const owner = connect(h.ownerKey, false, true)
+    const me = await owner.get('joined')
+    await owner.get('state', (s) => s.host === me.id)
+    visit.send({ type: 'delete' })
+    visit.send({ type: 'resync' })
+    await visit.get('state', (s) => s.host === me.id)
+    owner.send({ type: 'delete' })
+    const deleted = await visit.get('closed')
     const stale = connect()
     const rejected = await stale.get('closed')
     return {
       ack: ack.code,
+      deleted: deleted.code,
+      weather: weather.changes.climate.kind,
+      resumed: [restored.world.climate.kind, restored.world.era, restored.game.done],
       first: g.id,
       second: rejoined.id,
       roster: together.players.map((p) => p.id),
@@ -105,6 +128,9 @@ test('two live sockets arbitrate a cart, reconnect, share a game and retire the 
       rejected: rejected.code,
     }
   }, protocol)
+  expect(report.deleted).toBe(4004)
+  expect(report.weather).toBe('marine')
+  expect(report.resumed).toEqual(['marine', 1910, true])
   expect(report.ack).toBe(4010)
   expect(report.first).toBe(report.second)
   expect(report.cart).toEqual(report.roster)

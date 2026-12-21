@@ -35,7 +35,7 @@ export const course = [
   { name: 'Red Door · north terrace', x: 130.2, z: 22.35 },
   { name: 'Beckman Auditorium · south apron', x: -22, z: -145.5 },
 ]
-export const protocol = 'campus-room-v1'
+export const protocol = 'campus-room-v2'
 export const validID = (value) =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)

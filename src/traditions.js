@@ -93,14 +93,39 @@ export function traditions(scene, ground) {
   )
   stem.position.y = 0.531
   fruit.add(stem)
-  for (let j = 0; j < 48; j++)
-    chunks.setColorAt(j, new T.Color(j % 3 ? 0xfa7022 : 0xffcc65))
+  for (let j = 0; j < 48; j++) chunks.setColorAt(j, new T.Color(j % 3 ? 0xfa7022 : 0xffcc65))
   chunks.frustumCulled = false
   const floor = ground(-64.8, 102.1)
   const height = base + hall.roof - floor
   const impact = Math.sqrt((2 * height) / 9.81)
-  let state, start, daytime
+  let state, start, daytime, room
+  const captions = ['Show light tree', 'See Lloyd lettering', 'Turn off lights']
+  function share(next) {
+    if (!next && !room) return
+    const lights = next?.data.lights
+    tree.visible = lights === 1
+    if (lights === 2 && !letters) {
+      letters = lloydLights(base)
+      scene.add(letters)
+    }
+    if (letters) letters.visible = lights === 2
+    const epoch = next?.data.drop
+    drop.visible = epoch != null
+    if (drop.visible && start !== epoch) {
+      start = epoch
+      flash.visible = chunks.visible = false
+      fruit.visible = true
+    }
+    if (!next) state = undefined
+    room = next
+  }
+
   function play() {
+    if (room) {
+      if (state === 53) room.send('lights')
+      if (state === 54) room.send('pumpkin')
+      return
+    }
     if (state === 53) {
       if (!letters) {
         letters = lloydLights(base)
@@ -116,6 +141,11 @@ export function traditions(scene, ground) {
     flash.visible = chunks.visible = false
   }
   function select(index, ms) {
+    if (room) {
+      // Looking up a place never changes the room clock or triggers a drop.
+      state = index
+      return ms
+    }
     if (state === 53) ms = daytime
     state = index
     if (letters) letters.visible = false
@@ -129,7 +159,13 @@ export function traditions(scene, ground) {
     return ms
   }
   function tick(now) {
+    if (room && (state === 53 || state === 54)) {
+      const button = document.getElementById(state === 53 ? 'switch-lights' : 'drop-again')
+      const caption = state === 53 ? captions[room.data.lights] : 'Drop pumpkin'
+      if (button && button.textContent !== caption) button.textContent = caption
+    }
     if (!drop.visible) return false
+    if (room) now = room.now()
     const t = Math.max(0, (now - start) / 1000),
       dt = t - impact
     if (dt < 0) {
@@ -153,9 +189,7 @@ export function traditions(scene, ground) {
         r = t * (1.31 + (i % 8) * 0.49)
       obj.position.set(
         -64.8 + r * Math.cos(a),
-        floor +
-          0.084 +
-          Math.max(0, t * (1.32 + (i % 7) * 0.54) - 4.905 * t * t),
+        floor + 0.084 + Math.max(0, t * (1.32 + (i % 7) * 0.54) - 4.905 * t * t),
         102.1 + r * Math.sin(a),
       )
       obj.rotation.set(t * i, a, t)
@@ -167,10 +201,12 @@ export function traditions(scene, ground) {
     return dt < 1.4
   }
   return {
+    share,
     select,
     tick,
     play,
     get active() {
+      if (room) return state === 53 || state === 54
       return tree.visible || drop.visible || !!letters?.visible
     },
   }

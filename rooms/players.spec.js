@@ -568,7 +568,7 @@ test('track teammates while stationary, on the open map and across floors', asyn
       for (let i = 0; i < 6; i++)
         await new Promise((resolve, reject) => {
           const ws = new WebSocket('ws://' + location.host + '/_room/' + room, [
-            'campus-room-v1',
+            'campus-room-v2',
             'join',
             key,
           ])
@@ -579,13 +579,14 @@ test('track teammates while stationary, on the open map and across floors', asyn
             const angle = (i * Math.PI) / 3
             ws.send(
               JSON.stringify({
-                type: 'move',
+                type: 'move', seq: 1,
                 pose: {
                   room: '',
-                  mode: 0,
+                  // Fly above the campus so synthetic spawns clear roofs and trees.
+                  mode: 1,
                   x: 168 + 220 * Math.sin(angle),
                   z: -109 + 220 * Math.cos(angle),
-                  y: 4,
+                  y: 80,
                   pitch: 0,
                   yaw: 0,
                 },

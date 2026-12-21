@@ -55,8 +55,51 @@ function story(i) {
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
 export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor }) {
-  let run, court, crate, guards, rocket
-  const hunts = huntSession({p, guide, menu, stopFor, outdoors: () => !run && outdoors()})
+  let run, court, crate, guards, rocket, room, observer
+  const station = ['hunt', 'board', 'stack', 'rocket', 'hoops', 'sprint', 'optics', 'clues']
+  function watch(node, key, paint) {
+    if (!room) return
+    observer = { node, key, paint, last: JSON.stringify(room.data[key]) }
+  }
+  function share(next) {
+    if (!!room !== !!next) {
+      if (run) stop()
+      if (observer?.node.isConnected && dialog.open) dialog.close()
+      observer = undefined
+    }
+    room = next
+    if (!room) return
+    if (observer && (!dialog.open || !observer.node.isConnected)) observer = undefined
+    if (observer && dialog.open && observer.node.isConnected) {
+      const state = room.data[observer.key]
+      const value = JSON.stringify(state)
+      if (observer.last !== value) {
+        observer.last = value
+        observer.paint(state)
+      }
+    }
+    if (!run?.station) return
+    const active = room.data[run.station]
+    if (active?.id === room.id) {
+      run.start = active.start
+      run.carrying = active.carrying
+    } else if (run.start != null) {
+      const saved = room.data.results[run.station]
+      const message =
+        saved?.id === room.id && saved.start === run.start ? saved.message : 'Activity ended.'
+      run.station = null
+      result(message)
+    } else if (active) stop()
+  }
+  function reserve(settings) {
+    run.station = station[run.kind]
+    run.requested = room.now()
+    room.send('start', { game: run.station, settings })
+  }
+  function found(chapter, index, choice) {
+    room?.send('clue', { chapter, index, choice })
+  }
+  const hunts = huntSession({ p, guide, menu, stopFor, found, outdoors: () => !run && outdoors() })
   const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open][i]()
   const area = $('#activity')
   function menu() {
@@ -71,18 +114,21 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
         .join(''),
       'games',
     )
-    document
-      .querySelectorAll('.game')
-      .forEach((a, i) => (a.onclick = () => open(i)))
+    if (room)
+      document.querySelectorAll('.game').forEach((button, i) => {
+        const status = room.status(station[i])
+        if (status) button.querySelector('small').textContent = status
+      })
+    document.querySelectorAll('.game').forEach((a, i) => (a.onclick = () => open(i)))
   }
-  $('#games').onclick = () => hunts.active ? hunts.open() : menu()
+  $('#games').onclick = () => (hunts.active ? hunts.open() : menu())
   function stop() {
     if (!run) return
-    if (run.kind === 0) sky.set(...run.saved)
+    if (room && run.station) room.send('end', { game: run.station, start: run.start ?? null })
+    if (run.kind === 0 && run.saved) sky.set(...run.saved)
     if (run.kind === 4) court = undefined
 
-    for (let g of [crate, ...(guards || []), rocket?.g])
-      if (g) g.visible = false
+    for (let g of [crate, ...(guards || []), rocket?.g]) if (g) g.visible = false
     document.body.classList.remove('playing', 'arena')
     area.innerHTML = ''
     run = null
@@ -103,14 +149,14 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
   function intro(i, html, cta, onstart) {
     modal(
       games[i][0],
-      story(i) +
-        html +
-        '<button class="primary" id="start">' +
-        cta +
-        '</button>',
+      story(i) + html + '<button class="primary" id="start">' + cta + '</button>',
       'games',
     )
     $('#start').onclick = () => {
+      if (room?.data[station[i]]) {
+        $('#start').textContent = 'In use · Try again shortly'
+        return
+      }
       replay.stop()
       dialog.close()
       run = { kind: i, t: 0 }
@@ -128,9 +174,15 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     dialog.scrollTop = top
     dialog.querySelectorAll('.bank button')[index].focus({ preventScroll: true })
   }
+  function refreshBank(paint) {
+    const index = [...dialog.querySelectorAll('.bank button')].indexOf(document.activeElement)
+    if (index >= 0) repaintBank(paint, index)
+    else paint()
+  }
   function score() {
     let bits = [0, 0]
     function paint() {
+      if (room) bits = room.data.board
       let [a, b] = scoreboard(...bits)
       modal(
         games[1][0],
@@ -158,10 +210,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       document.querySelectorAll('.bank button').forEach(
         (el, index) =>
           (el.onclick = () => {
+            if (room) return room.send('board', { row: +el.dataset.row, bit: +el.dataset.n })
             bits[el.dataset.row] ^= +el.dataset.n
             repaintBank(paint, index)
           }),
       )
+      watch($('.board'), 'board', () => refreshBank(paint))
       if ($('#win')) $('#win').onclick = menu
     }
     paint()
@@ -170,7 +224,8 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     let stage = 0,
       a = puzzles[0].initial
     function paint() {
-      const { house, goal, stop } = puzzles[stage]
+      if (room) ({ stage, values: a } = room.data.stack)
+      const { house, goal } = puzzles[stage]
       const done = solved(stage, a)
       modal(
         'Ditch Day · ' + house,
@@ -202,11 +257,18 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       document.querySelectorAll('.bank button').forEach(
         (el, i) =>
           (el.onclick = () => {
+            if (room) return room.send('stack', { stage, index: i })
             a = press(stage, a, i)
             repaintBank(paint, i)
           }),
       )
+      watch($('#next'), 'stack', () => refreshBank(paint))
       $('#next').onclick = () => {
+        if (room) {
+          room.send('stack', { stage, next: true })
+          if (done && stage === 2) menu()
+          return
+        }
         if (done) stage++
         if (stage === 3) return menu()
         a = puzzles[stage].initial
@@ -214,17 +276,25 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
         paint()
       }
     }
-    guide.go(11)
+    if (!room) guide.go(11)
     paint()
   }
   function hunt() {
     intro(
       0,
-      '<p>Search east along Olive Walk for the red cart. Walk close to collect it, then roll it east to Fleming at 177 m east of campus center. Avoid red patrol rings. You have two simulated hours at 60× speed.</p>',
+      '<p>Search east along Olive Walk for the red cart. Walk close to collect it, then roll it east to Fleming at 177 m east of campus center. Avoid red patrol rings. ' +
+        (room
+          ? 'Beat the two-minute challenge clock. Campus time stays unchanged.'
+          : 'You have two simulated hours at 60× speed.') +
+        '</p>',
       'Begin search',
       () => {
         guide.go(4)
         Object.assign(p, { x: 35, z: 93, yaw: Math.PI / 2, pitch: 0 })
+        if (room) {
+          panel(0, '<p id="mission">Waiting for the room…</p>Two-minute challenge')
+          return reserve()
+        }
         let dawn = sunrise(sky.get()[0])
         Object.assign(run, {
           spot: Math.floor(Math.random() * 3),
@@ -261,10 +331,13 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       'Launch',
       () => {
         rooms.leave()
+        if (room) {
+          document.body.classList.add('arena')
+          panel(3, '<p id="telemetry">Waiting for the room…</p>')
+          return reserve([...dialog.querySelectorAll('select')].map((s) => s.selectedIndex))
+        }
         run.sim = launch(
-          ...[...document.querySelectorAll('dialog select')].map(
-            (s) => s.selectedIndex,
-          ),
+          ...[...document.querySelectorAll('dialog select')].map((s) => s.selectedIndex),
         )
         rocket ??= craft(scene)
         rocket.g.visible = true
@@ -290,6 +363,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
           '<div id="stats" role="status">0 / 5 shots</div><div class="meter"><b></b></div><button class="primary wide" id="throw">Shoot<span> · Space</span></button>',
         )
         $('#throw').onclick = shoot
+        if (room) {
+          court.seating.stand()
+          Object.assign(rooms.location().here, { x: 0, z: 6.52 })
+          p.yaw = 0
+          reserve()
+        }
       },
     )
   }
@@ -298,7 +377,8 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     const opening = $('#bench-loading')
     try {
       const { optics } = await import('./activities/optics')
-      if (dialog.open && opening.isConnected) optics(menu)
+      if (dialog.open && opening.isConnected)
+        optics(menu, room && { watch, send: room.send, initial: room.data.optics })
     } catch (error) {
       console.warn('Optics bench unavailable', error)
       if (opening.isConnected) opening.textContent = 'The lab could not open. Reload and try again.'
@@ -317,17 +397,24 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
         document.body.classList.add('arena')
         panel(5, dashPanel)
         run.dash = dash(area, p)
+        if (room) reserve()
         const key = $('#dash-tap')
-        key.onpointerdown = e => {
+        key.onpointerdown = (e) => {
           if (e.isPrimary && e.button === 0) shoot()
         }
-        key.onclick = e => {
+        key.onclick = (e) => {
           if (!e.detail) shoot()
         }
       },
     )
   }
   function shoot() {
+    if (run?.station && room) {
+      if (run.start == null) return
+      if (run.dash) room.send('stride', { start: run.start })
+      if (run.kind === 4) room.send('shoot', { start: run.start })
+      return
+    }
     if (run?.dash) {
       const message = run.dash.press()
       if (message) result(message)
@@ -341,14 +428,32 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     }
   }
   function tick(dt, cam, renderer) {
+    if (room) {
+      const message = room.draw(cam, run?.station)
+      if (!run) return
+      if (run.start == null && room.now() - run.requested > 3000) return stop()
+      if (message) {
+        const info = run.kind === 0 ? $('#mission') : $('#telemetry')
+        if (info) info.textContent = message
+      }
+      if (run.kind !== 4) return
+      const h = room.data.hoops
+      if (!h || h.id !== room.id || !court) return
+      const t = Math.max(0, (room.now() - h.start) / 1000)
+      $('.meter b').style.left = 100 * (h.ball?.power ?? meter(t)) + '%'
+      $('#throw').disabled = !!h.ball
+      const stats = h.points + ' made in ' + h.count + (h.count === 1 ? ' shot' : ' shots')
+      if ($('#stats').textContent !== stats) $('#stats').textContent = stats
+      court.prepare(renderer.domElement.dataset.quality, h.points, h.count, h.ball?.swish)
+      court.cam.aspect = cam.aspect
+      court.cam.updateProjectionMatrix()
+      renderer.render(court.scene, court.cam)
+      return true
+    }
     if (!run) return
     const t = (run.t += dt)
     if (run.kind === 0) {
-      const a = relay(
-        { ...run, elapsed: t, until: run.dawn - sky.get()[0] },
-        p.x,
-        p.z,
-      )
+      const a = relay({ ...run, elapsed: t, until: run.dawn - sky.get()[0] }, p.x, p.z)
       if (a.result) return result(a.result)
       Object.assign(run, a)
       let [x, z] = a.carrying
@@ -356,13 +461,9 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
         : spots[run.spot]
       crate.position.set(x, ground(x, z), z)
       crate.children.at(-1).visible = !a.carrying
-      patrols(t).forEach(([x, z], i) =>
-        guards[i].position.set(x, ground(x, z), z),
-      )
+      patrols(t).forEach(([x, z], i) => guards[i].position.set(x, ground(x, z), z))
       $('#mission').textContent =
-        (a.carrying
-          ? 'Rolling east to Fleming'
-          : a.signal + ' · Find the cart') +
+        (a.carrying ? 'Rolling east to Fleming' : a.signal + ' · Find the cart') +
         ' · ' +
         Math.round(a.d) +
         ' m'
@@ -407,9 +508,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
           $('#throw').disabled = false
           if (run.count === 5)
             return result(
-              (run.points >= 3 ? 'Victory! ' : 'Keep practicing. ') +
-                run.points +
-                ' of 5 baskets',
+              (run.points >= 3 ? 'Victory! ' : 'Keep practicing. ') + run.points + ' of 5 baskets',
             )
         }
       } else court.ball.position.set(0, 1.76, 5)
@@ -421,10 +520,16 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     }
   }
   return {
+    share,
     tick,
     open,
     hunts,
     stride(dt) {
+      if (room) {
+        const race = room.raceFrame()
+        if (race) run.dash.frame(0, race)
+        return
+      }
       const message = run.dash.frame(dt)
       if (message) result(message)
     },

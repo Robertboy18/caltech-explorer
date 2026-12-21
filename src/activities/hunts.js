@@ -3,7 +3,7 @@ import { guide as booklet } from '../tourProgress'
 import { hunts, decode, encode, begin, goalFor, nearby, currentClue, answer } from '../rules/hunts'
 import './hunts.css'
 
-export function huntsUI({ p, guide, menu, outdoors, stopFor }, store) {
+export function huntsUI({ p, guide, menu, outdoors, stopFor, found }, store) {
   const games = $('#games')
   const narrow = matchMedia('(max-width: 850px), (max-height: 580px)')
   const compact = () => guide.compactPlace(ready && narrow.matches)
@@ -172,6 +172,7 @@ export function huntsUI({ p, guide, menu, outdoors, stopFor }, store) {
           button.disabled = true
           return
         }
+        found?.(book.active, index, Number(button.dataset.choice))
         change(updated)
         const link = target.url || booklet + '#page=' + target.page
         page(
