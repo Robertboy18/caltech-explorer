@@ -129,3 +129,33 @@ test('Pages forwards same-origin upgrades only to a dedicated site binding', asy
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': credentials },
   })
 })
+
+test('a transient status failure recovers in the same tab without duplicate probes', async () => {
+  const { waitForRooms } = await import('../src/together/availability.js')
+  const events = new EventTarget()
+  const ready = () => Response.json({ service: 'campus-rooms', protocol })
+  const send = vi.fn(ready).mockRejectedValueOnce(Error('timeout')).mockResolvedValueOnce(new Response(null, {status: 503}))
+  vi.stubGlobal('fetch', send)
+  vi.useFakeTimers()
+  try {
+    const result = waitForRooms('https://caltech.world', events)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(send).toHaveBeenCalledTimes(2)
+    events.dispatchEvent(new Event('online'))
+    events.dispatchEvent(new Event('online'))
+    await expect(result).resolves.toBe(true)
+    events.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(120000)
+    expect(send).toHaveBeenCalledTimes(3)
+    await expect(waitForRooms('https://robertboy18.github.io', events)).resolves.toBe(false)
+    expect(send).toHaveBeenCalledTimes(3)
+    send.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await expect(waitForRooms('https://caltech.world', events)).resolves.toBe(false)
+    events.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(120000)
+    expect(send).toHaveBeenCalledTimes(4)
+  } finally {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})

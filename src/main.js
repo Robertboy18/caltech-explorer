@@ -1,4 +1,4 @@
-import { roomSite, siteAvailable } from './together/availability'
+import { roomSite, waitForRooms } from './together/availability'
 import { dragControl } from './drag'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
@@ -75,7 +75,7 @@ import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
 // Probe in parallel with campus loading. Solo startup never waits for the network check.
 const hostedRooms = import.meta.env.VITE_SITE_ROOMS === 'enabled' && roomSite(location.origin)
-const roomReady = hostedRooms && siteAvailable(location.origin)
+const roomReady = hostedRooms && waitForRooms(location.origin)
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
