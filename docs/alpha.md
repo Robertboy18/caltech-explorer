@@ -403,11 +403,13 @@ High showed a slower indoor entry in the first three pairs. Four more alternatin
 Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler CLI. It builds a separate site under `.cache/rooms` and runs the Worker, room objects and assets on [127.0.0.1:4201](http://127.0.0.1:4201/) with local storage. The standard build keeps solo play and offline installation. It omits the multiplayer client and has no room endpoint.
 
 - Open **Play together** beside Settings. Create a room and copy its link into another browser profile or tab on the same machine. Press **Join room** there. Try [the parked carts](http://127.0.0.1:4201/#carts) and [Red Door](http://127.0.0.1:4201/#inside-051) by changing the fragment in each connected tab. Reloading starts a new session.
+- **Find your group** on the minimap or press **M** to follow players on the campus map. Pins match scarf colours. A shared pin shows how many more people are together. A player indoors appears at their building, with the floor shown at Fairchild. Indoor plans show people on your floor. Use the campus map to find anyone elsewhere.
+- When a player’s name is out of view, an arrow points toward them relative to the camera. The distance is in straight-line simulator metres. Turning toward the arrow brings it to the top of the screen. The markers reuse room movement updates and never request device location.
 - **People** controls scarf colour, invitations, muting, removal and locking. Removing someone also closes admission. The driver chooses **Drive cart** and the second player chooses **Ride along**. A passenger can step off independently. Parking or losing the driver ends both rides.
 - **Nearby** reaches other players within 18 simulated metres in the same space. Preset replies and reactions go directly. The host sees a guest’s typed message before sharing it. Drafts expire after 30 seconds or on host departure. The log shows at most 12 messages for one minute.
 - In **Games** the host starts the Ditch Day switches or a four-stop relay. Anyone can work a switch. Follow the optional relay route outdoors and check in on foot or by bike within seven simulated metres.
 - At a window with a live campus view, watch another visitor walk or drive past. Their name and chat stay outside. Outdoor movement refreshes the window up to ten times a second when the viewer is still. The lightweight Red Door patio on lower settings has no live campus pass.
-- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and four browser walkthroughs run separately from the static site’s CI.
+- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and five browser walkthroughs run separately from the static site’s CI.
 
 ### Runtime boundary
 

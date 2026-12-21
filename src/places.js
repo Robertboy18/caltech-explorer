@@ -417,6 +417,18 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   return {
     browse,
     reconstruction,
+    mapPin(key) {
+      const item = roomKeys.get(key)
+      if (!item) return
+      const floor = floorNumber(key)
+      const label = floor == null ? item.name : 'Fairchild · ' + (floor || 'B')
+      if (item.bounds) {
+        const [l, t, r, b] = item.bounds
+        return { x: (l + r) / 2, z: (t + b) / 2, label }
+      }
+      const stop = entryVisit(data.visits, item)
+      if (stop) return { x: stop.x, z: stop.z, label }
+    },
     landmark(key) {
       const item = roomKeys.get(key)
       if (!item) return

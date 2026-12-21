@@ -101,7 +101,7 @@ function peer() {
     })
     for (const item of resources) item.dispose()
   }
-  return { root, draw, label, hide, dispose }
+  return { root, draw, label, hide, dispose, get labeled() { return !tag.hidden } }
 }
 
 // Play each update over roughly one packet interval. Never slide between
@@ -250,6 +250,10 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
   return {
     sync,
     advance,
+    labeled(id) {
+      const entry = peers.get(id)
+      return !entry?.outside && entry?.actor?.labeled
+    },
     draw,
     labels,
     get windowChanged() {

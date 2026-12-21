@@ -124,13 +124,24 @@ test('two local visitors join, review chat, play together, ride, reconnect and l
     const position = () =>
       b.evaluate(() => window.roomUpdates.findLast((m) => m.type === 'move' && m.id === 1)?.pose.z)
     const before = await position()
+    await b.locator('#mini').click()
+    const driverPin = b.locator('#atlas .team-pin')
+    await expect(driverPin).toContainText('Quasar')
+    const driverTop = () => driverPin.evaluate((node) => node.style.top)
+    const initialTop = await driverTop()
     await a.keyboard.down('w')
     try {
       await expect.poll(position).toBeGreaterThan(before + 1.2)
     } finally {
       await a.keyboard.up('w')
     }
+    await expect.poll(driverTop).not.toBe(initialTop)
+    await b.keyboard.press('Escape')
     await expect(b.locator('#interact')).toHaveText('Leave cart')
+    for (const page of [a, b]) {
+      await expect(page.locator('.team-edge .team-pin')).toHaveCount(0)
+      await expect(page.locator('.team-mini .team-pin')).toHaveCount(1)
+    }
     await shot(b, 'ride')
     await b.locator('#interact').click()
     await expect(b.locator('#interact')).toHaveText('Ride along')
@@ -495,4 +506,161 @@ test.describe('small touch screens', () => {
       await ctx.close()
     }
   })
+})
+
+test('track teammates while stationary, on the open map and across floors', async ({
+  page: a,
+  browser,
+}) => {
+  const errors = []
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  const b = await ctx.newPage()
+  const go = (page, hash) => page.evaluate((h) => (location.hash = h), hash)
+  try {
+    await visitor(a, '/#carts', errors)
+    await click(a, 'Play together')
+    await click(a, 'Create private room')
+    await click(a, 'Copy invitation')
+    const url = await a.evaluate(() => window.invite)
+    await visitor(b, url, errors)
+    await click(b, 'Join room')
+    await expect(b.locator('.room-list')).toContainText('Comet')
+    for (const page of [a, b]) await click(page, 'Close')
+    await go(b, 'at=-70,110,0,-0.2,6,1')
+    await expect(a.locator('.team-mini .directional')).toHaveCount(1)
+    await expect(a.locator('.team-edge')).toContainText(/Comet · \d+ m/)
+    await expect(b.locator('.team-edge')).toContainText('Quasar')
+    await shot(a, 'marker-far')
+    await shot(b, 'marker-mobile')
+    await a.keyboard.press('m')
+    const pin = a.locator('#atlas .team-pin')
+    await expect(pin).toHaveCount(1)
+    await expect(pin).toContainText('Comet')
+    const left = () => pin.evaluate((node) => node.style.left)
+    const start = await left()
+    await go(b, 'at=90,150,0,-0.2,6,1')
+    await expect.poll(left).not.toEqual(start)
+    await shot(a, 'marker-atlas')
+    await a.evaluate(() => window.roomSocket.close(4010, 'map reconnect'))
+    await expect
+      .poll(() => a.evaluate(() => window.roomUpdates.filter((m) => m.type === 'joined').length))
+      .toBe(2)
+    await expect(pin).toContainText('Comet')
+    await go(b, 'inside-043-b')
+    await expect(pin).toContainText('Fairchild · B')
+    await go(b, 'inside-043-2')
+    await expect(pin).toContainText('Fairchild · 2')
+    await shot(a, 'marker-floor')
+    await a.keyboard.press('Escape')
+    await go(b, 'carts')
+    await expect(a.locator('.team-atlas')).toHaveCount(0)
+    await expect(a.locator('.team-mini .directional')).toHaveCount(0)
+    await expect(a.locator('.team-edge .team-pin')).toHaveCount(0)
+    // Fill the remaining slots with six lightweight clients. Their markers
+    // must fit on a small screen even if players share a scarf or heading.
+    await b.evaluate(async (url) => {
+      const [room, key] = new URL(url).hash.slice(8).split('.')
+      window.others = []
+      for (let i = 0; i < 6; i++)
+        await new Promise((resolve, reject) => {
+          const ws = new WebSocket('ws://' + location.host + '/_room/' + room, [
+            'campus-room-v1',
+            'join',
+            key,
+          ])
+          window.others.push(ws)
+          ws.onerror = () => reject(Error('extra player failed to join'))
+          ws.onmessage = (e) => {
+            if (JSON.parse(e.data).type !== 'joined') return
+            const angle = (i * Math.PI) / 3
+            ws.send(
+              JSON.stringify({
+                type: 'move',
+                pose: {
+                  room: '',
+                  mode: 0,
+                  x: 168 + 220 * Math.sin(angle),
+                  z: -109 + 220 * Math.cos(angle),
+                  y: 4,
+                  pitch: 0,
+                  yaw: 0,
+                },
+              }),
+            )
+            resolve()
+          }
+        })
+    }, url)
+    await expect(b.locator('#together')).toHaveAttribute('data-count', '8')
+    await expect
+      .poll(() =>
+        b
+          .locator('.team-edge .team-pin')
+          .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')).join(' ')),
+      )
+      .toContain('Photon')
+    for (const [width, height] of [
+      [390, 844],
+      [844, 390],
+    ]) {
+      await b.setViewportSize({ width, height })
+      await expect
+        .poll(() =>
+          b.locator('.team-edge .team-pin').evaluateAll((nodes) => {
+            const rects = nodes.map((node) => node.getBoundingClientRect())
+            const controls = Array.from(document.querySelectorAll('#interact,#stick,#mini'), (n) =>
+              n.getBoundingClientRect(),
+            ).filter((r) => r.height > 0)
+            // Six distant guests spaced 60 degrees apart, plus the host nearby.
+            if (controls.length !== 3 || rects.length !== 6) return false
+            if (rects.some((r) => !r.width || !r.height)) return false
+            return rects.every(
+              (r, i) =>
+                controls.every(
+                  (s) =>
+                    s.right <= r.left ||
+                    s.left >= r.right ||
+                    s.bottom <= r.top ||
+                    s.top >= r.bottom,
+                ) &&
+                r.left >= 0 &&
+                r.right <= innerWidth &&
+                r.top >= 0 &&
+                r.bottom <= innerHeight &&
+                rects
+                  .slice(i + 1)
+                  .every(
+                    (s) =>
+                      s.right <= r.left ||
+                      s.left >= r.right ||
+                      s.bottom <= r.top ||
+                      s.top >= r.bottom,
+                  ),
+            )
+          }),
+        )
+        .toBe(true)
+      await shot(b, 'marker-' + width)
+    }
+    await go(a, 'inside-043-1')
+    await expect(a.locator('#libraryLevel')).toBeVisible()
+    await b.evaluate(() =>
+      window.others.forEach((ws) => ws.send(JSON.stringify({ type: 'leave' }))),
+    )
+    await click(b, 'Play together')
+    await click(b, 'Leave room')
+    await expect(b.locator('.team-layer')).toHaveCount(0)
+    await expect(a.locator('.team-layer')).toHaveCount(0)
+    await a.keyboard.press('Escape')
+    await expect(a.locator('.team-mini .team-pin')).toHaveCount(0)
+    await click(a, 'Play together')
+    await click(a, 'Leave room')
+    expect(errors).toEqual([])
+  } finally {
+    await ctx.close()
+  }
 })
