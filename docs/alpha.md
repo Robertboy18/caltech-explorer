@@ -115,6 +115,25 @@ The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a
 
 The desktop terrain uploads in four horizontal strips. All 13 texture levels matched the original after WebGL context loss and recovery in Chrome and WebKit on this Mac, comparing each browser against itself. The worker generates the four channels of surface grain, with a main-thread fallback. Terrain normals retain the original face order. Large furniture batches give the browser time for input between complete groups of triangles. Both profiles kept byte-identical geometry, including the near and far post indices, in matched startup captures.
 
+### Seeing the campus through glass
+
+The room camera projects narrow sections of glazing onto the screen. The outdoor visibility search can ignore geometry outside their combined rectangle. The renderer then draws with the original lens. A pane crossing the near plane or a broad wall just grazing the view keeps the full search. This preserves reflections and the outdoor light behind the edges of the frame.
+
+Run `PANE_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs panes` for the pixel check. The local build draws the previous and current views in the same animation frame at 24 directions per stop. It checks the RGB channels, verifies that the center pixel changes during each turn and reports total draw calls and triangles in that order. The 20 stops cover Caltech Hall, Red Door, Browne, Cahill and two upper-floor lounges. Below High the café uses a separate patio model.
+
+On December 20, Chrome 159 on an M3 Max produced identical colors in 3,360 pairs. Desktop used a 640 × 390 viewport and phone emulation used 380 × 720. Each row averages all 480 frames, including views facing away from windows.
+
+| Profile | Draws before | Draws after | Triangles before | Triangles after |
+|---|---:|---:|---:|---:|
+| High | 237 | 206 | 1,337,766 | 1,140,606 |
+| Maximum | 383 | 327 | 2,008,458 | 1,696,820 |
+| Maximum, rain at night | 384 | 329 | 1,940,076 | 1,628,439 |
+| Balanced | 161 | 140 | 961,889 | 835,159 |
+| Performance | 150 | 130 | 839,991 | 713,021 |
+| Phone Auto and Low, each | 78 | 71 | 507,504 | 447,674 |
+
+For motion use `ROOM_TRIALS=hall TIMING_ONLY=1 COLLECT_GC=1 node scripts/realism.mjs hall` or `ROOM_TRIALS=cafe`. On the full-size High run the 95th percentile GPU time for a daytime turn fell from 8.2 to 7.4 ms in the tower and from 8.8 to 4.8 ms at the café. In phone Auto emulation the tower measured 3.0 and 3.2 ms. These are single matched runs. Frame intervals stayed at 16.7–16.8 ms at the 95th percentile across day and night, with no frames over 33 ms. All 17 and 57 tracked resources respectively were released on eviction in both builds.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.

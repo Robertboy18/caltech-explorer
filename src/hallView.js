@@ -1,4 +1,5 @@
-import { Box3, Frustum, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { windowClip } from './windowClip'
+import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 
 import { lightweight } from './quality'
 import { hallFloor } from './hallPlan'
@@ -55,8 +56,7 @@ export function loungeView(world, cull, code, base, { w, d, h }) {
 function windowView(world, cull, name, panes, origin, angle = 0, courtyard = false, glass) {
   const shell = world.getObjectByName(name)
   const orientation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle)
-  const clip = new Matrix4(),
-    frustum = new Frustum()
+  const clip = windowClip(panes)
   const eye = new PerspectiveCamera(68, 1, 0.23, 34000)
   const shadow = world.children.find((o) => o.isDirectionalLight && o.castShadow)?.shadow.camera
   let compact, maximum
@@ -64,8 +64,10 @@ function windowView(world, cull, name, panes, origin, angle = 0, courtyard = fal
   function draw(renderer) {
     const shadows = renderer.shadowMap
     const updateShadows = shadows.enabled && shadows.needsUpdate
-    if (courtyard) cullCourtyard(eye, cull, updateShadows, maximum)
-    else cull(eye.position, compact, eye, updateShadows, maximum)
+    clip.restrict(eye, () => {
+      if (courtyard) cullCourtyard(eye, cull, updateShadows, maximum)
+      else cull(eye.position, compact, eye, updateShadows, maximum)
+    })
     const mask = shell.layers.mask
     const glassMask = glass?.layers.mask
     const oldShadow = shadow?.layers.mask
@@ -86,11 +88,7 @@ function windowView(world, cull, name, panes, origin, angle = 0, courtyard = fal
   draw.position = eye.position
   return {
     through(cam, level) {
-      cam.updateMatrixWorld()
-      frustum.setFromProjectionMatrix(
-        clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-      )
-      if (!panes.some((box) => frustum.intersectsBox(box))) return
+      if (!clip.measure(cam)) return
       eye.position.copy(cam.position).applyQuaternion(orientation).add(origin)
       eye.quaternion.multiplyQuaternions(orientation, cam.quaternion)
       eye.fov = cam.fov
