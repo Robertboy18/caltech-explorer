@@ -160,8 +160,9 @@ export function tour(
   let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')
   const widths = new Map()
-  let padding, viewWidth, viewHeight
+  let padding, viewWidth, viewHeight, mapBounds, mappedRoute
   function resetWidths() {
+    mapBounds = undefined
     viewWidth = innerWidth
     viewHeight = innerHeight
     const style = getComputedStyle(chips[0])
@@ -199,8 +200,17 @@ export function tour(
     ].join('/')
     if (view === previousView) return
     previousView = view
-    // Keep the current card and its dismissal state while enjoying the view.
-    if (card.hidden !== !!p.seat) card.hidden = !!p.seat
+    // Hide the walking card before measuring. On takeoff it still has
+    // its old contents until we finish selecting this frame's landmarks.
+    const hideCard = !!p.seat || mode === 1
+    if (card.hidden !== hideCard) card.hidden = hideCard
+    // The minimap moves between corners on short screens and during
+    // directions. Measure once per layout change, never per landmark.
+    if (mode !== 1 || hide || !labels) mapBounds = undefined
+    else if (!mapBounds || mappedRoute !== flyingRoute) {
+      mapBounds = $('#mini').getBoundingClientRect()
+      mappedRoute = flyingRoute
+    }
     if (p.seat || hide) narration?.stop()
     cam.updateMatrixWorld()
     const next = [], candidates = []
@@ -259,6 +269,11 @@ export function tour(
         w = widths.get(key),
         margin = retained ? 0 : 8
       if (
+        (mapBounds &&
+          x + w / 2 + margin > mapBounds.left &&
+          x - w / 2 - margin < mapBounds.right &&
+          y + 20 + margin > mapBounds.top &&
+          y - 20 - margin < mapBounds.bottom) ||
         // Keep the flight compass and its destination chevron readable
         // when a distant landmark rises through the horizon on a phone.
         (flyingRoute && Math.abs(x - viewWidth / 2) < w / 2 + 150 &&

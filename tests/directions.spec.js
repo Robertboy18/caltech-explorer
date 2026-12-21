@@ -257,3 +257,44 @@ test('flight keeps the destination, compass and ground line preference through m
   await expect(readout).toBeHidden()
   expect(errors).toEqual([])
 })
+
+test('flight labels leave the map and compass clear on a short phone', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 568, height: 320 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  try {
+    await page.goto('./#red-door')
+    await expect(page.locator('#card article')).toBeVisible({ timeout: 90000 })
+    await page.locator('#mini').click()
+    await choose(page, 'Fly', 'Beckman Institute')
+    await page.click('#startTrip')
+    await expect(page.locator('#flightBearing')).toBeVisible()
+    await expect(page.locator('#card article')).toHaveCount(0)
+    // At 320 px all nearby labels may be inside reserved areas. Give
+    // them some more sky and check that usable space still gets labels.
+    for (const height of [320, 350]) {
+      if (height > 320) {
+        await page.setViewportSize({ width: 568, height })
+        await expect(page.locator('#labels button:visible').first()).toBeVisible()
+      }
+      const clashes = await page.evaluate(() => {
+        const bounds = ['#mini', '#compass'].map((id) =>
+          document.querySelector(id).getBoundingClientRect(),
+        )
+        return [...document.querySelectorAll('#labels button:not([hidden])')]
+          .filter((label) => {
+            const a = label.getBoundingClientRect()
+            return bounds.some(
+              (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+            )
+          })
+          .map((label) => label.textContent)
+      })
+      expect(clashes).toEqual([])
+    }
+  } finally {
+    await page.close()
+  }
+})
