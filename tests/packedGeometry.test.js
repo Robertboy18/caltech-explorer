@@ -1,8 +1,95 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { finishTable } from '../src/finishTable'
-import { cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
-import { district, tileMesh } from '../src/distance'
+import { cornerBatches, cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
+import { district, tileBatches, tileMesh } from '../src/distance'
+import { assemble, batchCorners } from '../src/loadSlices'
+
+test('a post spanning two work slices stays in one tile, with intact near and far faces', async () => {
+  const count = batchCorners + 6
+  const g = new T.BufferGeometry()
+  const positions = new Float32Array(count * 3)
+  const normals = new Int16Array(count * 3)
+  for (let i = 0; i < batchCorners * 3; i += 9) {
+    positions[i + 3] = positions[i + 7] = 1
+  }
+  // The post begins on the last face of one slice and crosses x = 10 in
+  // the next. Two corners of each new face occur on the preceding face.
+  positions.set([0, 1, 0, 1, 0, 0, 11, 1, 0, 11, 1, 0, 1, 0, 0, 12, 1, 0], batchCorners * 3)
+  for (let i = 2; i < normals.length; i += 3) normals[i] = 32767
+  g.setAttribute('position', new T.BufferAttribute(positions, 3))
+  g.setAttribute('normal', new T.BufferAttribute(normals, 3, true))
+  g.setAttribute('finish', new T.BufferAttribute(new Uint16Array(count), 1))
+  g.setAttribute('glazing', new T.BufferAttribute(new Uint8Array(count), 1))
+
+  let time = 0,
+    pauses = 0
+  const clock = () => (time += 40)
+  await assemble(
+    cornerBatches(g),
+    async () => {
+      pauses++
+      expect(g.index).toBeNull()
+      expect(g.attributes.position.array).toBe(positions)
+    },
+    clock,
+  )
+  expect(pauses).toBeGreaterThan(0)
+  expect(g.attributes.position.count).toBe(5)
+  expect(g.index.array).toBeInstanceOf(Uint16Array)
+  const post = [0, 1, 2, 2, 1, 3, 3, 1, 4]
+  expect([...g.index.array.slice(-9)]).toEqual(post)
+
+  const scene = new T.Scene()
+  const lod = { count: 9, simplified: [6, 7, 8] }
+  pauses = 0
+  await assemble(
+    tileBatches(scene, new T.Mesh(g), 10, [count - 9], lod),
+    async () => {
+      pauses++
+    },
+    clock,
+  )
+  expect(pauses).toBeGreaterThan(0)
+  expect(scene.children).toHaveLength(1)
+  const { geometry, userData } = scene.children[0]
+  expect(geometry.boundingBox.max.x).toBe(12)
+  userData.range(new T.Vector3(0, 0, 280), false, false, 'high')
+  expect(geometry.drawRange).toEqual({ start: 0, count: count - 6 })
+  expect([...geometry.index.array.slice(0, 3)]).toEqual([3, 1, 4])
+  userData.range(new T.Vector3(), false, false, 'high')
+  expect(geometry.drawRange).toEqual({ start: 3, count })
+  expect([...geometry.index.array.slice(-9)]).toEqual(post)
+})
+
+test('a long triangle strip copies every packed attribute beyond the second work slice', () => {
+  const count = batchCorners * 2 + 3
+  const g = new T.BufferGeometry()
+  const p = new Float32Array(count * 3), n = new Int16Array(count * 3)
+  const f = new Uint16Array(count), w = new Uint8Array(count)
+  for (let i = 0; i < count; i++) {
+    const vertex = Math.floor(i / 3) + i % 3
+    p[3 * i] = vertex
+    n[3 * i + 1] = 32767 - (vertex % 7)
+    f[i] = vertex % 4096
+    w[i] = vertex % 5
+  }
+  g.setAttribute('position', new T.BufferAttribute(p, 3))
+  g.setAttribute('normal', new T.BufferAttribute(n, 3, true))
+  g.setAttribute('finish', new T.BufferAttribute(f, 1))
+  g.setAttribute('glazing', new T.BufferAttribute(w, 1))
+  shareCorners(g)
+  expect(g.index.array).toBeInstanceOf(Uint32Array)
+  expect(g.attributes.position.count).toBe(count / 3 + 2)
+  for (let i = count - 6; i < count; i++) {
+    const k = g.index.getX(i)
+    expect(k).toBe(Math.floor(i / 3) + i % 3)
+    expect(g.attributes.position.getX(k)).toBe(p[3 * i])
+    expect(g.attributes.normal.array[3 * k + 1]).toBe(n[3 * i + 1])
+    expect(g.attributes.finish.getX(k)).toBe(f[i])
+    expect(g.attributes.glazing.getX(k)).toBe(w[i])
+  }
+})
 
 function packed(input) {
   const table = finishTable()

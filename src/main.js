@@ -44,7 +44,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, photographicLight } from './light'
+import { campusShaders, photographicLight, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -141,16 +141,24 @@ const ground = await build(scene, data, terrain, points, wet, compact, fields, l
   shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
 })
 await loadingStep('Preparing your view…')
-for (const mesh of campusShaders(scene.children))
-  expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+const prepare = meshes => {
+  for (const mesh of meshes)
+    expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+}
+prepare(campusShaders(scene.children))
 await loadingStep()
+const signalStart = scene.children.length
 const updateSignals = streetLights(scene, ground)
+// Instancing uses a different shader once the signal colours are present.
+updateSignals(performance.now())
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
 const porchTime = porchClock(scene)
 const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
+prepare(viewShaders(scene.children.slice(signalStart)))
+const crowdStart = scene.children.length
 const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const crew = cannonCrew(updateWalkers.summon)
@@ -256,6 +264,7 @@ let social
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
 const driveSound = cartMotor()
+prepare(viewShaders(scene.children.slice(crowdStart)))
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)

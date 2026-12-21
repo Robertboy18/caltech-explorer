@@ -92,6 +92,27 @@ Previously, sampling grass color from different canvas sizes shifted subsequent 
 
 Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
 
+### First frame and input during startup
+
+On December 20 we compared `061daee` with `c178e5d` in alternating order. Each column shows medians of three launches on the M3 Max in Chrome 159. Run `STARTUP_ONLY=1 TIMING_ONLY=1 STARTUP_HOME=1 node scripts/realism.mjs home` for the desktop opening flight on High. Replace `STARTUP_HOME=1` with `MOBILE=1 QUALITY=auto CPU_RATE=4` to start at Red Door in phone emulation. Compare within each pair. The slowdown applies to the browser page and does not simulate a slower worker, GPU or phone memory.
+
+| Launch measurement | Home before | Home after | Red Door before | Red Door after |
+|---|---:|---:|---:|---:|
+| Cold ready, ms | 2496 | 2455 | 8411 | 8279 |
+| Warm ready, ms | 2303 | 2220 | 7898 | 7551 |
+| First draw, cold, ms | 184 | 160 | 322 | 265 |
+| First draw, warm, ms | 155 | 125 | 231 | 161 |
+| Cold time beyond 50 ms per task, ms | 350 | 134 | 2523 | 1961 |
+| Warm time beyond 50 ms per task, ms | 267 | 106 | 2203 | 1537 |
+| Programs added on first draw | 24 | 13 | 17 | 4 |
+| Programs after first draw | 40 | 43 | 32 | 33 |
+
+The third pair coincided with higher load from other applications on the Mac. Its phone runs took 24.9 and 17.8 seconds cold, compared with 8.2–8.4 seconds in the first two pairs. The medians include all runs. Small differences in total startup time are inconclusive.
+
+The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a sample of the door, signal, horizon and vehicle materials while the scene loads. [Parallel shader compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) depends on browser support. The table counts changes in the program cache. Some prepared programs only become visible later. The increase in total programs and 2.1 kB more cold transfer buy less work in the first draw. That interval ends after submission, before display.
+
+The desktop terrain uploads in four horizontal strips. All 13 texture levels matched the original after WebGL context loss and recovery in Chrome and WebKit on this Mac, comparing each browser against itself. The worker generates the four channels of surface grain, with a main-thread fallback. Terrain normals retain the original face order. Large furniture batches give the browser time for input between complete groups of triangles. Both profiles kept byte-identical geometry, including the near and far post indices, in matched startup captures.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
@@ -202,6 +223,8 @@ Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to 
 Bikes and carts ease toward 11 simulated metres per second, or 22 with sprint. A full coast from cruising speed covers 1.76 m on the bike and 2.2 m in the cart. Space applies a stronger brake. Pull back or press S to slow down and hold through the brief pause to back up at 5.5 m/s. These are game controls. The real vehicles have different capabilities. The local driver sees the brake lights. A passenger hears the motor follow the shared movement.
 
 Use `MOBILE=1 QUALITY=auto VEHICLE_TRIALS=1 RIDES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs vehicle-check` to repeat the fixed-input rides and touch cancellation in mobile emulation. After 0.5 s of forward input from rest, bike and cart both covered 5.50 m including the coast. Braking instead stopped them at 4.55 m and 4.25 m respectively. The separate timing comparison starts at cruise to measure the same bridge segment across builds.
+
+The `boarding` entry in `vehicle-controls.json` measures the first 700 ms from the Drive cart click. Opening the default speaker used to stall that click. Browsers supporting [asynchronous Web Audio output selection](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/setSinkId) can open the speaker while the first frames draw. Playback waits for the default output. The app never requests device names or microphone access. Other browsers use their normal audio constructor. In one paired Chrome 159 run on the M3 Max, the longest gap went from 176 to 42 ms on desktop High and from 175 to 45 ms in Pixel 7 emulation on Auto. These measure frame delivery. They do not measure speaker latency or physical phones.
 
 - A private campus walk shows the sloping windshield and inset lamps at 11:31, the side rails and Facilities lettering at 17:50–17:52, and a ladder rack at 20:10–20:11. The recording date is unknown. The roof, front wheel and tail positions in the side view informed the length of the cargo bed. The [Facilities orientation slides](https://facilities.caltech.edu/documents/16357/Final_New_Employee_Indoc_August_19_2020.pdf#page=41) from August 2020 show a second cab with a pale roof, a single central headlamp and thin posts. The [Buildings and Grounds page](https://facilitiesoperations.caltech.edu/facilities-operations-homepage---draft/guide-services-tester/buildings--grounds) reuses that photo. Artwork, photos and video frames stay outside the build.
 - The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.

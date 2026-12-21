@@ -3,7 +3,7 @@ import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
-import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
+import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
@@ -59,14 +59,14 @@ import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
 import { placeBuilding } from './foundations'
-import { terrainGrid, terrainRows } from './terrainGrid'
+import { surveyNormals, terrainGrid, terrainRows } from './terrainGrid'
 import { assemble } from './loadSlices'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
 import { streetObjects, isStreet } from './streets'
 import { gymTrees, gymOutline } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
-import { district, clipped, tileMesh } from './distance'
+import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
@@ -288,8 +288,11 @@ class Batch {
   uplight(start, intensity) {
     ;(this.uplights ??= []).push([start, this.count, intensity])
   }
-  mesh(table, g = packBatch(this, table)) {
-    if (table) shareCorners(g)
+  mesh(table, g) {
+    if (!g) {
+      g = packBatch(this, table)
+      if (table) shareCorners(g)
+    }
     const m = new T.Mesh(g, table ? architecture : mat)
     m.receiveShadow = m.castShadow = true
     return m
@@ -1309,9 +1312,11 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   await pause()
   const fittings = packBatch(decor, table)
   await pause()
+  // This batch spans the whole campus and contains over a million faces.
+  await assemble(cornerBatches(fittings), pause)
   const furniture = decor.mesh(table, fittings)
   await pause()
-  tileMesh(scene, furniture, 86, decor.posts, postLOD)
+  await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)
   finishes.value = table.texture()
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
@@ -1334,7 +1339,7 @@ export function mountains(scene, survey) {
     col.copy(brush).lerp(stone, T.MathUtils.smoothstep(h, 120, 1200)).toArray(cols, i * 3)
   }
   g.setAttribute('color', new T.BufferAttribute(cols, 3))
-  g.computeVertexNormals()
+  surveyNormals(g)
   const mat = new T.MeshLambertMaterial({ vertexColors: true })
   mat.onBeforeCompile = shader => valleyMaterial(shader, nightLight)
   // The horizon wraps the entire campus. Reject sectors behind the

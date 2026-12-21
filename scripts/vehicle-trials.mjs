@@ -116,16 +116,43 @@ async function stairControls(page) {
   return results
 }
 
+// Opening a speaker can stall the first input long before the render loop
+// measures a frame. Start at the actual click and measure through ignition.
+async function firstDrive(page) {
+  const button = page.locator('#interact').filter({ hasText: 'Drive cart' })
+  await button.evaluate((el) => {
+    el.addEventListener(
+      'click',
+      () => {
+        const start = performance.now(),
+          gaps = []
+        qa.boarding = new Promise((resolve) => {
+          let last = start
+          function frame() {
+            const now = performance.now()
+            gaps.push(now - last)
+            last = now
+            if (now - start < 700) requestAnimationFrame(frame)
+            else resolve({ first: gaps[0], longest: Math.max(...gaps), frames: gaps.length })
+          }
+          requestAnimationFrame(frame)
+        })
+      },
+      { once: true, capture: true },
+    )
+  })
+  await button.click({ timeout: 10000 })
+  await page.waitForFunction(() => qa.fleet.active)
+  return page.evaluate(() => qa.boarding)
+}
+
 // Fixed inputs on two straight sections of the actual scene. This measures
 // travel in metres, independently from frame pacing in the flight benchmark.
 export async function groundControls({ go, page, dir }) {
   const log = {}
   for (const vehicle of ['bike', 'cart']) {
     await go(vehicle === 'bike' ? 'bike' : 'carts')
-    if (vehicle === 'cart') {
-      await page.locator('#interact').click({ timeout: 10000 })
-      await page.waitForFunction(() => qa.fleet.active)
-    }
+    if (vehicle === 'cart') log.boarding = await firstDrive(page)
     const trial = await page.evaluate(async (vehicle) => {
       const { p, keys } = qa
       const home =

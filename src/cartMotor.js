@@ -1,22 +1,26 @@
 import ignitionUrl from './audio/cart-ignition.wav'
 import engineUrl from './audio/cart-engine.wav'
+import { playbackDevice } from './audioOutput'
 
 export function cartMotor() {
+  const openOutput = playbackDevice()
   // null is off, 0 idle, -1 backing up, 1 cruise and 2 boosted.
-  let ctx, starter, engine, throttle = null, entry = 0
+  let ctx, connecting, starter, engine, throttle = null, entry = 0
   const samples = new Map()
 
   // Unlock audio in the input handler, then decode each recording only once.
   async function load(url) {
     try {
-      ctx ??= new AudioContext()
+      if (!ctx || ctx.state === 'closed') ({ ctx, connecting } = openOutput())
       if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      const device = ctx
       if (!samples.has(url)) {
         samples.set(url, fetch(url)
           .then(response => response.arrayBuffer())
-          .then(bytes => ctx.decodeAudioData(bytes)))
+          .then(bytes => device.decodeAudioData(bytes)))
       }
-      return await samples.get(url)
+      const [buffer, ready] = await Promise.all([samples.get(url), connecting])
+      if (ready !== false && device === ctx && ctx.state !== 'closed') return buffer
     } catch {
       // Audio may be disabled or a download may have failed. Allow a retry.
       samples.delete(url)

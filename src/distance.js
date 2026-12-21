@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { batchCorners, complete } from './loadSlices'
 
 const courtyardProjection = new T.Matrix4()
 
@@ -257,7 +258,11 @@ export function ranges(scene) {
 
 // Tile existing triangles, sharing all vertex attributes. The camera and
 // shadow frusta can reject whole tiles without simplifying the surface.
-export function tileMesh(scene, mesh, size, posts = [], lod) {
+export function tileMesh(...args) {
+  return complete(tileBatches(...args))
+}
+
+export function* tileBatches(scene, mesh, size, posts = [], lod) {
   const g = mesh.geometry,
     p = g.attributes.position.array,
     index = g.index?.array
@@ -265,37 +270,44 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
   // Keep each post in one bin, even where a tile boundary cuts it.
   const trim = g.userData.trim ?? []
   let cursor = 0, end = -1, cut = 0
-  for (let i = 0; i < (index?.length ?? p.length / 3); i += 3) {
-    const a = index ? index[i] : i,
-      b = index ? index[i + 1] : i + 1,
-      c = index ? index[i + 2] : i + 2
-    if (i === end) cursor++
-    const first = posts[cursor]
-    if (i === first) end = i + lod.count
-    while (cut < trim.length && i >= trim[cut + 1]) cut += 2
-    const detail = i < end || (cut < trim.length && i >= trim[cut])
-    const anchor = i < end ? (index ? index[first] : first) : a
-    const key =
-      Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
-    let bin = bins.get(key)
-    if (!bin) {
-      bin = { indices: [], details: [], coarse: [], bounds: new T.Box3() }
-      bins.set(key, bin)
+  const length = index?.length ?? p.length / 3
+  function place(start, stop) {
+    for (let i = start; i < stop; i += 3) {
+      const a = index ? index[i] : i,
+        b = index ? index[i + 1] : i + 1,
+        c = index ? index[i + 2] : i + 2
+      if (i === end) cursor++
+      const first = posts[cursor]
+      if (i === first) end = i + lod.count
+      while (cut < trim.length && i >= trim[cut + 1]) cut += 2
+      const detail = i < end || (cut < trim.length && i >= trim[cut])
+      const anchor = i < end ? (index ? index[first] : first) : a
+      const key =
+        Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
+      let bin = bins.get(key)
+      if (!bin) {
+        bin = { indices: [], details: [], coarse: [], bounds: new T.Box3() }
+        bins.set(key, bin)
+      }
+      if (i === first) for (const offset of lod.simplified)
+        bin.coarse.push(index ? index[i + offset] : i + offset)
+      const list = detail ? bin.details : bin.indices
+      list.push(a, b, c)
+      const { min, max } = bin.bounds
+      for (let j = i; j < i + 3; j++) {
+        const k = 3 * (index ? index[j] : j)
+        min.x = Math.min(min.x, p[k])
+        min.y = Math.min(min.y, p[k + 1])
+        min.z = Math.min(min.z, p[k + 2])
+        max.x = Math.max(max.x, p[k])
+        max.y = Math.max(max.y, p[k + 1])
+        max.z = Math.max(max.z, p[k + 2])
+      }
     }
-    if (i === first) for (const offset of lod.simplified)
-      bin.coarse.push(index ? index[i + offset] : i + offset)
-    const list = detail ? bin.details : bin.indices
-    list.push(a, b, c)
-    const { min, max } = bin.bounds
-    for (let j = i; j < i + 3; j++) {
-      const k = 3 * (index ? index[j] : j)
-      min.x = Math.min(min.x, p[k])
-      min.y = Math.min(min.y, p[k + 1])
-      min.z = Math.min(min.z, p[k + 2])
-      max.x = Math.max(max.x, p[k])
-      max.y = Math.max(max.y, p[k + 1])
-      max.z = Math.max(max.z, p[k + 2])
-    }
+  }
+  for (let start = 0; start < length; start += batchCorners) {
+    if (start) yield
+    place(start, Math.min(length, start + batchCorners))
   }
   for (const { indices, details, coarse, bounds } of bins.values()) {
     const tile = new T.BufferGeometry()

@@ -92,6 +92,16 @@ test.describe('ground vehicles on a phone', () => {
       localStorage.setItem('caltech.quality', 'low')
       // Watch the real looping engine voice, not the ignition sample.
       window.rates = []
+      window.cartMeters = []
+      const connect = AudioNode.prototype.connect
+      AudioNode.prototype.connect = function (target, ...args) {
+        if (this instanceof GainNode && target === this.context.destination) {
+          const meter = this.context.createAnalyser()
+          connect.call(this, meter)
+          window.cartMeters.push(meter)
+        }
+        return connect.call(this, target, ...args)
+      }
       // Keep the WebKit wrappers alive during this observation.
       const engines = new Set()
       const start = AudioBufferSourceNode.prototype.start
@@ -112,6 +122,19 @@ test.describe('ground vehicles on a phone', () => {
     await expect(action).toHaveText('Park cart')
     const rates = () => page.evaluate(() => window.rates)
     await expect.poll(rates).toHaveLength(1)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          return window.cartMeters.some((meter) => {
+            if (meter.context.state !== 'running' || meter.context.sinkId?.type === 'none')
+              return false
+            const data = new Float32Array(meter.fftSize)
+            meter.getFloatTimeDomainData(data)
+            return Math.max(...data) > 0.0001
+          })
+        }),
+      )
+      .toBe(true)
     const [idle] = await rates()
     const rect = await page.locator('#stick').boundingBox()
     const drag = (dy) => page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2 + dy)

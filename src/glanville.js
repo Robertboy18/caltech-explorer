@@ -122,6 +122,7 @@ export function courtFountain(scene, b, ground, night = { value: 0 }) {
   const sculpture = new T.Mesh(mergeGeometries([stone, base]), wetGranite(night))
   for (const g of [stone, base, pedestal]) g.dispose()
   sculpture.name = 'Glanville granite'
+  sculpture.userData.prepareShader = true
   sculpture.position.set(x, y, z)
   sculpture.castShadow = sculpture.receiveShadow = true
   sculpture.userData.flowRadius = 2.36

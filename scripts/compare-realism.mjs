@@ -45,6 +45,11 @@ function row(label, value) {
 }
 row('Cold ready, ms',m=>m.cold.ready)
 row('Warm ready, ms',m=>m.warm.ready)
+if (before.cold.programs && after.cold.programs) {
+  row('First draw, ms', m => m.cold.phases['end-render'] - m.cold.phases['start-render'])
+  row('Programs added to cache during first draw', m => m.cold.programs.firstDraw)
+  row('Programs after first draw', m => m.cold.programs.prepared + m.cold.programs.firstDraw)
+}
 row('Longest recorded startup task, ms',m=>Math.max(...m.cold.longTasks??[]))
 for (const stage of ['cold','warm'])
   row(stage+' startup time beyond 50 ms per task, ms',m=>m[stage].longTasks?.reduce((t,v)=>t+Math.max(0,v-50),0))

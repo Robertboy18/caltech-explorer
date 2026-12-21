@@ -1,4 +1,5 @@
 import { airflow, presets, weatherKind } from './conditions'
+import { playbackDevice } from './audioOutput'
 
 // Original filtered noise, generated only after opting in. No microphone,
 // audio files or location access. The ear follows the virtual camera.
@@ -13,8 +14,10 @@ export function placement(ear, source, radius) {
 }
 
 export function soundscape(scene, options) {
+  const openOutput = playbackDevice()
   const fountains = scene.children.filter((m) => m.userData.jetRadius || m.userData.flowRadius)
   let ctx,
+    connecting,
     bus,
     wind,
     spray,
@@ -25,6 +28,7 @@ export function soundscape(scene, options) {
     enabled = false,
     unavailable = false
   let at, lastX, lastZ
+  let attempt = 0
   let previous = -Infinity,
     lastStep = 0,
     pace = 0,
@@ -51,7 +55,9 @@ export function soundscape(scene, options) {
     }
   }
   function init() {
-    ctx = new AudioContext()
+    const output = openOutput()
+    ctx = output.ctx
+    connecting = output.connecting
     const count = ctx.sampleRate * 3
     buffer = ctx.createBuffer(1, count, ctx.sampleRate)
     const samples = buffer.getChannelData(0)
@@ -85,6 +91,7 @@ export function soundscape(scene, options) {
     sound.start(ctx.currentTime, (now * 0.001) % 2, 0.15)
   }
   function pause() {
+    attempt++
     at = undefined
     if (!ctx || !bus || ctx.state === 'closed') return
     bus.gain.cancelScheduledValues(ctx.currentTime)
@@ -93,15 +100,19 @@ export function soundscape(scene, options) {
   }
   async function resume() {
     if (!enabled || document.hidden) return
+    const request = ++attempt
     try {
       if (!ctx || ctx.state === 'closed' || !surface) init()
-      await ctx.resume()
+      const [ready] = await Promise.all([connecting, ctx.resume()])
+      if (request !== attempt) return
+      if (ready === false) throw Error('Audio output unavailable')
       if (!enabled || document.hidden) return pause()
       bus.gain.setTargetAtTime(0.46, ctx.currentTime, 0.056)
       previous = -Infinity
       at = undefined
       pace = 0
     } catch {
+      if (request !== attempt) return
       enabled = false
       unavailable = true
       if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {})
