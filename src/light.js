@@ -3,7 +3,7 @@ import { air } from './weather'
 import { yieldTask } from './loadSlices'
 
 // Only sample repeated vegetation once per program. Explicit requests
-// include variants like car paint and trim that may share one material.
+// include hand-picked variants even if they share a material.
 export function* campusShaders(meshes) {
   const seen = new Set()
   for (const mesh of meshes) {

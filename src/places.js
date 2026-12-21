@@ -119,7 +119,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
     document.body.classList.add('indoors', 'room-view')
     const shortName = entryVisit(data.visits,item)?.indexName
-    exit.textContent = '← Exit · ' + (item.name.length > 45 && shortName ? shortName : item.name)
+    exitLabel.textContent = 'Exit · ' + (item.name.length > 45 && shortName ? shortName : item.name)
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
     showPhotos(item)
@@ -206,7 +206,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     offeredVisit,
     here
   const button = $('#interact'),
-    exit = $('#exitGym')
+    exit = $('#exitGym'),
+    exitLabel = exit.querySelector('span')
   const distance = (x, z) => Math.hypot(x - p.x, z - p.z)
   function leave() {
     if (!inside) return
@@ -221,7 +222,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       room = null
       document.body.classList.remove('room-view')
       Object.assign(p, origin)
-      exit.textContent = '← Exit Braun Gym'
+      exitLabel.textContent = 'Exit Braun Gym'
       exit.title = ''
       show()
       return

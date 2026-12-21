@@ -198,6 +198,8 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
+The furniture visible from the terrace also serves the indoor camera. It now uses the indoor counter reflection while compiling each program, then clears it before the next outdoor draw. A second comparison against `6a7440c` on the same jump reduced new programs at entry from two to zero. In one pair, the time at the door fell from 43.6 to 22.6 ms on Maximum and from 33.5 to 31.6 ms on High. The first interval after jumping remained about 67 ms, with a maximum of 16.8 ms during the following walk.
+
 #### The café tables and winter window light
 
 In [Pankow’s second, third and fifth cafeteria photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), the communal slab has an uneven edge. Bent plywood chairs face it and the round white tables. View 6 shows high seats with handholds and metal runners. The model uses estimated seat heights of 46 and 76 cm. Collision follows the turned chairs. The seated figures reach their table edges and rest their feet on the floor or rail. Individual grain, numbers, people and exact positions are illustrative. The register and pastry case follow the more recent on-site description even where older photos show other equipment.
@@ -322,6 +324,32 @@ The `boarding` entry in `vehicle-controls.json` measures the first 700 ms from t
 - The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.
 - At a distance the chassis shares its vertex buffers with a single draw containing simple wheels. Maximum keeps full detail. When a vehicle leaves the static outdoor shadow map, the cart and the local rider share a small moving sun map. The underbody contact patches remain on Low. Lights on the local vehicle use a short fan of visibility samples, so narrow posts and shapes between samples can cast approximate shadows. Occupied peer vehicles show their running lights. Only the local vehicle casts a beam.
 - Repeat with `SCENES=carts VISUAL_ONLY=1 node scripts/realism.mjs cart-views`. The check tries every bay against the built campus in 12.5 cm steps up to five metres, checks dismounts, captures the driver's view behind another cart, drives at night, parks and looks back at the original shadow. The unit tests also check paving, through paths, seat height, turning wheels and camera clearance.
+
+### Parked cars and the first trip across campus
+
+The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) identifies the parking areas. Car models, colors and occupancy are illustrative. The placement and collision rectangles are unchanged. The enamel, seals, glass and tires of each body style share an instance transform. A single generated 512 × 256 texture supplies the wheel spokes, lenses, grilles and door seams. The plate has no identifying marks. Closed panels let the shadow renderer use the far side of each car, avoiding stripes on the sunward faces.
+
+Reproduce the views and the two short drives with separate output names. The first command includes photos at the Steele lot, close views of the lamps, doors and tires, a look down the aisle, and a night view. The second clicks the cart control, then flies down an aisle and turns past the parked cars. The last jumps from the Hall pool to a walk toward Red Door and enters the café.
+
+```sh
+VISUAL_ONLY=1 SCENES=parking node scripts/realism.mjs parking-views
+VISUAL_ONLY=1 TIMING_ONLY=1 PARKING_PASS=1 node scripts/realism.mjs cart-start
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs cafe-jump
+```
+
+These medians come from three alternating pairs per preset in Chrome 159 on an M3 Max on December 20, 2026. Low uses Pixel 7 emulation. Desktop uses 1200 × 740. The click time starts during event capture and ends when the first outdoor frame has been submitted. GPU completion, display and audio latency are outside that measurement. The jump column measures the first two animation timestamps on the approach. Indoor entry includes any wait for the next frame.
+
+| Preset | Cart click, ms | New cart programs | Draws during turn | Map jump, ms | Indoor entry, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High | 69.0 → 59.5 | 4 → 0 | 288 → 274 | 50.0 → 16.7 | 23.2 → 32.8 |
+| Low, phone | 55.5 → 53.9 | 2 → 0 | 135 → 129 | 33.4 → 16.7 | 18.7 → 19.9 |
+| Maximum | 69.9 → 61.7 | 4 → 0 | 330 → 315 | 66.6 → 33.3 | 32.7 → 23.6 |
+
+The 272 parked cars used 106 batches and 343,576 triangles before this change. They use 53 batches and 149,738 triangles now. Instance matrices went from 34,816 to 17,408 bytes. The new material adds a three-byte attribute per mesh vertex and one shared texture. P95 during the flight and turn remained 16.7–16.8 ms. GPU time was variable, especially on Maximum.
+
+The first click still starts the motor. A small offscreen shadow pass during loading exercises the rider and vehicle programs. The place card and exit button share the interface's arrow icon. This avoids the first fallback-font lookup when the walker approaches a building. A Chrome trace under phone emulation showed 17 ms of text shaping on the old card.
+
+High showed a slower indoor entry in the first three pairs. Four more alternating High pairs separated the work. Median time in the first indoor frame rose from 18.3 to 19.4 ms. The wait between the command handler and that frame ranged from 0 to 16.4 ms. The median including both the command and the wait went from 22.3 to 23.9 ms. The improvement at the map jump does not imply a faster room transition.
 
 ## Local multiplayer
 

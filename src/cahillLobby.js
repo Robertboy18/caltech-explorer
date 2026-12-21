@@ -428,7 +428,7 @@ export function cahillLobby(stars) {
     light,
     display,
     seats: kit.seats,
-    warm: (renderer) => warmRoom(renderer, scene, cam, floor.mirror, model),
+    warm: (renderer) => warmRoom(renderer, scene, cam, floor.mirror, { subject: model }),
     windowLight(day) {
       if (floor.dry.parent !== model) model.add(floor.dry)
       floor.update(day, true, [0, 1, 0])

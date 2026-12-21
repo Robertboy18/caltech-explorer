@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { carts } from '../src/carts'
-import { renderBikeShadow, receiveBikeShadow } from '../src/bikeShadow'
+import { renderBikeShadow, receiveBikeShadow, prepareRiderShadow } from '../src/bikeShadow'
+import { avatars } from '../src/avatar'
 import { beam, lampUniforms } from '../src/cartLights'
 
 const vehicle = () =>
@@ -18,6 +19,47 @@ const casters = (cart) => {
   })
   return pieces.length
 }
+
+test('warm rider and cart-wheel shadows without touching the visible paint or render target', () => {
+  const bike = new T.Scene()
+  avatars(new T.PerspectiveCamera(), new T.Scene(), bike)
+  const wheels = vehicle().models[0].wheels
+  const originals = new Map([[wheels, wheels.material]])
+  bike.traverse((piece) => {
+    if (piece.isMesh) originals.set(piece, piece.material)
+  })
+  const previous = new T.WebGLRenderTarget(8, 8)
+  for (const interrupt of [-1, 0, 1, 2]) {
+    const seen = []
+    let active = previous
+    const renderer = {
+      getRenderTarget: () => active,
+      setRenderTarget: (next) => {
+        active = next
+      },
+      compile(part, cam, root) {
+        expect(active.depthTexture.isDepthTexture).toBe(true)
+        expect(cam.isOrthographicCamera).toBe(true)
+        expect(root).toBe(bike)
+        expect(part.material.colorWrite).toBe(false)
+        expect(part.material).not.toBe(originals.get(part))
+        if (seen.length === interrupt) throw Error('interrupted')
+        seen.push(part)
+      },
+    }
+    const prepare = () => prepareRiderShadow(renderer, bike, wheels)
+    if (interrupt < 0) {
+      prepare()
+      expect(seen).toHaveLength(3)
+      expect(seen[0].isInstancedMesh).toBeFalsy()
+      expect(seen[1].instanceColor).toBeTruthy()
+      expect(seen[2]).toBe(wheels)
+      expect(wheels.instanceColor).toBeNull()
+    } else expect(prepare).toThrow('interrupted')
+    expect(active).toBe(previous)
+    for (const [part, material] of originals) expect(part.material).toBe(material)
+  }
+})
 
 test('the brake illuminates only the active tail lamps, including in daylight', () => {
   const fleet = vehicle()

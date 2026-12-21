@@ -11,7 +11,7 @@ import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
 import { followOrbit, seatYaw } from './bike'
-import { renderBikeShadow } from './bikeShadow'
+import { renderBikeShadow, prepareRiderShadow } from './bikeShadow'
 import {
   cannonAboard,
   cannonAside,
@@ -266,6 +266,7 @@ const fleet = carts(scene, ground, (x, z, driving) =>
 const driveSound = cartMotor()
 let parkedView = false
 prepare(viewShaders(scene.children.slice(crowdStart)))
+if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
 function startParkedCart() {
   // A saved view should be silent. Open audio on the first driving input,
   // while browsers still recognize the visitor's gesture.
@@ -1280,8 +1281,8 @@ function frame(now) {
     !!fleet.active,
     fleet.active && p.braking,
     low,
-    innerWidth,
-    innerHeight,
+    renderWidth,
+    renderHeight,
     Math.floor(ms / 15000),
   ].join('/')
   if (

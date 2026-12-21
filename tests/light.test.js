@@ -92,7 +92,7 @@ test('leave downscaling to Three on a small GPU and retry a refused band as a fu
   expect(texture.version).toBeGreaterThan(version)
 })
 
-test('preparing car paint also prepares its uncolored trim, and honors explicit shaders', () => {
+test('prepare tinted and plain instances separately and honor explicit shaders', () => {
   const g = new T.BoxGeometry()
   const m = new T.MeshLambertMaterial({ vertexColors: true })
   const part = () => new T.InstancedMesh(g, m, 1)

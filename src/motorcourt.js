@@ -5,18 +5,16 @@ import { drivePaint } from './averyDrive'
 import { heartPaving } from './heartCourt'
 import { northFieldMarks, diamond, track, pitchDetails, wilson } from './athletics'
 import { pitches } from './fields'
-import { environment } from './glazing'
+import { paintParkedCar } from './parkedFinish'
 import * as T from 'three'
 import { parks } from './parking'
-import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
 import { laneStencils, trackPaint } from './trackPaint'
 
 // Build the body in transverse sections, including the sloped windshield,
 // inset greenhouse and rocker panels. Paint and trim share instance matrices.
-function vehicle(Batch, model) {
-  const body = new Batch(),
-    parts = new Batch()
+export function parkedVehicle(Batch, model) {
+  const parts = new Batch()
   const suv = model === 1,
     hatch = model === 2
   const top = suv ? 1.735 : hatch ? 1.51 : 1.43
@@ -28,14 +26,14 @@ function vehicle(Batch, model) {
     rubber = '#16191e',
     silver = '#acaeb0',
     glass = '#223543'
-  function band(y, a, b, w, rise = 0) {
+  function band(y, a, b, w, rise = 0, pillar = 0.167) {
     return [
-      [-w + 0.167, y, a],
-      [w - 0.167, y, a],
+      [-w + pillar, y, a],
+      [w - pillar, y, a],
       [w, y, a + 0.225],
       [w, y + rise, b - 0.22],
-      [w - 0.167, y + rise, b],
-      [-w + 0.167, y + rise, b],
+      [w - pillar, y + rise, b],
+      [-w + pillar, y + rise, b],
       [-w, y + rise, b - 0.22],
       [-w, y, a + 0.225],
     ]
@@ -45,145 +43,148 @@ function vehicle(Batch, model) {
     band(0.36, -L, L, 0.89),
     band(belt - 0.22, -L + 0.02, L - 0.02, 0.91, 0.1),
     band(belt - 0.13, -L + 0.14, L - 0.09, 0.876, 0.14),
-    band(belt, -1.27, tail, 0.837, 0.02),
-    band(top - 0.064, -0.49, rear, 0.701),
+    band(belt, -1.27, tail, 0.837, 0.02, 0.118),
+    band(top - 0.064, -0.49, rear, 0.701, 0, 0.121),
     band(top, -0.4, rear - 0.13, 0.59),
   ]
-  for (let i = 0; i < rows.length - 1; i++) {
-    const a = rows[i],
-      b = rows[i + 1]
-    for (let j = 0; j < 8; j++) {
-      const k = (j + 1) % 8
-      const window = i === 4 && j % 2 === 0
-      ;(window || i === 0 ? parts : body).quad(
-        a[j],
-        a[k],
-        b[k],
-        b[j],
-        window ? glass : i === 0 ? rubber : enamel,
-        i < 3 ? 0.68 : 0.9,
-      )
+  const faces = []
+  function mark(kind, reverse = false) {
+    faces.push({ start: parts.count, kind, reverse })
+  }
+  const tints = {
+    lamp: '#d3d9db',
+    nose: '#aea59a',
+    tail: '#ac2422',
+    rear: '#a51d1e',
+    grille: '#26272a',
+    plate: '#e3e2d7',
+  }
+  function decal(kind, a, b, c, d) {
+    // A decal's first edge runs from the center towards the outer lens.
+    // Turn its triangles outward while keeping the same UV orientation.
+    const reverse = a[2] * (b[0] - a[0]) < 0
+    mark(kind, reverse)
+    if (reverse) parts.quad(b, a, d, c, tints[kind])
+    else parts.quad(a, b, c, d, tints[kind])
+  }
+  // Lay down the enamel first so every panel has an explicit finish.
+  // Its tint can now vary per vehicle without coloring the glass or trim.
+  function panels(trim) {
+    for (let i = 0; i < rows.length - 1; i++) {
+      const a = rows[i],
+        b = rows[i + 1]
+      for (let j = 0; j < 8; j++) {
+        const k = (j + 1) % 8
+        const window = i === 4 && j % 2 === 0
+        if ((window || i === 0) !== trim) continue
+        if (window) mark('glass')
+        if (i >= 1 && i <= 3 && (j === 2 || j === 6)) mark('door')
+        parts.quad(
+          a[k],
+          a[j],
+          b[j],
+          b[k],
+          window ? glass : i === 0 ? rubber : enamel,
+          i < 3 ? 0.68 : 0.9,
+        )
+      }
     }
   }
-  for (let i = 1; i < 7; i++)
-    body.quad(rows[6][0], rows[6][i], rows[6][i + 1], rows[6][0], enamel)
-  const wheel = new T.CylinderGeometry(1, 1, 1, 14)
+  panels(false)
+  // Wind every panel outwards. Cap both ends with three quads apiece.
+  const roof = rows[6],
+    floor = rows[0]
+  for (let i = 1; i < 7; i += 2) parts.quad(roof[0], roof[i + 2], roof[i + 1], roof[i], enamel)
+  for (const s of [-1, 1]) parts.box(0.95 * s, belt + 0.08, -0.82, 0.184, 0.07, 0.148, enamel)
+  const enamelEnd = parts.count
+  panels(true)
+  for (let i = 1; i < 7; i += 2) parts.quad(floor[0], floor[i], floor[i + 1], floor[i + 2], rubber)
+  const wheels = []
+  // Leave the curved tires in geometry. The hubs are static at every LOD.
+  const wheel = new T.CylinderGeometry(1, 1, 1, 18)
   const r = suv ? 0.368 : 0.324
+  const hubY = r - 0.013
   for (const s of [-1, 1]) {
     for (const z of [-L + 0.83, L - 0.85]) {
-      parts.shape(
-        wheel,
-        0.827 * s,
-        r - 0.013,
-        z,
-        r,
-        0.226,
-        r,
-        rubber,
-        0,
-        Math.PI / 2,
-      )
-      parts.shape(
-        wheel,
-        0.944 * s,
-        r - 0.013,
-        z,
-        r * 0.66,
-        0.015,
-        r * 0.66,
-        silver,
-        0,
-        Math.PI / 2,
-      )
-      parts.shape(
-        wheel,
-        0.955 * s,
-        r - 0.013,
-        z,
-        r * 0.46,
-        0.012,
-        r * 0.46,
-        '#484e51',
-        0,
-        Math.PI / 2,
-      )
-      for (let j = 0; j < 3; j++)
-        parts.box(
-          0.964 * s,
-          r - 0.013,
-          z,
-          0.016,
-          0.045,
-          r * 1.04,
-          silver,
-          0,
-          0,
-          (j * Math.PI) / 3,
-        )
+      const first = parts.count
+      parts.shape(wheel, 0.84 * s, hubY, z, r, 0.252, r, rubber, 0, Math.PI / 2)
+      wheels.push({ start: first, end: parts.count, side: s, hubY, z, radius: r })
     }
     const pane = (x, y, z) => [x * s, y, z]
+    const a = 0.106 + 0.059 * s,
+      b = 0.106 - 0.059 * s
     parts.quad(
-      pane(0.842, belt, 0.047),
-      pane(0.842, belt, 0.165),
-      pane(0.704, top - 0.06, 0.165),
-      pane(0.704, top - 0.06, 0.047),
-      rubber,
-    )
-    const near = (side) => [0.915 * s, 0.36, side]
-    parts.quad(
-      near(0.058),
-      near(0.074),
-      [0.891 * s, belt - 0.07, 0.074],
-      [0.891 * s, belt - 0.07, 0.058],
+      pane(0.842, belt, a),
+      pane(0.842, belt, b),
+      pane(0.704, top - 0.06, b),
+      pane(0.704, top - 0.06, a),
       rubber,
     )
     parts.box(0.886 * s, 0.296, 0, 0.034, 0.048, 2.25, '#525456')
-    parts.box(
-      0.776 * s,
-      belt - 0.164,
-      L - 0.101,
-      0.186,
-      0.133,
-      0.074,
-      '#912426',
-      s * 0.83,
-    )
     for (let z of [-0.08, hatch ? 0.91 : 1.04])
-      parts.box(0.893 * s, belt - 0.158, z, 0.034, 0.043, 0.191, silver)
+      parts.box(0.895 * s, belt - 0.167, z, 0.048, 0.032, 0.173, silver)
     parts.box(0.93 * s, belt + 0.05, -0.805, 0.226, 0.103, 0.159, rubber)
-    body.box(0.95 * s, belt + 0.08, -0.82, 0.184, 0.07, 0.148, enamel)
-    if (suv) parts.box(0.55 * s, top + 0.035, 0.43, 0.062, 0.063, 1.68, rubber)
-    parts.box(0.56 * s, belt - 0.263, -L + 0.022, 0.363, 0.128, 0.09, '#dfedea')
-    parts.box(0.583 * s, belt - 0.134, L - 0.011, 0.38, 0.147, 0.086, '#ab1716')
-    parts.box(0.58 * s, belt - 0.134, L + 0.035, 0.19, 0.033, 0.014, '#fe9586')
-    parts.box(
-      0.784 * s,
-      belt - 0.268,
-      -L + 0.117,
-      0.212,
-      0.115,
-      0.082,
-      '#ccdbdd',
-      s * -0.86,
+    if (suv) parts.box(0.55 * s, top + 0.019, 0.53, 0.059, 0.055, 1.72, rubber)
+    const nose = (x, dy, dz) => [s * x, belt + dy, -L + dz]
+    const back = (x, dy, dz) => [s * x, belt + dy, L - dz]
+    decal(
+      'lamp',
+      nose(0.342, -0.356, -0.008),
+      nose(0.75, -0.356, -0.008),
+      nose(0.75, -0.214, 0.012),
+      nose(0.342, -0.214, 0.012),
+    )
+    decal(
+      'nose',
+      nose(0.75, -0.356, -0.008),
+      nose(0.912, -0.356, 0.207),
+      nose(0.918, -0.214, 0.23),
+      nose(0.75, -0.214, 0.012),
+    )
+    decal(
+      'tail',
+      back(0.355, -0.233, 0.002),
+      back(0.75, -0.233, 0.002),
+      back(0.75, -0.079, 0.028),
+      back(0.355, -0.079, 0.028),
+    )
+    decal(
+      'rear',
+      back(0.75, -0.233, 0.002),
+      back(0.91, -0.233, 0.213),
+      back(0.911, -0.079, 0.25),
+      back(0.75, -0.079, 0.028),
     )
   }
-  parts.box(0, 0.495, -L - 0.005, 0.88, 0.26, 0.055, rubber)
-  for (let i = 0; i < 3; i++)
-    parts.box(0, 0.41 + 0.074 * i, -L - 0.036, 0.8, 0.013, 0.013, '#687178')
-  for (let s of [-1, 1])
-    parts.box(0, 0.55, s * (L + 0.04), 0.306, 0.147, 0.019, '#e3e2d7')
-  parts.box(0, 0.767, L - 0.005, 0.59, 0.027, 0.064, silver)
-  const meshes = [body.mesh(), parts.mesh()]
-  const coat = meshes[0].material.clone()
-  coat.onBeforeCompile = clearcoat
-  for (const mesh of meshes) mesh.material = coat
-  return meshes
+  if (suv || hatch) {
+    const y = belt - 0.285
+    const span = suv ? 0.316 : 0.245
+    decal(
+      'grille',
+      [-span, y - 0.043, -L - 0.004],
+      [span, y - 0.043, -L - 0.004],
+      [0.343, y + 0.061, -L + 0.007],
+      [-0.343, y + 0.061, -L + 0.007],
+    )
+  }
+  decal(
+    'grille',
+    [-0.47, 0.363, -L - 0.012],
+    [0.47, 0.363, -L - 0.012],
+    [0.413, 0.606, -L - 0.006],
+    [-0.413, 0.606, -L - 0.006],
+  )
+  for (const side of [-1, 1]) {
+    const z = (L + (side < 0 ? 0.022 : 0.002)) * side
+    decal('plate', [-0.153, 0.442, z], [0.153, 0.442, z], [0.153, 0.59, z], [-0.153, 0.59, z])
+  }
+  return paintParkedCar(parts.mesh(), { enamelEnd, wheels, faces, halfLength: L, belt })
 }
 
 // Copy only triangles under the lot. The lane paint and contact shadows
 // then follow the exact terrain at every slope without lifting off the ground.
 export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
-  const variants = [0, 1, 2].map((model) => vehicle(Batch, model))
+  const variants = [0, 1, 2].map((model) => parkedVehicle(Batch, model))
   const groups = new Map()
   const { p, index, stride, xs, zs, cell, elevation } = grid
   function decalLayer(canvas, l, t, r, b, w, d, decorate = haze) {
@@ -328,56 +329,22 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
       groups.get(key).items.push({ matrix: obj.matrix, paint })
     }
   }
-  let first = true
   for (const { model, items } of groups.values()) {
-    for (const [part, src] of variants[model].entries()) {
-      const inst = new T.InstancedMesh(src.geometry, src.material, items.length)
-      // Car bodies use instance colours. The second mesh has a distinct
-      // clearcoat program shared by the windshields and other trim.
-      if (first) inst.userData.prepareShader = true
-      items.forEach(({ matrix, paint }, i) => {
-        inst.setMatrixAt(i, matrix)
-        if (part === 0) inst.setColorAt(i, new T.Color(paint))
-      })
-      inst.computeBoundingSphere()
-      const { center, radius } = inst.boundingSphere
-      inst.receiveShadow = true
-      inst.castShadow = true
-      inst.userData.range = (eye, low) => {
-        const d = eye.distanceTo(center) - radius
-        inst.visible = d < (low ? 188 : 365)
-        inst.castShadow = d < 139
-      }
-      scene.add(inst)
+    const src = variants[model]
+    const inst = new T.InstancedMesh(src.geometry, src.material, items.length)
+    items.forEach(({ matrix, paint }, i) => {
+      inst.setMatrixAt(i, matrix)
+      inst.setColorAt(i, new T.Color(paint))
+    })
+    inst.computeBoundingSphere()
+    const { center, radius } = inst.boundingSphere
+    inst.receiveShadow = true
+    inst.castShadow = true
+    inst.userData.range = (eye, low) => {
+      const d = eye.distanceTo(center) - radius
+      inst.visible = d < (low ? 188 : 365)
+      inst.castShadow = d < 139
     }
-    first = false
+    scene.add(inst)
   }
-}
-// Share the procedural sky strip with the campus glazing. Reflection moves
-// with the eye and falls away after dark, even for the instanced cars.
-function clearcoat(shader) {
-  haze(shader)
-  // The body and trim share this program. Derive the world position
-  // from the view vector after instancing, just as for the moving cab.
-  receiveBikeShadow(shader, 'cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz')
-  shader.uniforms.coatSky = { value: environment() }
-  shader.fragmentShader =
-    'uniform sampler2D coatSky;\n' +
-    shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-    vec3 v=normalize(vViewPosition);
-    vec3 r=reflect(-v,normal)*mat3(viewMatrix);
-    vec3 sky=texture2D(coatSky,vec2(.5+atan(r.z,r.x)*.15915,.49+.59*r.y)).rgb;
-    float edge=pow(1.-abs(dot(normal,v)),3.);
-    float day=clamp(dot(irradiance,vec3(.21,.24,.17)),0.,1.);
-    #ifdef USE_INSTANCING_COLOR
-      outgoingLight+=sky*day*(.042+.25*edge);
-    #else
-      if(distance(vColor.rgb,vec3(.016,.036,.056))<.012)
-        outgoingLight=outgoingLight*.47+sky*day*vec3(.245,.3,.33)*(.63+1.11*edge);
-    #endif
-    #include <opaque_fragment>
-  `,
-    )
 }

@@ -30,6 +30,35 @@ const uniforms = {
   bikeDepth: { value: null },
 }
 
+// The first ground view draws the same depth material on ordinary and
+// instanced parts. Include the uncolored cart wheels while the rest of campus loads.
+// Three's compile() examines each mesh's own material, ignoring the
+// override that render() uses for the moving shadow.
+export function prepareRiderShadow(renderer, bike, wheels) {
+  let single, batch
+  bike.traverse((part) => {
+    if (!part.isMesh || part.children.length) return
+    if (part.isInstancedMesh && part.instanceColor) batch ??= part
+    else if (!part.isInstancedMesh) single ??= part
+  })
+  const previous = renderer.getRenderTarget()
+  try {
+    renderer.setRenderTarget(target)
+    for (const part of [single, batch, wheels]) {
+      if (!part) continue
+      const material = part.material
+      try {
+        part.material = caster
+        renderer.compile(part, riderCamera, bike)
+      } finally {
+        part.material = material
+      }
+    }
+  } finally {
+    renderer.setRenderTarget(previous)
+  }
+}
+
 export function renderBikeShadow(renderer, sun, bike, walking = false, cart = null, sight) {
   beam(cart, sight)
   uniforms.bikePresent.value = !!bike

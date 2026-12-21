@@ -159,7 +159,7 @@ function finish(c) {
   }
   return f
 }
-class Batch {
+export class Batch {
   constructor(steps, fixtures) {
     this.fixtures = fixtures
     this.steps = steps
