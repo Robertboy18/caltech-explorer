@@ -21,6 +21,20 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.PANE_TRIALS === 'walkers') {
+      // Compare the same instant, without a ripple advancing or a pool
+      // reusing the first draw's reflection in the second draw.
+      const hooks = [
+        ['/src/aquatics.js', 'performance.now() * 0.001', '36.0'],
+        ['/src/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
+        ['/src/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
+      ]
+      for (const [name, anchor, value] of hooks) {
+        if (!file.endsWith(name)) continue
+        if (!code.includes(anchor)) throw Error('Walker comparison hook is out of date in ' + name)
+        return code.replace(anchor, value)
+      }
+    }
     if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
       const anchor = 'if (frustum.intersectsBox(tiles))'
       if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
@@ -191,6 +205,7 @@ const hooks = {
         const qa = window.qa = {
           games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet, avatar, sight,
           get mode(){return mode},
+          updateWalkers, cull, expose,
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -4496,7 +4511,12 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
-  } else if (['1', 'diners', 'carpet'].includes(process.env.PANE_TRIALS)) {
+  } else if (['1', 'diners', 'carpet', 'walkers'].includes(process.env.PANE_TRIALS)) {
+    if (process.env.PANE_TRIALS === 'walkers') {
+      const { compareWalkers } = await import('./walker-views.mjs')
+      const dark = process.env.DARK === '1'
+      report.walkers = await compareWalkers({ page, settle, outdoor, mobile, when: dark ? night : day, night: dark })
+    }
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {
