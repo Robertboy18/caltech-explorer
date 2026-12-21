@@ -54,6 +54,7 @@ export function tour(
       56: [11.7, -34.1],
       18: [183, -273],
       20: [321, 121],
+      53: [-62.25, 92],
       54: [-64.8, 102.1],
       39: [311, 10],
       40: [246.36, -93.15],
@@ -140,7 +141,8 @@ export function tour(
   resetWidths()
   document.fonts.ready.then(resetWidths)
   addEventListener('resize', resetWidths)
-  function tick(cam, labels, mode, hide, entry) {
+  function tick(cam, labels, mode, hide, entry, tradition) {
+    if (!tradition && (arrival?.i === 53 || arrival?.i === 54)) arrival = null
     const view = [
       p.x,
       p.z,
@@ -170,8 +172,10 @@ export function tour(
     const next = [], candidates = []
     let closest = Infinity,
       current
-    if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
-      arrival = null
+    if (arrival) {
+      const [x, z] = walkStart(arrival.i, arrival)
+      if (Math.hypot(p.x - x, p.z - z) > 7) arrival = null
+    }
     const catsView = mode === 1 && p.x < -395 && p.z < -80 && p.z > -340
     all.forEach((l, i) => {
       if (i === 53 || i === 54) {
@@ -289,8 +293,10 @@ export function tour(
                 : ''
       const replay =
         slug === 'pumpkin-drop'
-          ? '<button class="visit" id="drop-again">Drop another pumpkin</button>'
-          : ''
+          ? '<button class="visit" id="drop-again">Drop again</button>'
+          : slug === 'light-tree'
+            ? '<button class="visit" id="switch-lights">See Lloyd lettering</button>'
+            : ''
       const extra = current?.story
         ? '<a target="_blank" rel="noopener" href="' +
           current.story +
@@ -342,7 +348,7 @@ export function tour(
         button.onclick=enter
         card.querySelector('article').append(button)
       }
-      if (replay) $('#drop-again').onclick = play
+      if (replay) traditionCard(card.querySelector('article'), play)
       for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
         link.onclick = (e) => {
           if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -361,4 +367,34 @@ export function tour(
     }
   }
   return { go, tick, openMap, lookup, get arrival() { return arrival } }
+}
+
+function traditionCard(article, play) {
+  article.classList.add('tradition')
+  article.setAttribute('aria-label', article.querySelector('h3').textContent)
+  const button = article.querySelector('#drop-again, #switch-lights')
+  button.onclick = () => {
+    const caption = play()
+    if (caption) button.textContent = caption
+  }
+  const info = document.createElement('div')
+  info.id = 'tradition-info'
+  const about = document.createElement('button')
+  about.textContent = 'Story'
+  about.setAttribute('aria-controls', info.id)
+  about.setAttribute('aria-expanded', 'false')
+  about.onclick = () => {
+    about.setAttribute('aria-expanded', String(about.getAttribute('aria-expanded') !== 'true'))
+  }
+  const header = article.firstElementChild
+  while (header.nextSibling) info.append(header.nextSibling)
+  if (button.id === 'switch-lights') {
+    const source = document.createElement('a')
+    source.href = 'https://lloyd.caltech.edu/lloyd/index'
+    source.target = '_blank'
+    source.rel = 'noopener'
+    source.textContent = 'Lloyd photo ↗'
+    info.append(source)
+  }
+  article.append(button, about, info)
 }

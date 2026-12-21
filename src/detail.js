@@ -218,6 +218,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
    float weather=texture2D(grain,metres*.066+patches.a*.002).a-.5;
+   // Fox Stanton has poured orange polyurethane, without the square
+   // concrete joints of the adjoining apron. Retain a fine rubber grain.
+   if(z>461. && z<547. && x> -205. && x< -24. && base.r>base.g*2.){
+     pavement=0.;
+     aggregate=(flecks.r-.5)*.69+(patches.r-.5)*.19;
+   }
    if(campus.x>130.7 && campus.x<142.55 && campus.y> -202.5 && campus.y< -157.){
      base=vec3(.245,.237,.223);
      if(abs(campus.x-136.36)<.36 && campus.y> -198. && campus.y< -160.) base=vec3(.55,.51,.45);

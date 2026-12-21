@@ -3379,6 +3379,40 @@ async function horizonViews() {
   await writeFile(dir + '/horizon.json', JSON.stringify(rows, null, 2))
 }
 
+// Lane four is clear across the whole straight. Pin the same 20 m of
+// ground for walking and sprinting, including 20 frames of warm-up.
+async function strideTrials(report) {
+  const x = -164.91115, z = 539.00896, yaw = Math.PI / 2 - .008
+  report.strides = {}
+  for (const [name, frames, sprint] of [['walk', 240, false], ['sprint', 120, true]]) {
+    await page.evaluate(({x, z, yaw}) => {
+      qa.setMode(0)
+      Object.assign(qa.p, {x, z, yaw, pitch: -.05})
+    }, {x, z, yaw})
+    await settle(30)
+    if (!sprint) await shot('start')
+    if (sprint) await page.keyboard.down('Shift')
+    const s = await sample('w', frames - 20)
+    if (sprint) await page.keyboard.up('Shift')
+    const end = await page.evaluate(() => [qa.p.x, qa.p.z])
+    if (Math.abs(Math.hypot(end[0] - x, end[1] - z) - 20) > .04)
+      throw Error(name + ' diverged from lane four at ' + end)
+    report.strides[name] = { ...s, end }
+    if (sprint) await shot('stride')
+  }
+  // Record the moving feet in a separate pass without polluting timers.
+  await page.keyboard.down('Shift')
+  await motionStrip('sprint', 'w', 30)
+  await page.keyboard.up('Shift')
+  // Look back down the straight from beyond the finish as in Caltech's
+  // August 2018 reopening photo. The photographer's exact lens is unknown.
+  await outdoor(-72.1, 538.3, -Math.PI / 2 - .008, -.15, 1.55)
+  await page.evaluate(() => qa.photoMode(true))
+  await shot('finish')
+  await outdoor(-138, 445, Math.PI-.06, -.51, 16)
+  await shot('turn')
+  await page.evaluate(() => qa.photoMode(false))
+}
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -3850,7 +3884,9 @@ try {
   if (process.env.WORKSHOP_RIDES === '1')report.shops=await workshopRides()
   if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
-  if (process.env.LILY_TRIALS) {
+  if (process.env.STRIDE_TRIALS) {
+    await strideTrials(report)
+  } else if (process.env.LILY_TRIALS) {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)

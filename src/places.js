@@ -18,6 +18,7 @@ import { hasInterior, photoCount, photoSubjects, roomEvidence } from './photoCat
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
+import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -26,6 +27,10 @@ const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
 const officeCard = `<p>Tom Mannion, Caltech’s senior director of student activities and programs, has his office beside the Lloyd House entrance on Olive Walk.</p><p>The door position is an estimate and the room is not modeled.</p>`
 
 const events = [
+  ...[0, 100].map(m => {
+    const {x, z} = sprintPoint(m)
+    return [x, z, 5, 'Run 100 m']
+  }),
   [177, 94, 0, 'Fleming cannon'],
   [188, 181, 2, 'Ditch Day'],
   [245, 183, 2, 'Ditch Day'],

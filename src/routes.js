@@ -80,7 +80,10 @@ export function stopIndex(hash) {
   return stops.indexOf(aliases.get(key) ?? key)
 }
 
+// Keep the canopy out of the sight line to the top of the east screen.
+export const eventView = [-9, 102]
 export function walkStart(i, entry) {
+  if (i === 53 || i === 54) return eventView
   // Leave the rear tyre clear of the curb behind the Blacker viewpoint.
   if (entry.code === '060') return [242, 186.5]
   return i === 2 ? [7.7, 103.85] : entry.walk
