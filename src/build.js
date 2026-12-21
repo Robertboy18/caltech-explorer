@@ -64,7 +64,8 @@ import { gymTrees } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
-import { grain } from './grain'
+import { valleyMaterial } from './valley'
+import { suburbs } from './valleyEdge'
 import { equipment, parapet } from './roofs'
 import { roofDetails } from './roofDetails'
 import { courtArcades, courtPlantings } from './residenceArcades'
@@ -1302,7 +1303,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   tileMesh(scene, decor.mesh(true), 86, decor.posts, postLOD)
   return Object.assign(walkingSurface(survey, ground, steps), {contacts, benches, galleries, chairs:steps.chairs})
 }
-export function mountains(scene, { far }) {
+export function mountains(scene, survey) {
+  const { far } = survey
   // Keep the 200 m samples even in the foothills. Relief detail between
   // samples is a visual approximation, independent of pedestrian collision.
   const g = new T.PlaneGeometry(60000, 60000, far.n * 2, far.n * 2)
@@ -1322,42 +1324,14 @@ export function mountains(scene, { far }) {
   g.setAttribute('color', new T.BufferAttribute(cols, 3))
   g.computeVertexNormals()
   const mat = new T.MeshLambertMaterial({ vertexColors: true })
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.grain = { value: grain() }
-    s.vertexShader =
-      'varying vec3 terrainPoint;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n terrainPoint=position;',
-      )
-    s.fragmentShader =
-      'varying vec3 terrainPoint; uniform sampler2D grain; uniform float night;\n' +
-      s.fragmentShader
-        .replace(
-          '#include <opaque_fragment>',
-          `
-     vec2 P=terrainPoint.xz;
-     float elev=terrainPoint.y;
-     float d=length(vViewPosition);
-     vec3 sr=texture2D(grain,P*.00045).rab;
-     float gullies=.69*texture2D(grain,P*.00019+.008*sr.r).a+.21*sr.g+.1*sr.r;
-     float foothill=smoothstep(220.,527.,elev);
-     vec3 rock=outgoingLight*(.52+.68*gullies+(sr.r-.5)*1.13);
-     rock+=vec3(.14,.104,.077)*smoothstep(.52,.64,gullies);
-     float valley=texture2D(grain,P*.00024).b;
-     vec3 town=vec3(.11,.113,.102)*(.39+valley*1.33+sr.b*.6);
-     vec3 air=fogColor*vec3(.73,.812,.901);
-     float mist=.27+.5*smoothstep(500.,22000.,d);
-     vec3 face=mix(town,rock,foothill)*mix(.065,1.,1.-night);
-     outgoingLight=mix(face,air,mist+(1.-foothill)*.17);
-     #include <opaque_fragment>`,
-        )
-        .replace('#include <fog_fragment>', '')
-    s.uniforms.night = nightLight
-  }
+  mat.onBeforeCompile = shader => valleyMaterial(shader, nightLight)
   // The horizon wraps the entire campus. Reject sectors behind the
   // camera and below the view without resampling the mountain profile.
   const horizon = new T.Mesh(g, mat)
   horizon.userData.horizon = true
+  // The transition skirt is lower than the raw survey near the edge.
+  // Place the distant profiles before the terrain is split into tiles.
+  const ridge = suburbs(survey.near, terrainGrid(g).elevation, nightLight)
   tileMesh(scene, horizon, 12000)
+  scene.add(ridge)
 }

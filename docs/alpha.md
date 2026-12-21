@@ -65,12 +65,24 @@ The [stage section](https://auditoriums.caltech.edu/beckman-auditorium/beckman-s
 
 The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-space) has a 206-seat capacity, a tiled display and chalkboards. The [lecture hall photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums) guide the wood and seat finishes. Ten curved rows are an estimate. The library uses [library information](https://library.caltech.edu/locations/sfl) and [reading room photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) for the cove lighting and furniture. The chair gap was checked for movement. Other floors remain outside this reconstruction.
 
+### Cahill, Browne and Braun
+
+- [Hathaway Dinwiddie](https://www.hathawaydinwiddie.com/project/caltech-cahill-center-for-astronomy-and-astrophysics/) (2018 upload) and [Plus Sum](https://www.plus-sum.com/antecedent-caltech) (undated) show daylight through the grating at the Cahill stair. The return uses a repeated grille. The 13 rises to the first landing, 167 mm rise and 293 mm tread remain estimates.
+- The [2021 Browne serving line](https://cdn7.localdatacdn.com/ca/pasadena/3396278/original/DjHJivoeNg.jpg) and [2024 trays](https://cdn10.localdatacdn.com/ca/pasadena/3396278/original/0u373mpMDa.jpg) guide the dispenser finish, taps and hot line. Furniture clearances and nozzle spacing are estimated. Red Door ordering is independent of this room.
+- [Braun Gymnasium](https://gocaltech.com/facilities/braun-gymnasium/1) and [December 2, 2026 game coverage](https://gocaltech.com/news/2026/12/2/womens-basketball-phaychanpheng-scores-19-against-chapman.aspx) show backboards and supports. Bracing and net knots are estimates. In practice the two upper clocks show the number of shots remaining, a game convention. They stay dark outside practice. Set `GYM_WALK=1` when capturing `braun` to include the interactive check.
+
+### The San Gabriel Valley from Caltech Hall and in flight
+
+Checked December 20, 2026 against the [north study view](https://library.caltech.edu/locations/caltech-hall), [study spaces](https://library.caltech.edu/locations/study) and [student handbook](https://orientation.caltech.edu/documents/34671/2026_New_Student_Handbook.pdf#page=21). The old haze ended at a hard rectangular seam. The existing elevation mesh now carries a continuous transition between developed blocks and slopes. The [USGS 2025 surface fractions](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-land-cover-annual-nlcd-collection-1-fractional-impervious) measure the area occupied by impervious surfaces including roads. They do not identify individual buildings. The skyline, tree mix and night lights are illustrative. Distant residential lots still repeat in the band just outside the playable area.
+
+`uv run scripts/valley.py` reads the public-domain [collection 1.2](https://doi.org/10.5066/P14D8CJB) using MRLC WCS and caches the raw GeoTIFF under `.cache`. The shipped field contains two four-bit fractions per byte in 256 × 256 north-first cells across about 15.36 km. The 32 KiB file is bundled locally and feeds one mipmapped texture. A single additional static draw provides foreground silhouettes in front of the terrain. No photo pixels, address data or new online dependencies are used. The playable surface and collision remain unchanged.
+
 ### Camera checks
 
 Run these from the project root in a fresh shell. Use the same scene name and a distinct output directory with `ROOT=.cache/realism/reference` to capture a baseline. Each output contains the camera positions. The arrival view follows the room's spawn when that changes.
 
 ```sh
-for scene in terrace cafe counter public-rooms
+for scene in terrace cafe counter public-rooms cahill browne braun hall horizon
 do
   VISUAL_ONLY=1 SCENES="$scene" node scripts/realism.mjs "review-$scene"
 done
