@@ -1,6 +1,21 @@
 import * as T from 'three'
 import { air } from './weather'
 
+// Only sample repeated vegetation once per program. Explicit requests
+// include variants like car paint and trim that may share one material.
+export function* campusShaders(meshes) {
+  const seen = new Set()
+  for (const mesh of meshes) {
+    const required = mesh.userData.prepareShader
+    if (mesh.isInstancedMesh && mesh.material.isMeshLambertMaterial && mesh.material.vertexColors) {
+      const key = Number(!!mesh.instanceColor) + ':' + mesh.material.customProgramCacheKey()
+      if (!required && seen.has(key)) continue
+      seen.add(key)
+    } else if (!required) continue
+    yield mesh
+  }
+}
+
 // Contact shading from the depth of the same frame. No second scene traversal.
 // Depth stored by the perspective camera is inverted back to metres.
 export function photographicLight(renderer) {

@@ -47,6 +47,51 @@ A local KTX2 encoding trial used the procedural 512 × 512 four-channel terrain 
 
 Auto starts at High on desktop and Low on compact devices. It uses sustained frame timing during movement to step down and requires longer stable runs to recover. Like adaptive video quality, it keeps the user's preference separate from the level currently playing. Here the browser changes the rendering work and pixel count. The HUD and controls retain display resolution. Manual settings stay fixed. Maximum is available explicitly, including on mobile where it can exceed the device's memory budget.
 
+On compact displays, Auto can raise resolution above the manual Performance preset while retaining its simpler lighting. A 52.5 s continuous turn in Pixel 7 emulation on the same Mac compared `cc46140` to this change. Both runs had 3,152 frames, 16.7 ms p95 and none over 33.5 ms. Both started at 271 × 553 and reached 333 × 679 after 6.1 s. The revision reached 412 × 839 at 19.3 s, 515 × 1048 at 32.4 s and 618 × 1258 at 45.6 s. The last stage had a GPU p95 of 4.2 ms. A physical phone may stay at the first step. The [controller notes](realism.md#adaptive-graphics) cover the limits and backoff.
+
+```sh
+MOBILE=1 QUALITY=auto RESOLUTION_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs sharpness
+```
+
+This saves one matched outdoor, café and flight view before and after the turn. Compare the active intervals in `resolution.stages` and the whole turn's frame statistics in `resolution`. Screen captures happen outside the timed motion.
+
+A separate built-site check delivered every fourth browser animation callback while holding a turn. It left the clock and Auto controller unmodified. The emulated phone returned from 412 × 839 to 271 × 553 in 5.9 s. When normal callbacks resumed, it waited 95.3 s before trying Performance, then 13.2 s before restoring the next resolution step. Manual Maximum held 824 × 1678 through the same slowdown for 11.5 s. This tests the controller under a simulated slowdown. It does not measure thermal performance.
+
+### Exterior surface memory
+
+The large exterior batches repeat 30,680 distinct combinations of paint and illumination on the reference build. They share a [Three.js data texture](https://threejs.org/docs/pages/DataTexture.html) containing their existing half-precision values. A 16-bit finish number replaces four half floats per vertex. Glass and corner information, position and normals stay independent. The shader looks up the finish before interpolating across a triangle. A new district can widen its own indices if the number of finishes passes 65,536.
+
+We tried packing after merging the geometry, then tagging each vertex when the builder reads the painted surface. The latter avoids allocating another large color array. In three alternating starts on the same M3 Max, the median cold launch went from 2,943 to 2,858 ms and the median warm launch from 2,659 to 2,564 ms. The initial post-merge version took longer. The revised version precompiles both opaque blocks and glazing.
+
+| Check against `9cd61a3` | High before | High after | Mobile Auto before | Mobile Auto after |
+|---|---:|---:|---:|---:|
+| Attached geometry, MB | 275.4 | 230.8 | 272.7 | 228.1 |
+| Chrome backing storage after ten visits, MB | 393.2 | 346.6 | 355.0 | 308.5 |
+| Long flight frames over 50 ms | 0 | 0 | 0 | 0 |
+
+The shared 256 × 120 texture adds 245,760 bytes before driver overhead. The attached geometry count excludes textures. In a separate rendering check the old and new outdoor materials were drawn on the same frame, isolating them from moving people and clouds. All 15,406,904 sampled pixels matched across Red Door, Caltech Hall, a flight above the courts and the gym area at two times, on High, phone-sized Low and Maximum with rain selected. The small WebGL test checks the two finishes on either side of a row boundary.
+
+### Responsive startup and stable tree placement
+
+A second matched pair on December 20 compares `6d9ded0` with the revised loader. Chrome 159, M3 Max, 1:30 pm Pacific on December 18 in the simulation, fair weather and the same Red Door camera. Desktop ran at 1200 × 740 High. The slower run used Pixel 7 Auto with `CPU_RATE=4` and the same desktop GPU. These single pairs illustrate performance on this computer. They cannot predict a particular phone's frame rate.
+
+| Launch measurement | Desktop before | Desktop after | Slowed mobile before | Slowed mobile after |
+|---|---:|---:|---:|---:|
+| Cold ready, ms | 2878 | 2490 | 9488 | 8075 |
+| Warm ready, ms | 2568 | 2166 | 8603 | 7134 |
+| Longest cold task, ms | 247 | 166 | 917 | 310 |
+| Cold time beyond 50 ms per task, ms | 1485 | 307 | 6625 | 2238 |
+| Warm time beyond 50 ms per task, ms | 1322 | 236 | 5921 | 1813 |
+| Cold transfer, kB | 2193.8 | 2195.3 | 2193.8 | 2195.3 |
+
+Terrain rows, planting beds and walking routes yield between batches. The loader uses [scheduler.yield](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) or a short-lived [message channel](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel). A separate WebKit check on the Mac at iPhone 15 Pro dimensions found over 200 ms of waiting across 41–42 consecutive timer breaks. Message delivery brought that down to 44–45 ms. In an intermediate build with the new breaks, three launches took 2264–2272 ms against 2657–2706 ms before this pass. No physical iPhone was measured.
+
+The first-frame test at Red Door used 29 shader programs after the initial draw. Compiling all instanced materials early raised that to 32. Warming representative plant shaders instead moved four compilations out of the first draw without spending memory on the other three. Explicit requests take priority, including both painted car bodies and uncolored trim.
+
+Previously, sampling grass color from different canvas sizes shifted subsequent tree positions, widths and walking clearance. The compact texture changed the radius of a trunk at campus (216, −199) from 0.256 to 0.310 m, blocking one pedestrian sample. Procedural infill now uses a 600-byte map of candidates from the original full-size terrain. The ordinary building, path and spacing checks still apply. These are illustrative trees. The file does not estimate tree locations from photos.
+
+Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.

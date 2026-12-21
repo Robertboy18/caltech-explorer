@@ -51,10 +51,21 @@ const pavingFloors = [
   [-295, 349, -2.85],
 ]
 
+// The survey visits every grid point. Only a few rows intersect a repair.
+// Keep the original order wherever the eight-metre shoulders overlap.
+const pavingRows = new Map()
+for (const repair of pavingFloors) {
+  const row = Math.floor(repair[1] / 8)
+  for (let i = row - 1; i <= row + 1; i++) {
+    if (!pavingRows.has(i)) pavingRows.set(i, [])
+    pavingRows.get(i).push(repair)
+  }
+}
 function easePaving(x, z, h) {
-  for (const [cx, cz, floor] of pavingFloors) {
-    if (cz > z+8) break
-    if (h >= floor || cz < z-8 || Math.abs(x-cx) >= 8) continue
+  const row = pavingRows.get(Math.floor(z / 8))
+  if (!row) return h
+  for (const [cx, cz, floor] of row) {
+    if (h >= floor || Math.abs(z-cz) >= 8 || Math.abs(x-cx) >= 8) continue
     const distance = Math.hypot(x-cx,z-cz)
     h += (floor-h) * (1-T.MathUtils.smoothstep(distance,2,8))
   }
@@ -77,6 +88,7 @@ function steeleAlley(x, z, h) {
 
 export function terrainSampler({ relief, near }, data) {
   const pond = pondRing(data)
+  const originHeight = near && sample(near, 0, 0)
   const blend = T.MathUtils.lerp
   // One metre survey, before any fitted grade.
   function lidar(x, z) {
@@ -99,7 +111,7 @@ export function terrainSampler({ relief, near }, data) {
       48,
     )
     let h = 0
-    if (weight < 1) h = sample(near, x, z) - sample(near, 0, 0)
+    if (weight < 1) h = sample(near, x, z) - originHeight
     if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
     if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
@@ -316,7 +328,7 @@ export function terrainSampler({ relief, near }, data) {
     return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
   }
 }
-export function groundMesh(ground) {
+export function groundMesh(ground, makeGrid = terrainBuffers) {
   function axis(lo, hi, fineA, fineB) {
     const a = []
     for (let k = -1000; k < 1000;) {
@@ -363,7 +375,7 @@ export function groundMesh(ground) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return terrainBuffers(xs, zs, ground)
+  return makeGrid(xs, zs, ground)
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

@@ -1,5 +1,5 @@
 import { dragControl } from './drag'
-import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
+import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
 import { carts } from './carts'
@@ -40,9 +40,10 @@ import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
 import { turtles } from './turtles'
-import { walkers } from './walkers'
+import { walkers, routeBatches } from './walkers'
+import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { photographicLight } from './light'
+import { campusShaders, photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -131,7 +132,7 @@ const fields = surfaceBake(data)
 // construction stages. A microtask alone does not let the browser paint.
 function loadingStep(label) {
   if (label) $('#loading span').textContent = label
-  return globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))
+  return yieldTask()
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
 let shaders
@@ -139,9 +140,9 @@ const ground = await build(scene, data, terrain, points, wet, compact, fields, l
   shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
 })
 await loadingStep('Preparing your view…')
-for (const mesh of scene.children)
-  if (mesh.userData.prepareShader)
-    expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+for (const mesh of campusShaders(scene.children))
+  expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
+await loadingStep()
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -149,7 +150,8 @@ const porchTime = porchClock(scene)
 const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
-const updateWalkers = walkers(scene, data, ground, wet)
+const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
+const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 await fields.finish()
@@ -162,12 +164,21 @@ const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
   map = drawMap(data)
-let low
+let low, renderWidth, renderHeight
 function resize() {
-  renderer.setPixelRatio(pixelRatio(graphics.level, devicePixelRatio, innerWidth, innerHeight))
-  renderer.setSize(innerWidth, innerHeight)
-  cam.aspect = innerWidth / innerHeight
+  const width = Math.max(1, innerWidth)
+  const height = Math.max(1, innerHeight)
+  const ratio = graphics.renderRatio(devicePixelRatio, width, height)
+  if (renderWidth === width && renderHeight === height && renderer.getPixelRatio() === ratio)
+    return false
+  // CSS sizes the view. Set both the viewport and pixel density once to
+  // avoid allocating a second full buffer at the old orientation.
+  renderWidth = width
+  renderHeight = height
+  renderer.setDrawingBufferSize(width, height, ratio)
+  cam.aspect = width / height
   cam.updateProjectionMatrix()
+  return true
 }
 function applyGraphics() {
   stats.reset()
@@ -183,8 +194,11 @@ function applyGraphics() {
   resize()
 }
 addEventListener('resize', () => {
+  if (!resize()) return
+  stats.reset()
   graphics.reset(performance.now())
-  resize()
+  drawn = null
+  rooms.invalidate()
 })
 document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
 let ms = afternoon(Date.now()),
@@ -1521,6 +1535,7 @@ if (localRooms) {
     },
   })
 }
+await loadingStep()
 addEventListener('hashchange', visitLink)
 visitLink()
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)

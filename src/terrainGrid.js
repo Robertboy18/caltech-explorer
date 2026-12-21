@@ -1,8 +1,13 @@
+import { complete } from './loadSlices'
 import { BufferAttribute, BufferGeometry } from 'three'
 
 // Build the survey directly in its final buffers. PlaneGeometry allocates
 // four large JS arrays for a flat grid which the survey then overwrites.
 export function terrainBuffers(xs, zs, ground) {
+  return complete(terrainRows(xs, zs, ground))
+}
+
+export function* terrainRows(xs, zs, ground) {
   const columns = xs.length, rows = zs.length, count = rows * columns
   const mesh = new BufferGeometry()
   mesh.parameters = { widthSegments: columns - 1, heightSegments: rows - 1 }
@@ -12,6 +17,7 @@ export function terrainBuffers(xs, zs, ground) {
   const faces = new Index(6 * (columns - 1) * (rows - 1))
   let next = 0
   for (let j = 0; j < rows; j++) {
+    if (j && j % 16 === 0) yield
     for (let i = 0; i < columns; i++) {
       const x = xs[i], z = zs[j], k = j * columns + i
       positions[3*k] = x
@@ -32,6 +38,7 @@ export function terrainBuffers(xs, zs, ground) {
   mesh.setAttribute('position', new BufferAttribute(positions, 3))
   mesh.setAttribute('uv', new BufferAttribute(uv, 2))
   mesh.setIndex(new BufferAttribute(faces, 1))
+  yield
   mesh.computeVertexNormals()
   return mesh
 }

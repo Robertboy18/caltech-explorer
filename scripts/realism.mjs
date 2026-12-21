@@ -12,6 +12,8 @@ if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(run)) throw Error('Use a simple run nam
 const dir = resolve('.cache/realism', run)
 const quality = process.env.QUALITY || 'high'
 const climate = process.env.WEATHER || 'fair'
+const cpuRate = Number(process.env.CPU_RATE ?? 1)
+if (!Number.isFinite(cpuRate) || cpuRate < 1) throw Error('CPU_RATE must be at least 1')
 if(!['fair','clear','marine','rain','after'].includes(climate))throw Error('Unknown weather preset')
 await mkdir(dir, { recursive: true })
 const outDir = resolve(dir, 'build')
@@ -33,6 +35,10 @@ const hooks = {
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
     if (file.endsWith('/src/build.js')) {
+      if (process.env.BAKE_TREES === '1') {
+        code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
+          code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
+      }
       // Keep profiling marks out of the shipped renderer. Alternate source
       // revisions can omit a phase, so compare only like-for-like markers.
       for (const [mark, needle] of [
@@ -42,13 +48,17 @@ const hooks = {
           'landscape(scene, data, ground, g, grid, steps, poolsMap, compact'],
         ['planting-start', 'const planting = '],
         ['planting-end', 'ctx.putImageData(boundary,'],
+        ['gardens-start', 'await assemble(gardenBeds('],
         ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
-        ['cars-start', 'parkCars(scene, Batch, grid)'],
+        ['cars-start', 'parkCars(scene, Batch, grid'],
         ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
         ['ground-tiles', 'tileMesh(scene, m, 225)'],
         ['groves-start', 'const trunk = mat.clone()'],
         ['landscape-end', 'streetGardens(decor,ground)'],
         ['fixtures-start', 'poolsMap.value = lightMap('],
+        ['decor-pack', 'const fittings = packBatch(decor, table)'],
+        ['decor-share', 'const furniture = decor.mesh(table, fittings)'],
+        ['tiles-start', 'tileMesh(scene, furniture'],
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
@@ -179,11 +189,17 @@ const hooks = {
           if (calls > 0 && qa.record && qa.capture && qa.stats.length % qa.capture.stride === 0)
             qa.capture.images.push(renderer.domElement.toDataURL('image/jpeg',.94))
           if (qa.record) {
+            if (qa.sizes) {
+              const {width, height, dataset} = renderer.domElement
+              const prev = qa.sizes.at(-1)
+              if (!prev || width !== prev.width || height !== prev.height || dataset.quality !== prev.level)
+                qa.sizes.push({frame: qa.stats.length, width, height, level: dataset.quality})
+            }
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
             if(qa.traceGym)row[5]=rooms.inGym
             qa.stats.push(row)
             if (q) pending.push([q,row])
-            if (qa.stats.length===qa.limit) {
+            if (qa.durationMs ? now - qa.stats[0][0] >= qa.durationMs : qa.stats.length === qa.limit) {
               qa.record=false
               qa.keys[qa.input]=false
             }
@@ -3053,11 +3069,11 @@ async function hallGallery() {
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
-async function hold(key, frames, start) {
+async function hold(key, limit, start) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
   await page.evaluate(
-    ({ key, frames, start }) => {
+    ({ key, limit, start }) => {
       // No animation frame may slip between a map jump and recording.
       if (start) {
         qa.setMode(start.mode)
@@ -3065,11 +3081,12 @@ async function hold(key, frames, start) {
       }
       qa.stats = []
       qa.input = key === 'w' ? 'KeyW' : key
-      qa.limit = frames
+      qa.durationMs = limit.durationMs
+      qa.limit = limit
       qa.keys[qa.input] = true
       qa.record = true
     },
-    { key, frames, start },
+    { key, limit, start },
   )
   await page.waitForFunction(() => !qa.record, null, { timeout: 120000 })
   await settle(6)
@@ -3077,7 +3094,11 @@ async function hold(key, frames, start) {
 }
 
 async function sample(key, frames = 150) {
-  const data = (await hold(key,frames+20)).slice(20)
+  return frameSample((await hold(key, frames + 20)).slice(20), key)
+}
+
+function frameSample(data, key) {
+  const frames = data.length
   const painted = data.filter((x) => x[2] > 0)
   if (painted.length < 0.95 * frames)
     throw Error('Too few active frames in ' + key + ': ' + painted.length)
@@ -3291,6 +3312,7 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
+      scene: location.hash,
       effectiveQuality: document.getElementById('world').dataset.quality,
       longTasks: window.startupTasks,
       survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
@@ -3917,6 +3939,44 @@ async function leafTrials(report) {
   }
 }
 
+// Keep captures outside the timing loop. Use the very same view before
+// and after a sustained turn, including on an older archived checkout.
+async function resolutionTrials(report) {
+  async function views(suffix) {
+    await go('inside-051')
+    await pose(-1.12, -3.46, -1.57, -0.11)
+    await shot('patio-' + suffix)
+    await go('red-door')
+    await shot('portal-' + suffix)
+    await outdoor(27, 120, -2.68, -0.45, 27)
+    await shot('flight-' + suffix)
+  }
+  await page.evaluate(() => {
+    qa.weatherAt = 14850
+    document.querySelector('#hud').style.display = 'none'
+  })
+  await views('start')
+  await settle(84)
+  await page.evaluate(() => {
+    qa.sizes = []
+  })
+  // The controller responds to elapsed time, including on 30 and 120 Hz screens.
+  const motion = await hold('ArrowRight', { durationMs: 52500 })
+  const sizes = await page.evaluate(() => {
+    const sizes = qa.sizes
+    delete qa.sizes
+    return sizes
+  })
+  const stages = sizes.map((step, i) => {
+    const segment = motion.slice(step.frame, sizes[i + 1]?.frame)
+    const at = Math.round(segment[0][0] - motion[0][0])
+    const cost = segment.length >= 12 ? frameSample(segment, 'resolution') : null
+    return { ...step, at, cost }
+  })
+  report.resolution = { ...frameSample(motion, 'resolution'), stages }
+  await views('finish')
+}
+
 async function trials(report) {
   const results = {}
   for (const variant of [
@@ -4161,9 +4221,16 @@ async function profile(bike = true) {
 }
 
 try {
+  if (cpuRate !== 1) {
+    // Slow the renderer process only. The host GPU, memory and network
+    // are unchanged, including when using a mobile viewport.
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
+  }
   const report = {
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
+    cpuRate,
     quality,
     day,
     climate,
@@ -4176,11 +4243,19 @@ try {
     const { routeTrials } = await import('./route-trials.mjs')
     await routeTrials(page,dir)
   }
+  if (process.env.BAKE_TREES === '1') {
+    const sites = await page.evaluate(() => Array.from(window.treeSites))
+    await writeFile(dir + '/treeSites.bin', new Uint8Array(sites))
+  }
   if (process.env.BAKE_WAYS === '1') {
     const { bakeWays } = await import('./bake-ways.mjs')
     await bakeWays(page, dir)
   }
-  if (process.env.FLY_THROUGH === '1') await flyThrough()
+  report.captured = { flight: process.env.FLY_THROUGH === '1', geometry: false }
+  if (report.captured.flight) {
+    await flyThrough()
+    report.captured.geometry = true
+  }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
   if (process.env.CAFE_GATE) report.gate = await cafeGate()
@@ -4213,8 +4288,12 @@ try {
     await audit()
   } else if (process.env.PROFILE === '1') {
     await profile()
+    report.captured.geometry = true
+  } else if (process.env.RESOLUTION_TRIALS === '1') {
+    await resolutionTrials(report)
   } else if (process.env.TRIALS === '1') {
     await profile()
+    report.captured.geometry = true
     await go('browne-plaza')
     await trials(report)
   } else if (process.env.SOAK === '1') {

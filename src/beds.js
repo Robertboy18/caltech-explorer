@@ -10,14 +10,14 @@ import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
 import * as T from 'three'
 import { bounds } from './geo'
-import { plantingRing } from './planting'
+import { bedClearance, plantingRing } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
 import { rosettes } from './rosettes'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
-export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
+export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   let seed = 742782
   function rand() {
     return (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -120,16 +120,7 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   const tiles = {}
   // A planting bed can contain tens of thousands of samples. Avoid
   // rescanning every arrival point for each blade of grass.
-  const approaches = new Map()
-  for (const { walk: [x,z] } of data.visits) {
-    for (let i = Math.floor((x-1.3)/8); i <= Math.floor((x+1.3)/8); i++) {
-      for (let j = Math.floor((z-1.3)/8); j <= Math.floor((z+1.3)/8); j++) {
-        const key = i * 1024 + j
-        if (!approaches.has(key)) approaches.set(key, [])
-        approaches.get(key).push([x,z])
-      }
-    }
-  }
+  const approach = bedClearance(roadWalks, data.visits)
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
@@ -165,7 +156,7 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if (x>-94 && x<-84 && z>-208 && z<-201) return
     if(x>25 && x<29.4 && z>32 && z<56.8)return // Alumni Garden gates and ramp
     if (palmCourt(x,z)) return
-    if (roadWalks.some(([a,c,w,d])=>x>a-.45 && x<a+w+.45 && z>c-.45 && z<c+d+.45)) return
+    if (approach(x, z)) return
     if (entrance(x,z)) return
     if (x > 152 && x < 161 && z > -249 && z < -241) return
     if (x > -60 && x < -52 && Math.abs(z-361.5)<2.2) return
@@ -180,8 +171,6 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // The 2013 photographs show the sidewalk wrapping the light well.
     if (x > -57.49 && x < -52.4 && z > 216.4 && z < 226.44) return
     if (!designed && paved(x,z,.18)) return
-    const nearby = approaches.get(Math.floor(x/8) * 1024 + Math.floor(z/8))
-    if (nearby?.some(([a,b]) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3)) return
     // Center the Wilson shrubs between the Beckman lawn walk and curb.
     if (x > -242.7 && x < -239.6 && z > -206.62 && z < -126.23) {
       const curb = -242.65 + .58*(z+206.62)/80.39
@@ -236,6 +225,7 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     for(let j=0;j<3;j++)
       add(-231+j*1.1,-245+i*1.1+.24*Math.sin(j+i),1.65+.45*Math.cos(i*4+j),true)
   for (const [k, ring, ...holes] of data.surfaces) {
+    yield
     if (!['Raised planters', 'Planting beds', 'Shrub borders'].includes(k))
       continue
     const [l, t, r, d] = bounds(ring)
@@ -289,9 +279,11 @@ export function gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   }
   for(let i=0;i<9;i++)for(let j=0;j<3;j++)
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
+  yield
   rosettes(scene,tiles,ground)
   const obj = new T.Object3D()
   for (const tile of Object.values(tiles)) {
+    yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0
     for (const sample of tile) {

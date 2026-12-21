@@ -32,9 +32,9 @@ export function plantingRing(points) {
   }
 }
 
-// Spatial buckets in campus metres. Test the full painted width, plus a
-// verge for the trunk. This works even under tree shadows and road markings.
-export function plantingMask(data) {
+// Six-metre cells accelerate candidates. Each predicate retains the exact
+// edge test so a boundary or a later site cannot shift the planting order.
+function plantingGrid() {
   const cells = new Map()
   const key = (i, j) => i * 1024 + j
   function add([l, t, r, b], pad, hit) {
@@ -45,6 +45,45 @@ export function plantingMask(data) {
         cells.get(k).push(hit)
       }
   }
+  function hits(x, z, r = 0.65) {
+    return !!cells.get(key(cell(x), cell(z)))?.some((hit) => hit(x, z, r))
+  }
+  return { add, hits }
+}
+
+export function bedClearance(walks, visits) {
+  const { add, hits } = plantingGrid()
+  for (const [a, c, w, d] of walks)
+    add(
+      [a, c, a + w, c + d],
+      0.45,
+      (x, z) => x > a - 0.45 && x < a + w + 0.45 && z > c - 0.45 && z < c + d + 0.45,
+    )
+  for (const {
+    walk: [a, b],
+  } of visits)
+    add([a, b, a, b], 1.3, (x, z) => Math.abs(a - x) < 1.3 && Math.abs(b - z) < 1.3)
+  return hits
+}
+
+// The builder interleaves individual specimens and procedural groups.
+// Include every newly appended tall tree before testing the next one.
+export function canopySpacing(trees) {
+  const { add, hits } = plantingGrid()
+  let next = 0
+  return (x, z) => {
+    while (next < trees.length) {
+      const [a, b, , height] = trees[next++]
+      if (height > 5) add([a, b, a, b], 2.5, (u, v) => (u - a) ** 2 + (v - b) ** 2 < 6.25)
+    }
+    return hits(x, z)
+  }
+}
+
+// Test the full painted width plus a verge for the trunk, even under
+// tree shadows and road markings.
+export function plantingMask(data) {
+  const { add, hits } = plantingGrid()
   function edge([x, z], [X, Z], width = 0) {
     const dx = X - x,
       dz = Z - z,
@@ -89,6 +128,5 @@ export function plantingMask(data) {
       exclude(item[0] === 'water' ? [item[0], pondOutline(item[1]), ...item.slice(2)] : item)
   for (const lot of lots) exclude(lot)
   for (const { p, holes } of data.buildings) exclude(['building', p, ...holes])
-  return (x, z, r = 0.65) =>
-    !!cells.get(key(cell(x), cell(z)))?.some((hit) => hit(x, z, r))
+  return hits
 }

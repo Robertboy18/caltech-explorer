@@ -10,9 +10,14 @@ import { parkingBarrier } from './parking'
 import { deckBarrier } from './aquatics'
 import { mallBarrier } from './mall'
 import { paceRoute, rejoinPhase, turnout } from './stroll'
+import { complete } from './loadSlices'
 
 // Use straight stretches of footway so a walker never cuts across a bend.
-export function walkingRoutes(
+export function walkingRoutes(data, ground, wet, at) {
+  return complete(routeBatches(data, ground, wet, at))
+}
+
+export function* routeBatches(
   data,
   ground,
   wet,
@@ -30,6 +35,7 @@ export function walkingRoutes(
     !mallBarrier(x, z, 0, 0.55) &&
     !parkingBarrier(x, z, 0, 0.55) &&
     !deckBarrier(x, z, 0, 0.55)
+  let checked = 0
   for (const [points, , kind] of data.paths) {
     if (kind !== 'footway') continue
     for (let i = 1; i < points.length; i++) {
@@ -37,6 +43,7 @@ export function walkingRoutes(
         [X, Z] = points[i]
       const length = Math.hypot(X - x, Z - z)
       if (length < 13 || Math.abs(x) > 325 || z < -350 || z > 480) continue
+      if (++checked % 8 === 0) yield
       const dx = (X - x) / length,
         dz = (Z - z) / length
       let y = ground(x, z),
@@ -101,13 +108,18 @@ export function campusShifts(people, routes) {
   })
 }
 
-export function walkers(scene, data, ground, wet) {
+export function walkers(
+  scene,
+  data,
+  ground,
+  wet,
+  at = buildingIndex(data.buildings),
+  routes = walkingRoutes(data, ground, wet, at),
+) {
   let seed = 3621
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const people = [],
     pick = (a) => a[Math.floor(random() * a.length)]
-  const at = buildingIndex(data.buildings)
-  const routes = walkingRoutes(data, ground, wet, at)
   // A short crossing on the lower mall gives new visitors someone to meet.
   routes.unshift({ x: -25, z: -26, dx: 1, dz: 0, length: 6 })
   for (const r of routes) {
