@@ -136,7 +136,7 @@ export function paintLine(ctx, path, s, canvas) {
     ctx.stroke()
     ctx.lineWidth = 3.9 * px
     ctx.strokeStyle = '#006875'
-    if (line === path.finish) ctx.setLineDash([4 * px, 4 * px])
+    if (path.flight || line === path.finish) ctx.setLineDash([4 * px, 4 * px])
     ctx.stroke()
     ctx.setLineDash([])
   }

@@ -454,7 +454,7 @@ function help() {
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
-      '<p>Open the map and choose Walk or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
+      '<p>Open the map and choose Walk, Fly or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
       '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>' +
       '<p>Release to coast. Pull back or press S to brake, then keep holding to reverse.</p>',
     'help',
@@ -819,6 +819,7 @@ function enterCart(cart, fromReport = false) {
   document.querySelector('[data-mode="2"]').classList.remove('selected')
 }
 const navigation = directions({
+  cam,
   inCart: () => !!fleet.active,
   p,
   scene,
@@ -837,8 +838,13 @@ const navigation = directions({
     if (bike ? bikeBlocked(x, z, false) : obstruction(buildingAt, wet, ground, x, z)) return
     return { x, z, yaw, mounted: mode === 2 && !rooms.inside }
   },
-  depart(bike) {
-    if (fleet.active || onUpperWalk()) return false
+  depart(bike, flight) {
+    if (fleet.active) return false
+    if (flight) {
+      if (mode !== 1 || rooms.inside) setMode(1)
+      return true
+    }
+    if (onUpperWalk()) return false
     setMode(bike ? 2 : 0)
     return mode === (bike ? 2 : 0)
   },

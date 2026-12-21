@@ -25,6 +25,8 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     'Jump</button><button>' +
     icon('walk') +
     'Walk</button><button>' +
+    icon('fly') +
+    'Fly</button><button>' +
     icon('bike') +
     'Bike</button>'
   const panel = document.createElement('section')
@@ -49,6 +51,8 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
   const options = panel.querySelector('#terraceOptions')
   const entrance = list.find((item) => stops[item.i] === 'bechtel')
   line.checked = nav.visible
+  const fly = 2,
+    bike = 3
   let mode = 0,
     place,
     preview,
@@ -69,17 +73,21 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     const final = indoor ? null : indoorTarget(place.code)
     const extra = path.finish ? ' · Walk the last ' + Math.ceil(lengthOf(path.finish)) + ' m' : ''
     const where = path.goal.name + (final ? ' → ' + final.name : '')
-    status.textContent = where + ' · ' + estimate(path) + extra
+    status.textContent = path.flight
+      ? path.goal.name + ' · ' + Math.ceil(path.metres) + ' m direct'
+      : where + ' · ' + estimate(path) + extra
     start.textContent = running
       ? 'Continue'
-      : indoor
-        ? 'Show indoor path'
-        : path.bike
-          ? 'Start ride'
-          : 'Start walk'
+      : path.flight
+        ? 'Start flight'
+        : indoor
+          ? 'Show indoor path'
+          : path.bike
+            ? 'Start ride'
+            : 'Start walk'
     start.hidden = false
     end.hidden = !nav.running
-    panel.querySelector('label').hidden = false
+    panel.querySelector('label').hidden = !!path.flight
     show(path)
   }
   async function select(destination, ready) {
@@ -99,6 +107,10 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     end.hidden = !nav.running
     status.textContent = 'Checking the path…'
     panel.querySelector('#changeGoal').focus({ preventScroll: true })
+    if (ready?.paused) {
+      status.textContent = 'Step outside to continue.'
+      return
+    }
     if (ready?.search) {
       // Keep End route visible, reuse the in-flight search, and never paint
       // a late result over a new selection or a dismissed map.
@@ -112,12 +124,12 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     }
     if (ready) return paint(ready)
     try {
-      const path = await nav.plan(place, mode === 2, signal)
+      const path = mode === fly ? nav.flight(place) : await nav.plan(place, mode === bike, signal)
       if (signal.aborted || !finder.isConnected || !dialog.open) return
       if (path) paint(path)
       else {
         show()
-        status.textContent = nav.unavailable(place, mode === 2)
+        status.textContent = nav.unavailable(place, mode === bike)
         if (privateTerrace(place) && entrance) options.hidden = false
       }
     } catch {
@@ -130,7 +142,12 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     mode = i
     for (const [k, el] of [...controls.children].entries())
       el.setAttribute('aria-pressed', String(k === i))
-    note.innerHTML = i ? 'Simulator routes only · Times assume normal speed' : source
+    note.innerHTML =
+      i === fly
+        ? 'Simulator routes only · Steer manually around obstacles'
+        : i
+          ? 'Simulator routes only · Times assume normal speed'
+          : source
     if (!i) reset()
     else if (place) select(place)
   }
@@ -153,7 +170,7 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
   dialog.addEventListener('close', () => controller?.abort(), { once: true })
   // A clue can request a preview without replacing a trip already in progress.
   const active = !goal && nav.active
-  choose(active?.bike ? 2 : active || goal ? 1 : 0)
+  choose(active?.flight ? fly : active?.bike ? bike : active || goal ? 1 : 0)
   if (goal) select(goal)
   else if (active) select(active.place, active)
   return {

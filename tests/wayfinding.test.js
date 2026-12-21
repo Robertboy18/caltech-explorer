@@ -262,6 +262,23 @@ test('route captions avoid the map scale, zoom keys and compass on a narrow disp
   expect(mapLabel(-5, 125, 60, 332, true)).toBeUndefined()
 })
 
+test('flight uses real public thresholds and locks the entrance through takeoff', async () => {
+  const { flightPath, flightBearing } = await import('../src/wayfinding/flight')
+  const place = { code: '051', name: 'Red Door' }
+  const [north, patio] = approaches(place)
+  const [x, z] = patio.position
+  const nearest = flightPath(place, { x, z })
+  expect(nearest.goal).toEqual(patio)
+  const locked = flightPath(place, { x, z }, north)
+  expect(locked.line).toEqual([[x, z], north.position])
+  expect(locked.metres).toBeGreaterThan(1)
+  expect(flightPath({ i: stops.indexOf('bechtel-study') }, { x, z })).toBeUndefined()
+  const turn = flightBearing([0, 0], [100, 0], Math.PI / 2 + Math.PI * 2)
+  expect(turn.turn).toBeCloseTo(0)
+  expect(turn.metres).toBe(100)
+  expect(flightBearing([0, 0], [0, 2], 0).overhead).toBe(true)
+})
+
 test('an impossible first turn does not trigger repeated walking-tail searches', async () => {
   const links = new Uint8Array(campus.width * campus.height).fill(255)
   // A bike can start parallel to the map edge, but cannot turn inward as

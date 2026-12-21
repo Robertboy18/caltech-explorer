@@ -175,7 +175,9 @@ export function tour(
   addEventListener('resize', resetWidths)
   function tick(cam, labels, mode, hide, entry, tradition) {
     if (!tradition && (arrival?.i === 53 || arrival?.i === 54)) arrival = null
+    const flyingRoute = mode === 1 && directions?.()?.running
     const view = [
+      flyingRoute,
       p.x,
       p.z,
       p.yaw,
@@ -257,6 +259,10 @@ export function tour(
         w = widths.get(key),
         margin = retained ? 0 : 8
       if (
+        // Keep the flight compass and its destination chevron readable
+        // when a distant landmark rises through the horizon on a phone.
+        (flyingRoute && Math.abs(x - viewWidth / 2) < w / 2 + 150 &&
+          y < (viewHeight <= 540 ? 126 : viewWidth <= 1000 ? 208 : 155) + margin) ||
         dest.z > 1 ||
         dest.z < 0 ||
         x < w / 2 + 10 + margin ||

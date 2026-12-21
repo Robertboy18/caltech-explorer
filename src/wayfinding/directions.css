@@ -286,3 +286,53 @@
     left: calc(50% - 40px);
   }
 }
+
+/* Leave the compass visible below the flight readout. The destination
+   chevron sits on the ruler, above the scarf markers. */
+#hud:has(#directions:not([hidden])) #compass.flight-guide {
+  display: flex !important;
+  top: calc(var(--edge) + 54px);
+  pointer-events: none;
+}
+#flightBearing {
+  position: absolute;
+  top: 21px;
+  width: 14px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: #7ffff4;
+  clip-path: polygon(50% 0,100% 100%,50% 73%,0 100%);
+}
+#flightBeacon {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  width: 14px;
+  height: 14px;
+  border: 3px solid #98fff6;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #064d57, inset 0 0 0 2px #064d57;
+}
+@media (max-width: 1000px) and (min-height: 541px) {
+  #hud:has(#directions:not([hidden])) #compass.flight-guide {
+    top: calc(var(--edge) + 116px);
+    width: min(45vw, 178px);
+  }
+}
+@media (max-height: 540px) {
+  #hud:has(#directions:not([hidden])) #compass.flight-guide {
+    top: 53px;
+    width: min(35vw, 162px);
+  }
+}
+@media (max-width: 870px), (max-height: 620px) {
+  #routeModes button {
+    gap: 3px;
+    padding-inline: 2px;
+  }
+  #routeModes svg {
+    width: 14px;
+  }
+}
+@media (max-width: 360px), (min-width: 791px) and (max-width: 940px) {
+  #routeModes svg { display: none; }
+}
