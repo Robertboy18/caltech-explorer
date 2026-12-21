@@ -26,7 +26,6 @@ test('the offline survey links to a particular footprint, room and its original 
   const filter = page.locator('#coverage-filter')
   for (const [key, n] of [
     ['missing-roof', 2],
-    ['missing-photo', 55],
     ['rooms', 41],
     ['all', 194],
   ]) {
@@ -41,16 +40,14 @@ test('the offline survey links to a particular footprint, room and its original 
   await query.fill('Ramo')
   await matches.click()
   const ramo = page.locator('#coverage-detail section').filter({ hasText: 'Ramo Auditorium' })
-  await ramo.getByRole('button', { name: '1 photo', exact: true }).click()
-  await expect(page.locator('#comparison h3')).toContainText('Ramo')
-  await page.click('#comparison button')
+  await expect(page.locator('#coverage-detail a')).toHaveCount(0)
+  await expect(ramo.getByRole('button')).toHaveCount(1)
   await page.click('#coverage-back')
   await expect(query).toHaveValue('Ramo')
   await expect(matches).toBeFocused()
   await matches.click()
   await ramo.getByRole('button', { name: 'Enter' }).click()
-  await expect(page.locator('#comparison')).toBeHidden()
-  await expect(page.locator('#roomPhotos')).toContainText('1 photo')
+  await expect(page.locator('#roomType')).toContainText('Ramo')
   await page.goto('/#reconstruction-127-159')
   await expect(page.locator('#coverage-detail h3')).toContainText('Tolman-Bacher')
   await expect(page.locator('#coverage-detail section')).toHaveCount(0)

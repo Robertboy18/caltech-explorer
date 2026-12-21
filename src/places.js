@@ -12,8 +12,7 @@ import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
-import { $, modal, dialog, icon } from './ui'
-import { compare } from './photoGuide'
+import { $, modal, dialog } from './ui'
 import { openStories } from './campusStories'
 import { hasInterior, photoCount, photoSubjects, roomEvidence } from './photoCatalog'
 import { gym } from './braunGym'
@@ -79,13 +78,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowView, windowPosition, windowPainted = 0
-  function showPhotos(item) {
-    const photos = $('#roomPhotos')
-    const count = photoCount(item)
-    photos.hidden = !count
-    photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
-    photos.onclick = () => compare(item, entryVisit(data.visits, item))
-  }
+  const historyButton = $('#roomHistory')
+  historyButton.onclick = openStories
   function chooseLevel(via) {
     if (!room?.libraryKey) return
     const previous = room.libraryKey
@@ -173,7 +167,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       levels.onclick = () => chooseLevel(transferAt(room.level,here))
       $('#roomType').replaceChildren(levels)
     }
-    showPhotos(item)
+    historyButton.hidden = item.variant !== 'einstein'
     show()
   }
   function visitRoom(item) {
@@ -295,7 +289,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     windowView = windowPosition = undefined
     origin = gymReturn(p)
     activeItem = gymEntry
-    showPhotos(gymEntry)
+    historyButton.hidden = true
     entry = 'main'
     court = gymSlot.enter()
     inside = true

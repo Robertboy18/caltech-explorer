@@ -1333,7 +1333,7 @@ dialog .welcome {
 
 #hud #roomControls {display:contents}
 #roomControls > * {position:absolute;align-items:center}
-#hud #roomInfo, #hud #roomPhotos[hidden], body:not(.room-view) #roomType {display:none}
+#hud #roomInfo, #hud #roomHistory[hidden], body:not(.room-view) #roomType {display:none}
 .indoors:not(.playing) #hud #roomInfo {
   display:flex; top:calc(var(--edge) + 68px);left:50%; transform:translateX(-50%);
   max-width:95vw;width:max-content;font-size:13px;line-height:1.25;
@@ -1363,13 +1363,10 @@ dialog .welcome {
   #libraryLevels small {display:none}
   #libraryLevels .wide {min-height:39px}
 }
-#hud #roomPhotos, #card .placePhotos {
+#hud #roomHistory {
   display:flex; align-items:center; gap:6px; font-size:13px;
   white-space:nowrap; color:#ffd09e; padding:7px 10px; border-radius:17px;
 }
-#hud #roomPhotos svg, #card .placePhotos svg {height:16px;width:16px}
-#card .placePhotos {padding:7px 0;background:transparent}
-#card .placePhotos:hover {text-decoration:underline}
 #roomResults .wide {display:block}
 #stops .storyLink, dialog .storyLink {
   display: flex;
@@ -1391,21 +1388,6 @@ dialog .welcome {
 #campusStories p { margin: 8px 0; font-size: 14px; line-height: 1.5; }
 #campusStories button { display: inline-flex; background: #ffffff14; }
 #campusStories a { margin-left: 12px; font-size: 13px; }
-#roomResults small {display:block;color:#ffc68e;font-size:12px;margin-top:4px}
-.photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
-.photoFilter input {width:18px;height:18px;accent-color:#ff7028}
-#comparison h3 {font-size:17px;margin:10px 0}
-#comparison p, #comparison small {font-size:13px;color:#c6d6e1;line-height:1.55}
-#comparison small, #roomResults small {letter-spacing:normal;text-transform:none;font-weight:600}
-#comparison nav, #comparison section div {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-#comparison section {margin-top:16px;border-top:var(--line);padding-top:12px}
-#comparison strong {display:block;margin-bottom:5px;font-size:15px}
-#comparison a {color:#ffd0a0;font-size:13px}
-#comparison :is(nav,div) a {
-  padding:9px 12px;border-radius:10px;background:#ffffff0e;
-  color:#ffcd97;text-decoration:none;font-weight:700;
-}
-#comparison :is(nav,div) a:hover {background:#ffffff20}
 @media(max-height:500px) {
   .indoors:not(.playing) #hud #roomInfo {font-size:11px}
 }
@@ -1597,3 +1579,6 @@ dialog:has(#reportNote) :is(textarea, input) { font-size: 16px; }
   color: #162738;
   box-shadow: 0 2px 10px #0004;
 }
+
+.photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
+.photoFilter input {width:18px;height:18px;accent-color:#ff7028}
