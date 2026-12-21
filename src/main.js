@@ -665,7 +665,10 @@ const guide = tour(
   ground,
   p,
   setMode,
-  map,
+  (canvas, marker, radius, x, z, path) => {
+    map(canvas, marker, radius, x, z, path)
+    social?.map(canvas, x, z, radius, path?.indoor)
+  },
   data.visits,
   (i) => {
     ms = customs.select(i, ms)

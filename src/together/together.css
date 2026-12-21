@@ -273,7 +273,8 @@
   dialog:has(#room-panel) {
     max-height: calc(100dvh - 24px);
   }
-  #room-panel, .room-body {
+  #room-panel,
+  .room-body {
     gap: 9px;
   }
   #room-panel .room-player i {
@@ -285,4 +286,124 @@
 }
 .cart-passenger #hud #stick {
   display: none;
+}
+
+/* Position pins independently of the cached campus and route canvases. */
+.team-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.team-mini {
+  inset: 5px;
+}
+.team-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.team-pin i {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  background: var(--visitor);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #13283abb;
+}
+.team-pin.directional i {
+  background: white;
+  border: none;
+  width: 15px;
+  height: 15px;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.team-pin.directional i:before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  clip-path: inherit;
+  background: var(--visitor);
+}
+.team-edge .team-pin,
+.team-atlas .team-pin span {
+  background: #112635eb;
+  padding: 5px 8px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #10283840;
+}
+.team-edge .team-pin {
+  border-bottom: 2px solid var(--visitor);
+}
+.team-edge .team-pin span {
+  max-width: 94px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-atlas .team-pin span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  max-width: min(228px, 38vw);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: #fffefa;
+  color: #162938;
+  border-left: 5px solid var(--visitor);
+}
+.team-atlas .team-pin.to-left span {
+  left: auto;
+  right: 50%;
+}
+.team-atlas .team-pin.below span {
+  bottom: auto;
+  top: 100%;
+}
+.team-atlas .team-pin {
+  filter: drop-shadow(0 1px 2px #10283b88);
+}
+.team-mini .team-pin i {
+  width: 11px;
+  height: 11px;
+}
+.team-mini .directional i {
+  width: 14px;
+  height: 14px;
+}
+.team-mini .team-pin span:empty {
+  display: none;
+}
+.team-mini .team-pin span {
+  position: absolute;
+  left: 80%;
+  top: -6px;
+  border-radius: 8px;
+  background: #102836;
+  font-size: 10px;
+  padding: 0 3px;
+}
+.playing .team-edge,
+.photo .team-edge,
+.photo .visitor-name {
+  display: none;
+}
+@media (max-width: 700px), (max-height: 460px) {
+  .team-pin {
+    font-size: 11px;
+  }
+  .team-edge .team-pin {
+    padding: 3px 5px;
+    gap: 3px;
+  }
 }

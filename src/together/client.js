@@ -1,3 +1,4 @@
+import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions } from './protocol'
 import { visitors, scarf } from './peers'
@@ -10,6 +11,7 @@ import { cruise, stopRolling } from '../momentum'
 export function together(api) {
   const { rooms, fleet, p, ground, avatar, mode, enterCart, dismount, invalidate } = api
   const peers = visitors(api)
+  const tracker = markers(api, peers.labeled)
   const tint = scarf(avatar)
   let wire,
     id,
@@ -189,6 +191,7 @@ export function together(api) {
       active = true
       peers.sync(state, id)
       assign()
+      tracker.sync(state, id)
       if (first && !seat) clearVehicleOverlap()
       tint(state.players.find((v) => v.id === id)?.look)
       panel.update(state, id, first)
@@ -208,6 +211,7 @@ export function together(api) {
         const rider = state.players.find((v) => v.id === cart.passenger)
         if (rider) rider.pose = msg.pose
       }
+      tracker.sync(state, id)
       return
     }
     if (msg.type === 'correct') {
@@ -228,6 +232,7 @@ export function together(api) {
     active = false
     state = null
     peers.sync(null)
+    tracker.clear()
     tint()
     release()
     here = null
@@ -269,6 +274,9 @@ export function together(api) {
   return {
     link,
     open: panel.open,
+    map(...args) {
+      tracker.map(...args)
+    },
     get connected() {
       return active
     },
@@ -309,7 +317,10 @@ export function together(api) {
       share()
       const me = pose()
       if (me && peers.draw(state, me, now, dt)) invalidate()
-      if (!rooms.inside) peers.labels(state)
+      if (!rooms.inside) {
+        peers.labels(state)
+        tracker.tick(now, me)
+      }
     },
     get windowChanged() {
       return active && peers.windowChanged
@@ -317,6 +328,7 @@ export function together(api) {
     indoor(painted) {
       if (!active) return
       peers.labels(state)
+      tracker.tick(performance.now(), pose())
       if (painted) peers.painted()
     },
   }
