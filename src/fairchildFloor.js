@@ -41,6 +41,11 @@ function contacts(c, kit) {
     c.drawImage(tile, -w, -d, 2 * w, 2 * d)
     c.restore()
   }
+  if (kit.beanbag) {
+    const { x, z } = kit.beanbag
+    pool(c, x, z, 1.03, 0.96, '#1a110ddb')
+    pool(c, x, z, 0.76, 0.72, '#100d0beb')
+  }
   t.clearRect(0, 0, 96, 96)
   t.globalAlpha = 1
   t.shadowBlur = 0

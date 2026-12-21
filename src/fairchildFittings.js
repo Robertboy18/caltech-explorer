@@ -300,7 +300,7 @@ export function wovenBack() {
   })
   return new MeshLambertMaterial({ map, alphaTest: 0.43 })
 }
-export function taskChair(k, x, z, yaw, pad = '#8b3f69') {
+export function taskChair(k, x, z, yaw, pad = '#8b3f69', padded = false) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
   solid(0, 0, 0.524, 0.528)
   rounded(0, 0.461, 0, 0.496, 0.086, 0.463, pad)
@@ -315,7 +315,8 @@ export function taskChair(k, x, z, yaw, pad = '#8b3f69') {
     box(0.242 * s, 0.54, 0.038, 0.025, 0.225, 0.027, ink)
     box(0.242 * s, 0.655, 0.019, 0.044, 0.041, 0.236, ink)
   }
-  box(0, 0.739, -0.229, 0.414, 0.447, 0.017, '#b7b7bc', 'weave', 0, -0.115)
+  if (padded) rounded(0, 0.753, -0.227, 0.465, 0.477, 0.113, pad, 'matte', 0, -0.115)
+  else box(0, 0.739, -0.229, 0.414, 0.447, 0.017, '#b7b7bc', 'weave', 0, -0.115)
   for (const s of sides)
     box(s * 0.095, 0.742, -0.267, 0.044, 0.464, 0.04, '#23272b', 'matte', 0, -0.115, -s * 0.433)
   box(0, 0.967, -0.256, 0.448, 0.034, 0.047, ink)

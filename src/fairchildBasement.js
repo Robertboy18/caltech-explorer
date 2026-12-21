@@ -1,3 +1,4 @@
+import { LatheGeometry, Vector2 } from 'three'
 import { lowerWindows } from './fairchildPlan'
 import { monitor, oakDesk, printer, readingChair, stack, taskChair } from './fairchildFittings'
 import { bench } from './roomFurniture'
@@ -19,6 +20,12 @@ export function lowerEnvelope(frame, h) {
   for (const s of sides) {
     box(7.48, h / 2, (s * (21 + edge)) / 2, 0.2, h, 21 - edge, plaster)
     box(7.48 + extension / 2, h / 2, s * edge, extension + 0.2, h, 0.198, plaster)
+  }
+  // Warm wall lights along the computer bay in the library's basement photo.
+  for (const x of [8.17, 10.76]) {
+    const z = -edge + 0.172
+    box(x, 2.042, z, 0.217, 0.397, 0.129, '#fff0c6', 'light')
+    for (const s of sides) box(x, 2.042 + s * 0.205, z, 0.236, 0.022, 0.15, trim, 'metal')
   }
   box(7.48 + extension / 2, h + 0.08, 0, extension + 0.2, 0.16, 2 * edge, plaster)
   const f = at(wall, 0, -pi / 2)
@@ -82,11 +89,46 @@ function terminals(k, frame, x, z, n, yaw) {
   }
 }
 
+// The seat dips in the middle. Break up the rim with shallow folds, leaving
+// the base flat. Its position beside the two oak desks is estimated.
+function beanbag(k, x, z) {
+  const profile = [
+    [0, 0],
+    [0.443, 0],
+    [0.604, 0.078],
+    [0.693, 0.239],
+    [0.703, 0.372],
+    [0.65, 0.524],
+    [0.527, 0.641],
+    [0.372, 0.677],
+    [0.283, 0.603],
+    [0.217, 0.454],
+    [0.124, 0.409],
+    [0, 0.397],
+  ].map(([r, y]) => new Vector2(r, y))
+  const geometry = new LatheGeometry(profile, 36)
+  const p = geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i),
+      y = p.getY(i),
+      v = p.getZ(i)
+    const angle = Math.atan2(u, v)
+    const fold = Math.cos(9 * angle + 3 * y) + 0.6 * Math.sin(15 * angle - y)
+    const scale = 1 + 0.035 * y * fold
+    p.setXYZ(i, u * scale, y * (1 + 0.256 * v - 0.127 * u * fold), v * scale * 0.912)
+  }
+  geometry.computeVertexNormals()
+  k.profile('Fairchild beanbag', 'matte', geometry)(x, 0, z, '#425375')
+  k.solid(x, z, 1.272, 1.174, false)
+  k.beanbag = { x, z }
+  k.seats.push({ x, z, y: 1.14, yaw: 0 })
+}
+
 export function lowerStudy(k, frame) {
   // Follow the shelf breaks and call number ranges on the Library plan.
   for (const s of sides) {
     for (let i = 0; i < 7; i++) stack(k, s * 3.758, -14.312 + i * 1.686, 0, 6.268)
-    stack(k, s * 2.947, -2.63, 0, 4.03, true)
+    stack(k, s * 2.947, -2.63, 0, 4.03, s < 0)
     for (const z of [-14.312, -9.254, -4.196]) {
       const f = frame.at(0.622 * s, z, (-s * pi) / 2)
       frame.sign(f, s < 0 ? 'QA3 – QC614' : 'QC614 – QC998', 0, 1.468, 0.076, 0.604, 0.125)
@@ -109,8 +151,10 @@ export function lowerStudy(k, frame) {
   }
   for (const z of [-0.82, 1.048]) {
     oakDesk(k, 2.929, z, 1.337, 1.79, false)
-    for (const s of sides)
-      for (const t of sides) readingChair(k, 2.929 + s * 0.941, z + t * 0.448, (-s * pi) / 2)
+    for (const t of sides) {
+      readingChair(k, 1.988, z + t * 0.448, pi / 2)
+      taskChair(k, 3.87, z + t * 0.448, -pi / 2, '#c3ad90', true)
+    }
   }
   terminals(k, frame, 10.17, -3.95, 2, 0)
   terminals(k, frame, 9.133, 3.942, 3, pi)
@@ -123,11 +167,8 @@ export function lowerStudy(k, frame) {
   }
   for (const s of sides) {
     bench(k, 10.856, s * 0.679, 1.072, -pi / 2, '#62787b', 1)
-    bench(k, 6.692, -1.78 + s * 0.645, 1.072, pi / 2, '#8d6e5c', 1)
+    bench(k, 6.692, -1.78 + s * 0.645, 1.072, pi / 2, '#b7ad84', 1)
     bench(k, -6.666, -18.96 + s * 0.71, 1.121, pi / 2, '#8d6e5c', 1)
   }
-  k.oval(-3.755, 0.294, 3.039, 1.06, 0.603, 1.076, '#64765b')
-  k.oval(-3.766, 0.487, 3.362, 0.967, 0.851, 0.593, '#55674d', 'matte', 0.081, -0.63)
-  k.solid(-3.755, 3.125, 1.047, 1.061)
-  k.seats.push({ x: -3.755, z: 2.988, y: 1.04, yaw: 0 })
+  beanbag(k, 5.393, 0.819)
 }

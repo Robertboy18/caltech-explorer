@@ -44,6 +44,7 @@ export async function fairchildViews({ page, go, shot, pose, day, night }) {
     right = -left
   const floors = {
     '043-b': [
+      ['lower-lounge', 4.459, 3.489, 0.052, -0.308],
       ['lower-entry', 0, 3.46, 0, -0.038],
       ['lower-window', 7.85, 0.22, right, -0.034],
       ['lower-lawn', 11.816, 0.201, right, 0.12],
