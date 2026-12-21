@@ -259,10 +259,15 @@ function walkingStep(x,z){
   if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-// Only the dedicated local build includes the room client.
-const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+// Both room previews serve the client on loopback. The practice build
+// forwards room connections to Cloudflare. The regular site stays solo.
+const localRooms =
+  (import.meta.env.MODE === 'rooms' || import.meta.env.MODE === 'practice') &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 let social, historyView, soloSky, pendingWeather, weatherTimer, lastClimate, lastClock, lastHost
 function roomEnvironment(world, t, host) {
+  // The room can confirm or release a buddy while Settings is already open.
+  if (dialog.open) refreshBuddyControl()
   if (!world) {
     clearTimeout(weatherTimer)
     pendingWeather = lastClimate = lastClock = lastHost = null
@@ -461,6 +466,22 @@ function help() {
     'help',
   )
 }
+function refreshBuddyControl() {
+  const anchor = $('#interiors')
+  if (!anchor) return
+  const buddy = buddies.current()
+  const current = $('#stopBuddy')
+  if (buddy == null) return current?.remove()
+  if (current?.dataset.student === String(buddy)) return
+  const stop = current ?? document.createElement('button')
+  stop.id = 'stopBuddy'
+  stop.dataset.student = String(buddy)
+  stop.textContent = 'Stop following · ' + student(buddy).name
+  stop.onclick = () => {
+    if (buddies.change(null)) dialog.close()
+  }
+  anchor.before(stop)
+}
 function settings() {
   modal(
     'Caltech Explorer menu',
@@ -482,15 +503,7 @@ function settings() {
       '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
-  const buddy = buddies.current()
-  if (buddy != null) {
-    const stop = document.createElement('button')
-    stop.textContent = 'Stop following · ' + student(buddy).name
-    stop.onclick = () => {
-      if (buddies.change(null)) dialog.close()
-    }
-    $('#interiors').before(stop)
-  }
+  refreshBuddyControl()
   $('#interiors').onclick = rooms.browse
   $('#evidence-open').onclick = () => rooms.reconstruction()
   $('#home').onclick = home
