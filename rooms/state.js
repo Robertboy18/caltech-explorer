@@ -6,6 +6,7 @@ import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
   nicknames,
+  roomAlias,
   colors,
   nearby,
   phrases,
@@ -48,6 +49,7 @@ export function snapshot(s, wall = Date.now()) {
     game: s.game,
     players: s.players.map((p) => ({
       ...member(p),
+      alias: p.alias,
       away: !!p.until,
       pose: p.until ? null : p.pose,
     })),
@@ -85,6 +87,8 @@ export function attachment(p) {
   } = p
   return {
     exiting: p.exiting,
+    alias: p.alias,
+    renameAt: p.renameAt,
     id,
     pose,
     budget,
@@ -278,6 +282,29 @@ export function handle(s, p, msg, now) {
         correct: result.correct,
         world: result.changed || cancelled,
       }
+    }
+    case 'rename': {
+      const alias = roomAlias(msg.name)
+      if (alias === (p.alias ?? '')) return
+      if (
+        alias === undefined ||
+        (alias && s.players.some((q) => q.alias?.toLowerCase() === alias.toLowerCase() && q !== p))
+      )
+        return {
+          event: {
+            type: 'notice',
+            text: 'Choose a unique name starting with a letter, up to 14 characters.',
+          },
+          to: [p.id],
+        }
+      if (alias && (p.quiet || p.renameAt > now))
+        return {
+          event: { type: 'notice', text: 'Name changes are limited. Try later.' },
+          to: [p.id],
+        }
+      if (alias) p.renameAt = now + 5000
+      p.alias = alias || undefined
+      return changed
     }
     case 'look':
       if (!index(colors, msg.index) || p.look === msg.index) return

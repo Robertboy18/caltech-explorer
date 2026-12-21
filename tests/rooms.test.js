@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lobby, enter, leave, handle, snapshot, prune, persist, restore } from '../rooms/state'
+import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment } from '../rooms/state'
 import { parseInvite, nearby, packPose, nicknames, phrases, course } from '../src/together/protocol'
 import { parkingSpots } from '../src/cartStops'
 
@@ -292,4 +292,25 @@ test('the same actions and visitor numbers stay independent across worlds', () =
   expect(enter(second.s, first.key, null, now)).toBeUndefined()
   expect(second.send(first.a, { type: 'start', game: 'relay' })).toBeUndefined()
   expect(JSON.stringify(snapshot(first.s, now))).not.toContain(first.s.ownerKey)
+})
+
+test('room names are optional, unique, limited to their sender and never replace default slots', () => {
+  const { s, a, b, send, key } = setup()
+  expect(send(a, { type: 'rename', id: b.id, name: '  Blue   Jay  ' })).toMatchObject({
+    save: true,
+  })
+  expect(snapshot(s, now).players[0].alias).toBe('Blue Jay')
+  expect(JSON.stringify(persist(s, now))).not.toContain('Blue Jay')
+  const resumed = restore(persist(s, now), s.players.map(attachment), now + 10)
+  expect(resumed.players[0].alias).toBe('Blue Jay')
+  expect(send(a, { type: 'rename', name: 'Too soon' }, now + 100)?.to).toEqual([a.id])
+  for (const name of ['blue jay', 'Quasar', 'Visitor\nName', '<b>', 'Host', 'x'.repeat(15), 42])
+    expect(send(b, { type: 'rename', name })?.to).toEqual([b.id])
+  expect(b.alias).toBeUndefined()
+  leave(s, a, now + 50)
+  expect(enter(s, key, a.token, now + 90)?.alias).toBe('Blue Jay')
+  send(a, { type: 'rename', name: '' }, now + 100)
+  expect(send(a, { type: 'rename', name: '' })).toBeUndefined()
+  expect(a.alias).toBeUndefined()
+  expect(a.slot).toBe(0)
 })

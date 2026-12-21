@@ -1,4 +1,5 @@
-import { colors, nicknames } from './protocol'
+import { Vector3 } from 'three'
+import { colors, displayName } from './protocol'
 
 // Room coordinates are local to a single floor. Only the full campus map
 // may translate another room to a building pin.
@@ -10,8 +11,8 @@ export function mapPoint(pose, view, pin) {
   const x = (point.x - view.x) / (2 * view.r)
   const z = (point.z - view.z) / (2 * view.r)
   const r = Math.hypot(x, z)
-  if (view.mini && r > 0.42)
-    return { x: (0.42 * x) / r, z: (0.42 * z) / r, angle: Math.atan2(x, -z), label: point.label }
+  if (view.mini && r > 0.5)
+    return { x: (0.5 * x) / r, z: (0.5 * z) / r, angle: Math.atan2(x, -z), label: point.label }
   if (Math.max(Math.abs(x), Math.abs(z)) <= 0.5) return { x, z, label: point.label }
 }
 
@@ -24,7 +25,7 @@ export function participants(state, id) {
     const pose = cart ? { ...player.pose, room: '', x: cart.x, z: cart.z } : player.pose
     list.push({
       id: player.id,
-      name: nicknames[player.slot],
+      name: displayName(player),
       color: colors[player.look],
       pose,
       // Only the driver's own moves are excluded from the room's broadcast.
@@ -45,12 +46,22 @@ export function clusters(list, width, height) {
   const result = []
   for (const item of list) {
     const group = result.find(
-      (p) => Math.abs(p.x - item.x) < width && Math.abs(p.z - item.z) < height,
+      (p) =>
+        (p.angle == null) === (item.angle == null) &&
+        Math.abs(p.x - item.x) < width &&
+        Math.abs(p.z - item.z) < height,
     )
     if (group) {
       group.names.push(item.name)
+      group.colors.push(item.color)
       if (item.label && !group.labels.includes(item.label)) group.labels.push(item.label)
-    } else result.push({ ...item, names: [item.name], labels: item.label ? [item.label] : [] })
+    } else
+      result.push({
+        ...item,
+        names: [item.name],
+        colors: [item.color],
+        labels: item.label ? [item.label] : [],
+      })
   }
   return result
 }
@@ -65,7 +76,7 @@ function layer(parent, kind) {
 }
 function paint(root, points, kind) {
   while (root.childElementCount > points.length) root.lastChild.remove()
-  points.forEach(({ x, z, angle, color, names, labels, metres }, i) => {
+  points.forEach(({ x, z, angle, color, names, labels, metres, pose }, i) => {
     let node = root.children[i]
     if (!node) {
       node = document.createElement('span')
@@ -74,8 +85,8 @@ function paint(root, points, kind) {
       root.append(node)
     }
     const extra = names.length - 1
-    const text =
-      names[0] + (extra ? ' +' + extra : '') + (metres != null ? ' · ' + metres + ' m' : '')
+    const name = names[0] + (extra ? ' +' + extra : '')
+    const text = name + (metres != null ? ' · ' + metres + ' m' : '')
     const where = labels.join(' / ')
     const caption =
       kind === 'mini'
@@ -83,7 +94,13 @@ function paint(root, points, kind) {
           ? String(names.length)
           : ''
         : text + (where ? (kind === 'edge' ? '\n' : ' · ') + where : '')
-    if (node.lastChild.textContent !== caption) node.lastChild.textContent = caption
+    if (node.lastChild.textContent !== caption) {
+      if (kind === 'edge') {
+        const title = document.createElement('strong')
+        title.textContent = name
+        node.lastChild.replaceChildren(title, caption.slice(name.length))
+      } else node.lastChild.textContent = caption
+    }
     const label = [names.join(', '), where, metres != null ? metres + ' m' : '']
       .filter(Boolean)
       .join(' · ')
@@ -91,11 +108,11 @@ function paint(root, points, kind) {
     node.style.setProperty('--visitor', color)
     node.style.left = x * 100 + '%'
     node.style.top = z * 100 + '%'
+    node.classList.toggle('airborne', pose?.mode === 1)
     node.classList.toggle('directional', angle != null)
     node.firstChild.style.transform = angle == null ? '' : 'rotate(' + angle + 'rad)'
     if (kind === 'atlas') {
       node.classList.toggle('to-left', x > 0.5)
-      node.classList.toggle('below', z < 0.14)
     }
   })
 }
@@ -115,30 +132,145 @@ export function clearControls(x, z, height, controls) {
   )
 }
 
-export function markers({ rooms, cam, p }, labeled) {
+// Project a real 3D anchor. A bearing alone cannot distinguish a flyer
+// overhead from someone on the path directly below them.
+export function screenPoint(point, camera, rx, rz) {
+  const local = new Vector3(point.x, point.y, point.z).applyMatrix4(camera.matrixWorldInverse)
+  // Scale before dividing by depth. A point crossing the camera plane
+  // keeps its direction instead of mirroring through the screen centre.
+  const lens = camera.projectionMatrix.elements
+  const x = (local.x * lens[0]) / 2
+  let z = (-local.y * lens[5]) / 2
+  // Targets directly behind the viewer use the lower rim. Keep overhead
+  // and underfoot markers at their own edge even when looking away.
+  if (local.z > 0) {
+    const m = camera.matrixWorld.elements
+    const rear = (point.z - m[14]) * m[0] - (point.x - m[12]) * m[2]
+    if (rear > Math.abs(point.y - m[13])) z = Math.max(z, rear * rz)
+  }
+  const scale = Math.max(0.00001, -local.z, Math.abs(x) / rx, Math.abs(z) / rz)
+  return {
+    x: 0.5 + x / scale,
+    z: 0.5 + z / scale,
+    angle: scale > -local.z ? Math.atan2(x, -z) : undefined,
+  }
+}
+
+export function compassOffset(angle) {
+  return ((angle * 4) / Math.PI) * 57
+}
+
+function drawCompass(root, points, limit) {
+  const pins = clusters(
+    points.map((point) => ({
+      ...point,
+      x: Math.max(-limit, Math.min(limit, point.x)),
+      side: Math.abs(point.x) > limit ? Math.sign(point.x) : 0,
+    })),
+    12,
+    1,
+  )
+  while (root.childElementCount > pins.length) root.lastChild.remove()
+  pins.forEach(({ names, x, colors, pose, side }, i) => {
+    let dot = root.children[i]
+    if (!dot) {
+      dot = document.createElement('i')
+      root.append(dot)
+    }
+    dot.style.left = x - 5 + 'px'
+    // Split a shared tick into scarf colours when bearings coincide.
+    dot.style.background =
+      colors.length === 1
+        ? colors[0]
+        : 'linear-gradient(90deg,' +
+          colors
+            .map(
+              (color, j) =>
+                color +
+                ' ' +
+                (100 * j) / colors.length +
+                '% ' +
+                (100 * (j + 1)) / colors.length +
+                '%',
+            )
+            .join(',') +
+          ')'
+    dot.classList.toggle('airborne', pose.mode === 1)
+    dot.classList.toggle('west', side === -1)
+    dot.classList.toggle('east', side === 1)
+    const label = names.join(', ')
+    if (dot.getAttribute('aria-label') !== label) dot.setAttribute('aria-label', label)
+  })
+}
+
+// A crowded atlas may need two or more rows of captions. Move only
+// the captions, never the geographic anchor or its hit position.
+function atlasLabels(root, span) {
+  const labels = Array.from(root.children, (pin) => ({
+    node: pin.lastChild,
+    x: (parseFloat(pin.style.left) * span) / 100,
+    y: (parseFloat(pin.style.top) * span) / 100,
+    width: pin.lastChild.offsetWidth,
+  }))
+  const offsets = atlasOffsets(labels, span)
+  labels.forEach(({ node }, i) => {
+    const offset = offsets[i]
+    node.style.visibility = offset == null ? 'hidden' : ''
+    if (offset != null) node.style.top = 'calc(50% + ' + offset + 'px)'
+  })
+}
+
+export function atlasOffsets(labels, span) {
+  const taken = labels.map(({ x, y }) => ({ left: x - 9, right: x + 9, y, clearance: 25 }))
+  return labels.map(({ x, y, width }) => {
+    const left = x > span / 2 ? x - width : x
+    const right = left + width
+    const avoid = taken.filter((r) => r.left < right + 3 && r.right > left - 3)
+    const positions = avoid.flatMap((r) => [r.y - y - r.clearance, r.y - y + r.clearance])
+    const offset = positions
+      .sort((a, b) => Math.abs(a) - Math.abs(b))
+      .find(
+        (d) =>
+          y + d >= 15 &&
+          y + d <= span - 15 &&
+          avoid.every((r) => Math.abs(y + d - r.y) >= r.clearance - 0.01),
+      )
+    if (offset != null) taken.push({ left, right, y: y + offset, clearance: 32 })
+    return offset
+  })
+}
+
+export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
   let atlas,
     mini,
     hud,
     view,
     players = [],
     queued,
-    next = 0,
+    compass,
+    limit = 0,
+    miniWidth = 0,
     nextLayout = 0,
     layout = '',
     controls = []
   function drawMap(root, viewport, kind) {
     const points = []
     for (const person of players) {
-      const position = person.localDriver ? { room: '', x: p.x, z: p.z } : person.pose
+      const position = person.localDriver
+        ? { room: '', x: p.x, z: p.z }
+        : kind === 'mini'
+          ? (peers.position(person.id) ?? person.pose)
+          : person.pose
       const point = mapPoint(position, viewport, rooms.mapPin)
       if (point) points.push({ ...person, ...point, x: 0.5 + point.x, z: 0.5 + point.z })
     }
-    const span = Math.max(1, root.clientWidth)
+    const span = Math.max(1, kind === 'mini' ? miniWidth : root.clientWidth)
     paint(
       root,
-      clusters(points, (kind === 'mini' ? 12 : 86) / span, (kind === 'mini' ? 12 : 29) / span),
+      clusters(points, (kind === 'mini' ? 10 : 19) / span, (kind === 'mini' ? 10 : 19) / span),
       kind,
     )
+    if (kind === 'atlas') atlasLabels(root, span)
   }
   function closeMap() {
     atlas?.remove()
@@ -165,7 +297,10 @@ export function markers({ rooms, cam, p }, labeled) {
     // Preserve the viewport during a temporary connection drop.
     if (!view?.canvas.isConnected) view = undefined
     players = []
-    next = 0
+    guide.clearForPlayers([])
+    compass?.remove()
+    compass = undefined
+    layout = ''
   }
   return {
     clear,
@@ -194,35 +329,43 @@ export function markers({ rooms, cam, p }, labeled) {
       refresh()
     },
     tick(now, me) {
-      if (!me || !players.length || now < next) return
-      next = now + 50
+      if (!me || !players.length) return
+
       const width = innerWidth,
         height = innerHeight
       const dimensions = width + '/' + height + '/' + me.room
+      hud ??= layer(document.querySelector('#hud'), 'edge')
+      mini ??= layer(document.querySelector('#mini'), 'mini')
+      if (!me.room && !compass) {
+        compass = document.createElement('aside')
+        compass.className = 'team-compass'
+        document.querySelector('#compass').append(compass)
+      }
       if (dimensions !== layout || now >= nextLayout) {
+        limit = (compass?.parentElement.clientWidth ?? 0) * 0.35
+        miniWidth = mini.clientWidth
         layout = dimensions
         nextLayout = now + 200
         controls = Array.from(
           document.querySelectorAll(
-            '#mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym',
+            '#brand, #mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym',
           ),
           (el) => el.getBoundingClientRect(),
         ).filter((r) => r.width && r.height)
       }
-      hud ??= layer(document.querySelector('#hud'), 'edge')
-      mini ??= layer(document.querySelector('#mini'), 'mini')
-      if (!me.room) drawMap(mini, { x: p.x, z: p.z, r: 128, mini: true }, 'mini')
+      if (!me.room) drawMap(mini, miniView, 'mini')
+      const bearings = []
       const camera = rooms.location()?.current.cam ?? cam
       camera.updateMatrixWorld()
       const m = camera.matrixWorld.elements
-      const yaw = Math.atan2(-m[8], m[10])
+      const yaw = Math.atan2(m[2], m[0])
       const rx = Math.max(0.12, 0.5 - 71 / width)
       const portrait = width < 700 && height > width
       const rz = Math.max(0.09, 0.5 - (portrait ? 188 : 109) / height)
       const points = []
       for (const person of players) {
         if (person.coRider) continue
-        const pose = person.pose
+        const pose = peers.position(person.id) ?? person.pose
         if (me.room && me.room !== pose.room) continue
         const other = me.room !== pose.room
         const point = other ? rooms.mapPin(pose.room) : pose
@@ -231,21 +374,40 @@ export function markers({ rooms, cam, p }, labeled) {
           dz = point.z - me.z
         const distance = Math.hypot(dx, dz, other ? 0 : pose.y - me.y)
         if (distance < 1) continue
-        if (!other && labeled(person.id)) continue
         const angle = bearing(dx, dz, yaw)
-        const x = 0.5 + rx * Math.sin(angle)
-        const z = 0.5 - rz * Math.cos(angle)
+        if (!me.room && Math.hypot(dx, dz) > 0.1)
+          bearings.push({ ...person, x: compassOffset(angle), z: 0 })
+        if (!other && peers.labeled(person.id)) continue
+        const head =
+          pose.mode === 1 ? 0.85 : pose.sitting ? 1.4 : 2.18 - (pose.knockdown?.tilt ?? 0)
+        const target = {
+          x: point.x,
+          z: point.z,
+          y: other ? ground(point.x, point.z) + 2 : pose.y + head,
+        }
+        const projected = screenPoint(target, camera, rx, rz)
+        const { x, z } = projected
         points.push({
           ...person,
-          angle,
+          angle: projected.angle,
           x,
-          z: clearControls(x * width, z * height, height, controls) / height,
+          z,
           metres: Math.round(distance),
           label: other ? point.label : '',
         })
       }
-      points.sort((a, b) => a.metres - b.metres)
-      paint(hud, clusters(points, (portrait ? 121 : 136) / width, 48 / height), 'edge')
+      if (!me.room) drawCompass(compass, bearings, limit)
+      // Keep slot order so equal-distance players never swap pins each tick.
+      const groups = clusters(points, 15 / width, 16 / height)
+      const taken = controls.slice()
+      for (const group of groups) {
+        const x = group.x * width
+        const y = clearControls(x, group.z * height, height, taken)
+        group.z = y / height
+        taken.push({ left: x - 64, right: x + 64, top: y - 17, bottom: y + 17 })
+      }
+      paint(hud, groups, 'edge')
+      guide.clearForPlayers(groups)
     },
   }
 }

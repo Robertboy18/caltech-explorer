@@ -134,7 +134,11 @@ export function drawMap(data) {
       ctx.save()
       drawStreets(ctx, data, Math.min(.85, 3 / s))
       ctx.restore()
-    } else ctx.drawImage(map, -600, -600, 1200, 1200)
+    } else {
+      // Beyond the campus raster, clear any roads left over from the previous view.
+      if (Math.max(Math.abs(x), Math.abs(z)) + r > 600) ctx.clearRect(x - r, z - r, r * 2, r * 2)
+      ctx.drawImage(map, -600, -600, 1200, 1200)
+    }
     if (path) paintLine(ctx, path, s, target)
     ctx.translate(p.x, p.z)
     ctx.rotate(p.yaw)

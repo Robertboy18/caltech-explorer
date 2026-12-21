@@ -3,7 +3,7 @@ import { relay, patrols, spots } from '../rules/relay'
 import { launch } from '../rules/flight'
 import { freeThrow } from '../rules/hoops'
 import { sprintStep } from '../rules/sprint'
-import { nicknames } from './protocol'
+import { displayName } from './protocol'
 
 // Only the room decides when an activity starts, what was hit and how it
 // ends. Late joiners can recreate the current frame without replaying inputs.
@@ -132,7 +132,7 @@ export function activities(api) {
         status(key) {
           const active = data[key]
           const owner = players.find((p) => p.id === active?.id)
-          if (owner) return nicknames[owner.slot] + ' · In progress'
+          if (owner) return displayName(owner) + ' · In progress'
           return data.results[key]?.message
         },
         send(action, fields = {}) {

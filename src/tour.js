@@ -289,7 +289,10 @@ export function tour(
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
       if (next.length === (viewWidth < 700 ? 2 : 4)) break
     }
-    for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
+    for (const { el } of shown) if (!next.some((b) => b.el === el)) {
+      el.hidden = true
+      el.style.visibility = ''
+    }
     shown = next
     if (arrival && mode === 0) current = arrival
     // An explicit stop keeps its card until the visitor moves away. After
@@ -400,7 +403,17 @@ export function tour(
       }
     }
   }
-  return { go, tick, openMap, lookup, follow, compactPlace, get arrival() { return arrival } }
+  function clearForPlayers(groups) {
+    for (const { el, x, y, w } of shown) {
+      const covered = groups.some(
+        (pin) =>
+          Math.abs(pin.x * viewWidth - x) < w / 2 + 70 &&
+          Math.abs(pin.z * viewHeight - y - 14) < 53,
+      )
+      el.style.visibility = covered ? 'hidden' : ''
+    }
+  }
+  return { go, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
 }
 
 // Keep the entrance available at the first tap on phones. Move

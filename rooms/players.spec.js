@@ -665,3 +665,68 @@ test('track teammates while stationary, on the open map and across floors', asyn
     await ctx.close()
   }
 })
+
+test('fixed teammate stays on the map and compass through flight, pitch and name changes', async ({
+  page: a,
+  browser,
+}) => {
+  const errors = []
+  const b = await browser.newPage()
+  const go = (page, hash) => page.evaluate((h) => (location.hash = 'at=' + h), hash)
+  try {
+    await visitor(a, '/#at=-24,-28,0,-0.12,1.7,0', errors)
+    await click(a, 'Play together')
+    await click(a, 'Create private room')
+    await click(a, 'Copy invitation')
+    await visitor(b, await a.evaluate(() => window.invite), errors)
+    await click(b, 'Join room')
+    const name = b.getByLabel('Display name')
+    await expect(name).toHaveAttribute('placeholder', 'Comet')
+    await name.fill('Blue Jay')
+    await click(b, 'Save name')
+    await expect(a.locator('.room-list')).toContainText('Blue Jay')
+    await click(b, 'Jade scarf')
+    await shot(b, 'display-name')
+    for (const p of [a, b]) await click(p, 'Close')
+    await go(b, '6,-88,0,-0.1,80,1')
+    const dot = a.locator('.team-compass i')
+    const pin = a.locator('.team-mini .team-pin')
+    await expect(dot).toHaveAttribute('aria-label', 'Blue Jay')
+    await expect(dot).toHaveClass(/airborne/)
+    const offset = () =>
+      dot.evaluate((node) => {
+        const rect = node.getBoundingClientRect()
+        const ruler = document.querySelector('#compass').getBoundingClientRect()
+        return [
+          rect.x + rect.width / 2 - ruler.x - ruler.width / 2,
+          rect.y + rect.height / 2 - ruler.y,
+        ].map(Math.round)
+      })
+    const relativeX = () =>
+      pin.evaluate((n) => Math.round((parseFloat(n.style.left) / 100 - 0.5) * 256))
+    await expect.poll(relativeX).toBe(30)
+    await expect.poll(offset).toEqual([34, 42])
+    await shot(a, 'flight-bearing')
+    await shot(b, 'flying-scarf')
+    await go(a, '-20,-28,0,-0.46,50,1')
+    await expect.poll(relativeX).toBe(26)
+    await expect.poll(offset).toEqual([30, 42])
+    await go(a, '-20,-28,0,0.36,50,1')
+    await expect.poll(offset).toEqual([30, 42])
+    await go(b, '-24,-33,0,-0.12,1.7,0')
+    await expect(pin).not.toHaveClass(/airborne/)
+    await expect
+      .poll(() => a.locator('.team-edge .team-pin').evaluate((n) => parseFloat(n.style.top)))
+      .toBeGreaterThan(70)
+    await shot(a, 'ground-bearing')
+    await go(a, '-24,-28,0,-0.12,1.7,0')
+    await expect(a.locator('.visitor-name:visible')).toHaveText('Blue Jay')
+    await shot(a, 'walking-scarf')
+    await click(b, 'Play together')
+    await click(b, 'Reset')
+    await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
+    expect(errors).toEqual([])
+  } finally {
+    await b.close()
+  }
+})

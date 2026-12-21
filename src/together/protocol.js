@@ -10,8 +10,23 @@ export const nicknames = [
   'Meteor',
   'Photon',
 ]
+export const displayName = (player) => player?.alias || nicknames[player?.slot] || 'A visitor'
+
+export function roomAlias(raw) {
+  if (typeof raw !== 'string') return
+  const alias = raw.trim().normalize('NFKC').replace(/ +/g, ' ')
+  if (!alias) return ''
+  if (!/^\p{L}[\p{L}\p{M}\d _-]{0,13}$/u.test(alias) || alias.length > 14) return
+  const name = alias.toLowerCase()
+  if (
+    nicknames.some((n) => n.toLowerCase() === name) ||
+    ['host', 'you', 'owner', 'system'].includes(name)
+  )
+    return
+  return alias
+}
 export const colors = [
-  '#e57643',
+  '#ff6522',
   '#6089d9',
   '#2d9678',
   '#b07bd3',
