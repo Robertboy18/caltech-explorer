@@ -400,9 +400,9 @@ High showed a slower indoor entry in the first three pairs. Four more alternatin
 
 ## Cloudflare practice
 
-The practice client runs at [127.0.0.1:4202](http://127.0.0.1:4202/). Use Node 24 and run `npm run rooms:cloud` in the configured checkout. The **Play together** panel identifies Cloudflare practice rooms before connecting. Create a private room, copy its invitation and open it in another browser on the same machine. Choose **Join room**. A second trusted computer needs its own configured loopback preview at the same address. Never send the gateway key with an invitation. The invitation contains guest access. Owner access lives in the creator's browser profile on that exact origin.
+The practice client runs at [127.0.0.1:4202](http://127.0.0.1:4202/). Use Node 24 and run `npm run rooms:cloud` in the configured checkout. The **Play together** panel explains that worlds are saved online. The connected panel is titled **Private room**. Create a private room, copy its invitation and open it in another browser on the same machine. Choose **Join room**. A second trusted computer needs its own configured loopback preview at the same address. Never send the gateway key with an invitation. The invitation contains guest access. Owner access lives in the creator's browser profile on that exact origin.
 
-The local gateway serves the practice build and forwards only same-origin loopback room upgrades over TLS. It has no database. The deployed `caltech-world-rooms-practice` Worker checks the gateway credential before routing each room to its own SQLite-backed `CampusRoom`. The same room implementation runs locally on port 4201 with completely separate storage. Neither preview reads the other's saved worlds. No remote fallback exists for the local emulator and no local fallback exists for practice. The public Pages build contains neither gateway credentials nor a multiplayer entry point.
+The local gateway serves the practice build and forwards only same-origin loopback room upgrades over TLS. It has no database. The deployed `caltech-world-rooms-practice` Worker checks the gateway credential before routing each room to its own SQLite-backed `CampusRoom`. The same room implementation runs locally on port 4201 with completely separate storage. Neither preview reads the other's saved worlds. No remote fallback exists for the local emulator and no local fallback exists for practice. The default public build stays solo. No website build contains gateway credentials.
 
 ### Practice operations
 
@@ -449,7 +449,13 @@ The server runs a 50 ms simulation step while occupied. Clients predict movement
 
 This eight-person prototype accepts map jumps and uses simplified collision data. It cannot guarantee cheat prevention or identical pixel-level animation. Background tabs may throttle. When walkable geometry changes, regenerate the survey with `node scripts/bake-room-motion.mjs` and refresh seat positions with `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js`. The static build omits both manifests.
 
-Only the explicit practice preview uses the remote room service. Public use needs separate approval, a deployment configuration with an explicit host allowlist, admission and abuse controls, an agreed retention policy and load tests including high latency and cross-device reconnects. A room object suffices for the prototype. It needs no D1, KV namespace or R2 bucket. No deployment workflow invokes the room build.
+### Hosted rooms on Pages
+
+GitHub Pages stays solo. Only the two exact HTTPS origins `caltech.world` and `caltech-world.pages.dev` can show **Play together** on a hosted build. The site checks `/_room/status` in parallel with loading. A missing binding, offline connection, redirect, HTML fallback or protocol mismatch keeps the button hidden. The room client loads after a successful response. The offline installer stays available.
+
+Public rooms are off by default. Before rollout, review abuse controls, admission limits, storage retention, costs and cross-device load results. Get approval before provisioning. Use a **separate** site Worker with the matching CampusRoom implementation, no public Worker URL and a fresh SQLite namespace. Never bind the practice namespace. Bind the site namespace as `SITE_ROOMS` on the production Pages project using [Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/). Set the repository variable `CAMPUS_ROOMS` to exactly `enabled` and run the main workflow after approval. Only the Pages job packages the Function. Neither the flag alone nor the binding alone enables rooms.
+
+Verify the direct JSON response and two independent invite sessions on the same origin. Check owner deletion, reconnect, the offline installer and a fresh GitHub Pages load with no room request. Turn off the variable and redeploy to remove the gateway and UI. Removing the binding blocks new connections on redeploy. Neither step erases stored worlds. Keep the loopback practice service independent.
 
 ## Weather and local sound
 

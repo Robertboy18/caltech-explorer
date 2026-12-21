@@ -79,3 +79,53 @@ test('practice rooms require a configured gateway and keep its key out of the ob
   expect(receive.mock.calls[0][0].headers.has('Authorization')).toBe(false)
   expect(receive.mock.calls[0][0].headers.get('Sec-WebSocket-Protocol')).toBe(credentials)
 })
+
+test('only the two supported hosts probe for a compatible online room service', async () => {
+  const { siteAvailable } = await import('../src/together/availability.js')
+  const send = vi.fn(() => Response.json({ service: 'campus-rooms', protocol }))
+  vi.stubGlobal('fetch', send)
+  try {
+    for (const url of [origin, 'https://robertboy18.github.io', 'https://preview.caltech-world.pages.dev', 'http://caltech.world'])
+      expect(await siteAvailable(url)).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    for (const url of ['https://caltech.world', 'https://caltech-world.pages.dev'])
+      expect(await siteAvailable(url)).toBe(true)
+    expect(send).toHaveBeenCalledWith('/_room/status', expect.objectContaining({ credentials: 'omit', redirect: 'error' }))
+    for (const response of [
+      new Response('<html>Fallback</html>'),
+      Response.json({ service: 'campus-practice', protocol }),
+      Response.json({ service: 'campus-rooms', protocol: 'old' }),
+      new Response(null, { status: 503 }),
+    ]) {
+      send.mockResolvedValueOnce(response)
+      expect(await siteAvailable('https://caltech.world')).toBe(false)
+    }
+    send.mockRejectedValueOnce(Error('offline'))
+    expect(await siteAvailable('https://caltech.world')).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('Pages forwards same-origin upgrades only to a dedicated site binding', async () => {
+  const { onRequestGet } = await import('../functions/_room/[id].js')
+  const site = 'https://caltech.world'
+  const send = vi.fn(() => new Response())
+  const getByName = vi.fn(() => ({ fetch: send }))
+  const bindings = { SITE_ROOMS: { getByName } }
+  const visit = (url, env = bindings, from = site) =>
+    onRequestGet({ request: new Request(url, { headers: request(undefined, { Origin: from }).headers }), env })
+  const url = site + '/_room/' + room
+  expect(visit(url, { ROOMS: { getByName } }).status).toBe(404)
+  expect(visit(url, bindings, 'https://robertboy18.github.io').status).toBe(403)
+  expect(visit('https://robertboy18.github.io/_room/' + room).status).toBe(404)
+  expect(visit(url + '?extra=true').status).toBe(404)
+  expect(getByName).not.toHaveBeenCalled()
+  expect(visit(site + '/_room/status').status).toBe(200)
+  expect(getByName).toHaveBeenCalledWith('status')
+  expect(visit(url).status).toBe(200)
+  expect(getByName).toHaveBeenLastCalledWith(room)
+  expect(send).toHaveBeenLastCalledWith(url, {
+    headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': credentials },
+  })
+})
