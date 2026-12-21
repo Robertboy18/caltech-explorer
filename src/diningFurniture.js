@@ -1,44 +1,51 @@
+import { diningBack } from './marketFurniture'
+
 const pi = Math.PI,
   sides = [-1, 1],
-  frame = '#93867c',
+  frame = '#857f77',
   graphite = '#272326'
 
 // The dining photograph in the 2023 walking tour shows tables with rounded
 // corners, square patterned seat pads and wood shells on twin steel uprights.
 export function diningFurniture(kit) {
   const { box, rounded, drum, solid, contact, seats } = kit
-  const patrons = []
-  function chair(x, z, angle, occupied) {
+  const patrons = [],
+    chairs = []
+  const shell = kit.profile('Dining chair', 'wood', diningBack())
+  function chair(x, z, angle, occupied, round = false) {
     const c = Math.cos(angle),
       s = Math.sin(angle)
     function piece(shape, u, y, v, w, h, d, color, finish, tilt = 0) {
       shape(x + u * c + v * s, y, z - u * s + v * c, w, h, d, color, finish, angle, tilt)
     }
-    solid(x, z, 0.49, 0.515)
-    piece(rounded, 0, 0.446, 0, 0.474, 0.068, 0.473, '#ffffff', 'fabric')
+    solid(x, z, 0.49, 0.515, false)
+    chairs.push([x, z, angle])
+    piece(rounded, 0, 0.446, 0, 0.474, 0.068, 0.473, '#988b84', 'fabric')
     piece(rounded, 0, 0.402, 0, 0.459, 0.032, 0.465, '#89543b', 'wood')
-    piece(rounded, 0, 0.73, 0.219, 0.449, 0.377, 0.046, '#d4985b', 'wood', 0.144)
+    shell(x, 0, z, '#c5843f', angle)
     for (const r of sides) {
-      piece(box, 0.188 * r, 0.205, -0.189, 0.025, 0.424, 0.028, frame, 'metal')
-      piece(box, 0.188 * r, 0.398, 0.223, 0.029, 0.793, 0.03, frame, 'metal', 0.069)
+      piece(box, 0.188 * r, 0.205, -0.189, 0.025, 0.41, 0.028, frame, 'metal')
+      piece(box, 0.188 * r, 0.397, 0.223, 0.029, 0.793, 0.03, frame, 'metal', 0.069)
       piece(box, 0.188 * r, 0.363, -0.003, 0.028, 0.031, 0.441, frame, 'metal')
-      piece(drum, 0.191 * r, 0.716, 0.252, 0.027, 0.018, 0.027, '#bab7ad', 'metal', pi / 2)
+      piece(drum, 0.191 * r, 0.716, 0.254, 0.025, 0.019, 0.025, '#b7b4ab', 'metal', pi / 2)
     }
     piece(box, 0, 0.177, 0.218, 0.389, 0.021, 0.027, frame, 'metal')
-    if (occupied) patrons.push([x, z, pi + angle, 0.461])
-    else seats.push({ x, z, y: 1.237, yaw: -angle, pitch: -0.24 })
+    if (occupied) {
+      // Compressed cushion, tabletop, foot bar and hand reach in metres.
+      patrons.push([x, z, pi + angle, 0.461, round ? 0.778 : 0.7665, null, round ? 0.426 : 0.477])
+    } else seats.push({ x, z, y: 1.237, yaw: -angle, pitch: -0.24 })
   }
   function table(x, z, alongX, group) {
     const w = alongX ? 1.68 : 1.024,
       d = alongX ? 1.024 : 1.68
     solid(x, z, w, d)
-    rounded(x, 0.741, z, w, 0.051, d, '#47332c')
+    rounded(x, 0.741, z, w, 0.051, d, '#ffffff', 'laminate')
     rounded(x, 0.718, z, w + 0.012, 0.032, d + 0.012, graphite)
     for (const side of sides) {
       const a = x + (alongX ? 0.451 * side : 0),
         b = z + (alongX ? 0 : 0.451 * side)
-      drum(a, 0.374, b, 0.089, 0.69, 0.089, '#322e2b', 'metal')
-      drum(a, 0.055, b, 0.506, 0.06, 0.506, graphite)
+      drum(a, 0.358, b, 0.089, 0.69, 0.089, '#322e2b', 'metal')
+      drum(a, 0.03, b, 0.506, 0.06, 0.506, graphite)
       contact(a, b, 0.49, 0.49, 0.69)
       for (const j of sides) {
         const dx = alongX ? 0.39 * j : 0.967 * side,
@@ -46,16 +53,16 @@ export function diningFurniture(kit) {
         const busy = (group === 1 && side === -1) || (group % 3 === 0 && j * side < 0)
         chair(x + dx, z + dz, alongX ? (side === 1 ? 0 : pi) : (side * pi) / 2, busy)
         if (busy) {
-          const u = x + dx * (alongX ? 1 : 0.313),
-            v = z + dz * (alongX ? 0.313 : 1)
-          box(u, 0.781, v, alongX ? 0.442 : 0.334, 0.026, alongX ? 0.334 : 0.442, '#785e4d')
-          drum(u, 0.804, v, 0.264, 0.021, 0.264, '#efe9d8')
-          drum(u, 0.826, v, 0.166, 0.033, 0.166, group % 2 ? '#ae5e36' : '#ac8c42')
-          box(u + 0.032, 0.853, v + 0.03, 0.103, 0.033, 0.064, '#97a949', 'matte', 0.553)
-          const px = u + (alongX ? 0.224 : 0.043),
-            pz = v + (alongX ? 0.009 : 0.253)
-          drum(px, 0.857, pz, 0.083, 0.189, 0.083, '#a98556')
-          drum(px, 0.857, pz, 0.089, 0.196, 0.089, '#9fc4dc', 'glass')
+          const u = x + dx * (alongX ? 1 : 0.246),
+            v = z + dz * (alongX ? 0.246 : 1)
+          box(u, 0.7795, v, alongX ? 0.442 : 0.334, 0.026, alongX ? 0.334 : 0.442, '#785e4d')
+          drum(u, 0.803, v, 0.264, 0.021, 0.264, group % 2 ? '#efe9d8' : '#f6b63f')
+          drum(u, 0.83, v, 0.166, 0.033, 0.166, group % 2 ? '#ae5e36' : '#ac8c42')
+          box(u + 0.032, 0.863, v + 0.03, 0.103, 0.033, 0.064, '#97a949', 'matte', 0.553)
+          const px = u + (alongX ? 0.287 : 0.043),
+            pz = v + (alongX ? 0.009 : 0.287)
+          drum(px, 0.8645, pz, 0.083, 0.189, 0.083, '#a98556')
+          drum(px, 0.8645, pz, 0.089, 0.196, 0.089, '#9fc4dc', 'glass')
           drum(px + 0.02, 0.994, pz, 0.007, 0.143, 0.007, '#eeeeee', 'matte', 0, 0, -0.245)
         }
       }
@@ -68,45 +75,40 @@ export function diningFurniture(kit) {
     table(-13.398, z, false, i + 4)
   for (const [i, z] of [-9.734, -13.061, -16.541, -20.137].entries()) {
     const x = -10.52
-    drum(x, 0.747, z, 1.211, 0.062, 1.211, '#473831')
+    drum(x, 0.747, z, 1.211, 0.062, 1.211, '#ffffff', 'laminate')
     drum(x, 0.701, z, 1.162, 0.041, 1.162, graphite)
-    drum(x, 0.345, z, 0.108, 0.71, 0.108, graphite, 'metal')
-    drum(x, 0.046, z, 0.567, 0.055, 0.567, graphite)
+    drum(x, 0.354, z, 0.108, 0.708, 0.108, graphite, 'metal')
+    drum(x, 0.0275, z, 0.567, 0.055, 0.567, graphite)
     solid(x, z, 1.214, 1.214)
     for (const s of sides) {
       const busy = i === 1 || (i === 2 && s < 0)
-      chair(x, z + s * 0.891, s === 1 ? 0 : pi, busy)
+      chair(x, z + s * 0.891, s === 1 ? 0 : pi, busy, true)
       if (busy) {
-        drum(x, 0.79, z + s * 0.298, 0.261, 0.022, 0.261, '#f4f4ec')
-        drum(x - 0.041, 0.811, z + s * 0.263, 0.131, 0.028, 0.135, '#cd8a52')
-        drum(x + 0.237, 0.87, z + s * 0.247, 0.082, 0.189, 0.082, '#ece4d2')
+        drum(x, 0.789, z + s * 0.298, 0.261, 0.022, 0.261, '#f7bf48')
+        drum(x - 0.041, 0.814, z + s * 0.263, 0.131, 0.028, 0.135, '#cd8a52')
+        drum(x + 0.237, 0.8725, z + s * 0.247, 0.082, 0.189, 0.082, '#ece4d2')
       }
     }
   }
   partition(kit)
-  return patrons
+  return { patrons, chairs }
 }
 
 function partition({ box, solid, fixture }) {
-  const wood = '#9e6543',
-    cream = '#f3e7c8'
+  const wood = '#bc894e'
   for (const [start, length, n] of [
     [-0.364, 4.86, 3],
     [-7.661, 12.662, 7],
   ]) {
     const z = start - length / 2
     solid(-9.335, z, 0.439, length)
-    box(-9.335, 0.593, z, 0.355, 1.186, length, '#c4b593', 'wood')
-    box(-9.335, 1.19, z, 0.471, 0.086, length + 0.035, wood, 'wood')
+    box(-9.335, 0.593, z, 0.355, 1.186, length, '#a09876')
+    box(-9.335, 1.19, z, 0.471, 0.059, length + 0.035, wood, 'wood')
     for (let j = 0; j < n; j++) {
       const v = start - ((j + 0.5) * length) / n
-      // Diffused light through closely spaced vertical fins on a low rail.
-      box(-9.357, 2.361, v, 0.126, 2.308, 0.761, '#f1dfc2')
-      for (let i = -6; i <= 6; i++) {
-        const c = i % 3 === 0 ? '#f7eccb' : i % 2 ? '#d6c1a2' : cream
-        box(-9.449, 2.361, v + 0.055 * i, 0.092, 2.314, 0.043, c)
-        box(-9.26, 2.361, v + 0.055 * i, 0.065, 2.31, 0.036, c)
-      }
+      // Vertical patterns in the panels remain legible from either side.
+      box(-9.357, 2.361, v, 0.094, 2.308, 0.719, '#ffffff', 'screen')
+      for (const y of [1.263, 3.477]) box(-9.357, y, v, 0.119, 0.043, 0.747, wood, 'wood')
       box(-9.342, 1.255, v, 0.221, 0.055, 0.81, '#f8cc77', 'light')
     }
   }
@@ -125,19 +127,21 @@ function partition({ box, solid, fixture }) {
   // Return beside the north doors. The older dining photo shows a pair
   // of small framed pieces and a light on warm plaster by the green pier.
   const end = fixture(-11.518, 0.637, pi)
-  end.box(-1.985, 1.762, 0, 0.447, 3.525, 0.106, '#858351')
+  end.box(-1.985, 1.762, 0, 0.582, 3.525, 0.106, '#89833e')
+  end.box(1.953, 1.084, 0.075, 0.117, 0.13, 0.054, '#76452e')
   end.box(-0.029, 0.116, 0.006, 4.534, 0.237, 0.103, '#97683d', 'wood')
   for (const [i, u] of [
-    [0, -1.104],
-    [1, -0.051],
+    [0, -0.207],
+    [1, 1.133],
   ]) {
-    const h = i ? 0.636 : 0.893
-    end.box(u, 1.86, 0.038, 0.843, h, 0.086, '#482d21', 'wood')
-    end.box(u, 1.86, 0.086, 0.739, h - 0.098, 0.014, '#e1d6be')
+    const h = i ? 0.721 : 1.084
+    const center = i ? 1.819 : 1.666
+    end.box(u, center, 0.038, 0.843, h, 0.086, '#482d21', 'wood')
+    end.box(u, center, 0.086, 0.739, h - 0.098, 0.014, '#e1d6be')
     for (let j = 0; j < 5; j++)
       end.box(
         u - 0.227 + 0.113 * j,
-        1.862,
+        center,
         0.098,
         0.114,
         h - 0.201 - (j % 2) * 0.192,
@@ -145,8 +149,8 @@ function partition({ box, solid, fixture }) {
         ['#41523a', '#98914c', '#81594c', '#6b7c74', '#38505a'][(i + j * 2) % 5],
       )
   }
-  end.box(0.867, 1.929, 0.057, 0.315, 0.387, 0.134, '#5c3728')
-  end.box(0.867, 1.929, 0.14, 0.228, 0.284, 0.081, '#ffe1ac', 'light')
+  end.box(1.895, 1.591, 0.057, 0.315, 0.387, 0.134, '#5c3728')
+  end.box(1.895, 1.591, 0.14, 0.228, 0.284, 0.081, '#ffd765', 'light')
   // Framed motifs and the green accent at the end of the partition.
   box(-9.344, 1.792, -20.837, 0.446, 3.589, 0.679, '#808148')
   box(-12.901, 0.29, -22.24, 6.82, 0.579, 0.208, '#844e37', 'wood')

@@ -21,6 +21,22 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
+      const anchor = 'if (frustum.intersectsBox(tiles))'
+      if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
+      return code.replace(anchor, 'if (window.qa?.fullWindow || frustum.intersectsBox(tiles))')
+    }
+    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
+      // Keep off-camera shadow casters in the offline lighting study. For
+      // the comparison, the first draw is always the whole dining room.
+      const anchor = '  return (day, cam) => {'
+      if (!code.includes(anchor) && process.env.PANE_TRIALS === 'diners')
+        throw Error('Dining room comparison hook is out of date')
+      const full = process.env.PANE_TRIALS === 'diners'
+        ? 'window.qa?.exporting || window.qa?.fullWindow'
+        : 'window.qa?.exporting'
+      return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
+    }
     if (process.env.PANE_TRIALS === '1' && file.endsWith('/src/windowClip.js')) {
       // Reproduce the original whole-wall test in the same animation frame.
       const anchor = '    bounds.makeEmpty()'
@@ -325,7 +341,20 @@ async function outdoor(x, z, yaw, pitch, alt = 1.7) {
 }
 async function exportScene() {
   const { roomReference } = await import('./room-reference.mjs')
-  const scene = await page.evaluate(roomReference)
+  function frame(exporting) {
+    qa.exporting = exporting
+    qa.rooms.invalidate()
+    qa.fixed(new Date(qa.clock).toISOString())
+  }
+  let scene
+  try {
+    await page.evaluate(frame, true)
+    await settle(2)
+    scene = await page.evaluate(roomReference)
+  } finally {
+    await page.evaluate(frame, false)
+    await settle(2)
+  }
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
 // Eye-height comparisons at the public entrance and along the center aisle.
@@ -1838,6 +1867,24 @@ async function browneGallery() {
   await go('inside-052')
   await shot('browne-spawn')
   const detailed = await page.evaluate(() => !!qa.rooms.current.seating)
+  if (detailed && !mobile) {
+    // The published guide is tilted. The table positions and camera are
+    // estimates, so use the fixed partition and door as the wall anchors.
+    await page.setViewportSize({ width: 1229, height: 830 })
+    await page.evaluate(() => {
+      qa.roll = -0.196
+      qa.rooms.point.y = 1.73
+      qa.rooms.current.cam.fov = 49.34
+      if (qa.rooms.current.blocked(-14.54, -14.31)) throw Error('Browne table blocks the aisle')
+    })
+    await pose(-14.54, -14.31, 2.896, -0.295)
+    await shot('browne-lunch')
+    await page.evaluate(() => {
+      qa.roll = 0
+      delete qa.rooms.point.y
+    })
+    await page.setViewportSize(viewport)
+  }
   for (const [name, x, z, yaw, pitch, fov = 68] of detailed
     ? [
         ['browne-register', 2.438, 1.16, -0.141, -0.052, 52],
@@ -1847,6 +1894,8 @@ async function browneGallery() {
         ['browne-seating', 1.49, -1.9, 2.69, -0.106],
         ['browne-doorway', -14.87, -0.72, 0.6, -0.09],
         ['browne-table', -14.277, -16.64, 2.739, -0.119, 59],
+        ['browne-place', -11.67, -12.13, -1.55, -0.253, 53],
+        ['browne-frames', -12.48, -5.293, 2.939, -0.068, 54],
         ['browne-aisle', -11.55, -6.1, -0.207, -0.114, 69],
         ['browne-coffee', 3.15, -9.973, 0.746, -0.063, 68],
         ['browne-porch', -15.32, -1.91, 3.098, -0.056, 65],
@@ -2723,14 +2772,19 @@ async function floorTiming() {
   return results
 }
 
-async function cafeGate() {
-  const jump = process.env.CAFE_GATE === 'jump'
-  const long = jump || process.env.CAFE_GATE === 'long'
+async function diningGate() {
+  const browne = Boolean(process.env.BROWNE_GATE)
+  const gate = process.env.BROWNE_GATE || process.env.CAFE_GATE
+  const jump = gate === 'jump'
+  const long = jump || gate === 'long'
   if (jump) await settle(75)
-  const approach = await hold('w', long ? 304 : 64, {
-    mode: 0,
-    pose: { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 },
-  })
+  // Follow the strip between the umbrella tables and the west wall, then
+  // use the same interaction as a walker at the door.
+  const pose = browne
+    ? { x: 157.315, z: long ? -3.96 : 2.04, yaw: Math.PI, pitch: 0 }
+    : { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 }
+  const frames = browne ? (long ? 168 : 96) : long ? 304 : 64
+  const approach = await hold('w', frames, { mode: 0, pose })
   const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
   const result = await page.evaluate(async () => {
     const { x, z } = qa.p
@@ -2740,7 +2794,7 @@ async function cafeGate() {
     while (!request.after) {
       await new Promise(requestAnimationFrame)
       if (performance.now() - request.start > 2200)
-        throw Error('Unable to enter Red Door at ' + x + ',' + z)
+        throw Error('Unable to enter dining area at ' + x + ',' + z)
     }
     await new Promise(requestAnimationFrame)
     return {
@@ -2749,9 +2803,11 @@ async function cafeGate() {
       enter: request.after,
       frame: performance.now() - request.start,
       programs,
+      room: qa.rooms.location()?.code,
       newPrograms: qa.renderer.info.programs.length - programs,
     }
   })
+  if (result.room !== (browne ? '052' : '051')) throw Error('Entered the wrong dining room')
   return {
     ...result,
     frames: ahead.length,
@@ -3326,7 +3382,7 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
+    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
       ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
     const hash = process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
@@ -4302,7 +4358,7 @@ try {
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
-  if (process.env.CAFE_GATE) report.gate = await cafeGate()
+  if (process.env.CAFE_GATE || process.env.BROWNE_GATE) report.gate = await diningGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
@@ -4328,7 +4384,7 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
-  } else if (process.env.PANE_TRIALS === '1') {
+  } else if (['1', 'diners', 'carpet'].includes(process.env.PANE_TRIALS)) {
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {

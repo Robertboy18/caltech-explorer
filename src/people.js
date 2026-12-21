@@ -205,18 +205,21 @@ export function figures(scene, capacity, distant = false) {
           ? p.tableHeight / p.size + 0.035
           : hip + (p.serving ? 0.261 : 0.287)
         const elbow = p.tableHeight ? hand + 0.02 : hip + 0.217
-        limb(arm, hip + 0.435, 0, elbow, 0.132, 0.073, shirt)
+        // On the longer Browne tables the elbow comes forward with the palm.
+        const palmZ = p.tableReach ? p.tableReach / p.size : 0.427
+        const elbowZ = 0.132 + (palmZ - 0.427) * 0.6
+        limb(arm, hip + 0.435, 0, elbow, elbowZ, 0.073, shirt)
         limb(
           arm,
           elbow,
-          0.132,
+          elbowZ,
           hand + (p.tableHeight ? 0.017 : 0),
-          0.389,
+          palmZ - 0.038,
           0.052,
           jacket ? shirt : skin,
         )
-        oval(arm, elbow, 0.132, 0.055, 0.055, 0.056, jacket ? shirt : skin)
-        oval(arm, hand, 0.427, 0.046, 0.036, 0.072, skin)
+        oval(arm, elbow, elbowZ, 0.055, 0.055, 0.056, jacket ? shirt : skin)
+        oval(arm, hand, palmZ, 0.046, 0.036, 0.072, skin)
         continue
       }
       const palm = p.palms?.[s < 0 ? 0 : 1]
@@ -278,10 +281,10 @@ export function figures(scene, capacity, distant = false) {
     begin() {
       round.count = cloth.count = 0
     },
-    finish(stationary = false) {
+    finish(stationary = false, options) {
       for (const mesh of [round, cloth]) {
         mesh.frustumCulled = stationary
-        if(stationary)mesh.computeBoundingSphere()
+        if (stationary && !options?.keepBounds) mesh.computeBoundingSphere()
         if (!mesh.count) continue
         // Each animation tick rewrites a dense prefix. No unused slots
         // need uploading, even when a whole batch sat offscreen.

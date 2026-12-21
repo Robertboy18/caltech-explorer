@@ -27,7 +27,19 @@ const stops = {
   '016': [],
 }
 
-function turn({ x, z, pose }) {
+const carpetStops = [
+  [-13.12, -1.48],
+  [-11.68, -11.24],
+  [-12.49, -12.83],
+  [-16.1, -18.66],
+  [-6.85, 2.23],
+  [-2.85, 1.5],
+  [-8.74, -3.01],
+  [-8.75, 0.87],
+  [-11.98, 0.28],
+]
+
+function turn({ x, z, pose, steps }) {
   const { renderer, rooms } = qa
   const gl = renderer.getContext()
   const w = gl.drawingBufferWidth,
@@ -53,13 +65,15 @@ function turn({ x, z, pose }) {
   Object.assign(rooms.point, { x, z })
   let firstCenter
   const pitches = [-0.08, 0.18, -0.21, 0.02, 0.03, -0.4, 0.48, -0.23]
-  for (let i = 0; i < 24; i++) {
-    const yaw = Math.PI * (i / 12 - 1) + 0.08 * pose
+  for (let i = 0; i < steps; i++) {
+    const yaw = Math.PI * (2 * i / steps - 1) + 0.08 * pose
     const pitch = pitches[(i + pose * 2) % pitches.length]
     Object.assign(qa.p, { yaw, pitch })
-    draw(true) // Let the room update its mirror for the new direction.
-    const before = draw(true, a)
+    // A missing mirror pass should show the previous direction. Rendering
+    // the control first would leave a correct, current image in the target.
+    draw(false)
     const after = draw(false, b)
+    const before = draw(true, a)
     if (after < before) summary.saved++
     summary.frames++
     const center = (Math.floor(h / 2) * w + Math.floor(w / 2)) * 4
@@ -123,14 +137,20 @@ async function sampleRooms(page, go, settle, when) {
   }, when)
   await settle(24)
   const results = {}
+  const diners = process.env.PANE_TRIALS === 'diners'
+  const carpet = process.env.PANE_TRIALS === 'carpet'
   for (const [id, positions] of Object.entries(stops)) {
+    if (carpet && id !== '052') continue
+    if (diners && id !== '051' && id !== '052') continue
     await go('inside-' + id)
     await page.waitForFunction((id) => qa.rooms.location()?.code === id, id)
     await settle(12)
     const start = await page.evaluate(() => [qa.rooms.point.x, qa.rooms.point.z])
     const totals = { frames: 0, saved: 0, full: [0, 0], clipped: [0, 0] }
-    for (const [pose, [x, z]] of [start, ...positions].entries()) {
-      const part = await page.evaluate(turn, { x, z, pose })
+    const views = [start, ...positions]
+    if (carpet) views.push(...carpetStops)
+    for (const [pose, [x, z]] of views.entries()) {
+      const part = await page.evaluate(turn, { x, z, pose, steps: carpet ? 48 : 24 })
       totals.frames += part.frames
       totals.saved += part.saved
       for (const key of ['full', 'clipped']) for (const i of [0, 1]) totals[key][i] += part[key][i]
@@ -141,7 +161,9 @@ async function sampleRooms(page, go, settle, when) {
       (await page.evaluate(
         () => !['high', 'maximum'].includes(qa.renderer.domElement.dataset.quality),
       ))
-    if (!patio && !totals.saved)
+    const matte = carpet && (await page.evaluate(() => qa.low))
+    if (matte && totals.saved) throw Error('Unexpected mirror pass on a matte floor')
+    if (!matte && (diners || !patio) && !totals.saved)
       throw Error('No geometry saved in room ' + id + '. Check comparison hooks.')
     results[id] = totals
   }

@@ -406,7 +406,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
   function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
     const cloud = air.overcast.value
     const diffuse = day * (1 - cloud * .23)
-    people(day)
+    people(day, cam)
     floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
     patio(day, cloud)
     sky.intensity = 1.03 + 0.53 * day
@@ -426,7 +426,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
       prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
       prepared = true
     }
-    probe.update(renderer, day, low)
+    probe.update(renderer, day, low, people)
   }
   light(1, false)
   return {

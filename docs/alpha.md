@@ -134,6 +134,24 @@ On December 20, Chrome 159 on an M3 Max produced identical colors in 3,360 pairs
 
 For motion use `ROOM_TRIALS=hall TIMING_ONLY=1 COLLECT_GC=1 node scripts/realism.mjs hall` or `ROOM_TRIALS=cafe`. On the full-size High run the 95th percentile GPU time for a daytime turn fell from 8.2 to 7.4 ms in the tower and from 8.8 to 4.8 ms at the café. In phone Auto emulation the tower measured 3.0 and 3.2 ms. These are single matched runs. Frame intervals stayed at 16.7–16.8 ms at the 95th percentile across day and night, with no frames over 33 ms. All 17 and 57 tracked resources respectively were released on eviction in both builds.
 
+### Dining room turns
+
+Each seated guest and each server has a visibility box that extends below the floor to include their reflected image. Turning away can remove their body parts in one batch. The whole-room sort centers stay fixed until daylight changes the number of diners. The street, the counter probe and the offline lighting export still see every occupied seat.
+
+Run `PANE_TRIALS=diners TIMING_ONLY=1 node scripts/realism.mjs diners`. The control draws everyone in exactly the same frame. On December 20, 2026 Chrome 159 returned identical RGB values in 1,680 pairs across Red Door and Browne, including 480 pairs at night. These are average submitted triangles per view before the subsequent furniture pass.
+
+| Preset and viewport | All seats | Visible seats | Reduction |
+| --- | ---: | ---: | ---: |
+| Maximum, desktop | 2,033,159 | 1,935,992 | 4.8% |
+| High, desktop | 1,350,839 | 1,253,672 | 7.2% |
+| Balanced, desktop | 859,100 | 761,933 | 11.3% |
+| Performance, phone | 408,993 | 349,878 | 14.5% |
+| Low, phone | 408,488 | 349,374 | 14.5% |
+| High, rainy night, desktop | 1,251,383 | 1,218,795 | 2.6% |
+| Auto, night, phone | 359,417 | 339,013 | 5.7% |
+
+Repeat motion with `ROOM_TRIALS=cafe` or `ROOM_TRIALS=browne`. With `MOBILE=1 QUALITY=low CPU_RATE=4` the daytime 95th percentile CPU time went from 1.9 to 1.8 ms in Red Door and stayed at 7.0 ms in Browne. Both kept 16.7–16.8 ms frame intervals at the 95th percentile. The M3 Max still handled the GPU work. This does not measure a phone's graphics performance.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
@@ -217,6 +235,22 @@ The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-
 - [Hathaway Dinwiddie](https://www.hathawaydinwiddie.com/project/caltech-cahill-center-for-astronomy-and-astrophysics/) (2018 upload) and [Plus Sum](https://www.plus-sum.com/antecedent-caltech) (undated) show daylight through the grating at the Cahill stair. The return uses a repeated grille. The 13 rises to the first landing, 167 mm rise and 293 mm tread remain estimates.
 - The [2021 Browne serving line](https://cdn7.localdatacdn.com/ca/pasadena/3396278/original/DjHJivoeNg.jpg) and [2024 trays](https://cdn10.localdatacdn.com/ca/pasadena/3396278/original/0u373mpMDa.jpg) guide the dispenser finish, taps and hot line. Furniture clearances and nozzle spacing are estimated. Red Door ordering is independent of this room.
 - [Braun Gymnasium](https://gocaltech.com/facilities/braun-gymnasium/1) and [December 2, 2026 game coverage](https://gocaltech.com/news/2026/12/2/womens-basketball-phaychanpheng-scores-19-against-chapman.aspx) show backboards and supports. Bracing and net knots are estimates. In practice the two upper clocks show the number of shots remaining, a game convention. They stay dark outside practice. Set `GYM_WALK=1` when capturing `braun` to include the interactive check.
+
+#### Lunch at Browne · #inside-052
+
+The [Caltech walking tour, page 8](https://chats.caltech.edu/documents/24581/Caltech_Walking_Tour_2023.pdf#page=8) shows the north return, paired pictures, wall light, screens, dark chevron carpet and curved plywood backs. The PDF dates to January 2023. The photograph may be older. The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) places Browne at D4, building 52. Two [dining photographs](https://www.restaurantji.com/ca/pasadena/chandler-cafe-/photos/) show [yellow dishes on a dark top](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/v4t62jm1UP.jpg) and [a different table finish](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/ycufhH9pgr.jpg). Their dates are unknown. Checked December 20, 2026.
+
+Seven background features constrain the camera. The median discrepancy was about eight pixels on the 878 × 593 image with the lens against the glazing. The playable comparison moves the lens into the aisle and keeps the tilt of the photograph. Use `SCENES=browne VISUAL_ONLY=1 node scripts/realism.mjs lunch`. Compare `browne-lunch` for the room, `browne-frames` for the wall and `browne-place` for the window highlights. Frame spacing, sconce height, colors, dishes, crowd and table spacing are estimates. The artwork is abstract. No photograph ships in the scene.
+
+The floor draws a reflection only when the tile beside the servery can be visible. The seat glides and soft contact shadows stay baked into the carpet. `PANE_TRIALS=carpet TIMING_ONLY=1 node scripts/realism.mjs carpet` turns through 48 directions at each of 13 positions and checks the clipped image before drawing the full mirror. All 3,120 comparisons matched across High, phone-sized High, Maximum at night, Balanced in rain and phone-sized Low. The average triangle reduction was 2.5% on desktop High and 4.8% on the narrow High view. Low already skips the mirror.
+
+Use `BROWNE_GATE=jump TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs browne-door` for a 14 m walk from the terrace approach. Preparing geometry, textures and the reflective shader in stages cut time from interaction to the first submitted indoor frame. These are single paired runs against `98dea7f` in Chrome 159 on the M3 Max. The phone uses viewport emulation. A direct indoor link has no approach time.
+
+| View | Before | With preparation | New programs at entry | Approach p95 |
+| --- | ---: | ---: | ---: | ---: |
+| High | 76.1 ms | 29.1 ms | 12 → 0 | 16.8 ms |
+| Low, phone | 73.6 ms | 23.6 ms | 11 → 0 | 16.8 ms |
+| Maximum | 74.6 ms | 33.1 ms | 12 → 0 | 16.8 ms |
 
 ### The San Gabriel Valley from Caltech Hall and in flight
 

@@ -58,7 +58,7 @@ function smallGeometry(shape, full) {
   }
 }
 
-export function roomKit(seed, { smallParts = false } = {}) {
+export function roomKit(seed, { smallParts = false, finishes } = {}) {
   const scene = new T.Scene(),
     assembly = new T.Group(),
     parts = new Map()
@@ -68,6 +68,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const surface = {
+    ...finishes,
     // Cove-lit timber viewed from below. The color on each slat carries
     // the local bounce light, independent of the outdoor solar direction.
     cove: () => new T.MeshBasicMaterial({ map: oak(random) }),
@@ -203,7 +204,9 @@ export function roomKit(seed, { smallParts = false } = {}) {
               : shape === 'cone'
                 ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
                 : new T.BoxGeometry())
-      let material = custom && !grain && materials.find((m) => m.name === finish)
+      // Both round and rectangular tables can share a room-specific finish.
+      const shared = (custom || finishes?.[finish]) && !grain
+      let material = shared && materials.find((m) => m.name === finish)
       if (!material) {
         material = surface[finish]?.(grain) || new T.MeshLambertMaterial()
         material.name = finish
@@ -325,10 +328,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       mat.needsUpdate = true
     }
   }
-  function update(renderer, day, low) {
-    if (!renderer || low) return attach(null)
-    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
-    if (next === bright) return attach(target.texture)
+  // Link the reflective materials on approach. Wait for the actual visit
+  // before capturing the six faces in the current light.
+  function prepare() {
     if (!probe) {
       target = new T.WebGLCubeRenderTarget(96, {
         generateMipmaps: true,
@@ -338,6 +340,15 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       probe.position.set(...position)
       probe.layers.enable(2)
     }
+    attach(target.texture)
+  }
+  function update(renderer, day, low, fullCrowd) {
+    if (!renderer || low) return attach(null)
+    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
+    prepare()
+    if (next === bright) return
+    // The counter reflects the whole room, including people behind the viewer.
+    fullCrowd?.(day)
     const visibility = excluded.map((o) => o.visible)
     const shadows = renderer.shadowMap.needsUpdate,
       wasDry = dry.visible
@@ -353,10 +364,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
         obj.visible = visibility[i]
       })
     }
-    attach(target.texture)
     bright = next
   }
-  return { update, clear: () => attach(null), dispose: () => target?.dispose() }
+  return { prepare, update, clear: () => attach(null), dispose: () => target?.dispose() }
 }
 
 // Bake two scales of contact shading into a polished floor.
@@ -467,17 +477,21 @@ export function polishedFloor(
       ${finish.functions ?? ''}
       void main() {
         float fresnel=1.-abs(dot(normalize(viewPos),floorNormal));
-        vec2 st=projection.xy/projection.w;
-        vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+        bool glossy=${finish.glossy ?? 'true'};
+        vec2 st=vec2(0.);
         vec3 blur=vec3(0.);
-        for(int i=-2;i<=2;i++) {
-          for(int j=-1;j<=1;j++) {
-            blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
+        if (glossy) {
+          st=projection.xy/projection.w;
+          vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+          for(int i=-2;i<=2;i++) {
+            for(int j=-1;j<=1;j++) {
+              blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
+            }
           }
         }
         vec3 base=texture2D(slab,coord).rgb;
         ${finish.light}
-        gl_FragColor=vec4(mix(lit,blur/15.,reflection),1.);
+        gl_FragColor=vec4(mix(lit,blur/15.,glossy ? reflection : 0.),1.);
         #include <colorspace_fragment>
       }`,
   }

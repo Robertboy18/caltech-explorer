@@ -876,6 +876,20 @@ test('return to the North Houses porch from both the card and keyboard', async (
   expect(errors).toEqual([])
 })
 
+test('the polished floors render on High in Braun Gym and Browne', async ({ page }, info) => {
+  const { errors, at, shot } = simulator(page, info)
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'high'))
+  await page.goto('/#inside-003')
+  await expectScene(at('#exitGym')).toBeVisible()
+  await expect(at('#world')).toHaveAttribute('data-quality', 'high')
+  await shot('hardwood')
+  await page.goto('/#inside-052')
+  await expectScene(at('#roomType')).toHaveText('Browne · Dining hall')
+  await expect(at('#world')).toHaveAttribute('data-quality', 'high')
+  await shot('servery')
+  expect(errors).toEqual([])
+})
+
 test('enter Browne from each side and return through the same pair of doors', async ({
   page,
 }, info) => {

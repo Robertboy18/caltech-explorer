@@ -246,3 +246,28 @@ export function burl() {
   map.needsUpdate = true
   return map
 }
+
+// The Browne chair has a separate thin shell. It bows around the sitter
+// and meets the two steel uprights about 19 cm either side of center.
+export function diningBack() {
+  const { board, geometry } = panels()
+  const rows = [
+    [0.542, 0.201],
+    [0.557, 0.222],
+    [0.892, 0.225],
+    [0.91, 0.203],
+  ]
+  board(
+    6,
+    3,
+    (u, j, side) => {
+      const [y, width] = rows[j]
+      const x = u * width
+      const post = 0.223 + (y - 0.397) * Math.tan(0.069)
+      const bow = (0.188 * 0.188 - x * x) * 0.86
+      return [x, y + 0.006 * u * u, post - 0.019 + 0.006 * side + bow]
+    },
+    1,
+  )
+  return geometry()
+}

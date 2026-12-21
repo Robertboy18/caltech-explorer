@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { exitTo, porchU, porchV, windows } from './brownePlan'
-import { roomKit, counterProbe, polishedFloor, painted } from './roomKit'
+import { roomKit, counterProbe, polishedFloor, painted, warmRoom, prepareRoom } from './roomKit'
+import { lightweight } from './quality'
 import { diningCrowd } from './diningCrowd'
 import { diningFurniture } from './diningFurniture'
+import { carpet, carpetReflection, diningFinishes, glossy, lightTables } from './browneFinishes'
 import { servery } from './servery'
 import { seating } from './seating'
 
@@ -81,10 +83,10 @@ function envelope({ box, drum, contact, panel }) {
   // The north porch has a shallow return on both sides of the glass.
   door(porchU, porchV, 2.98, 2.526, 0.507)
   box(porchU, 3.443, porchV, 3.24, 0.669, 0.185, cream)
-  box(-11.51, 1.818, porchV, 4.54, 3.71, 0.204, '#ecce9f')
-  box(-17.077, 1.818, porchV, 0.471, 3.71, 0.204, cream)
+  box(-11.51, 1.818, porchV, 4.54, 3.71, 0.204, '#dcb573')
+  box(-17.077, 1.818, porchV, 0.471, 3.71, 0.204, '#dcb573')
   box(corner, 1.831, 3.36, 0.212, 3.746, 5.39, cream)
-  box(-17.285, 1.77, -2.42, 0.18, 3.61, 6.542, '#d7cb9b')
+  box(-17.285, 1.77, -2.42, 0.18, 3.61, 6.542, '#e9ca9a')
   box(-16.93, 1.77, -5.641, 0.757, 3.61, 0.132, cream)
   box(-16.989, 3.613, -2.42, 0.885, 0.15, 6.626, '#f1e6ce')
   box(-13.5, 1.588, 3.36, 0.206, 3.181, 5.22, '#ceb696')
@@ -108,6 +110,8 @@ function envelope({ box, drum, contact, panel }) {
     box(south - 0.143, y, -8.18, 0.085, y < 1 ? 0.216 : 0.057, 28.57, trim, 'wood')
     box(corner + 0.127, y, 3.36, 0.085, y < 1 ? 0.216 : 0.057, 5.22, trim, 'wood')
   }
+  box(-17.147, 1.76, -0.483, 0.135, 0.381, 0.309, iron)
+  box(-17.052, 1.76, -0.483, 0.122, 0.289, 0.236, '#ffc85e', 'light')
   // West and north ceiling planes tuck under the tall open servery.
   box(0.03, 3.63, 1.93, 18.61, 0.141, 8.36, '#efe8d5')
   box(-12.993, 3.613, -10.804, 7.582, 0.15, 23.47, '#f1e6ce')
@@ -140,24 +144,9 @@ function envelope({ box, drum, contact, panel }) {
 // Keep the ochre-brown polished floor of the food line distinct from the
 // patterned carpet visible under the tables. Light through west bays follows
 // the same six narrow openings as the masonry.
-function diningFloor(kit) {
+function diningFloor(kit, chairs) {
   const paint = (c) => {
-    c.fillStyle = '#3d342e'
-    c.fillRect(-17.4, -22.6, 8.11, 23.43)
-    c.fillRect(-9.29, 0.8, 18.74, 5.4)
-    for (const [x, z, w, d] of [
-      [-17.4, -22.6, 8.11, 23.43],
-      [-9.29, 0.8, 18.74, 5.4],
-    ]) {
-      for (let i = 0; i < w; i += 0.055) {
-        c.fillStyle = i % 0.36 < 0.13 ? '#23161147' : '#a093851b'
-        c.fillRect(x + i, z, 0.023, d)
-      }
-      for (let i = 0; i < d; i += 0.61) {
-        c.fillStyle = '#23181766'
-        c.fillRect(x, z + i, w, 0.019)
-      }
-    }
+    carpet(c, chairs)
     c.fillStyle = '#393534'
     c.fillRect(4.38, -21.93, 4.83, 19.49)
     c.fillRect(-7.41, -14.2, 11.27, 3.25)
@@ -178,7 +167,6 @@ function diningFloor(kit) {
   }
   const light = `
    vec2 p=vec2(-17.4+26.85*coord.x,6.2-28.8*coord.y);
-   float carpet=max(step(p.x,-9.29),step(.8,p.y));
    float side=exp(-max(0.,p.x+16.61)*.56)*step(-19.24,p.y)*step(p.y,-5.68);
    float t=(6.-p.y)/max(.01,sun.z);
    vec2 hit=vec2(p.x,0.)+t*sun.xy;
@@ -186,7 +174,7 @@ function diningFloor(kit) {
    ${windows.map((u) => `bay=max(bay,1.-smoothstep(.33,.46,abs(hit.x-(${u.toFixed(2)}))));`).join('\n')}
    float beam=bay*smoothstep(.48,.61,hit.y)*(1.-smoothstep(2.76,2.91,hit.y))*smoothstep(.01,.15,sun.z);
    vec3 lit=base*(vec3(.98,.88,.76)+daylight*(vec3(.32,.32,.37)+vec3(1.2,1.33,1.5)*side+vec3(2.7,2.44,2.05)*beam));
-   float reflection=(.062+.194*fresnel*fresnel)*(1.-.93*carpet);
+   float reflection=.062+.194*fresnel*fresnel;
  `
   const outline = [
     [-17.4, porchV],
@@ -198,18 +186,37 @@ function diningFloor(kit) {
     [corner, 6.2],
     [corner, porchV],
   ]
-  return polishedFloor(kit, -17.4, -22.6, 26.85, 28.8, { color: '#5d4439', paint, light, outline })
+  return polishedFloor(kit, -17.4, -22.6, 26.85, 28.8, {
+    color: '#5d4439', paint, light, outline, glossy,
+  })
 }
 
-export function diningRoom() {
-  const kit = roomKit(52129)
+// Work during idle frames on the terrace. A jump inside finishes the same
+// draft synchronously. A move to another district can discard it at any yield.
+export function* diningRoom() {
+  const kit = roomKit(52129, { finishes: diningFinishes })
+  let room
+  try {
+    envelope(kit)
+    const { patrons, chairs } = diningFurniture(kit)
+    yield
+    const crew = servery(kit)
+    yield
+    const crowd = diningCrowd(kit.scene, patrons, crew)
+    const materials = kit.finish()
+    yield
+    const floor = diningFloor(kit, chairs)
+    room = openRoom(kit, crowd, materials, floor)
+    return room
+  } finally {
+    if (!room) kit.dispose()
+  }
+}
+
+function openRoom(kit, crowd, materials, floor) {
   const { scene, seats, blocked } = kit
-  envelope(kit)
-  const patrons = diningFurniture(kit)
-  const crew = servery(kit)
-  const crowd = diningCrowd(scene, patrons, crew)
-  const materials = kit.finish()
-  const floor = diningFloor(kit)
+  lightTables(materials, floor)
+  carpetReflection(floor.mirror)
   const probe = counterProbe(scene, materials, floor.dry, [-0.31, 1.63, -10.8])
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 68)
   const sky = new T.HemisphereLight(0xfff9ed, 0xecd7be, 1.334)
@@ -221,7 +228,7 @@ export function diningRoom() {
     [-0.9, 2.99, -10.24, 10.43, 10.8],
     [1.18, 3.075, -4.11, 12.34, 10.32],
     [-10.22, 2.444, -9.82, 3.197, 9.77],
-    [-12.385, 2.027, -0.274, 3.477, 5.877],
+    [-13.413, 1.662, 0.187, 1.31, 4.877],
     [1.26, 2.213, -15.421, 6.052, 7.426],
   ].map(([x, y, z, w, r]) => {
     const lamp = new T.PointLight(0xffe6bc, w, r, 1.56)
@@ -230,6 +237,11 @@ export function diningRoom() {
   })
   scene.background = new T.Color('#c5d3df')
   scene.add(sky, windowsLight, ceiling, ...lamps)
+  let preparedLow
+  function selectMaterials(low) {
+    if (low) probe.clear()
+    else probe.prepare()
+  }
   return {
     scene,
     cam,
@@ -241,6 +253,13 @@ export function diningRoom() {
     exit: 5.235,
     seating: seating(seats),
     exitTo,
+    warm(renderer) {
+      const low = lightweight(renderer.domElement.dataset.quality)
+      selectMaterials(low)
+      return warmRoom(renderer, scene, cam, floor.mirror, scene, () => {
+        preparedLow = low
+      })
+    },
     blocked(x, z) {
       const left = z > -5.34 ? -17.285 : north
       if (x < left + 0.388 || x > south - 0.411 || z < east + 0.42 || z > west - 0.328) return true
@@ -248,13 +267,18 @@ export function diningRoom() {
       return blocked(x, z)
     },
     light(day, low, dir = [0, 1, 0], renderer) {
-      crowd(day)
+      crowd(day, cam)
       sky.intensity = 1.216 + day * 0.379
       windowsLight.intensity = 0.14 + day * 0.89
       ceiling.intensity = 1.04 + day * 0.164
       scene.background.set('#213042').lerp(new T.Color('#ceddeb'), day)
       floor.update(day, low, [-dir[2], dir[1], dir[0]])
-      probe.update(renderer, day, low)
+      if (renderer && preparedLow !== low) {
+        selectMaterials(low)
+        prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
+        preparedLow = low
+      }
+      probe.update(renderer, day, low, crowd)
     },
     dispose() {
       probe.dispose()
