@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { scarfTail } from './scarf'
 import { recoverReach, sweptCamera } from './lens'
 import { driverZ } from './cartStops'
 import { receiveCabShadow, riderShadowLayer } from './bikeShadow'
@@ -250,12 +251,13 @@ export function bicycle(bike, part, ball, box, stick) {
     })
   }
   dot(paw, 0, 1.621, -0.397, 0.064, 0.046, 0.04)
-  dot(0xff5409, 0, 1.464, 0.05, 0.305, 0.094, 0.253)
-  const scarf = cube(0xff5709, -0.251, 1.412, 0.451, 0.144, 0.039, 0.523)
-  const stripe = cube(0xfff1d6, -0.315, 1.39, 0.629, 0.146, 0.042, 0.049)
-  scarf.rotation.set(0.13, -0.34, 0)
-  stripe.rotation.copy(scarf.rotation)
-  const moving = new Set([scarf, stripe, ...legs.flatMap(Object.values)])
+  dot(0xff5409, 0, 1.464, 0.05, 0.315, 0.097, 0.279)
+  dot(0xffedcb, 0, 1.476, 0.05, 0.318, 0.022, 0.282)
+  dot(0xff5409, -0.16, 1.45, 0.257, 0.111, 0.078, 0.087)
+  const scarf = scarfTail(bike, 0.55, 0.175, 0xff5409)
+  scarf.position.set(-0.16, 1.45, 0.257)
+  scarf.rotation.set(0.13, -0.4, 0, 'YXZ')
+  const moving = new Set([scarf, ...legs.flatMap(Object.values)])
   // Keep references to the animated feet in local space for the ground shader.
   bike.userData.feet = legs.map(l => l.foot.position)
   batchParts(paddle, moving)
@@ -265,7 +267,7 @@ export function bicycle(bike, part, ball, box, stick) {
   // The static head and torso are batched on the root. Keep the real
   // handlebar, steering paws and pedals in view, even when looking down.
   const upper = bike.children.filter(o => o.isMesh && !moving.has(o))
-  upper.push(scarf, stripe, paddle)
+  upper.push(scarf, paddle)
   let masked = false
   function maskRider(inside) {
     if (inside === masked) return
@@ -280,7 +282,6 @@ export function bicycle(bike, part, ball, box, stick) {
   })
   // Fold the whole paddle across the bench. Its tip clears the arms of
   // the narrow cloister bench and the scarf hangs in front of the slats.
-  const scarfStart = scarf.position.clone(), stripeStart = stripe.position.clone()
   let folded = false
   function benchPose(sitting) {
     if (folded === sitting) return
@@ -291,18 +292,11 @@ export function bicycle(bike, part, ball, box, stick) {
       vector.copy(tail.position).multiply(paddle.scale).applyQuaternion(paddle.quaternion)
       paddle.position.set(.407, .968, .205).sub(vector)
       scarf.rotation.set(1.13, -1.16, 0, 'YXZ')
-      stripe.rotation.copy(scarf.rotation)
-      vector.set(0, 0, 1).applyQuaternion(scarf.quaternion)
-      scarf.position.set(-.174, 1.46, .21).addScaledVector(vector, .26)
-      stripe.position.copy(scarf.position).addScaledVector(vector, .19)
     } else {
       paddle.position.set(0, 0, 0)
       paddle.rotation.set(0, 0, 0)
       paddle.scale.z = 1
-      scarf.position.copy(scarfStart)
-      stripe.position.copy(stripeStart)
-      scarf.rotation.set(.13, -.34, 0, 'XYZ')
-      stripe.rotation.copy(scarf.rotation)
+      scarf.rotation.set(0.13, -0.4, 0, 'YXZ')
     }
   }
   let distance = 0, phase = 0, stride = 0
@@ -318,7 +312,7 @@ export function bicycle(bike, part, ball, box, stick) {
     const passenger = cart?.seatX > 0
     drivingArms.visible = !!cart && !passenger
     benchPose(walking && !!p.seat && !cart)
-    paddle.visible = scarf.visible = stripe.visible = !cart
+    paddle.visible = scarf.visible = !cart
     for (const {arm} of arms) {
       arm.visible = !cart || passenger
       if (passenger) arm.rotation.x = -.55
@@ -386,8 +380,7 @@ export function bicycle(bike, part, ball, box, stick) {
         l.joint.position.set(...joint)
         l.foot.position.set(...foot)
       }
-      scarf.rotation.x = stripe.rotation.x = .42 - .26 * run + .09 * swing
-      stripe.position.y = scarf.position.y - .19 * sin(scarf.rotation.x)
+      scarf.rotation.x = .42 - .26 * run + .09 * swing
       bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor)
       return
     }
@@ -418,8 +411,7 @@ export function bicycle(bike, part, ball, box, stick) {
     wheels[1].rotation.x = -distance / radius
     // The freewheel lets the tyres continue turning under resting feet.
     if (p.pedalling !== false) phase += travel * 0.91
-    scarf.rotation.x = stripe.rotation.x = 0.125 + 0.056 * sin(phase * 4)
-    stripe.position.y = scarf.position.y - 0.19 * sin(scarf.rotation.x)
+    scarf.rotation.x = 0.125 + 0.056 * sin(phase * 4)
     for (const l of legs) {
       const x = l.hip[0],
         v = 0.36 + l.s * 0.155 * cos(phase),

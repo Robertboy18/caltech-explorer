@@ -16,7 +16,8 @@ export function scarf(avatar) {
   for (const model of avatar.models)
     model.traverse((o) => {
       if (!o.isMesh) return
-      if (o.instanceColor) {
+      if (o.userData.tintScarf) dye.push(o.userData.tintScarf)
+      else if (o.instanceColor) {
         for (let i = 0; i < o.count; i++) {
           o.getColorAt(i, sample)
           if (shades.has(sample.getHex())) {
