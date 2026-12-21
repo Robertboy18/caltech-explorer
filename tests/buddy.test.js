@@ -1,0 +1,149 @@
+import { test, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { buddyAt, companion, follow } from '../src/buddy'
+import { friendship } from '../src/friends'
+import { lobby, enter, leave, handle, prune, grace } from '../rooms/state'
+import { advanceMotion, studentPosition } from '../rooms/motion'
+import { loadPaths } from '../rooms/buddies'
+import { ground, staticBlock, routes } from '../rooms/playfield'
+loadPaths(readFileSync('src/wayfinding/links.bin'))
+
+test('two different topics across visits allow friendship, without a timer', () => {
+  const a = friendship(0)
+  a.discuss('coffee')
+  a.discuss('coffee')
+  a.set(true)
+  expect(a.friend).toBe(false)
+  const b = friendship(0)
+  b.discuss('pond')
+  b.set(true)
+  expect(friendship(0).friend).toBe(true)
+  expect(friendship(1).friend).toBe(false)
+  b.set(false)
+  expect(friendship(0).friend).toBe(false)
+})
+
+test('a buddy waits for an asynchronous path around a corner and never walks through a wall', async () => {
+  const b = companion(1, { x: 0, z: 0 }, 0)
+  const goal = { x: 6, z: 0 }
+  const open = (a, c) => a.x > 3 || c.x < 3 || (a.z >= 2 && c.z >= 2)
+  const links = new Uint8Array(991 * 1137).fill(15)
+  const graph = () => ({
+    links,
+    search: async () => [0, 1, 2, 3, 4, 5, 6].map((x) => x + 495 + (575 + 2) * 991),
+  })
+  for (let t = 0; t <= 6000; t += 50) {
+    follow(b, goal, t, open, graph)
+    await Promise.resolve()
+    const at = buddyAt(b, t)
+    if (Math.abs(at.x - 3) < 0.05) expect(at.z).toBeGreaterThanOrEqual(2)
+  }
+  expect(buddyAt(b, 6000).x).toBeGreaterThan(3)
+})
+
+function setup() {
+  const key = crypto.randomUUID(),
+    wall = Date.UTC(2026, 11, 21, 21)
+  const s = lobby(key, wall)
+  const player = () => enter(s, key, null, wall)
+  const pose = (x, z) => ({ room: '', x, z, y: ground(x, z), mode: 0, pitch: 0, yaw: 0 })
+  const send = (p, student, t = 0) => handle(s, p, { type: 'buddy', student }, wall + t)
+  return { s, m: s.world.motion, player, pose, wall, key, send }
+}
+test('one room controls recruitment, walking, waiting indoors, reconnects and dismissal', () => {
+  const { s, m, player, pose, wall, key, send } = setup()
+  const a = player(),
+    b = player()
+  a.pose = b.pose = pose(-22, -23)
+  expect(send(a, 0)?.world).toBe(true)
+  expect(send(b, 0)).toBeUndefined()
+  a.pose = { ...pose(-22, -60), mode: 1, y: 80 }
+  advanceMotion(s, 1)
+  const q = studentPosition(m, 0, 700)
+  expect(q.z).toBeLessThan(-26)
+  expect(q.z).toBeGreaterThan(-28)
+  a.pose = { room: '051', x: 1, z: 3 }
+  advanceMotion(s, 701)
+  expect(m.students[0].buddy.goal.z).toBe(-60)
+  leave(s, a, wall + 1000)
+  advanceMotion(s, 1020)
+  expect(studentPosition(m, 0, 1500)).toEqual(studentPosition(m, 0, 1700))
+  expect(enter(s, key, a.token, wall + 2000)).toBe(a)
+  expect(m.students[0].buddy.owner).toBe(a.id)
+  expect(send(a, null, 2200)?.world).toBe(true)
+  expect(m.students[0].buddy.owner).toBeNull()
+  for (let t = 2200; t < 8000; t += 100) advanceMotion(s, t)
+  expect(m.students[0].buddy).toBeUndefined()
+  a.pose = pose(-22, -23)
+  expect(send(a, 0, 8100)?.world).toBe(true)
+  leave(s, a, wall + 8200)
+  prune(s, wall + 8200 + grace)
+  expect(m.students[0].buddy.owner).toBeNull()
+})
+test('eight simultaneous buddies walk continuously with late-join snapshots', () => {
+  const { s, m, player, pose, send } = setup()
+  const ids = []
+  for (const person of routes) {
+    const at = studentPosition(m, person.id, 0)
+    if (!at || staticBlock(at.x, at.z)) continue
+    const p = player()
+    p.pose = pose(at.x, at.z)
+    expect(send(p, person.id)?.world).toBe(true)
+    p.pose = pose(-22, -40)
+    ids.push(person.id)
+    if (ids.length === 8) break
+  }
+  expect(ids).toHaveLength(8)
+  const before = ids.map((id) => studentPosition(m, id, 0))
+  let prev = before
+  const start = performance.now()
+  for (let t = 0; t <= 15000; t += 50) {
+    advanceMotion(s, t)
+    const now = ids.map((id) => studentPosition(m, id, t))
+    now.forEach(({ x, z }, i) => {
+      expect(Math.hypot(x - prev[i].x, z - prev[i].z)).toBeLessThan(0.12)
+      expect(staticBlock(x, z)).toBe(false)
+    })
+    if (t === 9700) expect(ids.map((id) => studentPosition(structuredClone(m), id, t))).toEqual(now)
+    prev = now
+  }
+  const moved = prev.map(({ x, z }, i) => Math.round(Math.hypot(x - before[i].x, z - before[i].z)))
+  console.info({
+    moved,
+    ms: Math.round(performance.now() - start),
+    bytes: JSON.stringify(m).length,
+  })
+  expect(moved.every((d) => d > 5)).toBe(true)
+  // All eight arrivals and returns must finish, even at tight corners where
+  // the room's half-metre collision mask differs from the route lattice.
+  for (let t = 15050; t <= 180000; t += 50) advanceMotion(s, t)
+  for (const id of ids) {
+    const at = studentPosition(m, id, 180000)
+    expect(Math.hypot(at.x + 22, at.z + 40)).toBeLessThan(2.1)
+  }
+  for (const p of s.players) send(p, null, 180000)
+  for (let t = 180050; t <= 360000; t += 50) advanceMotion(s, t)
+  for (const id of ids) expect(m.students[id]?.buddy).toBeUndefined()
+})
+
+test('talk, recruitment and rejoining preserve the frozen home crossing', () => {
+  const { s, m, player, pose, send, wall } = setup()
+  const p = player()
+  p.pose = pose(-22, -23)
+  const home = studentPosition(m, 0, 0)
+  handle(s, p, { type: 'talk', student: 0 }, wall)
+  send(p, 0, 6000)
+  handle(s, p, { type: 'talk', student: null }, wall + 6050)
+  advanceMotion(s, 6100)
+  send(p, null, 6700)
+  send(p, 0, 6800)
+  expect(m.students[0].buddy.home).toMatchObject({ x: home.x, z: home.z })
+  send(p, null, 7000)
+  for (let t = 7000; t <= 10000; t += 50) {
+    const before = studentPosition(m, 0, t)
+    advanceMotion(s, t)
+    const after = studentPosition(m, 0, t)
+    expect(Math.hypot(before.x - after.x, before.z - after.z)).toBeLessThan(0.15)
+  }
+  expect(m.students[0].buddy).toBeUndefined()
+})

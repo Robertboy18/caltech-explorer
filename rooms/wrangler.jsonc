@@ -3,6 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-07-01",
   "workers_dev": false,
+  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
   "preview_urls": false,
   "send_metrics": false,
   "assets": {

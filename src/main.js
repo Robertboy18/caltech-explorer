@@ -40,7 +40,7 @@ import { streetLights } from './streets'
 import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
-import { chat } from './students'
+import { chat, student } from './students'
 import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
@@ -481,6 +481,15 @@ function settings() {
       '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
+  const buddy = buddies.current()
+  if (buddy != null) {
+    const stop = document.createElement('button')
+    stop.textContent = 'Stop following · ' + student(buddy).name
+    stop.onclick = () => {
+      if (buddies.change(null)) dialog.close()
+    }
+    $('#interiors').before(stop)
+  }
   $('#interiors').onclick = rooms.browse
   $('#evidence-open').onclick = () => rooms.reconstruction()
   $('#home').onclick = home
@@ -888,13 +897,25 @@ const localHour = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   timeZone: 'America/Los_Angeles',
 })
+const buddies = {
+  current() {
+    if (!social?.connected) return updateWalkers.buddy()
+    const entry = Object.entries(social.world.motion.students).find(
+      ([, r]) => r.buddy?.owner === social.playerId,
+    )
+    return entry ? Number(entry[0]) : null
+  },
+  change(id) {
+    return social?.connected ? social.action('buddy', { student: id }) : updateWalkers.follow(id)
+  },
+}
 talk.onclick = () => {
   if (nearby) {
     if (social?.connected) {
       social.action('talk',{student:nearby.id})
       dialog.addEventListener('close',()=>social.action('talk',{student:null}),{once:true})
     }
-    chat(nearby, modal, weatherKind(skyOptions))
+    chat(nearby, modal, weatherKind(skyOptions), buddies)
   }
 }
 soundtrack($('#music'))
@@ -1300,7 +1321,7 @@ function frame(now) {
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
-    const state = updateWalkers(social?.connected ? social.now() : now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
+    const state = updateWalkers(social?.connected ? social.now() : now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor, rooms.location()?.origin)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true

@@ -1,0 +1,81 @@
+// Device-local only. The room receives follow and release requests, never
+// the visitor's friends list or the topics discussed with each person.
+const memory = new Map()
+export function friendship(id, last) {
+  const key = 'caltech-friendship-' + id
+  let saved = memory.get(id)
+  try {
+    saved = JSON.parse(localStorage.getItem(key)) ?? saved
+  } catch {}
+  const topics = new Set(Array.isArray(saved?.topics) ? saved.topics : [])
+  if (last) topics.add(last)
+  let friend = saved?.friend === true
+  function save() {
+    const record = { topics: [...topics], friend }
+    memory.set(id, record)
+    try {
+      localStorage.setItem(key, JSON.stringify(record))
+    } catch {}
+  }
+  return {
+    get eligible() {
+      return topics.size >= 2
+    },
+    get friend() {
+      return friend
+    },
+    discuss(k) {
+      topics.add(k)
+      save()
+    },
+    set(value) {
+      if (!value || topics.size >= 2) {
+        friend = value
+        save()
+      }
+    },
+  }
+}
+
+export function friendActions(id, last, buddies) {
+  const state = friendship(id, last)
+  const bar = document.createElement('div')
+  bar.className = 'friend-actions'
+  const reply = document.querySelector('#reply')
+  reply.after(bar)
+  function button(label, fn) {
+    const b = document.createElement('button')
+    b.textContent = label
+    b.onclick = fn
+    bar.append(b)
+  }
+  function render() {
+    bar.replaceChildren()
+    if (!state.eligible) return
+    if (!state.friend) {
+      button('Make friends', () => {
+        state.set(true)
+        render()
+      })
+      return
+    }
+    const active = buddies.current() === id
+    const tag = document.createElement('span')
+    tag.textContent = 'Friend'
+    bar.append(tag)
+    button(active ? 'Stop following' : 'Walk with me', () => {
+      if (buddies.change(active ? null : id)) bar.closest('dialog').close()
+    })
+    button('Unfriend', () => {
+      if (active && !buddies.change(null)) return
+      state.set(false)
+      render()
+    })
+  }
+  render()
+  return (topic) => {
+    state.discuss(topic)
+    render()
+    if (bar.childElementCount) bar.scrollIntoView({ block: 'nearest' })
+  }
+}

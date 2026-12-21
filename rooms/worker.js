@@ -14,6 +14,10 @@ import {
   restore,
 } from './state.js'
 
+import paths from '../src/wayfinding/links.bin'
+import { loadPaths } from './buddies.js'
+loadPaths(paths)
+
 const denied = () => new Response('Open a local room from the simulator.', { status: 403 })
 export default {
   fetch(request, env) {
@@ -276,7 +280,7 @@ export class CampusRoom extends DurableObject {
   apply(ws, p, msg, wall) {
     const result = handle(this.state, p, msg, wall)
     if (!result) {
-      if (['environment', 'object', 'activity', 'talk'].includes(msg?.type) && p.budget >= 1) {
+      if (['environment', 'object', 'activity', 'talk', 'buddy'].includes(msg?.type) && p.budget >= 1) {
         this.send(ws, snapshot(this.state))
         this.send(ws, {
           type: 'notice',

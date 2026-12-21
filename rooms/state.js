@@ -220,10 +220,11 @@ export function handle(s, p, msg, now) {
   const t = roomNow(s, now)
   if (
     s.world.motion.falls[p.id] &&
-    ['object', 'talk', 'board', 'check', 'activity', 'press', 'next'].includes(msg.type)
+    ['object', 'buddy', 'talk', 'board', 'check', 'activity', 'press', 'next'].includes(msg.type)
   )
     return
   switch (msg.type) {
+    case 'buddy':
     case 'talk':
     case 'environment':
     case 'object':
@@ -271,6 +272,10 @@ export function handle(s, p, msg, now) {
       const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump)
       if (!result?.pose)
         return was ? { event: { type: 'correct', seq: msg.seq, pose: was }, to: [p.id] } : undefined
+      if (result.pose.room && was && !was.room) {
+        for (const { buddy } of Object.values(s.world.motion.students))
+          if (buddy?.owner === p.id) buddy.goal = { x: was.x, z: was.z }
+      }
       pose = p.pose = result.pose
       if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
