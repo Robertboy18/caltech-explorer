@@ -118,3 +118,16 @@ test('a report from inside Red Door restores its camera and patio exit', async (
   await page.locator('#exitGym').click()
   await expect(button).toHaveText('Enter Red Door · Patio')
 })
+
+test('an old interior link leaves a running challenge before showing the exterior', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#building-093')
+  await expect(page.locator('#card h3')).toContainText('Moore', { timeout: 90000 })
+  await page.locator('#games').click()
+  await page.locator('.game').first().click()
+  await page.locator('#start').click()
+  await expect(page.locator('#end')).toBeVisible()
+  await page.goto('/#inside-053')
+  await expect(page.locator('#end')).toBeHidden()
+  await expect(page.locator('#card h3')).toHaveText('Page House')
+})

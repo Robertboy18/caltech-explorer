@@ -1040,11 +1040,13 @@ function visitLink(event) {
   if (location.hash === '#stories') return openStories()
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
+  let exteriorIndex
   if (location.hash.startsWith('#inside-')) {
     const i = location.hash === '#inside-ramo' ? stopIndex('#ramo') : guide.lookup('#building-' + location.hash.slice(8))
     const enter = i >= 0 && rooms.forPlace(data.visits[i])
     if (enter) return enter()
-    if (i >= 0) return guide.go(i)
+    // Retired interiors need the same game, replay and input reset as building links.
+    exteriorIndex = i
   }
   if (location.hash === '#housing' || location.hash === '#traditions') {
     reset()
@@ -1069,9 +1071,9 @@ function visitLink(event) {
     Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
     return
   }
-  const index = location.hash.startsWith('#building-')
+  const index = exteriorIndex ?? (location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
-    : stopIndex(location.hash)
+    : stopIndex(location.hash))
   const fly = {
     '#browne-door': [westLanding.x, westLanding.z, Math.PI/2, 1.77, -.028],
     '#browne-porch': [northLanding.x, northLanding.z, Math.PI/2, 1.77, -.028],
