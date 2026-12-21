@@ -136,7 +136,7 @@ export function weatherSystem(scene, ground, buildingAt, options) {
     if (air.damp.value) field.update(cam.position)
   }
   return {
-    step(now, low, busy) {
+    step(now, low, busy, shared) {
       const config = presets[weatherKind(options)]
       const seconds = now * 0.001
       const breeze = airflow(seconds, options.wind)
@@ -144,7 +144,8 @@ export function weatherSystem(scene, ground, buildingAt, options) {
       air.airTime.value = seconds
       // Integrate displacement. Multiplying a new speed by total session
       // time would teleport every cloud and raindrop as the slider moves.
-      travel += (seconds - last) * previousWind
+      if(shared) travel=shared.travel+(now-shared.at)*.001*shared.wind
+      else travel += (seconds - last) * previousWind
       last = seconds
       previousWind = options.wind
       air.cloudShift.value.set(-0.00094 * travel, 0.00034 * travel)

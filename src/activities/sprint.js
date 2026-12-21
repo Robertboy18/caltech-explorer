@@ -30,8 +30,12 @@ export function dash(area, p) {
     if (outcome === 'on') prompt('On beat', 'Stride')
     if (outcome === 'off') prompt('Off beat', 'Stride')
   }
-  function frame(dt) {
-    sprintStep(state, dt)
+  function frame(dt, shared) {
+    if (shared) {
+      Object.assign(state, shared)
+      if (state.cue && state.time - state.last <= 0.78)
+        prompt(state.cue === 'on' ? 'On beat' : 'Off beat', 'Stride')
+    } else sprintStep(state, dt)
     Object.assign(p, sprintPoint(state.distance))
     const metre = Math.floor(state.distance)
     if (metre !== lastMetre) {

@@ -452,6 +452,12 @@ export function gym() {
   const floor = maple(kit)
   const { ball, shade } = basketball(scene)
   function prepare(level, points, count, swish) {
+    // A spectator entering mid-shot sees the same ball, net and score clocks.
+    if (count === undefined && this?.practice) {
+      points = this.practice.points
+      count = this.practice.count
+      swish = this.practice.ball?.swish
+    }
     display(points, count)
     if (count === undefined) {
       ball.position.set(0.86, basket.ball, 6)

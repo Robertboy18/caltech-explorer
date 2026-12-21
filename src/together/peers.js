@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { fallenAt } from './movement'
+import { roomObjects } from '../roomObjects'
+import { cannonPose } from '../fleming'
 import { driverZ } from '../cartStops'
 import { avatars } from '../avatar'
 import { batchParts } from '../bike'
@@ -63,7 +66,12 @@ function peer() {
     })
     if (cart)
       point.set(cart.seatX, 2.38, driverZ).applyQuaternion(cart.quaternion).add(cart.position)
-    else point.set(v.x, v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18), v.z)
+    else
+      point.set(
+        v.x,
+        v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18 - (v.knockdown?.tilt ?? 0)),
+        v.z,
+      )
   }
   function label(player, cam, blocked, reaction) {
     if (!root.visible) return
@@ -101,7 +109,16 @@ function peer() {
     })
     for (const item of resources) item.dispose()
   }
-  return { root, draw, label, hide, dispose, get labeled() { return !tag.hidden } }
+  return {
+    root,
+    draw,
+    label,
+    hide,
+    dispose,
+    get labeled() {
+      return !tag.hidden
+    },
+  }
 }
 
 // Play each update over roughly one packet interval. Never slide between
@@ -178,7 +195,7 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
     }
     return changed
   }
-  function draw(state, me, now, dt) {
+  function draw(state, me, now, dt, serverNow) {
     const room = rooms.location()?.current
     let changed = previousRoom !== room
     previousRoom = room
@@ -192,6 +209,8 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
       const seat = state.carts[index]
       const seatX = seat?.passenger ? (seat.passenger === player.id ? 0.3025 : -0.3025) : 0
       const cart = car && { seatX, position: car.position, quaternion: car.quaternion }
+      const hit = fallenAt(state.world?.motion?.falls[player.id], serverNow)
+      const lift = roomObjects?.lifting(player.id) ? cannonPose() : null
       const v = cart
         ? {
             ...entry.pose,
@@ -202,7 +221,13 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
             room: '',
             mode: 2,
           }
-        : entry.pose
+        : hit && entry.pose
+          ? { ...entry.pose, x: hit.x, z: hit.z, mode: 0, knockdown: hit }
+          : lift && entry.pose
+            ? { ...entry.pose, lift }
+            : entry.pose
+      if (hit || lift || entry.animating) entry.moving = true
+      entry.animating = !!(hit || lift)
       // Glass shows outdoor visitors in world coordinates. Never attach
       // them to the room or expose their labels through a wall.
       const outside = !!(room && v?.room === '' && rooms.windowPosition)

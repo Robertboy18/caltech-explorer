@@ -1,3 +1,7 @@
+import { createWorld, releaseWorld, worldCommand } from './world.js'
+import { roomNow, wake, sleep } from './lifetime.js'
+import { acceptMove } from './motion.js'
+import { activityJump, runnerPose } from './activities.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -13,9 +17,13 @@ import { puzzles, press, solved } from '../src/rules/stack.js'
 
 export const grace = 45000
 const index = (a, i) => Number.isInteger(i) && i >= 0 && i < a.length
-export function lobby(key) {
+export function lobby(key, wall = Date.now()) {
   return {
     key,
+    ownerKey: crypto.randomUUID(),
+    world: createWorld(wall),
+    revision: 0,
+    elapsed: 0,
     host: null,
     serial: 0,
     locked: false,
@@ -28,9 +36,12 @@ function member(p) {
   return { id: p.id, slot: p.slot, look: p.look, quiet: p.quiet }
 }
 // No resume tickets, room key, review queue or private text on the wire.
-export function snapshot(s) {
+export function snapshot(s, wall = Date.now()) {
   return {
     type: 'state',
+    revision: s.revision,
+    now: roomNow(s, wall),
+    world: s.world,
     host: s.host,
     locked: s.locked,
     carts: s.carts,
@@ -44,14 +55,57 @@ export function snapshot(s) {
 }
 // Save only lifecycle changes, parked carts and game progress. Latest
 // motion and a bounded review request live in the socket attachment.
-export function persist(s) {
-  return { ...s, players: s.players.map((p) => ({ ...member(p), until: p.until, token: p.token })) }
+export function persist(s, wall = Date.now()) {
+  return {
+    ...s,
+    checkpointAt: wall,
+    players: s.players.map((p) => ({
+      ...member(p),
+      until: p.until,
+      token: p.token,
+      owner: p.owner,
+      arrived: p.arrived,
+    })),
+  }
 }
 export function attachment(p) {
-  const { id, pose, budget, refill, chatAt, reactionAt, pending } = p
-  return { id, pose, budget, refill, chatAt, reactionAt, pending }
+  const {
+    id,
+    pose,
+    budget,
+    refill,
+    chatAt,
+    reactionAt,
+    pending,
+    arrived,
+    seq,
+    lastMove,
+    credit,
+    recovered,
+  } = p
+  return {
+    exiting: p.exiting,
+    id,
+    pose,
+    budget,
+    refill,
+    chatAt,
+    reactionAt,
+    pending,
+    arrived,
+    seq,
+    lastMove,
+    credit,
+    recovered,
+  }
 }
 export function restore(s, active, now) {
+  s.world ??= createWorld(now)
+  s.revision ??= 0
+  s.elapsed ??= 0
+  if (active.length) wake(s, now)
+  else if (s.since != null) sleep(s, Math.min(now, s.checkpointAt ?? now))
+  delete s.checkpointAt
   for (const p of s.players) {
     const live = active.find((v) => v?.id === p.id)
     if (live) {
@@ -70,24 +124,38 @@ function designate(s) {
   s.host = (s.players.find((p) => !p.until) ?? s.players[0])?.id ?? null
 }
 export function prune(s, now) {
+  for (const p of s.players)
+    if (p.until && p.until <= now) releaseWorld(s, p, roomNow(s, now), true)
   s.players = s.players.filter((p) => !p.until || p.until > now)
   for (const p of s.players) if (p.pending?.expires <= now) p.pending = null
   designate(s)
 }
-export function enter(s, key, token, now) {
+export function enter(s, key, token, now, owner = false) {
   if (!validID(key) || key !== s.key) return
   prune(s, now)
   if (token) {
     const p = s.players.find((p) => p.token === token)
     if (!p?.until) return
     p.until = 0
+    wake(s, now)
+    if (p.owner) s.host = p.id
     return p
   }
-  if (s.locked || s.players.length >= nicknames.length) return
+  if (owner && s.players.some((a) => a.owner && !a.until)) return
+  if (owner) {
+    for (const other of s.players) if (other.owner) releaseWorld(s, other, roomNow(s, now), true)
+    s.players = s.players.filter((a) => !a.owner)
+  }
+  if ((!owner && s.locked) || s.players.length >= nicknames.length) return
   const slot = nicknames.findIndex((_, n) => !s.players.some((p) => p.slot === n))
   const p = { id: ++s.serial, slot, look: slot, token: crypto.randomUUID(), until: 0, quiet: false }
+  wake(s, now)
+  p.owner = owner
   s.players.push(p)
-  s.host ??= p.id
+  if (owner) {
+    for (const other of s.players) other.pending = null
+    s.host = p.id
+  } else s.host ??= p.id
   return p
 }
 function park(cart, pose) {
@@ -103,12 +171,14 @@ function copyDriver(s, c) {
 function disembark(s, id) {
   const cart = s.carts.find((c) => c.driver === id || c.passenger === id)
   if (!cart) return false
+  for (const p of s.players) if (p.id === id || p.id === cart.passenger) p.exiting = true
   if (cart.driver === id) cart.driver = null
   cart.passenger = null
   return true
 }
 export function leave(s, p, now, explicit = false) {
   disembark(s, p.id)
+  releaseWorld(s, p, roomNow(s, now), explicit)
   // A private draft goes only to the host it was submitted to.
   const withdrawn = []
   if (s.host === p.id)
@@ -121,6 +191,7 @@ export function leave(s, p, now, explicit = false) {
     s.players = s.players.filter((x) => x.id !== p.id)
     designate(s)
   } else p.until = now + grace
+  if (!s.players.some((a) => !a.until)) sleep(s, now)
   return withdrawn
 }
 
@@ -141,19 +212,72 @@ export function handle(s, p, msg, now) {
   p.budget--
   const host = s.host === p.id
   const target = s.players.find((v) => v.id === msg.id && v !== p)
+  const t = roomNow(s, now)
+  if (
+    s.world.motion.falls[p.id] &&
+    ['object', 'talk', 'board', 'check', 'activity', 'press', 'next'].includes(msg.type)
+  )
+    return
   switch (msg.type) {
+    case 'talk':
+    case 'environment':
+    case 'object':
+    case 'activity':
+      if (msg.type === 'activity' && msg.action === 'stack' && s.game?.name === 'lights') {
+        const g = s.game
+        // The room panel and Campus Games operate the same bank of switches.
+        if (msg.next && (!host || (g.done && g.stage + 1 === puzzles.length))) return
+        if (!worldCommand(s, p, msg, t, now)) return
+        Object.assign(g, s.world.activities.stack)
+        g.done = solved(g.stage, g.values)
+        g.last = p.id
+        return changed
+      }
+      if (worldCommand(s, p, msg, t, now)) return { world: true }
+      return
     case 'move': {
-      const pose = packPose(msg.pose)
+      let pose = packPose(msg.pose)
       if (!pose || s.carts.some((c) => c.passenger === p.id)) return
       const cart = s.carts.find((c) => c.driver === p.id)
+      const was = p.pose
+      const jump = msg.jump === true
+      const race = !jump && runnerPose(s, p, t)
       if (cart) {
-        if (pose.mode !== 2 || pose.room || Math.hypot(pose.x - cart.x, pose.z - cart.z) > 12)
-          return { event: { type: 'correct', pose: p.pose }, to: [p.id] }
-        park(cart, pose)
+        if (
+          jump ||
+          pose.mode !== 2 ||
+          pose.room ||
+          Math.hypot(pose.x - cart.x, pose.z - cart.z) > 12
+        )
+          return { event: { type: 'correct', seq: msg.seq, pose: p.pose }, to: [p.id] }
       }
-      p.pose = pose
+      const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump)
+      if (!result?.pose)
+        return was ? { event: { type: 'correct', seq: msg.seq, pose: was }, to: [p.id] } : undefined
+      pose = p.pose = result.pose
+      if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
-      return { event: { type: 'move', id: p.id, pose }, except: p.id }
+      const jumped = jump || result.jump || !was || was.room !== pose.room
+      const cancelled = jumped && activityJump(s, p, t)
+      if (s.game?.name === 'relay') {
+        const stop = course[s.game.stamps.length]
+        if (jumped || cart || pose.room || pose.mode === 1) p.arrived = undefined
+        if (
+          stop &&
+          !jumped &&
+          !cart &&
+          !pose.room &&
+          pose.mode !== 1 &&
+          Math.hypot(pose.x - stop.x, pose.z - stop.z) > 7
+        )
+          p.arrived = s.game.stamps.length
+      }
+      return {
+        event: { type: 'move', id: p.id, pose, jump: !!jumped },
+        except: p.id,
+        correct: result.correct,
+        world: result.changed || cancelled,
+      }
     }
     case 'look':
       if (!index(colors, msg.index) || p.look === msg.index) return
@@ -182,15 +306,20 @@ export function handle(s, p, msg, now) {
         s.carts.some((c) => c.driver === p.id || c.passenger === p.id)
       )
         return
+      if (s.world.objects.seats[p.id]) return
       const c = s.carts[msg.index]
       if (Math.hypot(p.pose.x - c.x, p.pose.z - c.z) > 4.1) return
       if (msg.seat === 'driver' && !c.driver) {
+        p.lastMove = undefined
+        p.credit = undefined
         c.driver = p.id
         p.pose = { ...p.pose, x: c.x, z: c.z, yaw: c.yaw, mode: 2, sitting: false }
       } else if (msg.seat === 'passenger' && c.driver && !c.passenger) {
         c.passenger = p.id
         copyDriver(s, c)
       } else return
+      p.exiting = false
+      p.arrived = undefined
       return changed
     }
     case 'emote':
@@ -240,10 +369,13 @@ export function handle(s, p, msg, now) {
     }
     case 'start': {
       if (!host) return
-      if (msg.game === 'relay') s.game = { name: 'relay', stamps: [], done: false }
-      else if (msg.game === 'lights')
-        s.game = { name: 'lights', stage: 0, values: [...puzzles[0].initial], done: false }
-      else if (msg.game === null) s.game = null
+      if (msg.game === 'relay') {
+        s.game = { name: 'relay', stamps: [], done: false }
+        for (const a of s.players) a.arrived = undefined
+      } else if (msg.game === 'lights') {
+        s.world.activities.stack = { stage: 0, values: [...puzzles[0].initial] }
+        s.game = { name: 'lights', ...s.world.activities.stack, done: false }
+      } else if (msg.game === null) s.game = null
       else return
       return changed
     }
@@ -253,12 +385,16 @@ export function handle(s, p, msg, now) {
       g.values = press(g.stage, g.values, msg.index)
       g.done = solved(g.stage, g.values)
       g.last = p.id
+      s.world.activities.stack = { stage: g.stage, values: g.values }
+      if (g.done && g.stage + 1 === puzzles.length)
+        s.world.activities.results.stack = { id: p.id, message: 'All houses unlocked!' }
       return changed
     }
     case 'next': {
       const g = s.game
       if (!host || g?.name !== 'lights' || !g.done || g.stage + 1 >= puzzles.length) return
       g.values = [...puzzles[++g.stage].initial]
+      s.world.activities.stack = { stage: g.stage, values: g.values }
       g.done = false
       return changed
     }
@@ -267,6 +403,7 @@ export function handle(s, p, msg, now) {
       if (
         g?.name !== 'relay' ||
         g.done ||
+        p.arrived !== g.stamps.length ||
         !p.pose ||
         p.pose.room ||
         p.pose.mode === 1 ||

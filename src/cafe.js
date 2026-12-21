@@ -1,3 +1,5 @@
+import { roomObjects } from './roomObjects'
+import { brewTime, returnTime, atRegister, atHandoff } from './roomRules'
 import { seating } from './seating'
 import { marketDoor } from './marketDoor'
 import { books } from './storeLobby'
@@ -12,8 +14,7 @@ export function marketExit({ x, z }) {
   if (x < -2.78 && Math.abs(z + 20.406) < 0.84) return patioExit
 }
 
-export const brewTime = 5200
-export const returnTime = 3100
+export { brewTime, returnTime }
 
 const cookie = 'caltech_order_v1='
 const lifetime = 86400
@@ -64,32 +65,45 @@ export function cafe(seats) {
     get seat() {
       return chairs.seat
     },
+    seats,
     stand: chairs.stand,
     service(now) {
+      if (roomObjects) return roomObjects.service()
       if (!ticket || (!order && now >= readyAt + returnTime)) return null
       return { elapsed: Math.max(0, now - readyAt + brewTime), pastry, collected: !order }
     },
     label(now) {
-      if (order)
+      const shared = roomObjects?.ticket()
+      if (shared) {
+        const age = roomObjects.now()-shared.start
+        return 'Order ' + shared.ticket + ' · ' + (age < 0 ? 'In queue' :
+          age < brewTime ? 'Making espresso' : 'Pick up at the main counter')
+      }
+      if (!roomObjects && order)
         return now < readyAt
           ? 'Order ' + ticket + ' · Making espresso'
           : 'Order ' + ticket + ' · Pick up at the main counter'
       if (now < noticeUntil) return 'Moshaal · Take a book or leave one for another reader'
+      const queued = roomObjects?.orders.filter(q => !q.collected && roomObjects.now() < q.start + brewTime)
+      if (queued?.length) return 'Red Door · Making order ' + queued[0].ticket
       return 'Red Door · Café'
     },
     action({ x, z }, now) {
       if (chairs.seat) return chairs.action({ x, z })
-      if (!order && Math.hypot(x - books.x, z - books.z) < 1.3 && z > books.z)
+      const shared = roomObjects?.ticket()
+      const outstanding = roomObjects ? !!shared : order
+      if (!outstanding && Math.hypot(x - books.x, z - books.z) < 1.3 && z > books.z)
         return [
           'Browse the book exchange',
           () => {
             noticeUntil = now + 4400
           },
         ]
-      if (!order && x > 2.78 && x < 4.51 && z < -3.7 && z > -5.14)
+      if (!outstanding && atRegister({x,z}))
         return [
           'Order at the register',
           (withPastry = false, placed = now) => {
+            if (roomObjects) return roomObjects.order(withPastry)
             ticket++
             order = true
             pastry = withPastry
@@ -98,7 +112,12 @@ export function cafe(seats) {
           },
           'register',
         ]
-      if (order && now >= readyAt && x > -0.08 && x < 1.6 && z > 0.31 && z < 2.07)
+      if (shared && roomObjects.now() >= shared.start + brewTime && atHandoff({x,z}))
+        return [
+          (shared.pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + shared.ticket,
+          () => roomObjects.collect(shared.ticket),
+        ]
+      if (!roomObjects && order && now >= readyAt && atHandoff({x,z}))
         return [
           (pastry ? 'Pick up espresso and croissant' : 'Pick up espresso') + ' · ' + ticket,
           () => {

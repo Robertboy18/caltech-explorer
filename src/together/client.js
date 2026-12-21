@@ -1,3 +1,6 @@
+import { objects } from './objects'
+import { activities } from './activities'
+import { applyFall } from './movement'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions } from './protocol'
@@ -6,8 +9,8 @@ import { roomPanel } from './panel'
 import { canRide, tyreRadius } from '../motion'
 import { cruise, stopRolling } from '../momentum'
 
-// The rest of the simulator owns travel, camera and collision. This adapter
-// only lends it vehicles that the room has actually assigned to this user.
+// Predict locally, then reconcile with room decisions. Solo state stays
+// separate from shared vehicles, activities and interactive furniture.
 export function together(api) {
   const { rooms, fleet, p, ground, avatar, mode, enterCart, dismount, invalidate } = api
   const peers = visitors(api)
@@ -27,6 +30,32 @@ export function together(api) {
     here,
     key,
     floor
+  let ownership = {},
+    seq = 0,
+    lastJump = 0,
+    previous,
+    jumpPending,
+    anchor,
+    stamp,
+    delay = 0,
+    lastTime = 0
+  function now() {
+    return (lastTime = Math.max(lastTime, anchor + performance.now() - stamp))
+  }
+  function action(type, payload) {
+    if (!active) return false
+    share(true)
+    return wire.send({ ...payload, type })
+  }
+  const context = { ...api, now, action, connected: () => active }
+  const shared = [objects(context), activities(context)]
+  function sync(msg) {
+    anchor = msg.now + delay
+    stamp = performance.now()
+    for (const controller of shared) controller.sync(state.world, id, state.players)
+    api.environment(state.world, now(), state.host === id)
+    invalidate()
+  }
   function pose() {
     const where = rooms.location()
     if (where) {
@@ -66,15 +95,27 @@ export function together(api) {
     })
   }
   function share(force = false) {
-    if (!active || seat === 'passenger' || releasing) return
+    if (!active || seat === 'passenger' || releasing || p.knockdown) return
     const now = performance.now()
     if (!force && now - lastCheck < 90) return
     lastCheck = now
     const next = pose()
     if (!next) return
+    const distance = previous ? Math.hypot(next.x - previous.x, next.z - previous.z) : Infinity
+    if (!next.room && !seat && !next.sitting && (distance > 3 || jumpPending))
+      next.y = ground(p.x, p.z) + (next.mode === 1 ? p.alt : 0)
     const current = JSON.stringify(next)
-    if (!force && current === lastPose && now - lastSend < 5000) return
-    if (wire.send({ type: 'move', pose: next })) {
+    if (current === lastPose && now - lastSend < (force ? 100 : 5000) && !jumpPending) return
+    const jump =
+      !seat &&
+      (jumpPending ||
+        !previous ||
+        previous.room !== next.room ||
+        distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3))
+    if (wire.send({ type: 'move', pose: next, seq: ++seq, jump })) {
+      if (jump) lastJump = seq
+      jumpPending = false
+      previous = next
       lastPose = current
       lastSend = now
     }
@@ -182,6 +223,10 @@ export function together(api) {
   function receive(msg) {
     if (msg.type === 'joined') {
       id = msg.id
+      ownership = { owner: msg.owner, saved: msg.saved }
+      previous = null
+      delay = 0
+      lastTime = 0
       lastPose = null
       return
     }
@@ -194,12 +239,31 @@ export function together(api) {
       tracker.sync(state, id)
       if (first && !seat) clearVehicleOverlap()
       tint(state.players.find((v) => v.id === id)?.look)
+      sync(msg)
       panel.update(state, id, first)
       if (first) share(true)
       invalidate()
       return
     }
     if (!active) return
+    if (msg.type === 'clock' || msg.type === 'world') {
+      const patch = msg.type === 'world'
+      if (msg.revision !== state.revision + (patch ? 1 : 0)) {
+        wire.send({ type: 'resync' })
+        return
+      }
+      if (!patch) {
+        if (Number.isFinite(msg.delay)) delay = msg.delay
+        anchor = msg.now + delay
+        stamp = performance.now()
+      }
+      if (patch) {
+        state.revision = msg.revision
+        Object.assign(state.world, msg.changes)
+        sync(msg)
+      }
+      return
+    }
     if (msg.type === 'move') {
       const player = state.players.find((v) => v.id === msg.id)
       if (!player) return
@@ -215,21 +279,34 @@ export function together(api) {
       return
     }
     if (msg.type === 'correct') {
-      if (seat === 'driver') {
-        const { x, z, yaw } = msg.pose
+      if (msg.seq < lastJump || !msg.pose || msg.pose.room !== pose()?.room || jumpPending) return
+      const { x, z, yaw } = msg.pose
+      if (rooms.inside) Object.assign(rooms.location().here, { x, z })
+      else {
         stopRolling(p)
-        Object.assign(p, { x, z, yaw })
-        fleet.update(p)
-        lastPose = null
-        invalidate()
+        Object.assign(p, { x, z })
+        if (mode() === 1 && msg.pose.mode === 1) p.alt = msg.pose.y - ground(x, z)
+        if (seat === 'driver') {
+          p.yaw = yaw
+          fleet.update(p)
+        }
       }
+      previous = msg.pose
+      lastPose = null
+      invalidate()
       return
     }
     if (msg.type === 'emote') peers.emote(msg.id, reactions[msg.index])
     panel.event(msg)
   }
   function pause() {
-    active = false
+    if (active) {
+      active = false
+      for (const controller of shared) controller.clear()
+      api.environment(null)
+      p.knockdown = undefined
+      jumpPending = false
+    }
     state = null
     peers.sync(null)
     tracker.clear()
@@ -256,6 +333,7 @@ export function together(api) {
     )
   }
   const panel = roomPanel({
+    ownership: () => ownership,
     begin,
     send,
     leave() {
@@ -274,6 +352,30 @@ export function together(api) {
   return {
     link,
     open: panel.open,
+    now,
+    action,
+    jump() {
+      if (active && !seat) jumpPending = true
+    },
+    get world() {
+      return state?.world
+    },
+    get host() {
+      return active && state.host === id
+    },
+    prepare() {
+      if (!active) return
+      const t = now()
+      api.environment(state.world, t, state.host === id)
+      for (const controller of shared) controller.tick(t)
+      const down = applyFall(p, mode(), state.world.motion, id, t)
+      if (down) {
+        if (mode() !== 0) dismount()
+        stopRolling(p)
+        invalidate()
+      }
+      return down
+    },
     map(...args) {
       tracker.map(...args)
     },
@@ -316,7 +418,7 @@ export function together(api) {
       if (!active) return
       share()
       const me = pose()
-      if (me && peers.draw(state, me, now, dt)) invalidate()
+      if (me && peers.draw(state, me, now, dt, context.now())) invalidate()
       if (!rooms.inside) {
         peers.labels(state)
         tracker.tick(now, me)

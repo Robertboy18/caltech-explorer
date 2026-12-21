@@ -1,4 +1,5 @@
-import { cartHalfLength, cartHalfWidth } from './cartStops'
+import { cartImpact, studentAt } from './together/movement'
+import { cannonPose } from './fleming'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
@@ -70,24 +71,7 @@ export function* routeBatches(
   return routes
 }
 
-// Cart coordinates use local -Z as forward. Sweep the bumper over the
-// distance travelled this frame, including reverse, with shoulder clearance.
-export function cartImpact(player, travel, x, z, bike = false) {
-  if (!travel) return null
-  if (bike && Math.abs(travel) <= 6 * player.frameTime) return null
-  const a = Math.sin(player.yaw),
-    b = Math.cos(player.yaw)
-  const side = (x - player.x) * b + (z - player.z) * a
-  const along = ((x - player.x) * a - (z - player.z) * b) * Math.sign(travel)
-  const nose = bike ? 1.16 : cartHalfLength + .18
-  if (Math.abs(side) > (bike ? .54 : cartHalfWidth + .18) || along > nose || along < -nose - Math.abs(travel))
-    return null
-  const angle =
-    player.yaw +
-    (travel < 0 ? Math.PI : 0) +
-    Math.sign(travel) * (side < 0 ? -0.62 : 0.62)
-  return { x, z, dx: Math.sin(angle), dz: -Math.cos(angle) }
-}
+export { cartImpact }
 
 // Move a small share of the population toward the Mall, lunch, athletics
 // and housing on already checked footways. Preserve the Mall crossing.
@@ -147,6 +131,7 @@ export function walkers(
   }
   const peopleView = walkerView(scene, people.length)
   const shifts = campusShifts(people, routes)
+  const phases = people.map(p => p.phase)
   let nearby = []
   // One walker at a time can be called off the path to a spot nearby. They
   // hurry along their own route until they are abreast of it, cross over,
@@ -260,6 +245,7 @@ export function walkers(
     }
     p.pose = e.stage === 'ready' ? e.pose ?? { crouch: 0, hold: 0 } : undefined
   }
+  let motion, sharedPeople
   const probes = new Set()
   const tick = (time, eye, low, hour, player, button, travel = 0, vehicle = 'cart', floor = ground(player.x,player.z)) => {
     const shift = schedule(hour)
@@ -281,7 +267,53 @@ export function walkers(
       friend = null,
       active = false
     peopleView.begin()
-    for (const p of people) {
+    function render(p,X,Z,yaw,step,fall,gait) {
+      const horizontal = Math.hypot(eye.x - X, eye.z - Z)
+      if (horizontal > (low ? 48 : 98)) return
+      const distance = Math.hypot(X - player.x, Z - player.z)
+      if (distance < 16) nearby.push(p)
+      if ((!motion || (!p.fall && !p.pose)) && distance < closest && sameLevel(X,Z)) {
+        closest = distance
+        p.hour = hour
+        friend = p
+      }
+      if (distance < 22) active = true
+      // Keep the same poses and colors. Only simplify the curves once
+      // they are small on screen, including directly below a flight.
+      const y = ground(X, Z)
+      const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
+      p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
+      peopleView.queue(
+        p,
+        y,
+        yaw,
+        step * 4.6,
+        range < 20,
+        fall,
+        gait,
+      )
+
+    }
+    // Multiplayer never runs the solo encounter, sidestep or summon logic.
+    // Keep its route phase, fall timers and active shift separate so a
+    // hidden tab can join mid-animation without fast-forwarding the scene.
+    if (motion) {
+      sharedPeople ??= people.map(p => ({ ...p, phase: phases[p.id] }))
+      for (const p of sharedPeople) {
+        const record = motion.students[p.id]
+        const period = record?.task?.period ?? motion.period
+        const route = shifts[period][p.id]
+        const state = studentAt(p,route,route!==people[p.id],period,time,record)
+        if (!state) continue
+        const {x,z,yaw,step,fall,gait,helping} = state
+        p.X = x
+        p.Z = z
+        p.fall = record?.task?.kind === 'fall'
+        p.pose = helping ? cannonPose() : undefined
+        if (fall || helping) active = true
+        render(p,x,z,yaw,step,fall,gait)
+      }
+    } else for (const p of people) {
       let period = shift
       if (p.period !== undefined && p.period !== shift) {
         const next = shifts[shift][p.id]
@@ -400,36 +432,20 @@ export function walkers(
       p.X = X
       p.Z = Z
       occupied.push(p)
-      const horizontal = Math.hypot(eye.x - X, eye.z - Z)
-      if (horizontal > (low ? 48 : 98)) continue
-      const distance = Math.hypot(X - player.x, Z - player.z)
-      if (distance < 16) nearby.push(p)
-      if (distance < closest && sameLevel(X,Z)) {
-        closest = distance
-        p.hour = hour
-        friend = p
-      }
-      if (distance < 22) active = true
-      // Keep the same poses and colors. Only simplify the curves once
-      // they are small on screen, including directly below a flight.
-      const y = ground(X, Z)
-      const range = Math.hypot(horizontal, (eye.y ?? y) - y - 1)
-      p.distant = scene.userData.graphics !== 'maximum' && range > (p.distant ? 20 : 24)
-      peopleView.queue(
-        p,
-        y,
-        yaw,
-        (step + (away ? away.walked : 0)) * 4.6,
-        range < 20,
-        fall,
-        gait,
-      )
+      render(p,X,Z,yaw,step+(away?.walked ?? 0),fall,gait)
     }
     if (button.hidden === !!friend) button.hidden = !friend
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
     probes.clear()
     return { friend, active: active || !!errand }
+  }
+  tick.multiplayer = next => {
+    if (!!motion !== !!next) {
+      nearby = []
+      sharedPeople = undefined
+    }
+    motion = next
   }
   tick.draw = peopleView.draw
   tick.summon = summon

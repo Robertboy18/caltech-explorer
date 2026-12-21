@@ -13,7 +13,7 @@ function setup() {
   const a = enter(s, key, null, now)
   const b = enter(s, key, null, now)
   const send = (p, op, time = now) => handle(s, p, op, time)
-  for (const user of [a, b]) send(user, { type: 'move', pose: pose() })
+  for (const user of [a, b]) send(user, { type: 'move', pose: pose(-11 + user.id, 103) })
   return { s, a, b, key, send }
 }
 
@@ -111,7 +111,7 @@ test('the room serializes cart claims, follows the driver and releases both seat
   const [x, z] = parkingSpots[0],
     drive = { type: 'board', index: 0, seat: 'driver' }
   expect(send(a, drive)).toBeUndefined()
-  for (const p of [a, b]) send(p, { type: 'move', pose: pose(x + 1.5, z) })
+  for (const p of [a, b]) send(p, { type: 'move', jump: true, pose: pose(x + 1.5, z) })
   expect(send(a, drive)).toBeTruthy()
   expect(send(b, drive)).toBeUndefined()
   expect(send(b, { ...drive, seat: 'passenger' })).toBeTruthy()
@@ -145,8 +145,14 @@ test('three shared stacks and outdoor checkpoint progress are computed in the ro
   expect(send(a, { type: 'check' })).toBeUndefined()
   for (const [i, stop] of course.entries()) {
     const p = i % 2 ? a : b
-    send(p, { type: 'move', pose: pose(stop.x, stop.z) }, now + 1000 * (i + 1))
-    expect(send(p, { type: 'check' }, now + 1000 * (i + 1))).toBeTruthy()
+    const at = now + 1000 * (i + 1)
+    const approach = (offset) => ({ ...pose(stop.x + offset, stop.z), y: 4 })
+    send(p, { type: 'move', jump: true, pose: approach(0) }, at)
+    expect(send(p, { type: 'check' }, at)).toBeUndefined()
+    send(p, { type: 'move', jump: true, pose: approach(8) }, at + 100)
+    send(p, { type: 'move', pose: approach(7.5) }, at + 200)
+    send(p, { type: 'move', pose: approach(6) }, at + 450)
+    expect(send(p, { type: 'check' }, at + 450)).toBeTruthy()
   }
   expect(s.game.done).toBe(true)
   expect(s.game.stamps).toHaveLength(course.length)
@@ -168,11 +174,11 @@ test('member traffic is bounded and spectators cannot boot the host', () => {
 test('recover both seats in either attachment order and send a driver back to the cart after an invalid jump', () => {
   const { a, b, s, send } = setup()
   const [x, z] = parkingSpots[0]
-  for (const p of [a, b]) send(p, { type: 'move', pose: pose(x + 1, z) })
+  for (const p of [a, b]) send(p, { type: 'move', jump: true, pose: pose(x + 1, z) })
   send(b, { type: 'board', seat: 'driver', index: 0 })
   send(a, { type: 'board', seat: 'passenger', index: 0 })
   const saved = persist(s)
-  send(b, { type: 'move', pose: { ...pose(x, z + 3), mode: 2 } })
+  send(b, { type: 'move', pose: { ...pose(x, z + 3), mode: 2 } }, now + 500)
   const lost = send(b, { type: 'move', pose: { ...pose(x, z + 18), mode: 2 } })
   expect(lost).toMatchObject({ event: { type: 'correct', pose: { x, z: z + 3 } }, to: [b.id] })
   const recovered = restore(
@@ -221,7 +227,7 @@ test('a quiet reconnect preserves interpolation only within one scene, with the 
 test('an exhausted command budget cannot strand a passenger in a parked cart', () => {
   const { a, b, send, s } = setup()
   const [x, z] = parkingSpots[0]
-  for (const p of [a, b]) send(p, { type: 'move', pose: pose(x + 1, z) })
+  for (const p of [a, b]) send(p, { type: 'move', jump: true, pose: pose(x + 1, z) })
   send(a, { type: 'board', seat: 'driver', index: 0 })
   send(b, { type: 'board', seat: 'passenger', index: 0 })
   a.budget = 0
@@ -234,14 +240,56 @@ test('a relay counts a bike but never a driver or passenger', () => {
   const { a, b, s, send } = setup()
   const { x, z } = course[0]
   Object.assign(s.carts[0], { x, z })
-  for (const p of [a, b]) send(p, { type: 'move', pose: pose(x + 1, z) })
+  for (const p of [a, b]) send(p, { type: 'move', jump: true, pose: pose(x + 1, z) })
   send(a, { type: 'start', game: 'relay' })
   send(a, { type: 'board', index: 0, seat: 'driver' })
   send(b, { type: 'board', index: 0, seat: 'passenger' })
   for (const p of [a, b]) expect(send(p, { type: 'check' })).toBeUndefined()
   expect(s.game.stamps).toEqual([])
   send(a, { type: 'park' })
-  send(b, { type: 'move', pose: { ...pose(x + 1, z), mode: 2 } })
-  expect(send(b, { type: 'check' })).toBeTruthy()
+  for (const [i, offset] of [8, 7.5, 6].entries()) {
+    send(
+      b,
+      { type: 'move', jump: i === 0, pose: { ...pose(x + offset, z), mode: 2, yaw: -Math.PI / 2 } },
+      now + 200 * i,
+    )
+  }
+  expect(send(b, { type: 'check' }, now + 600)).toBeTruthy()
   expect(s.game.stamps).toEqual([b.id])
+})
+
+test('restart with no live sockets freezes the last active checkpoint', () => {
+  const { s } = setup()
+  const data = structuredClone(persist(s, now + 40))
+  const restored = restore(data, [], now + 45000)
+  expect(snapshot(restored, now + 50000).now).toBe(40)
+})
+test('a reconnect cannot cancel a fall and expired reservations are cleaned up', () => {
+  const { s, a, key, send } = setup()
+  s.world.motion.falls[a.id] = { time: 0, x: -10, z: 103, dx: 1, dz: 0, run: 0 }
+  leave(s, a, now + 5)
+  enter(s, key, a.token, now + 50)
+  expect(s.world.motion.falls[a.id]).toBeDefined()
+  expect(send(a, { type: 'move', pose: pose(-11, 103), seq: 2 }, now + 90)?.event).toMatchObject({
+    type: 'correct',
+    seq: 2,
+  })
+  leave(s, a, now + 200)
+  prune(s, now + 60000)
+  expect(s.world.motion.falls).toEqual({})
+})
+
+test('the same actions and visitor numbers stay independent across worlds', () => {
+  const first = setup(),
+    second = setup()
+  const before = structuredClone(snapshot(second.s, now))
+  first.send(first.a, { type: 'environment', action: 'weather', kind: 'rain', wind: 6 })
+  first.send(first.b, { type: 'activity', action: 'board', row: 0, bit: 4 })
+  first.send(first.a, { type: 'lock', on: true })
+  expect(first.s.world.activities.board).toEqual([4, 0])
+  expect(first.s.world.climate.kind).toBe('rain')
+  expect(snapshot(second.s, now)).toEqual(before)
+  expect(enter(second.s, first.key, null, now)).toBeUndefined()
+  expect(second.send(first.a, { type: 'start', game: 'relay' })).toBeUndefined()
+  expect(JSON.stringify(snapshot(first.s, now))).not.toContain(first.s.ownerKey)
 })

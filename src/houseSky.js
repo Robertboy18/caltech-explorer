@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { roomObjects } from './roomObjects'
 import { pasadenaTime, localDateTime, skyRotation, starVector, toHorizon } from './astro'
 import { figures, starNames } from './skyGuide'
 import { painted } from './roomKit'
@@ -196,27 +197,35 @@ export function projection(kit, stars, workLight, surfaces, lip, cam) {
     workLight.visible = true
     surfaces.color.setScalar(1)
   }
+  function start(origin) {
+    if (!screen) show()
+    launch = origin
+    active = true
+    screen.visible = true
+    workLight.visible = false
+    surfaces.color.setScalar(0.45)
+  }
   return {
     stop,
     action({ x, z }) {
       if (z > lip(x) + 0.48) return
+      if (roomObjects) return roomObjects.projector
+        ? ['End projection', () => roomObjects.project(false)]
+        : ['Show tonight’s sky', () => roomObjects.project(true)]
       if (active) return ['End projection', stop]
       return [
         'Show tonight’s sky',
-        () => {
-          if (!screen) show()
-          launch = { x, z, y: 1.66 }
-          active = true
-          screen.visible = true
-          workLight.visible = false
-          surfaces.color.setScalar(0.45)
-        },
+        () => start({ x, z, y: 1.66 }),
       ]
     },
     aim(eye) {
       if (active) return screenView(eye, 1)
     },
     update(minute, seat, aspect, standing) {
+      if (roomObjects && roomObjects.projector !== active) {
+        if (roomObjects.projector) start()
+        else stop()
+      }
       if (!active) return
       if (launch && (standing?.x !== launch.x || standing?.z !== launch.z)) launch = undefined
       const target = seat || launch

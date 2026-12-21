@@ -26,6 +26,7 @@ import { benchInReach } from './benchReach'
 import { resetTourProgress } from './tourProgress'
 import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
+import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
@@ -260,7 +261,62 @@ function walkingStep(x,z){
 }
 // Only the dedicated local build includes the room client.
 const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-let social
+let social, historyView, soloSky, pendingWeather, weatherTimer, lastClimate, lastClock, lastHost
+function roomEnvironment(world, t, host) {
+  if (!world) {
+    clearTimeout(weatherTimer)
+    pendingWeather = lastClimate = lastClock = lastHost = null
+    if(soloSky){
+      ;({ms, syncClock, speed}=soloSky)
+      Object.assign(skyOptions,soloSky.options)
+      soloSky=null
+    }
+    updateWalkers.multiplayer?.(null)
+    return
+  }
+  soloSky ??= {ms,syncClock,speed,options:{climate:skyOptions.climate,wind:skyOptions.wind,clear:skyOptions.clear}}
+  const {clock,climate}=world
+  ms=clock.ms+(t-clock.at)*clock.speed
+  syncClock=clock.live
+  speed=clock.speed
+  const activeClimate = host && pendingWeather || climate
+  selectWeather(skyOptions,activeClimate.kind)
+  skyOptions.wind=activeClimate.wind
+  if (dialog.open && (lastHost !== host || lastClimate !== climate || lastClock !== clock)) {
+    for (const el of dialog.querySelectorAll('#sync-time, .sky-presets button, #skyDate input, #skyDate button, .sky-speed select, input[name=clear], [data-weather],#wind')) el.disabled=!host
+    if (!host) {
+      if ($('#wind')) {
+        $('#wind').value = climate.wind
+        $('#weather output').value = climate.wind + ' m/s'
+        for (const b of dialog.querySelectorAll('[data-weather]')) b.setAttribute('aria-pressed',b.dataset.weather===climate.kind)
+      }
+      if ($('#skyInstant')) {
+        $('#skyInstant').value = localDateTime(ms)
+        $('.sky-speed select').value = speed
+        $('#conditions small').textContent = weatherSummary(skyOptions,ambient)
+        $('input[name=clear]').checked = skyOptions.clear
+      }
+    }
+  }
+  lastClimate = climate
+  lastClock = clock
+  lastHost = host
+  updateWalkers.multiplayer(world.motion)
+  if (historyView?.node.isConnected) historyView.sync(world.era,host)
+  else historyView=null
+}
+function sendSky() {
+  if(social?.host) social.action('environment',{action:'time',ms,speed,live:syncClock})
+}
+function sendWeather() {
+  if (!social?.host) return
+  pendingWeather = {action:'weather',kind:weatherKind(skyOptions),wind:skyOptions.wind}
+  clearTimeout(weatherTimer)
+  weatherTimer = setTimeout(() => {
+    if (social?.host) social.action('environment',pendingWeather)
+    pendingWeather = null
+  }, 75)
+}
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
 const driveSound = cartMotor()
@@ -536,7 +592,15 @@ async function past(year) {
   const opening = $('#archive')
   try {
     const { openHistory } = await import('./history')
-    if (dialog.open && opening.isConnected) openHistory(opening, data, ground, compact, year)
+    if (dialog.open && opening.isConnected) {
+      const sync=openHistory(opening, data, ground, compact, social?.world?.era ?? year, selected=>{
+        if(social?.host)social.action('environment',{action:'era',year:selected})
+      })
+      if(social?.connected) {
+        historyView={node:opening,sync}
+        sync(social.world.era,social.host)
+      }
+    }
   } catch (error) {
     console.warn('Campus history unavailable', error)
     if (opening.isConnected) opening.textContent = 'Campus history could not load. Try again when online.'
@@ -558,9 +622,12 @@ async function telescope() {
         replay.stop()
         setMode(1)
         Object.assign(p, { x: -22, z: 12, alt: 56, yaw, pitch })
-        ms = instant
-        syncClock = false
-        speed = 0
+        if (!social?.connected || social.host) {
+          ms = instant
+          syncClock = false
+          speed = 0
+          sendSky()
+        }
         tracked = key
         skyOptions.names = skyOptions.planets = true
         drawn = null
@@ -613,20 +680,30 @@ function time() {
     <p class="sky-note">Choose Night and look up. Dark sky removes Pasadena’s city glow. Clear sky removes clouds.</p>`,
     solar(ms).elevation > 0 ? 'sun' : 'moon',
   )
+  if (social?.connected && !social.host) {
+    for(const el of dialog.querySelectorAll('#sync-time, .sky-presets button, #skyDate input, #skyDate button, .sky-speed select, input[name=clear]')) el.disabled=true
+    $('.sky-note').textContent='The host sets room time and weather. Telescope, labels and sound are yours.'
+  }
   function setTime(instant, sync = false) {
     if (customs.active) customs.select(null, ms)
     ms = instant
     syncClock = sync
     speed = 1
+    sendSky()
     drawn = null
     dialog.close()
   }
   $('#sync-time').onclick = () => setTime(Date.now(), true)
   $('#telescope').onclick = telescope
-  $('#conditions').onclick = () => weatherPanel(skyOptions, ambient, () => {
-    rooms.invalidate()
-    drawn = null
-  }, time)
+  $('#conditions').onclick = () => {
+    weatherPanel(skyOptions, ambient, () => {
+      sendWeather()
+      rooms.invalidate()
+      drawn = null
+    }, time)
+    if(social?.connected && !social.host)
+      for(const btn of dialog.querySelectorAll('[data-weather],#wind')) btn.disabled=true
+  }
   const instant = $('#skyInstant')
   instant.oninput = () => instant.setCustomValidity('')
   $('#skyDate').onsubmit = (event) => {
@@ -639,6 +716,7 @@ function time() {
   $('#skyOptions').onchange = ({ target }) => {
     if (target.name === 'clear') {
       selectWeather(skyOptions, target.checked ? 'clear' : 'fair')
+      sendWeather()
       $('#conditions small').textContent = weatherSummary(skyOptions, ambient)
       rooms.invalidate()
     } else skyOptions[target.name] = target.checked
@@ -650,6 +728,7 @@ function time() {
   $('dialog select').onchange = (e) => {
     syncClock = false
     speed = +e.target.value
+    sendSky()
     dialog.close()
   }
 }
@@ -671,6 +750,7 @@ const guide = tour(
   },
   data.visits,
   (i) => {
+    social?.jump()
     ms = customs.select(i, ms)
     drawn = null
   },
@@ -705,11 +785,15 @@ const rooms = places(p, replay, () => {
     const place = outdoorSeat(cart)
     if (place) return [place.prompt, () => {
       const { seat } = place
-      p.seat = seat
-      p.seatArm = undefined
-      p.yaw = seatYaw(seat, ground, blocked)
-      p.pitch = 0
-      reset()
+      const sit=()=>{
+        p.seat = seat
+        p.seatArm = undefined
+        p.yaw = seatYaw(seat, ground, blocked)
+        p.pitch = 0
+        reset()
+      }
+      if (roomObjects) roomObjects.sit(seat,sit)
+      else sit()
     }]
   }
   if(!cart)return
@@ -807,7 +891,13 @@ const localHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
 })
 talk.onclick = () => {
-  if (nearby) chat(nearby, modal, weatherKind(skyOptions))
+  if (nearby) {
+    if (social?.connected) {
+      social.action('talk',{student:nearby.id})
+      dialog.addEventListener('close',()=>social.action('talk',{student:null}),{once:true})
+    }
+    chat(nearby, modal, weatherKind(skyOptions))
+  }
 }
 soundtrack($('#music'))
 document
@@ -1017,6 +1107,7 @@ function frame(now) {
     drawn = null
   }
   activeFrame = false
+  const down=social?.prepare()
   if (dialog.open) {
     // The clock and motion pause here. Preview sound while the weather
     // menu is open, including a change from rain to clear and back.
@@ -1034,7 +1125,7 @@ function frame(now) {
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   // The visitor's hands are full while they raise the cannon.
-  if (crew.busy || social?.passenger) f = s = 0
+  if (crew.busy || social?.passenger || down) f = s = 0
   p.frameTime = dt
   p.firstPerson = firstPerson()
   if (!photo) {
@@ -1200,7 +1291,7 @@ function frame(now) {
   avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
-  ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
+  if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
   if (minute !== Math.floor(ms / 60000)) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
@@ -1210,14 +1301,14 @@ function frame(now) {
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
-    const state = updateWalkers(now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
+    const state = updateWalkers(social?.connected ? social.now() : now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
     animate = swim(now, cam.position) || state.active
     lastUpdate = now
   }
-  const weatherFrame = weather.step(now, low, now <= hoverAfter || delta >= .1)
+  const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
@@ -1242,12 +1333,12 @@ function frame(now) {
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
+  social?.tick(now, floor, dt)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
     return
   }
-  social?.tick(now, floor, dt)
   const turning = previousYaw !== p.yaw || previousPitch !== p.pitch || previousOrbit !== p.orbit
   previousYaw = p.yaw
   previousPitch = p.pitch
@@ -1324,6 +1415,7 @@ const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  social?.jump()
   // Back from the tour note dismisses a comparison. Replaying the previous
   // hash would teleport to an old destination or the opening flight.
   const returning = event?.type === 'hashchange' && walkReturn !== undefined &&
@@ -1425,7 +1517,7 @@ function visitLink(event) {
     // Place the visitor first so the mode change can move them out of a wall.
     Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
     setMode(cart ? 0 : travel)
-    if (seat) {
+    if (seat && !roomObjects) {
       const candidate = outdoorSeat(fleet.nearest(p))?.seat
       if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
         p.seat = candidate
@@ -1651,6 +1743,7 @@ if (localRooms) {
   const { together } = await import('./together/client')
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation,
+    games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),
     invalidate() {
