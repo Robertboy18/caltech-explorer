@@ -349,6 +349,7 @@ header button,
   margin-left: auto;
 }
 dialog > button,
+#reportForm > button,
 .wide {
   display: flex;
   width: 100%;
@@ -1392,6 +1393,14 @@ dialog .quality {
 
 /* Report a fix: screenshot, note and reference photos. */
 dialog:has(#reportNote) { width: min(520px, 94vw); }
+#reportForm #reportLocal {
+  margin: 0 0 12px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#reportLocal span { flex: none; font-size: 12px; color: #95e3c7; }
+#reportForm .hint { line-height: 1.45; }
+#reportForm #reportIssue { color: #1e2730; background: var(--orange); }
 .shot { margin: 0 0 12px; }
 .shot img {
   display: block;

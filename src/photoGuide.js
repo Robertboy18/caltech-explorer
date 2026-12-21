@@ -33,11 +33,12 @@ function external(parent, title, url) {
   return link
 }
 
-export function compare(item, place, includeBuilding = false) {
+export function compare(item, place, includeBuilding = false, back) {
   const groups = photoGroups(item)
   const other = includeBuilding ? photoGroups(item, true) : []
   modal('Compare views', '<section id="comparison"></section>', 'camera')
   const root = $('#comparison')
+  if (back) element(root, 'button', '← Campus reconstruction').onclick = back
   element(root, 'h3', item.name)
   if (groups.length) {
     const status = roomEvidence(item)

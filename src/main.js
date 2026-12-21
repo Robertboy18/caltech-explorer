@@ -78,6 +78,8 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
 ])
+// Preserve the survey's original index for the lazy reconstruction map.
+data.survey = data.buildings
 broadSite(data)
 terraceBeds(data)
 instituteBeds(data)
@@ -355,10 +357,12 @@ function settings() {
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
+      '<button id="evidence-open">Campus reconstruction</button>' +
       '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
+  $('#evidence-open').onclick = () => rooms.reconstruction()
   $('#home').onclick = home
   $('#names').onclick = () => {
     labels = !labels
@@ -1208,6 +1212,14 @@ function visitLink(event) {
     return
   }
   lastUpdate = -Infinity
+  const evidence = location.hash.match(/^#reconstruction(?:-(\d{3}[A-Z]?(?:-\d+)?))?$/)
+  if (evidence) {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    return rooms.reconstruction(evidence[1])
+  }
   if (location.hash === '#stories') {
     games.stop()
     if (photo) photoMode(false)
@@ -1239,6 +1251,8 @@ function visitLink(event) {
     dialog.close()
     if (at.room) return rooms.restorePose(at)
     const { mode: travel, ...view } = at
+    // A room exit writes its original door pose. Apply the saved point last.
+    rooms.leave()
     // Place the visitor first so the mode change can move them out of a wall.
     Object.assign(p, view)
     stairY = perch = undefined
