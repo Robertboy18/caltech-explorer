@@ -27,8 +27,8 @@ export function tour(
 ) {
   let arrival, narration
   const dest = new T.Vector3()
-  function go(i, l = all[i]) {
-    directions?.().stop()
+  function go(i, l = all[i], preserveRoute = false) {
+    if (!preserveRoute) directions?.().stop()
     select(i)
     last = previousView = undefined
     arrival = l

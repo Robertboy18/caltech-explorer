@@ -14,7 +14,7 @@ import { cruise, stopRolling } from '../momentum'
 export function together(api) {
   const { rooms, fleet, p, ground, avatar, mode, enterCart, dismount, invalidate } = api
   const peers = visitors(api)
-  const tracker = markers(api, peers)
+  const tracker = markers(api, peers, teleport)
   const tint = scarf(avatar)
   let wire,
     id,
@@ -93,6 +93,38 @@ export function together(api) {
       mode: mode(),
       sitting: !!sitting,
     })
+  }
+  let pendingTravel
+  function finishTravel(error) {
+    if (!pendingTravel) return
+    clearTimeout(pendingTravel.timer)
+    if (error) pendingTravel.report(error)
+    pendingTravel = undefined
+  }
+  function teleport(target, report) {
+    if (pendingTravel) return report('Waiting for the room…')
+    if (seat || releasing || pose()?.sitting)
+      return report('Stand up or leave your cart first.')
+    if (!active || p.knockdown) return report('Try again in a moment.')
+    // Abandon unconfirmed boarding. The room still checks both cart seats,
+    // and assign() releases a late grant instead of pulling us into a cart.
+    request = null
+    share(true)
+    const token = ++seq
+    if (!wire.send({ type: 'teleport', id: target, seq: token })) return report('Room unavailable.')
+    function cancel(error) {
+      if (pendingTravel?.token !== token) return
+      finishTravel(error)
+      // The room may have moved us already. Restore our current position
+      // before a retry so late responses never need to send another move.
+      jumpPending = true
+      share(true)
+    }
+    pendingTravel = {
+      token, report, cancel,
+      timer: setTimeout(() => cancel('No response. Try again.'), 4000),
+    }
+    return cancel
   }
   function share(force = false) {
     if (!active || seat === 'passenger' || releasing || p.knockdown) return
@@ -264,6 +296,27 @@ export function together(api) {
       }
       return
     }
+    if (msg.type === 'teleportError' && msg.seq === pendingTravel?.token) {
+      finishTravel('No safe landing nearby. Try again when they move.')
+      return
+    }
+    if (msg.type === 'move' && msg.id === id && msg.teleport) {
+      // A delayed response cannot replace a newer move or reopen an old map.
+      if (pendingTravel?.token !== msg.teleport) return
+      if (msg.teleport !== seq || !document.querySelector('dialog[open] #atlas'))
+        return pendingTravel.cancel()
+      finishTravel()
+      lastJump = msg.teleport
+      request = null
+      api.teleport(msg.pose)
+      floor = undefined
+      previous = msg.pose
+      lastPose = null
+      jumpPending = true
+      share(true)
+      invalidate()
+      return
+    }
     if (msg.type === 'move') {
       const player = state.players.find((v) => v.id === msg.id)
       if (!player) return
@@ -300,6 +353,7 @@ export function together(api) {
     panel.event(msg)
   }
   function pause() {
+    finishTravel()
     if (active) {
       active = false
       for (const controller of shared) controller.clear()
@@ -393,8 +447,8 @@ export function together(api) {
       return [
         car.driver ? 'Ride along' : 'Drive cart',
         () => {
-          request = index
-          send({ type: 'board', index, seat: car.driver ? 'passenger' : 'driver' })
+          const sent = send({ type: 'board', index, seat: car.driver ? 'passenger' : 'driver' })
+          request = sent ? index : null
         },
       ]
     },

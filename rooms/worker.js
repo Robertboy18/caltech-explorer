@@ -240,6 +240,10 @@ export class CampusRoom extends DurableObject {
       }
     }
     this.flushMove(p.id)
+    if (msg?.type === 'teleport') {
+      const car = this.state.carts.find((c) => c.passenger === msg.id)
+      this.flushMove(car?.driver ?? msg.id)
+    }
     if (msg?.type === 'leave') {
       this.disconnect(ws, true)
       return ws.close(4000, 'Left the room')
