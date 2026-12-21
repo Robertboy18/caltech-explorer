@@ -51,7 +51,11 @@ test('cross Fairchild through the power doors and keep the exit after changing f
   await checkView(page, /#room=043-1,west,-5\.89/)
   await page.keyboard.down('w')
   try {
-    await expect(page.locator('body')).not.toHaveClass(/indoors/, { timeout: 12000 })
+    // Stop as soon as we cross the threshold. Locator backoff can walk
+    // another metre outside before the test releases the forward key.
+    await page.waitForFunction(() => !document.body.classList.contains('indoors'), null, {
+      timeout: 12000,
+    })
   } finally {
     await page.keyboard.up('w')
   }
