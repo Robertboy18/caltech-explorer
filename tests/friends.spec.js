@@ -87,3 +87,52 @@ test('another tab can end a friendship while a conversation or map is open', asy
   await update(false)
   await expect(page.locator('#atlas .friend-pin')).toHaveCount(0)
 })
+
+test('friend captions avoid place names across zoom and phone rotation', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    for (let id = 0; id < 12; id++)
+      localStorage.setItem('caltech-friendship-' + id, JSON.stringify({ topics: ['pond', 'field'], friend: true }))
+  })
+  await page.goto('/#at=-22,-22.6,0,0,1.8,0')
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  await page.keyboard.press('m')
+  const check = async () => {
+    await expect(page.locator('#atlas .person-chip:visible').first()).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      const boxes = Array.from(document.querySelectorAll('#pins button'), el => el.getBoundingClientRect())
+      return Array.from(document.querySelectorAll('#atlas .person-chip')).filter(el => {
+        if (getComputedStyle(el).visibility === 'hidden') return false
+        const a = el.getBoundingClientRect()
+        return boxes.some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+      }).length
+    })).toBe(0)
+  }
+  for (const [width, height] of [[1280, 760], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height })
+    await check()
+    await page.getByTitle('Zoom in', { exact: true }).click()
+    await check()
+    await page.getByTitle('Fit campus', { exact: true }).click()
+  }
+})
+
+test('a failed save keeps a new friendship available for the rest of the session', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    localStorage.setItem('caltech-friendship-0', JSON.stringify({ topics: ['pond', 'field'], friend: false }))
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'caltech-friendship-0') throw new DOMException('Full', 'QuotaExceededError')
+      write.call(this, key, value)
+    }
+  })
+  await page.goto('/#at=-22,-22.6,0,0,1.8,0')
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  await page.keyboard.press('t')
+  await page.getByText('Make friends', { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#mini .friend-pin')).toHaveCount(1)
+  await page.keyboard.press('t')
+  await expect(page.getByText('Unfriend', { exact: true })).toBeVisible()
+})

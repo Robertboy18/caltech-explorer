@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  atlasOffsets,
+  atlasPositions,
   clearControls,
   mapPoint,
   bearing,
@@ -143,7 +143,7 @@ test('atlas names do not cover other pins on the same side of the map', () => {
     { x: 100, y: 122, width: 130 },
     { x: 130, y: 100, width: 94 },
   ]
-  const offsets = atlasOffsets(pins, 400)
+  const offsets = atlasPositions(pins, 400).map((point) => point.dy)
   const centers = pins.map(({ y }, i) => y + offsets[i])
   expect(Math.abs(centers[0] - centers[1])).toBeGreaterThanOrEqual(32)
   for (const center of centers)

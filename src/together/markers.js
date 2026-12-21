@@ -1,8 +1,8 @@
 import { Vector3 } from 'three'
 import { colors, displayName } from './protocol'
-import { atlasLabels, atlasOffsets, clusters, mapPoint } from '../mapPins'
+import { atlasLabels, atlasPositions, clusters, mapPoint } from '../mapPins'
 
-export { atlasOffsets, clusters, mapPoint }
+export { atlasPositions, clusters, mapPoint }
 
 export function participants(state, id) {
   const list = []
@@ -82,9 +82,6 @@ function paint(root, points, kind, select) {
     node.classList.toggle('airborne', pose?.mode === 1)
     node.classList.toggle('directional', angle != null)
     node.firstChild.style.transform = angle == null ? '' : 'rotate(' + angle + 'rad)'
-    if (kind === 'atlas') {
-      node.classList.toggle('to-left', x > 0.5)
-    }
   })
 }
 
@@ -246,7 +243,6 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
       kind,
       kind === 'atlas' ? select : undefined,
     )
-    if (kind === 'atlas') atlasLabels(root, span)
   }
   function closeMap() {
     dismiss()
@@ -268,7 +264,9 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     dismiss()
     cancelAnimationFrame(queued)
     queued = undefined
+    const parent = atlas?.parentElement
     atlas?.remove()
+    if (parent?.isConnected) atlasLabels(parent)
     mini?.remove()
     hud?.remove()
     atlas = mini = hud = undefined
@@ -299,6 +297,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
         queued = requestAnimationFrame(() => {
           queued = undefined
           refresh()
+          if (atlas) atlasLabels(atlas.parentElement)
         })
     },
     map(canvas, x, z, r, indoor) {

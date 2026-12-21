@@ -1,3 +1,4 @@
+import { atlasLabels } from './mapPins'
 import { friendChanges } from './friends'
 import { tourKey, tourStops, hasVisited, visitCount, suggestedStop } from './tourProgress'
 import './walk.css'
@@ -121,6 +122,10 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
     // The stories view replaces the contents of this same dialog.
     if (!map.isConnected) return
     drawMap(map,preview?.marker??p,r,x,z,preview)
+    paintPlaces()
+    atlasLabels(map.parentElement)
+  }
+  function paintPlaces() {
     pins.replaceChildren()
     const w = map.clientWidth,
       boxes = []

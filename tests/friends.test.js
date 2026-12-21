@@ -2,7 +2,7 @@ import { Scene } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
 import { friendship, friends } from '../src/friends'
 import { friendPoints } from '../src/friendPins'
-import { atlasOffsets } from '../src/mapPins'
+import { atlasPositions } from '../src/mapPins'
 import { chat, friendLines, student, studentCount } from '../src/students'
 import { walkers } from '../src/walkers'
 
@@ -104,17 +104,19 @@ test('friends standing together share one pin', () => {
 
 test('a friend’s name tag keeps clear of a teammate’s pin and tag beside it', () => {
   const friend = [{ x: 110, y: 100, width: 70 }]
-  const alone = atlasOffsets(friend, 400)[0]
+  const alone = atlasPositions(friend, 400)[0].dy
   expect(Math.abs(alone)).toBe(25)
   // A teammate stands 6 px away with a tag where the friend's would go.
   const teammate = [
     { left: 107, right: 125, y: 100 + alone, clearance: 25 },
     { left: 116, right: 190, y: 100 + alone * 2, clearance: 32 },
   ]
-  const offset = atlasOffsets(friend, 400, teammate)[0]
-  for (const taken of teammate)
-    expect(Math.abs(100 + offset - taken.y)).toBeGreaterThanOrEqual(taken.clearance)
-  expect(Math.abs(offset)).toBeGreaterThanOrEqual(25)
+  const { dx, dy } = atlasPositions(friend, 400, teammate)[0]
+  for (const taken of teammate) {
+    if (110 + dx < taken.right && 180 + dx > taken.left)
+      expect(Math.abs(100 + dy - taken.y)).toBeGreaterThanOrEqual(taken.clearance)
+  }
+  expect(Math.abs(dy)).toBeGreaterThanOrEqual(25)
 })
 
 test('the campus reports where a walker is and omits anyone who has gone home', () => {
@@ -187,4 +189,11 @@ test('a failed write overrides stale reads until saving works again', () => {
   friendship(13).discuss('project')
   expect(JSON.parse(saved)).toEqual({ topics: ['coffee', 'pond', 'project'], friend: true })
   friendship(13).set(false)
+})
+
+test('a crowded map keeps a caption close to its pin or waits for zoom', () => {
+  const pin = { x: 140, y: 150, width: 76 }
+  const obstacle = { left: 136, right: 144, y: 150, clearance: 95 }
+  expect(atlasPositions([pin], 300, [obstacle])[0]).toEqual({ dx: 15, dy: 0 })
+  expect(atlasPositions([pin], 300, [{ ...obstacle, left: 0, right: 300 }])[0]).toBeUndefined()
 })
