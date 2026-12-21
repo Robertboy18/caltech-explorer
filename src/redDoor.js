@@ -1,3 +1,4 @@
+import { air, shower } from './weather'
 import { patioTrees, terraceIndoor } from './terrace'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe } from './roomKit'
@@ -455,19 +456,29 @@ export function redDoor() {
   scene.background = new T.Color()
   scene.fog = new T.Fog(0xcddbe1, 15, 55)
   const probe = counterProbe(scene, finishes, floor.dry)
-  function light(day, low, dir = [0, 1, 0], renderer) {
+  const clearDay = new T.Color('#b7dff7')
+  let drops
+  function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
+    const cloud = air.overcast.value
+    const diffuse = day * (1 - cloud * .23)
     people(day)
-    floor.update(day, low, dir)
+    floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
+    const outdoor = day * (1 - .27 * cloud)
     for (const mat of outside)
-      mat.color.setRGB(0.035 + day * 1.39, 0.061 + day * 1.39, 0.123 + day * 1.36)
+      mat.color.setRGB(.035 + outdoor * 1.39, .061 + outdoor * 1.39, .123 + outdoor * 1.36)
     sky.intensity = 1.03 + 0.53 * day
-    fill.intensity = 0.13 + day * 1.15
+    fill.intensity = 0.13 + diffuse * 1.15
     sun.position.set(-dir[0], dir[1], -dir[2])
-    sun.intensity = day * 0.39 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
+    sun.intensity = day * (1 - cloud) * 0.39 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
     counter.intensity = 5.9 - 2.55 * day
     lounge.intensity = 7 - 1.8 * day
-    scene.background.set('#142639').lerp(new T.Color('#b7dff7'), day)
+    scene.background.set('#142639').lerp(clearDay, day).lerp(air.skylight.value, cloud)
     scene.fog.color.copy(scene.background)
+    if (localView && air.rainfall.value && !drops) {
+      drops = shower(scenery, true)
+      drops.layers.set(2)
+    }
+    if (drops) drops.visible = localView && air.rainfall.value > 0
     probe.update(renderer, day, low)
   }
   light(1, false)
@@ -496,7 +507,10 @@ export function redDoor() {
     cam,
     seats,
     light,
+    get patioRain() { return drops?.visible },
     dispose() {
+      drops?.geometry.dispose()
+      drops?.material.dispose()
       probe.dispose()
       dispose()
     },

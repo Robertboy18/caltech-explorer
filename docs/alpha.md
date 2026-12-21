@@ -134,3 +134,26 @@ A single [Durable Object](https://developers.cloudflare.com/durable-objects/best
 The eight-player cap is a design limit. Live walkthroughs use two clients. Remote avatars share player motion, including indoor space, but local simulation still drives weather, NPCs and collision. The server checks position bounds and limits cart deltas. It does not simulate campus physics or prevent cheating. Browser tabs can throttle movement and reconnect timing in the background.
 
 There is no remote binding, sign-in, billing or reporting service for these rooms. Public use needs separate approval, a deployment configuration with an explicit host allowlist, admission and abuse controls, an agreed retention policy and load tests including high latency and cross-device reconnects. A room object suffices for the prototype. It needs no D1, KV namespace or R2 bucket. No deployment workflow invokes the room build.
+
+## Weather and local sound
+
+The clock menu controls scattered clouds, clear sky, a low marine layer, rain and wet ground after a shower. Wind moves the leaves and cloud field and changes the direction of the rain. Clear sky in the stargazing controls also clears the weather. The digital clock can pause without freezing the simulated breeze. These are illustrative presets, independent of actual conditions in Pasadena. The [National Weather Service description of coastal Southern California](https://www.weather.gov/media/wrh/online_publications/TMs/TM-261.pdf#page=23) and the [Caltech Astronomy weather cameras](https://www.astro.caltech.edu/outreach/weather-forecast) informed the cloud cover and horizon. The private comparison sheet uses the north camera at 23:38 Pacific on December 19, 2026 as a rough sight line only. Solar elevation and azimuth follow the selected date.
+
+Rain adds a single group of line segments. A moving 48 m square field samples the model at 1 m intervals and checks roofs above arcades separately from walking clearance. The view through a live window uses the window camera. On Balanced, Performance and Low, a separate local group of streaks stays outside Red Door’s glazed walls. Both versions suppress projected sunlight under a heavy cloud layer. Narrow overhangs, tree cover and umbrellas can still let rain through. A thin layer of water on terrain uses existing grain and planting masks. Balanced and higher can also reflect nearby surfaces in the color and depth images of the same frame. At screen edges and on lower settings the material uses an approximate sky reflection. Water on steps, indoor puddles and drainage are outside this model.
+
+Campus sounds start on a user gesture, independently of the music control. A generated noise buffer drives wind, rain, fountain spray, footsteps and espresso steam. Panning follows the camera and distance includes height. The café sound follows the same order timer and group head as the animated cup. No microphone, audio download, device location or remote forecast is involved.
+
+Run `VISUAL_ONLY=1 SCENES=climate node scripts/realism.mjs weather-views` for fixed daylight, season, weather and indoor window comparisons. Pass `WEATHER=rain` for a rainy benchmark or `STARTUP_ONLY=1` for just cold and warm startup. In the final loading sequence, the browser can repaint before and after uploading the completed terrain texture. [Three.js shader preparation](https://threejs.org/docs/pages/WebGLRenderer.html#compileAsync) overlaps the remaining scenery work. A single earlier upload without yielding moved the longest desktop stall into landscape construction and was discarded.
+
+December 20, Chrome 159 on the same M3 Max, same 1200 × 740 High and Pixel 7 Auto (Low) paths. Each row is a single paired cold and warm launch. Startup is sensitive to driver caches and background scheduling. The first new-shader trial before splitting the upload had an 864 ms task and subsequent trials were shorter. The result here is a reduction in the length of uninterrupted work. Total readiness is similar.
+
+| View | Weather | Cold / warm ready, ms | Longest task, ms | First draw, ms | Flight calls | Flight p95, ms | Retained backing, MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Desktop e4cc00b | Default | 2898 / 2700 | 408 | 376 | 434 | 16.7 | 391.0 |
+| Desktop | Scattered | 2880 / 2671 | 248 | 216 | 434 | 16.7 | 391.0 |
+| Desktop | Rain | 2871 / 2687 | 249 | 216 | 435 | 16.7 | 391.1 |
+| Mobile emulation e4cc00b | Default | 2589 / 2393 | 304 | 213 | 175 | 16.7 | 352.9 |
+| Mobile emulation | Scattered | 2606 / 2364 | 224 | 141 | 175 | 16.7 | 352.9 |
+| Mobile emulation | Rain | 2548 / 2380 | 220 | 137 | 176 | 16.7 | 353.0 |
+
+All six runs had the same triangle counts in flight within each profile. No new renderer textures or geometries accumulated across ten café transitions. The 95th percentile for cycling, turning, viewing the café and nighttime was at most 16.8 ms. GPU timer samples vary even across repeated passes. The rainy run used more GPU time in some views. These numbers do not establish performance on phone hardware.

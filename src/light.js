@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { air } from './weather'
 
 // Contact shading from the depth of the same frame. No second scene traversal.
 // Depth stored by the perspective camera is inverted back to metres.
@@ -12,6 +13,8 @@ export function photographicLight(renderer) {
   })
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const uniforms = {
+    wetPass: air.wetPass,
+    up: { value: new T.Vector3() },
     frameMap: { value: target.texture },
     depthMap: { value: depth },
     stepUV: { value: new T.Vector2() },
@@ -28,6 +31,8 @@ export function photographicLight(renderer) {
   void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
   uniform sampler2D frameMap;
+  uniform bool wetPass;
+  uniform vec3 up;
   uniform highp sampler2D depthMap;
   uniform vec2 stepUV,lens,limits;
   varying vec2 at;
@@ -63,10 +68,46 @@ export function photographicLight(renderer) {
     }
     return min(.7,sum*.169)*(1.-smoothstep(185.,310.,d));
   }
+  // Wet surfaces write their reflectivity in the unused alpha channel.
+  // Follow the mirrored sight line in the same depth image, fading to the
+  // approximate sky reflection at silhouettes and off-screen boundaries.
+  vec2 projectRay(vec3 p){return .5-p.xy/(p.z*lens);}
+  vec3 reflectedLightAt(vec3 base, float d, float film){
+    vec3 p=vec3((at-.5)*lens,-1.)*d;
+    vec3 ray=reflect(normalize(p),up);
+    if(dot(ray,up)<.015)return base;
+    float start=.035;
+    for(int i=1;i<=15;i++){
+      float end=.085+.09*float(i*i);
+      vec3 q=p+end*ray;
+      vec2 uv=projectRay(q);
+      if(q.z>-.15||any(greaterThan(abs(uv-.5),vec2(.5))))break;
+      float hit=dist(uv);
+      if(hit+q.z>0.){start=end;continue;}
+      for(int j=0;j<4;j++){
+        float middle=(start+end)*.5;
+        vec3 m=p+middle*ray;
+        if(dist(projectRay(m))+m.z>0.)start=middle;
+        else end=middle;
+      }
+      q=p+end*ray;
+      uv=projectRay(q);
+      float weight=1.-smoothstep(.15,.65,abs(dist(uv)+q.z));
+      weight*=smoothstep(.08,.4,dot(q-p,up));
+      weight*=1.-smoothstep(.42,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+      vec2 blur=stepUV*vec2(1.2,2.8);
+      vec3 reflected=.44*texture2D(frameMap,uv).rgb+.28*texture2D(frameMap,uv+blur).rgb+.28*texture2D(frameMap,uv-blur).rgb;
+      return mix(base,reflected,film*weight);
+    }
+    return base;
+  }
   void main(){
     float d=dist(at);
     float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-    vec3 col=texture2D(frameMap,at).rgb;
+    vec4 sampleColor=texture2D(frameMap,at);
+    vec3 col=sampleColor.rgb;
+    if(wetPass && sampleColor.a<.986 && d<80.)
+      col=reflectedLightAt(col,d,1.-sampleColor.a);
     float ao=occlusion(d,noise);
     col*=1.-ao*vec3(1.,.982,.941);
     // Mild toe for shaded areas and a gradual roll-off on sunlit plaster.
@@ -97,7 +138,7 @@ export function photographicLight(renderer) {
       scene.background = background
     }
   }
-  return (scene, cam, low, backdrop) => {
+  function present(scene, cam, low, backdrop) {
     if (low) return draw(scene, cam, backdrop)
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
@@ -105,12 +146,37 @@ export function photographicLight(renderer) {
     const M = cam.projectionMatrix.elements
     uniforms.lens.value.set(2 / M[0], 2 / M[5])
     uniforms.limits.value.set(cam.near, cam.far)
-    renderer.setRenderTarget(target)
+    air.wetPass.value = !!scene.userData.outdoors && air.damp.value > .3
     try {
-      draw(scene, cam, backdrop)
+      renderer.setRenderTarget(target)
+      try {
+        draw(scene, cam, backdrop)
+      } finally {
+        renderer.setRenderTarget(null)
+      }
+      if (air.wetPass.value) {
+        const m = cam.matrixWorld.elements
+        uniforms.up.value.set(m[1], m[5], m[9])
+      }
+      renderer.render(quad, camera)
     } finally {
-      renderer.setRenderTarget(null)
+      air.wetPass.value = false
     }
-    renderer.render(quad, camera)
   }
+  // Compile the terrain with the same lights, fog, shadows and output
+  // space used by the first draw. Upload the 4K map once it is complete.
+  present.prepareGround = (mesh, scene, cam, low) => {
+    const previous = renderer.getRenderTarget()
+    renderer.shadowMap.enabled = !low
+    const finish = low ? null : renderer.compileAsync(quad, camera)
+    try {
+      if (!low) renderer.setRenderTarget(target)
+      const soil = renderer.compileAsync(mesh, cam, scene)
+      renderer.initTexture(mesh.material.map)
+      return Promise.all([finish, soil])
+    } finally {
+      renderer.setRenderTarget(previous)
+    }
+  }
+  return present
 }

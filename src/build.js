@@ -583,7 +583,7 @@ function structure(b, o, ground, glass, scene) {
     })
   if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
-async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause) {
+async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
   // Scale the backing store before allocating the planting mask and readbacks.
@@ -1086,6 +1086,9 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   parkCars(scene, Batch, grid)
   const m = new T.Mesh(g, soil(texture, fields.roads, planting, poolsMap, nightLight))
   m.receiveShadow = true
+  await pause()
+  prepare(m)
+  await pause()
   tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   const trunk = mat.clone()
@@ -1170,7 +1173,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     }
   }
 }
-export async function build(scene, data, terrain, points, wet, compact, fields, pause) {
+export async function build(scene, data, terrain, points, wet, compact, fields, pause, prepare) {
   const survey = terrainSampler(terrain, data)
   const g = groundMesh(survey),
     grid = terrainGrid(g),
@@ -1255,7 +1258,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   houseCourts(decor,ground)
   courtArcades(decor,ground)
   mappedStairs(decor, data, survey, ground)
-  await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause)
+  await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
   await pause('Lighting the campus…')
   streetGardens(decor,ground)
   oliveEntries(decor,ground)

@@ -11,8 +11,11 @@ export function noyesRoof(p){
 export function aboveNoyesWing(o,x,z,y){
   return x>(z<o.p[10][1]?west:o.p[10][0]) && z< -77.35 && y>o.base+height+.15
 }
+export function canopyHeight(x,z,pad=0){
+  if(x>=(z< -89.34?west:-139.37)-pad && x<=east+pad && z<=-77.35+pad && z>=-113.25-pad)return height
+}
 export function canopyBarrier(x,z,h,pad){
-  if(x<(z< -89.34?west:-139.37)-pad||x>east+pad||z> -77.35+pad||z< -113.25-pad)return false
+  if(!canopyHeight(x,z,pad))return false
   if(h>=4 && h<4.95)return true
   if(h>=4.5)return false
   return (Math.abs(z+112.47)<.16+pad && columns.some(a=>Math.abs(x-a)<.16+pad)) ||
