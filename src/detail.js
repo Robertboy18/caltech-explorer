@@ -307,6 +307,23 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-bark;
      }
    }
+   // Throop's fine aggregate walk forks beside the geology plaques.
+   // Preserve the planted edges and the brick steps up to Kellogg.
+   if(x>2. && x<34. && z>82. && z<116.) {
+     float extent=smoothstep(2.,6.,x)*(1.-smoothstep(32.,34.,x))*
+       smoothstep(82.,88.,z)*(1.-smoothstep(111.,116.,z));
+     float aggregate=extent*pavement*(1.-lawnMask);
+     base=mix(base,vec3(.265,.218,.185)*(.96+.7*(flecks.g-.5)+.29*(patches.g-.5)),aggregate*.77);
+     seam*=1.-.9*aggregate;
+     score*=1.-.84*aggregate;
+     float edge=min(29.65-.115*(z-90.)-x,3.9-length((campus-vec2(27.9,90.45))*vec2(1.23,1.)));
+     float bed=smoothstep(-.07,.09,edge+.09*(patches.g-.5));
+     float shade=.64+.36*smoothstep(.3,1.37,length(campus-vec2(28.59,90.45)));
+     base=mix(base,vec3(.195,.106,.059)*shade*(.94+1.1*(flecks.g-.5)+.3*(coarse.g-.5)),bed);
+     soil=bed;
+     lawnMask*=1.-bed;
+     pavement*=1.-bed;
+   }
    // The two small beds beside the new cooling towers are open mulch.
    // Use the original bed mask, leaving their rounded kerbs and cross path.
    if(x> -238. && x< -230. && z>355.6 && z<385.7){

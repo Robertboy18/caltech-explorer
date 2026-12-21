@@ -5,6 +5,7 @@ import { frameStats } from './frameStats'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
+import { kelloggClock } from './throopClock'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
@@ -142,6 +143,7 @@ const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
 const porchTime = porchClock(scene)
+const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -459,6 +461,17 @@ async function reportFix() {
     report(shot, view)
   } catch {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
+  }
+}
+async function past(year) {
+  modal('Throop through time', '<div id="archive">Opening the model…</div>', 'map')
+  const opening = $('#archive')
+  try {
+    const { openHistory } = await import('./history')
+    if (dialog.open && opening.isConnected) openHistory(opening, data, ground, compact, year)
+  } catch (error) {
+    console.warn('Campus history unavailable', error)
+    if (opening.isConnected) opening.textContent = 'Campus history could not load. Try again when online.'
   }
 }
 let tracked
@@ -849,7 +862,7 @@ document.addEventListener('visibilitychange', () => {
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece')) event.preventDefault()
+    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece, .era-stage')) event.preventDefault()
   }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
@@ -1083,6 +1096,7 @@ function frame(now) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
     porchTime(hour, minute)
+    gardenTime(hour, minute)
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
@@ -1193,8 +1207,30 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+const periodLink = /#throop(?:-(1910|1957|2026))?$/
+let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  // Back from the tour note dismisses a comparison. Replaying the previous
+  // hash would teleport to an old destination or the opening flight.
+  const returning = event?.type === 'hashchange' && walkReturn !== undefined &&
+    walkReturn === history.state?.walkEntry && periodLink.test(event.oldURL)
+  walkReturn = undefined
+  if (returning) {
+    dialog.close()
+    return
+  }
+  const period = location.hash.match(periodLink)
+  if (period?.index === 0) {
+    // Comparing the site is a pause in the walk. Keep an active route
+    // until the visitor chooses a location from the model.
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    walkReturn = history.state?.walkReturn
+    return past(Number(period[1] || 1957))
+  }
   navigation.stop()
   if (location.hash === '#sprint' || location.hash === '#interferometer' || location.hash === '#hunts') {
     reset()
@@ -1355,6 +1391,8 @@ function visitLink(event) {
     '#p3-roof': [-54, 396, -1.91, 8, -.38],
     '#field-edge': [-40, 350, -1.91, 6, -.29],
     '#turtles': [7.88, 102, 0, 1.1, -.51],
+    '#throop-clock': [27, 120, -2.68, 1.69, .66],
+    '#throop-rocks': [31.62, 89.34, -1.59, 1.69, -.115],
     '#mudd-passage': [-225.2,112.51,Math.PI/2,1.77,.16],
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
@@ -1366,7 +1404,7 @@ function visitLink(event) {
     '#kerckhoff-corner':[-100,57.3,-1.57,1.8,.09],
     '#mudd-drive': [-220,129.3,1.57,1.9,.14],
     '#broad-link': [-163.4,-208,0,1.85,.19],
-    '#calder-arches': [-112.76,4,3.14159,1.9,.27],
+    '#calder-arches': [-111, 8.8, -2.98, 2.1, .51],
     '#kerckhoff-walk': [-125, 75.9, -1.57, 1.77, .13],
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
@@ -1437,7 +1475,7 @@ function visitLink(event) {
     dialog.close()
     const walking = [
       '#rain',
-      '#mudd-passage',
+      '#mudd-passage', '#throop-clock', '#throop-rocks',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#catalina-steps', '#catalina-patio', '#del-mar-court',

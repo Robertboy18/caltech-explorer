@@ -3223,7 +3223,138 @@ async function start(reload = false) {
     }
   }, day)
 }
-// Cross both room streaming boundaries, then turn to reveal unseen tiles.
+async function historyViews() {
+  await go('throop')
+  const canvas = page.locator('#history canvas')
+  await page.locator('#history canvas[data-year="1957"]').waitFor()
+  for (const year of [1957, 1910, 2026]) {
+    await page.locator('button[data-year="' + year + '"]').click()
+    for (const view of ['lawn', 'west', 'arches', 'east', 'plan']) {
+      await page.locator('button[data-preset="' + view + '"]').click()
+      await page
+        .locator('#history canvas[data-view="' + view + '"][data-year="' + year + '"]')
+        .waitFor()
+      const name = 'throop-' + year + '-' + view
+      cameras[name] = { year, view, viewport, zoom: await canvas.getAttribute('data-zoom') }
+      await page.locator('.era-stage').screenshot({ path: dir + '/' + name + '.jpg', quality: 95 })
+    }
+  }
+  const trials = await page.evaluate(async () => {
+    const canvas = document.querySelector('#history canvas')
+    const gl = canvas.getContext('webgl2')
+    const count = { draw: 0, create: 0, remove: 0 }
+    // Observe only the model's context. Do not include campus resources or
+    // force GPU readback. A correct cycle returns to the same buffer count.
+    for (const method of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+      'createBuffer',
+      'deleteBuffer',
+    ]) {
+      const original = gl[method]
+      const field = method.startsWith('draw')
+        ? 'draw'
+        : method === 'createBuffer'
+          ? 'create'
+          : 'remove'
+      gl[method] = function (...args) {
+        count[field]++
+        return original.apply(this, args)
+      }
+    }
+    const frame = () => new Promise(requestAnimationFrame)
+    const rows = []
+    for (const year of [1910, 1957, 2026, 1910, 1957, 2026, 1910, 1957, 2026]) {
+      await frame()
+      const start = performance.now()
+      const calls = count.draw
+      document.querySelector('button[data-year="' + year + '"]').click()
+      const switchMs = performance.now() - start
+      await frame()
+      await frame()
+      const ms = performance.now() - start
+      if (+canvas.dataset.year !== year) throw Error('Wrong period')
+      rows.push({
+        year,
+        switchMs,
+        ms,
+        calls: count.draw - calls,
+        buffers: count.create - count.remove,
+      })
+    }
+    const draws = count.draw
+    for (let i = 0; i < 9; i++) await frame()
+    if (draws !== count.draw) throw Error('The idle model kept drawing')
+    document.querySelector('dialog').close()
+    await frame()
+    await frame()
+    return { rows, released: gl.isContextLost() }
+  })
+  await writeFile(dir + '/throop.json', JSON.stringify(trials, null, 2))
+  if (!trials.released || trials.rows.at(-1).buffers > trials.rows[2].buffers)
+    throw Error('Check model resources after a year change')
+}
+
+async function gardenViews() {
+  // Exercise the actual forked and leaning trunk contacts after their
+  // orientation, scale and ground elevation have all been applied.
+  const paths = await page.evaluate(() => {
+    const { data, ground } = qa
+    const blocked = []
+    let samples = 0
+    for (const [path] of data.paths) {
+      for (let i = 1; i < path.length; i++) {
+        const [x, z] = path[i - 1],
+          [u, v] = path[i]
+        if (
+          Math.max(x, u) < -6 ||
+          Math.min(x, u) > 37 ||
+          Math.max(z, v) < 60 ||
+          Math.min(z, v) > 124
+        )
+          continue
+        const n = Math.max(1, Math.ceil(Math.hypot(x - u, z - v) * 6))
+        const count = i + 1 === path.length ? n + 1 : n
+        for (let j = 0; j < count; j++) {
+          const a = x + ((u - x) * j) / n,
+            b = z + ((v - z) * j) / n
+          if (a < -6 || a > 37 || b < 60 || b > 124) continue
+          const base = ground(a, b)
+          samples++
+          if (ground.contacts.hits(a, b, 0.52, base, base + 2.1)) blocked.push([a, b])
+        }
+      }
+    }
+    return { samples, blocked }
+  })
+  await writeFile(dir + '/garden-paths.json', JSON.stringify(paths))
+  if (paths.samples < 1000 || paths.blocked.length)
+    throw Error('Check garden contacts at ' + (paths.blocked[0] ?? 'missing paths'))
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  for (const [name, x, z, yaw, pitch, eye = 1.66] of [
+    ['garden-entry', 31.4, 83.8, Math.PI, -0.05],
+    ['garden-marker', 30.13, 87.47, -3, -0.16],
+    ['garden-rocks', 31.62, 89.34, -1.59, -0.058, 1.45],
+    ['garden-fork', 28.43, 104.22, -1.36, -0.05],
+    ['garden-path', 30.4, 109, -2.96, 0.03],
+    ['garden-clock', 23, 118, -3.112, 0.62],
+    ['garden-corner', 29, 120.1, -2.43, 0.46],
+    ['garden-bend', 16.01, 102.71, -1.86, -0.17],
+    ['garden-pond', 7.88, 102, 0, -0.51, 1.1],
+    ['garden-bridge', 23, 95, -1.32, -0.56, 8],
+    ['garden-site', 27.3, 92.25, -Math.PI / 2, -1.46, 88],
+    ['garden-arches', -112.76, 4, Math.PI, 0.27, 1.9],
+    ['garden-portal', -112.76, 6.48, Math.PI, 0.43, 1.9],
+    ['garden-relief', -112.76, 10, Math.PI, 0.11, 10.6],
+  ]) {
+    await outdoor(x, z, yaw, pitch, eye)
+    await shot(name)
+  }
+}
+
 async function landingViews() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud {display:none !important}' })
@@ -3927,6 +4058,8 @@ try {
       const { tripViews } = await import('./route-trials.mjs')
       await tripViews(page,dir)
     }
+    else if (process.env.SCENES === 'throop') await historyViews()
+    else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'climate') await climateViews()

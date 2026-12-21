@@ -18,6 +18,13 @@ const stories = [
     'https://cerncourier.com/a/memories-from-caltech/',
   ],
   [
+    'Throop through time',
+    'throop',
+    '1910 · 1957 · 2026',
+    'Turn a model of Caltech’s first building on this campus. Look through the arches, then change the year to see where the ponds are today.',
+    'https://authors.library.caltech.edu/records/edd1h-nt173',
+  ],
+  [
     'Red-eared sliders',
     'turtles',
     'Throop Memorial Garden',
@@ -146,6 +153,7 @@ export function openStories() {
       '</p><button>Visit →</button> <a target="_blank" rel="noopener" href="' +
       url +
       '">Source ↗</a>'
+    if (slug === 'throop') card.querySelector('button').textContent = 'Compare years →'
     card.querySelector('button').onclick = () => {
       dialog.close()
       if (location.hash === '#' + slug) window.dispatchEvent(new HashChangeEvent('hashchange'))

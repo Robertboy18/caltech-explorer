@@ -1,4 +1,5 @@
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
+import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { mallHall } from './mallHalls'
 import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
@@ -1078,6 +1079,9 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*.53,'#3429139c','#31261a39')
   }
+  for (const tree of gardenCanopy)
+    if (!trees.some(([x,z]) => Math.hypot(tree[0]-x,tree[1]-z) < 1.48)) trees.push(tree)
+  gardenShade(patioShade)
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
@@ -1278,6 +1282,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)
+  gardenDetails(decor, ground)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
   roadFronts(decor,ground)
