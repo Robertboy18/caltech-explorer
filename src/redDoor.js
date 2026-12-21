@@ -5,6 +5,7 @@ import { diningCrowd } from './diningCrowd'
 import { cafe } from './cafe'
 import { counterService } from './counterService'
 import { market, menu } from './market'
+import { lightMarket, marketSlab } from './marketLight'
 import { serviceLine, storeLobby } from './storeLobby'
 
 // North doors in campus coordinates (130.2,25.55); local east glass at x=-3.3.
@@ -19,6 +20,9 @@ const oak = '#eab579',
 function shell({ box, drum, solid, panel }) {
   const frame = '#29292a'
   box(4.2, 4.28, -8.2, 15.3, 0.21, 27.4, '#272629')
+  // Folded ribs of the dark exposed deck, behind the suspended lights.
+  for (let j = 0; j < 85; j++)
+    box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
   // The lounge opens up to the south. A service wall separates the C-store.
   box(11.72, 2.12, 1.25, 0.2, 4.24, 8.5, white)
   box(8.8, 2.12, -2.79, 5.94, 4.24, 0.16, white)
@@ -120,8 +124,8 @@ function shell({ box, drum, solid, panel }) {
         0.81 - 0.153 * i,
         0.038,
         0.81 - 0.153 * i,
-        i % 2 ? '#9c9b99' : '#dededc',
-        'metal',
+        i % 2 ? '#898987' : '#e5e5e1',
+        i % 2 ? 'metal' : 'light',
       )
     }
   }
@@ -194,7 +198,7 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
   // Long live-edge slab against the east window bank.
   solid(-1.94, 0.12, 0.91, 6.33, false)
   contact(-1.94, 0.12, 0.965, 6.33, 0.25)
-  box(-1.94, 0.737, 0.12, 0.89, 0.087, 6.33, '#ae825d', 'wood')
+  box(-1.94, 0.737, 0.12, 0.89, 0.087, 6.33, '#7f604e', 'wood')
   for (let i = 0; i < 64; i++)
     for (const s of [-1, 1]) {
       box(
@@ -433,7 +437,8 @@ export function redDoor() {
   courtyard(kit)
   const outside = kit.finish(scenery)
   scenery.traverse((o) => o.layers.set(2))
-  const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41)
+  const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
+  lightMarket(finishes, floor)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   // The low resolution floor reflection always uses the local scenery.
   cam.layers.enable(2)
@@ -458,7 +463,7 @@ export function redDoor() {
     sky.intensity = 1.03 + 0.53 * day
     fill.intensity = 0.13 + day * 1.15
     sun.position.set(-dir[0], dir[1], -dir[2])
-    sun.intensity = day * 0.76 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
+    sun.intensity = day * 0.39 * T.MathUtils.smoothstep(dir[0], 0, 0.54)
     counter.intensity = 5.9 - 2.55 * day
     lounge.intensity = 7 - 1.8 * day
     scene.background.set('#142639').lerp(new T.Color('#b7dff7'), day)
@@ -472,6 +477,7 @@ export function redDoor() {
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
       people(day)
+      floor.update(day, true, [0, 1, 0])
       serve(null)
       probe.clear()
       for (const mat of finishes) {

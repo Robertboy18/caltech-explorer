@@ -117,6 +117,7 @@ const mat = new T.MeshLambertMaterial({
 })
 export const nightLight = { value: 0 }
 const poolsMap = { value: null }
+const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze
 const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
@@ -135,7 +136,7 @@ architecture.onBeforeCompile = (shader) => {
       '#include <opaque_fragment>',
       'outgoingLight+=lamps*max(0.,glow)*vec3(1.,.58,.235);\n#include <opaque_fragment>',
     )
-  glazing(shader)
+  glazing(shader, centerGrade)
 }
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
@@ -388,7 +389,10 @@ function structure(b, o, ground, glass, scene) {
   if (o.catalina) return catalinaBuilding(b,o,ground)
   if (o.code === '014') return bechtel(b, glass, o, ground)
   if (o.code === '018') return chen(b, o, ground, glass)
-  if (o.code === '051') return hameetman(b, o, glass)
+  if (o.code === '051') {
+    centerGrade.value = o.base
+    return hameetman(b, o, glass)
+  }
   if (o.utility) return centralPlant(b)
   if (o.code === '022') return morrisroe(b, o)
   if (o.code === '060') southBalcony(b,o)

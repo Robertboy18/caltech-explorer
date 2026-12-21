@@ -305,9 +305,9 @@ async function publicRooms() {
       ['institute-boards', 0.03, -3.9, 0, 0.156],
     ],
     '091': [
-      ['beckman-stage', 0, 11.4, 0, 0.107],
+      ['beckman-stage', 0, 12.56, 0, 0.036],
       ['beckman-canopy', -2.5, -6.89, 2.973, 0.34],
-      ['beckman-bay', 7.75, -6.86, -2.508, 0.116],
+      ['beckman-bay', 7.75, -8.78, -2.508, 0.219],
     ],
   }
   for (const [code, poses] of Object.entries(views)) {

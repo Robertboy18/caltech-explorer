@@ -103,11 +103,21 @@ test('Braun batches its fixtures and releases its shared floor, lights and seats
     room.prepare('high')
     expect(room.scene.getObjectByName('Braun · hardwood').visible).toBe(true)
     const net = room.scene.getObjectByName('Braun · practice net')
+    const clocks = room.scene.getObjectByName('Braun · practice clocks')
+    const rims = room.scene.getObjectByName('Braun · six rims')
+    expect(rims.geometry.index.count * rims.count / 3).toBeLessThan(2300)
+    expect(clocks.count).toBe(2)
+    const clock = clocks.material.map
+    const dark = clock.version
     room.ball.position.set(...shot(0.76, 1.1))
     room.prepare('high', 0, 0, true)
+    expect(clock.version).toBe(dark + 1)
+    room.prepare('high', 0, 0, true)
+    expect(clock.version).toBe(dark + 1)
     expect(net.scale.y).toBeGreaterThan(1.02)
     expect(net.position.y).toBeCloseTo(court.rimHeight)
     room.prepare('high')
+    expect(clock.version).toBe(dark + 2)
     expect(net.scale.y).toBe(1)
     const released = []
     for (const resource of owned)

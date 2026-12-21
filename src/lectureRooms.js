@@ -1,5 +1,7 @@
-import { gardenWindow, cream, sides, steel } from './roomDetails'
+import { gardenWindow, cream, sides, steel, pool } from './roomDetails'
 import { painted } from './roomKit'
+import { surface } from './roomSurface'
+import * as T from 'three'
 
 const pi = Math.PI,
   black = '#202027',
@@ -8,7 +10,7 @@ const pi = Math.PI,
 const fabrics = {
   '046': '#29282a',
   '072': '#37383a',
-  '074': '#21709a',
+  '074': '#2c95bb',
   '076': '#bbb9b3',
   '077': '#654534',
   '096': '#803549',
@@ -18,41 +20,92 @@ const fabrics = {
 // center to keep a navigable route even with a narrow phone viewport.
 function rake(k, first, count, pitch, step, columns, color) {
   const { box, d, w } = k
-  const back = k.code === '091' ? box : k.rounded
+  const back = k.rounded
   const upholstery = fabrics[k.code] ?? '#8c2035'
-  const rise = (z) => step * Math.max(0, Math.min(count, Math.floor((z - first) / pitch) + 1))
+  const institute = k.code === '074'
+  const bend = (x) => (institute ? x * x * 0.014 : 0)
+  const rise = (z, x = 0) =>
+    step * Math.max(0, Math.min(count, Math.floor((z + bend(x) - first) / pitch) + 1))
+  if (institute) {
+    // Each tread joins its riser across the full width of the curved row.
+    const deck = surface(48, 2 * count, (u, v, j, i) => {
+      const x = 2 * w * (u - 0.5)
+      const z = i === 2 * count ? d : first + Math.floor(i / 2) * pitch - bend(x)
+      const y = Math.ceil(i / 2) * step
+      const light = (Math.abs(x) < 0.72 || Math.abs(x) > 7.55 ? 1 : 0.71) * (i % 2 ? 1 : 0.63)
+      return [x, y, z, [0.345 * light, 0.317 * light, 0.29 * light]]
+    })
+    const mesh = new T.Mesh(
+      deck,
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+    )
+    mesh.name = 'Institute · curved risers'
+    k.assembly.add(mesh)
+  }
   for (let i = 0; i < count; i++) {
     const z = first + (i + 0.5) * pitch,
       y = rise(z)
-    box(0, y / 2, z, w * 2, y, pitch + 0.001, color)
+    if (!institute) box(0, y / 2, z, w * 2, y, pitch + 0.001, color)
     for (const s of [-1, 1]) {
-      const n = columns + (k.code === '074' ? Math.min(2, Math.floor(i / 3)) : 0)
+      // Ten estimated curved rows with 206 seats in total.
+      const n = columns + (institute ? Number(i >= 2) + Number(i >= 5) : 0)
       for (let j = 0; j < n; j++) {
         const x = s * (1.03 + j * 0.608)
         // BBB has long writing surfaces that wrap toward the lecturer.
-        const arc = k.code === '076' ? x * x * 0.014 : 0
+        const arc = k.code === '076' ? x * x * 0.008 : bend(x)
         if (k.code === '076') {
           const tilt = x * 0.028
           box(x, y + 0.501, z - arc - 0.369, 0.63, 0.517, 0.092, '#53291c', 'wood', tilt)
           box(x, y + 0.772, z - arc - 0.36, 0.628, 0.076, 0.424, cream, 'matte', tilt)
           if (j % 3 === 0) box(x, y + 0.153, z - arc - 0.36, 0.047, 0.3, 0.046, steel)
         }
-        box(x, y + 0.258, z - arc, 0.107, 0.506, 0.28, black)
-        box(x, y + 0.45, z - arc, 0.55, 0.134, 0.46, upholstery)
-        back(x, y + 0.717, z - arc + 0.204, 0.566, 0.611, 0.104, upholstery, 'matte', 0, 0.109)
-        box(x + s * 0.285, y + 0.52, z - arc, 0.05, 0.36, 0.45, black)
-        box(x + s * 0.285, y + 0.71, z - arc, 0.059, 0.04, 0.456, oak)
+        if (institute) {
+          const seat = k.fixture(x, z - arc, Math.atan(x * 0.028))
+          seat.solid(0, 0, 0.608, 0.56, false)
+          seat.box(0, y + 0.25, 0, 0.124, 0.5, 0.31, black)
+          seat.box(0, y + 0.465, 0, 0.548, 0.149, 0.476, upholstery)
+          seat.rounded(0, y + 0.722, 0.211, 0.545, 0.617, 0.103, upholstery, 'matte', 0, 0.11)
+          seat.box(s * 0.285, y + 0.432, 0, 0.052, 0.526, 0.45, '#237999')
+          seat.box(s * 0.285, y + 0.71, 0, 0.06, 0.039, 0.456, oak)
+          if (j === 0 || j === n - 1) {
+            const edge = j === 0 ? -s : s
+            if (!j) seat.box(edge * 0.285, y + 0.432, 0, 0.064, 0.526, 0.45, '#247795')
+            seat.box(edge * 0.325, y + 0.464, 0, 0.026, 0.047, 0.087, '#bcf5ff', 'light')
+          }
+        } else {
+          box(x, y + 0.258, z - arc, 0.107, 0.506, 0.28, black)
+          box(x, y + 0.45, z - arc, 0.55, 0.134, 0.46, upholstery)
+          back(x, y + 0.717, z - arc + 0.204, 0.566, 0.611, 0.104, upholstery, 'matte', 0, 0.109)
+          box(x + s * 0.285, y + 0.52, z - arc, 0.05, 0.36, 0.45, black)
+          box(x + s * 0.285, y + 0.71, z - arc, 0.059, 0.04, 0.456, oak)
+        }
         if (j === 0 || j === n - 1)
-          k.seats.push({ x, z: z - arc, y: y + 1.2, yaw: Math.atan2(-x, z + d), pitch: -0.12 })
+          k.seats.push({
+            x,
+            z: z - arc,
+            y: y + 1.2,
+            yaw: Math.atan2(-x, z - arc + d),
+            pitch: institute ? Math.atan2(1.48 - y, Math.hypot(x, z - arc + d)) : -0.12,
+          })
       }
       const width = n * 0.608
       if (k.code === '076') k.solid(s * (0.726 + width / 2), z - 0.36, width, 1.38, false)
-      else k.solid(s * (0.726 + width / 2), z, width, 0.552, false)
-      box(s * (w - 0.57), y + 0.012, z - pitch / 2 + 0.04, 1.1, 0.02, 0.038, '#efcd91', 'light')
+      else if (!institute) k.solid(s * (0.726 + width / 2), z, width, 0.552, false)
+      box(
+        s * (w - 0.57),
+        y + 0.012,
+        z - pitch / 2 + 0.04 - bend(w - 0.57),
+        1.1,
+        0.02,
+        0.038,
+        '#efcd91',
+        'light',
+        institute ? s * 0.21 : 0,
+      )
     }
   }
   const rest = d - first - count * pitch
-  box(0, (step * count) / 2, d - rest / 2, w * 2, step * count, rest, color)
+  if (!institute) box(0, (step * count) / 2, d - rest / 2, w * 2, step * count, rest, color)
   return rise
 }
 
@@ -101,6 +154,84 @@ function periodic(k) {
   k.panel(k.w - 0.06, 4.57, -3.35, 5.52, 3.07, map, -pi / 2)
 }
 
+// Caltech Filming's Institute views show the newer tiled video wall,
+// flanking chalkboards and a portable table under the right-hand edge.
+function instituteStage(k) {
+  const { box, drum, solid, d, w, h, panel } = k
+  const front = -d
+  box(0, 2.68, front + 0.196, 6.46, 3.57, 0.13, '#292727')
+  const screen = painted(768, 432, (c, width, height) => {
+    const tint = c.createLinearGradient(0, 0, 0, height)
+    tint.addColorStop(0, '#323439')
+    tint.addColorStop(0.5, '#1c1f23')
+    tint.addColorStop(1, '#11151a')
+    c.fillStyle = tint
+    c.fillRect(0, 0, width, height)
+    for (let i = 1; i < 3; i++) {
+      pool(c, (i * width) / 3, 0, 95, 248, '#ccc8ba18')
+      c.fillStyle = '#636463'
+      c.fillRect(0, (i * height) / 3, width, 1)
+      c.fillStyle = '#333436'
+      c.fillRect((i * width) / 3, 0, 1, height)
+    }
+  })
+  panel(0, 2.68, front + 0.266, 6.19, 3.32, screen)
+  box(0, 4.53, front + 0.287, 6.33, 0.106, 0.132, steel, 'metal')
+  box(0, 0.88, front + 0.253, 13.66, 0.049, 0.29, '#9e7458', 'wood')
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 1.601
+    box(x, 0.432, front + 0.158, 1.585, 0.731, 0.044, '#b36e49', 'wood')
+    box(x, 5.11, front + 0.178, 1.582, 0.985, 0.069, '#934d32', 'wood')
+    for (const edge of [-1, 1]) {
+      box(x, 0.428 + edge * 0.331, front + 0.199, 1.54, 0.032, 0.036, '#b88058')
+      box(x + edge * 0.753, 5.11, front + 0.227, 0.051, 0.974, 0.04, '#b06f48')
+    }
+  }
+  for (const x of [-2.5, -0.42, 0.18, 1.09, 2.87]) {
+    box(x, 0.622, front + 0.21, 0.166, 0.117, 0.038, '#dfd4bd')
+    box(x, 0.622, front + 0.231, 0.087, 0.06, 0.014, steel)
+  }
+  for (const x of [-2.78, 2.94, 3.21, 5.86]) {
+    box(x, 0.925, front + 0.261, 0.17, 0.046, 0.093, '#d8d1c0')
+    box(x, 0.962, front + 0.261, 0.17, 0.028, 0.093, steel)
+  }
+  box(2.06, 0.772, -6.72, 1.39, 0.054, 0.714, '#eeeae3')
+  solid(2.06, -6.72, 1.39, 0.714)
+  for (const s of [-1, 1]) {
+    const x = 2.06 + s * 0.573
+    box(x, 0.419, -6.72, 0.061, 0.68, 0.062, steel, 'metal')
+    box(x, 0.094, -6.72, 0.09, 0.084, 0.698, steel, 'metal')
+    for (const t of [-1, 1]) drum(x, 0.043, -6.72 + t * 0.29, 0.096, 0.068, 0.096, black)
+    box(7.04 * s, 0.975, front + 0.462, 2.31, 0.058, 0.073, oak, 'wood')
+    box(7.04 * s, 0.975, front + 0.294, 2.31, 0.034, 0.19, steel, 'metal')
+    box((w - 0.092) * s, 2.05, 0.1, 0.108, 0.09, 10.42, oak, 'wood', 0, -0.202)
+  }
+  box(-3.79, 1.27, -5.85, 0.892, 0.074, 0.842, '#8a533a', 'wood')
+  box(-3.783, 1.325, -5.85, 0.531, 0.039, 0.389, '#28232a')
+  drum(-3.54, 1.473, -6.03, 0.027, 0.299, 0.027, black, 'matte', 0, -0.29)
+  // Fixed pools from the coffer lights, baked into the side wall panels.
+  const wall = painted(768, 320, (c, width, height) => {
+    const tint = c.createLinearGradient(0, 0, 0, height)
+    tint.addColorStop(0, '#746e70')
+    tint.addColorStop(0.24, '#aca5a0')
+    tint.addColorStop(1, '#737074')
+    c.fillStyle = tint
+    c.fillRect(0, 0, width, height)
+    for (let i = 0; i < 5; i++) {
+      pool(c, 77 + i * 154, 84, 103, 72, '#fffbee9e')
+      pool(c, 77 + i * 154, 189, 114, 116, '#fffce88f')
+    }
+  })
+  for (const s of [-1, 1]) {
+    panel(s * (w - 0.011), h / 2, 0, 2 * d, h, wall, (-s * pi) / 2)
+    box(s * 4.46, 5.21, d - 0.035, 1.15, 0.62, 0.06, '#182a46', 'matte', 0, 0, s * 0.78)
+    box(s * 5.42, 5.21, d - 0.035, 1.15, 0.62, 0.06, '#223144', 'matte', 0, 0, -s * 0.78)
+    box(s * 6.28, 4.7, d - 0.032, 0.83, 0.51, 0.054, '#141f37', 'matte', 0, 0, s * 0.78)
+  }
+  drum(0, h - 0.576, -0.246, 0.16, 0.118, 0.16, black, 'matte', 0, pi / 2)
+  drum(0, h - 0.576, -0.314, 0.111, 0.021, 0.111, '#7899ab', 'metal', 0, pi / 2)
+}
+
 export function lecture(k) {
   const { box, d, w, h } = k,
     noyes = k.code === '072'
@@ -119,10 +250,9 @@ export function lecture(k) {
     k.rounded(0, 0.489, -d + 1.66, 4.6, 0.978, 0.858, '#c37545', 'wood')
     k.rounded(0, 1.014, -d + 1.66, 4.68, 0.092, 0.99, black)
   } else {
-    box(0, 2.68, -d + 0.196, 6.43, 3.52, 0.13, '#181e24')
+    instituteStage(k)
     for (const s of [-1, 1])
       for (let j = 0; j < 2; j++) blackboard(k, 5.07 * s, 1.82 + j * 1.74, -d + 0.18, 3.53, 1.68)
-    for (let i = -7; i <= 7; i++) box(i, 5.06, -d + 0.156, 0.936, 0.93, 0.11, '#854229', 'wood')
     k.solid(-3.79, -d + 1.85, 0.84, 0.78)
     box(-3.79, 0.63, -d + 1.85, 0.84, 1.26, 0.78, '#713e2a', 'wood')
     for (let i = -6; i <= 6; i++) box(i * 1.29, h - 0.122, 0, 0.092, 0.25, 2 * d, '#f5efe9')
@@ -136,80 +266,6 @@ export function lecture(k) {
   return { rise, spawn: { x: 0, z: d - 1.08, pitch: noyes ? -0.144 : -0.097 } }
 }
 const white = '#ede4da'
-
-export function weddingCake(k) {
-  const { box, d, w } = k
-  const rise = rake(k, -6.15, 18, 0.93, 0.091, 20, '#842a38')
-  // Convex apron, red legs and a presentation screen. A reduced seat count
-  // keeps the auditorium within the same rendering budget as other rooms.
-  for (let i = -21; i <= 21; i++) {
-    const x = i * 0.316,
-      depth = 5.81 - 0.045 * x * x
-    box(x, 0.42, -d + depth / 2, 0.32, 0.84, depth, '#413638')
-    box(x, 0.846, -d + depth / 2, 0.32, 0.057, depth, black)
-    k.solid(x, -d + depth / 2, 0.32, depth, false)
-  }
-  box(0, 4.05, -d + 0.1, 2 * w, 8.1, 0.24, '#282124')
-  box(0, 4.28, -d + 0.71, 11, 6.17, 0.19, black)
-  box(0, 4.28, -d + 0.84, 10.73, 5.9, 0.14, '#e3dbcc')
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 29; j++) {
-      k.drum(s * (5.64 + j * 0.33), 4.29, -d + 1.4, 0.421, 8.58, 0.61, j % 3 ? '#8d1a2e' : '#65182b')
-      if (j % 4 === 0)
-        k.drum(s * (5.64 + j * 0.33), 8.72, -d + 2.053, 0.212, 0.466, 0.211, '#ffe1ab', 'light')
-    }
-  }
-  box(-4.9, 1.43, -10.89, 0.87, 1.13, 0.63, oak, 'wood')
-  box(-4.9, 2.02, -10.89, 0.97, 0.106, 0.692, walnut, 'wood')
-  // Gilded canopy. Radial folds descend from the oculus and terminate
-  // just above the curved balcony. Flat facets catch different light.
-  for (let i = 0; i < 144; i++) {
-    const a = (i * pi) / 72
-    const f = k.fixture(0, 0, a)
-    const y = 11.67 + 0.111 * Math.cos(24 * a)
-    for (let j = 0; j < 6; j++) {
-      const r = 1.25 + j * 2.5
-      f.box(
-        0,
-        y + (7.5 - r) * 0.205,
-        r,
-        r * 0.048 + 0.13,
-        0.134,
-        2.61,
-        ['#daba78', '#d5a052', '#ae7f42', '#875629', '#ad753b', '#e6ad57'][i % 6],
-        'metal',
-        0,
-        0.202,
-      )
-    }
-    f.box(0, 10.08, 14, 0.647, 0.196, 0.46, '#ffcf86', 'light')
-  }
-  k.drum(0, 13.22, 0, 1.57, 0.316, 1.57, '#fff4c4', 'light')
-  for (let i = -24; i <= 24; i++) {
-    const x = i * 0.594,
-      front = 7.9 - 0.034 * x * x
-    const depth = d - front
-    box(x, 5.11, d - depth / 2, 0.602, 0.38, depth, white)
-    box(x, 5.57, front, 0.607, 0.98, 0.236, white)
-    box(x, 5.97, front - 0.13, 0.609, 0.097, 0.066, '#a27d41')
-    for (let j = 0; j < 5; j++)
-      box(x, 6.09 + 0.273 * j, front + 0.75 + 0.95 * j, 0.55, 0.69, 0.42, '#8b2335')
-    if (i % 3 === 0) k.drum(x, 4.894, front + 0.68, 0.21, 0.06, 0.21, '#ffdfa4', 'light')
-  }
-  const pattern = painted(512, 256, (c) => {
-    c.fillStyle = '#e3d5b7'
-    c.fillRect(0, 0, 512, 256)
-    c.fillStyle = '#9b795d'
-    for (let i = 0; i < 54; i++)
-      for (let j = 0; j < 26; j++) c.fillRect(i * 10 + (j % 2) * 5, j * 10, 2, 2)
-  })
-  for (const s of [-1, 1]) {
-    k.panel(s * (w - 0.03), 5, 0, d * 2, 10, pattern, (-s * pi) / 2).material.color.setScalar(0.7)
-    box(s * (w - 0.09), 9.65, 0, 0.21, 0.213, 2 * d, '#ffe7b9', 'light')
-  }
-  return { rise, spawn: { x: 0, z: 5.3, pitch: 0.197 } }
-}
-const walnut = '#653725'
 
 export function auditorium(k) {
   const { box, w, d, h, code } = k
