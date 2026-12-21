@@ -1,7 +1,7 @@
 // Run from the checkout with Node 24. Hooks live only in this temporary Vite
 // build. ROOT can be an archived revision with the same module boundaries.
 import { build, preview } from 'vite'
-import { chromium } from 'playwright'
+import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
@@ -16,6 +16,39 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (file.endsWith('/src/heights.js')) {
+      return code
+        .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
+        .replace('return unpackHeights(new Uint8Array(buf))',
+          "{ const relief = unpackHeights(new Uint8Array(buf)); performance.mark('height-decoded'); return relief }")
+    }
+    if (file.endsWith('/src/surfaceBake.js')) {
+      return code.replace('pending.get(data.kind)', `
+        for (const [event, time] of Object.entries(data.timing ?? {}))
+          performance.mark(data.kind + '-raster-' + event, {startTime: time - performance.timeOrigin})
+        pending.get(data.kind)`).replace('map.image.data = pixels ?? fallback()',
+        "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
+    }
+    if (file.endsWith('/src/build.js')) {
+      // Keep profiling marks out of the shipped renderer. Alternate source
+      // revisions can omit a phase, so compare only like-for-like markers.
+      for (const [mark, needle] of [
+        ['terrain-built', 'const contacts = createContacts()'],
+        ['buildings-built', 'data.visits = directory('],
+        ['landscape-start', (code.includes('await landscape(') ? '  await ' : '  ') +
+          'landscape(scene, data, ground, g, grid, steps, poolsMap, compact'],
+        ['planting-start', 'const planting = '],
+        ['planting-end', 'ctx.putImageData(boundary,'],
+        ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
+        ['cars-start', 'parkCars(scene, Batch, grid)'],
+        ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
+        ['ground-tiles', 'tileMesh(scene, m, 225)'],
+        ['groves-start', 'const trunk = mat.clone()'],
+        ['landscape-end', 'streetGardens(decor,ground)'],
+        ['fixtures-start', 'poolsMap.value = lightMap('],
+        ['tiles-start', 'tileMesh(scene, decor.mesh('],
+      ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
+    }
     if (process.env.CAT_TREES && file.endsWith('/src/build.js')) {
       return code.replace("const trunk = mat.clone()","window.treeLog=[]; const trunk = mat.clone()")
         .replace("inst.setMatrixAt(i, obj.matrix)", "window.treeLog.push([x,z,h,k,spread,forked,seed]);inst.setMatrixAt(i, obj.matrix)")
@@ -67,10 +100,12 @@ const hooks = {
         '    browse,',
         '    get point(){return here}, get current(){return room || court}, browse,',
       ).replace('cam.rotation.set(p.pitch, -p.yaw, 0,','cam.rotation.set(p.pitch, -p.yaw, qa.roll || 0,')
+    if (file.endsWith('/src/build.js')) return code
     if (file.endsWith('/src/main.js')) {
       return code
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
+        .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
         .replace(
           'mountains(scene, terrain)',
           "performance.mark('routes-built'); mountains(scene, terrain)",
@@ -136,7 +171,17 @@ const hooks = {
     }
   },
 }
-await build({ root, plugins: [hooks], logLevel: 'error', build: { outDir, emptyOutDir: true } })
+const rasterTiming = {
+  name: 'surface-worker-timing',
+  enforce: 'pre',
+  transform(code,file) {
+    if (file.endsWith('/src/surfaceWorker.js')) return code
+      .replace('const pixels =', 'const begin = performance.timeOrigin + performance.now(); const pixels =')
+      .replace('kind: data.kind, pixels', 'kind: data.kind, pixels, timing:{begin, end: performance.timeOrigin + performance.now()}')
+  },
+}
+await build({ root, plugins: [hooks], worker: {plugins: () => [rasterTiming]},
+  logLevel: 'error', build: { outDir, emptyOutDir: true } })
 const server = await preview({
   root,
   build: { outDir },
@@ -147,10 +192,11 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
   args: ['--enable-unsafe-swiftshader', '--enable-precise-memory-info'],
 })
-const viewport = { width: 1200, height: 740 }
+const mobile = process.env.MOBILE === '1'
+const viewport = mobile ? devices['Pixel 7'].viewport : { width: 1200, height: 740 }
 const day = '2026-12-18T13:30:00-08:00',
   night = '2026-12-18T21:30:00-08:00'
-const page = await browser.newPage({ viewport })
+const page = await browser.newPage(mobile ? devices['Pixel 7'] : { viewport })
 const errors = []
 page.on('pageerror', (e) => {
   errors.push(e.message)
@@ -161,6 +207,12 @@ page.on('console', (m) => {
 })
 await page.addInitScript(
   ({ quality, day }) => {
+    window.startupTasks = []
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+      new PerformanceObserver(list => {
+        for (const task of list.getEntries()) window.startupTasks.push(Math.round(task.duration))
+      }).observe({ type: 'longtask', buffered: true })
+    }
     let seed = 131
     Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     Date.now = () => Date.parse(day)
@@ -235,6 +287,69 @@ async function exportScene() {
   })
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
+// Eye-height comparisons at the public entrance and along the center aisle.
+// Compare the occupied part of each room without inventing a floor plan.
+async function publicRooms() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud { display:none !important }' })
+  const views = {
+    '043': [
+      ['fairchild-vault', 0, 8.7, 0, 0.156],
+      ['fairchild-table', 0.12, 3.13, -0.356, 0.168],
+      ['fairchild-side', 0.13, -2.94, 1.633, 0.06],
+      ['fairchild-reverse', 0.1, -8.6, Math.PI, 0.095],
+    ],
+    '074': [
+      ['institute-stage', 0.03, 5.6, 0, -0.12],
+      ['institute-seats', 3.96, -5.41, -2.51, 0.08],
+      ['institute-boards', 0.03, -3.9, 0, 0.156],
+    ],
+    '091': [
+      ['beckman-stage', 0, 11.4, 0, 0.107],
+      ['beckman-canopy', -2.5, -6.89, 2.973, 0.34],
+      ['beckman-bay', 7.75, -6.86, -2.508, 0.116],
+    ],
+  }
+  for (const [code, poses] of Object.entries(views)) {
+    await go('inside-' + code)
+    await page.waitForSelector('body.room-view')
+    await shot(code + '-arrival')
+    for (const [name, x, z, yaw, pitch] of poses) {
+      await pose(x, z, yaw, pitch)
+      await shot(name)
+    }
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('body.room-view', { state: 'detached' })
+    await shot(code + '-door')
+  }
+}
+async function terraceViews() {
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud { display:none !important }' })
+  const frames = [
+    ['overhang', 139.65, 64.45, -0.112, 0.019],
+    ['patio-entry', 138.51, 53.42, -0.159, -0.008],
+    ['silver-angle', 137.42, 48.33, -2.135, 0.07],
+    ['tables', 138.91, 43.3, -0.067, -0.018],
+    ['patio-middle', 138.42, 38.48, -0.77, 0.003],
+    ['patio-pane', 136.24, 34.19, -1.23, 0.024],
+    ['patio-lookback', 138.14, 29.12, -2.72, -0.015],
+    ['patio-last', 140.73, 28.11, -0.42, 0.067],
+    ['patio-door', 134.92, 20.52, -2.54, 0.121],
+    ['patio-wide', 152.73, 14.38, -2.414, 0.145],
+    ['patio-cladding', 138, 37, -1.57, -0.06, 4],
+  ]
+  for (const [name, x, z, yaw, pitch, alt = 1.692] of frames) {
+    await outdoor(x, z, yaw, pitch, alt)
+    await shot(name)
+  }
+  await page.evaluate((t) => qa.fixed(t), night)
+  for (const [name, x, z, yaw, pitch] of frames.slice(4, 6)) {
+    await outdoor(x, z, yaw, pitch, 1.692)
+    await shot(name + '-night')
+  }
+}
+
 async function counterViews() {
   await go('inside-051')
   await pose(3.49, -5.03, Math.PI, -0.21)
@@ -3061,13 +3176,13 @@ async function start(reload = false) {
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
     timeout: 90000,
   })
-  const lightweight = quality === 'low' || quality === 'performance'
+  const lightweight = quality === 'low' || quality === 'performance' || (mobile && quality === 'auto')
   if (lightweight && !(await page.evaluate(() => qa.low))) {
     await page.click('#settings')
     await page.click('#quality')
     await page.keyboard.press('Escape')
   }
-  if ((await page.evaluate(() => qa.low)) !== lightweight)
+  if (quality !== 'auto' && (await page.evaluate(() => qa.low)) !== lightweight)
     throw Error('Wrong graphics setting')
   const selected = await page.locator('#world').getAttribute('data-quality')
   if (selected && quality !== 'auto' && selected !== quality)
@@ -3080,6 +3195,10 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
+      effectiveQuality: document.getElementById('world').dataset.quality,
+      longTasks: window.startupTasks,
+      survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
+        .map(r => ({ url: new URL(r.name).pathname, responseEnd: Math.round(r.responseEnd), bytes:r.transferSize })),
       lastResponse: Math.round(Math.max(...resources.map((r) => r.responseEnd))),
       bytes: resources.reduce((s, r) => s + r.transferSize, 0),
       body: resources.reduce((s, r) => s + r.decodedBodySize, 0),
@@ -3133,11 +3252,21 @@ async function bench(report) {
   report.before = await memory()
   report.heapBefore = await retained()
   report.transitions = []
+  report.entryMs = []
+  report.exitMs = []
+  const timeKey = async (key, indoor) => {
+    await page.evaluate(indoor => {
+      qa.transition = qa.arrival = { indoor, start: performance.now() }
+    }, indoor)
+    await page.keyboard.press(key)
+    await page.waitForFunction(() => qa.transition.after !== undefined)
+    return page.evaluate(() => Math.round(qa.transition.after))
+  }
   for (let i = 0; i < 10; i++) {
-    await page.keyboard.press('e')
+    report.entryMs.push(await timeKey('e', true))
     await page.waitForSelector('body.room-view')
     await settle(2)
-    await page.keyboard.press('Escape')
+    report.exitMs.push(await timeKey('Escape', false))
     await settle(3)
     report.transitions.push(await memory())
   }
@@ -3513,6 +3642,7 @@ async function profile(bike = true) {
 try {
   const report = {
     viewport,
+    device: mobile ? 'Pixel 7 emulation' : 'desktop',
     quality,
     day,
     nightTime: night,
@@ -3571,7 +3701,9 @@ try {
       qa.fixed(t)
       Object.assign(qa.skyOptions, { dark: false, clear: false, names: false, lines: false })
     }, day)
-    if (process.env.SCENES === 'counter') await counterViews()
+    if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'terrace') await terraceViews()
+    else if (process.env.SCENES === 'counter') await counterViews()
     else if (process.env.SCENES === 'lilies') await lilyGallery()
     else if (process.env.SCENES === 'ramo-doors') await entranceGallery()
     else if (['olive', 'olive-front', 'north-porch'].includes(process.env.SCENES)) await oliveGallery()

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test'
 
+const cachedTerrain = page => page.evaluate(async () => {
+  const {scope} = await navigator.serviceWorker.ready
+  const cache = await caches.open((await caches.keys()).find(k => k.startsWith('caltech-explorer:' + scope + ':')))
+  return (await cache.keys()).map(r => '/' + r.url.slice(scope.length))
+    .filter(path => /surfaceWorker-|heights\.packed|relief\.bin/.test(path))
+})
+
 test('install from Settings and open the cached campus offline with a saved GPU choice', async ({ page, context }) => {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -11,6 +18,10 @@ test('install from Settings and open the cached campus offline with a saved GPU 
   await page.goto('./')
   await menu.click({ timeout: 90000 })
   await expect(install).toContainText('Ready offline')
+  expect(await cachedTerrain(page)).toEqual(expect.arrayContaining([
+    '/data/heights.packed', expect.stringMatching(/surfaceWorker-.*\.js$/),
+  ]))
+  expect(await cachedTerrain(page)).not.toContain('/data/relief.bin')
   expect(await power()).toBe('default')
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector('link[rel=manifest]')
@@ -59,5 +70,26 @@ test('install from Settings and open the cached campus offline with a saved GPU 
   expect(response.fromServiceWorker()).toBe(true)
   await expect(page.locator('#roomType')).toContainText('Red Door', { timeout: 90000 })
   expect(await power()).toBe('default')
+  expect(errors).toEqual([])
+})
+
+test('the original survey and synchronous renderer also work offline without stream or worker support', async ({page, context}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'DecompressionStream', { value: undefined })
+    Object.defineProperty(window, 'Worker', { value: undefined })
+  })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('./#bike')
+  await page.click('#settings', {timeout:90000})
+  await expect(page.locator('#install')).toContainText('Ready offline')
+  const paths = await cachedTerrain(page)
+  expect(paths).toContain('/data/relief.bin')
+  expect(paths).not.toContain('/data/heights.packed')
+  await context.setOffline(true)
+  const response = await page.reload()
+  expect(response.fromServiceWorker()).toBe(true)
+  await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
+  await expect(page.locator('#world')).toHaveAttribute('data-quality', /\w+/)
   expect(errors).toEqual([])
 })

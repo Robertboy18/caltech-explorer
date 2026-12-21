@@ -77,7 +77,7 @@ export async function checkForUpdate() {
 
 export async function saveCampus() {
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    const registration = await navigator.serviceWorker.register(typeof DecompressionStream === 'undefined' ? './sw.js?raw' : './sw.js', { updateViaCache: 'none' })
     const worker = registration.installing
     if (!registration.active && worker) await activated(worker)
     offline = 'Ready offline'

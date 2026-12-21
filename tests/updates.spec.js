@@ -14,10 +14,12 @@ test('returning visitors get a complete release while other tabs stay playable',
     res.setHeader('Cache-Control', 'no-store')
     if (req.url === '/campus/sw.js') {
       res.setHeader('Content-Type', 'text/javascript')
-      res.end('const revision = "' + version + '", files = ["index.html", "install.js", "data.json"]\n' + worker)
+      res.end('const revision = "' + version + '", files = ["index.html", "install.js", "data.json", "data/relief.bin", "data/heights.packed"]\n' + worker)
     } else if (req.url === '/campus/install.js') {
       res.setHeader('Content-Type', 'text/javascript')
       res.end(install)
+    } else if (req.url.startsWith('/campus/data/relief.bin')) {
+      res.end(Buffer.alloc(1001 * 1201 * 2))
     } else if (req.url === '/campus/data.json') {
       res.statusCode = broken ? 503 : 200
       res.end(String(version))

@@ -1,6 +1,6 @@
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { mallHall } from './mallHalls'
-import { cylinderLOD, packBatch } from './packedGeometry'
+import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
@@ -59,7 +59,7 @@ import { placeBuilding } from './foundations'
 import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
-import { plantingDistance, roadDistance, streetObjects, isStreet } from './streets'
+import { streetObjects, isStreet } from './streets'
 import { gymTrees } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
@@ -287,6 +287,7 @@ class Batch {
   }
   mesh(lit = false) {
     const g = packBatch(this, lit)
+    if (lit) shareCorners(g)
     const m = new T.Mesh(g, lit ? architecture : mat)
     m.receiveShadow = m.castShadow = true
     return m
@@ -577,7 +578,7 @@ function structure(b, o, ground, glass, scene) {
     })
   if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
-function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
+async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause) {
   const buildingAt = buildingIndex(data.buildings)
   const canvas = document.createElement('canvas')
   // Scale the backing store before allocating the planting mask and readbacks.
@@ -639,8 +640,9 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
   const housing = data.buildings.filter(o=>o.catalina)
   const boundary = ctx.getImageData(1280*scale,1312*scale,Math.ceil(167*scale),624*scale)
   courtyardPaths(housing,line)
-  const planting = plantingDistance(ctx)
+  const planting = fields.planting(ctx)
   ctx.putImageData(boundary,1280*scale,1312*scale)
+  await pause('Planting the gardens…')
   for (let i = 0; i < 42000; i++)
     disk(rnd() * 620 - 295, rnd() * 950 - 370, rnd() * 0.74, '#4f422610')
   // Building shadows come from the lighting pass. Footprint strokes
@@ -1059,6 +1061,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
     if (!paved(x, z, 0.48) && !trees.some(([u, v]) => Math.hypot(x - u, z - v) < 3.2))
       trees.push([x, z, 0, h, -0.039, 0.024, false, spread])
   }
+  await pause()
   gardenBeds(scene, data, ground, ctx, paved, scale)
   // Palms on the Wilson parkway and taller, narrow trees behind the walk.
   for(const [x,z,k,h,spread] of [[-255.54,97.3,1,14.2,.91],[-255.8,149.2,1,16.1,.94],
@@ -1076,7 +1079,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   parkCars(scene, Batch, grid)
-  const m = new T.Mesh(g, soil(texture, roadDistance(data), planting, poolsMap, nightLight))
+  const m = new T.Mesh(g, soil(texture, fields.roads, planting, poolsMap, nightLight))
   m.receiveShadow = true
   tileMesh(scene, m, 225)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
@@ -1162,7 +1165,7 @@ function landscape(scene, data, ground, g, grid, steps, poolsMap, compact) {
     }
   }
 }
-export function build(scene, data, terrain, points, wet, compact = false) {
+export async function build(scene, data, terrain, points, wet, compact, fields, pause) {
   const survey = terrainSampler(terrain, data)
   const g = groundMesh(survey),
     grid = terrainGrid(g),
@@ -1179,11 +1182,17 @@ export function build(scene, data, terrain, points, wet, compact = false) {
   }
   const ground = grid.elevation
   const fixtures = []
+  await pause('Building the campus…')
   const chunks = {},
     housing = new Map(),
     glass = new Batch(null, fixtures),
     loungeGlass = { '016': new Batch(null, fixtures), '019': new Batch(null, fixtures) }
+  let slice = performance.now()
   for (let o of data.buildings) {
+    if (performance.now() - slice > 64) {
+      await pause()
+      slice = performance.now()
+    }
     const [x, z] = placeBuilding(o, ground)
     // Separate occupied rooms from the scenery visible through their glass.
     const key = o.code === '032' ? 'tower' : o.code === '052' ? 'browne' :
@@ -1200,6 +1209,10 @@ export function build(scene, data, terrain, points, wet, compact = false) {
   courtNumbers(scene,housing.keys(),ground)
   for(const [o,b] of housing)if (!o.catalina.bays) clubPatio(b,o,ground)
   for (const b of Object.values(chunks)) {
+    if (performance.now() - slice > 64) {
+      await pause()
+      slice = performance.now()
+    }
     const block = district(b.mesh(true), architecture)
     if (b === chunks.tower) block.name = 'Caltech Hall exterior'
     if (b === chunks.browne) block.name = 'Browne exterior'
@@ -1223,6 +1236,7 @@ export function build(scene, data, terrain, points, wet, compact = false) {
   // Pin the pre-cleanup planting sequence independently of scenery count.
   seed = 860194488
   data.visits = directory(points, data.buildings, wet)
+  await pause('Laying paths and streets…')
   const decor = new Batch(steps, fixtures),
     deck = new Batch(null, fixtures)
   decor.posts = []
@@ -1236,7 +1250,8 @@ export function build(scene, data, terrain, points, wet, compact = false) {
   houseCourts(decor,ground)
   courtArcades(decor,ground)
   mappedStairs(decor, data, survey, ground)
-  landscape(scene, data, ground, g, grid, steps, poolsMap, compact)
+  await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause)
+  await pause('Lighting the campus…')
   streetGardens(decor,ground)
   oliveEntries(decor,ground)
   wells(decor,ground)
@@ -1274,7 +1289,8 @@ export function build(scene, data, terrain, points, wet, compact = false) {
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
-  poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck])
+  await pause()
+  poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   shrubbery(scene, steps.shrubs)
   steps.shrubs.length = 0
   shrubbery(scene, steps.blooms, true)
@@ -1288,19 +1304,18 @@ export function mountains(scene, { far }) {
   const g = new T.PlaneGeometry(60000, 60000, far.n * 2, far.n * 2)
   g.rotateX(-Math.PI / 2)
   const p = g.attributes.position,
-    cols = []
+    cols = new Float32Array(p.count * 3),
+    stone = new T.Color('#655f59'),
+    brush = new T.Color('#61736b')
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i),
       d = Math.hypot(x, z)
     const h = far.h[i] - 233
     p.setY(i, d < 1100 ? -32 : h - 4)
-    col
-      .set('#61736b')
-      .lerp(new T.Color('#655f59'), T.MathUtils.smoothstep(h, 120, 1200))
-    cols.push(...col.toArray())
+    col.copy(brush).lerp(stone, T.MathUtils.smoothstep(h, 120, 1200)).toArray(cols, i * 3)
   }
-  g.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
+  g.setAttribute('color', new T.BufferAttribute(cols, 3))
   g.computeVertexNormals()
   const mat = new T.MeshLambertMaterial({ vertexColors: true })
   mat.onBeforeCompile = (s) => {

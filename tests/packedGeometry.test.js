@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { cylinderLOD, packBatch } from '../src/packedGeometry'
+import { cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
+import { district, tileMesh } from '../src/distance'
 
 function batch() {
   const p = new Float32Array(108)
@@ -133,4 +134,47 @@ test('a cool canopy wash leaves the room mask and unlit panes untouched', async 
   expect(lamp.getX(1)).toBeCloseTo(-1.43)
   expect(lamp.getX(2)).toBe(0)
   expect(lamp.getX(5)).toBeCloseTo(-1.43)
+})
+
+
+function square() {
+  const src = batch()
+  src.p.set([0,0,0, 1,0,0, 0,1,0, 0,1,0, 1,0,0, 1,1,0])
+  src.c.fill(.512)
+  src.panes.fill(2)
+  src.lamps = []
+  src.trim = [3,6]
+  return src
+}
+
+test.each(['position','normal','color','lamp','glazing','identical'])('shared corners retain independent %s values, trim spans and original survey positions', key => {
+  const src = square()
+  const g = packBatch(src,true)
+  if (key !== 'identical') g.attributes[key].setX(3, 0.817 + g.attributes[key].getX(3))
+  if (key === 'glazing') g.attributes[key].setX(3, 7)
+  const attrs = Object.entries(g.attributes).map(([k,a]) => [k, a.array.slice()])
+  shareCorners(g)
+  expect(g.attributes.position.count).toBe(key === 'identical' ? 4 : 5)
+  expect(src.p).toEqual(attrs[0][1])
+  expect(g.userData.trim).toEqual([3,6])
+  for (const [k, expected] of attrs) {
+    const { itemSize:n, array } = g.attributes[k]
+    for (let i=0;i<expected.length;i++)
+      expect(array[g.index.array[Math.floor(i/n)]*n+i%n]).toBe(expected[i])
+  }
+  const m = district(new T.Mesh(g))
+  m.userData.range(new T.Vector3(0,0,350),false,false,'high')
+  expect([...m.geometry.index.array]).toEqual([0,1,2])
+  m.userData.range(new T.Vector3(),false,false,'high')
+  expect(m.geometry.index.count).toBe(6)
+})
+
+test('distant posts reuse compacted corners in the same tile', () => {
+  const scene = new T.Scene(), g = packBatch(square(),true)
+  shareCorners(g)
+  tileMesh(scene, new T.Mesh(g), 10, [0], {count:6,simplified:[3,4,5]})
+  const post = scene.children[0]
+  post.userData.range(new T.Vector3(0,0,280),false,false,'high')
+  expect(post.geometry.drawRange).toEqual({start:0,count:3})
+  expect([...post.geometry.index.array.slice(0,3)]).toEqual([2,1,3])
 })
