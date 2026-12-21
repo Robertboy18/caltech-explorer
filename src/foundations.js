@@ -5,6 +5,7 @@ import { halls, mallDeck } from './mallDecks'
 import { hall } from './hallPlan'
 import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
+import { libraryPeak } from './fairchildRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
 import { cahillEntry, cahillDeck } from './cahillPlan'
 import { groundPlan } from './covered'
@@ -232,6 +233,7 @@ export function placeBuilding(o, ground) {
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
+  if (o.code === '043') o.top = libraryPeak
   if (o.code === '001') o.top = o.base + 12.4
   if(o.code==='066'){
     o.truss=truss

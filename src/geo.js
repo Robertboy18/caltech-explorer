@@ -1,5 +1,6 @@
 import { inside, bounds } from './polygons'
 import { hallRoof } from './hallPlan'
+import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
@@ -43,6 +44,7 @@ export function sample({ h, n, step }, x, z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
   if (b.utility) return plantRoof(x, z, eye)
@@ -293,6 +295,7 @@ export function obscured(lookup, camera, target) {
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
     if (o.catalina){
       cuts(o.catalina.edge,camera,dx,dz,start,end,times)
       cuts(o.catalina.ridge,camera,dx,dz,start,end,times)

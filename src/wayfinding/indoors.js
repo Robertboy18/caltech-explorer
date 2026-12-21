@@ -1,9 +1,9 @@
+import { libraryGoal } from '../fairchildPlan'
 import { distance, lengthOf } from './journey.js'
 
 const targets = {
   '051': ['Order counter', 3.48, -4.47, Math.PI],
   '052': ['Serving line', 2.438, 1.16],
-  '043': ['Reading tables', 0.12, 3.13],
   '032': ['North windows', -5.87, -5.36],
   '003': ['Center court', 0, 12.8],
   '017': ['Atrium landing', 2.61, -11.69],
@@ -11,7 +11,8 @@ const targets = {
   '091': ['Orchestra aisle', -2.5, -6.89],
 }
 
-export function indoorTarget(code, order) {
+export function indoorTarget(code, order, level) {
+  if (code === '043') return libraryGoal(level)
   const target =
     code === '051' && order ? ['Pickup counter', 0.32, 1.17, Math.PI / 2] : targets[code]
   if (target) return { name: target[0], position: target.slice(1, 3), face: target[3] }
@@ -54,13 +55,20 @@ export function roomPath(room, from, goal) {
   if (acrossRoom(room, from, to, 0.095)) return result([from, to])
   // Only rooms with verified targets use this bounded, local search. Cells
   // are 25 cm across so the search can turn between the queue and chairs.
-  const width = 241,
-    center = (width * width - 1) / 2
+  // The reading room and seminar tables can be more than 30 m apart.
+  // Center the same bounded search between the endpoints, keeping its
+  // grid anchored at the visitor so walking the first chord stays exact.
+  const width = 241
+  const half = (width - 1) / 2
+  const left = half - Math.round((to[0] - from[0]) * 2)
+  const top = half - Math.round((to[1] - from[1]) * 2)
+  if (Math.min(left, top) <= 0 || Math.max(left, top) >= width - 1) return null
+  const center = left + top * width
   const parent = new Int32Array(width * width)
   const queue = new Int32Array(parent.length)
   const point = (k) => [
-    from[0] + ((k % width) - 120) * 0.25,
-    from[1] + (Math.floor(k / width) - 120) * 0.25,
+    from[0] + ((k % width) - left) * 0.25,
+    from[1] + (Math.floor(k / width) - top) * 0.25,
   ]
   const steps = [1, -1, width, -width]
   parent[center] = -1

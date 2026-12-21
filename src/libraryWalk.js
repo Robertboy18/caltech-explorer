@@ -1,3 +1,5 @@
+import {libraryOrigin, lowerWindows} from './fairchildPlan'
+
 // East terrace and sunken lawn. The lawn floor follows the one metre survey,
 // about 2.4 m below the terrace and 1.5 m below the east walk. The survey
 // interpolates across the terrace, so extend its x=66 section to the wall.
@@ -24,14 +26,17 @@ export function libraryRail(x,z,h,pad){
   if(x<56 || x>70 || z<27 || z>52 || h>5.65) return false
   return rails.some(([a,c,u,v])=>x>a-.23-pad && x<u+.23+pad && z>c-.23-pad && z<v+.23+pad)
 }
-export function libraryWalk(b,ground){
+export function libraryWalk(b,ground,shell=b){
   // The first-floor walk sits on the projecting basement roof.
   b.tread(55.52,level-.16,center,5.04,.32,27.8,'#d7ccba')
-  b.box(55.5,level-2.28,center,5,4.5,27,'#cbb598')
+  // Hide the facing and dark dummy panes with the building shell. The
+  // paving and rail remain visible from the floors above and below.
+  shell.box(55.5,level-2.28,center,5,4.5,27,'#cbb598')
   // Three lower bays face the lawn in Caltech's east elevation photograph.
-  b.box(58.06,level-1.3,center,.14,1.72,9.5,iron)
-  for(let i=-1;i<=1;i++) b.box(58.16,level-1.3,center+i*3.1,.06,1.52,2.86,'#416475')
-  b.box(58.21,level-.95,center,.08,.065,9.3,iron)
+  shell.box(58.06,level-1.3,center,.14,1.72,9.5,iron)
+  const {centers,wall,width,sill,top} = lowerWindows
+  for(const dz of centers) shell.box(libraryOrigin.x+wall+.05,level-1.3,center+dz,.06,top-sill,width,'#416475')
+  shell.box(58.21,level-.95,center,.08,.065,9.3,iron)
   for(const [k,[x,z,X,Z]] of rails.entries()){
     const length=Math.hypot(X-x,Z-z),n=Math.round(length/2.8)
     const angle=x===X?-Math.PI/2:0

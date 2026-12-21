@@ -1,10 +1,11 @@
+import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
 import { porchHouse, officeDoor } from './northPorch'
 import { cannonSite } from './fleming'
 import { cafeView, courtyardView, windowDelay } from './cafeView'
 import { cahillWindows } from './cahillLobby'
 import { atCahillDoor, cahillEntry, cahillLanding } from './cahillPlan'
 import { diningEntry, westLanding, northLanding } from './brownePlan'
-import { hallView, diningView, loungeView } from './hallView'
+import { hallView, diningView, loungeView, libraryView } from './hallView'
 import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
 import { roomCache } from './roomCache'
@@ -69,6 +70,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const key = item === ramo ? 'ramo' : item.variant ?? item.code
     roomKeys.set(key && /^[a-zA-Z0-9-]+$/.test(key) && !roomKeys.has(key) ? key : 'building-' + item.id, item)
   }
+  const library = roomKeys.get('043')
+  if (library) {
+    for (const floor of libraryFloors) roomKeys.set(floor.key, library)
+    furnished.set('043', roomCache(library.bounds, level => interior({...library,level}, true)))
+  }
+  const floorNumber = key => libraryFloors.find(floor => floor.key === key)?.level
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowView, windowPosition, windowPainted = 0
@@ -79,7 +86,28 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
     photos.onclick = () => compare(item, entryVisit(data.visits, item))
   }
-  function open(item, door) {
+  function chooseLevel(via) {
+    if (!room?.libraryKey) return
+    const previous = room.libraryKey
+    const label = via === 'lift' ? 'Elevator' : via === 'north' ? 'North stair' :
+      via === 'stairs' ? 'Main stair' : 'Floors'
+    modal('Fairchild · ' + label, '<div id="libraryLevels"></div>')
+    for (const { level, title, detail } of libraryFloors) {
+      const option = document.createElement('button')
+      option.className = 'wide'
+      option.disabled = level === room.level
+      option.textContent = (level || 'B') + ' · ' + title + (option.disabled ? ' · Here' : '')
+      const note = document.createElement('small')
+      note.textContent = detail
+      option.append(note)
+      option.onclick = () => {
+        dialog.close()
+        if (room?.libraryKey === previous) open(library, entry, level, via)
+      }
+      $('#libraryLevels').append(option)
+    }
+  }
+  function open(item, door, level = 1, via) {
     if (!hasInterior(item)) return
     const patio = door === 'patio'
     const key = item === ramo ? 'ramo' : item.code
@@ -87,9 +115,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     leave()
     if (item.code === '003') return enter()
     activeItem = item
-    entry = east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : 'main'
+    const fairchild = item === library
+    entry = fairchild && door === 'west' ? 'west' : east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : 'main'
     replay.stop()
-    origin = item === cahill ? cahillLanding(atCahillDoor(p) ? cahillEntry.door-p.x : 0)
+    origin = fairchild ? fairchildDoors[entry] : item === cahill ? cahillLanding(atCahillDoor(p) ? cahillEntry.door-p.x : 0)
       : item === ramo && !atRamoDoor(p) ? ramoLanding(east)
       : item.code === '051'
       ? (patio ? patioExit : northExit)
@@ -107,21 +136,43 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (item.code !== '051' && item.code !== '052') cafe.evict()
     if (item !== cahill) lobby.evict()
     cached = furnished.get(key)
-    room = item.code === '051' ? cafe.enter() : item === cahill ? lobby.enter() : cached?.enter() ?? interior(item)
-    if (room.windows) {
+    room = item.code === '051' ? cafe.enter() : item === cahill ? lobby.enter() : cached?.enter(level) ?? interior(item)
+    if (room.windows && !room.campusView) {
       const building = data.buildings.find(o => o.code === item.code)
-      room.campusView = loungeView(scene, cull, item.code, building.base, room.windows)
+      room.campusView = fairchild ? libraryView(scene, cull, building.base, room.windows) :
+        loungeView(scene, cull, item.code, building.base, room.windows)
     }
     inside = true
     here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     const portrait = innerWidth < innerHeight && room.spawn?.portraitYaw !== undefined
     p.yaw = patio ? Math.PI/2 : portrait ? room.spawn.portraitYaw : room.spawn?.yaw ?? 0
     p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
+    if (fairchild) {
+      const pose = libraryArrival(level,entry,via)
+      here = { x:pose.x, z:pose.z }
+      p.yaw = pose.yaw
+      p.pitch = pose.pitch
+    }
     document.body.classList.add('indoors', 'room-view')
     const shortName = entryVisit(data.visits,item)?.indexName
-    exitLabel.textContent = 'Exit · ' + (item.name.length > 45 && shortName ? shortName : item.name)
+    const name=document.createElement('span')
+    name.className='exitName'
+    name.textContent = ' · ' + (item.name.length > 45 && shortName ? shortName : item.name)
+    exitLabel.replaceChildren('Exit', name)
+    exit.setAttribute('aria-label', exitLabel.textContent)
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
+    if (fairchild) {
+      const levels = document.createElement('button')
+      levels.id = 'libraryLevel'
+      const levelLabel = (room.level || 'B') + ' · ' + libraryFloors[room.level].title
+      levels.ariaLabel = 'Choose a library floor. Floor ' + levelLabel
+      const buildingName=document.createElement('span')
+      buildingName.textContent = 'Fairchild · '
+      levels.append(buildingName, levelLabel)
+      levels.onclick = () => chooseLevel(transferAt(room.level,here))
+      $('#roomType').replaceChildren(levels)
+    }
     showPhotos(item)
     show()
   }
@@ -218,11 +269,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (room.cafe) cafe.release()
       else if (room.lookout === 'cahill') lobby.release()
       else if (!cached) room.dispose()
+      cached?.release()
       cached = undefined
       room = null
       document.body.classList.remove('room-view')
       Object.assign(p, origin)
       exitLabel.textContent = 'Exit Braun Gym'
+      exit.removeAttribute('aria-label')
       exit.title = ''
       show()
       return
@@ -266,6 +319,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function offerEntry(item) {
     if (!hasInterior(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
+    if (item === library) return offer('Fairchild Library',libraryEntry(p))
     if (item.code === '051' && atPatio(p)) return offer('Red Door · Patio', 'patio')
     if (item.code === '052') {
       const door = diningEntry(p)
@@ -285,6 +339,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       }
       if (room.leaveAt?.(here)) return leave()
       if (!room.exitTo && here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
+      if (room.libraryKey && !room.seating.seat) {
+        const via = transferAt(room.level, here)
+        if (via) return show(via === 'lift' ? 'Use elevator' : 'Use stairs', () => chooseLevel(via))
+      }
       const viewpoint = room.viewpoint?.(here,p)
       if (viewpoint) return show(viewpoint.label, () => {
         p.yaw = viewpoint.yaw
@@ -295,7 +353,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         const now = performance.now()
         const label = room.cafe?.label(now) ?? room.title
         const type = $('#roomType')
-        if (type.textContent !== label) type.textContent = label
+        if (!room.libraryKey && type.textContent !== label) type.textContent = label
         const option = room.seating.action(here, now) ?? room.projection?.action(here)
         if (option) return show(option[0], () => {
           if (option[2] === 'register') {
@@ -384,7 +442,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     offerEntry(closest)
     // These public entrances are far from their building's map pin.
-    if (closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
+    if ((library && closest === library) || closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
     return porchHouse(p) ?? offeredVisit
   }
   return {
@@ -394,7 +452,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const item = roomKeys.get(key)
       if (!item) return
       visit(item)
-      open(item)
+      open(item,undefined,floorNumber(key))
     },
     location() {
       if (!inside || !activeItem) return
@@ -403,7 +461,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reportPose() {
       if (!inside || !activeItem) return
       const [key] = [...roomKeys].find(([, item]) => item === activeItem)
-      return { room: key, name: activeItem.name, entry, x: here.x, z: here.z,
+      return { room: room?.libraryKey ?? key, name: activeItem.name, entry, x: here.x, z: here.z,
         yaw: p.yaw, pitch: p.pitch, seat: (room || court).seating?.seat }
     },
     restorePose(view) {
@@ -411,7 +469,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (!item) return
       visit(item)
       if (!hasInterior(item)) return
-      open(item, view.entry === 'east' ? ramoDoors[1] : view.entry)
+      open(item, view.entry === 'east' ? ramoDoors[1] : view.entry, floorNumber(view.room))
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.
       if (current.blocked(view.x, view.z) || current.exitGap?.(view) < 0.56 ||
@@ -422,7 +480,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
     },
     prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
-      for (const slot of furnished.values()) slot.update(eye, onFoot, renderer)
+      for (const slot of furnished.values()) slot.update(eye, onFoot, renderer, prepareModel)
       // Do not construct a furnished room as the camera passes over its roof.
       const overhead = altitude > 10
       return Number(cafe.update(eye, daylight, minute, onFoot && renderer, overhead)) +
@@ -442,6 +500,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           // Cards outside walking range and direct links are map visits.
           let door
           if (fromCard && !inside) {
+            if (item === library) door = libraryEntry(p)
             if (item === ramo) door = atRamoDoor(p)
             if (item.code === '052') door = diningEntry(p)
             if (item.code === '051' && atPatio(p)) door = 'patio'
@@ -523,7 +582,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
           if (background) cam.layers.disable(2)
           else cam.layers.enable(2)
         }
+        if (current.libraryKey && current.linkedLow !== low) {
+          expose.prepareModel(scene, scene, cam, low)
+          current.linkedLow = low
+        }
         expose(scene,cam,low,background)
+        cached?.release()
       } else renderer.render(scene, cam)
       return true
     },

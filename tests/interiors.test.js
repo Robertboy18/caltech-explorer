@@ -1,3 +1,4 @@
+import { stubRoomCanvas } from './roomCanvas'
 import { InstancedMesh, Raycaster, Vector3 } from 'three'
 import { move } from '../src/geo'
 import { air } from '../src/weather'
@@ -53,7 +54,7 @@ test('all footprints and numbered stops keep their directory entry', () => {
         v.name,
       ).toBe(true)
   expect(rooms.find((r) => r.code === '003').type).toBe('Braun Gym')
-  expect(rooms.find((r) => r.code === '043').type).toBe('Reading room')
+  expect(rooms.find((r) => r.code === '043').type).toBe('Library · Four floors')
   expect(new Set(rooms.map((r) => r.id)).size).toBe(rooms.length)
   expect(new Set(rooms.map((r) => r.type)).size).toBeGreaterThanOrEqual(12)
 })
@@ -124,40 +125,6 @@ test('nearby detects exterior faces and courtyard walls', () => {
   expect(nearby([room], { x: 6, z: 15 })).toBe(room)
   expect(nearby([room], { x: 15, z: 15 })).toBeUndefined()
 })
-function stubRoomCanvas() {
-  const context = {
-    bezierCurveTo() {},
-    createImageData: (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }),
-    putImageData() {},
-    drawImage() {},
-    clearRect() {},
-    createLinearGradient: () => ({ addColorStop() {} }),
-    createRadialGradient: () => ({ addColorStop() {} }),
-    save() {},
-    restore() {},
-    beginPath() {},
-    arc() {},
-    ellipse() {},
-    stroke() {},
-    lineTo() {},
-    moveTo() {},
-    fill() {},
-    createPattern() {},
-    fillRect() {},
-    fillText() {},
-    scale() {},
-    translate() {},
-    rotate() {},
-  }
-  vi.stubGlobal('document', {
-    createElement() {
-      const ctx = Object.create(context)
-      ctx.canvas = { getContext: () => ctx }
-      return ctx.canvas
-    },
-  })
-}
-
 test('entrances, aisles and exits stay clear in every generated room', () => {
   stubRoomCanvas()
   try {
@@ -181,6 +148,7 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
         }
       }
       if (item.code === '043') {
+        for (const x of [-3.65,3.65]) expect(room.blocked(x,10.92)).toBe(true)
         expect(room.blocked(.99, 4.54)).toBe(true)
         expect(room.blocked(-.99, 4.54)).toBe(true)
         const seat = room.seating.action({x:.99,z:5.36})
@@ -202,6 +170,12 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
         expect(room.seating).toBeDefined()
         room.light(0, true)
         room.light(1, false)
+      }
+      // Fairchild has two lateral power doors and four connected levels.
+      // tests/fairchild.test.js walks their paths and both thresholds.
+      if (item.code === '043') {
+        room.dispose()
+        continue
       }
       // Beckman Auditorium has a central bank of seats and four curved aisles.
       if (item.code === '091') {

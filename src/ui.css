@@ -1331,6 +1331,8 @@ dialog .welcome {
   .sky-presets button { font-size: 12px; }
 }
 
+#hud #roomControls {display:contents}
+#roomControls > * {position:absolute;align-items:center}
 #hud #roomInfo, #hud #roomPhotos[hidden], body:not(.room-view) #roomType {display:none}
 .indoors:not(.playing) #hud #roomInfo {
   display:flex; top:calc(var(--edge) + 68px);left:50%; transform:translateX(-50%);
@@ -1338,6 +1340,29 @@ dialog .welcome {
   padding:5px;border-radius:22px;text-align:center;
 }
 #roomType {padding:3px 10px}
+#roomType:has(#libraryLevel) {padding:0}
+#hud #libraryLevel {padding:7px 10px;border-radius:17px;font:inherit;display:block}
+#libraryLevel::after {
+  content:'';display:inline-block;width:5px;height:5px;margin:0 3px 3px 9px;
+  border:solid #ffd09e;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)
+}
+#libraryLevels .wide {display:block;text-align:left}
+#libraryLevels small {
+  display:block; color:#d7dfe3; margin-top:4px; text-transform:none;
+  font-size:13px; letter-spacing:normal; font-weight:500
+}
+#libraryLevels button:disabled {color:#ffd09e;opacity:1;background:#ff813719}
+#libraryLevel span {display:none}
+@media (max-height: 395px) {
+  dialog:has(#libraryLevels) {padding:13px 17px}
+  dialog:has(#libraryLevels) header {margin-bottom:7px}
+  #libraryLevels .wide {padding:7px 12px;margin:5px 0}
+  #libraryLevels small {margin-top:1px;font-size:12px}
+}
+@media (max-height: 350px) {
+  #libraryLevels small {display:none}
+  #libraryLevels .wide {min-height:39px}
+}
 #hud #roomPhotos, #card .placePhotos {
   display:flex; align-items:center; gap:6px; font-size:13px;
   white-space:nowrap; color:#ffd09e; padding:7px 10px; border-radius:17px;
@@ -1395,6 +1420,30 @@ dialog .welcome {
   .indoors:not(.playing) #hud #roomInfo {top:122px;font-size:12px}
   .indoors:not(.room-view):not(.playing) #hud #roomInfo {top:128px}
   .room-view #hud #exitGym span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* Keep the exit and the room controls on one row, clear of the
+   interaction prompt, even on a short phone rotated sideways. */
+@media (orientation:landscape) and (max-height:520px) {
+  .room-view #hud #roomControls {
+    display:flex;gap:6px;top:calc(var(--edge) + 54px);left:50%;
+    transform:translateX(-50%);max-width:94vw;width:max-content
+  }
+  .room-view #hud #roomControls > :is(#roomInfo,#exitGym) {position:static;transform:none;min-width:0}
+  .room-view #hud #exitGym {max-width:31vw;padding:10px 12px;font-size:13px}
+  .room-view #hud #roomInfo {padding:3px}
+  .room-view #hud #roomType {min-width:0}
+  .room-view #hud #interact {bottom:calc(var(--edge) + 64px); max-width:56vw}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px) {
+  .room-view #hud #exitGym {flex-shrink:0}
+  .room-view #hud #exitGym .exitName {display:none}
+  .room-view #hud #libraryLevel span {display:inline}
+  .room-view #hud #interact {padding:8px 13px}
+}
+@media (pointer:coarse) {
+  .room-view #hud #interact {min-height:40px}
+  .room-view #hud #interact::before {display:none}
+  #hud #libraryLevel {min-height:35px}
 }
 
 dialog .quality {

@@ -62,7 +62,7 @@ export async function routeTrials(page, dir) {
   await page.evaluate(() => qa.routing.stop())
   if (process.env.ROOM_PATHS === '1') {
     const rooms = []
-    for (const code of ['051', '052', '017', '032', '043', '003', '074', '091']) {
+    for (const code of ['051', '052', '017', '032', '043-b', '043-1', '043-2', '043', '003', '074', '091']) {
       await page.evaluate((code) => qa.rooms.landmark(code), code)
       const checks = await page.evaluate(async (code) => {
         const { rooms, indoorTarget, roomPath } = qa
@@ -70,7 +70,8 @@ export async function routeTrials(page, dir) {
         for (const pickup of code === '051' ? [false, true] : [false]) {
           const here = rooms.point
           const t = performance.now()
-          const result = roomPath(rooms.current, [here.x, here.z], indoorTarget(code, pickup))
+          const goal = indoorTarget(rooms.location().code, pickup, rooms.current.level)
+          const result = roomPath(rooms.current, [here.x, here.z], goal)
           const ms = Math.round(performance.now() - t)
           let miss
           if (result) {

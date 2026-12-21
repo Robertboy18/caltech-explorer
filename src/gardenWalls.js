@@ -110,14 +110,29 @@ export function dabneyGarden(b,g){
   hedge(b,g,-2,-.62,26,0,.76)
   hedge(b,(x,z)=>g(25.3,z)+1.42,25.3,6,0,30,1.08)
   b.box(-1.4,g(-1.4,.3)+1.48,.15,1.1,.39,.09,iron)
-  for(const z of [34,42]){
-    lamp(b,g,28,z)
-    for(let i=0;i<4;i++)rack(b,g,26.1+i*.62,z+1.4)
+  // Leave the crossing from the library to the garden gate clear. The
+  // rack lies along the approach, not in front of the bench or the gate.
+  lamp(b,g,26.04,25.44)
+  for(const z of [28.37,45.02]){
+    for(let i=0;i<3;i++){
+      const x=26.1+i*.62,y=g(x,z)
+      rack(b,g,x,z)
+      b.contacts?.box(x,z,.065,1.184,0,y-.09,y+.826)
+    }
   }
   for(const z of [32,40.9]){
     const y=g(26,z)
     b.box(25.82,y+.22,z,.72,.46,1.63,cream)
     b.box(25.82,y+.49,z,.8,.09,1.75,stone)
+    b.bench?.(25.82,z,y+.524,1.74,.75,Math.PI/2)
+    for(const side of [-1,1]){
+      const v=z+side*1.081
+      b.box(25.82,y+.58,v,.787,1.28,.451,cream)
+      b.box(25.82,y+1.243,v,.869,.09,.506,stone)
+      b.box(26.223,y+.878,v,.076,.387,.281,'#aed3ce')
+      for(let j=-2;j<=2;j++)b.box(26.272,y+.878+j*.087,v,.065,.036,.323,iron)
+      b.contacts?.box(25.82,v,.832,.46,0,y-.072,y+1.292)
+    }
   }
   // Low east entrance wing with a glazed door and a narrow steel casement.
   const y=g(28,55.9)+.025, rise=.46
