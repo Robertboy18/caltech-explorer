@@ -1,3 +1,4 @@
+import { friendChanges } from './friends'
 import { tourKey, tourStops, hasVisited, visitCount, suggestedStop } from './tourProgress'
 import './walk.css'
 import { directionsPanel } from './wayfinding/finder'
@@ -392,9 +393,11 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
   }
   const observer = new ResizeObserver(paint)
   observer.observe(map)
-  map
-    .closest('dialog')
-    .addEventListener('close', () => observer.disconnect(), { once: true })
+  friendChanges.addEventListener('change', paint)
+  map.closest('dialog').addEventListener('close', () => {
+    observer.disconnect()
+    friendChanges.removeEventListener('change', paint)
+  }, { once: true })
   function frameTrip(trip) {
     preview=trip
     if(trip){

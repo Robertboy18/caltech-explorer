@@ -158,3 +158,33 @@ test('a shared room reports the same walkers and night absences as solo play', (
   expect(everyone()).toEqual(soloNight)
   expect(soloNight).toContain(false)
 })
+
+test('a stale conversation merges topics without restoring a removed friend', async () => {
+  const records = new Map()
+  vi.stubGlobal('localStorage', {
+    getItem: (k) => records.get(k),
+    setItem: (k, v) => records.set(k, v),
+  })
+  const open = befriend(12)
+  const other = friendship(12)
+  other.discuss('field')
+  other.set(false)
+  open.discuss('ghost')
+  const saved = JSON.parse(records.get('caltech-friendship-12'))
+  expect(saved.friend).toBe(false)
+  expect(saved.topics).toEqual(['coffee', 'pond', 'field', 'ghost'])
+  expect(open.friend).toBe(false)
+})
+
+test('a failed write overrides stale reads until saving works again', () => {
+  let saved = JSON.stringify({ topics: ['coffee', 'pond'], friend: false })
+  const store = { getItem: () => saved, setItem: () => { throw Error('quota') } }
+  vi.stubGlobal('localStorage', store)
+  friendship(13).set(true)
+  expect(friendship(13).friend).toBe(true)
+  expect(friends(studentCount).has(13)).toBe(true)
+  store.setItem = (_, v) => { saved = v }
+  friendship(13).discuss('project')
+  expect(JSON.parse(saved)).toEqual({ topics: ['coffee', 'pond', 'project'], friend: true })
+  friendship(13).set(false)
+})
