@@ -14,7 +14,7 @@ import { cruise, stopRolling } from '../momentum'
 export function together(api) {
   const { rooms, fleet, p, ground, avatar, mode, enterCart, dismount, invalidate } = api
   const peers = visitors(api)
-  const tracker = markers(api, peers.labeled)
+  const tracker = markers(api, peers)
   const tint = scarf(avatar)
   let wire,
     id,

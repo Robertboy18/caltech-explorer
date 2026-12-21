@@ -1053,6 +1053,7 @@ let last = performance.now(),
   drawn,
   hoverAfter = 0,
   paintedAt = 0
+const miniView = { x: 0, z: 0, r: 128, mini: true }
 let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
@@ -1308,13 +1309,18 @@ function frame(now) {
   if ($('#time').textContent !== label)
     $('#time').innerHTML =
       icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+  // The horizontal camera right axis stays defined even looking vertically.
+  cam.updateMatrixWorld()
+  const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
   $('#compass div').style.transform =
     'translateX(' +
-    -((((((p.yaw * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
+    -((((((heading * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
     'px)'
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
-    map($('#mini canvas'), p, 128, p.x, p.z, navigation.line)
+    miniView.x = p.x
+    miniView.z = p.z
+    map($('#mini canvas'), p, miniView.r, p.x, p.z, navigation.line)
     mapX = p.x
     mapZ = p.z
     mapYaw = p.yaw
@@ -1731,7 +1737,7 @@ function visitLink(event) {
 if (localRooms) {
   const { together } = await import('./together/client')
   social = together({
-    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation,
+    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),

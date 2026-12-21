@@ -345,15 +345,23 @@
 .team-edge .team-pin {
   border-bottom: 2px solid var(--visitor);
 }
+.team-edge .team-pin strong {
+  display: inline-block;
+  max-width: 56px;
+  vertical-align: bottom;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .team-edge .team-pin span {
-  max-width: 94px;
+  max-width: 105px;
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .team-atlas .team-pin span {
   position: absolute;
-  bottom: 100%;
+  transform: translateY(-50%);
   left: 50%;
   max-width: min(228px, 38vw);
   text-overflow: ellipsis;
@@ -365,10 +373,6 @@
 .team-atlas .team-pin.to-left span {
   left: auto;
   right: 50%;
-}
-.team-atlas .team-pin.below span {
-  bottom: auto;
-  top: 100%;
 }
 .team-atlas .team-pin {
   filter: drop-shadow(0 1px 2px #10283b88);
@@ -405,5 +409,66 @@
   .team-edge .team-pin {
     padding: 3px 5px;
     gap: 3px;
+  }
+}
+
+/* Keep bearing ticks in the compass, independent of camera elevation. */
+.team-compass {
+  position: absolute;
+  left: 50%;
+  top: 37px;
+  pointer-events: none;
+}
+.team-compass i {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #102332;
+}
+.team-compass i.airborne,
+.team-pin.airborne:not(.directional) i {
+  border-radius: 2px;
+  rotate: 45deg;
+}
+.team-compass i.east,
+.team-compass i.west {
+  rotate: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.team-compass i.west {
+  scale: -1 1;
+}
+@media (max-width: 780px) {
+  body:not(.indoors, .arena, .photo, .playing)
+    #hud:not(:has(#directions:not([hidden])))
+    #compass:has(.team-compass) {
+    display: flex !important;
+    pointer-events: none;
+    width: clamp(106px, 35vw, 158px);
+    top: calc(61px + env(safe-area-inset-top));
+  }
+}
+.team-mini .directional i {
+  filter: drop-shadow(0 0 2px #102332);
+}
+.team-edge .team-pin:not(.directional) {
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.team-edge .team-pin:not(.directional) i {
+  width: 9px;
+  height: 9px;
+  border-width: 1px;
+}
+#room-panel .room-player strong {
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  #hud:has(#card:not([hidden]) article) .team-mini {
+    inset: 3px;
   }
 }

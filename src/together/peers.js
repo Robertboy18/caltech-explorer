@@ -227,6 +227,7 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
           : lift && entry.pose
             ? { ...entry.pose, lift }
             : entry.pose
+      entry.rendered = v
       if (hit || lift || entry.animating) entry.moving = true
       entry.animating = !!(hit || lift)
       // Glass shows outdoor visitors in world coordinates. Never attach
@@ -276,6 +277,10 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
   return {
     sync,
     advance,
+    position(id) {
+      const entry = peers.get(id)
+      return entry?.rendered ?? entry?.pose
+    },
     labeled(id) {
       const entry = peers.get(id)
       return !entry?.outside && entry?.actor?.labeled
