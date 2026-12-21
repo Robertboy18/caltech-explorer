@@ -22,20 +22,64 @@ function refresh() {
   button.querySelector('small').textContent = offline
 }
 
+function activated(worker) {
+  return new Promise((resolve, reject) => {
+    const changed = () => {
+      if (worker.state === 'activated') resolve()
+      if (worker.state === 'redundant') reject()
+    }
+    worker.addEventListener('statechange', changed)
+    changed()
+  })
+}
+
+// Check on entry, even if another window is keeping the old app open.
+// Once play has started, let the visitor choose when to leave the scene.
+export async function checkForUpdate() {
+  const service = navigator.serviceWorker
+  if (!service) return
+  let controller = service.controller
+  service.addEventListener('controllerchange', () => {
+    const previous = controller
+    controller = service.controller
+    if (!previous || !controller || previous === controller) return
+    if (document.querySelector('#loading')) return location.reload()
+    if (document.querySelector('#campusUpdate')) return
+    const button = document.createElement('button')
+    button.id = 'campusUpdate'
+    button.textContent = 'Update ready · Reload'
+    button.onclick = () => location.reload()
+    document.body.append(button)
+  })
+
+  async function check() {
+    if (!service.controller || !navigator.onLine) return
+    try {
+      const registration = await service.getRegistration('./')
+      if (!registration) return
+      if (!registration.installing) await registration.update()
+      const next = registration.installing || registration.waiting
+      if (next) await activated(next)
+    } catch {
+      // Offline, or the new snapshot failed. Keep the current campus.
+    }
+  }
+  window.addEventListener('online', check)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) check()
+  })
+  window.setInterval(() => {
+    if (!document.hidden) check()
+  }, 30 * 60 * 1000)
+  // Don't hold up startup on a slow or disconnected network.
+  await Promise.race([check(), new Promise(resolve => setTimeout(resolve, 2500))])
+}
+
 export async function saveCampus() {
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js')
+    const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
     const worker = registration.installing
-    if (!registration.active && worker) {
-      await new Promise((resolve, reject) => {
-        const changed = () => {
-          if (worker.state === 'activated') resolve()
-          if (worker.state === 'redundant') reject()
-        }
-        worker.addEventListener('statechange', changed)
-        changed()
-      })
-    }
+    if (!registration.active && worker) await activated(worker)
     offline = 'Ready offline'
   } catch {
     offline = 'Offline unavailable'

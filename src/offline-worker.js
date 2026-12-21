@@ -9,14 +9,16 @@ const entry = new URL('index.html', scope).href
 const urls = new Set(files.map(file => file === 'index.html' ? scope : new URL(file, scope).href))
 const hashed = new URL('assets/', scope).href
 
-// addAll commits atomically. Let old windows finish with their matching assets
-// before the new snapshot takes over, even when an update fails mid-download.
+// Take over open tabs only after the whole replacement is available.
+// A failed download leaves the previous offline snapshot in control.
 self.addEventListener('install', event => {
   const requests = [...urls].map(url => new Request(url, {
     cache: url.startsWith(hashed) ? 'force-cache' : 'reload',
     redirect: url === scope ? 'error' : 'follow',
   }))
-  event.waitUntil(caches.open(snapshot).then(cache => cache.addAll(requests)))
+  event.waitUntil(caches.open(snapshot)
+    .then(cache => cache.addAll(requests))
+    .then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', event => {

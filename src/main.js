@@ -1,6 +1,6 @@
 import { dragControl } from './drag'
 import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
-import { installButton, saveCampus } from './install'
+import { checkForUpdate, installButton, saveCampus } from './install'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
@@ -68,6 +68,7 @@ const [data, terrain, stars, relief, points, events] = await Promise.all([
   loadHeights(),
   load('landmarks'),
   load('events'),
+  import.meta.env.PROD && checkForUpdate(),
 ])
 broadSite(data)
 terraceBeds(data)
