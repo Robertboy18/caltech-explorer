@@ -544,6 +544,15 @@ test('track teammates while stationary, on the open map and across floors', asyn
     const start = await left()
     await go(b, 'at=90,150,0,-0.2,6,1')
     await expect.poll(left).not.toEqual(start)
+    const tag = pin.locator('.person-chip')
+    await expect(tag).toBeVisible()
+    await expect.poll(() => tag.evaluate((el) => {
+      const a = el.getBoundingClientRect()
+      return Array.from(document.querySelectorAll('#pins button')).some((place) => {
+        const b = place.getBoundingClientRect()
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+      })
+    })).toBe(false)
     await shot(a, 'marker-atlas')
     await a.evaluate(() => window.roomSocket.close(4010, 'map reconnect'))
     await expect

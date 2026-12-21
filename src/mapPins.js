@@ -42,66 +42,79 @@ export function clusters(list, width, height) {
   return result
 }
 
-// A crowded atlas may need two or more rows of captions. Move only
-// the captions, never the geographic anchor or its hit position.
-export function atlasLabels(root, span, others) {
-  const labels = Array.from(root.children, (pin) => ({
-    node: pin.lastChild,
+// Measure both layers together after the directory has placed its buttons.
+// Repeat when a live teammate moves, without repainting the map canvas.
+export function atlasLabels(atlas) {
+  const pins = [...atlas.querySelectorAll('.team-pin'), ...atlas.querySelectorAll('.friend-pin')]
+  if (!pins.length) return
+  const frame = atlas.getBoundingClientRect()
+  const span = atlas.clientWidth
+  if (!span) return
+  const places = Array.from(atlas.querySelectorAll('#pins button, #scale, #north, #zoom'), (el) => {
+    const box = el.getBoundingClientRect()
+    return {
+      left: box.left - frame.left,
+      right: box.right - frame.left,
+      y: (box.top + box.bottom) / 2 - frame.top,
+      clearance: box.height / 2 + 16,
+    }
+  })
+  const labels = pins.map((pin) => ({
     x: (parseFloat(pin.style.left) * span) / 100,
     y: (parseFloat(pin.style.top) * span) / 100,
     width: pin.lastChild.offsetWidth,
   }))
-  const offsets = atlasOffsets(labels, span, others)
-  labels.forEach(({ node }, i) => {
-    const offset = offsets[i]
-    node.style.visibility = offset == null ? 'hidden' : ''
-    if (offset != null) node.style.top = 'calc(50% + ' + offset + 'px)'
+  const positions = atlasPositions(labels, span, places)
+  pins.forEach((pin, i) => {
+    const tag = pin.lastChild
+    const point = positions[i]
+    tag.style.visibility = point ? '' : 'hidden'
+    if (!point) return
+    tag.style.top = 'calc(50% + ' + point.dy + 'px)'
+    tag.style.left = 'calc(50% + ' + point.dx + 'px)'
   })
 }
 
-// `others` holds pins and captions an earlier layer has already placed.
-export function atlasOffsets(labels, span, others = []) {
-  const taken = others.concat(
+// Try both sides and the centre before moving a caption further from its
+// anchor. Prioritize teammates, whose tags double as teleport controls.
+export function atlasPositions(labels, span, places = []) {
+  const taken = places.concat(
     labels.map(({ x, y }) => ({ left: x - 9, right: x + 9, y, clearance: 25 })),
   )
   return labels.map(({ x, y, width }) => {
-    const left = x > span / 2 ? x - width : x
-    const right = left + width
-    const avoid = taken.filter((r) => r.left < right + 3 && r.right > left - 3)
-    const positions = avoid.flatMap((r) => [r.y - y - r.clearance, r.y - y + r.clearance])
-    const offset = positions
-      .sort((a, b) => Math.abs(a) - Math.abs(b))
-      .find(
-        (d) =>
-          y + d >= 15 &&
-          y + d <= span - 15 &&
-          avoid.every((r) => Math.abs(y + d - r.y) >= r.clearance - 0.01),
-      )
-    if (offset != null) taken.push({ left, right, y: y + offset, clearance: 32 })
-    return offset
-  })
-}
-
-// The pins and visible captions of a painted layer, for a later layer
-// to keep clear of.
-export function placed(root) {
-  if (!root) return []
-  const frame = root.getBoundingClientRect()
-  return Array.from(root.children).flatMap((pin) => {
-    const dot = pin.getBoundingClientRect()
-    const x = (dot.left + dot.right) / 2 - frame.left
-    const y = (dot.top + dot.bottom) / 2 - frame.top
-    const anchor = { left: x - 9, right: x + 9, y, clearance: 25 }
-    if (pin.lastChild.style.visibility === 'hidden') return [anchor]
-    const box = pin.lastChild.getBoundingClientRect()
-    return [
-      anchor,
-      {
-        left: box.left - frame.left,
-        right: box.right - frame.left,
-        y: (box.top + box.bottom) / 2 - frame.top,
-        clearance: 32,
-      },
-    ]
+    let best
+    for (const dx of [0, -width / 2, -width]) {
+      const left = x + dx
+      const right = left + width
+      if (left < 2 || right > span - 2) continue
+      const avoid = taken.filter((r) => r.left < right + 4 && r.right > left - 4)
+      for (const r of avoid) {
+        for (const cy of [r.y - r.clearance, r.y + r.clearance]) {
+          const dy = cy - y
+          if (cy < 15 || cy > span - 15 || (best && Math.abs(dy) >= Math.abs(best.dy))) continue
+          if (avoid.every((box) => Math.abs(cy - box.y) >= box.clearance - 0.01))
+            best = { dx, dy }
+        }
+      }
+    }
+    // A label far from its dot can look like another person's. Prefer
+    // the gap beside the dot, or keep just the dot until the user zooms.
+    if (!best || Math.abs(best.dy) > 40) {
+      for (const dx of [15, -width - 15]) {
+        const left = x + dx
+        const right = left + width
+        if (left < 2 || right > span - 2 || y < 15 || y > span - 15) continue
+        if (taken.every((r) => r.left >= right + 4 || r.right <= left - 4 || Math.abs(y - r.y) >= r.clearance)) {
+          best = { dx, dy: 0 }
+          break
+        }
+      }
+    }
+    if (best && Math.abs(best.dy) > 56) return
+    if (best) {
+      const left = x + best.dx
+      taken.push({ left, right: left + width, y: y + best.dy, clearance: 32 })
+    }
+    return best
   })
 }

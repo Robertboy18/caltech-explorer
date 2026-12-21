@@ -1,50 +1,75 @@
-// Device-local only. The room receives follow and release requests, never
-// the visitor's friends list or the topics discussed with each person.
-const memory = new Map()
-// Friend ids for the map pins. Storage is read once, then every change on
-// this page keeps the list current.
+// Friendships stay on this device. Only follow and release requests reach a room.
+const prefix = 'caltech-friendship-'
+const pending = new Map()
+export const friendChanges = new EventTarget()
 let list
+
+function read(id) {
+  // If storage is full it can still return an older record.
+  if (pending.has(id)) return pending.get(id)
+  try {
+    return JSON.parse(localStorage.getItem(prefix + id))
+  } catch {
+    return null
+  }
+}
+
 export function friends(count) {
   if (!list) {
     list = new Set()
-    for (let id = 0; id < count; id++) if (friendship(id).friend) list.add(id)
+    for (let id = 0; id < count; id++) if (read(id)?.friend === true) list.add(id)
   }
   return list
 }
+
+// Storage events come from other tabs. Invalidate before refreshing any open UI.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', ({ key, storageArea }) => {
+    if (key !== null && !key.startsWith(prefix)) return
+    if (storageArea !== window.localStorage) return
+    if (key === null) pending.clear()
+    else pending.delete(Number(key.slice(prefix.length)))
+    list = undefined
+    friendChanges.dispatchEvent(new Event('change'))
+  })
+}
+
 export function friendship(id, last) {
-  const key = 'caltech-friendship-' + id
-  let saved = memory.get(id)
-  try {
-    saved = JSON.parse(localStorage.getItem(key)) ?? saved
-  } catch {}
-  const topics = new Set(Array.isArray(saved?.topics) ? saved.topics : [])
-  if (last) topics.add(last)
-  let friend = saved?.friend === true
-  function save() {
-    const record = { topics: [...topics], friend }
-    memory.set(id, record)
+  function topics(saved) {
+    const values = new Set(Array.isArray(saved?.topics) ? saved.topics : [])
+    if (last) values.add(last)
+    return values
+  }
+  function save(topic, value) {
+    // A dialog can stay open while another tab makes or ends a friendship.
+    // Selecting a topic must never write the flag from when it opened.
+    const saved = read(id)
+    const current = topics(saved)
+    if (topic) current.add(topic)
+    if (value && current.size < 2) return
+    const friend = value ?? (saved?.friend === true)
+    const record = { topics: [...current], friend }
     if (friend) list?.add(id)
     else list?.delete(id)
     try {
-      localStorage.setItem(key, JSON.stringify(record))
-    } catch {}
+      localStorage.setItem(prefix + id, JSON.stringify(record))
+      pending.delete(id)
+    } catch {
+      pending.set(id, record)
+    }
   }
   return {
     get eligible() {
-      return topics.size >= 2
+      return topics(read(id)).size >= 2
     },
     get friend() {
-      return friend
+      return read(id)?.friend === true
     },
-    discuss(k) {
-      topics.add(k)
-      save()
+    discuss(topic) {
+      save(topic)
     },
     set(value) {
-      if (!value || topics.size >= 2) {
-        friend = value
-        save()
-      }
+      save(null, value)
     },
   }
 }
@@ -88,6 +113,11 @@ export function friendActions(id, last, buddies) {
       render(true)
     })
   }
+  const refresh = () => render(bar.contains(document.activeElement))
+  friendChanges.addEventListener('change', refresh)
+  bar.closest('dialog').addEventListener('close', () => {
+    friendChanges.removeEventListener('change', refresh)
+  }, { once: true })
   render()
   return (topic) => {
     state.discuss(topic)

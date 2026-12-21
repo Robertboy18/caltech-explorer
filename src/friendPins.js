@@ -1,4 +1,4 @@
-import { atlasLabels, clusters, mapPoint, placed } from './mapPins'
+import { clusters, mapPoint } from './mapPins'
 
 // Friends are students met on this device. Their pins follow the same
 // rules as teammates: in place when in view, on the minimap rim with a
@@ -32,7 +32,6 @@ function paint(root, pins, named) {
     node.style.left = x * 100 + '%'
     node.style.top = z * 100 + '%'
     node.classList.toggle('directional', angle != null)
-    node.classList.toggle('to-left', named && x > 0.5)
     node.firstChild.style.transform = angle == null ? '' : 'rotate(' + angle + 'rad)'
   })
 }
@@ -75,8 +74,6 @@ export function friendPins(ids, where, name) {
       parent.insertBefore(root, parent.querySelector('.team-layer'))
     }
     paint(root, friendPoints(list, where, view, called, (kind === 'mini' ? 9 : 17) / span), kind === 'atlas')
-    // Name tags go above or below their pins, around teammates already there.
-    if (kind === 'atlas') atlasLabels(root, span, placed(parent.querySelector('.team-atlas')))
   }
   return {
     mini: (canvas, view, visible, now) => draw('mini', canvas, view, visible, now),

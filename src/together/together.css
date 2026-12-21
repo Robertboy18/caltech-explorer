@@ -364,10 +364,6 @@
   transform: translateY(-50%);
   left: 50%;
 }
-.team-atlas .team-pin.to-left span {
-  left: auto;
-  right: 50%;
-}
 .team-mini .team-pin i {
   width: 11px;
   height: 11px;

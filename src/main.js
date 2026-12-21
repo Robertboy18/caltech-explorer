@@ -42,7 +42,7 @@ import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat, student, studentCount } from './students'
-import { friends } from './friends'
+import { friends, friendChanges } from './friends'
 import { friendPins } from './friendPins'
 import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
@@ -937,6 +937,11 @@ const buddies = {
     return social?.connected ? social.action('buddy', { student: id }) : updateWalkers.follow(id)
   },
 }
+friendChanges.addEventListener('change', () => {
+  const buddy = buddies.current()
+  if (buddy != null && !friends(studentCount).has(buddy)) buddies.change(null)
+  friendsMoved = true
+})
 talk.onclick = () => {
   if (nearby) {
     if (social?.connected) {
