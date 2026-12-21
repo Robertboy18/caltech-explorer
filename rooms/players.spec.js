@@ -202,10 +202,42 @@ test('parking during a menu and moving between real interiors keeps the room in 
     await expect(b.locator('.room-player')).toHaveCount(2)
     await shot(b, 'join-landscape')
     for (const page of [a, b]) await click(page, 'Close')
-    await b.evaluate(() => (location.hash = 'carts'))
+    // A saved solo view must leave room vehicles parked until the visitor
+    // actually asks to board and the room grants a seat.
+    await b.evaluate(() => (location.hash = 'at=168.5,-109,3.141593,0,1.8,2,first,cart,0'))
+    await expect(b.locator('.mode.selected')).toHaveText(/Walk/)
     await expect(b.locator('#interact')).toHaveText('Drive cart')
+    await expect(b.locator('#interact')).not.toHaveClass(/in-cart/)
+    await b.evaluate(() => (location.hash = 'carts'))
     await a.keyboard.press('e')
     await expect(b.locator('#interact')).toHaveText('Ride along')
+    // Delay delivery to the requesting player only. The real local room
+    // grants the passenger seat just before that player opens a report.
+    await b.evaluate(() => {
+      const socket = window.roomSocket, receive = socket.onmessage, pending = []
+      socket.onmessage = event => pending.push(event)
+      window.deliver = () => {
+        socket.onmessage = receive
+        for (const event of pending) receive.call(socket, event)
+      }
+    })
+    const hasPassenger = page => page.evaluate(() =>
+      window.roomUpdates.findLast(m => m.type === 'state').carts.some(c => c.passenger))
+    await b.keyboard.press('e')
+    await expect.poll(() => hasPassenger(a)).toBe(true)
+    await expect.poll(() => hasPassenger(b)).toBe(true)
+    await b.evaluate(() => new Promise(resolve => {
+      addEventListener('hashchange', () => {
+        window.deliver()
+        resolve()
+      }, { once: true })
+      location.hash = 'at=168.5,-109,3.141593,0,1.8,2,first,cart,0'
+    }))
+    await expect.poll(() => hasPassenger(a)).toBe(false)
+    await expect.poll(() => hasPassenger(b)).toBe(false)
+    await expect(b.locator('#interact')).toBeVisible()
+    await expect(b.locator('#interact')).toHaveText('Ride along')
+    await expect(b.locator('#interact')).not.toHaveClass(/in-cart/)
     await b.keyboard.press('e')
     await expect(b.locator('#interact')).toHaveText('Leave cart')
     await click(b, 'Play together')

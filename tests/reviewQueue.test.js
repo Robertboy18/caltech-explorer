@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { draftDetails, screenQueue, reviewLimits, changeReview } from '../src/reviewQueue'
+import {
+  draftDetails,
+  screenQueue,
+  reviewImage,
+  reviewLimits,
+  changeReview,
+  sizeOf,
+} from '../src/reviewQueue'
 
 const view = {
   x: 124,
@@ -44,6 +51,21 @@ test('draft admission is bounded by count, combined size and duplicate reports',
     /full/i,
   )
   expect(() => screenQueue([d], { ...d, hash: '#at=1,2,0,0,1,1' })).not.toThrow()
+})
+
+test('old JPEGs and byte copies share the limit and reopen without changing any bytes', async () => {
+  const original = new Blob(['shot'], { type: 'image/jpeg' })
+  const bytes = new Uint8Array([255, 216, 255, 217]).buffer
+  const stored = { ...draftDetails(view), shot: original, photo: bytes }
+  expect(sizeOf(stored)).toBe(8)
+  expect(sizeOf({ shot: bytes })).toBe(4)
+  expect(reviewImage(original)).toBe(original)
+  const photo = reviewImage(bytes)
+  expect(photo.type).toBe('image/jpeg')
+  expect(await photo.arrayBuffer()).toEqual(bytes)
+  const next = { note: 'Another', shot: { size: reviewLimits.bytes - 8 } }
+  expect(() => screenQueue([stored], next)).not.toThrow()
+  expect(() => screenQueue([stored], { ...next, photo: new ArrayBuffer(1) })).toThrow(/storage/i)
 })
 
 test('review requires a pending item, never approves stale or deleted items, and allows reopening', () => {
