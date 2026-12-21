@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { spreadLens } from './touchInput'
 
 async function setup(page) {
   const errors = []
@@ -237,22 +238,7 @@ test.describe('phone telescope', () => {
     await page.tap('#showNight')
     await page.tap('#fieldWide')
     await ready(page, 'Moon')
-    const box = await page.locator('#eyepiece').boundingBox()
-    const session = await context.newCDPSession(page)
-    const spread = (type, r) =>
-      session.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints: r
-          ? [-1, 1].map((k, id) => ({
-              id,
-              x: box.x + box.width / 2 + k * r,
-              y: box.y + box.height / 2,
-            }))
-          : [],
-      })
-    await spread('touchStart', 28)
-    await spread('touchMove', 56)
-    await spread('touchEnd')
+    await spreadLens(page, page.locator('#eyepiece'))
     await ready(page, 'Moon')
     expect(parseFloat(await field(page))).toBeCloseTo(31, 0)
     expect(await page.evaluate(() => visualViewport.scale)).toBe(1)

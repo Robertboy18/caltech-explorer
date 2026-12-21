@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { joystick } from './touchInput'
 
 // Software WebGL can spend several seconds on a single scene change.
 // Let movement depend on rendered frames, keeping the café's real order clock.
@@ -532,31 +533,27 @@ test.describe('touchscreen riding', () => {
     await page.goto('/')
     await page.tap('[data-mode="0"]', { timeout: 90000 })
     const stick = page.locator('#stick')
-    const bounds = await stick.boundingBox()
-    const input = await page.context().newCDPSession(page)
-    const finger = forward => ({
-      id: 1, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 - forward,
-    })
-    const look = { id: 2, x: 310, y: 360 }
-    const send = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints })
-    await send('touchStart', finger(0))
-    await send('touchMove', finger(35))
+    const input = await joystick(page)
+    await input.start()
+    await input.move(0, -35)
     await expect(stick).not.toHaveClass(/sprinting/)
-    await send('touchMove', finger(64))
+    await input.move(0, -64)
     await expect(stick).toHaveClass(/sprinting/)
-    await send('touchStart', finger(64), look)
-    await send('touchMove', finger(48), { ...look, x: 255 })
+    await input.lookWhileSteering(24, -48)
+    await expect.poll(() => stick.evaluate(node =>
+      new DOMMatrixReadOnly(getComputedStyle(node.firstElementChild).transform).m41
+    )).toBeGreaterThan(6)
     await expect(stick).toHaveClass(/sprinting/)
-    await send('touchCancel')
+    await input.cancel()
     await expect(stick).not.toHaveClass(/sprinting/)
     expect(await page.evaluate(() => visualViewport.scale)).toBe(1)
-    await send('touchStart', finger(0))
-    await send('touchMove', finger(64))
+    await input.start()
+    await input.move(0, -64)
     await expect(stick).toHaveClass(/sprinting/)
     await page.setViewportSize({ width: 390, height: 672 })
     await expect(stick).not.toHaveClass(/sprinting/)
-    await send('touchCancel')
-    await input.detach()
+    await input.cancel()
+    await input.close()
   })
   test('the map, tour and joystick stay usable on rotation', async ({
     page,
@@ -909,21 +906,14 @@ test.describe('Cahill lobby on touchscreens', () => {
     await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
     // Cross to the long bench on the left. The short bench on the right
     // follows the angled window away from the visitor.
-    const stick = await at('#stick').boundingBox()
-    const finger = await page.context().newCDPSession(page)
-    const drag = (type, dx) =>
-      finger.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints:
-          dx == null ? [] : [{ x: stick.x + stick.width / 2 + dx, y: stick.y + stick.height / 2 }],
-      })
-    await drag('touchStart', 0)
+    const finger = await joystick(page)
+    await finger.start()
     try {
-      await drag('touchMove', -28)
+      await finger.move(-28, 0)
       await expectScene(action).toHaveText('Sit down')
     } finally {
-      await drag('touchEnd')
-      await finger.detach()
+      await finger.end()
+      await finger.close()
     }
     await action.tap()
     await expect(action).toHaveText('Stand up')

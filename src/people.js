@@ -76,7 +76,7 @@ export function figures(scene, capacity, distant = false) {
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
     pivot = hip
-    lean = 0.55 * crouch
+    lean = p.lean ?? 0.55 * crouch
     lc = Math.cos(lean)
     ls = Math.sin(lean)
     const upper = lean ? bentOval : oval,
@@ -195,23 +195,28 @@ export function figures(scene, capacity, distant = false) {
       )
       oval(leg, ankle - 0.047, foot + 0.052, 0.079, 0.031, 0.147, cream)
       if(seated || p.serving){
-        const elbow=hip+.217, hand=hip+(p.serving ? .261 + (p.press ?? 0) : .287)
+        const elbow=hip+.217, hand=hip+(p.serving ? .261 : .287)
         limb(arm,hip+.435,0,elbow,.132,.073,shirt)
         limb(arm,elbow,.132,hand,.389,.052,jacket?shirt:skin)
         oval(arm,elbow,.132,.055,.055,.056,jacket?shirt:skin)
         oval(arm,hand,.427,.046,.036,.072,skin)
         continue
       }
-      if (pose?.hold > 0) {
+      const palm = p.palms?.[s < 0 ? 0 : 1]
+      if (palm || pose?.hold > 0) {
         // Two equal links from the leaning shoulder to the palm, which is
         // set by its height and its distance in front of the hips. The
         // elbow stays below that line. An arm that cannot reach points
         // at its target.
         const top = hip + 0.435 * lc,
           front = 0.435 * ls,
-          h = pose.hold,
-          y = (hip - 0.127) * (1 - h) + (pose.hands / p.size) * h + (pose.brush ? s * 0.035 : 0),
-          v = 0.07 * (1 - h) + (pose.reach ?? 0.3) * h
+          h = pose?.hold,
+          // A wrist stays a little above a working hand to clear the counter.
+          wrist = palm ? 0.036 : 0,
+          y = palm
+            ? palm.y + wrist
+            : (hip - 0.127) * (1 - h) + (pose.hands / p.size) * h + (pose.brush ? s * 0.035 : 0),
+          v = palm ? palm.z - 0.03 : 0.07 * (1 - h) + (pose.reach ?? 0.3) * h
         const far = Math.hypot(y - top, v - front),
           near = Math.min(1, 0.525 / far),
           Y = top + (y - top) * near,
@@ -223,7 +228,7 @@ export function figures(scene, capacity, distant = false) {
         limb(arm, top, front, elbowY, elbowZ, 0.073, shirt)
         limb(arm, elbowY, elbowZ, Y, V, 0.052, jacket ? shirt : skin)
         oval(arm, elbowY, elbowZ, 0.055, 0.055, 0.056, jacket ? shirt : skin)
-        oval(arm, Y, V + 0.03, 0.046, 0.05, 0.07, skin)
+        oval(arm, Y - wrist, V + 0.03, 0.046, palm ? 0.035 : 0.05, 0.07, skin)
         continue
       }
       const elbow = hip + 0.166 + 0.034 * f * f,
