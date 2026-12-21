@@ -52,12 +52,14 @@ export function clusters(list, width, height) {
         Math.abs(p.z - item.z) < height,
     )
     if (group) {
+      group.ids.push(item.id)
       group.names.push(item.name)
       group.colors.push(item.color)
       if (item.label && !group.labels.includes(item.label)) group.labels.push(item.label)
     } else
       result.push({
         ...item,
+        ids: [item.id],
         names: [item.name],
         colors: [item.color],
         labels: item.label ? [item.label] : [],
@@ -74,16 +76,17 @@ function layer(parent, kind) {
   parent.append(root)
   return root
 }
-function paint(root, points, kind) {
+function paint(root, points, kind, select) {
   while (root.childElementCount > points.length) root.lastChild.remove()
-  points.forEach(({ x, z, angle, color, names, labels, metres, pose }, i) => {
+  points.forEach(({ x, z, angle, color, names, labels, metres, pose, ids }, i) => {
     let node = root.children[i]
     if (!node) {
-      node = document.createElement('span')
+      node = document.createElement(select ? 'button' : 'span')
       node.className = 'team-pin'
       node.append(document.createElement('i'), document.createElement('span'))
       root.append(node)
     }
+    if (select) node.onclick = () => select(ids, node)
     const extra = names.length - 1
     const name = names[0] + (extra ? ' +' + extra : '')
     const text = name + (metres != null ? ' · ' + metres + ' m' : '')
@@ -240,7 +243,7 @@ export function atlasOffsets(labels, span) {
   })
 }
 
-export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
+export function markers({ rooms, cam, p, miniView, ground, guide }, peers, teleport) {
   let atlas,
     mini,
     hud,
@@ -253,6 +256,47 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
     nextLayout = 0,
     layout = '',
     controls = []
+  let menu, selected, cancelTravel
+  function dismiss() {
+    cancelTravel?.()
+    cancelTravel = undefined
+    menu?.remove()
+    menu = selected = undefined
+  }
+  function select(ids, pin) {
+    dismiss()
+    selected = ids
+    menu = document.createElement('div')
+    menu.className = 'team-travel'
+    const cancel = document.createElement('button')
+    cancel.type = 'button'
+    cancel.textContent = 'Cancel'
+    cancel.onclick = () => {
+      dismiss()
+      pin.focus({ preventScroll: true })
+    }
+    menu.append(cancel)
+    const status = document.createElement('small')
+    status.setAttribute('role', 'status')
+    for (const id of ids) {
+      const player = players.find((other) => other.id === id)
+      if (!player) continue
+      const action = document.createElement('button')
+      action.type = 'button'
+      action.textContent = 'Teleport to ' + player.name
+      action.onclick = () => {
+        status.textContent = 'Checking landing…'
+        const cancel = teleport(id, (text) => {
+          status.textContent = text
+        })
+        if (cancel) cancelTravel = cancel
+      }
+      menu.append(action)
+    }
+    menu.append(status)
+    atlas.parentElement.append(menu)
+    cancel.focus({ preventScroll: true })
+  }
   function drawMap(root, viewport, kind) {
     const points = []
     for (const person of players) {
@@ -269,10 +313,12 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
       root,
       clusters(points, (kind === 'mini' ? 10 : 19) / span, (kind === 'mini' ? 10 : 19) / span),
       kind,
+      kind === 'atlas' ? select : undefined,
     )
     if (kind === 'atlas') atlasLabels(root, span)
   }
   function closeMap() {
+    dismiss()
     atlas?.remove()
     atlas = view = undefined
   }
@@ -288,6 +334,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
     drawMap(atlas, view, 'atlas')
   }
   function clear() {
+    dismiss()
     cancelAnimationFrame(queued)
     queued = undefined
     atlas?.remove()
@@ -305,7 +352,15 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
   return {
     clear,
     sync(state, id) {
-      players = participants(state, id)
+      const next = participants(state, id)
+      if (
+        selected?.some(
+          (key) =>
+            !next.some((q) => q.id === key && q.name === players.find((a) => a.id === key)?.name),
+        )
+      )
+        dismiss()
+      players = next
       if (!players.length) return clear()
       // The simulation clock is paused behind a modal. Movement packets
       // still update the open map independently of the normal render loop.
@@ -316,6 +371,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers) {
         })
     },
     map(canvas, x, z, r, indoor) {
+      if (view?.canvas !== canvas || view.x !== x || view.z !== z || view.r !== r) dismiss()
       if (view?.canvas !== canvas) {
         canvas.closest('dialog')?.addEventListener(
           'close',

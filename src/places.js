@@ -463,10 +463,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       return { room: room?.libraryKey ?? key, name: activeItem.name, entry, x: here.x, z: here.z,
         yaw: p.yaw, pitch: p.pitch, seat: (room || court).seating?.seat }
     },
-    restorePose(view) {
+    restorePose(view, preserveRoute = false) {
       const item = roomKeys.get(view.room)
       if (!item) return
-      visit(item)
+      visit(item, preserveRoute)
       open(item, view.entry === 'east' ? ramoDoors[1] : view.entry, floorNumber(view.room))
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.

@@ -798,12 +798,12 @@ const rooms = places(p, replay, () => {
   if(!cart)return
   if (social?.connected) return social.offer(cart)
   return ['Drive cart', () => enterCart(cart)]
-}, data, item=>{
+}, data, (item, preserveRoute)=>{
   games.stop()
   reset()
   const exact=data.visits.findIndex(v=>item.visit?v===item.visit:item.code&&v.code===item.code&&v.name===item.name)
   const i=exact>=0?exact:data.visits.findIndex(v=>item.code&&v.code===item.code)
-  if(i>=0)guide.go(i)
+  if(i>=0)guide.go(i, undefined, preserveRoute)
   else setMode(0)
 }, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
 function detailCarts(position) {
@@ -1747,6 +1747,24 @@ if (localRooms) {
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),
+    teleport(at) {
+      reset()
+      games.stop()
+      replay.stop()
+      dialog.close()
+      if (photo) photoMode(false)
+      rooms.leave()
+      stairY = perch = undefined
+      if (at.room) rooms.restorePose(at, true)
+      else {
+        Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+        setMode(0)
+        p.pitch = at.pitch
+      }
+      mapX = undefined
+      lastUpdate = -Infinity
+      navigation.relocate()
+    },
     invalidate() {
       drawn = null
       rooms.invalidate()

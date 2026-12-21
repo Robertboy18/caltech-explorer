@@ -1,5 +1,6 @@
 import { createWorld, releaseWorld, worldCommand } from './world.js'
 import { roomNow, wake, sleep } from './lifetime.js'
+import { teammateLanding } from './teleport.js'
 import { acceptMove } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
 import { parkingSpots } from '../src/cartStops.js'
@@ -239,6 +240,18 @@ export function handle(s, p, msg, now) {
       }
       if (worldCommand(s, p, msg, t, now)) return { world: true }
       return
+    case 'teleport': {
+      if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
+      p.seq = msg.seq
+      const pose = teammateLanding(s, p, target, t)
+      if (!pose) return { event: { type: 'teleportError', seq: msg.seq }, to: [p.id] }
+      p.pose = pose
+      p.arrived = undefined
+      return {
+        event: { type: 'move', id: p.id, pose, jump: true, teleport: msg.seq },
+        world: activityJump(s, p, t),
+      }
+    }
     case 'move': {
       let pose = packPose(msg.pose)
       if (!pose || s.carts.some((c) => c.passenger === p.id)) return

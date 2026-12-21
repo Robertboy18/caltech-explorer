@@ -472,3 +472,49 @@
     inset: 3px;
   }
 }
+
+/* Only the atlas accepts teammate interaction. Leave panning available
+   around the label and a small touch target surrounding the dot. */
+.team-atlas button.team-pin {
+  pointer-events: auto;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border-radius: 50%;
+}
+.team-atlas button.team-pin:is(:hover,:focus-visible) span {
+  background: #ffe8c9;
+}
+.team-travel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  background: #122839f7;
+  padding: 6px;
+  border-radius: 12px;
+  color: #fff;
+  width: min(230px, 95%);
+  max-height: 92%;
+  overflow: auto;
+  box-shadow: 0 4px 24px #10283b66;
+}
+.team-travel button:first-child {
+  order: 2;
+  color: #bacddd;
+}
+.team-travel button {
+  padding: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.team-travel button:hover {
+  background: #38536a;
+}
+.team-travel small:not(:empty) {
+  text-align: center;
+  padding: 6px;
+  color: #ffbf94;
+}
