@@ -204,13 +204,17 @@ export function bicycle(bike, part, ball, box, stick, model) {
     const cycling = !walking && !cart
     bike.scale.setScalar(cart ? .86 : 1)
     frame.visible = cycling
-    drivingArms.visible = !!cart
+    const passenger = cart?.seatX > 0
+    drivingArms.visible = !!cart && !passenger
     tail.rotation.y = 0
     tail.rotation.x = walking && !p.seat ? 0.54 : 0.26
     tail.position.y = walking && !p.seat ? 0.872 : 1.035
     benchPose(walking && !!p.seat && !cart)
     paddle.visible = !cart
-    for (const {arm} of arms) arm.visible = !cart
+    for (const {arm} of arms) {
+      arm.visible = !cart || passenger
+      if (passenger) arm.rotation.x = -.55
+    }
     for (const l of legs) {
       l.crank.visible = l.pedal.visible = cycling
       l.foot.scale.set(cycling ? .081 : .112, .061, cycling ? .119 : .168)
@@ -226,17 +230,17 @@ export function bicycle(bike, part, ball, box, stick, model) {
       if (cart) {
         // Anchor the hips to the .88 m cushion. The cart faces local -Z,
         // and the soles rest on the .49 m deck even when the chassis pitches.
-        bike.position.set(0, .88 - .89 * bike.scale.y, .065)
+        bike.position.set(cart.seatX ?? 0, .88 - .89 * bike.scale.y, .065)
           .applyQuaternion(cart.quaternion).add(cart.position)
         bike.quaternion.copy(cart.quaternion)
-        chaseCamera(p, cam, ground, obstacle, cart.position.y + .19, true)
+        if (obstacle) chaseCamera(p, cam, ground, obstacle, cart.position.y + .19, true)
       } else {
         // Leave the player's standing position reserved while the avatar sits.
         const {x,y,z,yaw} = p.seat
         bike.position.set(x + .241 * sin(yaw), y - .89, z + .241 * cos(yaw))
         bike.rotation.set(0, yaw + PI, 0)
         for (const {arm} of arms) arm.rotation.x = -.52
-        bike.visible = seatedCamera(p, cam, ground, obstacle)
+        bike.visible = !obstacle || seatedCamera(p, cam, ground, obstacle)
       }
       return
     }
@@ -264,7 +268,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
         l.foot.position.set(...foot)
       }
       tail.rotation.y = swing * 0.072
-      bike.visible = chaseCamera(p, cam, ground, obstacle, floor)
+      bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor)
       return
     }
     for (const {arm} of arms) arm.rotation.x = 0
@@ -296,7 +300,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
       between(l.crank, [x * 0.66, 0.36, 0.02], [x * 0.66, v, z], 0.019)
     }
 
-    bike.visible = chaseCamera(p,cam,ground,obstacle,y,false,true)
+    bike.visible = !obstacle || chaseCamera(p,cam,ground,obstacle,y,false,true)
   }
 }
 function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {

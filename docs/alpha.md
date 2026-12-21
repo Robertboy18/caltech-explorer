@@ -116,3 +116,21 @@ do
   VISUAL_ONLY=1 SCENES="$scene" node scripts/realism.mjs "review-$scene"
 done
 ```
+
+## Local multiplayer
+
+Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler CLI. It builds a separate site under `.cache/rooms` and runs the Worker, room objects and assets on [127.0.0.1:4201](http://127.0.0.1:4201/) with local storage. The standard build keeps solo play and offline installation. It omits the multiplayer client and has no room endpoint.
+
+- Open **Play together** beside Settings. Create a room and copy its link into another browser profile or tab on the same machine. Press **Join room** there. Try [the parked carts](http://127.0.0.1:4201/#carts) and [Red Door](http://127.0.0.1:4201/#inside-051) by changing the fragment in each connected tab. Reloading starts a new session.
+- **People** controls scarf colour, invitations, muting, removal and locking. Removing someone also closes admission. The driver chooses **Drive cart** and the second player chooses **Ride along**. A passenger can step off independently. Parking or losing the driver ends both rides.
+- **Nearby** reaches other players within 18 simulated metres in the same space. Preset replies and reactions go directly. The host sees a guest’s typed message before sharing it. Drafts expire after 30 seconds or on host departure. The log shows at most 12 messages for one minute.
+- In **Games** the host starts the Ditch Day switches or a four-stop relay. Anyone can work a switch. Follow the optional relay route outdoors and check in on foot or by bike within seven simulated metres.
+- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and two browser walkthroughs run separately from the static site’s CI.
+
+### Runtime boundary
+
+A single [Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) owns each room and arbitrates membership, vehicles, moderation and game state. [SQLite-backed object storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) holds the invitation key, session tickets, membership, game and vehicle snapshot. Current poses, rate limits and short-lived reviews use socket attachments. The local object deletes its room record on last departure or after a lost connection’s 45-second grace period. The invitation uses a fragment stripped from the address bar before joining. The local server log can contain random room identifiers. Keep the link private.
+
+The eight-player cap is a design limit. Live walkthroughs use two clients. Remote avatars share player motion, including indoor space, but local simulation still drives weather, NPCs and collision. The server checks position bounds and limits cart deltas. It does not simulate campus physics or prevent cheating. Browser tabs can throttle movement and reconnect timing in the background.
+
+There is no remote binding, sign-in, billing or reporting service for these rooms. Public use needs separate approval, a deployment configuration with an explicit host allowlist, admission and abuse controls, an agreed retention policy and load tests including high latency and cross-device reconnects. A room object suffices for the prototype. It needs no D1, KV namespace or R2 bucket. No deployment workflow invokes the room build.

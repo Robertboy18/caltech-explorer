@@ -27,7 +27,7 @@ export function avatars(cam, scene, bike = new T.Scene()) {
   }
   scene.add(bike)
   const pedal = bicycle(bike, part, soft, box, stick, model)
-  return (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
+  const update = (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
     const riderMode = mode === 0 && !walk ? -1 : mode
     pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading, cart)
     beaver.visible = mode === 1 && !photo
@@ -40,6 +40,11 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     // behind that pivot, keeping the beaver low in the frame.
     beaver.position.copy(cam.position)
     beaver.rotation.set(p.pitch + 0.16, -p.yaw, bank, 'YXZ')
+    if (!blocked) {
+      // A distant player needs the same pose, without a second camera sweep.
+      beaver.scale.setScalar(.65)
+      return
+    }
     arm.set(0, 1.15, 5).applyQuaternion(cam.quaternion).normalize()
     let distance = reach
     const clear = sweptCamera(blocked,p.yaw,aspect)
@@ -59,4 +64,6 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     beaver.position.y += Math.sin(time * 0.003) * 0.024
     tail.rotation.x = 0.168 + 0.045 * Math.sin(time * 0.003 - 0.53)
   }
+  update.models = [beaver, bike]
+  return update
 }
