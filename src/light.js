@@ -163,6 +163,17 @@ export function photographicLight(renderer) {
       air.wetPass.value = false
     }
   }
+  // Submit window materials in one batch before the first outdoor draw.
+  // The interior itself uses a different set of lights and fog.
+  present.prepareModel = (model, scene, cam, low) => {
+    const previous = renderer.getRenderTarget()
+    try {
+      if (!low) renderer.setRenderTarget(target)
+      renderer.compile(model, cam, scene)
+    } finally {
+      renderer.setRenderTarget(previous)
+    }
+  }
   // Compile the terrain with the same lights, fog, shadows and output
   // space used by the first draw. Upload the 4K map once it is complete.
   present.prepareGround = (mesh, scene, cam, low) => {

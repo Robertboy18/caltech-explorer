@@ -205,12 +205,13 @@ export function hameetman(b, o, clear) {
   for (let u of [-4, 0, 4]) window(end, u, 7.26, 0.94, 2.47, 1)
   const back = wall(115.69, 46.72, -PI / 2, 42.31)
   for (let u of [-13, -7, 9, 15]) window(back, u, 6.48, 2.67, 2.68, 2)
-  passage(b, box, y)
+  hameetmanPassage(b, y)
 }
 
 // The 2024 tour and walk from Olive Walk show a continuous timber soffit,
 // a recessed return stair to the right and shop windows to the left.
-function passage(b, box, y) {
+export function hameetmanPassage(b, y) {
+  const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   box(146.91, 1.55, 54.98, 4.38, 5, 3.96, '#dbd6cd')
   box(146.91, 1.55, 66.74, 4.38, 5, 2.28, '#dbd6cd')
   box(148.694, 1.55, 59.49, 0.806, 5, 5.1, '#bcb2a6')

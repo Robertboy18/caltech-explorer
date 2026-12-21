@@ -139,6 +139,9 @@ const ground = await build(scene, data, terrain, points, wet, compact, fields, l
   shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
 })
 await loadingStep('Preparing your view…')
+for (const mesh of scene.children)
+  if (mesh.userData.prepareShader)
+    expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -650,7 +653,7 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars)
+}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low))
 function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
@@ -1147,9 +1150,11 @@ function frame(now) {
     if (photo) photoMode(false)
     // Some interior windows draw the campus again using the outdoor materials.
     renderBikeShadow(renderer, sun, null)
-    const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
+    const patioWind = Number.isFinite(weatherFrame) && rooms.inCafe
+    const liveWindows = (animate || air.rainfall.value > 0 || patioWind) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
-      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0,
+      document.hidden ? Infinity : weatherFrame)
     social?.indoor()
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()

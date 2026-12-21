@@ -1,7 +1,7 @@
 import { air, shower } from './weather'
-import { patioTrees, terraceIndoor } from './terrace'
+import { cafePatio } from './cafePatio'
 import * as T from 'three'
-import { roomKit, painted, polishedFloor, counterProbe } from './roomKit'
+import { roomKit, painted, polishedFloor, counterProbe, prepareRoom, warmRoom } from './roomKit'
 import { diningCrowd } from './diningCrowd'
 import { cafe } from './cafe'
 import { counterService } from './counterService'
@@ -53,18 +53,20 @@ function shell({ box, drum, solid, panel }) {
   for (const s of [-1, 1]) {
     box(1.327 * s, 1.56, 5.46, 0.445, 3.12, 0.6, red)
     solid(1.327 * s, 5.46, 0.445, 0.6)
-    box(1.083 * s, 1.415, 5.28, 0.086, 2.83, 0.19, frame)
-    box(0.037 * s, 1.364, 5.29, 0.074, 2.71, 0.134, frame)
-    box(0.55 * s, 1.41, 5.28, 0.986, 2.57, 0.025, '#98c4cc', 'glass')
-    box(0.551 * s, 0.127, 5.27, 1.04, 0.204, 0.146, frame)
-    box(0.551 * s, 2.68, 5.27, 1.04, 0.12, 0.146, frame)
-    box(0.551 * s, 1.024, 5.152, 1, 0.069, 0.058, '#4d4949', 'metal')
-    box(0.62 * s, 2.56, 5.17, 0.33, 0.099, 0.087, metal, 'metal')
+    // The inside face abuts the outer stile at campus z = 25.21. Leave
+    // clearance for the push bar, closer and hinge pins on this side.
+    for (const x of [0.035, 1.045]) box(x * s, 1.36, 5.67, 0.072, 2.79, 0.083, frame)
+    box(0.54 * s, 1.38, 5.68, 0.984, 2.57, 0.025, '#98c4cc', 'glass')
+    box(0.54 * s, 0.104, 5.67, 1.08, 0.245, 0.082, frame)
+    box(0.54 * s, 1.023, 5.655, 1.06, 0.068, 0.087, frame)
+    box(0.54 * s, 1.023, 5.578, 1, 0.069, 0.083, '#4d4949', 'metal')
+    box(0.62 * s, 2.65, 5.595, 0.33, 0.099, 0.087, metal, 'metal')
     box(1.324 * s, 1.02, 5.139, 0.061, 0.11, 0.039, metal, 'metal')
-    for (const y of [0.34, 1.36, 2.38]) box(1.096 * s, y, 5.18, 0.037, 0.106, 0.059, metal, 'metal')
+    for (const y of [0.34, 1.36, 2.38]) box(1.096 * s, y, 5.624, 0.037, 0.106, 0.059, metal, 'metal')
   }
   box(0, 2.97, 5.45, 3.1, 0.342, 0.6, red)
-  box(0, 2.76, 5.26, 2.23, 0.13, 0.18, frame)
+  box(0, 2.75, 5.67, 2.23, 0.108, 0.081, frame)
+  box(0, 0.004, 5.44, 2.16, 0.02, 0.57, '#706c64')
   panel(
     0,
     3.34,
@@ -347,98 +349,38 @@ function studyDetails({ box, drum }) {
   }
 }
 
-function courtyard({ box, drum, cone, oval, random }) {
-  // Reduced courtyard scenery for parallax. Positions use the campus datum.
-  box(-11, -0.14, -4, 47, 0.23, 57, '#dad2be')
-  box(1, -0.037, 18, 27, 0.07, 15, '#879a50')
-  for (let i = 0; i < 20; i++) box(-17 + i * 1.53, -0.021, -6, 0.022, 0.025, 29, '#978c7e')
-  for (let i = 0; i < 20; i++) box(-10, -0.021, 6 - i * 1.53, 14, 0.024, 0.018, '#978c7e')
-  terraceIndoor({ box, drum, cone })
-  for (const [x, z] of [
-    [-3.8, 12],
-    [3.1, 16],
-    [8.91, 13],
-    [-10.91, 8],
-    ...patioTrees.map(([x, z]) => [130.2 - x, 30.93 - z]),
-    [-22, 14],
-  ]) {
-    drum(x, 3.27, z, 0.39, 6.56, 0.39, '#716356')
-    for (let i = 0; i < 32; i++)
-      oval(
-        x + random() * 5 - 2.5,
-        4.22 + random() * 4,
-        z + random() * 5 - 2.5,
-        2.63,
-        1.89,
-        2.42,
-        ['#567736', '#889941', '#436733', '#709342'][i % 4],
-      )
+// Keep the assembly private until every piece, including the floor, is
+// complete. A flyover can pause it and a jump out of the district cancels it.
+export function* redDoor(base) {
+  const kit = roomKit(51, { smallParts: true })
+  let room
+  try {
+    shell(kit)
+    market(kit)
+    const patrons = seating(kit)
+    studyDetails(kit)
+    serviceLine(kit, menu)
+    storeLobby(kit)
+    yield
+    const people = diningCrowd(kit.assembly, patrons, [[4.477, -0.58, -0.917]])
+    const serve = counterService(kit.assembly)
+    const finishes = kit.finish()
+    yield
+    const scenery = new T.Group()
+    kit.scene.add(scenery)
+    const patio = cafePatio(kit, scenery, base)
+    scenery.traverse((o) => o.layers.set(2))
+    yield
+    const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
+    room = openMarket(kit, people, serve, finishes, scenery, patio, floor)
+    return room
+  } finally {
+    if (!room) kit.dispose()
   }
-  for (let k = 0; k < 15; k++) {
-    const x = 5 + random() * 7,
-      z = 9 + random() * 3
-    oval(x, 0.47, z, 0.97, 0.91, 1.46, k % 2 ? '#50683b' : '#768941')
-  }
-  for (const [x, z] of [
-    [-2.41, 13.1],
-    [4.8, 15.3],
-    [-14.7, 4.5],
-  ]) {
-    drum(x, 1.67, z, 0.115, 3.37, 0.115, dark)
-    drum(x, 3.367, z, 0.47, 0.137, 0.47, '#fff2ca', 'light')
-    drum(x, 3.47, z, 0.51, 0.105, 0.51, dark)
-  }
-  box(-4.35, 3.918, -29.43, 12.48, 0.12, 14.84, '#ae815a', 'wood')
-  box(-4.35, -0.072, -29.43, 12.48, 0.124, 14.84, '#c7bdab')
-  for (const x of [-8.3, -4.93, -1.21])
-    for (const z of [-23.78, -27.42, -32.18, -35.1])
-      box(x, 3.831, z, 1.052, 0.08, 0.157, '#fceada', 'light')
-  box(-11.16, 1.94, -29.43, 1.23, 4.1, 15.04, '#a99c94')
-  box(7.4, 3.32, -52.84, 48, 7.12, 3.41, '#cbbe9f')
-  box(0, -0.28, -45, 44, 0.18, 24, '#879855')
-  for (let j = 0; j < 10; j++) {
-    const x = -20 + j * 4
-    box(x, 1.59, -51.07, 2.93, 3.06, 0.198, '#3a4951')
-    drum(x, 3.74, -42, 0.313, 7.54, 0.327, '#58453c')
-    for (let k = 0; k < 14; k++)
-      oval(
-        x + random() * 3 - 1.5,
-        4.65 + random() * 3,
-        -42 + random() * 3,
-        2.14,
-        1.986,
-        2.46,
-        k % 2 ? '#686c34' : '#5b8138',
-      )
-  }
-  box(0, 5.1, 28, 51, 10.2, 4, '#d6c7aa')
-  box(-25, 4, 1, 6, 8, 57, '#e6d7bc')
-  for (let j = -7; j <= 7; j++)
-    for (const y of [1.68, 5.11]) {
-      box(j * 3.2, y, 25.89, 2.52, 2.78, 0.17, '#42555c')
-      box(-21.92, y, j * 3.27, 0.2, 2.57, 2.52, '#435b69')
-    }
 }
 
-export function redDoor() {
-  const kit = roomKit(51),
-    { scene, blocked, seats, dispose } = kit
-  shell(kit)
-  market(kit)
-  const patrons = seating(kit)
-  studyDetails(kit)
-  serviceLine(kit, menu)
-  storeLobby(kit)
-  const model = kit.assembly
-  const people = diningCrowd(model, patrons, [[4.477,-.58,-.917]])
-  const serve = counterService(model)
-  const finishes = kit.finish()
-  const scenery = new T.Group()
-  scene.add(scenery)
-  courtyard(kit)
-  const outside = kit.finish(scenery)
-  scenery.traverse((o) => o.layers.set(2))
-  const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
+function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
+  const { scene, assembly: model, blocked, seats, dispose } = kit
   lightMarket(finishes, floor)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
   // The low resolution floor reflection always uses the local scenery.
@@ -454,18 +396,16 @@ export function redDoor() {
   lounge.position.set(1.1, 2.94, -9.9)
   scene.add(sky, fill, sun, counter, lounge)
   scene.background = new T.Color()
-  scene.fog = new T.Fog(0xcddbe1, 15, 55)
+  scene.fog = new T.Fog(0xcddbe1, 26, 82)
   const probe = counterProbe(scene, finishes, floor.dry)
   const clearDay = new T.Color('#b7dff7')
-  let drops
+  let drops, prepared = false
   function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
     const cloud = air.overcast.value
     const diffuse = day * (1 - cloud * .23)
     people(day)
     floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
-    const outdoor = day * (1 - .27 * cloud)
-    for (const mat of outside)
-      mat.color.setRGB(.035 + outdoor * 1.39, .061 + outdoor * 1.39, .123 + outdoor * 1.36)
+    patio(day, cloud)
     sky.intensity = 1.03 + 0.53 * day
     fill.intensity = 0.13 + diffuse * 1.15
     sun.position.set(-dir[0], dir[1], -dir[2])
@@ -479,12 +419,22 @@ export function redDoor() {
       drops.layers.set(2)
     }
     if (drops) drops.visible = localView && air.rainfall.value > 0
+    if (renderer && !prepared) {
+      prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
+      prepared = true
+    }
     probe.update(renderer, day, low)
   }
   light(1, false)
   return {
     scene,
     model,
+    // While outside, the interior furniture is on the campus instead of
+    // in this scene. Prepare it and the separate window layers in stages.
+    warm(renderer) {
+      const views = warmRoom(renderer, scene, cam, floor.mirror, scene, () => { prepared = true })
+      return warmRoom(renderer, scene, cam, floor.mirror, model, views)
+    },
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
       people(day)
