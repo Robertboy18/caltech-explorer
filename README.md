@@ -54,7 +54,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 
 ### Local multiplayer preview
 
-Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. Use **M** to see the group on the campus map. The minimap shows nearby players and arrows point toward teammates outside your view. Each room keeps its own campus, vehicles, pedestrians, café orders and activities. Use **Play together → Reopen world** in the creator’s browser to continue after everyone leaves. The owner can delete it there. Keep the invitation private and preserve the creator’s browser storage. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
+Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. Use **M** to see the group on the campus map, where each visitor has a rounded name tag in their scarf color. The minimap shows nearby players and arrows point toward teammates outside your view. Each room keeps its own campus, vehicles, pedestrians, café orders and activities. Use **Play together → Reopen world** in the creator’s browser to continue after everyone leaves. The owner can delete it there. Keep the invitation private and preserve the creator’s browser storage. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
 
 ## Install the app
 

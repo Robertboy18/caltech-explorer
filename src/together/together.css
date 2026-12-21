@@ -335,8 +335,7 @@
   clip-path: inherit;
   background: var(--visitor);
 }
-.team-edge .team-pin,
-.team-atlas .team-pin span {
+.team-edge .team-pin {
   background: #112635eb;
   padding: 5px 8px;
   border-radius: 8px;
@@ -359,23 +358,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The name tag itself is the shared person chip in ui.css. */
 .team-atlas .team-pin span {
-  position: absolute;
+  --person: var(--visitor);
   transform: translateY(-50%);
   left: 50%;
-  max-width: min(228px, 38vw);
-  text-overflow: ellipsis;
-  overflow: hidden;
-  background: #fffefa;
-  color: #162938;
-  border-left: 5px solid var(--visitor);
 }
 .team-atlas .team-pin.to-left span {
   left: auto;
   right: 50%;
-}
-.team-atlas .team-pin {
-  filter: drop-shadow(0 1px 2px #10283b88);
 }
 .team-mini .team-pin i {
   width: 11px;

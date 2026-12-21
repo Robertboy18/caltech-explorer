@@ -1601,3 +1601,46 @@ dialog .friend-actions button {
 }
 dialog .friend-actions button:first-of-type { color: #ffb387; margin-left: auto }
 dialog .friend-actions button:hover { background: #ffffff20 }
+
+/* People on the campus map wear a light, rounded name tag with a figure in
+   their own colour. Places keep the dark, square-cornered labels. */
+.person-chip {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: min(228px, 38vw);
+  padding: 4px 10px 4px 27px;
+  border-radius: 999px;
+  background: #fffefa;
+  color: #162938;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 0 0 1.5px var(--person), 0 2px 7px #10283b66;
+}
+.person-chip::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--person)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Ccircle cx='8' cy='5.4' r='2.8'/%3E%3Cpath d='M2.9 13.9c.5-2.8 2.6-4.3 5.1-4.3s4.6 1.5 5.1 4.3z'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+.person-chip small {
+  font-size: inherit;
+  font-weight: 600;
+  color: #50636f;
+}
+@media (max-width: 700px), (max-height: 460px) {
+  .person-chip {
+    font-size: 11px;
+  }
+}
+
