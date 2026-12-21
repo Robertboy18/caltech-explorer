@@ -35,6 +35,12 @@ export function track(c, paint, analytic = false) {
     c.roundRect(-half - r, -r, straight + 2 * r, 2 * r, r)
   }
   if (!paint) {
+    // Cool concrete apron between the drive and the north straight.
+    // Both corners extend to the outside of the turn in the 2026 aerial.
+    c.fillStyle = '#c8cace'
+    c.fillRect(-82, -44.3, 162, 9.8)
+    c.fillRect(-82, -36, 31, 16)
+    c.fillRect(51, -36, 29, 14)
     c.fillStyle = trackColor
     ring(radius + 6 * lane + 0.3)
     c.fill()
@@ -55,30 +61,57 @@ export function track(c, paint, analytic = false) {
     c.fillRect(-half - radius, -radius, half + radius - 76.1, 2 * radius)
     c.fillRect(54.3, -11.2, 30, 4.9)
     c.fillRect(60.6, -6.4, 24, 17)
-    // Two level concrete throwing pads behind the west goal.
-    c.fillStyle = '#cdbb9c'
-    c.fillRect(-70.1, -1, 3.3, 3.3)
-    c.translate(-71, 8.5)
-    c.rotate(0.5)
-    c.fillRect(-1.65, -1.65, 3.3, 3.3)
     c.restore()
   } else {
+    // At compact quality the campus texture has only one texel per
+    // metre. Draw the narrow surfaces on the 9 texel/m field decal
+    // and on the atlas so the long jump run doesn't inherit slab joints.
+    c.fillStyle = trackColor
+    c.fillRect(-28, 47.6, 41.1, 1.4)
+    c.fillRect(-33.8, 54.35, 36.1, 1.36)
+    for (const u of [-37.25, 13.1]) {
+      c.fillStyle = '#b3aa99'
+      c.fillRect(u, 46.47, 9.26, 3.66)
+      c.fillStyle = '#ddc89e'
+      c.fillRect(u + 0.16, 46.66, 8.94, 3.28)
+      c.fillStyle = '#ad8f6633'
+      for (let j = 0; j < 26; j++) c.fillRect(u + 0.31, 46.74 + j * 0.119, 8.64, 0.037)
+    }
+    // Two throwing pads behind the west goal.
+    c.save()
+    c.fillStyle = '#cdc7bc'
+    c.fillRect(-68.35, -0.24, 3.23, 3.17)
+    c.translate(-69.1, 9.32)
+    c.rotate(0.66)
+    c.fillRect(-1.74, -1.16, 3.48, 2.32)
+    c.restore()
     c.strokeStyle = c.fillStyle = '#fffaf0'
     c.lineWidth = 0.105
+    for (const [x, z, r] of [
+      [-66.73, 1.36, 1.25],
+      [-69.1, 9.32, 1.067],
+    ]) {
+      c.beginPath()
+      c.arc(x, z, r, 0, 2 * Math.PI)
+      c.stroke()
+    }
+    c.strokeRect(-28, 47.6, 41.1, 1.4)
+    c.strokeRect(-33.8, 54.35, 36.1, 1.36)
+    for (const u of [-20.1, -17.1, 2.08, 5.08]) c.fillRect(u, 47.6, 0.2, 1.4)
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = 'bold 0.94px sans-serif'
     for (let i = 0; i <= 8; i++) {
       const r = radius + i * lane
       if (!analytic) {
-        c.fillRect(firstMark, r - .05, i >= 6 ? lastMark - firstMark : chute, .105)
+        c.fillRect(firstMark, r - 0.05, i >= 6 ? lastMark - firstMark : chute, 0.105)
         if (i <= 6) {
           ring(r)
           c.stroke()
         }
         if (i < 8) {
           for (const x of [sprintFinish - 110, sprintFinish - 100, sprintFinish])
-            c.fillRect(x - .06, r, .12, lane)
+            c.fillRect(x - 0.06, r, 0.12, lane)
           c.save()
           c.translate(sprintFinish - 1.2, r + lane / 2)
           c.rotate(Math.PI / 2)
@@ -110,6 +143,7 @@ export function track(c, paint, analytic = false) {
   }
   c.restore()
 }
+
 export function wilson(c) {
   c.save()
   c.fillStyle = '#f8f4df'

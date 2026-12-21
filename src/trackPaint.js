@@ -1,6 +1,7 @@
 import { firstMark, lastMark, lane, oval, radius, sprintFinish, straight } from './athletics'
 import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
+import { poolShader } from './lighting'
 
 // The north-west corner of the existing field decal is clear of the
 // oval. Use it as a number stencil so one metre of lettering gets 64
@@ -22,9 +23,11 @@ const [x, z, a] = oval
 
 // Resolve the narrow white lanes analytically, in the same pass as the
 // field markings. Fade to pixel coverage as each stripe becomes subpixel.
-export function trackPaint(shader) {
+export function trackPaint(shader, poolsMap, nightLight) {
   haze(shader)
   receiveBikeShadow(shader, 'trackWorld')
+  shader.uniforms.poolsMap = poolsMap
+  shader.uniforms.fieldLights = nightLight
   shader.vertexShader =
     'varying vec3 trackWorld;\n' +
     shader.vertexShader.replace(
@@ -32,7 +35,9 @@ export function trackPaint(shader) {
       '#include <begin_vertex>\ntrackWorld=position;',
     )
   shader.fragmentShader =
+    poolShader +
     `
+  uniform float fieldLights;
   varying vec3 trackWorld;
   float paintLine(float d, float footprint) {
     float px=max(.0001,footprint);
@@ -43,9 +48,10 @@ export function trackPaint(shader) {
     return paintLine(d-i*${f(lane)}, fwidth(d));
   }
   ` +
-    shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
+    shader.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `
     #include <map_fragment>
     const float halfStraight=${f(straight / 2)}, inside=${f(radius)};
     const float c=${f(Math.cos(a))}, s=${f(Math.sin(a))};
@@ -76,5 +82,13 @@ export function trackPaint(shader) {
       diffuseColor.a=max(diffuseColor.a,white);
     }
   `,
-    )
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+    if (fieldLights > .001 && diffuseColor.a > .001)
+      outgoingLight += fieldLights * poolLight(trackWorld) * poolColor(trackWorld) * diffuseColor.rgb;
+    #include <opaque_fragment>
+    `,
+      )
 }

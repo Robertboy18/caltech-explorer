@@ -200,6 +200,15 @@ Use `STRIDE_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs lane` and add `QUALI
 
 There were no frames over 33.5 ms in those windows. This tests browser layout on a desktop GPU. A physical phone can have different memory, thermal and frame-rate limits.
 
+### South Field from the stands
+
+Open `#south-field` or walk up to the front row on the north apron. The three seating banks face the track. The western throwing net is open toward the field. Both runways and the vault landing lie south of the eight sprint lanes.
+
+- The [2026 aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider), [Athletics overview](https://gocaltech.com/sports/2023/4/13/fox-stanton-track-south-field.aspx) and [USGS Los Angeles B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) locate the bends, aprons, net, pads and tree clusters. The three north masts reach roughly 15 m above the track, the three southern clusters about 14 m. The western net reaches about 6.3 m. The fit of the camera, lamp spread and brightness, gate locations, plank supports, tree species and trunk positions are estimates. The simulation retains the soccer layout. Movable equipment, dry turf and the paint seen on a particular date can differ.
+- `VISUAL_ONLY=1 SCENES=stadium node scripts/realism.mjs field` includes a desktop view fitted to both visible pole tops and bases in the Athletics photo. Compare the white lines after dusk and the runway at Low. Thin markings and runways share a terrain-aligned decal. All six lights are baked into the existing night map. The fence and net use the same mesh as the court nets. No additional dynamic lights are required.
+- The navigation grid includes the new equipment. Its only changes away from the field are 20 cells at two palms on Wilson. Those palms now use the same narrow trunk test as the rest of the palms, in place of a branching broadleaf collider.
+- The [pool deck photos](https://gocaltech.com/sports/2023/4/13/pools.aspx) and 2026 roof outlines separate the short white service wing from the main gym. Along the drive, B23 roof samples cluster around elevations 230.5–231.1 m, compared with about 237.3 m for the adjoining roof. A shallow plane fits the low wing and also sets flight clearance. Cladding, seams and the gate crossing remain estimates. The map still uses the same ground footprint.
+
 ### Michelson lab
 
 Open Games → Michelson lab or [the bench](../#interferometer). Slide the upper mirror until the two beams add at the output, then find the next dark fringe. Repeat with a different color. The live traces show the two returning fields and their sum. A 1 nm step on the slider represents 2 nm of round-trip path change.

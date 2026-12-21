@@ -438,6 +438,20 @@ export function surfaces(c, data, atlas = false) {
   if (atlas) crossingPaint(c)
   paintTennis(c, atlas)
   if (atlas) wilson(c)
+  // The drive between Braun and the track changes to asphalt at
+  // the gate. Keep the concrete at the pool crossing and farther west.
+  for (const [kind, ring] of data.surfaces) {
+    if (kind !== 'Driveway' || ring[0][0] !== -34.35 || ring[0][1] !== 457.59) continue
+    c.save()
+    c.beginPath()
+    c.rect(-192.1, 450.3, 158.1, 10)
+    c.clip()
+    c.fillStyle = atlas ? colors.Driveway : '#767477'
+    fillRing(ring)
+    c.fillStyle = atlas ? '#fff9e9' : '#cec9bc'
+    c.fillRect(-152.2, 451.6, 4.85, 7.86)
+    c.restore()
+  }
   // Facilities maps the whole running surface as one path outline. Colour
   // it with the track so no paving shows at the shoulders of each curve.
   c.fillStyle = trackColor

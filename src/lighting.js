@@ -56,6 +56,7 @@ export function windowGlow(x, y, z, w, h) {
 export const poolShader = `
 uniform sampler2D poolsMap;
 vec3 poolColor(vec3 point) {
+  if (point.z>451. && point.x> -207. && point.x< -25.) return vec3(.824,.904,1.);
   // Cooler downlights over the covered walkway at the astronomy lobby.
   vec2 d=abs(point.xz-vec2(-66.7,227.95));
   float cool=1.-smoothstep(0.,1.47,max(d.x-12.3,d.y-3.21));
@@ -117,10 +118,10 @@ export function lightMap(fixtures, ground, batches = [], compact = false) {
     pixels = new Uint8Array(2 * n * n),
     ceiling = new Uint8Array(n * n),
     scale = n / 2000
-  for (const [x, y, z] of fixtures) {
+  for (const [x, y, z, beam, power] of fixtures) {
     const height = y - ground(x, z)
     if (height < 0.05) continue
-    const r = Math.min(6.8, 1.55 + height * 1.26) * scale
+    const r = (beam ?? Math.min(6.8, 1.55 + height * 1.26)) * scale
     const u = n / 2 + x * scale - 0.5,
       v = n / 2 - z * scale - 0.5
     for (let j = Math.ceil(v - r); j <= v + r; j++) {
@@ -133,6 +134,12 @@ export function lightMap(fixtures, ground, batches = [], compact = false) {
             ground(x + (i - u) / scale, z - (j - v) / scale),
           )
         ceiling[k] = Math.max(ceiling[k], encode(y - 0.32))
+        if (beam) {
+          // Floodlights are aimed at distinct points on the grass.
+          // Blend the overlapping throws in the same RG light map.
+          pixels[2*k]=Math.min(214,pixels[2*k]+Math.round(255*power*(1-t)**2))
+          continue
+        }
         const strength = (183 * (1 - t) ** 2) / (1 + 3 * t)
         // A cluster of bulbs on one pendant gives a single pool of light.
         pixels[2 * k] = Math.max(pixels[2 * k], Math.round(strength))

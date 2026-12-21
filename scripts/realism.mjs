@@ -3297,6 +3297,55 @@ async function historyViews() {
     throw Error('Check model resources after a year change')
 }
 
+async function stadiumViews() {
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  if (!mobile) {
+    // The two mast heads and feet in Athletics' elevated 1000×563
+    // photograph fix a near-level camera with a downward lens shift.
+    await page.setViewportSize({ width: 1000, height: 563 })
+    const eye = await page.evaluate(
+      () => qa.ground(-175.7, 460.6) + 9.65 - qa.ground(-184.73, 449.25),
+    )
+    await outdoor(-184.73, 449.25, 2.519, 0.011, eye)
+    await page.evaluate(() => {
+      qa.cam.fov = 61
+      qa.cam.setViewOffset(1000, 563, 0, 64.5, 1000, 563)
+    })
+    await shot('upper-deck')
+    cameras['upper-deck'].offsetY = 64.5
+    await page.evaluate(() => {
+      qa.cam.fov = 62
+      qa.cam.clearViewOffset()
+    })
+    await page.setViewportSize(viewport)
+  }
+  for (const [name, x, z, yaw, pitch, eye = 1.66, dark] of [
+    ['terrace', -163.9, 448.3, 2.84, -0.35, 14.2],
+    ['apron', -169, 447, 2.59, -0.285, 12.8],
+    ['service', -185, 453.6, 1.17, 0.06, 1.7],
+    ['pool-wing', -171.9, 448, -1.59, -1.46, 24],
+    ['deck', -174.8, 429.55, Math.PI / 2, -0.47, 9.32],
+    ['swim', -172, 425, 1.775, -0.09, 1.7],
+    ['bleacher', -117.534, 460.89, Math.PI - 0.008, -0.1, 1.32],
+    ['turn', -138, 445, Math.PI - 0.06, -0.51, 16],
+    ['roof', -114, 504, 0, -1.55, 117],
+    ['cage', -168.2, 497.8, -2.04, 0.09],
+    ['circle', -182.15, 504.3, 1.59, -0.03],
+    ['finish', -72.1, 538.3, -Math.PI / 2 - 0.008, -0.15, 1.55],
+    ['jump', -96, 548.8, -1.655, -0.15],
+    ['stands', -100.3, 464.2, -0.99, -0.07],
+    ['south', -163.3, 545.1, 0.51, -0.01],
+    ['dusk', -166.8, 452.6, 2.6, -0.11, 6.5, '2026-12-18T17:13:00-08:00'],
+    ['night', -119.8, 532.1, -0.92, -0.02, 1.62, night],
+    ['lanes', -128.4, 533.5, -1.9, -0.27, 1.62, night],
+  ]) {
+    if (dark) await page.evaluate((t) => qa.fixed(t), dark)
+    await outdoor(x, z, yaw, pitch, eye)
+    await shot(name)
+  }
+}
+
 async function gardenViews() {
   // Exercise the actual forked and leaning trunk contacts after their
   // orientation, scale and ground elevation have all been applied.
@@ -4059,6 +4108,7 @@ try {
       await tripViews(page,dir)
     }
     else if (process.env.SCENES === 'throop') await historyViews()
+    else if (process.env.SCENES === 'stadium') await stadiumViews()
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
