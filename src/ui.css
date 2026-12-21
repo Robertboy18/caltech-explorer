@@ -83,6 +83,13 @@ dialog .affiliation {
   border-bottom: var(--line);
   padding-bottom: 12px;
 }
+/* WebKit can begin a page selection under the joystick while its pointer
+   is captured. Keep the scene clear without disabling selection in forms. */
+#world,
+#hud {
+  -webkit-user-select: none;
+  user-select: none;
+}
 #world {
   width: 100vw;
   height: 100dvh;
@@ -97,7 +104,6 @@ dialog .affiliation {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  user-select: none;
   background: linear-gradient(
     #0a243533,
     transparent 16%,
@@ -1218,6 +1224,14 @@ dialog .welcome {
 #hud #interact:is(.on-bench, .in-cart) {
   bottom: 92px;
   min-height: 44px;
+}
+@media (min-width: 701px) and (min-height: 581px) {
+  #hud #interact.in-cart {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+    bottom: calc(72px + var(--edge));
+  }
 }
 @media (orientation: landscape) and (max-height: 580px) {
   #hud #interact:is(.on-bench, .in-cart) {

@@ -187,9 +187,21 @@ do
 done
 ```
 
+### Ground cameras
+
+Follow is the default. Select **First person** under **Settings → Ground view**, or use V outdoors. A fixed eye follows the walking surface, bench cushion, bicycle axles or occupied cart seat. Looking to the side on a bicycle keeps the same steering direction. Walking and cycling report links can include the ground camera, and cycling links preserve the look angle independently. Opening a link temporarily overrides the camera until the next mode change. The link cannot change a saved browser preference.
+
+The first-person model uses the same geometry as the follow camera. It shows the rider's arms and controls while keeping the head and scarf visible to the shadow camera. In a local room, each player controls their own view. The handlebar fittings are illustrative. The camera and grip positions are animation anchors.
+
+Use `VISUAL_ONLY=1 SCENES=ground node scripts/realism.mjs ground-views` for paired terrace, bench, bridge, shoulder, stairs, driving and night views. Add `MOBILE=1 QUALITY=auto` for a phone viewport. The check verifies the player remains in the same spot and records 120 active frames across the bridge for each camera in `ground.json`. On the north Beckman stairs it also projects the handlebar into the viewport for 62 frames in each direction. The grip follows a filtered slope. Each tyre still uses its own contact with the stair for travel and drops.
+
 ### Driving a Facilities cart
 
 Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to look around. The camera moves to the occupied seat when an obstruction leaves too little room behind the vehicle. The steering and rolling wheels follow actual travel. The four wheel contacts set the pitch and bank on a slope. Park to resume exploring on foot.
+
+Bikes and carts ease toward 11 simulated metres per second, or 22 with sprint. A full coast from cruising speed covers 1.76 m on the bike and 2.2 m in the cart. Space applies a stronger brake. Pull back or press S to slow down and hold through the brief pause to back up at 5.5 m/s. These are game controls. The real vehicles have different capabilities. The local driver sees the brake lights. A passenger hears the motor follow the shared movement.
+
+Use `MOBILE=1 QUALITY=auto VEHICLE_TRIALS=1 RIDES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs vehicle-check` to repeat the fixed-input rides and touch cancellation in mobile emulation. After 0.5 s of forward input from rest, bike and cart both covered 5.50 m including the coast. Braking instead stopped them at 4.55 m and 4.25 m respectively. The separate timing comparison starts at cruise to measure the same bridge segment across builds.
 
 - A private campus walk shows the sloping windshield and inset lamps at 11:31, the side rails and Facilities lettering at 17:50–17:52, and a ladder rack at 20:10–20:11. The recording date is unknown. The roof, front wheel and tail positions in the side view informed the length of the cargo bed. The [Facilities orientation slides](https://facilities.caltech.edu/documents/16357/Final_New_Employee_Indoc_August_19_2020.pdf#page=41) from August 2020 show a second cab with a pale roof, a single central headlamp and thin posts. The [Buildings and Grounds page](https://facilitiesoperations.caltech.edu/facilities-operations-homepage---draft/guide-services-tester/buildings--grounds) reuses that photo. Artwork, photos and video frames stay outside the build.
 - The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.

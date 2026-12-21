@@ -91,7 +91,8 @@ export function canRide(x, z, yaw, ground, blocked) {
 // blocked forward move still permits steering on the landing.
 export function ride(p, turn, distance, ground, blocked) {
   const count = Math.ceil(Math.max(Math.abs(turn) * axle, Math.abs(distance)) / groundStride)
-  if (!count) return
+  if (!count) return true
+  let complete = true
   const u = Math.sin(p.yaw) * axle, v = -Math.cos(p.yaw) * axle
   let last = {
     x: p.x, z: p.z, u, v,
@@ -119,8 +120,9 @@ export function ride(p, turn, distance, ground, blocked) {
         p.z = z
         last = next
         changed = true
-      }
+      } else complete = false
     }
     if (!changed) break
   }
+  return complete
 }

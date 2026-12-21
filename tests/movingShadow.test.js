@@ -19,6 +19,30 @@ const casters = (cart) => {
   return pieces.length
 }
 
+test('the brake illuminates only the active tail lamps, including in daylight', () => {
+  const fleet = vehicle()
+  const [car, other] = fleet.models
+  const original = car.lights.geometry
+  const p = {}
+  fleet.enter(car, p)
+  fleet.detail(car.position, true, false, 0, true)
+  expect(car.lights.visible).toBe(true)
+  expect(other.lights.visible).toBe(false)
+  expect(car.lights.geometry).not.toBe(original)
+  const { position, color } = car.lights.geometry.attributes
+  for (let i = 0; i < position.count; i++) expect(color.getW(i)).toBe(position.getZ(i) < 0 ? 0 : 1)
+  fleet.detail(car.position, false, true, 0.45, true)
+  expect(car.lights.material.opacity).toBe(1)
+  for (let i = 0; i < position.count; i++)
+    expect(color.getW(i)).toBeCloseTo(position.getZ(i) < 0 ? 0.45 : 1)
+  fleet.detail(car.position, false, true, 0.45, false)
+  expect(car.lights.geometry).toBe(original)
+  expect(car.lights.material.opacity).toBe(0.45)
+  fleet.leave(p)
+  fleet.detail(car.position, true, false, 0, true)
+  expect(car.lights.visible).toBe(false)
+})
+
 test('only a ridden cart projects its lamps forward, with independent stops across the road', () => {
   const fleet = carts(
     new T.Scene(),

@@ -327,8 +327,8 @@ function seat({ box }) {
   }
 }
 
-function lenses(grounds) {
-  const { add, finish } = assembly()
+function lenses(grounds, braking = false) {
+  const { add, finish } = assembly(true)
   if (grounds)
     add(new T.CircleGeometry(0.074, 16), 0xfff3cd, 0, 0.876, -1.697, 1, 1, 1, Math.PI + 0.159)
   for (const side of [-1, 1]) {
@@ -336,8 +336,9 @@ function lenses(grounds) {
       add(face, 0xfff6df, side * 0.388, 0.76, -1.662, 0.145, 0.068, 1, Math.PI + 0.159)
       add(face, 0xffac44, side * 0.512, 0.76, -1.662, 0.072, 0.066, 1, Math.PI + 0.159)
     }
-    add(face, 0xf72e16, side * 0.564, 0.587, 1.766, 0.108, 0.084, 1)
-    add(face, 0xff9484, side * 0.564, 0.613, 1.768, 0.091, 0.014, 1)
+    add(face, braking ? 0xff310d : 0xdf1709, side * 0.564, 0.587, 1.766, 0.108, 0.084, 1)
+    if (braking) add(face, 0xffc28a, side * 0.564, 0.589, 1.768, 0.084, 0.045, 1)
+    else add(face, 0xff6544, side * 0.564, 0.613, 1.768, 0.091, 0.014, 1)
   }
   return finish()
 }
@@ -366,7 +367,7 @@ function cartBody(kind, shared, mat, glazing, lights) {
   add('cart body', near, mat)
   add('cart glass', glass.finish(), glazing)
   add('running lights', lenses(kind === 'grounds'), lights)
-  return { group, near, distant }
+  return { group, near, distant, brake: lenses(kind === 'grounds', true) }
 }
 
 export function cartModels(shared) {
@@ -385,6 +386,7 @@ export function cartModels(shared) {
     transparent: true,
     depthWrite: false,
   })
+  const stop = lights.clone()
   const wheel = roadWheel(),
     tire = new T.MeshLambertMaterial({ vertexColors: true })
   const models = new Map()
@@ -392,7 +394,7 @@ export function cartModels(shared) {
     const style =
       i === 0 || i === 3 || i === 8 ? 'grounds' : i === 5 || i === 9 ? 'ladder' : 'service'
     if (!models.has(style)) models.set(style, cartBody(style, shared, material, glazing, lights))
-    const { group, near, distant } = models.get(style)
+    const { group, near, distant, brake } = models.get(style)
     const cart = group.clone()
     const chassis = cart.getObjectByName('cart body')
     cart.detail = (distance2, range) => {
@@ -410,6 +412,23 @@ export function cartModels(shared) {
     cart.glass = cart.getObjectByName('cart glass')
     cart.lights = cart.getObjectByName('running lights')
     cart.lights.visible = false
+    const running = cart.lights.geometry
+    cart.illuminate = (darkness, braking) => {
+      const lamp = cart.lights
+      lamp.visible = !!(darkness || braking)
+      if (!lamp.visible) return
+      lamp.geometry = braking ? brake : running
+      lamp.material = braking ? stop : lights
+      if (!braking) lights.opacity = darkness
+      // Both ends still draw together. Only the local driver uses this
+      // buffer. Keep full strength at the rear even at noon or dusk.
+      else if (brake.userData.front !== darkness) {
+        const { position, color } = brake.attributes
+        for (let i = 0; i < position.count; i++) if (position.getZ(i) < 0) color.setW(i, darkness)
+        color.needsUpdate = true
+        brake.userData.front = darkness
+      }
+    }
     cart.roll = 0
     rotateWheels(cart, 0, 0)
     return cart

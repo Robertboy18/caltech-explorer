@@ -3,6 +3,7 @@ import { lightweight, profiles, qualityController, readQuality } from './quality
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
 import { carts } from './carts'
+import { roll, stopRolling, cruise } from './momentum'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
 import { kelloggClock } from './throopClock'
@@ -211,6 +212,25 @@ const overview = () =>
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
 const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
+const cameraKey = 'caltech.groundView'
+let preferFirst = false, linkedView
+try {
+  preferFirst = localStorage.getItem(cameraKey) === 'first'
+} catch { /* Settings still work with storage disabled. */ }
+function chooseCamera(first) {
+  linkedView = undefined
+  preferFirst = first
+  try {
+    localStorage.setItem(cameraKey, first ? 'first' : 'follow')
+  } catch { /* Keep the choice for this session. */ }
+  drawn = null
+}
+function usesGroundView() {
+  return mode !== 1 && !photo && !rooms.inside && !games.running && !customs.active && !crew.busy
+}
+function firstPerson() {
+  return (linkedView ?? preferFirst) && usesGroundView()
+}
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
 }
@@ -238,8 +258,7 @@ const fleet = carts(scene, ground, (x, z, driving) =>
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
-  const driving = axis('KeyW', 'KeyS') !== 0
-  driveSound.drive(driving ? (keys.ShiftLeft ? 2 : 1) : 0)
+  driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
@@ -269,10 +288,12 @@ function setMode(m) {
     return
   }
   graphics.reset(performance.now())
+  linkedView = undefined
   p.fall = undefined
   p.wheels = undefined
+  p.saddleGrade = undefined
   p.flightArm = undefined
-  p.pedalSpeed = 0
+  stopRolling(p)
   p.seat = null
   if (fleet.active) social?.park()
   fleet.leave(p)
@@ -341,6 +362,7 @@ function help() {
         ['Move', 'W A S D'],
         ['Bike · pedal / steer', 'W S / A D'],
         ['Bike or cart · orbit camera', 'Drag'],
+        ['Bike or cart · brake', 'Space'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
         ['Enter building / nearby activity', 'E'],
@@ -353,13 +375,15 @@ function help() {
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
         ['Walk / Fly / Bike', '1 / 2 / 3'],
+        ['Ground view · follow or first person', 'V'],
         ['Map / Labels', 'M / L'],
         ['Help / Menu', 'H / Esc'],
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
       '<p>Open the map and choose Walk or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
-      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
+      '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>' +
+      '<p>Release to coast. Pull back or press S to brake, then keep holding to reverse.</p>',
     'help',
   )
 }
@@ -374,6 +398,8 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      '<label class="quality wide">Ground view<select id="groundView">' +
+      '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
@@ -390,6 +416,9 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  const groundView = $('#groundView')
+  groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
+  groundView.onchange = () => chooseCamera(groundView.value === 'first')
   if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
@@ -467,7 +496,9 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.origin + location.pathname, indoors ?? { ...p, alt: mode === 1 ? p.alt : 1.77, mode }),
+    link: viewLink(location.origin + location.pathname, indoors ?? {
+      ...p, firstPerson: firstPerson(), alt: mode === 1 ? p.alt : 1.77, mode,
+    }),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -671,7 +702,7 @@ const rooms = places(p, replay, () => {
   else setMode(0)
 }, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
 function detailCarts(position) {
-  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value)
+  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
 function enterCart(cart) {
   setMode(2)
@@ -755,6 +786,7 @@ document
 setMode(1)
 const reset = () => {
   for (let k in keys) keys[k] = false
+  stopRolling(p)
   driveSound.stop()
   cancelLook()
   cancelStick()
@@ -810,6 +842,8 @@ onkeydown = (e) => {
   if (e.repeat) return
   if (e.code === 'Space') e.preventDefault()
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
+  if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
+    chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
     e.preventDefault()
@@ -859,11 +893,14 @@ const cancelStick = dragControl(stick, event => {
   stick.classList.toggle('sprinting', sprinting)
   const scale = 30 / Math.max(34, Math.hypot(dx, forward))
   knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
-}, () => {
+}, event => {
+  // Capturing a pointer still permits a WebKit selection drag underneath.
+  event.preventDefault()
   const bounds = stick.getBoundingClientRect()
   centerX = bounds.left + bounds.width / 2
   centerY = bounds.top + bounds.height / 2
-}, () => {
+}, event => {
+  if (event?.type !== 'pointerup') stopRolling(p)
   sprinting = false
   touch.fill(0)
   knob.style.transform = 'none'
@@ -907,6 +944,7 @@ let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = fal
 let suspended = false
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
+  reset()
   contextLosses++
   suspended = true
 })
@@ -957,15 +995,17 @@ function frame(now) {
   }
   social?.move(dt)
   if (games.frozen) reset()
-  let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
+  const fast = keys.ShiftLeft || sprinting
+  let step = dt * (mode === 1 ? 22 : 5) * (fast ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy || social?.passenger) f = s = 0
   p.frameTime = dt
+  p.firstPerson = firstPerson()
   if (!photo) {
-    const target = fieldOfView(mode, cam.aspect)
+    const target = fieldOfView(mode, cam.aspect, p.firstPerson)
     if (target !== cam.fov) {
       cam.fov = Math.abs(target - cam.fov) < .025 ? target : T.MathUtils.damp(cam.fov, target, 10, dt)
       cam.updateProjectionMatrix()
@@ -984,6 +1024,12 @@ function frame(now) {
     startZ = p.z
   const steering = s + axis('ArrowRight', 'ArrowLeft')
   if (mode === 2) {
+    const brake = keys.Space || (keys.KeyW && keys.KeyS)
+    const travel = social?.passenger ? 0 : roll(p, dt, f, fast, brake, !!fleet.active)
+    p.pedalling = !brake && f * travel > 0
+    p.pedalSpeed = !fleet.active && dt ? travel / dt : 0
+    step = Math.abs(travel)
+    f = Math.sign(travel)
     p.yaw += s * dt * 1.8
     if (!looking && now >= holdUntil && (f || steering))
       p.orbit = followOrbit(p.orbit, dt)
@@ -1000,7 +1046,7 @@ function frame(now) {
     const eye = flightElevation(terrain + p.alt, target - p.alt, y => blocked(p.x, p.z, y))
     p.alt = eye - terrain
   }
-  p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
+  let bikeBlockedStep = false
   if (games.running?.dash) {
     games.stride(document.hidden ? 0 : dt)
   } else if (rooms.inside) {
@@ -1011,7 +1057,7 @@ function frame(now) {
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
-    ride(p, turn, f * step, ground, bikeTraffic)
+    bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
   } else
     move(
       p,
@@ -1090,6 +1136,10 @@ function frame(now) {
   cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
+  // A rider held at a wall must restart from rest, even if they keep
+  // pressing forward. Steering in place and backing out remain possible.
+  if (bikeBlockedStep || (fleet.active && distance + .0001 < step)) stopRolling(p)
+  if (fleet.active) syncCartSound()
   const travel = mode === 0 ? distance : Math.sign(f) * distance
   // Look out from eye height at the two Hall events. The chase camera
   // puts the visitor's head directly over the landing and lower lights.
@@ -1199,6 +1249,7 @@ function frame(now) {
     p.orbit,
     mode,
     !!fleet.active,
+    fleet.active && p.braking,
     low,
     innerWidth,
     innerHeight,
@@ -1310,6 +1361,7 @@ function visitLink(event) {
   const at = parseView(location.hash)
   if (at) {
     // A view shared from the report form.
+    if (photo) photoMode(false)
     reset()
     games.stop()
     replay.stop()
@@ -1322,6 +1374,10 @@ function visitLink(event) {
     Object.assign(p, view)
     stairY = perch = undefined
     setMode(travel)
+    // Recreate the framing of a shared view until the next change of
+    // travel mode. Opening a report must not overwrite a saved preference.
+    if (travel !== 1) linkedView = !!view.firstPerson
+    if (travel === 2) p.orbit = view.orbit ?? 0
     Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
     return
   }

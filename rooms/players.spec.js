@@ -427,6 +427,16 @@ test.describe('small touch screens', () => {
       await clearAction(guest)
       await shot(host, 'driving-small')
       await shot(guest, 'riding-wide')
+      for (const player of [host, guest]) {
+        await player.keyboard.press('v')
+        expect(await player.evaluate(() => localStorage.getItem('caltech.groundView'))).toBe('first')
+      }
+      await expect(host.locator('#interact')).toHaveText('Park cart')
+      await expect(guest.locator('#interact')).toHaveText('Leave cart')
+      await expect(guest.locator('#stick')).toBeHidden()
+      await shot(host, 'driver-eye')
+      await shot(guest, 'passenger-eye')
+      for (const player of [host, guest]) await player.keyboard.press('v')
       await host.setViewportSize({ width: 568, height: 320 })
       await clearAction(host)
       await shot(host, 'driving-short')

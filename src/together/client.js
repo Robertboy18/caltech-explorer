@@ -3,6 +3,7 @@ import { packPose, reactions } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
 import { canRide, tyreRadius } from '../motion'
+import { cruise, stopRolling } from '../momentum'
 
 // The rest of the simulator owns travel, camera and collision. This adapter
 // only lends it vehicles that the room has actually assigned to this user.
@@ -212,6 +213,7 @@ export function together(api) {
     if (msg.type === 'correct') {
       if (seat === 'driver') {
         const { x, z, yaw } = msg.pose
+        stopRolling(p)
         Object.assign(p, { x, z, yaw })
         fleet.update(p)
         lastPose = null
@@ -292,6 +294,12 @@ export function together(api) {
       if (peers.advance(state, id, dt)) invalidate()
       if (seat === 'passenger' && fleet.active) {
         const { position, yaw } = fleet.active
+        // Smooth the motor sound across packets without letting a rider
+        // apply their own throttle, or replay the distance after a pause.
+        const travel = (position.x - p.x) * Math.sin(yaw) - (position.z - p.z) * Math.cos(yaw)
+        const speed = dt && Math.abs(travel) < 5 ? travel / dt : 0
+        p.speed +=
+          (Math.max(-cruise, Math.min(2 * cruise, speed)) - p.speed) * (1 - Math.exp(-dt * 6))
         Object.assign(p, { x: position.x, z: position.z, yaw })
       }
     },
