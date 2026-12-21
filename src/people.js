@@ -62,14 +62,14 @@ export function figures(scene, capacity, distant = false) {
       Math.atan2(z - Z, y - Y),
     )
   }
-  function draw(p, x, y, z, yaw, phase, close, fall = 0) {
+  function draw(p, x, y, z, yaw, phase, close, fall = 0, gait = 1) {
     const { hair, shirt, skin, pants, id } = p
     const seated = p.seatHeight > 0
     // A pose holds a standing figure still. crouch lowers the hips over
     // planted feet and hold raises the palms to a height above the ground.
     const pose = seated ? undefined : p.pose,
       crouch = pose?.crouch ?? 0
-    const swing = seated || p.stationary || pose ? 0 : Math.sin(phase) * (1 - fall),
+    const swing = seated || p.stationary || pose ? 0 : Math.sin(phase) * (1 - fall) * gait,
       hip = seated ? p.seatHeight / p.size + .111 : 0.93 - 0.041 * swing * swing - 0.47 * crouch
     const head = hip + 0.674,
       width = 0.183 + 0.012 * (id % 4)
@@ -170,7 +170,7 @@ export function figures(scene, capacity, distant = false) {
       }
       // Bend the recovering knee while the supporting shoe stays planted.
       const f = s * swing,
-        lift = seated || p.stationary || pose ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall)
+        lift = seated || p.stationary || pose ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall) * gait
       const ankle = seated ? Math.max(.082,hip-.49) : 0.082 + 0.117 * lift,
         foot = seated ? .291 + s * .043 : 0.258 * f + 0.1 * crouch
       // In a squat the knee travels forward over the planted shoe.

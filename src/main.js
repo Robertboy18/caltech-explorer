@@ -57,7 +57,7 @@ import { atmosphere, skyOptions } from './sky'
 import { air, weatherSystem } from './weather'
 import { soundscape } from './soundscape'
 import { weatherPanel, weatherSummary } from './weatherPanel'
-import { selectWeather } from './conditions'
+import { selectWeather, weatherKind } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
@@ -668,6 +668,7 @@ talk.id = 'talk'
 talk.hidden = true
 $('#hud').append(talk)
 let nearby,
+  walkerPause = 0,
   lastUpdate = -Infinity,
   animate = false,
   minute,
@@ -678,7 +679,7 @@ const localHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
 })
 talk.onclick = () => {
-  if (nearby) chat(nearby, modal)
+  if (nearby) chat(nearby, modal, weatherKind(skyOptions))
 }
 soundtrack($('#music'))
 document
@@ -872,6 +873,7 @@ function frame(now) {
   if (dialog.open) {
     // The clock and motion pause here. Preview sound while the weather
     // menu is open, including a change from rain to clear and back.
+    walkerPause += delta * 1000
     if (ambient.active) ambient.tick(now, cam, p, mode, 0, rooms.location())
     reset()
     requestAnimationFrame(frame)
@@ -1042,7 +1044,7 @@ function frame(now) {
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
-    const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
+    const state = updateWalkers(now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
@@ -1085,6 +1087,8 @@ function frame(now) {
   previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
+    // Some interior windows draw the campus again using the outdoor materials.
+    renderBikeShadow(renderer, sun, null)
     const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
@@ -1135,7 +1139,7 @@ function frame(now) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
+    renderBikeShadow(renderer, sun, walk || (mode === 2 && !fleet.active) ? bike : null, !!walk)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)
