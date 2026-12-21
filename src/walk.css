@@ -19,6 +19,16 @@
   font-weight: 700;
   cursor: pointer;
 }
+#card .tour-note .listen {
+  padding: 8px 13px;
+  margin: 3px 12px 4px 0;
+  color: #fff3de;
+  font-weight: 650;
+  background: #ffffff14;
+  border: 1px solid #ffffff35;
+  border-radius: 8px;
+}
+#card .tour-note .listen:hover { background: #ffffff22 }
 #card article:has(.tour-note[open]) {
   max-height: max(96px, min(50dvh, 100dvh - 250px));
   overflow-y: auto;
