@@ -261,3 +261,30 @@ test('route captions avoid the map scale, zoom keys and compass on a narrow disp
   expect(mapLabel(0, 0, 78, 332, false)).toBeUndefined()
   expect(mapLabel(-5, 125, 60, 332, true)).toBeUndefined()
 })
+
+test('an impossible first turn does not trigger repeated walking-tail searches', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  // A bike can start parallel to the map edge, but cannot turn inward as
+  // its rear wheel would leave the playable area.
+  const search = vi.fn((starts, ends, bike, excluded) => {
+    const x = excluded.length + 1
+    return [tile(0, 0), tile(x, 0), tile(x, 1), ends[0]]
+  })
+  const world = { ground: () => 0, bikeBlocked: (_, z) => z < 0, blocked: () => false }
+  expect(await journey({ links, search }, world, [0, 0], [{ position: [0, 62] }], true)).toBeNull()
+  expect(search.mock.calls.length).toBeLessThanOrEqual(7)
+  expect(search.mock.calls.every(([, , bike]) => bike)).toBe(true)
+})
+
+test('a distant door with no bike clearance still offers a short walking finish', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  for (let x = 57; x <= 69; x++)
+    for (let z = -6; z <= 6; z++) links[tile(x, z)] = 15
+  const search = (starts, ends) => [starts[0], ends[0]]
+  const world = { ground: () => 0, bikeBlocked: (x) => x > 58, blocked: () => false }
+  const result = await journey({ links, search }, world, [0, 0], [{ position: [64, 0] }], true)
+  expect(result.bike).toBe(true)
+  expect(result.finish.at(-1)).toEqual([64, 0])
+  expect(result.finish[0]).toEqual(result.line.at(-1))
+  expect(lengthOf(result.finish)).toBeLessThanOrEqual(26)
+})

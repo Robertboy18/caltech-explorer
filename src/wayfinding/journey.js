@@ -108,7 +108,7 @@ async function attach(links, point, bike, fits, pause, from = false) {
 // Fit long chords to the path while keeping its shape at turns. Recheck
 // every shortcut against the live world. Fall back to individual links at
 // tight bends. A bad link sends the search back around the obstruction.
-async function follow(keys, from, to, fits, pause, yaw) {
+async function follow(keys, from, to, fits, pause, yaw, bike) {
   const points = [from, ...keys.map((k) => waypoint(k)), to]
   let beforeObstruction
   const line = [from],
@@ -128,6 +128,9 @@ async function follow(keys, from, to, fits, pause, yaw) {
     if (j === i) {
       beforeObstruction ??= line.slice()
       failures.push(i)
+      // A distant arrival cannot repair an impossible departure. Avoid
+      // simulating the entire campus beyond a blocked first turn.
+      if (bike && distance(from, a) < 8 && distance(from, to) > 34) break
       if (failures.length >= 10) break
       j = i + 1
       yaw = undefined
@@ -137,6 +140,8 @@ async function follow(keys, from, to, fits, pause, yaw) {
   }
   return { line, failures, beforeObstruction }
 }
+
+const blockedDeparture = Symbol('blocked departure')
 
 async function direct(engine, world, from, goals, bike, signal) {
   const pause = frameBudget(signal)
@@ -148,6 +153,10 @@ async function direct(engine, world, from, goals, bike, signal) {
   }
   const { links, search } = engine
   const starts = await attach(links, from, bike, fits, pause, true)
+  if (bike && !starts.length) return blockedDeparture
+  // Walking the last 26 m cannot help when every attempt stops
+  // within the first 8 m and the destination is farther than both.
+  let stalled = bike && goals.every((goal) => distance(from, goal.position) > 34)
   const ends = new Map()
   for (const goal of goals) {
     for (const k of await attach(links, goal.position, bike, fits, pause)) ends.set(k, goal)
@@ -157,7 +166,7 @@ async function direct(engine, world, from, goals, bike, signal) {
     await pause()
     const keys = await search(starts, [...ends.keys()], bike, excluded, signal)
     signal?.throwIfAborted()
-    if (!keys) return null
+    if (!keys) return stalled && attempt ? blockedDeparture : null
     const goal = ends.get(keys.at(-1))
     const { line, failures, beforeObstruction } = await follow(
       keys,
@@ -166,8 +175,10 @@ async function direct(engine, world, from, goals, bike, signal) {
       fits,
       pause,
       world.yaw,
+      bike,
     )
     if (!failures.length) return { line, goal, bike, metres: lengthOf(line) }
+    stalled &&= lengthOf(beforeObstruction) < 8
     if (bike && attempt >= 1 && beforeObstruction.length > 1) {
       const end = beforeObstruction.at(-1)
       const travelled = lengthOf(beforeObstruction)
@@ -190,7 +201,7 @@ async function direct(engine, world, from, goals, bike, signal) {
       else excluded.push([keys[i - 1], keys[i]])
     }
   }
-  return null
+  return stalled && ends.size ? blockedDeparture : null
 }
 
 // Some covered entries admit a walker but leave no room to turn the
@@ -198,6 +209,7 @@ async function direct(engine, world, from, goals, bike, signal) {
 // the obstruction. Never replace an entire bicycle trip with a walk.
 export async function journey(engine, world, from, goals, bike, signal) {
   const path = await direct(engine, world, from, goals, bike, signal)
+  if (path === blockedDeparture) return null
   if (path || !bike || !goals.length) return path
   const walk = await direct(engine, world, from, goals, false, signal)
   if (!walk) return null
@@ -219,6 +231,7 @@ export async function journey(engine, world, from, goals, bike, signal) {
         true,
         signal,
       )
+      if (first === blockedDeparture) return null
       if (!first || first.finish) continue
       const finish = [position, ...walk.line.slice(j)]
       return { ...first, finish, goal: walk.goal, metres: first.metres + lengthOf(finish) }
