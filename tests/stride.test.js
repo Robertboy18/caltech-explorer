@@ -83,21 +83,20 @@ test.each([1.2, 3, 5, 7, 10])('a planted foot stays put in world space at %s m/s
   expect(contacts).toBeGreaterThan(35)
   expect(worst).toBeLessThan(1e-5)
 })
-test('walk-to-run transition respects leg lengths without a pop at the apex', () => {
+// Each speed gets its own timing budget, including on slower CI runners.
+const transitionSpeeds = Array.from({ length: 51 }, (_, i) => 1 + i * 0.2)
+test.each(transitionSpeeds)('stride respects leg length and apex continuity at %s m/s', (speed) => {
   let reach = 0,
     peak = 0
-  for (let i = 0; i <= 50; ++i) {
-    const speed = 1 + i * 0.2
-    const { frame } = walk()
-    let prev = frame(speed)
-    for (let j = 0; j < 192; ++j) {
-      const feet = frame(speed)
-      for (const [k, v] of feet.entries()) {
-        peak = Math.max(peak, prev[k].distanceTo(v))
-        reach = Math.max(reach, Math.hypot(v.z - 0.151, v.y - 1.049))
-      }
-      prev = feet
+  const { frame } = walk()
+  let prev = frame(speed)
+  for (let j = 0; j < 192; ++j) {
+    const feet = frame(speed)
+    for (const [k, v] of feet.entries()) {
+      peak = Math.max(peak, prev[k].distanceTo(v))
+      reach = Math.max(reach, Math.hypot(v.z - 0.151, v.y - 1.049))
     }
+    prev = feet
   }
   expect(peak).toBeLessThan(0.16)
   expect(reach).toBeLessThanOrEqual(0.904)
