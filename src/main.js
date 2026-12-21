@@ -1,6 +1,7 @@
 import { dragControl } from './drag'
 import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
+import { frameStats } from './frameStats'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
@@ -65,13 +66,14 @@ import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
-const load = (k) =>
-  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
+const release = document.documentElement.dataset.release
+const edition = release ? '?v=' + release : ''
+const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
-  loadHeights(),
+  loadHeights(edition),
   load('landmarks'),
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
@@ -93,6 +95,10 @@ const renderer = new T.WebGLRenderer({
   canvas, antialias: !compact,
   powerPreference: performanceGPU ? 'high-performance' : 'default',
 })
+const stats = frameStats()
+let startup, contextLosses = 0
+// Include all passes, even a window or a reflection, in the same sample.
+renderer.info.autoReset = false
 const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
@@ -157,6 +163,7 @@ function resize() {
   cam.updateProjectionMatrix()
 }
 function applyGraphics() {
+  stats.reset()
   const level = graphics.level
   low = lightweight(level)
   scene.userData.graphics = level
@@ -346,7 +353,9 @@ function settings() {
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
-      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
+      '<button id="diagnostics">Performance and offline copies</button>' +
+      '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -380,6 +389,16 @@ function settings() {
     photoMode(true)
   }
   $('#keys').onclick = help
+  $('#diagnostics').onclick = async event => {
+    const button = event.currentTarget
+    try {
+      const { diagnostics } = await import('./diagnostics')
+      if (dialog.open && button.isConnected)
+        diagnostics({ stats, startup, contextLosses, graphics, renderer, release, localRooms, settings })
+    } catch {
+      button.textContent = 'Performance panel unavailable. Try reconnecting.'
+    }
+  }
   $('#clearVisits').onclick = event => {
     resetTourProgress()
     resetCafeOrder()
@@ -818,8 +837,10 @@ function cancelDrags() {
 window.addEventListener('resize', cancelDrags)
 window.visualViewport?.addEventListener('resize', cancelDrags)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) reset()
-  else syncCartSound()
+  if (document.hidden) {
+    activeFrame = false
+    reset()
+  } else syncCartSound()
 })
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
@@ -846,10 +867,12 @@ let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = fal
 let suspended = false
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
+  contextLosses++
   suspended = true
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false
+  renderer.info.autoReset = false
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
   drawn = null
@@ -868,13 +891,17 @@ function frame(now) {
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
+  if (previousIndoor !== rooms.inside) stats.reset()
   if (previousIndoor !== rooms.inside || dialog.open) {
     graphics.reset(now)
     previousIndoor = rooms.inside
   }
   // The interval ending now belongs to the preceding render. Never train
   // on sky animation, hover, loading, cached frames or a hidden tab.
-  if (graphics.observe(now, activeFrame && !document.hidden && !dialog.open)) {
+  const measuring = activeFrame && !document.hidden && !dialog.open
+  stats.record(delta * 1000, measuring && now > startup + 1200, renderer.info.render)
+  renderer.info.reset()
+  if (graphics.observe(now, measuring)) {
     applyGraphics()
     drawn = null
   }
@@ -1441,5 +1468,6 @@ addEventListener('hashchange', visitLink)
 visitLink()
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
+startup = performance.now()
 $('#loading').remove()
 if (import.meta.env.PROD && !localRooms) saveCampus()

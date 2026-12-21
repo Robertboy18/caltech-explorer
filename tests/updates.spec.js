@@ -14,7 +14,7 @@ test('returning visitors get a complete release while other tabs stay playable',
     res.setHeader('Cache-Control', 'no-store')
     if (req.url === '/campus/sw.js') {
       res.setHeader('Content-Type', 'text/javascript')
-      res.end('const revision = "' + version + '", files = ["index.html", "install.js", "data.json", "data/relief.bin", "data/heights.packed"]\n' + worker)
+      res.end('const revision = "' + String(version).repeat(20) + '", integrity = {}, files = ["index.html", "install.js", "data.json", "data/relief.bin", "data/heights.packed"]\n' + worker)
     } else if (req.url === '/campus/install.js') {
       res.setHeader('Content-Type', 'text/javascript')
       res.end(install)
@@ -25,7 +25,7 @@ test('returning visitors get a complete release while other tabs stay playable',
       res.end(String(version))
     } else if (req.url.startsWith('/campus/')) {
       res.setHeader('Content-Type', 'text/html')
-      res.end(`<div id="loading"></div><output></output><script type="module">
+      res.end(`<html data-release="${String(version).repeat(20)}"><div id="loading"></div><output></output><script type="module">
         import { checkForUpdate, saveCampus } from './install.js'
         await checkForUpdate()
         document.querySelector('output').textContent = '${version}:' + await (await fetch('./data.json')).text()

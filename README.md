@@ -58,6 +58,8 @@ The installed app runs in its own window using the browser’s graphics engine. 
 
 For updates, visit the same address online and close all Explorer tabs and windows after the new build downloads. The next launch uses the new files. The development server skips offline caching.
 
+**Settings → Performance and offline copies** shows recent movement times, render size, draw calls and browser-reported downloads. Copying the numbers is optional. The sample stays in memory. If a download is incomplete, try **Repair offline copy** while connected. With two compatible builds saved, **Open previous version** switches just this tab. The same option appears on the loading screen after 16 seconds if the app stalls and the browser has a complete earlier copy.
+
 ## Controls
 
 | Input | Action |

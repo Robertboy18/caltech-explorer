@@ -62,6 +62,11 @@ svg {
 #loading span {
   color: #cbd7e2;
 }
+#retry a {
+  margin: 5px 8px;
+  color: #ffb680;
+  line-height: 2;
+}
 .affiliation a { color: inherit; }
 #loading .affiliation,
 dialog .affiliation {
