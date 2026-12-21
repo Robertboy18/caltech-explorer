@@ -1,6 +1,16 @@
 // Device-local only. The room receives follow and release requests, never
 // the visitor's friends list or the topics discussed with each person.
 const memory = new Map()
+// Friend ids for the map pins. Storage is read once, then every change on
+// this page keeps the list current.
+let list
+export function friends(count) {
+  if (!list) {
+    list = new Set()
+    for (let id = 0; id < count; id++) if (friendship(id).friend) list.add(id)
+  }
+  return list
+}
 export function friendship(id, last) {
   const key = 'caltech-friendship-' + id
   let saved = memory.get(id)
@@ -13,6 +23,8 @@ export function friendship(id, last) {
   function save() {
     const record = { topics: [...topics], friend }
     memory.set(id, record)
+    if (friend) list?.add(id)
+    else list?.delete(id)
     try {
       localStorage.setItem(key, JSON.stringify(record))
     } catch {}

@@ -1649,3 +1649,79 @@ dialog .friend-actions button:hover { background: #ffffff20 }
   }
 }
 
+/* Friends made on this device. Teammate pins follow the same placement
+   and sit above these. */
+.friend-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.friend-mini {
+  inset: 5px;
+}
+.friend-pin {
+  position: absolute;
+  display: flex;
+  transform: translate(-50%, -50%);
+}
+.friend-pin i {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  background: #95f9ca;
+  border: 2px solid #12303d;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #13283a99;
+}
+.friend-pin.directional i {
+  width: 13px;
+  height: 13px;
+  background: #12303d;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.friend-pin.directional i::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  clip-path: inherit;
+  background: #95f9ca;
+}
+.friend-mini .friend-pin span:empty {
+  display: none;
+}
+.friend-mini .friend-pin span {
+  position: absolute;
+  left: 80%;
+  top: -7px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #12303d;
+  color: #b9fbdc;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+@media (pointer: coarse) {
+  #hud:has(#card:not([hidden]) article) .friend-mini {
+    inset: 3px;
+  }
+}
+.friend-atlas .person-chip {
+  --person: #1c8f6c;
+  left: 50%;
+  transform: translateY(-50%);
+}
+.friend-atlas .to-left .person-chip {
+  left: auto;
+  right: 50%;
+}
+.friend-atlas .person-chip::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Cpath d='M8 13.4 3.3 8.7a2.9 2.9 0 0 1 4.1-4.1l.6.6.6-.6a2.9 2.9 0 0 1 4.1 4.1z'/%3E%3C/svg%3E");
+}

@@ -38,7 +38,7 @@ Choose **Walk** or **Bike** at the top of the map, then pick a place. Check the 
 
 Choose **Fly** on the map to steer toward a destination using the arrow, compass and straight-line distance. Fly over or around buildings yourself. Switching between walking, cycling and flying keeps the destination. Landing recalculates the ground route.
 
-Talk to a student using **T** or the nearby prompt. Choose two different conversation topics to unlock **Make friends**. Choose **Walk with me** to invite a friend along. They travel on foot, even if you fly, and wait outside buildings. To part ways, choose **Stop following** in chat or Settings. **Unfriend** removes the friendship. Friends greet you with lines of their own. This device remembers your friends and conversation topics.
+Talk to a student using **T** or the nearby prompt. Choose two different conversation topics to unlock **Make friends**. Choose **Walk with me** to invite a friend along. They travel on foot, even if you fly, and wait outside buildings. To part ways, choose **Stop following** in chat or Settings. **Unfriend** removes the friendship. Friends greet you with lines of their own. A green pin marks each friend on the minimap, with an arrow at the rim for those farther away, and the campus map shows their names. This device remembers your friends and conversation topics.
 
 Open a tour note and choose **Listen** to read it aloud with an English voice installed on the device. Close the note or choose **Stop listening** to end playback. Text works even when the browser has no local voice.
 
