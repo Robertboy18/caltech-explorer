@@ -50,6 +50,11 @@ export class CampusRoom extends DurableObject {
     }
   }
   fetch(request) {
+    if (new URL(request.url).pathname === '/_room/status')
+      return Response.json(
+        { service: 'campus-rooms', protocol },
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
     // Credentials travel in the upgrade, never in a request URL. The
     // server acknowledges only the application protocol.
     const [version, action, key, token] =

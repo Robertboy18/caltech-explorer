@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_SITE_ROOMS: ${{ vars.CAMPUS_ROOMS }}
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run e2e -- tests/smoke.spec.js --trace retain-on-failure
       - uses: actions/upload-artifact@v4
@@ -51,6 +53,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Only this job packages the same-origin Pages Function. No gateway on GitHub Pages.
+      - uses: actions/checkout@v5
+        if: vars.CAMPUS_ROOMS == 'enabled'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /functions/
+            /rooms/entry.js
+            /src/together/
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: simulator

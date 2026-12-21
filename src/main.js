@@ -1,3 +1,4 @@
+import { roomSite, siteAvailable } from './together/availability'
 import { dragControl } from './drag'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { installButton, saveCampus } from './install'
@@ -70,6 +71,9 @@ import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
+// Probe in parallel with campus loading. Solo startup never waits for the network check.
+const hostedRooms = import.meta.env.VITE_SITE_ROOMS === 'enabled' && roomSite(location.origin)
+const roomReady = hostedRooms && siteAvailable(location.origin)
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
@@ -258,8 +262,7 @@ function walkingStep(x,z){
   if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-// Both room previews serve the client on loopback. The practice build
-// forwards room connections to Cloudflare. The regular site stays solo.
+// Only dedicated loopback previews disable the offline installer.
 const localRooms =
   (import.meta.env.MODE === 'rooms' || import.meta.env.MODE === 'practice') &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -322,7 +325,7 @@ function sendWeather() {
   }, 75)
 }
 const fleet = carts(scene, ground, (x, z, driving) =>
-  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
+  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
 const driveSound = cartMotor()
 let parkedView = false
 prepare(viewShaders(scene.children.slice(crowdStart)))
@@ -1774,7 +1777,7 @@ function visitLink(event) {
     }
   } else guide.go(index)
 }
-if (localRooms) {
+async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
@@ -1805,6 +1808,7 @@ if (localRooms) {
     },
   })
 }
+if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
 visitLink()
@@ -1813,3 +1817,12 @@ frame(last)
 startup = performance.now()
 $('#loading').remove()
 if (import.meta.env.PROD && !localRooms) saveCampus()
+if (roomReady) roomReady.then(async available => {
+  if (!available) return
+  try {
+    await enableRooms()
+    social.link()
+  } catch (error) {
+    console.warn('Private rooms unavailable', error)
+  }
+})
