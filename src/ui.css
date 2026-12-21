@@ -1582,3 +1582,22 @@ dialog:has(#reportNote) :is(textarea, input) { font-size: 16px; }
 
 .photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
 .photoFilter input {width:18px;height:18px;accent-color:#ff7028}
+.friend-actions:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #95f9ca;
+}
+dialog .friend-actions button {
+  width: auto;
+  padding: 8px 11px;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  background: #ffffff09;
+  font-size: 13px;
+}
+dialog .friend-actions button:first-of-type { color: #ffb387; margin-left: auto }
+dialog .friend-actions button:hover { background: #ffffff20 }

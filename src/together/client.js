@@ -433,6 +433,7 @@ export function together(api) {
     map(...args) {
       tracker.map(...args)
     },
+    get playerId() {return id},
     get connected() {
       return active
     },

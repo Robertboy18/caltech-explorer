@@ -1,5 +1,6 @@
 // Pure motion shared by the Worker and renderer. All timestamps use the
 // active room clock, independent of frame rate, camera or graphics preset.
+import {buddyAt} from '../buddy.js'
 import { paceRoute, turnout } from '../stroll.js'
 import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
 
@@ -43,6 +44,11 @@ export function applyFall(p, mode, motion, id, now) {
 // (conversation, lifting the cannon, a collision) need to travel over the wire.
 export function studentAt(person, route, moved, period, now, record) {
   const task = record?.task
+  if(record?.buddy && task?.kind!=='fall'){
+    const view=buddyAt(record.buddy,now)
+    if(task?.kind==='talk')view.yaw=task.yaw
+    return view
+  }
   if (!task && !turnout(person.id, period, moved)) return
   const frozen = task ? Math.min(now, task.time) + Math.max(0, now - task.until) : now
   const step = (frozen - (record?.delay || 0)) * 0.001 * person.speed

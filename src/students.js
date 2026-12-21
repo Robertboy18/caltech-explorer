@@ -1,3 +1,4 @@
+import { friendActions } from './friends'
 import { research } from './research'
 
 const names =
@@ -81,7 +82,7 @@ export function student(i) {
 export function schedule(hour) {
   return hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
 }
-export function chat(student, modal, weather) {
+export function chat(student, modal, weather, buddies) {
   const { id, name, subject, project } = student
   const title = name
   if (student.fall) {
@@ -162,6 +163,7 @@ export function chat(student, modal, weather) {
     'chat',
   )
   const reply = document.querySelector('#reply')
+  const discuss = buddies && friendActions(id, last, buddies)
   const buttons = document.querySelectorAll('.topics button')
   for (const [, k, text] of choices)
     document.querySelector('[data-topic="' + k + '"]').onclick = (event) => {
@@ -185,5 +187,6 @@ export function chat(student, modal, weather) {
         reply.append(credit)
       }
       reply.scrollIntoView({ block: 'nearest' })
+      discuss?.(k)
     }
 }

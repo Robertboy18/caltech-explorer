@@ -92,7 +92,9 @@ export function planner(links, paths, area = campus) {
     if (!starts.length || !targets.length) return null
     if (mode !== bike) {
       mask = neighbors(links, area, bike)
-      cost = travelCost(paths, area, bike)
+      // Room pedestrians use uniform walking cost, keeping the A* lower
+      // bound tight without bundling the full campus street data.
+      cost = paths ? travelCost(paths, area, bike) : new Uint8Array(n).fill(10)
       mode = bike
     }
     // Live clearance can reject a turn even when both individual edges

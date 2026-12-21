@@ -1,3 +1,4 @@
+import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
   ground,
@@ -32,6 +33,7 @@ const running = (s, id) => s.world.activities?.sprint?.id === id
 // Clients already have the same paths, so no walker stream is required.
 export function studentPosition(motion, id, now) {
   const person = routes[id]
+  if(!person)return
   const record = motion.students[id]
   const period = record?.task?.period ?? motion.period
   const path = person.paths[period]
@@ -41,7 +43,7 @@ export function studentPosition(motion, id, now) {
 function endTask(record, now) {
   const task = record.task
   const end = Math.min(now, task.until)
-  record.delay = (record.delay ?? 0) + Math.max(0, end - task.time)
+  if(!record.buddy)record.delay = (record.delay ?? 0) + Math.max(0, end - task.time)
   if (task.kind === 'fall') record.recovered = end
   delete record.task
 }
@@ -60,6 +62,7 @@ export function advanceMotion(s, now) {
     changed = true
   }
   for (const record of Object.values(m.students)) {
+    if(record.buddy && advanceBuddy(s,record,now))changed=true
     const task = record.task
     if (!task) continue
     if (task.until > now) {
@@ -124,7 +127,7 @@ export function reserveHelper(s, station, now, duration) {
   let best
   for (const person of routes) {
     const id = person.id
-    if (m.students[id]?.task) continue
+    if (m.students[id]?.task || m.students[id]?.buddy) continue
     const a = studentPosition(m, id, now)
     if (!a) continue
     const b = typeof station === 'function' ? station(a.x, a.z) : station
