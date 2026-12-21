@@ -6,6 +6,33 @@ export default {
   base: './',
   test: { include: ['tests/*.test.js'] },
   plugins: [
+    // Keep developer reference URLs out of the player and offline cache.
+    // Only ship search terms and the local survey fields the index uses.
+    {
+      name: 'campus-index',
+      enforce: 'pre',
+      load(id) {
+        const [file, query] = id.split('?')
+        if (file.endsWith('/src/interiorPhotos.json') && new URLSearchParams(query).has('subjects')) {
+          const sources = JSON.parse(readFileSync(file, 'utf8'))
+          const terms = {}
+          for (const [key, groups] of Object.entries(sources)) {
+            if (key !== 'unplaced') terms[key] = groups.map((g) => g.subject).join(' ')
+          }
+          return 'export default ' + JSON.stringify(terms)
+        }
+        if (file.endsWith('/docs/exterior-ledger.md') && new URLSearchParams(query).has('survey')) {
+          const rows = []
+          for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+            if (!/^\| \d/.test(line)) continue
+            const [code, location, heights, , note] = line.slice(2, -2).split(' | ')
+            const [, name, view, number] = location.match(/^\[(.*)\]\(.*?(#at=[^)]*)\) · (\d+)$/)
+            rows.push({ code, name, view, raw: Number(number), heights, note })
+          }
+          return 'export default ' + JSON.stringify(rows)
+        }
+      },
+    },
     {
       name: 'campus-heights',
       apply: 'build',

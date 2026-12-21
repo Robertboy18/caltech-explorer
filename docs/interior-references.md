@@ -1,8 +1,8 @@
 # Caltech interiors and photograph guide
 
-Press **I** or choose **Settings → Building interiors**. Select **Buildings with interior photos** and try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. Open a room and select its photo count to compare it with the original sources. The photo button on a map card works before entry. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
+Press **I** or choose **Settings → Building interiors**. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
 
-The simulator draws the geometry, materials, signs and lighting locally. Opening a photo, source or map takes you to the publisher in another tab and requires a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
+The simulator draws the geometry, materials, signs and lighting locally. Source links in this development guide require a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
 
 ## What to look for
 

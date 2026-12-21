@@ -173,17 +173,6 @@ dialog:has(#evidence) {
   background: #ff995d;
   min-height: 43px;
 }
-#evidence nav {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding-top: 9px;
-}
-#evidence a {
-  color: #ffccac;
-  font-size: 13px;
-  padding: 4px 0;
-}
 #coverage-detail section,
 #coverage-about {
   border-top: var(--line);

@@ -12,10 +12,10 @@ import { roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
-import { $, modal, dialog, icon } from './ui'
-import { compare } from './photoGuide'
+import { $, modal, dialog } from './ui'
+import { roomKey } from './roomKey'
 import { openStories } from './campusStories'
-import { photoCount, photoSubjects, roomEvidence } from './photoCatalog'
+import roomSubjects from './interiorPhotos.json?subjects'
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
@@ -74,19 +74,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   let activeItem, entry
   let previousView, room, cached, origin, lastX, lastZ, closest
   let windowView, windowPosition, windowPainted = 0
-  function showPhotos(item) {
-    const photos = $('#roomPhotos')
-    const count = photoCount(item)
-    if (item.variant === 'einstein') {
-      photos.hidden = false
-      photos.textContent = 'History'
-      photos.onclick = openStories
-      return
-    }
-    photos.hidden = !count
-    photos.innerHTML = icon('camera') + count + (count === 1 ? ' photo' : ' photos')
-    photos.onclick = () => compare(item, entryVisit(data.visits, item))
-  }
+  const historyButton = $('#roomHistory')
+  historyButton.onclick = openStories
   function chooseLevel(via) {
     if (!room?.libraryKey) return
     const previous = room.libraryKey
@@ -174,7 +163,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       levels.onclick = () => chooseLevel(transferAt(room.level,here))
       $('#roomType').replaceChildren(levels)
     }
-    showPhotos(item)
+    historyButton.hidden = item.variant !== 'einstein'
     show()
   }
   function visitRoom(item) {
@@ -195,7 +184,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function browse() {
     modal(
       'Building interiors',
-      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Einstein, Feynman, Treehouse or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" id="withPhotos"> Buildings with interior photos</label><div id="roomResults"></div>',
+      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Einstein, Feynman, Treehouse or #ID" aria-label="Search interiors"><div id="roomResults"></div>',
     )
     $('.storyLink').onclick = openStories
     const input = $('#roomSearch'),
@@ -210,10 +199,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const q = normalize(input.value.trim())
       const query = words(q)
       const shown = new Set()
-      const withPhotos = $('#withPhotos').checked
       for (const item of ordered) {
-        const count = photoCount(item)
-        if (withPhotos && !count) continue
         const code = item.code?.replace(/^0+/, '') || ''
         if (
           q.startsWith('#')
@@ -221,7 +207,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
             : /^\d+[a-z]?$/.test(q)
               ? code.toLowerCase() !== q.replace(/^0+/, '')
               : !words([item.name, item.type, searchAliases(item.code),
-                  photoSubjects(item)].join(' ')).includes(query)
+                  roomSubjects[roomKey(item)]].join(' ')).includes(query)
         )
           continue
         // Group multiple outlines of the same place. Filtering first keeps
@@ -233,11 +219,6 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         el.className = 'wide'
         el.textContent =
           (code ? code + ' · ' : '') + item.name + ' — ' + item.type
-        if (count) {
-          const details = document.createElement('small')
-          details.textContent = roomEvidence(item) + ' · ' + count + (count === 1 ? ' photo' : ' photos')
-          el.append(details)
-        }
         el.onclick = () => visitRoom(item)
         results.append(el)
       }
@@ -245,7 +226,6 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       results.scrollTop = 0
     }
     input.oninput = render
-    $('#withPhotos').onchange = render
     render()
     input.focus()
   }
@@ -294,7 +274,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     windowView = windowPosition = undefined
     origin = gymReturn(p)
     activeItem = gymEntry
-    showPhotos(gymEntry)
+    historyButton.hidden = true
     entry = 'main'
     court = gymSlot.enter()
     inside = true

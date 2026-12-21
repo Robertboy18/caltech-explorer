@@ -19,10 +19,7 @@ test('typing targets the open dialog without stealing shortcuts or edits', async
   await page.locator('#close').click()
 
   await page.keyboard.press('i')
-  const photos = page.locator('#withPhotos')
-  await photos.focus()
-  await page.keyboard.press('Space')
-  await expect(photos).toBeChecked()
+  await page.locator('dialog .storyLink').focus()
   await page.keyboard.type('Feynman')
   await expect(page.locator('#roomSearch')).toHaveValue('Feynman')
   await page.locator('#close').click()
