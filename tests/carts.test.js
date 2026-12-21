@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
+import { driverZ } from '../src/cartStops'
 import { carts, parkingSpots } from '../src/carts'
 import { avatars } from '../src/avatar'
 import data from '../public/data/campus.json'
@@ -31,8 +32,13 @@ test('the upright driver stays in the seat on slopes and faces the wheel during 
       expect(rider.quaternion.angleTo(cart.quaternion)).toBeCloseTo(0)
       const seat = cart.worldToLocal(rider.localToWorld(new T.Vector3(0, .89, 0)))
       expect(seat.y).toBeCloseTo(.88)
-      expect(seat.z).toBeGreaterThan(-.06)
-      expect(seat.z).toBeLessThan(.465)
+      expect(seat.z).toBeCloseTo(driverZ)
+      // The seat front moves with the rider when the cab is shortened.
+      cart.updateMatrixWorld()
+      const floor = new T.Vector3(0, 1.5, seat.z).applyMatrix4(cart.matrixWorld)
+      const down = new T.Vector3(0, -1, 0).applyQuaternion(cart.quaternion)
+      const hit = new T.Raycaster(floor, down).intersectObject(cart.getObjectByName('cart body'))
+      expect(hit[0].distance).toBeCloseTo(1.5 - seat.y, 3)
       const parts = []
       rider.traverseVisible(o => { if (o.isMesh) parts.push(o.geometry.type) })
       expect(parts).not.toContain('TorusGeometry')
@@ -56,7 +62,7 @@ test('parked carts have clear footprints, driving lanes and exits', () => {
   )
   const wet = waterEdges(data)
   const fleet = carts(scene, walk, (x, z, bike) =>
-    obstruction(at, wet, walk, x, z, undefined, bike),
+    obstruction(at, wet, walk, x, z, undefined, bike, false, bike ? .52 : undefined),
   )
   const bad = []
   for (const [x, z, yaw] of parkingSpots) {

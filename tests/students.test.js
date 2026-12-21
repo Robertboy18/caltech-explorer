@@ -18,6 +18,8 @@ test('every student has a distinct professor and project', () => {
 test('only a moving cart in contact knocks someone down', () => {
   const cart = { x: 0, z: 0, yaw: 0 }
   expect(cartImpact(cart, 0.3, 0, -1.5).dz).toBeLessThan(0)
+  expect(cartImpact(cart, 0.3, 0.7, -1.88).dz).toBeLessThan(0)
+  expect(cartImpact(cart, 0.3, 0, -2.1)).toBeNull()
   expect(cartImpact(cart, -0.3, 0, 1.5).dz).toBeGreaterThan(0)
   expect(cartImpact(cart, 0, 0, -1)).toBeNull()
   expect(cartImpact(cart, 0.3, 1.5, -1)).toBeNull()

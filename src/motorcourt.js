@@ -8,6 +8,7 @@ import { pitches } from './fields'
 import { environment } from './glazing'
 import * as T from 'three'
 import { parks } from './parking'
+import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
 import { laneStencils, trackPaint } from './trackPaint'
 
@@ -356,6 +357,9 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
 // with the eye and falls away after dark, even for the instanced cars.
 function clearcoat(shader) {
   haze(shader)
+  // The body and trim share this program. Derive the world position
+  // from the view vector after instancing, just as for the moving cab.
+  receiveBikeShadow(shader, 'cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz')
   shader.uniforms.coatSky = { value: environment() }
   shader.fragmentShader =
     'uniform sampler2D coatSky;\n' +

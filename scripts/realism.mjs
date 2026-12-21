@@ -155,7 +155,7 @@ const hooks = {
           `
         renderer.info.autoReset = false
         const qa = window.qa = {
-          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
+          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet,
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -4328,6 +4328,10 @@ try {
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
+    else if (process.env.SCENES === 'carts') {
+      const { cartViews } = await import('./cart-trials.mjs')
+      await cartViews({ page, dir, go, outdoor, shot, day, night, hold, frameSample })
+    }
     else if (process.env.SCENES === 'telescope') await telescopeViews()
     else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()

@@ -254,6 +254,11 @@
   #hud:has(#together) #brand div {
     display: none;
   }
+  /* The solo layout hides the symbol on the narrowest phones. Keep it
+     here because the room button takes the space of the wordmark. */
+  #hud:has(#together) #brand svg {
+    display: block;
+  }
   dialog:has(#room-panel) {
     padding: 16px;
   }
@@ -265,6 +270,12 @@
   }
 }
 @media (max-width: 350px) {
+  dialog:has(#room-panel) {
+    max-height: calc(100dvh - 24px);
+  }
+  #room-panel, .room-body {
+    gap: 9px;
+  }
   #room-panel .room-player i {
     display: none;
   }

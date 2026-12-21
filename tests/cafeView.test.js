@@ -169,8 +169,10 @@ test('the live courtyard matches the room lens and projected eye on both walls',
   expect(preview(cam, false)).toBeUndefined()
   for (const yaw of [Math.PI, Math.PI / 2]) {
     cam.rotation.set(-0.1, yaw, 0, 'YXZ')
-    preview(cam, true)(renderer)
+    const background = preview(cam, true)
+    background(renderer)
     const [world, lens] = renderer.render.mock.lastCall
+    expect(background.position).toBe(lens.position)
     expect(world).toBe(scene)
     expect(lens.fov).toBe(cam.fov)
     expect(lens.aspect).toBe(cam.aspect)

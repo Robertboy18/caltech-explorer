@@ -1,3 +1,4 @@
+import { cartHalfLength, cartHalfWidth } from './cartStops'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
 import { plazaBarrier } from './plazas'
@@ -78,8 +79,8 @@ export function cartImpact(player, travel, x, z, bike = false) {
     b = Math.cos(player.yaw)
   const side = (x - player.x) * b + (z - player.z) * a
   const along = ((x - player.x) * a - (z - player.z) * b) * Math.sign(travel)
-  const nose = bike ? 1.16 : 1.66
-  if (Math.abs(side) > (bike ? .54 : .91) || along > nose || along < -nose - Math.abs(travel))
+  const nose = bike ? 1.16 : cartHalfLength + .18
+  if (Math.abs(side) > (bike ? .54 : cartHalfWidth + .18) || along > nose || along < -nose - Math.abs(travel))
     return null
   const angle =
     player.yaw +

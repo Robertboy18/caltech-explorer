@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { driverZ } from '../cartStops'
 import { avatars } from '../avatar'
 import { batchParts } from '../bike'
 import { colors, nicknames } from './protocol'
@@ -60,12 +61,9 @@ function peer() {
       floor: v.y,
       heading: v.yaw,
     })
-    const inCar = cart ? cart.seatX : 0
-    point.set(
-      v.x + Math.cos(v.yaw) * inCar,
-      v.y + (cart ? 2.38 : v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18),
-      v.z + Math.sin(v.yaw) * inCar,
-    )
+    if (cart)
+      point.set(cart.seatX, 2.38, driverZ).applyQuaternion(cart.quaternion).add(cart.position)
+    else point.set(v.x, v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18), v.z)
   }
   function label(player, cam, blocked, reaction) {
     if (!root.visible) return
@@ -130,7 +128,8 @@ export function interpolate(old, next, dt) {
 export function visitors({ scene, cam, rooms, sight, fleet }) {
   const peers = new Map()
   const reactions = new Map()
-  let previousRoom
+  let previousRoom,
+    windowChanged = false
   function sync(state, id) {
     for (const [key, p] of peers)
       if (!state?.players.some((a) => a.id === key && !a.away)) {
@@ -140,6 +139,7 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
       }
     if (!state) {
       previousRoom = undefined
+      windowChanged = false
       reactions.clear()
       return
     }
@@ -153,16 +153,23 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
       if (!entry || !player.pose) continue
       const before = entry.pose
       const v = (entry.pose = interpolate(before, player.pose, dt))
+      const lastTravel = entry.travel
       entry.travel =
         before && before.room === v.room ? Math.hypot(v.x - before.x, v.z - before.z) : 0
       if (entry.travel > 5) entry.travel = 0
+      // Keep jumps separate from the stride. A teleport needs repainting,
+      // and the last stationary sample plants the feet and centers the wheels.
       entry.moving =
-        entry.travel > 0.0001 ||
+        before?.x !== v.x ||
+        before?.z !== v.z ||
+        before?.room !== v.room ||
+        (lastTravel > 0 && !entry.travel) ||
         before?.yaw !== v.yaw ||
         before?.pitch !== v.pitch ||
         before?.y !== v.y ||
-        before?.mode !== v.mode
-      if (entry.moving && entry.actor?.root.visible) changed = true
+        before?.mode !== v.mode ||
+        before?.sitting !== v.sitting
+      if (entry.moving && entry.actor?.root.visible && !entry.outside) changed = true
     }
     for (const [i, cart] of state.carts.entries()) {
       if (!cart.driver || cart.driver === id) continue
@@ -196,20 +203,27 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
             mode: 2,
           }
         : entry.pose
-      if (!v || v.room !== me.room || Math.hypot(v.x - me.x, v.z - me.z, v.y - me.y) > 105) {
+      // Glass shows outdoor visitors in world coordinates. Never attach
+      // them to the room or expose their labels through a wall.
+      const outside = !!(room && v?.room === '' && rooms.windowPosition)
+      const eye = outside ? rooms.windowPosition : me
+      const distance = v ? Math.hypot(v.x - eye.x, v.z - eye.z, v.y - eye.y) : Infinity
+      if (!v || (!outside && v.room !== me.room) || distance > 105 || (room && distance < 0.58)) {
         if (entry.actor?.root.visible) changed = true
         entry.actor?.hide()
         continue
       }
-      // Avoid looking through another avatar when two eyes share a spawn.
-      if (room && Math.hypot(v.x - me.x, v.z - me.z, v.y - me.y) < 0.58) {
-        if (entry.actor?.root.visible) changed = true
-        entry.actor?.hide()
-        continue
-      }
-      if (!entry.actor?.root.visible || entry.moving || v.mode === 1) changed = true
       const actor = (entry.actor ??= peer())
-      actor.draw(player, v, now, cart, entry.travel, dt, room?.scene ?? scene)
+      if (entry.outside !== outside) actor.hide()
+      entry.outside = outside
+      if (!actor.root.visible) changed = true
+      else if (entry.moving) {
+        // Preserve even a final short move until the next 10 Hz window
+        // refresh. A moving driver must not force a full room redraw at 60 Hz.
+        if (outside) windowChanged = true
+        else changed = true
+      }
+      actor.draw(player, v, now, cart, entry.travel, dt, outside ? scene : (room?.scene ?? scene))
     }
     return changed
   }
@@ -218,8 +232,9 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
     const eye = room?.cam ?? cam
     eye.updateMatrixWorld()
     for (const player of state.players) {
-      const actor = peers.get(player.id)?.actor
-      if (!actor) continue
+      const entry = peers.get(player.id)
+      const actor = entry?.actor
+      if (!actor || entry.outside) continue
       const reaction = reactions.get(player.id)
       actor.label(
         player,
@@ -237,6 +252,12 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
     advance,
     draw,
     labels,
+    get windowChanged() {
+      return windowChanged
+    },
+    painted() {
+      windowChanged = false
+    },
     emote(id, text) {
       reactions.set(id, { text, until: performance.now() + 3500 })
     },

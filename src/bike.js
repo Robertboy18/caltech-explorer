@@ -2,6 +2,8 @@ import { beaverLeg } from './beaverLeg'
 import { fur, paw } from './beaver'
 import * as T from 'three'
 import { recoverReach, sweptCamera } from './lens'
+import { driverZ } from './cartStops'
+import { receiveCabShadow } from './bikeShadow'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
@@ -195,7 +197,9 @@ export function bicycle(bike, part, ball, box, stick, model) {
   for (const wheel of wheels) batchParts(wheel, moving)
   batchParts(bike, moving)
   bike.traverse((o) => {
-    if (o.isMesh) o.receiveShadow = true
+    if (!o.isMesh) return
+    o.receiveShadow = true
+    if (o.material.isMeshLambertMaterial) o.material.onBeforeCompile = receiveCabShadow
   })
   // Fold the whole paddle across the bench. Its tip clears the arms of
   // the narrow cloister bench.
@@ -248,10 +252,10 @@ export function bicycle(bike, part, ball, box, stick, model) {
       if (cart) {
         // Anchor the hips to the .88 m cushion. The cart faces local -Z,
         // and the soles rest on the .49 m deck even when the chassis pitches.
-        bike.position.set(cart.seatX ?? 0, .88 - .89 * bike.scale.y, .065)
+        bike.position.set(cart.seatX ?? 0, .88 - .89 * bike.scale.y, driverZ)
           .applyQuaternion(cart.quaternion).add(cart.position)
         bike.quaternion.copy(cart.quaternion)
-        if (obstacle) chaseCamera(p, cam, ground, obstacle, cart.position.y + .19, true)
+        bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, cart.position.y + .19, cart)
       } else {
         // Leave the player's standing position reserved while the avatar sits.
         const {x,y,z,yaw} = p.seat
@@ -396,7 +400,8 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling =
   const angle = p.yaw + p.orbit
   const dx = -sin(angle),
     dz = cos(angle)
-  const limit = cart ? 5.65 : cam.aspect < 0.85 ? 4.9 : 4.38
+  const narrow = T.MathUtils.smoothstep(1 - cam.aspect, 0, .55)
+  const limit = cart ? 6 + narrow * 1.21 : cam.aspect < 0.85 ? 4.9 : 4.38
   const pitch = T.MathUtils.clamp((cycling ? .263 : .315) - p.pitch, 0.015, 1.04)
   const slope = Math.tan(pitch)
   // Use the same ray for the clearance test, retraction and recovery. At
@@ -419,6 +424,15 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling =
     const show = reach > (p.closeView ? 2.61 : 2.27)
     p.closeView = !show
     return show
+  }
+  // A short arm looks directly into the cargo bed or the canopy. Sit in
+  // the cab until there is clear space for the chase camera again.
+  if (r < (p.closeView ? 3.24 : 2.48)) {
+    p.closeView = true
+    cam.position.set(cart.seatX ?? 0, 1.61, driverZ + .115)
+      .applyQuaternion(cart.quaternion).add(cart.position)
+    cam.rotation.set(p.pitch, -angle, 0, 'YXZ')
+    return false
   }
   p.closeView = false
   const X = p.x + dx * r,

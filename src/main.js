@@ -233,7 +233,8 @@ function walkingStep(x,z){
 // Only the dedicated local build includes the room client.
 const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 let social
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82), localRooms)
+const fleet = carts(scene, ground, (x, z, driving) =>
+  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
@@ -275,6 +276,7 @@ function setMode(m) {
   p.seat = null
   if (fleet.active) social?.park()
   fleet.leave(p)
+  $('#interact').classList.remove('in-cart')
   driveSound.stop()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
@@ -667,10 +669,14 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low))
+}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
+function detailCarts(position) {
+  fleet.detail(position, low, graphics.level === 'maximum', nightLight.value)
+}
 function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
+  $('#interact').classList.add('in-cart')
   driveSound.enter()
   syncCartSound()
   document.querySelector('[data-mode="2"]').classList.remove('selected')
@@ -1102,7 +1108,10 @@ function frame(now) {
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
-  fleet.update(p)
+  if (fleet.update(p, social?.passenger)) {
+    renderer.shadowMap.needsUpdate = true
+    drawn = null
+  }
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
@@ -1165,11 +1174,11 @@ function frame(now) {
     // Some interior windows draw the campus again using the outdoor materials.
     renderBikeShadow(renderer, sun, null)
     const patioWind = Number.isFinite(weatherFrame) && rooms.inCafe
-    const liveWindows = (animate || air.rainfall.value > 0 || patioWind) && !document.hidden
+    const liveWindows = (animate || social?.windowChanged || air.rainfall.value > 0 || patioWind) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0,
       document.hidden ? Infinity : weatherFrame)
-    social?.indoor()
+    social?.indoor(painted)
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()
     drawn = null
@@ -1214,9 +1223,10 @@ function frame(now) {
       now > hoverAfter)
   ) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    detailCarts(cam.position)
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, walk || (mode === 2 && !fleet.active) ? bike : null, !!walk)
+    renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active, sight)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)
