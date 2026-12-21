@@ -437,6 +437,35 @@ async function reportFix() {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
   }
 }
+let tracked
+async function telescope() {
+  modal('Pasadena telescope', '<p id="aiming">Opening the star catalog…</p>', 'telescope')
+  const opening = $('#aiming')
+  try {
+    const { openTelescope } = await import('./observatory/telescope')
+    if (!dialog.open || !opening.isConnected) return
+    openTelescope({
+      stars, instant: ms, options: skyOptions, key: tracked, back: time,
+      aim(instant, { yaw, pitch }, key) {
+        dialog.close()
+        if (customs.active) customs.select(null, ms)
+        games.stop()
+        replay.stop()
+        setMode(1)
+        Object.assign(p, { x: -22, z: 12, alt: 56, yaw, pitch })
+        ms = instant
+        syncClock = false
+        speed = 0
+        tracked = key
+        skyOptions.names = skyOptions.planets = true
+        drawn = null
+      },
+    })
+  } catch (error) {
+    console.warn('Telescope unavailable', error)
+    if (opening.isConnected) opening.textContent = 'The star catalog could not open. Reload and try again.'
+  }
+}
 function time() {
   const day = afternoon(ms)
   let sunset = day
@@ -474,6 +503,7 @@ function time() {
       <legend>Sky &amp; stargazing</legend>
       ${Object.entries({dark:'Dark sky', clear:'Clear sky', names:'Star names', planets:'Planet names', lines:'Constellations'}).map(([k, name]) =>
         `<label><input type="checkbox" name="${k}" ${skyOptions[k] ? 'checked' : ''}>${name}</label>`).join('')}
+      <button id="telescope">${icon('telescope')}Telescope</button>
     </fieldset>
     <p class="sky-note">Choose Night and look up. Dark sky removes Pasadena’s city glow. Clear sky removes clouds.</p>`,
     solar(ms).elevation > 0 ? 'sun' : 'moon',
@@ -487,6 +517,7 @@ function time() {
     dialog.close()
   }
   $('#sync-time').onclick = () => setTime(Date.now(), true)
+  $('#telescope').onclick = telescope
   $('#conditions').onclick = () => weatherPanel(skyOptions, ambient, () => {
     rooms.invalidate()
     drawn = null
@@ -734,7 +765,7 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
   } else p.yaw += dx * 0.003
-  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, 1.45)
+  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, mode === 1 ? Math.PI / 2 : 1.45)
 }, () => {
   looking = true
   drag = 0
@@ -783,7 +814,7 @@ document.addEventListener('visibilitychange', () => {
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!dialog.open || event.target.closest?.('#atlas')) event.preventDefault()
+    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece')) event.preventDefault()
   }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
@@ -868,7 +899,7 @@ function frame(now) {
   p.pitch = T.MathUtils.clamp(
     p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
     -1.46,
-    1.46,
+    mode === 1 ? Math.PI / 2 : 1.46,
   )
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
   let startX = p.x,
@@ -1171,6 +1202,7 @@ function visitLink(event) {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
+    '#telescope': [-22,12,0,19,.39],
     '#rain': [142,26,-1.6,1.7,-.13],
     '#page-bench': [201.636, 88.203, 0, 1.72, -.06],
     '#olive-bench': [126,90.25,0,1.77,0],
@@ -1350,7 +1382,7 @@ function visitLink(event) {
       skyOptions.wind = 3.5
       drawn = null
     }
-    if (location.hash === '#stargazing') {
+    if (location.hash === '#stargazing' || location.hash === '#telescope') {
       // Leave the Light Tree before applying the preset, since it restores its saved clock.
       if (customs.active) ms = customs.select(null, ms)
       ms = afternoon(ms) + 7*3600000
@@ -1358,6 +1390,10 @@ function visitLink(event) {
       speed = 1
       Object.assign(skyOptions, {dark:true,clear:true,names:true,lines:true})
       drawn = null
+      // Paint a full frame before pausing the world behind the instrument.
+      if (location.hash === '#telescope') requestAnimationFrame(() => {
+        if (location.hash === '#telescope' && !dialog.open) telescope()
+      })
     }
   } else guide.go(index)
 }

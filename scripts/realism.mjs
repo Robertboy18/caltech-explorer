@@ -3266,6 +3266,48 @@ async function landingViews() {
   await shot('hall-dusk')
 }
 
+async function telescopeViews() {
+  const { makeAtlas, locate } = await import('../src/observatory/atlas.js')
+  const { default: stars } = await import('../public/data/stars.json', { with: { type: 'json' } })
+  const atlas = makeAtlas(stars)
+  await go('stargazing')
+  await page.click('#time')
+  const telescope = (await page.locator('#telescope').count()) > 0
+  await page.click('#close')
+  for (const [view, target, hour, action] of [
+    ['local-moon', 'Moon', 0],
+    ['north-moon', 'Moon', 0, 'north'],
+    ['saturn', 'Saturn', 0],
+    ['jupiter', 'Jupiter', 3, 'north'],
+    ['jovian-moons', 'Jupiter', 4, 'moons'],
+    ['mars', 'Mars', 3],
+    ['sirius', 2491, 0, 'finder'],
+  ]) {
+    const time = Date.parse(night) + 3600000 * hour
+    const { yaw, pitch } = locate(atlas.sky(time).get(target).dir)
+    await page.evaluate(t => qa.fixed(t), new Date(time).toISOString())
+    await outdoor(-22, 12, yaw, pitch, 56)
+    await settle()
+    // Older builds can only show the target in its normal outdoor field.
+    if (telescope) {
+      await page.click('#time')
+      await page.click('#telescope')
+      await page.fill('#objectName', String(target))
+      await page.press('#objectName', 'Enter')
+      if (action === 'north') await page.click('#scopeNorth')
+      if (action === 'finder') await page.click('#fieldWide')
+      if (action === 'moons') for (let i = 0; i < 4; i++) await page.click('#lensOut')
+      await page.waitForSelector(`#eyepiece[data-state="ready"][data-target="${target}"]`)
+    }
+    await shot(view)
+    cameras[view].target = target
+    if (telescope) {
+      cameras[view].eyepiece = await page.locator('#fieldWidth').innerText()
+      await page.click('#close')
+    }
+  }
+}
+
 async function climateViews() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   await page.evaluate(() => { qa.photoMode(true); qa.weatherAt = 14850 })
@@ -3852,6 +3894,7 @@ try {
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'climate') await climateViews()
+    else if (process.env.SCENES === 'telescope') await telescopeViews()
     else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()
     else if (process.env.SCENES === 'counter') await counterViews()

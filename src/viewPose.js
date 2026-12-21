@@ -51,6 +51,7 @@ export function parseView(hash) {
   if (parts.length !== 6 || parts.some((v) => !/^-?\d+(\.\d+)?$/.test(v))) return
   const [x, z, yaw, pitch, alt, mode] = parts.map(Number)
   if (Math.abs(x) > range.x || Math.abs(z) > range.z || ![0, 1, 2].includes(mode)) return
-  if (Math.abs(yaw) > Math.PI + 0.01 || Math.abs(pitch) > range.pitch || alt < 0 || alt > range.alt) return
+  const up = mode === 1 ? Math.PI / 2 : range.pitch
+  if (Math.abs(yaw) > Math.PI + 0.01 || pitch < -range.pitch || pitch > up || alt < 0 || alt > range.alt) return
   return { x, z, yaw, pitch, alt, mode }
 }

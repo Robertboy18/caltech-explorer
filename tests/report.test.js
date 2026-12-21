@@ -24,6 +24,14 @@ test('a shared view link returns to the same place and refuses anything off the 
     expect(parseView(hash), hash).toBeUndefined()
 })
 
+test('an outdoor link can point straight up only in flight', () => {
+  const zenith = { x: -22, z: 12, yaw: 0, pitch: Math.PI / 2, alt: 56, mode: 1 }
+  const link = viewLink('https://example.org/', zenith)
+  expect(parseView(new URL(link).hash)).toEqual({ ...zenith, pitch: 1.57 })
+  for (const hash of ['#at=1,1,0,1.58,56,1', '#at=1,1,0,-1.57,56,1', '#at=1,1,0,1.57,2,0', '#at=1,1,0,1.57,2,2'])
+    expect(parseView(hash)).toBeUndefined()
+})
+
 test('campus metres convert back to the mapped origin and the Fleming apron', () => {
   expect(latLon(0, 0)).toEqual([34.1377, -118.1253])
   const [lat, lon] = latLon(197.7, 97.8)

@@ -25,6 +25,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+#telescope {
+  justify-self: start;
+  color: #bce4ff;
+  padding: 7px 0;
+}
 #skyOptions legend { padding: 0 10px 0 0; }
 #skyOptions label {
   display: flex;
