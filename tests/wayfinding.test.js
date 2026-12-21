@@ -261,3 +261,47 @@ test('route captions avoid the map scale, zoom keys and compass on a narrow disp
   expect(mapLabel(0, 0, 78, 332, false)).toBeUndefined()
   expect(mapLabel(-5, 125, 60, 332, true)).toBeUndefined()
 })
+
+test('flight uses real public thresholds and locks the entrance through takeoff', async () => {
+  const { flightPath, flightBearing } = await import('../src/wayfinding/flight')
+  const place = { code: '051', name: 'Red Door' }
+  const [north, patio] = approaches(place)
+  const [x, z] = patio.position
+  const nearest = flightPath(place, { x, z })
+  expect(nearest.goal).toEqual(patio)
+  const locked = flightPath(place, { x, z }, north)
+  expect(locked.line).toEqual([[x, z], north.position])
+  expect(locked.metres).toBeGreaterThan(1)
+  expect(flightPath({ i: stops.indexOf('bechtel-study') }, { x, z })).toBeUndefined()
+  const turn = flightBearing([0, 0], [100, 0], Math.PI / 2 + Math.PI * 2)
+  expect(turn.turn).toBeCloseTo(0)
+  expect(turn.metres).toBe(100)
+  expect(flightBearing([0, 0], [0, 2], 0).overhead).toBe(true)
+})
+
+test('an impossible first turn does not trigger repeated walking-tail searches', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  // A bike can start parallel to the map edge, but cannot turn inward as
+  // its rear wheel would leave the playable area.
+  const search = vi.fn((starts, ends, bike, excluded) => {
+    const x = excluded.length + 1
+    return [tile(0, 0), tile(x, 0), tile(x, 1), ends[0]]
+  })
+  const world = { ground: () => 0, bikeBlocked: (_, z) => z < 0, blocked: () => false }
+  expect(await journey({ links, search }, world, [0, 0], [{ position: [0, 62] }], true)).toBeNull()
+  expect(search.mock.calls.length).toBeLessThanOrEqual(7)
+  expect(search.mock.calls.every(([, , bike]) => bike)).toBe(true)
+})
+
+test('a distant door with no bike clearance still offers a short walking finish', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  for (let x = 57; x <= 69; x++)
+    for (let z = -6; z <= 6; z++) links[tile(x, z)] = 15
+  const search = (starts, ends) => [starts[0], ends[0]]
+  const world = { ground: () => 0, bikeBlocked: (x) => x > 58, blocked: () => false }
+  const result = await journey({ links, search }, world, [0, 0], [{ position: [64, 0] }], true)
+  expect(result.bike).toBe(true)
+  expect(result.finish.at(-1)).toEqual([64, 0])
+  expect(result.finish[0]).toEqual(result.line.at(-1))
+  expect(lengthOf(result.finish)).toBeLessThanOrEqual(26)
+})

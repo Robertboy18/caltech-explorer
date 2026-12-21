@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises'
+import { campus } from '../src/wayfinding/grid.js'
 
 export async function routeTrials(page, dir) {
   if (process.env.DETOURS === '1') await detours(page, dir)
@@ -15,9 +16,39 @@ export async function routeTrials(page, dir) {
   await page.evaluate(async () => {
     qa.routing = await qa.engine(qa.data.paths)
   })
-  for (const i of indices) {
+  // Add RANDOM_ROUTES=200 STOPS=all to a ROUTE_TRIALS=1 run of scripts/realism.mjs.
+  // Repeat a failing query with FROM=x,z STOPS=i. Exclude the private terrace
+  // from randomized requests but keep it in the fixed directory sweep.
+  const count = Number(process.env.RANDOM_ROUTES ?? 0)
+  if (!Number.isSafeInteger(count) || count < 0) throw Error('Use RANDOM_ROUTES=N')
+  const trials = indices.map((i) => ({ i, from: origin }))
+  if (count) {
+    const random = await page.evaluate(
+      ({ count, indices, campus }) => {
+        // Independent seed avoids changing which routes run as the scene evolves.
+        let seed = 131
+        const pick = (n) => Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n)
+        const { links } = qa.routing
+        const goals = indices.filter((i) => qa.approaches(qa.data.visits[i]).length)
+        if (!goals.length) throw Error('No routable targets')
+        const sampled = []
+        for (let tries = 0; sampled.length < count && tries < count * 200; tries++) {
+          const k = pick(links.length)
+          if (!(links[k] & 15) || !(links[k] >> 4)) continue
+          const from = [campus.x + (k % campus.width), campus.z + Math.floor(k / campus.width)]
+          if (qa.walkBlocked(...from) || qa.bikeBlocked(...from, false)) continue
+          sampled.push({ i: goals[pick(goals.length)], from })
+        }
+        if (sampled.length < count) throw Error('Insufficient open starts')
+        return sampled
+      },
+      { count, indices, campus },
+    )
+    trials.push(...random)
+  }
+  for (const trial of trials) {
     const row = await page.evaluate(
-      async ({ i, from }) => {
+      async ({ i, from, campus }) => {
         const { journey, approaches, ground, bikeBlocked, walkBlocked: blocked, routing, data } = qa
         const place = data.visits[i]
         const goals = approaches(place)
@@ -30,14 +61,41 @@ export async function routeTrials(page, dir) {
             links: routing.links,
             async search(start, end, useBike, excluded) {
               const points = await routing.search(start, end, useBike, excluded)
-              repairs.push(excluded.map(([k]) => [(k % 991) - 495, Math.floor(k / 991) - 575]))
+              repairs.push(
+                excluded.map(([k]) => [
+                  campus.x + (k % campus.width),
+                  campus.z + Math.floor(k / campus.width),
+                ]),
+              )
               return points
             },
           }
           const path = await journey(probe, { ground, bikeBlocked, blocked }, from, goals, bike)
+          const ms = Math.round(performance.now() - t)
+          // Replay each leg separately, including bike turns and any walking finish.
+          if (path) {
+            const world = { ground, bikeBlocked, blocked }
+            let previous = from
+            for (const line of [path.line, path.finish]) {
+              if (!line) continue
+              const fits = qa.clearance(world, bike && line === path.line)
+              let yaw
+              if (Math.hypot(line[0][0] - previous[0], line[0][1] - previous[1]) > 0.001)
+                throw Error('Discontinuous route from ' + from + ' to ' + i)
+              for (const point of line.slice(1)) {
+                if (!fits(previous, point, yaw))
+                  throw Error(`Blocked ${bike ? 'ride' : 'walk'} from ${from} to ${i} at ${point}`)
+                yaw = Math.atan2(point[0] - previous[0], previous[1] - point[1])
+                previous = point
+              }
+            }
+            const [x, z] = path.goal.position
+            if (Math.hypot(previous[0] - x, previous[1] - z) > 0.001)
+              throw Error('Missed destination from ' + from + ' to ' + i)
+          }
           results.push({
             repairs,
-            ms: Math.round(performance.now() - t),
+            ms,
             path,
             contacts: goals.map(
               ({ position: [x, z] }) => !!(bike ? bikeBlocked(x, z, false) : blocked(x, z)),
@@ -47,7 +105,7 @@ export async function routeTrials(page, dir) {
         const atDoor = goals.map(({ position }) => qa.roomAt(...position))
         return { i, name: place.short, code: place.code, goals, atDoor, results, from }
       },
-      { i, from: origin },
+      { ...trial, campus },
     )
     rows.push(row)
     console.log(

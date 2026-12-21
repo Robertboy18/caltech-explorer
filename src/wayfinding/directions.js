@@ -3,6 +3,7 @@ import { approaches, privateTerrace } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, heading, distance, angle } from './journey.js'
+import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
 import './directions.css'
 
@@ -41,13 +42,31 @@ function insidePath(location, place, player, now) {
   }
 }
 
-export function directions({ p, scene, paths, rooms, world, origin, depart, invalidate, openMap, inCart }) {
+export function directions({
+  p,
+  cam,
+  scene,
+  paths,
+  rooms,
+  world,
+  origin,
+  depart,
+  invalidate,
+  openMap,
+  inCart,
+}) {
   let request, network, cleanup, path, strip, remainder, pending
   let visible = true,
     next = 0,
     arrived,
     failed,
     busy = false
+  const aerial = flightMarkers(cam, world.ground)
+  function flight(place) {
+    if (inCart()) return
+    const { x, z, yaw } = { ...p, ...rooms.location()?.origin }
+    return flightPath(place, { x, z, yaw })
+  }
   const hud = document.createElement('div')
   hud.id = 'directions'
   hud.hidden = true
@@ -63,6 +82,10 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
   readout.onclick = openMap
   walk.onclick = () => depart(false)
   function change(stripPath) {
+    request?.abort()
+    request = undefined
+    busy = false
+    aerial.hide()
     strip?.dispose()
     strip = undefined
     path = stripPath
@@ -73,7 +96,7 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     failed = false
     walk.hidden = true
     hud.hidden = !path
-    if (path && visible) {
+    if (path?.line && !path.flight && visible) {
       const room = path.room
       const level = room
         ? (x, z) =>
@@ -86,8 +109,6 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
   }
   function stop() {
     if (!path && !busy) return
-    request?.abort()
-    busy = false
     change(null)
   }
   async function routing() {
@@ -115,7 +136,7 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     if (inCart()) return 'Park the cart or leave your seat to start a walk or bike ride.'
     if (bike && place.code && rooms.location()?.code === place.code)
       return 'Indoor routes are on foot. Choose Walk.'
-    if (bike) return 'No rideable path from here. Try Walk or start on an open path.'
+    if (bike) return 'No rideable path from here. Walk a few metres into the open and try again.'
     return 'No clear route from this spot. Step onto a nearby path and try again.'
   }
   async function plan(place, bike, signal) {
@@ -142,6 +163,12 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
   function currentTrip() {
     if (!path || failed || busy) return null
     const here = rooms.location()?.here ?? p
+    if (path.paused) return path
+    if (path.flight)
+      return {
+        ...flightPath(path.place, { x: p.x, z: p.z, yaw: p.yaw }, path.goal),
+        original: path,
+      }
     const { rest, metres } = progress(path.line, xy(here))
     // Avoid constructing a room schematic when only the HUD is visible.
     return {
@@ -164,11 +191,9 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
       if (route.original !== path) return
       route = path
     }
-    request?.abort()
-    busy = false
     visible = line
     if (route !== path && !route.indoor) {
-      if (!depart(route.bike)) return stop()
+      if (!depart(route.bike, route.flight)) return stop()
     }
     change(route)
   }
@@ -177,11 +202,13 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     pending = { place: path.place, bike, search: replaceRoute(bike, now) }
   }
   async function replaceRoute(bike, now) {
+    request?.abort()
     const ticket = (request = new AbortController())
     busy = true
     next = now + 1200
     if (strip) strip.mesh.visible = false
     remainder = null
+    arrow.hidden = walk.hidden = true
     summary.textContent = 'Finding a new path…'
     invalidate()
     try {
@@ -200,24 +227,62 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     summary.textContent = 'Move to a clear path'
     next = performance.now() + 3200
   }
+  // A teammate jump may arrive on a different floor or at another
+  // building. Never route indoor coordinates through the campus network.
+  function relocate() {
+    if (!path) return
+    change({ place: path.place, paused: true })
+    arrow.hidden = true
+    summary.textContent = 'Step outside to continue'
+  }
   function tick(now, mode, hide) {
     if (!path) return
-    if (hide || mode === 1) return stop()
-    if (busy || dialog.open) return
+    if (hide) return stop()
+    if (dialog.open) return
     const local = rooms.location()
+    if (!local && mode === 1) {
+      if (!path.flight || busy || failed) {
+        const route = flightPath(path.place, p, path.indoor ? undefined : path.goal)
+        if (!route) return stop()
+        change(route)
+      }
+      const from = xy(p)
+      const { turn, metres, overhead } = aerial.show(path.goal, from)
+      remainder = { line: [from, path.goal.position], flight: true }
+      arrow.hidden = overhead
+      arrow.style.transform = 'rotate(' + (turn - Math.PI / 2) + 'rad)'
+      const message = overhead ? 'Over destination' : Math.ceil(metres) + ' m direct'
+      if (summary.textContent !== message) summary.textContent = message
+      return
+    }
+    const bike = !local && mode === 2
+    if (busy && pending?.bike === bike && (!local || local.current === path.room)) return
     if (local) {
-      if (local.code !== path.place.code) return stop()
+      if (local.code !== path.place.code) {
+        if (!path.paused) relocate()
+        return
+      }
       const ticket = local.current.cafe?.service(now)
       if (path.pickup && ticket?.collected) return stop()
       if (path.room !== local.current || path.pickup !== !!(ticket && !ticket.collected)) {
+        if (path.paused && now < next) return
         const inside = insidePath(local, path.place, p, now)
-        if (!inside) return stop()
+        if (!inside) {
+          if (path.paused) {
+            next = now + 1500
+            return
+          }
+          return stop()
+        }
         change(inside)
       }
     } else if (path.indoor) return stop()
-    const bike = mode === 2
-    if (failed && now < next) return
-    if (bike !== path.bike) {
+    if (failed && pending?.bike === bike && now < next) return
+    if (path.flight || path.paused) {
+      aerial.hide()
+      return void reroute(bike, now)
+    }
+    if (busy || bike !== path.bike) {
       if (!bike && path.finish && distance(xy(p), path.line.at(-1)) < 3) {
         change({ ...path, line: path.finish, finish: null, bike: false })
       } else return void reroute(bike, now)
@@ -261,6 +326,8 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
   }
   return {
     plan,
+    flight,
+    relocate,
     unavailable,
     start,
     stop,
