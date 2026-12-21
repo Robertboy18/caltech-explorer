@@ -1,7 +1,7 @@
 import { savedWorlds, forget } from './owned'
 import { $, dialog, modal, icon } from '../ui'
 import { puzzles } from '../rules/stack'
-import { colors, course, nearby, nicknames, phrases, reactions } from './protocol'
+import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
 
 function element(tag, text, style) {
@@ -35,6 +35,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     planning,
     relay,
     section = 0,
+    aliasDraft,
     draft = '',
     message = '',
     timer,
@@ -55,7 +56,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   bubble.hidden = true
   $('#hud').append(bubble)
   const member = (key) => state?.players.find((a) => a.id === key)
-  const name = (key) => nicknames[member(key)?.slot] ?? 'A visitor'
+  const name = (key) => displayName(member(key))
   const host = () => id === state?.host
   const active = () => dialog.open && $('#room-panel')
 
@@ -82,6 +83,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     clearRelay()
     message = ''
     draft = ''
+    aliasDraft = undefined
     questions.length = chat.length = 0
     section = 0
     removing = null
@@ -317,6 +319,26 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       }
       list.append(row)
     }
+    const me = member(id)
+    const rename = element('form')
+    const field = element('input')
+    field.placeholder = nicknames[me.slot]
+    field.value = aliasDraft ?? me.alias ?? ''
+    field.maxLength = 14
+    field.autocomplete = 'off'
+    field.setAttribute('aria-label', 'Display name')
+    field.oninput = () => {
+      aliasDraft = field.value
+    }
+    const apply = button('Save name', null)
+    apply.type = 'submit'
+    rename.onsubmit = (event) => {
+      event.preventDefault()
+      send({ type: 'rename', name: field.value })
+    }
+    rename.append(field, apply)
+    if (me.alias) rename.append(button('Reset', () => send({ type: 'rename', name: '' })))
+    root.append(line('Your name in this room', 'room-subhead'), rename)
     root.append(line('Your scarf', 'room-subhead'))
     const palette = group('room-palette')
     for (const [index, color] of colors.entries()) {
@@ -523,6 +545,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         (next.game?.name !== 'relay' || previous.game.stamps.length !== next.game.stamps.length)
       )
         clearRelay()
+      if (
+        previous?.players.find((v) => v.id === self)?.alias !==
+        next.players.find((v) => v.id === self)?.alias
+      )
+        aliasDraft = undefined
       state = next
       id = self
       progress = ''

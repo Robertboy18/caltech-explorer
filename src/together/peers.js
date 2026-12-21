@@ -5,7 +5,7 @@ import { cannonPose } from '../fleming'
 import { driverZ } from '../cartStops'
 import { avatars } from '../avatar'
 import { batchParts } from '../bike'
-import { colors, nicknames } from './protocol'
+import { colors, displayName } from './protocol'
 
 // The neck and loose tail of the scarf use different materials. Some pieces
 // were merged before we joined, so remember the corresponding instance slots.
@@ -87,7 +87,7 @@ function peer() {
         const v = cam.position.clone().lerp(point, i / r)
         if (blocked(v.x, v.z, v.y)) return
       }
-    const caption = (reaction ? reaction + ' ' : '') + nicknames[player.slot]
+    const caption = (reaction ? reaction + ' ' : '') + displayName(player)
     if (caption !== tag.textContent) tag.textContent = caption
     tag.style.setProperty('--visitor', colors[player.look])
     tag.style.left = 50 + screen.x * 50 + '%'
