@@ -4,6 +4,8 @@ import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
 
+const practice = import.meta.env.MODE === 'practice'
+
 function element(tag, text, style) {
   const item = document.createElement(tag)
   if (text) item.textContent = text
@@ -117,7 +119,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     removing = null
     if (questions.length) section = 1
     bubble.hidden = true
-    modal(state ? 'Private room' : 'Play together', '<section id="room-panel"></section>', 'live')
+    modal(
+      state ? (practice ? 'Private room · Cloudflare' : 'Private room') : 'Play together',
+      '<section id="room-panel"></section>',
+      'live',
+    )
     refresh()
   }
   function refresh() {
@@ -138,7 +144,13 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       if (message) root.append(line(message, 'room-feedback'))
       root.append(
         line(
-          invite ? 'You have an invitation.' : 'Explore with friends on this computer.',
+          practice
+            ? invite
+              ? 'Invitation to a Cloudflare practice room'
+              : 'Cloudflare practice rooms'
+            : invite
+              ? 'You have an invitation.'
+              : 'Explore with friends on this computer.',
           'room-intro',
         ),
         line(
@@ -147,7 +159,9 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       )
       root.append(
         line(
-          'Saved on this computer until the owner deletes it. No chat is saved. The host reviews messages typed by guests.',
+          practice
+            ? 'Worlds are saved on Cloudflare until the owner deletes them. Chat stays out of saved worlds. The host reviews guest messages.'
+            : 'Saved on this computer until the owner deletes it. No chat is saved. The host reviews messages typed by guests.',
         ),
       )
       if (invite) root.append(button('Join room', () => begin(invite, false), 'room-action'))
