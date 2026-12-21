@@ -2,6 +2,7 @@ import { beaverParts, fur, paw } from './beaver'
 import { bicycle } from './bike'
 import { recoverReach, sweptCamera } from './lens'
 import * as T from 'three'
+import { scarfTail } from './scarf'
 export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
   scene.add(beaver)
@@ -25,6 +26,12 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     part(beaver, soft, paw, 0.807*s, 0.074, 0, 0.128, 0.096, 0.131, s*0.144)
     part(beaver, soft, paw, 0.275*s, -0.219, 0.357, 0.117, 0.114, 0.213)
   }
+  part(beaver, soft, 0xff570e, 0, 0.12, -0.15, 0.495, 0.139, 0.548)
+  part(beaver, soft, 0xffedcb, 0, 0.137, -0.15, 0.498, 0.025, 0.551)
+  part(beaver, soft, 0xff570e, -0.21, 0.13, 0.3, 0.134, 0.095, 0.12)
+  const scarf = scarfTail(beaver, 0.78, 0.226, 0xff570e)
+  scarf.position.set(-0.21, 0.13, 0.3)
+  scarf.rotation.set(0.075, -0.48, -0.13, 'YXZ')
   scene.add(bike)
   const pedal = bicycle(bike, part, soft, box, stick, model)
   const update = (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
@@ -45,6 +52,8 @@ export function avatars(cam, scene, bike = new T.Scene()) {
 
     // The frame starts at the player's world position. Swing the camera
     // behind that pivot, keeping the beaver low in the frame.
+    scarf.rotation.x = 0.04 + Math.sin(time * 0.004) * 0.048
+    scarf.rotation.z = -0.13 + bank * 0.55
     beaver.position.copy(cam.position)
     beaver.rotation.set(p.pitch + 0.16, -p.yaw, bank, 'YXZ')
     if (!blocked) {
