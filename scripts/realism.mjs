@@ -324,31 +324,8 @@ async function outdoor(x, z, yaw, pitch, alt = 1.7) {
   )
 }
 async function exportScene() {
-  const scene = await page.evaluate(() => {
-    const { cam, scene } = qa.rooms.current,
-      meshes = []
-    scene.traverse((obj) => {
-      if (!obj.isMesh || obj.isReflector) return
-      const g = obj.geometry,
-        m = obj.material
-      const { start, count } = g.drawRange
-      const index = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i)
-      meshes.push({
-        name: obj.name,
-        position: Array.from(g.attributes.position.array),
-        uv: Array.from(g.attributes.uv?.array ?? new Float32Array(g.attributes.position.count * 2)),
-        index: Array.from(index.slice(start, start + count)),
-        matrices: obj.instanceMatrix
-          ? Array.from(obj.instanceMatrix.array.slice(0, obj.count * 16))
-          : obj.matrixWorld.toArray(),
-        colors: obj.instanceColor
-          ? Array.from(obj.instanceColor.array.slice(0, obj.count * 3))
-          : m.color.toArray(),
-        map: m.map?.image?.toDataURL(),
-      })
-    })
-    return { camera: cam.matrixWorld.toArray(), fov: cam.fov, aspect: cam.aspect, meshes }
-  })
+  const { roomReference } = await import('./room-reference.mjs')
+  const scene = await page.evaluate(roomReference)
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
 // Eye-height comparisons at the public entrance and along the center aisle.
@@ -4400,6 +4377,10 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'market') {
+      const { marketViews } = await import('./market-views.mjs')
+      await marketViews({ page, go, shot, outdoor, pose, day, night, mobile, exportScene })
+    }
     else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
     else if (process.env.SCENES === 'ground') {

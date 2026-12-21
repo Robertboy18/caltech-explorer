@@ -1,3 +1,4 @@
+import { air } from './weather'
 import { orderDesk } from './storeLobby'
 
 // The room axes are the reverse of campus X and Z. The east mullions, north
@@ -5,6 +6,10 @@ import { orderDesk } from './storeLobby'
 // Project one sunlight pattern onto the slab and the instanced furniture.
 // No shadow map, depth readback or scene traversal on a change of time.
 const throughGlass = `
+uniform float cloudCover;
+float eastSun(vec3 sun){
+  return smoothstep(.01,.28,-sun.x)*smoothstep(.01,.16,sun.y)*(1.-smoothstep(.04,.8,cloudCover));
+}
 float eastWindow(vec3 p, vec3 sun) {
   if (sun.x>=-.01 || sun.y<.01) return 0.;
   vec2 at=p.yz+sun.yz*((-3.30-p.x)/sun.x);
@@ -12,6 +17,8 @@ float eastWindow(vec3 p, vec3 sun) {
   float opening=smoothstep(.21,.29,at.x)*(1.-smoothstep(3.85,4.,at.x));
   opening*=smoothstep(-21.9,-21.6,at.y)*(1.-smoothstep(5.3,5.4,at.y));
   opening*=smoothstep(.019,.06,bay)*smoothstep(.022,.08,abs(at.x-3.19));
+  float column=abs(mod(at.y+.368+3.5925,7.185)-3.5925);
+  opening*=smoothstep(.124,.204,column);
   // Project the ordering station and the long communal slab onto the
   // floor and inside row of chairs. Soften the edges near the seats.
   if (p.y<1.) {
@@ -24,23 +31,43 @@ float eastWindow(vec3 p, vec3 sun) {
     vec2 edge=abs(hit-vec2(-1.94,.12))-vec2(.445,3.165);
     opening*=.07+.93*smoothstep(-.04,.065,max(edge.x,edge.y));
   }
-  return opening*smoothstep(.01,.24,-sun.x)*smoothstep(.01,.12,sun.y);
+  return opening*eastSun(sun);
+}
+`
+
+// Shadow from the two rows, projected toward the same sun as the
+// mullions. Use the chair centers, ignoring the few cm of stagger.
+const diningShadows=`
+float rowEdge(float z) {
+  return max(abs(mod(z+3.015,.69)-.345)-.207, abs(z-.09)-2.967);
+}
+float chairSun(vec3 p, vec3 sun) {
+  float sunlit=eastWindow(p,sun);
+  if (sunlit<=0.) return 0.;
+  vec2 seat=p.xz+sun.xz*(.45/sun.y);
+  float edge=max(abs(abs(seat.x+1.94)-.722)-.205,rowEdge(seat.y));
+  for (int row=-1;row<=1;row+=2) {
+    float t=(-1.94+.91*float(row)-p.x)/sun.x;
+    edge=min(edge,max(abs(sun.y*t-.72)-.136,rowEdge(p.z+sun.z*t)));
+  }
+  return sunlit*(.11+.89*smoothstep(-.034,.048,edge));
 }
 `
 
 export const marketSlab = {
   litWhenDry: true,
   color: '#938b80',
-  functions: throughGlass,
+  functions: throughGlass + diningShadows,
   roughness: 1.55,
   light: `
     vec3 p=vec3(-3.32+15.08*coord.x,0.,5.41-27.41*coord.y);
     float fill=exp(-coord.x*5.)+.81*exp(-coord.y*8.);
     float pool=1./(1.+.28*dot(p.xz-vec2(2.,1.),p.xz-vec2(2.,1.)));
-    vec3 lit=base*mix(vec3(.43,.36,.31),vec3(.41,.415,.47)+fill*1.38,daylight);
-    lit+=base*vec3(.38,.29,.2)*pool;
-    lit+=base*vec3(2.08,1.91,1.63)*eastWindow(p,sun)*daylight;
-    float reflection=.105+.28*fresnel*fresnel;
+    vec3 bounce=mix(vec3(.39,.402,.48)+fill*.84,vec3(.115,.162,.246)+fill*.34,eastSun(sun));
+    vec3 lit=base*mix(vec3(.43,.36,.31),bounce,daylight);
+    lit+=base*vec3(.38,.29,.2)*pool*(1.-.67*daylight);
+    lit+=base*vec3(2.54,2.41,2.21)*chairSun(p,sun)*daylight;
+    float reflection=.092+.24*fresnel*fresnel;
   `,
 }
 
@@ -82,13 +109,15 @@ function stripReflections(shader, daylight) {
 
 export function lightMarket(materials, floor) {
   const { daylight, sun } = floor.mirror.material.uniforms
+  const cloudCover = air.overcast
+  floor.mirror.material.uniforms.cloudCover = cloudCover
   floor.dry.name = 'Red Door · matte floor'
   floor.dry.material.fog = false // Match the planar shader even at the far end of the room.
   floor.dry.material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { daylight, sun })
+    Object.assign(shader.uniforms, { daylight, sun, cloudCover })
     shader.fragmentShader =
       'uniform float daylight; uniform vec3 sun;\n' +
-      throughGlass +
+      marketSlab.functions +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -107,7 +136,7 @@ export function lightMarket(materials, floor) {
     }
     if (mat.isMeshBasicMaterial) continue
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { daylight, sun })
+      Object.assign(shader.uniforms, { daylight, sun, cloudCover })
       shader.vertexShader =
         'varying vec3 roomPoint;\n' +
         shader.vertexShader.replace(
@@ -124,9 +153,12 @@ export function lightMarket(materials, floor) {
           float light=eastWindow(roomPoint,sun)*daylight*max(0.,dot(localNormal,sun));
           float window=1.-smoothstep(-3.27,2.64,roomPoint.x);
           float north=1.-smoothstep(.06,5.36,5.38-roomPoint.z);
-          vec3 ambient=vec3(.78,.773,.76)+vec3(.53,.551,.61)*daylight*max(window,north);
+          vec3 ambient=vec3(.77,.77,.776)+vec3(.41,.433,.498)*daylight*max(window,north);
+          float enclosure=daylight*smoothstep(0.,2.,roomPoint.y)*(1.-window);
+          ambient*=1.-.22*enclosure;
+          ambient*=mix(vec3(1.),vec3(.41,.48,.61)+window*.18+.28*smoothstep(2.4,3.96,roomPoint.y),eastSun(sun)*daylight);
           outgoingLight*=ambient*(.65+.35*smoothstep(.04,.41,roomPoint.y));
-          outgoingLight+=diffuseColor.rgb*light*vec3(1.17,1.04,.87);
+          outgoingLight+=diffuseColor.rgb*light*vec3(1.45,1.36,1.24);
           vec3 peak=max(vec3(0.),outgoingLight-.73);
           outgoingLight+=peak/(1.+peak*3.7)-peak;
           #include <opaque_fragment>`,

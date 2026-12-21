@@ -204,18 +204,32 @@ export function market(kit) {
   side.box(1.612, 1.648, 3.23, 0.029, 0.022, 1.599, steel, 'metal')
   side.box(1.626, 1.632, 3.23, 0.024, 0.009, 1.528, '#fff1d9', 'light')
   showcase({ ...side, random: kit.random })
-  function sign(text) {
+  function sign(text, left = false) {
     return painted(768, 144, (c, w, h) => {
       c.fillStyle = '#252729'
       c.fillRect(0, 0, w, h)
       c.fillStyle = '#fdf9eb'
       c.textAlign = 'center'
       c.font = 'bold 70px sans-serif'
-      c.fillText(text, w / 2, 98)
+      c.fillText(text, w / 2 + (left ? 49 : 0), 98)
+      // Drawing the arrow avoids a synchronous font fallback on first entry.
+      if (left) {
+        c.strokeStyle = c.fillStyle
+        c.lineWidth = 8
+        c.lineCap = 'round'
+        c.lineJoin = 'round'
+        c.beginPath()
+        c.moveTo(263, 72)
+        c.lineTo(208, 72)
+        c.moveTo(229, 51)
+        c.lineTo(208, 72)
+        c.lineTo(229, 93)
+        c.stroke()
+      }
     })
   }
   panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
-  panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('← ORDER'), -half)
+  panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('ORDER', true), -half)
   box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
   panel(1.568, 1.16, 2.04, 1.13, 0.212, sign('PICK UP'), -half)
   box(1.62, 1.16, 2.04, 0.09, 0.217, 1.14, dark)

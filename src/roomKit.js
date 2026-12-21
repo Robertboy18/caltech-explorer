@@ -108,8 +108,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
       })
       return new T.MeshLambertMaterial({ map })
     },
-    wood: () => {
-      const grain = oak(random)
+    wood: (grain = oak(random)) => {
       return new T.MeshPhongMaterial({
         map: grain,
         bumpMap: grain,
@@ -129,6 +128,11 @@ export function roomKit(seed, { smallParts = false } = {}) {
     const key = shape + '-' + finish + (small ? '-small' : '')
     if (!parts.has(key)) parts.set(key, { shape, finish, small, items: [] })
     parts.get(key).items.push([x, y, z, w, h, d, color, yaw, pitch, roll])
+  }
+  // Custom profiles remain in the same disposal and lighting pass as the basic shapes.
+  function profile(shape, finish, custom, grain) {
+    parts.set(shape + '-' + finish, { shape, finish, items: [], custom, grain })
+    return (x, y, z, tint, yaw = 0) => put(shape, x, y, z, 1, 1, 1, tint, finish, yaw)
   }
   const box = (...args) => put('box', ...args)
   const rounded = (...args) => put('rounded', ...args)
@@ -187,9 +191,10 @@ export function roomKit(seed, { smallParts = false } = {}) {
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
-    for (const { shape, finish, small, items } of parts.values()) {
+    for (const { shape, finish, small, items, custom, grain } of parts.values()) {
       const geometry =
-        shape === 'rounded'
+        custom ??
+        (shape === 'rounded'
           ? new RoundedBoxGeometry(1, 1, 1, 1, 0.095)
           : shape === 'oval'
             ? new T.SphereGeometry(0.5, 10, 7)
@@ -197,10 +202,13 @@ export function roomKit(seed, { smallParts = false } = {}) {
               ? new T.CylinderGeometry(0.5, 0.5, 1, 16)
               : shape === 'cone'
                 ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
-                : new T.BoxGeometry()
-      const material = surface[finish]?.() || new T.MeshLambertMaterial()
-      material.name = finish
-      materials.push(material)
+                : new T.BoxGeometry())
+      let material = custom && !grain && materials.find((m) => m.name === finish)
+      if (!material) {
+        material = surface[finish]?.(grain) || new T.MeshLambertMaterial()
+        material.name = finish
+        materials.push(material)
+      }
       const detail = small && smallGeometry(shape, geometry)
       const mesh = new T.InstancedMesh(detail ? detail.geometry : geometry, material, items.length)
       if (detail) mesh.onBeforeRender = detail.select
@@ -235,6 +243,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
     assembly,
     random,
     fixture,
+    profile,
     solid,
     contact,
     blocked,
@@ -274,7 +283,8 @@ export function prepareRoom(renderer, scene, cam, mirror, subject = scene) {
 export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
   const maps = new Set()
   subject.traverse(({ material }) => {
-    if (material?.map?.isCanvasTexture) maps.add(material.map)
+    const map = material?.map
+    if (map?.isCanvasTexture || map?.isDataTexture) maps.add(map)
   })
   const textures = Array.from(maps)
   textures.sort((a, b) => a.image.width * a.image.height - b.image.width * b.image.height)
@@ -364,12 +374,20 @@ export function polishedFloor(
   const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
   const paint = (c, w, h) => {
     if (finish.color) {
-      c.fillStyle = finish.color
-      c.fillRect(0, 0, w, h)
-      for (let i = 0; i < 38000; i++) {
-        c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
-        c.fillRect(random() * w, random() * h, random() * 3, random() * 2)
+      // A quarter-size tile keeps the same fine aggregate density. Leave
+      // joints, room-specific art and furniture contacts at full resolution.
+      const tile = document.createElement('canvas')
+      tile.width = w / 4
+      tile.height = h / 4
+      const t = tile.getContext('2d', { willReadFrequently: true })
+      t.fillStyle = finish.color
+      t.fillRect(0, 0, tile.width, tile.height)
+      for (let i = 0; i < 38000 / 16; i++) {
+        t.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
+        t.fillRect(random() * tile.width, random() * tile.height, random() * 3, random() * 2)
       }
+      c.fillStyle = c.createPattern(tile, 'repeat')
+      c.fillRect(0, 0, w, h)
     }
     c.scale(w / width, h / depth)
     c.translate(-left, -back)

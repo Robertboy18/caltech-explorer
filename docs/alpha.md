@@ -140,6 +140,12 @@ Reviewed December 20, 2026 against the [July 16 campus directory](https://www.ca
 
 ### Hameetman Center and Red Door · #red-door and #inside-051
 
+The [contractor's cafeteria views 1 and 6](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h) show a fixed glass panel on either side of the two north doors. The [Dining photo](https://dining.caltech.edu/where-to-eat-) and [walking guide, page 6](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf#page=6) show the projecting red surround from the terrace. The photos have no confirmed capture dates. The December 20, 2026 check also used the east approach in the supplied video at 21:15. That angle shows the emblem and glass corner but hides the recessed leaves.
+
+Using the coordinates in `scripts/roof_survey.py`, the median of the classified ground returns near the entrance was 230.59 m. In a 4.5 × 1.9 m box around the canopy, 15 USGS LA B23 samples between 2.6 and 3.4 m above that level clustered at 2.85–3.00 m. They support the approximate height. The 3.1 m outside width, 1.46 m projection, 0.945 m leaves, color and hardware positions are photo-based estimates. The street, indoor view and local patio reflection share one frame layout. Only the two middle panels lead out to the north terrace.
+
+Run `SCENES=market VISUAL_ONLY=1 node scripts/realism.mjs market` for the entrance in daylight and at night. The island camera was fitted to the visible counter, suspended canopy, doors and glazing. The counter and long lounge views are approximate, with different foreground furniture and people in the simulator. The walk, queue and collection points still follow the more recent register correction.
+
 The [project record](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center), [Pankow photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), [current dining listing](https://dining.caltech.edu/where-to-eat-) and [2019 equipment article](https://www.fermag.com/articles/9373-inside-caltechs-ventless-red-door-marketplace/) describe the replacement for Winnett. The reported 262 square feet and three counters describe the service island. The larger public room includes retail shelving, circulation and seating. The private walk around 20:45–21:11 establishes the direction of the terrace view and the orange canopy rhythm. Its recording date is uncertain.
 
 Follow the queue to the side register and pastry case. Order an espresso, watch the preparation and walk to the long counter to collect it. Register placement follows the supplied correction. Equipment spacing and the pickup animation are estimates. Daylight on the furniture uses the window spacing. The east glass samples a procedurally drawn reflection of the terrace with parallax, so looking across several panes does not require rendering the campus again. Thin rainscreen joints fade with distance. Umbrella transmission, tint and surface roughness are visual estimates.
@@ -173,6 +179,30 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 | Pixel 7 emulation on Low with staged loading | 33.4 | 16.8 | 19.7 |
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
+
+#### The café tables and winter window light
+
+In [Pankow’s second, third and fifth cafeteria photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), the communal slab has an uneven edge. Bent plywood chairs face it and the round white tables. View 6 shows high seats with handholds and metal runners. The model uses estimated seat heights of 46 and 76 cm. Collision follows the turned chairs. The seated figures reach their table edges and rest their feet on the floor or rail. Individual grain, numbers, people and exact positions are illustrative. The register and pastry case follow the more recent on-site description even where older photos show other equipment.
+
+The shadows on the floor in view 1 give a median slope of about 0.83 in room coordinates across six segments, using the fitted camera. The simulated sun at 09:02 PST on February 10, 2026 has an azimuth of 129.6° and altitude of 24.7°. This fits the light direction. The photograph’s date is unknown. The browser projects shadows from the posts and furniture. Weather softens them. A single texture carries the floor joints and contact shadows. Only the fine stone grain repeats.
+
+For a second lighting comparison, export a daylight view and render it in a separate Blender 4.5 process. These commands use the same camera, sun direction and generated furniture. The browser image, scene description and offline render stay in the local run directory.
+
+```sh
+VISUAL_ONLY=1 SCENES=market EXPORT_SCENE=winter node scripts/realism.mjs market-feb
+blender --background --factory-startup -t 6 --python-exit-code 1 -P scripts/market_cycles.py -- .cache/realism/market-feb
+```
+
+Compare `winter.jpg` with `cycles.png`. For the table detail use `EXPORT_SCENE=number` and a fresh run name. The private comparison used 48 samples at 1200 × 800. Cycles uses approximate area lights, glass opacity and a local courtyard. Its store and ceiling are brighter and the shadows softer. The original photo shows fewer foreground chairs, a clearer aisle and different stock behind the register. Use the regular eye-height and phone views to check movement.
+
+| Chrome 159 on M3 Max, first entry from Hall | At `f2facb4`, ms | With revised seating, text and grain, ms | Daytime triangles before | After |
+|---|---:|---:|---:|---:|
+| High | 165 | 148 | 1,361,371 | 1,340,579 |
+| Maximum | 167 | 148 | 2,045,630 | 2,024,838 |
+| Pixel 7 emulation, Low | 140 | 132 | 229,914 | 224,130 |
+| Pixel 7 emulation, Auto | 129 | 115 | 229,914 | 224,130 |
+
+Each row is one matched `ROOM_TRIALS=cafe` pair. Day and night turns stayed within 16.7–16.8 ms at the 95th percentile. The revised room released 63 of 63 tracked resources when evicted. The slowest repeated entry in these four runs took 23 ms. These figures describe this Mac and browser.
 
 ### Beckman Auditorium · #inside-091
 

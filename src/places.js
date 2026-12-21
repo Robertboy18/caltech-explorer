@@ -283,14 +283,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         return leave()
       }
       if (room.leaveAt?.(here)) return leave()
-      if (!room.exitTo && here.z > room.exit && Math.abs(here.x) < 1.2) {
-        if (room.cafe) origin = northExit
-        return leave()
-      }
-      if (room.cafe && here.x < -2.78 && Math.abs(here.z + 20.406) < .84) {
-        origin = patioExit
-        return leave()
-      }
+      if (!room.exitTo && here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
       const viewpoint = room.viewpoint?.(here,p)
       if (viewpoint) return show(viewpoint.label, () => {
         p.yaw = viewpoint.yaw
@@ -422,8 +415,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       // If a later model changed walls or exits, keep the safe entrance.
       if (current.blocked(view.x, view.z) || current.exitGap?.(view) < 0.56 ||
           current.exitTo?.(view) || current.leaveAt?.(view) ||
-          (!current.exitTo && view.z > current.exit && Math.abs(view.x) < 1.2) ||
-          (current.cafe && view.x < -2.78 && Math.abs(view.z + 20.406) < .84)) return
+          (!current.exitTo && view.z > current.exit && Math.abs(view.x) < 1.2)) return
       here = { x: view.x, z: view.z }
       restoreSeat(current.seating, here, view.seat)
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })

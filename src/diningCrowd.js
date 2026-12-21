@@ -24,11 +24,13 @@ export function diningCrowd(scene, patrons, workstations) {
       staff.draw(server, x, 0, z, yaw, 0, true)
     }
     for (let j = 0; j < count; j++) {
-      const [x, z, yaw, seatHeight] = patrons[j]
+      const [x, z, yaw, seatHeight, tableHeight, footrest] = patrons[j]
       staff.draw(
         {
           id: j + 9,
           seatHeight,
+          tableHeight,
+          footrest,
           size: 0.945 + 0.032 * (j % 4),
           long: j % 3 === 1,
           shirt: [0x305675, 0x974536, 0x7e8b73, 0x453e39, 0xbbaa83, 0x343842][j % 6],

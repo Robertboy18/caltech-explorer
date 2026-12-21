@@ -636,6 +636,26 @@ test('climb from Catalina South, visit the central patio and return to the Del M
   expect(errors).toEqual([])
 })
 
+test('the fixed glass next to the Red Door entrance does not act as a door', async ({page}, info)=>{
+  const errors=monitor(page)
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
+  await page.goto('/#inside-051')
+  const title=page.locator('#roomType')
+  await expect(title).toContainText('Red Door',{timeout:90000})
+  await walk('KeyD',7)
+  await walk('KeyS',5)
+  await expect(page.locator('body')).toHaveClass(/room-view/)
+  await page.screenshot({path:info.outputPath('sidelight.png')})
+  await walk('KeyA',3)
+  await expect(page.locator('#interact')).toContainText('Enter Red Door')
+  await expect(page.locator('body')).not.toHaveClass(/room-view/)
+  await page.keyboard.press('e')
+  await expect(page.locator('body')).toHaveClass(/room-view/)
+  await expect(title).toContainText('Red Door')
+  expect(errors).toEqual([])
+})
+
 test('walk the Red Door queue, collect an espresso and walk back out', async ({page}, info)=>{
   const errors=monitor(page)
   const walk = await fixedFrames(page)
