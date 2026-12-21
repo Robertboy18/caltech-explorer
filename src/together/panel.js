@@ -4,6 +4,7 @@ import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
 
+const local = import.meta.env.MODE === 'rooms'
 const practice = import.meta.env.MODE === 'practice'
 
 function element(tag, text, style) {
@@ -120,7 +121,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     if (questions.length) section = 1
     bubble.hidden = true
     modal(
-      state ? (practice ? 'Private room · Cloudflare' : 'Private room') : 'Play together',
+      state ? 'Private room' : 'Play together',
       '<section id="room-panel"></section>',
       'live',
     )
@@ -144,23 +145,22 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       if (message) root.append(line(message, 'room-feedback'))
       root.append(
         line(
-          practice
-            ? invite
-              ? 'Invitation to a Cloudflare practice room'
-              : 'Cloudflare practice rooms'
-            : invite
-              ? 'You have an invitation.'
-              : 'Explore with friends on this computer.',
+          invite
+            ? 'You have an invitation.'
+            : local
+              ? 'Explore with friends on this computer.'
+              : 'Explore with friends in a private room.',
           'room-intro',
         ),
         line(
-          'Use separate tabs or browser profiles. Up to eight visitors can share a room. Your avatar and positions in the simulator will be visible to everyone in it.',
+          (local || practice ? 'Use separate tabs or browser profiles. ' : '') +
+            'Up to eight visitors can share a room. Your avatar and positions in the simulator will be visible to everyone in it.',
         ),
       )
       root.append(
         line(
-          practice
-            ? 'Worlds are saved on Cloudflare until the owner deletes them. Chat stays out of saved worlds. The host reviews guest messages.'
+          !local
+            ? 'Worlds are saved online until the owner deletes them. Chat stays out of saved worlds. The host reviews guest messages.'
             : 'Saved on this computer until the owner deletes it. No chat is saved. The host reviews messages typed by guests.',
         ),
       )
@@ -232,7 +232,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       async () => {
         try {
           await navigator.clipboard.writeText(link(invite))
-          notice('Open the link in another local tab.')
+          notice(local || practice ? 'Open the link in another local tab.' : 'Invitation copied.')
         } catch {
           // A read-only fallback for browsers without clipboard access.
           const field = element('input')
@@ -258,7 +258,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       line(
         state.locked
           ? 'Closed to new visitors. Returning players keep their seats in the room.'
-          : 'Only share this local link with people you trust.',
+          : 'Only share this link with people you trust.',
       ),
     )
     if (ownership().owner) {
