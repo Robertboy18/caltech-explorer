@@ -16,6 +16,7 @@
     "build:practice": "vite build --mode practice --outDir .cache/rooms/practice",
     "serve:practice": "cd rooms/practice && npx --yes wrangler@4.176.0 dev --local --ip 127.0.0.1 --port 4202 --inspector-port 0 --show-interactive-dev-session=false",
     "deploy:practice": "cd rooms && npx --yes wrangler@4.176.0 deploy --config wrangler.cloud.jsonc --secrets-file practice/.env",
+    "test:practice": "playwright test -c rooms/practice.config.js",
     "e2e": "playwright test",
     "preview": "vite preview"
   },

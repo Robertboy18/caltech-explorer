@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './roomTest.js'
 
 test('make friends across conversations, walk together and dismiss in a private room', async ({
   page,

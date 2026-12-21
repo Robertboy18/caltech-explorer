@@ -17,6 +17,7 @@ test('a bike hit, late join, rejected escape and recovery share one room timelin
       let seq = 0
       const inbox = []
       ws.onmessage = (e) => inbox.push(JSON.parse(e.data))
+      ws.onclose = (event) => inbox.push({ type: 'closed', code: event.code })
       const get = async (type, accept = () => true) => {
         const deadline = performance.now() + 9000
         while (performance.now() < deadline) {
@@ -57,10 +58,10 @@ test('a bike hit, late join, rejected escape and recovery share one room timelin
       b.move(-24, 2, true)
       await a.get('move')
       a.move(-26, 2, true)
-      await b.get('move')
-      // A 2m bike sweep over 120ms, along the clear stretch north of the Mall.
+      // Keep the sweep duration independent of the guest's network latency.
       await new Promise((resolve) => setTimeout(resolve, 120))
       a.move(-24, 2)
+      await b.get('move')
       const hit = (m) => !!m.changes.motion?.falls[id]
       const first = await a.get('world', hit)
       const second = await b.get('world', hit)
@@ -87,7 +88,9 @@ test('a bike hit, late join, rejected escape and recovery share one room timelin
       }
     } finally {
       a.send({ type: 'delete' })
+      const end = await a.get('closed')
       for (const ws of sockets) ws.close(4000, 'end test')
+      if (end.code !== 4004) throw Error('Test world removal unconfirmed')
     }
   }, protocol)
   expect(result.events[0].x).toEqual(-24)
