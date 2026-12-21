@@ -1,6 +1,8 @@
 import { surfaces } from './surfaces'
 import './ui.css'
 import '@fontsource-variable/manrope'
+import { paintLine } from './wayfinding/line'
+
 const paths = {
   camera: 'M3 6h4l2-3h6l2 3h4v14H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   install: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
@@ -61,7 +63,7 @@ export function ui(actions) {
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>
  <div id="modes" class="glass">${['Walk', 'Fly', 'Bike'].map((v, i) => `<button class="mode" data-mode="${i}">${icon(v.toLowerCase())}${v}<kbd>${i + 1}</kbd></button>`).join('')}</div>
  <div id="actions" class="glass"><button id="games">${icon('games')}<span>Games</span></button><i></i><button id="quakes">${icon('quake')}<span>Quakes</span></button><i></i><button id="help" aria-label="Help" title="Help · H">${icon('help')}</button></div>
- <div id="labels"></div><div id="card"></div><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomPhotos" hidden></button></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">← Exit Braun Gym</button>
+ <div id="labels"></div><div id="card"></div><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomPhotos" hidden></button><button id="roomMap" aria-label="Campus map and directions">${icon('map')}</button></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">← Exit Braun Gym</button>
  <div id="touch"><div id="stick"><div></div></div><div id="lift"><button>↑</button><button>↓</button></div></div>`
   for (let id in actions) $('#' + id).onclick = actions[id]
   const ruler = $('#compass div')
@@ -72,12 +74,7 @@ export function ui(actions) {
     ruler.append(t)
   }
 }
-export function drawMap(data) {
-  let map = document.createElement('canvas')
-  map.width = map.height = 1800
-  const c = map.getContext('2d')
-  c.translate(900, 900)
-  c.scale(1.5, 1.5)
+function drawStreets(c, data, lineWidth = .85) {
   c.fillStyle = '#b8d5a4'
   c.fillRect(-600, -600, 1200, 1200)
   const path = (p, color, w) => {
@@ -103,10 +100,19 @@ export function drawMap(data) {
     c.fillStyle = b.code ? '#f8efdd' : '#dad5c4'
     c.fill('evenodd')
     c.strokeStyle = b.code ? '#9c9285' : '#b9b3a9'
-    c.lineWidth = 0.85
+    c.lineWidth = lineWidth
     c.stroke()
   }
-  return (target, p, r, x = p.x, z = p.z) => {
+}
+
+export function drawMap(data) {
+  const map = document.createElement('canvas')
+  map.width = map.height = 1800
+  const c = map.getContext('2d')
+  c.translate(900, 900)
+  c.scale(1.5, 1.5)
+  drawStreets(c, data)
+  return (target, p, r, x = p.x, z = p.z, path) => {
     let ctx = target.getContext('2d'),
       w = target.width,
       s = w / (2 * r)
@@ -114,7 +120,19 @@ export function drawMap(data) {
     ctx.translate(w / 2, w / 2)
     ctx.scale(s, s)
     ctx.translate(-x, -z)
-    ctx.drawImage(map, -600, -600, 1200, 1200)
+    if(path?.indoor) {
+      const inset=path.floorPlan
+      ctx.fillStyle='#778085'
+      ctx.fillRect(x-r,z-r,r*2,r*2)
+      ctx.drawImage(inset,-25,-30,50,65)
+    } else if (w > 800 && r < 210) {
+      // Vector paths and door outlines stay sharp on the enlarged map.
+      // The frequently updated minimap always reuses the cached raster.
+      ctx.save()
+      drawStreets(ctx, data, Math.min(.85, 3 / s))
+      ctx.restore()
+    } else ctx.drawImage(map, -600, -600, 1200, 1200)
+    if (path) paintLine(ctx, path, s, target)
     ctx.translate(p.x, p.z)
     ctx.rotate(p.yaw)
     ctx.scale(1 / s, 1 / s)

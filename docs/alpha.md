@@ -77,12 +77,41 @@ Checked December 20, 2026 against the [north study view](https://library.caltech
 
 `uv run scripts/valley.py` reads the public-domain [collection 1.2](https://doi.org/10.5066/P14D8CJB) using MRLC WCS and caches the raw GeoTIFF under `.cache`. The shipped field contains two four-bit fractions per byte in 256 × 256 north-first cells across about 15.36 km. The 32 KiB file is bundled locally and feeds one mipmapped texture. A single additional static draw provides foreground silhouettes in front of the terrain. No photo pixels, address data or new online dependencies are used. The playable surface and collision remain unchanged.
 
+### Caltech Hall and the west terrace
+
+Compared on December 20, 2026. The [October 2022 west elevation by Antony-22](https://commons.wikimedia.org/wiki/File:Caltech_Hall_2022a.jpg) shows the concave stone pier, four sconces, individually spaced letters and four clipped shrubs. [Thomas Guignard’s views](https://thomasguignard.photo/2024/07/20/caltech-hall-millikan-library/) date from February 2019 and were published in July 2024. They show both ends. The images are for comparison only.
+
+USGS LA B23 points put the terrace near 234.06 m, main roof near 273.3 m, mechanical room near 276.7–277.1 m and the raised fins near 278.3 m. These are clusters of returns. Panel seams, the intervening storey heights and the ninth-floor sill are estimates. The low pool rotunda has its own flight clearance. The 2020 [TechHub concept](https://library.caltech.edu/techhub) and [Library entrance notes](https://library.caltech.edu/about/accessibility/caltech-hall) support opposed doors at the west end. The southwest approach follows the map, the north offset is mirrored. A [2021 pumpkin drop photo](https://www.caltech.edu/about/news/at-caltech-every-halloween-falls-on-a-splatterday) shows dark frames, a reader and an orange box. The Library places a book return there. The identification of this particular box and its dimensions are estimates.
+
+## Simulator directions
+
+Use Map → Walk or Bike. On the outdoor network, cyan arrows and the map share the same validated path. Routes use the current in-game position, or the landing after leaving a room. Riding costs favor paths with room to turn. A dismount can connect the last few metres. Time estimates assume ordinary game speeds and exclude stops. The game never requests device location. The private study terrace remains a Jump destination.
+
+The [Caltech campus maps](https://www.caltech.edu/about/visit/campus-maps) and the [Facilities door layer](https://arcgis.facilities.caltech.edu/Server/rest/services/Caltech_Accessibility_Map/FeatureServer/0) checked December 20, 2026 were used as references. The map service item was updated August 6, 2026. Compared 158 door points with footprint edges. Chose nearby walkable landings on the simulated scene, preferring modeled thresholds where a covered arcade or a recessed door differs from the outline. The two buildings numbered 127 and the Baxter and Ramo entrances stay distinct. The video at 6:55 shows the Baxter return and at 11:29 shows the Bridge arcade. Coverage in this revision is 111 potential landings across 70 destinations. Unverified places use an approach or viewpoint. None of these imply public access on campus. The original point layer and reference imagery stay outside the application.
+
+The optional graph uses one metre cells with quarter-metre clearance samples, bidirectional edges and separate walking and riding masks. Travel costs use mapped paths. A lazy worker runs the search. The main thread tests shortcuts in short time slices against the simulator, including both tires and the initial turn. Failed turns or substantial deviations trigger a new search. This is a static network. People and carts may temporarily occupy a path. It does not route between storeys. The indoor line uses a separate walkable grid derived from each room's controller. Destinations include Red Door, Browne, Braun Gym, Cahill, Sherman Fairchild, Caltech Hall, Beckman Auditorium and the Beckman Institute lecture room.
+
+On the M3 Max in Chrome 159, walking and riding trials from the central walk and from Braun Gym each reached 168 of 169 destinations. The only exclusion was the private terrace. Central walk path computation took 20 ms median and 51 ms p95 on foot, 32 and 73 ms by bike. From Braun the corresponding pairs were 34 and 77 ms, 57 and 112 ms. These are elapsed search times including yields, not individual frames. Four position jumps replaced the active line and disposed its texture, geometry and material. A separate controller replay walked up to Red Door, entered, ordered espresso with a croissant, crossed to pickup, collected and exited. The replay directly sets camera yaw and forward input. Only the indoor trials and that sample trip traversed their complete paths with the room or player controller.
+
+After changing collision or grade geometry, regenerate and review the network before replacing `src/wayfinding/links.bin`. Use a distinct output name for each comparison. Run the route checks against the reviewed graph.
+
+```sh
+BAKE_WAYS=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs check-links
+cmp .cache/realism/check-links/links.bin src/wayfinding/links.bin
+export ROUTE_TRIALS=1 STOPS=all TIMING_ONLY=1 VISUAL_ONLY=1
+DETOURS=1 ROOM_PATHS=1 node scripts/realism.mjs check-trips
+FROM=-172,404.5 ROUTE_WALK=1 node scripts/realism.mjs check-ride
+unset ROUTE_TRIALS STOPS TIMING_ONLY VISUAL_ONLY
+```
+
+Narration is opt-in per note using an English [local speech voice](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService). Closing the note, dismissing the card, hiding the tab or leaving the stop cancels it. The browser test uses a simulated voice list and checks that a remote default is never selected.
+
 ### Camera checks
 
 Run these from the project root in a fresh shell. Use the same scene name and a distinct output directory with `ROOT=.cache/realism/reference` to capture a baseline. Each output contains the camera positions. The arrival view follows the room's spawn when that changes.
 
 ```sh
-for scene in terrace cafe counter public-rooms cahill browne braun hall horizon
+for scene in terrace cafe counter public-rooms cahill browne braun hall horizon landings directions
 do
   VISUAL_ONLY=1 SCENES="$scene" node scripts/realism.mjs "review-$scene"
 done

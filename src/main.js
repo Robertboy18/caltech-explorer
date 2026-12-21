@@ -60,6 +60,7 @@ import { build, mountains, nightLight } from './build'
 import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
+import { directions } from './wayfinding/directions'
 const load = (k) =>
   fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
@@ -311,6 +312,7 @@ function help() {
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
+      '<p>Open the map and choose Walk or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
       '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
     'help',
   )
@@ -494,6 +496,7 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
+$('#roomMap').onclick = mini
 applyGraphics()
 const customs = traditions(scene, ground)
 const guide = tour(
@@ -511,6 +514,7 @@ const guide = tour(
   buildingAt,
   place => rooms.forPlace(place, true),
   visitLink,
+  () => navigation,
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
@@ -555,6 +559,36 @@ const rooms = places(p, replay, () => {
   }
   else setMode(0)
 }, scene, cull, stars)
+const navigation = directions({
+  p,
+  scene,
+  paths: data.paths,
+  rooms,
+  world: {
+    ground,
+    bikeBlocked,
+    blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
+  },
+  openMap: mini,
+  origin(bike) {
+    if (onUpperWalk() || fleet.active) return
+    if (atHome() && !rooms.inside) return { x: -11, z: 103, yaw: -1.27 }
+    const { x, z, yaw } = { ...p, ...rooms.location()?.origin }
+    if (bike ? bikeBlocked(x, z, false) : obstruction(buildingAt, wet, ground, x, z)) return
+    return { x, z, yaw, mounted: mode === 2 && !rooms.inside }
+  },
+  depart(bike) {
+    if (fleet.active || onUpperWalk()) return false
+    setMode(bike ? 2 : 0)
+    return mode === (bike ? 2 : 0)
+  },
+  invalidate() {
+    mapX = undefined
+    drawn = null
+    rooms.invalidate()
+  },
+})
+
 const games = gamesUI({
   rooms,
   p,
@@ -966,7 +1000,7 @@ function frame(now) {
     'px)'
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
-    map($('#mini canvas'), p, 128)
+    map($('#mini canvas'), p, 128, p.x, p.z, navigation.line)
     mapX = p.x
     mapZ = p.z
     mapYaw = p.yaw
@@ -974,6 +1008,7 @@ function frame(now) {
   replay.tick(cam, delta)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
+  navigation.tick(now,mode,!!games.running||fleet.active||photo)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
@@ -1043,6 +1078,7 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 function visitLink(event) {
+  navigation.stop()
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
     games.stop()
