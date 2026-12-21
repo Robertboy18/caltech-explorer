@@ -61,5 +61,7 @@ export function approaches(place) {
   if (known) return known.map(([position, name, face]) => ({ position, name, face, entry: true }))
   const position = place.walk ? walkStart(place.i, place) : [place.x, place.z]
   if (!position?.every(Number.isFinite)) return []
-  return [{ position, name: place.pointLabel || (place.code ? 'Building approach' : 'Viewpoint') }]
+  const goal = { position, name: place.pointLabel || (place.code ? 'Building approach' : 'Viewpoint') }
+  if (Number.isFinite(place.face)) goal.face = place.face
+  return [goal]
 }

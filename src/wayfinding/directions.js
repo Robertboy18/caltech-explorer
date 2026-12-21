@@ -41,7 +41,7 @@ function insidePath(location, place, player, now) {
   }
 }
 
-export function directions({ p, scene, paths, rooms, world, origin, depart, invalidate, openMap }) {
+export function directions({ p, scene, paths, rooms, world, origin, depart, invalidate, openMap, inCart }) {
   let request, network, cleanup, path, strip, remainder, pending
   let visible = true,
     next = 0,
@@ -112,7 +112,8 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
   function unavailable(place, bike) {
     if (!approaches(place).length)
       return 'This private terrace is separate from the public paths. Choose Jump to preview it.'
-    if (bike && rooms.location()?.code === place.code)
+    if (inCart()) return 'Park the cart or leave your seat to start a walk or bike ride.'
+    if (bike && place.code && rooms.location()?.code === place.code)
       return 'Indoor routes are on foot. Choose Walk.'
     if (bike) return 'No rideable path from here. Try Walk or start on an open path.'
     return 'No clear route from this spot. Step onto a nearby path and try again.'

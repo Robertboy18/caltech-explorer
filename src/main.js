@@ -346,7 +346,7 @@ function settings() {
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
-      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
@@ -383,7 +383,8 @@ function settings() {
   $('#clearVisits').onclick = event => {
     resetTourProgress()
     resetCafeOrder()
-    event.currentTarget.textContent = 'Walk and order cleared'
+    games.hunts.clear()
+    event.currentTarget.textContent = 'Walk, hunts and order cleared'
     event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
@@ -622,6 +623,7 @@ function enterCart(cart) {
   document.querySelector('[data-mode="2"]').classList.remove('selected')
 }
 const navigation = directions({
+  inCart: () => !!fleet.active,
   p,
   scene,
   paths: data.paths,
@@ -655,6 +657,8 @@ const games = gamesUI({
   rooms,
   p,
   guide,
+  outdoors: () => mode !== 1 && !rooms.inside && !fleet.active && !photo,
+  stopFor: goal => navigation.stopFor(goal),
   scene,
   ground,
   replay,
@@ -1082,6 +1086,7 @@ function frame(now) {
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
+  games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
@@ -1160,12 +1165,12 @@ function frame(now) {
 function visitLink(event) {
   if (social?.link()) return
   navigation.stop()
-  if (location.hash === '#sprint' || location.hash === '#interferometer') {
+  if (location.hash === '#sprint' || location.hash === '#interferometer' || location.hash === '#hunts') {
     reset()
     games.stop()
     replay.stop()
     if (photo) photoMode(false)
-    return games.open(location.hash === '#sprint' ? 5 : 6)
+    return games.open(location.hash === '#sprint' ? 5 : location.hash === '#interferometer' ? 6 : 7)
   }
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
