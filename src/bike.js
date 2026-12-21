@@ -137,8 +137,14 @@ export function bicycle(bike, part, ball, box, stick, model) {
   bike.add(frame)
   const arms = []
   // The leg links run along local Y from hip to knee and knee to ankle.
-  // Broaden the upper leg and taper into a darker, narrow ankle.
-  const thighShape = new T.CylinderGeometry(1.016, 1.31, 1, 16)
+  // Round the hip end into the coat without adding separate haunches.
+  const thighShape = new T.LatheGeometry([
+    new T.Vector2(0, -0.68),
+    new T.Vector2(0.63, -0.65),
+    new T.Vector2(0.96, -0.58),
+    new T.Vector2(1.08, -0.48),
+    new T.Vector2(1.016, 0.5),
+  ], 16)
   const shinShape = new T.CylinderGeometry(0.77, 1.124, 1, 16)
 
   const paddle = new T.Group(), drivingArms = new T.Group()
@@ -164,7 +170,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
     part(drivingArms, ball, fur, ...bend, .095, .095, .095)
     rod(fur, .078, bend, grip, drivingArms)
     part(drivingArms, ball, paw, ...grip, .09, .09, .105)
-    const hip = [0.19 * s, 1.049, 0.18]
+    const hip = [0.169 * s, 1.049, 0.151]
     legs.push({
       s,
       hip,

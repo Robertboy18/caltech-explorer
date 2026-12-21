@@ -48,7 +48,7 @@ function head(oval) {
   oval(coat(0x744025, 0xa76439, 0.17), 0, -0.039, -0.149, 0.242, 0.174, 0.184)
   oval(0x744129, 0, -0.153, -0.234, 0.149, 0.076, 0.104)
   for (const s of sides) {
-    oval(0x70391f, s * 0.216, 0.15, 0.034, 0.063, 0.076, 0.042, 0, -s * 0.55, -s * 0.4)
+    oval(0x70391f, s * 0.216, 0.15, 0.034, 0.071, 0.086, 0.049, 0, -s * 0.55, -s * 0.4)
     oval(0x46291f, s * 0.224, 0.155, 0.01, 0.043, 0.052, 0.024, 0, -s * 0.55, -s * 0.4)
     oval(0x3c261c, s * 0.174, 0.047, -0.239, 0.041, 0.035, 0.025, 0, -s * 0.75, s * 0.09)
     oval(0x1c1816, s * 0.178, 0.047, -0.246, 0.031, 0.029, 0.021, 0, -s * 0.75)
@@ -67,9 +67,8 @@ function head(oval) {
 }
 
 function body(oval, surface) {
-  oval(coat(0x5d301f, 0x995830, 0.4), 0, 0, 0, 0.295, 0.403, 0.302)
-  oval(coat(0x8c5230, 0xc08b57, 0.3), 0, -0.015, -0.185, 0.228, 0.316, 0.144)
-  for (const s of sides) oval(fur, s * 0.174, -0.174, 0.029, 0.153, 0.217, 0.224)
+  oval(coat(0x5d301f, 0x995830, 0.4), 0, 0, 0, 0.279, 0.385, 0.254)
+  oval(coat(0x8c5230, 0xc08b57, 0.3), 0, -0.015, -0.154, 0.213, 0.282, 0.129)
   // Slim folded Caltech-orange neckerchief with a woven edge.
   for (const [y, r, c] of [
     [0.247, 0.061, 0xbd440f],
@@ -119,13 +118,13 @@ export function beaverParts() {
   }
   return {
     standing(parent, fold) {
-      piece(parent, 'beaver coat', torso, 0, 1.256, 0.087, -0.29)
-      piece(parent, 'beaver head', skull, 0, 1.665, -0.061, -0.035)
+      piece(parent, 'beaver coat', torso, 0, 1.256, 0.105, -0.105)
+      piece(parent, 'beaver head', skull, 0, 1.691, 0.025, -0.035, 1.14)
       return piece(fold, 'beaver paddle', tail, 0, 1.035, 0.619, 0.26)
     },
     gliding(parent) {
       piece(parent, 'beaver coat', torso, 0, 0, 0, -1.14, 1.41)
-      piece(parent, 'beaver head', skull, 0, 0.31, -0.436, 0.03, 1.41)
+      piece(parent, 'beaver head', skull, 0, 0.35, -0.416, 0.03, 1.61)
       return piece(parent, 'beaver paddle', tail, 0, -0.146, 0.839, 0.168, 1.41)
     },
   }
