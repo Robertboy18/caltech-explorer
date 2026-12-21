@@ -323,6 +323,7 @@ export function walkers(
         const period = record?.task?.period ?? motion.period
         const route = shifts[period][p.id]
         const state = studentAt(p,route,route!==people[p.id],period,time,record)
+        p.offstage = !state
         if (!state) continue
         const {x,z,yaw,step,fall,gait,helping} = state
         p.X = x
@@ -480,6 +481,11 @@ export function walkers(
     return { friend, active: active || !!errand }
   }
   tick.buddy = () => people.find((p) => p.buddy?.owner === 1)?.id
+  // Where a student is on campus now, for the friend pins on the maps.
+  tick.where = (id) => {
+    const p = (motion ? sharedPeople : people)?.[id]
+    if (p && !p.offstage && p.X !== undefined) return { x: p.X, z: p.Z }
+  }
   tick.follow = (id) => {
     const next = people[id]
     if (id !== null && (!next || next.fall || next.pose || next.offstage || errand?.p === next))

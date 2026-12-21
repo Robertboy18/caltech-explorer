@@ -41,7 +41,9 @@ import { streetLights } from './streets'
 import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
-import { chat, student } from './students'
+import { chat, student, studentCount } from './students'
+import { friends } from './friends'
+import { friendPins } from './friendPins'
 import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
@@ -166,6 +168,7 @@ prepare(viewShaders(scene.children.slice(signalStart)))
 const crowdStart = scene.children.length
 const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
+const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 await fields.finish()
@@ -772,6 +775,7 @@ const guide = tour(
   (canvas, marker, radius, x, z, path) => {
     map(canvas, marker, radius, x, z, path)
     social?.map(canvas, x, z, radius, path?.indoor)
+    friendMarks.map(canvas, x, z, radius, !path?.indoor)
   },
   data.visits,
   (i) => {
@@ -1105,6 +1109,8 @@ let last = performance.now(),
   hoverAfter = 0,
   paintedAt = 0
 const miniView = { x: 0, z: 0, r: 128, mini: true }
+const miniCanvas = $('#mini canvas')
+let friendsMoved = false
 let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
@@ -1350,6 +1356,7 @@ function frame(now) {
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
     animate = swim(now, cam.position) || state.active
+    friendsMoved = true
     lastUpdate = now
   }
   const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
@@ -1371,10 +1378,16 @@ function frame(now) {
     mapTime = now
     miniView.x = p.x
     miniView.z = p.z
-    map($('#mini canvas'), p, miniView.r, p.x, p.z, navigation.line)
+    map(miniCanvas, p, miniView.r, p.x, p.z, navigation.line)
     mapX = p.x
     mapZ = p.z
     mapYaw = p.yaw
+    friendsMoved = true
+  }
+  // Friend pins follow the map just drawn and the walkers' latest step.
+  if (friendsMoved) {
+    friendsMoved = false
+    friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
   }
   replay.tick(cam, delta)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)

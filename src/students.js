@@ -1,4 +1,4 @@
-import { friendActions } from './friends'
+import { friendActions, friendship } from './friends'
 import { research } from './research'
 
 const names =
@@ -64,6 +64,29 @@ export function greeting(id, visit, weather) {
   if (turn === 0) return subjects[topic][1]
   return breaks[(id + turn) % breaks.length]
 }
+// A friend picks up where their subject's first story left off.
+const catchUps = [
+  'I found the pendulum problem set. It was in my bag the whole time.',
+  'The turtles were out again this morning. I waved for both of us.',
+  'Two of the three proofs survived. I’m calling that a win.',
+  'It finally compiled. I took a second lap to celebrate.',
+  'Lab ran short today, so I owe you a coffee at Red Door.',
+  'I’m hoping for clear skies tonight. I’ll save you a turn at the eyepiece.',
+  'I worked out where one of the spare bolts goes. The other one is yours.',
+  'I named one of the pond rocks after you. It’s the sturdy one.',
+]
+const hellos = [
+  'There you are! I hoped we’d cross paths.',
+  'Good timing. I needed a break.',
+  'Hey, friend. How’s the exploring going?',
+  'You again! This is turning into the best part of my day.',
+]
+export function friendLines(id, visit, walking) {
+  return {
+    welcome: walking ? 'Lead the way. I’m right behind you.' : hellos[(id + visit) % hellos.length],
+    line: visit % 2 ? undefined : catchUps[id % subjects.length],
+  }
+}
 export function student(i) {
   const [subject] = subjects[i % subjects.length]
   return {
@@ -91,17 +114,24 @@ export function chat(student, modal, weather, buddies) {
   }
   const [professor, description, profile] = project
   const visit = student.visits++,
-    line = (student.hour >= 20 || student.hour < 6) && !visit && subject === 'Astronomy'
-      ? 'I’m checking what’s up tonight. Try the telescope in the clock menu.'
-      : greeting(id, visit, weather),
     variant = (id + visit) % 3,
     key = 'caltech-friend-' + id
   let last
   try {
     last = localStorage.getItem(key)
   } catch {}
-  const memory =
-    last === 'coffee'
+  // Count conversations as friends on their own, so the first one after
+  // making friends opens with the friend's own line.
+  const pal =
+    friendship(id).friend &&
+    friendLines(id, (student.reunions = (student.reunions ?? -1) + 1), buddies?.current() === id)
+  const line =
+    (student.hour >= 20 || student.hour < 6) && !visit && subject === 'Astronomy'
+      ? 'I’m checking what’s up tonight. Try the telescope in the clock menu.'
+      : pal?.line || greeting(id, visit, weather)
+  const memory = pal
+    ? pal.welcome
+    : last === 'coffee'
       ? 'Ready for another break?'
       : last === 'project'
         ? 'Back for a lab update?'

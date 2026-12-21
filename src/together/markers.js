@@ -1,20 +1,8 @@
 import { Vector3 } from 'three'
 import { colors, displayName } from './protocol'
+import { atlasLabels, atlasOffsets, clusters, mapPoint } from '../mapPins'
 
-// Room coordinates are local to a single floor. Only the full campus map
-// may translate another room to a building pin.
-export function mapPoint(pose, view, pin) {
-  const within = view.room || ''
-  if (within && within !== pose.room) return
-  const point = !within && pose.room ? pin(pose.room) : pose
-  if (!point) return
-  const x = (point.x - view.x) / (2 * view.r)
-  const z = (point.z - view.z) / (2 * view.r)
-  const r = Math.hypot(x, z)
-  if (view.mini && r > 0.5)
-    return { x: (0.5 * x) / r, z: (0.5 * z) / r, angle: Math.atan2(x, -z), label: point.label }
-  if (Math.max(Math.abs(x), Math.abs(z)) <= 0.5) return { x, z, label: point.label }
-}
+export { atlasOffsets, clusters, mapPoint }
 
 export function participants(state, id) {
   const list = []
@@ -42,32 +30,6 @@ export function bearing(dx, dz, yaw) {
   return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
-export function clusters(list, width, height) {
-  const result = []
-  for (const item of list) {
-    const group = result.find(
-      (p) =>
-        (p.angle == null) === (item.angle == null) &&
-        Math.abs(p.x - item.x) < width &&
-        Math.abs(p.z - item.z) < height,
-    )
-    if (group) {
-      group.ids.push(item.id)
-      group.names.push(item.name)
-      group.colors.push(item.color)
-      if (item.label && !group.labels.includes(item.label)) group.labels.push(item.label)
-    } else
-      result.push({
-        ...item,
-        ids: [item.id],
-        names: [item.name],
-        colors: [item.color],
-        labels: item.label ? [item.label] : [],
-      })
-  }
-  return result
-}
-
 // All overlays are outside the WebGL scene. A moving marker never has to
 // repaint the atlas, re-run route planning or instantiate a distant avatar.
 function layer(parent, kind) {
@@ -84,6 +46,7 @@ function paint(root, points, kind, select) {
       node = document.createElement(select ? 'button' : 'span')
       node.className = 'team-pin'
       node.append(document.createElement('i'), document.createElement('span'))
+      if (kind === 'atlas') node.lastChild.className = 'person-chip'
       root.append(node)
     }
     if (select) node.onclick = () => select(ids, node)
@@ -102,6 +65,11 @@ function paint(root, points, kind, select) {
         const title = document.createElement('strong')
         title.textContent = name
         node.lastChild.replaceChildren(title, caption.slice(name.length))
+      } else if (kind === 'atlas' && where) {
+        // The name leads. Where they are reads as a quieter second part.
+        const place = document.createElement('small')
+        place.textContent = caption.slice(text.length)
+        node.lastChild.replaceChildren(text, place)
       } else node.lastChild.textContent = caption
     }
     const label = [names.join(', '), where, metres != null ? metres + ' m' : '']
@@ -203,43 +171,6 @@ function drawCompass(root, points, limit) {
     dot.classList.toggle('east', side === 1)
     const label = names.join(', ')
     if (dot.getAttribute('aria-label') !== label) dot.setAttribute('aria-label', label)
-  })
-}
-
-// A crowded atlas may need two or more rows of captions. Move only
-// the captions, never the geographic anchor or its hit position.
-function atlasLabels(root, span) {
-  const labels = Array.from(root.children, (pin) => ({
-    node: pin.lastChild,
-    x: (parseFloat(pin.style.left) * span) / 100,
-    y: (parseFloat(pin.style.top) * span) / 100,
-    width: pin.lastChild.offsetWidth,
-  }))
-  const offsets = atlasOffsets(labels, span)
-  labels.forEach(({ node }, i) => {
-    const offset = offsets[i]
-    node.style.visibility = offset == null ? 'hidden' : ''
-    if (offset != null) node.style.top = 'calc(50% + ' + offset + 'px)'
-  })
-}
-
-export function atlasOffsets(labels, span) {
-  const taken = labels.map(({ x, y }) => ({ left: x - 9, right: x + 9, y, clearance: 25 }))
-  return labels.map(({ x, y, width }) => {
-    const left = x > span / 2 ? x - width : x
-    const right = left + width
-    const avoid = taken.filter((r) => r.left < right + 3 && r.right > left - 3)
-    const positions = avoid.flatMap((r) => [r.y - y - r.clearance, r.y - y + r.clearance])
-    const offset = positions
-      .sort((a, b) => Math.abs(a) - Math.abs(b))
-      .find(
-        (d) =>
-          y + d >= 15 &&
-          y + d <= span - 15 &&
-          avoid.every((r) => Math.abs(y + d - r.y) >= r.clearance - 0.01),
-      )
-    if (offset != null) taken.push({ left, right, y: y + offset, clearance: 32 })
-    return offset
   })
 }
 
