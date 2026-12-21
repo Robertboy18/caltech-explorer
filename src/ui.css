@@ -318,6 +318,11 @@ dialog {
   max-height: 86dvh;
   overscroll-behavior: contain;
 }
+/* A click on the padding, or a pressed button that goes away, leaves focus
+   on the dialog itself. Its controls show focus. The whole box never does. */
+dialog:focus-visible {
+  outline: none;
+}
 dialog::backdrop {
   background: #07111f50;
   backdrop-filter: blur(4px);

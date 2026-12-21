@@ -49,16 +49,20 @@ export function friendActions(id, last, buddies) {
     b.onclick = fn
     bar.append(b)
   }
-  function render() {
+  // A pressed button is replaced by the next action. Hand it the focus,
+  // which would otherwise fall back to the whole conversation.
+  function render(focus) {
     bar.replaceChildren()
     if (!state.eligible) return
     if (!state.friend) {
       button('Make friends', () => {
         state.set(true)
-        render()
+        render(true)
       })
-      return
-    }
+    } else actions()
+    if (focus) bar.querySelector('button').focus({ preventScroll: true })
+  }
+  function actions() {
     const active = buddies.current() === id
     const tag = document.createElement('span')
     tag.textContent = 'Friend'
@@ -69,7 +73,7 @@ export function friendActions(id, last, buddies) {
     button('Unfriend', () => {
       if (active && !buddies.change(null)) return
       state.set(false)
-      render()
+      render(true)
     })
   }
   render()
