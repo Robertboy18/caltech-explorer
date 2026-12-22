@@ -175,7 +175,8 @@ test('releasing a held brake keeps the driver in the cart after a mouse click', 
   await expect(action).toHaveText('Drive cart', { timeout: 90000 })
   await action.click()
   await expect(action).toHaveText('Park cart')
-  await expect(action).toBeFocused()
+  // Chrome focuses a clicked button. Safari does not, so set it for both.
+  await action.focus()
   // The second and later presses arrive as repeats while the key is held.
   for (let i = 0; i < 4; i++) await page.keyboard.down('Space')
   await page.keyboard.up('Space')
