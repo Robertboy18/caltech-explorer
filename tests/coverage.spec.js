@@ -27,7 +27,7 @@ test('the offline survey links to a particular footprint, room and its original 
   for (const [key, n] of [
     ['missing-roof', 2],
     ['missing-photo', 55],
-    ['rooms', 41],
+    ['rooms', 42],
     ['all', 194],
   ]) {
     await filter.selectOption(key)
