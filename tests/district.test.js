@@ -74,3 +74,41 @@ test('a district above the camera can still appear in a pool', () => {
   update(cam.position, true, cam)
   expect(block.visible).toBe(false)
 })
+
+test('a fully visible grove skips per-tree box tests, then repacks on a turn and restores in shade', async () => {
+  const { clipped } = await import('../src/distance')
+  const { vi } = await import('vitest')
+  const scene = new T.Scene()
+  const cam = new T.PerspectiveCamera(60, 1, 0.1, 200)
+  const grove = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 65)
+  for (let i = 0; i < grove.count; i++) {
+    grove.setMatrixAt(i, new T.Matrix4().makeTranslation(i - 32, 0, -88))
+    grove.setColorAt(i, new T.Color(i / 65, 0.5, 0.4))
+  }
+  grove.castShadow = true
+  scene.add(clipped(grove, 150))
+  const update = ranges(scene)
+  const calls = vi.spyOn(T.Frustum.prototype, 'intersectsBox')
+  try {
+    update(cam.position, false, cam)
+    expect(grove.count).toBe(65)
+    expect(calls.mock.calls.length).toBeLessThan(3)
+    cam.rotation.y = -0.5
+    update(cam.position, false, cam)
+    expect(grove.count).toBeGreaterThan(0)
+    expect(grove.count).toBeLessThan(65)
+    expect(grove.instanceColor.getX(0)).toBeGreaterThan(0)
+    update(cam.position, false, cam, true)
+    expect(grove.count).toBe(65)
+    expect(grove.instanceColor.getX(0)).toBe(0)
+    cam.rotation.y = Math.PI
+    update(cam.position, false, cam)
+    expect(grove.count).toBe(0)
+    cam.rotation.y = 0
+    update(cam.position, false, cam)
+    expect(grove.count).toBe(65)
+    expect(grove.instanceColor.getX(64)).toBeCloseTo(64 / 65)
+  } finally {
+    calls.mockRestore()
+  }
+})

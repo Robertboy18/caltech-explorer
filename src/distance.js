@@ -123,6 +123,19 @@ export function clipped(mesh, max, lowMax = max * 0.72) {
   }
   return mesh
 }
+// The least visible corner for each plane must still lie inside it. Only
+// use this shortcut for the direct view. A partial or reflected tile goes
+// through the individual tests, as before.
+function insideView(frustum, { min, max }) {
+  for (const { normal: n, constant } of frustum.planes) {
+    const x = n.x < 0 ? max.x : min.x
+    const y = n.y < 0 ? max.y : min.y
+    const z = n.z < 0 ? max.z : min.z
+    if (n.x*x + n.y*y + n.z*z + constant < 0) return false
+  }
+  return true
+}
+
 // Foliage tiles can straddle both sides of the camera. Keep one immutable
 // source per attribute, including trees whose crowns share trunk transforms.
 function visibleInstances(meshes) {
@@ -148,10 +161,16 @@ function visibleInstances(meshes) {
   })
   const tile = new T.Box3()
   for (const box of bounds) tile.union(box)
+  let ordered = true
   return (frustum, shadow) => {
     if (!meshes.some((m) => m.visible)) return
     // Retain even off-screen casters when rebuilding the shadow map.
-    const all = shadow && meshes.some((m) => m.castShadow)
+    const all = (shadow && meshes.some((m) => m.castShadow)) ||
+      (count >= 8 && frustum.containsTile(tile))
+    if (all && ordered) {
+      for (const m of meshes) m.count = count
+      return
+    }
     let n = 0,
       start = count, end = 0
     if (all || frustum.intersectsBox(tile)) {
@@ -170,6 +189,8 @@ function visibleInstances(meshes) {
         n++
       }
     }
+    if (n === count) ordered = true
+    else if (end > start) ordered = false
     // An off-camera batch can accumulate pending edits before its next
     // GPU upload. Coalesce those edits with this frame's changed slots.
     if (end > start) for (const attr of attributes.keys()) {
@@ -205,6 +226,7 @@ export function ranges(scene, drawWalkers) {
   // A tree behind the visible shoreline may still appear in a pool.
   // Include the union of mirrored bounds for all in-view water heights.
   const view = {
+    containsTile: (box) => insideView(frustum, box),
     intersectsBox(box) {
       if (frustum.intersectsBox(box)) return true
       if (lowPlane > highPlane) return false
