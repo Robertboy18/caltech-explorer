@@ -1,3 +1,4 @@
+import { loopback, serveRoom } from './entry.js'
 import { advanceWorld } from './world.js'
 import { roomNow } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -18,22 +19,11 @@ import paths from '../src/wayfinding/links.bin'
 import { loadPaths } from './buddies.js'
 loadPaths(paths)
 
-const denied = () => new Response('Open a local room from the simulator.', { status: 403 })
+const denied = () => new Response('Open a room from the simulator.', { status: 403 })
 export default {
   fetch(request, env) {
-    const url = new URL(request.url)
-    if (!url.pathname.startsWith('/_room/')) return new Response(null, { status: 404 })
-    const room = url.pathname.split('/')[2]
-    if (
-      !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
-      request.headers.get('Origin') !== url.origin ||
-      request.headers.get('Upgrade')?.toLowerCase() !== 'websocket' ||
-      !validID(room) ||
-      url.pathname !== '/_room/' + room
-    )
-      return denied()
-    const id = env.ROOMS.idFromName(room)
-    return env.ROOMS.get(id).fetch(request)
+    if (!loopback(request)) return denied()
+    return serveRoom(request, env)
   },
 }
 
@@ -60,6 +50,11 @@ export class CampusRoom extends DurableObject {
     }
   }
   fetch(request) {
+    if (new URL(request.url).pathname === '/_room/status')
+      return Response.json(
+        { service: 'campus-rooms', protocol },
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
     // Credentials travel in the upgrade, never in a request URL. The
     // server acknowledges only the application protocol.
     const [version, action, key, token] =

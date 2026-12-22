@@ -1,3 +1,4 @@
+import { roomSite, waitForRooms } from './together/availability'
 import { dragControl } from './drag'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
@@ -72,6 +73,9 @@ import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
+// Probe in parallel with campus loading. Solo startup never waits for the network check.
+const hostedRooms = import.meta.env.VITE_SITE_ROOMS === 'enabled' && roomSite(location.origin)
+const roomReady = hostedRooms && waitForRooms(location.origin)
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
@@ -262,10 +266,14 @@ function walkingStep(x,z){
   if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-// Only the dedicated local build includes the room client.
-const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+// Only dedicated loopback previews disable the offline installer.
+const localRooms =
+  (import.meta.env.MODE === 'rooms' || import.meta.env.MODE === 'practice') &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 let social, historyView, soloSky, pendingWeather, weatherTimer, lastClimate, lastClock, lastHost
 function roomEnvironment(world, t, host) {
+  // The room can confirm or release a buddy while Settings is already open.
+  if (dialog.open) refreshBuddyControl()
   if (!world) {
     clearTimeout(weatherTimer)
     pendingWeather = lastClimate = lastClock = lastHost = null
@@ -321,7 +329,7 @@ function sendWeather() {
   }, 75)
 }
 const fleet = carts(scene, ground, (x, z, driving) =>
-  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms)
+  obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
 const driveSound = cartMotor()
 let parkedView = false
 prepare(viewShaders(scene.children.slice(crowdStart)))
@@ -464,6 +472,22 @@ function help() {
     'help',
   )
 }
+function refreshBuddyControl() {
+  const anchor = $('#interiors')
+  if (!anchor) return
+  const buddy = buddies.current()
+  const current = $('#stopBuddy')
+  if (buddy == null) return current?.remove()
+  if (current?.dataset.student === String(buddy)) return
+  const stop = current ?? document.createElement('button')
+  stop.id = 'stopBuddy'
+  stop.dataset.student = String(buddy)
+  stop.textContent = 'Stop following · ' + student(buddy).name
+  stop.onclick = () => {
+    if (buddies.change(null)) dialog.close()
+  }
+  anchor.before(stop)
+}
 function settings() {
   modal(
     'Caltech Explorer menu',
@@ -485,15 +509,7 @@ function settings() {
       '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
-  const buddy = buddies.current()
-  if (buddy != null) {
-    const stop = document.createElement('button')
-    stop.textContent = 'Stop following · ' + student(buddy).name
-    stop.onclick = () => {
-      if (buddies.change(null)) dialog.close()
-    }
-    $('#interiors').before(stop)
-  }
+  refreshBuddyControl()
   $('#interiors').onclick = rooms.browse
   $('#evidence-open').onclick = () => rooms.reconstruction()
   $('#home').onclick = home
@@ -1793,7 +1809,7 @@ function visitLink(event) {
     }
   } else guide.go(index)
 }
-if (localRooms) {
+async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
@@ -1824,6 +1840,7 @@ if (localRooms) {
     },
   })
 }
+if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
 visitLink()
@@ -1832,3 +1849,12 @@ frame(last)
 startup = performance.now()
 $('#loading').remove()
 if (import.meta.env.PROD && !localRooms) saveCampus()
+if (roomReady) roomReady.then(async available => {
+  if (!available) return
+  try {
+    await enableRooms()
+    social.link()
+  } catch (error) {
+    console.warn('Private rooms unavailable', error)
+  }
+})

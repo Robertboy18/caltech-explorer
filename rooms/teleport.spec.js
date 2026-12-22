@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './roomTest.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true }).click()
 const go = (page, hash) => page.evaluate((h) => (location.hash = h), hash)
@@ -33,6 +33,7 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await expect(a.locator('#loading')).toHaveCount(0, { timeout: 60000 })
     await button(a, 'Play together')
     await button(a, 'Create private room')
+    await expect(a.locator('dialog h2')).toHaveText('Private room')
     await button(a, 'Copy invitation')
     await b.goto(await a.evaluate(() => window.invite))
     await button(b, 'Join room')

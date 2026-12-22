@@ -101,11 +101,21 @@ test('eight moving visitors converge after a delay, stale input, resync and reco
         revision: s.revision,
         positions: s.players.map((p) => p.pose.z),
       }))
-      owner.send({ type: 'delete' })
-      await until(() => sockets.every((s) => s.readyState === WebSocket.CLOSED))
       return result
     } finally {
-      for (const ws of sockets) ws.close(4000)
+      try {
+        const owner = clients[0]
+        if (owner) {
+          let deleted = false
+          owner.ws.onclose = (event) => {
+            deleted = event.code === 4004
+          }
+          owner.send({ type: 'delete' })
+          await until(() => deleted && sockets.every((s) => s.readyState === WebSocket.CLOSED))
+        }
+      } finally {
+        for (const ws of sockets) ws.close(4000)
+      }
     }
   }, protocol)
   expect(metrics).toHaveLength(8)

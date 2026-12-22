@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './roomTest.js'
 
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click()
 const go = (page, hash) => page.evaluate((hash) => (location.hash = hash), hash)

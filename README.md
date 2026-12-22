@@ -52,6 +52,12 @@ The simulator uses three.js WebGLRenderer and Vite. All assets and simulation da
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. GitHub Pages must use GitHub Actions as its source. Check the visibility of the resulting site before deploying.
 
+### Cloudflare multiplayer practice
+
+Run `npm run rooms:cloud` with Node 24 and open [the practice preview](http://127.0.0.1:4202/). Choose **Play together → Create private room → Copy invitation**. Open that link in another browser or tab on this computer and select **Join room**. The simulator runs locally, while a Cloudflare Worker runs the room. The link opens a loopback address, so it needs a configured preview on each participating computer. Use **Delete world** in the owner's browser when finished.
+
+See [practice setup and testing](docs/alpha.md#cloudflare-practice) for the private gateway configuration. Starting the preview does not deploy code. The public site remains solo.
+
 ### Local multiplayer preview
 
 Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. Use **M** to see the group on the campus map, where each visitor has a rounded name tag in their scarf color. The minimap shows nearby players and arrows point toward teammates outside your view. Each room keeps its own campus, vehicles, pedestrians, café orders and activities. Use **Play together → Reopen world** in the creator’s browser to continue after everyone leaves. The owner can delete it there. Keep the invitation private and preserve the creator’s browser storage. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
