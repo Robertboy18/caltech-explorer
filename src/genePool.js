@@ -1,8 +1,44 @@
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 import { jets } from './flow'
 
 // Rectify the slightly skewed GIS water outline around its long axis.
 // The walkway and water are independent. Only the lip rises above both.
 export const genePool = { x: -80.45, z: -166.3, y: 3.95, halfWidth: 19.85, halfDepth: 3.7 }
+// July 2026 east-end views show steps several tiles wide, even at the
+// bends. Bake one linear RGB sample per estimated 7.5 cm tile. Filtering
+// happens in tile space so a receding strand fades instead of crawling.
+export function poolMosaic() {
+  const width = 528, height = 100
+  const data = new Uint8Array(width * height * 4)
+  const blue = [9, 25, 45], rust = [73, 17, 6], gold = [133, 118, 48]
+  let previous
+  for (let x = 0; x < width; x++) {
+    const step = Math.floor(x / 4) - width / 8 + .5
+    const bend = 4 * Math.round(8 * Math.sin(.147 * step + .27))
+    // Fill the riser of each step. Adjacent blocks can be eight tiles
+    // apart, which would otherwise leave blue gaps between them.
+    const lo = Math.min(previous ?? bend, bend) - 2
+    const hi = Math.max(previous ?? bend, bend) + 2
+    previous = bend
+    for (let z = 0; z < height; z++) {
+      const row = z + .5 - height / 2
+      const color = -row > lo && -row < hi ? rust : row > lo && row < hi ? gold : blue
+      const i = (z * width + x) * 4
+      // Deterministic variation within each run of glazed tiles.
+      const glaze = .9 + .2 * ((Math.imul(i, 2654435761) >>> 0) / 4294967296)
+      for (let k = 0; k < 3; k++) data[i + k] = Math.round(color[k] * glaze)
+      data[i + 3] = 255
+    }
+  }
+  const map = new DataTexture(data, width, height)
+  map.magFilter = LinearFilter
+  map.minFilter = LinearMipmapLinearFilter
+  map.generateMipmaps = true
+  map.anisotropy = 4
+  map.needsUpdate = true
+  return map
+}
+
 const sides = [-1, 1]
 const limestone = ['#dcd5c7', '#d6cdbc', '#e0d8c8', '#e6dccb', '#d4cbbf']
 
