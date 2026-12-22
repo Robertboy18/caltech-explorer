@@ -28,6 +28,8 @@ The simulator limits draft openings and shares to three per minute with a three-
 
 Indoor reports include the room, entrance, camera and seat when available. If a saved spot is blocked, the room opens at its entrance instead.
 
+For private review, open **Report a fix → Save or review on this device**. Save a view with an optional photo, check the images, then approve for local download or decline and delete. Approval never posts a report. The queue stores up to eight reports and 10 MB of images in this browser profile. Anyone with that profile can see them. A reference photo needs permission, a place and a date. A new JPEG discards camera metadata. Check for personal details visible in the image itself.
+
 ## Explore on foot
 
 Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf). Start anywhere. In Walk mode, open **Walking tour** on a place card for a detail to look for. A checkmark on the map list means you’ve visited that stop. The next suggestion follows the booklet order.
@@ -57,6 +59,8 @@ Open a production build over HTTPS or localhost (`npm run build` then `npm run p
 The installed app runs in its own window using the browser’s graphics engine. **Settings → Graphics → Maximum** enables full detail immediately. Choose **Restart** to request the high-performance GPU when the browser creates the next WebGL context. Switching back to another setting also resets the GPU preference on restart. The system decides which GPU to use. Auto can reach Maximum detail without requesting extra power.
 
 For updates, visit the same address online and close all Explorer tabs and windows after the new build downloads. The next launch uses the new files. The development server skips offline caching.
+
+**Settings → Performance and offline copies** shows recent movement times, render size, draw calls and browser-reported downloads. Copying the numbers is optional. The sample stays in memory. If a download is incomplete, try **Repair offline copy** while connected. With two compatible builds saved, **Open previous version** switches just this tab. The same option appears on the loading screen after 16 seconds if the app stalls and the browser has a complete earlier copy.
 
 ## Controls
 
@@ -96,6 +100,8 @@ Use **M** to find a place by name or building number. Drag and zoom the map or s
 Try the red portal on the north side of Hameetman, or enter `#inside-051` directly. At Red Door, press **E** near the register to order espresso, collect it at the espresso station or sit at the long table. See the [reference photos, dimensions and benchmark instructions](docs/realism.md). Browne (`#inside-052`) depicts an earlier [Chandler serving area](https://www.caltech.edu/map/landmark_ajax/314/campus/details). Dimensions, circulation and furniture placement are estimates. In-game entry does not indicate real access.
 
 **Compare with campus.** Press **I** and try Moore’s Marandi optics lab (`#inside-093`), the Annenberg Treehouse (`#inside-016`), Resnick’s timber lounge (`#inside-019`), Fairchild’s reading room (`#inside-043`) or Beckman Auditorium (`#inside-091`). Select the photo count to open links to real views and their sources. Map cards include other spaces in the building and offer Google Earth, satellite, street map and Street View links. The simulator works offline. External references need a connection. See the [room guide, photo coverage and visual comparisons](docs/interior-references.md).
+
+**Check the models.** Open **Settings → Campus reconstruction** or `#reconstruction`. Tap a footprint or search for a name, map number or room. Select **View exterior** for its camera, or compare a documented room with its sources. Try `#reconstruction-051` for Red Door. The notes and map work offline. External photos require a connection.
 
 **Explore campus history.** Press **I → Caltech stories & traditions** or visit `#stories`. In Feynman’s office (`#inside-feynman`), approach the chalkboard and press **E** to find the original lecture recordings. In the Einstein Suite (`#inside-einstein`), approach the flowers on the coffee table to read about Einstein’s interest in music. The parlor follows the Athenaeum’s photos of the restored suite. The Athenaeum dining room has its own entrance at `#inside-061`.
 

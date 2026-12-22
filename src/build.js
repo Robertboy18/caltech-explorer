@@ -1,4 +1,6 @@
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
+import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
+import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
 import { cylinderLOD, packBatch, shareCorners } from './packedGeometry'
 import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
@@ -60,7 +62,7 @@ import { terrainGrid } from './terrainGrid'
 import { mappedStairs, stepIndex, walkingSurface } from './stairs'
 import { wilsonDrive } from './wilsonDrive'
 import { streetObjects, isStreet } from './streets'
-import { gymTrees } from './braunPlan'
+import { gymTrees, gymOutline } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
 import { district, clipped, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
@@ -427,6 +429,7 @@ function structure(b, o, ground, glass, scene) {
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
@@ -466,6 +469,12 @@ function structure(b, o, ground, glass, scene) {
   }
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      if (o.code === '003' && ring === p && i >= 5 && i < 11) {
+        // The service roof replaces six two-storey bays. Keep their
+        // tint samples in the sequence for the rest of campus.
+        if (i === 5) for (let j = 0; j < 12; j++) rnd()
+        return
+      }
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
@@ -1078,12 +1087,16 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*.53,'#3429139c','#31261a39')
   }
+  for (const tree of gardenCanopy)
+    if (!trees.some(([x,z]) => Math.hypot(tree[0]-x,tree[1]-z) < 1.48)) trees.push(tree)
+  gardenShade(patioShade)
+  fieldPlanting(trees,patioShade)
   courtyardPaths(housing,line)
   courtyardSoil(ctx,line,disk)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
-  parkCars(scene, Batch, grid)
+  parkCars(scene, Batch, grid, poolsMap, nightLight)
   const m = new T.Mesh(g, soil(texture, fields.roads, planting, poolsMap, nightLight))
   m.receiveShadow = true
   await pause()
@@ -1138,7 +1151,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
         else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
-        else if (lean || pitch || spread) leaningTrunk(steps.contacts, obj)
+        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(steps.contacts, obj)
         else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
@@ -1278,6 +1291,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   details(scene, decor, ground, data, deck)
   scene.add(district(deck.mesh(true), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)
+  gardenDetails(decor, ground)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
   roadFronts(decor,ground)

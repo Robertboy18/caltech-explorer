@@ -20,10 +20,10 @@ export function unpackHeights(bytes) {
   }
   return out
 }
-export async function loadHeights() {
+export async function loadHeights(version = '') {
   if (import.meta.env.PROD && typeof DecompressionStream !== 'undefined') {
     try {
-      const res = await fetch('./data/heights.packed')
+      const res = await fetch('./data/heights.packed' + version)
       if (res.ok) {
         const buf = await new Response(
           res.body.pipeThrough(new DecompressionStream('gzip')),
@@ -35,5 +35,9 @@ export async function loadHeights() {
       /* Older browsers can read the original survey. */
     }
   }
-  return new Int16Array(await (await fetch('./data/relief.bin')).arrayBuffer())
+  const response = await fetch('./data/relief.bin' + version)
+  const buffer = await response.arrayBuffer()
+  if (!response.ok || buffer.byteLength !== 1001 * 1201 * 2)
+    throw Error('Incomplete terrain survey')
+  return new Int16Array(buffer)
 }

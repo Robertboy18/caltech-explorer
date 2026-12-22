@@ -400,6 +400,28 @@ test('a chase camera retracts before a vertical stair support and stays under th
   } finally { globalThis.innerHeight = old }
 })
 
+test('a walker can tilt up to the Kellogg clock without pushing the camera into the ground', () => {
+  const cam = new PerspectiveCamera()
+  const p = { x: 23, z: 118, yaw: -3.112, orbit: 0, pitch: 0.3, frameTime: 1 / 60 }
+  const old = globalThis.innerHeight
+  try {
+    globalThis.innerHeight = 720
+    const draw = () => chaseCamera(p, cam, () => 0, () => false, 0)
+    draw()
+    const position = cam.position.clone()
+    expect(position.y).toBeGreaterThan(1.1)
+    for (const pitch of [0.5, 0.75, 1.1, 1.46]) {
+      p.pitch = pitch
+      draw()
+      expect(position.distanceTo(cam.position)).toBeLessThan(0.001)
+      const y = cam.getWorldDirection(position.clone()).y
+      expect(y).toBeCloseTo(Math.sin(pitch - 0.315 + 0.112))
+    }
+  } finally {
+    globalThis.innerHeight = old
+  }
+})
+
 test('a wall behind the player leaves a forward view, with a damped return to chase distance', () => {
   const cam = new PerspectiveCamera()
   const p = { x: 0, z: 0, yaw: -Math.PI / 2, orbit: 0, pitch: -0.031, frameTime: 1 / 60 }

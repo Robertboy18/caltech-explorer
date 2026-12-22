@@ -128,7 +128,8 @@ export function report(shot, view) {
   const sharing = !!(navigator.share && navigator.canShare)
   modal(
     'Report a fix',
-    `<p>Reports go to the <strong>public Caltech Explorer issue tracker</strong>. Review your draft on GitHub, sign in and select <strong>Create issue</strong> to send it.</p>
+    `<section id="reportForm">
+ <button id="reportLocal">Save or review on this device <span>Local only</span></button>
  ${screenshot ? `<figure class="shot"><img alt="Current simulator view" src="${preview}"><figcaption>This view${view.place ? ' · near ' + escape(view.place) : ''}</figcaption></figure>` : '<p class="status">The screenshot could not be captured here. The link to this view is still included.</p>'}
  <div class="field">
    <label for="reportNote">What looks off?</label>
@@ -136,17 +137,26 @@ export function report(shot, view) {
    <textarea id="reportNote" aria-describedby="reportPhotoHint" rows="3" required maxlength="${limits.note}" placeholder="The doors on the north side are glass, not wood…"></textarea>
  </div>
  <label class="field">Where and when was your photo taken?<input id="reportWhere" maxlength="${limits.where}" placeholder="North side of Lloyd, facing south, May 2026"></label>
- <p class="hint">Your description and view link go to GitHub when you open the draft. Leave out personal details. Check photos for faces and location metadata before attaching them.</p>
+ <p class="hint">Opening a draft sends your description and simulator view link to GitHub. The issue tracker is <strong>public</strong>. Leave out personal details. Sign in and select <strong>Create issue</strong> to post. Check photos for faces and location metadata before attaching them.</p>
  <button class="primary" id="reportIssue">Review on GitHub ↗</button>
  <p class="status" id="reportStatus" role="status"></p>
  ${screenshot ? '<button id="reportSave">Save screenshot</button>' : ''}
  <button id="reportText">Save full report as text</button>
  ${sharing ? `<details><summary>Share a copy with someone else</summary>
  <label class="field">Optional photos · up to ${limits.photos}, ${limits.megabytes} MB total<input id="reportPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
- <button id="reportShare">Choose recipient…</button></details>` : ''}`,
+ <button id="reportShare">Choose recipient…</button></details>` : ''}
+ </section><section id="local-review" hidden></section>`,
     'chat',
   )
   const message = $('#reportStatus')
+  const form = $('#reportForm')
+  const queue = $('#local-review')
+  dialog.addEventListener('close', () => {
+    // Release draft contents and file inputs even if this is the last panel used.
+    if (dialog.open) return
+    form.remove()
+    queue.remove()
+  }, {once:true})
   const note = $('#reportNote')
   const where = $('#reportWhere')
   const status = text => { message.textContent = text }
@@ -158,6 +168,19 @@ export function report(shot, view) {
     photos: photos.length,
     screenshot: !!screenshot,
   })
+  const local = $('#reportLocal')
+  local.onclick = async () => {
+    local.disabled = true
+    try {
+      const { review } = await import('./review')
+      if (local.isConnected && dialog.open)
+        review({ details: details(), shot, save, status })
+    } catch {
+      status('Review unavailable here. Your report is still in the form.')
+    } finally {
+      local.disabled = false
+    }
+  }
   function allowed() {
     if (!note.value.trim()) {
       status('Describe the problem first.')
@@ -240,6 +263,9 @@ export function report(shot, view) {
   }), 'caltech-explorer-report.txt')
   if (screenshot) {
     $('#reportSave').onclick = () => save(shot, name)
-    dialog.addEventListener('close', () => URL.revokeObjectURL(preview), { once: true })
+    const img = $('#reportForm .shot img')
+    const revoke = () => URL.revokeObjectURL(preview)
+    if (img.complete) revoke()
+    else img.onload = img.onerror = revoke
   }
 }

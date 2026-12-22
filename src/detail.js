@@ -218,6 +218,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
    float weather=texture2D(grain,metres*.066+patches.a*.002).a-.5;
+   // Fox Stanton has poured orange polyurethane, without the square
+   // concrete joints of the adjoining apron. Retain a fine rubber grain.
+   if(z>461. && z<547. && x> -205. && x< -24. && base.r>base.g*2.){
+     pavement=0.;
+     aggregate=(flecks.r-.5)*.69+(patches.r-.5)*.19;
+   }
    if(campus.x>130.7 && campus.x<142.55 && campus.y> -202.5 && campus.y< -157.){
      base=vec3(.245,.237,.223);
      if(abs(campus.x-136.36)<.36 && campus.y> -198. && campus.y< -160.) base=vec3(.55,.51,.45);
@@ -300,6 +306,23 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        lawnMask*=1.-bark;
        pavement*=1.-bark;
      }
+   }
+   // Throop's fine aggregate walk forks beside the geology plaques.
+   // Preserve the planted edges and the brick steps up to Kellogg.
+   if(x>2. && x<34. && z>82. && z<116.) {
+     float extent=smoothstep(2.,6.,x)*(1.-smoothstep(32.,34.,x))*
+       smoothstep(82.,88.,z)*(1.-smoothstep(111.,116.,z));
+     float aggregate=extent*pavement*(1.-lawnMask);
+     base=mix(base,vec3(.265,.218,.185)*(.96+.7*(flecks.g-.5)+.29*(patches.g-.5)),aggregate*.77);
+     seam*=1.-.9*aggregate;
+     score*=1.-.84*aggregate;
+     float edge=min(29.65-.115*(z-90.)-x,3.9-length((campus-vec2(27.9,90.45))*vec2(1.23,1.)));
+     float bed=smoothstep(-.07,.09,edge+.09*(patches.g-.5));
+     float shade=.64+.36*smoothstep(.3,1.37,length(campus-vec2(28.59,90.45)));
+     base=mix(base,vec3(.195,.106,.059)*shade*(.94+1.1*(flecks.g-.5)+.3*(coarse.g-.5)),bed);
+     soil=bed;
+     lawnMask*=1.-bed;
+     pavement*=1.-bed;
    }
    // The two small beds beside the new cooling towers are open mulch.
    // Use the original bed mask, leaving their rounded kerbs and cross path.

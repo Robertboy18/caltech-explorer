@@ -77,7 +77,7 @@ const norm = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
-export function atlas(list, jump, drawMap, p, initial = 'All', nav) {
+export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
   let panel,preview
   function go(i,l) {
     if(!panel?.choose(l)) jump(i,l)
@@ -415,5 +415,5 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav) {
     }
   }
   filter()
-  if(nav)panel=directionsPanel($('#finder'),nav,frameTrip)
+  if(nav)panel=directionsPanel($('#finder'),nav,frameTrip,goal)
 }

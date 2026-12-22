@@ -62,6 +62,11 @@ svg {
 #loading span {
   color: #cbd7e2;
 }
+#retry a {
+  margin: 5px 8px;
+  color: #ffb680;
+  line-height: 2;
+}
 .affiliation a { color: inherit; }
 #loading .affiliation,
 dialog .affiliation {
@@ -344,6 +349,7 @@ header button,
   margin-left: auto;
 }
 dialog > button,
+#reportForm > button,
 .wide {
   display: flex;
   width: 100%;
@@ -655,6 +661,32 @@ output {
   );
   margin: 14px 0;
   position: relative;
+}
+.split-time {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.split-time time { text-align: right; }
+#dash-feedback { color: #ffb686; font-weight: 800; }
+#dash-tap { height: 46px; touch-action: none; justify-content: center; }
+.rhythm {
+  position: relative;
+  height: 8px;
+  margin: 13px 4px;
+  background: linear-gradient(90deg, #ffffff29 26%, #ff762b 26% 74%, #ffffff29 74%);
+  border-radius: 5px;
+}
+.rhythm i {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #1325328a;
+  transform: translate(-50%,-50%);
 }
 .meter b {
   position: absolute;
@@ -969,10 +1001,47 @@ dialog:has(#directory) {
 #atlas:has(.house-pin) #zoom button {
   padding: 4px 9px;
 }
-#drop-again {
+#drop-again,
+#switch-lights {
   padding: 5px 9px;
   background: #cb4d11;
   font-size: 12px;
+}
+#card .tradition [aria-controls] { display: none }
+@media (max-height: 580px), (max-width: 850px) {
+  #card .tradition [aria-controls] {
+    display: inline-flex;
+    padding: 8px 10px;
+    font-size: 12px;
+    margin: 5px 0 0 4px;
+    background: #ffffff17;
+  }
+  #card .tradition [aria-expanded="false"] + #tradition-info { display: none }
+  #card .tradition :is(#drop-again, #switch-lights) {
+    padding: 8px 9px;
+    margin-top: 5px;
+  }
+}
+@media (max-width: 850px) and (orientation: portrait) {
+  #hud:has(.mode.selected) #card:has(.tradition) {
+    top: 73px;
+    bottom: auto;
+  }
+  #card article.tradition {
+    width: min(314px, 73vw);
+    padding: 8px 10px;
+    max-height: calc(100dvh - 286px);
+    overflow-y: auto;
+  }
+}
+
+/* Keep the star and first letter clear even on 320 × 568 screens. */
+@media (orientation: portrait) and (max-height: 819px) {
+  #hud:has(.mode.selected) #card:has(.tradition) { top: 66px }
+  #card article.tradition { padding: 4px 6px }
+  #card .tradition:not(:has([aria-expanded="true"])) header { float: right; padding-top: 2px }
+  #card .tradition:not(:has([aria-expanded="true"])) header > :is(h3, svg) { display: none }
+  #hud #card .tradition :is(#drop-again, #switch-lights, [aria-controls]) { margin-top: 0 }
 }
 
 /* Keep the map accessible when a tour card occupies the upper left. */
@@ -1324,6 +1393,14 @@ dialog .quality {
 
 /* Report a fix: screenshot, note and reference photos. */
 dialog:has(#reportNote) { width: min(520px, 94vw); }
+#reportForm #reportLocal {
+  margin: 0 0 12px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#reportLocal span { flex: none; font-size: 12px; color: #95e3c7; }
+#reportForm .hint { line-height: 1.45; }
+#reportForm #reportIssue { color: #1e2730; background: var(--orange); }
 .shot { margin: 0 0 12px; }
 .shot img {
   display: block;

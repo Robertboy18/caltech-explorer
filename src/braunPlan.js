@@ -1,3 +1,16 @@
+// The Facilities footprint wraps both the gym and its lower service wing
+// at the pool. Split along the two edges visible on the 2026 aerial.
+export const poolCorner = [-173.47, 446.02]
+export const gymOutline = (p) => [...p.slice(0, 6), poolCorner, ...p.slice(11)]
+export const poolOutline = (p) => [...p.slice(5, 12), poolCorner]
+// B23 returns rise about half a metre from the drive to the pool.
+export const poolTop = (b, x, z) => b.base + 2.54 + (x + 179.9) * 0.047 - (z - 448) * 0.04
+export function gymHeight(b, x, z) {
+  if (b.base !== undefined && x > -182.68 && z > 444.33 && (z > poolCorner[1] || x > poolCorner[0]))
+    return poolTop(b, x, z)
+  return b.top
+}
+
 // B23 pier spacing and the round bed fix the local axes. The center of
 // the middle door is displaced along the diagonal from the GIS midpoint.
 export const gymYaw = 2.131,

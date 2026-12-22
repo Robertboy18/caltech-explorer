@@ -1,9 +1,11 @@
 import { dragControl } from './drag'
 import { lightweight, pixelRatio, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
+import { frameStats } from './frameStats'
 import { carts } from './carts'
 import { fountainClock } from './flow'
 import { porchClock } from './sharedEntry'
+import { kelloggClock } from './throopClock'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
@@ -43,7 +45,7 @@ import { ranges } from './distance'
 import { photographicLight } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
-import { stopIndex } from './routes'
+import { eventView, stopIndex } from './routes'
 import { places } from './places'
 import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
@@ -57,7 +59,7 @@ import { atmosphere, skyOptions } from './sky'
 import { air, weatherSystem } from './weather'
 import { soundscape } from './soundscape'
 import { weatherPanel, weatherSummary } from './weatherPanel'
-import { selectWeather } from './conditions'
+import { selectWeather, weatherKind } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
@@ -65,17 +67,20 @@ import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
-const load = (k) =>
-  fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
+const release = document.documentElement.dataset.release
+const edition = release ? '?v=' + release : ''
+const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
-  loadHeights(),
+  loadHeights(edition),
   load('landmarks'),
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
 ])
+// Preserve the survey's original index for the lazy reconstruction map.
+data.survey = data.buildings
 broadSite(data)
 terraceBeds(data)
 instituteBeds(data)
@@ -93,6 +98,10 @@ const renderer = new T.WebGLRenderer({
   canvas, antialias: !compact,
   powerPreference: performanceGPU ? 'high-performance' : 'default',
 })
+const stats = frameStats()
+let startup, contextLosses = 0
+// Include all passes, even a window or a reflection, in the same sample.
+renderer.info.autoReset = false
 const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
@@ -134,6 +143,7 @@ const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
 const porchTime = porchClock(scene)
+const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
@@ -157,6 +167,7 @@ function resize() {
   cam.updateProjectionMatrix()
 }
 function applyGraphics() {
+  stats.reset()
   const level = graphics.level
   low = lightweight(level)
   scene.userData.graphics = level
@@ -346,10 +357,14 @@ function settings() {
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
-      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
+      '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
+      '<button id="diagnostics">Performance and offline copies</button>' +
+      '<button id="evidence-open">Campus reconstruction</button>' +
+      '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
     'gear',
   )
   $('#interiors').onclick = rooms.browse
+  $('#evidence-open').onclick = () => rooms.reconstruction()
   $('#home').onclick = home
   $('#names').onclick = () => {
     labels = !labels
@@ -380,10 +395,21 @@ function settings() {
     photoMode(true)
   }
   $('#keys').onclick = help
+  $('#diagnostics').onclick = async event => {
+    const button = event.currentTarget
+    try {
+      const { diagnostics } = await import('./diagnostics')
+      if (dialog.open && button.isConnected)
+        diagnostics({ stats, startup, contextLosses, graphics, renderer, release, localRooms, settings })
+    } catch {
+      button.textContent = 'Performance panel unavailable. Try reconnecting.'
+    }
+  }
   $('#clearVisits').onclick = event => {
     resetTourProgress()
     resetCafeOrder()
-    event.currentTarget.textContent = 'Walk and order cleared'
+    games.hunts.clear()
+    event.currentTarget.textContent = 'Walk, hunts and order cleared'
     event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
@@ -435,6 +461,17 @@ async function reportFix() {
     report(shot, view)
   } catch {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
+  }
+}
+async function past(year) {
+  modal('Throop through time', '<div id="archive">Opening the model…</div>', 'map')
+  const opening = $('#archive')
+  try {
+    const { openHistory } = await import('./history')
+    if (dialog.open && opening.isConnected) openHistory(opening, data, ground, compact, year)
+  } catch (error) {
+    console.warn('Campus history unavailable', error)
+    if (opening.isConnected) opening.textContent = 'Campus history could not load. Try again when online.'
   }
 }
 let tracked
@@ -566,7 +603,11 @@ const guide = tour(
     ms = customs.select(i, ms)
     drawn = null
   },
-  customs.play,
+  () => {
+    const caption = customs.play()
+    drawn = null
+    return caption
+  },
   buildingAt,
   place => rooms.forPlace(place, true),
   visitLink,
@@ -618,6 +659,7 @@ function enterCart(cart) {
   document.querySelector('[data-mode="2"]').classList.remove('selected')
 }
 const navigation = directions({
+  inCart: () => !!fleet.active,
   p,
   scene,
   paths: data.paths,
@@ -651,6 +693,8 @@ const games = gamesUI({
   rooms,
   p,
   guide,
+  outdoors: () => mode !== 1 && !rooms.inside && !fleet.active && !photo,
+  stopFor: goal => navigation.stopFor(goal),
   scene,
   ground,
   replay,
@@ -668,6 +712,7 @@ talk.id = 'talk'
 talk.hidden = true
 $('#hud').append(talk)
 let nearby,
+  walkerPause = 0,
   lastUpdate = -Infinity,
   animate = false,
   minute,
@@ -678,7 +723,7 @@ const localHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
 })
 talk.onclick = () => {
-  if (nearby) chat(nearby, modal)
+  if (nearby) chat(nearby, modal, weatherKind(skyOptions))
 }
 soundtrack($('#music'))
 document
@@ -730,9 +775,10 @@ onkeydown = (e) => {
       games.stop()
       return
     }
-    if (!e.repeat && e.code === 'Space') {
-      games.shoot()
+    if (e.code === 'Space') {
       e.preventDefault()
+      if (!e.repeat) games.shoot()
+      return
     }
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
@@ -808,13 +854,15 @@ function cancelDrags() {
 window.addEventListener('resize', cancelDrags)
 window.visualViewport?.addEventListener('resize', cancelDrags)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) reset()
-  else syncCartSound()
+  if (document.hidden) {
+    activeFrame = false
+    reset()
+  } else syncCartSound()
 })
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece')) event.preventDefault()
+    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece, .era-stage')) event.preventDefault()
   }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
@@ -836,10 +884,12 @@ let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = fal
 let suspended = false
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
+  contextLosses++
   suspended = true
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false
+  renderer.info.autoReset = false
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
   drawn = null
@@ -858,13 +908,17 @@ function frame(now) {
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)
   last = now
+  if (previousIndoor !== rooms.inside) stats.reset()
   if (previousIndoor !== rooms.inside || dialog.open) {
     graphics.reset(now)
     previousIndoor = rooms.inside
   }
   // The interval ending now belongs to the preceding render. Never train
   // on sky animation, hover, loading, cached frames or a hidden tab.
-  if (graphics.observe(now, activeFrame && !document.hidden && !dialog.open)) {
+  const measuring = activeFrame && !document.hidden && !dialog.open
+  stats.record(delta * 1000, measuring && now > startup + 1200, renderer.info.render)
+  renderer.info.reset()
+  if (graphics.observe(now, measuring)) {
     applyGraphics()
     drawn = null
   }
@@ -872,6 +926,7 @@ function frame(now) {
   if (dialog.open) {
     // The clock and motion pause here. Preview sound while the weather
     // menu is open, including a change from rain to clear and back.
+    walkerPause += delta * 1000
     if (ambient.active) ambient.tick(now, cam, p, mode, 0, rooms.location())
     reset()
     requestAnimationFrame(frame)
@@ -923,7 +978,9 @@ function frame(now) {
     p.alt = eye - terrain
   }
   p.pedalSpeed = mode === 2 && !fleet.active && dt ? f * step / dt : 0
-  if (rooms.inside) {
+  if (games.running?.dash) {
+    games.stride(document.hidden ? 0 : dt)
+  } else if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
@@ -1011,7 +1068,15 @@ function frame(now) {
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   const travel = mode === 0 ? distance : Math.sign(f) * distance
-  const walk = mode === 0 && !photo && !rooms.inside && !games.running ? {
+  // Look out from eye height at the two Hall events. The chase camera
+  // puts the visitor's head directly over the landing and lower lights.
+  if (customs.active &&
+    (mode !== 0 || Math.hypot(p.x - eventView[0], p.z - eventView[1]) > 7 ||
+      games.running || fleet.active || p.seat)) {
+    ms = customs.select(null, ms)
+    drawn = null
+  }
+  const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
     floor,
     heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
@@ -1024,13 +1089,6 @@ function frame(now) {
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
   avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
-  if (
-    customs.active &&
-    (mode !== 0 || Math.hypot(p.x + 16, p.z - 108) > 12 || games.running)
-  ) {
-    ms = customs.select(null, ms)
-    drawn = null
-  }
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
@@ -1038,11 +1096,12 @@ function frame(now) {
     minute = Math.floor(ms / 60000)
     hour = Number(localHour.format(ms))
     porchTime(hour, minute)
+    gardenTime(hour, minute)
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
-    const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
+    const state = updateWalkers(now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
@@ -1070,8 +1129,9 @@ function frame(now) {
   }
   replay.tick(cam, delta)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
+  games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
@@ -1085,6 +1145,8 @@ function frame(now) {
   previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
+    // Some interior windows draw the campus again using the outdoor materials.
+    renderBikeShadow(renderer, sun, null)
     const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
       Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
@@ -1135,7 +1197,7 @@ function frame(now) {
     activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
-    renderBikeShadow(renderer, sun, mode === 2 && !fleet.active ? bike : null)
+    renderBikeShadow(renderer, sun, walk || (mode === 2 && !fleet.active) ? bike : null, !!walk)
     expose(scene, cam, low)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)
@@ -1145,9 +1207,38 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+const periodLink = /#throop(?:-(1910|1957|2026))?$/
+let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  // Back from the tour note dismisses a comparison. Replaying the previous
+  // hash would teleport to an old destination or the opening flight.
+  const returning = event?.type === 'hashchange' && walkReturn !== undefined &&
+    walkReturn === history.state?.walkEntry && periodLink.test(event.oldURL)
+  walkReturn = undefined
+  if (returning) {
+    dialog.close()
+    return
+  }
+  const period = location.hash.match(periodLink)
+  if (period?.index === 0) {
+    // Comparing the site is a pause in the walk. Keep an active route
+    // until the visitor chooses a location from the model.
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    walkReturn = history.state?.walkReturn
+    return past(Number(period[1] || 1957))
+  }
   navigation.stop()
+  if (location.hash === '#sprint' || location.hash === '#interferometer' || location.hash === '#hunts') {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    return games.open(location.hash === '#sprint' ? 5 : location.hash === '#interferometer' ? 6 : 7)
+  }
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
     games.stop()
@@ -1157,7 +1248,19 @@ function visitLink(event) {
     return
   }
   lastUpdate = -Infinity
-  if (location.hash === '#stories') return openStories()
+  const evidence = location.hash.match(/^#reconstruction(?:-(\d{3}[A-Z]?(?:-\d+)?))?$/)
+  if (evidence) {
+    reset()
+    games.stop()
+    replay.stop()
+    if (photo) photoMode(false)
+    return rooms.reconstruction(evidence[1])
+  }
+  if (location.hash === '#stories') {
+    games.stop()
+    if (photo) photoMode(false)
+    return openStories()
+  }
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
   let exteriorIndex
@@ -1184,6 +1287,8 @@ function visitLink(event) {
     dialog.close()
     if (at.room) return rooms.restorePose(at)
     const { mode: travel, ...view } = at
+    // A room exit writes its original door pose. Apply the saved point last.
+    rooms.leave()
     // Place the visitor first so the mode change can move them out of a wall.
     Object.assign(p, view)
     stairY = perch = undefined
@@ -1286,6 +1391,8 @@ function visitLink(event) {
     '#p3-roof': [-54, 396, -1.91, 8, -.38],
     '#field-edge': [-40, 350, -1.91, 6, -.29],
     '#turtles': [7.88, 102, 0, 1.1, -.51],
+    '#throop-clock': [27, 120, -2.68, 1.69, .66],
+    '#throop-rocks': [31.62, 89.34, -1.59, 1.69, -.115],
     '#mudd-passage': [-225.2,112.51,Math.PI/2,1.77,.16],
     '#pond-bridges': [23, 95, -1.32, 8, -.56],
     '#mall-fronts': [-13, -24, -.59, 3.6, -.08],
@@ -1297,7 +1404,7 @@ function visitLink(event) {
     '#kerckhoff-corner':[-100,57.3,-1.57,1.8,.09],
     '#mudd-drive': [-220,129.3,1.57,1.9,.14],
     '#broad-link': [-163.4,-208,0,1.85,.19],
-    '#calder-arches': [-112.76,4,3.14159,1.9,.27],
+    '#calder-arches': [-111, 8.8, -2.98, 2.1, .51],
     '#kerckhoff-walk': [-125, 75.9, -1.57, 1.77, .13],
     '#west-lawn': [-239, -166, 1.57, 1.77, .06],
     '#broad-steps': [-224, -206.6, 1.57, 1.77, .04],
@@ -1368,7 +1475,7 @@ function visitLink(event) {
     dialog.close()
     const walking = [
       '#rain',
-      '#mudd-passage',
+      '#mudd-passage', '#throop-clock', '#throop-rocks',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
       '#catalina-steps', '#catalina-patio', '#del-mar-court',
@@ -1411,7 +1518,8 @@ if (localRooms) {
 }
 addEventListener('hashchange', visitLink)
 visitLink()
-if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
+if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
+startup = performance.now()
 $('#loading').remove()
 if (import.meta.env.PROD && !localRooms) saveCampus()

@@ -75,16 +75,45 @@ export async function checkForUpdate() {
   await Promise.race([check(), new Promise(resolve => setTimeout(resolve, 2500))])
 }
 
+// Ask only the worker controlling this tab. A previous release may not
+// implement edition discovery yet. Never hold up the rest of the panel.
+export function editions(fix = false, worker = navigator.serviceWorker?.controller) {
+  if (!worker) return Promise.resolve()
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    const timer = setTimeout(done, fix ? 25000 : 3200)
+    function done(state) {
+      clearTimeout(timer)
+      port1.close()
+      resolve(state)
+    }
+    port1.onmessage = (event) => done(event.data)
+    try {
+      worker.postMessage(fix ? 'campus-repair' : 'campus-editions', [port2])
+    } catch {
+      done()
+    }
+  })
+}
+
+function updateOffline(saved) {
+  const release = document.documentElement.dataset.release
+  if (release && (saved?.current === release || saved?.previous === release)) offline = 'Ready offline'
+  else offline = saved?.repairable ? 'Offline copy incomplete' : 'Offline unavailable'
+  refresh()
+}
+
 export async function saveCampus() {
   try {
-    const registration = await navigator.serviceWorker.register(typeof DecompressionStream === 'undefined' ? './sw.js?raw' : './sw.js', { updateViaCache: 'none' })
+    const raw = typeof DecompressionStream === 'undefined'
+    const registration = await navigator.serviceWorker.register(raw ? './sw.js?raw' : './sw.js', { updateViaCache: 'none' })
     const worker = registration.installing
     if (!registration.active && worker) await activated(worker)
-    offline = 'Ready offline'
+    updateOffline(await editions(false, registration.active))
   } catch {
     offline = 'Offline unavailable'
+    refresh()
   }
-  refresh()
 }
 
 function instructions() {
@@ -101,6 +130,7 @@ function instructions() {
 
 export function installButton(button) {
   refresh()
+  if (navigator.serviceWorker?.controller) editions().then(updateOffline)
   button.onclick = async () => {
     const help = document.querySelector('#installHelp')
     const prompt = offer

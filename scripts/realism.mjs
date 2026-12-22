@@ -3223,7 +3223,187 @@ async function start(reload = false) {
     }
   }, day)
 }
-// Cross both room streaming boundaries, then turn to reveal unseen tiles.
+async function historyViews() {
+  await go('throop')
+  const canvas = page.locator('#history canvas')
+  await page.locator('#history canvas[data-year="1957"]').waitFor()
+  for (const year of [1957, 1910, 2026]) {
+    await page.locator('button[data-year="' + year + '"]').click()
+    for (const view of ['lawn', 'west', 'arches', 'east', 'plan']) {
+      await page.locator('button[data-preset="' + view + '"]').click()
+      await page
+        .locator('#history canvas[data-view="' + view + '"][data-year="' + year + '"]')
+        .waitFor()
+      const name = 'throop-' + year + '-' + view
+      cameras[name] = { year, view, viewport, zoom: await canvas.getAttribute('data-zoom') }
+      await page.locator('.era-stage').screenshot({ path: dir + '/' + name + '.jpg', quality: 95 })
+    }
+  }
+  const trials = await page.evaluate(async () => {
+    const canvas = document.querySelector('#history canvas')
+    const gl = canvas.getContext('webgl2')
+    const count = { draw: 0, create: 0, remove: 0 }
+    // Observe only the model's context. Do not include campus resources or
+    // force GPU readback. A correct cycle returns to the same buffer count.
+    for (const method of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+      'createBuffer',
+      'deleteBuffer',
+    ]) {
+      const original = gl[method]
+      const field = method.startsWith('draw')
+        ? 'draw'
+        : method === 'createBuffer'
+          ? 'create'
+          : 'remove'
+      gl[method] = function (...args) {
+        count[field]++
+        return original.apply(this, args)
+      }
+    }
+    const frame = () => new Promise(requestAnimationFrame)
+    const rows = []
+    for (const year of [1910, 1957, 2026, 1910, 1957, 2026, 1910, 1957, 2026]) {
+      await frame()
+      const start = performance.now()
+      const calls = count.draw
+      document.querySelector('button[data-year="' + year + '"]').click()
+      const switchMs = performance.now() - start
+      await frame()
+      await frame()
+      const ms = performance.now() - start
+      if (+canvas.dataset.year !== year) throw Error('Wrong period')
+      rows.push({
+        year,
+        switchMs,
+        ms,
+        calls: count.draw - calls,
+        buffers: count.create - count.remove,
+      })
+    }
+    const draws = count.draw
+    for (let i = 0; i < 9; i++) await frame()
+    if (draws !== count.draw) throw Error('The idle model kept drawing')
+    document.querySelector('dialog').close()
+    await frame()
+    await frame()
+    return { rows, released: gl.isContextLost() }
+  })
+  await writeFile(dir + '/throop.json', JSON.stringify(trials, null, 2))
+  if (!trials.released || trials.rows.at(-1).buffers > trials.rows[2].buffers)
+    throw Error('Check model resources after a year change')
+}
+
+async function stadiumViews() {
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  if (!mobile) {
+    // The two mast heads and feet in Athletics' elevated 1000×563
+    // photograph fix a near-level camera with a downward lens shift.
+    await page.setViewportSize({ width: 1000, height: 563 })
+    const eye = await page.evaluate(
+      () => qa.ground(-175.7, 460.6) + 9.65 - qa.ground(-184.73, 449.25),
+    )
+    await outdoor(-184.73, 449.25, 2.519, 0.011, eye)
+    await page.evaluate(() => {
+      qa.cam.fov = 61
+      qa.cam.setViewOffset(1000, 563, 0, 64.5, 1000, 563)
+    })
+    await shot('upper-deck')
+    cameras['upper-deck'].offsetY = 64.5
+    await page.evaluate(() => {
+      qa.cam.fov = 62
+      qa.cam.clearViewOffset()
+    })
+    await page.setViewportSize(viewport)
+  }
+  for (const [name, x, z, yaw, pitch, eye = 1.66, dark] of [
+    ['terrace', -163.9, 448.3, 2.84, -0.35, 14.2],
+    ['apron', -169, 447, 2.59, -0.285, 12.8],
+    ['service', -185, 453.6, 1.17, 0.06, 1.7],
+    ['pool-wing', -171.9, 448, -1.59, -1.46, 24],
+    ['deck', -174.8, 429.55, Math.PI / 2, -0.47, 9.32],
+    ['swim', -172, 425, 1.775, -0.09, 1.7],
+    ['bleacher', -117.534, 460.89, Math.PI - 0.008, -0.1, 1.32],
+    ['turn', -138, 445, Math.PI - 0.06, -0.51, 16],
+    ['roof', -114, 504, 0, -1.55, 117],
+    ['cage', -168.2, 497.8, -2.04, 0.09],
+    ['circle', -182.15, 504.3, 1.59, -0.03],
+    ['finish', -72.1, 538.3, -Math.PI / 2 - 0.008, -0.15, 1.55],
+    ['jump', -96, 548.8, -1.655, -0.15],
+    ['stands', -100.3, 464.2, -0.99, -0.07],
+    ['south', -163.3, 545.1, 0.51, -0.01],
+    ['dusk', -166.8, 452.6, 2.6, -0.11, 6.5, '2026-12-18T17:13:00-08:00'],
+    ['night', -119.8, 532.1, -0.92, -0.02, 1.62, night],
+    ['lanes', -128.4, 533.5, -1.9, -0.27, 1.62, night],
+  ]) {
+    if (dark) await page.evaluate((t) => qa.fixed(t), dark)
+    await outdoor(x, z, yaw, pitch, eye)
+    await shot(name)
+  }
+}
+
+async function gardenViews() {
+  // Exercise the actual forked and leaning trunk contacts after their
+  // orientation, scale and ground elevation have all been applied.
+  const paths = await page.evaluate(() => {
+    const { data, ground } = qa
+    const blocked = []
+    let samples = 0
+    for (const [path] of data.paths) {
+      for (let i = 1; i < path.length; i++) {
+        const [x, z] = path[i - 1],
+          [u, v] = path[i]
+        if (
+          Math.max(x, u) < -6 ||
+          Math.min(x, u) > 37 ||
+          Math.max(z, v) < 60 ||
+          Math.min(z, v) > 124
+        )
+          continue
+        const n = Math.max(1, Math.ceil(Math.hypot(x - u, z - v) * 6))
+        const count = i + 1 === path.length ? n + 1 : n
+        for (let j = 0; j < count; j++) {
+          const a = x + ((u - x) * j) / n,
+            b = z + ((v - z) * j) / n
+          if (a < -6 || a > 37 || b < 60 || b > 124) continue
+          const base = ground(a, b)
+          samples++
+          if (ground.contacts.hits(a, b, 0.52, base, base + 2.1)) blocked.push([a, b])
+        }
+      }
+    }
+    return { samples, blocked }
+  })
+  await writeFile(dir + '/garden-paths.json', JSON.stringify(paths))
+  if (paths.samples < 1000 || paths.blocked.length)
+    throw Error('Check garden contacts at ' + (paths.blocked[0] ?? 'missing paths'))
+  await page.evaluate(() => qa.photoMode(true))
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  for (const [name, x, z, yaw, pitch, eye = 1.66] of [
+    ['garden-entry', 31.4, 83.8, Math.PI, -0.05],
+    ['garden-marker', 30.13, 87.47, -3, -0.16],
+    ['garden-rocks', 31.62, 89.34, -1.59, -0.058, 1.45],
+    ['garden-fork', 28.43, 104.22, -1.36, -0.05],
+    ['garden-path', 30.4, 109, -2.96, 0.03],
+    ['garden-clock', 23, 118, -3.112, 0.62],
+    ['garden-corner', 29, 120.1, -2.43, 0.46],
+    ['garden-bend', 16.01, 102.71, -1.86, -0.17],
+    ['garden-pond', 7.88, 102, 0, -0.51, 1.1],
+    ['garden-bridge', 23, 95, -1.32, -0.56, 8],
+    ['garden-site', 27.3, 92.25, -Math.PI / 2, -1.46, 88],
+    ['garden-arches', -112.76, 4, Math.PI, 0.27, 1.9],
+    ['garden-portal', -112.76, 6.48, Math.PI, 0.43, 1.9],
+    ['garden-relief', -112.76, 10, Math.PI, 0.11, 10.6],
+  ]) {
+    await outdoor(x, z, yaw, pitch, eye)
+    await shot(name)
+  }
+}
+
 async function landingViews() {
   await page.evaluate(() => qa.photoMode(true))
   await page.addStyleTag({ content: '#hud {display:none !important}' })
@@ -3379,6 +3559,40 @@ async function horizonViews() {
   await writeFile(dir + '/horizon.json', JSON.stringify(rows, null, 2))
 }
 
+// Lane four is clear across the whole straight. Pin the same 20 m of
+// ground for walking and sprinting, including 20 frames of warm-up.
+async function strideTrials(report) {
+  const x = -164.91115, z = 539.00896, yaw = Math.PI / 2 - .008
+  report.strides = {}
+  for (const [name, frames, sprint] of [['walk', 240, false], ['sprint', 120, true]]) {
+    await page.evaluate(({x, z, yaw}) => {
+      qa.setMode(0)
+      Object.assign(qa.p, {x, z, yaw, pitch: -.05})
+    }, {x, z, yaw})
+    await settle(30)
+    if (!sprint) await shot('start')
+    if (sprint) await page.keyboard.down('Shift')
+    const s = await sample('w', frames - 20)
+    if (sprint) await page.keyboard.up('Shift')
+    const end = await page.evaluate(() => [qa.p.x, qa.p.z])
+    if (Math.abs(Math.hypot(end[0] - x, end[1] - z) - 20) > .04)
+      throw Error(name + ' diverged from lane four at ' + end)
+    report.strides[name] = { ...s, end }
+    if (sprint) await shot('stride')
+  }
+  // Record the moving feet in a separate pass without polluting timers.
+  await page.keyboard.down('Shift')
+  await motionStrip('sprint', 'w', 30)
+  await page.keyboard.up('Shift')
+  // Look back down the straight from beyond the finish as in Caltech's
+  // August 2018 reopening photo. The photographer's exact lens is unknown.
+  await outdoor(-72.1, 538.3, -Math.PI / 2 - .008, -.15, 1.55)
+  await page.evaluate(() => qa.photoMode(true))
+  await shot('finish')
+  await outdoor(-138, 445, Math.PI-.06, -.51, 16)
+  await shot('turn')
+  await page.evaluate(() => qa.photoMode(false))
+}
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -3850,7 +4064,9 @@ try {
   if (process.env.WORKSHOP_RIDES === '1')report.shops=await workshopRides()
   if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
-  if (process.env.LILY_TRIALS) {
+  if (process.env.STRIDE_TRIALS) {
+    await strideTrials(report)
+  } else if (process.env.LILY_TRIALS) {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
@@ -3891,6 +4107,9 @@ try {
       const { tripViews } = await import('./route-trials.mjs')
       await tripViews(page,dir)
     }
+    else if (process.env.SCENES === 'throop') await historyViews()
+    else if (process.env.SCENES === 'stadium') await stadiumViews()
+    else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
     else if (process.env.SCENES === 'climate') await climateViews()

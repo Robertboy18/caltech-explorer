@@ -4,6 +4,7 @@ import { garageFront } from './p3'
 import { mallArcade } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
+import { kelloggFace } from './throopClock'
 const stone = '#cfbb9c',
   edge = '#deccb1',
   ink = '#3a3936'
@@ -112,7 +113,22 @@ export function kellogg(b, o) {
   // Solid walls above the brick walk and on the rear elevation.
   for(const d of [-1,1]){
     const face=facade(b,14.74,y,135.48+d*7.77,d>0?0:PI)
-    for(const u of [-10.31,-3,3,10.31])face.box(u,h/2-.7,.12,1.1,h+1.4,.27,white)
+    const columns = d < 0 ? [-10.31,-5.15,0,5.15,10.31] : [-10.31,-3,3,10.31]
+    for(const u of columns){
+      face.box(u,h/2-.7,.12,1.1,h+1.4,.27,white)
+      if(d<0) {
+        face.box(u,h-.28,.2,1.25,.71,.34,white)
+        face.box(u,h-.67,.22,1.19,.16,.39,trim)
+        for(let j=0;j<3;j++)
+          face.box(u,h-.9-j*.167,.28,.76-j*.2,.17,.16,trim)
+      }
+    }
+    if(d<0) {
+      for(const u of [-9.49,-5.97])face.box(u,9.37,.032,.075,6.04,.079,trim)
+      for(const v of [6.35,12.39])face.box(-7.73,v,.038,3.61,.066,.079,trim)
+      face.box(-7.73,5.1,.07,.64,.13,.15,trim)
+      kelloggFace(b)
+    }
     for(const v of [4.12,h-.65])face.box(0,v,.14,22.6,.1,.36,trim)
   }
   const {box,pt}=facade(b,25.95,y,135.48,PI/2)

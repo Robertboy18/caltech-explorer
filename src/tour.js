@@ -54,6 +54,7 @@ export function tour(
       56: [11.7, -34.1],
       18: [183, -273],
       20: [321, 121],
+      53: [-62.25, 92],
       54: [-64.8, 102.1],
       39: [311, 10],
       40: [246.36, -93.15],
@@ -89,6 +90,26 @@ export function tour(
     p.yaw = Math.atan2(target[0] - p.x, p.z - target[1])
   }
   const card = $('#card')
+  let compact = false
+  function collapsePlace() {
+    if (!compact || !card.querySelector('article:not(.tradition)') || card.querySelector('#hunt-place')) return
+    const button = document.createElement('button')
+    button.id = 'hunt-place'
+    button.className = 'glass'
+    button.innerHTML = icon('pin') + '<span></span> ▾'
+    const title = card.querySelector('h3').textContent
+    button.querySelector('span').textContent = title
+    button.setAttribute('aria-label', 'Show details for ' + title)
+    button.onclick = () => button.remove()
+    card.prepend(button)
+    narration?.stop()
+  }
+  function compactPlace(enabled) {
+    if (compact === enabled) return
+    compact = enabled
+    if (enabled) collapsePlace()
+    else card.querySelector('#hunt-place')?.remove()
+  }
   const walkthrough = new Set(all.filter(l => tourStops.has(tourKey(l))))
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
@@ -110,10 +131,18 @@ export function tour(
   // Navigate before the next keydown. Waiting for hashchange after a
   // card click can erase the first movement input or close a reopened map.
   function follow(hash) {
-    if (location.hash !== hash) history.pushState(null, '', hash)
+    if (location.hash !== hash) {
+      // Pair the entries themselves. A destination in the comparison
+      // can have exactly the same URL as the walk that opened it.
+      if (hash === '#throop') {
+        const walkReturn = Date.now()
+        history.replaceState({ ...history.state, walkEntry: walkReturn }, '')
+        history.pushState({ walkReturn }, '', hash)
+      } else history.pushState(null, '', hash)
+    }
     visitLink()
   }
-  function openMap(group) {
+  function openMap(group, goal) {
     const views = [
       { name:'San Pasqual St & Holliston Ave', short:'San Pasqual', indexName:'San Pasqual and Holliston Halston',
         x:226,z:-31,hash:'#holliston-signs' },
@@ -124,7 +153,7 @@ export function tour(
       if (!place.hash) return go(i,place)
       dialog.close()
       follow(place.hash)
-    }, drawMap, p, group, directions?.())
+    }, drawMap, p, group, directions?.(), goal)
   }
   let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')
@@ -140,7 +169,8 @@ export function tour(
   resetWidths()
   document.fonts.ready.then(resetWidths)
   addEventListener('resize', resetWidths)
-  function tick(cam, labels, mode, hide, entry) {
+  function tick(cam, labels, mode, hide, entry, tradition) {
+    if (!tradition && (arrival?.i === 53 || arrival?.i === 54)) arrival = null
     const view = [
       p.x,
       p.z,
@@ -170,8 +200,10 @@ export function tour(
     const next = [], candidates = []
     let closest = Infinity,
       current
-    if (arrival && Math.hypot(p.x - arrival.walk[0], p.z - arrival.walk[1]) > 7)
-      arrival = null
+    if (arrival) {
+      const [x, z] = walkStart(arrival.i, arrival)
+      if (Math.hypot(p.x - x, p.z - z) > 7) arrival = null
+    }
     const catsView = mode === 1 && p.x < -395 && p.z < -80 && p.z > -340
     all.forEach((l, i) => {
       if (i === 53 || i === 54) {
@@ -289,8 +321,10 @@ export function tour(
                 : ''
       const replay =
         slug === 'pumpkin-drop'
-          ? '<button class="visit" id="drop-again">Drop another pumpkin</button>'
-          : ''
+          ? '<button class="visit" id="drop-again">Drop again</button>'
+          : slug === 'light-tree'
+            ? '<button class="visit" id="switch-lights">See Lloyd lettering</button>'
+            : ''
       const extra = current?.story
         ? '<a target="_blank" rel="noopener" href="' +
           current.story +
@@ -342,7 +376,13 @@ export function tour(
         button.onclick=enter
         card.querySelector('article').append(button)
       }
-      if (replay) $('#drop-again').onclick = play
+      if (replay) traditionCard(card.querySelector('article'), play)
+      if (slug === 'turtle-pond' && stop) {
+        const past = document.createElement('a')
+        past.href = '#throop'
+        past.textContent = 'Compare the site in 1910, 1957 and 2026 →'
+        card.querySelector('.tour-note').append(document.createElement('br'), past)
+      }
       for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
         link.onclick = (e) => {
           if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -352,6 +392,7 @@ export function tour(
       }
       if (current) {
         narration = reader(card.querySelector('.tour-note'), current.name)
+        collapsePlace()
         card.querySelector('header button').onclick = () => {
           narration?.dispose()
           narration = undefined
@@ -360,5 +401,35 @@ export function tour(
       }
     }
   }
-  return { go, tick, openMap, lookup, get arrival() { return arrival } }
+  return { go, tick, openMap, lookup, follow, compactPlace, get arrival() { return arrival } }
+}
+
+function traditionCard(article, play) {
+  article.classList.add('tradition')
+  article.setAttribute('aria-label', article.querySelector('h3').textContent)
+  const button = article.querySelector('#drop-again, #switch-lights')
+  button.onclick = () => {
+    const caption = play()
+    if (caption) button.textContent = caption
+  }
+  const info = document.createElement('div')
+  info.id = 'tradition-info'
+  const about = document.createElement('button')
+  about.textContent = 'Story'
+  about.setAttribute('aria-controls', info.id)
+  about.setAttribute('aria-expanded', 'false')
+  about.onclick = () => {
+    about.setAttribute('aria-expanded', String(about.getAttribute('aria-expanded') !== 'true'))
+  }
+  const header = article.firstElementChild
+  while (header.nextSibling) info.append(header.nextSibling)
+  if (button.id === 'switch-lights') {
+    const source = document.createElement('a')
+    source.href = 'https://lloyd.caltech.edu/lloyd/index'
+    source.target = '_blank'
+    source.rel = 'noopener'
+    source.textContent = 'Lloyd photo ↗'
+    info.append(source)
+  }
+  article.append(button, about, info)
 }

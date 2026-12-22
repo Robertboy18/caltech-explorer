@@ -12,7 +12,7 @@ export function estimate(path, metres = lengthOf(path.line)) {
   return Math.ceil(metres + onFoot) + ' m · ' + eta
 }
 
-export function directionsPanel(finder, nav, show) {
+export function directionsPanel(finder, nav, show, goal) {
   const controls = document.createElement('div')
   controls.id = 'routeModes'
   controls.setAttribute('role', 'group')
@@ -52,7 +52,7 @@ export function directionsPanel(finder, nav, show) {
     panel.hidden = true
     finder.classList.remove('route-selected')
     place = preview = undefined
-    show()
+    if (finder.isConnected && dialog.open) show()
   }
   function paint(path) {
     preview = path
@@ -78,6 +78,10 @@ export function directionsPanel(finder, nav, show) {
     controller?.abort()
     controller = new AbortController()
     const { signal } = controller
+    // A paused hunt in another tab can retire just this preview. Changing
+    // the destination or dismissing the map removes the listener as well.
+    if (destination.expires?.aborted) return reset()
+    destination.expires?.addEventListener('abort', reset, { once: true, signal })
     place = destination
     preview = undefined
     finder.classList.add('route-selected')
@@ -136,9 +140,11 @@ export function directionsPanel(finder, nav, show) {
     nav.start(preview, line.checked)
   }
   dialog.addEventListener('close', () => controller?.abort(), { once: true })
-  const active = nav.active
-  choose(active ? (active.bike ? 2 : 1) : 0)
-  if (active) select(active.place, active)
+  // A clue can request a preview without replacing a trip already in progress.
+  const active = !goal && nav.active
+  choose(active?.bike ? 2 : active || goal ? 1 : 0)
+  if (goal) select(goal)
+  else if (active) select(active.place, active)
   return {
     choose(place) {
       if (!mode) return false

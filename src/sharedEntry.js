@@ -19,10 +19,12 @@ const iron = '#383331',
 const circle = new T.CylinderGeometry(1, 1, 1, 48)
 const { PI, sin, cos } = Math
 
-// Facing south. The two hands share the same minute tick as the HUD.
-export function porchClock(scene) {
+// The porch faces south and the Throop clock faces north. Both share the HUD minute.
+export function porchClock(scene, center = clockCenter, yaw = 0, size = 1) {
   const group = new T.Group()
-  group.position.set(...clockCenter)
+  group.position.set(...center)
+  group.rotation.y = yaw
+  group.scale.setScalar(size)
   const material = new T.MeshLambertMaterial({ color: 0x302b26 })
   function hand(length, width, z) {
     const geo = new T.BoxGeometry(width, length, 0.009)

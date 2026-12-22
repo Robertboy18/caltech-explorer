@@ -18,6 +18,7 @@ import { hasInterior, photoCount, photoSubjects, roomEvidence } from './photoCat
 import { gym } from './braunGym'
 import { gymDoor, gymThreshold, gymReturn } from './braunPlan'
 import { restoreSeat } from './seating'
+import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -26,6 +27,10 @@ const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
 const officeCard = `<p>Tom Mannion, Caltech’s senior director of student activities and programs, has his office beside the Lloyd House entrance on Olive Walk.</p><p>The door position is an estimate and the room is not modeled.</p>`
 
 const events = [
+  ...[0, 100].map(m => {
+    const {x, z} = sprintPoint(m)
+    return [x, z, 5, 'Run 100 m']
+  }),
   [177, 94, 0, 'Fleming cannon'],
   [188, 181, 2, 'Ditch Day'],
   [245, 183, 2, 'Ditch Day'],
@@ -120,6 +125,21 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     showPhotos(item)
     show()
   }
+  function visitRoom(item) {
+    dialog.close()
+    visit(item)
+    open(item)
+  }
+  async function reconstruction(start) {
+    modal('Campus reconstruction', '<p id="loading-records">Opening the building index…</p>')
+    const pending = $('#loading-records')
+    try {
+      const { reconstruction } = await import('./evidence/index')
+      if (pending.isConnected && dialog.open) reconstruction(data, list, visitRoom, start)
+    } catch {
+      pending.textContent = 'The building index could not load. Try reopening the campus online.'
+    }
+  }
   function browse() {
     modal(
       'Building interiors',
@@ -166,11 +186,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
           details.textContent = roomEvidence(item) + ' · ' + count + (count === 1 ? ' photo' : ' photos')
           el.append(details)
         }
-        el.onclick = () => {
-          dialog.close()
-          visit(item)
-          open(item)
-        }
+        el.onclick = () => visitRoom(item)
         results.append(el)
       }
       if (!results.childElementCount) results.textContent = withPhotos
@@ -379,6 +395,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
   }
   return {
     browse,
+    reconstruction,
     landmark(key) {
       const item = roomKeys.get(key)
       if (!item) return

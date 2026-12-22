@@ -2,7 +2,7 @@ import * as T from 'three'
 import { axle } from './motion'
 
 // The sun's campus map is cached for seconds at a time. Render just the
-// animated bike and rider from the same direction, at about 1 cm per texel.
+// animated visitor and bike from the same direction, at about 1 cm per texel.
 const size = 256
 const camera = new T.OrthographicCamera(-1.65, 1.65, 1.65, -1.65, .1, 16)
 const depth = new T.DepthTexture(size, size)
@@ -15,14 +15,28 @@ const uniforms = {
   bikePresent: { value: false },
   bikeSun: { value: false },
   bikeLocal: { value: new T.Matrix4() },
+  contactA: { value: new T.Vector3() },
+  contactB: { value: new T.Vector3() },
+  contactScale: { value: new T.Vector3() },
   bikeProjection: { value: new T.Matrix4() },
   bikeDepth: { value: null },
 }
 
-export function renderBikeShadow(renderer, sun, bike) {
+export function renderBikeShadow(renderer, sun, bike, walking = false) {
   uniforms.bikePresent.value = !!bike
   uniforms.bikeSun.value = false
   if (!bike) return
+  const a = uniforms.contactA.value, b = uniforms.contactB.value
+  if (walking) {
+    const [left, right] = bike.userData.feet
+    a.copy(left).y -= .055
+    b.copy(right).y -= .055
+    uniforms.contactScale.value.set(1 / .16, 1 / .155, 1 / .205)
+  } else {
+    a.set(0, 0, -axle)
+    b.set(0, 0, axle)
+    uniforms.contactScale.value.set(1 / .094, 1 / .10, 1 / .20)
+  }
   bike.updateWorldMatrix(true, false)
   uniforms.bikeLocal.value.copy(bike.matrixWorld).invert()
   if (!renderer.shadowMap.enabled || !sun.intensity || sun.position.y <= sun.target.position.y) return
@@ -56,6 +70,7 @@ export function receiveBikeShadow(shader, point) {
   Object.assign(shader.uniforms, uniforms)
   shader.fragmentShader = `
     uniform bool bikePresent, bikeSun;
+    uniform vec3 contactA, contactB, contactScale;
     uniform mat4 bikeLocal, bikeProjection;
     uniform highp sampler2DShadow bikeDepth;
     float riderShadow(vec3 world) {
@@ -72,12 +87,11 @@ export function receiveBikeShadow(shader, point) {
     #include <lights_fragment_end>
     if (bikePresent && length(vViewPosition) < 22.) {
       if (bikeSun) reflectedLight.directDiffuse *= 1. - riderShadow(${point});
-      // Small soft contact patches follow the two tyres even in shade,
-      // at night or on Low. The height term releases them during a drop.
-      vec3 tyre = (bikeLocal * vec4(${point}, 1.)).xyz;
-      tyre.z = abs(tyre.z) - ${axle};
-      tyre /= vec3(.094, .10, .20);
-      float contact = 1. - .48 * exp(-dot(tyre, tyre));
+      // Soft contact at the tyres or paws, even in shade or on Low.
+      // Foot lift and drops both release the shadow from the ground.
+      vec3 local = (bikeLocal * vec4(${point}, 1.)).xyz;
+      vec3 a = (local - contactA) * contactScale, b = (local - contactB) * contactScale;
+      float contact = 1. - .48 * exp(-min(dot(a, a), dot(b, b)));
       reflectedLight.indirectDiffuse *= contact;
       reflectedLight.directDiffuse *= contact;
     }

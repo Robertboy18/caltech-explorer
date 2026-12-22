@@ -6,6 +6,8 @@ import { relay, patrols, spots } from './rules/relay'
 import { launch } from './rules/flight'
 import { freeThrow, meter, made } from './rules/hoops'
 import { sunrise, clock } from './astro'
+import { dashPanel, dash } from './activities/sprint'
+import { huntSession } from './activities/huntSession'
 const wiki = 'https://en.wikipedia.org/wiki/'
 const games = [
   [
@@ -38,11 +40,24 @@ const games = [
     'The 2007 documentary Quantum Hoops follows Caltech basketball through the final week of the 2006 season.',
     'Quantum_Hoops',
   ],
+  [
+    'Fox Stanton · 100 m',
+    'Find your rhythm in lane four',
+    'South Field has a 400 m track. Caltech reopened it in 2018 with a new orange surface.',
+    'https://www.caltech.edu/about/news/fox-stanton-track-reopens-south-field-83285',
+  ],
+  ['Michelson lab', 'Try a tabletop experiment from LIGO'],
+  ['Campus hunts', 'Find eight details on two self-guided walks'],
 ]
-const story = (i) =>
-  `<p>${games[i][2]} <a href="${wiki + games[i][3]}" target="_blank" rel="noopener">Source ↗</a></p>`
-export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
+function story(i) {
+  const [, , text, source] = games[i]
+  const href = source.startsWith('https://') ? source : wiki + source
+  return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
+}
+export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor }) {
   let run, court, crate, guards, rocket
+  const hunts = huntSession({p, guide, menu, stopFor, outdoors: () => !run && outdoors()})
+  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open][i]()
   const area = $('#activity')
   function menu() {
     stop()
@@ -58,11 +73,9 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
     )
     document
       .querySelectorAll('.game')
-      .forEach(
-        (a, i) => (a.onclick = () => [hunt, score, stack, lab, basket][i]()),
-      )
+      .forEach((a, i) => (a.onclick = () => open(i)))
   }
-  $('#games').onclick = menu
+  $('#games').onclick = () => hunts.active ? hunts.open() : menu()
   function stop() {
     if (!run) return
     if (run.kind === 0) sky.set(...run.saved)
@@ -84,7 +97,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
         '</h3><button class="primary" id="again">Play again</button><button id="more">Other games</button>',
       'games',
     )
-    $('#again').onclick = () => [hunt, score, stack, lab, basket][i]()
+    $('#again').onclick = () => open(i)
     $('#more').onclick = menu
   }
   function intro(i, html, cta, onstart) {
@@ -280,7 +293,46 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
       },
     )
   }
+  async function bench() {
+    modal(games[6][0], '<p id="bench-loading">Setting up the mirrors…</p>', 'games')
+    const opening = $('#bench-loading')
+    try {
+      const { optics } = await import('./activities/optics')
+      if (dialog.open && opening.isConnected) optics(menu)
+    } catch (error) {
+      console.warn('Optics bench unavailable', error)
+      if (opening.isConnected) opening.textContent = 'The lab could not open. Reload and try again.'
+    }
+  }
+  function sprint() {
+    intro(
+      5,
+      '<p>Wait for <b>Go!</b>, then tap Stride or press Space each time the dot crosses the orange stripe. Keep a steady rhythm of two taps per second to beat 13 seconds.</p>',
+      'Take your mark',
+      () => {
+        // Leave the previous visit in history. Following that same link
+        // again or pressing Back must be able to end the race.
+        if (location.hash !== '#sprint') history.pushState(null, '', '#sprint')
+        guide.go(29)
+        document.body.classList.add('arena')
+        panel(5, dashPanel)
+        run.dash = dash(area, p)
+        const key = $('#dash-tap')
+        key.onpointerdown = e => {
+          if (e.isPrimary && e.button === 0) shoot()
+        }
+        key.onclick = e => {
+          if (!e.detail) shoot()
+        }
+      },
+    )
+  }
   function shoot() {
+    if (run?.dash) {
+      const message = run.dash.press()
+      if (message) result(message)
+      return
+    }
     if (run?.kind === 4 && !run.ball) {
       const power = meter(run.t)
       run.ball = { power, t: 0, sample: freeThrow(power), swish: made(power) }
@@ -370,7 +422,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   }
   return {
     tick,
-    open: (i) => [hunt, score, stack, lab, basket][i](),
+    open,
+    hunts,
+    stride(dt) {
+      const message = run.dash.frame(dt)
+      if (message) result(message)
+    },
     shoot,
     stop,
     get running() {
