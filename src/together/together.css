@@ -505,3 +505,24 @@
   padding: 6px;
   color: #ffbf94;
 }
+
+.meeting-pin {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-12%, -145%);
+  z-index: 3;
+  white-space: nowrap;
+  background: #293c43;
+  color: #ffe493;
+  border: 1px solid #f2cc74;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#mini .meeting-pin {
+  transform: translate(-50%, -90%);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px;
+}

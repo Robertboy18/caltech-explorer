@@ -9,3 +9,12 @@ export function admitCreation(storage, now) {
   storage.put('creations', { day, count: count + 1, tokens: tokens - 1, at: now })
   return true
 }
+
+// Per-room burst. Returns and owner recovery never compete with new guests.
+export function admitJoin(bucket, now) {
+  bucket.tokens = Math.min(16, (bucket.tokens ?? 16) + Math.max(0, now - (bucket.at ?? now)) / 1000)
+  bucket.at = now
+  if (bucket.tokens < 1) return false
+  bucket.tokens--
+  return true
+}

@@ -3,7 +3,7 @@ import { activities } from './activities'
 import { applyFall } from './movement'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
-import { packPose, reactions } from './protocol'
+import { packPose, reactions, staleSnapshot } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
 import { canRide, tyreRadius } from '../motion'
@@ -103,8 +103,7 @@ export function together(api) {
   }
   function teleport(target, report) {
     if (pendingTravel) return report('Waiting for the room…')
-    if (seat || releasing || pose()?.sitting)
-      return report('Stand up or leave your cart first.')
+    if (seat || releasing || pose()?.sitting) return report('Stand up or leave your cart first.')
     if (!active || p.knockdown) return report('Try again in a moment.')
     // Abandon unconfirmed boarding. The room still checks both cart seats,
     // and assign() releases a late grant instead of pulling us into a cart.
@@ -121,7 +120,9 @@ export function together(api) {
       share(true)
     }
     pendingTravel = {
-      token, report, cancel,
+      token,
+      report,
+      cancel,
       timer: setTimeout(() => cancel('No response. Try again.'), 4000),
     }
     return cancel
@@ -154,7 +155,7 @@ export function together(api) {
   }
   function send(msg) {
     if (!active) return
-    if (['check', 'chat', 'board', 'emote'].includes(msg.type)) share(true)
+    if (['check', 'chat', 'board', 'emote', 'meet'].includes(msg.type)) share(true)
     return wire.send(msg)
   }
   function steering(car, offset) {
@@ -275,6 +276,7 @@ export function together(api) {
       return
     }
     if (msg.type === 'state') {
+      if (staleSnapshot(msg, state)) return
       const first = !active
       state = msg
       active = true
@@ -437,7 +439,9 @@ export function together(api) {
     map(...args) {
       tracker.map(...args)
     },
-    get playerId() {return id},
+    get playerId() {
+      return id
+    },
     get connected() {
       return active
     },

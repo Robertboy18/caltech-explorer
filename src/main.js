@@ -75,7 +75,14 @@ import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
 // Probe in parallel with campus loading. Solo startup never waits for the network check.
 const hostedRooms = import.meta.env.VITE_SITE_ROOMS === 'enabled' && roomSite(location.origin)
-const roomReady = hostedRooms && waitForRooms(location.origin)
+const roomReady = hostedRooms && waitForRooms(location.origin, window, () => {
+  if (document.querySelector('#campusUpdate')) return
+  const reload = document.createElement('button')
+  reload.id = 'campusUpdate'
+  reload.textContent = 'Room version mismatch · Reload for updates'
+  reload.onclick = () => location.reload()
+  document.body.append(reload)
+})
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())

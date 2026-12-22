@@ -10,7 +10,7 @@ export function roomSite(origin) {
   )
 }
 
-async function probe(origin) {
+async function probe(origin, mismatch) {
   if (!roomSite(origin)) return false
   try {
     const response = await fetch('/_room/status', {
@@ -21,8 +21,10 @@ async function probe(origin) {
       signal: AbortSignal.timeout(3500),
     })
     if (response.status >= 500 || response.status === 408 || response.status === 429) return null
-    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return false
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
+      return false
     const status = await response.json()
+    if (status.service === 'campus-rooms' && status.protocol !== protocol) mismatch?.()
     return status.service === 'campus-rooms' && status.protocol === protocol
   } catch {
     return null
@@ -35,10 +37,10 @@ export async function siteAvailable(origin) {
 
 // A missing binding or incompatible service keeps this edition solo. Only
 // transient failures retry. Keep at most one timer or request in flight.
-export async function waitForRooms(origin, events = window) {
+export async function waitForRooms(origin, events = window, mismatch) {
   let delay = 2000
   for (;;) {
-    const ready = await probe(origin)
+    const ready = await probe(origin, mismatch)
     if (ready !== null) return ready
     await new Promise((resolve) => {
       function resume() {

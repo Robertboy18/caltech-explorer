@@ -120,11 +120,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     removing = null
     if (questions.length) section = 1
     bubble.hidden = true
-    modal(
-      state ? 'Private room' : 'Play together',
-      '<section id="room-panel"></section>',
-      'live',
-    )
+    modal(state ? 'Private room' : 'Play together', '<section id="room-panel"></section>', 'live')
     refresh()
   }
   function refresh() {
@@ -139,10 +135,16 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     root.replaceChildren()
     if (!state) {
       if (progress) {
-        root.append(line(progress), button('Return to solo', leave))
+        const progressLine = line(progress)
+        progressLine.setAttribute('role', 'status')
+        root.append(progressLine, button('Return to solo', leave))
         return
       }
-      if (message) root.append(line(message, 'room-feedback'))
+      if (message) {
+        const feedback = line(message, 'room-feedback')
+        feedback.setAttribute('role', 'alert')
+        root.append(feedback)
+      }
       root.append(
         line(
           invite
@@ -160,8 +162,8 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       root.append(
         line(
           !local
-            ? 'Worlds are saved online until the owner deletes them. Chat stays out of saved worlds. The host reviews guest messages.'
-            : 'Saved on this computer until the owner deletes it. No chat is saved. The host reviews messages typed by guests.',
+            ? 'Worlds are saved online. Owners can reopen or delete them. Chat stays out of saved worlds. The host reviews guest messages.'
+            : 'Saved locally for 30 days after the last visit unless deleted sooner. No chat is saved. The host reviews messages typed by guests.',
         ),
       )
       if (invite) root.append(button('Join room', () => begin(invite, false), 'room-action'))
@@ -247,6 +249,17 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     )
     share.disabled = state.locked
     actions.append(share)
+    // An older practice Worker has no meeting field.
+    if (host() && Object.hasOwn(state, 'meeting')) {
+      const pin = button(state.meeting ? 'Clear meeting pin' : 'Pin meeting here', () =>
+        send({ type: 'meet', on: !state.meeting }),
+      )
+      if (!state.meeting && pose()?.room) {
+        pin.disabled = true
+        pin.textContent = 'Go outside to pin a meeting'
+      }
+      actions.append(pin)
+    }
     if (host())
       actions.append(
         button(state.locked ? 'Unlock room' : 'Lock room', () =>
@@ -583,7 +596,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     },
     event(msg) {
       if (msg.type === 'review') {
-        questions.push(msg)
+        questions.push(msg.ttl ? { ...msg, expires: Date.now() + msg.ttl } : msg)
         prune()
         refresh()
         notice('A message needs your review in Nearby.')

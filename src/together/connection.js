@@ -1,4 +1,4 @@
-import { protocol, parseInvite } from './protocol'
+import { protocol, parseInvite, closeMessage } from './protocol'
 
 import { forget, remember } from './owned'
 export function invitation(hash) {
@@ -12,6 +12,8 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     token,
     lastReply,
     sentAt,
+    deadline,
+    command = 0,
     attempts = 0,
     finished = false
   function stopTimers() {
@@ -31,13 +33,15 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     finished = true
     stopTimers()
     window.removeEventListener('pagehide', leave)
+    window.removeEventListener('online', online)
+    window.removeEventListener('offline', offline)
     document.removeEventListener('visibilitychange', wake)
     closed(reason)
   }
   function send(data) {
     if (finished || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 16384)
       return false
-    socket.send(JSON.stringify(data))
+    socket.send(JSON.stringify({ ...data, command: ++command }))
     return true
   }
   function leave() {
@@ -45,8 +49,29 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     end()
     socket?.close(4000, 'Left the room')
   }
+  function offline() {
+    if (finished || !token) return
+    if (socket.readyState === WebSocket.OPEN) socket.close(4010, 'Offline')
+    change('Offline. Waiting to reconnect…')
+  }
+  function online() {
+    if (!deadline || finished || socket?.readyState === WebSocket.CONNECTING) return
+    clearTimeout(timer)
+    timer = setTimeout(open, 0)
+  }
   function open() {
     if (finished) return
+    if (deadline && Date.now() >= deadline) return end(closeMessage(4011))
+    if (navigator.onLine === false) {
+      if (!token) {
+        // Let begin() assign its connection before the close callback clears it.
+        queueMicrotask(() => end('Offline. Connect to the internet and try again.'))
+        return
+      }
+      change('Offline. Waiting to reconnect…')
+      timer = setTimeout(open, Math.max(0, deadline - Date.now()))
+      return
+    }
     const url = new URL('/_room/' + room, location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const action = token ? 'return' : create ? 'create' : ownerKey ? 'owner' : 'join'
@@ -57,7 +82,13 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
       ...(token ? [token] : ownerKey ? [ownerKey] : []),
     ]))
     change(token ? 'Reconnecting…' : 'Connecting…')
-    watchdog = setTimeout(() => current.close(4010, 'No reply'), 8000)
+    watchdog = setTimeout(
+      () => {
+        current.close(4010, 'No reply')
+        if (deadline && Date.now() >= deadline) end(closeMessage(4011))
+      },
+      deadline ? Math.min(8000, deadline - Date.now()) : 8000,
+    )
     current.onmessage = (e) => {
       if (current !== socket || finished) return
       lastReply = performance.now()
@@ -70,6 +101,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
       }
       if (message.type === 'joined') {
         stopTimers()
+        deadline = undefined
         token = message.token
         if (message.moveFrames) current.send('move-frames')
         attempts = 0
@@ -92,21 +124,20 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     current.onclose = (e) => {
       if (finished || current !== socket) return
       stopTimers()
-      if (e.code === 4004) {
-        forget(room)
-        return end('This world was deleted by its owner.')
-      }
-      if (e.code === 4003 || e.code === 4000 || !token || attempts >= 5)
-        return end(
-          e.code === 4003
-            ? 'That invitation is closed, full or expired.'
-            : 'Connection lost. You are playing solo.',
-        )
-      change('Reconnecting…')
-      timer = setTimeout(open, 600 * 2 ** attempts++)
+      if (e.code === 4004) forget(room)
+      const message = closeMessage(e.code)
+      if (message) return end(message)
+      if (!token) return end('Room unavailable. Check your connection and reload for updates.')
+      deadline ??= Date.now() + 45000
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) return end(closeMessage(4011))
+      change(navigator.onLine === false ? 'Offline. Waiting to reconnect…' : 'Reconnecting…')
+      timer = setTimeout(open, Math.min(remaining, 5000, 600 * 2 ** attempts++))
     }
   }
   document.addEventListener('visibilitychange', wake)
+  window.addEventListener('online', online)
+  window.addEventListener('offline', offline)
   window.addEventListener('pagehide', leave)
   open()
   return { send, leave }

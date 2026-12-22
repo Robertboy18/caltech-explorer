@@ -176,6 +176,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     mini,
     hud,
     view,
+    meeting,
     players = [],
     queued,
     compass,
@@ -226,6 +227,21 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     cancel.focus({ preventScroll: true })
   }
   function drawMap(root, viewport, kind) {
+    const parent = root.parentElement
+    const point = meeting && mapPoint(meeting, viewport, rooms.mapPin)
+    let flag = parent.querySelector('.meeting-pin')
+    if (point) {
+      if (!flag) {
+        flag = document.createElement('span')
+        flag.className = 'meeting-pin'
+        flag.setAttribute('role', 'img')
+        flag.setAttribute('aria-label', 'Room meeting point')
+        flag.textContent = kind === 'mini' ? '⚑' : '⚑ Meet here'
+        parent.append(flag)
+      }
+      flag.style.left = (0.5 + point.x) * 100 + '%'
+      flag.style.top = (0.5 + point.z) * 100 + '%'
+    } else flag?.remove()
     const points = []
     for (const person of players) {
       const position = person.localDriver
@@ -246,6 +262,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
   }
   function closeMap() {
     dismiss()
+    atlas?.parentElement?.querySelector('.meeting-pin')?.remove()
     atlas?.remove()
     atlas = view = undefined
   }
@@ -253,7 +270,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     // A queued movement frame can run after dialog.close() but before its
     // close event. Remove the pins before dropping the layer reference.
     if (!view?.canvas.isConnected || !view.canvas.closest('dialog[open]')) return closeMap()
-    if (!players.length) return
+    if (!players.length && !meeting) return
     if (atlas?.parentElement !== view.canvas.parentElement) {
       atlas?.remove()
       atlas = layer(view.canvas.parentElement, 'atlas')
@@ -265,6 +282,9 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
     cancelAnimationFrame(queued)
     queued = undefined
     const parent = atlas?.parentElement
+    parent?.querySelector('.meeting-pin')?.remove()
+    mini?.parentElement?.querySelector('.meeting-pin')?.remove()
+    meeting = null
     atlas?.remove()
     if (parent?.isConnected) atlasLabels(parent)
     mini?.remove()
@@ -290,7 +310,8 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
       )
         dismiss()
       players = next
-      if (!players.length) return clear()
+      meeting = state?.meeting
+      if (!players.length && !meeting) return clear()
       // The simulation clock is paused behind a modal. Movement packets
       // still update the open map independently of the normal render loop.
       if (view && !queued)
@@ -315,7 +336,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
       refresh()
     },
     tick(now, me) {
-      if (!me || !players.length) return
+      if (!me || (!players.length && !meeting)) return
 
       const width = innerWidth,
         height = innerHeight
@@ -340,6 +361,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
         ).filter((r) => r.width && r.height)
       }
       if (!me.room) drawMap(mini, miniView, 'mini')
+      else mini.parentElement?.querySelector('.meeting-pin')?.remove()
       const bearings = []
       const camera = rooms.location()?.current.cam ?? cam
       camera.updateMatrixWorld()

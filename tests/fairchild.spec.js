@@ -49,10 +49,19 @@ test('cross Fairchild through the power doors and keep the exit after changing f
   await page.keyboard.press('e')
   await floor(page, 'Service desk')
   await checkView(page, /#room=043-1,west,-5\.89/)
+  // Stop on the same turn as the exit. Even a single Playwright round trip
+  // can allow several extra outdoor frames on a busy GPU.
+  await page.evaluate(() => {
+    const stop = new MutationObserver(() => {
+      if (document.body.classList.contains('indoors')) return
+      stop.disconnect()
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }))
+    })
+    stop.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  })
   await page.keyboard.down('w')
   try {
-    // Stop as soon as we cross the threshold. Locator backoff can walk
-    // another metre outside before the test releases the forward key.
+    // Also release the physical test key in finally, including on timeout.
     await page.waitForFunction(() => !document.body.classList.contains('indoors'), null, {
       timeout: 12000,
     })

@@ -1,9 +1,16 @@
 import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
-import { roomNow } from './lifetime.js'
+import { admitJoin } from './admission.js'
+import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
-import { protocol, validID } from '../src/together/protocol.js'
+import {
+  protocol,
+  validID,
+  validCommand,
+  frameFits,
+  closeMessage,
+} from '../src/together/protocol.js'
 import {
   lobby,
   enter,
@@ -36,16 +43,24 @@ export class CampusRoom extends DurableObject {
     this.sockets = new Map()
     this.moves = new Map()
     this.frames = new MoveFrames()
+    this.joinGate = {}
     const attachments = []
     for (const ws of ctx.getWebSockets()) {
       const ticket = ws.deserializeAttachment()
       if (ticket) {
         this.sockets.set(ticket.id, ws)
+        if (ticket.frames) this.frames.enabled.add(ws)
         attachments.push(ticket)
       }
     }
     if (saved) {
       this.state = restore(saved, attachments, Date.now())
+      if (!this.state) {
+        this.incompatible = true
+        for (const ws of this.sockets.values()) ws.close(4008, closeMessage(4008))
+        return
+      }
+      if (this.expireIdle()) return
       // Persist missing connections and arm their deadlines even when a
       // rejected upgrade is the only request that wakes this room.
       this.save()
@@ -59,17 +74,26 @@ export class CampusRoom extends DurableObject {
       )
     // Credentials travel in the upgrade, never in a request URL. The
     // server acknowledges only the application protocol.
-    const [version, action, key, token] =
+    const [version, action, key, token, extra] =
       request.headers.get('Sec-WebSocket-Protocol')?.split(/,\s*/) || []
     if (
       version !== protocol ||
       !['create', 'join', 'return', 'owner'].includes(action) ||
       !validID(key) ||
-      (['return', 'owner'].includes(action) && !validID(token))
+      extra !== undefined ||
+      (['return', 'owner'].includes(action) ? !validID(token) : token !== undefined)
     )
       return denied()
     const { 0: client, 1: server } = new WebSocketPair()
+    const reject = (code) => {
+      server.accept()
+      server.close(code, closeMessage(code))
+      return new Response(null, { ...options, webSocket: client })
+    }
+    if (this.incompatible) return reject(4008)
     const now = Date.now()
+    if (action === 'join' && !admitJoin(this.joinGate, now)) return reject(4009)
+    this.expireIdle()
     if (this.state) {
       prune(this.state, now)
       this.expireLegacy()
@@ -78,15 +102,24 @@ export class CampusRoom extends DurableObject {
     const fresh = action === 'create'
     const room = fresh ? lobby(key, now) : state
     const owner = action === 'owner'
+    if (state && key === state.key) {
+      if (action === 'join' && state.locked) return reject(4005)
+      if (action === 'return' && state.players.some((p) => !p.until && p.token === token))
+        return reject(4013) // The prior connection is still closing. Retry within grace.
+      if (owner && token === state.ownerKey && state.players.some((p) => p.owner && !p.until))
+        return reject(4012)
+    }
     const member =
       room &&
       (!fresh || !state) &&
       (!owner || token === room.ownerKey) &&
       enter(room, key, action === 'return' ? token : null, now, fresh || owner)
     if (!member) {
-      server.accept()
-      server.close(4003, 'Invite unavailable, room locked or full.')
-      return new Response(null, { ...options, webSocket: client })
+      if (state && key === state.key) {
+        if (action === 'return') return reject(4011)
+        if (action === 'join' || (owner && token === state.ownerKey)) return reject(4006)
+      }
+      return reject(4003)
     }
     this.state = room
     this.ctx.acceptWebSocket(server)
@@ -104,6 +137,13 @@ export class CampusRoom extends DurableObject {
   send(ws, event) {
     this.frames.send(ws, event)
   }
+  expireIdle() {
+    if (!expired(this.state, Date.now()) || this.sockets.size) return false
+    this.ctx.storage.kv.delete('room')
+    this.ctx.storage.deleteAlarm()
+    this.state = undefined
+    return true
+  }
   expireLegacy() {
     // Before v2, rooms had neither a persistent owner nor a delete control.
     if (this.state.ownerKey || this.state.players.length) return false
@@ -112,11 +152,12 @@ export class CampusRoom extends DurableObject {
     return true
   }
   save() {
-    if (this.expireLegacy()) return
+    if (this.expireIdle() || this.expireLegacy()) return
     const s = this.state
+    nextRevision(s)
     this.checkpoint()
     this.schedule()
-    let next = Infinity
+    let next = s.expiresAt ?? Infinity
     const state = snapshot(s)
     for (const p of s.players) {
       if (p.until) {
@@ -163,7 +204,7 @@ export class CampusRoom extends DurableObject {
         }
       }
     }
-    s.revision++
+    nextRevision(s)
     this.checkpoint()
     const event = { type: 'world', revision: s.revision, now: roomNow(s, Date.now()), changes }
     for (const ws of this.sockets.values()) this.send(ws, event)
@@ -176,9 +217,10 @@ export class CampusRoom extends DurableObject {
       if (!this.state || !this.sockets.size) return
       const wall = Date.now()
       const now = roomNow(this.state, wall)
-      if (this.moves.size) this.frames.collect(() => {
-        for (const id of this.moves.keys()) this.flushMove(id)
-      })
+      if (this.moves.size)
+        this.frames.collect(() => {
+          for (const id of this.moves.keys()) this.flushMove(id)
+        })
       if (advanceWorld(this.state, now)) this.publishWorld()
       // Bound the rollback on a hard process stop. Normal closes save exactly.
       if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
@@ -197,7 +239,8 @@ export class CampusRoom extends DurableObject {
   disconnect(ws, explicit) {
     const p = this.member(ws)
     if (!p) return
-    this.moves.delete(p.id)
+    // A link can close between receipt and the scheduled simulation tick.
+    this.flushMove(p.id)
     this.sockets.delete(p.id)
     const withdrawn = leave(this.state, p, Date.now(), explicit)
     for (const id of withdrawn)
@@ -220,9 +263,10 @@ export class CampusRoom extends DurableObject {
   webSocketMessage(ws, raw) {
     const p = this.member(ws)
     if (!p) return
-    if (typeof raw !== 'string' || raw.length > 1024) return ws.close(1009, 'Short messages only')
+    if (!frameFits(raw)) return ws.close(1009, 'Short messages only')
     if (raw === 'move-frames') {
       this.frames.enabled.add(ws)
+      p.frames = true
       return
     }
     if (raw === 'ping') {
@@ -241,6 +285,7 @@ export class CampusRoom extends DurableObject {
     } catch {
       return ws.close(1007, 'Expected JSON')
     }
+    if (!validCommand(msg)) return
     // Sample ordinary movement once per simulation tick, using its original
     // receive time for speed checks. Never reorder actions before their poses.
     if (msg?.type === 'move') {
@@ -273,6 +318,11 @@ export class CampusRoom extends DurableObject {
     }
     if (msg?.type === 'resync') {
       if (!p.resync || Date.now() - p.resync > 500) {
+        // Snapshot a complete input boundary. Every peer may have sent a
+        // position since the last tick, even when the requesting peer hasn't.
+        this.frames.collect(() => {
+          for (const id of this.moves.keys()) this.flushMove(id)
+        })
         this.send(ws, snapshot(this.state))
         p.resync = Date.now()
       }
@@ -290,7 +340,10 @@ export class CampusRoom extends DurableObject {
   apply(ws, p, msg, wall) {
     const result = handle(this.state, p, msg, wall)
     if (!result) {
-      if (['environment', 'object', 'activity', 'talk', 'buddy'].includes(msg?.type) && p.budget >= 1) {
+      if (
+        ['environment', 'object', 'activity', 'talk', 'buddy'].includes(msg?.type) &&
+        p.budget >= 1
+      ) {
         this.send(ws, snapshot(this.state))
         this.send(ws, {
           type: 'notice',
@@ -313,13 +366,13 @@ export class CampusRoom extends DurableObject {
       return
     }
     if (result.kick) {
-      this.sockets.get(result.kick)?.close(4003, 'Removed by the host.')
+      this.sockets.get(result.kick)?.close(4007, 'Removed by the host.')
       this.moves.delete(result.kick)
       this.sockets.delete(result.kick)
     }
     if (result.save) this.save()
     else {
-      ws.serializeAttachment(attachment(p))
+      if (ws.readyState === WebSocket.OPEN) ws.serializeAttachment(attachment(p))
       if (result.world) this.publishWorld()
       if (!result.event) return
       if (result.correct) this.send(ws, { type: 'correct', pose: p.pose, seq: msg.seq })

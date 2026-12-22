@@ -1,5 +1,5 @@
 import { createWorld, releaseWorld, worldCommand } from './world.js'
-import { roomNow, wake, sleep } from './lifetime.js'
+import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
 import { acceptMove } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
@@ -29,6 +29,7 @@ export function lobby(key, wall = Date.now()) {
     host: null,
     serial: 0,
     locked: false,
+    meeting: null,
     players: [],
     game: null,
     carts: parkingSpots.map(([x, z, yaw]) => ({ x, z, yaw, driver: null, passenger: null })),
@@ -46,6 +47,7 @@ export function snapshot(s, wall = Date.now()) {
     world: s.world,
     host: s.host,
     locked: s.locked,
+    meeting: s.meeting ?? null,
     carts: s.carts,
     game: s.game,
     players: s.players.map((p) => ({
@@ -61,9 +63,12 @@ export function snapshot(s, wall = Date.now()) {
 export function persist(s, wall = Date.now()) {
   return {
     ...s,
+    schema: 2,
     checkpointAt: wall,
     players: s.players.map((p) => ({
       ...member(p),
+      alias: p.until ? p.alias : undefined,
+      command: p.command,
       until: p.until,
       token: p.token,
       owner: p.owner,
@@ -87,6 +92,8 @@ export function attachment(p) {
     recovered,
   } = p
   return {
+    frames: p.frames,
+    command: p.command,
     exiting: p.exiting,
     alias: p.alias,
     renameAt: p.renameAt,
@@ -105,6 +112,15 @@ export function attachment(p) {
   }
 }
 export function restore(s, active, now) {
+  if (
+    !s ||
+    (s.schema != null && ![1, 2].includes(s.schema)) ||
+    !Array.isArray(s.players) ||
+    !Array.isArray(s.carts) ||
+    !validID(s.key)
+  )
+    return
+  const checkpoint = s.checkpointAt ?? now
   s.world ??= createWorld(now)
   s.revision ??= 0
   s.elapsed ??= 0
@@ -122,6 +138,7 @@ export function restore(s, active, now) {
   for (const p of s.players) if (!p.until && !active.some((v) => v?.id === p.id)) leave(s, p, now)
   for (const c of s.carts) if (c.passenger) copyDriver(s, c)
   prune(s, now)
+  if (!s.players.some((p) => !p.until)) s.expiresAt ??= checkpoint + retention
   return s
 }
 function designate(s) {
@@ -208,6 +225,10 @@ function publish(s, p, text) {
 const changed = { save: true }
 export function handle(s, p, msg, now) {
   if (!p || p.until || !s.players.includes(p) || !msg || typeof msg.type !== 'string') return
+  if (msg.command !== undefined) {
+    if (!Number.isSafeInteger(msg.command) || msg.command <= (p.command ?? 0)) return
+    p.command = msg.command
+  }
   // A rider can always release a seat. Once empty this operation is a no-op.
   if (msg.type === 'park') return disembark(s, p.id) ? changed : undefined
   // Count other commands, including messages rejected below.
@@ -328,6 +349,14 @@ export function handle(s, p, msg, now) {
       if (!index(colors, msg.index) || p.look === msg.index) return
       p.look = msg.index
       return changed
+    case 'meet': {
+      if (!host || typeof msg.on !== 'boolean') return
+      if (msg.on) {
+        if (!p.pose || p.pose.room) return
+        s.meeting = { x: p.pose.x, z: p.pose.z, room: '' }
+      } else s.meeting = null
+      return changed
+    }
     case 'lock':
       if (!host || typeof msg.on !== 'boolean') return
       s.locked = msg.on
@@ -394,7 +423,7 @@ export function handle(s, p, msg, now) {
       const serial = crypto.randomUUID()
       p.pending = { serial, text, expires: now + 30000, pose: p.pose }
       return {
-        event: { type: 'review', id: p.id, serial, text, expires: p.pending.expires },
+        event: { type: 'review', id: p.id, serial, text, expires: p.pending.expires, ttl: 30000 },
         to: [s.host],
       }
     }

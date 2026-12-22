@@ -88,3 +88,75 @@ export function packPose(p) {
 export function nearby(a, b) {
   return !!(a && b && a.room === b.room && Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y) <= 18)
 }
+
+export function staleSnapshot(incoming, current) {
+  return !!current && incoming.revision < current.revision
+}
+export function closeMessage(code) {
+  return {
+    4000: 'You left the room.',
+    4003: 'That invitation is closed or unavailable.',
+    4004: 'This world was deleted by its owner.',
+    4005: 'Room locked. Ask the host to unlock it.',
+    4006: 'Room full. All eight places are taken.',
+    4007: 'The host removed you and closed the room to new visitors.',
+    4008: 'Room version mismatch. Update the simulator and try again.',
+    4009: 'Room busy. Try again in a moment.',
+    4011: 'Your place expired. Use the invitation to rejoin.',
+    4012: 'This world is already open in another window.',
+    1009: 'Message too large. Rejoin the room.',
+    1007: 'Invalid room message. Reload to reconnect.',
+  }[code]
+}
+
+const encoder = new TextEncoder()
+export function frameFits(raw) {
+  return typeof raw === 'string' && raw.length <= 1024 && encoder.encode(raw).length <= 1024
+}
+
+const commands = new Set([
+  'move',
+  'teleport',
+  'board',
+  'park',
+  'activity',
+  'object',
+  'talk',
+  'buddy',
+  'environment',
+  'start',
+  'check',
+  'next',
+  'press',
+  'chat',
+  'emote',
+  'judge',
+  'rename',
+  'look',
+  'lock',
+  'meet',
+  'mute',
+  'kick',
+  'leave',
+  'resync',
+  'delete',
+])
+const positive = (n) => Number.isSafeInteger(n) && n > 0
+// Check the envelope here. The authoritative handlers separately check the
+// game-specific ranges, permissions, distances and occupancy against live state.
+export function validCommand(m) {
+  if (!m || !commands.has(m.type) || (m.command !== undefined && !positive(m.command))) return false
+  for (const key of ['jump', 'yes', 'on', 'next', 'check', 'live', 'pastry'])
+    if (key in m && typeof m[key] !== 'boolean') return false
+  if (m.type === 'move')
+    return (
+      positive(m.seq) &&
+      !!packPose(m.pose) &&
+      (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
+    )
+  if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
+  if (m.type === 'meet') return typeof m.on === 'boolean'
+  if (m.type === 'judge') return validID(m.serial) && typeof m.yes === 'boolean'
+  if (['object', 'activity', 'environment'].includes(m.type)) return typeof m.action === 'string'
+  return true
+}

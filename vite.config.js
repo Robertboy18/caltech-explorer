@@ -1,10 +1,13 @@
+import { availableParallelism } from 'node:os'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { packHeights } from './src/heights.js'
 export default {
   base: './',
-  test: { include: ['tests/*.test.js'] },
+  // Each survey or routing worker unpacks its own copy of the campus. Bound
+  // concurrent copies so CPU contention doesn't exhaust the test timeout.
+  test: { include: ['tests/*.test.js'], maxWorkers: Math.min(2, availableParallelism()) },
   plugins: [
     // Keep developer reference URLs out of the player and offline cache.
     // Only ship search terms and the local survey fields the index uses.
