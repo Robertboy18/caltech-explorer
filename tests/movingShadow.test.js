@@ -31,10 +31,15 @@ test('the brake illuminates only the active tail lamps, including in daylight', 
   expect(car.lights.geometry).not.toBe(original)
   const { position, color } = car.lights.geometry.attributes
   for (let i = 0; i < position.count; i++) expect(color.getW(i)).toBe(position.getZ(i) < 0 ? 0 : 1)
+  // Braking at noon lights the tail, never the road ahead.
+  beam(car, () => false)
+  expect(lampUniforms.cartLamp.value.x).toBe(0)
   fleet.detail(car.position, false, true, 0.45, true)
   expect(car.lights.material.opacity).toBe(1)
   for (let i = 0; i < position.count; i++)
     expect(color.getW(i)).toBeCloseTo(position.getZ(i) < 0 ? 0.45 : 1)
+  beam(car, () => false)
+  expect(lampUniforms.cartLamp.value.x).toBe(0.45)
   fleet.detail(car.position, false, true, 0.45, false)
   expect(car.lights.geometry).toBe(original)
   expect(car.lights.material.opacity).toBe(0.45)
