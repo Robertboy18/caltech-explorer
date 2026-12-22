@@ -10,7 +10,7 @@ import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './ma
 import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
 import { carportOpen } from './delMar'
-import { aboveNoyesWing } from './noyesNorth'
+import { aboveNoyesWing, canopyHeight } from './noyesNorth'
 import { chenOpen } from './chenPlan'
 import { resnickOpen, southEntry, westGlass } from './resnickPlan'
 import { floorSolid } from './covered'
@@ -215,6 +215,21 @@ export function buildingIndex(buildings) {
   const lookup = (x, z, y) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
     if (near) return occupied(near, x, z, y)
+  }
+  // Query from above. A pedestrian can walk under an upper storey and
+  // through an arcade, but both of those roofs still shelter the path.
+  lookup.shelter = (x, z, ground) => {
+    const near = cells.get(cell(x) * 1024 + cell(z))
+    let height = ground
+    if (near) for (const b of near) {
+      if (b.code === '072') {
+        const canopy = canopyHeight(x, z)
+        if (canopy) height = Math.max(height, b.base + canopy)
+      }
+      const y = roofAt(b, x, z)
+      if (y > height && Number.isFinite(y) && occupied([b], x, z, y - .08)) height = y
+    }
+    return height
   }
   // Reuse the movement index for the few labels that survive screen clipping.
   lookup.between = (a, b) => {

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { needles, redwoodLimb } from './redwood'
 import { haze } from './detail'
+import { air } from './weather'
 
 const { sin, cos, PI } = Math
 function sheet(size) {
@@ -150,6 +151,26 @@ function crown(kind, rand, fan, forked) {
   })
   material.onBeforeCompile = (s) => {
     haze(s)
+    s.uniforms.airTime = air.airTime
+    s.uniforms.wind = air.wind
+    s.vertexShader = 'uniform float airTime; uniform vec2 wind;\n' + s.vertexShader.replace(
+      '#include <begin_vertex>', `
+      #include <begin_vertex>
+      #ifdef USE_INSTANCING
+        // Only the sprays move. Transform the same world breeze back into
+        // each tree's rotated local axes so the canopy bends together.
+        mat3 tree=mat3(instanceMatrix);
+        vec3 root=instanceMatrix[3].xyz;
+        float nearby=1.-smoothstep(45.,126.,distance(root,cameraPosition));
+        if(nearby>0. && dot(wind,wind)>.01){
+          float phase=airTime*1.56-dot(root.xz,vec2(.142,-.05));
+          float ripple=.65*sin(phase)+.23*sin(phase*1.81+position.z*8.);
+          float lift=smoothstep(.2,1.,position.y)*nearby;
+          vec3 gust=vec3(wind.x,0.,wind.y)*(.005+.0046*ripple)*lift;
+          vec3 offset=gust*tree;
+          transformed+=offset*length(tree[1])/vec3(dot(tree[0],tree[0]),dot(tree[1],tree[1]),dot(tree[2],tree[2]));
+        }
+      #endif`)
     // Give each spray a rounded normal field and partial back-lighting.
     s.fragmentShader = s.fragmentShader
       .replace(

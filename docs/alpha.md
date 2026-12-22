@@ -77,13 +77,105 @@ Checked December 20, 2026 against the [north study view](https://library.caltech
 
 `uv run scripts/valley.py` reads the public-domain [collection 1.2](https://doi.org/10.5066/P14D8CJB) using MRLC WCS and caches the raw GeoTIFF under `.cache`. The shipped field contains two four-bit fractions per byte in 256 × 256 north-first cells across about 15.36 km. The 32 KiB file is bundled locally and feeds one mipmapped texture. A single additional static draw provides foreground silhouettes in front of the terrain. No photo pixels, address data or new online dependencies are used. The playable surface and collision remain unchanged.
 
+### Caltech Hall and the west terrace
+
+Compared on December 20, 2026. The [October 2022 west elevation by Antony-22](https://commons.wikimedia.org/wiki/File:Caltech_Hall_2022a.jpg) shows the concave stone pier, four sconces, individually spaced letters and four clipped shrubs. [Thomas Guignard’s views](https://thomasguignard.photo/2024/07/20/caltech-hall-millikan-library/) date from February 2019 and were published in July 2024. They show both ends. The images are for comparison only.
+
+USGS LA B23 points put the terrace near 234.06 m, main roof near 273.3 m, mechanical room near 276.7–277.1 m and the raised fins near 278.3 m. These are clusters of returns. Panel seams, the intervening storey heights and the ninth-floor sill are estimates. The low pool rotunda has its own flight clearance. The 2020 [TechHub concept](https://library.caltech.edu/techhub) and [Library entrance notes](https://library.caltech.edu/about/accessibility/caltech-hall) support opposed doors at the west end. The southwest approach follows the map, the north offset is mirrored. A [2021 pumpkin drop photo](https://www.caltech.edu/about/news/at-caltech-every-halloween-falls-on-a-splatterday) shows dark frames, a reader and an orange box. The Library places a book return there. The identification of this particular box and its dimensions are estimates.
+
+## Simulator directions
+
+Use Map → Walk or Bike. On the outdoor network, cyan arrows and the map share the same validated path. Routes use the current in-game position, or the landing after leaving a room. Riding costs favor paths with room to turn. A dismount can connect the last few metres. Time estimates assume ordinary game speeds and exclude stops. The game never requests device location. The private study terrace remains a Jump destination.
+
+The [Caltech campus maps](https://www.caltech.edu/about/visit/campus-maps) and the [Facilities door layer](https://arcgis.facilities.caltech.edu/Server/rest/services/Caltech_Accessibility_Map/FeatureServer/0) checked December 20, 2026 were used as references. The map service item was updated August 6, 2026. Compared 158 door points with footprint edges. Chose nearby walkable landings on the simulated scene, preferring modeled thresholds where a covered arcade or a recessed door differs from the outline. The two buildings numbered 127 and the Baxter and Ramo entrances stay distinct. The video at 6:55 shows the Baxter return and at 11:29 shows the Bridge arcade. Coverage in this revision is 111 potential landings across 70 destinations. Unverified places use an approach or viewpoint. None of these imply public access on campus. The original point layer and reference imagery stay outside the application.
+
+The optional graph uses one metre cells with quarter-metre clearance samples, bidirectional edges and separate walking and riding masks. Travel costs use mapped paths. A lazy worker runs the search. The main thread tests shortcuts in short time slices against the simulator, including both tires and the initial turn. Failed turns or substantial deviations trigger a new search. This is a static network. People and carts may temporarily occupy a path. It does not route between storeys. The indoor line uses a separate walkable grid derived from each room's controller. Destinations include Red Door, Browne, Braun Gym, Cahill, Sherman Fairchild, Caltech Hall, Beckman Auditorium and the Beckman Institute lecture room.
+
+On the M3 Max in Chrome 159, walking and riding trials from the central walk and from Braun Gym each reached 168 of 169 destinations. The only exclusion was the private terrace. Central walk path computation took 20 ms median and 51 ms p95 on foot, 32 and 73 ms by bike. From Braun the corresponding pairs were 34 and 77 ms, 57 and 112 ms. These are elapsed search times including yields, not individual frames. Four position jumps replaced the active line and disposed its texture, geometry and material. A separate controller replay walked up to Red Door, entered, ordered espresso with a croissant, crossed to pickup, collected and exited. The replay directly sets camera yaw and forward input. Only the indoor trials and that sample trip traversed their complete paths with the room or player controller.
+
+After changing collision or grade geometry, regenerate and review the network before replacing `src/wayfinding/links.bin`. Use a distinct output name for each comparison. Run the route checks against the reviewed graph.
+
+```sh
+BAKE_WAYS=1 TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs check-links
+cmp .cache/realism/check-links/links.bin src/wayfinding/links.bin
+export ROUTE_TRIALS=1 STOPS=all TIMING_ONLY=1 VISUAL_ONLY=1
+DETOURS=1 ROOM_PATHS=1 node scripts/realism.mjs check-trips
+FROM=-172,404.5 ROUTE_WALK=1 node scripts/realism.mjs check-ride
+unset ROUTE_TRIALS STOPS TIMING_ONLY VISUAL_ONLY
+```
+
+Narration is opt-in per note using an English [local speech voice](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService). Closing the note, dismissing the card, hiding the tab or leaving the stop cancels it. The browser test uses a simulated voice list and checks that a remote default is never selected.
+
 ### Camera checks
 
 Run these from the project root in a fresh shell. Use the same scene name and a distinct output directory with `ROOT=.cache/realism/reference` to capture a baseline. Each output contains the camera positions. The arrival view follows the room's spawn when that changes.
 
 ```sh
-for scene in terrace cafe counter public-rooms cahill browne braun hall horizon
+for scene in terrace cafe counter public-rooms cahill browne braun hall horizon landings directions
 do
   VISUAL_ONLY=1 SCENES="$scene" node scripts/realism.mjs "review-$scene"
 done
 ```
+
+## Local multiplayer
+
+Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler CLI. It builds a separate site under `.cache/rooms` and runs the Worker, room objects and assets on [127.0.0.1:4201](http://127.0.0.1:4201/) with local storage. The standard build keeps solo play and offline installation. It omits the multiplayer client and has no room endpoint.
+
+- Open **Play together** beside Settings. Create a room and copy its link into another browser profile or tab on the same machine. Press **Join room** there. Try [the parked carts](http://127.0.0.1:4201/#carts) and [Red Door](http://127.0.0.1:4201/#inside-051) by changing the fragment in each connected tab. Reloading starts a new session.
+- **People** controls scarf colour, invitations, muting, removal and locking. Removing someone also closes admission. The driver chooses **Drive cart** and the second player chooses **Ride along**. A passenger can step off independently. Parking or losing the driver ends both rides.
+- **Nearby** reaches other players within 18 simulated metres in the same space. Preset replies and reactions go directly. The host sees a guest’s typed message before sharing it. Drafts expire after 30 seconds or on host departure. The log shows at most 12 messages for one minute.
+- In **Games** the host starts the Ditch Day switches or a four-stop relay. Anyone can work a switch. Follow the optional relay route outdoors and check in on foot or by bike within seven simulated metres.
+- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and two browser walkthroughs run separately from the static site’s CI.
+
+### Runtime boundary
+
+A single [Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) owns each room and arbitrates membership, vehicles, moderation and game state. [SQLite-backed object storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) holds the invitation key, session tickets, membership, game and vehicle snapshot. Current poses, rate limits and short-lived reviews use socket attachments. The local object deletes its room record on last departure or after a lost connection’s 45-second grace period. The invitation uses a fragment stripped from the address bar before joining. The local server log can contain random room identifiers. Keep the link private.
+
+The eight-player cap is a design limit. Live walkthroughs use two clients. Remote avatars share player motion, including indoor space, but local simulation still drives weather, NPCs and collision. The server checks position bounds and limits cart deltas. It does not simulate campus physics or prevent cheating. Browser tabs can throttle movement and reconnect timing in the background.
+
+There is no remote binding, sign-in, billing or reporting service for these rooms. Public use needs separate approval, a deployment configuration with an explicit host allowlist, admission and abuse controls, an agreed retention policy and load tests including high latency and cross-device reconnects. A room object suffices for the prototype. It needs no D1, KV namespace or R2 bucket. No deployment workflow invokes the room build.
+
+## Weather and local sound
+
+The clock menu controls scattered clouds, clear sky, a low marine layer, rain and wet ground after a shower. Wind moves the leaves and cloud field and changes the direction of the rain. Clear sky in the stargazing controls also clears the weather. The digital clock can pause without freezing the simulated breeze. These are illustrative presets, independent of actual conditions in Pasadena. The [National Weather Service description of coastal Southern California](https://www.weather.gov/media/wrh/online_publications/TMs/TM-261.pdf#page=23) and the [Caltech Astronomy weather cameras](https://www.astro.caltech.edu/outreach/weather-forecast) informed the cloud cover and horizon. The private comparison sheet uses the north camera at 23:38 Pacific on December 19, 2026 as a rough sight line only. Solar elevation and azimuth follow the selected date.
+
+Rain adds a single group of line segments. A moving 48 m square field samples the model at 1 m intervals and checks roofs above arcades separately from walking clearance. The view through a live window uses the window camera. On Balanced, Performance and Low, a separate local group of streaks stays outside Red Door’s glazed walls. Both versions suppress projected sunlight under a heavy cloud layer. Narrow overhangs, tree cover and umbrellas can still let rain through. A thin layer of water on terrain uses existing grain and planting masks. Balanced and higher can also reflect nearby surfaces in the color and depth images of the same frame. At screen edges and on lower settings the material uses an approximate sky reflection. Water on steps, indoor puddles and drainage are outside this model.
+
+Campus sounds start on a user gesture, independently of the music control. A generated noise buffer drives wind, rain, fountain spray, footsteps and espresso steam. Panning follows the camera and distance includes height. The café sound follows the same order timer and group head as the animated cup. No microphone, audio download, device location or remote forecast is involved.
+
+Run `VISUAL_ONLY=1 SCENES=climate node scripts/realism.mjs weather-views` for fixed daylight, season, weather and indoor window comparisons. Pass `WEATHER=rain` for a rainy benchmark or `STARTUP_ONLY=1` for just cold and warm startup. In the final loading sequence, the browser can repaint before and after uploading the completed terrain texture. [Three.js shader preparation](https://threejs.org/docs/pages/WebGLRenderer.html#compileAsync) overlaps the remaining scenery work. A single earlier upload without yielding moved the longest desktop stall into landscape construction and was discarded.
+
+December 20, Chrome 159 on the same M3 Max, same 1200 × 740 High and Pixel 7 Auto (Low) paths. Each row is a single paired cold and warm launch. Startup is sensitive to driver caches and background scheduling. The first new-shader trial before splitting the upload had an 864 ms task and subsequent trials were shorter. The result here is a reduction in the length of uninterrupted work. Total readiness is similar.
+
+| View | Weather | Cold / warm ready, ms | Longest task, ms | First draw, ms | Flight calls | Flight p95, ms | Retained backing, MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Desktop e4cc00b | Default | 2898 / 2700 | 408 | 376 | 434 | 16.7 | 391.0 |
+| Desktop | Scattered | 2880 / 2671 | 248 | 216 | 434 | 16.7 | 391.0 |
+| Desktop | Rain | 2871 / 2687 | 249 | 216 | 435 | 16.7 | 391.1 |
+| Mobile emulation e4cc00b | Default | 2589 / 2393 | 304 | 213 | 175 | 16.7 | 352.9 |
+| Mobile emulation | Scattered | 2606 / 2364 | 224 | 141 | 175 | 16.7 | 352.9 |
+| Mobile emulation | Rain | 2548 / 2380 | 220 | 137 | 176 | 16.7 | 353.0 |
+
+All six runs had the same triangle counts in flight within each profile. No new renderer textures or geometries accumulated across ten café transitions. The 95th percentile for cycling, turning, viewing the café and nighttime was at most 16.8 ms. GPU timer samples vary even across repeated passes. The rainy run used more GPU time in some views. These numbers do not establish performance on phone hardware.
+
+## Pasadena telescope
+
+Open the clock menu or visit `#telescope`. At 9:30 pm Pasadena time on December 18, 2026, the Moon is about 52° above the southwest horizon. Switch on **North up** to compare its position angle with a chart. Select Jupiter and step forward three hours to bring the 2025 map's Great Red Spot near the center of the disk. Step forward another hour and zoom out to see the four Galilean moons. **Sky & time** returns to the clock without changing the campus time. **View from campus** uses the chosen hour and aims above the main campus. Star names and planet labels are subject to sky brightness, obstructions and available screen space.
+
+The finder and outdoor camera use the same star catalogue, terrestrial coordinates, proper motions and Pacific clock. Telescope coordinates describe a geometric line of sight without refraction, from 34.1377° N, 118.1253° W at 230 m. The finder projects angular separations onto a tangent plane. Faint stars and satellites have a minimum dot size. The field can show objects below the horizon as a preview. Solar System disks include phase, pole orientation and rotation after light travel time. Satellites behind Jupiter are occluded. Their mutual eclipses, cast shadows and interactions with the Sun's glare are omitted. Magnitudes are approximate. The colors of Venus, Saturn, Uranus and Neptune are illustrative. Saturn uses [Cassini ring radii](https://science.nasa.gov/wp-content/uploads/2023/09/cassini.pdf#page=12).
+
+### Surface maps
+
+The following scientific data products are separate from campus photo references. They are resized, converted to WebP and shaded locally. No images are requested from observatories or third-party sites while playing. The installer includes the maps for offline use. The telescope decodes each target when needed and sends the maps to a dedicated painter. If the worker is unavailable the main thread draws a smaller disk. Closing the dialog or changing menus releases the maps and worker.
+
+- The Moon uses [NASA Goddard Scientific Visualization Studio's CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/) by Ernie Wright, with Noah Petro. LRO Camera WAC color data from NASA / GSFC / Arizona State University, December 2025 treatment, and Lunar Orbiter Laser Altimeter elevation from NASA / GSFC, 2019 gridded product. The two 2048 × 1024 maps approximate shading from the local slope. The height encoding clips beyond about ±6.14 km. Polar color coverage is incomplete. The [2026 lunar animation](https://science.nasa.gov/svs/moon-phase-and-libration-2026/) supplies a geocentric check. A ground observer sees slightly different phase, size and libration.
+- [Mercury MDIS, May 2013](https://astrogeology.usgs.gov/search/map/mercury_messenger_mdis_global_mosaic_250m) and the [Mars Viking color mosaic](https://astrogeology.usgs.gov/search/map/mars_viking_global_color_mosaic_925m) are 1024-pixel derivatives of USGS Astrogeology public-domain products from NASA MESSENGER and Viking. Longitude runs east from a central meridian of zero. The gamma adjustments favor legibility. Shadows in the source images and historical ice coverage persist at other simulation times.
+- Jupiter uses the [first color mosaic from December 11, 2025](https://archive.stsci.edu/hlsp/opal/opal-jupiter-cycle-32), 395/502/631 nm, rotated to center System III zero longitude. [NASA/ESA Hubble OPAL](https://doi.org/10.17909/T9G593), PI Amy Simon, archived by the Space Telescope Science Institute operated by AURA under NASA contract NAS 5-26555. [STScI content use policy](https://www.stsci.edu/copyright). The belts and Great Red Spot rotate with this fixed map. Their actual longitudes and shape change with time. Planetographic latitude stops at ±80° where coverage runs out.
+
+Recreate the converted files with Node 24, curl and ImageMagick 7 Q16 using `node scripts/observatory-maps.mjs`. This optional step downloads the originals into the ignored cache and checks their hashes before conversion. The normal build uses the checked-in derivatives.
+
+### Check the view
+
+Run `VISUAL_ONLY=1 SCENES=telescope node scripts/realism.mjs sky`. A pre-telescope reference checkout displays the same target and time at the regular outdoor field of view. The script records the camera and eyepiece field separately. Reference imagery stays private.
+
+[Horizons observer tables](https://ssd.jpl.nasa.gov/horizons/manual.html) for December 19, 2026 at 05:30 UT check the Moon, Mercury, Mars, Jupiter and Saturn. Use Earth geodetic coordinates as above and quantities 4, 9, 10, 13, 14, 15, 17 and 20. The regression allows 0.006° in altitude and azimuth and 0.02 percentage points in illuminated fraction. At 09:30 UT the four Galilean satellite offsets relative to Jupiter agree within 0.55 arcsecond per coordinate. These tolerances describe the tested instants only.

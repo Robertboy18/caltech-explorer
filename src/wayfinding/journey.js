@@ -1,0 +1,229 @@
+import { groundStride, ride, canRide, passableStep } from '../motion.js'
+import { network, waypoint } from './grid.js'
+
+export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+export const heading = (a, b) => Math.atan2(b[0] - a[0], a[1] - b[1])
+export const angle = (t) => Math.atan2(Math.sin(t), Math.cos(t))
+export function lengthOf(line) {
+  let sum = 0
+  for (let i = 1; i < line.length; i++) sum += distance(line[i - 1], line[i])
+  return sum
+}
+
+export function closest([x, z], [a, b], [u, v]) {
+  const dx = u - a,
+    dz = v - b
+  const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)))
+  return [a + t * dx, b + t * dz]
+}
+
+export function progress(line, point) {
+  let at = 0,
+    start = line[0],
+    gap = Infinity
+  for (let i = 1; i < line.length; i++) {
+    const foot = closest(point, line[i - 1], line[i])
+    const d = distance(point, foot)
+    if (d < gap) {
+      gap = d
+      at = i
+      start = foot
+    }
+  }
+  const rest = [start, ...line.slice(at || 1)]
+  return { gap, rest, metres: lengthOf(rest) }
+}
+
+// Ride the proposed centre line on a disposable pose. Clearance includes
+// the wheelbase while turning and both tyres as they traverse a stair.
+export function clearance({ ground, blocked, bikeBlocked }, bike) {
+  return (a, b, previous) => {
+    const d = distance(a, b)
+    if (d < 0.0001) return true
+    if (bike) {
+      const yaw = heading(a, b)
+      const p = { x: a[0], z: a[1], yaw: previous ?? yaw }
+      if (!canRide(p.x, p.z, p.yaw, ground, bikeBlocked)) return false
+      if (previous !== undefined) {
+        ride(p, angle(yaw - p.yaw), 0, ground, bikeBlocked)
+        if (Math.abs(angle(yaw - p.yaw)) > 1e-4) return false
+      }
+      ride(p, 0, d, ground, bikeBlocked)
+      return Math.hypot(p.x - b[0], p.z - b[1]) < 1e-4
+    }
+    const n = Math.ceil(d / groundStride)
+    let y = ground(...a),
+      oldZ = a[1]
+    for (let i = 1; i <= n; i++) {
+      const x = a[0] + ((b[0] - a[0]) * i) / n,
+        z = a[1] + ((b[1] - a[1]) * i) / n
+      const h = ground(x, z)
+      if (a[0] !== b[0] && a[1] !== b[1]) {
+        // move() tries X first. A clear diagonal can clip a corner
+        // between two stride endpoints even when both are open.
+        const midway = ground(x, oldZ)
+        if (!passableStep(y, midway) || blocked(x, oldZ)) return false
+        y = midway
+      }
+      if (!passableStep(y, h) || blocked(x, z)) return false
+      y = h
+      oldZ = z
+    }
+    return true
+  }
+}
+
+function follows(points, start, end) {
+  const a = points[start],
+    b = points[end]
+  for (let j = start + 1; j < end; j++) {
+    if (distance(points[j], closest(points[j], a, b)) > 0.85) return false
+  }
+  return true
+}
+
+function frameBudget(signal) {
+  let then = performance.now()
+  return async () => {
+    signal?.throwIfAborted()
+    if (performance.now() - then < 4) return
+    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+    else await new Promise((resolve) => setTimeout(resolve, 0))
+    signal?.throwIfAborted()
+    then = performance.now()
+  }
+}
+
+async function attach(links, point, bike, fits, pause, from = false) {
+  const options = []
+  for (const k of network(links, point, bike, 3.5)) {
+    const p = waypoint(k)
+    if (from ? fits(point, p) : fits(p, point)) options.push(k)
+    if (options.length >= 4) break
+    await pause()
+  }
+  return options
+}
+
+// Fit long chords to the path while keeping its shape at turns. Recheck
+// every shortcut against the live world. Fall back to individual links at
+// tight bends. A bad link sends the search back around the obstruction.
+async function follow(keys, from, to, fits, pause, yaw) {
+  const points = [from, ...keys.map((k) => waypoint(k)), to]
+  let beforeObstruction
+  const line = [from],
+    failures = []
+  for (let i = 0; i < points.length - 1; ) {
+    const a = points[i]
+    if (distance(a, points[i + 1]) < 0.0001) {
+      i++
+      continue
+    }
+    let j = Math.min(i + 24, points.length - 1)
+    for (; j > i; j--) {
+      if (!follows(points, i, j) || distance(a, points[j]) < 0.0001) continue
+      await pause()
+      if (fits(a, points[j], yaw)) break
+    }
+    if (j === i) {
+      beforeObstruction ??= line.slice()
+      failures.push(i)
+      if (failures.length >= 10) break
+      j = i + 1
+      yaw = undefined
+    } else yaw = heading(a, points[j])
+    line.push(points[j])
+    i = j
+  }
+  return { line, failures, beforeObstruction }
+}
+
+async function direct(engine, world, from, goals, bike, signal) {
+  const pause = frameBudget(signal)
+  const fits = clearance(world, bike)
+  for (const goal of goals) {
+    const d = distance(from, goal.position)
+    if (d < 4 && fits(from, goal.position, world.yaw))
+      return { line: [from, goal.position], goal, bike, metres: d }
+  }
+  const { links, search } = engine
+  const starts = await attach(links, from, bike, fits, pause, true)
+  const ends = new Map()
+  for (const goal of goals) {
+    for (const k of await attach(links, goal.position, bike, fits, pause)) ends.set(k, goal)
+  }
+  const excluded = []
+  for (let attempt = 0; attempt < 7 && starts.length && ends.size; attempt++) {
+    await pause()
+    const keys = await search(starts, [...ends.keys()], bike, excluded, signal)
+    signal?.throwIfAborted()
+    if (!keys) return null
+    const goal = ends.get(keys.at(-1))
+    const { line, failures, beforeObstruction } = await follow(
+      keys,
+      from,
+      goal.position,
+      fits,
+      pause,
+      world.yaw,
+    )
+    if (!failures.length) return { line, goal, bike, metres: lengthOf(line) }
+    if (bike && attempt >= 1 && beforeObstruction.length > 1) {
+      const end = beforeObstruction.at(-1)
+      const travelled = lengthOf(beforeObstruction)
+      if (distance(end, goal.position) < 22) {
+        const walk = await direct(engine, world, end, [goal], false, signal)
+        if (walk && walk.metres < Math.min(26, travelled)) {
+          return {
+            line: beforeObstruction,
+            bike,
+            goal,
+            finish: walk.line,
+            metres: travelled + walk.metres,
+          }
+        }
+      }
+    }
+    for (const i of failures) {
+      if (i === 0) starts.splice(starts.indexOf(keys[0]), 1)
+      else if (i === keys.length) ends.delete(keys.at(-1))
+      else excluded.push([keys[i - 1], keys[i]])
+    }
+  }
+  return null
+}
+
+// Some covered entries admit a walker but leave no room to turn the
+// handlebars. Offer a verified short walking leg instead of a line through
+// the obstruction. Never replace an entire bicycle trip with a walk.
+export async function journey(engine, world, from, goals, bike, signal) {
+  const path = await direct(engine, world, from, goals, bike, signal)
+  if (path || !bike || !goals.length) return path
+  const walk = await direct(engine, world, from, goals, false, signal)
+  if (!walk) return null
+  let tail = 0
+  for (let j = walk.line.length - 1; j > 0; j--) {
+    const a = walk.line[j - 1],
+      b = walk.line[j]
+    const d = distance(a, b)
+    for (let s = 0; s < d; s += 1) {
+      if (tail + s > 26 || tail + s > walk.metres * 0.5) return null
+      if (tail + s < Math.min(20, walk.metres * 0.46)) continue
+      const position = [b[0] + ((a[0] - b[0]) * s) / d, b[1] + ((a[1] - b[1]) * s) / d]
+      if (world.bikeBlocked(...position, false)) continue
+      const first = await direct(
+        engine,
+        world,
+        from,
+        [{ position, name: 'Dismount' }],
+        true,
+        signal,
+      )
+      if (!first || first.finish) continue
+      const finish = [position, ...walk.line.slice(j)]
+      return { ...first, finish, goal: walk.goal, metres: first.metres + lengthOf(finish) }
+    }
+    tail += d
+  }
+  return null
+}

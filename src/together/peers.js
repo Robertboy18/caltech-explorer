@@ -1,0 +1,244 @@
+import * as T from 'three'
+import { avatars } from '../avatar'
+import { batchParts } from '../bike'
+import { colors, nicknames } from './protocol'
+
+// The neck and loose tail of the scarf use different materials. Some pieces
+// were merged before we joined, so remember the corresponding instance slots.
+export function scarf(avatar) {
+  const dye = []
+  const shades = new Set([0xff5409, 0xff5709, 0xff570e, 0xff5710])
+  const sample = new T.Color()
+  for (const model of avatar.models)
+    model.traverse((o) => {
+      if (!o.isMesh) return
+      if (o.instanceColor) {
+        for (let i = 0; i < o.count; i++) {
+          o.getColorAt(i, sample)
+          if (shades.has(sample.getHex())) {
+            const original = sample.clone()
+            dye.push((c) => {
+              o.setColorAt(i, c ?? original)
+              o.instanceColor.needsUpdate = true
+            })
+          }
+        }
+      } else if (shades.has(o.material.color.getHex())) {
+        const original = o.material.color.clone()
+        dye.push((c) => o.material.color.copy(c ?? original))
+      }
+    })
+  let previous
+  return (look) => {
+    if (look === previous) return
+    previous = look
+    const color = colors[look] && new T.Color(colors[look])
+    for (const paint of dye) paint(color)
+  }
+}
+
+function peer() {
+  const root = new T.Group()
+  const pivot = new T.Object3D()
+  const animate = avatars(pivot, root, new T.Group())
+  batchParts(animate.models[0], new Set())
+  const paint = scarf(animate)
+  const tag = document.createElement('span')
+  tag.className = 'visitor-name'
+  tag.hidden = true
+  document.querySelector('#hud').append(tag)
+  const point = new T.Vector3()
+  function draw(player, v, now, cart, travel, dt, scene) {
+    paint(player.look)
+    if (root.parent !== scene) scene.add(root)
+    root.visible = true
+    v.frameTime = dt
+    v.seat = v.sitting ? { ...v, yaw: Math.PI - v.yaw } : null
+    pivot.position.set(v.x, v.y, v.z)
+    pivot.rotation.set(v.pitch, -v.yaw, 0, 'YXZ')
+    animate(v.mode, now, 0, 1, v, () => v.y, travel, null, false, cart, {
+      floor: v.y,
+      heading: v.yaw,
+    })
+    const inCar = cart ? cart.seatX : 0
+    point.set(
+      v.x + Math.cos(v.yaw) * inCar,
+      v.y + (cart ? 2.38 : v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18),
+      v.z + Math.sin(v.yaw) * inCar,
+    )
+  }
+  function label(player, cam, blocked, reaction) {
+    if (!root.visible) return
+    const r = cam.position.distanceTo(point)
+    tag.hidden = true
+    if (r > 36 || r < 0.6) return
+    const screen = point.clone().project(cam)
+    if (Math.abs(screen.x) > 0.94 || Math.abs(screen.y) > 0.91 || Math.abs(screen.z) > 1) return
+    // Reject labels behind walls. Do the ray checks only in view and in range.
+    if (blocked)
+      for (let i = 1; i < r - 0.6; i += 0.85) {
+        const v = cam.position.clone().lerp(point, i / r)
+        if (blocked(v.x, v.z, v.y)) return
+      }
+    const caption = (reaction ? reaction + ' ' : '') + nicknames[player.slot]
+    if (caption !== tag.textContent) tag.textContent = caption
+    tag.style.setProperty('--visitor', colors[player.look])
+    tag.style.left = 50 + screen.x * 50 + '%'
+    tag.style.top = 50 - screen.y * 50 + '%'
+    tag.hidden = false
+  }
+  function hide() {
+    root.visible = false
+    tag.hidden = true
+  }
+  function dispose() {
+    tag.remove()
+    root.removeFromParent()
+    const resources = new Set()
+    root.traverse((o) => {
+      if (!o.isMesh) return
+      resources.add(o.geometry)
+      resources.add(o.material)
+      if (o.isInstancedMesh) resources.add(o)
+    })
+    for (const item of resources) item.dispose()
+  }
+  return { root, draw, label, hide, dispose }
+}
+
+// Play each update over roughly one packet interval. Never slide between
+// rooms or across a map jump. A cart and both riders sample the same pose.
+export function interpolate(old, next, dt) {
+  if (
+    !old ||
+    old.room !== next.room ||
+    old.mode !== next.mode ||
+    old.sitting !== next.sitting ||
+    Math.hypot(old.x - next.x, old.z - next.z, old.y - next.y) > 8
+  )
+    return { ...next }
+  const v = { ...next }
+  const weight = Math.min(1, dt * 19)
+  for (const k of ['x', 'y', 'z', 'yaw', 'pitch']) {
+    const d = next[k] - old[k]
+    const diff = k === 'yaw' ? Math.atan2(Math.sin(d), Math.cos(d)) : d
+    if (Math.abs(diff) > 0.002) v[k] = old[k] + diff * weight
+  }
+  return v
+}
+
+export function visitors({ scene, cam, rooms, sight, fleet }) {
+  const peers = new Map()
+  const reactions = new Map()
+  let previousRoom
+  function sync(state, id) {
+    for (const [key, p] of peers)
+      if (!state?.players.some((a) => a.id === key && !a.away)) {
+        p.actor?.dispose()
+        peers.delete(key)
+        reactions.delete(key)
+      }
+    if (!state) {
+      previousRoom = undefined
+      reactions.clear()
+      return
+    }
+    for (const a of state.players)
+      if (!a.away && a.id !== id && !peers.has(a.id)) peers.set(a.id, {})
+  }
+  function advance(state, id, dt) {
+    let changed = false
+    for (const player of state.players) {
+      const entry = peers.get(player.id)
+      if (!entry || !player.pose) continue
+      const before = entry.pose
+      const v = (entry.pose = interpolate(before, player.pose, dt))
+      entry.travel =
+        before && before.room === v.room ? Math.hypot(v.x - before.x, v.z - before.z) : 0
+      if (entry.travel > 5) entry.travel = 0
+      entry.moving =
+        entry.travel > 0.0001 ||
+        before?.yaw !== v.yaw ||
+        before?.pitch !== v.pitch ||
+        before?.y !== v.y ||
+        before?.mode !== v.mode
+      if (entry.moving && entry.actor?.root.visible) changed = true
+    }
+    for (const [i, cart] of state.carts.entries()) {
+      if (!cart.driver || cart.driver === id) continue
+      const v = peers.get(cart.driver)?.pose
+      if (v) fleet.place(i, v)
+    }
+    return changed
+  }
+  function draw(state, me, now, dt) {
+    const room = rooms.location()?.current
+    let changed = previousRoom !== room
+    previousRoom = room
+    for (const player of state.players) {
+      const entry = peers.get(player.id)
+      if (!entry) continue
+      const index = state.carts.findIndex(
+        (c) => c.driver === player.id || c.passenger === player.id,
+      )
+      const car = fleet.models[index]
+      const seat = state.carts[index]
+      const seatX = seat?.passenger ? (seat.passenger === player.id ? 0.3025 : -0.3025) : 0
+      const cart = car && { seatX, position: car.position, quaternion: car.quaternion }
+      const v = cart
+        ? {
+            ...entry.pose,
+            x: car.position.x,
+            y: car.position.y,
+            z: car.position.z,
+            yaw: car.yaw,
+            room: '',
+            mode: 2,
+          }
+        : entry.pose
+      if (!v || v.room !== me.room || Math.hypot(v.x - me.x, v.z - me.z, v.y - me.y) > 105) {
+        if (entry.actor?.root.visible) changed = true
+        entry.actor?.hide()
+        continue
+      }
+      // Avoid looking through another avatar when two eyes share a spawn.
+      if (room && Math.hypot(v.x - me.x, v.z - me.z, v.y - me.y) < 0.58) {
+        if (entry.actor?.root.visible) changed = true
+        entry.actor?.hide()
+        continue
+      }
+      if (!entry.actor?.root.visible || entry.moving || v.mode === 1) changed = true
+      const actor = (entry.actor ??= peer())
+      actor.draw(player, v, now, cart, entry.travel, dt, room?.scene ?? scene)
+    }
+    return changed
+  }
+  function labels(state) {
+    const room = rooms.location()?.current
+    const eye = room?.cam ?? cam
+    eye.updateMatrixWorld()
+    for (const player of state.players) {
+      const actor = peers.get(player.id)?.actor
+      if (!actor) continue
+      const reaction = reactions.get(player.id)
+      actor.label(
+        player,
+        eye,
+        room ? (x, z) => room.blocked(x, z) : sight,
+        reaction?.until > performance.now() ? reaction.text : null,
+      )
+      // Interiors dispose all geometry on eviction. Their visitor models
+      // belong to this session and can move between several different rooms.
+      if (room) actor.root.removeFromParent()
+    }
+  }
+  return {
+    sync,
+    advance,
+    draw,
+    labels,
+    emote(id, text) {
+      reactions.set(id, { text, until: performance.now() + 3500 })
+    },
+  }
+}

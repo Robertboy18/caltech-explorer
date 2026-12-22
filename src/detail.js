@@ -3,6 +3,7 @@ import { poolShader } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
+import { air } from './weather'
 
 // Blend distant blocks into the atmosphere without hiding the mountain silhouette.
 export function haze(shader) {
@@ -60,6 +61,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   mat.onBeforeCompile = (s) => {
     haze(s)
     receiveBikeShadow(s, 'terrainPoint')
+    for (const key of ['wetPass', 'airTime', 'rainField', 'tile', 'rainfall', 'damp', 'skylight', 'sunward'])
+      s.uniforms[key] = air[key]
     s.uniforms.poolsMap = poolsMap
     s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }
@@ -68,6 +71,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
     s.vertexShader = 'varying vec3 terrainPoint;\n' + s.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint=position;')
     s.fragmentShader = poolShader +
+      'uniform bool wetPass; uniform sampler2D rainField; uniform vec3 tile,skylight,sunward; uniform float damp,airTime,rainfall;\n' +
       'varying vec3 terrainPoint; uniform sampler2D roads, planting, grain; uniform float night;\n' +
       joints + courtPaving +
       s.fragmentShader.replace(
@@ -192,6 +196,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        lawnMask=0.;
      }
    }
+   float soil=0.;
    // Resolve the flush sand edges more finely than the half-metre terrain texels.
    if(x> -236. && x< -220. && z> -279. && z< -248.){
      float row=z< -263. ? -272. : -254.5;
@@ -200,6 +205,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      vec2 well=abs(delta-stepSize*clamp(floor(delta/stepSize+.5),-1.,1.));
      float r=max(well.x,well.y);
      if(r<1.65){
+       soil=r<1.37?1.:0.;
        base=r<1.37 ? vec3(.54,.405,.23)+.095*(flecks.g-.5) : vec3(.86,.81,.72);
        pavement=0.;
      }
@@ -263,6 +269,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      if((x> -8.45 || x< -38.15) && lawnMask>.01){
        vec3 bark=vec3(.216,.119,.064)*(.88+.87*(flecks.g-.5)+.55*(patches.r-.5));
        base=mix(base,bark,endFade*lawnMask);
+       soil=endFade*lawnMask;
        lawnMask*=1.-endFade;
        pavement*=1.-endFade;
      }
@@ -289,6 +296,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      float bark=1.-smoothstep(2.22,2.81,length(tree*vec2(.96,1.1))+.43*weather+.41*(patches.g-.5));
      if(bark>0.) {
        base=mix(base,vec3(.21,.117,.069)*(.86+.88*(flecks.g-.5)),bark);
+       soil=bark;
        lawnMask*=1.-bark;
        pavement*=1.-bark;
      }
@@ -297,6 +305,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // Use the original bed mask, leaving their rounded kerbs and cross path.
    if(x> -238. && x< -230. && z>355.6 && z<385.7){
      base=mix(base,vec3(.188,.128,.087)*(.95+.79*(flecks.g-.5)),lawnMask);
+     soil=lawnMask;
      lawnMask=0.;
    }
    // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
@@ -383,12 +392,66 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    base*=mix(vec3(1.),grassColor,lawnMask);
    float rings=abs(sin(1.8*metres.x+.28*metres.y+.3*coarse.a));
    base*=1.-.055*smoothstep(.45,.51,rings)*lawnMask;
+   // Wet paving is darker underfoot, with a broken sky reflection at
+   // grazing angles. Use the existing grain and survey masks. No second
+   // draw of campus, no sheen over the planted beds or their tree wells.
+   float film=0.;
+   if(damp>0.){
+     float hard=(1.-max(soil,lawnMask))*(verge<=0.?1.:max(.72,pavement));
+     // Suppress wet highlights under canopies. Blend four nearest texels
+     // explicitly so phones do not require linearly filtered float data.
+     float exposure=damp;
+     vec2 cell=(terrainPoint.xz-tile.xy)*tile.z;
+     float edge=max(abs(cell.x-.5),abs(cell.y-.5));
+     if(edge<.48){
+       vec2 ij=cell/tile.z-.5;
+       vec2 o=(floor(ij)+.5)*tile.z;
+       vec2 jump=vec2(tile.z,0.);
+       vec4 heights=vec4(texture2D(rainField,o).r,texture2D(rainField,o+jump.xy).r,
+                         texture2D(rainField,o+jump.yx).r,texture2D(rainField,o+jump.xx).r);
+       vec4 covered=smoothstep(.75,1.35,heights-terrainPoint.y);
+       vec2 w=fract(ij);
+       vec2 pair=mix(covered.xz,covered.yw,w.x);
+       exposure*=1.-.96*mix(pair.x,pair.y,w.y)*(1.-smoothstep(.34,.48,edge));
+     }
+     film=exposure*hard*sharp;
+     base*=1.-exposure*(.094+.215*hard);
+   }
    diffuseColor.rgb=base;
   `,
       ).replace('#include <opaque_fragment>', `
         float pool=poolLight(terrainPoint);
         outgoingLight+=night*pool*diffuseColor.rgb*poolColor(terrainPoint);
+        float coat=0.;
+        if(film>.001){
+          vec3 eye=normalize(cameraPosition-terrainPoint);
+          vec3 reflected=vec3(-eye.x,abs(eye.y),-eye.z);
+          float rim=pow(1.-smoothstep(.01,.92,reflected.y),2.);
+          float puddle=smoothstep(.35,.69,.63*patches.r+.37*coarse.a);
+          float wet=film*(.17+.83*puddle);
+          float openSky=1.;
+          for(int index=1;index<=4;index++){
+            float reach=float(index*index);
+            vec3 p=terrainPoint+reflected*reach;
+            vec2 cell=(p.xz-tile.xy)*tile.z;
+            if(all(greaterThan(cell,vec2(0.)))&&all(lessThan(cell,vec2(1.)))){
+              float height=texture2D(rainField,cell).r;
+              openSky*=smoothstep(-.4,.4+reach*.12,p.y+.22-height);
+            }
+          }
+          coat=wet*(.055+.46*rim);
+          vec3 glint=skylight*(.18+.82*openSky);
+          float spark=pow(max(0.,dot(reflected,sunward)),110.);
+          glint+=vec3(1.,.75,.5)*openSky*(1.-rainfall)*spark*.55;
+          float rough=.73+.24*flecks.b+.16*patches.a;
+          outgoingLight=mix(outgoingLight,glint*rough,coat*(wetPass?.57:1.));
+          if(rainfall>0.){
+            float scatter=sin(airTime*17.+flecks.a*34.);
+            outgoingLight+=wet*rainfall*.032*max(0.,scatter)*smoothstep(.64,.82,flecks.g);
+          }
+        }
         #include <opaque_fragment>
+        if(wetPass)gl_FragColor.a=1.-coat;
       `)
   }
   return mat

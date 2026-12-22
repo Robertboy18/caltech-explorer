@@ -385,6 +385,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       visit(item)
       open(item)
     },
+    location() {
+      if (!inside || !activeItem) return
+      return { code:activeItem===ramo?'ramo':activeItem.code, current:room||court, here, origin }
+    },
     reportPose() {
       if (!inside || !activeItem) return
       const [key] = [...roomKeys].find(([, item]) => item === activeItem)
@@ -481,14 +485,18 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
       if (court) court.prepare(renderer.domElement.dataset.quality)
       if (room?.light) {
         room.display?.update(minute)
-        room.light(daylight,low,sun,renderer)
         const quality = renderer.domElement.dataset.quality
+        const livePatio = quality === 'high' || quality === 'maximum'
+        room.light(daylight,low,sun,renderer,!livePatio)
         const background = room.campusView ? room.campusView.through(cam, quality) :
           room.lookout === 'cahill' ? lobby.through(cam, true) :
           room.lookout === 'terrace' ? terrace.through(cam,quality) :
           room.lookout ? outlook.through(cam, quality) :
-          room.cafe && courtyard(cam,quality==='high' || quality==='maximum')
-        windowUpdate=background ? animationTime+100 : Infinity
+          room.cafe && courtyard(cam, livePatio)
+        // Economical modes use the local terrace model. Only animate
+        // drops when one of the three glazed faces is in view.
+        const patio = room.cafe && !background && room.patioRain && courtyard(cam, true)
+        windowUpdate = background ? animationTime + 100 : patio ? animationTime + 125 : Infinity
         if (room.cafe) {
           if (background) cam.layers.disable(2)
           else cam.layers.enable(2)

@@ -1,5 +1,6 @@
 import { Raycaster, Vector3 } from 'three'
 import { move } from '../src/geo'
+import { air } from '../src/weather'
 import { test, expect, vi } from 'vitest'
 import raw from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
@@ -320,6 +321,24 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     expect(shader.uniforms.sun).toBe(mirror.material.uniforms.sun)
     expect(shader.uniforms.sun.value.x).toBeCloseTo(-.6)
     expect(shader.uniforms.tDiffuse).toBeUndefined()
+    try {
+      air.overcast.value = air.rainfall.value = 1
+      room.light(1,true,[.6,.8,0])
+      expect(room.patioRain).toBe(true)
+      expect(shader.uniforms.sun.value.x).toBeCloseTo(0)
+      const drops = room.scene.getObjectByName('Passing rain')
+      expect(drops.layers.mask).toBe(1 << 2)
+      room.light(1,false,[.6,.8,0])
+      expect(room.patioRain).toBe(false)
+      // Balanced keeps the floor mirror, but substitutes the local patio.
+      room.light(1,false,[.6,.8,0],undefined,true)
+      expect(room.patioRain).toBe(true)
+      expect(mirror.visible).toBe(true)
+      room.light(1,true,[.6,.8,0])
+      expect(room.scene.getObjectByName('Passing rain')).toBe(drops)
+    } finally {
+      air.overcast.value = air.rainfall.value = 0
+    }
     room.light(0,false,[0,-1,0])
     expect(slab.visible).toBe(false)
     expect(mirror.visible).toBe(true)
@@ -365,9 +384,16 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     walk(0,-2.16)
     walk(0,5)
     expect(p.z).toBeGreaterThan(room.exit)
+    const drops = room.scene.getObjectByName('Passing rain')
+    const released = [drops.geometry, drops.material].map(resource => {
+      const spy = vi.fn()
+      resource.addEventListener('dispose', spy)
+      return spy
+    })
     const disposed=vi.fn()
     room.scene.traverse(o=>{ if(o.isReflector)o.getRenderTarget().addEventListener('dispose',disposed) })
     room.dispose()
+    for (const spy of released) expect(spy).toHaveBeenCalledTimes(1)
     expect(disposed).toHaveBeenCalledTimes(1)
   } finally {
     vi.unstubAllGlobals()

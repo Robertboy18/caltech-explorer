@@ -1,0 +1,263 @@
+import { test, expect, vi } from 'vitest'
+import { progress, clearance, journey, lengthOf } from '../src/wayfinding/journey'
+import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
+import { approaches } from '../src/wayfinding/approaches'
+import { mapLabel } from '../src/wayfinding/line'
+import { engine } from '../src/wayfinding/engine'
+import { stops } from '../src/routes'
+import { readFileSync } from 'node:fs'
+import { compact, sampleGrid, connect } from '../scripts/bake-ways.mjs'
+import { expand, network, campus, waypoint, tile } from '../src/wayfinding/grid'
+import { planner, travelCost } from '../src/wayfinding/search'
+import { alignPaths } from '../src/alignPaths'
+import { directory } from '../src/directory'
+import { waterEdges } from '../src/water'
+import { placeBuilding } from '../src/foundations'
+import { grid } from './terrainFixture'
+import data from '../public/data/campus.json'
+import points from '../public/data/landmarks.json'
+
+test('compact edge masks preserve literals, long runs and the last byte', () => {
+  const values = Uint8Array.from([
+    ...new Uint8Array(825).fill(255),
+    ...Array.from({ length: 300 }, (_, i) => i % 256),
+    0,
+    0,
+    0,
+    5,
+  ])
+  const encoded = compact(values)
+  expect(encoded.length).toBeLessThan(340)
+  expect(expand(encoded, values.length)).toEqual(values)
+  expect(() => expand(encoded.subarray(0, -1), values.length)).toThrow()
+  expect(() => expand(new Uint8Array([255, 17]), 2)).toThrow()
+})
+
+test('edges sample the entire segment, separate pedestrians from bikes, and preserve step limits', () => {
+  const area = { width: 4, height: 2, x: 0, z: 0 }
+  function mask(sample) {
+    const rows = new Uint8Array(13 * 5 * 3)
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < 13; i++) {
+        const [pass, y = 0] = sample(i / 4, j / 4)
+        rows.set([pass, y, y >> 8], (13 * j + i) * 3)
+      }
+    return sampleGrid(rows, area)
+  }
+  const allowed = mask((x) => [x === 0.25 ? 1 : x === 1.75 ? 0 : 3, x >= 2.75 ? 241 : 0])
+  expect(allowed[0] & 17).toBe(1)
+  expect(allowed[1] & 17).toBe(0)
+  expect(allowed[2] & 17).toBe(0)
+  expect(mask((x) => [3, x >= 1 ? 240 : 0])[0] & 17).toBe(17)
+  expect(allowed[3] & 17).toBe(0)
+})
+
+test('the route uses real links, never wraps a row and does not enter a private island', () => {
+  const area = { width: 5, height: 4, x: 0, z: 0 }
+  const links = new Uint8Array(20)
+  links[0] = 0x44
+  links[5] = 0x44
+  links[10] = 0x11
+  links[11] = 1
+  links[12] = 0x11
+  links[13] = 0x11
+  links[9] = 0x44
+  links[2] = 0x11
+  connect(links, area, 0)
+  const search = planner(links, [], area)
+  expect(search([0], [9], false)).toEqual([0, 5, 10, 11, 12, 13, 14, 9])
+  expect(search([9], [0], false)).toEqual([9, 14, 13, 12, 11, 10, 5, 0])
+  expect(search([0], [9], true)).toBeNull()
+  expect(search([0], [9], false, [[10, 11]])).toBeNull()
+  expect(search([0], [2], false)).toBeNull()
+  expect(search([-1], [19])).toBeNull()
+  expect(search([20], [9])).toBeNull()
+  expect(search([0], [NaN, 1.2])).toBeNull()
+  expect(search([0], [9], false)).toEqual([0, 5, 10, 11, 12, 13, 14, 9])
+  expect(tile(5, 0, area)).toBe(-1)
+  expect(tile(0, 1, area)).toBe(5)
+  expect(waypoint(4, area)).toEqual([4, 0])
+})
+
+test('an aligned cycle path and a short path across stairs carry different costs', () => {
+  const area = { width: 9, height: 20, x: 0, z: 0 }
+  const paths = [
+    [
+      [
+        [0, 0],
+        [8, 0],
+      ],
+      2,
+      'cycleway',
+    ],
+    [
+      [
+        [0, 10],
+        [8, 10],
+      ],
+      2,
+      'steps',
+    ],
+  ]
+  const bike = travelCost(paths, area, true),
+    foot = travelCost(paths, area, false)
+  expect(bike[4]).toBeLessThan(bike[94])
+  expect(bike[94]).toBeGreaterThan(foot[94])
+  expect(foot[94]).toBeLessThan(foot[49])
+})
+
+test('the packed campus connects the directory, avoiding the isolated private terrace', () => {
+  const buildings = data.buildings.map((b) => ({ ...b }))
+  for (const b of buildings) placeBuilding(b, grid.elevation)
+  const list = directory(points, buildings, waterEdges(data))
+  const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  const links = expand(bytes, campus.width * campus.height)
+  const find = planner(links, alignPaths(data.paths))
+  const start = tile(-11, 103)
+  for (const bike of [false, true]) {
+    const destinations = list.map((o) => network(links, o.walk, bike, 2))
+    expect(list.filter((_, i) => !destinations[i].length).map((o) => o.short)).toEqual([
+      'Study tables',
+    ])
+    for (const i of [0, 1, 10, 22, 24, 35, 38, 46]) {
+      const line = find([start], destinations[i], bike)
+      expect(line?.[0], list[i].short).toBe(start)
+      expect(destinations[i]).toContain(line.at(-1))
+    }
+  }
+})
+
+test('searches outside the survey and stale worker replies cannot leave a pending route', async () => {
+  const data = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  for (const point of [
+    [Infinity, 0],
+    [0, NaN],
+    [1e99, 0],
+  ])
+    expect(network([], point, false)).toEqual([])
+  const worker = { postMessage: vi.fn(), terminate: vi.fn() }
+  vi.stubGlobal(
+    'Worker',
+    class {
+      constructor() {
+        return worker
+      }
+    },
+  )
+  vi.stubGlobal('fetch', async () => new Response(data))
+  try {
+    const graph = await engine([])
+    const a = new AbortController()
+    const old = graph.search([1], [2], false, [], a.signal)
+    a.abort()
+    await expect(old).rejects.toHaveProperty('name', 'AbortError')
+    const current = graph.search([3], [4], false, [])
+    worker.onmessage({ data: { id: 1, line: [1, 2] } })
+    worker.onmessage({ data: { id: 2, line: [3, 4] } })
+    await expect(current).resolves.toEqual([3, 4])
+    graph.stop()
+    expect(worker.terminate).toHaveBeenCalledOnce()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('an entrance and an atlas camera are distinct targets', () => {
+  const goals = approaches({ code: '051', walk: [145, 13] })
+  expect(goals.map((g) => g.position)).toEqual([
+    [130.2, 22.35],
+    [135.46, 51.34],
+  ])
+  expect(approaches({ code: '077', i: stops.indexOf('ramo') })).toHaveLength(2)
+  expect(approaches({ i: stops.indexOf('bechtel-study'), walk: [48, -308] })).toEqual([])
+  const hall = approaches({ code: '032' })
+  expect(hall.map((t) => t.name)).toEqual(['Southwest entrance', 'Northwest entrance'])
+  for (const place of hall) expect(place.position[0]).toBeLessThan(-84)
+  const tolman = approaches({ code: '127', name: 'Tolman-Bacher House' })
+  expect(tolman[0].position[0]).toBeGreaterThan(-95)
+  expect(approaches({ code: '127', name: 'Keck Center' })[0].position[0]).toBeLessThan(-123)
+})
+
+test('a walker cannot cut through a blocked X step on an otherwise clear diagonal', () => {
+  const narrow = (x, z) => x > 0 && z === 0
+  const walk = clearance({ ground: () => 0, blocked: narrow }, false)
+  expect(walk([0, 0], [0.08, 0.08])).toBe(false)
+  const rise = clearance(
+    { ground: (x, z) => (narrow(x, z) ? 0.55 : 0), blocked: () => false },
+    false,
+  )
+  expect(rise([0, 0], [0.08, 0.08])).toBe(false)
+})
+
+test('route progress projects onto the current segment without adding previous turns', () => {
+  const path = [
+    [1, 1],
+    [4, 1],
+    [4, 7],
+    [10, 7],
+  ]
+  const result = progress(path, [4.3, 5])
+  expect(result.gap).toBeCloseTo(0.3)
+  expect(result.metres).toBeCloseTo(8)
+  expect(result.rest).toEqual([
+    [4, 5],
+    [4, 7],
+    [10, 7],
+  ])
+  expect(progress(path, [9, 7]).metres).toBeCloseTo(1)
+})
+
+test('a bike needs room for the wheels to change direction at departure', () => {
+  const world = {
+    ground: () => 0,
+    bikeBlocked: (x, z, wheel) => wheel && Math.hypot(x - 0.42, z + 0.42) < 0.2,
+  }
+  const fits = clearance(world, true)
+  expect(fits([0, 0], [2, 0])).toBe(true)
+  expect(fits([0, 0], [2, 0], 0)).toBe(false)
+  const walk = clearance({ ground: (x) => (x < 1 ? 0 : 0.26), blocked: () => false }, false)
+  expect(walk([0, 0], [1.2, 0])).toBe(false)
+})
+
+test('arriving does not cause a detour, and stale path requests abort', async () => {
+  const world = { ground: () => 0, blocked: () => false }
+  const goal = { position: [2, 1] }
+  const route = await journey({}, world, [2, 1], [goal], false)
+  expect(route.metres).toBe(0)
+  const controller = new AbortController()
+  controller.abort()
+  await expect(
+    journey(
+      { links: new Uint8Array(991 * 1137).fill(255) },
+      world,
+      [10, 8],
+      [goal],
+      false,
+      controller.signal,
+    ),
+  ).rejects.toHaveProperty('name', 'AbortError')
+})
+
+test('indoor directions stay on the public side of a counter and avoid an exit', () => {
+  const goal = indoorTarget('051')
+  expect(indoorTarget('051', true).name).toMatch(/Pickup/)
+  expect(indoorTarget('010')).toBeUndefined()
+  const room = {
+    blocked: (x, z) => Math.abs(x) > 6 || Math.abs(z) > 6 || (x > -1 && x < 3 && z > -3 && z < 0),
+    exitTo: ({ x, z }) => x < -1 && z < 0,
+  }
+  const from = [0, 3]
+  expect(acrossRoom(room, from, goal.position)).toBe(false)
+  const { line } = roomPath(room, from, goal)
+  expect(lengthOf(line)).toBeGreaterThan(8)
+  expect(line.at(-1)).toEqual(goal.position)
+  for (let i = 1; i < line.length; i++) expect(acrossRoom(room, line[i - 1], line[i])).toBe(true)
+})
+
+test('route captions avoid the map scale, zoom keys and compass on a narrow display', () => {
+  expect(mapLabel(44, 266, 83, 332, false)).toEqual({ dx: 3.5, dy: -37 })
+  expect(mapLabel(292, 257, 104, 332, false)).toEqual({ dx: -18, dy: -37 })
+  expect(mapLabel(38, 70, 64, 332, true)).toEqual({ dx: 0, dy: 13 })
+  expect(mapLabel(0, 0, 78, 332, false)).toBeUndefined()
+  expect(mapLabel(-5, 125, 60, 332, true)).toBeUndefined()
+})

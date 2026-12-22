@@ -1,0 +1,65 @@
+import { northExit, patioExit } from '../cafe'
+import { westLanding, northLanding } from '../brownePlan'
+import { gymLanding } from '../braunPlan'
+import { cahillLanding } from '../cahillPlan'
+import { ramoDoors } from '../ramoPlan'
+import { pageDoor, lloydDoor } from '../northPorch'
+import { houses } from '../housePortals'
+import { stops, walkStart } from '../routes'
+import { landing } from './landings.js'
+import { lobbyDoors } from '../watson'
+import { hall } from '../hallPlan'
+
+// Prefer public thresholds over the atlas camera, which often stands
+// across the plaza. For unverified entrances label an approach or view.
+const pose = ({ x, z }) => [x, z]
+const porch = ([x, z]) => [x, z + 1.5]
+const door = ({ center, floor }) => [center, floor[3] - 1.2]
+const entries = {
+  '051': [
+    [pose(northExit), 'North terrace', Math.PI],
+    [pose(patioExit), 'Patio doors', -Math.PI / 2],
+  ],
+  '052': [
+    [pose(westLanding), 'West terrace', Math.PI / 2],
+    [pose(northLanding), 'North porch', Math.PI / 2],
+  ],
+  '003': [[pose(gymLanding(0)), 'Gym doors', gymLanding(0).yaw - Math.PI]],
+  '017': [[pose(cahillLanding()), 'Glazed entrance', cahillLanding().yaw + Math.PI]],
+  '043': [
+    [[55.1, 39.27], 'East terrace', -Math.PI / 2],
+    [[35.84, 39.27], 'West doors', Math.PI / 2],
+  ],
+  '053': [[porch(pageDoor), 'Page porch']],
+  '054': [[[lloydDoor[0] + 0.92, lloydDoor[1] + 2.22], 'Lloyd porch']],
+  '057': [[door(houses['057']), 'North entrance']],
+  '059': [[door(houses['059']), 'North entrance']],
+  // The library identifies the southwest book return and northwest ramp.
+  // Mirror the mapped south door for the estimated north location.
+  '032': [
+    [hall.terrace, 'Southwest entrance', 0],
+    [[hall.doorX, 82.75], 'Northwest entrance', Math.PI],
+  ],
+  '091': [[[-22, -145.5], 'South apron', 0]],
+  // The Watson roof extends beyond the sliding doors on the ground.
+  '095': lobbyDoors.map(({ x, z, dx, dz }, i) => [
+    [x - dz * 1.6, z + dx * 1.6],
+    ['South lobby', 'West lobby', 'Courtyard lobby'][i],
+    Math.atan2(dz, dx),
+  ]),
+  '074': [
+    [[-147.8, -202.9], 'North doors'],
+    [[-114.2, -202.9], 'North doors'],
+  ],
+}
+export function approaches(place) {
+  if (stops[place.i] === 'bechtel-study') return []
+  const known =
+    stops[place.i] === 'ramo'
+      ? ramoDoors.map((p, i) => [pose(p), i ? 'East doors' : 'West doors', p.yaw])
+      : (entries[place.code] ?? landing(place))
+  if (known) return known.map(([position, name, face]) => ({ position, name, face, entry: true }))
+  const position = place.walk ? walkStart(place.i, place) : [place.x, place.z]
+  if (!position?.every(Number.isFinite)) return []
+  return [{ position, name: place.pointLabel || (place.code ? 'Building approach' : 'Viewpoint') }]
+}

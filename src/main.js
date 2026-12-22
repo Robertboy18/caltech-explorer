@@ -54,12 +54,17 @@ import { tour } from './tour'
 import { quakes } from './quakes'
 import * as T from 'three'
 import { atmosphere, skyOptions } from './sky'
+import { air, weatherSystem } from './weather'
+import { soundscape } from './soundscape'
+import { weatherPanel, weatherSummary } from './weatherPanel'
+import { selectWeather } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
 import { move, buildingIndex, roofAt } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
+import { directions } from './wayfinding/directions'
 const load = (k) =>
   fetch('./data/' + k + '.json?v=' + (k === 'stars' ? 'bsc65' : k === 'landmarks' ? 'landmarks62' : 'campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
@@ -120,7 +125,10 @@ function loadingStep(label) {
   return globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
-const ground = await build(scene, data, terrain, points, wet, compact, fields, loadingStep)
+let shaders
+const ground = await build(scene, data, terrain, points, wet, compact, fields, loadingStep, mesh => {
+  shaders = expose.prepareGround(mesh, scene, cam, lightweight(graphics.level))
+})
 await loadingStep('Preparing your view…')
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
@@ -132,7 +140,11 @@ const updateWalkers = walkers(scene, data, ground, wet)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
 await fields.finish()
+await shaders
+shaders = undefined
 const cull = ranges(scene)
+const weather = weatherSystem(scene, ground, buildingAt, skyOptions)
+const ambient = soundscape(scene, skyOptions)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
   avatar = avatars(cam, scene, bike),
@@ -190,7 +202,10 @@ function walkingStep(x,z){
   if(!broad)return undefined
   return broadWalk(x,z,stairY,broad.stairBase,broad.h/3)
 }
-const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82))
+// Only the dedicated local build includes the room client.
+const localRooms = import.meta.env.MODE === 'rooms' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+let social
+const fleet = carts(scene,ground,(x,z,bike)=>obstruction(buildingAt,wet,ground,x,z,undefined,bike,false,.82), localRooms)
 const driveSound = cartMotor()
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
@@ -204,7 +219,8 @@ const blocked = (x, z, y) =>
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
+    : (fleet.active && fleet.parked(x, z, .09, y)) ||
+      obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeBlocked = (x, z, wheel) =>
   fleet.parked(x, z, wheel ? tyreRadius : .52) ||
   obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
@@ -229,6 +245,7 @@ function setMode(m) {
   p.flightArm = undefined
   p.pedalSpeed = 0
   p.seat = null
+  if (fleet.active) social?.park()
   fleet.leave(p)
   driveSound.stop()
   rooms.leave()
@@ -311,6 +328,7 @@ function help() {
       ]
         .map(([a, b]) => `<div class="row">${a}<kbd>${b}</kbd></div>`)
         .join('') +
+      '<p>Open the map and choose Walk or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
       '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>',
     'help',
   )
@@ -326,7 +344,7 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
-      (import.meta.env.PROD ? '<button id="install">' + icon('install') +
+      (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
         '<span></span><small role="status"></small></button><p class="hint" id="installHelp" hidden></p>' : '') +
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button><button id="report">Report a fix</button><button id="clearVisits">Reset walk and café order</button>',
     'gear',
@@ -338,7 +356,7 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
-  if (import.meta.env.PROD) installButton($('#install'))
+  if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
     const maximum = graphics.choice === 'maximum'
@@ -419,6 +437,35 @@ async function reportFix() {
     modal('Report a fix', '<p>The report form could not open here. Please describe the problem in a GitHub issue instead.</p>', 'chat')
   }
 }
+let tracked
+async function telescope() {
+  modal('Pasadena telescope', '<p id="aiming">Opening the star catalog…</p>', 'telescope')
+  const opening = $('#aiming')
+  try {
+    const { openTelescope } = await import('./observatory/telescope')
+    if (!dialog.open || !opening.isConnected) return
+    openTelescope({
+      stars, instant: ms, options: skyOptions, key: tracked, back: time,
+      aim(instant, { yaw, pitch }, key) {
+        dialog.close()
+        if (customs.active) customs.select(null, ms)
+        games.stop()
+        replay.stop()
+        setMode(1)
+        Object.assign(p, { x: -22, z: 12, alt: 56, yaw, pitch })
+        ms = instant
+        syncClock = false
+        speed = 0
+        tracked = key
+        skyOptions.names = skyOptions.planets = true
+        drawn = null
+      },
+    })
+  } catch (error) {
+    console.warn('Telescope unavailable', error)
+    if (opening.isConnected) opening.textContent = 'The star catalog could not open. Reload and try again.'
+  }
+}
 function time() {
   const day = afternoon(ms)
   let sunset = day
@@ -443,6 +490,7 @@ function time() {
         ${icon(symbol)}<span>${name}</span><small>${clock(instant)}</small>
       </button>`).join('')}
     </div>
+    <button class="sky-control" id="conditions">${icon('cloud')}Weather &amp; sound <small>${weatherSummary(skyOptions,ambient)}</small></button>
     <form id="skyDate">
       <label for="skyInstant">Pasadena date and time</label>
       <input type="datetime-local" id="skyInstant" value="${localDateTime(ms)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
@@ -455,6 +503,7 @@ function time() {
       <legend>Sky &amp; stargazing</legend>
       ${Object.entries({dark:'Dark sky', clear:'Clear sky', names:'Star names', planets:'Planet names', lines:'Constellations'}).map(([k, name]) =>
         `<label><input type="checkbox" name="${k}" ${skyOptions[k] ? 'checked' : ''}>${name}</label>`).join('')}
+      <button id="telescope">${icon('telescope')}Telescope</button>
     </fieldset>
     <p class="sky-note">Choose Night and look up. Dark sky removes Pasadena’s city glow. Clear sky removes clouds.</p>`,
     solar(ms).elevation > 0 ? 'sun' : 'moon',
@@ -468,6 +517,11 @@ function time() {
     dialog.close()
   }
   $('#sync-time').onclick = () => setTime(Date.now(), true)
+  $('#telescope').onclick = telescope
+  $('#conditions').onclick = () => weatherPanel(skyOptions, ambient, () => {
+    rooms.invalidate()
+    drawn = null
+  }, time)
   const instant = $('#skyInstant')
   instant.oninput = () => instant.setCustomValidity('')
   $('#skyDate').onsubmit = (event) => {
@@ -478,7 +532,11 @@ function time() {
     instant.reportValidity()
   }
   $('#skyOptions').onchange = ({ target }) => {
-    skyOptions[target.name] = target.checked
+    if (target.name === 'clear') {
+      selectWeather(skyOptions, target.checked ? 'clear' : 'fair')
+      $('#conditions small').textContent = weatherSummary(skyOptions, ambient)
+      rooms.invalidate()
+    } else skyOptions[target.name] = target.checked
     drawn = null
   }
   dialog.querySelectorAll('.sky-presets button').forEach((button, i) => {
@@ -494,6 +552,7 @@ function mini() {
   guide.openMap()
 }
 ui({ help, settings, mini, time })
+$('#roomMap').onclick = mini
 applyGraphics()
 const customs = traditions(scene, ground)
 const guide = tour(
@@ -511,13 +570,14 @@ const guide = tour(
   buildingAt,
   place => rooms.forPlace(place, true),
   visitLink,
+  () => navigation,
 )
 const replay = quakes(events, load)
 const rooms = places(p, replay, () => {
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
-  if(fleet.active) return ['Park cart',()=>setMode(0)]
+  if (fleet.active) return [social?.passenger ? 'Leave cart' : 'Park cart', () => setMode(0)]
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
@@ -533,13 +593,8 @@ const rooms = places(p, replay, () => {
     }]
   }
   if(!cart)return
-  return ['Drive cart',()=>{
-    setMode(2)
-    fleet.enter(cart,p)
-    driveSound.enter()
-    syncCartSound()
-    document.querySelector('[data-mode="2"]').classList.remove('selected')
-  }]
+  if (social?.connected) return social.offer(cart)
+  return ['Drive cart', () => enterCart(cart)]
 }, data, item=>{
   games.stop()
   reset()
@@ -555,6 +610,43 @@ const rooms = places(p, replay, () => {
   }
   else setMode(0)
 }, scene, cull, stars)
+function enterCart(cart) {
+  setMode(2)
+  fleet.enter(cart,p)
+  driveSound.enter()
+  syncCartSound()
+  document.querySelector('[data-mode="2"]').classList.remove('selected')
+}
+const navigation = directions({
+  p,
+  scene,
+  paths: data.paths,
+  rooms,
+  world: {
+    ground,
+    bikeBlocked,
+    blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
+  },
+  openMap: mini,
+  origin(bike) {
+    if (onUpperWalk() || fleet.active) return
+    if (atHome() && !rooms.inside) return { x: -11, z: 103, yaw: -1.27 }
+    const { x, z, yaw } = { ...p, ...rooms.location()?.origin }
+    if (bike ? bikeBlocked(x, z, false) : obstruction(buildingAt, wet, ground, x, z)) return
+    return { x, z, yaw, mounted: mode === 2 && !rooms.inside }
+  },
+  depart(bike) {
+    if (fleet.active || onUpperWalk()) return false
+    setMode(bike ? 2 : 0)
+    return mode === (bike ? 2 : 0)
+  },
+  invalidate() {
+    mapX = undefined
+    drawn = null
+    rooms.invalidate()
+  },
+})
+
 const games = gamesUI({
   rooms,
   p,
@@ -673,7 +765,7 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
   } else p.yaw += dx * 0.003
-  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, 1.45)
+  p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, mode === 1 ? Math.PI / 2 : 1.45)
 }, () => {
   looking = true
   drag = 0
@@ -722,7 +814,7 @@ document.addEventListener('visibilitychange', () => {
 // Safari also sends non-standard gesture events for two-finger page zoom.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!dialog.open || event.target.closest?.('#atlas')) event.preventDefault()
+    if (!dialog.open || event.target.closest?.('#atlas, #eyepiece')) event.preventDefault()
   }, { passive: false })
 }
 document.querySelectorAll('#lift button').forEach((b, i) => {
@@ -778,17 +870,21 @@ function frame(now) {
   }
   activeFrame = false
   if (dialog.open) {
+    // The clock and motion pause here. Preview sound while the weather
+    // menu is open, including a change from rain to clear and back.
+    if (ambient.active) ambient.tick(now, cam, p, mode, 0, rooms.location())
     reset()
     requestAnimationFrame(frame)
     return
   }
+  social?.move(dt)
   if (games.frozen) reset()
   let step = dt * [5, 22, 11][mode] * (keys.ShiftLeft || sprinting ? 2 : 1)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   // The visitor's hands are full while they raise the cannon.
-  if (crew.busy) f = s = 0
+  if (crew.busy || social?.passenger) f = s = 0
   p.frameTime = dt
   if (!photo) {
     const target = fieldOfView(mode, cam.aspect)
@@ -799,11 +895,11 @@ function frame(now) {
   }
   if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
-  p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
+  if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
   p.pitch = T.MathUtils.clamp(
     p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
     -1.46,
-    1.46,
+    mode === 1 ? Math.PI / 2 : 1.46,
   )
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
   let startX = p.x,
@@ -945,7 +1041,7 @@ function frame(now) {
     lastUpdate = -Infinity
   }
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
-    const vehicle = rooms.inside || mode === 1 ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
+    const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(now, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
@@ -953,6 +1049,7 @@ function frame(now) {
     animate = swim(now, cam.position) || state.active
     lastUpdate = now
   }
+  const weatherFrame = weather.step(now, low, now <= hoverAfter || delta >= .1)
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
@@ -966,7 +1063,7 @@ function frame(now) {
     'px)'
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
-    map($('#mini canvas'), p, 128)
+    map($('#mini canvas'), p, 128, p.x, p.z, navigation.line)
     mapX = p.x
     mapZ = p.z
     mapYaw = p.yaw
@@ -974,19 +1071,24 @@ function frame(now) {
   replay.tick(cam, delta)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode)
+  navigation.tick(now,mode,!!games.running||fleet.active||photo)
+  if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
     return
   }
+  social?.tick(now, floor, dt)
   const turning = previousYaw !== p.yaw || previousPitch !== p.pitch || previousOrbit !== p.orbit
   previousYaw = p.yaw
   previousPitch = p.pitch
   previousOrbit = p.orbit
   if (rooms.inside) {
     if (photo) photoMode(false)
+    const liveWindows = (animate || air.rainfall.value > 0) && !document.hidden
     const painted = rooms.draw(renderer, cam.aspect, expose, low,
-      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, animate && !document.hidden ? now : 0)
+      Math.round((1-nightLight.value)*64)/64, sunlight.dir, minute, liveWindows ? now : 0)
+    social?.indoor()
     activeFrame = painted && !games.running && !!(turning || f || s)
     if (painted) develop()
     drawn = null
@@ -1014,6 +1116,7 @@ function frame(now) {
   ].join('/')
   if (
     drawn !== signature ||
+    (!photo && now - paintedAt >= weatherFrame) ||
     (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
     (animate &&
@@ -1043,6 +1146,8 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 function visitLink(event) {
+  if (social?.link()) return
+  navigation.stop()
   if (event?.type === 'hashchange' && !location.hash) {
     reset()
     games.stop()
@@ -1097,6 +1202,8 @@ function visitLink(event) {
     '#holliston-signs': [226,-31,-2.24,3,0.028],
     '#steele-alley': [109.3,-75.77,1.17,1.77,-.08],
     '#stargazing': [-22,12,0,19,.39],
+    '#telescope': [-22,12,0,19,.39],
+    '#rain': [142,26,-1.6,1.7,-.13],
     '#page-bench': [201.636, 88.203, 0, 1.72, -.06],
     '#olive-bench': [126,90.25,0,1.77,0],
     '#page-patio': [176,44,0,8,-.73],
@@ -1260,6 +1367,7 @@ function visitLink(event) {
   } else if (fly) {
     dialog.close()
     const walking = [
+      '#rain',
       '#mudd-passage',
       '#ricketts-east', '#ricketts-arcade', '#ricketts-walk', '#fleming-walk', '#annenberg-stairs', '#fleming-corner', '#water-forms', '#kerckhoff-walk', '#west-lawn', '#broad-steps',
       '#browne-door', '#browne-porch', '#red-door-patio', '#carts', '#page-landing', '#lloyd-entry', '#mannion-office', '#porch-clock', '#page-bench', '#olive-bench', '#steele-alley', '#orange-walk', '#fleming-cannon', '#fleming-entry', '#south-arches', '#cloister-bench', '#south-court',
@@ -1269,7 +1377,12 @@ function visitLink(event) {
     setMode(walking.includes(location.hash) ? 0 : 1)
     const [x, z, yaw, alt, pitch] = fly
     Object.assign(p, { x, z, yaw, alt, pitch })
-    if (location.hash === '#stargazing') {
+    if (location.hash === '#rain') {
+      selectWeather(skyOptions, 'rain')
+      skyOptions.wind = 3.5
+      drawn = null
+    }
+    if (location.hash === '#stargazing' || location.hash === '#telescope') {
       // Leave the Light Tree before applying the preset, since it restores its saved clock.
       if (customs.active) ms = customs.select(null, ms)
       ms = afternoon(ms) + 7*3600000
@@ -1277,12 +1390,28 @@ function visitLink(event) {
       speed = 1
       Object.assign(skyOptions, {dark:true,clear:true,names:true,lines:true})
       drawn = null
+      // Paint a full frame before pausing the world behind the instrument.
+      if (location.hash === '#telescope') requestAnimationFrame(() => {
+        if (location.hash === '#telescope' && !dialog.open) telescope()
+      })
     }
   } else guide.go(index)
+}
+if (localRooms) {
+  const { together } = await import('./together/client')
+  social = together({
+    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation,
+    mode: () => mode,
+    dismount: () => setMode(0),
+    invalidate() {
+      drawn = null
+      rooms.invalidate()
+    },
+  })
 }
 addEventListener('hashchange', visitLink)
 visitLink()
 if (new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 $('#loading').remove()
-if (import.meta.env.PROD) saveCampus()
+if (import.meta.env.PROD && !localRooms) saveCampus()
