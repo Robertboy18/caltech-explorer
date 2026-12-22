@@ -8,6 +8,7 @@ import { pitches } from './fields'
 import { environment } from './glazing'
 import * as T from 'three'
 import { parks } from './parking'
+import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
 import { laneStencils, trackPaint } from './trackPaint'
 
@@ -216,6 +217,7 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
     })
     m.onBeforeCompile = decorate
     const decal = new T.Mesh(g, m)
+    if (decorate !== haze) decal.userData.prepareShader = true
     decal.receiveShadow = true
     scene.add(decal)
   }
@@ -326,9 +328,13 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
       groups.get(key).items.push({ matrix: obj.matrix, paint })
     }
   }
+  let first = true
   for (const { model, items } of groups.values()) {
     for (const [part, src] of variants[model].entries()) {
       const inst = new T.InstancedMesh(src.geometry, src.material, items.length)
+      // Car bodies use instance colours. The second mesh has a distinct
+      // clearcoat program shared by the windshields and other trim.
+      if (first) inst.userData.prepareShader = true
       items.forEach(({ matrix, paint }, i) => {
         inst.setMatrixAt(i, matrix)
         if (part === 0) inst.setColorAt(i, new T.Color(paint))
@@ -344,12 +350,16 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
       }
       scene.add(inst)
     }
+    first = false
   }
 }
 // Share the procedural sky strip with the campus glazing. Reflection moves
 // with the eye and falls away after dark, even for the instanced cars.
 function clearcoat(shader) {
   haze(shader)
+  // The body and trim share this program. Derive the world position
+  // from the view vector after instancing, just as for the moving cab.
+  receiveBikeShadow(shader, 'cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz')
   shader.uniforms.coatSky = { value: environment() }
   shader.fragmentShader =
     'uniform sampler2D coatSky;\n' +

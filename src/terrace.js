@@ -1,4 +1,4 @@
-import { umbrellaCloth, umbrellaOrange } from './commons'
+import { umbrellaCloth } from './commons'
 // Metres in the campus frame. The student center landscape plan establishes
 // the two bands of tables. Their count, position and colors vary by date.
 export const terraceTables = [
@@ -192,51 +192,4 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
     },
   }
   terrace(furniture, layout)
-}
-
-// The café uses a separate scene to keep window reflections and parallax
-// inexpensive. Share the exact furniture locations and orientation.
-export function terraceIndoor({ box, drum, cone }) {
-  terrace({
-    table(e, s, a, palette) {
-      const x = 130.2 - e,
-        z = 30.93 - s
-      drum(x, 0.741, z, 1.27, 0.075, 1.27, palette[2])
-      drum(x, 0.371, z, 0.172, 0.721, 0.172, palette[1])
-      for (const q of [0, Math.PI / 2])
-        box(x, 0.051, z, 0.885, 0.07, 0.079, palette[0], 'matte', a + q)
-    },
-    chair(e, s, a, palette) {
-      const x = 130.2 - e,
-        z = 30.93 - s
-      const part = (u, y, v, w, h, d, c) =>
-        box(
-          x - u * Math.cos(a) - v * Math.sin(a),
-          y,
-          z + u * Math.sin(a) - v * Math.cos(a),
-          w,
-          h,
-          d,
-          c,
-          'matte',
-          a,
-        )
-      part(0, 0.45, 0, 0.466, 0.044, 0.46, palette[2])
-      part(0, 0.939, 0.209, 0.469, 0.067, 0.053, palette[1])
-      for (let j = -2; j <= 2; j++)
-        part(j * 0.067, 0.712, 0.21, 0.042, 0.431, 0.03, palette[(j + 2) % 4])
-      for (const r of [-1, 1]) {
-        part(r * 0.207, 0.225, -0.192, 0.047, 0.45, 0.051, palette[1])
-        part(r * 0.207, 0.478, 0.203, 0.047, 0.957, 0.049, palette[1])
-      }
-    },
-    shade(e, s) {
-      const x = 130.2 - e,
-        z = 30.93 - s
-      drum(x, 1.416, z, 0.056, 2.832, 0.056, '#735038')
-      cone(x, 2.389, z, 3.832, 0.241, 3.832, umbrellaOrange)
-      cone(x, 2.596, z, 2.944, 0.179, 2.944, umbrellaOrange)
-      cone(x, 2.731, z, 2.239, 0.102, 2.239, umbrellaOrange)
-    },
-  })
 }

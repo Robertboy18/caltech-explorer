@@ -3,6 +3,8 @@ import { clock, planets, solar } from '../astro'
 import { presets, weatherKind } from '../conditions'
 import { chooseTarget, constellation, locate, makeAtlas, matches, stepClock } from './atlas.js'
 import { finder, minimumField, power } from './finder.js'
+import { observingTime } from './night.js'
+import { nightChart } from './chart.js'
 import './telescope.css'
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -33,7 +35,7 @@ function summary(body) {
 
 export function openTelescope({ stars, instant, options, back, aim, key }) {
   const catalog = makeAtlas(stars)
-  let ms = instant,
+  let ms = observingTime(instant),
     sky = catalog.sky(ms),
     target = sky.get(key) ?? chooseTarget(sky)
   let fov = power(target)
@@ -66,13 +68,17 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
        <span id="targetGroup"></span>
      </div>
      <dl id="coordinates"></dl>
+     <div id="night" hidden></div>
      <div class="scope-controls" id="scopeTime">
        <button aria-label="One hour earlier" id="scopeEarlier">−1 h</button>
        <time></time>
        <button aria-label="One hour later" id="scopeLater">+1 h</button>
      </div>
      <p id="observing"></p>
-     <button id="pointSky" class="primary">${icon('fly')} View from campus</button>
+     <div class="scope-actions">
+      <button id="showNight" aria-pressed="false" aria-controls="night">When to look</button>
+      <button id="pointSky" class="primary">${icon('fly')} View from campus</button>
+     </div>
     </aside>
     <footer>
       <button id="returnSky">Sky &amp; time</button>
@@ -129,6 +135,21 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
     $('#lensOut').disabled = fov >= 96
     refresh()
   }
+  const night = $('#night')
+  const toggle = $('#showNight')
+  let chart
+  function showTime(instant, label) {
+    const time = $('#scopeTime time')
+    time.dateTime = new Date(instant).toISOString()
+    time.innerHTML = label + '<br>' + dateFormat.format(instant)
+  }
+  toggle.onclick = () => {
+    night.hidden = !night.hidden
+    $('#coordinates').hidden = !night.hidden
+    toggle.ariaPressed = String(!night.hidden)
+    toggle.textContent = night.hidden ? 'When to look' : 'Coordinates'
+    update()
+  }
   function update() {
     const [alt, az] = summary(target)
     const title = $('#targetName')
@@ -159,9 +180,7 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
           `<div><dt>${k}</dt><dd${k === 'Field' ? ' id="fieldWidth"' : ''}>${v}</dd></div>`,
       )
       .join('')
-    const time = $('#scopeTime time')
-    time.dateTime = new Date(ms).toISOString()
-    time.innerHTML = clock(ms) + ' PT<br>' + dateFormat.format(ms)
+    showTime(ms, clock(ms) + ' PT')
     $('#scopeEarlier').disabled = stepClock(ms, -1) === undefined
     $('#scopeLater').disabled = stepClock(ms, 1) === undefined
     const sun = solar(ms).elevation,
@@ -171,7 +190,7 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
     let note = telescopeOnly
       ? (below ? 'Below the horizon. ' : '') + target.name + ' is only shown in the telescope.'
       : below
-        ? 'Below the horizon. Try another hour.'
+        ? 'Below the horizon. Open When to look to check other times.'
         : clouds > 0.8
           ? 'Overcast on campus. This is a clear-sky preview.'
           : sun > -6
@@ -183,7 +202,12 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
                 : 'Above the horizon. Local clouds and buildings may obscure it.'
     if (target.key === 'Jupiter') note += ' Zoom out to see the Galilean moons.'
     else if (!target.radius) note += ' Select another point to follow it.'
-    $('#observing').textContent = note
+    const observing = $('#observing')
+    if (night.hidden) observing.textContent = note
+    else {
+      chart ??= nightChart(night, seek, showTime, observing)
+      chart(target, ms, telescopeOnly)
+    }
     $('#pointSky').disabled = below || telescopeOnly
     $('#pointSky').title =
       below || telescopeOnly ? note : 'Fly above campus and pause the clock at this time'
@@ -203,8 +227,10 @@ export function openTelescope({ stars, instant, options, back, aim, key }) {
     update()
   }
   function move(hours) {
-    const next = stepClock(ms, hours)
-    if (next === undefined) return
+    seek(stepClock(ms, hours))
+  }
+  function seek(next) {
+    if (next === undefined || closed) return
     ms = next
     sky = catalog.sky(ms)
     select(sky.get(target.key), false)

@@ -1,22 +1,26 @@
 import ignitionUrl from './audio/cart-ignition.wav'
 import engineUrl from './audio/cart-engine.wav'
+import { playbackDevice } from './audioOutput'
 
 export function cartMotor() {
-  // null is off, 0 is idling, 1 and 2 are normal and boosted driving.
-  let ctx, starter, engine, throttle = null, entry = 0
+  const openOutput = playbackDevice()
+  // null is off, 0 idle, -1 backing up, 1 cruise and 2 boosted.
+  let ctx, connecting, starter, engine, throttle = null, entry = 0
   const samples = new Map()
 
   // Unlock audio in the input handler, then decode each recording only once.
   async function load(url) {
     try {
-      ctx ??= new AudioContext()
+      if (!ctx || ctx.state === 'closed') ({ ctx, connecting } = openOutput())
       if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      const device = ctx
       if (!samples.has(url)) {
         samples.set(url, fetch(url)
           .then(response => response.arrayBuffer())
-          .then(bytes => ctx.decodeAudioData(bytes)))
+          .then(bytes => device.decodeAudioData(bytes)))
       }
-      return await samples.get(url)
+      const [buffer, ready] = await Promise.all([samples.get(url), connecting])
+      if (ready !== false && device === ctx && ctx.state !== 'closed') return buffer
     } catch {
       // Audio may be disabled or a download may have failed. Allow a retry.
       samples.delete(url)
@@ -50,9 +54,13 @@ export function cartMotor() {
     starter = play(buffer, false, 1.08, throttle ? 0.11 : 0.16)
   }
 
-  async function drive(next) {
+  function drive(next) {
     if (next === throttle) return
     throttle = next
+    return adjust()
+  }
+
+  async function adjust() {
     if (!engine) {
       const buffer = await load(engineUrl)
       if (!buffer || throttle === null || engine) return
@@ -61,8 +69,9 @@ export function cartMotor() {
     // The engine was recorded under load at 2500 rpm.
     if (throttle) starter?.gain.setTargetAtTime(0.11, ctx.currentTime, 0.08)
     const fast = throttle === 2
-    const level = throttle === 0 ? 0.09 : fast ? 0.18 : 0.15
-    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : 1.02, ctx.currentTime, 0.48)
+    const reverse = throttle === -1
+    const level = throttle === 0 ? 0.09 : fast ? 0.18 : reverse ? 0.12 : 0.15
+    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : reverse ? .88 : 1.02, ctx.currentTime, 0.48)
     engine.gain.setTargetAtTime(level, ctx.currentTime, throttle ? 0.065 : 0.25)
   }
 

@@ -3,7 +3,108 @@ import * as T from 'three'
 import { pondRing, pondGeometry, pondLevel, bank } from '../src/garden'
 import { district, ranges } from '../src/distance'
 import { grain } from '../src/grain'
+import { campusShaders, uploadTerrain, viewShaders } from '../src/light'
 import data from '../public/data/campus.json'
+
+test('prepare one of each late program without moving objects out of their groups', () => {
+  const geo = new T.BoxGeometry()
+  const door = new T.Group(),
+    hands = new T.Group()
+  const metal = new T.Mesh(geo, new T.MeshStandardMaterial())
+  const glass = new T.Mesh(geo, new T.MeshStandardMaterial({ transparent: true }))
+  const arm = new T.Mesh(geo, new T.MeshLambertMaterial())
+  const foliage = new T.InstancedMesh(geo, arm.material, 2)
+  const blink = new T.Mesh(geo, new T.MeshBasicMaterial({ transparent: true }))
+  door.add(metal, glass, metal.clone(), blink)
+  hands.add(arm, arm.clone(), foliage)
+  expect([...viewShaders([door, hands])]).toEqual([metal, glass, arm])
+  foliage.setColorAt(0, new T.Color())
+  expect([...viewShaders([door, hands])]).toEqual([metal, glass, arm, foliage])
+  expect(hands.children).toContain(arm)
+  expect(glass.parent).toBe(door)
+})
+
+test('upload four desktop canvas bands in source order with a single mip chain', async () => {
+  const map = new T.CanvasTexture({ width: 4096, height: 4096 })
+  const rows = []
+  let allocated = 0
+  const renderer = {
+    capabilities: { maxTextureSize: 4096 },
+    initTexture(tex) {
+      expect(tex).toBe(map)
+      expect(tex.source.dataReady).toBe(false)
+      expect(tex.mipmapsAutoUpdate).toBe(false)
+      allocated++
+    },
+    copyTextureToTexture(src, dst, box, at) {
+      expect(src).not.toBe(dst)
+      expect(dst).toBe(map)
+      expect(src.image).toBe(map.image)
+      expect(box.min.toArray()).toEqual(at.toArray())
+      expect(box.max.x).toBe(4096)
+      rows.push([box.min.y, box.max.y, dst.mipmapsAutoUpdate])
+    },
+  }
+  const done = uploadTerrain(renderer, map)
+  expect(rows).toHaveLength(1)
+  await done
+  expect(rows).toEqual([
+    [0, 1024, false],
+    [1024, 2048, false],
+    [2048, 3072, false],
+    [3072, 4096, true],
+  ])
+  expect(allocated).toBe(1)
+  expect(map.source.dataReady).toBe(true)
+  expect(map.mipmapsAutoUpdate).toBe(true)
+})
+
+test('small canvases and data textures use the direct upload', async () => {
+  const seen = []
+  const textures = [
+    new T.CanvasTexture({ width: 2048, height: 2048 }),
+    new T.DataTexture(null, 4096, 4096),
+  ]
+  for (const texture of textures)
+    await uploadTerrain({ initTexture: (tex) => seen.push(tex) }, texture)
+  expect(seen).toEqual(textures)
+})
+
+test('leave downscaling to Three on a small GPU and retry a refused band as a full image', async () => {
+  const texture = new T.CanvasTexture({ width: 4096, height: 4096 })
+  const allocations = []
+  const renderer = {
+    capabilities: { maxTextureSize: 2048 },
+    initTexture: (tex) => allocations.push([tex.source.dataReady, tex.mipmapsAutoUpdate]),
+    copyTextureToTexture() {
+      throw Error('image crop refused')
+    },
+  }
+  await uploadTerrain(renderer, texture)
+  expect(allocations).toEqual([[true, true]])
+  renderer.capabilities.maxTextureSize = 8192
+  const version = texture.version
+  await uploadTerrain(renderer, texture)
+  expect(allocations.slice(1)).toEqual([
+    [false, false],
+    [true, true],
+  ])
+  expect(texture.version).toBeGreaterThan(version)
+})
+
+test('preparing car paint also prepares its uncolored trim, and honors explicit shaders', () => {
+  const g = new T.BoxGeometry()
+  const m = new T.MeshLambertMaterial({ vertexColors: true })
+  const part = () => new T.InstancedMesh(g, m, 1)
+  const body = part(), trim = part(), extra = part(), pane = new T.Mesh(g, m)
+  body.setColorAt(0, new T.Color(0x88aa66))
+  expect([...campusShaders([body, trim, extra])]).toEqual([body, trim])
+  body.userData.prepareShader = trim.userData.prepareShader = pane.userData.prepareShader = true
+  const meshes = [body, trim, extra, pane, new T.Mesh(g, m)]
+  expect([...campusShaders(meshes)]).toEqual([body, trim, pane])
+  extra.userData.prepareShader = true
+  expect([...campusShaders(meshes)]).toEqual([body, trim, extra, pane])
+})
 
 test('Turtle Pond uses the mapped shore and two level basins', () => {
   const r = pondRing(data)

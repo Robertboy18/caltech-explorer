@@ -83,6 +83,7 @@ function windowView(world, cull, name, panes, origin, angle = 0, courtyard = fal
     }
   }
 
+  draw.position = eye.position
   return {
     through(cam, level) {
       cam.updateMatrixWorld()

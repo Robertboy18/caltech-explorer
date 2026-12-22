@@ -1,4 +1,6 @@
 import { icon, dialog } from '../ui'
+import { stops } from '../routes'
+import { privateTerrace } from './approaches.js'
 import { lengthOf } from './journey.js'
 import { indoorTarget } from './indoors.js'
 
@@ -12,7 +14,7 @@ export function estimate(path, metres = lengthOf(path.line)) {
   return Math.ceil(metres + onFoot) + ' m · ' + eta
 }
 
-export function directionsPanel(finder, nav, show, goal) {
+export function directionsPanel(finder, nav, show, { goal, list, jump }) {
   const controls = document.createElement('div')
   controls.id = 'routeModes'
   controls.setAttribute('role', 'group')
@@ -32,6 +34,10 @@ export function directionsPanel(finder, nav, show, goal) {
  <button id="changeGoal">← Destinations</button>
  <h3></h3>
  <p role="status"></p>
+ <div id="terraceOptions" hidden>
+   <button id="routeEntrance" class="primary">Route to Bechtel entrance</button>
+   <button id="jumpTerrace">Jump to terrace</button>
+ </div>
  <label><input type="checkbox" checked> Show line in the world</label>
  <div><button class="primary" id="startTrip"></button><button id="stopTrip">End route</button></div>`
   const note = finder.querySelector('small')
@@ -40,6 +46,8 @@ export function directionsPanel(finder, nav, show, goal) {
   const end = panel.querySelector('#stopTrip')
   const line = panel.querySelector('input')
   const status = panel.querySelector('p')
+  const options = panel.querySelector('#terraceOptions')
+  const entrance = list.find((item) => stops[item.i] === 'bechtel')
   line.checked = nav.visible
   let mode = 0,
     place,
@@ -87,7 +95,7 @@ export function directionsPanel(finder, nav, show, goal) {
     finder.classList.add('route-selected')
     panel.hidden = false
     panel.querySelector('h3').textContent = place.short || place.name
-    start.hidden = panel.querySelector('label').hidden = true
+    options.hidden = start.hidden = panel.querySelector('label').hidden = true
     end.hidden = !nav.running
     status.textContent = 'Checking the path…'
     panel.querySelector('#changeGoal').focus({ preventScroll: true })
@@ -110,6 +118,7 @@ export function directionsPanel(finder, nav, show, goal) {
       else {
         show()
         status.textContent = nav.unavailable(place, mode === 2)
+        if (privateTerrace(place) && entrance) options.hidden = false
       }
     } catch {
       if (signal.aborted) return
@@ -126,6 +135,8 @@ export function directionsPanel(finder, nav, show, goal) {
     else if (place) select(place)
   }
   for (const [i, el] of [...controls.children].entries()) el.onclick = () => choose(i)
+  panel.querySelector('#routeEntrance').onclick = () => select(entrance)
+  panel.querySelector('#jumpTerrace').onclick = () => jump(place.i, place)
   panel.querySelector('#changeGoal').onclick = () => {
     reset()
     finder.querySelector('input[type=search]').focus()

@@ -1,8 +1,9 @@
 // Vertical angles for a normal landscape viewport. Portrait framing opens
 // gradually so a doorway and both sides of a narrow walk stay in view.
-export function fieldOfView(mode, aspect) {
+export function fieldOfView(mode, aspect, firstPerson = false) {
   const narrow = Math.min(1, Math.max(0, (1.3 - aspect) / 0.84))
-  return [58, 54, 61][mode] + narrow * 12
+  const angle = firstPerson && mode !== 1 ? (mode === 2 ? 72 : 66) : [58, 54, 61][mode]
+  return angle + narrow * 12
 }
 
 // Snap inward against obstructions. Ease out with a frame-rate independent

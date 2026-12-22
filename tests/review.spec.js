@@ -76,6 +76,8 @@ test('keep a view and metadata-free reference locally, review before export and 
   const photo = await download(page, 'photo')
   expect(photo.subarray(0, 2)).toEqual(Buffer.from([255, 216]))
   expect(photo.includes(field)).toBe(false)
+  const shot = await download(page, 'shot')
+  expect(shot.subarray(0, 2)).toEqual(Buffer.from([255, 216]))
   expect(await page.evaluate(() => localStorage.getItem('caltech.reportTimes'))).toBeNull()
   await page.goto('./?from=second#turtle-pond')
   await page.click('#settings', { timeout: 90000 })
@@ -103,8 +105,23 @@ test('a second tab cannot export a withdrawn report or resurrect a deleted copy'
   }
   await page.click('#review-keep')
   await page.click('.review-entry')
+  // Simulate an older Blob draft on a profile that can now only write
+  // bytes. WebKit may already have written this draft in byte form.
+  await page.evaluate(() => {
+    window.reviewUpdates = []
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (entry, ...rest) {
+      if (this.name === 'reports' && entry.shot) {
+        window.reviewUpdates.push(entry.shot.constructor.name)
+        if (entry.shot instanceof Blob) throw new DOMException('Cannot store Blob', 'UnknownError')
+      }
+      return put.call(this, entry, ...rest)
+    }
+  })
   await page.click('#review-decision')
   await expect(page.locator('[data-save=text]')).toBeVisible()
+  const updates = await page.evaluate(() => window.reviewUpdates)
+  expect([['Blob', 'ArrayBuffer'], ['ArrayBuffer']]).toContainEqual(updates)
   await other.click('#review-keep')
   await expect(other.locator('#review-status')).toContainText('already saved')
   await other.click('#review-back')
@@ -129,11 +146,25 @@ test('a second tab cannot export a withdrawn report or resurrect a deleted copy'
 })
 
 test('revisiting a saved outdoor view from a room keeps the actual location', async ({ page }) => {
+  // Also exercise the byte fallback on browsers that normally accept Blobs.
+  await page.addInitScript(() => {
+    window.reviewWrites = []
+    const add = IDBObjectStore.prototype.add
+    IDBObjectStore.prototype.add = function (entry, ...rest) {
+      if (this.name === 'reports' && entry.shot) {
+        window.reviewWrites.push(entry.shot.constructor.name)
+        if (entry.shot instanceof Blob)
+          throw new DOMException('Cannot store Blob', 'DataCloneError')
+      }
+      return add.call(this, entry, ...rest)
+    }
+  })
   const errors = await setup(page, './#turtle-pond')
   await page.fill('#reportNote', 'West footbridge')
   await page.click('#reportLocal')
   await page.click('#review-keep')
   await expect(page.locator('.review-entry')).toHaveCount(1)
+  expect(await page.evaluate(() => window.reviewWrites)).toEqual(['Blob', 'ArrayBuffer'])
   await page.click('#close')
   await page.goto('./#inside-051')
   await expect(page.locator('#roomType')).toContainText('Red Door')
@@ -141,6 +172,9 @@ test('revisiting a saved outdoor view from a room keeps the actual location', as
   await page.click('#report')
   await page.click('#reportLocal')
   await page.click('.review-entry')
+  await expect
+    .poll(() => page.locator('.review-pair img').evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0)
   await page.click('#review-visit')
   await expect(page).toHaveURL(/#at=/)
   await expect(page.locator('#roomType')).toBeHidden()

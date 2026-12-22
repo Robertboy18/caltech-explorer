@@ -174,8 +174,142 @@ dialog:has(#scope) header {
   min-height: 3.1em;
   color: #d0deeb;
 }
+.scope-actions {
+  display: flex;
+  gap: 8px;
+}
 #pointSky {
+  flex: 1;
+}
+#showNight {
+  border: var(--rule);
+}
+#coordinates[hidden] {
+  display: none;
+}
+#night {
+  border-block: var(--rule);
+  padding-block: 8px;
+}
+.night-graph {
+  position: relative;
+  margin: 0 4px;
+}
+#altitudePlot svg {
   width: 100%;
+  height: 92px;
+  display: block;
+  border-radius: 6px;
+}
+.night-hours {
+  position: relative;
+  height: 20px;
+  font-size: 11px;
+  color: var(--pale);
+}
+.night-hours span {
+  position: absolute;
+  top: 3px;
+  white-space: nowrap;
+}
+.night-hours .middle {
+  transform: translateX(-50%);
+}
+.night-hours .end {
+  transform: translateX(-100%);
+}
+#nightMarker {
+  position: absolute;
+  top: 0;
+  bottom: 20px;
+  width: 1px;
+  background: #ffffff9e;
+}
+#nightMarker::before {
+  content: '';
+  position: absolute;
+  top: var(--height);
+  width: 9px;
+  height: 9px;
+  background: white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 2px #e46c2d,
+    0 0 9px #301a0c;
+}
+#nightMinute {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+#nightMinute::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 32px;
+}
+#nightMinute::-moz-range-thumb {
+  width: 1px;
+}
+.night-graph:has(:focus-visible) {
+  outline: 2px solid #a6cfff;
+  outline-offset: 2px;
+}
+#nightEvents {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 5px;
+  gap: 6px;
+}
+#nightEvents button {
+  display: block;
+  padding: 4px 0;
+  background: #b2c9dc12;
+  color: white;
+  font-size: 14px;
+}
+#nightEvents span {
+  display: block;
+  color: var(--pale);
+  font-size: 11px;
+}
+#nightEvents button:not(:disabled):hover {
+  background: #b2c9dc21;
+}
+#nightEvents #nightBest:not(:disabled) {
+  color: var(--accent);
+  background: #ffad6b1c;
+}
+@media (max-width: 680px), (max-height: 620px) {
+  #night {
+    padding-block: 4px;
+  }
+  #altitudePlot svg {
+    height: 52px;
+  }
+  #nightEvents {
+    margin-top: 1px;
+  }
+  #nightEvents button {
+    font-size: 13px;
+  }
+  #scope .scope-actions button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  #scope .scope-actions button {
+    font-size: 12px;
+  }
+  #pointSky svg {
+    display: none;
+  }
 }
 #scope footer {
   grid-column: 1/-1;
@@ -236,11 +370,11 @@ dialog:has(#scope) header {
   dialog:has(#scope) {
     width: min(100%, 520px);
     max-width: 100%;
-    padding: 12px 16px;
+    padding: 9px 16px 7px;
   }
   #scope {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 4px;
   }
   dialog:has(#scope) header {
     margin: 0;
@@ -303,6 +437,12 @@ dialog:has(#scope) header {
   }
 }
 @media (max-width: 350px) {
+  dialog:has(#scope) header {
+    gap: 6px;
+  }
+  dialog:has(#scope) h2 {
+    font-size: 18px;
+  }
   #favorites button {
     padding: 4px;
   }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { isWindow } from './glazing'
+import { batchCorners, complete } from './loadSlices'
 
 // Non-indexed, flat-shaded triangles. Compute one face normal and write it
 // three times without allocating a campus-sized floating point scratch buffer.
@@ -54,21 +55,14 @@ function faceNormals(p, curved) {
 
 // Finish a static batch once. The night light rasterizer still reads p and
 // count. Preserve full position precision and drop spare builder capacity.
-export function packBatch(batch, lit) {
+export function packBatch(batch, table) {
   const g = new T.BufferGeometry()
   const { count, c, lamps, trim, panes } = batch
   const n = count * 3
   const p = (batch.p = batch.p.slice(0, n))
   g.setAttribute('position', new T.BufferAttribute(p, 3))
   g.setAttribute('normal', faceNormals(p, batch.curved))
-  // Half precision keeps highlights above white and the subtle gradients
-  // in the dark storefronts that an 8-bit linear palette would lose.
-  const color = new T.Float16BufferAttribute(n, 3)
-  for (let i = 0; i < n; i++)
-    color.array[i] =
-      i >= 3 && c[i] === c[i - 3] ? color.array[i - 3] : T.DataUtils.toHalfFloat(c[i])
-  g.setAttribute('color', color)
-  if (lit) {
+  if (table) {
     g.userData.trim = trim
     const lamp = new T.Float16BufferAttribute(count, 1)
     // Fill the final buffer directly. Authored bulbs and window values
@@ -84,8 +78,16 @@ export function packBatch(batch, lit) {
       }
     for (const [i, length, glow] of lamps)
       lamp.array.fill(T.DataUtils.toHalfFloat(glow), i, i + length)
-    g.setAttribute('lamp', lamp)
+    g.setAttribute('finish', table.attribute(c, lamp.array))
     g.setAttribute('glazing', new T.BufferAttribute(panes.slice(0, count), 1))
+  } else {
+    // Half precision keeps highlights above white and the subtle gradients
+    // in the dark storefronts that an 8-bit linear palette would lose.
+    const color = new T.Float16BufferAttribute(n, 3)
+    for (let i = 0; i < n; i++)
+      color.array[i] =
+        i >= 3 && c[i] === c[i - 3] ? color.array[i - 3] : T.DataUtils.toHalfFloat(c[i])
+    g.setAttribute('color', color)
   }
   batch.c = batch.panes = batch.lamps = batch.uplights = null
   return g
@@ -96,46 +98,83 @@ export function packBatch(batch, lit) {
 // Compare the actual packed values, including lighting, before sharing
 // a corner. Offsets in trim, posts and the receiver pass stay unchanged.
 export function shareCorners(g) {
-  const { position, normal, color, lamp, glazing } = g.attributes
-  const p = position.array, n = normal.array, c = color.array
-  const l = lamp.array, w = glazing.array, count = position.count
+  return complete(cornerBatches(g))
+}
+
+export function* cornerBatches(g) {
+  const { position, normal, finish, glazing } = g.attributes
+  const p = position.array,
+    n = normal.array,
+    f = finish.array
+  const w = glazing.array,
+    count = position.count
   const Index = count > 65535 ? Uint32Array : Uint16Array
   const indices = new Index(count)
   let kept = 0
-  for (let start = 0; start < count; start += 3) {
-    corner: for (let i = start; i < start + 3; i++) {
-      const a = i * 3
-      for (let j = Math.max(0, start - 3); j < start; j++) {
-        const b = j * 3
-        if (p[a] !== p[b] || p[a+1] !== p[b+1] || p[a+2] !== p[b+2] ||
-            n[a] !== n[b] || n[a+1] !== n[b+1] || n[a+2] !== n[b+2] ||
-            c[a] !== c[b] || c[a+1] !== c[b+1] || c[a+2] !== c[b+2] ||
-            l[i] !== l[j] || w[i] !== w[j]) continue
-        indices[i] = indices[j]
-        continue corner
+  for (let first = 0; first < count; first += batchCorners) {
+    if (first) yield
+    const stop = Math.min(count, first + batchCorners)
+    for (let start = first; start < stop; start += 3) {
+      // Stop only between whole triangles. Keep the previous face available
+      // for a quad that straddles a batch boundary.
+      corner: for (let i = start; i < start + 3; i++) {
+        const a = i * 3
+        for (let j = Math.max(0, start - 3); j < start; j++) {
+          const b = j * 3
+          if (
+            p[a] !== p[b] ||
+            p[a + 1] !== p[b + 1] ||
+            p[a + 2] !== p[b + 2] ||
+            n[a] !== n[b] ||
+            n[a + 1] !== n[b + 1] ||
+            n[a + 2] !== n[b + 2] ||
+            f[i] !== f[j] ||
+            w[i] !== w[j]
+          )
+            continue
+          indices[i] = indices[j]
+          continue corner
+        }
+        indices[i] = kept++
       }
-      indices[i] = kept++
     }
   }
   // A batch of rounded furniture may have too few repeated vertices to
   // offset the extra index. Leave its original vertex arrays alone.
-  if ((count - kept) * 27 <= indices.byteLength) return
+  if ((count - kept) * (19 + f.BYTES_PER_ELEMENT) <= indices.byteLength) return
   const remap = kept <= 65535 && count > 65535 ? new Uint16Array(indices) : indices
-  g.setIndex(new T.BufferAttribute(remap, 1))
-  for (const attribute of Object.values(g.attributes)) {
-    const { array, itemSize } = attribute
-    const compact = new array.constructor(kept * itemSize)
-    let next = 0
-    for (let i = 0; i < count; i++) {
+  // Walk a large district once, keeping the original floating-point
+  // survey buffer intact for the light receiver and collision passes.
+  const points = new Float32Array(3 * kept),
+    normals = new Int16Array(3 * kept)
+  const finishes = new f.constructor(kept),
+    panes = new Uint8Array(kept)
+  let next = 0
+  for (let first = 0; first < count; first += 2 * batchCorners) {
+    if (first || count >= batchCorners) yield
+    const stop = Math.min(count, first + 2 * batchCorners)
+    for (let i = first; i < stop; i++) {
       if (indices[i] !== next) continue
-      const to = next++ * itemSize, from = i * itemSize
-      compact[to] = array[from]
-      if (itemSize === 3) {
-        compact[to+1] = array[from+1]
-        compact[to+2] = array[from+2]
-      }
+      const to = next * 3,
+        from = i * 3
+      points[to] = p[from]
+      points[to + 1] = p[from + 1]
+      points[to + 2] = p[from + 2]
+      normals[to] = n[from]
+      normals[to + 1] = n[from + 1]
+      normals[to + 2] = n[from + 2]
+      finishes[next] = f[i]
+      panes[next++] = w[i]
     }
-    attribute.array = compact
+  }
+  g.setIndex(new T.BufferAttribute(remap, 1))
+  for (const [attribute, array] of [
+    [position, points],
+    [normal, normals],
+    [finish, finishes],
+    [glazing, panes],
+  ]) {
+    attribute.array = array
     attribute.count = kept
   }
 }

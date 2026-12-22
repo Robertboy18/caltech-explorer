@@ -71,6 +71,7 @@ function fieldNet(scene, b, ground, x, z, X) {
     side: T.DoubleSide,
   })
   const net = new T.Mesh(new T.PlaneGeometry(X - x, 6.15), m)
+  net.userData.prepareShader = true
   net.position.set((x + X) / 2, ground((x + X) / 2, z) + 3.15, z)
   scene.add(net)
   for (let i = 0; i <= 10; i++) {
@@ -115,6 +116,7 @@ function water(scene, x, count) {
       )
   }
   const plane = new T.Mesh(new T.PlaneGeometry(18.36, 22.86), mat)
+  if (x === lanes[0][0]) plane.userData.prepareShader = true
   plane.onBeforeRender = () => {
     t.value = performance.now() * 0.001
   }

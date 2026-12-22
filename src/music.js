@@ -1,6 +1,10 @@
+import { playbackDevice } from './audioOutput'
+
 // Original eight-bar loop. Schedule ahead on the audio clock.
 export function soundtrack(button) {
+  const openOutput = playbackDevice()
   let ctx,
+    connecting,
     bus,
     timer,
     beat = 0,
@@ -61,7 +65,7 @@ export function soundtrack(button) {
     }
   }
   function sync() {
-    const playing = enabled && ctx?.state === 'running'
+    const playing = enabled && !connecting && ctx?.state === 'running'
     if (playing && !timer) {
       bus.gain.setTargetAtTime(0.54, ctx.currentTime, 0.08)
       when = ctx.currentTime + 0.06
@@ -90,11 +94,19 @@ export function soundtrack(button) {
     })
   }
   button.onclick = () => {
-    if (timer) return stop()
+    if (timer || (enabled && connecting)) return stop()
     playback('playback')
     try {
       if (!ctx || ctx.state === 'closed') {
-        ctx = new AudioContext()
+        const output = openOutput()
+        ctx = output.ctx
+        connecting = output.connecting
+        connecting?.then(ready => {
+          if (ctx !== output.ctx) return
+          connecting = null
+          if (ready) sync()
+          else stop()
+        })
         bus = ctx.createGain()
         bus.gain.value = 0.54
         bus.connect(ctx.destination)

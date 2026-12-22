@@ -34,3 +34,77 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+#placeDetails { display: none }
+.placeActions, #placeStory { display: contents }
+
+/* Reserve a separate strip for the map. Keep the welcome text and entry
+   visible above the sightline until a visitor asks for the full note. */
+@media (pointer: coarse) and (max-width: 700px) and (orientation: portrait) {
+  #hud #card:has(#placeDetails) {
+    top: calc(var(--edge) + 61px);
+    bottom: auto;
+    align-items: flex-start;
+  }
+  #hud:has(#directions:not([hidden])) #card:has(#placeDetails) {
+    top: calc(var(--edge) + 119px);
+  }
+  #hud:has(#directions:not([hidden])) #card article:has(#placeDetails) {
+    max-height: calc(100dvh - 344px);
+  }
+  #hud:has(#directions:not([hidden])):has(#interact:not([hidden])) #card article:has(#placeDetails) {
+    max-height: max(104px, calc(100dvh - 432px));
+  }
+  #hud:has(#directions:not([hidden])) #card article:has(#placeDetails[aria-expanded='false']) > p {
+    display: none;
+  }
+  #hud #card article:has(#placeDetails) {
+    width: min(330px, 100vw - 2 * var(--edge) - clamp(78px, 19vw, 100px));
+    max-height: calc(100dvh - 285px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 9px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  #card article:has(#placeDetails) > * { flex: none }
+  #card article:has(#placeDetails) header { gap: 6px }
+  #card article:has(#placeDetails) header > svg { width: 18px; height: 18px }
+  #card article:has(#placeDetails) header button {
+    min-width: 36px;
+    min-height: 36px;
+    margin-block: -4px;
+    margin-right: -7px;
+  }
+  #card article:has(#placeDetails) h3 {
+    font-size: 13px;
+    line-height: 1.24;
+    text-wrap: balance;
+  }
+  #card article:has(#placeDetails) > p { line-height: 1.4 }
+  #card #placeStory { display: block; order: 1; padding-top: 6px }
+  #card article:has(#placeDetails[aria-expanded='false']) :is(#placeStory, .where, p > span) { display: none }
+  #card article:has(#placeDetails[aria-expanded='false']) > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  #card .placeActions { display: flex; gap: 5px }
+  #card .placeActions button {
+    display: flex;
+    flex: auto;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    margin: 0;
+    width: auto;
+    min-height: 40px;
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 5px;
+  }
+  #placeDetails svg { height: 15px; width: 15px }
+  #placeDetails[aria-expanded='true'] svg { transform: rotate(180deg) }
+}

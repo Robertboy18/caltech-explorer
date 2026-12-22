@@ -8,6 +8,34 @@ function collectErrors(page) {
   })
   return errors
 }
+test('a delayed speaker error belongs to the request that started it', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('./#rain')
+  await page.click('#time', { timeout: 90000 })
+  await page.click('#conditions')
+  const audio = page.locator('#ambience')
+  await page.evaluate(() => {
+    const resume = AudioContext.prototype.resume
+    AudioContext.prototype.resume = function () {
+      AudioContext.prototype.resume = resume
+      return new Promise((_, reject) => {
+        window.lateError = () => reject(Error('Old output is gone'))
+      })
+    }
+  })
+  await audio.click()
+  await expect(audio).toContainText('On')
+  await audio.click()
+  await expect(audio).toContainText('Off')
+  await audio.click()
+  await expect(audio).toContainText('On')
+  await page.evaluate(() => window.lateError())
+  await expect(audio).toContainText('On')
+  await audio.click()
+  await expect(audio).toContainText('Off')
+  expect(errors).toEqual([])
+})
+
 test('rain, a real audio output meter and clear skies work without changing manual quality', async ({
   page,
 }, info) => {

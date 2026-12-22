@@ -257,6 +257,7 @@ function signs(scene, { pt }) {
   planes.setIndex(indices)
   planes.computeVertexNormals()
   const mesh = new T.Mesh(planes, new T.MeshLambertMaterial({ map, alphaTest: 0.41 }))
+  mesh.userData.prepareShader = true
   mesh.receiveShadow = true
   scene.add(mesh)
 }

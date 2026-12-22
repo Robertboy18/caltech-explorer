@@ -12,6 +12,8 @@ if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(run)) throw Error('Use a simple run nam
 const dir = resolve('.cache/realism', run)
 const quality = process.env.QUALITY || 'high'
 const climate = process.env.WEATHER || 'fair'
+const cpuRate = Number(process.env.CPU_RATE ?? 1)
+if (!Number.isFinite(cpuRate) || cpuRate < 1) throw Error('CPU_RATE must be at least 1')
 if(!['fair','clear','marine','rain','after'].includes(climate))throw Error('Unknown weather preset')
 await mkdir(dir, { recursive: true })
 const outDir = resolve(dir, 'build')
@@ -33,6 +35,10 @@ const hooks = {
         "performance.mark(message.kind + (pixels ? '-worker' : '-fallback')); map.image.data = pixels ?? fallback()")
     }
     if (file.endsWith('/src/build.js')) {
+      if (process.env.BAKE_TREES === '1') {
+        code = "import { bakeTreeSites } from '../scripts/bake-tree-sites.js'\n" +
+          code.replace('const trees = []','window.treeSites = bakeTreeSites(ctx,buildingAt); const trees = []')
+      }
       // Keep profiling marks out of the shipped renderer. Alternate source
       // revisions can omit a phase, so compare only like-for-like markers.
       for (const [mark, needle] of [
@@ -42,13 +48,20 @@ const hooks = {
           'landscape(scene, data, ground, g, grid, steps, poolsMap, compact'],
         ['planting-start', 'const planting = '],
         ['planting-end', 'ctx.putImageData(boundary,'],
+        ['gardens-start', 'await assemble(gardenBeds('],
         ['gardens-start', 'gardenBeds(scene, data, ground, ctx, paved, scale)\n'],
-        ['cars-start', 'parkCars(scene, Batch, grid)'],
+        ['cars-start', 'parkCars(scene, Batch, grid'],
         ['roads-start', 'const m = new T.Mesh(g, soil(texture,'],
         ['ground-tiles', 'tileMesh(scene, m, 225)'],
         ['groves-start', 'const trunk = mat.clone()'],
         ['landscape-end', 'streetGardens(decor,ground)'],
         ['fixtures-start', 'poolsMap.value = lightMap('],
+        ['decor-pack', 'const fittings = packBatch(decor, table)'],
+        ['decor-share', 'await assemble(cornerBatches(fittings), pause)'],
+        [code.includes('cornerBatches(fittings)') ? 'decor-ready' : 'decor-share',
+          'const furniture = decor.mesh(table, fittings)'],
+        ['tiles-start', 'tileMesh(scene, furniture'],
+        ['tiles-start', 'await assemble(tileBatches(scene, furniture'],
         ['tiles-start', 'tileMesh(scene, decor.mesh('],
       ]) code = code.replace(needle, "performance.mark('" + mark + "'); " + needle)
     }
@@ -73,9 +86,14 @@ const hooks = {
         'const enabled = renderer.shadowMap.enabled &&',
         'const enabled = scene.userData.qaMirror !== false &&',
       )
+    if (process.env.FLOOR_TIMING && file.endsWith('/src/roomKit.js'))
+      return code.replace(
+        'const [reflectionWidth, reflectionHeight]',
+        'scene.userData.floor = { widthPx, heightPx, shadows: contacts.length }; const [reflectionWidth, reflectionHeight]',
+      )
     if (process.env.ROOM_TRIALS && file.endsWith('/src/interiors.js'))
-      return code.replace('export function interior(room) {', `
-        export function interior(room) {
+      return code.replace(/export function interior\(room[^)]*\) \{/, (header) => `
+        ${header}
           const count = (window.interiorBuilds ??= {})
           count[room.code] = (count[room.code] || 0) + 1
         `)
@@ -128,7 +146,11 @@ const hooks = {
         )
         .replace(
           'frame(last)',
-          "performance.mark('start-render'); frame(last); performance.mark('end-render')",
+          `const prepared = renderer.info.programs.length
+          performance.mark('start-render')
+          frame(last)
+          performance.mark('end-render')
+          qa.programs = { prepared, firstDraw: renderer.info.programs.length - prepared }`,
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
@@ -140,7 +162,8 @@ const hooks = {
           `
         renderer.info.autoReset = false
         const qa = window.qa = {
-          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions,
+          games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet, avatar, sight,
+          get mode(){return mode},
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -174,11 +197,17 @@ const hooks = {
           if (calls > 0 && qa.record && qa.capture && qa.stats.length % qa.capture.stride === 0)
             qa.capture.images.push(renderer.domElement.toDataURL('image/jpeg',.94))
           if (qa.record) {
+            if (qa.sizes) {
+              const {width, height, dataset} = renderer.domElement
+              const prev = qa.sizes.at(-1)
+              if (!prev || width !== prev.width || height !== prev.height || dataset.quality !== prev.level)
+                qa.sizes.push({frame: qa.stats.length, width, height, level: dataset.quality})
+            }
             const row = [now,performance.now()-t,renderer.info.render.calls,renderer.info.render.triangles]
             if(qa.traceGym)row[5]=rooms.inGym
             qa.stats.push(row)
             if (q) pending.push([q,row])
-            if (qa.stats.length===qa.limit) {
+            if (qa.durationMs ? now - qa.stats[0][0] >= qa.durationMs : qa.stats.length === qa.limit) {
               qa.record=false
               qa.keys[qa.input]=false
             }
@@ -226,9 +255,13 @@ page.on('console', (m) => {
 await page.addInitScript(
   ({ quality, day }) => {
     window.startupTasks = []
+    window.startupSpans = []
     if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
       new PerformanceObserver(list => {
-        for (const task of list.getEntries()) window.startupTasks.push(Math.round(task.duration))
+        for (const task of list.getEntries()) {
+          window.startupTasks.push(Math.round(task.duration))
+          window.startupSpans.push([Math.round(task.startTime), Math.round(task.duration)])
+        }
       }).observe({ type: 'longtask', buffered: true })
     }
     let seed = 131
@@ -287,11 +320,13 @@ async function exportScene() {
       if (!obj.isMesh || obj.isReflector) return
       const g = obj.geometry,
         m = obj.material
+      const { start, count } = g.drawRange
+      const index = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i)
       meshes.push({
         name: obj.name,
         position: Array.from(g.attributes.position.array),
-        uv: Array.from(g.attributes.uv.array),
-        index: Array.from(g.index.array),
+        uv: Array.from(g.attributes.uv?.array ?? new Float32Array(g.attributes.position.count * 2)),
+        index: Array.from(index.slice(start, start + count)),
         matrices: obj.instanceMatrix
           ? Array.from(obj.instanceMatrix.array.slice(0, obj.count * 16))
           : obj.matrixWorld.toArray(),
@@ -564,7 +599,7 @@ async function mallRides() {
     const end = await position(label + '-end')
     if (end.x < 3.71 || end.x > 5.19 || Math.abs(end.y - 2.47) > 0.03)
       throw Error(label + ' missed the landing or passed through the doors')
-    await hold('KeyS', mode === 0 ? 124 : 54)
+    await backtrack(mode === 0 ? 124 : 54)
     const back = await position(label + '-back')
     if (back.x > -4.6 || back.y > 2.11) throw Error(label + ' blocked on stair return')
   }
@@ -1281,7 +1316,7 @@ async function northPorchRides() {
   await hold('w', 10)
   const top = await record('top')
   if (top.x > 196.09 || top.y < -0.72) throw Error('Bike missed top of Page steps')
-  await hold('KeyS', 31)
+  await backtrack(31)
   const down = await record('down')
   if (down.x < 200.2 || down.y > -1.24) throw Error('Bike trapped on landing')
   await outdoor(209.8, 90.76, 0, 0)
@@ -1578,7 +1613,7 @@ async function mallGallery() {
 
 async function instituteRides() {
   const log = []
-  await page.addStyleTag({ content: '#hud{display:none !important}' })
+  const hideHud = await page.addStyleTag({ content: '#hud{display:none !important}' })
   async function state(name) {
     const pose = await page.evaluate(() => {
       const { p, ground, cam } = qa
@@ -1620,9 +1655,9 @@ async function instituteRides() {
     const top = await state(label + '-top')
     if (top.x - x < 6.57 || top.x - x > 6.94 || top.y < landing.y + 2.4)
       throw Error(label + ' rider missed upper landing')
-    await hold('KeyS', 37)
+    await backtrack(37)
     await hold(dir > 0 ? 'KeyD' : 'KeyA', 52)
-    await hold('KeyS', 35)
+    await backtrack(35)
     const end = await state(label + '-back')
     if (Math.hypot(start.x - end.x, start.z - end.z) > 0.46) throw Error(label + ' return blocked')
   }
@@ -1653,7 +1688,7 @@ async function instituteRides() {
         const across = await state(label + '-across')
         if (across.x < -146.26 || across.y > 4.45) throw Error(label + ' missed opposing flight')
       }
-      await hold('KeyS', east ? 25 : 50)
+      await backtrack(east ? 25 : 50)
       const end = await state(label + '-back')
       if (Math.hypot(end.x - base.x, end.z - base.z) > 0.28)
         throw Error(label + ' patio return blocked')
@@ -1688,6 +1723,7 @@ async function instituteRides() {
   const over = await state('soffit')
   if (over.eye < 5.3 || over.eye > 5.49) throw Error('Crossed the Browne canopy')
   await page.evaluate(() => qa.photoMode(false))
+  await hideHud.evaluate(style => style.remove())
   return log
 }
 
@@ -2404,7 +2440,7 @@ async function workshopRides() {
         if (Math.hypot(ret.x - end.x, ret.z - end.z) > 0.02)
           throw Error(code + ' moved outside the door on exit')
       }
-      await hold('KeyS', mode ? 46 : 101)
+      await backtrack(mode ? 46 : 101)
       const ret = await position(name + ' return')
       if (Math.hypot(end.x - ret.x, end.z - ret.z) < 7) throw Error(name + ' return blocked')
     }
@@ -2652,6 +2688,63 @@ async function catalinaGallery() {
   await view('lantern', -341.91, -140.77, -328.75, -147.34, 0.181, 63)
   await view('evening', -334.82, -306.73, -337.73, -297.35, 0.118, 56)
   await writeFile(dir + '/cats-view.json', JSON.stringify(cameras, null, 2))
+}
+
+// Run each comparison in a new browser. Let the previous outdoor frame
+// settle before forcing a direct jump from another district, without approach.
+async function floorTiming() {
+  const results = {}
+  for (const code of ['051', '052', '017', '003', '043']) {
+    await settle(75)
+    const enter = await transition('inside-' + code, true)
+    await settle(10)
+    const { current, floor } = await page.evaluate(() => ({
+      current: qa.rooms.location().code,
+      floor: qa.rooms.current.scene.userData.floor,
+    }))
+    if (current !== code) throw Error('Landed in the wrong room for ' + code)
+    results[code] = { enter, floor, return: await transition('hall-pool', false) }
+  }
+  return results
+}
+
+async function cafeGate() {
+  const jump = process.env.CAFE_GATE === 'jump'
+  const long = jump || process.env.CAFE_GATE === 'long'
+  if (jump) await settle(75)
+  const approach = await hold('w', long ? 304 : 64, {
+    mode: 0,
+    pose: { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 },
+  })
+  const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
+  const result = await page.evaluate(async () => {
+    const { x, z } = qa.p
+    const programs = qa.renderer.info.programs.length
+    const request = (qa.arrival = { indoor: true, start: performance.now() })
+    qa.rooms.interact()
+    while (!request.after) {
+      await new Promise(requestAnimationFrame)
+      if (performance.now() - request.start > 2200)
+        throw Error('Unable to enter Red Door at ' + x + ',' + z)
+    }
+    await new Promise(requestAnimationFrame)
+    return {
+      x,
+      z,
+      enter: request.after,
+      frame: performance.now() - request.start,
+      programs,
+      newPrograms: qa.renderer.info.programs.length - programs,
+    }
+  })
+  return {
+    ...result,
+    frames: ahead.length,
+    ...(jump && { first: ahead[0], afterFirst: Math.max(...ahead.slice(1)) }),
+    p95: percent(ahead, 0.95),
+    longest: Math.max(...ahead),
+    over33: ahead.filter((t) => t > 33.5).length,
+  }
 }
 
 async function cahillGate() {
@@ -2989,26 +3082,49 @@ async function hallGallery() {
 function percent(values, p) {
   return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
-async function hold(key, frames) {
+async function hold(key, limit, start, cruising = false) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
   await page.evaluate(
-    ({ key, frames }) => {
+    ({ key, limit, start, cruising }) => {
+      // No animation frame may slip between a map jump and recording.
+      if (start) {
+        qa.setMode(start.mode)
+        Object.assign(qa.p, start.pose)
+      }
+      if (cruising && qa.mode === 2 && qa.p.speed !== undefined) qa.p.speed = 11
       qa.stats = []
       qa.input = key === 'w' ? 'KeyW' : key
-      qa.limit = frames
+      qa.durationMs = limit.durationMs
+      qa.limit = limit
       qa.keys[qa.input] = true
       qa.record = true
     },
-    { key, frames },
+    { key, limit, start, cruising },
   )
   await page.waitForFunction(() => !qa.record, null, { timeout: 120000 })
   await settle(6)
+  // Observe the final pose after coasting, without adding idle frames to
+  // the measured interval. Older comparison builds have no vehicle speed.
+  if (key === 'w' || key === 'KeyS')
+    await page.waitForFunction(() => !qa.p.speed || qa.mode !== 2, null, { timeout: 3000 })
   return page.evaluate(() => qa.stats)
 }
 
+// Return over the same ground. The new reverse gear runs at half speed.
+async function backtrack(frames) {
+  const reverse = await page.evaluate(() => qa.mode === 2 && qa.p.speed !== undefined)
+  return hold('KeyS', reverse ? 2 * frames : frames)
+}
+
 async function sample(key, frames = 150) {
-  const data = (await hold(key,frames+20)).slice(20)
+  // Compare the same steady-speed stretch of the bridge across revisions.
+  // Separate ride trials exercise the full acceleration and coasting curve.
+  return frameSample((await hold(key, frames + 20, undefined, key === 'w')).slice(20), key)
+}
+
+function frameSample(data, key) {
+  const frames = data.length
   const painted = data.filter((x) => x[2] > 0)
   if (painted.length < 0.95 * frames)
     throw Error('Too few active frames in ' + key + ': ' + painted.length)
@@ -3086,6 +3202,7 @@ async function roomTrials(report) {
   const braun = process.env.ROOM_TRIALS === 'braun'
   const cahill = process.env.ROOM_TRIALS === 'cahill'
   const [room, outside, first, second, label] = {
+    cafe: ['inside-051', 'red-door', [-1.12, -3.46, -1.57, -0.11], [-1.15, 1.38, -1.93, 0.03], 'cafe'],
     cahill: ['inside-017','cahill-entry',[-4.15,-2.42,-.93,.046],[.38,-5.93,.1,.05],'cahill'],
     braun: ['inside-003', 'braun', [0.8, 18, 0.68, 0.05], [-6.19, 6.27, 2.383, 0.071], 'braun'],
     ramo: [
@@ -3097,7 +3214,11 @@ async function roomTrials(report) {
     ],
     browne: ['inside-052', 'browne-plaza', [0, -8.47, 0, -0.06], [-11.55, -6.22, -0.91], 'dining'],
     hall: ['inside-032', 'hall-pool', [-5.17, -2.2, -2.11, 0.04], [-5.17, -3.18, 0], 'hall'],
-  }[cahill ? 'cahill' : braun ? 'braun' : ramo ? 'ramo' : browne ? 'browne' : 'hall']
+  }[process.env.ROOM_TRIALS === '1' ? 'hall' : process.env.ROOM_TRIALS]
+  if (label === 'cafe') await settle(75)
+  if (label === 'cafe' && await page.evaluate(() => window.interiorBuilds?.['051'])) {
+    throw Error('Café was built before the direct-entry timing')
+  }
   const entry = await transition(room, true)
   await settle(20)
   if (browne && !process.env.ROOT) {
@@ -3157,6 +3278,8 @@ async function roomTrials(report) {
     throw Error('Braun rebuilt while nearby · ' + JSON.stringify(entries))
   if (ramo && (!initial?.['077'] || entries?.['077'] !== initial['077']))
     throw Error('Ramo rebuilt while nearby · ' + JSON.stringify(entries))
+  if (label === 'cafe' && (!initial?.['051'] || entries?.['051'] !== initial['051']))
+    throw Error('Café rebuilt while nearby · ' + JSON.stringify(entries))
   const nearbyDisposals = await page.evaluate(() => qa.disposed.reduce((a, b) => a + b, 0))
   await go('bechtel-gate')
   const released = await page.evaluate(() => qa.disposed)
@@ -3188,7 +3311,10 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const hash = process.env.FLY_THROUGH === '1' ? '#hall-pool' : process.env.ROOM_TRIALS === 'browne' ? '#hall-pool' : '#red-door'
+    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
+      ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
+    const hash = process.env.STARTUP_HOME === '1' ? '' :
+      process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -3213,8 +3339,11 @@ async function start(reload = false) {
         performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)]),
       ),
       ready: Math.round(performance.now()),
+      scene: location.hash || 'home',
+      programs: qa.programs,
       effectiveQuality: document.getElementById('world').dataset.quality,
       longTasks: window.startupTasks,
+      spans: window.startupSpans,
       survey: resources.filter(r => /data\/(?:heights\.packed|relief\.bin)/.test(r.name))
         .map(r => ({ url: new URL(r.name).pathname, responseEnd: Math.round(r.responseEnd), bytes:r.transferSize })),
       lastResponse: Math.round(Math.max(...resources.map((r) => r.responseEnd))),
@@ -3486,6 +3615,61 @@ async function telescopeViews() {
       await page.click('#close')
     }
   }
+}
+
+async function patioViews() {
+  await go('inside-051')
+  await page.waitForSelector('body.room-view')
+  await page.addStyleTag({ content: '#hud {display:none !important}' })
+  await page.evaluate(() => {
+    qa.photoMode(true)
+    qa.weatherAt = 14850
+  })
+  const day = '2026-12-18T14:05:00-08:00'
+  const rows = {}
+  for (const [name, x, z, yaw, pitch, time = day, preset = 'fair'] of [
+    ['trees', -1.15, 1.38, -1.93, 0.03],
+    ['shade', -1.12, -3.46, -1.57, -0.11],
+    ['porch', -0.3, 3.84, -2.91, -0.06],
+    ['lane', -2.1, -9.5, -1.38, -0.08],
+    ['south', -0.5, -18.28, -0.33, -0.09],
+    ['wet', -1.12, -3.46, -1.57, -0.11, day, 'rain'],
+    ['evening', -1.15, 1.38, -1.93, 0.03, night],
+    ['lamps', -0.3, 3.84, -2.91, -0.06, night, 'rain'],
+  ]) {
+    await page.evaluate(
+      ([time, preset]) => {
+        Object.assign(qa.skyOptions, { climate: preset, clear: false, wind: 3.5 })
+        qa.fixed(time)
+      },
+      [time, preset],
+    )
+    await pose(x, z, yaw, pitch)
+    await shot(name)
+    rows[name] = await page.evaluate(() => qa.last)
+  }
+  const costs = await page.evaluate(() => {
+    const meshes = []
+    qa.rooms.current.scene.traverse((o) => {
+      if (!o.isMesh) return
+      const count = o.isInstancedMesh ? o.count : 1
+      const triangles =
+        Math.min(
+          o.geometry.drawRange.count,
+          o.geometry.index?.count ?? o.geometry.attributes.position.count,
+        ) / 3
+      meshes.push({
+        name: o.name,
+        layer: o.layers.mask,
+        count,
+        triangles,
+        total: count * triangles,
+      })
+    })
+    return { meshes: meshes.sort((a, b) => b.total - a.total) }
+  })
+  await writeFile(dir + '/batches.json', JSON.stringify(costs, null, 2))
+  await writeFile(dir + '/patio.json', JSON.stringify(rows, null, 2))
 }
 
 async function climateViews() {
@@ -3784,6 +3968,44 @@ async function leafTrials(report) {
   }
 }
 
+// Keep captures outside the timing loop. Use the very same view before
+// and after a sustained turn, including on an older archived checkout.
+async function resolutionTrials(report) {
+  async function views(suffix) {
+    await go('inside-051')
+    await pose(-1.12, -3.46, -1.57, -0.11)
+    await shot('patio-' + suffix)
+    await go('red-door')
+    await shot('portal-' + suffix)
+    await outdoor(27, 120, -2.68, -0.45, 27)
+    await shot('flight-' + suffix)
+  }
+  await page.evaluate(() => {
+    qa.weatherAt = 14850
+    document.querySelector('#hud').style.display = 'none'
+  })
+  await views('start')
+  await settle(84)
+  await page.evaluate(() => {
+    qa.sizes = []
+  })
+  // The controller responds to elapsed time, including on 30 and 120 Hz screens.
+  const motion = await hold('ArrowRight', { durationMs: 52500 })
+  const sizes = await page.evaluate(() => {
+    const sizes = qa.sizes
+    delete qa.sizes
+    return sizes
+  })
+  const stages = sizes.map((step, i) => {
+    const segment = motion.slice(step.frame, sizes[i + 1]?.frame)
+    const at = Math.round(segment[0][0] - motion[0][0])
+    const cost = segment.length >= 12 ? frameSample(segment, 'resolution') : null
+    return { ...step, at, cost }
+  })
+  report.resolution = { ...frameSample(motion, 'resolution'), stages }
+  await views('finish')
+}
+
 async function trials(report) {
   const results = {}
   for (const variant of [
@@ -4028,9 +4250,16 @@ async function profile(bike = true) {
 }
 
 try {
+  if (cpuRate !== 1) {
+    // Slow the renderer process only. The host GPU, memory and network
+    // are unchanged, including when using a mobile viewport.
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
+  }
   const report = {
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
+    cpuRate,
     quality,
     day,
     climate,
@@ -4043,15 +4272,29 @@ try {
     const { routeTrials } = await import('./route-trials.mjs')
     await routeTrials(page,dir)
   }
+  if (process.env.BAKE_TREES === '1') {
+    const sites = await page.evaluate(() => Array.from(window.treeSites))
+    await writeFile(dir + '/treeSites.bin', new Uint8Array(sites))
+  }
   if (process.env.BAKE_WAYS === '1') {
     const { bakeWays } = await import('./bake-ways.mjs')
     await bakeWays(page, dir)
   }
-  if (process.env.FLY_THROUGH === '1') await flyThrough()
+  report.captured = { flight: process.env.FLY_THROUGH === '1', geometry: false }
+  if (report.captured.flight) {
+    await flyThrough()
+    report.captured.geometry = true
+  }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
+  if (process.env.CAFE_GATE) report.gate = await cafeGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
+  if (process.env.VEHICLE_TRIALS === '1') {
+    const { groundControls } = await import('./vehicle-trials.mjs')
+    report.controls = await groundControls({ go, page, dir })
+  }
   if (process.env.RIDES === '1') report.institute=await instituteRides()
   if (process.env.MALL_FLIGHT === '1') report.mallFlight = await mallFlight()
   if (process.env.AUDITORIUM_WALK === '1') report.auditorium = await auditoriumWalk()
@@ -4078,8 +4321,12 @@ try {
     await audit()
   } else if (process.env.PROFILE === '1') {
     await profile()
+    report.captured.geometry = true
+  } else if (process.env.RESOLUTION_TRIALS === '1') {
+    await resolutionTrials(report)
   } else if (process.env.TRIALS === '1') {
     await profile()
+    report.captured.geometry = true
     await go('browne-plaza')
     await trials(report)
   } else if (process.env.SOAK === '1') {
@@ -4112,7 +4359,16 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
+    else if (process.env.SCENES === 'ground') {
+      const { groundViews } = await import('./vehicle-trials.mjs')
+      await groundViews({ page, dir, go, shot, day, night, hold, frameSample })
+    }
+    else if (process.env.SCENES === 'carts') {
+      const { cartViews } = await import('./cart-trials.mjs')
+      await cartViews({ page, dir, go, outdoor, shot, day, night, hold, frameSample })
+    }
     else if (process.env.SCENES === 'telescope') await telescopeViews()
     else if (process.env.SCENES === 'horizon') await horizonViews()
     else if (process.env.SCENES === 'terrace') await terraceViews()

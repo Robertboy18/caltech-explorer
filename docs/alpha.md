@@ -19,6 +19,8 @@ node scripts/compare-realism.mjs before after
 
 For a second matched pair, prefix both timing commands with `MOBILE=1 QUALITY=auto` and choose new output names. This emulates a Pixel 7 viewport and touch input on the host GPU. It cannot reproduce a physical phone's thermal limits or WebGL memory budget. A separate run with `TRIALS=1` sweeps internal resolution, reflection passes, postprocessing, shadows and manual quality levels.
 
+Earlier measurements use the corresponding commits in the current branch history. Some were captured before a separate pedestrian experiment was removed. The first-frame comparison below was repeated on the current history.
+
 The long path runs for 710 flying frames followed by a 210-frame camera turn. Shorter active samples exclude 20 warmup frames. GPU timer queries are optional. Entry and exit times cover the input event through submission of the first frame in the new space. Cold and warm transfer refer to the browser's reported subresource bytes from the local test server. A warm load is a reload in the same context. These measurements exclude real internet latency.
 
 ## Startup and flight
@@ -47,6 +49,72 @@ A local KTX2 encoding trial used the procedural 512 × 512 four-channel terrain 
 
 Auto starts at High on desktop and Low on compact devices. It uses sustained frame timing during movement to step down and requires longer stable runs to recover. Like adaptive video quality, it keeps the user's preference separate from the level currently playing. Here the browser changes the rendering work and pixel count. The HUD and controls retain display resolution. Manual settings stay fixed. Maximum is available explicitly, including on mobile where it can exceed the device's memory budget.
 
+On compact displays, Auto can raise resolution above the manual Performance preset while retaining its simpler lighting. A 52.5 s continuous turn in Pixel 7 emulation on the same Mac compared `1ad76ae` to this change. Both runs had 3,152 frames, 16.7 ms p95 and none over 33.5 ms. Both started at 271 × 553 and reached 333 × 679 after 6.1 s. The revision reached 412 × 839 at 19.3 s, 515 × 1048 at 32.4 s and 618 × 1258 at 45.6 s. The last stage had a GPU p95 of 4.2 ms. A physical phone may stay at the first step. The [controller notes](realism.md#adaptive-graphics) cover the limits and backoff.
+
+```sh
+MOBILE=1 QUALITY=auto RESOLUTION_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs sharpness
+```
+
+This saves one matched outdoor, café and flight view before and after the turn. Compare the active intervals in `resolution.stages` and the whole turn's frame statistics in `resolution`. Screen captures happen outside the timed motion.
+
+A separate built-site check delivered every fourth browser animation callback while holding a turn. It left the clock and Auto controller unmodified. The emulated phone returned from 412 × 839 to 271 × 553 in 5.9 s. When normal callbacks resumed, it waited 95.3 s before trying Performance, then 13.2 s before restoring the next resolution step. Manual Maximum held 824 × 1678 through the same slowdown for 11.5 s. This tests the controller under a simulated slowdown. It does not measure thermal performance.
+
+### Exterior surface memory
+
+The large exterior batches repeat 30,680 distinct combinations of paint and illumination on the reference build. They share a [Three.js data texture](https://threejs.org/docs/pages/DataTexture.html) containing their existing half-precision values. A 16-bit finish number replaces four half floats per vertex. Glass and corner information, position and normals stay independent. The shader looks up the finish before interpolating across a triangle. A new district can widen its own indices if the number of finishes passes 65,536.
+
+We tried packing after merging the geometry, then tagging each vertex when the builder reads the painted surface. The latter avoids allocating another large color array. In three alternating starts on the same M3 Max, the median cold launch went from 2,943 to 2,858 ms and the median warm launch from 2,659 to 2,564 ms. The initial post-merge version took longer. The revised version precompiles both opaque blocks and glazing.
+
+| Check against `eab69fa` | High before | High after | Mobile Auto before | Mobile Auto after |
+|---|---:|---:|---:|---:|
+| Attached geometry, MB | 275.4 | 230.8 | 272.7 | 228.1 |
+| Chrome backing storage after ten visits, MB | 393.2 | 346.6 | 355.0 | 308.5 |
+| Long flight frames over 50 ms | 0 | 0 | 0 | 0 |
+
+The shared 256 × 120 texture adds 245,760 bytes before driver overhead. The attached geometry count excludes textures. In a separate rendering check the old and new outdoor materials were drawn on the same frame, isolating them from moving people and clouds. All 15,406,904 sampled pixels matched across Red Door, Caltech Hall, a flight above the courts and the gym area at two times, on High, phone-sized Low and Maximum with rain selected. The small WebGL test checks the two finishes on either side of a row boundary.
+
+### Responsive startup and stable tree placement
+
+A second matched pair on December 20 compares `c1b9097` with the revised loader. Chrome 159, M3 Max, 1:30 pm Pacific on December 18 in the simulation, fair weather and the same Red Door camera. Desktop ran at 1200 × 740 High. The slower run used Pixel 7 Auto with `CPU_RATE=4` and the same desktop GPU. These single pairs illustrate performance on this computer. They cannot predict a particular phone's frame rate.
+
+| Launch measurement | Desktop before | Desktop after | Slowed mobile before | Slowed mobile after |
+|---|---:|---:|---:|---:|
+| Cold ready, ms | 2878 | 2490 | 9488 | 8075 |
+| Warm ready, ms | 2568 | 2166 | 8603 | 7134 |
+| Longest cold task, ms | 247 | 166 | 917 | 310 |
+| Cold time beyond 50 ms per task, ms | 1485 | 307 | 6625 | 2238 |
+| Warm time beyond 50 ms per task, ms | 1322 | 236 | 5921 | 1813 |
+| Cold transfer, kB | 2193.8 | 2195.3 | 2193.8 | 2195.3 |
+
+Terrain rows, planting beds and walking routes yield between batches. The loader uses [scheduler.yield](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) or a short-lived [message channel](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel). A separate WebKit check on the Mac at iPhone 15 Pro dimensions found over 200 ms of waiting across 41–42 consecutive timer breaks. Message delivery brought that down to 44–45 ms. In an intermediate build with the new breaks, three launches took 2264–2272 ms against 2657–2706 ms before this pass. No physical iPhone was measured.
+
+The first-frame test at Red Door used 29 shader programs after the initial draw. Compiling all instanced materials early raised that to 32. Warming representative plant shaders and honoring explicit preparation requests moved four compilations out of the first draw, from 19 down to 15. The final pass prepared 30 programs in total, including both painted car bodies and uncolored trim.
+
+Previously, sampling grass color from different canvas sizes shifted subsequent tree positions, widths and walking clearance. The compact texture changed the radius of a trunk at campus (216, −199) from 0.256 to 0.310 m, blocking one pedestrian sample. Procedural infill now uses a 600-byte map of candidates from the original full-size terrain. The ordinary building, path and spacing checks still apply. These are illustrative trees. The file does not estimate tree locations from photos.
+
+Rebuild candidate bits after an intentional background planting change with `BAKE_TREES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs tree-layout`. The file lands in `.cache/realism/tree-layout/treeSites.bin`. Compare the new scene with the current one before replacing `src/treeSites.bin` or rebuilding the route network. The same full-size raster regenerated this version byte for byte. Both screen profiles produced the same 2057 tree transforms, 256 pedestrian segments and 169 destination records. All 3090 desktop geometry arrays in the pre-culling comparison matched the baseline. Both profiles routed the same 168 public destinations on foot and bike, with identical distances from the central walk.
+
+### First frame and input during startup
+
+On December 20 we compared `8ba36b9` with `6473513` in alternating order. Each column shows medians of three launches on the M3 Max in Chrome 159. Run `STARTUP_ONLY=1 TIMING_ONLY=1 STARTUP_HOME=1 node scripts/realism.mjs home` for the desktop opening flight on High. Replace `STARTUP_HOME=1` with `MOBILE=1 QUALITY=auto CPU_RATE=4` to start at Red Door in phone emulation. Compare within each pair. The slowdown applies to the browser page and does not simulate a slower worker, GPU or phone memory.
+
+| Launch measurement | Home before | Home after | Red Door before | Red Door after |
+|---|---:|---:|---:|---:|
+| Cold ready, ms | 2540 | 2477 | 8474 | 8174 |
+| Warm ready, ms | 2333 | 2212 | 7710 | 7326 |
+| First draw, cold, ms | 215 | 166 | 317 | 258 |
+| First draw, warm, ms | 146 | 121 | 195 | 146 |
+| Cold time beyond 50 ms per task, ms | 370 | 149 | 2639 | 1936 |
+| Warm time beyond 50 ms per task, ms | 291 | 103 | 2093 | 1474 |
+| Programs added on first draw | 24 | 13 | 17 | 4 |
+| Programs after first draw | 40 | 43 | 32 | 33 |
+
+Total launch time varied between runs. In a separate earlier comparison during heavy background activity, both phone simulations took more than 17 seconds to load. The time spent in long tasks and the cost of the first draw were more consistent indicators than total elapsed time.
+
+The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a sample of the door, signal, horizon and vehicle materials while the scene loads. [Parallel shader compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) depends on browser support. The table counts changes in the program cache. Some prepared programs only become visible later. The increase in total programs and 1.9 kB more cold transfer buy less work in the first draw. That interval ends after submission, before display.
+
+The desktop terrain uploads in four horizontal strips. All 13 texture levels matched the original after WebGL context loss and recovery in Chrome and WebKit on this Mac, comparing each browser against itself. The worker generates the four channels of surface grain, with a main-thread fallback. Terrain normals retain the original face order. Large furniture batches give the browser time for input between complete groups of triangles. Both profiles kept byte-identical geometry, including the near and far post indices, in matched startup captures.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
@@ -56,6 +124,31 @@ Reviewed December 20, 2026 against the [July 16 campus directory](https://www.ca
 The [project record](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center), [Pankow photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), [current dining listing](https://dining.caltech.edu/where-to-eat-) and [2019 equipment article](https://www.fermag.com/articles/9373-inside-caltechs-ventless-red-door-marketplace/) describe the replacement for Winnett. The reported 262 square feet and three counters describe the service island. The larger public room includes retail shelving, circulation and seating. The private walk around 20:45–21:11 establishes the direction of the terrace view and the orange canopy rhythm. Its recording date is uncertain.
 
 Follow the queue to the side register and pastry case. Order an espresso, watch the preparation and walk to the long counter to collect it. Register placement follows the supplied correction. Equipment spacing and the pickup animation are estimates. Daylight on the furniture uses the window spacing. The east glass samples a procedurally drawn reflection of the terrace with parallax, so looking across several panes does not require rendering the campus again. Thin rainscreen joints fade with distance. Umbrella transmission, tint and surface roughness are visual estimates.
+
+Through the glass, High and Maximum draw the campus itself. For the three lighter settings and the floor reflection, the courtyard uses the same table, chair, umbrella and passage geometry with a smaller set of trees and building fronts. The outer walls and planters follow the [2026 Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the simulator's elevation samples. Distant windows, tree heights, pools of lamplight and reflections of the two indoor lighting rows are estimates. The portal faces now meet at the edge of the entry. No photo or video footage is included in the scene.
+
+On the same M3 Max, direct visits from Caltech Hall took 304–306 ms at High in `1b0e4db` and 177–182 ms after changing how the floor shadows and shaders are prepared. Two matched Pixel 7 Low emulations took 168 ms each before and 122–140 ms after. The gym retains the default canvas backing because it was faster for that large court with few contacts. These measurements end at frame submission and include the room build. Walking in normally lets the browser prepare the room earlier.
+
+Run the following separately, keeping the viewport, browser and quality the same in both versions. Set `ROOT` to the archived checkout for the earlier version. Use `SKIP_GPU_WARMUP=1` on the gate trial to isolate the cost of preparing shaders at entry.
+
+```sh
+VISUAL_ONLY=1 SCENES=cafe-patio node scripts/realism.mjs patio
+VISUAL_ONLY=1 TIMING_ONLY=1 FLOOR_TIMING=1 node scripts/realism.mjs floors
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=long node scripts/realism.mjs walk-in
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs plaza-jump
+TIMING_ONLY=1 ROOM_TRIALS=cafe COLLECT_GC=1 node scripts/realism.mjs returns
+```
+
+The jump check first settles at Caltech Hall, then moves to the plaza and starts recording in the same browser task. It separates the first frame after the jump from the remaining walk. The café builds its contents, furniture batches, courtyard and floor on separate idle callbacks. Visitors who enter partway through finish the same room. The renderer also prepares a small set of shaders for the parked cars, athletics and gym before the first view. They appeared together in a trace of the southward approach.
+
+| Dec 20, Chrome 159 on M3 Max | First interval, ms | Longest later interval, ms | Door to frame submission, ms |
+|---|---:|---:|---:|
+| High at `7789834`, two runs | 66.7–83.3 | 83.4–100 | 33.4–34.7 |
+| High with staged loading, two runs | 50–66.7 | 16.8 | 35.1–36.5 |
+| Pixel 7 emulation on Low at `7789834` | 50.1 | 100 | 12.3 |
+| Pixel 7 emulation on Low with staged loading | 33.4 | 16.8 | 19.7 |
+
+The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
 ### Beckman Auditorium · #inside-091
 
@@ -117,6 +210,31 @@ do
 done
 ```
 
+### Ground cameras
+
+Follow is the default. Select **First person** under **Settings → Ground view**, or use V outdoors. A fixed eye follows the walking surface, bench cushion, bicycle axles or occupied cart seat. Looking to the side on a bicycle keeps the same steering direction. Walking and cycling report links can include the ground camera, and cycling links preserve the look angle independently. Opening a link temporarily overrides the camera until the next mode change. The link cannot change a saved browser preference.
+
+Outdoor reports preserve the standing point as well as the bench or patio chair. The simulator checks what is actually within reach before seating the visitor. A saved driver view reopens silently in a solo cart that is still parked at the same spot and angle. Driving starts the motor. If the vehicle has moved or the visitor is in a shared room, the view opens on foot. Links cannot move carts or claim shared seats.
+
+The first-person model uses the same geometry as the follow camera. It shows the rider's arms and controls while keeping the head and scarf visible to the shadow camera. In a local room, each player controls their own view. The handlebar fittings are illustrative. The camera and grip positions are animation anchors.
+
+Use `VISUAL_ONLY=1 SCENES=ground node scripts/realism.mjs ground-views` for paired terrace, bench, bridge, shoulder, stairs, driving and night views. Add `MOBILE=1 QUALITY=auto` for a phone viewport. The check verifies the player remains in the same spot and records 120 active frames across the bridge for each camera in `ground.json`. On the north Beckman stairs it also projects the handlebar into the viewport for 62 frames in each direction. The grip follows a filtered slope. Each tyre still uses its own contact with the stair for travel and drops.
+
+### Driving a Facilities cart
+
+Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to look around. The camera moves to the occupied seat when an obstruction leaves too little room behind the vehicle. The steering and rolling wheels follow actual travel. The four wheel contacts set the pitch and bank on a slope. Park to resume exploring on foot.
+
+Bikes and carts ease toward 11 simulated metres per second, or 22 with sprint. A full coast from cruising speed covers 1.76 m on the bike and 2.2 m in the cart. Space applies a stronger brake. Pull back or press S to slow down and hold through the brief pause to back up at 5.5 m/s. These are game controls. The real vehicles have different capabilities. The local driver sees the brake lights. A passenger hears the motor follow the shared movement.
+
+Use `MOBILE=1 QUALITY=auto VEHICLE_TRIALS=1 RIDES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs vehicle-check` to repeat the fixed-input rides and touch cancellation in mobile emulation. After 0.5 s of forward input from rest, bike and cart both covered 5.50 m including the coast. Braking instead stopped them at 4.55 m and 4.25 m respectively. The separate timing comparison starts at cruise to measure the same bridge segment across builds.
+
+The `boarding` entry in `vehicle-controls.json` measures the first 700 ms from the Drive cart click. Opening the default speaker used to stall that click. Browsers supporting [asynchronous Web Audio output selection](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/setSinkId) can open the speaker while the first frames draw. Playback waits for the default output. The app never requests device names or microphone access. Other browsers use their normal audio constructor. In one paired Chrome 159 run on the M3 Max, the longest gap went from 176 to 42 ms on desktop High and from 175 to 45 ms in Pixel 7 emulation on Auto. These measure frame delivery. They do not measure speaker latency or physical phones.
+
+- A private campus walk shows the sloping windshield and inset lamps at 11:31, the side rails and Facilities lettering at 17:50–17:52, and a ladder rack at 20:10–20:11. The recording date is unknown. The roof, front wheel and tail positions in the side view informed the length of the cargo bed. The [Facilities orientation slides](https://facilities.caltech.edu/documents/16357/Final_New_Employee_Indoc_August_19_2020.pdf#page=41) from August 2020 show a second cab with a pale roof, a single central headlamp and thin posts. The [Buildings and Grounds page](https://facilitiesoperations.caltech.edu/facilities-operations-homepage---draft/guide-services-tester/buildings--grounds) reuses that photo. Artwork, photos and video frames stay outside the build.
+- The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.
+- At a distance the chassis shares its vertex buffers with a single draw containing simple wheels. Maximum keeps full detail. When a vehicle leaves the static outdoor shadow map, the cart and the local rider share a small moving sun map. The underbody contact patches remain on Low. Lights on the local vehicle use a short fan of visibility samples, so narrow posts and shapes between samples can cast approximate shadows. Occupied peer vehicles show their running lights. Only the local vehicle casts a beam.
+- Repeat with `SCENES=carts VISUAL_ONLY=1 node scripts/realism.mjs cart-views`. The check tries every bay against the built campus in 12.5 cm steps up to five metres, checks dismounts, captures the driver's view behind another cart, drives at night, parks and looks back at the original shadow. The unit tests also check paving, through paths, seat height, turning wheels and camera clearance.
+
 ## Local multiplayer
 
 Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler CLI. It builds a separate site under `.cache/rooms` and runs the Worker, room objects and assets on [127.0.0.1:4201](http://127.0.0.1:4201/) with local storage. The standard build keeps solo play and offline installation. It omits the multiplayer client and has no room endpoint.
@@ -125,7 +243,8 @@ Run `npm run rooms` under Node 24. The first run may fetch the pinned Wrangler C
 - **People** controls scarf colour, invitations, muting, removal and locking. Removing someone also closes admission. The driver chooses **Drive cart** and the second player chooses **Ride along**. A passenger can step off independently. Parking or losing the driver ends both rides.
 - **Nearby** reaches other players within 18 simulated metres in the same space. Preset replies and reactions go directly. The host sees a guest’s typed message before sharing it. Drafts expire after 30 seconds or on host departure. The log shows at most 12 messages for one minute.
 - In **Games** the host starts the Ditch Day switches or a four-stop relay. Anyone can work a switch. Follow the optional relay route outdoors and check in on foot or by bike within seven simulated metres.
-- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and two browser walkthroughs run separately from the static site’s CI.
+- At a window with a live campus view, watch another visitor walk or drive past. Their name and chat stay outside. Outdoor movement refreshes the window up to ten times a second when the viewer is still. The lightweight Red Door patio on lower settings has no live campus pass.
+- Test with `npx playwright test -c rooms/playwright.config.js`. Set `USE_LOCAL_ROOMS=1` to reuse the local Worker after `npm run build:rooms`. The protocol test and four browser walkthroughs run separately from the static site’s CI.
 
 ### Runtime boundary
 
@@ -163,6 +282,14 @@ All six runs had the same triangle counts in flight within each profile. No new 
 Open the clock menu or visit `#telescope`. At 9:30 pm Pasadena time on December 18, 2026, the Moon is about 52° above the southwest horizon. Switch on **North up** to compare its position angle with a chart. Select Jupiter and step forward three hours to bring the 2025 map's Great Red Spot near the center of the disk. Step forward another hour and zoom out to see the four Galilean moons. **Sky & time** returns to the clock without changing the campus time. **View from campus** uses the chosen hour and aims above the main campus. Star names and planet labels are subject to sky brightness, obstructions and available screen space.
 
 The finder and outdoor camera use the same star catalogue, terrestrial coordinates, proper motions and Pacific clock. Telescope coordinates describe a geometric line of sight without refraction, from 34.1377° N, 118.1253° W at 230 m. The finder projects angular separations onto a tangent plane. Faint stars and satellites have a minimum dot size. The field can show objects below the horizon as a preview. Solar System disks include phase, pole orientation and rotation after light travel time. Satellites behind Jupiter are occluded. Their mutual eclipses, cast shadows and interactions with the Sun's glare are omitted. Magnitudes are approximate. The colors of Venus, Saturn, Uranus and Neptune are illustrative. Saturn uses [Cassini ring radii](https://science.nasa.gov/wp-content/uploads/2023/09/cassini.pdf#page=12).
+
+### When to look
+
+Choose **When to look** to see the local sky from noon to the following noon. Solid orange means the object is above the geometric horizon. The dotted curve is below it. Drag the chart, use the arrow keys for minutes or tap a time. The finder follows on release. **Coordinates** returns to the measurements. Only **View from campus** changes the outdoor clock.
+
+**Night high** finds the greatest positive altitude while the Sun is at least 6° below the horizon. This uses the same twilight threshold as the finder. If the object only clears the horizon in daylight or twilight, **Day high** gives its highest position. Rise and set jump to the first and last whole minutes above a level horizon, using the center of the disk. A dash means that event is absent in this window. On a long night with two occurrences, the jump uses the first. Actual sightings depend on terrain, buildings, weather and brightness. [Conventional sunrise and moonrise](https://aa.usno.navy.mil/faq/RST_defs) include atmospheric refraction and the top of the disk, which can change the times.
+
+The chart follows Pacific time through both clock changes, including the two 1 am hours in November. The plotted times are local calculations. The initial campus load does no chart work. The chart retains one night for the active target and releases it with the instrument. In `tests/night.test.js`, independent offline Astropy AltAz results for December 18 and June 20, 2026 agree to within a minute for the tested rises, maxima and sets. The tests also check Polaris, a star that never rises here, a brief horizon crossing between samples and the limits of the 1900–2100 date control.
 
 ### Surface maps
 
@@ -244,6 +371,8 @@ Choose **Settings → Report a fix → Save or review on this device**. The text
 Each report starts pending. Select one to compare the view with the photo and revisit the simulated location. **Approve for export** enables separate downloads of the report, screenshot and optional reference photo. Approval is a local decision by the person at this browser. It gives no project endorsement or publishing rights. Reopen to withdraw approval. Decline or delete to remove a draft and its copies, after confirmation. This does not remove files already downloaded. If the browser denies storage you can still save your unsaved note as text.
 
 Only this browser profile at this site and project path sees the review queue. It is shared with other people using that profile and can be lost when the browser clears site data. Keep private material out. Originals are decoded and redrawn to JPEG, with a 1440 px long side for references and 1024 px for the simulator. This discards the original file metadata and name. It leaves any visible identifying details in the image. Files over 15 MB are rejected. The image budget is 10 MiB total with eight reports at most. An IndexedDB write transaction checks duplicates and limits together. The local copy retains a view fragment and descriptive fields. Downloads reconstruct the address without query parameters. A local tab notification contains only a request to refresh.
+
+Some WebKit profiles rejected a JPEG Blob in IndexedDB during testing. The simulator retries with the same redrawn JPEG as [binary data](https://developer.mozilla.org/en-US/docs/Web/API/Blob/arrayBuffer) when that happens. It also handles older drafts when reviewing or withdrawing approval. Both formats count toward the same limit. Each retry checks the latest queue inside a new transaction. Browser storage and private browsing limits still apply.
 
 The public GitHub draft and the system share sheet remain separate, deliberate handoffs from the original form. There is no new endpoint, server-side moderation, account or automatic issue submission. Local decisions do not consume the public draft-opening allowance.
 

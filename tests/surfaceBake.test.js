@@ -53,6 +53,7 @@ test.each(['ok', 'error', 'timeout', 'messageerror', 'post'])('worker %s settles
     terminate: vi.fn(),
     postMessage(message) {
       if (message.kind === 'roads') this.onmessage({data: {kind:'roads',pixels:roads}})
+      else if (message.kind === 'grain') this.onmessage({data: {kind:'grain',pixels:new Uint8Array(512*512*4)}})
       else if (mode === 'post') throw Error('not cloneable')
       else if (mode === 'error') this.onerror({preventDefault() {}})
       else if (mode === 'messageerror') this.onmessageerror()
@@ -74,3 +75,35 @@ test.each(['ok', 'error', 'timeout', 'messageerror', 'post'])('worker %s settles
   expect(worker.terminate).toHaveBeenCalledTimes(1)
   expect(vi.getTimerCount()).toBe(0)
 })
+
+test.each(['ok', 'timeout', 'error'])(
+  'the shared grain is ready before the first draw after worker %s',
+  async (status) => {
+    vi.useFakeTimers()
+    vi.resetModules()
+    const { surfaceBake } = await import('../src/surfaceBake')
+    const { grain } = await import('../src/grain')
+    const { grainPixels } = await import('../src/grainPixels')
+    vi.stubGlobal('document', { createElement: () => ({}) })
+    const worker = {
+      terminate: vi.fn(),
+      postMessage({ kind }) {
+        if (kind === 'roads') this.onmessage({ data: { kind, pixels: new Uint8Array([18, 90]) } })
+      },
+    }
+    const surfaces = surfaceBake({ paths: [], surfaces: [] }, worker)
+    const material = grain()
+    expect(material.image.data).toBeNull()
+    const ready = surfaces.finish()
+    const pixels = grainPixels()
+    if (status === 'ok') worker.onmessage({ data: { kind: 'grain', pixels } })
+    else if (status === 'error') worker.onerror({ preventDefault() {} })
+    else vi.advanceTimersByTime(3000)
+    await ready
+    expect(grain()).toBe(material)
+    if (status === 'ok') expect(material.image.data).toBe(pixels)
+    expect(Buffer.from(material.image.data).equals(Buffer.from(pixels))).toBe(true)
+    expect(material.version).toBeGreaterThan(0)
+    expect(worker.terminate).toHaveBeenCalledOnce()
+  },
+)

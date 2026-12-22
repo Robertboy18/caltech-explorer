@@ -415,5 +415,5 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
     }
   }
   filter()
-  if(nav)panel=directionsPanel($('#finder'),nav,frameTrip,goal)
+  if(nav)panel=directionsPanel($('#finder'),nav,frameTrip,{ goal, list, jump })
 }

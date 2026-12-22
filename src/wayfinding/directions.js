@@ -1,5 +1,5 @@
 import { $, icon, dialog } from '../ui'
-import { approaches } from './approaches.js'
+import { approaches, privateTerrace } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, heading, distance, angle } from './journey.js'
@@ -110,8 +110,8 @@ export function directions({ p, scene, paths, rooms, world, origin, depart, inva
     }
   }
   function unavailable(place, bike) {
-    if (!approaches(place).length)
-      return 'This private terrace is separate from the public paths. Choose Jump to preview it.'
+    if (privateTerrace(place))
+      return 'Public paths stop outside Bechtel. This private terrace is a separate view.'
     if (inCart()) return 'Park the cart or leave your seat to start a walk or bike ride.'
     if (bike && place.code && rooms.location()?.code === place.code)
       return 'Indoor routes are on foot. Choose Walk.'

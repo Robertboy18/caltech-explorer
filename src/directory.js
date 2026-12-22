@@ -1,4 +1,4 @@
-import { inside, occupied } from './geo.js'
+import { buildingIndex, inside } from './geo.js'
 import { cluster } from './housing.js'
 import { courtyardView, streetAddress } from './catalinaPlan.js'
 import index from '../public/data/directory.json' with { type: 'json' }
@@ -143,7 +143,7 @@ export function searchAliases(code) {
   return streetAddress(code)
 }
 
-function arrival(b, buildings, wet) {
+function arrival(b, at, wet) {
   // Stand on the outward normal of a long facade with the view centered on
   // the same wall. A bounding box center may be in a courtyard or next door.
   const edges = b.p
@@ -172,12 +172,12 @@ function arrival(b, buildings, wet) {
           [-1, 0],
           [0, 1],
           [0, -1],
-        ].some(([i, j]) => occupied(buildings, a + i, c + j))
+        ].some(([i, j]) => at(a + i, c + j))
       )
         continue
       let clear = true
       for (let i = 1; i < dist; i += 1.5)
-        if (occupied(buildings, x + dx * i, z + dz * i)) {
+        if (at(x + dx * i, z + dz * i)) {
           clear = false
           break
         }
@@ -196,6 +196,9 @@ export function directory(points, buildings, wet) {
     code: codes[i],
     short: names[i],
   }))
+  // Candidate approaches test several edges and points along each sightline.
+  // Use the same footprint buckets as collision in the finished scene.
+  const at = buildingIndex(buildings)
   const parcels = new Map()
   for (const b of buildings) {
     const code = b.cat ? String(b.cat) : b.code
@@ -207,7 +210,7 @@ export function directory(points, buildings, wet) {
       parcels.set(key, { code, b, size })
   }
   for (const { code, b } of parcels.values()) {
-    const place = b.cat ? courtyardView(b) : arrival(b, buildings, wet)
+    const place = b.cat ? courtyardView(b) : arrival(b, at, wet)
     if (!place) continue
     // The longest walls of Church and Alles face the enclosed biology court.
     // Approach Church from the north and Alles along the western passage.

@@ -44,6 +44,42 @@ export const marketSlab = {
   `,
 }
 
+// Ray from the eye to the glazing, reflected back to the two real rows of
+// suspended strips. Fade the reflection for diffuse daylight and at grazing
+// resolution. Outside the room the same mesh belongs to the campus anchor.
+function stripReflections(shader, daylight) {
+  shader.uniforms.daylight = daylight
+  shader.vertexShader =
+    'varying vec4 pane;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+      #include <begin_vertex>
+      pane=vec4((instanceMatrix*vec4(position,1.)).xyz, length(modelMatrix[3].xz));`,
+    )
+  shader.fragmentShader =
+    'varying vec4 pane; uniform float daylight;\n' +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 ray=pane.xyz-cameraPosition;
+      bool east=abs(pane.x+3.3)<.02;
+      bool endWall=pane.z>5.35 || abs(pane.z+21.906)<.019;
+      if(pane.w<.01 && ray.y>.04 && pane.y<3.255 && (east || endWall)) {
+        vec2 probe=pane.xz+ray.xz*(3.255-pane.y)/ray.y*(east ? vec2(-1.,1.) : vec2(1.,-1.));
+        float row=clamp(floor((4.45-probe.y)/2.42+.5),0.,10.);
+        float dz=abs(probe.y-(4.45-row*2.42));
+        float dx=abs(probe.x+1.29);
+        if(row>2.5) dx=min(dx,abs(probe.x-1.97));
+        float blur=.022+length(probe-pane.xz)*.006;
+        float strip=1.-smoothstep(.025,.066+blur,dz);
+        strip*=1.-smoothstep(1.04,1.116+blur,dx);
+        outgoingLight+=vec3(.97,.86,.7)*strip*(1.-.66*daylight)/(1.+blur*13.);
+      }
+      #include <opaque_fragment>`,
+    )
+}
+
 export function lightMarket(materials, floor) {
   const { daylight, sun } = floor.mirror.material.uniforms
   floor.dry.name = 'Red Door · matte floor'
@@ -65,7 +101,11 @@ export function lightMarket(materials, floor) {
       )
   }
   for (const mat of materials) {
-    if (mat.isMeshBasicMaterial || mat.transparent) continue
+    if (mat.transparent) {
+      mat.onBeforeCompile = shader => stripReflections(shader,daylight)
+      continue
+    }
+    if (mat.isMeshBasicMaterial) continue
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { daylight, sun })
       shader.vertexShader =

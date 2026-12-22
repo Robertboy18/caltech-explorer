@@ -1,7 +1,104 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
-import { cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
-import { district, tileMesh } from '../src/distance'
+import { finishTable } from '../src/finishTable'
+import { cornerBatches, cylinderLOD, packBatch, shareCorners } from '../src/packedGeometry'
+import { district, tileBatches, tileMesh } from '../src/distance'
+import { assemble, batchCorners } from '../src/loadSlices'
+
+test('a post spanning two work slices stays in one tile, with intact near and far faces', async () => {
+  const count = batchCorners + 6
+  const g = new T.BufferGeometry()
+  const positions = new Float32Array(count * 3)
+  const normals = new Int16Array(count * 3)
+  for (let i = 0; i < batchCorners * 3; i += 9) {
+    positions[i + 3] = positions[i + 7] = 1
+  }
+  // The post begins on the last face of one slice and crosses x = 10 in
+  // the next. Two corners of each new face occur on the preceding face.
+  positions.set([0, 1, 0, 1, 0, 0, 11, 1, 0, 11, 1, 0, 1, 0, 0, 12, 1, 0], batchCorners * 3)
+  for (let i = 2; i < normals.length; i += 3) normals[i] = 32767
+  g.setAttribute('position', new T.BufferAttribute(positions, 3))
+  g.setAttribute('normal', new T.BufferAttribute(normals, 3, true))
+  g.setAttribute('finish', new T.BufferAttribute(new Uint16Array(count), 1))
+  g.setAttribute('glazing', new T.BufferAttribute(new Uint8Array(count), 1))
+
+  let time = 0,
+    pauses = 0
+  const clock = () => (time += 40)
+  await assemble(
+    cornerBatches(g),
+    async () => {
+      pauses++
+      expect(g.index).toBeNull()
+      expect(g.attributes.position.array).toBe(positions)
+    },
+    clock,
+  )
+  expect(pauses).toBeGreaterThan(0)
+  expect(g.attributes.position.count).toBe(5)
+  expect(g.index.array).toBeInstanceOf(Uint16Array)
+  const post = [0, 1, 2, 2, 1, 3, 3, 1, 4]
+  expect([...g.index.array.slice(-9)]).toEqual(post)
+
+  const scene = new T.Scene()
+  const lod = { count: 9, simplified: [6, 7, 8] }
+  pauses = 0
+  await assemble(
+    tileBatches(scene, new T.Mesh(g), 10, [count - 9], lod),
+    async () => {
+      pauses++
+    },
+    clock,
+  )
+  expect(pauses).toBeGreaterThan(0)
+  expect(scene.children).toHaveLength(1)
+  const { geometry, userData } = scene.children[0]
+  expect(geometry.boundingBox.max.x).toBe(12)
+  userData.range(new T.Vector3(0, 0, 280), false, false, 'high')
+  expect(geometry.drawRange).toEqual({ start: 0, count: count - 6 })
+  expect([...geometry.index.array.slice(0, 3)]).toEqual([3, 1, 4])
+  userData.range(new T.Vector3(), false, false, 'high')
+  expect(geometry.drawRange).toEqual({ start: 3, count })
+  expect([...geometry.index.array.slice(-9)]).toEqual(post)
+})
+
+test('a long triangle strip copies every packed attribute beyond the second work slice', () => {
+  const count = batchCorners * 2 + 3
+  const g = new T.BufferGeometry()
+  const p = new Float32Array(count * 3), n = new Int16Array(count * 3)
+  const f = new Uint16Array(count), w = new Uint8Array(count)
+  for (let i = 0; i < count; i++) {
+    const vertex = Math.floor(i / 3) + i % 3
+    p[3 * i] = vertex
+    n[3 * i + 1] = 32767 - (vertex % 7)
+    f[i] = vertex % 4096
+    w[i] = vertex % 5
+  }
+  g.setAttribute('position', new T.BufferAttribute(p, 3))
+  g.setAttribute('normal', new T.BufferAttribute(n, 3, true))
+  g.setAttribute('finish', new T.BufferAttribute(f, 1))
+  g.setAttribute('glazing', new T.BufferAttribute(w, 1))
+  shareCorners(g)
+  expect(g.index.array).toBeInstanceOf(Uint32Array)
+  expect(g.attributes.position.count).toBe(count / 3 + 2)
+  for (let i = count - 6; i < count; i++) {
+    const k = g.index.getX(i)
+    expect(k).toBe(Math.floor(i / 3) + i % 3)
+    expect(g.attributes.position.getX(k)).toBe(p[3 * i])
+    expect(g.attributes.normal.array[3 * k + 1]).toBe(n[3 * i + 1])
+    expect(g.attributes.finish.getX(k)).toBe(f[i])
+    expect(g.attributes.glazing.getX(k)).toBe(w[i])
+  }
+})
+
+function packed(input) {
+  const table = finishTable()
+  const g = packBatch(input, table)
+  const pixels = table.texture().image.data
+  const value = (i, channel) =>
+    T.DataUtils.fromHalfFloat(pixels[4 * g.attributes.finish.getX(i) + channel])
+  return { g, glow: i => value(i, 3), value }
+}
 
 function batch() {
   const p = new Float32Array(108)
@@ -29,31 +126,31 @@ test('batch packing preserves survey positions, shading, glass, emissive values 
   expected.setAttribute('position', new T.BufferAttribute(original.p.slice(0, 18), 3))
   expected.computeVertexNormals()
   const input = batch()
-  const g = packBatch(input, true)
+  const { g, glow, value } = packed(input)
   expect(g.attributes.position.array).toEqual(expected.attributes.position.array)
   expect(g.userData.trim).toEqual([0, 3])
   expect(input.p).toBe(g.attributes.position.array)
-  const { normal, color, glazing, lamp } = g.attributes
+  const { normal, glazing } = g.attributes
   for (let i = 0; i < 6; i++) {
     expect(glazing.getX(i)).toEqual(original.panes[i])
-    expect(lamp.getX(i)).toBeCloseTo(i < 3 ? 2.4 : i < 5 ? -0.024 : 0, 2)
+    expect(glow(i)).toBeCloseTo(i < 3 ? 2.4 : i < 5 ? -0.024 : 0, 2)
     for (const [j, get] of ['getX', 'getY', 'getZ'].entries()) {
       expect(normal[get](i)).toBeCloseTo(expected.attributes.normal.array[3 * i + j], 4)
-      expect(color[get](i)).toBeCloseTo(original.c[3 * i + j], 2)
+      expect(value(i, j)).toBeCloseTo(original.c[3 * i + j], 2)
     }
   }
 })
 
 test('no spare capacity or unused glass arrays travel to the GPU', () => {
   for (const lit of [true, false]) {
-    const g = packBatch(batch(), lit)
+    const g = packBatch(batch(), lit ? finishTable() : null)
     const attrs = Object.values(g.attributes)
     for (const { array, count } of attrs) {
       expect(array.buffer.byteLength).toBe(array.byteLength)
       expect(count).toBe(6)
     }
     expect(attrs.reduce((s, a) => s + a.array.byteLength, 0)).toBeLessThanOrEqual(
-      6 * (lit ? 27 : 24),
+      6 * (lit ? 21 : 24),
     )
     expect(!!g.attributes.glazing).toBe(lit)
   }
@@ -102,10 +199,10 @@ test('a street light crossing a tile seam stays upright at all distances', async
 test('a baked pool of light affects only the supplied vertices and keeps bulbs and windows intact',()=>{
   const input=batch()
   input.uplights=[[2,6,(x,y,z)=>.671+Math.abs(x+y+z)]]
-  const {lamp}=packBatch(input,true).attributes
-  expect(lamp.getX(2)).toBeCloseTo(2.4)
-  expect(lamp.getX(4)).toBeCloseTo(-.024)
-  expect(lamp.getX(5)).toBeCloseTo(.671)
+  const {glow}=packed(input)
+  expect(glow(2)).toBeCloseTo(2.4)
+  expect(glow(4)).toBeCloseTo(-.024)
+  expect(glow(5)).toBeCloseTo(.671)
   expect(input.uplights).toBeNull()
 })
 
@@ -114,7 +211,7 @@ test('cast curves can share normals without softening adjacent masonry', () => {
   input.count = 9
   input.p.set([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])
   input.curved = [[0, 6]]
-  const { normal } = packBatch(input, true).attributes
+  const { normal } = packed(input).g.attributes
   for (const i of [0, 1, 3, 5]) {
     expect(normal.getX(i)).toBeCloseTo(0)
     expect(normal.getY(i)).toBeCloseTo(Math.SQRT1_2, 4)
@@ -129,11 +226,11 @@ test('a cool canopy wash leaves the room mask and unlit panes untouched', async 
   const input=batch()
   input.lamps=[[0,1,-1]]
   input.uplights=[[0,6,()=>neutralWash(.43)]]
-  const {lamp}=packBatch(input,true).attributes
-  expect(lamp.getX(0)).toBe(-1)
-  expect(lamp.getX(1)).toBeCloseTo(-1.43)
-  expect(lamp.getX(2)).toBe(0)
-  expect(lamp.getX(5)).toBeCloseTo(-1.43)
+  const {glow}=packed(input)
+  expect(glow(0)).toBe(-1)
+  expect(glow(1)).toBeCloseTo(-1.43)
+  expect(glow(2)).toBe(0)
+  expect(glow(5)).toBeCloseTo(-1.43)
 })
 
 
@@ -149,9 +246,11 @@ function square() {
 
 test.each(['position','normal','color','lamp','glazing','identical'])('shared corners retain independent %s values, trim spans and original survey positions', key => {
   const src = square()
-  const g = packBatch(src,true)
-  if (key !== 'identical') g.attributes[key].setX(3, 0.817 + g.attributes[key].getX(3))
-  if (key === 'glazing') g.attributes[key].setX(3, 7)
+  if (key === 'color') src.c[9] += 0.817
+  if (key === 'lamp') src.lamps = [[3,1,-1]]
+  if (key === 'glazing') src.panes[3] += 128
+  const g = packBatch(src,finishTable())
+  if (key === 'position' || key === 'normal') g.attributes[key].setX(3, 0.817 + g.attributes[key].getX(3))
   const attrs = Object.entries(g.attributes).map(([k,a]) => [k, a.array.slice()])
   shareCorners(g)
   expect(g.attributes.position.count).toBe(key === 'identical' ? 4 : 5)
@@ -170,7 +269,7 @@ test.each(['position','normal','color','lamp','glazing','identical'])('shared co
 })
 
 test('distant posts reuse compacted corners in the same tile', () => {
-  const scene = new T.Scene(), g = packBatch(square(),true)
+  const scene = new T.Scene(), g = packBatch(square(),finishTable())
   shareCorners(g)
   tileMesh(scene, new T.Mesh(g), 10, [0], {count:6,simplified:[3,4,5]})
   const post = scene.children[0]

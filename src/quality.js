@@ -7,6 +7,10 @@ export const profiles = {
 }
 const levels = Object.keys(profiles)
 const high = levels.indexOf('high')
+// Keep the inexpensive lighting and geometry on phones. When sustained
+// motion proves there is room, spend that headroom on the image instead.
+const sharpness = [1, 1.25, 1.5]
+const compactPixels = 900000
 export const lightweight = level => level === 'low' || level === 'performance'
 const key = 'caltech.quality'
 
@@ -47,7 +51,19 @@ export function qualityController(initial = readQuality(), compact = false) {
     capped = 0
   const recent = []
   let promotedAt = -Infinity,
-    retryAt = 0
+    retryAt = 0,
+    extra = 0,
+    available = 0
+  function renderRatio(dpr, width, height) {
+    const level = levels[index]
+    if (compact && choice === 'auto') {
+      const cap = Math.min(dpr, Math.sqrt(compactPixels / Math.max(1, width * height)))
+      available = sharpness.filter(r => r <= cap).length
+      extra = Math.min(extra, available)
+      if (extra) return sharpness[extra - 1]
+    }
+    return pixelRatio(level, dpr, width, height)
+  }
   function clear() {
     windowMs = 0
     samples = []
@@ -62,6 +78,7 @@ export function qualityController(initial = readQuality(), compact = false) {
   function select(value, now) {
     if (!levels.includes(value) && value !== 'auto') return
     choice = value
+    extra = 0
     index = value === 'auto' ? start : levels.indexOf(value)
     target = 60
     retryAt = 0
@@ -113,15 +130,19 @@ export function qualityController(initial = readQuality(), compact = false) {
     samples.sort((a, b) => a - b)
     const median = samples[Math.floor(samples.length * 0.5)]
     const p85 = samples[Math.floor(samples.length * 0.85)]
+    const p95 = samples[Math.floor(samples.length * 0.95)]
     const uniform30 = samples[Math.floor(samples.length * 0.15)] > 32 && p85 < 34.5
     clear()
     // A very regular 30 Hz cadence that survives a quality reduction can
     // indicate a capped display. Probe upward slowly, watching for misses.
     capped = uniform30 ? capped + 1 : 0
-    if (index < high && capped >= 2) target = 30
+    if (!extra && index < high && capped >= 2) target = 30
     if (target === 30 && median < 19 && p85 < 22) target = 60
     const slipping = target === 60 ? median > 21 || p85 > 27 : median > 38 || p85 > 44
-    const headroom = (median < 18 && p85 < 19.5) || (target === 30 && uniform30)
+    const sharpening = compact && index === ceiling
+    const headroom = sharpening
+      ? target === 60 && median < 18 && p95 < 21
+      : (median < 18 && p85 < 19.5) || (target === 30 && uniform30)
     slow = slipping ? slow + 1 : 0
     fast = headroom && now >= retryAt ? fast + 1 : 0
     if (periodic || slow >= 2) {
@@ -132,8 +153,15 @@ export function qualityController(initial = readQuality(), compact = false) {
         return false
       }
       if (now - promotedAt < 18000) retryAt = now + 90000
-      // Skip the intermediate resolution when even 20 fps is out of reach.
-      index = levels[index] === 'balanced' && median > 50 ? 0 : index - 1
+      // Drop resolution before changing the scene. A serious stall goes
+      // straight to Low instead of waiting for several more sample windows.
+      if (extra) {
+        if (periodic || median > 42 || p85 > 60) index = extra = 0
+        else extra--
+      } else index = levels[index] === 'balanced' && median > 50 ? 0 : index - 1
+    } else if (sharpening && extra < available && fast >= 8) {
+      extra++
+      promotedAt = now
     } else if (
       fast >= (index === high ? 10 : 5) * (target === 30 ? 2 : 1) &&
       index < ceiling
@@ -156,6 +184,7 @@ export function qualityController(initial = readQuality(), compact = false) {
       return target
     },
     select,
+    renderRatio,
     observe,
     reset,
   }

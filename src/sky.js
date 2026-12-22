@@ -10,7 +10,7 @@ export const skyOptions = {
 }
 
 // A single procedural cloud field masks the sky and everything plotted on it.
-const clouds = `
+export const clouds = `
 uniform bool clearSky;
 uniform vec2 cloudShift;
 uniform float overcast;

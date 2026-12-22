@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { PlaneGeometry } from 'three'
-import { terrainBuffers, terrainGrid } from '../src/terrainGrid'
+import { surveyNormals, terrainBuffers, terrainGrid } from '../src/terrainGrid'
 import { lightMap } from '../src/lighting'
 
 describe('terrain rendering uses the same triangles as movement', () => {
@@ -21,6 +21,26 @@ describe('terrain rendering uses the same triangles as movement', () => {
     const { elevation } = terrainGrid(mesh)
     expect(elevation(xs[1], zs[1])).toBeCloseTo(floor(xs[1], zs[1]), 5)
   })
+  test('rebuild normals for the displaced mountain plane in the original buffers', () => {
+    const relief = new PlaneGeometry(60000, 60000, 300, 300).rotateX(-Math.PI / 2)
+    const { position, normal } = relief.attributes
+    for (let i = 0; i < position.count; ++i) {
+      const x = position.getX(i),
+        z = position.getZ(i)
+      position.setY(
+        i,
+        Math.hypot(x, z) < 1100 ? -32 : Math.sin(x * 0.002) * 460 + Math.cos(z * 0.0002) * 125,
+      )
+    }
+    const expected = relief.clone()
+    expected.computeVertexNormals()
+    surveyNormals(relief)
+    expect(relief.attributes.normal).toBe(normal)
+    expect(
+      Buffer.from(normal.array.buffer).equals(Buffer.from(expected.attributes.normal.array.buffer)),
+    ).toBe(true)
+  })
+
   test('a compact light field still samples the same world extent and receiver height', () => {
     const image = lightMap([[125, 4, -125]], () => 1, [], true).image
     expect(image.width).toBe(2048)
