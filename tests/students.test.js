@@ -41,8 +41,11 @@ test('a student responds to the collision, recovers, and resumes walking', () =>
   tick(0, player, false, 9, player, button, 0.2)
   expect(friend.fall).toBeDefined()
   tick(800, player, false, 9, player, button)
+  tick.draw(null, player)
+  expect(scene.children[0].count).toBeGreaterThan(0)
   const pose = scene.children.map((m) => m.instanceMatrix.array.slice())
   expect(tick(2400, player, false, 9, player, button).friend).toBe(friend)
+  tick.draw(null, player)
   expect(scene.children.map((m) => m.instanceMatrix.array)).toEqual(pose)
   let reply
   chat(friend, (_, html) => {
@@ -50,6 +53,8 @@ test('a student responds to the collision, recovers, and resumes walking', () =>
   })
   expect(reply).toBe("<p>Ow, why'd you do that!</p>")
   tick(4100, player, false, 9, player, button)
+  tick.draw(null, player)
+  expect(scene.children[0].instanceMatrix.array).not.toEqual(pose[0])
   expect(friend.fall).toBeUndefined()
   const before = friend.X
   tick(4400, player, false, 9, player, button)
@@ -94,7 +99,9 @@ test('flight height simplifies a walker without oscillating at the boundary or o
   const player = { x: -22, z: -26, yaw: 0 }
   let now = 0
   const at = y => {
-    tick(now += 50, { ...player, y }, false, 9, player, {}, 0, 'none')
+    const eye = { ...player, y }
+    tick(now += 50, eye, false, 9, player, {}, 0, 'none')
+    tick.draw(null, eye)
     return scene.children.filter(m => m.count).map(m => m.geometry.index.count)
   }
   const near = at(2)

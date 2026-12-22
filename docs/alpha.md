@@ -115,15 +115,80 @@ The [renderer](https://threejs.org/docs/pages/WebGLRenderer.html) now prepares a
 
 The desktop terrain uploads in four horizontal strips. All 13 texture levels matched the original after WebGL context loss and recovery in Chrome and WebKit on this Mac, comparing each browser against itself. The worker generates the four channels of surface grain, with a main-thread fallback. Terrain normals retain the original face order. Large furniture batches give the browser time for input between complete groups of triangles. Both profiles kept byte-identical geometry, including the near and far post indices, in matched startup captures.
 
+### Seeing the campus through glass
+
+The room camera projects narrow sections of glazing onto the screen. The outdoor visibility search can ignore geometry outside their combined rectangle. The renderer then draws with the original lens. A pane crossing the near plane or a broad wall just grazing the view keeps the full search. This preserves reflections and the outdoor light behind the edges of the frame.
+
+Run `PANE_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs panes` for the pixel check. The local build draws the previous and current views in the same animation frame at 24 directions per stop. It checks the RGB channels, verifies that the center pixel changes during each turn and reports total draw calls and triangles in that order. The 20 stops cover Caltech Hall, Red Door, Browne, Cahill and two upper-floor lounges. Below High the café uses a separate patio model.
+
+On December 20, Chrome 159 on an M3 Max produced identical colors in 3,360 pairs. Desktop used a 640 × 390 viewport and phone emulation used 380 × 720. Each row averages all 480 frames, including views facing away from windows.
+
+| Profile | Draws before | Draws after | Triangles before | Triangles after |
+|---|---:|---:|---:|---:|
+| High | 237 | 206 | 1,337,766 | 1,140,606 |
+| Maximum | 383 | 327 | 2,008,458 | 1,696,820 |
+| Maximum, rain at night | 384 | 329 | 1,940,076 | 1,628,439 |
+| Balanced | 161 | 140 | 961,889 | 835,159 |
+| Performance | 150 | 130 | 839,991 | 713,021 |
+| Phone Auto and Low, each | 78 | 71 | 507,504 | 447,674 |
+
+For motion use `ROOM_TRIALS=hall TIMING_ONLY=1 COLLECT_GC=1 node scripts/realism.mjs hall` or `ROOM_TRIALS=cafe`. On the full-size High run the 95th percentile GPU time for a daytime turn fell from 8.2 to 7.4 ms in the tower and from 8.8 to 4.8 ms at the café. In phone Auto emulation the tower measured 3.0 and 3.2 ms. These are single matched runs. Frame intervals stayed at 16.7–16.8 ms at the 95th percentile across day and night, with no frames over 33 ms. All 17 and 57 tracked resources respectively were released on eviction in both builds.
+
+### Passing a pedestrian
+
+Walkers keep their routes, conversations and contact checks when the camera turns away. Each camera now builds the visible poses in two batches per detail level. A pool can keep a walker in view through a reflection. The compact campus view through a window also checks for reflections when the graphics preset still shows them.
+
+When a chase or flight camera cuts into a walker, the entire figure fades over the last few centimeters. One fixed pattern covers all the layers, including hair and backpacks. The clearance follows the hips, legs and leaning torso, even partway through a fall. The normal 58 cm walking clearance keeps the tallest standing student opaque.
+
+Run `PANE_TRIALS=walkers VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs walkers` in Chrome. The comparison freezes the pool animation, forces new reflections, then repeats each frame with all nearby poses submitted. It compares RGB values before the simulation advances. Indoor controls must save geometry in at least one room. These checks isolate visibility. A separate near-camera test checks that the walker clears the lens.
+
+| December 20, 2026 | Outdoor pairs with fewer triangles, out of 288 | Indoor pairs with fewer triangles, out of 480 | RGB mismatches |
+| --- | ---: | ---: | ---: |
+| High, desktop | 264 | 408 | 0 |
+| Low, phone | 256 | 208 | 0 |
+| Maximum, desktop at night | 286 | 401 | 0 |
+| Balanced, phone at night | 287 | 222 | 0 |
+| Performance, phone | 256 | 208 | 0 |
+
+The outdoor views are 632 × 378 or 320 × 566. The interior turns use 640 × 390 or 380 × 720. The phone sizes are emulated. In separate full-size paired motion checks on the M3 Max, Maximum submitted an average of 1,675,052 triangles during the 710-frame flight, down from 1,703,109. The 95th percentile frame interval during flight and turning was 16.7–16.8 ms across High, Low and Maximum on both versions. GPU time varied between runs.
+
+### Dining room turns
+
+Each seated guest and each server has a visibility box that extends below the floor to include their reflected image. Turning away can remove their body parts in one batch. The whole-room sort centers stay fixed until daylight changes the number of diners. The street, the counter probe and the offline lighting export still see every occupied seat.
+
+Run `PANE_TRIALS=diners TIMING_ONLY=1 node scripts/realism.mjs diners`. The control draws everyone in exactly the same frame. On December 20, 2026 Chrome 159 returned identical RGB values in 1,680 pairs across Red Door and Browne, including 480 pairs at night. These are average submitted triangles per view before the subsequent furniture pass.
+
+| Preset and viewport | All seats | Visible seats | Reduction |
+| --- | ---: | ---: | ---: |
+| Maximum, desktop | 2,033,159 | 1,935,992 | 4.8% |
+| High, desktop | 1,350,839 | 1,253,672 | 7.2% |
+| Balanced, desktop | 859,100 | 761,933 | 11.3% |
+| Performance, phone | 408,993 | 349,878 | 14.5% |
+| Low, phone | 408,488 | 349,374 | 14.5% |
+| High, rainy night, desktop | 1,251,383 | 1,218,795 | 2.6% |
+| Auto, night, phone | 359,417 | 339,013 | 5.7% |
+
+Repeat motion with `ROOM_TRIALS=cafe` or `ROOM_TRIALS=browne`. With `MOBILE=1 QUALITY=low CPU_RATE=4` the daytime 95th percentile CPU time went from 1.9 to 1.8 ms in Red Door and stayed at 7.0 ms in Browne. Both kept 16.7–16.8 ms frame intervals at the 95th percentile. The M3 Max still handled the GPU work. This does not measure a phone's graphics performance.
+
 ## Public spaces and evidence
 
 Reviewed December 20, 2026 against the [July 16 campus directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) and [Facilities map](https://fpdc.caltech.edu/documents/36041/2026_AiM_Map.pdf). These establish names and relative locations. Linked photos and private tour frames are comparison material only. None are textures in the app. A review date describes when a page was read. It does not establish when a photo was taken.
 
 ### Hameetman Center and Red Door · #red-door and #inside-051
 
+The [contractor's cafeteria views 1 and 6](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h) show a fixed glass panel on either side of the two north doors. The [Dining photo](https://dining.caltech.edu/where-to-eat-) and [walking guide, page 6](https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf#page=6) show the projecting red surround from the terrace. The photos have no confirmed capture dates. The December 20, 2026 check also used the east approach in the supplied video at 21:15. That angle shows the emblem and glass corner but hides the recessed leaves.
+
+Using the coordinates in `scripts/roof_survey.py`, the median of the classified ground returns near the entrance was 230.59 m. In a 4.5 × 1.9 m box around the canopy, 15 USGS LA B23 samples between 2.6 and 3.4 m above that level clustered at 2.85–3.00 m. They support the approximate height. The 3.1 m outside width, 1.46 m projection, 0.945 m leaves, color and hardware positions are photo-based estimates. The street, indoor view and local patio reflection share one frame layout. Only the two middle panels lead out to the north terrace.
+
+Run `SCENES=market VISUAL_ONLY=1 node scripts/realism.mjs market` for the entrance in daylight and at night. The island camera was fitted to the visible counter, suspended canopy, doors and glazing. The counter and long lounge views are approximate, with different foreground furniture and people in the simulator. The walk, queue and collection points still follow the more recent register correction.
+
 The [project record](https://fpdc.caltech.edu/capital-projects/recent-past-projects/hameetman-center), [Pankow photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), [current dining listing](https://dining.caltech.edu/where-to-eat-) and [2019 equipment article](https://www.fermag.com/articles/9373-inside-caltechs-ventless-red-door-marketplace/) describe the replacement for Winnett. The reported 262 square feet and three counters describe the service island. The larger public room includes retail shelving, circulation and seating. The private walk around 20:45–21:11 establishes the direction of the terrace view and the orange canopy rhythm. Its recording date is uncertain.
 
 Follow the queue to the side register and pastry case. Order an espresso, watch the preparation and walk to the long counter to collect it. Register placement follows the supplied correction. Equipment spacing and the pickup animation are estimates. Daylight on the furniture uses the window spacing. The east glass samples a procedurally drawn reflection of the terrace with parallax, so looking across several panes does not require rendering the campus again. Thin rainscreen joints fade with distance. Umbrella transmission, tint and surface roughness are visual estimates.
+
+The [June 2019 espresso station](https://www.fermag.com/ext/resources/201906-Features-Images/Kitchen-Design/Caltech-Red-Door-Marketplace-Espresso-Machines.jpg) shows three groups, elevated grating on cylindrical feet, black cups, two wands, pressure dials, a grinder and saucer stacks. I used the three-group dimensions on page 4 of [La Marzocco’s Linea manual](https://lamarzoccousa.com/wp-content/uploads/2012/08/Linea-Classic-Manual-6.0.pdf#page=4) as a size reference. The catalog dimensions are 93 × 56 × 45.5 cm. The exact variant and its current fittings are unconfirmed. Fitting the tray corners, legs, face and cup locations to that scale gives an estimated 17 cm from the worktop to the grate. The diagnostic view faces the red portal from the staff aisle with a 43° vertical field of view. Its position and the folding of the paper bag are estimates.
+
+The barista picks up a pastry bag only for a combined order. Espresso flows into a separate cup, which slides clear of the spouts before the barista turns. The animation compresses service into the existing 5.2 seconds. It uses the ticket timestamp, so returning to the café midway restores the same stage. In `SCENES=counter`, compare `station` and `extraction` on desktop, then `handoff` and `pickup-detail` from the customer side on any viewport.
 
 Through the glass, High and Maximum draw the campus itself. For the three lighter settings and the floor reflection, the courtyard uses the same table, chair, umbrella and passage geometry with a smaller set of trees and building fronts. The outer walls and planters follow the [2026 Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the simulator's elevation samples. Distant windows, tree heights, pools of lamplight and reflections of the two indoor lighting rows are estimates. The portal faces now meet at the edge of the entry. No photo or video footage is included in the scene.
 
@@ -133,6 +198,7 @@ Run the following separately, keeping the viewport, browser and quality the same
 
 ```sh
 VISUAL_ONLY=1 SCENES=cafe-patio node scripts/realism.mjs patio
+VISUAL_ONLY=1 SCENES=counter node scripts/realism.mjs espresso
 VISUAL_ONLY=1 TIMING_ONLY=1 FLOOR_TIMING=1 node scripts/realism.mjs floors
 VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=long node scripts/realism.mjs walk-in
 VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs plaza-jump
@@ -150,6 +216,32 @@ The jump check first settles at Caltech Hall, then moves to the plaza and starts
 
 The improvement was during the approach. The first jump still dropped frames and the door response varies with browser scheduling. A separate trial repeated each interior ten times. The longest re-entry took 19 ms at Red Door and 17 ms at Browne. Leaving the district disposed all 56 and 42 tracked geometry allocations respectively.
 
+The furniture visible from the terrace also serves the indoor camera. It now uses the indoor counter reflection while compiling each program, then clears it before the next outdoor draw. A second comparison against `6a7440c` on the same jump reduced new programs at entry from two to zero. In one pair, the time at the door fell from 43.6 to 22.6 ms on Maximum and from 33.5 to 31.6 ms on High. The first interval after jumping remained about 67 ms, with a maximum of 16.8 ms during the following walk.
+
+#### The café tables and winter window light
+
+In [Pankow’s second, third and fifth cafeteria photos](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h), the communal slab has an uneven edge. Bent plywood chairs face it and the round white tables. View 6 shows high seats with handholds and metal runners. The model uses estimated seat heights of 46 and 76 cm. Collision follows the turned chairs. The seated figures reach their table edges and rest their feet on the floor or rail. Individual grain, numbers, people and exact positions are illustrative. The register and pastry case follow the more recent on-site description even where older photos show other equipment.
+
+The shadows on the floor in view 1 give a median slope of about 0.83 in room coordinates across six segments, using the fitted camera. The simulated sun at 09:02 PST on February 10, 2026 has an azimuth of 129.6° and altitude of 24.7°. This fits the light direction. The photograph’s date is unknown. The browser projects shadows from the posts and furniture. Weather softens them. A single texture carries the floor joints and contact shadows. Only the fine stone grain repeats.
+
+For a second lighting comparison, export a daylight view and render it in a separate Blender 4.5 process. These commands use the same camera, sun direction and generated furniture. The browser image, scene description and offline render stay in the local run directory.
+
+```sh
+VISUAL_ONLY=1 SCENES=market EXPORT_SCENE=winter node scripts/realism.mjs market-feb
+blender --background --factory-startup -t 6 --python-exit-code 1 -P scripts/market_cycles.py -- .cache/realism/market-feb
+```
+
+Compare `winter.jpg` with `cycles.png`. For the table detail use `EXPORT_SCENE=number` and a fresh run name. The private comparison used 48 samples at 1200 × 800. Cycles uses approximate area lights, glass opacity and a local courtyard. Its store and ceiling are brighter and the shadows softer. The original photo shows fewer foreground chairs, a clearer aisle and different stock behind the register. Use the regular eye-height and phone views to check movement.
+
+| Chrome 159 on M3 Max, first entry from Hall | At `f2facb4`, ms | With revised seating, text and grain, ms | Daytime triangles before | After |
+|---|---:|---:|---:|---:|
+| High | 165 | 148 | 1,361,371 | 1,340,579 |
+| Maximum | 167 | 148 | 2,045,630 | 2,024,838 |
+| Pixel 7 emulation, Low | 140 | 132 | 229,914 | 224,130 |
+| Pixel 7 emulation, Auto | 129 | 115 | 229,914 | 224,130 |
+
+Each row is one matched `ROOM_TRIALS=cafe` pair. Day and night turns stayed within 16.7–16.8 ms at the 95th percentile. The revised room released 63 of 63 tracked resources when evicted. The slowest repeated entry in these four runs took 23 ms. These figures describe this Mac and browser.
+
 ### Beckman Auditorium · #inside-091
 
 The [stage section](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) gives a 16-inch rise, 43 × 17 ft opening, 24 ft center depth and 8 ft side depth. The [projection specifications](https://auditoriums.caltech.edu/beckman-auditorium/beckman-projection-rigging) give a 30 × 15 ft screen and 60 and 90 ft throws. The model follows the [numbered seating chart](https://auditoriums.caltech.edu/documents/30837/seating-chart-beckman-auditorium.pdf) and [house capacity](https://auditoriums.caltech.edu/beckman-auditorium). There are 836 seats on the floor and 300 above. Rows wrap around four aisles, with rear gaps and a console. The rake, pitch, arc radii and fabric colors are estimates. The balcony is visible only until its approach can be verified. The folded canopy uses 2,880 triangles in place of 10,368 overlapping triangles.
@@ -163,6 +255,22 @@ The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-
 - [Hathaway Dinwiddie](https://www.hathawaydinwiddie.com/project/caltech-cahill-center-for-astronomy-and-astrophysics/) (2018 upload) and [Plus Sum](https://www.plus-sum.com/antecedent-caltech) (undated) show daylight through the grating at the Cahill stair. The return uses a repeated grille. The 13 rises to the first landing, 167 mm rise and 293 mm tread remain estimates.
 - The [2021 Browne serving line](https://cdn7.localdatacdn.com/ca/pasadena/3396278/original/DjHJivoeNg.jpg) and [2024 trays](https://cdn10.localdatacdn.com/ca/pasadena/3396278/original/0u373mpMDa.jpg) guide the dispenser finish, taps and hot line. Furniture clearances and nozzle spacing are estimated. Red Door ordering is independent of this room.
 - [Braun Gymnasium](https://gocaltech.com/facilities/braun-gymnasium/1) and [December 2, 2026 game coverage](https://gocaltech.com/news/2026/12/2/womens-basketball-phaychanpheng-scores-19-against-chapman.aspx) show backboards and supports. Bracing and net knots are estimates. In practice the two upper clocks show the number of shots remaining, a game convention. They stay dark outside practice. Set `GYM_WALK=1` when capturing `braun` to include the interactive check.
+
+#### Lunch at Browne · #inside-052
+
+The [Caltech walking tour, page 8](https://chats.caltech.edu/documents/24581/Caltech_Walking_Tour_2023.pdf#page=8) shows the north return, paired pictures, wall light, screens, dark chevron carpet and curved plywood backs. The PDF dates to January 2023. The photograph may be older. The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) places Browne at D4, building 52. Two [dining photographs](https://www.restaurantji.com/ca/pasadena/chandler-cafe-/photos/) show [yellow dishes on a dark top](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/v4t62jm1UP.jpg) and [a different table finish](https://cdn9.localdatacdn.com/ca/pasadena/3396278/original/ycufhH9pgr.jpg). Their dates are unknown. Checked December 20, 2026.
+
+Seven background features constrain the camera. The median discrepancy was about eight pixels on the 878 × 593 image with the lens against the glazing. The playable comparison moves the lens into the aisle and keeps the tilt of the photograph. Use `SCENES=browne VISUAL_ONLY=1 node scripts/realism.mjs lunch`. Compare `browne-lunch` for the room, `browne-frames` for the wall and `browne-place` for the window highlights. Frame spacing, sconce height, colors, dishes, crowd and table spacing are estimates. The artwork is abstract. No photograph ships in the scene.
+
+The floor draws a reflection only when the tile beside the servery can be visible. The seat glides and soft contact shadows stay baked into the carpet. `PANE_TRIALS=carpet TIMING_ONLY=1 node scripts/realism.mjs carpet` turns through 48 directions at each of 13 positions and checks the clipped image before drawing the full mirror. All 3,120 comparisons matched across High, phone-sized High, Maximum at night, Balanced in rain and phone-sized Low. The average triangle reduction was 2.5% on desktop High and 4.8% on the narrow High view. Low already skips the mirror.
+
+Use `BROWNE_GATE=jump TIMING_ONLY=1 VISUAL_ONLY=1 node scripts/realism.mjs browne-door` for a 14 m walk from the terrace approach. Preparing geometry, textures and the reflective shader in stages cut time from interaction to the first submitted indoor frame. These are single paired runs against `98dea7f` in Chrome 159 on the M3 Max. The phone uses viewport emulation. A direct indoor link has no approach time.
+
+| View | Before | With preparation | New programs at entry | Approach p95 |
+| --- | ---: | ---: | ---: | ---: |
+| High | 76.1 ms | 29.1 ms | 12 → 0 | 16.8 ms |
+| Low, phone | 73.6 ms | 23.6 ms | 11 → 0 | 16.8 ms |
+| Maximum | 74.6 ms | 33.1 ms | 12 → 0 | 16.8 ms |
 
 ### The San Gabriel Valley from Caltech Hall and in flight
 
@@ -234,6 +342,32 @@ The `boarding` entry in `vehicle-controls.json` measures the first 700 ms from t
 - The 3.58 by 1.46 m clearance, 1.64 m wheelbase, 0.88 m seat, canopy height of 2.06 m and ladder height of 2.14 m are estimates fitted to the simulator. The [2026 Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and mapped planting beds informed parking at Chen, Moore, Arms and the Beckman Laboratories of Behavioral Biology. The 11 spawns and the mix of carts are gameplay choices. Check date was December 20, 2026.
 - At a distance the chassis shares its vertex buffers with a single draw containing simple wheels. Maximum keeps full detail. When a vehicle leaves the static outdoor shadow map, the cart and the local rider share a small moving sun map. The underbody contact patches remain on Low. Lights on the local vehicle use a short fan of visibility samples, so narrow posts and shapes between samples can cast approximate shadows. Occupied peer vehicles show their running lights. Only the local vehicle casts a beam.
 - Repeat with `SCENES=carts VISUAL_ONLY=1 node scripts/realism.mjs cart-views`. The check tries every bay against the built campus in 12.5 cm steps up to five metres, checks dismounts, captures the driver's view behind another cart, drives at night, parks and looks back at the original shadow. The unit tests also check paving, through paths, seat height, turning wheels and camera clearance.
+
+### Parked cars and the first trip across campus
+
+The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) identifies the parking areas. Car models, colors and occupancy are illustrative. The placement and collision rectangles are unchanged. The enamel, seals, glass and tires of each body style share an instance transform. A single generated 512 × 256 texture supplies the wheel spokes, lenses, grilles and door seams. The plate has no identifying marks. Closed panels let the shadow renderer use the far side of each car, avoiding stripes on the sunward faces.
+
+Reproduce the views and the two short drives with separate output names. The first command includes photos at the Steele lot, close views of the lamps, doors and tires, a look down the aisle, and a night view. The second clicks the cart control, then flies down an aisle and turns past the parked cars. The last jumps from the Hall pool to a walk toward Red Door and enters the café.
+
+```sh
+VISUAL_ONLY=1 SCENES=parking node scripts/realism.mjs parking-views
+VISUAL_ONLY=1 TIMING_ONLY=1 PARKING_PASS=1 node scripts/realism.mjs cart-start
+VISUAL_ONLY=1 TIMING_ONLY=1 CAFE_GATE=jump node scripts/realism.mjs cafe-jump
+```
+
+These medians come from three alternating pairs per preset in Chrome 159 on an M3 Max on December 20, 2026. Low uses Pixel 7 emulation. Desktop uses 1200 × 740. The click time starts during event capture and ends when the first outdoor frame has been submitted. GPU completion, display and audio latency are outside that measurement. The jump column measures the first two animation timestamps on the approach. Indoor entry includes any wait for the next frame.
+
+| Preset | Cart click, ms | New cart programs | Draws during turn | Map jump, ms | Indoor entry, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High | 69.0 → 59.5 | 4 → 0 | 288 → 274 | 50.0 → 16.7 | 23.2 → 32.8 |
+| Low, phone | 55.5 → 53.9 | 2 → 0 | 135 → 129 | 33.4 → 16.7 | 18.7 → 19.9 |
+| Maximum | 69.9 → 61.7 | 4 → 0 | 330 → 315 | 66.6 → 33.3 | 32.7 → 23.6 |
+
+The 272 parked cars used 106 batches and 343,576 triangles before this change. They use 53 batches and 149,738 triangles now. Instance matrices went from 34,816 to 17,408 bytes. The new material adds a three-byte attribute per mesh vertex and one shared texture. P95 during the flight and turn remained 16.7–16.8 ms. GPU time was variable, especially on Maximum.
+
+The first click still starts the motor. A small offscreen shadow pass during loading exercises the rider and vehicle programs. The place card and exit button share the interface's arrow icon. This avoids the first fallback-font lookup when the walker approaches a building. A Chrome trace under phone emulation showed 17 ms of text shaping on the old card.
+
+High showed a slower indoor entry in the first three pairs. Four more alternating High pairs separated the work. Median time in the first indoor frame rose from 18.3 to 19.4 ms. The wait between the command handler and that frame ranged from 0 to 16.4 ms. The median including both the command and the wait went from 22.3 to 23.9 ms. The improvement at the map jump does not imply a faster room transition.
 
 ## Local multiplayer
 

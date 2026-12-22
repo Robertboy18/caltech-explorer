@@ -8,6 +8,11 @@ import { $, icon, dialog } from './ui'
 import { compare } from './photoGuide'
 import { photoCount } from './photoCatalog'
 import { reader } from './narration'
+
+// Use the same arrow as the route controls. A single fallback glyph here
+// can block the first layout of a place card on a phone.
+const arrow = icon('arrow')
+
 export function tour(
   points,
   ground,
@@ -96,7 +101,7 @@ export function tour(
     const button = document.createElement('button')
     button.id = 'hunt-place'
     button.className = 'glass'
-    button.innerHTML = icon('pin') + '<span></span> ▾'
+    button.innerHTML = icon('pin') + '<span></span>' + icon('down')
     const title = card.querySelector('h3').textContent
     button.querySelector('span').textContent = title
     button.setAttribute('aria-label', 'Show details for ' + title)
@@ -158,8 +163,10 @@ export function tour(
   let last, previousView, lastVisit, shown = []
   const measure = document.createElement('canvas').getContext('2d')
   const widths = new Map()
-  let padding
+  let padding, viewWidth, viewHeight
   function resetWidths() {
+    viewWidth = innerWidth
+    viewHeight = innerHeight
     const style = getComputedStyle(chips[0])
     measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
     padding = 2 * parseFloat(style.paddingLeft) + 4
@@ -188,8 +195,8 @@ export function tour(
       !!p.seat,
       entry?.name ?? entry,
       arrival?.name,
-      innerWidth,
-      innerHeight,
+      viewWidth,
+      viewHeight,
     ].join('/')
     if (view === previousView) return
     previousView = view
@@ -248,18 +255,18 @@ export function tour(
       dest.set(l.x, ground(l.x, l.z) + l.h, l.z).project(cam)
       const key = title + (mode === 1 ? ' · 888 m' : '')
       if (!widths.has(key)) widths.set(key, Math.ceil(measure.measureText(key).width + padding))
-      const x = ((1 + dest.x) * innerWidth) / 2,
-        y = ((1 - dest.y) * innerHeight) / 2 - 44,
+      const x = ((1 + dest.x) * viewWidth) / 2,
+        y = ((1 - dest.y) * viewHeight) / 2 - 44,
         w = widths.get(key),
         margin = retained ? 0 : 8
       if (
         dest.z > 1 ||
         dest.z < 0 ||
         x < w / 2 + 10 + margin ||
-        x > innerWidth - 10 - margin - w / 2 ||
-        y < (mode === 1 && innerWidth > 700 ? 80 : 104) + margin ||
-        y > innerHeight - 156 - margin ||
-        (Math.abs(x - innerWidth / 2) < 116 + margin && y > innerHeight * 0.54 - margin)
+        x > viewWidth - 10 - margin - w / 2 ||
+        y < (mode === 1 && viewWidth > 700 ? 80 : 104) + margin ||
+        y > viewHeight - 156 - margin ||
+        (Math.abs(x - viewWidth / 2) < 116 + margin && y > viewHeight * 0.54 - margin)
       )
         return
       candidates.push({ l, el, title, x, y, w, d, margin })
@@ -282,7 +289,7 @@ export function tour(
       if (el.hidden) el.hidden = false
       el.style.transform =
         'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
-      if (next.length === (innerWidth < 700 ? 2 : 4)) break
+      if (next.length === (viewWidth < 700 ? 2 : 4)) break
     }
     for (const { el } of shown) if (!next.some((b) => b.el === el)) el.hidden = true
     shown = next
@@ -306,7 +313,7 @@ export function tour(
       const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
       const stop = tourStops.get(slug)
       const note = stop
-        ? `<details class="tour-note"><summary>Walking tour · Stop ${stop.number}</summary><p>${stop.note}</p><a target="_blank" rel="noopener" href="${guide}#page=${stop.page}">Caltech walking guide ↗</a></details>`
+        ? `<details class="tour-note"><summary>Walking tour · Stop ${stop.number}</summary><p>${stop.note}</p><a target="_blank" rel="noopener" href="${guide}#page=${stop.page}">Caltech walking guide${arrow}</a></details>`
         : ''
       const cats = slug?.startsWith('catalina')
         ? ' · <a href="#catalina-air">Flyover</a>'
@@ -330,7 +337,7 @@ export function tour(
           current.story +
           '">' +
           (current.name.startsWith('Catalina') ? 'Property map' : 'The Tech') +
-          ' ↗</a> · '
+          arrow + '</a> · '
         : ''
       const related = {
         athenaeum: ['inside-einstein', 'Visit the Einstein Suite'],
@@ -359,7 +366,7 @@ export function tour(
         'pumpkin-drop': ['light-tree', 'Light tree'],
       }[slug]
       card.innerHTML = current
-        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${note}${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source ↗</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps ↗</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link ↗</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + ' →</a></div>' : ''}${cats}${replay}</article>`
+        ? `<article><header>${icon('pin')}<h3>${current.name}</h3><button aria-label="Dismiss">${icon('close')}</button></header>${current.code && current.grid ? '<small class="where">Building ' + current.code.replace(/^0+/, '') + ' · Grid ' + current.grid + '</small>' : ''}<p>${current.text || 'Building ' + current.code}</p>${note}${extra}${current.url ? '<a href="' + current.url + '" target="_blank" rel="noopener">Source' + arrow + '</a> · ' : ''}<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${34.1377 - current.z / 110935}%2C${-118.1253 + current.x / 92240}&zoom=19&basemap=satellite" target="_blank" rel="noopener">Google Maps${arrow}</a>${slug ? ' · <a target="_blank" rel="noopener" href="#' + slug + '">Share link' + arrow + '</a>' : ''}${slug === 'tennis' || slug === 'athenaeum' ? ' · <a href="#east-campus">Flyover</a>' : ''}${related ? '<div><a class="visit" href="#' + related[0] + '">' + related[1] + arrow + '</a></div>' : ''}${cats}${replay}</article>`
         : ''
       if (current) {
         const refs = document.createElement('button')
@@ -372,7 +379,7 @@ export function tour(
       if(enter){
         const button=document.createElement('button')
         button.className='wide enterRoom'
-        button.textContent='Enter building →'
+        button.innerHTML = 'Enter building' + arrow
         button.onclick=enter
         card.querySelector('article').append(button)
       }
@@ -380,7 +387,7 @@ export function tour(
       if (slug === 'turtle-pond' && stop) {
         const past = document.createElement('a')
         past.href = '#throop'
-        past.textContent = 'Compare the site in 1910, 1957 and 2026 →'
+        past.innerHTML = 'Compare the site in 1910, 1957 and 2026' + arrow
         card.querySelector('.tour-note').append(document.createElement('br'), past)
       }
       for (const link of card.querySelectorAll('a[href^="#"]:not([target])')) {
@@ -405,7 +412,7 @@ export function tour(
   return { go, tick, openMap, lookup, follow, compactPlace, get arrival() { return arrival } }
 }
 
-// Keep the entrance available at the first tap on portrait phones. Move
+// Keep the entrance available at the first tap on phones. Move
 // the existing links rather than recreating them on every rotation.
 let sentences
 function placePreview(article, narration) {
@@ -468,7 +475,7 @@ function traditionCard(article, play) {
     source.href = 'https://lloyd.caltech.edu/lloyd/index'
     source.target = '_blank'
     source.rel = 'noopener'
-    source.textContent = 'Lloyd photo ↗'
+    source.innerHTML = 'Lloyd photo' + arrow
     info.append(source)
   }
   article.append(button, about, info)

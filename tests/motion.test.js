@@ -64,6 +64,17 @@ test('the Red Door stairs remain rideable without letting wheels cross the handr
   expect(p.x).toBeLessThan(120)
   expect(ground(p.x,p.z)).toBeCloseTo(b.base+4.224)
   expect(blocked(130.2,25.1,false)).toBeTruthy()
+  // Hold a full metre below the flight camera, including the canopy
+  // projecting past the door. The space underneath stays walkable.
+  expect(flightBlocked(at, wet, ground, 130.2, 24.41, b.base + 3.75)).toBeTruthy()
+  expect(flightBlocked(at, wet, ground, 130.2, 24.41, b.base + 2.1)).toBeFalsy()
+  for (const wheel of [true, false]) {
+    for (const side of [-1, 1]) {
+      expect(blocked(130.2 + side * 1.13, 25.16, wheel)).toBeTruthy()
+      expect(blocked(130.2 + side * 1.43, 24.41, wheel)).toBeTruthy()
+    }
+    expect(blocked(130.2, 24.42, wheel)).toBeFalsy()
+  }
 })
 
 test('ride the shaded Hameetman passage and stop at the real patio furniture', () => {

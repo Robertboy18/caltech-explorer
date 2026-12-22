@@ -1,9 +1,12 @@
+import { lightweight } from './quality'
+import { bentChair, burl, liveEdge, stoolShell, pedestal } from './marketFurniture'
+import { marketDoor, doorFrame } from './marketDoor'
 import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor, counterProbe, prepareRoom, warmRoom } from './roomKit'
 import { diningCrowd } from './diningCrowd'
-import { cafe } from './cafe'
+import { cafe, marketExit } from './cafe'
 import { counterService } from './counterService'
 import { market, menu } from './market'
 import { lightMarket, marketSlab } from './marketLight'
@@ -15,15 +18,13 @@ const dark = '#26252b',
   metal = '#9f9fa0',
   white = '#eeede8',
   red = '#e11323'
-const oak = '#eab579',
-  pi = Math.PI
+const pi = Math.PI
 
 function shell({ box, drum, solid, panel }) {
   const frame = '#29292a'
   box(4.2, 4.28, -8.2, 15.3, 0.21, 27.4, '#272629')
   // Folded ribs of the dark exposed deck, behind the suspended lights.
-  for (let j = 0; j < 85; j++)
-    box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
+  for (let j = 0; j < 85; j++) box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
   // The lounge opens up to the south. A service wall separates the C-store.
   box(11.72, 2.12, 1.25, 0.2, 4.24, 8.5, white)
   box(8.8, 2.12, -2.79, 5.94, 4.24, 0.16, white)
@@ -35,7 +36,12 @@ function shell({ box, drum, solid, panel }) {
   for (const x of [-3.31, -1.51, 1.51, 3.06, 4.61, 6.16, 7.71]) {
     box(x, 2.1, 5.38, 0.079, 4.2, 0.17, frame)
   }
-  for (const y of [0.21, 3.19, 3.99]) box(2.2, y, 5.38, 11.06, 0.064, 0.165, frame)
+  for (const [x, w] of [
+    [-2.425, 1.75],
+    [4.613, 6.126],
+  ])
+    box(x, 0.21, 5.38, w, 0.064, 0.165, frame)
+  for (const y of [3.19, 3.99]) box(2.2, y, 5.38, 11.06, 0.064, 0.165, frame)
   box(4.65, 1.75, 5.4, 6.14, 3.09, 0.018, '#b0dbdf', 'glass')
   box(-2.48, 1.75, 5.4, 1.69, 3.09, 0.018, '#b0dbdf', 'glass')
   for (let j = 0; j <= 19; j++) {
@@ -49,57 +55,64 @@ function shell({ box, drum, solid, panel }) {
   }
   for (const y of [0.16, 3.19, 3.99])
     box(-3.295, y, -8.265, 0.2, y < 1 ? 0.23 : 0.065, 27.32, frame)
-  // Recessed doors, transom, jambs and push bars seen in the Pankow photos.
+  // Pankow cafeteria views 1 and 6 show fixed sidelights beside the pair.
+  const { reveal, half, top, head, leaf, bar } = marketDoor
+  const face = marketDoor.originZ - marketDoor.z
+  const inner = 5.14,
+    glassWall = marketDoor.originZ - marketDoor.wall
+  const jamb = (half + reveal) * 0.5
+  doorFrame(
+    (x, y, w, h) => box(x, y, face - 0.031, w, h, 0.062, '#393638'),
+    (x, y, w, h) => box(x, y, face - 0.04, w, h, 0.023, '#b1cfde', 'glass'),
+  )
+  box(0, (top + head) / 2, (inner + glassWall) / 2, 2 * reveal, top - head, glassWall - inner, red)
   for (const s of [-1, 1]) {
-    box(1.327 * s, 1.56, 5.46, 0.445, 3.12, 0.6, red)
-    solid(1.327 * s, 5.46, 0.445, 0.6)
-    // The inside face abuts the outer stile at campus z = 25.21. Leave
-    // clearance for the push bar, closer and hinge pins on this side.
-    for (const x of [0.035, 1.045]) box(x * s, 1.36, 5.67, 0.072, 2.79, 0.083, frame)
-    box(0.54 * s, 1.38, 5.68, 0.984, 2.57, 0.025, '#98c4cc', 'glass')
-    box(0.54 * s, 0.104, 5.67, 1.08, 0.245, 0.082, frame)
-    box(0.54 * s, 1.023, 5.655, 1.06, 0.068, 0.087, frame)
-    box(0.54 * s, 1.023, 5.578, 1, 0.069, 0.083, '#4d4949', 'metal')
-    box(0.62 * s, 2.65, 5.595, 0.33, 0.099, 0.087, metal, 'metal')
-    box(1.324 * s, 1.02, 5.139, 0.061, 0.11, 0.039, metal, 'metal')
-    for (const y of [0.34, 1.36, 2.38]) box(1.096 * s, y, 5.624, 0.037, 0.106, 0.059, metal, 'metal')
+    box(jamb * s, top / 2, (inner + glassWall) / 2, half - reveal, top, glassWall - inner, red)
+    solid(jamb * s, (inner + glassWall) / 2, half - reveal, glassWall - inner)
+    box(jamb * s, 1.579, inner - 0.004, half - reveal, 0.012, 0.008, '#921725')
+    box(s * leaf, (top + 3.19) / 2, 5.38, 0.052, 3.19 - top, 0.123, frame)
+    // Push bars, latch housings and overhead closers.
+    box(0.47 * s, bar, face - 0.137, 0.857, 0.039, 0.044, '#a3a09c', 'metal')
+    for (const x of [0.077, 0.897])
+      box(x * s, bar, face - 0.091, 0.056, 0.065, 0.092, '#555256', 'metal')
+    box(s * 0.066, bar - 0.036, face - 0.093, 0.049, 0.192, 0.055, '#777778', 'metal')
+    box(s * 0.54, 2.439, face - 0.116, 0.308, 0.091, 0.112, '#aaa9a4', 'metal')
+    box(s * 0.55, 2.508, face - 0.178, 0.346, 0.018, 0.045, '#68676b', 'metal')
+    for (const y of [0.28, 1.26, 2.28])
+      box(leaf * s, y, face - 0.07, 0.023, 0.086, 0.041, metal, 'metal')
   }
-  box(0, 2.97, 5.45, 3.1, 0.342, 0.6, red)
-  box(0, 2.75, 5.67, 2.23, 0.108, 0.081, frame)
-  box(0, 0.004, 5.44, 2.16, 0.02, 0.57, '#706c64')
+  box(-jamb, 1.086, inner - 0.02, 0.1, 0.144, 0.041, '#ac1421')
+  box(-jamb, 1.097, inner - 0.051, 0.062, 0.023, 0.044, '#fff8ee', 'light')
+  box(0, 0.003, 5.3, 2 * reveal, 0.012, 0.16, '#85817c')
+  box(0, 3.146, inner, 0.41, 0.03, 0.107, frame)
   panel(
     0,
-    3.34,
-    5.17,
-    0.44,
-    0.158,
-    painted(384, 136, (c, w, h) => {
-      c.fillStyle = '#102219'
+    3.061,
+    inner,
+    0.298,
+    0.157,
+    painted(288, 152, (c, w, h) => {
+      c.fillStyle = '#15231d'
       c.fillRect(0, 0, w, h)
-      c.fillStyle = '#7dfa88'
-      c.font = 'bold 110px sans-serif'
-      c.fillText('EXIT', 68, 109)
+      c.fillStyle = '#60e75b'
+      c.font = 'bold 139px sans-serif'
+      c.fillText('EXIT', 14, 126, w - 26)
     }),
     pi,
   )
-  box(-0.04, 0.009, 4.37, 2.04, 0.018, 1.53, '#aa1124')
-  box(1.04, 0.009, 1.63, 0.949, 0.018, 3.52, '#1e2228')
-  panel(
-    1.05,
-    0.019,
-    2.6,
-    1.3,
-    0.317,
-    painted(614, 145, (c, w, h) => {
-      c.fillStyle = '#1e2228'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#f18529'
-      c.font = 'bold 124px sans-serif'
-      c.fillText('Caltech', 77, 118)
-    }),
-    pi / 2,
-    -pi / 2,
-  )
+  // Both entrance and collection mats carry the same orange lettering.
+  const logo = painted(616, 152, (c, w, h) => {
+    c.fillStyle = '#191c23'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#ef9229'
+    c.font = 'bold 142px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('Caltech', w / 2, 127)
+  })
+  box(0, 0.007, 4.865, 1.856, 0.014, 0.709, '#15181e')
+  panel(0, 0.015, 4.865, 1.764, 0.459, logo, pi, -pi / 2)
+  box(1.04, 0.009, 1.63, 0.949, 0.018, 3.52, '#191c23')
+  panel(1.05, 0.019, 2.6, 1.3, 0.317, logo, pi / 2, -pi / 2)
   // Exposed ducts with collars, drops, diffuser rings and suspended strips.
   for (const x of [-2.15, 0.91, 3.29]) {
     drum(x, 3.836, -8.18, 0.453, 27.24, 0.453, '#48474b', 'matte', 0, pi / 2)
@@ -141,95 +154,72 @@ function shell({ box, drum, solid, panel }) {
   }
 }
 
-function seating({ box, drum, oval, solid, contact, seats, random }) {
+function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
   const patrons = []
-  function chair(x, z, side, high = false) {
-    const h = high ? 0.744 : 0.437
-    const color = high ? '#f2ede7' : oak
-    solid(x, z, 0.482, 0.472, false)
-    contact(x, z, 0.415, 0.413, 0.19)
-    for (const s of [-1, 1])
-      for (const r of [-1, 1]) {
-        drum(
-          x + s * 0.182,
-          h / 2,
-          z + r * 0.181,
-          0.036,
-          h,
-          0.036,
-          high ? metal : '#935c31',
-          'matte',
-          0,
-          r * 0.089,
-          -s * 0.081,
-        )
-        contact(x + s * 0.202, z + r * 0.204, 0.061, 0.061, 0.71)
-      }
-    if (high) box(x - side * 0.2, 0.29, z, 0.034, 0.039, 0.414, metal)
-    box(x, h, z, 0.451, 0.047, 0.449, color, 'matte', 0, 0, side * 0.021)
-    for (const s of [-1, 1])
-      box(
-        x + side * 0.193,
-        h + 0.139,
-        z + s * 0.163,
-        0.032,
-        0.29,
-        0.034,
-        color,
-        'matte',
-        0,
-        0,
-        -side * 0.132,
-      )
-    box(x + side * 0.226, h + 0.292, z, 0.041, 0.283, 0.427, color, 'matte', 0, 0, -side * 0.13)
-    oval(x + side * 0.24, h + 0.424, z, 0.041, 0.089, 0.427, color)
-    for (const s of [-1, 1])
-      box(
-        x + side * 0.19,
-        h + 0.29,
-        z + s * 0.216,
-        0.048,
-        0.257,
-        0.064,
-        color,
-        'matte',
-        s * side * 0.28,
-        0,
-        -side * 0.13,
-      )
+  const maple = profile('Plywood', 'wood', bentChair())
+  const stool = profile('Study stool', 'matte', stoolShell())
+  const base = profile('Pedestal', 'matte', pedestal())
+  const rail = { reach: 0.208, height: 0.296 }
+  function chair(x, z, side, high, tone, yaw = side > 0 ? 0 : pi) {
+    solid(x, z, 0.482, 0.472, false, yaw)
+    contact(x, z, 0.415, 0.413, 0.21, yaw)
+    if (!high) {
+      maple(x, 0, z, ['#ead4b9', '#f2e2d3', '#eedabe', '#fff5e8'][tone % 4], yaw)
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw)
+      for (const a of [-0.185, 0.185])
+        for (const b of [-0.124, 0.124])
+          contact(x + a * c + b * s, z - a * s + b * c, 0.04, 0.096, 0.63, yaw)
+      return
+    }
+    stool(x, 0, z, '#f4f0e8', yaw)
+    for (const a of [-1, 1]) {
+      const v = z + 0.182 * a
+      box(x, 0.008, v, 0.485, 0.016, 0.016, metal, 'metal')
+      contact(x, v, 0.487, 0.027, 0.41)
+      for (const b of [-1, 1])
+        box(x + 0.198 * b, 0.383, v, 0.014, 0.759, 0.014, metal, 'metal', 0, 0, 0.105 * b)
+    }
+    box(x - side * rail.reach, rail.height - 0.009, z, 0.018, 0.018, 0.38, metal, 'metal')
   }
   // Long live-edge slab against the east window bank.
   solid(-1.94, 0.12, 0.91, 6.33, false)
   contact(-1.94, 0.12, 0.965, 6.33, 0.25)
-  box(-1.94, 0.737, 0.12, 0.89, 0.087, 6.33, '#7f604e', 'wood')
-  for (let i = 0; i < 64; i++)
-    for (const s of [-1, 1]) {
-      box(
-        -1.94 + s * (0.443 + random() * 0.014),
-        0.737,
-        -3 + i * 0.0988,
-        0.042,
-        0.078,
-        0.103,
-        '#916441',
-        'wood',
-      )
-    }
+  profile('Dining slab', 'wood', liveEdge(random), burl())(-1.94, 0.737, 0.12, '#dcc8b2')
   for (const z of [-2.49, 0.12, 2.72]) {
-    box(-1.94, 0.345, z, 0.7, 0.69, 0.091, '#493529')
+    box(-1.94, 0.347, z, 0.7, 0.694, 0.091, '#493529')
     box(-1.94, 0.065, z, 0.77, 0.091, 0.15, '#392c27')
   }
   for (let j = 0; j < 9; j++) {
     const z = -2.67 + j * 0.69
     for (const s of [-1, 1]) {
       const x = -1.94 + s * (0.697 + random() * 0.052)
-      chair(x, z, s)
+      chair(x, z, s, false, j + s + 1)
       if (s > 0) seats.push({ x, z, y: 1.22, yaw: -pi / 2 })
-      else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.461])
+      else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.458, 0.7805])
     }
-    drum(-1.94, 0.797, z, 0.076, 0.026, 0.076, metal, 'metal')
-    drum(-1.94, 0.934, z, 0.011, 0.275, 0.011, metal, 'metal')
-    oval(-1.94, 1.08, z, 0.042, 0.042, 0.042, metal, 'metal')
+    // Small stainless clips sit directly on the slab. One table number
+    // is readable in the photographer's view over the end of the table.
+    drum(-1.94, 0.786, z, 0.074, 0.012, 0.074, '#b3b6b9', 'metal')
+    drum(-1.94, 0.796, z, 0.048, 0.013, 0.048, metal, 'metal')
+    drum(-1.94, 0.891, z, 0.005, 0.182, 0.005, metal, 'metal')
+    for (const a of [-1, 1]) {
+      box(-1.94, 0.993, z + a * 0.009, 0.005, 0.031, 0.004, metal, 'metal', 0, a * 0.51)
+      box(-1.94, 1.016, z + a * 0.009, 0.005, 0.023, 0.004, metal, 'metal', 0, -a * 0.71)
+    }
+    if (j === 6) {
+      const number = painted(96, 114, (c, w, h) => {
+        c.fillStyle = '#fffdf4'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#192439'
+        c.textAlign = 'center'
+        c.font = 'bold 81px Arial'
+        c.fillText('26', w / 2, 86, w - 10)
+      })
+      box(-1.94, 1.059, z, 0.004, 0.108, 0.092, white)
+      for (const s of [-1, 1])
+        panel(-1.94 + s * 0.0023, 1.059, z, 0.092, 0.108, number, (s * pi) / 2)
+    }
   }
   // Round tables and taller study tables along the glass.
   for (const [i, z] of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43].entries()) {
@@ -237,15 +227,29 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
       h = high ? 1.049 : 0.761,
       x = high ? -1.708 : -1.65 + 0.097 * Math.sin(2 * i)
     solid(x, z, 1.17, high ? 1.87 : 1.16)
-    if (high) box(x, h, z, 1.071, 0.063, 1.87, '#996948', 'wood')
-    else drum(x, h, z, 1.16, 0.054, 1.16, '#fffafa')
-    drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
-    drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
+    if (high) {
+      box(x, h, z, 1.071, 0.063, 1.87, '#674837', 'wood')
+      drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
+      drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
+    } else {
+      drum(x, h, z, 1.16, 0.043, 1.16, '#fffafa')
+      base(x, 0, z, '#f4ede3')
+    }
     for (const s of [-1, 1])
       for (const dz of [-0.338, 0.338]) {
-        chair(x + s * 0.745, z + dz, s, high)
+        const px = x + s * 0.745,
+          pz = z + dz
+        const facing = high ? (-s * pi) / 2 : Math.atan2(-s * 0.745, -dz)
+        chair(px, pz, s, high, i + s + 1, facing + pi / 2)
         if (dz > 0 && ((s === -1 && i % 2 === 0) || (s === 1 && i === 2)))
-          patrons.push([x + s * 0.745, z + dz, (-s * pi) / 2, high ? 0.768 : 0.461])
+          patrons.push([
+            px,
+            pz,
+            facing,
+            high ? 0.763 : 0.458,
+            h + (high ? 0.0315 : 0.0215),
+            high ? rail : undefined,
+          ])
       }
   }
   // A second staggered row sits directly beside the backless queue seats.
@@ -286,7 +290,7 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
           -s * 0.084,
         )
       }
-      if (s < 0) patrons.push([x, cz, 0, 0.47])
+      if (s < 0) patrons.push([x, cz, 0, 0.484, 0.7675])
       else seats.push({ x, z: cz, y: 1.22, yaw: 0 })
     }
     drum(x - 0.124, 0.841, z + 0.149, 0.083, 0.152, 0.083, '#f5f0e5')
@@ -342,10 +346,10 @@ function seating({ box, drum, oval, solid, contact, seats, random }) {
 
 function studyDetails({ box, drum }) {
   for (const z of [-2.09, 0.29, 2.302]) {
-    drum(-1.66, 0.862, z, 0.091, 0.154, 0.091, '#e4decc')
-    drum(-1.66, 0.941, z, 0.096, 0.013, 0.096, dark)
-    box(-1.69, 0.806, z + 0.179, 0.234, 0.028, 0.173, '#244d68', 'matte', 0.21)
-    box(-1.69, 0.818, z + 0.179, 0.219, 0.01, 0.16, '#ded5be', 'matte', 0.21)
+    drum(-1.66, 0.857, z, 0.091, 0.154, 0.091, '#e4decc')
+    drum(-1.66, 0.94, z, 0.096, 0.013, 0.096, dark)
+    box(-1.69, 0.794, z + 0.179, 0.234, 0.028, 0.173, '#244d68', 'matte', 0.21)
+    box(-1.69, 0.805, z + 0.179, 0.219, 0.01, 0.16, '#ded5be', 'matte', 0.21)
   }
 }
 
@@ -399,11 +403,11 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
   scene.fog = new T.Fog(0xcddbe1, 26, 82)
   const probe = counterProbe(scene, finishes, floor.dry)
   const clearDay = new T.Color('#b7dff7')
-  let drops, prepared = false
+  let drops, preparedLow
   function light(day, low, dir = [0, 1, 0], renderer, localView = low) {
     const cloud = air.overcast.value
     const diffuse = day * (1 - cloud * .23)
-    people(day)
+    people(day, cam)
     floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
     patio(day, cloud)
     sky.intensity = 1.03 + 0.53 * day
@@ -419,11 +423,13 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
       drops.layers.set(2)
     }
     if (drops) drops.visible = localView && air.rainfall.value > 0
-    if (renderer && !prepared) {
+    if (renderer && preparedLow !== low) {
+      if (low) probe.clear()
+      else probe.prepare()
       prepareRoom(renderer, scene, cam, low ? null : floor.mirror)
-      prepared = true
+      preparedLow = low
     }
-    probe.update(renderer, day, low)
+    probe.update(renderer, day, low, people)
   }
   light(1, false)
   return {
@@ -432,8 +438,17 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
     // While outside, the interior furniture is on the campus instead of
     // in this scene. Prepare it and the separate window layers in stages.
     warm(renderer) {
-      const views = warmRoom(renderer, scene, cam, floor.mirror, scene, () => { prepared = true })
-      return warmRoom(renderer, scene, cam, floor.mirror, model, views)
+      const low = lightweight(renderer.domElement.dataset.quality)
+      const views = warmRoom(renderer, scene, cam, floor.mirror, {
+        next() {
+          preparedLow = low
+        },
+      })
+      return warmRoom(renderer, scene, cam, floor.mirror, {
+        subject: model,
+        probe: low ? null : probe,
+        next: views,
+      })
     },
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
@@ -472,7 +487,8 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
       return this.cafe
     },
     start: 4.48,
-    exit: 4.91,
+    exit: marketDoor.threshold,
+    exitTo: marketExit,
     blocked: (x, z) =>
       x < -2.99 ||
       x > 11.37 ||

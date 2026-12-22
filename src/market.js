@@ -1,3 +1,4 @@
+import { espresso, espressoMachine } from './espressoMachine'
 import { painted } from './roomKit'
 
 // Local +x points west towards the store, +z north towards the entrance.
@@ -126,55 +127,7 @@ export function market(kit) {
   guard(5.77, 1.2, 0.012, 5.67, 0.93)
   guard(3.75, north - 0.05, 4, 0.012, 0.93)
   guard(2, south + 0.05, 0.63, 0.012)
-  // Espresso machine, group heads, porcelain and grinders at pickup.
-  box(2.12, 1.29, -0.55, 0.56, 0.45, 1.18, '#959998', 'metal')
-  box(2.13, 1.47, -0.55, 0.62, 0.13, 1.21, '#d4d6d5', 'metal')
-  box(1.831, 1.326, -0.55, 0.032, 0.133, 1.127, '#454646', 'metal')
-  for (const y of [1.134, 1.252, 1.397, 1.526])
-    box(1.811, y, -0.55, 0.021, 0.012, 1.148, steel, 'metal')
-  for (const side of [-1, 1]) {
-    const at = -0.55 + side * 0.529
-    for (const y of [1.24, 1.448])
-      drum(1.805, y, at, 0.017, 0.012, 0.017, dark, 'metal', 0, 0, half)
-    box(2.112, 1.42, at + side * 0.075, 0.632, 0.23, 0.016, '#bcc0be', 'metal')
-    for (let j = 0; j < 9; j++)
-      box(2.043 + j * 0.032, 1.437, at + side * 0.086, 0.017, 0.124, 0.004, '#56585b')
-  }
-  box(1.806, 1.464, -0.55, 0.024, 0.066, 0.222, '#d0cabe', 'metal')
-  box(1.788, 1.464, -0.55, 0.015, 0.025, 0.177, '#af2925')
-  for (const x of [1.94, 2.312]) {
-    drum(x, 1.644, -0.55, 0.015, 1.139, 0.015, steel, 'metal', 0, half)
-    for (const z of [-1.092, -0.02]) drum(x, 1.59, z, 0.014, 0.112, 0.014, steel, 'metal')
-  }
-  for (let i = 0; i < 10; i++) {
-    const x = 2.277,
-      at = -0.359
-    drum(x, 1.546 + i * 0.014, at, 0.169, 0.013, 0.169, i % 2 ? '#414849' : '#515656', 'metal')
-    drum(x, 1.553 + i * 0.014, at, 0.153, 0.005, 0.153, '#25292a')
-  }
-  // Recess the drip grate between two stainless lips below the group heads.
-  box(2.43, 1.23, -0.55, 0.18, 0.04, 1.19, steel, 'metal')
-  box(2.454, 1.25, -0.55, 0.104, 0.006, 1.143, dark)
-  for (let i = 0; i < 23; i++)
-    box(2.454, 1.255, -1.097 + i * 0.05, 0.108, 0.006, 0.014, steel, 'metal')
-  for (const cz of [-0.94, -0.55, -0.16]) {
-    drum(2.435, 1.37, cz, 0.13, 0.13, 0.13, steel, 'metal')
-    box(2.54, 1.34, cz, 0.205, 0.033, 0.039, dark)
-    for (const s of [-1, 1])
-      drum(2.446, 1.291, cz + 0.022 * s, 0.016, 0.036, 0.016, steel, 'metal')
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 2; j++) {
-        cone(1.99 + j * 0.17, 1.565 + i * 0.04, cz, 0.126, 0.071, 0.126, white, 'matte', 0, Math.PI)
-        drum(1.99 + j * 0.17, 1.601 + i * 0.04, cz, 0.107, 0.003, 0.107, '#dbdad1')
-      }
-  }
-  for (const cz of [-1.34, 0.26]) {
-    drum(2.18, 1.26, cz, 0.225, 0.42, 0.225, dark, 'metal')
-    drum(2.18, 1.46, cz, 0.25, 0.045, 0.25, steel, 'metal')
-    cone(2.18, 1.61, cz, 0.245, 0.24, 0.245, '#483022', 'matte', 0, Math.PI)
-    drum(2.18, 1.74, cz, 0.253, 0.026, 0.253, dark)
-    box(2.32, 1.35, cz, 0.18, 0.14, 0.112, dark)
-  }
+  espressoMachine(kit)
   for (let i = 0; i < 5; i++) {
     const cz = 0.45 + i * 0.078
     drum(2.24, 1.198, cz, 0.067, 0.29, 0.067, labels[i])
@@ -190,7 +143,7 @@ export function market(kit) {
       drum(1.84, 1.276 + j * 0.014, cz, 0.127, 0.011, 0.127, '#efece4')
   }
   // Clear jars and the white canister next to the dispenser at pickup.
-  for (const z of [-1.554, -1.376]) {
+  for (const z of [-1.554, -1.392]) {
     drum(2.34, 1.152, z, 0.145, 0.211, 0.145, '#cbe0e0', 'glass')
     drum(2.34, 1.129, z, 0.133, 0.134, 0.133, z < -1.45 ? '#b69b72' : '#efe8cb')
     drum(2.34, 1.271, z, 0.155, 0.025, 0.155, steel, 'metal')
@@ -211,7 +164,7 @@ export function market(kit) {
     box(1.49, 0.435, cz, 0.014, 0.066, 1.5, '#333637')
     box(1.49, 0.77, cz, 0.014, 0.017, 1.5, steel)
   }
-  box(1.99, 1.061, 1.23, 0.75, 0.018, 0.83, '#514139', 'wood')
+  box(1.99, espresso.board - 0.009, 1.23, 0.75, 0.018, 0.83, '#514139', 'wood')
   // Rotate the display and both registers as a unit to face the red belts.
   // Keep the original case coordinates so all tray and label offsets agree.
   const side = kit.fixture(2.65 + 3.23, -3.33 - 1.97, -half)
@@ -251,18 +204,32 @@ export function market(kit) {
   side.box(1.612, 1.648, 3.23, 0.029, 0.022, 1.599, steel, 'metal')
   side.box(1.626, 1.632, 3.23, 0.024, 0.009, 1.528, '#fff1d9', 'light')
   showcase({ ...side, random: kit.random })
-  function sign(text) {
+  function sign(text, left = false) {
     return painted(768, 144, (c, w, h) => {
       c.fillStyle = '#252729'
       c.fillRect(0, 0, w, h)
       c.fillStyle = '#fdf9eb'
       c.textAlign = 'center'
       c.font = 'bold 70px sans-serif'
-      c.fillText(text, w / 2, 98)
+      c.fillText(text, w / 2 + (left ? 49 : 0), 98)
+      // Drawing the arrow avoids a synchronous font fallback on first entry.
+      if (left) {
+        c.strokeStyle = c.fillStyle
+        c.lineWidth = 8
+        c.lineCap = 'round'
+        c.lineJoin = 'round'
+        c.beginPath()
+        c.moveTo(263, 72)
+        c.lineTo(208, 72)
+        c.moveTo(229, 51)
+        c.lineTo(208, 72)
+        c.lineTo(229, 93)
+        c.stroke()
+      }
     })
   }
   panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
-  panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('← ORDER'), -half)
+  panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('ORDER', true), -half)
   box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
   panel(1.568, 1.16, 2.04, 1.13, 0.212, sign('PICK UP'), -half)
   box(1.62, 1.16, 2.04, 0.09, 0.217, 1.14, dark)

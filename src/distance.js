@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lightweight } from './quality'
 import { batchCorners, complete } from './loadSlices'
 
 const courtyardProjection = new T.Matrix4()
@@ -183,7 +184,7 @@ function visibleInstances(meshes) {
   }
 }
 
-export function ranges(scene) {
+export function ranges(scene, drawWalkers) {
   const changes = [],
     groups = new Map(),
     districts = [],
@@ -227,6 +228,7 @@ export function ranges(scene) {
       for (const change of changes) change(eye, low, maximum, level)
     }
     if (!cam) {
+      drawWalkers?.(null, eye)
       for (const m of districts) m.visible = m.userData.districtInRange
       return
     }
@@ -236,12 +238,16 @@ export function ranges(scene) {
     )
     lowPlane = Infinity
     highPlane = -Infinity
-    if (!low) for (const m of mirrors) {
+    // A courtyard can use compact geometry through a window even while
+    // the active renderer still draws reflections in the water.
+    const reflections = level ? !lightweight(level) : !low
+    if (reflections) for (const m of mirrors) {
       m.updateMatrixWorld()
       if (!frustum.intersectsObject(m) || (m.userData.inView && !m.userData.inView(eye, frustum))) continue
       lowPlane = Math.min(lowPlane, m.position.y)
       highPlane = Math.max(highPlane, m.position.y)
     }
+    drawWalkers?.(view, eye)
     for (const update of batches) update(view, shadow)
     for (const m of tiles)
       m.visible =

@@ -296,6 +296,7 @@ export function flemingCannon(b, ground, scene, batch) {
     mount.rotation.y = angle
     site.body = part.mesh()
     mount.add(site.body)
+    mount.userData.prepareShader = true
     scene.add(mount)
   } else bronze(b, p)
   chain(b, p, ground)

@@ -58,7 +58,7 @@ function smallGeometry(shape, full) {
   }
 }
 
-export function roomKit(seed, { smallParts = false } = {}) {
+export function roomKit(seed, { smallParts = false, finishes } = {}) {
   const scene = new T.Scene(),
     assembly = new T.Group(),
     parts = new Map()
@@ -68,6 +68,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const surface = {
+    ...finishes,
     // Cove-lit timber viewed from below. The color on each slat carries
     // the local bounce light, independent of the outdoor solar direction.
     cove: () => new T.MeshBasicMaterial({ map: oak(random) }),
@@ -108,8 +109,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
       })
       return new T.MeshLambertMaterial({ map })
     },
-    wood: () => {
-      const grain = oak(random)
+    wood: (grain = oak(random)) => {
       return new T.MeshPhongMaterial({
         map: grain,
         bumpMap: grain,
@@ -129,6 +129,11 @@ export function roomKit(seed, { smallParts = false } = {}) {
     const key = shape + '-' + finish + (small ? '-small' : '')
     if (!parts.has(key)) parts.set(key, { shape, finish, small, items: [] })
     parts.get(key).items.push([x, y, z, w, h, d, color, yaw, pitch, roll])
+  }
+  // Custom profiles remain in the same disposal and lighting pass as the basic shapes.
+  function profile(shape, finish, custom, grain) {
+    parts.set(shape + '-' + finish, { shape, finish, items: [], custom, grain })
+    return (x, y, z, tint, yaw = 0) => put(shape, x, y, z, 1, 1, 1, tint, finish, yaw)
   }
   const box = (...args) => put('box', ...args)
   const rounded = (...args) => put('rounded', ...args)
@@ -187,9 +192,10 @@ export function roomKit(seed, { smallParts = false } = {}) {
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
-    for (const { shape, finish, small, items } of parts.values()) {
+    for (const { shape, finish, small, items, custom, grain } of parts.values()) {
       const geometry =
-        shape === 'rounded'
+        custom ??
+        (shape === 'rounded'
           ? new RoundedBoxGeometry(1, 1, 1, 1, 0.095)
           : shape === 'oval'
             ? new T.SphereGeometry(0.5, 10, 7)
@@ -197,10 +203,15 @@ export function roomKit(seed, { smallParts = false } = {}) {
               ? new T.CylinderGeometry(0.5, 0.5, 1, 16)
               : shape === 'cone'
                 ? new T.CylinderGeometry(0.39, 0.5, 1, 12)
-                : new T.BoxGeometry()
-      const material = surface[finish]?.() || new T.MeshLambertMaterial()
-      material.name = finish
-      materials.push(material)
+                : new T.BoxGeometry())
+      // Both round and rectangular tables can share a room-specific finish.
+      const shared = (custom || finishes?.[finish]) && !grain
+      let material = shared && materials.find((m) => m.name === finish)
+      if (!material) {
+        material = surface[finish]?.(grain) || new T.MeshLambertMaterial()
+        material.name = finish
+        materials.push(material)
+      }
       const detail = small && smallGeometry(shape, geometry)
       const mesh = new T.InstancedMesh(detail ? detail.geometry : geometry, material, items.length)
       if (detail) mesh.onBeforeRender = detail.select
@@ -235,6 +246,7 @@ export function roomKit(seed, { smallParts = false } = {}) {
     assembly,
     random,
     fixture,
+    profile,
     solid,
     contact,
     blocked,
@@ -271,10 +283,11 @@ export function prepareRoom(renderer, scene, cam, mirror, subject = scene) {
 // Work between frames as the visitor approaches. The linear floor pass
 // needs different shader variants from those used for the final display.
 // The caller cancels any pending stages before entering or disposing.
-export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
+export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, probe } = {}) {
   const maps = new Set()
   subject.traverse(({ material }) => {
-    if (material?.map?.isCanvasTexture) maps.add(material.map)
+    const map = material?.map
+    if (map?.isCanvasTexture || map?.isDataTexture) maps.add(map)
   })
   const textures = Array.from(maps)
   textures.sort((a, b) => a.image.width * a.image.height - b.image.width * b.image.height)
@@ -285,13 +298,24 @@ export function warmRoom(renderer, scene, cam, mirror, subject = scene, next) {
       renderer.initTexture(textures.pop())
     return textures.length ? upload : next
   }
+  // Through the windows, the campus draws the furniture without an indoor
+  // reflection. compileAsync selects its programs synchronously, then polls
+  // for completion. Restore the street materials before the next draw.
+  function link(compile) {
+    try {
+      probe?.prepare()
+      compile()
+    } finally {
+      probe?.clear()
+    }
+  }
   function display() {
-    void renderer.compileAsync(subject, cam, scene)
+    link(() => renderer.compileAsync(subject, cam, scene))
     return upload
   }
   if (!mirror || lightweight(renderer.domElement.dataset.quality)) return display
   return () => {
-    prepareRoom(renderer, scene, cam, mirror, subject)
+    link(() => prepareRoom(renderer, scene, cam, mirror, subject))
     return display
   }
 }
@@ -315,10 +339,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       mat.needsUpdate = true
     }
   }
-  function update(renderer, day, low) {
-    if (!renderer || low) return attach(null)
-    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
-    if (next === bright) return attach(target.texture)
+  // Link the reflective materials on approach. Wait for the actual visit
+  // before capturing the six faces in the current light.
+  function prepare() {
     if (!probe) {
       target = new T.WebGLCubeRenderTarget(96, {
         generateMipmaps: true,
@@ -328,6 +351,15 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
       probe.position.set(...position)
       probe.layers.enable(2)
     }
+    attach(target.texture)
+  }
+  function update(renderer, day, low, fullCrowd) {
+    if (!renderer || low) return attach(null)
+    const next = day > (bright === undefined ? 0.5 : bright ? 0.23 : 0.77)
+    prepare()
+    if (next === bright) return
+    // The counter reflects the whole room, including people behind the viewer.
+    fullCrowd?.(day)
     const visibility = excluded.map((o) => o.visible)
     const shadows = renderer.shadowMap.needsUpdate,
       wasDry = dry.visible
@@ -343,10 +375,9 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
         obj.visible = visibility[i]
       })
     }
-    attach(target.texture)
     bright = next
   }
-  return { update, clear: () => attach(null), dispose: () => target?.dispose() }
+  return { prepare, update, clear: () => attach(null), dispose: () => target?.dispose() }
 }
 
 // Bake two scales of contact shading into a polished floor.
@@ -364,12 +395,20 @@ export function polishedFloor(
   const [reflectionWidth, reflectionHeight] = finish.reflectionSize ?? [384, 240]
   const paint = (c, w, h) => {
     if (finish.color) {
-      c.fillStyle = finish.color
-      c.fillRect(0, 0, w, h)
-      for (let i = 0; i < 38000; i++) {
-        c.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
-        c.fillRect(random() * w, random() * h, random() * 3, random() * 2)
+      // A quarter-size tile keeps the same fine aggregate density. Leave
+      // joints, room-specific art and furniture contacts at full resolution.
+      const tile = document.createElement('canvas')
+      tile.width = w / 4
+      tile.height = h / 4
+      const t = tile.getContext('2d', { willReadFrequently: true })
+      t.fillStyle = finish.color
+      t.fillRect(0, 0, tile.width, tile.height)
+      for (let i = 0; i < 38000 / 16; i++) {
+        t.fillStyle = i % 2 ? '#ffffff0e' : '#382e2010'
+        t.fillRect(random() * tile.width, random() * tile.height, random() * 3, random() * 2)
       }
+      c.fillStyle = c.createPattern(tile, 'repeat')
+      c.fillRect(0, 0, w, h)
     }
     c.scale(w / width, h / depth)
     c.translate(-left, -back)
@@ -449,17 +488,21 @@ export function polishedFloor(
       ${finish.functions ?? ''}
       void main() {
         float fresnel=1.-abs(dot(normalize(viewPos),floorNormal));
-        vec2 st=projection.xy/projection.w;
-        vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+        bool glossy=${finish.glossy ?? 'true'};
+        vec2 st=vec2(0.);
         vec3 blur=vec3(0.);
-        for(int i=-2;i<=2;i++) {
-          for(int j=-1;j<=1;j++) {
-            blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
+        if (glossy) {
+          st=projection.xy/projection.w;
+          vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+          for(int i=-2;i<=2;i++) {
+            for(int j=-1;j<=1;j++) {
+              blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
+            }
           }
         }
         vec3 base=texture2D(slab,coord).rgb;
         ${finish.light}
-        gl_FragColor=vec4(mix(lit,blur/15.,reflection),1.);
+        gl_FragColor=vec4(mix(lit,blur/15.,glossy ? reflection : 0.),1.);
         #include <colorspace_fragment>
       }`,
   }

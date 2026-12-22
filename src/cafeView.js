@@ -1,8 +1,10 @@
+import { windowClip } from './windowClip'
+import { marketDoor } from './marketDoor'
 import { cullCourtyard } from './distance'
 import { deferredRoom } from './roomCache'
-import { Box3, Frustum, Group, Matrix4, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, Group, PerspectiveCamera, Vector3 } from 'three'
 
-export const cafeOrigin = (base) => [130.2, base + 0.031, 30.93]
+export const cafeOrigin = (base) => [marketDoor.x, base + marketDoor.rise, marketDoor.originZ]
 
 // A timing change is not a camera change. In particular, a slow frame
 // should delay the next rain pass without invalidating an otherwise idle view.
@@ -23,21 +25,16 @@ export function courtyardView(world, base, cull) {
 
 export function campusView(world, cull, [x, y, z], windows) {
   const view = new PerspectiveCamera()
-  const clip = new Matrix4()
-  const frustum = new Frustum()
+  const clip = windowClip(windows)
   function render(renderer) {
     const maximum = world.userData.graphics === 'maximum'
-    cullCourtyard(view, cull, renderer.shadowMap.needsUpdate, maximum)
+    clip.restrict(view, () => cullCourtyard(view, cull, renderer.shadowMap.needsUpdate, maximum))
     renderer.render(world, view)
   }
   render.position = view.position
   return (cam, live) => {
     if (!live) return
-    cam.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(
-      clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-    )
-    if (!windows.some((window) => frustum.intersectsBox(window))) return
+    if (!clip.measure(cam)) return
     view.position.set(x - cam.position.x, y + cam.position.y, z - cam.position.z)
     view.rotation.set(cam.rotation.x, Math.PI + cam.rotation.y, cam.rotation.z, 'YXZ')
     view.fov = cam.fov

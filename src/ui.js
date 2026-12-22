@@ -65,7 +65,7 @@ export function ui(actions) {
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>
  <div id="modes" class="glass">${['Walk', 'Fly', 'Bike'].map((v, i) => `<button class="mode" data-mode="${i}">${icon(v.toLowerCase())}${v}<kbd>${i + 1}</kbd></button>`).join('')}</div>
  <div id="actions" class="glass"><button id="games">${icon('games')}<span>Games</span></button><i></i><button id="quakes">${icon('quake')}<span>Quakes</span></button><i></i><button id="help" aria-label="Help" title="Help · H">${icon('help')}</button></div>
- <div id="labels"></div><div id="card"></div><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomPhotos" hidden></button><button id="roomMap" aria-label="Campus map and directions">${icon('map')}</button></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">← Exit Braun Gym</button>
+ <div id="labels"></div><div id="card"></div><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomPhotos" hidden></button><button id="roomMap" aria-label="Campus map and directions">${icon('map')}</button></div><div id="activity"></div><button id="interact" hidden></button><button id="exitGym" class="glass">${icon('arrow')}<span>Exit Braun Gym</span></button>
  <div id="touch"><div id="stick"><div></div></div><div id="lift"><button>↑</button><button>↓</button></div></div>`
   for (let id in actions) $('#' + id).onclick = actions[id]
   const ruler = $('#compass div')

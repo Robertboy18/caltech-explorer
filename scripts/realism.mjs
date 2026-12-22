@@ -21,6 +21,47 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.PANE_TRIALS === 'walkers') {
+      // Compare the same instant, without a ripple advancing or a pool
+      // reusing the first draw's reflection in the second draw.
+      const hooks = [
+        ['/src/aquatics.js', 'performance.now() * 0.001', '36.0'],
+        ['/src/relief.js', 'lastReflection = now', 'lastReflection = -Infinity'],
+        ['/src/distance.js', 'drawWalkers?.(view, eye)', 'drawWalkers?.(window.qa?.fullWindow ? null : view, eye)'],
+      ]
+      for (const [name, anchor, value] of hooks) {
+        if (!file.endsWith(name)) continue
+        if (!code.includes(anchor)) throw Error('Walker comparison hook is out of date in ' + name)
+        return code.replace(anchor, value)
+      }
+    }
+    if (process.env.PANE_TRIALS === 'carpet' && file.endsWith('/src/browneFinishes.js')) {
+      const anchor = 'if (frustum.intersectsBox(tiles))'
+      if (!code.includes(anchor)) throw Error('Browne floor comparison hook is out of date')
+      return code.replace(anchor, 'if (window.qa?.fullWindow || frustum.intersectsBox(tiles))')
+    }
+    if ((process.env.PANE_TRIALS === 'diners' || process.env.EXPORT_SCENE) && file.endsWith('/src/diningCrowd.js')) {
+      // Keep off-camera shadow casters in the offline lighting study. For
+      // the comparison, the first draw is always the whole dining room.
+      const anchor = '  return (day, cam) => {'
+      if (!code.includes(anchor) && process.env.PANE_TRIALS === 'diners')
+        throw Error('Dining room comparison hook is out of date')
+      const full = process.env.PANE_TRIALS === 'diners'
+        ? 'window.qa?.exporting || window.qa?.fullWindow'
+        : 'window.qa?.exporting'
+      return code.replace(anchor, anchor + ' if (' + full + ') cam = undefined;')
+    }
+    if (process.env.PANE_TRIALS === '1' && file.endsWith('/src/windowClip.js')) {
+      // Reproduce the original whole-wall test in the same animation frame.
+      const anchor = '    bounds.makeEmpty()'
+      if (!code.includes(anchor)) throw Error('Window reference hook is out of date')
+      return code.replace(anchor, `
+        if (window.qa?.fullWindow) {
+          crop = false
+          return panes.some(box => view.intersectsBox(box))
+        }
+        bounds.makeEmpty()`)
+    }
     if (file.endsWith('/src/heights.js')) {
       return code
         .replace('const buf = await', "performance.mark('height-stream'); const buf = await")
@@ -164,6 +205,7 @@ const hooks = {
         const qa = window.qa = {
           games, rooms, renderer, p, cam, setMode, scene, ground, keys, skyOptions, fleet, avatar, sight,
           get mode(){return mode},
+          updateWalkers, cull, expose,
           data, buildingAt, wet, obstruction, canRide, ride, passableStep,
           fixed(time) {
             syncClock = false
@@ -192,6 +234,8 @@ const hooks = {
           if(calls)qa.last={calls,triangles}
           if(calls && qa.arrival && rooms.inside===qa.arrival.indoor) {
             qa.arrival.after=performance.now()-qa.arrival.start
+            qa.arrival.frameStart=t-qa.arrival.start
+            qa.arrival.programs=renderer.info.programs.length
             qa.arrival=null
           }
           if (calls > 0 && qa.record && qa.capture && qa.stats.length % qa.capture.stride === 0)
@@ -313,31 +357,21 @@ async function outdoor(x, z, yaw, pitch, alt = 1.7) {
   )
 }
 async function exportScene() {
-  const scene = await page.evaluate(() => {
-    const { cam, scene } = qa.rooms.current,
-      meshes = []
-    scene.traverse((obj) => {
-      if (!obj.isMesh || obj.isReflector) return
-      const g = obj.geometry,
-        m = obj.material
-      const { start, count } = g.drawRange
-      const index = g.index?.array ?? Array.from({ length: g.attributes.position.count }, (_, i) => i)
-      meshes.push({
-        name: obj.name,
-        position: Array.from(g.attributes.position.array),
-        uv: Array.from(g.attributes.uv?.array ?? new Float32Array(g.attributes.position.count * 2)),
-        index: Array.from(index.slice(start, start + count)),
-        matrices: obj.instanceMatrix
-          ? Array.from(obj.instanceMatrix.array.slice(0, obj.count * 16))
-          : obj.matrixWorld.toArray(),
-        colors: obj.instanceColor
-          ? Array.from(obj.instanceColor.array.slice(0, obj.count * 3))
-          : m.color.toArray(),
-        map: m.map?.image?.toDataURL(),
-      })
-    })
-    return { camera: cam.matrixWorld.toArray(), fov: cam.fov, aspect: cam.aspect, meshes }
-  })
+  const { roomReference } = await import('./room-reference.mjs')
+  function frame(exporting) {
+    qa.exporting = exporting
+    qa.rooms.invalidate()
+    qa.fixed(new Date(qa.clock).toISOString())
+  }
+  let scene
+  try {
+    await page.evaluate(frame, true)
+    await settle(2)
+    scene = await page.evaluate(roomReference)
+  } finally {
+    await page.evaluate(frame, false)
+    await settle(2)
+  }
   await writeFile(dir + '/reference.json', JSON.stringify(scene))
 }
 // Eye-height comparisons at the public entrance and along the center aisle.
@@ -422,11 +456,38 @@ async function counterViews() {
     cafe.label = () => label(start + qa.offset)
     cafe.action = point => action(point, start + qa.offset)
   })
+  // Diagnostic staff-side camera aligned to FER's June 2019 equipment photo.
+  // Keep the customer walk and the actual pickup interaction at eye height.
+  if (!mobile) {
+    await page.setViewportSize({ width: 1200, height: 800 })
+    const fov = await page.evaluate(() => {
+      const { cam } = qa.rooms.current
+      const previous = cam.fov
+      cam.fov = 43.176
+      qa.rooms.point.y = 1.429
+      return previous
+    })
+    await pose(3.371, -2.07, -2.6085, -0.0205)
+    await shot('station')
+    await page.evaluate(() => {
+      qa.offset = 2400
+      qa.rooms.point.y = 1.29
+    })
+    await pose(3.18, -1.16, -2.3, -0.11)
+    await shot('extraction')
+    await page.evaluate(previous => {
+      delete qa.rooms.point.y
+      qa.rooms.current.cam.fov = previous
+    }, fov)
+    await page.setViewportSize(viewport)
+  }
   for (const [offset, name] of [
-    [900, 'walk'], [2400, 'brew'], [4040, 'carry'], [5300, 'ready'], [7600, 'return'],
+    [900, 'walk'], [2400, 'brew'], [4040, 'carry'], [4830, 'handoff'],
+    [5240, 'pickup-detail'], [5300, 'ready'], [7600, 'return'],
   ]) {
     await page.evaluate(t => { qa.offset = t }, offset)
     if (offset < 3000) await pose(1.33, -2.4, 2.36, -0.16)
+    else if (name === 'handoff' || name === 'pickup-detail') await pose(1.26, 1.17, 1.62, -0.42)
     else await pose(0.32, 1.17, Math.PI / 2, -0.23)
     await shot(name)
     if (name === 'ready') {
@@ -1823,6 +1884,24 @@ async function browneGallery() {
   await go('inside-052')
   await shot('browne-spawn')
   const detailed = await page.evaluate(() => !!qa.rooms.current.seating)
+  if (detailed && !mobile) {
+    // The published guide is tilted. The table positions and camera are
+    // estimates, so use the fixed partition and door as the wall anchors.
+    await page.setViewportSize({ width: 1229, height: 830 })
+    await page.evaluate(() => {
+      qa.roll = -0.196
+      qa.rooms.point.y = 1.73
+      qa.rooms.current.cam.fov = 49.34
+      if (qa.rooms.current.blocked(-14.54, -14.31)) throw Error('Browne table blocks the aisle')
+    })
+    await pose(-14.54, -14.31, 2.896, -0.295)
+    await shot('browne-lunch')
+    await page.evaluate(() => {
+      qa.roll = 0
+      delete qa.rooms.point.y
+    })
+    await page.setViewportSize(viewport)
+  }
   for (const [name, x, z, yaw, pitch, fov = 68] of detailed
     ? [
         ['browne-register', 2.438, 1.16, -0.141, -0.052, 52],
@@ -1832,6 +1911,8 @@ async function browneGallery() {
         ['browne-seating', 1.49, -1.9, 2.69, -0.106],
         ['browne-doorway', -14.87, -0.72, 0.6, -0.09],
         ['browne-table', -14.277, -16.64, 2.739, -0.119, 59],
+        ['browne-place', -11.67, -12.13, -1.55, -0.253, 53],
+        ['browne-frames', -12.48, -5.293, 2.939, -0.068, 54],
         ['browne-aisle', -11.55, -6.1, -0.207, -0.114, 69],
         ['browne-coffee', 3.15, -9.973, 0.746, -0.063, 68],
         ['browne-porch', -15.32, -1.91, 3.098, -0.056, 65],
@@ -2708,39 +2789,57 @@ async function floorTiming() {
   return results
 }
 
-async function cafeGate() {
-  const jump = process.env.CAFE_GATE === 'jump'
-  const long = jump || process.env.CAFE_GATE === 'long'
+async function diningGate() {
+  const browne = Boolean(process.env.BROWNE_GATE)
+  const gate = process.env.BROWNE_GATE || process.env.CAFE_GATE
+  const jump = gate === 'jump'
+  const long = jump || gate === 'long'
   if (jump) await settle(75)
-  const approach = await hold('w', long ? 304 : 64, {
-    mode: 0,
-    pose: { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 },
-  })
+  // Follow the strip between the umbrella tables and the west wall, then
+  // use the same interaction as a walker at the door.
+  const pose = browne
+    ? { x: 157.315, z: long ? -3.96 : 2.04, yaw: Math.PI, pitch: 0 }
+    : { x: 130.2, z: long ? 4.09 : 20.34, yaw: Math.PI, pitch: 0 }
+  const frames = browne ? (long ? 168 : 96) : long ? 304 : 64
+  const approach = await hold('w', frames, { mode: 0, pose })
   const ahead = approach.slice(1).map(([t], i) => t - approach[i][0])
   const result = await page.evaluate(async () => {
     const { x, z } = qa.p
     const programs = qa.renderer.info.programs.length
     const request = (qa.arrival = { indoor: true, start: performance.now() })
     qa.rooms.interact()
+    const interact = performance.now() - request.start
     while (!request.after) {
       await new Promise(requestAnimationFrame)
       if (performance.now() - request.start > 2200)
-        throw Error('Unable to enter Red Door at ' + x + ',' + z)
+        throw Error('Unable to enter dining area at ' + x + ',' + z)
     }
     await new Promise(requestAnimationFrame)
     return {
       x,
       z,
       enter: request.after,
+      interact,
+      wait: request.frameStart - interact,
+      render: request.after - request.frameStart,
       frame: performance.now() - request.start,
       programs,
+      room: qa.rooms.location()?.code,
       newPrograms: qa.renderer.info.programs.length - programs,
     }
   })
+  if (result.room !== (browne ? '052' : '051')) throw Error('Entered the wrong dining room')
   return {
     ...result,
     frames: ahead.length,
-    ...(jump && { first: ahead[0], afterFirst: Math.max(...ahead.slice(1)) }),
+    ...(jump && {
+      first: ahead[0],
+      firstCpu: approach[0][1],
+      firstCalls: approach[0][2],
+      firstTriangles: approach[0][3],
+      firstGpu: approach[0][4] ?? null,
+      afterFirst: Math.max(...ahead.slice(1)),
+    }),
     p95: percent(ahead, 0.95),
     longest: Math.max(...ahead),
     over33: ahead.filter((t) => t > 33.5).length,
@@ -3043,6 +3142,44 @@ async function gymGallery() {
   await writeFile(dir + '/gym.json', JSON.stringify(anchors, null, 2))
 }
 
+async function parkingGallery() {
+  await page.addStyleTag({ content: '#hud{display:none!important}' })
+  await page.evaluate(() => qa.photoMode(true))
+  // Older builds keep separate trim and enamel instances. Count each
+  // vehicle once and report all the geometry, including off-camera cars.
+  const parked = await page.evaluate(() => {
+    const totals = { cars: 0, batches: 0, triangles: 0, matrixBytes: 0 }
+    for (const m of qa.scene.children) {
+      if (!m.isInstancedMesh || !m.material.customProgramCacheKey().includes('coatSky')) continue
+      const count = m.instanceMatrix.count
+      if (m.instanceColor) totals.cars += count
+      totals.batches++
+      totals.triangles += (count * (m.geometry.index ?? m.geometry.attributes.position).count) / 3
+      totals.matrixBytes += m.instanceMatrix.array.byteLength
+    }
+    return totals
+  })
+  if (!parked.cars) throw Error('Missing parked cars')
+  await writeFile(dir + '/parking.json', JSON.stringify(parked, null, 2))
+  await page.evaluate(() => {
+    qa.cam.fov = 52
+    qa.cam.updateProjectionMatrix()
+  })
+  for (const [name, x, z, X, Z, pitch, alt = 1.67] of [
+    ['steele', 162.4, -95, 166.9, -92, -0.15],
+    ['lamp', 298.8, -154.3, 296.9, -149.8, -0.173, 1.52],
+    ['tire', 299.7, -150.4, 296.9, -149.8, -0.24, 1.36],
+    ['side', 294.5, -147.2, 296.2, -148.5, -0.4, 1.22],
+    ['aisle', 285.7, -106.5, 282, -85, -0.07],
+    ['night', 162.4, -95, 166.9, -92, -0.15],
+  ]) {
+    await page.evaluate((time) => qa.fixed(time), name === 'night' ? night : day)
+    await outdoor(x, z, Math.atan2(X - x, z - Z), pitch, alt)
+    await settle(10)
+    await shot('parking-' + name)
+  }
+}
+
 async function hallGallery() {
   await page.addStyleTag({ content: '#hud {display:none !important}' })
   await go('inside-032')
@@ -3311,9 +3448,10 @@ async function start(reload = false) {
   if (reload) await page.reload()
   else {
     // Start outside the dining district so a room visit exercises cold entry.
-    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' ||
+    const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
       ['browne', 'cafe'].includes(process.env.ROOM_TRIALS)
-    const hash = process.env.STARTUP_HOME === '1' ? '' :
+    const hash = process.env.PARKING_PASS === '1' ? '#carts' :
+      process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
@@ -3777,6 +3915,65 @@ async function strideTrials(report) {
   await shot('turn')
   await page.evaluate(() => qa.photoMode(false))
 }
+async function parkingPass() {
+  await settle(70)
+  // Start inside the actual click dispatch, before the simulator starts
+  // the motor. Stop counting new programs on the first submitted frame.
+  const button = page.locator('#interact')
+  await button.evaluate((control) => {
+    control.addEventListener(
+      'click',
+      () => {
+        qa.board = qa.arrival = {
+          start: performance.now(),
+          indoor: false,
+          before: qa.renderer.info.programs.length,
+        }
+        qa.stats = []
+        qa.limit = 32
+        qa.input = 'KeyW'
+        qa.keys.KeyW = true
+        qa.record = true
+      },
+      { capture: true, once: true },
+    )
+    control.addEventListener(
+      'click',
+      () => {
+        qa.board.handler = performance.now() - qa.board.start
+      },
+      { once: true },
+    )
+  })
+  await button.click()
+  await page.waitForFunction(() => qa.board?.after && !qa.record)
+  await settle(6)
+  const { boarding, click } = await page.evaluate(() => {
+    if (!qa.fleet.active) throw Error('No cart at the boarding point')
+    return { boarding: qa.stats, click: qa.board }
+  })
+  // Fly north along the same aisle, then pan across both rows of cars.
+  await outdoor(285.5, -71, 0, -0.12, 2)
+  await settle(45)
+  const pass = await hold('w', 150)
+  await outdoor(285.5, -105, 0.82, -0.13, 1.64)
+  await settle(30)
+  const turn = await hold('ArrowRight', 200)
+  await writeFile(dir + '/parking-motion.json', JSON.stringify({ boarding, pass, turn }))
+  return {
+    boarding: {
+      programs: click.programs - click.before,
+      handler: click.handler,
+      clickToRender: click.after,
+      cpu: boarding[0][1],
+      next: boarding[1][0] - boarding[0][0],
+      gpu: boarding[0][4] ?? null,
+    },
+    pass: frameSample(pass, 'north aisle'),
+    turn: frameSample(turn, 'parked cars'),
+  }
+}
+
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -4286,8 +4483,9 @@ try {
     report.captured.geometry = true
   }
   if (process.env.GYM_WALK === '1') report.gymWalk = await gymWalk()
+  if (process.env.PARKING_PASS === '1') report.parking = await parkingPass()
   if (process.env.FLOOR_TIMING) report.floors = await floorTiming()
-  if (process.env.CAFE_GATE) report.gate = await cafeGate()
+  if (process.env.CAFE_GATE || process.env.BROWNE_GATE) report.gate = await diningGate()
   if (process.env.CAHILL_GATE === '1') report.gate=await cahillGate()
   if (process.env.CAHILL_WALK === '1') report.cahillWalk = await cahillWalk()
   if (process.env.GYM_PLAZA === '1') report.gymPlaza = await gymPlazaWalk()
@@ -4313,6 +4511,14 @@ try {
     await lilyTrials(report)
   } else if (process.env.LEAF_TRIALS === '1') {
     await leafTrials(report)
+  } else if (['1', 'diners', 'carpet', 'walkers'].includes(process.env.PANE_TRIALS)) {
+    if (process.env.PANE_TRIALS === 'walkers') {
+      const { compareWalkers } = await import('./walker-views.mjs')
+      const dark = process.env.DARK === '1'
+      report.walkers = await compareWalkers({ page, settle, outdoor, mobile, when: dark ? night : day, night: dark })
+    }
+    const { compareWindows } = await import('./window-views.mjs')
+    report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {
@@ -4359,6 +4565,10 @@ try {
     else if (process.env.SCENES === 'garden') await gardenViews()
     else if (process.env.SCENES === 'landings') await landingViews()
     else if (process.env.SCENES === 'public-rooms') await publicRooms()
+    else if (process.env.SCENES === 'market') {
+      const { marketViews } = await import('./market-views.mjs')
+      await marketViews({ page, go, shot, outdoor, pose, day, night, mobile, exportScene })
+    }
     else if (process.env.SCENES === 'cafe-patio') await patioViews()
     else if (process.env.SCENES === 'climate') await climateViews()
     else if (process.env.SCENES === 'ground') {
@@ -4384,6 +4594,7 @@ try {
     else if (process.env.SCENES === 'braun') await gymGallery()
     else if (process.env.SCENES === 'braun-court') await gymEntryGallery()
     else if (process.env.SCENES === 'hall') await hallGallery()
+    else if (process.env.SCENES === 'parking') await parkingGallery()
     else if (process.env.SCENES === 'mall') await mallGallery()
     else if (process.env.SCENES === 'grades') await gradeGallery()
     else if (process.env.SCENES === 'institute') await instituteGallery()

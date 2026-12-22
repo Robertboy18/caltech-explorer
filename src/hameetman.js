@@ -1,3 +1,4 @@
+import { marketDoor, redSurround, doorFrame } from './marketDoor'
 import { facade } from './campus'
 const snow = '#f8f7f2',
   graphite = '#363632',
@@ -107,31 +108,32 @@ export function hameetman(b, o, clear) {
   const north = wall(127.77, 25.55, PI, 11.63)
   storefront(north, -5.815, -3.98, [-5.785, -3.98])
   storefront(north, -0.88, 5.815, [-0.88, 0.63, 2.18, 3.73, 5.28])
-  pane(north, -3.98, -0.88, 3.12)
+  pane(north, -3.98, -0.88, marketDoor.top + marketDoor.rise)
   north.box(-2.43, 3.221, 0.021, 3.11, 0.06, 0.123, graphite)
   window(north, -1.65, 6.48, 3.71, 2.68, 3)
-  // The red surround projects well past the recessed pair of glass leaves.
-  const red = '#ef1823',
-    frame = '#261d21'
-  box(130.2, 3.09, 24.61, 3.1, 0.31, 1.88, red)
-  const doors = facade(b, 130.2, y, 25.18, PI)
-  pane(doors, -1.1, 1.1, 0.091, 2.96, 0.025)
-  doors.box(0, 2.781, 0.038, 2.25, 0.105, 0.098, frame)
-  box(130.2, 0.01, 24.42, 2.16, 0.06, 1.46, '#706c64')
-  b.contacts?.box(130.2, 25.18, 2.22, 0.14, 0, y - 0.2, y + 3)
+  redSurround(box)
+  const { x, z, rise, top, head, wall: rear, depth, half, reveal, bar } = marketDoor
+  const doors = facade(b, x, y, z, PI)
+  for (const s of [-1, 1]) box(x + s * marketDoor.leaf, 3.04, rear, 0.052, 0.36, 0.11, graphite)
+  doorFrame(
+    (u, v, w, h) => box(x + u, v + rise, z - 0.027, w, h, 0.054, '#323133'),
+    (u, v, w, h) => pane(doors, u - w / 2, u + w / 2, v + rise - h / 2, v + rise + h / 2, 0.025),
+  )
+  b.contacts?.box(x, z, 2 * reveal, 0.14, 0, y - 0.2, y + head + rise)
+  b.contacts?.box(x, rear - depth / 2, 2 * reveal, depth, 0, y + head + rise, y + top + rise)
   for (const s of [-1, 1]) {
-    const x = 130.2 + s * 0.54,
-      jamb = 130.2 + s * 1.32
-    box(jamb, 1.41, 24.61, 0.46, 3.07, 1.88, red)
-    b.contacts?.box(jamb, 24.61, 0.46, 1.88, 0, y - 0.2, y + 3.25)
-    for (const j of [-1, 1]) box(x + j * 0.505, 1.39, 25.15, 0.072, 2.79, 0.113, frame)
-    box(x, 0.132, 25.15, 1.079, 0.245, 0.116, frame)
-    box(x, 1.054, 25.192, 1.06, 0.068, 0.072, frame)
-    box(130.2 + s * 0.127, 1.16, 25.011, 0.033, 0.491, 0.033, '#d0d0cb')
-    for (const v of [0.95, 1.37]) box(130.2 + s * 0.127, v, 25.07, 0.034, 0.031, 0.121, '#acb0ad')
+    const jamb = x + s * (half + reveal) * 0.5
+    b.contacts?.box(jamb, rear - depth / 2, half - reveal, depth, 0, y - 0.2, y + top + rise)
+    box(jamb, 1.61, rear - depth - 0.004, half - reveal, 0.012, 0.009, '#991922')
+    box(x + s * 0.095, bar + 0.123, z - 0.143, 0.039, 0.395, 0.039, '#d1d0ca')
+    for (const v of [bar + 0.006, bar + 0.286])
+      box(x + s * 0.095, v, z - 0.084, 0.042, 0.045, 0.116, '#a6a6a5')
   }
   // White split R/D emblem on the east jamb, visible along the courtyard.
-  const rd = facade(b, 131.75, y, 24.61, PI / 2)
+  const rd = facade(b, x + half, y, rear - depth / 2, PI / 2)
+  rd.box(0, 1.492, 0.005, depth, 0.014, 0.012, '#8a111c')
+  rd.box(-0.157, 0.431, 0.009, 0.136, 0.153, 0.034, '#63202c')
+  rd.box(-0.157, 0.431, 0.038, 0.08, 0.094, 0.055, '#777675')
   for (const [u, v, w, h] of [
     [0, 30, 40, 9],
     [0, 31, 8, 41],

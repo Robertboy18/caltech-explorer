@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { joystick } from './touchInput'
 
 // Software WebGL can spend several seconds on a single scene change.
 // Let movement depend on rendered frames, keeping the café's real order clock.
@@ -532,31 +533,27 @@ test.describe('touchscreen riding', () => {
     await page.goto('/')
     await page.tap('[data-mode="0"]', { timeout: 90000 })
     const stick = page.locator('#stick')
-    const bounds = await stick.boundingBox()
-    const input = await page.context().newCDPSession(page)
-    const finger = forward => ({
-      id: 1, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 - forward,
-    })
-    const look = { id: 2, x: 310, y: 360 }
-    const send = (type, ...touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints })
-    await send('touchStart', finger(0))
-    await send('touchMove', finger(35))
+    const input = await joystick(page)
+    await input.start()
+    await input.move(0, -35)
     await expect(stick).not.toHaveClass(/sprinting/)
-    await send('touchMove', finger(64))
+    await input.move(0, -64)
     await expect(stick).toHaveClass(/sprinting/)
-    await send('touchStart', finger(64), look)
-    await send('touchMove', finger(48), { ...look, x: 255 })
+    await input.lookWhileSteering(24, -48)
+    await expect.poll(() => stick.evaluate(node =>
+      new DOMMatrixReadOnly(getComputedStyle(node.firstElementChild).transform).m41
+    )).toBeGreaterThan(6)
     await expect(stick).toHaveClass(/sprinting/)
-    await send('touchCancel')
+    await input.cancel()
     await expect(stick).not.toHaveClass(/sprinting/)
     expect(await page.evaluate(() => visualViewport.scale)).toBe(1)
-    await send('touchStart', finger(0))
-    await send('touchMove', finger(64))
+    await input.start()
+    await input.move(0, -64)
     await expect(stick).toHaveClass(/sprinting/)
     await page.setViewportSize({ width: 390, height: 672 })
     await expect(stick).not.toHaveClass(/sprinting/)
-    await send('touchCancel')
-    await input.detach()
+    await input.cancel()
+    await input.close()
   })
   test('the map, tour and joystick stay usable on rotation', async ({
     page,
@@ -636,6 +633,26 @@ test('climb from Catalina South, visit the central patio and return to the Del M
   await key('3')
   await expect(at('#modes .selected')).toContainText('Bike')
   await shot('del-mar-court')
+  expect(errors).toEqual([])
+})
+
+test('the fixed glass next to the Red Door entrance does not act as a door', async ({page}, info)=>{
+  const errors=monitor(page)
+  const walk = await fixedFrames(page)
+  await useLowGraphics(page)
+  await page.goto('/#inside-051')
+  const title=page.locator('#roomType')
+  await expect(title).toContainText('Red Door',{timeout:90000})
+  await walk('KeyD',7)
+  await walk('KeyS',5)
+  await expect(page.locator('body')).toHaveClass(/room-view/)
+  await page.screenshot({path:info.outputPath('sidelight.png')})
+  await walk('KeyA',3)
+  await expect(page.locator('#interact')).toContainText('Enter Red Door')
+  await expect(page.locator('body')).not.toHaveClass(/room-view/)
+  await page.keyboard.press('e')
+  await expect(page.locator('body')).toHaveClass(/room-view/)
+  await expect(title).toContainText('Red Door')
   expect(errors).toEqual([])
 })
 
@@ -859,6 +876,20 @@ test('return to the North Houses porch from both the card and keyboard', async (
   expect(errors).toEqual([])
 })
 
+test('the polished floors render on High in Braun Gym and Browne', async ({ page }, info) => {
+  const { errors, at, shot } = simulator(page, info)
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'high'))
+  await page.goto('/#inside-003')
+  await expectScene(at('#exitGym')).toBeVisible()
+  await expect(at('#world')).toHaveAttribute('data-quality', 'high')
+  await shot('hardwood')
+  await page.goto('/#inside-052')
+  await expectScene(at('#roomType')).toHaveText('Browne · Dining hall')
+  await expect(at('#world')).toHaveAttribute('data-quality', 'high')
+  await shot('servery')
+  expect(errors).toEqual([])
+})
+
 test('enter Browne from each side and return through the same pair of doors', async ({
   page,
 }, info) => {
@@ -909,21 +940,14 @@ test.describe('Cahill lobby on touchscreens', () => {
     await expect(at('#roomType')).toHaveText('Cahill · Astronomy lobby')
     // Cross to the long bench on the left. The short bench on the right
     // follows the angled window away from the visitor.
-    const stick = await at('#stick').boundingBox()
-    const finger = await page.context().newCDPSession(page)
-    const drag = (type, dx) =>
-      finger.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints:
-          dx == null ? [] : [{ x: stick.x + stick.width / 2 + dx, y: stick.y + stick.height / 2 }],
-      })
-    await drag('touchStart', 0)
+    const finger = await joystick(page)
+    await finger.start()
     try {
-      await drag('touchMove', -28)
+      await finger.move(-28, 0)
       await expectScene(action).toHaveText('Sit down')
     } finally {
-      await drag('touchEnd')
-      await finger.detach()
+      await finger.end()
+      await finger.close()
     }
     await action.tap()
     await expect(action).toHaveText('Stand up')
