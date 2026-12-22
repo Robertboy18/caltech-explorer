@@ -415,6 +415,8 @@ export function cartModels(shared) {
     const running = cart.lights.geometry
     cart.illuminate = (darkness, braking) => {
       const lamp = cart.lights
+      // The brake material stays opaque, so the road beam reads this instead.
+      cart.headlight = darkness
       lamp.visible = !!(darkness || braking)
       if (!lamp.visible) return
       lamp.geometry = braking ? brake : running
