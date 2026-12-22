@@ -1,6 +1,7 @@
 import { beaverLeg } from './beaverLeg'
 import { fur, paw } from './beaver'
 import * as T from 'three'
+import { scarfTail } from './scarf'
 import { recoverReach, sweptCamera } from './lens'
 import { driverZ } from './cartStops'
 import { receiveCabShadow, riderShadowLayer } from './bikeShadow'
@@ -222,7 +223,14 @@ export function bicycle(bike, part, ball, box, stick, model) {
       pedal: cube(tire, 0, 0, 0, 0.148, 0.036, 0.074),
     })
   }
-  const moving = new Set(legs.flatMap(Object.values))
+  dot(0xff5409, 0, 1.464, 0.05, 0.315, 0.097, 0.279)
+  dot(0xffedcb, 0, 1.476, 0.05, 0.318, 0.022, 0.282)
+  dot(0xff5409, -0.16, 1.45, 0.257, 0.111, 0.078, 0.087)
+  const scarf = scarfTail(bike, 0.55, 0.175, 0xff5409)
+  scarf.position.set(-0.16, 1.45, 0.257)
+  scarf.rotation.set(0.13, -0.4, 0, 'YXZ')
+  const moving = new Set([scarf, ...legs.flatMap(Object.values)])
+  // Keep references to the animated feet in local space for the ground shader.
   bike.userData.feet = legs.map(l => l.foot.position)
   batchParts(drivingArms, moving)
   for (const wheel of wheels) batchParts(wheel, moving)
@@ -230,7 +238,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
   // The static head and torso are batched on the root. Keep the real
   // handlebar, steering paws and pedals in view, even when looking down.
   const upper = bike.children.filter(o => o.isMesh && !moving.has(o))
-  upper.push(paddle)
+  upper.push(scarf, paddle)
   let masked = false
   function maskRider(inside) {
     if (inside === masked) return
@@ -244,7 +252,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
     if (o.material.isMeshLambertMaterial) o.material.onBeforeCompile = receiveCabShadow
   })
   // Fold the whole paddle across the bench. Its tip clears the arms of
-  // the narrow cloister bench.
+  // the narrow cloister bench and the scarf hangs in front of the slats.
   let folded = false
   function benchPose(sitting) {
     if (folded === sitting) return
@@ -254,10 +262,12 @@ export function bicycle(bike, part, ball, box, stick, model) {
       paddle.scale.z = .78
       vector.copy(tail.position).multiply(paddle.scale).applyQuaternion(paddle.quaternion)
       paddle.position.set(.407, .968, .205).sub(vector)
+      scarf.rotation.set(1.13, -1.16, 0, 'YXZ')
     } else {
       paddle.position.set(0, 0, 0)
       paddle.rotation.set(0, 0, 0)
       paddle.scale.z = 1
+      scarf.rotation.set(0.13, -0.4, 0, 'YXZ')
     }
   }
   let distance = 0, phase = 0, stride = 0
@@ -276,7 +286,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
     tail.rotation.x = walking && !p.seat ? 0.54 : 0.26
     tail.position.y = walking && !p.seat ? 0.872 : 1.035
     benchPose(walking && !!p.seat && !cart)
-    paddle.visible = !cart
+    paddle.visible = scarf.visible = !cart
     for (const {arm} of arms) {
       arm.visible = !cart || passenger
       if (passenger) arm.rotation.x = -.55
@@ -340,6 +350,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
         l.foot.position.set(...foot)
       }
       tail.rotation.y = swing * 0.072
+      scarf.rotation.x = .42 - .26 * run + .09 * swing
       bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor)
       return
     }
@@ -371,6 +382,7 @@ export function bicycle(bike, part, ball, box, stick, model) {
     // The freewheel lets the tyres continue turning under resting feet.
     if (p.pedalling !== false) phase += travel * 0.91
     tail.rotation.y = 0.026 * sin(phase * 2)
+    scarf.rotation.x = 0.125 + 0.056 * sin(phase * 4)
     for (const l of legs) {
       const x = l.hip[0],
         v = 0.36 + l.s * 0.155 * cos(phase),

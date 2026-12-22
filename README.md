@@ -36,6 +36,10 @@ Open **Map → Tour** for 21 stops from [Caltech’s self-guided walk](https://w
 
 Choose **Walk** or **Bike** at the top of the map, then pick a place. Check the entrance and travel time, leave the turquoise line on or hide it, then start. Tap the distance to reopen the map, change the line or end the route. The path updates if you turn off it. **Jump** still takes you straight to a viewpoint. For the Bechtel study tables, choose **Route to Bechtel entrance** to preview an exterior route or **Jump to terrace** to visit the separate viewpoint. These are simulator directions only. They use your character's position and don’t use device location.
 
+Choose **Fly** on the map to steer toward a destination using the arrow, compass and straight-line distance. Fly over or around buildings yourself. Switching between walking, cycling and flying keeps the destination. Landing recalculates the ground route.
+
+Talk to a student using **T** or the nearby prompt. Choose two different conversation topics to unlock **Make friends**. Choose **Walk with me** to invite a friend along. They travel on foot, even if you fly, and wait outside buildings. To part ways, choose **Stop following** in chat or Settings. **Unfriend** removes the friendship. Friends greet you with lines of their own. A green pin marks each friend on the minimap, with an arrow at the rim for those farther away, and the campus map shows their names. This device remembers your friends and conversation topics.
+
 Open a tour note and choose **Listen** to read it aloud with an English voice installed on the device. Close the note or choose **Stop listening** to end playback. Text works even when the browser has no local voice.
 
 At Red Door, order at the register beside the pastries and collect your espresso at the main counter. You can leave and come back while it brews.
@@ -50,7 +54,7 @@ Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. F
 
 ### Local multiplayer preview
 
-Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
+Run `npm run rooms` and visit [localhost on port 4201](http://127.0.0.1:4201/). Choose **Play together** next to Settings, then **Create private room**. Open the copied invitation in a second browser tab on this computer. Use **M** to see the group on the campus map, where each visitor has a rounded name tag in their scarf color. The minimap shows nearby players and arrows point toward teammates outside your view. Each room keeps its own campus, vehicles, pedestrians, café orders and activities. Use **Play together → Reopen world** in the creator’s browser to continue after everyone leaves. The owner can delete it there. Keep the invitation private and preserve the creator’s browser storage. The [local room notes](docs/alpha.md#local-multiplayer) explain controls, limits and tests.
 
 ## Install the app
 

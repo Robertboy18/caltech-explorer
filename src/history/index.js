@@ -17,7 +17,7 @@ const dates = {
   ],
 }
 
-export function openHistory(host, data, ground, compact, initialYear) {
+export function openHistory(host, data, ground, compact, initialYear, onSelect) {
   host.id = 'history'
   host.innerHTML = `
     <div class="era-years" role="group" aria-label="Year">
@@ -85,6 +85,7 @@ export function openHistory(host, data, ground, compact, initialYear) {
   for (const button of buttons)
     button.onclick = () => {
       switchYear(Number(button.dataset.year))
+      onSelect?.(Number(button.dataset.year))
       history.replaceState(history.state, '', '#throop-' + button.dataset.year)
     }
   for (const a of host.querySelectorAll('nav a')) a.onclick = () => dialog.close()
@@ -94,4 +95,11 @@ export function openHistory(host, data, ground, compact, initialYear) {
     unavailable(error)
   }
   switchYear(initialYear)
+  let current=initialYear, canEdit=true
+  return (year, host) => {
+    if(canEdit!==host) for(const button of buttons) button.disabled=!host
+    canEdit=host
+    if(current!==year) switchYear(year)
+    current=year
+  }
 }

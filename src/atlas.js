@@ -1,3 +1,5 @@
+import { atlasLabels } from './mapPins'
+import { friendChanges } from './friends'
 import { tourKey, tourStops, hasVisited, visitCount, suggestedStop } from './tourProgress'
 import './walk.css'
 import { directionsPanel } from './wayfinding/finder'
@@ -120,6 +122,10 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
     // The stories view replaces the contents of this same dialog.
     if (!map.isConnected) return
     drawMap(map,preview?.marker??p,r,x,z,preview)
+    paintPlaces()
+    atlasLabels(map.parentElement)
+  }
+  function paintPlaces() {
     pins.replaceChildren()
     const w = map.clientWidth,
       boxes = []
@@ -392,9 +398,11 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
   }
   const observer = new ResizeObserver(paint)
   observer.observe(map)
-  map
-    .closest('dialog')
-    .addEventListener('close', () => observer.disconnect(), { once: true })
+  friendChanges.addEventListener('change', paint)
+  map.closest('dialog').addEventListener('close', () => {
+    observer.disconnect()
+    friendChanges.removeEventListener('change', paint)
+  }, { once: true })
   function frameTrip(trip) {
     preview=trip
     if(trip){

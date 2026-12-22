@@ -10,8 +10,23 @@ export const nicknames = [
   'Meteor',
   'Photon',
 ]
+export const displayName = (player) => player?.alias || nicknames[player?.slot] || 'A visitor'
+
+export function roomAlias(raw) {
+  if (typeof raw !== 'string') return
+  const alias = raw.trim().normalize('NFKC').replace(/ +/g, ' ')
+  if (!alias) return ''
+  if (!/^\p{L}[\p{L}\p{M}\d _-]{0,13}$/u.test(alias) || alias.length > 14) return
+  const name = alias.toLowerCase()
+  if (
+    nicknames.some((n) => n.toLowerCase() === name) ||
+    ['host', 'you', 'owner', 'system'].includes(name)
+  )
+    return
+  return alias
+}
 export const colors = [
-  '#e57643',
+  '#ff6522',
   '#6089d9',
   '#2d9678',
   '#b07bd3',
@@ -35,7 +50,7 @@ export const course = [
   { name: 'Red Door · north terrace', x: 130.2, z: 22.35 },
   { name: 'Beckman Auditorium · south apron', x: -22, z: -145.5 },
 ]
-export const protocol = 'campus-room-v1'
+export const protocol = 'campus-room-v2'
 export const validID = (value) =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)

@@ -1,6 +1,7 @@
+import { savedWorlds, forget } from './owned'
 import { $, dialog, modal, icon } from '../ui'
 import { puzzles } from '../rules/stack'
-import { colors, course, nearby, nicknames, phrases, reactions } from './protocol'
+import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
 
 function element(tag, text, style) {
@@ -25,7 +26,7 @@ function link(invite) {
 const tabs = ['People', 'Nearby', 'Games']
 const shades = ['Tangerine', 'Sky', 'Jade', 'Iris', 'Ochre', 'Rose', 'Lagoon', 'Clay']
 
-export function roomPanel({ begin, send, leave, pose, navigation }) {
+export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   let state,
     id,
     invite,
@@ -34,6 +35,7 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
     planning,
     relay,
     section = 0,
+    aliasDraft,
     draft = '',
     message = '',
     timer,
@@ -54,7 +56,7 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
   bubble.hidden = true
   $('#hud').append(bubble)
   const member = (key) => state?.players.find((a) => a.id === key)
-  const name = (key) => nicknames[member(key)?.slot] ?? 'A visitor'
+  const name = (key) => displayName(member(key))
   const host = () => id === state?.host
   const active = () => dialog.open && $('#room-panel')
 
@@ -81,6 +83,7 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
     clearRelay()
     message = ''
     draft = ''
+    aliasDraft = undefined
     questions.length = chat.length = 0
     section = 0
     removing = null
@@ -144,7 +147,7 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
       )
       root.append(
         line(
-          'Each room runs on localhost. There’s no public listing or saved chat. The host reviews messages typed by guests.',
+          'Saved on this computer until the owner deletes it. No chat is saved. The host reviews messages typed by guests.',
         ),
       )
       if (invite) root.append(button('Join room', () => begin(invite, false), 'room-action'))
@@ -156,6 +159,24 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
             'room-action',
           ),
         )
+      if (!invite)
+        for (const item of savedWorlds()) {
+          const row = group('room-controls')
+          row.append(
+            button('Reopen world · ' + item.room.slice(0, 6), () => begin(item, false)),
+            button('Forget', () => {
+              if (
+                confirm(
+                  'Forget owner access on this browser? The saved world will remain on the server.',
+                )
+              ) {
+                forget(item.room)
+                refresh()
+              }
+            }),
+          )
+          root.append(row)
+        }
       root.append(
         button(
           'Stay solo',
@@ -226,6 +247,23 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
           : 'Only share this local link with people you trust.',
       ),
     )
+    if (ownership().owner) {
+      const row = group('room-controls')
+      row.append(
+        line(
+          ownership().saved
+            ? 'World · ' + invite.room.slice(0, 6) + ' · Owner access saved in this browser.'
+            : 'Owner access could not be saved in this browser.',
+        ),
+      )
+      row.append(
+        button('Delete world', () => {
+          if (confirm('Permanently delete this world and disconnect everyone?'))
+            send({ type: 'delete' })
+        }),
+      )
+      root.append(row)
+    }
     const list = group('room-list')
     root.append(list)
     const here = pose()
@@ -281,6 +319,26 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
       }
       list.append(row)
     }
+    const me = member(id)
+    const rename = element('form')
+    const field = element('input')
+    field.placeholder = nicknames[me.slot]
+    field.value = aliasDraft ?? me.alias ?? ''
+    field.maxLength = 14
+    field.autocomplete = 'off'
+    field.setAttribute('aria-label', 'Display name')
+    field.oninput = () => {
+      aliasDraft = field.value
+    }
+    const apply = button('Save name', null)
+    apply.type = 'submit'
+    rename.onsubmit = (event) => {
+      event.preventDefault()
+      send({ type: 'rename', name: field.value })
+    }
+    rename.append(field, apply)
+    if (me.alias) rename.append(button('Reset', () => send({ type: 'rename', name: '' })))
+    root.append(line('Your name in this room', 'room-subhead'), rename)
     root.append(line('Your scarf', 'room-subhead'))
     const palette = group('room-palette')
     for (const [index, color] of colors.entries()) {
@@ -487,6 +545,11 @@ export function roomPanel({ begin, send, leave, pose, navigation }) {
         (next.game?.name !== 'relay' || previous.game.stamps.length !== next.game.stamps.length)
       )
         clearRelay()
+      if (
+        previous?.players.find((v) => v.id === self)?.alias !==
+        next.players.find((v) => v.id === self)?.alias
+      )
+        aliasDraft = undefined
       state = next
       id = self
       progress = ''

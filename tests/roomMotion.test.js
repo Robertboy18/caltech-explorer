@@ -1,0 +1,198 @@
+import { test, expect } from 'vitest'
+import { acceptMove, advanceMotion, talkTo, studentPosition } from '../rooms/motion.js'
+import { createWorld } from '../rooms/world.js'
+import { tickObjects } from '../rooms/objects.js'
+import { ground, routes, staticBlock } from '../rooms/playfield.js'
+import { applyFall, studentAt } from '../src/together/movement.js'
+import { helperDelay } from '../src/roomRules.js'
+
+function setup() {
+  const a = { id: 1 }
+  const b = { id: 2 }
+  const s = { world: createWorld(Date.UTC(2026, 11, 20, 22)), players: [a, b], carts: [] }
+  const pose = (x, z, mode = 0) => ({
+    x,
+    z,
+    mode,
+    y: ground(x, z),
+    room: '',
+    pitch: 0,
+    yaw: Math.PI / 2,
+    sitting: false,
+  })
+  const move = (p, position, t, jump = false) => {
+    const result = acceptMove(s, p, position, t, jump)
+    if (result.pose) p.pose = result.pose
+    return result
+  }
+  return { s, a, b, pose, move, m: s.world.motion }
+}
+
+test('server sweeps moving vehicles and the same knockdown clock drives both visitors', () => {
+  const { s, m, a, b, move, pose } = setup()
+  move(a, pose(-26, -28, 2), 0)
+  move(b, pose(-24, -28), 0)
+  expect(move(a, pose(-24.8, -28, 2), 100).changed).toBe(true)
+  const fallen = structuredClone(m)
+  const local = {}
+  const remote = {}
+  expect(move(b, pose(-16, -28), 1100, true).pose).toBeNull()
+  for (const t of [100, 430, 1000, 3700]) {
+    expect(applyFall(local, 0, m, b.id, t)).toBe(true)
+    expect(applyFall(remote, 0, fallen, b.id, t)).toBe(true)
+    expect(local).toEqual(remote)
+    if (t === 1000) expect(local.knockdown.tilt).toBe(1)
+  }
+  expect(advanceMotion(s, 4100)).toBe(true)
+  expect(m.falls).toEqual({})
+  expect(b.recovered).toBe(4100)
+  expect(applyFall(local, 0, m, b.id, 4100)).toBe(false)
+  expect(local.x).toBe(-24)
+})
+
+test('jump, level change, cart passenger and implausible input cause no impacts', () => {
+  const { s, m, a, b, pose, move } = setup()
+  move(a, pose(-26, -28, 2), 0)
+  move(b, pose(-24, -28), 0)
+  expect(move(a, pose(-2, -28, 2), 150).pose).toBeNull()
+  expect(move(a, pose(-24.8, -28, 2), 200, true).jump).toBe(true)
+  b.pose.y += 3
+  move(a, pose(-23.6, -28, 2), 300)
+  s.carts.push({ driver: a.id, passenger: b.id, x: -23.6, z: -28, yaw: Math.PI / 2 })
+  b.pose = a.pose
+  expect(move(a, pose(-22.4, -28, 2), 400).pose).toBeTruthy()
+  expect(m.falls).toEqual({})
+})
+
+test('physical separation permits moving apart, indoor floor isolation and cart blocking', () => {
+  const { a, b, s, move, pose } = setup()
+  move(a, pose(-26, -28), 0)
+  move(b, pose(-25, -28), 0)
+  expect(move(a, pose(-24.8, -28), 100).pose).toBeNull()
+  expect(move(a, pose(-26.5, -28), 200).pose).toBeTruthy()
+  s.carts.push({ x: -25, z: -28, yaw: 0 })
+  b.pose = { ...pose(0, 1), room: '043-1', y: 0 }
+  expect(move(a, pose(-25.8, -28), 300).pose).toBeNull()
+  const c = { ...b.pose, room: '043-2' }
+  expect(move(a, c, 350, true).pose).toEqual(c)
+  expect(move(a, { ...c, x: c.x + 0.5 }, 450).pose).toBeTruthy()
+  expect(move(a, { ...c, sitting: true }, 500).pose).toBeNull()
+})
+
+test('server uses baked ground solids and permits jumps only to a clear destination', () => {
+  const { a, move, pose } = setup()
+  expect(staticBlock(0, 0)).toBe(true)
+  expect(staticBlock(0, -1)).toBe(false)
+  move(a, pose(0, -1), 0)
+  expect(move(a, pose(0, 1), 300).pose).toBeNull()
+  expect(move(a, pose(0, 1), 400, true).pose).toBeTruthy()
+  expect(move(a, pose(0, 0), 500, true).pose).toBeNull()
+})
+
+test('the same student falls and returns on every client including late arrivals', () => {
+  const { s, m, a, move, pose } = setup()
+  const start = studentPosition(m, 0, 100)
+  move(a, pose(start.x - 2, start.z, 2), 0)
+  expect(move(a, pose(start.x - 1, start.z, 2), 100).changed).toBe(true)
+  const record = structuredClone(m.students[0])
+  const person = routes[0],
+    route = person.paths[m.period]
+  const local = studentPosition(m, 0, 1700)
+  expect(local.fall).toBe(1)
+  expect(studentAt(person, route, false, m.period, 1700, record)).toEqual(local)
+  expect(advanceMotion(s, 4100)).toBe(true)
+  expect(studentPosition(m, 0, 4100)).toEqual(start)
+  expect(m.students[0].recovered).toBe(4100)
+})
+
+test('talk pauses one visitor, rejects distant speakers and expires without client timer', () => {
+  const { s, m, a, b, move, pose } = setup()
+  move(a, pose(-23, -27), 0)
+  move(b, pose(-66, -27), 0)
+  expect(talkTo(s, b, 0, 50)).toBe(false)
+  expect(talkTo(s, a, 0, 100)).toBe(true)
+  expect(talkTo(s, a, 0, 200)).toBe(false)
+  expect(studentPosition(m, 0, 100).x).toBe(studentPosition(m, 0, 9900).x)
+  advanceMotion(s, 20200)
+  expect(m.students[0]).toEqual({ delay: 20000 })
+})
+
+test('the cannon dispatcher selects the same helper even with no camera nearby', () => {
+  const { s, m } = setup()
+  const gun = (s.world.objects.cannon = { phase: 'down', start: 0 })
+  const t = helperDelay * 1000
+  expect(tickObjects(s, t)).toBe(true)
+  const { id, arriveAt } = gun.helper
+  expect(studentPosition(m, id, arriveAt).helping).toBe(true)
+  tickObjects(s, arriveAt)
+  expect(s.world.objects.cannon.phase).toBe('rising')
+  advanceMotion(s, m.students[id].task.until)
+  expect(m.students[id].task).toBeUndefined()
+})
+
+test('a shared spawn in a blocked cell is moved to separate clear ground', () => {
+  const { a, b, move, pose } = setup()
+  for (const p of [a, b]) {
+    const r = move(p, pose(0, 0), 0, true)
+    expect(r.correct).toBe(true)
+    expect(staticBlock(r.pose.x, r.pose.z)).toBe(false)
+  }
+  expect(Math.hypot(a.pose.x - b.pose.x, a.pose.z - b.pose.z)).toBeGreaterThanOrEqual(0.58)
+})
+
+test('room keys and built interior walls hold even when motion samples skip a counter', () => {
+  const { a, move, pose } = setup()
+  const inside = { ...pose(0, 1), room: '051', y: 0 }
+  expect(move(a, { ...inside, room: 'constructor' }, 0).pose).toBeNull()
+  expect(move(a, { ...inside, room: 'unknown' }, 0).pose).toBeNull()
+  expect(move(a, inside, 0).pose).toEqual(inside)
+  expect(move(a, { ...inside, x: 6 }, 500).pose).toBeNull()
+  expect(move(a, { ...inside, x: 6 }, 500, true).pose).toBeTruthy()
+  expect(move(a, { ...inside, x: 90 }, 600, true).pose).toBeNull()
+})
+
+test('flight respects campus roofs, altitude limits and vertical travel budget', () => {
+  const { a, move, pose } = setup()
+  const fly = { ...pose(0, -60, 1), y: ground(0, -60) + 3 }
+  expect(move(a, fly, 0).pose).toBeNull()
+  expect(move(a, { ...fly, y: fly.y + 220 }, 0).pose).toBeNull()
+  const high = { ...fly, y: fly.y + 80 }
+  expect(move(a, high, 10).pose).toEqual(high)
+  expect(move(a, { ...high, y: high.y - 40 }, 100).pose).toBeNull()
+  expect(move(a, { ...high, y: high.y - 1, z: -58 }, 100).pose).toBeTruthy()
+})
+
+test('a parked cart between two valid bike positions cannot be skipped', () => {
+  const { a, s, move, pose } = setup()
+  s.carts.push({ x: -25, z: -28, yaw: 0 })
+  expect(move(a, pose(-27, -28, 2), 0).pose).toBeTruthy()
+  expect(move(a, pose(-23, -28, 2), 350).pose).toBeNull()
+  expect(move(a, pose(-27, -29, 2), 450, true).pose).toBeTruthy()
+})
+
+test('both cart occupants can exit simultaneously without overlapping or generating a hit', () => {
+  const { a, b, s, move, pose, m } = setup()
+  s.carts.push({ x: -25, z: -28, yaw: 0 })
+  for (const p of [a, b]) {
+    p.pose = pose(-25, -28, 2)
+    p.exiting = true
+  }
+  const door = pose(-25, -30.46)
+  expect(move(a, pose(-20, -28), 40).pose).toBeNull()
+  expect(a.exiting).toBe(true)
+  expect(move(a, door, 50).pose).toEqual(door)
+  expect(move(b, door, 50).correct).toBe(true)
+  expect(Math.hypot(a.pose.x - b.pose.x, a.pose.z - b.pose.z)).toBeGreaterThanOrEqual(0.58)
+  expect(m.falls).toEqual({})
+  for (const p of [a, b]) {
+    expect(p.exiting).toBeUndefined()
+    expect(staticBlock(p.pose.x, p.pose.z)).toBe(false)
+  }
+})
+
+test('travel along a wall remains legal while crossing is denied', () => {
+  const { a, move, pose } = setup()
+  expect(move(a, pose(-2, -0.1), 0).pose).toBeTruthy()
+  expect(move(a, pose(2, -0.1), 350).pose).toBeTruthy()
+  expect(move(a, pose(2, 0.7), 450).pose).toBeNull()
+})

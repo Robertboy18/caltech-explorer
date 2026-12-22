@@ -9,6 +9,7 @@ export function seating(seats) {
     get seat() {
       return seat
     },
+    seats,
     stand,
     action({ x, z }) {
       if (seat) return ['Stand up', stand]
@@ -31,6 +32,7 @@ export function seating(seats) {
           () => {
             seat = nearest
           },
+          nearest,
         ]
     },
   }

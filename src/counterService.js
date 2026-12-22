@@ -210,12 +210,42 @@ export function counterService(model) {
   const cupShadow = contact(model, cup, 0.072, 0.072)
   const bagShadow = contact(model, bag, 0.102, 0.132)
   model.add(cup, bag, pour)
-  let previous
+  // The first ticket stays on the handoff board as the next customer
+  // orders. Reuse cup and bag geometry for the other seven group members.
+  const waiting = []
+  let previous, queue = ''
+  function pendingOrders(orders) {
+    const key = orders?.map(q => q.ticket).join('/') || ''
+    if (key === queue) return false
+    queue = key
+    for (const pair of waiting) pair.cup.visible = pair.bag.visible = false
+    orders?.forEach((ticket, i) => {
+      if (!waiting[i]) {
+        const served = cup.clone(), wrapped = bag.clone()
+        served.rotation.y = wrapped.rotation.y = -half
+        const liquid = served.children[0]
+        liquid.visible = true
+        liquid.scale.setScalar(0.041)
+        liquid.position.y = 0.025
+        model.add(served,wrapped)
+        waiting.push({cup:served,bag:wrapped})
+      }
+      const pair = waiting[i]
+      const x = i < 4 ? 1.72 : 2.28, z = 0.92 + 0.207*(i%4)
+      pair.cup.position.set(x, espresso.board + cupBase, z)
+      pair.bag.position.set(x + (i<4 ? 0.16 : -0.16), espresso.board + bagBase, z)
+      pair.cup.visible = true
+      pair.bag.visible = ticket.pastry
+    })
+    return true
+  }
   function update(order) {
     // Keep the idle canvas reusable, including while a finished order waits.
     const frame = order ? Math.floor(Math.min(brewTime + returnTime, order.elapsed) * 0.03) : -1
     const key = order ? frame * 4 + (order.pastry ? 2 : 0) + (order.collected ? 1 : 0) : -1
-    if (key === previous) return key
+    const queueChanged = pendingOrders(order?.waiting)
+    const stamp = queue ? key + ':' + queue : key
+    if (!queueChanged && key === previous) return stamp
     previous = key
     const t = (Math.max(0, frame) * 1000) / 30
     const pose = servicePose(t, order?.pastry)
@@ -276,7 +306,7 @@ export function counterService(model) {
       t < 430 ? orderDesk.top : espresso.board,
       1 - ease(t, 175, 218) + land,
     )
-    return key
+    return stamp
   }
   update(null)
   return update

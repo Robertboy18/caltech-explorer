@@ -1,3 +1,5 @@
+import { roomObjects } from './roomObjects'
+import { cannonAngle as angle, cannonX as x, cannonZ as z, tipReach as reach, standOffset as stand } from './roomRules'
 import { contactShade } from './contactShade'
 import { Group, TorusGeometry } from 'three'
 import {
@@ -25,10 +27,7 @@ import {
 // The stationary landmark outside Fleming. Positions use three B23 clusters
 // on the entrance apron. The silhouette and spoke pattern are fitted to the
 // January 2024 west view. The game uses a separate depot on Olive Walk.
-const angle = -0.18,
-  x = 197.708,
-  z = 97.81,
-  c = Math.cos(angle),
+const c = Math.cos(angle),
   s = Math.sin(angle)
 export const cannonSite = [x, z]
 const radius = pivot,
@@ -39,9 +38,7 @@ const radius = pivot,
 const tau = Math.PI * 2
 // Depth of one collision slice, how near the muzzle starts the tip and
 // how far from the barrel's axis a lifter stands.
-const slice = 0.3,
-  reach = 0.62,
-  stand = 0.46
+const slice = 0.3
 
 // A turned strip (radii on either end). Profile changes share ring vertices.
 // Supply the mapping for a wheel, a hub or the long copper-coloured surface.
@@ -419,11 +416,53 @@ export function cannonPose() {
   return lift ? liftPose(lift.clock, site.drop, lift.release, lift.reach) : null
 }
 
+// Store only the local interaction state. The same carriage, collision
+// slabs and material instances are reused when visiting another world.
+export function saveCannon() {
+  const { state, tilt, lift, clock, carry, armed, waited } = site
+  return { state, tilt, lift, clock, carry, armed, waited }
+}
+function rotateBarrel(tilt) {
+  site.tilt = tilt
+  settle(site.slabs, tilt)
+  if (site.body) site.body.rotation.x = -tilt
+}
+export function restoreCannon(saved) {
+  Object.assign(site, saved)
+  rotateBarrel(saved.tilt)
+}
+function sharedTick(world, rider) {
+  const { phase, start, reach: palms } = world.cannon
+  const elapsed = Math.max(0,(world.now()-start)*0.001)
+  const prior = site.state
+  site.state = phase
+  site.waited = phase === 'down' ? elapsed : 0
+  site.lift = phase === 'rising'
+    ? {clock:elapsed, reach:palms, release:releaseAngle(palms,site.drop)}
+    : null
+  if (phase === 'up') {
+    const v = rider && along(rider.x, rider.z)
+    if (!rider || v === undefined || v > 0) site.armed = true
+    else if (site.armed && v < muzzle + reach) world.tip()
+  } else site.armed = false
+  const tilt = phase === 'falling' ? fallAt(elapsed,site.drop)
+    : phase === 'rising' ? liftAt(elapsed,site.drop,site.lift.release)
+    : phase === 'down' ? site.drop : 0
+  const moving = phase === 'falling' || phase === 'rising'
+  if (tilt !== site.tilt) {
+    site.carry = !!rider && carry(rider,site.tilt,tilt)
+    rotateBarrel(tilt)
+  }
+  if (!moving) site.carry = false
+  return moving ? 1 : prior !== phase ? 2 : 0
+}
+
 // Advance the barrel. A rider is the visitor's position while standing
 // on the spine. Reaching the muzzle tips it, and the turning barrel moves
 // the rider with it. Returns 1 while the barrel moves and 2 on the frame
 // it comes to rest, when its shadow should be redrawn.
 export function cannonTick(dt, rider) {
+  if (roomObjects) return sharedTick(roomObjects, rider)
   const lift = site.lift
   if (lift && (lift.clock += dt) >= liftTime) site.lift = null
   if (site.state === 'up') {
@@ -461,9 +500,7 @@ export function cannonTick(dt, rider) {
   }
   if (tilt !== site.tilt) {
     site.carry = !!rider && carry(rider, site.tilt, tilt)
-    site.tilt = tilt
-    settle(site.slabs, tilt)
-    if (site.body) site.body.rotation.x = -tilt
+    rotateBarrel(tilt)
   }
   if (rest) site.carry = false
   return rest ? 2 : 1

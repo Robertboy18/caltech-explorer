@@ -89,7 +89,7 @@ function plot(state) {
   $('#combined-wave').setAttribute('d', curves.output.join(''))
 }
 
-export function optics(back) {
+export function optics(back, room) {
   modal(
     'Michelson lab',
     `
@@ -159,21 +159,49 @@ export function optics(back) {
     ][stage]
     check.textContent = stage === 2 ? 'Reset' : 'Check'
   }
-  slider.oninput = draw
+  let pending
+  function publish(check = false) {
+    if (!room || !slider.isConnected) return
+    clearTimeout(pending)
+    room.send('optics', { line: line.selectedIndex, travel: slider.valueAsNumber, check })
+  }
+  function follow({ line: index, travel, stage: step }) {
+    line.selectedIndex = index
+    slider.value = travel
+    stage = step
+    target()
+    draw()
+  }
+  if (room) {
+    follow(room.initial)
+    room.watch(slider, 'optics', follow)
+  }
+  slider.oninput = () => {
+    draw()
+    if (room) {
+      clearTimeout(pending)
+      pending = setTimeout(() => publish(), 120)
+    }
+  }
+  slider.onchange = () => publish()
   line.onchange = () => {
     stage = 0
     target()
     draw()
+    publish()
   }
   $('#back-nm').onclick = () => {
     slider.stepDown()
     draw()
+    publish()
   }
   $('#next-nm').onclick = () => {
     slider.stepUp()
     draw()
+    publish()
   }
   check.onclick = () => {
+    if (room && (stage === 2 || checkpoint(stage, state))) return publish(true)
     if (stage === 2) {
       stage = 0
       slider.value = 0

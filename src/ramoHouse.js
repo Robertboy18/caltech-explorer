@@ -1,3 +1,4 @@
+import { stageLip as lip } from './roomRules'
 import { ramoDoors } from './ramoPlan'
 
 // Trace of the numbered Caltech plan. Rows sit on arcs with a common
@@ -44,7 +45,6 @@ function halfWidth(z) {
   }
   return 5.12
 }
-const lip = (x) => -3 - 0.015 * x * x
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 
 export function ramoLanding(east) {
@@ -110,6 +110,7 @@ export function housePlan() {
     seat = undefined
   }
   const seating = {
+    seats: chairs,
     stand,
     get seat() {
       return seat
@@ -141,6 +142,7 @@ export function housePlan() {
             pitch: Math.atan2(0.25 - y, Math.hypot(u, v + 6.2)),
           }
         },
+        best,
       ]
     },
   }

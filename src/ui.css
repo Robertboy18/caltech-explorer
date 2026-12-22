@@ -318,6 +318,11 @@ dialog {
   max-height: 86dvh;
   overscroll-behavior: contain;
 }
+/* A click on the padding, or a pressed button that goes away, leaves focus
+   on the dialog itself. Its controls show focus. The whole box never does. */
+dialog:focus-visible {
+  outline: none;
+}
 dialog::backdrop {
   background: #07111f50;
   backdrop-filter: blur(4px);
@@ -1582,3 +1587,137 @@ dialog:has(#reportNote) :is(textarea, input) { font-size: 16px; }
 
 .photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
 .photoFilter input {width:18px;height:18px;accent-color:#ff7028}
+.friend-actions:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #95f9ca;
+}
+dialog .friend-actions button {
+  width: auto;
+  padding: 8px 11px;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  background: #ffffff09;
+  font-size: 13px;
+}
+dialog .friend-actions button:first-of-type { color: #ffb387; margin-left: auto }
+dialog .friend-actions button:hover { background: #ffffff20 }
+
+/* People on the campus map wear a light, rounded name tag with a figure in
+   their own colour. Places keep the dark, square-cornered labels. */
+.person-chip {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: min(228px, 38vw);
+  padding: 4px 10px 4px 27px;
+  border-radius: 999px;
+  background: #fffefa;
+  color: #162938;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 0 0 1.5px var(--person), 0 2px 7px #10283b66;
+}
+.person-chip::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--person)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Ccircle cx='8' cy='5.4' r='2.8'/%3E%3Cpath d='M2.9 13.9c.5-2.8 2.6-4.3 5.1-4.3s4.6 1.5 5.1 4.3z'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+.person-chip small {
+  font-size: inherit;
+  font-weight: 600;
+  color: #50636f;
+}
+@media (max-width: 700px), (max-height: 460px) {
+  .person-chip {
+    font-size: 11px;
+  }
+}
+
+/* Friends made on this device. Teammate pins follow the same placement
+   and sit above these. */
+.friend-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.friend-mini {
+  inset: 5px;
+}
+.friend-pin {
+  position: absolute;
+  display: flex;
+  transform: translate(-50%, -50%);
+}
+.friend-pin i {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  background: #95f9ca;
+  border: 2px solid #12303d;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #13283a99;
+}
+.friend-pin.directional i {
+  width: 13px;
+  height: 13px;
+  background: #12303d;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.friend-pin.directional i::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  clip-path: inherit;
+  background: #95f9ca;
+}
+.friend-mini .friend-pin span:empty {
+  display: none;
+}
+.friend-mini .friend-pin span {
+  position: absolute;
+  left: 80%;
+  top: -7px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #12303d;
+  color: #b9fbdc;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+@media (pointer: coarse) {
+  #hud:has(#card:not([hidden]) article) .friend-mini {
+    inset: 3px;
+  }
+}
+.friend-atlas .person-chip {
+  --person: #1c8f6c;
+  left: 50%;
+  transform: translateY(-50%);
+}
+.friend-atlas .person-chip::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Cpath d='M8 13.4 3.3 8.7a2.9 2.9 0 0 1 4.1-4.1l.6.6.6-.6a2.9 2.9 0 0 1 4.1 4.1z'/%3E%3C/svg%3E");
+}

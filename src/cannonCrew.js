@@ -1,15 +1,12 @@
 import { cannonDown, cannonLift, cannonPose, cannonStation } from './fleming'
 import { liftTime } from './cannonTip'
+import { roomObjects } from './roomObjects'
+import { helperDelay as patience, liftRange as range, beaverReach, studentReach } from './roomRules'
 
 // Who sets the fallen barrel back on its rest: the visitor at once, or a
 // passing student after it has lain on the bricks for a minute.
-export const patience = 60
-// Highest palm positions above the bricks, for the beaver and for a
-// student of average height.
-const beaverReach = 1.68,
-  studentReach = 1.76
-// How far the visitor will step to take hold of the barrel.
-const range = 2.2
+export { patience }
+
 const ease = (t) => t * t * (3 - 2 * t),
   clamp = (t) => Math.min(1, Math.max(0, t)),
   mix = (a, b, t) => a + (b - a) * t
@@ -43,12 +40,17 @@ export function cannonCrew(summon) {
     // The visitor can lift when on foot beside the fallen barrel, unless
     // a student is already in position.
     offer(p, blocked) {
-      if (hero || p.onCannon || helper?.ready || cannonDown() === undefined) return false
+      if (hero || p.onCannon || roomObjects?.cannon.helper || (!roomObjects && helper?.ready) || cannonDown() === undefined) return false
       return !!place(p, blocked)
     },
     start(p, blocked) {
       const spot = place(p, blocked)
-      if (spot && cannonLift(beaverReach)) hero = { spot, x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, t: 0 }
+      if (!spot) return
+      const begin = () => {
+        hero = { spot, x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, t: 0, world:roomObjects }
+      }
+      if (roomObjects) roomObjects.lift(spot,begin)
+      else if (cannonLift(beaverReach)) begin()
     },
     // Advance whoever is lifting. onFoot is false once the visitor has
     // flown off, mounted a bike or gone indoors. Returns true while the
@@ -56,10 +58,10 @@ export function cannonCrew(summon) {
     update(dt, p, onFoot) {
       const down = cannonDown()
       if (hero) {
-        hero.t += dt
+        hero.t = roomObjects ? (roomObjects.now()-roomObjects.cannon.start)*0.001 : hero.t+dt
         // A map jump elsewhere ends the visitor's part. The barrel carries on.
         const moved = hero.at && Math.hypot(p.x - hero.at[0], p.z - hero.at[1]) > 0.5
-        const pose = onFoot && !moved && cannonPose()
+        const pose = hero.world === roomObjects && onFoot && !moved && cannonPose()
         if (pose) {
           // Step into place and turn to face the barrel, then hold there.
           const { spot } = hero,
@@ -81,6 +83,7 @@ export function cannonCrew(summon) {
           hero = undefined
         }
       }
+      if (roomObjects) return !!hero
       if (helper?.stage === 'back') helper = undefined
       if (helper) {
         if (helper.lifting) {

@@ -273,7 +273,8 @@
   dialog:has(#room-panel) {
     max-height: calc(100dvh - 24px);
   }
-  #room-panel, .room-body {
+  #room-panel,
+  .room-body {
     gap: 9px;
   }
   #room-panel .room-player i {
@@ -285,4 +286,222 @@
 }
 .cart-passenger #hud #stick {
   display: none;
+}
+
+/* Position pins independently of the cached campus and route canvases. */
+.team-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.team-mini {
+  inset: 5px;
+}
+.team-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.team-pin i {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  background: var(--visitor);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #13283abb;
+}
+.team-pin.directional i {
+  background: white;
+  border: none;
+  width: 15px;
+  height: 15px;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.team-pin.directional i:before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  clip-path: inherit;
+  background: var(--visitor);
+}
+.team-edge .team-pin {
+  background: #112635eb;
+  padding: 5px 8px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #10283840;
+}
+.team-edge .team-pin {
+  border-bottom: 2px solid var(--visitor);
+}
+.team-edge .team-pin strong {
+  display: inline-block;
+  max-width: 56px;
+  vertical-align: bottom;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-edge .team-pin span {
+  max-width: 105px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The name tag itself is the shared person chip in ui.css. */
+.team-atlas .team-pin span {
+  --person: var(--visitor);
+  transform: translateY(-50%);
+  left: 50%;
+}
+.team-mini .team-pin i {
+  width: 11px;
+  height: 11px;
+}
+.team-mini .directional i {
+  width: 14px;
+  height: 14px;
+}
+.team-mini .team-pin span:empty {
+  display: none;
+}
+.team-mini .team-pin span {
+  position: absolute;
+  left: 80%;
+  top: -6px;
+  border-radius: 8px;
+  background: #102836;
+  font-size: 10px;
+  padding: 0 3px;
+}
+.playing .team-edge,
+.photo .team-edge,
+.photo .visitor-name {
+  display: none;
+}
+@media (max-width: 700px), (max-height: 460px) {
+  .team-pin {
+    font-size: 11px;
+  }
+  .team-edge .team-pin {
+    padding: 3px 5px;
+    gap: 3px;
+  }
+}
+
+/* Keep bearing ticks in the compass, independent of camera elevation. */
+.team-compass {
+  position: absolute;
+  left: 50%;
+  top: 37px;
+  pointer-events: none;
+}
+.team-compass i {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #102332;
+}
+.team-compass i.airborne,
+.team-pin.airborne:not(.directional) i {
+  border-radius: 2px;
+  rotate: 45deg;
+}
+.team-compass i.east,
+.team-compass i.west {
+  rotate: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.team-compass i.west {
+  scale: -1 1;
+}
+@media (max-width: 780px) {
+  body:not(.indoors, .arena, .photo, .playing)
+    #hud:not(:has(#directions:not([hidden])))
+    #compass:has(.team-compass) {
+    display: flex !important;
+    pointer-events: none;
+    width: clamp(106px, 35vw, 158px);
+    top: calc(61px + env(safe-area-inset-top));
+  }
+}
+.team-mini .directional i {
+  filter: drop-shadow(0 0 2px #102332);
+}
+.team-edge .team-pin:not(.directional) {
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.team-edge .team-pin:not(.directional) i {
+  width: 9px;
+  height: 9px;
+  border-width: 1px;
+}
+#room-panel .room-player strong {
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  #hud:has(#card:not([hidden]) article) .team-mini {
+    inset: 3px;
+  }
+}
+
+/* Only the atlas accepts teammate interaction. Leave panning available
+   around the label and a small touch target surrounding the dot. */
+.team-atlas button.team-pin {
+  pointer-events: auto;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border-radius: 50%;
+}
+.team-atlas button.team-pin:is(:hover,:focus-visible) span {
+  background: #ffe8c9;
+}
+.team-travel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  background: #122839f7;
+  padding: 6px;
+  border-radius: 12px;
+  color: #fff;
+  width: min(230px, 95%);
+  max-height: 92%;
+  overflow: auto;
+  box-shadow: 0 4px 24px #10283b66;
+}
+.team-travel button:first-child {
+  order: 2;
+  color: #bacddd;
+}
+.team-travel button {
+  padding: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.team-travel button:hover {
+  background: #38536a;
+}
+.team-travel small:not(:empty) {
+  text-align: center;
+  padding: 6px;
+  color: #ffbf94;
 }
