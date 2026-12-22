@@ -52,11 +52,15 @@ The simulator uses three.js WebGLRenderer and Vite. All assets and simulation da
 
 Use Node 24. Run `npm install` and `npm run dev`, then open the displayed URL. For static hosting, serve the contents of `npm run build`’s `dist/` over HTTP. The Vite base is relative. GitHub Pages must use GitHub Actions as its source. Check the visibility of the resulting site before deploying.
 
+### Private rooms
+
+On [caltech.world](https://caltech.world/), choose **Play together** beside Settings, then **Create private room → Copy invitation**. Send the link privately to up to seven other visitors. Each guest must select **Join room**. The owner can reopen the world in the same browser or delete it. Keep that browser's site data to retain owner access. GitHub Pages and offline play stay solo. See [hosted room operations](docs/alpha.md#hosted-rooms-on-pages) for availability and limits.
+
 ### Cloudflare multiplayer practice
 
 Run `npm run rooms:cloud` with Node 24 and open [the practice preview](http://127.0.0.1:4202/). Choose **Play together → Create private room → Copy invitation**. Open that link in another browser or tab on this computer and select **Join room**. The simulator runs locally, while a Cloudflare Worker runs the room. The link opens a loopback address, so it needs a configured preview on each participating computer. Use **Delete world** in the owner's browser when finished.
 
-See [practice setup and testing](docs/alpha.md#cloudflare-practice) for the private gateway configuration. Starting the preview does not deploy code. The public site remains solo.
+See [practice setup and testing](docs/alpha.md#cloudflare-practice) for the private gateway configuration. Practice worlds and public site worlds use separate storage.
 
 ### Local multiplayer preview
 

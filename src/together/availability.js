@@ -1,9 +1,13 @@
 import { protocol } from './protocol.js'
 
-// Only the two canonical Pages origins can host the same-origin room gateway.
+// Only the production Pages origins can host the same-origin room gateway.
 // Never send invitations or cookies when checking availability.
 export function roomSite(origin) {
-  return origin === 'https://caltech.world' || origin === 'https://caltech-world.pages.dev'
+  return (
+    origin === 'https://caltech.world' ||
+    origin === 'https://www.caltech.world' ||
+    origin === 'https://caltech-world.pages.dev'
+  )
 }
 
 async function probe(origin) {

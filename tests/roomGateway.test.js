@@ -80,7 +80,7 @@ test('practice rooms require a configured gateway and keep its key out of the ob
   expect(receive.mock.calls[0][0].headers.get('Sec-WebSocket-Protocol')).toBe(credentials)
 })
 
-test('only the two supported hosts probe for a compatible online room service', async () => {
+test('only the production hosts probe for a compatible online room service', async () => {
   const { siteAvailable } = await import('../src/together/availability.js')
   const send = vi.fn(() => Response.json({ service: 'campus-rooms', protocol }))
   vi.stubGlobal('fetch', send)
@@ -88,7 +88,7 @@ test('only the two supported hosts probe for a compatible online room service', 
     for (const url of [origin, 'https://robertboy18.github.io', 'https://preview.caltech-world.pages.dev', 'http://caltech.world'])
       expect(await siteAvailable(url)).toBe(false)
     expect(send).not.toHaveBeenCalled()
-    for (const url of ['https://caltech.world', 'https://caltech-world.pages.dev'])
+    for (const url of ['https://caltech.world', 'https://www.caltech.world', 'https://caltech-world.pages.dev'])
       expect(await siteAvailable(url)).toBe(true)
     expect(send).toHaveBeenCalledWith('/_room/status', expect.objectContaining({ credentials: 'omit', redirect: 'error' }))
     for (const response of [
@@ -116,14 +116,14 @@ test('Pages forwards same-origin upgrades only to a dedicated site binding', asy
   const visit = (url, env = bindings, from = site) =>
     onRequestGet({ request: new Request(url, { headers: request(undefined, { Origin: from }).headers }), env })
   const url = site + '/_room/' + room
-  expect(visit(url, { ROOMS: { getByName } }).status).toBe(404)
-  expect(visit(url, bindings, 'https://robertboy18.github.io').status).toBe(403)
-  expect(visit('https://robertboy18.github.io/_room/' + room).status).toBe(404)
-  expect(visit(url + '?extra=true').status).toBe(404)
+  expect((await visit(url, { ROOMS: { getByName } })).status).toBe(404)
+  expect((await visit(url, bindings, 'https://robertboy18.github.io')).status).toBe(403)
+  expect((await visit('https://robertboy18.github.io/_room/' + room)).status).toBe(404)
+  expect((await visit(url + '?extra=true')).status).toBe(404)
   expect(getByName).not.toHaveBeenCalled()
-  expect(visit(site + '/_room/status').status).toBe(200)
+  expect((await visit(site + '/_room/status')).status).toBe(200)
   expect(getByName).toHaveBeenCalledWith('status')
-  expect(visit(url).status).toBe(200)
+  expect((await visit(url)).status).toBe(200)
   expect(getByName).toHaveBeenLastCalledWith(room)
   expect(send).toHaveBeenLastCalledWith(url, {
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': credentials },
@@ -158,4 +158,25 @@ test('a transient status failure recovers in the same tab without duplicate prob
     vi.useRealTimers()
     vi.unstubAllGlobals()
   }
+})
+
+test('a busy creation gate never blocks joining an existing room', async () => {
+  const { onRequestGet } = await import('../functions/_room/[id].js')
+  const site = 'https://caltech.world'
+  const fetch = vi.fn(() => new Response())
+  const gate = vi.fn(() => new Response(null, { status: 429 }))
+  const getByName = vi.fn(name => ({ fetch: name === 'admission' ? gate : fetch }))
+  const visit = (header) => onRequestGet({
+    env: { SITE_ROOMS: { getByName } },
+    request: new Request(site + '/_room/' + room, {
+      headers: { Origin: site, Upgrade: 'websocket', 'Sec-WebSocket-Protocol': header },
+    }),
+  })
+  expect((await visit(protocol + ', create')).status).toBe(403)
+  expect(getByName).not.toHaveBeenCalled()
+  expect((await visit(credentials)).status).toBe(429)
+  expect(fetch).not.toHaveBeenCalled()
+  expect((await visit(credentials.replace('create', 'join'))).status).toBe(200)
+  expect(gate).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenCalledTimes(1)
 })

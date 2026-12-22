@@ -252,6 +252,18 @@ export function together(api) {
     seat = state.carts[index].passenger === id ? 'passenger' : 'driver'
     document.body.classList.toggle('cart-passenger', seat === 'passenger')
   }
+  function updatePose(msg) {
+    const player = state.players.find((v) => v.id === msg.id)
+    if (!player) return
+    player.pose = msg.pose
+    const cart = state.carts.find((c) => c.driver === msg.id)
+    if (cart) {
+      const { x, z, yaw } = msg.pose
+      Object.assign(cart, { x, z, yaw })
+      const rider = state.players.find((v) => v.id === cart.passenger)
+      if (rider) rider.pose = msg.pose
+    }
+  }
   function receive(msg) {
     if (msg.type === 'joined') {
       id = msg.id
@@ -317,17 +329,9 @@ export function together(api) {
       invalidate()
       return
     }
-    if (msg.type === 'move') {
-      const player = state.players.find((v) => v.id === msg.id)
-      if (!player) return
-      player.pose = msg.pose
-      const cart = state.carts.find((c) => c.driver === msg.id)
-      if (cart) {
-        const { x, z, yaw } = msg.pose
-        Object.assign(cart, { x, z, yaw })
-        const rider = state.players.find((v) => v.id === cart.passenger)
-        if (rider) rider.pose = msg.pose
-      }
+    if (msg.type === 'move' || msg.type === 'moves') {
+      if (msg.type === 'moves') msg.moves.forEach(updatePose)
+      else updatePose(msg)
       tracker.sync(state, id)
       return
     }

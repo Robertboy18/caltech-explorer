@@ -71,6 +71,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
       if (message.type === 'joined') {
         stopTimers()
         token = message.token
+        if (message.moveFrames) current.send('move-frames')
         attempts = 0
         const ping = () => {
           sentAt = performance.now()

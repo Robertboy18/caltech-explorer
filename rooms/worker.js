@@ -1,4 +1,5 @@
 import { loopback, serveRoom } from './entry.js'
+import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
 import { roomNow } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -34,6 +35,7 @@ export class CampusRoom extends DurableObject {
     const saved = ctx.storage.kv.get('room')
     this.sockets = new Map()
     this.moves = new Map()
+    this.frames = new MoveFrames()
     const attachments = []
     for (const ws of ctx.getWebSockets()) {
       const ticket = ws.deserializeAttachment()
@@ -91,6 +93,7 @@ export class CampusRoom extends DurableObject {
     this.sockets.set(member.id, server)
     this.send(server, {
       type: 'joined',
+      moveFrames: true,
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,
@@ -99,7 +102,7 @@ export class CampusRoom extends DurableObject {
     return new Response(null, { ...options, webSocket: client })
   }
   send(ws, event) {
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(event))
+    this.frames.send(ws, event)
   }
   expireLegacy() {
     // Before v2, rooms had neither a persistent owner nor a delete control.
@@ -173,7 +176,9 @@ export class CampusRoom extends DurableObject {
       if (!this.state || !this.sockets.size) return
       const wall = Date.now()
       const now = roomNow(this.state, wall)
-      for (const id of this.moves.keys()) this.flushMove(id)
+      if (this.moves.size) this.frames.collect(() => {
+        for (const id of this.moves.keys()) this.flushMove(id)
+      })
       if (advanceWorld(this.state, now)) this.publishWorld()
       // Bound the rollback on a hard process stop. Normal closes save exactly.
       if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
@@ -216,12 +221,20 @@ export class CampusRoom extends DurableObject {
     const p = this.member(ws)
     if (!p) return
     if (typeof raw !== 'string' || raw.length > 1024) return ws.close(1009, 'Short messages only')
-    if (raw === 'ping')
+    if (raw === 'move-frames') {
+      this.frames.enabled.add(ws)
+      return
+    }
+    if (raw === 'ping') {
+      const now = Date.now()
+      if (p.lastPing && now - p.lastPing < 500) return
+      p.lastPing = now
       return this.send(ws, {
         type: 'clock',
         revision: this.state.revision,
-        now: roomNow(this.state, Date.now()),
+        now: roomNow(this.state, now),
       })
+    }
     let msg
     try {
       msg = JSON.parse(raw)
@@ -259,8 +272,10 @@ export class CampusRoom extends DurableObject {
       return
     }
     if (msg?.type === 'resync') {
-      if (!p.resync || Date.now() - p.resync > 500) this.send(ws, snapshot(this.state))
-      p.resync = Date.now()
+      if (!p.resync || Date.now() - p.resync > 500) {
+        this.send(ws, snapshot(this.state))
+        p.resync = Date.now()
+      }
       return
     }
     this.apply(ws, p, msg, Date.now())
