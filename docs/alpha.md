@@ -246,9 +246,38 @@ Each row is one matched `ROOM_TRIALS=cafe` pair. Day and night turns stayed with
 
 The [stage section](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) gives a 16-inch rise, 43 × 17 ft opening, 24 ft center depth and 8 ft side depth. The [projection specifications](https://auditoriums.caltech.edu/beckman-auditorium/beckman-projection-rigging) give a 30 × 15 ft screen and 60 and 90 ft throws. The model follows the [numbered seating chart](https://auditoriums.caltech.edu/documents/30837/seating-chart-beckman-auditorium.pdf) and [house capacity](https://auditoriums.caltech.edu/beckman-auditorium). There are 836 seats on the floor and 300 above. Rows wrap around four aisles, with rear gaps and a console. The rake, pitch, arc radii and fabric colors are estimates. The balcony is visible only until its approach can be verified. The folded canopy uses 2,880 triangles in place of 10,368 overlapping triangles.
 
-### Beckman Institute and Sherman Fairchild Library · #inside-074 and #inside-043
+### Beckman Institute · #inside-074
 
-The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-space) has a 206-seat capacity, a tiled display and chalkboards. The [lecture hall photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums) guide the wood and seat finishes. Ten curved rows are an estimate. The library uses [library information](https://library.caltech.edu/locations/sfl) and [reading room photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) for the cove lighting and furniture. The chair gap was checked for movement. Other floors remain outside this reconstruction.
+The separate [Institute auditorium](https://beckmaninstitute.caltech.edu/public-space) has a 206-seat capacity, a tiled display and chalkboards. The [lecture hall photographs](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums) guide the wood and seat finishes. Ten curved rows are an estimate.
+
+### Sherman Fairchild Library · #sfl-west
+
+Enter at either pair of power doors. Walk to the other pair to leave by the opposite side. **Exit** takes you back to the side you came in. Use **E** near the central stair, north stair or elevator, or choose the floor beside the map. Each transfer starts at the corresponding landing. The stair flights between floors are not continuous. A shared view remembers both the floor and the entrance.
+
+The [library directory](https://library.caltech.edu/locations/sfl) was updated December 18, 2026. The [access guide](https://library.caltech.edu/about/accessibility/sfl) locates the ramps, book returns, stairs, elevator and printers. The diagrams establish relationships between rooms. Their symbols are not survey marks. These models are for simulator exploration.
+
+- [Basement](https://library.caltech.edu/ld.php?content_id=67021247) · `#inside-043-b`. The lower floor extends east beneath the terrace. Three windows face the lawn. Workstations and chairs use the library’s finishes, with positions fitted to the plan. The [library photograph](https://libapps.s3.amazonaws.com/customers/64/images/study-space-SFL-basement.jpg) shows a low navy beanbag, padded chairs and wall lamps. The image file was modified October 26, 2022. Placement near the study tables is estimated.
+- [First floor](https://library.caltech.edu/ld.php?content_id=67021168) · `#inside-043-1` from the east. The desk faces the cross passage. The returns are on the west, two printers are on the east and the puzzle table is in the northwest corner. Try sitting inside the open quiet booth on the north side.
+- [Second floor](https://library.caltech.edu/ld.php?content_id=67021195) · `#inside-043-2`. A central aisle separates two banks of shelving. [Seth Hansen’s library photograph](https://physics.caltech.edu/academics) guides the pale metal uprights, book labels and workstation beyond an aisle. The metalwork and exact row spacing are estimates.
+- [Third floor](https://library.caltech.edu/ld.php?content_id=67021214) · `#inside-043` still opens looking south over the seating. The [dedication notice](https://www.caltech.edu/about/news/state-art-library-be-dedicated-145), [Caltech filming collection](https://filming.caltech.edu/photos/indoor-spaces-at-caltech/libraries-and-reading-rooms) and [2009 reverse view](https://commons.wikimedia.org/wiki/File:Fairchild_Library_Reading_Room.jpg) show the arched cherry ceiling, louvres and north bench. The library’s [window desk](https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up-24.jpg) and [stair landing](https://libapps.s3.amazonaws.com/customers/64/images/sfl-interior-up.jpg) have March 31, 2021 image dates. The desk with plants is fitted to a plausible bay. Chair spacing allows visitors to stand up.
+
+The [study guide](https://library.caltech.edu/locations/study) shows the booths, workstations, group rooms and multimedia room. The booth image was last modified March 4, 2024. The other images carry October 26, 2022 dates. These are file dates. The north carrels, paired booths and mobile whiteboards have estimated positions. Room 328 uses the listed 20 seats and 90-inch display. Its desk arrangement, projection direction and nine places in 326 are estimates. The model leaves both rooms open for exploration. Actual reservations and access are separate.
+
+The [May 2019 west elevation](https://commons.wikimedia.org/wiki/File:Sherman_Fairchild_Library_Caltech_2019.jpg) and a private walk-through around 9m25s–9m34s show the arch, split title, flanking lamps, steps, tile inset and the paved bike rack area. The recording date is unknown. The east terrace follows the library photography. No reference pixels are shipped.
+
+The [Facilities 2026 aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and [USGS Los Angeles B23 returns](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) locate the gable, skylight, end courts and canopy. The fitted roof has a 9.22 × 29.78 m plan with eaves about 13.76 m and ridge about 15.15 m above the simulator datum. The roof is registered to the footprint centreline. The 2.08 × 3.29 m light is offset to the south. Equipment sizes, stem position, level spacing, ramp grades, window reveals, furniture and materials remain estimates.
+
+Only the active level is furnished. Walking up to a door stages construction. During transfers the renderer retains the previous floor’s shared shaders until the first new frame, then releases the previous model. To skip a campus draw for a window behind a shelf, all corners must be hidden by the same opaque object. Frames looking past an end or over a shelf retain the view.
+
+```sh
+VISUAL_ONLY=1 SCENES=library node scripts/realism.mjs library
+VISUAL_ONLY=1 SCENES=fairchild node scripts/realism.mjs reading
+VISUAL_ONLY=1 TIMING_ONLY=1 PANE_TRIALS=library node scripts/realism.mjs check-panes
+VISUAL_ONLY=1 TIMING_ONLY=1 ROOM_TRIALS=stacks node scripts/realism.mjs repeat-stacks
+VISUAL_ONLY=1 TIMING_ONLY=1 FAIRCHILD_VISITS=1 node scripts/realism.mjs lobby-visits
+```
+
+Use `basement`, `service`, `stacks` or `fairchild` for the timed room runs. `FAIRCHILD_VISITS` takes nine trips from the service desk to a different floor, exits to the west and rebuilds the lobby. It records time from button click through the first submitted draw, program count and live geometry and texture counts. The pane check compares pixels with the full scene and records the calls and triangles in both passes.
 
 ### Cahill, Browne and Braun
 
@@ -512,11 +541,11 @@ The public GitHub draft and the system share sheet remain separate, deliberate h
 
 ## Campus reconstruction index
 
-Open **Settings → Campus reconstruction**. The searchable map reads the [exterior ledger](exterior-ledger.md) when opened and links each record to the unmerged survey polygon, before the Broad Café and scenery edits. The first number is the campus directory code. Detached structures can share a number, so the second identifies a single polygon. For example, `#reconstruction-127-55` opens Keck and `#reconstruction-127-159` opens Tolman-Bacher. Ramo and Baxter share a footprint and have separate galleries.
+Open **Settings → Campus reconstruction**. The searchable map reads the [exterior ledger](exterior-ledger.md) when opened and links each record to the unmerged survey polygon, before the Broad Café and scenery edits. The first number is the campus directory code. Detached structures can share a number, so the second identifies a single polygon. For example, `#reconstruction-127-55` opens Keck and `#reconstruction-127-159` opens Tolman-Bacher. Ramo and Baxter share a footprint and have separate rooms.
 
-The index covers 194 footprints across 150 codes. Of these, 192 have a dominant laser return and 139 have a directory photo link. The 43 interior galleries describe scenes in 42 footprints. A roof sample may include mechanical equipment, canopy or multiple roof levels. It measures height above the modeled base, excludes some modeled roof details in the comparison and may predate the current building. The filters expose gaps in the source material. These counts track documentation and do not grade fidelity or authorize access.
+The index covers 194 footprints across 150 codes. Of these, 192 have a dominant laser return. There are 44 individually modeled interiors across 42 footprints. A roof sample may include mechanical equipment, canopy or multiple roof levels. It measures height above the modeled base, excludes some modeled roof details in the comparison and may predate the current building. The filters expose gaps in the source material. These counts track documentation and do not grade fidelity or authorize access.
 
-The canvas, notes, cameras and room links use the local build. Opening the index does not fetch images from third parties. Choose a source link to leave the simulator.
+The canvas, notes, cameras and room links use the local build. The build extracts search terms and local cameras from the development records and omits comparison links.
 
 ## Surviving parts of Throop Hall
 

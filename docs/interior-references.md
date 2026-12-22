@@ -1,8 +1,8 @@
 # Caltech interiors and photograph guide
 
-Press **I** or choose **Settings → Building interiors**. The browser opens with **Only rooms with photos** selected. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. Open a room and select its photo count to compare it with the original sources. The photo button on a map card works before entry. In a furnished room, approach a seat and press **E**. Walk to stand up. Return to the entrance or press **Esc** to leave.
+Press **I** or choose **Settings → Building interiors**. The default search shows documented rooms. Clear the photo filter to include exterior stops. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
 
-The simulator draws the geometry, materials, signs and lighting locally. Opening a photo, source or map takes you to the publisher in another tab and requires a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
+The simulator draws the geometry, materials, signs and lighting locally. Source links in this development guide require a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
 
 ## Moore Laboratory
 
@@ -24,7 +24,7 @@ At `#inside-093`, compare the tables, suspended racks, dark divider, cabinetry a
 | `#inside-026` | [Gates Annex Library][libraries] | Full-height shelving, ladder, leather sofas and reading lamps |
 | `#inside-037` | [Linde Hall][study] | Green patterned corner, low seating and blue partition |
 | `#inside-040` | [Dabney Hall east wing][lecture] | Timber trusses, paneled walls, suspended lights, gallery and fireplace |
-| `#inside-043` | [Sherman Fairchild Library][libraries] | Wood vault with inset louvres, side stacks and pairs of lamp-lit tables |
+| `#inside-043-b` · `#inside-043-1` · `#inside-043-2` · `#inside-043` | [Sherman Fairchild Library][libraries] | Window study bay, service counter and book returns, quiet booths, stacks, group study, multimedia room and a cherry vault above lamp-lit tables. Use the floor button or press **E** at a stair or the elevator. [Plans and evidence](alpha.md#sherman-fairchild-library--sfl-west) |
 | `#inside-044` | [Gates–Thomas lounge][study] | Kitchen island, window benches, circular floor inlay and colored stools |
 | `#inside-072` | [Noyes lecture hall][lecture] | Stepped seating, sliding board banks and periodic table |
 | `#inside-074` | [Beckman Institute Auditorium][lecture] | Blue seating, ceiling grid, projector and boards beside the screen |

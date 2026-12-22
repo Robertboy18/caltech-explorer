@@ -726,7 +726,7 @@ const rooms = places(p, replay, () => {
       pitch: -0.85, alt: Math.max(24, right - left, bottom - top) })
   }
   else setMode(0)
-}, scene, cull, stars, model => expose.prepareModel(model, scene, cam, low), detailCarts)
+}, scene, cull, stars, (model, target = scene, view = cam) => expose.prepareModel(model, target, view, low), detailCarts)
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
@@ -1374,6 +1374,7 @@ function visitLink(event) {
     if (photo) photoMode(false)
     return openStories()
   }
+  if (/^#inside-043(?:-[b12])?$/.test(location.hash)) return rooms.landmark(location.hash.slice(8))
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')
   let exteriorIndex

@@ -101,3 +101,45 @@ test('grazing the end of the Red Door store wall preserves the existing full bac
   background({ shadowMap: { needsUpdate: false }, render() {} })
   expect(full).toBe(true)
 })
+
+test('a full height shelf hides the campus only while it covers the entire pane', () => {
+  const cam = lens()
+  const shelf = new Box3(new Vector3(0.2, -0.1, -2.6), new Vector3(1.15, 1.48, -2.47))
+  const clip = windowClip([pane], [shelf])
+  expect(clip.measure(cam)).toBe(false)
+  cam.position.x = -1
+  expect(clip.measure(cam)).toBe(true)
+  cam.position.x = 0
+  expect(clip.measure(cam)).toBe(false)
+  // Reset near-plane clearance even without changing the eye.
+  cam.near = 2.4
+  cam.updateProjectionMatrix()
+  expect(clip.measure(cam)).toBe(true)
+})
+
+test('see a sliver at either depth of a west window, including across the aisle', () => {
+  const cam = lens()
+  cam.rotation.y = Math.PI / 2
+  const west = new Box3(new Vector3(-6, 0.8, -1), new Vector3(-5, 2.4, 1))
+  cam.position.y = 1.3
+  const screen = (w, h) => new Box3(new Vector3(-3.1, -1, -w), new Vector3(-3, h, w))
+  const seen = (w, h) => windowClip([west], [screen(w, h)]).measure(cam)
+  expect(seen(0.61, 2)).toBe(false)
+  // The near jamb spans ±.6 at the blocker, the far jamb only ±.5.
+  expect(seen(0.55, 2)).toBe(true)
+  expect(seen(0.61, 1.95)).toBe(true)
+  cam.position.x = -3.2
+  expect(seen(1.6, 2.9)).toBe(true)
+})
+
+test('a partition behind the window never rejects a pane at any rotation', () => {
+  const wall = new Box3(new Vector3(-12, -1, 6), new Vector3(12, 7, 6.22))
+  const cam = lens()
+  const clip = windowClip([pane.clone().translate(new Vector3(-1.25, 0, 10))], [wall])
+  cam.rotation.y = Math.PI
+  expect(clip.measure(cam)).toBe(true)
+  cam.rotation.y = 0
+  expect(clip.measure(cam)).toBe(false)
+  cam.rotation.y = Math.PI
+  expect(clip.measure(cam)).toBe(true)
+})

@@ -45,6 +45,15 @@ export function deferredRoom(build, schedule = idle) {
     draft = undefined
     return work
   }
+  function detach() {
+    stop()
+    next = undefined
+    draft?.return()
+    draft = undefined
+    const room = current
+    current = undefined
+    return room
+  }
   return {
     get current() {
       return current
@@ -80,13 +89,9 @@ export function deferredRoom(build, schedule = idle) {
       return current
     },
     stop,
+    detach,
     clear() {
-      stop()
-      next = undefined
-      draft?.return()
-      draft = undefined
-      current?.dispose()
-      current = undefined
+      detach()?.dispose()
     },
   }
 }
@@ -95,20 +100,46 @@ export function deferredRoom(build, schedule = idle) {
 // one visit, even when the geometry survives a return to the plaza.
 export function roomCache(bounds, build, schedule) {
   const [left, north, right, south] = bounds
-  const slot = deferredRoom(build, schedule)
+  // Buildings with several floors still own only one slot. Approach from
+  // outside on floor one, keep repeat visits warm, reset on a distant jump.
+  let floor = 1,
+    previous
+  const slot = deferredRoom(() => build(floor), schedule)
+  function release() {
+    previous?.dispose()
+    previous = undefined
+  }
+  function clear() {
+    release()
+    slot.clear()
+    floor = 1
+  }
   return {
-    clear: slot.clear,
+    clear,
+    release,
     stop: slot.stop,
-    enter() {
-      const room = slot.enter()
-      room.seating?.stand()
-      return room
+    enter(level = 1) {
+      if (level !== floor) {
+        // Release the previous floor after the new one acquires the common
+        // lighting programs. Releasing the last user earlier forces a relink.
+        release()
+        previous = slot.detach()
+        floor = level
+      }
+      try {
+        const room = slot.enter()
+        room.seating?.stand()
+        return room
+      } catch (error) {
+        release()
+        throw error
+      }
     },
-    update({ x, z }, walking, renderer) {
+    update({ x, z }, walking, renderer, prepareModel) {
       const distance = Math.max(left - x, x - right, north - z, z - south)
-      if (distance > 82) slot.clear()
+      if (distance > 82) clear()
       else if (!walking || distance > 11) slot.stop()
-      else slot.prepare((room) => renderer && room.warm?.(renderer))
+      else slot.prepare((room) => renderer && room.warm?.(renderer, prepareModel))
     },
   }
 }

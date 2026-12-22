@@ -1331,20 +1331,42 @@ dialog .welcome {
   .sky-presets button { font-size: 12px; }
 }
 
-#hud #roomInfo, #hud #roomPhotos[hidden], body:not(.room-view) #roomType {display:none}
+#hud #roomControls {display:contents}
+#roomControls > * {position:absolute;align-items:center}
+#hud #roomInfo, #hud #roomHistory[hidden], body:not(.room-view) #roomType {display:none}
 .indoors:not(.playing) #hud #roomInfo {
   display:flex; top:calc(var(--edge) + 68px);left:50%; transform:translateX(-50%);
   max-width:95vw;width:max-content;font-size:13px;line-height:1.25;
   padding:5px;border-radius:22px;text-align:center;
 }
 #roomType {padding:3px 10px}
-#hud #roomPhotos, #card .placePhotos {
+#roomType:has(#libraryLevel) {padding:0}
+#hud #libraryLevel {padding:7px 10px;border-radius:17px;font:inherit;display:block}
+#libraryLevel::after {
+  content:'';display:inline-block;width:5px;height:5px;margin:0 3px 3px 9px;
+  border:solid #ffd09e;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)
+}
+#libraryLevels .wide {display:block;text-align:left}
+#libraryLevels small {
+  display:block; color:#d7dfe3; margin-top:4px; text-transform:none;
+  font-size:13px; letter-spacing:normal; font-weight:500
+}
+#libraryLevels button:disabled {color:#ffd09e;opacity:1;background:#ff813719}
+#libraryLevel span {display:none}
+@media (max-height: 395px) {
+  dialog:has(#libraryLevels) {padding:13px 17px}
+  dialog:has(#libraryLevels) header {margin-bottom:7px}
+  #libraryLevels .wide {padding:7px 12px;margin:5px 0}
+  #libraryLevels small {margin-top:1px;font-size:12px}
+}
+@media (max-height: 350px) {
+  #libraryLevels small {display:none}
+  #libraryLevels .wide {min-height:39px}
+}
+#hud #roomHistory {
   display:flex; align-items:center; gap:6px; font-size:13px;
   white-space:nowrap; color:#ffd09e; padding:7px 10px; border-radius:17px;
 }
-#hud #roomPhotos svg, #card .placePhotos svg {height:16px;width:16px}
-#card .placePhotos {padding:7px 0;background:transparent}
-#card .placePhotos:hover {text-decoration:underline}
 #roomResults .wide {display:block}
 #stops .storyLink, dialog .storyLink {
   display: flex;
@@ -1366,21 +1388,6 @@ dialog .welcome {
 #campusStories p { margin: 8px 0; font-size: 14px; line-height: 1.5; }
 #campusStories button { display: inline-flex; background: #ffffff14; }
 #campusStories a { margin-left: 12px; font-size: 13px; }
-#roomResults small {display:block;color:#ffc68e;font-size:12px;margin-top:4px}
-.photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
-.photoFilter input {width:18px;height:18px;accent-color:#ff7028}
-#comparison h3 {font-size:17px;margin:10px 0}
-#comparison p, #comparison small {font-size:13px;color:#c6d6e1;line-height:1.55}
-#comparison small, #roomResults small {letter-spacing:normal;text-transform:none;font-weight:600}
-#comparison nav, #comparison section div {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-#comparison section {margin-top:16px;border-top:var(--line);padding-top:12px}
-#comparison strong {display:block;margin-bottom:5px;font-size:15px}
-#comparison a {color:#ffd0a0;font-size:13px}
-#comparison :is(nav,div) a {
-  padding:9px 12px;border-radius:10px;background:#ffffff0e;
-  color:#ffcd97;text-decoration:none;font-weight:700;
-}
-#comparison :is(nav,div) a:hover {background:#ffffff20}
 @media(max-height:500px) {
   .indoors:not(.playing) #hud #roomInfo {font-size:11px}
 }
@@ -1395,6 +1402,30 @@ dialog .welcome {
   .indoors:not(.playing) #hud #roomInfo {top:122px;font-size:12px}
   .indoors:not(.room-view):not(.playing) #hud #roomInfo {top:128px}
   .room-view #hud #exitGym span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* Keep the exit and the room controls on one row, clear of the
+   interaction prompt, even on a short phone rotated sideways. */
+@media (orientation:landscape) and (max-height:520px) {
+  .room-view #hud #roomControls {
+    display:flex;gap:6px;top:calc(var(--edge) + 54px);left:50%;
+    transform:translateX(-50%);max-width:94vw;width:max-content
+  }
+  .room-view #hud #roomControls > :is(#roomInfo,#exitGym) {position:static;transform:none;min-width:0}
+  .room-view #hud #exitGym {max-width:31vw;padding:10px 12px;font-size:13px}
+  .room-view #hud #roomInfo {padding:3px}
+  .room-view #hud #roomType {min-width:0}
+  .room-view #hud #interact {bottom:calc(var(--edge) + 64px); max-width:56vw}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px) {
+  .room-view #hud #exitGym {flex-shrink:0}
+  .room-view #hud #exitGym .exitName {display:none}
+  .room-view #hud #libraryLevel span {display:inline}
+  .room-view #hud #interact {padding:8px 13px}
+}
+@media (pointer:coarse) {
+  .room-view #hud #interact {min-height:40px}
+  .room-view #hud #interact::before {display:none}
+  #hud #libraryLevel {min-height:35px}
 }
 
 dialog .quality {
@@ -1548,3 +1579,6 @@ dialog:has(#reportNote) :is(textarea, input) { font-size: 16px; }
   color: #162738;
   box-shadow: 0 2px 10px #0004;
 }
+
+.photoFilter {display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;cursor:pointer}
+.photoFilter input {width:18px;height:18px;accent-color:#ff7028}

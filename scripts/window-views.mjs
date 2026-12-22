@@ -27,6 +27,39 @@ const stops = {
   '016': [],
 }
 
+// The reading level has its own south-facing axes. Include an eye in
+// each study area, the power doors, a carrel and both ends of the vault.
+const libraryStops = {
+  '043-b': [
+    [0, 3.46],
+    [7.85, 0.22],
+    [11.71, 2.33],
+    [0, -6.874],
+    [-2.93, 14.815],
+  ],
+  '043-1': [
+    [-2.036, 0],
+    [1.55, 0],
+    [0, -5.915],
+    [-5.363, -14.849],
+    [-3.41, 9.51],
+  ],
+  '043-2': [
+    [1.433, -8.749],
+    [5.348, -2.29],
+    [2.73, 7.374],
+    [5.826, 9.148],
+    [0, 15.114],
+  ],
+  '043': [
+    [0, 8.7],
+    [0, -9.81],
+    [0.12, 3.13],
+    [0.13, -2.94],
+    [0.214, -3.46],
+  ],
+}
+
 const carpetStops = [
   [-13.12, -1.48],
   [-11.68, -11.24],
@@ -66,7 +99,7 @@ function turn({ x, z, pose, steps }) {
   let firstCenter
   const pitches = [-0.08, 0.18, -0.21, 0.02, 0.03, -0.4, 0.48, -0.23]
   for (let i = 0; i < steps; i++) {
-    const yaw = Math.PI * (2 * i / steps - 1) + 0.08 * pose
+    const yaw = Math.PI * ((2 * i) / steps - 1) + 0.08 * pose
     const pitch = pitches[(i + pose * 2) % pitches.length]
     Object.assign(qa.p, { yaw, pitch })
     // A missing mirror pass should show the previous direction. Rendering
@@ -141,11 +174,15 @@ async function sampleRooms(page, go, settle, when) {
   const walkers = process.env.PANE_TRIALS === 'walkers'
   const diners = process.env.PANE_TRIALS === 'diners'
   const carpet = process.env.PANE_TRIALS === 'carpet'
-  for (const [id, positions] of Object.entries(stops)) {
+  const library = process.env.PANE_TRIALS === 'library'
+  for (const [id, positions] of Object.entries(library ? libraryStops : stops)) {
     if (carpet && id !== '052') continue
     if (diners && id !== '051' && id !== '052') continue
     await go('inside-' + id)
-    await page.waitForFunction((id) => qa.rooms.location()?.code === id, id)
+    await page.waitForFunction(
+      (id) => (qa.rooms.current?.libraryKey ?? qa.rooms.location()?.code) === id,
+      id,
+    )
     await settle(12)
     const start = await page.evaluate(() => [qa.rooms.point.x, qa.rooms.point.z])
     const totals = { frames: 0, saved: 0, full: [0, 0], clipped: [0, 0] }

@@ -188,6 +188,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
     if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
+        (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97)) {
       list.push(null)

@@ -50,7 +50,7 @@ test('a portrait arrival keeps the door in sight and can still open the full wal
   await expect(details).toBeVisible()
   await enter.tap()
   await expect(page.locator('body')).toHaveClass(/room-view/)
-  await expect(page.locator('#roomPhotos')).toBeVisible()
+  await expect(page.locator('#roomMap')).toBeVisible()
   const exit = page.getByRole('button', { name: /^Exit · Red Door/ })
   await expect(exit.locator('svg')).toBeVisible()
   await page.setViewportSize({ width: 320, height: 568 })

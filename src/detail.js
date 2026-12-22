@@ -149,9 +149,22 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
    vec2 court=campus+vec2(131.,166.155);
+   vec2 library=abs(campus-vec2(28.68,39.27));
    if(abs(court.x)<25.8 && abs(court.y)<13.15){
      base=glanvillePaving(court);
      pavement=0.;
+     lawnMask=0.;
+   }else if(max(library.x,library.y)<2.21){
+     // Set the Fairchild diamond in the walking surface itself so it
+     // follows the grade and never flickers against a second plane.
+     float d=library.x+library.y;
+     vec2 bands=abs(library-vec2(.836));
+     float border=min(abs(d-2.124),min(bands.x,bands.y));
+     float gap=clamp(dist*.0011,.006,.067);
+     float line=1.-smoothstep(.088-gap,.088+gap,border);
+     vec3 terracotta=mix(vec3(.489,.241,.192),vec3(.309,.276,.239),line);
+     base=mix(base,terracotta,1.-smoothstep(2.175-gap,2.175+gap,d));
+     base*=1.-.12*grout(library/.256,.018);
      lawnMask=0.;
    }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;

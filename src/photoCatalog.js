@@ -1,10 +1,10 @@
-import galleries from './interiorPhotos.json'
+import galleries from './interiorPhotos.json?catalog'
 import { namedRoom } from './campusRooms'
 import { roomKey as photoKey } from './roomKey'
 
 export { photoKey }
 
-// Context images remain accessible on the map, but do not unlock a room
+// Context images do not unlock a room
 // or match a search for a different space in the building.
 export function photoGroups(item, related = false) {
   const key = photoKey(item)
@@ -13,7 +13,7 @@ export function photoGroups(item, related = false) {
 }
 
 export function photoCount(item) {
-  return photoGroups(item).reduce((n, g) => n + g.photos.length, 0)
+  return photoGroups(item).reduce((n, g) => n + (g.count ?? g.photos.length), 0)
 }
 
 export function photoSubjects(item) {

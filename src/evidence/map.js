@@ -4,7 +4,7 @@ const width = 800,
   height = 1060,
   left = -408,
   top = -492
-const ink = { site: '#86dac5', selected: '#ff934c', other: '#496571', gallery: '#f0be76' }
+const ink = { site: '#86dac5', selected: '#ff934c', other: '#496571', interior: '#f0be76' }
 
 function trace(ctx, points) {
   ctx.moveTo(...points[0])
@@ -78,7 +78,7 @@ export function surveyMap(canvas, data, records, show) {
       ctx.fillStyle = !matching.has(record)
         ? ink.other
         : record.rooms.length
-          ? ink.gallery
+          ? ink.interior
           : ink.site
       ctx.fill('evenodd')
       ctx.stroke()

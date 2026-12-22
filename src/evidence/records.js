@@ -1,5 +1,7 @@
-import ledger from '../../docs/exterior-ledger.md?raw'
-import { photoCount, photoSubjects } from '../photoCatalog'
+import ledger from '../../docs/exterior-ledger.md?survey'
+import roomSubjects from '../interiorPhotos.json?subjects'
+import { namedRoom } from '../campusRooms'
+import { roomKey } from '../roomKey'
 import { searchAliases } from '../directory'
 import { parseView } from '../viewPose'
 import { inside } from '../polygons'
@@ -16,39 +18,34 @@ const words = (label) =>
 // polygons are merged. Its zero-based index is not an interior link ID.
 export function modelIndex(survey, interiors) {
   const records = []
-  for (const line of ledger.split(/\r?\n/)) {
-    if (!/^\| \d/.test(line)) continue
-    const [code, location, heights, references, note] = line.slice(2, -2).split(' | ')
-    const [, name, view, number] = location.match(/^\[(.*)\]\(.*?(#at=[^)]*)\) · (\d+)$/)
-    const raw = Number(number)
+  for (const { code, name, view, raw, heights, note } of ledger) {
     const building = survey[raw]
     if (code !== String(building.cat || building.code) || !parseView(view))
-      throw Error('Check exterior record ' + code + '/' + number)
-    const links = Array.from(
-      references.matchAll(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g),
-      ([, label, url]) => ({ label, url }),
-    )
+      throw Error('Check exterior record ' + code + '/' + raw)
     const [model, observation] = heights.split(' / ')
     const peak = observation === '—' ? undefined : observation.split(' ')[0]
-    const photo = links.some((link) => link.label === 'Photo')
     const rooms = interiors.filter(
       (room) =>
         room.code === code &&
-        photoCount(room) &&
-        (room.rings ? room.rings[0] === building.p : room.visit && code === '077'),
+        (namedRoom(roomKey(room)) ||
+          ['003', '017', '032', '051', '052', 'ramo'].includes(roomKey(room))) &&
+        (room.rings
+          ? room.rings[0] === building.p
+          : room.variant === 'einstein' || roomKey(room) === 'ramo'),
     )
     const key = words(
-      [name, searchAliases(code), ...rooms.flatMap((r) => [r.name, r.type, photoSubjects(r)])].join(
-        ' ',
-      ),
+      [
+        name,
+        searchAliases(code),
+        ...rooms.flatMap((r) => [r.name, r.type, roomSubjects[roomKey(r)]]),
+      ].join(' '),
     )
-    records.push({ name, code, raw, building, view, model, peak, note, links, photo, rooms, key })
+    records.push({ name, code, raw, building, view, model, peak, note, rooms, key })
   }
   const summary = {
     buildings: records.length,
     codes: new Set(records.map((r) => r.code)).size,
     returns: records.filter((r) => r.peak).length,
-    photos: records.filter((r) => r.photo).length,
     rooms: records.reduce((total, r) => total + r.rooms.length, 0),
   }
   return { records, summary }
@@ -56,9 +53,7 @@ export function modelIndex(survey, interiors) {
 
 export const filters = {
   all: ['All buildings', () => true],
-  rooms: ['Interior photos', (r) => r.rooms.length > 0],
-  photos: ['Facilities photo link', (r) => r.photo],
-  'missing-photo': ['No Facilities photo', (r) => !r.photo],
+  rooms: ['Modeled interiors', (r) => r.rooms.length > 0],
   'missing-roof': ['No roof sample', (r) => !r.peak],
 }
 export function matchRecords(rows, text, key) {
