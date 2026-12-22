@@ -7,6 +7,7 @@ import * as T from 'three'
 import { $, icon, dialog } from './ui'
 import { compare } from './photoGuide'
 import { photoCount } from './photoCatalog'
+import { reader } from './narration'
 export function tour(
   points,
   ground,
@@ -20,7 +21,7 @@ export function tour(
   roomFor,
   visitLink,
 ) {
-  let arrival
+  let arrival, narration
   const dest = new T.Vector3()
   function go(i, l = all[i]) {
     select(i)
@@ -162,6 +163,7 @@ export function tour(
     previousView = view
     // Keep the current card and its dismissal state while enjoying the view.
     if (card.hidden !== !!p.seat) card.hidden = !!p.seat
+    if (p.seat || hide) narration?.stop()
     cam.updateMatrixWorld()
     const next = [], candidates = []
     let closest = Infinity,
@@ -264,6 +266,8 @@ export function tour(
       if (visit) recordVisit(visit)
     }
     if (current !== last) {
+      narration?.dispose()
+      narration = undefined
       last = current
       const slug = current?.slug || stops[current?.i ?? points.indexOf(current)]
       const stop = tourStops.get(slug)
@@ -344,7 +348,14 @@ export function tour(
           follow(link.hash)
         }
       }
-      if (current) card.querySelector('button').onclick = () => (card.innerHTML = '')
+      if (current) {
+        narration = reader(card.querySelector('.tour-note'), current.name)
+        card.querySelector('header button').onclick = () => {
+          narration?.dispose()
+          narration = undefined
+          card.replaceChildren()
+        }
+      }
     }
   }
   return { go, tick, openMap, lookup, get arrival() { return arrival } }

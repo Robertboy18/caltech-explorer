@@ -109,6 +109,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
   function panel(i, html) {
     area.innerHTML = `<section><header><h3>${games[i][0]}</h3><button aria-label="End game" id="end">${icon('close')}</button></header>${html}</section>`
   }
+  function repaintBank(paint, index) {
+    const top = dialog.scrollTop
+    paint()
+    dialog.scrollTop = top
+    dialog.querySelectorAll('.bank button')[index].focus({ preventScroll: true })
+  }
   function score() {
     let bits = [0, 0]
     function paint() {
@@ -125,7 +131,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
                 [32, 16, 8, 4, 2, 1]
                   .map(
                     (n) =>
-                      `<button data-row="${j}" data-n="${n}" class="${n & v ? 'selected' : ''}">${n}</button>`,
+                      `<button data-row="${j}" data-n="${n}" aria-label="Row ${j ? 'B' : 'A'} · ${n}" aria-pressed="${!!(n & v)}" class="${n & v ? 'selected' : ''}">${n}</button>`,
                   )
                   .join('') +
                 '</div>',
@@ -137,10 +143,10 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
         'games',
       )
       document.querySelectorAll('.bank button').forEach(
-        (el) =>
+        (el, index) =>
           (el.onclick = () => {
             bits[el.dataset.row] ^= +el.dataset.n
-            paint()
+            repaintBank(paint, index)
           }),
       )
       if ($('#win')) $('#win').onclick = menu
@@ -163,8 +169,8 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
           '</p><div class="bank">' +
           a
             .map(
-              (v) =>
-                '<button class="' +
+              (v, index) =>
+                `<button aria-label="${index + 1} · ${stage === 0 ? (v ? 'on' : 'off') : stage === 2 ? ['north', 'east', 'south', 'west'][v] : v}" class="` +
                 (stage === 0 && v ? 'selected' : '') +
                 '">' +
                 (stage === 2 ? '↑→↓←'[v] : stage === 0 ? (v ? '●' : '○') : v) +
@@ -184,7 +190,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
         (el, i) =>
           (el.onclick = () => {
             a = press(stage, a, i)
-            paint()
+            repaintBank(paint, i)
           }),
       )
       $('#next').onclick = () => {
@@ -268,7 +274,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms }) {
         Object.assign(run, { count: 0, points: 0 })
         panel(
           4,
-          '<div id="stats">0 / 5 shots</div><div class="meter"><b></b></div><button class="primary wide" id="throw">Shoot · Space</button>',
+          '<div id="stats" role="status">0 / 5 shots</div><div class="meter"><b></b></div><button class="primary wide" id="throw">Shoot<span> · Space</span></button>',
         )
         $('#throw').onclick = shoot
       },

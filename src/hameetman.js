@@ -9,13 +9,9 @@ const { PI } = Math
 export function hameetman(b, o, clear) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
-  const wall = (x, z, a, w, rows = 5) => {
+  const wall = (x, z, a, w) => {
     const f = facade(b, x, y, z, a)
-    for (let j = 0; j < rows; j++) {
-      f.box(0, 4.12 + j * 1.23, 0.008, w, 0.012, 0.013, joint)
-      for (let k = 3.28; k < w; k += 3.28)
-        f.box(k - w / 2, 4.735 + j * 1.23, 0.008, 0.012, 1.23, 0.013, joint)
-    }
+    // Panel joints are filtered in the cladding shader.
     f.box(0, 4.04, 0, w, 0.105, 0.18, graphite)
     return f
   }
@@ -90,7 +86,7 @@ export function hameetman(b, o, clear) {
     box(x, 4, z, w, 10, d, '#eeece7')
     box(x, 9, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
   }
-  const east = wall(133.57, 39.275, PI / 2, 27.45, 4)
+  const east = wall(133.57, 39.275, PI / 2, 27.45)
   const eastBars = Array.from({ length: 18 }, (_, i) => 13.725 - 1.437 * i)
   storefront(east, -11.037, 13.725, eastBars)
   storefront(east, -13.725, -13.093, [-13.725])
@@ -108,7 +104,7 @@ export function hameetman(b, o, clear) {
   }
   silver.box(0, 3.221, 0.021, 2.06, 0.06, 0.123, graphite)
   for (let u of [-9, 0, 9]) window(east, u, 6.48, 4.42, 2.68, 4)
-  const north = wall(127.77, 25.55, PI, 11.63, 4)
+  const north = wall(127.77, 25.55, PI, 11.63)
   storefront(north, -5.815, -3.98, [-5.785, -3.98])
   storefront(north, -0.88, 5.815, [-0.88, 0.63, 2.18, 3.73, 5.28])
   pane(north, -3.98, -0.88, 3.12)
@@ -207,7 +203,7 @@ export function hameetman(b, o, clear) {
   window(patio, -3.26, 7.23, 1.81, 3.93, 2)
   const end = wall(149.1, 60.45, PI / 2, 14.91)
   for (let u of [-4, 0, 4]) window(end, u, 7.26, 0.94, 2.47, 1)
-  const back = wall(115.69, 46.72, -PI / 2, 42.31, 4)
+  const back = wall(115.69, 46.72, -PI / 2, 42.31)
   for (let u of [-13, -7, 9, 15]) window(back, u, 6.48, 2.67, 2.68, 2)
   passage(b, box, y)
 }

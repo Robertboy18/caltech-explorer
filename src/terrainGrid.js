@@ -1,3 +1,41 @@
+import { BufferAttribute, BufferGeometry } from 'three'
+
+// Build the survey directly in its final buffers. PlaneGeometry allocates
+// four large JS arrays for a flat grid which the survey then overwrites.
+export function terrainBuffers(xs, zs, ground) {
+  const columns = xs.length, rows = zs.length, count = rows * columns
+  const mesh = new BufferGeometry()
+  mesh.parameters = { widthSegments: columns - 1, heightSegments: rows - 1 }
+  const positions = new Float32Array(3 * count)
+  const uv = new Float32Array(2 * count)
+  const Index = count > 65535 ? Uint32Array : Uint16Array
+  const faces = new Index(6 * (columns - 1) * (rows - 1))
+  let next = 0
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < columns; i++) {
+      const x = xs[i], z = zs[j], k = j * columns + i
+      positions[3*k] = x
+      positions[3*k+1] = ground(x, z, false)
+      positions[3*k+2] = z
+      uv[2*k] = 0.5 + x / 2000
+      uv[2*k+1] = 0.5 - z / 2000
+      if (i + 1 === columns || j + 1 === rows) continue
+      // The diagonal must agree with elevation() below.
+      faces[next++] = k
+      faces[next++] = k + columns
+      faces[next++] = k + 1
+      faces[next++] = k + columns
+      faces[next++] = k + columns + 1
+      faces[next++] = k + 1
+    }
+  }
+  mesh.setAttribute('position', new BufferAttribute(positions, 3))
+  mesh.setAttribute('uv', new BufferAttribute(uv, 2))
+  mesh.setIndex(new BufferAttribute(faces, 1))
+  mesh.computeVertexNormals()
+  return mesh
+}
+
 export function terrainGrid(terrain) {
   const p = terrain.getAttribute('position'),
     index = terrain.index.array

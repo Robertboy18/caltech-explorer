@@ -22,6 +22,41 @@ function withCanvas(fn) {
   }
 }
 
+test('the steel return has sixteen open treads, a clear first landing and one shared grille', () =>
+  withCanvas(() => {
+    const r = interior({ code: '017', stars })
+    const grate = r.model.getObjectByName('Cahill return grating')
+    expect(grate?.count).toBe(16)
+    expect(grate.geometry.index.count).toBe(6)
+    expect(grate.material.alphaTest).toBeGreaterThan(0)
+    expect(grate.material.side).toBe(T.DoubleSide)
+    const transform = new T.Matrix4()
+    const at = (i) => {
+      grate.getMatrixAt(i, transform)
+      return new T.Vector3().setFromMatrixPosition(transform)
+    }
+    const first = at(0)
+    const last = at(15)
+    expect(first.y).toBeCloseTo(2.306, 2)
+    expect(last.y - first.y).toBeCloseTo(0.162 * 15)
+    expect(last.z - first.z).toBeCloseTo(0.294 * 15)
+    // Check the world-space clearance from both steel nosings. The
+    // return flight has an oblique footprint.
+    grate.updateWorldMatrix(true, false)
+    for (const [point, i] of [
+      [first, 0],
+      [last, 15],
+    ]) {
+      const v = 0.294 * i + 0.143
+      point.applyMatrix4(grate.matrixWorld)
+      expect(point.x).toBeCloseTo(0.49 + Math.sin(0.245) * v)
+      expect(point.z).toBeCloseTo(-12.77 + Math.cos(0.245) * v)
+    }
+    const release = vi.spyOn(grate.material.map, 'dispose')
+    r.dispose()
+    expect(release).toHaveBeenCalledOnce()
+  }))
+
 test('all four leaves offer the right room and a spot clear of the glass', () => {
   const rooms = catalog(data.buildings, [])
   const items = rooms.filter((r) => r.code === '017')

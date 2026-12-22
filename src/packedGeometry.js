@@ -91,6 +91,55 @@ export function packBatch(batch, lit) {
   return g
 }
 
+// Adjacent triangles in the façade batches often form a single quad.
+// Look back just one triangle, so there is no campus-sized hash table.
+// Compare the actual packed values, including lighting, before sharing
+// a corner. Offsets in trim, posts and the receiver pass stay unchanged.
+export function shareCorners(g) {
+  const { position, normal, color, lamp, glazing } = g.attributes
+  const p = position.array, n = normal.array, c = color.array
+  const l = lamp.array, w = glazing.array, count = position.count
+  const Index = count > 65535 ? Uint32Array : Uint16Array
+  const indices = new Index(count)
+  let kept = 0
+  for (let start = 0; start < count; start += 3) {
+    corner: for (let i = start; i < start + 3; i++) {
+      const a = i * 3
+      for (let j = Math.max(0, start - 3); j < start; j++) {
+        const b = j * 3
+        if (p[a] !== p[b] || p[a+1] !== p[b+1] || p[a+2] !== p[b+2] ||
+            n[a] !== n[b] || n[a+1] !== n[b+1] || n[a+2] !== n[b+2] ||
+            c[a] !== c[b] || c[a+1] !== c[b+1] || c[a+2] !== c[b+2] ||
+            l[i] !== l[j] || w[i] !== w[j]) continue
+        indices[i] = indices[j]
+        continue corner
+      }
+      indices[i] = kept++
+    }
+  }
+  // A batch of rounded furniture may have too few repeated vertices to
+  // offset the extra index. Leave its original vertex arrays alone.
+  if ((count - kept) * 27 <= indices.byteLength) return
+  const remap = kept <= 65535 && count > 65535 ? new Uint16Array(indices) : indices
+  g.setIndex(new T.BufferAttribute(remap, 1))
+  for (const attribute of Object.values(g.attributes)) {
+    const { array, itemSize } = attribute
+    const compact = new array.constructor(kept * itemSize)
+    let next = 0
+    for (let i = 0; i < count; i++) {
+      if (indices[i] !== next) continue
+      const to = next++ * itemSize, from = i * itemSize
+      compact[to] = array[from]
+      if (itemSize === 3) {
+        compact[to+1] = array[from+1]
+        compact[to+2] = array[from+2]
+      }
+    }
+    attribute.array = compact
+    attribute.count = kept
+  }
+}
+
 // Use the existing cylinder vertices for an octagonal silhouette at range.
 // Match the upper and lower caps separately from the vertical faces. This
 // does not depend on a particular Three.js triangle or group ordering.

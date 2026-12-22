@@ -316,7 +316,7 @@ function stands(kit) {
 
 function baskets(kit) {
   const rim = new T.InstancedMesh(
-    new T.TorusGeometry(basket.radius, basket.wire, 8, 42),
+    new T.TorusGeometry(basket.radius, basket.wire, 6, 30),
     new T.MeshPhongMaterial({ color: 0xe6531c }),
     court.rims.length,
   )
@@ -352,7 +352,7 @@ function baskets(kit) {
     beam(frame, [0, 3.41, -0.69], [0, 7.292, -2.743], 0.015)
     if (index < 2) {
       box(0, 5.25, -0.577, 0.829, 0.78, 0.184, ink)
-      box(0, 5.26, -0.477, 0.754, 0.652, 0.025, 0x21191b)
+      box(0, 5.257, -0.724, 0.881, 0.034, 0.148, steel)
     }
     box(0, 3.277, -basket.glass, 1.8288, 1.067, 0.022, 0xbbd3d8, 'glass')
     for (const s of [-1, 1]) {
@@ -363,6 +363,17 @@ function baskets(kit) {
     }
     box(0, 2.761, -0.386, 1.874, 0.093, 0.101, ink)
     box(0, y - 0.029, -0.311, 0.19, 0.058, 0.168, 0xd85526, 'metal')
+    for (const side of [-1, 1]) {
+      beam(
+        frame,
+        [side * 0.063, y - 0.106, -0.352],
+        [side * 0.064, y - 0.019, -0.231],
+        0.021,
+        0.017,
+        0xc75124,
+      )
+      box(side * 0.064, y - 0.108, -0.352, 0.034, 0.033, 0.009, steel, 'metal')
+    }
     // Alternating knots on shrinking rings make an open diamond mesh.
     function knot(i, row) {
       const a = ((i + row * 0.5) * PI) / 6,
@@ -385,6 +396,7 @@ function baskets(kit) {
     net.rotation.x = 0.166 * sin(2 * PI * released) * (1 - released)
   }
 }
+
 function basketball(scene) {
   const ball = new T.Group()
   const leather = new T.MeshPhongMaterial({ color: 0xd66023, specular: 0x482614, shininess: 12 })

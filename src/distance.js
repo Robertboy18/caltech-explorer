@@ -1,5 +1,7 @@
 import * as T from 'three'
 
+const courtyardProjection = new T.Matrix4()
+
 // From enclosed ground-floor rooms the opposite wing fills the horizon.
 // Limit the tile and foliage search, but draw the sky and mountain profiles
 // at their real distances. Maximum retains the full outdoor detail pass.
@@ -7,9 +9,10 @@ export function cullCourtyard(view, cull, shadow, maximum) {
   if (maximum) return cull(view.position, false, view, shadow, true)
   const far = view.far
   try {
+    courtyardProjection.copy(view.projectionMatrix)
     view.far = Math.min(far, 184)
     view.updateProjectionMatrix()
-    cull(view.position, true, view, shadow, false)
+    cull(view.position, true, view, shadow, false, courtyardProjection)
   } finally {
     view.far = far
     view.updateProjectionMatrix()
@@ -29,18 +32,28 @@ export function district(mesh, farMaterial) {
   const g = mesh.geometry
   g.computeBoundingSphere()
   g.computeBoundingBox()
-  const index = [], trim = g.userData.trim ?? []
-  let start = 0
-  for (let i = 0; i < trim.length; i += 2) {
-    for (let k = start; k < trim[i]; k++) index.push(k)
-    start = trim[i + 1]
-  }
-  for (let k = start; k < g.attributes.position.count; k++) index.push(k)
+  const trim = g.userData.trim ?? [], source = g.index?.array
+  const total = source?.length ?? g.attributes.position.count
+  let kept = total
+  for (let i = 0; i < trim.length; i += 2) kept -= trim[i+1] - trim[i]
   const far = new T.BufferGeometry()
   for (const [name, attribute] of Object.entries(g.attributes))
     far.setAttribute(name, attribute)
-  far.setIndex(index)
+  if (!trim.length) far.setIndex(g.index)
+  else {
+    const Index = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array
+    const index = new Index(kept)
+    let start = 0, next = 0
+    for (let i = 0; i <= trim.length; i += 2) {
+      const end = trim[i] ?? total
+      for (let k = start; k < end; k++) index[next++] = source ? source[k] : k
+      start = trim[i+1]
+    }
+    far.setIndex(new T.BufferAttribute(index, 1))
+  }
   far.boundingSphere = g.boundingSphere
+  far.boundingBox = g.boundingBox
+  mesh.userData.districtInRange = true
   const nearMat = mesh.material
   mesh.userData.range = (eye, low, maximum, level) => {
     const dist = g.boundingBox.distanceToPoint(eye)
@@ -48,7 +61,7 @@ export function district(mesh, farMaterial) {
     const near = dist < limit + (mesh.geometry === g ? 6 : -6)
     mesh.geometry = near ? g : far
     mesh.material = near ? nearMat : farMaterial
-    mesh.visible = dist < (low ? 435 : maximum ? 1020 : 735)
+    mesh.visible = mesh.userData.districtInRange = dist < (low ? 435 : maximum ? 1020 : 735)
     mesh.castShadow = dist < (low ? 85 : 330)
   }
   return mesh
@@ -80,11 +93,12 @@ function visibleInstances(meshes) {
       attr.setUsage(T.DynamicDrawUsage)
     }
   }
+  const slots = new Int32Array(count)
   const bounds = Array.from({ length: count }, (_, i) => {
+    slots[i] = i
     first.getMatrixAt(i, matrix)
     return local.clone().applyMatrix4(matrix)
   })
-  const slots = Int32Array.from(bounds, (_, i) => i)
   const tile = new T.Box3()
   for (const box of bounds) tile.union(box)
   return (frustum, shadow) => {
@@ -126,8 +140,10 @@ function visibleInstances(meshes) {
 export function ranges(scene) {
   const changes = [],
     groups = new Map(),
+    districts = [],
     tiles = []
   for (const m of scene.children) {
+    if (m.userData.districtInRange !== undefined) districts.push(m)
     if (m.userData.range) changes.push(m.userData.range)
     if (m.isInstancedMesh && m.userData.range) {
       if (!groups.has(m.instanceMatrix)) groups.set(m.instanceMatrix, [])
@@ -155,7 +171,7 @@ export function ranges(scene) {
     projection = new T.Matrix4()
   let current = null, maxDetail = false, profile
   const last = new T.Vector3()
-  return (eye, low, cam, shadow = false, maximum = false) => {
+  return (eye, low, cam, shadow = false, maximum = false, skyline) => {
     const level = scene.userData.graphics
     if (profile !== level || current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
       profile = level
@@ -164,7 +180,10 @@ export function ranges(scene) {
       last.copy(eye)
       for (const change of changes) change(eye, low, maximum, level)
     }
-    if (!cam) return
+    if (!cam) {
+      for (const m of districts) m.visible = m.userData.districtInRange
+      return
+    }
     cam.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
@@ -181,6 +200,13 @@ export function ranges(scene) {
     for (const m of tiles)
       m.visible =
         (shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox)
+    if (skyline) frustum.setFromProjectionMatrix(projection.multiplyMatrices(skyline, cam.matrixWorldInverse))
+    // The architecture batches are in campus coordinates. A tall hall or
+    // narrow wing has a very loose sphere. Recheck its exact bounds on
+    // turns, including reflected views and offscreen shadow casters.
+    for (const m of districts)
+      m.visible = m.userData.districtInRange &&
+        ((shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox))
   }
 }
 
@@ -203,7 +229,7 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
     if (i === first) end = i + lod.count
     while (cut < trim.length && i >= trim[cut + 1]) cut += 2
     const detail = i < end || (cut < trim.length && i >= trim[cut])
-    const anchor = i < end ? first : a
+    const anchor = i < end ? (index ? index[first] : first) : a
     const key =
       Math.floor(p[3 * anchor] / size) * 1000 + Math.floor(p[3 * anchor + 2] / size)
     let bin = bins.get(key)
@@ -211,7 +237,8 @@ export function tileMesh(scene, mesh, size, posts = [], lod) {
       bin = { indices: [], details: [], coarse: [], bounds: new T.Box3() }
       bins.set(key, bin)
     }
-    if (i === first) for (const offset of lod.simplified) bin.coarse.push(i + offset)
+    if (i === first) for (const offset of lod.simplified)
+      bin.coarse.push(index ? index[i + offset] : i + offset)
     const list = detail ? bin.details : bin.indices
     list.push(a, b, c)
     const { min, max } = bin.bounds

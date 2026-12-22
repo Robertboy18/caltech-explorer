@@ -111,8 +111,9 @@ function receivers({ p, count }, pixels, ceiling, n, scale) {
   }
 }
 
-export function lightMap(fixtures, ground, batches = []) {
-  const n = 4096,
+export function lightMap(fixtures, ground, batches = [], compact = false) {
+  // Use the compact terrain's texel density on memory-limited devices.
+  const n = compact ? 2048 : 4096,
     pixels = new Uint8Array(2 * n * n),
     ceiling = new Uint8Array(n * n),
     scale = n / 2000

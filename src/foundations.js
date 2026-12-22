@@ -2,6 +2,7 @@ import { truss, westDeck, solarTop, panels } from './hollistonDeck'
 import { shopPlan } from './shopPlan'
 import { utility } from './utilityPlan'
 import { halls, mallDeck } from './mallDecks'
+import { hall } from './hallPlan'
 import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
@@ -141,7 +142,11 @@ export function placeBuilding(o, ground) {
   // Align the two portal thresholds with Olive Walk.
   if (o.code === '057') o.base = ground(199.14, 104.06)
   if (o.code === '059') o.base = ground(235.1, 104.25)
-  if (o.code === '032') o.base = ground(-45, 92)
+  if (o.code === '032') {
+    o.base = ground(...hall.terrace)
+    o.poolBase = ground(-45,92)
+    o.h = hall.peak
+  }
   // Set Cahill from the lobby slab, not the bottom of the sunken garden.
   if (o.code === '017') {
     o.base = cahillEntry.floor
@@ -206,13 +211,7 @@ export function placeBuilding(o, ground) {
       o.surveyFlat = true
     }
   }
-  o.top =
-    o.base +
-    (/Beckman Auditorium/.test(o.name)
-      ? 20.25
-      : o.name === 'Caltech Hall'
-        ? 40
-        : o.h + 2)
+  o.top = o.base + (/Beckman Auditorium/.test(o.name) ? 20.25 : o.code === '032' ? hall.peak : o.h + 2)
   if (o.code === '076' || o.code === '077') {
     o.mall = halls[o.code]
     o.h = mallDeck - o.base

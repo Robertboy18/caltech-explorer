@@ -1,5 +1,7 @@
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
+import { storefrontShader, terraceReflection } from './terraceReflection'
+import { umbrellaOrange } from './commons'
 import * as T from 'three'
 
 // Synthetic panorama for distant reflections. Generated on startup without photos.
@@ -149,6 +151,7 @@ finishes.set('#494b4e',5)
 finishes.set('#232323',17)
 finishes.set('#262727',17)
 finishes.set('#242625',18)
+finishes.set(umbrellaOrange,19)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
 // Through-glass views into a furnished room and smooth rainscreen panels.
@@ -177,10 +180,12 @@ let panorama
 export function environment() {
   return (panorama ??= skyline())
 }
-export function glazing(shader) {
+export function glazing(shader, centerGrade) {
   receiveBikeShadow(shader, 'pointOnWall')
   shader.uniforms.grain = { value: grain() }
   shader.uniforms.environmentStrip = { value: environment() }
+  shader.uniforms.terraceAtlas = { value: terraceReflection() }
+  shader.uniforms.hameetmanY = centerGrade
   const io = 'varying float pane; varying vec3 pointOnWall; varying vec3 sash;\n'
   shader.vertexShader =
     io +
@@ -215,6 +220,7 @@ export function glazing(shader) {
   shader.fragmentShader =
     io +
     joints +
+    storefrontShader +
     'uniform sampler2D grain,environmentStrip;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -228,7 +234,13 @@ export function glazing(shader) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>16.5){
+ if(pane>18.5){
+   // The orange cloth transmits warm daylight to its shaded underside.
+   // Follow the visible normal on these open, double-sided canopies.
+   float underside=smoothstep(.2,.85,-worldN.y);
+   outgoingLight+=vColor.rgb*vec3(.32,.077,.035)*underside*(1.-lamps);
+   outgoingLight*=1.+.13*detail*(tiny.a-.5);
+ }else if(pane>16.5){
    // An upward ray hits the overhang, with diffuse amber light on
    // the soffit. Keep the lower part of the reflected courtyard.
    vec3 ray=reflect(eyeRay,worldN);
@@ -289,7 +301,7 @@ export function glazing(shader) {
  }else if(pane>9.5){
    outgoingLight=vec3(1.44,1.34,1.06);
  }else if(pane>8.5){
-   outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5))*detail;
+   outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5)-.235*cladding(pointOnWall,worldN))*detail;
  }else if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,worldN);
    vec2 id=floor(wall/vec2(1.73,3.86));
@@ -318,7 +330,11 @@ export function glazing(shader) {
    outgoingLight=insideRoom*(1.-.53*fresnel)+reflected*strength*vec3(.81,.956,1.04)*(1.-.965*lamps);
    outgoingLight+=vec3(.05,.066,.074)*pow(fresnel,3.5)*(1.-lamps);
    if(pane>7.5){
-     outgoingLight=(reflected*vec3(.55,.71,.81)+vec3(.018,.037,.042))*(1.-.91*lamps);
+     #ifndef OPAQUE
+     if(worldN.x>.95 && abs(pointOnWall.x-133.57)<.12 && pointOnWall.z>25.5 && dist<62.)
+       reflected=mix(reflected,courtyard(reflected,pointOnWall,r),1.-smoothstep(40.,62.,dist));
+     #endif
+     outgoingLight=(reflected*vec3(.74,.935,.93)+vec3(.012,.031,.034))*(1.-.91*lamps);
    }else if(pane>6.5){
      vec3 tint=vec3(.009,.021,.067)+insideRoom*.075;
      outgoingLight=tint*(1.-.91*lamps)+reflected*vec3(.056,.097,.19)*(.83+1.7*fresnel*fresnel)*(1.-.97*lamps);
@@ -334,7 +350,7 @@ export function glazing(shader) {
    if(pane>4.5) outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
    if(opacity<.8)diffuseColor.a=min(.91,opacity+fresnel*.39);
    if(pane>7.5) diffuseColor.a=gl_FrontFacing
-     ? mix(.26-.14*lamps+.52*fresnel*fresnel,1.,smoothstep(40.,72.,dist)) : 0.;
+     ? mix(.36-.225*lamps+.47*fresnel*fresnel,1.,smoothstep(40.,72.,dist)) : 0.;
    if(glow<-.5){
      vec3 cell=floor(pointOnWall/vec3(3.1,3.85,3.1));
      float roomSeed=fract(sin(dot(cell,vec3(17.19,73.21,41.37)))*43758.545);

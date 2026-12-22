@@ -242,7 +242,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars) {
     offeredRoom = item
     button.hidden = !title
     button.classList.toggle('on-bench', !!p.seat)
-    if (title && button.textContent !== title) button.textContent = title
+    if (button.textContent !== (title || '')) button.textContent = title || ''
   }
   exit.onclick = leave
   button.onclick = () => action?.()

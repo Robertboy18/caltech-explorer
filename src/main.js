@@ -33,6 +33,7 @@ import { westLanding, northLanding } from './brownePlan'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
+import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
 import { loadHeights } from './heights'
 import { chat } from './students'
@@ -111,7 +112,16 @@ sun.shadow.bias = -0.000051
 scene.add(sky, sun, sun.target, cam)
 scene.fog = new T.FogExp2(0xc4e4ff, 0.000062)
 const wet = waterEdges(data)
-const ground = build(scene, data, terrain, points, wet, compact)
+const fields = surfaceBake(data)
+// Leave time for input, progress updates and worker messages between
+// construction stages. A microtask alone does not let the browser paint.
+function loadingStep(label) {
+  if (label) $('#loading span').textContent = label
+  return globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0))
+}
+await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
+const ground = await build(scene, data, terrain, points, wet, compact, fields, loadingStep)
+await loadingStep('Preparing your view…')
 const updateSignals = streetLights(scene, ground)
 const buildingAt = buildingIndex(data.buildings)
 const flow = fountainClock(scene)
@@ -121,6 +131,7 @@ const doors = slidingDoors(scene,ground,lobbyDoors)
 const updateWalkers = walkers(scene, data, ground, wet)
 const crew = cannonCrew(updateWalkers.summon)
 mountains(scene, terrain)
+await fields.finish()
 const cull = ranges(scene)
 const updateSky = atmosphere(scene, sun, sky, stars, renderer),
   bike = new T.Scene(),
@@ -748,6 +759,9 @@ function frame(now) {
     requestAnimationFrame(frame)
     return
   }
+  // A queued frame can predate initialization or WebGL restoration.
+  // Running exponential camera damping backwards can invert the view.
+  now = Math.max(now, last)
   updateSignals(now)
   let delta = (now - last) / 1000,
     dt = Math.min(0.16, delta)

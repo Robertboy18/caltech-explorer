@@ -7,6 +7,7 @@ import { catalog, nearby, interior, entryVisit } from '../src/interiors'
 import { roomKey } from '../src/roomKey'
 import { photoCount, hasInterior } from '../src/photoCatalog'
 import { namedRoom } from '../src/campusRooms'
+import { orchestra, aislePoint } from '../src/beckmanPlan'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
@@ -123,6 +124,7 @@ test('nearby detects exterior faces and courtyard walls', () => {
 test('entrances, aisles and exits stay clear in every generated room', () => {
   const context = {
     createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
     save() {},
     restore() {},
     beginPath() {},
@@ -159,12 +161,63 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
           for (let z = -3; z < 3; z += 0.15) expect(room.blocked(side * 2.67, z)).toBe(false)
         }
       }
+      if (item.code === '043') {
+        expect(room.blocked(.99, 4.54)).toBe(true)
+        expect(room.blocked(-.99, 4.54)).toBe(true)
+        const seat = room.seating.action({x:.99,z:5.36})
+        expect(seat?.[0]).toBe('Sit down')
+        seat[1]()
+        expect(Math.cos(room.seating.seat.yaw)).toBeCloseTo(-1)
+        room.seating.stand()
+      }
+      if (item.code === '074') {
+        expect(room.scene.getObjectByName('rounded matte').count).toBe(206)
+        expect(room.scene.getObjectByName('Institute · curved risers')).toBeDefined()
+        expect(room.blocked(2.06,-6.72)).toBe(true)
+        expect(room.blocked(-3.79,-5.85)).toBe(true)
+        expect(room.blocked(0,-6.72)).toBe(false)
+      }
       if (namedRoom(roomKey(item))) {
         expect(room.title).toBe(namedRoom(roomKey(item)))
         expect(room.blocked(room.spawn.x, room.spawn.z), item.name).toBe(false)
         expect(room.seating).toBeDefined()
         room.light(0, true)
         room.light(1, false)
+      }
+      // Beckman Auditorium has a central bank of seats and four curved aisles.
+      if (item.code === '091') {
+        for (let aisle = 0; aisle < 4; aisle++) {
+          const p = { ...room.spawn }
+          const walk = ([x, z]) => {
+            move(p, x - p.x, z - p.z, room.blocked)
+            expect(p.x).toBeCloseTo(x, 3)
+            expect(p.z).toBeCloseTo(z, 3)
+          }
+          const across = [aislePoint(orchestra.at(-1), aisle)[0], room.start]
+          walk([p.x, room.start])
+          walk(across)
+          for (const row of orchestra.toReversed()) walk(aislePoint(row, aisle))
+          const sit = room.seating.action(p)
+          expect(sit?.[0]).toBe('Sit down')
+          sit[1]()
+          expect(room.seating.seat.y).toBeLessThan(room.eyeHeight(p.x, p.z))
+          expect(room.seating.seat.pitch).toBeGreaterThan(0)
+          room.seating.stand()
+          const front = [p.x,p.z]
+          walk([p.x,-7.99])
+          walk([0,-7.99])
+          walk([front[0],-7.99])
+          walk(front)
+          for (const row of orchestra) walk(aislePoint(row, aisle))
+          walk(across)
+          walk([0,room.start])
+          walk([0,room.exit + .1])
+        }
+        expect(room.blocked(0, -9)).toBe(true)
+        expect(room.blocked(0, room.exit + .6)).toBe(true)
+        room.dispose()
+        expect(room.scene.children).toHaveLength(0)
+        continue
       }
       for (let z = room.exit + 0.1; z >= -2; z -= 0.25) {
         if (room.blocked(0, z)) throw Error(item.name + ' blocked at ' + z)
@@ -255,6 +308,23 @@ test('Red Door links the north portal, espresso counter, lounge and store aisles
     }
     walk(0,1.43)
     expect(room.cafe.action(p,0)).toBeUndefined()
+    // Low keeps directional daylight across the windows and furniture,
+    // but never binds a live mirror as a sampler.
+    const slab=room.scene.getObjectByName('Red Door · matte floor')
+    const mirror=room.scene.children.find(m=>m.isReflector)
+    room.light(1,true,[.6,.8,0])
+    expect(mirror.visible).toBe(false)
+    expect(slab.visible).toBe(true)
+    const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+    slab.material.onBeforeCompile(shader)
+    expect(shader.uniforms.sun).toBe(mirror.material.uniforms.sun)
+    expect(shader.uniforms.sun.value.x).toBeCloseTo(-.6)
+    expect(shader.uniforms.tDiffuse).toBeUndefined()
+    room.light(0,false,[0,-1,0])
+    expect(slab.visible).toBe(false)
+    expect(mirror.visible).toBe(true)
+    expect(shader.uniforms.daylight.value).toBe(0)
+    room.light(1,false,[.6,.8,0])
     walk(0,-4.18)
     walk(3.5,-4.18)
     const order=room.cafe.action(p,0)

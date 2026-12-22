@@ -1,3 +1,6 @@
+import { inside, bounds } from './polygons'
+import { hallRoof } from './hallPlan'
+export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
 import { crossesShop, shopHeight } from './shopPlan'
 import { crossesPlant, plantRoof } from './utilityPlan'
@@ -36,23 +39,10 @@ export function sample({ h, n, step }, x, z) {
     v * (h[k + w] * (1 - u) + h[k + w + 1] * u)
   )
 }
-export function inside(p, x, z) {
-  let odd = false
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j]
-    if (b > z != d > z && x < ((c - a) * (z - b)) / (d - b) + a) odd = !odd
-  }
-  return odd
-}
-export function bounds(p) {
-  const x = p.map((t) => t[0]),
-    z = p.map((t) => t[1])
-  return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
-}
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '032') return hallRoof(b,x,z)
   if (b.utility) return plantRoof(x, z, eye)
   if (b.shop) return shopHeight(b.shop,x,z)
   if (b.truss) return garageHeight(x,z)

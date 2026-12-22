@@ -1,3 +1,4 @@
+import { InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { painted, polishedFloor } from './roomKit'
 import { court } from './braunCourt'
 
@@ -217,10 +218,52 @@ export function maple(kit) {
   return floor
 }
 
+// The two end baskets have shot clocks in the Athletics game photographs.
+// Reuse them as a five-shot practice display. Both faces share one upload.
+function practiceClocks(kit) {
+  function face(c, w, h, made, count) {
+    c.fillStyle = '#171517'
+    c.fillRect(0, 0, w, h)
+    const active = count !== undefined
+    c.fillStyle = '#0e0d0d'
+    c.fillRect(8, 8, w - 16, 61)
+    c.fillRect(8, 75, w - 16, 141)
+    type(c, active ? 'MADE  ' + made : '88:88', w / 2, 41, 45, 212, active ? '#ffcb55' : '#352c24')
+    type(c, active ? 'SHOTS LEFT' : '', w / 2, 95, 22, 197, chalk)
+    type(
+      c,
+      active ? String(Math.max(0, 5 - count)) : '88',
+      w / 2,
+      168,
+      114,
+      179,
+      active ? '#ff4021' : '#321f1f',
+    )
+  }
+  const map = painted(256, 224, face)
+  const clocks = new InstancedMesh(
+    new PlaneGeometry(0.754, 0.652),
+    new MeshBasicMaterial({ map }),
+    2,
+  )
+  clocks.name = 'Braun · practice clocks'
+  for (const i of [0, 1]) {
+    const { x, z, yaw } = court.rims[i]
+    const m = new Matrix4().makeRotationY(yaw)
+    clocks.setMatrixAt(i, m.setPosition(x, 5.26, z - 0.48 * cos(yaw)))
+  }
+  kit.scene.add(clocks)
+  return (made, count) => {
+    face(map.image.getContext('2d'), 256, 224, made, count)
+    map.needsUpdate = true
+  }
+}
+
 // The scoreboard is unlit in the empty court views. Use the same case as
 // a practice display for made baskets and attempts during Quantum Hoops.
 export function scoreboard(kit, x, y, z) {
   let previous
+  const clocks = practiceClocks(kit)
   function draw(c, w, h, points, count) {
     c.fillStyle = '#151516'
     c.fillRect(0, 0, w, h)
@@ -255,6 +298,7 @@ export function scoreboard(kit, x, y, z) {
     const key = count === undefined ? undefined : points + '/' + count
     if (key === previous) return
     previous = key
+    clocks(points, count)
     draw(map.image.getContext('2d'), 1024, 620, points, count)
     map.needsUpdate = true
   }
