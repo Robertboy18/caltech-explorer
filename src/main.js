@@ -996,8 +996,10 @@ onkeydown = (e) => {
   keys[e.code] = true
   if (e.code === 'KeyW' || e.code === 'KeyS') startParkedCart()
   syncCartSound()
-  if (e.repeat) return
+  // Space is held to brake or climb. Cancel its repeats too, or releasing
+  // it clicks the button that started the ride and parks the cart.
   if (e.code === 'Space') e.preventDefault()
+  if (e.repeat) return
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
   if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
@@ -1015,6 +1017,7 @@ onkeydown = (e) => {
   if (e.code === 'Escape') settings()
 }
 onkeyup = (e) => {
+  if (e.code === 'Space' && !dialog.open) e.preventDefault()
   keys[e.code] = false
   syncCartSound()
 }
