@@ -21,6 +21,11 @@ async function missing(cache, keys) {
   return keys.filter((key) => !present.has(key))
 }
 
+// Safari 16 has service workers but no static Response.json().
+function jsonRecord(value) {
+  return new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } })
+}
+
 // A cache name on its own is not proof of a successful installation.
 // Only activated versions have a sequence number. Recheck every required
 // URL before offering a saved copy or opening its document.
@@ -124,7 +129,7 @@ async function install() {
     await cache.delete(unused)
     await checkEntry(await cache.match(scope))
     const keys = [...urls].filter((key) => key !== unused)
-    await cache.put(marker, Response.json({ id: revision, keys }))
+    await cache.put(marker, jsonRecord({ id: revision, keys }))
   } catch (error) {
     await caches.delete(snapshot)
     throw error
@@ -149,7 +154,7 @@ async function markActive(cache, last) {
     sequence: (last?.sequence || 0) + 1,
     previous: last && nameFor(last.id),
   }
-  await cache.put(marker, Response.json(current))
+  await cache.put(marker, jsonRecord(current))
   return current
 }
 async function activate() {

@@ -16,7 +16,7 @@ export const lampUniforms = {
 }
 
 export function beam(cart, sight, now) {
-  lamp.x = cart?.lights?.visible ? cart.lights.material.opacity : 0
+  lamp.x = cart?.lights?.visible ? cart.headlight : 0
   if (!lamp.x || !sight) {
     lamp.x = 0
     lastCart = undefined

@@ -26,7 +26,7 @@ test('the offline survey links to a particular footprint, room and its original 
   const filter = page.locator('#coverage-filter')
   for (const [key, n] of [
     ['missing-roof', 2],
-    ['rooms', 41],
+    ['rooms', 42],
     ['all', 194],
   ]) {
     await filter.selectOption(key)
