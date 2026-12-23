@@ -6,18 +6,81 @@ import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
 
 export const recoveryTime = 4000
 export const immunity = 1500
+// A walker is upright again this long before the end of a knockdown.
+const stepBack = 850
+
+// Walking and riding stop at these centre distances. Both are a little wider
+// than the room's own limit, so a predicted step is never pulled back.
+const reach = { foot: 0.66, bike: 0.74 }
+export function crowded(from, to, others, bike = false, radius) {
+  return others.some((o) => {
+    const r = radius ?? (bike || o.mode === 2 ? reach.bike : reach.foot)
+    const next = Math.hypot(to.x - o.x, to.z - o.z)
+    return next < r && next < Math.hypot(from.x - o.x, from.z - o.z)
+  })
+}
+
+// Riding fast enough to topple someone. Backing up takes less.
+export const knocks = (speed) => speed > 6 || speed < -3
+
+// The client knows its speed this instant, the room only the average over a
+// sample. In a shared world, ride into people only when both will agree.
+// Rooms before rules 2 never topple anyone for backing up.
+export const firmly = (speed, rules) =>
+  rules === 2 ? knocks(speed / 1.15) : speed > 7
+
+// The room's map is coarser than the screen's. If a landing it allowed is
+// inside something here, step back toward where the blow came from.
+export function clearLanding(at, origin, blocked) {
+  for (let u = 0; u < 1; u += 0.1) {
+    const x = at.x + (origin.x - at.x) * u,
+      z = at.z + (origin.z - at.z) * u
+    if (!blocked(x, z)) return { x, z }
+  }
+  return { x: origin.x, z: origin.z }
+}
+
+// The same sweep the room runs, so a rider stops at whoever they topple.
+export function struck(from, to, seconds, people) {
+  if (to.mode !== 2) return
+  const travel =
+    (to.x - from.x) * Math.sin(to.yaw) - (to.z - from.z) * Math.cos(to.yaw)
+  const driver = { ...to, frameTime: seconds }
+  return people.find((o) => cartImpact(driver, travel, o.x, o.z, true))
+}
 
 export function fallenAt(hit, now) {
   if (!hit) return
   const age = Math.max(0, now - hit.time)
   if (age >= recoveryTime) return
   const t = Math.min(1, age / 680)
-  const d = hit.run * t * (2 - t) * Math.min(1, (recoveryTime - age) / 850)
+  // Slide once, then stay put. Getting up never drags anyone back.
+  const d = hit.run * t * (2 - t)
   return {
     x: hit.x + hit.dx * d,
     z: hit.z + hit.dz * d,
     yaw: Math.atan2(hit.dx, -hit.dz),
-    tilt: Math.min(t, Math.max(0, (3150 - age) / 600)),
+    tilt: Math.min(t, Math.max(0, (recoveryTime - stepBack - age) / 600)),
+    age,
+  }
+}
+
+// A walker keeps to their route, so once on their feet they step back to
+// where they were hit, facing the way they go.
+export function studentFall(hit, now) {
+  const fall = fallenAt(hit, now)
+  if (!fall) return
+  // Facing into the blow, so they go over backwards along it.
+  const yaw = Math.atan2(-hit.dx, -hit.dz)
+  const u = (fall.age - (recoveryTime - stepBack)) / stepBack
+  if (u <= 0) return { x: fall.x, z: fall.z, yaw, fall: fall.tilt, gait: 0, stride: 0 }
+  return {
+    x: fall.x + (hit.x - fall.x) * u,
+    z: fall.z + (hit.z - fall.z) * u,
+    yaw,
+    fall: 0,
+    gait: 1,
+    stride: hit.run * u,
   }
 }
 
@@ -27,14 +90,6 @@ export function applyFall(p, mode, motion, id, now) {
   if (fall) {
     p.x = fall.x
     p.z = fall.z
-  } else if (
-    p.knockdown &&
-    mode === 0 &&
-    !p.seat &&
-    Math.hypot(p.x - p.knockdown.x, p.z - p.knockdown.z) < 0.4
-  ) {
-    p.x = p.knockdown.originX
-    p.z = p.knockdown.originZ
   }
   p.knockdown = fall && { ...fall, originX: hit.x, originZ: hit.z }
   return !!fall
@@ -65,8 +120,11 @@ export function studentAt(person, route, moved, period, now, record) {
   if (!task || now >= task.until) return view
   view.gait = 0
   if (task.kind === 'fall') {
-    const hit = fallenAt(task, now)
-    if (hit) Object.assign(view, { x: hit.x, z: hit.z, yaw: hit.yaw + Math.PI, fall: hit.tilt })
+    const hit = studentFall(task, now)
+    if (hit) {
+      const { stride, ...shown } = hit
+      Object.assign(view, shown, { step: view.step + stride })
+    }
   } else if (task.kind === 'talk') {
     view.yaw = task.yaw
   } else if (task.kind === 'help') {
@@ -96,7 +154,7 @@ export function studentAt(person, route, moved, period, now, record) {
 // distance travelled this frame, including reverse, with shoulder clearance.
 export function cartImpact(player, travel, x, z, bike = false) {
   if (!travel) return null
-  if (bike && Math.abs(travel) <= 6 * player.frameTime) return null
+  if (bike && Math.abs(travel) <= (travel < 0 ? 3 : 6) * player.frameTime) return null
   const a = Math.sin(player.yaw),
     b = Math.cos(player.yaw)
   const side = (x - player.x) * b + (z - player.z) * a

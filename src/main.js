@@ -29,7 +29,7 @@ import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
@@ -353,7 +353,7 @@ function syncCartSound() {
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
-  (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
+  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
@@ -361,11 +361,17 @@ const sight = (x, z, y) =>
     ? blocked(x, z)
     : (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
-const bikeBlocked = (x, z, wheel) =>
-  fleet.parked(x, z, wheel ? tyreRadius : .52) ||
-  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+const bikeBlocked = (x, z, wheel) => {
+  // The room judges a rider's middle. While connected, keep what it allows.
+  const shared = social?.connected
+  return fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
+    obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
+      undefined, undefined, undefined, shared)
+}
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
-  bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
+  bikeBlocked(x, z, wheel) ||
+  ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
+  social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
 function onUpperWalk(){
   if(stairY===undefined)return false
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
@@ -1241,7 +1247,11 @@ function frame(now) {
   } else if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
+    const at = social?.connected && rooms.location()?.here
+    const before = at && { x: at.x, z: at.z }
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
+    // Indoors as outside, stop against a teammate instead of passing into them.
+    if (before && social.blocks(before, at)) Object.assign(at, before)
   }
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
@@ -1270,7 +1280,8 @@ function frame(now) {
             stairY=undefined
             return false
           }
-          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z) ||
+            social?.blocks(p, {x,z})) return true
           // The raised or moving gun holds a visitor. Once it rests low they can hop off.
           if(perch!==undefined && cannonHolds(from,to)) return true
           if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
@@ -1367,6 +1378,8 @@ function frame(now) {
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(social?.connected ? social.now() : now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor, rooms.location()?.origin)
+    // Knocking someone down takes the speed out of the bike.
+    if (state.bumped) stopRolling(p)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
@@ -1820,6 +1833,7 @@ async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
+    walkers: updateWalkers, blocked,
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),

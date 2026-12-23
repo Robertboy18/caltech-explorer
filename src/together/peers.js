@@ -143,7 +143,7 @@ export function interpolate(old, next, dt) {
   return v
 }
 
-export function visitors({ scene, cam, rooms, sight, fleet }) {
+export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   const peers = new Map()
   const reactions = new Map()
   let previousRoom,
@@ -223,7 +223,8 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
             mode: 2,
           }
         : hit && entry.pose
-          ? { ...entry.pose, x: hit.x, z: hit.z, mode: 0, knockdown: hit }
+          ? // Lie on the ground where they are now, not at the height they rode.
+            { ...entry.pose, x: hit.x, z: hit.z, y: ground(hit.x, hit.z), mode: 0, knockdown: hit }
           : lift && entry.pose
             ? { ...entry.pose, lift }
             : entry.pose

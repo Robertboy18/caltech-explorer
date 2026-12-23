@@ -12,16 +12,20 @@ import {
 import { cannonHeight } from './objects.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
+import { bikeRadius } from '../src/motion.js'
 import {
   cartImpact,
   fallenAt,
+  knocks,
   studentAt,
   recoveryTime,
   immunity,
 } from '../src/together/movement.js'
 
+// Tells clients this room knocks down for reversing bikes and fits narrow ones.
+export const rules = 2
 export function initMotion() {
-  return { students: {}, falls: {}, period: 1 }
+  return { students: {}, falls: {}, period: 1, rules }
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -162,12 +166,18 @@ export function reserveHelper(s, station, now, duration) {
   return { id, name, size, arriveAt }
 }
 
-function impact(hit, bike, now) {
+function impact(s, hit, bike, now) {
   let run = 0
-  for (let d = 0.25; d <= (bike ? 1.8 : 3); d += 0.25) {
+  for (let d = 0.25; d <= (bike ? 2.4 : 3); d += 0.25) {
     const x = hit.x + hit.dx * d,
       z = hit.z + hit.dz * d
-    if (staticBlock(x, z) || Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45) break
+    if (
+      staticBlock(x, z) ||
+      Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45 ||
+      // Nobody slides under a parked cart. Leave room to step away from it.
+      s.carts.some((c) => !c.driver && carDistance({ x: x - hit.dx * 0.9, z: z - hit.dz * 0.9 }, c) < 0.3)
+    )
+      break
     run = d
   }
   return { ...hit, time: now, run: Math.max(0, run - 0.9) }
@@ -223,7 +233,7 @@ function carDistance(v, c) {
 function contacts(s, p, old, pose, now, car, travel, seconds) {
   const motion = s.world.motion
   const bike = !car && pose.mode === 2
-  const fast = pose.mode === 2 && Math.abs(travel) > 6 * seconds
+  const fast = pose.mode === 2 && knocks(travel / seconds)
   const driver = { ...pose, frameTime: seconds }
   const hitList = []
   for (const q of s.players) {
@@ -261,10 +271,13 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
     if (hit) {
       const record = player ?? motion.students[id]
       if (now < (record?.recovered ?? -Infinity) + immunity || obstructed(pose, target)) continue
-      const event = impact(hit, bike, now)
+      const event = impact(s, hit, bike, now)
       if (player) {
         motion.falls[player.id] = event
-        player.pose = { ...player.pose, mode: 0 }
+        // Hold them where they land, ready for their first step afterwards.
+        const { x, z } = fallenAt(event, now + 1000)
+        const y = ground(x, z)
+        player.pose = { ...player.pose, mode: 0, x, z, y }
       } else {
         const data = (motion.students[id] ??= {})
         if (data.task) endTask(data, now)
@@ -295,7 +308,7 @@ function blocksCar(s, p, from, to, driving) {
   // Allow disembarking from inside an envelope, but never crossing one.
   const d = distance(from, to)
   const steps = Math.ceil(d / 0.18)
-  const clearance = driving ? cartHalfWidth : to.mode === 2 ? 0.52 : 0.22
+  const clearance = driving ? cartHalfWidth : to.mode === 2 ? bikeRadius : 0.22
   return s.carts.some((c) => {
     if (c.driver === p.id || distance(c, to) > 4 + d) return false
     let gap = carDistance(from, c)

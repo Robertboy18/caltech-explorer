@@ -1,7 +1,8 @@
 import { createWorld, releaseWorld, worldCommand } from './world.js'
+import { releaseBuddy } from './buddies.js'
 import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
-import { acceptMove } from './motion.js'
+import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
@@ -17,7 +18,12 @@ import {
 } from '../src/together/protocol.js'
 import { puzzles, press, solved } from '../src/rules/stack.js'
 
+// A dropped seat is promised for `grace`, then kept up to `hold` for as long
+// as nobody else needs it. Locking a phone is not leaving.
 export const grace = 45000
+export const hold = 30 * 60000
+// Past the promise: the seat may be reclaimed and host controls move on.
+const lapsed = (p, now) => !!p.until && now >= p.until - hold + grace
 const index = (a, i) => Number.isInteger(i) && i >= 0 && i < a.length
 export function lobby(key, wall = Date.now()) {
   return {
@@ -122,6 +128,8 @@ export function restore(s, active, now) {
     return
   const checkpoint = s.checkpointAt ?? now
   s.world ??= createWorld(now)
+  // A saved world takes on the collision rules of the room now serving it.
+  s.world.motion.rules = rules
   s.revision ??= 0
   s.elapsed ??= 0
   if (active.length) wake(s, now)
@@ -141,16 +149,29 @@ export function restore(s, active, now) {
   if (!s.players.some((p) => !p.until)) s.expiresAt ??= checkpoint + retention
   return s
 }
-function designate(s) {
-  if (s.players.some((p) => p.id === s.host)) return
-  s.host = (s.players.find((p) => !p.until) ?? s.players[0])?.id ?? null
+function designate(s, now) {
+  const host = s.players.find((p) => p.id === s.host)
+  if (host && !lapsed(host, now)) return
+  s.host = (s.players.find((p) => !p.until) ?? host ?? s.players[0])?.id ?? null
 }
 export function prune(s, now) {
   for (const p of s.players)
     if (p.until && p.until <= now) releaseWorld(s, p, roomNow(s, now), true)
   s.players = s.players.filter((p) => !p.until || p.until > now)
-  for (const p of s.players) if (p.pending?.expires <= now) p.pending = null
-  designate(s)
+  for (const p of s.players) {
+    if (p.pending?.expires <= now) p.pending = null
+    // A companion shouldn't wait half an hour for someone who may not return.
+    if (lapsed(p, now)) releaseBuddy(s.world.motion, p.id, roomNow(s, now))
+  }
+  designate(s, now)
+}
+// A full room takes the seat of whoever has been away the longest.
+function reclaim(s, now) {
+  const [gone] = s.players.filter((p) => lapsed(p, now)).sort((a, b) => a.until - b.until)
+  if (!gone) return
+  releaseWorld(s, gone, roomNow(s, now), true)
+  s.players = s.players.filter((p) => p !== gone)
+  designate(s, now)
 }
 export function enter(s, key, token, now, owner = false) {
   if (!validID(key) || key !== s.key) return
@@ -161,6 +182,7 @@ export function enter(s, key, token, now, owner = false) {
     p.until = 0
     wake(s, now)
     if (p.owner) s.host = p.id
+    else designate(s, now)
     return p
   }
   if (owner && s.players.some((a) => a.owner && !a.until)) return
@@ -168,7 +190,9 @@ export function enter(s, key, token, now, owner = false) {
     for (const other of s.players) if (other.owner) releaseWorld(s, other, roomNow(s, now), true)
     s.players = s.players.filter((a) => !a.owner)
   }
-  if ((!owner && s.locked) || s.players.length >= nicknames.length) return
+  if (!owner && s.locked) return
+  if (s.players.length >= nicknames.length) reclaim(s, now)
+  if (s.players.length >= nicknames.length) return
   const slot = nicknames.findIndex((_, n) => !s.players.some((p) => p.slot === n))
   const p = { id: ++s.serial, slot, look: slot, token: crypto.randomUUID(), until: 0, quiet: false }
   wake(s, now)
@@ -177,7 +201,10 @@ export function enter(s, key, token, now, owner = false) {
   if (owner) {
     for (const other of s.players) other.pending = null
     s.host = p.id
-  } else s.host ??= p.id
+  } else {
+    s.host ??= p.id
+    designate(s, now)
+  }
   return p
 }
 function park(cart, pose) {
@@ -211,8 +238,8 @@ export function leave(s, p, now, explicit = false) {
   p.pending = null
   if (explicit) {
     s.players = s.players.filter((x) => x.id !== p.id)
-    designate(s)
-  } else p.until = now + grace
+    designate(s, now)
+  } else p.until = now + hold
   if (!s.players.some((a) => !a.until)) sleep(s, now)
   return withdrawn
 }

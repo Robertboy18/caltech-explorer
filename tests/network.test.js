@@ -1,3 +1,4 @@
+import { bikeRadius } from '../src/motion'
 import { alignPaths } from '../src/alignPaths'
 import { broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
@@ -246,8 +247,9 @@ test('a walker or bicycle can enter off centre without clipping the narrow jambs
     for (const bike of [false, true]) {
       const block = (a, b) => !!obstruction(at, wet, walk, a, b, undefined, bike)
       for (const s of [-1, 1]) {
-        expect(block(x + s * (bike ? 0.32 : 0.61), z)).toBe(false)
-        expect(block(x + s * (bike ? 0.43 : 0.72), z)).toBe(true)
+        // The jambs stand 0.89 m either side. A rider clears them by the bars.
+        expect(block(x + s * (bike ? 0.84 - bikeRadius : 0.61), z)).toBe(false)
+        expect(block(x + s * (bike ? 0.95 - bikeRadius : 0.72), z)).toBe(true)
       }
       for (let u = x - 4.001; u <= x + 4.01; u += 0.16) expect(block(u, 107)).toBe(false)
     }
