@@ -80,9 +80,22 @@ export function panelBanks(o) {
 
 export function roofDetails(b, o) {
   for (const { x, z, w, h, y, i, j } of panelBanks(o)) {
-    // Rake each row to the south. The light frame and the two blue
-    // half-modules share one back plate even at flight altitude.
-    b.box(x, y + 0.265, z, w - 0.015, 0.077, h - 0.043, '#a7b3b7', 0, 0, 0.105)
+    // Rake each row to the south. The two blue half-modules share one back
+    // plate even at flight altitude. The light frame between them is narrower
+    // than a distant pixel, so only nearby views draw it. The plate is just
+    // light enough to keep a faint grid farther off without sparkling.
+    b.box(x, y + 0.265, z, w - 0.015, 0.077, h - 0.043, '#546a7b', 0, 0, 0.105)
+    b.fine(() => {
+      const W = (w - 0.015) / 2,
+        H = (h - 0.043) / 2
+      b.quad(
+        [x - W, y + 0.313 + 0.105 * H, z - H],
+        [x + W, y + 0.313 + 0.105 * H, z - H],
+        [x + W, y + 0.313 - 0.105 * H, z + H],
+        [x - W, y + 0.313 - 0.105 * H, z + H],
+        '#a7b3b7',
+      )
+    })
     const shade = (i + 3 * j) % 7 ? '#344859' : '#3b5060'
     for (const u of [-1, 1]) {
       const X = x + (u * (w - 0.09)) / 4,

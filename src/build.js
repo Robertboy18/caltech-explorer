@@ -173,6 +173,15 @@ export class Batch {
   count = 0
   lamps = []
   trim = []
+  // Lines narrower than a distant pixel sparkle as the camera moves.
+  // Everything drawn here belongs to the close range only.
+  fine(draw) {
+    const start = this.count,
+      mark = this.trim.length
+    draw()
+    this.trim.length = mark
+    this.trim.push(start, this.count)
+  }
   p = new Float32Array(3072)
   c = new Float32Array(3072)
   panes = new Uint8Array(1024)

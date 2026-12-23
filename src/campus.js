@@ -149,11 +149,13 @@ function auditoriumWall(b,x,y,z){
       seam.push(pt(17.97*Math.sin(half*u),rise*(j+v),17.97*Math.cos(half*u)))
     }
     b.quad(face[0],face[1],face[2],face[3]??face[2],ivory)
-    for(let k=0;k<corners.length;k++){
-      const next=(k+1)%corners.length
-      if(corners[k][1]===corners[next][1])continue
-      b.quad(seam[k],seam[next],face[next],face[k],ivory,.62)
-    }
+    b.fine(()=>{
+      for(let k=0;k<corners.length;k++){
+        const next=(k+1)%corners.length
+        if(corners[k][1]===corners[next][1])continue
+        b.quad(seam[k],seam[next],face[next],face[k],ivory,.62)
+      }
+    })
   }
 }
 
@@ -217,9 +219,10 @@ function auditorium(b, y) {
   const x = -22,
     z = -165.6
   b.cyl(x, y - 0.19, z, 24, 0.6, '#ddcdbc')
-  // Back the grooves when distant geometry drops the narrow bevels.
-  b.shape(new T.CylinderGeometry(17.92,17.92,12.2,72),x,y+6.1,z,1,1,1,ivory)
+  // Back the grooves when distant geometry drops the narrow bevels. It
+  // shows through them, so divide it finely enough to carry the floodlight.
   const start = b.count
+  b.shape(new T.CylinderGeometry(17.92,17.92,12.2,144,14),x,y+6.1,z,1,1,1,ivory)
   const capital = flaredCapital()
   auditoriumWall(b,x,y,z)
   b.uplight?.(start, (u, v, r) => {
@@ -253,19 +256,21 @@ function auditorium(b, y) {
   eave.dispose()
   b.shape(new T.CylinderGeometry(22.29,22.29,.36,96),x,y+12.30,z,1,1,1,ivory)
   b.shape(new T.ConeGeometry(22.3, 6.5, 96), x, y + 15.72, z, 1, 1, 1, '#fffcef')
-  for (let i = 0; i < 96; i++) {
-    const f = facade(b, x, y, z, (tau * i) / 96)
-    b.box(
-      ...f.pt(0, 15.736, 11.15),
-      0.044,
-      0.061,
-      23.21,
-      '#dedaca',
-      (tau * i) / 96,
-      0,
-      Math.atan2(6.5,22.3),
-    )
-  }
+  b.fine(() => {
+    for (let i = 0; i < 96; i++) {
+      const f = facade(b, x, y, z, (tau * i) / 96)
+      b.box(
+        ...f.pt(0, 15.736, 11.15),
+        0.044,
+        0.061,
+        23.21,
+        '#dedaca',
+        (tau * i) / 96,
+        0,
+        Math.atan2(6.5,22.3),
+      )
+    }
+  })
   b.cyl(x, y + 19.25, z, 0.115, 2, steel)
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
