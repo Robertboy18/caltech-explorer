@@ -445,7 +445,8 @@ function structure(b, o, ground, glass, scene, approaches) {
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
-    : o.code==='096' ? [...outline.slice(0,3),[-200.31,-223.15],...outline.slice(12)]
+    : o.code==='096' // Stop short of the set-back tower and the ledge below it.
+    ? [...outline.slice(0,3),[-200.31,-223.15],[-200.31,-214],[-197.3,-214],[-197.3,-211],...outline.slice(14)]
     : o.code === '052'
     ? [...outline.slice(0,16),[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(24)]
     : o.code === '016'
@@ -477,6 +478,9 @@ function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  // Broad draws all of its own faces. Keep the tint samples its generic windows
+  // took in the sequence for the rest of campus.
+  if (o.code === '096') for (let j = 0; j < 115; j++) rnd()
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
       if (o.code === '003' && ring === p && i >= 5 && i < 11) {
@@ -570,7 +574,6 @@ function structure(b, o, ground, glass, scene, approaches) {
         parapet(b,x,z,X,Z,y+h)
         return
       }
-      if (o.code==='096' && i===17) return
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return

@@ -1,11 +1,12 @@
-import { hall } from './hallPlan'
+import { hall, hallColumns, rotundaTop, screenDepth } from './hallPlan'
 import { hallEnd, hallPlanters, techHub } from './hallFront'
+import { hallScreen } from './hallScreen'
+import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { terraceOutdoor } from './terrace'
-import { windowGlow } from './lighting'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
@@ -32,106 +33,49 @@ export function facade(b, x, y, z, t) {
   const box = (u, v, r, w, h, d, c) => b.box(...pt(u, v, r), w, h, d, c, t)
   return { pt, box }
 }
-// North and south screens each have three groups of five openings.
-// Their depth and vertical spacing are estimated from the courtyard views.
-export function hallScreen(b, { pt, box }) {
-  const white = '#f1f0e9',
-    glass = '#182c50',
-    depth = 7.45
-  box(0, 22, depth + 0.05, 22, 34.6, 0.12, '#d7d5ca')
-  for (const u of [-10.84, -3.62, 3.62, 10.84]) box(u, 22, depth + 0.27, 0.39, 34.61, 0.49, white)
-  for (let group = -1; group <= 1; group++) {
-    for (let j = -2; j <= 2; j++) {
-      const u = group * 7.24 + j * 1.37
-      if (j < 2) box(u + 0.685, 22, depth + 0.23, 0.24, 34.58, 0.36, white)
-      for (let k = 0; k < 8; k++) {
-        const v = 4.97 + ((hall.sill - 4.97) * k) / 8
-        box(u, v + 0.9, depth + 0.14, 1.1, 1.8, 0.09, glass)
-        box(u, v + 2.69, depth + 0.15, 0.72, 1.5, 0.09, '#c2c1b9')
-        box(u, v + 2.69, depth + 0.2, 0.59, 1.4, 0.04, '#d0cfc9')
-        box(u, v + 2.67, depth + 0.24, 1.13, 0.05, 0.15, '#b3b2aa')
-      }
-      const spring = hall.sill + 2.16,
-        r = 0.55
-      box(u, (spring + hall.sill) / 2, depth + 0.14, 2 * r, spring - hall.sill, 0.09, glass)
-      // Share the light of the rectangular sash across its curved crown.
-      const room = windowGlow(
-        ...pt(u, (spring + hall.sill) / 2, depth + 0.14),
-        2 * r,
-        spring - hall.sill,
-      )
-      const point = (angle, R, d) =>
-        pt(u + R * Math.cos(angle), spring + R * Math.sin(angle), depth + d)
-      for (let k = 0; k < 12; k++) {
-        const a = (k * PI) / 12,
-          c = ((k + 1) * PI) / 12
-        const center = pt(u, spring, depth + 0.185)
-        b.quad(center, point(a, r, 0.185), point(c, r, 0.185), center, glass, 1, room)
-        b.quad(
-          point(a, r, 0.38),
-          point(a, 0.684, 0.38),
-          point(c, 0.684, 0.38),
-          point(c, r, 0.38),
-          white,
-        )
-        b.quad(point(a, r, 0.185), point(a, r, 0.38), point(c, r, 0.38), point(c, r, 0.185), white)
-      }
-    }
-  }
-  box(0, hall.roof - 0.24, depth + 0.23, 22, 0.38, 0.45, white)
-}
+export { hallScreen }
 
 function tower(b, y, pool = y) {
   const x = -77.5,
-    z = 92
-  b.box(x, y + 21.9, z, 22, 34.72, 14.9, '#242f47')
+    z = 92,
+    deep = 2 * screenDepth,
+    silver = '#e9e7de'
+  // The core and roof slab stand back from the end glass, or they flicker
+  // through it from a few hundred metres.
+  b.box(x, y + 21.9, z, 21.8, 34.72, deep - 0.2, '#242f47')
+  // The upper floors overhang a recessed ground floor on the long faces.
+  b.box(x, y + hall.soffit + 0.1, z, 22, 0.2, deep, '#cfcdc5')
   b.box(x, y + 1.8, z, 20, 5.1, 13.2, '#243440')
-  b.box(-62, pool + 1.9, z, 10, 5, 5, glass)
-  b.cyl(-53, pool + 2, z, 6.7, 5, '#243440')
-  for (let i = 0; i < 24; i++) {
-    const { box } = facade(b, -53, pool, z, (i * tau) / 24)
-    box(0, 2, 6.72, 0.14, 5, 0.16, ivory)
-    box(0, 3.75, 6.79, 1.82, 0.1, 0.09, sand)
-  }
-  for (let h of [0.13, 4.52]) b.cyl(-53, pool + h, z, 7.35, 0.35, ivory)
-  const silver = '#e9e7de'
+  // The mapped outline gives a 3 m link between the pier and the rotunda.
+  // Its roof ends at the canopy edge, 4 to 6 cm inside the canopy's two
+  // faces, and the glass ends between them. Nothing there shares a plane.
+  b.box(-61.45, pool + 2.415, z, 4.1, 6.03, 3, glass)
+  b.box(-62.025, pool + rotundaTop - 0.16, z, 2.95, 0.2, 3.5, '#efeee8')
+  hallRotunda(b, pool, facade)
   for (let i = 0; i < 4; i++) {
     const face = facade(b, x, y, z, (i * PI) / 2)
-    const { box } = face
-    const end = i % 2 === 1,
-      width = end ? 14.9 : 22,
-      depth = end ? 11 : 7.45
-    box(0, 4.57, depth - 0.21, width, 0.31, 0.85, silver)
-    if (end) hallEnd(b, face, i === 3)
+    if (i % 2) hallEnd(b, face, i === 3)
     else {
       hallScreen(b, face)
       techHub(b, face, i === 0)
     }
-    for (const s of [-1, 1]) {
-      box(s * (width / 2 - 0.1), 22, depth + 0.09, 0.22, 34.63, 0.21, silver)
-      for (const u of [width / 2 - 0.25, width / 6])
-        box(s * u, 1.98, depth - 0.2, 0.45, 5.03, 0.56, silver)
-    }
-    box(0, hall.roof, depth, width, 0.16, 0.32, silver)
+  }
+  // Arcade piers and corner columns, as solid as they look. The lawn falls
+  // about 60 cm below the terrace here, so they start 1 m down.
+  for (const [w, n, e, s] of hallColumns) {
+    const top = e - w > 0.8 ? 3 : 2.5
+    b.box((w + e) / 2, y + (top - 1) / 2, (n + s) / 2, e - w, top + 1, s - n, silver)
   }
   hallPlanters(b, y)
-  b.box(x, y + hall.roof - 0.07, z, 22, 0.14, 14.9, '#878988')
-  b.box(x, y + 40.89, z, 22.05, 3.29, 8.04, '#8d8c88')
-  b.box(x, y + 42.57, z, 22.16, 0.14, 8.21, '#cecdc6')
+  b.box(x, y + hall.roof - 0.07, z, 21.8, 0.14, deep, '#878988')
+  b.box(x, y + 40.89, z, 21.8, 3.29, 8.04, '#8d8c88')
+  b.box(x, y + 42.57, z, 21.8, 0.14, 8.21, '#cecdc6')
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
       b.box(x + 6 * s, y + 42.75, z + 2.57 * j - 2.57, 3.51, 0.31, 2.41, '#d7d6cd')
       for (const n of [-1, 1])
         b.cyl(x + 6 * s + 0.81 * n, y + 42.94, z + 2.57 * j - 2.57, 0.61, 0.11, '#4e5350')
     }
-  }
-  for (let i = 0; i < 24; i++) {
-    const f = facade(b, -53, pool, z, (i * tau) / 24)
-    f.box(0, 4.05, 6.92, 1.86, 0.12, 0.22, ivory)
-    f.box(0, 0.32, 6.99, 1.86, 0.41, 0.35, '#aba193')
-    f.box(0, 2, 6.94, 0.124, 4.18, 0.18, ivory)
-    for (let j = 0; j < 3; j++)
-      f.box(0, 4.05 + 0.101 * j, 6.92 + 0.05 * j, 0.17 * (1 + j), 0.12, 0.23, ivory)
   }
 }
 

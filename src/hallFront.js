@@ -1,52 +1,90 @@
 import { IcosahedronGeometry } from 'three'
-import { hall, pierSpan, pierDepth } from './hallPlan'
+import { hall, pierSpan, westPierSpan, pierDepth, rowPitch, firstRow, endBand }
+  from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
-// The B23 crown returns define the envelope. Joints, reveals and light
-// spacing approximate the perspective in the west photograph.
+// Widths and crown heights are the B23 measurements in hallPlan. The band,
+// pane grid and lamps are estimated from a camera fit of the 2022 west
+// photograph (1.6 px rms), +/- 0.3 m: the glass starts 5.4 m above the
+// terrace in panes about 1.4 m wide and 1.1 m tall, four across each west
+// wing and five across each east wing. Both ends follow the same pattern.
+// Rooms light at night only in the two panes beside each pier, under 3 m,
+// about the width that lit before the walls were widened. The whole 6 m
+// wing would bury the Lloyd displays. The 2022 dusk view shows none lit.
 const steel = '#24252a',
   white = '#eae8df',
-  pane = '#243440'
+  cast = '#e4e2da',
+  pane = '#243440',
+  // Dark grey solar glass with fine joints, and the polished wall below it.
+  solar = '#494b4e',
+  joint = '#404245',
+  granite = '#2c2d30'
 const sides = [-1, 1]
 const foliage = new IcosahedronGeometry(1, 1)
+const glassFrom = 5.4
 
-export function hallEnd(b, { box, pt }, west) {
-  const height = hall.peak,
-    bottom = west ? -0.3 : 4.36
-  const span = pierSpan,
-    width = 14.9
-  const depth = 11
-  // The glass rises above the terrace soffit either side of the fin.
-  // One pane per bay with individual floor joints in front.
+export function hallEnd(b, face, west) {
+  const span = west ? westPierSpan : pierSpan
+  hallWings(b, face, span, west ? 4 : 5)
+  hallPier(b, face, span, west)
+  pierScreens(b, face, span)
+}
+
+function hallWings(b, { box, pt }, span, columns) {
+  const half = hall.width / 2,
+    edge = half - 0.65,
+    top = hall.parapet - 0.4,
+    width = edge - span / 2,
+    depth = 11,
+    rows = 34,
+    row = (top - glassFrom) / rows
   for (const s of sides) {
-    const edge = width / 2
-    for (let k = 0; k < 3; k++) {
-      const u = s * (span / 2 + k * 1.02),
-        v = u + s * 1.02
+    const middle = (s * (span / 2 + edge)) / 2
+    const rooms = s * (span / 2 + (width * 2) / columns)
+    // An undefined room light keeps the shared per-room night mask.
+    for (const [from, to, room] of [[(s * span) / 2, rooms], [rooms, s * edge, 0]]) {
+      const [left, right] = [from, to].sort((a, c) => a - c)
       b.quad(
-        pt(u, 5.6, depth + 0.026),
-        pt(v, 5.6, depth + 0.026),
-        pt(v, hall.roof - 0.15, depth + 0.026),
-        pt(u, hall.roof - 0.15, depth + 0.026),
-        '#243440',
-        0.75,
+        pt(left, glassFrom, depth + 0.026),
+        pt(right, glassFrom, depth + 0.026),
+        pt(right, top, depth + 0.026),
+        pt(left, top, depth + 0.026),
+        solar,
+        1,
+        room,
       )
-      box(u, 22.36, depth + 0.076, 0.052, 33.66, 0.086, '#353738')
     }
-    for (let j = 1; j <= 16; j++)
-      box(s * 5.82, 5.62 + j * 1.968, depth + 0.06, 3.1, 0.034, 0.06, '#313335')
-    box(s * 5.83, 5.02, depth + 0.035, 3.18, 1.3, 0.31, '#dddcd4')
-    box(s * (edge - 0.23), 21.83, depth + 0.18, 0.58, 34.82, 0.62, white)
+    for (let k = 1; k < columns; k++)
+      box(s * (span / 2 + (width * k) / columns), (glassFrom + top) / 2,
+        depth + 0.06, 0.034, top - glassFrom, 0.06, joint)
+    for (let j = 1; j < rows; j++)
+      box(middle, glassFrom + j * row, depth + 0.06, width, 0.034, 0.06, joint)
+    // The white frame turns the corner and closes the top of each wing.
+    box(s * (half - 0.325), (glassFrom + hall.parapet) / 2, depth + 0.18,
+      0.65, hall.parapet - glassFrom, 0.62, white)
+    box(middle, (top + hall.parapet) / 2, depth + 0.18, width, hall.parapet - top, 0.62, white)
+    // Seen from above, the screen has a back where it rises past the deck.
+    box(middle, (hall.roof + top) / 2, depth - 0.12, width, top - hall.roof, 0.1, '#b9b8b1')
+    // A concrete band carries the glass. The dark wall below is recessed
+    // behind the corner column.
+    box((s * (span / 2 + half)) / 2, endBand.v, endBand.r,
+      half - span / 2, endBand.height, endBand.depth, cast)
+    box((s * (span / 2 + 6.75)) / 2, 1.35, 10.06, 6.75 - span / 2, 3.3, 0.12, granite)
   }
-  // Faceted sweep of the central pier. The ends reach about 40 cm
-  // farther into the terrace than the centre.
-  const v = (height + bottom) / 2
+}
+
+// Faceted sweep of the stone pier. The ends reach about 40 cm farther into
+// the terrace than the centre.
+function hallPier(b, { box, pt }, span, west) {
+  const height = hall.peak,
+    bottom = west ? -0.3 : 4.36,
+    v = (height + bottom) / 2
   box(0, v, 12.62, span, height - bottom, 3.96, '#888481')
   const first = b.count
   for (let j = 0; j < 6; j++) {
     const u = span * (j / 6 - 0.5),
       t = u + span / 6
-    const at = (x, y, d = 0) => pt(x, y, pierDepth(x) + d)
+    const at = (x, y, d = 0) => pt(x, y, pierDepth(x, span) + d)
     // Additional vertices near the lights let the per-vertex wash fade
     // into the stone without a separate pass or real-time lights.
     const levels = west ? [bottom, 1, 2.7, 3.5, 4.45, 5.4, 7.5, 11, height] : [bottom, height]
@@ -78,18 +116,41 @@ export function hallEnd(b, { box, pt }, west) {
   }
   for (const s of sides) box((s * span) / 2, v, 14.82, 0.1, height - bottom, 0.54, '#989591')
   if (!west) return
-  const base = pt(0, 0, 0)[1]
+  const base = pt(0, 0, 0)[1],
+    gap = 2.5
   b.uplight?.(first, (_x, y, z) => {
-    const line = (z - 92) / 2.05
-    const gap = 2.05 * (line - Math.round(line - 0.5) - 0.5)
-    return 0.34 / (1 + 0.42 * (y - base - 4.15) ** 2 + 1.95 * gap * gap)
+    const line = (z - 92) / gap
+    const off = gap * (line - Math.round(line - 0.5) - 0.5)
+    return 0.34 / (1 + 0.42 * (y - base - 4.15) ** 2 + 1.95 * off * off)
   })
   for (let k = 0; k < 4; k++) {
-    const u = (k - 1.5) * 2.05,
-      r = pierDepth(u)
+    const u = (k - 1.5) * gap,
+      r = pierDepth(u, span)
     box(u, 4.94, r + 0.12, 0.24, 0.86, 0.23, '#686663')
     box(u, 4.94, r + 0.24, 0.19, 0.82, 0.13, '#c6c1b8')
     box(u, 4.52, r + 0.17, 0.22, 0.04, 0.21, '#ffedc3')
+  }
+}
+
+// Both returns of each pier carry one small perforated panel per floor,
+// seen in the 2017 Parsons-Gates view. Panel sizes are estimates.
+function pierScreens(b, { pt }, span) {
+  for (const s of sides) {
+    const flank = (out, r, R, v, V, color) => {
+      const u = s * (span / 2 + out)
+      const [near, far] = s > 0 ? [R, r] : [r, R]
+      b.quad(pt(u, v, near), pt(u, v, far), pt(u, V, far), pt(u, V, near), color)
+    }
+    for (let k = 0; k < 9; k++) {
+      const v = firstRow + 1.05 + k * rowPitch
+      flank(0.02, 12.5, 13.6, v - 0.85, v + 0.85, '#8d8a86')
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 6; j++) {
+          const r = 12.65 + i * 0.23,
+            y = v - 0.7 + j * 0.25
+          flank(0.04, r, r + 0.11, y, y + 0.14, '#3d3c3e')
+        }
+    }
   }
 }
 
@@ -134,7 +195,9 @@ export function techHub(b, { box }, south) {
 
 export function hallPlanters(b, y) {
   const x = -95.4
-  for (const [j, z] of [84.36, 88.26, 92.16, 96.06].entries()) {
+  // Spacing estimated from the 2022 west photograph. The stair takes the
+  // place of a fifth planter at the south end.
+  for (const [j, z] of [82.6, 87.3, 92, 96.7].entries()) {
     b.cyl(x, y + 0.27, z, 0.56, 1.05, '#e4e3df')
     b.cyl(x, y + 0.8, z, 0.589, 0.083, '#faf8f1')
     b.cyl(x, y + 0.845, z, 0.516, 0.016, '#433533')

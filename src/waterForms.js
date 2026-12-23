@@ -1,28 +1,49 @@
 import { jets as basin } from './flow'
 import * as T from 'three'
 
-// Water Forms 1991, east basin. The folded outlines and spray heights
-// are approximations from the pool photograph, in campus metres.
+// Water Forms 1991, east basin. Long thin blades of blue-grey metal spread
+// from dark rounded bases just above the water, as in the 2011, 2013 and
+// walking-tour photos. The two groups sit either side of the jet. Their
+// positions and blade sizes are estimates from a camera fit of the 2013 view.
+// y is the water surface. Each blade is [tip x, height, z, widest].
+const groups = [
+  { x: -20.1, z: 92.9, blades: [
+    [-20.7, 1.25, 96.9, 0.54], [-17.4, 0.24, 89.9, 0.26], [-18.8, 0.62, 95.8, 0.24],
+    [-22.1, 0.34, 90.2, 0.32],
+  ] },
+  { x: -24.6, z: 91.2, blades: [
+    [-23.6, 1.36, 88.5, 0.42], [-22.3, 0.5, 94.3, 0.22], [-29.7, 0.92, 89.3, 0.46],
+    [-26, 0.62, 94.6, 0.26],
+  ] },
+]
+
 export function sculpture(b, y) {
-  const pt = (u, v, h) => [-22 + u, y + h, 92 + v]
-  for (const side of [-1, 1]) {
-    const root = pt(0, 0, .3)
-    const tip = pt(side * 3.05, side * .44, 1.14)
-    const fold = pt(side * 1.45, -side * .36, .49)
-    const wing = pt(side * 1.95, -side * 1.32, .84)
-    const keel = pt(side * 1.61, side * .55, .19)
-    b.quad(root, fold, tip, keel, '#8a99a5')
-    b.quad(root, wing, tip, fold, '#d8dfe0')
-    b.quad(keel, tip, pt(side * 2.17, side * .53, .42), root, '#465461')
-    b.cyl(-22 + side * 1.39, y + .13, 92, .16, .43, '#41484e')
-    // Rolled inner sheets curl around the centre jet.
-    const curl = (i, t) => {
-      const a = i * Math.PI / 13
-      return pt(side * (.63 + .81 * t + .56 * Math.cos(a)),
-        side * (.71 - t * 1.29), .54 + .29 * Math.sin(a) + .12 * t)
-    }
-    for (let i = 0; i < 21; i++)
-      b.quad(curl(i, 0), curl(i + 1, 0), curl(i + 1, 1), curl(i, 1), '#aab8c4')
+  for (const { x, z, blades } of groups) {
+    b.cyl(x, y - 0.06, z, 0.46, 0.34, '#2b3135')
+    b.cyl(x, y + 0.26, z, 0.74, 0.32, '#3b4348')
+    b.cyl(x, y + 0.46, z, 0.52, 0.1, '#4d565d')
+    for (const blade of blades) wing(b, [x, y + 0.6, z], y, blade)
+  }
+}
+
+// A shallow arc from the base, narrow at the root and pointed at the tip.
+function wing(b, root, y, [x, h, z, widest]) {
+  const dx = x - root[0],
+    dz = z - root[2],
+    length = Math.hypot(dx, dz)
+  const at = (t, side, drop = 0) => {
+    const w = widest * Math.max(0.03, Math.sin(Math.PI * (0.16 + 0.84 * t)))
+    return [
+      root[0] + dx * t - (side * w * dz) / length / 2,
+      root[1] + (y + h - root[1]) * t + 0.14 * Math.sin(Math.PI * t) + side * w * 0.14 - drop,
+      root[2] + dz * t + (side * w * dx) / length / 2,
+    ]
+  }
+  for (let i = 0; i < 6; i++) {
+    const t = i / 6,
+      u = (i + 1) / 6
+    b.quad(at(t, -1), at(t, 1), at(u, 1), at(u, -1), '#6b7d8c')
+    b.quad(at(t, 1), at(t, 1, 0.07), at(u, 1, 0.07), at(u, 1), '#35404a')
   }
 }
 

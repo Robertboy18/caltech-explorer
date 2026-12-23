@@ -19,7 +19,7 @@ test('both Caltech Hall screens keep each arched crown lit with its sash', () =>
     const crowns = [], sashes = []
     const b = {
       box(x,y,z,w,h,d,color) {
-        if (isWindow(reflects(color)) && y > 33)
+        if (isWindow(reflects(color)) && y > 40)
           sashes.push(windowGlow(x,y,z,w,h))
       },
       quad(a,b,c,d,color,m,room) {

@@ -317,7 +317,7 @@ test('Firestone screen clears the drive and both lab stoops rise from Olive Walk
 
 test('Wilson approach rises to the South Mudd landing without a drop at the top',()=>{
   const steps=stepIndex(), z=182.18
-  streetGardens({steps,box(){},shape(){},cyl(){},tread:(...a)=>steps.add(...a)},ground)
+  streetGardens({steps,box(){},quad(){},shape(){},cyl(){},tread:(...a)=>steps.add(...a)},ground)
   const surface=x=>steps.height(x,z,ground(x,z))
   const foot=surface(-223.85)
   expect(surface(-221.8)-foot).toBeCloseTo(.75,1)
@@ -370,7 +370,7 @@ test('Watson has two rows of corner lights and a clear lane under the link',()=>
 test('Caltech Hall screen has three sets of five aligned under the arches',()=>{
   const centers=[]
   hallScreen({quad(){}},{pt:(...p)=>p,box:(u,v,d,w,h)=>{
-    if(w===1.1&&h===1.8)centers.push(u)
+    if(w===.8&&h===2.1)centers.push(u)
   }})
   const row=[...new Set(centers)]
   expect(centers).toHaveLength(8*15)

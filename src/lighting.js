@@ -72,10 +72,12 @@ float poolLight(vec3 point) {
 const encode = (y) => Math.max(1, Math.min(255, Math.round((y + 20) * 5)))
 
 // Project static triangles once at load time. Ignore thin trim and steep
-// walls, and keep overhead canopies out of the light footprint.
-function receivers({ p, count }, pixels, ceiling, n, scale) {
+// walls, and keep overhead canopies out of the light footprint. `unlit` lists
+// vertex ranges of lamp fittings, which hang below their own bulbs.
+function receivers({ p, count, unlit }, pixels, ceiling, n, scale) {
   const mid = n / 2 - 0.5
   for (let i = 0; i < count * 3; i += 9) {
+    if (unlit?.some(([from, to]) => i >= from * 3 && i < to * 3)) continue
     const x = p[i],
       z = p[i + 2],
       dx = p[i + 3] - x,

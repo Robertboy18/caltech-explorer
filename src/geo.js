@@ -1,5 +1,5 @@
 import { inside, bounds } from './polygons'
-import { hallRoof } from './hallPlan'
+import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
@@ -11,6 +11,7 @@ import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
+import { broadOpen, broadRoof, broadSolid } from './broadCenter'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing, canopyHeight } from './noyesNorth'
 import { chenOpen } from './chenPlan'
@@ -66,6 +67,7 @@ export function roofAt(b, x, z, eye) {
   }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
   if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
   if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
@@ -89,7 +91,13 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
+    // Caltech Hall's upper floors and lobby canopy are wider than its
+    // mapped ground outline.
+    if (b.code === '032')
+      return y < hallRoof(b,x,z) + 0.45 && (inside(b.p,x,z) || hallOverhang(x,z,y-b.base) ||
+        hallCanopy(x,z,y-(b.poolBase ?? b.base)))
     if (b.utility) return y < plantRoof(x, z, y) + 0.45
+    if (b.code === '096' && broadSolid(x, z, y - b.base)) return true
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
     if(b.catalina && y>=b.base+b.catalina.soffit)
@@ -140,7 +148,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
-      !(b.code==='096' && x< -205.6 && z> -220.64 && y>b.base+(x< -213.25?7:10.5)) &&
+      !(b.code==='096' && broadOpen(x,z,y-b.base)) &&
       floorSolid(b,x,z,y) &&
       !(b.code==='014' && x>52.92 && x<56.9 && z> -282 && y<b.base+7.36) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
@@ -178,7 +186,9 @@ export function occupied(bs, x, z, y = -Infinity) {
         !(
           Math.abs(x - 321) > 3.84 &&
           (Math.abs(z - 120.4) < 0.45 || z > 126.53)
-        )
+        ) &&
+        // A low flower parapet closes the porch's north bay on the west.
+        !(x < 317.16 && z < 120.4)
       ) &&
       (inside(b.p, x, z) ||
         (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
