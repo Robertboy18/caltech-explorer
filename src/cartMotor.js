@@ -1,88 +1,78 @@
-import ignitionUrl from './audio/cart-ignition.wav'
 import engineUrl from './audio/cart-engine.wav'
-import { playbackDevice } from './audioOutput'
 
-export function cartMotor() {
-  const openOutput = playbackDevice()
-  // null is off, 0 idle, -1 backing up, 1 cruise and 2 boosted.
-  let ctx, connecting, starter, engine, throttle = null, entry = 0
-  const samples = new Map()
+// A soft hum under the soundtrack, heard only while the cart moves. The
+// recording was made under load at 2500 rpm, so it is pitched down and
+// filtered to take the edge off. Levels are far below the music.
+const gears = {
+  '-1': { rate: 0.74, level: 0.018 },
+  0: { rate: 0.82, level: 0 },
+  1: { rate: 0.82, level: 0.022 },
+  2: { rate: 0.96, level: 0.028 },
+}
 
-  // Unlock audio in the input handler, then decode each recording only once.
-  async function load(url) {
-    try {
-      if (!ctx || ctx.state === 'closed') ({ ctx, connecting } = openOutput())
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
-      const device = ctx
-      if (!samples.has(url)) {
-        samples.set(url, fetch(url)
-          .then(response => response.arrayBuffer())
-          .then(bytes => device.decodeAudioData(bytes)))
-      }
-      const [buffer, ready] = await Promise.all([samples.get(url), connecting])
-      if (ready !== false && device === ctx && ctx.state !== 'closed') return buffer
-    } catch {
-      // Audio may be disabled or a download may have failed. Allow a retry.
-      samples.delete(url)
-    }
-  }
+// `music` returns the AudioContext the soundtrack is playing through, or
+// nothing while the music is off.
+export function cartMotor(music) {
+  // null is parked, 0 at rest, -1 backing up, 1 cruise and 2 boosted.
+  let throttle = null, output, recording, voice
 
-  function play(buffer, loop, rate, level) {
+  function start(ctx, buffer) {
     const source = ctx.createBufferSource()
     source.buffer = buffer
-    source.loop = loop
-    source.playbackRate.value = rate
+    source.loop = true
+    source.playbackRate.value = gears[0].rate
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 650
+    filter.Q.value = -3
     const volume = ctx.createGain()
-    volume.gain.value = level
-    source.connect(volume).connect(ctx.destination)
+    volume.gain.value = 0
+    source.connect(filter).connect(volume).connect(ctx.destination)
     source.start()
-    return { source, gain: volume.gain }
+    return { ctx, source, gain: volume.gain }
   }
 
-  function fade(voice) {
+  function fade() {
     if (!voice) return
-    const now = ctx.currentTime
-    voice.gain.setTargetAtTime(0, now, 0.045)
-    voice.source.stop(now + 0.28)
+    const now = voice.ctx.currentTime
+    voice.gain.setTargetAtTime(0, now, 0.12)
+    voice.source.stop(now + 0.6)
+    voice = undefined
   }
 
-  async function enter() {
-    const id = ++entry
-    const buffer = await load(ignitionUrl)
-    // A driver can already be holding W when they get in.
-    if (!buffer || id !== entry) return
-    starter = play(buffer, false, 1.08, throttle ? 0.11 : 0.16)
-  }
-
-  function drive(next) {
-    if (next === throttle) return
-    throttle = next
-    return adjust()
-  }
-
-  async function adjust() {
-    if (!engine) {
-      const buffer = await load(engineUrl)
-      if (!buffer || throttle === null || engine) return
-      engine = play(buffer, true, 0.52, 0)
+  async function play(ctx) {
+    try {
+      recording ??= fetch(engineUrl)
+        .then(response => response.arrayBuffer())
+        .then(bytes => ctx.decodeAudioData(bytes))
+      const buffer = await recording
+      // The driver may have parked, or stopped the music, while it loaded.
+      if (output !== ctx) return
+      voice ??= start(ctx, buffer)
+      const { rate, level } = gears[throttle]
+      const now = ctx.currentTime
+      voice.source.playbackRate.setTargetAtTime(rate, now, 0.5)
+      voice.gain.setTargetAtTime(level, now, 0.25)
+    } catch {
+      // The download may have failed. The next gear change retries.
+      recording = undefined
     }
-    // The engine was recorded under load at 2500 rpm.
-    if (throttle) starter?.gain.setTargetAtTime(0.11, ctx.currentTime, 0.08)
-    const fast = throttle === 2
-    const reverse = throttle === -1
-    const level = throttle === 0 ? 0.09 : fast ? 0.18 : reverse ? 0.12 : 0.15
-    engine.source.playbackRate.setTargetAtTime(fast ? 1.37 : reverse ? .88 : 1.02, ctx.currentTime, 0.48)
-    engine.gain.setTargetAtTime(level, ctx.currentTime, throttle ? 0.065 : 0.25)
+  }
+
+  // Called every frame while driving, so only changes reach the speaker.
+  function drive(next) {
+    const ctx = music()
+    if (next === throttle && ctx === output) return
+    throttle = next
+    output = ctx
+    if (!ctx) return fade()
+    return play(ctx)
   }
 
   function stop() {
-    entry++
     throttle = null
-    fade(starter)
-    starter = null
-    engine?.source.playbackRate.setTargetAtTime(0.52, ctx.currentTime, 0.12)
-    fade(engine)
-    engine = null
+    output = undefined
+    fade()
   }
-  return { enter, drive, stop }
+  return { drive, stop }
 }

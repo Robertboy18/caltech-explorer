@@ -65,6 +65,30 @@ test('a second tap cancels music even while the default output opens', async () 
   expect(button.setAttribute).toHaveBeenLastCalledWith('aria-pressed', 'false')
 })
 
+test('the cart can use the soundtrack output only while music plays', () => {
+  vi.useFakeTimers()
+  const connect = target => target
+  vi.stubGlobal('window', {addEventListener() {}})
+  vi.stubGlobal('document', {addEventListener() {}})
+  vi.stubGlobal('AudioContext', class {
+    currentTime = 0
+    state = 'running'
+    createGain() {
+      return { connect, gain: {setValueAtTime(){}, setTargetAtTime(){}, exponentialRampToValueAtTime(){}} }
+    }
+    createOscillator() {
+      return { connect, frequency: {}, start() {}, stop() {} }
+    }
+  })
+  const button = {classList:{toggle(){}}, setAttribute(){}}
+  const output = soundtrack(button)
+  expect(output()).toBeUndefined()
+  button.onclick()
+  expect(output()).toBeInstanceOf(AudioContext)
+  button.onclick()
+  expect(output()).toBeUndefined()
+})
+
 test('stop every scheduled note before the next playback starts', () => {
   vi.useFakeTimers()
   const voices = []

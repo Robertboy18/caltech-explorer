@@ -351,7 +351,7 @@ done
 
 Follow is the default. Select **First person** under **Settings → Ground view**, or use V outdoors. A fixed eye follows the walking surface, bench cushion, bicycle axles or occupied cart seat. Looking to the side on a bicycle keeps the same steering direction. Walking and cycling report links can include the ground camera, and cycling links preserve the look angle independently. Opening a link temporarily overrides the camera until the next mode change. The link cannot change a saved browser preference.
 
-Outdoor reports preserve the standing point as well as the bench or patio chair. The simulator checks what is actually within reach before seating the visitor. A saved driver view reopens silently in a solo cart that is still parked at the same spot and angle. Driving starts the motor. If the vehicle has moved or the visitor is in a shared room, the view opens on foot. Links cannot move carts or claim shared seats.
+Outdoor reports preserve the standing point as well as the bench or patio chair. The simulator checks what is actually within reach before seating the visitor. A saved driver view reopens in a solo cart that is still parked at the same spot and angle. If the vehicle has moved or the visitor is in a shared room, the view opens on foot. Links cannot move carts or claim shared seats.
 
 The first-person model uses the same geometry as the follow camera. It shows the rider's arms and controls while keeping the head and scarf visible to the shadow camera. In a local room, each player controls their own view. The handlebar fittings are illustrative. The camera and grip positions are animation anchors.
 
@@ -361,7 +361,7 @@ Use `VISUAL_ONLY=1 SCENES=ground node scripts/realism.mjs ground-views` for pair
 
 Open `#carts`, walk up to a parked vehicle and use **Drive cart** or E. Drag to look around. The camera moves to the occupied seat when an obstruction leaves too little room behind the vehicle. The steering and rolling wheels follow actual travel. The four wheel contacts set the pitch and bank on a slope. Park to resume exploring on foot.
 
-Bikes and carts ease toward 11 simulated metres per second, or 22 with sprint. A full coast from cruising speed covers 1.76 m on the bike and 2.2 m in the cart. Space applies a stronger brake. Pull back or press S to slow down and hold through the brief pause to back up at 5.5 m/s. These are game controls. The real vehicles have different capabilities. The local driver sees the brake lights. A passenger hears the motor follow the shared movement.
+Bikes and carts ease toward 11 simulated metres per second, or 22 with sprint. A full coast from cruising speed covers 1.76 m on the bike and 2.2 m in the cart. Space applies a stronger brake. Pull back or press S to slow down and hold through the brief pause to back up at 5.5 m/s. These are game controls. The real vehicles have different capabilities. The local driver sees the brake lights. With the music on, the local driver or passenger hears a quiet hum while the cart moves. It plays through the soundtrack’s output, so there is no cart sound without music.
 
 Use `MOBILE=1 QUALITY=auto VEHICLE_TRIALS=1 RIDES=1 VISUAL_ONLY=1 TIMING_ONLY=1 node scripts/realism.mjs vehicle-check` to repeat the fixed-input rides and touch cancellation in mobile emulation. After 0.5 s of forward input from rest, bike and cart both covered 5.50 m including the coast. Braking instead stopped them at 4.55 m and 4.25 m respectively. The separate timing comparison starts at cruise to measure the same bridge segment across builds.
 
@@ -394,7 +394,7 @@ These medians come from three alternating pairs per preset in Chrome 159 on an M
 
 The 272 parked cars used 106 batches and 343,576 triangles before this change. They use 53 batches and 149,738 triangles now. Instance matrices went from 34,816 to 17,408 bytes. The new material adds a three-byte attribute per mesh vertex and one shared texture. P95 during the flight and turn remained 16.7–16.8 ms. GPU time was variable, especially on Maximum.
 
-The first click still starts the motor. A small offscreen shadow pass during loading exercises the rider and vehicle programs. The place card and exit button share the interface's arrow icon. This avoids the first fallback-font lookup when the walker approaches a building. A Chrome trace under phone emulation showed 17 ms of text shaping on the old card.
+A small offscreen shadow pass during loading exercises the rider and vehicle programs. The place card and exit button share the interface's arrow icon. This avoids the first fallback-font lookup when the walker approaches a building. A Chrome trace under phone emulation showed 17 ms of text shaping on the old card.
 
 High showed a slower indoor entry in the first three pairs. Four more alternating High pairs separated the work. Median time in the first indoor frame rose from 18.3 to 19.4 ms. The wait between the command handler and that frame ranged from 0 to 16.4 ms. The median including both the command and the wait went from 22.3 to 23.9 ms. The improvement at the map jump does not imply a faster room transition.
 

@@ -117,7 +117,7 @@ async function stairControls(page) {
 }
 
 // Opening a speaker can stall the first input long before the render loop
-// measures a frame. Start at the actual click and measure through ignition.
+// measures a frame. Start at the actual click and measure through the first moments of driving.
 async function firstDrive(page) {
   const button = page.locator('#interact').filter({ hasText: 'Drive cart' })
   await button.evaluate((el) => {
