@@ -86,6 +86,11 @@ function wheelHeights(x, z, yaw, ground, blocked, previous) {
   return { x, z, u, v, front, rear, center }
 }
 
+// A connected rider keeps the room's wider margin from buildings. The room
+// lets one who is already inside it ride out, so the client has to as well.
+export const keepsRoomMargin = (connected, at, solid) =>
+  !!connected && !solid(at.x, at.z, false, true)
+
 export function canRide(x, z, yaw, ground, blocked) {
   return !!wheelHeights(x, z, yaw, ground, blocked)
 }

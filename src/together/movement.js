@@ -40,13 +40,21 @@ export function clearLanding(at, origin, blocked) {
   return { x: origin.x, z: origin.z }
 }
 
+function walled(a, b, solid) {
+  const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.18)
+  for (let i = 1; i <= count; i++)
+    if (solid(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
+  return false
+}
+
 // The same sweep the room runs, so a rider stops at whoever they topple.
-export function struck(from, to, seconds, people) {
+// Like the room, ignore anyone with a wall in between.
+export function struck(from, to, seconds, people, solid = () => false) {
   if (to.mode !== 2) return
   const travel =
     (to.x - from.x) * Math.sin(to.yaw) - (to.z - from.z) * Math.cos(to.yaw)
   const driver = { ...to, frameTime: seconds }
-  return people.find((o) => cartImpact(driver, travel, o.x, o.z, true))
+  return people.find((o) => cartImpact(driver, travel, o.x, o.z, true) && !walled(to, o, solid))
 }
 
 export function fallenAt(hit, now) {

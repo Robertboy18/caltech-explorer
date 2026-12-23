@@ -16,7 +16,7 @@ import {
 import { walkers } from '../src/walkers'
 import { createContacts } from '../src/contacts'
 import { obstruction } from '../src/navigation'
-import { canRide, ride, bikeRadius, tyreRadius } from '../src/motion'
+import { canRide, ride, bikeRadius, tyreRadius, keepsRoomMargin } from '../src/motion'
 
 function room() {
   const a = { id: 1 }
@@ -234,4 +234,25 @@ test('a connected rider keeps the margin the room checks against', () => {
       undefined, undefined, undefined, shared)
   expect(at(0.55, false)).toBe(false)
   expect(at(0.55, true)).toBe(true)
+})
+
+test('a rider is not told of a topple through a wall', () => {
+  const from = { x: 0, z: 0, yaw: Math.PI / 2, mode: 2 }
+  const them = { x: 1.9, z: 0 }
+  const wall = (x) => x > 1.3 && x < 1.6
+  expect(struck(from, { ...from, x: 0.9 }, 0.09, [them], wall)).toBeUndefined()
+  expect(struck(from, { ...from, x: 0.9 }, 0.09, [them], () => false)).toBe(them)
+})
+
+// A wall along x = 0. A connected rider is held .82 m off, a solo one .42 m.
+test('a rider already inside the room margin can ride out of it', () => {
+  const solid = (x, z, wheel, shared) => x < (shared ? 0.82 : 0.42)
+  const blocked = (from, x) =>
+    solid(x, 0, false, keepsRoomMargin(true, { x: from, z: 0 }, solid))
+  // Closer than the room's margin after riding alone: away must work.
+  expect(blocked(0.6, 0.7)).toBe(false)
+  expect(blocked(0.6, 0.3)).toBe(true)
+  // Otherwise the wider margin still applies.
+  expect(blocked(1.5, 0.7)).toBe(true)
+  expect(keepsRoomMargin(false, { x: 1.5, z: 0 }, solid)).toBe(false)
 })

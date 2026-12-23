@@ -29,7 +29,7 @@ import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius } from './motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
@@ -355,15 +355,17 @@ const sight = (x, z, y) =>
     ? blocked(x, z)
     : (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
-const bikeBlocked = (x, z, wheel) => {
-  // The room judges a rider's middle. While connected, keep what it allows.
-  const shared = social?.connected
-  return fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
-    obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
-      undefined, undefined, undefined, shared)
-}
+const bikeSolid = (x, z, wheel, shared) =>
+  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
+  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
+    undefined, undefined, undefined, shared)
+// The room judges a rider's middle. While connected, keep what it allows.
+const bikeBlocked = (x, z, wheel) => bikeSolid(x, z, wheel, !!social?.connected)
+// Movement also lets a rider who is already too close ride away.
+const bikeStepBlocked = (x, z, wheel) =>
+  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid))
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
-  bikeBlocked(x, z, wheel) ||
+  bikeStepBlocked(x, z, wheel) ||
   ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
   social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
 function onUpperWalk(){

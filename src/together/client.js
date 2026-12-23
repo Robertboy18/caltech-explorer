@@ -154,7 +154,7 @@ export function together(api) {
         !seat && !next.room &&
         // An older room lets a reversing bike pass without a fall.
         (p.pedalSpeed >= 0 || state.world.motion.rules === 2) &&
-        struck(from, next, seconds, standing(next))
+        struck(from, next, seconds, standing(next), api.blocked)
       )
         stopRolling(p)
       jumpPending = false
