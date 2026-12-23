@@ -113,7 +113,9 @@ export function solar(b, f, w, d, h) {
     m = Math.floor(d / 1.07)
   for (let j = 0; j < m; j++) {
     const z = (j - (m - 1) / 2) * 1.07
-    f.box(0, h + 0.1, z, n * 1.71, 0.18, 1.02, '#adb1b3')
+    f.box(0, h + 0.1, z, n * 1.71, 0.18, 1.02, '#4a5a65')
+    // The pale rails between the modules sparkle from a distance.
+    b.fine(() => f.box(0, h + 0.202, z, n * 1.71, 0.004, 1.02, '#adb1b3'))
     for (let i = 0; i < n; i++)
       f.box(
         (i - (n - 1) / 2) * 1.71,
