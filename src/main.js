@@ -337,19 +337,13 @@ function sendWeather() {
 }
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
-const driveSound = cartMotor()
-let parkedView = false
+// The soundtrack is set up with the controls, further down.
+let musicOutput = () => undefined
+const driveSound = cartMotor(() => musicOutput())
 prepare(viewShaders(scene.children.slice(crowdStart)))
 if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
-function startParkedCart() {
-  // A saved view should be silent. Open audio on the first driving input,
-  // while browsers still recognize the visitor's gesture.
-  if (!parkedView || !fleet.active) return
-  parkedView = false
-  driveSound.enter()
-}
 function syncCartSound() {
-  if (!fleet.active || parkedView || dialog.open || document.hidden || !document.hasFocus()) return
+  if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
@@ -859,12 +853,10 @@ const rooms = places(p, replay, () => {
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
-function enterCart(cart, fromReport = false) {
+function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
   $('#interact').classList.add('in-cart')
-  parkedView = fromReport
-  if (!parkedView) driveSound.enter()
   syncCartSound()
   document.querySelector('[data-mode="2"]').classList.remove('selected')
 }
@@ -964,7 +956,7 @@ talk.onclick = () => {
     chat(nearby, modal, weatherKind(skyOptions), buddies)
   }
 }
-soundtrack($('#music'))
+musicOutput = soundtrack($('#music'))
 document
   .querySelectorAll('.mode')
   .forEach((el, i) => (el.onclick = () => setMode(i)))
@@ -1023,7 +1015,6 @@ onkeydown = (e) => {
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
   keys[e.code] = true
-  if (e.code === 'KeyW' || e.code === 'KeyS') startParkedCart()
   syncCartSound()
   // Space is held to brake or climb. Cancel its repeats too, or releasing
   // it clicks the button that started the ride and parks the cart.
@@ -1085,7 +1076,6 @@ const cancelStick = dragControl(stick, event => {
 }, event => {
   // Capturing a pointer still permits a WebKit selection drag underneath.
   event.preventDefault()
-  startParkedCart()
   syncCartSound()
   const bounds = stick.getBoundingClientRect()
   centerX = bounds.left + bounds.width / 2
@@ -1595,7 +1585,7 @@ function visitLink(event) {
       const vehicle = !social?.connected && fleet.nearest(view)
       if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
           Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
-        enterCart(vehicle, true)
+        enterCart(vehicle)
         linkedView = !!view.firstPerson
         p.pitch = view.pitch
         p.orbit = view.orbit

@@ -3,138 +3,125 @@ import { cartMotor } from '../src/cartMotor'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(open) {
+const param = () => ({ value: 0, setTargetAtTime: vi.fn() })
+const lastTarget = value => value.setTargetAtTime.mock.calls.at(-1)?.[0]
+
+// A stand-in for the context the soundtrack plays through.
+function setup({ download } = {}) {
   const voices = []
-  const connect = target => target
-  vi.stubGlobal('fetch', vi.fn(async url => ({ arrayBuffer: async () => url })))
-  vi.stubGlobal('AudioContext', class {
-    state = 'running'
-    currentTime = 1
-    decodeAudioData(bytes) { return bytes }
-    createGain() {
-      return { gain: { setTargetAtTime: vi.fn() }, connect }
-    }
-    createBufferSource() {
-      const source = {
-        playbackRate: { setTargetAtTime: vi.fn() },
-        connect: vi.fn(connect), start: vi.fn(), stop: vi.fn(),
-      }
+  const node = extra => ({ ...extra, connect: vi.fn(target => target) })
+  const ctx = {
+    currentTime: 1,
+    destination: {},
+    decodeAudioData: bytes => bytes,
+    createGain: () => node({ gain: param() }),
+    createBiquadFilter: () => node({ frequency: param(), Q: param() }),
+    createBufferSource: () => {
+      const source = node({ playbackRate: param(), start: vi.fn(), stop: vi.fn() })
       voices.push(source)
       return source
-    }
-  })
-  if (open) {
-    vi.stubGlobal('AudioContext', class extends AudioContext {
-      constructor(options) {
-        super()
-        this.sinkId = options?.sinkId
-      }
-      setSinkId(id) { return open(id) }
-      close() { this.state = 'closed'; return Promise.resolve() }
-    })
+    },
   }
-  return { motor: cartMotor(), voices }
+  const soundtrack = { playing: true }
+  const fetcher = vi.fn(download ?? (async url => ({ ok: true, arrayBuffer: async () => url })))
+  vi.stubGlobal('fetch', fetcher)
+  const motor = cartMotor(() => (soundtrack.playing ? ctx : undefined))
+  const filter = () => voices.at(-1).connect.mock.calls[0][0]
+  const volume = () => filter().connect.mock.calls[0][0]
+  return { motor, voices, ctx, soundtrack, fetcher, filter, level: () => lastTarget(volume().gain), volume }
 }
 
-test('open only the default output and never play a late ignition after parking', async () => {
-  const port = Promise.withResolvers()
-  const open = vi.fn(() => port.promise)
-  const { motor, voices } = setup(open)
-  const start = [motor.enter(), motor.drive(0)]
-  expect(open.mock.calls).toEqual([['']])
-  await new Promise(resolve => setTimeout(resolve, 0))
+test('without the music the cart makes no sound and downloads nothing', async () => {
+  const { motor, voices, soundtrack, fetcher } = setup()
+  soundtrack.playing = false
+  for (const throttle of [0, 1, 2, -1]) await motor.drive(throttle)
   expect(voices).toHaveLength(0)
-  motor.stop()
-  port.resolve()
-  await Promise.all(start)
-  expect(voices).toHaveLength(0)
-  await Promise.all([motor.enter(), motor.drive(1)])
-  expect(fetch).toHaveBeenCalledTimes(2)
-  expect(open).toHaveBeenCalledOnce()
-  expect(voices).toHaveLength(2)
+  expect(fetcher).not.toHaveBeenCalled()
 })
 
-test('an unavailable speaker stays silent until a later trip retries the output', async () => {
-  const open = vi.fn().mockRejectedValue(Error('No output selection'))
-  const { motor, voices } = setup(open)
-  await Promise.all([motor.enter(), motor.drive(0)])
-  expect(voices).toHaveLength(0)
-  motor.stop()
-  await Promise.all([motor.enter(), motor.drive(0)])
-  expect(open.mock.calls).toEqual([['']])
-  expect(voices).toHaveLength(2)
-})
-
-test('changing gear while the speaker opens starts only the final engine state', async () => {
-  const port = Promise.withResolvers()
-  const { motor, voices } = setup(() => port.promise)
-  const start = [motor.enter(), motor.drive(0), motor.drive(-1), motor.drive(2)]
-  await new Promise(resolve => setTimeout(resolve, 0))
-  expect(voices).toHaveLength(0)
-  port.resolve()
-  await Promise.all(start)
-  const engines = voices.filter(source => source.loop)
-  expect(engines).toHaveLength(1)
-  expect(engines[0].playbackRate.setTargetAtTime.mock.calls[0][0]).toBeGreaterThan(1.2)
-})
-
-test('entering plays a single ignition even when W is already down', async () => {
-  const { motor, voices } = setup()
-  await Promise.all([motor.enter(), motor.drive(1)])
-  const starter = voices.find(source => !source.loop)
-  expect(starter.buffer).toContain('cart-ignition')
-  expect(starter.start).toHaveBeenCalledOnce()
-  expect(voices).toHaveLength(2)
-  motor.stop()
-  for (const source of voices) expect(source.stop).toHaveBeenCalledOnce()
-})
-
-test('idle keeps the normal driving pitch at lower volume until parking', async () => {
-  const { motor, voices } = setup()
-  await motor.enter()
+test('the hum is heard only while the cart moves', async () => {
+  const { motor, voices, level } = setup()
   await motor.drive(0)
-  expect(voices[0].stop).not.toHaveBeenCalled()
+  expect(level()).toBe(0)
   await motor.drive(1)
-  await motor.drive(1)
+  expect(level()).toBeGreaterThan(0)
+  await motor.drive(0)
+  expect(level()).toBe(0)
+  expect(voices).toHaveLength(1)
+  expect(voices[0].loop).toBe(true)
+  expect(voices[0].buffer).toContain('cart-engine')
+})
+
+test('every gear stays well under the music', async () => {
+  const { motor, level } = setup()
+  const levels = []
+  for (const throttle of [-1, 1, 2]) {
+    await motor.drive(throttle)
+    levels.push(level())
+  }
+  const [reverse, cruise, boost] = levels
+  expect(reverse).toBeLessThan(cruise)
+  expect(cruise).toBeLessThan(boost)
+  // The recording averages -9.6 dBFS and the music -33 dBFS, so a gain of
+  // 0.03 leaves the loudest gear about 7 dB under the soundtrack.
+  expect(boost).toBeLessThanOrEqual(0.03)
+})
+
+test('the harsh upper tones are filtered out and the pitch stays low', async () => {
+  const { motor, voices, filter, ctx, volume } = setup()
   await motor.drive(2)
-  expect(voices).toHaveLength(2)
-  const engine = voices[1]
-  expect(engine.loop).toBe(true)
-  expect(engine.buffer).toContain('cart-engine')
-  const pitch = engine.playbackRate.setTargetAtTime.mock.calls
-  const levels = engine.connect.mock.calls[0][0].gain.setTargetAtTime.mock.calls
-  expect(pitch).toHaveLength(3)
-  expect(pitch[0][0]).toBe(pitch[1][0])
-  expect(pitch[2][0]).toBeGreaterThan(pitch[1][0])
-  expect(levels[0][0]).toBeGreaterThan(0)
-  expect(levels[0][0]).toBeLessThan(levels[1][0])
-  await motor.drive(0)
-  expect(pitch[3][0]).toBe(pitch[0][0])
-  expect(levels[3][0]).toBe(levels[0][0])
+  expect(filter().type).toBe('lowpass')
+  expect(filter().frequency.value).toBeLessThanOrEqual(800)
+  expect(volume().connect.mock.calls[0][0]).toBe(ctx.destination)
+  expect(lastTarget(voices[0].playbackRate)).toBeLessThanOrEqual(1)
   await motor.drive(-1)
-  expect(pitch[4][0]).toBeLessThan(pitch[1][0])
-  expect(levels[4][0]).toBeGreaterThan(levels[0][0])
-  expect(levels[4][0]).toBeLessThan(levels[1][0])
-  expect(engine.stop).not.toHaveBeenCalled()
-  motor.stop()
-  expect(engine.stop.mock.calls[0][0]).toBeGreaterThan(1)
-  await motor.drive(0)
-  expect(voices).toHaveLength(3)
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(lastTarget(voices[0].playbackRate)).toBeLessThan(0.82)
 })
 
-test('parking during loading cancels both pending sounds', async () => {
-  const { motor, voices } = setup()
-  const pending = [motor.enter(), motor.drive(1)]
-  motor.stop()
-  await Promise.all(pending)
-  expect(voices).toHaveLength(0)
-})
-
-test('driving still works when audio is unavailable', async () => {
-  vi.stubGlobal('AudioContext', undefined)
-  const motor = cartMotor()
-  await motor.enter()
+test('switching the music off mid-drive fades the hum, and on again brings it back', async () => {
+  const { motor, voices, soundtrack, fetcher, level } = setup()
   await motor.drive(1)
+  soundtrack.playing = false
+  await motor.drive(1)
+  expect(voices[0].stop).toHaveBeenCalledOnce()
+  expect(voices[0].stop.mock.calls[0][0]).toBeGreaterThan(1)
+  soundtrack.playing = true
+  await motor.drive(1)
+  expect(voices).toHaveLength(2)
+  expect(level()).toBeGreaterThan(0)
+  expect(fetcher).toHaveBeenCalledOnce()
+})
+
+test('parking stops the hum, including one still loading', async () => {
+  const { motor, voices } = setup()
+  const loading = motor.drive(1)
+  motor.stop()
+  await loading
+  expect(voices).toHaveLength(0)
+  await motor.drive(1)
+  motor.stop()
+  expect(voices[0].stop).toHaveBeenCalledOnce()
   expect(() => motor.stop()).not.toThrow()
+})
+
+test('changing gear while the recording loads starts one hum in the final gear', async () => {
+  const port = Promise.withResolvers()
+  const { motor, voices, level } = setup({ download: () => port.promise })
+  const changes = [motor.drive(1), motor.drive(0), motor.drive(2)]
+  port.resolve({ ok: true, arrayBuffer: async () => 'cart-engine' })
+  await Promise.all(changes)
+  expect(voices).toHaveLength(1)
+  expect(level()).toBeGreaterThan(0)
+})
+
+test('a failed download is retried on the next gear change, not every frame', async () => {
+  const download = vi.fn()
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValue({ ok: true, arrayBuffer: async () => 'cart-engine' })
+  const { motor, voices, fetcher } = setup({ download })
+  await motor.drive(1)
+  for (let frame = 0; frame < 5; frame++) await motor.drive(1)
+  expect(fetcher).toHaveBeenCalledOnce()
+  await motor.drive(2)
+  expect(voices).toHaveLength(1)
 })
