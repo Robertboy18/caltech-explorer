@@ -1,3 +1,4 @@
+import { poolView } from './poolView'
 import { profiles } from './quality'
 import { terrainBuffers } from './terrainGrid'
 import { flowTime } from './flow'
@@ -24,7 +25,7 @@ import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
 import { courtGround } from './tennis'
 import { glanvilleGrade } from './glanvillePlan'
-import { genePool } from './genePool'
+import { genePool, poolMosaic } from './genePool'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sample } from './geo'
@@ -407,6 +408,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
   const auditorium = auditoriumApron(scene, b, ground)
   waterForms(scene, b, level)
   const shader = Reflector.ReflectorShader
+  const mosaic = poolMosaic()
   const reflections = []
   let reflecting = false
   function surface(geometry, x, y, z, pond, basins = null, pads = null) {
@@ -432,7 +434,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             vUv = textureMatrix`,
           ),
         fragmentShader:
-          'varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
+          'uniform sampler2D mosaic;varying vec2 tilt;varying vec3 poolPoint;varying vec2 nozzle;uniform float useView, pond, seconds, splash, night;\n' +
           shader.fragmentShader
             .replace(
               'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -463,25 +465,26 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
             vec2 spray=pool-vec2(nozzleX,0.);
             float r=length(spray);
             ripple=cos(45.*r-9.*seconds)*exp(-2.4*r);
-            // Refract the sightline through a shallow layer of water. Step
-            // each strand on the tile grid, retaining larger shapes at a distance.
-            vec2 slope=.013*wave+spray*.15*ripple;
+            // Small wakes radiate from the shared splash points. A quiet
+            // sheet between them keeps the arcade reflection legible.
+            vec2 slope=.005*wave+spray*.14*ripple;
             vec3 below=refract(-ray,normalize(vec3(slope.x,1.,slope.y)),.75);
-            vec2 tile=(pool-.38*below.xz/min(-.1,below.y))/.075;
-            vec2 texel=max(vec2(.001),fwidth(tile));
-            vec2 coarse=tile*.25;
-            vec2 cell=mix(floor(coarse)+.5,coarse,smoothstep(.54,3.,texel));
-            float bend=8.15*sin(.147*cell.x+.27);
-            float aa=.14+min(2.,.11*(texel.x+texel.y));
-            vec2 bands=1.-smoothstep(vec2(.72-aa),vec2(.72+aa),abs(cell.y+vec2(bend,-bend)));
-            deep=vec3(.033,.09,.159);
-            deep=mix(deep,vec3(.275,.066,.023),bands.x);
-            deep=mix(deep,vec3(.51,.469,.221),bands.y);
-            float glaze=fract(52.982*fract(dot(floor(tile),vec2(.06711,.005837))));
-            vec2 seam=abs(fract(tile)-.5);
-            vec2 fill=smoothstep(.016-texel*.49,.016+texel*.49,.5-seam);
-            deep*=mix(.63+.28*fill.x*fill.y+.16*glaze,1.,smoothstep(.16,.84,max(texel.x,texel.y)));
-            deep=(deep+vec3(.38)*exp(-9.*r))*mix(1.,.068,night);
+            vec2 uv=.5+(pool-.38*below.xz/min(-.1,below.y))/vec2(39.7,7.4);
+            vec2 size=vec2(textureSize(mosaic,0));
+            vec2 tile=uv*size;
+            vec2 footprint=max(vec2(.001),fwidth(tile));
+            // Keep magnified tile edges crisp. Use the unmodified
+            // derivatives for consistent mip levels across grout lines.
+            vec2 centered=fract(tile)-.5;
+            vec2 edge=max(vec2(0.),.5-abs(centered));
+            vec2 offset=sign(centered)*max(vec2(0.),.5-edge/min(footprint,vec2(1.)));
+            vec2 tap=(floor(tile)+.5+offset)/size;
+            deep=textureGrad(mosaic,tap,dFdx(uv),dFdy(uv)).rgb;
+            vec2 grout=smoothstep(.018-footprint*.5,.018+footprint*.5,edge);
+            float close=1.-smoothstep(.22,.95,max(footprint.x,footprint.y));
+            deep*=mix(1.,.48+.52*grout.x*grout.y,close);
+            float impact=exp(-8.*r)*(.49+.12*cos(19.*seconds+nozzleX));
+            deep=(deep+vec3(impact))*mix(1.,.068,night);
             ripple*=1.-.75*night;
             base=texture2D(tDiffuse,p+tilt*.72+slope*.047);
           }
@@ -516,6 +519,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     water.material.uniforms.seconds = flowTime
     water.material.uniforms.night = nightLight
     water.material.uniforms.slosh = waterMotion
+    if (!pads) water.material.uniforms.mosaic = { value: mosaic }
     water.material.uniforms.useView = { value: 0 }
     water.material.uniforms.pond = { value: Number(pond) }
     scene.add(water)
@@ -529,6 +533,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     water.updateMatrixWorld()
     geometry.computeBoundingBox()
     const surfaceBox = geometry.boundingBox.clone().applyMatrix4(water.matrixWorld).expandByScalar(.5)
+    const crop = !pads && !pond && !basins && poolView(surfaceBox)
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
@@ -569,7 +574,9 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
       reflecting = true
       for (const other of reflections) other.visible = false
       try {
-        render.call(this, renderer, scene, cam, ...rest)
+        const draw = () => render.call(this, renderer, scene, cam, ...rest)
+        if (crop && !waterMotion.value.some(Boolean)) crop(scene, cam, draw)
+        else draw()
       } finally {
         for (const other of reflections) other.visible = true
         reflecting = false

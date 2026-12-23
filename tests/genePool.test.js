@@ -113,3 +113,35 @@ test('leaning trees block their rendered trunks without leaving invisible column
     expect(contacts.hits(x, z, 0.1, walk(x, z) + h * 0.66, walk(x, z) + h * 0.78)).toBe(false)
   }
 })
+
+test('the Gene Pool floor has stable blue tesserae, two stepped strands and mipmaps', async () => {
+  const { poolMosaic } = await import('../src/genePool')
+  const texture = poolMosaic()
+  expect(texture.generateMipmaps).toBe(true)
+  expect(texture.minFilter).toBe(T.LinearMipmapLinearFilter)
+  const { data, width, height } = texture.image
+  expect((2 * genePool.halfWidth) / width).toBeCloseTo(0.075, 2)
+  expect((2 * genePool.halfDepth) / height).toBeCloseTo(0.075, 2)
+  const counts = [0, 0, 0]
+  for (let i = 0; i < data.length; i += 4) {
+    const kind = data[i + 2] > data[i] ? 0 : data[i + 1] < data[i] * 0.5 ? 1 : 2
+    counts[kind]++
+  }
+  expect(counts[0]).toBeGreaterThan(0.85 * width * height)
+  expect(Math.min(counts[1], counts[2])).toBeGreaterThan(0.025 * width * height)
+  expect(Buffer.from(poolMosaic().image.data).equals(Buffer.from(data))).toBe(true)
+})
+
+test('colored runs connect over tile edges even at the sharpest bends', async () => {
+  const { poolMosaic } = await import('../src/genePool')
+  const { data, width, height } = poolMosaic().image
+  const band = (i) => data[i] > data[i + 2]
+  for (let x = 1; x < width; x++) {
+    let across = 0
+    for (let z = 0; z < height; z++) {
+      const i = 4 * (x + width * z)
+      if (band(i) && band(i - 4)) across++
+    }
+    expect(across).toBeGreaterThan(0)
+  }
+})

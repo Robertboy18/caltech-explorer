@@ -1,3 +1,4 @@
+import { groundTiles } from './groundTiles'
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
 import { fieldPlanting } from './southField'
@@ -1105,7 +1106,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   await pause()
   prepare(m)
   await pause()
-  tileMesh(scene, m, 225)
+  groundTiles(scene, m, grid)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   await pause()
   const trunk = mat.clone()

@@ -1,5 +1,6 @@
 import { guide, tourKey, tourStops, recordVisit } from './tourProgress'
 import { obscured } from './geo'
+import { genePool } from './genePool'
 import { gymDoor } from './braunPlan'
 import { stops, walkStart } from './routes'
 import { atlas } from './atlas'
@@ -113,6 +114,7 @@ export function tour(
     if (enabled) collapsePlace()
     else card.querySelector('#hunt-place')?.remove()
   }
+  const institute = all.find(l => tourKey(l) === 'beckman-institute')
   const walkthrough = new Set(all.filter(l => tourStops.has(tourKey(l))))
   const chips = all.map((l, i) => {
     let a = document.createElement('button')
@@ -315,6 +317,11 @@ export function tour(
       el.style.visibility = ''
     }
     shown = next
+    // The Institute owns the promenade. From the east end the center of
+    // the round auditorium behind the visitor can be closer than the arcade.
+    if (mode === 0 && institute &&
+        Math.abs(p.x - genePool.x) < genePool.halfWidth + 2.5 &&
+        Math.abs(p.z - genePool.z) < genePool.halfDepth + 4.1) current = institute
     if (arrival && mode === 0) current = arrival
     // An explicit stop keeps its card until the visitor moves away. After
     // that, match the offered door before falling back to a nearby landmark.
@@ -363,6 +370,7 @@ export function tour(
         : ''
       const related = {
         athenaeum: ['inside-einstein', 'Visit the Einstein Suite'],
+        'beckman-institute': ['gene-pool-bench', 'Walk to the Gene Pool bench'],
         'turtle-pond': ['turtles', 'Watch the turtles'],
         'building-023': ['mudd-passage', 'Walk through the tiled pavilion'],
         'red-door': ['browne-plaza', 'View the dining terrace'],
