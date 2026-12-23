@@ -543,11 +543,21 @@ test('covered paths keep overhead floors and garage columns solid',()=>{
 
 test('Wilson approach clears Broad’s stepped roofs and reaches the Merkin court', () => {
   const broad = buildings.find(o => o.code === '096')
-  for (const [x, roof] of [[-215, 7], [-209, 10.5]]) {
+  // The one-storey annex and the two-storey block are about equally wide.
+  for (const [x, roof] of [[-215, 7], [-209, 7], [-207, 10.5], [-201, 10.5]]) {
     expect(at(x, -215, broad.base + roof - 1)).toBe(broad)
     expect(at(x, -215, broad.base + roof + 1)).toBeFalsy()
   }
-  expect(at(-203, -215, broad.base + 16)).toBe(broad)
+  // The stair tower and the three-storey block stand behind them.
+  expect(at(-197, -216, broad.base + 16)).toBe(broad)
+  expect(at(-205, -219, broad.base + 14)).toBe(broad)
+  // Flight stays clear in front of the tower, above the ledge beside it.
+  expect(at(-199.5, -211, broad.base + 13)).toBeFalsy()
+  expect(at(-198, -212, broad.base + 11)).toBeFalsy()
+  // The tower's cap stands above the rest of the roof.
+  expect(at(-197, -216, broad.base + 18.5)).toBe(broad)
+  expect(at(-197, -216, broad.base + 19.3)).toBeFalsy()
+  expect(at(-180, -216, broad.base + 18.5)).toBeFalsy()
   for (let x = -220; x < -185; x++)
     expect(obstruction(at, wet, walk, x, 42, undefined, false)).toBeFalsy()
   expect(obstruction(at, wet, walk, -212, 33, undefined, false)).toBeTruthy()

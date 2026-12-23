@@ -544,6 +544,11 @@ export function surfaces(c, data, atlas = false) {
   c.quadraticCurveTo(-.83,88.75,-1.11,91.58)
   c.stroke()
   c.restore()
+  // Athenaeum: red brick along the foot of the west arcade steps and terrace
+  // wall (2010 west-lawn photo). Width and ends are estimates.
+  c.fillStyle=atlas?'#fff9e9':'#b88370'
+  c.fillRect(296.3,75,2.8,41.5)
+  c.fillRect(299.1,86.6,1.9,13.3)
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

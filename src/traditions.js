@@ -96,7 +96,7 @@ export function traditions(scene, ground) {
   for (let j = 0; j < 48; j++) chunks.setColorAt(j, new T.Color(j % 3 ? 0xfa7022 : 0xffcc65))
   chunks.frustumCulled = false
   const floor = ground(-64.8, 102.1)
-  const height = base + hall.roof - floor
+  const height = base + hall.parapet - floor
   const impact = Math.sqrt((2 * height) / 9.81)
   let state, start, daytime, room
   const captions = ['Show light tree', 'See Lloyd lettering', 'Turn off lights']
@@ -171,7 +171,7 @@ export function traditions(scene, ground) {
     if (dt < 0) {
       fruit.position.set(
         -65.3 + (0.5 * t) / impact,
-        base + hall.roof - 4.905 * t * t,
+        base + hall.parapet - 4.905 * t * t,
         100 + (2.1 * t) / impact,
       )
       fruit.rotation.set(0.71 * t, 0, 0.41 * t)

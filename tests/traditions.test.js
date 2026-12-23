@@ -55,7 +55,7 @@ test('the drop starts from the terrace datum and clears the landing after leavin
   event.select(54, Date.now())
   event.tick(t)
   const fruit = scene.children.find((c) => c.visible).children[0]
-  expect(fruit.position.y).toBeCloseTo(hall.roof + 2)
+  expect(fruit.position.y).toBeCloseTo(hall.parapet + 2)
   event.tick(t + 3200)
   expect(fruit.visible).toBe(false)
   event.play()
