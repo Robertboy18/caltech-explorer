@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment } from '../rooms/state'
+import { lobby, enter, leave, handle, snapshot, prune, persist, restore, attachment, hold } from '../rooms/state'
 import { parseInvite, nearby, packPose, nicknames, phrases, course } from '../src/together/protocol'
 import { parkingSpots } from '../src/cartStops'
 
@@ -47,9 +47,9 @@ test('disconnect grants a short rejoin, voluntary departure transfers the host',
   expect(s.host).toBe(b.id)
   expect(enter(s, key, back.token, now + 3500)).toBeUndefined()
   leave(s, b, now + 4000)
-  prune(s, now + 85000)
+  prune(s, now + 4000 + hold)
   expect(s.players).toHaveLength(0)
-  expect(enter(s, key, b.token, now + 85000)).toBeUndefined()
+  expect(enter(s, key, b.token, now + 4000 + hold)).toBeUndefined()
 })
 
 test('positions stay bounded and in-space, with no unexpected fields', () => {
@@ -192,11 +192,10 @@ test('recover both seats in either attachment order and send a driver back to th
   expect(recovered.players[0].pose).toEqual(b.pose)
   expect(recovered.carts[0].z).toBe(z + 3)
   const dropped = restore(persist(recovered), [{ id: a.id, pose: a.pose }], now + 10000)
-  expect(dropped.players[1].until).toBe(now + 55000)
+  expect(dropped.players[1].until).toBe(now + 10000 + hold)
   expect(dropped.carts[0].passenger).toBe(null)
-  expect(restore(persist(dropped), [{ id: a.id, pose: a.pose }], now + 56000).players).toHaveLength(
-    1,
-  )
+  const later = now + 11000 + hold
+  expect(restore(persist(dropped), [{ id: a.id, pose: a.pose }], later).players).toHaveLength(1)
 })
 
 test('withdraw drafts on host loss and forget expired requests on their own deadline', () => {
@@ -275,7 +274,7 @@ test('a reconnect cannot cancel a fall and expired reservations are cleaned up',
     seq: 2,
   })
   leave(s, a, now + 200)
-  prune(s, now + 60000)
+  prune(s, now + 200 + hold)
   expect(s.world.motion.falls).toEqual({})
 })
 

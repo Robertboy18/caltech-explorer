@@ -62,9 +62,19 @@ test('full, locked, removed, overlapping, expired, owner return and deletion are
       const back = await open('return', a.member.token)
       info.recovered = back.member?.id === a.member.id
       info.after = Math.round(performance.now() - start)
+      // Fill the room, then drop again. The seat is promised for 45 seconds.
+      owner.send({ type: 'lock', on: false })
+      await wait(() => !owner.state.locked)
+      guests.push(await open('join'))
       back.ws.close(4010)
-      await wait(() => owner.state.players.find((p) => p.id === a.member.id)?.away)
+      const gone = () => owner.state.players.find((p) => p.id === a.member.id)
+      await wait(() => gone()?.away)
+      info.promised = (await open('join')).closed
       await sleep(46000)
+      // Still held while nobody else needs it, then given to a newcomer.
+      info.held = !!gone()?.away
+      guests.push(await open('join'))
+      await wait(() => !gone())
       info.expired = (await open('return', a.member.token)).closed
       info.remaining = owner.state.players.length
       info.ghosts = owner.state.players.some((p) => p.away)
@@ -85,8 +95,10 @@ test('full, locked, removed, overlapping, expired, owner return and deletion are
     transfer: true,
     reclaimed: true,
     recovered: true,
+    promised: 4006,
+    held: true,
     expired: 4011,
-    remaining: 6,
+    remaining: 8,
     ghosts: false,
     deleted: true,
   })

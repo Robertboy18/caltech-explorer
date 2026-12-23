@@ -1,6 +1,6 @@
 import { expect, test, vi, afterEach } from 'vitest'
 import { performance } from 'node:perf_hooks'
-import { lobby, enter, persist, attachment } from '../rooms/state.js'
+import { lobby, enter, persist, attachment, grace, hold } from '../rooms/state.js'
 import { CampusRoom } from '../rooms/worker.js'
 import { retention } from '../rooms/lifetime.js'
 vi.mock('../src/wayfinding/links.bin', async () => ({
@@ -84,8 +84,14 @@ test('the worker rehydrates live cart occupants and discards stale claims on pro
   sockets.forEach((s) => s.close(1006))
   const stopped = boot()
   expect(stopped.state.carts[0]).toMatchObject({ driver: null, passenger: null })
-  expect(ctx.deadline).toBe(Date.now() + 45000)
+  // First the absent host's controls lapse, later the seats themselves.
+  expect(ctx.deadline).toBe(Date.now() + grace)
+  const left = Date.now()
   const end = Date.now() + retention
+  vi.setSystemTime(ctx.deadline)
+  stopped.alarm()
+  expect(stopped.state.players).toHaveLength(2)
+  expect(ctx.deadline).toBe(left + hold)
   vi.setSystemTime(ctx.deadline)
   stopped.alarm()
   expect(stopped.state.players).toHaveLength(0)
@@ -201,6 +207,6 @@ test('a dropped link keeps its last accepted input through the reconnect grace w
   vi.advanceTimersByTime(100)
   move(2, 0.1)
   w.webSocketClose(sockets[1], 4010)
-  expect(w.state.players[1].until).toBe(Date.now() + 45000)
+  expect(w.state.players[1].until).toBe(Date.now() + hold)
   expect(w.state.players[1].pose.z).toBe(0.1)
 })

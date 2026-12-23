@@ -2,8 +2,12 @@
 // the rider and handlebars. The other two track the front and rear tyres.
 export const axle = .598
 export const tyreRadius = .365
+// Half the width of the handlebars with the rider's elbows, a little over.
+export const bikeRadius = .36
 export const groundStride = .12
 const riser = .24, shortDrop = .65
+// Small turns tried when a post or a door frame clips the bike.
+const glances = [.04, -.04, .08, -.08, .12, -.12]
 
 // Probe the leading edge of the camera on short increments. This keeps a
 // late frame from carrying a flight through a canopy or an open arcade.
@@ -111,16 +115,21 @@ export function ride(p, turn, distance, ground, blocked) {
       }
     }
     if (distance) {
-      const x = p.x + Math.sin(p.yaw) * distance / count
-      const z = p.z - Math.cos(p.yaw) * distance / count
-      const next = wheelHeights(x, z, p.yaw, ground, blocked, last)
-      if (next) {
+      let moved = false
+      // Straight on first. A glancing contact steers along the edge instead.
+      for (const offset of [0, ...glances]) {
+        const yaw = p.yaw + offset
+        const x = p.x + Math.sin(yaw) * distance / count
+        const z = p.z - Math.cos(yaw) * distance / count
+        const next = wheelHeights(x, z, yaw, ground, blocked, last)
+        if (!next) continue
         trackDrops(p, last, next)
-        p.x = x
-        p.z = z
+        Object.assign(p, { x, z, yaw })
         last = next
-        changed = true
-      } else complete = false
+        moved = changed = true
+        break
+      }
+      if (!moved) complete = false
     }
     if (!changed) break
   }

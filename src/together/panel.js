@@ -1,4 +1,4 @@
-import { savedWorlds, forget } from './owned'
+import { savedWorlds, forget, lastVisit, forgetVisit } from './owned'
 import { $, dialog, modal, icon } from '../ui'
 import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
@@ -175,6 +175,18 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
             'room-action',
           ),
         )
+      const last = !invite && lastVisit()
+      if (last && !savedWorlds().some((w) => w.room === last.room)) {
+        const row = group('room-controls')
+        row.append(
+          button('Rejoin last world · ' + last.room.slice(0, 6), () => begin(last, false)),
+          button('Forget', () => {
+            forgetVisit()
+            refresh()
+          }),
+        )
+        root.append(row)
+      }
       if (!invite)
         for (const item of savedWorlds()) {
           const row = group('room-controls')
@@ -321,7 +333,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
           'small',
           [
             player.id === state.host ? 'Host' : '',
-            player.away ? 'Reconnecting' : location !== 'You' ? location : '',
+            player.away ? 'Away · seat held' : location !== 'You' ? location : '',
             player.quiet ? 'Muted' : '',
           ]
             .filter(Boolean)

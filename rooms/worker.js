@@ -21,6 +21,8 @@ import {
   persist,
   attachment,
   restore,
+  grace,
+  hold,
 } from './state.js'
 
 import paths from '../src/wayfinding/links.bin'
@@ -162,6 +164,9 @@ export class CampusRoom extends DurableObject {
     for (const p of s.players) {
       if (p.until) {
         next = Math.min(next, p.until)
+        // Wake again when the promise lapses: hosting and companions move on.
+        const passes = p.until - hold + grace
+        if (passes > Date.now()) next = Math.min(next, passes)
         continue
       }
       if (p.pending) next = Math.min(next, p.pending.expires)

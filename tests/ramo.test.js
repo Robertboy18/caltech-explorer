@@ -1,3 +1,4 @@
+import { canRide } from '../src/motion'
 import { Scene } from 'three'
 import { test, expect, vi } from 'vitest'
 import { placeBuilding } from '../src/foundations'
@@ -87,17 +88,15 @@ test('the old piers are clear and the approaches stop riders outside each door',
     for (const bike of [false, true]) {
       for (let v = -31; v >= z; v -= 0.08)
         expect(obstruction(lookup, wet, walk, x, v, undefined, bike)).toBeFalsy()
-      expect(
-        obstruction(
-          lookup,
-          wet,
-          walk,
-          x + 1.12 * Math.sin(yaw),
-          z - 1.12 * Math.cos(yaw),
-          undefined,
-          bike,
-        ),
-      ).toBeTruthy()
+      const past = [x + 1.12 * Math.sin(yaw), z - 1.12 * Math.cos(yaw)]
+      // A bike's middle may come closer than it did, but its front wheel
+      // still meets the wall before the rider gets there.
+      if (bike)
+        expect(
+          canRide(...past, yaw, walk, (a, b, wheel) =>
+            obstruction(lookup, wet, walk, a, b, undefined, !wheel, wheel)),
+        ).toBe(false)
+      else expect(obstruction(lookup, wet, walk, ...past, undefined, false)).toBeTruthy()
     }
   }
   expect(atRamoDoor({ x: 11.7, z: -33 })).toBeUndefined()

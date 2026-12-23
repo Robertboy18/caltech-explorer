@@ -3,6 +3,7 @@ import { bicycle } from './bike'
 import { recoverReach, sweptCamera } from './lens'
 import * as T from 'three'
 import { scarfTail } from './scarf'
+import { tumble } from './tumble'
 export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
   scene.add(beaver)
@@ -36,13 +37,16 @@ export function avatars(cam, scene, bike = new T.Scene()) {
   const pedal = bicycle(bike, part, soft, box, stick, model)
   const update = (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
     const riderMode = mode === 0 && !walk ? -1 : mode
+    const down = riderMode === 0 && p.knockdown && !p.seat && !cart && tumble(p.knockdown)
+    // Borrow the crouch for this frame only. Movement never sees it.
+    const lifting = p.lift
+    if (down) p.lift = down.lift
     pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading, cart)
-    if (riderMode === 0 && p.knockdown && !p.seat && !cart) {
-      // Pivot from the feet about the impact heading. Keep the underside
-      // of the torso above the floor even at maximum pitch.
-      const t = p.knockdown.tilt
-      bike.rotation.set(-1.47*t, -p.knockdown.yaw, 0, 'YXZ')
-      bike.position.y += t*.61
+    if (down) {
+      p.lift = lifting
+      // Pivot from the feet about the impact heading.
+      bike.rotation.set(-down.pitch, -p.knockdown.yaw + down.shake, 0, 'YXZ')
+      bike.position.y += down.raise
     }
     beaver.visible = mode === 1 && !photo
     if (!beaver.visible) {

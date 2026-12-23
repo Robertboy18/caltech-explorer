@@ -1,6 +1,6 @@
 import { protocol, parseInvite, closeMessage } from './protocol'
 
-import { forget, remember } from './owned'
+import { forget, remember, visited } from './owned'
 export function invitation(hash) {
   return hash.startsWith('#invite=') ? parseInvite(hash.slice(8)) : undefined
 }
@@ -15,7 +15,18 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     deadline,
     command = 0,
     attempts = 0,
+    rejoining = false,
     finished = false
+  // Match the room, which holds a dropped seat for half an hour.
+  const patience = 30 * 60000
+  // The room no longer has our seat. Walk back in through the front door.
+  function startOver() {
+    token = undefined
+    deadline = Date.now() + patience
+    rejoining = true
+    attempts = 0
+    command = 0
+  }
   function stopTimers() {
     clearInterval(heartbeat)
     clearTimeout(timer)
@@ -32,7 +43,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     if (finished) return
     finished = true
     stopTimers()
-    window.removeEventListener('pagehide', leave)
+    window.removeEventListener('pagehide', hidden)
     window.removeEventListener('online', online)
     window.removeEventListener('offline', offline)
     document.removeEventListener('visibilitychange', wake)
@@ -44,13 +55,17 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     socket.send(JSON.stringify({ ...data, command: ++command }))
     return true
   }
+  // A page kept for the back button is only asleep.
+  function hidden(e) {
+    if (!e.persisted) leave()
+  }
   function leave() {
     send({ type: 'leave' })
     end()
     socket?.close(4000, 'Left the room')
   }
   function offline() {
-    if (finished || !token) return
+    if (finished || (!token && !rejoining)) return
     if (socket.readyState === WebSocket.OPEN) socket.close(4010, 'Offline')
     change('Offline. Waiting to reconnect…')
   }
@@ -61,15 +76,16 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
   }
   function open() {
     if (finished) return
-    if (deadline && Date.now() >= deadline) return end(closeMessage(4011))
+    if (token && deadline && Date.now() >= deadline) startOver()
     if (navigator.onLine === false) {
-      if (!token) {
+      if (!token && !rejoining) {
         // Let begin() assign its connection before the close callback clears it.
         queueMicrotask(() => end('Offline. Connect to the internet and try again.'))
         return
       }
       change('Offline. Waiting to reconnect…')
-      timer = setTimeout(open, Math.max(0, deadline - Date.now()))
+      // The online event resumes sooner than this.
+      timer = setTimeout(open, Math.max(1000, (deadline ?? Date.now() + patience) - Date.now()))
       return
     }
     const url = new URL('/_room/' + room, location.href)
@@ -82,13 +98,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
       ...(token ? [token] : ownerKey ? [ownerKey] : []),
     ]))
     change(token ? 'Reconnecting…' : 'Connecting…')
-    watchdog = setTimeout(
-      () => {
-        current.close(4010, 'No reply')
-        if (deadline && Date.now() >= deadline) end(closeMessage(4011))
-      },
-      deadline ? Math.min(8000, deadline - Date.now()) : 8000,
-    )
+    watchdog = setTimeout(() => current.close(4010, 'No reply'), 8000)
     current.onmessage = (e) => {
       if (current !== socket || finished) return
       lastReply = performance.now()
@@ -102,7 +112,12 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
       if (message.type === 'joined') {
         stopTimers()
         deadline = undefined
+        rejoining = false
         token = message.token
+        // A world made just now is reopened as its owner, never made again.
+        create = false
+        ownerKey = message.ownerKey ?? ownerKey
+        if (!message.ownerKey) visited({ room, key })
         if (message.moveFrames) current.send('move-frames')
         attempts = 0
         const ping = () => {
@@ -124,21 +139,27 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     current.onclose = (e) => {
       if (finished || current !== socket) return
       stopTimers()
-      if (e.code === 4004) forget(room)
+      if (e.code === 4004 || e.code === 4007) forget(room)
+      if (e.code === 4011) {
+        startOver()
+        change('Rejoining…')
+        timer = setTimeout(open, 600)
+        return
+      }
       const message = closeMessage(e.code)
-      if (message) return end(message)
-      if (!token) return end('Room unavailable. Check your connection and reload for updates.')
-      deadline ??= Date.now() + 45000
-      const remaining = deadline - Date.now()
-      if (remaining <= 0) return end(closeMessage(4011))
+      // A busy room is worth waiting out when we are only coming back.
+      if (message && !(rejoining && e.code === 4009)) return end(message)
+      const gone = !token && (!rejoining || Date.now() >= deadline)
+      if (gone) return end('Room unavailable. Check your connection and reload for updates.')
+      deadline ??= Date.now() + patience
       change(navigator.onLine === false ? 'Offline. Waiting to reconnect…' : 'Reconnecting…')
-      timer = setTimeout(open, Math.min(remaining, 5000, 600 * 2 ** attempts++))
+      timer = setTimeout(open, Math.max(0, Math.min(deadline - Date.now(), 5000, 600 * 2 ** attempts++)))
     }
   }
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('online', online)
   window.addEventListener('offline', offline)
-  window.addEventListener('pagehide', leave)
+  window.addEventListener('pagehide', hidden)
   open()
   return { send, leave }
 }

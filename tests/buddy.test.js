@@ -2,7 +2,7 @@ import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { buddyAt, companion, follow } from '../src/buddy'
 import { friendship } from '../src/friends'
-import { lobby, enter, leave, handle, prune, grace } from '../rooms/state'
+import { lobby, enter, leave, handle, prune, hold } from '../rooms/state'
 import { advanceMotion, studentPosition } from '../rooms/motion'
 import { loadPaths } from '../rooms/buddies'
 import { ground, staticBlock, routes } from '../rooms/playfield'
@@ -77,7 +77,7 @@ test('one room controls recruitment, walking, waiting indoors, reconnects and di
   a.pose = pose(-22, -23)
   expect(send(a, 0, 8100)?.world).toBe(true)
   leave(s, a, wall + 8200)
-  prune(s, wall + 8200 + grace)
+  prune(s, wall + 8200 + hold)
   expect(m.students[0].buddy.owner).toBeNull()
 })
 test('eight simultaneous buddies walk continuously with late-join snapshots', () => {

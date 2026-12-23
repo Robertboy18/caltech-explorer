@@ -47,7 +47,9 @@ test('server sweeps moving vehicles and the same knockdown clock drives both vis
   expect(m.falls).toEqual({})
   expect(b.recovered).toBe(4100)
   expect(applyFall(local, 0, m, b.id, 4100)).toBe(false)
-  expect(local.x).toBe(-24)
+  // Up where they landed, a little further along the blow.
+  expect(local.x).toBeGreaterThan(-24)
+  expect(local.x).toBeCloseTo(b.pose.x, 1)
 })
 
 test('jump, level change, cart passenger and implausible input cause no impacts', () => {

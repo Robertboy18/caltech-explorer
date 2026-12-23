@@ -97,7 +97,9 @@ test('a bike hit, late join, rejected escape and recovery share one room timelin
   expect(result.events[1]).toEqual(result.events[0])
   expect(result.events[2]).toEqual(result.events[0])
   expect(result.modes).toEqual([0, 0, 0])
-  expect(result.blocked).toBe(-24)
+  // Held where they landed, a short way along the blow.
+  expect(result.blocked).toBeGreaterThan(-24)
+  expect(result.blocked).toBeLessThan(-21.5)
   expect(result.elapsed).toBeGreaterThanOrEqual(4000)
   expect(new Set(result.revisions).size).toBe(1)
 })

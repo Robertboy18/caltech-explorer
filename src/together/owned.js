@@ -17,6 +17,32 @@ export function forget(room) {
   } catch {
     /* Browser storage blocked */
   }
+  if (lastVisit()?.room === room) forgetVisit()
+}
+// The last world this browser joined, so a guest can get back in without
+// hunting for the invitation. Only the newest one is kept.
+const recent = 'caltech.lastWorld'
+export function visited({ room, key }) {
+  try {
+    localStorage.setItem(recent, JSON.stringify({ room, key }))
+  } catch {
+    /* Session only. */
+  }
+}
+export function lastVisit() {
+  try {
+    const v = JSON.parse(localStorage.getItem(recent))
+    if (v && [v.room, v.key].every(validID)) return { room: v.room, key: v.key }
+  } catch {
+    /* Blocked storage or a broken record. */
+  }
+}
+export function forgetVisit() {
+  try {
+    localStorage.removeItem(recent)
+  } catch {
+    /* Browser storage blocked */
+  }
 }
 export function savedWorlds() {
   const records = []

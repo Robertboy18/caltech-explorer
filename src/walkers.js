@@ -1,5 +1,5 @@
 import { companion, follow, dismiss, buddyAt, wait, resumeBuddy } from './buddy'
-import { cartImpact, studentAt } from './together/movement'
+import { cartImpact, studentAt, studentFall, crowded, knocks, firmly } from './together/movement'
 import { cannonPose } from './fleming'
 import { wellBarrier } from './labCourt'
 import { courtBarrier } from './athletics'
@@ -270,12 +270,16 @@ export function walkers(
     const shift = schedule(hour)
     const bike = vehicle === 'bike'
     const sameLevel = (x,z) => Math.abs(ground(x,z)-floor) < 1.2
-    ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z) => {
-      if (mode === 2 && Math.abs(player.pedalSpeed) > 6) return false
+    ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z,wheel=false) => {
+      const riding = mode === 2
+      const fast = motion ? firmly(player.pedalSpeed, motion.rules) : knocks(player.pedalSpeed)
+      if (riding && fast) return false
+      const from = {x:oldX,z:oldZ}, to = {x,z}
       return nearby.some(p => {
-        const d = (x-p.X)**2 + (z-p.Z)**2
-        const hit = !p.fall && d < (mode === 2 ? .68 : .58)**2 &&
-          d < (oldX-p.X)**2 + (oldZ-p.Z)**2 && sameLevel(p.X,p.Z)
+        // Feet can step over to someone lying down. A bike goes around.
+        if (p.fall && !riding) return false
+        const hit = crowded(from, to, [{x:p.X,z:p.Z}], riding, wheel ? .45 : undefined) &&
+          sameLevel(p.X,p.Z)
         if (hit) probes.add(p)
         return hit
       })
@@ -284,7 +288,8 @@ export function walkers(
     const occupied = []
     let closest = 6.5,
       friend = null,
-      active = false
+      active = false,
+      bumped = false
     peopleView.begin()
     function render(p,X,Z,yaw,step,fall,gait) {
       const horizontal = Math.hypot(eye.x - X, eye.z - Z)
@@ -419,7 +424,7 @@ export function walkers(
           time - (p.recovered ?? -Infinity) > 1500) {
         const hit = cartImpact(player, travel, X, Z, bike)
         if (hit && sameLevel(X,Z) && !obstruction(at,wet,ground,(X+player.x)/2,(Z+player.z)/2)) {
-          const max = bike ? 1.8 : 3
+          const max = bike ? 2.4 : 3
           let run = 0
           for (let d = 0.25; d <= max; d += 0.25) {
             const a = X + hit.dx * d,
@@ -433,20 +438,16 @@ export function walkers(
             run = d
           }
           p.fall = { ...hit, time, run: Math.max(0, run - 0.9) }
+          if (bike) bumped = true
         }
       }
       let yaw = walking ? walking.yaw : away ? away.yaw : Math.atan2(dx, dz) + rotation
       let fall = 0
       let gait = walking ? walking.gait : away ? 1 : pace
       if (p.fall) {
-        const f = p.fall
-        const age = time-f.time
-        fall = Math.min(1, age/680, Math.max(0,(3150-age)/600))
-        const progress = Math.min(1,age/680)
-        const d = f.run * progress * (2-progress) * Math.min(1,(4000-age)/850)
-        X = f.x + f.dx * d
-        Z = f.z + f.dz * d
-        yaw = Math.atan2(-f.dx, -f.dz)
+        const down = studentFall(p.fall, time)
+        ;({ x: X, z: Z, yaw, fall, gait } = down)
+        step += down.stride
         if (fall < 1) active = true
       } else {
         // Pause route progress at a crossing instead of snapping past the
@@ -478,8 +479,10 @@ export function walkers(
     if (friend && button.textContent !== 'Talk to ' + friend.name + ' · T')
       button.textContent = 'Talk to ' + friend.name + ' · T'
     probes.clear()
-    return { friend, active: active || !!errand }
+    return { friend, active: active || !!errand, bumped }
   }
+  // Who is close enough to bump into, for a rider in a shared world.
+  tick.near = () => nearby
   tick.buddy = () => people.find((p) => p.buddy?.owner === 1)?.id
   // Where a student is on campus now, for the friend pins on the maps.
   tick.where = (id) => {

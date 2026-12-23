@@ -9,6 +9,7 @@ import {
   restore,
   attachment,
   prune,
+  hold,
 } from '../rooms/state.js'
 import * as life from '../rooms/lifetime.js'
 import * as admission from '../rooms/admission.js'
@@ -51,7 +52,7 @@ test('the idle deletion deadline survives wakeups and is cancelled on re-entry',
   expect(enter(copy, key, null, deadline - 1)).toBeTruthy()
   expect(copy.expiresAt).toBeUndefined()
 })
-test('dropped connections retain identity across restore for 45s, never a duplicate', () => {
+test('dropped connections retain identity across restore while held, never a duplicate', () => {
   const { s, key, a, b } = pair()
   handle(s, b, { type: 'rename', name: 'Kai' }, 220)
   leave(s, b, 300)
@@ -59,8 +60,8 @@ test('dropped connections retain identity across restore for 45s, never a duplic
   expect(enter(copy, key, b.token, 45299)?.alias).toBe('Kai')
   expect(enter(copy, key, b.token, 45299)).toBeUndefined()
   leave(copy, copy.players[1], 50000)
-  prune(copy, 95000)
-  expect(enter(copy, key, b.token, 95000)).toBeUndefined()
+  prune(copy, 50000 + hold)
+  expect(enter(copy, key, b.token, 50000 + hold)).toBeUndefined()
   expect(copy.players.length).toBe(1)
 })
 test('a lifecycle broadcast advances the resync cursor and skips stale snapshots', () => {
@@ -153,8 +154,11 @@ test('reconnect stays available beyond five attempts and reports an offline stat
       sockets.at(-1).close(1006)
     }
     expect(ends).toEqual([])
+    // Well past the old 45 seconds it is still trying, not giving up.
+    const tried = sockets.length
     await vi.advanceTimersByTimeAsync(46000)
-    expect(ends.at(-1)).toMatch(/expired/i)
+    expect(ends).toEqual([])
+    expect(sockets.length).toBeGreaterThan(tried)
     wire.leave()
   } finally {
     vi.unstubAllGlobals()
