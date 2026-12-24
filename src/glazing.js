@@ -191,12 +191,12 @@ export function glazing(shader, centerGrade) {
   const io = 'varying float pane; varying vec3 pointOnWall; varying vec3 sash;\n'
   shader.vertexShader =
     io +
-    'attribute float glazing;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-       pane=mod(glazing,32.);
-       sash=mod(floor(glazing/vec3(64.,128.,32.)),2.);
+       // The glass flags travel with the finish index. See finishShader().
+       pane=mod(finish.y,32.);
+       sash=mod(floor(finish.y/vec3(64.,128.,32.)),2.);
        pointOnWall=position;`,
     ).replace(
       '#include <shadowmap_vertex>',

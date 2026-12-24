@@ -321,7 +321,7 @@ export class Batch {
   mesh(table, g) {
     if (!g) {
       g = packBatch(this, table)
-      if (table) shareCorners(g)
+      if (table) shareCorners(g, true)
     }
     const m = new T.Mesh(g, table ? architecture : mat)
     m.receiveShadow = m.castShadow = true
@@ -1368,7 +1368,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   const fittings = packBatch(decor, table)
   await pause()
   // This batch spans the whole campus and contains over a million faces.
-  await assemble(cornerBatches(fittings), pause)
+  await assemble(cornerBatches(fittings, true), pause)
   const furniture = decor.mesh(table, fittings)
   await pause()
   await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)

@@ -93,15 +93,50 @@ export function packBatch(batch, table) {
   return g
 }
 
+// ANGLE on Metal keeps a converted copy of every vertex attribute whose
+// stride or offset is not a multiple of four. The campus layout pads each
+// normal to eight bytes and pairs the finish index with the glass flags for
+// one vec2 read. The values are the same as in the compact arrays.
+function setAligned(g, normals, pairs) {
+  g.setAttribute(
+    'normal',
+    new T.InterleavedBufferAttribute(new T.InterleavedBuffer(normals, 4), 3, 0, true),
+  )
+  const shared = new T.InterleavedBuffer(pairs, 2)
+  g.setAttribute('finish', new T.InterleavedBufferAttribute(shared, 2, 0))
+  // No shader binds this view. It keeps the flags readable by name.
+  g.setAttribute('glazing', new T.InterleavedBufferAttribute(shared, 1, 1))
+}
+
+function alignInPlace(g) {
+  const { normal, finish, glazing } = g.attributes
+  const count = normal.count,
+    from = normal.array,
+    index = finish.array,
+    flags = glazing.array
+  const normals = new Int16Array(4 * count),
+    pairs = new index.constructor(2 * count)
+  for (let i = 0; i < count; i++) {
+    normals[4 * i] = from[3 * i]
+    normals[4 * i + 1] = from[3 * i + 1]
+    normals[4 * i + 2] = from[3 * i + 2]
+    pairs[2 * i] = index[i]
+    pairs[2 * i + 1] = flags[i]
+  }
+  setAligned(g, normals, pairs)
+}
+
 // Adjacent triangles in the façade batches often form a single quad.
 // Look back just one triangle, so there is no campus-sized hash table.
 // Compare the actual packed values, including lighting, before sharing
 // a corner. Offsets in trim, posts and the receiver pass stay unchanged.
-export function shareCorners(g) {
-  return complete(cornerBatches(g))
+export function shareCorners(g, align) {
+  return complete(cornerBatches(g, align))
 }
 
-export function* cornerBatches(g) {
+// Takes the compact arrays from packBatch(). With align, they leave in the
+// four-byte layout the campus shaders read, shared corners or not.
+export function* cornerBatches(g, align = false) {
   const { position, normal, finish, glazing } = g.attributes
   const p = position.array,
     n = normal.array,
@@ -141,14 +176,20 @@ export function* cornerBatches(g) {
   }
   // A batch of rounded furniture may have too few repeated vertices to
   // offset the extra index. Leave its original vertex arrays alone.
-  if ((count - kept) * (19 + f.BYTES_PER_ELEMENT) <= indices.byteLength) return
+  if ((count - kept) * (19 + f.BYTES_PER_ELEMENT) <= indices.byteLength) {
+    if (align) alignInPlace(g)
+    return
+  }
   const remap = kept <= 65535 && count > 65535 ? new Uint16Array(indices) : indices
   // Walk a large district once, keeping the original floating-point
   // survey buffer intact for the light receiver and collision passes.
+  // Elements from one normal, and one finish, to the next.
+  const normalStep = align ? 4 : 3,
+    finishStep = align ? 2 : 1
   const points = new Float32Array(3 * kept),
-    normals = new Int16Array(3 * kept)
-  const finishes = new f.constructor(kept),
-    panes = new Uint8Array(kept)
+    normals = new Int16Array(normalStep * kept)
+  const finishes = new f.constructor(finishStep * kept),
+    panes = align ? finishes : new Uint8Array(kept)
   let next = 0
   for (let first = 0; first < count; first += 2 * batchCorners) {
     if (first || count >= batchCorners) yield
@@ -156,27 +197,28 @@ export function* cornerBatches(g) {
     for (let i = first; i < stop; i++) {
       if (indices[i] !== next) continue
       const to = next * 3,
-        from = i * 3
+        from = i * 3,
+        at = next * normalStep
       points[to] = p[from]
       points[to + 1] = p[from + 1]
       points[to + 2] = p[from + 2]
-      normals[to] = n[from]
-      normals[to + 1] = n[from + 1]
-      normals[to + 2] = n[from + 2]
-      finishes[next] = f[i]
-      panes[next++] = w[i]
+      normals[at] = n[from]
+      normals[at + 1] = n[from + 1]
+      normals[at + 2] = n[from + 2]
+      finishes[next * finishStep] = f[i]
+      // Aligned, the flags sit beside their finish index.
+      panes[align ? 2 * next + 1 : next] = w[i]
+      next++
     }
   }
   g.setIndex(new T.BufferAttribute(remap, 1))
-  for (const [attribute, array] of [
-    [position, points],
-    [normal, normals],
-    [finish, finishes],
-    [glazing, panes],
-  ]) {
+  const compact = [[position, points]]
+  if (!align) compact.push([normal, normals], [finish, finishes], [glazing, panes])
+  for (const [attribute, array] of compact) {
     attribute.array = array
     attribute.count = kept
   }
+  if (align) setAligned(g, normals, finishes)
 }
 
 // Use the existing cylinder vertices for an octagonal silhouette at range.
