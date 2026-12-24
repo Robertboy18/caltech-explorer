@@ -1,5 +1,5 @@
 import { roomSite, waitForRooms } from './together/availability'
-import { dragControl } from './drag'
+import { dragControl, lookScale } from './drag'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
@@ -1056,7 +1056,8 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
   if (mode === 2) {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
-  } else p.yaw += dx * 0.003
+  // Games aim with the same drag, so they keep the finer rate.
+  } else p.yaw += dx * lookScale(games.running ? undefined : event.pointerType, innerWidth)
   p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, mode === 1 ? Math.PI / 2 : 1.45)
 }, () => {
   looking = true
