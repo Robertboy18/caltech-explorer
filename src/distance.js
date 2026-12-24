@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { lightweight } from './quality'
 import { batchCorners, complete } from './loadSlices'
+import { instanceGroups } from './instanceGroups'
 
 const courtyardProjection = new T.Matrix4()
 
@@ -221,6 +222,9 @@ export function ranges(scene, drawWalkers) {
   }
   const batches = Array.from(groups.values(), visibleInstances)
   const mirrors = scene.children.filter((o) => o.isReflector)
+  // Each tile is still culled above; matching tiles are then drawn together.
+  const drawGroups = instanceGroups(scene, [...groups.values()].flat())
+  drawGroups()
   const reflection = new T.Box3()
   let lowPlane, highPlane
   // A tree behind the visible shoreline may still appear in a pool.
@@ -252,6 +256,7 @@ export function ranges(scene, drawWalkers) {
     if (!cam) {
       drawWalkers?.(null, eye)
       for (const m of districts) m.visible = m.userData.districtInRange
+      drawGroups()
       return
     }
     cam.updateMatrixWorld()
@@ -275,6 +280,7 @@ export function ranges(scene, drawWalkers) {
       m.visible =
         (shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox)
     if (skyline) frustum.setFromProjectionMatrix(projection.multiplyMatrices(skyline, cam.matrixWorldInverse))
+    drawGroups(cam, frustum, shadow, view.intersectsBox)
     // The architecture batches are in campus coordinates. A tall hall or
     // narrow wing has a very loose sphere. Recheck its exact bounds on
     // turns, including reflected views and offscreen shadow casters.
