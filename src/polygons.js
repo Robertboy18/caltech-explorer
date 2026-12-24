@@ -1,8 +1,13 @@
 export function inside(p, x, z) {
   let odd = false
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j]
+    // By index: destructuring would create two iterators for every edge.
+    const u = p[i],
+      v = p[j],
+      a = u[0],
+      b = u[1],
+      c = v[0],
+      d = v[1]
     if (b > z != d > z && x < ((c - a) * (z - b)) / (d - b) + a) odd = !odd
   }
   return odd
