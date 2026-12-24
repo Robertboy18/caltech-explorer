@@ -48,7 +48,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, canvasAntialias, photographicLight, releaseHighBuffers, viewShaders } from './light'
+import { campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -111,14 +111,14 @@ const graphics = qualityController(readQuality(), compact)
 // reach Maximum, but only a deliberate Maximum launch asks for more power.
 const performanceGPU = graphics.choice === 'maximum'
 const renderer = new T.WebGLRenderer({
-  canvas, antialias: canvasAntialias(compact, graphics.level),
+  canvas, antialias: !compact,
   powerPreference: performanceGPU ? 'high-performance' : 'default',
 })
 const stats = frameStats()
 let startup, contextLosses = 0
 // Include all passes, even a window or a reflection, in the same sample.
 renderer.info.autoReset = false
-const expose = photographicLight(renderer, !compact)
+const expose = photographicLight(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
@@ -1420,7 +1420,7 @@ function frame(now) {
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
-  if (games.tick(Math.min(0.25, delta), cam, renderer, expose)) {
+  if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)
     return

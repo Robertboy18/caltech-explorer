@@ -35,13 +35,12 @@ export function facade(b, x, y, z, t) {
 export { hallScreen }
 
 // Canvas size for a sign w metres wide. It keeps the shape of a 1536 by at
-// most 512 canvas, but paints a narrow plate with fewer texels: 384 a metre,
-// or 256 on phones. The smallest plates, read from closest, keep a floor of
-// 512 or 384, and wide signs still get the full 1536.
-export function signSize(w, height, compact) {
+// most 512 canvas, but paints a narrow plate with fewer texels, 384 a metre.
+// The smallest plates, read from closest, keep a floor of 512, and wide signs
+// still get the full 1536.
+export function signSize(w, height) {
   const full = Math.min(512, Math.round((1536 * height) / w))
-  const [density, least] = compact ? [256, 384] : [384, 512]
-  const width = Math.min(1536, Math.max(least, Math.ceil(w * density)))
+  const width = Math.min(1536, Math.max(512, Math.ceil(w * 384)))
   return { width, height: Math.round((full * width) / 1536) }
 }
 
@@ -300,7 +299,7 @@ export function landmark(b, o) {
   }
   return false
 }
-export function details(scene, b, ground, data, deck, compact) {
+export function details(scene, b, ground, data, deck) {
   function sign(
     x,
     z,
@@ -315,7 +314,7 @@ export function details(scene, b, ground, data, deck, compact) {
     const { pt, box } = facade(b, x, ground(x, z), z, t)
     if(bg) box(0, h, 0, w, height, 0.14, bg)
     let a = document.createElement('canvas')
-    Object.assign(a, signSize(w, height, compact))
+    Object.assign(a, signSize(w, height))
     const ctx = a.getContext('2d')
     ctx.fillStyle = ink
     ctx.textAlign = 'center'

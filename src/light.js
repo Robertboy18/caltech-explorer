@@ -86,56 +86,6 @@ async function uploadBands(renderer, texture, width, height) {
   renderer.initTexture(texture)
 }
 
-// Only a launch that draws straight to the canvas pays for its samples. High
-// and above draw into their own target and give the canvas one full quad.
-export const canvasAntialias = (compact, level) => !compact && lightweight(level)
-
-// Stands in for the samples the canvas lacks, when Auto drops to a direct
-// path or an unlit court draws. Three treats this target as the canvas itself,
-// with the same encoding and blending space, and it is then copied across
-// texel for texel.
-function smoothedCanvas(renderer, camera) {
-  const size = new T.Vector2()
-  const target = new T.WebGLRenderTarget(1, 1, {
-    colorSpace: T.SRGBColorSpace,
-    internalFormat: 'RGBA8',
-    samples: Math.min(4, renderer.capabilities.maxSamples),
-  })
-  // Three's flag for "encode into this target as into the canvas".
-  target.isXRRenderTarget = true
-  const quad = new T.Mesh(
-    new T.PlaneGeometry(2, 2),
-    new T.ShaderMaterial({
-      uniforms: { frameMap: { value: target.texture } },
-      depthTest: false,
-      depthWrite: false,
-      vertexShader: `void main(){gl_Position=vec4(position.xy,0.,1.);}`,
-      fragmentShader: `uniform sampler2D frameMap;
-  void main(){gl_FragColor=texelFetch(frameMap,ivec2(gl_FragCoord.xy),0);}`,
-    }),
-  )
-  quad.frustumCulled = false
-  let allocated = false
-  return {
-    draw(paint) {
-      renderer.getDrawingBufferSize(size)
-      target.setSize(size.x, size.y)
-      allocated = true
-      renderer.setRenderTarget(target)
-      try {
-        paint()
-      } finally {
-        renderer.setRenderTarget(null)
-      }
-      renderer.render(quad, camera)
-    },
-    release() {
-      if (allocated) target.dispose()
-      allocated = false
-    },
-  }
-}
-
 // Low and Performance draw neither sun shadows nor the post pass. Give back
 // their buffers, which three allocates again on the next High frame.
 export function releaseHighBuffers(expose, sun) {
@@ -146,7 +96,7 @@ export function releaseHighBuffers(expose, sun) {
 
 // Contact shading from the depth of the same frame. No second scene traversal.
 // Depth stored by the perspective camera is inverted back to metres.
-export function photographicLight(renderer, smooth = false) {
+export function photographicLight(renderer) {
   const size = new T.Vector2()
   const depth = new T.DepthTexture(1, 1, T.UnsignedIntType)
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -267,12 +217,6 @@ export function photographicLight(renderer, smooth = false) {
     }),
   )
   quad.frustumCulled = false
-  // Phones never had smoothed edges, so only desktops ask for them. A visit
-  // that never draws direct never creates the target.
-  const jagged = smooth && !renderer.getContext().getContextAttributes().antialias
-  let edges
-  const toCanvas = (paint) =>
-    jagged ? (edges ??= smoothedCanvas(renderer, camera)).draw(paint) : paint()
   function draw(scene, cam, backdrop) {
     if (!backdrop) return renderer.render(scene, cam)
     const background = scene.background, autoClear = renderer.autoClear
@@ -288,8 +232,7 @@ export function photographicLight(renderer, smooth = false) {
     }
   }
   function present(scene, cam, low, backdrop) {
-    if (low) return toCanvas(() => draw(scene, cam, backdrop))
-    edges?.release()
+    if (low) return draw(scene, cam, backdrop)
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
     uniforms.stepUV.value.set(1 / size.x, 1 / size.y)
@@ -313,13 +256,8 @@ export function photographicLight(renderer, smooth = false) {
       air.wetPass.value = false
     }
   }
-  // Both targets keep their settings, so a later frame can fill them again.
-  present.release = () => {
-    target.dispose()
-    edges?.release()
-  }
-  // A scene with its own lighting, which skips the photographic pass.
-  present.direct = (scene, cam) => toCanvas(() => renderer.render(scene, cam))
+  // The target keeps its settings, so a later frame can fill it again.
+  present.release = () => target.dispose()
   // Submit window materials in one batch before the first outdoor draw.
   // The interior itself uses a different set of lights and fog.
   present.prepareModel = (model, scene, cam, low) => {

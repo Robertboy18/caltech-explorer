@@ -427,7 +427,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       $('#throw').disabled = true
     }
   }
-  function tick(dt, cam, renderer, expose) {
+  function tick(dt, cam, renderer) {
     if (room) {
       const message = room.draw(cam, run?.station)
       if (!run) return
@@ -447,7 +447,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       court.prepare(renderer.domElement.dataset.quality, h.points, h.count, h.ball?.swish)
       court.cam.aspect = cam.aspect
       court.cam.updateProjectionMatrix()
-      expose.direct(court.scene, court.cam)
+      renderer.render(court.scene, court.cam)
       return true
     }
     if (!run) return
@@ -515,7 +515,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       court.prepare(renderer.domElement.dataset.quality, run.points, run.count, b?.swish)
       court.cam.aspect = cam.aspect
       court.cam.updateProjectionMatrix()
-      expose.direct(court.scene, court.cam)
+      renderer.render(court.scene, court.cam)
       return true
     }
   }
