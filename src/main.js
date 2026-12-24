@@ -1141,14 +1141,31 @@ let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
+// Most losses restore within a moment. Say something when this one does not.
+const lostNotice = document.createElement('div')
+lostNotice.id = 'graphicsLost'
+lostNotice.className = 'glass'
+lostNotice.setAttribute('role', 'status')
+document.body.append(lostNotice)
+let lostTimer
+function explainLoss() {
+  const reload = document.createElement('button')
+  reload.textContent = 'Reload'
+  reload.onclick = () => location.reload()
+  lostNotice.replaceChildren('The 3D view stopped.', reload)
+}
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
   reset()
   contextLosses++
   suspended = true
+  clearTimeout(lostTimer)
+  lostTimer = setTimeout(explainLoss, 3000)
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false
+  clearTimeout(lostTimer)
+  lostNotice.replaceChildren()
   renderer.info.autoReset = false
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
