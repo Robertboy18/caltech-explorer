@@ -94,6 +94,9 @@ const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).
   progress()
   return r.json()
 })
+// Read before any wait. A new release can reload the page during startup, and a
+// new visit must have forgotten the last one's place before it does.
+const kept = keptPlace(location.hash, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
@@ -1897,10 +1900,7 @@ async function enableRooms() {
 if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
-// Opening an invitation clears the fragment, so read it first.
-const openedAt = location.hash
 visitLink()
-const kept = keptPlace(openedAt, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
 if (kept) {
   showView(kept)
   // The saved camera preference applies, unlike in a shared view.

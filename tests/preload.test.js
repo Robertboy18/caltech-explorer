@@ -46,3 +46,24 @@ test('the development document preloads only files the dev server has', () => {
   expect(html).not.toContain('.packed')
   expect(preloadScript(html)).toBe(false)
 })
+
+// On a slow link the downloads outlast the loading screen's patience, though
+// nothing has stalled.
+test('each preload that lands counts as loading progress', () => {
+  let landed = 0
+  const window = { campusProgress: () => landed++ }
+  const plugin = config.plugins.find((p) => p.name === 'campus-heights')
+  const html = plugin.transformIndexHtml(readFileSync('index.html', 'utf8'))
+  const written = [...html.matchAll(/<link rel="preload"[^>]*>/g)].map(([link]) => link)
+  expect(written.length).toBeGreaterThan(0)
+  for (const link of written) expect(link).toContain('onload="window.campusProgress?.()"')
+  const added = []
+  runInNewContext(html.match(/<script>([^<]*rel = 'preload'[\s\S]*?)<\/script>/)[1], {
+    document: { createElement: () => ({}), head: { append: (link) => added.push(link) } },
+    DecompressionStream,
+    window,
+  })
+  for (const link of added) link.onload()
+  expect(landed).toBe(added.length)
+  expect(added.length).toBeGreaterThan(0)
+})

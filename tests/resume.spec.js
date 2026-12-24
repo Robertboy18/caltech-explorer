@@ -71,6 +71,24 @@ test('a fresh visit, an address with a destination and Return to campus view are
   near(await view(page), start)
 })
 
+test.describe('a release that takes over during loading', () => {
+  // Held requests must reach the page's own routes.
+  test.use({ serviceWorkers: 'block' })
+
+  test('does not bring back the last visit’s place', async ({ page }) => {
+    await open(page)
+    const start = await view(page)
+    await walkOff(page)
+    let holding = true
+    await page.route('**/data/campus.json*', (route) => holding ? undefined : route.continue())
+    // A new visit, then the reload the release makes before it has loaded.
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    holding = false
+    await reload(page)
+    near(await view(page), start)
+  })
+})
+
 test('a room and a bike ride are picked up too', async ({ page }) => {
   await open(page)
   await page.keyboard.press('3')

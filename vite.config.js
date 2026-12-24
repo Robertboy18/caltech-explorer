@@ -9,7 +9,7 @@ const terrainPreload = /<link rel="preload"[^>]*data\/terrain\.json[^>]*>/
 // and only the browser knows whether it can read them: fetch exactly what
 // src/heights.js will, or a second download is wasted.
 const preloads = ['stars', 'landmarks', 'events']
-  .map((name) => `<link rel="preload" as="fetch" crossorigin href="./data/${name}.json?v=campus61" />`)
+  .map((name) => `<link rel="preload" as="fetch" crossorigin href="./data/${name}.json?v=campus61" onload="window.campusProgress?.()" />`)
   .join('\n    ')
 const preloadScript = `<script>
       for (const file of typeof DecompressionStream === 'undefined'
@@ -19,6 +19,7 @@ const preloadScript = `<script>
         link.rel = 'preload'
         link.as = 'fetch'
         link.crossOrigin = 'anonymous'
+        link.onload = () => window.campusProgress?.()
         link.href = './data/' + file + '?v=campus61'
         document.head.append(link)
       }

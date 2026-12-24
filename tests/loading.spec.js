@@ -13,7 +13,8 @@ async function open(page, broken) {
 
 for (const [name, broken] of [
   ['the survey is missing', (page) => page.route('**/data/campus.json*', (r) => r.fulfill({ status: 404, body: 'Not found' }))],
-  ['the terrain request drops', (page) => page.route('**/data/terrain.json*', (r) => r.abort())],
+  // The packed survey falls back to the original, so both have to fail.
+  ['the terrain request drops', (page) => page.route('**/data/terrain.*', (r) => r.abort())],
   ['a code chunk drops', (page) => page.route('**/assets/geo-*.js', (r) => r.abort())],
 ]) {
   test('the loading screen says so when ' + name, async ({ page }) => {

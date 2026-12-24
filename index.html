@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
     />
-    <link rel="preload" as="fetch" crossorigin href="./data/campus.json?v=campus61" />
-    <link rel="preload" as="fetch" crossorigin href="./data/terrain.json?v=campus61" />
+    <link rel="preload" as="fetch" crossorigin href="./data/campus.json?v=campus61" onload="window.campusProgress?.()" />
+    <link rel="preload" as="fetch" crossorigin href="./data/terrain.json?v=campus61" onload="window.campusProgress?.()" />
     <title>Caltech Explorer</title>
     <meta name="theme-color" content="#162738" />
     <link rel="manifest" href="./app.webmanifest" />
