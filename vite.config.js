@@ -4,12 +4,17 @@ import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { packHeights, packTerrain } from './src/heights.js'
 const terrainPreload = /<link rel="preload"[^>]*data\/terrain\.json[^>]*>/
-// Only the build has the packed files, and only the browser knows whether it
-// can read them. Fetch early exactly what src/heights.js will ask for.
+// Startup waits for all of its data, but main.js only asks once the whole module
+// graph has run, so the document asks first. Only the build has the packed files,
+// and only the browser knows whether it can read them: fetch exactly what
+// src/heights.js will, or a second download is wasted.
+const preloads = ['stars', 'landmarks', 'events']
+  .map((name) => `<link rel="preload" as="fetch" crossorigin href="./data/${name}.json?v=campus61" />`)
+  .join('\n    ')
 const preloadScript = `<script>
-      for (const file of [
-        'terrain.' + (typeof DecompressionStream === 'undefined' ? 'json' : 'packed'),
-      ]) {
+      for (const file of typeof DecompressionStream === 'undefined'
+        ? ['terrain.json']
+        : ['terrain.packed', 'heights.packed']) {
         const link = document.createElement('link')
         link.rel = 'preload'
         link.as = 'fetch'
@@ -78,7 +83,7 @@ export default {
       },
       transformIndexHtml(html) {
         if (!terrainPreload.test(html)) throw Error('Missing terrain preload')
-        return html.replace(terrainPreload, () => preloadScript)
+        return html.replace(terrainPreload, () => preloads + '\n    ' + preloadScript)
       },
     },
     {
