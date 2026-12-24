@@ -11,6 +11,14 @@ const data = new URL('data/', scope).href
 const packed = data + 'heights.packed'
 const raw = data + 'relief.bin'
 const surveyBytes = 1001 * 1201 * 2
+// Each of these is saved packed where the browser can read it, or else as the
+// original, never both: [packed, original, unpacked size when it is fixed].
+const pairs = [
+  [packed, raw, surveyBytes],
+  [data + 'terrain.packed', data + 'terrain.json'],
+].filter(([compact]) => urls.has(compact))
+const paired = new Set(pairs.flatMap(([compact, plain]) => [compact, plain]))
+const originals = new Map(pairs)
 const legacy = new URL(self.location.href).searchParams.has('raw')
 const nameFor = (id) => prefix + id + (legacy ? ':raw' : '')
 const snapshot = nameFor(revision)
@@ -48,7 +56,10 @@ async function edition(name, verify = false) {
   if (listed.has(raw) === listed.has(packed)) return
   if (
     name === snapshot &&
-    ![...urls].every((key) => key === raw || key === packed || listed.has(key))
+    !(
+      pairs.every(([compact, plain]) => listed.has(compact) !== listed.has(plain)) &&
+      [...urls].every((key) => paired.has(key) || listed.has(key))
+    )
   )
     return
   if (verify) {
@@ -73,27 +84,26 @@ async function saveData(cache, key) {
   })
   if (!response.ok || response.headers.get('Content-Type')?.includes('text/html'))
     throw Error('Incomplete campus data')
-  const check = key === packed || key === raw
-  await cache.put(key, check ? response.clone() : response)
-  return check ? response : undefined
+  await cache.put(key, response)
 }
 
-async function saveSurvey(cache) {
+// Returns whichever file of the pair this edition does without.
+async function savePair(cache, [compact, plain, size]) {
   if (!legacy && typeof DecompressionStream !== 'undefined') {
     try {
-      const response = await saveData(cache, packed)
+      await saveData(cache, compact)
       const unpacked = await new Response(
-        response.body.pipeThrough(new DecompressionStream('gzip')),
+        (await cache.match(compact)).body.pipeThrough(new DecompressionStream('gzip')),
       ).arrayBuffer()
-      if (unpacked.byteLength === surveyBytes) return raw
+      if (!size || unpacked.byteLength === size) return plain
     } catch {
-      /* Older browsers can read the original survey. */
+      /* Older browsers can read the original. */
     }
   }
-  const response = await saveData(cache, raw)
-  if ((await response.arrayBuffer()).byteLength !== surveyBytes)
+  await saveData(cache, plain)
+  if (size && (await (await cache.match(plain)).arrayBuffer()).byteLength !== size)
     throw Error('Incomplete terrain survey')
-  return packed
+  return compact
 }
 
 function bundleRequest(url) {
@@ -115,20 +125,20 @@ async function install() {
   const cache = await caches.open(snapshot)
   try {
     const requests = [...urls].filter((url) => !url.startsWith(data)).map(bundleRequest)
-    const survey = saveSurvey(cache)
+    const choices = pairs.map((pair) => savePair(cache, pair))
     const results = await Promise.allSettled([
       cache.addAll(requests),
-      survey,
+      ...choices,
       ...[...urls]
-        .filter((u) => u.startsWith(data) && u !== raw && u !== packed)
+        .filter((u) => u.startsWith(data) && !paired.has(u))
         .map((u) => saveData(cache, u)),
     ])
     const error = results.find((r) => r.status === 'rejected')
     if (error) throw error.reason
-    const unused = await survey
-    await cache.delete(unused)
+    const unused = new Set(await Promise.all(choices))
+    for (const key of unused) await cache.delete(key)
     await checkEntry(await cache.match(scope))
-    const keys = [...urls].filter((key) => key !== unused)
+    const keys = [...urls].filter((key) => !unused.has(key))
     await cache.put(marker, jsonRecord({ id: revision, keys }))
   } catch (error) {
     await caches.delete(snapshot)
@@ -146,11 +156,13 @@ async function earlierEditions() {
 }
 async function markActive(cache, last) {
   // The active worker has the original manifest even if the browser
-  // evicts the metadata entry alone. Identify the survey we stored.
-  const unused = legacy || (await cache.match(raw)) ? packed : raw
+  // evicts the metadata entry alone. Identify the files we stored.
+  const unused = new Set()
+  for (const [compact, plain] of pairs)
+    unused.add(legacy || (await cache.match(plain)) ? compact : plain)
   const current = {
     id: revision,
-    keys: [...urls].filter((key) => key !== unused),
+    keys: [...urls].filter((key) => !unused.has(key)),
     sequence: (last?.sequence || 0) + 1,
     previous: last && nameFor(last.id),
   }
@@ -261,7 +273,8 @@ async function serve(request, key, restore, version) {
       if (shared) return shared
     }
   }
-  if (key === packed && (legacy || (await edition(name))?.keys.includes(raw)))
+  const original = originals.get(key)
+  if (original && (legacy || (await edition(name))?.keys.includes(original)))
     return new Response(null, { status: 204 })
   if (name !== snapshot) return Response.error()
   // A site may already serve the next release at this stable URL.

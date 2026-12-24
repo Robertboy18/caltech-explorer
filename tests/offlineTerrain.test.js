@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'vitest'
+import { cacheName, host, installed, paths, release, scope, storage, worker } from './offlineHarness.js'
+
+const text = async (response) => (await response).text()
+const v = (path, made) => path + '?v=' + made.revision
+const a = release('a')
+
+describe('the packed terrain in the offline copy', () => {
+  test('a modern browser saves only the packed terrain and survey', async () => {
+    const site = host(a)
+    const caches = storage(site)
+    const sw = await installed(a, site, caches)
+    expect(paths(caches, a)).toEqual(
+      ['.offline-edition', 'assets/app.js', 'data/campus.json', 'data/heights.packed', 'data/terrain.packed', 'index.html'],
+    )
+    expect(site.asked).not.toContain('data/terrain.json')
+    expect(await sw.report()).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test.each([
+    ['sw.js?raw', { legacy: true, globals: { DecompressionStream: undefined } }],
+    ['a worker without DecompressionStream', { globals: { DecompressionStream: undefined } }],
+  ])('%s saves the original files and answers 204 for the packed ones', async (_, options) => {
+    const site = host(a)
+    const caches = storage(site)
+    const sw = await installed(a, site, caches, options)
+    const saved = paths(caches, a, options.legacy)
+    expect(saved).toContain('data/terrain.json')
+    expect(saved).toContain('data/relief.bin')
+    expect(saved).not.toContain('data/terrain.packed')
+    expect(saved).not.toContain('data/heights.packed')
+    expect((await sw.get(v('data/terrain.packed', a))).status).toBe(204)
+    expect(await sw.report()).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test.each([404, 503, 'corrupt'])('a packed terrain that is %s falls back to the verified original', async (rule) => {
+    const site = host(a)
+    site.publish(a, { 'data/terrain.packed': rule })
+    const caches = storage(site)
+    const sw = await installed(a, site, caches)
+    expect(paths(caches, a)).toContain('data/terrain.json')
+    expect(paths(caches, a)).not.toContain('data/terrain.packed')
+    expect(paths(caches, a)).toContain('data/heights.packed')
+    expect((await sw.get(v('data/terrain.packed', a))).status).toBe(204)
+    expect(await text(sw.get(v('data/terrain.json', a)))).toBe(a.content['data/terrain.json'])
+    expect(await sw.report()).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test('without either terrain file the update is abandoned and the old copy is kept', async () => {
+    const site = host(a)
+    const caches = storage(site)
+    const old = await installed(a, site, caches)
+    const b = release('b', { 'data/terrain.json': '{"terrain":2}', 'data/terrain.packed': 'two' })
+    site.publish(b, { 'data/terrain.packed': 503, 'data/terrain.json': 'corrupt' })
+    await expect(worker(b, site, caches).install()).rejects.toThrow()
+    expect(await caches.keys()).toEqual([cacheName(a)])
+    expect(await old.report()).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test('a stalled download leaves the old release serving', async () => {
+    const site = host(a)
+    const caches = storage(site)
+    const old = await installed(a, site, caches)
+    const b = release('b', { 'data/terrain.packed': 'two' })
+    site.publish(b, { 'data/terrain.packed': 'stall' })
+    let settled = false
+    worker(b, site, caches).install().finally(() => (settled = true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(settled).toBe(false)
+    expect(await text(old.get(v('data/campus.json', a)))).toBe(a.content['data/campus.json'])
+    expect(await text(old.get(''))).toBe(a.content['index.html'])
+  })
+
+  test('an evicted packed terrain is never replaced by another release, and repair restores it', async () => {
+    const site = host(a)
+    const caches = storage(site)
+    const sw = await installed(a, site, caches)
+    await (await caches.open(cacheName(a))).delete(scope + 'data/terrain.packed')
+    expect(await sw.report()).toMatchObject({ repairable: true })
+    site.publish(release('b', { 'data/terrain.packed': 'two' }))
+    await expect(sw.get(v('data/terrain.packed', a))).rejects.toThrow('integrity')
+    expect(await sw.report('campus-repair')).toMatchObject({ repairable: true })
+    expect(paths(caches, a)).not.toContain('data/terrain.packed')
+    site.publish(a)
+    expect(await sw.report('campus-repair')).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test.each([
+    ['packed', {}, 'data/terrain.packed'],
+    ['original', { 'data/terrain.packed': 404 }, 'data/terrain.json'],
+  ])('a lost edition record keeps the %s terrain that was stored', async (_, rules, kept) => {
+    const site = host(a)
+    site.publish(a, rules)
+    const caches = storage(site)
+    const sw = await installed(a, site, caches)
+    await (await caches.open(cacheName(a))).delete(scope + '.offline-edition')
+    expect(await sw.report()).toMatchObject({ current: a.revision, repairable: false })
+    expect(paths(caches, a)).toContain(kept)
+  })
+
+  test('an edition saved before packed terrain stays usable through the update', async () => {
+    const before = release('a', { 'data/terrain.packed': null })
+    const site = host(before)
+    const caches = storage(site)
+    await installed(before, site, caches)
+    const b = release('b')
+    site.publish(b)
+    const sw = await installed(b, site, caches)
+    expect(await sw.report()).toMatchObject({ current: b.revision, previous: before.revision })
+    expect(await text(sw.get(v('data/terrain.json', before)))).toBe(before.content['data/terrain.json'])
+    expect(await text(sw.get('?restore=previous'))).toBe(before.content['index.html'])
+    expect(paths(caches, b)).toContain('data/terrain.packed')
+    expect(paths(caches, b)).not.toContain('data/terrain.json')
+  })
+})

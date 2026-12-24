@@ -4,7 +4,7 @@ const cachedTerrain = page => page.evaluate(async () => {
   const {scope} = await navigator.serviceWorker.ready
   const cache = await caches.open((await caches.keys()).find(k => k.startsWith('caltech-explorer:' + scope + ':')))
   return (await cache.keys()).map(r => '/' + r.url.slice(scope.length))
-    .filter(path => /surfaceWorker-|heights\.packed|relief\.bin/.test(path))
+    .filter(path => /surfaceWorker-|heights\.packed|relief\.bin|terrain\.(packed|json)/.test(path))
 })
 
 test('install from Settings and open the cached campus offline with a saved GPU choice', async ({ page, context }) => {
@@ -19,9 +19,10 @@ test('install from Settings and open the cached campus offline with a saved GPU 
   await menu.click({ timeout: 90000 })
   await expect(install).toContainText('Ready offline')
   expect(await cachedTerrain(page)).toEqual(expect.arrayContaining([
-    '/data/heights.packed', expect.stringMatching(/surfaceWorker-.*\.js$/),
+    '/data/heights.packed', '/data/terrain.packed', expect.stringMatching(/surfaceWorker-.*\.js$/),
   ]))
   expect(await cachedTerrain(page)).not.toContain('/data/relief.bin')
+  expect(await cachedTerrain(page)).not.toContain('/data/terrain.json')
   expect(await power()).toBe('default')
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector('link[rel=manifest]')
@@ -86,6 +87,8 @@ test('the original survey and synchronous renderer also work offline without str
   const paths = await cachedTerrain(page)
   expect(paths).toContain('/data/relief.bin')
   expect(paths).not.toContain('/data/heights.packed')
+  expect(paths).toContain('/data/terrain.json')
+  expect(paths).not.toContain('/data/terrain.packed')
   await context.setOffline(true)
   const response = await page.reload()
   expect(response.fromServiceWorker()).toBe(true)

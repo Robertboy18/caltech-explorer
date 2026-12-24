@@ -2,7 +2,22 @@ import { availableParallelism } from 'node:os'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
-import { packHeights } from './src/heights.js'
+import { packHeights, packTerrain } from './src/heights.js'
+const terrainPreload = /<link rel="preload"[^>]*data\/terrain\.json[^>]*>/
+// Only the build has the packed files, and only the browser knows whether it
+// can read them. Fetch early exactly what src/heights.js will ask for.
+const preloadScript = `<script>
+      for (const file of [
+        'terrain.' + (typeof DecompressionStream === 'undefined' ? 'json' : 'packed'),
+      ]) {
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'fetch'
+        link.crossOrigin = 'anonymous'
+        link.href = './data/' + file + '?v=campus61'
+        document.head.append(link)
+      }
+    </script>`
 export default {
   base: './',
   // Each survey or routing worker unpacks its own copy of the campus. Bound
@@ -54,6 +69,16 @@ export default {
           fileName: 'data/heights.packed',
           source: gzipSync(packHeights(data), { level: 9 }),
         })
+        const terrain = JSON.parse(readFileSync('public/data/terrain.json', 'utf8'))
+        this.emitFile({
+          type: 'asset',
+          fileName: 'data/terrain.packed',
+          source: gzipSync(packTerrain(terrain), { level: 9 }),
+        })
+      },
+      transformIndexHtml(html) {
+        if (!terrainPreload.test(html)) throw Error('Missing terrain preload')
+        return html.replace(terrainPreload, () => preloadScript)
       },
     },
     {
