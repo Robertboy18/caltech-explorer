@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { air } from './weather'
 import { yieldTask } from './loadSlices'
+import { reflectAhead } from './reflections'
 
 // Only sample repeated vegetation once per program. Explicit requests
 // include hand-picked variants even if they share a material.
@@ -209,7 +210,14 @@ export function photographicLight(renderer) {
   )
   quad.frustumCulled = false
   function draw(scene, cam, backdrop) {
-    if (!backdrop) return renderer.render(scene, cam)
+    if (!backdrop) {
+      const done = reflectAhead(renderer, scene, cam)
+      try {
+        return renderer.render(scene, cam)
+      } finally {
+        done()
+      }
+    }
     const background = scene.background, autoClear = renderer.autoClear
     try {
       backdrop(renderer)

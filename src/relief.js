@@ -29,6 +29,7 @@ import { genePool, poolMosaic } from './genePool'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sample } from './geo'
+import { reflector } from './reflections'
 const datum = 231.98
 const level = 233.31 - datum
 export function bridgeDeck(z) {
@@ -582,6 +583,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
         reflecting = false
       }
     }
+    reflector(scene, water)
   }
   for (const rim of lilyPonds) {
     const { geometry, x, y, z, shade } = waterLilies(scene, rim)
