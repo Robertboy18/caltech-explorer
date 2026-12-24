@@ -58,6 +58,7 @@ import { places } from './places'
 import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
+import { soccerPlay } from './soccerPlay'
 import { soundtrack } from './music'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -830,6 +831,24 @@ function outdoorSeat(cart) {
   const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }
 }
+const scoreline = document.createElement('div')
+scoreline.id = 'score'
+scoreline.setAttribute('role', 'status')
+scoreline.hidden = true
+$('#hud').append(scoreline)
+const soccer = soccerPlay(scene, ground, {
+  show(text) {
+    if (scoreline.hidden !== !text) scoreline.hidden = !text
+    if (text && scoreline.textContent !== text) scoreline.textContent = text
+  },
+}, () => social?.connected
+  ? { now: social.now(), balls: social.world.soccer, send: social.send }
+  : undefined)
+// On foot or on a bike, outdoors, with nothing else going on.
+const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
+  !photo && !p.seat && !p.knockdown && !p.fall
+const kickOffer = () => mode === 0 && canPlay()
+  ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
 const rooms = places(p, replay, () => {
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
@@ -838,6 +857,8 @@ const rooms = places(p, replay, () => {
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
+    const kick = kickOffer()
+    if (kick) return kick
     const place = outdoorSeat(cart)
     if (place) return [place.prompt, () => {
       const { seat } = place
@@ -1034,6 +1055,8 @@ onkeydown = (e) => {
     }
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
+  // Space kicks too. It does nothing else on foot.
+  if (e.code === 'Space' && !e.repeat) kickOffer()?.[1]()
   keys[e.code] = true
   syncCartSound()
   // Space is held to brake or climb. Cancel its repeats too, or releasing
@@ -1327,6 +1350,8 @@ function frame(now) {
       mode !== 2,
       mode === 0 ? groundStride : undefined,
     )
+  if (!rooms.inside && soccer.tick(now, p,
+    { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
   // Ease out of a teammate whose screen let them walk into this player.
   if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
     const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)

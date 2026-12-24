@@ -268,7 +268,7 @@ export function handle(s, p, msg, now) {
   const t = roomNow(s, now)
   if (
     s.world.motion.falls[p.id] &&
-    ['object', 'buddy', 'talk', 'board', 'check', 'activity', 'press', 'next'].includes(msg.type)
+    ['object', 'buddy', 'talk', 'board', 'check', 'activity', 'press', 'next', 'ball'].includes(msg.type)
   )
     return
   switch (msg.type) {
@@ -276,6 +276,7 @@ export function handle(s, p, msg, now) {
     case 'talk':
     case 'environment':
     case 'object':
+    case 'ball':
     case 'activity':
       if (msg.type === 'activity' && msg.action === 'stack' && s.game?.name === 'lights') {
         const g = s.game

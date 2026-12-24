@@ -1,12 +1,6 @@
 import { home, basePath } from './athletics'
-// Centre, heading, length and width. Shared with the surface drawing.
-// Touchlines in Esri World Imagery put North Field at 115 by 72 yards.
-// South Field's fainter lines fit the 100 by 60 m default within a metre.
-// The diamond's foul lines cross the north pitch on the multi-use turf.
-export const pitches = [
-  [-99.4, 333.3, Math.PI / 2, 105.16, 65.84],
-  [-114.5, 503.2, -0.008, 100, 60],
-]
+import { pitches } from './pitches'
+export { pitches }
 const rails = [
   [-59, 275, -59, 304, 5],
   [-59, 309, -59, 359, 5],

@@ -221,7 +221,7 @@ export function together(api) {
   }
   function send(msg) {
     if (!active) return
-    if (['check', 'chat', 'board', 'emote', 'meet'].includes(msg.type)) share(true)
+    if (['check', 'chat', 'board', 'emote', 'meet', 'ball'].includes(msg.type)) share(true)
     return wire.send(msg)
   }
   function steering(car, offset) {
@@ -484,6 +484,7 @@ export function together(api) {
     open: panel.open,
     now,
     action,
+    send,
     jump() {
       if (active && !seat) jumpPending = true
     },
