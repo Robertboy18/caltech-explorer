@@ -95,6 +95,21 @@ export function roofDetails(b, o) {
         [x - W, y + 0.313 - 0.105 * H, z + H],
         '#a7b3b7',
       )
+      // The north and south edges are what show from the ground.
+      const low = y + 0.2263,
+        high = y + 0.3037,
+        rake = 0.105 * H,
+        out = H + 0.006
+      b.quad(
+        [x - W, low - rake, z + out], [x + W, low - rake, z + out],
+        [x + W, high - rake, z + out], [x - W, high - rake, z + out],
+        '#a7b3b7',
+      )
+      b.quad(
+        [x + W, low + rake, z - out], [x - W, low + rake, z - out],
+        [x - W, high + rake, z - out], [x + W, high + rake, z - out],
+        '#a7b3b7',
+      )
     })
     const shade = (i + 3 * j) % 7 ? '#344859' : '#3b5060'
     for (const u of [-1, 1]) {

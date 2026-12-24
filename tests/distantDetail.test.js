@@ -112,3 +112,27 @@ test('the surface behind the auditorium joints is floodlit like its panels', () 
   expect(panels).toBeGreaterThan(0.1)
   expect(light(17.915, 17.925)).toBeCloseTo(panels, 1)
 })
+
+// Seen from the ground it is the edge of a roof array that shows.
+test('close by, a solar bank keeps its pale north and south edges', () => {
+  const [code] = Object.keys(arrays)
+  const all = [[-2000, -2000], [2000, -2000], [2000, 2000], [-2000, 2000]]
+  const b = new Batch()
+  roofDetails(b, { code, p: all, holes: [], base: 0, h: 10 })
+  const { near } = views(b)
+  const { position, finish } = near.attributes
+  const palette = table.texture().image.data
+  const pale = new Batch()
+  pale.vertex(0, 0, 0, '#a7b3b7')
+  let upright = 0
+  const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
+  for (let i = 0; i < near.index.count; i += 3) {
+    const ids = [0, 1, 2].map((j) => near.index.getX(i + j))
+    const entry = 4 * finish.getX(ids[0])
+    if (Math.abs(T.DataUtils.fromHalfFloat(palette[entry]) - pale.c[0]) > 0.006) continue
+    ids.forEach((k, j) => corner[j].fromBufferAttribute(position, k))
+    const normal = corner[1].clone().sub(corner[0]).cross(corner[2].clone().sub(corner[0])).normalize()
+    if (Math.abs(normal.z) > 0.9) upright++
+  }
+  expect(upright).toBeGreaterThan(0)
+})
