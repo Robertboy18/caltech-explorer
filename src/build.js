@@ -209,6 +209,26 @@ export class Batch {
     this.c[j + 1] = color.g * m
     this.c[j + 2] = color.b * m
   }
+  // The two triangles of a quad, shaded along its near edge. Written in one
+  // pass, as walls make millions of these during the first load.
+  corners(a, b, c, d, t, m) {
+    const { color, pane } = finish(t)
+    this.reserve(6)
+    const { p, c: rgb } = this,
+      { r, g, b: blue } = color
+    this.panes.fill(pane, this.count, this.count + 6)
+    for (let i = 0, j = this.count * 3; i < 6; i++, j += 3) {
+      const v = i === 1 ? b : i === 2 || i === 4 ? c : i === 5 ? d : a
+      const shade = v === a || v === b ? m : 1
+      p[j] = v[0]
+      p[j + 1] = v[1]
+      p[j + 2] = v[2]
+      rgb[j] = r * shade
+      rgb[j + 1] = g * shade
+      rgb[j + 2] = blue * shade
+    }
+    this.count += 6
+  }
   shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0) {
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)
@@ -285,8 +305,7 @@ export class Batch {
       const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
       if(glow) this.lamps.push([this.count,6,glow])
     }
-    for (const p of [a, b, c, a, c, d])
-      this.vertex(...p, t, p === a || p === b ? m : 1)
+    this.corners(a, b, c, d, t, m)
     // Arch fans and triangular lights must not get a border on each facet.
     if (isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
         d[1]-a[1]>.42 && Math.hypot(b[0]-a[0],b[2]-a[2])>.34 &&
