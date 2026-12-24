@@ -31,7 +31,7 @@ import { parseView, report, viewLink } from './report'
 import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
@@ -1374,7 +1374,12 @@ function frame(now) {
   p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
   if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
   const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
-  cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
+  // What a walker sees on stairs. Everything else keeps the real floor.
+  const seen = mode === 0 && !p.fall && perch === undefined && !rooms.inside
+    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? ground(x, z) : walkingStep(x, z) ?? floor,
+      p.x, p.z, p.x - startX, p.z - startZ, floor, dt)
+    : floor
+  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   // A rider held at a wall must restart from rest, even if they keep
@@ -1391,7 +1396,7 @@ function frame(now) {
     drawn = null
   }
   const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
-    floor,
+    floor: seen,
     heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
   const tilt =
