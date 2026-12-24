@@ -105,6 +105,22 @@ test('a preload hint or somebody else’s script is not a failed load', () => {
   expect(offered(view)).toEqual(loading)
 })
 
+test('a rejection from an extension’s script in the page is not a failed load', () => {
+  for (const home of ['chrome-extension://abc', 'moz-extension://abc', 'safari-web-extension://abc']) {
+    const view = page()
+    const reason = Error('Failed to connect')
+    reason.stack = 'Error: Failed to connect\n    at connect (' + home + '/inpage.js:1:1)'
+    view.emit('unhandledrejection', { reason })
+    expect(offered(view), home).toEqual(loading)
+  }
+  // One that wraps fetch also appears in the stack of a real campus failure.
+  const view = page()
+  const reason = TypeError('Failed to fetch')
+  reason.stack = 'TypeError: Failed to fetch\n    at fetch (chrome-extension://abc/inpage.js:1:1)\n    at load (' + own + ':1:1)'
+  view.emit('unhandledrejection', { reason })
+  expect(offered(view)).toEqual(failed)
+})
+
 test('other files arriving do not withdraw a failure', () => {
   const view = page()
   view.emit('error', { target: { tagName: 'SCRIPT' } })

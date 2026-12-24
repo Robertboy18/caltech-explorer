@@ -73,7 +73,10 @@
       addEventListener('error', ({target, error, filename}) => {
         if (target?.tagName === 'SCRIPT' || (error && filename?.startsWith(location.origin))) fail(error)
       }, true)
-      addEventListener('unhandledrejection', ({reason}) => fail(reason))
+      addEventListener('unhandledrejection', ({reason}) => {
+        const stack = String(reason?.stack)
+        if (!stack.includes('-extension://') || stack.includes(location.origin)) fail(reason)
+      })
     </script>
     <canvas id="world"></canvas>
     <div id="hud"></div>
