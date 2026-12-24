@@ -10,11 +10,14 @@ test('returning visitors get a complete release while other tabs stay playable',
   const install = await readFile('src/install.js', 'utf8')
   let version = 1
   let broken = false
+  // How long the host takes to answer the update check. Infinity never does.
+  let lag = 0
   const server = createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     if (req.url === '/campus/sw.js') {
       res.setHeader('Content-Type', 'text/javascript')
-      res.end('const revision = "' + String(version).repeat(20) + '", integrity = {}, files = ["index.html", "install.js", "data.json", "data/relief.bin", "data/heights.packed"]\n' + worker)
+      const script = 'const revision = "' + String(version).repeat(20) + '", integrity = {}, files = ["index.html", "install.js", "data.json", "data/relief.bin", "data/heights.packed"]\n' + worker
+      if (lag !== Infinity) setTimeout(() => res.end(script), lag)
     } else if (req.url === '/campus/install.js') {
       res.setHeader('Content-Type', 'text/javascript')
       res.end(install)
@@ -60,6 +63,25 @@ test('returning visitors get a complete release while other tabs stay playable',
     await context.setOffline(true)
     await visitor.reload()
     await expect(visitor.locator('output')).toHaveText('2:2')
+
+    // A slow host delivers the next release after play has started, so the
+    // visitor chooses when to reload.
+    version = 2
+    broken = false
+    await context.setOffline(false)
+    await visitor.evaluate(async () => (await navigator.serviceWorker.ready).update())
+    version = 4
+    lag = 1500
+    const slow = await context.newPage()
+    await slow.goto(url)
+    await expect(slow.locator('output')).toHaveText('2:2')
+    await slow.getByRole('button', { name: /update ready/i }).click()
+    await expect(slow.locator('output')).toHaveText('4:4')
+
+    // A host that never answers does not keep the saved campus from opening.
+    lag = Infinity
+    await slow.reload()
+    await expect(slow.locator('output')).toHaveText('4:4')
   } finally {
     server.close()
     server.closeAllConnections()

@@ -27,6 +27,12 @@ function activated(worker) {
     const changed = () => {
       if (worker.state === 'activated') resolve()
       if (worker.state === 'redundant') reject()
+      // Chrome can leave a release waiting, despite its own skipWaiting(),
+      // when it finishes installing after the page has loaded. Ask again.
+      if (worker.state === 'installed')
+        setTimeout(() => {
+          if (worker.state === 'installed') worker.postMessage('campus-activate')
+        }, 1000)
     }
     worker.addEventListener('statechange', changed)
     changed()
@@ -52,10 +58,11 @@ export async function checkForUpdate() {
     document.body.append(button)
   })
 
+  let registration
   async function check() {
     if (!service.controller || !navigator.onLine) return
     try {
-      const registration = await service.getRegistration('./')
+      registration = await service.getRegistration('./')
       if (!registration) return
       if (!registration.installing) await registration.update()
       const next = registration.installing || registration.waiting
@@ -71,8 +78,13 @@ export async function checkForUpdate() {
   window.setInterval(() => {
     if (!document.hidden) check()
   }, 30 * 60 * 1000)
-  // Don't hold up startup on a slow or disconnected network.
-  await Promise.race([check(), new Promise(resolve => setTimeout(resolve, 2500))])
+  // Don't hold up startup on a slow or disconnected network. Give the server a
+  // moment to answer, and wait longer only for a release already on its way.
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const checked = check()
+  await Promise.race([checked, pause(600)])
+  if (registration?.installing || registration?.waiting)
+    await Promise.race([checked, pause(1900)])
 }
 
 // Ask only the worker controlling this tab. A previous release may not

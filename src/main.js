@@ -40,7 +40,7 @@ import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
 import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
-import { loadHeights } from './heights'
+import { loadHeights, loadTerrain } from './heights'
 import { chat, student, studentCount } from './students'
 import { friends, friendChanges } from './friends'
 import { friendPins } from './friendPins'
@@ -88,7 +88,7 @@ const edition = release ? '?v=' + release : ''
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
-  load('terrain'),
+  loadTerrain(edition || '?v=campus61'),
   load('stars'),
   loadHeights(edition),
   load('landmarks'),

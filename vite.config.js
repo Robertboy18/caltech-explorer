@@ -2,7 +2,27 @@ import { availableParallelism } from 'node:os'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
-import { packHeights } from './src/heights.js'
+import { packHeights, packTerrain } from './src/heights.js'
+const terrainPreload = /<link rel="preload"[^>]*data\/terrain\.json[^>]*>/
+// Startup waits for all of its data, but main.js only asks once the whole module
+// graph has run, so the document asks first. Only the build has the packed files,
+// and only the browser knows whether it can read them: fetch exactly what
+// src/heights.js will, or a second download is wasted.
+const preloads = ['stars', 'landmarks', 'events']
+  .map((name) => `<link rel="preload" as="fetch" crossorigin href="./data/${name}.json?v=campus61" />`)
+  .join('\n    ')
+const preloadScript = `<script>
+      for (const file of typeof DecompressionStream === 'undefined'
+        ? ['terrain.json']
+        : ['terrain.packed', 'heights.packed']) {
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'fetch'
+        link.crossOrigin = 'anonymous'
+        link.href = './data/' + file + '?v=campus61'
+        document.head.append(link)
+      }
+    </script>`
 export default {
   base: './',
   // Each survey or routing worker unpacks its own copy of the campus. Bound
@@ -54,6 +74,16 @@ export default {
           fileName: 'data/heights.packed',
           source: gzipSync(packHeights(data), { level: 9 }),
         })
+        const terrain = JSON.parse(readFileSync('public/data/terrain.json', 'utf8'))
+        this.emitFile({
+          type: 'asset',
+          fileName: 'data/terrain.packed',
+          source: gzipSync(packTerrain(terrain), { level: 9 }),
+        })
+      },
+      transformIndexHtml(html) {
+        if (!terrainPreload.test(html)) throw Error('Missing terrain preload')
+        return html.replace(terrainPreload, () => preloads + '\n    ' + preloadScript)
       },
     },
     {
