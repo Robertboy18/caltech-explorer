@@ -28,9 +28,17 @@ test('a room is kept too', () => {
 test('a fresh visit and an address with a destination are left alone', () => {
   const store = storage()
   keepPlace(walking, store)
-  expect(keptPlace('', 'navigate', false, store)).toBeUndefined()
   for (const hash of ['#turtles', '#at=1,2,0,0,39,1', '#invite=a.b', '#room=051,main,0,0,0,0'])
     expect(keptPlace(hash, 'reload', false, store)).toBeUndefined()
+  expect(keptPlace('', 'navigate', false, store)).toBeUndefined()
+})
+
+// A new release reloads the page while it is still loading.
+test('a new visit stays new if it is reloaded before it has saved a place', () => {
+  const store = storage()
+  keepPlace(walking, store)
+  keptPlace('', 'navigate', false, store)
+  expect(keptPlace('', 'reload', false, store)).toBeUndefined()
 })
 
 test('nothing, something malformed and blocked storage all start as usual', () => {

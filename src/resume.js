@@ -25,8 +25,11 @@ export function keepPlace(view, storage) {
  */
 export function keptPlace(hash, navigation, discarded, storage) {
   const again = discarded || navigation === 'reload' || navigation === 'back_forward'
-  if (hash || !again) return
   try {
-    return parseView((storage ?? sessionStorage).getItem(key) ?? '')
+    const store = storage ?? sessionStorage
+    // A new visit forgets the last one, so that it is still new if a release
+    // takes over and reloads the page before it has loaded.
+    if (!again) store.removeItem(key)
+    else if (!hash) return parseView(store.getItem(key) ?? '')
   } catch { /* Start from the campus view. */ }
 }
