@@ -1134,6 +1134,9 @@ canvas.addEventListener('webglcontextlost', event => {
   reset()
   contextLosses++
   suspended = true
+  // Deletes are ignored while the context is lost. Left until later, these
+  // buffers would be deleted in the next context, which is a WebGL error.
+  releaseHighBuffers(expose, sun)
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false

@@ -313,8 +313,11 @@ export function photographicLight(renderer, smooth = false) {
       air.wetPass.value = false
     }
   }
-  // Its scene target keeps its settings, so High can fill it again.
-  present.release = () => target.dispose()
+  // Both targets keep their settings, so a later frame can fill them again.
+  present.release = () => {
+    target.dispose()
+    edges?.release()
+  }
   // A scene with its own lighting, which skips the photographic pass.
   present.direct = (scene, cam) => toCanvas(() => renderer.render(scene, cam))
   // Submit window materials in one batch before the first outdoor draw.
