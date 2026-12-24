@@ -385,6 +385,10 @@ function onUpperWalk(){
 function startLevel(x,z){
   return inCatalina(x,z) ? ground(p.x,p.z) : broad.stairBase
 }
+function selectMode(button, selected) {
+  button.classList.toggle('selected', selected)
+  button.setAttribute('aria-pressed', selected)
+}
 function setMode(m) {
   if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
     modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
@@ -446,7 +450,7 @@ function setMode(m) {
   }
   document
     .querySelectorAll('.mode')
-    .forEach((el, i) => el.classList.toggle('selected', i === m))
+    .forEach((el, i) => selectMode(el, i === m))
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
@@ -870,7 +874,7 @@ function enterCart(cart) {
   fleet.enter(cart,p)
   $('#interact').classList.add('in-cart')
   syncCartSound()
-  document.querySelector('[data-mode="2"]').classList.remove('selected')
+  selectMode(document.querySelector('[data-mode="2"]'), false)
 }
 const navigation = directions({
   cam,
@@ -1414,9 +1418,11 @@ function frame(now) {
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   const label = clock(ms)
-  if ($('#time').textContent !== label)
+  if ($('#time').textContent !== label) {
     $('#time').innerHTML =
       icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
+  }
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])

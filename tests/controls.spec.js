@@ -36,6 +36,12 @@ test.describe('on a phone', () => {
     expect(angle).toBeGreaterThan(2.7)
     expect(angle).toBeLessThan(3.1)
   })
+
+  test('the lift buttons are named for screen readers', async ({ page }) => {
+    await open(page)
+    for (const name of ['Fly up', 'Fly down'])
+      await expect(page.getByRole('button', { name })).toBeVisible()
+  })
 })
 
 test('a mouse drag turns at the same rate as before', async ({ page }) => {
@@ -106,4 +112,21 @@ test('arrows on the amplification slider move the slider, not the view', async (
   await page.keyboard.up('ArrowLeft')
   expect(await turned(page, before)).toBeLessThan(.02)
   expect(await slider.inputValue()).not.toBe(value)
+})
+
+test('screen readers get the travel mode, named buttons and no compass letters', async ({ page }) => {
+  await open(page, '/#carts')
+  const pressed = page.locator('#modes').getByRole('button', { pressed: true })
+  await expect(page.locator('#modes').getByRole('button', { pressed: false })).toHaveCount(2)
+  for (const [key, name] of [['2', /Fly/], ['1', /Walk/], ['3', /Bike/]]) {
+    await page.keyboard.press(key)
+    await expect(pressed).toHaveText(name)
+  }
+  await page.goto('/#carts')
+  await page.keyboard.press('1')
+  await page.locator('#interact').filter({ hasText: 'Drive cart' }).click()
+  await expect(pressed).toHaveCount(0)
+  await page.keyboard.press('2')
+  await expect(page.getByRole('button', { name: /^Sky and time, \d{1,2}:\d\d/ })).toBeVisible()
+  expect(await page.locator('body').ariaSnapshot()).not.toMatch(/\b(NE|SE|SW|NW)\b/)
 })
