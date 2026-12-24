@@ -240,6 +240,8 @@ async function reportEditions(fix) {
   }
 }
 self.addEventListener('message', (event) => {
+  // A page found this release still waiting. Only a verified install gets there.
+  if (event.data === 'campus-activate') return event.waitUntil(self.skipWaiting())
   const fix = event.data === 'campus-repair'
   if ((!fix && event.data !== 'campus-editions') || !event.ports[0]) return
   if (fix && !event.source?.url.startsWith(scope)) return

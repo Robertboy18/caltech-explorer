@@ -156,3 +156,12 @@ describe('updating the offline copy', () => {
     await exact(caches, next)
   })
 })
+
+test('a waiting release takes over when the page asks', async () => {
+  const site = host(a)
+  const caches = storage(site)
+  let asked = 0
+  const sw = worker(a, site, caches, { skipWaiting: async () => void asked++ })
+  await sw.report('campus-activate')
+  expect(asked).toBe(1)
+})

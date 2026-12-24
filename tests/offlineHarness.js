@@ -97,13 +97,14 @@ export const paths = (caches, made, legacy) =>
     .map((url) => url.slice(scope.length) || 'index.html')
     .sort()
 
-export function worker(made, site, caches, { legacy = false, globals = {} } = {}) {
+export function worker(made, site, caches, options = {}) {
+  const { legacy = false, globals = {}, skipWaiting = async () => {} } = options
   const listeners = {}
   const self = {
     registration: { scope },
     location: { href: scope + 'sw.js' + (legacy ? '?raw' : '') },
     clients: { claim: async () => {} },
-    skipWaiting: async () => {},
+    skipWaiting,
     addEventListener: (type, listener) => (listeners[type] = listener),
   }
   const { revision, files, integrity } = made
