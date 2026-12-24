@@ -75,9 +75,32 @@ async function previous(verify = false) {
   return edition(active?.previous, verify)
 }
 
+// A release usually changes only a few files. Copy one from a saved edition
+// when its bytes match the digest a download would have to match. Anything
+// missing, damaged or unreadable is downloaded as before.
+async function reuse(cache, key, earlier) {
+  const expected = integrity[key.slice(scope.length)]
+  if (!expected) return false
+  for (const cacheName of earlier) {
+    try {
+      const hit = await caches.match(key, { cacheName })
+      if (!hit?.ok || hit.headers.get('Content-Type')?.includes('text/html')) continue
+      const bytes = await hit.clone().arrayBuffer()
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+      if ('sha256-' + btoa(String.fromCharCode(...digest)) !== expected) continue
+      await cache.put(key, hit)
+      return true
+    } catch {
+      /* Try an older copy. */
+    }
+  }
+  return false
+}
+
 // Campus data aren't content-hashed filenames. Reuse the matching
 // versioned navigation downloads, but cache them at stable, scoped keys.
-async function saveData(cache, key) {
+async function saveData(cache, key, earlier) {
+  if (await reuse(cache, key, earlier)) return
   const response = await fetch(key + '?v=' + revision, {
     cache: 'force-cache',
     integrity: integrity[key.slice(scope.length)],
@@ -88,10 +111,10 @@ async function saveData(cache, key) {
 }
 
 // Returns whichever file of the pair this edition does without.
-async function savePair(cache, [compact, plain, size]) {
+async function savePair(cache, [compact, plain, size], earlier) {
   if (!legacy && typeof DecompressionStream !== 'undefined') {
     try {
-      await saveData(cache, compact)
+      await saveData(cache, compact, earlier)
       const unpacked = await new Response(
         (await cache.match(compact)).body.pipeThrough(new DecompressionStream('gzip')),
       ).arrayBuffer()
@@ -100,10 +123,15 @@ async function savePair(cache, [compact, plain, size]) {
       /* Older browsers can read the original. */
     }
   }
-  await saveData(cache, plain)
+  await saveData(cache, plain, earlier)
   if (size && (await (await cache.match(plain)).arrayBuffer()).byteLength !== size)
     throw Error('Incomplete terrain survey')
   return compact
+}
+
+async function saveBundle(cache, keys, earlier) {
+  const copied = await Promise.all(keys.map((key) => reuse(cache, key, earlier)))
+  await cache.addAll(keys.filter((_, i) => !copied[i]).map(bundleRequest))
 }
 
 function bundleRequest(url) {
@@ -124,14 +152,17 @@ async function install() {
   if (await edition(snapshot, true)) return
   const cache = await caches.open(snapshot)
   try {
-    const requests = [...urls].filter((url) => !url.startsWith(data)).map(bundleRequest)
-    const choices = pairs.map((pair) => savePair(cache, pair))
+    const earlier = (await caches.keys()).filter(
+      (key) => key.startsWith(prefix) && key !== snapshot,
+    )
+    const bundle = [...urls].filter((url) => !url.startsWith(data))
+    const choices = pairs.map((pair) => savePair(cache, pair, earlier))
     const results = await Promise.allSettled([
-      cache.addAll(requests),
+      saveBundle(cache, bundle, earlier),
       ...choices,
       ...[...urls]
         .filter((u) => u.startsWith(data) && !paired.has(u))
-        .map((u) => saveData(cache, u)),
+        .map((u) => saveData(cache, u, earlier)),
     ])
     const error = results.find((r) => r.status === 'rejected')
     if (error) throw error.reason

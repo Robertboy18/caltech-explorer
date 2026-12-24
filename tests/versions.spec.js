@@ -57,7 +57,7 @@ function releases() {
       'assets/' + version + '-',
       'assets/',
     )
-    if (!files.has(key) || (fail === 'failed' && key === 'data/events.json')) {
+    if (!files.has(key) || (fail === 'failed' && key === 'data/landmarks.json')) {
       res.writeHead(503).end()
       return
     }
