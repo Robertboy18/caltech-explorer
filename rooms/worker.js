@@ -413,11 +413,13 @@ export class CampusRoom extends DurableObject {
     this.distant.get(socket).set(event.id, event)
     if (!this.flush) {
       this.flush = setTimeout(() => {
-        for (const [target, moves] of this.distant)
-          for (const move of moves.values()) {
-            const player = this.state?.players.find((v) => v.id === move.id)
-            if (player && !player.until && player.pose === move.pose) this.send(target, move)
-          }
+        this.frames.collect(() => {
+          for (const [target, moves] of this.distant)
+            for (const move of moves.values()) {
+              const player = this.state?.players.find((v) => v.id === move.id)
+              if (player && !player.until && player.pose === move.pose) this.send(target, move)
+            }
+        })
         this.flush = null
         this.distant.clear()
       }, 200)
