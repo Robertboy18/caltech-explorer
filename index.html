@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
     />
-    <link rel="preload" as="fetch" crossorigin href="./data/campus.json?v=campus61" />
-    <link rel="preload" as="fetch" crossorigin href="./data/terrain.json?v=campus61" />
+    <link rel="preload" as="fetch" crossorigin href="./data/campus.json?v=campus61" onload="window.campusProgress?.()" />
+    <link rel="preload" as="fetch" crossorigin href="./data/terrain.json?v=campus61" onload="window.campusProgress?.()" />
     <title>Caltech Explorer</title>
     <meta name="theme-color" content="#162738" />
     <link rel="manifest" href="./app.webmanifest" />
@@ -26,7 +26,7 @@
     </div>
     <script>
       // Stay usable even if the main module failed before it could draw the menu.
-      setTimeout(() => {
+      function offerReload() {
         const retry = document.getElementById('retry')
         if (!retry) return
         retry.hidden = false
@@ -46,7 +46,37 @@
           restore.hidden = false
         }
         worker.postMessage('campus-editions', [port2])
-      }, 16000)
+      }
+      // A slow load is not a stuck one. The module reports each step it takes,
+      // and a reload is offered only after 16 seconds without one.
+      let waiting, failed
+      window.campusProgress = () => {
+        const retry = document.getElementById('retry')
+        if (!retry || failed) return
+        retry.hidden = true
+        clearTimeout(waiting)
+        waiting = setTimeout(offerReload, 16000)
+      }
+      window.campusProgress()
+      // A failure is certain, so say so without waiting. Errors from extensions
+      // and failed preload hints do not stop the campus from loading.
+      function fail(reason) {
+        const status = document.querySelector('#loading span')
+        if (!status) return
+        failed = true
+        clearTimeout(waiting)
+        status.textContent = /WebGL context/.test(reason?.message)
+          ? '3D graphics (WebGL) could not start in this browser.'
+          : 'The campus could not load.'
+        offerReload()
+      }
+      addEventListener('error', ({target, error, filename}) => {
+        if (target?.tagName === 'SCRIPT' || (error && filename?.startsWith(location.origin))) fail(error)
+      }, true)
+      addEventListener('unhandledrejection', ({reason}) => {
+        const stack = String(reason?.stack)
+        if (!stack.includes('-extension://') || stack.includes(location.origin)) fail(reason)
+      })
     </script>
     <canvas id="world"></canvas>
     <div id="hud"></div>

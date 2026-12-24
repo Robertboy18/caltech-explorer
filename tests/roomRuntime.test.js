@@ -1,6 +1,6 @@
 import { expect, test, vi, afterEach } from 'vitest'
 import { performance } from 'node:perf_hooks'
-import { lobby, enter, persist, attachment } from '../rooms/state.js'
+import { lobby, enter, persist, attachment, grace, hold } from '../rooms/state.js'
 import { CampusRoom } from '../rooms/worker.js'
 import { retention } from '../rooms/lifetime.js'
 vi.mock('../src/wayfinding/links.bin', async () => ({
@@ -84,8 +84,14 @@ test('the worker rehydrates live cart occupants and discards stale claims on pro
   sockets.forEach((s) => s.close(1006))
   const stopped = boot()
   expect(stopped.state.carts[0]).toMatchObject({ driver: null, passenger: null })
-  expect(ctx.deadline).toBe(Date.now() + 45000)
+  // First the absent host's controls lapse, later the seats themselves.
+  expect(ctx.deadline).toBe(Date.now() + grace)
+  const left = Date.now()
   const end = Date.now() + retention
+  vi.setSystemTime(ctx.deadline)
+  stopped.alarm()
+  expect(stopped.state.players).toHaveLength(2)
+  expect(ctx.deadline).toBe(left + hold)
   vi.setSystemTime(ctx.deadline)
   stopped.alarm()
   expect(stopped.state.players).toHaveLength(0)
@@ -201,6 +207,47 @@ test('a dropped link keeps its last accepted input through the reconnect grace w
   vi.advanceTimersByTime(100)
   move(2, 0.1)
   w.webSocketClose(sockets[1], 4010)
-  expect(w.state.players[1].until).toBe(Date.now() + 45000)
+  expect(w.state.players[1].until).toBe(Date.now() + hold)
   expect(w.state.players[1].pose.z).toBe(0.1)
+})
+test('delayed far-away moves share one frame, only for clients that asked for batches', () => {
+  const { sockets, boot } = runtime(8)
+  const w = boot()
+  // Every pair is beyond the 110 m at which updates are sent at once.
+  const spots = [[-300, -152], [-22, 300], [260, 300], [-300, 300], [-22, -450], [-160, 300], [130, 300], [-160, -450]]
+  const pose = (k, z) => ({ room: '', x: spots[k][0], z: spots[k][1] + z, mode: 1, y: 90, pitch: 0, yaw: 0 })
+  w.state.players.forEach((p, k) => (p.pose = pose(k, 0)))
+  const current = sockets.slice(0, 4),
+    older = sockets.slice(4)
+  for (const ws of current) w.webSocketMessage(ws, 'move-frames')
+  const step = (seq) => {
+    sockets.forEach((ws, k) =>
+      w.webSocketMessage(ws, JSON.stringify({ type: 'move', seq, pose: pose(k, seq / 10) })),
+    )
+    for (const ws of sockets) ws.messages.length = 0
+    vi.advanceTimersByTime(260)
+    return sockets.map((ws) => ws.messages.filter((m) => m.type === 'move' || m.type === 'moves'))
+  }
+  // The first accepted move after joining counts as a jump, sent at once.
+  step(1)
+  for (const seq of [2, 3]) {
+    const received = step(seq)
+    for (const [k, ws] of current.entries()) {
+      expect(received[k]).toHaveLength(1)
+      expect(received[k][0].type).toBe('moves')
+      // The batch carries exactly what an older client gets one by one.
+      const others = w.state.players.filter((p) => p.id !== ws.deserializeAttachment().id)
+      expect(received[k][0].moves).toEqual(
+        others.map((p) => ({ type: 'move', id: p.id, pose: p.pose, jump: false })),
+      )
+    }
+    for (const [k, ws] of older.entries()) {
+      expect(received[k + 4].map((m) => m.type)).toEqual(Array(7).fill('move'))
+      expect(received[k + 4].map((m) => m.id)).not.toContain(ws.deserializeAttachment().id)
+      expect(received[k + 4].map((m) => m.pose)).toEqual(
+        w.state.players.filter((p) => p.id !== ws.deserializeAttachment().id).map((p) => p.pose),
+      )
+      expect(w.state.players[0].pose.z).toBeCloseTo(spots[0][1] + seq / 10)
+    }
+  }
 })

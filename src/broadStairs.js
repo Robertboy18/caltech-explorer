@@ -1,3 +1,5 @@
+import { balconyPanes } from './broadCenter'
+
 // Surveyed east link footprint. The floor spacing and tread count are estimates.
 // Each pair of flights returns to the north landing, level with the bridge.
 const west=-156.25, east=-153.1, middle=(west+east)/2
@@ -34,6 +36,8 @@ export function broadWalk(x,z,previous,base,rise) {
 }
 
 export function broadStairs(b,glass,base,rise) {
+  // The entrance balcony's glass. It needs the glass batch that arrives here.
+  for(const pane of balconyPanes(b)) glass.box(...pane)
   const span=west-wall
   // Glazed pairs set against the closed east wall, including the ground entrance.
   for(let i=0;i<=2;i++){

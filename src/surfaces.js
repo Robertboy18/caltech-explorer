@@ -22,6 +22,17 @@ export function libraryPaving(c, atlas = false) {
   c.fillRect(25.24, 42.85, 5.11, 3.74)
 }
 
+// Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn
+// photo). Widths and ends are estimates. Keep the reds' linear green under
+// 0.145, so the terrain shader never draws a grass edge across them. The
+// running bond in detail.js follows these rectangles.
+export function athenaeumWalk(c, atlas = false) {
+  c.fillStyle = atlas ? '#fff9e9' : '#b86854'
+  c.fillRect(296.3, 75, 2.8, 41.5)
+  c.fillRect(299.1, 86.6, 2, 13.3)
+  c.fillRect(301.1, 87.7, 5.8, 12.2)
+}
+
 export function surfaces(c, data, atlas = false) {
   const colors = {
     'Planting beds': '#648048',
@@ -544,6 +555,9 @@ export function surfaces(c, data, atlas = false) {
   c.quadraticCurveTo(-.83,88.75,-1.11,91.58)
   c.stroke()
   c.restore()
+  // The planting is seeded from this drawing, so the simulator lays the walk
+  // afterwards. The atlas has no planting and takes it here.
+  if (atlas) athenaeumWalk(c, true)
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

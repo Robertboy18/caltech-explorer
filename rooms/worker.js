@@ -21,6 +21,8 @@ import {
   persist,
   attachment,
   restore,
+  grace,
+  hold,
 } from './state.js'
 
 import paths from '../src/wayfinding/links.bin'
@@ -162,6 +164,9 @@ export class CampusRoom extends DurableObject {
     for (const p of s.players) {
       if (p.until) {
         next = Math.min(next, p.until)
+        // Wake again when the promise lapses: hosting and companions move on.
+        const passes = p.until - hold + grace
+        if (passes > Date.now()) next = Math.min(next, passes)
         continue
       }
       if (p.pending) next = Math.min(next, p.pending.expires)
@@ -408,11 +413,13 @@ export class CampusRoom extends DurableObject {
     this.distant.get(socket).set(event.id, event)
     if (!this.flush) {
       this.flush = setTimeout(() => {
-        for (const [target, moves] of this.distant)
-          for (const move of moves.values()) {
-            const player = this.state?.players.find((v) => v.id === move.id)
-            if (player && !player.until && player.pose === move.pose) this.send(target, move)
-          }
+        this.frames.collect(() => {
+          for (const [target, moves] of this.distant)
+            for (const move of moves.values()) {
+              const player = this.state?.players.find((v) => v.id === move.id)
+              if (player && !player.until && player.pose === move.pose) this.send(target, move)
+            }
+        })
         this.flush = null
         this.distant.clear()
       }, 200)

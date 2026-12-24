@@ -16,7 +16,23 @@ const depth = new T.DepthTexture(size, size)
 depth.minFilter = depth.magFilter = T.LinearFilter
 depth.compareFunction = T.LessEqualCompare
 const target = new T.WebGLRenderTarget(size, size, { depthTexture: depth })
-const caster = new T.MeshBasicMaterial({ colorWrite: false })
+// Three looks a program up again whenever one material moves between plain,
+// instanced and tinted meshes, so each kind of part has a caster of its own.
+const casters = Array.from({ length: 3 }, () => new T.MeshBasicMaterial({ colorWrite: false }))
+const casterFor = (part) => casters[!part.isInstancedMesh ? 0 : part.instanceColor ? 2 : 1]
+const swapped = [], paint = []
+function cast(part) {
+  const { material } = part
+  // A part with an unseen material casts nothing, so it keeps it.
+  if (!material || material.visible === false) return
+  swapped.push(part)
+  paint.push(material)
+  part.material = casterFor(part)
+}
+function restore() {
+  for (let i = 0; i < swapped.length; i++) swapped[i].material = paint[i]
+  swapped.length = paint.length = 0
+}
 const center = new T.Vector3()
 const uniforms = {
   bikePresent: { value: false },
@@ -30,10 +46,8 @@ const uniforms = {
   bikeDepth: { value: null },
 }
 
-// The first ground view draws the same depth material on ordinary and
-// instanced parts. Include the uncolored cart wheels while the rest of campus loads.
-// Three's compile() examines each mesh's own material, ignoring the
-// override that render() uses for the moving shadow.
+// The first ground view draws the depth casters on ordinary and instanced
+// parts. Include the uncolored cart wheels while the rest of campus loads.
 export function prepareRiderShadow(renderer, bike, wheels) {
   let single, batch
   bike.traverse((part) => {
@@ -48,7 +62,7 @@ export function prepareRiderShadow(renderer, bike, wheels) {
       if (!part) continue
       const material = part.material
       try {
-        part.material = caster
+        part.material = casterFor(part)
         renderer.compile(part, riderCamera, bike)
       } finally {
         part.material = material
@@ -92,32 +106,30 @@ export function renderBikeShadow(renderer, sun, bike, walking = false, cart = nu
   camera.updateMatrixWorld()
   uniforms.bikeProjection.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   const previous = renderer.getRenderTarget()
-  const material = bike.overrideMaterial
   const visible = bike.visible
-  const other = cart?.overrideMaterial, clear = renderer.autoClear
+  const clear = renderer.autoClear
   const glass = cart?.glass?.visible, lights = cart?.lights?.visible
   try {
     // A close wall can hide the rider from our eye, but not from the sun.
     bike.visible = true
-    bike.overrideMaterial = caster
+    bike.traverse(cast)
     renderer.setRenderTarget(target)
     renderer.render(bike, camera)
     if (cart) {
       renderer.autoClear = false
       if (cart.glass) cart.glass.visible = false
       if (cart.lights) cart.lights.visible = false
-      cart.overrideMaterial = caster
+      cart.traverse(cast)
       renderer.render(cart, camera)
     }
     uniforms.bikeDepth.value = depth
     uniforms.bikeSun.value = true
   } finally {
-    if (cart) cart.overrideMaterial = other
+    restore()
     if (cart?.glass) cart.glass.visible = glass
     if (cart?.lights) cart.lights.visible = lights
     renderer.autoClear = clear
     bike.visible = visible
-    bike.overrideMaterial = material
     renderer.setRenderTarget(previous)
   }
 }

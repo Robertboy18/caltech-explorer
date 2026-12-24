@@ -1,12 +1,12 @@
 import { objects } from './objects'
 import { activities } from './activities'
-import { applyFall } from './movement'
+import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held } from './movement'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
-import { canRide, tyreRadius } from '../motion'
+import { canRide, tyreRadius, bikeRadius } from '../motion'
 import { cruise, stopRolling } from '../momentum'
 
 // Predict locally, then reconcile with room decisions. Solo state stays
@@ -145,17 +145,83 @@ export function together(api) {
         !previous ||
         previous.room !== next.room ||
         distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3))
+    const seconds = Math.max(0.045, (now - lastSend) * 0.001)
+    const from = previous
     if (wire.send({ type: 'move', pose: next, seq: ++seq, jump })) {
       if (jump) lastJump = seq
+      // The sample just sent topples them for everyone. Stop here too.
+      else if (
+        !seat && !next.room &&
+        // An older room lets a reversing bike pass without a fall.
+        (p.pedalSpeed >= 0 || state.world.motion.rules === 2) &&
+        struck(from, next, seconds, standing(next), api.blocked)
+      )
+        stopRolling(p)
       jumpPending = false
       previous = next
       lastPose = current
       lastSend = now
     }
   }
+  // Teammates on this floor who can be walked or ridden into.
+  // Which side of each teammate this player last stood clear on.
+  const sides = new Map()
+  const sideOf = (who) => sides.get(who) ?? sides.set(who, {}).get(who)
+  const drawnAt = (q) => {
+    const at = peers.position(q.id) ?? q.pose
+    return { x: at.x, z: at.z, mode: q.pose.mode }
+  }
+  function teammates(room, y) {
+    return state.players.filter(
+      (q) =>
+        q.id !== id &&
+        !q.away &&
+        q.pose &&
+        q.pose.mode !== 1 &&
+        q.pose.room === room &&
+        Math.abs(q.pose.y - y) < 1.2 &&
+        !state.carts.some((c) => c.driver === q.id || c.passenger === q.id),
+    )
+  }
+  function standing(here) {
+    const falls = state.world.motion.falls
+    return teammates('', here.y)
+      .filter((q) => !falls[q.id] && !q.pose.sitting)
+      .map((q) => q.pose)
+      .concat(
+        api.walkers
+          .near()
+          .filter((v) => !v.fall && Math.abs(ground(v.X, v.Z) - here.y) < 1.2)
+          .map((v) => ({ x: v.X, z: v.Z })),
+      )
+  }
+  // Stop against a teammate where they are drawn, before the room has to.
+  function blocks(from, to, bike, radius) {
+    if (!active || seat || !previous || p.knockdown) return false
+    const { falls, rules } = state.world.motion
+    // Fast enough to topple: the room will knock them down, so ride on.
+    if (bike && firmly(p.pedalSpeed, rules)) return false
+    const others = teammates(previous.room, previous.y)
+      .filter((q) => bike || !falls[q.id])
+      .flatMap((q) => {
+        const drawn = drawnAt(q), at = held(from, drawn, sideOf(q.id))
+        // An overlap is settled where it is; otherwise look ahead of them.
+        return at === drawn ? ahead(drawn, peers.velocity(q.id), lagBehind(delay)) : [at]
+      })
+    return crowded(from, to, others, bike, radius)
+  }
+  // How far to ease this player, on foot, out of a teammate they are inside.
+  function separate(at, dt) {
+    if (!active || seat || !previous || p.knockdown) return
+    const { falls } = state.world.motion
+    const others = teammates(previous.room, previous.y)
+      .filter((q) => !falls[q.id] && !q.pose.sitting)
+      .map((q) => ({ ...held(at, drawnAt(q), sideOf(q.id)), side: id < q.id ? 1 : -1 }))
+    return separation(at, others, dt, 1)
+  }
   function send(msg) {
     if (!active) return
-    if (['check', 'chat', 'board', 'emote', 'meet'].includes(msg.type)) share(true)
+    if (['check', 'chat', 'board', 'emote', 'meet', 'ball'].includes(msg.type)) share(true)
     return wire.send(msg)
   }
   function steering(car, offset) {
@@ -169,6 +235,10 @@ export function together(api) {
     document.body.classList.remove('cart-passenger')
     if (fleet.active) dismount()
   }
+  // How near a parked cart the room lets a bike's middle come.
+  function cartGap() {
+    return state?.world.motion.rules === 2 ? bikeRadius : 0.52
+  }
   function clearVehicleOverlap() {
     if (rooms.inside || mode() === 1) return
     // Only test the newly installed fleet. Existing support on a stair or
@@ -180,7 +250,7 @@ export function together(api) {
           p.z,
           p.yaw,
           () => 0,
-          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : 0.52),
+          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : cartGap()),
         )
       )
         dismount()
@@ -414,6 +484,7 @@ export function together(api) {
     open: panel.open,
     now,
     action,
+    send,
     jump() {
       if (active && !seat) jumpPending = true
     },
@@ -428,7 +499,12 @@ export function together(api) {
       const t = now()
       api.environment(state.world, t, state.host === id)
       for (const controller of shared) controller.tick(t)
+      const was = p.knockdown
       const down = applyFall(p, mode(), state.world.motion, id, t)
+      if (was && !down) {
+        const from = { x: was.originX, z: was.originZ }
+        Object.assign(p, clearLanding(p, from, (x, z) => api.blocked(x, z)))
+      }
       if (down) {
         if (mode() !== 0) dismount()
         stopRolling(p)
@@ -447,6 +523,11 @@ export function together(api) {
     },
     get passenger() {
       return seat === 'passenger'
+    },
+    blocks,
+    separate,
+    get cartGap() {
+      return cartGap()
     },
     park,
     offer(cart) {

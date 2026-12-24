@@ -172,18 +172,19 @@ for (const lot of parks) {
     lot.cars.push(car)
   }
 }
+const carHeights = [1.49, 1.77, 1.55]
+// Indexed, not destructured: this runs several times a frame.
 export function parkingBarrier(x, z, h = 0, pad = 0.27) {
   if (h > 1.97) return false
-  for (const {
-    rect: [l, t, r, b],
-    cars,
-  } of parks) {
-    if (x < l - pad || x > r + pad || z < t - pad || z > b + pad) continue
-    for (const { x: a, z: c, angle, model } of cars) {
+  for (let i = 0; i < parks.length; i++) {
+    const { rect, cars } = parks[i]
+    if (x < rect[0] - pad || x > rect[2] + pad || z < rect[1] - pad || z > rect[3] + pad) continue
+    for (let j = 0; j < cars.length; j++) {
+      const { x: a, z: c, angle, model } = cars[j]
       const u = x - a,
         v = z - c
       if (Math.abs(u) > 3.6 || Math.abs(v) > 3.6) continue
-      if (h > [1.49, 1.77, 1.55][model] + 0.1) continue
+      if (h > carHeights[model] + 0.1) continue
       const C = Math.cos(angle),
         S = Math.sin(angle)
       if (

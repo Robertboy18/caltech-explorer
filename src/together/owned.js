@@ -17,6 +17,39 @@ export function forget(room) {
   } catch {
     /* Browser storage blocked */
   }
+  if (lastVisit()?.room === room) forgetVisit()
+}
+// What to stop remembering when a room closes on this tab. Being removed ends
+// the guest's way back, but never discards an owner key saved in this browser:
+// the removed tab may be a second one of the owner's own.
+export function closedOn(room, code) {
+  if (code === 4004) forget(room)
+  else if (code === 4007 && lastVisit()?.room === room) forgetVisit()
+}
+// The last world this browser joined, so a guest can get back in without
+// hunting for the invitation. Only the newest one is kept.
+const recent = 'caltech.lastWorld'
+export function visited({ room, key }) {
+  try {
+    localStorage.setItem(recent, JSON.stringify({ room, key }))
+  } catch {
+    /* Session only. */
+  }
+}
+export function lastVisit() {
+  try {
+    const v = JSON.parse(localStorage.getItem(recent))
+    if (v && [v.room, v.key].every(validID)) return { room: v.room, key: v.key }
+  } catch {
+    /* Blocked storage or a broken record. */
+  }
+}
+export function forgetVisit() {
+  try {
+    localStorage.removeItem(recent)
+  } catch {
+    /* Browser storage blocked */
+  }
 }
 export function savedWorlds() {
   const records = []

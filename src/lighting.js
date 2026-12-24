@@ -52,9 +52,12 @@ export function windowGlow(x, y, z, w, h) {
 
 // Red stores intensity. Green stores the highest receiver below the bulbs,
 // in 20 cm increments. Use nearest height and filtered intensity so an edge
-// between two levels doesn't produce a band of phantom heights.
+// between two levels doesn't produce a band of phantom heights. The texture
+// covers only the lit window of a grid over the 2 km square. poolsWindow is
+// its first texel and the grid size.
 export const poolShader = `
 uniform sampler2D poolsMap;
+uniform vec3 poolsWindow;
 vec3 poolColor(vec3 point) {
   if (point.z>451. && point.x> -207. && point.x< -25.) return vec3(.824,.904,1.);
   // Cooler downlights over the covered walkway at the astronomy lobby.
@@ -63,19 +66,29 @@ vec3 poolColor(vec3 point) {
   return mix(vec3(1.26,.68,.26),vec3(.735,.853,.89),cool);
 }
 float poolLight(vec3 point) {
-  vec2 uv=.5+point.xz*vec2(.0005,-.0005);
-  ivec2 pixel=ivec2(uv*vec2(textureSize(poolsMap,0)));
+  vec2 at=(.5+point.xz*vec2(.0005,-.0005))*poolsWindow.z-poolsWindow.xy;
+  vec2 size=vec2(textureSize(poolsMap,0));
+  // The window has a dark rim, so clamping outside it stays dark.
+  ivec2 pixel=ivec2(clamp(floor(at),vec2(0.),size-1.));
   float y=texelFetch(poolsMap,pixel,0).g*51.-20.;
-  return texture2D(poolsMap,uv).r*(1.-smoothstep(.18,.39,abs(point.y-y)));
+  return texture2D(poolsMap,at/size).r*(1.-smoothstep(.18,.39,abs(point.y-y)));
 }
 `
+// The uniforms of the night light map, shared by every material that reads it.
+export const poolSource = () => ({ value: null, window: { value: new T.Vector3() } })
+export function poolUniforms(shader, pools) {
+  shader.uniforms.poolsMap = pools
+  shader.uniforms.poolsWindow = pools.window
+}
 const encode = (y) => Math.max(1, Math.min(255, Math.round((y + 20) * 5)))
 
 // Project static triangles once at load time. Ignore thin trim and steep
-// walls, and keep overhead canopies out of the light footprint.
-function receivers({ p, count }, pixels, ceiling, n, scale) {
-  const mid = n / 2 - 0.5
+// walls, and keep overhead canopies out of the light footprint. `unlit` lists
+// vertex ranges of lamp fittings, which hang below their own bulbs.
+function receivers({ p, count, unlit }, pixels, ceiling, area, mid, scale) {
+  const { i0, j0, width, height } = area
   for (let i = 0; i < count * 3; i += 9) {
+    if (unlit?.some(([from, to]) => i >= from * 3 && i < to * 3)) continue
     const x = p[i],
       z = p[i + 2],
       dx = p[i + 3] - x,
@@ -91,16 +104,16 @@ function receivers({ p, count }, pixels, ceiling, n, scale) {
       continue
     const u = mid + x * scale,
       v = mid - z * scale
-    const left = Math.max(0, Math.ceil(u + scale * Math.min(0, dx, ex))),
-      right = Math.min(n - 1, u + scale * Math.max(0, dx, ex)),
-      bottom = Math.min(n - 1, v - scale * Math.min(0, dz, ez))
+    const left = Math.max(i0, Math.ceil(u + scale * Math.min(0, dx, ex))),
+      right = Math.min(i0 + width - 1, u + scale * Math.max(0, dx, ex)),
+      bottom = Math.min(j0 + height - 1, v - scale * Math.min(0, dz, ez))
     for (
-      let j = Math.max(0, Math.ceil(v - scale * Math.max(0, dz, ez)));
+      let j = Math.max(j0, Math.ceil(v - scale * Math.max(0, dz, ez)));
       j <= bottom;
       j++
     ) {
       for (let a = left; a <= right; a++) {
-        const k = j * n + a
+        const k = (j - j0) * width + a - i0
         if (!ceiling[k]) continue
         const b = ((a - u) * ez - (v - j) * ex) / (area * scale),
           c = ((v - j) * dx - (a - u) * dz) / (area * scale)
@@ -112,23 +125,49 @@ function receivers({ p, count }, pixels, ceiling, n, scale) {
   }
 }
 
-export function lightMap(fixtures, ground, batches = [], compact = false) {
-  // Use the compact terrain's texel density on memory-limited devices.
-  const n = compact ? 2048 : 4096,
-    pixels = new Uint8Array(2 * n * n),
-    ceiling = new Uint8Array(n * n),
-    scale = n / 2000
+// The texels each fixture above the ground can reach, on the full grid.
+function footprints(fixtures, ground, n, scale) {
+  const lit = []
   for (const [x, y, z, beam, power] of fixtures) {
     const height = y - ground(x, z)
     if (height < 0.05) continue
     const r = (beam ?? Math.min(6.8, 1.55 + height * 1.26)) * scale
     const u = n / 2 + x * scale - 0.5,
       v = n / 2 - z * scale - 0.5
+    lit.push({ x, y, z, beam, power, r, u, v })
+  }
+  return lit
+}
+
+// The rectangle of the grid around all footprints, with one dark texel more
+// on every side.
+function litWindow(lit) {
+  if (!lit.length) return { i0: 0, j0: 0, width: 1, height: 1 }
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+  for (const { u, v, r } of lit) {
+    left = Math.min(left, Math.ceil(u - r))
+    top = Math.min(top, Math.ceil(v - r))
+    right = Math.max(right, Math.floor(u + r))
+    bottom = Math.max(bottom, Math.floor(v + r))
+  }
+  return { i0: left - 1, j0: top - 1, width: right - left + 3, height: bottom - top + 3 }
+}
+
+export function lightMap(fixtures, ground, batches = [], compact = false) {
+  // Use the compact terrain's texel density on memory-limited devices.
+  const n = compact ? 2048 : 4096,
+    scale = n / 2000,
+    lit = footprints(fixtures, ground, n, scale),
+    area = litWindow(lit),
+    { i0, j0, width, height } = area,
+    pixels = new Uint8Array(2 * width * height),
+    ceiling = new Uint8Array(width * height)
+  for (const { x, y, z, beam, power, r, u, v } of lit) {
     for (let j = Math.ceil(v - r); j <= v + r; j++) {
       for (let i = Math.ceil(u - r); i <= u + r; i++) {
         const t = ((i - u) ** 2 + (j - v) ** 2) / (r * r)
         if (t >= 1) continue
-        const k = j * n + i
+        const k = (j - j0) * width + i - i0
         if (!ceiling[k])
           pixels[2 * k + 1] = encode(
             ground(x + (i - u) / scale, z - (j - v) / scale),
@@ -146,8 +185,10 @@ export function lightMap(fixtures, ground, batches = [], compact = false) {
       }
     }
   }
-  for (const batch of batches) receivers(batch, pixels, ceiling, n, scale)
-  const map = new T.DataTexture(pixels, n, n, T.RGFormat)
+  for (const batch of batches)
+    receivers(batch, pixels, ceiling, area, n / 2 - 0.5, scale)
+  const map = new T.DataTexture(pixels, width, height, T.RGFormat)
+  map.userData.window = new T.Vector3(i0, j0, n)
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true
   return map

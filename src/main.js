@@ -1,5 +1,6 @@
 import { roomSite, waitForRooms } from './together/availability'
-import { dragControl } from './drag'
+import { dragControl, lookScale } from './drag'
+import { leaveKey } from './keys'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
@@ -27,9 +28,10 @@ import { benchInReach } from './benchReach'
 import { resetTourProgress } from './tourProgress'
 import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
+import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
-import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius } from './motion'
+import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
 import { broadWalk } from './broadStairs'
@@ -40,7 +42,7 @@ import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
 import { surfaceBake } from './surfaceBake'
 import { flightBlocked, obstruction } from './navigation'
-import { loadHeights } from './heights'
+import { loadHeights, loadTerrain } from './heights'
 import { chat, student, studentCount } from './students'
 import { friends, friendChanges } from './friends'
 import { friendPins } from './friendPins'
@@ -48,7 +50,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, photographicLight, viewShaders } from './light'
+import { addedSince, campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -56,6 +58,7 @@ import { places } from './places'
 import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
+import { soccerPlay } from './soccerPlay'
 import { soundtrack } from './music'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -85,12 +88,21 @@ const roomReady = hostedRooms && waitForRooms(location.origin, window, () => {
 })
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
-const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
+// The loading screen offers a reload only when these stop arriving.
+const progress = () => window.campusProgress?.()
+const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => {
+  if (!r.ok) throw Error(r.status + ' loading ' + k)
+  progress()
+  return r.json()
+})
+// Read before any wait. A new release can reload the page during startup, and a
+// new visit must have forgotten the last one's place before it does.
+const kept = keptPlace(location.hash, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
-  load('terrain'),
+  loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
   load('stars'),
-  loadHeights(edition),
+  loadHeights(edition).then(heights => (progress(), heights)),
   load('landmarks'),
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
@@ -147,6 +159,7 @@ const fields = surfaceBake(data)
 // construction stages. A microtask alone does not let the browser paint.
 function loadingStep(label) {
   if (label) $('#loading span').textContent = label
+  progress()
   return yieldTask()
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
@@ -172,7 +185,7 @@ const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 prepare(viewShaders(scene.children.slice(signalStart)))
-const crowdStart = scene.children.length
+const crowdModels = addedSince(scene)
 const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
@@ -211,6 +224,7 @@ function applyGraphics() {
   scene.userData.graphics = level
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
+  if (low) releaseHighBuffers(expose, sun)
   canvas.dataset.quality = level
   canvas.dataset.preference = graphics.choice
   const label = profiles[level].name
@@ -337,23 +351,17 @@ function sendWeather() {
 }
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
-const driveSound = cartMotor()
-let parkedView = false
-prepare(viewShaders(scene.children.slice(crowdStart)))
+// The soundtrack is set up with the controls, further down.
+let musicOutput = () => undefined
+const driveSound = cartMotor(() => musicOutput())
+prepare(viewShaders(crowdModels()))
 if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
-function startParkedCart() {
-  // A saved view should be silent. Open audio on the first driving input,
-  // while browsers still recognize the visitor's gesture.
-  if (!parkedView || !fleet.active) return
-  parkedView = false
-  driveSound.enter()
-}
 function syncCartSound() {
-  if (!fleet.active || parkedView || dialog.open || document.hidden || !document.hasFocus()) return
+  if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
 const blocked = (x, z, y) =>
-  (y===undefined && fleet.parked(x,z,mode===2?.52:.22)) ||
+  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22)) ||
   obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
@@ -361,11 +369,19 @@ const sight = (x, z, y) =>
     ? blocked(x, z)
     : (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
-const bikeBlocked = (x, z, wheel) =>
-  fleet.parked(x, z, wheel ? tyreRadius : .52) ||
-  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel)
+const bikeSolid = (x, z, wheel, shared) =>
+  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
+  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
+    undefined, undefined, undefined, shared)
+// The room judges a rider's middle. While connected, keep what it allows.
+const bikeBlocked = (x, z, wheel) => bikeSolid(x, z, wheel, !!social?.connected)
+// Movement also lets a rider who is already too close ride away.
+const bikeStepBlocked = (x, z, wheel) =>
+  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid))
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
-  bikeBlocked(x, z, wheel) || ground.peopleBlocked?.(x, z, 2, previousX, previousZ)
+  bikeStepBlocked(x, z, wheel) ||
+  ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
+  social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
 function onUpperWalk(){
   if(stairY===undefined)return false
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
@@ -373,6 +389,10 @@ function onUpperWalk(){
 }
 function startLevel(x,z){
   return inCatalina(x,z) ? ground(p.x,p.z) : broad.stairBase
+}
+function selectMode(button, selected) {
+  button.classList.toggle('selected', selected)
+  button.setAttribute('aria-pressed', selected)
 }
 function setMode(m) {
   if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
@@ -435,7 +455,7 @@ function setMode(m) {
   }
   document
     .querySelectorAll('.mode')
-    .forEach((el, i) => el.classList.toggle('selected', i === m))
+    .forEach((el, i) => selectMode(el, i === m))
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
@@ -594,6 +614,9 @@ function develop() {
   snapshot = undefined
   take?.()
 }
+const outdoorView = () => ({
+  ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
+})
 async function reportFix() {
   if (snapshot) return
   // Describe the view now. The visitor may move before the frame is encoded.
@@ -605,9 +628,7 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.origin + location.pathname, indoors ?? {
-      ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
-    }),
+    link: viewLink(location.origin + location.pathname, indoors ?? outdoorView()),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -810,6 +831,24 @@ function outdoorSeat(cart) {
   const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }
 }
+const scoreline = document.createElement('div')
+scoreline.id = 'score'
+scoreline.setAttribute('role', 'status')
+scoreline.hidden = true
+$('#hud').append(scoreline)
+const soccer = soccerPlay(scene, ground, {
+  show(text) {
+    if (scoreline.hidden !== !text) scoreline.hidden = !text
+    if (text && scoreline.textContent !== text) scoreline.textContent = text
+  },
+}, () => social?.connected
+  ? { now: social.now(), balls: social.world.soccer, send: social.send }
+  : undefined)
+// On foot or on a bike, outdoors, with nothing else going on.
+const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
+  !photo && !p.seat && !p.knockdown && !p.fall
+const kickOffer = () => mode === 0 && canPlay()
+  ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
 const rooms = places(p, replay, () => {
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
@@ -818,6 +857,8 @@ const rooms = places(p, replay, () => {
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
+    const kick = kickOffer()
+    if (kick) return kick
     const place = outdoorSeat(cart)
     if (place) return [place.prompt, () => {
       const { seat } = place
@@ -853,14 +894,12 @@ const rooms = places(p, replay, () => {
 function detailCarts(position) {
   fleet.detail(position, low, graphics.level === 'maximum', nightLight.value, p.braking)
 }
-function enterCart(cart, fromReport = false) {
+function enterCart(cart) {
   setMode(2)
   fleet.enter(cart,p)
   $('#interact').classList.add('in-cart')
-  parkedView = fromReport
-  if (!parkedView) driveSound.enter()
   syncCartSound()
-  document.querySelector('[data-mode="2"]').classList.remove('selected')
+  selectMode(document.querySelector('[data-mode="2"]'), false)
 }
 const navigation = directions({
   cam,
@@ -958,7 +997,7 @@ talk.onclick = () => {
     chat(nearby, modal, weatherKind(skyOptions), buddies)
   }
 }
-soundtrack($('#music'))
+musicOutput = soundtrack($('#music'))
 document
   .querySelectorAll('.mode')
   .forEach((el, i) => (el.onclick = () => setMode(i)))
@@ -995,7 +1034,7 @@ onblur = reset
 window.addEventListener('focus', syncCartSound)
 dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
-  if (dialog.open) return
+  if (dialog.open || leaveKey(e)) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
     photoMode(!photo)
     return
@@ -1016,15 +1055,16 @@ onkeydown = (e) => {
     }
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
+  // Space kicks too. It does nothing else on foot.
+  if (e.code === 'Space' && !e.repeat) kickOffer()?.[1]()
   keys[e.code] = true
-  if (e.code === 'KeyW' || e.code === 'KeyS') startParkedCart()
   syncCartSound()
   // Space is held to brake or climb. Cancel its repeats too, or releasing
   // it clicks the button that started the ride and parks the cart.
   if (e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
-  if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
+  if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
@@ -1042,6 +1082,8 @@ onkeydown = (e) => {
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
   keys[e.code] = false
+  // macOS sends no keyup for a letter let go while Command is held.
+  if (e.key === 'Meta') for (const code in keys) keys[code] = false
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
@@ -1050,7 +1092,8 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
   if (mode === 2) {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
-  } else p.yaw += dx * 0.003
+  // Games aim with the same drag, so they keep the finer rate.
+  } else p.yaw += dx * lookScale(games.running ? undefined : event.pointerType, innerWidth)
   p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, mode === 1 ? Math.PI / 2 : 1.45)
 }, () => {
   looking = true
@@ -1079,7 +1122,6 @@ const cancelStick = dragControl(stick, event => {
 }, event => {
   // Capturing a pointer still permits a WebKit selection drag underneath.
   event.preventDefault()
-  startParkedCart()
   syncCartSound()
   const bounds = stick.getBoundingClientRect()
   centerX = bounds.left + bounds.width / 2
@@ -1130,14 +1172,34 @@ let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
+// Most losses restore within a moment. Say something when this one does not.
+const lostNotice = document.createElement('div')
+lostNotice.id = 'graphicsLost'
+lostNotice.className = 'glass'
+lostNotice.setAttribute('role', 'status')
+document.body.append(lostNotice)
+let lostTimer
+function explainLoss() {
+  const reload = document.createElement('button')
+  reload.textContent = 'Reload'
+  reload.onclick = () => location.reload()
+  lostNotice.replaceChildren('The 3D view stopped.', reload)
+}
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
   reset()
   contextLosses++
   suspended = true
+  // Deletes are ignored while the context is lost. Left until later, these
+  // buffers would be deleted in the next context, which is a WebGL error.
+  releaseHighBuffers(expose, sun)
+  clearTimeout(lostTimer)
+  lostTimer = setTimeout(explainLoss, 3000)
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false
+  clearTimeout(lostTimer)
+  lostNotice.replaceChildren()
   renderer.info.autoReset = false
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
@@ -1241,7 +1303,11 @@ function frame(now) {
   } else if (rooms.inside) {
     // Shorter strides for navigating between furniture, even on diagonals.
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
+    const at = social?.connected && rooms.location()?.here
+    const before = at && { x: at.x, z: at.z }
     rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
+    // Indoors as outside, stop against a teammate instead of passing into them.
+    if (before && social.blocks(before, at)) Object.assign(at, before)
   }
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
@@ -1270,7 +1336,8 @@ function frame(now) {
             stairY=undefined
             return false
           }
-          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z)) return true
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z) ||
+            social?.blocks(p, {x,z})) return true
           // The raised or moving gun holds a visitor. Once it rests low they can hop off.
           if(perch!==undefined && cannonHolds(from,to)) return true
           if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
@@ -1283,6 +1350,16 @@ function frame(now) {
       mode !== 2,
       mode === 0 ? groundStride : undefined,
     )
+  if (!rooms.inside && soccer.tick(now, p,
+    { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
+  // Ease out of a teammate whose screen let them walk into this player.
+  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
+    const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)
+    if (push?.[0] || push?.[1]) {
+      if (rooms.inside) rooms.walk(...push)
+      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(ground(p.x, p.z), ground(x, z)))
+    }
+  }
   // A visitor on the gun is drawn toward the middle of its spine as they walk.
   if (perch !== undefined && mode === 0 && !rooms.inside && !fleet.active) {
     const [x, z] = cannonSpine(startX, startZ, p.x, p.z)
@@ -1322,7 +1399,12 @@ function frame(now) {
   p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
   if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
   const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
-  cam.position.set(p.x, floor + (mode === 1 ? p.alt : 1.77), p.z)
+  // What a walker sees on stairs. Everything else keeps the real floor.
+  const seen = mode === 0 && !p.fall && perch === undefined && !rooms.inside
+    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? ground(x, z) : walkingStep(x, z) ?? floor,
+      p.x, p.z, p.x - startX, p.z - startZ, floor, dt)
+    : floor
+  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   // A rider held at a wall must restart from rest, even if they keep
@@ -1339,7 +1421,7 @@ function frame(now) {
     drawn = null
   }
   const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
-    floor,
+    floor: seen,
     heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
   } : null
   const tilt =
@@ -1367,6 +1449,8 @@ function frame(now) {
   if ((mode === 2 && travel) || now - lastUpdate >= 50 || (mode === 0 && !rooms.inside && (f || s)) || crew.active) {
     const vehicle = rooms.inside || mode === 1 || social?.passenger ? 'none' : fleet.active ? 'cart' : mode === 2 ? 'bike' : 'walk'
     const state = updateWalkers(social?.connected ? social.now() : now - walkerPause, cam.position, low, hour, p, talk, mode === 2 ? travel : 0, vehicle, floor, rooms.location()?.origin)
+    // Knocking someone down takes the speed out of the bike.
+    if (state.bumped) stopRolling(p)
     nearby =
       mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
     if (!nearby) talk.hidden = true
@@ -1379,9 +1463,11 @@ function frame(now) {
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   const label = clock(ms)
-  if ($('#time').textContent !== label)
+  if ($('#time').textContent !== label) {
     $('#time').innerHTML =
       icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
+  }
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
@@ -1488,6 +1574,52 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+// Put the visitor into one exact view.
+function showView(at) {
+  // A view shared from the report form.
+  if (photo) photoMode(false)
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  // Finish any old trip before applying the destination. Leaving a cart
+  // can choose a nearby exit and send the last driver pose to a room.
+  if (fleet.active) setMode(0)
+  else social?.park() // Cancel a pending seat request before a late grant.
+  if (at.room) return rooms.restorePose(at)
+  rooms.leave()
+  const { mode: travel, seat, cart, ...view } = at
+  stairY = perch = undefined
+  if (cart) {
+    // Never reserve a shared seat or reposition a vehicle from a URL.
+    const vehicle = !social?.connected && fleet.nearest(view)
+    if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
+        Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
+      enterCart(vehicle)
+      linkedView = !!view.firstPerson
+      p.pitch = view.pitch
+      p.orbit = view.orbit
+      return
+    }
+    // A cart that has since moved can still be reviewed on foot.
+    view.yaw += view.orbit
+  }
+  // Place the visitor first so the mode change can move them out of a wall.
+  Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+  setMode(cart ? 0 : travel)
+  if (seat && !roomObjects) {
+    const candidate = outdoorSeat(fleet.nearest(p))?.seat
+    if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+      p.seat = candidate
+      p.seatArm = undefined
+    }
+  }
+  // Recreate the framing of a shared view until the next change of
+  // travel mode. Opening a report must not overwrite a saved preference.
+  if (travel !== 1) linkedView = !!view.firstPerson
+  if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
+  Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
+}
 const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
@@ -1562,52 +1694,7 @@ function visitLink(event) {
     return
   }
   const at = parseView(location.hash)
-  if (at) {
-    // A view shared from the report form.
-    if (photo) photoMode(false)
-    reset()
-    games.stop()
-    replay.stop()
-    dialog.close()
-    // Finish any old trip before applying the destination. Leaving a cart
-    // can choose a nearby exit and send the last driver pose to a room.
-    if (fleet.active) setMode(0)
-    else social?.park() // Cancel a pending seat request before a late grant.
-    if (at.room) return rooms.restorePose(at)
-    rooms.leave()
-    const { mode: travel, seat, cart, ...view } = at
-    stairY = perch = undefined
-    if (cart) {
-      // Never reserve a shared seat or reposition a vehicle from a URL.
-      const vehicle = !social?.connected && fleet.nearest(view)
-      if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
-          Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
-        enterCart(vehicle, true)
-        linkedView = !!view.firstPerson
-        p.pitch = view.pitch
-        p.orbit = view.orbit
-        return
-      }
-      // A cart that has since moved can still be reviewed on foot.
-      view.yaw += view.orbit
-    }
-    // Place the visitor first so the mode change can move them out of a wall.
-    Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
-    setMode(cart ? 0 : travel)
-    if (seat && !roomObjects) {
-      const candidate = outdoorSeat(fleet.nearest(p))?.seat
-      if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
-        p.seat = candidate
-        p.seatArm = undefined
-      }
-    }
-    // Recreate the framing of a shared view until the next change of
-    // travel mode. Opening a report must not overwrite a saved preference.
-    if (travel !== 1) linkedView = !!view.firstPerson
-    if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
-    Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
-    return
-  }
+  if (at) return showView(at)
   const index = exteriorIndex ?? (location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
     : stopIndex(location.hash))
@@ -1820,6 +1907,7 @@ async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
+    walkers: updateWalkers, blocked,
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),
@@ -1851,10 +1939,21 @@ if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
 visitLink()
+if (kept) {
+  showView(kept)
+  // The saved camera preference applies, unlike in a shared view.
+  linkedView = undefined
+}
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 startup = performance.now()
 $('#loading').remove()
+// Only once the campus is up, so an interrupted load keeps the earlier place.
+const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
+addEventListener('pagehide', savePlace)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) savePlace()
+})
 if (import.meta.env.PROD && !localRooms) saveCampus()
 if (roomReady) roomReady.then(async available => {
   if (!available) return

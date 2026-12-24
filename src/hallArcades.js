@@ -33,7 +33,15 @@ export function hallBarrier(X, Z, h, pad) {
   if (X < -164 || X > 27 || Z < 54 || Z > 129) return false
   if ((X + 12) ** 2 + (Z - 91.75) ** 2 < (pad + 0.13) ** 2) return h < 13.7
   if (h > 5.7 || (Z > 79 && Z < 109)) return false
-  for (const [left, right, face, sign, n, , turn] of runs) {
+  // Indexed, not destructured: this runs several times a frame.
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i],
+      left = run[0],
+      right = run[1],
+      face = run[2],
+      sign = run[3],
+      n = run[4],
+      turn = run[6]
     const { spring, ceiling } = profile(face)
     const x = turn ? Z : X,
       z = turn ? X : Z

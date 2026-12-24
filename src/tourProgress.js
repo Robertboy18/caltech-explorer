@@ -6,7 +6,7 @@ import { stops } from './routes'
 export const guide = 'https://www.caltech.edu/documents/153/Walking_Tour_2024.pdf'
 const entries = [
   ['beckman', 3, 'Count the 32 tapered columns around the auditorium. Its hanging lights were designed to resemble atoms.'],
-  ['beckman-institute', 4, 'Arnold Beckman invented the pH meter. The fountain in Glanville Courtyard takes the shape of a polyhedron.'],
+  ['beckman-institute', 4, 'Arnold Beckman invented the pH meter. Look through the water at the Gene Pool to find the tiled double helix. In Glanville Courtyard, the fountain takes the shape of a polyhedron.'],
   ['resnick', 4, 'Behind the sweep of glass, a timber frame connects the floors. The center opened in 2024.'],
   ['broad', 4, 'The façade pairs embossed stainless steel with travertine, a type of limestone.'],
   ['chen', 5, 'Researchers here study how the brain works and what changes with aging and disease.'],

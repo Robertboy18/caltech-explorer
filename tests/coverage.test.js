@@ -31,7 +31,8 @@ test('the model index covers every coded exterior with its original survey ID an
     buildings: 194,
     codes: 150,
     returns: 192,
-    rooms: 44,
+    // 44 from photographs and Page's illustrated entry hall.
+    rooms: 45,
   })
   expect(new Set(records.map((row) => row.building)).size).toBe(sites.length)
   for (const row of records) {
@@ -53,7 +54,7 @@ test('the collection keeps modeled rooms, shared numbers and detached buildings 
   expect(pick('Catalina').some((row) => row.code === '221')).toBe(true)
   expect(matchRecords(records, '', 'missing-roof')).toHaveLength(2)
   expect(pick('spiral stair')[0].code).toBe('016')
-  expect(matchRecords(records, '', 'rooms').flatMap((row) => row.rooms)).toHaveLength(44)
+  expect(matchRecords(records, '', 'rooms').flatMap((row) => row.rooms)).toHaveLength(45)
   expect(pick('Einstein Suite')[0].rooms.map(roomKey)).toEqual(['061', 'einstein'])
   expect(pick('120').length).toBe(2)
   expect(pick('096C')[0].code).toBe('096C')

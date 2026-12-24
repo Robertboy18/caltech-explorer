@@ -39,7 +39,7 @@ import { parkingBarrier } from './parking'
 import { tennisBarrier } from './tennis'
 import { glanvilleBarrier } from './glanvillePlan'
 import { inCatalina } from './catalinaAccess'
-import { tyreRadius } from './motion'
+import { tyreRadius, bikeRadius } from './motion'
 // The flight camera has a metre of clearance below its eye and a short
 // margin overhead. Test this entire vertical interval against measured
 // solids. The building index also needs the eye itself for thin roofs.
@@ -54,76 +54,78 @@ export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
 // by the full bike length a second time. Camera probes use absolute height.
 // ignore names contact shapes to leave out, for a view that may pass
 // through open ironwork a walker cannot.
-export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore) {
+// shared keeps a rider as far from buildings as the room's own map does.
+export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = false, buildingPad, ceiling, ignore, shared = false) {
   const floor = ground(x, z)
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
-  const radius = wheel ? tyreRadius : bike ? .52 : .22
+  const radius = wheel ? tyreRadius : bike ? bikeRadius : .22
   // Use the walking and riding radii in narrow South House doorways
   // and covered galleries. Keep the wider cart envelope.
   const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
-  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : .82)
+  // A rider only needs the width of the bars. The wheels check their own ends.
+  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : bike && !shared ? .42 : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
-    ardenBarrier(x,z,height,bike?.52:.22) ||
-    downsObstacle(x,z,y,height,bike?.52:.22) ||
+    ardenBarrier(x,z,height,bike?bikeRadius:.22) ||
+    downsObstacle(x,z,y,height,bike?bikeRadius:.22) ||
     inFlightBridge(x,z,y) ||
-    spaldingBarrier(x,z,height,bike?.52:.22) ||
-    cahillBarrier(x,z,y,bike?.52:.22) ||
-    yardBarrier(x,z,height,bike?.52:.22) ||
-    delMarBarrier(x,z,height,bike?.52:.22) ||
+    spaldingBarrier(x,z,height,bike?bikeRadius:.22) ||
+    cahillBarrier(x,z,y,bike?bikeRadius:.22) ||
+    yardBarrier(x,z,height,bike?bikeRadius:.22) ||
+    delMarBarrier(x,z,height,bike?bikeRadius:.22) ||
     Math.abs(x) > 495 ||
     z > 561 ||
     z < -575 ||
-    (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?.52:.22)) ||
+    (height<.96 && x< -229 && z> -113 && z< -101 && wilsonWall(x,z,bike?bikeRadius:.22)) ||
     glanvilleBarrier(x, z, height, radius) ||
-    northWalkBarrier(x,z,height,bike ? .52 : .22) ||
+    northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||
     mooreBarrier(x,z,height,radius) ||
     (height < .68 && z < -266.5 && z > -277.5 && (
-      (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? .52 : .22)) ||
-      (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? .52 : .22)) ||
-      (x > 56.43 && x < 64.93 && Math.abs(z + 272.55) < .14 + (bike ? .52 : .22))
+      (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? bikeRadius : .22)) ||
+      (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? bikeRadius : .22)) ||
+      (x > 56.43 && x < 64.93 && Math.abs(z + 272.55) < .14 + (bike ? bikeRadius : .22))
     )) ||
-    broadBarrier(x,z,height,bike ? .52 : .22) ||
-    auditoriumBarrier(x,z,height,bike ? .52 : .22) ||
-    terraceSeat(x,z,height,bike ? .52 : .22) ||
-    watsonObstacle(x,z,height,bike ? .52 : .22) ||
-    courtPost(x,z,height,bike?.52:.22) ||
-    (height<.6 && Math.hypot(x+154,z+229)<(bike?3.2:2.88)) ||
-    (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?.55:.23))) ||
+    broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    auditoriumBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    terraceSeat(x,z,height,bike ? bikeRadius : .22) ||
+    watsonObstacle(x,z,height,bike ? bikeRadius : .22) ||
+    courtPost(x,z,height,bike?bikeRadius:.22) ||
+    (height<.6 && Math.hypot(x+154,z+229)<(bike?3.02:2.88)) ||
+    (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?bikeRadius:.23))) ||
     (height < .92 && x > -172 && x < -162 && z > -85 && z < -72 &&
-      resnickTables.some(([a,c]) => (x-a)**2+(z-c)**2 < (bike ? 1.55 : 1.25)**2)) ||
-    frontageBarrier(x,z,height,bike?.52:.22) ||
-    libraryRail(x,z,height,bike?.52:.22) ||
-    (height < 1 && churchBarrier(x,z,bike ? .52 : .22)) ||
-    eastBarrier(x,z,height,bike ? .52 : .22) ||
-    averyBarrier(x,z,height,bike ? .52 : .22) ||
-    courtObstruction(x,z,height,bike ? .52 : .22) ||
+      resnickTables.some(([a,c]) => (x-a)**2+(z-c)**2 < (bike ? 1.39 : 1.25)**2)) ||
+    frontageBarrier(x,z,height,bike?bikeRadius:.22) ||
+    libraryRail(x,z,height,bike?bikeRadius:.22) ||
+    (height < 1 && churchBarrier(x,z,bike ? bikeRadius : .22)) ||
+    eastBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    averyBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    courtObstruction(x,z,height,bike ? bikeRadius : .22) ||
     (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||
-    trunkBarrier(x,z,height,bike ? .55 : .23) ||
-    engineeringBarrier(x,z,height,bike ? .55 : .23) ||
-    (y === undefined && labBarrier(x,z,bike ? .55 : .23)) ||
-    (height < 3.4 && garageWall(x,z,bike ? .55 : .23)) ||
+    trunkBarrier(x,z,height,bike ? bikeRadius : .23) ||
+    engineeringBarrier(x,z,height,bike ? bikeRadius : .23) ||
+    (y === undefined && labBarrier(x,z,bike ? bikeRadius : .23)) ||
+    (height < 3.4 && garageWall(x,z,bike ? bikeRadius : .23)) ||
     // The lower stairs beside the lily pond have a continuous raised
     // wall with its own collision. Reserve the actual axle and rider widths.
-    (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? 1.02 : .23)) ||
+    (y === undefined && wet(x, z, wheel || (bike && alongPondWall(x,z)) ? radius : bike ? bikeRadius : .23)) ||
     (height < 1.05 && ground.railBlocked?.(x, z, radius)) ||
-    plazaBarrier(x, z, height, bike ? 0.55 : 0.22) ||
-    courtBarrier(x, z, height, bike ? 0.55 : 0.22, top - floor) ||
-    fieldBarrier(x, z, height, bike ? 0.64 : 0.24) ||
-    chemistryObstacle(x,z,height,bike?.52:.22) ||
-    canopyBarrier(x,z,height,bike?.52:.22) ||
-    streetBarrier(x,z,height,bike?.52:.22) ||
-    gardenBarrier(x,z,height,bike?.55:.23) ||
-    wellBarrier(x,z,height,bike?.55:.23) ||
-    mallBarrier(x, z, height, bike ? 0.56 : 0.23) ||
-    deckBarrier(x, z, height, bike ? 1.02 : 0.28) ||
-    parkingBarrier(x, z, height, bike ? 1.02 : 0.27) ||
+    plazaBarrier(x, z, height, bike ? bikeRadius : 0.22) ||
+    courtBarrier(x, z, height, bike ? bikeRadius : 0.22, top - floor) ||
+    fieldBarrier(x, z, height, bike ? bikeRadius : 0.24) ||
+    chemistryObstacle(x,z,height,bike?bikeRadius:.22) ||
+    canopyBarrier(x,z,height,bike?bikeRadius:.22) ||
+    streetBarrier(x,z,height,bike?bikeRadius:.22) ||
+    gardenBarrier(x,z,height,bike?bikeRadius:.23) ||
+    wellBarrier(x,z,height,bike?bikeRadius:.23) ||
+    mallBarrier(x, z, height, bike ? bikeRadius : 0.23) ||
+    deckBarrier(x, z, height, bike ? bikeRadius : 0.28) ||
+    parkingBarrier(x, z, height, bike ? bikeRadius : 0.27) ||
     tennisBarrier(x, z, height) ||
     buildingAt(x, z, y ?? top) ||
     (y === undefined &&

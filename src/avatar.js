@@ -3,6 +3,7 @@ import { bicycle } from './bike'
 import { recoverReach, sweptCamera } from './lens'
 import * as T from 'three'
 import { scarfTail } from './scarf'
+import { tumble } from './tumble'
 export function avatars(cam, scene, bike = new T.Scene()) {
   const beaver = new T.Group()
   scene.add(beaver)
@@ -26,23 +27,36 @@ export function avatars(cam, scene, bike = new T.Scene()) {
     part(beaver, soft, paw, 0.807*s, 0.074, 0, 0.128, 0.096, 0.131, s*0.144)
     part(beaver, soft, paw, 0.275*s, -0.219, 0.357, 0.117, 0.114, 0.213)
   }
-  part(beaver, soft, 0xff570e, 0, 0.12, -0.15, 0.495, 0.139, 0.548)
-  part(beaver, soft, 0xffedcb, 0, 0.137, -0.15, 0.498, 0.025, 0.551)
-  part(beaver, soft, 0xff570e, -0.21, 0.13, 0.3, 0.134, 0.095, 0.12)
+  // The band round the shoulders is shaped to the gliding coat, so it lies
+  // over the back. The coat is tipped 1.14 radians and scaled 1.41 times,
+  // and at this height it measures 0.275 across by 0.251 deep.
+  const band = (radius, tube) =>
+    new T.TorusGeometry(radius, tube, 10, 48)
+      .scale(1, (radius - 0.024) / radius, 1)
+      .rotateX(Math.PI / 2)
+  for (const [geometry, color] of [
+    [band(0.29, 0.045), 0xff570e],
+    [band(0.329, 0.012), 0xffedcb],
+  ])
+    part(beaver, geometry, color, 0, 0.035, -0.077, 1.41, 1.41, 1.41, 0, -1.14)
+  part(beaver, soft, 0xff570e, -0.23, 0.31, 0.05, 0.134, 0.095, 0.12)
   const scarf = scarfTail(beaver, 0.78, 0.226, 0xff570e)
-  scarf.position.set(-0.21, 0.13, 0.3)
+  scarf.position.set(-0.23, 0.31, 0.05)
   scarf.rotation.set(0.075, -0.48, -0.13, 'YXZ')
   scene.add(bike)
   const pedal = bicycle(bike, part, soft, box, stick, model)
   const update = (mode, time, bank, aspect, p, ground, travel, blocked, photo, cart, walk) => {
     const riderMode = mode === 0 && !walk ? -1 : mode
+    const down = riderMode === 0 && p.knockdown && !p.seat && !cart && tumble(p.knockdown)
+    // Borrow the crouch for this frame only. Movement never sees it.
+    const lifting = p.lift
+    if (down) p.lift = down.lift
     pedal(riderMode, p, ground, travel, bank, cam, blocked, walk?.floor, walk?.heading, cart)
-    if (riderMode === 0 && p.knockdown && !p.seat && !cart) {
-      // Pivot from the feet about the impact heading. Keep the underside
-      // of the torso above the floor even at maximum pitch.
-      const t = p.knockdown.tilt
-      bike.rotation.set(-1.47*t, -p.knockdown.yaw, 0, 'YXZ')
-      bike.position.y += t*.61
+    if (down) {
+      p.lift = lifting
+      // Pivot from the feet about the impact heading.
+      bike.rotation.set(-down.pitch, -p.knockdown.yaw + down.shake, 0, 'YXZ')
+      bike.position.y += down.raise
     }
     beaver.visible = mode === 1 && !photo
     if (!beaver.visible) {

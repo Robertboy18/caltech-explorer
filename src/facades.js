@@ -40,15 +40,13 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
   const eastGallery = (o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01)
-  const broad = style === 'broad'
-  const wilson = broad && Math.abs(pos(0,0,0)[0]+217.15)<.1 && len>25
-  const n = houseCourt && edge === 4 ? 9 : wilson ? 7 : passage
+  const n = houseCourt && edge === 4 ? 9 : passage
         ? len > 20
           ? 21
           : 5
         : Math.max(1, Math.round(len / pitch)),
     w = len / n
-  const floors = o.code==='031' ? 2 : broad || o.code==='030' ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
+  const floors = o.code==='031' ? 2 : o.code==='030' ? 3 : Math.min(7, Math.max(1, Math.round(h / 4))),
     fh = h / floors
   const panel = (u, y, width, height, depth, color) =>
     plane(u - width / 2, y, width, height, depth, color)
@@ -87,18 +85,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
   }
   if (style === 'mall') return false
   if (len < 1.4) return true
-  if (broad) {
-    // White panel joints and the continuous stair glazing at the north end.
-    for(let i=1;i<18;i++)
-      panel(len/2,h*i/18,len,i%6 ? .033 : .095,.029,'#afb6ba')
-    for(let i=1;i<n;i++) panel(i*w,0,.035,h,.032,'#b7bfc2')
-    if(wilson){
-      glazing(w/2,.17,2.28,h-.55)
-      for(let i=1;i<18;i++)
-        panel(w/2,h*i/18,2.3,i%6 ? .055 : .17,.13,'#d5dce0')
-    }
-    if(len<3) return true
-  }
   if (style === 'plant') {
     if (['273','274','276'].includes(o.code)) {
       // Low opaque service screens. No loading bays or upper storeys.
@@ -347,7 +333,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       if(o.code==='033W' && edge===1 && k===n-1)continue
       const u = (k + 0.5) * w,
         door =
-          j === 0 && !wilson && !houseCourt &&
+          j === 0 && !houseCourt &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
           k === Math.floor(n / 2) &&
           n >= 4 &&
@@ -452,24 +438,6 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             arc(i, r + 0.18, 0.71),
             trim,
           )
-        }
-        continue
-      }
-      if (broad && !door) {
-        if(wilson && !k) continue
-        // Narrow punched windows under projecting, slatted aluminum shades.
-        const sill=v+fh*.24, top=sill+1.78
-        glazing(u,sill,1.24,1.72)
-        box(u,sill,1.42,.1,.15,.34,'#bbc4ca')
-        for(const side of [-1,1]){
-          box(u+side*.65,sill+.86,.08,1.76,.1,.17,'#d2d8da')
-          box(u+side*.63,top-1.07,.045,.045,.52,.94,'#59636d')
-        }
-        const edge=(side,t)=>pos(u+side*.72,top-1.08*t,.09+.91*t)
-        for(let i=0;i<6;i++){
-          const a=i/6, d=(i+1)/6
-          b.quad(edge(-1,d),edge(1,d),edge(1,a),edge(-1,a),'#8896a4')
-          box(u,top-1.08*d,1.45,.036,.09+.91*d,.04,'#657381')
         }
         continue
       }

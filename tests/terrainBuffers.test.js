@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest'
 import { PlaneGeometry } from 'three'
 import { surveyNormals, terrainBuffers, terrainGrid } from '../src/terrainGrid'
 import { lightMap } from '../src/lighting'
+import { lightTexel } from './lightTexel'
 
 describe('terrain rendering uses the same triangles as movement', () => {
   test.each([3, 257])('keeps Three.js winding and the exact plane diagonal at %i columns', n => {
@@ -42,11 +43,10 @@ describe('terrain rendering uses the same triangles as movement', () => {
   })
 
   test('a compact light field still samples the same world extent and receiver height', () => {
-    const image = lightMap([[125, 4, -125]], () => 1, [], true).image
-    expect(image.width).toBe(2048)
-    const center = Math.round(image.width * (.5 + 125/2000))
-    const pixel = (center * image.width + center) * 2
-    expect(image.data[pixel]).toBeGreaterThan(0)
-    expect(image.data[pixel+1]).toBe(105)
+    const map = lightMap([[125, 4, -125]], () => 1, [], true)
+    expect(map.userData.window.z).toBe(2048)
+    const center = Math.round(2048 * (.5 + 125/2000))
+    expect(lightTexel(map, center, center, 0)).toBeGreaterThan(0)
+    expect(lightTexel(map, center, center, 1)).toBe(105)
   })
 })

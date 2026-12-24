@@ -1,5 +1,5 @@
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
-import { poolShader } from './lighting'
+import { poolShader, poolUniforms } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
@@ -63,7 +63,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
     receiveBikeShadow(s, 'terrainPoint')
     for (const key of ['wetPass', 'airTime', 'rainField', 'tile', 'rainfall', 'damp', 'skylight', 'sunward'])
       s.uniforms[key] = air[key]
-    s.uniforms.poolsMap = poolsMap
+    poolUniforms(s, poolsMap)
     s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }
     s.uniforms.roads = { value: roads }
@@ -103,6 +103,9 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool olive=campus.x>=117. && campus.x<294. && abs(campus.y-92.6)<7.5;
    bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
    bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
+   // The walk below the Athenaeum's west arcade, as painted in surfaces.js.
+   bool athenaeum=campus.x>=296.2 && campus.x<=301.1 && campus.y>=74.9 && campus.y<=116.6 ||
+     campus.x>301.1 && campus.x<=307. && campus.y>=87.6 && campus.y<=100.;
    // Moore Walk narrows at Avery. Follow its mapped edges from the
    // west end of Bechtel to the sidewalk at Holliston.
    float northEdge=mix(-266.7,-266.2,clamp((campus.x-17.)/121.,0.,1.))
@@ -137,7 +140,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      (x> -334.51 && x< -329.79 && z> -195.26 && z< -191.41) ||
      (z< -138.2 && z> -145.34 && x> -339.01 && x< -330.02 &&
        z> -145.29-.804*min(0.,x+337.84));
-   bool brick=catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances) && base.r>base.g*1.08 && base.r>base.b*1.18;
+   bool brick=catalina || rickenbaugh || residence || alumni || moore || sidePaths || (olive||orange||entrances||athenaeum) && base.r>base.g*1.08 && base.r>base.b*1.18;
    bool labs=campus.x>=-212.2 && (
      (campus.x<-103.9 && campus.y>74.1 && campus.y<78.1) ||
      (campus.x<-104.5 && (campus.x<-162. || campus.x>-142.4) && campus.y>110.1 && campus.y<114.));

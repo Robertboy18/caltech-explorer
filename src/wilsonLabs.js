@@ -4,44 +4,10 @@ import { steeleLink, linkDeck } from './watson'
 import { ConeGeometry } from 'three'
 import { arch } from './labCourt'
 import { hedge, vines, lamp, rack } from './walkDetails'
+import { broad, broadFace, broadGrounds } from './broadCenter'
 
 const white='#f6f1e6', limestone='#dac6a7', metal='#b3b6b5', iron='#363636', pane='#243440'
 const sides=[-1,1]
-
-// Heights and setbacks estimated from the November 2026 Wilson view.
-// Retain the north lab wing and its awnings. The stair lantern rises
-// behind the lower south return and the small sloping-roof annex.
-function broad(b,o){
-  const y=o.base
-  function block(x,X,z,Z,H,c){
-    const w=X-x,d=Z-z,u=(x+X)/2,v=(z+Z)/2
-    b.box(u,y+H/2-1,v,w,H+2,d,c)
-    for(let j=.85;j<H;j+=.85)b.box(u,y+j,v,w+.03,.027,d+.03,'#abb3b9')
-    for(let j=x+1;j<X;j+=1.35)b.box(j,y+H/2,Z,.026,H,.042,metal)
-    for(let j=z+1;j<Z;j+=1.35)b.box(x,y+H/2,j,.042,H,.026,metal)
-    b.box(u,y+H-.46,v,w+.08,.22,d+.08,'#919aa1')
-  }
-  b.box(-200.3,y+6,-216.3,.09,18.8,13.69,'#dce0e1')
-  block(-209.71,-200.3,-223.15,-220.64,15.9,'#d4d9db')
-  block(-213.25,-200.3,-220.64,-209.46,10.5,'#e4e6e6')
-  block(-217.1,-213.14,-219.75,-210.25,6.25,'#eef0ee')
-  b.box(-215.12,y+6.26,-215,4.13,1.08,9.68,'#d8deda',0,0,-.098)
-  b.box(-217.14,y+1.47,-212,.1,2.93,1.31,'#717c80')
-  b.box(-217.57,y+3,-212,1.04,.13,2,metal)
-  block(-205.6,-199.9,-220.7,-211.15,17.92,'#dce1e3')
-  for(const [x,z,w,a] of [[-205.69,-215.88,7.82,-Math.PI/2],[-202.76,-211.06,4.45,0]]){
-    const bar=(u,h,width,height,d,c)=>b.box(x+Math.cos(a)*u+Math.sin(a)*d,y+h,z-Math.sin(a)*u+Math.cos(a)*d,width,height,.08,c,a)
-    bar(0,13.85,w,6.82,0,'#517383')
-    for(let j=0;j<9;j++)bar(0,10.65+j*.82,w,j===1?.2:.063,.08,metal)
-    for(let j=-1;j<=1;j++)bar(w*j/3,13.85,.082,6.82,.09,metal)
-  }
-  b.cyl(-208,y+16.26,-222,.5,1.1,metal)
-  for(let j=0;j<2;j++){
-    const x=-212.5+j*2
-    b.box(x,y+1.47,-209.4,1.88,3.1,.1,pane)
-    b.box(x,y+3.14,-209,2.05,.18,.94,metal)
-  }
-}
 
 // The low Ginsburg terrace ends at the west return of the glazed labs.
 function ginsburg(b,o){
@@ -130,15 +96,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     for(const h of [v+6.15,v+10.05])window(m,h,1.34,2.12,2,2)
     return true
   }
-  if(code==='096' && i===12){
-    wall('#e0e5e6')
-    for(let v=.86;v<h;v+=.85)plane(0,v,L,.028,.03,metal)
-    return true
-  }
-  if(code==='096' && i>=2 && i<=11){
-    if(i===2)plane(0,-4,L,h+4,0,'#dce0e1')
-    return true
-  }
+  if(code==='096')return broadFace(b,o,i,L,plane,box,pos,ground)
   if(code==='036'){
     if(i===11){
       box(m,3.58,6.48,.17,1.24,2.55,metal)
@@ -375,14 +333,19 @@ const walls=[
 ]
 // Two four-seat sets fit between each pair of Alles pergola posts.
 const allesRows=[31,53], allesTables=[-207.25,-203.75,-200.25,-196.75]
+// Indexed loops: this runs several times a frame.
 export function streetBarrier(x,z,h,pad){
-  if(h<.92 && x> -210 && x< -194 && allesRows.some(row=>Math.abs(row-z)<1.27+pad))
-    for(const a of allesTables)for(const row of allesRows)
-      if(Math.hypot(x-a,z-row)<1.24+pad)return true
+  if(h<.92 && x> -210 && x< -194)
+    for(let i=0;i<allesTables.length;i++)for(let j=0;j<allesRows.length;j++)
+      if(Math.hypot(x-allesTables[i],z-allesRows[j])<1.24+pad)return true
   if(x>97 && x<101 && z> -79.5 && z< -71.3)
     return (h>4 && h<5.57) || (h>7.3 && h<8)
   if(x>=32 || x<=-226 || h>2.4 || (z<26 && Math.abs(z+211.74)>1))return false
-  return walls.some(([a,c,w,d,H])=>h<H && Math.abs(x-a)<w/2+pad && Math.abs(z-c)<d/2+pad)
+  for(let i=0;i<walls.length;i++){
+    const wall=walls[i]
+    if(h<wall[4] && Math.abs(x-wall[0])<wall[2]/2+pad && Math.abs(z-wall[1])<wall[3]/2+pad)return true
+  }
+  return false
 }
 
 export function streetGardens(b,g){
@@ -513,4 +476,5 @@ export function streetGardens(b,g){
     for(const k of sides)b.box(99+s*1.84,deck+1.64,-75.2+k*3.33,.14,3.29,.14,white)
   }
   for(let i=0;i<6;i++)b.box(103+i*.69,g(103,-73)+1.56,-73.61,.1,3.3,1.25,'#456158',i%2?.56:-.56,0,.21)
+  broadGrounds(b,g)
 }

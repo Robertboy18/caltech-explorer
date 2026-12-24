@@ -123,4 +123,6 @@ export function soundtrack(button) {
   window.addEventListener('focus', resume)
   document.addEventListener('visibilitychange', resume)
   sync()
+  // Other sounds join the music only while it is playing.
+  return () => (timer ? ctx : undefined)
 }

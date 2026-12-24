@@ -1,5 +1,5 @@
 import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
-import { porchHouse, officeDoor } from './northPorch'
+import { porchHouse, officeDoor, pageDoorAt, pageLandings } from './northPorch'
 import { cannonSite } from './fleming'
 import { cafeView, courtyardView, windowDelay } from './cafeView'
 import { cahillWindows } from './cahillLobby'
@@ -115,13 +115,15 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (item.code === '003') return enter()
     activeItem = item
     const fairchild = item === library
-    entry = fairchild && door === 'west' ? 'west' : east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : 'main'
+    entry = fairchild && door === 'west' ? 'west' : east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : door === 'court' ? 'court' : 'main'
     replay.stop()
     origin = fairchild ? fairchildDoors[entry] : item === cahill ? cahillLanding(atCahillDoor(p) ? cahillEntry.door-p.x : 0)
       : item === ramo && !atRamoDoor(p) ? ramoLanding(east)
       : item.code === '051'
       ? (patio ? patioExit : northExit)
       : item.code === '052' ? (door === 'porch' ? northLanding : westLanding)
+      // Page's doors are far apart: come out of the one that was used.
+      : item.code === '053' ? pageLandings[door === 'court' ? 'court' : 'porch']
       : { yaw: p.yaw, pitch: p.pitch }
     previousView = null
     windowView = windowPosition = undefined
@@ -142,9 +144,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         loungeView(scene, cull, item.code, building.base, room.windows)
     }
     inside = true
-    here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
+    here = east ? {...room.eastSpawn} : door === 'porch' ? {...room.porch} : door === 'court' ? {...room.court} : room.spawn ? {...room.spawn} : patio ? {x:-2.216,z:-20.406} : { x: 0, z: room.start }
     const portrait = innerWidth < innerHeight && room.spawn?.portraitYaw !== undefined
     p.yaw = patio ? Math.PI/2 : portrait ? room.spawn.portraitYaw : room.spawn?.yaw ?? 0
+    if (door === 'court') p.yaw = Math.PI
     p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
     if (fairchild) {
       const pose = libraryArrival(level,entry,via)
@@ -327,6 +330,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (door === 'west') return offer('Browne · Terrace', door)
       return show()
     }
+    if (item.code === '053') {
+      const door = pageDoorAt(p)
+      return door ? offer(item.name, door === 'court' ? door : undefined) : show()
+    }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
   function update(games, mode, moving, arrival) {
@@ -448,7 +455,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     // use the physical doorway and its return position.
     const selected = arrival && byVisit.get(arrival)
     if (selected && distance(...arrival.walk) < 0.65 &&
-        !['003', '017', '051', '052', '077'].includes(selected.code)) {
+        !['003', '017', '051', '052', '053', '077'].includes(selected.code)) {
       offerEntry(selected)
       return offeredVisit
     }

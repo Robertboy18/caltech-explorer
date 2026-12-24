@@ -1,3 +1,4 @@
+import { newMatch, touchBall } from '../src/soccer.js'
 import { environment, changeEnvironment } from './clock.js'
 import { recruit, releaseBuddy } from './buddies.js'
 import { initMotion, advanceMotion, talkTo, studentPosition } from './motion.js'
@@ -15,6 +16,7 @@ export function createWorld(wall) {
     motion: initMotion(),
     objects: createObjects(),
     activities: createActivities(),
+    soccer: newMatch(),
   }
 }
 
@@ -30,6 +32,7 @@ export function worldCommand(s, p, msg, now, wall) {
   if (msg.type === 'environment')
     return s.host === p.id && changeEnvironment(s.world, msg, now, wall)
   if (msg.type === 'activity') return activityAction(s, p, msg, now)
+  if (msg.type === 'ball') return touchBall(s.world, p.pose, msg, now)
   if (msg.type === 'buddy') {
     if (msg.student === null) return releaseBuddy(s.world.motion, p.id, now)
     if (!Number.isInteger(msg.student) || msg.student < 0) return false

@@ -2,8 +2,12 @@
 // the rider and handlebars. The other two track the front and rear tyres.
 export const axle = .598
 export const tyreRadius = .365
+// Half the width of the handlebars with the rider's elbows, a little over.
+export const bikeRadius = .36
 export const groundStride = .12
 const riser = .24, shortDrop = .65
+// Small turns tried when a post or a door frame clips the bike.
+const glances = [.04, -.04, .08, -.08, .12, -.12]
 
 // Probe the leading edge of the camera on short increments. This keeps a
 // late frame from carrying a flight through a canopy or an open arcade.
@@ -50,6 +54,28 @@ export function supportedHeight(p, floor, dt) {
   return floor
 }
 
+// Treads arrive as jumps in height, which looks like a run of little hops.
+// Show a walker on the line through them instead: the mean over one tread
+// along the way they are going. It is only what they see. Collision and falls
+// keep the real floor, and anything bigger than a step is left out.
+const tread = .4, taps = 25, biggestStep = .35
+export function glide(state, floorAt, x, z, dx, dz, floor, dt) {
+  const far = Math.hypot(dx, dz)
+  if (far > 1e-4) {
+    let sum = 0
+    for (let i = 0; i < taps; i++) {
+      const at = tread * (i / (taps - 1) - .5) / far
+      const rise = floorAt(x + dx * at, z + dz * at) - floor
+      if (Math.abs(rise) <= biggestStep) sum += rise
+    }
+    state.rise = sum / taps
+  } else if (state.rise) {
+    // Come to rest on the tread underfoot.
+    state.rise = Math.abs(state.rise) < .001 ? 0 : state.rise * Math.exp(-14 * dt)
+  }
+  return floor + (state.rise || 0)
+}
+
 // Each wheel leaves a kerb at a different instant. Follow the fall of the
 // actual contact patches, including if the rider stops between the edges.
 function trackDrops(p, last, next) {
@@ -82,6 +108,11 @@ function wheelHeights(x, z, yaw, ground, blocked, previous) {
   return { x, z, u, v, front, rear, center }
 }
 
+// A connected rider keeps the room's wider margin from buildings. The room
+// lets one who is already inside it ride out, so the client has to as well.
+export const keepsRoomMargin = (connected, at, solid) =>
+  !!connected && !solid(at.x, at.z, false, true)
+
 export function canRide(x, z, yaw, ground, blocked) {
   return !!wheelHeights(x, z, yaw, ground, blocked)
 }
@@ -111,16 +142,21 @@ export function ride(p, turn, distance, ground, blocked) {
       }
     }
     if (distance) {
-      const x = p.x + Math.sin(p.yaw) * distance / count
-      const z = p.z - Math.cos(p.yaw) * distance / count
-      const next = wheelHeights(x, z, p.yaw, ground, blocked, last)
-      if (next) {
+      let moved = false
+      // Straight on first. A glancing contact steers along the edge instead.
+      for (const offset of [0, ...glances]) {
+        const yaw = p.yaw + offset
+        const x = p.x + Math.sin(yaw) * distance / count
+        const z = p.z - Math.cos(yaw) * distance / count
+        const next = wheelHeights(x, z, yaw, ground, blocked, last)
+        if (!next) continue
         trackDrops(p, last, next)
-        p.x = x
-        p.z = z
+        Object.assign(p, { x, z, yaw })
         last = next
-        changed = true
-      } else complete = false
+        moved = changed = true
+        break
+      }
+      if (!moved) complete = false
     }
     if (!changed) break
   }

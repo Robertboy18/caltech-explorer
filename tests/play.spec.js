@@ -849,10 +849,14 @@ test('return to the North Houses porch from both the card and keyboard', async (
   await useLowGraphics(page)
   await page.goto('/#page-landing')
   await expect(at('#card h3')).toHaveText('Page House', { timeout: 90000 })
+  // At the foot of the steps: the card can take you in, but E has no door here.
   await expect(door).toBeHidden()
-  await expect(at('#card .enterRoom')).toHaveCount(0)
   await key('e')
   await expect(at('body')).not.toHaveClass(/indoors/)
+  await at('#card .enterRoom').click()
+  await expect(at('#exitGym')).toContainText('Page House')
+  await at('#exitGym').click()
+  await expect(door).toHaveText('Enter Page House')
   await page.goto('/#lloyd-entry')
   {
     const house = 'Lloyd House'

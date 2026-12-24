@@ -25,7 +25,7 @@ test('the ninth-floor camera can see through the tower while sunlight still hits
       expect(tower.layers.test(shadows)).toBe(true)
       expect(eye.position.x).toBeCloseTo(-76.03)
       // Terrace + exterior sill - the 85 cm interior sill + eye level.
-      expect(eye.position.y).toBeCloseTo(2.2 + 35.86 - 0.85 + 1.66)
+      expect(eye.position.y).toBeCloseTo(2.2 + 37 - 0.85 + 1.66)
       expect(eye.position.z).toBeCloseTo(87.18)
       throw new Error('interrupted')
     },
@@ -103,5 +103,5 @@ test('survey levels separate the Caltech Hall roof, east pier and pool rotunda',
   expect(roofAt(tower,-62.6,96.275)).toBeCloseTo(46.3)
   expect(roofAt(tower,-77,92)).toBeCloseTo(45.05)
   expect(roofAt(tower,-77,85)).toBeCloseTo(41.4)
-  expect(roofAt(tower,-53,92)).toBeCloseTo(6.02)
+  expect(roofAt(tower,-53,92)).toBeCloseTo(6.99)
 })

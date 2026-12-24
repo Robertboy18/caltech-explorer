@@ -132,6 +132,31 @@ dialog .affiliation {
   backdrop-filter: blur(18px) saturate(135%);
   border-radius: 16px;
 }
+#graphicsLost {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 92vw;
+  padding: 8px 8px 8px 16px;
+  z-index: 5;
+}
+#graphicsLost button {
+  color: #ffb680;
+  font-weight: 750;
+}
+/* The empty live region stays in the page, unseen, until it has something to say. */
+#graphicsLost:empty {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 #brand {
   top: var(--edge);
   left: var(--edge);
@@ -1720,4 +1745,27 @@ dialog .friend-actions button:hover { background: #ffffff20 }
 }
 .friend-atlas .person-chip::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Cpath d='M8 13.4 3.3 8.7a2.9 2.9 0 0 1 4.1-4.1l.6.6.6-.6a2.9 2.9 0 0 1 4.1 4.1z'/%3E%3C/svg%3E");
+}
+
+#hud #score {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #152533e8;
+  color: #fff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Beside the map rather than over it on a narrow screen. */
+@media (max-width: 600px) {
+  #hud #score {
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    transform: none;
+  }
 }

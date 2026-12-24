@@ -8,6 +8,7 @@ import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
+import { athenaeumWalk } from './surfaces'
 import * as T from 'three'
 import { bounds } from './geo'
 import { bedClearance, plantingRing } from './planting'
@@ -122,6 +123,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   // rescanning every arrival point for each blade of grass.
   const approach = bedClearance(roadWalks, data.visits)
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
+  // Lay the Athenaeum brick only now, so it leaves the random sequence alone.
+  athenaeumWalk(ctx)
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
@@ -190,7 +193,9 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
         (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
-        (x>148.36 && x<265.7 && z>84.05 && z<103.97)) {
+        (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
+        // Nothing grows through the walk below the Athenaeum's arcade.
+        (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)
       return
     }

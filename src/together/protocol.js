@@ -120,6 +120,7 @@ const commands = new Set([
   'board',
   'park',
   'activity',
+  'ball',
   'object',
   'talk',
   'buddy',
@@ -155,6 +156,14 @@ export function validCommand(m) {
       (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
+  if (m.type === 'ball')
+    return (
+      (m.pitch === 0 || m.pitch === 1) &&
+      [m.vx, m.vz].every((v) => Number.isFinite(v) && Math.abs(v) <= 25) &&
+      Number.isFinite(m.vy) &&
+      m.vy >= 0 &&
+      m.vy <= 8
+    )
   if (m.type === 'meet') return typeof m.on === 'boolean'
   if (m.type === 'judge') return validID(m.serial) && typeof m.yes === 'boolean'
   if (['object', 'activity', 'environment'].includes(m.type)) return typeof m.action === 'string'

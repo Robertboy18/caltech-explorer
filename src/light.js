@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { air } from './weather'
 import { yieldTask } from './loadSlices'
+import { reflectAhead } from './reflections'
 
 // Only sample repeated vegetation once per program. Explicit requests
 // include hand-picked variants even if they share a material.
@@ -43,6 +44,13 @@ export function viewShaders(models) {
   return samples.values()
 }
 
+// Planting tiles leave the scene once the draw groups are made, so child
+// positions shift. Remember the objects to find the models added later.
+export function addedSince(scene) {
+  const before = new Set(scene.children)
+  return () => scene.children.filter((o) => !before.has(o) && !o.userData.merged)
+}
+
 // The desktop terrain is a single 64 MiB canvas. Upload complete bands
 // between input turns. Keep the original image for GL context restoration.
 export function uploadTerrain(renderer, texture) {
@@ -83,6 +91,14 @@ async function uploadBands(renderer, texture, width, height) {
     texture.mipmapsAutoUpdate = true
   }
   renderer.initTexture(texture)
+}
+
+// Low and Performance draw neither sun shadows nor the post pass. Give back
+// their buffers, which three allocates again on the next High frame.
+export function releaseHighBuffers(expose, sun) {
+  sun.shadow.dispose()
+  sun.shadow.map = null
+  expose.release()
 }
 
 // Contact shading from the depth of the same frame. No second scene traversal.
@@ -209,7 +225,14 @@ export function photographicLight(renderer) {
   )
   quad.frustumCulled = false
   function draw(scene, cam, backdrop) {
-    if (!backdrop) return renderer.render(scene, cam)
+    if (!backdrop) {
+      const done = reflectAhead(renderer, scene, cam)
+      try {
+        return renderer.render(scene, cam)
+      } finally {
+        done()
+      }
+    }
     const background = scene.background, autoClear = renderer.autoClear
     try {
       backdrop(renderer)
@@ -247,6 +270,8 @@ export function photographicLight(renderer) {
       air.wetPass.value = false
     }
   }
+  // The target keeps its settings, so a later frame can fill it again.
+  present.release = () => target.dispose()
   // Submit window materials in one batch before the first outdoor draw.
   // The interior itself uses a different set of lights and fog.
   present.prepareModel = (model, scene, cam, low) => {

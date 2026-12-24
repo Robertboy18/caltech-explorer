@@ -160,6 +160,8 @@ finishes.set('#f8f7f2',9)
 finishes.set('#f9f3da',10)
 // Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
 finishes.set('#d5c3a3', 11)
+// Broad Center's coursed limestone. Block sizes are estimated from 2011 photos.
+finishes.set('#f1e9d6', 20)
 for (const c of [
   '#576365', '#48565a', '#424e56', '#2b4040', '#566466',
   '#716e6b', '#42504c', '#59726b', '#608178',
@@ -189,12 +191,12 @@ export function glazing(shader, centerGrade) {
   const io = 'varying float pane; varying vec3 pointOnWall; varying vec3 sash;\n'
   shader.vertexShader =
     io +
-    'attribute float glazing;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-       pane=mod(glazing,32.);
-       sash=mod(floor(glazing/vec3(64.,128.,32.)),2.);
+       // The glass flags travel with the finish index. See finishShader().
+       pane=mod(finish.y,32.);
+       sash=mod(floor(finish.y/vec3(64.,128.,32.)),2.);
        pointOnWall=position;`,
     ).replace(
       '#include <shadowmap_vertex>',
@@ -234,7 +236,18 @@ export function glazing(shader, centerGrade) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>18.5){
+ if(pane>19.5){
+   // Running-bond courses, about 0.75 m tall with 1.65 m blocks, and a
+   // slightly different tone for each block.
+   vec2 cell=wall/vec2(1.65,.75);
+   cell.x+=.5*mod(floor(cell.y),2.);
+   float block=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
+   float upright=1.-step(.74,abs(worldN.y));
+   // Bed joints read more strongly than the uprights. grout() filters itself.
+   float courses=max(grout(vec2(cell.x,.5),.01),1.3*grout(vec2(.5,cell.y),.018));
+   outgoingLight*=1.+detail*(.075*block+.09*(weather.a-.5)+.07*(tiny.r-.5))
+     -upright*(.12+.1*detail)*courses;
+ }else if(pane>18.5){
    // The orange cloth transmits warm daylight to its shaded underside.
    // Follow the visible normal on these open, double-sided canopies.
    float underside=smoothstep(.2,.85,-worldN.y);

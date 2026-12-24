@@ -143,7 +143,7 @@ export function interpolate(old, next, dt) {
   return v
 }
 
-export function visitors({ scene, cam, rooms, sight, fleet }) {
+export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   const peers = new Map()
   const reactions = new Map()
   let previousRoom,
@@ -164,11 +164,30 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
     for (const a of state.players)
       if (!a.away && a.id !== id && !peers.has(a.id)) peers.set(a.id, {})
   }
+  // Velocity over the last few samples. Packets can arrive bunched, so compare
+  // with one at least a tenth of a second old.
+  function track(entry, pose) {
+    if (entry.latest === pose) return
+    const now = performance.now()
+    const history = (entry.history ??= []).filter((s) => s.room === pose.room && now - s.t < 400)
+    const from = history.findLast((s) => now - s.t > 90) ?? history[0]
+    entry.velocity = null
+    if (from && now - from.t > 40) {
+      const seconds = (now - from.t) / 1000
+      const vx = (pose.x - from.x) / seconds, vz = (pose.z - from.z) / seconds
+      if (Math.hypot(vx, vz) < 16) entry.velocity = { vx, vz }
+    }
+    history.push({ x: pose.x, z: pose.z, room: pose.room, t: now })
+    entry.history = history
+    entry.latest = pose
+    entry.heard = now
+  }
   function advance(state, id, dt) {
     let changed = false
     for (const player of state.players) {
       const entry = peers.get(player.id)
       if (!entry || !player.pose) continue
+      track(entry, player.pose)
       const before = entry.pose
       const v = (entry.pose = interpolate(before, player.pose, dt))
       const lastTravel = entry.travel
@@ -223,7 +242,8 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
             mode: 2,
           }
         : hit && entry.pose
-          ? { ...entry.pose, x: hit.x, z: hit.z, mode: 0, knockdown: hit }
+          ? // Lie on the ground where they are now, not at the height they rode.
+            { ...entry.pose, x: hit.x, z: hit.z, y: ground(hit.x, hit.z), mode: 0, knockdown: hit }
           : lift && entry.pose
             ? { ...entry.pose, lift }
             : entry.pose
@@ -277,6 +297,11 @@ export function visitors({ scene, cam, rooms, sight, fleet }) {
   return {
     sync,
     advance,
+    // Someone who has stopped sends nothing further.
+    velocity(id) {
+      const entry = peers.get(id)
+      return (entry?.velocity && performance.now() - entry.heard < 250) ? entry.velocity : undefined
+    },
     position(id) {
       const entry = peers.get(id)
       return entry?.rendered ?? entry?.pose

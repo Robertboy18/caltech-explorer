@@ -99,8 +99,10 @@ const hooks = {
         ['landscape-end', 'streetGardens(decor,ground)'],
         ['fixtures-start', 'poolsMap.value = lightMap('],
         ['decor-pack', 'const fittings = packBatch(decor, table)'],
+        ['decor-share', 'await assemble(cornerBatches(fittings, true), pause)'],
+        // Revisions before the four-byte vertex layout.
         ['decor-share', 'await assemble(cornerBatches(fittings), pause)'],
-        [code.includes('cornerBatches(fittings)') ? 'decor-ready' : 'decor-share',
+        [code.includes('cornerBatches(fittings') ? 'decor-ready' : 'decor-share',
           'const furniture = decor.mesh(table, fittings)'],
         ['tiles-start', 'tileMesh(scene, furniture'],
         ['tiles-start', 'await assemble(tileBatches(scene, furniture'],

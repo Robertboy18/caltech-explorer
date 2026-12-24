@@ -70,10 +70,11 @@ export function finishTable() {
 export function finishShader(shader, map) {
   shader.uniforms.finishes = map
   shader.vertexShader =
-    'attribute float finish; uniform highp sampler2D finishes; varying float glow;\n' +
+    // x is the finish, y the glass flags read by the glazing shader.
+    'attribute vec2 finish; uniform highp sampler2D finishes; varying float glow;\n' +
     shader.vertexShader.replace(
       '#include <color_vertex>',
-      `int id = int(finish);
+      `int id = int(finish.x);
        vec4 tint = texelFetch(finishes, ivec2(id % ${width}, id / ${width}), 0);
        vColor = vec4(tint.rgb, 1.);
        glow = tint.a;`,

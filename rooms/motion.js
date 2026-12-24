@@ -12,16 +12,20 @@ import {
 import { cannonHeight } from './objects.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
+import { bikeRadius } from '../src/motion.js'
 import {
   cartImpact,
   fallenAt,
+  knocks,
   studentAt,
   recoveryTime,
   immunity,
 } from '../src/together/movement.js'
 
+// Tells clients this room knocks down for reversing bikes and fits narrow ones.
+export const rules = 2
 export function initMotion() {
-  return { students: {}, falls: {}, period: 1 }
+  return { students: {}, falls: {}, period: 1, rules }
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -162,12 +166,18 @@ export function reserveHelper(s, station, now, duration) {
   return { id, name, size, arriveAt }
 }
 
-function impact(hit, bike, now) {
+function impact(s, hit, bike, now) {
   let run = 0
-  for (let d = 0.25; d <= (bike ? 1.8 : 3); d += 0.25) {
+  for (let d = 0.25; d <= (bike ? 2.4 : 3); d += 0.25) {
     const x = hit.x + hit.dx * d,
       z = hit.z + hit.dz * d
-    if (staticBlock(x, z) || Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45) break
+    if (
+      staticBlock(x, z) ||
+      Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45 ||
+      // Nobody slides under a parked cart. Leave room to step away from it.
+      s.carts.some((c) => !c.driver && carDistance({ x: x - hit.dx * 0.9, z: z - hit.dz * 0.9 }, c) < 0.3)
+    )
+      break
     run = d
   }
   return { ...hit, time: now, run: Math.max(0, run - 0.9) }
@@ -176,6 +186,14 @@ function impact(hit, bike, now) {
 // Shared spawn links must not stack players. A close ring around the
 // requested spot preserves doorway, cart and prompt reach. Never relocate
 // a seat reservation or a rider standing on the cannon.
+// Ways out that a visitor must not be nudged into while making room for them.
+// The lift on Caltech Hall's reading floor is right beside its arrival point.
+// Never set anyone down where walking out begins.
+const exits = {
+  '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55,
+  '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
+}
+
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) =>
@@ -200,6 +218,7 @@ function arrival(s, p, pose, deck) {
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       if (
         !blocked(at) &&
+        !exits[pose.room]?.(at.x, at.z) &&
         !occupied(at) &&
         (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
       )
@@ -223,7 +242,7 @@ function carDistance(v, c) {
 function contacts(s, p, old, pose, now, car, travel, seconds) {
   const motion = s.world.motion
   const bike = !car && pose.mode === 2
-  const fast = pose.mode === 2 && Math.abs(travel) > 6 * seconds
+  const fast = pose.mode === 2 && knocks(travel / seconds)
   const driver = { ...pose, frameTime: seconds }
   const hitList = []
   for (const q of s.players) {
@@ -261,28 +280,33 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
     if (hit) {
       const record = player ?? motion.students[id]
       if (now < (record?.recovered ?? -Infinity) + immunity || obstructed(pose, target)) continue
-      const event = impact(hit, bike, now)
+      const event = impact(s, hit, bike, now)
       if (player) {
         motion.falls[player.id] = event
-        player.pose = { ...player.pose, mode: 0 }
+        // Hold them where they land, ready for their first step afterwards.
+        const { x, z } = fallenAt(event, now + 1000)
+        const y = ground(x, z)
+        player.pose = { ...player.pose, mode: 0, x, z, y }
       } else {
         const data = (motion.students[id] ??= {})
         if (data.task) endTask(data, now)
         data.task = { ...event, period: motion.period, kind: 'fall', until: now + recoveryTime }
       }
       changed = true
-    } else if (!fast) {
-      const radius = bike || target.mode === 2 ? 0.68 : 0.58
+    } else if (car && !fast) {
+      // On foot and on a slow bike, people are solid on the mover's own screen
+      // (src/together/movement.js). Its view of them lags this room's, so
+      // refusing here would snap the mover back. A cart is still held here.
       const steps = Math.ceil(distance(old, pose) / 0.18)
-      let prev = car ? carDistance(target, old) : distance(old, target)
+      let prev = carDistance(target, old)
       for (let i = 1; i <= steps; i++) {
         const v = {
           x: old.x + ((pose.x - old.x) * i) / steps,
           z: old.z + ((pose.z - old.z) * i) / steps,
           yaw: pose.yaw,
         }
-        const next = car ? carDistance(target, v) : distance(v, target)
-        if (next < (car ? 0.21 : radius) && next < prev) return { blocked: true }
+        const next = carDistance(target, v)
+        if (next < 0.21 && next < prev) return { blocked: true }
         prev = next
       }
     }
@@ -295,7 +319,7 @@ function blocksCar(s, p, from, to, driving) {
   // Allow disembarking from inside an envelope, but never crossing one.
   const d = distance(from, to)
   const steps = Math.ceil(d / 0.18)
-  const clearance = driving ? cartHalfWidth : to.mode === 2 ? 0.52 : 0.22
+  const clearance = driving ? cartHalfWidth : to.mode === 2 ? bikeRadius : 0.22
   return s.carts.some((c) => {
     if (c.driver === p.id || distance(c, to) > 4 + d) return false
     let gap = carDistance(from, c)
