@@ -68,3 +68,53 @@ test('progress after the campus is ready does nothing', () => {
   finish()
   expect(() => window.campusProgress()).not.toThrow()
 })
+
+const own = 'https://campus.test/assets/index.js'
+const offered = ({ retry, status }) => [retry.hidden, status.textContent]
+const failed = [false, 'The campus could not load.']
+const loading = [true, 'Loading the campus…']
+
+test('a script that does not arrive is reported at once', () => {
+  const view = page()
+  view.emit('error', { target: { tagName: 'SCRIPT' } })
+  expect(offered(view)).toEqual(failed)
+})
+
+test('an error from the campus code, or a request it could not finish, is reported', () => {
+  for (const emit of [
+    (view) => view.emit('error', { target: {}, error: Error('404 loading campus'), filename: own }),
+    (view) => view.emit('unhandledrejection', { reason: TypeError('Failed to fetch') }),
+  ]) {
+    const view = page()
+    emit(view)
+    expect(offered(view)).toEqual(failed)
+  }
+})
+
+test('a missing WebGL context has its own wording', () => {
+  const view = page()
+  view.emit('error', { target: {}, error: Error('THREE.WebGLRenderer: Error creating WebGL context.'), filename: own })
+  expect(offered(view)).toEqual([false, '3D graphics (WebGL) could not start in this browser.'])
+})
+
+test('a preload hint or somebody else’s script is not a failed load', () => {
+  const view = page()
+  view.emit('error', { target: { tagName: 'LINK' } })
+  view.emit('error', { target: {}, error: Error('x'), filename: 'chrome-extension://abc/inject.js' })
+  view.emit('error', { target: {}, message: 'ResizeObserver loop limit exceeded' })
+  expect(offered(view)).toEqual(loading)
+})
+
+test('other files arriving do not withdraw a failure', () => {
+  const view = page()
+  view.emit('error', { target: { tagName: 'SCRIPT' } })
+  view.window.campusProgress()
+  expect(offered(view)).toEqual(failed)
+})
+
+test('nothing is reported once the campus is ready', () => {
+  const view = page()
+  view.finish()
+  view.emit('unhandledrejection', { reason: Error('later') })
+  expect(offered(view)).toEqual(loading)
+})

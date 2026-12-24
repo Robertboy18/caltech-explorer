@@ -49,15 +49,31 @@
       }
       // A slow load is not a stuck one. The module reports each step it takes,
       // and a reload is offered only after 16 seconds without one.
-      let waiting
+      let waiting, failed
       window.campusProgress = () => {
         const retry = document.getElementById('retry')
-        if (!retry) return
+        if (!retry || failed) return
         retry.hidden = true
         clearTimeout(waiting)
         waiting = setTimeout(offerReload, 16000)
       }
       window.campusProgress()
+      // A failure is certain, so say so without waiting. Errors from extensions
+      // and failed preload hints do not stop the campus from loading.
+      function fail(reason) {
+        const status = document.querySelector('#loading span')
+        if (!status) return
+        failed = true
+        clearTimeout(waiting)
+        status.textContent = /WebGL context/.test(reason?.message)
+          ? '3D graphics (WebGL) could not start in this browser.'
+          : 'The campus could not load.'
+        offerReload()
+      }
+      addEventListener('error', ({target, error, filename}) => {
+        if (target?.tagName === 'SCRIPT' || (error && filename?.startsWith(location.origin))) fail(error)
+      }, true)
+      addEventListener('unhandledrejection', ({reason}) => fail(reason))
     </script>
     <canvas id="world"></canvas>
     <div id="hud"></div>

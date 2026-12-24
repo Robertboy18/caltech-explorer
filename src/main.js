@@ -87,8 +87,11 @@ const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
 // The loading screen offers a reload only when these stop arriving.
 const progress = () => window.campusProgress?.()
-const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
-  .then(json => (progress(), json))
+const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => {
+  if (!r.ok) throw Error(r.status + ' loading ' + k)
+  progress()
+  return r.json()
+})
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
