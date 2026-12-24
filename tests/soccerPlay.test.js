@@ -100,3 +100,15 @@ test('leaving a room leaves a ball that still plays', () => {
   run(1400, 0.5)
   expect(ball().z).toBeLessThan(z - 3)
 })
+
+// Frames stop while the room panel is open, so a kick can come before the
+// ball has noticed that it is now in a room.
+test('a kick made before the next frame after joining still reaches the room', () => {
+  const sent = []
+  let room
+  const { play, run } = game(() => room)
+  run(1000, 0.1)
+  room = { now: 1_800_000_000_000, balls: newMatch(), send: (m) => sent.push(m) }
+  play.offer(beside())[1]()
+  expect(sent).toHaveLength(1)
+})

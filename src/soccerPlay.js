@@ -158,7 +158,11 @@ export function soccerPlay(scene, ground, board, room) {
         const [x, h, z] = where(ball)
         return !ball.hold && h < 1.2 && Math.hypot(x - p.x, z - p.z) < kickReach
       })
-      return o && ['Kick the ball', () => touch(o, kickVelocity(p.yaw, p.pitch, hard()))]
+      return o && ['Kick the ball', () => {
+        // A room may have been joined since the last frame was drawn.
+        sync()
+        touch(o, kickVelocity(p.yaw, p.pitch, hard()))
+      }]
     },
   }
 }
