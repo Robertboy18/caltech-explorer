@@ -1,7 +1,7 @@
 import { firstMark, lastMark, lane, oval, radius, sprintFinish, straight } from './athletics'
 import { receiveBikeShadow } from './bikeShadow'
 import { haze } from './detail'
-import { poolShader } from './lighting'
+import { poolShader, poolUniforms } from './lighting'
 
 // The north-west corner of the existing field decal is clear of the
 // oval. Use it as a number stencil so one metre of lettering gets 64
@@ -26,7 +26,7 @@ const [x, z, a] = oval
 export function trackPaint(shader, poolsMap, nightLight) {
   haze(shader)
   receiveBikeShadow(shader, 'trackWorld')
-  shader.uniforms.poolsMap = poolsMap
+  poolUniforms(shader, poolsMap)
   shader.uniforms.fieldLights = nightLight
   shader.vertexShader =
     'varying vec3 trackWorld;\n' +

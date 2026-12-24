@@ -5,7 +5,7 @@ import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
-import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
+import { isBulb, windowGlow, lightMap, poolShader, poolSource, poolUniforms } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
@@ -124,7 +124,7 @@ const mat = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 })
 export const nightLight = { value: 0 }
-const poolsMap = { value: null }
+const poolsMap = poolSource()
 const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze
 const finishes = { value: null }
@@ -132,7 +132,7 @@ const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
   haze(shader)
   shader.uniforms.lamps = nightLight
-  shader.uniforms.poolsMap = poolsMap
+  poolUniforms(shader, poolsMap)
   finishShader(shader, finishes)
   shader.fragmentShader =
     poolShader + 'uniform float lamps; varying float glow;\n' +
@@ -1368,6 +1368,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   }
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
+  poolsMap.window.value.copy(poolsMap.value.userData.window)
   // The light map was the last reader of the district survey positions.
   // Catalina's housing keeps those builders reachable through steps.bench.
   for (const b of [...Object.values(chunks), deck]) b.release()

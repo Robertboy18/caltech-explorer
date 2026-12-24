@@ -8,6 +8,7 @@ import { pointed } from '../src/athenaeumShapes'
 import { createContacts } from '../src/contacts'
 import { bounds, occupied } from '../src/geo'
 import { lightMap } from '../src/lighting'
+import { lightTexel } from './lightTexel'
 import { athenaeumWalk } from '../src/surfaces'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
@@ -468,15 +469,16 @@ test('the new detail stays within the triangle budget', () => {
 
 test('the porch lanterns light the floor and landing, not their own fittings', () => {
   for (const compact of [false, true]) {
-    const { data, width } = lightMap(fixtures, grid.elevation, [b], compact).image
+    const map = lightMap(fixtures, grid.elevation, [b], compact)
+    const width = map.userData.window.z
     const scale = width / 2000
     // Highest lit surface recorded within half a metre of a point, above the base.
     const surface = (x, z) => {
       let top = -Infinity
       for (let j = Math.ceil(width / 2 - (z + 0.5) * scale - 0.5); j <= width / 2 - (z - 0.5) * scale - 0.5; j++)
         for (let i = Math.ceil(width / 2 + (x - 0.5) * scale - 0.5); i <= width / 2 + (x + 0.5) * scale - 0.5; i++) {
-          const k = 2 * (j * width + i)
-          if (data[k]) top = Math.max(top, data[k + 1] / 5 - 20 - base)
+          if (lightTexel(map, i, j, 0))
+            top = Math.max(top, lightTexel(map, i, j, 1) / 5 - 20 - base)
         }
       return top
     }

@@ -3,6 +3,7 @@ import { createContacts } from '../src/contacts'
 import { firstMark, lastMark, radius, lane, straight, oval } from '../src/athletics'
 import { fieldEquipment, fieldPlanting } from '../src/southField'
 import { lightMap } from '../src/lighting'
+import { lightTexel } from './lightTexel'
 
 function mockField() {
   const contacts = createContacts(),
@@ -95,9 +96,9 @@ test('floodlighting reaches the straight while the fixtures and mat block riding
   ])
     expect(blocked(x, z)).toBe(true)
   const texture = lightMap(fixtures, ground, [], true)
-  const { data, width: n } = texture.image
+  const n = texture.userData.window.z
   const read = (x, z) =>
-    data[2 * (Math.floor((0.5 - z / 2000) * n) * n + Math.floor((0.5 + x / 2000) * n))]
+    lightTexel(texture, Math.floor((0.5 + x / 2000) * n), Math.floor((0.5 - z / 2000) * n), 0)
   expect(read(-135, 538)).toBeGreaterThan(16)
   expect(read(-111, 433)).toBe(0)
   texture.dispose()
