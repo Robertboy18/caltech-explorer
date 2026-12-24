@@ -186,7 +186,9 @@ export function parkedVehicle(Batch, model) {
 export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
   const variants = [0, 1, 2].map((model) => parkedVehicle(Batch, model))
   const groups = new Map()
-  const { p, index, stride, xs, zs, cell, elevation } = grid
+  // Read grid.index where needed. The range closures below share this scope,
+  // and the build drops the index once the ground is finished.
+  const { p, stride, xs, zs, cell, elevation } = grid
   function decalLayer(canvas, l, t, r, b, w, d, decorate = haze) {
     const pos = [],
       uv = []
@@ -196,7 +198,7 @@ export function parkCars(scene, Batch, grid, poolsMap, nightLight) {
       for (let i = cell(xs, l - 2); i <= iEnd; i++) {
         const start = 6 * (j * (stride - 1) + i)
         for (let k = start; k < start + 6; k++) {
-          const v = index[k]
+          const v = grid.index[k]
           pos.push(p.getX(v), p.getY(v), p.getZ(v))
           uv.push((p.getX(v) - l + 2) / w, 1 - (p.getZ(v) - t + 2) / d)
         }

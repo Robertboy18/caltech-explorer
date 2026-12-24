@@ -175,6 +175,11 @@ export class Batch {
   count = 0
   lamps = []
   trim = []
+  // For a batch whose positions have no reader left. Sharing corners moves
+  // the geometry to new arrays, and these old ones would otherwise stay.
+  release() {
+    this.p = null
+  }
   // Lines narrower than a distant pixel sparkle as the camera moves.
   // Everything drawn here belongs to the close range only.
   fine(draw) {
@@ -1315,6 +1320,9 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   mappedStairs(decor, data, survey, ground)
   await pause()
   await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
+  // Parking and the ground tiles were the last to read the whole index.
+  // Heights keep coming from the positions.
+  grid.index = null
   await pause('Lighting the campus…')
   streetGardens(decor,ground)
   oliveEntries(decor,ground)
@@ -1360,6 +1368,9 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   }
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
+  // The light map was the last reader of the district survey positions.
+  // Catalina's housing keeps those builders reachable through steps.bench.
+  for (const b of [...Object.values(chunks), deck]) b.release()
   shrubbery(scene, steps.shrubs)
   steps.shrubs.length = 0
   shrubbery(scene, steps.blooms, true)
