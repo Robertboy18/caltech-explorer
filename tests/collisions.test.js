@@ -12,6 +12,9 @@ import {
   struck,
   studentFall,
   recoveryTime,
+  ahead,
+  separation,
+  held,
 } from '../src/together/movement.js'
 import { walkers } from '../src/walkers'
 import { createContacts } from '../src/contacts'
@@ -55,6 +58,58 @@ test('walking into a teammate stops against them without the room ever pulling b
   }
   expect(-24 - x).toBeGreaterThanOrEqual(0.6)
   expect(-24 - x).toBeLessThan(0.82)
+})
+
+// A screen draws a walking teammate a moment behind where the room has them,
+// so a refusal here would snap the visitor back for something they never saw.
+test('the room never pulls a walker back for meeting someone on foot', () => {
+  const { a, b, pose, move } = room()
+  move(a, pose(-26, -28), 0)
+  move(b, pose(-25.4, -28), 0)
+  expect(move(a, pose(-25.8, -28), 90).correct).toBeFalsy()
+  expect(a.pose.x).toBe(-25.8)
+})
+
+test('a walking teammate reaches ahead of where they are drawn', () => {
+  const drawn = { x: 0, z: 0 }
+  const coming = ahead(drawn, { vx: -5, vz: 0 }, 0.25)
+  // Walking to meet them from the west side of their drawn figure.
+  expect(crowded({ x: -1.8, z: 0 }, { x: -1.5, z: 0 }, [drawn])).toBe(false)
+  expect(crowded({ x: -1.8, z: 0 }, { x: -1.5, z: 0 }, coming)).toBe(true)
+  // Following someone walking away still stops against what is on screen.
+  expect(crowded({ x: -.8, z: 0 }, { x: -.6, z: 0 }, ahead(drawn, { vx: 5, vz: 0 }, 0.25))).toBe(true)
+  expect(ahead(drawn, { vx: 0, vz: 0 })).toEqual([drawn])
+})
+
+// Both screens act on old positions, so two walking together can end up inside
+// each other. Carrying on must not count as walking away.
+test('a lagging overlap never lets one walk through the other', () => {
+  const memory = {}
+  // Stood clear on the east side, then the figures slid past each other.
+  held({ x: 0.7, z: 0 }, { x: 0, z: 0 }, memory)
+  const me = { x: -0.1, z: 0 }, them = held(me, { x: 0.1, z: 0 }, memory)
+  expect(them.x).toBeLessThan(me.x)
+  expect(crowded(me, { x: -0.2, z: 0 }, [them])).toBe(true)
+  expect(crowded(me, { x: 0, z: 0 }, [them])).toBe(false)
+  expect(separation(me, [them], 1 / 60, 1)[0]).toBeGreaterThan(0)
+  // Once clear again, the side they are now on is the one that counts.
+  const clear = { x: -1, z: 0 }
+  expect(held(clear, { x: 0, z: 0 }, memory)).toEqual({ x: 0, z: 0 })
+  expect(memory.nx).toBe(-1)
+})
+
+test('two who end up overlapping are eased apart, never thrown', () => {
+  const step = 1 / 60
+  const [dx, dz] = separation({ x: .1, z: 0 }, [{ x: 0, z: 0 }], step, 1)
+  expect(dx).toBeGreaterThan(0)
+  expect(Math.hypot(dx, dz)).toBeLessThanOrEqual(1.5 * step + 1e-9)
+  expect(separation({ x: .7, z: 0 }, [{ x: 0, z: 0 }], step, 1)).toEqual([0, 0])
+  // Exactly on top of each other: the two screens pick opposite ways.
+  const here = [{ x: 3, z: 4 }]
+  const one = separation(here[0], here, step, 1), other = separation(here[0], here, step, -1)
+  expect(one[0]).toBeCloseTo(-other[0])
+  expect(one[1]).toBeCloseTo(-other[1])
+  expect(Math.hypot(...one)).toBeGreaterThan(0)
 })
 
 test('a visitor can always step away from or past someone they overlap', () => {

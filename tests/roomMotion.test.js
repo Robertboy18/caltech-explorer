@@ -70,7 +70,9 @@ test('physical separation permits moving apart, indoor floor isolation and cart 
   const { a, b, s, move, pose } = setup()
   move(a, pose(-26, -28), 0)
   move(b, pose(-25, -28), 0)
-  expect(move(a, pose(-24.8, -28), 100).pose).toBeNull()
+  // Meeting someone on foot is settled on the mover's screen, which lags this
+  // room's view of them. Refusing it here snapped walkers back.
+  expect(move(a, pose(-24.8, -28), 100).pose).toBeTruthy()
   expect(move(a, pose(-26.5, -28), 200).pose).toBeTruthy()
   s.carts.push({ x: -25, z: -28, yaw: 0 })
   b.pose = { ...pose(0, 1), room: '043-1', y: 0 }

@@ -1327,6 +1327,14 @@ function frame(now) {
       mode !== 2,
       mode === 0 ? groundStride : undefined,
     )
+  // Ease out of a teammate whose screen let them walk into this player.
+  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
+    const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)
+    if (push?.[0] || push?.[1]) {
+      if (rooms.inside) rooms.walk(...push)
+      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(ground(p.x, p.z), ground(x, z)))
+    }
+  }
   // A visitor on the gun is drawn toward the middle of its spine as they walk.
   if (perch !== undefined && mode === 0 && !rooms.inside && !fleet.active) {
     const [x, z] = cannonSpine(startX, startZ, p.x, p.z)

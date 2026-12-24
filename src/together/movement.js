@@ -20,6 +20,55 @@ export function crowded(from, to, others, bike = false, radius) {
   })
 }
 
+// A teammate is drawn where they were a moment ago: their trip to the room,
+// ours back, and the easing. Our own delay stands in for theirs.
+export const lagBehind = (oneWay = 0) => 0.1 + 2 * Math.min(oneWay, 0.3)
+// Where a walking teammate may really be, from where they are drawn onward.
+// Never reach further than a metre and a half, however slow the line.
+export function ahead(at, { vx = 0, vz = 0 } = {}, lag = lagBehind()) {
+  const speed = Math.hypot(vx, vz)
+  if (speed < 0.5) return [at]
+  const span = Math.min(lag, 1.5 / speed)
+  const count = Math.max(1, Math.ceil((span * speed) / 0.5))
+  return Array.from({ length: count + 1 }, (_, i) =>
+    i ? { ...at, x: at.x + (vx * span * i) / count, z: at.z + (vz * span * i) / count } : at)
+}
+
+// Two screens can still let a pair overlap. Each eases its own player out, so
+// nobody is thrown. `side` splits a pair who are exactly on top of each other.
+const personal = 0.56, ease = 1.1
+// Where to count a teammate. Only lag can put two people inside each other, so
+// while it does, hold them on the side they were on when last clear.
+export function held(me, drawn, memory) {
+  const dx = me.x - drawn.x, dz = me.z - drawn.z, gap = Math.hypot(dx, dz)
+  if (gap >= personal) {
+    memory.nx = dx / gap
+    memory.nz = dz / gap
+    return drawn
+  }
+  if (memory.nx === undefined) return drawn
+  const reach = Math.max(gap, 0.1)
+  return { ...drawn, x: me.x - memory.nx * reach, z: me.z - memory.nz * reach }
+}
+export function separation(me, others, dt, side) {
+  let x = 0, z = 0
+  for (const o of others) {
+    let dx = me.x - o.x, dz = me.z - o.z
+    let gap = Math.hypot(dx, dz)
+    if (gap >= personal) continue
+    if (gap < 0.01) {
+      dx = o.side ?? side
+      dz = 0
+      gap = 0
+    }
+    const length = Math.hypot(dx, dz), push = Math.min(personal - gap, ease * dt)
+    x += (dx / length) * push
+    z += (dz / length) * push
+  }
+  const total = Math.hypot(x, z), most = ease * dt
+  return total > most ? [(x * most) / total, (z * most) / total] : [x, z]
+}
+
 // Riding fast enough to topple someone. Backing up takes less.
 export const knocks = (speed) => speed > 6 || speed < -3
 

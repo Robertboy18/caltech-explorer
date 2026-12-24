@@ -289,18 +289,20 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
         data.task = { ...event, period: motion.period, kind: 'fall', until: now + recoveryTime }
       }
       changed = true
-    } else if (!fast) {
-      const radius = bike || target.mode === 2 ? 0.68 : 0.58
+    } else if (car && !fast) {
+      // On foot and on a slow bike, people are solid on the mover's own screen
+      // (src/together/movement.js). Its view of them lags this room's, so
+      // refusing here would snap the mover back. A cart is still held here.
       const steps = Math.ceil(distance(old, pose) / 0.18)
-      let prev = car ? carDistance(target, old) : distance(old, target)
+      let prev = carDistance(target, old)
       for (let i = 1; i <= steps; i++) {
         const v = {
           x: old.x + ((pose.x - old.x) * i) / steps,
           z: old.z + ((pose.z - old.z) * i) / steps,
           yaw: pose.yaw,
         }
-        const next = car ? carDistance(target, v) : distance(v, target)
-        if (next < (car ? 0.21 : radius) && next < prev) return { blocked: true }
+        const next = carDistance(target, v)
+        if (next < 0.21 && next < prev) return { blocked: true }
         prev = next
       }
     }

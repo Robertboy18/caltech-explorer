@@ -1,6 +1,6 @@
 import { objects } from './objects'
 import { activities } from './activities'
-import { applyFall, crowded, struck, firmly, clearLanding } from './movement'
+import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held } from './movement'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
@@ -164,6 +164,13 @@ export function together(api) {
     }
   }
   // Teammates on this floor who can be walked or ridden into.
+  // Which side of each teammate this player last stood clear on.
+  const sides = new Map()
+  const sideOf = (who) => sides.get(who) ?? sides.set(who, {}).get(who)
+  const drawnAt = (q) => {
+    const at = peers.position(q.id) ?? q.pose
+    return { x: at.x, z: at.z, mode: q.pose.mode }
+  }
   function teammates(room, y) {
     return state.players.filter(
       (q) =>
@@ -196,11 +203,21 @@ export function together(api) {
     if (bike && firmly(p.pedalSpeed, rules)) return false
     const others = teammates(previous.room, previous.y)
       .filter((q) => bike || !falls[q.id])
-      .map((q) => {
-        const at = peers.position(q.id) ?? q.pose
-        return { x: at.x, z: at.z, mode: q.pose.mode }
+      .flatMap((q) => {
+        const drawn = drawnAt(q), at = held(from, drawn, sideOf(q.id))
+        // An overlap is settled where it is; otherwise look ahead of them.
+        return at === drawn ? ahead(drawn, peers.velocity(q.id), lagBehind(delay)) : [at]
       })
     return crowded(from, to, others, bike, radius)
+  }
+  // How far to ease this player, on foot, out of a teammate they are inside.
+  function separate(at, dt) {
+    if (!active || seat || !previous || p.knockdown) return
+    const { falls } = state.world.motion
+    const others = teammates(previous.room, previous.y)
+      .filter((q) => !falls[q.id] && !q.pose.sitting)
+      .map((q) => ({ ...held(at, drawnAt(q), sideOf(q.id)), side: id < q.id ? 1 : -1 }))
+    return separation(at, others, dt, 1)
   }
   function send(msg) {
     if (!active) return
@@ -507,6 +524,7 @@ export function together(api) {
       return seat === 'passenger'
     },
     blocks,
+    separate,
     get cartGap() {
       return cartGap()
     },
