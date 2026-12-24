@@ -1341,7 +1341,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   flemingCannon(decor, ground, scene, () => new Batch())
   oliveFurniture(decor, ground)
   await pause()
-  details(scene, decor, ground, data, deck)
+  details(scene, decor, ground, data, deck, compact)
   await pause()
   scene.add(district(deck.mesh(table), architecture))
   pools(scene, decor, ground, data, courtyard, nightLight)

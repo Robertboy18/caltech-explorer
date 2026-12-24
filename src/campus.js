@@ -34,6 +34,17 @@ export function facade(b, x, y, z, t) {
 }
 export { hallScreen }
 
+// Canvas size for a sign w metres wide. It keeps the shape of a 1536 by at
+// most 512 canvas, but paints a narrow plate with fewer texels: 384 a metre,
+// or 256 on phones. The smallest plates, read from closest, keep a floor of
+// 512 or 384, and wide signs still get the full 1536.
+export function signSize(w, height, compact) {
+  const full = Math.min(512, Math.round((1536 * height) / w))
+  const [density, least] = compact ? [256, 384] : [384, 512]
+  const width = Math.min(1536, Math.max(least, Math.ceil(w * density)))
+  return { width, height: Math.round((full * width) / 1536) }
+}
+
 function tower(b, y, pool = y) {
   const x = -77.5,
     z = 92,
@@ -289,7 +300,7 @@ export function landmark(b, o) {
   }
   return false
 }
-export function details(scene, b, ground, data, deck) {
+export function details(scene, b, ground, data, deck, compact) {
   function sign(
     x,
     z,
@@ -304,14 +315,13 @@ export function details(scene, b, ground, data, deck) {
     const { pt, box } = facade(b, x, ground(x, z), z, t)
     if(bg) box(0, h, 0, w, height, 0.14, bg)
     let a = document.createElement('canvas')
-    a.width = 1536
-    a.height = Math.min(512, Math.round((1536 * height) / w))
+    Object.assign(a, signSize(w, height, compact))
     const ctx = a.getContext('2d')
     ctx.fillStyle = ink
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = 'bold ' + Math.round(0.61 * a.height) + 'px sans-serif'
-    ctx.fillText(text, 768, a.height * 0.54, 1440)
+    ctx.fillText(text, a.width / 2, a.height * 0.54, a.width * 0.9375)
     const tex = new T.CanvasTexture(a)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
