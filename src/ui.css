@@ -1769,3 +1769,25 @@ dialog .friend-actions button:hover { background: #ffffff20 }
     transform: none;
   }
 }
+
+#hud #daylight {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #152533f0;
+  color: #ffe9bf;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Below the map on a narrow screen. */
+@media (max-width: 600px) {
+  #hud #daylight {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 190px);
+  }
+}

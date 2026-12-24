@@ -70,6 +70,7 @@ import { soundscape } from './soundscape'
 import { weatherPanel, weatherSummary } from './weatherPanel'
 import { selectWeather, weatherKind } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
+import { openingClock, darkOutside } from './openingTime'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
 import { move, buildingIndex, roofAt } from './geo'
@@ -239,8 +240,15 @@ addEventListener('resize', () => {
   rooms.invalidate()
 })
 document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
-let ms = afternoon(Date.now()),
-  syncClock = false,
+// A visit opens at the real time in Pasadena, unless daylight was asked for.
+const startKey = 'caltech.start'
+let startPreference
+try {
+  startPreference = localStorage.getItem(startKey)
+} catch { /* Without storage every visit opens at the real time. */ }
+const opening = openingClock(startPreference, Date.now())
+let ms = opening.ms,
+  syncClock = opening.live,
   speed = 1,
   mode = 1,
   labels = true
@@ -336,6 +344,30 @@ function roomEnvironment(world, t, host) {
   updateWalkers.multiplayer(world.motion)
   if (historyView?.node.isConnected) historyView.sync(world.era,host)
   else historyView=null
+}
+// Arriving at night is true to life but shows little of the campus. Offer the
+// day once, and withdraw the offer as soon as the time is changed another way.
+function offerDaylight() {
+  const offer = document.createElement('button')
+  offer.id = 'daylight'
+  offer.textContent = 'It’s night at Caltech · See daylight'
+  const withdraw = () => {
+    clearInterval(watch)
+    clearTimeout(expiry)
+    offer.remove()
+  }
+  const watch = setInterval(() => {
+    if (!syncClock || social?.connected) withdraw()
+  }, 500)
+  const expiry = setTimeout(withdraw, 30000)
+  offer.onclick = () => {
+    ms = afternoon(ms)
+    syncClock = false
+    drawn = null
+    lastUpdate = -Infinity
+    withdraw()
+  }
+  $('#hud').append(offer)
 }
 function sendSky() {
   if(social?.host) social.action('environment',{action:'time',ms,speed,live:syncClock})
@@ -526,6 +558,8 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      '<label class="quality wide">Visits open at<select id="openingTime">' +
+      '<option value="live">The time at Caltech now</option><option value="afternoon">Afternoon</option></select></label>' +
       '<label class="quality wide">Ground view<select id="groundView">' +
       '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
@@ -545,6 +579,14 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  const openingTime = $('#openingTime')
+  openingTime.value = startPreference === 'afternoon' ? 'afternoon' : 'live'
+  openingTime.onchange = () => {
+    startPreference = openingTime.value
+    try {
+      localStorage.setItem(startKey, startPreference)
+    } catch { /* Keep the choice for this session. */ }
+  }
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
@@ -1948,6 +1990,7 @@ if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') p
 frame(last)
 startup = performance.now()
 $('#loading').remove()
+if (syncClock && darkOutside(ms)) offerDaylight()
 // Only once the campus is up, so an interrupted load keeps the earlier place.
 const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
 addEventListener('pagehide', savePlace)

@@ -8,6 +8,14 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1280, height: 760 },
+    // Specs expect the campus in daylight whatever hour they run at.
+    storageState: {
+      cookies: [],
+      origins: ['http://127.0.0.1:4173', 'http://127.0.0.1:4201'].map((origin) => ({
+        origin,
+        localStorage: [{ name: 'caltech.start', value: 'afternoon' }],
+      })),
+    },
     launchOptions: {
       executablePath: process.env.CHROME_PATH,
       args: ['--enable-unsafe-swiftshader'],
