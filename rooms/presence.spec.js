@@ -11,9 +11,17 @@ async function arrive(page, url) {
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
 }
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click()
+// Whether the room notice is drawn over any of a control.
+const covered = (page, control) => page.evaluate((control) => {
+  const [a, b] = ['#room-flash', control].map((q) => document.querySelector(q).getBoundingClientRect())
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}, control)
 
 test('a lost connection stays on screen, and teammates are announced coming and going', async ({ page: a, browser }) => {
-  const context = await browser.newContext({ serviceWorkers: 'block' })
+  // The second visitor is on a phone.
+  const context = await browser.newContext({
+    serviceWorkers: 'block', viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true,
+  })
   const b = await context.newPage()
   try {
     await arrive(a, '/')
@@ -48,6 +56,13 @@ test('a lost connection stays on screen, and teammates are announced coming and 
     await expect(b.locator('#room-panel')).toContainText('Offline. Waiting to reconnect…')
     await click(b, 'Close')
     await expect(flashB).toHaveText('Offline. Waiting to reconnect…')
+
+    // On a phone the notice stays clear of the map and of the way out.
+    await expect.poll(() => covered(b, '#mini')).toBe(false)
+    await b.evaluate(() => { location.hash = '#inside-051' })
+    await expect(b.locator('#exitGym')).toBeVisible()
+    for (const control of ['#exitGym', '#roomInfo'])
+      await expect.poll(() => covered(b, control), { message: control }).toBe(false)
 
     await context.setOffline(false)
     await expect(flashB).not.toHaveText(/reconnect/i)
