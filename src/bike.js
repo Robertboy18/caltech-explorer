@@ -410,6 +410,31 @@ function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
   return limit
 }
 
+// How far back the camera can follow someone on foot or on a bike. Something
+// across the view pulls it in. A post, a handrail or the corner of a screen
+// beside the line of sight does not: jumping to the visitor's head for those
+// looks like a sudden zoom. The camera's own place must still be clear.
+const thin = .35
+function followReach(origin, y, angle, slope, limit, ground, obstacle, aspect) {
+  const dx = -sin(angle), dz = cos(angle)
+  const sideX = cos(angle) * thin, sideZ = sin(angle) * thin
+  const solid = (d, side = 0) => obstacle(origin.x + dx * d + sideX * side,
+    origin.z + dz * d + sideZ * side, y + slope * d)
+  let reach = limit
+  for (let i = .24; i <= limit + .18; i += .18) {
+    const d = Math.min(i, limit)
+    if (ground(origin.x + dx * d, origin.z + dz * d) + .16 > y + slope * d ||
+        (solid(d) && (solid(d + thin) || (solid(d, 1) && solid(d, -1))))) {
+      reach = Math.max(.15, d - .3)
+      break
+    }
+  }
+  const near = sweptCamera(obstacle, angle, aspect)
+  while (reach > .15 && near(origin.x + dx * reach, origin.z + dz * reach, y + slope * reach))
+    reach = Math.max(.15, reach - .18)
+  return reach
+}
+
 // Check the sides of the view too. A single ray can graze a column and
 // leave the near plane inside its projecting trim.
 function seatReach(seat, angle, slope, limit, ground, obstacle) {
@@ -516,7 +541,8 @@ export function chaseCamera(p, cam, ground, obstacle, y, cart = false, cycling =
   const eye = y + (cart ? 1.11 : 1.69)
   const rise = cart ? slope : slope - 0.58 / limit
   const clear = sweptCamera(obstacle, angle, cam.aspect)
-  const targetReach = cameraReach(p, eye, angle, rise, limit, ground, clear)
+  const targetReach = cart ? cameraReach(p, eye, angle, rise, limit, ground, clear)
+    : followReach(p, eye, angle, rise, limit, ground, obstacle, cam.aspect)
   const r = recoverReach(p.arm, targetReach, p.frameTime)
   p.arm = r
   const framing = framingTilt(p)
