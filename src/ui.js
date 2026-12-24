@@ -59,7 +59,7 @@ export function modal(name, html, k = 'pin') {
 export function ui(actions) {
   $('#hud').innerHTML = `
  <div id="brand" class="glass"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#ff7029"/><path d="M6 28h28M8 25V15l12-6 12 6v10M12 24v-5a2 2 0 0 1 4 0v5m2 0v-6a2 2 0 0 1 4 0v6m2 0v-5a2 2 0 0 1 4 0v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Caltech <small>Explorer</small></div></div>
- <div id="compass"><div></div></div>
+ <div id="compass" aria-hidden="true"><div></div></div>
  <div id="tools" class="glass"><button id="time" title="Sky & time"></button><i></i><button id="music" aria-label="Toggle music" title="Music">${icon('music')}</button><button id="settings" aria-label="Settings" title="Menu · Esc">${icon('gear')}</button></div>
  <button id="mini" aria-label="Campus map"><canvas width="400" height="400"></canvas><b>N</b><kbd>M</kbd></button>
  <div id="modes" class="glass">${['Walk', 'Fly', 'Bike'].map((v, i) => `<button class="mode" data-mode="${i}">${icon(v.toLowerCase())}${v}<kbd>${i + 1}</kbd></button>`).join('')}</div>
@@ -67,7 +67,7 @@ export function ui(actions) {
  <div id="labels"></div><div id="card"></div>
  <div id="roomControls"><button id="exitGym" class="glass">${icon('arrow')}<span>Exit Braun Gym</span></button><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomHistory" hidden>History</button><button id="roomMap" aria-label="Campus map and directions">${icon('map')}</button></div></div>
  <div id="activity"></div><button id="interact" hidden></button>
- <div id="touch"><div id="stick"><div></div></div><div id="lift"><button>↑</button><button>↓</button></div></div>`
+ <div id="touch"><div id="stick"><div></div></div><div id="lift"><button aria-label="Fly up">↑</button><button aria-label="Fly down">↓</button></div></div>`
   for (let id in actions) $('#' + id).onclick = actions[id]
   const ruler = $('#compass div')
   for (let i = -12; i <= 12; i++) {

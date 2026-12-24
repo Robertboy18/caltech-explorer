@@ -1,5 +1,6 @@
 import { roomSite, waitForRooms } from './together/availability'
-import { dragControl } from './drag'
+import { dragControl, lookScale } from './drag'
+import { leaveKey } from './keys'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
@@ -27,6 +28,7 @@ import { benchInReach } from './benchReach'
 import { resetTourProgress } from './tourProgress'
 import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
+import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
@@ -85,12 +87,18 @@ const roomReady = hostedRooms && waitForRooms(location.origin, window, () => {
 })
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
-const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
+// The loading screen offers a reload only when these stop arriving.
+const progress = () => window.campusProgress?.()
+const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => {
+  if (!r.ok) throw Error(r.status + ' loading ' + k)
+  progress()
+  return r.json()
+})
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
-  loadTerrain(edition || '?v=campus61'),
+  loadTerrain(edition || '?v=campus61').then(ground => (progress(), ground)),
   load('stars'),
-  loadHeights(edition),
+  loadHeights(edition).then(heights => (progress(), heights)),
   load('landmarks'),
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
@@ -147,6 +155,7 @@ const fields = surfaceBake(data)
 // construction stages. A microtask alone does not let the browser paint.
 function loadingStep(label) {
   if (label) $('#loading span').textContent = label
+  progress()
   return yieldTask()
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
@@ -377,6 +386,10 @@ function onUpperWalk(){
 function startLevel(x,z){
   return inCatalina(x,z) ? ground(p.x,p.z) : broad.stairBase
 }
+function selectMode(button, selected) {
+  button.classList.toggle('selected', selected)
+  button.setAttribute('aria-pressed', selected)
+}
 function setMode(m) {
   if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
     modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
@@ -438,7 +451,7 @@ function setMode(m) {
   }
   document
     .querySelectorAll('.mode')
-    .forEach((el, i) => el.classList.toggle('selected', i === m))
+    .forEach((el, i) => selectMode(el, i === m))
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
@@ -597,6 +610,9 @@ function develop() {
   snapshot = undefined
   take?.()
 }
+const outdoorView = () => ({
+  ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
+})
 async function reportFix() {
   if (snapshot) return
   // Describe the view now. The visitor may move before the frame is encoded.
@@ -608,9 +624,7 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.origin + location.pathname, indoors ?? {
-      ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
-    }),
+    link: viewLink(location.origin + location.pathname, indoors ?? outdoorView()),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -861,7 +875,7 @@ function enterCart(cart) {
   fleet.enter(cart,p)
   $('#interact').classList.add('in-cart')
   syncCartSound()
-  document.querySelector('[data-mode="2"]').classList.remove('selected')
+  selectMode(document.querySelector('[data-mode="2"]'), false)
 }
 const navigation = directions({
   cam,
@@ -996,7 +1010,7 @@ onblur = reset
 window.addEventListener('focus', syncCartSound)
 dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
-  if (dialog.open) return
+  if (dialog.open || leaveKey(e)) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
     photoMode(!photo)
     return
@@ -1024,7 +1038,7 @@ onkeydown = (e) => {
   if (e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
-  if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
+  if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
@@ -1042,6 +1056,8 @@ onkeydown = (e) => {
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
   keys[e.code] = false
+  // macOS sends no keyup for a letter let go while Command is held.
+  if (e.key === 'Meta') for (const code in keys) keys[code] = false
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
@@ -1050,7 +1066,8 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
   if (mode === 2) {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
-  } else p.yaw += dx * 0.003
+  // Games aim with the same drag, so they keep the finer rate.
+  } else p.yaw += dx * lookScale(games.running ? undefined : event.pointerType, innerWidth)
   p.pitch = T.MathUtils.clamp(p.pitch - dy * 0.003, -1.45, mode === 1 ? Math.PI / 2 : 1.45)
 }, () => {
   looking = true
@@ -1129,6 +1146,19 @@ let mapX, mapZ, mapYaw, mapTime = -Infinity
 let previousIndoor, previousYaw, previousPitch, previousOrbit, activeFrame = false
 // Three.js rebuilds GPU state on restore. Both outdoor and indoor frames are cached.
 let suspended = false
+// Most losses restore within a moment. Say something when this one does not.
+const lostNotice = document.createElement('div')
+lostNotice.id = 'graphicsLost'
+lostNotice.className = 'glass'
+lostNotice.setAttribute('role', 'status')
+document.body.append(lostNotice)
+let lostTimer
+function explainLoss() {
+  const reload = document.createElement('button')
+  reload.textContent = 'Reload'
+  reload.onclick = () => location.reload()
+  lostNotice.replaceChildren('The 3D view stopped.', reload)
+}
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault()
   reset()
@@ -1137,9 +1167,13 @@ canvas.addEventListener('webglcontextlost', event => {
   // Deletes are ignored while the context is lost. Left until later, these
   // buffers would be deleted in the next context, which is a WebGL error.
   releaseHighBuffers(expose, sun)
+  clearTimeout(lostTimer)
+  lostTimer = setTimeout(explainLoss, 3000)
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false
+  clearTimeout(lostTimer)
+  lostNotice.replaceChildren()
   renderer.info.autoReset = false
   if (graphics.choice === 'auto') graphics.select('auto', performance.now())
   applyGraphics()
@@ -1388,9 +1422,11 @@ function frame(now) {
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   const label = clock(ms)
-  if ($('#time').textContent !== label)
+  if ($('#time').textContent !== label) {
     $('#time').innerHTML =
       icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
+    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
+  }
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
@@ -1497,6 +1533,52 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+// Put the visitor into one exact view.
+function showView(at) {
+  // A view shared from the report form.
+  if (photo) photoMode(false)
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  // Finish any old trip before applying the destination. Leaving a cart
+  // can choose a nearby exit and send the last driver pose to a room.
+  if (fleet.active) setMode(0)
+  else social?.park() // Cancel a pending seat request before a late grant.
+  if (at.room) return rooms.restorePose(at)
+  rooms.leave()
+  const { mode: travel, seat, cart, ...view } = at
+  stairY = perch = undefined
+  if (cart) {
+    // Never reserve a shared seat or reposition a vehicle from a URL.
+    const vehicle = !social?.connected && fleet.nearest(view)
+    if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
+        Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
+      enterCart(vehicle)
+      linkedView = !!view.firstPerson
+      p.pitch = view.pitch
+      p.orbit = view.orbit
+      return
+    }
+    // A cart that has since moved can still be reviewed on foot.
+    view.yaw += view.orbit
+  }
+  // Place the visitor first so the mode change can move them out of a wall.
+  Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+  setMode(cart ? 0 : travel)
+  if (seat && !roomObjects) {
+    const candidate = outdoorSeat(fleet.nearest(p))?.seat
+    if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+      p.seat = candidate
+      p.seatArm = undefined
+    }
+  }
+  // Recreate the framing of a shared view until the next change of
+  // travel mode. Opening a report must not overwrite a saved preference.
+  if (travel !== 1) linkedView = !!view.firstPerson
+  if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
+  Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
+}
 const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
@@ -1571,52 +1653,7 @@ function visitLink(event) {
     return
   }
   const at = parseView(location.hash)
-  if (at) {
-    // A view shared from the report form.
-    if (photo) photoMode(false)
-    reset()
-    games.stop()
-    replay.stop()
-    dialog.close()
-    // Finish any old trip before applying the destination. Leaving a cart
-    // can choose a nearby exit and send the last driver pose to a room.
-    if (fleet.active) setMode(0)
-    else social?.park() // Cancel a pending seat request before a late grant.
-    if (at.room) return rooms.restorePose(at)
-    rooms.leave()
-    const { mode: travel, seat, cart, ...view } = at
-    stairY = perch = undefined
-    if (cart) {
-      // Never reserve a shared seat or reposition a vehicle from a URL.
-      const vehicle = !social?.connected && fleet.nearest(view)
-      if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
-          Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
-        enterCart(vehicle)
-        linkedView = !!view.firstPerson
-        p.pitch = view.pitch
-        p.orbit = view.orbit
-        return
-      }
-      // A cart that has since moved can still be reviewed on foot.
-      view.yaw += view.orbit
-    }
-    // Place the visitor first so the mode change can move them out of a wall.
-    Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
-    setMode(cart ? 0 : travel)
-    if (seat && !roomObjects) {
-      const candidate = outdoorSeat(fleet.nearest(p))?.seat
-      if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
-        p.seat = candidate
-        p.seatArm = undefined
-      }
-    }
-    // Recreate the framing of a shared view until the next change of
-    // travel mode. Opening a report must not overwrite a saved preference.
-    if (travel !== 1) linkedView = !!view.firstPerson
-    if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
-    Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
-    return
-  }
+  if (at) return showView(at)
   const index = exteriorIndex ?? (location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
     : stopIndex(location.hash))
@@ -1860,11 +1897,25 @@ async function enableRooms() {
 if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
+// Opening an invitation clears the fragment, so read it first.
+const openedAt = location.hash
 visitLink()
+const kept = keptPlace(openedAt, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
+if (kept) {
+  showView(kept)
+  // The saved camera preference applies, unlike in a shared view.
+  linkedView = undefined
+}
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 startup = performance.now()
 $('#loading').remove()
+// Only once the campus is up, so an interrupted load keeps the earlier place.
+const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
+addEventListener('pagehide', savePlace)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) savePlace()
+})
 if (import.meta.env.PROD && !localRooms) saveCampus()
 if (roomReady) roomReady.then(async available => {
   if (!available) return

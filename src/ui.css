@@ -132,6 +132,31 @@ dialog .affiliation {
   backdrop-filter: blur(18px) saturate(135%);
   border-radius: 16px;
 }
+#graphicsLost {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 92vw;
+  padding: 8px 8px 8px 16px;
+  z-index: 5;
+}
+#graphicsLost button {
+  color: #ffb680;
+  font-weight: 750;
+}
+/* The empty live region stays in the page, unseen, until it has something to say. */
+#graphicsLost:empty {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 #brand {
   top: var(--edge);
   left: var(--edge);

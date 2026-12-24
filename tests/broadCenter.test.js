@@ -7,6 +7,7 @@ import { isWindow, reflects } from '../src/glazing'
 import { buildingIndex, inside, move, roofAt } from '../src/geo'
 import { flightBlocked, obstruction } from '../src/navigation'
 import { broadStairs } from '../src/broadStairs'
+import { equipment } from '../src/roofs'
 
 // Positions read from the 2011 and 2017 photographs, in campus metres.
 const south = -209.46
@@ -472,5 +473,32 @@ test('flight and collision follow the lowered wing', () => {
     expect(at(x, z, o.base + o.h - 1)).toBe(o)
     expect(at(x, z, o.base + o.h)).toBeFalsy()
   }
-  expect(roofAt(o, -205, -235, o.base + 20)).toBe(o.top)
+  expect(roofAt(o, -205, -235, o.base + 20)).toBeCloseTo(o.base + o.h + .32, 3)
+})
+
+test('flight, rain and collision meet the main roof at its drawn parapet', () => {
+  const at = buildingIndex([o])
+  // The highest coping drawn along the eastern stone front.
+  const parapet = Math.max(...copings()
+    .filter((p) => p.x > -190 && Math.abs(p.z - south) < .6).map(topOf))
+  expect(parapet).toBeCloseTo(o.h + .32, 3)
+  for (const [x, z] of [[-205, -235], [-180, -232], [-170, -215], [-175, -236]]) {
+    expect(roofAt(o, x, z, o.base + 30) - o.base, `${x} ${z}`).toBeCloseTo(parapet, 3)
+    expect(at.shelter(x, z, o.base) - o.base).toBeCloseTo(parapet, 3)
+    expect(at(x, z, o.base + parapet + .4)).toBe(o)
+    expect(at(x, z, o.base + parapet + .5)).toBeFalsy()
+  }
+})
+
+test('flight, the chase view and rain clear the rooftop plant', () => {
+  const start = prims.length
+  equipment(record, o)
+  const plant = prims.splice(start)
+  const at = buildingIndex([o])
+  // The units stand well above the parapet.
+  expect(Math.max(...plant.map(topOf))).toBeGreaterThan(o.h + 1.5)
+  const inside = plant.filter((p) => !at(p.x, p.z, o.base + topOf(p)))
+  expect(inside.map((p) => [p.x, p.z, +topOf(p).toFixed(2)])).toEqual([])
+  for (const p of plant)
+    expect(at.shelter(p.x, p.z, o.base) - o.base).toBeGreaterThanOrEqual(topOf(p))
 })

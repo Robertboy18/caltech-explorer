@@ -3,6 +3,7 @@ import { $, dialog, modal, icon } from '../ui'
 import { puzzles } from '../rules/stack'
 import { colors, course, nearby, nicknames, displayName, phrases, reactions } from './protocol'
 import './together.css'
+import { presence } from './presence'
 
 const local = import.meta.env.MODE === 'rooms'
 const practice = import.meta.env.MODE === 'practice'
@@ -47,7 +48,9 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     chat = []
   const launch = button('', () => open())
   dialog.addEventListener('close', () => {
-    if (!dialog.open) $('#room-panel')?.remove()
+    if (dialog.open) return
+    $('#room-panel')?.remove()
+    if (progress) bubble.textContent = progress
   })
   launch.id = 'together'
   launch.title = 'Play together'
@@ -56,24 +59,21 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   $('#settings').before(launch)
   const bubble = element('output')
   bubble.id = 'room-flash'
-  bubble.hidden = true
   $('#hud').append(bubble)
   const member = (key) => state?.players.find((a) => a.id === key)
   const name = (key) => displayName(member(key))
   const host = () => id === state?.host
   const active = () => dialog.open && $('#room-panel')
+  const mates = presence(notice)
 
   function notice(text) {
     const status = active() && $('#room-notice')
-    if (!status && !active()) {
-      bubble.hidden = false
-      bubble.textContent = text
-    }
+    if (!status && !active()) bubble.textContent = text
     if (status) status.textContent = text
     clearTimeout(timer)
     timer = setTimeout(() => {
-      bubble.textContent = ''
-      bubble.hidden = true
+      // A lost connection stays on screen after other notices pass.
+      bubble.textContent = active() ? '' : progress || ''
       if (status) status.textContent = ''
     }, 4500)
   }
@@ -92,8 +92,8 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     removing = null
     clearTimeout(expire)
     clearTimeout(timer)
-    bubble.hidden = true
     bubble.textContent = ''
+    mates.reset()
     delete launch.dataset.count
     delete launch.dataset.review
   }
@@ -119,7 +119,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   function open() {
     removing = null
     if (questions.length) section = 1
-    bubble.hidden = true
+    bubble.textContent = ''
     modal(state ? 'Private room' : 'Play together', '<section id="room-panel"></section>', 'live')
     refresh()
   }
@@ -574,8 +574,9 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       progress = status
       state = null
       clear()
+      // Stays until the connection returns or the visit ends.
       if (active()) open()
-      else notice(status)
+      else bubble.textContent = status
     },
     update(next, self, first) {
       const previous = state
@@ -591,6 +592,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         aliasDraft = undefined
       state = next
       id = self
+      if (progress) bubble.textContent = ''
       progress = ''
       launch.dataset.count = String(state.players.filter((p) => !p.away).length)
       prune()
@@ -605,6 +607,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
               (next.game.name === 'relay' ? 'Campus relay' : 'Ditch Day stack'),
           )
       }
+      mates.update(state.players, self, name)
     },
     event(msg) {
       if (msg.type === 'review') {
