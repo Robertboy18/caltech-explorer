@@ -18,9 +18,10 @@ function turnAngle(value, digits) {
  * A link that returns to one exact view of the simulator.
  * @param {string} base page address without a fragment
  * @param {OutdoorView|IndoorView} view
+ * @param {boolean} [exact] keep every centimetre of an outdoor standing point
  * @returns {string}
  */
-export function viewLink(base, view) {
+export function viewLink(base, view, exact) {
   const { x, z, yaw, pitch } = view
   if ('room' in view) {
     const { room, entry, seat } = view
@@ -34,7 +35,8 @@ export function viewLink(base, view) {
   const cart = mode === 2 && view.cart
   // An extra few centimetres can put a standing point across an armrest or
   // change which chair the player can reach. Keep ordinary links short.
-  const pos = seat || cart ? 6 : 1, angle = seat || cart ? 6 : 2
+  const fine = exact || seat || cart
+  const pos = fine ? 6 : 1, angle = fine ? 6 : 2
   const pose = [x.toFixed(pos), z.toFixed(pos), turnAngle(yaw, angle).toFixed(angle),
     pitch.toFixed(angle), alt.toFixed(1), mode]
   const orbit = mode === 2 && view.orbit ? turnAngle(view.orbit, cart ? 6 : 3) : 0

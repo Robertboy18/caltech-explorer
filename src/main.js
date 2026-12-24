@@ -27,6 +27,7 @@ import { benchInReach } from './benchReach'
 import { resetTourProgress } from './tourProgress'
 import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
+import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
@@ -603,6 +604,9 @@ function develop() {
   snapshot = undefined
   take?.()
 }
+const outdoorView = () => ({
+  ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
+})
 async function reportFix() {
   if (snapshot) return
   // Describe the view now. The visitor may move before the frame is encoded.
@@ -614,9 +618,7 @@ async function reportFix() {
   }, null)
   const indoors = rooms.reportPose()
   const view = {
-    link: viewLink(location.origin + location.pathname, indoors ?? {
-      ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
-    }),
+    link: viewLink(location.origin + location.pathname, indoors ?? outdoorView()),
     x: p.x,
     z: p.z,
     place: indoors?.name ?? near?.name,
@@ -1501,6 +1503,52 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+// Put the visitor into one exact view.
+function showView(at) {
+  // A view shared from the report form.
+  if (photo) photoMode(false)
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  // Finish any old trip before applying the destination. Leaving a cart
+  // can choose a nearby exit and send the last driver pose to a room.
+  if (fleet.active) setMode(0)
+  else social?.park() // Cancel a pending seat request before a late grant.
+  if (at.room) return rooms.restorePose(at)
+  rooms.leave()
+  const { mode: travel, seat, cart, ...view } = at
+  stairY = perch = undefined
+  if (cart) {
+    // Never reserve a shared seat or reposition a vehicle from a URL.
+    const vehicle = !social?.connected && fleet.nearest(view)
+    if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
+        Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
+      enterCart(vehicle)
+      linkedView = !!view.firstPerson
+      p.pitch = view.pitch
+      p.orbit = view.orbit
+      return
+    }
+    // A cart that has since moved can still be reviewed on foot.
+    view.yaw += view.orbit
+  }
+  // Place the visitor first so the mode change can move them out of a wall.
+  Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+  setMode(cart ? 0 : travel)
+  if (seat && !roomObjects) {
+    const candidate = outdoorSeat(fleet.nearest(p))?.seat
+    if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+      p.seat = candidate
+      p.seatArm = undefined
+    }
+  }
+  // Recreate the framing of a shared view until the next change of
+  // travel mode. Opening a report must not overwrite a saved preference.
+  if (travel !== 1) linkedView = !!view.firstPerson
+  if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
+  Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
+}
 const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
@@ -1575,52 +1623,7 @@ function visitLink(event) {
     return
   }
   const at = parseView(location.hash)
-  if (at) {
-    // A view shared from the report form.
-    if (photo) photoMode(false)
-    reset()
-    games.stop()
-    replay.stop()
-    dialog.close()
-    // Finish any old trip before applying the destination. Leaving a cart
-    // can choose a nearby exit and send the last driver pose to a room.
-    if (fleet.active) setMode(0)
-    else social?.park() // Cancel a pending seat request before a late grant.
-    if (at.room) return rooms.restorePose(at)
-    rooms.leave()
-    const { mode: travel, seat, cart, ...view } = at
-    stairY = perch = undefined
-    if (cart) {
-      // Never reserve a shared seat or reposition a vehicle from a URL.
-      const vehicle = !social?.connected && fleet.nearest(view)
-      if (vehicle && Math.hypot(vehicle.position.x - view.x, vehicle.position.z - view.z) < .001 &&
-          Math.abs(Math.sin((vehicle.yaw - view.yaw) / 2)) < .0005) {
-        enterCart(vehicle)
-        linkedView = !!view.firstPerson
-        p.pitch = view.pitch
-        p.orbit = view.orbit
-        return
-      }
-      // A cart that has since moved can still be reviewed on foot.
-      view.yaw += view.orbit
-    }
-    // Place the visitor first so the mode change can move them out of a wall.
-    Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
-    setMode(cart ? 0 : travel)
-    if (seat && !roomObjects) {
-      const candidate = outdoorSeat(fleet.nearest(p))?.seat
-      if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
-        p.seat = candidate
-        p.seatArm = undefined
-      }
-    }
-    // Recreate the framing of a shared view until the next change of
-    // travel mode. Opening a report must not overwrite a saved preference.
-    if (travel !== 1) linkedView = !!view.firstPerson
-    if (travel === 2 && !cart) p.orbit = view.orbit ?? 0
-    Object.assign(p, { yaw: view.yaw, pitch: view.pitch, alt: view.alt })
-    return
-  }
+  if (at) return showView(at)
   const index = exteriorIndex ?? (location.hash.startsWith('#building-')
     ? guide.lookup(location.hash)
     : stopIndex(location.hash))
@@ -1864,11 +1867,25 @@ async function enableRooms() {
 if (localRooms) await enableRooms()
 await loadingStep()
 addEventListener('hashchange', visitLink)
+// Opening an invitation clears the fragment, so read it first.
+const openedAt = location.hash
 visitLink()
+const kept = keptPlace(openedAt, performance.getEntriesByType('navigation')[0]?.type, document.wasDiscarded)
+if (kept) {
+  showView(kept)
+  // The saved camera preference applies, unlike in a shared view.
+  linkedView = undefined
+}
 if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') photoMode(true)
 frame(last)
 startup = performance.now()
 $('#loading').remove()
+// Only once the campus is up, so an interrupted load keeps the earlier place.
+const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
+addEventListener('pagehide', savePlace)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) savePlace()
+})
 if (import.meta.env.PROD && !localRooms) saveCampus()
 if (roomReady) roomReady.then(async available => {
   if (!available) return
