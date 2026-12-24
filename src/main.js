@@ -48,7 +48,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, canvasAntialias, photographicLight, viewShaders } from './light'
+import { campusShaders, canvasAntialias, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -211,6 +211,7 @@ function applyGraphics() {
   scene.userData.graphics = level
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
+  if (low) releaseHighBuffers(expose, sun)
   canvas.dataset.quality = level
   canvas.dataset.preference = graphics.choice
   const label = profiles[level].name

@@ -136,6 +136,14 @@ function smoothedCanvas(renderer, camera) {
   }
 }
 
+// Low and Performance draw neither sun shadows nor the post pass. Give back
+// their buffers, which three allocates again on the next High frame.
+export function releaseHighBuffers(expose, sun) {
+  sun.shadow.dispose()
+  sun.shadow.map = null
+  expose.release()
+}
+
 // Contact shading from the depth of the same frame. No second scene traversal.
 // Depth stored by the perspective camera is inverted back to metres.
 export function photographicLight(renderer, smooth = false) {
@@ -305,6 +313,8 @@ export function photographicLight(renderer, smooth = false) {
       air.wetPass.value = false
     }
   }
+  // Its scene target keeps its settings, so High can fill it again.
+  present.release = () => target.dispose()
   // A scene with its own lighting, which skips the photographic pass.
   present.direct = (scene, cam) => toCanvas(() => renderer.render(scene, cam))
   // Submit window materials in one batch before the first outdoor draw.
