@@ -613,7 +613,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         }
         expose(scene,cam,low,background)
         cached?.release()
-      } else renderer.render(scene, cam)
+      } else expose.direct(scene, cam)
       return true
     },
   }
