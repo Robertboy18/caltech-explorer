@@ -48,12 +48,14 @@ test('every placed gallery resolves once and each new room cites its references'
   expect(photoCount({ code: '127', name: 'Tolman-Bacher House' })).toBe(0)
   expect(roomEvidence({ code: '052' })).toMatch(/Historic/)
   expect(roomEvidence({ code: '077', name: 'Baxter Hall' })).toMatch(/photographs/)
-  const rooms = list.filter((item) => namedRoom(photoKey(item)))
+  // Page's hall is the one room built without photos, for its two doors.
+  const photographed = list.filter((item) => item.code !== '053')
+  const rooms = photographed.filter((item) => namedRoom(photoKey(item)))
   expect(rooms).toHaveLength(38)
   expect(namedRoom(photoKey({ code: '077', name: 'Ramo Auditorium' }))).toBeUndefined()
   expect(namedRoom(photoKey({ code: '127', name: 'Tolman-Bacher House' }))).toBeUndefined()
-  expect(list.filter(hasInterior)).toEqual(list.filter(photoCount))
-  expect(roomEvidence({ code: '053' })).toBe('Exterior only')
+  expect(photographed.filter(hasInterior)).toEqual(list.filter(photoCount))
+  expect(roomEvidence({ code: '053' })).toMatch(/Illustrative/)
   for (const room of rooms) {
     expect(photoCount(room), room.name).toBeGreaterThan(0)
     expect(roomEvidence(room)).toMatch(/photographs/)

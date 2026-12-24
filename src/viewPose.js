@@ -61,6 +61,7 @@ export function parseView(hash) {
       (/^043(?:-[b12])?$/.test(room) && entry === 'west') ||
       (room === '051' && entry === 'patio') ||
       (room === '052' && entry === 'porch') ||
+      (room === '053' && entry === 'court') ||
       (room === 'ramo' && entry === 'east')
     )) return
     if (![4, 6].includes(pose.length) || pose.some(v => !/^-?\d+(\.\d+)?$/.test(v) || Math.abs(+v) > 100)) return

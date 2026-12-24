@@ -12,7 +12,7 @@ import { halfWidth, halfDepth } from './beckmanPlan'
 import { brown, studio, workshop } from './workRooms'
 import { chen, jorgensen, keck, guggenheim } from './atriums'
 import { schlinger, mudd, linde, morgan, church } from './academicRooms'
-import { lloyd, venerable, fleming, blacker } from './houseRooms'
+import { lloyd, venerable, fleming, blacker, pageHall } from './houseRooms'
 import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
 
 // Local metres. Width and depth are half extents. These are visual estimates,
@@ -32,6 +32,7 @@ const plans = {
   '029': ['Church vaulted corridor', 1.9, 14.6, 4.25, church, '#925843'],
   '045': ['Guggenheim balloon gallery', 5.8, 7.6, 6.85, guggenheim, '#cac4b4'],
   '046': ['Von Kármán lecture hall', 5.7, 6.7, 4.9, auditorium, '#9c9893'],
+  '053': ['Page House entry hall · Illustration', 1.9, 5, 2.9, pageHall, '#4a4440'],
   '054': ['Lloyd billiards room', 4.85, 5.8, 3.46, lloyd, '#545050'],
   '055': ['Venerable House hallway', 1.68, 10, 2.7, venerable, '#49505d'],
   '057': ['Fleming dining room', 5.9, 11.2, 5.7, fleming, '#978271'],
@@ -169,6 +170,9 @@ export function campusRoom(code,level,staged) {
     seating: seating(seats),
     start: d - 1.2,
     exit: d - 0.53,
+    // A room with more than one door says which one is being walked out of.
+    exitTo: features.exitTo,
+    court: features.court,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
     blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||

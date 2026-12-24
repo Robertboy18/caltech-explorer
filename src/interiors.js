@@ -1,5 +1,5 @@
 import { libraryEntry } from './fairchildPlan'
-import { porchHouse, porchDoor } from './northPorch'
+import { porchHouse, porchDoor, pageCourt } from './northPorch'
 import { byHouseEntrance } from './housePortals'
 import { diningEntry } from './brownePlan'
 import { atPatio } from './cafe'
@@ -55,6 +55,7 @@ export function nearby(list, p) {
   if (libraryEntry(p)) return list.find(room => room.code === '043')
   if (atCahillDoor(p)) return list.find(room => room.code === '017')
   if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (pageCourt(p)) return list.find(room => room.code === '053')
   if (porchHouse(p)) {
     const code = porchDoor(p)
     return code && list.find(room => room.code === code)

@@ -1,5 +1,6 @@
 import { table, chair, chandelier } from './roomFurniture'
 import { painted } from './roomKit'
+import { pageLandings } from './northPorch'
 import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
 const pi = Math.PI
 
@@ -175,6 +176,67 @@ function hallway(k, dark) {
 
 export const blacker = (k) => hallway(k, true)
 export const venerable = (k) => hallway(k, false)
+
+// Page House has no published interior photos, so this hall only gives its two
+// real doors somewhere to lead. +z opens on the porch, -z on the courtyard.
+export function pageHall(k) {
+  const { box, w, d, h } = k
+  const paper = '#efe9da', ink = '#2f2b27', blue = '#35557c'
+  // The courtyard door mirrors the porch door the room shell draws.
+  for (const s of sides) {
+    const x = s * 0.58
+    box(x, 1.23, -d + 0.06, 1.16, 2.46, 0.14, '#382e26')
+    box(x, 1.21, -d + 0.14, 1.065, 2.38, 0.05, '#875b43', 'wood')
+    box(x, 1.65, -d + 0.18, 0.77, 1, 0.04, '#27383b')
+    box(x, 1, -d + 0.24, 0.93, 0.065, 0.095, '#cec2a8', 'metal')
+  }
+  const sign = (text) => painted(512, 96, (c, W, H) => {
+    c.fillStyle = paper
+    c.fillRect(0, 0, W, H)
+    c.fillStyle = ink
+    c.font = '600 54px Georgia'
+    c.textAlign = 'center'
+    c.fillText(text, W / 2, 68)
+  })
+  k.panel(0, h - 0.24, d - 0.17, 1.5, 0.28, sign('PORCH'), pi)
+  k.panel(0, h - 0.24, -d + 0.17, 1.5, 0.28, sign('COURTYARD'), 0)
+  for (const s of sides) {
+    box(s * (w - 0.05), 0.55, 0, 0.07, 1.1, 2 * d - 0.3, walnut, 'wood')
+    box(s * (w - 0.09), 1.13, 0, 0.09, 0.07, 2 * d - 0.3, cream)
+    // Closed room doors along both sides.
+    for (const z of [-2.6, 2.3]) {
+      box(s * (w - 0.1), 1.08, z, 0.05, 2.16, 0.98, '#6d4a33', 'wood')
+      box(s * (w - 0.14), 1.05, z + 0.34, 0.05, 0.05, 0.09, bronze, 'metal')
+      for (const u of [-0.56, 0.56]) box(s * (w - 0.11), 1.12, z + u, 0.09, 2.3, 0.1, cream)
+      box(s * (w - 0.11), 2.28, z, 0.09, 0.1, 1.22, cream)
+    }
+  }
+  // A noticeboard of blank flyers and a bench under it.
+  k.panel(-w + 0.12, 1.75, -0.15, 1.7, 0.9, painted(384, 208, (c, W, H) => {
+    c.fillStyle = '#9b7a55'
+    c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 9; i++) {
+      c.fillStyle = ['#f4efe2', '#dbe6ef', '#f1e3b9'][i % 3]
+      c.fillRect(14 + (i % 5) * 72, 18 + Math.floor(i / 5) * 92 + (i % 2) * 9, 58, 74)
+    }
+  }), pi / 2)
+  k.solid(-w + 0.36, -0.15, 0.46, 1.6)
+  box(-w + 0.36, 0.44, -0.15, 0.44, 0.08, 1.6, walnut, 'wood')
+  for (const u of [-0.72, 0.72]) box(-w + 0.36, 0.2, -0.15 + u, 0.4, 0.4, 0.07, walnut, 'wood')
+  box(0, 0.006, 0, 1.1, 0.012, 2 * d - 1.1, blue)
+  for (const z of [-3, 0, 3]) {
+    box(0, h - 0.05, z, 0.62, 0.05, 0.62, bronze, 'metal')
+    box(0, h - 0.1, z, 0.5, 0.06, 0.5, '#fff2d6', 'light')
+  }
+  return {
+    court: { x: 0, z: -d + 1.2 },
+    exitTo({ x, z }) {
+      if (Math.abs(x) >= 1.2) return
+      if (z > d - 0.53) return pageLandings.porch
+      if (z < 0.53 - d) return pageLandings.court
+    },
+  }
+}
 
 export function fleming(k) {
   const { box, w, d, h } = k

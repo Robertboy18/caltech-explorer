@@ -129,7 +129,8 @@ test('entrances, aisles and exits stay clear in every generated room', () => {
   stubRoomCanvas()
   try {
     for (const item of rooms) {
-      if (!photoCount(item)) {
+      // Page's entry hall is the one labelled illustration. See pageHouse.test.
+      if (!photoCount(item) && item.code !== '053') {
         expect(hasInterior(item), item.name).toBe(false)
         expect(interior(item), item.name).toBeUndefined()
         continue

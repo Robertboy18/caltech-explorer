@@ -188,7 +188,11 @@ function impact(s, hit, bike, now) {
 // a seat reservation or a rider standing on the cannon.
 // Ways out that a visitor must not be nudged into while making room for them.
 // The lift on Caltech Hall's reading floor is right beside its arrival point.
-const exits = { '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55 }
+// Never set anyone down where walking out begins.
+const exits = {
+  '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55,
+  '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
+}
 
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
