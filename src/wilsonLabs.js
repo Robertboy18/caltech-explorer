@@ -333,14 +333,19 @@ const walls=[
 ]
 // Two four-seat sets fit between each pair of Alles pergola posts.
 const allesRows=[31,53], allesTables=[-207.25,-203.75,-200.25,-196.75]
+// Indexed loops: this runs several times a frame.
 export function streetBarrier(x,z,h,pad){
-  if(h<.92 && x> -210 && x< -194 && allesRows.some(row=>Math.abs(row-z)<1.27+pad))
-    for(const a of allesTables)for(const row of allesRows)
-      if(Math.hypot(x-a,z-row)<1.24+pad)return true
+  if(h<.92 && x> -210 && x< -194)
+    for(let i=0;i<allesTables.length;i++)for(let j=0;j<allesRows.length;j++)
+      if(Math.hypot(x-allesTables[i],z-allesRows[j])<1.24+pad)return true
   if(x>97 && x<101 && z> -79.5 && z< -71.3)
     return (h>4 && h<5.57) || (h>7.3 && h<8)
   if(x>=32 || x<=-226 || h>2.4 || (z<26 && Math.abs(z+211.74)>1))return false
-  return walls.some(([a,c,w,d,H])=>h<H && Math.abs(x-a)<w/2+pad && Math.abs(z-c)<d/2+pad)
+  for(let i=0;i<walls.length;i++){
+    const wall=walls[i]
+    if(h<wall[4] && Math.abs(x-wall[0])<wall[2]/2+pad && Math.abs(z-wall[1])<wall[3]/2+pad)return true
+  }
+  return false
 }
 
 export function streetGardens(b,g){
