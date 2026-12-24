@@ -48,7 +48,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, photographicLight, viewShaders } from './light'
+import { addedSince, campusShaders, photographicLight, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -172,7 +172,7 @@ const gardenTime = porchClock(scene, kelloggClock, Math.PI, 2.07)
 const swim = turtles(scene)
 const doors = slidingDoors(scene,ground,lobbyDoors)
 prepare(viewShaders(scene.children.slice(signalStart)))
-const crowdStart = scene.children.length
+const crowdModels = addedSince(scene)
 const footways = await assemble(routeBatches(data, ground, wet, buildingAt), loadingStep)
 const updateWalkers = walkers(scene, data, ground, wet, buildingAt, footways)
 const friendMarks = friendPins(() => friends(studentCount), updateWalkers.where, (id) => student(id).name)
@@ -340,7 +340,7 @@ const fleet = carts(scene, ground, (x, z, driving) =>
 // The soundtrack is set up with the controls, further down.
 let musicOutput = () => undefined
 const driveSound = cartMotor(() => musicOutput())
-prepare(viewShaders(scene.children.slice(crowdStart)))
+prepare(viewShaders(crowdModels()))
 if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
 function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return

@@ -3,7 +3,8 @@ import * as T from 'three'
 import { pondRing, pondGeometry, pondLevel, bank } from '../src/garden'
 import { district, ranges } from '../src/distance'
 import { grain } from '../src/grain'
-import { campusShaders, uploadTerrain, viewShaders } from '../src/light'
+import { addedSince, campusShaders, uploadTerrain, viewShaders } from '../src/light'
+import { clipped } from '../src/distance'
 import data from '../public/data/campus.json'
 
 test('prepare one of each late program without moving objects out of their groups', () => {
@@ -209,4 +210,19 @@ test('turning restores shared foliage, colors, offscreen shadows and reflections
   cam.rotation.y=0
   update(cam.position,false,cam)
   expect(trunk.count).toBe(2)
+})
+
+test('late models are still warmed up after planting tiles leave the scene', () => {
+  const scene = new T.Scene()
+  const geometry = new T.BoxGeometry(),
+    leaf = new T.MeshLambertMaterial()
+  for (let i = 0; i < 8; i++) scene.add(clipped(new T.InstancedMesh(geometry, leaf, 2), 100))
+  const added = addedSince(scene)
+  const walker = new T.Mesh(geometry, new T.MeshStandardMaterial())
+  scene.add(walker)
+  ranges(scene)
+  const cart = new T.Mesh(geometry, new T.MeshBasicMaterial())
+  scene.add(cart)
+  // The tiles' programs were prepared already, so their batches are left out.
+  expect(added()).toEqual([walker, cart])
 })

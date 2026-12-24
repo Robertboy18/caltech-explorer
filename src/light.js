@@ -44,6 +44,13 @@ export function viewShaders(models) {
   return samples.values()
 }
 
+// Planting tiles leave the scene once the draw groups are made, so child
+// positions shift. Remember the objects to find the models added later.
+export function addedSince(scene) {
+  const before = new Set(scene.children)
+  return () => scene.children.filter((o) => !before.has(o) && !o.userData.merged)
+}
+
 // The desktop terrain is a single 64 MiB canvas. Upload complete bands
 // between input turns. Keep the original image for GL context restoration.
 export function uploadTerrain(renderer, texture) {
