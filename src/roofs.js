@@ -1,5 +1,6 @@
 import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
+import { broadPlant } from './broadCenter'
 
 // The large mechanical runs, glazed monitors and terraces are expressed in
 // campus metres. The intervals within each run are artistic estimates.
@@ -72,10 +73,7 @@ const runs = {
     [96, -187, 19, 5],
     [112, -164, 12, 4, true],
   ],
-  '096': [
-    [-191, -224, 31, 5],
-    [-182, -241, 27, 4],
-  ],
+  '096': broadPlant,
 }
 const rim = '#dcd9cf',
   channel = '#828581',

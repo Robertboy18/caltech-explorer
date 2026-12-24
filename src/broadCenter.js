@@ -88,10 +88,16 @@ export const broadSolid = (x, z, v) =>
     v >= -2.5 && v < threeTop + .45) ||
   (v >= threeTop && v < stack.top + .45 && Math.hypot(x - stack.x, z - stack.z) < stack.r)
 
+// Mechanical runs on the roof, as x, z, length and width. roofs.js draws them.
+export const broadPlant = [[-191, -224, 31, 5], [-182, -241, 27, 4]]
+
 // Flight climbs over the roof below it, so each block reports its own.
 export function broadRoof(b, x, z) {
   if (x >= tower.west && x <= tower.east && z >= tower.north && z <= tower.south)
     return b.base + towerCap
+  // The runs and their ducts stand well above the parapet. b.top clears them.
+  if (broadPlant.some(([u, v, length, width]) =>
+    Math.abs(x - u) <= length / 2 + .5 && Math.abs(z - v) <= width / 2 + .5)) return b.top
   if (x >= -209.71 && x < tower.west && z <= middle && z > -223.15) return b.base + threeTop
   // The wing's parapet, a drop below the coping that tops the main walls.
   if (x < wing.east && z <= wing.south) return b.base + b.h + .32 - wing.drop
