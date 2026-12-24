@@ -38,6 +38,22 @@ export const screenDepth = hall.width / 2 - 0.52
 // The east face of the stone screen bows inward between the two end fins.
 export const pierDepth = (u, span = pierSpan) => 14.65 + 0.43 * (u / (span / 2)) ** 2
 export const eastScreen = (u) => -77.5 + pierDepth(u)
+// Six flat facets stand in for the curve. Anything mounted on the stone
+// follows these, not the curve.
+export function facetDepth(u, span = pierSpan) {
+  const width = span / 6,
+    j = Math.min(5, Math.max(0, Math.floor(u / width + 3))),
+    left = width * (j - 3),
+    t = (u - left) / width
+  return pierDepth(left, span) * (1 - t) + pierDepth(left + width, span) * t
+}
+// Both piers reach the ground. The east one stands in the pool, whose bed
+// is 79 cm below the terrace.
+export const pierFoot = { west: -0.3, east: -1.1 }
+// The low passage from the rotunda into the tower, hidden behind the
+// rotunda in the photos. Its height is an estimate. x in campus metres,
+// height above the terrace.
+export const link = { west: -63.5, east: -59.4, width: 3.5, top: 3.45 }
 
 // Canopy top of the lobby rotunda above the pool base, from the 2010 photo,
 // and the underside of its edge.
@@ -85,9 +101,10 @@ export function hallOverhang(x, z, height) {
   const u = x + 77.5,
     out = Math.abs(u),
     d = Math.abs(z - 92)
-  // Each stone pier stands out from its end. Only the west one reaches the ground.
+  // Each stone pier stands out from its end and reaches the ground.
   const span = u < 0 ? westPierSpan : pierSpan
-  if (out > 11 && d <= span / 2 && out <= pierDepth(d, span) && height >= (u < 0 ? -0.3 : 4.36))
+  if (out > 11 && d <= span / 2 && out <= pierDepth(d, span) &&
+    height >= (u < 0 ? pierFoot.west : pierFoot.east))
     return true
   if (height >= hall.soffit) return x >= -89 && x <= -66 && d <= hall.width / 2
   if (hallColumns.some(([a, b, c, e]) => x >= a && x <= c && z >= b && z <= e)) return true
@@ -98,7 +115,14 @@ export function hallOverhang(x, z, height) {
 }
 
 export function hallRoof(b, x, z) {
-  if (x > -62.35) return (b.poolBase ?? b.base) + rotundaTop
+  if (x > -62.35) {
+    // West of the canopy only the low link stands behind the pier.
+    const dx = x - rotunda[0],
+      dz = z - rotunda[1]
+    if (dx < 0 && Math.abs(dz) <= link.width / 2 &&
+      Math.hypot(dx, dz) > canopyRadius(Math.atan2(dz, dx))) return b.base + link.top
+    return (b.poolBase ?? b.base) + rotundaTop
+  }
   const end = x < -88.22 || x > -66.78
   const d = Math.abs(z - 92)
   if (end && d < 4.75) return b.base + hall.peak

@@ -4,8 +4,9 @@ import { grid } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
 import { steppedLabs, streetFace, streetGardens } from '../src/wilsonLabs'
 import { isWindow, reflects } from '../src/glazing'
-import { buildingIndex, move, roofAt } from '../src/geo'
+import { buildingIndex, inside, move, roofAt } from '../src/geo'
 import { flightBlocked, obstruction } from '../src/navigation'
+import { broadStairs } from '../src/broadStairs'
 
 // Positions read from the 2011 and 2017 photographs, in campus metres.
 const south = -209.46
@@ -109,13 +110,17 @@ test('the floodlights stand on the coping, so they never shade the lettering', (
   for (const [xs, high, wide] of [[[-190.6, -182.8, -175.1], o.h + .32, 20], [[-207, -200.6], 10.6, 8]]) {
     for (const x of xs) {
       const coping = copings().find((p) => Math.abs(topOf(p) - high) < .01 && p.w > wide && Math.abs(p.z - south) < .3)
-      const parts = prims.filter((p) => p.kind === 'box' && p.w <= .3 && Math.abs(p.x - x) < .2 &&
+      const parts = prims.filter((p) => p.kind === 'box' && p.w <= .6 && Math.abs(p.x - x) < .2 &&
         p.y > high - 1 && p.y < high + 1 && Math.abs(p.z - south) < .8)
       expect(parts.length, 'light at ' + x).toBeGreaterThanOrEqual(2)
       for (const p of parts) {
         expect(p.y - p.h / 2).toBeGreaterThanOrEqual(high - 1e-6)
         expect(p.z + p.d / 2).toBeLessThanOrEqual(coping.z + coping.d / 2)
       }
+      // A head large enough to read from the lawn, lifted clear of the coping.
+      const head = parts.find((p) => p.w >= .45)
+      expect(head.h, 'head at ' + x).toBeGreaterThanOrEqual(.2)
+      expect(topOf(head) - high).toBeGreaterThan(.38)
     }
   }
 })
@@ -274,13 +279,14 @@ test('the western notches collide as they are drawn', () => {
   expect(obstruction(at, () => false, grid.elevation, -212, -221.4)).toBeFalsy()
   // The three-storey block fills a notch in the mapped outline.
   for (const h of [1, 14]) expect(at(-205, -221.5, o.base + h), `notch ${h}`).toBe(o)
-  expect(at(-205, -221.5, o.base + 17)).toBeFalsy()
+  expect(at(-203, -221.5, o.base + 17)).toBeFalsy()
   expect(obstruction(at, () => false, grid.elevation, -205, -221.5)).toBeTruthy()
   // Roof equipment is fitted without a height. The notch must not attract more.
   expect(at(-205, -221.5)).toBeFalsy()
   // The exhaust stack stands above the roof that flight now climbs to.
-  expect(at(-207.6, -221.5, o.base + 17.8)).toBe(o)
-  expect(at(-207.6, -221.5, o.base + 19)).toBeFalsy()
+  expect(at(-205, -221.5, o.base + 17.8)).toBe(o)
+  expect(at(-205, -221.5, o.base + 19)).toBeFalsy()
+  expect(at(-207.6, -221.5, o.base + 17.8)).toBeFalsy()
 })
 
 test('flight stops at the upper volume standing proud of the entrance', () => {
@@ -293,4 +299,178 @@ test('flight stops at the upper volume standing proud of the entrance', () => {
   expect(at(-194, -210.4, o.base + 3)).toBeFalsy()
   expect(at(-194, -210.4)).toBeFalsy()
   expect(fly([-194, -205], [-194, -212], 12).z).toBeGreaterThan(-210)
+})
+
+const steel = '#b3b6b5', metal = '#a7b3b7'
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+const bottomOf = (p) => p.y - p.h / 2
+
+test('the north wing rail stands on its coping and stays low', () => {
+  const top = o.h + .32 - 1
+  const rail = prims.filter((p) => p.kind === 'box' && p.c === steel && p.y > o.h - 1 && p.x < -209)
+  const posts = rail.filter((p) => p.w === .05), bars = rail.filter((p) => p.w > 2)
+  expect(posts.length).toBeGreaterThan(20)
+  expect(bars.length).toBeGreaterThanOrEqual(3)
+  for (const p of posts) expect(bottomOf(p)).toBeCloseTo(top, 3)
+  for (const p of bars) {
+    expect(topOf(p) - top).toBeGreaterThan(.4)
+    expect(topOf(p) - top).toBeLessThan(.6)
+    // The posts reach the bar.
+    expect(Math.max(...posts.map(topOf))).toBeGreaterThanOrEqual(bottomOf(p) - 1e-6)
+  }
+})
+
+test('the exhaust stack stands well in from the stone edge with a short vent beside it', () => {
+  const flues = prims.filter((p) => p.kind === 'cyl' && p.y > 14 && p.x < -197)
+  const [vent, stack] = [...flues].sort((a, b) => a.h - b.h)
+  expect(flues).toHaveLength(2)
+  expect(stack.x).toBeCloseTo(-205, 1)
+  expect(stack.x - vent.x).toBeGreaterThan(1.2)
+  expect(stack.x - vent.x).toBeLessThan(2)
+  expect(vent.h).toBeLessThan(.6)
+  expect(bottomOf(vent)).toBeCloseTo(15.72, 2)
+})
+
+test('the lowest balcony has glass panels under a single top rail', () => {
+  const before = prims.length, panes = []
+  const glazing = { box(x, y, z, w, h, d, c, ry = 0) { panes.push({ x, y: y - o.base, z, w, h, d, c, ry }) } }
+  broadStairs(record, glazing, o.stairBase, o.h / 3)
+  prims.splice(before)
+  const posts = prims.filter((p) => p.c === '#c3cacb' && p.w === .05 && Math.abs(p.h - .97) < .02 &&
+    Math.abs(p.y - 5.34) < .05).sort((a, b) => a.x - b.x)
+  expect(posts).toHaveLength(4)
+  const balcony = panes.filter((p) => p.y > 4.8 && p.y < 5.9 && p.x > -194 && p.x < -190)
+  const front = balcony.filter((p) => p.d < .05).sort((a, b) => a.x - b.x)
+  expect(front).toHaveLength(3)
+  front.forEach((pane, i) => {
+    expect(pane.x).toBeCloseTo((posts[i].x + posts[i + 1].x) / 2, 2)
+    expect(pane.z).toBeCloseTo((posts[i].z + posts[i + 1].z) / 2, 2)
+  })
+  const side = balcony.filter((p) => p.w < .05)
+  expect(side).toHaveLength(1)
+  expect(side[0].x).toBeCloseTo(posts[0].x, 1)
+  expect(side[0].d).toBeGreaterThan(1.7)
+  for (const p of balcony) {
+    expect(p.h).toBeGreaterThan(.8)
+    expect(bottomOf(p)).toBeGreaterThanOrEqual(4.855 - 1e-6)
+    expect(topOf(p)).toBeLessThanOrEqual(5.82)
+  }
+  // No lower bar crosses the glass.
+  expect(prims.filter((p) => p.c === '#c3cacb' && p.w > 2 && p.h < .1 && Math.abs(p.y - 5.02) < .05)).toHaveLength(0)
+})
+
+test('a thin blade and its louvres stand just clear of the upper volume', () => {
+  const volume = prims.find((p) => p.kind === 'box' && p.c === metal && p.w > 6 && Math.abs(p.h - 4.7) < .01)
+  const blade = prims.find((p) => p.kind === 'box' && p.c === metal && Math.abs(p.h - 3.75) < .01)
+  expect(blade.w).toBeLessThanOrEqual(.4)
+  const gap = volume.x - volume.w / 2 - (blade.x + blade.w / 2)
+  expect(gap).toBeGreaterThan(.25)
+  expect(gap).toBeLessThan(.45)
+  // The louvres run back from the blade, so they do not read as ladder rungs.
+  const louvres = prims.filter((p) => p.c === '#8f999c' && p.kind === 'box' && p.y > 9.7 && p.y < 13.4 &&
+    Math.abs(p.x - blade.x) < .2)
+  expect(louvres.length).toBeGreaterThanOrEqual(6)
+  for (const p of louvres) {
+    expect(p.w).toBeLessThanOrEqual(blade.w)
+    expect(p.d).toBeGreaterThan(1.5)
+    expect(p.z + p.d / 2).toBeLessThanOrEqual(blade.z + .01)
+  }
+})
+
+test('the reveals on the wing south end are faint', () => {
+  expect(prims.filter((p) => p.c === '#59656a')).toHaveLength(0)
+  const reveals = prims.filter((p) => p.c === '#8a969b')
+  expect(reveals).toHaveLength(2)
+  for (const p of reveals) expect(p.h).toBeCloseTo(.07, 3)
+})
+
+test('the eastern windows show tan blinds below and a few half drawn above', () => {
+  const panes = glass().filter((p) => within(p, -190.9, -166.9, -1, 15.4, south))
+  const over = (color) => prims.filter((p) => p.c === color).map((blind) => {
+    const pane = panes.find((p) => Math.abs(p.x - blind.x) < .1 && Math.abs(topOf(p) - topOf(blind)) < .01)
+    expect(blind.z + blind.d / 2).toBeGreaterThan(pane.z + pane.d / 2)
+    return { blind, pane }
+  })
+  // Tan blinds drawn almost to the sill in all three ground-floor windows.
+  const tan = over('#8a7552')
+  expect(tan).toHaveLength(3)
+  for (const { blind, pane } of tan) {
+    expect(pane.y).toBeLessThan(4)
+    expect(blind.h).toBeGreaterThan(pane.h * .8)
+    expect(blind.h).toBeLessThan(pane.h)
+  }
+  const pale = over('#bcb8a9')
+  expect(pale.length).toBeGreaterThanOrEqual(2)
+  expect(pale.length).toBeLessThan(6)
+  for (const { blind, pane } of pale) {
+    expect(pane.y).toBeGreaterThan(4)
+    expect(blind.h).toBeLessThan(pane.h * .7)
+  }
+})
+
+test('the dedication letters stand apart from one another', async () => {
+  const { ink } = await import('../src/broadLettering')
+  const strokes = prims.filter((p) => p.c === ink && p.y < 4)
+  for (const [low, high, count] of [[2.05, 2.5, 17], [1.6, 2.05, 30]]) {
+    const spans = strokes.filter((p) => p.y > low && p.y < high)
+      .map((p) => [p.x - p.w / 2, p.x + p.w / 2]).sort((a, b) => a[0] - b[0])
+    const letters = []
+    for (const [from, to] of spans) {
+      const last = letters.at(-1)
+      if (last && from <= last[1] + 1e-4) letters[letters.length - 1] = [last[0], Math.max(last[1], to)]
+      else letters.push([from, to])
+    }
+    expect(letters).toHaveLength(count)
+    // At least a heavy stroke of bare stone between neighbours.
+    for (let i = 1; i < letters.length; i++)
+      expect(letters[i][0] - letters[i - 1][1]).toBeGreaterThanOrEqual(.02)
+  }
+})
+
+// The 2011, 2017 and walking tour photos put the lab wing's parapet about a
+// metre under the three-storey stone block's.
+test('the north wing stands a metre below the stone block', () => {
+  const top = o.h + .32 - 1
+  const wing = prims.filter((p) => p.x < -209.8 && p.z < -222.9 && p.z > -250.4)
+  const copes = wing.filter((p) => p.c === '#cfc8b8')
+  expect(copes).toHaveLength(3) // west, south end and north faces
+  for (const p of copes) expect(topOf(p)).toBeCloseTo(top, 3)
+  // Nothing but the rail shows above the parapet.
+  for (const p of wing.filter((p) => p.c !== steel)) expect(topOf(p), p.c).toBeLessThanOrEqual(top + 1e-6)
+})
+
+test('the lowered wing roof is closed against the taller stone', async () => {
+  const { limestone, broadRoofEdge } = await import('../src/broadCenter')
+  const roofs = prims.filter((p) => p.kind === 'quad' && p.c === '#b3b2ac' && p.h < .01 && p.x < -210)
+  expect(roofs).toHaveLength(1)
+  const [roof] = roofs
+  expect(roof.y).toBeCloseTo(o.h - 1, 3)
+  expect(roof.x - roof.w / 2).toBeCloseTo(-217.15, 1)
+  expect(roof.x + roof.w / 2).toBeCloseTo(-209.71, 2)
+  expect(roof.z - roof.d / 2).toBeCloseTo(-250.07, 1)
+  expect(roof.z + roof.d / 2).toBeCloseTo(-223.14, 1)
+  // The main roof stops at the step, so the two never overlap.
+  const main = broadRoofEdge([...o.p.slice(0, 18), ...o.p.slice(26)])
+  expect(inside(main, -213, -235)).toBe(false)
+  expect(inside(main, -205, -235)).toBe(true)
+  // A stone face fills the step, under a coping at the main parapet's height.
+  const step = prims.find((p) => p.kind === 'box' && p.c === limestone && Math.abs(p.x + 209.57) < .2 && p.d > 25)
+  expect(step.y - step.h / 2).toBeLessThan(o.h - 1)
+  expect(topOf(step)).toBeGreaterThanOrEqual(o.h)
+  expect(step.z - step.d / 2).toBeLessThan(-249.9)
+  expect(step.z + step.d / 2).toBeCloseTo(-223.15, 1)
+  const cope = copings().find((p) => Math.abs(p.x + 209.71) < .01 && p.d > 25)
+  expect(topOf(cope)).toBeCloseTo(o.h + .32, 3)
+  expect(cope.z - cope.d / 2).toBeLessThan(-249.7)
+  expect(cope.z + cope.d / 2).toBeGreaterThanOrEqual(-223.25)
+})
+
+test('flight and collision follow the lowered wing', () => {
+  const at = buildingIndex([o])
+  for (const [x, z] of [[-216, -248], [-213, -235], [-210, -224]]) {
+    expect(roofAt(o, x, z, o.base + 20)).toBeCloseTo(o.base + o.h - .68, 3)
+    expect(at(x, z, o.base + o.h - 1)).toBe(o)
+    expect(at(x, z, o.base + o.h)).toBeFalsy()
+  }
+  expect(roofAt(o, -205, -235, o.base + 20)).toBe(o.top)
 })

@@ -104,7 +104,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool orange=campus.x>153. && campus.x<160.8 && campus.y>99. && campus.y<183.1;
    bool entrances=campus.x>153. && campus.x<266. && campus.y>99. && campus.y<111.8;
    // The walk below the Athenaeum's west arcade, as painted in surfaces.js.
-   bool athenaeum=campus.x>=296.2 && campus.x<=301.1 && campus.y>=74.9 && campus.y<=116.6;
+   bool athenaeum=campus.x>=296.2 && campus.x<=301.1 && campus.y>=74.9 && campus.y<=116.6 ||
+     campus.x>301.1 && campus.x<=307. && campus.y>=87.6 && campus.y<=100.;
    // Moore Walk narrows at Avery. Follow its mapped edges from the
    // west end of Bechtel to the sidewalk at Holliston.
    float northEdge=mix(-266.7,-266.2,clamp((campus.x-17.)/121.,0.,1.))

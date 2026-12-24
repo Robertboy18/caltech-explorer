@@ -1,7 +1,17 @@
-// Ivy, fan palms and the small multi-trunk tree around the Athenaeum. Their
-// places follow the 2010 and 2024 photographs; sizes are estimates.
-import { hex } from './athenaeumShapes'
+// Ivy, fan palms, the small multi-trunk tree and the west garden pieces around
+// the Athenaeum. Their places follow the 2010 and 2024 photographs; sizes are
+// estimates.
+import { IcosahedronGeometry, LatheGeometry, Vector2 } from 'three'
+import { drum, hex } from './athenaeumShapes'
 const { PI, atan2, cos, hypot, sin } = Math
+const plaster = '#f1e7d1',
+  trim = '#fcf3dc',
+  iron = '#272f2c'
+const clump = new IcosahedronGeometry(1, 1),
+  // Oil jar profile: unit belly radius and unit height.
+  oilJar = new LatheGeometry(
+    [[0.55, 0], [0.85, 0.23], [1, 0.53], [0.9, 0.77], [0.52, 0.9], [0.66, 1]]
+      .map(([r, h]) => new Vector2(r, h)), 8)
 
 const random = (n) => {
   const s = sin(n * 127.1 + 311.7) * 43758.5453
@@ -120,7 +130,40 @@ function smallTree(b, ground, x, z) {
   b.contacts?.circle(x, z, 0.16, y - 0.1, y + 2)
 }
 
+// The terracotta jar and its fan palm at the foot of the west steps.
+function jar(b, ground, x, z) {
+  const y = ground(x, z)
+  b.shape(oilJar, x, y, z, 0.65, 1.5, 0.65, '#a9603f')
+  b.shape(drum, x, y + 1.42, z, 0.38, 0.06, 0.38, '#4a3a28')
+  b.contacts?.circle(x, z, 0.66, y - 0.1, y + 1.5)
+  fanPalm(b, ground, x, z, [[0.05, 0.05, 2.8]])
+}
+
+// Around the north wing's west corner: a low capped wall with an iron rail
+// running west from the steps, and a clipped hedge and shrub against the wall.
+function northCorner(b, ground) {
+  const x = 304.05, z = 88.4, y = ground(x, z)
+  b.box(x, y + 0.42, z, 5.7, 0.96, 0.3, plaster)
+  b.box(x, y + 0.93, z, 5.82, 0.1, 0.42, trim)
+  b.contacts?.box(x, z, 5.82, 0.36, 0, y - 0.1, y + 1)
+  b.box(305.2, y + 1.2, 88.1, 3.4, 0.05, 0.05, iron)
+  for (let i = 0; i < 4; i++)
+    b.box(303.55 + i * 1.1, y + 0.6, 88.1, 0.05, 1.2, 0.05, iron)
+
+  const hedge = ground(301.25, 80.7)
+  b.box(301.25, hedge + 0.95, 80.7, 0.9, 2.1, 9.4, '#3f5a2c')
+  for (let i = 0; i < 13; i++)
+    b.steps?.shrubs.push([301.2, hedge, 76.5 + i * 0.7, 2.05 + 0.15 * random(i), 1.1])
+  b.contacts?.box(301.25, 80.7, 0.9, 9.4, 0, hedge - 0.1, hedge + 2)
+  // A rounded shrub stands above the hedge against the wall.
+  b.shape(clump, 301.9, hedge + 2.1, 79.8, 0.7, 1.05, 0.85, '#3f5a2c', 0.4)
+  for (const [dz, up, size] of [[-0.45, 1.55, 1.2], [0.4, 1.7, 1.15], [0, 2.1, 1.05]])
+    b.steps?.shrubs.push([301.85, hedge + up, 79.8 + dz, 1.3, size])
+}
+
 export function athenaeumGarden(b, ground) {
+  jar(b, ground, 305.6, 99.2)
+  northCorner(b, ground)
   // In front of the porch's west bay, clear of the south arch.
   fanPalm(b, ground, 314.2, 117.9, [[-0.95, -0.3, 3.1], [0.1, 0.65, 2.3], [0.7, -0.55, 3.7]])
   // Wrapping the south-east corner, where the 2024 photograph shows a fuller mass.

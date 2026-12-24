@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { parkedBike } from './parkedBike'
 import { facade } from './campus'
-import { bell, drum, stroke } from './athenaeumShapes'
+import { bell, drum, pointed, stroke } from './athenaeumShapes'
 import { porch } from './athenaeumPorch'
 import { athenaeumGarden, ivy } from './athenaeumPlants'
 import { chimney, gable, longBalcony, moulding, surround, westLoggia } from './athenaeumWings'
@@ -46,12 +46,14 @@ function pane(
 }
 
 // Open, load-bearing arch with a curved soffit and a projecting stone border.
-export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, wall, edge, soffit = '#b79f7f') {
+// The curve is half an ellipse unless another is given (see `pointed`).
+export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, wall, edge, soffit = '#b79f7f', curve) {
+  curve ??= (i, ext) => [(radius + ext) * cos((PI * i) / 24), (rise + ext) * sin((PI * i) / 24)]
   const point = (i, ext = 0, d = 0) => {
-    const t = (PI * i) / 24
-    return pt(u + (radius + ext) * cos(t), spring + (rise + ext) * sin(t), d)
+    const [along, up] = curve(i, ext)
+    return pt(u + along, spring + up, d)
   }
-  const cap = (i) => pt(u + radius * cos((PI * i) / 24), top, 0)
+  const cap = (i) => pt(u + curve(i, 0)[0], top, 0)
   for (let i = 0; i < 24; i++) {
     b.quad(point(i), cap(i), cap(i + 1), point(i + 1), wall)
     if (back) {
@@ -289,16 +291,27 @@ function tileRoof(b, x, y, z, w, d, rise) {
 }
 
 // Dressed voussoirs, seen as a row of teeth just outside the arch moulding.
-function teeth(b, f, u, spring, rise, radius) {
-  const n = Math.round((PI * (radius + rise)) / 0.6)
+function teeth(b, f, u, spring, curve) {
+  const at = (i) => {
+    const [along, up] = curve(i, 0.22)
+    return [u + along, spring + up]
+  }
+  let length = 0
+  for (let i = 0; i < 24; i++) {
+    const [a, c] = at(i),
+      [d, e] = at(i + 1)
+    length += Math.hypot(d - a, e - c)
+  }
+  const n = Math.round(length / 0.3)
   for (let i = 0; i < n; i++) {
-    const a = (PI * (i + 0.5)) / n,
-      x = u + (radius + 0.22) * cos(a),
-      h = spring + (rise + 0.22) * sin(a)
-    const dx = -(radius + 0.22) * sin(a),
-      dy = (rise + 0.22) * cos(a),
-      k = 0.025 / Math.hypot(dx, dy)
-    stroke(b, f, [x - dx * k, h - dy * k], [x + dx * k, h + dy * k], 0.11, 0.05, '#bdb29d')
+    const t = (24 * (i + 0.5)) / n,
+      [x, h] = at(t),
+      [a, c] = at(t - 0.05),
+      [d, e] = at(t + 0.05),
+      k = 0.025 / Math.hypot(d - a, e - c)
+    const dx = (d - a) * k,
+      dy = (e - c) * k
+    stroke(b, f, [x - dx, h - dy], [x + dx, h + dy], 0.11, 0.05, '#bdb29d')
   }
 }
 
@@ -315,63 +328,93 @@ function column(b, { pt, box }, u, foot, spring) {
   }
 }
 
-function loggia(b, x, y, z, a, w, n, spring, rise, h, base = -.8, carved = false) {
+function loggia(b, x, y, z, a, w, n, spring, rise, h, base = -.8) {
   const f = facade(b, x, y, z, a),
     { box } = f
   const bay = (w - 0.65) / n
   for (let i = 0; i <= n; i++) {
     const u = bay * (i - n / 2)
-    const round = carved && i > 0 && i < n
-    const foot = round ? spring : base
-    box(u, (h + foot) / 2, -0.34, 0.65, h - foot, 0.68, plaster)
+    box(u, (h + base) / 2, -0.34, 0.65, h - base, 0.68, plaster)
     box(u, 0.49, -0.34, 0.84, 1.19, 0.86, '#ded3be')
     box(u, 1.13, -0.34, 0.91, 0.14, 0.94, trim)
     box(u, spring - 0.07, -0.34, 0.79, 0.22, 0.82, trim)
-    if (round) column(b, f, u, 1.2, spring)
-    if (i < n) {
-      const mid = u + bay / 2,
-        radius = (bay - 0.65) / 2
-      arch(
-        b,
-        f,
-        mid,
-        spring,
-        rise,
-        radius,
-        h,
-        0.68,
-        plaster,
-        carved ? '#c4baa6' : trim,
-        carved ? '#b9ad97' : undefined,
-      )
-      if (carved) teeth(b, f, mid, spring, rise, radius)
-    }
+    if (i < n) arch(b, f, u + bay / 2, spring, rise, (bay - 0.65) / 2, h, 0.68, plaster, trim)
   }
   box(0, h + 0.09, -0.31, w + 0.12, 0.19, 0.83, trim)
+}
+
+// The porte cochère after the 2024 walking-tour photograph: one narrow pointed
+// arch on the south front between broad piers, and two on a middle column at
+// each side. A moulding at the springing wraps the corner piers. Sizes are
+// estimates. The column and corners stay where geo.js expects solid supports.
+function porteCochere(b, y) {
+  const spring = 4.22,
+    h = 7.38
+  // A broad stretch of wall with its plinth and the two impost mouldings.
+  function pier({ box }, u, w) {
+    box(u, (h - 0.8) / 2, -0.34, w, h + 0.8, 0.68, plaster)
+    box(u, 0.49, -0.34, w + 0.14, 1.19, 0.82, '#ded3be')
+    box(u, 1.13, -0.34, w + 0.2, 0.14, 0.88, trim)
+    box(u, spring - 0.07, -0.34, w + 0.14, 0.22, 0.82, trim)
+    box(u, spring - 0.32, -0.34, w + 0.08, 0.07, 0.76, trim)
+  }
+  function bay(f, u, radius, rise) {
+    const curve = pointed(radius, rise)
+    // The inner face closes the wall above the arch, seen from in the porch.
+    arch(b, { ...f, back: true }, u, spring, rise, radius, h, 0.68, plaster, '#c4baa6', '#b9ad97', curve)
+    teeth(b, f, u, spring, curve)
+  }
+  const front = facade(b, 321, y, 127.35, south)
+  bay(front, 0, 1.8, 2.15)
+  for (const s of [-1, 1]) {
+    pier(front, s * 3.265, 2.93)
+    b.contacts?.box(321 + s * 3.265, 127.01, 2.93, 0.68, 0, y - 0.8, y + h)
+  }
+  front.box(0, h + 0.09, -0.31, 9.58, 0.19, 0.83, trim)
+  for (const [x, t, s] of [[316.27, west, 1], [325.72, east, -1]]) {
+    const f = facade(b, x, y, 120.4, t),
+      at = (z) => s * (z - 120.4)
+    pier(f, at(114.445), 2.01)
+    pier(f, at(126.01), 1.32)
+    b.contacts?.box(x + s * 0.34, 126.01, 0.68, 1.32, 0, y - 0.8, y + h)
+    f.box(0, (h + spring) / 2, -0.34, 0.65, h - spring, 0.68, plaster)
+    f.box(0, 0.49, -0.34, 0.84, 1.19, 0.86, '#ded3be')
+    f.box(0, 1.13, -0.34, 0.91, 0.14, 0.94, trim)
+    f.box(0, spring - 0.07, -0.34, 0.79, 0.22, 0.82, trim)
+    column(b, f, 0, 1.2, spring)
+    for (const z of [117.7625, 123.0375]) bay(f, at(z), 2.3125, 2.65)
+    f.box(at(120.395), h + 0.09, -0.31, 14.03, 0.19, 0.83, trim)
+  }
 }
 
 // Features of the Athenaeum beyond the repeated wing bays. y is its base.
 function clubDetails(b, y) {
   // The south face windows, repeated on the two upper walls facing the court,
-  // each above one of the courtyard doors, which stand 3.36 m apart. No
-  // photograph covers these two walls, so the placing is an estimate.
+  // each above one of the courtyard doors, which stand 3.36 m apart. The 2010
+  // photograph shows one more beside each west loggia. No photograph covers
+  // the rest of these two walls, so their placing is an estimate.
+  const doors = [-2, -1, 0, 1, 2].map((i) => 316 + i * 3.36)
   for (const [wall, angle, h] of [[87.69, south, 11.33], [103.3, north, 11.56]])
-    for (let i = -2; i <= 2; i++) {
-      const f = facade(b, 316 + i * 3.36, y, wall, angle)
+    for (const x of [307, ...doors]) {
+      const f = facade(b, x, y, wall, angle)
       pane(b, f, 0, h - 1.85, 1.45, 1.96, 0.035, 1, '#415c6b')
       f.box(0, h - 2.866, 0.17, 1.68, 0.13, 0.39, moulding)
       surround(b, f, 0, h - 1.85, 1.45, 1.96)
     }
+  // The string course runs back along both returns under those windows.
+  for (const [wall, angle, h] of [[87.69, south, 11.33], [103.3, north, 11.56]])
+    facade(b, 315.17, y, wall, angle).box(0, h - 2.95, 0.115, 25.66, 0.19, 0.32, trim)
   chimney(b, 306.4, y + 11.33, 80.2)
-  // Small framed window and ivy at the lower wing's south-west corner. The
-  // modelled arcade hides the south return, so both wrap onto the west face.
-  const corner = facade(b, 302.34, y, 84.4, west)
+  // Small framed window and broad ivy column on the lower wing's deep south
+  // return, beside the recessed arcade.
+  const corner = facade(b, 303.8, y, 87.69, south)
   pane(b, corner, 0, 3.35, 0.8, 0.8, 0.035, 1, '#364543')
   corner.box(0, 2.9, 0.1, 1.2, 0.12, 0.22, moulding)
   surround(b, corner, 0, 3.35, 0.8, 0.8)
-  ivy(b, facade(b, 302.34, y, 86.62, west), 0, 1.2, 8.3, 2.14)
-  ivy(b, facade(b, 302.7, y, 87.69, south), 0, 1.2, 8.1, 0.72)
-  // Tall column on the south face, west of the porte cochère.
+  ivy(b, facade(b, 306.15, y, 87.69, south), 0, 1.2, 8.3, 2.3)
+  // Two columns on the south face, west of the porte cochère: a narrow one by
+  // the corner and a broader one beside the balcony.
+  ivy(b, facade(b, 302.95, y, 113.41, south), 0, 0.3, 9.6, 0.8)
   ivy(b, facade(b, 306.35, y, 113.41, south), 0, 0.3, 9.4, 1.9)
   longBalcony(b, 307.09, 313.3, y + 4.23, 113.41)
   // The south hip it meets rises 1.93 m from the eave at z 113.87.
@@ -381,6 +424,17 @@ function clubDetails(b, y) {
   front.box(0, 9.3, 0.12, 1.75, 0.13, 0.3, moulding)
   surround(b, front, 0, 10.21, 1.45, 1.7, true)
 }
+
+// Plan centre, size and height of the service blocks behind the Athenaeum.
+const serviceBlocks = [
+  [314.15, 55.97, 12.89, 13.72, 5.94],
+  [325.48, 60.25, 9.8, 13.47, 5.41],
+  [329.3, 70.87, 16.48, 7.94, 5.93],
+  [316.12, 69.1, 10.27, 12.77, 4.54],
+]
+// They reach past the mapped footprint, which the tree planting tests against.
+export const onServiceRoof = (x, z) => serviceBlocks.some(([u, v, w, d]) =>
+  Math.abs(x - u) <= w / 2 && Math.abs(z - v) <= d / 2)
 
 export function athenaeum(b, o, ground) {
   const y = o.base
@@ -404,7 +458,8 @@ export function athenaeum(b, o, ground) {
         { box } = f
       const n = Math.round(L / 3.99)
       box(0, 2, 0.03, L, 0.26, 0.12, '#d9cdb6')
-      box(0, h - 3.82, 0.115, L, 0.18, 0.32, trim)
+      // Level with the west loggia's ledge, directly under the top windows.
+      box(0, h - 2.95, 0.115, L, 0.19, 0.32, trim)
       for (let k = 0; k < n; k++) {
         let u = L * ((k + 0.5) / n - 0.5)
         if (angle === south && X + u > 315 && X + u < 327) continue
@@ -471,10 +526,12 @@ export function athenaeum(b, o, ground) {
   b.box(330.5,floor+6.60,95.5,5.03,5.18,15.6,plaster)
   tileRoof(b,330.5,y+11.32,95.5,5,15.6,1.1)
   b.box(332.95,floor+1.7,95.5,.14,4,2.75,'#866949')
+  // The west arcade and its steps stand back on the mapped outline, which
+  // steps in to x 308.9 between the two wings.
   for(let i=0;i<5;i++)
-    b.tread(301.2+i*.4,floor-.6-(4-i)*.15,95.5,.402,1.2,15.6,stone)
-  b.tread(318,floor-.55,95.5,30,1.1,15.6,'#d7b699')
-  for(const x of [303.35,306.65,325.35]){
+    b.tread(307.1+i*.4,floor-.6-(4-i)*.15,95.5,.402,1.2,15.6,stone)
+  b.tread(320.95,floor-.55,95.5,24.1,1.1,15.6,'#d7b699')
+  for(const x of [309.25,312.55,325.35]){
     const f=facade(b,x-.27,floor,95.5,west)
     const bays=x>320?5:6, pitch=15.6/bays
     for(let i=0;i<=bays;i++){
@@ -486,7 +543,7 @@ export function athenaeum(b, o, ground) {
       if(i<bays) arch(b,f,(i+.5-bays/2)*pitch,3.05,1.15,pitch/2-.21,4.68,.54,plaster,trim)
     }
   }
-  for(const x of [305,326.6]){
+  for(const x of [310.9,326.6]){
     b.box(x,floor+4.72,95.5,3.98,.25,15.6,trim)
     tileRoof(b,x,floor+4.86,95.5,3.85,15.6,.51)
     b.cyl(x,floor+4.17,95.5,.03,1.07,iron)
@@ -494,7 +551,7 @@ export function athenaeum(b, o, ground) {
     for(const v of [3.26,3.78]) b.box(x,floor+v,95.5,.4,.08,.4,bronze)
   }
   // Paired panelled oak leaves at the south end of the Olive Walk arcade.
-  const oak=facade(b,305,floor,103.28,north)
+  const oak=facade(b,310.9,floor,103.28,north)
   oak.box(0,1.5,.04,2.56,3.04,.17,'#432619')
   for(const s of [-1,1]){
     oak.box(.57*s,1.43,.15,1.1,2.84,.1,'#895131')
@@ -522,12 +579,7 @@ export function athenaeum(b, o, ground) {
     for(let j=1;j<5;j++) door.box(0,.53*j,.11,1.25,.05,.04,bronze)
   }
   // Low flat-roofed kitchen and service spaces facing the tennis courts.
-  for (const [x, z, w, d, h] of [
-    [314.15, 55.97, 12.89, 13.72, 5.94],
-    [325.48, 60.25, 9.8, 13.47, 5.41],
-    [329.3, 70.87, 16.48, 7.94, 5.93],
-    [316.12, 69.1, 10.27, 12.77, 4.54],
-  ]) {
+  for (const [x, z, w, d, h] of serviceBlocks) {
     b.box(x, y + h / 2 - 1, z, w, h + 2, d, '#e0d5ba')
     parapet(b, x, y + h, z, w, d)
     for (const s of [-1, 1]) {
@@ -555,13 +607,7 @@ export function athenaeum(b, o, ground) {
     for (let k = -1; k <= 1; k++)
       pane(b, f, k * 2.33, 3.08, 1.46, 1.63, 0.064, 1, '#42525c')
   }
-  // Three open sides of the south porte cochère.
-  for (const [x, t] of [
-    [316.27, west],
-    [325.72, east],
-  ])
-    loggia(b, x, y, 120.4, t, 13.87, 2, 4.23, 2.39, 7.38, -0.8, true)
-  loggia(b, 321, y, 127.35, south, 9.46, 1, 4.21, 2.45, 7.38, -0.8, true)
+  porteCochere(b, y)
   b.box(321, y + 7.43, 120.36, 9.47, 0.29, 13.99, plaster)
   tileRoof(b, 321, y + 7.76, 120.36, 9.47, 13.99, 1.22)
   porch(b, y)

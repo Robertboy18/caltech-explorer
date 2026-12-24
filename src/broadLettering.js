@@ -38,13 +38,16 @@ const glyphs = {
 
 // Letter `text` from wall coordinate `left` across `width`, spacing the
 // glyphs to fill it. `fill` receives four [u, v] corners, anticlockwise.
+// Small lettering, without serifs, is condensed and drawn with lighter strokes
+// so that neighbouring letters stay apart.
 export function engrave(fill, text, left, width, base, cap, serifs = false) {
   const letters = [...text].map((c) => glyphs[c])
-  const gap = (width - letters.reduce((sum, g) => sum + g.w * cap, 0)) / (letters.length - 1)
+  const wide = serifs ? cap : cap * .82
+  const gap = (width - letters.reduce((sum, g) => sum + g.w * wide, 0)) / (letters.length - 1)
   function stroke(u, v, U, V, heavy) {
     const length = Math.hypot(U - u, V - v)
-    // Thin strokes vanish first at a distance, more so on the small lettering.
-    const half = cap * (serifs ? heavy ? .07 : .047 : heavy ? .08 : .06)
+    // Thin strokes vanish first at a distance.
+    const half = cap * (serifs ? heavy ? .07 : .047 : heavy ? .07 : .05)
     const x = (U - u) / length, y = (V - v) / length
     // Run each stroke half a line width past its ends to close the joints.
     const e = cap * .03
@@ -63,11 +66,11 @@ export function engrave(fill, text, left, width, base, cap, serifs = false) {
         const [x, y] = points[i - 1], [X, Y] = points[i]
         const dx = X - x, dy = Y - y
         const heavy = weight ?? (Math.abs(dy) > 1.2 * Math.abs(dx) || (dx * dy < 0 && Math.abs(dy) > .6 * Math.abs(dx)))
-        stroke(at + x * cap, base + y * cap, at + X * cap, base + Y * cap, heavy)
+        stroke(at + x * wide, base + y * cap, at + X * wide, base + Y * cap, heavy)
       }
     }
     if (serifs) for (const [x, y] of glyph.feet ?? [])
       stroke(at + (x - .1) * cap, base + y * cap, at + (x + .1) * cap, base + y * cap, false)
-    at += glyph.w * cap + gap
+    at += glyph.w * wide + gap
   }
 }

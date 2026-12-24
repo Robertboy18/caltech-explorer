@@ -117,7 +117,7 @@ test('both sides of both stone piers carry a column of perforated panels', () =>
         (x - X) * end > 11.5 && Math.abs(z - Z - side * span / 2) < 0.05)
       expect(own.length).toBeGreaterThan(150)
       const floors = new Set(own.map(([, y]) => Math.round((y - base) / 4.17)))
-      expect(floors.size).toBe(9)
+      expect(floors.size).toBe(10)
     }
 })
 
@@ -134,13 +134,15 @@ test('three arches stand on piers under each of the north and south screens', ()
 })
 
 test('the rotunda has eight broad bays of three panes under a scalloped canopy', () => {
-  const glass = drawn.quads.filter((q) => q.color === '#242625').map(centre)
+  const glass = drawn.quads.filter((q) => q.color === '#232323' || q.color === '#86937a')
+    .map(centre).filter(([x, , z]) => Math.hypot(x + 53, z - Z) < 8)
   const angle = ([x, , z]) => Math.atan2(z - Z, x + 53)
   const bays = new Set(glass.map((p) => ((Math.round(angle(p) / (Math.PI / 4)) % 8) + 8) % 8))
   expect(bays.size).toBe(8)
-  // Three panes across, below and above the transom.
-  expect(glass).toHaveLength(8 * 3 * 2)
-  expect(isWindow(reflects('#242625'))).toBe(true)
+  // Three panes across: one curtain below the transom, and two halves of
+  // the arched light above it.
+  expect(glass).toHaveLength(8 * 3 * 3)
+  expect(isWindow(reflects('#232323'))).toBe(true)
   const eave = drawn.quads.flatMap((q) => q.v).filter(([x, y, z]) =>
     y > poolBase + 5.4 && y < poolBase + 5.9 && Math.hypot(x + 53, z - Z) > 7)
   const radius = (want) => Math.max(...eave.filter(([x, , z]) =>
@@ -208,13 +210,13 @@ function levels(x, z) {
   return out.sort((a, b) => a - b)
 }
 
-test('the link roof never shares a plane with the canopy it runs under', () => {
+test('the link roof never shares a plane with the recess or rotunda under it', () => {
   let covered = 0
   // The material is double sided, so faces within a few centimetres flicker.
-  for (let x = -63.287; x < -59.4; x += 0.2)
+  for (let x = -62.287; x < -59.4; x += 0.2)
     for (let z = 90.263; z < 93.75; z += 0.2) {
-      const high = levels(x, z).filter((y) => y > poolBase + 5 && y < poolBase + 6)
-      if (high.length > 2) covered++
+      const high = levels(x, z).filter((y) => y > base + 2.5 && y < base + 4)
+      if (high.length > 1) covered++
       for (let i = 1; i < high.length; i++)
         expect(high[i] - high[i - 1], `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(0.015)
     }
@@ -349,7 +351,8 @@ test('flight collision follows the drawn arches, and walkers and bikes pass unde
 })
 
 test('flight cannot enter the part of either stone pier outside the mapped outline', () => {
-  for (const [end, span, height] of [[-1, westPierSpan, 1.7], [-1, westPierSpan, 30], [1, pierSpan, 30]])
+  for (const [end, span, height] of [[-1, westPierSpan, 1.7], [-1, westPierSpan, 30], [1, pierSpan, 30],
+    [1, pierSpan, 1.7]])
     for (const side of [-1, 1]) {
       const u = side * (span / 2 - 0.1),
         x = X + end * (pierDepth(u, span) - 0.1)
@@ -357,8 +360,8 @@ test('flight cannot enter the part of either stone pier outside the mapped outli
       // The mapped outline already covers the west pier's south corner.
       if (end > 0 || side < 0) expect(occupied([tower], x + end * 0.25, Z + u, base + height)).toBeFalsy()
     }
-  // Under the raised east pier the terrace stays open.
-  expect(occupied([tower], X + 14.9, Z - 3.7, base + 1.7)).toBeFalsy()
+  // Both piers reach the ground.
+  expect(occupied([tower], X + 14.9, Z - 3.7, base + 1.7)).toBeTruthy()
 })
 
 test('no path lamp stands under the overhang', () => {

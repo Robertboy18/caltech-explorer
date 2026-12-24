@@ -185,10 +185,10 @@ export function porch(b, y) {
   lantern(b, 319.1, y + 5.5, 118.9, 0.35, 0.7)
 
   // Low plaster parapet with flower pots across the west face's north bay.
-  b.box(316.6, y + 0.44, 117.1, 0.42, 1.12, 5.8, plaster)
-  b.box(316.6, y + 1.04, 117.1, 0.56, 0.1, 5.86, trim)
+  b.box(316.6, y + 0.44, 117.8, 0.42, 1.12, 4.6, plaster)
+  b.box(316.6, y + 1.04, 117.8, 0.56, 0.1, 4.66, trim)
   for (let i = 0; i < 5; i++) {
-    const z = 114.75 + i * 1.18
+    const z = 115.9 + i * 0.98
     b.shape(hex, 316.6, y + 1.23, z, 0.17, 0.28, 0.17, '#a55d3d')
     b.shape(leaf, 316.6, y + 1.46, z, 0.24, 0.17, 0.24, '#486532', i)
     b.shape(leaf, 316.5, y + 1.61, z + 0.05, 0.09, 0.07, 0.09, i % 2 ? '#c4324a' : '#f2e9da', i)

@@ -1,5 +1,6 @@
-import { IcosahedronGeometry } from 'three'
-import { hall, pierSpan, westPierSpan, pierDepth, rowPitch, firstRow, endBand }
+import { CanvasTexture, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace }
+  from 'three'
+import { hall, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
   from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
@@ -17,8 +18,18 @@ const steel = '#24252a',
   pane = '#243440',
   // Dark grey solar glass with fine joints, and the polished wall below it.
   solar = '#494b4e',
-  joint = '#404245',
-  granite = '#2c2d30'
+  // Sky reflections lift the panes, so a darker joint reads as a black grid.
+  joint = '#747983',
+  granite = '#2c2d30',
+  graniteJoint = '#4a4c50'
+// Pale granite, close in value to the white frame in the walking-tour and
+// 2022 photos.
+const stone = ['#b7b3ab', '#bab6ae'],
+  core = '#a6a29b',
+  cap = '#a3a29e',
+  fin = '#b9b5ad',
+  seam = '#9b9791',
+  grille = '#aba7a0'
 const sides = [-1, 1]
 const foliage = new IcosahedronGeometry(1, 1)
 const glassFrom = 5.4
@@ -28,6 +39,10 @@ export function hallEnd(b, face, west) {
   hallWings(b, face, span, west ? 4 : 5)
   hallPier(b, face, span, west)
   pierScreens(b, face, span)
+  if (west) {
+    wallLamps(b, face)
+    roofMasts(b, face)
+  }
 }
 
 function hallWings(b, { box, pt }, span, columns) {
@@ -69,52 +84,62 @@ function hallWings(b, { box, pt }, span, columns) {
     // behind the corner column.
     box((s * (span / 2 + half)) / 2, endBand.v, endBand.r,
       half - span / 2, endBand.height, endBand.depth, cast)
-    box((s * (span / 2 + 6.75)) / 2, 1.35, 10.06, 6.75 - span / 2, 3.3, 0.12, granite)
+    // Under the east wings the wall runs on to the mapped outline, past
+    // which the walk under each long face opens (2010 view). It starts
+    // behind the pier and reaches below the falling ground. The west face
+    // stays open near its corners.
+    const east = columns === 5,
+      from = span / 2 - (east ? 0.5 : 0),
+      to = east ? 7.45 : 6.75,
+      foot = east ? -0.7 : -0.3
+    box((s * (from + to)) / 2, (foot + 3) / 2, 10.06, to - from, 3 - foot, 0.12, granite)
+    if (!east) continue
+    // The polished panels show their joints in the 2010 view.
+    for (const u of [4.9, 6.15]) box(s * u, 1.5, 10.125, 0.018, 3, 0.012, graniteJoint)
+    box((s * (span / 2 + to)) / 2, 1.5, 10.125, to - span / 2, 0.018, 0.012, graniteJoint)
   }
 }
+
+// Joint heights above the terrace: panels about 1.45 m tall below the lamps
+// and 1.1 m above, as in the 2022 west photograph.
+const joints = [
+  ...[1, 2, 3, 4].map((i) => 1.45 * i),
+  ...Array.from({ length: 34 }, (_, i) => 5.8 + ((hall.peak - 5.8) * (i + 1)) / 35),
+]
 
 // Faceted sweep of the stone pier. The ends reach about 40 cm farther into
 // the terrace than the centre.
 function hallPier(b, { box, pt }, span, west) {
   const height = hall.peak,
-    bottom = west ? -0.3 : 4.36,
+    bottom = west ? pierFoot.west : pierFoot.east,
     v = (height + bottom) / 2
-  box(0, v, 12.62, span, height - bottom, 3.96, '#888481')
+  box(0, v, 12.62, span, height - bottom, 3.96, core)
   const first = b.count
   for (let j = 0; j < 6; j++) {
     const u = span * (j / 6 - 0.5),
       t = u + span / 6
-    const at = (x, y, d = 0) => pt(x, y, pierDepth(x, span) + d)
+    const at = (x, y, d = 0) => pt(x, y, facetDepth(x, span) + d)
     // Additional vertices near the lights let the per-vertex wash fade
     // into the stone without a separate pass or real-time lights.
     const levels = west ? [bottom, 1, 2.7, 3.5, 4.45, 5.4, 7.5, 11, height] : [bottom, height]
     for (let i = 1; i < levels.length; i++) {
       const lo = levels[i - 1],
         hi = levels[i]
-      b.quad(at(u, lo), at(t, lo), at(t, hi), at(u, hi), j % 2 ? '#96938f' : '#999591')
+      b.quad(at(u, lo), at(t, lo), at(t, hi), at(u, hi), stone[j % 2])
     }
-    b.quad(at(u, height), at(t, height), pt(t, height, 14.55), pt(u, height, 14.55), '#858481')
+    b.quad(at(u, height), at(t, height), pt(t, height, 14.55), pt(u, height, 14.55), cap)
     if (j)
       b.quad(
         at(u - 0.009, bottom, 0.008),
         at(u + 0.009, bottom, 0.008),
         at(u + 0.009, height, 0.008),
         at(u - 0.009, height, 0.008),
-        '#797470',
+        seam,
       )
-    for (let i = 1; i <= 19; i++) {
-      const h = (height * i) / 20
-      if (h <= bottom) continue
-      b.quad(
-        at(u, h, 0.008),
-        at(t, h, 0.008),
-        at(t, h + 0.018, 0.008),
-        at(u, h + 0.018, 0.008),
-        '#827f7d',
-      )
-    }
+    for (const h of joints)
+      b.quad(at(u, h, 0.008), at(t, h, 0.008), at(t, h + 0.018, 0.008), at(u, h + 0.018, 0.008), seam)
   }
-  for (const s of sides) box((s * span) / 2, v, 14.82, 0.1, height - bottom, 0.54, '#989591')
+  for (const s of sides) box((s * span) / 2, v, 14.82, 0.1, height - bottom, 0.54, fin)
   if (!west) return
   const base = pt(0, 0, 0)[1],
     gap = 2.5
@@ -123,13 +148,48 @@ function hallPier(b, { box, pt }, span, west) {
     const off = gap * (line - Math.round(line - 0.5) - 0.5)
     return 0.34 / (1 + 0.42 * (y - base - 4.15) ** 2 + 1.95 * off * off)
   })
+}
+
+// Four brushed-metal cylinders throw their light down the stone.
+function wallLamps(b, { pt, box }) {
+  const radius = 0.175,
+    sides = 8,
+    low = 4.45,
+    high = 5.43
   for (let k = 0; k < 4; k++) {
-    const u = (k - 1.5) * gap,
-      r = pierDepth(u, span)
-    box(u, 4.94, r + 0.12, 0.24, 0.86, 0.23, '#686663')
-    box(u, 4.94, r + 0.24, 0.19, 0.82, 0.13, '#c6c1b8')
-    box(u, 4.52, r + 0.17, 0.22, 0.04, 0.21, '#ffedc3')
+    const u = (k - 1.5) * 2.5,
+      r = facetDepth(u, westPierSpan) + radius + 0.02
+    const at = (i, v, size = radius) => {
+      const a = (i * 2 * Math.PI) / sides
+      return pt(u + size * Math.cos(a), v, r + size * Math.sin(a))
+    }
+    for (let i = 0; i < sides; i++) {
+      b.quad(at(i, low), at(i + 1, low), at(i + 1, high), at(i, high), '#d5d6d8')
+    }
+    // Three quads close the top of each octagon. The lit mouth below is a
+    // box, the only shape that registers as a bulb at night.
+    for (let i = 1; i < sides - 1; i += 2)
+      b.quad(at(0, high), at(i, high), at(i + 1, high), at(i + 2, high), '#8f9296')
+    box(u, low - 0.015, r, 0.25, 0.03, 0.25, '#ffedc3')
   }
+}
+
+// Two antennas lean out from the west corners, and short whips stand on the
+// stone crest (2022 west photograph). Sizes are estimates.
+function roofMasts(b, { pt }) {
+  const rod = (u, v, U, V, r, width = 0.07) => {
+    const w = width / 2
+    b.quad(pt(u - w, v, r), pt(u + w, v, r), pt(U + w, V, r), pt(U - w, V, r), '#7d8286')
+    b.quad(pt(u, v, r - w), pt(u, v, r + w), pt(U, V, r + w), pt(U, V, r - w), '#7d8286')
+  }
+  const foot = hall.parapet,
+    r = 10.9
+  for (const s of sides) {
+    rod(s * 9.5, foot, s * 10.4, foot + 3.5, r)
+    rod(s * 9.85, foot + 2.5, s * 10.5, foot + 2.3, r, 0.05)
+  }
+  for (const [u, length] of [[-1.3, 0.75], [0.2, 0.55], [3.1, 0.65]])
+    rod(u, hall.peak, u, hall.peak + length, facetDepth(u, westPierSpan) - 0.2, 0.05)
 }
 
 // Both returns of each pier carry one small perforated panel per floor,
@@ -141,9 +201,10 @@ function pierScreens(b, { pt }, span) {
       const [near, far] = s > 0 ? [R, r] : [r, R]
       b.quad(pt(u, v, near), pt(u, v, far), pt(u, V, far), pt(u, V, near), color)
     }
-    for (let k = 0; k < 9; k++) {
-      const v = firstRow + 1.05 + k * rowPitch
-      flank(0.02, 12.5, 13.6, v - 0.85, v + 0.85, '#8d8a86')
+    // One on the ground floor, seen beside the rotunda in 2010, and one on
+    // each floor above it.
+    for (const v of [1.4, ...Array.from({ length: 9 }, (_, k) => firstRow + 1.05 + k * rowPitch)]) {
+      flank(0.02, 12.5, 13.6, v - 0.85, v + 0.85, grille)
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 6; j++) {
           const r = 12.65 + i * 0.23,
@@ -191,6 +252,39 @@ export function techHub(b, { box }, south) {
   }
   // A square dark return between the door and the outside column.
   box(-s * 9.49, 2.2, 6.88, 1.09, 4.46, 0.28, '#353438')
+}
+
+// Bronze-gold letters about 30 cm tall with a shadow edge, spanning half of
+// the 9.3 m pier between the two inner lamps (2022 west photograph). The
+// strip follows the facets of the stone.
+export function hallNameplate(scene, terrace) {
+  const width = 5.8,
+    height = 0.69,
+    text = 'C A L T E C H    H A L L'
+  const canvas = document.createElement('canvas')
+  canvas.width = 1536
+  canvas.height = Math.round((1536 * height) / width)
+  const ctx = canvas.getContext('2d')
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = 'bold ' + Math.round(0.61 * canvas.height) + 'px sans-serif'
+  for (const [ink, x, y] of [['#271d12', 5, 7], ['#dcae6a', 0, 0]]) {
+    ctx.fillStyle = ink
+    ctx.fillText(text, 768 + x, canvas.height * 0.54 + y, 1440)
+  }
+  const map = new CanvasTexture(canvas)
+  map.colorSpace = SRGBColorSpace
+  map.anisotropy = 4
+  const geometry = new PlaneGeometry(width, height, 48),
+    at = geometry.attributes.position,
+    middle = facetDepth(0, westPierSpan)
+  for (let i = 0; i < at.count; i++) at.setZ(i, facetDepth(at.getX(i), westPierSpan) - middle)
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.28 }))
+  mesh.position.set(-77.5 - middle - 0.04, terrace + 3.33, 92)
+  mesh.rotation.y = -Math.PI / 2
+  mesh.userData.prepareShader = true
+  scene.add(mesh)
+  return mesh
 }
 
 export function hallPlanters(b, y) {

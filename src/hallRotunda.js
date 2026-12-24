@@ -1,4 +1,5 @@
 import { canopyRadius, rotunda, rotundaEave, rotundaTop } from './hallPlan'
+import { windowGlow } from './lighting'
 
 // The lobby rotunda east of the tower: eight flat bays between broad white
 // piers that widen into the canopy, each bay three panes wide with a
@@ -8,7 +9,11 @@ import { canopyRadius, rotunda, rotundaEave, rotundaTop } from './hallPlan'
 // The piers stay within the 14.7 m diameter of the previous drum, near the
 // mapped outline. The canopy overhangs them. Heights are above the pool base.
 const [cx, cz] = rotunda
-const glazing = '#242625',
+// Near-black upper lights over pale sage curtains, as in the walking-tour
+// photo. The curtains are matte: the green glass finish draws office light
+// strips across them.
+const glazing = '#232323',
+  curtain = '#86937a',
   white = '#eae8df',
   canopy = '#efeee8',
   bronze = '#8a8173',
@@ -36,22 +41,30 @@ export function hallRotunda(b, y, facade) {
   }
 }
 
+// The arched head in six straight pieces, shared by the glass and the
+// fascia so that no slit opens between them.
+const arch = Array.from({ length: 7 }, (_, i) => half * (i / 3 - 1))
+
 function glassBay(b, { pt, box }) {
   for (let i = 0; i < 3; i++) {
-    const u = half * ((2 * i) / 3 - 1),
-      v = u + (half * 2) / 3
+    const u = arch[2 * i],
+      v = arch[2 * i + 2]
     b.quad(pt(u, sill, flat), pt(v, sill, flat), pt(v, transom, flat), pt(u, transom, flat),
-      glazing)
-    b.quad(pt(u, transom, flat), pt(v, transom, flat), pt(v, head(v), flat),
-      pt(u, head(u), flat), glazing)
+      curtain)
+    // Both halves of one upper light share its night light.
+    const room = windowGlow(...pt((u + v) / 2, (transom + spring) / 2, flat), v - u,
+      spring - transom)
+    for (const [l, r] of [[u, arch[2 * i + 1]], [arch[2 * i + 1], v]])
+      b.quad(pt(l, transom, flat), pt(r, transom, flat), pt(r, head(r), flat),
+        pt(l, head(l), flat), glazing, 1, room)
   }
   for (const u of [-half / 3, half / 3])
     box(u, (sill + head(u)) / 2, flat + 0.04, 0.07, head(u) - sill, 0.09, bronze)
   box(0, transom, flat + 0.04, 2 * half, 0.07, 0.09, bronze)
   // A white fascia closes the gap between the arched head and the canopy.
   for (let i = 0; i < 6; i++) {
-    const u = half * (i / 3 - 1),
-      v = u + half / 3
+    const u = arch[i],
+      v = arch[i + 1]
     b.quad(pt(u, head(u), flat + 0.12), pt(v, head(v), flat + 0.12), pt(v, eave, flat + 0.12),
       pt(u, eave, flat + 0.12), white)
     b.quad(pt(u, head(u), flat), pt(v, head(v), flat), pt(v, head(v), flat + 0.12),

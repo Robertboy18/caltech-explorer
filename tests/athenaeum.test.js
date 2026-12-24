@@ -1,18 +1,21 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { Batch } from '../src/build'
-import { athenaeum } from '../src/east'
+import { athenaeum, onServiceRoof } from '../src/east'
+import { soil } from '../src/detail'
+import { scatterTrees } from '../src/treeInfill'
+import { pointed } from '../src/athenaeumShapes'
 import { createContacts } from '../src/contacts'
 import { bounds, occupied } from '../src/geo'
 import { lightMap } from '../src/lighting'
-import { surfaces } from '../src/surfaces'
+import { athenaeumWalk } from '../src/surfaces'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 
 const club = data.buildings.find((o) => o.code === '061')
 const base = grid.elevation(321, 121)
-const contacts = createContacts(), fixtures = []
-const b = new Batch({ add() {}, shrubs: [], blooms: [], contacts }, fixtures)
+const contacts = createContacts(), fixtures = [], treads = []
+const b = new Batch({ add: (...tread) => treads.push(tread), shrubs: [], blooms: [], contacts }, fixtures)
 athenaeum(b, { ...club, base }, grid.elevation)
 
 const geometry = new T.BufferGeometry()
@@ -44,6 +47,7 @@ const plaster = '#f1e7d1'
 const surround = '#c2b7a2'
 const hood = '#cfc5b0'
 const iron = '#272f2c'
+const trim = '#fcf3dc'
 const wings = [
   { name: 'north', t: 74.77, d: 87.69, h: 11.33 },
   { name: 'south', t: 103.3, d: 113.41, h: 11.56 },
@@ -53,7 +57,8 @@ test('both west wing ends are blank plaster below an open loggia on columns', ()
   for (const { t, d, h } of wings) {
     const width = d - t
     for (const u of [0.2, 0.35, 0.5, 0.65])
-      for (const v of [3, 5, 7]) {
+      // Above the clipped hedge and shrub on the north wing.
+      for (const v of [5, 6, 7]) {
         const wall = fromWest(v, t + width * u)
         expect(wall.x).toBeCloseTo(302.34, 1)
         expect(wall.color).toBe(plaster)
@@ -100,15 +105,107 @@ test('the courtyard faces repeat the upper window pattern', () => {
     }
 })
 
-test('ivy climbs the west corner of the lower wing and the south face west of the porch', () => {
-  const corner = steps(2.2, 7.6, 14).flatMap((v) =>
-    steps(86.3, 87.45, 6).map((z) => fromWest(v, z)))
-  expect(share(corner, (hit) => leaf(hit.color))).toBeGreaterThan(0.75)
+// The walks are level at -0.67 m in campus heights.
+const terrace = -0.67 - base
+const ivyShare = (hits) => share(hits, (hit) => leaf(hit.color))
+
+test('the west arcade and steps stand on the surveyed recess, about 6 m back', () => {
+  // The mapped outline steps back to x 308.9 between the wings.
+  for (const z of [90.3, 92.9, 95.5])
+    expect(fromWest(terrace + 1.5, z).x).toBeCloseTo(309.06, 1)
+  for (const x of [303.35, 305, 306.6])
+    expect(look([x, 12, 95.5], [0, -1, 0]).y).toBeUndefined()
+  expect(look([307.1, 3, 95.5], [0, -1, 0]).y).toBeCloseTo(terrace - 0.6, 2)
+  expect(look([308.7, 3, 95.5], [0, -1, 0]).y).toBeCloseTo(terrace, 2)
+  // Walkers climb the same five treads and the terrace behind them.
+  expect(treads).toHaveLength(6)
+  for (const [x, , , width] of treads) expect(x - width / 2).toBeGreaterThan(306.8)
+  expect(Math.max(...treads.map(([x, , , width]) => x + width / 2))).toBeCloseTo(333, 1)
+  // The oak leaves moved with the arcade.
+  expect(look([310.9 + 0.57, terrace + 1.43, 99], [0, 0, 1]).z).toBeGreaterThan(102.9)
+  expect(look([310.9 + 0.57, terrace + 1.43, 99], [0, 0, 1]).color).not.toBe(plaster)
+})
+
+test('the north wing return carries the small window, the ivy and an upper window', () => {
+  const fromCourt = (x, h) => look([x, h, 96], [0, 0, -1])
+  const column = steps(2.6, 7.6, 14).flatMap((v) => steps(305.3, 306.8, 8).map((x) => fromCourt(x, v)))
+  expect(ivyShare(column)).toBeGreaterThan(0.75)
+  expect(fromCourt(303.8 + 0.5, 3.35).color).toBe(surround)
+  for (const side of [-1, 1]) {
+    expect(fromCourt(307 + side * 0.83, 11.33 - 1.85).color).toBe(surround)
+    expect(look([307 + side * 0.83, 11.56 - 1.85, 94], [0, 0, 1]).color).toBe(surround)
+  }
+  // The west face of the wing is blank below the loggia, above the hedge.
+  for (const v of [5, 6, 7])
+    for (const z of [83.85, 86.6, 87.4]) expect(fromWest(v, z).color).toBe(plaster)
+})
+
+test('a narrow second ivy column climbs near the south-west corner', () => {
+  const column = steps(3, 9, 14).flatMap((v) =>
+    steps(302.65, 303.25, 5).map((x) => fromSouth(x, v, 117)))
+  expect(ivyShare(column)).toBeGreaterThan(0.75)
+  // Plaster shows between the two columns.
+  expect(fromSouth(304.4, 4.5, 117).color).toBe(plaster)
+})
+
+test('the string course runs at loggia floor level round the wing corners', () => {
+  const sights = [
+    // South face, north face, then the two returns. x is clear of windows.
+    ...[303.8, 310.19].map((x) => [fromSouth(x, 11.56 - 2.95, 117), 113.41]),
+    ...[303.8, 310.16].map((x) => [look([x, 11.33 - 2.95, 68], [0, 0, 1]), 74.77]),
+    ...[303.8, 310.9].map((x) => [look([x, 11.33 - 2.95, 96], [0, 0, -1]), 87.69]),
+    ...[303.8, 310.9].map((x) => [look([x, 11.56 - 2.95, 94], [0, 0, 1]), 103.3]),
+  ]
+  for (const [hit, wall] of sights) {
+    expect(hit.color, `${hit.x}, ${wall}`).toBe(trim)
+    expect(Math.abs(hit.z - wall)).toBeLessThan(0.3)
+  }
+  // Nothing is left of the lower course that stepped at the corners.
+  expect(fromSouth(310.19, 11.56 - 3.82, 117).color).toBe(plaster)
+})
+
+// Level of the lawn and brick beside the west steps, above the building base.
+const lawn = grid.elevation(303, 95) - base
+const solid = (x, z) => contacts.hits(x, z, 0.2, base + lawn + 0.2, base + lawn + 1.8)
+
+test('a terracotta jar with a fan palm stands at the foot of the steps', () => {
+  const jar = fromWest(lawn + 0.8, 99.2)
+  expect(jar.x).toBeCloseTo(304.95, 1)
+  expect(jar.color).toBe('#a9603f')
+  const crown = steps(-0.9, 0.9, 7).flatMap((u) =>
+    steps(-0.9, 0.9, 7).map((v) => look([305.6 + u, 12, 99.2 + v], [0, -1, 0])))
+  expect(crown.filter((hit) => hit.color && leaf(hit.color) && hit.y > lawn + 2).length)
+    .toBeGreaterThan(12)
+  expect(solid(305.6, 99.2)).toBeTruthy()
+})
+
+test('a low capped wall, a clipped hedge and a shrub close the north corner', () => {
+  const wall = look([304, lawn + 0.5, 96], [0, 0, -1])
+  expect(wall.z).toBeCloseTo(88.55, 2)
+  expect(wall.color).toBe(plaster)
+  expect(look([304, lawn + 0.93, 96], [0, 0, -1]).color).toBe(trim)
+  // The window on the return still shows over it.
+  expect(look([304.3, 3.35, 96], [0, 0, -1]).z).toBeLessThan(88)
+  expect(look([305, lawn + 1.2, 96], [0, 0, -1]).color).toBe(iron)
+  for (const z of [77, 82, 85]) {
+    const hedge = fromWest(lawn + 1.2, z)
+    expect(hedge.x).toBeLessThan(301)
+    expect(leaf(hedge.color)).toBe(true)
+  }
+  // Leaf sprays break up the clipped faces, as on the porch hedges.
+  expect(b.steps.shrubs.filter(([x, , z]) => Math.abs(x - 301.25) < 0.5 && z > 76 && z < 85.5)
+    .length).toBeGreaterThan(10)
+  const shrub = fromWest(lawn + 2.5, 79.8)
+  expect(shrub.x).toBeLessThan(302.3)
+  expect(leaf(shrub.color)).toBe(true)
+  for (const [x, z] of [[304, 88.4], [301.25, 80]]) expect(solid(x, z)).toBeTruthy()
+  for (const [x, z] of [[299.8, 88.4], [304, 93], [299.8, 80]]) expect(solid(x, z)).toBeFalsy()
+})
+
+test('ivy climbs the south face west of the porch', () => {
   const south = steps(2, 8.6, 14).flatMap((v) =>
     steps(305.8, 306.9, 6).map((x) => fromSouth(x, v, 117)))
-  expect(share(south, (hit) => leaf(hit.color))).toBeGreaterThan(0.75)
-  // A small framed window sits beside the corner ivy.
-  expect(fromWest(3.35, 83.85).color).toBe(surround)
+  expect(ivyShare(south)).toBeGreaterThan(0.75)
 })
 
 test('the door has columns, a lettered entablature, a dated arch, finials and lanterns', () => {
@@ -153,12 +250,68 @@ test('porch arches gain toothed stone rings and round middle columns', () => {
   // The middle support of each side arcade is a column, narrower than a pier.
   expect(look([310, 2.6, 120.4], [1, 0, 0]).x).toBeLessThan(317)
   expect(look([310, 2.6, 120.4 + 0.29], [1, 0, 0]).x ?? Infinity).toBeGreaterThan(320)
-  const radius = (9.46 - 0.65 - 0.65) / 2
-  const teeth = steps(0.2, Math.PI - 0.2, 60).map((a) =>
-    fromSouth(321 + (radius + 0.22) * Math.cos(a), 4.21 + (2.45 + 0.22) * Math.sin(a), 130))
+  const curve = pointed(1.8, 2.15)
+  const teeth = steps(1.5, 22.5, 60).map((i) => {
+    const [u, v] = curve(i, 0.22)
+    return fromSouth(321 + u, 4.22 + v, 130)
+  })
   const carved = share(teeth, (hit) => hit.color !== plaster)
   expect(carved).toBeGreaterThan(0.25)
   expect(carved).toBeLessThan(0.85)
+})
+
+// Height of the underside of an arch, straight up from the springing line.
+const soffitAbove = (x, z) => look([x, 4.3, z], [0, 1, 0]).y - 4.22
+
+test('one narrow pointed arch stands between broad piers on the south front', () => {
+  for (const x of steps(319.35, 322.65, 23))
+    expect(fromSouth(x, 3, 128).z ?? -Infinity).toBeLessThan(126)
+  for (const x of [...steps(317.3, 319.05, 8), ...steps(322.95, 324.4, 8)]) {
+    const pier = fromSouth(x, 3, 128)
+    expect(pier.z).toBeCloseTo(127.35, 2)
+    expect(pier.color).toBe(plaster)
+  }
+  const apex = soffitAbove(321, 127)
+  expect(apex).toBeGreaterThan(1.8 * 1.15)
+  // A pointed arch drops further than a round one halfway to its jambs.
+  for (const side of [-0.9, 0.9])
+    expect(soffitAbove(321 + side, 127) / apex).toBeLessThan(0.84)
+  expect(tone.set(look([321, 6.9, 130], [0, 0, -1]).color).getHexString()).toBe(plaster.slice(1))
+})
+
+test('two pointed arches open each side between solid corner piers', () => {
+  for (const [from, way, face] of [[316, 1, 316.27], [326, -1, 325.72]]) {
+    const see = (z, h = 3) => look([from, h, z], [way, 0, 0])
+    for (const z of [...steps(113.6, 115.3, 5), ...steps(125.5, 127.2, 6)])
+      expect(see(z).x, `pier ${z}`).toBeCloseTo(face, 1)
+    for (const z of [...steps(115.65, 119.85, 9), ...steps(120.95, 125.15, 9)])
+      expect(Math.abs((see(z).x ?? Infinity) - face), `bay ${z}`).toBeGreaterThan(0.8)
+  }
+  for (const z of [117.76, 123.04]) {
+    expect(soffitAbove(316.6, z)).toBeGreaterThan(2.35)
+    expect(soffitAbove(316.6, z + 1.15) / soffitAbove(316.6, z)).toBeLessThan(0.84)
+  }
+})
+
+test('a moulding at the springing wraps both south corners', () => {
+  const at = 4.22 - 0.07
+  for (const hit of [look([314.5, at, 126], [1, 0, 0]), look([327.5, at, 126], [-1, 0, 0])]) {
+    expect(Math.abs(hit.x - 321)).toBeGreaterThan(4.76)
+    expect(hit.color).toBe(trim)
+  }
+  for (const x of [317.6, 324.4]) {
+    const hit = fromSouth(x, at, 128)
+    expect(hit.z).toBeGreaterThan(127.38)
+    expect(hit.color).toBe(trim)
+  }
+})
+
+test('the new porch piers stop walkers and the arches let them through', () => {
+  const blocked = (x, z) => contacts.hits(x, z, 0.2, base + 0.2, base + 1.8)
+  for (const [x, z] of [[317.7, 127], [324.3, 127], [316.6, 126], [325.4, 126]])
+    expect(blocked(x, z), `${x}, ${z}`).toBeTruthy()
+  for (const [x, z] of [[321, 127], [319.6, 127], [316.6, 123], [325.4, 118]])
+    expect(blocked(x, z), `${x}, ${z}`).toBeFalsy()
 })
 
 test('one long iron balcony serves the two tall doors west of the porch', () => {
@@ -185,7 +338,7 @@ test('fan palms ring the porch corners and leave the south arch walk clear', () 
       .toBeGreaterThan(12)
   }
   const bs = [{ ...club, base, top: base + 13, bounds: bounds(club.p) }]
-  for (const x of [318.6, 321, 323.4])
+  for (const x of [319.6, 321, 322.4])
     for (let z = 140; z >= 118.2; z -= 0.2) {
       expect(occupied(bs, x, z, base + 1)).toBeUndefined()
       expect(contacts.hits(x, z, 0.3, base + 0.2, base + 1.8)).toBeFalsy()
@@ -213,24 +366,52 @@ test('the porch parapet closes only the north bay of the west face', () => {
   expect(look([315.5, 0.7, 119], [1, 0, 0]).x).toBeLessThan(317)
 })
 
-test('a red brick walk follows the foot of the west arcade steps', () => {
+test('a red brick walk runs from the lawn to the foot of the moved steps', () => {
   const paint = []
-  let path = []
-  const state = {}
-  const context = new Proxy(state, {
-    get(target, key) {
-      if (key in target) return target[key]
-      if (key === 'fillRect')
-        return (x, z, w, d) =>
-          paint.push({ color: target.fillStyle, has: (u, v) => u >= x && u <= x + w && v >= z && v <= z + d })
-      if (key === 'beginPath') return () => (path = [])
-      return () => ({ addColorStop() {} })
-    },
-  })
-  surfaces(context, data)
-  const colorAt = (x, z) => paint.filter((p) => p.has(x, z)).at(-1)?.color
-  for (const [x, z] of [[298.2, 78], [298.2, 95], [300.6, 95], [298.2, 108]])
-    expect(colorAt(x, z)).toBe('#b88370')
+  const context = { fillRect(x, z, w, d) {
+    paint.push((u, v) => u >= x && u <= x + w && v >= z && v <= z + d)
+  } }
+  athenaeumWalk(context)
+  for (const [x, z] of [[298.2, 78], [298.2, 95], [300.6, 95], [303.5, 95], [306.6, 89], [298.2, 108]])
+    expect(paint.some((has) => has(x, z)), `${x}, ${z}`).toBe(true)
+  // The planting bed at the south end of the steps keeps its soil.
+  expect(paint.some((has) => has(304, 101.5))).toBe(false)
+})
+
+// The painted walk as [x, z, width, depth, colour].
+function paintedWalk() {
+  const rects = [], context = { fillRect(...rect) { rects.push([...rect, context.fillStyle]) } }
+  athenaeumWalk(context)
+  return rects
+}
+
+test('the running bond covers the whole brick walk and nothing beside it', () => {
+  const material = soil(null, null, null, {}, {})
+  const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>',
+    fragmentShader: '#include <map_fragment>\n#include <fog_fragment>' }
+  material.onBeforeCompile(shader)
+  const [, rule] = shader.fragmentShader.match(/bool athenaeum=([^;]+);/)
+  const laid = new Function('campus', `return ${rule}`)
+  const rects = paintedWalk()
+  for (const [x, z, w, d] of rects)
+    for (const u of [.02, .5, .98])
+      for (const v of [.02, .5, .98])
+        expect(laid({ x: x + u * w, y: z + v * d }), `${x + u * w}, ${z + v * d}`).toBe(true)
+  for (const [x, z] of [[302, 80], [304, 101.5], [304, 86], [307.3, 95], [295.9, 95]])
+    expect(laid({ x, y: z }), `${x}, ${z}`).toBe(false)
+  // One brick colour throughout, so the bond does not change tone part way.
+  expect(new Set(rects.map((rect) => rect[4])).size).toBe(1)
+})
+
+test('one background tree would stand on the flat service roofs, and is found', () => {
+  const roofed = []
+  scatterTrees((x, z) => { if (onServiceRoof(x, z)) roofed.push([x, z]) })
+  expect(roofed).toHaveLength(1)
+  expect(roofed[0][0]).toBeCloseTo(314.86, 1)
+  expect(roofed[0][1]).toBeCloseTo(73.16, 1)
+  // The beds and lawn around the blocks keep their trees.
+  for (const [x, z] of [[305, 45], [301, 60], [343, 66], [337, 53], [310, 73]])
+    expect(onServiceRoof(x, z), `${x}, ${z}`).toBe(false)
 })
 
 test('only the two outer wings get the open west end', () => {
@@ -281,8 +462,8 @@ test('the small tree has a leafy crown around each stem tip', () => {
 })
 
 test('the new detail stays within the triangle budget', () => {
-  // 46,372 triangles before this building was detailed.
-  expect(b.count / 3).toBeLessThanOrEqual(46372 + 8000)
+  // 54,258 triangles before the arcade, porch and garden corrections.
+  expect(b.count / 3).toBeLessThanOrEqual(54258 * 1.05)
 })
 
 test('the porch lanterns light the floor and landing, not their own fittings', () => {

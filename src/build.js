@@ -40,6 +40,7 @@ import { watson, watsonTrees, watsonFace } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
+import { broadRoofEdge } from './broadCenter'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts } from './houseCourts'
@@ -92,7 +93,7 @@ import { drawAccess } from './catalinaSteps'
 import { redwoods, courtEdge, groveInfill, southTrees } from './catalinaGrove'
 import { hameetman } from './hameetman'
 import { patioTrees, terrace } from './terrace'
-import { bikes, studentServices, southBalcony, athenaeum } from './east'
+import { bikes, studentServices, southBalcony, athenaeum, onServiceRoof } from './east'
 import { onCourt } from './tennis'
 import { tennis } from './courtModels'
 import { glazing, isWindow, reflects } from './glazing'
@@ -446,8 +447,7 @@ function structure(b, o, ground, glass, scene, approaches) {
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
     : o.code==='036' ? [...p.slice(0,5),[5.73,185.26],...p.slice(11)]
-    : o.code==='096' // Stop short of the set-back tower and the ledge below it.
-    ? [...outline.slice(0,3),[-200.31,-223.15],[-200.31,-214],[-197.3,-214],[-197.3,-211],...outline.slice(14)]
+    : o.code==='096' ? broadRoofEdge(outline)
     : o.code === '052'
     ? [...outline.slice(0,16),[185.99,-4.55],[166,-4.55],[166,.75],...outline.slice(24)]
     : o.code === '016'
@@ -1153,8 +1153,14 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           obj.scale.z /= aspect
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
+        // A tree under a service roof is not drawn. It keeps its place in the
+        // list, so every other plant draws the same random numbers.
+        const roofed = onServiceRoof(x, z)
+        if (roofed) obj.scale.setScalar(0)
         obj.updateMatrix()
-        if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
+        if (roofed) {
+          // No trunk to walk into.
+        } else if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
         else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
         else if (lean || pitch || (spread && k !== 1)) leaningTrunk(steps.contacts, obj)

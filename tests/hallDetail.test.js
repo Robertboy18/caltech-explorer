@@ -1,0 +1,253 @@
+// Caltech Hall details checked against the 2010, walking-tour and 2022
+// photographs: the east pier and ground floor, the stone, lamps, lettering,
+// rotunda panes and roof masts.
+import { afterAll, expect, test, vi } from 'vitest'
+import campus from '../public/data/campus.json'
+import { landmark } from '../src/campus'
+import { placeBuilding } from '../src/foundations'
+import { inside, occupied } from '../src/geo'
+import { isWindow, reflects } from '../src/glazing'
+import { hallNameplate } from '../src/hallFront'
+import { hall, pierDepth, pierSpan, westPierSpan } from '../src/hallPlan'
+import { grid } from './terrainFixture'
+
+const X = -77.5,
+  Z = 92
+const tower = structuredClone(campus.buildings.find((b) => b.code === '032'))
+placeBuilding(tower, grid.elevation)
+const { base, poolBase } = tower
+
+const quads = [],
+  boxes = []
+landmark({
+  quad: (a, b, c, d, color, m, room) => quads.push({ v: [a, b, c, d], color, room }),
+  box: (x, y, z, w, h, d, color, ry = 0) => boxes.push({ x, y, z, w, h, d, color, ry }),
+  cyl() {},
+  shape() {},
+  uplight() {},
+  count: 0,
+}, tower)
+afterAll(() => vi.unstubAllGlobals())
+
+// World bounds of a box turned about the vertical axis.
+function bounds({ x, y, z, w, h, d, ry, color }) {
+  const c = Math.abs(Math.cos(ry)),
+    s = Math.abs(Math.sin(ry))
+  const u = (c * w + s * d) / 2,
+    v = (s * w + c * d) / 2
+  return { color, left: x - u, right: x + u, low: y - h / 2, high: y + h / 2, north: z - v, south: z + v }
+}
+const extent = (points, i) => [Math.min(...points.map((p) => p[i])), Math.max(...points.map((p) => p[i]))]
+const centre = (q) => [0, 1, 2].map((i) => q.v.reduce((sum, p) => sum + p[i], 0) / 4)
+const level = (hex) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0) / 765
+
+test('the east stone pier reaches the pool bed, with a perforated panel at ground floor', () => {
+  const core = boxes.map(bounds).find((b) =>
+    Math.abs((b.left + b.right) / 2 - (X + 12.62)) < 0.01 && b.high - b.low > 35)
+  for (const u of [-pierSpan / 2, 0, pierSpan / 2])
+    expect(core.low).toBeLessThan(grid.elevation(X + pierDepth(u, pierSpan), Z + u) - 0.1)
+  // Both flanks of both piers, following the side that the photo shows.
+  const holes = quads.filter((q) => q.color === '#3d3c3e').map(centre)
+  for (const [end, span] of [[-1, westPierSpan], [1, pierSpan]])
+    for (const side of [-1, 1]) {
+      const ground = holes.filter(([x, y, z]) => (x - X) * end > 11.5 &&
+        Math.abs(z - Z - side * span / 2) < 0.05 && y - base < 3)
+      expect(ground).toHaveLength(24)
+    }
+})
+
+test('only a low dark recess joins the east pier to the rotunda', () => {
+  const link = boxes.map(bounds).filter((b) => b.right > -61 && b.left < -60 &&
+    b.north < Z && b.south > Z && b.high - base < 6 && b.south - b.north < 4)
+  expect(link.length).toBeGreaterThan(0)
+  for (const b of link) {
+    expect(b.high - base).toBeLessThan(3.5)
+    expect(reflects(b.color)).toBe(0)
+  }
+  // It runs from inside the pier to the rotunda glazing.
+  expect(Math.min(...link.map((b) => b.left))).toBeLessThan(X + pierDepth(0) - 0.3)
+  expect(Math.max(...link.map((b) => b.right))).toBeGreaterThan(-59.45)
+  // Flight meets the recess and the pier, and nothing invisible above them.
+  const at = (x, z, height) => occupied([tower], x, z, base + height)
+  expect(at(-61.8, Z, 2)).toBeTruthy()
+  expect(at(-61.8, Z, 4.2)).toBeFalsy()
+  expect(at(X + 14.7, Z - 3.6, 1.7)).toBeTruthy()
+})
+
+test('a dark granite wall fills the ground floor under both east wings', () => {
+  const granite = boxes.map(bounds).filter((b) => b.color === '#2c2d30')
+  const walls = (end) => granite.filter((b) => Math.abs((b.left + b.right) / 2 - X - end * 10.06) < 0.01)
+  for (const [end, reach, pier] of [[1, 7.45, pierSpan / 2], [-1, 6.75, westPierSpan / 2]]) {
+    expect(walls(end)).toHaveLength(2)
+    for (const b of walls(end)) {
+      const out = [b.north, b.south].map((z) => Math.abs(z - Z)).sort((a, c) => a - c)
+      expect(out[0]).toBeLessThanOrEqual(pier + 0.01)
+      expect(out[1]).toBeCloseTo(reach)
+      expect(b.high - base).toBeGreaterThanOrEqual(2.99)
+    }
+  }
+  // The east wall starts below the ground, and inside the mapped outline, so
+  // the walk past each corner stays as open as it was.
+  for (const b of walls(1))
+    for (const z of [b.north, b.south]) {
+      expect(b.low).toBeLessThan(grid.elevation(X + 10.06, z) - 0.05)
+      expect(inside(tower.p, b.right, z + Math.sign(Z - z) * 0.01)).toBe(true)
+    }
+  // Panel joints, so that the wall does not read as an opening.
+  const seams = boxes.map(bounds).filter((b) => b.color === '#4a4c50')
+  expect(seams).toHaveLength(6)
+  for (const b of seams) expect(b.right).toBeGreaterThan(walls(1)[0].right)
+})
+
+// The stone faces of one pier.
+const face = (end) => quads.filter((q) => q.v.every((p) => (p[0] - X) * end > 14.5) &&
+  extent(q.v, 1)[0] - base < 45)
+
+test('the stone screen is pale grey, close to the white frame', () => {
+  for (const end of [-1, 1]) {
+    const slabs = face(end).filter((q) => extent(q.v, 1)[1] - extent(q.v, 1)[0] > 3 &&
+      extent(q.v, 2)[1] - extent(q.v, 2)[0] > 1)
+    expect(slabs.length).toBeGreaterThanOrEqual(6)
+    for (const q of slabs) expect(level(q.color) / level('#eae8df')).toBeGreaterThan(0.74)
+  }
+})
+
+test('stone panels are about 1.1 m tall, and 1.45 m below the lamps', () => {
+  for (const [end, span] of [[-1, westPierSpan], [1, pierSpan]]) {
+    const joints = face(end).filter((q) => {
+      const [low, high] = extent(q.v, 1)
+      const [north, south] = extent(q.v, 2)
+      return Math.abs(high - low - 0.018) < 0.001 && south - north > 1
+    })
+    const rows = [...new Set(joints.map((q) => +(extent(q.v, 1)[0] - base).toFixed(3)))]
+      .sort((a, b) => a - b)
+    for (let i = 1; i < rows.length; i++) {
+      const gap = rows[i] - rows[i - 1]
+      expect(gap).toBeGreaterThan(1.05)
+      expect(gap).toBeLessThan(rows[i] < 5.9 ? 1.5 : 1.15)
+    }
+    expect(rows[0]).toBeCloseTo(1.45)
+    expect(rows.at(-1)).toBeGreaterThan(hall.peak - 1.2)
+    // Six panels across.
+    expect(joints).toHaveLength(6 * rows.length)
+    expect(span / 6).toBeLessThan(1.6)
+  }
+})
+
+test('four silver cylinder lamps, lit underneath, stand on the west pier', () => {
+  const silver = quads.filter((q) => q.color === '#d5d6d8')
+  const warm = boxes.map(bounds).filter((b) => b.color === '#ffedc3')
+  for (let k = 0; k < 4; k++) {
+    const u = (k - 1.5) * 2.5
+    const near = (q) => Math.abs(centre(q)[2] - Z - u) < 0.5
+    const body = silver.filter(near).flatMap((q) => q.v)
+    expect(silver.filter(near).length).toBeGreaterThanOrEqual(8)
+    const [low, high] = extent(body, 1)
+    expect(high - low).toBeCloseTo(0.98)
+    expect((high + low) / 2 - base).toBeCloseTo(4.94)
+    const [north, south] = extent(body, 2)
+    expect(south - north).toBeCloseTo(0.35, 1)
+    // Proud of the stone, on the west side.
+    expect(X - extent(body, 0)[0]).toBeGreaterThan(pierDepth(u, westPierSpan) + 0.3)
+    // A box registers as a bulb, so the mouth glows at night.
+    const mouth = warm.filter((b) => Math.abs((b.north + b.south) / 2 - Z - u) < 0.1)
+    expect(mouth).toHaveLength(1)
+    expect(mouth[0].high).toBeLessThanOrEqual(low + 0.001)
+  }
+})
+
+test('the lettering spans half the pier over a dark shadow edge and hugs the stone', () => {
+  const written = []
+  const context = {
+    fillText(text, x, y) {
+      written.push({ text, x, y, ink: this.fillStyle })
+    },
+  }
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
+  const scene = { added: [], add(mesh) { this.added.push(mesh) } }
+  const mesh = hallNameplate(scene, base)
+  expect(scene.added).toEqual([mesh])
+  const { width, height } = mesh.geometry.parameters
+  expect(width).toBeCloseTo(5.8)
+  expect(height).toBeCloseTo(0.69)
+  expect(written).toHaveLength(2)
+  const [shadow, letters] = written
+  expect(shadow.text).toBe(letters.text)
+  expect(level(shadow.ink)).toBeLessThan(0.2)
+  expect(level(letters.ink)).toBeGreaterThan(0.45)
+  expect(shadow.y).toBeGreaterThan(letters.y)
+  expect(mesh.userData.prepareShader).toBe(true)
+  mesh.updateMatrixWorld()
+  const at = mesh.geometry.attributes.position
+  const point = mesh.position.clone()
+  for (let i = 0; i < at.count; i++) {
+    point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld)
+    const u = point.z - Z,
+      // Six flat facets stand in for the curve, at most 1 cm outside it.
+      clear = X - point.x - pierDepth(u, westPierSpan)
+    expect(clear).toBeGreaterThan(0.02)
+    expect(clear).toBeLessThan(0.09)
+    expect(Math.abs(point.y - base - 3.33)).toBeLessThan(0.35)
+  }
+})
+
+test('rotunda bays have dark upper lights over sage curtains, with no slit under the fascia', () => {
+  const flat = 6.9 * Math.cos(Math.PI / 8),
+    half = 6.9 * Math.sin(Math.PI / 8)
+  const onFlat = (p, r) => Math.abs(p[0] - (-53 + r)) < 0.001 && Math.abs(p[2] - Z) <= half + 0.001
+  const glass = quads.filter((q) => q.v.every((p) => onFlat(p, flat)))
+  const sill = poolBase + 1.15,
+    transom = poolBase + 3.76
+  const lower = glass.filter((q) => Math.abs(extent(q.v, 1)[0] - sill) < 0.001),
+    upper = glass.filter((q) => Math.abs(extent(q.v, 1)[0] - transom) < 0.001)
+  expect(lower).toHaveLength(3)
+  for (const q of upper) expect(isWindow(reflects(q.color))).toBe(true)
+  for (const q of lower) {
+    // A matte curtain: the green glass finish draws light strips across it.
+    expect(reflects(q.color)).toBe(0)
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(q.color.slice(i, i + 2), 16))
+    expect(g).toBeGreaterThan(r)
+    expect(g).toBeGreaterThan(b)
+    for (const top of upper) expect(level(q.color)).toBeGreaterThan(level(top.color) + 0.1)
+  }
+  // Height of an edge made of straight pieces, at u along the bay.
+  const along = (edges, u) => {
+    for (const [a, b] of edges) {
+      const [l, r] = [a, b].map((p) => Z - p[2])
+      if (u >= Math.min(l, r) - 1e-9 && u <= Math.max(l, r) + 1e-9)
+        return a[1] + ((b[1] - a[1]) * (u - l)) / (r - l)
+    }
+  }
+  const tops = upper.map((q) => [q.v[2], q.v[3]])
+  const fascia = quads.filter((q) => q.color === '#eae8df' && q.v.every((p) => onFlat(p, flat + 0.12)))
+    .map((q) => [q.v[0], q.v[1]])
+  for (let i = 1; i < 200; i++) {
+    const u = half * (i / 100 - 1)
+    expect(Math.abs(along(fascia, u) - along(tops, u)), `u ${u.toFixed(2)}`).toBeLessThan(0.002)
+  }
+})
+
+test('two thin masts lean out from the west corners of the roof', () => {
+  const parapet = base + hall.parapet
+  const high = quads.filter((q) => extent(q.v, 1)[1] > parapet + 1 && extent(q.v, 0)[1] < X - 9.5 &&
+    Math.abs(centre(q)[2] - Z) > 8)
+  for (const side of [-1, 1]) {
+    const own = high.filter((q) => (centre(q)[2] - Z) * side > 0).flatMap((q) => q.v)
+    expect(own.length).toBeGreaterThan(0)
+    const top = own.reduce((a, b) => (b[1] > a[1] ? b : a)),
+      foot = own.reduce((a, b) => (b[1] < a[1] ? b : a))
+    expect(top[1] - parapet).toBeGreaterThan(3)
+    expect(foot[1] - parapet).toBeLessThan(0.05)
+    expect((top[2] - foot[2]) * side).toBeGreaterThan(0.6)
+  }
+})
+
+test('the joints in the glass wings are no darker than the glass', () => {
+  const joints = boxes.filter((b) => {
+    const { left, right, low, high, north, south } = bounds(b)
+    return Math.abs(Math.abs((left + right) / 2 - X) - 11.06) < 0.01 &&
+      (high - low < 0.1 ? south - north > 4 : high - low > 20 && south - north < 0.1)
+  })
+  expect(joints.length).toBeGreaterThan(100)
+  for (const j of joints) expect(level(j.color)).toBeGreaterThan(level('#494b4e'))
+})

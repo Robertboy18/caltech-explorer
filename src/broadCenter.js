@@ -5,6 +5,8 @@
 // No reference shows the north or east faces. They repeat the south pattern of
 // stone, tan bands and narrow windows, and the north wing keeps its metal round
 // the corner. Heights are estimates above the eastern block's ground datum.
+// The 2011, 2017 and walking tour photos put the wing's parapet about a metre
+// under the stone block's.
 import { engrave, ink } from './broadLettering'
 
 export const limestone = '#f1e9d6', tan = '#d2c2a2'
@@ -12,6 +14,14 @@ const coping = '#cfc8b8', metal = '#a7b3b7', panel = '#b1b6b4', frame = '#c3cacb
 const joint = '#8f999c', steel = '#b3b6b5'
 const pane = '#415c6b', deepPane = '#315565', skyPane = '#517383', green = '#7f9e88'
 const sides = [-1, 1]
+// Drawn blinds seen in the eastern windows, as [column, floor, drop, colour].
+// The ground floor's are tan and almost closed; the 2011 photograph shows a
+// few pale ones half down above.
+const tanBlind = '#8a7552', paleBlind = '#bcb8a9'
+const blinds = [
+  [0, 0, 1.92, tanBlind], [1, 0, 1.92, tanBlind], [2, 0, 1.92, tanBlind],
+  [0, 2, 1.06, paleBlind], [2, 2, 1.06, paleBlind], [2, 1, 1.06, paleBlind],
+]
 
 // The eastern block's window columns, from the 2017 head-on photograph.
 const columns = [-179.4, -176.4, -173.4]
@@ -22,6 +32,15 @@ const south = -209.46, annexWest = -217.1, divide = -208.1, bayWest = -199.08
 // South face of the three-storey block behind them, and the north wing width.
 const middle = -217, wingWidth = 7.44
 const flat = '#b3b2ac'
+// The metal-clad north wing: its plan and how far its roof stands below the
+// rest. Its east side is the step up to the stone.
+const wing = { west: -217.15, east: -209.71, north: -250.07, south: -223.14, drop: 1 }
+
+// The main roof's outline, cut back to leave the lower wing and the set-back
+// tower with the ledge below it. `outline` is build.js's, without the link.
+export const broadRoofEdge = (outline) => [outline[0], [wing.east, wing.north],
+  [wing.east, -223.15], [-200.31, -223.15], [-200.31, -214], [-197.3, -214], [-197.3, -211],
+  ...outline.slice(14)]
 // The stair tower's plan and the top of its cap.
 const tower = { west: -200.3, east: -193.3, north: -219.3, south: -214, top: 18.6 }
 const towerCap = tower.top + .12
@@ -30,7 +49,26 @@ const recess = -210.99, upperFront = south - recess - .42
 
 // Roofs of the stepped blocks, and the annex's north face.
 const annexTop = 6.3, blockTop = 10.55, ledgeTop = 9.5, threeTop = 15.72, annexNorth = -219.6
-const stack = { x: -207.6, z: -221.5, r: .55, top: 18.2 }
+const stack = { x: -205, z: -221.5, r: .55, top: 18.2 }
+// Posts of the glass balustrade on the lowest canopy slab, along the bay.
+const balconyPosts = [5.9, 6.68, 7.47, 8.14]
+
+// build.js hands the glass batch only to broadStairs, after the massing is
+// drawn. broad() notes the balcony panes here, keyed by its wall batch.
+const balconies = new WeakMap()
+export const balconyPanes = (b) => balconies.get(b) ?? []
+
+// Glass panes between the front posts and along the west side, as glass-batch
+// box arguments. They follow outline edge 13, the entrance bay.
+function balustrade(o) {
+  const [x, z] = o.p[13], [X, Z] = o.p[14]
+  const length = Math.hypot(X - x, Z - z), a = (X - x) / length, c = (Z - z) / length
+  const turn = Math.atan2(-c, a), y = o.base + 5.335
+  const pane = (u, s, w, d) => [x + u * a - c * s, y, z + u * c + a * s, w, .95, d, '#86b8c8', turn]
+  const front = balconyPosts.slice(1).map((to, i) =>
+    pane((balconyPosts[i] + to) / 2, 1.98, to - balconyPosts[i] - .05, .03))
+  return [...front, pane(balconyPosts[0], .99, .03, 1.93)]
+}
 
 // Collision. The western blocks step down in front of the three-storey block
 // and the tower. `v` is the height above the eastern block's datum.
@@ -55,6 +93,8 @@ export function broadRoof(b, x, z) {
   if (x >= tower.west && x <= tower.east && z >= tower.north && z <= tower.south)
     return b.base + towerCap
   if (x >= -209.71 && x < tower.west && z <= middle && z > -223.15) return b.base + threeTop
+  // The wing's parapet, a drop below the coping that tops the main walls.
+  if (x < wing.east && z <= wing.south) return b.base + b.h + .32 - wing.drop
   if (x < divide && z >= annexNorth) return b.base + annexTop
   if (x >= divide && x < bayWest && z > middle) return b.base + blockTop
   if (x >= bayWest && x < -197.3 && z > tower.south) return b.base + ledgeTop
@@ -67,6 +107,20 @@ function bandSouth(b, y, x, X, z, heights) {
 }
 function bandWest(b, y, x, z, Z, heights) {
   for (const v of heights) b.box(x - .02, y + v, (z + Z) / 2, .05, .22, Z - z + .04, tan)
+}
+
+// The wing's flat roof, and the stone face where the main block steps above it.
+function wingRoof(b, o) {
+  const y = o.base, low = o.h - wing.drop
+  const [, west, corner] = o.p
+  const at = ([x, z]) => [x, y + low, z]
+  b.quad(at(corner), at([wing.east, -223.15]), at([wing.east, wing.north]), at(west), flat)
+  // From just under the lower roof to the main parapet, behind the north wall.
+  const foot = low - .1, head = o.h + .2, north = wing.north + .02, south = -223.15
+  b.box(wing.east + .14, y + (foot + head) / 2, (north + south) / 2, .28, head - foot, south - north, limestone)
+  // It starts inside the north face's coping and stops at the three-storey one.
+  const from = north + .23, to = -223.2
+  b.box(wing.east, y + o.h + .26, (from + to) / 2, .5, .12, to - from, coping)
 }
 
 // Massing behind the walls: the annex, two-storey block, the three-storey
@@ -108,6 +162,10 @@ export function broad(b, o) {
   bandWest(b, y, -209.71, -223.15, middle, [bandHeights[0], 8.4, 12.6])
   b.box(-205, y + 15.66, (-223.15 + middle) / 2, 9.5, .12, middle + 223.25, coping)
   b.cyl(stack.x, y + stack.top - 1.3, stack.z, stack.r, 2.6, '#dcdcd6')
+  // A short vent beside the stack, near enough the edge to show from the lawn.
+  b.cyl(stack.x - 1.6, y + threeTop + .275, -218.6, .45, .55, '#dcdcd6')
+  balconies.set(b, balustrade(o))
+  wingRoof(b, o)
 
   // Stair tower: plain stone to the south, glazed to the west.
   stone(tower.west, tower.east, tower.north, tower.south, tower.top, 9.4)
@@ -168,12 +226,12 @@ function patternFace(o, L, plane, box, pos, ground, door) {
   box(u, v + 2.82, 2.7, .16, .4, .85, panel)
 }
 
-// Small floodlight on a post. It stands on the coping, `top`, and stays behind
-// the coping's front edge, `front`, so its shadow never crosses the wall or the
-// lettering below, wherever the sun is.
+// White floodlight on a short post. It stands on the coping, `top`, and stays
+// behind the coping's front edge, `front`, so its shadow never crosses the wall
+// or the lettering below, wherever the sun is.
 function lamp(box, u, top, front) {
-  box(u, top + .07, .08, .14, front - .1, .08, steel)
-  box(u, top + .2, .3, .14, front - .1, .2, frame)
+  box(u, top + .1, .08, .2, front - .1, .08, steel)
+  box(u, top + .31, .5, .22, front - .1, .2, '#eef0ee')
 }
 
 // South face of the western blocks: the green service door under its grey
@@ -191,30 +249,34 @@ function westDoor(o, i, box, pos, ground) {
   for (const X of [-207, -200.6]) lamp(box, X - o.p[i][0], 10.6, .05)
 }
 
-// Roof rail above the metal-clad north wing.
+// Low roof rail above the metal-clad north wing. Posts stand on the coping,
+// whose top is .12 above `h`.
 function rail(box, L, h) {
   const n = Math.max(1, Math.round(L / 1.5))
-  for (let j = 0; j <= n; j++) box(j * L / n, h + .7, .05, .9, -.12, .05, steel)
-  box(L / 2, h + 1.15, L, .06, -.12, .06, steel)
+  for (let j = 0; j <= n; j++) box(j * L / n, h + .365, .05, .49, -.12, .05, steel)
+  box(L / 2, h + .64, L, .06, -.12, .06, steel)
 }
 
 function metalWall(o, L, plane, u = 0) {
-  plane(u, -4, L, o.h + 4.2, 0, metal)
-  for (let v = .3; v < o.h; v += .95) plane(u, v, L, .035, .012, joint)
+  const top = o.h - wing.drop
+  plane(u, -4, L, top + 4.2, 0, metal)
+  for (let v = .3; v < top; v += .95) plane(u, v, L, .035, .012, joint)
 }
 
 // West face of the north lab wing: grey panels and slatted sunshades.
 function westWing(b, o, L, plane, box, pos) {
+  const top = o.h - wing.drop
   metalWall(o, L, plane)
-  copingLine(box, L, o.h + .2)
-  rail(box, L, o.h + .2)
+  copingLine(box, L, top + .2)
+  rail(box, L, top + .2)
+  // The floors keep the stone block's spacing; only the parapet is lower.
   const w = L / 7, fh = o.h / 3
-  for (let u = w; u < L - 1; u += w) plane(u - .025, -4, .05, o.h + 4, .014, joint)
+  for (let u = w; u < L - 1; u += w) plane(u - .025, -4, .05, top + 4, .014, joint)
   // Continuous stair glazing at the north end.
-  plane(w / 2 - 1.14, .17, 2.28, o.h - .55, .075, '#292e31')
-  plane(w / 2 - 1.08, .24, 2.16, o.h - .7, .101, deepPane)
+  plane(w / 2 - 1.14, .17, 2.28, top - .55, .075, '#292e31')
+  plane(w / 2 - 1.08, .24, 2.16, top - .7, .101, deepPane)
   for (let j = 1; j < 18; j++)
-    box(w / 2, o.h * j / 18, 2.3, j % 6 ? .055 : .17, .12, .05, frame)
+    box(w / 2, top * j / 18, 2.3, j % 6 ? .055 : .17, .12, .05, frame)
   for (let k = 1; k < 7; k++)
     for (let j = 0; j < 3; j++) {
       const u = (k + .5) * w, sill = j * fh + fh * .24, top = sill + 1.78
@@ -236,11 +298,12 @@ function westWing(b, o, L, plane, box, pos) {
 
 // The south end of the north wing shows behind the annex roof.
 function wingEnd(o, L, plane, box) {
+  const top = o.h - wing.drop
   metalWall(o, L, plane)
-  for (const u of [1.3, L - 1.5]) plane(u, -4, .06, o.h + 4, .014, joint)
-  for (const v of [9.4, 14.2]) plane(.9, v, L - 1.9, .14, .02, '#59656a')
-  copingLine(box, L, o.h + .2)
-  rail(box, L, o.h + .2)
+  for (const u of [1.3, L - 1.5]) plane(u, -4, .06, top + 4, .014, joint)
+  for (const v of [9, 13.7]) plane(.9, v, L - 1.9, .07, .02, '#8a969b')
+  copingLine(box, L, top + .2)
+  rail(box, L, top + .2)
 }
 
 // Glass and grey metal stair hall between the stone blocks. u runs east from
@@ -302,14 +365,16 @@ function entranceOpenings(box) {
     box(7.08, v, 2.4, 1.05, 1.02, 2.05, panel)
     box(8.78, v, 1.24, 1.05, south - recess + .02, .04, panel)
   }
-  // Glass balcony rail on the lowest slab.
-  for (const at of [5.9, 6.68, 7.47, 8.14]) box(at, 5.34, .05, .97, 1.98, .05, frame)
-  for (const v of [5.02, 5.84]) box(7.02, v, 2.28, .06, 1.98, .05, frame)
+  // Balcony posts and top rail on the lowest slab. broadStairs adds the glass.
+  for (const at of balconyPosts) box(at, 5.34, .05, .97, 1.98, .05, frame)
+  box(7.02, 5.84, 2.28, .06, 1.98, .05, frame)
   box(5.9, 5.84, .05, .06, 1, 2, frame)
-  // Louvred fin beside the upper volume.
-  box(1.08, 11.35, .62, 3.75, upperFront, .2, metal)
-  for (const v of [9.9, 12.9]) box(1.58, v, .44, .09, upperFront - .05, .09, frame)
-  for (let v = 9.9; v < 13.2; v += .55) box(1.08, v, .66, .07, upperFront + .13, .05, joint)
+  // Fin beside the upper volume: a thin blade, with louvres running back from
+  // it and struts across the narrow gap.
+  box(1.27, 11.35, .32, 3.75, upperFront, .2, metal)
+  for (const v of [9.9, 12.9]) box(1.6, v, .36, .09, upperFront - .05, .09, frame)
+  for (let v = 9.9; v < 13.2; v += .55) box(1.27, v, .08, .07, upperFront - 1.05, 1.9, joint)
+  box(1.27, 11.35, .1, 3.75, upperFront - 1.97, .1, frame)
 }
 
 // Eastern stone block: lettering, dedication and three windows per floor.
@@ -320,12 +385,14 @@ function eastBlock(b, o, i, L, plane, box, pos) {
     for (const sill of sills) slot(box, at(X), sill, 2.15)
     box(at(X), .42, .2, .5, .06, .12, frame)
   }
+  for (const [column, floor, drop, color] of blinds)
+    box(at(columns[column]), sills[floor] + 2.15 - drop / 2, .95, drop, .065, .02, color)
   for (const v of [7.05, 11.8]) box(at(-188.8), v, .6, .75, .01, .04, joint)
   for (const X of [-190.6, -182.8, -175.1]) lamp(box, at(X), o.h + .32, .22)
   const letter = (corners) => b.quad(...corners.map(([u, v]) => pos(u, v, .04)), ink)
   engrave(letter, 'BROAD CENTER', at(-186.8), 16.1, 14.1, .7, true)
-  engrave(letter, 'EDYTHE AND ELI BROAD', at(-187.6), 2.7, 2.14, .2)
-  engrave(letter, 'CENTER FOR THE BIOLOGICAL SCIENCES', at(-188.6), 4.7, 1.76, .2)
+  engrave(letter, 'EDYTHE AND ELI BROAD', at(-187.6), 2.7, 2.14, .17)
+  engrave(letter, 'CENTER FOR THE BIOLOGICAL SCIENCES', at(-188.6), 4.7, 1.76, .17)
 }
 
 // The north face, running west. Its west end is the north wing, so the metal
@@ -334,9 +401,10 @@ function northFace(o, L, plane, box, pos, ground) {
   const east = L - wingWidth
   patternFace(o, east, plane, box, pos, ground, true)
   metalWall(o, wingWidth, plane, east)
-  const wing = (u, ...rest) => box(east + u, ...rest)
-  copingLine(wing, wingWidth, o.h + .2)
-  rail(wing, wingWidth, o.h + .2)
+  const along = (u, ...rest) => box(east + u, ...rest)
+  const top = o.h - wing.drop
+  copingLine(along, wingWidth, top + .2)
+  rail(along, wingWidth, top + .2)
 }
 
 // One outline edge, numbered as in build.js. Edges 3 to 10 lie inside the

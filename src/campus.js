@@ -1,5 +1,5 @@
-import { hall, hallColumns, rotundaTop, screenDepth } from './hallPlan'
-import { hallEnd, hallPlanters, techHub } from './hallFront'
+import { hall, hallColumns, link, screenDepth } from './hallPlan'
+import { hallEnd, hallNameplate, hallPlanters, techHub } from './hallFront'
 import { hallScreen } from './hallScreen'
 import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
@@ -22,7 +22,6 @@ const { sin: S, cos: C, PI } = Math,
   tau = 2 * PI
 const ivory = '#fff7e9',
   steel = '#263842',
-  glass = '#3c5b64',
   sand = '#d3c6ae'
 export function facade(b, x, y, z, t) {
   const pt = (u, v, r) => [
@@ -47,10 +46,15 @@ function tower(b, y, pool = y) {
   b.box(x, y + hall.soffit + 0.1, z, 22, 0.2, deep, '#cfcdc5')
   b.box(x, y + 1.8, z, 20, 5.1, 13.2, '#243440')
   // The mapped outline gives a 3 m link between the pier and the rotunda.
-  // Its roof ends at the canopy edge, 4 to 6 cm inside the canopy's two
-  // faces, and the glass ends between them. Nothing there shares a plane.
-  b.box(-61.45, pool + 2.415, z, 4.1, 6.03, 3, glass)
-  b.box(-62.025, pool + rotundaTop - 0.16, z, 2.95, 0.2, 3.5, '#efeee8')
+  // No photo shows it above the rotunda's glazing, so it stays a low dark
+  // recess from the pool bed, under a flat white roof.
+  const length = link.east - link.west,
+    middle = (link.east + link.west) / 2,
+    foot = pool - 0.6,
+    ceiling = y + link.top - 0.15,
+    head = ceiling + 0.05 // Into the roof slab, so no two faces share a plane.
+  b.box(middle, (foot + head) / 2, z, length, head - foot, 3, '#2c2d30')
+  b.box(middle, ceiling + 0.075, z, length, 0.15, link.width, '#efeee8')
   hallRotunda(b, pool, facade)
   for (let i = 0; i < 4; i++) {
     const face = facade(b, x, y, z, (i * PI) / 2)
@@ -320,12 +324,7 @@ export function details(scene, b, ground, data, deck) {
     scene.add(mesh)
     return mesh
   }
-  // Warm metal lettering between the two inner lights on the curved pier.
-  const terrace = ground(...hall.terrace)
-  const nameplate = sign(-92.24,92,terrace+3.33-ground(-92.24,92),4.55,
-    'C A L T E C H    H A L L',-PI/2,null,'#f4d0a0',.54)
-  nameplate.material.alphaTest = .28
-  nameplate.userData.prepareShader = true
+  hallNameplate(scene, ground(...hall.terrace))
   residences(b, ground, sign)
   sign(55.88, -209.32, 4.56, 4.29, 'MOORE LABORATORY', 0, null, '#695840', 0.43)
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
