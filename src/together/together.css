@@ -47,6 +47,11 @@
   padding: 9px 14px;
   transform: translateX(-50%);
 }
+/* The live region stays in the page so that new text is read out. */
+#room-flash:empty {
+  padding: 0;
+  background: none;
+}
 #room-panel,
 .room-body {
   display: grid;
