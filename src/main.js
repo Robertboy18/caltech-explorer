@@ -1,5 +1,6 @@
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './drag'
+import { leaveKey } from './keys'
 import { lightweight, profiles, qualityController, readQuality } from './quality'
 import { checkForUpdate, installButton, saveCampus } from './install'
 import { frameStats } from './frameStats'
@@ -1004,7 +1005,7 @@ onblur = reset
 window.addEventListener('focus', syncCartSound)
 dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
-  if (dialog.open) return
+  if (dialog.open || leaveKey(e)) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
     photoMode(!photo)
     return
@@ -1032,7 +1033,7 @@ onkeydown = (e) => {
   if (e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   if (/^Digit[123]$/.test(e.code)) setMode(Number(e.code.slice(-1)) - 1)
-  if (e.code === 'KeyV' && !e.metaKey && !e.ctrlKey && !e.altKey && usesGroundView())
+  if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
   if (e.code === 'KeyI') {
@@ -1050,6 +1051,8 @@ onkeydown = (e) => {
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
   keys[e.code] = false
+  // macOS sends no keyup for a letter let go while Command is held.
+  if (e.key === 'Meta') for (const code in keys) keys[code] = false
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0

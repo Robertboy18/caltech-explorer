@@ -47,3 +47,63 @@ test('a mouse drag turns at the same rate as before', async ({ page }) => {
   await page.mouse.up()
   expect(await turned(page, before)).toBeCloseTo(300 * .003, 2)
 })
+
+const state = (page) => page.evaluate(() => ({
+  photo: document.body.classList.contains('photo'),
+  dialog: document.querySelector('dialog').open,
+  mode: document.querySelector('.mode.selected')?.dataset.mode,
+}))
+
+test('browser shortcuts do not drive the game, and the plain keys still do', async ({ page }) => {
+  await open(page)
+  const start = { photo: false, dialog: false, mode: '1' }
+  expect(await state(page)).toEqual(start)
+  for (const chord of ['Meta+p', 'Control+h', 'Meta+m', 'Control+1', 'Meta+i', 'Alt+3']) {
+    await page.keyboard.press(chord)
+    await frames(page)
+    expect(await state(page), chord).toEqual(start)
+  }
+  await page.keyboard.press('1')
+  expect((await state(page)).mode).toBe('0')
+  await page.keyboard.press('2')
+  await page.keyboard.press('p')
+  expect((await state(page)).photo).toBe(true)
+  await page.keyboard.press('p')
+  await page.keyboard.press('Shift+h')
+  await expect(page.locator('dialog h2')).toHaveText('Controls')
+})
+
+test('a letter let go while Command was held does not keep walking', async ({ page }) => {
+  await open(page)
+  await page.keyboard.press('1')
+  // macOS never sends the keyup for W here.
+  await page.evaluate(() => {
+    const send = (type, init) => window.dispatchEvent(new KeyboardEvent(type, init))
+    send('keydown', { code: 'KeyW', key: 'w' })
+    send('keydown', { code: 'MetaLeft', key: 'Meta', metaKey: true })
+    send('keyup', { code: 'MetaLeft', key: 'Meta' })
+  })
+  await frames(page)
+  const rest = () => page.locator('#mini canvas').evaluate((c) => c.toDataURL())
+  await page.waitForTimeout(400)
+  const before = await rest()
+  await page.waitForTimeout(1500)
+  expect(await rest() === before).toBe(true)
+})
+
+test('arrows on the amplification slider move the slider, not the view', async ({ page }) => {
+  await open(page, '/#bridge')
+  await page.locator('#quakes').click()
+  await page.locator('.event').first().click()
+  const slider = page.locator('#amp')
+  await slider.waitFor({ timeout: 90000 })
+  await slider.focus()
+  const value = await slider.inputValue()
+  await frames(page)
+  const before = await heading(page)
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForTimeout(700)
+  await page.keyboard.up('ArrowLeft')
+  expect(await turned(page, before)).toBeLessThan(.02)
+  expect(await slider.inputValue()).not.toBe(value)
+})
