@@ -19,6 +19,13 @@ export function forget(room) {
   }
   if (lastVisit()?.room === room) forgetVisit()
 }
+// What to stop remembering when a room closes on this tab. Being removed ends
+// the guest's way back, but never discards an owner key saved in this browser:
+// the removed tab may be a second one of the owner's own.
+export function closedOn(room, code) {
+  if (code === 4004) forget(room)
+  else if (code === 4007 && lastVisit()?.room === room) forgetVisit()
+}
 // The last world this browser joined, so a guest can get back in without
 // hunting for the invitation. Only the newest one is kept.
 const recent = 'caltech.lastWorld'

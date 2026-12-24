@@ -1,6 +1,6 @@
 import { protocol, parseInvite, closeMessage } from './protocol'
 
-import { forget, remember, visited } from './owned'
+import { closedOn, remember, visited } from './owned'
 export function invitation(hash) {
   return hash.startsWith('#invite=') ? parseInvite(hash.slice(8)) : undefined
 }
@@ -139,7 +139,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
     current.onclose = (e) => {
       if (finished || current !== socket) return
       stopTimers()
-      if (e.code === 4004 || e.code === 4007) forget(room)
+      closedOn(room, e.code)
       if (e.code === 4011) {
         startOver()
         change('Rejoining…')

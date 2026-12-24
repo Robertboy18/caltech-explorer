@@ -176,6 +176,15 @@ test('a removed or deleted world is not offered again', async () => {
   expect(lastVisit()).toBeUndefined()
 })
 
+test('removing a second tab of your own keeps the owner key saved here', async () => {
+  const { remember } = await import('../src/together/owned.js')
+  const { invite } = await open(false)
+  remember(invite, crypto.randomUUID())
+  sockets[0].joined()
+  sockets[0].close(4007)
+  expect(localStorage.getItem('caltech.privateWorld.' + invite.room)).not.toBeNull()
+})
+
 test('a rejoin that fails once keeps trying', async () => {
   const { ended } = await open(false)
   sockets[0].joined()

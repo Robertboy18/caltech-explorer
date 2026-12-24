@@ -256,3 +256,18 @@ test('a rider already inside the room margin can ride out of it', () => {
   expect(blocked(1.5, 0.7)).toBe(true)
   expect(keepsRoomMargin(false, { x: 1.5, z: 0 }, solid)).toBe(false)
 })
+
+// Caltech Hall's lift stands beside the arrival point and throws out anyone
+// who is in it, so a newcomer must not be nudged there.
+test('a second visitor to Caltech Hall is not set down in the lift', () => {
+  const { a, b, pose, move } = room()
+  // Facing north, the first place tried beside them is due east: the lift.
+  const spawn = { ...pose(0, 0), x: -4.78, z: -1.65, y: 0, yaw: 0, room: '032' }
+  const first = move(a, spawn, 0).pose
+  expect(first).toMatchObject({ x: -4.78, z: -1.65 })
+  const second = move(b, spawn, 100).pose
+  expect(Math.hypot(second.x - first.x, second.z - first.z)).toBeGreaterThanOrEqual(0.58)
+  // The client leaves the floor from this strip.
+  const inLift = second.x > -4.28 && second.x < -3.85 && Math.abs(second.z + 1.65) < 0.5
+  expect(inLift).toBe(false)
+})

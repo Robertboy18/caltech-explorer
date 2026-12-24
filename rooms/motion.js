@@ -186,6 +186,10 @@ function impact(s, hit, bike, now) {
 // Shared spawn links must not stack players. A close ring around the
 // requested spot preserves doorway, cart and prompt reach. Never relocate
 // a seat reservation or a rider standing on the cannon.
+// Ways out that a visitor must not be nudged into while making room for them.
+// The lift on Caltech Hall's reading floor is right beside its arrival point.
+const exits = { '032': (x, z) => x > -4.35 && Math.abs(z + 1.65) < 0.55 }
+
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) =>
@@ -210,6 +214,7 @@ function arrival(s, p, pose, deck) {
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       if (
         !blocked(at) &&
+        !exits[pose.room]?.(at.x, at.z) &&
         !occupied(at) &&
         (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
       )
