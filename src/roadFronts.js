@@ -45,12 +45,15 @@ export function frontageBarrier(x,z,h,pad){
   if(h>2.5)return false
   if(h<1.3 && Math.abs(x+196)<11+pad && Math.abs(z+272.25)<1.65+pad)return true
   if(h<2.41 && Math.abs(x+235)<1.9+pad && Math.abs(z+303)<1.8+pad)return true
-  return walls.some(([a,c,u,v,H])=>{
-    if(h>H)return false
-    const dx=u-a,dz=v-c
+  // Indexed, not destructured: this runs several times a frame.
+  for(let i=0;i<walls.length;i++){
+    const wall=walls[i],a=wall[0],c=wall[1]
+    if(h>wall[4])continue
+    const dx=wall[2]-a,dz=wall[3]-c
     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz)))
-    return (x-a-t*dx)**2+(z-c-t*dz)**2<(pad+.19)**2
-  })
+    if((x-a-t*dx)**2+(z-c-t*dz)**2<(pad+.19)**2)return true
+  }
+  return false
 }
 
 // Estimated from Wilson looking east. Broad Walk runs between the groups at z=-263.

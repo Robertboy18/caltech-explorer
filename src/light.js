@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { air } from './weather'
 import { yieldTask } from './loadSlices'
-import { lightweight } from './quality'
+import { reflectAhead } from './reflections'
 
 // Only sample repeated vegetation once per program. Explicit requests
 // include hand-picked variants even if they share a material.
@@ -42,6 +42,13 @@ export function viewShaders(models) {
     })
   }
   return samples.values()
+}
+
+// Planting tiles leave the scene once the draw groups are made, so child
+// positions shift. Remember the objects to find the models added later.
+export function addedSince(scene) {
+  const before = new Set(scene.children)
+  return () => scene.children.filter((o) => !before.has(o) && !o.userData.merged)
 }
 
 // The desktop terrain is a single 64 MiB canvas. Upload complete bands
@@ -218,7 +225,14 @@ export function photographicLight(renderer) {
   )
   quad.frustumCulled = false
   function draw(scene, cam, backdrop) {
-    if (!backdrop) return renderer.render(scene, cam)
+    if (!backdrop) {
+      const done = reflectAhead(renderer, scene, cam)
+      try {
+        return renderer.render(scene, cam)
+      } finally {
+        done()
+      }
+    }
     const background = scene.background, autoClear = renderer.autoClear
     try {
       backdrop(renderer)

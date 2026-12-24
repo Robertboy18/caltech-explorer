@@ -198,7 +198,9 @@ test('cart and driver share a sun projection, keep four contact points on Low an
       current = t
     },
     render(o, cam) {
-      expect(o.overrideMaterial.colorWrite).toBe(false)
+      o.traverse((part) => {
+        if (part.isMesh) expect(part.material.colorWrite).toBe(false)
+      })
       expect(o.visible).toBe(true)
       expect(current).not.toBe(original)
       calls.push({ o, cam, clear: this.autoClear })
@@ -229,4 +231,51 @@ test('cart and driver share a sun projection, keep four contact points on Low an
   expect(renderer.autoClear).toBe(true)
   expect(current).toBe(original)
   expect(bike.visible).toBe(false)
+})
+
+// Switching one material between plain and instanced meshes makes Three look
+// the program up again for each, so every kind has a caster of its own.
+test('each kind of moving part keeps one caster and its own paint returns', () => {
+  const bike = new T.Scene(),
+    box = new T.BoxGeometry(),
+    paint = new T.MeshLambertMaterial()
+  const plain = new T.Mesh(box, paint),
+    other = new T.Mesh(box, new T.MeshLambertMaterial()),
+    tinted = new T.InstancedMesh(box, paint, 2),
+    bare = new T.InstancedMesh(box, paint, 2),
+    unseen = new T.Mesh(box, new T.MeshBasicMaterial({ visible: false })),
+    nested = new T.Group()
+  tinted.setColorAt(0, new T.Color('red'))
+  nested.add(other)
+  bike.add(plain, nested, tinted, bare, unseen)
+  bike.userData.feet = [new T.Vector3(), new T.Vector3()]
+  const parts = [plain, other, tinted, bare, unseen]
+  const originals = parts.map((p) => p.material)
+  let during, fail
+  const renderer = {
+    shadowMap: { enabled: true },
+    autoClear: true,
+    getRenderTarget: () => null,
+    setRenderTarget: () => {},
+    render(root) {
+      expect(root.overrideMaterial).toBeNull()
+      during = parts.map((p) => p.material)
+      if (fail) throw Error('interrupted')
+    },
+  }
+  const sun = new T.DirectionalLight()
+  sun.position.set(0, 10, 0)
+  renderBikeShadow(renderer, sun, bike)
+  const first = during
+  const [a, b, c, d, e] = first
+  expect(b).toBe(a)
+  expect(new Set([a, c, d]).size).toBe(3)
+  for (const caster of [a, c, d]) expect(caster.colorWrite).toBe(false)
+  expect(e).toBe(originals[4])
+  expect(parts.map((p) => p.material)).toEqual(originals)
+  renderBikeShadow(renderer, sun, bike)
+  during.forEach((m, i) => expect(m).toBe(first[i]))
+  fail = true
+  expect(() => renderBikeShadow(renderer, sun, bike)).toThrow('interrupted')
+  parts.forEach((p, i) => expect(p.material).toBe(originals[i]))
 })
