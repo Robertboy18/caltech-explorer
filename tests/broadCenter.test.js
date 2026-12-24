@@ -472,5 +472,19 @@ test('flight and collision follow the lowered wing', () => {
     expect(at(x, z, o.base + o.h - 1)).toBe(o)
     expect(at(x, z, o.base + o.h)).toBeFalsy()
   }
-  expect(roofAt(o, -205, -235, o.base + 20)).toBe(o.top)
+  expect(roofAt(o, -205, -235, o.base + 20)).toBeCloseTo(o.base + o.h + .32, 3)
+})
+
+test('flight, rain and collision meet the main roof at its drawn parapet', () => {
+  const at = buildingIndex([o])
+  // The highest coping drawn along the eastern stone front.
+  const parapet = Math.max(...copings()
+    .filter((p) => p.x > -190 && Math.abs(p.z - south) < .6).map(topOf))
+  expect(parapet).toBeCloseTo(o.h + .32, 3)
+  for (const [x, z] of [[-205, -235], [-180, -225], [-170, -215], [-175, -240]]) {
+    expect(roofAt(o, x, z, o.base + 30) - o.base, `${x} ${z}`).toBeCloseTo(parapet, 3)
+    expect(at.shelter(x, z, o.base) - o.base).toBeCloseTo(parapet, 3)
+    expect(at(x, z, o.base + parapet + .4)).toBe(o)
+    expect(at(x, z, o.base + parapet + .5)).toBeFalsy()
+  }
 })

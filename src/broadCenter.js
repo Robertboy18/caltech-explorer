@@ -98,7 +98,8 @@ export function broadRoof(b, x, z) {
   if (x < divide && z >= annexNorth) return b.base + annexTop
   if (x >= divide && x < bayWest && z > middle) return b.base + blockTop
   if (x >= bayWest && x < -197.3 && z > tower.south) return b.base + ledgeTop
-  return b.top
+  // The main parapet. b.top is a taller allowance used for hiding labels.
+  return b.base + b.h + .32
 }
 
 // A projecting stone course along a south or west face.
