@@ -534,7 +534,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     water.updateMatrixWorld()
     geometry.computeBoundingBox()
     const surfaceBox = geometry.boundingBox.clone().applyMatrix4(water.matrixWorld).expandByScalar(.5)
-    const crop = !pads && !pond && !basins && poolView(surfaceBox)
+    const crop = poolView(surfaceBox)
     const render = water.onBeforeRender
     const lastView = new T.Matrix4(),
       lastLens = new T.Matrix4()
@@ -576,7 +576,7 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
       for (const other of reflections) other.visible = false
       try {
         const draw = () => render.call(this, renderer, scene, cam, ...rest)
-        if (crop && !waterMotion.value.some(Boolean)) crop(scene, cam, draw)
+        if (!waterMotion.value.some(Boolean)) crop(scene, cam, draw)
         else draw()
       } finally {
         for (const other of reflections) other.visible = true
