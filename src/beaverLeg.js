@@ -17,6 +17,26 @@ const circle = Array.from({ length: sides }, (_, i) => {
 })
 const material = new T.MeshLambertMaterial({ vertexColors: true })
 
+// BufferGeometry.computeVertexNormals for an indexed mesh, without the boxed
+// numbers that Three's shared routine allocates on every posed frame.
+function vertexNormals(position, index, normal) {
+  normal.fill(0)
+  for (let i = 0; i < index.length; i += 3) {
+    const a = 3 * index[i], b = 3 * index[i + 1], c = 3 * index[i + 2]
+    const ux = position[c] - position[b], uy = position[c + 1] - position[b + 1], uz = position[c + 2] - position[b + 2]
+    const vx = position[a] - position[b], vy = position[a + 1] - position[b + 1], vz = position[a + 2] - position[b + 2]
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx
+    normal[a] += x; normal[a + 1] += y; normal[a + 2] += z
+    normal[b] += x; normal[b + 1] += y; normal[b + 2] += z
+    normal[c] += x; normal[c + 1] += y; normal[c + 2] += z
+  }
+  for (let i = 0; i < normal.length; i += 3) {
+    const x = normal[i], y = normal[i + 1], z = normal[i + 2]
+    const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
+    normal[i] = x * scale; normal[i + 1] = y * scale; normal[i + 2] = z * scale
+  }
+}
+
 export function beaverLeg(hip) {
   const geometry = new T.BufferGeometry()
   const positions = new T.BufferAttribute(new Float32Array(profile.length * sides * 3), 3)
@@ -36,6 +56,9 @@ export function beaverLeg(hip) {
   }
   geometry.setIndex(indices)
   geometry.setAttribute('position', positions)
+  const normals = new T.BufferAttribute(new Float32Array(positions.array.length), 3)
+  normals.setUsage(T.DynamicDrawUsage)
+  geometry.setAttribute('normal', normals)
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   const mesh = new T.Mesh(geometry, material)
   mesh.name = 'beaver leg'
@@ -52,7 +75,9 @@ export function beaverLeg(hip) {
     // Round the bend with a quadratic arc tangent to both limbs. Shared
     // vertices give the knee continuous lighting even while pedaling.
     const bend = .36
-    for (const [i, [t, radius]] of profile.entries()) {
+    const at = positions.array
+    for (let i = 0; i < profile.length; i++) {
+      const t = profile[i][0], radius = profile[i][1]
       const u = T.MathUtils.clamp((t - 1 + bend) / (2 * bend), 0, 1)
       const offset = t > 1 + bend ? t - 1 : bend * u * u
       center.copy(start).addScaledVector(upper, t - offset).addScaledVector(lower, offset)
@@ -60,13 +85,15 @@ export function beaverLeg(hip) {
       const length = Math.hypot(tangent.y, tangent.z) || 1
       const r = radius * width
       for (let j = 0; j < sides; j++) {
-        const [x, z] = circle[j]
-        positions.setXYZ(i * sides + j, center.x + r * x,
-          center.y + r * z * tangent.z / length, center.z - r * z * tangent.y / length)
+        const x = circle[j][0], z = circle[j][1], k = 3 * (i * sides + j)
+        at[k] = center.x + r * x
+        at[k + 1] = center.y + r * z * tangent.z / length
+        at[k + 2] = center.z - r * z * tangent.y / length
       }
     }
     positions.needsUpdate = true
-    geometry.computeVertexNormals()
+    vertexNormals(at, geometry.index.array, normals.array)
+    normals.needsUpdate = true
     geometry.computeBoundingSphere()
   }
   return { mesh, pose }
