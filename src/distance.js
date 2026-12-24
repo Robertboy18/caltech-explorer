@@ -292,8 +292,8 @@ export function tileMesh(...args) {
 
 export function* tileBatches(scene, mesh, size, posts = [], lod) {
   const g = mesh.geometry,
-    p = g.attributes.position.array,
-    index = g.index?.array
+    p = g.attributes.position.array
+  let index = g.index?.array
   const bins = new Map()
   // Keep each post in one bin, even where a tile boundary cuts it.
   const trim = g.userData.trim ?? []
@@ -337,6 +337,9 @@ export function* tileBatches(scene, mesh, size, posts = [], lod) {
     if (start) yield
     place(start, Math.min(length, start + batchCorners))
   }
+  // The tiles have their own indices. Their range closures share this
+  // scope, so let go of the source before making them.
+  index = undefined
   for (const { indices, details, coarse, bounds } of bins.values()) {
     const tile = new T.BufferGeometry()
     for (const [name, attr] of Object.entries(g.attributes))

@@ -48,7 +48,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
-import { campusShaders, photographicLight, viewShaders } from './light'
+import { campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
 import { eventView, stopIndex } from './routes'
@@ -211,6 +211,7 @@ function applyGraphics() {
   scene.userData.graphics = level
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.needsUpdate = true
+  if (low) releaseHighBuffers(expose, sun)
   canvas.dataset.quality = level
   canvas.dataset.preference = graphics.choice
   const label = profiles[level].name
@@ -1133,6 +1134,9 @@ canvas.addEventListener('webglcontextlost', event => {
   reset()
   contextLosses++
   suspended = true
+  // Deletes are ignored while the context is lost. Left until later, these
+  // buffers would be deleted in the next context, which is a WebGL error.
+  releaseHighBuffers(expose, sun)
 })
 canvas.addEventListener('webglcontextrestored', () => {
   suspended = false

@@ -1,5 +1,5 @@
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
-import { poolShader } from './lighting'
+import { poolShader, poolUniforms } from './lighting'
 import * as T from 'three'
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
@@ -63,7 +63,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
     receiveBikeShadow(s, 'terrainPoint')
     for (const key of ['wetPass', 'airTime', 'rainField', 'tile', 'rainfall', 'damp', 'skylight', 'sunward'])
       s.uniforms[key] = air[key]
-    s.uniforms.poolsMap = poolsMap
+    poolUniforms(s, poolsMap)
     s.uniforms.night = nightLight
     s.uniforms.planting = { value: planting }
     s.uniforms.roads = { value: roads }

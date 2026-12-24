@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { air } from './weather'
 import { yieldTask } from './loadSlices'
+import { lightweight } from './quality'
 
 // Only sample repeated vegetation once per program. Explicit requests
 // include hand-picked variants even if they share a material.
@@ -83,6 +84,14 @@ async function uploadBands(renderer, texture, width, height) {
     texture.mipmapsAutoUpdate = true
   }
   renderer.initTexture(texture)
+}
+
+// Low and Performance draw neither sun shadows nor the post pass. Give back
+// their buffers, which three allocates again on the next High frame.
+export function releaseHighBuffers(expose, sun) {
+  sun.shadow.dispose()
+  sun.shadow.map = null
+  expose.release()
 }
 
 // Contact shading from the depth of the same frame. No second scene traversal.
@@ -247,6 +256,8 @@ export function photographicLight(renderer) {
       air.wetPass.value = false
     }
   }
+  // The target keeps its settings, so a later frame can fill it again.
+  present.release = () => target.dispose()
   // Submit window materials in one batch before the first outdoor draw.
   // The interior itself uses a different set of lights and fog.
   present.prepareModel = (model, scene, cam, low) => {

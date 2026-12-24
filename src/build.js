@@ -5,7 +5,7 @@ import { fieldPlanting } from './southField'
 import { mallHall } from './mallHalls'
 import { finishShader, finishTable } from './finishTable'
 import { cornerBatches, cylinderLOD, packBatch, shareCorners } from './packedGeometry'
-import { isBulb, windowGlow, lightMap, poolShader } from './lighting'
+import { isBulb, windowGlow, lightMap, poolShader, poolSource, poolUniforms } from './lighting'
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
@@ -124,7 +124,7 @@ const mat = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 })
 export const nightLight = { value: 0 }
-const poolsMap = { value: null }
+const poolsMap = poolSource()
 const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze
 const finishes = { value: null }
@@ -132,7 +132,7 @@ const architecture = mat.clone()
 architecture.onBeforeCompile = (shader) => {
   haze(shader)
   shader.uniforms.lamps = nightLight
-  shader.uniforms.poolsMap = poolsMap
+  poolUniforms(shader, poolsMap)
   finishShader(shader, finishes)
   shader.fragmentShader =
     poolShader + 'uniform float lamps; varying float glow;\n' +
@@ -175,6 +175,11 @@ export class Batch {
   count = 0
   lamps = []
   trim = []
+  // For a batch whose positions have no reader left. Sharing corners moves
+  // the geometry to new arrays, and these old ones would otherwise stay.
+  release() {
+    this.p = null
+  }
   // Lines narrower than a distant pixel sparkle as the camera moves.
   // Everything drawn here belongs to the close range only.
   fine(draw) {
@@ -208,6 +213,26 @@ export class Batch {
     this.c[j] = color.r * m
     this.c[j + 1] = color.g * m
     this.c[j + 2] = color.b * m
+  }
+  // The two triangles of a quad, shaded along its near edge. Written in one
+  // pass, as walls make millions of these during the first load.
+  corners(a, b, c, d, t, m) {
+    const { color, pane } = finish(t)
+    this.reserve(6)
+    const { p, c: rgb } = this,
+      { r, g, b: blue } = color
+    this.panes.fill(pane, this.count, this.count + 6)
+    for (let i = 0, j = this.count * 3; i < 6; i++, j += 3) {
+      const v = i === 1 ? b : i === 2 || i === 4 ? c : i === 5 ? d : a
+      const shade = v === a || v === b ? m : 1
+      p[j] = v[0]
+      p[j + 1] = v[1]
+      p[j + 2] = v[2]
+      rgb[j] = r * shade
+      rgb[j + 1] = g * shade
+      rgb[j + 2] = blue * shade
+    }
+    this.count += 6
   }
   shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0) {
     obj.position.set(x, y, z)
@@ -285,8 +310,7 @@ export class Batch {
       const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
       if(glow) this.lamps.push([this.count,6,glow])
     }
-    for (const p of [a, b, c, a, c, d])
-      this.vertex(...p, t, p === a || p === b ? m : 1)
+    this.corners(a, b, c, d, t, m)
     // Arch fans and triangular lights must not get a border on each facet.
     if (isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
         d[1]-a[1]>.42 && Math.hypot(b[0]-a[0],b[2]-a[2])>.34 &&
@@ -302,7 +326,7 @@ export class Batch {
   mesh(table, g) {
     if (!g) {
       g = packBatch(this, table)
-      if (table) shareCorners(g)
+      if (table) shareCorners(g, true)
     }
     const m = new T.Mesh(g, table ? architecture : mat)
     m.receiveShadow = m.castShadow = true
@@ -1296,6 +1320,9 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   mappedStairs(decor, data, survey, ground)
   await pause()
   await landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare)
+  // Parking and the ground tiles were the last to read the whole index.
+  // Heights keep coming from the positions.
+  grid.index = null
   await pause('Lighting the campus…')
   streetGardens(decor,ground)
   oliveEntries(decor,ground)
@@ -1341,6 +1368,10 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   }
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
+  poolsMap.window.value.copy(poolsMap.value.userData.window)
+  // The light map was the last reader of the district survey positions.
+  // Catalina's housing keeps those builders reachable through steps.bench.
+  for (const b of [...Object.values(chunks), deck]) b.release()
   shrubbery(scene, steps.shrubs)
   steps.shrubs.length = 0
   shrubbery(scene, steps.blooms, true)
@@ -1349,7 +1380,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   const fittings = packBatch(decor, table)
   await pause()
   // This batch spans the whole campus and contains over a million faces.
-  await assemble(cornerBatches(fittings), pause)
+  await assemble(cornerBatches(fittings, true), pause)
   const furniture = decor.mesh(table, fittings)
   await pause()
   await assemble(tileBatches(scene, furniture, 86, decor.posts, postLOD), pause)
