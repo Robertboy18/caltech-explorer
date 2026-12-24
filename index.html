@@ -26,7 +26,7 @@
     </div>
     <script>
       // Stay usable even if the main module failed before it could draw the menu.
-      setTimeout(() => {
+      function offerReload() {
         const retry = document.getElementById('retry')
         if (!retry) return
         retry.hidden = false
@@ -46,7 +46,18 @@
           restore.hidden = false
         }
         worker.postMessage('campus-editions', [port2])
-      }, 16000)
+      }
+      // A slow load is not a stuck one. The module reports each step it takes,
+      // and a reload is offered only after 16 seconds without one.
+      let waiting
+      window.campusProgress = () => {
+        const retry = document.getElementById('retry')
+        if (!retry) return
+        retry.hidden = true
+        clearTimeout(waiting)
+        waiting = setTimeout(offerReload, 16000)
+      }
+      window.campusProgress()
     </script>
     <canvas id="world"></canvas>
     <div id="hud"></div>

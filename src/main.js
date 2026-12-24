@@ -85,12 +85,15 @@ const roomReady = hostedRooms && waitForRooms(location.origin, window, () => {
 })
 const release = document.documentElement.dataset.release
 const edition = release ? '?v=' + release : ''
+// The loading screen offers a reload only when these stop arriving.
+const progress = () => window.campusProgress?.()
 const load = (k) => fetch('./data/' + k + '.json' + (edition || '?v=campus61')).then((r) => r.json())
+  .then(json => (progress(), json))
 const [data, terrain, stars, relief, points, events] = await Promise.all([
   load('campus'),
   load('terrain'),
   load('stars'),
-  loadHeights(edition),
+  loadHeights(edition).then(heights => (progress(), heights)),
   load('landmarks'),
   load('events'),
   import.meta.env.PROD && checkForUpdate(),
@@ -147,6 +150,7 @@ const fields = surfaceBake(data)
 // construction stages. A microtask alone does not let the browser paint.
 function loadingStep(label) {
   if (label) $('#loading span').textContent = label
+  progress()
   return yieldTask()
 }
 await Promise.all([fields.start(), loadingStep('Shaping the terrain…')])
