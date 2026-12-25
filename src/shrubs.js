@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { uvFinish } from './finishMaps'
 import { haze } from './detail'
 import { clipped } from './distance'
 
@@ -97,7 +98,9 @@ export function shrubGeometry() {
 export function shrubbery(scene, shrubs, flowering = false) {
   if (!shrubs.length) return
   const geo = shrubGeometry()
-  const material = new T.MeshLambertMaterial({
+  const material = new T.MeshPhongMaterial({
+    ...uvFinish('leaf', .00085),
+    specular: 0x323529, shininess: 21,
     side: T.DoubleSide,
     map: foliage(flowering),
     vertexColors: true,

@@ -18,8 +18,11 @@ export const pathLamps = [
 
   // South end of Beckman Mall and walks to Parsons-Gates
   [-105,-12.5], [-76,-11], [-49,-6], [-17,-3], [10,-10.7],
-  [-69.9,8], [-64.1,36],
-  [-40,12], [-39.2,39], [-23.6,29], ...row(57.3, [-83,-54,-15,10]),
+  [-69.9,8], [-65.4,36],
+  [-40,12], [-39.2,39], [-23.6,29],
+  // Lawn edge of the open walk south of the arcades. Leave the crossing
+  // to the reflecting pool clear. The eastern stair is beyond the roof.
+  ...row(63.35, [-83,-52.9,-24.2]), [10,57.3],
 
   // Reflecting pool and east of Turtle Pond
   [-89,80], ...row(82.1, [-61,-36]), [-91,102.4], [-63,100.4], [-36,101.1],

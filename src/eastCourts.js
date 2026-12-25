@@ -1,3 +1,5 @@
+import { teakFrame, teakTop } from './commons'
+
 // Footprint and driveway endpoints from campus.json. Section heights and
 // the return curves are estimates from the supplied street photographs.
 const white='#f4ead8', iron='#222526'
@@ -144,18 +146,17 @@ const tables=[]
 for(const x of [285,289.5,294,298.5,303])
   for(const z of [49.5,54.2,59]) tables.push([x,z])
 function terrace(b,g){
-  const chair='#ede1bf',frame='#aca795'
   for(const [x,z] of tables){
     const y=g(x,z)
-    b.cyl(x,y+.75,z,.83,.075,'#f3ebd8')
-    b.cyl(x,y+.35,z,.08,.79,frame)
-    b.cyl(x,y+.035,z,.39,.09,frame)
+    b.cyl(x,y+.75,z,.83,.075,teakTop)
+    b.cyl(x,y+.35,z,.08,.79,teakFrame)
+    b.cyl(x,y+.035,z,.39,.09,teakFrame)
     for(let j=0;j<5;j++){
       const a=j*Math.PI*.4,dx=Math.sin(a),dz=Math.cos(a)
       const seat=(u,v,r,w,h,d,c)=>b.box(x+r*dx+u*dz,y+v,z+r*dz-u*dx,w,h,d,c,a)
-      seat(0,.45,1.18,.52,.08,.49,chair)
-      seat(0,.72,1.4,.52,.48,.065,chair)
-      for(const s of [-1,1]) for(const r of [.99,1.37]) seat(s*.21,.2,r,.045,.5,.045,frame)
+      seat(0,.45,1.18,.52,.08,.49,teakTop)
+      seat(0,.72,1.4,.52,.48,.065,teakTop)
+      for(const s of [-1,1]) for(const r of [.99,1.37]) seat(s*.21,.2,r,.045,.5,.045,teakFrame)
     }
   }
   for(const [x,z,X,Z] of hedges){

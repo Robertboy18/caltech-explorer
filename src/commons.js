@@ -3,6 +3,11 @@
 // Every campus table umbrella shares the one orange cloth.
 export const umbrellaOrange = '#ed832c'
 export const umbrellaCloth = Array(5).fill(umbrellaOrange)
+// Light teak from the sunlit Red Door set. Vary individual boards,
+// keeping the same wood on every outdoor dining set.
+export const patioTeak = ['#ae845b', '#bc8c5d', '#c59961', '#cfa26f']
+export const [, teakFrame, teakTop] = patioTeak
+
 export const graphite = '#292b2d',
   oak = '#bf8052'
 export function pane(glass, f, u, z, w, h, base = 0) {
@@ -15,10 +20,8 @@ export function pane(glass, f, u, z, w, h, base = 0) {
     '#517383',
   )
 }
-export function table(b, x, y, z, count = 4, work = false, timber = false, metal = null) {
+export function table(b, x, y, z, count = 4, work = false, timber = false) {
   b.contacts?.circle(x,z,.75,y-.1,y+.78)
-  const c = metal || (work ? '#a77850' : '#ece8da')
-  const finish = metal || graphite
   if (timber) {
     for (let i = -4; i <= 4; i++)
       b.box(
@@ -28,13 +31,13 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
         0.143,
         0.066,
         timber==='round' ? 2*Math.sqrt(.67**2-(i*.15)**2) : 1.34,
-        i % 2 ? oak : '#ac7042',
+        patioTeak[(i + 4) % patioTeak.length],
       )
     for (const s of [-1, 1])
-      b.box(x, y + 0.67, z + s * 0.45, 1.26, 0.075, 0.068, finish)
-  } else b.cyl(x, y + 0.735, z, 0.749, 0.068, c)
-  b.cyl(x, y + 0.348, z, 0.065, 0.73, finish)
-  b.cyl(x, y + 0.035, z, 0.315, 0.06, finish)
+      b.box(x, y + 0.67, z + s * 0.45, 1.26, 0.075, 0.068, teakFrame)
+  } else b.cyl(x, y + 0.735, z, 0.749, 0.068, teakTop)
+  b.cyl(x, y + 0.348, z, 0.065, 0.73, teakFrame)
+  b.cyl(x, y + 0.035, z, 0.315, 0.06, teakFrame)
   for (let k = 0; k < count; k++) {
     const a = (2 * Math.PI * k) / count + 0.38,
       q = Math.sin(a),
@@ -43,9 +46,9 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
     b.contacts?.box(x+.96*q,z+.96*r,.49,.5,a,y,y+.92)
     if (timber) {
       for (let i = 0; i < 4; i++)
-        box(0.77 + i * 0.12, 0.449, 0.49, 0.058, 0.11, oak, a)
+        box(0.77 + i * 0.12, 0.449, 0.49, 0.058, 0.11, patioTeak[i], a)
       for (let i = 0; i < 3; i++)
-        box(1.16 + i * 0.015, 0.58 + i * 0.13, 0.49, 0.11, 0.04, oak, a)
+        box(1.16 + i * 0.015, 0.58 + i * 0.13, 0.49, 0.11, 0.04, patioTeak[i + 1], a)
       for (const sign of [-1, 1])
         b.box(
           x + 1.155 * q + sign * 0.19 * r,
@@ -54,12 +57,12 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
           0.03,
           0.45,
           0.03,
-          finish,
+          teakFrame,
           a,
         )
     } else {
-      box(0.95, 0.449, 0.49, 0.06, 0.5, finish, a)
-      box(1.18, 0.687, 0.48, 0.45, 0.04, finish, a, 0, -0.1)
+      box(0.95, 0.449, 0.49, 0.06, 0.5, teakTop, a)
+      box(1.18, 0.687, 0.48, 0.45, 0.04, teakTop, a, 0, -0.1)
     }
     for (let sign of [-1, 1])
       for (let s of [0.77, 1.14])
@@ -70,7 +73,7 @@ export function table(b, x, y, z, count = 4, work = false, timber = false, metal
           0.026,
           0.42,
           0.026,
-          timber==='round' ? finish : '#575957',
+          teakFrame,
           a,
         )
   }

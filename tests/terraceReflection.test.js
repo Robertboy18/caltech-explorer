@@ -1,9 +1,35 @@
 import { expect, test } from 'vitest'
-import { terraceTables, patioTrees } from '../src/terrace'
+import { terrace, terraceTables, patioTrees } from '../src/terrace'
 import { reflectionLayers, panelGrid } from '../src/terraceReflection'
 import { hameetman } from '../src/hameetman'
 import { isWindow, reflects } from '../src/glazing'
-import { umbrellaOrange } from '../src/commons'
+import { patioTeak, table, umbrellaOrange } from '../src/commons'
+import { metalTable } from '../src/metalTable'
+
+test('covered and open terrace sets share the same light teak without siding joints', () => {
+  const palettes = []
+  terrace({
+    table(x, z, angle, palette) { palettes.push(palette) },
+    shade() {},
+    chair(x, z, angle, palette) { palettes.push(palette) },
+  })
+  expect(palettes).toHaveLength(5 * terraceTables.length)
+  expect(patioTeak).toEqual(['#ae845b', '#bc8c5d', '#c59961', '#cfa26f'])
+  expect(palettes.every(palette => palette === patioTeak)).toBe(true)
+  expect(new Set(patioTeak.map(reflects))).toEqual(new Set([21]))
+  expect(reflects('#874e3e')).toBe(2)
+})
+
+test('round, square and slatted outdoor sets use teak on tops, chairs and frames', () => {
+  const colors = new Set()
+  const batch = {
+    box(...args) { colors.add(args[6]) },
+    cyl(...args) { colors.add(args[5]) },
+  }
+  for (const slats of [false, true, 'round']) table(batch, 0, 0, 0, 4, false, slats)
+  for (const square of [false, true]) metalTable(batch, () => 0, 0, 0, square)
+  expect(colors).toEqual(new Set(patioTeak))
+})
 
 test('terrace fabric and rainscreen have distinct finishes without window lights', () => {
   const finishes = [umbrellaOrange, '#f8f7f2', '#92babc'].map(reflects)

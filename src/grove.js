@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { uvFinish, mappedLighting } from './finishMaps'
 import { needles, redwoodLimb } from './redwood'
 import { haze } from './detail'
 import { air } from './weather'
@@ -143,7 +144,9 @@ function crown(kind, rand, fan, forked) {
   const map = new T.CanvasTexture(kind === 1 ? frond(rand) : forked==='redwood'?needles(sheet(512),rand):spray(kind, rand, mature))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 2
-  const material = new T.MeshLambertMaterial({
+  const material = new T.MeshPhongMaterial({
+    ...uvFinish('leaf', .0014),
+    specular: 0x393d2e, shininess: 23,
     map,
     alphaTest: forked==='redwood' ? .416 : .35,
     side: T.DoubleSide,
@@ -537,6 +540,9 @@ export function tree(b, kind, random, fan = false, forked = false) {
 
 export function bark(s) {
   haze(s)
+  mappedLighting(s, 'bark')
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
+    'outgoingLight+=reflectedLight.directSpecular;\n#include <opaque_fragment>')
   s.vertexShader =
     'varying vec3 barkPoint;\n' +
     s.vertexShader.replace(

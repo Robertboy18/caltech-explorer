@@ -1,6 +1,6 @@
 import { jets } from './flow'
 import { facade } from './campus'
-import { grasses } from './commons'
+import { grasses, teakFrame, teakTop } from './commons'
 
 // Facilities path limits. Nineteen estimated bays put the central opening
 // on the approach from Moore Walk, with a square crossing at either end.
@@ -76,17 +76,17 @@ function arcade(b, ground) {
   for (const x of [28.1, 40.1, 72.1, 84.1]) {
     const z = axis + 1.04,
       h = ground(x, z)
-    b.cyl(x, h + 0.73, z, 0.41, 0.055, steel)
-    b.cyl(x, h + 0.36, z, 0.036, 0.72, steel)
-    b.cyl(x, h + 0.04, z, 0.24, 0.06, steel)
+    b.cyl(x, h + 0.73, z, 0.41, 0.055, teakTop)
+    b.cyl(x, h + 0.36, z, 0.036, 0.72, teakFrame)
+    b.cyl(x, h + 0.04, z, 0.24, 0.06, teakFrame)
     for (const s of sides) {
       const u = x + s * 0.79
-      b.box(u, h + 0.44, z, 0.41, 0.048, 0.44, steel)
+      b.box(u, h + 0.44, z, 0.41, 0.048, 0.44, teakTop)
       for (const k of sides) {
-        b.box(u, h + 0.22, z + k * 0.19, 0.033, 0.61, 0.033, steel, 0, k * 0.72)
-        b.box(u + s * 0.2, h + 0.63, z + k * 0.19, 0.03, 0.48, 0.03, steel)
+        b.box(u, h + 0.22, z + k * 0.19, 0.033, 0.61, 0.033, teakFrame, 0, k * 0.72)
+        b.box(u + s * 0.2, h + 0.63, z + k * 0.19, 0.03, 0.48, 0.03, teakFrame)
       }
-      for (const v of [0.76, 0.85]) b.box(u + s * 0.2, h + v, z, 0.038, 0.054, 0.42, steel)
+      for (const v of [0.76, 0.85]) b.box(u + s * 0.2, h + v, z, 0.038, 0.054, 0.42, teakTop)
     }
   }
 }

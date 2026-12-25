@@ -12,7 +12,7 @@ import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
 import { broadTables } from './broadCafe'
-import { umbrellaOrange } from './commons'
+import { teakFrame, teakTop, umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { diningCourt, mallFurniture, lilyPools } from './plazas'
 import { aquatics } from './aquatics'
@@ -235,15 +235,14 @@ function auditorium(b, y) {
 }
 function patio(b, x, y, z, color) {
   b.contacts?.circle(x,z,1.28,y-.1,y+1)
-  const chair = steel
-  b.cyl(x, y + 0.79, z, 0.78, 0.08, '#9c7e5a')
+  b.cyl(x, y + 0.79, z, 0.78, 0.08, teakTop)
   b.cyl(x, y + 1.48, z, 0.05, 3, steel)
   b.shape(new T.ConeGeometry(1.93, 0.72, 8), x, y + 2.93, z, 1, 1, 1, color)
   for (let i = 0; i < 4; i++) {
     const { box } = facade(b, x, y, z, (i * PI) / 2 + 0.24)
-    box(0, 0.47, 1.11, 0.5, 0.08, 0.5, chair)
-    box(0, 0.75, 1.33, 0.49, 0.49, 0.066, chair)
-    for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, chair)
+    box(0, 0.47, 1.11, 0.5, 0.08, 0.5, teakTop)
+    box(0, 0.75, 1.33, 0.49, 0.49, 0.066, teakTop)
+    for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, teakFrame)
   }
 }
 export function landmark(b, o) {

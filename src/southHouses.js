@@ -1,7 +1,7 @@
 import { galleryAt, galleryClear, sideGallery } from './houseGalleries'
 import { rickettsOpen, rickettsGallery } from './ricketts'
 import { houses, portal, portalOpen } from './housePortals'
-import { cloister, underVault } from './cloister'
+import { cloister, cloisterBack, underVault } from './cloister'
 
 // Olive Walk. The setbacks and court edges follow campus.json. Column spacing,
 // vaults and portal mouldings are estimated from the supplied street views and
@@ -120,7 +120,7 @@ export function southFront(b, o, x, z, X, Z, ground) {
     const cut = along && o.code === '057'
     if (cut) {
       // This wall runs north, ending at the Fleming side of the arcade.
-      const solid = z - 111.18
+      const solid = z - cloisterBack
       panel(solid / 2, 3, 0, solid, 10, plaster)
       panel((solid + length) / 2, 6.6, 0, length - solid, 2.8, plaster)
     } else panel(length / 2, 3, 0, length, 10, plaster)

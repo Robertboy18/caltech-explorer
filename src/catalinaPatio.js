@@ -1,9 +1,8 @@
 import { patioPlan, wingPoint } from './catalinaPlan'
 import { wingFrame } from './catalina'
+import { patioTeak, teakFrame, teakTop } from './commons'
 
-const iron = '#635f57',
-  timber = '#b17640',
-  rim = '#8c552a'
+const iron = '#635f57'
 const slab = '#d3c1a6',
   block = '#b59b79'
 
@@ -42,10 +41,10 @@ function umbrella(f, [u, v], y) {
   const { point, b, box, contact, w } = f
   const at = (x, h, z) => point(u + x, y + h, v + z)
   const table = (x, h, z, W, H, D, c) => box(u + x, y + h, v + z, W, H, D, c)
-  for (let j = -4; j <= 4; j++) table(j * 0.105, 0.743, 0, 0.098, 0.043, 0.97, timber)
+  for (let j = -4; j <= 4; j++) table(j * 0.105, 0.743, 0, 0.098, 0.043, 0.97, patioTeak[(j + 4) % patioTeak.length])
   for (const s of [-1, 1]) {
-    table(0, 0.692, s * 0.407, 0.896, 0.063, 0.049, rim)
-    for (const t of [-1, 1]) table(s * 0.394, 0.351, t * 0.395, 0.068, 0.703, 0.068, rim)
+    table(0, 0.692, s * 0.407, 0.896, 0.063, 0.049, teakFrame)
+    for (const t of [-1, 1]) table(s * 0.394, 0.351, t * 0.395, 0.068, 0.703, 0.068, teakFrame)
   }
   contact(u, y + 0.386, v, 0.925, 0.772, 0.97)
   for (let k = 0; k < 4; k++) {
@@ -57,15 +56,15 @@ function umbrella(f, [u, v], y) {
         h,
         (z + 0.775) * Math.cos(theta) - x * Math.sin(theta),
       )
-    const seat = (x, h, z, W, H, D, col = timber) => b.box(...pos(x, h, z), W, H, D, col, r)
+    const seat = (x, h, z, W, H, D, col = teakTop) => b.box(...pos(x, h, z), W, H, D, col, r)
     seat(0, 0.431, 0, 0.451, 0.059, 0.427)
     for (const s of [-1, 1]) {
-      seat(s * 0.205, 0.214, -0.174, 0.048, 0.436, 0.048, rim)
+      seat(s * 0.205, 0.214, -0.174, 0.048, 0.436, 0.048, teakFrame)
       seat(s * 0.205, 0.465, 0.195, 0.048, 0.932, 0.048)
-      seat(s * 0.211, 0.36, 0.012, 0.03, 0.061, 0.348, rim)
+      seat(s * 0.211, 0.36, 0.012, 0.03, 0.061, 0.348, teakFrame)
     }
     seat(0, 0.911, 0.194, 0.398, 0.059, 0.041)
-    for (let i = -1; i <= 1; i++) seat(i * 0.109, 0.694, 0.194, 0.058, 0.421, 0.032)
+    for (let i = -1; i <= 1; i++) seat(i * 0.109, 0.694, 0.194, 0.058, 0.421, 0.032, patioTeak[i + 1])
     const [x, h, z] = pos(0, 0.46, 0)
     const chair = { x, z, y: h, w: 0.455, d: 0.437, yaw: r + Math.PI }
     b.steps?.chairs?.push(chair)

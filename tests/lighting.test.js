@@ -4,6 +4,7 @@ import { inside } from '../src/geo'
 import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/lighting'
 import { mallFurniture } from '../src/plazas'
 import { pathLamps } from '../src/pathLamps'
+import { mallBarrier } from '../src/mall'
 import { lightTexel } from './lightTexel'
 
 test('each light footprint follows the highest surface under the fixture', () => {
@@ -100,6 +101,12 @@ test('walkway lamp bases stay on mapped pavement with room for the foot', () => 
       expect(paved, `lamp at ${x}, ${z}`).toBe(true)
     }
   }
+})
+
+test('path lamp caps clear the roofs of the Mall and Hall arcades', () => {
+  // At roof height the full span is solid, including the gaps between piers.
+  for (const [x, z] of pathLamps)
+    expect(mallBarrier(x, z, 5, .34), `lamp at ${x}, ${z}`).toBe(false)
 })
 
 test('added path lights leave space even between adjacent routes', () => {

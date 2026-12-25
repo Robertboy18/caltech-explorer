@@ -10,6 +10,7 @@ import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
 import { athenaeumWalk } from './surfaces'
 import * as T from 'three'
+import { uvFinish } from './finishMaps'
 import { bounds } from './geo'
 import { bedClearance, plantingRing } from './planting'
 import { clipped } from './distance'
@@ -75,7 +76,9 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     }
   const map = new T.CanvasTexture(a)
   map.colorSpace = T.SRGBColorSpace
-  const mat = new T.MeshLambertMaterial({
+  const mat = new T.MeshPhongMaterial({
+    ...uvFinish('leaf', .00085),
+    specular: 0x323529, shininess: 21,
     map,
     side: T.DoubleSide,
     alphaTest: 0.32,

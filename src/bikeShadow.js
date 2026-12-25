@@ -181,7 +181,11 @@ export function receiveBikeShadow(shader, point) {
   shader.fragmentShader = projection + lampShader + shader.fragmentShader.replace('#include <lights_fragment_end>', `
     #include <lights_fragment_end>
     if (bikePresent && length(vViewPosition) < 22.) {
-      if (bikeSun) reflectedLight.directDiffuse *= 1. - riderShadow(${point});
+      if (bikeSun) {
+        float visibleSun=1.-riderShadow(${point});
+        reflectedLight.directDiffuse*=visibleSun;
+        reflectedLight.directSpecular*=visibleSun;
+      }
       // Soft contact at the tyres or paws, even in shade or on Low.
       // Foot lift and drops both release the shadow from the ground.
       vec3 local = (bikeLocal * vec4(${point}, 1.)).xyz;
@@ -194,6 +198,7 @@ export function receiveBikeShadow(shader, point) {
       float contact = 1. - .48 * exp(-min(dot(a, a), dot(b, b)));
       reflectedLight.indirectDiffuse *= contact;
       reflectedLight.directDiffuse *= contact;
+      reflectedLight.directSpecular *= contact;
     }
   `)
 }

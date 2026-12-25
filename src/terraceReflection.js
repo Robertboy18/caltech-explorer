@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { teakFrame } from './commons'
 import { patioTrees, terraceTables } from './terrace'
 
 // Measured in the simulator. The panel spacing and reflection depths are
@@ -60,7 +61,7 @@ export function terraceReflection() {
       }
     }
     for (const [, z, cover] of row.tables) {
-      c.fillStyle = '#7e573d'
+      c.fillStyle = teakFrame
       c.fillRect(z - 0.65, 0.7, 1.3, 0.09)
       c.fillRect(z - 0.055, 0, 0.11, 0.72)
       for (const s of [-1, 1]) {

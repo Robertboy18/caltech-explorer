@@ -273,7 +273,7 @@ export function resnick(b, glass, o, ground) {
   box(eastWall,1.7,(southReturn+tip)/2,.12,4.7,southReturn-tip,white)
   box(coreX,1.7,(tip-113.135)/2,coreWidth+.12,4.7,Math.abs(tip+113.135)+.12,white)
   box(coreX,1.7,southReturn,coreWidth+.12,4.7,.12,white)
-  for(const [x,z] of seating) table(b,x,ground(x,z),z,4,false,false,'#a4adb0')
+  for(const [x,z] of seating) table(b,x,ground(x,z),z)
   wilsonSteps(b,y)
   for (let [x, z, w, d] of [
     [-201, -116.55, 18, 1.65],

@@ -5,6 +5,7 @@ import { placeBuilding } from '../src/foundations'
 import raw from '../public/data/campus.json'
 import { createContacts } from '../src/contacts'
 import { pendant } from '../src/cloister'
+import { houses, portal } from '../src/housePortals'
 import { grid } from './terrainFixture'
 
 test('the camera and the eaves agree beyond the arcade footprint', () => {
@@ -89,6 +90,24 @@ test('a high groin vault stops at the lintels and each closed door', () => {
       expect(open(x, 107.04, 3.18)).toBe(false)
     }
   }
+})
+
+test.each(['057', '059'])('%s closes the wall beside the cloister passage up to the vault', (code) => {
+  const house = houses[code]
+  const boxes = []
+  const b = { box(...args) { boxes.push(args) }, cyl() {}, quad() {}, uplight() {} }
+  portal(b, { ...o, code }, house, () => {})
+  // Probe just inside the arcade-facing surface, from the jamb to the garden.
+  const x = code === '057' ? 203.49 : 230.87
+  const filled = (z, h) => boxes.some(([u, y, v, w, height, depth, color]) =>
+    color === '#f6eedb' && Math.abs(u - x) <= w / 2 &&
+    Math.abs(y - o.base - h) <= height / 2 && Math.abs(v - z) <= depth / 2)
+  for (const h of [0.05, 1.7, 4.1]) {
+    for (const z of [108.26, 108.53, 108.7, 109.5, 110.02, 111.14]) {
+      expect(filled(z, h)).toBe(true)
+    }
+  }
+  expect(filled(107.25, 1.7)).toBe(false)
 })
 
 test('the eastern slope stops flight past the arcades', () => {

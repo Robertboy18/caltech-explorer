@@ -4,6 +4,7 @@ import {
   MeshLambertMaterial,
   MeshPhongMaterial,
 } from 'three'
+import { uvFinish } from './finishMaps'
 import { painted } from './roomKit'
 import { bench, chair } from './roomFurniture'
 import { pool } from './roomDetails'
@@ -60,7 +61,7 @@ export function bookFinish() {
       }
     }
   })
-  return new MeshLambertMaterial({ map })
+  return new MeshPhongMaterial({ map, ...uvFinish('panel', .0009), specular: 0x252220, shininess: 12 })
 }
 
 export function readingCase(k, x, z) {
@@ -122,8 +123,7 @@ export function lampFinish() {
   })
   return new MeshPhongMaterial({
     map,
-    bumpMap: map,
-    bumpScale: 0.00075,
+    ...uvFinish('varnish', .00075),
     specular: 0x432e21,
     shininess: 29,
   })

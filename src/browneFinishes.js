@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { uvFinish } from './finishMaps'
 import { grain } from './grain'
 import { windows } from './brownePlan'
 import { painted } from './roomKit'
@@ -24,7 +25,7 @@ export const diningFinishes = {
     map.repeat.set(3, 3)
     map.anisotropy = 4
     map.needsUpdate = true
-    return new T.MeshPhongMaterial({ map, specular: 0x676975, shininess: 10 })
+    return new T.MeshPhongMaterial({ map, ...uvFinish('panel', .00065), specular: 0x676975, shininess: 10 })
   },
   screen() {
     const map = painted(192, 384, (c) => {
@@ -48,7 +49,7 @@ export const diningFinishes = {
         c.stroke()
       }
     })
-    return new T.MeshPhongMaterial({ map, specular: 0x886842, shininess: 12, emissive: 0x5c4219 })
+    return new T.MeshPhongMaterial({ map, ...uvFinish('cloth', .0008), specular: 0x886842, shininess: 12, emissive: 0x5c4219 })
   },
 }
 

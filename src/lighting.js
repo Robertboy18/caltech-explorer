@@ -51,8 +51,8 @@ export function windowGlow(x, y, z, w, h) {
 }
 
 // Red stores intensity. Green stores the highest receiver below the bulbs,
-// in 20 cm increments. Use nearest height and filtered intensity so an edge
-// between two levels doesn't produce a band of phantom heights. The texture
+// in 20 cm increments. Filter visibility at each height independently so an
+// edge between levels doesn't produce a band of phantom heights. The texture
 // covers only the lit window of a grid over the 2 km square. poolsWindow is
 // its first texel and the grid size.
 export const poolShader = `
@@ -65,13 +65,53 @@ vec3 poolColor(vec3 point) {
   float cool=1.-smoothstep(0.,1.47,max(d.x-12.3,d.y-3.21));
   return mix(vec3(1.26,.68,.26),vec3(.735,.853,.89),cool);
 }
-float poolLight(vec3 point) {
+float poolLight(vec3 point, out vec2 gradient) {
+  gradient=vec2(0.);
   vec2 at=(.5+point.xz*vec2(.0005,-.0005))*poolsWindow.z-poolsWindow.xy;
-  vec2 size=vec2(textureSize(poolsMap,0));
-  // The window has a dark rim, so clamping outside it stays dark.
-  ivec2 pixel=ivec2(clamp(floor(at),vec2(0.),size-1.));
-  float y=texelFetch(poolsMap,pixel,0).g*51.-20.;
-  return texture2D(poolsMap,at/size).r*(1.-smoothstep(.18,.39,abs(point.y-y)));
+  ivec2 size=textureSize(poolsMap,0);
+  ivec2 center=ivec2(floor(at));
+  if(any(lessThan(center,ivec2(0))) || any(greaterThanEqual(center,size)))return 0.;
+  // Quadratic B-spline centered on the nearest texel. At a cell boundary
+  // the departing tap reaches zero and the two shared taps each weigh .5.
+  vec2 d=fract(at)-.5;
+  vec2 w[3];
+  w[0]=.5*(.5-d)*(.5-d);
+  w[1]=.75-d*d;
+  w[2]=.5*(.5+d)*(.5+d);
+  // Differentiate the same weights to estimate the direction of the
+  // nearest light without another lookup or a discontinuity at cell edges.
+  vec2 dw[3];
+  dw[0]=d-.5;
+  dw[1]=-2.*d;
+  dw[2]=d+.5;
+  float light=0.;
+  for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+    ivec2 p=clamp(center+ivec2(i-1,j-1),ivec2(0),size-1);
+    vec2 tap=texelFetch(poolsMap,p,0).rg;
+    // Use raw intensity for direction so a step in receiver height
+    // cannot create a false highlight at the edge of a table.
+    gradient+=tap.r*vec2(dw[i].x*w[j].y,w[i].x*dw[j].y);
+    float gap=abs(point.y-(tap.g*51.-20.));
+    light+=w[i].x*w[j].y*tap.r*(1.-smoothstep(.18,.39,gap));
+  }
+  gradient*=vec2(.0005,-.0005)*poolsWindow.z;
+  return light;
+}
+float poolLight(vec3 point){
+  vec2 gradient;
+  return poolLight(point,gradient);
+}
+vec3 litSurface(vec3 point, vec3 baseN, vec3 n, vec2 response, vec3 albedo, float wet){
+  vec2 gradient;
+  float pool=poolLight(point,gradient);
+  if(pool<=0.) return vec3(0.);
+  // Recover a shallow light angle at the edge of the falloff. Preserve
+  // the baked illumination of a flat surface, including its height mask.
+  vec3 L=normalize(vec3(gradient.x,max(.12,pool)*.68,gradient.y));
+  float relief=clamp(dot(n-baseN,L),-.45,.45);
+  vec3 H=normalize(L+normalize(cameraPosition-point));
+  float shine=response.x*pow(max(0.,dot(n,H)),response.y*(1.+wet));
+  return pool*poolColor(point)*(albedo*(1.+relief)+shine*(1.+6.*wet));
 }
 `
 // The uniforms of the night light map, shared by every material that reads it.

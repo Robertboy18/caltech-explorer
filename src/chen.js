@@ -1,7 +1,7 @@
 import { gardenSeats, walkX, rail, west, east, turnZ, frontZ } from './chenPlan'
 import { ConeGeometry } from 'three'
 import { lamp } from './walkDetails'
-import { grasses, table, umbrellaOrange } from './commons'
+import { grasses, table, teakFrame, umbrellaOrange } from './commons'
 import { facade } from './campus'
 const ink = '#333738',
   beam = '#817d72',
@@ -453,12 +453,11 @@ function northGarden(b, ground) {
   const shade=new ConeGeometry(1.52,.34,10)
   for(const [x,z,n] of gardenSeats){
     const y=ground(x,z)
-    const wood='#804e32'
-    table(b,x,y,z,n,false,'round',wood)
+    table(b,x,y,z,n,false,'round')
     for(let k=0;k<n;k++){
       const a=k*2*PI/n+.38, q=Math.sin(a), r=Math.cos(a)
       for(let i=-2;i<=2;i++)
-        b.box(x+1.18*q+i*.07*r,y+.66,z+1.18*r-i*.07*q,.04,.43,.036,wood,a)
+        b.box(x+1.18*q+i*.07*r,y+.66,z+1.18*r-i*.07*q,.04,.43,.036,teakFrame,a)
     }
     if(n===4){
       b.cyl(x,y+1.34,z,.036,2.68,ink)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { uvFinish } from './finishMaps'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lightweight } from './quality'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -72,11 +73,12 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     // Cove-lit timber viewed from below. The color on each slat carries
     // the local bounce light, independent of the outdoor solar direction.
     cove: () => new T.MeshBasicMaterial({ map: oak(random) }),
-    metal: () => new T.MeshPhongMaterial({ color: 0xffffff, specular: 0x898985, shininess: 36 }),
+    metal: () => new T.MeshPhongMaterial({ ...uvFinish('metal', .0003), color: 0xffffff, specular: 0x898985, shininess: 36 }),
     light: () => new T.MeshBasicMaterial(),
     glass: () =>
       new T.MeshPhongMaterial({
         transparent: true,
+        ...uvFinish('glass', .00015),
         opacity: 0.135,
         depthWrite: false,
         specular: 0xffffff,
@@ -92,7 +94,7 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
           c.fillRect(random() * 512, random() * 128, 0.2 + random() * 1.18, 0.2 + random() * 1.29)
         }
       })
-      return new T.MeshPhongMaterial({ map, specular: 0x968871, shininess: 69 })
+      return new T.MeshPhongMaterial({ map, ...uvFinish('stone', .0012), specular: 0x968871, shininess: 69 })
     },
     fabric: () => {
       const map = painted(256, 256, (c) => {
@@ -107,13 +109,12 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
             c.fillRect(37 * i + 11, 37 * j + 11, 14, 14)
           }
       })
-      return new T.MeshLambertMaterial({ map })
+      return new T.MeshPhongMaterial({ map, ...uvFinish('cloth', .00065), specular: 0x27221e, shininess: 9 })
     },
     wood: (grain = oak(random)) => {
       return new T.MeshPhongMaterial({
         map: grain,
-        bumpMap: grain,
-        bumpScale: 0.0021,
+        ...uvFinish('timber', .0021),
         specular: 0x261a10,
         shininess: 17,
       })

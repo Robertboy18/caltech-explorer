@@ -1,4 +1,5 @@
 import { DataTexture, LinearFilter, RedFormat, RGFormat } from 'three'
+import { finishMaps } from './finishMaps'
 import { grain } from './grain'
 import { edgeDistances, roadPixels, plantingCoverage, roadCoverage } from './surfacePixels'
 
@@ -44,10 +45,11 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
     return map
   }
 
-  function schedule(message, map, fallback) {
+  function schedule(message, map, fallback, ready) {
     function apply(pixels) {
       map.image.data = pixels ?? fallback()
       map.needsUpdate = true
+      ready?.()
     }
     if (worker) {
       // Retain the single-channel coverage until the worker succeeds so
@@ -71,6 +73,7 @@ export function surfaceBake({ paths, surfaces }, worker = startSurfaceWorker()) 
   const mask = draw()
   const roads = bake({ kind: 'roads', mask, surfaces }, 3000, 3400, () =>
     roadPixels(mask.byteLength ? mask : draw(), surfaces))
+  if (worker) finishMaps((map, fallback, ready) => schedule({ kind: 'finishes' }, map, fallback, ready))
   if (worker) grain((map, fallback) => schedule({ kind: 'grain' }, map, fallback))
   return {
     // Give the worker one chance to take ownership of the mask. Once a

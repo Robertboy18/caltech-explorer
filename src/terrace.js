@@ -1,6 +1,6 @@
-import { umbrellaCloth } from './commons'
+import { patioTeak, umbrellaCloth } from './commons'
 // Metres in the campus frame. The student center landscape plan establishes
-// the two bands of tables. Their count, position and colors vary by date.
+// the two bands of tables. Their count and position vary by date.
 export const terraceTables = [
   [136.7, 31, 1, 0.19],
   [141.42, 33.2, 1, 0.32],
@@ -24,18 +24,13 @@ export const patioTrees = [
   [146.27, 50.24, 3, 8.73],
 ]
 
-const walnut = ['#815c40', '#936b49', '#ab7f50', '#a17148']
-const teak = ['#ae845b', '#bc8c5d', '#c59961', '#cfa26f']
-const weathered = ['#736d5d', '#776e5c', '#837863', '#867a68']
-
 export function terrace({ table, chair, shade }, layout = terraceTables) {
   for (const [i, [x, z, cover, a]] of layout.entries()) {
-    const timber = cover ? (i % 2 ? walnut : teak) : i % 3 === 1 ? weathered : teak
-    table(x, z, a, timber)
+    table(x, z, a, patioTeak)
     for (let j = 0; j < 4; j++) {
       const theta = a + (j * Math.PI) / 2
       const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
-      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), timber)
+      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), patioTeak)
     }
     if (cover) shade(x, z, a)
   }

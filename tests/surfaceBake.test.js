@@ -2,6 +2,7 @@ import { test, expect, vi, afterEach } from 'vitest'
 import { LinearFilter, RedFormat, RGFormat } from 'three'
 import { edgeDistances, plantingCoverage, roadPixels } from '../src/surfacePixels'
 import { surfaceBake } from '../src/surfaceBake'
+import { finishPixels, mapSize, layers } from '../src/finishPixels'
 
 vi.mock('../src/surfacePixels', async original => ({
   ...await original(), roadPixels: vi.fn(() => new Uint8Array([18,90])),
@@ -53,6 +54,7 @@ test.each(['ok', 'error', 'timeout', 'messageerror', 'post'])('worker %s settles
     terminate: vi.fn(),
     postMessage(message) {
       if (message.kind === 'roads') this.onmessage({data: {kind:'roads',pixels:roads}})
+      else if (message.kind === 'finishes') this.onmessage({data: {kind:'finishes',pixels:new Uint8Array(mapSize*mapSize*2*layers.length)}})
       else if (message.kind === 'grain') this.onmessage({data: {kind:'grain',pixels:new Uint8Array(512*512*4)}})
       else if (mode === 'post') throw Error('not cloneable')
       else if (mode === 'error') this.onerror({preventDefault() {}})
@@ -77,13 +79,14 @@ test.each(['ok', 'error', 'timeout', 'messageerror', 'post'])('worker %s settles
 })
 
 test.each(['ok', 'timeout', 'error'])(
-  'the shared grain is ready before the first draw after worker %s',
+  'grain and paired maps are ready before the first draw after worker %s',
   async (status) => {
     vi.useFakeTimers()
     vi.resetModules()
     const { surfaceBake } = await import('../src/surfaceBake')
     const { grain } = await import('../src/grain')
     const { grainPixels } = await import('../src/grainPixels')
+    const { finishMaps, uvFinish } = await import('../src/finishMaps')
     vi.stubGlobal('document', { createElement: () => ({}) })
     const worker = {
       terminate: vi.fn(),
@@ -93,10 +96,17 @@ test.each(['ok', 'timeout', 'error'])(
     }
     const surfaces = surfaceBake({ paths: [], surfaces: [] }, worker)
     const material = grain()
+    const atlas = finishMaps()
+    const leaf = uvFinish('leaf', .001)
+    expect(leaf.bumpMap.image.data).toBeNull()
     expect(material.image.data).toBeNull()
     const ready = surfaces.finish()
     const pixels = grainPixels()
-    if (status === 'ok') worker.onmessage({ data: { kind: 'grain', pixels } })
+    const finishes = finishPixels()
+    if (status === 'ok') {
+      worker.onmessage({ data: { kind: 'finishes', pixels: finishes } })
+      worker.onmessage({ data: { kind: 'grain', pixels } })
+    }
     else if (status === 'error') worker.onerror({ preventDefault() {} })
     else vi.advanceTimersByTime(3000)
     await ready
@@ -104,6 +114,10 @@ test.each(['ok', 'timeout', 'error'])(
     if (status === 'ok') expect(material.image.data).toBe(pixels)
     expect(Buffer.from(material.image.data).equals(Buffer.from(pixels))).toBe(true)
     expect(material.version).toBeGreaterThan(0)
+    expect(Buffer.from(atlas.image.data).equals(Buffer.from(finishes))).toBe(true)
+    const index = layers.indexOf('leaf') * mapSize * mapSize
+    expect(leaf.bumpMap.image.data[100]).toBe(finishes[2*(index+100)])
+    expect(leaf.specularMap.image.data[100]).toBe(finishes[2*(index+100)+1])
     expect(worker.terminate).toHaveBeenCalledOnce()
   },
 )

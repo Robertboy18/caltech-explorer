@@ -1,3 +1,4 @@
+import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
 import { poolShader, poolUniforms } from './lighting'
@@ -26,7 +27,7 @@ vec2 gymOffset(vec2 p) {
  vec2 d=p-vec2(${bedX}, ${bedZ});
  return vec2(dot(d,t*vec2(1.,-1.)),dot(d,t.yx));
 }
-vec3 glanvillePaving(vec2 p){
+vec3 glanvillePaving(vec2 p,out float joint){
  vec2 d=abs(p);
  vec2 lane=vec2(min(abs(d.x-13.75),abs(d.x-25.23)),abs(mod(d.y,5.4)-2.7));
  vec2 uv=vec2(p.x/.616,p.y/5.4+.5);
@@ -48,6 +49,7 @@ vec3 glanvillePaving(vec2 p){
  vec3 color=accent ? vec3(.413,.195,.109) : vec3(.629,.393,.222);
  float tint=texture2D(grain,(floor(uv)+.5)/512.).b-.5;
  float lines=grout(uv, .009);
+ joint=lines;
  color=mix(color*(1.+.144*tint),vec3(.81,.636,.447),.81*lines);
  if(d.x>9.7 && lane.x<.49 && lane.y<.58){
    float slots=smoothstep(.16,.24,abs(fract(p.x*17.)-.5));
@@ -62,6 +64,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   mat.onBeforeCompile = (s) => {
     haze(s)
     receiveBikeShadow(s, 'terrainPoint')
+    mappedLighting(s, 'terrain')
     for (const key of ['wetPass', 'airTime', 'rainField', 'tile', 'rainfall', 'damp', 'skylight', 'sunward'])
       s.uniforms[key] = air[key]
     poolUniforms(s, poolsMap)
@@ -152,10 +155,13 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
+   float paverJoint=0.;
+   bool firedClay=false,flagstone=false,exposedStone=false;
    vec2 court=campus+vec2(131.,166.155);
    vec2 library=abs(campus-vec2(28.68,39.27));
    if(abs(court.x)<25.8 && abs(court.y)<13.15){
-     base=glanvillePaving(court);
+     base=glanvillePaving(court,paverJoint);
+     flagstone=true;
      pavement=0.;
      lawnMask=0.;
    }else if(max(library.x,library.y)<2.21){
@@ -168,12 +174,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      float line=1.-smoothstep(.088-gap,.088+gap,border);
      vec3 terracotta=mix(vec3(.489,.241,.192),vec3(.309,.276,.239),line);
      base=mix(base,terracotta,1.-smoothstep(2.175-gap,2.175+gap,d));
-     base*=1.-.12*grout(library/.256,.018);
+     paverJoint=grout(library/.256,.018);
+     firedClay=true;
+     base*=1.-.12*paverJoint;
      lawnMask=0.;
    }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
-     base=mix(vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),grout(paver,.027));
+     firedClay=true;
+     paverJoint=grout(paver,.027);
+     base=mix(brickTone*vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),paverJoint);
      pavement=0.;
      lawnMask=0.;
    }else if(brick){
@@ -181,9 +191,11 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      cell.x+=.5*mod(floor(cell.y),2.);
      float tone=texture2D(grain,(floor(cell)+.5)/512.).b-.5;
      float mortar=grout(cell,.032);
+     firedClay=true;
+     paverJoint=mortar;
      base=catalina ? vec3(.592,.391,.286)*(1.+.36*tone) :
        vec3(.462,.238,.141)*(mall ? .84 : clamp(base.r/.72,.56,1.))*(1.+.33*tone);
-     base=mix(base,vec3(.49,.36,.26),.73*mortar*sharp);
+     base=mix(base*brickTone,vec3(.49,.36,.26),.73*mortar*sharp);
      if(catalina && z> -148. && z< -135.){
        // The young tree and shrub grow out of a cutout in the pavers.
        vec2 bed=campus+vec2(331.39,144.13);
@@ -203,7 +215,9 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        vec2 tile=vec2(gym.x-gym.y,gym.x+gym.y)/vec2(.311,.156);
        tile.x+=.5*mod(floor(tile.y),2.);
        float tint=texture2D(grain,(floor(tile)+.5)/512.).b-.5;
-       vec3 brick=mix(vec3(.337,.129,.088)*(1.+tint*.42),vec3(.61,.44,.317),.79*grout(tile,.029));
+       firedClay=true;
+       paverJoint=grout(tile,.029);
+       vec3 brick=mix(brickTone*vec3(.337,.129,.088)*(1.+tint*.42),vec3(.61,.44,.317),.79*paverJoint);
        float gaps=min(r-3.09,min(abs(r-6.32)-.226,gym.y+5.23));
        float aa=clamp(dist*.00082,.006,.24);
        vec3 path=vec3(.622,.599,.546)*(.97+.66*(flecks.r-.5)+.17*(coarse.a-.5));
@@ -310,6 +324,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement*=1.-grass;
      }
      float aggregateWalk=t*lane*pavement*(1.-lawnMask);
+     exposedStone=aggregateWalk>.5;
      base=mix(base,vec3(.213,.176,.155)*(1.+weather*.16),aggregateWalk);
      seam*=1.-.95*aggregateWalk;
      score*=1.-aggregateWalk;
@@ -330,6 +345,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      float extent=smoothstep(2.,6.,x)*(1.-smoothstep(32.,34.,x))*
        smoothstep(82.,88.,z)*(1.-smoothstep(111.,116.,z));
      float aggregate=extent*pavement*(1.-lawnMask);
+     exposedStone=aggregate>.5;
      base=mix(base,vec3(.265,.218,.185)*(.96+.7*(flecks.g-.5)+.29*(patches.g-.5)),aggregate*.77);
      seam*=1.-.9*aggregate;
      score*=1.-.84*aggregate;
@@ -346,6 +362,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    if (x> -273. && x< -256.7 && z> -345.9 && z< -206. && lawnMask>0.) {
      vec3 bark=vec3(.149,.084,.052)*(.94+1.16*(flecks.g-.5)+.44*(patches.g-.5));
      vec3 gravel=vec3(.372,.359,.331)*(.93+1.32*(flecks.g-.5));
+     exposedStone=x> -259.4 && z< -305. && lawnMask>.5;
      base=mix(base,x> -259.4 && z< -305. ? gravel : bark,lawnMask);
      soil=lawnMask;
      pavement*=1.-lawnMask;
@@ -370,9 +387,11 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        vec4 fired=texture2D(grain,(floor(grid)+.5)/512.);
        float joints=grout(grid+vec2(patches.g-.36,patches.r-.5)*.022,.014);
        base=mix(vec3(.208,.067,.045),vec3(.33,.132,.092),fired.b)*(.94+.25*(weather+patches.a-.5));
-       base=mix(base,vec3(.589,.492,.371),.84*joints*sharp);
+       base=mix(brickTone*base,vec3(.589,.492,.371),.84*joints*sharp);
        bool edge=(x>194.74 && x<195.31)||(x>202.93 && x<203.53)||(x>230.83&&x<231.29)||
           (x>238.91&&x<239.37)||(x>256.18&&x<256.74)||(door&&z<(fleming?104.53:104.67));
+       firedClay=!edge;
+       paverJoint=edge?0.:joints;
        if(edge)base=vec3(.535,.46,.35)*(1.+.21*weather);
        float border=min(abs(z-108.4),abs(z-105.43));
        float spill=door?exp(-.566*pow(abs(x-(fleming?199.14:235.1)),2.)-.122*(z-104.)*(z-104.)):0.;
@@ -388,8 +407,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      vec2 block=(z<135.?campus.yx:campus)/vec2(.216,.108);
      block.x+=.5*mod(floor(block.y),2.);
      float red=texture2D(grain,(floor(block)+.5)/512.).b;
-     base=mix(vec3(.349,.151,.091),vec3(.455,.208,.141),red);
-     base*=1.-.43*grout(block,.032)*sharp;
+     base=brickTone*mix(vec3(.349,.151,.091),vec3(.455,.208,.141),red);
+     firedClay=true;
+     paverJoint=grout(block,.032);
+     base*=1.-.43*paverJoint*sharp;
      pavement=0.;
      lawnMask=0.;
    }
@@ -400,7 +421,9 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      grid.y+=offset;
      float red=texture2D(grain,(floor(grid)+.5)/512.).b;
      vec3 fired=mix(vec3(.216,.081,.053),vec3(.391,.151,.096),red);
-     base=mix(fired,vec3(.59,.42,.33),grout(grid,.014)*sharp*(corner?.81:.32));
+     firedClay=true;
+     paverJoint=grout(grid,.014);
+     base=mix(brickTone*fired,vec3(.59,.42,.33),paverJoint*sharp*(corner?.81:.32));
      if(abs(z-117.57)<.286 || abs(x-265.457)<.251&&z<135.44 ||
         abs(z-135.19)<.235&&x>265.47)base=vec3(.58,.5,.395);
      pavement=0.;
@@ -416,6 +439,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      block.x+=.53*course+.18*sin(6.08*course);
      vec4 tint=texture2D(grain,(floor(block)+.5)/512.);
      float crack=grout(block+vec2(patches.b-.5,flecks.r-.5)*.013,.013);
+     flagstone=true;
+     paverJoint=crack;
      // Fine fissures and uneven flaking collect along worn joint edges.
      vec2 edge=abs(fract(block)-.5);
      float wear=smoothstep(.39,.493,max(edge.x,edge.y));
@@ -471,12 +496,15 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
   `,
       ).replace('#include <opaque_fragment>', `
         ${groundFinish}
-        float pool=poolLight(terrainPoint);
-        outgoingLight+=night*pool*diffuseColor.rgb*poolColor(terrainPoint);
+        float dayAmount=1.-night;
+        ${highlights}
+        if(night>0.) outgoingLight+=night*litSurface(terrainPoint,flatWorld,bumpedWorld,response,diffuseColor.rgb,film);
         float coat=0.;
         if(film>.001){
           vec3 eye=normalize(cameraPosition-terrainPoint);
-          vec3 reflected=vec3(-eye.x,abs(eye.y),-eye.z);
+          // The water film smooths the relief but still follows shallow slopes.
+          vec3 reflected=reflect(-eye,normalize(mix(flatWorld,bumpedWorld,.42)));
+          reflected.y=abs(reflected.y);
           float rim=pow(1.-smoothstep(.01,.92,reflected.y),2.);
           float puddle=smoothstep(.35,.69,.63*patches.r+.37*coarse.a);
           float wet=film*(.17+.83*puddle);
@@ -490,7 +518,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
               openSky*=smoothstep(-.4,.4+reach*.12,p.y+.22-height);
             }
           }
-          coat=wet*(.055+.46*rim);
+          float gloss=response.x/finish.shine;
+          coat=wet*(.055+.46*rim)*(.58+.97*gloss);
           vec3 glint=skylight*(.18+.82*openSky);
           float spark=pow(max(0.,dot(reflected,sunward)),110.);
           glint+=vec3(1.,.75,.5)*openSky*(1.-rainfall)*spark*.55;

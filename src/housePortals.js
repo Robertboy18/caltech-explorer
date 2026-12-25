@@ -1,4 +1,4 @@
-import { crossVault } from './cloister'
+import { cloisterBack, crossVault } from './cloister'
 
 // Interior wall lines follow the steps in Facilities Path polygons 1710
 // and 1711. The north opening at Fleming is aligned to the filmed entrance.
@@ -449,7 +449,12 @@ function walls(b, house, y) {
   wall(west, z, x - entrance, t, -0.76, 8.122)
   wall(x + entrance, z, east, t, -0.76, 8.122)
   wall(x - entrance, z, x + entrance, t, frontTop, 8.122)
-  wall(west, d, east, d + 0.246, -0.76, top)
+  const rear = d + 0.246
+  wall(west, d, east, rear, -0.76, top)
+  // The cloister is deeper than either vestibule. Continue its end wall
+  // past the back of the vestibule to meet the garden wing.
+  if (house.side < 0) wall(r, rear, east, cloisterBack, -0.76, top)
+  else wall(west, rear, l, cloisterBack, -0.76, top)
   // The panelled doors are closed. The two unobstructed side openings
   // are part of the public colonnade through each house.
   for (const [i, [a, c]] of house.openings.entries()) {

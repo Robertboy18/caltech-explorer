@@ -10,8 +10,9 @@ export function* campusShaders(meshes) {
   const seen = new Set()
   for (const mesh of meshes) {
     const required = mesh.userData.prepareShader
-    if (mesh.isInstancedMesh && mesh.material.isMeshLambertMaterial && mesh.material.vertexColors) {
-      const key = Number(!!mesh.instanceColor) + ':' + mesh.material.customProgramCacheKey()
+    const mat = mesh.material
+    if (mesh.isInstancedMesh && (mat.isMeshLambertMaterial || mat.isMeshPhongMaterial) && mat.vertexColors) {
+      const key = mat.type + ':' + Number(!!mesh.instanceColor) + ':' + mat.customProgramCacheKey()
       if (!required && seen.has(key)) continue
       seen.add(key)
     } else if (!required) continue

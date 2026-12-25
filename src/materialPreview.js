@@ -61,16 +61,9 @@ export const wallFinish = look ? `
       pointOnWall.z:pointOnWall.x,pointOnWall.y),upright);
     vec4 plaster=texture2D(grain,uv*.267);
     float cloud=texture2D(grain,uv*.037+.012*plaster.a).a-.5;
-    float runs=texture2D(grain,uv*vec2(.77,.034)+.006*plaster.a).a-.5;
+    vec2 wearUV=furnitureSide?uv.yx:uv;
+    float runs=texture2D(grain,wearUV*vec2(.77,.034)+.006*plaster.a).a-.5;
     float sand=.77*(plaster.r-.5)+.34*(plaster.a-.5)+.39*(tiny.r-.5);
-    // Compare the aggregate height with its sunward neighbour. Slopes
-    // facing the sun brighten, and shadowed stone keeps just its base tone.
-    #if NUM_DIR_LIGHTS > 0
-      vec3 sun=directionalLights[0].direction*mat3(viewMatrix);
-      vec2 tangent=mix(sun.xz,vec2(abs(worldN.x)>abs(worldN.z)?sun.z:sun.x,sun.y),upright);
-      float ridge=plaster.r-texture2D(grain,uv*.267+tangent/512.).r;
-      sand+=sunShare.g*ridge*1.46;
-    #endif
     float stain=low*(1.-smoothstep(-.2,1.25,height+.58*runs+.32*cloud));
     bool wood=(pane>1.5&&pane<2.5)||(pane>12.5&&pane<13.5);
     bool smoothPanel=(pane>2.5&&pane<3.5)||(pane>8.5&&pane<9.5);
