@@ -31,3 +31,16 @@ test('a daytime visit offers nothing, and the afternoon can be kept', async ({ p
   await ready(page)
   await expect(page.locator('#time')).toContainText('2:30')
 })
+
+test('a game that takes over the clock withdraws the daylight offer', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T07:05:00Z'))
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/')
+  await ready(page)
+  await expect(page.locator('#daylight')).toBeVisible()
+  await page.locator('#games').click()
+  await page.locator('.game').first().click()
+  await page.getByRole('button', { name: 'Begin search' }).click()
+  // Well inside the offer's thirty seconds.
+  await expect(page.locator('#daylight')).toHaveCount(0, { timeout: 5000 })
+})

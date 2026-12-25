@@ -1791,3 +1791,17 @@ dialog .friend-actions button:hover { background: #ffffff20 }
     bottom: calc(env(safe-area-inset-bottom, 0px) + 190px);
   }
 }
+
+/* The piece now playing, briefly, under the music button. */
+#hud #nowPlaying {
+  position: absolute;
+  top: calc(var(--edge) + env(safe-area-inset-top, 0px) + 58px);
+  right: var(--edge);
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#hud #nowPlaying[hidden] { display: none; }

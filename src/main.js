@@ -59,7 +59,7 @@ import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
 import { soccerPlay } from './soccerPlay'
-import { soundtrack } from './music'
+import { campusMusic } from './musicControls'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
 import { quakes } from './quakes'
@@ -357,7 +357,8 @@ function offerDaylight() {
     offer.remove()
   }
   const watch = setInterval(() => {
-    if (!syncClock || social?.connected) withdraw()
+    // A game or a shared room can take over the clock.
+    if (!syncClock || speed !== 1 || customs.active || social?.connected) withdraw()
   }, 500)
   const expiry = setTimeout(withdraw, 30000)
   offer.onclick = () => {
@@ -384,7 +385,8 @@ function sendWeather() {
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
 // The soundtrack is set up with the controls, further down.
-let musicOutput = () => undefined
+let music,
+  musicOutput = () => undefined
 const driveSound = cartMotor(() => musicOutput())
 prepare(viewShaders(crowdModels()))
 if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
@@ -558,6 +560,7 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      '<label class="quality wide">Music<select id="musicPiece"></select></label>' +
       '<label class="quality wide">Visits open at<select id="openingTime">' +
       '<option value="live">The time at Caltech now</option><option value="afternoon">Afternoon</option></select></label>' +
       '<label class="quality wide">Ground view<select id="groundView">' +
@@ -579,6 +582,7 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  music?.setting($('#musicPiece'))
   const openingTime = $('#openingTime')
   openingTime.value = startPreference === 'afternoon' ? 'afternoon' : 'live'
   openingTime.onchange = () => {
@@ -1039,7 +1043,9 @@ talk.onclick = () => {
     chat(nearby, modal, weatherKind(skyOptions), buddies)
   }
 }
-musicOutput = soundtrack($('#music'))
+// The frame loop stops in a hidden tab while the music plays on.
+music = campusMusic($('#music'), () => syncClock && speed === 1 && !customs.active ? Date.now() : ms)
+musicOutput = music.output
 document
   .querySelectorAll('.mode')
   .forEach((el, i) => (el.onclick = () => setMode(i)))
