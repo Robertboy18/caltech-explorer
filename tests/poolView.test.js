@@ -109,3 +109,40 @@ test('the matrices are settled once for the judged pass', () => {
   })
   expect(scene.matrixWorldAutoUpdate).toBe(true)
 })
+
+test('the reflection scissor is mirrored, padded and restored after an interrupted draw', () => {
+  const scene = new T.Scene(), cam = camera()
+  const target = new T.WebGLRenderTarget(768, 480)
+  target.scissor.set(3, 7, 400, 250)
+  const original = target.scissor.clone()
+  const clip = poolView(new T.Box3(new T.Vector3(2, 2, -16), new T.Vector3(4, 2, -11)))
+  expect(() => clip(scene, cam, () => {
+    const rect = target.scissor
+    expect(target.scissorTest).toBe(true)
+    expect(rect.x + rect.z).toBeLessThan(384)
+    for (const x of [2,4]) for (const z of [-16,-11]) {
+      const p = new T.Vector3(x,2,z).project(cam)
+      const u = (1 - p.x) * 384, v = (1 + p.y) * 240
+      expect(u).toBeGreaterThan(rect.x + 20)
+      expect(u).toBeLessThan(rect.x + rect.z - 20)
+      expect(v).toBeGreaterThan(rect.y + 12)
+      expect(v).toBeLessThan(rect.y + rect.w - 12)
+    }
+    throw Error('interrupt')
+  }, target)).toThrow('interrupt')
+  expect(target.scissorTest).toBe(false)
+  expect(target.scissor).toEqual(original)
+})
+
+test('the bridge view keeps the visible strip of water across the eye plane', () => {
+  const cam = camera(), target = new T.WebGLRenderTarget(768,480)
+  const clip = poolView(new T.Box3(new T.Vector3(-8,2,-20),new T.Vector3(8,2,12)))
+  clip(new T.Scene(), cam, () => {
+    expect(target.scissorTest).toBe(true)
+    expect(target.scissor.x).toBe(0)
+    expect(target.scissor.y).toBe(0)
+    expect(target.scissor.z).toBe(768)
+    expect(target.scissor.w).toBeGreaterThan(215)
+    expect(target.scissor.w).toBeLessThan(240)
+  }, target)
+})

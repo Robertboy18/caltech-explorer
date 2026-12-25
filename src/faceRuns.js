@@ -1,0 +1,43 @@
+import { Box3 } from 'three'
+
+// Districts and fittings contain long runs of adjacent triangles. Trim both
+// ends of the draw, keeping the original index on the GPU even on a turn.
+// Never rewrite shared indices or change the order of coplanar surfaces.
+const stride = 3 * 256
+
+export function faceRuns(g) {
+  const index = g.index?.array
+  if (!index || !g.attributes.finish || index.length < 4 * stride) return
+  const p = g.attributes.position.array
+  const runs = []
+  for (let start = 0; start < index.length; start += stride) {
+    const stop = Math.min(start + stride, index.length)
+    const box = new Box3()
+    const { min, max } = box
+    for (let i = start; i < stop; i++) {
+      const k = index[i] * 3
+      min.x = Math.min(min.x, p[k])
+      min.y = Math.min(min.y, p[k + 1])
+      min.z = Math.min(min.z, p[k + 2])
+      max.x = Math.max(max.x, p[k])
+      max.y = Math.max(max.y, p[k + 1])
+      max.z = Math.max(max.z, p[k + 2])
+    }
+    runs.push(box)
+  }
+  return function clip(view, start, count) {
+    if (!view) {
+      g.setDrawRange(start, count)
+      return true
+    }
+    const end = Math.min(index.length, start + count)
+    let first = Math.floor(start / stride),
+      last = Math.ceil(end / stride) - 1
+    while (first <= last && !view.intersectsBox(runs[first])) first++
+    if (first > last) return false
+    while (last > first && !view.intersectsBox(runs[last])) last--
+    const lo = Math.max(first * stride, start)
+    g.setDrawRange(lo, Math.min((last + 1) * stride, end) - lo)
+    return true
+  }
+}

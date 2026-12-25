@@ -116,3 +116,10 @@ test('added path lights leave space even between adjacent routes', () => {
     }
   }
 })
+
+test('out-of-order and overlapping fixture ranges exclude just those faces', () => {
+  const floor = y => [-2,y,-2, 3,y,-2, -2,y,3]
+  const p = [4,3,1,5,6].flatMap(floor)
+  const bake = batch => lightMap([[0,8,0]], () => 0, [batch]).image.data
+  expect(bake({p, count:15, unlit:[[9,15],[0,6],[3,6]]})).toEqual(bake({p:floor(1),count:3}))
+})

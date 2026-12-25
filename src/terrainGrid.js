@@ -98,19 +98,34 @@ export function terrainGrid(terrain) {
     { length: terrain.parameters.heightSegments + 1 },
     (_, i) => p.getZ(i * stride),
   )
-  function cell(axis, v) {
-    let lo = 0,
-      hi = axis.length - 1
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1
-      if (axis[mid] <= v) lo = mid
-      else hi = mid
+  // Height probes for lighting, planting and walkers use the same fixed
+  // survey axes. Jump to the beginning of a small bucket, then compare
+  // the original coordinates so grade breaks retain their exact boundary.
+  function lookup(axis) {
+    const last = axis.length - 2, start = axis[0]
+    const buckets = new Uint32Array(axis.length * 4)
+    const scale = buckets.length / (axis[last + 1] - start)
+    let i = 0
+    for (let j = 0; j < buckets.length; j++) {
+      while (i < last && (axis[i+1] - start) * scale <= j) i++
+      buckets[j] = i
     }
-    return lo
+    return v => {
+      const slot = Math.floor((v - start) * scale)
+      if (!(slot >= 0)) return 0
+      if (slot >= buckets.length) return last
+      let i = buckets[slot]
+      while (i < last && axis[i+1] <= v) i++
+      return i
+    }
+  }
+  const column = lookup(xs), row = lookup(zs)
+  function cell(axis, v) {
+    return axis === xs ? column(v) : row(v)
   }
   function elevation(x, z) {
-    const i = cell(xs, x),
-      j = cell(zs, z),
+    const i = column(x),
+      j = row(z),
       k = i + j * stride
     const u = (x - xs[i]) / (xs[i + 1] - xs[i]),
       v = (z - zs[j]) / (zs[j + 1] - zs[j])

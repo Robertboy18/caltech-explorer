@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { lightweight } from './quality'
 import { batchCorners, complete } from './loadSlices'
+import { faceRuns } from './faceRuns'
+import { solidWalls, wallVisibility } from './wallVisibility'
 import { instanceGroups } from './instanceGroups'
 
 const courtyardProjection = new T.Matrix4()
@@ -101,8 +103,18 @@ export function district(mesh, farMaterial) {
   }
   far.boundingSphere = g.boundingSphere
   far.boundingBox = g.boundingBox
+  if (g.attributes.finish) mesh.userData.walls = solidWalls(far)
   mesh.userData.districtInRange = true
   const nearMat = mesh.material
+  const clipNear = faceRuns(g)
+  const clipFar = far.index === g.index ? clipNear : faceRuns(far)
+  mesh.userData.clip = view => {
+    const clip = mesh.geometry === g ? clipNear : clipFar
+    if (!clip) return true
+    const visible = clip(view, 0, Infinity)
+    if (clipNear === clipFar) far.setDrawRange(g.drawRange.start, g.drawRange.count)
+    return visible
+  }
   mesh.userData.range = (eye, low, maximum, level) => {
     const dist = g.boundingBox.distanceToPoint(eye)
     const limit = maximum ? 345 : detailRange(level, low)
@@ -162,21 +174,29 @@ function visibleInstances(meshes) {
   })
   const tile = new T.Box3()
   for (const box of bounds) tile.union(box)
+  // The vertex shader bends crowns by up to 11% of the tree scale.
+  let margin = .2
+  if (meshes.some(m => m.material?.alphaTest > 0)) {
+    for (let i = 0; i < count; i++) {
+      first.getMatrixAt(i, matrix)
+      margin = Math.max(margin, .2 + .11 * matrix.getMaxScaleOnAxis())
+    }
+  }
   let ordered = true
   return (frustum, shadow) => {
     if (!meshes.some((m) => m.visible)) return
     // Retain even off-screen casters when rebuilding the shadow map.
     const all = (shadow && meshes.some((m) => m.castShadow)) ||
-      (count >= 8 && frustum.containsTile(tile))
+      (count >= 8 && frustum.containsTile(tile, margin))
     if (all && ordered) {
       for (const m of meshes) m.count = count
       return
     }
     let n = 0,
       start = count, end = 0
-    if (all || frustum.intersectsBox(tile)) {
+    if (all || frustum.intersectsBox(tile, margin)) {
       for (let i = 0; i < count; i++) {
-        if (!all && !frustum.intersectsBox(bounds[i])) continue
+        if (!all && !frustum.intersectsBox(bounds[i], margin)) continue
         if (slots[n] !== i) {
           slots[n] = i
           for (const [attr, source] of attributes) {
@@ -220,6 +240,7 @@ export function ranges(scene, drawWalkers) {
     }
     if (m.userData.staticTile) tiles.push(m)
   }
+  const walls = wallVisibility(districts)
   const batches = Array.from(groups.values(), visibleInstances)
   const mirrors = scene.children.filter((o) => o.isReflector)
   // Each tile is still culled above; matching tiles are then drawn together.
@@ -227,12 +248,18 @@ export function ranges(scene, drawWalkers) {
   drawGroups()
   const reflection = new T.Box3()
   let lowPlane, highPlane
+  const reflectedViews = []
   // A tree behind the visible shoreline may still appear in a pool.
   // Include the union of mirrored bounds for all in-view water heights.
   const view = {
-    containsTile: (box) => insideView(frustum, box),
-    intersectsBox(box) {
-      if (frustum.intersectsBox(box)) return true
+    // A whole grove inside the lens can stay in its original order.
+    // Check it once against walls before skipping individual trees.
+    containsTile: (box, margin) => insideView(frustum, box) && !walls.hidden(box, margin),
+    intersectsBox(box, margin = .2) {
+      if (frustum.intersectsBox(box) && !walls.hidden(box, margin)) return true
+      for (let i = 0; i < reflectedViews.length; i++) {
+        if (reflectedViews[i].intersectsBox(box)) return true
+      }
       if (lowPlane > highPlane) return false
       reflection.copy(box)
       reflection.min.y = 2 * lowPlane - box.max.y
@@ -244,9 +271,12 @@ export function ranges(scene, drawWalkers) {
     projection = new T.Matrix4()
   let current = null, maxDetail = false, profile
   const last = new T.Vector3()
+  const lastProjection = new T.Matrix4()
+  let cachedCamera, cachedLayers
   return (eye, low, cam, shadow = false, maximum = false, skyline) => {
     const level = scene.userData.graphics
     if (profile !== level || current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
+      cachedCamera = null
       profile = level
       current = low
       maxDetail = maximum
@@ -254,8 +284,13 @@ export function ranges(scene, drawWalkers) {
       for (const change of changes) change(eye, low, maximum, level)
     }
     if (!cam) {
+      cachedCamera = null
       drawWalkers?.(null, eye)
-      for (const m of districts) m.visible = m.userData.districtInRange
+      for (const m of districts) {
+        m.visible = m.userData.districtInRange
+        m.userData.clip(null)
+      }
+      for (const m of tiles) m.userData.clip?.(null)
       drawGroups()
       return
     }
@@ -263,6 +298,8 @@ export function ranges(scene, drawWalkers) {
     frustum.setFromProjectionMatrix(
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
     )
+    const oldLow = lowPlane, oldHigh = highPlane
+    let mirrorCount = 0, sameMirrors = true
     lowPlane = Infinity
     highPlane = -Infinity
     // A courtyard can use compact geometry through a window even while
@@ -271,22 +308,48 @@ export function ranges(scene, drawWalkers) {
     if (reflections) for (const m of mirrors) {
       m.updateMatrixWorld()
       if (!frustum.intersectsObject(m) || (m.userData.inView && !m.userData.inView(eye, frustum))) continue
+      const reflected = !skyline && m.userData.reflectedFrustum?.(cam)
+      if (reflected) {
+        if (reflectedViews[mirrorCount] !== reflected) sameMirrors = false
+        reflectedViews[mirrorCount++] = reflected
+        continue
+      }
       lowPlane = Math.min(lowPlane, m.position.y)
       highPlane = Math.max(highPlane, m.position.y)
     }
+    if (reflectedViews.length !== mirrorCount) sameMirrors = false
+    reflectedViews.length = mirrorCount
+    // Walkers, rain, sky and breezes can repaint a stationary view.
+    // Only reuse the static visibility list for the same outdoor camera.
+    // A changed mirror set, window lens or shadow map needs a fresh list.
+    const reuse = scene.userData.outdoors && cam.parent === scene && !shadow && !skyline
+    if (reuse && cachedCamera === cam && cachedLayers === cam.layers.mask &&
+        sameMirrors && oldLow === lowPlane && oldHigh === highPlane &&
+        lastProjection.equals(projection)) {
+      drawWalkers?.(view, eye)
+      return
+    }
+    cachedCamera = reuse ? cam : null
+    cachedLayers = cam.layers.mask
+    if (reuse) lastProjection.copy(projection)
+    walls.update(cam, frustum)
     drawWalkers?.(view, eye)
     for (const update of batches) update(view, shadow)
-    for (const m of tiles)
-      m.visible =
-        (shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox)
+    for (const m of tiles) {
+      const cast = shadow && m.castShadow
+      m.visible = (cast || view.intersectsBox(m.geometry.boundingBox)) &&
+        (!m.userData.clip || m.userData.clip(cast ? null : view))
+    }
     if (skyline) frustum.setFromProjectionMatrix(projection.multiplyMatrices(skyline, cam.matrixWorldInverse))
     drawGroups(cam, frustum, shadow, view.intersectsBox)
     // The architecture batches are in campus coordinates. A tall hall or
     // narrow wing has a very loose sphere. Recheck its exact bounds on
     // turns, including reflected views and offscreen shadow casters.
-    for (const m of districts)
-      m.visible = m.userData.districtInRange &&
-        ((shadow && m.castShadow) || view.intersectsBox(m.geometry.boundingBox))
+    for (const m of districts) {
+      const cast = shadow && m.castShadow
+      m.visible = m.userData.districtInRange && (cast || view.intersectsBox(m.geometry.boundingBox)) &&
+        m.userData.clip(cast ? null : view)
+    }
   }
 }
 
@@ -367,13 +430,15 @@ export function* tileBatches(scene, mesh, size, posts = [], lod) {
     // Distant hills use the renderer's full frustum even when a window
     // temporarily shortens the search radius for campus detail.
     m.userData.staticTile = !mesh.userData.horizon
+    let near = true
+    const clip = faceRuns(tile), prefix = coarse.length
+    if (clip) m.userData.clip = view => clip(view, near ? prefix : 0, near ? full : far)
     if (details.length) {
-      let near = true
       tile.setDrawRange(coarse.length, full)
       m.userData.range = (eye, low, maximum, level) => {
         const limit = maximum ? 360 : detailRange(level, low)
         near = bounds.distanceToPoint(eye) < limit + (near ? 9 : -9)
-        tile.setDrawRange(near ? coarse.length : 0, near ? full : far)
+        tile.setDrawRange(near ? prefix : 0, near ? full : far)
       }
     }
     m.matrixAutoUpdate = false

@@ -50,3 +50,15 @@ describe('terrain rendering uses the same triangles as movement', () => {
     expect(lightTexel(map, center, center, 1)).toBe(105)
   })
 })
+
+test('terrain buckets find the same exact cell on both sides of irregular survey breaks', () => {
+  const grid = terrainGrid(terrainBuffers([-1000,-2.01,-2,-1.999,0,104,1000],
+    [-1000,-500,4,4.05,1000], (x,z) => x+z))
+  for (const axis of [grid.xs, grid.zs]) {
+    for (const k of axis) for (const offset of [-1e-9,0,1e-9]) {
+      const v = k + offset
+      const expected = Math.min(axis.length - 2, Math.max(0, axis.findLastIndex(x => x <= v)))
+      expect(grid.cell(axis,v)).toBe(expected)
+    }
+  }
+})
