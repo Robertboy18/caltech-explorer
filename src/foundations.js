@@ -1,3 +1,4 @@
+import { northWilsonPlan } from './northWilson'
 import { truss, westDeck, solarTop, panels } from './hollistonDeck'
 import { shopPlan } from './shopPlan'
 import { utility } from './utilityPlan'
@@ -78,6 +79,10 @@ export function placeBuilding(o, ground) {
     o.p = [o.p[0], [-304.94, -57], [-266.84, -57], o.p[5]]
   if (o.code === '077' && o.p.length === 85)
     o.p = [...o.p.slice(0,ramoStart), ...ramoFront, ...o.p.slice(54)]
+  // At 315 S Wilson the east projection is an open porch. Stop the
+  // occupied footprint at the door so the four treads and landing work.
+  if (o.code === '122' && o.p.length === 10)
+    o.p = [...o.p.slice(2, 9), [-275.24, -290.69]]
   let [l, t, r, d] = (o.bounds = bounds(o.p)),
     x = (l + r) / 2,
     z = (t + d) / 2
@@ -240,5 +245,6 @@ export function placeBuilding(o, ground) {
     o.top=solarTop(panels.right)
   }
   if (['123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
+  northWilsonPlan(o, ground)
   return [x, z]
 }

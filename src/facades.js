@@ -144,6 +144,18 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       box(i*w, (h+v)/2, south ? .52 : .61, h-v, .22, .54, wall)
       if (south) box(i*w,(h+v)/2,.04,h-v,.492,.012,trim)
     }
+    if (o.code === '123' && edge === 6) {
+      // The northeast stair enclosure is solid beside the bungalow. The
+      // lower openings have pale grilles except at the two driveway bays.
+      box(len - w / 2, h / 2 - .48, w + .44, h + 1, .34, .36, wall)
+      b.fine(() => {
+        for (let i = 0; i < n - 1; i++) {
+          if (i === 7 || i === 9) continue
+          for (let a = .39; a < w - .31; a += .16)
+            box(i * w + a, pitch - .48 - opening / 2, .035, opening, .15, .05, '#c6c3b9')
+        }
+      })
+    }
     if ((south && edge === 2) || (o.code === '123' && edge === 6)) {
       // Align the pairs of garage doors to the Facilities driveway polygons.
       // Wilson North has separate drives at z=-244 and -254.
@@ -152,8 +164,14 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         const v = ground(x,z) - o.base - .12
         panel(u, v, w-.57, pitch-.47-v, .36, '#19191b')
         if (south) box(u,pitch-.62,w-.65,.31,.39,.09,'#284e48')
-        else for (let a = .5; a < w-.34; a += .15)
-          box(i*w+a, (v+pitch-.47)/2, .037, pitch-.47-v, .38, .04, '#555452')
+        else {
+          box(u, pitch - .38, w - .52, .52, .37, .31, '#e6ddca')
+          box(u, pitch - .77, w - .58, .12, .29, .14, '#59554f')
+          for (const s of [-1, 1]) {
+            box(u + s * (w / 2 - .54), v + .62, .24, 1.26, .54, .32, '#777268')
+            box(u + s * (w / 2 - .54), v + 1.11, .25, .12, .54, .33, '#d7ad5e')
+          }
+        }
       }
     }
     return true

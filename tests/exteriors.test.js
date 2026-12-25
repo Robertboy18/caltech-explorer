@@ -11,6 +11,8 @@ import { residenceArcades, courtArcades } from '../src/residenceArcades'
 import { averyBarrier } from '../src/avery'
 import { isWindow } from '../src/glazing'
 import contextRoofs from '../src/contextRoofs.json'
+import { northWilsonWall } from '../src/northWilson'
+import { stepIndex } from '../src/stairs'
 import { wilsonFront } from '../src/wilsonHouses'
 
 const campus = structuredClone(data)
@@ -136,4 +138,44 @@ test('frame coordinates preserve pane types for window lighting', () => {
     expect(isWindow(6 | (i << 5))).toBe(true)
     expect(isWindow(16 | (i << 5))).toBe(false)
   }
+})
+
+test('north Wilson porch flights reach open landings and stop at the occupied walls', () => {
+  const contacts = createContacts(), steps = stepIndex()
+  const b = { contacts, tread: steps.add, box() {}, quad() {} }
+  const fronts = campus.buildings.filter(o => o.wilson)
+  expect(fronts.map(o => o.code).sort()).toEqual(['122', '432', '433', '434'])
+  for (const o of fronts) {
+    expect(o.flatRoof).toBe(true)
+    const panes = []
+    o.p.forEach(([x, z], i) => {
+      const [X, Z] = o.p[(i + 1) % o.p.length]
+      northWilsonWall(b, o, i, Math.hypot(X - x, Z - z), (u, y, w, h, offset, d, color) => {
+        if (i === o.p.length - 1 && color === '#374449') panes.push(y)
+      })
+    })
+    if (o.code === '434') {
+      expect(panes).toHaveLength(8)
+      expect(new Set(panes).size).toBe(2)
+    }
+  }
+  for (const [code, x, z, count] of [
+    ['432', -265.3, -338.18, 5],
+    ['433', -265.43, -332.58, 5],
+    ['122', -272.73, -293.92, 4],
+  ]) {
+    const o = fronts.find(o => o.code === code)
+    for (let j = 0; j <= count; j++) {
+      const u = x + (j - .5) * .31
+      const y = steps.height(u, z, grid.elevation(u, z))
+      expect(y - o.base).toBeCloseTo(.15 * Math.min(count, count - j + 1))
+      expect(inside(o.p, u, z)).toBe(false)
+      expect(contacts.hits(u, z, .26, y, y + 1.85)).toBe(false)
+    }
+  }
+  const house = fronts.find(o => o.code === '122')
+  expect(inside(house.p, -274.7, -293.92)).toBe(false)
+  expect(inside(house.p, -275.5, -293.92)).toBe(true)
+  expect(contacts.hits(-272.73, -295.54, .18, house.base + .7, house.base + 2)).toBe(true)
+  expect(contacts.hits(-273.8, -293.92, .18, house.base + 3, house.base + 4)).toBe(true)
 })

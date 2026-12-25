@@ -330,6 +330,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-223.7,157.18,4,4.4)
   c.fillStyle=atlas?'#fff9e9':colors.Path
   for(const rect of roadWalks)c.fillRect(...rect)
+  // Dark asphalt between the bungalow and apartment court.
+  if (!atlas) {
+    c.fillStyle = '#56575b'
+    c.fillRect(-289.14, -305.4, 28.37, 3.18)
+  }
   // October 2026 west Wilson frontage. Mulch replaces lawn at 515,
   // and a narrow brick path meets the concrete sidewalk.
   if(!atlas){

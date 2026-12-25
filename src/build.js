@@ -75,6 +75,7 @@ import { suburbs } from './valleyEdge'
 import { equipment, parapet } from './roofs'
 import { roofDetails } from './roofDetails'
 import { courtArcades, courtPlantings } from './residenceArcades'
+import { northWilsonWall } from './northWilson'
 import { wilsonFront } from './wilsonHouses'
 import { gableReturn, hipPlanes, houseRoofs, pitchTriangle } from './tileRoofs'
 import { fairchild, kellogg } from './quads'
@@ -594,6 +595,7 @@ function structure(b, o, ground, glass, scene, approaches) {
       // Browne shares the north edges of the Page patio and basketball court.
       const houseCourt = o.code === '052' && ring === p && i <= 4
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
+      if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
       if (o.code==='040' && i===5) {
         parapet(b,x,z,X,Z,y+h)
@@ -628,7 +630,7 @@ function structure(b, o, ground, glass, scene, approaches) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.wilson && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)
@@ -1109,6 +1111,17 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [-264.56,157.4,2,8.9,.81],[-266.85,132.77,2,7.6,.74]]){
     if (!trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.75))trees.push([x,z,k,h,0,0,false,spread])
   }
+  // November 2026. Two palms against the apartment windows and a narrow
+  // cypress screen between 297 and 307, behind the Wilson parkway palms.
+  for (const [x,z,k,h,spread] of [
+    [-258,-339,1,14.9,.88],[-258,-319.4,1,15.3,.82],[-258,-315.3,1,14.6,.84],
+    [-262.9,-315.1,1,9.8,.86],[-262.8,-313.9,1,9.2,.84],
+    [-262.7,-309.1,3,6.8,.63],[-263,-318.2,3,6.35,.64],
+    [-266.1,-278.3,0,10.8,.76],[-265,-259,0,11,.81],[-258,-248.8,0,10.6,.92],
+    [-265.5,-235,0,11.1,.85],[-266,-220.9,0,10.2,.79],
+  ]) trees.push([x,z,k,h,0,0,false,spread])
+  for (let i = 0; i < 6; i++)
+    trees.push([-264.8 - i * 1.46,-324.16,3,9.51 + .37 * Math.sin(i),0,0,'cypress',1.28])
   for(const tree of courtPlantings){
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*.53,'#3429139c','#31261a39')

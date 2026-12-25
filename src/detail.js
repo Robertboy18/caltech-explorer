@@ -340,6 +340,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      lawnMask*=1.-bed;
      pavement*=1.-bed;
    }
+   // On north Wilson keep the path edges from Facilities. Bark covers
+   // the front yards and pale gravel fills the narrow curb strip.
+   if (x> -273. && x< -256.7 && z> -345.9 && z< -206. && lawnMask>0.) {
+     vec3 bark=vec3(.149,.084,.052)*(.94+1.16*(flecks.g-.5)+.44*(patches.g-.5));
+     vec3 gravel=vec3(.372,.359,.331)*(.93+1.32*(flecks.g-.5));
+     base=mix(base,x> -259.4 && z< -305. ? gravel : bark,lawnMask);
+     soil=lawnMask;
+     pavement*=1.-lawnMask;
+     lawnMask=0.;
+   }
    // The two small beds beside the new cooling towers are open mulch.
    // Use the original bed mask, leaving their rounded kerbs and cross path.
    if(x> -238. && x< -230. && z>355.6 && z<385.7){

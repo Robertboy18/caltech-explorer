@@ -8,6 +8,11 @@ const returns = read('.cache/roofs/all.json')
 // Verified panoramas tied to a particular frontage. Match the raw polygon
 // as well as the number so a detached shed cannot inherit the main view.
 const panoramas = {
+  '432/155': ['NAqaWCsJoEeVR7GhmoG_kg', 270],
+  '433/29': ['Nkbrzk4ahp-RrvuTGGBnhw', 277],
+  '434/102': ['19mAY_QBtUryCny_ydWCOQ', 270],
+  '122/125': ['lWIdZwNcRBg3fiqIqIGbzQ', 280],
+  '123/149': ['_weBb4nNHQSAhTbHDJHXHg', 270],
   '063/32': ['sZAwRBKgIeSzegx-UqgBKQ', 270],
   '039/90': ['XGEbWuYhp6qoLwZqY5Y1cQ', 270],
   '065/10': ['3NwBRMkvDUmiotZ009oM_A', 270],
