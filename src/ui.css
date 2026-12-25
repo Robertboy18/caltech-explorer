@@ -1817,3 +1817,12 @@ dialog > a.wide {
 }
 dialog > a.wide:hover { background: #ffffff20; }
 dialog > a.wide:focus-visible { outline: 2px solid #ffb268; }
+
+/* The button breathes while the first track is on its way. */
+#music.loading svg { animation: music-wait 1s ease-in-out infinite alternate; }
+/* A game's mission panel comes first. */
+.playing #hud #nowPlaying { display: none; }
+@keyframes music-wait { to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { #music.loading svg { animation: none; opacity: 0.6; } }
+#musicCreditsList { padding-left: 18px; line-height: 1.45; }
+#musicCreditsList li { margin-bottom: 8px; }

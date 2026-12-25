@@ -1,69 +1,54 @@
 import { playbackDevice } from './audioOutput'
-import { pieces, passes, playlist, arrange } from './musicPieces'
-import { synth } from './musicSynth'
-
-// A breath between one piece and the next.
-const rest = 1.6
+import { director } from './soundtrack/director'
+import { player, busGain } from './soundtrack/player'
+import { loadTrack } from './soundtrack/load'
+import { tracks } from './soundtrack/tracks'
+import { theme } from './soundtrack/theme'
 
 /**
- * Play the campus music, scheduled ahead on the audio clock. `hour` is the
- * Pasadena hour of the sky being shown, `choice` a piece name or 'auto', and
- * `announce` hears the name of each piece as it starts.
+ * Play the campus music while the button is on. `sky` describes the time of day
+ * being shown and `choice` is a track id or 'auto'. `heard` is told when a
+ * track starts (and in how many seconds), `waiting` when a request is loading,
+ * `unavailable` when it cannot be had and `hush` when a start is called off.
  */
-export function soundtrack(button, { hour = () => 12, choice = () => 'auto', announce = () => {} } = {}) {
+export function soundtrack(button, {
+  sky = () => ({ period: 'day', speed: 1 }),
+  choice = () => 'auto',
+  heard = () => {},
+  waiting = () => {},
+  unavailable = () => {},
+  hush = () => {},
+  load = loadTrack,
+  history,
+  remember,
+} = {}) {
   const openOutput = playbackDevice()
+  const plan = director({ tracks, fallback: theme, history, remember })
   let ctx,
     connecting,
-    bus,
-    band,
+    deck,
     timer,
-    current,
-    pass,
-    bar,
-    step,
-    when
-  const wanted = () => playlist(hour(), choice())
+    enabled = false
 
-  function begin(key, from) {
-    current = key
-    pass = from
-    bar = step = 0
-  }
-  // Keep the place in a piece that still belongs; otherwise start a new one,
-  // with its melody straight away.
-  function tune() {
-    const list = wanted()
-    if (list.includes(current)) return false
-    begin(list[0], 1)
-    return true
-  }
-  function advance() {
-    const piece = pieces[current]
-    if (++step < piece.bar) return
-    step = 0
-    if (++bar < piece.chords.length) return
-    bar = 0
-    // The time of day changes the music between phrases, never inside one.
-    const list = wanted()
-    const last = current
-    if (!list.includes(current)) begin(list[0], 0)
-    else if (++pass === passes) begin(list[(list.indexOf(current) + 1) % list.length], 0)
-    else return
-    when += rest
-    if (current !== last) announce(pieces[current].name)
-  }
-  function fill() {
-    if (when < ctx.currentTime) when = ctx.currentTime + 0.05
-    while (when < ctx.currentTime + 0.8) {
-      const piece = pieces[current],
-        eighth = 60 / piece.bpm / 2
-      for (const e of arrange(piece, pass, bar, step))
-        band.note(e.part, piece.voices[e.part], e.note, when + e.at * eighth, e.len * eighth, e.gain)
-      when += eighth
-      advance()
+  const running = () => enabled && !connecting && ctx?.state === 'running'
+  const context = () => ({ ...sky(), choice: choice() })
+
+  function obey(commands) {
+    for (const command of commands) {
+      if (command.type === 'announce') heard(command.id, Math.max(0, command.at - ctx.currentTime))
+      else if (command.type === 'waiting') waiting(command.id)
+      else if (command.type === 'unavailable') unavailable(command.id)
+      else {
+        if (command.type === 'cancel' || command.type === 'silence') hush()
+        deck.obey(command)
+      }
+      if (command.type === 'start') button.classList.remove('loading')
     }
   }
-  let enabled = false
+  // Loads finish in their own time; the music may have been switched off since.
+  const report = (kind) => (id) => { if (timer) obey(plan[kind](id, ctx.currentTime)) }
+  const tick = () => { if (running()) obey(plan.tick(ctx.currentTime, context())) }
+
   function playback(type) {
     try {
       if (navigator.audioSession) navigator.audioSession.type = type
@@ -71,24 +56,21 @@ export function soundtrack(button, { hour = () => 12, choice = () => 'auto', ann
       // Playback category selection is optional on older WebKit builds.
     }
   }
+  // A call or a locked screen stops the audio clock. Scheduled music waits on
+  // it, so only the listener switching off stops anything.
   function sync() {
-    const playing = enabled && !connecting && ctx?.state === 'running'
-    if (playing && !timer) {
-      bus.gain.setTargetAtTime(0.54, ctx.currentTime, 0.08)
-      when = ctx.currentTime + 0.06
-      tune()
-      announce(pieces[current].name)
-      fill()
-      timer = setInterval(fill, 220)
-    } else if (!playing && timer) {
+    if (running() && !timer) {
+      timer = setInterval(tick, 250)
+      button.classList.add('loading')
+      obey(plan.start(ctx.currentTime, context()))
+    } else if (!enabled && timer) {
       clearInterval(timer)
       timer = null
-      // Silence queued voices before the next sequence starts at +60 ms.
-      bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.008)
-      band.silence(ctx.currentTime + 0.05)
+      button.classList.remove('loading')
+      obey(plan.stop(ctx.currentTime))
     }
-    button.classList.toggle('on', playing)
-    button.setAttribute('aria-pressed', String(playing))
+    button.classList.toggle('on', !!timer)
+    button.setAttribute('aria-pressed', String(!!timer))
   }
   function stop() {
     enabled = false
@@ -98,29 +80,31 @@ export function soundtrack(button, { hour = () => 12, choice = () => 'auto', ann
   function resume() {
     if (!enabled || document.hidden || ctx.state === 'running') return
     ctx.resume().then(sync, () => {
-      if (ctx.state !== 'running') stop()
+      if (!timer) stop()
     })
+  }
+  function open() {
+    const output = openOutput()
+    ctx = output.ctx
+    connecting = output.connecting
+    connecting?.then((ready) => {
+      if (ctx !== output.ctx) return
+      connecting = null
+      if (ready) sync()
+      else stop()
+    })
+    const bus = ctx.createGain()
+    bus.gain.value = busGain
+    bus.connect(ctx.destination)
+    deck = player(ctx, bus, { tracks: [...tracks, theme], load,
+      ready: report('ready'), failed: report('failed'), lost: report('lost') })
+    ctx.onstatechange = sync
   }
   button.onclick = () => {
     if (timer || (enabled && connecting)) return stop()
     playback('playback')
     try {
-      if (!ctx || ctx.state === 'closed') {
-        const output = openOutput()
-        ctx = output.ctx
-        connecting = output.connecting
-        connecting?.then(ready => {
-          if (ctx !== output.ctx) return
-          connecting = null
-          if (ready) sync()
-          else stop()
-        })
-        bus = ctx.createGain()
-        bus.gain.value = 0.54
-        bus.connect(ctx.destination)
-        band = synth(ctx, bus)
-        ctx.onstatechange = sync
-      }
+      if (!ctx || ctx.state === 'closed') open()
       enabled = true
       resume()
       sync()
@@ -128,21 +112,15 @@ export function soundtrack(button, { hour = () => 12, choice = () => 'auto', ann
       stop()
     }
   }
-  window.addEventListener('pageshow', resume)
-  window.addEventListener('focus', resume)
+  // An interrupted context may only come back with a touch or a key.
+  for (const event of ['pageshow', 'focus', 'pointerdown', 'keydown']) window.addEventListener(event, resume)
   document.addEventListener('visibilitychange', resume)
+  window.addEventListener('online', () => plan.retry())
   sync()
+
   // Other sounds join the music only while it is playing.
-  const output = () => (timer ? ctx : undefined)
-  // A newly chosen piece takes over at once.
-  output.retune = () => {
-    if (!timer || !tune()) return
-    bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.008)
-    band.silence(ctx.currentTime + 0.05)
-    bus.gain.setTargetAtTime(0.54, ctx.currentTime + 0.06, 0.08)
-    when = ctx.currentTime + 0.12
-    announce(pieces[current].name)
-    fill()
-  }
+  const output = () => (timer && running() ? ctx : undefined)
+  output.retune = tick // act on a new choice without waiting for the timer
+  output.skip = () => { if (running()) obey(plan.skip(ctx.currentTime)) }
   return output
 }

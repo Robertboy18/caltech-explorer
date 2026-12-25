@@ -559,6 +559,7 @@ function settings() {
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       '<label class="quality wide">Music<select id="musicPiece"></select></label>' +
+      '<button id="musicNext">Next track</button>' +
       '<label class="quality wide">Ground view<select id="groundView">' +
       '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
@@ -566,7 +567,7 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="report">Report a fix</button>' +
+      '<button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
       '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
@@ -579,7 +580,7 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
-  music?.setting($('#musicPiece'))
+  music?.menu({ select: $('#musicPiece'), next: $('#musicNext'), credits: $('#musicCredits') })
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
@@ -1026,7 +1027,8 @@ talk.onclick = () => {
   }
 }
 // The frame loop stops in a hidden tab while the music plays on.
-music = campusMusic($('#music'), () => syncClock && speed === 1 && !customs.active ? Date.now() : ms)
+music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
+  held: !!games.running && speed !== 1 }))
 musicOutput = music.output
 document
   .querySelectorAll('.mode')
