@@ -2,12 +2,13 @@ import { expect, test } from 'vitest'
 import { DataUtils, LinearFilter } from 'three'
 import { gradeMap, materialPreview } from '../src/materialPreview'
 
-test('only a known texture preview opts into the new material shaders', () => {
-  for (const query of ['', '?photo=1', '?texture=constructor', '?texture=unknown'])
-    expect(materialPreview(query)).toBeNull()
+test('campus defaults to warm patina with deep shade while preview links stay distinct', () => {
   const [daylight, patina, contrast] = ['daylight', 'patina', 'contrast'].map(
     name => materialPreview('?photo=1&texture=' + name),
   )
+  for (const query of ['', '?photo=1', '?texture=constructor', '?texture=unknown'])
+    expect(materialPreview(query)).toEqual({ ...patina, sky: contrast.light, shade: contrast.shade })
+  expect(materialPreview('?texture=original')).toBeNull()
   expect(patina.wear).toBeGreaterThan(daylight.wear)
   expect(patina.grain).toBeGreaterThan(contrast.grain)
   expect(contrast.shade).toBeGreaterThan(patina.shade)

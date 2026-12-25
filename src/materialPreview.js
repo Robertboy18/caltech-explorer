@@ -1,13 +1,17 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RedFormat } from 'three'
 
-// Opt-in comparisons. Compile only the requested look so the regular scene
-// keeps its original shaders, texture budget and startup path.
+const patina = { grain: .98, wear: .79, light: .39, shade: .34, warmth: .95 }
+const contrast = { grain: .61, wear: .5, light: 1.29, shade: .59, warmth: .12 }
+
+// Keep the comparison links stable. The default uses Warm Patina in sun
+// with Deep Shade's sky response and contact shadow reach and strength.
 export function materialPreview(search) {
   switch (new URLSearchParams(search).get('texture')) {
     case 'daylight': return { grain: .54, wear: .4, light: .56, shade: .18, warmth: .08 }
-    case 'patina': return { grain: .98, wear: .79, light: .39, shade: .34, warmth: .95 }
-    case 'contrast': return { grain: .61, wear: .5, light: 1.29, shade: .59, warmth: .12 }
-    default: return null
+    case 'patina': return patina
+    case 'contrast': return contrast
+    case 'original': return null
+    default: return { ...patina, sky: contrast.light, shade: contrast.shade }
   }
 }
 export const look = materialPreview(globalThis.location?.search)
@@ -34,8 +38,8 @@ function daylight(night) {
   vec3 directSun=reflectedLight.directDiffuse;
   vec3 skyFill=reflectedLight.indirectDiffuse;
   vec3 sunShare=directSun/max(vec3(.001),directSun+skyFill);
-  vec3 daylightTint=mix(vec3(-.26,-.18,.06),vec3(.38,.25,.11),sunShare);
-  outgoingLight*=1.+daylightWeight*daylightTint
+  float skyWeight=${look.sky ?? look.light}*(1.-${night});
+  outgoingLight*=1.+mix(skyWeight*vec3(-.26,-.18,.06),daylightWeight*vec3(.38,.25,.11),sunShare)
     +${look.warmth}*(1.-${night})*vec3(.17,.046,-.095);
   `
 }
