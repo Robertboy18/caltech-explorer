@@ -1805,3 +1805,15 @@ dialog .friend-actions button:hover { background: #ffffff20 }
   pointer-events: none;
 }
 #hud #nowPlaying[hidden] { display: none; }
+
+/* A link that sits and behaves like the menu's buttons. */
+dialog > a.wide {
+  box-sizing: border-box;
+  justify-content: center;
+  border-radius: 10px;
+  color: inherit;
+  font-weight: 760;
+  text-decoration: none;
+}
+dialog > a.wide:hover { background: #ffffff20; }
+dialog > a.wide:focus-visible { outline: 2px solid #ffb268; }

@@ -17,7 +17,7 @@ test('a night visit opens at night and offers daylight once', async ({ page }) =
   await expect(page.locator('#daylight')).toHaveCount(0)
 })
 
-test('a daytime visit offers nothing, and the afternoon can be kept', async ({ page }) => {
+test('a daytime visit offers nothing, and the menu links to the source', async ({ page }) => {
   // 11:00 am in Pasadena.
   await page.clock.setFixedTime(new Date('2026-06-21T18:00:00Z'))
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
@@ -26,10 +26,13 @@ test('a daytime visit offers nothing, and the afternoon can be kept', async ({ p
   await expect(page.locator('#time')).toContainText('11:00')
   await expect(page.locator('#daylight')).toHaveCount(0)
   await page.locator('#settings').click()
-  await page.locator('#openingTime').selectOption('afternoon')
-  await page.reload()
-  await ready(page)
-  await expect(page.locator('#time')).toContainText('2:30')
+  await expect(page.locator('dialog')).not.toContainText('Visits open at')
+  await expect(page.locator('dialog')).not.toContainText('Reset walk')
+  const source = page.getByRole('link', { name: 'Source Code' })
+  await expect(source).toHaveAttribute('href', 'https://github.com/Robertboy18/caltech-explorer/tree/main')
+  await expect(source).toHaveAttribute('target', '_blank')
+  // Last in the menu.
+  await expect(page.locator('dialog > :last-child')).toHaveText('Source Code')
 })
 
 test('a game that takes over the clock withdraws the daylight offer', async ({ page }) => {

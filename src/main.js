@@ -25,8 +25,6 @@ import {
   cannonTick,
 } from './fleming'
 import { benchInReach } from './benchReach'
-import { resetTourProgress } from './tourProgress'
-import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
 import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
@@ -240,11 +238,11 @@ addEventListener('resize', () => {
   rooms.invalidate()
 })
 document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
-// A visit opens at the real time in Pasadena, unless daylight was asked for.
-const startKey = 'caltech.start'
+// A visit opens at the real time in Pasadena. No control writes this key:
+// browser specs set it so that they run in daylight at any hour.
 let startPreference
 try {
-  startPreference = localStorage.getItem(startKey)
+  startPreference = localStorage.getItem('caltech.start')
 } catch { /* Without storage every visit opens at the real time. */ }
 const opening = openingClock(startPreference, Date.now())
 let ms = opening.ms,
@@ -561,8 +559,6 @@ function settings() {
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
       '<label class="quality wide">Music<select id="musicPiece"></select></label>' +
-      '<label class="quality wide">Visits open at<select id="openingTime">' +
-      '<option value="live">The time at Caltech now</option><option value="afternoon">Afternoon</option></select></label>' +
       '<label class="quality wide">Ground view<select id="groundView">' +
       '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
@@ -570,7 +566,8 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
+      '<button id="report">Report a fix</button>' +
+      '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
   refreshBuddyControl()
@@ -583,14 +580,6 @@ function settings() {
   }
   const quality = $('#quality')
   music?.setting($('#musicPiece'))
-  const openingTime = $('#openingTime')
-  openingTime.value = startPreference === 'afternoon' ? 'afternoon' : 'live'
-  openingTime.onchange = () => {
-    startPreference = openingTime.value
-    try {
-      localStorage.setItem(startKey, startPreference)
-    } catch { /* Keep the choice for this session. */ }
-  }
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
@@ -627,13 +616,6 @@ function settings() {
     } catch {
       button.textContent = 'Performance panel unavailable. Try reconnecting.'
     }
-  }
-  $('#clearVisits').onclick = event => {
-    resetTourProgress()
-    resetCafeOrder()
-    games.hunts.clear()
-    event.currentTarget.textContent = 'Walk, hunts and order cleared'
-    event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
 }

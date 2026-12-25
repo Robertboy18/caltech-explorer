@@ -86,11 +86,6 @@ test('a self-guided hunt preserves the route preview and never awards from fligh
   await expect(page.locator('#hunt')).toContainText('porch')
   await button(page, 'Other games').click()
   await expect(page.locator('.game').first()).toBeVisible()
-  await page.click('#close')
-  await page.click('#settings')
-  await page.click('#clearVisits')
-  expect(await progress(page)).toBeUndefined()
-  await expect(page.locator('#games')).not.toHaveAttribute('data-clue')
   expect(errors).toEqual([])
 })
 
