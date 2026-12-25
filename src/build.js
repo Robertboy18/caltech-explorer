@@ -1,3 +1,4 @@
+import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
 import { gardenCanopy, gardenShade, gardenDetails } from './throopGarden'
@@ -126,6 +127,7 @@ const mat = new T.MeshLambertMaterial({
 })
 export const nightLight = { value: 0 }
 const poolsMap = poolSource()
+const localGrade = { value: null }
 const centerGrade = { value: 0 }
 mat.onBeforeCompile = haze
 const finishes = { value: null }
@@ -141,6 +143,7 @@ architecture.onBeforeCompile = (shader) => {
       '#include <opaque_fragment>',
       'outgoingLight+=lamps*max(0.,glow)*vec3(1.,.58,.235);\n#include <opaque_fragment>',
     )
+  if (look) shader.uniforms.localGrade = localGrade
   glazing(shader, centerGrade)
 }
 const cube = new T.BoxGeometry(),
@@ -1251,6 +1254,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
     contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
   }
   const ground = grid.elevation
+  if (look) localGrade.value = gradeMap(ground)
   const fixtures = []
   await pause('Building the campus…')
   const table = finishTable()

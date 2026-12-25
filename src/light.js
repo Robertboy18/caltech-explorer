@@ -1,3 +1,4 @@
+import { look } from './materialPreview'
 import * as T from 'three'
 import { air } from './weather'
 import { yieldTask } from './loadSlices'
@@ -152,7 +153,8 @@ export function photographicLight(renderer) {
     vec3 Y=smallest(positionAt(at+dy)-P,P-positionAt(at-dy));
     vec3 N=normalize(cross(X,Y));
     // A tightly spaced inner ring for small objects and a wider one for walls.
-    float radius=min(84.,(1.58+d*.049)/(lens.y*stepUV.y*d));
+    float reach=${look ? (1 + look.shade).toFixed(2) : '1.'};
+    float radius=min(84.,(1.58*reach+d*.049)/(lens.y*stepUV.y*d));
     float a=noise*6.283185;
     vec2 spoke=vec2(cos(a),sin(a));
     float sum=0.;
@@ -162,7 +164,7 @@ export function photographicLight(renderer) {
       vec3 off=positionAt(uv)-P;
       float l=length(off)+.0001;
       float elev=dot(N,off)/l;
-      float falloff=1.-smoothstep(.1+d*.009,1.6+d*.065,l);
+      float falloff=1.-smoothstep(.1+d*.009,1.6*reach+d*.065,l);
       sum+=max(0.,elev-.096)*falloff;
       spoke=mat2(-.73737,.67549,-.67549,-.73737)*spoke;
     }
@@ -209,6 +211,7 @@ export function photographicLight(renderer) {
     if(wetPass && sampleColor.a<.986 && d<80.)
       col=reflectedLightAt(col,d,1.-sampleColor.a);
     float ao=occlusion(d,noise);
+    ${look ? `ao=min(.82,ao*(1.+${look.shade}));` : ''}
     col*=1.-ao*vec3(1.,.982,.941);
     // Mild toe for shaded areas and a gradual roll-off on sunlit plaster.
     float L=dot(col,vec3(.2126,.7152,.0722));

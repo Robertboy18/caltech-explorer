@@ -1,3 +1,4 @@
+import { groundFinish } from './materialPreview'
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
 import { poolShader, poolUniforms } from './lighting'
 import * as T from 'three'
@@ -469,6 +470,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    diffuseColor.rgb=base;
   `,
       ).replace('#include <opaque_fragment>', `
+        ${groundFinish}
         float pool=poolLight(terrainPoint);
         outgoingLight+=night*pool*diffuseColor.rgb*poolColor(terrainPoint);
         float coat=0.;

@@ -1,3 +1,4 @@
+import { wallFinish } from './materialPreview'
 import { grain, joints } from './grain'
 import { receiveBikeShadow } from './bikeShadow'
 import { storefrontShader, terraceReflection } from './terraceReflection'
@@ -223,6 +224,7 @@ export function glazing(shader, centerGrade) {
     io +
     joints +
     storefrontShader +
+    (wallFinish ? 'uniform sampler2D localGrade;\n' : '') +
     'uniform sampler2D grain,environmentStrip;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -416,6 +418,7 @@ export function glazing(shader, centerGrade) {
    if(lamps>0. && worldN.y>.5 && glow<=0.)
      outgoingLight+=lamps*poolLight(pointOnWall)*diffuseColor.rgb*poolColor(pointOnWall);
  }
+ ${wallFinish}
  // Contact shadow under the lintel and at both jambs, with a thin,
  // sky-facing glazing bead. Fade it before the sash is subpixel.
  if(sash.z>.5 && abs(worldN.y)<.25){
