@@ -69,6 +69,7 @@ import { wilsonDrive } from './wilsonDrive'
 import { streetObjects, isStreet } from './streets'
 import { gymTrees, gymOutline } from './braunPlan'
 import { gymRoof, brownFront } from './aquatics'
+import { flightMaterials } from './flightShading'
 import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
@@ -138,7 +139,14 @@ architecture.onBeforeCompile = (shader) => {
   poolUniforms(shader, poolsMap)
   finishShader(shader, finishes)
   shader.fragmentShader =
-    poolShader + 'uniform float lamps; varying float glow;\n' +
+    poolShader + `
+      #ifdef DRY_DAY_FLIGHT
+        const float lamps=0.;
+      #else
+        uniform float lamps;
+      #endif
+      varying float glow;
+    ` +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       'outgoingLight+=lamps*max(0.,glow)*vec3(1.,.58,.235);\n#include <opaque_fragment>',
@@ -146,6 +154,7 @@ architecture.onBeforeCompile = (shader) => {
   if (look) shader.uniforms.localGrade = localGrade
   glazing(shader, centerGrade)
 }
+flightMaterials(architecture, 106)
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 24),
   postLOD = cylinderLOD(round),

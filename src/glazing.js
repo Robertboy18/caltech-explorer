@@ -235,7 +235,11 @@ export function glazing(shader, centerGrade) {
  vec3 worldN=flatWorld;
  vec3 eyeRay=normalize(pointOnWall-cameraPosition);
  float dist=length(vViewPosition);
- float detail=1.-smoothstep(24.,105.,dist);
+ #ifdef DISTANT_SURFACE
+   const float detail=0.;
+ #else
+   float detail=1.-smoothstep(24.,105.,dist);
+ #endif
  vec2 wall=vec2(dot(pointOnWall.xz,vec2(.933,.97)),pointOnWall.y);
  vec2 st=mix(wall,pointOnWall.xz,step(.74,abs(worldN.y)));
  vec4 weather=texture2D(grain,st*.109);
@@ -382,6 +386,7 @@ export function glazing(shader, centerGrade) {
    if(worldN.y>.56&&vColor.r>2.05*vColor.g){
      // Follow the eaves even on a rotated lot. Use horizontal courses for
      // a level cap, where there is no projected normal to normalize.
+     #ifndef DISTANT_SURFACE
      vec2 slope=worldN.xz/max(.001,length(worldN.xz));
      if(dot(slope,slope)<.5)slope=vec2(0.,1.);
      vec2 roof=vec2(dot(pointOnWall.xz,vec2(slope.y,-slope.x)),
@@ -393,6 +398,7 @@ export function glazing(shader, centerGrade) {
      float ridge=cos(cell.x*6.283)*(1.-smoothstep(.22,.5,footprint.x));
      float courses=1.-smoothstep(.25,.75,max(footprint.x,footprint.y));
      surface*=1.+(.225*ridge+courses*(-.41*grout(cell,.034)+.3*tile))*(1.-smoothstep(29.,92.,dist));
+     #endif
      // Larger patches of weathering survive the flight camera's mip levels.
      surface*=1.+.38*(texture2D(grain,pointOnWall.xz*.023).r-.5);
    }else if(pane>1.5&&pane<2.5){
@@ -416,7 +422,9 @@ export function glazing(shader, centerGrade) {
      surface-=.155*castPanel*grout(joint,.003)*detail;
      surface+=(.13+.07*castPanel)*(wash.a-.5)+.105*(wash.r-.5);
    }else if(vColor.r>.19 && abs(worldN.y)>.99){
+     #ifndef DISTANT_SURFACE
      surface-=.12*grout(st/1.87,.004)*(1.-smoothstep(12.,40.,dist));
+     #endif
    }
    outgoingLight*=mix(1.,surface,.45+.55*detail);
    if(glow < -1.)outgoingLight+=lamps*(-glow-1.)*diffuseColor.rgb*vec3(.853,.976,1.039);

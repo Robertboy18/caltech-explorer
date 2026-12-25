@@ -90,6 +90,11 @@ ${profiles}
 // Compare neighbouring height samples before lighting. Project the two
 // slopes back onto the tangent plane, including on angled and curved faces.
 vec2 surfaceMaps(Surface m, vec3 p, vec3 n, float recess, inout vec3 shadingNormal){
+  #ifdef DISTANT_SURFACE
+    // At zero weight the normal still goes through the final normalization.
+    shadingNormal=normalize(shadingNormal);
+    return vec2(0.,m.power);
+  #else
   bool top=abs(n.y)>.74;
   vec3 u=top||abs(n.z)>=abs(n.x)?vec3(1,0,0):vec3(0,0,1);
   vec3 v=top?vec3(0,0,1):vec3(0,1,0);
@@ -113,6 +118,7 @@ vec2 surfaceMaps(Surface m, vec3 p, vec3 n, float recess, inout vec3 shadingNorm
   shadingNormal=normalize(shadingNormal-nearWeight*mat3(viewMatrix)*slope);
   float spec=data.g*(1.-.88*clamp(recess,0.,1.))*nearWeight;
   return vec2(spec*m.shine,m.power);
+  #endif
 }
 `
 

@@ -180,6 +180,7 @@ export function receiveBikeShadow(shader, point) {
   Object.assign(shader.uniforms, uniforms, lampUniforms)
   shader.fragmentShader = projection + lampShader + shader.fragmentShader.replace('#include <lights_fragment_end>', `
     #include <lights_fragment_end>
+    #if !defined(DRY_DAY_FLIGHT) && !defined(DISTANT_SURFACE)
     if (bikePresent && length(vViewPosition) < 22.) {
       if (bikeSun) {
         float visibleSun=1.-riderShadow(${point});
@@ -200,5 +201,6 @@ export function receiveBikeShadow(shader, point) {
       reflectedLight.directDiffuse *= contact;
       reflectedLight.directSpecular *= contact;
     }
+    #endif
   `)
 }

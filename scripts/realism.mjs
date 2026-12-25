@@ -21,6 +21,11 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.FLIGHT_TRIALS && file.endsWith('/src/main.js')) {
+      const call = 'shadeFlight(cam.position,'
+      if (!code.includes(call)) throw Error('Flight comparison hook is out of date')
+      code = code.replace(call, 'if (qa.fullSurface) drawCampus(); else ' + call)
+    }
     if (['walkers','library'].includes(process.env.PANE_TRIALS)) {
       // Compare the same instant, without a ripple advancing or a pool
       // reusing the first draw's reflection in the second draw.
@@ -298,7 +303,9 @@ const mobile = process.env.MOBILE === '1'
 const viewport = mobile ? devices['Pixel 7'].viewport : { width: 1200, height: 740 }
 const day = '2026-12-18T13:30:00-08:00',
   night = '2026-12-18T21:30:00-08:00'
-const page = await browser.newPage(mobile ? devices['Pixel 7'] : { viewport })
+const page = await browser.newPage(mobile ? devices['Pixel 7'] : {
+  viewport, deviceScaleFactor: process.env.FLIGHT_TRIALS ? 2 : 1,
+})
 const errors = []
 page.on('pageerror', (e) => {
   errors.push(e.message)
@@ -3989,6 +3996,33 @@ async function parkingPass() {
   }
 }
 
+// FLIGHT_TRIALS=1 TIMING_ONLY=1 node scripts/realism.mjs flight
+// Alternate in one browser so both paths see the same scene, shader cache
+// and display. Discard the first frames after each camera reset.
+async function flightTrials() {
+  const results = []
+  for (const [pose, key] of [
+    [[80, 172, -.4, -.45, 60], 'w'],
+    [[8, 62, 1.4, -.61, 118], 'ArrowRight'],
+    [[-221, -190, 2.68, -.39, 44], 'w'],
+  ]) {
+    for (const full of [true, false, false, true]) {
+      await page.evaluate(value => { qa.fullSurface = value }, full)
+      await outdoor(...pose)
+      await settle(8)
+      if (key === 'w') await page.keyboard.down('Shift')
+      const frames = (await hold(key, 110)).slice(12)
+      if (key === 'w') await page.keyboard.up('Shift')
+      const meanMs = (frames.at(-1)[0] - frames[0][0]) / (frames.length - 1)
+      const gpu = frames.filter(row => row[4] > 0)
+      const gpuMs = gpu.length ? gpu.reduce((sum, row) => sum + row[4], 0) / gpu.length : null
+      results.push({ pose, key, full, meanMs, gpuMs, ...frameSample(frames, key) })
+    }
+  }
+  await page.evaluate(() => { qa.fullSurface = false })
+  return results
+}
+
 async function flyThrough() {
   await outdoor(126, 264, 0, -0.49, 62)
   await settle(30)
@@ -4524,7 +4558,13 @@ try {
   if (process.env.WORKSHOP_RIDES === '1')report.shops=await workshopRides()
   if (process.env.SERVICE_RIDES === '1') report.serviceRides = await serviceRides()
   if (process.env.MALL_RIDES === '1') report.mallRides = await mallRides()
-  if (process.env.STRIDE_TRIALS) {
+  if (process.env.FLIGHT_TRIALS) {
+    report.size = await page.evaluate(() => {
+      const gl = qa.renderer.getContext()
+      return [gl.drawingBufferWidth, gl.drawingBufferHeight]
+    })
+    report.flightTrials = await flightTrials()
+  } else if (process.env.STRIDE_TRIALS) {
     await strideTrials(report)
   } else if (process.env.LILY_TRIALS) {
     await lilyTrials(report)

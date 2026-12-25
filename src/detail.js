@@ -1,3 +1,4 @@
+import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
 import { gymYaw, gymPoint, bedDepth } from './braunPlan'
@@ -75,8 +76,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
     s.vertexShader = 'varying vec3 terrainPoint;\n' + s.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainPoint=position;')
     s.fragmentShader = poolShader +
-      'uniform bool wetPass; uniform sampler2D rainField; uniform vec3 tile,skylight,sunward; uniform float damp,airTime,rainfall;\n' +
-      'varying vec3 terrainPoint; uniform sampler2D roads, planting, grain; uniform float night;\n' +
+      `
+      uniform bool wetPass; uniform sampler2D rainField; uniform vec3 tile,skylight,sunward;
+      uniform float airTime,rainfall;
+      varying vec3 terrainPoint; uniform sampler2D roads, planting, grain;
+      #ifdef DRY_DAY_FLIGHT
+        const float night=0., damp=0.;
+      #else
+        uniform float night, damp;
+      #endif
+      ` +
       joints + courtPaving +
       s.fragmentShader.replace(
         '#include <map_fragment>',
@@ -89,7 +98,11 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float dist=length(vViewPosition);
    float pavement=smoothstep(.018,.13,diffuseColor.r-diffuseColor.b);
    vec3 base=diffuseColor.rgb;
-   float sharp=1.-smoothstep(25.,150.,dist);
+   #ifdef DISTANT_SURFACE
+     const float sharp=0.;
+   #else
+     float sharp=1.-smoothstep(25.,150.,dist);
+   #endif
    // Recover a crisp grass/concrete boundary from the antialiased plan.
    if(base.g>base.b&&base.r>base.b&&base.g>.145&&base.r<.82){
      float offset=(texture2D(planting,vMapUv).r*255.-128.)/127.;
@@ -268,6 +281,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
    vec2 road=texture2D(roads,roadUV).rg;
    float verge=(road.r*255.-128.)/127.;
+   // Only a thin strip samples the adjoining lawn. Its neighbours can
+   // be road pixels that never take that branch. Use the terrain footprint
+   // for mip selection so curb edges stay stable across shader variants.
+   vec2 mapDx=dFdx(vMapUv), mapDy=dFdy(vMapUv);
    // No terrain material or slab seams inside the street, including junctions.
    if(verge<=0.){
      base=mix(vec3(.089,.098,.105),vec3(.175,.184,.195),min(1.,road.g*2.));
@@ -281,7 +298,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      vec2 normal=vec2(texture2D(roads,roadUV+dx).r-texture2D(roads,roadUV-dx).r,
                       texture2D(roads,roadUV+dz).r-texture2D(roads,roadUV-dz).r);
      normal/=max(length(normal),.001);
-     vec3 outside=texture2D(map,vMapUv+normal*vec2(1.,-1.)*(.74-verge)/2000.).rgb;
+     vec2 shoulder=vMapUv+normal*vec2(1.,-1.)*(.74-verge)/2000.;
+     vec3 outside=textureGrad(map,shoulder,mapDx,mapDy).rgb;
      if(outside.g>max(outside.r,outside.b)+.045 && lawnMask<.5){
        base=vec3(.211,.314,.089);
        pavement=0.;
@@ -534,5 +552,5 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         if(wetPass)gl_FragColor.a=1.-coat;
       `)
   }
-  return mat
+  return flightMaterials(mat, 151)
 }

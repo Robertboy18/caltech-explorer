@@ -50,6 +50,7 @@ import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
 import { ranges } from './distance'
+import { flightShading, surfaceOrder } from './flightShading'
 import { addedSince, campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
 import { traditions } from './traditions'
@@ -173,6 +174,9 @@ const prepare = meshes => {
     expose.prepareModel(mesh, scene, cam, lightweight(graphics.level))
 }
 prepare(campusShaders(scene.children))
+renderer.setOpaqueSort(surfaceOrder)
+const shadeFlight = flightShading(scene, mesh =>
+  expose.prepareModel(mesh, scene, cam, lightweight(graphics.level)))
 await loadingStep()
 const signalStart = scene.children.length
 const updateSignals = streetLights(scene, ground)
@@ -1207,6 +1211,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   rooms.invalidate()
   last = performance.now()
 })
+const drawCampus = () => expose(scene, cam, low)
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
     requestAnimationFrame(frame)
@@ -1565,7 +1570,8 @@ function frame(now) {
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
     renderBikeShadow(renderer, sun, walk || mode === 2 ? bike : null, !!walk, fleet.active, sight)
-    expose(scene, cam, low)
+    const dryDay = nightLight.value === 0 && air.damp.value === 0
+    shadeFlight(cam.position, dryDay, drawCampus, mode !== 1 || !!fleet.active)
     develop()
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
