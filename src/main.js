@@ -31,6 +31,7 @@ import { parseView, report, viewLink } from './report'
 import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
 import { cannonCrew } from './cannonCrew'
+import { hardStop, walkUp } from './together/movement'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
@@ -386,6 +387,14 @@ const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
   bikeStepBlocked(x, z, wheel) ||
   ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
   social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
+// Where a step on foot ends once the people in the way are counted. All of
+// them are weighed together, so one cannot push the walker back out of another.
+function aroundPeople(from, dx, dz, dt) {
+  const to = { x: from.x + dx, z: from.z + dz }
+  const people = [...(ground.peopleNear?.(from, to) ?? []), ...(social?.near(from) ?? [])]
+  const end = walkUp(from, to, people, dt)
+  return [end.x - from.x, end.z - from.z]
+}
 function onUpperWalk(){
   if(stairY===undefined)return false
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
@@ -1310,19 +1319,32 @@ function frame(now) {
     const stride = step * (rooms.inGym ? 1 : .61) / Math.max(1, Math.hypot(f, s))
     const at = social?.connected && rooms.location()?.here
     const before = at && { x: at.x, z: at.z }
-    rooms.walk((a * f + b * s) * stride, (-b * f + a * s) * stride)
-    // Indoors as outside, stop against a teammate instead of passing into them.
-    if (before && social.blocks(before, at)) Object.assign(at, before)
+    let dx = (a * f + b * s) * stride, dz = (-b * f + a * s) * stride
+    // Indoors as outside, walk round a teammate instead of into them.
+    // Campus walkers stand in other coordinates, so they are not counted here.
+    if (before) {
+      const to = walkUp(before, { x: before.x + dx, z: before.z + dz }, social.near(before), dt)
+      dx = to.x - before.x
+      dz = to.z - before.z
+    }
+    rooms.walk(dx, dz)
+    if (before && social.blocks(before, at, false, hardStop)) Object.assign(at, before)
   }
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
     bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
-  } else
+  } else {
+    let dx = (a * f + b * s) * step, dz = (-b * f + a * s) * step
+    // People never block on stairs, galleries or the gun, where there is no
+    // room to get round them.
+    if (mode === 0 && !fleet.active && perch === undefined && stairY === undefined &&
+        walkingStep(p.x + dx, p.z + dz) === undefined)
+      [dx, dz] = aroundPeople(p, dx, dz, dt)
     move(
       p,
-      (a * f + b * s) * step,
-      (-b * f + a * s) * step,
+      dx,
+      dz,
       (x, z) => {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
         if (mode === 1) {
@@ -1341,8 +1363,8 @@ function frame(now) {
             stairY=undefined
             return false
           }
-          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z) ||
-            social?.blocks(p, {x,z})) return true
+          if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z,false,hardStop) ||
+            social?.blocks(p, {x,z}, false, hardStop)) return true
           // The raised or moving gun holds a visitor. Once it rests low they can hop off.
           if(perch!==undefined && cannonHolds(from,to)) return true
           if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true
@@ -1355,6 +1377,7 @@ function frame(now) {
       mode !== 2,
       mode === 0 ? groundStride : undefined,
     )
+  }
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
   // Ease out of a teammate whose screen let them walk into this player.

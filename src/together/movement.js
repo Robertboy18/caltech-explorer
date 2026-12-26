@@ -20,6 +20,38 @@ export function crowded(from, to, others, bike = false, radius) {
   })
 }
 
+// The room a walker is given. `hardStop` only catches what slips past it,
+// such as one half of a step being refused by a wall.
+export const elbowRoom = reach.foot, hardStop = 0.55
+// How far a step on foot really goes. Refusing the whole step left a fast
+// walker stopping and lurching behind a slow one. Instead the nearer the edge
+// of their room, the less of the approach is allowed, and whatever carries on
+// round them is kept. The easing also smooths out a teammate's figure, which
+// moves in pulses as their positions arrive.
+const closing = 8
+export function walkUp(from, to, others, dt, radius = elbowRoom) {
+  const stepX = to.x - from.x, stepZ = to.z - from.z
+  const share = 1 - Math.exp(-closing * dt)
+  let { x, z } = to
+  for (const o of others) {
+    const gap = Math.hypot(from.x - o.x, from.z - o.z)
+    // A rider takes more room than someone standing.
+    const room = o.mode === 2 ? Math.max(radius, reach.bike) : radius
+    if (gap > room + 1.5) continue
+    // Exactly on top of them, any way is out.
+    if (gap < 1e-6) continue
+    const nx = (from.x - o.x) / gap, nz = (from.z - o.z) / gap
+    const approach = -((x - from.x) * nx + (z - from.z) * nz)
+    const excess = approach - Math.max(0, gap - room) * share
+    if (excess <= 0) continue
+    x += nx * excess
+    z += nz * excess
+  }
+  // Several people can push different ways. Never send a step backward.
+  if ((x - from.x) * stepX + (z - from.z) * stepZ < 0) return { x: from.x, z: from.z }
+  return { x, z }
+}
+
 // A teammate is drawn where they were a moment ago: their trip to the room,
 // ours back, and the easing. Our own delay stands in for theirs.
 export const lagBehind = (oneWay = 0) => 0.1 + 2 * Math.min(oneWay, 0.3)

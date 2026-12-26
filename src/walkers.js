@@ -270,7 +270,7 @@ export function walkers(
     const shift = schedule(hour)
     const bike = vehicle === 'bike'
     const sameLevel = (x,z) => Math.abs(ground(x,z)-floor) < 1.2
-    ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z,wheel=false) => {
+    ground.peopleBlocked = (x,z,mode,oldX=player.x,oldZ=player.z,wheel=false,radius) => {
       const riding = mode === 2
       const fast = motion ? firmly(player.pedalSpeed, motion.rules) : knocks(player.pedalSpeed)
       if (riding && fast) return false
@@ -278,11 +278,23 @@ export function walkers(
       return nearby.some(p => {
         // Feet can step over to someone lying down. A bike goes around.
         if (p.fall && !riding) return false
-        const hit = crowded(from, to, [{x:p.X,z:p.Z}], riding, wheel ? .45 : undefined) &&
+        const hit = crowded(from, to, [{x:p.X,z:p.Z}], riding, wheel ? .45 : radius) &&
           sameLevel(p.X,p.Z)
         if (hit) probes.add(p)
         return hit
       })
+    }
+    ground.peopleNear = (from, to) => {
+      const dx = to.x - from.x, dz = to.z - from.z, length = Math.hypot(dx, dz)
+      if (!length) return []
+      const near = nearby.filter(p => !p.fall && sameLevel(p.X,p.Z))
+      // Whoever is just ahead starts to step aside before being reached.
+      for (const p of near) {
+        const along = ((p.X-from.x)*dx + (p.Z-from.z)*dz) / length
+        const across = Math.abs((p.X-from.x)*dz - (p.Z-from.z)*dx) / length
+        if (along > 0 && along < 1.6 && across < .74) probes.add(p)
+      }
+      return near.map(p => ({x:p.X,z:p.Z}))
     }
     nearby = []
     const occupied = []

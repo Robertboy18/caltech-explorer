@@ -195,20 +195,28 @@ export function together(api) {
           .map((v) => ({ x: v.X, z: v.Z })),
       )
   }
-  // Stop against a teammate where they are drawn, before the room has to.
-  function blocks(from, to, bike, radius) {
-    if (!active || seat || !previous || p.knockdown) return false
-    const { falls, rules } = state.world.motion
-    // Fast enough to topple: the room will knock them down, so ride on.
-    if (bike && firmly(p.pedalSpeed, rules)) return false
-    const others = teammates(previous.room, previous.y)
+  // Teammates in the way, counted where they are drawn.
+  function inTheWay(from, bike) {
+    const { falls } = state.world.motion
+    return teammates(previous.room, previous.y)
       .filter((q) => bike || !falls[q.id])
       .flatMap((q) => {
         const drawn = drawnAt(q), at = held(from, drawn, sideOf(q.id))
         // An overlap is settled where it is; otherwise look ahead of them.
         return at === drawn ? ahead(drawn, peers.velocity(q.id), lagBehind(delay)) : [at]
       })
-    return crowded(from, to, others, bike, radius)
+  }
+  const solid = () => active && !seat && previous && !p.knockdown
+  // Stop against a teammate, before the room has to.
+  function blocks(from, to, bike, radius) {
+    if (!solid()) return false
+    // Fast enough to topple: the room will knock them down, so ride on.
+    if (bike && firmly(p.pedalSpeed, state.world.motion.rules)) return false
+    return crowded(from, to, inTheWay(from, bike), bike, radius)
+  }
+  // Teammates a walker should slow for and go round.
+  function near(from) {
+    return solid() ? inTheWay(from, false) : []
   }
   // How far to ease this player, on foot, out of a teammate they are inside.
   function separate(at, dt) {
@@ -526,6 +534,7 @@ export function together(api) {
     },
     blocks,
     separate,
+    near,
     get cartGap() {
       return cartGap()
     },
