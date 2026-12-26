@@ -24,8 +24,11 @@ import {
 
 // Tells clients this room knocks down for reversing bikes and fits narrow ones.
 export const rules = 2
-export function initMotion() {
-  return { students: {}, falls: {}, period: 1, rules }
+// Students keep one of four daily schedules.
+const periodAt = (hour) => hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
+
+export function initMotion(hour = 14) {
+  return { students: {}, falls: {}, period: periodAt(hour), rules }
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -54,8 +57,7 @@ function endTask(record, now) {
 
 export function advanceMotion(s, now) {
   const m = s.world.motion
-  const hour = worldHour(s.world, now)
-  const period = hour < 6 || hour >= 20 ? 3 : hour < 12 ? 0 : hour < 16 ? 1 : 2
+  const period = periodAt(worldHour(s.world, now))
   let changed = m.period !== period
   m.period = period
   for (const [id, hit] of Object.entries(m.falls)) {

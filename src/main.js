@@ -25,8 +25,6 @@ import {
   cannonTick,
 } from './fleming'
 import { benchInReach } from './benchReach'
-import { resetTourProgress } from './tourProgress'
-import { resetCafeOrder } from './cafe'
 import { parseView, report, viewLink } from './report'
 import { keepPlace, keptPlace } from './resume'
 import { roomObjects } from './roomObjects'
@@ -61,7 +59,7 @@ import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
 import { soccerPlay } from './soccerPlay'
-import { soundtrack } from './music'
+import { campusMusic } from './musicControls'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
 import { quakes } from './quakes'
@@ -72,6 +70,7 @@ import { soundscape } from './soundscape'
 import { weatherPanel, weatherSummary } from './weatherPanel'
 import { selectWeather, weatherKind } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
+import { openingClock, darkOutside } from './openingTime'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
 import { move, buildingIndex, roofAt } from './geo'
@@ -244,8 +243,15 @@ addEventListener('resize', () => {
   rooms.invalidate()
 })
 document.addEventListener('visibilitychange', () => graphics.reset(performance.now()))
-let ms = afternoon(Date.now()),
-  syncClock = false,
+// A visit opens at the real time in Pasadena. No control writes this key:
+// browser specs set it so that they run in daylight at any hour.
+let startPreference
+try {
+  startPreference = localStorage.getItem('caltech.start')
+} catch { /* Without storage every visit opens at the real time. */ }
+const opening = openingClock(startPreference, Date.now())
+let ms = opening.ms,
+  syncClock = opening.live,
   speed = 1,
   mode = 1,
   labels = true
@@ -342,6 +348,31 @@ function roomEnvironment(world, t, host) {
   if (historyView?.node.isConnected) historyView.sync(world.era,host)
   else historyView=null
 }
+// Arriving at night is true to life but shows little of the campus. Offer the
+// day once, and withdraw the offer as soon as the time is changed another way.
+function offerDaylight() {
+  const offer = document.createElement('button')
+  offer.id = 'daylight'
+  offer.textContent = 'It’s night at Caltech · See daylight'
+  const withdraw = () => {
+    clearInterval(watch)
+    clearTimeout(expiry)
+    offer.remove()
+  }
+  const watch = setInterval(() => {
+    // A game or a shared room can take over the clock.
+    if (!syncClock || speed !== 1 || customs.active || social?.connected) withdraw()
+  }, 500)
+  const expiry = setTimeout(withdraw, 30000)
+  offer.onclick = () => {
+    ms = afternoon(ms)
+    syncClock = false
+    drawn = null
+    lastUpdate = -Infinity
+    withdraw()
+  }
+  $('#hud').append(offer)
+}
 function sendSky() {
   if(social?.host) social.action('environment',{action:'time',ms,speed,live:syncClock})
 }
@@ -357,7 +388,8 @@ function sendWeather() {
 const fleet = carts(scene, ground, (x, z, driving) =>
   obstruction(buildingAt, wet, ground, x, z, undefined, driving, false, driving ? .52 : undefined), localRooms || hostedRooms)
 // The soundtrack is set up with the controls, further down.
-let musicOutput = () => undefined
+let music,
+  musicOutput = () => undefined
 const driveSound = cartMotor(() => musicOutput())
 prepare(viewShaders(crowdModels()))
 if (!lightweight(graphics.level)) prepareRiderShadow(renderer, bike, fleet.models[0].wheels)
@@ -539,6 +571,8 @@ function settings() {
       Object.entries(profiles).map(([value, profile]) =>
         '<option value="' + value + '">' + profile.name + '</option>').join('') +
       '</select></label><div id="gpu" hidden><span></span><button>Restart</button></div>' +
+      '<label class="quality wide">Music<select id="musicPiece"></select></label>' +
+      '<button id="musicNext">Next track</button>' +
       '<label class="quality wide">Ground view<select id="groundView">' +
       '<option value="follow">Follow</option><option value="first">First person</option></select></label>' +
       (import.meta.env.PROD && !localRooms ? '<button id="install">' + icon('install') +
@@ -546,7 +580,8 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="report">Report a fix</button><button id="clearVisits">Reset walk, hunts and café order</button>',
+      '<button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
+      '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
   refreshBuddyControl()
@@ -558,6 +593,7 @@ function settings() {
     settings()
   }
   const quality = $('#quality')
+  music?.menu({ select: $('#musicPiece'), next: $('#musicNext'), credits: $('#musicCredits') })
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
@@ -594,13 +630,6 @@ function settings() {
     } catch {
       button.textContent = 'Performance panel unavailable. Try reconnecting.'
     }
-  }
-  $('#clearVisits').onclick = event => {
-    resetTourProgress()
-    resetCafeOrder()
-    games.hunts.clear()
-    event.currentTarget.textContent = 'Walk, hunts and order cleared'
-    event.currentTarget.disabled = true
   }
   $('#report').onclick = reportFix
 }
@@ -1010,7 +1039,10 @@ talk.onclick = () => {
     chat(nearby, modal, weatherKind(skyOptions), buddies)
   }
 }
-musicOutput = soundtrack($('#music'))
+// The frame loop stops in a hidden tab while the music plays on.
+music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
+  held: !!games.running && speed !== 1 }))
+musicOutput = music.output
 document
   .querySelectorAll('.mode')
   .forEach((el, i) => (el.onclick = () => setMode(i)))
@@ -1977,6 +2009,7 @@ if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') p
 frame(last)
 startup = performance.now()
 $('#loading').remove()
+if (syncClock && darkOutside(ms)) offerDaylight()
 // Only once the campus is up, so an interrupted load keeps the earlier place.
 const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
 addEventListener('pagehide', savePlace)

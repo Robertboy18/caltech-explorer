@@ -1,5 +1,5 @@
 import { newMatch, touchBall } from '../src/soccer.js'
-import { environment, changeEnvironment } from './clock.js'
+import { environment, changeEnvironment, worldHour } from './clock.js'
 import { recruit, releaseBuddy } from './buddies.js'
 import { initMotion, advanceMotion, talkTo, studentPosition } from './motion.js'
 import { createObjects, objectAction, tickObjects, releaseObjects } from './objects.js'
@@ -11,9 +11,10 @@ import {
 } from './activities.js'
 
 export function createWorld(wall) {
+  const opened = environment(wall)
   return {
-    ...environment(wall),
-    motion: initMotion(),
+    ...opened,
+    motion: initMotion(worldHour(opened, 0)),
     objects: createObjects(),
     activities: createActivities(),
     soccer: newMatch(),

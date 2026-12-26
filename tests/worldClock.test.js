@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { environment, changeEnvironment, worldDate, worldHour } from '../rooms/clock.js'
 import { roomNow, wake, sleep } from '../rooms/lifetime.js'
+import { createWorld } from '../rooms/world.js'
+import { advanceMotion } from '../rooms/motion.js'
 
 test('a dormant room holds the exact simulation tick across a restart', () => {
   const s = { elapsed: 0 }
@@ -14,7 +16,7 @@ test('a dormant room holds the exact simulation tick across a restart', () => {
 })
 test('sky and wind are anchored to room time, including after a speed change', () => {
   const w = environment(Date.UTC(2026, 11, 20, 18))
-  expect(worldHour(w, 100)).toBe(14)
+  expect(worldHour(w, 100)).toBe(10)
   const ms = worldDate(w, 12000)
   expect(changeEnvironment(w, { action: 'time', ms, speed: 60 }, 12000)).toBe(true)
   expect(worldDate(w, 13000)).toBe(ms + 60000)
@@ -29,10 +31,12 @@ test('sky and wind are anchored to room time, including after a speed change', (
   ])
     expect(changeEnvironment(w, bad, 0)).toBe(false)
 })
-test('Pasadena midnight in summer and a sleeping live room follow the wall clock', () => {
+test('a new room opens live at the real time and still follows it after sleeping', () => {
   const wall = Date.UTC(2026, 6, 7, 7, 15)
   const world = environment(wall)
-  expect(world.clock.ms).toBe(Date.UTC(2026, 6, 7, 21, 30))
+  expect(world.clock).toMatchObject({ ms: wall, live: true, speed: 1 })
+  // 00:15 on a summer night in Pasadena.
+  expect(worldHour(world, 0)).toBe(0)
   const s = { world, elapsed: 0 }
   wake(s, wall)
   changeEnvironment(world, { action: 'time', live: true, speed: 1 }, 0, wall)
@@ -40,4 +44,11 @@ test('Pasadena midnight in summer and a sleeping live room follow the wall clock
   wake(s, wall + 900000)
   expect(roomNow(s, wall + 900100)).toBe(500)
   expect(worldDate(world, 500)).toBe(wall + 900100)
+})
+test('a room opened at any hour needs no schedule correction on its first tick', () => {
+  for (const hour of [3, 9, 14, 17, 22]) {
+    // Pacific standard time is eight hours behind UTC.
+    const world = createWorld(Date.UTC(2026, 11, 20, hour + 8))
+    expect(advanceMotion({ world, players: [], carts: [] }, 100)).toBe(false)
+  }
 })
