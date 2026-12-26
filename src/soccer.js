@@ -6,7 +6,8 @@ import { pitches } from './pitches.js'
 // Larger than a real ball, so it can be seen from behind a player.
 export const ballRadius = 0.17
 export const goalHalf = 3.66, crossbar = 2.44, netDepth = 2
-const post = 0.06, boards = 2
+export const post = 0.06
+const boards = 2
 const step = 1000 / 60, dt = 1 / 60
 const celebration = 2500
 // A rider or a walker brushing the ball.
@@ -30,9 +31,9 @@ export function toPitch(pitch, x, z) {
 const resting = (b) => b.h <= ballRadius && !b.dh && !b.du && !b.dv
 
 // Bounce off a round bar, given the offset from its centre in two of the axes.
-function bar(b, a, c, atA, atC, da, dc) {
+export function bar(b, a, c, atA, atC, da, dc) {
   const x = b[a] - atA, y = b[c] - atC, gap = x * x + y * y, clear = ballRadius + post
-  if (gap >= clear * clear || !gap) return
+  if (gap >= clear * clear || !gap) return false
   const d = Math.sqrt(gap), nx = x / d, ny = y / d
   const into = b[da] * nx + b[dc] * ny
   if (into < 0) {
@@ -41,17 +42,15 @@ function bar(b, a, c, atA, atC, da, dc) {
   }
   b[a] = atA + nx * clear
   b[c] = atC + ny * clear
+  return true
 }
 
-function roll(b, now) {
-  if (b.hold && now >= b.hold) return void Object.assign(b, spot(), { hold: 0 })
-  const [, , , length, width] = pitches[b.pitch]
-  const line = length / 2, side = width / 2 + boards
-  const wasU = b.u, wasV = b.v
-  b.dh -= 9.81 * dt
-  b.u += b.du * dt
-  b.v += b.dv * dt
-  b.h += b.dh * dt
+/** One step of flight, bounce and drag, in place. Shared with matches. */
+export function fly(b, h = dt) {
+  b.dh -= 9.81 * h
+  b.u += b.du * h
+  b.v += b.dv * h
+  b.h += b.dh * h
   if (b.h <= ballRadius) {
     b.h = ballRadius
     if (b.dh < -1.2) {
@@ -64,10 +63,18 @@ function roll(b, now) {
   if (speed) {
     // Turf drags a rolling ball to rest; the air barely slows a flying one.
     const drag = b.h <= ballRadius && !b.dh ? 1.1 + 0.22 * speed : 0.06 * speed
-    const keep = Math.max(0, speed - drag * dt) / speed
+    const keep = Math.max(0, speed - drag * h) / speed
     b.du *= keep
     b.dv *= keep
   }
+}
+
+function roll(b, now) {
+  if (b.hold && now >= b.hold) return void Object.assign(b, spot(), { hold: 0 })
+  const [, , , length, width] = pitches[b.pitch]
+  const line = length / 2, side = width / 2 + boards
+  const wasU = b.u, wasV = b.v
+  fly(b)
   for (const end of [-1, 1]) {
     if (b.h < crossbar + ballRadius)
       for (const at of [-goalHalf, goalHalf]) bar(b, 'u', 'v', end * line, at, 'du', 'dv')

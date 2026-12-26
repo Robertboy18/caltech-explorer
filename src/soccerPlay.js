@@ -60,7 +60,7 @@ export function soccerPlay(scene, ground, board, room) {
     const mesh = ballMesh(), shade = shadow()
     mesh.name = 'soccer ball ' + i
     scene.add(mesh, shade)
-    return { i, ball, source: null, sent: 0, sentAt: 0, fix: [0, 0, 0], mesh, shade, hint: ghost(mesh) }
+    return { i, ball, source: null, sent: 0, sentAt: 0, touched: -Infinity, fix: [0, 0, 0], mesh, shade, hint: ghost(mesh) }
   })
   const where = (b) => {
     const [x, z] = toWorld(b.pitch, b.u, b.v)
@@ -107,6 +107,8 @@ export function soccerPlay(scene, ground, board, room) {
   function touch(o, { vx, vz, vy }) {
     const move = { vx: limit(vx, 25), vz: limit(vz, 25), vy: limit(vy, 8, 0) }
     o.ball = strike(o.ball, move)
+    // The ball leaves through the player's own feet before they can meet it again.
+    o.touched = now
     if (!shared) return
     link.send({ type: 'ball', pitch: o.i, ...move })
     o.sent = now || 1
@@ -121,7 +123,7 @@ export function soccerPlay(scene, ground, board, room) {
       let moved = false, near = null
       for (const o of balls) {
         const running = Math.hypot(velocity.x, velocity.z) < 15
-        if (active && running && !(o.sent && now - o.sent < 150)) {
+        if (active && running && !(now - o.touched < 150)) {
           const met = contact(o.ball, p, velocity)
           if (met) touch(o, met)
         }

@@ -112,3 +112,13 @@ test('a kick made before the next frame after joining still reaches the room', (
   play.offer(beside())[1]()
   expect(sent).toHaveLength(1)
 })
+
+// Kicking back through yourself: the ball passes your own legs, not off them.
+test('a kick toward your own side of the ball is not undone by your body', () => {
+  const { play, run, ball } = game()
+  run(900, 0.1)
+  const facing = { ...beside(), yaw: Math.PI }
+  play.offer(facing)[1]()
+  run(1012, 1, facing)
+  expect(ball().z).toBeGreaterThan(z + 4)
+})
