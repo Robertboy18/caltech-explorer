@@ -6,6 +6,7 @@ import { recoverReach, sweptCamera } from './lens'
 import { driverZ } from './cartStops'
 import { receiveCabShadow, riderShadowLayer } from './bikeShadow'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
+import { kickFoot } from './kickPose'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
   chrome = 0xc4ccd2,
@@ -341,8 +342,8 @@ export function bicycle(bike, part, ball, box, stick, model) {
         ? T.MathUtils.lerp(-1.04, raised + (pose.brush ? s * .1 : 0), pose.hold)
         : -1.04 - s * swing * (.48 + .23 * run)
       for (const l of legs) {
-        const [offset, lift] = travel && !pose
-          ? strideFoot(stride + (l.s < 0 ? .5 : 0), length, run)
+        const [offset, lift] = l.s > 0 && p.kick !== undefined ? kickFoot(p.kick)
+          : travel && !pose ? strideFoot(stride + (l.s < 0 ? .5 : 0), length, run)
           : [-.04, 0]
         const foot = [l.hip[0], drop + sink + .055 + lift, l.hip[2] + offset]
         const joint = knee(l.hip, foot)
