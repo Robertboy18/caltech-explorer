@@ -1,3 +1,4 @@
+import { newMatch } from '../src/soccer.js'
 import { createWorld, releaseWorld, worldCommand } from './world.js'
 import { releaseBuddy } from './buddies.js'
 import { roomNow, wake, sleep, retention } from './lifetime.js'
@@ -130,6 +131,8 @@ export function restore(s, active, now) {
   s.world ??= createWorld(now)
   // A saved world takes on the collision rules of the room now serving it.
   s.world.motion.rules = rules
+  // A world saved before there was soccer still shares its balls.
+  s.world.soccer ??= newMatch()
   s.revision ??= 0
   s.elapsed ??= 0
   if (active.length) wake(s, now)

@@ -183,5 +183,9 @@ export function soundscape(scene, options) {
     get failed() {
       return unavailable
     },
+    /** The context these sounds are playing through, if they are. */
+    get output() {
+      return enabled && ctx?.state === 'running' ? ctx : undefined
+    },
   }
 }

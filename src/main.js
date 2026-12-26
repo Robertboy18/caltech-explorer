@@ -58,7 +58,7 @@ import { places } from './places'
 import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
-import { soccerPlay } from './soccerPlay'
+import { kickaround } from './kickaround'
 import { campusMusic } from './musicControls'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -520,6 +520,8 @@ function help() {
         ['Bike · pedal / steer', 'W S / A D'],
         ['Bike or cart · orbit camera', 'Drag'],
         ['Bike or cart · brake', 'Space'],
+        ['Soccer · kick a ball in reach (hold for power)', 'Space'],
+        ['Soccer · soft pass', 'F'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
         ['Enter building / nearby activity', 'E'],
@@ -540,6 +542,7 @@ function help() {
         .join('') +
       '<p>Open the map and choose Walk, Fly or Bike for simulator directions. Pick a destination, then start the route. Follow the line or use the map. Jump moves you straight there.</p>' +
       '<p>On touchscreens, drag the joystick to move. Push past the top edge to sprint. Swipe the scene to look around.</p>' +
+      '<p>Near a soccer ball on a touchscreen, tap Kick (hold it for a harder shot) or Pass.</p>' +
       '<p>Release to coast. Pull back or press S to brake, then keep holding to reverse.</p>',
     'help',
   )
@@ -873,19 +876,14 @@ function outdoorSeat(cart) {
   const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }
 }
-const scoreline = document.createElement('div')
-scoreline.id = 'score'
-scoreline.setAttribute('role', 'status')
-scoreline.hidden = true
-$('#hud').append(scoreline)
-const soccer = soccerPlay(scene, ground, {
-  show(text) {
-    if (scoreline.hidden !== !text) scoreline.hidden = !text
-    if (text && scoreline.textContent !== text) scoreline.textContent = text
-  },
-}, () => social?.connected
+const soccer = kickaround(scene, ground, $('#hud'), () => social?.connected
   ? { now: social.now(), balls: social.world.soccer, send: social.send }
-  : undefined)
+  : undefined, {
+  p,
+  canKick: () => mode === 0 && canPlay(),
+  sprint: () => !!(keys.ShiftLeft || sprinting),
+  audio: () => musicOutput() ?? ambient.output,
+})
 // On foot or on a bike, outdoors, with nothing else going on.
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
   !photo && !p.seat && !p.knockdown && !p.fall
@@ -1053,6 +1051,7 @@ const reset = () => {
   driveSound.stop()
   cancelLook()
   cancelStick()
+  soccer.cancel()
 }
 let photo = false
 function photoMode(enabled) {
@@ -1100,8 +1099,8 @@ onkeydown = (e) => {
     }
     if (games.frozen || !/^(Key[WASD]|ShiftLeft|Arrow.+)$/.test(e.code)) return
   }
-  // Space kicks too. It does nothing else on foot.
-  if (e.code === 'Space' && !e.repeat) kickOffer()?.[1]()
+  // Space and F kick a ball in reach. Neither does anything else on foot.
+  soccer.down(e.code, e.repeat)
   keys[e.code] = true
   syncCartSound()
   // Space is held to brake or climb. Cancel its repeats too, or releasing
@@ -1126,9 +1125,13 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
+  soccer.up(e.code, !dialog.open)
   keys[e.code] = false
   // macOS sends no keyup for a letter let go while Command is held.
-  if (e.key === 'Meta') for (const code in keys) keys[code] = false
+  if (e.key === 'Meta') {
+    for (const code in keys) keys[code] = false
+    soccer.cancel()
+  }
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
@@ -1412,6 +1415,7 @@ function frame(now) {
   }
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
+  if (soccer.frame()) drawn = null
   // Ease out of a teammate whose screen let them walk into this player.
   if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
     const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)

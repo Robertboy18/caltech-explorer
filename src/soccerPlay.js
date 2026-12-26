@@ -1,10 +1,25 @@
 import * as T from 'three'
-import { advance, ballRadius, contact, kickVelocity, newMatch, strike, toPitch, toWorld } from './soccer'
+import {
+  advance, ballRadius, centred, contact, kickVelocity, newMatch, outside, resting, steer, strike, toPitch,
+  toWorld,
+} from './soccer'
 import { pitches } from './pitches'
 
 const fields = ['North Field', 'South Field']
 const grid = 1000 / 60
-const kickReach = 1.3
+// How close a ball has to be to kick it: any side of the body, or further ahead.
+const kickReach = 1.3, frontReach = 2.2
+// Dribbled this recently, a ball further ahead can still be struck. A room
+// believes less, because the pose it holds is a little behind the player.
+const recall = 1500, dribbleReach = 3.4, sharedReach = 2.6
+const standing = { x: 0, z: 0 }
+// A press this long before the ball arrives still counts.
+const early = 250
+// Contact waits this long after a touch. A deliberate kick waits longer, so a
+// slow ball sent back through the kicker's own legs gets clear of them.
+const nudge = 150, cleared = 300
+// A solo ball left out of play, with nobody this close, comes back.
+const lostAfter = 8000, lostRange = 15
 // How long to wait for the room to agree to a touch.
 const patience = 1500
 const limit = (v, most, least = -most) => Math.max(least, Math.min(most, v))
@@ -38,7 +53,7 @@ const shadow = () => new T.Mesh(
 // something is in front of it.
 const ghost = (ball) => {
   const mesh = new T.Mesh(ball.geometry, new T.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, depthFunc: T.GreaterDepth,
+    vertexColors: true, transparent: true, opacity: 0.25, depthWrite: false, depthFunc: T.GreaterDepth,
   }))
   mesh.renderOrder = 10
   mesh.visible = false
@@ -50,17 +65,19 @@ const ghost = (ball) => {
  * The balls on the pitches as this screen shows and plays them.
  * @param {T.Scene} scene
  * @param {(x:number,z:number)=>number} ground
- * @param {{show(text:string|null):void}} board the scoreboard
+ * @param {{show(text:string|null):void, goal?(text:string|null):void}} board
  * @param {()=>({now:number,balls?:object[],send(m:object):void}|undefined)} room
+ * @param {(move:{vx:number,vz:number,vy:number})=>void} [kicked] after a kick or pass
  */
-export function soccerPlay(scene, ground, board, room) {
-  let shared = false, now = 0, time = 0, link
+export function soccerPlay(scene, ground, board, room, kicked = () => {}) {
+  let shared = false, now = 0, time = 0, link, pending = null, trapping = false, pace = standing
   const axis = new T.Vector3()
   const balls = newMatch().map((ball, i) => {
     const mesh = ballMesh(), shade = shadow()
     mesh.name = 'soccer ball ' + i
     scene.add(mesh, shade)
-    return { i, ball, source: null, sent: 0, sentAt: 0, fix: [0, 0, 0], mesh, shade, hint: ghost(mesh) }
+    return { i, ball, source: null, sent: 0, sentAt: 0, free: -Infinity, held: -Infinity, lost: null,
+      fix: [0, 0, 0], mesh, shade, hint: ghost(mesh) }
   })
   const where = (b) => {
     const [x, z] = toWorld(b.pitch, b.u, b.v)
@@ -84,6 +101,8 @@ export function soccerPlay(scene, ground, board, room) {
         o.ball = { ...o.ball, t, hold: 0 }
         o.source = null
         o.sent = 0
+        o.lost = null
+        o.held = -Infinity
       }
     }
     time = shared ? link.now : now
@@ -104,13 +123,55 @@ export function soccerPlay(scene, ground, board, room) {
     }
   }
 
-  function touch(o, { vx, vz, vy }) {
+  function touch(o, { vx, vz, vy }, wait) {
     const move = { vx: limit(vx, 25), vz: limit(vz, 25), vy: limit(vy, 8, 0) }
     o.ball = strike(o.ball, move)
+    // The ball leaves through the player's own feet before they can meet it again.
+    o.free = now + wait
     if (!shared) return
     link.send({ type: 'ball', pitch: o.i, ...move })
     o.sent = now || 1
     o.sentAt = time
+  }
+
+  const away = (o, p) => {
+    const [x, , z] = where(o.ball)
+    return Math.hypot(x - p.x, z - p.z)
+  }
+  function within(o, p) {
+    const [x, , z] = where(o.ball)
+    const gap = Math.hypot(x - p.x, z - p.z)
+    if (gap < kickReach) return true
+    // The cosine of the angle between the ball and the way the player faces.
+    const facing = ((x - p.x) * Math.sin(p.yaw) - (z - p.z) * Math.cos(p.yaw)) / gap
+    const dribbled = now - o.held < recall
+    return facing > 0.5 && gap < (dribbled ? (shared ? sharedReach : dribbleReach) : frontReach)
+  }
+  const inReach = (p) => balls.find((o) => !o.ball.hold && o.ball.h < 1.2 && within(o, p))
+
+  // A touch from the body: run into it, or keep hold of it round a turn.
+  function dribble(o, p, velocity) {
+    const met = contact(o.ball, p, velocity, trapping) ??
+      (now - o.held < recall ? steer(o.ball, p, velocity) : undefined)
+    if (!met) return
+    touch(o, met, nudge)
+    o.held = now
+  }
+
+  function strikeNow(o, move) {
+    pending = null
+    o.held = -Infinity
+    touch(o, move, cleared)
+    kicked(move)
+  }
+
+  function retrieve(o, p) {
+    const { ball } = o
+    if (ball.hold || !resting(ball) || !outside(ball) || away(o, p) < lostRange) o.lost = null
+    else if (now - (o.lost ??= now) >= lostAfter) {
+      o.ball = centred(ball)
+      o.lost = null
+    }
   }
 
   return {
@@ -118,13 +179,17 @@ export function soccerPlay(scene, ground, board, room) {
     tick(t, p, velocity, dt, active) {
       now = t
       sync()
+      // Faster than anyone runs is a jump to a new place.
+      const running = Math.hypot(velocity.x, velocity.z) < 15
+      pace = running ? velocity : standing
+      // Before contact, so a ball arriving at a waiting kick is not trapped first.
+      if (pending && (!active || now > pending.until)) pending = null
+      const arrived = pending && inReach(p)
+      if (arrived) strikeNow(arrived, pending.make(pace))
       let moved = false, near = null
       for (const o of balls) {
-        const running = Math.hypot(velocity.x, velocity.z) < 15
-        if (active && running && !(o.sent && now - o.sent < 150)) {
-          const met = contact(o.ball, p, velocity)
-          if (met) touch(o, met)
-        }
+        if (active && running && now >= o.free) dribble(o, p, velocity)
+        if (!shared) retrieve(o, p)
         const keep = Math.exp(-12 * dt)
         o.fix = o.fix.map((f) => (Math.abs(f) < 0.005 ? 0 : f * keep))
         const at = where(o.ball)
@@ -149,20 +214,42 @@ export function soccerPlay(scene, ground, board, room) {
         const [, , , length, width] = pitches[o.i]
         if (Math.abs(u) < length / 2 + 15 && Math.abs(v) < width / 2 + 15) near = o
       }
-      board.show(near && `${near.ball.hold ? 'Goal! ' : ''}${fields[near.i]} · ${near.ball.score.join(' – ')}`)
+      const tally = near && `${fields[near.i]} · ${near.ball.score.join(' – ')}`
+      board.show(near && `${near.ball.hold ? 'Goal! ' : ''}${tally}`)
+      board.goal?.(near?.ball.hold ? tally : null)
       return moved
     },
     /** The kick offered to a player standing at the ball. */
     offer(p, hard = () => false) {
-      const o = balls.find(({ ball }) => {
-        const [x, h, z] = where(ball)
-        return !ball.hold && h < 1.2 && Math.hypot(x - p.x, z - p.z) < kickReach
-      })
+      const o = inReach(p)
       return o && ['Kick the ball', () => {
         // A room may have been joined since the last frame was drawn.
         sync()
-        touch(o, kickVelocity(p.yaw, p.pitch, hard()))
+        strikeNow(o, kickVelocity(p.yaw, p.pitch, hard()))
       }]
     },
+    /**
+     * Kick the ball in reach, or keep the press for the one about to arrive.
+     * @param {(velocity:{x:number,z:number}) => {vx:number,vz:number,vy:number}} make asked
+     *   when it is struck, with how the player is moving
+     * @returns whether it was struck at once
+     */
+    kick(p, make) {
+      sync()
+      const o = inReach(p)
+      if (o) strikeNow(o, make(pace))
+      else pending = { make, until: now + early }
+      return !!o
+    },
+    cancel() {
+      pending = null
+      trapping = false
+    },
+    /** While a kick is being charged, a ball that arrives is stopped. */
+    trap(on) {
+      trapping = on
+    },
+    /** How far the closest ball in play is from the player, in metres. */
+    nearest: (p) => Math.min(...balls.filter(o => !o.ball.hold).map(o => away(o, p))),
   }
 }

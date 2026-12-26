@@ -1,0 +1,115 @@
+#hud #goalBanner,
+#hud #kickCharge,
+#hud #kickPad {
+  position: absolute;
+  color: #fff;
+}
+/* `#hud > div` sets display, which would otherwise show what is hidden. */
+#hud #goalBanner[hidden],
+#hud #kickCharge[hidden],
+#hud #kickPad,
+.playing #hud #goalBanner,
+.playing #hud #kickCharge {
+  display: none;
+}
+#hud #goalBanner {
+  top: 27%;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  padding: 10px 34px 12px;
+  border-radius: 20px;
+  background: #152533e8;
+  border: 2px solid #ff7028;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: goal-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+#goalBanner strong {
+  font-size: clamp(40px, 11vw, 78px);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #ff984e;
+}
+#goalBanner span {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes goal-in {
+  from { opacity: 0; scale: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud #goalBanner { animation: none; }
+}
+#hud #kickCharge {
+  left: 50%;
+  bottom: 176px;
+  transform: translateX(-50%);
+  width: min(190px, 50vw);
+  height: 12px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #152533e8;
+  border: 1px solid #ffffff66;
+  pointer-events: none;
+}
+#kickCharge i {
+  flex: 1;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #ffd25a, #ff7028);
+  transform-origin: left;
+}
+@media (max-width: 700px) {
+  #hud #kickCharge { bottom: 208px; }
+  /* Below the mini-map. */
+  #hud #goalBanner { top: 34%; }
+}
+/* Over the prompt, which sits higher on a tall screen. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #hud #kickCharge { bottom: 266px; }
+}
+/* Read out, not shown: the banner says it in large letters. */
+#score .unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  /* Where the flying buttons sit, which a walker has no use for. */
+  #hud #kickPad:not([hidden]) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 10px;
+    right: calc(env(safe-area-inset-right, 0px) + 77px);
+    bottom: 86px;
+  }
+  .playing #hud #kickPad:not([hidden]) { display: none; }
+  #kickPad button {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid #fff9;
+    background: #ff7028e6;
+    color: #fff;
+    font-weight: 800;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #kickPad button:first-child {
+    width: 58px;
+    height: 58px;
+    background: #152533e8;
+  }
+  #kickPad button:active { filter: brightness(1.25); }
+}
+@media (pointer: coarse) and (max-width: 359px) {
+  #kickPad button { width: 60px; height: 60px; }
+  #kickPad button:first-child { width: 50px; height: 50px; }
+}
