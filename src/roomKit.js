@@ -495,6 +495,12 @@ export function polishedFloor(
   }
   dry.rotation.x = -Math.PI / 2
   dry.position.set(left + width / 2, 0, back + depth / 2)
+  // The floor blurs its reflection with samples about two texels apart. Read
+  // a level of detail that wide, or the gaps turn each thin ceiling lamp
+  // into a stack of stripes that crawls as the visitor walks.
+  const roughness = finish.roughness ?? 1
+  const blurLevel = Math.max(0, Math.log2(
+    Math.max(0.003 * roughness * reflectionWidth, 0.005 * roughness * reflectionHeight)))
   const shader = {
     ...Reflector.ReflectorShader,
     vertexShader: `
@@ -527,10 +533,11 @@ export function polishedFloor(
         vec3 blur=vec3(0.);
         if (glossy) {
           st=projection.xy/projection.w;
-          vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+          vec2 spread=vec2(.003,.005)*${roughness.toFixed(3)};
+          const float blurLevel = ${blurLevel.toFixed(3)};
           for(int i=-2;i<=2;i++) {
             for(int j=-1;j<=1;j++) {
-              blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
+              blur+=textureLod(tDiffuse,st+vec2(float(j),float(i))*spread,blurLevel).rgb;
             }
           }
         }
@@ -545,8 +552,12 @@ export function polishedFloor(
     shader,
     textureWidth: reflectionWidth,
     textureHeight: reflectionHeight,
-    multisample: 0,
+    // Thin lamps also need smooth edges in the small reflected image.
+    multisample: 4,
   })
+  const reflected = mirror.getRenderTarget().texture
+  reflected.generateMipmaps = true
+  reflected.minFilter = T.LinearMipmapLinearFilter
   if (detail) Object.assign(mirror.material.uniforms, detail.uniforms)
   mirror.material.uniforms.slab = { value: texture }
   mirror.material.uniforms.daylight = { value: 1 }

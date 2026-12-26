@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { ShaderLib } from 'three'
 import { stubRoomCanvas } from './roomCanvas'
-import { counterProbe, roomKit } from '../src/roomKit'
+import { counterProbe, polishedFloor, roomKit } from '../src/roomKit'
 import { campusRoom } from '../src/campusRooms'
 import { uvFinish } from '../src/finishMaps'
 import { grain } from '../src/grain'
@@ -93,4 +93,23 @@ test('equal fixtures at opposite ends of a room cast equal pools of light', () =
   } finally {
     kit.dispose()
   }
+})
+
+// Thin ceiling lamps came out of the floor as stacks of stripes that crawled
+// as the visitor walked: the blur skipped texels between its samples.
+test('the floor blur leaves no gaps between its samples', () => {
+  stubRoomCanvas()
+  for (const roughness of [0.44, 1, 1.55, 2])
+    for (const size of [[320, 192], [384, 240], [768, 448]]) {
+      const floor = polishedFloor(roomKit(1), -1, -1, 2, 2, {
+        roughness, reflectionSize: size, light: 'vec3 lit=base; float reflection=.1;',
+      })
+      const level = Number(floor.mirror.material.fragmentShader.match(/blurLevel = ([\d.]+)/)[1])
+      // A sample read from level n is at least 2^n texels wide.
+      expect(2 ** level).toBeGreaterThanOrEqual(0.003 * roughness * size[0] - 0.01)
+      expect(2 ** level).toBeGreaterThanOrEqual(0.005 * roughness * size[1] - 0.01)
+      const target = floor.mirror.getRenderTarget()
+      expect(target.texture.generateMipmaps).toBe(true)
+      expect(target.samples).toBe(4)
+    }
 })
