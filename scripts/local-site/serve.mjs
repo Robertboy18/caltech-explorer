@@ -1,5 +1,5 @@
-// Serve the published release at 127.0.0.1:4192 and pass room traffic to the
-// room server. `current` is a link that publishing swaps in one step, so a
+// Serve the published release at 127.0.0.1:4192 (PORT and LOCAL_SITE point a
+// second copy elsewhere, for testing) and pass room traffic to the room server. `current` is a link that publishing swaps in one step, so a
 // visitor never receives half of one release and half of another.
 import { createServer, request } from 'node:http'
 import { createReadStream } from 'node:fs'
@@ -7,9 +7,12 @@ import { realpath, stat } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { extname, join, sep } from 'node:path'
 
-const port = 4192,
-  rooms = 4292
-const current = new URL('../../.cache/local-site/current', import.meta.url).pathname
+const port = Number(process.env.PORT || 4192),
+  rooms = Number(process.env.ROOM_PORT || 4292)
+const current = join(
+  process.env.LOCAL_SITE || new URL('../../.cache/local-site', import.meta.url).pathname,
+  'current',
+)
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',

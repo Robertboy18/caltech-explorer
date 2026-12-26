@@ -3,10 +3,11 @@
 // open page looks for a new release every 20 seconds instead of every half hour.
 import base from '../../vite.config.js'
 
+const port = process.env.PORT || '4192'
 const changes = {
   '/src/together/availability.js': [
     "origin === 'https://caltech.world' ||",
-    "origin === 'http://127.0.0.1:4192' || origin === 'http://localhost:4192' ||\n    origin === 'https://caltech.world' ||",
+    `origin === 'http://127.0.0.1:${port}' || origin === 'http://localhost:${port}' ||\n    origin === 'https://caltech.world' ||`,
   ],
   '/src/install.js': ['30 * 60 * 1000', '20 * 1000'],
 }

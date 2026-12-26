@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node
 import { join } from 'node:path'
 
 const root = new URL('../..', import.meta.url).pathname
-const home = join(root, '.cache/local-site')
+const home = process.env.LOCAL_SITE || join(root, '.cache/local-site')
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 
 if (git('status', '--porcelain')) throw Error('Commit first: a release is built only from committed work.')
