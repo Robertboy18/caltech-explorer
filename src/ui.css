@@ -1761,6 +1761,8 @@ dialog .friend-actions button:hover { background: #ffffff20 }
   white-space: nowrap;
   pointer-events: none;
 }
+/* `display` above would otherwise show an empty box away from the pitches. */
+#hud #score[hidden] { display: none; }
 /* Beside the map rather than over it on a narrow screen. */
 @media (max-width: 600px) {
   #hud #score {
