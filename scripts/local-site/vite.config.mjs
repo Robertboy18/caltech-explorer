@@ -19,6 +19,10 @@ export default {
       name: 'local-site',
       apply: 'build',
       enforce: 'pre',
+      transformIndexHtml(html) {
+        // Tells two builds of one commit apart when testing the update button.
+        if (process.env.STAMP) return html.replace('</head>', '<meta name="stamp" content="' + process.env.STAMP + '"></head>')
+      },
       transform(code, id) {
         const file = Object.keys(changes).find((name) => id.split('?')[0].endsWith(name))
         if (!file) return
