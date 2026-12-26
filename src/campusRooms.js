@@ -106,7 +106,12 @@ export function campusRoom(code,level,staged) {
   box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
   const features = build(props) ?? {}
   if (!features.customDoor) threshold(props, features.rise?.(d) ?? 0)
-  kit.finish()
+  const windows = dayPanes.map(({ position: p, geometry: g, rotation: r }) =>
+    [p.x, p.y, p.z, g.parameters.width, g.parameters.height, r.y])
+  if (open) windows.push([0, h / 2, -d, w * 2, h, 0])
+  if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
+  const materials = kit.finish(kit.assembly, windows)
+  const skylight = materials.find((m) => m.name === 'skylight')
   const carpet = [
     'einstein',
     '009',
@@ -155,6 +160,7 @@ export function campusRoom(code,level,staged) {
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
+  if (skylight) sky.groundColor.set('#fcfaf8')
   if (code === '093') sky.groundColor.set('#fbf8f1')
   const sun = new T.DirectionalLight(open ? 0xfff5e0 : 0xffebd0)
   sun.position.set(-6, 6, -4)
@@ -178,6 +184,8 @@ export function campusRoom(code,level,staged) {
     blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
       Boolean(features.blocked?.(x, z)) || blocked(x, z),
     light(day, low, dir = [0, 1, 0]) {
+      kit.field.roomDay.value = day
+      if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)
       sky.intensity = code === '093' ? 2.08 : 1.14 + day * (open ? 0.83 : 0.52)
       sun.intensity = 0.64 + day * (open ? 1.56 : 0.91)
       floor.update(day, low || carpet, dir)

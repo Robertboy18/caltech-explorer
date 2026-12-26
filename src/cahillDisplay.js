@@ -130,7 +130,9 @@ export function lightWall(kit, stars = []) {
     mesh.updateMatrix()
     slab.updateMatrix()
     const toWall = mesh.matrix.clone().invert().multiply(slab.matrix)
+    const previous = slab.material.onBeforeCompile
     slab.material.onBeforeCompile = (shader) => {
+      previous.call(slab.material, shader)
       Object.assign(shader.uniforms, {
         grainMap: { value: tex },
         cycle: phase,

@@ -113,7 +113,9 @@ export function lightMarket(materials, floor) {
   floor.mirror.material.uniforms.cloudCover = cloudCover
   floor.dry.name = 'Red Door · matte floor'
   floor.dry.material.fog = false // Match the planar shader even at the far end of the room.
+  const previous = floor.dry.material.onBeforeCompile
   floor.dry.material.onBeforeCompile = (shader) => {
+    previous.call(floor.dry.material, shader)
     Object.assign(shader.uniforms, { daylight, sun, cloudCover })
     shader.fragmentShader =
       'uniform float daylight; uniform vec3 sun;\n' +
@@ -135,7 +137,9 @@ export function lightMarket(materials, floor) {
       continue
     }
     if (mat.isMeshBasicMaterial) continue
+    const previous = mat.onBeforeCompile
     mat.onBeforeCompile = (shader) => {
+      previous.call(mat, shader)
       Object.assign(shader.uniforms, { daylight, sun, cloudCover })
       shader.vertexShader =
         'varying vec3 roomPoint;\n' +

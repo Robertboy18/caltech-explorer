@@ -3,7 +3,7 @@ import { painted } from './roomKit'
 const pi = Math.PI
 const steel = '#252f32',
   white = '#eee7d9',
-  honey = '#ca874d'
+  honey = '#d6ac80'
 
 function glazing(k, length, x, z, yaw, bays, timber) {
   const { box } = k.fixture(x, z, yaw)
@@ -78,11 +78,11 @@ export function lounge(k) {
   box(-0.34, h - 0.22, 0, 0.33, 0.41, 2 * d, '#928b7c')
   // Tall oak doors, reveals and a continuous ceiling reveal along the gallery.
   for (let i = -2; i <= 2; i++) {
-    box(w - 0.049, 1.87, i * 2.6, 0.1, 3.74, 2.57, i % 2 ? '#ac8c71' : '#c3976f', 'wood')
+    box(w - 0.049, 1.87, i * 2.6, 0.1, 3.74, 2.57, i % 2 ? '#c6a586' : '#d3b18a', 'wood')
     box(w - 0.11, 1.25, i * 2.6 + 0.74, 0.062, 0.53, 0.057, steel)
     k.drum(1.36, h - 0.32, i * 2.6, 0.145, 0.04, 0.145, '#fff1ce', 'light')
   }
-  const leather = '#b9602b'
+  const leather = '#ac5d34'
   for (const [x, y, z] of [
     [-2.7, 2.9, -0.7],
     [-1.86, 2.62, -0.48],

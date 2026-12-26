@@ -324,7 +324,7 @@ function baskets(kit) {
   kit.scene.add(rim)
   const y = court.rimHeight
   const cords = roomKit(1),
-    net = cords.assembly
+    net = new T.Group()
   net.name = 'Braun · practice net'
   net.position.y = y
   kit.scene.add(net)
@@ -385,7 +385,7 @@ function baskets(kit) {
         for (const k of [0, -1])
           beam(index ? frame : cords, knot(i, j), knot(i + k, j + 1), 0.005, 0.005, white)
   }
-  cords.finish()
+  cords.finish(net)
   // The open end stretches around a made shot, then swings back once
   // the ball has fully cleared it. The knots at the rim remain anchored.
   return (swish, height) => {

@@ -1,0 +1,96 @@
+import { expect, test, vi } from 'vitest'
+import { ShaderLib } from 'three'
+import { stubRoomCanvas } from './roomCanvas'
+import { counterProbe, roomKit } from '../src/roomKit'
+import { campusRoom } from '../src/campusRooms'
+import { uvFinish } from '../src/finishMaps'
+import { grain } from '../src/grain'
+
+function compile(material, type = 'phong') {
+  const { vertexShader, fragmentShader } = ShaderLib[type]
+  const shader = { uniforms: {}, vertexShader, fragmentShader }
+  material.onBeforeCompile(shader)
+  return shader
+}
+
+test('instanced finishes reuse exterior maps, isolate reflective metals and free only the room field', () => {
+  const kit = roomKit(42)
+  for (const finish of ['matte', 'leather', 'upholstery', 'metal', 'light']) {
+    kit.box(0, 2, 0, 1, 1, 1, '#fff', finish)
+  }
+  const materials = kit.finish()
+  const [wall, leather, cloth, steel, light] = materials
+  const field = kit.field.roomField.value
+  const release = vi.fn(),
+    shared = vi.fn()
+  field.addEventListener('dispose', release)
+  wall.bumpMap.addEventListener('dispose', shared)
+  const probe = counterProbe(kit.scene, materials)
+  try {
+    expect(wall.bumpMap).toBe(uvFinish('plaster', 1).bumpMap)
+    expect(leather.specularMap).toBe(uvFinish('panel', 1).specularMap)
+    expect(cloth.bumpMap).toBe(uvFinish('cloth', 1).bumpMap)
+    const shader = compile(wall)
+    expect(shader.uniforms.roomGrain.value).toBe(grain())
+    expect(shader.uniforms.roomField.value).toBe(field)
+    expect(shader.vertexShader).toContain('vBumpMapUv = pores')
+    expect(shader.fragmentShader).toContain('roomWash(finishPoint')
+    expect(light.isMeshBasicMaterial).toBe(true)
+    probe.prepare()
+    expect(steel.envMap.isCubeTexture).toBe(true)
+    for (const m of [wall, leather, cloth]) expect(m.envMap).toBeNull()
+  } finally {
+    probe.dispose()
+    kit.dispose()
+    wall.bumpMap.removeEventListener('dispose', shared)
+  }
+  expect(release).toHaveBeenCalledTimes(1)
+  expect(shared).not.toHaveBeenCalled()
+})
+
+test('Chen shares a bounded light field across both floor paths and dims the oculus at night', () => {
+  stubRoomCanvas()
+  try {
+    const room = campusRoom('018')
+    try {
+      const mirror = room.scene.children.find((m) => m.isReflector)
+      const dry = room.scene.children.find((m) => m.geometry === mirror.geometry && !m.isReflector)
+      const ceiling = room.scene.getObjectByName('drum skylight').material
+      const { roomDay, roomField } = mirror.material.uniforms
+      expect(compile(dry.material, 'basic').uniforms.roomField).toBe(roomField)
+      const { data } = roomField.value.image
+      expect(data.length).toBeLessThanOrEqual(112 * 48 * 112 * 4)
+      const peaks = [0, 0, 0]
+      for (let i = 0; i < data.length; i += 4)
+        for (let j = 0; j < 3; j++) peaks[j] = Math.max(peaks[j], data[i + j])
+      expect(peaks.every((v) => v > 175)).toBe(true)
+      room.light(0, true)
+      expect(roomDay.value).toBe(0)
+      expect(ceiling.color.r).toBeLessThan(0.15)
+      room.light(1, false)
+      expect(roomDay.value).toBe(1)
+      expect(ceiling.color.r).toBeCloseTo(1)
+    } finally {
+      room.dispose()
+    }
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('equal fixtures at opposite ends of a room cast equal pools of light', () => {
+  const kit = roomKit(7)
+  for (const x of [-4, 4]) kit.drum(x, 2, 0, 1, 0.1, 1, '#fff', 'light')
+  kit.finish()
+  try {
+    const { data, width } = kit.field.roomField.value.image
+    let difference = 0
+    for (let i = 0; i < data.length; i += 4) {
+      const reflected = i + 4 * (width - 1 - 2 * ((i / 4) % width))
+      difference = Math.max(difference, Math.abs(data[i + 1] - data[reflected + 1]))
+    }
+    expect(difference).toBeLessThanOrEqual(1)
+  } finally {
+    kit.dispose()
+  }
+})

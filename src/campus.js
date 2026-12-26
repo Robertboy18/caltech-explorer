@@ -7,12 +7,12 @@ import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
-import { terraceOutdoor } from './terrace'
+import { patioFurniture, terraceOutdoor } from './terrace'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
 import { broadTables } from './broadCafe'
-import { teakFrame, teakTop, umbrellaOrange } from './commons'
+import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { diningCourt, mallFurniture, lilyPools } from './plazas'
 import { aquatics } from './aquatics'
@@ -233,18 +233,6 @@ function auditorium(b, y) {
   b.cyl(x, y + 19.25, z, 0.115, 2, steel)
   b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
 }
-function patio(b, x, y, z, color) {
-  b.contacts?.circle(x,z,1.28,y-.1,y+1)
-  b.cyl(x, y + 0.79, z, 0.78, 0.08, teakTop)
-  b.cyl(x, y + 1.48, z, 0.05, 3, steel)
-  b.shape(new T.ConeGeometry(1.93, 0.72, 8), x, y + 2.93, z, 1, 1, 1, color)
-  for (let i = 0; i < 4; i++) {
-    const { box } = facade(b, x, y, z, (i * PI) / 2 + 0.24)
-    box(0, 0.47, 1.11, 0.5, 0.08, 0.5, teakTop)
-    box(0, 0.75, 1.33, 0.49, 0.49, 0.066, teakTop)
-    for (let s of [-1, 1]) box(0.2 * s, 0.23, 1.11, 0.04, 0.48, 0.4, teakFrame)
-  }
-}
 export function landmark(b, o) {
   let y = o.base
   switch (o.code) {
@@ -459,10 +447,11 @@ export function details(scene, b, ground, data, deck) {
   sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
   sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
   sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)
-  for (let [x, z] of [
-    [150,-283],[156,-283],[165,-283],
-    [150,-290],[156,-290],[165,-290],
-  ]) patio(b,x,ground(x,z),z,'#276458')
+  // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
+  patioFurniture(b, ground, [
+    [150, -283, 1, 0.24], [156, -283, 1, 0.24], [165, -283, 1, 0.24],
+    [150, -290, 1, 0.24], [156, -290, 1, 0.24], [165, -290, 1, 0.24],
+  ], Array(5).fill('#276458'))
   terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)

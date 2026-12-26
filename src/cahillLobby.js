@@ -452,7 +452,9 @@ function lobbyLighting(model) {
     if (!m?.emissive) return
     const glass = m.transparent
     m.customProgramCacheKey = () => (glass ? 'cahill-glass' : 'cahill-fill')
+    const previous = m.onBeforeCompile
     m.onBeforeCompile = (shader) => {
+      previous.call(m, shader)
       shader.uniforms.lobbyFill = fill
       shader.fragmentShader =
         'uniform float lobbyFill;\n' +

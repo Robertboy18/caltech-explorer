@@ -7,17 +7,18 @@ const pi = Math.PI
 // the game's opposite yaw convention and looks forward along -z.
 export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
+  const cover = k.code === '019' ? 'leather' : 'upholstery'
   const span = (width - (arms ? 0.2 : 0)) / count
   solid(0, 0, width, 0.86)
-  rounded(0, 0.28, 0, width, 0.28, 0.85, color)
+  rounded(0, 0.28, 0, width, 0.28, 0.85, color, cover)
   for (const s of [-1, 1]) {
-    if (arms) rounded(s * (width / 2 - 0.063), 0.53, 0, 0.126, 0.5, 0.84, color)
+    if (arms) rounded(s * (width / 2 - 0.063), 0.53, 0, 0.126, 0.5, 0.84, color, cover)
     for (const t of [-1, 1]) box(s * (width / 2 - 0.12), 0.093, t * 0.33, 0.042, 0.186, 0.042, black)
   }
   for (let i = 0; i < count; i++) {
     const u = (i - (count - 1) / 2) * span
-    rounded(u, 0.441, 0.09, span - 0.018, 0.13, 0.635, color)
-    rounded(u, 0.665, -0.31, span - 0.014, 0.48, 0.215, color, 'matte', 0, -0.115)
+    rounded(u, 0.441, 0.09, span - 0.018, 0.13, 0.635, color, cover)
+    rounded(u, 0.665, -0.31, span - 0.014, 0.48, 0.215, color, cover, 0, -0.115)
     k.seats.push({ x: x + u * Math.cos(yaw), y: 1.23, z: z - u * Math.sin(yaw), yaw: pi - yaw })
   }
 }
@@ -40,11 +41,12 @@ export function table(k, x, z, w, d, h, color, round = false) {
 export function chair(k, x, z, yaw, color, wood = false) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
   solid(0, 0, 0.49, 0.49)
-  rounded(0, 0.45, 0, 0.49, 0.08, 0.48, color)
-  rounded(0, 0.782, -0.226, 0.48, wood ? 0.115 : 0.37, 0.063, color, 'matte', 0, -0.12)
-  if (wood) for (let i = -2; i <= 2; i++) box(0.084 * i, 0.635, -0.213, 0.028, 0.32, 0.031, color)
+  const cover = wood ? 'wood' : 'upholstery'
+  rounded(0, 0.45, 0, 0.49, 0.08, 0.48, color, cover)
+  rounded(0, 0.782, -0.226, 0.48, wood ? 0.115 : 0.37, 0.063, color, cover, 0, -0.12)
+  if (wood) for (let i = -2; i <= 2; i++) box(0.084 * i, 0.635, -0.213, 0.028, 0.32, 0.031, color, 'wood')
   for (const s of [-1, 1])
-    for (const t of [-1, 1]) box(0.188 * s, 0.224, 0.19 * t, 0.036, 0.45, 0.036, wood ? color : black)
+    for (const t of [-1, 1]) box(0.188 * s, 0.224, 0.19 * t, 0.036, 0.45, 0.036, wood ? color : black, wood ? 'wood' : 'matte')
   k.seats.push({ x, z, y: 1.19, yaw: pi - yaw })
 }
 

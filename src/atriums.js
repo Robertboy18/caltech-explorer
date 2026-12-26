@@ -24,7 +24,7 @@ export function chen(k) {
       0.05,
       6.81 - i * 0.35,
       ['#eefaff', '#c9edf6', '#aedceb', '#a6d6ed', '#9bcee6'][Math.min(i, 4)],
-      'light',
+      'skylight',
     )
   gardenWindow(k, 0, -d + 0.07, 0, 14.75, 0.13, 7.63, 9, '#a39f91', 4)
   box(0, 4, -d + 1.3, 2 * w, 0.59, 2.62, cream)

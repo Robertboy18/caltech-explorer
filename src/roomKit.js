@@ -1,12 +1,14 @@
 import * as T from 'three'
+import { roomLight } from './roomLight'
+import { finishRoomMaterial, floorFinish } from './roomFinish'
 import { uvFinish } from './finishMaps'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lightweight } from './quality'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
-// All the room's material maps are owned by the room. A batch may be shared
-// by hundreds of individual objects, but it has just one GPU allocation.
+// Each room owns its painted maps and light field. Grain, bump and specular
+// maps are shared with the outdoor scene and survive room disposal.
 export function painted(w, h, paint, options) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -68,13 +70,18 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     seats = []
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  let field
   const surface = {
+    matte: () => new T.MeshPhongMaterial({ ...uvFinish('plaster', .0016), specular: 0x242322, shininess: 9 }),
+    upholstery: () => new T.MeshPhongMaterial({ ...uvFinish('cloth', .0012), specular: 0x302724, shininess: 12 }),
+    leather: () => new T.MeshPhongMaterial({ ...uvFinish('panel', .0014), specular: 0x654d3c, shininess: 28 }),
     ...finishes,
     // Cove-lit timber viewed from below. The color on each slat carries
     // the local bounce light, independent of the outdoor solar direction.
     cove: () => new T.MeshBasicMaterial({ map: oak(random) }),
     metal: () => new T.MeshPhongMaterial({ ...uvFinish('metal', .0003), color: 0xffffff, specular: 0x898985, shininess: 36 }),
     light: () => new T.MeshBasicMaterial(),
+    skylight: () => new T.MeshBasicMaterial(),
     glass: () =>
       new T.MeshPhongMaterial({
         transparent: true,
@@ -189,7 +196,9 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     assembly.add(mesh)
     return mesh
   }
-  function finish(target = assembly) {
+  function finish(target = assembly, windows = []) {
+    const indoor = target === assembly
+    if (indoor) field ??= roomLight(parts, windows)
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
@@ -209,8 +218,11 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
       const shared = (custom || finishes?.[finish]) && !grain
       let material = shared && materials.find((m) => m.name === finish)
       if (!material) {
-        material = surface[finish]?.(grain) || new T.MeshLambertMaterial()
+        const factory = !indoor && finish === 'matte' ? null : surface[finish]
+        material = factory?.(grain) || new T.MeshLambertMaterial()
         material.name = finish
+        if (indoor && !custom && !finishes?.[finish] && material.isMeshPhongMaterial && !material.transparent)
+          finishRoomMaterial(material, shape, field)
         materials.push(material)
       }
       const detail = small && smallGeometry(shape, geometry)
@@ -231,6 +243,7 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     return materials
   }
   function dispose() {
+    field?.roomField.value.dispose()
     const resources = new Set()
     scene.traverse((o) => {
       if (!o.isMesh) return
@@ -245,6 +258,7 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
   return {
     scene,
     assembly,
+    get field() { return field },
     random,
     fixture,
     profile,
@@ -330,7 +344,8 @@ export function warmRoom(renderer, scene, cam, mirror, { subject = scene, next, 
 // meshes and the planar mirror itself so it never samples its render target.
 // Keep the same map until a substantial change from daytime to night.
 export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.235]) {
-  const reflect = materials.filter((m) => m.isMeshPhongMaterial && !m.map)
+  const reflect = materials.filter((m) =>
+    m.isMeshPhongMaterial && !m.map && !['matte', 'leather', 'upholstery'].includes(m.name))
   const excluded = []
   scene.traverse((obj) => {
     if (obj.isReflector || reflect.includes(obj.material)) excluded.push(obj)
@@ -390,7 +405,7 @@ export function counterProbe(scene, materials, dry, position = [1.17, 1.59, 0.23
 // The reflection is intentionally diffuse. Low uses the same floor without
 // the extra pass and without changing the position of any objects.
 export function polishedFloor(
-  { scene, random, contacts },
+  { scene, random, contacts, field },
   left,
   back,
   width,
@@ -468,16 +483,28 @@ export function polishedFloor(
     plane.computeVertexNormals()
   } else plane = new T.PlaneGeometry(width, depth)
   const dry = new T.Mesh(plane, new T.MeshBasicMaterial({ map: texture }))
+  const detail = field && floorFinish(field, left, back, width, depth)
+  if (detail) dry.material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, detail.uniforms)
+    shader.vertexShader = detail.vertex + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n' + detail.project,
+    )
+    shader.fragmentShader = detail.shader + shader.fragmentShader.replace(
+      '#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= floorTint();',
+    )
+  }
   dry.rotation.x = -Math.PI / 2
   dry.position.set(left + width / 2, 0, back + depth / 2)
   const shader = {
     ...Reflector.ReflectorShader,
     vertexShader: `
+      ${detail?.vertex ?? ''}
       uniform mat4 textureMatrix;
       varying vec4 projection;
       varying vec2 coord;
       varying vec3 viewPos, floorNormal;
       void main(){
+        ${detail?.project ?? ''}
         coord=uv;
         projection=textureMatrix*vec4(position,1.);
         vec4 p=modelViewMatrix*vec4(position,1.);
@@ -485,6 +512,7 @@ export function polishedFloor(
         gl_Position=projectionMatrix*p;
       }`,
     fragmentShader: `
+      ${detail?.shader ?? ''}
       uniform sampler2D tDiffuse, slab;
       uniform float daylight;
       uniform vec3 sun;
@@ -507,6 +535,7 @@ export function polishedFloor(
           }
         }
         vec3 base=texture2D(slab,coord).rgb;
+        ${detail ? 'base *= floorTint();' : ''}
         ${finish.light}
         gl_FragColor=vec4(mix(lit,blur/15.,glossy ? reflection : 0.),1.);
         #include <colorspace_fragment>
@@ -518,6 +547,7 @@ export function polishedFloor(
     textureHeight: reflectionHeight,
     multisample: 0,
   })
+  if (detail) Object.assign(mirror.material.uniforms, detail.uniforms)
   mirror.material.uniforms.slab = { value: texture }
   mirror.material.uniforms.daylight = { value: 1 }
   mirror.material.uniforms.sun = { value: new T.Vector3() }
