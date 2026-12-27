@@ -6,7 +6,7 @@ import {
   staticBlock, nearDetail, arrivalBlock, arrivalLevel,
   routes,
   cannonBase,
-  indoorBlock, roomExit,
+  indoorBlock, indoorArrival, roomExit,
   knownRoom,
   flightBlock,
 } from './playfield.js'
@@ -303,6 +303,27 @@ function freeTread(pose, start, available) {
   return third
 }
 
+// A fixed ring can miss a narrow hall, especially on the last arrivals
+// in a group of eight. Check nearby cell centers in the part of the room
+// connected to its entrance. The fallback never moves anyone over 4 m.
+function freeInterior(pose, occupied, exiting) {
+  const x = Math.floor(pose.x * 4) / 4 + .12
+  const z = Math.floor(pose.z * 4) / 4 + .12
+  let best, limit = 4 * 4
+  for (let j = -16; j <= 16; j++) {
+    for (let i = -16; i <= 16; i++) {
+      const u = x + i / 4, v = z + j / 4
+      const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
+      if (d > limit || !indoorArrival(pose.room, u, v)) continue
+      const at = { ...pose, x: centimetre(u), z: centimetre(v) }
+      if (occupied(at) || exiting(at)) continue
+      limit = d
+      best = at
+    }
+  }
+  return best
+}
+
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) =>
@@ -333,7 +354,7 @@ function arrival(s, p, pose, deck) {
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       // Include the next tile when a wheel or a first step can enter it.
       const detailed = !tier && !pose.room && nearDetail(at.x, at.z, pose.mode === 2 ? .73 : .01)
-      if (detailed || tier) {
+      if (detailed || tier || pose.room) {
         // Validate the position the next centimetre-precision sample uses.
         at.x = centimetre(at.x)
         at.z = centimetre(at.z)
@@ -350,7 +371,7 @@ function arrival(s, p, pose, deck) {
         if (at.y === undefined || Math.abs(at.y - pose.y) > twoSteps || !fitsLanding(at, tier, true)) continue
       }
       if (
-        !blocked(at) &&
+        (pose.room ? indoorArrival(pose.room, at.x, at.z) : !blocked(at)) &&
         !exiting(at) &&
         !occupied(at) &&
         (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5) &&
@@ -362,6 +383,7 @@ function arrival(s, p, pose, deck) {
       }
     }
   }
+  if (pose.room) return freeInterior(pose, occupied, exiting)
   if (!step && tier) return freeLane(pose, tier, blocked, occupied)
   if (!step && start !== undefined)
     return freeTread(pose, start, at => !blocked(at) && !occupied(at) && fitsOutdoor(at))

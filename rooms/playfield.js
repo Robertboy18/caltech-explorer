@@ -110,16 +110,26 @@ ground.northDeck = field.northDeck
 ground.engineeringDeck = field.engineeringDeck
 
 // Multiple footprints use the same interior. Decode each layout only once.
-const layouts = field.layouts.map((bytes) => unpack(bytes, (256 * 256) / 8))
+const unpackRoom = bytes => unpack(bytes, (256 * 256) / 8)
+const layouts = field.layouts.map(unpackRoom)
+const arrivals = field.arrivals.map(unpackRoom)
 const interiors = new Map(Object.entries(field.interiors))
 export function knownRoom(key) {
   return interiors.has(key)
 }
-export function indoorBlock(key, x, z) {
-  const grid = layouts[interiors.get(key)]
-  if (!grid || x < -32 || x >= 32 || z < -32 || z >= 32) return true
+function roomCell(grids, key, x, z, outside) {
+  const grid = grids[interiors.get(key)]
+  if (!grid || !(x >= -32 && x < 32 && z >= -32 && z < 32)) return outside
   const bit = Math.floor((z + 32) * 4) * 256 + Math.floor((x + 32) * 4)
   return !!(grid[bit >> 3] & (1 << (bit & 7)))
+}
+export function indoorBlock(key, x, z) {
+  return roomCell(layouts, key, x, z, true)
+}
+// Only let the server relocate a player into a clear cell. Normal
+// movement along a wall can still use the open part of a mixed cell.
+export function indoorArrival(key, x, z) {
+  return roomCell(arrivals, key, x, z, false)
 }
 
 // Minimum roof height across one square metre. Leave a margin for the

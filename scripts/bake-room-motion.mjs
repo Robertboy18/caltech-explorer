@@ -20,6 +20,7 @@ const hooks = {
     if (file.endsWith('/src/main.js'))
       return (
         `
+        import { roomMasks } from '../scripts/room-masks.mjs'
         import { roofAt } from './geo'
         import { northStair as bakeNorth } from './northResidence'
         import { westStair as bakeWest } from './pavilionPlan'
@@ -35,7 +36,7 @@ const hooks = {
         const addStep = (x,v,z,w,h,d) => lowerSteps.push({ x, z, w:w/2, d:d/2, y:v+h/2 })
         bakeWest(()=>{},addStep)
         bakeNorth(()=>{},addStep)
-        window.field = { lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        window.field = { roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -232,41 +233,32 @@ try {
       if (library) for (const { key, level } of bakeFloors) roomKeys.set(key, { ...library, level })
       window.field.registerSpaces(roomKeys)
       const interiors = {}, roomExits = {}
-      const layouts = []
+      const layouts = [], arrivals = []
       for (const [key, item] of roomKeys) {
         const space = window.field.spaceAt(key)
         const model = key === '003' ? bakeGym() : bakeInterior(space ? {...item, level: space.index} : item)
         if (!model) continue // Exterior-only footprints retain IDs without room collisions.
         if (space && model.exitZone) roomExits[key] = model.exitZone
-        const cells = new Uint8Array((256 * 256) / 8)
-        let top = new Uint8Array(257),
-          bottom = new Uint8Array(257)
-        for (let j = 0; j <= 256; j++) {
-          for (let i = 0; i <= 256; i++) {
-            bottom[i] = !!model.blocked(i / 4 - 32, j / 4 - 32)
-            if (i && j && bottom[i] && top[i] && bottom[i - 1] && top[i - 1]) {
-              const bit = (j - 1) * 256 + i - 1
-              cells[bit >> 3] |= 1 << (bit & 7)
-            }
-          }
-          ;[top, bottom] = [bottom, top]
-        }
+        const { cells, landings } = window.field.roomMasks((x, z) => model.blocked(x, z), model)
         model.dispose?.()
-        const packed = pack(cells)
-        let index = layouts.indexOf(packed)
-        if (index === -1) index = layouts.push(packed) - 1
+        const packed = pack(cells), safe = pack(landings)
+        let index = layouts.findIndex((value, n) => value === packed && arrivals[n] === safe)
+        if (index === -1) {
+          index = layouts.push(packed) - 1
+          arrivals.push(safe)
+        }
         interiors[key] = index
       }
       return {
         northDeck: ground.northDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
-        levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits,
+        levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, arrivals, roomExits,
       }
     })
     // Interior-only changes must not replace independent outdoor survey data.
     const next = process.argv.includes('--interiors')
-      ? { ...JSON.parse(await readFile('rooms/playfield.json','utf8')), interiors: bits.interiors, layouts: bits.layouts, roomExits: bits.roomExits }
+      ? { ...JSON.parse(await readFile('rooms/playfield.json','utf8')), interiors: bits.interiors, layouts: bits.layouts, arrivals: bits.arrivals, roomExits: bits.roomExits }
       : { ...data, ...bits }
     await writeFile('rooms/playfield.json', JSON.stringify(next) + '\n')
   } finally {

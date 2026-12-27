@@ -1,3 +1,4 @@
+import { atRoomExit } from './roomBoundary'
 import { buildingSpaces, registerSpaces, spaceAt, spaceKey } from './buildingSpaces'
 import { spacePicker } from './spacePicker'
 import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
@@ -568,9 +569,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       open(item, view.entry === 'east' ? ramoDoors[1] : view.entry, floorNumber(view.room))
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.
-      if (current.blocked(view.x, view.z) || current.exitGap?.(view) < 0.56 ||
-          current.exitTo?.(view) || current.leaveAt?.(view) ||
-          (!current.exitTo && !current.leaveAt && view.z > current.exit && Math.abs(view.x) < 1.2)) return
+      if (current.blocked(view.x, view.z) || atRoomExit(current, view)) return
       here = { x: view.x, z: view.z }
       if (!roomObjects) restoreSeat(current.seating, here, view.seat)
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })

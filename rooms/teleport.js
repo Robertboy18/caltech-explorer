@@ -1,5 +1,5 @@
 import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
-import { ground, staticBlock, indoorBlock, arrivalBlock } from './playfield.js'
+import { ground, staticBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
@@ -33,7 +33,7 @@ export function teammateLanding(s, p, target, now) {
   const tolerances = room || mode === 1 ? [Infinity] : tier ? [.15,.22,.36,.55] : [.15,.55]
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(stairs,x,z,tier) : ground(x,z)
   for (const tolerance of tolerances) for (const r of radii) {
-    const count = r ? (r > 5 ? 32 : tier ? 24 : 12) : 1
+    const count = r ? (r > 5 ? 32 : tier || room ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
     // across the stair. Keep those two candidates when the target turns.
     for (let i = 0; i < count + (tier ? 2 : 0); i++) {
@@ -53,7 +53,7 @@ export function teammateLanding(s, p, target, now) {
       if (
         // Cardinal probes alone can straddle the corner of a narrow post.
         // Upper decks have their own exact guards, separate from street level.
-        (!room && !tier && arrivalBlock(at.x,at.z)) ||
+        (room ? !indoorArrival(room, at.x, at.z) : !tier && arrivalBlock(at.x,at.z)) ||
         blocked(at.x - 0.28, at.z) ||
         blocked(at.x + 0.28, at.z) ||
         blocked(at.x, at.z - 0.28) ||

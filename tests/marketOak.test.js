@@ -58,6 +58,22 @@ test('the tabletop leaves a crossing at each end, between rounds and past every 
   } finally { r.dispose() }
 })
 
+test('the edges of rotated café chairs leave the same passages in shared rooms',()=>{
+  const r=interior({code:'051',base:-1.36})
+  try {
+    for(const [x,z] of [[-.2325,-7.58],[-.31,-7.58],[-2.96,-5.723],[-2.96,-7.95]]){
+      expect(r.blocked(x,z),[x,z].join()).toBe(false)
+      expect(indoorBlock('051',x,z),[x,z].join()).toBe(false)
+    }
+    // Exclude smaller gaps anywhere on this floor, independent of the bake grid.
+    for(let i=0;i<360;i++) for(let j=0;j<668;j++){
+      const x=-2.99+i*.04,z=5.11-j*.04
+      if(indoorBlock('051',x,z)&&!r.blocked(x,z))
+        throw Error(`The multiplayer grid blocks the café aisle at ${x},${z}`)
+    }
+  } finally { r.dispose() }
+})
+
 test('the north wall has no zero-width slot behind the fittings',()=>{
   const r=interior({code:'051',base:-1.36})
   try {

@@ -449,6 +449,10 @@ The server runs a 50 ms simulation step while occupied. Clients predict movement
 
 This eight-person prototype accepts map jumps and uses simplified collision data. It cannot guarantee cheat prevention or identical pixel-level animation. Background tabs may throttle. When walkable geometry changes, regenerate the survey with `node scripts/bake-room-motion.mjs` and refresh seat positions with `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js`. The static build omits both manifests.
 
+Indoor movement and arrival use different checks on the same quarter-metre grid. A person can walk along the open edge of a cell beside a chair. When two people arrive at the same spot, the server moves the second person to a clear cell connected to the entrance. It avoids automatic exit triggers and closed partitions. If the usual rings miss a narrow aisle, the server checks nearby cell centers within four metres. Teammate jumps also require clear space. These checks leave exact movement and detailed geometry in the browser.
+
+After an indoor layout change, `node scripts/bake-room-motion.mjs --interiors` updates both indoor masks without replacing outdoor measurements. Check the new arrivals, seat positions and room keys with `npx vitest run tests/{diningArrivals,roomMasks,roomMotion,seatManifest,teleport}.test.js`. The room server and client should use the same survey revision.
+
 ### Hosted rooms on Pages
 
 GitHub Pages stays solo. Only the exact HTTPS origins `caltech.world`, `www.caltech.world` and `caltech-world.pages.dev` can show **Play together** on a hosted build. The site checks `/_room/status` in parallel with loading. A missing binding, offline connection, redirect, HTML fallback or protocol mismatch keeps the button hidden. The room client loads after a successful response. The offline installer stays available.
