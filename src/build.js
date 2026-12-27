@@ -10,11 +10,12 @@ import { isBulb, windowGlow, lightMap, poolShader, poolSource, poolUniforms } fr
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
+import { satelliteFans } from './satelliteFans'
 import { quantumLab } from './quantumLab'
 import { campusTrees } from './campusTrees'
 import { engineeringCourt } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
-import { chester, fireStation } from './chester'
+import { chester, chesterPlant, fireStation } from './chester'
 import { hillHouse, carriageGarage } from './hillHouses'
 import { admissions } from './admissions'
 import { delMar } from './delMar'
@@ -400,8 +401,11 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '017') return cahill(b,o)
   if (o.code === '143') return quantumLab(b,ground)
   if (o.code === '290') return fireStation(b,ground)
-  if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10)
-    return chester(b,o,ground)
+  if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10) {
+    chester(b,o,ground)
+    if (o.northRoof?.tile) chesterPlant(b,o.northRoof)
+    return
+  }
   if (!o.code && Math.abs(o.bounds[2]-341.88)<.02 && Math.abs(o.bounds[1]+280.16)<.02)
     return hillHouse(b,o,ground)
   if (o.bounds[2]>330 && ['007','097','070','071','009','098','067','390'].includes(o.code))
@@ -524,6 +528,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  if (o.northRoof?.bank) satelliteFans(b, o.northRoof.bank)
   // Broad draws all of its own faces. Keep the tint samples its generic windows
   // took in the sequence for the rest of campus.
   if (o.code === '096') for (let j = 0; j < 115; j++) rnd()
@@ -628,7 +633,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
-      if (o.membrane) {
+      if (o.northRoof?.bank) {
+        // Keep the low lip on the equipment deck inside its footprint.
+        box(len/2, h-.08, len-.02, .28, -.13, .25, trim)
+      } else if (o.membrane) {
         // Inset the rim into the same footprint as the flight surface.
         box(len / 2, h - .035, len - .012, .25, -.125, .24, '#cec7b6')
       } else if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {

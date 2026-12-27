@@ -1,3 +1,4 @@
+import { membranes, tileLift } from './northRoofs'
 import { hedge } from './walkDetails'
 
 const trim = '#fff7e8',
@@ -5,6 +6,9 @@ const trim = '#fff7e8',
   metal = '#332e2a',
   glass = '#344454',
   tile = '#ae553c',
+  membrane = '#e9e5da',
+  flashing = '#cbc6b9',
+  seam = '#8d8980',
   wood = '#805036'
 const half = Math.PI / 2
 
@@ -124,61 +128,94 @@ function face(b, x, y, z, a = 0) {
   return { box, opening, steps, point, gable }
 }
 
+// Inner and outer sections are [back, front, half-width] on the east face.
+function membraneRoof(b, { box, point }, tilePlan, y, H) {
+  const { outer, inner, crest, deck } = tilePlan
+  const lift = tileLift(tilePlan, y)
+  const level = (Y) => Y - y + lift,
+    top = level(crest)
+  const ring = ([back, front, U], v) => [
+    point(back, v, -U),
+    point(back, v, U),
+    point(front, v, U),
+    point(front, v, -U),
+  ]
+  const eave = ring(outer, H),
+    ridge = ring(inner, top),
+    foot = ring(inner, level(deck[0][1]))
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    b.quad(eave[i], eave[j], ridge[j], ridge[i], tile)
+    if (i % 2) b.quad(ridge[i], ridge[j], foot[j], foot[i], flashing)
+  }
+  // A shallow tile nose covers the cornice top at the very edge.
+  const [back, front, U] = outer
+  for (const d of [back + 0.06, front - 0.06])
+    box(d, H, 0, 0.12, 0.1, 2 * U, tile)
+  for (const s of [-1, 1])
+    box((back + front) / 2, H, s * (U - 0.06), front - back - 0.24, 0.1, 0.12, tile)
+
+  // The seam borders the deck in the same plane, so nothing overlaps.
+  const [d0, d1] = inner,
+    edge = deck[0][0] - deck[1][0]
+  const section = [
+    ...deck.map(([u, Y]) => [-u, level(Y)]),
+    ...[...deck].reverse().map(([u, Y]) => [u, level(Y)]),
+  ]
+  for (let i = 1; i < section.length; i++) {
+    const [u0, v0] = section[i - 1],
+      [u1, v1] = section[i]
+    const middle = i === 1 || i === section.length - 1 ? seam : membrane
+    for (const [l, r, c] of [
+      [d0, d0 + edge, seam],
+      [d0 + edge, d1 - edge, middle],
+      [d1 - edge, d1, seam],
+    ])
+      b.quad(point(l, v0, u0), point(l, v1, u1), point(r, v1, u1), point(r, v0, u0), c)
+    b.quad(point(d0, top, u0), point(d0, top, u1), point(d0, v1, u1), point(d0, v0, u0), flashing)
+    b.quad(point(d1, top, u1), point(d1, top, u0), point(d1, v0, u0), point(d1, v1, u1), flashing)
+  }
+}
+
+// The 2026 Facilities layer shows two dark top openings on each tall
+// Chester cabinet. Roof and casing heights come from northRoofs.
+export function chesterPlant(b, {tile,lift}) {
+  const { x,z,angle,deck,plant } = tile
+  const { box,point } = face(b,x,lift,z,angle)
+  const bottom = deck.at(-1)[1] - .02
+  for (const [l,r,t,d,h] of plant) {
+    const c = (l+r)/2, m = (t+d)/2, w = r-l, depth = d-t
+    const vent = h>15 && w>2
+    const top = vent ? h-.04 : h
+    box(c,(bottom+top-.09)/2,m,w-.05,top-bottom-.09,depth-.05,'#939793')
+    box(c,top-.045,m,w,.09,depth,'#d0d1ca')
+    if (vent) for (const offset of [-.69,.69]) {
+      const a=c-.86, v=m+offset
+      const p=i=>point(a+.51*Math.cos(i*Math.PI/4),h,v+.51*Math.sin(i*Math.PI/4))
+      // Recesses are visible straight down. Blade counts are unresolved.
+      for (let i=0;i<8;i+=2)
+        b.quad(point(a,h,v),p(i+2),p(i+1),p(i),'#525a59')
+    }
+  }
+}
+
 export function chester(b, o, g) {
   if (o.code === '011') return cottage(b, g)
   const imss = o.code === '010',
-    x = imss ? 56.6 : 57,
-    z = imss ? -421.12 : -385.47
+    { x, z, angle: a, height: H } = membranes[o.code]
   const y = g(x + 2, z),
-    a = imss ? 0 : 0.039,
     D = imss ? 31 : 46.94,
-    W = imss ? 33.24 : 13.6,
-    H = imss ? 5.25 : 7.72
+    W = imss ? 33.24 : 13.6
   const { box, opening, steps, point } = face(b, x, y, z, a)
   box(-D / 2, H / 2 - 1, 0, D, H + 2, W, plaster)
   box(-D / 2, H - 0.08, 0, D + 1.62, 0.23, W + 1.62, trim)
-  const rise = imss ? 2.48 : 1.79,
-    span = (imss ? D : W) / 2 + 0.84,
-    slope = Math.atan2(rise, span)
+  membraneRoof(b, { box, point }, membranes[o.code], y, H)
   for (const s of [-1, 1]) {
-    const len = Math.hypot(span, rise) + 0.05
-    if (imss)
-      box(
-        -D / 2 + (s * span) / 2,
-        H + rise / 2,
-        0,
-        len,
-        0.19,
-        W + 1.72,
-        tile,
-        -s * slope,
-      )
-    else
-      box(
-        -D / 2,
-        H + rise / 2,
-        (s * span) / 2,
-        D + 1.7,
-        0.19,
-        len,
-        tile,
-        0,
-        s * slope,
-      )
     const side = face(b, ...point(-D / 2, 0, (s * W) / 2), a - s * half)
     const back = face(
       b,
       ...point(s === 1 ? 0 : -D, 0, 0),
       s === 1 ? a : a + Math.PI,
-    )
-    const roofEnd = imss ? side : back
-    const peak = roofEnd.point(0, H + rise, 0)
-    b.quad(
-      roofEnd.point(0, H, -span + 0.84),
-      peak,
-      roofEnd.point(0, H, span - 0.84),
-      peak.map((v, i) => (i === 1 ? v - rise : v)),
-      plaster,
     )
     if (imss) {
       for (let j = -3; j <= 3; j++) {

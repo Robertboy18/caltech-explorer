@@ -60,6 +60,10 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
+  // Vertical flight probes and lateral movement need the same overhead
+  // clearance. The horizontal margin also prevents a .38 m flight step
+  // from skipping an 18 cm equipment screen.
+  if (y !== undefined && buildingAt.roofContact?.(x,z,bottom,top) !== undefined) return true
   const radius = wheel ? tyreRadius : bike ? bikeRadius : .22
   // The baked pavement index also queries the last four solid treads.
   // Let wheels on these steps meet the next one, keeping its underside

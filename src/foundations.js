@@ -1,6 +1,7 @@
 import { residencePeak, residenceEquipment } from './bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from './engineeringPlan'
 import { flightLabPlan } from './flightLabPlan'
+import { northRoof } from './northRoofs'
 import { northWilsonPlan } from './northWilson'
 import { truss, westDeck, solarTop, panels } from './hollistonDeck'
 import { shopPlan } from './shopPlan'
@@ -270,5 +271,11 @@ export function placeBuilding(o, ground) {
   }
   if (['123', '124'].includes(o.code)) o.top = o.base + o.h + 3.4
   northWilsonPlan(o, ground)
+  const roof = northRoof(o, ground)
+  if (roof) {
+    o.northRoof = roof
+    o.top = roof.peak
+    if (roof.bank) o.h = roof.bank.deck - o.base
+  }
   return [x, z]
 }

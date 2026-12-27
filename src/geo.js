@@ -1,4 +1,5 @@
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
+import { northHeight } from './northRoofs'
 import { westPlan } from './northLevels'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
@@ -77,6 +78,7 @@ function centerTower(x, z) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.code === '091') return auditoriumTop(x,z)
+  if (b.northRoof) return northHeight(b.northRoof,x,z) ?? b.northRoof.bottom
   if (b.code === '014') {
     const equipment = equipmentHeight(b.equipment,x,z)
     if (equipment !== undefined) return b.base + equipment
@@ -123,12 +125,19 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const base = ground(x,z), eye = base + alt
   const clear = eaveClearance(x,z,eye)
   if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
-  const solid = buildingAt(x,z,eye)
-  const overhead = solid || buildingAt(x,z)
-  if (!overhead) return alt
-  const roof = roofAt(overhead,x,z,eye)
-  if (!solid && eye < roof) return alt
-  return Math.max(alt, roof - base + 2)
+  let roof = buildingAt.roofContact?.(x,z,eye-2,eye)
+  if (roof === undefined) {
+    const solid = buildingAt(x,z,eye)
+    const overhead = solid || buildingAt(x,z)
+    if (!overhead) return alt
+    roof = roofAt(overhead,x,z,eye)
+    if (!solid && eye < roof) return alt
+  }
+  if (roof + 2 <= eye) return alt
+  // Restoring below the deck can land the eye beside the raised screen.
+  // Include its margin before the first horizontal step is accepted.
+  const screen = buildingAt.roofContact?.(x,z,roof,roof+2)
+  return Math.max(roof,screen ?? roof) + 2 - base
 }
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
@@ -152,6 +161,11 @@ export function occupied(bs, x, z, y = -Infinity) {
   }
   return bs.find((b) => {
     if (b.code === '091') return auditoriumSolid(x,z,y)
+    // Retain the surveyed ground path under a projecting eave.
+    if (b.northRoof && y >= b.northRoof.bottom) {
+      const level = northHeight(b.northRoof,x,z,.001,y)
+      if (level !== undefined) return y < level + .45
+    }
     const [l, t, r, d] = b.bounds
     // Caltech Hall's upper floors and lobby canopy are wider than its
     // mapped ground outline.
@@ -287,7 +301,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.code==='091' ? drumLimits : building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
+    const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j
@@ -298,6 +312,19 @@ export function buildingIndex(buildings) {
   const lookup = (x, z, y) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
     if (near) return occupied(near, x, z, y)
+  }
+  // A thin cornice can fit between the point probes above and below the
+  // eye. Test the entire vertical interval against the projecting sections.
+  lookup.roofContact = (x,z,bottom,top) => {
+    const near = cells.get(cell(x)*1024+cell(z))
+    if (!near) return
+    for (const o of near) {
+      const plan = o.northRoof
+      if (!plan || plan.bottom === undefined || top < plan.bottom || bottom > plan.peak+.45) continue
+      // The same .12 m horizontal margin applies on descent as in flight.
+      const level = northHeight(plan,x,z,.12,top)
+      if (level !== undefined && bottom < level+.45) return level
+    }
   }
   // Query from above. A pedestrian can walk under an upper storey and
   // through an arcade, but both of those roofs still shelter the path.
@@ -371,11 +398,13 @@ export function obscured(lookup, camera, target) {
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
-    const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
+    const [l, top, r, bottom] = o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.northRoof)
+      for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
     if (o.lab) {
       for (const {ring} of o.lab.fields) cuts(ring,camera,dx,dz,start,end,times)
       for (const {ring} of o.lab.plant) cuts(ring,camera,dx,dz,start,end,times)
@@ -399,7 +428,7 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      if (!o.northRoof && !inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }
