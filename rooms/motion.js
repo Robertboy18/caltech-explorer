@@ -12,6 +12,7 @@ import {
 } from './playfield.js'
 import { validTurns } from '../src/together/protocol.js'
 import { cannonHeight } from './objects.js'
+import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/braunSteps.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
@@ -341,7 +342,7 @@ function freeInterior(pose, occupied, exiting) {
       const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
       if (d > limit || !indoorArrival(pose.room, u, v)) continue
       const at = { ...pose, x: centimetre(u), z: centimetre(v) }
-      if (at.room === '003') at.y = spectatorHeight(at.x, at.z)
+      if (at.room) at.y = indoorHeight(at.room, at.x, at.z)
       if (occupied(at) || exiting(at)) continue
       limit = d
       best = at
@@ -384,7 +385,7 @@ function arrival(s, p, pose, deck) {
         // Validate the position the next centimetre-precision sample uses.
         at.x = centimetre(at.x)
         at.z = centimetre(at.z)
-        if (at.room === '003') at.y = spectatorHeight(at.x, at.z)
+        if (at.room) at.y = indoorHeight(at.room, at.x, at.z)
       }
       if (detailed) {
         const level = arrivalLevel(at.x,at.z)

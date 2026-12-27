@@ -1,6 +1,7 @@
 import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
 import { ground, staticBlock, westBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
-import { front, spectatorHeight } from '../src/braunSteps.js'
+import { indoorHeight } from './indoorHeight.js'
+import { front } from '../src/braunSteps.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
@@ -23,7 +24,10 @@ export function teammateLanding(s, p, target, now) {
   // On the bleachers, try the aisle axis even when facing sideways. If a
   // step is occupied, leave room for a visitor on the flat court below.
   const bleachers = room === '003' && x >= front
-  if (bleachers) radii.push(4.25,5)
+  if (bleachers) radii.push(4.25, 5)
+  // With the aisle fully occupied or too narrow for the arrival mask,
+  // the nearest open space can be beyond an entire bank of seats.
+  else if (room && target.pose.sitting) radii.push(4.25, 5, 6)
   // Prefer the landing under a standing teammate over an adjacent
   // tread. Retain the wider search on slopes without a level spot.
   // The same pavement can be three storeys below a teammate. Resolve
@@ -49,9 +53,7 @@ export function teammateLanding(s, p, target, now) {
         mode: 0,
         x: x - r * Math.sin(theta),
         z: z + r * Math.cos(theta),
-        // The reading room occupies one level. A chair's hip height
-        // does not belong to the visitor standing next to it.
-        y: room && room !== '032' ? y : 0,
+        y: 0,
         yaw: theta,
         pitch: -0.12,
       })
@@ -68,8 +70,9 @@ export function teammateLanding(s, p, target, now) {
         blocked(at.x, at.z + 0.28)
       )
         continue
-      if (room === '003') at.y = spectatorHeight(at.x, at.z)
-      if (!room) {
+      // A chair's hip height can be several risers above the aisle.
+      if (room) at.y = indoorHeight(room, at.x, at.z)
+      else {
         at.y = tier ? clearDeck(stairs, at.x, at.z, tier) : ground(at.x,at.z)
         if (at.y === undefined || Math.abs(at.y - elevation) > tolerance) continue
       }

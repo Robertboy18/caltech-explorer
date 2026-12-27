@@ -10,6 +10,7 @@ import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
 import { lecture, auditorium } from './lectureRooms'
+import { lectureTiers } from './lectureTiers'
 import { weddingCake } from './beckmanStage'
 import { halfWidth, halfDepth } from './beckmanPlan'
 import { brown, studio, workshop } from './workRooms'
@@ -34,18 +35,18 @@ const plans = {
   '027': ['Morgan Library', 5.4, 7.6, 6, morgan, '#a56e3d'],
   '029': ['Church vaulted corridor', 1.9, 14.6, 4.25, church, '#925843'],
   '045': ['Guggenheim balloon gallery', 5.8, 7.6, 6.85, guggenheim, '#cac4b4'],
-  '046': ['Von Kármán lecture hall', 5.7, 6.7, 4.9, auditorium, '#9c9893'],
+  '046': ['Von Kármán lecture hall', 5.7, lectureTiers['046'].d, 4.9, auditorium, '#9c9893'],
   '053': ['Page House entry hall · Illustration', 1.9, 5, 2.9, pageHall, '#4a4440'],
   '054': ['Lloyd billiards room', 4.85, 5.8, 3.46, lloyd, '#545050'],
   '055': ['Venerable House hallway', 1.68, 10, 2.7, venerable, '#49505d'],
   '057': ['Fleming dining room', 5.9, 11.2, 5.7, fleming, '#978271'],
   '060': ['Blacker House hallway', 1.53, 10.4, 2.69, blacker, '#39383a'],
   '061': ['Athenaeum dining room', 7.8, 10.5, 6.85, athenaeum, '#702b37'],
-  '076': ['BBB lecture hall', 7.5, 8.6, 6.2, auditorium, '#898786'],
-  '077': ['Baxter lecture hall', 7.8, 8.95, 6.75, auditorium, '#898886'],
+  '076': ['BBB lecture hall', 7.5, lectureTiers['076'].d, 6.2, auditorium, '#898786'],
+  '077': ['Baxter lecture hall', 7.8, lectureTiers['077'].d, 6.75, auditorium, '#898886'],
   '080': ['Jorgensen Earth gallery', 6.8, 10.6, 7.6, jorgensen, '#e5dfd2'],
   '085': ['Central Engineering workshop', 6.2, 10.6, 6.6, workshop, '#908d81'],
-  '096': ['Broad 100', 5.9, 7.3, 3.82, auditorium, '#853e32'],
+  '096': ['Broad 100', 5.9, lectureTiers['096'].d, 3.82, auditorium, '#853e32'],
   '096C': ['Café at Broad', 5.5, 7, 3.65, broadCafe, '#aea49c'],
   '099': ['Avery dining room', 6.5, 8.55, 7.9, avery, '#948678'],
   127: ['Keck Center reception', 5.4, 8.5, 3.6, keck, '#91887b'],
@@ -56,8 +57,8 @@ const plans = {
   '037': ['Linde Hall study nook', 4.6, 5.3, 3.45, studyNook, '#b5ada0'],
   '040': ['Dabney Hall east wing', 5.15, 9.4, 8.2, dabney, '#ae8661'],
   '044': ['Gates–Thomas lounge', 5.5, 6.8, 3.8, gatesThomas, '#9a9387'],
-  '072': ['Noyes lecture hall', 7, 8, 7.5, lecture, '#757471'],
-  '074': ['Beckman Institute Auditorium', 8.3, 7.7, 6.25, lecture, '#827973'],
+  '072': ['Noyes lecture hall', 7, lectureTiers['072'].d, 7.5, lecture, '#757471'],
+  '074': ['Beckman Institute Auditorium', 8.3, lectureTiers['074'].d, 6.25, lecture, '#827973'],
   '091': ['Beckman Auditorium', halfWidth, halfDepth, 14.3, weddingCake, '#794237'],
 }
 

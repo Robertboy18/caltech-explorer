@@ -5,6 +5,7 @@ import { createWorld } from '../rooms/world.js'
 import { tickObjects } from '../rooms/objects.js'
 import { ground, routes, staticBlock } from '../rooms/playfield.js'
 import { applyFall, studentAt } from '../src/together/movement.js'
+import { lectureHeight } from '../src/lectureTiers.js'
 import { helperDelay } from '../src/roomRules.js'
 
 function setup() {
@@ -285,6 +286,18 @@ test('arrival beside a top-row Braun spectator checks the court height before cr
     expect(retry,'another landing facing '+yaw).toMatchObject({room:'003',y:0})
     expect(Math.hypot(retry.x-landing.x,retry.z-landing.z)).toBeGreaterThanOrEqual(.58)
   }
+})
+
+test('a crowd arriving together in Baxter spreads over the correct steps', () => {
+  const { s, a, b, move, pose } = setup()
+  const room = '077'
+  const aisle = { ...pose(0, 0), room, y: lectureHeight(room, 0, 0) }
+  for (let id = 3; id <= 8; id++) s.players.push({ id })
+  for (const visitor of s.players) {
+    const { x, y, z } = move(visitor, aisle, 500).pose
+    expect(y).toBeCloseTo(lectureHeight(room, x, z), 5)
+  }
+  expect(a.pose.y).not.toBeCloseTo(b.pose.y)
 })
 
 test('no packed Braun visitor can keep a borrowed step height after being moved',()=>{

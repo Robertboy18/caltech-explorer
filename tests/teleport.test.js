@@ -1,6 +1,10 @@
-import { expect, test } from 'vitest'
+import { stubRoomCanvas } from './roomCanvas'
+import { interior } from '../src/interiors'
+import { gymPlan } from '../src/braunCourt'
+import { expect, test, vi } from 'vitest'
 import { enter, handle, leave, lobby } from '../rooms/state'
 import { ground, indoorBlock, staticBlock } from '../rooms/playfield'
+import positions from '../rooms/seatPositions.json'
 import { clusters } from '../src/together/markers'
 
 const now = 120000
@@ -48,6 +52,57 @@ test('room visitors land near the selected player on their own floor', () => {
   expect(a.pose.room).toBe('043-2')
   expect(indoorBlock(a.pose.room, a.pose.x, a.pose.z)).toBe(false)
 })
+
+test.each([
+  ['054', 0.46],
+  ['057', 0.42],
+  ['099', 0.45],
+])('a jump to each seated teammate in %s starts standing on the floor', (room, y) => {
+  for (const [x, z] of positions[room]) {
+    const { a, b, jump } = setup()
+    Object.assign(b.pose, { room, x: x / 1000, z: z / 1000, sitting: true, y })
+    const { event } = jump()
+    expect(event).toMatchObject({ type: 'move', id: a.id, jump: true })
+    expect(a.pose.room).toBe(room)
+    expect(a.pose.y).toBe(0)
+    expect(indoorBlock(room, a.pose.x, a.pose.z)).toBe(false)
+  }
+})
+
+test.each(['003', '017', '046', '072', '074', '076', '077', '091', '096', 'ramo'])(
+  'a jump into %s lands on the actual tread even across an aisle',
+  (room) => {
+    stubRoomCanvas()
+    const model =
+      room === '003'
+        ? gymPlan()
+        : interior(room === 'ramo' ? { code: '077', name: 'Ramo' } : { code: room })
+    try {
+      for (const [i, [x, z]] of positions[room].entries()) {
+        const { a, b, jump } = setup()
+        const seat = model.seating.seats[i]
+        Object.assign(b.pose, {
+          room,
+          x: x / 1000,
+          z: z / 1000,
+          sitting: true,
+          y: room === 'ramo' ? seat.y + 0.41 : (seat.y ?? 1.22) - 0.77,
+          yaw: seat.yaw ?? 0,
+        })
+        expect(jump().event.type, room + ' seat ' + i).toBe('move')
+        expect(a.pose.room).toBe(room)
+        const at = a.pose
+        const y = model.floor?.(at.x, at.z) ?? model.eyeHeight(at.x, at.z) - 1.66
+        expect(at.y, room + ' chair ' + i).toBeCloseTo(y, 2)
+        expect(model.blocked(at.x, at.z)).toBe(false)
+        expect(Math.hypot(at.x - b.pose.x, at.z - b.pose.z)).toBeLessThan(6.01)
+      }
+    } finally {
+      model.dispose?.()
+      vi.unstubAllGlobals()
+    }
+  },
+)
 
 test('grouped players keep individual ids and unavailable jumps leave the visitor in place', () => {
   const { a, b, s, jump } = setup()

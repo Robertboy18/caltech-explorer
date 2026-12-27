@@ -1,20 +1,11 @@
 import * as T from 'three'
 import { painted } from './roomKit'
+import { publicFlight, stairRise } from './cahillPlan'
 
-// At the first landing the public study stops. The returning flights,
-// apertures and shaft above it are scenery viewed from the ground floor.
-// Estimate the run from the section and the gap under the open grate.
-// The concrete landing ends one riser below its first steel tread.
-const stepStart = -9.02,
-  going = 0.293,
-  rise = 0.167,
-  steps = 13
+export { stairRise }
+const { stepStart, going, rise, steps } = publicFlight
 export const landingStart = stepStart - steps * going
 const backWall = -13.98
-export function stairRise(x, z) {
-  if (x < 1.67 || x > 3.69) return 0
-  return Math.min(steps, Math.max(0, (stepStart - z) / going + 0.42)) * rise
-}
 export function landingClear(x, z) {
   // The middle folds project in front of the handrail at shoulder height.
   if (z > -8.036) return true
