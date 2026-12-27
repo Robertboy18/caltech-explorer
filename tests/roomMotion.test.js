@@ -211,3 +211,10 @@ test('Bechtel roommates arriving together never spawn back in the exit', () => {
     expect(Math.abs(x) < 0.55 && z > 5.47).toBe(false)
   }
 })
+
+test('a teleport landing on an unoccupied threshold stays in the club room',()=>{
+  const {a,move,pose}=setup()
+  const {pose:target}=move(a,{...pose(0,2.70),y:0,yaw:0,room:'051-4'},100,true)
+  expect(target.room).toBe('051-4')
+  expect(Math.abs(target.x)<1.2 && target.z>2.67).toBe(false)
+})
