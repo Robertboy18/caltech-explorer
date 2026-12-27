@@ -11,7 +11,8 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
     if (code === '051') await page.evaluate(() => location.hash = 'inside-051')
     await expect(button).toContainText(code === '014' ? 'Bechtel' : 'Red Door')
     for (let i=1;i<=count;i++) {
-      await button.focus()
+      if (i === 1) await button.focus()
+      else await expect(button).toBeFocused()
       await page.keyboard.press('Enter')
       const items = page.locator('#spaceList button')
       await expect(items).toHaveCount(count)
@@ -61,4 +62,12 @@ test('the glass shop doors lead back to the same cafe landing', async ({page})=>
   try { await expect(action).toContainText('Enter Caltech Store') }
   finally { await page.keyboard.up('s') }
   await expect(page.locator('#spacePicker')).toContainText('Red Door')
+})
+
+test('a direct store visit also walks back through the glass doors', async ({page})=>{
+  await page.goto('/#inside-051-1')
+  await expect(page.locator('#spacePicker')).toHaveText('Caltech Store',{timeout:90000})
+  await page.keyboard.down('s')
+  try { await expect(page.locator('#spacePicker')).toContainText('Red Door') }
+  finally { await page.keyboard.up('s') }
 })

@@ -21,7 +21,7 @@ Record the source date, camera angle and estimates alongside the relevant survey
 
 - **Movement.** Start with `src/motion.js`, `src/bike.js` and `src/carts.js`. Check `tests/motion.test.js` and `tests/vehicles.spec.js`.
 - **Directions.** Trace routes in `src/wayfinding/directions.js` and indoor targets in `src/wayfinding/indoors.js`. See [simulator directions](docs/alpha.md#simulator-directions), `tests/wayfinding.test.js` and `tests/directions.spec.js`.
-- **Audio.** Choose `src/soundscape.js` for ambient effects or `src/music.js` for the soundtrack. Follow `src/cartMotor.js` for a sound imported from `src/audio/`. Verify that disabled audio stays quiet. See [local sound](docs/alpha.md#weather-and-local-sound) and `tests/cartMotor.test.js`.
+- **Audio.** Use `src/soundscape.js` for ambient effects. `src/music.js` coordinates playback, `src/musicControls.js` handles controls and `src/soundtrack/` selects, loads and plays tracks. See [music credits](docs/music-credits.md) and `tests/music.spec.js`. Follow `src/cartMotor.js` for a sound imported from `src/audio/`. Verify that disabled audio stays quiet. See [local sound](docs/alpha.md#weather-and-local-sound) and `tests/cartMotor.test.js`.
 
 ## Multiplayer
 

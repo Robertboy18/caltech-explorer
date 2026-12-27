@@ -129,7 +129,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     leave()
     if (item.code === '003') return enter()
     activeItem = item
-    returnToCafe = undefined
+    // Direct links and menu visits use the same glass doors as walk-ins.
+    returnToCafe = item.code === '051' && level === 1 ? { x: 5.45, z: -20.8 } : undefined
     activeKey = spaces && level ? spaceKey(item.code, level) : primaryKey.get(item)
     picker = undefined
     for (const [code, slot] of suites) if (item.code !== code) slot.clear()
@@ -185,7 +186,10 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
     if (spaces) {
-      picker = spacePicker(item.code, level, $('#roomType').textContent, index => open(item, entry, index))
+      picker = spacePicker(item.code, level, $('#roomType').textContent, index => {
+        open(item, entry, index)
+        picker?.focus({ preventScroll: true })
+      })
       picker.disabled = !spacesEnabled
       $('#roomType').replaceChildren(picker)
     }
@@ -289,6 +293,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const distance = (x, z) => Math.hypot(x - p.x, z - p.z)
   function leave() {
     if (!inside) return
+    if (dialog.open && $('#spaceList')) dialog.close()
     if (roomObjects) (room || court).seating?.stand()
     inside = false
     document.body.classList.remove('indoors')
