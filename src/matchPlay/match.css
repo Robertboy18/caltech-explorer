@@ -3,6 +3,11 @@
 /* What a match puts away: modes, actions, mini-map, labels, place card and the
    kickaround's score, buttons and bar. The compass and name make room for the
    scoreboard and its buttons. The prompt button stays: a match uses it. */
+/* The night offer of daylight would sit over the scoreboard. */
+.match-on #daylight {
+  display: none !important;
+}
+
 .match-on #hud :is(#modes, #actions, #mini, #labels, #card, #score, #compass, #brand, #talk,
     #kickPad, #kickCharge, #goalBanner) {
   display: none !important;
