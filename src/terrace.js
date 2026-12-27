@@ -31,6 +31,7 @@ export const patioTrees = [
 ]
 
 // The tables at the foot of Avery’s ramp have dark, reddish slats.
+const averyShade = Array(4).fill('#276458')
 const averyWood = ['#6b4635', '#674432', '#7b5140', '#875744']
 
 export function terrace({ table, chair, shade }, layout = terraceTables) {
@@ -162,6 +163,9 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
       box(0, 0.148, 0.194, 0.414, 0.041, 0.029, c)
     },
     shade(x, z, a) {
+      // Caltech's dated photo shows orange to the east of the incline.
+      // The west-side shade is green in the courtyard walk-through.
+      const fabric = layout === averyTables && x < 155 ? averyShade : cloth
       const y = ground(x, z)
       b.contacts?.circle(x, z, 0.03, y + 0.72, y + 2.846)
       b.contacts?.circle(x, z, 1.93, y + 2.2, y + 2.425)
@@ -179,9 +183,9 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
         const e = at(j, 1.96, 2.309),
           next = at(j + 1, 1.96, 2.309)
         const mid = at(j + 0.5, 1.793, 2.267)
-        b.quad(top, e, mid, next, cloth[j % 4])
-        b.quad(e, at(j, 1.96, 2.244), at(j + 0.5, 1.793, 2.201), mid, cloth[(j + 2) % 4])
-        b.quad(mid, at(j + 0.5, 1.793, 2.201), at(j + 1, 1.96, 2.244), next, cloth[(j + 2) % 4])
+        b.quad(top, e, mid, next, fabric[j % 4])
+        b.quad(e, at(j, 1.96, 2.244), at(j + 0.5, 1.793, 2.201), mid, fabric[(j + 2) % 4])
+        b.quad(mid, at(j + 0.5, 1.793, 2.201), at(j + 1, 1.96, 2.244), next, fabric[(j + 2) % 4])
         const rib = local(x, y, z, a + (j * Math.PI) / 4)
         rib(0, 2.52, 0.97, 0.019, 0.024, 2.009, steel, 0.24)
         rib(0, 2.365, 0.376, 0.019, 0.022, 0.874, steel, -0.523)

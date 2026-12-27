@@ -103,6 +103,7 @@ import { onCourt } from './tennis'
 import { tennis } from './courtModels'
 import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
+import { averyTower } from './averyBay'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
@@ -466,6 +467,7 @@ function structure(b, o, ground, glass, scene, approaches) {
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
+  if (o.code === '099') averyTower(b,o)
   if (o.code === '052') browneExterior(b)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
@@ -620,7 +622,7 @@ function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
-      if (core && !o.shop && !hip) {
+      if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }

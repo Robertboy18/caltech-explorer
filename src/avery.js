@@ -27,7 +27,7 @@ export function averyBarrier(x,z,h,pad){
   if(x<135||x>204||z<-301||z>-271) return false
   if(z<-294){
     if(x<146||x>169) return false
-    if(h>=3.3) return h<3.86 && z>=-300.1 && z<=-295.6
+    if(h>=3.3) return false // the sloped soffit has its own overhead contacts
     return Math.abs(z-fence.z)<.05+pad && x>=fence.left-pad && x<=fence.right+pad
   }
   if(z<-278-pad || z>-272+pad) return false
@@ -123,17 +123,53 @@ export function avery(b,ground,sign){
       b.box(x,y+5,-272,.68,.05,.08,'#38434c',0,i*Math.PI/24)
     }
   }
-  const base=ground(157,-296)-y
-  box(157.5,base+3.55,-297.85,22,.5,4.5)
-  box(157.5,base+3.84,-297.85,22.1,.095,4.58,'#81503b')
-  for(const x of [148.8,151.7,157.2,162.8,168.3])
-    box(x,base+1.4,-296,.38,3.85,.44)
+  courtCovers(b,ground)
   const {left,right,z}=fence
   const mid=(left+right)/2, width=right-left
   const floor=ground(mid,z)-y
   for(const v of [.2,2.65,3.06]) box(mid,floor+v,z,width,.075,.09,iron)
   const bars=Math.ceil(width/.15)
   for(let i=0;i<=bars;i++) box(left+i*width/bars,floor+1.41,z,.04,3.4,.04,iron)
+}
+
+// LA B23 samples fall from 7.65 to 7.2 m along the west gallery, and
+// from 8.25 to 7.2 m over the north one. Keep the posts under the tiles.
+function courtCovers(b,ground) {
+  const clay = '#974d39', lip = '#723c31'
+  const solids = b.steps?.solids
+  function pier(x,z,head) {
+    const foot = ground(x,z)-.24
+    b.box(x,(foot+head)/2,z,.32,head-foot,.34,plaster)
+    b.box(x,head-.11,z,.436,.184,.44,'#e9d8bf')
+    solids?.box(x,z,.32,.34,0,foot,head)
+  }
+  for (const west of [false,true]) {
+    const x = west ? 147.09 : 158.65
+    const z = west ? -285.83 : -297.85
+    const span = west ? 16.36 : 19.91
+    const depth = west ? 1.82 : 4.54
+    const tilt = west ? .47 : 1.08
+    const yaw = west ? Math.PI/2 : 0
+    const pitch = Math.atan2(tilt,depth)
+    const start = 7.18
+    const center = start + tilt/2
+    const along = Math.hypot(tilt,depth)
+    b.box(x,center,z,span,.12,along,clay,yaw,0,pitch)
+    b.box(x,center-.124,z,span,.158,along-.05,plaster,yaw,0,pitch)
+    const out = depth/2
+    b.box(x+(west?out:0),start-.02,z+(west?0:out),span+.033,.115,.103,lip,yaw)
+    b.box(x+(west?out-.24:0),start-.216,z+(west?0:out-.24),span,.185,.273,plaster,yaw)
+    // Subdivide the overhead contact only in the direction of the fall.
+    const slices = west ? 5 : 11
+    for (let i=0; i<slices; i++) {
+      const f = (i+.5)/slices, v = (.5-f)*depth
+      const h = start + f*tilt
+      solids?.box(x+(west?v:0),z+(west?0:v),span,depth/slices,yaw,
+        h-(i ? .27 : .37),h+.125)
+    }
+  }
+  for (const z of [-278.06,-281.58,-285.87,-289.95,-293.6]) pier(147.62,z,6.925)
+  for (const x of [148.98,151.7,157.2,162.8,168.3]) pier(x,-295.91,6.925)
 }
 
 // The southeast corner overlooks Moore Walk. The west end has the lower

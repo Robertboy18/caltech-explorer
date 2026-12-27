@@ -453,7 +453,7 @@ export function details(scene, b, ground, data, deck) {
   sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
   sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
-  patioFurniture(b, ground, averyTables, Array(5).fill('#276458'))
+  patioFurniture(b, ground, averyTables)
   terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)

@@ -99,3 +99,28 @@ test('riders clear the arcade lengthwise and enter and leave the courtyard in bo
     }
   }
 })
+
+test('tiled walks return to the bay along the west wing and across the north gallery', () => {
+  for (const [x,z,roof] of [[147.1,-288,7.4],[147.7,-282,7.24],[154,-295.7,7.2],[157,-299.6,8.1]]) {
+    expect(steps.solids.hits(x,z,.05,roof-.09,roof+.09),[x,z].join()).toBe(true)
+    expect(steps.solids.hits(x,z,.1,ground(x,z),ground(x,z)+2.2)).toBe(false)
+  }
+  // The open gallery ends next to the west door without sealing it.
+  expect(steps.solids.hits(148,-294.48,.22,4.1,6.25)).toBe(false)
+  expect(steps.solids.hits(147.62,-285.87,.02,4.26,6.2)).toBe(true)
+  expect(steps.solids.hits(157.2,-296,.02,4.26,6.2)).toBe(true)
+})
+
+test('walking and riding along the west gallery clears the wall and every column', () => {
+  for (const x of [146.95,147.02]) {
+    for (let j=0; j<=145; j++) {
+      const z=-278.4-j*.1
+      expect(obstruction(at,wet,ground,x,z),[x,z].join()).toBeFalsy()
+      expect(blocked(x,z,false),[x,z].join()).toBeFalsy()
+    }
+    for (const sign of [1,-1]) {
+      const p={x,z:sign===1 ? -279.05 : -292.45,yaw:sign===1 ? 0 : Math.PI}
+      expect(ride(p,0,13.4,ground,blocked)).toBe(true)
+    }
+  }
+})

@@ -27,10 +27,42 @@ export const courtPlantings = [
   [243.54, 151.14, 0, 8.3, 0.094, 0, false, 0.86],
   // Mature tree beyond the Avery terrace tables. Position and size are
   // estimates from field footage and the B23 aerial.
-  [159.4, -293.8, 0, 9.7, -0.09, 0, false, 0.93],
+  [159.4, -293.8, 0, 9.7, -0.09, 0, false, 1.44],
 ]
 
+// The short paired rails descend east across the steps in the tour.
+// Stop the upper returns on the first tread, clear of the central ramp.
+function terraceRails(b,ground) {
+  const steel = '#57534b'
+  for (const z of [-291.35,-292.24]) {
+    const height = x => 4.89 - (x - 156.95)*.27
+    for (const x of [157.03,158.38]) {
+      const low = ground(x,z)-.05
+      b.box(x,(low+height(x))/2,z,.045,height(x)-low,.045,steel)
+    }
+    b.box(157.705,height(157.705),z,1.575,.046,.05,steel,0,-Math.atan(.27))
+    for (const x of [156.95,158.46]) b.box(x,height(x)-.066,z,.042,.147,.049,steel)
+    for (let i=0; i<5; i++) {
+      const x = 157.08+i*.315
+      b.contacts.box(x,z,.316,.06,0,ground(x,z)-.11,height(x)+.071)
+    }
+  }
+
+  // Eight groups of four tiles. Each group spans less than two texels on
+  // the campus map, so give the near view sharp edges in the decor batch.
+  const colors = ['#ad604b','#b56349','#a9533f','#b9795e']
+  for (const x of [153.12,158.36]) for (let i=0; i<4; i++) {
+    const z = -278.906 - i*3.8, y = ground(x,z) + .012
+    for (const dx of [-1,1]) for (const dz of [-1,1]) {
+      const u = x + dx*.207, v = z + dz*.207
+      b.quad([u-.199,y,v+.199],[u+.199,y,v+.199],[u+.199,y,v-.199],[u-.199,y,v-.199],
+        colors[(i + (dx+1) + (dz+1)/2)%4])
+    }
+  }
+}
+
 export function courtArcades(b, ground) {
+  terraceRails(b,ground)
   for (const [x, z, k] of courtPlantings) {
     const y = ground(x, z)
     const w = k === 3 ? 2.32 : 1.45

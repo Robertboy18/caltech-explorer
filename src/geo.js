@@ -1,3 +1,4 @@
+import { averyCap, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
 import { hallRoof as pavilionLid, gate } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
@@ -58,6 +59,7 @@ export function roofAt(b, x, z, eye) {
     if (westResidence(x,z)) return b.base + 7.47
     if (x >= 56.89 && x < 100.4 && z >= -300.26) return b.base + 5.52
   }
+  if (b.code === '099') return averyCap(x,z) ?? b.top
   if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
@@ -127,6 +129,10 @@ export function occupied(bs, x, z, y = -Infinity) {
       return y < hallRoof(b,x,z) + 0.45 && (inside(b.p,x,z) || hallOverhang(x,z,y-b.base) ||
         hallCanopy(x,z,y-(b.poolBase ?? b.base)))
     if (b.utility) return y < plantRoof(x, z, y) + 0.45
+    if (b.code === '099' && y > 14.81) {
+      const cap = averyCap(x,z)
+      if (cap !== undefined) return y < cap + .45
+    }
     if (b.code === '096' && broadSolid(x, z, y - b.base)) return true
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
@@ -315,7 +321,9 @@ export function obscured(lookup, camera, target) {
     return false
   }
   for (const o of lookup.between(camera, target)) {
-    if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    if (o === owner) continue
+    if (o.code === '099' && crossesAvery(camera,dx,dy,dz,start,end)) return true
+    if (Math.min(camera.y, target.y) >= o.top + 0.45) continue
     if (o.utility) {
       if (crossesPlant(camera, dx, dy, dz, start, end)) return true
       continue

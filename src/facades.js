@@ -1,3 +1,4 @@
+import { averyDoors } from './averyBay'
 import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
 import { gymSide } from './braunPlaza'
@@ -75,6 +76,11 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       pos(u + x, v - y, d),
       c,
     )
+  }
+  if (o.code === '099' && (edge === 12 || edge === 13)) {
+    for (let i=0; i<floors*n; i++) rnd()
+    if (edge === 12) averyDoors(len,ground(147.5,-295.145)-o.base,plane,box)
+    return true
   }
   if (o.code === '003' && (edge === 24 || edge === 25)) {
     // Account for the former window tints without changing the seed

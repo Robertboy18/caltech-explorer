@@ -71,7 +71,11 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
   // A rider only needs the width of the bars. The wheels check their own ends.
-  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : bike && !shared ? .42 : .82)
+  // Keep the old sash depth plus a body radius along Avery's covered
+  // walk. The general wall margin would close the passage at each pier.
+  const westArcade = x > 146.25 && x < 147.86 && z > -293.94 && z < -277.55
+  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius :
+    westArcade ? .54 : bike && !shared ? .42 : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
