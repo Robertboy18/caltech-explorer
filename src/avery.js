@@ -1,5 +1,4 @@
 import { garage, drivewayBarrier } from './averyDrive'
-import { arch } from './labCourt'
 
 // Facilities traces the roofs. The southern arcade and the low cross-court
 // connector are open underneath. Join the two courts at the covered fence.
@@ -15,9 +14,11 @@ export function openAvery(o) {
 
 // North courtyard opening, between the two inside corners in openAvery.
 const fence = { left:159.38, right:168.51, z:-300.05 }
-const pitch=55.6/13
-// Mirror the Moore Walk arcade about the center of the covered walk.
-const arcadeRows=[-273.52,-277.28]
+const start=141.8, bays=13, pitch=55.6/bays, radius=pitch/2-.46
+// The courtyard ends at x=171.86 on the Facilities trace. East of there
+// the glazed wall itself backs the walk, with no second arcade over it.
+const street={z:-273.52,bays}, court={z:-277.28,bays:7}
+const arcadeRows=[street,court]
 const ends=[138.9,200.3]
 const towerPeak=10.97
 const iron='#292627', plaster='#f4ede0'
@@ -34,11 +35,50 @@ export function averyBarrier(x,z,h,pad){
     if(h>=3.25) return h<(a===ends[1]?towerPeak:6.25)
     if(Math.abs(x-a)>1.62-pad && Math.abs(z+275)>1.72-pad) return true
   }
-  if(x<141.8||x>197.4) return false
+  if(x<start||x>197.4) return false
   if(h>=4.4) return h<4.93
-  const offset=(x-141.8)%pitch-pitch/2
-  return arcadeRows.some(row=>Math.abs(z-row)<.37+pad) &&
-    (Math.abs(offset)+pad)**2+Math.max(0,h-2.25)**2>=(pitch/2-.46)**2
+  const offset=(x-start)%pitch-pitch/2
+  return arcadeRows.some(row=>Math.abs(z-row.z)<.37+pad && x<=start+row.bays*pitch+.46+pad) &&
+    (Math.abs(offset)+pad)**2+Math.max(0,h-2.25)**2>=radius**2
+}
+
+// Caltech Filming's April 2025 Avery arcade photo shows a flush plaster
+// face. Use the collision radius for both edges of the shaded underside.
+function plainArch(b,x,y,z){
+  const top=([u,,v])=>[u,y+4.4,v]
+  let front,back
+  for(let i=0;i<=24;i++){
+    const angle=Math.PI*i/24
+    const u=x-radius*Math.cos(angle), h=y+2.25+radius*Math.sin(angle)
+    const a=[u,h,z+.37], c=[u,h,z-.37]
+    if(i){
+      b.quad(front,a,top(a),top(front),plaster)
+      b.quad(c,back,top(back),top(c),plaster)
+      b.quad(front,back,c,a,'#ddcbb2')
+    }
+    front=a
+    back=c
+  }
+}
+
+// Lantern and channel dimensions are estimates. The glass and grille sit
+// within the post, away from the walking and riding clearance envelope.
+function pier(box,x,z,lit){
+  box(x,-.11,z,.92,1.1,.74)
+  box(x,3.335,z,.92,2.13,.74)
+  // A single back behind the recesses keeps the pier closed when the
+  // distant mesh drops the sides of thin horizontal strips.
+  box(x,1.355,z,.88,1.85,.59,'#e6d9c4')
+  if(!lit){
+    box(x,1.355,z,.92,1.75,.74)
+    return
+  }
+  for(const s of [-1,1]) box(x+s*.28,1.355,z,.36,1.75,.74)
+  const inward=Math.sign(-275.4-z)
+  box(x,1.97,z+inward*.314,.182,.454,.046,iron)
+  box(x,1.97,z+inward*.344,.137,.402,.014,'#f7efd9')
+  for(const h of [1.85,2.09]) box(x,h,z+inward*.357,.146,.017,.012,iron)
+  box(x,1.97,z+inward*.356,.012,.407,.01,iron)
 }
 
 export function avery(b,ground,sign){
@@ -47,12 +87,18 @@ export function avery(b,ground,sign){
   const box=(x,v,z,w,h,d,c=plaster)=>b.box(x,y+v,z,w,h,d,c)
   box(169.6,4.65,-275.4,55.6,.5,4.8)
   box(169.6,4.93,-275.4,55.7,.075,4.88,'#695446')
-  for(const z of arcadeRows) for(let i=0;i<=13;i++){
-    const outward = Math.sign(z+275.4)
-    const x=141.8+i*pitch
-    box(x,1.87,z,.92,5.06,.74)
-    for(const v of [.46,2.25]) box(x,v,z,1,.075,.82,'#cbbda9')
-    if(i<13) arch(b,(a,v,d)=>[a,y+v,z+outward*(.37+d)],x+pitch/2,2.25,pitch/2-.46,y+4.4,.74)
+  for(const row of arcadeRows) for(let i=0;i<=row.bays;i++){
+    const x=start+i*pitch
+    pier(box,x,row.z,i>0 && i<bays)
+    if(i<row.bays) plainArch(b,x+pitch/2,y,row.z)
+  }
+  // The transverse beams meet the courtyard piers or continue to the wall.
+  for(let i=1;i<bays;i++){
+    const x=start+i*pitch
+    const from=street.z-.37, to=i<=court.bays?court.z+.37:-277.64
+    const z=(from+to)/2, depth=from-to
+    box(x,4.315,z,.23,.17,depth,'#e9dcc7')
+    b.steps?.solids?.box(x,z,.23,depth,0,y+4.23,y+4.4)
   }
   // Three open faces at each end, with recessed lettering over the walk.
   for(const x of ends){
