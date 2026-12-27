@@ -10,6 +10,14 @@ export const mooreTrees = [
   [43.78,-254.93,8.21], [50.44,-254.61,7.93],
   [65.08,-254.4,7.55], [72.45,-255.16,8.81], [79.42,-254.96,9.59],
 ]
+// Across Moore Walk, the three larger crowns on the residence side
+// were already distinct in May 2024. Heights from upper B23 returns.
+// Stems and spread are estimated from each cluster. The gate planting
+// takes over near x=55.
+export const residenceTrees = [
+  [19.81,-267.13,4.84], [25.27,-272.95,9.72],
+  [37.45,-271.6,11.21], [46.55,-270.89,10.93],
+]
 export const annenbergTrees = [
   [100.26,-254.54,6.33], [106.47,-254.87,6.14], [113.14,-254.32,5.63],
   [118.84,-254.76,5.82], [126.62,-254.41,6.13], [132.28,-254.57,5.65],
@@ -22,13 +30,14 @@ export const annenbergTrees = [
 export function plantMooreWalk(trees, shade) {
   function row(points, kind, shape, spread) {
     for (const [x,z,h] of points) {
-      if (trees.some(([a,b,,height])=>height>5 && (x-a)**2+(z-b)**2<6.25)) continue
+      if (trees.some(([a,b,,height])=> (x===a && z===b) || (height>5 && (x-a)**2+(z-b)**2<6.25))) continue
       trees.push([x,z,kind,h,0,0,shape,spread])
       shade(x,z,h*.41,'#34291392','#31261a3d')
     }
   }
   row(mooreTrees, 3, true, .86)
   row(annenbergTrees, 0, 'olive', .52)
+  row(residenceTrees, 0, 'olive', .72)
 }
 
 // Concrete fingers lead from the brick walk to both glass entrances

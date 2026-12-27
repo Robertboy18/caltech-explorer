@@ -1,6 +1,6 @@
 import { northMulch, northPoles } from './northCourt'
 import { gateTrees, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
-  gardenFurniture, northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
+  gardenFurniture, northLink, eastLink, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
 // courtyard. The south patio faces Moore Walk. The window and door rhythms
 // follow Caltech Dining's Setup A and the Bruce Damonte courtyard views.
@@ -11,7 +11,8 @@ import { roomKit, painted } from './roomKit'
 import { sides, pool } from './roomDetails'
 import { table } from './roomFurniture'
 import { southView, southWalk, porchSoffit } from './pavilionOutlook'
-import { mooreTrees, annenbergTrees } from './mooreWalk'
+import { mooreTrees, residenceTrees, annenbergTrees } from './mooreWalk'
+import { courtBays } from './mooreBays'
 import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
 import { leafGeometry } from './grove'
@@ -223,7 +224,7 @@ const trees = [
     [75, -305, 6], [92, -309, 9], ...gateTrees,
     // Three established trunks in the outdoor scene predate the new row.
     [84.73,-252.56,12.96], [30.06,-256.05,12.94], [29.31,-252.79,9.02],
-    ...mooreTrees, ...annenbergTrees.slice(0,6),
+    ...mooreTrees, ...residenceTrees, ...annenbergTrees.slice(0,6),
   ].map(([x, z, h, spread]) => [...fromCampus(x, z), h, spread]),
   [10, -18, 5.9],
   [-5.6, -19.2, 6.7],
@@ -388,7 +389,7 @@ function courtyard(k) {
   }
   screen(...northLink.slice(0, 4), northLink[8], stairDoors)
   screen(eastLink[6], eastLink[7], eastLink[4], eastLink[5], eastLink[8])
-  screen(...westScreen)
+  courtBays(court.fixture(...fromCampus(35.6,0),pi/2-turn).box,true)
   westStair((x, y, z, w, h, d, tint, slope = 0) => {
     const [u, v] = fromCampus(x, z)
     court.box(u, y, v, w, h, d, tint, 'matte', -turn, 0, slope)

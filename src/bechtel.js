@@ -1,9 +1,10 @@
 import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
-  northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
+  northLink, eastLink, westRecess, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
 import { courtLighting } from './northCourt'
 import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
 import { facade } from './campus'
+import { courtBays, mooreBays } from './mooreBays'
 import { neutralWash } from './lighting'
 import { pane, grasses, graphite, oak } from './commons'
 import { bechtelRoof } from './bechtelRoof'
@@ -14,14 +15,31 @@ const concrete = '#b8b1a5',
   cap = '#dedbd0',
   steel = '#343537'
 
+// Split a wing's plan into three blocks around the west service recess.
+// The inset keeps the roof cap back from the recess walls as well.
+function aroundRecess(x, z, w, d, inset = 0) {
+  const left = x - w / 2, right = x + w / 2
+  const back = westRecess.x + inset
+  const north = westRecess.north - inset, south = westRecess.south + inset
+  return [
+    [left, z - d / 2, north],
+    [back, north, south],
+    [left, south, z + d / 2],
+  ].map(([l, t, e]) => [(l + right) / 2, (t + e) / 2, right - l, e - t])
+}
+
 // The angled southern footprint is a single dining pavilion. Keep the Moore Walk
 // doors closed. The terrace has its own tour view.
 export function bechtel(b, glass, o, ground) {
   const y = o.base
   function wing(x, z, w, d, levels, faces) {
     const h = levels * 3.67
-    b.box(x, y + h / 2 - 1.02, z, w, h + 2.04, d, concrete)
-    b.box(x, y + h + 0.06, z, w - 0.21, 0.14, d - 0.21, cap)
+    const recessed = x === 27.03
+    for (const [X, Z, W, D] of recessed ? aroundRecess(x, z, w, d) : [[x, z, w, d]])
+      b.box(X, y + h / 2 - 1.02, Z, W, h + 2.04, D, concrete)
+    const lid = [x, z, w - 0.21, d - 0.21]
+    for (const [X, Z, W, D] of recessed ? aroundRecess(...lid, .105) : [lid])
+      b.box(X, y + h + 0.06, Z, W, 0.14, D, cap)
     for (const i of faces) {
       const len = i % 2 ? d : w,
         a = (i * PI) / 2
@@ -33,30 +51,56 @@ export function bechtel(b, glass, o, ground) {
           a,
         ),
         box = f.box
+      // Centre, width and setback of each straight run along this face.
+      const notch = recessed && i === 3
+      const north = westRecess.north - z, south = westRecess.south - z
+      const setback = x - w / 2 - westRecess.x
+      const runs = notch ? [
+        [(north - len / 2) / 2, north + len / 2, 0],
+        [(north + south) / 2, south - north, setback],
+        [(south + len / 2) / 2, len / 2 - south, 0],
+      ] : [[0, len, 0]]
+      const band = (v, out, H, D, tint) => {
+        for (const [u, W, set] of runs) box(u, v, set + out, W, H, D, tint)
+        if (notch) for (const [u, side] of [[north, 1], [south, -1]])
+          box(u + side * out, v, setback / 2, D, H, -setback, tint)
+      }
       // Centres follow the three breaks in the mapped planting strips.
       const entries = i===3 && x===27.03 ? [-316.2-z,-287.48-z]
         : i===2 && x===44.78 ? [x-23.2] : []
       for(const u of entries){
-        const [X,,Z]=f.pt(u,0,.22)
-        const foot=ground(X,Z)-y
-        box(u,(foot+3.21)/2,.07,2.19,3.21-foot,.18,graphite)
-        box(u,2.88,.18,2.03,.48,.06,'#415c6b')
-        for(const s of [-1,1]){
-          box(u+s*.51,(foot+2.53)/2,.18,.95,2.53-foot,.08,'#315565')
-          box(u+s*.51,foot+.14,.24,.97,.22,.06,steel)
-          box(u+s*.115,foot+1.12,.285,.044,.63,.09,'#d0c5ae')
+        const set = notch && u > north && u < south ? setback : 0
+        // Close the service door against the inside of the south return.
+        const reveal = set ? 2.095 : 2.19, lintel = set ? 2.11 : 2.48
+        const door=(u,v,out,...rest)=>box(u,v,set+out,...rest)
+        const guard=(v,offset,width,height,depth)=>{
+          const [x,h,z] = f.pt(u,v,set+offset)
+          b.contacts?.box(x,z,width,depth,a,h-height/2,h+height/2)
         }
-        box(u,3.26,.25,2.48,.12,.67,concrete)
+        const [X,,Z]=f.pt(u,0,set+.22)
+        const foot=ground(X,Z)-y
+        door(u,(foot+3.21)/2,.07,reveal,3.21-foot,.18,graphite)
+        guard((foot+3.21)/2,.111,reveal,3.21-foot,.223)
+        door(u,2.88,.18,2.03,.48,.06,'#415c6b')
+        for(const s of [-1,1]){
+          door(u+s*.51,(foot+2.53)/2,.18,.95,2.53-foot,.08,'#315565')
+          door(u+s*.51,foot+.14,.24,.97,.22,.06,steel)
+          door(u+s*.115,foot+1.12,.285,.044,.63,.09,'#d0c5ae')
+          for (const dv of [-.243,.243])
+            door(u+s*.115,foot+1.12+dv,.23,.032,.032,.053,steel)
+        }
+        door(u,3.26,.25,lintel,.12,.67,concrete)
+        guard(3.26,.25,lintel,.12,.67)
       }
       const bays = Math.round(len / 3.69)
       const columns = northFront(x, i)
       if (columns) {
         box(0, h-.09, .137, len, .383, .491, cap)
         northWindows(box, x, columns)
-      } else box(0, h, 0, len, .16, .26, '#66625b')
+      } else band(h, 0, .16, .26, '#66625b')
       for (let j = 0; j < levels; j++) {
         const v = j * 3.67
-        box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
+        band(v + 0.1, 0.012, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
           if (hiddenBay(x, z, i, j, u)) continue
@@ -138,7 +182,19 @@ export function bechtel(b, glass, o, ground) {
   }
   link(...northLink, stairDoors)
   link(...eastLink)
-  screen(...westScreen)
+  function wingBays(draw,x,z,angle) {
+    const f = facade(b,x,y,z,angle)
+    draw((u,v,out,w,h,d,tint)=>{
+      f.box(u,v,out,w,h,d,tint)
+      if (out+d/2 <= .12) return
+      const [X,Y,Z] = f.pt(u,v,out)
+      b.contacts?.box(X,Z,w,d,angle,Y-h/2,Y+h/2)
+    })
+  }
+  // The second wing stops 10 mm short of the first one. Set the common
+  // backing flush with it, including the four lights across their joint.
+  wingBays(mooreBays,0,-278.125,0)
+  wingBays(courtBays,35.6,0,PI/2)
   westStair(
     (x, v, z, w, h, d, tint, slope = 0) => b.box(x, y + v, z, w, h, d, tint, 0, slope),
     (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),

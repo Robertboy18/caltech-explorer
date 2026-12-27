@@ -2,7 +2,7 @@ import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
-import { hallRoof as pavilionLid, gate } from './pavilionPlan'
+import { hallRoof as pavilionLid, gate, westRecess } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { underDrive } from './athenaeumPlan'
@@ -48,11 +48,19 @@ export function sample({ h, n, step }, x, z) {
     v * (h[k + w] * (1 - u) + h[k + w + 1] * u)
   )
 }
+
+// Retain contact with the Float32 corners of the side walls.
+function inWestRecess(x,z) {
+  const pad = .00002
+  return x >= 18.4 && x < westRecess.x - pad &&
+    z > westRecess.north + pad && z < westRecess.south - pad
+}
+
 // The drawn masses meet at a square corner. Include the slight skew
 // of the surveyed outline on either side in the same two-storey band.
 function westResidence(x,z) {
   return x >= 18.41 && x <= 55.98 && z <= -278.02 &&
-    z >= (x <= 35.77 ? -318.76 : -287.62)
+    z >= (x <= 35.77 ? -318.76 : -287.62) && !inWestRecess(x,z)
 }
 
 // The west stair projects beyond both measured roof rectangles. Its cap
@@ -185,6 +193,7 @@ export function occupied(bs, x, z, y = -Infinity) {
         const equipment = equipmentHeight(b.equipment,x,z)
         if (equipment !== undefined) return y < b.base + equipment + .45
       }
+      if (inWestRecess(x,z)) return false
       // Keep the stair-side wall on its drawn line so the turning
       // landing clears the walker envelope at the end of the flight.
       if (westResidence(x,z) && (x <= 35.62 || z >= -287.535))

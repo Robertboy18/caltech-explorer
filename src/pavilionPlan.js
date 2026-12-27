@@ -58,11 +58,12 @@ export const wings = [
   [110.15, -319.9425, 10.83, 9.365, 3, [1, 3]],
 ]
 
-// Store both faces and the storey count of the north and east passages,
-// plus the single screen that closes the west stair.
+// Mapped return at the service door. Keep the two-storey roof open above it.
+export const westRecess = { x: 21.245, north: -318.35, south: -315.14 }
+
+// Both faces and storey count of the north and east passages.
 export const northLink = [71.83, -325.1, 74.44, -325.1, 71.83, -335.28, 74.44, -341.095, 3]
 export const eastLink = [115.32, -311.245, 115.565, -315.26, 104.735, -311.245, 104.735, -315.26, 3]
-export const westScreen = [35.65, -297.89, 35.65, -304.11, 2]
 
 const graphite = '#292b2d', wood = '#ab683c', steel = '#343537'
 
@@ -86,8 +87,10 @@ export function hiddenBay(x, z, face, floor, u) {
   if (x === 107.89 && face === 2 && x - u + 1.08 > 104.735) return true
   if (x === 95.15 && face === 0 && x + u + 1.08 > 104.735) return true
   if (x === 44.78 && face === 0 && floor < 2 && x + u - 1.08 < 35.6) return true
-  if (x === 27.03 && face === 1 && (z - u > -288.62 ||
-    (z - u > -305.19 && z - u < -296.81))) return true
+  // Dedicated Moore Walk and court elevations. At the eastern end leave
+  // the broad screened bay beside the gate in the two-storey wing.
+  if (x === 27.03 && (face === 0 || face === 1)) return true
+  if (x === 45.8 && face === 0 && u < 3) return true
   return (x === 44.78 && face === 1) || (x === 95.15 && face === 3)
 }
 

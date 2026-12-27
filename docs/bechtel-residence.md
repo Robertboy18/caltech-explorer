@@ -4,7 +4,7 @@ Enter the dining pavilion at `#inside-014`. The room picker offers three example
 
 ## Scope and sources
 
-Checked December 26, 2026. The [2026 campus directory map](https://fpdc.caltech.edu/maps-and-facts) identifies building 14. It gives no room coordinates. The individual interiors are illustrative spaces. The picker avoids guessing how stairs, lifts, corridors or suite doors connect between floors.
+Checked December 26–27, 2026. The [2026 campus directory map](https://fpdc.caltech.edu/maps-and-facts) identifies building 14. It gives no room coordinates. The individual interiors are illustrative spaces. The picker avoids guessing how stairs, lifts, corridors or suite doors connect between floors.
 
 | View | What the evidence supports | What remains approximate |
 | --- | --- | --- |
@@ -17,6 +17,12 @@ Checked December 26, 2026. The [2026 campus directory map](https://fpdc.caltech.
 The four-bedroom lounge sits to one side. The six-bedroom plan has four bedrooms on one side of the lounge and two on the other. The eight-bedroom plan is centered. In the twelve-bedroom suite, two rows of six bedrooms flank a central core. Some room plans are rotated to keep the exit at positive local z. The modeled bedroom bay of 2.52 × 3.76 metres is an estimate from Housing's approximate floor area and the proportions in the drawings. The diagrams do not imply that all suites of a type share a floor plan.
 
 Reference imagery stays outside the build. Furniture, window scenery and floor patterns use original geometry and procedural artwork. No resident-specific decorations or identifiers are included.
+
+## Moore Walk, west entrance and courtyard
+
+The dated [Moore Walk view](https://commons.wikimedia.org/wiki/File:Bechtel_Residence_Caltech_2019a.jpg) and [courtyard reverse](https://commons.wikimedia.org/wiki/File:Bechtel_Residence_courtyard_2019b.jpg) show different two-storey window patterns. Six tall groups face the street. Five groups face the lawn, with the broad four-light bay in the middle. [WSP’s views](https://www.wsp.com/en-us/projects/bechtel-residences) and [ZGF’s gallery](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence) provide opposing views of the court. The drawing and dining-room scenery use the same courtyard openings.
+
+The Facilities outline sets the setback at the northern service door to about 2.8 m. The southern west entrance remains on the outer wall. Frame depths, opening widths and hardware are estimates. The May 2024 aerial and Los Angeles B23 height survey locate three tall crowns and a smaller specimen on the north side of Moore Walk. Trunks and species are approximate. Roof arrays likewise follow the visible fields and height breaks. Panel counts, pitch and mountings are estimates.
 
 ## Recheck after edits
 

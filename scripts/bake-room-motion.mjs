@@ -143,6 +143,7 @@ try {
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
+        [19, -274, 47, -266], [18, -319, 22, -314], // Bechtel trees and west recess
         [199, -194, 216, -182], // Engineering switchback, handrails and bench
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
         [-41, -99, -39, -91], // Behavioral Biology entry
