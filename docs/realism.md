@@ -351,6 +351,12 @@ Other camera sets include `olive-front`, `counter`, `cahill`, `catalina` and `br
 
 The sustained run repeats warm startup, biking, turning, fast flight, the café, ten reentries and a night turn for at least five minutes. Inspect `rounds.json` for per-route percentiles, counts over 50 and 100 ms, GPU samples and resource counts. Measure with the machine free of other workloads. Desktop viewport emulation cannot establish phone thermals, touch behavior or Safari audio output on a device.
 
+### Repeated visits
+
+Run `ROOM_TRIALS=returns TIMING_ONLY=1 node scripts/realism.mjs room-returns`. It makes eleven visits to each of six interiors, then alternates buildings and spaces across three batches. The first visit is cold for that room. Compare the next ten separately. Each batch records time spent entering, time to the first draw, the following animation callback, exit time, instance reuse and resource counts. The script checks that each tracked geometry is disposed once after a distant jump. Repeat with `COLLECT_GC=1` and a different output name to inspect retained heap outside timing runs.
+
+The last visited interior with a known footprint can stay furnished for a nearby return. It clears on entering a different room or moving more than 82 m from its bounds on either axis. No background builders run for this slot. Spaces with their own approach cache keep their existing rules.
+
 ## Local walkthrough review, December 2026
 
 Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. FFmpeg, ffprobe and ImageMagick are required. Twelve samples per clip provide a first pass. Check the original at full size before using a detail. The script skips temporary downloads and unchanged files and stages a complete replacement in `.cache/realism/video/`. Keep the source recordings, stills and comparisons private. Only original procedural geometry and materials ship.

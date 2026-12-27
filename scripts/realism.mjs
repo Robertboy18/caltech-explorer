@@ -4552,6 +4552,9 @@ try {
     }
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
+  } else if (process.env.ROOM_TRIALS === 'returns') {
+    const { roomReturns } = await import('./room-returns.mjs')
+    report.returns = await roomReturns({ page, go, settle, memory, retained })
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {

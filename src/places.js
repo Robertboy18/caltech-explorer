@@ -10,7 +10,7 @@ import { diningEntry, westLanding, northLanding } from './brownePlan'
 import { hallView, diningView, loungeView, libraryView } from './hallView'
 import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
-import { roomCache } from './roomCache'
+import { lastRoomCache, roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
@@ -59,6 +59,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const terrace = diningView(scene,cull)
   const ramo = list.find(item => item.code === '077' && item.visit)
   const gymEntry = list.find(item => item.code === '003')
+  const recent = lastRoomCache(interior)
   const gymSlot = roomCache([-190, 399, -181, 415], gym)
   const furnished = new Map([
     ['003', gymSlot],
@@ -157,8 +158,12 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (item.code !== '051' && item.code !== '052') cafe.evict()
     if (item !== cahill) lobby.evict()
     const annex = spaces && (level || key === '014')
-    cached = annex ? suites.get(key) : furnished.get(key)
-    room = item.code === '051' && !level ? cafe.enter() : item === cahill ? lobby.enter() : cached?.enter(spaces || fairchild ? level : 1) ?? interior({...item, level})
+    const atCafe = item.code === '051' && !level
+    const prepared = annex ? suites.get(key) : furnished.get(key)
+    const repeat = recent.select(prepared || atCafe || item === cahill ? undefined : item, level)
+    cached = prepared ?? repeat
+    room = atCafe ? cafe.enter() : item === cahill ? lobby.enter()
+      : cached?.enter(spaces || fairchild ? level : 1) ?? interior({...item, level})
     if (room.windows && !room.campusView) {
       const building = data.buildings.find(o => o.code === item.code)
       room.campusView = fairchild ? libraryView(scene, cull, building.base, room.windows) :
@@ -325,6 +330,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     replay.stop()
     cafe.evict()
     lobby.evict()
+    recent.select()
     for (const slot of suites.values()) slot.clear()
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
     windowView = windowPosition = undefined
@@ -570,6 +576,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
     },
     prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
+      recent.update(eye)
       for (const slot of suites.values()) slot.update(eye, false)
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer, prepareModel)
       // Do not construct a furnished room as the camera passes over its roof.
