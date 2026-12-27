@@ -11,11 +11,11 @@ Vite loads [index.html](index.html) and [src/main.js](src/main.js). The main loo
 | Exterior | Locate the footprint in `public/data/campus.json`. Follow its code through `src/build.js` to a model such as `src/bechtel.js`. Check shared details in `src/facades.js`. | [Exterior survey](docs/exteriors.md), [building ledger](docs/exterior-ledger.md), `tests/exteriors.test.js` |
 | Terrain and trees | Check `src/heights.js`, `src/terrainGrid.js` and `src/planting.js`. Check data sources in `scripts/` before editing generated files. | [Ground and pools](docs/ground-and-pools.md), `tests/elevation.test.js` |
 | Entry or interior | `src/places.js` manages transitions. `src/interiors.js` selects the model. `src/campusRooms.js` registers shared room plans, including Bechtel's dining pavilion. `src/roomKit.js` supplies common geometry and materials. | [Interior references](docs/interior-references.md), `tests/interiors.test.js`, `tests/roomLink.spec.js` |
-| Red Door | `src/hameetman.js` models the exterior. `src/redDoor.js` assembles the café. Check `src/cafeView.js` for street views and `src/counterService.js` for service. | [Camera and source notes](docs/realism.md#red-door-marketplace-hameetman-center), `tests/play.spec.js` |
+| Red Door | `src/hameetman.js` models the exterior. `src/redDoor.js` assembles the café. Check `src/cafeView.js` for street views. `src/storeLobby.js` builds the side queue and `orderDesk` in `serviceLine`. `src/market.js` places both registers and pastries there and builds the main pickup island. `src/roomRules.js` defines both action areas and `src/counterService.js` animates the barista. | [Camera and source notes](docs/realism.md#red-door-marketplace-hameetman-center), `tests/play.spec.js` |
 
 For a café change, compare the same approach and reverse view, then walk through the queue, order, collect and exit. Run `npm test -- tests/interiors.test.js` for geometry and `npm run e2e -- tests/play.spec.js -g "Red Door"` for the interaction after rebuilding.
 
-Record the source date, camera angle and estimates alongside the relevant survey. The in-game reconstruction index lives in `src/evidence/`. Put private captures under `.cache/realism/`. Vite copies `public/` to the deployed site. Keep original photos, video and permission correspondence outside it.
+Record the source date, camera angle and estimates alongside the relevant survey. The in-game reconstruction index lives in `src/evidence/`. For private feature-level reviews see the [campus inventory](docs/campus-coverage.md). Put private captures under `.cache/realism/`. Vite copies `public/` to the deployed site. Keep original photos, video and permission correspondence outside it.
 
 ## Simulation and sound
 
@@ -27,7 +27,9 @@ Record the source date, camera angle and estimates alongside the relevant survey
 
 For a new shared action, trace the client in `src/together/`, the message format in `src/together/protocol.js` and dispatch in `rooms/state.js`. Keep decisions on the server. For example, `rooms/activities.js` applies actions while `src/together/activities.js` presents the resulting state. Shared simulation rules live in `src/rules/`.
 
-Run `npm test -- tests/sharedActivities.test.js` and `npx playwright test -c rooms/playwright.config.js rooms/activity.spec.js` for that example. The room suite launches a local Worker. Check [local multiplayer](docs/alpha.md#local-multiplayer) for broader coverage and [hosted operations](docs/alpha.md#hosted-rooms-on-pages) for the separate Pages gateway at `functions/_room/[id].js`. GitHub Pages and offline play remain solo.
+For two visitors claiming the same chair, trace `src/together/objects.js` to `rooms/objects.js`. The server checks the room and coordinates against `rooms/seatPositions.json`. Run `tests/sharedObjects.test.js` for claims, `tests/seatManifest.test.js` for geometry and `rooms/objects.spec.js` for two players using the same outdoor bench. The bench positions come from `rooms/playfield.json`.
+
+For shared activities, run `npm test -- tests/sharedActivities.test.js` and `npx playwright test -c rooms/playwright.config.js rooms/activity.spec.js`. The room suite launches a local Worker. Check [local multiplayer](docs/alpha.md#local-multiplayer) for broader coverage and [hosted operations](docs/alpha.md#hosted-rooms-on-pages) for the separate Pages gateway at `functions/_room/[id].js`. GitHub Pages and offline play remain solo.
 
 ## Performance and release
 
