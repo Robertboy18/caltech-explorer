@@ -87,11 +87,14 @@ function alarmBell(u,v,box){
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
 export function oliveLabFace(o,i,L,plane,box){
-  const {code,h}=o
+  const {code}=o
   if(!['044','045','050','041','046'].includes(code))return false
   if(code==='041' && (i===0||i===5))return false
+  const rear=code==='045'&&i>=5&&i<=13
+  const field=o.lab?.fields[rear?(i<=10?1:2):0]
+  const h=field?field.deck-o.base:o.h
   plane(0,-4,L,h+4,0,cream)
-  box(L/2,h,L,.13,.015,.16,cream)
+  if(!o.lab)box(L/2,h,L,.13,.015,.16,cream)
 
   function light(u,v,w,H,n=4,k=5,frame=steel,d=.045){
     box(u,v,w+.14,H+.14,d,.08,frame)
@@ -118,7 +121,15 @@ export function oliveLabFace(o,i,L,plane,box){
     }
   }
 
-  if(code==='041'){
+  if(rear){
+    // One and two storeys respectively above the falling rear grade.
+    const n=Math.floor(L/3.5)
+    for(let j=0;j<n;j++){
+      const u=(j+.5)*L/n
+      light(u,.53,1.46,1.57)
+      if(i>=11)light(u,4.46,1.46,1.57)
+    }
+  }else if(code==='041'){
     // Recessed buff strips in groups, keeping the photographed east and north elevations.
     const groups=Math.round(L/15)
     for(let g=0;g<groups;g++){
@@ -144,15 +155,15 @@ export function oliveLabFace(o,i,L,plane,box){
       const u=pitch*(j+.5),entry=!i&&j===count-1
       for(const s of sides){
         const x=u+s*1.03
-        box(x,5.55,1.47,10.63,.05,.08,'#c7bfb6')
-        for(const v of [1.65,5.36,9.04]){
+        box(x,6.61,1.47,12.76,.05,.08,'#c7bfb6')
+        for(const v of [1.95,6.12,10.48]){
           if(entry&&v<2)continue
-          light(x,v,1.29,1.52,1,2,silver,.11)
+          light(x,v,1.29,1.89,1,2,silver,.11)
         }
-        if(entry)box(u+s*2.38,6.11,1.02,12.4,.33,.78,cream)
+        if(entry)box(u+s*2.38,h/2,1.02,h+.08,.33,.78,cream)
       }
       if(entry){
-        box(u,11.13,3.86,1.4,.19,.45,cream)
+        box(u,h-.78,3.86,1.56,.19,.45,cream)
         firestonePorch(u,box)
         light(u,2.08,3.57,2.72,4,1,silver,.12)
         box(u,2.89,3.6,.059,.24,.07,silver)

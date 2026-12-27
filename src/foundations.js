@@ -1,3 +1,4 @@
+import { flightLabPlan } from './flightLabPlan'
 import { northWilsonPlan } from './northWilson'
 import { truss, westDeck, solarTop, panels } from './hollistonDeck'
 import { shopPlan } from './shopPlan'
@@ -218,6 +219,11 @@ export function placeBuilding(o, ground) {
     }
   }
   o.top = o.base + (/Beckman Auditorium/.test(o.name) ? 20.25 : o.code === '032' ? hall.peak : o.h + 2)
+  const lab = flightLabPlan(o)
+  if (lab) {
+    o.lab = lab
+    o.top = lab.peak
+  }
   if (o.code === '076' || o.code === '077') {
     o.mall = halls[o.code]
     o.h = mallDeck - o.base

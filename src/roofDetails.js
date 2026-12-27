@@ -1,3 +1,4 @@
+import { firestoneBanks } from './flightLabPlan'
 import { inside } from './geo'
 
 // Low solar arrays visible in the campus aerial. Bounds in campus metres
@@ -44,6 +45,7 @@ export const arrays = {
     [122, 125, 136, 155],
     [124, 158, 136, 171],
   ],
+  '050': firestoneBanks,
   '095': [
     [91, -150, 105, -146],
     [94, -145, 108, -138],
@@ -71,7 +73,7 @@ export function panelBanks(o) {
             }),
           )
         )
-          rows.push({ x, z, w, h, y: o.base + o.h + dz, i, j })
+          rows.push({ x, z, w, h, y: (o.lab?.fields[0].deck ?? o.base + o.h) + dz, i, j })
       }
     }
   }

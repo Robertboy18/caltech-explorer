@@ -1,3 +1,4 @@
+import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
 import { hallRoof as pavilionLid, gate } from './pavilionPlan'
@@ -63,6 +64,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
+  if (b.lab) return flightLabHeight(b.lab,x,z)
   if (b.utility) return plantRoof(x, z, eye)
   if (b.shop) return shopHeight(b.shop,x,z)
   if (b.truss) return garageHeight(x,z)
@@ -178,7 +180,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       x <= r &&
       z >= t &&
       z <= d &&
-      y < roofAt(b,x,z) + 0.45 &&
+      ((b.lab && y < b.lab.low) || y < roofAt(b,x,z) + 0.45) &&
       !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
       !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
@@ -336,6 +338,10 @@ export function obscured(lookup, camera, target) {
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.lab) {
+      for (const {ring} of o.lab.fields) cuts(ring,camera,dx,dz,start,end,times)
+      for (const {ring} of o.lab.plant) cuts(ring,camera,dx,dz,start,end,times)
+    }
     if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
     if (o.catalina){
       cuts(o.catalina.edge,camera,dx,dz,start,end,times)
