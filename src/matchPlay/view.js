@@ -107,6 +107,8 @@ export function matchView(scene, ground) {
       made.rings.draw(view)
       made.gap.draw(view)
       made.trail.draw(view, made.ball.position, low)
+      // A passer-by or a watcher is not looking for the ball.
+      made.arrow.mesh.visible = view.me >= 0
       made.arrow.target.copy(made.ball.position)
       made.team.draw(view, ground)
       markMine(view)

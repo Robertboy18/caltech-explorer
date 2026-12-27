@@ -26,7 +26,13 @@ const bodyClass = 'match-on'
  * @property {()=>void} quit  leave the match
  * @property {()=>void} camera  switch between the match and usual cameras, as V does
  * @property {()=>void} mute  toggle the match sounds
+ *
+ * In a room `state.room` is {watching, organiser}; restart asks for a rematch
+ * and quit leaves the match or stops watching. Solo it is absent or null.
  */
+
+// What leaving is called.
+const leaving = (room) => (!room ? 'Quit match' : room.watching ? 'Stop watching' : 'Leave match')
 
 function scoreboard(doc) {
   const orange = el(doc, 'span', { class: 'match-orange', text: 'Orange' })
@@ -107,7 +113,9 @@ function corner(doc, actions) {
   const mute = button('Mute', 'Mute match sounds', () => actions.mute())
   return {
     node: el(doc, 'div', { id: 'matchCorner' }, menu, camera, mute),
-    update({ muted, follow }) {
+    update({ muted, follow, room }) {
+      // A watcher has only the side-on view.
+      show(camera, !room?.watching)
       write(mute, muted ? 'Muted' : 'Mute')
       attribute(mute, 'aria-pressed', String(muted))
       attribute(camera, 'aria-pressed', String(follow))
@@ -181,16 +189,25 @@ function menuCard(doc, actions) {
     arm(false)
     actions.restart()
   })
-  const menu = card(doc, 'matchMenu', 'Match menu', title, resume, restart,
-    press(doc, 'Quit match', () => actions.quit()), el(doc, 'p', { class: 'match-keys', text: KEYS }))
+  const quit = press(doc, 'Quit match', () => actions.quit())
+  const menu = card(doc, 'matchMenu', 'Match menu', title, resume, restart, quit,
+    el(doc, 'p', { class: 'match-keys', text: KEYS }))
+  // A room's match cannot be paused or restarted by one of its players.
+  const words = (paused, room) => {
+    if (room) return ['Match menu', room.watching ? 'Keep watching' : 'Resume']
+    return paused === 'away' ? ['You left the pitch', 'Return to the match'] : ['Paused', 'Resume']
+  }
   return {
     node: menu.node,
     /** @returns whether it is showing */
-    update({ paused }) {
+    update({ paused }, room) {
       const on = paused === 'menu' || paused === 'away'
       if (on) {
-        write(title, paused === 'away' ? 'You left the pitch' : 'Paused')
-        write(resume, paused === 'away' ? 'Return to the match' : 'Resume')
+        const [heading, back] = words(paused, room)
+        write(title, heading)
+        write(resume, back)
+        write(quit, leaving(room))
+        show(restart, !room)
       } else arm(false)
       menu.set(on, resume)
       return on
@@ -201,13 +218,17 @@ function menuCard(doc, actions) {
 function fullTimeCard(doc, actions) {
   const result = el(doc, 'h2'), score = el(doc, 'p', { class: 'match-final' }), goals = el(doc, 'ul')
   const again = press(doc, 'Play again', () => actions.restart(), true)
+  const quit = press(doc, 'Quit match', () => actions.quit())
   const over = card(doc, 'matchOver', 'Full time', el(doc, 'p', { class: 'match-kicker', text: 'Full time' }),
-    result, score, goals, again, press(doc, 'Quit match', () => actions.quit()))
+    result, score, goals, again, quit)
   // The tick it appeared, until the focus has been given.
   let since = null
   return {
     node: over.node,
-    update(view, on) {
+    update(view, on, room) {
+      write(again, room ? 'Rematch' : 'Play again')
+      write(quit, leaving(room))
+      show(again, !room || (room.organiser && !room.watching))
       over.set(on, null, () => {
         since = view.tick
         write(result, resultText(view))
@@ -216,7 +237,7 @@ function fullTimeCard(doc, actions) {
       })
       if (!on || since === null || view.tick - since < settled) return
       since = null
-      again.focus({ preventScroll: true })
+      if (!again.hidden) again.focus({ preventScroll: true })
     },
   }
 }
@@ -238,8 +259,8 @@ function build(root, actions) {
       buttons.update(state)
       restart.update(view)
       cue.update(view.paused || view.phase === 'fulltime' ? '' : state.cue)
-      const paused = menu.update(view)
-      over.update(view, !paused && view.phase === 'fulltime')
+      const paused = menu.update(view, state.room)
+      over.update(view, !paused && view.phase === 'fulltime', state.room)
     },
     remove() {
       if (nodes.some((node) => node.contains(doc.activeElement))) doc.activeElement.blur()

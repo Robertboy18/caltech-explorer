@@ -43,7 +43,9 @@ export function scorerText(view, { team, slot }) {
   if (!player) return TEAMS[team]
   const own = player.team !== team
   if (slot === view.me) return own ? 'Your own goal' : 'You'
-  const kind = player.human !== null ? 'team mate' : player.role === 'keeper' ? 'keeper' : 'player'
+  // In a room another person may be on either side.
+  const beside = player.human !== null && player.team === view.players[view.me]?.team
+  const kind = beside ? 'team mate' : player.role === 'keeper' ? 'keeper' : 'player'
   const name = `${TEAMS[player.team]} ${kind}`
   return own ? 'Own goal by ' + name : name
 }

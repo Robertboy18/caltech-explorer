@@ -1,6 +1,6 @@
 import { objects } from './objects'
 import { activities } from './activities'
-import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held } from './movement'
+import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held, sprinted } from './movement'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
@@ -18,6 +18,8 @@ export function together(api) {
   const tint = scarf(avatar)
   let wire,
     id,
+    // Set by a room which can host a soccer match.
+    football,
     state,
     seat,
     saved,
@@ -53,6 +55,7 @@ export function together(api) {
     anchor = msg.now + delay
     stamp = performance.now()
     for (const controller of shared) controller.sync(state.world, id, state.players)
+    api.match?.sync(state.world, id, state.players)
     api.environment(state.world, now(), state.host === id)
     invalidate()
   }
@@ -139,13 +142,16 @@ export function together(api) {
       next.y = ground(p.x, p.z) + (next.mode === 1 ? p.alt : 0)
     const current = JSON.stringify(next)
     if (current === lastPose && now - lastSend < (force ? 100 : 5000) && !jumpPending) return
+    const seconds = Math.max(0.045, (now - lastSend) * 0.001)
+    // A stalled frame in a match covers ground no faster than a sprint. Calling
+    // it a jump would cost the player the ball.
+    const ran = !!api.match?.running() && sprinted(distance, seconds)
     const jump =
       !seat &&
       (jumpPending ||
         !previous ||
         previous.room !== next.room ||
-        distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3))
-    const seconds = Math.max(0.045, (now - lastSend) * 0.001)
+        (!ran && distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3)))
     const from = previous
     if (wire.send({ type: 'move', pose: next, seq: ++seq, jump })) {
       if (jump) lastJump = seq
@@ -229,7 +235,10 @@ export function together(api) {
   }
   function send(msg) {
     if (!active) return
-    if (['check', 'chat', 'board', 'emote', 'meet', 'ball'].includes(msg.type)) share(true)
+    // The room judges a kick from where the player is.
+    if (['check', 'chat', 'board', 'emote', 'meet', 'ball'].includes(msg.type) ||
+      (msg.type === 'match' && msg.action === 'act'))
+      share(true)
     return wire.send(msg)
   }
   function steering(car, offset) {
@@ -346,6 +355,7 @@ export function together(api) {
   function receive(msg) {
     if (msg.type === 'joined') {
       id = msg.id
+      football = msg.football
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -388,6 +398,8 @@ export function together(api) {
       }
       return
     }
+    if (msg.type === 'match') return api.match?.frame(msg)
+    if (msg.type === 'notice' && api.match?.notice(msg.text)) return
     if (msg.type === 'teleportError' && msg.seq === pendingTravel?.token) {
       finishTravel('No safe landing nearby. Try again when they move.')
       return
@@ -436,7 +448,8 @@ export function together(api) {
     if (msg.type === 'emote') peers.emote(msg.id, reactions[msg.index])
     panel.event(msg)
   }
-  function pause() {
+  // `rejoining`: the link has dropped and is being made again.
+  function pause(rejoining) {
     finishTravel()
     if (active) {
       active = false
@@ -446,6 +459,7 @@ export function together(api) {
       jumpPending = false
     }
     state = null
+    api.match?.clear(rejoining)
     peers.sync(null)
     tracker.clear()
     tint()
@@ -460,7 +474,7 @@ export function together(api) {
       create,
       receive,
       (progress) => {
-        if (active) pause()
+        if (active) pause(true)
         panel.progress(progress, invite)
       },
       (reason) => {
@@ -499,6 +513,11 @@ export function together(api) {
     get world() {
       return state?.world
     },
+    get football() {
+      return active ? football : undefined
+    },
+    /** Where another person's figure is drawn, for a match. */
+    drawn: (who) => peers.position(who),
     get host() {
       return active && state.host === id
     },

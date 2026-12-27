@@ -2,6 +2,9 @@
 import { pitches } from '../pitches.js'
 import { toPitch } from '../soccer.js'
 
+/** A player this far off a match court has gone from it. */
+export const goneBeyond = 25
+
 // Half the thickness of a post or net side, and the walker's own width.
 const solid = 0.25
 

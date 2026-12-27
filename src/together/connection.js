@@ -133,7 +133,7 @@ export function connect({ room, key, ownerKey }, create, receive, change, closed
         }, 8000)
         const owner = !!message.ownerKey
         const saved = owner && remember({ room, key }, message.ownerKey)
-        receive({ type: 'joined', id: message.id, owner, saved })
+        receive({ type: 'joined', id: message.id, owner, saved, football: message.football })
       } else receive(message)
     }
     current.onclose = (e) => {

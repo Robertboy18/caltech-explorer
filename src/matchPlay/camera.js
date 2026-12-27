@@ -30,7 +30,8 @@ const tall = (aspect) => Math.min(tallest, Math.max(1, 1 / aspect || 1))
 
 /** The yaw this camera looks along, or null if it cannot show the view. */
 function heading(view) {
-  if (!view?.court || view.phase === 'lobby') return null
+  // Someone taking a place keeps their own view until they are in it.
+  if (!view?.court || view.phase === 'lobby' || view.pending) return null
   const me = view.players?.[view.me]
   const { pitch } = view.court
   return me ? yawFromFace(pitch, view.sides[me.team], 0) : yawFromFace(pitch, 0, -1)

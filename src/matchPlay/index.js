@@ -8,12 +8,13 @@
 //           people to walk round: match.people()
 //           if match.ownsCamera(): no chase camera, then match.camera(cam, dt)
 //   input:  if (match.key(e)) return;  match.keyup(e);  match.cancelHold()
-import { SPEED } from '../match/config.js'
-import { FLAGS } from '../match/wire.js'
-import { toPitch, toWorld } from '../soccer.js'
+//   room:   match.sync(world, id, players), match.frame(msg), match.clear(),
+//           if (match.notice(text)) handled; match.running() while I play in one
 import { soloHost } from './solo.js'
-import { clearMatch, loadMatch } from './save.js'
-import { goalBlocks, outsideBy, pitchNear } from './area.js'
+import { sharedMatch } from './shared.js'
+import { loadMatch } from './save.js'
+import { goneBeyond, outsideBy, pitchNear } from './area.js'
+import { setupFlow } from './setupFlow.js'
 import { matchView } from './view.js'
 import { matchFigures } from './figures.js'
 import { matchCamera } from './camera.js'
@@ -22,18 +23,17 @@ import { matchSetup } from './setup.js'
 import { matchControls } from './controls.js'
 import { matchSound } from './sound.js'
 import { matchBody } from './body.js'
+import { matchMovement, running } from './movement.js'
+import { passerBy } from './passing.js'
 
-const choiceKey = 'caltech.matchChoice'
-const defaults = { pitch: 0, format: 3, level: 0, minutes: 3, walls: false, team: 0 }
-// How near a pitch a match is offered, how far off the court is gone, and how
-// long before a solo match waits for its player.
-const offerWithin = 20, goneBeyond = 25, patience = 4000
+// How near a pitch a match is offered, how long before a solo match waits for
+// its player, and how far off the court someone has stopped watching it.
+const offerWithin = 20, patience = 4000, strayed = 60
 // Further than this, the player is teleported properly rather than moved.
 const stride = 30
 // Keys that play the match, and ones that would leave or upset it.
 const playKeys = ['Space', 'KeyF', 'KeyR', 'KeyQ', 'KeyC']
 const swallowed = ['Digit1', 'Digit2', 'Digit3', 'KeyP', 'KeyG']
-const running = ['countdown', 'restart', 'live', 'goal', 'halftime', 'shootout']
 
 function stored(name) {
   try {
@@ -51,7 +51,8 @@ function stored(name) {
  * @param {{x:number, z:number, yaw:number, pitch:number, kick?:number, tilt?:number}} options.p
  * @param {Record<string, boolean>} options.keys  held keys by code
  * @param {()=>({jump?():void}|undefined)} options.room  the joined room (main's
- *   social), if any; jump() is called after moving the player
+ *   social), if any; jump() is called after moving the player. shared.js uses
+ *   its football, send, now and drawn
  * @param {(at:{x:number, z:number, yaw:number, pitch:number, room:''})=>void} options.visit
  *   teleport: close dialogs, leave interiors and carts, walk
  * @param {{suspend(pitch:number|null):void}} [options.soccer]  the kickaround
@@ -72,28 +73,33 @@ export function matchPlay({
     doc = globalThis.document, win, clock = () => Date.now(),
   } = parts
 
-  let host = null, shown = null, canPlay = true, follow = false
+  // The match I play or watch.
+  let host = null, shown = null, watching = false
+  let canPlay = true, follow = false
   // Since when the player has been unable to play, their last place, which way
   // they ran and the tick last drawn.
   let goneSince = null, before = null, ran = null, drawn = ''
-  // The saved match the card up is offering, and one whose card was put away
-  // until the player can play again.
-  let offered = null, aside = null
 
   const onFoot = () => modeIs(0) && canPlay
-  const gone = () => !canPlay || outsideBy(shown.court, p.x, p.z) > goneBeyond
+  // A watcher may stand anywhere; a player has to stay about the court.
+  const gone = () => !canPlay || (!watching && outsideBy(shown.court, p.x, p.z) > goneBeyond)
   // A mouse captured for looking about cannot press the match's buttons.
   const freeMouse = () => doc?.exitPointerLock?.()
-  const axis = (on, off) => Number(Boolean(keys[on])) - Number(Boolean(keys[off]))
+  const inRoom = () => host?.kind === 'room'
 
   const screen = makeView(scene, ground)
   const figures = makeFigures(scene, ground)
   const camera = makeCamera(ground)
   const sound = makeSound()
   const body = matchBody(p)
+  // A room can put someone in a match with no press of theirs, which the
+  // browser needs before it will make a sound.
+  const hear = () => {
+    if (inRoom()) sound.unlock()
+  }
   const controls = makeControls({
     root,
-    act: (action) => host?.act(action) ?? false,
+    act: (action) => (hear(), host?.act(action) ?? false),
     aim: () => ran ?? p.yaw,
   })
   const hud = makeHud(root, {
@@ -103,6 +109,12 @@ export function matchPlay({
     mute: () => sound.setMuted(!sound.muted),
   })
   const cards = makeSetup(root)
+  const movement = matchMovement({
+    p, keys, modeIs, camera, body,
+    charge: () => controls.charge(),
+    now: () => ({ shown, seen: shown ?? passer.view, host, watching, follow, gone }),
+    stopWatching: () => leave(),
+  })
 
   // A teleport lets go of every key and the stick, so someone already on foot
   // close by is only moved.
@@ -115,6 +127,47 @@ export function matchPlay({
 
   const pose = () => (shown && gone() ? null : { x: p.x, z: p.z, yaw: p.yaw })
 
+  const shared = sharedMatch({
+    room: () => room?.(),
+    root,
+    p,
+    // Asked before there is a match on the screen as well.
+    pose: () => (canPlay && !modeIs(1) && !(shown && gone()) ? { x: p.x, z: p.z, yaw: p.yaw } : null),
+    canPlay: () => canPlay && !modeIs(1),
+    place,
+    soloActive: () => host?.kind === 'solo',
+    leaveSolo: () => leave(),
+    unlock: () => {
+      freeMouse()
+      sound.unlock()
+    },
+  })
+
+  const passer = passerBy({
+    shared, draw,
+    hide: () => {
+      soccer?.suspend(null)
+      screen.hide()
+      figures.hide()
+    },
+  })
+
+  const flow = setupFlow({
+    cards, shared, p, settings, storage, open, freeMouse,
+    room: () => room?.(),
+    active: () => host !== null,
+  })
+
+  // Ready for a match just put on the screen.
+  function fresh() {
+    follow = false
+    goneSince = before = ran = null
+    body.reset()
+    drawn = ''
+    flow.forget()
+    freeMouse()
+  }
+
   function open(options) {
     try {
       host = soloHost({ pose, place, storage, doc, win, clock, ...options })
@@ -125,45 +178,17 @@ export function matchPlay({
       notice('The match could not be started.')
       return
     }
-    follow = false
-    goneSince = before = ran = aside = null
-    body.reset()
-    drawn = ''
-    cards.close()
-    freeMouse()
+    fresh()
     sound.unlock()
     controls.show()
-  }
-
-  function begin(choice) {
-    try {
-      settings?.setItem(choiceKey, JSON.stringify(choice))
-    } catch { /* The choice is kept for this match only. */ }
-    open({ choice })
-  }
-
-  function lastChoice(pitch) {
-    try {
-      return { ...defaults, ...JSON.parse(settings.getItem(choiceKey)), pitch }
-    } catch {
-      return { ...defaults, pitch }
-    }
   }
 
   /** The pitch a match could be started at from here, else -1. */
   const startable = () => (!host && onFoot() ? pitchNear(p.x, p.z, offerWithin) : -1)
 
-  /** Show the setup card. Away from a pitch it offers the nearest. */
-  function setup() {
-    if (host) return
-    const near = pitchNear(p.x, p.z, Infinity)
-    freeMouse()
-    offered = aside = null
-    cards.open(lastChoice(near), { start: begin, close: () => cards.close(), inRoom: Boolean(room?.()) })
-  }
-
   function resume() {
     if (!host) return
+    if (inRoom()) return host.pause('menu', false)
     // Also for someone who walked off while the menu was up.
     const away = host.paused === 'away' || (host.paused === 'menu' && Boolean(shown) && gone())
     host.pause('menu', false)
@@ -174,21 +199,54 @@ export function matchPlay({
 
   function restart() {
     if (!host) return
+    if (inRoom()) return shared.rematch()
     body.reset()
     goneSince = null
     host.restart()
   }
 
-  function leave() {
-    cards.close()
-    if (!host) return
-    host.leave()
+  // Take the match off the screen.
+  function clearScreen() {
     host = shown = null
+    watching = false
     body.reset()
     soccer?.suspend(null)
     for (const part of [screen, figures, hud, controls]) part.hide()
     sound.stop()
     camera.reset()
+  }
+
+  function leave() {
+    cards.close()
+    if (!host) return
+    if (inRoom()) {
+      host.pause('menu', false)
+      shared.leave()
+    } else host.leave()
+    clearScreen()
+  }
+
+  // Put the room's match up, or take it down, as my part in it changes.
+  function follows() {
+    if (host?.kind === 'solo') return
+    const role = shared.role()
+    if (!role) {
+      // Held over a dropped link, the match stays up as it was.
+      if (host && !shared.holding()) clearScreen()
+      return
+    }
+    const next = shared.host
+    if (host === next && watching === (role === 'watch')) return
+    if (host !== next) {
+      next.pause('menu', false)
+      fresh()
+      passer.forget()
+    }
+    host = next
+    watching = role === 'watch'
+    shown = null
+    if (watching) controls.hide()
+    else controls.show()
   }
 
   // Which way the player is running, for aiming a press.
@@ -199,33 +257,8 @@ export function matchPlay({
     before = { x: p.x, z: p.z }
   }
 
-  function offerSaved(saved) {
-    offered = saved
-    cards.offerResume(saved, {
-      resume: () => {
-        if (!host) open({ state: saved })
-      },
-      dismiss: () => {
-        clearMatch(storage)
-        cards.close()
-      },
-    })
-  }
-
-  // A card goes when the player stops being able to play, as in photo mode or
-  // indoors, where it would sit unseen and still take Enter and Escape.
-  function tidyCards(could) {
-    if (could && !canPlay && cards.isOpen) {
-      cards.close()
-      aside = offered
-    } else if (canPlay && aside) {
-      offerSaved(aside)
-      aside = null
-    }
-  }
-
-  // A match stops for a player who has gone, and once it is over it ends.
-  // Returns whether it has.
+  // A solo match stops for a player who has gone, and once it is over it ends.
+  // Returns whether it has. In a room the room decides.
   function awayFor(now) {
     const over = shown?.phase === 'fulltime'
     if (!shown || !(over || running.includes(shown.phase)) || !gone()) goneSince = null
@@ -236,21 +269,41 @@ export function matchPlay({
     return !host
   }
 
+  function draw(view, dt) {
+    soccer?.suspend(view.court.pitch)
+    screen.draw(view, dt)
+    figures.draw(view, cam, dt)
+  }
+
+  function cueFor(view, now, dt) {
+    const own = body.update(view, now, dt)
+    if (inRoom() && shared.holding()) return 'Reconnecting to the room'
+    if (view.waiting) return 'Waiting for the room'
+    return view.pending ? 'Taking your place\u2026' : own
+  }
+
   function tick(now, dt, active) {
     const could = canPlay
     canPlay = active
-    tidyCards(could)
-    if (!host) return false
-    if (awayFor(now)) return true
+    flow.tidy(could, canPlay)
+    shared.tick(dt)
+    if (watching && shown && outsideBy(shown.court, p.x, p.z) > strayed) leave()
+    follows()
+    if (!host) return passer.tick(now, dt)
+    if (!inRoom() && awayFor(now)) return true
     track(dt)
-    shown = host.view(now)
-    soccer?.suspend(shown.court.pitch)
+    // Held over a dropped link, when there is no room clock, it stands still.
+    const view = inRoom() && shared.holding() ? shown : host.view(now, watching)
+    if (!view) return false
+    shown = view
     controls.tick(shown)
-    screen.draw(shown, dt)
-    figures.draw(shown, cam, dt)
+    draw(shown, dt)
     sound.update(shown)
-    const cue = body.update(shown, now, dt)
-    hud.update(shown, { charge: controls.charge(), muted: sound.muted, follow, cue })
+    const cue = cueFor(shown, now, dt)
+    hud.update(shown, {
+      charge: controls.charge(), muted: sound.muted, follow, cue,
+      room: inRoom() ? { watching, organiser: shared.organiser() } : null,
+    })
     // A moving match is drawn every frame: it moves between ticks too.
     const key = `${shown.id}/${shown.tick}/${shown.paused}`
     const changed = (!shown.paused && running.includes(shown.phase)) || key !== drawn || body.moving
@@ -258,49 +311,15 @@ export function matchPlay({
     return changed
   }
 
-  const ownsCamera = () => Boolean(host && shown) && !follow && modeIs(0) && !gone() &&
-    camera.yaw(shown) !== null
-
-  function speed(fast) {
-    if (!shown || !modeIs(0) || !running.includes(shown.phase) || shown.paused === 'away') return null
-    // Paused, the player stands, until they have gone off to do something else.
-    if (shown.paused === 'menu') return gone() ? null : 0
-    const mine = shown.players[shown.me]
-    if (!mine) return null
-    if (mine.lunge) return SPEED.sprint
-    let pace = fast ? (shown.owner === shown.me ? SPEED.carry : SPEED.sprint) : SPEED.jog
-    if (controls.charge() !== null) pace *= SPEED.charging
-    if (mine.flags & (FLAGS.stunned | FLAGS.off)) pace *= SPEED.stunned
-    return pace
-  }
-
-  // Under the match camera the arrows move as well. A diagonal is no faster than
-  // straight ahead: the sim takes the ball from anyone quicker than a sprint.
-  function steer(f, s) {
-    if (speed(false) === null) return [f, s]
-    const framed = ownsCamera()
-    if (framed) {
-      f += axis('ArrowUp', 'ArrowDown')
-      s += axis('ArrowRight', 'ArrowLeft')
-    }
-    ;[f, s] = body.steer(shown, f, s, framed ? camera.yaw(shown) : p.yaw, framed && !shown.paused)
-    const over = Math.hypot(f, s)
-    return over > 1 ? [f / over, s / over] : [f, s]
-  }
-
-  // With the camera fixed, running is what turns the player.
-  function face(dx, dz) {
-    if ((dx || dz) && ownsCamera() && !shown.paused) p.yaw = Math.atan2(dx, -dz)
-  }
-
   function key(e) {
     if (cards.isOpen && cards.key(e)) return true
     if (!host) {
       if (e.code !== 'KeyG' || e.repeat || startable() < 0) return false
-      setup()
+      flow.setup()
       return true
     }
     if (!canPlay) return false
+    hear()
     if (e.code === 'Escape') {
       if (e.repeat) return true
       if (host.paused) resume()
@@ -314,6 +333,8 @@ export function matchPlay({
       if (!e.repeat) follow = !follow
       return true
     }
+    // A watcher has no match to play.
+    if (watching) return false
     if (swallowed.includes(e.code)) {
       e.preventDefault?.()
       return true
@@ -325,16 +346,19 @@ export function matchPlay({
   }
 
   function offer() {
-    if (!host) return cards.isOpen || startable() < 0 ? undefined : ['Play a match', setup]
+    if (!host) return cards.isOpen || startable() < 0 ? undefined : ['Play a match', flow.setup]
     if (host.paused) return ['Resume match', resume]
-    if (shown?.phase === 'fulltime' && !gone()) return ['Play again', restart]
+    if (shown?.phase !== 'fulltime' || gone()) return undefined
+    if (!inRoom()) return ['Play again', restart]
+    if (!watching && shared.organiser()) return ['Rematch', restart]
   }
 
   // After a reload, offer the match that was being played.
   const saved = loadMatch(storage, clock())
-  if (saved) offerSaved(saved)
+  if (saved) flow.offerSaved(saved)
 
   return {
+    ...movement,
     get active() {
       return host !== null
     },
@@ -344,44 +368,24 @@ export function matchPlay({
       if (host && playKeys.includes(e.code)) controls.up(e.code)
     },
     offer,
-    setup,
-    /** Metres a second the player should move, or null to leave it alone. */
-    speed,
-    /** Forward and sideways input, -1..1, as a match takes them. */
-    steer,
-    /** Turn the player toward a step of dx, dz under the match camera. */
-    face,
-    /** The campus yaw movement is relative to under the match camera, else null. */
-    moveYaw: () => (ownsCamera() ? camera.yaw(shown) : null),
-    /** Hold the player out of the gap at a restart that is not theirs. */
-    constrain(who) {
-      if (!shown || shown.phase !== 'restart' || shown.paused || gone()) return
-      const [u, v] = toPitch(shown.court.pitch, who.x, who.z)
-      const [cu, cv] = host.constrain(u, v)
-      if (cu === u && cv === v) return
-      const [x, z] = toWorld(shown.court.pitch, cu, cv)
-      Object.assign(who, { x, z })
-    },
-    /** The CPU players, for walking round. */
-    people() {
-      if (!shown) return []
-      return shown.players.filter((q) => q.human === null && !(q.flags & FLAGS.off)).map((q) => {
-        const [x, z] = toWorld(shown.court.pitch, q.u, q.v)
-        return { x, z }
-      })
-    },
-    blocks: (x, z) => Boolean(shown) && goalBlocks(shown.court, x, z),
+    setup: flow.setup,
     camera(view, dt) {
-      if (ownsCamera()) camera.update(view, shown, dt, p)
+      if (movement.ownsCamera()) camera.update(view, shown, dt, p)
     },
-    ownsCamera,
     /** Whether frames are showing a moving match, for Auto quality. */
     busy: () => Boolean(shown) && !shown.paused && running.includes(shown.phase),
     cancelHold: () => controls.cancel(),
     leave,
-    // The room's side of a shared match arrives with online.js.
-    frame() {},
-    sync() {},
-    clear() {},
+    /** Whether I am playing in a room's match, which a jump would cost the ball. */
+    running: () => inRoom() && !watching && Boolean(shown) && running.includes(shown.phase),
+    sync: (world, id, players) => shared.sync(world, id, players),
+    frame: (msg) => shared.frame(msg),
+    notice: (text) => shared.notice(text),
+    /** The room has gone; `rejoining` if it may come back. */
+    clear(rejoining) {
+      shared.clear(rejoining)
+      if (inRoom() && !shared.holding()) clearScreen()
+      passer.drop()
+    },
   }
 }

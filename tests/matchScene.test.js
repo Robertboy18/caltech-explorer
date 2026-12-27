@@ -155,6 +155,15 @@ describe('matchView', () => {
   })
 })
 
+test('points at the ball only for someone in the match', () => {
+  const { named, draw } = drawn()
+  expect(named('match arrow').visible).toBe(true)
+  draw(match(), { me: -1 })
+  expect(named('match arrow').visible).toBe(false)
+  draw(match(), {})
+  expect(named('match arrow').visible).toBe(true)
+})
+
 describe('edgeArrow', () => {
   const cam = new PerspectiveCamera(58, 2, 0.2, 100)
   cam.updateMatrixWorld()

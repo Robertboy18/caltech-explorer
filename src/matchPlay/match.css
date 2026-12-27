@@ -27,6 +27,8 @@
 #hud #matchCue[hidden],
 #hud #matchCharge[hidden],
 #hud .match-card[hidden],
+#hud .match-card button[hidden],
+#hud #matchCorner button[hidden],
 #hud #matchPad {
   display: none;
 }

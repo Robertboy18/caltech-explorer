@@ -209,7 +209,11 @@ describe('a match', () => {
     run(3.2)
     const [x, z] = toWorld(0, 0.5, 0.5)
     const me = { x, z }
-    match.constrain(me)
+    // Eased out rather than thrown: it takes a few frames.
+    match.constrain(me, 1 / 60)
+    const [u, v] = toPitch(0, me.x, me.z)
+    expect(Math.hypot(u - 0.5, v - 0.5)).toBeLessThan(0.3)
+    for (let i = 0; i < 40; i++) match.constrain(me, 1 / 60)
     expect(Math.hypot(...toPitch(0, me.x, me.z))).toBeCloseTo(field.circle)
     const clear = { ...p }
     match.constrain(clear)
