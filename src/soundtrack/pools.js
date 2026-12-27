@@ -32,6 +32,9 @@ export function chooser({ tracks, fallback, random, history, remember }) {
     const pool = working.filter((t) => t.pools.includes(period))
     const from = pool.length ? pool : working
     if (!from.length) return find(fallback.id, now) ?? fallback
+    // Start the featured movement on entry. Continue the usual rotation after it.
+    const featured = from.find(t => t.studio && t.opens === period)
+    if (featured && (!other || !other.pools.includes(period))) return featured
     const opener = !recent.length && !other && from.find((t) => t.opens === period)
     if (opener) return opener
     const last = other ?? byId.get(recent.at(-1))
