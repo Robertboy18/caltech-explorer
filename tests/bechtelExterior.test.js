@@ -7,15 +7,15 @@ import { inside } from '../src/polygons'
 import { pavilionTables, gardenFurniture, fromCampus } from '../src/pavilionPlan'
 
 function approach() {
-  const boxes = [], contacts = [], quads = [], materials = []
+  const boxes = [], contacts = [], quads = [], materials = [], lighting = []
   const b = {
     box(x, y, z, w, h, d, color) { boxes.push({ x, y, z, w, h, d, color }) },
-    quad(...args) { quads.push(args.slice(0, 4)); materials.push(args[4]) },
+    quad(...args) { quads.push(args.slice(0, 4)); materials.push(args[4]); lighting.push(args[6]) },
     cyl() {}, fine(fn) { fn() },
     contacts: { box(...args) { contacts.push(args) } },
   }
   bechtel(b, { quad() {} }, { base: 0 }, () => 0)
-  return { boxes, contacts, quads, materials }
+  return { boxes, contacts, quads, materials, lighting }
 }
 
 test('both storeys beside Moore Walk have a broad screened bay', () => {
@@ -24,6 +24,38 @@ test('both storeys beside Moore Walk have a broad screened bay', () => {
   expect(bay.some(p => p.y > .8 && p.y < 2.9 && p.h > 2)).toBe(true)
   expect(bay.some(p => p.y > 4 && p.h > 2)).toBe(true)
   expect(bay.filter(p => p.h < .09).length).toBeGreaterThan(10)
+  const frames = approach().boxes.filter(p => p.x > 50 && p.x < 55.4 &&
+      p.z > -278.14 && p.z < -277.52 && p.w < .1 && p.h > 3.3)
+  for (const upper of [false,true]) {
+    const xs = frames.filter(p => (p.y > 4) === upper).map(p => p.x).sort((a,b)=>a-b)
+    expect(xs).toHaveLength(5)
+    xs.forEach((x,i)=>expect(x).toBeCloseTo(52.74 + (i-2)*5.24/6, 2))
+  }
+})
+
+test('the entrance screen has day reflections, evening light and closer blades at the head', () => {
+  const { boxes, quads, materials, lighting } = approach()
+  for (const upper of [false,true]) {
+    const blades = boxes.filter(p => Math.abs(p.x - 52.74) < .02 && p.w > 5.2 &&
+      p.z > -278.14 && p.z < -277.52 && p.h < .09 && (p.y > 3.67) === upper)
+      .sort((a,b)=>a.y-b.y)
+    expect(blades.length).toBeGreaterThanOrEqual(18)
+    const last = blades.length-1
+    expect(blades[last].y - blades[last-1].y).toBeLessThan(blades[8].y - blades[7].y)
+    const rooms = [], daylight = new Set()
+    let area = 0
+    quads.forEach(([a,,c],i)=>{
+      if (Math.abs(a[0]-52.74)>2.63 || Math.abs(a[2]+277.966)>.02 || (a[1]>3.67)!==upper) return
+      expect(reflects(materials[i])).toBe(17)
+      rooms.push(lighting[i])
+      daylight.add(materials[i])
+      area += Math.abs((c[0]-a[0])*(c[1]-a[1]))
+    })
+    expect(area).toBeCloseTo(5.24*3.12)
+    expect(daylight.size).toBeGreaterThan(1)
+    expect(Math.min(...rooms)).toBeGreaterThan(.01)
+    expect(Math.max(...rooms)-Math.min(...rooms)).toBeGreaterThan(.22)
+  }
 })
 
 test('the courtyard bicycle racks leave the stair clear and each has a contact', () => {

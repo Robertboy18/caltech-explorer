@@ -17,6 +17,28 @@ const concrete = '#b8b1a5',
   cap = '#dedbd0',
   steel = '#343537'
 
+// The screened bay beside Moore Walk. Both the walking tour and WSP's
+// dusk view show six lights, with louvres packed tighter near the head.
+// Suggest the lit return and soffit in the same glass batch at night.
+function studyScreen(b, { box, pt }, mid, v) {
+  box(mid, v + 1.77, .041, 5.42, 3.4, .158, graphite)
+  const corner = (i, h) => pt(mid + i * 5.24 / 6, v + h, .159)
+  const band = (l, r, bottom, top, tint, glow) =>
+    b.quad(corner(l, bottom), corner(r, bottom), corner(r, top), corner(l, top),
+      tint, .72, glow, false)
+  const split = v ? 1 : 0
+  band(-3, split, .18, 2.36, '#627b70', .092)
+  band(split, 3, .18, 2.36, '#91a493', .474)
+  band(-3, 3, 2.36, 3.3, '#91a493', .619)
+  for (let i = -2; i <= 2; i++)
+    box(mid + i * 5.24 / 6, v + 1.76, .195, .054, 3.35, .096, steel)
+  for (let i = 0; i < 21; i++) {
+    const rise = i < 14 ? i * .18 : 2.52 + (i - 14) * .095
+    box(mid, v + .174 + rise, .262, 5.38, .032, .125, '#574e46')
+  }
+  box(mid, v + 3.34, .196, 5.39, .121, .21, '#514638')
+}
+
 // Split a wing's plan into three blocks around the west service recess.
 // The inset keeps the roof cap back from the recess walls as well.
 function aroundRecess(x, z, w, d, inset = 0) {
@@ -152,17 +174,7 @@ export function bechtel(b, glass, o, ground) {
           if (hiddenBay(x, z, i, j, u)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           if (x === 45.8 && i === 0 && k >= bays - 2) {
-            // A screened, two-storey window fills the end of the wing by the gate.
-            if (k === bays - 1) {
-              const mid = len / 2 - 3.24
-              box(mid, v + 1.77, .041, 5.42, 3.4, .158, graphite)
-              box(mid, v + 1.74, .132, 5.24, 3.12, .054, j ? '#91a493' : '#627b70')
-              for (const du of [-1.33, 0, 1.33])
-                box(mid + du, v + 1.76, .195, .054, 3.35, .096, steel)
-              for (let l = 0; l < 12; l++)
-                box(mid, v + 3.31 - l * .263, .235, 5.38, .05, .205, '#4d4640')
-              box(mid, v + 3.34, .196, 5.39, .201, .21, '#514638')
-            }
+            if (k === bays - 1) studyScreen(b, f, len / 2 - 3.24, v)
             continue
           }
           const study =

@@ -160,6 +160,9 @@ for (const c of ['#393635','#28313d','#323e4d','#3c4b5d','#485a6f','#3d4c5e','#3
 finishes.set('#232323',17)
 finishes.set('#262727',17)
 finishes.set('#242625',18)
+// Screened glass by the Bechtel entrance on Moore Walk.
+finishes.set('#627b70',17)
+finishes.set('#91a493',17)
 finishes.set(umbrellaOrange,19)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
@@ -280,7 +283,11 @@ export function glazing(shader, centerGrade) {
    vec3 glass=mix(court*vec3(.085,.099,.108),roof*.58,smoothstep(.07,.61,ray.y));
    float blinds=.7+.3*cos(116.*wall.y)*(1.-smoothstep(.012,.038,fwidth(wall.y)));
    float curtain=step(17.5,pane)*(.84+.16*detail);
-   outgoingLight=vColor.rgb*.61+glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
+   // Pale screen backing is visible through the glass in daylight.
+   // Let it receive the moving tree shadow without shading the sky.
+   float screen=.66*step(.075,vColor.g)*(1.-lamps);
+   outgoingLight=mix(vColor.rgb*.61,outgoingLight,screen)
+      +glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
    outgoingLight+=curtain*blinds*vec3(.028,.025,.021)*(1.-lamps);
    outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
  }else if(pane>15.5){
