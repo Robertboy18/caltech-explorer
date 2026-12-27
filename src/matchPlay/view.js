@@ -1,14 +1,15 @@
 // The court as it is drawn: temporary lines, turf, goals and any arena boards,
 // the ball and its shadow, team rings under every participant, the ring under
 // me and under the receiver (view.receiver), the restart gap, shot trail, net
-// ripple, off-screen ball and team mate arrows, and a marker over a hidden
-// ball. About a dozen draw calls, all made on the first match.
+// ripple, off-screen ball and team mate arrows, a marker over a hidden ball, the
+// offside line and a taker's aim. About a dozen draw calls, all made on the
+// first match.
 import * as T from 'three'
 import { lightweight } from '../quality.js'
 import { toWorld } from '../soccer.js'
 import { FLAGS } from '../match/wire.js'
 import { courtMarks } from './courtMarks.js'
-import { playerRings, restartRing, shotTrail } from './markers.js'
+import { aimLine, offsideLine, playerRings, restartRing, shotTrail } from './markers.js'
 import { matchBall } from './matchBall.js'
 import { ballArrow, ballBeacon } from './arrow.js'
 import { newsReader } from './news.js'
@@ -44,9 +45,11 @@ function build(scene, ground) {
   const ball = matchBall(ground)
   const rings = playerRings(ground), gap = restartRing(ground)
   const trail = shotTrail(), arrow = ballArrow(), beacon = ballBeacon(), team = mateArrows()
-  root.add(...ball.meshes, rings.mesh, gap.mesh, trail.mesh, arrow.mesh, beacon.mesh, ...team.meshes)
+  const offside = offsideLine(ground), aim = aimLine(ground)
+  root.add(...ball.meshes, rings.mesh, gap.mesh, trail.mesh, arrow.mesh, beacon.mesh, ...team.meshes,
+    offside.mesh, aim.mesh)
   scene.add(root)
-  return { root, ball, rings, gap, trail, arrow, beacon, team }
+  return { root, ball, rings, gap, trail, arrow, beacon, team, offside, aim }
 }
 
 /**
@@ -88,7 +91,9 @@ export function matchView(scene, ground) {
 
   function markMine(view) {
     const me = view.players[view.me]
-    if (!me) return made.beacon.aim(made.ball.position, null)
+    // Over my own penalty it would cover the keeper I am aiming past.
+    const aimingPenalty = view.restart?.mine && view.restart.kind === 'penalty'
+    if (!me || aimingPenalty) return made.beacon.aim(made.ball.position, null)
     const [x, z] = toWorld(view.court.pitch, me.u, me.v)
     made.beacon.aim(made.ball.position, feet.set(x, ground(x, z), z))
   }
@@ -106,6 +111,8 @@ export function matchView(scene, ground) {
       made.ball.draw(view)
       made.rings.draw(view)
       made.gap.draw(view)
+      made.offside.draw(view)
+      made.aim.draw(view)
       made.trail.draw(view, made.ball.position, low)
       // A passer-by or a watcher is not looking for the ball.
       made.arrow.mesh.visible = view.me >= 0
@@ -119,6 +126,7 @@ export function matchView(scene, ground) {
       if (!made) return
       made.root.visible = false
       made.trail.clear()
+      made.offside.clear()
       read = newsReader()
       struck = null
     },

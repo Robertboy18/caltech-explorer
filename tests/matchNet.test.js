@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from 'vitest'
 import { network } from './matchNetRig.js'
 import { court } from '../src/match/court.js'
 
-const played = 120_000
+const played = 180_000
 const field = court(0, 3)
 const inPlay = (b) => Math.abs(b.u) <= field.halfLength && Math.abs(b.v) <= field.halfWidth
 const apart = (a, b) => Math.hypot(a.u - b.u, a.v - b.v)
@@ -62,7 +62,7 @@ function kickWatch(c) {
       }
       // Only those struck at once: a waiting press does not move the ball.
       const struck = kick && kick.kind !== 'tackle' && c.view.events.some((e) =>
-        e.n > told - 1 && e.slot === kick.slot && e.kind === kick.kind)
+        e.n > told && e.slot === kick.slot && e.kind === kick.kind)
       if (struck)
         kicks = [...kicks.map((k) => ({ ...k, moving: false })),
           { ...kick, path: [ballOf(c.view.ball)], acked: false, epoch: null, moving: true }]
@@ -74,14 +74,22 @@ function kickWatch(c) {
 // What can turn a struck ball round.
 const turns = [
   'block', 'save', 'catch', 'trap', 'steal', 'tackle', 'post', 'goal', 'kickoff', 'shot', 'pass', 'lob', 'throw',
+  // The referee moves the ball too.
+  'freekick', 'penalty', 'throwin', 'corner', 'goalkick', 'drop',
 ]
 
-/** Whether the room's ball met something while this kick was being watched. */
-function deflected(net, kick) {
-  const then = net.history.findLast((h) => h.t <= kick.t)
+/**
+ * Whether the room's ball met something while this kick was being watched, or
+ * just before the press, too late for that screen to have heard of it. That
+ * includes coming to the kicker's own foot before the room had the press.
+ */
+function deflected(net, kick, latency) {
+  const unseen = kick.t - latency
+  const then = net.history.findLast((h) => h.t <= unseen)
   const before = then?.match.events.at(-1)?.n ?? 0
-  return net.history.some((h) => h.t > kick.t && h.t < kick.t + 1200 &&
-    h.match.events.some((e) => e.n > before && e.slot !== kick.slot && turns.includes(e.kind)))
+  return net.history.some((h) => h.t > unseen && h.t < kick.t + 1200 &&
+    h.match.events.some((e) =>
+      e.n > before && turns.includes(e.kind) && (e.slot !== kick.slot || e.kind === 'trap')))
 }
 
 /**
@@ -134,7 +142,7 @@ function measure(latency, open) {
   })
   const errors = shown.map((s) => offTruth(net, s, delay)).sort((a, b) => a - b)
   const accepted = watches.flatMap((w) => w.done)
-  return { net, errors, stoppages, accepted, kicks: accepted.filter((k) => !deflected(net, k)) }
+  return { net, errors, stoppages, accepted, kicks: accepted.filter((k) => !deflected(net, k, latency)) }
 }
 
 // Accepted kicks whose way was followed, over every run.
@@ -159,9 +167,10 @@ describe.each([
 
   test('a kick the room accepts never visibly turns back', () => {
     const { kicks } = result()
-    expect(kicks.length).toBeGreaterThan(0)
+    // A slow link can leave a run with no kick that nothing else touched: the
+    // sample is judged over every run, above.
     checked += kicks.length
-    expect(Math.max(...kicks.map((k) => reversal(k.path)))).toBeLessThan(0.06)
+    expect(Math.max(0, ...kicks.map((k) => reversal(k.path)))).toBeLessThan(0.06)
   }, 120_000)
 
   // Two people pressing at once cannot both be right until the room answers,

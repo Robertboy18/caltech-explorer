@@ -145,7 +145,9 @@ function lapsed(s, m, run, id) {
   const p = memberOf(s, id)
   if (!p) return true
   const stance = p.pose ? [p.pose.x, p.pose.z, p.pose.yaw].join() : ''
-  if (run.idle.get(id)?.stance !== stance) run.idle.set(id, { stance, tick: m.tick })
+  // Nothing is asked of those sitting out a card or waiting through a shootout.
+  const waiting = Boolean(m.shootout) || m.players.some((q) => q.human === id && q.bin > 0)
+  if (waiting || run.idle.get(id)?.stance !== stance) run.idle.set(id, { stance, tick: m.tick })
   if (!elsewhere(s, m, p)) run.away.delete(id)
   else if (!run.away.has(id)) run.away.set(id, m.tick)
   return (

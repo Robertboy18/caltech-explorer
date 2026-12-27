@@ -130,8 +130,12 @@ export function roomHost({
     if (latest.phase === 'lobby' || latest.phase === 'countdown') return spotOf(s, slot)
     if (latest.phase !== 'restart' || !latest.restart) return row
     if (latest.restart.taker === slot) return takerSpot(s)
-    return latest.restart.kind === 'kickoff' ? spotOf(s, slot) : row
+    return lined(latest, slot) ? spotOf(s, slot) : row
   }
+
+  // Whether a restart lines me up on my place: a kickoff, unless I am sent off.
+  const lined = (latest, slot) =>
+    latest.restart.kind === 'kickoff' && !(latest.players[slot].flags & FLAGS.off)
 
   // Whether my player is still where they could be playing from.
   function about(latest) {
@@ -160,7 +164,7 @@ export function roomHost({
     if (pending || restart === handled) return
     handled = restart
     const mine = restart && latest.restart.taker === slot
-    if (!restart || (!mine && latest.restart.kind !== 'kickoff') || !pose()) return
+    if (!restart || (!mine && !lined(latest, slot)) || !pose()) return
     const s = stateOf(latest, Math.floor(tickNow()))
     stand(mine ? takerSpot(s) : spotOf(s, slot))
   }
@@ -203,7 +207,7 @@ export function roomHost({
         flags: row.flags | (own.calling ? FLAGS.calling : 0),
         lunge: own.lunge && { ...own.lunge, until: tick + 1 },
       }
-      const drawnAt = { ...p, slot: i, team: row.team, role: row.role, flags: row.flags, human }
+      const drawnAt = { ...p, slot: i, team: row.team, role: row.role, flags: row.flags, bin: row.bin, human }
       return timed({ ...drawnAt, ...moved, ...extra }, tick)
     })
   }

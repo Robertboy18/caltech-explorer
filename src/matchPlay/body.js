@@ -11,6 +11,17 @@ const strikes = ['shot', 'pass', 'lob', 'throw']
 const lean = { tackle: 0.5, slide: -1.15, stunned: 0.95 }, tipping = 14, upright = 0.02
 // How long a tackle's outcome is said, in ticks.
 const saidFor = 66
+// A free kick or penalty is aimed by turning, so many radians a second, and a
+// penalty only this far either side of the goal it is taken at.
+const aimed = ['freekick', 'penalty'], aimRate = 1.2, widest = (65 * Math.PI) / 180
+
+const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** A taker's yaw after turning for dt. `base` is the yaw toward the goal. */
+function turnedAim(yaw, s, dt, base, kind) {
+  const off = wrapped(yaw + s * aimRate * dt - base)
+  return base + (kind === 'penalty' ? Math.max(-widest, Math.min(widest, off)) : off)
+}
 
 const mine = (view) => view.players[view.me]
 
@@ -19,11 +30,12 @@ function tipFor(me) {
   return me?.lunge ? lean[me.lunge.kind] : 0
 }
 
-/** What came of the lunge that has just ended. */
-function outcome(view, kind) {
-  const began = view.events.findLast((e) => e.slot === view.me && e.kind === kind)?.n ?? 0
-  const won = view.events.some((e) => e.n > began && e.slot === view.me && e.kind === 'steal')
-  if (won) return 'You won the ball'
+/** What came of a lunge that has ended. A room may only say a moment later. */
+function outcome(view, { kind, began }) {
+  const since = view.events.filter((e) => e.n > began)
+  // A foul, mine or on me, is the banner's to tell.
+  if (since.some((e) => e.kind === 'foul')) return ''
+  if (since.some((e) => e.slot === view.me && e.kind === 'steal')) return 'You won the ball'
   return kind === 'slide' ? 'Missed: getting up' : 'Missed tackle'
 }
 
@@ -33,6 +45,8 @@ export function matchBody(p) {
   let swung = null, heard = Infinity, tip = 0, going = null, said = null
   // The restart I am taking, and whether keys from before it are still down.
   let taking = '', stale = false
+  // How long the last frame was, in seconds.
+  let frame = 0
 
   // My own leg swings when the sim says I struck the ball.
   function swing(view, now) {
@@ -57,11 +71,12 @@ export function matchBody(p) {
     const me = mine(view)
     if (me?.lunge) going = me.lunge.kind
     else if (going) {
-      said = { text: outcome(view, going), until: view.tick + saidFor }
+      const began = view.events.findLast((e) => e.slot === view.me && e.kind === going)?.n ?? 0
+      said = { kind: going, began, until: view.tick + saidFor }
       going = null
     }
     if (me && me.flags & FLAGS.calling) return 'Calling for the ball'
-    return said && view.tick < said.until ? said.text : ''
+    return said && view.tick < said.until ? outcome(view, said) : ''
   }
 
   /** Forget the match before: its events, poses and words. */
@@ -88,6 +103,7 @@ export function matchBody(p) {
      * @returns {string} what to say about my tackle or call, else ''
      */
     update(view, now, dt) {
+      frame = dt
       swing(view, now)
       tipped(view, dt)
       return cue(view)
@@ -112,7 +128,10 @@ export function matchBody(p) {
       }
       if (!taking) return [f, s]
       if (!f && !s) stale = false
-      else if (!stale && turns) p.yaw = base + Math.atan2(s, f)
+      else if (!stale && turns) {
+        const { kind } = view.restart
+        p.yaw = aimed.includes(kind) ? turnedAim(p.yaw, s, frame, base, kind) : base + Math.atan2(s, f)
+      }
       return [0, 0]
     },
   }

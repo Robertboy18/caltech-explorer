@@ -1,19 +1,24 @@
 // Rulings, phases and the clock.
 //
 // The referee owns phase, until, period, played, added, sides, score, goals,
-// taken, offside and advantage. Stoppages are opened with setRestart
-// (restarts.js). Every whistle raises epoch.
+// taken and advantage. Stoppages are opened with setRestart (restarts.js).
+// Every whistle raises epoch. Fouls and offside are ruled in rulings.js, cards
+// and the sin bin are in cards.js, and the kicks after a draw in shootout.js.
 //
-// A match is two halves unless s.opts.halves is 1. While someone has the ball
-// the referee keeps the tick of their touch current, so 'untouched' means
-// nobody has had it since.
-//
-// Not here yet: fouls, cards, offside, extra time and the shootout. Extra time
-// belongs in endPeriod, penalties in the restart kinds already handled.
+// A match is two halves unless s.opts.halves is 1. A draw that needs a winner
+// (s.opts.decider) has two more periods of TIMES.extraTime, then the shootout.
+// While someone has the ball the referee keeps the tick of their touch current,
+// so 'untouched' means nobody has had it since.
 import { TIMES, ticks } from './config.js'
 import { court } from './court.js'
+import { book, serve } from './cards.js'
 import { emit, release } from './edit.js'
-import { setRestart } from './restarts.js'
+import { crossing, isGoal } from './lines.js'
+import { challenger, dribbled, offenceBy } from './offside.js'
+import { setRestart, struck } from './restarts.js'
+import { award, penal, ruleAdvantage, ruleFoul, ruleOffside } from './rulings.js'
+import { shootoutReferee, startShootout } from './shootout.js'
+import { halt } from './stoppage.js'
 import { ballRadius } from '../soccer.js'
 
 const minute = ticks(60)
@@ -45,18 +50,15 @@ const kickoff = (s, team) => setRestart(s, { kind: 'kickoff', team, u: 0, v: 0 }
 // Team 0 starts the odd periods, team 1 the even ones.
 const opening = (s) => kickoff(s, (s.period - 1) % 2)
 
-/** Stop play for a timed phase, or for good. */
-function halt(s, phase, length) {
-  const players = s.players.map((p) => ({ ...p, buffered: null, lunge: null, dive: null }))
-  return {
-    ...release(s), players, phase, until: s.tick + length,
-    restart: null, taken: null, touches: [], offside: [], advantage: null,
-  }
-}
+const regulation = (s) => (s.opts.halves === 1 ? 1 : 2)
 
 function endPeriod(s) {
-  const last = s.period >= (s.opts.halves === 1 ? 1 : 2)
-  const phase = last ? 'fulltime' : 'halftime'
+  const last = regulation(s)
+  const needsWinner = s.opts.decider && s.score[0] === s.score[1]
+  // Both periods of extra time are played, whoever leads after the first.
+  const more = s.period < last || (s.period === last && needsWinner) || s.period === last + 1
+  if (!more && needsWinner) return startShootout(s)
+  const phase = more ? 'halftime' : 'fulltime'
   return emit(halt(s, phase, TIMES[phase]), phase)
 }
 
@@ -65,22 +67,32 @@ function nextPeriod(s) {
   return opening({ ...s, period: s.period + 1, sides, played: 0, added: 0 })
 }
 
+// A shot, or a penalty however it is kicked (restarts.js marks its touch).
+const atGoal = (touch) => touch?.kind === 'shot' || Boolean(touch?.spot)
+
+/** The strike a ball heading in is owed to, which a save or a block only delays. */
+function strikeOf(s) {
+  const [before, last] = [s.touches.at(-2), s.touches.at(-1)]
+  if (deflections.includes(last?.kind) && atGoal(before) && before.team !== last.team) return before
+  return atGoal(last) ? last : null
+}
+
 /** A shot still on its way into the goal its side attacks. */
 function shooting(s, field) {
-  const touch = s.touches.at(-1)
-  if (s.phase !== 'live' || s.owner >= 0 || touch?.kind !== 'shot') return false
-  const end = s.sides[touch.team], { u, v, du, dv } = s.ball
+  const strike = strikeOf(s)
+  if (s.phase !== 'live' || s.owner >= 0 || !strike) return false
+  const end = s.sides[strike.team], { u, v, du, dv } = s.ball
   const toward = end * du, left = field.halfLength - end * u
   return toward > spent && left >= -ballRadius && Math.abs(v + dv * (left / toward)) <= field.goalHalf + nearPost
 }
 
-const length = (s) => s.opts.minutes * minute
+const length = (s) => (s.period > regulation(s) ? TIMES.extraTime : s.opts.minutes * minute)
 const timeUp = (s) => s.played >= length(s) + s.added
 
 /** Blow for the period once its time is gone and nothing is left to finish. */
 function whistle(s, field) {
   if (!timeUp(s)) return s
-  const waiting = s.restart?.kind === 'penalty' || shooting(s, field)
+  const waiting = s.restart?.kind === 'penalty' || s.advantage || shooting(s, field)
   if (waiting && s.played < length(s) + s.added + TIMES.endCap) return s
   return endPeriod(s)
 }
@@ -104,7 +116,7 @@ function walled(s, field) {
 function touchesUpToDate(s) {
   const touch = s.touches.at(-1)
   if (s.owner < 0 || touch?.slot !== s.owner) return s
-  return { ...s, touches: [...s.touches.slice(0, -1), { ...touch, tick: s.tick }] }
+  return dribbled({ ...s, touches: [...s.touches.slice(0, -1), { ...touch, tick: s.tick }] })
 }
 
 // An attacking free kick is not taken from on top of the goal line.
@@ -123,26 +135,9 @@ function afterRestart(s, field) {
   if (!taken) return s
   if (touches.some((t) => t.slot !== taken.slot)) return { ...s, taken: null }
   if (touches.length < 2) return s
-  return freeKick(s, field, 1 - taken.team, s.ball.u, s.ball.v)
+  const told = emit(s, 'double', { slot: taken.slot, team: taken.team })
+  return freeKick(told, field, 1 - taken.team, s.ball.u, s.ball.v)
 }
-
-/** Where the ball first passed wholly over a line, or null if it has not. */
-function crossing(field, before, after) {
-  let first = null
-  for (const [axis, half] of [['u', field.halfLength], ['v', field.halfWidth]]) {
-    const end = Math.sign(after[axis]) || 1, limit = half + ballRadius
-    const from = end * before[axis], to = end * after[axis]
-    if (to <= limit) continue
-    const t = from >= limit ? 0 : (limit - from) / (to - from)
-    if (!first || t < first.t) first = { axis, end, t, inside: from <= limit }
-  }
-  if (!first) return null
-  const at = (k) => before[k] + (after[k] - before[k]) * first.t
-  return { ...first, u: at('u'), v: at('v'), h: at('h') }
-}
-
-const isGoal = (field, out) =>
-  out.axis === 'u' && out.inside && Math.abs(out.v) < field.goalHalf && out.h < field.goalHeight
 
 /** Who put it in: the last to have it, unless it only deflected a shot. */
 function scorer(s, team) {
@@ -153,18 +148,24 @@ function scorer(s, team) {
   return (deflected ? shot : last).slot
 }
 
+/** The play before this period began. */
+function earlier(s) {
+  const last = regulation(s), half = s.opts.minutes * minute
+  return s.period <= last ? (s.period - 1) * half : last * half + (s.period - last - 1) * TIMES.extraTime
+}
+
 function goal(s, team) {
   const slot = scorer(s, team)
-  const half = (s.period - 1) * length(s)
   const entry = {
     team, slot, own: slot >= 0 && s.players[slot].team !== team,
-    minute: Math.floor((half + s.played) / minute) + 1,
+    minute: Math.floor((earlier(s) + s.played) / minute) + 1,
   }
   const scored = {
     ...release(s), phase: 'goal', until: s.tick + TIMES.celebration, added: s.added + TIMES.celebration,
     score: s.score.map((n, t) => (t === team ? n + 1 : n)), goals: [...s.goals, entry], taken: null,
+    offside: [], advantage: null,
   }
-  return emit(scored, 'goal', { slot, team })
+  return book(emit(scored, 'goal', { slot, team }))
 }
 
 /** A restart sent straight into a goal it may not score in. */
@@ -223,11 +224,44 @@ function untouched(s) {
   return s.owner < 0 && Boolean(touch) && s.tick - touch.tick >= TIMES.dropped
 }
 
+/** Fouls and offside of this tick, which may stop play. */
+function offences(s, field) {
+  let next = s.foul ? ruleFoul(s, field, shooting(s, field)) : s
+  if (next.phase !== 'live') return next
+  if (!next.offence) {
+    const slot = challenger(next)
+    if (slot >= 0) next = { ...next, offence: offenceBy(next, slot) }
+  }
+  return next.offence ? ruleOffside(next, field) : next
+}
+
+/**
+ * Lines, except that what goes against a side playing on is called back. A
+ * penalty waiting on a shot is given unless that goes in.
+ */
+function bounds(s, field, before) {
+  const next = lines(s, field, before)
+  if (!s.advantage || next === s) return next
+  const offenders = 1 - s.advantage.team
+  const lost = next.phase === 'goal'
+    ? next.goals.at(-1).team === offenders
+    : penal(s, field, s.advantage) || next.restart?.team === offenders
+  return lost ? award(s, field, s.advantage) : next
+}
+
+// What to check, in turn, for as long as play goes on.
+const checks = [
+  offences,
+  afterRestart,
+  bounds,
+  (s, field) => ruleAdvantage(s, field, shooting(s, field)),
+  (s) => (untouched(s) ? drop(s, s.ball) : s),
+]
+
 function live(s, field, before) {
   if (!finite(s.ball)) return drop(s, before)
-  let next = afterRestart(touchesUpToDate(walled(s, field)), field)
-  if (next.phase === 'live') next = lines(next, field, before)
-  if (next.phase === 'live' && untouched(next)) next = drop(next, next.ball)
+  let next = touchesUpToDate(walled(s, field))
+  for (const check of checks) if (next.phase === 'live') next = check(next, field, before)
   return next.phase === 'live' ? whistle(next, field) : next
 }
 
@@ -239,13 +273,6 @@ function live(s, field, before) {
  * @returns {import('./state.js').MatchState}
  */
 export const ruleNow = (s, from) => live(s, court(s.pitch, s.format), from)
-
-/** The taker has struck it: the ball is in play. */
-function struck(s) {
-  const { kind, team, taker, readyAt, indirect } = s.restart
-  if (!s.touches.some((t) => t.slot === taker && t.tick >= readyAt)) return null
-  return { ...s, phase: 'live', restart: null, taken: { kind, team, slot: taker, indirect } }
-}
 
 function celebrating(s) {
   if (s.tick < s.until) return s
@@ -260,7 +287,9 @@ function celebrating(s) {
  * @param {{u:number, v:number, h:number}} before
  * @returns {import('./state.js').MatchState}
  */
-export function referee(s, before) {
+export function referee(given, before) {
+  const s = serve(given)
+  if (s.shootout) return shootoutReferee(s, before)
   if (s.phase === 'countdown') return s.tick < s.until ? s : opening(s)
   if (s.phase === 'halftime') return s.tick < s.until ? s : nextPeriod(s)
   if (!['restart', 'live', 'goal'].includes(s.phase)) return s

@@ -27,6 +27,8 @@ const flight = (2 * lob.up) / 9.81
 const thrown = { slow: 6, more: 6, up: 3, from: 1.8, loop: 4.5, air: 1.15, least: 4, most: 15 }
 // A restart spot this near a line is on it, and the least a ball from there heads in.
 const onLineBy = 0.5, inwardLeast = Math.sin(degrees(12))
+// A penalty must go forward: this far either side of straight at the goal line.
+const forwardMost = degrees(65)
 const kicks = ['shot', 'pass', 'lob']
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x))
@@ -148,9 +150,11 @@ function mateFor(s, p, angle, lofted, within = cone) {
 /** Where a runner will be after so many seconds. */
 const ahead = (p, seconds) => ({ u: p.u + p.du * seconds, v: p.v + p.dv * seconds })
 
-// At their own restart a person's pass goes to someone even with their back to all.
+// At their own restart a person's pass goes to someone even with their back to
+// all, except at a penalty, where the rest are behind the ball.
 const anyMate = (s, p, aim) =>
-  (s.phase === 'restart' && p.human !== null ? mateFor(s, p, aim, false, Math.PI) : null)
+  (s.phase === 'restart' && s.restart?.kind !== 'penalty' && p.human !== null
+    ? mateFor(s, p, aim, false, Math.PI) : null)
 
 function passFor(s, p, aim) {
   const mate = mateFor(s, p, aim, false) ?? anyMate(s, p, aim)
@@ -194,8 +198,18 @@ export function kickFor(s, slot, action) {
   const p = s.players[slot]
   const aim = infield(s, aimed(p, action)), power = charge(action)
   if (throwing(s, slot)) return throwFor(s, p, aim, power)
-  if (action.kind === 'shot') return shotFor(s, p, aim, power)
-  return action.kind === 'pass' ? passFor(s, p, aim) : lobFor(s, p, aim)
+  const kick = action.kind === 'shot' ? shotFor(s, p, aim, power)
+    : action.kind === 'pass' ? passFor(s, p, aim) : lobFor(s, p, aim)
+  return s.phase === 'restart' && s.restart?.kind === 'penalty' ? forwards(s, kick) : kick
+}
+
+/** A penalty must go forward, whatever it was aimed or passed at. */
+function forwards(s, kick) {
+  const goalward = s.sides[s.restart.team] > 0 ? 0 : Math.PI
+  const off = turn(Math.atan2(kick.dv, kick.du) - goalward)
+  if (Math.abs(off) <= forwardMost) return kick
+  const speed = Math.hypot(kick.du, kick.dv)
+  return struck(goalward + clamp(off, -forwardMost, forwardMost), speed, kick.dh, -1)
 }
 
 /**

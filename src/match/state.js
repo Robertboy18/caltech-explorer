@@ -19,6 +19,7 @@
 //   1. tick + 1; before = state.ball
 //   2. human bodies are copied from the input onto their players
 //   3. cpu(s)            cpu.js: CPU decisions and movement, calls keeper(s, slot)
+//      contacts(s)       fouls.js: a tackle reaching the ball or a body
 //   4. possession(s)     control.js: trap, steal, tackle, body block, missed slides
 //   5. fireBuffered(s)   kicks.js: presses waiting for the ball
 //   6. ball: if owner >= 0 and not hands, ball = ownedBall(ball,
@@ -27,11 +28,14 @@
 //      opts.walls) while live or in a goal, emitting 'bounce' and 'post'
 //   7. runRestart(s)     restarts.js: ready, auto-take, keep-out, reassign
 //   8. referee(s, before)  referee.js: rulings, phases, clock
+// Every field added after version 1 shipped may be missing from a saved state,
+// and is read as empty.
 // court is court(s.pitch, s.format). A touch made by act() between ticks
 // carries the tick before the step that rules on it.
 
 import { LEVELS, TIMES, V } from './config.js'
 import { court } from './court.js'
+import { inherit } from './cards.js'
 import { ballRadius } from '../soccer.js'
 
 /**
@@ -63,6 +67,7 @@ import { ballRadius } from '../soccer.js'
  *   act(), at most TIMES.history of them, newest last
  * @property {number} tick  @property {number} epoch  @property {number} owner
  * @property {Ball} ball
+ * @property {[number, number][]} [players]  where each slot was, [u, v]
  */
 
 /** @typedef {{u:number, v:number, h:number, du:number, dv:number, dh:number}} Ball */
@@ -83,13 +88,18 @@ import { ballRadius } from '../soccer.js'
  * @property {number} noClaim  cannot gain the ball until (after losing it)
  * @property {number} noKick  cannot strike it until (after being robbed)
  * @property {null|{kind:'tackle'|'slide', start:number, until:number,
- *   fu:number, fv:number, hit:boolean}} lunge  a tackle in progress
+ *   fu:number, fv:number, hit:boolean, sprint?:boolean, clean?:boolean,
+ *   shift?:Object<number, [number, number]>}} lunge
+ *   a tackle in progress: sprint, begun at a sprint; clean, ball reached first;
+ *   shift, how far opponents had moved on from where the tackler saw them
  * @property {null|{start:number, until:number, u:number, v:number,
  *   h:number}} dive  keeper diving for the point u, v, h
  * @property {null|{action:Action, until:number}} buffered  a kick pressed early
  * @property {number} callUntil  calling for the ball until
  * @property {number} yellow  cards so far
  * @property {number} offUntil  in the sin bin, out of play, until
+ * @property {number} [bin]  ticks of play still to sit out (cards.js)
+ * @property {string|null} [binOf]  the person whose sin bin that is
  * @property {object|null} think  plain data owned by cpu.js and keeper.js
  */
 
@@ -105,6 +115,8 @@ import { ballRadius } from '../soccer.js'
  * @property {boolean} person  whether the taker timed was a person
  * @property {number} latest  no change of taker puts the deadline past this
  * @property {boolean} indirect
+ * @property {number} [fouled]  a penalty: the slot fouled
+ * @property {boolean} [shootout]  a shootout kick
  */
 
 /**
@@ -116,6 +128,9 @@ import { ballRadius } from '../soccer.js'
  * @property {number} u  @property {number} v
  * @property {number} power  kicks: 0..1; bounce, post: speed in m/s;
  *   card: 1 yellow, 2 red; else 0
+ *   foul: slot the offender, u v the contact. advantage: slot the one fouled.
+ *   offside: slot the offender and u the line, to be drawn for TIMES.offsideLine.
+ *   goal and whistle also end a shootout kick, scored or missed
  */
 
 /**
@@ -133,7 +148,8 @@ import { ballRadius } from '../soccer.js'
  * @property {'lobby'|'countdown'|'restart'|'live'|'goal'|'halftime'|
  *   'shootout'|'fulltime'} phase
  * @property {number} until  end of a timed phase, else 0
- * @property {number} period  1 and 2; 3 and 4 are extra time
+ * @property {number} period  1 and 2; 3 and 4 are extra time (2 and 3 after a
+ *   single half)
  * @property {number} played  ticks of this period played
  * @property {number} added  ticks of added time owed this period
  * @property {[number, number]} sides
@@ -154,8 +170,18 @@ import { ballRadius } from '../soccer.js'
  * @property {{kind:string, team:0|1, slot:number, indirect:boolean}|null} taken
  *   the restart just struck, until someone else touches the ball
  * @property {number[]} offside  slots flagged at the last team touch
+ * @property {number|null} [offsideAt]  u of the line it was judged by
+ * @property {{slot:number, u:number, v:number, at:number}|null} [offence]  an
+ *   offside offence waiting for the referee, within a tick
+ * @property {{offender:number, fouled:number, team:0|1, u:number,
+ *   v:number}|null} [foul]  a foul waiting for the referee, within a tick
+ * @property {{slot:number, card:'yellow'|'red', by?:string}[]} [pending]  cards
+ *   waiting for a stoppage, by being the person who fouled
+ * @property {Object<string, number>} [cards]  each carded person's yellows
  * @property {null|{team:0|1, u:number, v:number, offender:number,
- *   card:'yellow'|'red'|null, until:number}} advantage
+ *   fouled:number, since:number, until:number}} advantage  team was fouled
+ * @property {null|{taken:[boolean[], boolean[]], kick:null|{team:0|1,
+ *   slot:number, tick:number}}} [shootout]  see shootout.js
  * @property {Player[]} players
  * @property {MatchEvent[]} events  last twelve, newest last
  * @property {Object<number, number>} ack  slot to the last action n accepted
@@ -194,7 +220,7 @@ const newPlayer = (field, slot, sides) => {
     slot, team, role: slot % field.side ? 'field' : 'keeper', human: null, reserved: null,
     ...formation(field, sides[team])[slot % field.side], du: 0, dv: 0,
     cool: 0, tackleCool: 0, stun: 0, noClaim: 0, noKick: 0, lunge: null, dive: null,
-    buffered: null, callUntil: 0, yellow: 0, offUntil: 0, think: null,
+    buffered: null, callUntil: 0, yellow: 0, offUntil: 0, bin: 0, think: null,
   }
 }
 
@@ -223,7 +249,8 @@ export function createMatch({
     phase: 'lobby', until: 0, period: 1, played: 0, added: 0, sides, score: [0, 0], goals: [],
     ball: { u: 0, v: 0, h: ballRadius, du: 0, dv: 0, dh: 0 },
     owner: -1, ownedAt: 0, hands: false, contest: null, rush: null, epoch: 0, touches: [],
-    restart: null, taken: null, offside: [], advantage: null,
+    restart: null, taken: null, offside: [], offsideAt: null, offence: null, foul: null, pending: [],
+    advantage: null, shootout: null,
     players: Array.from({ length: field.side * 2 }, (_, slot) => newPlayer(field, slot, sides)),
     events: [], ack: {}, nak: {},
   }
@@ -261,7 +288,7 @@ export function assign(s, slot, id) {
     return sits(q, id) ? { ...q, ...empty } : q
   })
   const changed = s.players.filter((q) => q === p || sits(q, id)).map((q) => q.slot)
-  return { ...s, ...forgotten(s, changed), players }
+  return { ...s, ...forgotten(s, changed), players: inherit(s, players, slot, id) }
 }
 
 /** Hand a slot to the CPU, keeping it for its person for a while if reserve. */
@@ -286,15 +313,24 @@ export function freeSlot(s, team = -1) {
 }
 
 const winner = ([a, b]) => (a === b ? -1 : a > b ? 0 : 1)
+const tally = (shootout) => shootout.taken.map((kicks) => kicks.filter(Boolean).length)
 
 /** The sim's part of the room record world.football. */
 export function summary(s) {
   const done = s.phase === 'fulltime'
+  // Shootout goals are kept apart from the score, and settle who won.
+  const kicks = s.shootout ? { shootout: tally(s.shootout) } : {}
   return {
+    ...kicks,
     v: s.v, id: s.id, phase: done ? 'done' : s.phase === 'lobby' ? 'lobby' : 'playing',
     pitch: s.pitch, format: s.format, level: s.level, opts: { ...s.opts },
     score: [...s.score], period: s.period,
     roster: s.players.filter((p) => p.human !== null).map((p) => ({ slot: p.slot, team: p.team, id: p.human })),
-    result: done ? { score: [...s.score], winner: winner(s.score), goals: s.goals.map((g) => ({ ...g })) } : null,
+    result: done
+      ? {
+        score: [...s.score], winner: winner(kicks.shootout ?? s.score),
+        goals: s.goals.map((g) => ({ ...g })), ...kicks,
+      }
+      : null,
   }
 }

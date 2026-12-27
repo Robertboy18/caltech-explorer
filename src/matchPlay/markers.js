@@ -1,10 +1,13 @@
 // What helps you read the play: a ring under everyone on the court, a bright
-// one under me, one under whom a pass would find, the gap at a restart and the
-// trail of a hard shot.
+// one under me, one under whom a pass would find, the gap at a restart, the
+// trail of a hard shot, the line an offside was judged by and where my free
+// kick or penalty is aimed.
 import * as T from 'three'
 import { toWorld } from '../soccer.js'
 import { FLAGS } from '../match/wire.js'
+import { TIMES } from '../match/config.js'
 import { arc, flat, strip } from './courtMarks.js'
+import { newsReader } from './news.js'
 
 const teamColors = [0xff7a12, 0x2f62e0]
 const mineColor = 0xffffff, receiverColor = 0x5cffd0
@@ -124,4 +127,65 @@ export function shotTrail() {
     mesh.visible = false
   }
   return { mesh, draw, clear }
+}
+
+const offsideColor = 0xff4d5e, aimColor = 0xffffff
+// The aim is shown from just ahead of the ball to this far on, which is past
+// what the taker's own figure hides.
+const aimFrom = 0.4, aimTo = 5.6, aimWidth = 0.16, offsideWidth = 0.18, markLift = 0.07
+const aimedKicks = ['freekick', 'penalty']
+
+/** A strip on the grass, laid again only when asked to run somewhere else. */
+function groundLine(name, ground, color, width) {
+  const mesh = flat(name, [0, 0, 0, 0, 0, 0, 0, 0, 0], overlay({ color, opacity: 0.9 }))
+  mesh.visible = false
+  let built = ''
+  return {
+    mesh,
+    lay(court, path) {
+      const key = `${court.pitch}/${path.flat().join('/')}`
+      if (key === built) return
+      built = key
+      mesh.geometry.dispose()
+      mesh.geometry = new T.BufferGeometry()
+      mesh.geometry.setAttribute('position',
+        new T.Float32BufferAttribute(strip([], court, ground, path, width, markLift), 3))
+    },
+  }
+}
+
+/** The line across the court an offside was judged by, for a moment after. */
+export function offsideLine(ground) {
+  const line = groundLine('match offside line', ground, offsideColor, offsideWidth)
+  let read = newsReader(), id = null, until = 0
+  function draw(view) {
+    const called = read(view).findLast((e) => e.kind === 'offside')
+    if (view.id !== id) until = 0
+    id = view.id
+    if (called) {
+      until = view.tick + TIMES.offsideLine
+      line.lay(view.court, [[called.u, -view.court.halfWidth], [called.u, view.court.halfWidth]])
+    }
+    line.mesh.visible = view.tick < until
+  }
+  function clear() {
+    read = newsReader()
+    until = 0
+    line.mesh.visible = false
+  }
+  return { mesh: line.mesh, draw, clear }
+}
+
+/** The way my free kick or penalty would be struck now. */
+export function aimLine(ground) {
+  const line = groundLine('match aim line', ground, aimColor, aimWidth)
+  function draw(view) {
+    const { restart, ball } = view
+    const me = view.players[view.me]
+    line.mesh.visible = Boolean(me && restart?.mine && aimedKicks.includes(restart.kind) && !view.paused)
+    if (!line.mesh.visible) return
+    const along = (d) => [ball.u + me.fu * d, ball.v + me.fv * d]
+    line.lay(view.court, [along(aimFrom), along(aimTo)])
+  }
+  return { mesh: line.mesh, draw }
 }

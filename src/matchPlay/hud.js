@@ -4,7 +4,8 @@
 // has class match-on while it shows.
 import { el, keepKeys, pressable, show, write, attribute } from './cardDom.js'
 import {
-  KEYS, boardClock, centreText, goalLine, restartKeys, restartText, resultText, rulingText,
+  KEYS, binText, boardClock, centreText, finalText, goalLine, restartKeys, restartText, restartTouch,
+  resultText, rulingText, shootoutDots,
 } from './hudText.js'
 import './match.css'
 import './cards.css'
@@ -39,16 +40,30 @@ function scoreboard(doc) {
   const navy = el(doc, 'span', { class: 'match-navy', text: 'Navy' })
   const score = el(doc, 'strong')
   const half = el(doc, 'span'), time = el(doc, 'span'), added = el(doc, 'span', { class: 'match-added' })
+  const bin = el(doc, 'span', { class: 'match-bin' })
+  const line = el(doc, 'p', { id: 'matchClock', class: 'match-clock' }, half, time, added, bin)
+  // A shootout has no clock: the kicks go in its place.
+  const first = el(doc, 'span', { class: 'match-orange-dots' }), second = el(doc, 'span', { class: 'match-navy-dots' })
+  const kicks = el(doc, 'p', { id: 'matchKicks', class: 'match-clock', role: 'img' },
+    first, el(doc, 'span', { text: 'Pens' }), second)
+  kicks.hidden = true
   const node = el(doc, 'div', { id: 'matchBoard', class: 'glass', role: 'group', 'aria-label': 'Score' },
-    el(doc, 'p', {}, orange, score, navy), el(doc, 'p', { class: 'match-clock' }, half, time, added))
+    el(doc, 'p', {}, orange, score, navy), line, kicks)
   return {
     node,
     update(view) {
-      const clock = boardClock(view)
+      const clock = boardClock(view), dots = shootoutDots(view)
       write(score, `${view.score[0]} – ${view.score[1]}`)
       write(half, clock.half)
       write(time, clock.time)
       write(added, clock.added)
+      write(bin, binText(view))
+      show(line, !dots)
+      show(kicks, Boolean(dots))
+      if (!dots) return
+      write(first, dots.orange)
+      write(second, dots.navy)
+      attribute(kicks, 'aria-label', dots.label)
     },
   }
 }
@@ -58,7 +73,7 @@ function banner(doc) {
   const title = el(doc, 'strong'), sub = el(doc, 'span')
   const node = el(doc, 'div', { id: 'matchBanner', 'aria-hidden': 'true' }, title, sub)
   const spoken = el(doc, 'p', { id: 'matchSpoken', class: 'match-unseen', role: 'status' })
-  let id = null, heard = 0, called = null
+  let id = null, heard = 0, called = null, card = null
   return {
     nodes: [node, spoken],
     update(view) {
@@ -66,14 +81,22 @@ function banner(doc) {
       // What a first or resumed view holds has already happened.
       if (view.id !== id) {
         id = view.id
-        called = null
+        called = card = null
       } else {
-        const ruling = rulingText(view, view.events.filter((e) => e.n > heard))
-        if (ruling) called = { ...ruling, until: view.tick + (ruling.brief ? briefly : calledFor) }
+        const fresh = view.events.filter((e) => e.n > heard)
+        const ruling = rulingText(view, fresh)
+        if (ruling && fresh.some((e) => e.kind === 'card')) card = ruling
+        else if (ruling) called = { ...ruling, until: view.tick + (ruling.brief ? briefly : calledFor) }
       }
       heard = newest
       const over = view.paused || view.phase === 'fulltime'
-      const text = over ? null : centreText(view) ?? (called && view.tick < called.until ? called : null)
+      const held = centreText(view)
+      // A card waits out a banner the phase holds up, and is then said in full.
+      if (card && !held && !over) {
+        called = { ...card, until: view.tick + calledFor }
+        card = null
+      }
+      const text = over ? null : held ?? (called && view.tick < called.until ? called : null)
       show(node, Boolean(text))
       write(spoken, text ? [text.title, text.sub].filter(Boolean).join('. ') : '')
       if (!text) return
@@ -126,7 +149,9 @@ function corner(doc, actions) {
 // The restart countdown, with the keys for one of mine.
 function restartLine(doc) {
   const line = el(doc, 'span'), keys = el(doc, 'span', { class: 'match-keys' })
-  const node = el(doc, 'p', { id: 'matchRestart', class: 'glass' }, line, keys)
+  // What a touch screen, which has no keys to name, still has to be told.
+  const hint = el(doc, 'span', { class: 'match-touch' })
+  const node = el(doc, 'p', { id: 'matchRestart', class: 'glass' }, line, keys, hint)
   return {
     node,
     update(view) {
@@ -135,6 +160,8 @@ function restartLine(doc) {
       write(line, text)
       const how = text && restartKeys(view)
       write(keys, how ? ` · ${how}` : '')
+      const touch = text && restartTouch(view)
+      write(hint, touch ? ` · ${touch}` : '')
     },
   }
 }
@@ -232,7 +259,7 @@ function fullTimeCard(doc, actions) {
       over.set(on, null, () => {
         since = view.tick
         write(result, resultText(view))
-        write(score, `Orange ${view.score[0]} – ${view.score[1]} Navy`)
+        write(score, finalText(view))
         goals.replaceChildren(...view.goals.map((goal) => el(doc, 'li', { text: goalLine(view, goal) })))
       })
       if (!on || since === null || view.tick - since < settled) return

@@ -84,6 +84,11 @@ export function synth(ctx, out) {
       for (let i = 0; i < blasts; i++) blast(i * 0.3, i === blasts - 1 ? 0.55 : 0.2, 0.05)
     },
     ooh: () => crowd(0.09, 0.9, [520]),
+    /** Notes after the whistle as a card is shown: two, or three low ones for red. */
+    card(red) {
+      for (let i = 0; i < (red ? 3 : 2); i++)
+        tone({ type: 'square', from: red ? 330 : 660, delay: 0.6 + i * 0.14, level: 0.04, length: 0.1 })
+    },
     /** @param {number} volume 0..1 */
     cheer: (volume) => crowd(0.24 * volume, 2.6, [750, 1300, 2100]),
   }

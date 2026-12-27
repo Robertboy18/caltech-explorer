@@ -87,7 +87,7 @@ const commands = {
       pitch, format, level, minutes,
       offside: Boolean(offside), decider: Boolean(decider), walls: Boolean(walls),
     }, id, now)
-    s.match = open(s, seat(m, openSlot(m, 0, p.pose), id), now)
+    s.match = open(s, seat(m, openSlot(m, 0, p.pose, id), id), now)
     return publish(s)
   },
 
@@ -104,7 +104,7 @@ const commands = {
     // the colour they chose is taken.
     const crowded = () => mine < 0 && openSlot(m, -1) < 0
     if (crowded() && m.phase === 'lobby' && m.format < 5) m = resize(m, 5)
-    const slot = openSlot(m, msg.team, p.pose)
+    const slot = openSlot(m, msg.team, p.pose, id)
     if (slot < 0)
       return refuse(p, crowded() ? 'The match is full. You can watch.' : 'That team is full.')
     s.match = seat(unseat(m, id), slot, id)
@@ -198,7 +198,9 @@ export function releaseMatch(s, p, now, explicit) {
   })
 }
 
-const historyOf = ({ tick, epoch, owner, ball }) => ({ tick, epoch, owner, ball })
+// Where everyone was is kept too, for judging a tackle as its maker saw it.
+const historyOf = ({ tick, epoch, owner, ball, players }) =>
+  ({ tick, epoch, owner, ball, players: players.map((p) => [p.u, p.v]) })
 
 function advanceTo(s, m, run, target, now) {
   observe(s, m, run, now)

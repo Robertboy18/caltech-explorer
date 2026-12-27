@@ -47,15 +47,18 @@ export function distanceTo(m, pose, slot) {
 }
 
 /**
- * A free outfield slot, else -1. Team -1 takes the one with fewer people. A CPU
- * without the ball is preferred, then the one nearest the person.
+ * A free outfield slot, else -1. Team -1 takes the one with fewer people. The
+ * person's own sin bin comes first, and another's last. Then a CPU without the
+ * ball is preferred, then the one nearest the person.
  */
-export function openSlot(m, team, pose) {
+export function openSlot(m, team, pose, id) {
   const coming = new Set(m.joining.map((j) => j.slot))
   const people = (t) =>
     m.players.filter((p) => p.team === t && (p.human !== null || coming.has(p.slot))).length
   const teams = team === -1 ? [0, 1].sort((a, b) => people(a) - people(b)) : [team]
-  const rank = (p) => (busy(m, p.slot) ? 1e6 : 0) + Math.min(1e5, distanceTo(m, pose, p.slot))
+  const served = (p) => (!(p.bin > 0) ? 0 : id && p.binOf === id ? -2e6 : 2e6)
+  const rank = (p) =>
+    served(p) + (busy(m, p.slot) ? 1e6 : 0) + Math.min(1e5, distanceTo(m, pose, p.slot))
   for (const t of teams) {
     const open = m.players.filter((p) =>
       p.team === t && p.role === 'field' && p.human === null && !held(m, p) && !coming.has(p.slot))
@@ -101,7 +104,9 @@ export function reserve(m, id, tick) {
 
 /** The same lobby with more slots, everyone keeping their team. */
 export function resize(m, format) {
-  const { minutes, offside, decider, walls, halves } = m.opts
+  const { minutes, decider, walls, halves } = m.opts
+  // Too few a side to have had offside: the larger one has what is usual.
+  const offside = m.format < 3 ? undefined : m.opts.offside
   const { id, seed, tick, pitch, level } = m
   court(pitch, format)
   let next = createMatch({ id, seed, tick, pitch, level, format, minutes, offside, decider, walls, halves })
