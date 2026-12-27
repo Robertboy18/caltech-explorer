@@ -1,0 +1,57 @@
+import * as T from 'three'
+
+// Four labels share one transparent sheet. Unlike the painted plaques,
+// these rows follow the stone arch or align to a glass door's jamb.
+export function entranceLetters(scene, buildings, ground) {
+  const map = document.createElement('canvas')
+  map.width = 2048
+  map.height = 512
+  const ctx = map.getContext('2d')
+  const vertices = [], uvs = [], indices = []
+  function label(rect, point, width, height, yaw, rows, ink, align = 'center') {
+    const [x, y, z] = point
+    const [u, v, w, h] = rect
+    const line = h / rows.length
+    const offset = align === 'center' ? .5 : align === 'left' ? .03 : .97
+    ctx.fillStyle = ink
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = align
+    ctx.font = Math.round(.82 * line) + (align === 'center' ? 'px serif' : 'px sans-serif')
+    rows.forEach((row, i) => ctx.fillText(row, u + w * offset, v + line * (i + .54), w * .94))
+    const first = vertices.length / 3
+    for (const [s, t] of [[0,0], [1,0], [1,1], [0,1]]) {
+      const dx = (s - .5) * width
+      vertices.push(x + dx * Math.cos(yaw), y + (t - .5) * height, z - dx * Math.sin(yaw))
+      uvs.push((u + s * w) / map.width, 1 - (v + (1 - t) * h) / map.height)
+    }
+    indices.push(first, first+1, first+2, first, first+2, first+3)
+  }
+  const base = (code,x,z) => buildings.find(o => o.code === code)?.base ?? ground(x,z)
+  // North elevation, directly above Guggenheim's bronze leaves.
+  label([8,8,944,232], [69.455,ground(69.45,109.27)+3.314,109.048], 2.413,.593,Math.PI,
+    ['DANIEL GUGGENHEIM','GRADUATE SCHOOL','OF AERONAUTICS'], '#544639')
+  // South sidelights at Jorgensen. These predate the new Resnick Center.
+  const y = base('080',131.78,-33) + 1.91
+  label([968,8,524,194], [128.43,y,-33.019], 1.15,.425,0,
+    ['RESNICK','SUSTAINABILITY','INSTITUTE'], '#f5f3ed', 'left')
+  label([1508,8,524,194], [135.13,y,-33.019], 1.15,.425,0,
+    ['LIQUID','SUNLIGHT','ALLIANCE'], '#f5f3ed', 'right')
+  // The mall entrance at Kerckhoff is separate from the Wilson sign.
+  const mall = base('027',-130,77.75)
+  label([8,256,1536,143], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
+    ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
+  label([8,400,1120,105], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
+    ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
+  const sheet = new T.CanvasTexture(map)
+  sheet.colorSpace = T.SRGBColorSpace
+  sheet.anisotropy = 4
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(indices)
+  const letters = new T.Mesh(geometry, new T.MeshBasicMaterial({
+    map: sheet, transparent: true, alphaTest: .23,
+  }))
+  letters.name = 'Entrance lettering'
+  scene.add(letters)
+}

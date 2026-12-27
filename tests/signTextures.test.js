@@ -70,3 +70,26 @@ test('every campus sign is painted at its own size', () => {
     expect(font).toBe('bold ' + Math.round(0.61 * canvas.height) + 'px sans-serif')
   }
 })
+
+test('the two portal inscriptions and the lab vinyl share one bounded sheet of text', () => {
+  const all = signs()
+  const merkin = painted.filter(p => p.args[0] === 'RICHARD N. MERKIN INSTITUTE')
+  expect(merkin).toHaveLength(2)
+  // Keep the separate Wilson sign. The south inscription has two rows.
+  const sheet = merkin.find(p => all.every(m => m.material.map.image !== p.canvas))?.canvas
+  expect(sheet).toBeDefined()
+  expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
+  const rows = painted.filter(p => p.canvas === sheet)
+  expect(rows).toHaveLength(11)
+  for (const expected of ['DANIEL GUGGENHEIM', 'FOR TRANSLATIONAL RESEARCH',
+      'RESNICK','INSTITUTE','LIQUID','ALLIANCE'])
+    expect(rows.filter(p => p.args[0] === expected)).toHaveLength(1)
+  for (const {args:[,x,y,w]} of rows) {
+    expect(x).toBeGreaterThan(0)
+    expect(x).toBeLessThan(sheet.width)
+    expect(y).toBeGreaterThan(0)
+    expect(y).toBeLessThan(sheet.height)
+    expect(w).toBeGreaterThan(0)
+    expect(w).toBeLessThan(sheet.width)
+  }
+})

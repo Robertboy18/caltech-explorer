@@ -1,3 +1,4 @@
+import { entranceLetters } from './entranceLetters'
 import { wilsonGarden } from './northWilson'
 import { hall, hallColumns, link, screenDepth } from './hallPlan'
 import { hallEnd, hallNameplate, hallPlanters, techHub } from './hallFront'
@@ -408,7 +409,6 @@ export function details(scene, b, ground, data, deck) {
     sign(x,z,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
     sign(x,z,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
   }
-  sign(55.2,-282.14,3.19,2.84,'BECHTEL',0,null,'#d6ad83',.52)
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)
   sign(-75.215,-249.31,.98,3.1,"IN HONOR OF W.M. KECK JR.",Math.PI,null,"#544d42",.27)
@@ -418,6 +418,7 @@ export function details(scene, b, ground, data, deck) {
     sign(-112.76,19.15,h+4.74,6.3,'ARNOLD AND MABEL BECKMAN',PI,'#e4d8c5','#45362e',.38)
     sign(-112.76,19.15,h+4.31,7.8,'LABORATORY OF CHEMICAL SYNTHESIS',PI,'#e4d8c5','#45362e',.38)
   }
+  entranceLetters(scene, data.buildings, ground)
   const keckLevel=ground(56.38,-71.31)-ground(48.24,-108.63)
   for(const [i,line] of ['W. M. KECK','ENGINEERING','LABORATORIES','ANDREW AND PEGGY CHERNG','DEPARTMENT OF MEDICAL ENGINEERING'].entries())
     sign(48.24,-108.63,keckLevel+[2.47,2.14,1.81,1.39,1.16][i],3.13,line,PI,null,'#ded6c5',i<3?.3:.16)
@@ -458,7 +459,7 @@ export function details(scene, b, ground, data, deck) {
     if (!umbrella) continue
     const y = ground(x,z)
     b.cyl(x,y+1.33,z,.033,2.66,steel)
-    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,umbrellaOrange)
+    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,x > -140 ? '#217a96' : umbrellaOrange)
   }
   aquatics(scene, b, ground, sign)
 }
