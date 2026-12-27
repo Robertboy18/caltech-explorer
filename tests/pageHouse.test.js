@@ -2,12 +2,22 @@ import { expect, test } from 'vitest'
 import { catalog, interior, nearby } from '../src/interiors'
 import { hasInterior, roomEvidence } from '../src/photoCatalog'
 import { pageLandings, pageDoorAt } from '../src/northPorch'
+import { approaches } from '../src/wayfinding/approaches'
 import { parseView, viewLink } from '../src/viewPose'
 import { stubRoomCanvas } from './roomCanvas'
 import raw from '../public/data/campus.json'
 
 const rooms = catalog(structuredClone(raw).buildings, [])
 const page = rooms.find((room) => room.code === '053')
+
+test('directions use the courtyard door as well as the outside porch', () => {
+  const goals = approaches({ code: '053' })
+  expect(goals.map((g) => g.name)).toEqual(['Page porch', 'Page courtyard'])
+  for (const [i, { position: [x, z] }] of goals.entries()) {
+    expect(pageDoorAt({ x, z })).toBe(i ? 'court' : 'porch')
+    expect(nearby(rooms, { x, z })?.code).toBe('053')
+  }
+})
 
 test('both of Page House’s doors lead in, and only the doors', () => {
   // The porch landing off the Olive Walk side, and the courtyard steps.

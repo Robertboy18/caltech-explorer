@@ -4,7 +4,7 @@ import { westLanding, northLanding } from '../brownePlan'
 import { gymLanding } from '../braunPlan'
 import { cahillLanding } from '../cahillPlan'
 import { ramoDoors } from '../ramoPlan'
-import { pageDoor, lloydDoor } from '../northPorch'
+import { pageDoor, pageLandings, lloydDoor } from '../northPorch'
 import { houses } from '../housePortals'
 import { stops, walkStart } from '../routes'
 import { landing } from './landings.js'
@@ -32,7 +32,10 @@ const entries = {
     [pose(fairchildDoors.main), 'East terrace', -Math.PI / 2, 1.08],
     [pose(fairchildDoors.west), 'West doors', Math.PI / 2, 1.08],
   ],
-  '053': [[porch(pageDoor), 'Page porch']],
+  '053': [
+    [porch(pageDoor), 'Page porch'],
+    [pose(pageLandings.court), 'Page courtyard', 0],
+  ],
   '054': [[[lloydDoor[0] + 0.92, lloydDoor[1] + 2.22], 'Lloyd porch']],
   '057': [[door(houses['057']), 'North entrance']],
   '059': [[door(houses['059']), 'North entrance']],
@@ -43,6 +46,9 @@ const entries = {
     [[hall.doorX, 82.75], 'Northwest entrance', Math.PI],
   ],
   '091': [[[-22, -145.5], 'South apron', 0]],
+  // Only the central passage offers Moore's lab. The other surveyed
+  // landings are exterior-only, so they stay in landings.js, not in routes.
+  '093': [[[56, -229.25], 'North entrance', Math.PI]],
   // The Watson roof extends beyond the sliding doors on the ground.
   '095': lobbyDoors.map(({ x, z, dx, dz }, i) => [
     [x - dz * 1.6, z + dx * 1.6],
