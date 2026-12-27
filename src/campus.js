@@ -8,7 +8,7 @@ import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
-import { patioFurniture, terraceOutdoor } from './terrace'
+import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
@@ -453,10 +453,7 @@ export function details(scene, b, ground, data, deck) {
   sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
   sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
-  patioFurniture(b, ground, [
-    [150, -283, 1, 0.24], [156, -283, 1, 0.24], [165, -283, 1, 0.24],
-    [150, -290, 1, 0.24], [156, -290, 1, 0.24], [165, -290, 1, 0.24],
-  ], Array(5).fill('#276458'))
+  patioFurniture(b, ground, averyTables, Array(5).fill('#276458'))
   terraceOutdoor(b,ground)
   for (const [x,z,umbrella] of broadTables) {
     metalTable(b,ground,x,z,true)

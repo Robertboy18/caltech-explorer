@@ -57,8 +57,9 @@ test('the closed grille at the vestibule end leaves the eastbound route clear', 
   }
 })
 
-test('Fleming keeps its own lower bays and pair of lanterns', () => {
+test('Fleming has six upper windows, three lower casements and three lanterns', () => {
   const west = galleryBoxes({ ...house, code: '057' }, 194.75, 105.6, 178.13, 105.62)
-  expect(west.filter((b) => b.color === '#374955' && b.y < 3)).toHaveLength(5)
-  expect(west.filter((b) => b.color === '#fff3d4')).toHaveLength(2)
+  expect(west.filter((b) => b.color === '#374955' && b.y > 3)).toHaveLength(6)
+  expect(west.filter((b) => b.color === '#374955' && b.y < 3)).toHaveLength(3)
+  expect(west.filter((b) => b.color === '#fff3d4')).toHaveLength(3)
 })

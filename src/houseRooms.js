@@ -4,12 +4,72 @@ import { pageLandings } from './northPorch'
 import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
 const pi = Math.PI
 
+// Lloyd's two small game tables. Positions and sizes are estimates from footage.
+function pingPong(k, x, z) {
+  const { box } = k
+  const metal = '#3b3430', white = '#e8e6dc'
+  k.solid(x, z, 1.57, 2.73)
+  for (const s of sides)
+    for (const a of sides) box(x + s * 0.66, 0.3625, z + a * 1.15, 0.06, 0.725, 0.06, metal, 'metal')
+  box(x, 0.7, z, 1.43, 0.05, 2.5, metal, 'metal')
+  box(x, 0.745, z, 1.57, 0.04, 2.73, '#1f5f9e')
+  for (const s of sides) {
+    box(x + s * 0.775, 0.7665, z, 0.02, 0.003, 2.73, white)
+    box(x, 0.7665, z + s * 1.355, 1.53, 0.003, 0.02, white)
+    box(x + s * 0.775, 0.845, z, 0.02, 0.16, 0.025, metal, 'metal')
+  }
+  box(x, 0.7665, z, 0.008, 0.003, 2.69, white)
+  box(x, 0.835, z, 1.53, 0.14, 0.008, '#242a2e')
+  box(x, 0.914, z, 1.53, 0.018, 0.012, white)
+}
+
+// The long side runs along x. Alternate rods carry a grip on opposite sides.
+function foosball(k, x, z) {
+  const { box, drum } = k
+  const cabinet = '#32231b', black = '#171514'
+  k.solid(x, z, 1.35, 0.9)
+  for (const s of sides)
+    for (const a of sides) box(x + s * 0.58, 0.3, z + a * 0.25, 0.09, 0.6, 0.09, cabinet, 'wood')
+  box(x, 0.7, z, 1.35, 0.2, 0.66, cabinet, 'wood')
+  box(x, 0.805, z, 1.27, 0.01, 0.58, '#384432')
+  for (const s of sides) {
+    box(x, 0.86, z + s * 0.31, 1.35, 0.12, 0.04, cabinet, 'wood')
+    box(x + s * 0.655, 0.86, z, 0.04, 0.12, 0.58, cabinet, 'wood')
+  }
+  for (let i = 0; i < 8; i++) {
+    const u = x - 0.49 + i * 0.14,
+      s = i % 2 ? 1 : -1
+    drum(u, 0.875, z + s * 0.005, 0.016, 0.67, 0.016, '#66564a', 'metal', 0, pi / 2)
+    drum(u, 0.875, z + s * 0.39, 0.036, 0.12, 0.036, black, 'matte', 0, pi / 2)
+    for (const v of [-0.16, 0, 0.16])
+      box(u, 0.855, z + v, 0.025, 0.07, 0.02, i % 2 ? '#8d5435' : black)
+  }
+}
+
 export function lloyd(k) {
   const { box, w, d, h } = k
-  gardenWindow(k, 0, -d + 0.073, 0, 3.25, 0.08, 2.87, 3, steel, 1)
+  pingPong(k, -1.85, 1.87)
+  foosball(k, 2.66, -3.79)
+  // Two breaks in the back curtains: a closed glazed door on the left and
+  // tall two-lite glazing behind the foosball table.
+  gardenWindow(k, -2, -d + 0.073, 0, 1.14, 0.06, 2.2, 1, steel, 1)
+  gardenWindow(k, 2.75, -d + 0.073, 0, 1.85, 0.08, h - 0.12, 2, steel, 1)
+  k.panel(-2, 2.36, -d + 0.13, 0.42, 0.18, painted(224, 96, (c, W, H) => {
+    c.fillStyle = '#146b3a'
+    c.fillRect(0, 0, W, H)
+    c.fillStyle = '#d9ffe4'
+    c.font = 'bold 64px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('EXIT', W / 2, 71)
+  }))
+  for (let j = -32; j <= 32; j++) {
+    const x = 0.147 * j
+    if (Math.abs(x - 2.75) < 1.06) continue
+    // Pleats over the door stop above its EXIT sign.
+    const foot = Math.abs(x + 2) < 0.73 ? 2.52 : 0
+    k.drum(x, (h + foot) / 2, -d + 0.24, 0.21, h - foot, 0.24, j % 2 ? '#36393b' : '#515455')
+  }
   for (const s of sides) {
-    for (let j = 0; j < 22; j++)
-      k.drum(s * (1.63 + 0.147 * j), h / 2, -d + 0.24, 0.21, h, 0.24, j % 2 ? '#36393b' : '#515455')
     box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
     for (const z of [-2.81, 0.76, 3.52])
       k.drum(s * 2.43, h - 0.009, z, 0.183, 0.026, 0.183, '#fff9ec', 'light')

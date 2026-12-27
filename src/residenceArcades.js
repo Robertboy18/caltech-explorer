@@ -25,6 +25,9 @@ export const courtPlantings = [
   [245.98, 126.61, 3, 6.7, -0.09, 0, false, 1.03],
   [189.53, 151.3, 1, 9.73, 0.025, 0, false, 0.93],
   [243.54, 151.14, 0, 8.3, 0.094, 0, false, 0.86],
+  // Mature tree beyond the Avery terrace tables. Position and size are
+  // estimates from field footage and the B23 aerial.
+  [159.4, -293.8, 0, 9.7, -0.09, 0, false, 0.93],
 ]
 
 export function courtArcades(b, ground) {
