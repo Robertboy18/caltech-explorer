@@ -78,7 +78,7 @@ test('the angled courtyard retains an east wing and planting past the end of the
 
 function patioGeometry() {
   const room = campusRoom('014', 0)
-  const trunks = [], racks = []
+  const trunks = [], racks = [], steps = [], sofas = [], tops = []
   const matrix = new Matrix4()
   try {
     room.scene.traverse(mesh => {
@@ -88,17 +88,31 @@ function patioGeometry() {
         const {x, y, z} = new Vector3().setFromMatrixPosition(matrix)
         const size = new Vector3().setFromMatrixScale(matrix)
         if (Math.hypot(x,z) < 10) continue
+        if (Math.abs(size.x-.29)<.001 && Math.abs(size.z-1.38)<.001 && size.y<.2) steps.push([x,z])
+        if (Math.abs(size.x-1.79)<.001 && Math.abs(size.z-.75)<.001) sofas.push([x,z])
+        if (Math.abs(size.x-.89)<.001 && Math.abs(size.z-.89)<.001) tops.push([x,z])
         if (Math.abs(size.x-.138)<.001 && size.y>1.2 && Math.abs(size.z-.138)<.001)
           trunks.push([x,z])
-        if (Math.abs(size.z-.83)<.001 && Math.abs(y-.70)<.001 && size.x<.06)
+        if (Math.abs(size.z-1.22)<.001 && Math.abs(y-.70)<.001 && size.x<.06)
           racks.push([x,z])
       }
     })
-    return {trunks,racks}
+    return {trunks, racks, steps, sofas, tops}
   } finally {
     room.dispose()
   }
 }
+
+test('the west run and garden furniture stay in place when entering the hall', () => {
+  const {steps, sofas, tops} = patioGeometry()
+  expect(steps).toHaveLength(24)
+  for (const [x,z] of [fromCampus(51.0975,-289.8),fromCampus(47.9625,-289.8),fromCampus(51.0975,-288.42),fromCampus(47.9625,-288.42)])
+    expect(steps.some(([u,v])=>Math.hypot(x-u,z-v)<.01)).toBe(true)
+  expect(sofas).toHaveLength(2)
+  expect(tops).toHaveLength(2)
+  for (const [parts, x, zs] of [[sofas,11.42,[2.48,5.48]], [tops,11.43,[-4.35,-.87]]])
+    for (const z of zs) expect(parts.some(([u,v])=>Math.hypot(x-u,z-v)<.01)).toBe(true)
+})
 
 test('one tree occupies each entrance planting spot from both sides of the glass', () => {
   const {trunks} = patioGeometry()
@@ -112,7 +126,51 @@ test('the west window looks out on the same ten bike hoops as the exterior', () 
   const {racks} = patioGeometry()
   expect(racks).toHaveLength(10)
   for (let i=0; i<10; i++) {
-    const [x,z] = fromCampus(36.25+i*.92,-290.2)
+    const [x,z] = fromCampus(47.14+i*.93,-293.37)
     expect(racks.some(([u,v]) => Math.hypot(x-u,z-v)<.01)).toBe(true)
+  }
+})
+
+test('the louvred north link closes the sight line between the two residence wings', () => {
+  const room = campusRoom('014', 0)
+  try {
+    room.scene.updateMatrixWorld()
+    const [x, z] = fromCampus(73.135, -325.1)
+    const ray = new Raycaster(new Vector3(0, 5.2, z), new Vector3(1, 0, 0))
+    const link = ray.intersectObject(room.scene).filter(hit =>
+      !hit.object.material.transparent && Math.abs(hit.point.x - x) < .45)
+    expect(link.length).toBeGreaterThan(0)
+  } finally {
+    room.dispose()
+  }
+})
+
+test('the three window walls share one reflection of the pendant runs', () => {
+  const room = campusRoom('014', 0)
+  try {
+    const glass = []
+    room.scene.traverse(mesh => {
+      const mat = mesh.material
+      if (mat?.transparent && mat.depthWrite === false && mat.map && mesh.geometry?.isBufferGeometry &&
+          mesh.geometry.type === 'PlaneGeometry' && mesh.geometry.parameters.width > 8)
+        glass.push(mat)
+    })
+    expect(glass).toHaveLength(3)
+    expect(new Set(glass.map(mat => mat.map)).size).toBe(1)
+    for (const material of glass) {
+      const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' }
+      material.onBeforeCompile(shader)
+      expect(shader.fragmentShader).toContain('reflect(')
+      expect(shader.fragmentShader).toContain('cameraPosition')
+      // A visitor by the east wall can see the furthest strip at a
+      // grazing angle. Unfold the line across the west glazing, z=-10.
+      const rise = 4.7 - .911 - 1.66
+      const rayY = rise / Math.hypot(rise, 8.72 + 20 + 7.5)
+      const fade = /smoothstep\(([^,]+),([^,]+),reflected\.y\)/.exec(shader.fragmentShader)
+      expect(Number(fade[1])).toBeGreaterThanOrEqual(0)
+      expect(Number(fade[2])).toBeLessThan(rayY)
+    }
+  } finally {
+    room.dispose()
   }
 })

@@ -13,6 +13,7 @@ import { diamond, track, trackColor, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
+import { westApron } from './pavilionPlan'
 import { oliveLawns } from './oliveTerraces'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 // The walk-through shows pavement up to the garden wall beneath both
@@ -27,6 +28,7 @@ export function libraryPaving(c, atlas = false) {
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
 export function entrySurfaces(c, atlas = false) {
   oliveLawns(c)
+  westApron(c, atlas)
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
   c.fillRect(67.84, 104.08, 3.23, 5.35)
   c.fillStyle = atlas ? '#648048' : '#52633b'

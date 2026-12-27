@@ -1,4 +1,5 @@
-import { pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts } from './pavilionPlan'
+import { pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
+  gardenFurniture, northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
 // courtyard. The south patio faces Moore Walk. The window and door rhythms
 // follow Caltech Dining's Setup A and the Bruce Damonte courtyard views.
@@ -62,18 +63,64 @@ function diningSets(k) {
   }
 }
 
-// A single glazing tint is shared by the two long sides and the west doors.
-// The patio, trees and distant buildings give the view depth during turns.
-function enclosure(k) {
-  const { w, h, d } = k
-  const glass = painted(128, 64, (c, width, height) => {
-    const tint = c.createLinearGradient(0, 0, width, height)
-    for (let i = 0; i <= 10; i++) tint.addColorStop(i / 10, i % 3 ? '#b4d5df18' : '#fff8df33')
-    c.fillStyle = tint
-    c.fillRect(0, 0, width, height)
+// Specular images of the fixed lights in the three glazed walls. The
+// drawing is in metres and uses the same endpoints as the strips overhead.
+// Project it from the camera so the highlights slide as a visitor turns,
+// with a single sampler on each original pane and no extra render pass.
+function pendantGlass({ w, d, h }, runs) {
+  const map = painted(320, 448, (c, width, height) => {
+    c.scale(width / (2 * w), height / (2 * d))
+    c.translate(w, d)
+    c.fillStyle = '#28221f'
+    c.fillRect(-w, -d, w * 2, d * 2)
+    c.fillStyle = '#7e533d'
+    for (let i = -17; i <= 17; i++) c.fillRect(i * .414 - .04, -d, .08, 2 * d)
+    c.fillStyle = '#946443'
+    for (const z of beams) c.fillRect(-w, z - .14, 2 * w, .28)
+    c.strokeStyle = '#fff7da'
+    c.lineWidth = .083
+    c.beginPath()
+    for (const [x, z, u, v] of runs) {
+      c.moveTo(x, z)
+      c.lineTo(u, v)
+    }
+    c.stroke()
   })
+  function project(shader) {
+    const io = 'varying vec3 hallPoint, hallNormal;\n'
+    shader.vertexShader = io + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       hallPoint=(modelMatrix*vec4(position,1.)).xyz;
+       hallNormal=normalize(modelMatrix[2].xyz);`,
+    )
+    shader.fragmentShader = io + shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `vec3 sight=normalize(hallPoint-cameraPosition);
+       vec3 reflected=reflect(sight,hallNormal);
+       float height=${(h - .911).toFixed(3)}-hallPoint.y;
+       vec2 lampUV=(hallPoint.xz+reflected.xz*height/max(reflected.y,.01)) /
+         vec2(${(2 * w).toFixed(2)},${(-2 * d).toFixed(2)})+.5;
+       vec2 edge=abs(lampUV-.5);
+       float visible=step(0.,height)*smoothstep(.01,.04,reflected.y)*
+         (1.-smoothstep(.48,.5,max(edge.x,edge.y)));
+       vec3 light=texture2D(map,lampUV).rgb*visible;
+       float grazing=pow(1.-clamp(abs(dot(sight,hallNormal)),0.,1.),3.);
+       float daylight=diffuseColor.r;
+       vec3 tint=vec3(.29,.437,.505)*daylight;
+       diffuseColor=vec4(tint*(1.-.74*visible)+light*1.07,
+         .066+.22*grazing+light.r*(.41-.17*daylight));`,
+    )
+  }
+  return { map, project }
+}
+
+function enclosure(k, runs) {
+  const { w, h, d } = k
+  const { map, project } = pendantGlass(k, runs)
   function glazing(f, width, height, posts, pairs) {
-    const pane = f.panel(0, height / 2, 0, width, height, glass)
+    const pane = f.panel(0, height / 2, 0, width, height, map)
+    pane.material.onBeforeCompile = project
     Object.assign(pane.material, { transparent: true, alphaTest: 0, depthWrite: false })
     k.dayPanes.push(pane)
     for (const x of posts) f.box(x, height / 2, 0, 0.063, height, 0.134, frame, 'metal')
@@ -140,7 +187,9 @@ function ceiling({ box, w, h, d }) {
   for (const z of beams) box(0, h - 0.505, z, 2 * w, 0.652, 0.275, oak, 'wood')
 
   const y = h - 0.861
+  const runs = []
   function arm(x, z, u, v) {
+    runs.push([x, z, u, v])
     const angle = Math.atan2(u - x, v - z),
       length = Math.hypot(u - x, v - z)
     box((x + u) / 2, y, (z + v) / 2, 0.082, 0.092, length + 0.025, '#33302d', 'metal', angle)
@@ -158,15 +207,13 @@ function ceiling({ box, w, h, d }) {
       if (Math.abs(x) === 5) arm(x, v, x * 1.31, z - a * 0.34)
     }
   }
+  return runs
 }
 
 const trees = [
-  [14, -7, 5.1],
-  [14.5, -1, 4.5],
-  [13.8, 7, 5.4],
   // Match the tree rows visible from the walk on each side of the glass.
   ...[
-    [46, -306, 7], [47, -296, 7], [40, -311, 8], [67, -310, 8],
+    ...courtTrees, [40, -311, 8], [67, -310, 8],
     [75, -305, 6], [92, -309, 9], [49.3, -273.7, 5.1],
     [60.15, -274.28, 5.94], [63.16, -269.14, 5.2],
   ].map(([x, z, h]) => [...fromCampus(x, z), h]),
@@ -221,7 +268,6 @@ function planting(k) {
   return canopy
 }
 
-const sofas = [-4.65, 2.28, 5.63]
 function paving(k) {
   // Six pixels per metre. Contacts belong to the view only, never to
   // the indoor motion survey.
@@ -252,7 +298,16 @@ function paving(k) {
       c.fillRect(-11.6, 1.44 * i - 1.6, 24.2, 0.052)
       c.fillRect(1.16 * i, -16, 0.052, 29)
     }
-    for (const z of sofas) pool(c, 10.05, z, 2.18, 1.01, '#37261b94')
+    c.save()
+    const [ox, oz] = fromCampus(0, 0)
+    c.translate(ox, oz)
+    c.rotate(pi/2 + pavilion.angle)
+    westApron(c)
+    for (const [x,z] of bikeHoops) pool(c, x, z, .34, .81, '#37261b91')
+    for (const [x,z] of courtPlanters) pool(c, x, z, 1.93, 1.48, '#37261bad')
+    pool(c, 50.14, -289.16, 6.4, 1.73, '#392f2689')
+    c.restore()
+    gardenFurniture(() => {}, (x, z, w, d) => pool(c, x, z, w * .92, d * .95, '#37261b94'))
     for (const [x, z, h] of trees) {
       pool(c, x, z, 1.25, 1.25, '#433628b2')
       pool(c, x + 1.2, z - 1, h * 0.58, h * 0.42, '#31403e68')
@@ -262,39 +317,48 @@ function paving(k) {
 }
 
 function patio(k) {
-  for (const z of sofas) {
-    const f = k.fixture(10.05, z, z > 3 ? pi : 0)
-    for (const s of sides) {
-      for (const t of sides) f.box(s * 0.857, 0.32, t * 0.34, 0.053, 0.66, 0.053, frame)
-      f.box(s * 0.857, 0.642, 0, 0.062, 0.057, 0.76, frame)
-      f.box(s * 0.397, 0.384, 0, 0.779, 0.137, 0.747, '#f5f3ec')
-      f.box(s * 0.397, 0.592, -0.32, 0.779, 0.341, 0.154, '#e6ebed')
-    }
-    f.box(0, 0.271, 0, 1.79, 0.073, 0.75, frame)
-    f.box(0, 0.334, 1.11, 1.31, 0.052, 0.54, '#a47754')
-    for (const s of sides) f.box(s * 0.602, 0.153, 1.11, 0.062, 0.317, 0.43, frame)
+  gardenFurniture(k.box)
+  for (const [x,z] of courtPlanters) {
+    const f = k.fixture(...fromCampus(x,z), -pi/2 - pavilion.angle)
+    f.box(0, .235, 0, 2.3, .48, 1.67, '#a99e89')
+    f.box(0, .484, 0, 2.17, .04, 1.5, '#676b41')
+  }
+  for (const [x,z] of courtLamps) {
+    const [u,v] = fromCampus(x,z)
+    k.box(u, .36, v, .168, .72, .168, frame)
+    k.box(u, .716, v, .171, .138, .171, '#ffdcaa', 'light')
   }
   for (const point of bikeHoops) {
     const rack = k.fixture(...fromCampus(...point), -pi / 2 - pavilion.angle)
-    for (const s of sides) rack.box(0, .344, s * .39, .045, .68, .045, '#343537')
-    rack.box(0, .7, 0, .047, .049, .83, '#343537')
+    for (const s of sides) rack.box(0, .344, s * .586, .045, .68, .045, '#343537')
+    rack.box(0, .7, 0, .047, .049, 1.22, '#343537')
   }
 }
 
 // A simplified, bounded view of the two- and three-level residence wings.
-function wing(f, width, levels) {
-  const bays = Math.round(width / 3.69),
-    height = levels * 3.67
-  f.box(0, height / 2 - 0.1, 0, width, height + 0.2, 1.2, '#d0c7b8')
-  for (let i = 0; i < bays; i++) {
-    const x = ((i + 0.5) / bays - 0.5) * width
-    for (let floor = 0; floor < levels; floor++) {
-      const y = 1.95 + floor * 3.67
+function wing(f, width, levels, X, Z, face) {
+  const bays = Math.round(width / 3.69), height = levels * 3.67
+  f.box(0, height / 2 - .1, 0, width, height + .2, 1.2, '#b8b1a5')
+  f.box(0, height, .6, width, .16, .26, '#66625b')
+  f.box(0, .24, .608, width, .48, .052, '#918779')
+  for (let floor = 0; floor < levels; floor++) {
+    f.box(0, floor * 3.67 + .1, .612, width, .026, .045, '#736d5e')
+    for (let i = 0; i < bays; i++) {
+      const x = ((i + .5) / bays - .5) * width
+      if (hiddenBay(X, Z, face, floor, x)) continue
+      const study = i === Math.floor(bays / 2) && width > 20 && face % 2 === 0
+      if (!study && bays > 7 && i % 7 === 0) continue
+      const w = study ? width / bays : 1.78, h = study ? 3.52 : 2.36
+      const y = floor * 3.67 + (study ? .11 : .81) + h / 2
       const lit = (floor + 3 * i) % 7 === 1
-      f.box(x, y, 0.62, 1.94, 2.45, 0.09, frame)
-      f.box(x, y, 0.678, 1.77, 2.29, 0.049, lit ? '#ffce94' : '#63808e', lit ? 'light' : 'matte')
-      f.box(x, y, 0.72, 0.061, 2.37, 0.069, frame)
-      for (const h of [0.65, 0.93]) f.box(x, y + h, 0.77, 1.84, 0.072, 0.22, frame)
+      const pane = ['#517383', '#315565', '#415c6b', '#374449'][(i + floor) % 4]
+      f.box(x, y, .648, w, h, .13, frame)
+      f.box(x, y, .731, w - .16, h - .15, .041, lit ? '#ffce94' : pane, lit ? 'light' : 'matte')
+      f.box(x, y, .775, .056, h, .085, frame)
+      f.box(x, y + h * .25, .766, w, .055, .11, frame)
+      f.box(x, y - h / 2, .801, w + .09, .077, .46, frame)
+      for (let j = 0; j < (study ? 10 : 3); j++)
+        f.box(x, y + h / 2 - .09 - j * .146, .85, w, .039, .29, study ? '#ab683c' : frame)
     }
   }
 }
@@ -311,9 +375,21 @@ function courtyard(k) {
       const dx = Math.sin(yaw), dz = Math.cos(yaw)
       if ((pavilion.x - x) * dx + (pavilion.z - z) * dz < (face % 2 ? w : d) * .5) continue
       const centre = fromCampus(x + dx * (w * .5 - .6), z + dz * (d * .5 - .6))
-      wing(court.fixture(...centre, yaw - turn), face % 2 ? d : w, levels)
+      wing(court.fixture(...centre, yaw - turn), face % 2 ? d : w, levels, x, z, face)
     }
   }
+  function screen(x, z, X, Z, levels) {
+    const centre = fromCampus((x + X) / 2, (z + Z) / 2)
+    const f = court.fixture(...centre, Math.atan2(z - Z, X - x) - turn)
+    louvres(f.box, Math.hypot(X - x, Z - z), levels)
+  }
+  screen(...northLink.slice(0, 4), northLink[8])
+  screen(eastLink[6], eastLink[7], eastLink[4], eastLink[5], eastLink[8])
+  screen(...westScreen)
+  westStair((x, y, z, w, h, d, tint, slope = 0) => {
+    const [u, v] = fromCampus(x, z)
+    court.box(u, y, v, w, h, d, tint, 'matte', -turn, 0, slope)
+  })
   // Moore Laboratory's U shape closes the view across the walk. These
   // three faces follow the campus footprint in the pavilion's local frame.
   for (const [x, z, width, bays] of [
@@ -337,15 +413,15 @@ function courtyard(k) {
   return (day) => {
     k.scene.background.setRGB(0.018 + day * 0.48, 0.03 + day * 0.68, 0.062 + day * 0.82)
     ground.color.setScalar(0.11 + day * 0.94)
-    concrete.color.setScalar(0.15 + day * 1.55)
+    concrete.color.setScalar(0.15 + day * 1.16)
     canopy.material.color.setScalar(0.17 + day * 1.68)
     wingLight.color.setScalar(0.84 - day * 0.44)
   }
 }
 
 export function bechtel(k) {
-  enclosure(k)
-  ceiling(k)
+  const runs = ceiling(k)
+  enclosure(k, runs)
   diningSets(k)
   return { spawn: { x: 0, z: 8.72, pitch: 0.077 }, light: courtyard(k) }
 }

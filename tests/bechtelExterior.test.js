@@ -1,11 +1,14 @@
 import { test, expect } from 'vitest'
+import { isBulb } from '../src/lighting'
 import { bechtel } from '../src/bechtel'
-import { pavilionTables } from '../src/pavilionPlan'
+import campus from '../public/data/campus.json'
+import { inside } from '../src/polygons'
+import { pavilionTables, gardenFurniture, fromCampus } from '../src/pavilionPlan'
 
 function approach() {
   const boxes = [], contacts = [], quads = []
   const b = {
-    box(x, y, z, w, h, d) { boxes.push({ x, y, z, w, h, d }) },
+    box(x, y, z, w, h, d, color) { boxes.push({ x, y, z, w, h, d, color }) },
     quad(...args) { quads.push(args.slice(0, 4)) },
     cyl() {}, fine(fn) { fn() },
     contacts: { box(...args) { contacts.push(args) } },
@@ -24,16 +27,25 @@ test('both storeys beside Moore Walk have a broad screened bay', () => {
 
 test('the courtyard bicycle racks leave the stair clear and each has a contact', () => {
   const { boxes, contacts } = approach()
-  const racks = boxes.filter(p => p.x > 35 && p.x < 49.3 && p.z < -288 && p.z > -292 &&
-    p.w < .08 && p.d > .75 && p.d < 1 && p.h < .1)
+  const racks = boxes.filter(p => p.x > 46.8 && p.x < 55.75 && p.z < -292 && p.z > -295 &&
+    p.w < .08 && Math.abs(p.d-1.22) < .01 && p.h < .1)
   expect(racks).toHaveLength(10)
   for (const rack of racks) {
-    expect(rack.z + rack.d / 2).toBeLessThan(-289.55)
-    expect(rack.x + rack.w / 2).toBeLessThan(44.85)
-    expect(rack.x).toBeGreaterThan(35.8)
+    expect(rack.z + rack.d / 2).toBeLessThan(-292.65)
+    expect(rack.z - rack.d / 2).toBeGreaterThan(-294.1)
+    expect(rack.x + rack.w / 2).toBeLessThan(55.65)
+    expect(rack.x).toBeGreaterThan(47)
     expect(contacts.some(([x,z,w,d,angle,bottom,top]) => Math.abs(x-rack.x) < .05 &&
       Math.abs(z-rack.z) < .05 && w < .19 && d >= rack.d && angle === 0 &&
       bottom <= 0 && top >= rack.y)).toBe(true)
+  }
+})
+
+test('the planters and court lamps have contacts with the same bases as the model', () => {
+  const { contacts } = approach()
+  for (const [x,z] of [[43.4,-293.42],[58,-303.73],[58.75,-307.05],[55.44,-309.63],[56.61,-304.27],[56.26,-299.52]]) {
+    expect(contacts.some(([u,v,w,d,,lo,hi]) => Math.hypot(x-u,z-v) < .02 &&
+      w >= .08 && d >= .08 && lo <= 0 && hi >= .47)).toBe(true)
   }
 })
 
@@ -80,4 +92,72 @@ test('all five pairs of pavilion doors clear the columns and align with the insi
       p.h > 3 && p.w > .15 && p.w < .4 && Math.abs(p.v-v) < .45 && Math.abs(p.u-u)<.02)).toBe(true)
   }
   expect(handles.filter(p => p.u < -10 && p.u > -10.18 && Math.abs(p.v)<.17)).toHaveLength(2)
+})
+
+test('the full terrace set sits on pavement short of the planting edge', () => {
+  const [bed, paving] = [331, 1322].map(i => campus.surfaces[i][1].map(p => fromCampus(...p)))
+  let count = 0
+  gardenFurniture(() => {}, (x,z,w,d) => {
+    count++
+    for (const dx of [-w/2, 0, w/2]) for (const dz of [-d/2, 0, d/2]) {
+      expect(inside(paving, x+dx, z+dz)).toBe(true)
+      expect(inside(bed, x+dx, z+dz)).toBe(false)
+    }
+  })
+  expect(count).toBe(9)
+})
+
+test('the courtyard seating clears the glass line and has matching ground contacts', () => {
+  const { boxes, contacts } = approach()
+  // The sofas sit past the eave by the garden, facing a single low table.
+  const seats = boxes.filter(({x,z,w,h,d}) => z < -296 && z > -302 && x > 70 && x < 82 &&
+    Math.abs(w - 1.79) < .01 && h < .1 && Math.abs(d - .75) < .01)
+  expect(seats).toHaveLength(2)
+  for (const seat of seats) {
+    const dx = seat.x - 76.74, dz = seat.z + 288.66
+    expect(-Math.sin(-.138) * dx - Math.cos(-.138) * dz - seat.w / 2).toBeGreaterThan(10)
+    expect(contacts.some(([x,z,w,d,,bottom,top]) =>
+      Math.hypot(x-seat.x, z-seat.z) < .02 && w >= 1.75 && d >= .72 &&
+      bottom < .01 && top >= .68)).toBe(true)
+  }
+})
+
+test('the projected light above the west pair is a night fixture', () => {
+  const { boxes } = approach()
+  const strip = boxes.find(({ x,y,z,w,d,h }) =>
+    x > 58 && x < 61 && z > -292 && z < -290 && w > 7 && w < 9 && d < .42 && y > 3.5 && h < .1)
+  expect(strip).toBeDefined()
+  expect(isBulb(strip.color)).toBe(true)
+})
+
+test('the stair backing is solid and the full landing has a visible south edge', () => {
+  const { boxes } = approach()
+  const facing = boxes.filter(o=>o.x>46.1 && o.x<52.7 && o.z>=-287.97 && o.z<=-287.59 && o.w>1 && o.h<.1 && o.d>=.2)
+  expect(facing).toHaveLength(0)
+  const closed = boxes.some(o=>o.x-o.w/2<=53 && o.x+o.w/2>=55.9 &&
+    o.z-o.d/2 < -287.35 && o.z+o.d/2>=-287.49 && o.y+o.h/2>=5.15)
+  expect(closed).toBe(true)
+  const returnRail = boxes.find(o => o.x > 56 && o.z > -287.9 && o.z < -287.62 &&
+    o.w > 1.5 && o.y>5 && o.y<5.3 && o.h<.08)
+  expect(returnRail).toBeDefined()
+})
+
+test('the east side of the lawn stays clear of the raised terrace', () => {
+  const { boxes } = approach()
+  for (const z of [-297,-302,-306,-309]) {
+    const x = 54.81 + (-296.12-z) * (56.59-54.81) / 13.02 - .1
+    expect(boxes.some(o=>o.w>1 && o.h<.3 && Math.abs(o.y)<.15 && Math.abs(o.x-x)<o.w/2 &&
+      Math.abs(o.z-z)<o.d/2)).toBe(false)
+  }
+})
+
+test('both gate notices clear the handles and the rails end at the jambs', () => {
+  const gate = approach().boxes.filter(o=> o.z >= -282.2 && o.z < -282.02)
+  const notices = gate.filter(o=>o.color==='#e1dfd4' && o.h<.3 && o.d<.04)
+  expect(notices).toHaveLength(2)
+  for (const o of notices) expect(o.y-o.h/2>1.16 || o.x+o.w/2<54.99).toBe(true)
+  expect(gate.filter(o=>o.w>=3.35 && o.w<3.45 && o.h<.08)).toHaveLength(4)
+  for(const o of gate.filter(o=>o.w>=3.35 && o.w<3.45 && o.h<.08))
+    expect(gate.some(p=>p.x>o.x && Math.abs(p.x-o.x-o.w/2)<.06 && p.h>2.6 &&
+      p.w<.06 && p.z+p.d/2 >= o.z+o.d/2-.004)).toBe(true)
 })

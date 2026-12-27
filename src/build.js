@@ -85,6 +85,7 @@ import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
+import { courtTrees as pavilionTrees } from './pavilionPlan'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
 import { catalinaBuilding } from './catalina'
@@ -717,6 +718,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
     [2164, 1478, 20, 27],
+    [2120, 1402, 52, 60], // Bechtel west court
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
@@ -814,8 +816,6 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     disk(x, z, size * 0.68, shade)
   }
   for (const [x, z, size] of [
-    [46, -306, 7],
-    [47, -296, 7],
     [40, -311, 8],
     [67, -310, 8],
     [75, -305, 6],
@@ -1154,6 +1154,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   for (const tree of gardenCanopy)
     if (!trees.some(([x,z]) => Math.hypot(tree[0]-x,tree[1]-z) < 1.48)) trees.push(tree)
+  for (const [x,z,h] of pavilionTrees) {
+    if (trees.some(([u,v]) => Math.hypot(u-x,v-z)<1.34)) continue
+    trees.push([x,z,0,h,0,0,'olive',.94])
+    patioShade(x,z,h*.48,'#34291384','#31261a38')
+  }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
   courtyardPaths(housing,line)

@@ -96,3 +96,23 @@ test('no perennial stands on the brick', () => {
     }
   expect(near).toBeGreaterThan(20)
 })
+
+test('the Keck planting ring stays lush without burying the dedication', () => {
+  const meshes = []
+  const beds = data.surfaces.filter(([kind, ring]) => kind === 'Planting beds' &&
+    ring.some(([x,z])=>x > -110 && x < -90 && z > -220 && z < -200))
+  const run = gardenBeds({ add: mesh=>meshes.push(mesh) },
+    { surfaces:beds, visits:[] }, () => 0, recorder([]), () => false)
+  while (!run.next().done);
+  const m = new T.Matrix4(), p = new T.Vector3()
+  let count=0
+  for (const mesh of meshes)
+    for (let i=0;i<mesh.count;i++) {
+      mesh.getMatrixAt(i,m)
+      p.setFromMatrixPosition(m)
+      if (p.x < -105 || p.x > -98 || p.z < -216 || p.z > -208) continue
+      count++
+      expect(Math.abs(p.x+100.38)<1.12 && p.z> -210.57 && p.z< -208.82, p.toArray().join()).toBe(false)
+    }
+  expect(count).toBeGreaterThan(4)
+})

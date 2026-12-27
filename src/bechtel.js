@@ -1,5 +1,7 @@
-import { pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts } from './pavilionPlan'
+import { pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
+  northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
 import { facade } from './campus'
+import { neutralWash } from './lighting'
 import { pane, grasses, solar, graphite, oak } from './commons'
 const { PI } = Math
 const concrete = '#b8b1a5',
@@ -49,13 +51,7 @@ export function bechtel(b, glass, o, ground) {
         box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
-          // Omit the entire bay, including fins and projecting sill, at joins.
-          if (x===107.89 && i===2 && x-u+1.08>104.735) continue
-          if (x===95.15 && i===0 && x+u+1.08>104.735) continue
-          if (x===44.78 && i===0 && j<2 && x+u-1.08<35.6) continue
-          if (x===27.03 && i===1 && (z-u> -288.62 ||
-              (z-u> -305.19 && z-u< -296.81))) continue
-          if((x===44.78 && i===1 && z-u< -324) || (x===95.15 && i===3)) continue
+          if (hiddenBay(x, z, i, j, u)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           if (x === 44.27 && i === 0 && k >= bays - 2) {
             // A screened, two-storey window fills the end of the wing by the gate.
@@ -117,16 +113,8 @@ export function bechtel(b, glass, o, ground) {
   for (const row of wings) wing(...row)
   // Join the wings at their actual corners, including the staggered north faces.
   function screen(x,z,X,Z,levels){
-    const h=levels*3.67
-    const w=Math.hypot(X-x,Z-z)
-    const {box}=facade(b,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x))
-    box(0,h/2,-.09,w+.06,h,.22,graphite)
-    for(let j=0;j<levels;j++){
-      box(0,1.9+j*3.67,.06,w-.08,3.48,.11,'#517383')
-      box(0,3.6+j*3.67,.14,w,.14,.24,steel)
-    }
-    const n=Math.ceil(w/.39)
-    for(let i=0;i<n;i++) box(w*((i+.5)/n-.5),h/2,.26,.096,h,.31,wood)
+    const { box } = facade(b, (x + X) / 2, y, (z + Z) / 2, Math.atan2(z - Z, X - x))
+    louvres(box, Math.hypot(X - x, Z - z), levels)
   }
   function link(x,z,X,Z,A,B,C,D,levels){
     const h=levels*3.67
@@ -140,33 +128,14 @@ export function bechtel(b, glass, o, ground) {
       b.quad(base[i],base[j],top[j],top[i],steel)
     }
   }
-  link(71.83,-325.1,74.44,-325.1,71.83,-335.28,74.44,-341.095,3)
-  link(115.32,-311.245,115.565,-315.26,104.735,-311.245,104.735,-315.26,3)
-  screen(35.65,-297.89,35.65,-304.11,2)
-  // West exterior stairs, upper landing and mesh rails.
-  for (let i = 0; i < 22; i++) {
-    b.box(
-      45.6 - i * 0.285,
-      y + 0.09 + i * 0.166,
-      -288.52,
-      0.32,
-      0.13,
-      1.58,
-      steel,
-    )
-    if (i % 3 === 0)
-      b.box(
-        45.6 - i * 0.285,
-        y + 0.61 + i * 0.166,
-        -289.27,
-        0.044,
-        1.08,
-        0.048,
-        steel,
-      )
-  }
-  b.box(42.6, y + 2.97, -289.27, 7.12, 0.067, 0.073, graphite, 0, -0.527)
-  b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
+  link(...northLink)
+  link(...eastLink)
+  screen(...westScreen)
+  westStair(
+    (x, v, z, w, h, d, tint, slope = 0) => b.box(x, y + v, z, w, h, d, tint, 0, slope),
+    (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
+    (x, z, w, d, bottom, top) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top),
+  )
   mooreEntrance(b, y, ground)
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = pavilion.angle,
@@ -178,10 +147,19 @@ export function bechtel(b, glass, o, ground) {
   box(0, 5.44, 0, 36.64, 0.16, 17.97, cap)
   solar(b, f, 29, 14, 5.55)
   b.fine(() => diningWindows(b, f))
+  const yaw = PI / 2 + turn
+  const [gx, , gz] = pt(pavilion.west, 0, 0)
+  const garden = facade(b, gx, y, gz, yaw)
+  gardenFurniture(garden.box, (x, z, w, d, top) => {
+    const [X, , Z] = garden.pt(x, 0, z)
+    b.contacts?.box(X, Z, w, d, yaw, y - .11, y + top)
+  })
   // Return walls frame the west doors. Keep the estimated serving wall
   // solid at all viewing distances, even after the furniture fades.
+  const reveal = b.count
   for (const s of [-1, 1]) box(-16.04, 1.956, s * 5.68, .25, 3.82, 3.04, oak)
   box(-16.04, 3.41, 0, .25, .92, 8.32, oak)
+  b.uplight?.(reveal, (x, h) => neutralWash(.4 + .46 * (h - y)))
   function doorPair(face, u, z, out) {
     face.box(u, 1.50, z, .089, 2.90, .12, graphite)
     b.fine(() => {
@@ -249,30 +227,36 @@ export function bechtel(b, glass, o, ground) {
     box(u, 3.65, 0, 0.275, 0.52, 14.4, oak)
     box(u + 0.18, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
   }
-  // Court paving and plantings under trees beside the glass wall.
-  b.box(55, y - 0.073, -298, 8.1, 0.192, 17.5, '#c4bdb0')
-  for (let z = -306; z < -289; z += 2.84)
-    b.box(55, y + 0.026, z, 8.11, 0.007, 0.021, '#756e64')
-  for (const [x, z] of [
-    [46, -306],
-    [47, -301],
-    [47, -296],
-    [46, -291],
-  ]) {
+  // Deep reveal around the west doors, standing seams and recessed light.
+  const [wx,,wz] = pt(-18.46, 0, 0)
+  const west = facade(b, wx, y, wz, turn - PI / 2)
+  west.box(-7.06, 2.7, 0, 4.07, 5.4, .16, steel)
+  for (let i = 0; i < 7; i++) west.box(-8.87 + i * .601, 2.7, .097, .031, 5.4, .064, graphite)
+  // Use the fixture palette so the long luminaire and the two
+  // smaller returns light the timber and draw the threshold at dusk.
+  west.box(0, 3.716, -1.23, 8.2, .093, .36, '#fff1c8')
+  west.box(0, 3.801, -1.23, 8.26, .077, .54, graphite)
+  for (const side of [-1, 1]) {
+    west.box(side * 4.76, 3.83, -1.21, .13, .058, .13, '#ffe8ac')
+    west.box(side * 5.86, 3.83, -1.21, .13, .058, .13, '#ffe8ac')
+  }
+  for (const [x,z] of courtPlanters) {
+    b.contacts?.box(x, z, 2.3, 1.67, 0, y - .12, y + .51)
     b.box(x, y + 0.235, z, 2.3, 0.48, 1.67, '#a99e89')
     b.box(x, y + 0.484, z, 2.17, 0.04, 1.5, '#766146')
     grasses(b, () => y + 0.49, x, z, 2, 1.28, 42)
   }
-  // Bike racks sit north of the stairs and stop short of the (46, -291) planter.
+  // Bike racks occupy the apron north of the stair, leaving space to turn.
   for (const [x,z] of bikeHoops) {
     for (let s of [-1, 1])
-      b.box(x, y + .344, z + s * .39, .045, .68, .045, steel)
-    b.box(x, y + .7, z, .047, .049, .83, steel)
-    b.contacts?.box(x, z, .065, .83, 0, y - .11, y + .73)
+      b.box(x, y + .344, z + s * .586, .045, .68, .045, steel)
+    b.box(x, y + .7, z, .047, .049, 1.22, steel)
+    b.contacts?.box(x, z, .065, 1.22, 0, y - .11, y + .73)
   }
-  for (const z of [-308, -300, -292]) {
-    b.cyl(51.23, y + 0.36, z, 0.09, 0.72, graphite)
-    b.cyl(51.23, y + 0.716, z, 0.091, 0.138, '#ffe0a4')
+  for (const [x,z] of courtLamps) {
+    b.contacts?.box(x, z, .18, .18, 0, y - .12, y + .79)
+    b.cyl(x, y + .36, z, .09, .72, graphite)
+    b.cyl(x, y + .716, z, .091, .138, '#ffe0a4')
   }
 }
 
@@ -292,7 +276,7 @@ function mooreEntrance(b, y, ground) {
   for (const side of [-1, 1]) {
     box(side * 2.13, 1.89, 1.8, .48, 4.1, 3.8, steel)
     box(side * 1.89, 1.89, 1.84, .1, 3.92, 3.73, timber)
-    box(side * 1.68, 1.9, 0, .39, 3.86, .21, timber)
+    box(side * 1.795, 1.9, 0, .202, 3.86, .21, timber)
   }
   // Timber returns to a recessed screen. Keep the gate closed and
   // leave the middle of the approach clear up to the existing gate line.
@@ -302,7 +286,7 @@ function mooreEntrance(b, y, ground) {
   for (let i = -1.5; i <= 1.5; i++)
     box(i * .842, 1.12, .029, .812, 2.17, .06, '#464948')
   for (const u of [-1.67, -.843, 0, .843, 1.67])
-    box(u, 1.32, .07, .047, 2.64, .063, dark)
+    box(u, 1.32, .08, .047, 2.64, .074, dark)
   for (const v of [.063, .362, 2.18, 2.611]) box(0, v, .075, 3.39, .047, .077, dark)
   for (const side of [-1, 1]) {
     box(side * .153, .984, .133, .044, .329, .054, '#959b95')
@@ -310,8 +294,8 @@ function mooreEntrance(b, y, ground) {
     box(side * 1.262, .176, .075, .76, .27, .045, dark)
   }
   // Two sheets pinned to one leaf. Their contents are not legible.
-  box(-.354, 1.428, .068, .518, .213, .021, white)
-  box(-.223, 1.186, .068, .254, .254, .021, white)
+  box(-.347, 1.577, .068, .417, .176, .021, white)
+  box(-.244, 1.386, .068, .211, .211, .021, white)
   // Low concrete planter returns step back near the doors.
   for (const [x,z,w,d] of [[57.68,-269.52,.28,5.94],[60.68,-272.55,8.5,.28],[57.06,-275.02,.26,4.78]]) {
     const top = ground(x,z) + .46
