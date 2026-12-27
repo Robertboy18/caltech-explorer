@@ -5,7 +5,7 @@ import {
   staticBlock,
   routes,
   cannonBase,
-  indoorBlock,
+  indoorBlock, roomExit,
   knownRoom,
   flightBlock,
 } from './playfield.js'
@@ -219,6 +219,7 @@ function arrival(s, p, pose, deck) {
       if (
         !blocked(at) &&
         !exits[pose.room]?.(at.x, at.z) &&
+        !roomExit(pose.room, at.x, at.z) &&
         !occupied(at) &&
         (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
       )

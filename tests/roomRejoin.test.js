@@ -200,3 +200,13 @@ test('a rejoin that fails once keeps trying', async () => {
   sockets[4].joined()
   expect(ended).toEqual([])
 })
+
+test.each([true,false])('extra rooms require a matching server announcement (%s)',async supported=>{
+  const { connect } = await import('../src/together/connection.js')
+  const messages = []
+  const wire = connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(supported ? {buildingSpaces:true} : {})
+  expect(messages.at(-1).buildingSpaces).toBe(supported)
+  expect(messages.at(-1)).not.toHaveProperty('token')
+})

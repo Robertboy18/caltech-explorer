@@ -129,6 +129,7 @@ export class CampusRoom extends DurableObject {
     this.send(server, {
       type: 'joined',
       moveFrames: true,
+      buildingSpaces: true,
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,

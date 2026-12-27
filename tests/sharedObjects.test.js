@@ -281,3 +281,11 @@ test('walking away cancels boarding without cancelling the shared elevator', () 
   expect(arrive).toHaveBeenCalledOnce()
   controller.clear()
 })
+
+test.each(['014-1','051-3'])('only one visitor gets a shared seat in %s',key=>{
+  const {a,b,act} = setup()
+  const [x,z] = seats[key][0].map(n=>n/1000)
+  a.pose = b.pose = at(key,x,z+.5)
+  expect(act(a,'sit',0,{serial:1,x,z})).toBe(true)
+  expect(act(b,'sit',0,{serial:2,x,z})).toBe(false)
+})
