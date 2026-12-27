@@ -29,6 +29,32 @@ function northWindow(box, u, v, pitch, height) {
   box(u,y-.36,.064,.31,.28,.08,frame)
 }
 
+// Brown Gym's north goal entrance. Sizes are estimated from photos and video.
+const brownDoor = { u: 3.664, width: 3.4, height: 2.45, reveal: .09 }
+const brownCut = [-1, 1].map(
+  s => brownDoor.u + s * (brownDoor.width / 2 + brownDoor.reveal),
+)
+
+// Two overlapping center sliders between narrow fixed sidelights.
+function brownSlider(panel, v) {
+  const { u, width, height, reveal } = brownDoor
+  const side = .42, overlap = .12
+  const leaf = (width - side * 2 + overlap) / 2
+  const light = (c, W, depth, moving) => {
+    panel(c, v + .03, W, height - .03, depth, '#202427')
+    panel(c, v + .03, W - .1, height - .09, depth + .008, '#29262a')
+    panel(c, v + .03, W - .1, .25, depth + .014, '#090b0c')
+    if (!moving) return
+    panel(c, v + .905, W - .1, .19, depth + .02, '#181b1d')
+    panel(c, v + .982, W - .1, .036, depth + .026, '#7c2a2a')
+  }
+  panel(u, v, width + reveal * 2, height + reveal, .07, '#121618')
+  for (const s of [-1, 1]) light(u + s * (width - side) / 2, side, .1, false)
+  light(u - (leaf - overlap) / 2, leaf, .11, true)
+  light(u + (leaf - overlap) / 2, leaf, .15, true)
+  panel(u, v, width, .03, .185, metal)
+}
+
 export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt = false) {
   const theme = profiles[houseCourt ? '053' : o.code]
   if (!theme) return false
@@ -203,9 +229,24 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             box(u+s*.14,v+1.1,.046,.27,.16,.06,metal)
           }
         } else if(edge !== 11 || i < bays-4) {
-          glazing(u,1.61,span-.24,1.06,.067,'#455456')
-          box(u,2.84,span,.16,.23,.51,trim)
+          // The surveyed slider and both jambs occupy the first three
+          // nominal bays. Keep a single full light on the longer side.
+          if (edge === 7 && i < 3) {
+            const [left,right] = brownCut
+            if (i === 0) {
+              glazing(left/2,1.61,left-.48,1.06,.067,'#455456')
+              box(left/2,2.84,left,.16,.23,.51,trim)
+            }
+            if (i === 2) box((right+3*span)/2,2.84,3*span-right,.16,.23,.51,trim)
+          } else {
+            glazing(u,1.61,span-.24,1.06,.067,'#455456')
+            box(u,2.84,span,.16,.23,.51,trim)
+          }
         }
+      }
+      if (edge === 7) {
+        const [x,,z] = pos(brownDoor.u,0,.18)
+        brownSlider(panel, ground(x,z) - o.base)
       }
     }
     return true

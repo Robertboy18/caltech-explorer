@@ -506,9 +506,24 @@ export function gymRoof(b, o) {
   // Tight row spacing on the continuous south-facing bank.
   for (let i = -2; i <= 2; i++)
     row(-226.79, -201.75, 444.01 + i * 1.969, 6.219 - 0.164 * i, 0.083, 1.913)
-  for (let z = 422; z < 445; z += 6.3) {
-    b.box(-186, y + 0.47, z, 3.5, 0.92, 2.8, '#c4c0b4')
-    b.cyl(-186, y + 0.96, z, 1.04, 0.062, iron)
-    b.cyl(-186, y + 1.01, z, 0.28, 0.068, silver)
+  // Service plant envelopes rounded from LA B23. Centre heights are above
+  // o.base and every lid or division stays inside the surveyed top.
+  for (const [x, z, h, w, H, d, ribs] of [
+    [-191.75, 423.05, 9.835, 2.65, 1.69, 5.6, 2], // A
+    [-192.04, 433.3, 9.895, 3.14, 1.71, 7.04, 2], // B
+    [-186.1, 429.64, 9.22, 2.79, 0.36, 5.88, 0], // C
+    [-195.7, 437.64, 9.99, 8.54, 1.9, 1.68, 0], // D
+    [-202.46, 403.96, 9.41, 2.38, 1.78, 5.1, 2], // E
+    [-198.26, 414.78, 9.69, 5.60, 1.74, 2.48, 0], // F
+  ]) {
+    const top = o.base + h + H / 2
+    const body = H - 0.13
+    b.box(x, top - H + body / 2, z, w, body, d, '#b9bbb6')
+    // Narrow shadow seam under a pale horizontal cap.
+    b.box(x, top - 0.115, z, w - 0.08, 0.03, d - 0.08, '#596064')
+    const cap = ribs ? 0.07 : 0.1
+    b.box(x, top - 0.1 + cap / 2, z, w, cap, d, '#d2d3cd')
+    for (let i = 1; i <= ribs; i++)
+      b.box(x, top - 0.015, z + d * (i / (ribs + 1) - 0.5), w, 0.03, 0.09, '#a9aca8')
   }
 }
