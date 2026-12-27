@@ -9,6 +9,7 @@ const fronts = {
 }
 const depth = 3.55, spring = 2.35, ceiling = 4.22
 const stucco = '#f2e3ca', cream = '#fff2da', sandstone = '#d3b995'
+const merkinBay = fronts['027'][4] - 7
 
 // Estimated curb sizes, staggered seat walls and Wilson gate from both directions.
 export const treeWells = [
@@ -64,7 +65,7 @@ export function galleryOpen(o, x, z, y) {
     offset ** 2 + Math.max(0, h - spring) ** 2 < (pitch / 2 - 0.41) ** 2
 }
 
-function arch(b, pos, u, y, radius, top, thickness) {
+function arch(b, pos, u, y, radius, top, thickness, trim = true) {
   // A returned plaster lip and shaded intrados read from inside the walk,
   // too. Keep the inner radius identical to the collision profile.
   const segments=24
@@ -76,6 +77,7 @@ function arch(b, pos, u, y, radius, top, thickness) {
     b.quad(A, C, c, a, '#d8c3a6',.67)
     for (const [l, r] of [[a,c],[A,C]])
       b.quad(l, r, [r[0], top, r[2]], [l[0], top, l[2]], stucco)
+    if (!trim) continue
     const p=point(j,radius,.046),q=point(j+1,radius,.046)
     const r=point(j,radius+.105,.046),s=point(j+1,radius+.105,.046)
     b.quad(a,c,q,p,sandstone)
@@ -99,10 +101,12 @@ function mallBays(len, plane, box, lab, gallery=false) {
     [8.5,.19,.22,sandstone], [8.65,.13,.28,cream],
     [11.86,.14,.16,sandstone], [12,.12,.21,cream], [13,.18,.14,cream],
   ]) {
-    // The west Kerckhoff stair and adjoining windows interrupt the belt course.
-    if(gallery && lab==='027' && y>8){
+    // The upper courses stop at the west stair. Leave the plaster over
+    // the Merkin arch and the two adjacent bays free for the lettering.
+    if(gallery && lab==='027'){
       const pitch=len/fronts[lab][4]
-      const left=7*pitch, right=(y<9?12:8)*pitch
+      const [first,last]=y>8?[7,y<9?12:8]:[merkinBay-1,merkinBay+2]
+      const left=first*pitch, right=last*pitch
       box(left/2,y,left,h,0,d*2,color)
       box((len+right)/2,y,len-right,h,0,d*2,color)
     }else box(len/2, y, len, h, 0, d*2, color)
@@ -252,13 +256,15 @@ function triplet(b,pos,u,box,sash,ornate){
 
 // Projecting stair bays seen from Bechtel Mall. Depth, stepped stonework
 // and the relief pattern are estimates from the three courtyard photos.
-function stairBay(b,pos,u,box,sash){
-  box(u,9.52,4.12,10.24,-.25,1.9,stucco)
+function stairBay(b,pos,u,box,sash,merkin){
+  const foot=merkin?4.98:4.4
+  box(u,(14.64+foot)/2,4.12,14.64-foot,-.25,1.9,stucco)
   box(u,14.65,4.23,.14,-.25,2.02,cream)
   box(u,13.52,4.24,.14,.7,.23,sandstone)
   for(const sign of [-1,1]){
     box(u+sign*.79,9.28,.16,8.44,.76,.17,cream)
-    box(u+sign*1.75,9.02,.29,9.07,.73,.12,stucco)
+    const low=merkin?foot:4.485
+    box(u+sign*1.75,(13.555+low)/2,.29,13.555-low,.73,.12,stucco)
   }
   for(const y of [6.4,10.08]){
     sash(u,y,.94,2.37,.7)
@@ -276,6 +282,52 @@ function stairBay(b,pos,u,box,sash){
   for(const x of [-1.39,0,1.39])rosette(b,pos,u+x,13.52,x===0?.62:.42,.94)
 }
 
+// The south walk at 22:26–22:30 looks through the outer arcade to a
+// second, plain arch. The tiled steps and closed doors are entirely behind
+// the gallery boundary. Rise and run are estimates. The floor here is
+// about 9 cm below the building datum in the terrain mesh.
+function merkinStair(b, o, u, len, plane, box, pos) {
+  const radius = 1.27, width = 2 * radius, spring = 2.42
+  const count = 7, rise = 0.157, run = 0.29, floor = -0.09
+  const toe = depth + 0.01, end = toe + count * run, back = end + 0.62
+  const landing = floor + count * rise
+  const wood = '#493129', tile = '#88564a', iron = '#38302e'
+  plane(0, -2, u - radius, ceiling + 2, -depth, '#b69b79')
+  plane(u + radius, -2, len - u - radius, ceiling + 2, -depth, '#b69b79')
+  arch(b, (x, y, r) => pos(x, y, r - depth), u, spring, radius, o.base + ceiling, back - depth, false)
+  plane(u - radius, -2, width, ceiling + 2, -back + 0.015, '#bb9f82')
+  for (let i = 0; i < count; i++) {
+    const y = floor + i * rise, front = -toe - i * run
+    box(u, y + rise / 2, width, rise, front - run / 2, run, tile)
+    plane(u - radius, y + rise - 0.015, width, 0.015, front + 0.007, '#ac8170')
+    for (let j = -3; j <= 3; j++)
+      plane(u + j * width / 8, y, 0.012, rise - 0.015, front + 0.007, '#c6a696')
+  }
+  box(u, landing - 0.14, width, 0.28, -back + 0.31, 0.62, tile)
+  box(u, landing + 1.09, 1.95, 2.18, -back + 0.025, 0.15, wood)
+  for (const s of [-1, 1]) {
+    const x = u + s * radius
+    const at = (y, r, inset = 0) => pos(x - s * inset, y, -r)
+    b.quad(at(-2, depth), at(-2, back), at(spring, back), at(spring, depth), '#c7ae8e')
+    const low = floor + 1, high = landing + 0.87
+    const rail = (y, r) => [at(y, r, 0.07), at(y, r, 0.11),
+      at(y + 0.05, r, 0.11), at(y + 0.05, r, 0.07)]
+    const foot = rail(low, depth + 0.1), head = rail(high, end)
+    for (let j = 0; j < 4; j++) {
+      const next = (j + 1) % 4
+      b.quad(foot[j], foot[next], head[next], head[j], iron)
+    }
+    for (const [r, y] of [[depth + 0.1, low], [end, high]])
+      box(x - s * 0.05, y + 0.025, 0.12, 0.05, -r, 0.048, iron)
+    const leaf = u + s * 0.45
+    box(leaf, landing + 0.47, 0.76, 0.69, -back + 0.109, 0.04, '#37241f')
+    box(leaf, landing + 1.5, 0.74, 1.1, -back + 0.109, 0.04, '#263c41')
+    box(leaf, landing + 1.5, 0.04, 1.1, -back + 0.14, 0.04, wood)
+    for (const y of [1.32, 1.68])
+      box(leaf, landing + y, 0.74, 0.035, -back + 0.146, 0.04, wood)
+  }
+}
+
 function flushBay(b,pos,u,box,sash){
   box(u,13.82,4.05,1.75,-.92,1.88,stucco)
   box(u,13.53,4.22,.17,.07,.24,sandstone)
@@ -290,16 +342,17 @@ export function labFront(b, o, len, plane, box, pos) {
   if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
   const n = f[4], pitch = len / n
   plane(0, ceiling, len, o.h - ceiling, 0, stucco)
-  plane(0, -2, len, ceiling+2, -depth, '#b69b79')
+  const merkin = o.code === '027'
+  if (!merkin) plane(0, -2, len, ceiling+2, -depth, '#b69b79')
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
   const {window,upper,sash}=mallBays(len,plane,box,o.code,true)
   // Mudd has an even number of arches but an odd number of window bays.
   const count=o.code==='023'?13:n
-  const stair=o.code==='027'?count-7:Math.floor(count/2)
+  const stair=merkin?merkinBay:Math.floor(count/2)
   for(let i=0;i<count;i++){
     const center=(i+.5)*len/count
     const west=o.code==='027'?i:count-1-i
-    if(i===stair)stairBay(b,pos,center,box,sash)
+    if(i===stair)stairBay(b,pos,center,box,sash,merkin)
     else if(o.code!=='025' && west<3){
       triplet(b,pos,center,box,sash,true)
       if(west!==1){
@@ -321,12 +374,16 @@ export function labFront(b, o, len, plane, box, pos) {
     box(x,.216,.94,.066,-.34,.795,cream)
     if (i===n) break
     const u=x+pitch/2
-    if(i%5!==3){
+    // The vine canopy ends on the west side of the bay before the sign.
+    const nearSign = merkin && i >= merkinBay - 2 && i <= merkinBay + 1
+    if(nearSign ? i < merkinBay : i%5!==3){
       const [X,Y,Z]=pos(x,4.4,.31)
-      vines(b,X-(o.code==='027'?0:pitch),Y,Z,pitch,i%3?1.25:2.4)
+      const width = merkin && i===merkinBay-1 ? pitch*0.45 : pitch
+      vines(b,X-(merkin?0:pitch),Y,Z,width,i%3?1.25:2.4)
     }
     arch(b,pos,u,spring,pitch/2-.41,o.base+ceiling,.68)
-    if (i%6===2) {
+    if (merkin && i===merkinBay) merkinStair(b, o, u, len, plane, box, pos)
+    else if (i%6===2) {
       box(u,1.26,1.78,3.12,-depth+.05,.16,'#593528')
       for (const side of [-1,1])
         plane(u+side*.41-.31,1,.62,1.59,-depth+.15,'#263c41')
