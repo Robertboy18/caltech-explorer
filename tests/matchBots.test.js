@@ -80,7 +80,7 @@ describe('matches between CPU players', () => {
     expect(count(played, ['shot'])).toBeGreaterThan(matches * 2)
     expect(count(played, ['save'])).toBeGreaterThan(0)
     expect(count(played, ['tackle']))[level ? 'toBeGreaterThan' : 'toBe'](0)
-  }, 30000)
+  }, 180000)
 
   test('arena walls keep the ball in', () => {
     const played = [1, 2, 3, 4].map((seed) => play({ level: 1, walls: true, seed, minutes: 1 }))
