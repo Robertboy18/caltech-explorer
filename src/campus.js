@@ -1,3 +1,7 @@
+import { drum } from './auditoriumPlan'
+import { auditoriumApron as drumApron } from './auditoriumApron'
+import { auditoriumCrown } from './auditoriumCrown'
+import { westWindow } from './auditoriumTicket'
 import { entranceLetters } from './entranceLetters'
 import { wilsonGarden } from './northWilson'
 import { hall, hallColumns, link, screenDepth } from './hallPlan'
@@ -104,10 +108,10 @@ function tower(b, y, pool = y) {
 // Stagger alternate rows by half a panel and share the bottom of each
 // V groove with its neighbour. Clip the end rows at the deck and soffit.
 function auditoriumWall(b,x,y,z){
-  const half=tau/144, rise=12.2/14
-  for(let j=0;j<=14;j++)for(let i=j%2;i<144;i+=2){
+  const half=tau/144, rows=12, rise=drum.soffit/rows
+  for(let j=0;j<=rows;j++)for(let i=j%2;i<144;i+=2){
     const {pt}=facade(b,x,y,z,i*half)
-    const corners=[[-1,0],[0,-1],[1,0],[0,1]].filter(([,v])=>j+v>=0 && j+v<=14)
+    const corners=[[-1,0],[0,-1],[1,0],[0,1]].filter(([,v])=>j+v>=0 && j+v<=rows)
     const face=[],seam=[]
     for(const [u,v] of corners){
       face.push(pt(18*Math.sin(half*u*.98),rise*(j+v*.98),18*Math.cos(half)))
@@ -125,15 +129,19 @@ function auditoriumWall(b,x,y,z){
 }
 
 // Estimated pendant drop and globe spacing relative to the columns.
-const globe=new T.SphereGeometry(1,12,8)
+const globe=new T.SphereGeometry(1,8,6)
 function pendant(b,pt){
-  const bronze='#423e35', r=19.72, h=4.12
-  b.cyl(...pt(0,8.33,r),.016,7.82,bronze)
-  b.cyl(...pt(0,12.09,r),.105,.09,bronze)
-  b.cyl(...pt(0,h,r),.083,1.04,bronze)
+  const bronze='#423e35', r=19.72, h=4.04
+  b.cyl(...pt(0,(drum.soffit+h)/2,r),.016,drum.soffit-h,bronze)
+  b.cyl(...pt(0,drum.soffit-.044,r),.105,.09,bronze)
+  b.cyl(...pt(0,h,r),.063,.84,bronze)
+  const start=b.count
   for(const s of [-1,1])
-    for(const [u,v,d] of [[s*.285,0,0],[0,s*.285,0],[0,0,s*.285]])
-      b.shape(globe,...pt(u,h+v,r+d),.207,.207,.207,'#fff3d4')
+    for(const [u,v,d] of [[s*.26,0,0],[0,s*.26,0],[0,0,s*.26]])
+      b.shape(globe,...pt(u,h+v,r+d),.183,.183,.183,'#937e62')
+  // One diffuse pool per cluster, leaving the perforated metal visible.
+  b.fixtures?.push(pt(0,h,r))
+  b.uplight?.(start,()=>.44)
 }
 
 // Two open, scalloped skylights per column bay in Caltech's venue photos.
@@ -141,15 +149,15 @@ function pendant(b,pt){
 // and the apertures work from above and in the directional shadow map.
 export function auditoriumEave() {
   const rim = new T.Shape()
-  rim.absarc(0, 0, 24.18, 0, tau, false)
+  rim.absarc(0, 0, drum.edge, 0, tau, false)
   const inside = new T.Path()
-  inside.absarc(0, 0, 21.95, 0, tau, true)
+  inside.absarc(0, 0, drum.inside, 0, tau, true)
   rim.holes.push(inside)
-  for (let i=0;i<48;i++) {
-    const a = (i+.5)*tau/48
+  for (let i=0;i<2*drum.shafts;i++) {
+    const a = i*PI/drum.shafts
     const hole = new T.Path()
-    for (let j=0;j<=14;j++) {
-      const t = j*PI/14, u = 1.31*C(t), r = 23.94 - 1.41*S(t)
+    for (let j=0;j<=12;j++) {
+      const t = j*PI/12, u = drum.across*C(t), r = drum.window - drum.depth*S(t)
       const x = r*C(a)-u*S(a), y = r*S(a)+u*C(a)
       if (j) hole.lineTo(x,y)
       else hole.moveTo(x,y)
@@ -158,86 +166,125 @@ export function auditoriumEave() {
     rim.holes.push(hole)
   }
   return new T.ExtrudeGeometry(rim, {
-    depth: .29, bevelEnabled: false, curveSegments: 96,
+    depth: drum.rim-drum.soffit, bevelEnabled: false, curveSegments: 96,
   }).rotateX(-PI/2)
 }
 
 function flaredCapital() {
   // A flared capital spreads along the eave without closing the openings.
   const profile = []
-  for (let j = 0; j <= 12; j++) {
-    const a = j*PI/24
-    profile.push(new T.Vector2(.27+2.55*(1-C(a)),9.94+2.26*S(a)))
+  for (let j = 0; j <= 8; j++) {
+    const a = j*PI/16
+    profile.push(new T.Vector2(.205+1.88*(1-C(a)),drum.shoulder+(drum.soffit-drum.shoulder)*S(a)))
   }
-  const capital = new T.LatheGeometry(profile, 24)
-  // Compress just the radial flare. The stem still meets a round shaft.
+  const capital = new T.LatheGeometry(profile, 16)
+  // The crown flares across the tangent while the stem transitions
+  // from the square edge of the tapered shaft into the curved capital.
   const positions = capital.attributes.position
   for (let k = 0; k < positions.count; k++) {
-    const r = Math.hypot(positions.getX(k), positions.getZ(k))
-    positions.setZ(k, positions.getZ(k)*(.27 + (r-.27)*.27)/r)
+    const u=positions.getX(k),v=positions.getZ(k),r=Math.hypot(u,v)
+    const s = positions.getY(k)<drum.shoulder+.01 ? r/Math.max(Math.abs(u),Math.abs(v)) : 1
+    positions.setX(k,u*s)
+    positions.setZ(k,v*s*(.205+(r-.205)*.59)/r)
   }
   capital.computeVertexNormals()
   return capital
 }
 
-function auditorium(b, y) {
-  const x = -22,
-    z = -165.6
-  b.cyl(x, y - 0.19, z, 24, 0.6, '#ddcdbc')
-  // Back the grooves when distant geometry drops the narrow bevels. It
-  // shows through them, so divide it finely enough to carry the floodlight.
-  const start = b.count
-  b.shape(new T.CylinderGeometry(17.92,17.92,12.2,144,14),x,y+6.1,z,1,1,1,ivory)
-  const capital = flaredCapital()
-  auditoriumWall(b,x,y,z)
-  b.uplight?.(start, (u, v, r) => {
-    const a = Math.atan2(u-x,r-z)
-    return .028 + .48 / (1 + .22*(v-y-4.12)**2 + 8*Math.sin(12*a)**2)
-  })
-  for (let i = 0; i < 24; i++) {
-    let t = (i * tau) / 24
-    let { box, pt } = facade(b, x, y, z, t)
-    if (i % 4 === 0) {
-      for (let bay = 0; bay < 4; bay++) {
-        const u = (bay - 1.5) * .86
-        box(u, 1.32, 18, .86, 2.66, .3, '#282d30')
-        box(u, 6.47, 18, .86, 7.64, .3, '#282d30')
-        box(u, .18, 18.185, .805, .32, .075, '#796a50')
-        const pull = u + (bay%2 ? -.31 : .31)
-        box(pull, 1.21, 18.26, .038, .68, .061, '#bd9d67')
-        for (const h of [.93,1.49]) box(pull,h,18.21,.038,.041,.14,'#91734c')
-      }
-      for (let k = -2; k <= 2; k++)
-        box(k * 0.86, 5.23, 18.19, 0.065, 10.46, 0.1, '#695844')
-      box(0, 2.65, 18.22, 4, 0.17, 0.15, sand)
-    } else pendant(b,pt)
-    const f = facade(b, x, y, z, t + PI / 24)
-    b.cyl(...f.pt(0, 4.98, 21.55), 0.27, 10.04, ivory)
-    b.shape(capital, ...f.pt(0,0,21.55), 1,1,1, ivory, t+PI/24)
+function auditoriumDoors(b,box,pt) {
+  const frame = '#584d43'
+  function panes(u,w,lo,hi,r) {
+    const l=u-w/2, h=u+w/2
+    box(u,(lo+hi)/2,r-.154,w,hi-lo,.276,frame)
+    b.quad(pt(l,lo,r),pt(h,lo,r),pt(h,hi,r),pt(l,hi,r),'#282d30',1,.153)
   }
+  for (let i=0; i<4; i++) {
+    const u=(i-1.5)*.86
+    panes(u,.86,0,2.39,18.151)
+    box(u,.144,18.175,.805,.288,.058,'#796a50')
+    const pull = u+(i%2 ? -.31 : .31)
+    box(pull,1.12,18.238,.038,.68,.055,'#bd9d67')
+    for (const h of [.84,1.4]) box(pull,h,18.19,.038,.041,.117,'#91734c')
+    box(u-.43,1.195,18.155,.055,2.39,.084,frame)
+  }
+  box(1.72,1.195,18.155,.055,2.39,.084,frame)
+  // Two large upper panes, a horizontal transom and the dark head
+  // behind the curved capitals. Only this side faces the Mall.
+  for (const u of [-.86,.86]) {
+    panes(u,1.72,2.39,5.93,18.12)
+    box(u,6.32,17.984,1.72,.78,.27,'#4c4440')
+    box(u,8.16,17.984,1.72,2.90,.27,'#372f2f')
+  }
+  for (const k of [-1,0,1]) box(k*1.72,5.987,18.135,.056,7.205,.066,frame)
+  for (const h of [2.41,5.93,6.71,9.578]) box(0,h,18.185,3.54,.096,.087,frame)
+}
+
+function servicePair(box) {
+  for (const s of [-1,1]) {
+    box(s*.46,1.095,17.99,.917,2.19,.122,'#eee8de')
+    box(s*.924,1.113,18.057,.028,2.225,.029,'#b1aa9f')
+    box(s*.082,1.062,18.081,.029,.178,.065,steel)
+  }
+  box(0,1.1,18.055,.018,2.2,.02,'#b1aa9f')
+  box(0,2.199,18.027,1.88,.04,.144,'#d3cabe')
+}
+
+function auditorium(b, base) {
+  const { x,z,ring,shafts,soffit,cone,peak,fall,shoulder }=drum
+  const y=base+.11
+  drumApron(b,x,y,z)
+  // The pale border of the paving sits just above the surveyed grade.
+  // Keep the supporting disk below the inlays, including at low detail.
+  b.cyl(x,y-.34,z,23.99,.59,'#6b6a68')
+  const start=b.count
+  b.shape(new T.CylinderGeometry(17.92,17.92,soffit,144,12),x,y+soffit/2,z,1,1,1,ivory)
+  auditoriumWall(b,x,y,z)
+  b.uplight?.(start,(u,v,r)=>{
+    const a=Math.atan2(u-x,r-z)
+    return .088 + .63/(1+.175*(v-y-3.85)**2 + 5*C(8*a)**2)
+  })
+  const capital=flaredCapital()
+  const pier = new T.CylinderGeometry(.205*Math.SQRT2,drum.width*Math.SQRT2,shoulder+.06,4)
+  pier.rotateY(PI/4)
+  for (let i=0; i<shafts; i++) {
+    const t=i*tau/shafts
+    const {box,pt}=facade(b,x,y,z,t)
+    if (i===0) auditoriumDoors(b,box,pt)
+    if (i===24) westWindow(box)
+    if (i===21 || i===27) servicePair(box)
+    if (i%2) pendant(b,pt)
+    const a=t+PI/shafts
+    const f=facade(b,x,y,z,a)
+    const head=b.count
+    b.shape(pier,...f.pt(0,(shoulder-.06)/2,ring),1,1,1,ivory,a)
+    b.shape(capital,...f.pt(0,0,ring),1,1,1,ivory,a)
+    b.uplight?.(head,(x,h)=>.095+.061*(h-y)/soffit)
+  }
+  pier.dispose()
   capital.dispose()
-  const eave = auditoriumEave()
-  b.shape(eave, x, y+12.18, z, 1, 1, 1, ivory)
+  const underside=b.count
+  const eave=auditoriumEave()
+  b.shape(eave,x,y+soffit,z,1,1,1,ivory)
   eave.dispose()
-  b.shape(new T.CylinderGeometry(22.29,22.29,.36,96),x,y+12.30,z,1,1,1,ivory)
-  b.shape(new T.ConeGeometry(22.3, 6.5, 96), x, y + 15.72, z, 1, 1, 1, '#fffcef')
-  b.fine(() => {
-    for (let i = 0; i < 96; i++) {
-      const f = facade(b, x, y, z, (tau * i) / 96)
-      b.box(
-        ...f.pt(0, 15.736, 11.15),
-        0.044,
-        0.061,
-        23.21,
-        '#dedaca',
-        (tau * i) / 96,
-        0,
-        Math.atan2(6.5,22.3),
-      )
+  const rise=cone*fall
+  const bottom=peak-rise
+  b.shape(new T.CylinderGeometry(cone,cone,bottom-soffit,128),x,y+(bottom+soffit)/2,z,1,1,1,ivory)
+  b.uplight?.(underside,(x,h)=>h<=y+soffit+.02 ? .126 : .014)
+  b.shape(new T.ConeGeometry(cone,rise,128,1,true),x,y+peak-rise/2,z,1,1,1,'#fffcef')
+  // Raised bars here used to throw long, unstable shadows across the
+  // roof and turn the apex black. Thin flush joins taper at the finial.
+  b.fine(()=>{
+    const run=[[1.16,.002],[5.8,.007],[14,.011],[cone-.045,.013]]
+    for (let i=0; i<64; i++) {
+      const {pt}=facade(b,x,y,z,tau*i/64)
+      const point=([r,w],s)=>pt(s*w,peak-fall*r+.009,r)
+      for (let j=1; j<run.length; j++) {
+        const a=run[j-1], c=run[j]
+        b.quad(point(a,-1),point(c,-1),point(c,1),point(a,1),'#dedaca')
+      }
     }
   })
-  b.cyl(x, y + 19.25, z, 0.115, 2, steel)
-  b.cyl(x, y + 19.1, z, 0.36, 0.3, '#a6845d')
+  auditoriumCrown(b,x,y+peak,z)
 }
 export function landmark(b, o) {
   let y = o.base

@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { auditoriumSolid, colonnade, drum } from '../src/auditoriumPlan.js'
 import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
 
@@ -163,6 +164,11 @@ export function flightBlock({ x, y, z }) {
     // The sender rounds each coordinate to the nearest centimetre.
     // Reserve only that half-cell so resting on either surface is stable.
     if (hitsGuard(west,x,z,y-1+.005,radius-.005*Math.SQRT2,1.36)) return true
+  }
+  if (Math.abs(x-drum.x)<drum.edge+.22 && Math.abs(z-drum.z)<drum.edge+.22) {
+    const bottom=y-1+.005
+    if (auditoriumSolid(x,z,bottom,.005*Math.SQRT2) ||
+        colonnade(x,z,bottom-drum.deck,bottom+1.36-drum.deck,.213)) return true
   }
   const roof = roofs[Math.floor(z + 576) * 1000 + Math.floor(x + 500)]
   return roof > 2 && altitude < roof - 1

@@ -35,12 +35,13 @@ export function viewLink(base, view, exact) {
   const seat = mode === 0 && view.seat
   const cart = mode === 2 && view.cart
   // An extra few centimetres can put a standing point across an armrest or
-  // change which chair the player can reach. Keep ordinary links short.
+  // change which chair the player can reach. In flight the same rounding
+  // can move a clear pose across a wall or an eave.
   const deck = mode !== 1 && !seat && !cart && view.deck
   const fine = exact || seat || cart || view.deck !== undefined
-  const pos = fine ? 6 : 1, angle = fine ? 6 : 2
+  const pos = fine || mode === 1 ? 6 : 1, angle = fine ? 6 : 2
   const pose = [x.toFixed(pos), z.toFixed(pos), turnAngle(yaw, angle).toFixed(angle),
-    pitch.toFixed(angle), alt.toFixed(1), mode]
+    pitch.toFixed(angle), alt.toFixed(mode === 1 ? 6 : 1), mode]
   const orbit = mode === 2 && view.orbit ? turnAngle(view.orbit, cart ? 6 : 3) : 0
   if (mode !== 1 && (view.firstPerson || orbit || seat || cart || deck)) pose.push(view.firstPerson ? 'first' : 'follow')
   if (seat) pose.push('seat', seat.x.toFixed(6), seat.z.toFixed(6))

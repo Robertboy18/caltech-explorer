@@ -322,7 +322,14 @@ test('Beckman approach, service drive and Orange Walk stay passable', () => {
   expect(walk(-22, -143)).toBeCloseTo(3.63, 1)
   for (const bike of [false, true]) {
     const blocked = (x, z) => !!obstruction(at, wet, walk, x, z, undefined, bike)
-    for (const [x,z] of [[-17.15,-132],[-19.19,-144.23],[174,29],[149,154]])
+    // The old 24-way ring put a post here. Check the actual set of 32
+    // around the south entrance and leave the former location clear.
+    expect(blocked(-19.19,-144.23)).toBe(false)
+    for (let i=0; i<32; i++) {
+      const t=(i+.5)*Math.PI/16
+      expect(blocked(-22+21.55*Math.sin(t),-165.6+21.55*Math.cos(t))).toBe(true)
+    }
+    for (const [x,z] of [[-17.15,-132],[174,29],[149,154]])
       expect(blocked(x,z), [x,z].join(',')).toBe(true)
     for (const [x,start,end] of [[-22,-144,-129],[155,-100,-77],[154,152,168]])
       for (let z=start; z<=end; z+=.5)

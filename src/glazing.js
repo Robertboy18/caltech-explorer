@@ -82,7 +82,7 @@ const surface = new Set([
   '#374955', // South Houses
   '#526357', '#405b65', // Schlinger behind the sunshades
   '#384447', // Beckman Labs and Baxter
-  '#282d30', // Beckman Auditorium
+  '#282d30', '#b9cbd3', // Beckman Auditorium entrance and ticket windows
   '#27343b', // Holliston windows and entry glazing
   '#688399', '#2e4044', // Morrisroe
   '#26383e', '#304047', '#38454a', '#384b51', '#63777d', '#79898c', // Dining
@@ -181,7 +181,7 @@ finishes.set('#6c4236', 13)
 finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
-for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
+for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458','#937e62']) finishes.set(c, 14)
 export function isWindow(value) {
   const pane = value & 31
   return pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18

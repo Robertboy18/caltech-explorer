@@ -1,3 +1,4 @@
+import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
 import { westPlan } from './northLevels'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
@@ -75,6 +76,7 @@ function centerTower(x, z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '091') return auditoriumTop(x,z)
   if (b.code === '014') {
     const equipment = equipmentHeight(b.equipment,x,z)
     if (equipment !== undefined) return b.base + equipment
@@ -119,6 +121,8 @@ export function roofAt(b, x, z, eye) {
 // roof clearance on top without pulling a low flight out of an arch.
 export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const base = ground(x,z), eye = base + alt
+  const clear = eaveClearance(x,z,eye)
+  if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
   const solid = buildingAt(x,z,eye)
   const overhead = solid || buildingAt(x,z)
   if (!overhead) return alt
@@ -147,6 +151,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
   }
   return bs.find((b) => {
+    if (b.code === '091') return auditoriumSolid(x,z,y)
     const [l, t, r, d] = b.bounds
     // Caltech Hall's upper floors and lobby canopy are wider than its
     // mapped ground outline.
@@ -282,7 +287,7 @@ export function buildingIndex(buildings) {
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
+    const [l, t, r, d] = building.code==='091' ? drumLimits : building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     for (let i = cell(l); i <= cell(r); i++)
       for (let j = cell(t); j <= cell(d); j++) {
         const key = i * 1024 + j

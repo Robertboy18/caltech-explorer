@@ -13,7 +13,7 @@ import { libraryPeak } from './fairchildRoof'
 import { lowDeck, portal, porchX } from './brownePlan'
 import { cahillEntry, cahillDeck } from './cahillPlan'
 import { groundPlan } from './covered'
-import { deck as auditoriumDeck } from './beckman'
+import { drum, auditoriumTop } from './auditoriumPlan'
 import { openWatson } from './watson'
 import { openAvery } from './avery'
 import { catsNumber } from './housing'
@@ -130,7 +130,7 @@ export function placeBuilding(o, ground) {
     o.catalina = wingPlan(o)
     o.h = o.catalina.bays ? apartmentDeck : 2.74
   }
-  if (o.code === '091') o.base = auditoriumDeck - .11
+  if (o.code === '091') o.base = drum.deck - .11
   // Street-level estimates from the two rows of dorm windows and the single HR entrance.
   if(o.code==='088'||o.code==='089'){
     o.base=o.code==='088'?ground(268,-28.9)+.64:ground(298.8,-36.6)
@@ -220,7 +220,7 @@ export function placeBuilding(o, ground) {
       o.surveyFlat = true
     }
   }
-  o.top = o.base + (/Beckman Auditorium/.test(o.name) ? 20.25 : o.code === '032' ? hall.peak : o.h + 2)
+  o.top = o.code==='091' ? auditoriumTop(drum.x,drum.z) : o.base + (o.code === '032' ? hall.peak : o.h + 2)
   const lab = o.code==='085' ? engineeringRoof(o.p) : flightLabPlan(o)
   if (lab) {
     o.lab = lab

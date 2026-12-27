@@ -14,7 +14,7 @@ import { northWalkBarrier } from './chen'
 import { mooreBarrier, mooreDoor } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
-import { auditoriumBarrier } from './beckman'
+import { auditoriumBarrier, deck as auditoriumDeck } from './beckman'
 import { terraceSeat, spaldingBarrier } from './spalding'
 import { belowReturn, overhead } from './northLevels'
 import { watsonObstacle } from './watson'
@@ -102,7 +102,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||
     mooreBarrier(x,z,height,radius) ||
     broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
-    auditoriumBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    auditoriumBarrier(x,z,bottom-auditoriumDeck,radius,top-auditoriumDeck) ||
     terraceSeat(x,z,height,bike ? bikeRadius : .22) ||
     watsonObstacle(x,z,height,bike ? bikeRadius : .22) ||
     courtPost(x,z,height,bike?bikeRadius:.22) ||
