@@ -9,9 +9,9 @@ import { windowGlow } from './lighting'
 // The piers stay within the 14.7 m diameter of the previous drum, near the
 // mapped outline. The canopy overhangs them. Heights are above the pool base.
 const [cx, cz] = rotunda
-// Near-black upper lights over pale sage curtains, as in the walking-tour
-// photo. The curtains are matte: the green glass finish draws office light
-// strips across them.
+// The tours show a lowered sage shade to the east, with reflections down
+// to the sill on the angled bays and both pond approaches. Shade positions
+// are estimates. Leave the less visible bays near the link as before.
 const glazing = '#232323',
   curtain = '#86937a',
   white = '#eae8df',
@@ -35,7 +35,8 @@ export function hallRotunda(b, y, facade) {
   for (let k = 0; k < bays; k++) {
     // A facade turned by t faces (sin t, cos t). Bay 0 faces east.
     const angle = k * turn
-    glassBay(b, facade(b, cx, y, cz, Math.PI / 2 - angle))
+    const open = k === 1 || k === 2 || k === 6 || k === 7
+    glassBay(b, facade(b, cx, y, cz, Math.PI / 2 - angle), open)
     pier(b, facade(b, cx, y, cz, Math.PI / 2 - angle - turn / 2))
     eaves(b, y, angle)
   }
@@ -45,15 +46,15 @@ export function hallRotunda(b, y, facade) {
 // fascia so that no slit opens between them.
 const arch = Array.from({ length: 7 }, (_, i) => half * (i / 3 - 1))
 
-function glassBay(b, { pt, box }) {
+function glassBay(b, { pt, box }, open) {
   for (let i = 0; i < 3; i++) {
     const u = arch[2 * i],
       v = arch[2 * i + 2]
-    b.quad(pt(u, sill, flat), pt(v, sill, flat), pt(v, transom, flat), pt(u, transom, flat),
-      curtain)
-    // Both halves of one upper light share its night light.
+    // Match each lower pane to the night light in the two halves above.
     const room = windowGlow(...pt((u + v) / 2, (transom + spring) / 2, flat), v - u,
       spring - transom)
+    b.quad(pt(u, sill, flat), pt(v, sill, flat), pt(v, transom, flat), pt(u, transom, flat),
+      open ? glazing : curtain, 1, open ? room : 0)
     for (const [l, r] of [[u, arch[2 * i + 1]], [arch[2 * i + 1], v]])
       b.quad(pt(l, transom, flat), pt(r, transom, flat), pt(r, head(r), flat),
         pt(l, head(l), flat), glazing, 1, room)

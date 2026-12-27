@@ -38,11 +38,11 @@ export function hallEnd(b, face, west) {
   const span = west ? westPierSpan : pierSpan
   hallWings(b, face, span, west ? 4 : 5)
   hallPier(b, face, span, west)
-  pierScreens(b, face, span)
+  pierScreens(b, face, span, west)
   if (west) {
     wallLamps(b, face)
     roofMasts(b, face)
-  }
+  } else bracketLamps(b, face)
 }
 
 function hallWings(b, { box, pt }, span, columns) {
@@ -150,28 +150,54 @@ function hallPier(b, { box, pt }, span, west) {
   })
 }
 
+const lamp = { radius: 0.175, sides: 8, low: 4.45, high: 5.43 }
+
+// One brushed octagonal cylinder, closed at the top, centred at (u, r).
+function lampBody(b, pt, u, r) {
+  const { radius, sides, low, high } = lamp
+  const at = (i, v) => {
+    const a = (i * 2 * Math.PI) / sides
+    return pt(u + radius * Math.cos(a), v, r + radius * Math.sin(a))
+  }
+  for (let i = 0; i < sides; i++) {
+    b.quad(at(i, low), at(i + 1, low), at(i + 1, high), at(i, high), '#d5d6d8')
+  }
+  // Three quads close the top of each octagon.
+  for (let i = 1; i < sides - 1; i += 2)
+    b.quad(at(0, high), at(i, high), at(i + 1, high), at(i + 2, high), '#8f9296')
+}
+
 // Four brushed-metal cylinders throw their light down the stone.
 function wallLamps(b, { pt, box }) {
-  const radius = 0.175,
-    sides = 8,
-    low = 4.45,
-    high = 5.43
   for (let k = 0; k < 4; k++) {
     const u = (k - 1.5) * 2.5,
-      r = facetDepth(u, westPierSpan) + radius + 0.02
-    const at = (i, v, size = radius) => {
-      const a = (i * 2 * Math.PI) / sides
-      return pt(u + size * Math.cos(a), v, r + size * Math.sin(a))
-    }
-    for (let i = 0; i < sides; i++) {
-      b.quad(at(i, low), at(i + 1, low), at(i + 1, high), at(i, high), '#d5d6d8')
-    }
-    // Three quads close the top of each octagon. The lit mouth below is a
-    // box, the only shape that registers as a bulb at night.
-    for (let i = 1; i < sides - 1; i += 2)
-      b.quad(at(0, high), at(i, high), at(i + 1, high), at(i + 2, high), '#8f9296')
-    box(u, low - 0.015, r, 0.25, 0.03, 0.25, '#ffedc3')
+      r = facetDepth(u, westPierSpan) + lamp.radius + 0.02
+    lampBody(b, pt, u, r)
+    // The lit mouth below is a box, the only shape that registers as a bulb
+    // at night.
+    box(u, lamp.low - 0.015, r, 0.25, 0.03, 0.25, '#ffedc3')
   }
+}
+
+// Two lamps on each side of the east pier, above the low link, held off the
+// stone on thin arms. Each has a dark base around a small light. Positions
+// and sizes are estimated from the tours and Guignard’s 2019 detail.
+function bracketLamps(b, { pt, box }) {
+  const { radius, low, high } = lamp,
+    middle = (low + high) / 2,
+    dark = '#333338',
+    metal = '#8f9296'
+  for (const s of sides)
+    for (const out of [1.04, 2.93]) {
+      const u = s * out,
+        wall = facetDepth(u, pierSpan),
+        r = wall + radius + 0.14
+      lampBody(b, pt, u, r)
+      box(u, middle, wall + 0.015, 0.14, 0.34, 0.06, metal)
+      box(u, middle, (wall + r - radius) / 2, 0.045, 0.045, r - radius - wall + 0.04, metal)
+      box(u, low - 0.035, r, 0.27, 0.07, 0.27, dark)
+      box(u, low - 0.08, r, 0.12, 0.02, 0.12, '#ffedc3')
+    }
 }
 
 // Two antennas lean out from the west corners, and short whips stand on the
@@ -192,24 +218,40 @@ function roofMasts(b, { pt }) {
     rod(u, hall.peak, u, hall.peak + length, facetDepth(u, westPierSpan) - 0.2, 0.05)
 }
 
-// Both returns of each pier carry one small perforated panel per floor,
-// seen in the 2017 Parsons-Gates view. Panel sizes are estimates.
-function pierScreens(b, { pt }, span) {
+// Perforation grids as [first, pitch, size, count]: columns across the return,
+// rows up from the middle of the panel.
+const westGrille = { columns: [12.65, 0.23, 0.11, 4], rows: [-0.7, 0.25, 0.14, 6] }
+const eastGrille = { columns: [12.67, 0.3, 0.16, 3], rows: [-0.869, 0.266, 0.142, 7] }
+// The east ground panel is taller and starts near the foot of the pier.
+const eastGround = { ...eastGrille, rows: [-1.07, 0.25, 0.14, 9] }
+
+// Both returns of each pier carry a perforated panel per floor. The pond
+// panels sit lower, with the first upper grille just above the white band
+// (Guignard, February 2019, and both tour approaches). Heights estimated.
+function pierScreens(b, { pt }, span, west) {
+  const upper = Array.from({ length: 9 }, (_, k) => ({
+    v: (west ? firstRow + 1.05 : 6.6) + k * rowPitch,
+    half: west ? 0.85 : 1.05,
+    grid: west ? westGrille : eastGrille,
+  }))
+  const ground = west
+    ? { v: 1.4, half: 0.85, grid: westGrille }
+    : { v: 1.18, half: 1.22, grid: eastGround }
   for (const s of sides) {
     const flank = (out, r, R, v, V, color) => {
       const u = s * (span / 2 + out)
       const [near, far] = s > 0 ? [R, r] : [r, R]
       b.quad(pt(u, v, near), pt(u, v, far), pt(u, V, far), pt(u, V, near), color)
     }
-    // One on the ground floor, seen beside the rotunda in 2010, and one on
-    // each floor above it.
-    for (const v of [1.4, ...Array.from({ length: 9 }, (_, k) => firstRow + 1.05 + k * rowPitch)]) {
-      flank(0.02, 12.5, 13.6, v - 0.85, v + 0.85, grille)
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 6; j++) {
-          const r = 12.65 + i * 0.23,
-            y = v - 0.7 + j * 0.25
-          flank(0.04, r, r + 0.11, y, y + 0.14, '#3d3c3e')
+    for (const { v, half, grid } of [ground, ...upper]) {
+      flank(0.02, 12.5, 13.6, v - half, v + half, grille)
+      const [left, across, width, columns] = grid.columns,
+        [foot, up, height, rows] = grid.rows
+      for (let i = 0; i < columns; i++)
+        for (let j = 0; j < rows; j++) {
+          const r = left + i * across,
+            y = v + foot + j * up
+          flank(0.04, r, r + width, y, y + height, '#3d3c3e')
         }
     }
   }

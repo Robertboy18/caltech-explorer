@@ -116,8 +116,12 @@ test('both sides of both stone piers carry a column of perforated panels', () =>
       const own = holes.map(centre).filter(([x, , z]) =>
         (x - X) * end > 11.5 && Math.abs(z - Z - side * span / 2) < 0.05)
       expect(own.length).toBeGreaterThan(150)
-      const floors = new Set(own.map(([, y]) => Math.round((y - base) / 4.17)))
-      expect(floors.size).toBe(10)
+      // Individual holes can straddle a half-storey line. Distinct panels
+      // have a clear gap between their rows on both piers.
+      const rows = own.map(([, y]) => y).sort((a, b) => a - b)
+      const starts = rows.filter((y, i) => !i || y - rows[i - 1] > 1)
+      expect(starts).toHaveLength(10)
+      for (let i = 2; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeCloseTo(4.17, 1)
     }
 })
 
@@ -139,7 +143,7 @@ test('the rotunda has eight broad bays of three panes under a scalloped canopy',
   const angle = ([x, , z]) => Math.atan2(z - Z, x + 53)
   const bays = new Set(glass.map((p) => ((Math.round(angle(p) / (Math.PI / 4)) % 8) + 8) % 8))
   expect(bays.size).toBe(8)
-  // Three panes across: one curtain below the transom, and two halves of
+  // Three panes across: one light or curtain below the transom, and two halves of
   // the arched light above it.
   expect(glass).toHaveLength(8 * 3 * 3)
   expect(isWindow(reflects('#232323'))).toBe(true)

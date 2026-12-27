@@ -50,9 +50,20 @@ test('the east stone pier reaches the pool bed, with a perforated panel at groun
   const holes = quads.filter((q) => q.color === '#3d3c3e').map(centre)
   for (const [end, span] of [[-1, westPierSpan], [1, pierSpan]])
     for (const side of [-1, 1]) {
-      const ground = holes.filter(([x, y, z]) => (x - X) * end > 11.5 &&
-        Math.abs(z - Z - side * span / 2) < 0.05 && y - base < 3)
-      expect(ground).toHaveLength(24)
+      const own = holes.filter(([x, , z]) => (x - X) * end > 11.5 &&
+        Math.abs(z - Z - side * span / 2) < 0.05)
+      const check = (panel, cols, rows) => {
+        expect(panel).toHaveLength(cols * rows)
+        expect(new Set(panel.map(([x]) => x.toFixed(4))).size).toBe(cols)
+        expect(new Set(panel.map(([, y]) => y.toFixed(4))).size).toBe(rows)
+      }
+      const ground = own.filter(([, y]) => y - base < 3)
+      if (end < 0) check(ground, 4, 6)
+      else {
+        check(ground, 3, 9)
+        for (let i = 0; i < 9; i++)
+          check(own.filter(([, y]) => Math.abs(y - base - (6.6 + i * 4.17)) < 1.2), 3, 7)
+      }
     }
 })
 
@@ -135,8 +146,8 @@ test('stone panels are about 1.1 m tall, and 1.45 m below the lamps', () => {
 })
 
 test('four silver cylinder lamps, lit underneath, stand on the west pier', () => {
-  const silver = quads.filter((q) => q.color === '#d5d6d8')
-  const warm = boxes.map(bounds).filter((b) => b.color === '#ffedc3')
+  const silver = quads.filter((q) => q.color === '#d5d6d8' && centre(q)[0] < X)
+  const warm = boxes.map(bounds).filter((b) => b.color === '#ffedc3' && b.right < X)
   for (let k = 0; k < 4; k++) {
     const u = (k - 1.5) * 2.5
     const near = (q) => Math.abs(centre(q)[2] - Z - u) < 0.5
@@ -153,6 +164,29 @@ test('four silver cylinder lamps, lit underneath, stand on the west pier', () =>
     const mouth = warm.filter((b) => Math.abs((b.north + b.south) / 2 - Z - u) < 0.1)
     expect(mouth).toHaveLength(1)
     expect(mouth[0].high).toBeLessThanOrEqual(low + 0.001)
+  }
+})
+
+test('both sides of the east link have two bracket lamps clear of the pier and canopy', () => {
+  const silver = quads.filter(q => q.color === '#d5d6d8' && centre(q)[0] > X)
+  const mouths = boxes.map(bounds).filter(b => b.color === '#ffedc3' && b.left > X)
+  expect(mouths).toHaveLength(4)
+  for (const side of [-1, 1]) {
+    const pair = mouths.filter(b => (b.north - Z) * side > 0)
+    expect(pair).toHaveLength(2)
+    for (const m of pair) {
+      const z = (m.north + m.south) / 2
+      const body = silver.filter(q => Math.abs(centre(q)[2] - z) < .3).flatMap(q => q.v)
+      expect(body.length).toBeGreaterThanOrEqual(8 * 4)
+      const [bottom, top] = extent(body, 1)
+      expect(top - bottom).toBeCloseTo(.98)
+      expect(m.low - base).toBeGreaterThan(3.5)
+      expect(m.high).toBeLessThanOrEqual(bottom)
+      for (const [x, , t] of body) {
+        expect(x - X - pierDepth(t - Z)).toBeGreaterThan(.05)
+        expect(Math.hypot(x + 53, t - Z)).toBeGreaterThan(8.1)
+      }
+    }
   }
 })
 
@@ -191,7 +225,30 @@ test('the lettering spans half the pier over a dark shadow edge and hugs the sto
   }
 })
 
-test('rotunda bays have dark upper lights over sage curtains, with no slit under the fascia', () => {
+test('both approaches see continuous glass below the transoms on the pond sides', () => {
+  const panes = quads.filter(q => {
+    const [x, , z] = centre(q)
+    const [low, high] = extent(q.v, 1)
+    return Math.hypot(x + 53, z - Z) < 7 && Math.abs(low - poolBase - 1.15) < .001 &&
+      Math.abs(high - poolBase - 3.76) < .001
+  })
+  expect(panes).toHaveLength(24)
+  for (const k of [-2, -1, 1, 2]) {
+    const set = panes.filter(q => {
+      const [x, , z] = centre(q)
+      return Math.round(Math.atan2(z - Z, x + 53) * 4 / Math.PI) === k
+    })
+    expect(set).toHaveLength(3)
+    for (const q of set) {
+      expect(reflects(q.color)).toBe(17)
+      const upper = quads.filter(p => p.v.some(v => q.v.slice(2).some(w =>
+        v.every((u, i) => Math.abs(w[i] - u) < .001))) && extent(p.v, 1)[1] > poolBase + 4)
+      expect(upper.filter(p => p.room === q.room && isWindow(reflects(p.color))).length).toBeGreaterThanOrEqual(2)
+    }
+  }
+})
+
+test('east-facing rotunda bays have dark upper lights over sage curtains, with no slit under the fascia', () => {
   const flat = 6.9 * Math.cos(Math.PI / 8),
     half = 6.9 * Math.sin(Math.PI / 8)
   const onFlat = (p, r) => Math.abs(p[0] - (-53 + r)) < 0.001 && Math.abs(p[2] - Z) <= half + 0.001
