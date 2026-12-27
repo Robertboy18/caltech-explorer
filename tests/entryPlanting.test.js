@@ -30,3 +30,13 @@ test('both trees on the Bechtel approach are in beds away from the gate walk', (
     expect(at(61.24,z)?.color).toBe('#fff9e9')
   }
 })
+
+test('pale concrete and terra-cotta inlays begin inside the Avery arcade', () => {
+  const at = rectangles(false)
+  expect(at(155.85,-275.5)?.color).toBe('#a67357')
+  expect(at(155.85,-281)?.color).toBe('#d6c8b6')
+  expect(at(158.36,-282.7)?.color).toBe('#a2543d')
+  expect(at(153.12,-286.5)?.color).toBe('#a2543d')
+  const atlas = rectangles(true)
+  for (const x of [153.12,155.85,158.36]) expect(atlas(x,-286.5)?.color).toBe('#fff9e9')
+})

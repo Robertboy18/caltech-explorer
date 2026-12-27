@@ -1,10 +1,9 @@
 // Details in local wall coordinates. Clear panes are batched separately so
 // the room behind each window still participates in the depth buffer.
-// Every campus table umbrella shares the one orange cloth.
+// Default orange cloth. Avery's courtyard also appears with green shades.
 export const umbrellaOrange = '#ed832c'
 export const umbrellaCloth = Array(5).fill(umbrellaOrange)
-// Light teak from the sunlit Red Door set. Vary individual boards,
-// keeping the same wood on every outdoor dining set.
+// Light teak from the sunlit Red Door set. Vary individual boards.
 export const patioTeak = ['#ae845b', '#bc8c5d', '#c59961', '#cfa26f']
 export const [, teakFrame, teakTop] = patioTeak
 

@@ -2,7 +2,10 @@ import { expect, test } from 'vitest'
 import { createContacts } from '../src/contacts'
 import { courtArcades, courtPlantings } from '../src/residenceArcades'
 import { averyBarrier } from '../src/avery'
-import { averyTables, patioFurniture } from '../src/terrace'
+import { createWorld } from '../rooms/world'
+import { acceptMove } from '../rooms/motion'
+import { staticBlock } from '../rooms/playfield'
+import { averyTables, patioFurniture, terrace } from '../src/terrace'
 import { grid } from './terrainFixture'
 
 const at = [159.4, -293.8]
@@ -29,6 +32,10 @@ test('one mature broadleaf tree stands beyond the Avery terrace', () => {
 test('the tree has a low solid well', () => {
   const soil = boxes.find(([x, , z, w]) => x === at[0] && z === at[1] && w > 1)
   expect(soil[4]).toBeLessThan(0.6)
+  const top = soil[1] + soil[4]/2
+  expect(top).toBeLessThan(y + .245)
+  for (let dz=-.64; dz<=.64; dz+=.02)
+    expect(top).toBeGreaterThan(grid.elevation(at[0],at[1]+dz) + .005)
   expect(hits(...at, 0)).toBe(true)
   expect(contacts.hits(...at, 0, y + 0.3, y + 2)).toBe(false)
 })
@@ -52,4 +59,33 @@ test('the actual aisle between the northern table pair fits a bicycle with the p
     expect(averyBarrier(161,z,0,.36)).toBe(false)
     expect(full.hits(161,z,.36,bottom,bottom+2.1),String(z)).toBe(false)
   }
+})
+
+test('the slatted dining groups have darker wood than the Red Door terrace', () => {
+  const tops = []
+  const drawing = { box(){}, quad(){}, cyl(x,y,z,r,h,finish) {
+    if (r > .6 && r < .7 && h < .05) tops.push(finish)
+  } }
+  patioFurniture(drawing, grid.elevation, averyTables)
+  expect(tops).toHaveLength(averyTables.length)
+  for (const finish of tops) expect(parseInt(finish.slice(1,3),16)).toBeLessThan(130)
+})
+
+test('the room mask includes the tables and all four chairs around each', () => {
+  const missing = []
+  const check = (x,z) => { if (!staticBlock(x,z)) missing.push([x,z]) }
+  terrace({table:check,chair:check,shade(){}},averyTables)
+  expect(missing).toEqual([])
+})
+
+test('a second arrival beside the lower table misses every chair', () => {
+  const furniture = createContacts()
+  const batch = new Proxy({contacts:furniture}, {get:(obj,name)=>obj[name]??(()=>{})})
+  patioFurniture(batch,grid.elevation,averyTables)
+  const x=158.32, z=-283.93
+  const a={id:1}, b={id:2,pose:{x,z,y:grid.elevation(x,z),yaw:0,pitch:0,mode:0,room:''}}
+  const s = {players:[a,b],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
+  const {pose,correct} = acceptMove(s,a,{...b.pose},2000,true)
+  expect(correct).toBe(true)
+  expect(furniture.hits(pose.x,pose.z,.22,pose.y,pose.y+1.8)).toBe(false)
 })

@@ -129,8 +129,9 @@ try {
         [-184, 4, -167, 8], // Church racks
         [-8, 103, -6, 104], // Throop Garden phone
         [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
+        [40, -317, 72, -312], [80, -322, 96, -315], // Bechtel path lamps and trees
         [308, 87, 313, 104], [315, 113, 326, 126], // Athenaeum arcade and side drive
-        [158, -295, 161, -292], // Avery terrace
+        [148, -295, 167, -281], // Avery terrace, both rows of chairs and planter
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
@@ -164,6 +165,7 @@ try {
         [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
+        [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court
       ]) {
         for (let tz = first; tz <= last; tz++) {
           const cells = new Int16Array(64 * 64)

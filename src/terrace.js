@@ -30,13 +30,17 @@ export const patioTrees = [
   [146.27, 50.24, 3, 8.73],
 ]
 
+// The tables at the foot of Avery’s ramp have dark, reddish slats.
+const averyWood = ['#6b4635', '#674432', '#7b5140', '#875744']
+
 export function terrace({ table, chair, shade }, layout = terraceTables) {
+  const palette = layout === averyTables ? averyWood : patioTeak
   for (const [i, [x, z, cover, a]] of layout.entries()) {
-    table(x, z, a, patioTeak)
+    table(x, z, a, palette)
     for (let j = 0; j < 4; j++) {
       const theta = a + (j * Math.PI) / 2
       const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
-      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), patioTeak)
+      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), palette)
     }
     if (cover) shade(x, z, a)
   }

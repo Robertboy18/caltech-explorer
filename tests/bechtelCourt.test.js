@@ -5,7 +5,7 @@ import { stepIndex, walkingSurface } from '../src/stairs'
 import { createContacts } from '../src/contacts'
 import { teammateLanding } from '../rooms/teleport'
 import { acceptMove } from '../rooms/motion'
-import { ground as sharedHeight } from '../rooms/playfield'
+import { ground as sharedHeight, staticBlock } from '../rooms/playfield'
 import { createWorld } from '../rooms/world'
 import { grid, survey } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
@@ -234,6 +234,7 @@ test('five north path lamps stand in beds without fencing off the paved walk', (
       expect(block(x,z,bike), [x,z].join()).toBe(true)
       expect(block(x,z+1.6,bike), [x,z].join()).toBe(false)
     }
+    expect(staticBlock(x,z), [x,z].join()).toBe(true)
     expect(contacts.hits(x,z,.07,ground(x,z)+3.7,ground(x,z)+4.1)).toBeTruthy()
   }
 })
@@ -271,4 +272,13 @@ test('north soil excludes paving joints on both sides of the stair, stopping bef
   }
   for (const [x,z] of [[44,-313],[80,-311],[61,-310],[102,-323],[30,-309]])
     expect(tinted(x,z)).toBe(false)
+})
+
+test('a second arrival beside the western lamp has room to move', () => {
+  const visitor = stairPlayer(1,49.40,-315.90), other = { id: 2 }
+  visitor.pose.yaw = 0
+  const s = { players: [visitor, other], world: createWorld(Date.UTC(2026,11,20)), carts: [] }
+  const {pose,correct} = acceptMove(s,other,{...visitor.pose},2000,true)
+  expect(correct).toBe(true)
+  expect(block(pose.x,pose.z,false)).toBe(false)
 })

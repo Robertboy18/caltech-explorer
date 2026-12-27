@@ -35,7 +35,10 @@ export function courtArcades(b, ground) {
     const y = ground(x, z)
     const w = k === 3 ? 2.32 : 1.45
     b.contacts.box(x, z, w + 0.14, w + 0.14, 0, y - 0.23, y + 0.27)
-    b.box(x, y - 0.075, z, w, 0.4, w, '#61472e')
+    // The Avery well straddles the final step. Keep the soil above
+    // the upper tread, below the stone rim and the original base intact.
+    const rise = Math.min(.1, Math.max(0, ground(x,z - .4*w) - y - .09))
+    b.box(x, y - .075 + rise/2, z, w, .4 + rise, w, '#61472e')
     for (const s of [-1, 1]) {
       b.box(x + (s * w) / 2, y - 0.03, z, 0.16, 0.55, w + 0.16, stone)
       b.box(x, y - 0.03, z + (s * w) / 2, w - 0.16, 0.55, 0.16, stone)
