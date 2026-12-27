@@ -4,7 +4,7 @@ import campus from '../public/data/campus.json'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex } from '../src/geo'
 import { ride, passableStep } from '../src/motion'
-import { obstruction } from '../src/navigation'
+import { obstruction, flightBlocked } from '../src/navigation'
 import { waterEdges } from '../src/water'
 import { grid, survey } from './terrainFixture'
 import { approaches } from '../src/wayfinding/approaches'
@@ -12,7 +12,7 @@ import { oliveEntries, firestoneFront } from '../src/oliveLabs'
 import { streetGardens, powellMarker } from '../src/wilsonLabs'
 
 const ground = grid.elevation
-const at = buildingIndex(['050', '079'].map((code) => {
+const at = buildingIndex(['045', '050', '079'].map((code) => {
   const o = structuredClone(campus.buildings.find((b) => b.code === code))
   placeBuilding(o, ground)
   return o
@@ -105,5 +105,43 @@ test('the front and rear wheels can cross every lab riser in both directions', (
       expect(ride(p, 0, -d, surface, blocked)).toBe(true)
       expect(p.z).toBeCloseTo(start)
     }
+  }
+})
+
+test('the bridge clears riders, with an open forecourt and a screened upper storey', () => {
+  const { surface, hit } = record()
+  const flight = (z, eye) => Boolean(flightBlocked(at, wet, surface, 107.48, z, eye))
+  expect(flight(111, 6)).toBe(false)
+  expect(flight(117, 1.7)).toBe(false)
+  expect(flight(117, 2.3)).toBe(true)
+  expect(flight(117, 11.7)).toBe(true)
+  expect(flight(117, 12.4)).toBe(false)
+  expect(flight(113.26, 12.4)).toBe(true)
+  expect(flight(117, 13.2)).toBe(false)
+  expect(flight(121.52, 6)).toBe(false)
+  for (const x of [103.29, 105.5, 109.45, 111.18]) expect(hit(x, 113.53)).toBe(true)
+  for (const z of [110.72, 114.3, 118, 120.72]) {
+    expect(hit(111.92, z)).toBe(true)
+    expect(hit(111.14, z)).toBe(false)
+  }
+  const blocked = (x, z, wheel) => obstruction(at, wet, surface, x, z, undefined, !wheel, wheel)
+  for (const x of [106.3, 107.48, 108.7]) {
+    const p = { x, z: 106, yaw: Math.PI }
+    expect(ride(p, 0, 19, surface, blocked)).toBe(true)
+    expect(p.z).toBeCloseTo(125)
+    expect(ride(p, 0, -19, surface, blocked)).toBe(true)
+    expect(p.z).toBeCloseTo(106)
+  }
+})
+
+test('the recessed bridge masks distant labels and its caps exclude the camera', () => {
+  const { surface, steps } = record()
+  const blocks = y => steps.solids.blocksView({ x: 107, y, z: 123 }, { x: 107, y, z: 100 })
+  expect(blocks(5)).toBe(true)
+  expect(blocks(1.73)).toBe(false)
+  expect(blocks(13)).toBe(false)
+  for (const [z, y] of [[113.14, 2.49], [121.14, 2.49], [113.12, 11.92], [121.15, 11.92]]) {
+    expect(flightBlocked(at, wet, surface, 107, z, y)).toBeTruthy()
+    expect(steps.solids.hits(107, z, 0, y, y + .01)).toBe(true)
   }
 })

@@ -10,6 +10,8 @@ import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
 import { powellMarker } from './wilsonLabs'
+import { flightScreen } from './flightScreen'
+import { flightBridge } from './flightLabPlan'
 import { firestoneFront } from './oliveLabs'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
@@ -453,6 +455,7 @@ export function details(scene, b, ground, data, deck) {
   )
   sign(80,234.9,.88,1.72,'Young Health Center',1.91,'#523a32','#ffefdd',.32)
   sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
+  flightScreen(scene,flightBridge)
   firestoneFront(b,ground,sign)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
   patioFurniture(b, ground, averyTables)

@@ -111,3 +111,10 @@ test('the other Firestone walls keep their shallow relief', () => {
   for (let i = 1; i < outline.length; i++)
     assert.ok(draw(i).boxes.every(o => o.front < .4))
 })
+
+test('the west return in the tour is a solid wall with a bell and soffit light', () => {
+  const { planes, boxes } = draw(1)
+  assert.equal(planes.filter(o => glass.includes(o.color)).length, 0)
+  assert.ok(boxes.some(o => o.color === red))
+  assert.ok(boxes.some(o => o.color === '#fff3d4' && o.left > 4))
+})

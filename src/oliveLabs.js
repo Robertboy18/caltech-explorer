@@ -1,3 +1,4 @@
+import { flightBridge as bridge } from './flightLabPlan'
 import { hedge } from './walkDetails'
 
 const cream='#ede5da', trim='#d6c9b7', steel='#29272a', silver='#cbcaca'
@@ -129,6 +130,14 @@ export function oliveLabFace(o,i,L,plane,box){
         for(const s of sides)box(u+s*(pitch/2-.09),5.5,.18,11,.25,.55,cream)
       }
     }
+  }else if(code==='050'&&i===1){
+    // The tour shows a plain return with a red bell and an underpass light.
+    alarmBell(.24,Math.min(2.96,2.06-o.base),box)
+    box(4.69,2.96,.23,.28,.067,.17,steel)
+    box(4.69,2.93,.145,.15,.16,.037,'#fff3d4')
+  }else if(code==='045'&&i===15){
+    // The opposite return is largely hidden by the screen. No projecting bays.
+    return true
   }else if(code==='050'){
     const count=Math.round(L/6),pitch=L/Math.max(1,count)
     for(let j=0;j<count;j++){
@@ -149,12 +158,6 @@ export function oliveLabFace(o,i,L,plane,box){
         box(u,2.89,3.6,.059,.24,.07,silver)
         for(const s of sides)box(u+s*.11,1.78,.04,.47,.27,.08,silver)
       }
-    }
-    // The west wall shares the portal's corner. Hang the bell clear of the bridge soffit.
-    if(i){
-      const [a,c]=o.p,corner=a[0]<c[0]?a:c
-      if(o.p[i]===corner||o.p[(i+1)%o.p.length]===corner)
-        alarmBell(.24,Math.min(2.3,bridge.bottom-o.base-.3),box)
     }
   }else if(code==='044'){
     const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
@@ -204,28 +207,22 @@ export function oliveLabFace(o,i,L,plane,box){
   return true
 }
 
-// Keep the drive open below the two-storey screen.
-const bridge={left:101.46,right:112.45,front:109.46,back:113.5,bottom:2.24,top:9.32}
-export function inFlightBridge(x,z,y){
-  return y!==undefined && x>bridge.left && x<bridge.right && z>bridge.front && z<bridge.back &&
-    y>bridge.bottom-1.6 && y<bridge.top
-}
-
 function screen(b){
-  const {left,right,front,back,bottom,top}=bridge
-  const x=(left+right)/2,y=(bottom+top)/2,w=right-left,h=top-bottom
-  b.box(x,y,(front+back)/2,w,h-.36,back-front-.24,'#474342')
+  const {left,right,front,back,bottom,top,deck,cap}=bridge
+  const x=(left+right)/2,z=(front+back)/2,w=right-left,d=back-front
+  // A shadow caster with a deep soffit and a lower white roof between the
+  // parapets. The patterned faces themselves are a single mipmapped draw.
+  const lowerLip=.025, upperLip=.045
+  b.steps.solids.wall(x,z,w,d,0,bottom+cap,deck)
+  b.steps.solids.wall(x,z,w,d+2*lowerLip,0,bottom,bottom+cap)
+  b.box(x,(bottom+cap+deck-.11)/2,z,w,deck-bottom-cap-.11,d-.16,'#b5a591')
+  b.box(x,bottom+cap/2,z,w,cap,d+2*lowerLip,cream)
+  b.box(x,deck-.055,z,w,.11,d-.16,'#e3dfd3')
   for(const s of sides){
-    b.box(x,y+s*(h-.18)/2,(front+back)/2,w,.18,back-front+.13,cream)
-    const z=s===1?back:front
-    for(let i=0;i<=30;i++)b.box(left+i*w/30,y,z,.055,h,.12,trim)
-    for(let j=0;j<=19;j++){
-      b.box(x,bottom+h*j/19,z,w,.053,.12,trim)
-      if(j===19)break
-      for(let i=0;i<30;i++)
-        b.box(left+(i+.5)*w/30,bottom+(j+.5)*h/19,z,.477,.045,.098,cream,0,
-          (i+j)%2?Math.PI/4:-Math.PI/4)
-    }
+    b.steps.solids.wall(x,z+s*(d/2-.1275),w,.255,0,deck,top-cap)
+    b.steps.solids.wall(x,z+s*(d/2-.1),w,.2+2*upperLip,0,top-cap,top)
+    b.box(x,(deck+top-cap)/2,z+s*(d/2-.16),w,top-deck-cap,.19,trim)
+    b.box(x,top-cap/2,z+s*(d/2-.1),w,cap,.2+2*upperLip,cream)
   }
 }
 
@@ -281,13 +278,24 @@ export function firestoneFront(b,g,sign){
   b.box(113.44,y+2.31,107.896,.113,.158,.009,'#d1d5dc')
 
   // Capped west cheek, then the low ventilation grille around the corner.
-  for(const [a,z,w,d] of [[112.69,108.68,1.79,2.79],[112.13,111,.67,1.89]]){
+  for(const [a,z,w,d] of [[112.69,108.68,1.79,2.79],[112.13,115.61,.67,11.07]]){
     b.box(a,y+.175,z,w,1.05,d,trim)
     b.box(a,y+.724,z,w+.046,.091,d+.046,cream)
     solids.box(a,z,w+.046,d+.046,0,y-.35,y+.77)
   }
-  b.box(111.789,y+.304,110.74,.038,.47,1.13,steel)
-  for(let j=0;j<4;j++)b.box(111.766,y+.126+.115*j,110.74,.049,.064,1.118,'#b5aa9c')
+  for(const z of [110.74,114.94]){
+    b.box(111.789,y+.304,z,.038,.47,1.13,steel)
+    for(let j=0;j<4;j++)b.box(111.766,y+.126+.115*j,z,.049,.064,1.118,'#b5aa9c')
+  }
+  // Four dark posts in the 13:36 view. Spacing is estimated around the
+  // mapped three-metre cycle lane. Leave its full width open.
+  for(const a of [103.29,105.5,109.45,111.18]){
+    const z=113.53,base=g(a,z)
+    b.cyl(a,base+.5,z,.096,1.04,steel)
+    b.cyl(a,base+.91,z,.101,.06,'#ead9a6')
+    b.cyl(a,base+.05,z,.139,.12,steel)
+    solids.circle(a,z,.123,base-.02,base+1.02)
+  }
   b.box(112.19,y+1.2,109.27,.066,.54,.74,'#352d2d')
   for(const s of sides)b.box(112.18,y+1.11,109.27+s*.32,.044,.86,.046,steel)
   for(let j=0;j<5;j++)b.box(112.154,y+1.08+.064*j,109.27,.016,.018,.57,'#e6ddd5')

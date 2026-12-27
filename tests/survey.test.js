@@ -2,7 +2,7 @@ import { hallScreen } from "../src/campus"
 import { steeleLink, watsonFace, watsonObstacle } from "../src/watson"
 import { canopyBarrier } from "../src/noyesNorth"
 import { streetBarrier, streetFace, streetGardens } from '../src/wilsonLabs'
-import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
+import { oliveEntries } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
 import { broadSite, broadBarrier } from '../src/broadCafe'
 import { libraryRail } from '../src/libraryWalk'
@@ -302,10 +302,22 @@ test('low service structures leave the covered bay accessible', () => {
 test('Firestone screen clears the drive and both lab stoops rise from Olive Walk',()=>{
   const steps=stepIndex()
   oliveEntries({steps,box(){},shape(){},tread:(...args)=>steps.add(...args)},ground)
+  // Probe the walls actually registered with the walking surface and camera.
+  const inFlightBridge=(x,z,y=ground(x,z))=>steps.solids.hits(x,z,0,y,y+1.6)
   const road=ground(107,111)
   expect(inFlightBridge(107,111)).toBe(false)
   expect(inFlightBridge(107,111,road+1)).toBe(false)
-  expect(inFlightBridge(107,111,road+6)).toBe(true)
+  // This north forecourt is open to the sky before the recessed span.
+  expect(inFlightBridge(107,111,road+6)).toBe(false)
+  for (const z of [113.3, 117.15, 121]) {
+    expect(inFlightBridge(107,z)).toBe(false)
+    expect(inFlightBridge(107,z,road+1)).toBe(false)
+    expect(inFlightBridge(107,z,road+6)).toBe(true)
+    expect(inFlightBridge(107,z,11.18)).toBe(true)
+    expect(inFlightBridge(107,z,11.99)).toBe(z!==117.15)
+    expect(inFlightBridge(107,z,12.04)).toBe(false)
+  }
+  expect(inFlightBridge(107,121.4,road+6)).toBe(false)
   expect(inFlightBridge(107,111,road+14)).toBe(false)
   for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
     const y=ground(x,z)
