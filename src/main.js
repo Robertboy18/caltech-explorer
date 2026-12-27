@@ -62,6 +62,7 @@ import { fieldOfView } from './lens'
 import { gamesUI } from './games'
 import { kickaround } from './kickaround'
 import { matchPlay } from './matchPlay'
+import { floodlight } from './matchPlay/floodlight'
 import { soundtrack } from './music'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -1531,6 +1532,7 @@ function frame(now) {
   const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
+  if (match.active && !rooms.inside) floodlight(sky, nightLight.value)
   const label = clock(ms)
   if ($('#time').textContent !== label) {
     $('#time').innerHTML =
