@@ -70,7 +70,7 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     seats = []
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  let field
+  let field, woodMap
   const surface = {
     matte: () => new T.MeshPhongMaterial({ ...uvFinish('plaster', .0016), specular: 0x242322, shininess: 9 }),
     upholstery: () => new T.MeshPhongMaterial({ ...uvFinish('cloth', .0012), specular: 0x302724, shininess: 12 }),
@@ -118,9 +118,11 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
       })
       return new T.MeshPhongMaterial({ map, ...uvFinish('cloth', .00065), specular: 0x27221e, shininess: 9 })
     },
-    wood: (grain = oak(random)) => {
+    // A single room can have a wooden box, rounded armrest and drum.
+    // They need different shader defines, but use the same oak grain.
+    wood: (grain) => {
       return new T.MeshPhongMaterial({
-        map: grain,
+        map: grain ?? (woodMap ??= oak(random)),
         ...uvFinish('timber', .0021),
         specular: 0x261a10,
         shininess: 17,

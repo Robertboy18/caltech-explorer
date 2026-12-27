@@ -94,3 +94,25 @@ test('equal fixtures at opposite ends of a room cast equal pools of light', () =
     kit.dispose()
   }
 })
+
+test('the default grain is shared across shapes but owned by one room', () => {
+  stubRoomCanvas()
+  const rooms=[roomKit(22),roomKit(22)]
+  try {
+    const woods=rooms.map(k=>{
+      for (const shape of ['box','rounded','drum'])
+        k[shape](0,1,0,1,1,1,'#765432','wood')
+      const surfaces=k.finish().filter(m=>m.name==='wood')
+      expect(surfaces).toHaveLength(3)
+      expect(surfaces[0].defines.ROOM_PLANAR).toBe(1)
+      expect(surfaces[2].defines.ROOM_PLANAR).toBeUndefined()
+      expect(new Set(surfaces.map(m=>m.map)).size).toBe(1)
+      return surfaces[0].map
+    })
+    expect(woods[0]).not.toBe(woods[1])
+    expect(woods[0].isCanvasTexture).toBe(true)
+  } finally {
+    rooms.forEach(k=>k.dispose())
+    vi.unstubAllGlobals()
+  }
+})
