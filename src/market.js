@@ -231,8 +231,10 @@ export function market(kit) {
   panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
   panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('ORDER', true), -half)
   box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
-  panel(1.568, 1.16, 2.04, 1.13, 0.212, sign('PICK UP'), -half)
-  box(1.62, 1.16, 2.04, 0.09, 0.217, 1.14, dark)
+  // Fit the entire sign within the handoff zone. Fasten it to the
+  // counter edge, below a customer's sightline to the nearest cup.
+  panel(1.513, 1.061, 1.64, 0.78, 0.146, sign('PICK UP'), -half)
+  box(1.549, 1.061, 1.64, 0.064, 0.152, 0.79, dark)
   // Cutting board, blenders, inset sinks and low ventless oven.
   for (const cz of [-0.92, 0.61, 2.5]) {
     box(3.7, 0.94, cz, 0.53, 0.024, 0.65, '#474747')

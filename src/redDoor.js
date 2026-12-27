@@ -160,7 +160,7 @@ function shell({ box, drum, solid, panel }) {
   box(0, 0.007, 4.865, 1.856, 0.014, 0.709, '#15181e')
   panel(0, 0.015, 4.865, 1.764, 0.459, logo, pi, -pi / 2)
   box(1.04, 0.009, 1.63, 0.949, 0.018, 3.52, '#191c23')
-  panel(1.05, 0.019, 2.6, 1.3, 0.317, logo, pi / 2, -pi / 2)
+  panel(1.05, 0.019, 2.6, 1.3, 0.317, logo, -pi / 2, -pi / 2)
   // Exposed ducts with collars, drops, diffuser rings and suspended strips.
   for (const x of [-2.15, 0.91, 3.29]) {
     drum(x, 3.836, -8.18, 0.453, 27.24, 0.453, '#48474b', 'matte', 0, pi / 2)

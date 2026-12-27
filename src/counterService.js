@@ -210,12 +210,15 @@ export function counterService(model) {
   const cupShadow = contact(model, cup, 0.072, 0.072)
   const bagShadow = contact(model, bag, 0.102, 0.132)
   model.add(cup, bag, pour)
-  // The first ticket stays on the handoff board as the next customer
-  // orders. Reuse cup and bag geometry for the other seven group members.
+  // Leave the barista's landing spot clear at (2.10, 1.14). Five
+  // completed orders fit along the front edge, three behind them.
+  const backRow = [0.92, 1.317, 1.537]
   const waiting = []
   let previous, queue = ''
   function pendingOrders(orders) {
-    const key = orders?.map(q => q.ticket).join('/') || ''
+    // Ticket numbers restart in a new room. The overhead view may
+    // skip the idle frame between two different groups’ first orders.
+    const key = orders?.map(q => q.pastry ? q.ticket + 'p' : q.ticket).join('/') || ''
     if (key === queue) return false
     queue = key
     for (const pair of waiting) pair.cup.visible = pair.bag.visible = false
@@ -231,9 +234,10 @@ export function counterService(model) {
         waiting.push({cup:served,bag:wrapped})
       }
       const pair = waiting[i]
-      const x = i < 4 ? 1.72 : 2.28, z = 0.92 + 0.207*(i%4)
-      pair.cup.position.set(x, espresso.board + cupBase, z)
-      pair.bag.position.set(x + (i<4 ? 0.16 : -0.16), espresso.board + bagBase, z)
+      const front = i < 5
+      const z = front ? 0.905 + 0.162 * i : backRow[i - 5]
+      pair.cup.position.set(front ? 1.738 : 2.28, espresso.board + cupBase, z)
+      pair.bag.position.set(front ? 1.885 : 2.12, espresso.board + bagBase, z)
       pair.cup.visible = true
       pair.bag.visible = ticket.pastry
     })
