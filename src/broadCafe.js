@@ -31,6 +31,10 @@ const glass = arc(-145.7, -233.2, (Math.PI * 4) / 9)
 const columns = [3, 8, 15].map((i) =>
   outer[i].map((u, j) => u * 0.87 + glass[i][j] * 0.13),
 )
+// Dining's entry photo shows daylight between the storefront and the
+// curved shade. Its depth and the tie spacing are estimates.
+const eave = outer.map((point, i) => point.map((u, j) => u * 0.64 + glass[i][j] * 0.36))
+const roof = 5.94
 export function broadSite(data) {
   // Keep the west connection to Broad. The July 2024 service-court view
   // places the east doors about three metres behind the old garage face.
@@ -79,16 +83,8 @@ export function broadCafe(b, o) {
     b.box(-134.16,y+2.1,-227.2+j*.98,.08,3,.065,trim)
     b.box(-134.16,y+2.1+j*.98,-227.2,.08,.065,3,trim)
   }
+  const deck = ([x, z]) => [x, y + roof, z]
   const top = ([x, z]) => [x, y + 4.82, z]
-  for (let i = 0; i < bays; i++) {
-    b.quad(
-      top(inner[i]),
-      top(inner[i + 1]),
-      top(outer[i + 1]),
-      top(outer[i]),
-      trim,
-    )
-  }
   const underside = ([x, z]) => [x, y + 4.32, z]
   function rim([x, z], [X, Z]) {
     b.box(
@@ -105,9 +101,12 @@ export function broadCafe(b, o) {
   for (let i = 0; i < bays; i++) {
     const a = outer[i],
       d = outer[i + 1],
-      c = glass[i + 1],
-      e = glass[i]
+      c = eave[i + 1],
+      e = eave[i]
+    b.quad(deck(inner[i]), deck(inner[i + 1]), deck(glass[i + 1]), deck(glass[i]), trim)
+    b.quad(top(e), top(c), top(d), top(a), trim)
     rim(a, d)
+    rim(e, c)
     b.quad(underside(a), underside(d), underside(c), underside(e), '#747e85')
     if (i % 2 === 0)
       b.cyl(
@@ -119,13 +118,37 @@ export function broadCafe(b, o) {
         '#fff3cf',
       )
   }
-  rim(outer[0], glass[0])
-  rim(outer[bays], glass[bays])
+  rim(outer[0], eave[0])
+  rim(outer[bays], eave[bays])
+  b.contacts?.polygon([...outer, ...eave.slice().reverse()], y + 4.32, y + 4.82)
+  for (const i of [0, 4, 8, 13, 17]) {
+    const [x, z] = glass[i],
+      [X, Z] = eave[i]
+    const yaw = Math.atan2(z - Z, X - x)
+    const w = Math.hypot(X - x, Z - z) + 0.08
+    const u = (x + X) / 2,
+      v = (z + Z) / 2
+    b.box(u, y + 4.5, v, w, 0.44, 0.47, '#a9b4bb', yaw)
+    b.contacts?.box(u, v, w, 0.47, yaw, y + 4.28, y + 4.72)
+  }
+  // Open stone courses share edges. The old stacked cylinders drew
+  // concealed caps and a second core that only showed through the joints.
   for (const [x, z] of columns) {
     b.cyl(x, y + 0.04, z, 0.84, 0.12, trim)
-    b.cyl(x, y + 2.16, z, 0.679, 4.34, '#837f76')
-    for (let i = 0; i < 6; i++)
-      b.cyl(x, y + 0.36 + i * 0.72, z, 0.69, 0.705, stone)
+    const edge = (i, h) => [
+      x + 0.69 * Math.cos((i * Math.PI) / 7),
+      y + h,
+      z + 0.69 * Math.sin((i * Math.PI) / 7),
+    ]
+    for (let i = 0; i < 14; i++) {
+      for (let j = 0; j < 6; j++) {
+        const low = j * 0.72,
+          high = low + 0.72,
+          sill = low + (j ? 0.013 : 0)
+        if (j) b.quad(edge(i, low), edge(i, sill), edge(i + 1, sill), edge(i + 1, low), '#837f76')
+        b.quad(edge(i, sill), edge(i, high), edge(i + 1, high), edge(i + 1, sill), stone)
+      }
+    }
   }
   for (let i = 0; i < o.p.length; i++) {
     const [x, z] = o.p[i],
@@ -146,50 +169,48 @@ export function broadCafe(b, o) {
         Math.atan2(-dz, dx),
       )
     }
-    if(i<14){
-      panel(length/2,1.72,-.09,length,6.2,.18,"#f6f4ec")
+    if (i < 14) {
+      panel(length / 2, (roof - 1.38) / 2, -0.09, length, roof + 1.38, 0.18, '#f6f4ec')
       continue
     }
+    const leaf = i === bays + 3 || i === bays + 4
     panel(length / 2, 1.8, -0.06, length + 0.03, 5, 0.12, steel)
-    panel(length / 2, 4.46, 0.025, length + 0.035, 0.55, 0.2, stone)
-    panel(length / 2, 4.77, 0.035, length + 0.04, 0.1, 0.23, trim)
+    // The shallow joints are visible on the outer face alone.
+    panel(length / 2, (4.13 + roof) / 2, 0, length + 0.035, roof - 4.13, 0.2, '#bfc8cf')
+    b.fine?.(() => {
+      const p = (u, v) => [x + u * dx - dz * 0.107, y + v, z + u * dz + dx * 0.107]
+      for (const h of [4.85, 5.39])
+        b.quad(p(0, h), p(length, h), p(length, h + 0.02), p(0, h + 0.02), '#76828b')
+    })
     panel(length / 2, 0.12, 0.04, length, 0.32, 0.18, stone)
     for (let j = 0; j < n; j++) {
       const u = ((j + 0.5) * length) / n
-      panel(u, 2.2, 0.045, length / n - 0.06, 3.92, 0.08, '#466875')
-      panel((j * length) / n, 2.2, 0.09, 0.075, 4, 0.1, steel)
-      if (i === bays + 3 || i === bays + 4) {
+      // The double door has one uninterrupted transom between its jambs.
+      panel(u, 2.2, 0.045, leaf ? length + 0.012 : length / n - 0.06, 3.92, 0.08, '#466875')
+      if (i !== bays + 4)
+        panel((j * length) / n, 2.2, 0.09, 0.075, 4, 0.1, steel)
+      if (leaf) {
         panel(u, 1.21, 0.12, length, 2.42, 0.08, steel)
         panel(u, 1.21, 0.165, length - 0.12, 2.27, 0.035, '#28424b')
-        panel(
-          i === bays + 3 ? length - 0.12 : 0.12,
-          1.15,
-          0.22,
-          0.045,
-          0.6,
-          0.09,
-          '#c9b789',
-        )
+        panel(u, 0.137, 0.179, length - 0.04, 0.245, 0.033, trim)
+        panel(u, 1.06, 0.226, length - 0.16, 0.036, 0.04, '#cfd3d1')
+        const pull = i === bays + 3 ? length - 0.095 : 0.095
+        panel(pull, 1.28, 0.226, 0.036, 0.45, 0.04, '#cfd3d1')
+        panel(pull, 1.48, 0.201, 0.034, 0.034, 0.068, '#cfd3d1')
+        panel(length - pull, 1.06, 0.201, 0.034, 0.034, 0.068, '#cfd3d1')
       }
     }
-    for (const v of [1.02, 3.02, 4.13])
-      panel(length / 2, v, 0.1, length, 0.07, 0.1, steel)
+    for (const v of leaf ? [3.18, 4.13] : [0.49, 1.38, 2.28, 3.18, 4.13])
+      panel(length / 2, v, 0.1, length, 0.058, 0.084, steel)
   }
-  // Service counter follows the tangent of the outer wall.
+  // The service ledge projects into the walk, beyond the glass wall.
+  const counterX = x + .82 * Math.sin(angle), counterZ = z + .82 * Math.cos(angle)
+  b.contacts?.box(counterX, counterZ, 5.35, 1.05, angle, y - .08, y + 1.1)
   for (const [v, w, h, d, color] of [
     [0.5, 5.1, 1, 0.86, steel],
     [1.05, 5.35, 0.1, 1.05, stone],
   ])
-    b.box(
-      x + 0.82 * Math.sin(angle),
-      y + v,
-      z + 0.82 * Math.cos(angle),
-      w,
-      h,
-      d,
-      color,
-      angle,
-    )
+    b.box(counterX, y + v, counterZ, w, h, d, color, angle)
   // Raised brick tree well with staggered joints and a coping course.
   b.cyl(-154, y + 0.18, -229, 2.5, 0.42, '#715040')
   for (let i = 0; i < 36; i++)
