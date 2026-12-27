@@ -1426,6 +1426,7 @@ function frame(now) {
       },
       mode !== 2,
       mode === 0 ? groundStride : undefined,
+      mode === 1 ? social?.flightStep : undefined,
     )
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null

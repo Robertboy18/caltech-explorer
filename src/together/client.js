@@ -1,6 +1,7 @@
 import { objects } from './objects'
 import { activities } from './activities'
 import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held } from './movement'
+import { flightTrace } from './flightTrace'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
@@ -128,6 +129,7 @@ export function together(api) {
     }
     return cancel
   }
+  const flight = flightTrace()
   function share(force = false) {
     if (!active || seat === 'passenger' || releasing || p.knockdown) return
     const now = performance.now()
@@ -148,7 +150,8 @@ export function together(api) {
         distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3))
     const seconds = Math.max(0.045, (now - lastSend) * 0.001)
     const from = previous
-    if (wire.send({ type: 'move', pose: next, seq: ++seq, jump })) {
+    const via = jump ? undefined : flight.turns(from,next)
+    if (wire.send({ type: 'move', pose: next, seq: ++seq, jump, via })) {
       if (jump) lastJump = seq
       // The sample just sent topples them for everyone. Stop here too.
       else if (
@@ -572,11 +575,20 @@ export function together(api) {
         Object.assign(p, { x: position.x, z: position.z, yaw })
       }
     },
+    // Fast flight can round a corner in a single frame. Keep the same
+    // ground-relative eye height as the collision probe on that substep.
+    flightStep(at) {
+      if (!active || previous?.mode!==1 || jumpPending) return
+      flight.record(previous,packPose({
+        ...previous, x:at.x, z:at.z, y:ground(at.x,at.z)+at.alt,
+      }))
+    },
     tick(now, y, dt) {
       floor = y
       if (!active) return
       share()
       const me = pose()
+      flight.record(previous,me)
       if (me && peers.draw(state, me, now, dt, context.now())) invalidate()
       if (!rooms.inside) {
         peers.labels(state)

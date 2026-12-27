@@ -142,6 +142,15 @@ const commands = new Set([
   'resync',
   'delete',
 ])
+// Optional flight bends use centimetres. They are checked by the room
+// and never repeated in peer messages or persistent world snapshots.
+export const maxFlightTurns = 8
+export function validTurns(points) {
+  return Array.isArray(points) && points.length>0 && points.length<=maxFlightTurns &&
+    points.every(p => Array.isArray(p) && p.length===3 && p.every(Number.isSafeInteger) &&
+      Math.abs(p[0])<=49500 && p[1]>=-5000 && p[1]<=55000 && p[2]>=-57500 && p[2]<=56100)
+}
+
 const positive = (n) => Number.isSafeInteger(n) && n > 0
 // Check the envelope here. The authoritative handlers separately check the
 // game-specific ranges, permissions, distances and occupancy against live state.
@@ -153,6 +162,7 @@ export function validCommand(m) {
     return (
       positive(m.seq) &&
       !!packPose(m.pose) &&
+      (m.via===undefined || (!m.jump && m.pose.mode===1 && !m.pose.sitting && validTurns(m.via))) &&
       (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)

@@ -10,6 +10,7 @@ import {
   knownRoom,
   flightBlock,
 } from './playfield.js'
+import { validTurns } from '../src/together/protocol.js'
 import { cannonHeight } from './objects.js'
 import { spectatorHeight } from '../src/braunSteps.js'
 import { cruise } from '../src/momentum.js'
@@ -542,7 +543,7 @@ function crossesObstacle(a, b) {
   return false
 }
 
-export function acceptMove(s, p, pose, now, jump = false) {
+export function acceptMove(s, p, pose, now, jump = false, via) {
   const old = p.pose
   const motion = s.world.motion
   const driving = s.carts.some((c) => c.driver === p.id)
@@ -593,9 +594,21 @@ export function acceptMove(s, p, pose, now, jump = false) {
   let timeUsed = d / maxSpeed
   if (pose.mode === 1 && old.mode === 1) {
     // Flight follows the ground, so limit changes in altitude, not elevation.
-    const delta = Math.abs(pose.y - base - (old.y - ground(old.x, old.z)))
-    if (delta > 45 * budget + 2 || crossesObstacle(old, pose)) return reject()
-    timeUsed = Math.max(timeUsed, delta / 45)
+    if (via!==undefined && !validTurns(via)) return reject()
+    const n=via?.length ?? 0
+    let from=old, altitude=old.y-ground(old.x,old.z), length=0, climb=0
+    for (let i=0;i<=n;i++) {
+      const to = i===n ? pose :
+        { x:via[i][0]/100, y:via[i][1]/100, z:via[i][2]/100, mode:1 }
+      const next = to.y - (i===n ? base : ground(to.x,to.z))
+      length += distance(from,to)
+      climb += Math.abs(next-altitude)
+      if (length>Math.min(12,budget*maxSpeed+.03) || climb>45*budget+2 ||
+          crossesObstacle(from,to)) return reject()
+      from=to
+      altitude=next
+    }
+    timeUsed = Math.max(length / maxSpeed, climb / 45)
   }
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {

@@ -275,7 +275,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     )
   })
 }
-export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
+export function move(player, dx, dz, blocked, slide = true, maxStride = .38, intermediate) {
   const n = Math.ceil(Math.hypot(dx, dz) / maxStride)
   for (let i = 0; i < n; i++) {
     if (!slide) {
@@ -289,6 +289,7 @@ export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
     }
     if (!blocked(player.x + dx / n, player.z)) player.x += dx / n
     if (!blocked(player.x, player.z + dz / n)) player.z += dz / n
+    if (intermediate && i+1<n) intermediate(player)
   }
 }
 
