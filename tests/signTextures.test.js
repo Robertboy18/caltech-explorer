@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
+import { stepIndex } from '../src/stairs'
 import { Batch } from '../src/build'
 import { details, signSize } from '../src/campus'
 
@@ -30,7 +31,7 @@ function signs() {
   const scene = new T.Scene()
   // Furniture and contacts are recorded elsewhere. Only the signs matter here.
   const steps = {
-    add() {},
+    ...stepIndex(),
     bench() {},
     contacts: { box() {}, circle() {} },
     chairs: [],
@@ -80,10 +81,13 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   expect(sheet).toBeDefined()
   expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
   const rows = painted.filter(p => p.canvas === sheet)
-  expect(rows).toHaveLength(13)
+  expect(rows).toHaveLength(18)
+  expect(rows.find(p=>p.args[0]==='STEELE HOUSE').font).toBe('bold 57px sans-serif')
+  expect(rows.find(p=>p.args[0]==='CENTRAL').font).toBe('bold 35px sans-serif')
   for (const expected of ['DANIEL GUGGENHEIM', 'FOR TRANSLATIONAL RESEARCH',
       'RESNICK','INSTITUTE','LIQUID','ALLIANCE',
-      'THE KECK CENTER','IN HONOR OF W.M. KECK JR.'])
+      'THE KECK CENTER','IN HONOR OF W.M. KECK JR.',
+      'STEELE HOUSE','CENTRAL','ENGINEERING','SERVICES','367'])
     expect(rows.filter(p => p.args[0] === expected)).toHaveLength(1)
   for (const {args:[,x,y,w]} of rows) {
     expect(x).toBeGreaterThan(0)

@@ -9,7 +9,7 @@ export function entranceLetters(scene, buildings, ground) {
   const ctx = map.getContext('2d')
   const vertices = [], uvs = [], indices = []
   function label(rect, point, width, height, yaw, rows, ink, align = 'center',
-    font = align === 'center' ? 'serif' : 'sans-serif') {
+    font = align === 'center' ? 'serif' : 'sans-serif', weight = '') {
     const [x, y, z] = point
     const [u, v, w, h] = rect
     const line = h / rows.length
@@ -17,7 +17,7 @@ export function entranceLetters(scene, buildings, ground) {
     ctx.fillStyle = ink
     ctx.textBaseline = 'middle'
     ctx.textAlign = align
-    ctx.font = Math.round(.82 * line) + 'px ' + font
+    ctx.font = weight + Math.round(.82 * line) + 'px ' + font
     rows.forEach((row, i) => ctx.fillText(row, u + w * offset, v + line * (i + .54), w * .94))
     const first = vertices.length / 3
     for (const [s, t] of [[0,0], [1,0], [1,1], [0,1]]) {
@@ -50,6 +50,14 @@ export function entranceLetters(scene, buildings, ground) {
     ['THE KECK CENTER'], '#443d34', 'center', 'sans-serif')
   label([1560,313,472,47], [x,middle-.103,z+.042], 1.675,.142,0,
     ['IN HONOR OF W.M. KECK JR.'], '#443d34', 'center', 'sans-serif')
+  // South Holliston, from the film at 316.7 and 321.5 seconds. Leave
+  // enough gutter around the smaller lines for their distant mip levels.
+  label([1144,419,392,69], [197.1,base('094',195,-221)+3.315,-225.17], 1.47,.24,Math.PI/2,
+    ['STEELE HOUSE'], '#363632', 'center', 'sans-serif', 'bold ')
+  label([1560,374,294,128], [206.712,3.85,-185.095], 2.06,.895,Math.PI/2,
+    ['CENTRAL','ENGINEERING','SERVICES'], '#4b4740', 'right', 'sans-serif', 'bold ')
+  label([1872,388,151,74], [203.93,3.85,-194.94], .68,.33,Math.PI/2,
+    ['367'], '#4b4740', 'center', 'sans-serif')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4
