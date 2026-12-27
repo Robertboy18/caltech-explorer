@@ -1,13 +1,13 @@
-// The east court between Linde Laboratory and Arms. The paving and steps
-// already exist. Keep their through walk on the west side of the pool.
+// The east court between Linde Laboratory and Arms. Keep the through walk
+// on the west side of the pool. All levels are relative to the lab datum.
 const iron = '#252529'
 
 function arch(b, floor) {
   const x = -144.88, z = 127.53, r = 1.68, spring = floor + 2.34, top = floor + 4.57
-  const plaster = '#eddfc9', depth = .43
+  const plaster = '#eddfc9', depth = .43, bottom = floor - .42
   for (const [l, h] of [[-147.15, x - r], [x + r, -142.29]]) {
-    b.box((l+h)/2, top/2, z, h-l, top, depth, plaster)
-    b.contacts?.box((l+h)/2, z, h-l, depth, 0, 0, top)
+    b.box((l+h)/2, (top+bottom)/2, z, h-l, top-bottom, depth, plaster)
+    b.contacts?.box((l+h)/2, z, h-l, depth, 0, bottom, top)
   }
   const p = i => [x + r * Math.cos(i * Math.PI / 16), spring + r * Math.sin(i * Math.PI / 16)]
   for (let i = 0; i < 16; i++) {
@@ -32,17 +32,17 @@ function rod(b, from, to, d, color) {
     Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)))
 }
 
-// Draw the red silhouette with open strips so it stays in the reduced
-// batch. The interior rods are regular fine detail at this scale.
-function outerRod(b, a, c) {
+// Open strips keep the red silhouette and the mast tie at distance.
+// The interior rods are regular fine detail at this scale.
+function outerRod(b, a, c, color = '#a01f1b') {
   const [x,y,z] = c.map((v,k) => v - a[k])
   const length = Math.hypot(x,y,z), side = Math.hypot(x,z)
   const u = [-z/side, 0, x/side]
   const v = [x*y/(length*side), -side/length, z*y/(length*side)]
   const edge = (p,s,t) => p.map((q,k) => q + .0125 * (s*u[k] + t*v[k]))
   for (const s of [-1, 1]) {
-    b.quad(edge(a,s,s), edge(c,s,s), edge(c,-s,s), edge(a,-s,s), '#a01f1b')
-    b.quad(edge(a,-s,s), edge(c,-s,s), edge(c,-s,-s), edge(a,-s,-s), '#a01f1b')
+    b.quad(edge(a,s,s), edge(c,s,s), edge(c,-s,s), edge(a,-s,s), color)
+    b.quad(edge(a,-s,s), edge(c,-s,s), edge(c,-s,-s), edge(a,-s,-s), color)
   }
 }
 
@@ -93,6 +93,7 @@ function sails(b, floor) {
     point(-140.95,4.31,132.47), point(-139.65,3.92,133.46),
     point(-140.72,4.76,134.4), point(-142.06,4.15,133.48),
   ]
+  const post = point(-138.8,3.88,138.2)
   for (let i = 0; i < 4; i++) {
     const points = [corners[i], corners[(i+1)%4], tips[i]]
     const perimeter = []
@@ -104,6 +105,9 @@ function sails(b, floor) {
         v + (c[k] - v)*t + (mid[k] - (v + c[k])/2)*.75*t*(1-t))
       for (let k = 0; k < 6; k++) {
         const left = along(k/6), right = along((k+1)/6)
+        // The mast is just outside the curved south hem. Tie it directly
+        // to the nearest fabric vertex, sharing the canopy contact outline.
+        if (i === 2 && j === 0 && k === 2) outerRod(b, post, left, iron)
         perimeter.push([left[0], left[2]])
         b.vertex(...mid, color, .96)
         b.vertex(...left, color)
@@ -113,10 +117,68 @@ function sails(b, floor) {
     rod(b, tips[i], tips[(i+1)%4], .012, iron)
     b.contacts?.canopy(points, perimeter)
   }
-  const post = point(-138.8,3.88,138.2)
-  b.cyl(post[0], floor + 1.8, post[2], .096, 4.18, '#d6c0a2')
-  b.contacts?.circle(post[0], post[2], .096, floor-.29, post[1])
-  rod(b, post, tips[2], .016, iron)
+  for (const p of corners) b.box(...p, .112, .17, .18, iron)
+  b.cyl(post[0], floor + 1.8, post[2], .112, 4.18, '#d6c0a2')
+  b.contacts?.circle(post[0], post[2], .112, floor-.29, post[1])
+}
+
+// The FY20 back cover and the walk past the east portal show a capped
+// wall on the planted edge. Leave the full 2.2 m stair width at the gap.
+function parapet(b, base) {
+  const bottom = base + .8, coping = base + 2.31
+  const section = (x, z, w, d, rise = 0) => {
+    const top = coping + rise
+    b.box(x, (bottom+top)/2, z, w, top-bottom, d, '#d3c1ac')
+    b.box(x, top+.036, z, w+.065, .072, d+.065, '#b6a38d')
+    b.contacts?.box(x, z, w+.065, d+.065, 0, bottom, top+.072)
+  }
+  section(-138.55, 138.35, 8.68, .27)
+  section(-142.88, 140.525, .27, 4.35)
+  section(-146.48, 142.7, 1.34, .27)
+  for (const [x,z] of [[-142.88,138.35], [-142.88,142.7], [-145.81,142.7]])
+    section(x, z, .39, .39, .085)
+  section(-138.8, 138.25, .43, .47, .16)
+}
+
+// Compact pedestal tables with slatted timber chairs, as in the walk.
+// Use the same box contacts as the other terrace sets. The seats, posts
+// and back rails use open faces so they don't vanish at the distance cut.
+function group(b, x, floor, z, count) {
+  const wood = '#673e30', trim = '#503227'
+  function post(u, v, height, width) {
+    const r = width / 2, y = floor - .045, h = floor + height
+    for (const s of [-r, r]) {
+      b.quad([u-r,y,v+s], [u+r,y,v+s], [u+r,h,v+s], [u-r,h,v+s], trim)
+      b.quad([u+s,y,v-r], [u+s,y,v+r], [u+s,h,v+r], [u+s,h,v-r], trim)
+    }
+  }
+  b.box(x, floor+.735, z, .92, .048, .68, wood)
+  post(x, z, .72, .085)
+  b.box(x, floor+.036, z, .66, .078, .072, trim)
+  for (const s of [-1, 1]) b.box(x, floor+.036, z+s*.176, .072, .078, .28, trim)
+  b.contacts?.box(x, z, .92, .68, 0, floor-.045, floor+.76)
+  for (const [dx,dz] of [[1,0], [-1,0], [0,1], [0,-1]].slice(0,count)) {
+    const X = x + .73*dx, Z = z + .73*dz
+    const p = (u, h, v) => [X + u*dz + v*dx, floor+h, Z - u*dx + v*dz]
+    for (const s of [-.2, .2]) for (const v of [-.18, .2]) {
+      const [a,,c] = p(s, 0, v)
+      post(a, c, v < 0 ? .45 : .94, .044)
+    }
+    const seat = [p(-.235,.45,-.21), p(-.235,.45,.21), p(.235,.45,.21), p(.235,.45,-.21)]
+    b.quad(...seat, wood)
+    b.fine(() => {
+      const below = ([x,y,z]) => [x,y-.064,z]
+      for (let i = 0; i < 4; i++) {
+        const a = seat[i], c = seat[(i+1)%4]
+        b.quad(a, below(a), below(c), c, trim)
+      }
+    })
+    const back = (l, r, bottom, top) =>
+      b.quad(p(l,bottom,.2), p(r,bottom,.2), p(r,top,.2), p(l,top,.2), wood)
+    back(-.22,.22,.86,.94)
+    for (const u of [-.12,-.04,.04,.12]) back(u-.02, u+.02, .45, .86)
+    b.contacts?.box(X, Z, .47, .45, Math.atan2(dx,dz), floor-.045, floor+.94)
+  }
 }
 
 export function lindePatio(b, base) {
@@ -124,4 +186,10 @@ export function lindePatio(b, base) {
   arch(b, base + 1.55)
   perception(b, base + 1.66)
   sails(b, base + 1.66)
+  parapet(b, base)
+  // Positions and movable chair counts estimated from the two southward
+  // views. The east table stands on the slightly higher part of the grid.
+  group(b, -141.27, base + 1.63, 137, 2)
+  group(b, -139.04, base + 1.63, 137, 3)
+  group(b, -136.35, base + 1.66, 133.42, 4)
 }

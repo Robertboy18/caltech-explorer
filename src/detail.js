@@ -168,6 +168,9 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
+   // Linde's terrace turns along the parapet. Stop clear of both stair flights.
+   bool linde=x> -147.13 && x< -134.25 && z>127.39 && z<142.93 &&
+     (z>128.15 || x> -142.3) && (z<138.35 || x< -142.96);
    float paverJoint=0.;
    bool firedClay=false,flagstone=false,exposedStone=false;
    vec2 court=campus+vec2(131.,166.155);
@@ -191,7 +194,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      firedClay=true;
      base*=1.-.12*paverJoint;
      lawnMask=0.;
-   }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
+   }else if(linde || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      firedClay=true;
