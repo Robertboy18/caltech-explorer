@@ -65,23 +65,36 @@ test('a second tap cancels music even while the default output opens', async () 
   expect(button.setAttribute).toHaveBeenLastCalledWith('aria-pressed', 'false')
 })
 
-test('the cart can use the soundtrack output only while music plays', () => {
-  vi.useFakeTimers()
-  const connect = target => target
-  vi.stubGlobal('window', {addEventListener() {}})
-  vi.stubGlobal('document', {addEventListener() {}})
-  vi.stubGlobal('AudioContext', class {
-    currentTime = 0
+// A context that records what the soundtrack schedules.
+function audio(sources) {
+  const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} })
+  const node = (extra) => ({ connect: (target) => target, disconnect() {}, ...extra })
+  return class {
+    currentTime = 2
     state = 'running'
-    createGain() {
-      return { connect, gain: {setValueAtTime(){}, setTargetAtTime(){}, exponentialRampToValueAtTime(){}} }
+    sampleRate = 48000
+    createGain() { return node({ gain: param() }) }
+    createBufferSource() {
+      const source = node({ start: vi.fn(), stop: vi.fn() })
+      sources.push(source)
+      return source
     }
-    createOscillator() {
-      return { connect, frequency: {}, start() {}, stop() {} }
-    }
-  })
-  const button = {classList:{toggle(){}}, setAttribute(){}}
-  const output = soundtrack(button)
+  }
+}
+
+function soundtrackWith(sources) {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', { addEventListener() {} })
+  vi.stubGlobal('document', { addEventListener() {} })
+  vi.stubGlobal('AudioContext', audio(sources))
+  const button = { classList: { toggle() {}, add() {}, remove() {} }, setAttribute() {} }
+  const output = soundtrack(button, { load: async () => ({}) })
+  return { button, output }
+}
+
+test('the cart can use the soundtrack output only while music plays', async () => {
+  const { button, output } = soundtrackWith([])
   expect(output()).toBeUndefined()
   button.onclick()
   expect(output()).toBeInstanceOf(AudioContext)
@@ -89,32 +102,17 @@ test('the cart can use the soundtrack output only while music plays', () => {
   expect(output()).toBeUndefined()
 })
 
-test('stop every scheduled note before the next playback starts', () => {
-  vi.useFakeTimers()
-  const voices = []
-  const connect = target => target
-  vi.stubGlobal('window', {addEventListener() {}})
-  vi.stubGlobal('document', {addEventListener() {}})
-  vi.stubGlobal('AudioContext', class {
-    currentTime = 2
-    state = 'running'
-    createGain() {
-      return { connect, gain: {setValueAtTime(){}, setTargetAtTime(){}, exponentialRampToValueAtTime(){}} }
-    }
-    createOscillator() {
-      const voice = { connect, frequency: {}, start: vi.fn(), stop: vi.fn() }
-      voices.push(voice)
-      return voice
-    }
-  })
-  const button = {classList:{toggle(){}}, setAttribute(){}}
-  soundtrack(button)
+test('switching the music off stops what was scheduled, and on starts it again', async () => {
+  const sources = []
+  const { button } = soundtrackWith(sources)
   button.onclick()
-  const scheduled = voices.slice()
-  expect(scheduled.length).toBeGreaterThan(1)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(sources).toHaveLength(1)
+  expect(sources[0].start).toHaveBeenCalledWith(2.1, 0.5)
   button.onclick()
+  expect(sources[0].stop).toHaveBeenLastCalledWith(2.27)
   button.onclick()
-  for (const voice of scheduled) expect(voice.stop).toHaveBeenLastCalledWith(2.05)
-  expect(voices[scheduled.length].start).toHaveBeenCalledWith(2.06)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(sources).toHaveLength(2)
   button.onclick()
 })

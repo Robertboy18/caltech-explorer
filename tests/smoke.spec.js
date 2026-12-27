@@ -21,6 +21,8 @@ test('load the campus, leave Red Door and re-enter from outside', async ({ page 
   await page.keyboard.press('Escape')
   await scene(enter).toBeVisible()
   await scene(enter).toContainText('Enter Red Door')
+  // Away from the pitches there is no scoreboard, not even an empty one.
+  await expect(page.locator('#score')).toBeHidden()
   await page.keyboard.press('e')
   await scene(page.locator('#exitGym')).toBeVisible()
   await scene(room).toContainText('Red Door')
