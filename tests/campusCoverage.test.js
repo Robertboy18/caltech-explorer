@@ -66,3 +66,28 @@ test('historical extras stay auditable and generic viewpoints do not count as do
   expect(at('077').rooms.map((r) => r.title)).toContain('Ramo Auditorium')
   expect(at('051').rooms[0].title).toBe('Red Door Café')
 })
+
+test('footprint decisions, render revisions and individual Fairchild levels stay independent', () => {
+  const site = at('043')
+  const review = {
+    status: 'estimated', date: '2026-12-27', confidence: 'medium', source: 'test survey',
+    revision: '4cc2f39', next: 'Check height', observation: 'Footprint outline only.',
+  }
+  const revised = campusCoverage(raw, points, grid, {
+    [site.id]: review,
+    [site.id + '/floor/043-b']: { ...review, status: 'verified', artifact: 'test.png', observation: 'Seating view' },
+  })
+  const library = revised.footprints.find(row => row.id === site.id)
+  expect(library).toMatchObject(review)
+  expect(library.faces.every(r => r.status === 'unverified')).toBe(true)
+  expect(library.rooms).toHaveLength(1)
+  expect(library.floors.map(f => f.key)).toEqual(['043-b', '043-1', '043-2'])
+  expect(library.floors[0]).toMatchObject({ revision: '4cc2f39', status: 'verified', artifact: 'test.png' })
+  expect(library.links.find(l => l.to === '043-b').status).toBe('estimated')
+  expect(revised.status.floors.verified).toBe(1)
+  expect(revised.status.footprints.estimated).toBe(1)
+  expect(revised.status.footprints.unverified).toBe(193)
+  expect(revised.summary.destinations).toBe(62)
+  expect(revised.footprints.every(f => f.next && f.confidence && 'date' in f)).toBe(true)
+  expect(() => campusCoverage(raw, points, grid, { [site.id]: { ...review, revision: 15 } })).toThrow(/review/i)
+})

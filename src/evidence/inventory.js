@@ -61,14 +61,15 @@ function facesOf({ p, holes }) {
 
 function review(item, reviews, pending) {
   if (!pending.delete(item.id)) return item
-  const { status, source, date, confidence, observation, artifact, next } = reviews[item.id] ?? {}
+  const { status, source, date, confidence, observation, artifact, revision, next } = reviews[item.id] ?? {}
   if (!Object.hasOwn(states(), status) || !['low', 'medium', 'high'].includes(confidence) ||
       ![source, observation, next].every((x) => typeof x === 'string' && x.trim()) ||
+      (revision !== undefined && !(typeof revision === 'string' && revision.trim())) ||
       !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
       new Date(date).toISOString().slice(0, 10) !== date ||
       (status === 'verified' && !(typeof artifact === 'string' && artifact.trim())))
     throw Error('Invalid review for ' + item.id)
-  return { ...item, status, source, date, confidence, observation, artifact, next }
+  return { ...item, status, source, date, confidence, observation, artifact, revision, next }
 }
 
 export function campusCoverage(raw, points, grid, reviews = {}) {
@@ -81,8 +82,8 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
   const excluded = exclusions(survey, data.buildings, records)
   const pending = new Set(Object.keys(reviews))
   const status = {
-    footprints: { ...states(), unverified: records.length, excluded: excluded.length },
-    faces: states(), entrances: states(), rooms: states(), links: states(),
+    footprints: { ...states(), excluded: excluded.length },
+    faces: states(), entrances: states(), rooms: states(), links: states(), floors: states(),
   }
   const goals = new Map(records.map((record) => [record, new Map()]))
   for (const place of visits) {
@@ -102,7 +103,7 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
     const faces = facesOf(building).map((face) =>
       item('face/' + face.ring + '/' + face.edge, 'docs/exterior-ledger.md',
         'Compare this edge to a dated view. Check visibility first.', face))
-    const entrances = [], rooms = [], links = []
+    const entrances = [], rooms = [], links = [], floors = []
     for (const { position, name, entry } of goals.get(record).values()) {
       const key = position.join(',')
       const source = 'src/wayfinding/approaches.js'
@@ -118,6 +119,8 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
           status: key === '053' ? 'unverified' : 'estimated' }))
       if (key === '043') for (const floor of libraryFloors) {
         if (floor.key === key) continue
+        floors.push(item('floor/' + floor.key, 'src/fairchildPlan.js',
+          'Does this level match its floor plan and a dated view?', { key: floor.key, title: floor.title }))
         links.push(item('link/' + floor.key, 'src/fairchildPlan.js', 'Check both floor transfers.',
           { kind: 'library floor', from: key, to: floor.key, view: '#inside-' + floor.key, status: 'estimated' }))
       }
@@ -136,11 +139,14 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
     if (!entrances.length) gaps.push('entrance')
     if (!rooms.length) gaps.push('room')
     if (!links.some((link) => link.kind === 'approach')) gaps.push('entrance route')
-    for (const [key, group] of Object.entries({ faces, entrances, rooms, links }))
+    for (const [key, group] of Object.entries({ faces, entrances, rooms, links, floors }))
       for (const feature of group) status[key][feature.status]++
-    return { id, raw, code, name, view, status: 'unverified', source: 'docs/exterior-ledger.md', note,
-      height: { model: Number(model), return: peak ? Number(peak) : null },
-      faces, entrances, rooms, links, gaps }
+    const footprint = review({ id, raw, code, name, view, status: 'unverified', confidence: 'low', date: null,
+      source: 'docs/exterior-ledger.md', next: 'Do the outline and height match a dated view or official map?',
+      note, height: { model: Number(model), return: peak ? Number(peak) : null },
+      faces, entrances, rooms, links, floors, gaps }, reviews, pending)
+    status.footprints[footprint.status]++
+    return footprint
   })
   if (pending.size) throw Error('Unknown review ID ' + [...pending].join(', '))
   return {
