@@ -681,7 +681,10 @@ function westEntrance(b, ground, y) {
 
 export function passage(b, y) {
   const mid = (west + east) / 2,
-    width = east - west
+    width = east - west,
+    soffit = 4.445,
+    depth = frontZ - turnZ,
+    centerZ = (frontZ + turnZ) / 2
   b.tread(
     mid,
     y - 0.15,
@@ -691,67 +694,92 @@ export function passage(b, y) {
     -276.5 - turnZ,
     '#d2cbbd',
   )
-  b.box(
-    mid,
-    y + 4.65,
-    (frontZ + turnZ) / 2,
-    width,
-    0.41,
-    frontZ - turnZ,
-    '#b4aa96',
-  )
+  b.box(mid, y + soffit + 0.205, centerZ, width, 0.41, depth, '#aaa8a1')
+  // Long metal panels run with the path. The walk shows a post at each
+  // end and a closer pair in the middle, west of the clear bridge axis.
+  // Offsets and diameter are estimates from the column-to-ceiling ratios.
+  for (let i = 1; i < 12; i++)
+    b.box(west + (i * width) / 12, y + soffit, centerZ, 0.019, 0.024, depth, '#756f67')
+  const columnX = walkX - rail - 0.64,
+    radius = 0.38
+  for (const z of [turnZ + 1.1, -293.6, -290.25, frontZ + 1.1]) {
+    b.cyl?.(columnX, y + soffit / 2, z, radius, soffit, '#aab0b2')
+    b.steps?.solids?.circle(columnX, z, radius, y, y + soffit)
+  }
   for (let z = -282; z > -307; z -= 4)
     for (const x of [west + 1.4, east - 1.4])
       b.box(x, y + 4.43, z, 0.18, 0.04, 1.25, '#fff2d7')
   for (const side of [1, -1]) {
     const x = side === 1 ? west : east
+    const top = side === 1 ? 3.29 : 4.48
     const wall = (z, h, d, H, color, r = 0, t = 0.14) =>
       b.box(x + side * r, y + h, z, t, H, d, color)
     function panes(from, to) {
       const n = Math.ceil((from - to) / 1.5),
         w = (from - to) / n
-      wall((from + to) / 2, 2.23, from - to, 4.5, '#315565')
+      wall((from + to) / 2, top / 2 - 0.01, from - to, top + 0.02, '#315565')
       wall((from + to) / 2, 3.29, from - to, 0.07, ink, 0.09, 0.09)
       for (let i = 0; i <= n; i++)
-        wall(from - i * w, 2.23, 0.07, 4.5, ink, 0.09, 0.09)
+        wall(from - i * w, top / 2 - 0.01, 0.07, top + 0.02, ink, 0.09, 0.09)
     }
-    function entry(z, count) {
-      wall(z, 2.23, count * 1.13, 4.5, ink)
-      wall(z, 3.68, count * 1.13 - 0.1, 1.44, '#466875', 0.08, 0.05)
-      for (let i = 0; i < count; i++) {
-        const c = z + (i - (count - 1) / 2) * 1.13
+    function entry(z) {
+      wall(z, top / 2 - 0.01, 2.26, top + 0.02, ink)
+      wall(z, (top + 2.88) / 2, 2.16, top - 3.04, '#466875', 0.08, 0.05)
+      for (const sign of [-1, 1]) {
+        const c = z + sign * 0.565
         wall(c, 1.47, 1.04, 2.82, '#466875', 0.08, 0.05)
-        wall(c + (i === 0 ? 0.43 : -0.43), 1.28, 0.046, 0.66, cap, 0.16, 0.08)
+        wall(c - sign * 0.43, 1.28, 0.046, 0.66, cap, 0.16, 0.08)
       }
     }
     const concrete = (from, to) =>
       wall((from + to) / 2, 2.23, from - to, 4.5, '#eeeade')
     if (side === 1) {
-      panes(frontZ, -292.335)
-      entry(-292.9, 1)
-      concrete(-293.465, turnZ)
+      // Looking south from the garden, the west storefront runs from
+      // the light well past paired doors to the plaza, under a metal header.
+      const center = -292.9
+      panes(frontZ, center + 1.13)
+      entry(center)
+      panes(center - 1.13, turnZ)
+      wall(centerZ, (top + soffit) / 2, depth, soffit - top, '#aaa9a2', 0.05, 0.12)
     } else {
       panes(frontZ, -283.17)
-      entry(-284.3, 2)
+      entry(-284.3)
       concrete(-285.43, -300.47)
-      entry(-301.6, 2)
-      panes(-302.73, turnZ)
+      entry(-301.6)
+      concrete(-302.73, turnZ)
     }
   }
 }
 
 const railHeight = 1.14
 export function northWalk(b, glass, y) {
-  b.tread(walkX, y - 0.15, -313.575, 3.8, 0.3, 13.05, '#d2cbbd')
+  const apron = -320.1,
+    length = turnZ - apron,
+    middle = (turnZ + apron) / 2
+  // Three bays of capped stone give way to glass over the light well.
+  // Length and thickness are estimates from the garden approach.
+  const stone = length / 3,
+    width = 0.44,
+    joint = apron + stone,
+    bay = (turnZ - joint) / 6
+  b.tread(walkX, y - 0.15, middle, 3.8, 0.3, length, '#d2cbbd')
   for (const side of [-1, 1]) {
     const x = walkX + side * rail
-    for (let i = 0; i < 9; i++) {
-      const z = -320.1 + i * 1.45
-      glass.box(x, y + 0.57, z + 0.725, 0.037, 1.1, 1.43, '#85b6c0')
-      b.box(x, y + 0.57, z, 0.045, 1.14, 0.047, beam)
+    b.box(walkX + (side * rail) / 3, y, middle, 0.012, 0.008, length, '#8e8373')
+    // Keep the inner face at the original rail. The extra width lies
+    // over the well, so its camera stop uses the absolute deck height.
+    const X = x + side * (width / 2 - 0.04),
+      Z = apron + stone / 2
+    b.box(X, y + 0.54, Z, width - 0.022, 1.08, stone, '#ded5c6')
+    b.box(X, y + 1.11, Z, width, 0.06, stone, '#eeeade')
+    b.steps?.solids?.box(X, Z, width, stone, 0, y, y + railHeight)
+    for (let i = 0; i < 6; i++) {
+      const z = joint + i * bay
+      glass.box(x, y + 0.57, z + bay / 2, 0.037, 1.1, bay - 0.02, '#85b6c0')
+      b.box(x, y + 0.57, z, 0.04, railHeight, 0.018, beam)
     }
     for (const v of [0.025, railHeight - 0.025])
-      b.box(x, y + v, -313.575, 0.075, 0.05, 13.05, cap)
+      b.box(x, y + v, (joint + turnZ) / 2, 0.075, 0.05, turnZ - joint, cap)
     b.box(x, y - 3.14, -309, 0.31, 5.99, 0.48, beam)
   }
   const start = west,
