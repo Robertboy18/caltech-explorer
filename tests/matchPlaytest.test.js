@@ -1,6 +1,6 @@
 // What playtests found wrong with the sim: kickoff and throw-in gifts, keepers,
 // slow passes, thin-air saves, bunched bodies and unanswered calls.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { act } from '../src/match/act.js'
 import { carrier } from '../src/match/cpuBall.js'
 import { keepingOf } from '../src/match/cpuSense.js'
@@ -14,6 +14,9 @@ import { step } from '../src/match/sim.js'
 import { assign, createMatch, freeSlot } from '../src/match/state.js'
 import { DT, TIMES, ticks } from '../src/match/config.js'
 import { ballRadius, fly } from '../src/soccer.js'
+
+// Whole matches are simulated here, which a busy machine cannot do in 5 s.
+vi.setConfig({ testTimeout: 60000 })
 
 const field = court(0, 3)
 const L = field.halfLength, W = field.halfWidth

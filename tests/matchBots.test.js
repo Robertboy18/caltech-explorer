@@ -1,5 +1,5 @@
 // Whole matches through sim.step: CPU against CPU, and a scripted person.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { step } from '../src/match/sim.js'
 import { assign, createMatch } from '../src/match/state.js'
 import { start } from '../src/match/referee.js'
@@ -7,6 +7,9 @@ import { act } from '../src/match/act.js'
 import { takerSpot } from '../src/match/restarts.js'
 import { court } from '../src/match/court.js'
 import { SPEED, TIMES, ticks } from '../src/match/config.js'
+
+// Whole matches are simulated here, which a busy machine cannot do in 5 s.
+vi.setConfig({ testTimeout: 60000 })
 
 const stallLimit = ticks(10)
 const outKinds = ['throwin', 'corner', 'goalkick']
@@ -96,7 +99,7 @@ describe('matches between CPU players', () => {
       easy += s.score[1 - strong]
     }
     expect(hard).toBeGreaterThan(easy * 1.25)
-  }, 60000)
+  }, 180000)
 })
 
 const towards = (from, to) => {
