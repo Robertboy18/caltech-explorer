@@ -355,7 +355,7 @@ export function markers({ rooms, cam, p, miniView, ground, guide }, peers, telep
         nextLayout = now + 200
         controls = Array.from(
           document.querySelectorAll(
-            '#brand, #mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym',
+            '#brand, #mini, #stick, #interact, #talk, #lift, #directions, #actions, #tools, #compass, #modes, #roomInfo, #exitGym, #matchBoard, #matchCorner, #matchInvite, #matchPad',
           ),
           (el) => el.getBoundingClientRect(),
         ).filter((r) => r.width && r.height)

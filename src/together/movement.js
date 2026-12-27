@@ -4,6 +4,13 @@ import {buddyAt} from '../buddy.js'
 import { paceRoute, turnout } from '../stroll.js'
 import { cartHalfLength, cartHalfWidth } from '../cartStops.js'
 
+// A little over the fastest run in a match, in metres a second, and the longest
+// stall in which that much ground still passes for running.
+const sprinting = 9, longestStall = 1
+/** Whether so much ground in so many seconds was run rather than jumped. */
+export const sprinted = (distance, seconds) =>
+  distance <= sprinting * Math.min(longestStall, seconds)
+
 export const recoveryTime = 4000
 export const immunity = 1500
 // A walker is upright again this long before the end of a knockdown.

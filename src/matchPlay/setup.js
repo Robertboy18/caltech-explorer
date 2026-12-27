@@ -122,10 +122,13 @@ export function matchSetup(root) {
       return shown !== null
     },
     /**
-     * Show the setup card with these choices preselected. Enter starts.
+     * Show the setup card with these choices preselected. Enter takes the
+     * main button.
      * @param {Required<Choice>} choice
-     * @param {{start(choice:Choice):void, close():void, inRoom:boolean}} on
-     *   start is called from the press itself, which also unlocks sound
+     * @param {{start(choice:Choice):void, close():void, inRoom:boolean,
+     *   invite?(choice:Choice):void, join?():void}} on  start is solo; in a room
+     *   that can host a match, invite it, or join what it is playing. Each is
+     *   called from the press itself, which also unlocks sound
      */
     open(choice, on) {
       close()
@@ -135,8 +138,15 @@ export function matchSetup(root) {
       const pick = (name) => (value) => {
         chosen = { ...chosen, [name]: value }
       }
-      const enter = () => on.start({ ...chosen })
-      const main = button(doc, 'primary wide', on.inRoom ? 'Play solo (others won’t see it)' : 'Kick off', enter)
+      const solo = () => on.start({ ...chosen })
+      const alone = on.inRoom ? 'Play solo (others won’t see it)' : 'Kick off'
+      // The room's way of playing comes first, with solo below it.
+      const shared = on.invite
+        ? ['Invite the room', () => on.invite({ ...chosen })]
+        : on.join && ['Join the room’s match', () => on.join()]
+      const [label, enter] = shared || [alone, solo]
+      const main = button(doc, 'primary wide', label, enter)
+      const second = shared ? [button(doc, 'wide', alone, solo)] : []
       const shut = button(doc, 'match-close', '×', () => on.close())
       shut.setAttribute('aria-label', 'Close')
       place('Soccer match', { main, enter, escape: () => on.close(), extra: [shut] },
@@ -145,7 +155,7 @@ export function matchSetup(root) {
         group(doc, 'Field', 'pitch', grounds, chosen.pitch, pick('pitch')),
         length(doc, chosen.minutes, pick('minutes')),
         walled(doc, chosen.walls, pick('walls')),
-        main, el(doc, 'p', { class: 'match-keys', text: KEYS }))
+        main, ...second, el(doc, 'p', { class: 'match-keys', text: KEYS }))
       main.focus({ preventScroll: true })
     },
     /**

@@ -35,7 +35,8 @@ describe('what it says', () => {
     expect(scorerText(v, { team: 0, slot: 1 })).toBe('You')
     expect(scorerText(v, { team: 0, slot: 2 })).toBe('Orange player')
     expect(scorerText(v, { team: 1, slot: 3 })).toBe('Navy keeper')
-    expect(scorerText(v, { team: 1, slot: 5 })).toBe('Navy team mate')
+    // A person on the other side, which a room can have, is nobody's team mate.
+    expect(scorerText(v, { team: 1, slot: 5 })).toBe('Navy player')
     expect(scorerText(v, { team: 0, slot: 4 })).toBe('Own goal by Navy player')
     expect(scorerText(v, { team: 1, slot: 1 })).toBe('Your own goal')
     expect(scorerText(v, { team: 1, slot: -1 })).toBe('Navy')

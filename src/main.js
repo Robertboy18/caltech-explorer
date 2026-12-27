@@ -1411,7 +1411,7 @@ function frame(now) {
       mode === 0 ? groundStride : undefined,
     )
   }
-  match.constrain(p)
+  match.constrain(p, dt)
   // Every frame, indoors too, so a match can tell that its player has left.
   if (match.tick(now, dt, canPlay())) drawn = null
   if (!rooms.inside && soccer.tick(now, p,
@@ -2001,7 +2001,7 @@ async function enableRooms() {
   social = together({
     rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
     walkers: updateWalkers, blocked,
-    games, customs, replay, environment:roomEnvironment,
+    games, customs, replay, environment:roomEnvironment, match,
     mode: () => mode,
     dismount: () => setMode(0),
     teleport: visit,

@@ -444,7 +444,7 @@ body.indoors #room-flash {
   scale: -1 1;
 }
 @media (max-width: 780px) {
-  body:not(.indoors, .arena, .photo, .playing)
+  body:not(.indoors, .arena, .photo, .playing, .match-on)
     #hud:not(:has(#directions:not([hidden])))
     #compass:has(.team-compass) {
     display: flex !important;
