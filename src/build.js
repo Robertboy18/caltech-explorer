@@ -106,7 +106,7 @@ import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
-import { surfaces, libraryPaving } from './surfaces'
+import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
 import { canopySpacing, plantingMask } from './planting'
@@ -711,11 +711,20 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // This small patch covers the Fairchild bike racks in the same
   // 4096-pixel grid. Sample the original planting polygon until the
   // beds are placed so the seed stays in sync everywhere else.
-  const apron = ctx.getImageData(2098*scale,2100*scale,16*scale,48*scale)
+  // The two small gate/door patches are also repainted below. Keep
+  // unmodified samples for deterministic plant placement on other blocks.
+  const patches = [
+    [2098, 2100, 16, 48],
+    [2184, 2259, 14, 16],
+    [2164, 1478, 20, 27],
+  ].map(([x, y, w, h]) => [
+    ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
+  ])
   courtyardPaths(housing,line)
   libraryPaving(ctx)
+  entrySurfaces(ctx)
   const planting = fields.planting(ctx)
-  ctx.putImageData(apron,2098*scale,2100*scale)
+  for (const [image, x, y] of patches) ctx.putImageData(image, x, y)
   ctx.putImageData(boundary,1280*scale,1312*scale)
   await pause('Planting the gardens…')
   for (let i = 0; i < 42000; i++)
@@ -817,7 +826,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   ])
     plant(x, z, 0, size, true)
   // Frame the Moore Walk approach from the planting beds, clear of the ramp.
-  trees.push([49.3,-273.7,0,6.1])
+  trees.push(
+    [49.3, -273.7, 0, 5.1],
+    [60.15, -274.28, 0, 5.94, 0, 0, 'olive', .93],
+    [63.16, -269.14, 0, 5.2, 0, 0, 'olive', .81],
+  )
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
     // Retain the gap on Catalina Ave at 370. It used to depend on the

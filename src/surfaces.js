@@ -22,6 +22,16 @@ export function libraryPaving(c, atlas = false) {
   c.fillRect(25.24, 42.85, 5.11, 3.74)
 }
 
+// The gate video shows two planted beds to the east and a short paved
+// landing at Guggenheim. Keep the central paths and both buildings fixed.
+export function entrySurfaces(c, atlas = false) {
+  c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
+  c.fillRect(67.84, 104.08, 3.23, 5.35)
+  c.fillStyle = atlas ? '#648048' : '#52633b'
+  c.fillRect(57.17, -277.15, 7.74, 4.59)
+  c.fillRect(57.81, -272.53, 7.1, 5.89)
+}
+
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn
 // photo). Widths and ends are estimates. Keep the reds' linear green under
 // 0.145, so the terrain shader never draws a grass edge across them. The
@@ -230,7 +240,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(160, 105.34, 18.4, 3.05)
   c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
-  // Bechtel forecourt, including both former planting strips.
+  // Preserve the original Bechtel pavement for the planting survey.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(57.05,-278,26.2,11.7)
   c.fillRect(81,-276.4,10.2,5.6)
@@ -562,7 +572,10 @@ export function surfaces(c, data, atlas = false) {
   c.restore()
   // The planting is seeded from this drawing, so the simulator lays the walk
   // afterwards. The atlas has no planting and takes it here.
-  if (atlas) athenaeumWalk(c, true)
+  if (atlas) {
+    athenaeumWalk(c, true)
+    entrySurfaces(c, true)
+  }
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

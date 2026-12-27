@@ -3,6 +3,65 @@ import { hedge } from './walkDetails'
 const cream='#ede5da', trim='#d6c9b7', steel='#29272a', silver='#cbcaca'
 const sides=[-1,1]
 
+// Main Guggenheim door, after the Caltech Student Tour at 0:44. All sizes are estimates.
+const bronze='#3a3028', rail='#4b3e31', recess='#2a231e', hollow='#11100f'
+function bronzeLeaf(c,plane,box){
+  for(const s of sides)box(c+s*.4425,1.32,.07,2.6,.248,.034,rail)
+  for(const [v,H] of [[.12,.22],[1.66,.11],[2.52,.16]])box(c,v,.825,H,.246,.034,rail)
+  for(const s of sides)plane(c+s*.136-.025,.225,.05,1.39,.26,rail)
+  for(const s of [-1,0,1])plane(c+s*.272-.11,.23,.22,1.375,.237,recess)
+  box(c,.92,.035,.09,.251,.03,'#8d7950')
+  // Small square pierced grille.
+  plane(c-.2,1.92,.4,.4,.237,hollow)
+  for(const s of [-1,0,1]){
+    plane(c+s*.1-.011,1.92,.022,.4,.248,rail)
+    plane(c-.2,2.109+s*.1,.4,.022,.25,rail)
+  }
+  for(const x of [c-.24,c+.2])plane(x,1.88,.04,.48,.258,rail)
+  for(const v of [1.88,2.32])plane(c-.2,v,.4,.04,.258,rail)
+}
+
+// Nose-on biplane in shallow relief on a stone shoulder.
+function biplane(x,plane,box){
+  box(x,2.12,.42,.34,.1,.2,trim)
+  plane(x-.18,2.165,.36,.032,.204,cream)
+  plane(x-.15,2.055,.3,.028,.204,cream)
+  for(const s of sides)plane(x+s*.1-.008,2.083,.016,.082,.203,cream)
+  box(x,2.12,.085,.09,.213,.03,cream)
+  plane(x-.007,2.025,.014,.19,.232,'#a99c8a')
+}
+
+function cageLantern(x,plane,box){
+  plane(x-.045,2.51,.09,.19,.012,steel)
+  box(x,2.62,.035,.035,.1,.22,steel)
+  plane(x-.015,2.455,.03,.165,.212,steel)
+  box(x,2.42,.27,.07,.2,.22,steel)
+  box(x,2.22,.13,.3,.2,.12,'#d9ad60')
+  box(x,2.22,.17,.26,.2,.08,'#c99a4e')
+  box(x,2.02,.23,.06,.2,.2,steel)
+  for(const s of sides)plane(x+s*.095-.01,2.045,.02,.345,.29,steel)
+  plane(x-.085,2.21,.17,.018,.291,steel)
+  plane(x-.025,1.91,.05,.085,.24,steel)
+}
+
+function guggenheimDoor(u,plane,box){
+  box(u,1.32,1.95,2.64,.2,.07,bronze)
+  plane(u-.006,0,.012,2.64,.237,hollow)
+  for(const s of sides){
+    bronzeLeaf(u+s*.4875,plane,box)
+    box(u+s*1.08,1.34,.22,2.68,.09,.21,trim)
+    plane(u+s*1.02-.012,0,.024,2.63,.198,'#b9ab98')
+    biplane(u+s*1.19,plane,box)
+    cageLantern(u+s*1.645,plane,box)
+  }
+  // Angular fluted lintel under a plain cap.
+  box(u,2.72,2.45,.18,.09,.22,trim)
+  for(let k=0;k<13;k++)plane(u-1.19+k*.195,k%2?2.65:2.68,.04,.11,.202,'#a99c8a')
+  box(u,2.855,2.73,.11,.17,.36,cream)
+  box(u,3.31,2.47,.81,.102,.207,trim)
+  box(u,3.742,2.63,.084,.148,.282,cream)
+}
+
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
 export function oliveLabFace(o,i,L,plane,box){
@@ -100,7 +159,7 @@ export function oliveLabFace(o,i,L,plane,box){
       const u=(j+.5)*L/count
       light(u,9.68,1.46,1.69)
       light(u,5.92,2.76,2.45,6,5)
-      if(!i&&j===5)portal(u,0,1.95)
+      if(!i&&j===5)guggenheimDoor(u,plane,box)
       else{
         light(u,1.83,2.76,2.29,6,5)
         for(const s of sides){

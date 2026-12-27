@@ -8,7 +8,7 @@ import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
-import { athenaeumWalk } from './surfaces'
+import { athenaeumWalk, entrySurfaces } from './surfaces'
 import * as T from 'three'
 import { uvFinish } from './finishMaps'
 import { bounds } from './geo'
@@ -128,6 +128,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   // Lay the Athenaeum brick only now, so it leaves the random sequence alone.
   athenaeumWalk(ctx)
+  entrySurfaces(ctx)
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
@@ -195,6 +196,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // The shared Catalina courts also include lawns and sitting areas.
     if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
         (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
+        // Clear the full door width, plus the radius of the bordering shrubs.
+        (Math.abs(x - 69.455) < 2.05 && z >= 103.8 && z < 109.7) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
@@ -369,6 +372,8 @@ export function borders(b, ground, data) {
         if(!raised && ring[0][0]===-220.21 && a[2]>41 && a[2]<65 && a[0]<-223)continue
         if(raised && ring[0][0]===-216.11 && i<2)continue
         if (entrance(a[0],a[2])) continue
+        // Break the low border only at the Guggenheim threshold.
+        if (Math.abs((a[0]+A[0])/2 - 69.455) < 2.1 && a[2] >= 103.8 && a[2] < 109.7) continue
         if (a[0] > 152 && a[0] < 161 && a[2] > -249 && a[2] < -241) continue
         b.quad(a, c, C, A, '#c0b8a7')
         for (let side of [-1, 1])
