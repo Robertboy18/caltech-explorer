@@ -35,3 +35,18 @@ test('sealed partitions and exit triggers are excluded from server-chosen positi
   expect(get(landings,1.5,.2)).toBe(false)
   expect(get(landings,-1.5,1.2)).toBe(false)
 })
+
+test('a visible corner anywhere on the packed grid disqualifies a substitute arrival', () => {
+  const inside = (x,z) => Math.abs(x) <= 1 && Math.abs(z) <= 1
+  // Each 25 cm square has 625 representable positions. These miss
+  // the centre, the corners and all four side midpoints.
+  const chair = (x,z) => Math.abs(x+.69)+Math.abs(z+.24)<.019
+  const post = (x,z) => x===.24 && z===.17
+  const room = { spawn:{x:0,z:0}, exitTo:({x,z})=> x === -.21 && z === .03 }
+  const { cells, landings }=roomMasks((x,z)=> !inside(x,z) || chair(x,z) || post(x,z),room)
+  for (const [x,z] of [[-.69,-.24],[.24,.17],[-.21,.03]]) {
+    expect(get(cells,x,z)).toBe(false)
+    expect(get(landings,x,z)).toBe(false)
+  }
+  expect(get(landings,.25,.17)).toBe(true)
+})

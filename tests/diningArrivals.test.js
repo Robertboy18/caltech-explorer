@@ -29,7 +29,7 @@ function arrivals(code, x, z, yaw, n, model) {
   return room
 }
 
-test.each([[-.10,-10.10,3.14],[-2.8,-11,1.57]])(
+test.each([[-.10,-10.10,3.14],[-2.8,-11,1.57],[-.04,-4.24,3.14]])(
   'two café arrivals at %s, %s can both step away', (x,z,yaw)=>{
     const model=interior({code:'051',base:-1.36})
     try {
@@ -41,6 +41,19 @@ test.each([[-.10,-10.10,3.14],[-2.8,-11,1.57]])(
       }
     }finally{ model.dispose() }
   })
+
+test('a jump from the map misses the corner of the rotated Red Door chair',()=>{
+  const model=interior({code:'051',base:-1.36})
+  try {
+    const s=arrivals('051',.91,-4.24,1.57,1,model)
+    const guest={id:2, pose:{x:-11,z:103,y:0,room:'',yaw:0,pitch:0,mode:0}}
+    s.players.push(guest)
+    const at=teammateLanding(s,guest,s.players[0],2000)
+    expect(at?.room).toBe('051')
+    expect(model.blocked(at.x,at.z),[at.x,at.z].join()).toBe(false)
+    expect(Math.hypot(at.x-.91,at.z+4.24)).toBeLessThan(2)
+  } finally { model.dispose() }
+})
 
 test('eight visitors can arrive for coffee, get separated, and meet again on the floor',()=>{
   const model=interior({code:'051',base:-1.36})

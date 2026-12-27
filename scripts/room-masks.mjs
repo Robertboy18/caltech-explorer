@@ -31,6 +31,21 @@ function interiorCorners(corners, room, blocked) {
   return seen
 }
 
+// A tile can clip the tip of a rotated chair without covering any
+// corner or midpoint. packPose and substitute landings round to cm.
+// Check every representable point once at bake time, using the same
+// division as the wire format (including negative coordinates).
+function clearLanding(x, z, blocked, room) {
+  for (let i = 0; i < 25; i++) {
+    const u = (x * 100 + i) / 100
+    for (let j = 0; j < 25; j++) {
+      const v = (z * 100 + j) / 100
+      if (blocked(u, v) || (room && atRoomExit(room, { x: u, z: v }))) return false
+    }
+  }
+  return true
+}
+
 // A visitor can skim a table in a partially blocked 25 cm cell. The room
 // server should only choose an arrival in a cell sampled as completely open.
 // Each answer costs a single bit per cell at runtime.
@@ -70,7 +85,8 @@ export function roomMasks(blocked, room) {
         if (connected && !(connected[p] && connected[p + 1] && connected[p + 257] && connected[p + 258])) continue
         if (room && atRoomExit(room, { x: x + .125, z: z + .125 })) continue
         if (!blocked(x + .125, z + .125) && !blocked(x + .125, z) &&
-            !blocked(x + .125, z + .25) && !blocked(x, z + .125) && !blocked(x + .25, z + .125))
+            !blocked(x + .125, z + .25) && !blocked(x, z + .125) && !blocked(x + .25, z + .125) &&
+            clearLanding(x, z, blocked, room))
           landings[bit >> 3] |= 1 << (bit & 7)
       } else {
         if (!blocked(x + .125, z + .125)) continue
