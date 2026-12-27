@@ -118,7 +118,7 @@ export function campusRoom(code,level,staged) {
   if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
-  const carpet = (code === '051' && level >= 3 && level <= 7) || [
+  const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) || [
     'einstein',
     '009',
     '016',
@@ -141,7 +141,7 @@ export function campusRoom(code,level,staged) {
     roughness: 2,
     color: carpet ? undefined : color,
     paint(c) {
-      if (carpet) {
+      if (carpet && !features.carpet) {
         c.fillStyle = color
         c.fillRect(-w, -d, 2 * w, 2 * d)
         for (let i = 0; i < 24000; i++) {

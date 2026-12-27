@@ -1,4 +1,6 @@
+import { canopy, canopyCrop } from './suiteFinishes'
 import { painted } from './roomKit'
+import { armchair } from './bechtelChair'
 import { bench, table, chair } from './roomFurniture'
 import { sides, steel } from './roomDetails'
 
@@ -9,9 +11,10 @@ const pi = Math.PI
 
 // Shared across a single visit. Use an impression of the tree canopy through
 // the glass, not a guessed campus sight line or an image of a private room.
-export function daylight(k) {
+export function daylight(k, suites = false) {
   const broad = k.h > 3
-  const sky = painted(broad ? 768 : 384, 320, (c, w, h) => {
+  const sky = painted(broad || suites ? 768 : 384, 320, (c, w, h) => {
+    if (suites) return canopy(c,w,h,k.random)
     const g = c.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, '#cbe5f8')
     g.addColorStop(0.65, '#fff6da')
@@ -60,16 +63,31 @@ export function daylight(k) {
     c.fillStyle = '#fff9eb24'
     c.fillRect(0, 0, w, h)
   })
-  return (f, x, width, sill = 0.86) => {
-    const height = 2.44 - sill, y = sill + height / 2
-    k.dayPanes.push(f.panel(x, y, 0.048, width, height, sky))
+  return (f, x, width, sill = 0.86, suite = false) => {
+    const head = suite ? k.h - .06 : 2.44
+    const height = head - sill, y = sill + height / 2
+    const pane = f.panel(x, y, 0.048, width, height, sky)
+    if (suites) canopyCrop(pane, k.dayPanes.length, width, height)
+    k.dayPanes.push(pane)
     f.box(x, y, 0.09, width, height, 0.018, '#b7ced9', 'glass')
     f.box(x, sill, 0.11, width + 0.14, 0.055, 0.22, '#c7bcae')
-    const bays = Math.ceil(width / 1.3)
+    const bays = Math.ceil(width / (suite ? 1.02 : 1.3))
     for (let i = 0; i <= bays; i++)
       f.box(x + width * (i / bays - 0.5), y, 0.094, 0.064, height, 0.096, steel, 'metal')
-    for (const v of [sill, 2.04, 2.44])
+    for (const v of [sill, suite ? 2.196 : 2.04, head])
       f.box(x, v, 0.098, width, 0.052, 0.089, steel, 'metal')
+    if (suite) {
+      // Flat outer shades behind the dark frames. Lower opening lights
+      // at both ends, with a narrow rail above the latch.
+      for (let i=0; i<4; i++)
+        f.box(x, head-.119*(i+1), .071, width, .026, .036, '#525459', 'metal')
+      for (const s of sides) {
+        const pane = width / bays, u = x + s*(width-pane)/2
+        f.box(u, 1.746, .124, pane-.05, .084, .067, steel,'metal')
+        f.box(u, 1.702, .161, .146, .025, .048, frame,'metal')
+      }
+      return
+    }
     for (let i = 0; i < 3; i++)
       f.box(x, 2.46 - i * 0.048, 0.14, width + 0.1, 0.038, 0.05, '#d1c9b9')
   }
@@ -163,9 +181,26 @@ export function wardrobe(f, x, z) {
 }
 
 export function lounge(k, x, z, side = 1) {
-  bench(k, x + side * 1.37, z, 2.32, -side * pi / 2, '#677985', 3)
-  table(k, x, z + 0.23, 0.51, 0.51, 0.432, '#c7a574', true)
-  for (const s of sides) bench(k, x - side * 1.386, z + s * 0.948, 0.861, side * (pi / 2 + s * 0.31), '#ac613f', 1)
+  // Keep a walkable aisle to both sides of the wider table.
+  bench(k, x + side * 1.54, z, 2.32, -side * pi / 2, '#677985', 3)
+  coffeeTable(k, x, z + 0.23)
+  for (const s of sides) armchair(k, x - side * 1.50, z + s * 0.948, 0.861, side * (pi / 2 + s * 0.31))
+}
+
+// Low walnut round on two splayed trestles, after the ZGF suite lounge photos.
+// About a third of the 2.52 m bedroom spacing across.
+export function coffeeTable(k, x, z) {
+  const walnut = '#8a5d3d', dark = '#4a3426'
+  k.solid(x, z, 0.82, 0.82, false)
+  k.contact(x, z, 0.82, 0.82, 0.17)
+  k.drum(x, 0.3925, z, 0.82, 0.045, 0.82, walnut, 'wood')
+  for (const s of sides) {
+    const u = x + s * 0.22
+    k.box(u, 0.352, z, 0.052, 0.036, 0.48, dark, 'wood')
+    k.box(u, 0.023, z, 0.052, 0.046, 0.56, dark, 'wood')
+    for (const t of sides) k.box(u, 0.19, z + t * 0.19, 0.046, 0.31, 0.046, dark, 'wood', 0, -t * 0.24)
+  }
+  k.box(x, 0.17, z - 0.19, 0.44, 0.046, 0.042, dark, 'wood')
 }
 
 export function studyTable(k, x, z, rows) {
@@ -175,13 +210,37 @@ export function studyTable(k, x, z, rows) {
 }
 
 export function pantry(f) {
+  const charcoal = '#46494b'
   f.solid(0, 0.342, 1.8, 0.684)
-  f.box(0, 0.451, 0.325, 1.8, 0.891, 0.65, timber, 'wood')
-  f.box(0, 0.91, 0.342, 1.84, 0.042, 0.687, '#d2cabe')
+  f.box(0, 0.451, 0.325, 1.8, 0.891, 0.65, '#343638')
+  f.box(0, 0.91, 0.342, 1.84, 0.042, 0.687, '#dcd8ce')
   f.box(-0.519, 0.454, 0.67, 0.604, 0.858, 0.051, '#c1c3c5', 'metal')
   f.box(-0.467, 0.78, 0.704, 0.497, 0.032, 0.043, frame)
   f.box(0.475, 1.12, 0.334, 0.6, 0.379, 0.455, steel, 'metal')
   f.box(0.42, 1.128, 0.571, 0.425, 0.27, 0.022, '#171e23')
   f.box(0.718, 1.217, 0.571, 0.074, 0.044, 0.021, '#86b5bc', 'light')
-  for (let i = 0; i < 3; i++) f.box(0.273 + 0.251 * i, 0.49, 0.658, 0.021, 0.207, 0.048, steel, 'metal')
+  // Closed cupboard fronts beside the fridge.
+  for (const x of [-0.013, 0.349, 0.711]) {
+    f.box(x, 0.47, 0.66, 0.35, 0.82, 0.022, charcoal)
+    f.box(x, 0.8, 0.686, 0.18, 0.022, 0.03, steel, 'metal')
+  }
+  openShelves(f)
+}
+
+// Two open levels on a charcoal back, with blond ply edges showing.
+function openShelves(f) {
+  const blond = '#e3c697'
+  f.box(0, 1.481, 0.015, 1.8, 1.1, 0.03, '#35383a')
+  for (const s of sides) f.box(0.884 * s, 1.737, 0.165, 0.032, 0.59, 0.27, blond, 'wood')
+  for (const y of [1.54, 1.88]) {
+    f.box(0, y, 0.159, 1.736, 0.032, 0.258, '#46494b')
+    f.box(0, y, 0.297, 1.736, 0.036, 0.018, blond, 'wood')
+  }
+  // A few jars and stacked dishes, resting on the two shelves.
+  for (const [x, y, w, h, color] of [
+    [-0.64, 1.646, 0.11, 0.18, '#b9c5bd'],
+    [-0.49, 1.621, 0.09, 0.13, '#c8a97c'],
+    [0.38, 1.581, 0.21, 0.05, '#e9e5dc'],
+    [0.62, 1.961, 0.1, 0.13, '#d8d4ca'],
+  ]) f.drum(x, y, 0.16, w, h, w, color)
 }

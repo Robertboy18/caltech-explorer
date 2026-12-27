@@ -1,7 +1,9 @@
+import { armchair } from './bechtelChair'
 import { bench, chair, table } from './roomFurniture'
 import { roundSet, sides, steel } from './roomDetails'
 import { painted } from './roomKit'
-import { bed, daylight, desk, door, lounge, pantry, partition, plaster, strip, studyTable, timber, wardrobe } from './bechtelFixtures'
+import { bed, coffeeTable, daylight, desk, door, lounge, pantry, partition, plaster, strip, studyTable, timber, wardrobe } from './bechtelFixtures'
+import { suiteCarpet, suiteCeiling } from './suiteFinishes'
 import { commons, hexRug } from './bechtelCommons'
 
 // Index 0 remains the dining pavilion. Indices 4–8 are sample layouts, not
@@ -30,11 +32,13 @@ function entrance(k, index, yaw) {
   if (index === 8) Object.assign(spawn, { x: -1.055, z: k.d - 0.78 })
   return {
     customDoor: true,
+    carpet: index >= 5,
     spawn,
     exitZone: [x, k.d - 0.53, 0.55],
     leaveAt: p => p.z > k.d - 0.53 && Math.abs(p.x - x) < 0.55,
     paint(c) {
       if (index === 1) hexRug(c)
+      if (index >= 5) suiteCarpet(c,k)
       if (index === 4) {
         c.fillStyle = '#797975a6'
         c.fillRect(-k.w, -k.d, 2 * k.w, 2 * k.d)
@@ -87,14 +91,14 @@ function single(k, window) {
 
 // The utility cores are closed doors. Preserve the open washbasin recesses
 // rather than extending a solid wall all the way along the corridor.
-function utilities(k, from, to) {
-  const f = k.fixture((from + to) / 2, -k.d + depth + hall, pi)
-  const wing = (to - from - 2.05) / 2
-  for (const side of sides) {
-    const u = side * (1.025 + wing / 2)
-    partition(f, u, -0.94, wing, 1.88, k.h)
-    door(f, u, 0.038, 0.934)
-  }
+// Basin and door centers are estimates from the Housing plans.
+function utilities(k, from, to, basin, doors) {
+  const f = k.fixture(basin, -k.d + depth + hall, pi)
+  for (const [a, b] of [[from, basin - 1.025], [basin + 1.025, to]])
+    partition(f, basin - (a + b) / 2, -0.94, b - a, 1.88, k.h)
+  // A leaf close to the end of its core narrows to stay on the wall.
+  for (const x of doors)
+    door(f, basin - x, 0.038, Math.min(0.934, 2 * Math.min(x - from, to - x) - 0.022))
   partition(f, 0, -1.283, 2.05, 1.19, k.h)
   f.solid(0, -0.384, 2.042, 0.604)
   f.box(0, 0.805, -0.383, 2.048, 0.074, 0.608, '#e3ddd8')
@@ -115,6 +119,11 @@ function closedFront(k, from, to, doorX) {
   door(k.fixture(doorX, front, pi), 0, 0.038, 0.934)
 }
 
+// A closed leaf on the end wall, facing down the hall. Side is the sign of x.
+function hallEnd(k, side) {
+  door(k.fixture(side * (k.w - 0.05), -k.d + depth + hall / 2, -side * pi / 2), 0, 0, 0.934)
+}
+
 function linearSuite(k, window, beds) {
   const left = beds === 4 ? 0 : 4
   const right = beds - left
@@ -125,16 +134,17 @@ function linearSuite(k, window, beds) {
       bedroom(k, window, start + bay * (i + 0.5), -k.d, 0, i % 2 === 0 ? 1 : -1, i === count - 1)
     }
   }
-  window(k.fixture(center, -k.d, 0), 0, b - a - 0.47, 0.48)
-  for (let x = -k.w + 1.4; x < k.w; x += 3.25) strip(k, x, 0.89, k.h)
-  strip(k, center, -1.96, k.h, 1.88)
-  strip(k, center, 2.44, k.h)
+  window(k.fixture(center, -k.d, 0), 0, b - a - 0.47, 0.703, true)
+  const [leftWall,rightWall] = beds===4 ? [-k.w,-2.049] : beds===6 ? [-.203,4.743] : [-2.57,3.234]
+  suiteCeiling(k,leftWall,rightWall,.06,k.d,center,b-a)
+  for (let x = -k.w + 1.4; x < k.w; x += 3.25)
+    if (x < leftWall-.61 || x > rightWall+.61) strip(k, x, 0.89, k.h)
   if (beds === 4) {
     bench(k, center, -2.9, 2.24, 0, '#617278', 3)
-    table(k, center, -1.279, 0.68, 0.68, 0.413, '#c5ac83', true)
-    bench(k, center - 0.899, -0.412, 0.88, pi * 0.82, '#b6623d', 1)
+    coffeeTable(k, center, -1.279)
+    armchair(k, center - 0.899, -0.412, 0.88, pi * 0.82)
     roundSet(k, center + 0.561, 2.049, 1.08, 4, '#475658', '#d7b080')
-    utilities(k, -2.049, k.w)
+    utilities(k, -2.049, k.w, 1.6, [0, 3.2, 5.95])
     pantry(k.fixture(-2.05, 2.687, -pi / 2))
   } else {
     // The published 8-bed example has the long sofa on the left.
@@ -145,15 +155,17 @@ function linearSuite(k, window, beds) {
       // (estimate), with closed fronts at the far left and right of entry.
       const from = 2 * -4.08 - edge
       closedFront(k, -k.w, from, (from - k.w) / 2)
-      utilities(k, from, edge)
+      utilities(k, from, edge, -4.08, [-6.531, -1.629])
       closedFront(k, 4.743, k.w, 8.1)
+      hallEnd(k, 1)
       pantry(k.fixture(edge, 2.69, pi / 2))
       table(k, 2.114, 2.442, 0.814, 1.934, 0.75, timber)
       for (const s of sides) for (const z of [1.8, 2.44, 3.08])
         chair(k, 2.114 + s * 0.749, z, -s * pi / 2, steel)
     } else {
-      utilities(k, -k.w, -2.57)
-      utilities(k, edge, k.w)
+      utilities(k, -k.w, -2.57, -8.045, [-9.6, -6.49, -3.56])
+      utilities(k, edge, k.w, 8.005, [3.64, 6.44, 9.57])
+      for (const side of sides) hallEnd(k, side)
       pantry(k.fixture(edge, 2.69, -pi / 2))
       table(k, 0.287, 2.127, 1.392, 1.392, 0.75, timber)
       for (const s of sides) for (const t of sides) {
@@ -172,7 +184,7 @@ function doubleLoadedSuite(k, window) {
       const z = (i - 2.5) * bay * side
       bedroom(k, window, side * k.w, z, -side * pi / 2, i % 2 === 0 ? 1 : -1, i === 5)
     }
-    for (const z of [-3.107, 0.066, 3.239, 6.412]) strip(k, side * 2.753, z, k.h)
+    for (const z of [0.066, 3.239, 6.412]) strip(k, side * 2.753, z, k.h)
   }
   partition(k, 0, 2.055, 3.958, 6.353, k.h)
   for (const s of sides) {
@@ -181,20 +193,19 @@ function doubleLoadedSuite(k, window) {
   }
   pantry(k.fixture(0.13, -1.13, pi))
   studyTable(k, 0, -3.267, 6)
-  strip(k, 0, -3.267, k.h, 2.125)
-  window(k.fixture(0, -k.d, 0), 0, 5.518, 0.475)
+  suiteCeiling(k,-k.w+depth,k.w-depth,-4.465,-1.13,0,2*(k.w-depth))
+  window(k.fixture(0, -k.d, 0), 0, 5.518, 0.703, true)
   bench(k, 0.416, -6.946, 2.496, 0, '#506572', 3)
   bench(k, 1.993, -6.344, 1.978, -pi / 2, '#506572', 2)
-  bench(k, -1.336, -5.239, 0.923, pi * 0.676, '#bb673b', 1)
-  table(k, 0.115, -5.366, 0.689, 0.689, 0.425, '#bb9b70', true)
-  strip(k, 0, -6.12, k.h)
+  armchair(k, -1.336, -5.239, 0.923, pi * 0.676)
+  coffeeTable(k, 0.115, -5.366)
   bench(k, 2.431, 7.107, 0.918, -pi * 0.78, '#786759', 1)
   table(k, 1.4, 6.985, 0.746, 0.746, 0.434, '#cfa869', true)
 }
 
 function space(index, name, w, d, yaw, layout) {
   return ['Bechtel · ' + name, w, d, index < 4 ? 3.08 : 2.84, k => {
-    layout(k, daylight(k))
+    layout(k, daylight(k, index >= 5))
     return entrance(k, index, yaw)
   }, index === 4 ? '#888884' : floor]
 }
