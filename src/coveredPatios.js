@@ -31,7 +31,7 @@ export function patioWall(b, point, side, base) {
   })
 }
 
-function doorway(b, x, y, wall, dir) {
+function doorway(b, x, y, wall, dir, east) {
   const start = b.count
   function slab(u, v, w, h, d, t, c) {
     b.box(x + u, y + v, wall - dir * d, w, h, t, c)
@@ -50,6 +50,16 @@ function doorway(b, x, y, wall, dir) {
   slab(0, 1.464, 1.68, 2.943, 0.208, 0.033, '#50443d')
   pane(0, 2.618, 1.522, 0.477, 0.251, '#38454a')
   for (const side of [-1, 1]) {
+    // The July 16, 2026 repair photos show nine-light casements above
+    // the east ramp and outer return. Their size and setback are estimates.
+    if (east) {
+      const center = side * 2.57
+      slab(center, 1.92, 1.22, 1.51, 0.018, 0.084, iron)
+      slab(center, 1.15, 1.28, 0.058, 0.043, 0.139, '#d6cbbb')
+      for (let col = -1; col <= 1; col++)
+        for (let row = -1; row <= 1; row++)
+          pane(center + col * 0.38, 1.92 + row * 0.477, 0.341, 0.435, 0.073, '#38454a')
+    }
     const u = side * 0.39
     slab(u, 1.162, 0.742, 2.293, 0.235, 0.041, '#3a332d')
     pane(u, 1.353, 0.625, 1.684, 0.2895, '#415c6b')
@@ -76,16 +86,19 @@ function doorway(b, x, y, wall, dir) {
   })
 }
 
-export function guard(b, x, z, dx, dz, run, low, high, bottom = low - 1.29, cap = iron) {
+export function guard(b, x, z, dx, dz, run, low, high, options = {}) {
+  const { bottom = low - 1.29, cap = iron, centerRail = false } = options
   const yaw = Math.atan2(-dz, dx),
     rise = high - low
   const X = x + (dx * run) / 2,
     Z = z + (dz * run) / 2,
     mid = (high + low) / 2
-  const count = Math.ceil(run / 0.148)
+  // The divider is a handrail on widely spaced posts. Its full length
+  // still blocks both wheels and low flight between the posts.
+  const count = centerRail ? 3 : Math.ceil(run / 0.148)
   for (let i = 0; i <= count; i++) {
     const t = i / count,
-      w = i % 7 && i !== count ? 0.021 : 0.042
+      w = centerRail ? 0.034 : i % 7 && i !== count ? 0.021 : 0.042
     b.box(x + dx * t * run, low + t * rise + 0.462, z + dz * t * run, w, 1.008, w, iron)
   }
   b.box(
@@ -93,8 +106,8 @@ export function guard(b, x, z, dx, dz, run, low, high, bottom = low - 1.29, cap 
     mid + 0.965,
     Z,
     Math.hypot(run, rise) + 0.065,
-    0.064,
-    0.072,
+    centerRail ? 0.038 : 0.064,
+    centerRail ? 0.04 : 0.072,
     cap,
     yaw,
     Math.atan2(rise, run),
@@ -130,10 +143,20 @@ function approach(b, x, z, dx, dz, width, low, top, split) {
       d = dz ? step : width
     b.tread(X, level - h / 2, Z, w, h, d, plaster)
     b.box(X, level - 0.028, Z, w + 0.026, 0.06, d + 0.026, tile)
+    if (split) {
+      // Tile returns around the nosing, leaving the side plaster exposed.
+      const face = z + dz * (i * step - 0.006)
+      const edge = dz * (w / 2 - 0.015),
+        left = X + edge,
+        right = X - edge,
+        sill = level - (top - low) / n,
+        lip = level - 0.051
+      b.quad([left, sill, face], [right, sill, face], [right, lip, face], [left, lip, face], tile)
+    }
   }
   const v = width / 2 - 0.065
   for (const d of split ? [-v, 0, v] : [-v, v])
-    guard(b, x + dz * d, z - dx * d, dx, dz, run, low, top)
+    guard(b, x + dz * d, z - dx * d, dx, dz, run, low, top, { centerRail: d === 0 })
 }
 
 function sideRamp(b, side, dir, z, top, ground, width, depth) {
@@ -177,7 +200,7 @@ export function coveredPatios(b, base, ground, dir) {
       depth = side > 0 ? 2.32 : 4.046
     const z = cz + dir * (13.375 - depth / 2)
     const front = z - (dir * depth) / 2
-    doorway(b, x, y, wall, dir)
+    doorway(b, x, y, wall, dir, side > 0)
     b.tread(x, y - 0.765, z, width, 1.53, depth, plaster)
     b.box(x, y - 0.027, z, width + 0.008, 0.059, depth + 0.013, tile)
     if (side > 0) {
