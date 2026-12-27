@@ -126,15 +126,22 @@ test('opposing signal axes clear before the next green', () => {
   }
 })
 test('the sloping Bechtel approach is open up to the recessed doors', () => {
-  for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
-  const base = at(56.3, -282.2).base
-  expect(at(56.3, -282.2, base + 2.5)?.code).toBe('014')
-  expect(at(56.3, -282.2, base + 3)?.code).toBe('014')
-  expect(at(55.2, -280, base + 4)?.code).toBe('014')
-  for(let z=-267;z>-282;z-=.25) {
-    expect(at(55.2,z,base+1)).toBeUndefined()
-    expect(grid.elevation(55.2,z)).toBeGreaterThanOrEqual(grid.elevation(55.2,z+.25)-.001)
+  // The concrete wing ends at 55.98. A narrow separation, visible in
+  // the tour, precedes the black pavilion and its mapped recess.
+  for (let x = 54.1; x < 55.98; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
+  const base = at(55.2, -282.2).base
+  for (const h of [1, 2.5, 3, 4, 7]) expect(at(55.2, -280, base + h)?.code).toBe('014')
+  for (let x = 58.09; x < 64.4; x += .1)
+    for(const h of [1, 2.5, 3]) expect(at(x, -279.98, base + h)?.code).toBe('014')
+  for (const x of [60, 61.24, 62.5]) {
+    expect(at(x,-278.5,base+4)?.code).toBe('014')
+    for(let z=-267;z>-279.75;z-=.25) {
+      expect(at(x,z,base+1)).toBeUndefined()
+      expect(grid.elevation(x,z)).toBeGreaterThanOrEqual(grid.elevation(x,z+.25)-.001)
+    }
   }
+  expect(at(55.2,-280,base+8.2)).toBeUndefined()
+  expect(at(61.24,-280,base+6.2)).toBeUndefined()
 })
 
 test('walking straight from the Braun tour stop reaches the gym entrance', () => {

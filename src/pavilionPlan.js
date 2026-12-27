@@ -13,12 +13,45 @@ export function fromCampus(x, z) {
   return [-s * dx - c * dz, c * dx - s * dz - pavilion.west]
 }
 
+// Facilities maps the recessed glass between (58.09,-279.98) and
+// (64.39,-279.99). The roof returns to a straight line along Moore
+// Walk. The north wall still follows the angled edge of the lawn.
+export const gate = { x: 61.24, z: -279.98 }
+export const hallRoof = [[56.9,-277.52], [94.62,-277.52], [97.08,-295.03], [59.55,-300.26], [56.9,-281.18]]
+export const gateTrees = [
+  [54.83, -273.35, 4.54], [65.91, -273.19, 5.13], [67.06, -269.1, 4.76],
+]
+// Return walls estimated from the planted edges on the site plan.
+export const gateWalls = [
+  [64.38,-269.16,.27,5.28], [66.54,-271.8,6.14,.28], [63.61,-273.59,.28,3.58],
+  [66.66,-275.27,5.92,.22], [69.51,-273.58,.2,3.34],
+  [67.1,-266.62,5.02,.2], [69.51,-269.18,.2,4.96],
+]
+export const gateBeds = [
+  [66.62,-273.54,5.76,3.34], [66.98,-269.17,4.93,4.93],
+]
+export const gateLamps = [[57.96,-268.87], [57.96,-271.9], [57.96,-275.05]]
+
+export function gatePaving(c, atlas = false) {
+  c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
+  c.fillRect(57.8, -280.1, 6.8, 13.72)
+  c.fillRect(63.6, -279.98, 24.1, 4.6)
+  c.fillStyle = atlas ? '#648048' : '#52633b'
+  c.fillRect(47.1, -278.04, 10.99, 11.59)
+  if (!atlas) {
+    c.fillStyle='#977355'
+    c.fillRect(51.2,-270.5,6.87,4.05)
+  }
+  c.fillRect(63.73, -275.38, 5.88, 3.58)
+  c.fillRect(64.5, -271.78, 5.11, 5.26)
+}
+
 // Centre, span and storeys of the residence wings facing this courtyard.
 export const wings = [
   [44.78, -327.02, 54.1, 16.52, 3, [0, 1, 2, 3]],
   [95.15, -332.86, 41.42, 16.47, 3, [0, 1, 2, 3]],
   [27.03, -298.52, 17.14, 40.81, 2, [0, 1, 3]],
-  [44.27, -282.83, 17.3, 9.41, 2, [0, 1, 2]],
+  [45.8, -282.83, 20.36, 9.41, 2, [0, 1, 2]],
   [107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3]],
   [110.15, -319.9425, 10.83, 9.365, 3, [1, 3]],
 ]
@@ -45,7 +78,7 @@ export function louvres(box, w, levels) {
 // Omit entire bays, including projecting sills, at wing joins.
 export function hiddenBay(x, z, face, floor, u) {
   // Concrete at the courtyard turn. No window sill can cross the stair.
-  if (x === 44.27 && face === 2 && x - u > 45.92) return true
+  if (x === 45.8 && (face === 1 || (face === 2 && x - u > 45.92))) return true
   if (x === 107.89 && face === 2 && x - u + 1.08 > 104.735) return true
   if (x === 95.15 && face === 0 && x + u + 1.08 > 104.735) return true
   if (x === 44.78 && face === 0 && floor < 2 && x + u - 1.08 < 35.6) return true
@@ -61,10 +94,6 @@ export function westStair(draw, support, guard) {
   const turn = 47.82, west = 45.92, east = 57.6
   const width = 1.38, mid = -289.11, count = 12, run = .285, rise = 4.13 / (2 * count)
   const length = run * count, end = turn + length, half = count * rise
-  // Continue the wing to the end of the surveyed wall at the shared
-  // landing. The ground-floor return stops short of the recessed gate.
-  draw(54.44, 3.57, -284.85, 3.08, 7.54, 5.29, '#b8b1a5')
-  draw(54.44, 7.4, -284.85, 3.08, .14, 5.29, '#dedbd0')
   const plate = (x, y, z, w, d, h) => {
     draw(x, y - h / 2, z, w, h, d, steel)
     support?.(x, y - h / 2, z, w, h, d, steel)

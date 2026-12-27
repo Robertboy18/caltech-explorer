@@ -13,7 +13,7 @@ import { diamond, track, trackColor, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
-import { westApron } from './pavilionPlan'
+import { westApron, gatePaving } from './pavilionPlan'
 import { oliveLawns } from './oliveTerraces'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 // The walk-through shows pavement up to the garden wall beneath both
@@ -31,9 +31,7 @@ export function entrySurfaces(c, atlas = false) {
   westApron(c, atlas)
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
   c.fillRect(67.84, 104.08, 3.23, 5.35)
-  c.fillStyle = atlas ? '#648048' : '#52633b'
-  c.fillRect(57.17, -277.15, 7.74, 4.59)
-  c.fillRect(57.81, -272.53, 7.1, 5.89)
+  gatePaving(c, atlas)
 }
 
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn
@@ -316,10 +314,6 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-170.2,-327.5,8.2,7.9)
   if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
   c.fillRect(-218,-278,6,7)
-  c.fillStyle=atlas?'#fff9e9':colors.Path
-  c.fillRect(53.3,-282.2,3.8,15.7)
-  c.fillRect(52.8,-278.5,4.25,12)
-  c.fillRect(52.8,-272.6,4.88,6.1)
   // Return the Kerckhoff verge to lawn and fill the recessed South Mudd bed.
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-232,60,10,11)

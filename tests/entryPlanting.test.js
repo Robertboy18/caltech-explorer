@@ -23,10 +23,10 @@ test('the map reaches the Guggenheim door between its two planting strips', () =
 
 test('both trees on the Bechtel approach are in beds away from the gate walk', () => {
   const at = rectangles(true)
-  for (const [x,z] of [[60.15, -274.28],[63.16, -269.14]]) {
+  for (const [x,z] of [[65.91, -273.19],[67.06, -269.1]]) {
     expect(at(x,z)?.color).toBe('#648048')
-    expect(at(x,z)?.x).toBeGreaterThan(57)
-    expect(at(x,z)?.x + at(x,z)?.w).toBeLessThan(65.4)
-    expect(at(55.2,z)?.color).toBe('#fff9e9')
+    expect(at(x,z)?.x).toBeGreaterThan(63)
+    expect(at(x,z)?.x + at(x,z)?.w).toBeLessThan(70)
+    expect(at(61.24,z)?.color).toBe('#fff9e9')
   }
 })

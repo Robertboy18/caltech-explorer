@@ -310,8 +310,8 @@ test('a distant door with no bike clearance still offers a short walking finish'
 // Unconnected nodes must have no inward edges either. One byte encodes
 // both walking and cycling in the four forward directions.
 test.each([
-  ['Bechtel tree', 60, -274],
-  ['Bechtel tree', 63, -269],
+  ['Bechtel tree', 66, -273],
+  ['Bechtel tree', 67, -269],
   ['Broad Café counter', -141, -231],
   ['Broad Café counter', -140, -232],
   ['Chen pier', -165, -306],
@@ -348,9 +348,9 @@ test('the south Bechtel approach faces the recessed Moore Walk doors', () => {
   const south = approaches({ code: '014' }).find(p => p.name === 'South entrance')
   expect(south.face).toBe(0)
   const [x,z] = south.position
-  expect(Math.abs(x-55.2)).toBeLessThan(.23)
-  expect(z).toBeGreaterThan(-281.1)
-  expect(z).toBeLessThan(-279.2)
+  expect(Math.abs(x-61.24)).toBeLessThan(.23)
+  expect(z).toBeGreaterThan(-279.1)
+  expect(z).toBeLessThan(-277.2)
   for(let i=0; i<=10; i++) expect(staticBlock(x, z+i*.4)).toBe(false)
 })
 

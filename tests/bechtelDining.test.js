@@ -116,7 +116,7 @@ test('the west run and garden furniture stay in place when entering the hall', (
 
 test('one tree occupies each entrance planting spot from both sides of the glass', () => {
   const {trunks} = patioGeometry()
-  for (const at of [[60.15,-274.28],[63.16,-269.14]]) {
+  for (const at of [[65.91,-273.19],[67.06,-269.1]]) {
     const [x,z] = fromCampus(...at)
     expect(trunks.filter(([a,b]) => Math.hypot(a-x,b-z)<.5)).toHaveLength(1)
   }

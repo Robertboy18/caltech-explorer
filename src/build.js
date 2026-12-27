@@ -85,7 +85,7 @@ import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
-import { courtTrees as pavilionTrees } from './pavilionPlan'
+import { courtTrees as pavilionTrees, gateTrees } from './pavilionPlan'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
 import { catalinaBuilding } from './catalina'
@@ -827,11 +827,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   ])
     plant(x, z, 0, size, true)
   // Frame the Moore Walk approach from the planting beds, clear of the ramp.
-  trees.push(
-    [49.3, -273.7, 0, 5.1],
-    [60.15, -274.28, 0, 5.94, 0, 0, 'olive', .93],
-    [63.16, -269.14, 0, 5.2, 0, 0, 'olive', .81],
-  )
+  for (const [i, [x,z,h]] of gateTrees.entries())
+    trees.push(i ? [x, z, 0, h, 0, 0, 'olive', i === 1 ? .93 : .81] : [x, z, 0, h])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
     // Retain the gap on Catalina Ave at 370. It used to depend on the

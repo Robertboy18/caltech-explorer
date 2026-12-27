@@ -1,3 +1,4 @@
+import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
 import { pondLawn } from './lilyEntry'
 import { olivePlanter, plantOlive } from './oliveWalk'
@@ -297,8 +298,19 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   yield
   rosettes(scene,tiles,ground)
+  // Fill the raised beds with the same instanced grass as the rest of
+  // campus. Append the batch last, preserving the other tiles' seed.
+  const south = []
+  for (const [x,z,w,d] of [...gateBeds,[54.17,-273.75,6.85,6.36]]) {
+    const top = x > 60 ? ground(x,z)+.23 : undefined
+    for (let i=.26; i<w-.16; i+=.415) for (let j=.26; j<d-.16; j+=.418) {
+      const u=x+i-w/2+.094*Math.sin(j*4+i), v=z+j-d/2+.105*Math.cos(j+i*6)
+      const h=(x > 60 ? .421 : .643)+.149*Math.sin(2*u+4*v)
+      south.push([u,top ?? ground(u,v),v,h])
+    }
+  }
   const obj = new T.Object3D()
-  for (const tile of Object.values(tiles)) {
+  for (const tile of [...Object.values(tiles),south]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0

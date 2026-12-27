@@ -128,6 +128,7 @@ try {
         [-184, 4, -167, 8], // Church racks
         [-8, 103, -6, 104], // Throop Garden phone
         [41, -310, 81, -287], // Bechtel terrace, switchback and apron
+        [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
         for (let tx = Math.floor(left / 8); tx < right / 8; tx++)

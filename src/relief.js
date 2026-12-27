@@ -196,8 +196,8 @@ export function terrainSampler({ relief, near }, data) {
         ),
       )
     // Gentle rise from the north brick edge of Moore Walk to the entry.
-    if (x > 49 && x < 62 && z > -281 && z < -265) {
-      const edge = Math.min(x - 49, 62 - x, -265 - z, z + 281)
+    if (x > 49 && x < 67 && z > -281 && z < -265) {
+      const edge = Math.min(x - 49, 67 - x, -265 - z, z + 281)
       const ramp = 3.49 + .52 * T.MathUtils.clamp((-266.54 - z) / 11.96, 0, 1)
       h = blend(h, ramp, T.MathUtils.smoothstep(edge, 0, 1.5))
     }

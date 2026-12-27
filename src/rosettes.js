@@ -60,6 +60,12 @@ export function rosettes(scene, tiles, ground) {
         return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
       }),
     ),
+    // Low blue-green plants at the foot of Bechtel's two-storey screen.
+    Array.from({length: 45}, (_, i) => {
+      const x = 52.25 + (i % 9) * .625 + .097 * Math.sin(i * 2.4)
+      const z = -269.73 + Math.floor(i / 9) * .637 + .131 * Math.cos(i * 5)
+      return [x, ground(x,z), z, .88 + .21*Math.sin(i*4)]
+    }),
     // Lura's narrow island south of the two flights, and the Holliston beds.
     [
       [-179, -268.7],

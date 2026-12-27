@@ -1,9 +1,10 @@
-import { pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
+import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
   northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
 import { facade } from './campus'
 import { neutralWash } from './lighting'
 import { pane, grasses, solar, graphite, oak } from './commons'
 const { PI } = Math
+const standingSeam = '#353538'
 const concrete = '#b8b1a5',
   wood = '#ab683c',
   cap = '#dedbd0',
@@ -53,7 +54,7 @@ export function bechtel(b, glass, o, ground) {
           const u = ((k + 0.5 - bays * 0.5) * len) / bays
           if (hiddenBay(x, z, i, j, u)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
-          if (x === 44.27 && i === 0 && k >= bays - 2) {
+          if (x === 45.8 && i === 0 && k >= bays - 2) {
             // A screened, two-storey window fills the end of the wing by the gate.
             if (k === bays - 1) {
               const mid = len / 2 - 3.24
@@ -68,7 +69,7 @@ export function bechtel(b, glass, o, ground) {
             continue
           }
           const study =
-            k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
+            x !== 45.8 && k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
           if (!study && bays > 7 && k % 7 === 0) continue
           const W = study ? len / bays : 1.78,
             H = study ? 3.52 : 2.36,
@@ -142,10 +143,27 @@ export function bechtel(b, glass, o, ground) {
     f = facade(b, pavilion.x, y, pavilion.z, turn),
     { box, pt } = f
   box(0, -0.29, 0, 36.75, 0.68, 18.27, '#c5bcb0')
-  box(0, 4.68, 0, 37, 1.48, 18.22, steel)
-  box(0, 3.925, 0, 36.85, 0.115, 18.22, wood)
-  box(0, 5.44, 0, 36.64, 0.16, 17.97, cap)
-  solar(b, f, 29, 14, 5.55)
+  // The north edge follows the glass. The south edge runs parallel
+  // to Moore Walk, shading the full depth of the entrance and patio.
+  const roof = h => hallRoof.map(([x,z]) => [x, y + h, z])
+  const top = roof(5.52), underside = roof(3.87)
+  b.quad(...top.slice(0,4), cap)
+  b.quad(top[0],top[3],top[4],top[4],cap)
+  b.quad(...underside.slice(0,4).reverse(), wood)
+  b.quad(underside[0],underside[4],underside[3],underside[3],wood)
+  for (let i=0; i<hallRoof.length; i++) {
+    const j=(i+1)%hallRoof.length
+    b.quad(underside[i],underside[j],top[j],top[i],standingSeam)
+    const [x,z]=hallRoof[i], [X,Z]=hallRoof[j]
+    const width=Math.hypot(X-x,Z-z)
+    const edge=facade(b,(x+X)/2,y,(z+Z)/2,Math.atan2(z-Z,X-x))
+    const n=Math.ceil(width/(i === 0 ? .36 : .82))
+    for(let k=0;k<n;k++)
+      edge.box(((k+.5)/n-.5)*width,4.68,.016,.027,1.6,.045,'#222329')
+    edge.box(0,5.49,.01,width,.08,.065,'#24292f')
+  }
+  // East-west banks leave the narrowing northern corners uncovered.
+  solar(b, facade(b, 78.1, y, -286.76, 0), 27.5, 14, 5.56)
   b.fine(() => diningWindows(b, f))
   const yaw = PI / 2 + turn
   const [gx, , gz] = pt(pavilion.west, 0, 0)
@@ -174,8 +192,6 @@ export function bechtel(b, glass, o, ground) {
   box(3.938, 1.956, 0, .2, 3.82, 14.24, wood)
   box(3.812, 1.73, 0, .082, 3.35, 7.1, '#282524')
   for (let s of [-1, 1]) {
-    for (let j = -18; j <= 18; j++)
-      box(j, 4.72, s * 9.14, 0.055, 1.44, 0.092, '#20242a')
     const z = s * pavilion.halfWidth
     pane(glass, f, -16.15, z, 32.35, 3.86, .05)
     for (const u of sidePosts) box(pavilion.west+u, 1.98, z, .063, 3.86, .134, graphite)
@@ -204,9 +220,6 @@ export function bechtel(b, glass, o, ground) {
         side.box(i * 1.8, 1.98, 0, .067, 3.86, .15, graphite)
       side.box(0, 2.942, 0, 14.4, .085, .15, graphite)
     }
-    side.box(0, 4.63, 2.32, 18.2, 1.52, 0.2, steel)
-    for (let i = -9; i <= 9; i++)
-      side.box(i, 4.63, 2.44, 0.049, 1.52, 0.081, graphite)
   }
   // Continue the pavilion to the east wing on Moore Walk. The last bay
   // overlaps the residence to close the angled joint.
@@ -260,71 +273,62 @@ export function bechtel(b, glass, o, ground) {
   }
 }
 
-// Estimated from the Moore Walk view. The recessed doors stay on the
-// former gate line, with the roof overlapping the angled dining fascia.
+// The tour shows a pair of doors with sidelights at the back of the
+// recess. Sizes of the leaves, pulls and notices are estimates.
 function mooreEntrance(b, y, ground) {
   const dark = '#24292f', timber = '#995735', white = '#e1dfd4'
-  const { box } = facade(b, 55.2, y, -282.2, 0)
-  box(.32, 4.67, 1.8, 5.32, 1.5, 3.8, steel)
-  box(.32, 5.44, 1.8, 5.37, .12, 3.84, dark)
-  box(2.61, 1.89, 1.8, .49, 4.1, 3.8, steel)
-  box(0, 3.89, 1.82, 3.94, .12, 3.73, timber)
-  for (let i = 0; i <= 20; i++)
-    box(-2.31 + i * .26, 4.67, 3.72, .028, 1.48, .056, dark)
-  for (let i = 0; i < 14; i++)
-    box(0, 3.82, .15 + i * .26, 3.94, .022, .018, '#6c432c')
+  const { box, pt } = facade(b, gate.x, y, gate.z, 0)
+  // The concrete wing stops short of this pier. Daylight shows above
+  // the lower connection rather than a full second storey.
+  box(-3.74, 1.82, -.15, 1.2, 4.1, 5.22, standingSeam)
+  for (let u=-4.25; u< -3.11; u+=.36) box(u,1.93,2.47,.027,3.89,.044,graphite)
+  box(.01, 3.84, 1.16, 6.27, .082, 2.53, timber)
+  for (let i = 0; i < 11; i++)
+    box(0, 3.794, .07 + i * .224, 6.24, .019, .018, '#6c432c')
   for (const side of [-1, 1]) {
-    box(side * 2.13, 1.89, 1.8, .48, 4.1, 3.8, steel)
-    box(side * 1.89, 1.89, 1.84, .1, 3.92, 3.73, timber)
-    box(side * 1.795, 1.9, 0, .202, 3.86, .21, timber)
+    box(side * 2.726, 1.89, -1.41, .82, 4.04, 3.11, timber)
+    box(side * 1.69, 3.777, 1.21, .066, .031, .109, '#ffe8ac')
   }
-  // Timber returns to a recessed screen. Keep the gate closed and
-  // leave the middle of the approach clear up to the existing gate line.
-  box(0, 3.27, 0, 3.4, 1.23, .21, timber)
-  box(0, 1.326, -.07, 3.48, 2.69, .15, graphite)
-  box(0, 2.42, .035, 3.4, .424, .045, '#333c3d')
-  for (let i = -1.5; i <= 1.5; i++)
-    box(i * .842, 1.12, .029, .812, 2.17, .06, '#464948')
-  for (const u of [-1.67, -.843, 0, .843, 1.67])
+  box(0, 3.25, -.055, 4.74, 1.19, .27, timber)
+  box(0, 1.326, -.07, 4.74, 2.69, .15, graphite)
+  box(0, 2.42, .035, 4.73, .424, .045, '#333c3d')
+  // Let the dark panes catch a little bounced light under the soffit.
+  // One dim light behind the entire entrance. Individual residential
+  // window masks would make adjacent door leaves light up separately.
+  for (const u of [-1.69,-.56,.56,1.69]) {
+    const pane = (side, v) => pt(u + side * .5475, v, .059)
+    b.quad(pane(-1,.035),pane(1,.035),pane(1,2.205),pane(-1,2.205),'#262727',1,.135)
+  }
+  for (const u of [-2.36, -2.25, -1.125, 0, 1.125, 2.25, 2.36])
     box(u, 1.32, .08, .047, 2.64, .074, dark)
-  for (const v of [.063, .362, 2.18, 2.611]) box(0, v, .075, 3.39, .047, .077, dark)
+  for (const v of [.063, .362, 2.18, 2.611]) box(0, v, .075, 4.73, .047, .077, dark)
   for (const side of [-1, 1]) {
     box(side * .153, .984, .133, .044, .329, .054, '#959b95')
     for (const v of [.841, 1.127]) box(side * .153, v, .085, .044, .044, .067, '#757c78')
-    box(side * 1.262, .176, .075, .76, .27, .045, dark)
+    box(side * 1.69, .176, .075, 1.06, .27, .045, dark)
   }
   // Two sheets pinned to one leaf. Their contents are not legible.
-  box(-.347, 1.577, .068, .417, .176, .021, white)
-  box(-.244, 1.386, .068, .211, .211, .021, white)
+  box(-.367, 1.59, .068, .417, .176, .021, white)
+  box(-.264, 1.37, .068, .211, .211, .021, white)
+  for (const u of [-.552, -.183])
+    box(u, 1.655, .081, .017, .018, .008, '#9c9684')
   // Low concrete planter returns step back near the doors.
-  for (const [x,z,w,d] of [[57.68,-269.52,.28,5.94],[60.68,-272.55,8.5,.28],[57.06,-275.02,.26,4.78]]) {
+  for (const [x,z,w,d] of gateWalls) {
     const top = ground(x,z) + .46
     b.box(x,top-.52,z,w,1.04,d,white)
+    b.contacts?.box(x,z,w,d,0,top-1.04,top)
   }
-  for (const z of [-268.8,-273.6,-277.1]) {
-    const h = ground(52.32,z)
-    b.cyl(52.32,h+.36,z,.094,.74,graphite)
-    b.cyl(52.32,h+.72,z,.096,.08,'#ffedc3')
+  for (const [x,z,w,d] of gateBeds) {
+    const top=ground(x,z)+.23
+    b.box(x,top-.19,z,w,.38,d,'#96704d')
+    b.contacts?.box(x,z,w,d,0,top-.42,top)
   }
-  grasses(b, ground, 50.1, -274.7, 3.7, 4.3, 44)
-  // Blue-green rosettes in front of the screen, and low planting under
-  // the pair of trees on the other side of the clear concrete approach.
-  for (let i = 0; i < 24; i++) {
-    const x = 49.36 + (i % 6) * .513 + Math.sin(i * 2.4) * .134
-    const z = -268.74 + Math.floor(i / 6) * .51 + .137 * Math.cos(i * 5)
-    const base = ground(x, z)
-    for (let j = 0; j < 13; j++) {
-      const u = Math.cos(j * 2.4 + i), v = Math.sin(j * 2.4 + i)
-      const r = .37 - j * .023, h = .47 - .81 * r + .048 * Math.sin(i * 3)
-      b.quad([x, base - .015, z],
-        [x + u * .121 + v * .074, base + h * .54, z + v * .121 - u * .074],
-        [x + u * r, base + h, z + v * r],
-        [x + u * .121 - v * .074, base + h * .54, z + v * .121 + u * .074],
-        ['#719790', '#779e8c', '#609185', '#52816e'][(i + j) % 4])
-    }
+  for (const [x,z] of gateLamps) {
+    const h = ground(x,z)
+    b.cyl(x,h+.36,z,.094,.74,graphite)
+    b.cyl(x,h+.72,z,.096,.08,'#ffedc3')
+    b.contacts?.box(x,z,.19,.19,0,h-.1,h+.77)
   }
-  grasses(b, ground, 60.39, -274.51, 5.44, 2.73, 63)
-  grasses(b, ground, 60.85, -269.42, 4.96, 4.6, 59)
 }
 
 // From Moore Walk visitors see the west hall through the pavilion glass.

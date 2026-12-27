@@ -10,7 +10,7 @@ import { createWorld } from '../rooms/world'
 import { grid, survey } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
 import { obstruction } from '../src/navigation'
-import { occupied } from '../src/geo'
+import { roofAt, occupied } from '../src/geo'
 import { entrySurfaces } from '../src/surfaces'
 import { inside } from '../src/polygons'
 import campus from '../public/data/campus.json'
@@ -143,4 +143,40 @@ test.each([0,2])('mode %i can traverse the turn in the shared world in both dire
   }
   const start = stairPlayer(3,49.4,-289.8,mode)
   expect(acceptMove(room,start,{...start.pose,z:-288.42,y:ground(49.4,-288.42),yaw:Math.PI},t+200).pose).toBeNull()
+})
+
+test.each([false, true])('the south approach and the turn past the two beds stay clear (bike %s)', bike => {
+  for (let z = -264; z >= -278.6; z -= .15)
+    for (const x of [60,61.24,62.5]) expect(block(x,z,bike), x+','+z).toBe(false)
+  for (let x = 61.24; x < 82; x += .17) expect(block(x,-276.36,bike), String(x)).toBe(false)
+  for (const [x,z] of [[64,-273],[64.4,-269.35],[68,-271.8],[57.96,-271.9],[61.24,-279.96]])
+    expect(block(x,z,bike), x+','+z).toBe(true)
+})
+
+test('the pavilion roof is parallel to the walk at the south and angled above the north patio', () => {
+  const at = (x,z,h) => occupied([residence], x, z, residence.base+h)
+  for (const x of [57.5, 61, 67, 81, 92]) {
+    expect(at(x,-277.63,4.7)).toBe(residence)
+    expect(at(x,-277.2,4.7)).toBeUndefined()
+    expect(at(x,-278,6.12)).toBeUndefined()
+  }
+  for (const [x,z] of [[62,-299.6],[86,-296.35]]) {
+    expect(at(x,z,4.7)).toBe(residence)
+    expect(at(x,z-1.1,4.7)).toBeUndefined()
+  }
+})
+
+test('flight clears both sides of the west wing and stops at the whole timber reveal', () => {
+  const at = (x,z,h) => occupied([residence], x, z, residence.base+h)
+  for (const [x,z] of [[35.65,-300],[18.44,-310],[35.59,-300],[53.28,-278.5]]) {
+    expect(at(x,z,7.28)).toBe(residence)
+    expect(at(x,z,8.3)).toBeUndefined()
+    expect(roofAt(residence,x,z)).toBeCloseTo(residence.base+7.47)
+  }
+  for (const [x,z] of [[58.55,-279.93],[63.78,-279.90],[58.41,-279.86],[64.31,-279.94]]) {
+    expect(at(x,z,1.93)).toBe(residence)
+    expect(at(x,-279.79,1.93)).toBeUndefined()
+  }
+  for(const x of [59.02,60.22,62.07,63.43])
+    expect(at(x,-279.79,1.93)).toBeUndefined()
 })

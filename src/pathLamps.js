@@ -4,7 +4,7 @@ const row = (z, xs) => xs.map(x => [x, z])
 export const pathLamps = [
   // Moore Walk, westbound to Chen
   ...row(-263.5, [201, 175, 148]),
-  ...row(-265.7, [120, 92, 64, 36]),
+  ...row(-265.7, [120, 92, 72, 36]),
   ...row(-266.1, [8, -20, -48, -81, -111]),
   ...row(-265.5, [-139, -171, -210]),
 

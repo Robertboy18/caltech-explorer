@@ -1900,7 +1900,7 @@ function visitLink(event) {
     '#fox-track': [-93, 558, 0.71, 14, -0.51],
     '#moore-link': [97,-266,0,3,.07],
     '#annenberg-front': [146,-265,-2.73,5,.04],
-    '#bechtel-gate': [55.5, -273, 0, 1.85, 0],
+    '#bechtel-gate': [61.24, -273, 0, 1.85, 0],
     '#san-pasqual': [249, -12, -1.57, 2.3, 0],
     '#wilson-lights': [-243, 222, -0.14, 2.4, 0.06],
     '#poly-wilson': [-236, 179, -2.35, 9, -0.32],

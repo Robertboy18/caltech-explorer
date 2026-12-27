@@ -85,11 +85,6 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||
     mooreBarrier(x,z,height,radius) ||
-    (height < .68 && z < -266.5 && z > -277.5 && (
-      (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? bikeRadius : .22)) ||
-      (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? bikeRadius : .22)) ||
-      (x > 56.43 && x < 64.93 && Math.abs(z + 272.55) < .14 + (bike ? bikeRadius : .22))
-    )) ||
     broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
     auditoriumBarrier(x,z,height,bike ? bikeRadius : .22) ||
     terraceSeat(x,z,height,bike ? bikeRadius : .22) ||

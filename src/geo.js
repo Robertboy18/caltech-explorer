@@ -1,4 +1,5 @@
 import { inside, bounds } from './polygons'
+import { hallRoof as pavilionLid, gate } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { gymHeight } from './braunPlan'
@@ -42,9 +43,20 @@ export function sample({ h, n, step }, x, z) {
     v * (h[k + w] * (1 - u) + h[k + w + 1] * u)
   )
 }
+// The drawn masses meet at a square corner. Include the slight skew
+// of the surveyed outline on either side in the same two-storey band.
+function westResidence(x,z) {
+  return x >= 18.41 && x <= 55.98 && z <= -278.02 &&
+    z >= (x <= 35.77 ? -318.76 : -287.62)
+}
+
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '014') {
+    if (westResidence(x,z)) return b.base + 7.47
+    if (x >= 56.89 && x < 100.4 && z >= -300.26) return b.base + 5.52
+  }
   if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
@@ -84,10 +96,16 @@ export function occupied(bs, x, z, y = -Infinity) {
       if(link) return link
     }
   }
-  if (x > 52.84 && x < 58.3 && z > -282.41 && z < -278.45) {
-    const entry = bs.find(b => b.code === '014' && y < b.base + 5.5)
-    if (entry && (z < -282 || x < 53.36 || x > 57.04 || y >= entry.base + 3.82))
-      return entry
+  // A continuous soffit shades the recessed porch. Only its west
+  // pier, the timber returns and the door itself reach the pavement.
+  if (x >= 56.89 && x <= 97.08 && z >= -300.26 && z <= -277.52) {
+    const entry = bs.find(b => b.code === '014')
+    if (entry) {
+      const h = y - entry.base
+      if (h >= 3.81 && h < 5.97 && inside(pavilionLid, x, z)) return entry
+      if (h < 3.81 && z > -282.8 && x <= 64.41 &&
+          (x <= 58.1 || z <= gate.z || (Math.abs(x-gate.x) >= 2.316 && z <= gate.z + .145))) return entry
+    }
   }
   return bs.find((b) => {
     const [l, t, r, d] = b.bounds
@@ -128,8 +146,10 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
       return y < b.top + 0.45
     if (b.code === '014') {
-      if (x>=18.46 && x<=35.6 && z>=-318.76 && z<=-278.115)
-        return y < b.base+7.47
+      // Keep the stair-side wall on its drawn line so the turning
+      // landing clears the walker envelope at the end of the flight.
+      if (westResidence(x,z) && (x <= 35.62 || z >= -287.535))
+        return y < b.base + 7.47
       if (x>=104.735 && x<=115.565 && z>=-324.625 && z<=-311.245)
         return x<=115.32+.245*Math.min(1,(-311.245-z)/4.015) && y < b.base+11.14
       if (x>=71.83 && x<=74.44 && z>=-341.095 && z<=-325.1)
@@ -150,7 +170,6 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
       !(b.code==='096' && broadOpen(x,z,y-b.base)) &&
       floorSolid(b,x,z,y) &&
-      !(b.code==='014' && x>52.92 && x<56.9 && z> -282 && y<b.base+7.36) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
       !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
         Math.hypot(x+215.4,z+281.2)>.46) &&

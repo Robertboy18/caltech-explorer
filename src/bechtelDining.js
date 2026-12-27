@@ -1,4 +1,4 @@
-import { pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
+import { gateTrees, gatePaving, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
   gardenFurniture, northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
 // courtyard. The south patio faces Moore Walk. The window and door rhythms
@@ -214,8 +214,7 @@ const trees = [
   // Match the tree rows visible from the walk on each side of the glass.
   ...[
     ...courtTrees, [40, -311, 8], [67, -310, 8],
-    [75, -305, 6], [92, -309, 9], [49.3, -273.7, 5.1],
-    [60.15, -274.28, 5.94], [63.16, -269.14, 5.2],
+    [75, -305, 6], [92, -309, 9], ...gateTrees,
   ].map(([x, z, h]) => [...fromCampus(x, z), h]),
   [10, -18, 5.9],
   [-5.6, -19.2, 6.7],
@@ -303,6 +302,7 @@ function paving(k) {
     c.translate(ox, oz)
     c.rotate(pi/2 + pavilion.angle)
     westApron(c)
+    gatePaving(c)
     for (const [x,z] of bikeHoops) pool(c, x, z, .34, .81, '#37261b91')
     for (const [x,z] of courtPlanters) pool(c, x, z, 1.93, 1.48, '#37261bad')
     pool(c, 50.14, -289.16, 6.4, 1.73, '#392f2689')

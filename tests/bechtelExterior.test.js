@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { reflects } from '../src/glazing'
 import { isBulb } from '../src/lighting'
 import { bechtel } from '../src/bechtel'
 import campus from '../public/data/campus.json'
@@ -6,19 +7,19 @@ import { inside } from '../src/polygons'
 import { pavilionTables, gardenFurniture, fromCampus } from '../src/pavilionPlan'
 
 function approach() {
-  const boxes = [], contacts = [], quads = []
+  const boxes = [], contacts = [], quads = [], materials = []
   const b = {
     box(x, y, z, w, h, d, color) { boxes.push({ x, y, z, w, h, d, color }) },
-    quad(...args) { quads.push(args.slice(0, 4)) },
+    quad(...args) { quads.push(args.slice(0, 4)); materials.push(args[4]) },
     cyl() {}, fine(fn) { fn() },
     contacts: { box(...args) { contacts.push(args) } },
   }
   bechtel(b, { quad() {} }, { base: 0 }, () => 0)
-  return { boxes, contacts, quads }
+  return { boxes, contacts, quads, materials }
 }
 
 test('both storeys beside Moore Walk have a broad screened bay', () => {
-  const bay = approach().boxes.filter(({ x, z, w }) => x > 48 && x < 52 &&
+  const bay = approach().boxes.filter(({ x, z, w }) => x > 52.4 && x < 53.1 &&
     z > -278.14 && z < -277.52 && w > 3.8 && w < 6.8)
   expect(bay.some(p => p.y > .8 && p.y < 2.9 && p.h > 2)).toBe(true)
   expect(bay.some(p => p.y > 4 && p.h > 2)).toBe(true)
@@ -152,12 +153,48 @@ test('the east side of the lawn stays clear of the raised terrace', () => {
 })
 
 test('both gate notices clear the handles and the rails end at the jambs', () => {
-  const gate = approach().boxes.filter(o=> o.z >= -282.2 && o.z < -282.02)
+  const gate = approach().boxes.filter(o=> o.z >= -279.98 && o.z < -279.8)
   const notices = gate.filter(o=>o.color==='#e1dfd4' && o.h<.3 && o.d<.04)
   expect(notices).toHaveLength(2)
-  for (const o of notices) expect(o.y-o.h/2>1.16 || o.x+o.w/2<54.99).toBe(true)
-  expect(gate.filter(o=>o.w>=3.35 && o.w<3.45 && o.h<.08)).toHaveLength(4)
-  for(const o of gate.filter(o=>o.w>=3.35 && o.w<3.45 && o.h<.08))
+  for (const o of notices) expect(o.y-o.h/2>1.16 || o.x+o.w/2<61.03).toBe(true)
+  expect(gate.filter(o=>o.w>=4.68 && o.w<4.78 && o.h<.08)).toHaveLength(4)
+  for(const o of gate.filter(o=>o.w>=4.68 && o.w<4.78 && o.h<.08))
     expect(gate.some(p=>p.x>o.x && Math.abs(p.x-o.x-o.w/2)<.06 && p.h>2.6 &&
       p.w<.06 && p.z+p.d/2 >= o.z+o.d/2-.004)).toBe(true)
+})
+
+test('the deeply shaded entrance uses a dark overhang and recessed glass', () => {
+  const { boxes, quads, materials } = approach()
+  const leaves = quads.map((q,i)=>({q,color:materials[i]})).filter(({q:[a,,c]})=>
+    Math.abs(a[2] + 279.921)<.01 && c[0]-a[0]>1 && c[1]-a[1]>2 && a[1]<1.5)
+  expect(leaves).toHaveLength(4)
+  for (const o of leaves) expect(reflects(o.color)).toBe(17)
+  const seams = boxes.filter(o=> Math.abs(o.z + 277.504)<.02 && o.h>1.5 && o.w<.04)
+  expect(seams.length).toBeGreaterThan(95)
+  for (const o of seams) expect(reflects(o.color)).not.toBe(3)
+})
+
+test('no cut through the soil below the trees between the two returns', () => {
+  const { contacts } = approach()
+  for(const [x,z] of [[64.12,-273.2],[65.81,-272.47],[65.4,-269.89],[69.13,-270.86]])
+    expect(contacts.some(([u,v,w,d,,lo,hi])=>Math.abs(x-u)<w/2 && Math.abs(z-v)<d/2 && lo<=0 && hi>.18)).toBe(true)
+})
+
+test('the pair of doors and sidelights have one vestibule light at night', () => {
+  const panes = []
+  const b = {
+    box() {}, cyl() {}, fine() {},
+    quad(a,b,c,d,color,m,room) {
+      if (reflects(color)===17 && Math.abs(a[2]+279.921)<.015) panes.push({a,c,room})
+    },
+  }
+  bechtel(b,{quad(){}},{base:0},()=>0)
+  expect(panes).toHaveLength(4)
+  expect(new Set(panes.map(p=>p.room)).size).toBe(1)
+  for (const {a,c,room} of panes) {
+    expect(c[0]-a[0]).toBeGreaterThan(1)
+    expect(c[1]-a[1]).toBeGreaterThan(2.14)
+    expect(room).toBeGreaterThan(0)
+    expect(room).toBeLessThan(.24)
+  }
 })
