@@ -96,3 +96,15 @@ test('Float32 vertex upload cannot open a seam along a roof edge',()=>{
     }
   }
 })
+
+test('the survey outline and the installed east-wing racks have distinct clearances',()=>{
+  const raw=campus.buildings.find(b=>b.code==='014')
+  const outline={...raw,base:home.base,bounds:home.bounds,top:home.base+raw.h}
+  for(const z of [-313,-320]){
+    expect(occupied([outline],110,z,home.base+11.5)).toBeUndefined()
+    expect(at(110,z,home.base+11.5)).toBe(home)
+    const installed=roofAt(home,110,z)
+    expect(installed).toBeGreaterThan(home.base+12)
+    clearAbove(110,z,installed)
+  }
+})

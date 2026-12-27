@@ -59,7 +59,7 @@ function westResidence(x,z) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.code === '014') {
-    const equipment = equipmentHeight(x,z)
+    const equipment = equipmentHeight(b.equipment,x,z)
     if (equipment !== undefined) return b.base + equipment
     if (westResidence(x,z)) return b.base + 7.47
     if (x >= 56.89 && x < 100.4 && z >= -300.26) return b.base + 5.52
@@ -173,7 +173,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       return y < b.top + 0.45
     if (b.code === '014') {
       if (y >= b.base + 5.52) {
-        const equipment = equipmentHeight(x,z)
+        const equipment = equipmentHeight(b.equipment,x,z)
         if (equipment !== undefined) return y < b.base + equipment + .45
       }
       // Keep the stair-side wall on its drawn line so the turning

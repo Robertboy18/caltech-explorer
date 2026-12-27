@@ -65,17 +65,18 @@ export const eastRacks = [
 // Tilting a solid rail pushes its lower edge slightly north of the
 // measured plane. Keep the outer face in the flight envelope, too.
 export const trayDepth=.054, frameDepth=.092
-const equipment = [...solarBanks,...roofServices,...eastRacks].map(p=>{
+export const residenceEquipment = [...solarBanks,...roofServices,...eastRacks].map(p=>{
   const slope=p.slope??0
   const thickness=p.cols?trayDepth:frameDepth
   const extra=thickness*.5*slope/Math.hypot(1,slope)
   return {...p,slope,extent:p.d/2+extra}
 })
-export const residencePeak = Math.max(...equipment.map(p=>p.top + p.slope*p.d/2))
+export const residencePeak = Math.max(...residenceEquipment.map(p=>p.top + p.slope*p.d/2))
 
 // Match the Float32 corners sent to the GPU at campus coordinates.
 const vertexTolerance = .000025
-export function equipmentHeight(x,z) {
+export function equipmentHeight(equipment,x,z) {
+  if (!equipment) return
   for (const p of equipment) {
     if (Math.abs(p.x-x)>p.w/2+vertexTolerance || Math.abs(p.z-z)>p.extent+vertexTolerance) continue
     return p.top + p.slope*Math.min(p.d/2,Math.max(-p.d/2,p.z-z))
