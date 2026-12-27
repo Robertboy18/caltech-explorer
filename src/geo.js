@@ -1,3 +1,4 @@
+import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
@@ -58,8 +59,11 @@ function westResidence(x,z) {
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
   if (b.code === '014') {
+    const equipment = equipmentHeight(x,z)
+    if (equipment !== undefined) return b.base + equipment
     if (westResidence(x,z)) return b.base + 7.47
     if (x >= 56.89 && x < 100.4 && z >= -300.26) return b.base + 5.52
+    return b.base + 11.14
   }
   if (b.code === '099') return averyCap(x,z) ?? b.top
   if (b.code === '043') return libraryHeight(x,z)
@@ -168,6 +172,10 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
       return y < b.top + 0.45
     if (b.code === '014') {
+      if (y >= b.base + 5.52) {
+        const equipment = equipmentHeight(x,z)
+        if (equipment !== undefined) return y < b.base + equipment + .45
+      }
       // Keep the stair-side wall on its drawn line so the turning
       // landing clears the walker envelope at the end of the flight.
       if (westResidence(x,z) && (x <= 35.62 || z >= -287.535))

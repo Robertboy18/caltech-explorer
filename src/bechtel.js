@@ -5,7 +5,8 @@ import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
 import { facade } from './campus'
 import { neutralWash } from './lighting'
-import { pane, grasses, solar, graphite, oak } from './commons'
+import { pane, grasses, graphite, oak } from './commons'
+import { bechtelRoof } from './bechtelRoof'
 const { PI } = Math
 const standingSeam = '#353538'
 const concrete = '#b8b1a5',
@@ -21,7 +22,6 @@ export function bechtel(b, glass, o, ground) {
     const h = levels * 3.67
     b.box(x, y + h / 2 - 1.02, z, w, h + 2.04, d, concrete)
     b.box(x, y + h + 0.06, z, w - 0.21, 0.14, d - 0.21, cap)
-    solar(b, facade(b, x, y, z, 0), w - 4, d - 5, h + 0.16)
     for (const i of faces) {
       const len = i % 2 ? d : w,
         a = (i * PI) / 2
@@ -181,8 +181,7 @@ export function bechtel(b, glass, o, ground) {
       edge.box(((k+.5)/n-.5)*width,4.68,.016,.027,1.6,.045,'#222329')
     edge.box(0,5.49,.01,width,.08,.065,'#24292f')
   }
-  // East-west banks leave the narrowing northern corners uncovered.
-  solar(b, facade(b, 78.1, y, -286.76, 0), 27.5, 14, 5.56)
+  bechtelRoof(b, y)
   b.fine(() => diningWindows(b, f))
   const yaw = PI / 2 + turn
   const [gx, , gz] = pt(pavilion.west, 0, 0)
@@ -304,12 +303,20 @@ function mooreEntrance(b, y, ground) {
   for (let u=-4.25; u< -3.11; u+=.36) box(u,1.93,2.47,.027,3.89,.044,graphite)
   box(.01, 3.84, 1.16, 6.27, .082, 2.53, timber)
   for (let i = 0; i < 11; i++)
-    box(0, 3.794, .07 + i * .224, 6.24, .019, .018, '#6c432c')
-  for (const side of [-1, 1]) {
-    box(side * 2.726, 1.89, -1.41, .82, 4.04, 3.11, timber)
-    box(side * 1.69, 3.777, 1.21, .066, .031, .109, '#ffe8ac')
+    box(0, 3.785, .07 + i * .224, 6.24, .038, .03, dark)
+  // One downlight per leaf, recessed between two of the dark members.
+  for (const u of [-1.69, -.56, .56, 1.69]) {
+    box(u, 3.79, 1.302, .12, .024, .16, graphite)
+    box(u, 3.786, 1.302, .066, .031, .109, '#ffe8ac')
   }
+  for (const side of [-1, 1])
+    box(side * 2.726, 1.89, -1.41, .82, 4.04, 3.11, timber)
   box(0, 3.25, -.055, 4.74, 1.19, .27, timber)
+  // Thin south faces take the wash, so the court side stays unlit.
+  const wash = b.count
+  for (const side of [-1, 1]) box(side * 2.726, 1.89, .152, .82, 4.04, .014, timber)
+  box(0, 3.25, .087, 4.74, 1.19, .014, timber)
+  b.uplight?.(wash, (x, h) => neutralWash(.3 + .2 * (h - y)))
   box(0, 1.326, -.07, 4.74, 2.69, .15, graphite)
   box(0, 2.42, .035, 4.73, .424, .045, '#333c3d')
   // Let the dark panes catch a little bounced light under the soffit.
@@ -317,11 +324,16 @@ function mooreEntrance(b, y, ground) {
   // window masks would make adjacent door leaves light up separately.
   for (const u of [-1.69,-.56,.56,1.69]) {
     const pane = (side, v) => pt(u + side * .5475, v, .059)
-    b.quad(pane(-1,.035),pane(1,.035),pane(1,2.205),pane(-1,2.205),'#262727',1,.135)
+    b.quad(pane(-1,.035),pane(1,.035),pane(1,2.205),pane(-1,2.205),'#262727',1,.19)
+    // Muted edges of the framing beyond, clear of the notices and pulls.
+    // The leaves are opaque, so this only suggests the view to the court.
+    box(u, 1.97, .062, 1.02, .022, .012, '#4d4640')
+    box(u + Math.sign(u) * .3, 1.18, .062, .028, 1.56, .012, '#4d4640')
   }
   for (const u of [-2.36, -2.25, -1.125, 0, 1.125, 2.25, 2.36])
     box(u, 1.32, .08, .047, 2.64, .074, dark)
   for (const v of [.063, .362, 2.18, 2.611]) box(0, v, .075, 4.73, .047, .077, dark)
+  const hardware = b.count
   for (const side of [-1, 1]) {
     box(side * .153, .984, .133, .044, .329, .054, '#959b95')
     for (const v of [.841, 1.127]) box(side * .153, v, .085, .044, .044, .067, '#757c78')
@@ -332,6 +344,7 @@ function mooreEntrance(b, y, ground) {
   box(-.264, 1.37, .068, .211, .211, .021, white)
   for (const u of [-.552, -.183])
     box(u, 1.655, .081, .017, .018, .008, '#9c9684')
+  b.uplight?.(hardware, (x,h) => neutralWash(.015 + .125 * Math.max(0,h-y)))
   // Low concrete planter returns step back near the doors.
   for (const [x,z,w,d] of gateWalls) {
     const top = ground(x,z) + .46

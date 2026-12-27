@@ -1,3 +1,4 @@
+import { residencePeak } from './bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from './engineeringPlan'
 import { flightLabPlan } from './flightLabPlan'
 import { northWilsonPlan } from './northWilson'
@@ -242,6 +243,7 @@ export function placeBuilding(o, ground) {
     o.top = utility.peak
   }
   if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : o.catalina.stack?.top ?? 5.64)
+  if (o.code === '014') o.top = o.base + residencePeak
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
