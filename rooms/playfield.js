@@ -62,6 +62,8 @@ export function ground(x, z) {
   )
 }
 
+ground.northDeck = field.northDeck
+
 // Multiple footprints use the same interior. Decode each layout only once.
 const layouts = field.layouts.map((bytes) => unpack(bytes, (256 * 256) / 8))
 const interiors = new Map(Object.entries(field.interiors))

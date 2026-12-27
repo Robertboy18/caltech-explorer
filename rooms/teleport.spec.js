@@ -78,6 +78,31 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await expect(a.locator('#atlas')).toBeHidden()
     await expect(a.locator('.team-mini .directional')).toHaveCount(0)
     await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
+    // The room must see the real upper landing both before teleport and
+    // on the first pose from the arriving teammate. The map alone has no y.
+    for (const page of [a,b]) await page.evaluate(() => {
+      const socket = window.roomSocket
+      socket.addEventListener('message', event => {
+        if (event.data === 'pong') return
+        const message = JSON.parse(event.data)
+        if (message.type === 'move' && !message.teleport) window.lastMove = message.pose
+      })
+    })
+    const nearDeck = page => page.evaluate(() => {
+      const at = window.lastMove
+      return !!at && !at.room && Math.abs(at.y-11.66) < .02 &&
+        Math.hypot(at.x-73.2,at.z+323.8) < 2
+    })
+    await go(b, 'at=73.2,-323.8,0,-0.12,1.8,0,first,deck,2')
+    await expect.poll(() => nearDeck(a)).toBe(true)
+    await a.keyboard.press('m')
+    await pin.click()
+    await button(a, 'Teleport to Comet')
+    await expect(a.locator('#atlas')).toBeHidden()
+    await expect.poll(() => nearDeck(b)).toBe(true)
+    await expect(a.locator('#interact')).toBeHidden()
+    if (process.env.SNAPSHOTS)
+      await a.screenshot({ path: process.env.SNAPSHOTS + '/upper-landing.jpg', quality: 90 })
     await go(b, 'inside-043-2')
     await a.keyboard.press('m')
     await expect(pin).toContainText('Fairchild · 2')

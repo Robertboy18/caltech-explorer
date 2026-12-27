@@ -20,6 +20,7 @@ const hooks = {
     if (file.endsWith('/src/main.js'))
       return (
         `
+        import { roofAt } from './geo'
         import { registerSpaces, spaceAt as bakeSpace } from './buildingSpaces'
         import { catalog as bakeCatalog, interior as bakeInterior } from './interiors'
         import { gymPlan as bakeGym } from './braunCourt'
@@ -127,7 +128,9 @@ try {
         [-149, 130, -135, 144], // Linde terrace
         [-184, 4, -167, 8], // Church racks
         [-8, 103, -6, 104], // Throop Garden phone
-        [41, -310, 81, -287], // Bechtel terrace, switchback and apron
+        [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
+        [308, 87, 313, 104], [315, 113, 326, 126], // Athenaeum arcade and side drive
+        [158, -295, 161, -292], // Avery terrace
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
@@ -153,12 +156,16 @@ try {
             details.set(key, pack(cells))
           }
       }
-      // The two flights of the west stair pass within the same coarse
+      // The return flights pass within the same coarse
       // height cell. At each landing, sample the walking surface directly
       // rather than averaging it with the pavement one floor below.
       const levels = []
-      for (let tx = 5; tx <= 7; tx++) {
-        for (let tz = -37; tz <= -36; tz++) {
+      for (const [tx, first, last] of [
+        [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
+        [8, -41, -40], [9, -41, -40], // north
+        [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
+      ]) {
+        for (let tz = first; tz <= last; tz++) {
           const cells = new Int16Array(64 * 64)
           for (let j = 0; j < 64; j++)
             for (let i = 0; i < 64; i++) {
@@ -230,7 +237,7 @@ try {
         if (index === -1) index = layouts.push(packed) - 1
         interiors[key] = index
       }
-      return { mask: pack(mask), details: [...details], levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
+      return { northDeck: ground.northDeck, mask: pack(mask), details: [...details], levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
     })
     // Interior-only changes must not replace independent outdoor survey data.
     const next = process.argv.includes('--interiors')

@@ -1,3 +1,4 @@
+import { clearDeck, deckAt, deckHeight } from '../src/northLevels.js'
 import { ground, staticBlock, indoorBlock } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
@@ -22,11 +23,16 @@ export function teammateLanding(s, p, target, now) {
   // Prefer the landing under a standing teammate over an adjacent
   // tread. Retain the wider search on slopes without a level spot.
   const tolerances = room || mode === 1 ? [Infinity] : [0.15, 0.55]
-  const elevation = room || mode === 1 ? 0 : ground(x, z)
+  // The same pavement can be three storeys below a teammate. Resolve
+  // the height from the baked rectangles, never from arbitrary client y.
+  const tier = room || mode === 1 ? undefined : deckAt(ground.northDeck,x,z,y)
+  const elevation = room || mode === 1 ? 0 : tier ? deckHeight(ground.northDeck,x,z,tier) : ground(x,z)
   for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : 12) : 1
-    for (let i = 0; i < count; i++) {
-      const theta = yaw + (Math.PI * 2 * i) / count
+    // A narrow north landing can have just one free lane directly
+    // across the stair. Keep those two candidates when the target turns.
+    for (let i = 0; i < count + (tier ? 2 : 0); i++) {
+      const theta = i < count ? yaw + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
       const at = packPose({
         room,
         mode: 0,
@@ -47,8 +53,8 @@ export function teammateLanding(s, p, target, now) {
       )
         continue
       if (!room) {
-        at.y = ground(at.x, at.z)
-        if (Math.abs(at.y - elevation) > tolerance) continue
+        at.y = tier ? clearDeck(ground.northDeck, at.x, at.z, tier) : ground(at.x,at.z)
+        if (at.y === undefined || Math.abs(at.y - elevation) > tolerance) continue
       }
       if (mode !== 1 && !target.pose.sitting && !clearApproach(blocked, target.pose, at)) continue
       const result = acceptMove(s, p, at, now, true)

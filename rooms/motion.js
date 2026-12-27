@@ -1,3 +1,4 @@
+import { clearDeck, deckAt, deckHeight } from '../src/northLevels.js'
 import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
@@ -166,21 +167,28 @@ export function reserveHelper(s, station, now, duration) {
   return { id, name, size, arriveAt }
 }
 
-function impact(s, hit, bike, now) {
+function impact(s, hit, bike, now, target) {
+  const tier = deckAt(ground.northDeck, hit.x, hit.z, target.y)
+  const y = tier && deckHeight(ground.northDeck, hit.x, hit.z, tier)
   let run = 0
   for (let d = 0.25; d <= (bike ? 2.4 : 3); d += 0.25) {
     const x = hit.x + hit.dx * d,
       z = hit.z + hit.dz * d
     if (
       staticBlock(x, z) ||
-      Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45 ||
+      // On a stacked stair only slide along the current landing. A
+      // change in support must stop a fall before a riser or an edge.
+      (tier ? deckHeight(ground.northDeck, x, z, tier) !== y
+            : Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45) ||
       // Nobody slides under a parked cart. Leave room to step away from it.
       s.carts.some((c) => !c.driver && carDistance({ x: x - hit.dx * 0.9, z: z - hit.dz * 0.9 }, c) < 0.3)
     )
       break
     run = d
   }
-  return { ...hit, time: now, run: Math.max(0, run - 0.9) }
+  const event = { ...hit, time: now, run: Math.max(0, run - 0.9) }
+  if (tier) event.y = y
+  return event
 }
 
 // Shared spawn links must not stack players. A close ring around the
@@ -213,15 +221,20 @@ function arrival(s, p, pose, deck) {
   const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
   if (!occupied(pose) && !blocked(pose) && !exiting(pose)) return pose
   if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
+  const tier = !pose.room && deckAt(ground.northDeck, pose.x, pose.z, pose.y)
   for (const r of [0.65, 1.3, 1.95, 2.6]) {
     for (let n = 0; n < 12; n++) {
       const angle = pose.yaw + (n * Math.PI) / 6
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
+      if (tier) {
+        at.y = clearDeck(ground.northDeck, at.x, at.z, tier)
+        if (at.y === undefined || Math.abs(at.y - pose.y) > .35) continue
+      }
       if (
         !blocked(at) &&
         !exiting(at) &&
         !occupied(at) &&
-        (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
+        (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
       )
         return at
     }
@@ -281,12 +294,12 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
     if (hit) {
       const record = player ?? motion.students[id]
       if (now < (record?.recovered ?? -Infinity) + immunity || obstructed(pose, target)) continue
-      const event = impact(s, hit, bike, now)
+      const event = impact(s, hit, bike, now, target)
       if (player) {
         motion.falls[player.id] = event
         // Hold them where they land, ready for their first step afterwards.
         const { x, z } = fallenAt(event, now + 1000)
-        const y = ground(x, z)
+        const y = event.y ?? ground(x, z)
         player.pose = { ...player.pose, mode: 0, x, z, y }
       } else {
         const data = (motion.students[id] ??= {})

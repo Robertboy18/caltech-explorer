@@ -136,7 +136,7 @@ export function together(api) {
     if (!next) return
     const distance = previous ? Math.hypot(next.x - previous.x, next.z - previous.z) : Infinity
     if (!next.room && !seat && !next.sitting && (distance > 3 || jumpPending))
-      next.y = ground(p.x, p.z) + (next.mode === 1 ? p.alt : 0)
+      next.y = next.mode === 1 ? ground(p.x, p.z) + p.alt : (api.footing ?? ground)(p.x,p.z)
     const current = JSON.stringify(next)
     if (current === lastPose && now - lastSend < (force ? 100 : 5000) && !jumpPending) return
     const jump =
@@ -326,13 +326,17 @@ export function together(api) {
   function updatePose(msg) {
     const player = state.players.find((v) => v.id === msg.id)
     if (!player) return
+    if (msg.jump) peers.jump(msg.id)
     player.pose = msg.pose
     const cart = state.carts.find((c) => c.driver === msg.id)
     if (cart) {
       const { x, z, yaw } = msg.pose
       Object.assign(cart, { x, z, yaw })
       const rider = state.players.find((v) => v.id === cart.passenger)
-      if (rider) rider.pose = msg.pose
+      if (rider) {
+        if (msg.jump) peers.jump(rider.id)
+        rider.pose = msg.pose
+      }
     }
   }
   function receive(msg) {
@@ -415,6 +419,7 @@ export function together(api) {
       else {
         stopRolling(p)
         Object.assign(p, { x, z })
+        if (!seat && mode() !== 1) api.footing?.restoreHeight(msg.pose.y)
         if (mode() === 1 && msg.pose.mode === 1) p.alt = msg.pose.y - ground(x, z)
         if (seat === 'driver') {
           p.yaw = yaw
@@ -509,6 +514,7 @@ export function together(api) {
       }
       if (down) {
         if (mode() !== 0) dismount()
+        if (p.knockdown.y !== undefined) api.footing?.restoreHeight(p.knockdown.y)
         stopRolling(p)
         invalidate()
       }

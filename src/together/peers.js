@@ -243,7 +243,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
           }
         : hit && entry.pose
           ? // Lie on the ground where they are now, not at the height they rode.
-            { ...entry.pose, x: hit.x, z: hit.z, y: ground(hit.x, hit.z), mode: 0, knockdown: hit }
+            { ...entry.pose, x: hit.x, z: hit.z, y: hit.y ?? ground(hit.x, hit.z), mode: 0, knockdown: hit }
           : lift && entry.pose
             ? { ...entry.pose, lift }
             : entry.pose
@@ -297,6 +297,15 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
   return {
     sync,
     advance,
+    // A short map jump can be two landings straight up. Forget the last
+    // stride and velocity even when its distance fits a single car packet.
+    jump(id) {
+      const entry = peers.get(id)
+      if (!entry) return
+      entry.pose = entry.rendered = entry.latest = entry.velocity = undefined
+      entry.history = []
+      entry.travel = 0
+    },
     // Someone who has stopped sends nothing further.
     velocity(id) {
       const entry = peers.get(id)
