@@ -82,6 +82,25 @@
 .match-added {
   color: #ffb268;
 }
+.match-bin {
+  color: #ff9a8f;
+}
+.match-bin:empty {
+  display: none;
+}
+#hud #matchBoard .match-clock[hidden] {
+  display: none;
+}
+.match-orange-dots,
+.match-navy-dots {
+  letter-spacing: 1.5px;
+}
+.match-orange-dots {
+  color: #ff984e;
+}
+.match-navy-dots {
+  color: #a9c0ff;
+}
 
 #hud #matchRestart {
   position: absolute;
@@ -205,6 +224,10 @@
   }
   #hud #matchBanner {
     top: calc(env(safe-area-inset-top, 0px) + 216px);
+    width: max-content;
+    max-width: calc(100% - 8px);
+    white-space: normal;
+    text-align: center;
   }
   /* The restart line already says it, and the goal is just below. */
   #hud #matchBanner[data-brief='true'] {
@@ -230,6 +253,10 @@
   #matchBanner strong {
     font-size: 30px;
   }
+}
+
+#hud .match-touch {
+  display: none;
 }
 
 @media (pointer: coarse) {
@@ -284,6 +311,23 @@
   /* Touch buttons carry their own names. */
   .match-keys {
     display: none !important;
+  }
+  #hud .match-touch {
+    display: inline;
+  }
+  /* With that hint the restart line can be wider than a small phone. */
+  #hud #matchRestart {
+    width: max-content;
+    max-width: calc(100% - 12px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 521px) and (pointer: coarse) {
+  /* Below a restart line that has run to two lines. */
+  #hud #matchBanner {
+    top: calc(env(safe-area-inset-top, 0px) + 242px);
   }
 }
 

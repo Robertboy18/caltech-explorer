@@ -4,6 +4,7 @@ import { DT } from './config.js'
 import { court } from './court.js'
 import { cloneMatch } from './state.js'
 import { cpu } from './cpu.js'
+import { contacts } from './fouls.js'
 import { ownedBall, possession } from './control.js'
 import { fireBuffered } from './kicks.js'
 import { stepBall } from './ball.js'
@@ -47,7 +48,8 @@ function moveBall(s) {
     const field = court(s.pitch, s.format), p = s.players[owner]
     return { ...s, ball: ownedBall(s.ball, p, DT, field, s.opts.walls, -s.sides[p.team]) }
   }
-  return phase === 'live' || phase === 'goal' ? flown(s, court(s.pitch, s.format)) : s
+  const flying = phase === 'live' || phase === 'goal' || phase === 'shootout'
+  return flying ? flown(s, court(s.pitch, s.format)) : s
 }
 
 /**
@@ -59,7 +61,7 @@ function moveBall(s) {
 export function step(s, input) {
   const before = s.ball
   const moved = bodies({ ...s, tick: s.tick + 1 }, input)
-  const played = moveBall(fireBuffered(possession(cpu(moved))))
+  const played = moveBall(fireBuffered(possession(contacts(cpu(moved)))))
   return referee(runRestart(played), before)
 }
 

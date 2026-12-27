@@ -37,6 +37,8 @@ export const elbowRoom = reach.foot, hardStop = 0.55
 // moves in pulses as their positions arrive.
 const closing = 8
 export function walkUp(from, to, others, dt, radius = elbowRoom) {
+  // No room asked for: a step taken at full stretch, as in a tackle.
+  if (radius <= 0) return to
   const stepX = to.x - from.x, stepZ = to.z - from.z
   const share = 1 - Math.exp(-closing * dt)
   let { x, z } = to

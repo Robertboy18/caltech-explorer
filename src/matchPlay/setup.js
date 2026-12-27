@@ -12,6 +12,8 @@ const levels = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']]
 const grounds = [[0, 'North'], [1, 'South']]
 const minutes = Array.from({ length: 10 }, (_, i) => i + 1)
 const usual = { pitch: 0, format: 3, level: 0, minutes: 3, walls: false, team: 0 }
+// Offside needs this many a side, and is on unless chosen off from this many.
+const offsideFrom = 3, offsideUsualFrom = 5
 const starts = ['Enter', 'NumpadEnter']
 // Elements that have their own use for Enter.
 const controls = ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY']
@@ -24,11 +26,25 @@ function sensible(choice) {
     pitch: from('pitch', ids(grounds)), format: from('format', ids(formats)),
     level: from('level', ids(levels)), minutes: from('minutes', minutes),
     walls: from('walls', [true, false]), team: from('team', [0, 1]),
+    // Absent means the usual: offside by the number of players, a draw stands.
+    ...(typeof choice.offside === 'boolean' && { offside: choice.offside }),
+    ...(choice.decider === true && { decider: true }),
   }
 }
 
-function summary({ format, score = [0, 0], period = 1, opts }) {
-  const half = opts?.halves === 1 ? '' : ` · ${period === 1 ? '1st' : '2nd'} half`
+/** Whether a choice plays offside. */
+export const playsOffside = ({ format, offside }) =>
+  format >= offsideFrom && Boolean(offside ?? format >= offsideUsualFrom)
+
+function stage({ period = 1, opts, shootout }) {
+  if (shootout) return ' · penalties'
+  const halves = opts?.halves ?? 2
+  if (period > halves) return ' · extra time'
+  return halves === 1 ? '' : ` · ${period === 1 ? '1st' : '2nd'} half`
+}
+
+function summary({ format, score = [0, 0], period, opts, shootout }) {
+  const half = stage({ period, opts, shootout })
   return `${format} a side · Orange ${score[0]} – ${score[1]} Navy${half}`
 }
 
@@ -109,11 +125,11 @@ export function matchSetup(root) {
     return el(doc, 'label', { class: 'match-row' }, el(doc, 'span', { text: 'Minutes a half' }), select)
   }
 
-  function walled(doc, on, pick) {
+  function toggle(doc, name, text, on, pick) {
     const box = el(doc, 'input', { type: 'checkbox' })
-    Object.assign(box, { name: 'walls', value: 'on', checked: on })
+    Object.assign(box, { name, value: 'on', checked: on })
     box.onchange = () => pick(box.checked)
-    return el(doc, 'label', { class: 'match-row' }, el(doc, 'span', { text: 'Arena walls (no throw-ins)' }), box)
+    return { box, row: el(doc, 'label', { class: 'match-row' }, el(doc, 'span', { text }), box) }
   }
 
   return {
@@ -135,9 +151,17 @@ export function matchSetup(root) {
       if (!root) return
       const doc = root.ownerDocument
       let chosen = sensible(choice)
+      let offside = null
+      // Offside follows the number of players until it is chosen.
+      const follow = () => Object.assign(offside.box, {
+        checked: playsOffside(chosen), disabled: chosen.format < offsideFrom,
+      })
       const pick = (name) => (value) => {
         chosen = { ...chosen, [name]: value }
+        follow()
       }
+      offside = toggle(doc, 'offside', 'Offside', false, pick('offside'))
+      follow()
       const solo = () => on.start({ ...chosen })
       const alone = on.inRoom ? 'Play solo (others won’t see it)' : 'Kick off'
       // The room's way of playing comes first, with solo below it.
@@ -154,7 +178,9 @@ export function matchSetup(root) {
         group(doc, 'Opponents', 'level', levels, chosen.level, pick('level')),
         group(doc, 'Field', 'pitch', grounds, chosen.pitch, pick('pitch')),
         length(doc, chosen.minutes, pick('minutes')),
-        walled(doc, chosen.walls, pick('walls')),
+        toggle(doc, 'walls', 'Arena walls (no throw-ins)', chosen.walls, pick('walls')).row,
+        offside.row,
+        toggle(doc, 'decider', 'Needs a winner (penalties)', Boolean(chosen.decider), pick('decider')).row,
         main, ...second, el(doc, 'p', { class: 'match-keys', text: KEYS }))
       main.focus({ preventScroll: true })
     },

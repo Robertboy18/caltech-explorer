@@ -51,6 +51,13 @@ function lineUp(s, field, p) {
   return go(s, field, p, plan, plan, gap(p, plan) > 4 ? SPEED.sprint : SPEED.jog)
 }
 
+/** During a shootout all but the taker wait in the centre circle. */
+function waiting(s, field, p) {
+  const i = p.slot % field.side
+  const spot = { job: 'spot', u: (p.team ? 1 : -1) * (0.8 + (i % 2) * 0.9), v: (i - field.side / 2) * 0.8 }
+  return go(s, field, p, spot, spot, SPEED.jog)
+}
+
 /** One CPU outfield player, or anyone sent off, a tick on. */
 function move(s, field, p) {
   if (p.human !== null) return p
@@ -62,6 +69,7 @@ function move(s, field, p) {
   // Keepers are keeper()'s.
   if (p.role !== 'field') return p
   if (s.phase === 'restart' && s.restart.taker === p.slot) return { ...fetch(s, field, p), think: null }
+  if (s.shootout) return waiting(s, field, p)
   if (lining.includes(s.phase) || s.restart?.kind === 'kickoff') return lineUp(s, field, p)
   if (s.phase !== 'live' && s.phase !== 'restart') return stand(p)
   if (s.owner === p.slot) {

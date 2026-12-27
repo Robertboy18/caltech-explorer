@@ -49,6 +49,8 @@ const hands = { forward: 0.4, height: 1 }
 // the side, for so long, already this far into the movement.
 const aside = 0.4, shown = ticks(0.4), begun = ticks(0.1)
 const settle = ticks(0.7)
+// Where a guessing keeper goes, inside the post and how high, and for how long.
+const guessInside = 0.6, guessHeight = 0.5, committed = ticks(0.6), stays = 0.3
 const kicks = ['shot', 'pass', 'lob', 'throw']
 // How long an attacker may have it at his feet before the keeper can have it,
 // and how much further than his set reach he can throw himself at it.
@@ -119,12 +121,32 @@ function unread(s, p) {
   return placed ? levelOf(s, p.team).fooled : 1
 }
 
+/**
+ * A penalty is too quick to read: as it is struck he goes the right way as
+ * often as his level allows, and else stands his ground or goes the other.
+ */
+function guess(s, field, slot) {
+  const p = s.players[slot]
+  const [luck, next] = draw(s)
+  const right = keepingOf(s, p.team).guess
+  const way = luck < right ? 1 : luck < right + stays ? 0 : -1
+  const v = (Math.sign(s.ball.dv) || 1) * way * (field.goalHalf - guessInside)
+  return setPlayer(next, slot, {
+    think: { ...p.think, shot: s.epoch, save: s.epoch, form: 1 },
+    dive: { start: s.tick, until: s.tick + committed, u: p.u, v, h: guessHeight },
+  })
+}
+
+// Struck from the spot, and nobody else has touched it yet.
+const fromSpot = (s) => s.taken?.kind === 'penalty' && s.touches.length === 1
+
 /** Look once at each new kick, and dive when the reaction time is up. */
 function watch(s, field, slot) {
   const p = s.players[slot]
   const dive = p.dive && s.tick >= p.dive.until ? null : p.dive
   const tidy = dive === p.dive ? s : setPlayer(s, slot, { dive })
   if (s.owner >= 0 || p.think?.shot === s.epoch) return tidy
+  if (fromSpot(s)) return guess(tidy, field, slot)
   const struck = s.touches.at(-1)?.tick ?? 0
   if (s.tick < struck + keepingOf(s, p.team).sight) return tidy
   const end = endOf(s, p)

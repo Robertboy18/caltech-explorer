@@ -176,7 +176,8 @@ export function ballModel() {
       else if (tick - taken.tick > confirmWithin + 2 * lag) drop(tick, doubted)
       return
     }
-    if (flight || me < 0 || latest.phase !== 'live' || latest.owner >= 0 || tick < noTake) return
+    // A shootout kick in flight is nobody's but the keeper's.
+    if (flight || me < 0 || latest.phase !== 'live' || latest.shootout || latest.owner >= 0 || tick < noTake) return
     const p = body(me)
     if (!p || down(latest.players[me])) return
     const ball = served(c)

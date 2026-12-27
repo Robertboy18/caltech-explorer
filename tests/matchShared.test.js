@@ -28,7 +28,7 @@ describe('subscribing', () => {
     current.shared.invite({ pitch: 1, format: 5, level: 2, minutes: 4, walls: true })
     expect(current.world.sent).toEqual([{
       type: 'match', action: 'create', field: 1, format: 5, level: 2, minutes: 4,
-      offside: 0, decider: 0, walls: 1,
+      offside: 1, decider: 0, walls: 1,
     }])
   })
 })
@@ -272,5 +272,31 @@ describe('notices and frames', () => {
     r.stand(0, field.halfWidth + 40)
     r.sync(record({ phase: 'lobby' }))
     expect(r.shared.ambient(140)).toBeNull()
+  })
+})
+
+describe('a match this page is too old or too new for', () => {
+  test('is offered only as an update, and nothing is sent for it', () => {
+    const g = rig()
+    g.stand(0, 0)
+    g.sync(record({ v: 2 }))
+    g.run(8)
+    expect(g.text()).toContain('Update to join')
+    expect(g.world.sent).toEqual([])
+    expect(g.shared.role()).toBeNull()
+    expect(g.shared.canInvite()).toBe(false)
+    g.shared.join()
+    expect(g.world.sent).toEqual([])
+    g.press('\u00d7')
+    g.run(0.1)
+    expect(g.card()).toBeUndefined()
+  })
+
+  test('does not take a seat it already has', () => {
+    const g = rig()
+    g.sync(record({ v: 2, roster: [{ slot: 4, team: 1, id: '7' }] }))
+    g.run(0.1)
+    expect(g.shared.role()).toBeNull()
+    expect(g.world.sent).toEqual([])
   })
 })

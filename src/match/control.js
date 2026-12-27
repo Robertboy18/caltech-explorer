@@ -3,7 +3,7 @@
 // possession() acts only while phase is 'live'. During a restart the ball rests
 // on its spot with owner -1. Gain and loss go through setOwner and release in
 // edit.js. A keeper holding the ball (s.hands) cannot be robbed.
-import { DT, LEVELS, REACH, SPEED, TIMES, ticks } from './config.js'
+import { DT, FOULS, LEVELS, REACH, SPEED, TIMES, ticks } from './config.js'
 import { addTouch, emit, release, setOwner, setPlayer } from './edit.js'
 import { volleying } from './kicks.js'
 import { ballRadius } from '../soccer.js'
@@ -14,8 +14,8 @@ const walkLead = 0.5, sprintLead = 0.75, pull = 12, fastest = 14, settle = 4
 const runOn = 6.5, turnCos = Math.cos((120 * Math.PI) / 180), gathering = ticks(0.2)
 // A carrier this far from the ball has been moved away from it.
 const adrift = 2.5
-// How hard a ball is knocked away, and how near a lunging foot must get.
-const knock = 3.5, poke = 6, foot = 0.75
+// How hard a ball is knocked away.
+const knock = 3.5, poke = 6
 // People move themselves: one going this fast for this long loses the ball.
 const tooFast = 9.5, sustained = ticks(0.5), left = 0.3
 // A ball drawing away faster than this cannot be gathered.
@@ -117,16 +117,16 @@ function steal(s, owner, thief) {
 }
 
 // How long a new ball cannot be taken. A CPU holds it off a person for longer.
-function protection(s, owner, thief) {
+export function protection(s, owner, thief) {
   if (owner.human !== null) return LEVELS[s.level].protect
   return thief.human === null ? TIMES.protect : LEVELS[s.level].guard
 }
 
-/** A lunge that gets a foot to an opponent's ball wins it. Fouls come later. */
+/** A lunge that gets a foot to an opponent's ball wins it. Fouls: fouls.js. */
 function tackled(s, owner) {
   if (s.ball.h >= REACH.trapHeight) return null
   const by = s.players.find((p) => p.team !== owner.team && p.lunge && s.tick <= p.lunge.until &&
-    !p.lunge.hit && s.tick >= p.stun && s.tick >= p.offUntil && apart(p, s.ball) <= foot &&
+    !p.lunge.hit && s.tick >= p.stun && s.tick >= p.offUntil && apart(p, s.ball) <= FOULS.foot &&
     s.tick - s.ownedAt >= protection(s, owner, p))
   if (!by) return null
   const ball = { ...s.ball, du: by.lunge.fu * poke, dv: by.lunge.fv * poke, dh: 0 }
@@ -268,7 +268,8 @@ function touched(s) {
  * @returns {import('./state.js').MatchState}
  */
 export function possession(s) {
-  if (s.phase !== 'live') return s
+  // A shootout kick is only the keeper's to touch.
+  if (s.phase !== 'live' || s.shootout) return s
   const up = missed(s)
   if (up.owner >= 0) return up.hands ? up : carried(up)
   return blocked(up) ?? touched(up)

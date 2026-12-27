@@ -3,6 +3,7 @@
 // kept in players[slot].think.
 import { REACH, SPEED } from './config.js'
 import { laneSafe, passSpeedFor } from './kicks.js'
+import { offsideBy, offsideLimit } from './offside.js'
 import { ownPass } from './control.js'
 import { clamp, gap, unit, teamOf, openness, levelOf } from './cpuSense.js'
 
@@ -14,6 +15,9 @@ const furthest = 0.8
 const goalSide = 1.2, ballSide = 1.1
 // The most a presser swings goal side of a person's run.
 const goalSideRun = 2
+// How far short of the offside line a run stops, and the share of what a passer
+// misses that it strays past it.
+const margin = 0.3, stray = 0.8
 // How far a CPU keeps from a team mate's person on the ball.
 const courtesy = 3
 
@@ -67,6 +71,11 @@ function goingFor(s, p) {
   return gap(p, s.ball) < 4 || p.du * u + p.dv * v > 1.5
 }
 
+// A CPU may not follow up its own restart, and leaves alone its own pass and a
+// ball he can tell he is offside for.
+const leaves = (s, p) => s.taken?.slot === p.slot || ownPass(s, p) ||
+  (Boolean(s.offside?.includes(p.slot)) && offsideBy(s, p) > levelOf(s, p.team).judge)
+
 /** The one of a team who should go to the ball now, -1 for none. */
 export function presser(s, field, team) {
   if (s.phase !== 'live') return -1
@@ -74,7 +83,7 @@ export function presser(s, field, team) {
   let best = -1, least = Infinity
   for (const p of outfield(teamOf(s, team))) {
     // A CPU may not follow up its own restart, and leaves its own pass alone.
-    if (p.human !== null ? !goingFor(s, p) : s.taken?.slot === p.slot || ownPass(s, p)) continue
+    if (p.human !== null ? !goingFor(s, p) : leaves(s, p)) continue
     // Keep the job unless someone is clearly quicker.
     const time = gap(p, intercept(s, field, p)) / SPEED.sprint +
       (s.tick < p.stun ? 1 : 0) - (p.think?.job === 'press' ? 0.15 : 0)
@@ -86,12 +95,13 @@ export function presser(s, field, team) {
   return best
 }
 
-/** How far up its attacking way a team may stand without being offside. */
-function onsideLimit(s, team) {
+/**
+ * How far up its attacking way a runner goes. The weaker the level, the more he
+ * strays past the line.
+ */
+function runLimit(s, team) {
   if (!s.opts.offside) return Infinity
-  const dir = s.sides[team]
-  const depths = teamOf(s, 1 - team).map((p) => p.u * dir).sort((a, b) => b - a)
-  return Math.max(0, s.ball.u * dir, depths[1] ?? Infinity)
+  return offsideLimit(s, team) - margin + levelOf(s, team).judge * stray
 }
 
 function spotScore(s, field, p, from, spot, others) {
@@ -108,7 +118,7 @@ function spotScore(s, field, p, from, spot, others) {
 
 /** The best of a small grid of places to receive a pass. */
 function support(s, field, p, from) {
-  const dir = s.sides[p.team], limit = onsideLimit(s, p.team) - 0.3
+  const dir = s.sides[p.team], limit = runLimit(s, p.team)
   const others = {
     opponents: outfield(teamOf(s, 1 - p.team)),
     mates: outfield(teamOf(s, p.team)).filter((m) => m !== p && m.slot !== s.owner),
@@ -133,7 +143,15 @@ function attack(s, field, p, from, carrier) {
   // With numbers to spare, one stays behind the ball.
   if (free.length >= 3 && free.at(-1).slot === p.slot)
     return plan('cover', { u: s.ball.u - dir * 0.25 * field.length, v: s.ball.v * 0.4 })
+  // With the law in force, one of them plays on the last defender's shoulder.
+  if (s.opts.offside && free.length >= 3 && free[0].slot === p.slot) return shoulder(s, field, p)
   return support(s, field, p, from)
+}
+
+/** Up with the line, keeping to the side he is on. */
+function shoulder(s, field, p) {
+  const u = Math.min(runLimit(s, p.team), field.halfLength - field.boxDepth / 2)
+  return plan('support', { u: s.sides[p.team] * u, v: (Math.sign(p.v) || 1) * field.halfWidth * 0.3 })
 }
 
 // Goal side of an opponent and a step into the line of the pass to him.
@@ -210,8 +228,9 @@ export function choose(s, field, p) {
 
 /** How fast to run for a plan. */
 export function paceFor(p, chosen) {
-  if (chosen.job === 'press') return SPEED.sprint
-  if (chosen.job === 'spot' || chosen.job === 'wall') return SPEED.jog
+  // A wall has to be up before the kick.
+  if (chosen.job === 'press' || chosen.job === 'wall') return SPEED.sprint
+  if (chosen.job === 'spot') return SPEED.jog
   return gap(p, chosen) > 4 ? SPEED.sprint : SPEED.jog
 }
 

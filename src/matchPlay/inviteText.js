@@ -54,6 +54,16 @@ export function lobbyCard({ record, players, organiser, seconds, start, cancel, 
   }
 }
 
+/** A match this page cannot play: the game has been updated since it loaded. */
+export function updateCard({ record, dismiss }) {
+  return {
+    key: `update/${record.id}`,
+    title: 'Soccer match',
+    lines: ['Update to join'],
+    buttons: [{ label: '\u00d7', name: 'Dismiss', small: true, press: dismiss }],
+  }
+}
+
 export function watchingCard({ record, join, stop }) {
   const taken = full(record)
   return {

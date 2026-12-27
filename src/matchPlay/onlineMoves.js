@@ -72,7 +72,7 @@ export function ownMoves(news, ball) {
     ({ kind, slot, team: s.players[slot].team, u: s.ball.u, v: s.ball.v, power })
 
   function tackle(s, slot, { kind, fu, fv, n }) {
-    if (s.phase !== 'live' || s.owner === slot || s.tick < coolTackle) return
+    if (s.phase !== 'live' || s.shootout || s.owner === slot || s.tick < coolTackle) return
     const length = kind === 'slide' ? TIMES.slide : TIMES.lunge
     lunge = { kind, fu, fv, n, until: s.tick + length }
     coolTackle = s.tick + TIMES.tackleCooldown
@@ -84,7 +84,7 @@ export function ownMoves(news, ball) {
     const me = s.players[slot]
     if (s.tick < coolKick || me.flags & (FLAGS.stunned | FLAGS.off)) return false
     if (s.phase === 'restart') return s.restart?.taker === slot && s.tick >= s.restart.readyAt
-    if (s.phase !== 'live') return false
+    if (s.phase !== 'live' || s.shootout) return false
     if (s.owner === slot) return true
     return s.owner < 0 && !ball.kicking && s.ball.h < volley &&
       Math.hypot(s.ball.u - me.u, s.ball.v - me.v) <= REACH.trap

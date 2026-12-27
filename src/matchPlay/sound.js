@@ -29,17 +29,15 @@ const cues = {
   corner: (play) => play.peep(),
   goalkick: (play) => play.peep(),
   drop: (play) => play.peep(),
-  freekick: (play) => play.whistle(),
-  penalty: (play) => play.whistle(),
-  offside: (play) => play.whistle(),
-  foul: (play) => play.whistle(),
-  card: (play) => play.whistle(),
+  card: (play, e) => play.card(e.power > 1),
   whistle: (play) => play.whistle(),
   halftime: (play) => play.whistle(2),
   fulltime: (play) => play.whistle(3),
   goal: (play, e, mine) => (play.net(), play.whistle(2), play.cheer(mine ? 1 : 0.55)),
 }
 const strikes = ['shot', 'pass', 'lob', 'throw']
+// The referee stops play for these: one whistle, however many come together.
+const calls = ['foul', 'offside', 'freekick', 'penalty', 'card']
 
 function browserStorage() {
   try {
@@ -144,6 +142,7 @@ export function matchSound({
       heard = view.events.at(-1)?.n ?? 0
       counting(view)
       for (const event of news) sounded(event, view)
+      if (news.some((event) => calls.includes(event.kind))) voices()?.whistle()
     },
     get muted() {
       return muted

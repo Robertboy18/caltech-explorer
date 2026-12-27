@@ -1,9 +1,11 @@
 // What a CPU does to the ball: shoot, pass or dribble with it, and tackle for
 // it. Every touch goes through cpuAct, the path people use.
-import { REACH, SPEED, TIMES, ticks } from './config.js'
-import { court } from './court.js'
+import { FOULS, REACH, SPEED, TIMES, ticks } from './config.js'
+import { court, inBox } from './court.js'
+import { protection } from './control.js'
 import { draw, mayKick } from './edit.js'
 import { laneSafe, passSpeedFor } from './kicks.js'
+import { offsideBy } from './offside.js'
 import { clamp, gap, unit, teamOf, openness, clearAhead, cpuAct, scatter, levelOf } from './cpuSense.js'
 
 // However closed in, it lets go of the ball by now.
@@ -27,6 +29,9 @@ const close = 0.23, far = 0.33, room = 3
 const hurry = 0.42
 // Chance per think of a tackle in reach, by the level's tackles.
 const eager = [0, 0.2, 0.5]
+// How far round a man's side it still goes in: the dot of the way to him with
+// the way he faces. A slide, being costlier, only goes in from in front.
+const standing = 0.1, sliding = -0.3
 
 /** The corner of the goal it attacks farther from the keeper. */
 function aimPoint(s, field, p) {
@@ -59,11 +64,14 @@ function judge(s, field, p, mate, opponents) {
   return { mate, d, safe, score }
 }
 
+/** Whether a passer can see that a mate is offside: the near ones fool him. */
+const seenOffside = (s, p, mate) => s.opts.offside && offsideBy(s, mate) > levelOf(s, p.team).judge
+
 /** The mates worth passing to, best first. */
 export function options(s, field, p) {
   const opponents = teamOf(s, 1 - p.team)
   return teamOf(s, p.team)
-    .filter((m) => m.slot !== p.slot)
+    .filter((m) => m.slot !== p.slot && !seenOffside(s, p, m))
     .map((m) => judge(s, field, p, m, opponents))
     .sort((a, b) => Number(b.safe) - Number(a.safe) || b.score - a.score)
 }
@@ -136,7 +144,8 @@ export function carrier(s, field) {
   const reaction = Math.max(quickest, levelOf(s, p.team).reaction)
   const opponents = teamOf(s, 1 - p.team)
   const near = openness(p, opponents)
-  const called = teamOf(s, p.team).find((m) => m.human !== null && m !== p && s.tick < m.callUntil)
+  const called = teamOf(s, p.team).find((m) =>
+    m.human !== null && m !== p && s.tick < m.callUntil && !seenOffside(s, p, m))
   if (called && held >= ticks(0.08)) {
     // A marked caller, or a narrow way through, only hands it to the other side.
     const on = openness(called, opponents) > unmarked && openWay(s, p, called) &&
@@ -172,21 +181,49 @@ export function dribble(s, field, p) {
 }
 
 // From in front or the side, never into a back.
-function fair(p, target) {
+function fair(p, target, most) {
   const [u, v] = unit(target.u - p.u, target.v - p.v)
-  return u * target.fu + v * target.fv < 0.4
+  return u * target.fu + v * target.fv < most
+}
+
+/** How far a lunge along aim travels before it is within reach of a point. */
+function until(p, [u, v], to, reach) {
+  const along = (to.u - p.u) * u + (to.v - p.v) * v
+  const aside = Math.abs((to.u - p.u) * v - (to.v - p.v) * u)
+  if (aside > reach) return Infinity
+  const t = along - Math.sqrt(reach ** 2 - aside ** 2)
+  return along < 0 && gap(p, to) > reach ? Infinity : Math.max(0, t)
+}
+
+/**
+ * Going in though the body would get there before the foot: only the clumsy
+ * do, and never from behind or in their own box.
+ */
+function reckless(s, p, target, [u, v]) {
+  const [slip, next] = draw(s)
+  const own = inBox(court(s.pitch, s.format), -s.sides[p.team], p.u, p.v)
+  const behind = u * target.fu + v * target.fv >= FOULS.behind
+  // One already booked takes no chances.
+  return [!own && !behind && !p.yellow && slip < levelOf(s, p.team).clumsy, next]
 }
 
 function challenge(s, p, target) {
   if (s.tick < p.tackleCool || s.tick < p.stun || (p.lunge && s.tick < p.lunge.until)) return s
+  // No use going in for a ball that cannot yet be won.
+  if (s.tick - s.ownedAt < protection(s, target, p)) return s
   const d = gap(p, s.ball)
   const { tackles } = levelOf(s, p.team)
-  const sliding = tackles === 2 && d > REACH.tackle && d <= REACH.slide
-  if ((d > REACH.tackle && !sliding) || !fair(p, target)) return s
-  const [chance, next] = draw(s)
-  if (chance >= (sliding ? 0.1 : eager[tackles])) return next
+  const slide = tackles === 2 && d > REACH.tackle && d <= REACH.slide
+  if ((d > REACH.tackle && !slide) || !fair(p, target, slide ? sliding : standing)) return s
+  let [chance, next] = draw(s)
+  if (chance >= (slide ? 0.1 : eager[tackles])) return next
   const aim = unit(s.ball.u - p.u, s.ball.v - p.v, [p.fu, p.fv])
-  return cpuAct(next, p.slot, sliding ? 'slide' : 'tackle', aim)
+  if (until(p, aim, s.ball, FOULS.foot) > until(p, aim, target, FOULS.contact)) {
+    const [anyway, after] = reckless(next, p, target, aim)
+    if (!anyway) return after
+    next = after
+  }
+  return cpuAct(next, p.slot, slide ? 'slide' : 'tackle', aim)
 }
 
 /** CPU pressers in reach of an opponent's ball may go in for it. */

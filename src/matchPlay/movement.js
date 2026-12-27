@@ -1,5 +1,5 @@
 // What a match on the screen does to how I move: pace, the fixed camera's
-// directions, the restart gap, and what there is to walk round.
+// directions, the restart gap, the sin bin, and what there is to walk round.
 import { SPEED } from '../match/config.js'
 import { FLAGS } from '../match/wire.js'
 import { toPitch, toWorld } from '../soccer.js'
@@ -9,6 +9,17 @@ export const running = ['countdown', 'restart', 'live', 'goal', 'halftime', 'sho
 // Metres a second: how fast someone caught in a restart's gap is eased out of
 // it, which is faster than they can run back in.
 const easedOut = 12
+// How far beyond the touchline someone sent off waits.
+const benched = 1.2
+
+/** Ease a player who is sitting out to their side of the court. */
+function offCourt(who, dt, { court }) {
+  const [u, v] = toPitch(court.pitch, who.x, who.z)
+  const short = court.halfWidth + benched - Math.abs(v)
+  if (short <= 0) return
+  const [x, z] = toWorld(court.pitch, u, v + (Math.sign(v) || 1) * Math.min(short, easedOut * dt))
+  Object.assign(who, { x, z })
+}
 
 /**
  * @param {object} options
@@ -42,7 +53,7 @@ export function matchMovement({ p, keys, modeIs, camera, charge, body, now, stop
     if (mine.lunge) return SPEED.sprint
     let pace = fast ? (shown.owner === shown.me ? SPEED.carry : SPEED.sprint) : SPEED.jog
     if (charge() !== null) pace *= SPEED.charging
-    if (mine.flags & (FLAGS.stunned | FLAGS.off)) pace *= SPEED.stunned
+    if (mine.flags & FLAGS.stunned) pace *= SPEED.stunned
     return pace
   }
 
@@ -73,15 +84,26 @@ export function matchMovement({ p, keys, modeIs, camera, charge, body, now, stop
     speed,
     steer,
     face,
+    /**
+     * The room my walk keeps from others: none while I lunge, which must reach
+     * the man it is aimed at, else undefined for the usual.
+     */
+    elbow() {
+      const { shown, watching } = now()
+      return !watching && shown?.players[shown.me]?.lunge ? 0 : undefined
+    },
     /** The campus yaw movement is relative to under the match camera, else null. */
     moveYaw: () => (ownsCamera() ? camera.yaw(now().shown) : null),
     /**
      * Hold the player out of the gap at a restart that is not theirs, or on the
-     * spot when it is. `dt` is in seconds.
+     * spot when it is, and off the court while in the sin bin. `dt` is in
+     * seconds.
      */
     constrain(who, dt = 1 / 60) {
       const { shown, host, watching, gone } = now()
-      if (!shown || watching || shown.phase !== 'restart' || shown.paused || gone()) return
+      if (!shown || watching || shown.paused || gone() || !running.includes(shown.phase)) return
+      if (shown.players[shown.me]?.flags & FLAGS.off) return offCourt(who, dt, shown)
+      if (shown.phase !== 'restart') return
       const [u, v] = toPitch(shown.court.pitch, who.x, who.z)
       const [cu, cv] = host.constrain(u, v)
       if (cu === u && cv === v) return

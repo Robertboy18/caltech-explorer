@@ -2,12 +2,14 @@
 // the invitation and lobby cards, joining by standing near, joining or watching
 // from anywhere, and coming back. It owns the room host; index.js puts a match
 // on the screen for whoever role() says is playing or watching.
+import { V } from '../match/config.js'
 import { court, yawFromFace } from '../match/court.js'
 import { toWorld } from '../soccer.js'
 import { outsideBy } from './area.js'
 import { roomHost } from './online.js'
 import { inviteCard } from './inviteCard.js'
-import { NOTICES, full, invitationCard, lobbyCard, watchingCard } from './inviteText.js'
+import { playsOffside } from './setup.js'
+import { NOTICES, full, invitationCard, lobbyCard, updateCard, watchingCard } from './inviteText.js'
 
 // Someone on foot or a bike this near the court joins after so many seconds.
 const joinsWithin = 20, patience = 5
@@ -50,9 +52,12 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
   const mine = () => record?.roster.find((r) => r.id === String(me))
   const running = () => Boolean(record) && record.phase !== 'done'
   const organiser = () => Boolean(record) && record.organiser === String(me)
+  // A match run by another version of the sim than this page has: it can be
+  // neither shown nor joined until the page is updated.
+  const stale = () => Boolean(record) && record.v !== V
 
   function role() {
-    if (!record) return null
+    if (!record || stale()) return null
     if (mine() && left !== record.id) return 'play'
     return watching === record.id ? 'watch' : null
   }
@@ -74,7 +79,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   // Frames come only to those who ask, and asking takes back a held place.
   function subscribe() {
-    if (record && !subscribed) subscribed = send({ action: 'watch' })
+    if (record && !stale() && !subscribed) subscribed = send({ action: 'watch' })
   }
 
   // Hand back a place that is not one to take up, and offer it again.
@@ -126,7 +131,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   /** @param {0|1} [side]  the colour chosen, else my old one or either */
   function join(side) {
-    if (!running()) return
+    if (!running() || stale()) return
     const back = dropped === record.id
     ask()
     left = dismissed = ''
@@ -172,7 +177,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
   }
 
   // Whether standing where I am should put me in the match.
-  const pulled = () => running() && !mine() && !soloActive() && canPlay() && !full(record) &&
+  const pulled = () => running() && !stale() && !mine() && !soloActive() && canPlay() && !full(record) &&
     ![waived, dismissed, watching].includes(record.id) &&
     outsideBy(court(record.pitch, record.format), p.x, p.z) <= joinsWithin
 
@@ -187,6 +192,11 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   function shown() {
     if (!running() || holding()) return null
+    const dismiss = () => {
+      dismissed = record.id
+      countdown = null
+    }
+    if (stale()) return dismissed === record.id ? null : updateCard({ record, dismiss })
     const now = role()
     if (now === 'play') {
       if (record.phase !== 'lobby') return null
@@ -207,10 +217,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
       join: () => join(),
       pick: join,
       watch,
-      dismiss: () => {
-        dismissed = record.id
-        countdown = null
-      },
+      dismiss,
       wait: () => {
         waived = record.id
         countdown = null
@@ -226,17 +233,17 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
     running,
     holding,
     /** Whether the room can host a match. */
-    canInvite: () => Boolean(room()?.football),
+    canInvite: () => Boolean(room()?.football) && !(running() && stale()),
     get host() {
       return hosting()
     },
     /** @param {object} choice  from the setup card */
-    invite({ pitch, format, level, minutes, walls }) {
+    invite({ pitch, format, level, minutes, walls, offside, decider }) {
       unlock()
       ask()
       send({
         action: 'create', field: pitch, format, level, minutes,
-        offside: 0, decider: 0, walls: walls ? 1 : 0,
+        offside: playsOffside({ format, offside }) ? 1 : 0, decider: decider ? 1 : 0, walls: walls ? 1 : 0,
       })
     },
     rematch: () => (ask(), send({ action: 'rematch' })),
@@ -283,7 +290,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
     },
     /** @returns {object|null} the match to draw for someone who is not in it */
     ambient(at) {
-      if (!record || record.phase !== 'playing' || role() || soloActive()) return null
+      if (!record || stale() || record.phase !== 'playing' || role() || soloActive()) return null
       if (outsideBy(court(record.pitch, record.format), p.x, p.z) > seenWithin) return null
       return hosting().view(at, true)
     },

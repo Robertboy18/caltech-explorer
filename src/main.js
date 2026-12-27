@@ -427,7 +427,7 @@ function aroundPeople(from, dx, dz, dt) {
   const to = { x: from.x + dx, z: from.z + dz }
   const people = [...(ground.peopleNear?.(from, to) ?? []), ...(social?.near(from) ?? []),
     ...match.people()]
-  const end = walkUp(from, to, people, dt)
+  const end = walkUp(from, to, people, dt, match.elbow())
   return [end.x - from.x, end.z - from.z]
 }
 function onUpperWalk(){
@@ -1429,7 +1429,7 @@ function frame(now) {
             return false
           }
           if(blocked(x,z) || ground.peopleBlocked?.(x,z,0,p.x,p.z,false,hardStop) ||
-            social?.blocks(p, {x,z}, false, hardStop)) return true
+            social?.blocks(p, {x,z}, false, match.elbow() ?? hardStop)) return true
           // The raised or moving gun holds a visitor. Once it rests low they can hop off.
           if(perch!==undefined && cannonHolds(from,to)) return true
           if(!passableStep(perch===undefined ? from : Math.min(from,to),to)) return true

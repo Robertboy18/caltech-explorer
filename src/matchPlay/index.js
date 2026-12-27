@@ -25,6 +25,7 @@ import { matchSound } from './sound.js'
 import { matchBody } from './body.js'
 import { matchMovement, running } from './movement.js'
 import { passerBy } from './passing.js'
+import { binCue } from './hudText.js'
 
 // How near a pitch a match is offered, how long before a solo match waits for
 // its player, and how far off the court someone has stopped watching it.
@@ -279,7 +280,7 @@ export function matchPlay({
     const own = body.update(view, now, dt)
     if (inRoom() && shared.holding()) return 'Reconnecting to the room'
     if (view.waiting) return 'Waiting for the room'
-    return view.pending ? 'Taking your place\u2026' : own
+    return view.pending ? 'Taking your place\u2026' : binCue(view) || own
   }
 
   function tick(now, dt, active) {

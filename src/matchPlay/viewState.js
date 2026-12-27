@@ -25,6 +25,7 @@ import { flagsOf } from '../match/wire.js'
  *   ticks since it began. null in a room, whose frames only set the dive flag
  * @property {{kind:'tackle'|'slide', fu:number, fv:number}} [lunge]  a tackle
  *   under way, and where it heads. Absent in a room
+ * @property {number} [bin]  ticks of play still to sit out after a red card
  */
 
 /**
@@ -84,6 +85,8 @@ import { flagsOf } from '../match/wire.js'
  * @property {number} receiver  slot a pass would go to now, while I have the
  *   ball or take the restart, else -1
  * @property {'menu'|'away'|'hidden'|null} paused  why a solo match stands still
+ * @property {{taken:[boolean[], boolean[]]}} [shootout]  each side's kicks, once
+ *   the shootout has begun
  */
 
 function viewPlayer(s, p, me) {
@@ -91,6 +94,7 @@ function viewPlayer(s, p, me) {
   const going = p.lunge && s.tick < p.lunge.until ? p.lunge : null
   return {
     ...(going && { lunge: { kind: going.kind, fu: going.fu, fv: going.fv } }),
+    ...(p.bin > 0 && { bin: p.bin }),
     slot: p.slot, team: p.team, role: p.role, u: p.u, v: p.v, fu: p.fu, fv: p.fv,
     speed: Math.hypot(p.du, p.dv), human: p.human, me: p.slot === me,
     flags: p.flags ?? flagsOf(s, p),
@@ -132,5 +136,6 @@ export function buildView(s, { me = -1, paused = null, court: field = court(s.pi
     players: s.players.map((p) => viewPlayer(s, p, me)),
     ball: { ...s.ball }, owner: s.owner, hands: s.hands, restart: viewRestart(s, me),
     events: [...s.events], me, receiver: receiverFor(s, me), paused,
+    ...(s.shootout && { shootout: { taken: s.shootout.taken.map((kicks) => [...kicks]) } }),
   }
 }
