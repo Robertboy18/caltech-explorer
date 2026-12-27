@@ -71,7 +71,7 @@ test('every campus sign is painted at its own size', () => {
   }
 })
 
-test('the two portal inscriptions and the lab vinyl share one bounded sheet of text', () => {
+test('the two portal inscriptions, Keck dedication and lab vinyl share one bounded sheet of text', () => {
   const all = signs()
   const merkin = painted.filter(p => p.args[0] === 'RICHARD N. MERKIN INSTITUTE')
   expect(merkin).toHaveLength(2)
@@ -80,9 +80,10 @@ test('the two portal inscriptions and the lab vinyl share one bounded sheet of t
   expect(sheet).toBeDefined()
   expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
   const rows = painted.filter(p => p.canvas === sheet)
-  expect(rows).toHaveLength(11)
+  expect(rows).toHaveLength(13)
   for (const expected of ['DANIEL GUGGENHEIM', 'FOR TRANSLATIONAL RESEARCH',
-      'RESNICK','INSTITUTE','LIQUID','ALLIANCE'])
+      'RESNICK','INSTITUTE','LIQUID','ALLIANCE',
+      'THE KECK CENTER','IN HONOR OF W.M. KECK JR.'])
     expect(rows.filter(p => p.args[0] === expected)).toHaveLength(1)
   for (const {args:[,x,y,w]} of rows) {
     expect(x).toBeGreaterThan(0)

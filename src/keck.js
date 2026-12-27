@@ -1,5 +1,6 @@
 import { hedge, lamp, rack } from './walkDetails'
 import { table } from './commons'
+import { keckApproach } from './keckApproach'
 
 const white='#f8f6ed', wood='#54382e', iron='#4d5658', glass='#466875', clay='#b45735'
 const sides=[-1,1]
@@ -149,8 +150,12 @@ export function keckCourt(b,g){
 
   // The Lura approach crosses the east ramp between two short flights.
   const low=g(-78.05,-249.4), mid=low+.6*(y-low)
-  b.box(-75.215,low+.54,-249.2,3.55,2.26,.34,white)
-  b.box(-90.71,low+.54,-249.2,23.2,2.26,.34,white)
+  // Both faces have the same low horizontal joint. The existing
+  // broadBarrier covers these walls and the east garden screen.
+  for(const [x,w] of [[-75.215,3.55],[-90.71,23.2]]){
+    b.box(x,low+.54,-249.2,w,2.26,.34,white)
+    b.fine?.(()=>b.box(x,low+.78,-249.373,w,.014,.011,'#b7b1a4'))
+  }
   stairs(-78.05,-249.4,1,3,low,mid,2.12)
   b.tread(-78.05,mid-.55,-247.33,2.12,1.1,1.86,paving)
   stairs(-78.05,-246.4,1,2,mid,y,2.12)
@@ -161,6 +166,7 @@ export function keckCourt(b,g){
   const a=Math.atan(slope), center=(mid+end)/2
   b.box(-69.695+.35*Math.sin(a),center-.35*Math.cos(a),-247.33,length/Math.cos(a),.7,1.86,paving,0,a)
   b.steps.add(-69.695,center-.35,-247.33,length,.7,1.86,paving,0,slope)
+  keckApproach(b, g, x => center + (x + 69.695) * slope)
   b.box(-78,g(-78,-215)+.21,-215,.34,1.74,18.1,white)
   hedge(b,g,-78.59,-223.45,0,17,2.13)
   hedge(b,g,-76.3,-249.97,5.6,0,.59,"#f3a644")

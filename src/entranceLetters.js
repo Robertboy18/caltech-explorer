@@ -1,14 +1,15 @@
 import * as T from 'three'
+import { keckPlaque } from './keckApproach'
 
-// Four labels share one transparent sheet. Unlike the painted plaques,
-// these rows follow the stone arch or align to a glass door's jamb.
+// Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
   const map = document.createElement('canvas')
   map.width = 2048
   map.height = 512
   const ctx = map.getContext('2d')
   const vertices = [], uvs = [], indices = []
-  function label(rect, point, width, height, yaw, rows, ink, align = 'center') {
+  function label(rect, point, width, height, yaw, rows, ink, align = 'center',
+    font = align === 'center' ? 'serif' : 'sans-serif') {
     const [x, y, z] = point
     const [u, v, w, h] = rect
     const line = h / rows.length
@@ -16,7 +17,7 @@ export function entranceLetters(scene, buildings, ground) {
     ctx.fillStyle = ink
     ctx.textBaseline = 'middle'
     ctx.textAlign = align
-    ctx.font = Math.round(.82 * line) + (align === 'center' ? 'px serif' : 'px sans-serif')
+    ctx.font = Math.round(.82 * line) + 'px ' + font
     rows.forEach((row, i) => ctx.fillText(row, u + w * offset, v + line * (i + .54), w * .94))
     const first = vertices.length / 3
     for (const [s, t] of [[0,0], [1,0], [1,1], [0,1]]) {
@@ -42,6 +43,13 @@ export function entranceLetters(scene, buildings, ground) {
     ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
   label([8,400,1120,105], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
     ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
+  // The south courtyard has a second, freestanding Keck plaque.
+  const { x, z, height } = keckPlaque
+  const middle = ground(x,z) + height
+  label([1560,232,472,65], [x,middle+.085,z+.042], 1.675,.214,0,
+    ['THE KECK CENTER'], '#443d34', 'center', 'sans-serif')
+  label([1560,313,472,47], [x,middle-.103,z+.042], 1.675,.142,0,
+    ['IN HONOR OF W.M. KECK JR.'], '#443d34', 'center', 'sans-serif')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4
