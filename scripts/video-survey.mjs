@@ -1,47 +1,22 @@
 // Developer-only contact sheets. Source videos and frames stay outside public/.
-import { readdir, mkdir, mkdtemp, rename, rm, stat, writeFile, readFile } from 'node:fs/promises'
+import { readdir, stat, writeFile, readFile } from 'node:fs/promises'
 import { statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { basename, extname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export function videoSource(file) {
-  if (!/\.(mp4|mov|webm|mkv)$/i.test(file) || /\.(?:f\d+|temp|part)\./i.test(file)) return
-  const stem = basename(file, extname(file))
-  return /^([\w-]{11}) - /.exec(stem)?.[1] ?? stem
-}
+import { videoSource, publishSurvey, cacheDirectory } from './video-files.mjs'
+import { parseArgs } from 'node:util'
+
+export { videoSource, publishSurvey }
 
 export function sampleTimes(duration, count) {
   if (!Number.isFinite(duration) || duration <= 0 || !Number.isInteger(count) || count < 1) return []
   return Array.from({length: count}, (_,i)=>Math.round((i+.5)*duration*1000/count)/1000)
 }
 
-// Stage beside the old survey, including its manifest. A decode failure
-// must never mix new frames with the previous contact sheet.
-export async function publishSurvey(path, build) {
-  const scratch = await mkdtemp(path + '.tmp-')
-  const previous = scratch + '-previous'
-  try {
-    await build(scratch)
-    const replaced = await rename(path, previous).then(() => true, error => {
-      if (error.code !== 'ENOENT') throw error
-      return false
-    })
-    try {
-      await rename(scratch, path)
-    } catch (error) {
-      if (replaced) await rename(previous, path)
-      throw error
-    }
-    if (replaced) await rm(previous, {recursive:true})
-  } finally {
-    await rm(scratch, {recursive:true,force:true})
-  }
-}
-
 async function survey(folder) {
-  const output = resolve('.cache/realism/video')
-  await mkdir(output, {recursive:true})
+  const output = await cacheDirectory(process.cwd(),'video')
   for (const file of (await readdir(folder)).sort()) {
     const id = videoSource(file)
     if (!id || id.startsWith('.')) continue
@@ -80,5 +55,31 @@ async function survey(folder) {
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
-  await survey(process.argv[2] ?? 'refs')
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const {values,positionals} = parseArgs({allowPositionals:true,options:{
+    deep:{type:'boolean'}, jobs:{type:'string'}, clip:{type:'string'}, check:{type:'string'},
+  }})
+  if (positionals.length > 1 || (!values.deep && (values.jobs || values.clip)))
+    throw Error('Usage: node scripts/video-survey.mjs [folder] [--deep [--jobs N] [--clip ID]]')
+  const folder = positionals[0] ?? 'refs'
+  if (values.check!==undefined) {
+    if (values.deep || positionals.length) throw Error('Use --check notes.json on its own')
+    const {coverage} = await import('./video-timeline.mjs')
+    const dir = '.cache/realism/video-deep'
+    const {clips} = JSON.parse(await readFile(join(dir,'index.json'),'utf8'))
+    for (const clip of clips) {
+      if (!clip.manifest) continue // Old metadata-only indexes
+      const info = JSON.parse(await readFile(join(dir,clip.manifest),'utf8'))
+      if (info.id !== clip.id || info.sha256 !== clip.sha256 || info.duration !== clip.duration ||
+        !Array.isArray(info.windows) || !info.windows.length)
+        throw Error('Stale or incomplete manifest for '+clip.id)
+      clip.windows = info.windows
+    }
+    const report = coverage(clips,JSON.parse(await readFile(values.check,'utf8')))
+    console.log(JSON.stringify(report,null,2))
+    if (report.gaps.length) process.exitCode = 1
+  } else if (values.deep) {
+    const {deepSurvey} = await import('./video-deep.mjs')
+    await deepSurvey(folder, {jobs:Number(values.jobs ?? 1), clip:values.clip})
+  } else await survey(folder)
+}
