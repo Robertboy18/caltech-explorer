@@ -237,7 +237,8 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     return true
   }
   if(code==='079'||code==='081'){
-    wall('#e6e1d2')
+    // Powell-Booth's south portal stands against darker, jointed sand.
+    wall(code==='079'&&i===17?'#a79884':'#e6e1d2')
     // The north wall runs east to west. Leave the Watson landing and
     // the entrance directly below it clear of full-height window piers.
     const link=code==='081'&&i===18
@@ -272,7 +273,15 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
         window(m+d*7.47,6.4,.67,12.63,1,7)
       }
       box(m,v+3.14,6.68,.22,1.04,2.14,white)
-      for(let j=1;j<6;j++)box(m,v+3.44+j*1.26,13.7,.026,.014,.03,'#bcb6a9')
+      // Recessed downlights, just proud of the soffit so their faces show.
+      for(const d of [-1,0,1])b.cyl(...pos(m+d*2.1,v+3.02,1.2),.13,.03,iron)
+      // Estimated reveal spacing, from the canopy to below the roof.
+      const reveal='#918370', foot=v+3.25, head=h-.3
+      for(let y=foot+.01;y<head;y+=1.31)box(m,y,13.7,.021,.008,.021,reveal)
+      for(let j=-4;j<=4;j++){
+        box(m+j*1.52,(foot+head)/2,.016,head-foot,.006,.017,reveal)
+        if(Math.abs(j)>2)box(m+j*1.52,foot/2,.016,foot,.006,.017,reveal)
+      }
     }
     return true
   }
@@ -348,13 +357,28 @@ export function streetBarrier(x,z,h,pad){
   return false
 }
 
+// bfudwF9ideA at 5:52–5:56 distinguishes the stone marker in the bed
+// from the small, three-line identification already on the glass.
+export function powellMarker(b,g,sign){
+  const x=89.16,z=-32.68,y=g(x,z)
+  b.box(x,y+.51,z,6.32,1.36,.29,'#cbbda7')
+  b.box(x,y+1.18,z,6.36,.07,.33,'#e2d8c8')
+  b.steps.solids.box(x,z,6.34,.31,0,y-.19,y+1.215)
+  sign(x,z+.087,y+.824-g(x,z+.087),5.97,'POWELL–BOOTH LABORATORY',0,null,'#474645',.43)
+  for(let j=0;j<13;j++)
+    b.box(x+.47*(j-6),y+.372,z+.146,.018,1.06,.012,'#bbad9a')
+  hedge(b,g,x-2.94,z+.27,5.9,0,.288)
+  hedge(b,g,x+3.53,z-.15,1.39,0,1.02)
+  hedge(b,g,96.89,-33.35,.39,0,2.57)
+}
+
 export function streetGardens(b,g){
   // Powell-Booth south portal, twin flights with a central divider.
   const x0=101.36,top=1.46,foot=g(x0,-28.6)
   b.tread(x0,top-.76,-32.77,6.47,1.52,2.58,limestone)
   for(let j=0;j<8;j++)
     b.tread(x0,foot+(top-foot)*(j+1)/8-.76,-28.78-j*.36,6.47,1.52,.36,'#d1cbbd')
-  b.box(x0,top-.69,-30.29,.47,1.77,3.11,limestone)
+  b.box(x0,top-.69,-30.29,.47,1.77,3.11,'#504f4b')
   for(const d of sides){
     b.steps.flight(x0+d*1.71,-28.6,0,-1,2.88,2.95,true)
     for(const dx of [.3,3.12]){

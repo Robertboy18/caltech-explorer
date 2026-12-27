@@ -1163,6 +1163,10 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
   plantMooreWalk(trees,patioShade)
+  // Small branching crown behind the Powell-Booth marker. The B23
+  // cluster tops out near 5 m. Use a local seed for this specimen.
+  trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
+  patioShade(89.71,-34.36,2.85,'#34291376','#31261a35')
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)

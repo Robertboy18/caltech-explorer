@@ -62,6 +62,27 @@ function guggenheimDoor(u,plane,box){
   box(u,3.742,2.63,.084,.148,.282,cream)
 }
 
+// Firestone's north portal, estimated from the QTBy8gjLvgM view at 13:42.
+// A solid lower surround, 1.32 m proud of the wall, stops below the second-floor sills.
+function firestonePorch(u,box){
+  for(const s of sides)box(u+s*2.38,1.42,1.04,4.04,.64,1.36,cream)
+  box(u,3.93,5.8,.98,.64,1.36,cream)
+  for(const k of [-1,0,1]){
+    box(u+k*1.15,3.43,.2,.03,.76,.2,silver)
+    box(u+k*1.15,3.41,.13,.02,.76,.13,'#fff3d4')
+  }
+}
+
+// Round alarm bell, built from chords because a wall face only draws boxes.
+function alarmBell(u,v,box){
+  const radius=.13,rows=7,H=2*radius/rows
+  for(let j=0;j<rows;j++){
+    const rise=(j-(rows-1)/2)*H
+    box(u,v+rise,2*Math.sqrt(radius**2-rise**2),H,.04,.1,'#b3262a')
+  }
+  box(u,v,.06,.06,.1,.03,'#7f1c1f')
+}
+
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
 export function oliveLabFace(o,i,L,plane,box){
@@ -123,11 +144,17 @@ export function oliveLabFace(o,i,L,plane,box){
       }
       if(entry){
         box(u,11.13,3.86,1.4,.19,.45,cream)
-        box(u,3.92,3.79,.95,.18,.43,cream)
+        firestonePorch(u,box)
         light(u,2.08,3.57,2.72,4,1,silver,.12)
         box(u,2.89,3.6,.059,.24,.07,silver)
         for(const s of sides)box(u+s*.11,1.78,.04,.47,.27,.08,silver)
       }
+    }
+    // The west wall shares the portal's corner. Hang the bell clear of the bridge soffit.
+    if(i){
+      const [a,c]=o.p,corner=a[0]<c[0]?a:c
+      if(o.p[i]===corner||o.p[(i+1)%o.p.length]===corner)
+        alarmBell(.24,Math.min(2.3,bridge.bottom-o.base-.3),box)
     }
   }else if(code==='044'){
     const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
@@ -214,6 +241,14 @@ export function oliveEntries(b,g){
     if(s===1)for(const side of sides)b.box(x+side*2.43,y+.39,z+1.35,.26,1.31,2.7,cream)
   }
   b.steps.flight(57.11,75.85,0,1,2.7,4.99,true)
+  // The north pavement is 9 cm below the door datum. Ease the apron
+  // into the first 16.5 cm riser instead of leaving a 25 cm curb.
+  const run=1.04,foot=106.56,mid=foot-run/2,thickness=.16
+  const start=g(115.49,foot-run)-.015, end=g(115.49,109.26)
+  const slope=(end-start)/run, tilt=Math.atan(slope), level=(start+end)/2
+  b.steps.add(115.49,level-thickness/2,mid,run,thickness,6.4,trim,-Math.PI/2,slope)
+  b.box(115.49,level-thickness/2*Math.cos(tilt),mid+thickness/2*Math.sin(tilt),
+    run/Math.cos(tilt),thickness,6.4,'#c7c2b9',-Math.PI/2,tilt)
   const y=g(69.45,109.27)
   b.tread(36.65,y+.09,114.99,1.67,.78,1.78,'#bcbab5')
   for(let j=0;j<4;j++)b.tread(35.65-j*.34,y+.03-j*.14,114.99,.35,.61,1.78,trim)
@@ -228,4 +263,41 @@ export function oliveEntries(b,g){
   b.box(100.97,g(101,19),19.43,1.06,.78,2.8,cream)
   hedge(b,g,100.97,18.44,0,1.78,1.44)
   hedge(b,g,84,20.22,16,0,1.44)
+}
+
+// North return and planted edge in QTBy8gjLvgM 13:40–13:49. Keep
+// the five treads open across the center and the bridge passage clear.
+export function firestoneFront(b,g,sign){
+  const x=115.49,y=g(x,109.26),solids=b.steps.solids
+  for(const s of sides)solids.wall(x+s*2.38,108.62,1.04,1.36,0,y-.6,y+3.44)
+  solids.box(x,108.62,5.8,1.36,0,y+3.44,y+4.42)
+  const dz=y-g(x,107.99)
+  for(const [h,w,text] of [[4.08,4.14,'FIRESTONE FLIGHT SCIENCES'],[3.78,2.27,'LABORATORY']]){
+    const line=sign(x,107.99,h+dz,w,text,Math.PI,null,'#353438',.32)
+    line.material.depthWrite=false
+  }
+  // Small blue panel at the right jamb, too small to read in the film.
+  b.box(113.44,y+2.31,107.918,.25,.265,.04,'#326385')
+  b.box(113.44,y+2.31,107.896,.113,.158,.009,'#d1d5dc')
+
+  // Capped west cheek, then the low ventilation grille around the corner.
+  for(const [a,z,w,d] of [[112.69,108.68,1.79,2.79],[112.13,111,.67,1.89]]){
+    b.box(a,y+.175,z,w,1.05,d,trim)
+    b.box(a,y+.724,z,w+.046,.091,d+.046,cream)
+    solids.box(a,z,w+.046,d+.046,0,y-.35,y+.77)
+  }
+  b.box(111.789,y+.304,110.74,.038,.47,1.13,steel)
+  for(let j=0;j<4;j++)b.box(111.766,y+.126+.115*j,110.74,.049,.064,1.118,'#b5aa9c')
+  b.box(112.19,y+1.2,109.27,.066,.54,.74,'#352d2d')
+  for(const s of sides)b.box(112.18,y+1.11,109.27+s*.32,.044,.86,.046,steel)
+  for(let j=0;j<5;j++)b.box(112.154,y+1.08+.064*j,109.27,.016,.018,.57,'#e6ddd5')
+  solids.box(112.19,109.27,.085,.74,0,y+.77,y+1.54)
+
+  for(const [a,z,w] of [[119.34,108.19,1.94],[121.98,107.45,3.67],[127.7,107.45,3.47]]){
+    const v=g(a,z)
+    b.box(a,v+.155,z,w,.64,.76,'#cbbb9f')
+    b.box(a,v+.466,z,w+.074,.089,.794,cream)
+    solids.box(a,z,w+.074,.8,0,v-.2,v+.51)
+    hedge(b,()=>v+.48,a-w/2+.23,z,w-.46,0,.62,'#efe7e6')
+  }
 }

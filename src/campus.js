@@ -9,6 +9,8 @@ import { gymFacade, gymPlaza } from './braunPlaza'
 import { baxterSign } from './baxter'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
+import { powellMarker } from './wilsonLabs'
+import { firestoneFront } from './oliveLabs'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
@@ -329,6 +331,7 @@ export function details(scene, b, ground, data, deck) {
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
+  powellMarker(b,ground,sign)
   sign(-219.78,219,ground(-219.55,219)+1.02-ground(-219.78,219),4.46,
     'California Institute of Technology',-PI/2,'#eee6d6','#373333',.49)
   gardenRail(scene,b,ground)
@@ -450,8 +453,7 @@ export function details(scene, b, ground, data, deck) {
   )
   sign(80,234.9,.88,1.72,'Young Health Center',1.91,'#523a32','#ffefdd',.32)
   sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
-  sign(115.49,108.81,4.08,3.55,'FIRESTONE FLIGHT SCIENCES',Math.PI,null,'#353438',.32)
-  sign(115.49,108.81,3.78,2.2,'LABORATORY',Math.PI,null,'#353438',.32)
+  firestoneFront(b,ground,sign)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
   patioFurniture(b, ground, averyTables)
   terraceOutdoor(b,ground)
