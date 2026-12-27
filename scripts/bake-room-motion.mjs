@@ -134,6 +134,7 @@ try {
         [-171, -302, -160, -286], // Chen passage
         [-149, 130, -135, 144], // Linde terrace
         [-184, 4, -167, 8], // Church racks
+        [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
         [40, -317, 72, -312], [80, -322, 96, -315], // Bechtel path lamps and trees

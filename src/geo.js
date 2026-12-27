@@ -55,6 +55,14 @@ function westResidence(x,z) {
     z >= (x <= 35.77 ? -318.76 : -287.62)
 }
 
+// The west stair projects beyond both measured roof rectangles. Its cap
+// crosses the main roof break, but stays level over the south pier.
+function centerTower(x, z) {
+  // Include the Float32 corners of the uploaded cap.
+  const pad = .00001
+  return x >= 113.765-pad && x <= 115.695+pad && z >= 44.885-pad && z <= 53.835+pad
+}
+
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
@@ -92,7 +100,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '074') return instituteHeight(b,x,z)
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
-  if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
+  if (b.code === '051') return b.base + (centerTower(x,z) ? 9.12 : z < 53 ? 9.45 : 11.1)
   if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
     return b.base + (Math.abs(x+96)<10.2 && Math.abs(z-431)<10.2 ? 5.36 : 3.68)
   }
@@ -171,6 +179,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     // Browne's projecting porch spans the north indentation in the ground outline.
     if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
       return y < b.top + 0.45
+    if (b.code === '051' && centerTower(x,z)) return y < b.base + 9.57
     if (b.code === '014') {
       if (y >= b.base + 5.52) {
         const equipment = equipmentHeight(b.equipment,x,z)

@@ -1,3 +1,4 @@
+import { westStair } from './hameetmanWest'
 import { marketDoor, redSurround, doorFrame, patioGlass, patioRails, counterWindows } from './marketDoor'
 import { facade } from './campus'
 const snow = '#f8f7f2',
@@ -7,77 +8,105 @@ const snow = '#f8f7f2',
 const { PI } = Math
 // Hameetman wraps the café terrace on its west and south sides. The upper
 // floor carries over an open passage to the lawn along Olive Walk.
-export function hameetman(b, o, clear) {
+export function hameetman(b, o, clear, ground) {
   const y = o.base
   const box = (x, v, z, ...rest) => b.box(x, y + v, z, ...rest)
   const wall = (x, z, a, w) => {
     const f = facade(b, x, y, z, a)
     // Panel joints are filtered in the cladding shader.
     f.box(0, 4.04, 0, w, 0.105, 0.18, graphite)
-    return f
+    return { ...f, angle: a }
   }
-  function window({ box, pt }, u, v, w, h, columns, r = 0.15) {
-    box(u, v, r, w, h, 0.26, graphite)
-    const W = (w - 0.18) / columns
-    for (let i = 0; i < columns; i++) {
-      const x = u - (w - 0.18) / 2 + W * i + 0.025,
-        z = r + 0.14
-      b.quad(
-        pt(x, v - h / 2 + 0.086, z),
-        pt(x + W - 0.05, v - h / 2 + 0.086, z),
-        pt(x + W - 0.05, v + h / 2 - 0.086, z),
-        pt(x, v + h / 2 - 0.086, z),
-        ['#466875', '#4e7783', glass, '#28424b'][(i + columns) % 4],
-        0.6,
-      )
+  // The deeper black surrounds project from a common glazing plane.
+  // On the south bay only the lower two lights share a mullion.
+  function window({ box, pt, angle }, u, v, w, h, columns, depth = .34, fanlight = 0) {
+    const bottom = v - h / 2 + .069, top = v + h / 2 - .069
+    const inset = Math.min(.11, depth * .49)
+    function frame(across, elevation, width, height, distance, reach = distance) {
+      box(across, elevation, distance/2, width, height, distance, graphite)
+      const [x, y, z] = pt(across, elevation, reach/2)
+      b.contacts?.box(x,z,width,reach,angle,y-height/2,y+height/2)
     }
-    box(u, v + h / 2, r + 0.022, w + 0.11, 0.086, 0.45, graphite)
+    if (depth > .15) frame(u, v, w - .096, h - .1, inset, inset + .013)
+    else box(u, v, inset / 2, w, h, inset, graphite)
+    function panes(count, low, high) {
+      const pane = (w - .104) / count
+      for (let i = 0; i < count; i++) {
+        const l = u - w / 2 + .075 + pane * i
+        const r = l + pane - .046
+        b.quad(
+          pt(l, low, inset + .013), pt(r, low, inset + .013),
+          pt(r, high, inset + .013), pt(l, high, inset + .013),
+          ['#466875', '#4e7783', glass, '#28424b'][(i + columns) % 4],
+          .6,
+        )
+      }
+    }
+    panes(columns, bottom, top - fanlight)
+    if (fanlight) panes(1, top - fanlight + .055, top)
+    // Plain slots have a narrow reveal. Boxed shades have solid jambs.
+    if (depth <= .15) return
+    for (const side of [-1, 1]) {
+      frame(u + side * (w / 2 - .024), v, .048, h, depth)
+      frame(u, v + side * (h / 2 - .025), w - .096, .05, depth)
+    }
   }
   // Opaque upper cladding on the L, recessed storefront below.
   // Two distinct roof planes in the LA survey, including the PV racks.
-  for (const [x, z, w, d, top] of [
-    [124.63, 39.275, 17.87, 27.45, 9.04],
-    [132.4, 60.44, 33.4, 14.88, 10.69],
+  // PV bounds [west, east, north, south] are geographic estimates from the
+  // 7 May 2024 NAIP and LA B23 views. The pale roof west of each stays clear,
+  // and the module grid does not represent a surveyed panel count.
+  for (const [x, z, w, d, top, fields] of [
+    [124.63, 39.275, 17.87, 27.45, 9.04, [[117.6, 131.8, 27, 35], [122, 132, 35, 50]]],
+    [132.4, 60.44, 33.4, 14.88, 10.69, [[126.5, 146.8, 54.8, 66.5]]],
   ]) {
     box(x, (top + 4.05) / 2, z, w, top - 4.05, d, snow)
     box(x, top + 0.03, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
-    const cols = Math.floor((w - 2) / 1.2),
-      rows = Math.floor((d - 2) / 2)
-    for (let i = 0; i < cols; i++)
+    for (const [west, east, north, south] of fields) {
+      const cols = Math.floor((east - west) / 1.2),
+        rows = Math.floor((south - north) / 2)
+      const pitch = -.061
       for (let j = 0; j < rows; j++) {
-        box(
-          x + 1.2 * (i - (cols - 1) / 2),
-          top + 0.23,
-          z + 2 * (j - (rows - 1) / 2),
-          1.147,
-          0.11,
-          1.94,
-          '#364955',
-          0,
-          0,
-          -0.061,
-        )
+        const z = (north + south) / 2 + 2 * (j - (rows - 1) / 2)
+        // Two continuous rails beneath the tilted modules, bearing on the lid.
+        for (const dz of [-.64, .64]) {
+          const h = .23 - .05 - dz * Math.tan(pitch) - .07
+          box((west+east)/2, top+.07+h/2, z+dz, cols*1.2-.33, h, .102, '#494b4b')
+        }
+        for (let i = 0; i < cols; i++) {
+          box(
+            (west + east) / 2 + 1.2 * (i - (cols - 1) / 2),
+            top + 0.23,
+            z,
+            1.147,
+            0.11,
+            1.94,
+            '#364955',
+            0,
+            0,
+            pitch,
+          )
+        }
       }
+    }
   }
   // Retain the opaque west spine and the shop stockroom. The public café
   // and lobby use the same geometry through the glass as they do indoors.
-  box(117, 1.55, 46.71, 2.62, 5, 42.28, '#d9d5cb')
+  box(117, 1.55, 46.71, 2.62, 5, 42.28, snow)
   box(124.59, -0.451, 46.71, 17.78, 0.96, 42.28, '#7d7166')
   box(121.12, 1.55, 39.3, 5.7, 5, 10.9, '#4c4943')
-  for (const [x, z, w, d] of [
-    [117.81, 27.13, 8.25, 3.16],
-    [114.8, 49.36, 1.99, 8.86],
-  ]) {
-    box(x, 4, z, w, 10, d, '#eeece7')
-    box(x, 9, z, w + 0.08, 0.12, d + 0.09, '#bcb9ae')
-  }
+  box(117.81, 4, 27.13, 8.25, 10, 3.16, snow)
+  box(117.81, 9, 27.13, 8.33, .12, 3.25, '#bcb9ae')
+  westStair(b, y, clear, ground)
   const east = wall(133.57, 39.275, PI / 2, 27.45)
   const eastBars = Array.from({ length: 18 }, (_, i) => 13.725 - 1.437 * i)
   storefront(clear, east, -11.037, 13.725, eastBars)
   storefront(clear, east, -13.725, -13.093, [-13.725])
   // Brushed double doors at the bookstore end, separate from the red portal.
   patioEntry(b, y, clear)
-  for (let u of [-9, 0, 9]) window(east, u, 6.48, 4.42, 2.68, 4)
+  // Courtyard, from the red portal south to the bookstore.
+  for (const u of [9, 0]) window(east, u, 6.48, 4.42, 2.68, 4, .52)
+  window(east, -9, 6.48, 2.08, 2.68, 2, .52)
   const north = wall(127.77, 25.55, PI, 11.63)
   storefront(clear, north, -5.815, -3.98, [-5.785, -3.98])
   storefront(clear, north, -0.88, 5.815, [-0.88, 0.63, 2.18, 3.73, 5.28])
@@ -120,14 +149,23 @@ export function hameetman(b, o, clear) {
   for (let i = 0; i < 22; i++) {
     const h = (i + 1) * 0.192
     b.tread(126.37 - i * 0.254, y + h * 0.5 - 0.19, 24.51, 0.258, h + 0.38, 2.06, '#c9c5b8')
-    if (!(i % 3)) box(126.37 - i * 0.254, h + 0.46, 23.43, 0.043, 0.99, 0.05, graphite)
+    // Follow each tread so the short end of the rail has open air above it.
+    const x = 126.37 - i * .254
+    b.steps?.solids?.box(x,23.445,.256,.111,0,y-.36,y+h+1.055)
+    b.steps?.solids?.box(x,25.42,.256,.08,0,y+h+.75,y+h+1.055)
+    // Seat the posts in the cheek, clear of its outer face.
+    if (!(i % 3)) box(126.37 - i * 0.254, h + 0.5375, 23.43, 0.043, 0.835, 0.04, graphite)
   }
+  stairCheek(b, y)
   box(123.68, 3.13, 23.43, 6.92, 0.065, 0.061, graphite, 0, -0.647)
-  b.steps?.solids?.box(123.68, 23.43, 5.58, 0.06, 0, y - 0.2, y + 5.24)
+  // Slim rail on the inner wall, bracketed to the storefront mullions.
+  box(123.68, 3.13, 25.4, 6.92, 0.038, 0.038, graphite, 0, -0.647)
+  for (const x of [125.59, 124.04, 122.49])
+    box(x, 3.13 + ((123.68 - x) * 0.192) / 0.254, 25.435, 0.024, 0.024, 0.09, graphite)
   // Level return to the north-facing upper door.
   b.tread(119.4, y + 4.124, 23.78, 3.02, 0.2, 3.55, '#d6d1c6')
-  box(119.62, 8.35, 23.3, 4.94, 0.33, 3.54, snow)
-  box(117.97, 6.19, 22.32, 0.18, 4.04, 0.18, graphite)
+  landingCanopy(b, y)
+  box(117.97, 6.22, 22.32, 0.18, 4.1, 0.18, graphite)
   box(119.4, 5.56, 25.47, 1.72, 2.68, 0.16, graphite)
   // Set the leaf slightly inward toward the south.
   const door = facade(b, 119.4, y, 25.22, PI + 0.21)
@@ -144,25 +182,83 @@ export function hameetman(b, o, clear) {
   b.steps?.solids?.box(121.15, 22.73, 0.12, 1.42, 0, y + 4, y + 5.36)
   box(116.19, 4.11, 23.72, 3.89, 0.14, 0.35, '#ccc7b9')
   const south = wall(132.4, 67.88, 0, 33.4)
-  for (let k = -3; k <= 3; k++) {
-    if (k === 1) {
-      // Projecting dark surround visible from the diagonal Olive Walk approach.
-      window(south, 3.77, 7.58, 1.86, 4.24, 2, .21)
-      for (const side of [-1, 1]) {
-        south.box(3.77 + side * .941, 7.58, .308, .085, 4.4, .646, graphite)
-        south.box(3.77, 7.58 + side * 2.161, .312, 1.828, .076, .639, graphite)
-      }
-    }
-    else window(south, 3.73 * k, 7.53 + (k % 2 ? 0.73 : -0.59), 0.58, 1.66, 1, 0.06)
-  }
+  // Centers estimated from the south elevation over the surveyed 33.4 m
+  // frontage. The small windows skip the western half of the stockroom.
+  for (const x of [120.91, 130.98, 136.14, 142.30])
+    window(south, x - 132.4, 7.36, .52, 1.37, 1, .12)
+  for (const x of [128.41, 133.56, 144.74])
+    window(south, x - 132.4, 8.68, .52, 1.37, 1, .12)
+  window(south, 139.26 - 132.4, 7.36, 1.81, 4.12, 2, .63, 1.32)
   hameetmanShop(b, y, clear)
   const patio = wall(141.34, 53, PI, 15.5)
   window(patio, -3.26, 7.23, 1.81, 3.93, 2)
   const end = wall(149.1, 60.45, PI / 2, 14.91)
-  for (let u of [-4, 0, 4]) window(end, u, 7.26, 0.94, 2.47, 1)
-  const back = wall(115.69, 46.72, -PI / 2, 42.31)
-  for (let u of [-13, -7, 9, 15]) window(back, u, 6.48, 2.67, 2.68, 2)
+  window(end, 60.45 - 63.8, 7.26, 3.2, 2.47, 3, .48)
+  const back = facade(b, 115.69, y, 46.72, -PI / 2)
+  // Goodale west elevation, with slots rather than grouped ribbon windows.
+  const northwest = facade(b, 113.685, y, 27.13, -PI / 2)
+  for (const u of [-.57, -.19, .19, .57]) window(northwest, u, 5.78, .267, 3.27, 1, .12)
+  for (const z of [38.95, 39.34, 43.69, 44.08])
+    for (const h of [1.76, 5.37]) window(back, z - 46.72, h, .28, 1.36, 1, .12)
+  for (const z of [56.95, 59, 61.08]) window(back, z - 46.72, 8.68, .52, 1.37, 1, .12)
+  window(back, 56.95 - 46.72, 1.64, .52, 1.37, 1, .12)
   hameetmanPassage(b, y)
+}
+
+// Solid pale side of the north stair, from a low squared toe to the landing.
+// It laps 2 cm over the tread ends and stays behind the rail's outer face.
+function stairCheek(b, y) {
+  const toe = 126.49, crest = 120.93, outer = 23.402, inner = 23.5
+  const foot = y - 0.36
+  // Six centimetres above the line through the tread nosings.
+  const lip = (x) => y + 0.252 + ((126.499 - x) * 0.192) / 0.254
+  const side = (z, a, c) => b.quad([a, foot, z], [c, foot, z], [c, lip(c), z], [a, lip(a), z], snow)
+  const end = (x, a, c) => b.quad([x, foot, a], [x, foot, c], [x, lip(x), c], [x, lip(x), a], snow)
+  side(outer, toe, crest)
+  side(inner, crest, toe)
+  end(toe, inner, outer)
+  end(crest, outer, inner)
+  b.quad(
+    [toe, lip(toe), outer],
+    [crest, lip(crest), outer],
+    [crest, lip(crest), inner],
+    [toe, lip(toe), inner],
+    snow,
+  )
+}
+
+// White boxed canopy over the high landing, with timber set up inside the
+// fascia and three flush downlights.
+function landingCanopy(b, y) {
+  const x = 119.62, z = 23.3
+  const box = (u, v, r, ...rest) => b.box(x + u, y + v, z + r, ...rest)
+  b.contacts?.box(x,z,4.94,3.54,0,y+8.185,y+8.515)
+  b.contacts?.box(117.97,22.32,.18,.18,0,y+4.17,y+8.27)
+  box(0, 8.385, 0, 4.76, 0.22, 3.36, snow)
+  for (const s of [-1, 1]) {
+    box(0, 8.35, s * 1.71, 4.94, 0.33, 0.12, snow)
+    box(s * 2.41, 8.35, 0, 0.12, 0.33, 3.3, snow)
+  }
+  // Only the underside shows. Tuck the board ends into the fascia.
+  const timber = ['#966044', '#a56e4c', '#9b6546', '#aa7249']
+  const count = 20, width = 3.32 / count, level = y + 8.25
+  for (let i = 0; i < count; i++) {
+    const near = z - 1.66 + i * width, far = near + width
+    b.quad(
+      [x - 2.36, level, near],
+      [x + 2.36, level, near],
+      [x + 2.36, level, far],
+      [x - 2.36, level, far],
+      timber[(i * 5 + (i >> 2)) % 4],
+    )
+  }
+  for (const u of [-1.5, 0, 1.5]) {
+    b.fixtures?.push([x + u, level - .012, z])
+    const rim = (i) =>
+      [x + u + 0.08 * Math.cos((i * PI) / 4), level - 0.012, z + 0.08 * Math.sin((i * PI) / 4)]
+    for (const corners of [[0, 1, 2, 3], [0, 3, 4, 7], [4, 5, 6, 7]])
+      b.quad(...corners.map(rim), '#f9f3da')
+  }
 }
 
 function pane(clear, { pt }, left, right, bottom = 0.13, top = 4.04, r = 0.014) {

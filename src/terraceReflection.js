@@ -131,7 +131,8 @@ float cladding(vec3 point,vec3 normal){
               normal.x<-.5 ? point.z-25.565 :
               normal.z<-.5 ? (point.z>50.?149.09:133.585)-point.x : point.x-115.7;
   float v=point.y-hameetmanY-${panelGrid.start};
-  float seam=grout(vec2(along/${panelGrid.width},v/${panelGrid.step}),.0036);
-  return seam*step(-.01,v);
+  bool west=point.x<115.705 && normal.x<-.5;
+  float seam=grout(vec2(along/${panelGrid.width},v/${panelGrid.step}),west ? .007 : .0036);
+  return seam*(west?1.:step(-.01,v));
 }
 `

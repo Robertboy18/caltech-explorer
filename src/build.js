@@ -449,7 +449,7 @@ function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '018') return chen(b, o, ground, glass)
   if (o.code === '051') {
     centerGrade.value = o.base
-    return hameetman(b, o, glass)
+    return hameetman(b, o, glass, ground)
   }
   if (o.utility) return centralPlant(b)
   if (o.code === '022') return morrisroe(b, o)
