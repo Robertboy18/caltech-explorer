@@ -43,3 +43,15 @@ test('refuses to mix replay with other trial selectors', () => {
       new RegExp(`REPLAY_ROUTES.*${flag}`),
     )
 })
+
+test('mounted departures retain their starting orientation across a replay', () => {
+  assert.deepEqual(parse([{ ...door, yaw: .5 }]), [{ i: 0, from: door.from, yaw: .5 }])
+  assert.deepEqual(parse([{ ...door, yaw: 0 }]), [{ i: 0, from: door.from, yaw: 0 }])
+  for (const yaw of ['0', [], null]) assert.throws(() => parse([{ ...door, yaw }]), /yaw/)
+})
+
+test('replaying the same label cannot overwrite the input routes', () => {
+  const flags = { REPLAY_ROUTES: './.cache/realism/one/routes.json' }
+  assert.throws(() => replayPath(flags, '.cache/realism/one'), /different/)
+  assert.equal(replayPath(flags, '.cache/realism/two'), flags.REPLAY_ROUTES)
+})

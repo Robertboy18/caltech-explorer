@@ -417,3 +417,20 @@ test('a bike parallel to the shore eases away at a slight angle before turning i
     yaw = heading(line[i - 1], line[i])
   }
 })
+
+test('a bike facing the destination makes a shallow turn round a post immediately ahead', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  const search = (_, [end]) => [...Array.from({length: 12}, (_, i) => tile(0, -i)), end]
+  const post = (x,z) => Math.abs(x)<.23 && z< -2 && z> -2.3
+  const world = { ground: () => 0, blocked: post, bikeBlocked: post, yaw: 0 }
+  const from = [0,0], goal = { position: [0,-40] }
+  const fits = clearance(world, true)
+  expect(fits(from, goal.position, world.yaw)).toBe(false)
+  const path = await journey({ links, search }, world, from, [goal], true)
+  expect(path).not.toBeNull()
+  expect(path.bike).toBe(true)
+  expect(path.finish).toBeUndefined()
+  expect(Math.abs(path.line[1][0])).toBeGreaterThan(.23)
+  expect(fits(from,path.line[1],0)).toBe(true)
+  expect(path.line.at(-1)).toEqual(goal.position)
+})

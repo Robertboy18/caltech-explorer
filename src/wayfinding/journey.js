@@ -114,9 +114,10 @@ async function easeAway(points, i, yaw, fits, pause) {
   while (k < points.length - 1 && distance(a, points[k]) < 5) k++
   if (distance(a, points[k]) > 8 || distance(a, points[k]) < 2) return
   const target = heading(a, points[k])
+  const side = yaw === undefined ? 1 : Math.sign(angle(target - yaw)) || 1
   const turns = yaw === undefined
     ? [target + Math.PI / 2 - .18, target - Math.PI / 2 + .18]
-    : [yaw + .18 * Math.sign(angle(target - yaw)), yaw - .18 * Math.sign(angle(target - yaw))]
+    : [yaw + .18 * side, yaw - .18 * side, yaw + .35 * side, yaw - .35 * side]
   for (const d of [3.5, 5]) {
     for (const turn of turns) {
       await pause()
@@ -132,6 +133,7 @@ async function easeAway(points, i, yaw, fits, pause) {
 // tight bends. A bad link sends the search back around the obstruction.
 async function follow(keys, from, to, fits, pause, yaw, bike) {
   const points = [from, ...keys.map((k) => waypoint(k)), to]
+  const initialYaw = yaw
   let beforeObstruction, triedDeparture = false
   const line = [from],
     failures = []
@@ -151,6 +153,11 @@ async function follow(keys, from, to, fits, pause, yaw, bike) {
       triedDeparture = true
       const turn = await easeAway(points, i, yaw, fits, pause)
       if (turn) {
+        // Remove a redundant metre-long launch leg only when the smoother
+        // departure also clears the obstacle from the original heading.
+        if (line.length === 2 && distance(from, a) < 1.5 &&
+            fits(from, turn.bend, initialYaw) &&
+            fits(turn.bend, points[turn.k], heading(from, turn.bend))) line.pop()
         line.push(turn.bend, points[turn.k])
         yaw = heading(turn.bend, points[turn.k])
         i = turn.k
