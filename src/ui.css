@@ -1772,6 +1772,23 @@ dialog .friend-actions button:hover { background: #ffffff20 }
   }
 }
 
+#roomType:has(#spacePicker) {padding:0;min-width:0}
+#hud #spacePicker {
+  display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font:inherit;padding:8px 12px;border-radius:18px;
+}
+#spacePicker:not(:disabled)::after {
+  content:'';display:inline-block;width:6px;height:6px;margin:0 3px 3px 10px;
+  border:solid #ffd09e;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);
+}
+#spaceList {display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#spaceList button {font-size:14px;text-align:left;padding:10px 12px;line-height:1.35;min-height:44px}
+#spaceList button:disabled {color:#ffd09e;opacity:1;background:#ff813719;border-color:#ff81377a}
+#spaceList + p {font-size:13px;color:#c0cbd4;margin:14px 0 0}
+@media (max-width:440px) and (min-height:670px) {
+  #spaceList {grid-template-columns:1fr}
+}
+
 #hud #daylight {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 72px);

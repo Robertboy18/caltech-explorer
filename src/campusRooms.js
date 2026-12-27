@@ -1,3 +1,5 @@
+import { bechtelSpaces } from './bechtelRooms'
+import { hameetmanSpaces } from './hameetmanRooms'
 import { fairchildRoom } from './fairchildRoom'
 import { einstein, feynman } from './historyRooms'
 import { mooreLab } from './mooreLab'
@@ -88,7 +90,8 @@ function threshold({ box, panel, d }, base) {
 
 export function campusRoom(code,level,staged) {
   if (code === '043') return fairchildRoom(level,staged)
-  const [title, w, d, h, build, color] = plans[code]
+  const detail = code === '014' ? bechtelSpaces[level] : code === '051' ? hameetmanSpaces[level] : undefined
+  const [title, w, d, h, build, color] = detail ?? plans[code]
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
@@ -112,7 +115,7 @@ export function campusRoom(code,level,staged) {
   if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
-  const carpet = [
+  const carpet = (code === '051' && level >= 3 && level <= 7) || [
     'einstein',
     '009',
     '016',
@@ -176,8 +179,10 @@ export function campusRoom(code,level,staged) {
     seating: seating(seats),
     start: d - 1.2,
     exit: d - 0.53,
+    exitZone: features.exitZone ?? [0, d - 0.53, 1.2],
     // A room with more than one door says which one is being walked out of.
     exitTo: features.exitTo,
+    leaveAt: features.leaveAt,
     court: features.court,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),

@@ -84,6 +84,22 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await pin.click()
     await button(a, 'Teleport to Comet')
     await expect(a.locator('#libraryLevel')).toContainText('2')
+    // Room indices identify different interiors in the same building.
+    // Test both a suite with an offset exit and the store beside Red Door.
+    for (const [key, label, title] of [
+      ['014-5', 'Four-bedroom suite', '4-bedroom'],
+      ['051-1', 'Caltech Store', 'Caltech Store'],
+    ]) {
+      await a.locator('#exitGym').click()
+      await go(b, 'inside-' + key)
+      await expect(b.locator('#spacePicker')).toContainText(title)
+      await a.keyboard.press('m')
+      await expect(pin).toContainText(label)
+      await pin.click()
+      await button(a, 'Teleport to Comet')
+      await expect(a.locator('#spacePicker')).toContainText(title)
+      await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
+    }
     expect(errors).toEqual([])
   } finally {
     await b.close()

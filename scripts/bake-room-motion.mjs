@@ -3,7 +3,7 @@
 // source photos ship with the Worker.
 import { build, preview } from 'vite'
 import { chromium } from 'playwright'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 
 const outDir = '.cache/room-motion'
 const hooks = {
@@ -20,6 +20,7 @@ const hooks = {
     if (file.endsWith('/src/main.js'))
       return (
         `
+        import { registerSpaces, spaceAt as bakeSpace } from './buildingSpaces'
         import { catalog as bakeCatalog, interior as bakeInterior } from './interiors'
         import { gymPlan as bakeGym } from './braunCourt'
         import { libraryFloors as bakeFloors } from './fairchildPlan'
@@ -27,7 +28,7 @@ const hooks = {
         code.replace(
           'const crew = cannonCrew',
           `
-        window.field = { ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        window.field = { registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -149,11 +150,14 @@ try {
       }
       const library = roomKeys.get('043')
       if (library) for (const { key, level } of bakeFloors) roomKeys.set(key, { ...library, level })
-      const interiors = {}
+      window.field.registerSpaces(roomKeys)
+      const interiors = {}, roomExits = {}
       const layouts = []
       for (const [key, item] of roomKeys) {
-        const model = key === '003' ? bakeGym() : bakeInterior(item)
+        const space = window.field.spaceAt(key)
+        const model = key === '003' ? bakeGym() : bakeInterior(space ? {...item, level: space.index} : item)
         if (!model) continue // Exterior-only footprints retain IDs without room collisions.
+        if (space && model.exitZone) roomExits[key] = model.exitZone
         const cells = new Uint8Array((256 * 256) / 8)
         let top = new Uint8Array(257),
           bottom = new Uint8Array(257)
@@ -173,9 +177,13 @@ try {
         if (index === -1) index = layouts.push(packed) - 1
         interiors[key] = index
       }
-      return { mask: pack(mask), heights: pack(heights), roofs: pack(roofs), interiors, layouts }
+      return { mask: pack(mask), heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
     })
-    await writeFile('rooms/playfield.json', JSON.stringify({ ...data, ...bits }) + '\n')
+    // Interior-only changes must not replace independent outdoor survey data.
+    const next = process.argv.includes('--interiors')
+      ? { ...JSON.parse(await readFile('rooms/playfield.json','utf8')), interiors: bits.interiors, layouts: bits.layouts, roomExits: bits.roomExits }
+      : { ...data, ...bits }
+    await writeFile('rooms/playfield.json', JSON.stringify(next) + '\n')
   } finally {
     await browser.close()
   }

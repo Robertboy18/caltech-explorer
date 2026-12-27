@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { buildingSpaces, spaceAt, spaceKey } from '../src/buildingSpaces'
+import { viewLink, parseView } from '../src/viewPose'
+import { knownRoom, indoorBlock } from '../rooms/playfield'
+import { roomPath } from '../src/wayfinding/indoors'
+
+test('published building and space keys survive pose sharing, including the patio', () => {
+  const keys = new Set()
+  for (const [code, spaces] of Object.entries(buildingSpaces)) {
+    expect(spaces).toHaveLength(code === '051' ? 10 : 9)
+    expect(spaceKey(code, 0)).toBe(code)
+    for (const [index, title] of spaces.entries()) {
+      const key = spaceKey(code, index)
+      expect(keys.has(key)).toBe(false)
+      keys.add(key)
+      expect(spaceAt(key)).toEqual({code, index, title})
+      const pose = {room:key, entry:code === '051' ? 'patio' : 'main', x:1,z:-2,yaw:0,pitch:0}
+      expect(parseView(viewLink('https://example.org/',pose).split('org/')[1])).toMatchObject(pose)
+    }
+  }
+  for (const key of ['043-b','051-20','051-00','014-0','014-9','constructor']) expect(spaceAt(key)).toBeUndefined()
+  expect(parseView('#room=051-99,patio,1,2,0,0')).toBeUndefined()
+})
+
+test('the multiplayer survey knows every new room and its walls', () => {
+  for (const [code, spaces] of Object.entries(buildingSpaces)) {
+    for (const index of spaces.keys()) {
+      const key = spaceKey(code, index)
+      expect(knownRoom(key),key).toBe(true)
+      expect(indoorBlock(key, 30, 30),key).toBe(true)
+    }
+  }
+})
+
+test('an offset suite door replaces the default central exit', () => {
+  const room = {blocked: () => false, exit: 2, leaveAt:p => p.x > 2 && p.z > 2}
+  expect(roomPath(room, [0,0], {position:[0,2.1]})).toBeTruthy()
+  expect(roomPath(room, [0,0], {position:[2.1,2.1]})).toBeNull()
+})

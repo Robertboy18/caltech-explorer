@@ -71,3 +71,9 @@ export function flightBlock({ x, y, z }) {
   const roof = roofs[Math.floor(z + 576) * 1000 + Math.floor(x + 500)]
   return roof > 2 && altitude < roof - 1
 }
+
+// A walkable arrival point can still be inside a doorway that triggers an exit.
+export function roomExit(key, x, z) {
+  const zone = field.roomExits[key]
+  return !!zone && z > zone[1] && Math.abs(x - zone[0]) < zone[2]
+}

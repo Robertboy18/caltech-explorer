@@ -22,7 +22,7 @@ function free(room, x, z) {
   if (room.blocked(x, z)) return false
   const p = { x, z }
   if (room.exitTo?.(p) || room.leaveAt?.(p) || room.exitGap?.(p) < 0.56) return false
-  if (!room.exitTo && z > room.exit && Math.abs(x) < 1.2) return false
+  if (!room.exitTo && !room.leaveAt && z > room.exit && Math.abs(x) < 1.2) return false
   return true
 }
 

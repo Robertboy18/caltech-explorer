@@ -1,0 +1,25 @@
+# Bechtel Residence
+
+Enter the dining pavilion at `#inside-014`. The room picker offers three examples of shared facilities, one single room and four suite types. Room links end in a **view index**. For example, `#inside-014-8` visits a twelve-bedroom suite on a representative floor. Bechtel has three floors.
+
+## Scope and sources
+
+Checked December 26, 2026. The [2026 campus directory map](https://fpdc.caltech.edu/maps-and-facts) identifies building 14. It gives no room coordinates. The individual interiors are illustrative spaces. The picker avoids guessing how stairs, lifts, corridors or suite doors connect between floors.
+
+| View | What the evidence supports | What remains approximate |
+| --- | --- | --- |
+| 1 · Ground floor | Bruce Damonte’s photos 37 and 39 for [MATT Construction](https://www.mattconstruction.com/projects/higher-ed/caltech-bechtel-residence/) show orange sofas, hexagonal carpet, a birch-framed window seat and an opening to the kitchen. [Education Snapshots](https://educationsnapshots.com/projects/9155/california-institute-of-technology-the-bechtel-residence/) shows the long island, stools and pendant lights. | Room adjacency, view through the louvers, laundry location, table spacing and finish colors. |
+| 2 · Upper lounges | The [Bechtel community](https://bechtel.caltech.edu/) describes pool and table tennis in the west lounge, games and TV in the east, two kitchens, and three washers and dryers each on floors one and two. | The study, kitchens and laundry are grouped into a single explorable scene. Table games and appliances are furnishings. |
+| 3 · Kitchen and study | The residence confirms an upstairs kitchen. [Caltech Housing](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) describes study rooms on each floor. | Room boundaries, furniture and equipment. The floor-specific community account takes precedence over the general amenities list. |
+| 4 · Single | The student bedroom photograph in the [Facilities project gallery](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence) shows a raised bed, two drawer units, a fitted wooden desk, an office chair, concrete and a narrow window. | The opposite wall, closet, bathroom door and overall dimensions. |
+| 5–8 · Suites | [Caltech Housing’s sample plans](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) show four, six, eight and twelve bedrooms. Each layout has a different furniture and door arrangement. | The plans illustrate types rather than exact room assignments. Bathroom and storage interiors remain closed. |
+
+The four-bedroom lounge sits to one side. The six-bedroom plan has four bedrooms on one side of the lounge and two on the other. The eight-bedroom plan is centered. In the twelve-bedroom suite, two rows of six bedrooms flank a central core. Some room plans are rotated to keep the exit at positive local z. The modeled bedroom bay of 2.52 × 3.76 metres is an estimate from Housing's approximate floor area and the proportions in the drawings. The diagrams do not imply that all suites of a type share a floor plan.
+
+Reference imagery stays outside the build. Furniture, window scenery and floor patterns use original geometry and procedural artwork. No resident-specific decorations or identifiers are included.
+
+## Recheck after edits
+
+- Run `npx vitest run tests/bechtelRooms.test.js` to check that all seats are selectable from reachable floor positions and all eight exits can be reached. The suite tests also check backing out at the initial camera angle and at zero yaw.
+- Compare the single's initial view against the Facilities bedroom image. From the first-floor entry, face the lounge on the left. Walk around the bench to the right for the kitchen aisle. Check the glazing, banquette, fruit bowl, lights and stool clearance.
+- Verify representative rooms on the phone and desktop. Rebuild the room collision survey after changing any solid or seat.

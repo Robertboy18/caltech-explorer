@@ -200,3 +200,21 @@ test('travel along a wall remains legal while crossing is denied', () => {
   expect(move(a, pose(2, -0.1), 350).pose).toBeTruthy()
   expect(move(a, pose(2, 0.7), 450).pose).toBeNull()
 })
+
+test('Bechtel roommates arriving together never spawn back in the exit', () => {
+  const { s, move, pose } = setup()
+  s.players.push({id:3},{id:4})
+  for (const visitor of s.players) {
+    const result = move(visitor,{...pose(0,4.95),room:'014-1',y:0,yaw:0},100,true)
+    expect(result.pose).toBeDefined()
+    const {x,z} = result.pose
+    expect(Math.abs(x) < 0.55 && z > 5.47).toBe(false)
+  }
+})
+
+test('a teleport landing on an unoccupied threshold stays in the club room',()=>{
+  const {a,move,pose}=setup()
+  const {pose:target}=move(a,{...pose(0,2.70),y:0,yaw:0,room:'051-4'},100,true)
+  expect(target.room).toBe('051-4')
+  expect(Math.abs(target.x)<1.2 && target.z>2.67).toBe(false)
+})

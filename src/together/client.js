@@ -338,6 +338,7 @@ export function together(api) {
   function receive(msg) {
     if (msg.type === 'joined') {
       id = msg.id
+      rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -429,6 +430,7 @@ export function together(api) {
     panel.event(msg)
   }
   function pause() {
+    rooms.setSpaceAccess(true)
     finishTravel()
     if (active) {
       active = false

@@ -4,6 +4,17 @@ Press **I** or choose **Settings → Building interiors**. The default search sh
 
 The simulator draws the geometry, materials, signs and lighting locally. Source links in this development guide require a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
 
+## Buildings with multiple spaces
+
+Select the room name at the top of the screen to change rooms. Use **Exit** to leave the building. A number after the building code selects a scene, independent of the physical floor. The directories below record what was observed and what remains approximate.
+
+| Building | Entry and other rooms | Missing evidence |
+| --- | --- | --- |
+| [Bechtel Residence](bechtel-residence.md) | `#inside-014` opens the pavilion. Views 1–3 cover common facilities and 4–8 cover a single and four suite types. | A continuous walk from the courtyard to each landing and the common areas. |
+| [Hameetman Center](hameetman-center.md) | `#inside-051` opens Red Door. Walk to the glass storefront to enter the shop or select views 1–9. | Reverse views from pickup, the upper landing and the club rooms. |
+
+Shared sessions show secondary spaces when the connected room server supports those destinations. An older server keeps the pavilion and café available.
+
 ## Moore Laboratory
 
 At `#building-093`, look south along the tiled path from the arcade. The [courtyard photograph](https://caltech-prod.resources.caltech.edu/main/images/Moore_Lab.002438ce.fill-768x432-c100.jpg) and [Caltech’s courtyard gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards) show a level approach under a fanlight. Two staircases run along the wall to the upper landings. The south lawn faces a projecting arched porch. Its depth and the dimensions of the staircases are estimates.

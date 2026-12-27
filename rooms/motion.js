@@ -5,7 +5,7 @@ import {
   staticBlock,
   routes,
   cannonBase,
-  indoorBlock,
+  indoorBlock, roomExit,
   knownRoom,
   flightBlock,
 } from './playfield.js'
@@ -210,7 +210,8 @@ function arrival(s, p, pose, deck) {
     at.room
       ? indoorBlock(at.room, at.x, at.z)
       : staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22)
-  if (!occupied(pose) && !blocked(pose)) return pose
+  const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
+  if (!occupied(pose) && !blocked(pose) && !exiting(pose)) return pose
   if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
   for (const r of [0.65, 1.3, 1.95, 2.6]) {
     for (let n = 0; n < 12; n++) {
@@ -218,7 +219,7 @@ function arrival(s, p, pose, deck) {
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       if (
         !blocked(at) &&
-        !exits[pose.room]?.(at.x, at.z) &&
+        !exiting(at) &&
         !occupied(at) &&
         (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
       )
