@@ -68,6 +68,9 @@ export function nearby(list, p) {
     result
   for (const room of list) {
     if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043') continue
+    // The west court's stacked doors lead to residential corridors.
+    // Keep map visits available without offering dining through these doors.
+    if (room.code === '014' && p.x>=35.6 && p.x<=57.6 && p.z>=-291 && p.z< -286) continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
     if (room.code === '093' && (Math.abs(p.x - 55.88) > 2.3 ||

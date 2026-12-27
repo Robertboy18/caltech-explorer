@@ -1,3 +1,4 @@
+import { westPlan } from './northLevels'
 import { northTrees } from './northCourt'
 
 // The dining tables occupy the western section of the rotated glass hall.
@@ -98,8 +99,9 @@ export function hiddenBay(x, z, face, floor, u) {
 // The platforms sit 2.07 m and 4.13 m above the paved court. The number
 // of risers, steel profiles and height of the balustrade are estimates.
 export function westStair(draw, support, guard) {
-  const turn = 47.82, west = 45.92, east = 57.6
-  const width = 1.38, mid = -289.11, count = 12, run = .285, rise = 4.13 / (2 * count)
+  const turn = 47.82, west = 45.92
+  const { north: mid, east, top } = westPlan
+  const width = 1.38, count = 12, run = .285, rise = top / (2 * count)
   const length = run * count, end = turn + length, half = count * rise
   const plate = (x, y, z, w, d, h) => {
     draw(x, y - h / 2, z, w, h, d, steel)
@@ -111,13 +113,14 @@ export function westStair(draw, support, guard) {
       const x = turn + (i + .5) * run
       const y = half + (s < 0 ? -i : i + 1) * rise
       plate(x, y, z, run + .005, width, .077)
-      if (i % 3 === (s < 0 ? 2 : 0))
+      if (s < 0 && i % 3 === 2)
         draw(x, y + .48, z - width / 2 + .045, .043, 1.09, .048, steel)
     }
     const x = turn + length / 2, y = half + s * half / 2
     const angle = s * Math.atan2(rise, run), len = Math.hypot(length, half)
     for (const side of [-1, 1])
       draw(x, y - .071, z + side * (width / 2 - .05), len, .179, .08, steel, angle)
+    if (s > 0) continue // the centre screen rises between both sets of stringers
     const rail = z - width / 2 + .045
     for (const [offset, thickness] of [[1.075, .064], [.324, .034]])
       draw(x, y + offset, rail, len + .05, thickness, .055, graphite, angle)
@@ -128,6 +131,8 @@ export function westStair(draw, support, guard) {
       guard?.(turn + run * (i + .5), rail, run + .005, .08, -.1, level + 1.11)
     }
   }
+  draw(turn + length / 2, 2.832, mid, length, 6.15, .19, '#afa89d')
+  guard?.(turn + length / 2, mid, length, .19, -.243, 5.907)
   const full = half * 2
   plate((west + turn) / 2, half, mid, turn - west, width * 2, .178)
   plate((end + east) / 2, full, mid + width / 2, east - end, width, .187)
@@ -135,7 +140,7 @@ export function westStair(draw, support, guard) {
   // Leave the path and underside of the upper walk clear of columns.
   for (const x of [west + .093,turn - .093])
     draw(x, half - .273, mid + .145, .134, .215, 3, steel)
-  draw((west + end) / 2, half - .193, mid + width + .102, end - west, .34, .29, steel)
+  draw((west + end) / 2, half - .193, mid + width - .027, end - west, .34, .245, steel)
   function fence(x, y, z, w, d, n) {
     for (const h of [.31, 1.075]) draw(x, y + h, z, w || .053, .058, d || .053, graphite)
     for (let i = 0; i <= n; i++)
@@ -147,9 +152,11 @@ export function westStair(draw, support, guard) {
   fence((end + east) / 2, full, mid + .045, east - end, 0, 6)
   fence(east - .04, full, mid + width / 2, 0, width, 1)
   // The outer end projects past the wing. Guard the exposed return.
-  const wall = 55.98
+  const wall = westPlan.right
   fence((wall + east) / 2, full, mid + width - .04, east - wall, 0, 2)
-  guard?.((west + wall) / 2, mid + width - .04, wall - west, .08, -.1, full + 1.12)
+  // Only the central opening leads to the return. Both ends remain closed.
+  for (const [l, r] of [[west, westPlan.opening], [westPlan.jamb, wall]])
+    guard?.((l+r)/2, mid + width - .04, r-l, .08, -.1, full + 1.12)
 }
 
 // The rack row is on the apron between the stair and lawn in the

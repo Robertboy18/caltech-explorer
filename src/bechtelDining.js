@@ -1,4 +1,6 @@
 import { northMulch, northPoles } from './northCourt'
+import { courtGallery } from './courtGallery'
+import { westPlan } from './northLevels'
 import { gateTrees, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
   gardenFurniture, northLink, eastLink, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
@@ -378,8 +380,17 @@ function courtyard(k) {
       const yaw = face * pi / 2
       const dx = Math.sin(yaw), dz = Math.cos(yaw)
       if ((pavilion.x - x) * dx + (pavilion.z - z) * dz < (face % 2 ? w : d) * .5) continue
-      const centre = fromCampus(x + dx * (w * .5 - .6), z + dz * (d * .5 - .6))
-      wing(court.fixture(...centre, yaw - turn), face % 2 ? d : w, levels, x, z, face)
+      if (x === 45.8 && face === 2) {
+        court.fixture(...fromCampus(x,westPlan.back+.6), yaw-turn)
+          .box(0,3.57,0,w,7.54,1.2,'#b8b1a5')
+        const gap = westPlan.back - (z-d/2)
+        court.fixture(...fromCampus(x,westPlan.back-gap/2), yaw-turn)
+          .box(0,7.165,0,w,.35,gap,'#b8b1a5')
+        continue
+      }
+      const inset = x===45.8 && face===1 ? westPlan.back-(z-d/2) : 0
+      const centre = fromCampus(x + dx * (w * .5 - .6), z + dz * (d * .5 - .6)+inset/2)
+      wing(court.fixture(...centre, yaw - turn), face % 2 ? d-inset : w, levels, x, z, face)
     }
   }
   function screen(x, z, X, Z, levels, draw = louvres) {
@@ -390,10 +401,12 @@ function courtyard(k) {
   screen(...northLink.slice(0, 4), northLink[8], stairDoors)
   screen(eastLink[6], eastLink[7], eastLink[4], eastLink[5], eastLink[8])
   courtBays(court.fixture(...fromCampus(35.6,0),pi/2-turn).box,true)
-  westStair((x, y, z, w, h, d, tint, slope = 0) => {
+  const west = (x, y, z, w, h, d, tint, slope = 0) => {
     const [u, v] = fromCampus(x, z)
     court.box(u, y, v, w, h, d, tint, 'matte', -turn, 0, slope)
-  })
+  }
+  westStair(west)
+  courtGallery(west,undefined,undefined,true)
   northStair((x, y, z, w, h, d, tint, pitch = 0) => {
     const [u, v] = fromCampus(x, z)
     court.box(u, y, v, w, h, d, tint, 'matte', -turn, pitch, 0)

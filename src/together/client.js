@@ -241,6 +241,7 @@ export function together(api) {
   }
   function clearVehicleOverlap() {
     if (rooms.inside || mode() === 1) return
+    const clearance = api.footing?.level?.() ? api.footing(p.x,p.z)+.5 : undefined
     // Only test the newly installed fleet. Existing support on a stair or
     // in a short drop must survive a change of room membership.
     if (mode() === 2) {
@@ -250,11 +251,11 @@ export function together(api) {
           p.z,
           p.yaw,
           () => 0,
-          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : cartGap()),
+          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : cartGap(), clearance),
         )
       )
         dismount()
-    } else if (fleet.parked(p.x, p.z)) dismount()
+    } else if (fleet.parked(p.x, p.z, .22, clearance)) dismount()
   }
   function release() {
     if (!saved) return

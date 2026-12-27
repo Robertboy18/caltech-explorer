@@ -262,6 +262,7 @@ export function walkingSurface(survey, ground, steps) {
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
   height.northDeck = steps.northDeck
+  height.westDeck = steps.westDeck
   height.engineeringDeck = steps.engineeringDeck
   height.railBlocked = steps.blocked
   height.solids = steps.solids

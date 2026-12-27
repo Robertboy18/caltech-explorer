@@ -136,7 +136,7 @@ try {
         [-184, 4, -167, 8], // Church racks
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
-        [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
+        [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
         [40, -317, 72, -312], [80, -322, 96, -315], // Bechtel path lamps and trees
         [308, 87, 313, 104], [315, 113, 326, 126], // Athenaeum arcade and side drive
         [148, -295, 167, -281], // Avery terrace, both rows of chairs and planter
@@ -182,7 +182,7 @@ try {
       // rather than averaging it with the pavement one floor below.
       const levels = []
       for (const [tx, first, last] of [
-        [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
+        [4, -37, -36], [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
         [24, -25, -24], [25, -25, -24], [26, -25, -24], // CES
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
@@ -252,7 +252,7 @@ try {
         interiors[key] = index
       }
       return {
-        northDeck: ground.northDeck, lowerSteps: window.field.lowerSteps,
+        northDeck: ground.northDeck, westDeck: ground.westDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
         levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, arrivals, roomExits,

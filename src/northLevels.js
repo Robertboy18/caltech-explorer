@@ -1,4 +1,4 @@
-// Both exterior stairs double back above their entrances. A query
+// Exterior stairs and galleries pass above their entrances. A query
 // selects the local deck before looking at a height or guard rectangle.
 export const overhead = Symbol('upper treads')
 
@@ -6,6 +6,11 @@ export const overhead = Symbol('upper treads')
 // on one plan. Each run's foot faces its link to the building.
 export const northPlan = {
   mid: 73.43, width: 1.48, foot: -323.375, turn: -320.91, end: -319.48, link: -324.72,
+}
+export const westPlan = {
+  left: 35.62, right: 55.98, back: -286, front: -287.625, soffit: 6.99,
+  landing: 51.24, north: -289.11, south: -287.73, east: 57.6,
+  opening: 52, jamb: 55, top: 4.13,
 }
 export const engineeringPlan = {
   wall: 199.61, mid: 201.75, width: 1.875, foot: -188.375, turn: -191.375,
@@ -18,6 +23,8 @@ export function deckFor(ground,x,z) {
     return ground.engineeringDeck
   if (x>=b.mid-b.width && x<=b.mid+b.width && z>=b.link && z<=b.end)
     return ground.northDeck
+  if (x>=westPlan.left && x<=westPlan.east && z>=-290.5 && z<=westPlan.back)
+    return ground.westDeck
 }
 
 export function belowReturn(x,z) {
@@ -64,9 +71,10 @@ export function supportAbove(deck, x, z, previous, lower) {
 // These are the actual rail and door rectangles recorded with the treads.
 // A narrow post may touch a visitor at a corner between clearance probes.
 export function hitsGuard(deck, x, z, y, radius, height) {
-  const v = y - deck.base
+  // Compare in world coordinates. Subtracting a Float32 base can
+  // round the top of a plate down and put the tyre inside its own slab.
   for (const [u, w, halfX, halfZ, bottom, top] of deck.guards) {
-    if (v >= top || v + height <= bottom) continue
+    if (y >= deck.base+top || y+height <= deck.base+bottom) continue
     const dx = Math.max(0, Math.abs(x - u) - halfX)
     const dz = Math.max(0, Math.abs(z - w) - halfZ)
     if (dx * dx + dz * dz <= radius * radius) return true

@@ -1,6 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
-import { covers, deckFor } from '../src/northLevels.js'
+import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
 
 export const benchSpots = field.benches
@@ -79,8 +79,7 @@ export function sampledLevel(x, z) {
 export function arrivalLevel(x,z) {
   const level = sampledLevel(x,z)
   if (level === undefined) return
-  // The west Bechtel flight is a plain staircase. Its treads share
-  // northDeck's survey, though it has no second walkable layer.
+  // The Bechtel switchbacks share one survey of their lower treads.
   const deck = deckFor(ground,x,z) ?? ground.northDeck
   if (!deck) return level
   let highest
@@ -107,7 +106,24 @@ export function ground(x, z) {
 }
 
 ground.northDeck = field.northDeck
+ground.westDeck = field.westDeck
 ground.engineeringDeck = field.engineeringDeck
+
+// At Bechtel the last stair is part of the ordinary height map but the
+// adjoining walk passes over a wall, a corridor and an open path. Only
+// the actual upper plate can replace the mask sampled on the pavement.
+export function westLevel(x,z,y) {
+  const deck = ground.westDeck
+  if (!deck || z<westPlan.north || z>westPlan.back ||
+      x<westPlan.left || x>westPlan.east) return
+  const level = deckHeight(deck,x,z,1)
+  if (level !== undefined && Math.abs(y-level) < .025) return level
+}
+
+export function westBlock(x,z,y,radius=.22,height=1.86) {
+  const level = westLevel(x,z,y)
+  if (level!==undefined) return hitsGuard(ground.westDeck,x,z,level,radius,height)
+}
 
 // Multiple footprints use the same interior. Decode each layout only once.
 const unpackRoom = bytes => unpack(bytes, (256 * 256) / 8)
@@ -138,6 +154,16 @@ const roofs = unpack(field.roofs, 1000 * 1152)
 export function flightBlock({ x, y, z }) {
   const altitude = y - ground(x, z)
   if (altitude < -1 || altitude > 195) return true
+  // The one-metre roof map starts at ground +1.5 m and cannot see a
+  // second ceiling over open paving. Use the same eye interval as flightBlocked.
+  const west = ground.westDeck
+  const radius = .22
+  if (west && x>=westPlan.left-radius && x<=westPlan.right+radius &&
+      z>=westPlan.north-radius && z<=westPlan.back+radius) {
+    // The sender rounds each coordinate to the nearest centimetre.
+    // Reserve only that half-cell so resting on either surface is stable.
+    if (hitsGuard(west,x,z,y-1+.005,radius-.005*Math.SQRT2,1.36)) return true
+  }
   const roof = roofs[Math.floor(z + 576) * 1000 + Math.floor(x + 500)]
   return roof > 2 && altitude < roof - 1
 }

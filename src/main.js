@@ -403,8 +403,11 @@ function syncCartSound() {
   if (!fleet.active || dialog.open || document.hidden || !document.hasFocus()) return
   driveSound.drive(p.speed > cruise + 1 ? 2 : p.speed > .6 ? 1 : p.speed < -.6 ? -1 : 0)
 }
+// Keep the ordinary plan clearance on gradients. A person on an
+// upper gallery can pass over a cart parked on the apron below.
+const cartClearance = (x,z) => footing.level() ? footing(x,z)+.5 : undefined
 const blocked = (x, z, y) =>
-  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22)) ||
+  (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22,cartClearance(x,z))) ||
   obstruction(buildingAt, wet, y === undefined ? footing : ground, x, z, y, mode === 2 && y === undefined)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
@@ -413,7 +416,8 @@ const sight = (x, z, y) =>
     : (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeSolid = (x, z, wheel, shared, surface = ground) =>
-  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
+  fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius,
+    surface===footing ? cartClearance(x,z) : undefined) ||
   obstruction(buildingAt, wet, surface, x, z, undefined, !wheel, wheel,
     undefined, undefined, undefined, shared)
 // The room judges a rider's middle. While connected, keep what it allows.
@@ -474,6 +478,25 @@ function setMode(m) {
           break
         }
       }
+    }
+    // A metre-wide nudge can clear a narrow gallery or reset its floor
+    // history. Try small shifts on this landing first. If the handlebars
+    // still won't fit, stay on foot instead of relocating to the path below.
+    if (m === 2 && !fits(p.x,p.z) && footing.level()) {
+      const here = footing(p.x,p.z)
+      let spot
+      for (const r of [.08,.16,.32,.48,.64]) {
+        for (let i=0; i<16; i++) {
+          const x=p.x+r*Math.cos(i*Math.PI/8), z=p.z+r*Math.sin(i*Math.PI/8)
+          if (Math.abs(footing(x,z)-here)<.38 && fits(x,z)) {
+            spot = { x,z }
+            break
+          }
+        }
+        if (spot) break
+      }
+      if (spot) Object.assign(p,spot)
+      else m = mode = 0
     }
     if (stairY===undefined && !fits(p.x, p.z))
       for (let r = 1; r < 130; r++) {

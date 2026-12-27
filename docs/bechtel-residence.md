@@ -1,6 +1,6 @@
 # Bechtel Residence
 
-Enter the dining pavilion at `#inside-014`. The room picker offers three examples of shared facilities, one single room and four suite types. Room links end in a **view index**. For example, `#inside-014-8` visits a twelve-bedroom suite on a representative floor. Bechtel has three floors.
+Enter the dining pavilion at `#inside-014`. The room picker has nine views including the pavilion, three examples of shared facilities, one single room and four suite types. Room links end in a **view index**. For example, `#inside-014-8` visits a twelve-bedroom suite on a representative floor. Bechtel has three floors.
 
 ## Scope and sources
 
@@ -23,6 +23,12 @@ Reference imagery stays outside the build. Furniture, window scenery and floor p
 The dated [Moore Walk view](https://commons.wikimedia.org/wiki/File:Bechtel_Residence_Caltech_2019a.jpg) and [courtyard reverse](https://commons.wikimedia.org/wiki/File:Bechtel_Residence_courtyard_2019b.jpg) show different two-storey window patterns. Six tall groups face the street. Five groups face the lawn, with the broad four-light bay in the middle. [WSP’s views](https://www.wsp.com/en-us/projects/bechtel-residences) and [ZGF’s gallery](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence) provide opposing views of the court. The drawing and dining-room scenery use the same courtyard openings.
 
 The Facilities outline sets the setback at the northern service door to about 2.8 m. The southern west entrance remains on the outer wall. Frame depths, opening widths and hardware are estimates. The May 2024 aerial and Los Angeles B23 height survey locate three tall crowns and a smaller specimen on the north side of Moore Walk. Trunks and species are approximate. Roof arrays likewise follow the visible fields and height breaks. Panel counts, pitch and mountings are estimates.
+
+### West courtyard stair and gallery
+
+Walk west from `#at=53.47,-289.8,-1.570796,0.1,1.77,0,first`, turn back on the half landing, then turn south through the opening. Face west on the upper walk at `#at=48,-286.82,-1.570796,0,1.77,0,first,deck,1`. The same coordinates without `deck,1` place the visitor under the gallery.
+
+The May 2017 plans, the [2019 courtyard view](https://commons.wikimedia.org/wiki/File:Bechtel_Residence_courtyard_2019b.jpg) and [WSP’s stair photograph](https://www.wsp.com/en-us/projects/bechtel-residences) agree on a covered passage and an upper return. LA B23 puts the landings roughly 2.07 and 4.13 m above the apron. The detailed stair fits these heights and preserves the accessible paving below. The 1.6 m gallery depth, 3 m opening, rail panels, concrete screen, downlight spacing and stacked door locations are estimates. The entrance viewpoints on the west side and Moore Walk remain available. The two dark doors on this passage stay closed.
 
 ## Recheck after edits
 

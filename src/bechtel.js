@@ -1,5 +1,7 @@
 import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
   northLink, eastLink, westRecess, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
+import { courtGallery } from './courtGallery'
+import { westPlan } from './northLevels'
 import { courtLighting } from './northCourt'
 import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
@@ -35,12 +37,35 @@ export function bechtel(b, glass, o, ground) {
   function wing(x, z, w, d, levels, faces) {
     const h = levels * 3.67
     const recessed = x === 27.03
-    for (const [X, Z, W, D] of recessed ? aroundRecess(x, z, w, d) : [[x, z, w, d]])
+    const gallery = x === 45.8
+    const recess = gallery ? westPlan.back - (z - d / 2) : 0
+    const reveal = b.count
+    if (gallery) {
+      const lintel = h-westPlan.soffit
+      b.box(x, y+h-lintel/2, westPlan.back-recess/2, w, lintel, recess, concrete)
+      b.box(x, y+h, z-d/2, w, .16, .26, '#66625b')
+    }
+    for (const [X, Z, W, D] of recessed ? aroundRecess(x, z, w, d) : [[x, z+recess/2, w, d-recess]])
       b.box(X, y + h / 2 - 1.02, Z, W, h + 2.04, D, concrete)
+    if (gallery) {
+      // Recessed cans over both walks. WSP's dusk view shows the glow
+      // on the soffit. Reuse the masonry light mask at the recessed wall.
+      b.uplight?.(reveal, (u,h,v)=>v<=westPlan.back+.01
+        ? neutralWash(.21 + .185*Math.max(0,h-y)/westPlan.soffit) : 0)
+      for (const ceiling of [westPlan.soffit,westPlan.top-.38]) for (let i=0; i<6; i++) {
+        const at = x+(i-2.5)*3.15
+        b.cyl(at,y+ceiling-.006,-286.78,.109,.017,graphite)
+        b.cyl(at,y+ceiling-.018,-286.78,.078,.013,'#fff3d4')
+      }
+    }
     const lid = [x, z, w - 0.21, d - 0.21]
     for (const [X, Z, W, D] of recessed ? aroundRecess(...lid, .105) : [lid])
       b.box(X, y + h + 0.06, Z, W, 0.14, D, cap)
+    // Preserve the original roof above the inset and shorten the side bands.
+    z += recess/2
+    d -= recess
     for (const i of faces) {
+      if (gallery && i === 2) continue
       const len = i % 2 ? d : w,
         a = (i * PI) / 2
       const f = facade(
@@ -195,11 +220,21 @@ export function bechtel(b, glass, o, ground) {
   // backing flush with it, including the four lights across their joint.
   wingBays(mooreBays,0,-278.125,0)
   wingBays(courtBays,35.6,0,PI/2)
-  westStair(
-    (x, v, z, w, h, d, tint, slope = 0) => b.box(x, y + v, z, w, h, d, tint, 0, slope),
+  const westGuards = []
+  const westContact = (x, z, w, d, bottom, top, meta) => {
+    b.contacts?.box(x, z, w, d, 0, y + bottom, y + top, meta)
+    // Retain the slab contacts too. The room uses this same survey for flight.
+    westGuards.push([x,z,w/2,d/2,bottom,top])
+  }
+  westContact(45.8, (westPlan.back-287.535)/2, 20.36, westPlan.back+287.535, westPlan.soffit, 7.47)
+  const westDraw = (x, v, z, w, h, d, tint, slope = 0) => b.box(x, y + v, z, w, h, d, tint, 0, slope)
+  westStair(westDraw,
     (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
-    (x, z, w, d, bottom, top) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top),
+    westContact,
   )
+  const galleryWalk = courtGallery(westDraw,westContact,(l,r,z,bottom,top) =>
+    glass.quad([l,y+bottom,z],[l,y+top,z],[r,y+top,z],[r,y+bottom,z],'#242325'))
+  if (b.steps) b.steps.westDeck = { base: y, upper: galleryWalk, guards: westGuards, contact: 4.12 }
   const guards = []
   const upper = northStair(
     (x, v, z, w, h, d, tint, pitch = 0) => b.box(x, y + v, z, w, h, d, tint, 0, 0, pitch),

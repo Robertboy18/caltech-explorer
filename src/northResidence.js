@@ -141,8 +141,8 @@ export function residenceFloor(ground, visitor) {
     const { x, z } = visitor
     if (!deckFor(ground,x,z)) return
     const y = floor(x,z)
-    if (y > ground(x,z) + .01) return deckAt(deck,x,z,y)
-    if (deck === ground.engineeringDeck || z > foot) return 0
+    if (deck === ground.westDeck || y > ground(x,z) + .01) return deckAt(deck,x,z,y)
+    if (deck === ground.engineeringDeck || (deck === ground.northDeck && z > foot)) return 0
   }
   floor.restore = tier => {
     const { x, z } = visitor
@@ -152,12 +152,12 @@ export function residenceFloor(ground, visitor) {
     lastY = deckHeight(deck, x, z, tier)
   }
   floor.restoreHeight = y => floor.restore(deckAt(deckFor(ground,visitor.x,visitor.z), visitor.x, visitor.z, y))
-  if (ground.northDeck || ground.engineeringDeck) floor.contacts = {
+  if (ground.northDeck || ground.engineeringDeck || ground.westDeck) floor.contacts = {
     hits(x,z,radius,bottom,top,ignore) {
       // The treads are solid ceilings from below. From above, only
       // the stringers, parapets and rails should obstruct movement.
       const here = deckFor(ground,x,z)
-      const above = here && bottom >= here.base + (here===ground.engineeringDeck?2:4.14)
+      const above = here && bottom >= here.base + (here.contact ?? (here===ground.engineeringDeck?2:4.14))
       return ground.contacts.hits(x,z,radius,bottom,top,above ? overhead : ignore)
     },
   }

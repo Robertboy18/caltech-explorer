@@ -1,5 +1,5 @@
 import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
-import { ground, staticBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
+import { ground, staticBlock, westBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
@@ -16,7 +16,6 @@ export function teammateLanding(s, p, target, now) {
   )
     return
   const { room, x, y, z, mode, yaw } = target.pose
-  const blocked = room ? (x, z) => indoorBlock(room, x, z) : staticBlock
   // A flyer may be above a whole building. Search the surrounding public
   // ground instead of synthesizing a position on its roof.
   const radii = mode === 1 ? [0, 1, 2, 3, 5, 8, 12, 16, 22, 30, 40, 52] : [1.6, 1, 2.5, 3.5]
@@ -32,6 +31,8 @@ export function teammateLanding(s, p, target, now) {
   // On a stair search one neighbouring tread before jumping three.
   const tolerances = room || mode === 1 ? [Infinity] : tier ? [.15,.22,.36,.55] : [.15,.55]
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(stairs,x,z,tier) : ground(x,z)
+  const blocked = room ? (x,z) => indoorBlock(room,x,z) :
+    tier && stairs === ground.westDeck ? (x,z) => westBlock(x,z,elevation,0) ?? true : staticBlock
   for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : tier || room ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly

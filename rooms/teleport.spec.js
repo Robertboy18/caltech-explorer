@@ -160,6 +160,24 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await expect(a.locator('#interact')).toBeHidden()
     if (process.env.SNAPSHOTS)
       await a.screenshot({ path: process.env.SNAPSHOTS + '/engineering-landing.jpg', quality: 90 })
+    // Bechtel's upper gallery sits 4.13 above the ground at the same spot.
+    // Here the guest uses the map to join the host.
+    const gallery = 'at=48,-286.82,1.57,-0.12,1.8,0,first'
+    const onGallery = page => page.evaluate(() => {
+      const at = window.lastMove
+      return !!at && !at.room && Math.abs(at.x-48) <= 2.65 &&
+        at.z >= -287.4 && at.z <= -286.2 ? at.y : null
+    })
+    await go(a, gallery)
+    await expect.poll(() => onGallery(b)).not.toBeNull()
+    const galleryY = await onGallery(b) + 4.13
+    await go(a, gallery + ',deck,1')
+    await expect.poll(() => onGallery(b)).toBeCloseTo(galleryY, 1)
+    await b.keyboard.press('m')
+    await b.locator('.team-atlas .team-pin').click()
+    await b.getByRole('button', { name: /^Teleport to / }).click()
+    await expect(b.locator('#atlas')).toBeHidden()
+    await expect.poll(() => onGallery(a)).toBeCloseTo(galleryY, 1)
     await go(b, 'inside-043-2')
     await a.keyboard.press('m')
     await expect(pin).toContainText('Fairchild · 2')

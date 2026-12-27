@@ -1,3 +1,4 @@
+import { westPlan } from './northLevels'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
@@ -194,6 +195,10 @@ export function occupied(bs, x, z, y = -Infinity) {
         if (equipment !== undefined) return y < b.base + equipment + .45
       }
       if (inWestRecess(x,z)) return false
+      // The west gallery cuts into the old ground footprint. The slab,
+      // rail and return are separate, height-aware contacts.
+      if (x>westPlan.left && x<=westPlan.right && z>=westPlan.front && z<westPlan.back)
+        return y>=b.base+westPlan.soffit && y<b.base+7.47
       // Keep the stair-side wall on its drawn line so the turning
       // landing clears the walker envelope at the end of the flight.
       if (westResidence(x,z) && (x <= 35.62 || z >= -287.535))
