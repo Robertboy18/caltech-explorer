@@ -41,7 +41,7 @@ import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
 import { spaldingTerrace, spaldingTrees } from './spalding'
-import { watson, watsonTrees, watsonFace } from './watson'
+import { watson, watsonTrees, watsonFace, approachTrees } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
@@ -253,7 +253,7 @@ export class Batch {
     }
     this.count += 6
   }
-  shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0) {
+  shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0, room) {
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)
     obj.rotation.set(rx, ry, rz, 'YXZ')
@@ -287,7 +287,7 @@ export class Batch {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
     } else if (isWindow(pane) && g===cube) {
-      const glow=windowGlow(x,y,z,Math.max(w,d),h)
+      const glow=room ?? windowGlow(x,y,z,Math.max(w,d),h)
       if(glow) this.lamps.push([this.count,n,glow])
     }
     this.reserve(n)
@@ -1058,6 +1058,14 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
     trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
+  trees.push(...approachTrees)
+  for (const [x,z,,h] of approachTrees) {
+    const halo=ctx.createRadialGradient(x,z,.09,x,z,h*.37)
+    halo.addColorStop(0,'#261808aa')
+    halo.addColorStop(.4,'#23160344')
+    halo.addColorStop(1,'#23160300')
+    disk(x,z,h*.37,halo)
+  }
   for(const [x,z,type,height] of streetTrees) {
     trees.push([x,z,type,height])
     disk(x,z,1.85,'#27342145')
@@ -1429,7 +1437,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   promenade(scene,decor,ground)
   const courtyard = courtFountain(scene,decor,ground,nightLight)
   for(const z of [154,164]) bikes(decor,ground,148,z)
-  watson(scene,decor,ground)
+  watson(scene,decor,ground,data.surfaces)
   spaldingTerrace(decor,ground)
   await pause()
   borders(decor, ground, data)

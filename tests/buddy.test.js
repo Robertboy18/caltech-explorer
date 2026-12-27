@@ -185,3 +185,19 @@ test('a buddy at the clear side of a partly occupied detail cell can walk away',
   }
   expect(buddyAt(buddy,10000).x).toBeLessThan(166)
 })
+
+test('a companion goes around the Watson entrance pier to reach the forecourt',()=>{
+  const buddy=companion(1,{x:81,z:-143.18},0)
+  const target={x:81,z:-135.18}
+  const room={players:[{id:1,pose:target}]}
+  for (let t=0;t<30000;t+=350) {
+    advanceBuddy(room,{buddy},t)
+    for(let dt=0;dt<350;dt+=25) {
+      const {x,z}=buddyAt(buddy,t+dt)
+      expect(staticBlock(x,z),[x,z].join()).toBe(false)
+      expect(Math.max(Math.abs(x-81),Math.abs(z+139.18))).toBeGreaterThan(.52)
+    }
+  }
+  const {x,z}=buddyAt(buddy,30000)
+  expect(Math.hypot(target.x-x,target.z-z)).toBeLessThan(2)
+})

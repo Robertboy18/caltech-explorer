@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { lobbyObstacle } from '../src/watsonPlan.js'
 import { auditoriumSolid, colonnade, drum } from '../src/auditoriumPlan.js'
 import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
@@ -165,7 +166,8 @@ for (const panel of field.panels ?? []) {
 }
 
 export function flightBlock({ x, y, z }) {
-  const altitude = y - ground(x, z)
+  const floor = ground(x,z)
+  const altitude = y - floor
   if (altitude < -1 || altitude > 195) return true
   // The one-metre roof map starts at ground +1.5 m and cannot see a
   // second ceiling over open paving. Use the same eye interval as flightBlocked.
@@ -184,6 +186,7 @@ export function flightBlock({ x, y, z }) {
   }
   // Use the same lower and upper occupancy probes as flightBlocked.
   // A centimetre-packed position may differ from the browser by 5 mm.
+  if (lobbyObstacle(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2,floor)) return true
   const walls = panels.get(tile(x,z))
   if (walls) {
     // Cover all corners of the rounding interval, including where two

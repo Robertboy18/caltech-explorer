@@ -147,6 +147,7 @@ try {
         [19, -274, 47, -266], [18, -319, 22, -314], // Bechtel trees and west recess
         [17, -337, 72, -332], [71, -343, 117, -333], // Del Mar recesses and landing return
         [199, -194, 216, -182], // Engineering switchback, handrails and bench
+        [64, -167, 74, -137], [74, -149, 91, -135], // Watson lobby, piers and south approach
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
         [-41, -99, -39, -91], // Behavioral Biology entry
         [167, 103, 180, 110], // Fleming raised windows and the west passage

@@ -108,7 +108,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
     auditoriumBarrier(x,z,bottom-auditoriumDeck,radius,top-auditoriumDeck) ||
     terraceSeat(x,z,height,bike ? bikeRadius : .22) ||
-    watsonObstacle(x,z,height,bike ? bikeRadius : .22) ||
+    watsonObstacle(x,z,height,bike ? bikeRadius : .22,floor,top) ||
     courtPost(x,z,height,bike?bikeRadius:.22) ||
     (height<.6 && Math.hypot(x+154,z+229)<(bike?3.02:2.88)) ||
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?bikeRadius:.23))) ||

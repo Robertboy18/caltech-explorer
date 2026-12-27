@@ -86,7 +86,8 @@ export function tabletop(b, x, y, z) {
   b.cyl(x + 0.35, y + 0.86, z - 0.16, 0.059, 0.17, '#d8773b')
   b.cyl(x + 0.35, y + 0.95, z - 0.16, 0.063, 0.023, '#ede8de')
 }
-export function grasses(b, ground, x, z, w, d, n, include) {
+const grassColors = ['#717434', '#8f9442', '#b4ad5d', '#485023']
+export function grasses(b, ground, x, z, w, d, n, include, colors = grassColors) {
   const rand = (i) => Math.abs(Math.sin(i * 213.27) * 9521) % 1
   for (let i = 0; i < n; i++) {
     const X = x + (rand(i + 1) - 0.5) * w,
@@ -105,7 +106,7 @@ export function grasses(b, ground, x, z, w, d, n, include) {
         [X + 0.042 * v, y - 0.04, Z - 0.042 * u],
         tip,
         tip,
-        ['#717434', '#8f9442', '#b4ad5d', '#485023'][k % 4],
+        colors[k % colors.length],
       )
     }
   }

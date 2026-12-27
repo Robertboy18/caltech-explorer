@@ -71,3 +71,9 @@ For Brown Gym, the local walk at 11:06–11:07 shows a dark north slider with a 
 ## Fleming’s west passage
 
 At the northwest corner of Fleming (057), the [campus breezeway gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/breezeways-and-walkways), Facilities path 1710 and three local walks agree on a passage that continues west toward Orange Walk. Frames at 7:45–7:47, 14:30 and 2:19 across the three films show raised sills, a hedge and a shaded gallery. The third film cuts before the passage, so its location is less certain. The two end openings measure about 1.83 m across on the plan. The heights of the window sills, plaster walls and brackets are estimates. Use the portal near the cannon for the north entrance.
+
+## Watson entrance and court
+
+The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) locates Watson (095) beside Steele. The south approach at 6:15–6:18 in the local walk `bfudwF9ideA` shows four pale piers, low lettering above the first bay, a dark glazed corner and curved pulls. The recording date is unknown. Compare the sheltered approach at `#at=71.9,-127.4,0.125,0.05,0,0,first` with the [Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the [court photographs](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards).
+
+Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof near y 5.55 in campus coordinates. The soffit, post widths, planting and exact door positions are estimates. One western post has supporting vertical returns. The two flanking it continue the spacing by estimate. The visible pale patch on the roof has no assigned function. Test both approaches, paths 469 and 546, the bike crossing behind the south piers and flight under and over the canopy.

@@ -69,9 +69,20 @@ export function slidingDoors(scene,ground,extra=[]){
   const leaves=[]
   const geometry=new T.BoxGeometry()
   const metal=new T.MeshStandardMaterial({color:'#47453f'})
-  const glass=new T.MeshStandardMaterial({color:'#58808a',transparent:true,opacity:.67})
-  for(const {x,z,dx,dz,half,height} of entrances){
-    const X=x+dz*.14,Z=z-dx*.14
+  const clear=new T.MeshStandardMaterial({color:'#58808a',transparent:true,opacity:.67})
+  const shaded=extra.some(door=>door.tinted)
+    ? new T.MeshStandardMaterial({color:'#242e33',transparent:true,opacity:.78,roughness:.32}) : clear
+  // Arched pull: ends meet the glass and local -x bows out of the south face.
+  const pullCurve=new T.QuadraticBezierCurve3(
+    new T.Vector3(-.015,.854,0),new T.Vector3(-.235,1.044,0),new T.Vector3(-.015,1.234,0))
+  const pullGeometry=new T.TubeGeometry(pullCurve,12,.016,6)
+  const steel=new T.MeshStandardMaterial({color:'#b8bcbd',metalness:.7,roughness:.35})
+  for(const {x,z,dx,dz,half,height,tinted,pulls} of entrances){
+    const glass=tinted?shaded:clear
+    // Open leaves slide behind the fixed glazing. Allow for the full bow
+    // of the pulls as well as half the thickness of the fixed panels.
+    const setback = pulls ? .198 : .14
+    const X=x+dz*setback,Z=z-dx*setback
     for(const side of [-1,1]){
       const leaf=new T.Group()
       function pane(z,y,w,h,material){
@@ -83,6 +94,11 @@ export function slidingDoors(scene,ground,extra=[]){
       pane(0,1.32,1.03,2.52,glass)
       for(const s of [-1,1])pane(s*.51,1.32,.055,2.56,metal)
       for(const y of [.1,1.07,2.56])pane(0,y,1.06,.085,metal)
+      if(pulls){
+        const pull=new T.Mesh(pullGeometry,steel)
+        pull.position.z=-side*.44 // just inside the central stile
+        leaf.add(pull)
+      }
       leaf.scale.set(1,height/2.6,half/1.06)
       leaf.rotation.y=Math.atan2(dx,dz)
       leaf.position.set(X+side*half*dx/2,ground(x,z),Z+side*half*dz/2)

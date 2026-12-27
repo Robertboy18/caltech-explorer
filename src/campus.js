@@ -397,8 +397,8 @@ export function details(scene, b, ground, data, deck) {
   sign(-175.58,8,churchY+8.81,8,'N O R M A N   W.   C H U R C H',Math.PI,null,'#252525',.73)
   sign(-175.58,8,churchY+8.29,13,'L A B O R A T O R Y    F O R    C H E M I C A L    B I O L O G Y',Math.PI,null,'#252525',.56)
   const watsonName='The Thomas J. Watson, Sr., Laboratories of Applied Physics'
-  sign(73.37,-143.42,5.03-ground(73.37,-143.42),8.35,watsonName,0,'#d8cdb8','#282828',.42)
-  sign(68.32,-148.5,5.03-ground(68.32,-148.5),8.35,watsonName,-PI/2,'#d8cdb8','#282828',.42)
+  sign(69.29,-138.92,4.64-ground(69.29,-138.92),6.9,watsonName,0,null,'#282828',.38)
+  sign(65.27,-148.5,4.64-ground(65.27,-148.5),7.15,watsonName,-PI/2,null,'#282828',.38)
   sign(-235.19,-342,1.04,7.46,'CALIFORNIA INSTITUTE OF TECHNOLOGY',-PI/2,'#f4eee3','#272421',.56)
   const nameHeight=ground(-230,-296)-ground(-230,-295.72)
   for(const [h,text,size] of [[2.18,'TIANQIAO &',.64],[1.54,'CHRISSY CHEN',.64],[1.06,'NEUROSCIENCE RESEARCH BUILDING',.32]])

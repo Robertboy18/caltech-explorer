@@ -6,6 +6,7 @@ import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
+import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
 import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
@@ -118,8 +119,13 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const base = ground(x,z), eye = base + alt
   const clear = eaveClearance(x,z,eye)
   if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
-  let roof = buildingAt.roofContact?.(x,z,eye-2,eye)
-  if (roof === undefined) {
+  let roof = buildingAt.roofContact?.(x,z,eye-2,eye+.37,base)
+  if (roof !== undefined) {
+    // A low canopy can overlap a taller wing. A reset must clear both
+    // in one step, without pulling a safe low flight out of an arcade.
+    const wing = buildingAt(x,z,roof+2)
+    if (wing) roof = Math.max(roof,roofAt(wing,x,z,roof+2))
+  } else {
     const solid = buildingAt(x,z,eye)
     const overhead = solid || buildingAt(x,z)
     if (!overhead) return alt
@@ -129,7 +135,7 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   if (roof + 2 <= eye) return alt
   // Restoring below the deck can land the eye beside the raised screen.
   // Include its margin before the first horizontal step is accepted.
-  const screen = buildingAt.roofContact?.(x,z,roof,roof+2)
+  const screen = buildingAt.roofContact?.(x,z,roof,roof+2.37)
   return Math.max(roof,screen ?? roof) + 2 - base
 }
 export function occupied(bs, x, z, y = -Infinity) {
@@ -295,6 +301,7 @@ export function move(player, dx, dz, blocked, slide = true, maxStride = .38, int
 
 // Keep footprint order for overlapping buildings and underpasses.
 export function buildingIndex(buildings) {
+  const hasWatson = buildings.some(b=>b.code==='095')
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
@@ -312,7 +319,13 @@ export function buildingIndex(buildings) {
   }
   // A thin cornice can fit between the point probes above and below the
   // eye. Test the entire vertical interval against the projecting sections.
-  lookup.roofContact = (x,z,bottom,top) => {
+  lookup.roofContact = (x,z,bottom,top,floor) => {
+    // Restoring a link supplies the floor so a lintel, glass or a pier
+    // counts even below the slab. Ordinary movement tests these separately.
+    if (hasWatson && bottom<watsonRoof.top && (
+      (top>watsonRoof.soffit && coversLobby(x,z,.22)) ||
+      (floor!==undefined && lobbyObstacle(x,z,bottom,top,.22,floor))
+    )) return watsonRoof.top
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
@@ -327,7 +340,7 @@ export function buildingIndex(buildings) {
   // through an arcade, but both of those roofs still shelter the path.
   lookup.shelter = (x, z, ground) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
-    let height = ground
+    let height = hasWatson && coversLobby(x,z) ? Math.max(ground,watsonRoof.top) : ground
     if (near) for (const b of near) {
       if (b.code === '072') {
         const canopy = canopyHeight(x, z)
