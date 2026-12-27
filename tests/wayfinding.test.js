@@ -1,6 +1,6 @@
 import { test, expect, vi } from 'vitest'
 import { staticBlock } from '../rooms/playfield'
-import { progress, clearance, journey, lengthOf } from '../src/wayfinding/journey'
+import { progress, clearance, journey, lengthOf, heading, angle } from '../src/wayfinding/journey'
 import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
 import { mapLabel } from '../src/wayfinding/line'
@@ -368,4 +368,52 @@ test('the shared field and both travel graphs keep the Throop phone clear of the
   expect.soft(links[tile(-7, 103)] & 0x44).toBe(0)
   expect.soft(staticBlock(-6.95, 103.61)).toBe(true)
   for (const x of [-9,-8,-7,-6,-5]) expect(staticBlock(x, 102.2)).toBe(false)
+})
+
+test('a bike parallel to the shore eases away at a slight angle before turning inland', async () => {
+  // Modelled on the pond edge at -57, 84. Turning north on the spot swings
+  // the rear wheel over the water, but a shallow heading soon makes room.
+  const shore = (_, z) => z > 0.125
+  const world = { ground: () => 0, blocked: shore, bikeBlocked: shore, yaw: Math.PI / 2 }
+  const from = [0, 0],
+    goal = { position: [0, -10] }
+  const fits = clearance(world, true)
+  const slight = (11 * Math.PI) / 180
+  const lead = [3 * Math.cos(slight), -3 * Math.sin(slight)]
+  expect(fits(from, [0, -1], world.yaw)).toBe(false)
+  expect(fits(from, lead, world.yaw)).toBe(true)
+  expect(fits(lead, [lead[0], -10], heading(from, lead))).toBe(true)
+
+  // Head north from the first usable start, then along the row to the target.
+  const search = (starts, [end], bike, excluded) => {
+    const [u, v] = waypoint(end)
+    const routes = starts.map((start) => {
+      const [x, z] = waypoint(start)
+      const keys = []
+      for (let j = z; j > v; j--) keys.push(tile(x, j))
+      for (let i = x; i !== u; i += Math.sign(u - x)) keys.push(tile(i, v))
+      return [...keys, end]
+    })
+    const open = (keys) =>
+      !excluded.some(([a, b]) => keys.some((k, i) => k === a && keys[i + 1] === b))
+    return routes.find(open) ?? null
+  }
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  const result = await journey({ links, search }, world, from, [goal], true)
+  expect(result).not.toBeNull()
+  expect(result.bike).toBe(true)
+  expect(result.finish).toBeUndefined()
+
+  const { line } = result
+  expect(line[0]).toEqual(from)
+  expect(line.at(-1)).toEqual(goal.position)
+  const departure = angle(heading(line[0], line[1]) - world.yaw)
+  expect(departure).toBeLessThan(0)
+  expect(departure).toBeGreaterThan((-15 * Math.PI) / 180)
+  expect(lengthOf(line.slice(0, 2))).toBeLessThan(6)
+  let yaw = world.yaw
+  for (let i = 1; i < line.length; i++) {
+    expect(fits(line[i - 1], line[i], yaw), `leg ${i}`).toBe(true)
+    yaw = heading(line[i - 1], line[i])
+  }
 })

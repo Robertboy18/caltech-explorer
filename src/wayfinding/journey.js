@@ -105,12 +105,34 @@ async function attach(links, point, bike, fits, pause, from = false) {
   return options
 }
 
+// Near a kerb or pond the rear wheel may have room for a shallow turn
+// but not a pivot. Ease away from the edge and rejoin a nearby node.
+// Both turns and both legs must pass the usual wheel and grade checks.
+async function easeAway(points, i, yaw, fits, pause) {
+  const a = points[i]
+  let k = i + 1
+  while (k < points.length - 1 && distance(a, points[k]) < 5) k++
+  if (distance(a, points[k]) > 8 || distance(a, points[k]) < 2) return
+  const target = heading(a, points[k])
+  const turns = yaw === undefined
+    ? [target + Math.PI / 2 - .18, target - Math.PI / 2 + .18]
+    : [yaw + .18 * Math.sign(angle(target - yaw)), yaw - .18 * Math.sign(angle(target - yaw))]
+  for (const d of [3.5, 5]) {
+    for (const turn of turns) {
+      await pause()
+      const bend = [a[0] + d * Math.sin(turn), a[1] - d * Math.cos(turn)]
+      if (fits(a, bend, yaw) && fits(bend, points[k], turn))
+        return { bend, k }
+    }
+  }
+}
+
 // Fit long chords to the path while keeping its shape at turns. Recheck
 // every shortcut against the live world. Fall back to individual links at
 // tight bends. A bad link sends the search back around the obstruction.
 async function follow(keys, from, to, fits, pause, yaw, bike) {
   const points = [from, ...keys.map((k) => waypoint(k)), to]
-  let beforeObstruction
+  let beforeObstruction, triedDeparture = false
   const line = [from],
     failures = []
   for (let i = 0; i < points.length - 1; ) {
@@ -124,6 +146,16 @@ async function follow(keys, from, to, fits, pause, yaw, bike) {
       if (!follows(points, i, j) || distance(a, points[j]) < 0.0001) continue
       await pause()
       if (fits(a, points[j], yaw)) break
+    }
+    if (j === i && bike && !triedDeparture && distance(a, from) < 8) {
+      triedDeparture = true
+      const turn = await easeAway(points, i, yaw, fits, pause)
+      if (turn) {
+        line.push(turn.bend, points[turn.k])
+        yaw = heading(turn.bend, points[turn.k])
+        i = turn.k
+        continue
+      }
     }
     if (j === i) {
       beforeObstruction ??= line.slice()
