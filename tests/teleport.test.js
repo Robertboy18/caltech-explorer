@@ -1,3 +1,4 @@
+import { lectureHeight } from '../src/lectureTiers'
 import { stubRoomCanvas } from './roomCanvas'
 import { interior } from '../src/interiors'
 import { gymPlan } from '../src/braunCourt'
@@ -123,4 +124,34 @@ test('grouped players keep individual ids and unavailable jumps leave the visito
   leave(s, b, now)
   expect(jump().event.type).toBe('teleportError')
   expect(a.pose).toEqual(initial)
+})
+
+test('seven friends can meet a seated classmate even in the outer Baxter aisles', () => {
+  const room = '077'
+  for (const [xx, zz] of positions[room]) {
+    const x = xx / 1000,
+      z = zz / 1000
+    const { a, b, s } = setup()
+    Object.assign(b.pose, {
+      room,
+      x,
+      z,
+      sitting: true,
+      y: lectureHeight(room, x, z) + 0.43,
+      yaw: Math.atan2(-x, z + 8.95),
+    })
+    for (let i = 0; i < 7; i++) {
+      const guest = i === 0 ? a : enter(s, s.key, null, now)
+      guest.pose = { ...a.pose, room: '', x: -11, z: 103, y: ground(-11, 103) }
+      const result = handle(s, guest, { type: 'teleport', id: b.id, seq: 1 }, now)
+      expect(result?.event?.type, 'guest ' + i + ' at ' + x + ',' + z).toBe('move')
+      const at = guest.pose
+      expect(at.room).toBe(room)
+      expect(indoorBlock(room, at.x, at.z)).toBe(false)
+      for (const other of s.players) {
+        if (other === guest || Math.abs(other.pose.y - at.y) >= 1.2) continue
+        expect(Math.hypot(other.pose.x - at.x, other.pose.z - at.z)).toBeGreaterThanOrEqual(0.58)
+      }
+    }
+  }
 })

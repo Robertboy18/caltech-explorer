@@ -329,21 +329,31 @@ function freeTread(pose, start, available) {
   return third
 }
 
+function crowding(s, p, at) {
+  return s.players.some(
+    (q) =>
+      q !== p && !q.until && q.pose && q.pose.mode !== 1 &&
+      sameLevel(q.pose, at) && distance(q.pose, at) < 0.58,
+  )
+}
+const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
+
 // A fixed ring can miss a narrow hall, especially on the last arrivals
-// in a group of eight. Check nearby cell centers in the part of the room
-// connected to its entrance. The fallback never moves anyone over 4 m.
-function freeInterior(pose, occupied, exiting) {
+// in a group of eight. Check reachable cell centers. Ordinary doorway
+// arrivals stay within four metres. Seated jumps may span a bank of seats.
+export function freeInterior(s, p, pose, radius = 4, fits) {
+  const cells = Math.ceil(radius * 4)
   const x = Math.floor(pose.x * 4) / 4 + .12
   const z = Math.floor(pose.z * 4) / 4 + .12
-  let best, limit = 4 * 4
-  for (let j = -16; j <= 16; j++) {
-    for (let i = -16; i <= 16; i++) {
+  let best, limit = radius * radius
+  for (let j = -cells; j <= cells; j++) {
+    for (let i = -cells; i <= cells; i++) {
       const u = x + i / 4, v = z + j / 4
       const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
       if (d > limit || !indoorArrival(pose.room, u, v)) continue
       const at = { ...pose, x: centimetre(u), z: centimetre(v) }
-      if (at.room) at.y = indoorHeight(at.room, at.x, at.z)
-      if (occupied(at) || exiting(at)) continue
+      at.y = indoorHeight(at.room, at.x, at.z)
+      if (crowding(s, p, at) || exiting(at) || (fits && !fits(at))) continue
       limit = d
       best = at
     }
@@ -353,21 +363,11 @@ function freeInterior(pose, occupied, exiting) {
 
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
-  const occupied = (at) =>
-    s.players.some(
-      (q) =>
-        q !== p &&
-        !q.until &&
-        q.pose &&
-        q.pose.mode !== 1 &&
-        sameLevel(q.pose, at) &&
-        distance(q.pose, at) < 0.58,
-    )
+  const occupied = (at) => crowding(s, p, at)
   const blocked = (at) =>
     at.room
       ? indoorBlock(at.room, at.x, at.z)
       : westBlock(at.x,at.z,at.y,at===pose ? .22-packedMargin : .22) ?? (staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22))
-  const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
   const stairs = deckFor(ground,pose.x,pose.z)
   const tier = !pose.room && deckAt(stairs, pose.x, pose.z, pose.y)
   if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
@@ -412,7 +412,7 @@ function arrival(s, p, pose, deck) {
       }
     }
   }
-  if (pose.room) return freeInterior(pose, occupied, exiting)
+  if (pose.room) return freeInterior(s, p, pose)
   if (!step && tier) return freeLane(pose, tier, blocked, occupied)
   if (!step && start !== undefined)
     return freeTread(pose, start, at => !blocked(at) && !occupied(at) && fitsOutdoor(at))

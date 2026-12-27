@@ -3,7 +3,7 @@ import { ground, staticBlock, westBlock, indoorBlock, indoorArrival, arrivalBloc
 import { indoorHeight } from './indoorHeight.js'
 import { front } from '../src/braunSteps.js'
 import { cannonOnSpine } from './objects.js'
-import { acceptMove } from './motion.js'
+import { acceptMove, freeInterior } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
 
 // A map pin is only an identity. Resolve it against the room's latest pose,
@@ -25,9 +25,6 @@ export function teammateLanding(s, p, target, now) {
   // step is occupied, leave room for a visitor on the flat court below.
   const bleachers = room === '003' && x >= front
   if (bleachers) radii.push(4.25, 5)
-  // With the aisle fully occupied or too narrow for the arrival mask,
-  // the nearest open space can be beyond an entire bank of seats.
-  else if (room && target.pose.sitting) radii.push(4.25, 5, 6)
   // Prefer the landing under a standing teammate over an adjacent
   // tread. Retain the wider search on slopes without a level spot.
   // The same pavement can be three storeys below a teammate. Resolve
@@ -42,6 +39,8 @@ export function teammateLanding(s, p, target, now) {
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(stairs,x,z,tier) : ground(x,z)
   const blocked = room ? (x,z) => indoorBlock(room,x,z) :
     tier && stairs === ground.westDeck ? (x,z) => westBlock(x,z,elevation,0) ?? true : staticBlock
+  const clearance = (at) => !blocked(at.x - 0.28, at.z) && !blocked(at.x + 0.28, at.z) &&
+    !blocked(at.x, at.z - 0.28) && !blocked(at.x, at.z + 0.28)
   for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : tier || room ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
@@ -64,10 +63,7 @@ export function teammateLanding(s, p, target, now) {
         // Cardinal probes alone can straddle the corner of a narrow post.
         // Upper decks have their own exact guards, separate from street level.
         (room ? !indoorArrival(room, at.x, at.z) : !tier && arrivalBlock(at.x,at.z)) ||
-        blocked(at.x - 0.28, at.z) ||
-        blocked(at.x + 0.28, at.z) ||
-        blocked(at.x, at.z - 0.28) ||
-        blocked(at.x, at.z + 0.28)
+        !clearance(at)
       )
         continue
       // A chair's hip height can be several risers above the aisle.
@@ -80,6 +76,15 @@ export function teammateLanding(s, p, target, now) {
       const result = acceptMove(s, p, at, now, true)
       if (result.pose === at) return at
     }
+  }
+  if (room && target.pose.sitting) {
+    // Baxter’s outer rows have no wide landing until the end of the aisle.
+    // Find the nearest remaining space when the whole group follows.
+    const pose = packPose({ room, x, z, y: 0, mode: 0, yaw, pitch: -0.12 })
+    const at = pose && freeInterior(s, p, pose, 7, clearance)
+    if (!at) return
+    at.yaw = Math.atan2(x - at.x, at.z - z)
+    if (acceptMove(s, p, at, now, true).pose === at) return at
   }
 }
 
