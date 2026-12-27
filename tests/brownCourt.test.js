@@ -172,3 +172,18 @@ test('the suspended lamps light the underside of the vault across the court', ()
     expect(sample(x, 1, 0)).toBe(0)
   }
 })
+
+test('bell shades keep the silhouette and the lit underside without the unseen roof-facing cap',()=>{
+  setup()
+  const lamp=court.scene.children.flatMap(group=>group.children).find(o=>o.material?.name==='light')
+  let down=0, up=0, wall=0
+  for(const i of lamp.geometry.index.array){
+    const ny=lamp.geometry.attributes.normal.getY(i)
+    if(ny<-.99) down++
+    else if(ny>.99) up++
+    else wall++
+  }
+  expect(down).toBe(18)
+  expect(up).toBe(0)
+  expect(wall).toBe(36)
+})

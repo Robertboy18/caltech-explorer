@@ -30,7 +30,14 @@ function vault({ w, h, d, box, profile }) {
   }
   // Attach each bell to a crossing in the lattice. A short, six-sided
   // shade keeps the denser rows within the old draw and triangle budgets.
-  const shade = profile('bell', 'light', new CylinderGeometry(.105, .206, .29, 6))
+  // The court and its reflection only see the sides and undersides.
+  const bell = new CylinderGeometry(.105, .206, .29, 6)
+  const topCap = bell.groups.find(g => g.materialIndex === 1)
+  const indices = Array.from(bell.index.array)
+  indices.splice(topCap.start, topCap.count)
+  bell.clearGroups()
+  bell.setIndex(indices)
+  const shade = profile('bell', 'light', bell)
   const glow = new Color(6.9, 7.1, 7.5)
   for (let i = -4; i <= 4; i += 2)
     for (let j = -6; j <= 6; j += 2) {
@@ -141,6 +148,27 @@ function climbingWall(k, top) {
   k.solid(w - .42, -d + 2.05, .84, 4.1)
 }
 
+// The Athletics photo of 2024-03-30 shows two double doors on the short
+// climbing end and lower orange padding turning its corner. Door centers,
+// sizes, insets, return extent and hold positions are estimates.
+function climbingEnd({ w, d, box, fixture }) {
+  for (const x of [3.1, 8]) {
+    const door = fixture(x, -d, 0)
+    door.box(0, 1.16, .058, 2.3, 2.32, .11, iron)
+    for (const s of sides) {
+      door.box(.552 * s, 1.13, .134, 1.08, 2.23, .063, orange)
+      door.box(.552 * s, 1.58, .17, .2, .7, .02, '#1d252b')
+      door.box(.552 * s, 1.03, .188, .96, .077, .072, iron)
+    }
+  }
+  // Butt the return against the side wall's corner piece, clear of the door.
+  const from = 9.25, to = w - .097
+  box((from + to) / 2, 1.54, -d + .05, to - from, 3.08, .094, orange)
+  for (let i = 0; i < 6; i++)
+    box(from + .25 + i * .34, 1.8 + (i * 5 % 6) * .19, -d + .12, .11, .08, .06,
+      i % 2 ? iron : '#db985d')
+}
+
 // The court has no windows, so its floor takes an even overhead light
 // instead of the shared daylight from the sides. Reuse the filtered
 // reflection for the soft edges of the overbright hanging lamps.
@@ -218,6 +246,7 @@ export function brown(k) {
     hoop(k.fixture(0, s * end, s > 0 ? PI : 0), top(end))
   sideCourts(k)
   climbingWall(k, top)
+  climbingEnd(k)
   // Keep the existing return at +z and match Brown's orange door finish.
   const door = k.fixture(0, k.d, PI)
   door.box(0, 1.16, .054, 2.3, 2.32, .11, iron)
