@@ -717,6 +717,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
     [2164, 1478, 20, 27],
+    [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
   ])
