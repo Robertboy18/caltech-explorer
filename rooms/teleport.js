@@ -1,5 +1,5 @@
 import { clearDeck, deckAt, deckHeight } from '../src/northLevels.js'
-import { ground, staticBlock, indoorBlock } from './playfield.js'
+import { ground, staticBlock, indoorBlock, arrivalBlock } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
@@ -49,6 +49,9 @@ export function teammateLanding(s, p, target, now) {
       // The server mask is quantized. Leave a little extra clearance so
       // the detailed browser geometry doesn't place a visitor inside a wall.
       if (
+        // Cardinal probes alone can straddle the corner of a narrow post.
+        // Upper decks have their own exact guards, separate from street level.
+        (!room && !tier && arrivalBlock(at.x,at.z)) ||
         blocked(at.x - 0.28, at.z) ||
         blocked(at.x + 0.28, at.z) ||
         blocked(at.x, at.z - 0.28) ||

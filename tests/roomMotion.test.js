@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { acceptMove, advanceMotion, talkTo, studentPosition } from '../rooms/motion.js'
+import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
 import { tickObjects } from '../rooms/objects.js'
 import { ground, routes, staticBlock } from '../rooms/playfield.js'
@@ -250,4 +251,22 @@ test('the denser outdoor survey preserves the actual aisles and turn on the resi
     expect(staticBlock(u,v), [u,v].join()).toBe(false)
   }
   expect(staticBlock(49,-289.10)).toBe(true)
+})
+
+test.each([
+  [196.84,-224.93,Math.PI],
+  [197.55,-225.05,1.31], // diagonal corner between the four cardinal probes
+])('a jump to Steele’s porch at %s, %s toward %s clears both lattice piers',(x,z,yaw)=>{
+  const {a,b,s,pose}=setup()
+  a.pose=pose(-26,-28)
+  b.pose={...pose(x,z),yaw}
+  const spot=teammateLanding(s,a,b,1000)
+  expect(spot).toBeDefined()
+  for(const z of [-226.53,-223.81]){
+    // A visitor needs .22 m of extra clearance on every side.
+    expect(Math.hypot(Math.max(0,Math.abs(spot.x-196.83)-.19),
+                     Math.max(0,Math.abs(spot.z-z)-.21))).toBeGreaterThan(.22)
+    expect(staticBlock(196.84,z)).toBe(true)
+  }
+  expect(staticBlock(196.84,-225.17)).toBe(false)
 })
