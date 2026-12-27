@@ -215,12 +215,7 @@ function pierScreens(b, { pt }, span) {
   }
 }
 
-// The Library's TechHub perspective puts a pair of leaves at the west
-// end of each glazed wall. The 2021 pumpkin-drop photograph shows dark
-// hardware and a hooded orange box, likely the southwest book return.
-export function techHub(b, { box }, south) {
-  const u = (hall.doorX + 77.5) * (south ? 1 : -1),
-    s = south ? 1 : -1
+function northWindows(box, u) {
   box(0, 2.29, 6.68, 20.25, 4.66, 0.15, steel)
   for (let i = 0; i < 13; i++) {
     const x = (i - 6) * 1.55
@@ -229,6 +224,70 @@ export function techHub(b, { box }, south) {
     box(x, 1.35, 6.84, 1.53, 0.045, 0.066, steel)
     if (i % 3 === 1) box(x, 3.31, 6.842, 1.41, 1.92, 0.022, '#bab4a6')
   }
+}
+
+// Four small panels follow the terrain mesh at each door. Heights are
+// samples relative to the west terrace, with 9 mm of clearance at each vertex.
+function entryMat(b, pt, u, grade) {
+  const at = (i, j) => pt(u + (i - 1) * 1.1, grade[j][i] + 0.009, 7.055 + j * 0.72)
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 2; i++)
+      b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), '#34363b')
+}
+
+// South walk, 21:00–21:16. From the pond, a broad window precedes a
+// second pair of doors. Two divided windows and polished stone separate
+// these from the book return. Widths and offsets estimated from the walk.
+function southWindows(b, { box, pt }, west) {
+  const east = 4.65
+  box(0, 1.8, 6.68, 20.25, 5.1, 0.15, granite)
+  for (const y of [1.12, 2.47, 3.82]) box(0, y, 6.76, 20.2, 0.016, 0.012, '#47484a')
+  for (const [x, width, sill, lower] of [
+    [-5.58, 1.48, 0.18, pane],
+    [-2.42, 2.12, 0.18, '#829b92'],
+    [0.38, 2.12, 0.08, '#829b92'],
+    [7.55, 2.22, -0.26, pane],
+  ]) {
+    const bar = sill + 1.03
+    box(x, sill + 1.33, 6.79, width + 0.16, 2.82, 0.1, steel)
+    box(x, sill + 0.515, 6.85, width, 1.03, 0.04, lower)
+    box(x, bar + 0.815, 6.85, width, 1.63, 0.04, pane)
+    box(x, bar, 6.88, width + 0.08, 0.066, 0.04, steel)
+  }
+  // The pond-side threshold sits about 40 cm below the west terrace on
+  // the existing terrain. This pair stays closed, with a loop on each leaf.
+  box(east, 0.85, 6.83, 2.33, 2.84, 0.2, steel)
+  for (const dir of sides) {
+    const x = east + dir * 0.538
+    box(x, 0.925, 6.946, 0.985, 2.35, 0.06, pane)
+    box(x, -0.37, 6.95, 1.05, 0.24, 0.076, '#343337')
+    box(east + dir * 0.18, 0.72, 7.08, 0.026, 0.314, 0.026, steel)
+    for (const y of [0.55, 0.89]) {
+      box(east + dir * 0.11, y, 7.08, 0.166, 0.026, 0.026, steel)
+      box(east + dir * 0.04, y, 6.995, 0.026, 0.026, 0.144, steel)
+    }
+  }
+  entryMat(b, pt, east, [
+    [-0.335, -0.406, -0.433],
+    [-0.393, -0.456, -0.468],
+    [-0.45, -0.494, -0.495],
+  ])
+  entryMat(b, pt, west, [
+    [0.038, 0.051, 0.066],
+    [0.025, 0.037, 0.06],
+    [0.016, 0.033, 0.053],
+  ])
+}
+
+// The Library's TechHub perspective puts a pair of leaves at the west
+// end of each glazed wall. The 2021 pumpkin-drop photograph shows dark
+// hardware and a hooded orange box, likely the southwest book return.
+export function techHub(b, face, south) {
+  const { box } = face,
+    s = south ? 1 : -1,
+    u = (hall.doorX + 77.5) * s
+  if (south) southWindows(b, face, u)
+  else northWindows(box, u)
   box(u, 1.48, 6.87, 2.33, 3.04, 0.12, '#333338')
   box(u, 3.72, 6.89, 2.12, 1.37, 0.06, pane)
   for (const dir of sides) {
