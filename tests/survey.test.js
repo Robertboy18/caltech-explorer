@@ -262,7 +262,12 @@ test('Kerckhoff pavilion opens east and Bechtel links follow their rooflines',()
   expect(occupied([hall],27,-299,hall.base+7)).toBe(hall)
   expect(occupied([hall],27,-299,hall.base+9)).toBeFalsy()
   expect(occupied([hall],27,-327,hall.base+9)).toBe(hall)
-  expect(occupied([hall],73,-336,hall.base+9)).toBe(hall)
+  // The 2017 plans and Facilities imagery show a square connector
+  // behind the stair and an open recess in front of it.
+  expect(occupied([hall],73,-333.8,hall.base+9)).toBe(hall)
+  expect(occupied([hall],73,-333.8,hall.base+11.5)).toBeFalsy()
+  expect(occupied([hall],73,-336,hall.base+9)).toBeFalsy()
+  expect(occupied([hall],75.1,-337,hall.base+9)).toBe(hall)
   expect(occupied([hall],73,-340,hall.base+9)).toBeFalsy()
 })
 
