@@ -11,6 +11,7 @@ import { grid, survey } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
 import { obstruction } from '../src/navigation'
 import { roofAt, occupied } from '../src/geo'
+import { soil } from '../src/detail'
 import { entrySurfaces } from '../src/surfaces'
 import { inside } from '../src/polygons'
 import campus from '../public/data/campus.json'
@@ -179,4 +180,95 @@ test('flight clears both sides of the west wing and stops at the whole timber re
   }
   for(const x of [59.02,60.22,62.07,63.43])
     expect(at(x,-279.79,1.93)).toBeUndefined()
+})
+
+test('the north court has two pairs of casements on each side of both wide lounge windows', () => {
+  for (const [l, r, z] of [[44.78, 71.83, -318.76], [74.44, 100.5, -324.625]]) {
+    const at = boxes.filter(([x, , v]) => x >= l && x <= r && v > z && v < z + .35)
+    const backs = at.filter(([, , , w, h]) => w > 2 && w < 5 && h > 10.6)
+      .sort((a,b) => a[0]-b[0])
+    expect(backs).toHaveLength(5)
+    expect(backs.map(b => b[3] > 3)).toEqual([false,false,true,false,false])
+    for (const [x, , , width] of backs) {
+      const bay = at.filter(([u]) => Math.abs(u-x) < .01)
+      expect(bay.filter(([, , , w, h]) => h > 2 && h < 2.65 && w > width-.25)).toHaveLength(3)
+      expect(bay.filter(([, , , w, h, depth]) => h < .05 && depth > .23 && w > width-.1)).toHaveLength(12)
+      expect(x - width/2).toBeGreaterThan(l)
+      expect(x + width/2).toBeLessThan(r)
+    }
+    // No leftover study fins or generic sills across the new bays.
+    expect(at.some(([, , , , , d, tint]) => d === .46 || tint === '#ab683c')).toBe(false)
+  }
+})
+
+test('three closed doors end the north stair without timber fins across the landings', () => {
+  const end = boxes.filter(([x, , z]) => x > 71.84 && x < 74.43 && z > -325.2 && z < -324.68)
+  expect(end.filter(([, , , , h, , tint]) => h >= 10 && tint === '#ab683c')).toHaveLength(0)
+  for (const y of [.1, 4.15, 7.65]) {
+    const face = end.find(([, cy, , w, h]) => Math.abs(cy - residence.base - y - h / 2) < .09 &&
+      w > .89 && w < 1.28 && h > 2.1 && h < 2.5)
+    expect(face, String(y)).toBeDefined()
+    const pull = end.find(([, cy, z, w, h]) => Math.abs(cy - residence.base - y - 1.1) < .15 &&
+      z > face[2] && w < .08 && h > .38 && h < .81)
+    expect(pull).toBeDefined()
+    expect(pull[2]+pull[5]/2).toBeLessThanOrEqual(-324.68)
+  }
+})
+
+test('the study behind the west end of the window row keeps its glazed return', () => {
+  // The much wider corner common area has a shaded two-storey front.
+  const panels = boxes.filter(([x,,z,w,h]) => x > 35.65 && x < 44.78 &&
+    z > -318.76 && z < -318.48 && w > 1 && h > 2.72)
+  for (const [left,right] of [[36,38],[42,44]]) {
+    const rows = panels.filter(([x]) => x >= left && x <= right)
+    expect(rows.some(([,y]) => y - residence.base < 2.5)).toBe(true)
+    expect(rows.some(([,y]) => y - residence.base > 4)).toBe(true)
+  }
+  for (const [x,,,w] of panels) expect(x+w/2).toBeLessThan(44.78)
+})
+
+test('five north path lamps stand in beds without fencing off the paved walk', () => {
+  for (const [x,z] of [[50.05,-315.9],[60,-312.1],[69.35,-313.6],[81,-316.4],[92.1,-319.82]]) {
+    expect([332,333].some(i=>inside(campus.surfaces[i][1], x,z))).toBe(true)
+    for (const bike of [false,true]) {
+      expect(block(x,z,bike), [x,z].join()).toBe(true)
+      expect(block(x,z+1.6,bike), [x,z].join()).toBe(false)
+    }
+    expect(contacts.hits(x,z,.07,ground(x,z)+3.7,ground(x,z)+4.1)).toBeTruthy()
+  }
+})
+
+test.each([true,false])('north mulch follows Facilities strips without crossing the path (atlas %s)', atlas => {
+  let ring
+  const areas = [], colours = []
+  entrySurfaces(new Proxy({
+    beginPath() { ring=[] },
+    moveTo(x,z) { ring.push([x,z]) }, lineTo(x,z) { ring.push([x,z]) },
+    fill() { if (ring?.length) { areas.push(ring); colours.push(this.fillStyle) } },
+  }, {get(s,k) { return s[k] ?? (()=>{}) }}), atlas)
+  for (const id of [332,333]) {
+    const polygon = campus.surfaces[id][1]
+    expect(areas).toContainEqual(polygon)
+    // The terrain builds its signed garden edges from G-R. Painting the
+    // brown material first would erase the boundary and all its seedlings.
+    if (!atlas) {
+      const index = areas.findIndex(p => p[0][0] === polygon[0][0] && p[0][1] === polygon[0][1])
+      const rgb = parseInt(colours[index].slice(1),16)
+      expect(((rgb >> 8) & 255) - (rgb >> 16)).toBeGreaterThanOrEqual(24)
+    }
+  }
+  expect(areas.some(r=>inside(r,76.4,-313.73))).toBe(false)
+})
+
+test('north soil excludes paving joints on both sides of the stair, stopping before the lawn', () => {
+  const shader = { uniforms:{}, vertexShader:'#include <begin_vertex>', fragmentShader:'#include <map_fragment>' }
+  soil(null,null,null,{},{}).onBeforeCompile(shader)
+  const rule = shader.fragmentShader.match(/bool northBeds=([^;]+);/)
+  expect(rule).toBeTruthy()
+  const tinted = new Function('x','z','return '+rule[1])
+  for (const [x,z] of [[43,-318.42],[62,-315.23],[80.44,-318.21],[90.2,-320.64],[97,-324]]) {
+    expect(tinted(x,z)).toBe(true)
+  }
+  for (const [x,z] of [[44,-313],[80,-311],[61,-310],[102,-323],[30,-309]])
+    expect(tinted(x,z)).toBe(false)
 })

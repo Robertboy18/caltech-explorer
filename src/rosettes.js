@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { inStrip } from './northCourt'
 import { clipped } from './distance'
 import { haze } from './detail'
 
@@ -56,6 +57,7 @@ export function rosettes(scene, tiles, ground) {
         const [x, , z, h] = p
         // Reuse only medium-size plants already clear of circulation and
         // doorways, clustering accents instead of changing the planting seed.
+        if (inStrip(x,z)) return h > .38 && Math.sin(x * 37 + z * 23) > .62
         const dry = (x < -80 && z < -70) || (x > 147 && z < -50) || (z > 153 && z < 189)
         return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
       }),

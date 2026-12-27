@@ -317,7 +317,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    }
    // Keep the surveyed lawn edge and soften the joints in the two
    // long concrete walks. Leaf litter is confined to the narrow beds.
-   if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
+   // Same low bark mulch below the two stair wings at Bechtel. Use the
+   // signed planting mask for the actual edges on the diagonal paths.
+   bool northBeds=x>42. && x<101.54 && z> -324.8 && z< -310.35 &&
+     z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
+   if(northBeds && lawnMask>.01){
+     base=mix(base,vec3(.248,.139,.076)*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
+     soil=lawnMask;
+     pavement*=1.-soil;
+     lawnMask=0.;
+   }else if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
      float endFade=smoothstep(0.,3.,min(-39.-z,z+123.));
      float concrete=endFade*pavement*(1.-lawnMask);
      base*=mix(vec3(1.),vec3(.762,.836,.946),concrete);

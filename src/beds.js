@@ -16,6 +16,7 @@ import { bounds } from './geo'
 import { bedClearance, plantingRing } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
+import { inStrip } from './northCourt'
 import { rosettes } from './rosettes'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
@@ -208,11 +209,15 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (Math.abs(x+100.38)<1.12 && z> -210.57 && z< -208.82) ||
         // Keep the central lawn and paved rack apron clear at Bechtel.
         (x>42 && x<55.7 && z> -310 && z< -288.5) ||
+        // Keep the glazed return at the end of the planted strip clear.
+        (x>35.6 && x<42.16 && z> -318.9 && z< -315.16) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)
       return
     }
+    // Low succulents under the courtyard windows leave the grey sills visible.
+    if (inStrip(x,z)) h *= .68
     if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()

@@ -1,3 +1,5 @@
+import { northTrees } from './northCourt'
+
 // The dining tables occupy the western section of the rotated glass hall.
 // Both the shell and the indoor scenery use this coordinate frame.
 export const pavilion = { x: 76.74, z: -288.66, angle: -.138, west: -6.15, halfWidth: 7.2 }
@@ -77,6 +79,8 @@ export function louvres(box, w, levels) {
 
 // Omit entire bays, including projecting sills, at wing joins.
 export function hiddenBay(x, z, face, floor, u) {
+  // The two sets of five courtyard bays have their own window pattern.
+  if (face === 0 && ((x === 44.78 && x + u > 35.6) || (x === 95.15 && x + u < 100.5))) return true
   // Concrete at the courtyard turn. No window sill can cross the stair.
   if (x === 45.8 && (face === 1 || (face === 2 && x - u > 45.92))) return true
   if (x === 107.89 && face === 2 && x - u + 1.08 > 104.735) return true
@@ -175,6 +179,7 @@ export function westApron(c, atlas = false) {
 export const courtTrees = [
   [58, -303.73, 5.48], [58.75, -307.05, 4.32], [41.1, -297.2, 6.6], [40.6, -305.36, 7.2],
   [65.83, -304.14, 5.1], [71.76, -303.92, 4.5], [79.87, -302.86, 5.4],
+  ...northTrees,
 ]
 
 // Local +X faces the courtyard. Order is significant for saved seat IDs.

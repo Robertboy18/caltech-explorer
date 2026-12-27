@@ -1,3 +1,4 @@
+import { northMulch, northPoles } from './northCourt'
 import { gateTrees, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
   gardenFurniture, northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
@@ -11,6 +12,7 @@ import { sides, pool } from './roomDetails'
 import { table } from './roomFurniture'
 import { southView, southWalk, porchSoffit } from './pavilionOutlook'
 import { mooreTrees, annenbergTrees } from './mooreWalk'
+import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
 import { leafGeometry } from './grove'
 
@@ -217,12 +219,12 @@ function ceiling({ box, w, h, d }) {
 const trees = [
   // Match the tree rows visible from the walk on each side of the glass.
   ...[
-    ...courtTrees, [40, -311, 8], [67, -310, 8],
+    ...courtTrees,
     [75, -305, 6], [92, -309, 9], ...gateTrees,
     // Three established trunks in the outdoor scene predate the new row.
     [84.73,-252.56,12.96], [30.06,-256.05,12.94], [29.31,-252.79,9.02],
     ...mooreTrees, ...annenbergTrees.slice(0,6),
-  ].map(([x, z, h]) => [...fromCampus(x, z), h]),
+  ].map(([x, z, h, spread]) => [...fromCampus(x, z), h, spread]),
   [10, -18, 5.9],
   [-5.6, -19.2, 6.7],
 ]
@@ -252,13 +254,13 @@ function planting(k) {
   })
   const canopy = new T.InstancedMesh(leafGeometry(3, random), leaves, trees.length)
   const obj = new T.Object3D()
-  for (const [i, [x, z, h]] of trees.entries()) {
+  for (const [i, [x, z, h, spread = .86]] of trees.entries()) {
     k.box(x, h * 0.28, z, 0.138, h * 0.56, 0.138, '#7c6951')
     for (const s of sides)
       k.box(x + s * 0.31, h * 0.46, z, 0.083, 1.8, 0.083, '#7b6955', 'matte', 0, 0, -s * 0.41)
     obj.position.set(x, 0, z)
     obj.rotation.y = random() * pi
-    obj.scale.set(h * 0.86, h, h * 0.86)
+    obj.scale.set(h * spread, h, h * spread)
     obj.updateMatrix()
     canopy.setMatrixAt(i, obj.matrix)
   }
@@ -292,6 +294,7 @@ function paving(k) {
     c.translate(ox, oz)
     c.rotate(pi/2 + pavilion.angle)
     westApron(c)
+    northMulch(c)
     southWalk(c)
     for (const [x,z] of bikeHoops) pool(c, x, z, .34, .81, '#37261b91')
     for (const [x,z] of courtPlanters) pool(c, x, z, 1.93, 1.48, '#37261bad')
@@ -313,6 +316,12 @@ function patio(k) {
     f.box(0, .235, 0, 2.3, .48, 1.67, '#a99e89')
     f.box(0, .484, 0, 2.17, .04, 1.5, '#676b41')
   }
+  for (const [x,z] of northPoles) {
+    const [u,v] = fromCampus(x,z)
+    k.box(u, 2.14, v, .118, 4.28, .118, frame)
+    k.box(u, 4.235, v, .488, .085, .488, '#ffedc3', 'light')
+    k.box(u, 4.337, v, .734, .14, .734, frame)
+  }
   for (const [x,z] of courtLamps) {
     const [u,v] = fromCampus(x,z)
     k.box(u, .36, v, .168, .72, .168, frame)
@@ -329,7 +338,11 @@ function patio(k) {
 function wing(f, width, levels, X, Z, face) {
   const bays = Math.round(width / 3.69), height = levels * 3.67
   f.box(0, height / 2 - .1, 0, width, height + .2, 1.2, '#b8b1a5')
-  f.box(0, height, .6, width, .16, .26, '#66625b')
+  const columns = northFront(X, face)
+  if (columns) {
+    f.box(0, height-.09, .737, width, .383, .491, '#dedbd0')
+    northWindows(f.box, X, columns, true)
+  } else f.box(0, height, .6, width, .16, .26, '#66625b')
   f.box(0, .24, .608, width, .48, .052, '#918779')
   for (let floor = 0; floor < levels; floor++) {
     f.box(0, floor * 3.67 + .1, .612, width, .026, .045, '#736d5e')
@@ -368,12 +381,12 @@ function courtyard(k) {
       wing(court.fixture(...centre, yaw - turn), face % 2 ? d : w, levels, x, z, face)
     }
   }
-  function screen(x, z, X, Z, levels) {
+  function screen(x, z, X, Z, levels, draw = louvres) {
     const centre = fromCampus((x + X) / 2, (z + Z) / 2)
     const f = court.fixture(...centre, Math.atan2(z - Z, X - x) - turn)
-    louvres(f.box, Math.hypot(X - x, Z - z), levels)
+    draw(f.box, Math.hypot(X - x, Z - z), levels)
   }
-  screen(...northLink.slice(0, 4), northLink[8])
+  screen(...northLink.slice(0, 4), northLink[8], stairDoors)
   screen(eastLink[6], eastLink[7], eastLink[4], eastLink[5], eastLink[8])
   screen(...westScreen)
   westStair((x, y, z, w, h, d, tint, slope = 0) => {

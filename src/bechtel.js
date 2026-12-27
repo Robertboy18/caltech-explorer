@@ -1,5 +1,7 @@
 import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
   northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
+import { courtLighting } from './northCourt'
+import { northFront, northWindows, stairDoors } from './northFacade'
 import { northStair } from './northResidence'
 import { facade } from './campus'
 import { neutralWash } from './lighting'
@@ -47,7 +49,11 @@ export function bechtel(b, glass, o, ground) {
         box(u,3.26,.25,2.48,.12,.67,concrete)
       }
       const bays = Math.round(len / 3.69)
-      box(0, h, 0, len, 0.16, 0.26, '#66625b')
+      const columns = northFront(x, i)
+      if (columns) {
+        box(0, h-.09, .137, len, .383, .491, cap)
+        northWindows(box, x, columns)
+      } else box(0, h, 0, len, .16, .26, '#66625b')
       for (let j = 0; j < levels; j++) {
         const v = j * 3.67
         box(0, v + 0.1, 0.012, len, 0.026, 0.045, '#736d5e')
@@ -114,13 +120,13 @@ export function bechtel(b, glass, o, ground) {
   }
   for (const row of wings) wing(...row)
   // Join the wings at their actual corners, including the staggered north faces.
-  function screen(x,z,X,Z,levels){
+  function screen(x,z,X,Z,levels,draw = louvres){
     const { box } = facade(b, (x + X) / 2, y, (z + Z) / 2, Math.atan2(z - Z, X - x))
-    louvres(box, Math.hypot(X - x, Z - z), levels)
+    draw(box, Math.hypot(X - x, Z - z), levels)
   }
-  function link(x,z,X,Z,A,B,C,D,levels){
+  function link(x,z,X,Z,A,B,C,D,levels,front){
     const h=levels*3.67
-    screen(x,z,X,Z,levels)
+    screen(x,z,X,Z,levels,front)
     screen(C,D,A,B,levels)
     const lid=v=>[[x,y+v,z],[X,y+v,Z],[C,y+v,D],[A,y+v,B]]
     const top=lid(h+.12),base=lid(h-.05)
@@ -130,7 +136,7 @@ export function bechtel(b, glass, o, ground) {
       b.quad(base[i],base[j],top[j],top[i],steel)
     }
   }
-  link(...northLink)
+  link(...northLink, stairDoors)
   link(...eastLink)
   screen(...westScreen)
   westStair(
@@ -279,6 +285,7 @@ export function bechtel(b, glass, o, ground) {
     b.box(x, y + .7, z, .047, .049, 1.22, steel)
     b.contacts?.box(x, z, .065, 1.22, 0, y - .11, y + .73)
   }
+  courtLighting(b, ground)
   for (const [x,z] of courtLamps) {
     b.contacts?.box(x, z, .18, .18, 0, y - .12, y + .79)
     b.cyl(x, y + .36, z, .09, .72, graphite)

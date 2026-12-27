@@ -78,7 +78,7 @@ test('the angled courtyard retains an east wing and planting past the end of the
 
 function patioGeometry() {
   const room = campusRoom('014', 0)
-  const trunks = [], racks = [], steps = [], sofas = [], tops = []
+  const trunks = [], racks = [], steps = [], sofas = [], tops = [], north = []
   const matrix = new Matrix4()
   try {
     room.scene.traverse(mesh => {
@@ -88,6 +88,7 @@ function patioGeometry() {
         const {x, y, z} = new Vector3().setFromMatrixPosition(matrix)
         const size = new Vector3().setFromMatrixScale(matrix)
         if (Math.hypot(x,z) < 10) continue
+        if (size.y > 10.6 && size.x > 2 && size.x < 5 && size.z < .16) north.push([x,z])
         if (Math.abs(size.x-.29)<.001 && Math.abs(size.z-1.38)<.001 && size.y<.2) steps.push([x,z])
         if (Math.abs(size.x-1.79)<.001 && Math.abs(size.z-.75)<.001) sofas.push([x,z])
         if (Math.abs(size.x-.89)<.001 && Math.abs(size.z-.89)<.001) tops.push([x,z])
@@ -97,7 +98,7 @@ function patioGeometry() {
           racks.push([x,z])
       }
     })
-    return {trunks, racks, steps, sofas, tops}
+    return {trunks, racks, steps, sofas, tops, north}
   } finally {
     room.dispose()
   }
@@ -131,7 +132,14 @@ test('the west window looks out on the same ten bike hoops as the exterior', () 
   }
 })
 
-test('the louvred north link closes the sight line between the two residence wings', () => {
+test('the central lounges remain visible in the two banks of windows across the lawn', () => {
+  const {north} = patioGeometry()
+  expect(north).toHaveLength(10)
+  for (const [x,z] of [fromCampus(58.3,-318.73),fromCampus(87.6,-324.59)])
+    expect(north.some(([u,v]) => Math.hypot(x-u,z-v)<.35)).toBe(true)
+})
+
+test('the glazed north link closes the sight line between the two residence wings', () => {
   const room = campusRoom('014', 0)
   try {
     room.scene.updateMatrixWorld()
@@ -172,5 +180,13 @@ test('the three window walls share one reflection of the pendant runs', () => {
     }
   } finally {
     room.dispose()
+  }
+})
+
+test('trees across the north paths stay in the same beds when seen from dining', () => {
+  const {trunks} = patioGeometry()
+  for (const at of [[40.26,-312.48],[56.9,-315],[64.88,-314.7],[83.9,-319.75],[95.87,-321.16]]) {
+    const [x,z] = fromCampus(...at)
+    expect(trunks.filter(([a,b]) => Math.hypot(a-x,b-z)<.3), at.join()).toHaveLength(1)
   }
 })

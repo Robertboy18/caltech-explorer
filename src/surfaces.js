@@ -13,6 +13,7 @@ import { diamond, track, trackColor, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
+import { northMulch } from './northCourt'
 import { westApron, gatePaving } from './pavilionPlan'
 import { annenbergPaving } from './mooreWalk'
 import { oliveLawns } from './oliveTerraces'
@@ -30,6 +31,8 @@ export function libraryPaving(c, atlas = false) {
 export function entrySurfaces(c, atlas = false) {
   oliveLawns(c)
   westApron(c, atlas)
+  // Retain the garden mask until the soil shader has found both edges.
+  northMulch(c, atlas ? '#ab835d' : '#648048')
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
   c.fillRect(67.84, 104.08, 3.23, 5.35)
   gatePaving(c, atlas)
