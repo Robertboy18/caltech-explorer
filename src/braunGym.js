@@ -30,8 +30,14 @@ function doors(frame, x, sign, glazed = false) {
   for (const s of [-1, 1]) {
     const u = x + s * 0.452
     box(u, 1.045, 0.064, 0.881, 2.058, 0.044, glazed ? 0x404045 : 0xc95934)
-    if (glazed) box(u, 1.444, 0.102, 0.719, 0.946, 0.024, 0x405050)
-    else box(u, 0.212, 0.108, 0.878, 0.226, 0.016, 0x874334)
+    if (glazed) {
+      // In the January 2025 Athletics views the brighter hall shows through
+      // both leaves. Preserve the kick plates and the dark crash bar.
+      box(u, 1.486, .102, .728, .88, .024, 0x75918e)
+      box(u, .691, .102, .728, .54, .024, 0x4c5f60)
+      box(u, .215, .102, .728, .286, .024, 0xb6b3a7)
+      box(u, 1.708, .119, .709, .067, .01, 0xabbab0)
+    } else box(u, 0.212, 0.108, 0.878, 0.226, 0.016, 0x874334)
     box(u, 1.013, 0.126, 0.848, 0.086, 0.073, 0x3f332e, 'metal')
     box(u - s * 0.229, 1.891, 0.12, 0.314, 0.071, 0.038, 0x4c4442, 'metal')
   }
@@ -83,7 +89,7 @@ function ends(kit, sign, badge, emblem) {
       wordmark(near ? 'BEAVERS' : 'CALTECH', '#ce552e', '#151216'),
     )
     for (const s of [-1, 1]) {
-      doors(f, s * doorX, sign, near && s === 1)
+      doors(f, s * doorX, sign, near)
       box(s * doorX + 1.643, 1.009, 0.119, 0.17, 0.59, 0.212, 0x9c291d)
       box(s * doorX + 1.643, 1.051, 0.232, 0.135, 0.121, 0.015, 0xc0b9a4)
     }

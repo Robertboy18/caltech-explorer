@@ -82,3 +82,20 @@ test('four high grilles line up with the two doors and gallery banks, leaving th
     expect(inner.w).toBeGreaterThan(outer.w)
   }
 })
+
+test('the near pairs of doors have a glazed upper light and pale kick panels beneath the bar', () => {
+  const matte=setup().scene.getObjectByName('box matte')
+  const frame = new Matrix4(), glazing=[], kicks=[]
+  for(let i=0;i<matte.count;i++) {
+    matte.getMatrixAt(i,frame)
+    const [x,y,z]=frame.elements.slice(12,15)
+    if (Math.abs(z-back)>.18 || Math.abs(Math.abs(x)-court.doorX)>.95) continue
+    const w=Math.abs(frame.elements[0]), h=Math.abs(frame.elements[5])
+    if (w>.63 && w<.85 && y>1.3 && h>.7) glazing.push(x)
+    if (w>.63 && w<.85 && y<.4 && h>.12) kicks.push(x)
+  }
+  for(const side of [-1,1]){
+    expect(glazing.filter(x=>x*side>0)).toHaveLength(2)
+    expect(kicks.filter(x=>x*side>0)).toHaveLength(2)
+  }
+})

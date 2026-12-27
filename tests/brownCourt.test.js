@@ -107,3 +107,68 @@ test('the maple remains visible through the keys with arcs around all six basket
   expect(arcs.filter(([x, z]) => x === 0 && Math.abs(z) > 12)).toHaveLength(2)
   expect(arcs.filter(([x, z]) => Math.abs(x) > 9 && Math.abs(z) === 7)).toHaveLength(4)
 })
+
+test('narrow maple courses span the full width of the court', () => {
+  const { fills } = setup()
+  const courses = fills.filter(([, , w, d]) => d > 2 && d < 3 && w > .05 && w <= .1)
+  const x = new Set(courses.map(([x]) => x))
+  expect(x.size).toBeGreaterThan(230)
+  expect(Math.min(...x)).toBeCloseTo(-11.6)
+  expect(Math.max(...x)).toBeGreaterThan(11.49)
+})
+
+test('Brown uses one small reflector lit by the ceiling with a dry fallback', () => {
+  setup()
+  const mirrors = court.scene.children.filter(mesh => mesh.isReflector)
+  expect(mirrors).toHaveLength(1)
+  const [mirror] = mirrors
+  const target = mirror.getRenderTarget()
+  expect([target.width,target.height]).toEqual([320,192])
+  court.light(1, false)
+  expect(mirror.visible).toBe(true)
+  expect(mirror.material.fragmentShader).not.toContain('float side = exp(')
+  const fallback = court.scene.children.find(mesh => mesh.geometry === mirror.geometry && mesh !== mirror)
+  expect(fallback.visible).toBe(false)
+  court.light(1, true)
+  expect(fallback.visible).toBe(true)
+  expect(fallback.material.color.r).toBeCloseTo(.62)
+  court.light(0, true)
+  expect(fallback.material.color.r).toBeCloseTo(.5)
+  expect(mirror.visible).toBe(false)
+  expect(mirror.material.uniforms.daylight.value).toBe(0)
+})
+
+test('the vault lights both sides of the court from repeated hanging rows', () => {
+  setup()
+  const lamps = court.scene.children.flatMap(group => group.children).filter(o => o.material?.name === 'light')
+  expect(lamps).toHaveLength(1)
+  const lamp = lamps[0], matrix = new Matrix4()
+  const across = new Set(), rows = new Set()
+  for (let i = 0; i < lamp.count; i++) {
+    lamp.getMatrixAt(i, matrix)
+    const [x, y, z] = matrix.elements.slice(12, 15)
+    expect(y).toBeGreaterThan(4.5)
+    expect(y).toBeLessThan(9)
+    across.add(x)
+    rows.add(z)
+  }
+  expect(across.size).toBeGreaterThanOrEqual(5)
+  expect(rows.size).toBeGreaterThanOrEqual(6)
+  expect(lamp.count).toBe(across.size * rows.size)
+})
+
+test('the suspended lamps light the underside of the vault across the court', () => {
+  setup()
+  const { roomField, roomMin, fieldScale } = court.scene.children.find(m => m.isReflector).material.uniforms
+  const { data, width, height, depth } = roomField.value.image
+  const sample = (x, y, z) => {
+    const point = new Vector3(x, y, z).sub(roomMin.value).multiply(fieldScale.value)
+    const index = (Math.floor(point.z * depth) * height + Math.floor(point.y * height))
+      * width + Math.floor(point.x * width)
+    return data[index * 4 + 1]
+  }
+  for (const x of [-9.28, 9.28]) {
+    expect(sample(x, 8.96, 0)).toBeGreaterThan(100)
+    expect(sample(x, 1, 0)).toBe(0)
+  }
+})

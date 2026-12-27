@@ -99,7 +99,8 @@ export function campusRoom(code,level,staged) {
   const pavilion = code === '014' && !detail
   const dayPanes = []
   const props = { ...kit, code, w, d, h, dayPanes }
-  const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' : '#e3dbce'
+  const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' :
+    code === '001' ? '#d1dce9' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open && !pavilion) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
@@ -162,6 +163,8 @@ export function campusRoom(code,level,staged) {
       vec3 lit = base * (vec3(.67,.595,.52) + daylight*(.24+side*.75));
       float reflection = .105 + .24*fresnel*fresnel;
     `,
+    // Brown supplies its own roughness and light for the refinished maple.
+    ...(code === '001' && features.floor),
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)

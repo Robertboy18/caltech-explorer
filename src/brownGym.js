@@ -1,3 +1,4 @@
+import { Color, CylinderGeometry } from 'three'
 import { painted } from './roomKit'
 import { circle, sides } from './roomDetails'
 import { beaver, exitLight } from './braunFinish'
@@ -9,7 +10,7 @@ const { PI, hypot, atan2, sin, cos } = Math
 const iron = '#363336', orange = '#ce4d20', white = '#eeeae2'
 const end = 12.9, cross = 7, standoff = 1.1, rim = .35
 
-function vault({ w, h, d, box, drum }) {
+function vault({ w, h, d, box, profile }) {
   // Scale the B23 circular roof section to this room. The crown runs
   // across midcourt over the divider and the two projecting air grilles.
   const rise = d * 7.37 / 20.42, radius = (d * d + rise * rise) / (2 * rise)
@@ -18,7 +19,7 @@ function vault({ w, h, d, box, drum }) {
   for (let j = -8; j < 8; j++) {
     const a = top(j * dz), b = top((j + 1) * dz)
     const z = (j + .5) * dz, y = (a + b) / 2
-    box(0, y + .13, z, w * 2, .18, hypot(dz, b - a) + .06, '#976c49', 'wood',
+    box(0, y + .13, z, w * 2, .18, hypot(dz, b - a) + .06, '#95785a', 'wood',
       0, -atan2(b - a, dz))
     for (let i = 0; i < 10; i++) {
       const x = -w + (i + .5) * dx
@@ -27,11 +28,15 @@ function vault({ w, h, d, box, drum }) {
           -atan2(s * dz, dx), 0, atan2(s * (b - a), hypot(dx, dz)))
     }
   }
-  for (const x of [-7.7, 0, 7.7])
-    for (let i = -2; i <= 2; i++) {
-      const z = i * 5.3, y = top(z)
-      box(x, y - .31, z, .039, .74, .039, iron)
-      drum(x, y - .71, z, .295, .154, .295, white, 'light')
+  // Attach each bell to a crossing in the lattice. A short, six-sided
+  // shade keeps the denser rows within the old draw and triangle budgets.
+  const shade = profile('bell', 'light', new CylinderGeometry(.105, .206, .29, 6))
+  const glow = new Color(6.9, 7.1, 7.5)
+  for (let i = -4; i <= 4; i += 2)
+    for (let j = -6; j <= 6; j += 2) {
+      const x = i * dx, z = j * dz, y = top(z)
+      box(x, y - .39, z, .045, .78, .045, iron)
+      shade(x, y - .82, z, glow)
     }
   return top
 }
@@ -136,12 +141,31 @@ function climbingWall(k, top) {
   k.solid(w - .42, -d + 2.05, .84, 4.1)
 }
 
+// The court has no windows, so its floor takes an even overhead light
+// instead of the shared daylight from the sides. Reuse the filtered
+// reflection for the soft edges of the overbright hanging lamps.
+const finish = {
+  roughness: .85,
+  roughnessY: 1.26,
+  dryDaylight: .12,
+  light: `
+    vec3 lit = base * vec3(.61,.62,.64) * (.8+.2*daylight);
+    float reflection = .084 + .34*fresnel*fresnel;
+    float lamp = max(0.,blur.b/15.-.57);
+    // A little plank texture in the foreground, fading before it aliases.
+    float grain = (1.-smoothstep(.0009,.003,fwidth(coord.x)))*sin(1210.*coord.x);
+    lit += vec3(.95,.98,1.)*lamp*(.154+.22*fresnel+.045*grain);
+  `,
+}
+
 function maple(c, { w, d, random }) {
-  const wood = ['#dfb679', '#d9ae72', '#ebc287', '#e2ba7e']
-  for (let i = 0; i < 160; i++)
+  // The boards carry most of the darker tone, so the dry floor follows it.
+  const wood = ['#b7a185', '#ab9579', '#c9b598', '#bba88b']
+  const pitch = w / 120
+  for (let i = 0; i < 240; i++)
     for (let j = -1; j < 13; j++) {
       c.fillStyle = wood[Math.floor(random() * wood.length)]
-      c.fillRect(i * .146 - w, j * 2.5 - d + (i % 3) * .8, .144, 2.48)
+      c.fillRect(i * pitch - w, j * 2.5 - d + (i % 3) * .8, pitch - .002, 2.49)
     }
   const ring = (x, z, r, start = 0, span = 2 * PI) => {
     c.beginPath()
@@ -157,7 +181,7 @@ function maple(c, { w, d, random }) {
     c.lineTo(x, z)
     c.stroke()
   }
-  c.lineWidth = .062
+  c.lineWidth = .052
   c.strokeStyle = '#28252a'
   outline(-7.55, -14, 15.1, 28)
   c.fillStyle = c.strokeStyle
@@ -176,13 +200,13 @@ function maple(c, { w, d, random }) {
     c.strokeStyle = '#3b575d'
     outline(-10.87, z - 6.29, 21.74, 12.58)
     for (const s of sides) {
-      c.strokeStyle = '#28252a'
+      c.strokeStyle = '#484542'
       outline(10.87 * s, z - 1.83, -5.2 * s, 3.66)
       ring(5.67 * s, z, 1.82)
       c.strokeStyle = '#b9522c'
       ring((w - standoff - rim) * s, z, 5.94, s * PI / 2, PI)
     }
-    c.strokeStyle = '#447461'
+    c.strokeStyle = '#4b685b'
     outline(-6.7, z - 3.05, 13.4, 6.1)
     outline(-1.98, z - 3.05, 3.96, 6.1)
   }
@@ -206,5 +230,6 @@ export function brown(k) {
     customDoor: true,
     spawn: { x: -2.9, z: 11.52, yaw: .21, pitch: .16 },
     paint: c => maple(c, k),
+    floor: finish,
   }
 }

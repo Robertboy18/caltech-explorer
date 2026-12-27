@@ -6,16 +6,29 @@ import { Box3, Data3DTexture, Euler, LinearFilter, Matrix4, Vector3 } from 'thre
 export function roomLight(parts, windows = []) {
   const shapes = [],
     room = new Box3()
-  function add(x, y, z, w, h, d, yaw, pitch, roll, channel, round = false) {
+  function add(x, y, z, w, h, d, yaw, pitch, roll, channel, round = false, offset) {
     const half = new Vector3(Math.abs(w), Math.abs(h), Math.abs(d)).multiplyScalar(0.5)
     const matrix = new Matrix4().makeRotationFromEuler(new Euler(pitch, yaw, roll, 'YXZ'))
     matrix.setPosition(x, y, z)
+    if (offset) matrix.multiply(new Matrix4().makeTranslation(offset))
     const box = new Box3(half.clone().negate(), half.clone()).applyMatrix4(matrix)
     room.union(box)
     shapes.push({ box, half, inverse: matrix.invert().elements, channel, round })
   }
   for (const { shape, items, finish, custom } of parts.values()) {
-    if (custom) continue
+    if (custom) {
+      if (finish !== 'light') continue
+      // Profiles carry their dimensions in the mesh, not the unit scale of
+      // the instance. Measure once before positioning all the shades.
+      custom.computeBoundingBox()
+      const offset = custom.boundingBox.getCenter(new Vector3())
+      const size = custom.boundingBox.getSize(new Vector3())
+      for (const [x, y, z, , , , , yaw, pitch, roll] of items) {
+        if (y + offset.y < 1.15) continue
+        add(x, y, z, size.x, size.y, size.z, yaw, pitch, roll, 1, false, offset)
+      }
+      continue
+    }
     for (const [x, y, z, w, h, d, , yaw, pitch, roll] of items) {
       const area = Math.max(Math.abs(w * h), Math.abs(w * d), Math.abs(h * d))
       if (finish === 'glass' || area < 0.018) continue

@@ -495,6 +495,7 @@ export function polishedFloor(
   }
   dry.rotation.x = -Math.PI / 2
   dry.position.set(left + width / 2, 0, back + depth / 2)
+  const { roughness = 1, roughnessY = roughness } = finish
   const shader = {
     ...Reflector.ReflectorShader,
     vertexShader: `
@@ -527,7 +528,7 @@ export function polishedFloor(
         vec3 blur=vec3(0.);
         if (glossy) {
           st=projection.xy/projection.w;
-          vec2 spread=vec2(.003,.005)*${(finish.roughness ?? 1).toFixed(3)};
+          vec2 spread=vec2(.003,.005)*vec2(${roughness.toFixed(3)},${roughnessY.toFixed(3)});
           for(int i=-2;i<=2;i++) {
             for(int j=-1;j<=1;j++) {
               blur+=texture2D(tDiffuse,st+vec2(float(j),float(i))*spread).rgb;
@@ -559,7 +560,7 @@ export function polishedFloor(
     dry.visible = low
     mirror.visible = !low
     mirror.material.uniforms.daylight.value = daylight
-    if (!finish.litWhenDry) dry.material.color.setScalar(0.5 + daylight * 0.55)
+    if (!finish.litWhenDry) dry.material.color.setScalar(0.5 + daylight * (finish.dryDaylight ?? 0.55))
   }
   return { mirror, dry, update }
 }
