@@ -9,7 +9,7 @@ export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
   const cover = k.code === '019' ? 'leather' : 'upholstery'
   const span = (width - (arms ? 0.2 : 0)) / count
-  solid(0, 0, width, 0.86)
+  solid(0, 0, width, 0.86, true, 0.92)
   rounded(0, 0.28, 0, width, 0.28, 0.85, color, cover)
   for (const s of [-1, 1]) {
     if (arms) rounded(s * (width / 2 - 0.063), 0.53, 0, 0.126, 0.5, 0.84, color, cover)
@@ -24,7 +24,7 @@ export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
 }
 
 export function table(k, x, z, w, d, h, color, round = false) {
-  k.solid(x, z, w, d, false)
+  k.solid(x, z, w, d, false, 0, h + (round ? .023 : .039))
   k.contact(x, z, w, d, 0.17)
   if (round) {
     k.drum(x, h, z, w, 0.045, d, color)
@@ -40,7 +40,7 @@ export function table(k, x, z, w, d, h, color, round = false) {
 
 export function chair(k, x, z, yaw, color, wood = false) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
-  solid(0, 0, 0.49, 0.49)
+  solid(0, 0, 0.49, 0.49, true, wood ? .85 : .97)
   const cover = wood ? 'wood' : 'upholstery'
   rounded(0, 0.45, 0, 0.49, 0.08, 0.48, color, cover)
   rounded(0, 0.782, -0.226, 0.48, wood ? 0.115 : 0.37, 0.063, color, cover, 0, -0.12)

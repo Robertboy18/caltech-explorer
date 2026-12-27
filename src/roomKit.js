@@ -183,7 +183,8 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
       cone: part(cone),
       panel: (u, y, v, w, h, tex, angle = 0, pitch = 0) =>
         panel(x + u * c + v * s, y, z - u * s + v * c, w, h, tex, yaw + angle, pitch),
-      solid: (u, v, w, d, shadow) => solid(x + u * c + v * s, z - u * s + v * c, w, d, shadow, yaw),
+      solid: (u, v, w, d, shadow, top) =>
+        solid(x + u * c + v * s, z - u * s + v * c, w, d, shadow, yaw, top),
     }
   }
   function panel(x, y, z, w, h, texture, yaw = 0, pitch = 0) {

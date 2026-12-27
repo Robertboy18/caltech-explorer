@@ -175,6 +175,10 @@ export function campusRoom(code,level,staged) {
   sun.position.set(-6, 6, -4)
   scene.add(sky, sun)
   scene.background = new T.Color('#bfccd4')
+  // Furniture blocks motion at floor level. A label ray can go over it,
+  // but never through the room boundary or a full-height partition.
+  const barrier = (x, z, height) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
+    Boolean(features.blocked?.(x, z)) || blocked(x, z, height)
   return {
     title,
     scene,
@@ -192,8 +196,8 @@ export function campusRoom(code,level,staged) {
     court: features.court,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
-    blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
-      Boolean(features.blocked?.(x, z)) || blocked(x, z),
+    blocked: (x, z) => barrier(x, z, 0),
+    blocksLabel: barrier,
     light(day, low, dir = [0, 1, 0]) {
       kit.field.roomDay.value = day
       if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)

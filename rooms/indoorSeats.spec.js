@@ -44,7 +44,7 @@ async function watch(page) {
 const visitor = page => page.evaluate(()=>window.companion)
 const claims = page => page.evaluate(()=>window.chairs)
 
-test('a classroom chair and top-row bleacher agree on height, ownership and return', async ({browser,page:a}) => {
+test('classroom, bleacher and house seats agree on height, ownership and return', async ({browser,page:a}) => {
   const b=await browser.newPage()
   const errors=[]
   try {
@@ -66,6 +66,8 @@ test('a classroom chair and top-row bleacher agree on height, ownership and retu
     for(const [room,x,z,y,seatX,seatZ,seatY,otherX,otherZ] of [
       ['003',13.84,16.67,1.58,13.81,17.24,1.79,13.74,16.54],
       ['032',.95,4.43,0,.95,5.09,.46,.74,4.41],
+      ['057',.08,1.15,0,-.67,1.15,.42,.16,1.07],
+      ['054',2.34,-.96,0,1.62,-.96,.46,2.45,-.82],
     ]) {
       const visit=(x,z)=>'room='+room+',main,'+x+','+z+',-1.57,-0.1'
       await go(a,visit(x,z))
