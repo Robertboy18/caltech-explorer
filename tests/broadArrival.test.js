@@ -7,6 +7,11 @@ import { inside } from '../src/geo'
 import { landing } from '../src/wayfinding/landings'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
+import { staticBlock } from '../rooms/playfield.js'
+
+test('the room collision survey blocks Broad Café at the service ledge', () => {
+  expect(staticBlock(-140.25, -231.75)).toBe(true)
+})
 
 function plaza() {
   const site = {

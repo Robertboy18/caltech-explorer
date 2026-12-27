@@ -7,7 +7,7 @@ import { engine } from '../src/wayfinding/engine'
 import { stops } from '../src/routes'
 import { readFileSync } from 'node:fs'
 import { compact, sampleGrid, connect } from '../scripts/bake-ways.mjs'
-import { expand, network, campus, waypoint, tile } from '../src/wayfinding/grid'
+import { expand, network, campus, waypoint, tile, offsets } from '../src/wayfinding/grid'
 import { planner, travelCost } from '../src/wayfinding/search'
 import { alignPaths } from '../src/alignPaths'
 import { directory } from '../src/directory'
@@ -304,4 +304,32 @@ test('a distant door with no bike clearance still offers a short walking finish'
   expect(result.finish.at(-1)).toEqual([64, 0])
   expect(result.finish[0]).toEqual(result.line.at(-1))
   expect(lengthOf(result.finish)).toBeLessThanOrEqual(26)
+})
+
+// Unconnected nodes must have no inward edges either. One byte encodes
+// both walking and cycling in the four forward directions.
+test.each([
+  ['Bechtel tree', 60, -274],
+  ['Bechtel tree', 63, -269],
+  ['Broad Café counter', -141, -231],
+  ['Broad Café counter', -140, -232],
+  ['Chen pier', -165, -306],
+  ['Chen pier', -165, -294],
+  ['Chen pier', -165, -290],
+  ['Chen pier', -165, -279],
+])('saved routes avoid the %s at %i, %i', (_, x, z) => {
+  const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  const links = expand(bytes, campus.width * campus.height)
+  const index = tile(x, z)
+  expect(links[index]).toBe(0)
+  offsets(campus).slice(0, 4).forEach((offset, dir) => {
+    expect(links[index - offset] & (0x11 << dir)).toBe(0)
+  })
+})
+
+test('the north Guggenheim approach faces its bronze doors across the break in the planting', () => {
+  const portal = approaches({ code: '045' }).find((p) => p.name === 'North entrance')
+  expect(Math.abs(portal.position[0] - 69.455)).toBeLessThan(.125)
+  expect(portal.position[1]).toBeLessThan(109.27)
+  expect(portal.face).toBe(Math.PI)
 })
