@@ -344,3 +344,15 @@ SOAK=1 TIMING_ONLY=1 node scripts/realism.mjs sustained-high
 Other camera sets include `olive-front`, `counter`, `cahill`, `catalina` and `browne`. Omit `SCENES` for Hameetman and Red Door. Standard shots save position, quaternion, vertical field of view, aspect, clock and indoor state in `cameras.json` under `.cache/realism/<run>/`. Indoor coordinates are local to the room. Keep comparison imagery outside the public build.
 
 The sustained run repeats warm startup, biking, turning, fast flight, the café, ten reentries and a night turn for at least five minutes. Inspect `rounds.json` for per-route percentiles, counts over 50 and 100 ms, GPU samples and resource counts. Measure with the machine free of other workloads. Desktop viewport emulation cannot establish phone thermals, touch behavior or Safari audio output on a device.
+
+## Local walkthrough review, December 2026
+
+Use `node scripts/video-survey.mjs /path/to/refs` with local, authorized files. FFmpeg, ffprobe and ImageMagick are required. Twelve samples per clip provide a first pass. Check the original at full size before using a detail. The script skips temporary downloads and unchanged files and stages a complete replacement in `.cache/realism/video/`. Keep the source recordings, stills and comparisons private. Only original procedural geometry and materials ship.
+
+| Walk and position | Decision | Confidence and limits |
+| --- | --- | --- |
+| [Walking Through Caltech, 20:43–20:44](https://www.youtube.com/watch?v=QTBy8gjLvgM&t=1243s) | Keep the Hameetman plaque and add the open block pattern at the passage. Recheck from `#at=139.5,65.3,0,0.06,0,0`. | Openings are visible. Spacing and depth are estimates. |
+| [University Walk Tour part 2, 6:14](https://www.youtube.com/watch?v=eEnDLCdxopk&t=374s) | Retain the orange terrace umbrellas. | The color is visible. Movable furniture does not establish a permanent floor plan. |
+| [University Walk Tour part 1, 15:31](https://www.youtube.com/watch?v=h0VQHSMOjwg&t=931s) | Model the light transom and horizontal push bars at Church. Keep the existing flank windows. Use one face for each strip against the glazing. | Door divisions and lattice are visible. Thickness, color and mounting height are estimates. |
+
+The clips establish exterior details. For the rooms use the [Bechtel source table](bechtel-residence.md) and [Hameetman source table](hameetman-center.md). Keep photographic checks separate from measurements. Compare on the same device with the same viewport, clock, weather and graphics preset. Pause local model jobs during timing runs.

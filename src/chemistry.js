@@ -142,14 +142,27 @@ export function churchFront(b,o,i,len,plane,box,pos){
   function lattice(x,y,w,h,cols,rows){
     plane(x-w/2,y,w,h,.04,'#243440')
     const a=w/cols,c=h/rows
+    // Part 1 of the campus walk at 15:31 shows the pale transom behind
+    // the grille. The glazing hides its back, so each strip needs one face.
+    if (w === 4) plane(x-w/2,y+c,w,c,.065,'#93a7ac')
+    const r=.014/Math.hypot(a,c)
     for(let j=0;j<cols;j++)for(let k=0;k<rows;k++)
-      for(const s of [-1,1])
-        b.box(...pos(x-w/2+(j+.5)*a,y+(k+.5)*c,.12),Math.hypot(a,c),.028,.035,stone,Math.PI,s*Math.atan2(c,a))
+      for(const s of [-1,1]){
+        const left=x-w/2+j*a, bottom=y+k*c
+        const start=s>0 ? bottom : bottom+c
+        const point=(t,offset)=>pos(left+t*a-offset*s*c*r,start+t*s*c+offset*a*r,.12)
+        b.quad(point(0,-1),point(1,-1),point(1,1),point(0,1),stone)
+      }
   }
   lattice(u,2.38,4,5.1,4,5)
   box(u,7.7,4.8,.38,.12,.32,stone)
   for(const s of [-1,1]){
-    doors(box,u+s,0,2)
+    // Four glazed leaves in a continuous aluminum frame with push bars.
+    const pair=u+s
+    plane(pair-1,0,2,2.38,.065,glass)
+    for(const offset of [-1,0,1]) box(pair+offset,1.19,.071,2.38,.145,.095,silver)
+    for(const offset of [-.5,.5]) box(pair+offset,1,.92,.062,.207,.067,silver)
+    box(pair,2.345,2,.07,.145,.095,silver)
     box(u+s*2.2,3.75,.39,7.5,.12,.32,stone)
     lattice(u+s*5,1,.82,2.6,3,5)
     box(u+s*3.55,2.32,.24,.7,.11,.2,frame)
