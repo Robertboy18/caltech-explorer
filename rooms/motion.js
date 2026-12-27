@@ -11,6 +11,7 @@ import {
   flightBlock,
 } from './playfield.js'
 import { cannonHeight } from './objects.js'
+import { spectatorHeight } from '../src/braunSteps.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
 import { bikeRadius, canRide, tyreRadius } from '../src/motion.js'
@@ -339,6 +340,7 @@ function freeInterior(pose, occupied, exiting) {
       const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
       if (d > limit || !indoorArrival(pose.room, u, v)) continue
       const at = { ...pose, x: centimetre(u), z: centimetre(v) }
+      if (at.room === '003') at.y = spectatorHeight(at.x, at.z)
       if (occupied(at) || exiting(at)) continue
       limit = d
       best = at
@@ -381,6 +383,7 @@ function arrival(s, p, pose, deck) {
         // Validate the position the next centimetre-precision sample uses.
         at.x = centimetre(at.x)
         at.z = centimetre(at.z)
+        if (at.room === '003') at.y = spectatorHeight(at.x, at.z)
       }
       if (detailed) {
         const level = arrivalLevel(at.x,at.z)
@@ -556,6 +559,10 @@ export function acceptMove(s, p, pose, now, jump = false) {
   if (pose.room && (!knownRoom(pose.room) || pose.mode !== 0 || Math.abs(pose.y) > 12))
     return reject()
   if (pose.mode === 1 && flightBlock(pose)) return reject()
+  if (pose.room === '003') {
+    const y = spectatorHeight(pose.x, pose.z, pose.sitting)
+    if (pose.y !== y) pose = { ...pose, y }
+  }
   const deck = cannonHeight(s, pose, now)
   const base = ground(pose.x, pose.z)
   if (deck != null) pose = { ...pose, y: cannonBase + deck }

@@ -267,6 +267,11 @@ export function readingRoom() {
   north.position.set(0, 4, -9)
   west.position.set(-4, 6, 3)
   scene.add(north, bounce, west)
+  function occupied(x,z,y) {
+    if (Math.abs(x) > 10.518 || Math.abs(z) > 6.977) return true
+    if (x > -4.338 && x < 4.36 && Math.abs(z) < 2.961) return !(x <= -3.873 && liftLane(z))
+    return blocked(x,z,y)
+  }
   return {
     scene,
     cam,
@@ -275,11 +280,8 @@ export function readingRoom() {
     spawn: { x: -4.78, z: -1.65 },
     seating: seating(seats),
     leaveAt: ({ x, z }) => x > -4.28 && x < -3.85 && liftLane(z),
-    blocked(x, z) {
-      if (Math.abs(x) > 10.518 || Math.abs(z) > 6.977) return true
-      if (x > -4.338 && x < 4.36 && Math.abs(z) < 2.961) return !(x <= -3.873 && liftLane(z))
-      return blocked(x, z)
-    },
+    blocked: (x,z) => occupied(x,z),
+    blocksLabel: occupied,
     light(day, low, dir = [0, 1, 0]) {
       bounce.intensity = 1.383 + day * 0.28
       north.intensity = 0.09 + day * 1.066

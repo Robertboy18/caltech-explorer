@@ -270,3 +270,50 @@ test.each([
   }
   expect(staticBlock(196.84,-225.17)).toBe(false)
 })
+
+test('arrival beside a top-row Braun spectator checks the court height before crowding',()=>{
+  for (const yaw of [Math.PI/2,2.09,-.79,0,1.03,Math.PI]) {
+    const {s,a,b,pose}=setup()
+    a.pose=pose(-26,-28)
+    b.pose={...pose(13.92,16.48),room:'003',yaw,y:1.58}
+    const landing=teammateLanding(s,a,b,1000)
+    expect(landing,'facing '+yaw).toMatchObject({room:'003',y:0})
+    expect(landing.x).toBeLessThan(10.485)
+    expect(Math.abs(landing.z-16.48)).toBeLessThan(.48)
+    s.players.push({id:3,pose:{...landing,y:0}})
+    const retry=teammateLanding(s,a,b,2000)
+    expect(retry,'another landing facing '+yaw).toMatchObject({room:'003',y:0})
+    expect(Math.hypot(retry.x-landing.x,retry.z-landing.z)).toBeGreaterThanOrEqual(.58)
+  }
+})
+
+test('no packed Braun visitor can keep a borrowed step height after being moved',()=>{
+  const {s,a,b,move,pose}=setup()
+  const stair={...pose(13.92,16.48),room:'003',y:0}
+  expect(move(a,stair,500).pose).toMatchObject({room:'003',y:1.58})
+  const other=move(b,{...stair,y:1.58},800).pose
+  // The next step is close enough to stand 65 cm away. A second
+  // arrival should not inherit the first visitor's height.
+  expect(other).toMatchObject({room:'003',x:13.27,z:16.48,y:1.36})
+  for (const [i, x] of [12.62,11.97,11.32,10.67].entries())
+    s.players.push({id:i+3,pose:{...stair,x,y:.85}})
+  const guest={id:7}
+  s.players.push(guest)
+  const below=move(guest,{...stair,y:1.58},900).pose
+  expect(below).toMatchObject({room:'003',y:0})
+  expect(below.x).toBeLessThan(10.485)
+  expect(move(a,{...stair,x:2,y:1.58},1500,true).pose).toMatchObject({room:'003',y:0})
+})
+
+test('joining any seated classroom visitor starts with feet on the reading room floor',()=>{
+  const {s,a,b,pose}=setup()
+  a.pose=pose(-26,-28)
+  for(const [count,left,pitch,z] of [[6,-3.308,1.418,5.09],[5,-2.674,1.395,3.603]]){
+    for(let i=0;i<count;i++){
+      const x=left+i*pitch
+      b.pose={...pose(x,z),room:'032',sitting:true,y:.46,yaw:-1.57}
+      const at=teammateLanding(s,a,b,1000)
+      expect(at,String([x,z])).toMatchObject({room:'032',sitting:false,y:0})
+    }
+  }
+})

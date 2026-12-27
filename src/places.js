@@ -653,7 +653,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       cam.aspect = aspect
       if (current.fieldOfView) cam.fov = current.fieldOfView(aspect)
       cam.updateProjectionMatrix()
-      const height = eye.y ?? room?.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
+      const height = eye.y ?? current.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
       cam.position.set(eye.x, height, eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (court) court.prepare(renderer.domElement.dataset.quality)

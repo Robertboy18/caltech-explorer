@@ -1,5 +1,6 @@
 import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
 import { ground, staticBlock, westBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
+import { front, spectatorHeight } from '../src/braunSteps.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
@@ -19,6 +20,10 @@ export function teammateLanding(s, p, target, now) {
   // A flyer may be above a whole building. Search the surrounding public
   // ground instead of synthesizing a position on its roof.
   const radii = mode === 1 ? [0, 1, 2, 3, 5, 8, 12, 16, 22, 30, 40, 52] : [1.6, 1, 2.5, 3.5]
+  // On the bleachers, try the aisle axis even when facing sideways. If a
+  // step is occupied, leave room for a visitor on the flat court below.
+  const bleachers = room === '003' && x >= front
+  if (bleachers) radii.push(4.25,5)
   // Prefer the landing under a standing teammate over an adjacent
   // tread. Retain the wider search on slopes without a level spot.
   // The same pavement can be three storeys below a teammate. Resolve
@@ -37,14 +42,16 @@ export function teammateLanding(s, p, target, now) {
     const count = r ? (r > 5 ? 32 : tier || room ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
     // across the stair. Keep those two candidates when the target turns.
-    for (let i = 0; i < count + (tier ? 2 : 0); i++) {
+    for (let i = 0; i < count + (tier || bleachers ? 2 : 0); i++) {
       const theta = i < count ? yaw + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
       const at = packPose({
         room,
         mode: 0,
         x: x - r * Math.sin(theta),
         z: z + r * Math.cos(theta),
-        y: room ? y : 0,
+        // The reading room occupies one level. A chair's hip height
+        // does not belong to the visitor standing next to it.
+        y: room && room !== '032' ? y : 0,
         yaw: theta,
         pitch: -0.12,
       })
@@ -61,6 +68,7 @@ export function teammateLanding(s, p, target, now) {
         blocked(at.x, at.z + 0.28)
       )
         continue
+      if (room === '003') at.y = spectatorHeight(at.x, at.z)
       if (!room) {
         at.y = tier ? clearDeck(stairs, at.x, at.z, tier) : ground(at.x,at.z)
         if (at.y === undefined || Math.abs(at.y - elevation) > tolerance) continue

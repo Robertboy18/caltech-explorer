@@ -150,15 +150,16 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
   const drum = (...args) => put('drum', ...args)
   const oval = (...args) => put('oval', ...args)
   const cone = (...args) => put('cone', ...args)
-  function solid(x, z, w, d, shadow = true, yaw = 0) {
-    blocks.push([x, z, w / 2 + 0.23, d / 2 + 0.23, Math.cos(yaw), Math.sin(yaw)])
+  function solid(x, z, w, d, shadow = true, yaw = 0, top = Infinity) {
+    blocks.push([x, z, w / 2 + 0.23, d / 2 + 0.23, Math.cos(yaw), Math.sin(yaw), top])
     if (shadow) contact(x, z, w, d, 0.36, yaw)
   }
   function contact(x, z, w, d, opacity = 0.36, yaw = 0) {
     contacts.push([x, z, w, d, opacity, yaw])
   }
-  function blocked(x, z) {
-    for (const [a, b, w, d, c, s] of blocks) {
+  function blocked(x, z, height = 0) {
+    for (const [a, b, w, d, c, s, top] of blocks) {
+      if (height > top) continue
       const dx = x - a,
         dz = z - b
       if (Math.abs(dx * c - dz * s) < w && Math.abs(dx * s + dz * c) < d) return true

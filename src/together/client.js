@@ -66,7 +66,8 @@ export function together(api) {
       }
       const chair = room.seating?.seat
       const { x, z } = chair || where.here
-      const y = chair ? (chair.y ?? 1.22) - 0.77 : (room.eyeHeight?.(x, z) ?? 1.66) - 1.66
+      const y = chair ? (chair.y ?? 1.22) - 0.77
+        : room.floor?.(x, z) ?? (room.eyeHeight?.(x, z) ?? 1.66) - 1.66
       return packPose({
         room: key,
         x,
@@ -212,7 +213,9 @@ export function together(api) {
   }
   // How far to ease this player, on foot, out of a teammate they are inside.
   function separate(at, dt) {
-    if (!active || seat || !previous || p.knockdown) return
+    // Indoors, 'at' is the spot held for standing up, not the chair.
+    // Nudging that spot would also call walk() and cancel the reservation.
+    if (!active || seat || !previous || p.knockdown || (rooms.inside && rooms.location()?.current.seating?.seat)) return
     const { falls } = state.world.motion
     const others = teammates(previous.room, previous.y)
       .filter((q) => !falls[q.id] && !q.pose.sitting)

@@ -1,0 +1,100 @@
+import { test, expect } from './roomTest.js'
+
+const button = (page, name) => page.getByRole('button', { name, exact:true }).click()
+const go = (page, hash) => page.evaluate(h => { location.hash = h }, hash)
+
+// Watch the other visitor's public pose and the contested seat. Never
+// include the invitation or the full socket payload in test output.
+async function watch(page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality','low')
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async value => { window.testInvite = value } },
+    })
+    window.actions=[]
+    window.WebSocket = class extends WebSocket {
+      send(data) {
+        if (typeof data==='string' && data.startsWith('{')) {
+          const m=JSON.parse(data)
+          if (m.type==='object' && m.action==='sit')
+            window.actions.push(['sit',Number(m.x.toFixed(2)),Number(m.z.toFixed(2))])
+        }
+        super.send(data)
+      }
+      constructor(...args) {
+        super(...args)
+        if (!this.url.includes('/_room/')) return
+        let me
+        this.addEventListener('message', ({data}) => {
+          if (data==='pong') return
+          const m=JSON.parse(data)
+          if (m.type==='notice') window.actions.push(['notice',m.text==='That seat is unavailable.'])
+          if (m.type==='joined') me=m.id
+          const seats=m.world?.objects?.seats ?? m.changes?.objects?.seats
+          if (seats) window.chairs=Object.keys(seats).length
+          const list=m.type==='move' ? [m] : m.moves || m.players || []
+          for(const player of list)
+            if(player.id!==me && player.pose) window.companion=player.pose
+        })
+      }
+    }
+  })
+}
+
+const visitor = page => page.evaluate(()=>window.companion)
+const claims = page => page.evaluate(()=>window.chairs)
+
+test('a classroom chair and top-row bleacher agree on height, ownership and return', async ({browser,page:a}) => {
+  const b=await browser.newPage()
+  const errors=[]
+  try {
+    for (const page of [a,b]) {
+      page.on('pageerror', error=>errors.push(error.message))
+      await watch(page)
+    }
+    await a.goto('/#inside-032')
+    await expect(a.locator('#loading')).toHaveCount(0,{timeout:60000})
+    await button(a,'Play together')
+    await button(a,'Create private room')
+    await button(a,'Copy invitation')
+    await b.goto(await a.evaluate(()=>window.testInvite))
+    await expect(b.locator('#loading')).toHaveCount(0,{timeout:60000})
+    await button(b,'Join room')
+    await expect(a.locator('#together')).toHaveAttribute('data-count','2')
+    for(const page of [a,b]) await button(page,'Close')
+    const first=a.locator('#interact'), second=b.locator('#interact')
+    for(const [room,x,z,y,seatX,seatZ,seatY,otherX,otherZ] of [
+      ['003',13.84,16.67,1.58,13.81,17.24,1.79,13.74,16.54],
+      ['032',.95,4.43,0,.95,5.09,.46,.74,4.41],
+    ]) {
+      const visit=(x,z)=>'room='+room+',main,'+x+','+z+',-1.57,-0.1'
+      await go(a,visit(x,z))
+      const standing={room,x,z,y,sitting:false}
+      await expect.poll(()=>visitor(b)).toMatchObject(standing)
+      await expect(first).toHaveText('Sit down')
+      await first.click()
+      await expect(first).toHaveText('Stand up')
+      const seated={room,x:seatX,z:seatZ,y:seatY,sitting:true}
+      await expect.poll(()=>visitor(b)).toMatchObject(seated)
+      await expect.poll(()=>claims(b)).toBe(1)
+      await go(b,visit(otherX,otherZ))
+      await expect.poll(()=>visitor(a)).toMatchObject({room,x:otherX,z:otherZ,y})
+      await expect(second).toHaveText('Sit down')
+      await second.click()
+      await expect.poll(()=>b.evaluate(()=>window.actions)).toEqual([['sit',seatX,seatZ],['notice',true]])
+      await expect(b.locator('#room-flash')).toHaveText('That seat is unavailable.')
+      await b.evaluate(()=>{window.actions=[]})
+      await expect(first).toHaveText('Stand up')
+      expect(await visitor(b)).toMatchObject(seated)
+      await go(b,'red-door')
+      await expect.poll(()=>visitor(a)).toMatchObject({room:''})
+      await first.click()
+      await expect.poll(()=>visitor(b)).toMatchObject(standing)
+      await expect.poll(()=>claims(b)).toBe(0)
+      await expect(first).toHaveText('Sit down')
+    }
+    expect(errors).toEqual([])
+  } finally {
+    await b.close()
+  }
+})

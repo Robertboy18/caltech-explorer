@@ -52,6 +52,15 @@ export function objects(api) {
       request = null
     if (!grant || currentSeat()) return
     if (request?.serial !== grant.serial) return release()
+    if (location) {
+      // A short step can change rows before the room grants the chair.
+      // Check the live option without invoking a different interaction.
+      const seat = location.current.seating?.action(at, performance.now())?.[2]
+      if (!seat || !(Math.hypot(seat.x-grant.x,seat.z-grant.z) <= .01)) {
+        request = null
+        return release()
+      }
+    }
     const take = request.take
     request = null
     take()

@@ -289,3 +289,26 @@ test.each(['014-1','051-3'])('only one visitor gets a shared seat in %s',key=>{
   expect(act(a,'sit',0,{serial:1,x,z})).toBe(true)
   expect(act(b,'sit',0,{serial:2,x,z})).toBe(false)
 })
+
+test('a late grant cannot seat a spectator on a tread they just left',async()=>{
+  const {gymPlan}=await import('../src/braunCourt')
+  const { a,room }=setup(), action=vi.fn(()=>true)
+  const current=gymPlan(), here={x:13.68,z:16.67}
+  const controller=objects({
+    rooms:{location:()=>({current,here}),invalidate:vi.fn()},
+    p:{},now:()=>1000,invalidate:vi.fn(),action,
+  })
+  try{
+    controller.sync(room.world,a.id,room.players)
+    const [,take,seat]=current.seating.action(here)
+    roomObjects.sit(seat,take)
+    here.x=13.56
+    expect(current.seating.action(here)[2]).not.toBe(seat)
+    room.world.objects.seats[a.id]={serial:1,x:seat.x,z:seat.z,room:'003'}
+    controller.sync(room.world,a.id,room.players)
+    expect(current.seating.seat).toBeUndefined()
+    expect(action).toHaveBeenLastCalledWith('object',{action:'stand'})
+  } finally {
+    controller.clear()
+  }
+})

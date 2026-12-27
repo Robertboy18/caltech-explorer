@@ -3,6 +3,7 @@ import { lightweight } from './quality'
 import { roomKit, painted, warmRoom } from './roomKit'
 import { basket } from './rules/hoops'
 import { court, gymPlan } from './braunCourt'
+import { treads, treadPitch, firstTread, treadRise } from './braunSteps'
 import {
   maple,
   ceilingTiles,
@@ -119,6 +120,37 @@ function ends(kit, sign, badge, emblem) {
   return display.update
 }
 
+// Canvas sizes follow each board's proportions so letters stay unstretched.
+function sciacBoard() {
+  return painted(320, 128, (c, w, h) => {
+    c.fillStyle = '#ebe8df'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#1f3357'
+    c.fillRect(8, 14, 304, 89)
+    c.textAlign = 'center'
+    c.font = 'bold italic 76px Arial'
+    c.fillStyle = '#f5efe1'
+    c.fillText('SCIAC', 160, 86)
+    c.fillStyle = '#1f3357'
+    c.fillRect(24, 110, 272, 5)
+  })
+}
+
+function divisionBoard() {
+  return painted(256, 282, (c, w, h) => {
+    c.fillStyle = '#141a26'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#1f5a96'
+    c.fillRect(14, 14, 228, 164)
+    c.fillStyle = '#f1ede1'
+    c.textAlign = 'center'
+    c.font = 'bold 68px Arial'
+    c.fillText('NCAA', 128, 121)
+    c.font = 'bold 40px Arial'
+    c.fillText('Division III', 128, 242)
+  })
+}
+
 function sides(kit, signTexture, badge, emblem) {
   const wash = wallWash(D * 2, 7)
   for (const sign of [-1, 1]) {
@@ -152,15 +184,10 @@ function sides(kit, signTexture, badge, emblem) {
       const banners = teamPosters()
       for (const k of [-1, 1]) {
         panel(6.421 * k, 3.713, 0.09, 5.432, 1.051, banners)
-        const mark = painted(256, 202, (c, w, h) => {
-          c.fillStyle = '#233960'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#f3ecd8'
-          c.textAlign = 'center'
-          c.font = 'bold italic 61px Arial'
-          c.fillText(k < 0 ? 'SCIAC' : 'NCAA', 128, 117)
-        })
-        panel(1.754 * k, 3.681, 0.081, 0.961, 0.688, mark)
+        // From the court, SCIAC is the wide light board on the left and
+        // NCAA the near-square dark one on the right.
+        if (k < 0) panel(-1.754, 3.681, 0.081, 1.05, 0.42, sciacBoard())
+        else panel(1.754, 3.681, 0.081, 1, 1.1, divisionBoard())
         doors(f, court.sideDoor * k, signTexture)
         box(k * 14.761, 3.363, 0.271, 3.87, 1.136, 0.835, ivory)
         box(k * 14.761, 4.191, 0.468, 3.87, 0.683, 1.294, ivory, 'matte', 0, 0.617)
@@ -293,12 +320,12 @@ function stands(kit) {
     }
   }
   // Open spectator side. Straight aisle stairs separate the three banks.
-  const pitch = 0.529
+  const pitch = treadPitch
   for (const [i, mid] of banks.entries()) {
     contact((front + W) / 2, mid, W - front, bankWidth, 0.56)
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < treads; j++) {
       const x = front + pitch * (j + 0.5),
-        y = 0.424 + j * 0.221
+        y = firstTread + .168 + j * treadRise
       box(x, y * 0.5 - 0.032, mid, pitch + 0.003, y - 0.045, bankWidth, 0x3e3b3c)
       box(x, y - 0.025, mid, pitch + 0.017, 0.058, bankWidth, 0x807771)
       box(x - 0.089, y + 0.014, mid, 0.357, 0.059, bankWidth, 0x27292b)

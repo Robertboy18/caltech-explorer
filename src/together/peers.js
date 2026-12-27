@@ -286,7 +286,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
       actor.label(
         player,
         eye,
-        room ? (x, z) => room.blocked(x, z) : sight,
+        room ? room.blocksLabel ?? ((x, z) => room.blocked(x, z)) : sight,
         reaction?.until > performance.now() ? reaction.text : null,
       )
       // Interiors dispose all geometry on eviction. Their visitor models
