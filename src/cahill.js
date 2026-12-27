@@ -10,25 +10,35 @@ const deck = cahillBase.clearance
 // Facilities outline, omitting the small notches at the glass joints.
 // Window runs, offsets and panel courses are estimates from street views.
 // Each run is expressed left to right as seen from outside, in percent.
-// Cuts give the bottom and top positions and the width in metres.
+// Cuts give the bottom and top positions, width in metres and optional
+// first panel course. The second north slot runs down to the deck.
+// Shade levels count the two sills and heads, then the roof edge.
 const faces = [
   {
     start: [-52.92, 221.98],
     low: [
       [0, 12],
-      [32, 94],
+      [32, 80.7],
+      [87.7, 100],
     ],
     high: [
       [0, 18],
-      [27, 94],
+      [27, 80.7],
+      [87.7, 100],
     ],
     cuts: [
-      [21, 24, 1.35],
-      [80, 80, 0.08],
+      [21, 24, 1.35, 2],
+      [70, 70, 0.08],
+      // Facilities vertices (-77.05, 224.54) and (-79.10, 224.76).
+      [84.2, 84.2, 2.06],
     ],
     shades: [
-      [1, 20, 1],
-      [50, 95, 1],
+      [8, 20, 1],
+      [49, 69.6, 0],
+      [70.4, 80.7, 0],
+      [87.7, 99.8, 0],
+      [27, 51, 3],
+      [38, 80.7, 4],
     ],
   },
   {
@@ -113,28 +123,58 @@ const faces = [
   {
     start: [-56.61, 259.49],
     low: [
-      [3, 34],
-      [38, 72],
-      [90, 100],
+      [3, 63],
+      [68, 86],
+      [94, 100],
     ],
     high: [
-      [4, 32],
-      [38, 79],
-      [87, 100],
+      [4, 59],
+      [64, 89],
+      [94, 100],
     ],
     cuts: [
-      [42, 34, 0.12],
-      [85, 61, 0.25],
+      [68, 59, 0.12],
+      [88, 61, 0.25],
     ],
     shades: [
-      [2, 36, 1],
-      [37, 80, 3],
-      [71, 96, 0],
-      [68, 99, 0],
-      [2, 22, 0],
+      [2, 36, 0],
+      [83, 97, 0],
+      [2, 64, 1],
+      [65, 76, 1],
+      [63, 69, 2],
+      [3, 45, 3],
+      [64, 89, 3],
     ],
   },
 ]
+
+// Fold one clay course out over a flat soffit. Both ends of each fold are
+// visible on the approach. The back is embedded in the panel or its reveal.
+function fold(b, pt, yaw, left, right, level, atHead) {
+  const rise = 0.44,
+    back = 0.05,
+    tip = 0.76,
+    y = atHead ? level : level - rise
+  const backL = pt(left, y, back),
+    backR = pt(right, y, back),
+    tipL = pt(left, y, tip),
+    tipR = pt(right, y, tip),
+    topL = pt(left, y + rise, back),
+    topR = pt(right, y + rise, back)
+  b.quad(backL, backR, tipR, tipL, '#a95441')
+  b.quad(tipL, tipR, topR, topL, clay[0])
+  for (const p of [backL, tipL, topL, backR, topR, tipR]) b.vertex(...p, frame)
+
+  // Follow the pitched face with narrow strips. Each encloses at most
+  // 55 mm of air above it and stops exactly at the flat underside.
+  const solids = b.steps?.solids
+  if (!solids) return
+  const slices = 8, depth = (tip - back) / slices
+  for (let i = 0; i < slices; i++) {
+    const [x, bottom, z] = pt((left + right) / 2, y, back + (i + .5) * depth)
+    solids.box(x, z, right - left, depth, yaw, bottom, bottom + rise * (1 - i / slices))
+  }
+}
 
 // Below the cantilever the paired doors and corner glazing are
 // shared with the furnished lobby. Keep the remaining shell in the tile.
@@ -251,10 +291,14 @@ function frontage(b) {
     neutralWash(0.12 + 0.28 * Math.max(0, (z - north) / (south - north))),
   )
 }
-export function cahill(b, { base: y, h }) {
+export function cahill(b, { base: y, h, p }) {
   podium(b, y)
   frontage(b)
   roofYard(b)
+  // Each north notch has four Facilities vertices. The outer glass closes
+  // the recess at the deck, leaving the approach and light well open below.
+  // Use the surveyed rear corners since they flare past the front panes.
+  for (const i of [1, 5]) b.steps?.solids?.polygon(p.slice(i, i + 4), y + deck, y + h, .03)
   for (const x of [-110, -80]) {
     for (const s of [-1, 1]) {
       b.box(x + s * 0.56, y + 1.26, 256.57, 1.12, 2.52, 0.08, frame)
@@ -264,7 +308,8 @@ export function cahill(b, { base: y, h }) {
   }
   faces.forEach(({ start: [x, z], low, high, cuts, shades }, i) => {
     const [X, Z] = faces[(i + 1) % faces.length].start
-    const { pt, box } = facade(b, x, y, z, Math.atan2(z - Z, X - x))
+    const yaw = Math.atan2(z - Z, X - x)
+    const { pt, box } = facade(b, x, y, z, yaw)
     const len = Math.hypot(X - x, Z - z),
       unit = len / 100
     const center = (v) => [-90, y + v, 241]
@@ -300,24 +345,28 @@ export function cahill(b, { base: y, h }) {
       }
     }
     // Glazed vertical breaks sit behind the projecting terracotta.
-    for (const [a, c, w] of cuts)
-      if (w > 1)
-        b.quad(
-          pt(a * unit - w / 2, deck, 0.02),
-          pt(a * unit + w / 2, deck, 0.02),
-          pt(c * unit + w / 2, h, 0.02),
-          pt(c * unit - w / 2, h, 0.02),
-          '#3d4f5c',
-        )
-    // Caltech's corner photos show two full clay courses above the taper
-    // and a shorter band at the return before the first window.
+    for (const [a, c, w] of cuts) {
+      if (w <= 1) continue
+      const pane = 0.02
+      b.quad(
+        pt(a * unit - w / 2, deck, pane),
+        pt(a * unit + w / 2, deck, pane),
+        pt(c * unit + w / 2, h, pane),
+        pt(c * unit - w / 2, h, pane),
+        '#40505a',
+      )
+    }
+    // From Caltech's NE photo, the two ribbons occupy about 28–41% and
+    // 66–79% of the height between the tapered tip and the parapet.
     const rows = corner
-      ? [deck, 4.26, 5.321, 6.307, 6.79, 7.98, 8.535, 9.09, 9.57, 10.67, 11.22, 11.754, h]
+      ? [deck, 4.63, 5.33, 5.89, 7.02, 7.53, 8.13, 8.58, 9.16, 10.31, 10.93, 11.55, h]
       : [deck, 4.65, 5.12, 6.29, 6.78, 7.43, 8.19, 8.7, 9.87, 10.52, 11.14, h]
+    const lower = corner ? 3 : 2,
+      upper = corner ? 8 : 7
     for (let j = 0; j < rows.length - 1; j++) {
       const bottom = rows[j] + (corner ? (j === 0 ? 0 : 0.012) : 0.02),
         top = rows[j + 1] - (corner ? 0.012 : j === 4 || j === 9 ? 0.085 : 0.02)
-      const windows = j === (corner ? 4 : 2) ? low : j === (corner ? 8 : 7) ? high : []
+      const windows = j === lower ? low : j === upper ? high : []
       let left = 0
       for (const [a, c] of [...windows, [100, 100]]) {
         const end = a * unit
@@ -328,8 +377,8 @@ export function cahill(b, { base: y, h }) {
             r = left + ((end - left) * (k + 1)) / count - 0.017
           if (r <= l) continue
           let spans = [[l, l, r, r]]
-          for (const [from, to, w] of cuts) {
-            if (i === 0 && w > 1 && j <= 1) continue
+          for (const [from, to, w, start = 0] of cuts) {
+            if (j < start) continue
             const at = (v) => unit * (from + ((to - from) * (v - deck)) / (h - deck))
             const p = at(bottom),
               q = at(top)
@@ -368,8 +417,13 @@ export function cahill(b, { base: y, h }) {
         left = c * unit
       }
     }
+    const levels = [rows[lower], rows[lower + 1], rows[upper], rows[upper + 1], h]
     for (const [a, c, line] of shades) {
-      const v = (corner ? [6.79, 7.98, 9.57, 10.67] : [5.12, 6.29, 8.7, 9.87])[line]
+      const v = levels[line]
+      if (corner) {
+        fold(b, pt, yaw, a * unit, c * unit, v, line === 1 || line === 3)
+        continue
+      }
       box(((a + c) * unit) / 2, v, 0.44, (c - a) * unit, 0.105, 0.83, '#a95441')
       box(((a + c) * unit) / 2, v + 0.025, 0.86, (c - a) * unit, 0.18, 0.05, clay[0])
     }
@@ -388,8 +442,8 @@ export function cahill(b, { base: y, h }) {
       const slot = b.count
       const center = (h) => unit * (21 + (3 * (h - deck)) / (rows.at(-1) - deck))
       for (const [v, V] of [
-        [rows[2], 7.91],
-        [8.167, h - 0.09],
+        [rows[2], rows[lower + 1]],
+        [rows[lower + 1] + 0.25, h - 0.09],
       ]) {
         b.quad(
           pt(center(v) - 0.561, v, 0.058),
