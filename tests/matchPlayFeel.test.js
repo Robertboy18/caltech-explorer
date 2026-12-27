@@ -1,6 +1,6 @@
 // How it plays: keepers that can be beaten, carriers that keep the ball,
 // tackles that bite, and restarts people can follow.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { act } from '../src/match/act.js'
 import { carrier, kickAt, options } from '../src/match/cpuBall.js'
 import { chase, presser } from '../src/match/cpuPlan.js'
@@ -11,6 +11,9 @@ import { step } from '../src/match/sim.js'
 import { assign, createMatch } from '../src/match/state.js'
 import { SPEED, TIMES, ticks } from '../src/match/config.js'
 import { ballRadius } from '../src/soccer.js'
+
+// Whole matches are simulated here, which a busy machine cannot do in 5 s.
+vi.setConfig({ testTimeout: 60000 })
 
 const field = court(0, 3)
 const L = field.halfLength

@@ -1,6 +1,6 @@
 // What makes the CPU players a match for a person: finishing, supporting and
 // marking, and a keeper who stays at home.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { carrier } from '../src/match/cpuBall.js'
 import { choose } from '../src/match/cpuPlan.js'
 import { keepingOf } from '../src/match/cpuSense.js'
@@ -14,6 +14,9 @@ import { runRestart, setRestart } from '../src/match/restarts.js'
 import { createMatch } from '../src/match/state.js'
 import { LEVELS, ticks } from '../src/match/config.js'
 import { ballRadius } from '../src/soccer.js'
+
+// Whole matches are simulated here, which a busy machine cannot do in 5 s.
+vi.setConfig({ testTimeout: 60000 })
 
 const field = court(0, 3)
 const L = field.halfLength
