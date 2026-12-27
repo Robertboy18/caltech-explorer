@@ -64,7 +64,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // and covered galleries. Keep the wider cart envelope.
   // The screened link behind Bechtel's north landing has physical guards.
   // A wider building margin would trap a walker under its first deck.
-  const narrow = (x>316.25 && x<325.72 && z>113.44 && z<118.84) ||
+  const narrow = (x> -216.65 && x< -209 && z>74.32 && z<77.12) ||
+    (x>316.25 && x<325.72 && z>113.44 && z<118.84) ||
     (x>71.79 && x<77.5 && z> -324.65 && z< -319.4) ||
     (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
@@ -123,7 +124,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     canopyBarrier(x,z,height,bike?bikeRadius:.22) ||
     streetBarrier(x,z,height,bike?bikeRadius:.22) ||
     gardenBarrier(x,z,height,bike?bikeRadius:.23) ||
-    wellBarrier(x,z,height,bike?bikeRadius:.23) ||
+    wellBarrier(x,z,height,bike?bikeRadius:.23,bottom,top) ||
     mallBarrier(x, z, height, bike ? bikeRadius : 0.23) ||
     deckBarrier(x, z, height, bike ? bikeRadius : 0.28) ||
     parkingBarrier(x, z, height, bike ? bikeRadius : 0.27) ||

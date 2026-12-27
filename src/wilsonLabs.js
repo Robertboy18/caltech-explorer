@@ -2,6 +2,7 @@ import { engineeringEnd } from './keckEngineering'
 import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
 import { ConeGeometry } from 'three'
+import { muddDoor } from './wilsonGate'
 import { arch } from './labCourt'
 import { hedge, vines, lamp, rack } from './walkDetails'
 import { broad, broadFace, broadGrounds } from './broadCenter'
@@ -58,7 +59,7 @@ export function steppedLabs(b,o){
 }
 
 // Estimated Wilson entrance centers shared by the facades and stair flights.
-const muddEntryZ=120.6, kerckhoffEntryZ=64.56
+const kerckhoffEntryZ=64.56
 
 function woodenPair(box,center,landing){
   const h=3.83-landing
@@ -121,7 +122,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
   if((code==='023'&&i===10)||(code==='027'&&i===0)){
     const north=code==='023'
     const [x,,z]=pos(0,0,0)
-    const center=(north?muddEntryZ:kerckhoffEntryZ)-z
+    const center=(north?muddDoor:kerckhoffEntryZ)-z
     plane(0,4.22,L,h-4.22,0,white)
     plane(north?3:0,-4,north?L-3:L-3.55,8.22,0,white)
     box(m,9.17,L,.19,.16,.42,limestone)
@@ -136,20 +137,16 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       }
       relief(u,8.2,2.52,.58)
       window(u,6.41,1.82,2.86,4,6)
-      if(north){
-        arch(b,(a,v,d)=>pos(a,v,d+1.34),u,2.62,1.51,base+4.23,.62)
-        for(const j of sides)box(u+j*1.92,1.57,.82,5.3,1.03,.62,white)
-      }
     }
-    box(center,4.25,north?13.56:3.27,.2,.65,1.53,limestone)
     if(!north){
+      box(center,4.25,3.27,.2,.65,1.53,limestone)
       box(center,5.16,3.24,.053,1.36,.07,iron)
       for(let j=-9;j<=9;j++)box(center+j*.17,4.72,.032,.9,1.36,.04,iron)
     }
-    woodenPair(box,center,ground(x,z+center)+.745-base)
+    woodenPair(box,center,(north?.99:ground(x,z+center)+.745)-base)
     for(const s of sides){
       box(center+s*1.28,1.96,.27,4,.19,.33,limestone)
-      box(center+s*2.21,2.47,.23,.54,north?1.44:.32,.24,iron)
+      if(!north)box(center+s*2.21,2.47,.23,.54,.32,.24,iron)
     }
     return true
   }
@@ -470,7 +467,7 @@ export function streetGardens(b,g){
     hedge(b,g,88,-75+s*10,0,s*8,1.17)
     hedge(b,g,68.7+s*6,-.3,s*15,0,.86)
   }
-  for(const [x,z,w] of [[-212,42,5.94],[-212.72,muddEntryZ,2.86],[-212.2,kerckhoffEntryZ,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
+  for(const [x,z,w] of [[-212,42,5.94],[-212.2,kerckhoffEntryZ,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
     const mudd=x===-222
     const a=mudd?g(x-1.8,z):g(x,z)
     if(mudd){

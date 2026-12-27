@@ -200,9 +200,6 @@ export function alignPaths(paths) {
     // turning toward the covered passage at the south end.
     if (line[0][0] === -40.99 && line[0][1] === 1 && line[1][0] === -40.24)
       points.splice(1, 0, [-40.5, 45])
-    // Approach the corner pavilion through the center of its south arch.
-    if (line[0][0] === -214.49 && line[0][1] === 91.02)
-      points.splice(1, 0, [-214.45, 79.5], [-218.3, 79.5], [-218.3, 75.85])
     // The raised walk at Jorgensen must clear the ends of both parapets.
     if (line[0][0] === 150.17 && line[0][1] === -19.34)
       points.splice(2, 0, [151, -75.5], [154, -75.5])

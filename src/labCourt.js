@@ -1,3 +1,4 @@
+import { wilsonGateBarrier, wilsonPavilions, courtWall } from './wilsonGate'
 import { hedge, vines } from './walkDetails'
 import { lindeCourt } from './lindeCourt'
 // The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
@@ -18,20 +19,11 @@ export const treeWells = [
   [-170,97,2.8],[-161,84,2.7],[-154,97,1],[-141,84,2.6],[-137,97,2.7],
   [-124,84,2.6],[-118,97,2.7],[-110,84,1],
 ]
-const bollards=[-2.1,-.7,.7,2.1]
 export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
 }
-export function wellBarrier(x, z, height, pad) {
-  const u=Math.abs(x+218.3), v=Math.abs(z-113)
-  if(Math.max(u,v)<2.9+pad)
-    return height<7.72 && (height>=5.4 || (Math.max(u,v)>1.66-pad &&
-      (Math.min(u,v)+pad)**2+Math.max(0,height-3.04)**2>=1.66**2))
-  if(Math.abs(x+218)<.52+pad){
-    const d=Math.abs(z-91.1)
-    if(d>2.96-pad && d<(z<91.1?11.12:18.86)+pad && height<(d<4+pad?1.86:1.08))return true
-    if(height<.86 && Math.abs(x+218)<.068+pad && bollards.some(k=>Math.abs(z-91.1-k)<.068+pad))return true
-  }
+export function wellBarrier(x, z, height, pad, bottom, top) {
+  if (wilsonGateBarrier(x,z,height,pad,bottom,top)) return true
   return courtPlanting(x, z) && treeWells.some(([a, c,r]) =>
     Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < (r>1?.48:.12) ? r : height < 6 ? 0.17 : 0) + pad && height < 6)
 }
@@ -52,10 +44,11 @@ export function galleryOpen(o, x, z, y) {
   if (o.code === '027' && h < ceiling && x > -216.65 && x < -211.5 &&
       z > 74.32 && z < 77.12) return true
   if (o.code === '027' && x < -212.15) {
+    if(x > -215.39) return h<4.12
     const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
-    if (h >= 5.4) return false
-    if (u < 2.25 && v < 2.25) return true
-    return Math.min(u, v) ** 2 + Math.max(0, h - 3.04) ** 2 < 1.66 ** 2
+    if (h >= 4.69) return false
+    if (Math.max(u,v)<1.66) return true
+    return Math.min(u, v) ** 2 + Math.max(0, h - 2.75) ** 2 < 1.66 ** 2
   }
   const [a, b, end, last, n] = f
   const t = (x - a) / (end - a), d = (b + (last - b) * t - z) * Math.sign(end - a)
@@ -397,73 +390,16 @@ export function labFront(b, o, len, plane, box, pos) {
   return true
 }
 
-export function pavilion(b,y) {
-  gate(b,y,75.32)
+export function pavilion(b,y){
+  wilsonPavilions(b,arch,y)
 }
 
-function gate(b,y,z){
-  const x=-218.3
-  for(const a of [-1,1]) for(const c of [-1,1])
-    b.box(x+a*2.28,y+2.38,z+c*2.28,1.24,6.06,1.24,stucco)
-  for(const s of [-1,1]){
-    arch(b,(u,v,d)=>[x+u,y+v,z+s*(2.9+d)],0,3.04,1.66,y+5.4,1.24)
-    arch(b,(u,v,d)=>[x+s*(2.9+d),y+v,z+u],0,3.04,1.66,y+5.4,1.24)
-  }
-  b.box(x,y+5.57,z,5.85,.36,5.85,cream)
-  b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
-  for(const s of [-1,1]){
-    b.box(x+s*2.69,y+5.93,z,.43,.58,5.82,stucco)
-    b.box(x,y+5.99,z+s*2.68,5.7,.51,.45,stucco)
-  }
-  b.cyl(x,y+5.85,z,2.7,.32,stucco)
-  // The green glazed courses and stepped parapet follow the Wilson
-  // Avenue photo. Tile widths and the dome profile are estimates.
-  const point=(i,j,offset=0)=>{
-    const phi=i*Math.PI/38, theta=j*Math.PI/36
-    const r=(2.58+offset)*Math.cos(phi)
-    return [x+r*Math.cos(theta),y+6+(1.72+offset)*Math.sin(phi),z+r*Math.sin(theta)]
-  }
-  const tiles=['#558d88','#669d94','#73a399','#61958e','#608f8b']
-  for(let i=0;i<19;i++)for(let j=0;j<72;j++){
-    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),tiles[(i*17+j*3+i*j)%tiles.length])
-    b.quad(point(i,j,.01),point(i+.064,j,.01),point(i+.064,j+1,.01),point(i,j+1,.01),'#436e68')
-  }
-  for(const s of [-1,1])for(const t of [-1,1]){
-    for(const [v,size,height,c] of [[.22,1.35,.51,sandstone],[2.86,1.34,.08,sandstone],[2.97,1.43,.14,cream]]){
-      b.box(x+s*2.28,y+v,z+t*2.28,size,height,size,c)
-    }
-  }
-  for(const s of [-1,1]){
-    const profile=t=>6.23+.49*Math.exp(-t*t*3)+.16*Math.exp(-Math.pow(Math.abs(t)-1.96,2)*9)
-    for(let i=-16;i<16;i++){
-      const p=(j,h,d)=>[x+s*d,y+h,z+j*.182]
-      const h=profile(i*.182),v=profile((i+1)*.182)
-      b.quad(p(i,6.2,2.97),p(i,h,2.97),p(i+1,v,2.97),p(i+1,6.2,2.97),stucco)
-      b.quad(p(i,h,2.97),p(i,h,2.4),p(i+1,v,2.4),p(i+1,v,2.97),cream)
-    }
-  }
-}
-
-export function muddGate(b,ground){
-  gate(b,ground(-218.3,113),113)
+export function muddGate(b){
+  wilsonPavilions(b,arch)
 }
 
 export function wells(b,ground){
-  for(const k of bollards){
-    const z=91.1+k,y=ground(-218,z)
-    b.cyl(-218,y+.41,z,.065,.87,'#25212a')
-    b.cyl(-218,y+.78,z,.068,.09,'#ffe0a4')
-  }
-  for(const side of [-1,1]){
-    const z=91.1+side*3.46,y=ground(-218,z),length=side<0?7.66:15.4
-    b.box(-218,y+.78,z,1,2,1,stucco)
-    b.box(-218,y+1.81,z,1.1,.1,1.1,'#87796a')
-    b.box(-218.52,y+1.24,z,.06,.26,.62,'#62412c')
-    b.box(-218,y+.37,z+side*length/2,.39,1.35,length,stucco)
-    b.box(-218,y+1.06,z+side*length/2,.48,.08,length,sandstone)
-    hedge(b,ground,-217.46,z+side,0,side*(length-1),1.15)
-    for(const x of [-219.1,-220])hedge(b,ground,x,z+side*.53,0,side*(length-.94),1.36,true)
-  }
+  courtWall(b,ground)
   hedge(b,ground,-166,103,14,0,1.12,true)
   hedge(b,ground,-144,105,9,0,.88)
   for(const [x,z,r] of treeWells){

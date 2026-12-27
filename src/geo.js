@@ -28,6 +28,7 @@ import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { eastEave, eastRoof } from './ricketts'
 import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
+import { westGateRoof } from './wilsonGate'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -63,6 +64,7 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '099') return averyCap(x,z) ?? b.top
   if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
+  if (b.code === '027' && x< -212.18) return westGateRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
   if (b.lab) return flightLabHeight(b.lab,x,z)
   if (b.utility) return plantRoof(x, z, eye)

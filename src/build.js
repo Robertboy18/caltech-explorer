@@ -475,7 +475,7 @@ function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '093') mooreCourt(b,ground,scene)
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
-  if (o.code === '023') muddGate(b,ground)
+  if (o.code === '023') muddGate(b)
   if (o.code === '027') pavilion(b,y)
   // Close the east wall behind the three entrances. Leave the stair and
   // bridge footprint out of the office roof and curtain walls.
