@@ -287,6 +287,18 @@ export function firestoneFront(b,g,sign){
     b.box(111.789,y+.304,z,.038,.47,1.13,steel)
     for(let j=0;j<4;j++)b.box(111.766,y+.126+.115*j,z,.049,.064,1.118,'#b5aa9c')
   }
+  // Opposite Guggenheim cheek, estimated from QTBy8gjLvgM at 814.76 s.
+  // Its north face frames four louvres over a recessed dark cavity.
+  const low=g(102,109.2)
+  b.box(102.165,low+.25,110.425,1.43,1.2,2.45,trim)
+  b.box(102.165,low-.115,109.165,1.43,.47,.07,trim)
+  b.box(102.165,low+.72,109.165,1.43,.26,.07,trim)
+  for(const s of sides)b.box(102.165+s*.64,low+.355,109.165,.15,.47,.07,trim)
+  b.box(102.165,low+.355,109.195,1.13,.47,.01,steel)
+  for(let j=0;j<4;j++)b.box(102.165,low+.18+.115*j,109.155,1.118,.064,.05,'#b5aa9c')
+  b.box(102.175,low+.895,110.365,1.45,.09,2.57,cream)
+  solids.box(102.175,110.365,1.45,2.57,0,low-.35,low+.94)
+
   // Four dark posts in the 13:36 view. Spacing is estimated around the
   // mapped three-metre cycle lane. Leave its full width open.
   for(const a of [103.29,105.5,109.45,111.18]){
