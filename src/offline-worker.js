@@ -118,7 +118,13 @@ async function savePair(cache, [compact, plain, size], earlier) {
       const unpacked = await new Response(
         (await cache.match(compact)).body.pipeThrough(new DecompressionStream('gzip')),
       ).arrayBuffer()
-      if (!size || unpacked.byteLength === size) return plain
+      if (!size) return plain
+      // Match the HGTS header in heights.js. A short v2 isn't a v1
+      // even when its inflated length matches the original exactly.
+      const view = new DataView(unpacked)
+      if (view.getUint32(0) === 0x48475453) {
+        if (view.byteLength === size + 5 && view.getUint8(4) === 2) return plain
+      } else if (view.byteLength === size) return plain
     } catch {
       /* Older browsers can read the original. */
     }

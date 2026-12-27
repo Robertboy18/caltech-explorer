@@ -1,22 +1,51 @@
-// An east-west difference fits in one byte on most of campus. Keep both
-// bytes in separate planes so gzip compresses the high bytes cheaply.
+// Nearby rows usually rise and fall together. Encode the change in each
+// north-south slope from the preceding column. Zigzag maps tiny slopes of
+// either sign to low bytes, leaving a nearly empty high plane for gzip.
+// A short, odd-sized tag also changes the length so old clients request relief.bin.
+const width = 1001
+const signature = 0x48475453 // HGTS
+const header = 5
+const surveyBytes = width * 1201 * 2
 export function packHeights(samples) {
   const n = samples.length,
-    bytes = new Uint8Array(2 * n)
+    bytes = new Uint8Array(header + 2 * n)
+  new DataView(bytes.buffer).setUint32(0, signature)
+  bytes[4] = 2
+  let last = 0
   for (let i = 0; i < n; i++) {
-    const diff = samples[i] - (i ? samples[i - 1] : 0)
-    bytes[i] = diff
-    bytes[i + n] = diff >> 8
+    const rise = samples[i] - (i < width ? 0 : samples[i - width])
+    // Differences can exceed the signed range. Reconstruct modulo 2^16.
+    const diff = ((rise - last) << 16) >> 16
+    const code = (diff << 1) ^ (diff >> 15)
+    bytes[header + i] = code
+    bytes[header + n + i] = code >> 8
+    last = rise
   }
   return bytes
 }
 export function unpackHeights(bytes) {
-  const n = bytes.length / 2,
-    out = new Int16Array(n)
-  let y = 0
+  // Older offline editions and a host mid-update can still supply the
+  // untagged east-west deltas. Their decompressed size is always even.
+  const tagged = bytes.length >= header &&
+    new DataView(bytes.buffer, bytes.byteOffset).getUint32(0) === signature
+  // A truncated tagged file can have the same length as a complete v1.
+  if (tagged !== (bytes.length % 2 === 1) || (tagged && bytes[4] !== 2))
+    throw Error('Unknown survey format')
+  const n = (bytes.length - (tagged ? header : 0)) / 2
+  const out = new Int16Array(n)
+  if (!tagged) {
+    let y = 0
+    for (let i = 0; i < n; i++) {
+      y = (y + (bytes[i] | (bytes[i + n] << 8))) & 65535
+      out[i] = y
+    }
+    return out
+  }
+  let rise = 0
   for (let i = 0; i < n; i++) {
-    y = (y + (bytes[i] | (bytes[i + n] << 8))) & 65535
-    out[i] = y
+    const code = bytes[header + i] | (bytes[header + n + i] << 8)
+    rise = (rise + ((code >>> 1) ^ -(code & 1))) & 65535
+    out[i] = rise + (i < width ? 0 : out[i - width])
   }
   return out
 }
@@ -105,9 +134,9 @@ export async function loadHeights(version = '') {
   if (import.meta.env.PROD && typeof DecompressionStream !== 'undefined') {
     try {
       const res = await fetch('./data/heights.packed' + version)
-      if (res.ok) {
+      if (res.status === 200) {
         const buf = await inflate(res)
-        if (buf.byteLength === 1001 * 1201 * 2)
+        if (buf.byteLength === surveyBytes || buf.byteLength === surveyBytes + header)
           return unpackHeights(new Uint8Array(buf))
       }
     } catch {
@@ -116,7 +145,7 @@ export async function loadHeights(version = '') {
   }
   const response = await fetch('./data/relief.bin' + version)
   const buffer = await response.arrayBuffer()
-  if (!response.ok || buffer.byteLength !== 1001 * 1201 * 2)
+  if (!response.ok || buffer.byteLength !== surveyBytes)
     throw Error('Incomplete terrain survey')
   return new Int16Array(buffer)
 }
