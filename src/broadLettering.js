@@ -1,6 +1,5 @@
-// Inscriptions on Broad's south face, drawn as flat strokes in the merged wall
-// batch so they need no texture or extra draw call. Only the capitals used by
-// BROAD CENTER and the dedication are defined.
+// Broad and Linde inscriptions, drawn as flat strokes in the merged wall
+// batch so they need no texture or extra draw call.
 export const ink = '#6f6a5e'
 
 // Glyphs are one cap height tall. Each path is a list of [x, y] points. Near
@@ -24,6 +23,7 @@ const glyphs = {
   H: { w: .74, paths: [stem, [[.74, 0], [.74, 1]], [[0, .52], [.74, .52]]], feet: [[0, 0], [0, 1], [.74, 0], [.74, 1]] },
   I: { w: .12, paths: [[[.06, 0], [.06, 1]]], feet: [[.06, 0], [.06, 1]] },
   L: { w: .56, paths: [stem, [[0, 0], [.54, 0]]], feet: [[0, 0], [0, 1]], beaks: [[[.54, 0], [.56, .2]]] },
+  M: { w: .9, paths: [[[0, 0], [0, 1], [.45, .12], [.9, 1], [.9, 0]]] },
   N: { w: .76, paths: [[[0, 0], [0, 1], false], [[0, 1], [.76, 0], true], [[.76, 0], [.76, 1], false]], feet: [[0, 0], [0, 1], [.76, 1]] },
   O: { w: .82, paths: [[[.27, 0], [.55, 0], [.77, .22], [.82, .5], [.77, .78], [.55, 1], [.27, 1],
     [.05, .78], [0, .5], [.05, .22], [.27, 0]]] },
@@ -32,6 +32,8 @@ const glyphs = {
     [[.49, .38], [.54, .18], [.39, 0], [.16, 0], [0, .16]]] },
   T: { w: .66, paths: [[[0, 1], [.66, 1]], [[.33, 0], [.33, 1]]], feet: [[.33, 0]],
     beaks: [[[0, .82], [.01, 1]], [[.65, 1], [.66, .82]]] },
+  V: { w: .72, paths: [[[0, 1], [.36, 0], [.72, 1]]] },
+  X: { w: .72, paths: [[[0, 1], [.72, 0]], [[0, 0], [.72, 1]]] },
   Y: { w: .72, paths: [[[0, 1], [.36, .5]], [[.72, 1], [.36, .5], false], [[.36, .5], [.36, 0]]], feet: [[0, 1], [.72, 1], [.36, 0]] },
   ' ': { w: .5, paths: [] },
 }

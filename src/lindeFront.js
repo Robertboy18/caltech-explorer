@@ -10,9 +10,13 @@ export function lindeRoof(p){
 
 export function lindeFront(b,o){
   const box=(x,y,z,w,h,d,c,a=0)=>b.box(center+x,o.base+y,front+z,w,h,d,c,0,a)
-  const round=new SphereGeometry(1,16,10)
+  // The small rosette bosses are 13–24 cm wide. Keep the larger terminals
+  // at a distance and let the stone surround carry the smaller flowers.
+  const round=new SphereGeometry(1,10,6)
   function jewel(x,y,z,r,c){
-    b.shape(round,center+x,o.base+y,front+z,r,r,r*.55,c)
+    const draw=()=>b.shape(round,center+x,o.base+y,front+z,r,r,r*.55,c)
+    if(r<.1)b.fine(draw)
+    else draw()
   }
   function window(x,y,w,h,rows,cols){
     box(x,y,.02,w,h,.09,iron)
@@ -89,7 +93,7 @@ export function lindeFront(b,o){
     for(const side of [-1,1])
       b.quad(point(.36,0,.31),point(r,0,.197),point(.36,.046*side,.18),point(.36,0,.31),side===1?light:'#af9476')
   }
-  jewel(0,10.27,z+.29,.41,ivory)
+  b.shape(new SphereGeometry(1,16,10),center,o.base+10.27,front+z+.29,.41,.41,.41*.55,ivory)
   observatory(b,o.base+o.h)
 }
 

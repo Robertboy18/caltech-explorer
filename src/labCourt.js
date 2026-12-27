@@ -1,4 +1,5 @@
 import { hedge, vines } from './walkDetails'
+import { lindeCourt } from './lindeCourt'
 // The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
 // campus.json. Bay counts, reveals and dome profile are photographic estimates.
 // https://www.gps.caltech.edu/about/visit (North Mudd)
@@ -338,6 +339,7 @@ function flushBay(b,pos,u,box,sash){
 }
 
 export function labFront(b, o, len, plane, box, pos) {
+  if (o.code === '024' && lindeCourt(b, o, len, plane, box, pos)) return true
   const f = fronts[o.code]
   if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
   const n = f[4], pitch = len / n
