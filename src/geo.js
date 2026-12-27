@@ -1,4 +1,4 @@
-import { averyCap, crossesAvery } from './averyBay'
+import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
 import { hallRoof as pavilionLid, gate } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
@@ -129,7 +129,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       return y < hallRoof(b,x,z) + 0.45 && (inside(b.p,x,z) || hallOverhang(x,z,y-b.base) ||
         hallCanopy(x,z,y-(b.poolBase ?? b.base)))
     if (b.utility) return y < plantRoof(x, z, y) + 0.45
-    if (b.code === '099' && y > 14.81) {
+    if (b.code === '099' && y >= apronBase) {
       const cap = averyCap(x,z)
       if (cap !== undefined) return y < cap + .45
     }

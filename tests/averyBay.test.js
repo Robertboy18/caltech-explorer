@@ -92,6 +92,7 @@ test('the filmed green shade and orange east shades face the wide mature canopy'
 
 test('the cap blocks sight of distant labels without hiding them above the neighboring roof', () => {
   const through = (z,y) => obscured(buildings,{x:71,y,z},{x:264,y,z})
+  expect(through(-298.08,14.78)).toBe(true)
   expect(through(-298.08,15.7)).toBe(true)
   expect(through(-298.08,16.8)).toBe(false)
   expect(through(-285,15.7)).toBe(false)

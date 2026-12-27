@@ -24,7 +24,10 @@ const faces = Array.from({length:8},(_,i) => angle+i*Math.PI/4)
     const u = Math.sin(a), v = Math.cos(a), pitch = (peak-eave)/apron
     return [[u,0,v,apron],[u*pitch,1,v*pitch,peak+.45]]
   })
-faces.push([0,-1,0,-(eave-.18)])
+// Include the underside and a small margin where the bounding height
+// of the lower wing ends. Otherwise a horizontal ray can miss both.
+export const apronBase = eave - .26
+faces.push([0,-1,0,-apronBase])
 export function crossesAvery(eye,dx,dy,dz,near,far) {
   for (const [u,h,v,bound] of faces) {
     const gap = bound - (eye.x-cx)*u - eye.y*h - (eye.z-cz)*v
