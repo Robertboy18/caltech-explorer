@@ -2,7 +2,7 @@ import { test, expect } from 'vitest'
 import { bechtel } from '../src/bechtel'
 import { residenceFloor } from '../src/northResidence'
 import { createContacts } from '../src/contacts'
-import { passableStep, groundStride, ride } from '../src/motion'
+import { canRide, passableStep, groundStride, ride } from '../src/motion'
 import { walkingSurface, stepIndex } from '../src/stairs'
 import { move, occupied } from '../src/geo'
 import { placeBuilding } from '../src/foundations'
@@ -295,4 +295,68 @@ test('a change of heading never hides the free spot across a narrow upper landin
     const at=teammateLanding(s,a,b,100)
     expect(at?.y, x+','+b.pose.yaw).toBeCloseTo(11.66,2)
   }
+})
+
+test('shared arrivals clear the end of the centre rail as the two runs meet', () => {
+  const {a,b,s,pose} = visitors()
+  for (const x of [72.56, 74.30]) for (const yaw of [0, .1, .3, 1.57, 2.98]) {
+    b.pose = {...pose(x, -323.50, 8.16), yaw}
+    const spawn = acceptMove(s, a, {...b.pose}, 2000, true)
+    expect(spawn.correct).toBe(true)
+    const spot = spawn.pose
+    expect(spot?.y).toBeCloseTo(8.16, 2)
+    const floor = residenceFloor(ground, spot)
+    floor.restoreHeight(spot.y)
+    expect(obstruction(at, empty, floor, spot.x, spot.z), [spot.x, spot.z].join()).toBeFalsy()
+  }
+})
+
+test.each([[72.77,-323.56,11.66], [73.166,-323.5045,8.16]])(
+  'an unoccupied spawn checks railing clearance after rounding at %s, %s',
+  (x, z, y) => {
+    const {a,s,pose} = visitors()
+    const sample = pose(x,z,y)
+    const spawn = acceptMove(s, a, sample, 2000, true)
+    expect(spawn.correct).toBe(true)
+    const spot = spawn.pose
+    expect(spot?.y).toBeCloseTo(y, 2)
+    const floor = residenceFloor(ground, spot)
+    floor.restoreHeight(spot.y)
+    expect(obstruction(at,empty,floor,spot.x,spot.z)).toBeFalsy()
+  },
+)
+
+test('the landing past a north-facing teammate stays available at the wall', () => {
+  const {a,b,s,pose} = visitors()
+  b.pose = pose(74.25, -324.25, 11.66)
+  for (const yaw of [0, .13, 1.6, 3.14]) {
+    b.pose.yaw = yaw
+    const spot = teammateLanding(s,a,b,1000)
+    expect(spot?.y, String(yaw)).toBeCloseTo(11.66, 2)
+  }
+})
+
+test.each([
+  [72.85, -324.23, 1.57],
+  [72.45, -323.47, 2.71],
+  [73.03, -323.66, 1.36],
+  [73.35, -320.25, -1.78, 9.91],
+])('the rider and both tyres fit when sharing a landing at %s, %s', (x,z,yaw,y=8.16) => {
+  const {a,b,s,pose} = visitors()
+  b.pose = {...pose(x,z,y,2), yaw}
+  const spawn = acceptMove(s,a,{...b.pose},1000,true)
+  expect(spawn.correct).toBe(true)
+  const p = spawn.pose
+  expect(p.mode).toBe(2)
+  expect(p.y).toBeCloseTo(y,2)
+  const floor = residenceFloor(ground,p)
+  floor.restoreHeight(p.y)
+  const blocked = (x,z,wheel) => !!obstruction(at,empty,floor,x,z,undefined,!wheel,wheel)
+  expect(canRide(p.x,p.z,p.yaw,floor,blocked), [p.x,p.z].join()).toBe(true)
+  const before = { ...p }
+  for (const d of [.14,-.14]) {
+    ride(p,0,d,floor,blocked)
+    if (Math.hypot(p.x-before.x,p.z-before.z) > .1) break
+  }
+  expect(Math.hypot(p.x-before.x,p.z-before.z)).toBeGreaterThan(.1)
 })

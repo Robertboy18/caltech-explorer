@@ -82,10 +82,19 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     // on the first pose from the arriving teammate. The map alone has no y.
     for (const page of [a,b]) await page.evaluate(() => {
       const socket = window.roomSocket
+      const send = socket.send.bind(socket)
+      socket.send = data => {
+        if (typeof data === 'string' && data.startsWith('{')) {
+          const sample = JSON.parse(data)
+          if (sample.type === 'move') window.localMove = sample.pose
+        }
+        return send(data)
+      }
       socket.addEventListener('message', event => {
         if (event.data === 'pong') return
         const message = JSON.parse(event.data)
         if (message.type === 'move' && !message.teleport) window.lastMove = message.pose
+        if (message.type === 'correct' && message.pose?.mode === 2) window.adjustedBike = message.pose
       })
     })
     const nearDeck = page => page.evaluate(() => {
@@ -93,6 +102,19 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
       return !!at && !at.room && Math.abs(at.y-11.66) < .02 &&
         Math.hypot(at.x-73.2,at.z+323.8) < 2
     })
+    // The only other place for the second bicycle needs a different
+    // heading. Its next wire sample must still match both tyres.
+    const bike = 'at=72.84,-323.95,-2.22,-0.12,1.8,2,first,deck,1'
+    await go(b, bike)
+    await expect.poll(() => a.evaluate(() => window.lastMove?.mode)).toBe(2)
+    await go(a, bike)
+    await expect.poll(() => a.evaluate(() => window.adjustedBike?.y)).toBeCloseTo(8.16, 2)
+    const mounted = await a.evaluate(() => window.adjustedBike)
+    expect(mounted.yaw).not.toBeCloseTo(-2.22, 1)
+    await expect.poll(() => a.evaluate(() => window.localMove?.yaw)).toBeCloseTo(mounted.yaw, 2)
+    await expect.poll(() => b.evaluate(() => window.lastMove?.yaw)).toBeCloseTo(mounted.yaw, 2)
+    await go(a, 'at=-29,-36,0,-0.12,1.7,0')
+    await expect.poll(() => b.evaluate(() => window.lastMove?.x)).toBeCloseTo(-29, 1)
     await go(b, 'at=73.2,-323.8,0,-0.12,1.8,0,first,deck,2')
     await expect.poll(() => nearDeck(a)).toBe(true)
     await a.keyboard.press('m')

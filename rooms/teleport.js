@@ -28,7 +28,7 @@ export function teammateLanding(s, p, target, now) {
   const tier = room || mode === 1 ? undefined : deckAt(ground.northDeck,x,z,y)
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(ground.northDeck,x,z,tier) : ground(x,z)
   for (const tolerance of tolerances) for (const r of radii) {
-    const count = r ? (r > 5 ? 32 : 12) : 1
+    const count = r ? (r > 5 ? 32 : tier ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
     // across the stair. Keep those two candidates when the target turns.
     for (let i = 0; i < count + (tier ? 2 : 0); i++) {

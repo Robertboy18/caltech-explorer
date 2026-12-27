@@ -420,6 +420,8 @@ export function together(api) {
         stopRolling(p)
         Object.assign(p, { x, z })
         if (!seat && mode() !== 1) api.footing?.restoreHeight(msg.pose.y)
+        // A crowded landing can require both wheels to turn into the free lane.
+        if (!seat && mode() === 2 && msg.pose.mode === 2 && api.footing?.level() > 0) p.yaw = yaw
         if (mode() === 1 && msg.pose.mode === 1) p.alt = msg.pose.y - ground(x, z)
         if (seat === 'driver') {
           p.yaw = yaw

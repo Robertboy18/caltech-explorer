@@ -1,4 +1,4 @@
-import { covers, deckAt, deckHeight } from './northLevels'
+import { deckAt, deckHeight, supportAbove } from './northLevels'
 
 // Exterior stair on the east end of Bechtel's northwest wing. Facilities
 // path 1319 and the May 2017 plans fix the wall and the direction of travel.
@@ -96,7 +96,10 @@ export function northStair(draw, support, guard, level = 0) {
   guard?.(east - .12, end - .13, .16, .16, -.11, 2.15)
   for (const y of [4.8, 8.3])
     draw(71.89, y, -320.53, .14, .23, .3, '#493e37')
-  // The existing screen's timber blades project beyond the link wall.
+  // The rail stops at each turn, but the blank end wall continues.
+  // Include that face in the upper survey for the outer tyre.
+  guard?.(71.78, (link + end) / 2, .1, end - link, 0, 11.01)
+  // The closed doors, pulls and thresholds project beyond the link wall.
   guard?.(73.135, -324.89, 2.61, .42, 0, 11.01)
   return upper
 }
@@ -109,16 +112,11 @@ export function residenceFloor(ground, visitor) {
   let lastX, lastZ, lastY
   const inStair = (x,z) => x >= mid - width && x <= east && z >= link && z <= end
   function support(x, z, previous) {
-    let y = ground(x,z)
+    const y = ground(x,z)
     if (previous === undefined || previous < deck.base + 2.8) return y
     // The axle may reach across several treads. The maximum search
     // range is less than half the height between overlapping flights.
-    for (const plate of deck.upper) {
-      const top = deck.base + plate.y
-      if (Math.abs(top - previous) <= 1.3 && covers(plate,x,z))
-        y = Math.max(y, top)
-    }
-    return y
+    return supportAbove(deck, x, z, previous, y)
   }
   function floor(x,z) {
     if (!deck || !inStair(visitor.x, visitor.z)) {

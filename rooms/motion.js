@@ -1,4 +1,4 @@
-import { clearDeck, deckAt, deckHeight } from '../src/northLevels.js'
+import { clearDeck, deckAt, deckHeight, hitsGuard, supportAbove } from '../src/northLevels.js'
 import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
@@ -13,7 +13,7 @@ import {
 import { cannonHeight } from './objects.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
-import { bikeRadius } from '../src/motion.js'
+import { bikeRadius, canRide, tyreRadius } from '../src/motion.js'
 import {
   cartImpact,
   fallenAt,
@@ -202,6 +202,52 @@ const exits = {
   '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
 }
 
+// Bikes need two wheel contacts as well as room for the handlebars. Use
+// the same wheelbase, vertical limits and handrail sections as local play.
+function fitsLanding(at, tier, substitute = false) {
+  const deck = ground.northDeck
+  const y = deckHeight(deck, at.x, at.z, tier)
+  if (at.mode !== 2) return !hitsGuard(deck, at.x, at.z, y, .22, 1.86)
+  const support = (x, z) => supportAbove(deck, x, z, y, ground(x, z))
+  const blocked = (x, z, wheel) => {
+    const floor = support(x, z)
+    if (!Number.isFinite(floor) || staticBlock(x, z)) return true
+    return hitsGuard(deck, x, z, floor, wheel ? tyreRadius : bikeRadius, wheel ? .74 : 2.1)
+  }
+  const fits = d => canRide(at.x + Math.sin(at.yaw) * d, at.z - Math.cos(at.yaw) * d,
+    at.yaw, support, blocked)
+  // A substitute position must leave room to roll away from the rail.
+  // An exact saved pose can instead be in the middle of a tight turn.
+  return fits(0) && (!substitute || fits(.12) || fits(-.12))
+}
+
+const centimetre = v => Math.round(v * 100) / 100
+
+// Two bikes sometimes only fit along the flight or across the turn.
+// Check both lanes against the actual slab, retaining the rider's heading
+// if possible. Use the same heading precision as subsequent pose samples.
+function freeLane(pose, tier, blocked, occupied) {
+  const deck = ground.northDeck
+  const plate = deck.upper.find(t => t.tier === tier && t.d > .5 &&
+    Math.abs(deck.base + t.y - pose.y) < .35)
+  if (!plate) return null
+  const along = Math.cos(pose.yaw) < 0 ? 3.14 : 0
+  const across = Math.sin(pose.yaw) < 0 ? -1.57 : 1.57
+  const inset = plate.d - .24
+  const offsets = [[plate.w / 2, inset], [plate.w / 2, -inset], [plate.w / 4, 0]]
+  for (const yaw of [pose.yaw, along, across]) {
+    for (const side of [-1, 1]) {
+      for (const [dx, dz] of offsets) {
+        const x = centimetre(plate.x + side * dx)
+        const z = centimetre(plate.z + dz)
+        const at = { ...pose, x, z, y: deck.base + plate.y, yaw }
+        if (!blocked(at) && !occupied(at) && fitsLanding(at, tier, true)) return at
+      }
+    }
+  }
+  return null
+}
+
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) =>
@@ -219,27 +265,36 @@ function arrival(s, p, pose, deck) {
       ? indoorBlock(at.room, at.x, at.z)
       : staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22)
   const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
-  if (!occupied(pose) && !blocked(pose) && !exiting(pose)) return pose
-  if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
   const tier = !pose.room && deckAt(ground.northDeck, pose.x, pose.z, pose.y)
+  if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
+  if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
+  const directions = tier ? 24 : 12
+  let step = null
   for (const r of [0.65, 1.3, 1.95, 2.6]) {
-    for (let n = 0; n < 12; n++) {
-      const angle = pose.yaw + (n * Math.PI) / 6
+    for (let n = 0; n < directions; n++) {
+      const angle = pose.yaw + n * (2 * Math.PI / directions)
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       if (tier) {
-        at.y = clearDeck(ground.northDeck, at.x, at.z, tier)
-        if (at.y === undefined || Math.abs(at.y - pose.y) > .35) continue
+        // Validate the position the next centimetre-precision sample uses.
+        at.x = centimetre(at.x)
+        at.z = centimetre(at.z)
+        at.y = clearDeck(ground.northDeck, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
+        if (at.y === undefined || Math.abs(at.y - pose.y) > .35 || !fitsLanding(at, tier, true)) continue
       }
       if (
         !blocked(at) &&
         !exiting(at) &&
         !occupied(at) &&
         (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
-      )
-        return at
+      ) {
+        // Prefer a level spot on the same landing over an adjacent stair.
+        if (!tier || Math.abs(at.y - pose.y) < .1) return at
+        step ??= at
+      }
     }
   }
-  return null
+  if (!step && tier && pose.mode === 2) return freeLane(pose, tier, blocked, occupied)
+  return step
 }
 
 function carDistance(v, c) {

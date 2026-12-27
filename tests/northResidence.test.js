@@ -71,7 +71,7 @@ test.each([0, 1])('stack %i rises south on the wall and north on the court side'
   expect(hit(75.6, -322.1, true)).toBe(false)
 })
 
-test('the louvres and both sides of the tall inner handrail stay solid above ground', () => {
+test('the landing doors and both sides of the tall inner handrail stay solid above ground', () => {
   const { contacts, hit } = flight(1)
   for (let z = -323.34; z < -320.92; z += .02)
     expect(hit(73.24, z, false), String(z)).toBe(true)

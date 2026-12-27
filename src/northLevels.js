@@ -23,13 +23,39 @@ export function deckAt(deck, x, z, y) {
     if (Math.abs(deck.base + plate.y - y) < .22 && covers(plate, x, z)) return plate.tier
 }
 
+// Wheel probes can cross the last tread onto the next deck. As in the
+// walking surface, stay within one stride of the current layer.
+export function supportAbove(deck, x, z, previous, lower) {
+  let y = lower
+  for (const plate of deck.upper) {
+    const top = deck.base + plate.y
+    if (Math.abs(top - previous) <= 1.3 && covers(plate, x, z))
+      y = Math.max(y, top)
+  }
+  return y
+}
+
+// These are the actual rail and door rectangles recorded with the treads.
+// A narrow post may touch a visitor at a corner between clearance probes.
+export function hitsGuard(deck, x, z, y, radius, height) {
+  const v = y - deck.base
+  for (const [u, w, halfX, halfZ, bottom, top] of deck.guards) {
+    if (v >= top || v + height <= bottom) continue
+    const dx = Math.max(0, Math.abs(x - u) - halfX)
+    const dz = Math.max(0, Math.abs(z - w) - halfZ)
+    if (dx * dx + dz * dz <= radius * radius) return true
+  }
+  return false
+}
 
 // Reserve body clearance around a shared arrival. The survey of the open
 // sidewalk below cannot see the handrails along the upper landings.
-export function clearDeck(deck, x, z, tier) {
+export function clearDeck(deck, x, z, tier, radius = .22) {
   const y = deckHeight(deck,x,z,tier)
   if (y === undefined) return
-  for (const d of [-.32,.32]) {
+  if (hitsGuard(deck,x,z,y,radius + .01,1.86)) return
+  const margin = radius + .1
+  for (const d of [-margin, margin]) {
     for (const h of [deckHeight(deck,x+d,z,tier),deckHeight(deck,x,z+d,tier)])
       if (h === undefined || Math.abs(h-y) > .41) return
   }

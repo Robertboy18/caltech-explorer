@@ -138,12 +138,18 @@ export function bechtel(b, glass, o, ground) {
     (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
     (x, z, w, d, bottom, top) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top),
   )
+  const guards = []
   const upper = northStair(
     (x, v, z, w, h, d, tint, pitch = 0) => b.box(x, y + v, z, w, h, d, tint, 0, 0, pitch),
     (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
-    (x, z, w, d, bottom, top, meta) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top, meta),
+    (x, z, w, d, bottom, top, meta) => {
+      b.contacts?.box(x, z, w, d, 0, y + bottom, y + top, meta)
+      // Only the rails extend above the landing. The plates themselves
+      // are overhead obstacles for the approach below, never on top.
+      if (!meta && top > 4.14) guards.push([x, z, w / 2, d / 2, bottom, top])
+    },
   )
-  if (b.steps) b.steps.northDeck = { base: y, upper }
+  if (b.steps) b.steps.northDeck = { base: y, upper, guards }
   mooreEntrance(b, y, ground)
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = pavilion.angle,
