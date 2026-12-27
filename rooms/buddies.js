@@ -1,7 +1,7 @@
 import { companion, follow, wait, dismiss, resumeBuddy } from '../src/buddy.js'
 import { expand } from '../src/wayfinding/grid.js'
 import { planner } from '../src/wayfinding/search.js'
-import { staticBlock, ground } from './playfield.js'
+import { arrivalBlock, staticBlock, ground } from './playfield.js'
 
 let packed, graph
 export function loadPaths(bytes) {
@@ -16,13 +16,13 @@ function routing() {
 }
 
 function clear(a, b) {
-  // Check every half-metre cell crossed, including short clips of
-  // inside corners that evenly spaced samples can miss.
+  // A route can skim a post on a 12.5 cm arrival tile. Check the interior
+  // of every crossed cell, including the very short ones at inside corners.
   const cuts = [0, 1]
   for (const axis of ['x', 'z']) {
     const lo = Math.min(a[axis], b[axis]),
       hi = Math.max(a[axis], b[axis])
-    for (let edge = (Math.floor(lo * 2) + 1) / 2; edge < hi; edge += 0.5)
+    for (let edge = (Math.floor(lo * 8) + 1) / 8; edge < hi; edge += .125)
       cuts.push((edge - a[axis]) / (b[axis] - a[axis]))
   }
   cuts.sort((x, y) => x - y)
@@ -33,7 +33,11 @@ function clear(a, b) {
     const x = a.x + (b.x - a.x) * t,
       z = a.z + (b.z - a.z) * t
     const h = ground(x, z)
-    if (staticBlock(x, z) || Math.abs(h - y) > 0.32) return false
+    // A returning buddy may already be standing on the free side of a
+    // partly occupied cell. Let them leave it without cutting a new corner.
+    const leaving = i===1 && Math.floor(x*8)===Math.floor(a.x*8) &&
+      Math.floor(z*8)===Math.floor(a.z*8)
+    if ((leaving ? staticBlock(x,z) : arrivalBlock(x,z)) || Math.abs(h-y)>.32) return false
     y = h
   }
   return true

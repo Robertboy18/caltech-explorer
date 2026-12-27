@@ -1,5 +1,10 @@
 import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import campus from '../public/data/campus.json'
+import { grid, walk } from './terrainFixture'
+import { buildingIndex } from '../src/geo'
+import { placeBuilding } from '../src/foundations'
+import { obstruction } from '../src/navigation'
 import { buddyAt, companion, follow } from '../src/buddy'
 import { friendship } from '../src/friends'
 import { lobby, enter, leave, handle, prune, hold } from '../rooms/state'
@@ -149,14 +154,34 @@ test('talk, recruitment and rejoining preserve the frozen home crossing', () => 
 })
 
 test('a buddy outside Fleming follows Orange Walk around the sill to the gallery', () => {
+  const house = structuredClone(campus.buildings.find(b=>b.code==='057'))
+  placeBuilding(house,grid.elevation)
+  const at = buildingIndex([house])
   const buddy = companion(1,{x:173,z:100},0)
   const room = { players:[{id:1,pose:{x:173,z:107}}] }
   let west = Infinity
   for (let t=0; t<=30000; t+=350) {
     advanceBuddy(room,{buddy},t)
     west = Math.min(west,buddyAt(buddy,t).x)
+    for (let dt=0;dt<350;dt+=10) {
+      const {x,z} = buddyAt(buddy,t+dt)
+      expect(staticBlock(x,z), [x,z,t+dt].join()).toBe(false)
+      // The west jamb runs at a slight angle. Test the real footprint.
+      expect(!!obstruction(at,()=>false,walk,x,z,undefined,false),[x,z,t+dt].join()).toBe(false)
+    }
   }
   const {x,z} = buddyAt(buddy,30000)
   expect(west).toBeLessThan(168.5)
   expect(Math.hypot(x-173,z-107)).toBeLessThan(2)
+})
+
+test('a buddy at the clear side of a partly occupied detail cell can walk away', () => {
+  const buddy=companion(1,{x:168.18,z:105.44},0)
+  const room={players:[{id:1,pose:{x:164,z:105.48}}]}
+  for(let t=0;t<10000;t+=350) {
+    advanceBuddy(room,{buddy},t)
+    const {x,z}=buddyAt(buddy,t)
+    expect(staticBlock(x,z)).toBe(false)
+  }
+  expect(buddyAt(buddy,10000).x).toBeLessThan(166)
 })
