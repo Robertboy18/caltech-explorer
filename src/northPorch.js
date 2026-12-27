@@ -99,6 +99,19 @@ export function northPorch(b, ground) {
   // Preserve the six steps and turning landing at Page. The east–west
   // passage extends through the gap between the stairs and the letter boxes.
   wall(196.34, 82.043, 5.32, 1.886, y - 0.22, soffit, stone)
+  // The small panel facing Lloyd is separate from the long mail bank
+  // opposite. Two rows of seven pale tabs are visible from the passage.
+  b.box(199.004, y + 0.416, 82.043, 0.012, 0.91, 1.88, '#b5aca0')
+  b.box(199.024, y + 1.137, 82.185, 0.054, 1.101, 1.136, '#695d50')
+  b.fine?.(() => {
+    for (const v of [0.87, 1.404]) {
+      for (let i = -3; i <= 3; i++) {
+        const z = 82.185 + i * 0.158
+        b.box(199.055, y + v, z, 0.018, 0.521, 0.149, '#967f68')
+        b.box(199.069, y + v + 0.079, z, 0.013, 0.043, 0.071, '#d6d0c3')
+      }
+    }
+  })
   wall(193.863, 84.345, 0.282, 2.74, y - 0.25, soffit, stone)
   wall(191.577, 85.757, 5.027, 0.216, y - 0.24, y + 0.887, stone)
   wall(218.654, 84.002, 6.577, 0.244, y - 0.25, soffit, '#cfb38e')

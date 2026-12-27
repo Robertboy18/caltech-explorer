@@ -5,13 +5,22 @@ import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } fro
 const pi = Math.PI
 
 export function lloyd(k) {
-  const { box, d, h } = k
+  const { box, w, d, h } = k
   gardenWindow(k, 0, -d + 0.073, 0, 3.25, 0.08, 2.87, 3, steel, 1)
   for (const s of sides) {
     for (let j = 0; j < 22; j++)
-      k.drum(s * (1.63 + 0.147 * j), h / 2, -d + 0.24, 0.21, h, 0.24, j % 2 ? '#47433f' : '#665f59')
+      k.drum(s * (1.63 + 0.147 * j), h / 2, -d + 0.24, 0.21, h, 0.24, j % 2 ? '#36393b' : '#515455')
     box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
+    for (const z of [-2.81, 0.76, 3.52])
+      k.drum(s * 2.43, h - 0.009, z, 0.183, 0.026, 0.183, '#fff9ec', 'light')
   }
+  // The white tiered pendant is over the lounge, separate from the
+  // stained-glass table light. Spacing and heights are estimates.
+  const pendant = k.fixture(0.46, 0.86, 0)
+  pendant.drum(0, h - 0.229, 0, 0.211, 0.453, 0.211, '#c6c4b7')
+  for (const [drop, diameter] of [[0.025, 0.9], [0.224, 0.768], [0.399, 0.56]])
+    pendant.drum(0, h - drop, 0, diameter, 0.052, diameter, '#f1efe4')
+  pendant.drum(0, h - 0.475, 0, 0.291, 0.067, 0.291, '#fff9ec', 'light')
   // The Lloyd lamp photo shows a honey-colored piano beside the drapes.
   const piano = k.fixture(-3.01, -4.11, 0.45)
   piano.solid(0, 0, 1.58, 1.84)
@@ -26,16 +35,18 @@ export function lloyd(k) {
   }
   for (const u of [-0.684, 0.684]) piano.box(u, 0.364, 0.756, 0.083, 0.725, 0.084, walnut, 'wood')
   piano.box(0.32, 0.364, -0.644, 0.09, 0.725, 0.09, walnut, 'wood')
-  // Stained-glass billiard light, baize and rail diamonds.
+  // A narrow bright edge separates the dark cloth and black cabinet.
   const z = -2.93
   k.solid(0, z, 2.87, 1.58)
   for (const s of sides)
-    for (const a of sides) k.drum(s * 1.1, 0.37, z + a * 0.51, 0.196, 0.74, 0.196, walnut, 'wood')
-  box(0, 0.691, z, 2.87, 0.26, 1.56, walnut, 'wood')
-  box(0, 0.833, z, 2.64, 0.024, 1.33, '#226748')
+    for (const a of sides) k.drum(s * 1.1, 0.37, z + a * 0.51, 0.196, 0.74, 0.196, '#242329')
+  box(0, 0.691, z, 2.87, 0.26, 1.56, '#232329')
+  box(0, 0.833, z, 2.64, 0.024, 1.33, '#473b39')
   for (const s of sides) {
-    box(0, 0.844, z + s * 0.719, 2.87, 0.126, 0.146, '#995b2e', 'wood')
-    box(s * 1.37, 0.844, z, 0.146, 0.126, 1.36, '#995b2e', 'wood')
+    box(0, 0.844, z + s * 0.719, 2.87, 0.126, 0.146, '#382e2e')
+    box(s * 1.37, 0.844, z, 0.146, 0.126, 1.36, '#382e2e')
+    box(0, 0.863, z + s * 0.793, 2.88, 0.028, 0.017, '#d5cfc2', 'metal')
+    box(s * 1.444, 0.863, z, 0.017, 0.028, 1.59, '#d5cfc2', 'metal')
     for (let i = -4; i <= 4; i++) {
       if (i % 4 === 0) k.drum(i * 0.326, 0.905, z + s * 0.658, 0.142, 0.016, 0.142, '#1d1816')
       else box(i * 0.326, 0.912, z + s * 0.72, 0.036, 0.009, 0.036, cream, 'matte', pi / 4)
@@ -92,7 +103,18 @@ export function lloyd(k) {
       }
     }),
   )
-  return { spawn: { x: -0.89, z: -0.3, yaw: 0.235, pitch: 0.065 } }
+  // Broken grey bands in the carpet show in both the house photo and
+  // the walk-through. Paint them into the existing mat under the shadows.
+  function paint(c) {
+    c.fillStyle = '#a39f936e'
+    c.fillRect(-w, -d, 2 * w, 2 * d)
+    for (let i = 0; i < 460; i++) {
+      const x = w * (2 * k.random() - 1), z = d * (2 * k.random() - 1)
+      c.fillStyle = i % 3 ? '#dbd4c82c' : '#24242955'
+      c.fillRect(x, z, 0.13 + k.random() * 1.24, 0.022 + k.random() * 0.098)
+    }
+  }
+  return { spawn: { x: -0.89, z: -0.3, yaw: 0.235, pitch: 0.065 }, paint }
 }
 
 function hallway(k, dark) {
