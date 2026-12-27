@@ -61,9 +61,9 @@ function gallery({ box }, u) {
   for (const y of [4.363, 5.12, 6.387]) box(u, y, 0.153, 4.21, 0.077, 0.069, ink)
 }
 
-function ends(kit, sign, badge) {
+function ends(kit, sign, badge, emblem) {
   const endWash = wallWash(W * 2, 6)
-  let display
+  const display = scoreboard(kit, badge, emblem)
   for (const near of [false, true]) {
     const z = C + (near ? D : -D),
       yaw = near ? PI : 0
@@ -89,38 +89,31 @@ function ends(kit, sign, badge) {
     }
     if (near) {
       for (const u of [-4.792, 4.792]) gallery(f, u)
-      for (const u of [-7, 0, 7]) {
-        box(u, 7.426, 0.041, 2.01, 0.662, 0.1, 0x433934)
-        for (let i = -3; i <= 3; i++) box(u, 7.426 + i * 0.086, 0.111, 2, 0.023, 0.05, 0x807566)
+      // Four paired grilles in the Athletics gallery. The two over the
+      // windows are wider than the pair at the exits. No central grille.
+      for (const s of [-1, 1]) {
+        for (const [u, width] of [[s * doorX, 1.46], [s * 5.21, 2.19]]) {
+          box(u, 7.426, .041, width, .56, .1, 0x433934)
+          for (let j = -1; j <= 1; j++)
+            box(u, 7.426 + j * .137, .096, width - .02, .024, .02, 0x574b40)
+          box(u, 7.426, .106, .036, .559, .036, 0x8a7a66)
+        }
       }
       box(-10.97, 4.391, 0.093, 3.36, 1.971, 0.17, ink)
-      const text = painted(720, 396, (c, w, h) => {
-        c.fillStyle = '#15131a'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#ede7d8'
-        c.font = 'bold 57px sans-serif'
-        c.textAlign = 'center'
-        c.fillText('CALTECH', 173, 91)
-        c.fillText('GUEST', 558, 91)
-        c.fillStyle = '#37201e'
-        c.font = 'bold 157px monospace'
-        c.fillText('88', 173, 267)
-        c.fillText('88', 558, 267)
-      })
-      panel(-10.97, 4.391, 0.185, 3.29, 1.87, text)
+      panel(-10.97, 4.391, 0.185, 3.29, 1.87, display.auxiliary)
     } else {
       panel(-10.83, 5.226, 0.02, 4.724, 3.972, conference())
       box(-5.16, 4.486, 0.111, 5.309, 3.16, 0.232, ink)
-      display = scoreboard(kit, -5.16, 4.486, z + 0.24)
+      panel(-5.16, 4.486, .24, 5.23, 3.1, display.primary)
       box(10.423, 7.148, 0.091, 2.216, 0.035, 0.047, iron)
       panel(10.423, 5.56, 0.106, 1.708, 3.122, flag())
     }
     kit.contact(0, z, 7.28, 0.5, 0.32)
   }
-  return display
+  return display.update
 }
 
-function sides(kit, signTexture, badge) {
+function sides(kit, signTexture, badge, emblem) {
   const wash = wallWash(D * 2, 7)
   for (const sign of [-1, 1]) {
     const f = kit.fixture(W * sign, C, (-sign * PI) / 2)
@@ -132,7 +125,7 @@ function sides(kit, signTexture, badge) {
     }
     if (sign < 0) {
       panel(0, 5.894, 0.081, 4.65, 1.238, wordmark('CALTECH', '#ab4326', '#281b19'))
-      panel(0, 4.032, 0.078, 2.216, 2.216, torch())
+      panel(0, 4.032, 0.078, 2.216, 2.216, emblem)
       for (let k = 0; k < 2; k++)
         panel(-3.87 - k * 1.136, 5.722, 0.081, 1.027, 1.623, championship(1 - k))
       for (let k = 0; k < 3; k++)
@@ -454,9 +447,10 @@ export function gym() {
   key.position.set(-5, 14, 3)
   scene.add(sky, key)
   const sign = exitLight(),
-    badge = beaver()
-  const display = ends(kit, sign, badge)
-  sides(kit, sign, badge)
+    badge = beaver(),
+    emblem = torch()
+  const display = ends(kit, sign, badge, emblem)
+  sides(kit, sign, badge, emblem)
   rafters(kit)
   stands(kit)
   const net = baskets(kit)
