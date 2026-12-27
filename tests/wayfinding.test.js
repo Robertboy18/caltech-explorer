@@ -1,4 +1,5 @@
 import { test, expect, vi } from 'vitest'
+import { staticBlock } from '../rooms/playfield'
 import { progress, clearance, journey, lengthOf } from '../src/wayfinding/journey'
 import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
@@ -317,6 +318,10 @@ test.each([
   ['Chen pier', -165, -294],
   ['Chen pier', -165, -290],
   ['Chen pier', -165, -279],
+  ['Chen table', -167, -297],
+  ['Linde table', -141, 137],
+  ['Linde parapet', -143, 141],
+  ['Church bicycle stand', -179, 6],
 ])('saved routes avoid the %s at %i, %i', (_, x, z) => {
   const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
   const links = expand(bytes, campus.width * campus.height)
@@ -327,9 +332,40 @@ test.each([
   })
 })
 
+test.each([
+  ['Chen table', -167, -297],
+  ['Linde table', -141, 137],
+  ['Linde parapet', -143, 141],
+  ['Church bicycle stand', -179, 6],
+  ['Bechtel sofa', 74.68, -300.48],
+  ['Bechtel patio table', 71.36, -300.94],
+  ['Bechtel planter', 43.4, -293.42],
+])('the shared campus avoids the %s at %f, %f', (_, x, z) => {
+  expect(staticBlock(x, z)).toBe(true)
+})
+
+test('the south Bechtel approach faces the recessed Moore Walk doors', () => {
+  const south = approaches({ code: '014' }).find(p => p.name === 'South entrance')
+  expect(south.face).toBe(0)
+  const [x,z] = south.position
+  expect(Math.abs(x-55.2)).toBeLessThan(.23)
+  expect(z).toBeGreaterThan(-281.1)
+  expect(z).toBeLessThan(-279.2)
+  for(let i=0; i<=10; i++) expect(staticBlock(x, z+i*.4)).toBe(false)
+})
+
 test('the north Guggenheim approach faces its bronze doors across the break in the planting', () => {
   const portal = approaches({ code: '045' }).find((p) => p.name === 'North entrance')
   expect(Math.abs(portal.position[0] - 69.455)).toBeLessThan(.125)
   expect(portal.position[1]).toBeLessThan(109.27)
   expect(portal.face).toBe(Math.PI)
+})
+
+test('the shared field and both travel graphs keep the Throop phone clear of the plaza crossing', () => {
+  const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  const links = expand(bytes, campus.width * campus.height)
+  // The marker is between nodes. Test both southbound edges, not just the endpoints.
+  expect.soft(links[tile(-7, 103)] & 0x44).toBe(0)
+  expect.soft(staticBlock(-6.95, 103.61)).toBe(true)
+  for (const x of [-9,-8,-7,-6,-5]) expect(staticBlock(x, 102.2)).toBe(false)
 })

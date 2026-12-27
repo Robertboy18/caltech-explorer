@@ -19,7 +19,11 @@ export function teammateLanding(s, p, target, now) {
   // A flyer may be above a whole building. Search the surrounding public
   // ground instead of synthesizing a position on its roof.
   const radii = mode === 1 ? [0, 1, 2, 3, 5, 8, 12, 16, 22, 30, 40, 52] : [1.6, 1, 2.5, 3.5]
-  for (const r of radii) {
+  // Prefer the landing under a standing teammate over an adjacent
+  // tread. Retain the wider search on slopes without a level spot.
+  const tolerances = room || mode === 1 ? [Infinity] : [0.15, 0.55]
+  const elevation = room || mode === 1 ? 0 : ground(x, z)
+  for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : 12) : 1
     for (let i = 0; i < count; i++) {
       const theta = yaw + (Math.PI * 2 * i) / count
@@ -44,7 +48,7 @@ export function teammateLanding(s, p, target, now) {
         continue
       if (!room) {
         at.y = ground(at.x, at.z)
-        if (mode !== 1 && Math.abs(at.y - ground(x, z)) > 0.55) continue
+        if (Math.abs(at.y - elevation) > tolerance) continue
       }
       if (mode !== 1 && !target.pose.sitting && !clearApproach(blocked, target.pose, at)) continue
       const result = acceptMove(s, p, at, now, true)

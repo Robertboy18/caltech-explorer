@@ -218,3 +218,36 @@ test('a teleport landing on an unoccupied threshold stays in the club room',()=>
   expect(target.room).toBe('051-4')
   expect(Math.abs(target.x)<1.2 && target.z>2.67).toBe(false)
 })
+
+test.each([
+  ['north campus table', -167, -297],
+  ['lab terrace', -141, 137],
+  ['Church rack', -178.83, 6.27],
+  ['west garden rack', 47.14, -293.37],
+  ['Olive Walk call station', 155.55, 90.58],
+  ['Ricketts call station', 264.08, 95.28],
+  ['east lantern', 274.33, 94.81],
+  ['Keck bowl', -63.9, -257],
+  ['Keck post', -63.9, -264.16],
+  ['Keck low light', -67, -248.47],
+  ['Keck south plaque', -100.38, -210.32],
+])('the shared field blocks the %s', (_, x,z) => {
+  expect(staticBlock(x,z)).toBe(true)
+})
+
+test('the denser outdoor survey preserves the actual aisles and turn on the residence stair', () => {
+  const routes = [
+    [-163.31,-302,-163.31,-287],
+    [-175.58,4,-175.58,7],
+    [153,92.25,177,92.25],
+    [264,92.25,276,92.25],
+    [53.36,-289.8,46.9,-289.8],
+    [46.9,-289.8,46.9,-288.42],
+    [46.9,-288.42,52.3,-288.42],
+  ]
+  for (const [x,z,X,Z] of routes) for (let i = 0; i <= 320; i++) {
+    const u = x + (X-x) * i / 320, v = z + (Z-z) * i / 320
+    expect(staticBlock(u,v), [u,v].join()).toBe(false)
+  }
+  expect(staticBlock(49,-289.10)).toBe(true)
+})

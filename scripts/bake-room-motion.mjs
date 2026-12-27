@@ -117,6 +117,56 @@ try {
         }
         return btoa(raw)
       }
+      // A half-metre cell cannot reliably hold both an individual bicycle
+      // hoop and the gap beside it. Sample the same client obstruction at
+      // 12.5 cm in small areas with rails, tables and narrow posts.
+      const details = new Map()
+      for (const [left, north, right, south] of [
+        [-69, -268, -62, -245], [-102, -211, -98, -209], // Keck crossings
+        [-171, -302, -160, -286], // Chen passage
+        [-149, 130, -135, 144], // Linde terrace
+        [-184, 4, -167, 8], // Church racks
+        [-8, 103, -6, 104], // Throop Garden phone
+        [41, -310, 81, -287], // Bechtel terrace, switchback and apron
+        [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
+      ]) {
+        for (let tx = Math.floor(left / 8); tx < right / 8; tx++)
+          for (let tz = Math.floor(north / 8); tz < south / 8; tz++) {
+            const key = tx * 1024 + tz
+            if (details.has(key)) continue
+            const cells = new Uint8Array(512)
+            let a = new Uint8Array(65), b = new Uint8Array(65)
+            for (let j = 0; j <= 64; j++) {
+              for (let i = 0; i <= 64; i++) {
+                const x = tx * 8 + i / 8, z = tz * 8 + j / 8
+                b[i] = solid(x, z)
+                if (i && j && a[i] && b[i] && a[i-1] && b[i-1]) {
+                  const bit = (j-1) * 64 + i-1
+                  cells[bit >> 3] |= 1 << (bit & 7)
+                }
+              }
+              ;[a, b] = [b, a]
+            }
+            details.set(key, pack(cells))
+          }
+      }
+      // The two flights of the west stair pass within the same coarse
+      // height cell. At each landing, sample the walking surface directly
+      // rather than averaging it with the pavement one floor below.
+      const levels = []
+      for (let tx = 5; tx <= 7; tx++) {
+        for (let tz = -37; tz <= -36; tz++) {
+          const cells = new Int16Array(64 * 64)
+          for (let j = 0; j < 64; j++)
+            for (let i = 0; i < 64; i++) {
+              const x = tx * 8 + (i + .5) / 8, z = tz * 8 + (j + .5) / 8
+              cells[j * 64 + i] = Math.round(ground(x, z) * 40)
+            }
+          const base = Math.min(...cells)
+          if (Math.max(...cells) - base > 255) throw Error('Stair tile spans more than 6.375 m')
+          levels.push([tx * 1024 + tz, base, pack(Uint8Array.from(cells, n => n - base))])
+        }
+      }
       const { data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors } = window.field
       const roofs = new Uint8Array(1000 * 1152)
       function height(x, z) {
@@ -177,7 +227,7 @@ try {
         if (index === -1) index = layouts.push(packed) - 1
         interiors[key] = index
       }
-      return { mask: pack(mask), heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
+      return { mask: pack(mask), details: [...details], levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
     })
     // Interior-only changes must not replace independent outdoor survey data.
     const next = process.argv.includes('--interiors')
