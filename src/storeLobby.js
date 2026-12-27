@@ -1,4 +1,5 @@
 import { painted } from './roomKit'
+import { marketDoor, patioGlass } from './marketDoor'
 
 const dark = '#242427',
   ash = '#42434a',
@@ -134,11 +135,41 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
         top = y + 10,
         a = w - 20,
         b = h - 20
-      if (i % 3 === 1) {
-        // San Gabriel ridges.
-        c.fillStyle = i % 2 ? '#b3d2d5' : '#e1b986'
+      // A colour study and bright abstract florals break up the darker
+      // prints, as seen from the queue. These are changing exhibitions.
+      if (i === 7) {
+        const hues = ['#a01833', '#d33a32', '#e57325', '#f4bf39', '#8cb353', '#308777', '#126899', '#67467c']
+        hues.forEach((color, j) => {
+          c.fillStyle = color
+          c.fillRect(left, top + j * b / hues.length, a, b / hues.length + .5)
+        })
+      } else if ([6, 8, 11, 14].includes(i)) {
+        c.fillStyle = i === 11 ? '#073947' : i === 6 ? '#60bdc3' : '#253735'
         c.fillRect(left, top, a, b)
-        circle(left + a * 0.63, top + b * 0.244, Math.min(a, b) * 0.139, '#fff2cf')
+        const pigments = i === 11 || i === 8
+          ? ['#e59419', '#f5c02c', '#fdea74', '#ffa400']
+          : ['#b92351', '#ea346d', '#f58267', '#f04c3c']
+        const span = Math.min(a, b)
+        const clusters = b > 1.4 * a ? 3 : 2
+        for (let j = 0; j < clusters; j++) {
+          const cx = left + a * (.39 + .23 * ((i + j) % 2))
+          const cy = top + b * (.34 + .32 * j / (clusters - 1))
+          const size = span * (j ? .23 : .33)
+          for (let k = 0; k < 17; k++) {
+            const angle = k * 2.4 + i
+            c.fillStyle = pigments[(k + i) % 4] + 'e6'
+            c.beginPath()
+            c.ellipse(cx + Math.cos(angle) * size * .46, cy + Math.sin(angle) * size * .46,
+              size * .54, size * (.12 + .036 * (k % 4)), angle, 0, 2 * Math.PI)
+            c.fill()
+          }
+          circle(cx, cy, size * .18, '#793c24')
+        }
+      } else if (i % 3 === 1) {
+        // San Gabriel ridges.
+        c.fillStyle = ['#b3d2d5', '#e1b986', '#b88079', '#8fbbaf', '#f0caac'][Math.floor(i / 3)] || '#93b6d8'
+        c.fillRect(left, top, a, b)
+        circle(left + a * (i % 2 ? .32 : .71), top + b * 0.244, Math.min(a, b) * 0.139, '#fff2cf')
         for (let j = 0; j < 5; j++) {
           c.fillStyle = ['#909297', '#737f88', '#526778', '#35545d', '#283735'][j]
           c.beginPath()
@@ -147,7 +178,7 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
             const k = q / 24
             c.lineTo(
               left + a * k,
-              top + b * (0.432 + 0.102 * j + 0.071 * Math.cos(k * 8 + j * 4) + 0.047 * random()),
+              top + b * (0.432 + 0.102 * j + 0.071 * Math.cos(k * (7 + i % 3) + j * 4 + i) + 0.047 * random()),
             )
           }
           c.lineTo(left + a, top + b)
@@ -166,7 +197,13 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
           )
         }
         circle(left + 0.48 * a, top + 0.52 * b, Math.min(a, b) * 0.31, '#f1d4b6')
-        circle(left + 0.594 * a, top + 0.46 * b, Math.min(a, b) * 0.29, '#20304a')
+        if (i === 2) {
+          c.beginPath()
+          c.strokeStyle = '#dc976c'
+          c.lineWidth = 5
+          c.ellipse(left + .48 * a, top + .52 * b, a * .46, b * .051, -.55, 0, Math.PI)
+          c.stroke()
+        } else circle(left + 0.594 * a, top + 0.46 * b, Math.min(a, b) * 0.29, '#20304a')
       } else {
         const colors = ['#ae4939', '#f2be62', '#384a55', '#87b2bb', '#785131', '#5c775d', '#e6833f']
         for (let k = 0; k < 23; k++) {
@@ -358,14 +395,14 @@ export function storeLobby(kit) {
       seats.push({ x: cx, z: cz, y: 1.19, yaw: -yaw })
     }
   }
-  // Patio entrance opposite the foot of the passage. No red projection here.
+  // Interior pulls. Both the street and the room's low-cost patio use
+  // the same exterior frame and decals, drawn once behind this model.
+  const patioZ = marketDoor.originZ - patioGlass.z
+  const wall = marketDoor.x - patioGlass.x
   for (const s of [-1, 1]) {
-    const z = -20.406 + s * 0.514
-    for (const sign of [-1, 1])
-      box(-3.245, 1.307, z + sign * 0.49, 0.076, 2.59, 0.066, silver, 'metal')
-    for (const y of [0.121, 1.038, 2.565]) box(-3.245, y, z, 0.091, 0.084, 1.019, silver, 'metal')
-    box(-3.171, 1.174, z - s * 0.36, 0.04, 0.424, 0.041, silver, 'metal')
-    drum(-3.194, 1.427, z, 0.169, 0.017, 0.169, '#d4a43d', 'matte', 0, 0, half)
+    const z = patioZ + s * patioGlass.pull
+    box(wall + .201, 1.126, z, .036, .432, .036, silver, 'metal')
+    for (const y of [.927, 1.325]) box(wall + .104, y, z, .206, .035, .035, silver, 'metal')
   }
   box(9.741, 2.1, -21.99, 1.952, 4.2, 0.195, white)
   // Close the glazed corner to the right of the patio leaves. The glass

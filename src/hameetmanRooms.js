@@ -23,14 +23,20 @@ const pi = Math.PI
 
 function multipurpose(k) {
   const { box, w, d, h } = k
-  services(k)
+  services(k, true)
+  // Reverse view in the SFE gallery. Split the rear glazing around the
+  // simulator exit because the photo does not establish an actual doorway.
+  for (const s of [-1, 1]) glazing(k, 2.61 * s, d, pi, 2.61, .5, h - .42, 2)
   for (const z of [-3.81, 3.81])
     glazing(k, -w, z, pi / 2, 5.45, .52, h - .42, 5)
   for (let i = 0; i < 12; i++) {
     const z = (i - 5.5) * .685
     box(w - .054, 1.18, z, .095, 2.36, .678, '#af8264', 'wood')
     box(w - .12, 1.08, z + (i % 2 ? -.26 : .26), .063, .147, .02, dark, 'metal')
-    if (i % 3 === 1) box(w - .033, 2.965, z, .063, .5, 1.08, '#bcbab0')
+    if (i % 4 === 1) {
+      box(w - .033, 2.965, z, .063, .5, 1.08, '#bcbab0')
+      for (let j = -2; j <= 2; j++) box(w - .065, 2.965, z + .17 * j, .021, .47, .013, '#85837d')
+    }
   }
   box(0, 1.82, -d + .056, 8.9, 2.57, .095, '#ebebe5')
   box(0, 3.18, -d + .17, 4.6, .17, .2, '#e0dfd6')
@@ -41,6 +47,8 @@ function multipurpose(k) {
   // The wheeled lectern is parked beside the projection wall.
   box(-3.7, .54, -6.04, .59, 1.08, .46, '#ddd9cf')
   box(-3.7, 1.09, -6.04, .69, .05, .52, dark, 'metal')
+  box(-3.7, .774, -5.805, .586, .066, .032, dark)
+  for (const s of [-1, 1]) box(-3.7 + .252 * s, .07, -6.04, .078, .14, .502, '#777978', 'metal')
   k.solid(-3.7, -6.04, .69, .52)
   for (let row = 0; row < 5; row++) {
     const z = -4.06 + row * 2.11
@@ -80,18 +88,22 @@ function conference(k) {
     for (const t of [-1,1]) box(t * 1.4, h - .334, s * 2.33, .009, .53, .009, dark)
   }
   box(0, h - .62, 0, .086, .1, 4.61, white, 'light')
-  glazing(k, -w, 0, pi / 2, 2.44, .41, 3.24, 2)
+  glazing(k, -w, 0, pi / 2, 2.44, .41, 3.24, 2, 'courtyard')
   // Translucent meeting room wall toward the interior circulation space.
-  glazing(k, w, 0, -pi / 2, 6.64, .104, 2.91, 6, false)
+  glazing(k, w, 0, -pi / 2, 6.64, .104, 2.91, 6, 'hall')
+  box(w - .37, (h + 2.94) / 2, 0, .735, h - 2.94, 6.79, white)
+  for (const z of [-2.6, 0, 2.6]) k.drum(w - .42, 2.932, z, .146, .021, .146, white, 'light')
   for (const s of [-1,1]) {
     box(3.43 * s, h / 2, -d + .29, 1.82, h, .58, '#efeee5')
+    box(1.259 * s, 1.721, -d + .017, 2.511, 1.493, .03, '#fffdf2')
     k.solid(3.43 * s, -d + .29, 1.82, .58)
     box(1.85 * s, 1.84, -d + .052, 1.122, .985, .079, '#c8a584')
     for (let i = 0; i < 4; i++) chair(k, -w + .431, s * (1.67 + i * .556), pi / 2, '#343539')
     for (let j = -2; j <= 2; j++) meshChair(k, s * 2.05, j * .82, -s * pi / 2)
     for (let j = -1; j <= 1; j++) meshChair(k, j * .919, s * 2.345, s < 0 ? 0 : pi)
-    box(s * 1.424, .757, 0, .772, .052, 3.06, '#e1b878', 'wood')
-    box(0, .758, s * 1.91, 3.62, .052, .752, '#e1b878', 'wood')
+    // Keep the four plank edges separate, with a thin join at the ends.
+    box(s * 1.424, .757, 0, .772, .052, 3.06, '#e8c997', 'wood')
+    box(0, .757, s * 1.91, 3.62, .052, .752, '#e8c997', 'wood')
     for (const t of [-1,1]) box(s * 1.51, .365, t * 1.77, .095, .73, .31, dark, 'metal')
   }
   k.solid(0, 0, 3.62, 4.57)
@@ -113,9 +125,14 @@ function clubDoor(k, quiet) {
     box(0, 1.112, d - .043, 1.097, 2.224, .078, dark)
     box(0, 1.097, d - .087, 1.019, 2.175, .021, '#605b54', 'wood')
   } else {
-    glazing(k, 0, d, pi, 2 * w - .37, .052, 2.6, 3, false)
-    box(0, 2.43, d - .142, 1.414, .048, .048, dark)
-    for (const s of [-1,1]) box(s * .663, 1.22, d - .149, .073, 2.435, .049, dark)
+    // Align the door leaf to the middle bay at the playable exit.
+    const span = 2 * w - .37, bay = span / 3
+    glazing(k, 0, d, pi, span, .052, 2.6, 3, 'hall')
+    box(0, 2.47, d - .154, bay, .219, .041, dark)
+    box(0, .186, d - .154, bay, .264, .041, dark)
+    for (const s of [-1,1]) box(s * (bay / 2 - .035), 1.31, d - .155, .084, 2.546, .052, dark)
+    box(.47, 1.064, d - .123, .22, .347, .147, dark)
+    box(-bay / 2 + .24, 2.496, d - .201, .323, .063, .065, '#b2b1af', 'metal')
   }
   box(.47, 1.064, d - .185, .142, .034, .079, '#dbd9d2', 'metal')
 }
@@ -124,14 +141,19 @@ function club(k) {
   const { w, d, h, box } = k
   // A generic shared shell based on the SFE gallery. Leave the quiet
   // room clear rather than guessing at worship arrangements.
-  for (let z = 0; z < d * 2; z += .61) box(0, h - .01, z - d, w * 2, .02, .012, '#a59f95')
-  for (let i = -3; i <= 3; i++) box(i * .61, h - .01, 0, .012, .02, d * 2, '#a59f95')
+  const plaster = '#f8f8fb'
+  box(0, h / 2, -d + .009, 2 * w, h, .016, plaster)
+  box(0, .063, -d + .027, 2 * w, .126, .031, dark)
+  box(0, h - .011, 0, 2 * w, .019, 2 * d, plaster)
+  for (let z = .61 - d; z < d; z += .61) box(0, h - .023, z, w * 2, .009, .01, '#bdbdb8')
+  for (let i = -3; i <= 3; i++) box(i * .61, h - .024, 0, .01, .01, d * 2, '#bdbdb8')
   for (const s of [-1,1]) {
+    box(s * (w - .009), h / 2, 0, .016, h, 2 * d, plaster)
     for (let z = 1.525 - d; z < d - .305; z += 2.44)
-      box(s * .915, h - .022, z, .589, .036, .588, white, 'light')
-    box(s * .915, h - .022, 2.745 - d, .583, .029, .578, '#b8b7b2')
+      box(s * .915, h - .032, z, .589, .02, .588, '#fbfcff', 'light')
+    box(s * .915, h - .032, 2.745 - d, .583, .02, .578, '#b8b7b2')
     for (let i = -6; i <= 6; i++)
-      box(s * .915 + i * .042, h - .038, 2.745 - d, .015, .008, .548, '#828480')
+      box(s * .915 + i * .042, h - .044, 2.745 - d, .015, .008, .548, '#828480')
   }
   clubDoor(k, d <= 3.2)
   if (d > 3.2) {

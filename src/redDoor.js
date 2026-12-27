@@ -1,6 +1,6 @@
 import { lightweight } from './quality'
 import { bentChair, burl, liveEdge, stoolShell, pedestal } from './marketFurniture'
-import { marketDoor, doorFrame } from './marketDoor'
+import { marketDoor, doorFrame, counterWindows, patioGlass } from './marketDoor'
 import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
 import * as T from 'three'
@@ -33,7 +33,7 @@ function shell({ box, drum, solid, panel }) {
   box(9.79, 2.12, 5.43, 4.1, 4.24, 0.17, white)
   box(4.76, 0.12, 5.32, 5.93, 0.24, 0.19, metal)
   box(-2.45, 0.12, 5.32, 1.71, 0.24, 0.19, metal)
-  for (const x of [-3.31, -1.51, 1.51, 3.06, 4.61, 6.16, 7.71]) {
+  for (const x of [-3.31, -1.51, ...counterWindows]) {
     box(x, 2.1, 5.38, 0.079, 4.2, 0.17, frame)
   }
   for (const [x, w] of [
@@ -44,6 +44,31 @@ function shell({ box, drum, solid, panel }) {
   for (const y of [3.19, 3.99]) box(2.2, y, 5.38, 11.06, 0.064, 0.165, frame)
   box(4.65, 1.75, 5.4, 6.14, 3.09, 0.018, '#b0dbdf', 'glass')
   box(-2.48, 1.75, 5.4, 1.69, 3.09, 0.018, '#b0dbdf', 'glass')
+  for (let j = 1; j < counterWindows.length; j++) {
+    const left = counterWindows[j - 1], right = counterWindows[j]
+    box((left + right) / 2, .647 - marketDoor.rise, 5.316, right - left - .082, .847, .014, '#9fb8ac')
+  }
+  // One translucent woven screen across four independently lowered bays.
+  // Leave gaps at the window posts so there is no dark outline in the glass.
+  const shades = painted(896, 272, c => {
+    const g = c.createLinearGradient(0, 0, 0, 272)
+    g.addColorStop(0, '#161818fc')
+    g.addColorStop(.14, '#202427f0')
+    g.addColorStop(.94, '#30363bd9')
+    g.addColorStop(1, '#292e31e1')
+    for (let i = 0; i < 4; i++) {
+      const x = 5 + i * 224, h = i === 3 ? 251 : 272
+      c.fillStyle = g
+      c.fillRect(x, 0, 214, h)
+      c.fillStyle = '#a9aebb0d'
+      for (let y = 1; y < h; y += 3) c.fillRect(x, y, 214, 1)
+    }
+  })
+  const blind = panel(-3.19, 3.12, 5.38 - 2 * 1.437, 4 * 1.437, 1.74, shades, pi / 2)
+  Object.assign(blind.material, { transparent: true, depthWrite: false, alphaTest: .1 })
+  blind.material.side = T.DoubleSide
+  blind.material.forceSinglePass = true
+  blind.renderOrder = 1
   for (let j = 0; j <= 19; j++) {
     const z = 5.38 - j * 1.437
     if (j !== 18) box(-3.295, 2.1, z, 0.181, 4.2, 0.058, frame)
@@ -51,10 +76,23 @@ function shell({ box, drum, solid, panel }) {
       solid(-3.15, z, 0.36, 0.29)
       box(-3.15, 2.08, z, 0.36, 4.16, 0.29, '#393738')
     }
+    // Partially lowered roller shades along the slab. The upper edge
+    // returns to the ceiling, leaving the courtyard visible at eye level.
+    if (j < 4) {
+      const low = j === 3 ? 2.39 : 2.25
+      box(-3.165, 3.96, z - .718, .086, .092, 1.376, '#404345')
+      box(-3.18, low, z - .718, .032, .024, 1.35, '#22262a')
+    }
     if (j < 19) box(-3.3, 1.73, z - 0.718, 0.018, 3.03, 1.389, '#a6d0dc', 'glass')
   }
-  for (const y of [0.16, 3.19, 3.99])
-    box(-3.295, y, -8.265, 0.2, y < 1 ? 0.23 : 0.065, 27.32, frame)
+  for (const y of [3.19, 3.99])
+    box(-3.295, y, -8.265, .2, .065, 27.32, frame)
+  // Stop the glass wall's raised sill at the door jambs. The two leaves
+  // have their own low rails, on the same plane as the entrance pulls.
+  const middle = marketDoor.originZ - patioGlass.z
+  const opening = 2 * patioGlass.halfLeaf
+  for (const [a, b] of [[-21.925, middle-opening], [middle+opening, 5.395]])
+    box(-3.295, .16, (a+b)/2, .2, .23, b-a, frame)
   // Pankow cafeteria views 1 and 6 show fixed sidelights beside the pair.
   const { reveal, half, top, head, leaf, bar } = marketDoor
   const face = marketDoor.originZ - marketDoor.z
@@ -160,13 +198,24 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
   const stool = profile('Study stool', 'matte', stoolShell())
   const base = profile('Pedestal', 'matte', pedestal())
   const rail = { reach: 0.208, height: 0.296 }
-  function chair(x, z, side, high, tone, yaw = side > 0 ? 0 : pi) {
+  function chair(x, z, high, tone, yaw, slab = false) {
     solid(x, z, 0.482, 0.472, false, yaw)
     contact(x, z, 0.415, 0.413, 0.21, yaw)
     if (!high) {
-      maple(x, 0, z, ['#ead4b9', '#f2e2d3', '#eedabe', '#fff5e8'][tone % 4], yaw)
+      const tints = slab
+        ? ['#be8a5c', '#c79463', '#b47f55', '#c38756']
+        : ['#ead4b9', '#f2e2d3', '#eedabe', '#fff5e8']
+      maple(x, 0, z, tints[tone % 4], yaw)
       const c = Math.cos(yaw),
         s = Math.sin(yaw)
+      // Twin dark straps run under the seat, then up behind it to the back.
+      if (slab)
+        for (const v of [-0.075, 0.075])
+          for (const [u, y, w, h, roll] of [
+            [0.1595, 0.446, 0.071, 0.008, 0.2],
+            [0.1933, 0.5715, 0.008, 0.239, 0.006],
+          ])
+            box(x + u * c + v * s, y, z - u * s + v * c, w, h, 0.012, '#29282a', 'metal', yaw, 0, roll)
       for (const a of [-0.185, 0.185])
         for (const b of [-0.124, 0.124])
           contact(x + a * c + b * s, z - a * s + b * c, 0.04, 0.096, 0.63, yaw)
@@ -180,7 +229,7 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
       for (const b of [-1, 1])
         box(x + 0.198 * b, 0.383, v, 0.014, 0.759, 0.014, metal, 'metal', 0, 0, 0.105 * b)
     }
-    box(x - side * rail.reach, rail.height - 0.009, z, 0.018, 0.018, 0.38, metal, 'metal')
+    box(x - Math.cos(yaw) * rail.reach, rail.height - 0.009, z, 0.018, 0.018, 0.38, metal, 'metal')
   }
   // Long live-edge slab against the east window bank.
   solid(-1.94, 0.12, 0.91, 6.33, false)
@@ -194,7 +243,7 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
     const z = -2.67 + j * 0.69
     for (const s of [-1, 1]) {
       const x = -1.94 + s * (0.697 + random() * 0.052)
-      chair(x, z, s, false, j + s + 1)
+      chair(x, z, false, j + s + 1, s > 0 ? 0 : pi, true)
       if (s > 0) seats.push({ x, z, y: 1.22, yaw: -pi / 2 })
       else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.458, 0.7805])
     }
@@ -240,7 +289,7 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
         const px = x + s * 0.745,
           pz = z + dz
         const facing = high ? (-s * pi) / 2 : Math.atan2(-s * 0.745, -dz)
-        chair(px, pz, s, high, i + s + 1, facing + pi / 2)
+        chair(px, pz, high, i + s + 1, facing + pi / 2)
         if (dz > 0 && ((s === -1 && i % 2 === 0) || (s === 1 && i === 2)))
           patrons.push([
             px,

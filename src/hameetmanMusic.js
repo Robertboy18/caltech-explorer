@@ -33,6 +33,13 @@ function grand(k, x, z) {
     f.drum(u, .042, v, .078, .073, .078, ebony, 'metal')
   }
   f.box(.464, 1.324, -.431, .028, .817, .028, brass, 'metal', 0, 0, .184)
+  // Pedal lyre tucked under the keyboard, within its existing solid.
+  f.box(0, .133, -.12, .262, .09, .099, ebony)
+  for (const s of [-1, 1]) f.box(s * .101, .426, -.12, .047, .526, .059, ebony)
+  for (const u of [-.073, 0, .073]) {
+    f.box(u, .401, -.12, .009, .471, .009, brass, 'metal')
+    f.box(u, .104, -.025, .031, .021, .183, brass, 'metal', 0, .143)
+  }
   f.box(0, .688, .14, 1.52, .126, .28, ebony, 'metal')
   f.box(0, .97, -.321, 1.226, .039, .45, brass, 'metal')
   f.box(0, 1.117, -.099, .786, .337, .034, ebony, 'metal', 0, -.22)
@@ -86,10 +93,17 @@ function percussion(k) {
     f.drum(0, 1, 0, diameter, depth, diameter, ebony, 'matte', 0, pi / 2)
     for (const s of [-1,1]) {
       f.drum(0, 1, (depth + .02) * s / 2, diameter - .065, .026, diameter - .065, color, 'matte', 0, pi / 2)
-      f.box(s * (diameter / 2 + .031), .58, 0, .038, 1.12, .041, '#82796b', 'metal')
-      f.box(s * (diameter / 2 + .031), .043, 0, .063, .07, .789, ebony)
+      const u = s * (diameter / 2 + .031)
+      const height = diameter < 1 ? 1.62 : 1.14
+      f.box(u, height / 2, 0, .038, height, .041, '#82796b', 'metal')
+      if (diameter < 1) f.box(s * .163, 1.478, 0, .011, .257, .013, ebony)
+      else f.box(u, 1, 0, .106, .027, .028, '#82796b', 'metal')
+      f.box(u, .043, 0, .063, .07, .789, ebony)
     }
-    if (diameter < 1) f.oval(0, 1, .071, .307, .305, .075, '#6d4520')
+    if (diameter < 1) {
+      f.box(0, 1.611, 0, diameter + .101, .039, .047, '#82796b', 'metal')
+      f.oval(0, 1, .071, .307, .305, .075, '#6d4520')
+    }
   }
 }
 
@@ -114,10 +128,21 @@ export function frautschi(k) {
       drum(x, h - 1.281, z, .213, .031, .213, '#fff4ca', 'light')
     }
   }
+  // The instrument view shows tapered black hangings high on the side
+  // walls. Keep their edges well above the playable floor.
+  const hanging = new BoxGeometry(.925, 2.047, .122)
+  const cloth = hanging.attributes.position
+  for (let i = 0; i < cloth.count; i++) cloth.setX(i, cloth.getX(i) * (1 - .186 * cloth.getY(i)))
+  hanging.computeVertexNormals()
+  const hangCloth = k.profile('acoustic-cloth', 'matte', hanging)
   glazing(k, 2.08, -d, 0, 3.12, .5, 3.64, 3)
+  box(-1.562, h / 2, -d + .099, 2.999, h, .19, '#f2eee8')
+  box(4.737, 1.56, -d + .052, 1.29, 1.273, .081, '#bc9671', 'wood')
   for (const s of [-1,1]) {
     box(s * (w - .61), h - .53, 0, 1.2, 1.01, d * 2, '#252227')
     glazing(k, s * w, .45, -s * pi / 2, 1.395, .66, 5.12, 1)
+    box(s * (w - .101), 3.831, .45, .085, .049, 1.395, ebony)
+    for (const z of [-7.897, -1.317]) hangCloth(s * (w - .421), h - 2.05, z, '#15151b', -s * pi / 2)
     for (const z of [-6.6,-3.35,3.58,6.65]) {
       const f = k.fixture(s * w, z, -s * pi / 2)
       f.box(0, 1.23, .055, .804, 2.46, .09, '#ba885b', 'wood')

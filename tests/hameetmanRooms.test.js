@@ -79,3 +79,27 @@ test('club glazing faces an indoor hall, stays lit after dark and protects the q
     }
   }
 })
+
+test('rear multipurpose glazing leaves a clear threshold and the landing has a tall side light', () => {
+  for (const level of [2, 9]) {
+    const [, w, d, h, build] = hameetmanSpaces[level]
+    const kit = { ...roomKit(31466), w, d, h, dayPanes: [] }
+    try {
+      build(kit)
+      if (level === 2) {
+        const back = kit.dayPanes.filter(p => p.position.z > d - .2)
+        expect(back.some(p => p.position.x < 0)).toBe(true)
+        expect(back.some(p => p.position.x > 0)).toBe(true)
+        for (const pane of back) {
+          expect(Math.abs(pane.position.x) - pane.geometry.parameters.width / 2).toBeGreaterThan(1.16)
+        }
+      } else {
+        const side = kit.dayPanes.find(p => p.position.x > w - .2)
+        expect(side?.geometry.parameters.height).toBeGreaterThan(2)
+        expect(side?.geometry.parameters.width).toBeLessThan(.7)
+      }
+    } finally {
+      kit.dispose()
+    }
+  }
+})

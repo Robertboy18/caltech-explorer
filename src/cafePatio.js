@@ -5,7 +5,7 @@ import { cafeOrigin } from './cafeView'
 import { terraceOutdoor, patioTrees, terrace } from './terrace'
 import { browneTrees, browneWest } from './browne'
 import { diningCourt, plazaGrade } from './plazas'
-import { hameetmanPassage } from './hameetman'
+import { hameetmanPassage, hameetmanShop, patioEntry } from './hameetman'
 import { isBulb, windowGlow } from './lighting'
 import { contactShade } from './contactShade'
 import { leafGeometry, spray } from './grove'
@@ -83,6 +83,7 @@ function backdrop(b) {
     for (const h of [1.94, 5.19]) b.box(181.77, h, 21.61 + j * 3.2, 0.17, 1.63, 1.32, '#435457')
   for (let j = 0; j < 11; j++) b.box(112.6 + j * 2.85, 4.71, -31.54, 1.86, 3.42, 0.31, '#435557')
   redSurround(b.box)
+  patioEntry(b, 0)
   b.box(168.12, 3.73, 48.8, 20.45, 7.82, 20.22, '#c59972')
   b.box(168, 7.77, 48.8, 21.41, 0.27, 21.18, '#884f39')
   for (let j = 0; j < 6; j++) {
@@ -96,12 +97,7 @@ function backdrop(b) {
   // Upper wing over the open passage. The west side is the shop return.
   b.box(132.4, 7.36, 60.44, 33.4, 6.62, 14.88, '#f8f7f2')
   b.box(144.6, 7.23, 52.93, 1.81, 3.93, 0.25, '#476878')
-  b.box(123.26, 1.55, 61.52, 9.95, 5, 12.71, '#484442')
-  for (let i = 0; i <= 10; i++) b.box(133.57, 2.03, 53 + 1.488 * i, 0.12, 4.04, 0.05, '#343438')
-  for (const h of [0.113, 3.22])
-    b.box(133.57, h, 60.44, 0.11, h < 1 ? 0.224 : 0.06, 14.88, '#474749')
-  for (let j = 0; j < 5; j++) b.box(128.23 + 1.33 * j, 2, 67.88, 0.045, 4, 0.11, '#373433')
-  b.box(130.89, 2.96, 67.88, 5.36, 0.05, 0.12, '#373433')
+  hameetmanShop(b, 0)
   hameetmanPassage(b, 0)
   for (const [x, z] of [
     [132.61, 17.83],

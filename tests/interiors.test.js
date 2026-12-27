@@ -702,3 +702,44 @@ test('Browne can be entered at either pair of glass doors, away from the service
   expect(code(157.49, 14.98)).not.toEqual('052')
   expect(code(172.24, -8.93)).not.toEqual('052')
 })
+
+test('the street and the local patio alternate without painting the same rails twice', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    // At the centre of the lower push bar, the local patio owns the entire
+    // rail. When the live campus supplies it there must be no second surface.
+    const ray = new Raycaster(new Vector3(-2, 1.035, -20.41 + .514), new Vector3(-1, 0, 0))
+    const rails = () => ray.intersectObject(room.scene).filter(hit =>
+      hit.point.x < -3.34 && hit.point.x > -3.49 && !hit.object.material.transparent)
+    ray.layers.set(0)
+    expect(rails()).toHaveLength(0)
+    ray.layers.set(2)
+    expect(rails().length).toBeGreaterThan(0)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('the black storefront sill ends at the active patio doorway', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    const sill = z => {
+      const ray = new Raycaster(new Vector3(-2, 0.195, z), new Vector3(-1, 0, 0))
+      return ray.intersectObject(room.scene).some(hit => hit.point.x < -3.17 &&
+        hit.point.x > -3.4 && !hit.object.material.transparent)
+    }
+    for (const z of [-21.02, -20.41, -19.80]) {
+      expect(room.exitTo({ x:-2.91, z })).toEqual(patioExit)
+      expect(sill(z)).toBe(false)
+    }
+    // The low rail still runs up to each jamb.
+    expect(sill(-19.20)).toBe(true)
+    expect(sill(-21.77)).toBe(true)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
