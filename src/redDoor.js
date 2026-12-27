@@ -83,7 +83,7 @@ function shell({ box, drum, solid, panel }) {
       box(-3.165, 3.96, z - .718, .086, .092, 1.376, '#404345')
       box(-3.18, low, z - .718, .032, .024, 1.35, '#22262a')
     }
-    if (j < 19) box(-3.3, 1.73, z - 0.718, 0.018, 3.03, 1.389, '#a6d0dc', 'glass')
+    if (j < 17) box(-3.3, 1.73, z - 0.718, 0.018, 3.03, 1.389, '#a6d0dc', 'glass')
   }
   for (const y of [3.19, 3.99])
     box(-3.295, y, -8.265, .2, .065, 27.32, frame)
@@ -91,6 +91,16 @@ function shell({ box, drum, solid, panel }) {
   // have their own low rails, on the same plane as the entrance pulls.
   const middle = marketDoor.originZ - patioGlass.z
   const opening = 2 * patioGlass.halfLeaf
+  // Set the final bays into the patio frame, behind the near side of
+  // the aluminium rails. A continuous pane here would veil both leaves.
+  const east = marketDoor.x - patioGlass.x
+  for (const [a, b] of [[-21.925, middle-opening], [middle+opening, 5.38 - 17 * 1.437]])
+    box(east - .014, 1.73, (a+b)/2, .018, 3.03, b-a, '#a6d0dc', 'glass')
+  const doorPane = east - patioGlass.pane
+  for (const s of [-1, 1])
+    box(doorPane, 1.335, middle + s * patioGlass.halfLeaf,
+      .018, 2.4, opening - .111, '#bad7d7', 'glass')
+  box(doorPane, 2.889, middle, .018, .558, opening * 2, '#a6d0dc', 'glass')
   for (const [a, b] of [[-21.925, middle-opening], [middle+opening, 5.395]])
     box(-3.295, .16, (a+b)/2, .2, .23, b-a, frame)
   // Pankow cafeteria views 1 and 6 show fixed sidelights beside the pair.

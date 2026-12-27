@@ -743,3 +743,42 @@ test('the black storefront sill ends at the active patio doorway', () => {
     vi.unstubAllGlobals()
   }
 })
+
+test('the last café light strip reaches the recessed patio door glass', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    const ray = new Raycaster(new Vector3(-2, 1.6, -19.75), new Vector3(-1, 0, 0))
+    const hit = ray.intersectObject(room.scene).find(hit => hit.object.material.name === 'glass')
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <opaque_fragment>' }
+    hit.object.material.onBeforeCompile(shader)
+    const planes = [...shader.fragmentShader.matchAll(/abs\(pane\.x\+([\d.]+)\)/g)]
+    expect(planes.some(([, x]) => Math.abs(hit.point.x + Number(x)) < .02)).toBe(true)
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+test('patio glass sits behind the two push rails and follows the outer jambs', () => {
+  const room = redDoorRoom()
+  try {
+    room.scene.updateMatrixWorld()
+    for (const [y, z] of [
+      [1.4, -21.65], [1.4, -20.924], [1.4, -19.896], [1.4, -19.17],
+      [2.9, -20.41], [3.12, -19.896],
+    ]) {
+      const ray = new Raycaster(new Vector3(-2, y, z), new Vector3(-1, 0, 0))
+      const glazing = ray.intersectObject(room.scene).filter(hit =>
+        hit.object.material.name === 'glass' && hit.point.x > -3.5 && hit.point.x < -3)
+      expect(glazing).toHaveLength(1)
+      // The east face is at campus x 133.57. A pane in front of the
+      // jamb at x 133.55 would veil the metal and the safety notices.
+      expect(glazing[0].point.x).toBeLessThan(-3.35)
+      expect(glazing[0].point.x).toBeGreaterThan(-3.41)
+    }
+  } finally {
+    room.dispose()
+    vi.unstubAllGlobals()
+  }
+})

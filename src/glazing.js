@@ -108,6 +108,8 @@ const surface = new Set([
 ])
 const finishes = new Map([...surface].map((c) => [c, 1]))
 for (const c of patioTeak) finishes.set(c, 21)
+// Satin door frames share the metal atlas without the weathering on exposed zinc.
+for (const c of ['#c6c8c4', '#bbb9b1']) finishes.set(c, 22)
 for (const c of [
   '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
   '#ab683c',
@@ -408,6 +410,7 @@ export function glazing(shader, centerGrade) {
      surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
      surface-=recess*.36;
    }else if(pane>2.5&&pane<3.5){
+     if(id==22) surface=1.+.065*fine;
      // Zinc and aluminium battens pick up cool sky light at grazing angles.
      outgoingLight+=(.02+.088*fresnel)*vec3(.67,.81,.97)*(1.-lamps);
    }else if(pane>3.5){

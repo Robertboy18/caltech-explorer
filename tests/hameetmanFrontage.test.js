@@ -58,3 +58,15 @@ test('the patio exit and the storefront share one opening and rail section', asy
   expect(rails.filter(([,y,,h]) => y>1 && h>2)).toHaveLength(4)
   expect(rails.some(([u,,w]) => Math.abs(u)<w/2)).toBe(false)
 })
+
+test('the east doors and Jorgensen pulls use satin metal without concrete panel joints', async () => {
+  const { isWindow, reflects } = await import('../src/glazing')
+  const { boxes } = facade()
+  const rails = boxes.filter(b => b.x > 133.59 && b.x < 133.63 && b.z > 50.3 && b.z < 52.4 &&
+    b.y > 1 && b.y < 1.11 && b.w > .9)
+  expect(rails).toHaveLength(2)
+  for (const colour of [...rails.map(b => b.colour), '#bbb9b1']) {
+    expect(reflects(colour)).toBe(22)
+    expect(isWindow(reflects(colour))).toBe(false)
+  }
+})

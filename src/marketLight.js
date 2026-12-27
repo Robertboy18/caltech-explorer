@@ -1,5 +1,6 @@
 import { air } from './weather'
 import { orderDesk } from './storeLobby'
+import { marketDoor, patioGlass } from './marketDoor'
 
 // The room axes are the reverse of campus X and Z. The east mullions, north
 // entrance and table coordinates match the public geometry in redDoor.js.
@@ -90,7 +91,8 @@ function stripReflections(shader, daylight) {
       '#include <opaque_fragment>',
       `
       vec3 ray=pane.xyz-cameraPosition;
-      bool east=abs(pane.x+3.3)<.02;
+      bool east=abs(pane.x+3.3)<.02 ||
+        abs(pane.x+${(patioGlass.x + patioGlass.pane - marketDoor.x).toFixed(3)})<.02;
       bool endWall=pane.z>5.35 || abs(pane.z+21.906)<.019;
       if(pane.w<.01 && ray.y>.04 && pane.y<3.255 && (east || endWall)) {
         vec2 probe=pane.xz+ray.xz*(3.255-pane.y)/ray.y*(east ? vec2(-1.,1.) : vec2(1.,-1.));

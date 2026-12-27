@@ -364,7 +364,8 @@ function rdMark(b, { pt }, x, y, w, h, tint) {
 // fastened through the glass. The independent opener is on the north side.
 export function patioEntry(b, y, clear) {
   const f = facade(b, patioGlass.x, y, patioGlass.z, PI / 2)
-  if (clear) pane(clear, f, -1.028, 1.028, 0.09, 4.04, 0.009)
+  const edge = 2 * patioGlass.halfLeaf
+  if (clear) pane(clear, f, -edge, edge, 0.09, 4.04, patioGlass.pane)
   const { box, pt } = f
   const alloy = '#c6c8c4'
   patioRails((u, v, w, h) => box(u, v, .039, w, h, .123, alloy))

@@ -52,7 +52,7 @@ export function doorFrame(bar, pane) {
 
 // The courtyard doors have their own brushed frame. Coordinates are relative
 // to the centre of the pair, measured along the outside wall from south to north.
-export const patioGlass = { x: 133.57, z: 51.34, halfLeaf: .514, pull: .157 }
+export const patioGlass = { x: 133.57, z: 51.34, halfLeaf: .514, pull: .157, pane: .009 }
 export function patioRails(draw) {
   for (const s of [-1, 1]) {
     const u = s * patioGlass.halfLeaf
