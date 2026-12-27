@@ -70,6 +70,8 @@ export function lloyd(k) {
   // The Lloyd lamp photo shows a honey-colored piano beside the drapes.
   const piano = k.fixture(-3.01, -4.11, 0.45)
   piano.solid(0, 0, 1.58, 1.84, true, 1.25)
+  // A saved link must not land in the wedge against the curtains.
+  k.solid(-3.82, -5, .45, .10, false, 0, 1.25)
   piano.rounded(0, 0.851, 0, 1.58, 0.23, 1.74, '#ad6529', 'wood')
   piano.drum(0.312, 0.844, -0.624, 0.94, 0.22, 0.92, '#ae682b', 'wood')
   piano.box(0, 0.754, 0.91, 1.366, 0.065, 0.254, cream)

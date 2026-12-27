@@ -234,6 +234,8 @@ export function fairchild(k) {
   // Printer bench and reading stations just inside the stair.
   oakDesk(k, -5.73, -10.182, 2.32, 0.829, false)
   for (const x of [-5.17, -6.26]) chair(k, x, -9.429, pi, oak, true)
+  // The printer closes the space between these two seats.
+  k.solid(-5.715, -9.429, .1, .08, false, 0, .85)
 }
 
 export function gates(k) {

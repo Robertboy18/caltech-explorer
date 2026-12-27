@@ -292,6 +292,8 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
       drum(x, h / 2, z, 0.099, h, 0.099, metal, 'metal')
       drum(x, 0.037, z, 0.644, 0.063, 0.644, metal, 'metal')
     } else {
+      // Fill just the pocket between the angled backs and the glass.
+      solid(x - 1.1, z, 0.1, 0.1, false, pi / 4, 0.85)
       drum(x, h, z, 1.16, 0.043, 1.16, '#fffafa')
       base(x, 0, z, '#f4ede3')
     }
