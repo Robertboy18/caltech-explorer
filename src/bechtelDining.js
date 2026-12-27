@@ -1,4 +1,4 @@
-import { gateTrees, gatePaving, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
+import { gateTrees, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts,
   gardenFurniture, northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps, westApron, courtTrees } from './pavilionPlan'
 // The pavilion faces west along local -Z. North (+X) overlooks the student
 // courtyard. The south patio faces Moore Walk. The window and door rhythms
@@ -9,6 +9,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { roomKit, painted } from './roomKit'
 import { sides, pool } from './roomDetails'
 import { table } from './roomFurniture'
+import { southView, southWalk, porchSoffit } from './pavilionOutlook'
+import { mooreTrees, annenbergTrees } from './mooreWalk'
 import { leafGeometry } from './grove'
 
 const pi = Math.PI,
@@ -102,14 +104,14 @@ function pendantGlass({ w, d, h }, runs) {
        vec2 lampUV=(hallPoint.xz+reflected.xz*height/max(reflected.y,.01)) /
          vec2(${(2 * w).toFixed(2)},${(-2 * d).toFixed(2)})+.5;
        vec2 edge=abs(lampUV-.5);
-       float visible=step(0.,height)*smoothstep(.01,.04,reflected.y)*
-         (1.-smoothstep(.48,.5,max(edge.x,edge.y)));
+       float visible=smoothstep(0.,.32,height)*smoothstep(.01,.04,reflected.y)*
+         (1.-smoothstep(.43,.5,max(edge.x,edge.y)));
        vec3 light=texture2D(map,lampUV).rgb*visible;
        float grazing=pow(1.-clamp(abs(dot(sight,hallNormal)),0.,1.),3.);
        float daylight=diffuseColor.r;
        vec3 tint=vec3(.29,.437,.505)*daylight;
-       diffuseColor=vec4(tint*(1.-.74*visible)+light*1.07,
-         .066+.22*grazing+light.r*(.41-.17*daylight));`,
+       diffuseColor=vec4(tint*(1.-.74*visible)+light*.83,
+         .066+.22*grazing+light.r*(.36-.21*daylight));`,
     )
   }
   return { map, project }
@@ -143,7 +145,8 @@ function enclosure(k, runs) {
     const f = k.fixture(s * w, 0, (-s * pi) / 2)
     glazing(f, d * 2, 3.86, sidePosts, sideDoors)
     f.box(0, 4.23, 0, d * 2, 0.78, 0.33, oak, 'wood')
-    f.box(0, 3.9, -0.94, d * 2, 0.123, 1.92, '#af743f', 'wood')
+    if (s < 0) porchSoffit(k)
+    else f.box(0, 3.9, -0.94, d * 2, 0.123, 1.92, '#af743f', 'wood')
     for (const x of beams) {
       f.box(x, 1.93, 0.094, 0.184, 3.86, 0.178, frame, 'metal')
       f.box(x, 3.95, 0.18, 0.29, 0.27, 0.16, frame)
@@ -215,18 +218,12 @@ const trees = [
   ...[
     ...courtTrees, [40, -311, 8], [67, -310, 8],
     [75, -305, 6], [92, -309, 9], ...gateTrees,
+    // Three established trunks in the outdoor scene predate the new row.
+    [84.73,-252.56,12.96], [30.06,-256.05,12.94], [29.31,-252.79,9.02],
+    ...mooreTrees, ...annenbergTrees.slice(0,6),
   ].map(([x, z, h]) => [...fromCampus(x, z), h]),
   [10, -18, 5.9],
   [-5.6, -19.2, 6.7],
-  [-13.8, 19.5, 6.3],
-  [-24, 22, 8.2],
-  [-30.6, 14, 7.9],
-  [-30.2, -19.8, 8.6],
-  [-16.3, -2, 5.9],
-  [-15.8, 5, 5.3],
-  [-15.5, 13, 6.7],
-  [-24.1, 1.4, 7.2],
-  [-22, -10, 7.8],
 ]
 
 // A small room-local canopy atlas. Keep the outdoor world and its shadow
@@ -272,9 +269,9 @@ function paving(k) {
   // the indoor motion survey.
   const map = painted(768, 768, (c) => {
     c.scale(6, 6)
-    c.translate(72, 64)
+    c.translate(72, 54)
     c.fillStyle = '#a3b777'
-    c.fillRect(-72, -64, 128, 128)
+    c.fillRect(-72, -54, 128, 128)
     c.fillStyle = '#ccb69e'
     c.fillRect(-15.5, -22, 31, 39)
     c.fillStyle = '#ede4db'
@@ -282,14 +279,6 @@ function paving(k) {
     c.fillRect(-18, -17.6, 29, 2.1)
     c.fillRect(11.4, -23, 1.7, 38)
     c.fillRect(25.7, -27, 5, 52)
-    // Moore Walk is at a slight angle to the pavilion.
-    c.save()
-    c.rotate(-0.138)
-    c.fillRect(-28, -17.2, 15, 2.6)
-    c.fillRect(-28, 7.9, 15, 2.6)
-    c.fillStyle = '#b39179'
-    c.fillRect(-28.7, -32, 3, 64)
-    c.restore()
     c.fillStyle = '#5b5f693b'
     c.fillRect(-10.3, -12.4, 19.8, 25.4)
     c.fillStyle = '#928c806e'
@@ -302,7 +291,7 @@ function paving(k) {
     c.translate(ox, oz)
     c.rotate(pi/2 + pavilion.angle)
     westApron(c)
-    gatePaving(c)
+    southWalk(c)
     for (const [x,z] of bikeHoops) pool(c, x, z, .34, .81, '#37261b91')
     for (const [x,z] of courtPlanters) pool(c, x, z, 1.93, 1.48, '#37261bad')
     pool(c, 50.14, -289.16, 6.4, 1.73, '#392f2689')
@@ -313,7 +302,7 @@ function paving(k) {
       pool(c, x + 1.2, z - 1, h * 0.58, h * 0.42, '#31403e68')
     }
   })
-  return k.panel(-8, -0.025, 0, 128, 128, map, 0, -pi / 2).material
+  return k.panel(-8, -0.025, 10, 128, 128, map, 0, -pi / 2).material
 }
 
 function patio(k) {
@@ -390,19 +379,7 @@ function courtyard(k) {
     const [u, v] = fromCampus(x, z)
     court.box(u, y, v, w, h, d, tint, 'matte', -turn, 0, slope)
   })
-  // Moore Laboratory's U shape closes the view across the walk. These
-  // three faces follow the campus footprint in the pavilion's local frame.
-  for (const [x, z, width, bays] of [
-    [-44.22, 8.82, 19.94, 5],
-    [-63.54, -12.23, 26.7, 8],
-    [-50.75, -37.8, 19.94, 5],
-  ]) {
-    const f = court.fixture(x, z, pi / 2 + 0.138)
-    f.box(0, 5.72, -8, width, 11.66, 16, '#d6cabc')
-    for (let i = 0; i < bays; i++)
-      for (const y of [1.81, 5.56, 9.31])
-        f.box(((i + 0.5) / bays - 0.5) * width, y, 0.03, 1.79, 1.87, 0.13, '#53606c')
-  }
+  southView(court)
   patio(court)
   const canopy = planting(court)
   k.assembly.add(canopy)
