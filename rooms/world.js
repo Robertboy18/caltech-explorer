@@ -9,6 +9,7 @@ import {
   tickActivities,
   releaseActivities,
 } from './activities.js'
+import { releaseMatch, refusesBall } from './match.js'
 
 export function createWorld(wall) {
   return {
@@ -17,12 +18,15 @@ export function createWorld(wall) {
     objects: createObjects(),
     activities: createActivities(),
     soccer: newMatch(),
+    // The shared soccer match, if one is on (rooms/match.js).
+    football: null,
   }
 }
 
 export function releaseWorld(s, p, now, explicit) {
   releaseObjects(s, p, now, explicit)
   releaseActivities(s, p, now)
+  releaseMatch(s, p, now, explicit)
   talkTo(s, p, null, now)
   if (explicit) releaseBuddy(s.world.motion, p.id, now)
   if (explicit) delete s.world.motion.falls[p.id]
@@ -32,7 +36,8 @@ export function worldCommand(s, p, msg, now, wall) {
   if (msg.type === 'environment')
     return s.host === p.id && changeEnvironment(s.world, msg, now, wall)
   if (msg.type === 'activity') return activityAction(s, p, msg, now)
-  if (msg.type === 'ball') return touchBall(s.world, p.pose, msg, now)
+  if (msg.type === 'ball')
+    return !refusesBall(s.world, msg.pitch) && touchBall(s.world, p.pose, msg, now)
   if (msg.type === 'buddy') {
     if (msg.student === null) return releaseBuddy(s.world.motion, p.id, now)
     if (!Number.isInteger(msg.student) || msg.student < 0) return false

@@ -1,3 +1,5 @@
+import { validAct } from '../match/wire.js'
+
 // Public presentation and wire format shared with the loopback Worker.
 // Avatars have assigned names. A room never needs a real name or location.
 export const nicknames = [
@@ -141,8 +143,24 @@ const commands = new Set([
   'leave',
   'resync',
   'delete',
+  'match',
 ])
 const positive = (n) => Number.isSafeInteger(n) && n > 0
+const within = (n, least, most) => Number.isInteger(n) && n >= least && n <= most
+// Soccer matches. Switches are 0 or 1, as booleans have reserved names above.
+function validMatch(m) {
+  if (m.action === 'act') return validAct(m)
+  if (m.action === 'join') return within(m.team, -1, 1)
+  if (m.action === 'create')
+    return (
+      within(m.field, 0, 1) &&
+      [2, 3, 5].includes(m.format) &&
+      within(m.level, 0, 2) &&
+      within(m.minutes, 1, 10) &&
+      [m.offside, m.decider, m.walls].every((v) => within(v, 0, 1))
+    )
+  return ['watch', 'leave', 'start', 'end', 'rematch'].includes(m.action)
+}
 // Check the envelope here. The authoritative handlers separately check the
 // game-specific ranges, permissions, distances and occupancy against live state.
 export function validCommand(m) {
@@ -156,6 +174,7 @@ export function validCommand(m) {
       (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
+  if (m.type === 'match') return validMatch(m)
   if (m.type === 'ball')
     return (
       (m.pitch === 0 || m.pitch === 1) &&

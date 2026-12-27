@@ -5,6 +5,7 @@ import { roomNow, wake, sleep, retention } from './lifetime.js'
 import { teammateLanding } from './teleport.js'
 import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
+import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -100,6 +101,7 @@ export function attachment(p) {
   } = p
   return {
     frames: p.frames,
+    watch: p.watch,
     command: p.command,
     exiting: p.exiting,
     alias: p.alias,
@@ -133,6 +135,7 @@ export function restore(s, active, now) {
   s.world.motion.rules = rules
   // A world saved before there was soccer still shares its balls.
   s.world.soccer ??= newMatch()
+  s.world.football ??= null
   s.revision ??= 0
   s.elapsed ??= 0
   if (active.length) wake(s, now)
@@ -148,6 +151,8 @@ export function restore(s, active, now) {
   }
   for (const p of s.players) if (!p.until && !active.some((v) => v?.id === p.id)) leave(s, p, now)
   for (const c of s.carts) if (c.passenger) copyDriver(s, c)
+  // After the dropped have given up their slots, so none is asked to take.
+  resumeMatch(s, roomNow(s, now))
   prune(s, now)
   if (!s.players.some((p) => !p.until)) s.expiresAt ??= checkpoint + retention
   return s
@@ -231,6 +236,8 @@ function disembark(s, id) {
 export function leave(s, p, now, explicit = false) {
   disembark(s, p.id)
   releaseWorld(s, p, roomNow(s, now), explicit)
+  // A new link says again whether it shows matches.
+  delete p.watch
   // A private draft goes only to the host it was submitted to.
   const withdrawn = []
   if (s.host === p.id)
@@ -261,6 +268,9 @@ export function handle(s, p, msg, now) {
   }
   // A rider can always release a seat. Once empty this operation is a no-op.
   if (msg.type === 'park') return disembark(s, p.id) ? changed : undefined
+  // Kicks and tackles in a match have their own allowance.
+  if (msg.type === 'match' && msg.action === 'act')
+    return actCommand(s, p, msg, now, roomNow(s, now))
   // Count other commands, including messages rejected below.
   p.budget = Math.min(26, (p.budget ?? 26) + Math.max(0, now - (p.refill ?? now)) * 0.018)
   p.refill = now
@@ -275,6 +285,8 @@ export function handle(s, p, msg, now) {
   )
     return
   switch (msg.type) {
+    case 'match':
+      return matchCommand(s, p, msg, t)
     case 'buddy':
     case 'talk':
     case 'environment':
@@ -300,6 +312,7 @@ export function handle(s, p, msg, now) {
       if (!pose) return { event: { type: 'teleportError', seq: msg.seq }, to: [p.id] }
       p.pose = pose
       p.arrived = undefined
+      noteJump(s, p, t)
       return {
         event: { type: 'move', id: p.id, pose, jump: true, teleport: msg.seq },
         world: activityJump(s, p, t),
@@ -329,6 +342,7 @@ export function handle(s, p, msg, now) {
           if (buddy?.owner === p.id) buddy.goal = { x: was.x, z: was.z }
       }
       pose = p.pose = result.pose
+      if (jump || !was || was.room !== pose.room) noteJump(s, p, t)
       if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
       const jumped = jump || result.jump || !was || was.room !== pose.room
