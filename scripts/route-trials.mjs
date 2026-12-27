@@ -1,7 +1,46 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { campus } from '../src/wayfinding/grid.js'
 
+export function replayPath(env) {
+  if (!env.REPLAY_ROUTES) return null
+  const mixed = ['FROM', 'STOPS', 'RANDOM_ROUTES'].filter((flag) => env[flag])
+  if (mixed.length) throw Error('REPLAY_ROUTES cannot be combined with ' + mixed.join(', '))
+  return env.REPLAY_ROUTES
+}
+
+// Turn an earlier routes.json back into trials. Saved results are ignored so
+// every leg is planned and checked again against the live geometry.
+export function parseReplay(text, visits) {
+  let rows
+  try {
+    rows = JSON.parse(text)
+  } catch (error) {
+    throw Error('REPLAY_ROUTES is not valid JSON: ' + error.message)
+  }
+  if (!Array.isArray(rows) || !rows.length)
+    throw Error('REPLAY_ROUTES needs a non-empty array of routes')
+  return rows.map((row, n) => {
+    const fail = (reason) => {
+      throw Error(`REPLAY_ROUTES row ${n}: ${reason}`)
+    }
+    const { i, name, code, from } = row ?? {}
+    if (!Array.isArray(from) || from.length !== 2 || !from.every(Number.isFinite))
+      fail('from must be finite [x,z]')
+    if (!Number.isInteger(i) || !visits[i]) fail('invalid destination index ' + i)
+    if (name !== visits[i].short || code !== visits[i].code)
+      fail(`destination ${i} was ${name} (${code}), now ${visits[i].short} (${visits[i].code})`)
+    return { i, from }
+  })
+}
+
 export async function routeTrials(page, dir) {
+  const file = replayPath(process.env)
+  const replay =
+    file &&
+    parseReplay(
+      await readFile(file, 'utf8'),
+      await page.evaluate(() => qa.data.visits.map(({ short, code }) => ({ short, code }))),
+    )
   if (process.env.DETOURS === '1') await detours(page, dir)
   if (process.env.ROUTE_WALK === '1') await walkRoute(page, dir)
   const rows = []
@@ -17,11 +56,12 @@ export async function routeTrials(page, dir) {
     qa.routing = await qa.engine(qa.data.paths)
   })
   // Add RANDOM_ROUTES=200 STOPS=all to a ROUTE_TRIALS=1 run of scripts/realism.mjs.
-  // Repeat a failing query with FROM=x,z STOPS=i. Exclude the private terrace
+  // Repeat a failing query with FROM=x,z STOPS=i, or a whole earlier run with
+  // REPLAY_ROUTES=.cache/realism/<label>/routes.json. Exclude the private terrace
   // from randomized requests but keep it in the fixed directory sweep.
   const count = Number(process.env.RANDOM_ROUTES ?? 0)
   if (!Number.isSafeInteger(count) || count < 0) throw Error('Use RANDOM_ROUTES=N')
-  const trials = indices.map((i) => ({ i, from: origin }))
+  const trials = replay || indices.map((i) => ({ i, from: origin }))
   if (count) {
     const random = await page.evaluate(
       ({ count, indices, campus }) => {
