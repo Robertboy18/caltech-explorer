@@ -26,10 +26,13 @@ export function flightRoofs(b,o) {
       const [x,z]=a,[u,v]=c
       b.quad([x,foot,z],[u,foot,v],[u,top,v],[x,top,z],cream)
     }
-    for (let i=5;i<9;i++) {
-      returnWall(main.ring[i],main.ring[i+1],main.deck,i===8?east.deck:west.deck)
+    if (o.lab.returns) {
+      for (const edge of o.lab.returns) returnWall(...edge)
+    } else {
+      for (let i=5;i<9;i++)
+        returnWall(main.ring[i],main.ring[i+1],main.deck,i===8?east.deck:west.deck)
+      returnWall(east.ring.at(-1),east.ring[0],east.deck,west.deck)
     }
-    returnWall(east.ring.at(-1),east.ring[0],east.deck,west.deck)
   }
 
   for (const {l,t,r,d,top} of plant) {

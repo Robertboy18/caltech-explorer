@@ -1,4 +1,5 @@
 import { SphereGeometry } from 'three'
+import { centerDeck, eastDeck, southDeck, seam, returnSeam } from './engineeringPlan'
 import { arch } from './east'
 import { windowGlow } from './lighting'
 import { hedge, lamp, rack } from './walkDetails'
@@ -18,8 +19,20 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     for(let j=1;j<rows;j++)box(u,v+H*(j/rows-.5),w,.044,.18,.05,frame)
   }
   if(code==='085' && i>=5 && i<17){
-    plane(0,-4,L,h+4,0,plaster)
-    for(let u=4.7;u<L;u+=4.7)box(u,h/2,L*.001,h,.01,.036,'#cfc7b6')
+    const z0=pos(0,0,0)[2]
+    function wall(start,length,top){
+      const H=top-base
+      plane(start,-4,length,H+4,0,plaster)
+      for(let u=4.7;u<length;u+=4.7)
+        box(start+u,H/2,length*.001,H,.01,.036,'#cfc7b6')
+    }
+    if(i===12){
+      wall(0,z0-seam,eastDeck)
+      wall(z0-seam,L-z0+seam,centerDeck)
+    }else if(i===8){
+      wall(0,z0-returnSeam,southDeck)
+      wall(z0-returnSeam,L-z0+returnSeam,centerDeck)
+    }else wall(0,L,i<7?base+h:i===7?southDeck:i<=11?eastDeck:centerDeck)
     if(i===5){
       // Roll-up loading bay and side entrance.
       light(6.1,1.47,2.4,3.1,2,1,sand)
@@ -31,11 +44,15 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     }
     if(i===7 || i===9){
       for(let j=0;j<3;j++)light((j+.5)*L/3,2.8,4.2,1.05,3,1)
-      box(m,4.45,L,.21,1.12,2.38,steel)
+      const v=(i===7?southDeck:eastDeck)-base-.11
+      box(m,v,L,.21,1.12,2.38,steel)
+      const [x,y,z]=pos(m,v,1.12),[X,,Z]=pos(L,v,1.12)
+      b.contacts?.box(x,z,L,2.38,Math.atan2(z-Z,X-x),y-.105,y+.105)
     }
     if(i===12){
-      light(L-4.32,5.85,7.13,3.92,4,2,'#969590')
-      for(let j=0;j<5;j++)box(L-7.88+j*1.78,6,.067,4.55,.22,.21,'#b4b6b5')
+      const u=z0+183.25, v=7.25-base
+      light(u,v,5.08,2.84,1,1,'#969590')
+      for(let j=-2;j<=2;j++)box(u+j*1.25,v,.071,3.31,.227,.211,'#b4b6b5')
     }
     if(i===16){
       const u=pos(0,0,0)[2]+194

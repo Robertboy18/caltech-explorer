@@ -25,6 +25,7 @@ import { shopRoofs } from './shopRoofs'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
+import { joint, centerDeck } from './engineeringPlan'
 import { flightRoofs } from './flightRoofs'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
@@ -577,7 +578,9 @@ function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '020' && ring === p) return schlingerSides(b,o,i,len,plane,box,pos,ground)
       // The north wall continues above LIGO. Keep the exposed ground floor.
       if (o.code === '085' && ring === p && i === 17) {
-        serviceWall(o,i,len,plane,box)
+        const cut=(x-joint)/(x-X)*len
+        serviceWall({...o,h:centerDeck-o.base},i,cut,plane,box)
+        serviceWall(o,i,len-cut,(u,...args)=>plane(cut+u,...args),(u,...args)=>box(cut+u,...args))
         return facadeBay(b,{...o,h:h/3},len,plane,box,pos,rnd,ground)
       }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))

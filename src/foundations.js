@@ -1,3 +1,4 @@
+import { engineeringRoof, westDeck as shopDeck } from './engineeringPlan'
 import { flightLabPlan } from './flightLabPlan'
 import { northWilsonPlan } from './northWilson'
 import { truss, westDeck, solarTop, panels } from './hollistonDeck'
@@ -136,7 +137,7 @@ export function placeBuilding(o, ground) {
   // One-story Bridge Annex shares the north arcade floor datum.
   if(o.code==='034'){o.base=.9;o.h=4.6}
   if(o.code==='094'){o.base=ground(195,-221)+.48;o.h=6.36}
-  if(o.code==='085'){o.base=ground(204,-194);o.h=9.9}
+  if(o.code==='085'){o.base=ground(204,-194);o.h=shopDeck-o.base}
   if(o.code==='082')o.h=3.25
   if(o.code==='084'){
     o.base=ground(213.1,-117.75)
@@ -219,7 +220,7 @@ export function placeBuilding(o, ground) {
     }
   }
   o.top = o.base + (/Beckman Auditorium/.test(o.name) ? 20.25 : o.code === '032' ? hall.peak : o.h + 2)
-  const lab = flightLabPlan(o)
+  const lab = o.code==='085' ? engineeringRoof(o.p) : flightLabPlan(o)
   if (lab) {
     o.lab = lab
     o.top = lab.peak
