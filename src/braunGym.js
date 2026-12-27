@@ -39,6 +39,28 @@ function doors(frame, x, sign, glazed = false) {
   panel(x, 2.386, 0.137, 0.527, 0.213, sign)
 }
 
+// The BEAVERS end looks up at the cardio equipment. The lower lights
+// are shorter than the upper ones. Only model silhouettes visible through
+// the glass, in the existing wall and backboard batches.
+function gallery({ box }, u) {
+  box(u, 5.375, 0.037, 4.21, 2.106, 0.066, u < 0 ? 0x455568 : 0x586c80)
+  box(u, 5.012, 0.081, 4.08, 0.044, 0.016, iron)
+  for (let i = -3; i <= 3; i++) box(u + i * 0.51, 4.68, 0.081, 0.026, 0.62, 0.016, iron)
+  // Consoles and handrails stand out against the lighter rear wall.
+  for (const j of u < 0 ? [-1.48, -0.57, 0.65, 1.43] : [-0.7, 1.27]) {
+    const x = u + j
+    box(x, 4.947, 0.104, 0.105, 1.16, 0.023, ink)
+    box(x, 5.581, 0.104, 0.478, 0.296, 0.033, 0x1e232b)
+    box(x, 5.293, 0.104, 0.724, 0.065, 0.027, ink)
+  }
+  for (const j of [-1.17, 1.29])
+    box(u + j, 6.074, 0.092, 0.356, 0.04, 0.028, 0xa3b2bf)
+  box(u, 5.375, 0.131, 4.12, 2.016, 0.012, 0xa2b7cc, 'glass')
+  for (const j of [-2, -1, 0, 1, 2])
+    box(u + j * 1.03, 5.375, 0.145, Math.abs(j) === 2 ? 0.09 : 0.049, 2.106, 0.066, ink)
+  for (const y of [4.363, 5.12, 6.387]) box(u, y, 0.153, 4.21, 0.077, 0.069, ink)
+}
+
 function ends(kit, sign, badge) {
   const endWash = wallWash(W * 2, 6)
   let display
@@ -66,17 +88,7 @@ function ends(kit, sign, badge) {
       box(s * doorX + 1.643, 1.051, 0.232, 0.135, 0.121, 0.015, 0xc0b9a4)
     }
     if (near) {
-      // Upper windows look into the rest of the athletic center.
-      for (const u of [-4.792, 4.792]) {
-        box(u, 5.375, 0.048, 4.21, 2.106, 0.112, ink)
-        for (const j of [-1.5, -0.5, 0.5, 1.5])
-          for (const k of [-0.5, 0.5]) {
-            const x = u + j * 1.015,
-              y = 5.375 + k * 1.01
-            box(x, y, 0.112, 0.949, 0.956, 0.031, 0x353437)
-            box(x, y + 0.317, 0.143, 0.935, 0.044, 0.015, 0x605e5a)
-          }
-      }
+      for (const u of [-4.792, 4.792]) gallery(f, u)
       for (const u of [-7, 0, 7]) {
         box(u, 7.426, 0.041, 2.01, 0.662, 0.1, 0x433934)
         for (let i = -3; i <= 3; i++) box(u, 7.426 + i * 0.086, 0.111, 2, 0.023, 0.05, 0x807566)

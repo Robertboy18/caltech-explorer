@@ -136,11 +136,12 @@ function doors({ b, pt, box }, u) {
   )
   // Paired doors, two narrow sidelights, centre kick plates and separate pulls.
   for (const y of [0.046, 1.2, head - 0.042]) box(u, y, v + 0.056, 2 * r, 0.09, 0.075, rail)
+  // In the lobby view the divided lights continue across both sidelights.
+  for (const y of [0.73, 1.668]) box(u, y, v + 0.061, 2 * r, 0.052, 0.055, iron)
   box(u, 1.05, v + 0.058, 0.114, 2.1, 0.092, iron)
   for (const k of [-1, 1]) {
     box(u + k * 0.902, head * 0.5, v + 0.052, 0.093, head, 0.09, iron)
     box(u + k * 0.45, 0.143, v + 0.051, 0.86, 0.24, 0.062, '#30282a')
-    box(u + k * 0.45, 1.668, v + 0.061, 0.87, 0.052, 0.055, iron)
     box(u + k * 0.116, 1.092, v + 0.106, 0.13, 0.435, 0.029, '#53473f')
     box(u + k * 0.111, 1.084, v + 0.193, 0.031, 0.369, 0.031, '#af9b7f')
     for (const d of [-1, 1])
@@ -284,6 +285,12 @@ function tuft({ b, pt }, u, v, y, w, index) {
 }
 export function gymPlaza(scene, b, ground, y) {
   signs(scene, frame(b, y))
+  // The archive photo shows a single charcoal mat beyond the center sill.
+  function corner(u, v) {
+    const [x, z] = gymPoint(u, v)
+    return [x, ground(x, z) + 0.014, z]
+  }
+  b.quad(corner(-1.13, 3.18), corner(1.13, 3.18), corner(1.13, 1.73), corner(-1.13, 1.73), '#51494a')
   const groundFrame = frame(b, 0)
   gymGarden(b, ground, (...args) => tuft(groundFrame, ...args))
   for (const { u, v, r, h, type } of atPiers) {
