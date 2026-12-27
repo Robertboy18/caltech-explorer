@@ -234,8 +234,21 @@ export function hameetmanPassage(b, y) {
   // Bronze dedication plaque on the passage wall and bin outside the stair.
   box(144.69, 1.658, 66.77, 0.069, 0.926, 1.56, '#c4ab86')
   box(144.652, 1.658, 66.77, 0.024, 0.865, 1.486, '#655344')
-  for (let i = 0; i < 17; i++)
-    box(144.636, 1.97 - i * 0.04, 66.77, 0.009, 0.011, i % 4 ? 1.33 : 1.09, '#bca982')
+  // Only the west face of each engraved line can be seen. Keep them
+  // coplanar with one another and slightly proud of the bronze backing.
+  for (let i = 0; i < 17; i++) {
+    const h = y + 1.97 - i * 0.04
+    const l = 66.11, r = l + (i % 4 ? 1.33 : 1.09)
+    b.quad([144.636,h,l], [144.636,h,r], [144.636,h+.011,r], [144.636,h+.011,l], '#bca982')
+  }
+  // Walking Through Caltech, 20:44. A pale hollow block beside the bin.
+  // Keep the opening facing the passage and the central stair approach free.
+  const x = 147.93, z = 62.65
+  for (const sign of [-1, 1]) {
+    box(x, 0.395 + sign * 0.326, z, 0.87, 0.105, 0.65, '#d4c4a7')
+    box(x + sign * 0.38, 0.395, z, 0.11, 0.55, 0.65, '#cfc0a4')
+  }
+  b.contacts?.box(x, z, 0.87, 0.65, 0, y - 0.2, y + 0.78)
   box(149.009, 0.46, 62.611, 0.612, 0.92, 0.573, '#464039')
   box(149.009, 0.944, 62.611, 0.662, 0.114, 0.623, '#312e29')
   box(148.688, 0.815, 62.611, 0.032, 0.154, 0.398, '#1d1b1a')
