@@ -35,6 +35,7 @@ import { cannonCrew } from './cannonCrew'
 import { canRide, flightElevation, groundStride, passableStep, ride, startDrop, supportedHeight, glide, tyreRadius, bikeRadius, keepsRoomMargin } from './motion'
 import { catalinaWalk, inCatalina } from './catalinaAccess'
 import { patioChair } from './catalinaPatio'
+import { residenceFloor } from './northResidence'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
@@ -75,7 +76,7 @@ import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import { openingClock, darkOutside } from './openingTime'
 import './sky.css'
 import { build, mountains, nightLight } from './build'
-import { move, buildingIndex, roofAt } from './geo'
+import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
 import { ui, drawMap, modal, dialog, $, icon } from './ui'
 import { directions } from './wayfinding/directions'
@@ -262,6 +263,9 @@ const overview = () =>
     ? { x: -104, z: 207, yaw: 0.212 }
     : { x: 66, z: 198, yaw: -0.55 }
 const p = { ...overview(), orbit: 0, pitch: -0.44, alt: 82 }
+// A separate height sampler follows this visitor up the stacked flights.
+// Map, camera and traffic queries keep the level below the landings.
+const footing = residenceFloor(ground, p)
 const cameraKey = 'caltech.groundView'
 let preferFirst = false, linkedView
 try {
@@ -401,28 +405,29 @@ function syncCartSound() {
 }
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22)) ||
-  obstruction(buildingAt, wet, ground, x, z, y, mode === 2 && y === undefined)
+  obstruction(buildingAt, wet, y === undefined ? footing : ground, x, z, y, mode === 2 && y === undefined)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
     : (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
-const bikeSolid = (x, z, wheel, shared) =>
+const bikeSolid = (x, z, wheel, shared, surface = ground) =>
   fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius) ||
-  obstruction(buildingAt, wet, ground, x, z, undefined, !wheel, wheel,
+  obstruction(buildingAt, wet, surface, x, z, undefined, !wheel, wheel,
     undefined, undefined, undefined, shared)
 // The room judges a rider's middle. While connected, keep what it allows.
 const bikeBlocked = (x, z, wheel) => bikeSolid(x, z, wheel, !!social?.connected)
 // Movement also lets a rider who is already too close ride away.
 const bikeStepBlocked = (x, z, wheel) =>
-  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid))
+  bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid), footing)
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
   bikeStepBlocked(x, z, wheel) ||
   ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
   social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
 function onUpperWalk(){
-  if(stairY===undefined)return false
+  if (stairY === undefined)
+    return mode !== 1 && !rooms.inside && !fleet.active && footing.level() !== undefined
   const clearance = inCatalina(p.x,p.z) ? .045 : .35
   return stairY>ground(p.x,p.z)+clearance
 }
@@ -452,18 +457,19 @@ function setMode(m) {
   driveSound.stop()
   rooms.leave()
   if (m!==mode) stairY=perch=undefined
+  if (m === 1) footing.reset()
   mode = m
   if (m !== 1) {
     if (atHome()) {
       Object.assign(p, { x: -11, z: 103, yaw: -1.27 })
     }
-    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, ground, bikeBlocked) : !blocked(x, z)
+    const fits = (x, z) => m === 2 ? canRide(x, z, p.yaw, footing, bikeStepBlocked) : !blocked(x, z)
     // Prefer an orientation that fits the current path over relocating
     // the player when mounting alongside a wall or on a narrow bridge.
     if (m === 2 && !fits(p.x, p.z) && !bikeBlocked(p.x, p.z, false)) {
       for (const turn of [1, -1, 2, -2, 3, -3, 4]) {
         const yaw = p.yaw + turn * Math.PI / 8
-        if (canRide(p.x, p.z, yaw, ground, bikeBlocked)) {
+        if (canRide(p.x, p.z, yaw, footing, bikeStepBlocked)) {
           p.yaw = yaw
           break
         }
@@ -658,6 +664,7 @@ function develop() {
   take?.()
 }
 const outdoorView = () => ({
+  deck: mode === 1 || fleet.active ? undefined : footing.level(),
   ...p, firstPerson: firstPerson(), cart: !!fleet.active, alt: mode === 1 ? p.alt : 1.77, mode,
 })
 async function reportFix() {
@@ -1359,7 +1366,7 @@ function frame(now) {
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
-    bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
+    bikeBlockedStep = !ride(p, turn, f * step, footing, bikeTraffic)
   } else
     move(
       p,
@@ -1376,7 +1383,7 @@ function frame(now) {
           if(stairY!==undefined && stairY>startLevel(x,z)+.45) return true
           // The turning barrel carries its rider, who cannot step until it stops.
           if(perch!==undefined && cannonCarries()) return true
-          const from = stairY ?? perch ?? ground(p.x,p.z), to = ground(x,z)
+          const from = stairY ?? perch ?? footing(p.x,p.z), to = footing(x,z)
           const deck = cannonDeck(x,z)
           if(deck!==undefined && deck>to-.08 && passableStep(from,deck)){
             perch=deck
@@ -1404,7 +1411,7 @@ function frame(now) {
     const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)
     if (push?.[0] || push?.[1]) {
       if (rooms.inside) rooms.walk(...push)
-      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(ground(p.x, p.z), ground(x, z)))
+      else move(p, ...push, (x, z) => blocked(x, z) || !passableStep(footing(p.x, p.z), footing(x, z)))
     }
   }
   // A visitor on the gun is drawn toward the middle of its spine as they walk.
@@ -1412,11 +1419,7 @@ function frame(now) {
     const [x, z] = cannonSpine(startX, startZ, p.x, p.z)
     Object.assign(p, { x, z })
   }
-  let under = mode === 1 && buildingAt(p.x, p.z)
-  if (under) {
-    const groundY = ground(p.x, p.z)
-    p.alt = Math.max(p.alt, roofAt(under, p.x, p.z, groundY + p.alt) - groundY + 2)
-  }
+  if (mode === 1) p.alt = settledAltitude(buildingAt, ground, p)
   if (perch !== undefined) {
     // The spine moves under a standing visitor and may leave them in the air.
     const deck = mode === 0 && !rooms.inside ? cannonDeck(p.x, p.z) : undefined
@@ -1445,10 +1448,11 @@ function frame(now) {
   }
   p.onCannon = perch !== undefined && cannonAboard(p.x, p.z)
   if (crew.update(dt, p, mode === 0 && !rooms.inside && !games.running && !fleet.active)) drawn = null
-  const floor = supportedHeight(p, stairY ?? perch ?? ground(p.x, p.z), dt)
+  const surface = mode === 1 || rooms.inside || fleet.active ? ground : footing
+  const floor = supportedHeight(p, stairY ?? perch ?? surface(p.x, p.z), dt)
   // What a walker sees on stairs. Everything else keeps the real floor.
   const seen = mode === 0 && !p.fall && perch === undefined && !rooms.inside
-    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? ground(x, z) : walkingStep(x, z) ?? floor,
+    ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? surface(x, z) : walkingStep(x, z) ?? floor,
       p.x, p.z, p.x - startX, p.z - startZ, floor, dt)
     : floor
   cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77), p.z)
@@ -1482,7 +1486,7 @@ function frame(now) {
   }
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
+  avatar(mode, now, bank, cam.aspect, p, surface, travel, sight, photo || starGuide, fleet.active, walk)
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
@@ -1624,6 +1628,7 @@ function frame(now) {
 }
 // Put the visitor into one exact view.
 function showView(at) {
+  footing.reset()
   // A view shared from the report form.
   if (photo) photoMode(false)
   reset()
@@ -1654,6 +1659,7 @@ function showView(at) {
   }
   // Place the visitor first so the mode change can move them out of a wall.
   Object.assign(p, { x: view.x, z: view.z, yaw: view.yaw })
+  if (view.deck) footing.restore(view.deck)
   setMode(cart ? 0 : travel)
   if (seat && !roomObjects) {
     const candidate = outdoorSeat(fleet.nearest(p))?.seat
@@ -1915,6 +1921,7 @@ function visitLink(event) {
   replay.stop()
   // Destination links start at the new location, including #bike from a gallery.
   stairY=undefined
+  footing.reset()
   if (ride) {
     dialog.close()
     setMode(2)
@@ -1955,7 +1962,7 @@ function visitLink(event) {
 async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
-    rooms, fleet, scene, cam, sight, ground, p, avatar, enterCart, navigation, miniView, guide,
+    rooms, fleet, scene, cam, sight, ground, footing, p, avatar, enterCart, navigation, miniView, guide,
     walkers: updateWalkers, blocked,
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
@@ -1968,9 +1975,11 @@ async function enableRooms() {
       if (photo) photoMode(false)
       rooms.leave()
       stairY = perch = undefined
+      footing.reset()
       if (at.room) rooms.restorePose(at, true)
       else {
         Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+        footing.restoreHeight(at.y)
         setMode(0)
         p.pitch = at.pitch
       }

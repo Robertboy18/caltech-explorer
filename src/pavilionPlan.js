@@ -84,7 +84,7 @@ export function hiddenBay(x, z, face, floor, u) {
   if (x === 44.78 && face === 0 && floor < 2 && x + u - 1.08 < 35.6) return true
   if (x === 27.03 && face === 1 && (z - u > -288.62 ||
     (z - u > -305.19 && z - u < -296.81))) return true
-  return (x === 44.78 && face === 1 && z - u < -324) || (x === 95.15 && face === 3)
+  return (x === 44.78 && face === 1) || (x === 95.15 && face === 3)
 }
 
 // LA B23 returns across the two runs step up in opposite directions.

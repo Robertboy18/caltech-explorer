@@ -261,6 +261,7 @@ export function walkingSurface(survey, ground, steps) {
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
+  height.northDeck = steps.northDeck
   height.railBlocked = steps.blocked
   height.solids = steps.solids
   return height

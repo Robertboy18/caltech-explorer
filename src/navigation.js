@@ -63,7 +63,11 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const radius = wheel ? tyreRadius : bike ? bikeRadius : .22
   // Use the walking and riding radii in narrow South House doorways
   // and covered galleries. Keep the wider cart envelope.
-  const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+  // The screened link behind Bechtel's north landing has physical guards.
+  // A wider building margin would trap a walker under its first deck.
+  const narrow = (x>316.25 && x<325.72 && z>113.44 && z<118.84) ||
+    (x>71.79 && x<77.5 && z> -324.65 && z< -319.4) ||
+    (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
   // A rider only needs the width of the bars. The wheels check their own ends.

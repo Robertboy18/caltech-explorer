@@ -1,5 +1,6 @@
 import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
   northLink, eastLink, westScreen, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
+import { northStair } from './northResidence'
 import { facade } from './campus'
 import { neutralWash } from './lighting'
 import { pane, grasses, solar, graphite, oak } from './commons'
@@ -137,6 +138,12 @@ export function bechtel(b, glass, o, ground) {
     (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
     (x, z, w, d, bottom, top) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top),
   )
+  const upper = northStair(
+    (x, v, z, w, h, d, tint, pitch = 0) => b.box(x, y + v, z, w, h, d, tint, 0, 0, pitch),
+    (x, v, z, w, h, d, tint) => b.steps?.add(x, y + v, z, w, h, d, tint),
+    (x, z, w, d, bottom, top, meta) => b.contacts?.box(x, z, w, d, 0, y + bottom, y + top, meta),
+  )
+  if (b.steps) b.steps.northDeck = { base: y, upper }
   mooreEntrance(b, y, ground)
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
   const turn = pavilion.angle,

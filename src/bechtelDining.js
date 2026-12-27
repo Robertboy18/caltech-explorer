@@ -11,6 +11,7 @@ import { sides, pool } from './roomDetails'
 import { table } from './roomFurniture'
 import { southView, southWalk, porchSoffit } from './pavilionOutlook'
 import { mooreTrees, annenbergTrees } from './mooreWalk'
+import { northStair } from './northResidence'
 import { leafGeometry } from './grove'
 
 const pi = Math.PI,
@@ -378,6 +379,10 @@ function courtyard(k) {
   westStair((x, y, z, w, h, d, tint, slope = 0) => {
     const [u, v] = fromCampus(x, z)
     court.box(u, y, v, w, h, d, tint, 'matte', -turn, 0, slope)
+  })
+  northStair((x, y, z, w, h, d, tint, pitch = 0) => {
+    const [u, v] = fromCampus(x, z)
+    court.box(u, y, v, w, h, d, tint, 'matte', -turn, pitch, 0)
   })
   southView(court)
   patio(court)
