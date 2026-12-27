@@ -108,7 +108,7 @@ export function nearby(list, p) {
 export function interior(room, staged = false) {
   if (!hasInterior(room)) return
   const key = roomKey(room)
-  if (namedRoom(key)) return campusRoom(key,room.level,staged)
+  if (namedRoom(key) || (key === '051' && room.level > 0)) return campusRoom(key,room.level,staged)
   if (room.code === '051' || room.code === '052') {
     const draft = room.code === '051' ? redDoor(room.base) : diningRoom()
     return staged ? draft : finishRoom(draft)

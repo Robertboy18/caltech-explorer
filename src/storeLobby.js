@@ -291,7 +291,7 @@ export function storeLobby(kit) {
     box(7.21, 3.254, z, 2.136, 0.022, 0.109, '#fff5df', 'light')
   }
   // North glass wall of the gift store. Only the shallow visible display
-  // behind the glazing is represented; the shop is not an explorable room.
+  // behind the glazing is drawn here. The shop loads at the double doors.
   box(5.42, 1.95, -25.05, 6.88, 4.21, 0.162, '#66676a')
   box(5.42, 3.923, -23.43, 6.88, 0.198, 3.29, white)
   box(5.42, -0.05, -23.43, 6.88, 0.098, 3.29, '#766f63')

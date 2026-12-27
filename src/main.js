@@ -1,3 +1,4 @@
+import { spaceAt } from './buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './drag'
 import { leaveKey } from './keys'
@@ -1681,6 +1682,7 @@ function visitLink(event) {
     if (photo) photoMode(false)
     return openStories()
   }
+  if (location.hash.startsWith('#inside-') && spaceAt(location.hash.slice(8))?.index) return rooms.landmark(location.hash.slice(8))
   if (/^#inside-043(?:-[b12])?$/.test(location.hash)) return rooms.landmark(location.hash.slice(8))
   if (location.hash === '#inside-einstein') return rooms.landmark('einstein')
   if (location.hash === '#inside-feynman') return rooms.landmark('047')

@@ -1,3 +1,4 @@
+import { spaceAt } from './buildingSpaces.js'
 const range = { x: 495, z: 575, alt: 190, pitch: 1.46 }
 
 // Campus metres to WGS84, the inverse of scripts/campus.py.
@@ -59,7 +60,7 @@ export function parseView(hash) {
     if (!/^[a-zA-Z0-9-]{1,24}$/.test(room) || !entry) return
     if (entry !== 'main' && !(
       (/^043(?:-[b12])?$/.test(room) && entry === 'west') ||
-      (room === '051' && entry === 'patio') ||
+      (spaceAt(room)?.code === '051' && entry === 'patio') ||
       (room === '052' && entry === 'porch') ||
       (room === '053' && entry === 'court') ||
       (room === 'ramo' && entry === 'east')
