@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { painted } from './roomKit'
+import { browneOven } from './browneOven'
 
 const steel = '#a4a29b',
   trim = '#c3bda9',
@@ -219,9 +220,17 @@ function kitchen(kit) {
   for (const side of sides) {
     // Both banks end inside the 11.3 m run between the side walls.
     const x = -1.379 + side * 2.808
-    box(x, 0.55, -21.275, 5.524, 1.105, 1.365, steel, 'metal')
-    box(x, 1.144, -21.24, 5.571, 0.115, 1.778, chrome, 'metal')
-    box(x, 1.667, -22.068, 5.513, 1.241, 0.125, '#838583', 'metal')
+    // The hearth takes two bays beside the station menu. Shorten the
+    // range and its worktop there, leaving the overhead extraction intact.
+    const bay = 1.052
+    const firstRange = side > 0 ? 2 : 0
+    const gap = firstRange * bay
+    const center = x + gap / 2
+    const width = 5.524 - gap
+    if (gap) browneOven(kit.fixture(x - width / 2, -20.2, 0))
+    box(center, 0.55, -21.275, width, 1.105, 1.365, steel, 'metal')
+    box(center, 1.144, -21.24, 5.571 - gap, 0.115, 1.778, chrome, 'metal')
+    box(center, 1.667, -22.068, 5.513 - gap, 1.241, 0.125, '#838583', 'metal')
     box(x, 3.861, -20.198, 5.202, 2.288, 2.98, '#b2afa4', 'metal')
     box(x, 2.64, -20.198, 5.32, 0.657, 3.19, '#bcbab3', 'metal')
     box(x, 2.302, -18.942, 5.167, 0.033, 0.468, '#faf3df', 'light')
@@ -236,8 +245,8 @@ function kitchen(kit) {
       box(x + k * 0.598, 2.613, -18.55, 0.035, 0.671, 0.043, trim, 'metal')
       box(x + k * 0.598, 3.586, -18.692, 0.028, 1.225, 0.039, steel, 'metal')
     }
-    for (let j = 0; j < 5; j++) {
-      const a = x - 2.104 + j * 1.052
+    for (let j = firstRange; j < 5; j++) {
+      const a = x + (j - 2) * bay
       box(a, 1.241, -21.187, 0.893, 0.37, 1.132, '#727471', 'metal')
       box(a, 1.3, -20.487, 0.948, 0.126, 0.253, iron)
       for (let i = 0; i < 4; i++)
