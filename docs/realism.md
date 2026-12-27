@@ -339,7 +339,13 @@ Use Node 24 with Playwright Chromium. Run the same commands with a different out
 export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
 VISUAL_ONLY=1 SCENES=institute node scripts/realism.mjs institute-review
 SOAK=1 TIMING_ONLY=1 node scripts/realism.mjs sustained-high
+# Repeat on the candidate as sustained-next, then compare.
+node scripts/compare-realism.mjs sustained-high sustained-next
 ```
+
+The comparison reads both single runs and sustained runs. Repeat in reverse order and keep settings, machine, browser, weather, viewport and starting scene fixed. It records the source revision and whether the working tree changed. Archive a clean source tree for a reproducible measurement.
+
+Use pooled intervals between painted frames for p50, p95, p99, maximum and stalls per minute. The report retains intervals in observation order, including time across an unpainted callback. Older files without intervals show medians of round summaries separated by warm startup scene. A median of round p95s is different from a pooled p95. Use a separate `COLLECT_GC=1` run for retained memory.
 
 Other camera sets include `olive-front`, `counter`, `cahill`, `catalina` and `browne`. Omit `SCENES` for Hameetman and Red Door. Standard shots save position, quaternion, vertical field of view, aspect, clock and indoor state in `cameras.json` under `.cache/realism/<run>/`. Indoor coordinates are local to the room. Keep comparison imagery outside the public build.
 

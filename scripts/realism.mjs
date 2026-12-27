@@ -1,6 +1,9 @@
 // Run from the checkout with Node 24. Hooks live only in this temporary Vite
 // build. ROOT can be an archived revision with the same module boundaries.
 import { build, preview } from 'vite'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { pinWeather, reloadStart, frameSample, percent } from './realismTiming.mjs'
 import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -193,7 +196,7 @@ const hooks = {
             walkBlocked:(x,z)=>obstruction(buildingAt,wet,ground,x,z)||fleet.parked(x,z,.22)})
         `
       }
-      return code
+      return pinWeather(code)
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
         .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
@@ -211,7 +214,6 @@ const hooks = {
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
-        .replace('weather.step(now,', 'weather.step(qa.weatherAt ?? now,')
         .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
         .replace('dt = Math.min(0.16, delta)', 'dt = (qa.record || qa.driving) ? 1/60 : Math.min(0.16, delta)')
         .replace(
@@ -3234,9 +3236,6 @@ async function hallGallery() {
   await page.keyboard.press('Escape')
   await shot('hall-return')
 }
-function percent(values, p) {
-  return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
-}
 async function hold(key, limit, start, cruising = false) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
@@ -3278,44 +3277,6 @@ async function sample(key, frames = 150) {
   return frameSample((await hold(key, frames + 20, undefined, key === 'w')).slice(20), key)
 }
 
-function frameSample(data, key) {
-  const frames = data.length
-  const painted = data.filter((x) => x[2] > 0)
-  if (painted.length < 0.95 * frames)
-    throw Error('Too few active frames in ' + key + ': ' + painted.length)
-  const gpu = painted.filter((x) => x[4] > 0).map((x) => x[4])
-  const delta = data
-    .slice(1)
-    .map(([t, , calls], i) => (calls ? Math.round((t - data[i][0]) * 10) / 10 : null))
-    .filter((v) => v !== null)
-  return {
-    frames: data.length,
-    painted: painted.length,
-    p50: percent(delta, 0.5),
-    p95: percent(delta, 0.95),
-    p99: percent(delta, 0.99),
-    over33: delta.filter((v) => v > 33.5).length,
-    over50: delta.filter(v => v > 50).length,
-    over100: delta.filter(v => v > 100).length,
-    gpuSamples: gpu.length,
-    gpu95: gpu.length ? Math.round(percent(gpu, 0.95) * 10) / 10 : null,
-    cpu95:
-      Math.round(
-        percent(
-          painted.map((x) => x[1]),
-          0.95,
-        ) * 10,
-      ) / 10,
-    draws: percent(
-      painted.map((x) => x[2]),
-      0.5,
-    ),
-    triangles: percent(
-      painted.map((x) => x[3]),
-      0.5,
-    ),
-  }
-}
 // Optional, separate retained-heap pass. A forced GC belongs outside
 // every frame-time and transition window on this page.
 async function retained() {
@@ -3466,8 +3427,9 @@ async function roomTrials(report) {
   }
 }
 
+let openingHash
 async function start(reload = false) {
-  if (reload) await page.reload()
+  if (reload) await reloadStart(page, openingHash)
   else {
     // Start outside the dining district so a room visit exercises cold entry.
     const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
@@ -3475,6 +3437,7 @@ async function start(reload = false) {
     const hash = process.env.PARKING_PASS === '1' ? '#carts' :
       process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
+    openingHash = hash
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -4502,7 +4465,18 @@ try {
     const session = await page.context().newCDPSession(page)
     await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
   }
+  const git = (...args) => execFileSync('git', ['-C',root,...args], {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
+  let revision, modified
+  try {
+    if (git('rev-parse', '--show-toplevel') === root) {
+      revision = git('rev-parse','HEAD')
+      modified = Boolean(git('status','--porcelain'))
+    }
+  } catch { /* Archived builds have no Git metadata. */ }
   const report = {
+    runId: randomUUID(), revision, modified,
+    scenario: 'campus-v2',
+    scale: await page.evaluate(() => devicePixelRatio),
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
     cpuRate,
@@ -4598,7 +4572,7 @@ try {
     const startTime = performance.now()
     report.rounds = []
     do {
-      const round = {}
+      const round = { index: report.rounds.length + 1 }
       await bench(round)
       report.rounds.push(round)
       await writeFile(dir + '/rounds.json', JSON.stringify(report.rounds))
