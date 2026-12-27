@@ -4,7 +4,7 @@ import { buddyAt, companion, follow } from '../src/buddy'
 import { friendship } from '../src/friends'
 import { lobby, enter, leave, handle, prune, hold } from '../rooms/state'
 import { advanceMotion, studentPosition } from '../rooms/motion'
-import { loadPaths } from '../rooms/buddies'
+import { loadPaths, advanceBuddy } from '../rooms/buddies'
 import { ground, staticBlock, routes } from '../rooms/playfield'
 loadPaths(readFileSync('src/wayfinding/links.bin'))
 
@@ -146,4 +146,17 @@ test('talk, recruitment and rejoining preserve the frozen home crossing', () => 
     expect(Math.hypot(before.x - after.x, before.z - after.z)).toBeLessThan(0.15)
   }
   expect(m.students[0].buddy).toBeUndefined()
+})
+
+test('a buddy outside Fleming follows Orange Walk around the sill to the gallery', () => {
+  const buddy = companion(1,{x:173,z:100},0)
+  const room = { players:[{id:1,pose:{x:173,z:107}}] }
+  let west = Infinity
+  for (let t=0; t<=30000; t+=350) {
+    advanceBuddy(room,{buddy},t)
+    west = Math.min(west,buddyAt(buddy,t).x)
+  }
+  const {x,z} = buddyAt(buddy,30000)
+  expect(west).toBeLessThan(168.5)
+  expect(Math.hypot(x-173,z-107)).toBeLessThan(2)
 })
