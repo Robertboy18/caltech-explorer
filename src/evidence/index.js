@@ -1,6 +1,6 @@
 import { $, modal, dialog, icon } from '../ui'
-import { roomKey } from '../roomKey'
-import { modelIndex, matchRecords, filters } from './records'
+import { roomEvidence } from '../photoCatalog'
+import { modelIndex, matchRecords, filters, roomLabel } from './records'
 import { surveyMap } from './map'
 import './style.css'
 
@@ -11,7 +11,39 @@ function add(node, tag, label) {
   return el
 }
 
-export function reconstruction(data, rooms, enter, initial) {
+// Native links support copying a destination and opening it in another tab.
+// Recheck access if the player joined an older room while the index was open.
+function listSpaces(detail, spaces, canVisit) {
+  const enabled = canVisit()
+  const group = add(detail, 'div', '')
+  group.className = 'coverage-spaces'
+  add(group, 'h4', 'Other spaces')
+  add(group, 'small', enabled
+    ? 'Open a space or copy its link. The list does not show how rooms connect.'
+    : 'Explore these spaces in solo mode. This shared room supports the main entrance only.')
+  for (const space of spaces) {
+    const item = add(group, enabled ? 'a' : 'span', space.title)
+    add(item, 'small', space.evidence)
+    if (!enabled) continue
+    item.href = space.view
+    item.onclick = (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      if (!canVisit()) {
+        event.preventDefault()
+        group.remove()
+        listSpaces(detail, spaces, canVisit)
+        return
+      }
+      dialog.close()
+      if (location.hash === space.view) {
+        event.preventDefault()
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      }
+    }
+  }
+}
+
+export function reconstruction(data, rooms, enter, initial, canVisitSpaces = () => true) {
   const { records, summary } = modelIndex(data.survey, rooms)
   let query = '',
     filter = 'all',
@@ -29,7 +61,8 @@ export function reconstruction(data, rooms, enter, initial) {
           <div class="coverage-totals">
            <div><b>${summary.buildings}</b>Footprints</div>
            <div><b>${summary.returns}</b>Roof samples</div>
-           <div><b>${summary.rooms}</b>Interiors</div>
+           <div><b>${summary.rooms}</b>Main visits</div>
+           <div><b>${summary.spaces}</b>Extra spaces</div>
           </div>
           <button id="coverage-toggle" aria-expanded="false" aria-controls="coverage-map">Show map</button>
           <div id="coverage-search">
@@ -39,7 +72,7 @@ export function reconstruction(data, rooms, enter, initial) {
           <section id="coverage-results" aria-label="Campus footprints"></section>
           <section id="coverage-detail" hidden></section>
           <details id="coverage-about"><summary>How to read the survey</summary>
-            <p>The model has ${summary.codes} campus numbers. One number can cover several buildings. The interior count covers individually modeled rooms. Simulated entry does not imply public access.</p>
+            <p>The model has ${summary.codes} campus numbers. One number can cover several buildings. There are ${summary.destinations} indexed visits in ${summary.interiorFootprints} footprints, including representative rooms. These counts do not measure building completeness. Simulated entry does not imply public access.</p>
             <p>Both heights start at the modeled base. The survey uses the most common laser return over the footprint. Trees, equipment, separate roofs and later construction can move that number. Model heights exclude some added roof details.</p>
           </details>
         </section>
@@ -129,12 +162,12 @@ export function reconstruction(data, rooms, enter, initial) {
       }
       for (const room of row.rooms) {
         const group = add(detail, 'section', '')
-        const key = roomKey(room)
-        add(group, 'b', key === '051' ? 'Red Door Café' : key === 'ramo' ? room.name : room.type)
-        add(group, 'small', 'Estimated dimensions')
+        add(group, 'b', roomLabel(room))
+        add(group, 'small', roomEvidence(room) + ' · Estimated dimensions')
         const join = add(group, 'button', 'Enter')
         join.onclick = () => enter(room)
       }
+      if (row.spaces.length) listSpaces(detail, row.spaces, canVisitSpaces)
       back.focus({ preventScroll: true })
       dialog.scrollTop = 0
     }

@@ -217,7 +217,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const pending = $('#loading-records')
     try {
       const { reconstruction } = await import('./evidence/index')
-      if (pending.isConnected && dialog.open) reconstruction(data, list, visitRoom, start)
+      if (pending.isConnected && dialog.open)
+        reconstruction(data, list, visitRoom, start, () => spacesEnabled)
     } catch {
       pending.textContent = 'The building index could not load. Try reopening the campus online.'
     }
