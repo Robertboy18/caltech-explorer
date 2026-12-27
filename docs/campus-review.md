@@ -22,6 +22,8 @@ The bike samples both tire positions and the rider in steps of at most 12 cm. Th
 
 ## Exterior coverage
 
+The initial December 18 survey below predates the removal and combination of several mapped shapes. See [the count reconciliation](campus-coverage.md#why-the-counts-differ) for the current inventory.
+
 The [2026 directory](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf), [Facilities maps](https://fpdc.caltech.edu/maps-and-facts) and [campus GIS](https://arcgis.facilities.caltech.edu/Server/rest/services/Hosted/Sara_Building_Info/FeatureServer/0) define the review area.
 
 - Of 887 source footprints, the comparison covers 201 campus outlines. They include 174 with 130 building codes, 22 outlines for the 21 Catalina numbers and five additional unnumbered outlines. The remaining 686 provide surrounding context.
@@ -56,7 +58,7 @@ The clock uses Pacific civil time, including daylight saving transitions. The sk
 
 Run `uv run scripts/check_sky.py` to repeat the [Astropy](https://docs.astropy.org/en/stable/coordinates/) comparison. Across four seasonal timestamps in 2025, the largest difference for 16,420 above-horizon star samples was 0.00605°. The Sun, Moon and planets differed by at most 0.00612°, 0.00137° and 0.00398° respectively. These are unrefracted direction comparisons, separate from the rendered effects.
 
-The local build passed 297 unit tests across 42 files, the production build and 10 Chrome scenarios. The browser suite includes the Light Tree to stargazing transition, repeat flyovers, Shift+2, interior search, bench interaction and Red Door entry. Mobile cases used emulated touchscreens in portrait and landscape. Run `npm test`, `npm run build` and `npm run e2e` with Node 24. For a system Chrome installation set `CHROME_PATH` to the executable.
+On December 18, 2026, the build at `e530428` passed 297 unit tests across 42 files, the production build and 10 Chrome scenarios. The browser suite includes the Light Tree to stargazing transition, repeat flyovers, Shift+2, interior search, bench interaction and Red Door entry. Mobile cases used emulated touchscreens in portrait and landscape. Run `npm test`, `npm run build` and `npm run e2e` with Node 24. For a system Chrome installation set `CHROME_PATH` to the executable.
 
 A separate Chromium check included actual scene furniture, trees and parked carts. All 169 arrival headings fit a bike. A metre-grid connectivity check reached all 168 public arrivals on foot and by bike. The private terrace is checked separately. Connectivity leaves individual turns and steering angles to route tests.
 
