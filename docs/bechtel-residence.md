@@ -41,3 +41,9 @@ The May 2017 plans, the [2019 courtyard view](https://commons.wikimedia.org/wiki
 The [Facilities aerial](https://arcgis.facilities.caltech.edu/portal/home/item.html?id=c130eb97cfce4749929334c023384237) shows two short returns, including a U-shaped array over the west wing. The layer was published in April 2026. The photograph's date is unknown. The [May 2024 NAIP tile](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411856_sw_11_060_20240507) corroborates the main banks. The 18 fitted fields and two small returns use estimated module counts and gaps. LA B23 returns set the slopes and the heights of the seven pale casings and three steep racks. The survey does not establish what the steep racks hold.
 
 The pale connector at the southwest corner has a right-angle bend and a separate long straight run. Three groups of survey returns place the tops around Y13.04. Their widths and the positions of the supports are estimates. Check from `#at=12.75,-270.55,0.776,-0.713,23.1,1`.
+
+## Del Mar frontage
+
+The Facilities outline, the May 2017 plans (pp. 24–26) and the April 2026 Facilities layer agree on four full-height recesses. On the west half there is a narrow break by the service entrance and a larger setback at the central shaft. At the stair, the connector meets two stepped walls. The easternmost recess is about 3.2 m wide. The model follows the mapped returns, roughly 1–1.5 m deep. Aerial returns at the connector are offset from the mapped edge. The tall concrete returns, casements, pour joints and their depths are estimates. No clear view confirms additional doors inside the recesses.
+
+From Del Mar, fly along the grooves to the squared recess opposite the courtyard stair. Check the sky above, turn back to the street, then descend along the other side to the stair. A view facing the inner corner at close range sees only concrete. The north wall is solid beneath each break in the glazing.

@@ -1,5 +1,5 @@
 import { gate, gateWalls, gateLamps, gateBeds, hallRoof, pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts, gardenFurniture,
-  northLink, eastLink, westRecess, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
+  northLink, eastLink, streetWalls, streetParts, eastNotch, westRecess, louvres, hiddenBay, westStair, courtPlanters, courtLamps } from './pavilionPlan'
 import { courtGallery } from './courtGallery'
 import { westPlan } from './northLevels'
 import { courtLighting } from './northCourt'
@@ -38,6 +38,9 @@ export function bechtel(b, glass, o, ground) {
     const h = levels * 3.67
     const recessed = x === 27.03
     const gallery = x === 45.8
+    const street = streetWalls[x]
+    const streetBoxes = (trim=0) => streetParts(x,trim).map(([l,r,t,b]) =>
+      [(l+r)/2,(t+b)/2,r-l,b-t])
     const recess = gallery ? westPlan.back - (z - d / 2) : 0
     const reveal = b.count
     if (gallery) {
@@ -45,7 +48,7 @@ export function bechtel(b, glass, o, ground) {
       b.box(x, y+h-lintel/2, westPlan.back-recess/2, w, lintel, recess, concrete)
       b.box(x, y+h, z-d/2, w, .16, .26, '#66625b')
     }
-    for (const [X, Z, W, D] of recessed ? aroundRecess(x, z, w, d) : [[x, z+recess/2, w, d-recess]])
+    for (const [X, Z, W, D] of street ? streetBoxes() : recessed ? aroundRecess(x, z, w, d) : [[x, z+recess/2, w, d-recess]])
       b.box(X, y + h / 2 - 1.02, Z, W, h + 2.04, D, concrete)
     if (gallery) {
       // Recessed cans over both walks. WSP's dusk view shows the glow
@@ -59,7 +62,7 @@ export function bechtel(b, glass, o, ground) {
       }
     }
     const lid = [x, z, w - 0.21, d - 0.21]
-    for (const [X, Z, W, D] of recessed ? aroundRecess(...lid, .105) : [lid])
+    for (const [X, Z, W, D] of street ? streetBoxes(.105) : recessed ? aroundRecess(...lid, .105) : [lid])
       b.box(X, y + h + 0.06, Z, W, 0.14, D, cap)
     // Preserve the original roof above the inset and shorten the side bands.
     z += recess/2
@@ -77,18 +80,30 @@ export function bechtel(b, glass, o, ground) {
         ),
         box = f.box
       // Centre, width and setback of each straight run along this face.
-      const notch = recessed && i === 3
-      const north = westRecess.north - z, south = westRecess.south - z
-      const setback = x - w / 2 - westRecess.x
-      const runs = notch ? [
+      const front = street && i === 2
+      const east = x === 95.15 && i === 3
+      const notch = (recessed || east) && i === 3
+      const cut = east ? eastNotch : westRecess
+      const north = cut.north - z, south = cut.south - z
+      const setback = x - w / 2 - (east ? eastNotch.wall : westRecess.x)
+      const end = front || !street ? 0 : street.at(-1)[2] - street[0][2]
+      const runs = front ? street.map(([l,r,t])=>[x-(l+r)/2,r-l,z-d/2-t]) :
+        end && i===1 ? [[-end/2,len-end,0]] : notch ? [
         [(north - len / 2) / 2, north + len / 2, 0],
         [(north + south) / 2, south - north, setback],
         [(south + len / 2) / 2, len / 2 - south, 0],
       ] : [[0, len, 0]]
       const band = (v, out, H, D, tint) => {
         for (const [u, W, set] of runs) box(u, v, set + out, W, H, D, tint)
+        // Extend the return just past the outer face so the two bands
+        // meet around the corner, including the narrow pour joints.
+        const lip = out + D/2
+        if (front) for (let j=1;j<street.length;j++) {
+          const [l,,next]=street[j], prior=street[j-1][2]
+          box(x-l+Math.sign(prior-next)*out,v,z-d/2-(next+prior-lip)/2,D,H,Math.abs(next-prior)+lip,tint)
+        }
         if (notch) for (const [u, side] of [[north, 1], [south, -1]])
-          box(u + side * out, v, setback / 2, D, H, -setback, tint)
+          box(u + side * out, v, (setback + lip) / 2, D, H, -setback + lip, tint)
       }
       // Centres follow the three breaks in the mapped planting strips.
       const entries = i===3 && x===27.03 ? [-316.2-z,-287.48-z]
@@ -127,7 +142,13 @@ export function bechtel(b, glass, o, ground) {
         const v = j * 3.67
         band(v + 0.1, 0.012, 0.026, 0.045, '#736d5e')
         for (let k = 0; k < bays; k++) {
-          const u = ((k + 0.5 - bays * 0.5) * len) / bays
+          let u = ((k + 0.5 - bays * 0.5) * len) / bays
+          // The broad study would straddle the shaft. Use one casement
+          // in the full-height wall beside it and leave the reveal bare.
+          const besideShaft = front && x===44.78 && k===Math.floor(bays/2)
+          if (besideShaft) u = x-45.36
+          if (front && !street.some(([l,r,t])=>t===street[0][2] &&
+              x-u-1.08>=l && x-u+1.08<=r)) continue
           if (hiddenBay(x, z, i, j, u)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
           if (x === 45.8 && i === 0 && k >= bays - 2) {
@@ -145,8 +166,8 @@ export function bechtel(b, glass, o, ground) {
             continue
           }
           const study =
-            x !== 45.8 && k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
-          if (!study && bays > 7 && k % 7 === 0) continue
+            !besideShaft && x !== 45.8 && k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
+          if (!study && !besideShaft && bays > 7 && k % 7 === 0) continue
           const W = study ? len / bays : 1.78,
             H = study ? 3.52 : 2.36,
             base = v + (study ? 0.11 : 0.81)
@@ -196,6 +217,16 @@ export function bechtel(b, glass, o, ground) {
   function link(x,z,X,Z,A,B,C,D,levels,front){
     const h=levels*3.67
     screen(x,z,X,Z,levels,front)
+    if (front) {
+      // The landing has a square return toward the street, with plain
+      // walls on either side. The three doors face the courtyard.
+      b.box((A+C)/2,y+h/2-.99,(z+B)/2,C-A,h+2,z-B,concrete)
+      b.box((A+C)/2,y+h+.06,(z+B)/2,C-A,.12,z-B,cap)
+      b.box((A+C)/2,y+h,B,C-A,.16,.26,'#66625b')
+      for(let j=0;j<levels;j++)
+        b.box((A+C)/2,y+j*3.67+.1,B-.012,C-A,.026,.045,'#736d5e')
+      return
+    }
     screen(C,D,A,B,levels)
     const lid=v=>[[x,y+v,z],[X,y+v,Z],[C,y+v,D],[A,y+v,B]]
     const top=lid(h+.12),base=lid(h-.05)

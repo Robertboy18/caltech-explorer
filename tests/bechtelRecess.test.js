@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest'
 import { bechtel } from '../src/bechtel'
-import { occupied, settledAltitude } from '../src/geo'
+import { buildingIndex, move, occupied, settledAltitude } from '../src/geo'
+import { flightBlocked } from '../src/navigation'
+import { wings } from '../src/pavilionPlan'
 import { placeBuilding } from '../src/foundations'
 import campus from '../public/data/campus.json'
 import { grid } from './terrainFixture'
 import { createContacts } from '../src/contacts'
-import { staticBlock } from '../rooms/playfield'
+import { staticBlock, flightBlock } from '../rooms/playfield'
 
 const home = structuredClone(campus.buildings.find(b => b.code === '014'))
 placeBuilding(home, grid.elevation)
@@ -114,6 +116,119 @@ test('sunshades project from spandrels held against both halves of the wall', ()
     for (const h of [2.89,6.56]) {
       expect(contacts.hits(x,-277.84,.02,home.base+h,home.base+h+.03)).toBe(true)
       expect(contacts.hits(x,-277.84,.02,home.base+h+.27,home.base+h+.31)).toBe(false)
+    }
+  }
+})
+
+// Check the mapped north edge, including the rectangular service insets.
+// East of the stair the west-facing return steps in, then out again.
+function northEdge(x) {
+  if (x<71.25) {
+    if(x>25.09 && x<26.58) return -334.28
+    if(x>40.49 && x<43.89) return -333.85
+    return -335.28
+  }
+  if (x<74.44) return -333.90
+  if (x>102.41 && x<105.61) return -340
+  return -341.095
+}
+test('the full-height walls follow the north notches and close the eastern junctions',()=>{
+  for (const [x,z,w,d,levels] of wings) {
+    if(levels!==3) continue
+    for (const sign of [-1,1]) {
+      const outer = []
+      for(let u=.05;u<w;u+=.1) {
+        const X=x-w/2+u
+        outer.push([X,sign===-1 && z< -322 ? northEdge(X)+.025 : z+sign*(d/2-.025)])
+      }
+      for(let v=.05;v<d;v+=.1) {
+        let X=x+sign*(w/2-.025)
+        const Z=z-d/2+v
+        if(x===95.15 && sign===-1 && Z> -336.7 && Z< -333.9) X=75.685
+        if(x===44.78 && sign===1 && Z < -333.9) X=71.225
+        outer.push([X,Z])
+      }
+      for (const [u,v] of outer) for(const h of [1.5,7,10.97]) {
+        if(!drawn(u,h,v) || !at(u,v,home.base+h))
+          throw Error('open wing seam '+[u,h,v].join(','))
+      }
+    }
+  }
+})
+test.each([25.7,42.3,71.45,75.1,104.1])('low flight through the north wall at %f stops outside the same section as a walker',x=>{
+  const at = buildingIndex([home])
+  const z = northEdge(x)
+  const p = {x,z:z-1.35}
+  for(let i=0;i<15;i++)
+    move(p,0,22/60,(x,z)=>flightBlocked(at,()=>false,grid.elevation,x,z,11))
+  expect(p.z).toBeLessThanOrEqual(z)
+  expect(p.z).toBeGreaterThan(z-.55)
+  expect(at(x,z+.07)).toBe(home)
+  expect(at(x,z+.07,home.base+11.62)).toBeFalsy()
+})
+
+test.each([
+  [25.7,-334.28],[42.3,-333.85],[71.45,-333.9],[73,-333.9],[104.1,-340],
+])('the setback at x=%f stays open to the sky up to the back wall', (x,wall)=>{
+  for (const h of [.5,2,5.5,8.1,10.85,11.03]) {
+    expect(drawn(x,h,wall-.58)).toBe(false)
+    expect(at(x,wall-.58,home.base+h)).toBeFalsy()
+    expect(drawn(x,h,wall+.14)).toBe(true)
+    expect(at(x,wall+.14,home.base+h)).toBe(home)
+  }
+})
+test('the east block steps out at the street and back by the north stairs',()=>{
+  for(const h of [1,4.5,9,10.93]) {
+    for(const [x,z,solid] of [
+      [75.1,-337.1,true], [75.1,-335.45,false], [75.1,-333.52,true],
+      [75.89,-335.45,true],[73.96,-337.5,false],
+    ]) {
+      expect(drawn(x,h,z)).toBe(solid)
+      expect(!!at(x,z,home.base+h)).toBe(solid)
+    }
+  }
+})
+
+test('the horizontal joints continue across the north landing return',()=>{
+  for (const y of [.1,3.77,7.44,11.01]) {
+    const trim = boxes.filter(p=>Math.abs(p.z+333.9)<.07 && Math.abs(p.y-y)<.01 && p.h<.3)
+    for (let x=71.28; x<75.66; x+=.051)
+      expect(trim.some(p=>Math.abs(p.x-x)<
+        (Math.abs(Math.cos(p.yaw))*p.w+Math.abs(Math.sin(p.yaw))*p.d)/2+.00001)).toBe(true)
+  }
+})
+
+test('the narrow casement beside the shaft repeats on all three floors',()=>{
+  const stack=boxes.filter(p=>Math.abs(p.x-45.36)<.01 && p.z< -335.3 &&
+    p.w>1.5 && p.w<1.8 && p.h>2 && p.h<2.4)
+  const glass = stack.filter(p=>p.d<.06)
+  expect(stack.filter(p=>p.d>.1)).toHaveLength(3)
+  expect(glass).toHaveLength(3)
+  for(const [i,p] of glass.entries()) {
+    expect(p.y).toBeCloseTo(i*3.67+1.99)
+    expect(p.x-p.w/2).toBeGreaterThan(43.89)
+  }
+})
+
+test('the reveal bands meet at the outer corners on Del Mar and the west return', () => {
+  const corners = [
+    [25.11,-335.30], [26.56,-335.30], [40.51,-335.30], [43.87,-335.30],
+    [71.27,-335.30], [102.43,-341.115], [105.59,-341.115],
+    [74.42,-336.68], [74.42,-333.92], [18.44,-318.33], [18.44,-315.16],
+  ]
+  for (const [x,z] of corners) for (const v of [.1,3.77]) {
+    const joint=boxes.filter(p=>Math.abs(p.y-v)<.001 && p.h<.03)
+    expect(joint.some(p=>Math.abs(x-p.x)<(Math.abs(Math.cos(p.yaw))*p.w+Math.abs(Math.sin(p.yaw))*p.d)/2 &&
+      Math.abs(z-p.z)<(Math.abs(Math.sin(p.yaw))*p.w+Math.abs(Math.cos(p.yaw))*p.d)/2),[x,z,v].join()).toBe(true)
+  }
+})
+
+test('shared flights see the four notches and both sides of the stepped link', () => {
+  for (const [x,z] of [[25.7,-334.75],[42.3,-335],[71.5,-334.7],[75.1,-334.7],
+    [73.86,-339.22],[75.1,-339],[104.1,-340.7],[104.1,-339.5]]) {
+    for (const h of [3,7]) {
+      const y=home.base+h
+      expect(flightBlock({x,y,z}),[x,z,h].join()).toBe(!!at(x,z,y))
     }
   }
 })

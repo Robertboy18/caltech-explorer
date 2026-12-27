@@ -6,7 +6,7 @@ import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
-import { hallRoof as pavilionLid, gate, westRecess } from './pavilionPlan'
+import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { underDrive } from './athenaeumPlan'
@@ -207,6 +207,9 @@ export function occupied(bs, x, z, y = -Infinity) {
         if (equipment !== undefined) return y < b.base + equipment + .45
       }
       if (inWestRecess(x,z)) return false
+      // The raw survey is also queried without the installed blocks.
+      if (b.equipment) for (const [left,right,front,back] of upperResidence)
+        if (x>=left && x<=right && z>=front && z<=back) return y<b.base+11.14+.45
       // The west gallery cuts into the old ground footprint. The slab,
       // rail and return are separate, height-aware contacts.
       if (x>westPlan.left && x<=westPlan.right && z>=westPlan.front && z<westPlan.back)
@@ -217,8 +220,8 @@ export function occupied(bs, x, z, y = -Infinity) {
         return y < b.base + 7.47
       if (x>=104.735 && x<=115.565 && z>=-324.625 && z<=-311.245)
         return x<=115.32+.245*Math.min(1,(-311.245-z)/4.015) && y < b.base+11.14
-      if (x>=71.83 && x<=74.44 && z>=-341.095 && z<=-325.1)
-        return z>=-335.28-(x-71.83)*5.815/2.61 && y<b.base+11.13
+      if (x>=northLink[0] && x<=northLink[2] && z<=northLink[1] && z>=northLink[5])
+        return y<b.base+11.13
     }
     return (
       x >= l &&

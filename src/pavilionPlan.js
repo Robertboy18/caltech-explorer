@@ -62,9 +62,45 @@ export const wings = [
 // Mapped return at the service door. Keep the two-storey roof open above it.
 export const westRecess = { x: 21.245, north: -318.35, south: -315.14 }
 
-// Both faces and storey count of the north and east passages.
-export const northLink = [71.83, -325.1, 74.44, -325.1, 71.83, -335.28, 74.44, -341.095, 3]
+// North walls along Del Mar. The Facilities polygon, 2017 sections and
+// overhead view all show the steps. Keep a straight wall behind the stair
+// instead of joining the tips of the two wings on a diagonal.
+export const northLink = [71.83, -325.1, 74.44, -325.1, 71.83, -333.9, 74.44, -333.9, 3]
 export const eastLink = [115.32, -311.245, 115.565, -315.26, 104.735, -311.245, 104.735, -315.26, 3]
+
+// [left, right, north] runs along each frontage. The east block has an
+// additional west-facing notch above the stair connection.
+export const streetWalls = {
+  44.78: [
+    [17.73,25.09,-335.28], [25.09,26.58,-334.28], [26.58,40.49,-335.28],
+    [40.49,43.89,-333.85], [43.89,71.25,-335.28], [71.25,71.83,-333.9],
+  ],
+  95.15: [[74.44,102.41,-341.095], [102.41,105.61,-340], [105.61,115.86,-341.095]],
+}
+export const eastNotch = { left:74.44, wall:75.66, north:-336.70, south:-333.90 }
+
+// Solids, flight collision and the inset roof skin use the same cuts.
+// A recessed run widens as the adjacent two returns step inward.
+export function streetParts(x, trim=0) {
+  const runs = streetWalls[x]
+  const back = (x===44.78 ? -318.76 : -324.625) - trim
+  const parts = []
+  for (const [i,[l,r,z]] of runs.entries()) {
+    const left = l + (runs[i-1]?.[2]<z ? -trim : trim)
+    const right = r + (runs[i+1]?.[2]<z ? trim : -trim)
+    if (l===eastNotch.left) {
+      const { wall, north, south } = eastNotch
+      parts.push([left,wall+trim,z+trim,north-trim], [left,wall+trim,south+trim,back])
+      parts.push([wall+trim,right,z+trim,back])
+    } else parts.push([left,right,z+trim,back])
+  }
+  return parts
+}
+
+// Both flight checks use the same three-storey shells, including the
+// stepped walls along Del Mar. Leave the low west roof independent.
+export const upperResidence = wings.filter(([, , , , floors]) => floors===3)
+  .flatMap(([x,z,w,d]) => streetWalls[x] ? streetParts(x) : [[x-w/2,x+w/2,z-d/2,z+d/2]])
 
 const graphite = '#292b2d', wood = '#ab683c', steel = '#343537'
 
