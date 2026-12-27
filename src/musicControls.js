@@ -54,7 +54,7 @@ function nowPlaying(hud) {
 }
 
 function options(select) {
-  select.add(new Option('Follows the time of day', 'auto'))
+  select.add(new Option('Campus suite · follows the sky', 'auto'))
   for (const [period, heading] of Object.entries(headings)) {
     const group = document.createElement('optgroup')
     group.label = heading

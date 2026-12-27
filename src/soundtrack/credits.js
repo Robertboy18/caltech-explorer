@@ -9,7 +9,7 @@ const licences = {
 const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
 
 // Every value here comes from the catalogue in this repository.
-const entry = (t) =>
+const entry = (t) => t.studio ? `<li><b>${t.title}</b> · Caltech World<br><small>Original AI-assisted score</small></li>` :
   `<li><b>${link(t.source, t.title)}</b> by ${t.artist} · ${link(licences[t.license], t.license)}` +
   (t.credit ? `<br><small>${t.credit}</small>` : '') +
   (t.changes ? `<br><small>Changed: ${t.changes}.</small>` : '') +

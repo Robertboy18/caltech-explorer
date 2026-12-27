@@ -25,7 +25,6 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 try {
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0] + 'src/soundtrack/timing.js')
-  await rm(folder, { recursive: true, force: true })
   await mkdir(folder, { recursive: true })
   const report = []
   for (const scene of scenes) {

@@ -27,6 +27,7 @@ export function director({ tracks, fallback, random = Math.random, history = [],
     jump = null, // when the sky was moved by hand
     resume = null,
     clock = 0,
+    previousEnd = 0,
     voices = 0
 
   const chosen = () => (show.choice === 'auto' ? null : pools.find(show.choice, clock))
@@ -58,6 +59,7 @@ export function director({ tracks, fallback, random = Math.random, history = [],
 
   function promote() {
     if (!queued || queued.at > clock) return
+    previousEnd = current?.leaving == null ? 0 : current.leaving + timing.tail + 0.02
     current = queued
     queued = null
   }
@@ -115,7 +117,7 @@ export function director({ tracks, fallback, random = Math.random, history = [],
 
   function answer() {
     const { track, start } = current
-    const from = line(start, beat(track), clock + timing.margin)
+    const from = line(start, beat(track), Math.max(clock + timing.margin, previousEnd))
     return [leave(from, from + timing.quick), from + timing.overlap]
   }
 
@@ -130,10 +132,26 @@ export function director({ tracks, fallback, random = Math.random, history = [],
       current = voice
       return [...withdrawn, ...commands]
     }
+    // Overlap only the four synchronized studio recordings. Written endings
+    // have a decay, so tuck just two beats of the new cue under it.
+    if (current.track.studio && track.studio && !fits(current.track)
+        && current.leaving === null && (reason === 'rotate' || reason === 'period')) {
+      const width = bar(current.track)
+      const natural = reason === 'rotate' || current.end - clock <= width * 2 + timing.margin
+      const overlap = natural && !current.track.bars ? width / 2 : width
+      const start = natural ? current.end - overlap : line(current.start, width, clock + timing.margin)
+      if (start >= Math.max(clock + timing.margin, previousEnd)) {
+        const exit = leave(start, start + overlap)
+        const [voice, commands] = schedule(track, start, offset)
+        commands[0].fadeIn = overlap
+        queued = voice
+        return [...withdrawn, ...exit, ...commands]
+      }
+    }
     const [exit, at] = ways[reason]()
     // After a written ending has died away, the next one eases in.
     const gentle = !current.track.bars && at >= current.end
-    const [voice, commands] = schedule(track, Math.max(at, clock + timing.margin), 0, gentle)
+    const [voice, commands] = schedule(track, Math.max(at, clock + timing.margin, previousEnd), 0, gentle)
     queued = voice
     return [...withdrawn, ...exit, ...commands]
   }
@@ -242,6 +260,7 @@ export function director({ tracks, fallback, random = Math.random, history = [],
         : offset < track.seconds - 10 ? { track, at: now, offset } : null
     }
     on = false
+    previousEnd = 0
     current = queued = pending = next = jump = null
     return [{ type: 'silence' }]
   }
