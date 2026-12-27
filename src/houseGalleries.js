@@ -105,6 +105,55 @@ export function wallLight(b, x, y, z, angle = 0) {
   part(0, 0.267, 0.115, 0.031, 0.099, 0.049, iron)
 }
 
+function galleryWall(b, g, y, windowBay) {
+  const { l, r, wall } = g
+  const bottom = -1.079, top = 7.327, depth = 0.252
+  const fill = (a, c, low, high, color = plaster, inset = 0) =>
+    b.box((a + c) / 2, y + (low + high) / 2, wall + (depth + inset) / 2,
+      c - a, high - low, depth - inset, color)
+  const baseTrim = (a, c) =>
+    b.box((a + c) / 2, y + 0.024, wall - 0.024, c - a, 0.353, 0.058, '#947a62')
+  if (g === west) {
+    fill(l, r, bottom, top)
+    baseTrim(l, r)
+    for (let i = 0; i < 5; i++)
+      windowBay(b, l + (i + 0.5) * (r - l) / 5, y + 1.963, wall, -1, 1.166)
+    for (const x of [l + 3.342, r - 3.342]) wallLight(b, x, y + 1.716, wall - 0.038, Math.PI)
+    return
+  }
+
+  // Walking Through Caltech, 15:52–16:06. East of the Ricketts vestibule
+  // a closed iron screen precedes four high, six-pane casements. Spacing
+  // and reveal depths are estimates within the existing wall.
+  const head = 2.78, sill = 1.53, center = (sill + head) / 2
+  const gate = l + 0.29, width = 2.08, iron = '#272528'
+  fill(l, r, head, top)
+  fill(l, gate, bottom, head)
+  baseTrim(l, gate)
+  baseTrim(gate + width, r)
+  fill(gate, gate + width, bottom, head, '#493e36', 0.19)
+  for (let i = 0; i <= 14; i++)
+    b.box(gate + i * width / 14, y + head / 2, wall + 0.132, 0.028, head, 0.036, iron)
+  for (const h of [0.08, 0.59, 0.92, 1.26, 2.52])
+    b.box(gate + width / 2, y + h, wall + 0.099, width, h === 0.92 ? 0.21 : 0.036, 0.045, iron)
+
+  const green = '#294839', first = l + 4.57, spacing = 2.75
+  let edge = gate + width
+  fill(edge, r, bottom, sill)
+  for (let i = 0; i < 4; i++) {
+    const x = first + i * spacing
+    fill(edge, x - 0.45, sill, head)
+    fill(x - 0.45, x + 0.45, sill, head, green, 0.156)
+    b.box(x, y + center, wall + 0.147, 0.81, 1.16, 0.032, '#374955')
+    b.box(x, y + center, wall + 0.115, 0.058, 1.18, 0.042, green)
+    for (const s of [-1, 1])
+      b.box(x, y + center + s * 1.16 / 6, wall + 0.122, 0.82, 0.019, 0.025, green)
+    edge = x + 0.45
+  }
+  fill(edge, r, sill, head)
+  for (const x of [l + 3.36, first + 1.5 * spacing, r - 2.3]) wallLight(b, x, y + 1.94, wall, Math.PI)
+}
+
 export function sideGallery(b, o, g, windowBay) {
   const { l, r, wall } = g,
     mid = (l + r) / 2,
@@ -131,19 +180,15 @@ export function sideGallery(b, o, g, windowBay) {
     b.box(x, lower(g, eave) - 0.233, eave + 0.053, 0.148, 0.132, 0.147, wood)
   }
   b.box(mid, lower(g, eave) - 0.099, eave, len, 0.198, 0.094, '#603e29')
+  galleryWall(b, g, y, windowBay)
   // The upper windows are set back behind the lower eaves.
-  b.box(mid, y + 3.124, wall + 0.126, len, 8.406, 0.252, plaster)
-  b.box(mid, y + 0.024, wall - 0.024, len, 0.353, 0.058, '#947a62')
   b.box(mid, y + 3.827, wall - 0.048, len, 0.071, 0.103, limestone)
   for (let i = 0; i < 5; i++) {
     const x = l + (i + 0.5) * pitch
     windowBay(b, x, y + 5.739, wall, -1, 1.371)
-    windowBay(b, x, y + 1.963, wall, -1, 1.166)
   }
   for (const dir of [-1, 1]) {
     const X = mid + dir * (len / 2 - 0.044)
-    const inside = mid + dir * (len / 2 - 3.342)
-    wallLight(b, inside, y + 1.716, wall - 0.038, Math.PI)
     // End of the residential storey rises above the low, timber ceiling.
     b.box(X, y + 5.929, (eave + 111.12) / 2, 0.088, 4.032, 111.12 - eave, plaster)
   }
