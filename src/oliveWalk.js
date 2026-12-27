@@ -123,12 +123,12 @@ function lantern(b, g, x, z) {
 // July 2026 campus map and both passes in the walking video. The guard
 // spacing, phone dimensions and offsets into the lawns are estimates.
 function bluePhone(b, ground, x, z, side) {
-  const y = ground(x, z), steel = '#716e6b', black = '#222322'
-  b.box(x, y + 1.33, z, .29, 2.82, .29, steel)
+  const y = ground(x, z)
+  phoneColumn(b, x, y, z, 0, side)
   b.contacts.box(x, z, .3, .32, 0, y - .08, y + 2.74)
   for (const s of [-1, 1]) {
     const X = x + s * .51, Z = z + side * .12, h = ground(X, Z)
-    b.cyl(X, h + .49, Z, .069, 1.13, black)
+    b.cyl(X, h + .49, Z, .069, 1.13, '#222322')
     b.contacts.circle(X, Z, .072, h - .075, h + 1.055)
     // A second cylinder would leave a coarse post in the far tile even
     // inside fine(). Keep the narrow reflective strip on the near faces.
@@ -138,10 +138,16 @@ function bluePhone(b, ground, x, z, side) {
         b.quad(rim(i, .96), rim(i + 1, .96), rim(i + 1, .995), rim(i, .995), '#dddcd5')
     })
   }
+}
+
+// The paired guards belong to Olive Walk only. Point the control panel
+// toward the adjacent walk with a cardinal direction (dx, dz).
+export function phoneColumn(b, x, y, z, dx, dz) {
+  b.box(x, y + 1.33, z, .29, 2.82, .29, '#716e6b')
   // Four blue panes stay in the distant batch. The white lettering,
   // speaker grille and push button are only useful from up close.
-  const faces = [[0, 1], [-1, 0], [0, -1], [1, 0]].map(([dx, dz]) =>
-    (u, v) => [x + .149 * dx + u * dz, y + v, z + .149 * dz - u * dx])
+  const faces = [[0, 1], [-1, 0], [0, -1], [1, 0]].map(([a, c]) =>
+    (u, v) => [x + .149 * a + u * c, y + v, z + .149 * c - u * a])
   const start = b.count
   for (const at of faces)
     b.quad(at(-.126, 2.33), at(.126, 2.33), at(.126, 2.687), at(-.126, 2.687), '#2963d2', .61)
@@ -152,10 +158,12 @@ function bluePhone(b, ground, x, z, side) {
       for (const [i, letter] of [...'EMERGENCY'].entries())
         engrave(label, ' ' + letter + ' ', -.1, .2, 2.175 - i * .104, .086)
     }
-    b.box(x, y + 1.09, z + side * .146, .26, .343, .012, '#bbb9b1')
+    const panel = (v, offset, w, h, d, color) =>
+      b.box(x + dx * offset, y + v, z + dz * offset, dx ? d : w, h, dx ? w : d, color)
+    panel(1.09, .146, .26, .343, .012, '#bbb9b1')
     for (let i = 0; i < 4; i++)
-      b.box(x, y + 1.135 + i * .015, z + side * .154, .083, .008, .006, black)
-    b.box(x, y + 1.013, z + side * .154, .05, .051, .02, '#a83822')
+      panel(1.135 + i * .015, .154, .083, .008, .006, '#222322')
+    panel(1.013, .154, .05, .051, .02, '#a83822')
   })
 }
 
