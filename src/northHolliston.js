@@ -1,5 +1,6 @@
 import { SphereGeometry } from 'three'
 import { arch } from './east'
+import { windowGlow } from './lighting'
 import { hedge, lamp, rack } from './walkDetails'
 
 const plaster='#f3ede0', steel='#464446', glass='#27343b', ivory='#faf8f0', sand='#dcc3a1'
@@ -73,7 +74,11 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   }
   if(code==='094'){
     const main=i<=2||i===13
+    // Film bfudwF9ideA at 316.70 s shows four bays on the east front, with
+    // the door in the third from the south.
+    const n=i===13?4:Math.round(L/3.2)
     if(i===13){
+      const entry=pos(2.5*L/n,0,0)[2]
       for(const s of sides){
         b.box(188.4+s*3.44,base+h+1.12,-223.2,7.44,.22,16.5,'#888681',0,-s*.33)
         b.box(192.3,base+4.25,-210.6+s*2.4,6.87,.19,5.21,'#888681',0,0,s*.31)
@@ -84,15 +89,18 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
         if(j<15)b.box(192.3,base+3.54+j*.1,-210.6,6.23,.11,9.42-j*.62,ivory)
         if(j<7)b.box(196.6,base+3.54+j*.1,-212.83,2.36,.11,4.08-j*.62,ivory)
       }
-      for(let j=0;j<3;j++)b.tread(197.15+j*.37,base-.1-j*.16,-223.21,.38,.2,3.4,'#a65d45')
-      b.tread(196.02,base-.12,-223.21,1.94,.24,3.4,'#a65d45')
+      for(let j=0;j<3;j++)b.tread(197.145+j*.37,base-.34-j*.16,entry,.37,.68,3.4,'#a65d45')
+      b.tread(196.01,base-.34,entry,1.9,.68,3.4,'#a65d45')
     }
     const H=main?h:3.54
     plane(0,-4,L,H+4,0,ivory)
     box(m,H,L+.34,.16,.1,.52,ivory)
     for(let v=.15;v<H;v+=.24)plane(0,v,L,.014,.013,'#d1ccc0')
+    if(i===9){
+      roundSash(b,m,light,box,pos)
+      return true
+    }
     if(L<3)return true
-    const n=Math.round(L/3.2)
     for(let j=0;j<n;j++){
       const u=(j+.5)*L/n
       for(let k=0;k<(main?2:1);k++){
@@ -102,11 +110,26 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
           box(u+.43,1.14,.065,.14,.19,.07,'#b89961')
           for(const s of sides){
             light(u+s*.94,1.48,.47,2.2,1,5,ivory)
-            box(u+s*1.36,1.49,.25,3.06,1.44,.25,ivory)
+            latticePier(b,u+s*1.36,pos)
+            // Recessed panels and the two pale notices on the dark leaf.
+            for(const [v,height] of [[.53,.77],[1.78,1.28]])
+              box(u+s*.256,v,.395,height,.17,.026,'#1b2b29')
+            box(u+s*.24,1.44,.163,.207,.194,.014,s>0?'#e3dcc8':'#bfbcae')
             b.box(...pos(u+s*.79,3.39,.95),1.82,.18,2.26,ivory,Math.PI/2,-s*.42)
           }
           box(u,3.04,3.36,.21,.96,2.16,ivory)
-          for(let j=0;j<8;j++)box(u,3.13+j*.076,3.06-j*.38,.08,.91,1.93,ivory)
+          // Keep an open passage below the boxed soffit. Approximate the
+          // pitched roof in three strips, lower at the eaves than the ridge.
+          for(const s of [-1,0,1]){
+            const [x,y,z]=pos(u+s*1.12,0,.96)
+            b.contacts?.box(x,z,2.16,1.12,0,y+2.935,y+(s?3.59:3.85))
+          }
+          // Solid front and rear triangles between the two rake boards.
+          for(const r of [.035,1.985]){
+            const peak=pos(u,3.775,r)
+            b.quad(pos(u-1.52,3.12,r),pos(u+1.52,3.12,r),peak,peak,ivory)
+          }
+          box(u,3.13,3.49,.076,2.041,.13,ivory)
           continue
         }
         light(u,1.66+k*3.08,1.14,1.65,3,5,ivory)
@@ -151,6 +174,75 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     }
   }
   return true
+}
+
+// Porch lattice seen in the front and oblique views. Keep the perimeter
+// and its single contact volume per pier even when the thin strips fade.
+function latticePier(b,u,pos){
+  const [x,y,z]=pos(u,0,1.73)
+  b.contacts?.box(x,z,.38,.42,0,y,y+2.96)
+  // Draw just the exposed faces. The generic box simplifier would
+  // remove both front outlines and leave the porch floating at distance.
+  for(const s of sides){
+    for(const du of [s*.148,s*.21]){
+      const pt=(v,r)=>pos(u+du,v,r)
+      b.quad(pt(.15,1.54),pt(.15,1.92),pt(2.81,1.92),pt(2.81,1.54),ivory)
+    }
+    for(const r of [1.54,1.92]){
+      const pt=(a,h)=>pos(u+a,h,r)
+      b.quad(pt(s*.148,.15),pt(s*.21,.15),pt(s*.21,2.81),pt(s*.148,2.81),ivory)
+    }
+    const v=1.48+s*1.405
+    for(const t of sides){
+      const face=(a,h)=>pos(u+a,v+h,1.73+t*.2025)
+      const end=(r,h)=>pos(u+t*.22,v+h,1.73+r)
+      b.quad(face(-.22,-.075),face(.22,-.075),face(.22,.075),face(-.22,.075),ivory)
+      b.quad(end(-.2025,-.075),end(.2025,-.075),end(.2025,.075),end(-.2025,.075),ivory)
+    }
+    const cap=(a,r)=>pos(u+a,v-s*.075,1.73+r)
+    b.quad(cap(-.22,-.2025),cap(.22,-.2025),cap(.22,.2025),cap(-.22,.2025),ivory)
+  }
+  b.fine(()=>{
+    for(const back of [false,true])for(const sign of sides)
+      for(let j=-1;j<=13;j++){
+        const start=.15+j*.22
+        const pt=(a,v)=>pos(u+sign*(a-.15+v),start+a,back?1.54:1.92)
+        const a=Math.max(0,.15-start),end=Math.min(.3,2.81-start)
+        if(end>a)b.quad(pt(a,-.018),pt(a,.018),pt(end,.018),pt(end,-.018),ivory)
+      }
+  })
+}
+
+// Steele's east wing sash, 1.27 by 2.60 m above a .42 m sill. All three are
+// estimates from the film. Each open shutter is half of the arch, so its
+// curve rises away from the window.
+function roundSash(b,u,light,box,pos){
+  const r=.635, sill=.42, spring=sill+2.6-r, H=spring-sill, mid=sill+H/2
+  const step=Math.PI/8, pane=r-.045, green='#304639'
+  const at=(x,R,k,s)=>pos(x+R*Math.cos(k*step),spring+R*Math.sin(k*step),s)
+  // Cover two facets with each quad, counterclockwise from facet k.
+  function head(x,R,k,end,s,color,room){
+    for(let j=k;j<end;j+=2)
+      b.quad(pos(x,spring,s),at(x,R,j,s),at(x,R,j+1,s),at(x,R,j+2,s),color,1,room)
+  }
+  function rim(x,R,k,end,s,color){
+    for(let j=k;j<end;j++)b.quad(at(x,R,j,s),at(x,R,j,0),at(x,R,j+1,0),at(x,R,j+1,s),color)
+  }
+  light(u,mid,2*r,H,3,5,ivory)
+  head(u,r,0,8,.11,ivory)
+  rim(u,r,0,8,.11,ivory)
+  // Match the lower panes, so the whole window is lit or dark at night.
+  const glow=windowGlow(...pos(u,mid,.13),2*r-.09,H-.1) || 0
+  head(u,pane,0,8,.1565,glass,glow)
+  const [x,,z]=pos(0,0,0), [X,,Z]=pos(1,0,0), yaw=Math.atan2(z-Z,X-x)
+  for(let k=2;k<8;k+=2)
+    b.box(...at(u,pane/2,k,.18),pane,.04,.05,ivory,yaw,k*step)
+  for(const s of sides){
+    const edge=u+s*(2*r+.02), k=s>0?4:0
+    box(edge-s*r/2,mid,r,H,.08,.13,green)
+    head(edge,r,k,k+4,.145,green)
+    rim(edge,r,k,k+4,.145,green)
+  }
 }
 
 function cesStairs(b,y){

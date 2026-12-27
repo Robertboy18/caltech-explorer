@@ -221,6 +221,12 @@ export function terrainSampler({ relief, near }, data) {
       const edge = Math.min(x+235,-202-x,z+94,-67-z)
       h = blend(h, 3.65, T.MathUtils.smoothstep(edge,0,8))
     }
+    // Steele House. The survey mixed the porch into its approach. Blend
+    // the outer red riser down to the path, retaining the entry datum.
+    if(x>195 && x<203 && z>-231 && z<-219) {
+      const margin=Math.min(x-195,203-x,5.3-Math.abs(z+225.17))
+      h=blend(h,2.683-.038*(x-198),T.MathUtils.smoothstep(margin,0,2))
+    }
     // Lab entry aprons and ramp landings, with local blends into the survey.
     if (x > 108 && x < 152 && z > -57 && z < -15) {
       const w = T.MathUtils.smoothstep(

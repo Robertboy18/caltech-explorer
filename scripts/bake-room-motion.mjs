@@ -141,6 +141,8 @@ try {
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
+        [196, -227, 198, -223], // Steele porch, both sides of the tile edge
+        [-41, -99, -39, -91], // Behavioral Biology entry
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
         for (let tx = Math.floor(left / 8); tx < right / 8; tx++)
