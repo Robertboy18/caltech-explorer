@@ -152,6 +152,18 @@ export function indoorArrival(key, x, z) {
 // Minimum roof height across one square metre. Leave a margin for the
 // smoothed terrain and for roof edges, where the browser has finer detail.
 const roofs = unpack(field.roofs, 1000 * 1152)
+const panels = new Map()
+for (const panel of field.panels ?? []) {
+  const [left,right,north,south] = panel
+  for (let i=Math.floor(left/8); i<=Math.floor(right/8); i++) {
+    for (let j=Math.floor(north/8); j<=Math.floor(south/8); j++) {
+      const key = i*1024+j
+      if (!panels.has(key)) panels.set(key,[])
+      panels.get(key).push(panel)
+    }
+  }
+}
+
 export function flightBlock({ x, y, z }) {
   const altitude = y - ground(x, z)
   if (altitude < -1 || altitude > 195) return true
@@ -169,6 +181,31 @@ export function flightBlock({ x, y, z }) {
     const bottom=y-1+.005
     if (auditoriumSolid(x,z,bottom,.005*Math.SQRT2) ||
         colonnade(x,z,bottom-drum.deck,bottom+1.36-drum.deck,.213)) return true
+  }
+  // Use the same lower and upper occupancy probes as flightBlocked.
+  // A centimetre-packed position may differ from the browser by 5 mm.
+  const walls = panels.get(tile(x,z))
+  if (walls) {
+    // Cover all corners of the rounding interval, including where two
+    // solids touch. Shrinking each wall would leave a slit at its joints.
+    let covered = 0
+    for (const [l,r,t,b,base,top] of walls) {
+      if (y-1+.005>=top || y+.25-.005<=base) continue
+      const columns = (x-.005>=l && x-.005<=r ? 1 : 0) |
+        (x+.005>=l && x+.005<=r ? 2 : 0)
+      if (z-.005>=t && z-.005<=b) covered |= columns
+      if (z+.005>=t && z+.005<=b) covered |= columns << 2
+      if (covered===15) return true
+    }
+    // An exposed face can lie exactly on a metre line. A point rounded
+    // onto it may come from the lower, open tile immediately beside it.
+    if (covered && (Number.isInteger(x) || Number.isInteger(z))) {
+      const i = Math.floor(z+576)*1000+Math.floor(x+500)
+      const left = Number.isInteger(x) ? 1 : 0
+      const up = Number.isInteger(z) ? 1000 : 0
+      const low = Math.min(roofs[i-left],roofs[i-up],roofs[i-left-up])
+      if (low<=2 || altitude>=low-1) return false
+    }
   }
   const roof = roofs[Math.floor(z + 576) * 1000 + Math.floor(x + 500)]
   return roof > 2 && altitude < roof - 1

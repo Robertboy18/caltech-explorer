@@ -1,0 +1,35 @@
+// The metre grid takes the lowest of four corners to keep tight lanes
+// open. Retain the thin edges it would lose as [west,east,north,south,
+// bottom,top] in world metres. The room needs no renderer imports.
+import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { flemingPassage } from '../src/southHouses.js'
+
+export function flightPanels(buildings) {
+  const home = buildings.find(b => b.code === '014')
+  const house = buildings.find(b => b.code === '057')
+  const panels = []
+  const solid = (l,r,t,b,cap,base = -50) => {
+    if (![l,r,t,b,base,cap].every(Number.isFinite) || l>=r || t>=b || base>=cap)
+      throw Error('Invalid wall or overhang')
+    panels.push([l,r,t,b,base,cap])
+  }
+
+  for (const box of upperResidence) solid(...box,home.base+11.14+.45)
+  solid(northLink[0],northLink[2],northLink[5],northLink[1],home.base+11.13)
+  const [x,z,width,depth] = wings.find(([x])=>x===27.03)
+  const { north,south,x:wall } = westRecess
+  const cap = home.base+7.47
+  solid(x-width/2,x+width/2,z-depth/2,north,cap)
+  solid(wall,x+width/2,north,south,cap)
+  solid(x-width/2,x+width/2,south,z+depth/2,cap)
+
+  // Inscribe the wall under the slightly skewed front edge. The air
+  // between the two lower bands remains open to the west walk.
+  const { north:front, south:rear, soffit } = flemingPassage
+  const [right,t] = house.p[14], [left,u] = house.p[15]
+  const top = house.top+.45
+  solid(left,right,Math.max(t,u),front,top)
+  solid(left,right,rear,rear+.75,top)
+  solid(left,right,front,rear,top,house.base+soffit)
+  return panels
+}

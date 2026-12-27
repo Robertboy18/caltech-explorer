@@ -20,6 +20,7 @@ const hooks = {
     if (file.endsWith('/src/main.js'))
       return (
         `
+        import { flightPanels } from '../scripts/flight-panels.mjs'
         import { roomMasks } from '../scripts/room-masks.mjs'
         import { roofAt } from './geo'
         import { northStair as bakeNorth } from './northResidence'
@@ -36,7 +37,7 @@ const hooks = {
         const addStep = (x,v,z,w,h,d) => lowerSteps.push({ x, z, w:w/2, d:d/2, y:v+h/2 })
         bakeWest(()=>{},addStep)
         bakeNorth(()=>{},addStep)
-        window.field = { roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        window.field = { flightPanels, roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -144,9 +145,11 @@ try {
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
         [19, -274, 47, -266], [18, -319, 22, -314], // Bechtel trees and west recess
+        [17, -337, 72, -332], [71, -343, 117, -333], // Del Mar recesses and landing return
         [199, -194, 216, -182], // Engineering switchback, handrails and bench
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
         [-41, -99, -39, -91], // Behavioral Biology entry
+        [167, 103, 180, 110], // Fleming raised windows and the west passage
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
         for (let tx = Math.floor(left / 8); tx < right / 8; tx++)
@@ -255,6 +258,7 @@ try {
         northDeck: ground.northDeck, westDeck: ground.westDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
+        panels: window.field.flightPanels(data.buildings),
         levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, arrivals, roomExits,
       }
     })
