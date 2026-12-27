@@ -121,7 +121,7 @@ function fanlight({ b, pt, box, strip }, u) {
   box(u, crown + 0.01, t - 0.135, 2 * R, 0.16, 0.2, recess)
 }
 
-function doors({ b, pt, box }, u) {
+function doors({ b, pt, box, strip }, u, divided) {
   const r = halfBay
   const v = glassLine
   const room = windowGlow(...pt(u, 1, v), r * 2, head)
@@ -134,6 +134,14 @@ function doors({ b, pt, box }, u) {
     0.79,
     room,
   )
+  // Narrow panes in each leaf of the three middle entrances. The two depths
+  // keep crossing bars apart, between the glazing and the rails.
+  if (divided)
+    for (const k of [-1, 1]) {
+      strip(u + k * 0.45, 0.26, u + k * 0.45, head - 0.04, 0.031, v + 0.013)
+      for (const h of [1, 1.4])
+        strip(u + (k - 1) * 0.45, h, u + (k + 1) * 0.45, h, 0.031, v + 0.016)
+    }
   // Paired doors, two narrow sidelights, centre kick plates and separate pulls.
   for (const y of [0.046, 1.2, head - 0.042]) box(u, y, v + 0.056, 2 * r, 0.09, 0.075, rail)
   // In the lobby view the divided lights continue across both sidelights.
@@ -181,7 +189,7 @@ export function gymFacade(b, y) {
   box(0, 7.8, 1.548, width, 3.96, 0.704, stone)
   for (let j = -2; j <= 2; j++) {
     fanlight(f, j * gymPitch)
-    doors(f, j * gymPitch)
+    doors(f, j * gymPitch, Math.abs(j) <= 1)
   }
   for (let j = -2.5; j <= 2.5; j++) {
     const u = j * gymPitch,

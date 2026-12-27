@@ -595,19 +595,53 @@ export function exitLight() {
     type(c, 'EXIT', 108, 46, 74, 187, '#268057')
   })
 }
+// A generic squad: heads over uniform shirts, in one photograph's frame.
+function squad(c, x, y, w, h, count, uniform, backdrop) {
+  c.fillStyle = backdrop
+  c.fillRect(x, y, w, h)
+  const step = w / count,
+    r = Math.min(step * 0.22, h * 0.11)
+  for (let j = 0; j < count; j++) {
+    const cx = x + step * (j + 0.5),
+      top = y + h * (j % 2 ? 0.5 : 0.44)
+    disc(c, cx, top - r, r, j % 3 ? '#b98263' : '#805442')
+    c.fillStyle = uniform
+    c.fillRect(cx - step * 0.38, top, step * 0.76, y + h - top)
+  }
+}
 export function teamPosters() {
+  const uniforms = [orange, '#8b8e91', '#202b4c', '#efe2c4']
   return painted(1200, 196, (c) => {
     for (let i = 0; i < 7; i++) {
-      const x = i * 173
-      c.fillStyle = i % 2 ? '#e5e3d8' : '#cfccb9'
+      const x = i * 173,
+        uniform = uniforms[i % 4]
+      c.fillStyle = i % 2 ? '#eeece2' : '#e7e3d5'
       c.fillRect(x, 0, 148, 196)
-      c.fillStyle = orange
-      c.fillRect(x + 6, 5, 136, 17)
-      c.fillStyle = i % 3 ? '#755247' : '#475063'
-      c.fillRect(x + 8, 27, 132, 86)
-      c.fillStyle = black
-      c.fillRect(x + 8, 119, 130, 12)
-      for (let j = 0; j < 4; j++) c.fillRect(x + 8, 141 + j * 11, 107 + 12 * sin(i + 7 * j), 5)
+      c.fillStyle = '#a9322f'
+      if (i % 2) for (const u of [2, 143]) c.fillRect(x + u, 8, 3, 180)
+      else c.fillRect(x + 8, 6, 132, 4)
+      // One landscape group, two stacked rows, or a three-photo collage.
+      if (i % 3 === 0) squad(c, x + 8, 17, 132, 88, 6 + (i % 2), uniform, '#667461')
+      else if (i % 3 === 1) {
+        squad(c, x + 8, 17, 80, 88, 3, uniform, '#9a7b5c')
+        squad(c, x + 92, 17, 48, 42, 2, uniforms[(i + 1) % 4], '#56667d')
+        squad(c, x + 92, 63, 48, 42, 2, uniform, '#77584f')
+      } else {
+        squad(c, x + 8, 17, 132, 42, 7, uniform, '#56667d')
+        squad(c, x + 8, 61, 132, 44, 5, uniform, '#9a7b5c')
+      }
+      const count = 2 + (i % 3),
+        w = (132 - 4 * (count - 1)) / count
+      for (let j = 0; j < count; j++) {
+        const u = x + 8 + j * (w + 4)
+        c.fillStyle = '#29242a'
+        c.fillRect(u, 114, w, 34)
+        disc(c, u + w * (j % 2 ? 0.62 : 0.4), 125, 5, '#765246')
+        c.fillStyle = '#514750'
+        c.fillRect(u + w * 0.2, 132, w * 0.6, 16)
+      }
+      c.fillStyle = '#55505a'
+      for (let j = 0; j < 4; j++) c.fillRect(x + 8, 157 + j * 8, 107 + 12 * sin(i + 7 * j), 2)
     }
   })
 }

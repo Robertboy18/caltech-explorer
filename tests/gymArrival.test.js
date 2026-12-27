@@ -1,7 +1,15 @@
 import { Matrix4 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
 import { gymFacade, gymPlaza } from '../src/braunPlaza'
-import { glassLine, gymPitch, gymPoint, halfBay, gymBarrier, gymThreshold } from '../src/braunPlan'
+import {
+  glassLine,
+  gymPitch,
+  gymPoint,
+  gymYaw,
+  halfBay,
+  gymBarrier,
+  gymThreshold,
+} from '../src/braunPlan'
 import { gym } from '../src/braunGym'
 import { court } from '../src/braunCourt'
 import { grid } from './terrainFixture'
@@ -27,6 +35,57 @@ test('the divided lobby glazing spans the sidelights and keeps five clear thresh
     )
     expect(rails.filter(([, y]) => y < 1)).toHaveLength(1)
     expect(rails.filter(([, y]) => y > 1.5)).toHaveLength(1)
+  }
+})
+
+test('only the middle three entrances divide each door leaf into narrow panes', () => {
+  const quads = []
+  gymFacade({ box() {}, quad: (...a) => quads.push(a), cyl() {}, shape() {} }, 0)
+  const s = Math.sin(gymYaw),
+    c = Math.cos(gymYaw)
+  const [X, Z] = gymPoint(0, 0)
+  const local = ([x, y, z]) => [
+    (x - X) * c - (z - Z) * s,
+    y,
+    (x - X) * s + (z - Z) * c,
+  ]
+  const span = (values) => [Math.min(...values), Math.max(...values)]
+  const bars = quads
+    .filter((q) => q[4] === '#292228' && q.slice(0, 4).every(([, y]) => y < 2.16))
+    .map((q) => {
+      const points = q.slice(0, 4).map(local)
+      const [u, y, v] = [0, 1, 2].map((i) => span(points.map((p) => p[i])))
+      const [a, b, d] = points
+      // Counterclockwise in (u, y) faces out of the doorway.
+      expect((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])).toBeGreaterThan(0)
+      expect(v[1] - v[0]).toBeCloseTo(0)
+      // In front of the dark glazing and behind the existing rails.
+      expect(v[0]).toBeGreaterThan(glassLine)
+      expect(v[1]).toBeLessThan(glassLine + 0.0185)
+      return { u, y, v: v[0] }
+    })
+  expect(bars).toHaveLength(3 * 6)
+  const near = (range, expected) => range.forEach((n, i) => expect(n).toBeCloseTo(expected[i]))
+  for (let bay = -1; bay <= 1; bay++) {
+    const u = bay * gymPitch
+    const own = bars.filter((bar) => Math.abs((bar.u[0] + bar.u[1]) / 2 - u) < halfBay)
+    const upright = own.filter(({ y }) => y[1] - y[0] > 1).sort((a, b) => a.u[0] - b.u[0])
+    const level = own
+      .filter(({ y }) => y[1] - y[0] < 0.1)
+      .sort((a, b) => Math.round((a.y[0] - b.y[0]) * 100) || a.u[0] - b.u[0])
+    expect(upright).toHaveLength(2)
+    expect(level).toHaveLength(4)
+    for (const [i, k] of [-1, 1].entries()) {
+      near(upright[i].u, [u + k * 0.45 - 0.0155, u + k * 0.45 + 0.0155])
+      near(upright[i].y, [0.26, 2.12])
+    }
+    for (const [i, bar] of level.entries()) {
+      const h = i < 2 ? 1 : 1.4
+      near(bar.u, i % 2 ? [u, u + 0.9] : [u - 0.9, u])
+      near(bar.y, [h - 0.0155, h + 0.0155])
+      // Crossing bars sit on separate planes.
+      for (const post of upright) expect(Math.abs(bar.v - post.v)).toBeGreaterThan(0.001)
+    }
   }
 })
 
