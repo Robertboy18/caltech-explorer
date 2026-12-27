@@ -17,9 +17,11 @@ export const terraceTables = [
   [135.48, 63.48, 0, -0.14],
   [137.38, 66.46, 0, 0.04],
 ]
+// Keep the rising central walk open. The middle two groups sit on the
+// lower eastern terrace without covers in the courtyard tour.
 export const averyTables = [
-  [150, -283, 1, 0.24], [156, -283, 1, 0.24], [165, -283, 1, 0.24],
-  [150, -290, 1, 0.24], [156, -290, 1, 0.24], [165, -290, 1, 0.24],
+  [150, -283, 1, 0.24], [159.2, -283, 0, 0.24], [165, -283, 1, 0.24],
+  [150, -290, 1, 0.24], [159.2, -290, 0, 0.24], [165, -290, 1, 0.24],
 ]
 export const patioTrees = [
   [136.99, 25.48, 3, 9.2],

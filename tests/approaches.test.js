@@ -1,6 +1,8 @@
 import { hameetman } from '../src/hameetman'
 import { diningCourt } from '../src/plazas'
 import { stepIndex, walkingSurface } from '../src/stairs'
+import { averyTables, patioFurniture } from '../src/terrace'
+import { courtArcades } from '../src/residenceArcades'
 import { averyBarrier } from '../src/avery'
 import { expect, test } from 'vitest'
 import { grid, survey } from './terrainFixture'
@@ -11,6 +13,7 @@ import { buildingIndex } from '../src/geo'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
 import { ride, tyreRadius } from '../src/motion'
+import { staticBlock } from '../rooms/playfield'
 import { createContacts } from '../src/contacts'
 import { wilsonDrive } from '../src/wilsonDrive'
 
@@ -95,8 +98,38 @@ test('the revised approaches clear the Avery posts and leave the adjacent paths 
   const line = aligned[462][0]
   const blocked = (x, z, wheel) =>
     averyBarrier(x, z, 0, wheel ? tyreRadius : 0.52) ||
-    [150, 156].some((u) => Math.hypot(x - u, z + 283) < 1.28 + (wheel ? tyreRadius : 0.52))
+    averyTables.some(([u,v]) => Math.hypot(x - u, z - v) < 1.28 + (wheel ? tyreRadius : 0.52))
   rideSegments(line, height, blocked)
+})
+
+test('Avery’s uphill ramp and the route around the canopy stay clear in both directions', () => {
+  const contacts = createContacts()
+  const mesh = { contacts, box() {}, cyl() {}, quad() {} }
+  courtArcades(mesh, height)
+  patioFurniture(mesh, height, averyTables)
+  const building = structuredClone(data.buildings.find(b => b.code === '099'))
+  placeBuilding(building, height)
+  const ground = walkingSurface(survey, height, stepIndex())
+  ground.contacts = contacts
+  const at = buildingIndex([building]), wet = waterEdges(data)
+  const blocked = (x, z, wheel) => !!obstruction(at, wet, ground, x, z, undefined, !wheel, wheel)
+  for (const x of [155.85, 156.46, 161]) {
+    for (let j = 0; j <= 141; j++) {
+      const z = -278.5 - j * .1
+      expect(obstruction(at, wet, ground, x, z), `walk ${x},${z}`).toBeFalsy()
+      expect(staticBlock(x,z), `room ${x},${z}`).toBe(false)
+    }
+    rideSegments([[x, -278.5], [x, -292.6]], ground, blocked)
+  }
+  rideSegments(alignPaths(data.paths)[462][0], ground, blocked)
+  for (const [x,z] of averyTables) {
+    expect(blocked(x,z)).toBe(true)
+    expect(staticBlock(x,z)).toBe(true)
+  }
+  for (const z of [-283,-290]) expect(staticBlock(156,z)).toBe(false)
+  expect(staticBlock(159.4, -293.8)).toBe(true)
+  expect(blocked(159.4, -293.8)).toBe(true)
+  expect(blocked(161, -294)).toBe(false)
 })
 
 test('the Browne crossing clears the bins, both chair rows and the Hameetman landing', () => {
