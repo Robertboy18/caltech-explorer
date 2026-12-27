@@ -104,7 +104,6 @@ export function instanceGroups(scene, meshes) {
     if (!found.has(name)) found.set(name, [])
     found.get(name).push(mesh)
   }
-  const sun = scene.children.find((o) => o.isDirectionalLight && o.castShadow)
   const view = { camera: null }
   const groups = []
   for (const sources of found.values()) {
@@ -117,15 +116,8 @@ export function instanceGroups(scene, meshes) {
 
   const bounds = new T.Box3()
   // Without a frustum every visible tile is drawn.
-  return function update(camera = null, frustum = null, shadow = false, inView) {
+  return function update(camera = null, frustum = null, light = null, inView) {
     view.camera = camera
-    let light = null
-    if (shadow && sun) {
-      sun.updateMatrixWorld()
-      sun.target.updateMatrixWorld()
-      sun.shadow.updateMatrices(sun)
-      light = sun.shadow.getFrustum()
-    }
     for (const group of groups) {
       group.casting?.clear()
       group.plain?.clear()
