@@ -1,3 +1,5 @@
+import { inside } from './polygons'
+
 // Rotate Caltech Housing's 2022 property plan so Del Mar is at the top.
 // The entries are street numbers, front edge indices on the surveyed
 // outlines and the count of bays. End stairs sit beyond these rows.
@@ -34,6 +36,9 @@ export const rim = 2.955
 export const fall = 0.524
 export const overhang = 0.38
 
+// Median B23 cap heights of the common room chimneys above each model base.
+const stackTops = { 106: 6.61, 111: 6.22, 116: 6.37 }
+
 export function wingPlan({ cat, p, bounds }) {
   if (!cat) return
   const [address, edge, bays] = streets[cat]
@@ -60,6 +65,7 @@ export function wingPlan({ cat, p, bounds }) {
   }
   w.edge = wingRing(w, 0)
   w.ridge = wingRing(w, bays ? rim : Math.min(depth, length) / 2 + overhang - 0.01)
+  w.stack = stackPlan(w)
   const xs = w.edge.map((p) => p[0]),
     zs = w.edge.map((p) => p[1])
   w.limits = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]
@@ -69,6 +75,25 @@ export function wingPlan({ cat, p, bounds }) {
 
 export function wingPoint({ x, z, c, s }, u, v) {
   return [x + c * u - s * v, z + s * u + c * v]
+}
+
+// One stone chimney stands west of centre, toward the back of each common
+// room. The 2.37 by 1.33 m plan is an estimate. Its long side runs
+// northwest to southeast at 454 and 1048, southwest to northeast at 350.
+function stackPlan(w) {
+  const top = stackTops[w.cat]
+  if (!top) return
+  const [x, z] = wingPoint(w, w.length / 2 - Math.sign(w.c) * 4.22, -w.depth / 2 - 1.05)
+  const turn = { x, z, c: Math.SQRT1_2, s: w.cat === 111 ? -Math.SQRT1_2 : Math.SQRT1_2 }
+  const u = 2.37 / 2,
+    v = 1.33 / 2
+  const ring = [
+    wingPoint(turn, -u, v),
+    wingPoint(turn, u, v),
+    wingPoint(turn, u, -v),
+    wingPoint(turn, -u, -v),
+  ]
+  return { top, ring }
 }
 
 // The roof pitches, flight envelope and sight lines use the same corners.
@@ -98,6 +123,7 @@ export function roofSection(w, inset) {
 }
 
 export function wingRoof(w, x, z) {
+  if (w.stack && inside(w.stack.ring, x, z)) return w.stack.top
   const u = (x - w.x) * w.c + (z - w.z) * w.s
   const d = (x - w.x) * w.s - (z - w.z) * w.c
   const a = w.join === -1 ? Infinity : u

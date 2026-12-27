@@ -75,6 +75,31 @@ function windows({ panel, box, w }, x, y, v, a, h, small = false) {
   box(x, y + h + 0.052, v + 0.048, a + 0.187, 0.062, 0.102, edge)
 }
 
+// Recreation room mail wall. Housing shows the dark surround, three gridded
+// mail panels and larger parcel lockers; sizes and counts are estimates.
+// Layers are spaced in depth like the windows to avoid flicker.
+function mailWall({ b, panel }, x, y, v, a, h) {
+  panel(x, y - 0.078, v + 0.024, a + 0.161, h + 0.155, frame)
+  const gap = 0.045,
+    W = (a - gap * 2) / 3
+  for (const k of [-1, 0, 1]) {
+    const c = x + k * (W + gap)
+    panel(c, y + 1.17, v + 0.047, W, h - 1.17, '#c9c6bc')
+    panel(c, y + 1.17, v + 0.071, 0.012, h - 1.17, metal)
+    const slots = 7, pitch = (h-1.17)/slots
+    for (let j = 1; j < slots; j++)
+      panel(c, y+1.17+j*pitch, v+.071, W, .012, metal)
+    for (const row of [0, .56]) panel(c, y+row, v+.047, W, .515, '#8f8c85')
+    b.fine?.(() => {
+      for (let j = 0; j < slots; j++)
+        for (const side of [-1,1])
+          panel(c+side*.077, y+1.157+(j+.5)*pitch, v+.073, .049, .026, metal)
+      for (const row of [0,.56])
+        panel(c+W/2-.083, y+row+.25, v+.073, .072, .067, metal)
+    })
+  }
+}
+
 function entrance({ b, box, panel }, x, y, s) {
   const v = wallDepth
   panel(x, y - 0.13, v + 0.028, 1.076, 2.26, edge)
@@ -227,8 +252,11 @@ function clubHouse(f) {
   box(door - 0.105, sill + 0.952, v + 0.146, 0.078, 0.302, 0.042, '#a79e89')
   box(door - 0.126, sill + 0.973, v + 0.188, 0.028, 0.151, 0.066, '#d4cfbc')
   box(door + 0.094, sill + 1.037, v + 0.132, 0.091, 0.217, 0.052, '#413c30')
-  for (const u of [0.138, 0.346, 0.549])
-    windows(f, u * L, sill + 0.057, v, Math.min(2.17, L * 0.18), 2.011)
+  // The middle opening holds the mail panels and parcel lockers.
+  for (const u of [0.138, 0.346, 0.549]) {
+    const opening = u === 0.346 ? mailWall : windows
+    opening(f, u * L, sill + 0.057, v, Math.min(2.17, L * 0.18), 2.011)
+  }
   for (let k = 0; k < 5; k++) {
     const x = ((k + 0.5) * L) / 5
     box(x, 1.245, -D - 0.018, 1.86, 1.57, 0.109, frame)

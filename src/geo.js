@@ -340,6 +340,7 @@ export function obscured(lookup, camera, target) {
     if (o.catalina){
       cuts(o.catalina.edge,camera,dx,dz,start,end,times)
       cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
+      if (o.catalina.stack) cuts(o.catalina.stack.ring,camera,dx,dz,start,end,times)
     }
     for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
     if (dy) {

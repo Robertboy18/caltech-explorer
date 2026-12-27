@@ -234,7 +234,7 @@ export function placeBuilding(o, ground) {
     o.h = utility.deck - o.base
     o.top = utility.peak
   }
-  if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : 5.64)
+  if (o.catalina) o.top = o.base + (o.catalina.bays ? eave + rim * fall : o.catalina.stack?.top ?? 5.64)
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
