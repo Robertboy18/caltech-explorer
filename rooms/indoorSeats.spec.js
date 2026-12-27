@@ -68,6 +68,7 @@ test('classroom, bleacher and house seats agree on height, ownership and return'
       ['032',.95,4.43,0,.95,5.09,.46,.74,4.41],
       ['057',.08,1.15,0,-.67,1.15,.42,.16,1.07],
       ['054',2.34,-.96,0,1.62,-.96,.46,2.45,-.82],
+      ['099',4.46,-13.90,0,4.46,-14.65,.42,4.59,-13.91],
     ]) {
       const visit=(x,z)=>'room='+room+',main,'+x+','+z+',-1.57,-0.1'
       await go(a,visit(x,z))
@@ -94,6 +95,23 @@ test('classroom, bleacher and house seats agree on height, ownership and return'
       await expect.poll(()=>visitor(b)).toMatchObject(standing)
       await expect.poll(()=>claims(b)).toBe(0)
       await expect(first).toHaveText('Sit down')
+    }
+    // The open jambs are narrower than the movement margin. Labels may
+    // pass through glass or air, and must stop on the adjacent partition.
+    const label = a.locator('.visitor-name')
+    for (const [x, z, visible, tx = x, tz = -12.65] of [
+      [3.6, -4.86, true],
+      [2.8, -8.18, false],
+      [4.38, -4.86, true],
+      [1, -7, true, 5.5, -9.5],
+    ]) {
+      const yaw = Math.atan2(tx - x, z - tz)
+      await go(a, `room=099,main,${x},${z},${yaw},0`)
+      await expect.poll(() => visitor(b)).toMatchObject({room:'099', x, z})
+      await go(b, `room=099,main,${tx},${tz},3.14,0`)
+      await expect.poll(() => visitor(a)).toMatchObject({room:'099', x:tx, z:tz})
+      if (visible) await expect(label).toBeVisible()
+      else await expect(label).toBeHidden()
     }
     expect(errors).toEqual([])
   } finally {

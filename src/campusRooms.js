@@ -17,7 +17,8 @@ import { brown, studio, workshop } from './workRooms'
 import { chen, jorgensen, keck, guggenheim } from './atriums'
 import { schlinger, mudd, linde, morgan, church } from './academicRooms'
 import { lloyd, venerable, fleming, blacker, pageHall } from './houseRooms'
-import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
+import { bechtel, athenaeum, broadCafe } from './diningSpaces'
+import { avery } from './averyDining'
 
 // Local metres. Width and depth are half extents. These are visual estimates,
 // never survey dimensions. Keep an open path from the entrance at +z.
@@ -48,7 +49,7 @@ const plans = {
   '085': ['Central Engineering workshop', 6.2, 10.6, 6.6, workshop, '#908d81'],
   '096': ['Broad 100', 5.9, lectureTiers['096'].d, 3.82, auditorium, '#853e32'],
   '096C': ['Café at Broad', 5.5, 7, 3.65, broadCafe, '#aea49c'],
-  '099': ['Avery dining room', 6.5, 8.55, 7.9, avery, '#948678'],
+  '099': ['Avery dining room', 5.7, 8.55, 8.1, avery, '#887862'],
   127: ['Keck Center reception', 5.4, 8.5, 3.6, keck, '#91887b'],
   '016': ['Annenberg Treehouse', 4.6, 4.7, 3.6, treehouse, '#757c7b'],
   '019': ['Resnick timber lounge', 4.2, 6.5, 4.1, lounge, '#928e86'],
@@ -105,7 +106,7 @@ export function campusRoom(code,level,staged) {
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   // Hameetman's upper landing supplies a return around a glazed opening.
   if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
-  if (!open && !pavilion) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
+  if (!open && !pavilion && code !== '099') box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     if (pavilion || (s === -1 && code === '019')) continue
     box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
@@ -136,7 +137,10 @@ export function campusRoom(code,level,staged) {
     '077',
     '091',
   ].includes(code)
-  const floor = polishedFloor(kit, -w, -d, 2 * w, 2 * d, {
+  // An adjoining room can share the floor, its reflected view and all
+  // furniture contacts without another render target.
+  const area = features.extent ?? [-w, -d, 2 * w, 2 * d]
+  const floor = polishedFloor(kit, ...area, {
     ramp: features.ramp,
     resolution: [768, 1024],
     reflectionSize: [320, 192],
@@ -165,8 +169,7 @@ export function campusRoom(code,level,staged) {
       vec3 lit = base * (vec3(.67,.595,.52) + daylight*(.24+side*.75));
       float reflection = .105 + .24*fresnel*fresnel;
     `,
-    // Brown supplies its own roughness and light for the refinished maple.
-    ...(code === '001' && features.floor),
+    ...features.floor,
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
@@ -178,7 +181,8 @@ export function campusRoom(code,level,staged) {
   scene.background = new T.Color('#bfccd4')
   // Furniture blocks motion at floor level. A label ray can go over it,
   // but never through the room boundary or a full-height partition.
-  const barrier = (x, z, height) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
+  const outside = features.outside ?? ((x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32)
+  const barrier = (x, z, height) => outside(x, z, height) ||
     Boolean(features.blocked?.(x, z)) || blocked(x, z, height)
   return {
     title,
@@ -199,6 +203,7 @@ export function campusRoom(code,level,staged) {
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
     blocked: (x, z) => barrier(x, z, 0),
     blocksLabel: barrier,
+    blocksLabelRay: features.blocksLabelRay,
     light(day, low, dir = [0, 1, 0]) {
       kit.field.roomDay.value = day
       if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)

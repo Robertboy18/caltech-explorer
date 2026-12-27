@@ -4,6 +4,7 @@ import { lloyd } from '../src/houseRooms'
 // Stub the helpers so the layout can be checked without a canvas.
 vi.mock('../src/roomFurniture', () => ({
   table: vi.fn(),
+  foosball: vi.fn(),
   chair: vi.fn(),
   bench: vi.fn(),
   chandelier: vi.fn(),

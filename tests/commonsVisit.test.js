@@ -32,15 +32,24 @@ test.each([30, 60, 120])(
 
 test.each([
   ['057', 80],
-  ['099', 32],
+  ['099', 66],
 ])(
   'in %s the furniture hides shoes but keeps the name above every chair readable',
   (code, count) => {
-    const { spawn, blocked, blocksLabel, seating } = visit(code)
+    const { spawn: entry, blocked, blocksLabel, seating } = visit(code)
     expect(seating.seats).toHaveLength(count)
     for (const { x, y, z } of seating.seats) {
       expect(blocked(x, z)).toBe(true)
       expect(blocksLabel(x, z, 0.58)).toBe(true)
+      // The portal and four gallery piers really are opaque. View each
+      // table from its own aisle rather than tracing through those walls.
+      const spawn =
+        code !== '099'
+          ? entry
+          : z < -8.55
+            ? { x: 4.38, z: -12.93 }
+            : { x: 0, z: Math.max(z, -4.86) }
+      expect(blocked(spawn.x, spawn.z)).toBe(false)
       // Trace the same intervals used for another visitor's seated label.
       const dy = y - 0.77 + 1.4 - 1.66
       const distance = Math.hypot(x - spawn.x, z - spawn.z, dy)
@@ -52,7 +61,12 @@ test.each([
       }
     }
     expect(blocksLabel(0, -20, 1.85)).toBe(true)
-    if (code === '099') expect(blocksLabel(0, -8, 1.65)).toBe(true)
+    if (code === '099') {
+      expect(blocksLabel(0, -8, 1.65)).toBe(false)
+      expect(blocksLabel(0, -8.45, 1.65)).toBe(false)
+      expect(blocksLabel(0, -8.59, 1.65)).toBe(true)
+      expect(blocksLabel(-3.15, -0.84, 1.65)).toBe(true)
+    }
   },
 )
 

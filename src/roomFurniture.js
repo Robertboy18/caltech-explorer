@@ -113,3 +113,26 @@ export function clerestory(k, side, z, w, sill, top, arched = false) {
   k.box(x - side * 0.072, sill, z, 0.22, 0.084, w + 0.14, '#e0d4bc')
   return pane
 }
+
+// The long side runs along x. Alternate rods carry a grip on opposite sides.
+export function foosball(k, x, z, yaw = 0, cabinet = '#32231b') {
+  const { box, drum } = k.fixture(x, z, yaw)
+  const black = '#171514', sides = [-1, 1]
+  k.solid(x, z, 1.35, 0.9, true, yaw, .92)
+  for (const s of sides)
+    for (const a of sides) box(s * 0.58, 0.3, a * 0.25, 0.09, 0.6, 0.09, cabinet, 'wood')
+  box(0, 0.7, 0, 1.35, 0.2, 0.66, cabinet, 'wood')
+  box(0, 0.805, 0, 1.27, 0.01, 0.58, '#384432')
+  for (const s of sides) {
+    box(0, 0.86, s * 0.31, 1.35, 0.12, 0.04, cabinet, 'wood')
+    box(s * 0.655, 0.86, 0, 0.04, 0.12, 0.58, cabinet, 'wood')
+  }
+  for (let i = 0; i < 8; i++) {
+    const u = -0.49 + i * 0.14,
+      s = i % 2 ? 1 : -1
+    drum(u, 0.875, s * 0.005, 0.016, 0.67, 0.016, '#66564a', 'metal', 0, pi / 2)
+    drum(u, 0.875, s * 0.39, 0.036, 0.12, 0.036, black, 'matte', 0, pi / 2)
+    for (const v of [-0.16, 0, 0.16])
+      box(u, 0.855, v, 0.025, 0.07, 0.02, i % 2 ? '#8d5435' : black)
+  }
+}

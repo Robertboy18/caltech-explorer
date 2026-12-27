@@ -74,7 +74,7 @@ function peer() {
         v.z,
       )
   }
-  function label(player, cam, blocked, reaction) {
+  function label(player, cam, blocked, reaction, blocksRay) {
     if (!root.visible) return
     const r = cam.position.distanceTo(point)
     tag.hidden = true
@@ -82,6 +82,7 @@ function peer() {
     const screen = point.clone().project(cam)
     if (Math.abs(screen.x) > 0.94 || Math.abs(screen.y) > 0.91 || Math.abs(screen.z) > 1) return
     // Reject labels behind walls. Do the ray checks only in view and in range.
+    if (blocksRay?.(cam.position, point)) return
     if (blocked)
       for (let i = 1; i < r - 0.6; i += 0.85) {
         const v = cam.position.clone().lerp(point, i / r)
@@ -288,6 +289,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
         eye,
         room ? room.blocksLabel ?? ((x, z) => room.blocked(x, z)) : sight,
         reaction?.until > performance.now() ? reaction.text : null,
+        room?.blocksLabelRay,
       )
       // Interiors dispose all geometry on eviction. Their visitor models
       // belong to this session and can move between several different rooms.

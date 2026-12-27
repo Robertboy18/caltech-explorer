@@ -1,6 +1,6 @@
 import { endWall, flemingDining, flemingLights } from './flemingDining'
 import { lloydCabinet, lloydLounge } from './lloydCabinet'
-import { table, chair } from './roomFurniture'
+import { table, chair, foosball } from './roomFurniture'
 import { painted } from './roomKit'
 import { pageLandings } from './northPorch'
 import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
@@ -23,29 +23,6 @@ function pingPong(k, x, z) {
   box(x, 0.7665, z, 0.008, 0.003, 2.69, white)
   box(x, 0.835, z, 1.53, 0.14, 0.008, '#242a2e')
   box(x, 0.914, z, 1.53, 0.018, 0.012, white)
-}
-
-// The long side runs along x. Alternate rods carry a grip on opposite sides.
-function foosball(k, x, z) {
-  const { box, drum } = k
-  const cabinet = '#32231b', black = '#171514'
-  k.solid(x, z, 1.35, 0.9, true, 0, .92)
-  for (const s of sides)
-    for (const a of sides) box(x + s * 0.58, 0.3, z + a * 0.25, 0.09, 0.6, 0.09, cabinet, 'wood')
-  box(x, 0.7, z, 1.35, 0.2, 0.66, cabinet, 'wood')
-  box(x, 0.805, z, 1.27, 0.01, 0.58, '#384432')
-  for (const s of sides) {
-    box(x, 0.86, z + s * 0.31, 1.35, 0.12, 0.04, cabinet, 'wood')
-    box(x + s * 0.655, 0.86, z, 0.04, 0.12, 0.58, cabinet, 'wood')
-  }
-  for (let i = 0; i < 8; i++) {
-    const u = x - 0.49 + i * 0.14,
-      s = i % 2 ? 1 : -1
-    drum(u, 0.875, z + s * 0.005, 0.016, 0.67, 0.016, '#66564a', 'metal', 0, pi / 2)
-    drum(u, 0.875, z + s * 0.39, 0.036, 0.12, 0.036, black, 'matte', 0, pi / 2)
-    for (const v of [-0.16, 0, 0.16])
-      box(u, 0.855, z + v, 0.025, 0.07, 0.02, i % 2 ? '#8d5435' : black)
-  }
 }
 
 export function lloyd(k) {
