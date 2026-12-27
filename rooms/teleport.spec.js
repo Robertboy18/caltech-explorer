@@ -200,6 +200,21 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
       await expect(a.locator('#spacePicker')).toContainText(title)
       await expect(a.locator('.visitor-name:visible')).toHaveText('Comet')
     }
+    // This approach used to pick the near corner of a rotated chair.
+    // The receiving client silently kept the visitor at the café door.
+    await a.locator('#exitGym').click()
+    await go(b, 'room=051,main,0.91,-4.24,1.57,0')
+    await expect.poll(() => a.evaluate(() => window.lastMove)).toMatchObject({
+      room:'051', x:0.91, z:-4.24,
+    })
+    await a.keyboard.press('m')
+    await pin.click()
+    await button(a, 'Teleport to Comet')
+    await expect(a.locator('#atlas')).toBeHidden()
+    await expect.poll(() => a.evaluate(() => {
+      const pose = window.localMove
+      return pose?.room === '051' && Math.hypot(pose.x - .91, pose.z + 4.24) < 2
+    })).toBe(true)
     expect(errors).toEqual([])
   } finally {
     await b.close()
