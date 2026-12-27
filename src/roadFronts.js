@@ -1,3 +1,4 @@
+import { engineeringStair, engineeringWalk } from './engineeringStair'
 import { IcosahedronGeometry } from 'three'
 
 const hedgeCrown = new IcosahedronGeometry(1,0)
@@ -36,7 +37,7 @@ export const roadWalks=[
   // Paving under the Noyes canopy and out to the service drive.
   [-138,-113.2,22.4,5.5],[-134.2,-119,2.4,6],[-151,-118,2.6,5.3],
   [140.2,177,8.6,12],[152.2,178,4.5,11],[-193,181.5,4,8.55],
-  [-240,-295.8,21,8.6],[204,-195.6,9,3.2],[210,-193,8.5,3.8],
+  [-240,-295.8,21,8.6],
   [-213,-278,34,8],[-231,180.53,12,3.3],
 ]
 export function frontageBarrier(x,z,h,pad){
@@ -129,7 +130,7 @@ export function roadFronts(b,g){
   hedge(358.5,69,358.5,91,1.86,1.35)
   hedge(150,184,151.5,184,1.36,1.6)
   hedge(305,-4,319,-4,.76)
-  hedge(209,-187,209,-177,.86)
+  hedge(207.39,-186.9,207.39,-177,.86)
   hedge(90,325,102,321,1.23)
   // Open sliding gate behind the California wall.
   for(const x of [140,149]) b.box(x,g(x,186)+.57,186,.61,1.37,.61,limestone)
@@ -142,17 +143,8 @@ export function roadFronts(b,g){
   b.box(-237,wy+1.04,-303,.05,2.05,1.12,'#73797a')
   b.box(-237.07,wy+1,-302.56,.11,.06,.19,concrete)
   for(let i=0;i<12;i++) b.box(278.3+i*.21,g(279,4)+1,3.63,.202,2.1,.13,'#975d42')
-  // Holliston approach to the stacked entry landings.
-  const y=g(204,-194)
-  for(let i=0;i<4;i++){
-    const rise=(4-i)*.15
-    b.tread(206.8+i*.4,y+rise/2-.15,-194,.41,rise+.3,3.2,concrete)
-  }
-  b.tread(205.2,y+.15,-194,2.8,.9,3.2,concrete)
-  for(const z of [-195.36,-192.64]){
-    for(const x of [206.55,208.2]) b.cyl(x,y+(x<207?1.05:.45),z,.036,.94,metal)
-    b.box(207.38,y+1.21,z,1.89,.065,.065,metal,0,-.35)
-  }
+  engineeringStair(b,g)
+  engineeringWalk(b,g)
 }
 
 // Recessed east entry at Central Engineering.

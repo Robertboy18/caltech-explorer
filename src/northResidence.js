@@ -1,17 +1,15 @@
-import { deckAt, deckHeight, supportAbove } from './northLevels'
+import { deckAt, deckHeight, supportAbove, deckFor, overhead, northPlan } from './northLevels'
 
 // Exterior stair on the east end of Bechtel's northwest wing. Facilities
 // path 1319 and the May 2017 plans fix the wall and the direction of travel.
 // B23 returns put the two turns at 6.41 / 9.91 and the landings at 8.16 /
 // 11.66 in campus coordinates. Riser counts and steel sections are estimates.
 const steel = '#343537', graphite = '#292b2d', concrete = '#b7b1a5'
-const width = 1.48, mid = 73.43, east = mid + width
 // Align the change from sidewalk to return flight with the room's 1/8 m
 // cells. Otherwise a single cell can reject the sidewalk below the landing.
-const foot = -323.375, turn = -320.91, end = -319.48, link = -324.72
+const {width,mid,foot,turn,end,link} = northPlan
+const east = mid + width
 const length = turn - foot, landing = end - turn, count = 10
-
-const overhead = Symbol('upper treads')
 
 // Positions use campus x,z and heights above the residence base. Sloped
 // pieces rotate about X. A stepIndex takes the maximum height in a cell,
@@ -108,20 +106,21 @@ export function northStair(draw, support, guard, level = 0) {
 // public terrain, camera rays, routing and everyone else at the lower level.
 // Probing the front wheel or a blocked step must not advance the visitor.
 export function residenceFloor(ground, visitor) {
-  const deck = ground.northDeck
-  let lastX, lastZ, lastY
-  const inStair = (x,z) => x >= mid - width && x <= east && z >= link && z <= end
-  function support(x, z, previous) {
-    const y = ground(x,z)
-    if (previous === undefined || previous < deck.base + 2.8) return y
-    // The axle may reach across several treads. The maximum search
-    // range is less than half the height between overlapping flights.
-    return supportAbove(deck, x, z, previous, y)
+  let lastX, lastZ, lastY, deck
+  function support(x,z,previous) {
+    const y=ground(x,z)
+    if(previous===undefined || previous<deck.base+(deck===ground.northDeck?2.8:1.5))return y
+    return supportAbove(deck,x,z,previous,y)
   }
-  function floor(x,z) {
-    if (!deck || !inStair(visitor.x, visitor.z)) {
-      lastY = undefined
+  function floor(x,z){
+    const here=deckFor(ground,visitor.x,visitor.z)
+    if(!here){
+      lastY=undefined
       return ground(x,z)
+    }
+    if(here!==deck){
+      lastY=undefined
+      deck=here
     }
     if (lastY === undefined || visitor.x !== lastX || visitor.z !== lastZ) {
       // A map jump starts at the lower surface. Steering samples and
@@ -132,7 +131,7 @@ export function residenceFloor(ground, visitor) {
       lastY = support(lastX, lastZ, lastY)
     }
     if (x === lastX && z === lastZ) return lastY
-    return inStair(x,z) ? support(x,z,lastY) : ground(x,z)
+    return deckFor(ground,x,z)===deck ? support(x,z,lastY) : ground(x,z)
   }
   Object.assign(floor,ground)
   floor.reset = () => { lastY = undefined }
@@ -140,24 +139,26 @@ export function residenceFloor(ground, visitor) {
   // A link only selects a deck under the visitor, never an arbitrary height.
   floor.level = () => {
     const { x, z } = visitor
-    if (!deck || !inStair(x,z)) return
+    if (!deckFor(ground,x,z)) return
     const y = floor(x,z)
     if (y > ground(x,z) + .01) return deckAt(deck,x,z,y)
-    if (z > foot) return 0
+    if (deck === ground.engineeringDeck || z > foot) return 0
   }
   floor.restore = tier => {
     const { x, z } = visitor
+    deck = deckFor(ground,x,z)
     lastX = x
     lastZ = z
     lastY = deckHeight(deck, x, z, tier)
   }
-  floor.restoreHeight = y => floor.restore(deckAt(deck, visitor.x, visitor.z, y))
-  if (deck) floor.contacts = {
+  floor.restoreHeight = y => floor.restore(deckAt(deckFor(ground,visitor.x,visitor.z), visitor.x, visitor.z, y))
+  if (ground.northDeck || ground.engineeringDeck) floor.contacts = {
     hits(x,z,radius,bottom,top,ignore) {
       // The treads are solid ceilings from below. From above, only
       // the stringers, parapets and rails should obstruct movement.
-      return ground.contacts.hits(x,z,radius,bottom,top,
-        bottom >= deck.base + 4.14 && inStair(x,z) ? overhead : ignore)
+      const here = deckFor(ground,x,z)
+      const above = here && bottom >= here.base + (here===ground.engineeringDeck?2:4.14)
+      return ground.contacts.hits(x,z,radius,bottom,top,above ? overhead : ignore)
     },
   }
   return floor

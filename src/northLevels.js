@@ -1,5 +1,31 @@
-// The stair doubles back above its own entrance. The shared room receives
-// the very same landing and tread rectangles as the browser in its survey.
+// Both exterior stairs double back above their entrances. A query
+// selects the local deck before looking at a height or guard rectangle.
+export const overhead = Symbol('upper treads')
+
+// Keep the contact surfaces, visible recesses and multiplayer queries
+// on one plan. Each run's foot faces its link to the building.
+export const northPlan = {
+  mid: 73.43, width: 1.48, foot: -323.375, turn: -320.91, end: -319.48, link: -324.72,
+}
+export const engineeringPlan = {
+  wall: 199.61, mid: 201.75, width: 1.875, foot: -188.375, turn: -191.375,
+  end: -193.375, link: -186.44, run: .25, lowerCount: 4, soffit: .204,
+}
+
+export function deckFor(ground,x,z) {
+  const e=engineeringPlan, b=northPlan
+  if (x>=e.wall && x<=e.mid+e.width && z>=e.end && z<=e.link)
+    return ground.engineeringDeck
+  if (x>=b.mid-b.width && x<=b.mid+b.width && z>=b.link && z<=b.end)
+    return ground.northDeck
+}
+
+export function belowReturn(x,z) {
+  const {mid,width,turn,lowerCount,run}=engineeringPlan
+  return x>=mid && x<=mid+width && z>=turn && z<=turn+lowerCount*run
+}
+
+// The server receives the browser's landing and tread rectangles.
 // The lower stair remains in the ordinary terrain and route maps.
 export function covers(plate, x, z) {
   return Math.abs(x - plate.x) <= plate.w + 1e-9 && Math.abs(z - plate.z) <= plate.d + 1e-9
@@ -18,7 +44,7 @@ export function deckHeight(deck, x, z, tier) {
 // Poses travel to centimetre precision. A rounded point on a riser can
 // resolve to the adjacent step, but never to a different deck.
 export function deckAt(deck, x, z, y) {
-  if (!deck || !(y > deck.base + 3.9)) return
+  if (!deck || !(y > deck.base + (deck.minimum ?? 3.9))) return
   for (const plate of deck.upper)
     if (Math.abs(deck.base + plate.y - y) < .22 && covers(plate, x, z)) return plate.tier
 }

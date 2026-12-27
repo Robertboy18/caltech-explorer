@@ -16,6 +16,7 @@ import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier } from './beckman'
 import { terraceSeat, spaldingBarrier } from './spalding'
+import { belowReturn, overhead } from './northLevels'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
 import { frontageBarrier } from './roadFronts'
@@ -60,11 +61,18 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const bottom = y ?? floor
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
   const radius = wheel ? tyreRadius : bike ? bikeRadius : .22
+  // The baked pavement index also queries the last four solid treads.
+  // Let wheels on these steps meet the next one, keeping its underside
+  // solid for the lower entrance, camera rays and passing flyers.
+  if(y===undefined && ground.engineeringDeck && belowReturn(x,z) &&
+      floor>=ground.engineeringDeck.base+2)
+    ignore=overhead
   // Use the walking and riding radii in narrow South House doorways
   // and covered galleries. Keep the wider cart envelope.
   // The screened link behind Bechtel's north landing has physical guards.
   // A wider building margin would trap a walker under its first deck.
-  const narrow = (x> -216.65 && x< -209 && z>74.32 && z<77.12) ||
+  const narrow = (x>199 && x<204.3 && z> -193.6 && z< -186.2) ||
+    (x> -216.65 && x< -209 && z>74.32 && z<77.12) ||
     (x>316.25 && x<325.72 && z>113.44 && z<118.84) ||
     (x>71.79 && x<77.5 && z> -324.65 && z< -319.4) ||
     (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||

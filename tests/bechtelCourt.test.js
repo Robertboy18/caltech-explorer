@@ -5,7 +5,7 @@ import { stepIndex, walkingSurface } from '../src/stairs'
 import { createContacts } from '../src/contacts'
 import { teammateLanding } from '../rooms/teleport'
 import { acceptMove } from '../rooms/motion'
-import { ground as sharedHeight, staticBlock } from '../rooms/playfield'
+import { ground as sharedHeight, staticBlock, arrivalLevel } from '../rooms/playfield'
 import { createWorld } from '../rooms/world'
 import { grid, survey } from './terrainFixture'
 import { placeBuilding } from '../src/foundations'
@@ -30,6 +30,17 @@ ground.contacts = contacts
 const block = (x,z,bike) => !!obstruction(
   (u,v,y) => occupied([residence],u,v,y), () => false, ground, x, z, undefined, bike,
 )
+
+test('the room lands a visitor on the exact riser of the west stair', () => {
+  // At 47.82 m a room cell shares both sides of a riser. A crowded
+  // entrance moves a new visitor onto the higher side of that cell.
+  for (const z of [-288.74, -289.8]) {
+    for (let i=0; i<420; i++) {
+      const x = 47.60 + i / 100
+      expect(arrivalLevel(x,z), [x,z].join()).toBeCloseTo(ground(x,z),1)
+    }
+  }
+})
 
 test('the two residence runs meet the surveyed switchback and second-storey landing', () => {
   // The B23 returns at the turn and top lie about 2.07 and 4.13 m above the pavement.

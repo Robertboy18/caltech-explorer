@@ -141,6 +141,7 @@ try {
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
+        [199, -194, 216, -182], // Engineering switchback, handrails and bench
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
         [-41, -99, -39, -91], // Behavioral Biology entry
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
@@ -180,6 +181,7 @@ try {
       for (const [tx, first, last] of [
         [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
+        [24, -25, -24], [25, -25, -24], [26, -25, -24], // CES
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
         [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court
       ]) {
@@ -257,6 +259,7 @@ try {
       }
       return {
         northDeck: ground.northDeck, lowerSteps: window.field.lowerSteps,
+        engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
         levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits,
       }

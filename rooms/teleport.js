@@ -1,4 +1,4 @@
-import { clearDeck, deckAt, deckHeight } from '../src/northLevels.js'
+import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
 import { ground, staticBlock, indoorBlock, arrivalBlock } from './playfield.js'
 import { cannonOnSpine } from './objects.js'
 import { acceptMove } from './motion.js'
@@ -22,14 +22,16 @@ export function teammateLanding(s, p, target, now) {
   const radii = mode === 1 ? [0, 1, 2, 3, 5, 8, 12, 16, 22, 30, 40, 52] : [1.6, 1, 2.5, 3.5]
   // Prefer the landing under a standing teammate over an adjacent
   // tread. Retain the wider search on slopes without a level spot.
-  const tolerances = room || mode === 1 ? [Infinity] : [0.15, 0.55]
   // The same pavement can be three storeys below a teammate. Resolve
   // the height from the baked rectangles, never from arbitrary client y.
-  const tier = room || mode === 1 ? undefined : deckAt(ground.northDeck,x,z,y)
+  const stairs=deckFor(ground,x,z)
+  const tier = room || mode === 1 ? undefined : deckAt(stairs,x,z,y)
   // On a single narrow flight the next clear tread can be less than
   // a metre away. Still leave more than the shared .58 m body clearance.
-  if (tier) radii.push(.7)
-  const elevation = room || mode === 1 ? 0 : tier ? deckHeight(ground.northDeck,x,z,tier) : ground(x,z)
+  if (tier || (!room && mode !== 1 && stairs?.lower)) radii.push(.7)
+  // On a stair search one neighbouring tread before jumping three.
+  const tolerances = room || mode === 1 ? [Infinity] : tier ? [.15,.22,.36,.55] : [.15,.55]
+  const elevation = room || mode === 1 ? 0 : tier ? deckHeight(stairs,x,z,tier) : ground(x,z)
   for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : tier ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
@@ -59,7 +61,7 @@ export function teammateLanding(s, p, target, now) {
       )
         continue
       if (!room) {
-        at.y = tier ? clearDeck(ground.northDeck, at.x, at.z, tier) : ground(at.x,at.z)
+        at.y = tier ? clearDeck(stairs, at.x, at.z, tier) : ground(at.x,at.z)
         if (at.y === undefined || Math.abs(at.y - elevation) > tolerance) continue
       }
       if (mode !== 1 && !target.pose.sitting && !clearApproach(blocked, target.pose, at)) continue

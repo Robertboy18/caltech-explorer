@@ -139,6 +139,27 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await expect(a.locator('#interact')).toBeHidden()
     if (process.env.SNAPSHOTS)
       await a.screenshot({ path: process.env.SNAPSHOTS + '/upper-landing.jpg', quality: 90 })
+    // The engineering entrance has a path beneath the upper doorway.
+    // Two visitors can occupy the same map coordinates on different
+    // levels, then use the map to join each other on the landing.
+    const doorway = 'at=202.69,-187.37,3.14159,0,1.8,0,first'
+    const byDoor = (page, y) => page.evaluate(height => {
+      const at = window.lastMove
+      return !!at && !at.room && Math.abs(at.y-height) < .04 &&
+        Math.hypot(at.x-202.69,at.z+187.37) < 2
+    }, y)
+    await go(b, doorway + ',deck,1')
+    await expect.poll(() => byDoor(a, 5.84)).toBe(true)
+    await go(a, doorway)
+    await expect.poll(() => byDoor(b, 1.83)).toBe(true)
+    await a.keyboard.press('m')
+    await pin.click()
+    await button(a, 'Teleport to Comet')
+    await expect(a.locator('#atlas')).toBeHidden()
+    await expect.poll(() => byDoor(b, 5.84)).toBe(true)
+    await expect(a.locator('#interact')).toBeHidden()
+    if (process.env.SNAPSHOTS)
+      await a.screenshot({ path: process.env.SNAPSHOTS + '/engineering-landing.jpg', quality: 90 })
     await go(b, 'inside-043-2')
     await a.keyboard.press('m')
     await expect(pin).toContainText('Fairchild · 2')

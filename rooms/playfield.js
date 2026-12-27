@@ -1,6 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
-import { covers } from '../src/northLevels.js'
+import { covers, deckFor } from '../src/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
 
 export const benchSpots = field.benches
@@ -79,11 +79,15 @@ export function sampledLevel(x, z) {
 export function arrivalLevel(x,z) {
   const level = sampledLevel(x,z)
   if (level === undefined) return
+  // The west Bechtel flight is a plain staircase. Its treads share
+  // northDeck's survey, though it has no second walkable layer.
+  const deck = deckFor(ground,x,z) ?? ground.northDeck
+  if (!deck) return level
   let highest
-  for (const plate of field.lowerSteps ?? []) {
+  for (const plate of deck.lower ?? field.lowerSteps ?? []) {
     if (covers(plate,x,z)) highest = Math.max(highest ?? -Infinity, plate.y)
   }
-  return highest === undefined ? level : highest + field.northDeck.base
+  return highest === undefined ? level : highest + deck.base
 }
 
 export function ground(x, z) {
@@ -103,6 +107,7 @@ export function ground(x, z) {
 }
 
 ground.northDeck = field.northDeck
+ground.engineeringDeck = field.engineeringDeck
 
 // Multiple footprints use the same interior. Decode each layout only once.
 const layouts = field.layouts.map((bytes) => unpack(bytes, (256 * 256) / 8))

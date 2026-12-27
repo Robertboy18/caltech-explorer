@@ -19,11 +19,16 @@ test('driveways, footpaths and field gate remain open between wall ends', () => 
     expect(roadWalks.some(([a,c,w,d])=>x>a && x<a+w && z>c && z<c+d)).toBe(false)
 })
 
-test('Holliston steps reach the landing in four equal rises', () => {
+test('Holliston walk is level on flat ground and the enclosed flight has twelve equal risers', () => {
   const steps=stepIndex()
-  roadFronts({ box(){}, cyl(){}, shape(){}, tread:steps.add },()=>-2)
-  for(let i=0;i<=5;i++)
-    expect(steps.height(208.4-i*.4,-194,-2)).toBeCloseTo(-2+.15*Math.min(4,i))
+  roadFronts({ box(){}, cyl(){}, shape(){}, tread:steps.add, steps },()=>-2)
+  // The 2024 aerial and bfudwF9ideA at 321.5s put the stair inside
+  // the notch. The former four rises on the planting bed must be gone.
+  for(let i=0;i<=5;i++)expect(steps.height(208.4-i*.4,-194,-2)).toBe(-2)
+  for(let i=0;i<=13;i++)
+    expect(steps.height(200.8,-188.25-i*.25,-2)).toBeCloseTo(-2+Math.min(12,i)/6)
+  for(let i=0;i<=48;i++)
+    expect(steps.height(216-i*.25,-189.34,-2)).toBe(-2)
 })
 
 test('Wilson palms flank the Broad Walk cycleway in two groups', () => {

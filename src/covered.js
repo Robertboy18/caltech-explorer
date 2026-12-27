@@ -1,3 +1,5 @@
+import {engineeringPlan} from './northLevels'
+import {centerDeck} from './engineeringPlan'
 import {cahillBase} from './cahillPlan'
 
 // Approximate ground-floor setbacks beneath mapped roof outlines. The
@@ -36,6 +38,9 @@ export function groundPlan(o) {
 }
 
 export function floorSolid(o,x,z,y){
+  // The GIS roof over the CES switchback includes empty space below it.
+  if(o.code==='085' && x>engineeringPlan.wall && z>engineeringPlan.end &&
+     z<engineeringPlan.link && y<centerDeck-engineeringPlan.soffit)return false
   const plan=o.groundPlan
   return !plan || y>=o.base+plan.clearance || plan.contains?.(x,z) ||
     plan.blocks.some(([a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d)

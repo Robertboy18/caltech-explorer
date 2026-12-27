@@ -1,4 +1,4 @@
-import { clearDeck, deckAt, deckHeight, hitsGuard, supportAbove } from '../src/northLevels.js'
+import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/northLevels.js'
 import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
@@ -168,8 +168,9 @@ export function reserveHelper(s, station, now, duration) {
 }
 
 function impact(s, hit, bike, now, target) {
-  const tier = deckAt(ground.northDeck, hit.x, hit.z, target.y)
-  const y = tier && deckHeight(ground.northDeck, hit.x, hit.z, tier)
+  const stairs=deckFor(ground,hit.x,hit.z)
+  const tier = deckAt(stairs, hit.x, hit.z, target.y)
+  const y = tier && deckHeight(stairs, hit.x, hit.z, tier)
   let run = 0
   for (let d = 0.25; d <= (bike ? 2.4 : 3); d += 0.25) {
     const x = hit.x + hit.dx * d,
@@ -178,7 +179,7 @@ function impact(s, hit, bike, now, target) {
       staticBlock(x, z) ||
       // On a stacked stair only slide along the current landing. A
       // change in support must stop a fall before a riser or an edge.
-      (tier ? deckHeight(ground.northDeck, x, z, tier) !== y
+      (tier ? deckHeight(stairs, x, z, tier) !== y
             : Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45) ||
       // Nobody slides under a parked cart. Leave room to step away from it.
       s.carts.some((c) => !c.driver && carDistance({ x: x - hit.dx * 0.9, z: z - hit.dz * 0.9 }, c) < 0.3)
@@ -205,8 +206,9 @@ const exits = {
 // Bikes need two wheel contacts as well as room for the handlebars. Use
 // the same wheelbase, vertical limits and handrail sections as local play.
 function fitsLanding(at, tier, substitute = false) {
-  const deck = ground.northDeck
+  const deck = deckFor(ground,at.x,at.z)
   const y = deckHeight(deck, at.x, at.z, tier)
+  if(y===undefined)return false
   if (at.mode !== 2) return !hitsGuard(deck, at.x, at.z, y, .22, 1.86)
   const support = (x, z) => supportAbove(deck, x, z, y, ground(x, z))
   const blocked = (x, z, wheel) => {
@@ -228,7 +230,7 @@ const twoSteps = .35 + .005 + 1e-6
 // On the narrow upper stair, a radial search can miss every safe spot
 // by a few centimetres. Try the actual lane centres before giving up.
 function freeLane(pose, tier, blocked, occupied) {
-  const deck = ground.northDeck
+  const deck = deckFor(ground,pose.x,pose.z)
   const along = Math.cos(pose.yaw) < 0 ? 3.14 : 0
   const across = Math.sin(pose.yaw) < 0 ? -1.57 : 1.57
   const headings = pose.mode === 2 ? [pose.yaw, along, across] : [pose.yaw]
@@ -318,7 +320,8 @@ function arrival(s, p, pose, deck) {
       ? indoorBlock(at.room, at.x, at.z)
       : staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22)
   const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
-  const tier = !pose.room && deckAt(ground.northDeck, pose.x, pose.z, pose.y)
+  const stairs = deckFor(ground,pose.x,pose.z)
+  const tier = !pose.room && deckAt(stairs, pose.x, pose.z, pose.y)
   if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
   if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
   const start = !tier && !pose.room ? arrivalLevel(pose.x,pose.z) : undefined
@@ -343,7 +346,7 @@ function arrival(s, p, pose, deck) {
         }
       }
       if (tier) {
-        at.y = clearDeck(ground.northDeck, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
+        at.y = clearDeck(stairs, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
         if (at.y === undefined || Math.abs(at.y - pose.y) > twoSteps || !fitsLanding(at, tier, true)) continue
       }
       if (
@@ -355,7 +358,7 @@ function arrival(s, p, pose, deck) {
       ) {
         // Prefer a level spot on the same landing over an adjacent stair.
         if (!tier || Math.abs(at.y - pose.y) < .1) return at
-        step ??= at
+        if (!step || Math.abs(at.y-pose.y)<Math.abs(step.y-pose.y)) step=at
       }
     }
   }

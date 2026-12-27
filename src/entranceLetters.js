@@ -58,6 +58,8 @@ export function entranceLetters(scene, buildings, ground) {
     ['CENTRAL','ENGINEERING','SERVICES'], '#4b4740', 'right', 'sans-serif', 'bold ')
   label([1872,388,151,74], [203.93,3.85,-194.94], .68,.33,Math.PI/2,
     ['367'], '#4b4740', 'center', 'sans-serif')
+  label([1872,473,151,30], [210.599,ground(210.5,-183.92)+.866,-183.92], .872,.173,Math.PI/2,
+    ['Caltech'], '#fff7e4', 'center', 'sans-serif', 'bold ')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4

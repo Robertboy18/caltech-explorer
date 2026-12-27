@@ -1,5 +1,6 @@
 import { SphereGeometry } from 'three'
 import { centerDeck, eastDeck, southDeck, seam, returnSeam } from './engineeringPlan'
+import { engineeringPlan } from './northLevels'
 import { arch } from './east'
 import { windowGlow } from './lighting'
 import { hedge, lamp, rack } from './walkDetails'
@@ -25,6 +26,25 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
       plane(start,-4,length,H+4,0,plaster)
       for(let u=4.7;u<length;u+=4.7)
         box(start+u,H/2,length*.001,H,.01,.036,'#cfc7b6')
+    }
+    // The Facilities outline includes the soffit over the stairs,
+    // while the two stacked doors sit at the back of the recess.
+    const {wall:x,end}=engineeringPlan
+    if(i===14){
+      // Square off the inside corner instead of extending the skew
+      // of the short mapped reveal through the return wall.
+      b.quad([x,base-4,z0],[x,base-4,end],
+        [x,centerDeck,end],[x,centerDeck,z0],'#c8ab85')
+      return true
+    }
+    if(i===15){
+      b.quad([x,base-4,end],[203.864,base-4,end],
+        [203.864,centerDeck,end],[x,centerDeck,end],'#c8ab85')
+      return true
+    }
+    if(i===16){
+      wall(z0-end,L-z0+end,centerDeck)
+      return true
     }
     if(i===12){
       wall(0,z0-seam,eastDeck)
@@ -53,13 +73,6 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
       const u=z0+183.25, v=7.25-base
       light(u,v,5.08,2.84,1,1,'#969590')
       for(let j=-2;j<=2;j++)box(u+j*1.25,v,.071,3.31,.227,.211,'#b4b6b5')
-    }
-    if(i===16){
-      const u=pos(0,0,0)[2]+194
-      box(u+.65,4.1,7.46,8.4,.06,.14,'#ad8e6a')
-      for(const v of [.6,4.6])light(u,v+1.45,1.86,2.9,2,1,'#aba99d')
-      box(u+.55,8.96,8.16,1.88,1.53,3.15,plaster)
-      for(const s of sides)box(u+.55+s*3.87,4,.46,8.2,1.52,3.14,plaster)
     }
     return true
   }
@@ -262,24 +275,6 @@ function roundSash(b,u,light,box,pos){
   }
 }
 
-function cesStairs(b,y){
-  for(const s of sides){
-    const x=205.53+s*.73,low=y+1.6+s
-    for(let j=0;j<12;j++){
-      const z=-196.27+s*(j-5.5)*.22, top=low+(j+1)/6
-      b.tread(x,top-.09,z,1.46,.18,.225,'#baa993')
-      for(const t of sides)b.box(x+t*.69,top+.46,z,.035,.97,.035,steel)
-    }
-    b.steps.flight(x,-196.27-s*1.32,0,s,2.64,1.46,false)
-    for(const t of sides)for(const v of [.87,2])
-      b.box(x+t*.69,low+v,-196.27,.074,v<1?.2:.07,3.32,steel,0,0,-s*.648)
-  }
-  b.tread(205.53,y+2.49,-198.23,2.92,.22,1.29,plaster)
-  b.box(205.53,y+4.49,-194,3.28,.22,1.91,plaster)
-  for(let j=0;j<17;j++)b.box(207.01,y+5.1,-194.87+j*.11,.04,1,.04,steel)
-  b.box(207.01,y+5.61,-194,.065,.071,1.88,steel)
-}
-
 function nitrogenTank(b,y){
   const x=178.2,z=-147
   b.cyl(x,y+5.87,z,1.9,10.52,ivory)
@@ -379,11 +374,10 @@ function cylinderStore(b,g){
 }
 
 export function industrialCourt(b,g){
-  cesStairs(b,g(204,-194))
   cylinderStore(b,g)
   nitrogenTank(b,g(178,-147))
-  lamp(b,g,209,-188)
-  hedge(b,g,208,-189,0,12,.75)
+  lamp(b,g,214.91,-183.57)
+  hedge(b,g,208.11,-187.09,0,9.9,.75)
   for(const x of [188,194]){
     const y=g(x,-127)
     b.cyl(x,y+1,-127,.031,2.1,steel)
