@@ -12,6 +12,7 @@ import { patioFurniture, terraceOutdoor } from './terrace'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
 import { metalTable } from './metalTable'
+import { northSign } from './annenberg'
 import { broadTables } from './broadCafe'
 import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
@@ -361,7 +362,10 @@ export function details(scene, b, ground, data, deck) {
   ramoSigns(scene)
   pondSculpture(b, ground)
   lilyPools(b)
-  sign(155.75,-243.55,3.62,8.5,'WALTER AND LEONORE ANNENBERG CENTER',PI,'#b1aea1',steel,.39)
+  const { x: ax, y: ay, z: az, width, height } = northSign
+  sign(ax,az,ground(133,-217)+ay-ground(ax,az),width,
+    'WALTER AND LEONORE ANNENBERG CENTER FOR INFORMATION SCIENCE AND TECHNOLOGY',
+    PI,null,'#24252a',height)
   gymPlaza(scene,b,ground,data.buildings.find(o => o.code === '003').base - .057)
   sign(
     -201.4,

@@ -201,6 +201,9 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (Math.abs(x - 69.455) < 2.05 && z >= 103.8 && z < 109.7) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
+        // The walkthrough shows concrete strips and exposed soil on
+        // the north approach to Annenberg. Keep plants out of the aisles.
+        (x>137.35 && x<161.25 && z> -259.03 && z< -242.72) ||
         // Keep the two lines on the low courtyard marker visible.
         (Math.abs(x+100.38)<1.12 && z> -210.57 && z< -208.82) ||
         // Keep the central lawn and paved rack apron clear at Bechtel.

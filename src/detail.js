@@ -133,7 +133,6 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // Keep planting and the Holliston roadway visible through these path limits.
    float x=campus.x, z=campus.y;
    bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
-     x>139.2 && x<146.8 && z> -258. && z< -242.8 ||
      x>173. && x<179. && z> -258. && z< -254.9;
    bool venerable=(x>273. && x<282. && z>10. && z<75.) ||
      (z>3.6 && z<=13.5 && abs(x+z-291.)<1.85) ||

@@ -14,6 +14,7 @@ import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
 import { westApron, gatePaving } from './pavilionPlan'
+import { annenbergPaving } from './mooreWalk'
 import { oliveLawns } from './oliveTerraces'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 // The walk-through shows pavement up to the garden wall beneath both
@@ -32,6 +33,7 @@ export function entrySurfaces(c, atlas = false) {
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
   c.fillRect(67.84, 104.08, 3.23, 5.35)
   gatePaving(c, atlas)
+  annenbergPaving(c, atlas)
 }
 
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn

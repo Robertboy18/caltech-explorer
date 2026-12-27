@@ -8,7 +8,7 @@ import { engine } from '../src/wayfinding/engine'
 import { stops } from '../src/routes'
 import { readFileSync } from 'node:fs'
 import { compact, sampleGrid, connect } from '../scripts/bake-ways.mjs'
-import { expand, network, campus, waypoint, tile, offsets } from '../src/wayfinding/grid'
+import { expand, network, campus, waypoint, tile, offsets, neighbors } from '../src/wayfinding/grid'
 import { planner, travelCost } from '../src/wayfinding/search'
 import { alignPaths } from '../src/alignPaths'
 import { directory } from '../src/directory'
@@ -17,6 +17,19 @@ import { placeBuilding } from '../src/foundations'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
+
+test('walk and bike routes go between the Annenberg columns in both directions', () => {
+  const links = expand(readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url)))
+  for (const bike of [false, true]) {
+    const masks = neighbors(links, campus, bike)
+    expect(masks[tile(146,-244)] & 1).toBe(0)
+    expect(masks[tile(147,-244)] & 16).toBe(0)
+    for (const x of [143,155]) {
+      expect(masks[tile(x,-245)] & 4).toBe(4)
+      expect(masks[tile(x,-244)] & 64).toBe(64)
+    }
+  }
+})
 
 test('compact edge masks preserve literals, long runs and the last byte', () => {
   const values = Uint8Array.from([

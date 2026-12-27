@@ -94,3 +94,15 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
     expect(w).toBeLessThan(sheet.width)
   }
 })
+
+test('the Annenberg inscription spans the two north doors including the technology name', () => {
+  const all = signs()
+  const line = painted.find(p => p.args[0] ===
+    'WALTER AND LEONORE ANNENBERG CENTER FOR INFORMATION SCIENCE AND TECHNOLOGY')
+  expect(line).toBeDefined()
+  const sign = all.find(m => m.material.map.image === line.canvas)
+  expect(sign.geometry.parameters.width).toBeGreaterThan(18)
+  expect(sign.position.x).toBeCloseTo(146.9)
+  expect(sign.position.z).toBeLessThan(-244.02)
+  expect(line.canvas.width*line.canvas.height).toBeLessThanOrEqual(1536*64)
+})

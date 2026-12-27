@@ -28,6 +28,7 @@ import { noyesRoof } from './noyesNorth'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
+import { plantMooreWalk } from './mooreWalk'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
@@ -1158,6 +1159,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
+  plantMooreWalk(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)

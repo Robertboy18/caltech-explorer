@@ -1,13 +1,11 @@
+import { mooreArcade } from './mooreWalk'
 import { jets } from './flow'
 import { facade } from './campus'
 import { grasses, teakFrame, teakTop } from './commons'
 
 // Facilities path limits. Nineteen estimated bays put the central opening
 // on the approach from Moore Walk, with a square crossing at either end.
-const left = 18.1,
-  right = 94.1,
-  axis = -246.25,
-  pitch = 4
+const { left, right, axis, pitch, bays } = mooreArcade
 const stone = '#e3d5bc',
   trim = '#f1e4cd',
   steel = '#454345',
@@ -60,7 +58,7 @@ function arcade(b, ground) {
     }
   }
   b.box(56.1, y + 4.47, axis, 76.76, 0.25, 4.7, stone)
-  for (let i = 0; i <= 19; i++) {
+  for (let i = 0; i <= bays; i++) {
     const x = left + pitch * i
     b.box(x, y + 4.17, axis, 0.33, 0.44, 4, '#cabea4')
     for (const s of sides) {
@@ -69,9 +67,9 @@ function arcade(b, ground) {
       b.box(x, y + 2.04, z, 0.87, 0.17, 0.82, stone)
       b.box(x, y + 2.2, z, 0.99, 0.15, 0.94, trim)
       b.box(x, y + 2.84, z - s * 0.41, 0.28, 0.19, 0.19, trim)
-      if (i < 19) opening(x + 2, z, 0)
+      if (i < bays) opening(x + pitch / 2, z, 0)
     }
-    if (i <= 1 || i >= 18) opening(x, axis, Math.PI / 2)
+    if (i <= 1 || i >= bays - 1) opening(x, axis, Math.PI / 2)
   }
   for (const x of [28.1, 40.1, 72.1, 84.1]) {
     const z = axis + 1.04,
@@ -91,6 +89,53 @@ function arcade(b, ground) {
   }
 }
 
+// The rear wall of the central U, as seen through the arcade from Moore Walk.
+// Sizes are estimated from walking footage.
+function rearSashes(len, plane, box) {
+  for (let j = 0; j < 8; j++) {
+    const u = ((j + 0.5) * len) / 8
+    const upright = j > 1 && j < 6
+    const w = upright ? 0.9 : 0.84,
+      h = upright ? 2.1 : w,
+      v = upright ? 5.56 : 5.9
+    box(u, v, w + 0.16, h + 0.16, 0.032, 0.08, trim)
+    plane(u - w / 2, v - h / 2, w, h, 0.081, '#53606c')
+    box(u, v, 0.044, h, 0.118, 0.05, steel)
+    box(u, v, w, 0.042, 0.115, 0.04, steel)
+    box(u, v - h / 2 - 0.08, w + 0.24, 0.08, 0.09, 0.24, '#baae98')
+    if (!upright) continue
+    box(u, v - 0.44, w + 0.14, 0.05, 0.25, 0.06, steel)
+    for (let n = -2; n <= 2; n++) box(u + n * 0.23, v - 0.74, 0.032, 0.6, 0.25, 0.04, steel)
+  }
+}
+
+// Three wide clerestory groups between pale pillars, over a deep sill course.
+function clerestory(len, plane, box) {
+  const pier = 0.6,
+    group = (len - 4 * pier) / 3
+  box(len / 2, 7.86, len - 0.1, 0.22, 0.2, 0.4, trim)
+  for (let i = 0; i < 4; i++) box(pier / 2 + i * (group + pier), 9.22, pier, 2.5, 0.14, 0.28, trim)
+  for (let i = 0; i < 3; i++) {
+    const start = pier + i * (group + pier),
+      u = start + group / 2
+    plane(start + 0.08, 8.1, group - 0.16, 2.3, 0.081, '#53606c')
+    const lights = Math.max(2, Math.round(group / 1.8))
+    for (let n = 1; n < lights; n++)
+      box(start + (n * group) / lights, 9.25, 0.07, 2.3, 0.115, 0.05, steel)
+    box(u, 9.82, group - 0.16, 0.06, 0.12, 0.05, steel)
+    box(u, 10.45, group, 0.1, 0.09, 0.2, '#b7afa2')
+  }
+}
+
+// Low tiled coping resting on the parapet trim, with a rib for each tile run.
+function tileCoping(o, len, box) {
+  const tile = '#a8553d'
+  box(len / 2, o.h + 0.07, len, 0.16, 0.08, 0.46, tile)
+  const ribs = Math.round(len / 0.9)
+  for (let n = 0; n < ribs; n++)
+    box(((n + 0.5) * len) / ribs, o.h + 0.175, 0.13, 0.07, 0.08, 0.48, '#94452f')
+}
+
 // Repeat the courtyard glazing around the entire perimeter. The corner returns carry
 // upper doorways reached by the two flights flanking the fanlight.
 export function mooreWall(o, i, len, plane, box) {
@@ -99,21 +144,23 @@ export function mooreWall(o, i, len, plane, box) {
   box(len / 2, o.h - 0.43, len, 0.54, 0.08, 0.23, '#b7afa2')
   box(len / 2, o.h - 0.08, len, 0.14, 0.13, 0.32, trim)
   if (len < 3) return true
-  const center = i === 9,
-    flank = i === 6 || i === 12
-  const count = exterior ? Math.round(len / 3.7) : center ? 8 : flank ? 4 : 5
+  if (i === 9) {
+    rearSashes(len, plane, box)
+    clerestory(len, plane, box)
+    tileCoping(o, len, box)
+    return true
+  }
+  const flank = i === 6 || i === 12
+  const count = exterior ? Math.round(len / 3.7) : flank ? 4 : 5
   for (let j = 0; j < count; j++) {
     const u = ((j + 0.5) * len) / count
     for (let k = 0; k < 3; k++) {
-      if (center && k === 0) continue
       if (i === 1 && k < 2 && Math.abs(u - len / 2) < 2.72) continue
       const balcony =
         k === 2 &&
         (exterior
           ? count >= 4 && (j % 5 === 1 || j % 5 === 2) && j < count - 1
-          : center
-            ? j > 1 && j < 6
-            : j === 1 || j === 2)
+          : j === 1 || j === 2)
       const door = flank && (i === 6 ? j === 3 : j === 0) && k !== 2
       const height = door ? 2.7 : balcony ? 2.34 : 1.72
       const v = door ? k * 3.98 + 1.34 : 1.81 + k * 3.75

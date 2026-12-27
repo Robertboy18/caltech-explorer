@@ -128,6 +128,8 @@ try {
         [-184, 4, -167, 8], // Church racks
         [-8, 103, -6, 104], // Throop Garden phone
         [41, -310, 81, -287], // Bechtel terrace, switchback and apron
+        [137, -245, 157, -243], // Annenberg north porch
+        [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
