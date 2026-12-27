@@ -94,7 +94,12 @@ function rearWall(b, [x, u], [X, U], door) {
     b.box(...pos(mid + a, y, d), w, h, D, c, yaw)
   }
   const start = b.count
-  rect(0, -0.45, length, underside - landing + 0.46, 0, '#754b32')
+  // Keep the warm tile field and variation in the wall wash across the
+  // lawn. Individual staggered joints are too small to resolve there.
+  const course = (underside - landing + 0.46) / 6
+  for (let j = 0; j < 6; j++)
+    for (let i = 0; i < 2; i++)
+      rect((i * length) / 2, j * course - 0.45, length / 2, course, 0, '#a36743')
   // The photos resolve narrow vertical modules with staggered joints.
   // Colour and spacing are estimated. Keep the layout deterministic.
   const skins = [
@@ -113,20 +118,22 @@ function rearWall(b, [x, u], [X, U], door) {
         [mid + 0.861, length],
       ]
     : [[0, length]]
-  for (const [l, r] of runs) {
-    const n = Math.round((r - l) / 0.091),
-      pitch = (r - l) / n
-    for (let i = 0; i < n; i++) {
-      let y = 0
-      for (let j = 0; y < head - 0.003; j++) {
-        const code = i * 132.51 + j * 74.14 + l * 173.1
-        const h = Math.min(head - y, (j ? 0.411 : 0.265) + 0.129 * Math.sin(code))
-        const c = skins[Math.floor(4 + 3.99 * Math.sin(code * 9.67))]
-        rect(l + i * pitch, y, pitch, h, 0.016, c)
-        y += h
+  b.fine?.(() => {
+    for (const [l, r] of runs) {
+      const n = Math.round((r - l) / 0.091),
+        pitch = (r - l) / n
+      for (let i = 0; i < n; i++) {
+        let y = 0
+        for (let j = 0; y < head - 0.003; j++) {
+          const code = i * 132.51 + j * 74.14 + l * 173.1
+          const h = Math.min(head - y, (j ? 0.411 : 0.265) + 0.129 * Math.sin(code))
+          const c = skins[Math.floor(4 + 3.99 * Math.sin(code * 9.67))]
+          rect(l + i * pitch, y, pitch, h, 0.016, c)
+          y += h
+        }
       }
     }
-  }
+  })
   b.uplight?.(
     start,
     // Preserve the light and dark courses under the warm wall wash.
@@ -144,6 +151,13 @@ function rearWall(b, [x, u], [X, U], door) {
     ]) {
       rect(a - 0.355, v, 0.71, h, 0.086, '#494b4e', 1.37)
     }
+    // The two posted cards silhouette against the lit lobby at dusk.
+    // Retain the outlines only. Their contents vary between visits.
+    b.fine?.(() => {
+      rect(a - 0.117, 1.318, 0.234, 0.284, 0.096, '#dedad1')
+      rect(a - 0.083, 1.493, 0.166, 0.04, 0.1, '#8b8073')
+      rect(a - 0.067, 1.382, 0.134, 0.014, 0.1, '#a69b8f')
+    })
     for (const [j, h] of [
       [2.356, 2.26],
       [4.666, 2.02],
@@ -211,21 +225,70 @@ function greenery(b) {
   b.steps.shrubs.push([a, landing + 0.804, q, 0.47, 0.98])
 }
 
+// Looking east from the Mall, two dark ribs divide three deep light
+// wells. The middle one follows the point of the lobby wall. Dimensions
+// are fitted to the tour and November 2025 dusk views, not surveyed.
+function entranceCeiling(b) {
+  const lip = 12.88,
+    high = 13.7,
+    front = -0.821,
+    back = 5.701,
+    half = 3.581,
+    wood = '#57412e'
+  function beam(l, r, bottom, top) {
+    const x = (front + back) / 2,
+      u = z + (l + r) / 2
+    b.box(x, (bottom + top) / 2, u, back - front, top - bottom, r - l, wood)
+    b.steps.solids.box(x, u, back - front, r - l, 0, bottom, top)
+  }
+  beam(-half, half, high, 13.82)
+  const gaps = [
+    [-2.48, -1.14],
+    [-0.86, 0],
+    [0, 0.86],
+    [1.14, 2.48],
+  ]
+  const left = (u) => -0.39 + Math.abs(u) * 0.31
+  const right = (u) => 4.41 - Math.abs(u) * 0.31
+  const ends = [[left, front], [right, back]]
+  for (const [edge, wall] of ends) {
+    b.steps.solids.polygon(
+      [
+        [wall, z - half],
+        [edge(-half), z - half],
+        [edge(0), z],
+        [edge(half), z + half],
+        [wall, z + half],
+      ],
+      lip,
+      high,
+    )
+  }
+  const p = (x, u, y = lip) => [x, y, z + u]
+  let last = -half
+  for (const [l, r] of gaps) {
+    if (last < l) beam(last, l, lip, high)
+    last = r
+    for (const [edge, wall] of ends) {
+      b.quad(p(wall, l), p(edge(l), l), p(edge(r), r), p(wall, r), wood)
+      b.quad(p(wall, l), p(wall, r), p(wall, r, high), p(wall, l, high), wood)
+    }
+    const start = b.count
+    for (const [edge] of ends)
+      b.quad(p(edge(l), l), p(edge(r), r), p(edge(r), r, high), p(edge(l), l, high), '#e4d8c4')
+    const y = high - 0.01
+    b.quad(p(left(l), l, y), p(right(l), l, y), p(right(r), r, y), p(left(r), r, y), '#ede8e0')
+    b.uplight?.(start, (_, h) => 0.16 + (0.46 * (h - lip)) / (high - lip))
+  }
+  beam(last, half, lip, high)
+}
+
 export function hallEntry(b, o) {
   steps(b)
   rearWall(b, o.p[16], o.p[17], true)
   rearWall(b, o.p[17], o.p[18], false)
   greenery(b)
-  const start = b.count
-  b.box(2.44, 13.358, z, 6.522, 0.856, 7.162, '#624831')
-  for (let i = -1; i <= 1; i++) {
-    const q = z + i * 1.819,
-      w = i ? 1.317 : 1.646
-    b.box(1.779, 12.892, q, 3.75, 0.094, w + 0.169, '#322920')
-    b.box(1.779, 12.818, q, 3.58, 0.061, w, '#e1dcd6')
-  }
-  b.uplight?.(start, (_, y) => (y < 12.838 ? 0.579 : 0.011))
-  b.steps.solids.box(2.44, z, 6.522, 7.162, 0, 12.78, 13.82)
+  entranceCeiling(b)
 }
 
 // A single face for the three lines on the low stone marker. The outer
