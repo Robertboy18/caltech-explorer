@@ -232,7 +232,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function browse() {
     modal(
       'Building interiors',
-      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Moore, Einstein, Feynman or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" checked id="withPhotos"> Only rooms with photos</label><div id="roomResults"></div>',
+      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Moore, Einstein, Feynman or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" checked id="withPhotos"> Only places you can enter</label><div id="roomResults"></div>',
     )
     $('.storyLink').onclick = openStories
     const input = $('#roomSearch'),
@@ -279,7 +279,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         results.append(el)
       }
       if (!results.childElementCount) results.textContent = withPhotos
-        ? 'No photographed room found. Clear the filter to search exterior stops.'
+        ? 'No interior found. Clear the filter to search exterior stops.'
         : 'No matching buildings'
       results.scrollTop = 0
     }
