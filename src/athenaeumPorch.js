@@ -2,6 +2,7 @@
 // Caltech's 2016 self-guided tour booklet. Widths and heights are scaled from
 // that photograph, so treat them as estimates. The porch floor is at y.
 import { facade } from './campus'
+import { westDrive } from './athenaeumPlan'
 import { bell, cone, drum, hex, rect, stroke } from './athenaeumShapes'
 import { IcosahedronGeometry } from 'three'
 const { PI, atan2, cos, sin } = Math
@@ -127,12 +128,18 @@ function screen(b, f, u, v) {
 // A landing with a pierced stone balustrade before the door. The steps rise
 // behind it from either side (seen at the east; mirrored at the west).
 function balustrade(b, y) {
-  b.box(321, y + 0.62, 114.6, 8.18, 1.24, 2.5, trim)
+  function step(x,z,w,h,d,color) {
+    b.box(x, y + h/2, z, w, h, d, color)
+    b.steps?.add?.(x, y + h/2, z, w, h, d, color)
+  }
+  step(321,114.6,8.18,1.24,2.5,trim)
+  b.contacts?.box(321,115.7,5.2,.3,0,y-.11,y+2.3)
   const tilt = atan2(1.24, 2.24)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 7; i++)
-      b.box(321 + s * 3.45, y + 0.0885 * (i + 1), 117.92 - 0.32 * i, 1.28, 0.177 * (i + 1), 0.34, paving)
+      step(321 + s * 3.45, 117.92 - .32*i, 1.28, .177*(i+1), .34, paving)
     const x = 321 + s * 2.83
+    b.contacts?.box(x,116.97,.055,2.56,0,y-.1,y+2.12)
     b.box(x, y + 1.55, 116.97, 0.055, 0.055, 2.56, iron, 0, 0, tilt)
     for (const [z, floor] of [[118.02, 0.17], [116.97, 0.71], [115.92, 1.24]])
       b.box(x, y + floor + 0.4, z, 0.05, 0.82, 0.05, iron)
@@ -153,6 +160,7 @@ function balustrade(b, y) {
   }
   for (const s of [-1, 1]) {
     const x = 321 + s * 2.75
+    b.contacts?.box(x,115.87,.56,.85,0,y-.1,y+2.43)
     b.box(x, y + 1.76, 115.72, 0.42, 1.06, 0.44, white)
     b.box(x, y + 2.35, 115.72, 0.56, 0.13, 0.58, trim)
     for (const [v, w] of [[2.14, 0.3], [1.86, 0.18], [1.48, 0.28]])
@@ -184,13 +192,18 @@ export function porch(b, y) {
   b.shape(hex, 319.1, y + 6.66, 118.9, 0.025, 1.1, 0.025, iron)
   lantern(b, 319.1, y + 5.5, 118.9, 0.35, 0.7)
 
-  // Low plaster parapet with flower pots across the west face's north bay.
-  b.box(316.6, y + 0.44, 117.8, 0.42, 1.12, 4.6, plaster)
-  b.box(316.6, y + 1.04, 117.8, 0.56, 0.1, 4.66, trim)
-  for (let i = 0; i < 5; i++) {
-    const z = 115.9 + i * 0.98
-    b.shape(hex, 316.6, y + 1.23, z, 0.17, 0.28, 0.17, '#a55d3d')
-    b.shape(leaf, 316.6, y + 1.46, z, 0.24, 0.17, 0.24, '#486532', i)
-    b.shape(leaf, 316.5, y + 1.61, z + 0.05, 0.09, 0.07, 0.09, i % 2 ? '#c4324a' : '#f2e9da', i)
+  // The two low flower walls end at the last column. The southern bay is open.
+  for (const center of westDrive.openings.slice(0, 2)) {
+    const width = 2 * westDrive.radius
+    b.box(316.61, y + 0.44, center, 0.42, 1.12, width, plaster)
+    b.box(316.61, y + 1.04, center, 0.56, 0.1, width, trim)
+    b.contacts?.box(316.61, center, 0.56, width, 0, y - 0.12, y + 1.09)
+    for (const side of [-1, 1]) {
+      const z = center + side * 0.65
+      b.contacts?.circle(316.61, z, .24, y + 1.09, y + 1.68)
+      b.shape(hex, 316.61, y + 1.23, z, 0.17, 0.28, 0.17, '#a55d3d')
+      b.shape(leaf, 316.61, y + 1.46, z, 0.24, 0.17, 0.24, '#486532', side)
+      b.shape(leaf, 316.51, y + 1.61, z + 0.05, 0.09, 0.07, 0.09, side > 0 ? '#c4324a' : '#f2e9da', side)
+    }
   }
 }

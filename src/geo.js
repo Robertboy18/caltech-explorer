@@ -2,6 +2,7 @@ import { inside, bounds } from './polygons'
 import { hallRoof as pavilionLid, gate } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
+import { underDrive } from './athenaeumPlan'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
@@ -86,6 +87,17 @@ export function roofAt(b, x, z, eye) {
     return b.base + (Math.abs(x+96)<10.2 && Math.abs(z-431)<10.2 ? 5.36 : 3.68)
   }
   return b.top
+}
+// A footprint can contain both open air and an overhead storey. Preserve
+// roof clearance on top without pulling a low flight out of an arch.
+export function settledAltitude(buildingAt, ground, { x, z, alt }) {
+  const base = ground(x,z), eye = base + alt
+  const solid = buildingAt(x,z,eye)
+  const overhead = solid || buildingAt(x,z)
+  if (!overhead) return alt
+  const roof = roofAt(overhead,x,z,eye)
+  if (!solid && eye < roof) return alt
+  return Math.max(alt, roof - base + 2)
 }
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
@@ -198,17 +210,9 @@ export function occupied(bs, x, z, y = -Infinity) {
         z > 52.95 &&
         y < b.base + 3.5
       ) &&
-      !(
-        b.code === '061' &&
-        z > 118 &&
-        y < b.base + 3.5 &&
-        !(
-          Math.abs(x - 321) > 3.84 &&
-          (Math.abs(z - 120.4) < 0.45 || z > 126.53)
-        ) &&
-        // A low flower parapet closes the porch's north bay on the west.
-        !(x < 317.16 && z < 120.4)
-      ) &&
+      // Allow a low flight, but keep the same 12 cm overhead clearance
+      // here as on a point camera probe in obstruction().
+      !(b.code === '061' && underDrive(x,z,y-b.base,.12)) &&
       (inside(b.p, x, z) ||
         (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
       !b.holes.some((h) => inside(h, x, z))

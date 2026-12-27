@@ -1,4 +1,5 @@
 import { teakFrame, teakTop } from './commons'
+import { gardenRoofs, gardenRows, gardenStart } from './athenaeumPlan'
 
 // Footprint and driveway endpoints from campus.json. Section heights and
 // the return curves are estimates from the supplied street photographs.
@@ -63,13 +64,17 @@ export function eastBarrier(x,z,h,pad){
     if(x>282-pad && x<283.5+pad && Math.abs(z-63.96)<.06+pad) return true
     if(h<1 && tables.some(([a,c])=>(x-a)**2+(z-c)**2<(1.36+pad)**2)) return true
   }
-  if(x>300 && x<333 && z>87.69 && z<103.3){
+  if(x>300 && x<333 && z>87.69 && z<103.3 && h<5.45){
     if(x>327.5 && Math.abs(z-95.5)>1.35-pad) return true
-    if(Math.abs(x-325.35)<.26+pad && Math.abs(z-87.7-3.12*Math.round((z-87.7)/3.12))<.26+pad) return true
-    if(x>303-pad && x<307+pad){
-      if(h>3.95&&h<5.35) return true
-      if(Math.min(Math.abs(x-303.35),Math.abs(x-306.65))<.26+pad &&
-        Math.abs(z-87.7-2.6*Math.round((z-87.7)/2.6))<.26+pad) return true
+    if(h>3.95 && gardenRoofs.some(cx=>Math.abs(x-cx)<2.385+pad)) return true
+    // Keep the established square footprint of the foot and capital.
+    // Rounding those corners makes the second row vanish in room cells.
+    const reach = (h<.38 || h>2.76 ? .26 : .19) + pad
+    for(const row of gardenRows){
+      const dx = x-row.x
+      if(Math.abs(dx)>=reach) continue
+      const dz = z-gardenStart-row.pitch*Math.round((z-gardenStart)/row.pitch)
+      if(Math.abs(dz)<reach) return true
     }
   }
   if(x>202 && x<232 && z>174.8-pad && z<177+pad && h<3 &&
