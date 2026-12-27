@@ -338,6 +338,17 @@ export class Batch {
       this.panes.set([pane+32,pane+96,pane+224,pane+32,pane+224,pane+160], this.count-6)
     }
   }
+  // Bake the loss of open sky into the existing vertex colours. This
+  // leaves glass flags and the separately stored night lighting alone.
+  shade(start, factor) {
+    const {p,c} = this
+    for(let j=start*3;j<this.count*3;j+=3) {
+      const m=factor(p[j],p[j+1],p[j+2])
+      c[j]*=m
+      c[j+1]*=m
+      c[j+2]*=m
+    }
+  }
   // Bake falloff on a small range of masonry vertices. Reuse the dusk
   // uniform and preserve any bulbs already authored in that range.
   uplight(start, intensity) {

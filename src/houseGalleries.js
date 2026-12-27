@@ -124,7 +124,12 @@ function galleryWall(b, g, y, bay) {
     : [l + 3.36, (windows[1] + windows[2]) / 2, r - 2.3]
   const head = 2.78, sill = 1.53, center = (sill + head) / 2
   const width = 2.08, gate = fleming ? r - (bay + width) / 2 : l + 0.29, iron = '#272528'
-  fill(l, r, head, top)
+  // The lower plaster sits over three metres behind the eave. End the
+  // shadow at the roof joint, retaining daylight on the upper storey.
+  const cover=3.82
+  fill(l,r,cover,top)
+  const start=b.count
+  fill(l,r,head,cover)
   if (fleming) fill(gate + width, r, bottom, head)
   else fill(l, gate, bottom, head)
   baseTrim(l, gate)
@@ -169,6 +174,10 @@ function galleryWall(b, g, y, bay) {
     edge = x + 0.45
   }
   fill(edge, end, sill, head)
+  b.shade?.(start,(_,height)=>{
+    const t=Math.min(1,Math.max(0,(height-y)/cover))
+    return .6-.35*t
+  })
   for (const x of lights) wallLight(b, x, y + 1.94, wall, Math.PI)
 }
 

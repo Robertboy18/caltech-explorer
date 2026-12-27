@@ -242,7 +242,7 @@ export function oliveFurniture(b, ground) {
   dwarfPalm(b, ground, 205.855, 101.393, 1.12)
   dwarfPalm(b, ground, 230.54, 102.57, 0.889)
   lowHedge(b, ground, 231.51, 234, 103.436, 0.746)
-  lowHedge(b, ground, 178.17, 196.32, 104.353, 0.742)
+  lowHedge(b, ground, 168.42, 196.32, 104.353, 0.742)
   lowHedge(b, ground, 238.37, 255.96, 104.366, 0.733)
   lowHedge(b, ground, 237.68, 251, 84.429, 0.927)
 }

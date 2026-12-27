@@ -67,3 +67,7 @@ On Chester, the red bands around 010 and 015 descend from crests at 13.3 and 14.
 The [2021 AWS Center opening photograph](https://www.caltech.edu/about/news/caltech-and-amazon-partner-to-create-new-hub-of-quantum-computing) and [Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) support the open southeast terrace on 143. The survey puts the deck near 8.67, its parapet near 9.78 and three separate screens above the main roof. Blade spacing is estimated on the two shaded ends. Flight checks use the same roof sections and allow clearance below the projecting shades.
 
 For Brown Gym, the local walk at 11:06–11:07 shows a dark north slider with a horizontal bar between the clerestories. The neighbouring Braun Gym has six pale roof groups. The sizes of the casings are estimates. No roof equipment implies public access.
+
+## Fleming’s west passage
+
+At the northwest corner of Fleming (057), the [campus breezeway gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/breezeways-and-walkways), Facilities path 1710 and three local walks agree on a passage that continues west toward Orange Walk. Frames at 7:45–7:47, 14:30 and 2:19 across the three films show raised sills, a hedge and a shaded gallery. The third film cuts before the passage, so its location is less certain. The two end openings measure about 1.83 m across on the plan. The heights of the window sills, plaster walls and brackets are estimates. Use the portal near the cannon for the north entrance.

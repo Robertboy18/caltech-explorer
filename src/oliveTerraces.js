@@ -1,13 +1,13 @@
 // Facilities path 1202 includes both grass verges. The diagonal cuts and the
 // narrow brick spine are estimates from the two directions of the walk.
-// Leave Orange Walk, both Fleming approaches and the Page turn open.
+// Keep Orange Walk, the west passage and the Page turn clear.
 export function oliveLawns(c) {
   c.fillStyle = '#83a755'
   for (const ring of [
     [[148.41, 85.47], [175.52, 85.66], [175.52, 88.9], [173.24, 91.13],
       [151.7, 91.13], [148.41, 89.04]],
     [[157.83, 95.75], [159.63, 93.95], [175.5, 93.95], [175.5, 99.19],
-      [171.65, 99.19], [171.65, 103.82], [157.83, 103.82]],
+      [178.51, 99.19], [178.51, 103.82], [157.83, 103.82]],
     [[178.5, 93.95], [194.62, 93.95], [194.62, 98.1], [178.5, 98.1]],
   ]) {
     c.beginPath()
@@ -15,6 +15,8 @@ export function oliveLawns(c) {
     c.closePath()
     c.fill()
   }
+  c.fillStyle = '#76513d'
+  c.fillRect(168.42,103.82,27.9,.96)
 }
 
 // The low plaster walls turn back along the fork between beds 82 and 83.

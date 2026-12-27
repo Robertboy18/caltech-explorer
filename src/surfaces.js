@@ -206,7 +206,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)
   for (const [x, z, w, d] of [
-    [177, 94, 3, 11],
+    [177, 94, 3, 5.19],
     [188, 173, 3, 16],
     [244, 173, 3, 16],
     [246, 94, 3, 12],
@@ -245,7 +245,6 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(228.35, 111, 2.5, 22.5)
   // Continuous paving through the vestibules and into the vaulted arcade.
   c.fillRect(160, 105.34, 18.4, 3.05)
-  c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
   // Preserve the original Bechtel pavement for the planting survey.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
