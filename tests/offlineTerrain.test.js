@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { describe, expect, test } from 'vitest'
 import { cacheName, host, installed, paths, release, scope, storage, worker } from './offlineHarness.js'
 
@@ -31,6 +32,78 @@ describe('the packed terrain in the offline copy', () => {
     expect(saved).not.toContain('data/heights.packed')
     expect((await sw.get(v('data/terrain.packed', a))).status).toBe(204)
     expect(await sw.report()).toMatchObject({ current: a.revision, repairable: false })
+  })
+
+  test('repair still saves readable originals after eviction removes both grids and the marker', async () => {
+    const site = host(a)
+    const caches = storage(site)
+    const sw = await installed(a, site, caches, { globals: { DecompressionStream: undefined } })
+    const cache = await caches.open(cacheName(a))
+    for (const key of ['.offline-edition', 'data/relief.bin', 'data/terrain.json'])
+      expect(await cache.delete(scope + key)).toBe(true)
+    expect(await sw.report('campus-repair')).toMatchObject({ current: a.revision, repairable: false })
+    const saved = paths(caches, a)
+    expect(saved).toContain('data/relief.bin')
+    expect(saved).toContain('data/terrain.json')
+    expect(saved).not.toContain('data/heights.packed')
+    expect(saved).not.toContain('data/terrain.packed')
+    expect(await text(sw.get(v('data/terrain.json', a)))).toBe(a.content['data/terrain.json'])
+    const survey = await sw.get(v('data/relief.bin', a))
+    expect((await survey.arrayBuffer()).byteLength).toBe(a.content['data/relief.bin'].length)
+  })
+
+  test.each([
+    ['missing', { 'data/heights.packed': 404 }, {}, 'data/relief.bin'],
+    ['malformed', {}, { 'data/heights.packed': gzipSync('not a survey') }, 'data/relief.bin'],
+    ['readable', { 'data/relief.bin': 503 }, {}, 'data/heights.packed'],
+  ])('when both the record and survey are lost, repair checks the %s packed copy', async (_, rules, changes, kept) => {
+    const edition = release('b', changes)
+    const site = host(edition)
+    site.publish(edition, rules)
+    const caches = storage(site)
+    const sw = await installed(edition, site, caches)
+    const cache = await caches.open(cacheName(edition))
+    for (const path of ['.offline-edition', kept]) expect(await cache.delete(scope + path)).toBe(true)
+    const asked = site.asked.length
+    expect(await sw.report()).toMatchObject({ repairable: true })
+    expect(site.asked).toHaveLength(asked)
+    expect(await sw.report('campus-repair')).toMatchObject({ current: edition.revision, repairable: false })
+    const saved = paths(caches, edition).filter((k) => /heights|relief/.test(k))
+    expect(saved).toEqual([kept])
+    site.publish(edition, { '*': 'offline' })
+    const response = await sw.get(v(kept, edition))
+    expect(Buffer.from(await response.arrayBuffer()).equals(Buffer.from(edition.content[kept]))).toBe(true)
+  })
+
+  test('another tab cannot announce a survey ready before decompression has succeeded', async () => {
+    const edition = release('b', { 'data/heights.packed': gzipSync('incomplete') })
+    const site = host(edition)
+    const caches = storage(site)
+    const sw = await installed(edition, site, caches)
+    const cache = await caches.open(cacheName(edition))
+    for (const path of ['.offline-edition', 'data/relief.bin']) await cache.delete(scope + path)
+    site.publish(edition, { 'data/relief.bin': 503 })
+
+    // Observe the cache exactly when another tab could first read a candidate.
+    const open = caches.open
+    const reports = []
+    caches.open = async (name) => {
+      const target = await open(name)
+      return {
+        ...target,
+        async put(key, response) {
+          await target.put(key, response)
+          if (key === scope + 'data/heights.packed') reports.push(await sw.report())
+        },
+      }
+    }
+    const result = await sw.report('campus-repair')
+    expect(reports.filter((status) => status.current)).toEqual([])
+    expect(result.repairable).toBe(true)
+    expect(paths(caches, edition)).not.toContain('data/heights.packed')
+    site.publish(edition)
+    expect(await sw.report('campus-repair')).toMatchObject({ current: edition.revision })
+    expect(paths(caches, edition)).toContain('data/relief.bin')
   })
 
   test.each([404, 503, 'corrupt'])('a packed terrain that is %s falls back to the verified original', async (rule) => {
