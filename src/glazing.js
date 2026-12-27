@@ -152,6 +152,10 @@ finishes.set('#182c50',5)
 finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
+// Behavioral Biology. Carry the bronze door reflection across the folded
+// transom and the six tinted bands up to the dark reveal at the eave.
+for (const c of ['#393635','#28313d','#323e4d','#3c4b5d','#485a6f','#3d4c5e','#303c4c'])
+  finishes.set(c,5)
 // Glazing recessed below Catalina's timber galleries.
 finishes.set('#232323',17)
 finishes.set('#262727',17)

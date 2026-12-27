@@ -188,6 +188,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Tuck the sprigs behind the stone marker under Baxter's olive.
     // Keeping the count also preserves later plants' random rotations.
     if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
+    if (Math.abs(x + 38.68) < .91 && Math.abs(z + 89.12) < 1.53) x = -39.78 + .26 * (x + 38.68)
     // The Ramo display case is the end of the wall. Keep the last
     // sprigs inside it without changing placement on subsequent beds.
     if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
@@ -221,6 +222,16 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       return
     }
     // Low succulents under the courtyard windows leave the grey sills visible.
+    if (x> -43.12 && x< -37.45 && Math.abs(z+94.525)<11) {
+      // Suppress sprigs on top of the stone caps and tuck the bordering
+      // plants under the olive trees, as in the Mall walk at 264.53 s.
+      if (Math.abs(z+94.525)<3.42) {
+        list.push(null)
+        return
+      }
+      h*=.54
+    }
+    if (Math.abs(x+4.85)<1.33 && Math.abs(z+89.23)<1.64) h*=.59
     if (inStrip(x,z)) h *= .68
     if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
     list.push([x, soil ?? ground(x, z), z, h])
@@ -322,7 +333,18 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     }
   }
   const obj = new T.Object3D()
-  for (const tile of [...Object.values(tiles),south]) {
+  // Two short beds of groundcover on either side of the stair. Reuse
+  // the existing sprites and keep the lettering and the benches clear.
+  const biology=[]
+  for(const s of [-1,1])for(let j=0;j<17;j++)for(let k=0;k<5;k++){
+    const x=-41.31+k*.569+.188*Math.sin(j*7+k*1.99+s)
+    const z=-94.525+s*(3.69+j*.383+.147*Math.sin(2.23*j+5*k+s))
+    if((Math.abs(x+38.68)<.47 && Math.abs(z+89.12)<1.25) ||
+       (x> -39.3 && z> -85.03)) continue
+    const h=.291+.092*Math.sin(x*9+z*11)
+    biology.push([x,ground(x,z),z,h])
+  }
+  for (const tile of [...Object.values(tiles),south,biology]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0

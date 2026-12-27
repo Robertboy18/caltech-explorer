@@ -1,4 +1,3 @@
-import * as T from 'three'
 import { entryZ as z, underside } from './mallDecks'
 
 const landing = 2.47,
@@ -289,47 +288,4 @@ export function hallEntry(b, o) {
   rearWall(b, o.p[17], o.p[18], false)
   greenery(b)
   entranceCeiling(b)
-}
-
-// A single face for the three lines on the low stone marker. The outer
-// rim, face recess and slab cast shadows across the lettering.
-export function baxterSign(scene, b, ground) {
-  const x = -6.196,
-    v = -89.23,
-    y = ground(x, v)
-  const start = b.count
-  b.box(x, y + 0.242, v, 0.181, 0.614, 1.754, '#bcae99')
-  b.box(x - 0.094, y + 0.277, v, 0.044, 0.495, 1.687, '#e6d9c3')
-  for (const s of [-1, 1]) {
-    b.box(x - 0.102, y + 0.262, v + s * 0.864, 0.098, 0.583, 0.049, '#f1e1c7')
-    b.box(x - 0.102, y + 0.277 + s * 0.268, v, 0.098, 0.053, 1.686, '#eedfc5')
-  }
-  b.uplight?.(start, () => 0.073)
-  b.contacts.box(x, v, 0.31, 1.78, 0, y - 0.085, y + 0.56)
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 280
-  const c = canvas.getContext('2d')
-  c.textAlign = 'center'
-  c.font = 'bold 59px Arial'
-  c.letterSpacing = '6px'
-  for (const [i, text] of [
-    'DONALD E BAXTER M D',
-    'HALL OF THE HUMANITIES',
-    'AND SOCIAL SCIENCES',
-  ].entries()) {
-    c.fillStyle = '#38332e'
-    c.fillText(text, 512, 91 + 73 * i, 922)
-  }
-  const map = new T.CanvasTexture(canvas)
-  map.anisotropy = 4
-  map.colorSpace = T.SRGBColorSpace
-  const label = new T.Mesh(
-    new T.PlaneGeometry(1.656, 0.454),
-    new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false }),
-  )
-  label.rotation.y = -Math.PI / 2
-  label.position.set(x - 0.121, y + 0.264, v)
-  label.receiveShadow = true
-  scene.add(label)
 }

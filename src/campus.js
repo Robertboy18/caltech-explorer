@@ -6,7 +6,7 @@ import { hallScreen } from './hallScreen'
 import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
-import { baxterSign } from './baxter'
+import { biologyApproach, mallSigns } from './mallAccess'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
 import { powellMarker } from './wilsonLabs'
@@ -363,7 +363,8 @@ export function details(scene, b, ground, data, deck) {
   athletics(b, ground, sign)
   diningCourt(b, ground)
   mallFurniture(b, ground)
-  baxterSign(scene, b, ground)
+  biologyApproach(b)
+  mallSigns(scene, b, ground)
   ramoSigns(scene)
   pondSculpture(b, ground)
   lilyPools(b)

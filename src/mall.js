@@ -125,5 +125,14 @@ export function northGrade(x, z, h) {
     0.195 * clamp((-z - 42) / 18) +
     0.95 * clamp((-z - 60) / 63) +
     0.2 * clamp((-z - 123) / 7)
-  return h + mix * (lawn - h)
+  const grade = h + mix * (lawn - h)
+  // West of the Mall the side walks meet the top of the three steps
+  // at Behavioral Biology. Keep the rise under the front treads. B23
+  // gives ~2.44 on the apron vs ~2.0 at the foot on the east.
+  if (x < -39.92 && Math.abs(z + 94.525) < 11) {
+    const across = clamp((-39.92 - x) / 1.2) * clamp((x + 46) / .9)
+    const end = clamp((11 - Math.abs(z + 94.525)) / 5.4)
+    return grade + across * end * (2.437 - grade)
+  }
+  return grade
 }

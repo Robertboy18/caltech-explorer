@@ -321,15 +321,16 @@ export class Batch {
   cyl(x, y, z, r, h, c) {
     this.shape(round, x, y, z, r, h, r, c)
   }
-  quad(a, b, c, d, t, m = 1, room) {
+  quad(a, b, c, d, t, m = 1, room, framed = true) {
     const pane=reflects(t)
     if(isWindow(pane)){
       const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
       if(glow) this.lamps.push([this.count,6,glow])
     }
     this.corners(a, b, c, d, t, m)
-    // Arch fans and triangular lights must not get a border on each facet.
-    if (isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
+    // Arch fans, triangular lights and the gradient bands in one
+    // large sheet of glass must not get a border on each facet.
+    if (framed && isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
         d[1]-a[1]>.42 && Math.hypot(b[0]-a[0],b[2]-a[2])>.34 &&
         a[0]===d[0] && a[2]===d[2] && b[0]===c[0] && b[2]===c[2]) {
       this.panes.set([pane+32,pane+96,pane+224,pane+32,pane+224,pane+160], this.count-6)
@@ -1271,6 +1272,15 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         )
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
+        // The Mall olives are silver on the upper faces of the leaves.
+        // Lift just the crowns. Their dark forked trunks keep the same
+        // transform, color and contact axes as before.
+        if(k===3 && forked===true)list.forEach(([x,z],i)=>{
+          if (z < -125 || z > -37 || (Math.abs(x+40.65)>.35 && Math.abs(x+4.915)>.35)) return
+          if (leaves.instanceColor===inst.instanceColor) leaves.instanceColor=inst.instanceColor.clone()
+          inst.getColorAt(i,species)
+          leaves.setColorAt(i,species.multiply(col.setRGB(2.12,1.96,2.43)))
+        })
         if(k===4)list.forEach(([x,z],i)=>{
           if(!campusTrees.some(([u,v])=>u===x&&v===z))return
           if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
