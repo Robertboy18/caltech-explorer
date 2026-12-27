@@ -110,6 +110,9 @@ export function schlingerWest(o,i,len,plane,box,pos,ground){
   }
 }
 
+const churchRacks = [3.25, 4.61, 5.97]
+const rackDepth = 1.8, rackLength = 1.65, rackWidth = .055
+
 // Church's projecting north entrance is centred on the path.
 export function churchFront(b,o,i,len,plane,box,pos){
   const stone='#aaa79e', wall='#e5dbca', u=len/2
@@ -139,48 +142,63 @@ export function churchFront(b,o,i,len,plane,box,pos){
     for(let k=1;k<4;k++)box(x+.61,9.26+k*.55,1.22,.05,.08,.06,frame)
   }
   box(u,11.54,7.82,.18,.15,.32,stone)
-  function lattice(x,y,w,h,cols,rows){
-    plane(x-w/2,y,w,h,.04,'#243440')
+  function lattice(x,y,w,h,cols,rows,span=1){
+    plane(x-w/2,y,w,h,.04,glass)
     const a=w/cols,c=h/rows
-    // Part 1 of the campus walk at 15:31 shows the pale transom behind
-    // the grille. The glazing hides its back, so each strip needs one face.
-    if (w === 4) plane(x-w/2,y+c,w,c,.065,'#93a7ac')
+    // Run the long strips continuously above each pair of doors, clipping
+    // their ends to the top and bottom of the screen. The side grids are
+    // short individual crosses. The glazing hides the back of each strip.
     const r=.014/Math.hypot(a,c)
-    for(let j=0;j<cols;j++)for(let k=0;k<rows;k++)
+    for(let j=0;j<cols;j+=span)for(let k=1-span;k<rows;k++)
       for(const s of [-1,1]){
-        const left=x-w/2+j*a, bottom=y+k*c
-        const start=s>0 ? bottom : bottom+c
+        const left=x-w/2+j*a, start=y+(s>0?k:rows-k)*c
+        const from=Math.max(0,-k), to=Math.min(span,rows-k)
         const point=(t,offset)=>pos(left+t*a-offset*s*c*r,start+t*s*c+offset*a*r,.12)
-        b.quad(point(0,-1),point(1,-1),point(1,1),point(0,1),stone)
+        b.quad(point(from,-1),point(to,-1),point(to,1),point(from,1),stone)
       }
   }
-  lattice(u,2.38,4,5.1,4,5)
+  // Part 1 of the walk at 15:31–15:37 shows six crosses across four
+  // panes. The pale second band and aluminum frame sit behind the screen.
+  const sill=2.38, step=5.1/5
+  lattice(u,sill,4,5.1,6,5,3)
+  plane(u-2,sill+step,4,step,.065,'#93a7ac')
+  for(let i=1;i<5;i++) plane(u-2,sill+i*step-.025,4,.05,.086,silver)
+  for(const x of [u-1,u,u+1]) plane(x-.027,sill,.054,5.1,.104,silver)
   box(u,7.7,4.8,.38,.12,.32,stone)
+  for(const offset of [-2,-1,0,1,2]) box(u+offset,1.19,.071,2.38,.145,.095,silver)
   for(const s of [-1,1]){
     // Four glazed leaves in a continuous aluminum frame with push bars.
     const pair=u+s
     plane(pair-1,0,2,2.38,.065,glass)
-    for(const offset of [-1,0,1]) box(pair+offset,1.19,.071,2.38,.145,.095,silver)
-    for(const offset of [-.5,.5]) box(pair+offset,1,.92,.062,.207,.067,silver)
+    for(const offset of [-.5,.5]){
+      plane(pair+offset-.464,0,.928,.26,.165,silver)
+      box(pair+offset,1,.92,.062,.207,.067,silver)
+    }
     box(pair,2.345,2,.07,.145,.095,silver)
     box(u+s*2.2,3.75,.39,7.5,.12,.32,stone)
-    lattice(u+s*5,1,.82,2.6,3,5)
+    lattice(u+s*5,1,.82,2.6,3,6)
     box(u+s*3.55,2.32,.24,.7,.11,.2,frame)
     box(u+s*3.55,2.32,.16,.56,.22,.06,'#f2deb0')
     box(u+s*4.93,.24,5.26,1.47,3.51,.24,wall)
     box(u+s*7.44,.24,.24,1.47,1.7,3.4,wall)
-    for(let j=0;j<3;j++){
-      const x=u+s*(3.25+1.36*j)
-      box(x,.82,.055,.055,1.8,1.65,frame)
-      for(const z of [1,2.6]) box(x,.36,.055,.92,z,.055,frame)
+    // The three rack loops just clear the low wall in both oblique views.
+    for (const offset of churchRacks) {
+      const x = u + s * offset
+      box(x, 1.14, rackWidth, rackWidth, rackDepth, rackLength, frame)
+      for (const z of [rackDepth - .8, rackDepth + .8]) box(x, .52, rackWidth, 1.24, z, rackWidth, frame)
     }
   }
 }
 
 export function churchBarrier(x,z,pad){
   const dx=Math.abs(x+175.58)
-  return dx>2.3-pad && dx<7.56+pad && z>4.43-pad &&
-    (z<4.68+pad || (dx>7.32-pad && z<8.08))
+  if (dx <= 2.3-pad || dx >= 7.56+pad || z <= 4.43-pad || z >= 8.08) return false
+  if (z < 4.68+pad || dx > 7.32-pad) return true
+  // A rack sits on either side of the path, measured from the middle of
+  // the north face. Keep a gap between each pair of individual hoops.
+  if (Math.abs(z - (8.07-rackDepth)) < rackLength/2 + pad)
+    for (const offset of churchRacks) if (Math.abs(dx-offset) < rackWidth/2 + pad) return true
+  return false
 }
 
 // Braun, looking north from the south walk, west from Noyes and east
