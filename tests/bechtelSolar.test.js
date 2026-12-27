@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eastRacks, roofServices, solarBanks } from '../src/bechtelRoofPlan'
+import { eastRacks, roofServices, solarBanks, westTie, westTab } from '../src/bechtelRoofPlan'
 import { bechtelRoof } from '../src/bechtelRoof'
 import { bechtel } from '../src/bechtel'
 import { eastLink, hallRoof, northLink, wings } from '../src/pavilionPlan'
@@ -41,7 +41,7 @@ function supported({ x, z, w, d }, candidates) {
 }
 
 const close = (a, b) => Math.abs(a - b) < 1e-6
-const isModule = ([, , , w, h, d]) => w === 1.66 && h === .035 && d === .99
+const isModule = ([, , , w, h, d]) => w === .97 && h === .035 && d === 1.89
 
 function draw() {
   const boxes = []
@@ -52,24 +52,24 @@ function draw() {
 describe('Bechtel roof plan', () => {
   it('keeps the 18 fitted centres and estimated module counts', () => {
     expect(solarBanks.map(({ name, x, z, cols, rows }) => [name, x, z, cols, rows])).toEqual([
-      ['NW1', 25.05, -330.70, 7, 3],
-      ['NW2', 35.35, -331.77, 5, 3],
-      ['NW3', 59.05, -330.40, 12, 3],
-      ['NW4', 59.95, -324.28, 11, 5],
-      ['NE1', 88.20, -335.55, 11, 3],
-      ['NE2', 86.65, -329.44, 9, 5],
-      ['NE3', 96.10, -328.40, 2, 3],
-      ['W1', 23.60, -309.74, 3, 5],
-      ['W2', 31.87, -309.74, 3, 5],
-      ['W3', 27.64, -302.70, 8, 5],
-      ['W4', 27.64, -295.48, 8, 5],
-      ['E2', 110.44, -319.23, 4, 3],
-      ['E3', 110.44, -311.31, 4, 5],
-      ['E4', 110.44, -304.12, 4, 5],
-      ['P1', 75.60, -293.22, 9, 3],
-      ['P4', 86.75, -292.20, 4, 1],
-      ['P2', 81.00, -288.14, 15, 5],
-      ['P3', 77.45, -281.89, 13, 3],
+      ['NW1', 25.05, -330.70, 11, 2],
+      ['NW2', 35.35, -331.77, 9, 2],
+      ['NW3', 59.05, -330.40, 20, 2],
+      ['NW4', 59.95, -324.28, 18, 3],
+      ['NE1', 88.20, -335.55, 19, 2],
+      ['NE2', 86.65, -329.44, 15, 3],
+      ['NE3', 96.32, -328.40, 4, 2],
+      ['W1', 23.60, -309.74, 5, 3],
+      ['W2', 31.87, -309.74, 5, 3],
+      ['W3', 27.64, -302.70, 13, 3],
+      ['W4', 27.64, -295.48, 13, 3],
+      ['E2', 110.44, -319.23, 6, 2],
+      ['E3', 110.44, -311.31, 6, 3],
+      ['E4', 110.44, -304.12, 6, 3],
+      ['P1', 75.60, -293.22, 15, 2],
+      ['P4', 86.75, -292.20, 7, 1],
+      ['P2', 81.00, -288.14, 25, 3],
+      ['P3', 77.45, -281.89, 22, 2],
     ])
   })
 
@@ -91,7 +91,7 @@ describe('Bechtel roof plan', () => {
     services.forEach(({ bottom, top, slope=0, d }, i) => expect(top + slope*d/2 - bottom).toBeCloseTo(rises[i], 6))
   })
 
-  it.each(solarBanks)('rests $name on a modelled roof', bank => {
+  it.each([...solarBanks, westTie, westTab])('rests $name on a modelled roof', bank => {
     expect(supported(bank, roofs.filter(roof => close(roof.cap, bank.bottom)))).toBe(true)
   })
 
@@ -110,7 +110,7 @@ describe('Bechtel roof plan', () => {
   })
 
   it('separates every bank and service volume', () => {
-    const items = [...solarBanks, ...roofServices, ...eastRacks]
+    const items = [...solarBanks, westTie, westTab, ...roofServices, ...eastRacks]
     const overlaps = items.flatMap((a, i) => items.slice(i + 1)
       .filter(b => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2)
       .map(b => `${a.name}/${b.name}`))
@@ -121,8 +121,8 @@ describe('Bechtel roof plan', () => {
 describe('Bechtel roof model', () => {
   it('draws every module inside its bank on the fitted plane', () => {
     const modules = draw().filter(isModule)
-    expect(modules).toHaveLength(518)
-    for (const { name, x, z, w, d, cols, rows, top, slope } of solarBanks) {
+    expect(modules).toHaveLength(537+3+2) // Eighteen main fields, west bridge and northwest tab.
+    for (const { name, x, z, w, d, cols, rows, top, slope } of [...solarBanks,westTie,westTab]) {
       const own = modules.filter(([X, Y, Z, W, , D]) =>
         Math.abs(X - x) + W / 2 <= w / 2 && Math.abs(Z - z) + D / 2 <= d / 2 &&
         close(Y, base + top - (Z-z)*slope - .0175*Math.hypot(1,slope)))

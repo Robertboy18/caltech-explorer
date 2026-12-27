@@ -39,7 +39,7 @@ test('module centers follow the shallow surveyed slopes and meet flight clearanc
     const slope=(roofAt(home,x,z-.36)-roofAt(home,x,z+.36))/.72
     expect(slope).toBeGreaterThan(.055)
     expect(slope).toBeLessThan(.11)
-    const parts=boxes.filter(([a,,b,W,,D])=>W===1.66&&D===.99&&Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)
+    const parts=boxes.filter(([a,,b,W,,D])=>W===.97&&D===1.89&&Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)
     expect(parts).toHaveLength(cols*rows)
     for(const [a,b,c,,h,,,yaw,roll,pitch] of parts) {
       expect([yaw,roll]).toEqual([0,0])
@@ -48,7 +48,7 @@ test('module centers follow the shallow surveyed slopes and meet flight clearanc
       modules++
     }
   }
-  expect(modules).toBe(518)
+  expect(modules).toBe(537)
 })
 test.each([
   [35.6,-326.10,16.97],[43.35,-325.33,16.85],[31.58,-322.6,16.42],
@@ -72,7 +72,7 @@ test.each([[104,-281.05],[111.7,-281.05],[111.7,-286.6]])(
 
 test('the collision footprint includes the full thickness of each pitched carrier',()=>{
   const tilted=boxes.filter((p)=>p[9]>0&&p[3]>1.68&&p[4]>.04)
-  expect(tilted).toHaveLength(21)
+  expect(tilted).toHaveLength(18 + 3 + 2) // Main fields, east frames, west returns.
   for (const [x,y,z,,h,d,,,,a] of tilted) {
     for(const end of [-1,1]) for (const side of [-1,1]) {
       const u=side*h*.49, v=end*(d/2-.0001)
@@ -106,5 +106,21 @@ test('the survey outline and the installed east-wing racks have distinct clearan
     const installed=roofAt(home,110,z)
     expect(installed).toBeGreaterThan(home.base+12)
     clearAbove(110,z,installed)
+  }
+})
+
+test('a short strip joins the south ends of the paired west banks, leaving a U-shaped opening',()=>{
+  const visible=boxes.filter(([x,,z,w,h,d])=> x>26.165 && x<29.305 &&
+    z > -309.4 && z < -307 && w>.9 && d>1.4 && h<.045)
+  expect(visible).toHaveLength(3)
+  for (const [x,y,z,,,,,,,tilt] of visible) {
+    const top=y+.0175/Math.cos(tilt)
+    expect(Math.abs(top-12.43)).toBeLessThan(.08)
+    clearAbove(x,z,top)
+  }
+  for(const x of [26.24,27.74,29.2]) {
+    expect(roofAt(home,x,-310.3)).toBeCloseTo(home.base+7.47,3)
+    expect(roofAt(home,x,-306)).toBeCloseTo(home.base+7.47,3)
+    expect(roofAt(home,x,-307.4)).toBeGreaterThan(12.28)
   }
 })

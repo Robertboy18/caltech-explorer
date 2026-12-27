@@ -3,39 +3,54 @@ const residence = levels => ({ cap: levels * 3.67 + .13 })
 const upper = residence(3), lower = residence(2)
 const hall = { cap: 5.52 }
 
-// Module pitch used by solar() in commons.js.
-export const pitch = { x: 1.71, z: 1.07 }
-
-// Centres fitted to the May 7, 2024 NAIP aerial, with roofs from LA B23.
-// Column and row counts are estimated from each bank's extent. Uncertain
-// dark racks are left out. E3 crosses from the east link onto the wing.
-// Each fit uses the central 82% of a bank in depth, 86% across.
-// Pitches on the smaller banks are less certain. Leave 9 cm minimum
-// for the rack where returns merge with the top of the dining lid.
+// LA B23 supplies heights and slopes. The Facilities image resolves the
+// north–south panel orientation, checkable against the May 2024 NAIP
+// footprints. Pitch and counts are estimates, especially at the steps
+// of each bank. Keep at least 9 cm of space at the low edge of a rack.
+const pitch = { x: 1.01, z: 1.94 }
 export const solarBanks = [
-  ['NW1', 16.10, 0.086, 25.05, -330.70, 7, 3, upper],
-  ['NW2', 16.15, 0.091, 35.35, -331.77, 5, 3, upper],
-  ['NW3', 16.15, 0.084, 59.05, -330.40, 12, 3, upper],
-  ['NW4', 16.05, 0.089, 59.95, -324.28, 11, 5, upper],
-  ['NE1', 16.04, 0.092, 88.20, -335.55, 11, 3, upper],
-  ['NE2', 16.08, 0.088, 86.65, -329.44, 9, 5, upper],
-  ['NE3', 16.01, 0.096, 96.10, -328.40, 2, 3, upper],
-  ['W1', 12.60, 0.094, 23.60, -309.74, 3, 5, lower],
-  ['W2', 12.60, 0.083, 31.87, -309.74, 3, 5, lower],
-  ['W3', 12.62, 0.080, 27.64, -302.70, 8, 5, lower],
-  ['W4', 12.61, 0.063, 27.64, -295.48, 8, 5, lower],
-  ['E2', 16.11, 0.084, 110.44, -319.23, 4, 3, upper],
-  ['E3', 16.16, 0.086, 110.44, -311.31, 4, 5, upper],
-  ['E4', 16.13, 0.094, 110.44, -304.12, 4, 5, upper],
-  ['P1', 9.79, 0.082, 75.60, -293.22, 9, 3, hall],
-  ['P4', 9.67, 0.077, 86.75, -292.20, 4, 1, hall],
-  ['P2', 9.76, 0.089, 81.00, -288.14, 15, 5, hall],
-  ['P3', 9.65, 0.089, 77.45, -281.89, 13, 3, hall],
+  ['NW1', 16.10, 0.086, 25.05, -330.70, 11, 2, upper],
+  ['NW2', 16.15, 0.091, 35.35, -331.77, 9, 2, upper],
+  ['NW3', 16.15, 0.084, 59.05, -330.40, 20, 2, upper],
+  ['NW4', 16.05, 0.089, 59.95, -324.28, 18, 3, upper],
+  ['NE1', 16.04, 0.092, 88.20, -335.55, 19, 2, upper],
+  ['NE2', 16.08, 0.088, 86.65, -329.44, 15, 3, upper],
+  ['NE3', 16.01, 0.096, 96.32, -328.40, 4, 2, upper],
+  ['W1', 12.60, 0.094, 23.60, -309.74, 5, 3, lower],
+  ['W2', 12.60, 0.083, 31.87, -309.74, 5, 3, lower],
+  ['W3', 12.62, 0.080, 27.64, -302.70, 13, 3, lower],
+  ['W4', 12.61, 0.063, 27.64, -295.48, 13, 3, lower],
+  ['E2', 16.11, 0.084, 110.44, -319.23, 6, 2, upper],
+  ['E3', 16.16, 0.086, 110.44, -311.31, 6, 3, upper],
+  ['E4', 16.13, 0.094, 110.44, -304.12, 6, 3, upper],
+  ['P1', 9.79, 0.082, 75.60, -293.22, 15, 2, hall],
+  ['P4', 9.67, 0.077, 86.75, -292.20, 7, 1, hall],
+  ['P2', 9.76, 0.089, 81.00, -288.14, 25, 3, hall],
+  ['P3', 9.65, 0.074, 77.45, -281.89, 22, 2, hall],
 ].map(([name, y, slope, x, z, cols, rows, { cap }]) => {
   const w=cols*pitch.x, d=rows*pitch.z
   const top=Math.max(y-4.01, cap+.09+d*slope/2)
   return {name, x, z, w, d, cols, rows, slope, bottom:cap, top}
 })
+
+// The Facilities aerial resolves a short crosspiece between W1 and W2.
+// The uprights face north. Three portrait modules fit the join, with its
+// centre height constrained by the survey (12.43 m above campus datum).
+const westA = solarBanks.find(p => p.name === 'W1')
+const westB = solarBanks.find(p => p.name === 'W2')
+export const westTie = {
+  name: 'W1–W2', x: (westA.x + westB.x) / 2,
+  z: westA.z + pitch.z,
+  w: westB.x - westA.x - (westA.w + westB.w) / 2 - .01, d: pitch.z,
+  cols: 3, rows: 1, bottom: lower.cap, top: 12.43 - 4.01, slope: .087,
+}
+
+// Two more modules project from the middle row of NW4.
+const nw = solarBanks.find(p => p.name === 'NW4')
+export const westTab = {
+  ...nw, name: 'NW4 west', x: nw.x - nw.w/2 - pitch.x - .01,
+  cols: 2, rows: 1, w: pitch.x*2, d: pitch.z,
+}
 
 // Pale service volumes in the same aerial. Bottom and top are relative to
 // the building base, for drawing and for flight collisions. Their heights
@@ -62,10 +77,21 @@ export const eastRacks = [
   name, x, z, w, d, bottom: cap, top: cap + (rise+.42)/2, slope: (rise-.42)/d,
 }))
 
+// Silver ducts on the southwest wings, from the 2026 Facilities aerial and
+// LA B23. SW-A and SW-B meet at an elbow. SW-C is a separate run. Survey
+// returns put all three tops within 2 cm of 9.04 m above the 4.01 m base.
+// The .9 m width and the depth of the casing are estimates.
+export const ductDepth=.7
+export const residenceDucts = [
+  ['SW-A', 23.70, -286.675, .90, 8.35],
+  ['SW-B', 27.075, -290.40, 5.85, .90],
+  ['SW-C', 33.00, -279.70, 18.00, .90],
+].map(([name, x, z, w, d]) => ({ name, x, z, w, d, bottom: lower.cap, top: 9.04 }))
+
 // Tilting a solid rail pushes its lower edge slightly north of the
 // measured plane. Keep the outer face in the flight envelope, too.
 export const trayDepth=.054, frameDepth=.092
-export const residenceEquipment = [...solarBanks,...roofServices,...eastRacks].map(p=>{
+export const residenceEquipment = [...solarBanks,westTie,westTab,...roofServices,...eastRacks,...residenceDucts].map(p=>{
   const slope=p.slope??0
   const thickness=p.cols?trayDepth:frameDepth
   const extra=thickness*.5*slope/Math.hypot(1,slope)

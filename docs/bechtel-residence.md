@@ -35,3 +35,9 @@ The May 2017 plans, the [2019 courtyard view](https://commons.wikimedia.org/wiki
 - Run `npx vitest run tests/bechtelRooms.test.js` to check that all seats are selectable from reachable floor positions and all eight exits can be reached. The suite tests also check backing out at the initial camera angle and at zero yaw.
 - Compare the single's initial view against the Facilities bedroom image. From the first-floor entry, face the lounge on the left. Walk around the bench to the right for the kitchen aisle. Check the glazing, banquette, fruit bowl, lights and stool clearance.
 - Verify representative rooms on the phone and desktop. Rebuild the room collision survey after changing any solid or seat.
+
+## West and north roofs
+
+The [Facilities aerial](https://arcgis.facilities.caltech.edu/portal/home/item.html?id=c130eb97cfce4749929334c023384237) shows two short returns, including a U-shaped array over the west wing. The layer was published in April 2026. The photograph's date is unknown. The [May 2024 NAIP tile](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411856_sw_11_060_20240507) corroborates the main banks. The 18 fitted fields and two small returns use estimated module counts and gaps. LA B23 returns set the slopes and the heights of the seven pale casings and three steep racks. The survey does not establish what the steep racks hold.
+
+The pale connector at the southwest corner has a right-angle bend and a separate long straight run. Three groups of survey returns place the tops around Y13.04. Their widths and the positions of the supports are estimates. Check from `#at=12.75,-270.55,0.776,-0.713,23.1,1`.
