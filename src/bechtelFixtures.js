@@ -122,16 +122,35 @@ export function desk(k, x, z, yaw) {
     f.box(0.569 * s, 0.024, 0, 0.036, 0.048, 0.565, frame, 'metal')
     f.box(0.569 * s, 1.03, -0.195, 0.032, 0.562, 0.223, timber, 'wood')
   }
-  // Office chair facing the desk.
+  taskChair(f)
+  k.seats.push({ x: x + 0.76 * Math.sin(yaw), y: 1.2, z: z + 0.76 * Math.cos(yaw), yaw: -yaw })
+}
+
+// Office chair facing the desk. Angled side panels and a raised rim give the
+// mesh back its curve using the desk's existing box batches.
+function taskChair(f) {
   f.solid(0, 0.76, 0.52, 0.46)
   f.rounded(0, 0.468, 0.76, 0.49, 0.09, 0.47, frame, 'upholstery')
-  f.rounded(0, 0.746, 0.969, 0.45, 0.468, 0.065, '#373737', 'upholstery', 0, 0.137)
+  const lean = 0.137, wrap = 0.4
+  f.box(0, 0.746, 0.969, 0.295, 0.44, 0.018, '#373737', 'upholstery', 0, lean)
+  for (const s of sides) {
+    f.box(0.181 * s, 0.746, 0.95, 0.1, 0.44, 0.018, '#373737', 'upholstery', wrap * s, lean)
+    f.box(0.227 * s, 0.746, 0.93, 0.022, 0.468, 0.032, frame, 'metal', wrap * s, lean)
+  }
+  // Top and bottom rim, following the lean and the wrap.
+  for (const t of sides) {
+    const y = 0.746 + 0.22 * t
+    f.box(0, y, 0.969 + 0.03 * t, 0.284, 0.024, 0.032, frame, 'metal', 0, lean)
+    for (const s of sides)
+      f.box(s * (0.181 + 0.012 * t), y, 0.95 + 0.028 * t, 0.12, 0.024, 0.032, frame, 'metal', wrap * s, lean)
+  }
   f.drum(0, 0.26, 0.76, 0.066, 0.394, 0.066, frame, 'metal')
   for (let i = 0; i < 5; i++) {
-    const a = i * 2 * pi / 5
-    f.box(0.141 * Math.sin(a), 0.067, 0.76 + 0.141 * Math.cos(a), 0.041, 0.047, 0.297, frame, 'metal', a)
+    const a = i * 2 * pi / 5, u = Math.sin(a), v = Math.cos(a)
+    f.box(0.141 * u, 0.067, 0.76 + 0.141 * v, 0.041, 0.047, 0.297, frame, 'metal', a)
+    // Casters reach the floor under the spoke tips.
+    f.box(0.265 * u, 0.025, 0.76 + 0.265 * v, 0.036, 0.05, 0.058, '#151615', 'metal', a)
   }
-  k.seats.push({ x: x + 0.76 * Math.sin(yaw), y: 1.2, z: z + 0.76 * Math.cos(yaw), yaw: -yaw })
 }
 
 export function wardrobe(f, x, z) {

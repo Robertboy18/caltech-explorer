@@ -13,36 +13,7 @@ import {
   circle,
 } from './roomDetails'
 const pi = Math.PI
-export function bechtel(k) {
-  const { box, h, w, d } = k
-  for (const s of sides)
-    gardenWindow(k, s * (w - 0.052), 0, (-s * pi) / 2, 2 * d - 0.1, 0.06, 4.09, 13, steel, 2)
-  box(0, h - 0.036, 0, 2 * w, 0.086, 2 * d, '#282623')
-  for (let i = -19; i <= 19; i++) box(i * 0.38, h - 0.13, 0, 0.067, 0.17, 2 * d, '#d2a274', 'wood')
-  for (let i = -2; i <= 2; i++) {
-    const z = i * 4.24
-    box(0, h - 0.52, z, 2 * w, 0.63, 0.32, '#bf814d', 'wood')
-    for (const s of sides)
-      for (let j = 0; j < 3; j++)
-        box(
-          s * (j * 2.43 + 1.18),
-          h - 0.89,
-          z,
-          0.055,
-          0.047,
-          3.04,
-          '#fff2da',
-          'light',
-          s * (j % 2 ? -0.95 : 0.95),
-        )
-  }
-  box(0, 1.92, -d + 0.09, 2 * w, 3.84, 0.2, '#b18b69', 'wood')
-  box(0, 1.93, -d + 0.26, 8.33, 3.76, 0.27, '#201d1c')
-  for (const s of sides)
-    for (const x of [2.05, 5.36])
-      for (let j = 0; j < 5; j++) roundSet(k, s * x, -7.3 + j * 3.55, 1.75, 6, '#343331', '#eee8e0')
-  return { spawn: { x: 0, z: 8.72, pitch: 0.077 } }
-}
+export { bechtel } from './bechtelDining'
 
 export function athenaeum(k) {
   const { box, w, d, h } = k

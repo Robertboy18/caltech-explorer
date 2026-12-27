@@ -1,3 +1,4 @@
+import { pavilion as diningPlan } from './pavilionPlan'
 import { bechtelSpaces } from './bechtelRooms'
 import { hameetmanSpaces } from './hameetmanRooms'
 import { fairchildRoom } from './fairchildRoom'
@@ -25,7 +26,7 @@ const plans = {
   '093': ['Moore · Marandi optics lab', 4.27, 4.88, 3.05, mooreLab, '#d7d6ce'],
   '001': ['Brown Gym court', 11.6, 15, 9.5, brown, '#c18c50'],
   '009': ['Academic Media control room', 4.6, 5.1, 3.1, studio, '#333845'],
-  '014': ['Bechtel dining pavilion', 7.4, 10, 4.7, bechtel, '#a89e91'],
+  '014': ['Bechtel dining pavilion', diningPlan.halfWidth, 10, 4.7, bechtel, '#a89e91'],
   '018': ['Chen atrium', 7.9, 12, 8.6, chen, '#d6d2c7'],
   '020': ['Schlinger laboratory corridor', 3.1, 10.4, 3.25, schlinger, '#bdab86'],
   '023': ['North Mudd library', 6.2, 7.3, 4.8, mudd, '#ae7843'],
@@ -95,14 +96,15 @@ export function campusRoom(code,level,staged) {
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
+  const pavilion = code === '014' && !detail
   const dayPanes = []
   const props = { ...kit, code, w, d, h, dayPanes }
   const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
-  if (!open) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
+  if (!open && !pavilion) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
-    if (s === -1 && code === '019') continue
+    if (pavilion || (s === -1 && code === '019')) continue
     box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }

@@ -1,3 +1,4 @@
+import { pavilion, pavilionTables, chairAt, wings, bikeHoops, beams, sideDoors, sidePosts, westPosts } from './pavilionPlan'
 import { facade } from './campus'
 import { pane, grasses, solar, graphite, oak } from './commons'
 const { PI } = Math
@@ -56,6 +57,20 @@ export function bechtel(b, glass, o, ground) {
               (z-u> -305.19 && z-u< -296.81))) continue
           if((x===44.78 && i===1 && z-u< -324) || (x===95.15 && i===3)) continue
           if(!j && entries.some(v=>Math.abs(u-v)<2.1)) continue
+          if (x === 44.27 && i === 0 && k >= bays - 2) {
+            // A screened, two-storey window fills the end of the wing by the gate.
+            if (k === bays - 1) {
+              const mid = len / 2 - 3.24
+              box(mid, v + 1.77, .041, 5.42, 3.4, .158, graphite)
+              box(mid, v + 1.74, .132, 5.24, 3.12, .054, j ? '#91a493' : '#627b70')
+              for (const du of [-1.33, 0, 1.33])
+                box(mid + du, v + 1.76, .195, .054, 3.35, .096, steel)
+              for (let l = 0; l < 12; l++)
+                box(mid, v + 3.31 - l * .263, .235, 5.38, .05, .205, '#4d4640')
+              box(mid, v + 3.34, .196, 5.39, .201, .21, '#514638')
+            }
+            continue
+          }
           const study =
             k === Math.floor(bays / 2) && len > 20 && (i === 0 || i === 2)
           if (!study && bays > 7 && k % 7 === 0) continue
@@ -99,12 +114,7 @@ export function bechtel(b, glass, o, ground) {
       }
     }
   }
-  wing(44.78, -327.02, 54.1, 16.52, 3, [0, 1, 2, 3])
-  wing(95.15, -332.86, 41.42, 16.47, 3, [0, 1, 2, 3])
-  wing(27.03, -298.52, 17.14, 40.81, 2, [0, 1, 3])
-  wing(44.27, -282.83, 17.3, 9.41, 2, [0, 1, 2])
-  wing(107.89, -293.99, 14.86, 34.51, 3, [0, 1, 2, 3])
-  wing(110.15, -319.9425, 10.83, 9.365, 3, [1, 3])
+  for (const row of wings) wing(...row)
   // Join the wings at their actual corners, including the staggered north faces.
   function screen(x,z,X,Z,levels){
     const h=levels*3.67
@@ -159,24 +169,43 @@ export function bechtel(b, glass, o, ground) {
   b.box(38.13, y + 3.65, -288.52, 2.75, 0.18, 1.61, graphite)
   mooreEntrance(b, y, ground)
   // Glazed dining hall, deep black standing-seam fascia and timber soffit.
-  const turn = -0.138,
-    f = facade(b, 76.74, y, -288.66, turn),
+  const turn = pavilion.angle,
+    f = facade(b, pavilion.x, y, pavilion.z, turn),
     { box, pt } = f
   box(0, -0.29, 0, 36.75, 0.68, 18.27, '#c5bcb0')
   box(0, 4.68, 0, 37, 1.48, 18.22, steel)
   box(0, 3.925, 0, 36.85, 0.115, 18.22, wood)
   box(0, 5.44, 0, 36.64, 0.16, 17.97, cap)
   solar(b, f, 29, 14, 5.55)
+  b.fine(() => diningWindows(b, f))
+  // Return walls frame the west doors. Keep the estimated serving wall
+  // solid at all viewing distances, even after the furniture fades.
+  for (const s of [-1, 1]) box(-16.04, 1.956, s * 5.68, .25, 3.82, 3.04, oak)
+  box(-16.04, 3.41, 0, .25, .92, 8.32, oak)
+  function doorPair(face, u, z, out) {
+    face.box(u, 1.50, z, .089, 2.90, .12, graphite)
+    b.fine(() => {
+      for (const s of [-1,1]) {
+        const x = u + s * .13
+        face.box(x, 1.17, z + out * .135, .032, .455, .037, '#aba6a0')
+        for (const y of [.96, 1.38])
+          face.box(x, y, z + out * .075, .032, .032, .15, '#aba6a0')
+      }
+    })
+  }
+  box(3.938, 1.956, 0, .2, 3.82, 14.24, wood)
+  box(3.812, 1.73, 0, .082, 3.35, 7.1, '#282524')
   for (let s of [-1, 1]) {
     for (let j = -18; j <= 18; j++)
       box(j, 4.72, s * 9.14, 0.055, 1.44, 0.092, '#20242a')
-    const z = s * 7.16
-    pane(glass, f, -16.2, z, 32.4, 3.9)
-    for (let k = -9; k <= 9; k++) {
-      box(k * 1.8, 1.99, z, 0.064, 3.94, 0.13, graphite)
-      if (k % 3 === 0) box(k * 1.8, 2, z - s * 0.23, 0.29, 4, 0.32, oak)
-    }
-    box(0, 3.04, z, 32.5, 0.071, 0.141, graphite)
+    const z = s * pavilion.halfWidth
+    pane(glass, f, -16.15, z, 32.35, 3.86, .05)
+    for (const u of sidePosts) box(pavilion.west+u, 1.98, z, .063, 3.86, .134, graphite)
+    for (const u of beams) box(pavilion.west+u, 1.98, z-s*.094, .184, 3.86, .178, graphite)
+    for (const u of sideDoors) doorPair(f, pavilion.west+u, z, s)
+    // The service wing east of the dining room has no public door here.
+    for (let j=1; j<=7; j++) box(3.85+j*1.76, 1.98, z, .064, 3.86, .13, graphite)
+    box(0, 2.942, z, 32.5, .068, .11, graphite)
     box(0, 3.75, s * 7.6, 32.46, 0.37, 0.46, oak)
     box(0, 3.84, s * 8.39, 28, 0.067, 0.093, '#ffe8ac')
     for (let u of [-17, 17]) {
@@ -186,10 +215,17 @@ export function bechtel(b, glass, o, ground) {
     // The west end faces the outdoor study terrace.
     let [X, , Z] = pt(s * 16.15, 0, 0)
     const side = facade(b, X, y, Z, turn + (s * PI) / 2)
-    pane(glass, side, -7.1, 0, 14.2, 3.9)
-    for (let i = -4; i <= 4; i++)
-      side.box(i * 1.775, 1.96, 0, 0.067, 3.9, 0.15, graphite)
-    side.box(0, 3, 0, 14.2, 0.085, 0.15, graphite)
+    if (s < 0) {
+      pane(glass, side, -4.16, 0, 8.32, 2.90, .05)
+      for (const u of westPosts) side.box(u, 1.5, 0, .063, 2.9, .134, graphite)
+      side.box(0, 2.918, 0, 8.32, .068, .114, graphite)
+      doorPair(side, 0, 0, 1)
+    } else {
+      pane(glass, side, -7.2, 0, 14.4, 3.86, .05)
+      for (let i = -4; i <= 4; i++)
+        side.box(i * 1.8, 1.98, 0, .067, 3.86, .15, graphite)
+      side.box(0, 2.942, 0, 14.4, .085, .15, graphite)
+    }
     side.box(0, 4.63, 2.32, 18.2, 1.52, 0.2, steel)
     for (let i = -9; i <= 9; i++)
       side.box(i, 4.63, 2.44, 0.049, 1.52, 0.081, graphite)
@@ -209,13 +245,10 @@ export function bechtel(b, glass, o, ground) {
     }
     for(const u of [18.62,24.73]) box(u,1.94,side*8.38,.34,3.88,.51,wood)
   }
-  for (const u of [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5]) {
-    box(u, 3.65, 0, 0.31, 0.52, 14.8, oak)
-    box(u + 0.19, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
+  for (const u of [...beams.map(z => z + pavilion.west), 9.25, 14.65]) {
+    box(u, 3.65, 0, 0.275, 0.52, 14.4, oak)
+    box(u + 0.18, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')
   }
-  for (let u = -4; u <= 4; u += 2)
-    box(u, 1.41, 7.23, 0.058, 2.8, 0.14, graphite)
-  for (let u of [-0.14, 0.14]) box(u, 1.21, 7.39, 0.044, 0.63, 0.066, '#c8b399')
   // Court paving and plantings under trees beside the glass wall.
   b.box(55, y - 0.073, -298, 8.1, 0.192, 17.5, '#c4bdb0')
   for (let z = -306; z < -289; z += 2.84)
@@ -230,11 +263,12 @@ export function bechtel(b, glass, o, ground) {
     b.box(x, y + 0.484, z, 2.17, 0.04, 1.5, '#766146')
     grasses(b, () => y + 0.49, x, z, 2, 1.28, 42)
   }
-  for (let i = 0; i < 10; i++) {
-    let x = 40.85 + i * 0.92
+  // Bike racks sit north of the stairs and stop short of the (46, -291) planter.
+  for (const [x,z] of bikeHoops) {
     for (let s of [-1, 1])
-      b.box(x, y + 0.344, -289.18 + s * 0.39, 0.045, 0.68, 0.045, steel)
-    b.box(x, y + 0.7, -289.18, 0.047, 0.049, 0.83, steel)
+      b.box(x, y + .344, z + s * .39, .045, .68, .045, steel)
+    b.box(x, y + .7, z, .047, .049, .83, steel)
+    b.contacts?.box(x, z, .065, .83, 0, y - .11, y + .73)
   }
   for (const z of [-308, -300, -292]) {
     b.cyl(51.23, y + 0.36, z, 0.09, 0.72, graphite)
@@ -260,14 +294,24 @@ function mooreEntrance(b, y, ground) {
     box(side * 1.89, 1.89, 1.84, .1, 3.92, 3.73, timber)
     box(side * 1.68, 1.9, 0, .39, 3.86, .21, timber)
   }
-  box(0, 3.25, 0, 3.14, 1.19, .2, timber)
-  box(0, 1.3, -.07, 3.1, 2.7, .15, graphite)
+  // Timber returns to a recessed screen. Keep the gate closed and
+  // leave the middle of the approach clear up to the existing gate line.
+  box(0, 3.27, 0, 3.4, 1.23, .21, timber)
+  box(0, 1.326, -.07, 3.48, 2.69, .15, graphite)
+  box(0, 2.42, .035, 3.4, .424, .045, '#333c3d')
   for (let i = -1.5; i <= 1.5; i++)
-    box(i * .75, 1.32, .035, .696, 2.51, .06, '#31454e')
+    box(i * .842, 1.12, .029, .812, 2.17, .06, '#464948')
+  for (const u of [-1.67, -.843, 0, .843, 1.67])
+    box(u, 1.32, .07, .047, 2.64, .063, dark)
+  for (const v of [.063, .362, 2.18, 2.611]) box(0, v, .075, 3.39, .047, .077, dark)
   for (const side of [-1, 1]) {
-    box(side * .38, .88, .08, .71, .26, .05, dark)
-    box(side * .102, 1.11, .14, .036, .55, .06, '#bbc2c0')
+    box(side * .153, .984, .133, .044, .329, .054, '#959b95')
+    for (const v of [.841, 1.127]) box(side * .153, v, .085, .044, .044, .067, '#757c78')
+    box(side * 1.262, .176, .075, .76, .27, .045, dark)
   }
+  // Two sheets pinned to one leaf. Their contents are not legible.
+  box(-.354, 1.428, .068, .518, .213, .021, white)
+  box(-.223, 1.186, .068, .254, .254, .021, white)
   // Low concrete planter returns step back near the doors.
   for (const [x,z,w,d] of [[57.68,-269.52,.28,5.94],[60.68,-272.55,8.5,.28],[57.06,-275.02,.26,4.78]]) {
     const top = ground(x,z) + .46
@@ -278,5 +322,51 @@ function mooreEntrance(b, y, ground) {
     b.cyl(52.32,h+.36,z,.094,.74,graphite)
     b.cyl(52.32,h+.72,z,.096,.08,'#ffedc3')
   }
-  grasses(b,ground,50.1,-274.7,3.7,4.3,70)
+  grasses(b, ground, 50.1, -274.7, 3.7, 4.3, 44)
+  // Blue-green rosettes in front of the screen, and low planting under
+  // the pair of trees on the other side of the clear concrete approach.
+  for (let i = 0; i < 24; i++) {
+    const x = 49.36 + (i % 6) * .513 + Math.sin(i * 2.4) * .134
+    const z = -268.74 + Math.floor(i / 6) * .51 + .137 * Math.cos(i * 5)
+    const base = ground(x, z)
+    for (let j = 0; j < 13; j++) {
+      const u = Math.cos(j * 2.4 + i), v = Math.sin(j * 2.4 + i)
+      const r = .37 - j * .023, h = .47 - .81 * r + .048 * Math.sin(i * 3)
+      b.quad([x, base - .015, z],
+        [x + u * .121 + v * .074, base + h * .54, z + v * .121 - u * .074],
+        [x + u * r, base + h, z + v * r],
+        [x + u * .121 - v * .074, base + h * .54, z + v * .121 + u * .074],
+        ['#719790', '#779e8c', '#609185', '#52816e'][(i + j) % 4])
+    }
+  }
+  grasses(b, ground, 60.39, -274.51, 5.44, 2.73, 63)
+  grasses(b, ground, 60.85, -269.42, 4.96, 4.6, 59)
+}
+
+// From Moore Walk visitors see the west hall through the pavilion glass.
+// Keep the same table centres and chairs as inside. Only silhouettes and
+// top faces are needed here. They share the ordinary campus batches.
+function diningWindows(b, { box, pt }) {
+  const { west } = pavilion
+  for (const [x, z] of pavilionTables) {
+    const u = z + west, r = -x
+    box(u, .425, r, .125, .749, .125, '#534e46')
+    const edge = a => pt(u + .875 * Math.sin(a), .81, r + .875 * Math.cos(a))
+    const center = pt(u, .81, r)
+    for (let i = 0; i < 6; i++) {
+      const a = i * PI / 3
+      b.quad(center, edge(a), edge(a + PI / 6), edge(a + PI / 3), '#dedbd2')
+      const [X, Z, yaw] = chairAt(x, z, i)
+      const c = Math.cos(yaw), s = Math.sin(yaw)
+      const p = (a, h, d) => pt(west + Z + d * c - a * s, h, -X - a * c - d * s)
+      b.quad(p(-.229, .5, -.21), p(-.229, .5, .21), p(.229, .5, .21), p(.229, .5, -.21), graphite)
+      b.quad(p(-.218, .63, -.21), p(.218, .63, -.21), p(.217, .9, -.24), p(-.217, .9, -.24), graphite)
+      for (const side of [-1, 1]) {
+        const v = side * .18
+        b.quad(p(v, .05, -.2), p(v, .05, -.17), p(v, .675, -.19), p(v, .675, -.22), steel)
+        b.quad(p(v, .05, .2), p(v, .05, .17), p(v, .5, .11), p(v, .5, .14), steel)
+      }
+    }
+  }
+
 }
