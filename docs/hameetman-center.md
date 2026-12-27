@@ -35,3 +35,9 @@ Caltech’s [February 2019 opening report](https://www.caltech.edu/about/news/ca
 Run `npx vitest run tests/hameetmanRooms.test.js` with Node 24. The tests flood the floor from the entrance, check the exit and every selectable seat, verify the upper guard and screen for excessive mesh counts and invalid transforms. Rebuild the room motion survey if furniture footprints change.
 
 Compare the store from the center aisle, the conference room looking at the three pinboards and the landing looking toward the slats. Turn around in a club room to check the glass entry. Inspect the rehearsal hall from both the entrance and the piano. Check that the upper stairwell stays blocked and that using the landing seats does not move the player into the stairwell.
+
+## Rooftop service area
+
+The [Facilities image layer](https://arcgis.facilities.caltech.edu/portal/home/item.html?id=c130eb97cfce4749929334c023384237) published in April 2026 shows a pale service floor beside the south bank, two large cabinets, a narrower one and an isolated six-panel bank over the west stair. The exposure date is uncertain. The north grid has a stepped edge with a small rectangular interruption. Its size, the equipment seams, module count and mounting details are estimates. In particular the isolated bank crosses a joint between two adjacent roofs at almost the same level.
+
+The Los Angeles B23 lidar survey puts the service floor near Y7.87, about 1.5 m below the rim. The two large cabinet tops cluster at Y10.16 and Y10.14. At `#at=113.16,68.8,0.684,-0.734,19.83,1`, check that both cabinets rise above the rim and the sunken floor is visible to the east. At `#at=132.4,52.8,0,-1.42,55,1`, check the stepped rows, the isolated bank and the pale gap between the stair and the service well.

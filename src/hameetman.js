@@ -1,3 +1,4 @@
+import { centerLids } from './hameetmanRoof'
 import { westStair } from './hameetmanWest'
 import { marketDoor, redSurround, doorFrame, patioGlass, patioRails, counterWindows } from './marketDoor'
 import { facade } from './campus'
@@ -51,45 +52,7 @@ export function hameetman(b, o, clear, ground) {
       frame(u, v + side * (h / 2 - .025), w - .096, .05, depth)
     }
   }
-  // Opaque upper cladding on the L, recessed storefront below.
-  // Two distinct roof planes in the LA survey, including the PV racks.
-  // PV bounds [west, east, north, south] are geographic estimates from the
-  // 7 May 2024 NAIP and LA B23 views. The pale roof west of each stays clear,
-  // and the module grid does not represent a surveyed panel count.
-  for (const [x, z, w, d, top, fields] of [
-    [124.63, 39.275, 17.87, 27.45, 9.04, [[117.6, 131.8, 27, 35], [122, 132, 35, 50]]],
-    [132.4, 60.44, 33.4, 14.88, 10.69, [[126.5, 146.8, 54.8, 66.5]]],
-  ]) {
-    box(x, (top + 4.05) / 2, z, w, top - 4.05, d, snow)
-    box(x, top + 0.03, z, w - 0.38, 0.08, d - 0.38, '#adaca5')
-    for (const [west, east, north, south] of fields) {
-      const cols = Math.floor((east - west) / 1.2),
-        rows = Math.floor((south - north) / 2)
-      const pitch = -.061
-      for (let j = 0; j < rows; j++) {
-        const z = (north + south) / 2 + 2 * (j - (rows - 1) / 2)
-        // Two continuous rails beneath the tilted modules, bearing on the lid.
-        for (const dz of [-.64, .64]) {
-          const h = .23 - .05 - dz * Math.tan(pitch) - .07
-          box((west+east)/2, top+.07+h/2, z+dz, cols*1.2-.33, h, .102, '#494b4b')
-        }
-        for (let i = 0; i < cols; i++) {
-          box(
-            (west + east) / 2 + 1.2 * (i - (cols - 1) / 2),
-            top + 0.23,
-            z,
-            1.147,
-            0.11,
-            1.94,
-            '#364955',
-            0,
-            0,
-            pitch,
-          )
-        }
-      }
-    }
-  }
+  centerLids(box,snow)
   // Retain the opaque west spine and the shop stockroom. The public café
   // and lobby use the same geometry through the glass as they do indoors.
   box(117, 1.55, 46.71, 2.62, 5, 42.28, snow)
