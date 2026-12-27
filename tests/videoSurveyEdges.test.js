@@ -48,3 +48,14 @@ test('identical clips whose IDs sanitize alike keep separate manifests and image
     expect(new Set(manifests.map(m=>m.windows[0].frames[0].file)).size).toBe(2)
   } finally { await rm(cwd,{recursive:true,force:true}) }
 })
+
+test('a manifest cannot omit a minute from classification', () => {
+  const windows = reviewWindows(125).map(w=>({...w,frames:[{time:w.start}]}))
+  const clip = {id:'walk',duration:125,windows}
+  const row = {id:'walk',start:0,end:125,status:'identified',method:'samples'}
+  expect(coverage([clip],[row]).classified).toBe(125)
+  for (const missing of [0,1,2]) {
+    const damaged = {...clip,windows:windows.filter((_,i)=>i!==missing)}
+    expect(()=>coverage([damaged],[row])).toThrow(/manifest.*walk/i)
+  }
+})

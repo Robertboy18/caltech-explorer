@@ -2,7 +2,7 @@
 // Compare local traces only. No reference images or profiles are uploaded.
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
-import {actions, comparisonGroups, percentile} from './realismTiming.mjs'
+import {actions, comparisonGroups, percentile, frameSample, frameBudget} from './realismTiming.mjs'
 
 const names = process.argv.slice(2)
 if (names.length !== 2 || names.some(n => !/^[\w-][\w.-]*$/.test(n)))
@@ -76,7 +76,7 @@ for (const {scene, left, right, movement} of groups) {
       batch(key+' intervals',rows=>values.get(rows).length)
       for (const q of [50,95,99,100])
         batch(key+' '+(q===100?'max':'p'+q)+', ms',rows=>percentile(values.get(rows),q/100))
-      for (const limit of [33,50,100]) {
+      for (const limit of [frameBudget,50,100]) {
         batch(key+' over '+limit+' ms/min',rows=>{
           const times = values.get(rows)
           return 60000*times.filter(v=>v>limit).length/times.reduce((a,b)=>a+b,0)
@@ -92,8 +92,10 @@ for (const {scene, left, right, movement} of groups) {
 }
 if (before.longFlight && after.longFlight) {
   for (const k of ['path','turn']) {
-    const deltas = m => m.longFlight[k].slice(1).map(([t],i) => t - m.longFlight[k][i][0])
-    if (deltas(before).length !== deltas(after).length) throw Error('Mismatched flight path length')
+    if (before.longFlight[k].length !== after.longFlight[k].length)
+      throw Error('Mismatched flight path length')
+    const traces = new Map([before,after].map(m=>[m,frameSample(m.longFlight[k],k).intervals]))
+    const deltas = m => traces.get(m)
     row('Long flight '+k+' p95, ms',m=>percentile(deltas(m),.95))
     row('Long flight '+k+' max, ms',m=>Math.max(...deltas(m)))
     row('Long flight '+k+' frames over 50 ms',m=>deltas(m).filter(v=>v>50).length)

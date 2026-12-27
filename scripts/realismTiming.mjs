@@ -18,10 +18,13 @@ export function percent(values, p) {
   return values.toSorted((a, b) => a - b)[Math.ceil(values.length * p) - 1]
 }
 
+// Allow for timer precision at a steady 30 Hz (33.3–33.4 ms).
+export const frameBudget = 33.5
+
 export function frameSample(data, key) {
   const frames = data.length
   const painted = data.filter((x) => x[2] > 0)
-  if (painted.length < 0.95 * frames)
+  if (frames < 2 || painted.length < 0.95 * frames)
     throw Error('Too few active frames in ' + key + ': ' + painted.length)
   const gpu = painted.filter((x) => x[4] > 0).map((x) => x[4])
   // Canvas reuse is part of the delay until the next visible frame.
@@ -33,7 +36,7 @@ export function frameSample(data, key) {
     p50: percent(delta, 0.5),
     p95: percent(delta, 0.95),
     p99: percent(delta, 0.99),
-    over33: delta.filter((v) => v > 33.5).length,
+    over33: delta.filter((v) => v > frameBudget).length,
     over50: delta.filter(v => v > 50).length,
     over100: delta.filter(v => v > 100).length,
     gpuSamples: gpu.length,

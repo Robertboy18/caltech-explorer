@@ -98,6 +98,12 @@ export function coverage(clips, observations) {
   const gaps = []
   let total=0, classified=0, playback=0
   for (const {id,duration,windows} of clips) {
+    if (windows) {
+      const expected = reviewWindows(duration)
+      if (windows.length !== expected.length || windows.some((w,i) =>
+          w.start !== expected[i].start || w.end !== expected[i].end || !Array.isArray(w.frames)))
+        throw Error('Incomplete window manifest for '+id)
+    }
     const empty = windows?.filter(w => !w.frames.some(f => f.time >= w.start && f.time < w.end))
     total += duration
     let cursor=0

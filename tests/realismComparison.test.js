@@ -29,6 +29,7 @@ function compare(...data) {
     const path = resolve(dir,'.cache/realism/run'+i)
     mkdirSync(path,{recursive:true})
     writeFileSync(path+'/metrics.json', JSON.stringify(value))
+    if (value.longFlight) writeFileSync(path+'/flight.json', JSON.stringify(value.longFlight))
     return 'run'+i
   })
   return spawnSync(process.execPath, [resolve('scripts/compare-realism.mjs'), ...names],
@@ -125,4 +126,15 @@ test('a damaged current trace cannot silently fall back to an old summary', () =
     change(b.rounds[0].flight)
     expect(compare(b,b).stderr).toMatch(/Invalid intervals/)
   }
+})
+
+test('long flight spans skipped draws and steady 30 Hz does not count as a hitch', () => {
+  const path = [0,92,104,113,...Array.from({length:16},(_,i)=>120+i*8)]
+    .map((t,i)=>[t,5,i===1 ? 0 : 20,50])
+  const a = {...base(),...round([33.3,33.3,33.4,33.3]),captured:{flight:true},longFlight:{path,turn:path}}
+  const out=compare(a,a)
+  expect(out.status,out.stderr).toBe(0)
+  expect(out.stdout).toContain('| Long flight path max, ms | 104 | 104 |')
+  expect(out.stdout).toContain('| Long flight turn frames over 50 ms | 1 | 1 |')
+  expect(out.stdout).toContain('| flight over 33.5 ms/min | 0 | 0 |')
 })
