@@ -381,7 +381,7 @@ function schlingerSouth(h,len,plane,box) {
   box(len/2,h+.04,len+3.1,.24,.75,3.64,'#70533e')
 }
 
-function structure(b, o, ground, glass, scene, approaches) {
+export function structure(b, o, ground, glass, scene, approaches) {
   if (o.mall) return mallHall(b, o)
   if(o.truss){
     hollistonGarage(b,o,ground)
@@ -463,10 +463,10 @@ function structure(b, o, ground, glass, scene, approaches) {
   const terra = !(o.code && o.flatRoof) && (profile?.pitched ?? rnd() < 0.38) && !o.surveyFlat
   const wall = profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
-  const roof = o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
+  const roof = o.membrane ?? (o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
-        : pick(['#aeabb0', '#b5ad98', '#7e7365']))
+        : pick(['#aeabb0', '#b5ad98', '#7e7365'])))
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
@@ -628,7 +628,10 @@ function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
       if (o.code === '052' && i >= 25) return
-      if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
+      if (o.membrane) {
+        // Inset the rim into the same footprint as the flight surface.
+        box(len / 2, h - .035, len - .012, .25, -.125, .24, '#cec7b6')
+      } else if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
@@ -652,7 +655,7 @@ function structure(b, o, ground, glass, scene, approaches) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !o.wilson && !o.shop && !o.lab && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)

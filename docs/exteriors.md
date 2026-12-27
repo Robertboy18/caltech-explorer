@@ -55,3 +55,9 @@ node scripts/exterior-review.mjs --ledger
 ```
 
 Edit the final column of the index for manual observations. The generator keeps those notes by building number and original footprint index, updates the measurements and links, and writes a wider local table to `.cache/exterior.csv`. If the inventory changes, review the affected rows before regenerating.
+
+## Roof checks from campus flights
+
+Heights here are metres above the simulator's common datum. Read them against [USGS LA B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) and the [western](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411855_se_11_060_20240506) and [eastern](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411856_sw_11_060_20240507) NAIP images from May 6–7, 2024. The [July 2026 map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) is useful for names and locations. It cannot confirm a roof's current finish.
+
+At Bungalow Court (139), 598 returns support a taller north building and two rows of three lower cottages. The estimated flat surfaces sit at 8.96, 6.22 and 5.91. The aerial supports a light finish. Keep the six lower roofs free of large mechanical boxes. From above Wilson, check the detached building west of 307 (434) at 6.84 and the separate Del Mar cottage (377) at 8.27. The shade on Del Mar makes its colour less certain. The thin rims and window details are estimates.

@@ -514,6 +514,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
           presidentEntry(b,ground)
           continue
         }
+        // Leave room for the timber hood below the low membrane at Wilson.
+        if (o.membrane) height = Math.min(height, h - Y - .63)
         const depth = style === 'ledge' ? 1.26 : 0.44
         const wood = house || classical
         box(

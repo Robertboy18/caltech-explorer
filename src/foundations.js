@@ -197,8 +197,17 @@ export function placeBuilding(o, ground) {
   if (o.code === '304' && l < 60) o.h = 3
   if (o.code === '305' && l < 60) o.h = 2.9
   if (o.code === '067' && r < 315 && l > 304) o.h = 4.5
+  // B23 medians above the common campus datum. The six Bungalow Court
+  // cottages sit on two distinct terraces below the taller north end.
+  if (o.code === '139' || o.code === '377' || (o.code === '434' && r < -290)) {
+    const level = o.code === '377' ? 8.27 : o.code === '434' ? 6.84 :
+      t < -57 ? 8.96 : t < -41 ? 6.22 : 5.91
+    o.h = level - o.base
+    // The Del Mar top is in shade in the 2024 aerial. Keep it subdued.
+    o.membrane = o.code === '377' ? '#afa797' : '#d5d1c5'
+  }
   // Flat outbuilding returns don't support the default cottage gable.
-  o.flatRoof = ['042', '052', '375'].includes(o.code) || o.h <= 3 || (o.code === '067' && o.h === 4.5)
+  o.flatRoof = !!o.membrane || ['042', '052', '375'].includes(o.code) || o.h <= 3 || (o.code === '067' && o.h === 4.5)
   // At Steele the south edge includes returns from the neighboring lab.
   // Use the height of the screens facing the alley.
   if (o.code === '274') o.h = 3
@@ -221,6 +230,7 @@ export function placeBuilding(o, ground) {
     }
   }
   o.top = o.code==='091' ? auditoriumTop(drum.x,drum.z) : o.base + (o.code === '032' ? hall.peak : o.h + 2)
+  if (o.membrane) o.top = o.base + o.h + .09
   const lab = o.code==='085' ? engineeringRoof(o.p) : flightLabPlan(o)
   if (lab) {
     o.lab = lab
