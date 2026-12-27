@@ -28,7 +28,7 @@ function multipurpose(k) {
   // simulator exit because the photo does not establish an actual doorway.
   for (const s of [-1, 1]) glazing(k, 2.61 * s, d, pi, 2.61, .5, h - .42, 2)
   for (const z of [-3.81, 3.81])
-    glazing(k, -w, z, pi / 2, 5.45, .52, h - .42, 5)
+    glazing(k, -w, z, pi / 2, 5.45, .52, h - .42, 4)
   for (let i = 0; i < 12; i++) {
     const z = (i - 5.5) * .685
     box(w - .054, 1.18, z, .095, 2.36, .678, '#af8264', 'wood')
@@ -42,8 +42,7 @@ function multipurpose(k) {
   box(0, 3.18, -d + .17, 4.6, .17, .2, '#e0dfd6')
   box(0, 1.96, -d + .15, 4.36, 2.32, .028, '#fbfaf6')
   box(0, .795, -d + .16, 4.36, .03, .044, '#646464')
-  box(0, h - .47, -2.3, .42, .195, .39, '#e6e3d7')
-  box(0, h - .26, -2.3, .04, .4, .04, dark)
+  // SFE supplies the screen. A projector is brought for each event.
   // The wheeled lectern is parked beside the projection wall.
   box(-3.7, .54, -6.04, .59, 1.08, .46, '#ddd9cf')
   box(-3.7, 1.09, -6.04, .69, .05, .52, dark, 'metal')
@@ -99,8 +98,10 @@ function conference(k) {
     k.solid(3.43 * s, -d + .29, 1.82, .58)
     box(1.85 * s, 1.84, -d + .052, 1.122, .985, .079, '#c8a584')
     for (let i = 0; i < 4; i++) chair(k, -w + .431, s * (1.67 + i * .556), pi / 2, '#343539')
-    for (let j = -2; j <= 2; j++) meshChair(k, s * 2.05, j * .82, -s * pi / 2)
-    for (let j = -1; j <= 1; j++) meshChair(k, j * .919, s * 2.345, s < 0 ? 0 : pi)
+    for (const j of [-1.5, -.5, .5, 1.5]) {
+      meshChair(k, s * 2.05, j * .94, -s * pi / 2)
+      meshChair(k, j * .833, s * 2.345, s < 0 ? 0 : pi)
+    }
     // Keep the four plank edges separate, with a thin join at the ends.
     box(s * 1.424, .757, 0, .772, .052, 3.06, '#e8c997', 'wood')
     box(0, .757, s * 1.91, 3.62, .052, .752, '#e8c997', 'wood')
@@ -124,17 +125,21 @@ function clubDoor(k, quiet) {
   if (quiet) {
     box(0, 1.112, d - .043, 1.097, 2.224, .078, dark)
     box(0, 1.097, d - .087, 1.019, 2.175, .021, '#605b54', 'wood')
-  } else {
-    // Align the door leaf to the middle bay at the playable exit.
-    const span = 2 * w - .37, bay = span / 3
-    glazing(k, 0, d, pi, span, .052, 2.6, 3, 'hall')
-    box(0, 2.47, d - .154, bay, .219, .041, dark)
-    box(0, .186, d - .154, bay, .264, .041, dark)
-    for (const s of [-1,1]) box(s * (bay / 2 - .035), 1.31, d - .155, .084, 2.546, .052, dark)
-    box(.47, 1.064, d - .123, .22, .347, .147, dark)
-    box(-bay / 2 + .24, 2.496, d - .201, .323, .063, .065, '#b2b1af', 'metal')
+    box(.47, 1.064, d - .185, .142, .034, .079, '#dbd9d2', 'metal')
+    return
   }
-  box(.47, 1.064, d - .185, .142, .034, .079, '#dbd9d2', 'metal')
+  // SFE's example has three fixed panels and a glazed door
+  // on the viewer's right when looking out into the hall.
+  const span = 2 * w - .37, bay = span / 4
+  const x = -1.5 * bay
+  glazing(k, 0, d, pi, span, .052, 2.6, 4, 'hall')
+  box(x, 2.47, d - .154, bay, .219, .041, dark)
+  box(x, .186, d - .154, bay, .264, .041, dark)
+  for (const s of [-1,1]) box(x + s * (bay / 2 - .035), 1.31, d - .155, .084, 2.546, .052, dark)
+  box(x + bay / 2 - .125, 1.064, d - .123, .22, .347, .147, dark)
+  box(x + bay / 2 - .15, 1.064, d - .185, .142, .034, .079, '#dbd9d2', 'metal')
+  box(x - bay / 2 + .24, 2.496, d - .201, .323, .063, .065, '#b2b1af', 'metal')
+  return x
 }
 
 function club(k) {
@@ -155,14 +160,23 @@ function club(k) {
     for (let i = -6; i <= 6; i++)
       box(s * .915 + i * .042, h - .044, 2.745 - d, .015, .008, .548, '#828480')
   }
-  clubDoor(k, d <= 3.2)
-  if (d > 3.2) {
-    const rows = Math.floor((2 * d - 3.5) / 2.07) + 1
-    for (let i = 0; i < rows; i++) {
-      const z = (i - (rows - 1) / 2) * 2.07 - .79
-      rollingTable(k, 0, z, 2.24, true)
-      for (const s of [-1,1]) shellChair(k, .537 * s, z + .61, pi, '#0cbbd6')
-    }
+  const entry = clubDoor(k, d <= 3.2)
+  const room = { ...carpet(k), customDoor: true }
+  if (entry === undefined) return room
+  // Keep the rear aisle clear in each variant. Table sizes and the
+  // larger rooms' additional pairs are estimated from the same example.
+  const rows = d > 4 ? 3 : 2
+  for (let i = 0; i < rows; i++) {
+    const z = (i - (rows - 1) / 2) * 2.48 - .47
+    rollingTable(k, 0, z, 2.24, true)
+    for (const s of [-1,1]) for (const t of [-1,1])
+      shellChair(k, .537 * s, z + t * .61, t > 0 ? pi : 0, '#0cbbd6')
   }
-  return { ...carpet(k), customDoor: true }
+  const threshold = d - .53, half = (2 * w - .37) / 8 - .05
+  return {
+    ...room,
+    spawn: { x: entry, z: d - 1.2 },
+    exitZone: [entry, threshold, half],
+    leaveAt: ({x,z}) => z > threshold && Math.abs(x - entry) < half,
+  }
 }

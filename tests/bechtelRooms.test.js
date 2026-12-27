@@ -80,3 +80,26 @@ test.each([5,6,7,8])('suite %s has a direct path out from its initial position',
     expect(exited).toBe(true)
   }
 })
+
+test.each([[5,2],[6,2],[7,4]])('suite %i matches the published wash recesses and lounge', (level, sinks) => {
+  const [,w,d,h,build] = bechtelSpaces[level]
+  const kit = { ...roomKit(14), w,d,h,code:'014',dayPanes:[] }
+  const fixture = kit.fixture, basins = []
+  kit.fixture = (x,z,yaw) => {
+    const f = fixture(x,z,yaw)
+    const oval = f.oval
+    f.oval = (...args) => {
+      if (args[6] === '#bdbeb9') basins.push(x)
+      oval(...args)
+    }
+    return f
+  }
+  build(kit)
+  expect(basins).toHaveLength(sinks)
+  if (level === 6) expect(basins.every(x => x < -3 && x > -5)).toBe(true)
+  if (level > 5) {
+    const sofa = kit.seats.filter(s => s.y===1.23 && Math.abs(s.yaw - (level===6?1.5:.5)*Math.PI)<.01)
+    expect(sofa).toHaveLength(3)
+    expect(sofa.every(s => level===6 ? s.x>2 : s.x<-.5)).toBe(true)
+  }
+})

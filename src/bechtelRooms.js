@@ -87,29 +87,32 @@ function single(k, window) {
 
 // The utility cores are closed doors. Preserve the open washbasin recesses
 // rather than extending a solid wall all the way along the corridor.
-function utilities(k, from, to, units) {
-  const front = -k.d + depth + hall, span = (to - from) / units
-  for (let i = 0; i < units; i++) {
-    const center = from + (i + 0.5) * span
-    const f = k.fixture(center, front, pi)
-    const wing = (span - 2.05) / 2
-    for (const side of sides) {
-      const u = side * (1.025 + wing / 2)
-      partition(f, u, -0.94, wing, 1.88, k.h)
-      door(f, u, 0.038, 0.934)
-    }
-    partition(f, 0, -1.283, 2.05, 1.19, k.h)
-    f.solid(0, -0.384, 2.042, 0.604)
-    f.box(0, 0.805, -0.383, 2.048, 0.074, 0.608, '#e3ddd8')
-    f.box(0, 1.494, -0.662, 1.934, 0.837, 0.043, '#879592', 'metal')
-    f.box(0, 1.968, -0.611, 1.927, 0.064, 0.107, '#fff5da', 'light')
-    for (const side of sides) {
-      const x = side * 0.49
-      f.oval(x, 0.821, -0.313, 0.535, 0.096, 0.341, '#bdbeb9')
-      f.drum(x, 0.909, -0.534, 0.04, 0.211, 0.04, steel, 'metal')
-      f.box(x, 1.003, -0.458, 0.042, 0.04, 0.173, steel, 'metal')
-    }
+function utilities(k, from, to) {
+  const f = k.fixture((from + to) / 2, -k.d + depth + hall, pi)
+  const wing = (to - from - 2.05) / 2
+  for (const side of sides) {
+    const u = side * (1.025 + wing / 2)
+    partition(f, u, -0.94, wing, 1.88, k.h)
+    door(f, u, 0.038, 0.934)
   }
+  partition(f, 0, -1.283, 2.05, 1.19, k.h)
+  f.solid(0, -0.384, 2.042, 0.604)
+  f.box(0, 0.805, -0.383, 2.048, 0.074, 0.608, '#e3ddd8')
+  f.box(0, 1.494, -0.662, 1.934, 0.837, 0.043, '#879592', 'metal')
+  f.box(0, 1.968, -0.611, 1.927, 0.064, 0.107, '#fff5da', 'light')
+  for (const side of sides) {
+    const x = side * 0.49
+    f.oval(x, 0.821, -0.313, 0.535, 0.096, 0.341, '#bdbeb9')
+    f.drum(x, 0.909, -0.534, 0.04, 0.211, 0.04, steel, 'metal')
+    f.box(x, 1.003, -0.458, 0.042, 0.04, 0.173, steel, 'metal')
+  }
+}
+
+// A utility core without a washing recess: a solid front with one closed door.
+function closedFront(k, from, to, doorX) {
+  const front = -k.d + depth + hall
+  partition(k, (from + to) / 2, front + 0.94, to - from, 1.88, k.h)
+  door(k.fixture(doorX, front, pi), 0, 0.038, 0.934)
 }
 
 function linearSuite(k, window, beds) {
@@ -131,19 +134,26 @@ function linearSuite(k, window, beds) {
     table(k, center, -1.279, 0.68, 0.68, 0.413, '#c5ac83', true)
     bench(k, center - 0.899, -0.412, 0.88, pi * 0.82, '#b6623d', 1)
     roundSet(k, center + 0.561, 2.049, 1.08, 4, '#475658', '#d7b080')
-    utilities(k, -2.049, k.w, 1)
+    utilities(k, -2.049, k.w)
     pantry(k.fixture(-2.05, 2.687, -pi / 2))
   } else {
-    lounge(k, center, -1.917)
+    // The published 8-bed example has the long sofa on the left.
+    lounge(k, center, -1.917, beds === 8 ? -1 : 1)
     const edge = beds === 6 ? -0.203 : 3.234
-    utilities(k, -k.w, beds === 6 ? edge : -2.57, beds === 6 ? 2 : 1)
-    utilities(k, beds === 6 ? 4.743 : edge, k.w, 1)
     if (beds === 6) {
+      // One double basin in the left washing area, centered near x = -4.08
+      // (estimate), with closed fronts at the far left and right of entry.
+      const from = 2 * -4.08 - edge
+      closedFront(k, -k.w, from, (from - k.w) / 2)
+      utilities(k, from, edge)
+      closedFront(k, 4.743, k.w, 8.1)
       pantry(k.fixture(edge, 2.69, pi / 2))
       table(k, 2.114, 2.442, 0.814, 1.934, 0.75, timber)
       for (const s of sides) for (const z of [1.8, 2.44, 3.08])
         chair(k, 2.114 + s * 0.749, z, -s * pi / 2, steel)
     } else {
+      utilities(k, -k.w, -2.57)
+      utilities(k, edge, k.w)
       pantry(k.fixture(edge, 2.69, -pi / 2))
       table(k, 0.287, 2.127, 1.392, 1.392, 0.75, timber)
       for (const s of sides) for (const t of sides) {

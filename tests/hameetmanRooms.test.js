@@ -103,3 +103,73 @@ test('rear multipurpose glazing leaves a clear threshold and the landing has a t
     }
   }
 })
+
+function photograph(level, check) {
+  const [,w,d,h,build] = hameetmanSpaces[level]
+  const kit = { ...roomKit(31466), w,d,h,dayPanes:[] }
+  const boxes = [], fixture = kit.fixture
+  kit.fixture = (x,z,yaw) => {
+    const f = fixture(x,z,yaw)
+    const box = f.box
+    f.box = (...part) => {
+      boxes.push({x,z,part})
+      box(...part)
+    }
+    return f
+  }
+  try {
+    check(kit,build(kit),boxes)
+  } finally {
+    kit.dispose()
+  }
+}
+
+test('220 has two banks of four side lights and no permanent video projector', () => {
+  photograph(2,(kit,room,boxes)=>{
+    for (const side of [-1,1]) {
+      const frames = boxes.filter(({x,z,part}) => x===-kit.w && side*z>0 &&
+        part[4]>2.7 && part[7]==='metal')
+      expect(frames).toHaveLength(5)
+    }
+    kit.finish()
+    let fixture = false
+    kit.assembly.traverse(mesh=>{
+      if (!mesh.isInstancedMesh) return
+      const {array} = mesh.instanceMatrix
+      for (let i=0;i<mesh.count;i++) {
+        const p = 16*i
+        if (Math.abs(array[p+12])<.05 && Math.abs(array[p+14]+2.3)<.01 &&
+            Math.abs(array[p+13]-3.45)<.04) fixture = true
+      }
+    })
+    expect(fixture).toBe(false)
+  })
+})
+
+test('210 has four blue chairs along each edge of the conference table', () => {
+  photograph(3,kit=>{
+    const chairs = kit.seats.filter(s=>s.y===1.2)
+    expect(chairs).toHaveLength(16)
+    for(const s of [-1,1]){
+      expect(chairs.filter(q=>s*q.x>1.8)).toHaveLength(4)
+      expect(chairs.filter(q=>s*q.z>2)).toHaveLength(4)
+    }
+  })
+})
+
+test.each([5,6,7])('club layout %d has facing pairs, a clear aisle and a glass door at the side', level => {
+  photograph(level,(k,room)=>{
+    const forward = k.seats.filter(s=>s.yaw===0), back = k.seats.filter(s=>s.yaw===Math.PI)
+    expect(forward.length).toBeGreaterThanOrEqual(4)
+    expect(back).toHaveLength(forward.length)
+    expect(room.spawn.x).toBeLessThan(-1.4)
+    expect(room.leaveAt(room.spawn)).toBe(false)
+    for(let z=k.d-1.2;z<=k.d-.3;z+=.05)
+      expect(k.blocked(room.spawn.x,z)).toBe(false)
+    expect(room.leaveAt({x:room.spawn.x,z:k.d-.37})).toBe(true)
+    expect(room.leaveAt({x:0,z:k.d-.37})).toBe(false)
+    const [x,z,r] = room.exitZone
+    expect(room.leaveAt({x:x+r-.01,z:z+.01})).toBe(true)
+    expect(room.leaveAt({x:x+r+.01,z:z+.01})).toBe(false)
+  })
+})
