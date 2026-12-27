@@ -5,7 +5,7 @@ import { grid, walk } from './terrainFixture'
 import { buildingIndex } from '../src/geo'
 import { placeBuilding } from '../src/foundations'
 import { obstruction } from '../src/navigation'
-import { buddyAt, companion, follow } from '../src/buddy'
+import { buddyAt, companion, dismiss, follow } from '../src/buddy'
 import { friendship } from '../src/friends'
 import { lobby, enter, leave, handle, prune, hold } from '../rooms/state'
 import { advanceMotion, studentPosition } from '../rooms/motion'
@@ -154,50 +154,265 @@ test('talk, recruitment and rejoining preserve the frozen home crossing', () => 
 })
 
 test('a buddy outside Fleming follows Orange Walk around the sill to the gallery', () => {
-  const house = structuredClone(campus.buildings.find(b=>b.code==='057'))
-  placeBuilding(house,grid.elevation)
+  const house = structuredClone(campus.buildings.find((b) => b.code === '057'))
+  placeBuilding(house, grid.elevation)
   const at = buildingIndex([house])
-  const buddy = companion(1,{x:173,z:100},0)
-  const room = { players:[{id:1,pose:{x:173,z:107}}] }
+  const buddy = companion(1, { x: 173, z: 100 }, 0)
+  const room = { players: [{ id: 1, pose: { x: 173, z: 107 } }] }
   let west = Infinity
-  for (let t=0; t<=30000; t+=350) {
-    advanceBuddy(room,{buddy},t)
-    west = Math.min(west,buddyAt(buddy,t).x)
-    for (let dt=0;dt<350;dt+=10) {
-      const {x,z} = buddyAt(buddy,t+dt)
-      expect(staticBlock(x,z), [x,z,t+dt].join()).toBe(false)
+  for (let t = 0; t <= 30000; t += 350) {
+    advanceBuddy(room, { buddy }, t)
+    west = Math.min(west, buddyAt(buddy, t).x)
+    for (let dt = 0; dt < 350; dt += 10) {
+      const { x, z } = buddyAt(buddy, t + dt)
+      expect(staticBlock(x, z), [x, z, t + dt].join()).toBe(false)
       // The west jamb runs at a slight angle. Test the real footprint.
-      expect(!!obstruction(at,()=>false,walk,x,z,undefined,false),[x,z,t+dt].join()).toBe(false)
+      expect(
+        !!obstruction(at, () => false, walk, x, z, undefined, false),
+        [x, z, t + dt].join(),
+      ).toBe(false)
     }
   }
-  const {x,z} = buddyAt(buddy,30000)
+  const { x, z } = buddyAt(buddy, 30000)
   expect(west).toBeLessThan(168.5)
-  expect(Math.hypot(x-173,z-107)).toBeLessThan(2)
+  expect(Math.hypot(x - 173, z - 107)).toBeLessThan(2)
 })
 
 test('a buddy at the clear side of a partly occupied detail cell can walk away', () => {
-  const buddy=companion(1,{x:168.18,z:105.44},0)
-  const room={players:[{id:1,pose:{x:164,z:105.48}}]}
-  for(let t=0;t<10000;t+=350) {
-    advanceBuddy(room,{buddy},t)
-    const {x,z}=buddyAt(buddy,t)
-    expect(staticBlock(x,z)).toBe(false)
+  const buddy = companion(1, { x: 168.18, z: 105.44 }, 0)
+  const room = { players: [{ id: 1, pose: { x: 164, z: 105.48 } }] }
+  for (let t = 0; t < 10000; t += 350) {
+    advanceBuddy(room, { buddy }, t)
+    const { x, z } = buddyAt(buddy, t)
+    expect(staticBlock(x, z)).toBe(false)
   }
-  expect(buddyAt(buddy,10000).x).toBeLessThan(166)
+  expect(buddyAt(buddy, 10000).x).toBeLessThan(166)
 })
 
-test('a companion goes around the Watson entrance pier to reach the forecourt',()=>{
-  const buddy=companion(1,{x:81,z:-143.18},0)
-  const target={x:81,z:-135.18}
-  const room={players:[{id:1,pose:target}]}
-  for (let t=0;t<30000;t+=350) {
-    advanceBuddy(room,{buddy},t)
-    for(let dt=0;dt<350;dt+=25) {
-      const {x,z}=buddyAt(buddy,t+dt)
-      expect(staticBlock(x,z),[x,z].join()).toBe(false)
-      expect(Math.max(Math.abs(x-81),Math.abs(z+139.18))).toBeGreaterThan(.52)
+test.each([81, 88.64])(
+  'a companion goes around the Watson pier at %f to reach the forecourt',
+  (pier) => {
+    const buddy = companion(1, { x: pier, z: -143.18 }, 0)
+    const target = { x: pier, z: -135.18 }
+    const room = { players: [{ id: 1, pose: target }] }
+    for (let t = 0; t < 30000; t += 350) {
+      advanceBuddy(room, { buddy }, t)
+      for (let dt = 0; dt < 350; dt += 25) {
+        const { x, z } = buddyAt(buddy, t + dt)
+        expect(staticBlock(x, z), [x, z].join()).toBe(false)
+        expect(Math.max(Math.abs(x - pier), Math.abs(z + 139.18))).toBeGreaterThan(0.52)
+      }
+    }
+    const { x, z } = buddyAt(buddy, 30000)
+    expect(Math.hypot(target.x - x, target.z - z)).toBeLessThan(2)
+  },
+)
+
+test('a companion goes around a clipped diagonal with two clear waypoints', () => {
+  const buddy = companion(1, { x: 305, z: 91 }, 0)
+  const target = { x: 312, z: 98 }
+  const room = { players: [{ id: 1, pose: target }] }
+  for (let t = 0; t < 30000; t += 350) {
+    advanceBuddy(room, { buddy }, t)
+    const { x, z } = buddyAt(buddy, t)
+    expect(staticBlock(x, z)).toBe(false)
+  }
+  const { x, z } = buddyAt(buddy, 30000)
+  expect(Math.hypot(target.x - x, target.z - z)).toBeLessThan(2)
+})
+
+test.each([
+  [50, -247, 43, -240],
+  [313, 117, 319, 123],
+  [319, 115, 313, 121],
+  [313, 121, 319, 115],
+  [310.23, 124.96, 324.34, 116.38],
+  [85, -143, 88.07, -139.22],
+  // Partial cells next to the Watson post, each Athenaeum stair and the
+  // raised porch. The traveller may be the one starting by the wall.
+  [79.48, -140.46, 86.25, -136.1],
+  [331.23, 126.16, 317.88, 117.97],
+  [326.91, 123.77, 324.09, 115],
+  [331.14, 124.22, 318, 115.22],
+  [48.911, -142.849, 88.07, -139.22],
+  [324.36, 116.09, 322.82, 127.98],
+  [302.013, 121.068, 318.7, 115.3],
+  [302.013, 121.068, 323.2, 115.3],
+  [318.73, 115.26, 328.04, 120.21],
+  [319.29, 115.33, 311.23, 122.27],
+  [315.8, 123.73, 318.12, 114.22],
+  [322.31, 114.59, 326.54, 127.13],
+])('a companion follows through a tight approach from (%f,%f) to (%f,%f)', (x, z, u, v) => {
+  const buddy = companion(1, { x, z }, 0)
+  const room = { players: [{ id: 1, pose: { x: u, z: v } }] }
+  let previous = buddyAt(buddy, 0)
+  for (let t = 0; t < 30000; t += 350) {
+    advanceBuddy(room, { buddy }, t)
+    for (let dt = 0; dt < 350; dt += 25) {
+      const at = buddyAt(buddy, t + dt)
+      expect(staticBlock(at.x, at.z)).toBe(false)
+      expect(Math.hypot(at.x - u, at.z - v)).toBeGreaterThan(0.66)
+      expect(Math.hypot(at.x - previous.x, at.z - previous.z)).toBeLessThan(0.059)
+      expect(Math.abs(ground(at.x, at.z) - ground(previous.x, previous.z))).toBeLessThanOrEqual(
+        0.32,
+      )
+      previous = at
     }
   }
-  const {x,z}=buddyAt(buddy,30000)
-  expect(Math.hypot(target.x-x,target.z-z)).toBeLessThan(2)
+  expect(Math.hypot(previous.x - u, previous.z - v)).toBeLessThan(2)
+})
+
+test('an async companion route excludes a diagonal rejected by live clearance', async () => {
+  const b = companion(1, { x: 0, z: 0 }, 0)
+  const goal = { x: 6, z: 6 }
+  const node = (x, z) => x + 495 + (575 + z) * 991
+  const a = node(2, 2),
+    corner = node(3, 3)
+  const open = (p, q) => {
+    // The map suggests a diagonal through the inside corner of a window.
+    // The live path can go around on the north or east side.
+    const dx = q.x - p.x,
+      dz = q.z - p.z
+    const t = Math.max(
+      0,
+      Math.min(1, ((2.5 - p.x) * dx + (2.5 - p.z) * dz) / (dx * dx + dz * dz || 1)),
+    )
+    return Math.hypot(p.x + t * dx - 2.5, p.z + t * dz - 2.5) > 0.55
+  }
+  const links = new Uint8Array(991 * 1137).fill(15)
+  let excluded = false
+  const graph = () =>
+    Promise.resolve({
+      links,
+      search: async (starts, ends, bike, skip) => {
+        excluded = skip.some(([u, v]) => u === a && v === corner)
+        return [
+          a,
+          ...(excluded ? [node(3, 1), node(4, 2), node(4, 3)] : [corner]),
+          node(4, 4),
+          node(5, 5),
+        ]
+      },
+    })
+  for (let now = 0; now < 15000; now += 100) {
+    follow(b, goal, now, open, graph)
+    await Promise.resolve()
+    const p = buddyAt(b, now)
+    expect(Math.hypot(p.x - 2.5, p.z - 2.5)).toBeGreaterThan(0.55)
+  }
+  expect(excluded).toBe(true)
+  const final = buddyAt(b, 15000)
+  expect(Math.hypot(final.x - 6, final.z - 6)).toBeLessThan(2)
+})
+
+test('return to a partly occupied home stops within the original crossing radius', () => {
+  const buddy = companion(1, { x: 168.18, z: 105.44 }, 0)
+  const record = { buddy },
+    room = { players: [{ id: 1, pose: { x: 164, z: 105.48 } }] }
+  for (let t = 0; t < 10000; t += 350) advanceBuddy(room, record, t)
+  expect(buddyAt(buddy, 10000).x).toBeLessThan(166)
+  dismiss(buddy, 10000)
+  for (let t = 10000; t < 25000 && record.buddy; t += 350) {
+    advanceBuddy(room, record, t)
+    const { x, z } = buddyAt(buddy, t)
+    expect(staticBlock(x, z)).toBe(false)
+  }
+  expect(record.buddy).toBeUndefined()
+  expect(record.delay).toBeGreaterThan(10000)
+})
+
+test('a companion close in plan still climbs from the drive to the landing', () => {
+  const buddy = companion(1, { x: 321, z: 116.75 }, 0)
+  const pose = { x: 321, z: 115.05 },
+    room = { players: [{ id: 1, pose }] }
+  const first = ground(buddy.x, buddy.z)
+  expect(Math.abs(first - ground(pose.x, pose.z))).toBeGreaterThan(1)
+  let y = first
+  for (let t = 0; t < 30000; t += 350) {
+    advanceBuddy(room, { buddy }, t)
+    for (let dt = 0; dt < 350; dt += 25) {
+      const p = buddyAt(buddy, t + dt)
+      expect(staticBlock(p.x, p.z)).toBe(false)
+      const next = ground(p.x, p.z)
+      expect(Math.abs(next - y)).toBeLessThanOrEqual(0.32)
+      y = next
+    }
+  }
+  const p = buddyAt(buddy, 30000)
+  expect(ground(p.x, p.z)).toBeCloseTo(ground(pose.x, pose.z), 1)
+  expect(Math.hypot(p.x - pose.x, p.z - pose.z)).toBeLessThan(2)
+})
+
+test('an async detour remembers both blocked crossings while waiting for the next path', async () => {
+  const b = companion(1, { x: -2, z: 0 }, 0)
+  const goal = { x: 4, z: 0 },
+    links = new Uint8Array(991 * 1137).fill(15)
+  const node = (x, z) => x + 495 + (575 + z) * 991
+  const open = (a, b) => {
+    const t = (0.5 - a.x) / (b.x - a.x)
+    return !(t >= 0 && t <= 1) || a.z + t * (b.z - a.z) >= 8
+  }
+  // The wall has two bad survey links at z = 0 and 3. The opening is at 8.
+  const graph = async () => ({
+    links,
+    search: async (starts, ends, bike, skip) => {
+      const z = [0, 3, 8].find((h) => !skip.some(([a, c]) => a === node(0, h) && c === node(1, h)))
+      return [node(0, z), node(1, z), node(2, z), node(3, 0)]
+    },
+  })
+  for (let t = 0; t < 30000; t += 100) {
+    follow(b, goal, t, open, graph)
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+  }
+  expect(buddyAt(b, 30000).x).toBeGreaterThan(2)
+})
+
+test('waiting near a stationary owner checks clearance at most three times a second', () => {
+  const b = companion(1, { x: -22, z: -25 }, 0)
+  let checks = 0
+  for (let i = 0; i < 600; i++)
+    follow(
+      b,
+      { x: -22, z: -23.15 },
+      (i * 1000) / 60,
+      () => {
+        checks++
+        return true
+      },
+      () => null,
+    )
+  expect(checks).toBeGreaterThan(0)
+  expect(checks).toBeLessThanOrEqual(30)
+  expect(b.line).toHaveLength(0)
+})
+
+test('a buddy already near a rail can back away to go around the end', () => {
+  const b = companion(1, { x: -0.33, z: 0 }, 0)
+  const goal = { x: 0.33, z: 0 }
+  const open = (a, b) => {
+    if (a.x * b.x > 0) return true
+    return Math.min(a.z, b.z) >= 2
+  }
+  const links = new Uint8Array(991 * 1137).fill(15)
+  const graph = () => ({
+    links,
+    search: () =>
+      [
+        [-1, 0],
+        [-1, 2],
+        [1, 2],
+        [1, 0],
+      ].map(([x, z]) => x + 495 + (575 + z) * 991),
+  })
+  let prev = b
+  for (let t = 0; t < 15000; t += 50) {
+    follow(b, goal, t, open, graph)
+    const p = buddyAt(b, t)
+    if (p.x * prev.x < 0) expect(p.z).toBeGreaterThanOrEqual(2)
+    prev = p
+  }
+  expect(prev.x).toBeGreaterThan(0)
+  expect(Math.hypot(prev.x - goal.x, prev.z - goal.z)).toBeGreaterThan(0.66)
 })

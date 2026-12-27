@@ -2,7 +2,7 @@
 // Caltech's 2016 self-guided tour booklet. Widths and heights are scaled from
 // that photograph, so treat them as estimates. The porch floor is at y.
 import { facade } from './campus'
-import { westDrive } from './athenaeumPlan'
+import { stairAxis, westDrive } from './athenaeumPlan'
 import { bell, cone, drum, hex, rect, stroke } from './athenaeumShapes'
 import { IcosahedronGeometry } from 'three'
 const { PI, atan2, cos, sin } = Math
@@ -137,7 +137,7 @@ function balustrade(b, y) {
   const tilt = atan2(1.24, 2.24)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 7; i++)
-      step(321 + s * 3.45, 117.92 - .32*i, 1.28, .177*(i+1), .34, paving)
+      step(stairAxis(s), 117.92 - .32*i, 1.28, .177*(i+1), .34, paving)
     const x = 321 + s * 2.83
     b.contacts?.box(x,116.97,.055,2.56,0,y-.1,y+2.12)
     b.box(x, y + 1.55, 116.97, 0.055, 0.055, 2.56, iron, 0, 0, tilt)

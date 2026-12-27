@@ -61,6 +61,15 @@ export function nearDetail(x, z, margin) {
     details.has(tile(x-margin,z+margin)) || details.has(tile(x+margin,z+margin))
 }
 
+// Only 8 m tiles with a surveyed walking clearance mask need refinement.
+export function walkPatches(visit) {
+  for (const [key, patch] of details) {
+    if (!patch.walk) continue
+    const column = Math.round(key / 1024)
+    visit(column * 8, (key - column * 1024) * 8, patch.walk)
+  }
+}
+
 export function arrivalBlock(x, z, bike = false) {
   const patch = details.get(tile(x, z))
   const mask = bike ? patch?.ride : patch?.walk

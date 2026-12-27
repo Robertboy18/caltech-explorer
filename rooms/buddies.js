@@ -1,7 +1,8 @@
 import { companion, follow, wait, dismiss, resumeBuddy } from '../src/buddy.js'
+import { trimPatch } from './buddyPaths.js'
 import { expand } from '../src/wayfinding/grid.js'
 import { planner } from '../src/wayfinding/search.js'
-import { arrivalBlock, staticBlock, ground } from './playfield.js'
+import { arrivalBlock, staticBlock, ground, walkPatches } from './playfield.js'
 
 let packed, graph
 export function loadPaths(bytes) {
@@ -10,6 +11,9 @@ export function loadPaths(bytes) {
 function routing() {
   if (!graph && packed) {
     const links = expand(new Uint8Array(packed))
+    // Mask out both directions on this private copy before A* builds its
+    // neighbour index. Leave the public walk and bicycle network intact.
+    walkPatches((x, z, walk) => trimPatch(links, x, z, walk))
     graph = { links, search: planner(links, null) }
   }
   return graph
@@ -22,11 +26,18 @@ function clear(a, b) {
   for (const axis of ['x', 'z']) {
     const lo = Math.min(a[axis], b[axis]),
       hi = Math.max(a[axis], b[axis])
-    for (let edge = (Math.floor(lo * 8) + 1) / 8; edge < hi; edge += .125)
+    for (let edge = (Math.floor(lo * 8) + 1) / 8; edge < hi; edge += 0.125)
       cuts.push((edge - a[axis]) / (b[axis] - a[axis]))
   }
   cuts.sort((x, y) => x - y)
   if (staticBlock(b.x, b.z)) return false
+  // A diagonal step out of a mixed square can graze a second partial
+  // square before reaching a clear centre. Use the motion mask for that
+  // single step only. Never cross a solid cell or arrive on a mixed one.
+  const stepOut =
+    Math.max(Math.abs(b.x - a.x), Math.abs(b.z - a.z)) <= 0.125 &&
+    arrivalBlock(a.x, a.z) &&
+    !arrivalBlock(b.x, b.z)
   let y = ground(a.x, a.z)
   for (let i = 1; i < cuts.length; i++) {
     const t = (cuts[i - 1] + cuts[i]) / 2
@@ -35,9 +46,12 @@ function clear(a, b) {
     const h = ground(x, z)
     // A returning buddy may already be standing on the free side of a
     // partly occupied cell. Let them leave it without cutting a new corner.
-    const leaving = i===1 && Math.floor(x*8)===Math.floor(a.x*8) &&
-      Math.floor(z*8)===Math.floor(a.z*8)
-    if ((leaving ? staticBlock(x,z) : arrivalBlock(x,z)) || Math.abs(h-y)>.32) return false
+    const leaving =
+      stepOut ||
+      (i === 1 &&
+        Math.floor(x * 8) === Math.floor(a.x * 8) &&
+        Math.floor(z * 8) === Math.floor(a.z * 8))
+    if ((leaving ? staticBlock(x, z) : arrivalBlock(x, z)) || Math.abs(h - y) > 0.32) return false
     y = h
   }
   return true

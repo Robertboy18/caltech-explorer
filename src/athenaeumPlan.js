@@ -19,6 +19,16 @@ function driveSide(bays, rise) {
   }
 }
 export const westDrive = driveSide(3, 1.72), eastDrive = driveSide(2, 2.65)
+// The two narrow stair runs start between the metre waypoints. Keep
+// approach lines on the same axes as the rendered treads.
+export const stairAxis = side => 321 + side * 3.45
+
+export function driveStairs({x,z}) {
+  if (x<316.9 || x>325.1 || z<113.35 || z>118.6) return
+  const u = stairAxis(x < 321 ? -1 : 1)
+  return [{x:u,z:114.86},{x:u,z:118.625}]
+}
+
 const southDrive = { radius: 1.8, rise: 2.15, openings: [321] }
 const spring = 4.22, beams = 7.09
 
