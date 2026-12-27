@@ -3,6 +3,7 @@ import { ConeGeometry } from 'three'
 import { lamp } from './walkDetails'
 import { grasses, table, teakFrame, umbrellaOrange } from './commons'
 import { facade } from './campus'
+import { chenSeating } from './chenSeating'
 const ink = '#333738',
   beam = '#817d72',
   cap = '#bbb8ab'
@@ -749,6 +750,7 @@ export function passage(b, y) {
       concrete(-302.73, turnZ)
     }
   }
+  chenSeating(b, y)
 }
 
 const railHeight = 1.14

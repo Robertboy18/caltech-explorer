@@ -16,16 +16,18 @@ function walk(y = 0) {
   const steps = stepIndex()
   const panels = [],
     solid = [],
-    columns = []
+    columns = [],
+    tableParts = []
   const b = {
     steps,
+    contacts: steps.solids,
     box: (...box) => solid.push(box),
-    cyl: (...post) => columns.push(post),
+    cyl: (...part) => (part[4] > 1 ? columns : tableParts).push(part),
     tread: steps.add,
   }
   northWalk(b, { box: (...box) => panels.push(box) }, y)
   passage(b, y)
-  return { steps, panels, solid, columns }
+  return { steps, panels, solid, columns, tableParts }
 }
 
 test('room visitors pass down the bridge axis but stop at the passage pier', () => {
@@ -87,7 +89,8 @@ test('two inset joints divide the bridge deck into thirds without adding a walki
 })
 
 test('four piers under the metal soffit leave the bridge axis clear through the passage', () => {
-  const { steps, solid, columns } = walk()
+  const { steps, solid, columns, tableParts } = walk()
+  expect(tableParts).toHaveLength(12) // top, foot and stem at each of four tables
   expect(columns).toHaveLength(4)
   const depths = columns.map(([, , z]) => z).sort((a, b) => a - b)
   const pairGap = depths[2] - depths[1]
