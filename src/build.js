@@ -1134,8 +1134,17 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   await pause()
   await assemble(gardenBeds(scene, data, ground, ctx, paved, scale), pause)
-  // Palms on the Wilson parkway and taller, narrow trees behind the walk.
-  for(const [x,z,k,h,spread] of [[-255.54,97.3,1,14.2,.91],[-255.8,149.2,1,16.1,.94],
+  // At the Wilson crossing the two broad crowns shade the median.
+  // LA-B23 has low branching returns by z=72 and z=104. Widths are
+  // estimates, especially where the north crown joins the next tree.
+  for (const [x,z,h,lean,pitch,width] of [
+    [-242.57,71.92,21.46,.08,.055,.88],[-241.32,104.15,12.93,-.054,-.128,1.53],
+  ]) {
+    trees.push([x,z,0,h,lean,pitch,'olive',width])
+    patioShade(x,z,8.58,'#34291393','#31261a39')
+  }
+  // Taller, narrow trees behind the walk.
+  for(const [x,z,k,h,spread] of [
     [-264,85.1,0,12.58,.79],[-262.7,96.86,0,8.35,.75],[-263.1,143.7,0,11.5,.63],
     [-264.56,157.4,2,8.9,.81],[-266.85,132.77,2,7.6,.74]]){
     if (!trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.75))trees.push([x,z,k,h,0,0,false,spread])

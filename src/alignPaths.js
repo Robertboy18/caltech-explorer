@@ -151,6 +151,10 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    // Use the short concrete link through the Wilson median. The two
+    // road junctions are south of the opening between the agaves.
+    if (line[0][0] === -234.03 && line[0][1] === 91.32 && line[1]?.[0] === -249.79)
+      points.splice(1, 0, [-238.16,90.21], [-246.24,90.21])
     // Take the paved turn north of the two Moore Walk planters.
     if (line[1]?.[0] === 61.75 && line[1][1] === -276.46)
       points.splice(1, 1, [61.24, -276.36], [70.1, -276.36])

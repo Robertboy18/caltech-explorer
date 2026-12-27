@@ -69,9 +69,11 @@ export function roadsideTrees(trees){
   }
   for(const [x,z,h] of [[-194,189.05,15],[298,-3,14],[304,2,16],[352,65,15],[351,73,16]])
     add(x,z,1,h)
-  // Wilson median narrows towards each nose. Keep the crosswalk at z=90 clear.
-  for(const [x,z] of [[-243.6,63],[-242.9,73],[-242.3,83],[-242.3,97],[-242.7,108],[-243.6,119]])
-    add(x,z,1,12.5+Math.sin(z))
+  // Wilson parkway palms at their mapped trunks, with crown heights
+  // from LA-B23. Only a low fan projects from the north bed in the film.
+  for(const [x,z,h] of [[-255.54,83.56,22.9],[-255.46,101.43,23.6],
+    [-255.31,129.16,23.5],[-255,148.02,23.7],[-238.86,147.52,21.8],[-244.5,83.14,1.64]])
+    add(x,z,1,h)
   for(const [x,z,h] of wilsonPalms) add(x,z,1,h)
   for(const [x,z,h] of [
     [137,184,7],[150.6,183,8],[-185,189.05,9],

@@ -211,6 +211,10 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (x>42 && x<55.7 && z> -310 && z< -288.5) ||
         // Keep the glazed return at the end of the planted strip clear.
         (x>35.6 && x<42.16 && z> -318.9 && z< -315.16) ||
+        // Keep the red steps inside the two Wilson gatehouses clear,
+        // including the north/south treads beyond the central landing.
+        (Math.abs(x+218.3)<2.32 && (Math.abs(z-75.32)<3.54 || Math.abs(z-107.73)<3.54)) ||
+        (x> -217.89 && x< -215.2 && z>110.54 && z<126.95) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)

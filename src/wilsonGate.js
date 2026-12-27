@@ -71,7 +71,7 @@ export function courtWall(b,ground){
     b.box(wallX,y+1.34,z,.48,.09,length,'#a89985')
     const side=Math.sign(end-post)
     hedge(b,ground,wallX+.56,post+side,0,side*(length-1),.98)
-    hedge(b,ground,wallX-.82,post+side*.44,0,side*(length-1.22),.94)
+    hedge(b,ground,wallX-.85,post+side*.47,0,side*(length-1.26),1.23)
   }
 }
 

@@ -321,7 +321,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // signed planting mask for the actual edges on the diagonal paths.
    bool northBeds=x>42. && x<101.54 && z> -324.8 && z< -310.35 &&
      z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
-   if(northBeds && lawnMask>.01){
+   bool wilsonMedian=x> -246.65 && x< -238.05 && z>57.6 && z<124.92;
+   if((northBeds || wilsonMedian) && lawnMask>.01){
      base=mix(base,vec3(.248,.139,.076)*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
      soil=lawnMask;
      pavement*=1.-soil;

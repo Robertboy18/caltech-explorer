@@ -464,11 +464,16 @@ export function surfaces(c, data, atlas = false) {
 
   // Wilson gate. Use the surveyed edging itself for each planting boundary.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
-  c.fillRect(-240,113,24,17)
+  c.fillRect(-224,113,8.9,17)
   c.fillRect(-224,108,4,6)
   c.fillRect(-234,130,14,31)
   for (const [kind,ring] of data.surfaces) {
     const [x,z] = ring[0]
+    // Keep the curb and center crossing outside the two mulched beds.
+    if (kind==='City Green Space' && (x===-238.16 && z===89.45 || x===-243.55 && z===124.74)) {
+      c.fillStyle = atlas ? '#ab835d' : colors['Planting beds']
+      fillRing(ring)
+    }
     if (kind==='Lawn areas' && x===-229.67 && z===126.99 ||
         kind==='Raised planters' && x===-216.11 && z===162.91 ||
         kind==='Raised planters' && x===-182.07 && z===-74.21) {

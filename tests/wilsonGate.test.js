@@ -125,3 +125,20 @@ test('the west path to Kerckhoff no longer turns into the low wall',()=>{
     expect(p.x).toBeCloseTo(x)
   }
 })
+
+test('the mapped Wilson crossing stays on the concrete between the median beds', () => {
+  const [line] = alignPaths(data.paths)[120]
+  expect(line[0]).toEqual([-234.03,91.32])
+  expect(line.at(-1)).toEqual([-249.79,91.7])
+  let count=0
+  for (let i=1;i<line.length;i++) {
+    const [x,z]=line[i-1], [u,v]=line[i]
+    for (let j=0;j<=50;j++) {
+      const a=x+j*(u-x)/50
+      if(a< -246.24 || a> -238.16)continue
+      expect(Math.abs(z+j*(v-z)/50-90.21)).toBeLessThan(.25)
+      count++
+    }
+  }
+  expect(count).toBeGreaterThan(12)
+})

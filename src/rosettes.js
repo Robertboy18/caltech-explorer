@@ -62,6 +62,14 @@ export function rosettes(scene, tiles, ground) {
         return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
       }),
     ),
+    // Wilson. Leave the paved link across the median (z=89.43–90.99)
+    // clear all the way to the curb. Stagger the rows in the mulch.
+    Array.from({length: 52}, (_,i) => {
+      const row = Math.floor(i / 3)
+      const x = -245.57 + 1.64 * (i % 3) + .34 * Math.sin(i*83.52)
+      const z = 78.21 + row * 1.25 + (row >= 9 ? 2.56 : 0) + .29 * Math.cos(i*8)
+      return [x, ground(x,z), z, .92 + .21*Math.sin(i*17)]
+    }),
     // Low blue-green plants at the foot of Bechtel's two-storey screen.
     Array.from({length: 45}, (_, i) => {
       const x = 52.25 + (i % 9) * .625 + .097 * Math.sin(i * 2.4)
