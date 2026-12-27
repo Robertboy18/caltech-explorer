@@ -12,7 +12,9 @@ import { obstruction } from '../src/navigation'
 import { buildingIndex } from '../src/geo'
 import { placeBuilding } from '../src/foundations'
 import { waterEdges } from '../src/water'
-import { ride, tyreRadius } from '../src/motion'
+import { acceptMove } from '../rooms/motion'
+import { createWorld } from '../rooms/world'
+import { canRide, ride, tyreRadius } from '../src/motion'
 import { staticBlock } from '../rooms/playfield'
 import { createContacts } from '../src/contacts'
 import { wilsonDrive } from '../src/wilsonDrive'
@@ -130,6 +132,27 @@ test('Avery’s uphill ramp and the route around the canopy stay clear in both d
   expect(staticBlock(159.4, -293.8)).toBe(true)
   expect(blocked(159.4, -293.8)).toBe(true)
   expect(blocked(161, -294)).toBe(false)
+})
+
+test('a room-selected bike position still has wheel clearance across the east tile boundary', () => {
+  const contacts = createContacts()
+  const mesh = { contacts, box() {}, cyl() {}, quad() {} }
+  courtArcades(mesh, height)
+  patioFurniture(mesh, height, averyTables)
+  const house = structuredClone(data.buildings.find(b => b.code === '099'))
+  placeBuilding(house, height)
+  const ground = walkingSurface(survey, height, stepIndex())
+  ground.contacts = contacts
+  const at = buildingIndex([house]), wet = waterEdges(data)
+  const blocked = (x,z,wheel) => !!obstruction(at,wet,ground,x,z,undefined,true,wheel)
+  const x=166.95, z=-283.75, yaw=.63
+  const a={id:1}, b={id:2,pose:{x,z,y:ground(x,z),yaw,pitch:0,mode:2,room:''}}
+  const s={players:[a,b],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
+  expect(canRide(x,z,yaw,ground,blocked)).toBe(true)
+  const {pose,correct} = acceptMove(s,a,{...b.pose},2000,true)
+  expect(correct).toBe(true)
+  expect(canRide(pose.x,pose.z,pose.yaw,ground,blocked)).toBe(true)
+  expect([.12,-.12].some(d=>ride({...pose},0,d,ground,blocked))).toBe(true)
 })
 
 test('the Browne crossing clears the bins, both chair rows and the Hameetman landing', () => {

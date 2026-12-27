@@ -3,7 +3,7 @@ import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
   ground,
-  staticBlock,
+  staticBlock, nearDetail, arrivalBlock, arrivalLevel,
   routes,
   cannonBase,
   indoorBlock, roomExit,
@@ -264,6 +264,43 @@ function freeLane(pose, tier, blocked, occupied) {
   return null
 }
 
+// Use the extra clearance only for room-selected outdoor positions on
+// detailed tiles. Upper stairs have an exact deck and rail test instead.
+function fitsOutdoor(at) {
+  if (at.mode !== 2) return !arrivalBlock(at.x, at.z)
+  const fits = d => canRide(at.x + Math.sin(at.yaw) * d, at.z - Math.cos(at.yaw) * d,
+    at.yaw, ground, (x, z) => arrivalBlock(x, z, true))
+  return fits(0) && (fits(.12) || fits(-.12))
+}
+
+// Near a riser a few centimetres can decide whether both wheels fit.
+// Search the gaps between the usual directions only when necessary.
+// Try the original heading before lining the bicycle up with the flight.
+function freeTread(pose, start, available) {
+  const forward = Math.round(pose.yaw/(Math.PI/2))*(Math.PI/2)
+  const headings = pose.mode === 2
+    ? [pose.yaw,forward,forward + (pose.yaw < forward ? -1 : 1)*Math.PI/2] : [pose.yaw]
+  let third = null
+  for (const yaw of headings) {
+    const direction = centimetre(Math.atan2(Math.sin(yaw),Math.cos(yaw)))
+    for (const r of [.59,.65,.67,.76,.88,1.05]) {
+      for (let i=0; i<64; i++) {
+        const angle = i * Math.PI/32
+        const x = centimetre(pose.x + r*Math.cos(angle))
+        const z = centimetre(pose.z + r*Math.sin(angle))
+        const y = arrivalLevel(x,z)
+        if (y === undefined || Math.abs(y-start) > .53) continue
+        const spot = {...pose,x,z,y,yaw:direction}
+        if (!available(spot)) continue
+        if (Math.abs(y-start) < .5) return spot
+        // Three 175 mm risers may separate the only two safe wheelbases.
+        third ??= spot
+      }
+    }
+  }
+  return third
+}
+
 function arrival(s, p, pose, deck) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) =>
@@ -284,16 +321,28 @@ function arrival(s, p, pose, deck) {
   const tier = !pose.room && deckAt(ground.northDeck, pose.x, pose.z, pose.y)
   if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
   if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
+  const start = !tier && !pose.room ? arrivalLevel(pose.x,pose.z) : undefined
   const directions = tier ? 24 : 12
   let step = null
   for (const r of [0.65, 1.3, 1.95, 2.6]) {
     for (let n = 0; n < directions; n++) {
       const angle = pose.yaw + n * (2 * Math.PI / directions)
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
-      if (tier) {
+      // Include the next tile when a wheel or a first step can enter it.
+      const detailed = !tier && !pose.room && nearDetail(at.x, at.z, pose.mode === 2 ? .73 : .01)
+      if (detailed || tier) {
         // Validate the position the next centimetre-precision sample uses.
         at.x = centimetre(at.x)
         at.z = centimetre(at.z)
+      }
+      if (detailed) {
+        const level = arrivalLevel(at.x,at.z)
+        if (level !== undefined) {
+          if (start !== undefined && Math.abs(level - start) >= .5) continue
+          at.y = level
+        }
+      }
+      if (tier) {
         at.y = clearDeck(ground.northDeck, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
         if (at.y === undefined || Math.abs(at.y - pose.y) > twoSteps || !fitsLanding(at, tier, true)) continue
       }
@@ -301,7 +350,8 @@ function arrival(s, p, pose, deck) {
         !blocked(at) &&
         !exiting(at) &&
         !occupied(at) &&
-        (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
+        (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5) &&
+        (!detailed || fitsOutdoor(at))
       ) {
         // Prefer a level spot on the same landing over an adjacent stair.
         if (!tier || Math.abs(at.y - pose.y) < .1) return at
@@ -310,6 +360,8 @@ function arrival(s, p, pose, deck) {
     }
   }
   if (!step && tier) return freeLane(pose, tier, blocked, occupied)
+  if (!step && start !== undefined)
+    return freeTread(pose, start, at => !blocked(at) && !occupied(at) && fitsOutdoor(at))
   return step
 }
 

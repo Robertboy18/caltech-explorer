@@ -274,11 +274,49 @@ test('north soil excludes paving joints on both sides of the stair, stopping bef
     expect(tinted(x,z)).toBe(false)
 })
 
-test('a second arrival beside the western lamp has room to move', () => {
-  const visitor = stairPlayer(1,49.40,-315.90), other = { id: 2 }
-  visitor.pose.yaw = 0
+test.each([[49.4,-315.9,0],[49.27,-316.1,.39]])('a second arrival at %s, %s by the lamp has room to move', (x,z,yaw) => {
+  const visitor = stairPlayer(1,x,z), other = { id: 2 }
+  visitor.pose.yaw = yaw
   const s = { players: [visitor, other], world: createWorld(Date.UTC(2026,11,20)), carts: [] }
   const {pose,correct} = acceptMove(s,other,{...visitor.pose},2000,true)
   expect(correct).toBe(true)
   expect(block(pose.x,pose.z,false)).toBe(false)
+})
+
+test.each([
+  [52.10,-288.54,1.57,2], [51.61,-288.71,0,0], [46.75,-289.24,.21,2],
+  [47.50,-288.9,.26,0], [72.81,-322.74,3.14,2], [74.01,-323.22,.17,0],
+  [46.8,-289.5,.79,2], [72.41,-323.61,2.88,2], [72.31,-322.31,5.76,0],
+  [74.11,-322.91,0,0], [72.61,-321.41,0,2], [74.01,-322.41,0,2],
+  [74.11,-322.71,.26,2], [72.68,-321.47,.36,2],
+])(
+  'a second arrival at a narrow stair return still has a place at %s, %s', (x,z,yaw,mode) => {
+    const visitor = stairPlayer(1,x,z,mode), other = { id:2 }
+    visitor.pose.yaw = yaw
+    const s={players:[visitor,other],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
+    const result=acceptMove(s,other,{...visitor.pose},2000,true)
+    expect(result.pose).not.toBeNull()
+    const at=result.pose
+    expect(result.correct).toBe(true)
+    expect(at.mode).toBe(mode)
+    expect(Math.hypot(at.x-x, at.z-z)).toBeGreaterThanOrEqual(.58)
+    expect(Math.abs(ground(at.x,at.z)-at.y)).toBeLessThan(.22)
+    expect(Math.abs(ground(at.x,at.z)-visitor.pose.y)).toBeLessThan(.51)
+    expect(block(at.x,at.z,mode===2)).toBe(false)
+    if (mode===2) {
+      const blocked=(x,z,wheel)=>!!obstruction(
+        (u,v,y)=>occupied([residence],u,v,y),()=>false,ground,x,z,undefined,true,wheel)
+      expect([.12,-.12].some(d=>ride({...at},0,d,ground,blocked))).toBe(true)
+    }
+  })
+
+test('a bicycle on the short upper end of the first flight can follow three risers to a free slot', () => {
+  const visitor=stairPlayer(1,74.11,-322.41,2), other={id:2}
+  visitor.pose.yaw=0
+  const room={players:[visitor,other],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
+  const {pose}=acceptMove(room,other,{...visitor.pose},2000,true)
+  expect(pose).not.toBeNull()
+  expect(Math.abs(ground(pose.x,pose.z)-visitor.pose.y)).toBeLessThanOrEqual(.53)
+  expect(pose.y).toBeCloseTo(ground(pose.x,pose.z),1)
+  expect(block(pose.x,pose.z,true)).toBe(false)
 })

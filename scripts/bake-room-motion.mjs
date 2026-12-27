@@ -21,6 +21,8 @@ const hooks = {
       return (
         `
         import { roofAt } from './geo'
+        import { northStair as bakeNorth } from './northResidence'
+        import { westStair as bakeWest } from './pavilionPlan'
         import { registerSpaces, spaceAt as bakeSpace } from './buildingSpaces'
         import { catalog as bakeCatalog, interior as bakeInterior } from './interiors'
         import { gymPlan as bakeGym } from './braunCourt'
@@ -29,7 +31,11 @@ const hooks = {
         code.replace(
           'const crew = cannonCrew',
           `
-        window.field = { registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        const lowerSteps = []
+        const addStep = (x,v,z,w,h,d) => lowerSteps.push({ x, z, w:w/2, d:d/2, y:v+h/2 })
+        bakeWest(()=>{},addStep)
+        bakeNorth(()=>{},addStep)
+        window.field = { lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -141,20 +147,28 @@ try {
           for (let tz = Math.floor(north / 8); tz < south / 8; tz++) {
             const key = tx * 1024 + tz
             if (details.has(key)) continue
-            const cells = new Uint8Array(512)
+            const cells = new Uint8Array(512), walk = new Uint8Array(512), ride = new Uint8Array(512)
             let a = new Uint8Array(65), b = new Uint8Array(65)
             for (let j = 0; j <= 64; j++) {
               for (let i = 0; i <= 64; i++) {
                 const x = tx * 8 + i / 8, z = tz * 8 + j / 8
-                b[i] = solid(x, z)
-                if (i && j && a[i] && b[i] && a[i-1] && b[i-1]) {
-                  const bit = (j-1) * 64 + i-1
-                  cells[bit >> 3] |= 1 << (bit & 7)
-                }
+                const bike = obstruction(buildingAt, wet, ground, x, z, undefined, true) ||
+                  obstruction(buildingAt, wet, ground, x, z, undefined, true, true)
+                b[i] = (solid(x, z) ? 1 : 0) | (bike ? 2 : 0)
+                if (!i || !j) continue
+                const bit = (j-1) * 64 + i-1, flag = 1 << (bit & 7)
+                // A moving client already sweeps the real obstacles and can
+                // hug an edge. For a room-selected arrival require clearance
+                // at all four corners. Sample bike widths instead of inflating
+                // the walking mask across the narrow stair returns.
+                if (a[i] & b[i] & a[i-1] & b[i-1] & 1) cells[bit >> 3] |= flag
+                const any = a[i] | b[i] | a[i-1] | b[i-1]
+                if (any & 1) walk[bit >> 3] |= flag
+                if (any & 2) ride[bit >> 3] |= flag
               }
               ;[a, b] = [b, a]
             }
-            details.set(key, pack(cells))
+            details.set(key, [pack(cells), pack(walk), pack(ride)])
           }
       }
       // The return flights pass within the same coarse
@@ -239,7 +253,11 @@ try {
         if (index === -1) index = layouts.push(packed) - 1
         interiors[key] = index
       }
-      return { northDeck: ground.northDeck, mask: pack(mask), details: [...details], levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits }
+      return {
+        northDeck: ground.northDeck, lowerSteps: window.field.lowerSteps,
+        mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
+        levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, roomExits,
+      }
     })
     // Interior-only changes must not replace independent outdoor survey data.
     const next = process.argv.includes('--interiors')

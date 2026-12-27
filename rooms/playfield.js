@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { covers } from '../src/northLevels.js'
 import field from './playfield.json' with { type: 'json' }
 
 export const benchSpots = field.benches
@@ -31,7 +32,11 @@ const mask = unpack(field.mask, (2000 * 2304) / 8)
 const heights = unpack(field.heights, 501 * 577)
 // Small features use 8 m tiles sampled at 8 cells per metre. Worlds baked
 // before the detail pass keep their original coarse map everywhere.
-const details = new Map(field.details?.map(([key, data]) => [key, unpack(data, 512)]))
+const details = new Map(field.details?.map(([key, move, walk, ride]) => [key, {
+  move: unpack(move, 512),
+  walk: walk && unpack(walk, 512),
+  ride: ride && unpack(ride, 512),
+}]))
 const levels = new Map(field.levels?.map(([key, base, data]) => [key, { base, cells: unpack(data, 4096) }]))
 const tile = (x, z) => Math.floor(x / 8) * 1024 + Math.floor(z / 8)
 const cell = (x, z) => (Math.floor(z * 8) & 63) * 64 + (Math.floor(x * 8) & 63)
@@ -40,15 +45,50 @@ export function staticBlock(x, z) {
   const patch = details.get(tile(x, z))
   if (patch) {
     const bit = cell(x, z)
-    return !!(patch[bit >> 3] & (1 << (bit & 7)))
+    return !!(patch.move[bit >> 3] & (1 << (bit & 7)))
   }
   const bit = Math.floor((z + 576) * 2) * 2000 + Math.floor((x + 500) * 2)
   return !!(mask[bit >> 3] & (1 << (bit & 7)))
 }
 
-export function ground(x, z) {
+// Four blocked corners are a good movement mask, but a neighbouring
+// "free" cell can still contain the edge of a chair or a post. A new
+// position chosen by the room has no client-side sweep to keep it clear.
+export function nearDetail(x, z, margin) {
+  return details.has(tile(x-margin,z-margin)) || details.has(tile(x+margin,z-margin)) ||
+    details.has(tile(x-margin,z+margin)) || details.has(tile(x+margin,z+margin))
+}
+
+export function arrivalBlock(x, z, bike = false) {
+  const patch = details.get(tile(x, z))
+  const mask = bike ? patch?.ride : patch?.walk
+  if (mask) {
+    const bit = cell(x,z)
+    return !!(mask[bit >> 3] & (1 << (bit & 7)))
+  }
+  return staticBlock(x,z)
+}
+
+export function sampledLevel(x, z) {
   const stairs = levels.get(tile(x, z))
   if (stairs) return (stairs.base + stairs.cells[cell(x, z)]) / 40
+}
+
+// A single sampled cell can straddle two risers. When the room chooses
+// a spot, use the same tread rectangles that the client stands on.
+export function arrivalLevel(x,z) {
+  const level = sampledLevel(x,z)
+  if (level === undefined) return
+  let highest
+  for (const plate of field.lowerSteps ?? []) {
+    if (covers(plate,x,z)) highest = Math.max(highest ?? -Infinity, plate.y)
+  }
+  return highest === undefined ? level : highest + field.northDeck.base
+}
+
+export function ground(x, z) {
+  const level = sampledLevel(x,z)
+  if (level !== undefined) return level
   const u = Math.min(499.99, Math.max(0, (x + 500) * 0.5))
   const v = Math.min(575.99, Math.max(0, (z + 576) * 0.5))
   const k = Math.floor(v) * 501 + Math.floor(u)

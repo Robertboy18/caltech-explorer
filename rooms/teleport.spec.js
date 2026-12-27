@@ -104,8 +104,22 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     })
     // The only other place for the second bicycle needs a different
     // heading. Its next wire sample must still match both tyres.
+    const lowBike = 'at=74.11,-322.71,0.26,-0.12,1.8,2,first'
+    await go(b, lowBike)
+    await expect.poll(() => a.evaluate(() => window.lastMove?.x)).toBeCloseTo(74.11, 2)
+    await expect.poll(() => a.evaluate(() => window.lastMove?.mode)).toBe(2)
+    await go(a, lowBike)
+    await expect.poll(() => a.evaluate(() => window.adjustedBike?.x)).toBeGreaterThan(73.5)
+    const lower = await a.evaluate(() => window.adjustedBike)
+    expect(lower.yaw).not.toBeCloseTo(.26, 1)
+    await expect.poll(() => a.evaluate(() => window.localMove?.yaw)).toBeCloseTo(lower.yaw, 2)
+    await expect.poll(() => b.evaluate(() => window.lastMove?.yaw)).toBeCloseTo(lower.yaw, 2)
+    await go(a, 'at=-29,-36,0,-0.12,1.7,0')
+    await expect.poll(() => b.evaluate(() => window.lastMove?.x)).toBeCloseTo(-29, 1)
+    await a.evaluate(() => { window.adjustedBike = null })
     const bike = 'at=72.84,-323.95,-2.22,-0.12,1.8,2,first,deck,1'
     await go(b, bike)
+    await expect.poll(() => a.evaluate(() => window.lastMove?.x)).toBeCloseTo(72.84, 2)
     await expect.poll(() => a.evaluate(() => window.lastMove?.mode)).toBe(2)
     await go(a, bike)
     await expect.poll(() => a.evaluate(() => window.adjustedBike?.y)).toBeCloseTo(8.16, 2)

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { createContacts } from '../src/contacts'
 import { courtArcades, courtPlantings } from '../src/residenceArcades'
 import { averyBarrier } from '../src/avery'
+import { canRide, ride, tyreRadius, bikeRadius } from '../src/motion'
 import { createWorld } from '../rooms/world'
 import { acceptMove } from '../rooms/motion'
 import { staticBlock } from '../rooms/playfield'
@@ -78,14 +79,32 @@ test('the room mask includes the tables and all four chairs around each', () => 
   expect(missing).toEqual([])
 })
 
-test('a second arrival beside the lower table misses every chair', () => {
+test.each([[158.32,-283.93,0],[158.55,-282.16,0],[148.2,-282.4,5.99]])('a second arrival at %s, %s misses every chair', (x,z,yaw) => {
   const furniture = createContacts()
   const batch = new Proxy({contacts:furniture}, {get:(obj,name)=>obj[name]??(()=>{})})
   patioFurniture(batch,grid.elevation,averyTables)
-  const x=158.32, z=-283.93
-  const a={id:1}, b={id:2,pose:{x,z,y:grid.elevation(x,z),yaw:0,pitch:0,mode:0,room:''}}
+  const a={id:1}, b={id:2,pose:{x,z,y:grid.elevation(x,z),yaw,pitch:0,mode:0,room:''}}
   const s = {players:[a,b],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
   const {pose,correct} = acceptMove(s,a,{...b.pose},2000,true)
   expect(correct).toBe(true)
   expect(furniture.hits(pose.x,pose.z,.22,pose.y,pose.y+1.8)).toBe(false)
+})
+
+test.each([[148.05,-283.9,0],[148.2,-281.8,4.72]])(
+  'a relocated bike at %s, %s clears the chairs with both wheels and can roll away', (x,z,yaw) => {
+  const contacts = createContacts()
+  const batch = new Proxy({contacts}, {get:(obj,name)=>obj[name]??(()=>{})})
+  patioFurniture(batch,grid.elevation,averyTables)
+  const height=grid.elevation
+  const a={id:1}, b={id:2,pose:{x,z,y:height(x,z),yaw,pitch:0,mode:2,room:''}}
+  const s={players:[a,b],world:createWorld(Date.UTC(2026,11,20)),carts:[]}
+  const blocked=(x,z,wheel)=>contacts.hits(x,z,wheel?tyreRadius:bikeRadius,height(x,z),height(x,z)+(wheel ? .74 : 2.1))
+  const {pose,correct} = acceptMove(s,a,{...b.pose},2000,true)
+  expect(correct).toBe(true)
+  expect(pose.mode).toBe(2)
+  expect(canRide(pose.x,pose.z,pose.yaw,height,blocked)).toBe(true)
+  expect([.12,-.12].some(d=>ride({...pose},0,d,height,blocked))).toBe(true)
+  // The original player's exact, clear position remains legal.
+  s.players=[b]
+  expect(acceptMove(s,b,{...b.pose},2050,true).correct).toBe(false)
 })
