@@ -1,0 +1,138 @@
+/* The cards before, during and after a match. */
+
+#hud .match-card {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: block;
+  width: min(360px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: #162738f5;
+  color: #fff;
+  pointer-events: auto;
+}
+.match-card header {
+  margin-bottom: 8px;
+}
+.match-card .match-close {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -8px -8px auto;
+  font-size: 22px;
+}
+.match-card h2 {
+  margin: 0;
+}
+.match-card p {
+  margin: 4px 0 8px;
+}
+.match-card fieldset {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 5px;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.match-card legend {
+  padding: 0 0 3px;
+  font-size: 12px;
+  color: #c3d2de;
+}
+.match-card fieldset label {
+  display: flex;
+  cursor: pointer;
+}
+.match-card input[type='radio'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.match-card input[type='radio'] + span {
+  flex: 1;
+  padding: 8px 4px;
+  border: var(--line);
+  border-radius: 10px;
+  background: #ffffff0f;
+  text-align: center;
+}
+.match-card input[type='radio']:checked + span {
+  background: #c94f08;
+  border-color: #ffb268;
+}
+.match-card input:focus-visible + span,
+.match-card input[type='checkbox']:focus-visible,
+.match-card select:focus-visible {
+  outline: 2px solid #ffb268;
+  outline-offset: 1px;
+}
+.match-card .match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+.match-card input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.match-card .wide {
+  margin-top: 8px;
+  padding: 12px;
+}
+.match-card .primary {
+  background: var(--orange);
+}
+.match-card .match-kicker {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  text-align: center;
+  color: #c3d2de;
+}
+.match-card .match-keys {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #c3d2de;
+  text-align: center;
+}
+#matchOver {
+  text-align: center;
+}
+#matchOver .match-final {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#matchOver ul {
+  max-height: 24dvh;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+  color: #dae5ef;
+}
+
+/* A short screen: the choices go two abreast, so that Kick off is in sight. */
+@media (max-height: 520px) and (min-width: 520px) {
+  #hud #matchCard:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    column-gap: 14px;
+    width: min(560px, calc(100vw - 20px));
+  }
+  #matchCard :is(header, p, .wide) {
+    grid-column: 1 / -1;
+  }
+}

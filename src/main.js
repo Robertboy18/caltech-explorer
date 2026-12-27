@@ -59,6 +59,7 @@ import { openStories } from './campusStories'
 import { fieldOfView } from './lens'
 import { gamesUI } from './games'
 import { kickaround } from './kickaround'
+import { matchPlay } from './matchPlay'
 import { campusMusic } from './musicControls'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -423,7 +424,8 @@ const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
 // them are weighed together, so one cannot push the walker back out of another.
 function aroundPeople(from, dx, dz, dt) {
   const to = { x: from.x + dx, z: from.z + dz }
-  const people = [...(ground.peopleNear?.(from, to) ?? []), ...(social?.near(from) ?? [])]
+  const people = [...(ground.peopleNear?.(from, to) ?? []), ...(social?.near(from) ?? []),
+    ...match.people()]
   const end = walkUp(from, to, people, dt)
   return [end.x - from.x, end.z - from.z]
 }
@@ -522,6 +524,9 @@ function help() {
         ['Bike or cart · brake', 'Space'],
         ['Soccer · kick a ball in reach (hold for power)', 'Space'],
         ['Soccer · soft pass', 'F'],
+        ['Soccer match · start one near a pitch', 'G'],
+        ['Match · shoot / pass or call / lob', 'Space / F / R'],
+        ['Match · tackle / slide / camera', 'Q / C / V'],
         ['Ride or park a nearby cart', 'E'],
         ['Cart · drive / steer', 'W S / A D'],
         ['Enter building / nearby activity', 'E'],
@@ -884,6 +889,13 @@ const soccer = kickaround(scene, ground, $('#hud'), () => social?.connected
   sprint: () => !!(keys.ShiftLeft || sprinting),
   audio: () => musicOutput() ?? ambient.output,
 })
+// A match against the CPUs on either pitch.
+const match = matchPlay({
+  scene, ground, cam, p, keys, visit, soccer,
+  room: () => social?.connected ? social : undefined,
+  modeIs: (wanted) => mode === wanted,
+  notice: (text) => modal('Soccer match', '<p>' + text + '</p>', 'games'),
+})
 // On foot or on a bike, outdoors, with nothing else going on.
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
   !photo && !p.seat && !p.knockdown && !p.fall
@@ -894,6 +906,8 @@ const rooms = places(p, replay, () => {
   if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
   if (fleet.active) return [social?.passenger ? 'Leave cart' : 'Park cart', () => setMode(0)]
+  // A match has the prompt to itself: no doors or benches in the middle of play.
+  if (match.active) return match.offer() ?? ['', () => {}]
   const cart=fleet.nearest(p)
   if (mode === 0) {
     if (crew.offer(p, blocked)) return ['Lift the cannon', () => crew.start(p, blocked)]
@@ -987,6 +1001,7 @@ const games = gamesUI({
   scene,
   ground,
   replay,
+  match,
   sky: {
     get: () => [ms, speed],
     set: (t, v) => {
@@ -1052,6 +1067,7 @@ const reset = () => {
   cancelLook()
   cancelStick()
   soccer.cancel()
+  match.cancelHold()
 }
 let photo = false
 function photoMode(enabled) {
@@ -1078,7 +1094,7 @@ onblur = reset
 window.addEventListener('focus', syncCartSound)
 dialog.addEventListener('close', syncCartSound)
 onkeydown = (e) => {
-  if (dialog.open || leaveKey(e)) return
+  if (dialog.open || leaveKey(e) || match.key(e)) return
   if (!e.repeat && e.code === 'KeyP' && !games.running && !rooms.inside) {
     photoMode(!photo)
     return
@@ -1125,18 +1141,22 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => {
   if (e.code === 'Space' && !dialog.open) e.preventDefault()
+  match.keyup(e)
   soccer.up(e.code, !dialog.open)
   keys[e.code] = false
   // macOS sends no keyup for a letter let go while Command is held.
   if (e.key === 'Meta') {
     for (const code in keys) keys[code] = false
     soccer.cancel()
+    match.cancelHold()
   }
   syncCartSound()
 }
 let drag = 0, looking = false, holdUntil = 0
 const cancelLook = dragControl(canvas, (event, dx, dy) => {
   drag += Math.abs(dx) + Math.abs(dy)
+  // The match camera is fixed, and running turns the player.
+  if (match.ownsCamera()) return
   if (mode === 2) {
     p.orbit += dx * 0.006
     holdUntil = performance.now() + 280
@@ -1150,7 +1170,7 @@ const cancelLook = dragControl(canvas, (event, dx, dy) => {
   looking = false
   if (event?.type !== 'pointerup' || drag >= 4) return
   if (photo) return photoMode(false)
-  if (event.pointerType === 'mouse' && !document.pointerLockElement)
+  if (event.pointerType === 'mouse' && !document.pointerLockElement && !match.active)
     canvas.requestPointerLock?.()?.catch(() => {})
 })
 
@@ -1163,7 +1183,9 @@ const cancelStick = dragControl(stick, event => {
   touch[0] = T.MathUtils.clamp(dx / 34, -1, 1)
   touch[1] = T.MathUtils.clamp(forward / 34, -1, 1)
   // Leave room to steer without repeatedly crossing the sprint threshold.
-  sprinting = !games.running && forward > (sprinting ? 42 : 55)
+  // A match runs any way on the screen, so any hard push sprints.
+  const push = match.ownsCamera() ? Math.hypot(dx, forward) : forward
+  sprinting = !games.running && push > (sprinting ? 42 : 55)
   stick.classList.toggle('sprinting', sprinting)
   const scale = 30 / Math.max(34, Math.hypot(dx, forward))
   knob.style.transform = 'translate(' + dx * scale + 'px,' + -forward * scale + 'px)'
@@ -1296,14 +1318,17 @@ function frame(now) {
   social?.move(dt)
   if (games.frozen) reset()
   const fast = keys.ShiftLeft || sprinting
-  let step = dt * (mode === 1 ? 22 : 5) * (fast ? 2 : 1)
+  let step = dt * (match.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
+  ;[f, s] = match.steer(f, s)
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy || social?.passenger || down) f = s = 0
   p.frameTime = dt
-  p.firstPerson = firstPerson()
+  // Under the match camera movement is relative to the screen, not the player.
+  const framed = match.moveYaw()
+  p.firstPerson = framed === null && firstPerson()
   if (!photo) {
     const target = fieldOfView(mode, cam.aspect, p.firstPerson)
     if (target !== cam.fov) {
@@ -1313,12 +1338,14 @@ function frame(now) {
   }
   if (f || s || games.running || rooms.inside) p.seat = null
   const oldYaw=p.yaw
-  if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
-  p.pitch = T.MathUtils.clamp(
-    p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
-    -1.46,
-    mode === 1 ? Math.PI / 2 : 1.46,
-  )
+  if (framed === null) {
+    if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
+    p.pitch = T.MathUtils.clamp(
+      p.pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.3,
+      -1.46,
+      mode === 1 ? Math.PI / 2 : 1.46,
+    )
+  }
   if(stairY!==undefined && walkingStep(p.x,p.z)==null) stairY=undefined
   let startX = p.x,
     startZ = p.z
@@ -1337,8 +1364,8 @@ function frame(now) {
     p.pitch = T.MathUtils.clamp(p.pitch, -0.72, 0.3)
   }
   if(fleet.active && oldYaw!==p.yaw && fleet.blocked(p.x,p.z,p.yaw))p.yaw=oldYaw
-  let a = Math.sin(p.yaw),
-    b = Math.cos(p.yaw)
+  let a = Math.sin(framed ?? p.yaw),
+    b = Math.cos(framed ?? p.yaw)
   const lift = axis('Space', 'KeyC')
   if (mode === 1 && lift) {
     const terrain = ground(p.x, p.z)
@@ -1371,6 +1398,7 @@ function frame(now) {
     bikeBlockedStep = !ride(p, turn, f * step, ground, bikeTraffic)
   } else {
     let dx = (a * f + b * s) * step, dz = (-b * f + a * s) * step
+    match.face(dx, dz)
     // People never block on stairs, galleries or the gun, where there is no
     // room to get round them.
     if (mode === 0 && !fleet.active && perch === undefined && stairY === undefined &&
@@ -1382,6 +1410,7 @@ function frame(now) {
       dz,
       (x, z) => {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
+        if (mode === 0 && match.blocks(x, z)) return true
         if (mode === 1) {
           const eye = ground(x, z) + p.alt
           return flightBlocked(buildingAt, wet, ground, x, z, eye)
@@ -1413,6 +1442,9 @@ function frame(now) {
       mode === 0 ? groundStride : undefined,
     )
   }
+  match.constrain(p)
+  // Every frame, indoors too, so a match can tell that its player has left.
+  if (match.tick(now, dt, canPlay())) drawn = null
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
   if (soccer.frame()) drawn = null
@@ -1499,7 +1531,11 @@ function frame(now) {
   }
   const starGuide = mode === 1 && p.pitch > .2 && nightLight.value > .7 &&
     (skyOptions.lines || skyOptions.names || skyOptions.planets)
-  avatar(mode, now, bank, cam.aspect, p, ground, travel, sight, photo || starGuide, fleet.active, walk)
+  // Without a sight line the player stays in view and no chase camera runs.
+  const onMatchCamera = match.ownsCamera()
+  avatar(mode, now, bank, cam.aspect, p, ground, travel, onMatchCamera ? undefined : sight,
+    photo || starGuide, fleet.active, walk)
+  if (onMatchCamera) match.camera(cam, dt)
   if (doors(p,dt)) drawn = null
   if (customs.tick(now)) drawn = null
   if (!social?.connected) ms = syncClock && speed === 1 && !customs.active ? Date.now() : ms + delta * 1000 * speed
@@ -1516,7 +1552,8 @@ function frame(now) {
     // Knocking someone down takes the speed out of the bike.
     if (state.bumped) stopRolling(p)
     nearby =
-      mode === 1 || fleet.active || rooms.inside || games.running || photo ? null : state.friend
+      mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active
+        ? null : state.friend
     if (!nearby) talk.hidden = true
     animate = swim(now, cam.position) || state.active
     friendsMoved = true
@@ -1555,7 +1592,9 @@ function frame(now) {
     friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
   }
   replay.tick(cam, delta)
-  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
+  // Offered only where no door or activity is, and not over a ball in reach.
+  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival,
+    () => soccer.inReach(p) ? undefined : match.offer())
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
   games.hunts.tick(now)
@@ -1624,7 +1663,7 @@ function frame(now) {
       now - paintedAt > 150 &&
       now > hoverAfter)
   ) {
-    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift))
+    activeFrame = !games.running && !!(turning || distance || (mode === 1 && lift) || match.busy())
     detailCarts(cam.position)
     cull(cam.position, low, cam, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
       graphics.level === 'maximum')
@@ -1968,6 +2007,25 @@ function visitLink(event) {
     }
   } else guide.go(index)
 }
+// Move the visitor somewhere else at once, out of whatever they were doing.
+function visit(at) {
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  if (photo) photoMode(false)
+  rooms.leave()
+  stairY = perch = undefined
+  if (at.room) rooms.restorePose(at, true)
+  else {
+    Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+    setMode(0)
+    p.pitch = at.pitch
+  }
+  mapX = undefined
+  lastUpdate = -Infinity
+  navigation.relocate()
+}
 async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
@@ -1976,24 +2034,7 @@ async function enableRooms() {
     games, customs, replay, environment:roomEnvironment,
     mode: () => mode,
     dismount: () => setMode(0),
-    teleport(at) {
-      reset()
-      games.stop()
-      replay.stop()
-      dialog.close()
-      if (photo) photoMode(false)
-      rooms.leave()
-      stairY = perch = undefined
-      if (at.room) rooms.restorePose(at, true)
-      else {
-        Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
-        setMode(0)
-        p.pitch = at.pitch
-      }
-      mapX = undefined
-      lastUpdate = -Infinity
-      navigation.relocate()
-    },
+    teleport: visit,
     invalidate() {
       drawn = null
       rooms.invalidate()

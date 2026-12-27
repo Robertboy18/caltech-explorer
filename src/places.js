@@ -336,7 +336,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
-  function update(games, mode, moving, arrival) {
+  // `spare` is offered on foot when nothing here has a use for the prompt.
+  function update(games, mode, moving, arrival, spare) {
     if (games.running) return show()
     if (room) {
       const landing = room.exitTo?.(here)
@@ -460,6 +461,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       return offeredVisit
     }
     offerEntry(closest)
+    const other = button.hidden && spare?.()
+    if (other) show(...other)
     // These public entrances are far from their building's map pin.
     if ((library && closest === library) || closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
     return porchHouse(p) ?? offeredVisit

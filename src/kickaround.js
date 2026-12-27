@@ -31,6 +31,9 @@ export function kickaround(scene, ground, hud, room, { p, canKick, sprint, audio
   const touch = matchMedia('(pointer: coarse)')
   return {
     tick: soccer.tick,
+    suspend: soccer.suspend,
+    /** Whether a ball is there to be kicked, on a touch screen too. */
+    inReach: (who) => Boolean(soccer.offer(who)),
     // On a touch screen that button kicks, and the prompt would only hide the ball.
     offer: (who, hard) => (touch.matches ? undefined : soccer.offer(who, hard)),
     down: controls.down,

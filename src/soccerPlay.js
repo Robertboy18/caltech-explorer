@@ -24,7 +24,8 @@ const lostAfter = 8000, lostRange = 15
 const patience = 1500
 const limit = (v, most, least = -most) => Math.max(least, Math.min(most, v))
 
-function ballMesh() {
+/** A patched ball, a little larger than the sim's so it can be seen. */
+export function ballMesh() {
   const geometry = new T.IcosahedronGeometry(ballRadius + 0.01, 3)
   const at = geometry.attributes.position
   // Dark patches around the twelve corners of an icosahedron.
@@ -71,6 +72,8 @@ const ghost = (ball) => {
  */
 export function soccerPlay(scene, ground, board, room, kicked = () => {}) {
   let shared = false, now = 0, time = 0, link, pending = null, trapping = false, pace = standing
+  // The pitch a match has taken over, and whether that has yet to be drawn.
+  let hidden = null, changed = false
   const axis = new T.Vector3()
   const balls = newMatch().map((ball, i) => {
     const mesh = ballMesh(), shade = shadow()
@@ -147,7 +150,8 @@ export function soccerPlay(scene, ground, board, room, kicked = () => {}) {
     const dribbled = now - o.held < recall
     return facing > 0.5 && gap < (dribbled ? (shared ? sharedReach : dribbleReach) : frontReach)
   }
-  const inReach = (p) => balls.find((o) => !o.ball.hold && o.ball.h < 1.2 && within(o, p))
+  const free = () => balls.filter((o) => o.i !== hidden)
+  const inReach = (p) => free().find((o) => !o.ball.hold && o.ball.h < 1.2 && within(o, p))
 
   // A touch from the body: run into it, or keep hold of it round a turn.
   function dribble(o, p, velocity) {
@@ -186,8 +190,9 @@ export function soccerPlay(scene, ground, board, room, kicked = () => {}) {
       if (pending && (!active || now > pending.until)) pending = null
       const arrived = pending && inReach(p)
       if (arrived) strikeNow(arrived, pending.make(pace))
-      let moved = false, near = null
-      for (const o of balls) {
+      let moved = changed, near = null
+      changed = false
+      for (const o of free()) {
         if (active && running && now >= o.free) dribble(o, p, velocity)
         if (!shared) retrieve(o, p)
         const keep = Math.exp(-12 * dt)
@@ -250,6 +255,18 @@ export function soccerPlay(scene, ground, board, room, kicked = () => {}) {
       trapping = on
     },
     /** How far the closest ball in play is from the player, in metres. */
-    nearest: (p) => Math.min(...balls.filter(o => !o.ball.hold).map(o => away(o, p))),
+    nearest: (p) => Math.min(...free().filter(o => !o.ball.hold).map(o => away(o, p))),
+    /**
+     * Put one pitch's ball away while a match is played there, with its
+     * contact, kick offer and scoreboard. null brings it back.
+     * @param {number|null} pitch
+     */
+    suspend(pitch) {
+      if (pitch === hidden) return
+      hidden = pitch
+      changed = true
+      pending = null
+      for (const o of balls) o.mesh.visible = o.shade.visible = o.i !== pitch
+    },
   }
 }

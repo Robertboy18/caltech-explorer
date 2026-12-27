@@ -48,13 +48,14 @@ const games = [
   ],
   ['Michelson lab', 'Try a tabletop experiment from LIGO'],
   ['Campus hunts', 'Find eight details on two self-guided walks'],
+  ['Soccer match', 'Play the computer on North or South Field'],
 ]
 function story(i) {
   const [, , text, source] = games[i]
   const href = source.startsWith('https://') ? source : wiki + source
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
-export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor }) {
+export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match }) {
   let run, court, crate, guards, rocket, room, observer
   const station = ['hunt', 'board', 'stack', 'rocket', 'hoops', 'sprint', 'optics', 'clues']
   function watch(node, key, paint) {
@@ -100,7 +101,12 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     room?.send('clue', { chapter, index, choice })
   }
   const hunts = huntSession({ p, guide, menu, stopFor, found, outdoors: () => !run && outdoors() })
-  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open][i]()
+  // The match has its own card and runs without the games panel.
+  function soccer() {
+    dialog.close()
+    match?.setup()
+  }
+  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open, soccer][i]()
   const area = $('#activity')
   function menu() {
     stop()
@@ -158,6 +164,7 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
         return
       }
       replay.stop()
+      match?.leave()
       dialog.close()
       run = { kind: i, t: 0 }
       document.body.classList.add('playing')

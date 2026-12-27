@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { kickFoot } from './kickPose.js'
 
 // Share the pivot with the camera clearance test. Heights are in body
 // units until we apply p.size. During a fall the hips stay over (x, z).
@@ -114,7 +115,8 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
       y + height * p.size,
       z + offset * Math.cos(yaw),
     )
-    root.rotation.set(pitch, yaw, 0, 'YXZ')
+    // roll tips the whole figure sideways about its feet, as in a dive.
+    root.rotation.set(pitch, yaw, p.roll ?? 0, 'YXZ')
     root.scale.setScalar(p.size)
     root.updateMatrix()
     oval(0, hip, 0, width * 0.87, 0.115, 0.121, pants)
@@ -189,12 +191,16 @@ export function figures(scene, capacity, distant = false, nearEye = false) {
           )
       }
       // Bend the recovering knee while the supporting shoe stays planted.
+      // p.kick (0..1) takes the right leg through one swing instead.
+      const kicked = s > 0 && p.kick !== undefined && !seated ? kickFoot(p.kick) : null
       const f = s * swing,
-        lift = seated || p.stationary || pose ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall) * gait
+        lift = seated || p.stationary || pose || kicked ? 0 : Math.max(0, s * Math.cos(phase)) * (1 - fall) * gait
       // The shoe sole is 78 mm below the ankle at unit scale. A raised
       // foot bar fixes both the height and the forward reach of the shoe.
-      const ankle = seated ? 0.078 + (p.footrest?.height ?? 0) / p.size : 0.082 + 0.117 * lift,
-        foot = seated
+      const ankle = seated ? 0.078 + (p.footrest?.height ?? 0) / p.size : 0.082 + (kicked ? kicked[1] : 0.117 * lift),
+        foot = kicked
+          ? -kicked[0]
+          : seated
           ? p.footrest
             ? p.footrest.reach / p.size - 0.052
             : 0.291 + s * 0.043

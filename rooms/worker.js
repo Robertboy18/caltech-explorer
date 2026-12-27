@@ -1,6 +1,7 @@
 import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
+import { tickMatch, endMatch } from './match.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -129,6 +130,8 @@ export class CampusRoom extends DurableObject {
     this.send(server, {
       type: 'joined',
       moveFrames: true,
+      // This room can host a soccer match.
+      football: 1,
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,
@@ -220,17 +223,38 @@ export class CampusRoom extends DurableObject {
     this.timer = setTimeout(() => {
       this.timer = null
       if (!this.state || !this.sockets.size) return
-      const wall = Date.now()
-      const now = roomNow(this.state, wall)
-      if (this.moves.size)
-        this.frames.collect(() => {
-          for (const id of this.moves.keys()) this.flushMove(id)
-        })
-      if (advanceWorld(this.state, now)) this.publishWorld()
-      // Bound the rollback on a hard process stop. Normal closes save exactly.
-      if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
-      this.schedule()
+      // One bad tick must not stop the room's clock.
+      try {
+        this.tick()
+      } finally {
+        this.schedule()
+      }
     }, 50)
+  }
+  tick() {
+    const wall = Date.now()
+    const now = roomNow(this.state, wall)
+    if (this.moves.size)
+      this.frames.collect(() => {
+        for (const id of this.moves.keys()) this.flushMove(id)
+      })
+    const world = advanceWorld(this.state, now)
+    let play
+    try {
+      play = tickMatch(this.state, now)
+    } catch (e) {
+      console.error(e)
+      play = endMatch(this.state)
+    }
+    if (world || play.changed) this.publishWorld()
+    if (play.frame) this.sendMatch(play.frame)
+    // Bound the rollback on a hard process stop. Normal closes save exactly.
+    if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
+  }
+  // Live positions: no revision and no storage, and only to screens that asked.
+  sendMatch(frame) {
+    for (const p of this.state.players)
+      if (p.watch && !p.until) this.send(this.sockets.get(p.id), frame)
   }
   alarm() {
     if (!this.state) return

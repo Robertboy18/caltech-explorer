@@ -335,7 +335,9 @@ export function bicycle(bike, part, ball, box, stick, model) {
       const drop = T.MathUtils.lerp(.11 + .095 * swing ** 2, .201 - .052 * swing ** 2, run)
       const sink = pose ? .46 * pose.crouch : 0
       bike.position.set(p.x, floor - drop - sink, p.z)
-      bike.rotation.set(0, -heading, 0, 'YXZ')
+      // p.tilt tips the beaver about its feet, forward being positive: a lunge
+      // or a tumble in a soccer match.
+      bike.rotation.set(-(p.tilt ?? 0), -heading, 0, 'YXZ')
       const raised = pose ? Math.asin(T.MathUtils.clamp(
         (pose.hands + drop + sink - 1.382) / .515, -1, 1)) + .445 : 0
       for (const {arm,s} of arms) arm.rotation.x = pose
