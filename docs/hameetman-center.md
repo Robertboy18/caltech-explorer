@@ -19,6 +19,10 @@ Reviewed December 26, 2026. The dates of the architectural photographs are uncer
 
 All room dimensions are visual estimates. The [builder's portfolio](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h) and [architect's description](https://www.goodalearch.com/caltechhameetmanstudentcenter) establish the mix of uses. Exact circulation, ceiling heights, views through the glazing and door locations still need plans or continuous footage. Entry and exit use the simulator's central threshold.
 
+### Red Door dining area
+
+Caltech’s [February 2019 opening report](https://www.caltech.edu/about/news/campus-celebrates-opening-hameetman-center) gives a nominal length of **24 feet** (7.3152 m) for the Engelmann oak table. Pankow’s cafeteria views put the slab along the glass with bent plywood chairs, clips and a central aisle. The slab width, trestles, chair spacing and the two round tables beyond the end remain estimates. The floor shadow and shared collision map use the longer top. Both ends leave a crossing.
+
 ## Checks for later changes
 
 Run `npx vitest run tests/hameetmanRooms.test.js` with Node 24. The tests flood the floor from the entrance, check the exit and every selectable seat, verify the upper guard and screen for excessive mesh counts and invalid transforms. Rebuild the room motion survey if furniture footprints change.

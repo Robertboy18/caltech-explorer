@@ -1,3 +1,4 @@
+import { oakTable } from './marketFurniture'
 import { air } from './weather'
 import { orderDesk } from './storeLobby'
 import { marketDoor, patioGlass } from './marketDoor'
@@ -29,7 +30,7 @@ float eastWindow(vec3 p, vec3 sun) {
   }
   if (p.y<.73) {
     vec2 hit=p.xz+sun.xz*((.78-p.y)/sun.y);
-    vec2 edge=abs(hit-vec2(-1.94,.12))-vec2(.445,3.165);
+    vec2 edge=abs(hit-vec2(${oakTable.x},${oakTable.z}))-vec2(.445,${(oakTable.length/2).toFixed(4)});
     opening*=.07+.93*smoothstep(-.04,.065,max(edge.x,edge.y));
   }
   return opening*eastSun(sun);
@@ -46,9 +47,9 @@ float chairSun(vec3 p, vec3 sun) {
   float sunlit=eastWindow(p,sun);
   if (sunlit<=0.) return 0.;
   vec2 seat=p.xz+sun.xz*(.45/sun.y);
-  float edge=max(abs(abs(seat.x+1.94)-.722)-.205,rowEdge(seat.y));
+  float edge=max(abs(abs(seat.x-(${oakTable.x}))-.722)-.205,rowEdge(seat.y));
   for (int row=-1;row<=1;row+=2) {
-    float t=(-1.94+.91*float(row)-p.x)/sun.x;
+    float t=(${oakTable.x}+.91*float(row)-p.x)/sun.x;
     edge=min(edge,max(abs(sun.y*t-.72)-.136,rowEdge(p.z+sun.z*t)));
   }
   return sunlit*(.11+.89*smoothstep(-.034,.048,edge));

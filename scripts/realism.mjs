@@ -561,7 +561,7 @@ async function capture() {
   await shot('espresso')
   await pose(2.65, -4.7, Math.PI, -0.337)
   await shot('pastries')
-  await pose(-2.54, 3.775, 1.202, -0.071)
+  await pose(-2.54, 4.26, 1.202, -0.071)
   await shot('front-counter')
   await pose(0.18, 1.19, Math.PI / 2, -0.23)
   await shot('pickup')

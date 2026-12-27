@@ -1,5 +1,5 @@
 import { lightweight } from './quality'
-import { bentChair, burl, liveEdge, stoolShell, pedestal } from './marketFurniture'
+import { bentChair, burl, liveEdge, oakTable, stoolShell, pedestal } from './marketFurniture'
 import { marketDoor, doorFrame, counterWindows, patioGlass } from './marketDoor'
 import { air, shower } from './weather'
 import { cafePatio } from './cafePatio'
@@ -242,29 +242,30 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
     box(x - Math.cos(yaw) * rail.reach, rail.height - 0.009, z, 0.018, 0.018, 0.38, metal, 'metal')
   }
   // Long live-edge slab against the east window bank.
-  solid(-1.94, 0.12, 0.91, 6.33, false)
-  contact(-1.94, 0.12, 0.965, 6.33, 0.25)
-  profile('Dining slab', 'wood', liveEdge(random), burl())(-1.94, 0.737, 0.12, '#dcc8b2')
-  for (const z of [-2.49, 0.12, 2.72]) {
-    box(-1.94, 0.347, z, 0.7, 0.694, 0.091, '#493529')
-    box(-1.94, 0.065, z, 0.77, 0.091, 0.15, '#392c27')
+  const { x: center, z: middle, length } = oakTable
+  solid(center, middle, 0.91, length, false)
+  contact(center, middle, 0.965, length, 0.25)
+  profile('Dining slab', 'wood', liveEdge(random), burl())(center, 0.737, middle, '#dcc8b2')
+  for (const z of [middle - length * .41, middle, middle + length * .41]) {
+    box(center, 0.347, z, 0.7, 0.694, 0.091, '#493529')
+    box(center, 0.065, z, 0.77, 0.091, 0.15, '#392c27')
   }
   for (let j = 0; j < 9; j++) {
     const z = -2.67 + j * 0.69
     for (const s of [-1, 1]) {
-      const x = -1.94 + s * (0.697 + random() * 0.052)
+      const x = center + s * (0.697 + random() * 0.052)
       chair(x, z, false, j + s + 1, s > 0 ? 0 : pi, true)
       if (s > 0) seats.push({ x, z, y: 1.22, yaw: -pi / 2 })
       else if (j === 1 || j === 6) patrons.push([x, z, pi / 2, 0.458, 0.7805])
     }
     // Small stainless clips sit directly on the slab. One table number
     // is readable in the photographer's view over the end of the table.
-    drum(-1.94, 0.786, z, 0.074, 0.012, 0.074, '#b3b6b9', 'metal')
-    drum(-1.94, 0.796, z, 0.048, 0.013, 0.048, metal, 'metal')
-    drum(-1.94, 0.891, z, 0.005, 0.182, 0.005, metal, 'metal')
+    drum(center, 0.786, z, 0.074, 0.012, 0.074, '#b3b6b9', 'metal')
+    drum(center, 0.796, z, 0.048, 0.013, 0.048, metal, 'metal')
+    drum(center, 0.891, z, 0.005, 0.182, 0.005, metal, 'metal')
     for (const a of [-1, 1]) {
-      box(-1.94, 0.993, z + a * 0.009, 0.005, 0.031, 0.004, metal, 'metal', 0, a * 0.51)
-      box(-1.94, 1.016, z + a * 0.009, 0.005, 0.023, 0.004, metal, 'metal', 0, -a * 0.71)
+      box(center, 0.993, z + a * 0.009, 0.005, 0.031, 0.004, metal, 'metal', 0, a * 0.51)
+      box(center, 1.016, z + a * 0.009, 0.005, 0.023, 0.004, metal, 'metal', 0, -a * 0.71)
     }
     if (j === 6) {
       const number = painted(96, 114, (c, w, h) => {
@@ -275,13 +276,13 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
         c.font = 'bold 81px Arial'
         c.fillText('26', w / 2, 86, w - 10)
       })
-      box(-1.94, 1.059, z, 0.004, 0.108, 0.092, white)
+      box(center, 1.059, z, 0.004, 0.108, 0.092, white)
       for (const s of [-1, 1])
-        panel(-1.94 + s * 0.0023, 1.059, z, 0.092, 0.108, number, (s * pi) / 2)
+        panel(center + s * 0.0023, 1.059, z, 0.092, 0.108, number, (s * pi) / 2)
     }
   }
   // Round tables and taller study tables along the glass.
-  for (const [i, z] of [-4.69, -7.12, -10.12, -13.46, -16.18, -18.43].entries()) {
+  for (const [i, z] of [-5.1826, -7.6126, -10.12, -13.46, -16.18, -18.43].entries()) {
     const high = z < -11,
       h = high ? 1.049 : 0.761,
       x = high ? -1.708 : -1.65 + 0.097 * Math.sin(2 * i)
@@ -551,7 +552,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
     blocked: (x, z) =>
       x < -2.99 ||
       x > 11.37 ||
-      z > 5.11 ||
+      z >= 5.11 ||
       z < -21.59 ||
       (x > 5.57 && z < -2.44 && z > -14.31) ||
       (x > 10.23 && z <= -14.31) ||
