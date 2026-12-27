@@ -4,7 +4,7 @@ The [2026 campus map](https://fpdc.caltech.edu/documents/36040/2026_Campus_Map_w
 
 ## What the references establish
 
-Reviewed December 26, 2026. The dates of the architectural photographs are uncertain. The material below was used for visual comparison only. The simulator draws the furnishings and window views locally.
+Reviewed December 26–27, 2026. The dates of the architectural photographs are uncertain. The material below was used for visual comparison only. The simulator draws the furnishings and window views locally.
 
 | Space | Observations and sources | Limits |
 | --- | --- | --- |
@@ -15,9 +15,16 @@ Reviewed December 26, 2026. The dates of the architectural photographs are uncer
 | 4 · Club room 1 | The [reservation policy](https://sfe.caltech.edu/resources/hameetman-center/reservation-policy) describes a private space for prayer and reflection. The [Muslim Students Association](https://msa.clubs.caltech.edu/events) identifies the basement. | Only a representative carpeted shell with an opaque door is shown. The interior and furnishings could not be verified. |
 | 5–7 · Club rooms 2–4 | A [shared gallery photo](https://sfe.caltech.edu/resources/hameetman-center) shows turquoise seating, wood tables, a glazed entrance, striped carpet and a dropped ceiling. | The photo does not identify a particular room. All three adapt this example. Relative sizes reflect listed capacity only. |
 | 8 · Frautschi rehearsal hall | The [Glee Club schedule](https://pva.caltech.edu/music/glee-club/schedule) identifies R206. Pankow’s [ensemble view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/b3492700-b97a-420c-8287-0437d6421d6c/Caltech+Hameetman_Interior_Music+Room+3.jpg) and [instrument view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/dec21e73-3c3f-4b77-a624-09bfdc9d7601/Caltech+Hameetman_Interior_Music+Room+2.jpg) show groups of bowed acoustic reflectors, pendant cylinders, music stands, grand piano and percussion. | The ensemble uses a reduced seating arrangement with a clear center aisle. The nearby recording studio has no verified layout here. |
-| 9 · Upper landing | The [elevator view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/a6e5b287-03c7-4c96-9f31-cd99fdd95b55/Caltech+Hameetman_Interior_Stairs+2.jpg) and [stair view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/fefaed89-d2ca-41ca-a3fd-a3c8fac658ca/Caltech+Hameetman_Interior_Stairs+3.jpg) establish cable rails, a screened window, layered pendants and lounge seats. | The upper stair flight is visible below the guard. The elevator and stair are scenery. Use the room picker to change spaces. |
+| 9 · Upper landing | The [elevator view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/a6e5b287-03c7-4c96-9f31-cd99fdd95b55/Caltech+Hameetman_Interior_Stairs+2.jpg) and [stair view](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/fefaed89-d2ca-41ca-a3fd-a3c8fac658ca/Caltech+Hameetman_Interior_Stairs+3.jpg) establish cable rails, a screened window, layered pendants and lounge seats. | The guard blocks the visible stairs. The elevator is decorative. The glass behind the seats shows a simplified view into the conference room. The alignment of the two rooms is an estimate. Use the room picker to change spaces. |
 
 All room dimensions are visual estimates. The [builder's portfolio](https://www.pankow.com/projects/project-three-sng7y-kn4sc-x26nh-jlg7h) and [architect's description](https://www.goodalearch.com/caltechhameetmanstudentcenter) establish the mix of uses. Exact circulation, ceiling heights, views through the glazing and door locations still need plans or continuous footage. Entry and exit use the simulator's central threshold.
+
+### From the library to the west entrance
+
+The [contractor’s west elevation](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/04525258-25d7-4392-9abd-e5d8a63feb20/Caltech+Hameetman_Exterior_Stairs+Side+Entrance.jpg)
+and the northbound walk at 1:57–2:08 show a projecting white frame, dark fins over the glass, a shallow glazed hood, a low guard south of the entrance and cycle stands on dark paving to the north. The 8.85 m projection length comes from the mapped footprint. Fin count, door hardware, lights, rack spacing and the stair behind the screen are visual estimates. The guard closes off the service well. The active café entrances remain on the north and east.
+
+The roof fields follow the May 2024 aerial and LA B23 height breaks. The module count, panel pitch, support rails, window recesses and upper landing details are estimates. The north outdoor steps keep their existing rise and use stepped collision along the guard.
 
 ### Red Door dining area
 

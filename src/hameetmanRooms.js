@@ -14,7 +14,7 @@ export const hameetmanSpaces = {
   6: ['Club room 3', 2.5, 4.9, 2.9, club, '#524f4d'],
   7: ['Club room 4', 2.45, 4.35, 2.9, club, '#524f4d'],
   8: ['Frautschi rehearsal hall', 7.4, 9.1, 6.25, frautschi, '#c4b797'],
-  9: ['Upper landing', 4.4, 4.6, 3.82, overlook, '#a6a19b'],
+  9: ['Upper landing', 4.4, 4.6, 3.82, upperLanding, '#a6a19b'],
 }
 
 const dark = '#292a2c'
@@ -77,7 +77,42 @@ function meshChair(k, x, z, yaw) {
   k.seats.push({ x, z, y: 1.2, yaw: pi - yaw })
 }
 
+// Through the landing partition we only need the silhouette of each
+// swivel chair. Full chairs in #051-3 keep their rollers and seat targets.
+function distantChair({ box }, x, z, yaw, side) {
+  const s = Math.sin(yaw), c = Math.cos(yaw)
+  box(x,.465,z,.48,.08,.48,side ?? '#8facbd','upholstery',yaw)
+  box(x-.253*s,.722,z-.253*c,.493,.445,.031,side ?? '#86aabf','upholstery',yaw,-.11)
+  if (side) {
+    for (const t of [-.188,.188]) box(x+t*c,.225,z-t*s,.04,.45,.32,dark,'metal',yaw)
+  } else {
+    box(x,.237,z,.068,.426,.068,'#52585a','metal')
+    for (const a of [-.709,.709]) box(x,.036,z,.461,.067,.046,dark,'metal',a)
+  }
+}
+
+function upperLanding(k) {
+  const features = overlook(k)
+  const [,w,d,h] = hameetmanSpaces[3]
+  // The glazing is on the +x side of the conference room. The view
+  // across the landing is estimated. No public passage is established.
+  const f = k.fixture((1.3+k.w)/2,k.d+w+.2,pi/2)
+  f.box(0,-.063,0,2*w,.134,2*d,'#585453')
+  f.box(-w-.1,h/2,0,.2,h,d*2,white)
+  for (const side of [-1,1]) f.box(0,h/2,side*(d+.1),2*w,h,.2,white)
+  f.box(-w+.02,1.825,0,.04,2.83,2.44,dark)
+  for (const z of [-.61,.61]) f.box(-w+.049,1.825,z,.031,2.72,1.14,'#cee1ec','skylight')
+  furnishConference({ ...f,w,d,h }, true)
+  return features
+}
+
 function conference(k) {
+  furnishConference(k, false)
+  return carpet(k)
+}
+
+function furnishConference(k, beyondGlass) {
+  const place = beyondGlass ? distantChair : meshChair
   const { box, w, d, h } = k
   box(0, h - .04, 0, 2 * w, .08, 2 * d, '#27272c')
   box(0, h - .23, 0, 2.64, .36, 6.1, white)
@@ -87,37 +122,38 @@ function conference(k) {
     for (const t of [-1,1]) box(t * 1.4, h - .334, s * 2.33, .009, .53, .009, dark)
   }
   box(0, h - .62, 0, .086, .1, 4.61, white, 'light')
-  glazing(k, -w, 0, pi / 2, 2.44, .41, 3.24, 2, 'courtyard')
-  // Translucent meeting room wall toward the interior circulation space.
-  glazing(k, w, 0, -pi / 2, 6.64, .104, 2.91, 6, 'hall')
+  if (!beyondGlass) {
+    glazing(k, -w, 0, pi / 2, 2.44, .41, 3.24, 2, 'courtyard')
+    glazing(k, w, 0, -pi / 2, 6.64, .104, 2.91, 6, 'hall')
+  }
   box(w - .37, (h + 2.94) / 2, 0, .735, h - 2.94, 6.79, white)
   for (const z of [-2.6, 0, 2.6]) k.drum(w - .42, 2.932, z, .146, .021, .146, white, 'light')
   for (const s of [-1,1]) {
     box(3.43 * s, h / 2, -d + .29, 1.82, h, .58, '#efeee5')
     box(1.259 * s, 1.721, -d + .017, 2.511, 1.493, .03, '#fffdf2')
-    k.solid(3.43 * s, -d + .29, 1.82, .58)
+    if (!beyondGlass) k.solid(3.43 * s, -d + .29, 1.82, .58)
     box(1.85 * s, 1.84, -d + .052, 1.122, .985, .079, '#c8a584')
-    for (let i = 0; i < 4; i++) chair(k, -w + .431, s * (1.67 + i * .556), pi / 2, '#343539')
+    const stack = beyondGlass ? distantChair : chair
+    for (let i = 0; i < 4; i++) stack(k, -w + .431, s * (1.67 + i * .556), pi / 2, '#343539')
     for (const j of [-1.5, -.5, .5, 1.5]) {
-      meshChair(k, s * 2.05, j * .94, -s * pi / 2)
-      meshChair(k, j * .833, s * 2.345, s < 0 ? 0 : pi)
+      place(k, s * 2.05, j * .94, -s * pi / 2)
+      place(k, j * .833, s * 2.345, s < 0 ? 0 : pi)
     }
     // Keep the four plank edges separate, with a thin join at the ends.
     box(s * 1.424, .757, 0, .772, .052, 3.06, '#e8c997', 'wood')
     box(0, .757, s * 1.91, 3.62, .052, .752, '#e8c997', 'wood')
     for (const t of [-1,1]) box(s * 1.51, .365, t * 1.77, .095, .73, .31, dark, 'metal')
   }
-  k.solid(0, 0, 3.62, 4.57)
+  if (!beyondGlass) k.solid(0, 0, 3.62, 4.57)
   box(0, 1.84, -d + .052, 2.14, .985, .079, '#c8a584')
   box(0, 2.97, -d + .29, 5.05, 1.04, .58, '#efeee5')
   box(0, .915, -d + .307, 5.05, .062, .61, '#e8e6db')
-  k.solid(0, -d + .3, 5.05, .6)
+  if (!beyondGlass) k.solid(0, -d + .3, 5.05, .6)
   for (let n = 0; n < 10; n++) {
     const x = (n - 4.5) * .504
     box(x, .457, -d + .278, .498, .848, .55, '#706558', 'wood')
     box(x + (n % 2 ? -.18 : .18), .687, -d + .57, .02, .131, .042, '#ccccbe', 'metal')
   }
-  return carpet(k)
 }
 
 function clubDoor(k, quiet) {

@@ -135,6 +135,34 @@ function rail(k, x, z, length, yaw) {
   for (let i = 1; i <= 9; i++) f.box(0, i * .105, 0, length, .012, .012, '#797979', 'metal')
 }
 
+// The glass picks up thin diagonal bands of reflected daylight. The table
+// and chairs beyond are instanced with the landing furnishings.
+function meetingReflections(c, w, h) {
+  c.rotate(.21)
+  c.fillStyle = '#eff6ff'
+  for (const [x, width] of [[.27,.084],[.4,.032],[.86,.066]])
+    c.fillRect(w*x,-h*.25,w*width,h*1.5)
+}
+
+// Stop short of the central exit. This is a view only, with no doorway.
+function meetingPartition(k) {
+  const left = 1.3, sill = .1, top = 2.91
+  const width = k.w - left, height = top - sill, y = sill + height / 2
+  const f = k.fixture(left + width / 2, k.d, pi)
+  const reflection = f.panel(0, y, .049, width, height, painted(192, 168, meetingReflections))
+  Object.assign(reflection.material, { alphaTest: 0, transparent: true, opacity: .053, depthWrite: false })
+  // Complete the partition around the opening. Leave the simulator exit
+  // in the same plane as the other rooms.
+  const plaster = '#e3dbce'
+  k.box((left-k.w-.2)/2,k.h/2,k.d+.1,k.w+left+.2,k.h,.2,plaster)
+  k.box(left+width/2, (k.h+top)/2,k.d+.1,width,k.h-top,.2,plaster)
+  k.box(left+width/2, sill/2,k.d+.1,width,sill,.2,'#514943')
+  f.box(0, y, .058, width, height, .009, '#a5cadb', 'glass')
+  for (let i = 0; i <= 3; i++)
+    f.box((width - .058) * (i / 3 - .5), y, .095, .058, height, .103, ink, 'metal')
+  for (const v of [sill, top]) f.box(0, v, .09, width, .069, .14, ink, 'metal')
+}
+
 // The return flight is visible below the gallery. The actual landing is a
 // level walking surface and the guard around the light well blocks falls.
 export function overlook(k) {
@@ -202,5 +230,6 @@ export function overlook(k) {
   box(-w + .183, 1.43, .264, .043, .168, .123, ink)
   k.panel(-w + .208, 1.43, .264, .103, .125, storeType('2', '#f7f4eb'), pi / 2)
   box(-w + .074, 1.12, .596, .056, .214, .11, '#656263')
+  meetingPartition(k)
   return { ramp: (x, z) => x > left + .01 && z < front - .01 ? -3.48 : 0 }
 }

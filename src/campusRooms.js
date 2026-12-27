@@ -102,7 +102,8 @@ export function campusRoom(code,level,staged) {
   const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' :
     code === '001' ? '#d1dce9' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
-  box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
+  // Hameetman's upper landing supplies a return around a glazed opening.
+  if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open && !pavilion) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     if (pavilion || (s === -1 && code === '019')) continue
