@@ -71,3 +71,24 @@ test('other views still reflect for themselves', () => {
   renderer.render(scene, cam)
   expect(log).toEqual(['view', 'reflect inside screen', 'view done'])
 })
+
+test('only rooms with a baked light field ease the contact pass', () => {
+  const {renderer,scene,draw,cam}=stage()
+  const values=[]
+  const render=renderer.render
+  renderer.render=(o,c)=>{
+    if(o.isScene) render(o,c)
+    else values.push(o.material.uniforms.contactStrength?.value)
+  }
+  draw(scene,cam,false)
+  scene.userData.roomLight=true
+  draw(scene,cam,false)
+  draw(scene,cam,true)
+  scene.userData.roomLight=false
+  draw(scene,cam,false)
+  expect(values).toHaveLength(3)
+  expect(values[0]).toBe(1)
+  expect(values[1]).toBeGreaterThan(0)
+  expect(values[1]).toBeLessThan(.7)
+  expect(values[2]).toBe(1)
+})

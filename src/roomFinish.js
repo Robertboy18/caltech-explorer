@@ -56,7 +56,7 @@ export function finishRoomMaterial(material, shape, field) {
   material.defines = {
     ...material.defines,
     ROOM_REPEAT: name === 'upholstery' ? '.56' : name === 'leather' ? '.38' : '1.68',
-    ROOM_GRAIN: name === 'metal' ? '.25' : name === 'granite' ? '.45' : '1.0',
+    ROOM_GRAIN: name === 'metal' ? '.25' : name === 'granite' ? '.45' : name === 'matte' ? '.49' : '1.0',
   }
   if (shape === 'box' || shape === 'rounded') material.defines.ROOM_PLANAR = 1
   if (name === 'wood') material.defines.ROOM_WOOD = 1

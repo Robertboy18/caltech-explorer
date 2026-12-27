@@ -202,7 +202,10 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
   }
   function finish(target = assembly, windows = []) {
     const indoor = target === assembly
-    if (indoor) field ??= roomLight(parts, windows)
+    if (indoor) {
+      field ??= roomLight(parts, windows)
+      scene.userData.roomLight = true
+    }
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
