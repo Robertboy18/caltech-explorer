@@ -9,6 +9,8 @@ import { clamp, gap, unit, teamOf, openness, clearAhead, cpuAct, scatter, levelO
 // However closed in, it lets go of the ball by now.
 const patience = ticks(4)
 const pressedAt = 1.2
+// How far from any opponent a caller must be to be given it at once.
+const unmarked = 3.5
 // The soonest it lets go, and how long it settles unless someone is on top of it.
 const quickest = ticks(0.28), composed = ticks(0.55), onTop = 1
 // A lob needs this much clear grass in front, this far either side.
@@ -18,6 +20,11 @@ const footRoom = 3, footWidth = 1.1
 // A lob is in the air this long. A pass is aimed this far inside the lines, and
 // a lob, which rolls on after it lands, this share of the way inside.
 const lobFlight = 1.22, passInside = 1, lobInside = 0.3
+// The share of the court it shoots from: at once when this close, from
+// further only when someone is near enough to stop it getting there.
+const close = 0.23, far = 0.33, room = 3
+// Inside this share of the court from goal it decides without settling first.
+const hurry = 0.42
 // Chance per think of a tackle in reach, by the level's tackles.
 const eager = [0, 0.2, 0.5]
 
@@ -25,11 +32,14 @@ const eager = [0, 0.2, 0.5]
 function aimPoint(s, field, p) {
   const keeper = s.players.find((q) => q.team !== p.team && q.role === 'keeper')
   const side = -Math.sign(keeper.v || p.v || 1)
-  return { u: s.sides[p.team] * field.halfLength, v: side * field.goalHalf * 0.55 }
+  return { u: s.sides[p.team] * field.halfLength, v: side * (field.goalHalf - 0.35) }
 }
 
 function canShoot(s, field, p, goal, opponents) {
-  if (gap(p, goal) > field.length * 0.4) return false
+  const d = gap(p, goal)
+  if (d > field.length * far) return false
+  // With grass ahead he gets closer first.
+  if (d > field.length * close && openness(p, opponents) > room) return false
   const along = field.halfLength - s.sides[p.team] * p.u
   // Not from a hopeless angle beside the goal.
   if (along < 0.3 || Math.abs(p.v) - field.goalHalf > along * 2) return false
@@ -70,7 +80,7 @@ export function kickAt(s, slot, kind, to, power = 0.5) {
   const aim = unit(u - p.u, v - p.v, [p.fu, p.fv])
   // Thrown from the hands it starts over their feet; from the grass it needs room.
   if (kind === 'lob' && !s.hands && !clearAhead(s, p, aim, liftRoom, liftWidth)) return s
-  const [turned, next] = scatter(s, aim, p.team)
+  const [turned, next] = scatter(s, aim, p.team, kind === 'shot' ? 0.4 : 1)
   const struck = cpuAct(next, slot, kind, turned, power)
   const risky = struck.ball !== next.ball && ownGoalward(struck.ball, field, -s.sides[p.team])
   return struck === next || risky ? s : struck
@@ -84,7 +94,7 @@ function ownGoalward(ball, field, own) {
 }
 
 const shoot = (s, field, p, goal) =>
-  kickAt(s, p.slot, 'shot', goal, clamp(0.3 + (0.5 * gap(p, goal)) / (field.length * 0.4), 0.3, 0.8))
+  kickAt(s, p.slot, 'shot', goal, clamp(0.65 + (0.25 * gap(p, goal)) / (field.length * far), 0.65, 0.9))
 
 // Under pressure with no safe pass: over the top, or away from its own goal,
 // else keep it and turn (dribble).
@@ -127,13 +137,17 @@ export function carrier(s, field) {
   const opponents = teamOf(s, 1 - p.team)
   const near = openness(p, opponents)
   const called = teamOf(s, p.team).find((m) => m.human !== null && m !== p && s.tick < m.callUntil)
-  if (called && held >= ticks(0.15)) {
-    if (laneSafe(p, called, opponents, passSpeedFor(gap(p, called))))
-      return kickAt(s, p.slot, 'pass', called)
+  if (called && held >= ticks(0.08)) {
+    // A marked caller, or a narrow way through, only hands it to the other side.
+    const on = openness(called, opponents) > unmarked && openWay(s, p, called) &&
+      laneSafe(p, called, opponents, passSpeedFor(gap(p, called)))
+    if (on) return kickAt(s, p.slot, 'pass', called)
     // Hold on for the lane to clear rather than hoisting it at them.
     if (near >= onTop && held <= patience) return s
   }
-  const wait = near < onTop ? reaction : Math.max(reaction, composed)
+  // Near goal there is no time to settle.
+  const shooting = gap(p, { u: s.sides[p.team] * field.halfLength, v: 0 }) < field.length * hurry
+  const wait = near < onTop || shooting ? reaction : Math.max(reaction, composed)
   const due = held === wait || (held > wait && (s.tick + p.slot) % TIMES.think === 0)
   return due ? decide(s, field, p) : s
 }

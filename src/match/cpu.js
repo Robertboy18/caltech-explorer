@@ -3,11 +3,11 @@
 // moves every tick. Keepers go through keeper(). Touches go through act(), the
 // same way as a person's, and restarts are left to restarts.js. levelOf sets
 // how good each team is; chance comes only from the seed.
-import { TIMES, SPEED } from './config.js'
+import { TIMES, SPEED, ticks } from './config.js'
 import { court } from './court.js'
 import { formation } from './state.js'
 import { keeper } from './keeper.js'
-import { steer, stand, approach, fetch } from './cpuMove.js'
+import { steer, stand, approach, fetch, spaced } from './cpuMove.js'
 import { choose, chase, paceFor } from './cpuPlan.js'
 import { carrier, dribble, tackles } from './cpuBall.js'
 import { gap, isOff, levelOf } from './cpuSense.js'
@@ -17,6 +17,14 @@ const lining = ['countdown', 'goal', 'halftime']
 
 const dueNow = (s, p) => (s.tick + p.slot) % TIMES.think === 0
 
+// How soon a player turns to a ball his own side has sent.
+const expected = ticks(0.1)
+
+function sentOn(s, p) {
+  const touch = s.touches.at(-1)
+  return s.owner < 0 && touch?.team === p.team && (touch.kind === 'pass' || touch.kind === 'lob')
+}
+
 /** The plan to follow this tick: the old one until it is time to look again. */
 function think(s, field, p) {
   const old = p.think
@@ -24,7 +32,9 @@ function think(s, field, p) {
   if (!old || old.epoch === undefined || old.job === 'carry' || old.job === 'spot') return fresh()
   if (old.epoch !== s.epoch) {
     if (!old.noticed) return { ...old, noticed: s.tick }
-    return s.tick - old.noticed >= levelOf(s, p.team).reaction ? fresh() : old
+    const { reaction } = levelOf(s, p.team)
+    // A ball from his own side is expected: he turns to it almost at once.
+    return s.tick - old.noticed >= (sentOn(s, p) ? Math.min(expected, reaction) : reaction) ? fresh() : old
   }
   return dueNow(s, p) ? { ...fresh(), noticed: old.noticed } : old
 }
@@ -76,6 +86,7 @@ export function cpu(s) {
   for (const p of s.players) {
     if (p.role === 'keeper' && p.human === null) next = keeper(next, p.slot)
   }
+  next = spaced(next, field)
   if (next.owner >= 0) next = carrier(next, field)
   return tackles(next)
 }

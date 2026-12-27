@@ -147,8 +147,9 @@ describe('saves', () => {
   it('is better on Hard than on Easy', () => {
     const saved = (level) => {
       let n = 0
-      for (let at = -2.2; at <= 2.2; at += 0.2)
-        for (const from of [-12, -9, -7]) if (!conceded(shot({ level }, from, at, 22))) n++
+      for (let i = 0; i <= 22; i++)
+        // His form varies from match to match, so each shot is from another.
+        for (const from of [-12, -9, -7]) if (!conceded(shot({ level, seed: i * 31 - from }, from, i * 0.2 - 2.2, 22))) n++
       return n
     }
     expect(saved(2)).toBeGreaterThan(saved(0))

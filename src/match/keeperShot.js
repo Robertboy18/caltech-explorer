@@ -55,8 +55,8 @@ export function parried(ball, p, field, end, chance) {
     u: end * Math.min(end * ball.u, front),
     v: ball.v,
     h: ball.h,
-    du: -end * (2 + speed * 0.15),
-    dv: side * (1.5 + speed * (0.05 + chance * 0.1)),
+    du: -end * (1 + speed * 0.08),
+    dv: side * (2.5 + speed * (0.1 + chance * 0.1)),
     dh: 1 + chance * 1.5,
   }
 }

@@ -9,6 +9,8 @@ const accel = 30 * DT
 // Closer than this to its target a player eases off.
 const arrive = 5
 const apart = 0.9, shove = 4
+// Bodies are never nearer than this, and are eased out this far in a tick.
+const closest = 0.62, eased = 0.2, sidle = 0.6
 // How far outside the lines a CPU will go.
 const margin = 0.6
 const beyond = 0.5, there = 0.15
@@ -46,6 +48,43 @@ function velocity(s, p, target, speed) {
   const now = Math.hypot(du, dv)
   // A sudden stun or a lower pace takes hold at once.
   return now > top ? [(du * top) / now, (dv * top) / now] : [du, dv]
+}
+
+const fixed = (s, p) => p.human !== null || s.restart?.taker === p.slot
+
+/** How far p gets out of q's way this tick, [0, 0] if they are clear of each other. */
+function outOf(s, p, q) {
+  const d = gap(p, q)
+  if (d >= closest) return [0, 0]
+  const [u, v] = unit(p.u - q.u, p.v - q.v, [0, p.slot < q.slot ? -1 : 1])
+  // Someone who cannot be moved is given all the room.
+  const far = Math.min(eased, (closest - d) * (fixed(s, q) ? 1 : 0.5))
+  // Both turn the same way, so that two meeting head on get round each other.
+  return [(u - v * sidle) * far, (v + u * sidle) * far]
+}
+
+/**
+ * No CPU is left standing inside another player. People and a restart taker are
+ * never moved.
+ */
+export function spaced(s, field) {
+  const players = [...s.players]
+  let moved = false
+  for (let i = 0; i < players.length; i++) {
+    for (let j = 0; j < players.length; j++) {
+      const p = players[i], q = players[j]
+      if (i === j || fixed(s, p) || isOff(s, p) || isOff(s, q)) continue
+      const [du, dv] = outOf(s, p, q)
+      if (!du && !dv) continue
+      moved = true
+      players[i] = {
+        ...p,
+        u: clamp(p.u + du, -field.halfLength - margin, field.halfLength + margin),
+        v: clamp(p.v + dv, -field.halfWidth - margin, field.halfWidth + margin),
+      }
+    }
+  }
+  return moved ? { ...s, players } : s
 }
 
 const lunging = (s, p) => Boolean(p.lunge) && s.tick < p.lunge.until
@@ -105,6 +144,13 @@ export function fetch(s, field, p) {
   const spot = takerSpot(s)
   if (gap(p, spot) > there) return steer(s, field, p, spot, SPEED.sprint)
   return { ...p, du: 0, dv: 0, fu: spot.fu, fv: spot.fv }
+}
+
+/** A keeper's dive: at full pace at once, whatever his legs are slowed to. */
+export function dart(p, target, speed) {
+  const [du, dv] = unit(target.u - p.u, target.v - p.v)
+  const pace = Math.min(speed, gap(p, target) / DT)
+  return { ...p, u: p.u + du * pace * DT, v: p.v + dv * pace * DT, du: du * pace, dv: dv * pace }
 }
 
 /** A player who stays exactly where he is. */

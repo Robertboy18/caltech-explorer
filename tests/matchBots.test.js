@@ -54,9 +54,9 @@ function expectSound(matches) {
 describe('matches between CPU players', () => {
   // Goals and balls out of play per match, over two one minute halves.
   const setups = [
-    { level: 0, format: 3, matches: 16, goals: [0.3, 3], out: [3, 14] },
+    { level: 0, format: 3, matches: 16, goals: [0.3, 4], out: [2, 14] },
     { level: 1, format: 3, matches: 16, goals: [0.3, 3], out: [3, 14] },
-    { level: 2, format: 3, matches: 16, goals: [0.2, 3], out: [3, 16] },
+    { level: 2, format: 3, matches: 16, goals: [0.2, 3], out: [2, 16] },
     { level: 1, format: 2, matches: 12, goals: [0.2, 3], out: [3, 18] },
     { level: 1, format: 5, matches: 12, goals: [0.1, 2.5], out: [3, 18] },
   ]

@@ -14,6 +14,8 @@ import { launch } from './kicks.js'
 import { spotOf } from './state.js'
 import { ballRadius } from '../soccer.js'
 
+// A person this near a goal kick is waiting to cut it out.
+const lurk = 10
 // How far behind the ball a taker stands.
 const behind = 0.6
 // A person this near the spot takes it rather than a CPU.
@@ -196,6 +198,30 @@ function teammate(s, taker) {
   return nearest(mates.filter((p) => p.role === 'field'), s.restart) ?? nearest(mates, s.restart)
 }
 
+// A throw wants room to take it in, is worth more to a person, and costs for
+// every metre, steeply past an arm's range.
+const roomy = 6, favour = 0.5, perMetre = 0.25, armRange = 12
+
+/** The team mate with the best chance of keeping a throw, else null. */
+function throwTarget(s, taker) {
+  const on = s.players.filter((p) => p !== taker && s.tick >= p.offUntil)
+  const foes = on.filter((p) => p.team !== taker.team)
+  const score = (mate) => {
+    const d = distance(mate, s.restart)
+    const room = Math.min(roomy, ...foes.map((foe) => distance(foe, mate)))
+    return room + (mate.human === null ? 0 : favour) - d * perMetre - Math.max(0, d - armRange)
+  }
+  const mates = on.filter((p) => p.team === taker.team)
+  return mates.reduce((best, m) => (!best || score(m) > score(best) ? m : best), null)
+}
+
+/** Whether a person is waiting somewhere on the way of a goal kick along the grass. */
+function lurking(s, team, from, mate) {
+  const [u, v] = unit(mate.u - from.u, mate.v - from.v, [s.sides[team], 0])
+  return s.players.some((p) => p.team !== team && p.human !== null && s.tick >= p.offUntil &&
+    (p.u - from.u) * u + (p.v - from.v) * v > 0 && distance(from, p) < lurk)
+}
+
 /** What an automatic take plays: toward a team mate, the box or the goal. */
 function autoAction(s, field) {
   const { kind, team, u, v, indirect, taker } = s.restart
@@ -210,8 +236,10 @@ function autoAction(s, field) {
   } else if (kind === 'corner') {
     play = 'lob'
   } else {
-    const mate = teammate(s, s.players[taker])
+    const taking = s.players[taker]
+    const mate = (kind === 'throwin' && throwTarget(s, taking)) || teammate(s, taking)
     if (mate) [fu, fv] = unit(mate.u - u, mate.v - v, [fu, fv])
+    if (mate && kind === 'goalkick' && lurking(s, team, s.restart, mate)) play = 'lob'
   }
   return { kind: play, fu, fv, power, n: 0, at: s.tick }
 }

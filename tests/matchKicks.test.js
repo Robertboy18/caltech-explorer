@@ -75,12 +75,12 @@ test('a person aiming near goal is helped to the corner away from the keeper', (
     const k = kickFor(s, 1, press('shot', over))
     return degrees(k.du, k.dv)
   }
-  expect(bent(0, -1)).toBeCloseTo(0.7 * corner)
-  expect(bent(1, -1)).toBeCloseTo(0.45 * corner)
+  expect(bent(0, -1)).toBeCloseTo(0.9 * corner)
+  expect(bent(1, -1)).toBeCloseTo(0.6 * corner)
   expect(bent(2, 1)).toBeCloseTo(-0.2 * corner)
   // A central keeper: the side they lean to.
   const lean = degrees(1, -0.02)
-  expect(bent(0, 0, { fv: -0.02 })).toBeCloseTo(lean + 0.7 * (-corner - lean))
+  expect(bent(0, 0, { fv: -0.02 })).toBeCloseTo(lean + 0.9 * (-corner - lean))
   // Nowhere near the mouth: left alone.
   expect(bent(0, 0, { fu: 0, fv: 1 })).toBeCloseTo(90)
   const cpu = kickFor(shooter({ 3: { u: L - 1, v: -1 } }), 1, press('shot'))
@@ -98,7 +98,7 @@ test('a pass picks a teammate within 45 degrees, weighs it by distance and leads
   const s = shooter({ 1: { u: -0.55, human: 'a' }, 2: { u: 10, v: 2, dv: 3 } })
   const k = kickFor(s, 1, press('pass'))
   const d = Math.hypot(10, 2)
-  const v = 5.5 + 0.3 * d
+  const v = 8.6 + 0.3 * d
   expect(k.receiver).toBe(2)
   expect(speed(k)).toBeCloseTo(v)
   expect(k.dh).toBe(0)
@@ -113,9 +113,9 @@ test('a CPU pass keeps its own aim, the receiver only setting the pace', () => {
   }
 })
 
-test('pass pace is held between 8 and 17 m/s, and 12 with nobody there', () => {
+test('pass pace is held between 9.5 and 17 m/s, and 12 with nobody there', () => {
   const at = (u) => speed(kickFor(shooter({ 2: { u, v: 0 } }), 1, press('pass')))
-  expect(at(2)).toBeCloseTo(8)
+  expect(at(2)).toBeCloseTo(9.5)
   expect(at(60)).toBeCloseTo(17)
   const none = kickFor(shooter({ 2: { u: 0, v: 9 } }), 1, press('pass'))
   expect(none).toEqual({ du: 12, dv: 0, dh: 0, receiver: -1 })

@@ -4,12 +4,16 @@
 import { REACH, SPEED } from './config.js'
 import { laneSafe, passSpeedFor } from './kicks.js'
 import { ownPass } from './control.js'
-import { clamp, gap, unit, teamOf, openness } from './cpuSense.js'
+import { clamp, gap, unit, teamOf, openness, levelOf } from './cpuSense.js'
 
 const spotsAlong = [-0.15, 0.2, 0.5, 0.72]
 const spotsAcross = [-0.7, -0.35, 0, 0.35, 0.7]
 // The most seconds ahead a presser looks when cutting off a carrier.
 const furthest = 0.8
+// Where a marker stands: toward its own goal and toward the ball.
+const goalSide = 1.2, ballSide = 1.1
+// The most a presser swings goal side of a person's run.
+const goalSideRun = 2
 // How far a CPU keeps from a team mate's person on the ball.
 const courtesy = 3
 
@@ -132,13 +136,23 @@ function attack(s, field, p, from, carrier) {
   return support(s, field, p, from)
 }
 
-// Between the ball and the goal, leaning toward a loose opponent.
+// Goal side of an opponent and a step into the line of the pass to him.
+function inLane(s, goal, q) {
+  const [gu, gv] = unit(goal.u - q.u, goal.v - q.v)
+  const [bu, bv] = unit(s.ball.u - q.u, s.ball.v - q.v)
+  return { u: q.u + gu * goalSide + bu * ballSide, v: q.v + gv * goalSide + bv * ballSide }
+}
+
+// Between the ball and the goal, drawn toward a lone opponent: how far is the
+// level's marking.
 function cover(s, field, team, threats) {
   const goal = goalOf(s, field, team)
   const at = { u: goal.u + (s.ball.u - goal.u) * 0.55, v: goal.v + (s.ball.v - goal.v) * 0.55 }
   const near = threats.reduce((best, q) => (!best || gap(q, at) < gap(best, at) ? q : best), null)
   if (!near || threats.length > 1) return plan('cover', at)
-  return plan('cover', { u: at.u * 0.75 + near.u * 0.25, v: at.v * 0.75 + near.v * 0.25 })
+  // Only a person is shadowed closely, being the one who makes the runs.
+  const tight = near.human === null ? 0.25 : levelOf(s, team).mark, to = inLane(s, goal, near)
+  return plan('cover', { u: at.u + (to.u - at.u) * tight, v: at.v + (to.v - at.v) * tight })
 }
 
 function defend(s, field, p, chaser) {
@@ -203,5 +217,12 @@ export function paceFor(p, chosen) {
 
 /** Where the presser heads this tick: at the ball itself once close. */
 export function chase(s, field, p) {
-  return gap(p, s.ball) < REACH.tackle ? { u: s.ball.u, v: s.ball.v } : intercept(s, field, p)
+  const owner = s.players[s.owner]
+  if (gap(p, s.ball) < REACH.tackle) return { u: s.ball.u, v: s.ball.v }
+  const at = intercept(s, field, p)
+  if (!owner || owner.human === null) return at
+  // Against a person he comes round goal side, to be in the way of the shot.
+  const goal = goalOf(s, field, p.team), [u, v] = unit(goal.u - at.u, goal.v - at.v)
+  const depth = Math.min(1, gap(p, at) / 4) * goalSideRun * levelOf(s, p.team).mark
+  return { u: at.u + u * depth, v: at.v + v * depth }
 }

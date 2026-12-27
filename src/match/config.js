@@ -25,27 +25,31 @@ export const SPEED = deep({ jog: 5.5, sprint: 8, carry: 7, charging: 0.7, stunne
 
 // How near the ball or a body something has to be, and how fast it may arrive.
 export const REACH = deep({
-  trap: 0.9, trapHeight: 0.7, trapSpeed: 12, steal: 0.6,
+  trap: 1, trapHeight: 0.7, trapSpeed: 13, steal: 0.6,
   body: 0.5, bodySpeed: 12, bodyHeight: 1.8,
   tackle: 1.4, slide: 2.2,
 })
 
 // Indexed by level. speed scales the CPU opponents of the people playing;
+// guard is how long a CPU holds a new ball off a person and mark how closely
+// one shadows a person, 0 to 1. A keeper's set is his reach before he has read
+// the shot, dive the speed of his dive, both for a 3 a side goal;
 // tackles is 0 never, 1 sometimes, 2 often; protect is for a person's new ball;
 // reach is how far a diving keeper's hands get, sight how many ticks a keeper
 // takes to read a shot (much quicker than anyone's choice of what to do), and
 // hold the fastest shot, in m/s, a keeper catches rather than pushes away.
+// fooled is the share of his dive he manages against a person's placed shot.
 export const LEVELS = deep([
-  { name: 'easy', reaction: ticks(0.4), noise: radians(8), tackles: 0, speed: 0.85, assist: 0.7, protect: ticks(1), reach: 0.85, sight: 14, hold: 18 },
-  { name: 'normal', reaction: ticks(0.28), noise: radians(5), tackles: 1, speed: 1, assist: 0.45, protect: ticks(0.4), reach: 0.95, sight: 12, hold: 20 },
-  { name: 'hard', reaction: ticks(0.18), noise: radians(2.5), tackles: 2, speed: 1, assist: 0.2, protect: ticks(0.4), reach: 1.05, sight: 11, hold: 21 },
+  { name: 'easy', reaction: ticks(0.4), noise: radians(8), tackles: 0, speed: 0.85, assist: 0.9, protect: ticks(1), guard: ticks(0.5), mark: 0.3, reach: 1, sight: 12, hold: 18, set: 0.74, dive: 3.9, fooled: 0.9 },
+  { name: 'normal', reaction: ticks(0.28), noise: radians(5), tackles: 1, speed: 1, assist: 0.6, protect: ticks(0.7), guard: ticks(0.7), mark: 0.65, reach: 1.05, sight: 12, hold: 20, set: 0.85, dive: 4.2, fooled: 0.9 },
+  { name: 'hard', reaction: ticks(0.18), noise: radians(2.5), tackles: 2, speed: 1.06, assist: 0.2, protect: ticks(0.7), guard: ticks(0.9), mark: 0.85, reach: 1.12, sight: 11, hold: 21, set: 0.92, dive: 4.4, fooled: 0.85 },
 ])
 
 export const TIMES = deep({
   lobby: ticks(20), countdown: ticks(3), celebration: ticks(3), halftime: ticks(5), fulltime: ticks(20),
   restartReady: ticks(1), autoTake: ticks(6), cpuTake: ticks(1.2), dropped: ticks(8), endCap: ticks(10),
   cooldown: ticks(0.3), buffer: ticks(0.25), charge: ticks(0.7),
-  protect: ticks(0.4), contest: ticks(0.25), reclaim: ticks(0.5),
+  protect: ticks(0.7), contest: ticks(0.3), reclaim: ticks(0.5),
   tackleCooldown: ticks(1), lunge: ticks(0.35), slide: ticks(0.6), stun: ticks(0.8),
   advantage: ticks(2), offsideLine: ticks(1.5), sinBin: ticks(60),
   keeperHold: ticks(1.5), think: 10, call: ticks(0.5), callGap: ticks(1), ownPass: ticks(1.2), reserve: ticks(60), history: 20,

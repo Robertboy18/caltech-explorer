@@ -19,7 +19,8 @@ const widestYaw = 7
 const cm = (x) => (Number.isFinite(x) ? Math.round(x * 100) / 100 + 0 : 0)
 const spot = (o) => ({ ...o, u: cm(o.u), v: cm(o.v) })
 
-function flagsOf(s, p) {
+/** The FLAGS bits of one player of a match state. */
+export function flagsOf(s, p) {
   const running = (until) => s.tick < until
   const lunging = p.lunge && running(p.lunge.until) ? p.lunge.kind : null
   const on = {

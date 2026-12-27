@@ -89,7 +89,7 @@ describe('step', () => {
     const owned = setOwner(setPlayer(empty({ ball: ballAt() }), 1, at), 1, 'trap')
     const carried = run(owned, 30, { bodies: { 1: body({ u: 0, v: 0, du: 0 }) } })
     expect(carried.owner).toBe(1)
-    expect(carried.ball.u).toBeCloseTo(0.55, 1)
+    expect(carried.ball.u).toBeCloseTo(0.5, 1)
     const held = { ...setOwner(setPlayer(empty(), 0, at), 0, 'catch', true), ball: ballAt({ u: 0.4, h: 1 }) }
     expect(run(held, 30, { bodies: { 0: body({ u: 0, v: 0, du: 0 }) } }).ball).toEqual(held.ball)
   })

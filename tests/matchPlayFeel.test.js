@@ -65,7 +65,7 @@ describe('a placed shot against a set keeper', () => {
 
   test('beats an Easy one often enough, and a Hard one less', () => {
     const easy = scored(0), hard = scored(2)
-    expect(easy).toBeGreaterThan(0.15)
+    expect(easy).toBeGreaterThan(0.1)
     expect(easy).toBeLessThan(0.5)
     expect(hard).toBeLessThan(easy)
   })

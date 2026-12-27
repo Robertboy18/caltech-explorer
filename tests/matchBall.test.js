@@ -163,10 +163,10 @@ function carry(speed, n = 120) {
   return { ahead: b.u - p.u, b }
 }
 
-test('a carried ball sits 0.55 m ahead standing and 0.9 m at a sprint', () => {
-  expect(carry(0).ahead).toBeCloseTo(0.55, 3)
-  expect(carry(7).ahead).toBeCloseTo(0.9, 3)
-  expect(carry(3.5).ahead).toBeCloseTo(0.725, 3)
+test('a carried ball sits 0.5 m ahead standing and 0.75 m at a sprint', () => {
+  expect(carry(0).ahead).toBeCloseTo(0.5, 3)
+  expect(carry(7).ahead).toBeCloseTo(0.75, 3)
+  expect(carry(3.5).ahead).toBeCloseTo(0.625, 3)
   expect(carry(7).b.du).toBeCloseTo(7, 3)
   const start = deepFreeze(ballAt({ h: 0.6 }))
   const out = ownedBall(start, deepFreeze(body({ fu: 0, fv: 1 })), DT, c)
@@ -210,7 +210,7 @@ test('there is no trap too high, too far, out of play or out of turn', () => {
   const near = { 1: { u: 0.5 } }
   for (const s of [
     stage(near, { ball: ballAt({ h: 0.8 }) }),
-    stage({ 1: { u: 1 } }),
+    stage({ 1: { u: 1.1 } }),
     stage(near, { phase: 'restart' }),
     stage({ 1: { u: 0.5, cool: 1001 } }),
     stage({ 1: { u: 0.5, stun: 1001 } }),

@@ -36,6 +36,14 @@ export const openness = (at, others) => others.reduce((least, p) => Math.min(lea
  */
 export const levelOf = (s, team) => LEVELS[s.opts.levels?.[team] ?? s.level]
 
+/**
+ * How well a team's CPU keeper keeps goal. A side with people on it gets one at
+ * least as good as the keeper they face, and never a poor one.
+ */
+export const keepingOf = (s, team) => (s.players.some((p) => p.team === team && p.human !== null)
+  ? LEVELS[Math.max(1, s.opts.levels?.[1 - team] ?? s.level)]
+  : levelOf(s, team))
+
 /** CPU opponents of the people playing are slowed on Easy. */
 export const paceOf = (s, team) =>
   s.players.some((p) => p.team !== team && p.human !== null) ? levelOf(s, team).speed : 1
@@ -51,9 +59,9 @@ export function cpuAct(s, slot, kind, [fu, fv], power = 0.5) {
 }
 
 /** An aim turned by up to the team's noise. @returns {[number[], object]} */
-export function scatter(s, [u, v], team) {
+export function scatter(s, [u, v], team, share = 1) {
   const [value, next] = draw(s)
-  const turn = (value * 2 - 1) * levelOf(s, team).noise
+  const turn = (value * 2 - 1) * levelOf(s, team).noise * share
   const cos = Math.cos(turn), sin = Math.sin(turn)
   return [[u * cos - v * sin, u * sin + v * cos], next]
 }

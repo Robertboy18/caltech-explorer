@@ -15,14 +15,18 @@ import { ballRadius, post } from '../soccer.js'
 const degrees = (n) => (n * Math.PI) / 180
 // A loose ball below this can be struck on the volley.
 const volleyHeight = 1.2
-const shot = { slow: 13, fast: 26, lift: 1, arc: 4, blaze: 0.9, extra: 1.5, scatter: degrees(4) }
+const shot = { slow: 13, fast: 26, lift: 1, arc: 4, blaze: 0.9, extra: 1.5, scatter: degrees(4), snatch: degrees(12) }
 // Shot assist: how near the mouth the aim must be, and how far inside the post it goes.
 const mouth = degrees(35), inside = ballRadius + post + 0.12
 const free = 12
 const cone = degrees(45)
-const lob = { up: 6, over: 1.05, time: 1.22, slow: 5, fast: 18 }
+const lob = { up: 6, over: 1.05, time: 1.22, slow: 5, fast: 18, thrown: 0.6 }
 const flight = (2 * lob.up) / 9.81
-const thrown = { slow: 6, more: 6, up: 3, from: 1.8 }
+// A CPU loops a throw over the near feet and weighs it by its distance: the
+// ball is down again after air seconds.
+const thrown = { slow: 6, more: 6, up: 3, from: 1.8, loop: 4.5, air: 1.15, least: 4, most: 15 }
+// A restart spot this near a line is on it, and the least a ball from there heads in.
+const onLineBy = 0.5, inwardLeast = Math.sin(degrees(12))
 const kicks = ['shot', 'pass', 'lob']
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x))
@@ -33,8 +37,8 @@ const struck = (angle, speed, dh, receiver = -1) =>
   ({ du: Math.cos(angle) * speed, dv: Math.sin(angle) * speed, dh, receiver })
 const charge = (action) => clamp(action.power || 0, 0, 1)
 
-/** How fast a ground pass of d metres is struck. */
-export const passSpeedFor = (d) => clamp(5.5 + 0.3 * d, 8, 17)
+/** How fast a ground pass of d metres is struck: it arrives at about 8 m/s. */
+export const passSpeedFor = (d) => clamp(8.6 + 0.3 * d, 9.5, 17)
 
 /**
  * Whether no opponent can cut out a ball sent from one point to another: each
@@ -48,7 +52,8 @@ export function laneSafe(from, to, opponents, speed) {
     const along = (p.u - from.u) * u + (p.v - from.v) * v
     if (along < 0 || along > length + 0.5) return true
     const aside = Math.abs((p.u - from.u) * v - (p.v - from.v) * u)
-    const pace = Math.max(2, Math.hypot(p.du, p.dv))
+    // A person can spring at it from standing.
+    const pace = Math.max(p.human ? 5 : 2, Math.hypot(p.du, p.dv))
     return aside > (pace * along) / speed + 0.6
   })
 }
@@ -71,6 +76,20 @@ function aimed(p, { fu, fv }) {
   return Math.hypot(fu, fv) > 1e-6 ? Math.atan2(fv, fu) : Math.atan2(p.fv, p.fu)
 }
 
+/** A restart from a line cannot be played out over it: the aim is turned in. */
+function infield(s, angle) {
+  if (s.phase !== 'restart' || !s.restart) return angle
+  const field = court(s.pitch, s.format)
+  const turned = (part, at, half) => {
+    if (Math.abs(at) < half - onLineBy) return part
+    const inward = -Math.sign(at)
+    return inward * Math.max(inwardLeast, inward * part)
+  }
+  const u = turned(Math.cos(angle), s.restart.u, field.halfLength)
+  const v = turned(Math.sin(angle), s.restart.v, field.halfWidth)
+  return Math.atan2(v, u)
+}
+
 /** A shot near the goal mouth bends toward the corner farther from the keeper. */
 function assisted(s, p, angle) {
   const field = court(s.pitch, s.format), dir = s.sides[p.team]
@@ -89,30 +108,38 @@ function assisted(s, p, angle) {
   return angle + LEVELS[s.level].assist * off(corners[pick ? 1 : 0])
 }
 
+/** A person striking a ball they have not brought under control. */
+const firstTime = (s, p) => p.human !== null && s.owner !== p.slot && s.phase === 'live'
+
+/** How far off its aim a shot may go. */
+const wildness = (s, p, power) =>
+  (power > shot.blaze ? shot.scatter : 0) + (firstTime(s, p) ? shot.snatch * power : 0)
+
 function shotFor(s, p, aim, power) {
   let angle = p.human === null ? aim : assisted(s, p, aim)
   let dh = shot.lift + shot.arc * power * power
-  if (power > shot.blaze) {
-    // Drawn from the seed without moving it, so a preview matches the kick.
-    angle += (draw(s)[0] * 2 - 1) * shot.scatter
-    dh += shot.extra
-  }
+  const spread = wildness(s, p, power)
+  // Drawn from the seed without moving it, so a preview matches the kick.
+  if (spread) angle += (draw(s)[0] * 2 - 1) * spread
+  if (power > shot.blaze) dh += shot.extra
   return struck(angle, shot.slow + (shot.fast - shot.slow) * power, dh)
 }
 
-/** The team mate a pass or lob is meant for, null if none is near the aim. */
-function mateFor(s, p, angle, lofted) {
+/** The team mate a pass or lob is meant for, null if none is within reach of the aim. */
+function mateFor(s, p, angle, lofted, within = cone) {
   const others = s.players.filter((q) => s.tick >= q.offUntil && q !== p)
   const opponents = others.filter((q) => q.team !== p.team)
   let best = null, most = -Infinity
   for (const mate of others) {
     if (mate.team !== p.team) continue
     const off = Math.abs(turn(bearing(s.ball, mate) - angle))
-    if (off > cone) continue
+    if (off > within) continue
     const d = apart(s.ball, mate)
     // A lob goes over whoever stands in the lane.
     const safe = lofted || laneSafe(s.ball, mate, opponents, passSpeedFor(d))
-    const score = 2 * (1 - off / cone) + (safe ? 2 : 0) - d / 40
+    // Looking all round, the keeper is the last resort.
+    const back = within > cone && mate.role === 'keeper' ? 1 : 0
+    const score = 2 * (1 - off / within) + (safe ? 2 : 0) - d / 40 - back
     if (score > most) [best, most] = [mate, score]
   }
   return best
@@ -121,8 +148,12 @@ function mateFor(s, p, angle, lofted) {
 /** Where a runner will be after so many seconds. */
 const ahead = (p, seconds) => ({ u: p.u + p.du * seconds, v: p.v + p.dv * seconds })
 
+// At their own restart a person's pass goes to someone even with their back to all.
+const anyMate = (s, p, aim) =>
+  (s.phase === 'restart' && p.human !== null ? mateFor(s, p, aim, false, Math.PI) : null)
+
 function passFor(s, p, aim) {
-  const mate = mateFor(s, p, aim, false)
+  const mate = mateFor(s, p, aim, false) ?? anyMate(s, p, aim)
   if (!mate) return struck(aim, free, 0)
   const d = apart(s.ball, mate), speed = passSpeedFor(d)
   const angle = p.human === null ? aim : bearing(s.ball, ahead(mate, d / speed))
@@ -134,8 +165,19 @@ function lobFor(s, p, aim) {
   const spot = mate && ahead(mate, flight)
   const d = spot ? apart(s.ball, spot) : free
   const angle = !spot || p.human === null ? aim : bearing(s.ball, spot)
-  const speed = clamp((lob.over * d) / lob.time, lob.slow, lob.fast)
+  // Thrown from the hands it flies from higher up and runs on, so it goes softer.
+  const softer = s.hands && s.owner === p.slot ? lob.thrown : 1
+  const speed = clamp((lob.over * d * softer) / lob.time, lob.slow, lob.fast)
   return struck(angle, speed, lob.up, mate ? mate.slot : -1)
+}
+
+/** A person throws as hard as they charge; a CPU as far as its mate is. */
+function throwFor(s, p, aim, power) {
+  const mate = p.human === null ? mateFor(s, p, aim, true) : null
+  const speed = mate
+    ? clamp(apart(s.ball, mate) / thrown.air, thrown.least, thrown.most)
+    : thrown.slow + thrown.more * power
+  return struck(aim, speed, mate ? thrown.loop : thrown.up, mate ? mate.slot : -1)
 }
 
 /**
@@ -150,8 +192,8 @@ function lobFor(s, p, aim) {
 export function kickFor(s, slot, action) {
   if (!kicks.includes(action.kind)) throw Error('Not a kick: ' + action.kind)
   const p = s.players[slot]
-  const aim = aimed(p, action), power = charge(action)
-  if (throwing(s, slot)) return struck(aim, thrown.slow + thrown.more * power, thrown.up)
+  const aim = infield(s, aimed(p, action)), power = charge(action)
+  if (throwing(s, slot)) return throwFor(s, p, aim, power)
   if (action.kind === 'shot') return shotFor(s, p, aim, power)
   return action.kind === 'pass' ? passFor(s, p, aim) : lobFor(s, p, aim)
 }
@@ -170,8 +212,8 @@ export function launch(s, slot, action) {
   const byHand = throwing(s, slot)
   const kind = byHand ? 'throw' : action.kind
   const power = charge(action)
-  const blazed = !byHand && kind === 'shot' && power > shot.blaze
-  const released = release(addTouch(blazed ? draw(s)[1] : s, slot, kind))
+  const scattered = !byHand && kind === 'shot' && wildness(s, s.players[slot], power) > 0
+  const released = release(addTouch(scattered ? draw(s)[1] : s, slot, kind))
   const cooled = setPlayer(released, slot, { cool: s.tick + TIMES.cooldown, buffered: null })
   const ball = { ...s.ball, h: byHand ? thrown.from : s.ball.h, du, dv, dh }
   return emit({ ...cooled, ball }, kind, { slot, team: s.players[slot].team, power })

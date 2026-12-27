@@ -9,7 +9,7 @@ import { volleying } from './kicks.js'
 import { ballRadius } from '../soccer.js'
 
 // A carried ball: how far ahead, how hard it is drawn there, and how fast.
-const walkLead = 0.55, sprintLead = 0.9, pull = 12, fastest = 14, settle = 4
+const walkLead = 0.5, sprintLead = 0.75, pull = 12, fastest = 14, settle = 4
 // Turning back at a run leaves it behind, once it has been gathered.
 const runOn = 6.5, turnCos = Math.cos((120 * Math.PI) / 180), gathering = ticks(0.2)
 // A carrier this far from the ball has been moved away from it.
@@ -116,13 +116,18 @@ function steal(s, owner, thief) {
   return knockedOff(s, owner, thief, 'steal', ball)
 }
 
-const protection = (s, owner) => (owner.human === null ? TIMES.protect : LEVELS[s.level].protect)
+// How long a new ball cannot be taken. A CPU holds it off a person for longer.
+function protection(s, owner, thief) {
+  if (owner.human !== null) return LEVELS[s.level].protect
+  return thief.human === null ? TIMES.protect : LEVELS[s.level].guard
+}
 
 /** A lunge that gets a foot to an opponent's ball wins it. Fouls come later. */
 function tackled(s, owner) {
-  if (s.ball.h >= REACH.trapHeight || s.tick - s.ownedAt < protection(s, owner)) return null
+  if (s.ball.h >= REACH.trapHeight) return null
   const by = s.players.find((p) => p.team !== owner.team && p.lunge && s.tick <= p.lunge.until &&
-    !p.lunge.hit && s.tick >= p.stun && s.tick >= p.offUntil && apart(p, s.ball) <= foot)
+    !p.lunge.hit && s.tick >= p.stun && s.tick >= p.offUntil && apart(p, s.ball) <= foot &&
+    s.tick - s.ownedAt >= protection(s, owner, p))
   if (!by) return null
   const ball = { ...s.ball, du: by.lunge.fu * poke, dv: by.lunge.fv * poke, dh: 0 }
   return knockedOff(setPlayer(s, by.slot, { lunge: { ...by.lunge, hit: true } }), owner, by, 'tackle', ball)
@@ -157,7 +162,7 @@ function contested(s, owner) {
   if (!near.length) return s.contest ? { ...s, contest: null } : s
   const thief = near.find((q) => q.slot === s.contest?.slot)
   if (!thief) return { ...s, contest: { slot: nearest(near, s.ball).slot, since: s.tick } }
-  if (s.tick - s.contest.since < TIMES.contest || s.tick - s.ownedAt < protection(s, owner)) return s
+  if (s.tick - s.contest.since < TIMES.contest || s.tick - s.ownedAt < protection(s, owner, thief)) return s
   return steal(s, owner, thief)
 }
 
@@ -189,9 +194,18 @@ const forMate = (s, p) => {
   return touch?.team === p.team && meant.includes(touch.kind)
 }
 
+// A keeper's throw or roll out of his hands cannot be charged down.
+const released = ticks(0.35)
+
+function thrownOut(s, p) {
+  const [held, out] = [s.touches.at(-2), s.touches.at(-1)]
+  return held?.kind === 'catch' && out.slot === held.slot && meant.includes(out.kind) &&
+    out.team !== p.team && s.tick - out.tick < released
+}
+
 /** Whether the ball is coming too hard for this player to do anything but block. */
 const blocks = (s, p) => Math.hypot(s.ball.du, s.ball.dv) > REACH.bodySpeed &&
-  s.ball.h < REACH.bodyHeight && s.tick >= p.offUntil && s.tick >= p.cool &&
+  s.ball.h < REACH.bodyHeight && s.tick >= p.offUntil && s.tick >= p.cool && !thrownOut(s, p) &&
   !forMate(s, p) && !volleying(s, p)
 
 /** A ball touched but not held: it changes course and anyone's claim is late. */
@@ -241,7 +255,7 @@ function touched(s) {
   const b = s.ball
   if (b.h >= REACH.trapHeight) return s
   const near = s.players.filter((p) =>
-    able(s, p) && s.tick >= p.cool && apart(p, b) <= REACH.trap && !gettingAway(b, p))
+    able(s, p) && s.tick >= p.cool && apart(p, b) <= REACH.trap && !gettingAway(b, p) && !thrownOut(s, p))
   if (!near.length) return s
   const p = nearest(near, b)
   if (Math.hypot(b.du - p.du, b.dv - p.dv) > REACH.trapSpeed) return cushioned(s, p)
