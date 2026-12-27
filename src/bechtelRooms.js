@@ -134,7 +134,10 @@ function linearSuite(k, window, beds) {
       bedroom(k, window, start + bay * (i + 0.5), -k.d, 0, i % 2 === 0 ? 1 : -1, i === count - 1)
     }
   }
-  window(k.fixture(center, -k.d, 0), 0, b - a - 0.47, 0.703, true)
+  // Housing's six- and eight-bed plans leave concrete returns wider
+  // than the usual jamb. Scale the opening by the adjacent bedroom pitch.
+  const glass = beds === 6 ? 2.84 : beds === 8 ? 3.93 : b - a - 0.47
+  window(k.fixture(center, -k.d, 0), 0, glass, 0.703, true, beds === 8)
   const [leftWall,rightWall] = beds===4 ? [-k.w,-2.049] : beds===6 ? [-.203,4.743] : [-2.57,3.234]
   suiteCeiling(k,leftWall,rightWall,.06,k.d,center,b-a)
   for (let x = -k.w + 1.4; x < k.w; x += 3.25)

@@ -63,7 +63,7 @@ export function daylight(k, suites = false) {
     c.fillStyle = '#fff9eb24'
     c.fillRect(0, 0, w, h)
   })
-  return (f, x, width, sill = 0.86, suite = false) => {
+  return (f, x, width, sill = 0.86, suite = false, paired = false) => {
     const head = suite ? k.h - .06 : 2.44
     const height = head - sill, y = sill + height / 2
     const pane = f.panel(x, y, 0.048, width, height, sky)
@@ -73,16 +73,17 @@ export function daylight(k, suites = false) {
     f.box(x, sill, 0.11, width + 0.14, 0.055, 0.22, '#c7bcae')
     const bays = Math.ceil(width / (suite ? 1.02 : 1.3))
     for (let i = 0; i <= bays; i++)
-      f.box(x + width * (i / bays - 0.5), y, 0.094, 0.064, height, 0.096, steel, 'metal')
+      f.box(x + width * (i / bays - 0.5), y, 0.094, paired && i === bays/2 ? .126 : .064, height, 0.096, steel, 'metal')
     for (const v of [sill, suite ? 2.196 : 2.04, head])
       f.box(x, v, 0.098, width, 0.052, 0.089, steel, 'metal')
     if (suite) {
-      // Flat outer shades behind the dark frames. Lower opening lights
-      // at both ends, with a narrow rail above the latch.
+      // The four-light lounge in ZGF's photos has two pairs, each
+      // with the smaller opening sash on its right.
       for (let i=0; i<4; i++)
         f.box(x, head-.119*(i+1), .071, width, .026, .036, '#525459', 'metal')
-      for (const s of sides) {
-        const pane = width / bays, u = x + s*(width-pane)/2
+      const pane = width / bays
+      for (const i of [paired ? 1 : 0, bays - 1]) {
+        const u = x + pane * (i + 0.5 - bays/2)
         f.box(u, 1.746, .124, pane-.05, .084, .067, steel,'metal')
         f.box(u, 1.702, .161, .146, .025, .048, frame,'metal')
       }

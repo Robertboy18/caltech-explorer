@@ -44,6 +44,20 @@ test.each([5,6,7,8])('suite %i has shaded lounge glazing and the lowered service
     expect(boxes.filter(([,y,,W,H])=>y>2&&y<2.76&&H<.04&&W>2.3)).toHaveLength(4)
     const latches=boxes.filter(([,y,,w])=>y>1.6&&y<1.8&&w===.146)
     expect(latches).toHaveLength(2)
+    if (level === 6 || level === 7) {
+      // Scale the lounge lights from the adjacent bedroom bays on each plan.
+      const [width, count, center] = level === 6 ? [2.84, 3, 2.52] : [3.93, 4, 0]
+      expect(pane.geometry.parameters.width).toBeCloseTo(width)
+      expect(pane.position.x).toBeCloseTo(center)
+      const uprights = boxes.filter(([,,,w,h,d]) => w < .18 && Math.abs(h-H) < .01 && d === .096)
+      expect(uprights).toHaveLength(count+1)
+      uprights.forEach(([x],i) => expect(x).toBeCloseTo((i/count-.5)*width))
+      if (level === 7) {
+        expect(uprights[2][3]).toBeGreaterThan(uprights[1][3])
+        expect(latches[0][0]).toBeCloseTo(-width/8)
+        expect(latches[1][0]).toBeCloseTo(width*3/8)
+      }
+    }
     for (const [x,y,z,,h,d] of latches) {
       const rail=boxes.find(([u,v,,,height])=>x===u && v>1.7 && height===.084)
       expect(rail).toBeDefined()
