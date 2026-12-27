@@ -360,3 +360,26 @@ test.each([
   }
   expect(Math.hypot(p.x-before.x,p.z-before.z)).toBeGreaterThan(.1)
 })
+
+test.each([
+  [74.17, -322.66, 11.31, 0],
+  [74.03, -322.45, 11.14, 2],
+  [72.49, -322.60, 8.80, 0],
+])('occupied treads admit arriving visitors at %s, %s without changing flights', (x,z,y,mode) => {
+  const {a,b,s,pose} = visitors()
+  b.pose = pose(x,z,y,mode)
+  const landing = teammateLanding(s,a,b,1000)
+  const spawn = acceptMove(s,a,{...b.pose},1000,true).pose
+  for (const p of [spawn,landing]) {
+    expect(p).toBeTruthy()
+    expect(Math.abs(p.y-y)).toBeLessThan(.555)
+    expect(Math.hypot(p.x-x,p.z-z)).toBeGreaterThanOrEqual(.58)
+    const floor = residenceFloor(ground,p)
+    floor.restoreHeight(p.y)
+    expect(floor(p.x,p.z)).toBeCloseTo(p.y,2)
+    const blocked = (x,z,wheel) => !!obstruction(at,empty,floor,x,z,undefined,!wheel,wheel)
+    if (p.mode === 2) expect(canRide(p.x,p.z,p.yaw,floor,blocked)).toBe(true)
+    else expect(obstruction(at,empty,floor,p.x,p.z)).toBeFalsy()
+  }
+  expect(spawn.mode).toBe(mode)
+})

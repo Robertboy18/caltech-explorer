@@ -26,6 +26,9 @@ export function teammateLanding(s, p, target, now) {
   // The same pavement can be three storeys below a teammate. Resolve
   // the height from the baked rectangles, never from arbitrary client y.
   const tier = room || mode === 1 ? undefined : deckAt(ground.northDeck,x,z,y)
+  // On a single narrow flight the next clear tread can be less than
+  // a metre away. Still leave more than the shared .58 m body clearance.
+  if (tier) radii.push(.7)
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(ground.northDeck,x,z,tier) : ground(x,z)
   for (const tolerance of tolerances) for (const r of radii) {
     const count = r ? (r > 5 ? 32 : tier ? 24 : 12) : 1

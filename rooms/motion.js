@@ -222,27 +222,43 @@ function fitsLanding(at, tier, substitute = false) {
 }
 
 const centimetre = v => Math.round(v * 100) / 100
+// Two 175 mm risers, allowing for rounding the original height in transit.
+const twoSteps = .35 + .005 + 1e-6
 
-// Two bikes sometimes only fit along the flight or across the turn.
-// Check both lanes against the actual slab, retaining the rider's heading
-// if possible. Use the same heading precision as subsequent pose samples.
+// On the narrow upper stair, a radial search can miss every safe spot
+// by a few centimetres. Try the actual lane centres before giving up.
 function freeLane(pose, tier, blocked, occupied) {
   const deck = ground.northDeck
-  const plate = deck.upper.find(t => t.tier === tier && t.d > .5 &&
-    Math.abs(deck.base + t.y - pose.y) < .35)
-  if (!plate) return null
   const along = Math.cos(pose.yaw) < 0 ? 3.14 : 0
   const across = Math.sin(pose.yaw) < 0 ? -1.57 : 1.57
-  const inset = plate.d - .24
-  const offsets = [[plate.w / 2, inset], [plate.w / 2, -inset], [plate.w / 4, 0]]
-  for (const yaw of [pose.yaw, along, across]) {
-    for (const side of [-1, 1]) {
-      for (const [dx, dz] of offsets) {
-        const x = centimetre(plate.x + side * dx)
-        const z = centimetre(plate.z + dz)
-        const at = { ...pose, x, z, y: deck.base + plate.y, yaw }
-        if (!blocked(at) && !occupied(at) && fitsLanding(at, tier, true)) return at
+  const headings = pose.mode === 2 ? [pose.yaw, along, across] : [pose.yaw]
+  function space(t, yaw, dx = 0, dz = 0) {
+    const x = centimetre(t.x + dx), z = centimetre(t.z + dz)
+    const at = { ...pose, x, z, y: deck.base + t.y, yaw }
+    if (!blocked(at) && !occupied(at) && fitsLanding(at, tier, true)) return at
+  }
+  const plate = deck.upper.find(t => t.tier === tier && t.d > .5 &&
+    Math.abs(deck.base + t.y - pose.y) <= twoSteps)
+  if (plate) {
+    const inset = plate.d - .24
+    const offsets = [[plate.w / 2, inset], [plate.w / 2, -inset], [plate.w / 4, 0]]
+    for (const yaw of headings) {
+      for (const side of [-1, 1]) {
+        for (const [dx, dz] of offsets) {
+          const at = space(plate, yaw, side * dx, dz)
+          if (at) return at
+        }
       }
+    }
+  }
+  // Mid-flight there may only be room in single file. Choose another
+  // tread on the same run within three risers, never across the rail.
+  for (const yaw of headings) {
+    for (const t of deck.upper) {
+      if (t.tier !== tier || t.d > .5 || Math.abs(t.x - pose.x) > t.w) continue
+      if (Math.abs(deck.base + t.y - pose.y) > .54) continue
+      const at = space(t, yaw)
+      if (at) return at
     }
   }
   return null
@@ -279,7 +295,7 @@ function arrival(s, p, pose, deck) {
         at.x = centimetre(at.x)
         at.z = centimetre(at.z)
         at.y = clearDeck(ground.northDeck, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
-        if (at.y === undefined || Math.abs(at.y - pose.y) > .35 || !fitsLanding(at, tier, true)) continue
+        if (at.y === undefined || Math.abs(at.y - pose.y) > twoSteps || !fitsLanding(at, tier, true)) continue
       }
       if (
         !blocked(at) &&
@@ -293,7 +309,7 @@ function arrival(s, p, pose, deck) {
       }
     }
   }
-  if (!step && tier && pose.mode === 2) return freeLane(pose, tier, blocked, occupied)
+  if (!step && tier) return freeLane(pose, tier, blocked, occupied)
   return step
 }
 
