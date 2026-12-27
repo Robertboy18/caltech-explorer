@@ -16,6 +16,7 @@ const frame = '#493730',
   edge = '#574034',
   soffit = '#bf8959'
 const half = galleryWidth / 2
+const railInset = 0.037
 
 function point(d, u, y, v) {
   const [x, z] = wingPoint(d, u, v)
@@ -36,13 +37,19 @@ function guard(b, d, a, v, y, c, w, h, boards = fence) {
   const yaw = d.angle - Math.atan2(dv, delta),
     pitch = Math.atan2(h - y, run)
   const len = Math.hypot(run, h - y)
+  // The Housing photo shows pale boards fastened over two broad rails,
+  // with their tips hanging below the gallery lip. Keep the existing
+  // contact width and leave the darker stair guards and end returns alone.
+  const gallery = boards === fence && dv === 0
   const top = boards === fence ? '#887a6a' : edge
-  for (const t of [0.127, 0.993])
-    b.box(x, (y + h) / 2 + t, z, len + 0.018, 0.078, 0.079, top, yaw, pitch)
+  const rise = gallery ? 0.184 : 0.078
+  for (const t of gallery ? [-0.012, 0.94] : [0.127, 0.993])
+    b.box(x, (y + h) / 2 + t, z, len + 0.018, rise, 0.079, top, yaw, pitch)
   b.contacts?.box(x, z, run, 0.09, yaw, Math.min(y, h) - 0.116, Math.max(y, h) + 1.058)
   const count = Math.max(1, Math.round(run / 0.148))
+  const face = gallery ? Math.sign(v) * (half + 0.006) : v
   function at(k, offset) {
-    return point(d, a + delta * k, y + (h - y) * k + offset, v + dv * k)
+    return point(d, a + delta * k, y + (h - y) * k + offset, face + dv * k)
   }
   for (let i = 0; i < count; i++) {
     const p = (i + 0.153) / count,
@@ -52,7 +59,7 @@ function guard(b, d, a, v, y, c, w, h, boards = fence) {
 }
 
 function edgeRails(b, d, y, side) {
-  const v = side * (half - 0.037)
+  const v = side * (half - railInset)
   const draw = (a, c) => {
     if (c - a > 0.056) guard(b, d, a, v, y + a * d.grade, c, v, y + c * d.grade)
   }
