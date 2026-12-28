@@ -2,6 +2,7 @@ import { gatesWest } from './gatesStairs'
 export { gatesWest }
 import { flightBridge as bridge } from './flightLabPlan'
 import { hedge } from './walkDetails'
+import { spaldingWest, spaldingWestFace } from './spaldingDoors'
 
 const cream='#ede5da', trim='#d6c9b7', steel='#29272a', silver='#cbcaca'
 const sides=[-1,1]
@@ -11,8 +12,9 @@ const bronze='#3a3028', rail='#4b3e31', recess='#2a231e', hollow='#11100f'
 function bronzeLeaf(c,plane,box){
   for(const s of sides)box(c+s*.4425,1.32,.07,2.6,.248,.034,rail)
   for(const [v,H] of [[.12,.22],[1.66,.11],[2.52,.16]])box(c,v,.825,H,.246,.034,rail)
-  for(const s of sides)plane(c+s*.136-.025,.225,.05,1.39,.26,rail)
-  for(const s of [-1,0,1])plane(c+s*.272-.11,.23,.22,1.375,.237,recess)
+  // Three broad relief panels, stacked, with a rail between each.
+  for(const v of [.645,1.125])plane(c-.38,v,.76,.05,.26,rail)
+  for(const v of [.23,.71,1.19])plane(c-.38,v,.76,.4,.237,recess)
   box(c,.92,.035,.09,.251,.03,'#8d7950')
   // Small square pierced grille.
   plane(c-.2,1.92,.4,.4,.237,hollow)
@@ -138,6 +140,9 @@ function gatesThreshold(u,plane,box) {
   for(let i=-3;i<=3;i++)box(u,y+i*.148,.34,.027,.316,.302,rail)
 }
 
+// Secondary south door, centred on its stair instead of the window bay above.
+const gatesSecondary={bay:14,u:54.935,floor:.11,width:1.64}
+
 function gatesWestWall(L,h,floor,plane){
   const {u,mouth,height}=gatesWest,left=u-mouth/2,right=u+mouth/2
   plane(0,-4,left,h+4,0,cream)
@@ -156,6 +161,41 @@ function bandedSconce(x,v,box){
     box(x+s*.06,v,.014,.42,.255,.014,steel)
     box(x,v+s*.3,.035,.17,.16,.035,steel)
   }
+}
+
+// Silver glazed door for the pond side. Members abut without crossing.
+// w and H are the leaf opening. The frame adds 10 cm at each jamb and the head.
+function pondDoor(u,sill,w,H,leaves,plane,box){
+  const leaf=w/leaves,v=sill+H/2
+  plane(u-w/2,sill,w,H,.05,'#333842')
+  for(const s of sides)box(u+s*(w/2+.05),v,.1,H,.06,.12,silver)
+  box(u,sill+H+.05,w+.2,.1,.06,.12,silver)
+  for(let k=0;k<leaves;k++){
+    const c=u+(k-(leaves-1)/2)*leaf,latch=k?-1:1
+    for(const s of sides)box(c+s*(leaf/2-.04),v,.07,H,.07,.06,silver)
+    box(c,sill+.11,leaf-.15,.22,.07,.06,silver)
+    box(c,sill+H-.05,leaf-.15,.1,.07,.06,silver)
+    box(c+latch*(leaf/2-.04),sill+1.05,.035,.36,.12,.04,steel)
+  }
+}
+
+// Building 046 pond front. Axes come from the field notes. Window heights are estimates.
+const pondSill=-.93, pondLamp=pondSill+1.95
+function pondFront(i,h,light,plane,box){
+  // Keep the upper rows, but clear the door head on a lower wall.
+  const first=Math.max(2.9,Math.min(5.9,h-1.9))
+  for(const u of i?[1.39]:[5.05,8.23,11.51,14.51])
+    for(let v=first;v<h-1;v+=3.85)light(u,v,1.12,1.91)
+  if(i){
+    pondDoor(1.105,pondSill,1.64,2.4,2,plane,box)
+    return
+  }
+  for(const u of [5.05,8.23,11.51]){
+    light(u,.62,1.12,1.3,2,1)
+    for(const s of sides)box(u,.62+s*.5,1.12,.03,.15,.03,steel)
+    for(let k=0;k<6;k++)plane(u+(k-2.5)*.2-.011,-.03,.022,1.3,.17,steel)
+  }
+  bandedSconce(14.24,pondLamp,box)
 }
 
 function gatesWestPortal(floor,plane,box){
@@ -200,14 +240,21 @@ export function oliveLabFace(o,i,L,plane,box){
   const field=o.lab?.fields[rear?(i<=10?1:2):0]
   const h=field?field.deck-o.base:o.h
   const west=code==='044'&&i===gatesWest.edge, westFloor=gatesWest.floorY-o.base
+  const spalding=code==='041'&&i===spaldingWest.edge
   if(west)gatesWestWall(L,h,westFloor,plane)
   else if(code==='044' && !i){
     const center=5.5*L/Math.round(L/3.73)
     plane(0,-4,center-1.2,h+4,0,cream)
-    plane(center+1.2,-4,L-center-1.2,h+4,0,cream)
+    // Carry the north wall of the walk up and over both inset pairs.
+    const { u, floor, width } = gatesSecondary
+    const left=u-width/2, right=u+width/2
+    plane(center+1.2,-4,left-center-1.2,h+4,0,cream)
+    plane(right,-4,L-right,h+4,0,cream)
+    plane(left,floor+2.64,width,h-floor-2.64,0,cream)
+    plane(left,-4,width,floor+4,0,cream)
     plane(center-1.2,7.64,2.4,h-7.64,0,cream)
     plane(center-1.2,-4,2.4,4.7,0,cream)
-  }else plane(0,-4,L,h+4,0,cream)
+  }else if(!spalding)plane(0,-4,L,h+4,0,cream)
   if(!o.lab)box(L/2,h,L,.13,.015,.16,cream)
 
   function light(u,v,w,H,n=4,k=5,frame=steel,d=.045){
@@ -224,14 +271,21 @@ export function oliveLabFace(o,i,L,plane,box){
     box(u,v-H/2-.09,w+.23,.09,d+.035-back/2,.18+back,trim)
   }
   function portal(u,floor,w){
-    box(u,floor+1.36,w+.65,2.78,.09,.21,trim)
-    box(u,floor+2.79,w+.78,.15,.17,.36,cream)
-    box(u,floor+1.32,w,2.64,.2,.07,'#302322')
+    // B95: deep stone returns, dark glazed pair and plaques. Keep the
+    // bronze lettering over clear plaster, below the belt course.
+    box(u,floor+1.36,w+.65,2.78,-.495,.05,trim)
+    box(u-1.56,floor+1.38,.57,.3,.128,.04,'#527168')
+    box(u-1.119,floor+1.45,.15,.19,.136,.04,steel)
+    for(const s of sides) box(u+s*1.438,.945,1.236,1.73,.037,.092,'#e2d6c6')
+    box(u,floor-.05,w,.1,-.23,.48,'#bfb5a8')
+    box(u,floor+2.72,w+.78,.16,-.18,.61,cream)
+    box(u,floor+1.32,w,2.64,-.435,.07,'#302322')
     for(const s of sides){
       const x=u+s*(w/2+.67)
-      light(u+s*w/4,floor+1.92,w*.41,1.18,3,3,steel,.24)
-      box(u+s*w/4,floor+.6,w*.39,.84,.25,.07,'#46312b')
-      box(u+s*.09,floor+1.12,.043,.32,.32,.06,'#c19957')
+      box(u+s*.91,floor+1.32,.18,2.64,-.185,.57,cream)
+      light(u+s*w/4,floor+1.82,w*.40,1.38,3,3,steel,-.36)
+      box(u+s*w/4,floor+.49,w*.39,.78,-.386,.046,'#46312b')
+      box(u+s*.09,floor+1.06,.043,.32,-.31,.18,'#c19957')
       box(x,floor+2,.09,.76,.12,.23,steel)
       box(x,floor+2.12,.22,.41,.26,.21,'#bb9455')
       for(const t of sides)box(x,floor+2.12+t*.23,.27,.06,.26,.27,steel)
@@ -246,6 +300,8 @@ export function oliveLabFace(o,i,L,plane,box){
       light(u,.53,1.46,1.57)
       if(i>=11)light(u,4.46,1.46,1.57)
     }
+  }else if(spalding){
+    spaldingWestFace(o,L,h,plane,box)
   }else if(code==='041'){
     // Recessed buff strips in groups, keeping the photographed east and north elevations.
     const groups=Math.round(L/15)
@@ -291,17 +347,21 @@ export function oliveLabFace(o,i,L,plane,box){
     gatesWestFace(L,westFloor,light,plane,box)
   }else if(code==='044'){
     const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
+    const {bay,u:doorU,floor,width}=gatesSecondary
     for(let j=0;j<count;j++){
-      const u=pitch*(j+.5),door=!i&&(j===5||j===12)
+      const u=pitch*(j+.5),door=!i&&(j===5||j===bay)
       const primary=door&&j===5
       if(primary)gatesThreshold(u,plane,box)
-      else if(door)portal(u,.18,1.64)
+      else if(door)portal(doorU,floor,width)
       else{
-        box(u,.92,pitch,2,.036,.085,'#e2d6c6')
-        box(u,1.87,pitch,.12,.11,.25,cream)
+        // Keep the plain margin centred on the offset door, clear of its lamps.
+        const shift=!i&&Math.abs(j-bay)===1?doorU-pitch*(bay+.5):0
+        const run=pitch-(j-bay)*shift
+        box(u+shift/2,.92,run,2,.036,.085,'#e2d6c6')
+        box(u+shift/2,1.87,run,.12,.11,.25,cream)
         const well = !i && Math.abs(j-5) === 1 ? u + Math.sign(j-5)*.98 : u
         light(well,.67,1.19,.56,6,1,steel,.09)
-        if (!i && Math.abs(j-5) <= 2) {
+        if (!i && (Math.abs(j-5) <= 2 || Math.abs(j-bay) === 1)) {
           for(let k=-5;k<=5;k++) plane(well+k*.156-.011,.15,.022,1.01,.246,steel)
           box(well,1.161,1.596,.03,.181,.131,steel)
         }
@@ -311,16 +371,14 @@ export function oliveLabFace(o,i,L,plane,box){
       light(u,9.72,1.19,1.86)
     }
   }else if(code==='045'&&i===1){
-    // Solid stair core and offset service entrance on the pond side.
-    for(const v of [5.61,9.39])light(4.96,v,2.91,1.66,6,4)
-    portal(5.68,.48,1.18)
-    for(let j=0;j<5;j++){
-      const u=8.21+j*1.45
-      for(const v of [5.61,9.39])light(u,v,.76,1.62,2,4)
-      if(j<3)light(u,2.27,.76,2.68,2,5)
-    }
-    box(9.7,.85,5.6,.12,.1,.26,trim)
-    portal(13.63,0,1.49)
+    // One narrow pond-side door in a mostly plain wall, from the field notes.
+    const sill=Number.isFinite(o.base)?-1.435-o.base:.078
+    for(const v of [5.61,9.39])light(9.18,v,2.91,1.66,6,4)
+    pondDoor(10.42,sill,1.03,2.24,1,plane,box)
+    box(8.26,sill+1.5,.3,.3,.02,.04,'#326385')
+    for(const u of [5.17,11.97])bandedSconce(u,sill+1.95,box)
+  }else if(code==='046'&&(i===0||i===2)){
+    pondFront(i,h,light,plane,box)
   }else if(code==='045' && (i===0||L>12)){
     const count=i?Math.round(L/5.85):11
     for(let j=0;j<count;j++){
@@ -341,6 +399,7 @@ export function oliveLabFace(o,i,L,plane,box){
     const count=Math.floor(L/2.95)
     for(let j=0;j<count;j++)
       for(let v=2.05;v<h-1;v+=3.85)light((j+.5)*L/count,v,1.12,1.91)
+    if(code==='046'&&i===4)bandedSconce(1.22,pondLamp,box)
   }
   return true
 }
@@ -366,7 +425,6 @@ function screen(b){
 
 export function oliveEntries(b,g){
   screen(b)
-  b.steps.flight(36.65,115.82,0,1,5.59,1.7,true)
   for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
     const y=g(x,z)
     for(let j=0;j<5;j++){
@@ -398,16 +456,6 @@ export function oliveEntries(b,g){
   b.steps.add(115.49,level-thickness/2,mid,run,thickness,6.4,trim,-Math.PI/2,slope)
   b.box(115.49,level-thickness/2*Math.cos(tilt),mid+thickness/2*Math.sin(tilt),
     run/Math.cos(tilt),thickness,6.4,'#c7c2b9',-Math.PI/2,tilt)
-  const y=g(69.45,109.27)
-  b.tread(36.65,y+.09,114.99,1.67,.78,1.78,'#bcbab5')
-  for(let j=0;j<4;j++)b.tread(35.65-j*.34,y+.03-j*.14,114.99,.35,.61,1.78,trim)
-  for(let j=0;j<18;j++){
-    const z=115.98+j*.31,v=y+.46-j*.038
-    b.tread(36.65,v-.36,z,1.67,.72,.32,'#bcbab5')
-    if(j%4===0)for(const x of [35.85,37.41])b.box(x,v+.47,z,.046,.94,.046,silver)
-  }
-  for(const x of [35.85,37.41])for(const v of [.52,.94])
-    b.box(x,y+v+.14,118.62,.054,.054,5.6,silver,0,0,.122)
   b.box(92,g(92,20.22),20.22,17,.78,1.23,cream)
   b.box(100.97,g(101,19),19.43,1.06,.78,2.8,cream)
   hedge(b,g,100.97,18.44,0,1.78,1.44)

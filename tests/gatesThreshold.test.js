@@ -9,7 +9,8 @@ import { passableStep } from '../src/motion'
 const length = 63.8,
   pitch = length / 17
 const primary = 5.5 * pitch,
-  secondary = 12.5 * pitch
+  secondary = 54.935,
+  formerSecondary = 12.5 * pitch
 const boxes = [],
   planes = []
 oliveLabFace(
@@ -36,7 +37,8 @@ test('the tall bay and pendant replace only the second-floor window and lights a
     expect(windowAt(u, 9.72), String(j)).toBe(true)
   }
   expect(wallLights(primary, 0.78, 2.22)).toHaveLength(0)
-  expect(wallLights(secondary, 0.18, 1.64)).toHaveLength(2)
+  expect(wallLights(secondary, 0.11, 1.64)).toHaveLength(2)
+  expect(wallLights(formerSecondary, 0.18, 1.64)).toHaveLength(0)
 
   const jambs = boxes.filter(
     (p) => near(p.h, 3.3) && near(p.v, 6) && near(Math.abs(p.u - primary), 1.2),

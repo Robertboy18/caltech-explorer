@@ -2,6 +2,7 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { labApproaches } from '../src/labStoops.js'
 import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
 import { stopSolids } from '../src/tennisVerge.js'
@@ -40,6 +41,11 @@ export function flightPanels(buildings, ground) {
   }
   const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
+  if (buildings.some(o=>o.code==='041')) {
+    // The landing and rails were built from bare terrain. A second pass
+    // using the finished tread tops would add the climb twice.
+    labApproaches({box(){},tread(){},steps:{add(){},solids:{box,wall:box}}},ground.terrain)
+  }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)
   gateVerge(probe,ground)

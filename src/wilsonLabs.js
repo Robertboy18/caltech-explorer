@@ -1,3 +1,4 @@
+import { spaldingEastFace } from './spaldingDoors'
 import { steeleWest, steeleReturn } from './steeleWest'
 import { steeleWalk } from './steeleWalk'
 import { muddWest } from './muddWest'
@@ -329,6 +330,10 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     return true
   }
   if(code==='041'&&(i===0||i===5)){
+    if (i === 5) {
+      spaldingEastFace(o,L,plane,box)
+      return true
+    }
     wall('#eee3c9')
     if(!i){
       for(const s of sides)for(let j=0;j<10;j++){
@@ -349,14 +354,6 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
         for(const v of [.89,1.39])box(m+s*.17,v,.046,.045,.34,.17,metal)
         box(m+s*.17,1.14,.052,.55,.42,.052,'#bf995c')
       }
-    }else{
-      box(m,7.22,9.82,7.23,.31,.69,white)
-      window(m+2,2.03,3.1,3.01,2,1)
-      for(const s of sides){
-        box(m+2+s*1.56,2.03,.1,3.01,.22,.09,metal)
-        box(m+2+s*.14,1.8,.046,.5,.26,.061,metal)
-      }
-      box(m+2,3.5,4,.17,.93,1.92,white)
     }
     return true
   }
@@ -428,17 +425,10 @@ export function streetGardens(b,g){
     }
     hedge(b,g,x0+d*3.94,-30.9,d*3.3,0,1.24)
   }
-  // Spalding east landing with lateral flights and a continuous guard.
-  const landing=g(101,8.48)+.72
-  b.tread(102.14,landing-.58,8.48,2.91,1.16,6.6,white)
-  for(const s of sides){
-    for(let j=0;j<5;j++)b.tread(102.14,landing-.61-j*.15,8.48+s*(3.48+j*.36),2.9,1.21,.37,limestone)
-    b.box(103.51,landing+.61,8.48+s*4.13,.069,.07,1.94,iron,0,0,s*.39)
-  }
-  b.box(103.51,landing+.95,8.48,.07,.07,6.6,iron)
-  for(let j=-16;j<=16;j++)b.box(103.51,landing+.48,8.48+j*.2,.038,.95,.04,iron)
-  for(const z of [2.1,14.86]){
-    b.box(102.26,landing-.53,z,3.1,1.01,1.2,white)
+  // Spalding east. The two flights in mappedStairs leave a narrow
+  // planter at the north turn and the original bed on the south.
+  for (const [z,d] of [[1.865,.45],[14.86,1.2]]) {
+    b.box(102.26,g(101,8.48)+.19,z,3.1,1.01,d,white)
     hedge(b,g,101.3,z,2,0,1.15,true)
   }
   // Narrow terracotta skirting, .15–.22m above grade, just proud of the

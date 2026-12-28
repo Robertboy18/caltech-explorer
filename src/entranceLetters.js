@@ -33,6 +33,15 @@ export function entranceLetters(scene, buildings, ground) {
   // North elevation, directly above Guggenheim's bronze leaves.
   label([8,8,715,176], [69.455,ground(69.45,109.27)+3.314,109.048], 2.413,.593,Math.PI,
     ['DANIEL GUGGENHEIM','GRADUATE SCHOOL','OF AERONAUTICS'], '#544639')
+  // C45, 938 s. Cherng also appears on a different sign to the north.
+  label([738,102,214,62], [58.005,base('078',56.38,-71.31)+1.51,-75.95], 1.85,.54,Math.PI/2,
+    ['ANDREW & PEGGY CHERNG','DEPARTMENT OF','MEDICAL ENGINEERING'], '#eadccd')
+  // B95 at 181 s shows a second inscription on the smaller stair.
+  const gatesY = base('044',91.405,75.83)
+  label([738,178,214,30], [93.925,gatesY+1.652,75.925], 1.64,.23,0,
+    ['GATES · THOMAS'], '#584632','center','sans-serif','bold ')
+  label([738,216,214,22], [93.925,gatesY+1.439,75.925], 1.64,.168,0,
+    ['LABORATORY OF ENGINEERING'], '#584632','center','sans-serif','bold ')
   // South sidelights at Jorgensen. These predate the new Resnick Center.
   const y = base('080',131.78,-33) + 1.91
   label([968,8,524,194], [128.43,y,-33.019], 1.15,.425,0,

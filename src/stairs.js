@@ -18,6 +18,7 @@ import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hall
 import { northPorch } from './northPorch'
 import { spaldingSteps } from './spaldingSteps'
 import { houseSteps } from './houseCourts'
+import { labApproaches } from './labStoops'
 import { labSteps } from './jorgensenRamp'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
@@ -134,6 +135,7 @@ export function mappedStairs(b, data, survey, terrain) {
   lilyEntry(b)
   labEntry(b,terrain)
   labSteps(b)
+  labApproaches(b,terrain)
   northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
@@ -317,6 +319,7 @@ export function walkingSurface(survey, ground, steps) {
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
+  height.terrain = ground
   height.northDeck = steps.northDeck
   height.westDeck = steps.westDeck
   height.engineeringDeck = steps.engineeringDeck
