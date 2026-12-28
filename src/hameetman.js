@@ -404,6 +404,7 @@ export function hameetmanPassage(b, y) {
     plank(start, end, shade[(i + 3) % 7])
     plank(end, 67.88, boards[(i + 5) % 7])
   }
+  eastOpening(b, y, shade)
   for (const [i, x] of [135.33, 138.45, 141.55, 143.44].entries()) {
     for (let j = 0; j < 4; j++) {
       const z = 54.29 + 3.535 * j + (i % 2) * 1.42
@@ -419,6 +420,50 @@ export function hameetmanPassage(b, y) {
   box(146.14, 1.72, 67.961, 0.611, 0.872, 0.018, '#84654d')
   for (let i = 0; i < 14; i++)
     box(146.14, 2.032 - i * 0.051, 67.974, i % 4 ? 0.423 : 0.292, 0.012, 0.008, '#d6bf98')
+}
+
+// Brick return and timber soffit seen through the east opening from the
+// public walk. Course size and tones are estimates.
+function eastOpening(b, y, timber) {
+  const left = 145.4, right = 148.3, foot = 0.68, head = 3.88
+  const ash = '#b3b1aa', mortar = '#a48a7c'
+  const tones = ['#945a49', '#7f4739', '#9a604c', '#85493a']
+  // North faces, wound from east to west.
+  const face = (a, c, low, high, z, tint) =>
+    b.quad([c, y + low, z], [a, y + low, z], [a, y + high, z], [c, y + high, z], tint)
+  face(left, right, foot, head, 65.59, '#8a5041')
+  // The trim starts inside the pier and covers the edges of the brick sheet.
+  b.box((left + right) / 2, y + foot - 0.02, 65.583, 3, 0.04, 0.054, ash)
+  for (const x of [left - 0.02, right + 0.02])
+    b.box(x, y + 2.279, 65.587, 0.04, 3.218, 0.044, ash)
+  // Bed joints and a few bricks per course share one plane without overlap.
+  const courses = () => {
+    for (let i = 0; i < 40; i++) {
+      const v = foot + i * 0.08
+      if (i) face(left, right, v - 0.005, v + 0.005, 65.582, mortar)
+      for (const [n, k] of [i * 5, i * 5 + 4 + (i % 3)].entries()) {
+        const x = left + (k % 11) * 0.24 + (i % 2) * 0.12
+        face(x, x + 0.23, v + 0.007, v + 0.073, 65.582, tones[(i * 3 + (i >> 2) + n) % 4])
+      }
+    }
+  }
+  if (b.fine) b.fine(courses)
+  else courses()
+  // Continue the passage boards just below the pale soffit.
+  const west = 144.75, east = 149.1, north = 62.045, south = 65.6
+  const level = y + 3.894, top = y + 3.908, width = (east - west) / 40
+  for (let i = 0; i < 40; i++) {
+    const x = west + i * width
+    b.quad([x, level, north], [x + width, level, north],
+      [x + width, level, south], [x, level, south], timber[(i * 5 + (i >> 2)) % 7])
+  }
+  // Close the three open edges up to the soffit.
+  const lip = ([x, z], [u, w]) =>
+    b.quad([x, level, z], [u, level, w], [u, top, w], [x, top, z], timber[0])
+  lip([west, north], [west, south])
+  lip([east, south], [east, north])
+  lip([east, north], [west, north])
+  b.box((west + east) / 2, y + 3.885, 63.82, 3.95, 0.022, 0.05, '#f9f3da')
 }
 
 // The same split mark appears in white on the courtyard jamb and in red

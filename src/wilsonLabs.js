@@ -436,6 +436,16 @@ export function streetGardens(b,g){
     b.box(102.26,landing-.53,z,3.1,1.01,1.2,white)
     hedge(b,g,101.3,z,2,0,1.15,true)
   }
+  // Narrow terracotta skirting, .15–.22m above grade, just proud of the
+  // landing face and the south hedge foot. The flight between stays clear.
+  for(const [x,z0,z1,n] of [[103.61,5.18,11.78,11],[103.825,14.26,15.46,2]]){
+    const run=(z1-z0)/n
+    for(let j=0;j<n;j++){
+      const z=z0+(j+.5)*run
+      const low=g(x,z-run/2),high=g(x,z+run/2)
+      b.box(x,(low+high)/2+.185,z,.03,.07,Math.hypot(run,high-low),'#a9533d',0,0,-Math.atan((high-low)/run))
+    }
+  }
   const blade=new ConeGeometry(1,1,4)
   function agave(x,z,size,dy=0){
     const y=g(x,z)+dy
