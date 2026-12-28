@@ -233,11 +233,16 @@ export function braun(o,i,len,plane,box,pos,ground){
   // Flat strips over one dark panel. The cream fins hide the joins between
   // modules, so the horizontal strips can run the full width.
   function lattice(start,n,w,v,H){
-    const rows=12, cols=4, t=.07, brown='#5a3a2c'
+    // Upper glazing sits behind the screen on Wilson. Use one pane per
+    // recess so the twelve modules need not all light up together.
+    const rows=12, cols=3, t=.07, brown='#5a3a2c'
     plane(start,v,n*w,H,.035,'#241a17')
-    for(let j=0;j<n;j++)for(let k=1;k<cols;k++)
-      plane(start+(j+k/cols)*w-t/2,v,t,H,.05,brown)
-    for(let k=1;k<rows;k++)plane(start,v+k*H/rows-t/2,n*w,t,.06,brown)
+    for(let j=0;j<n;j++) {
+      plane(start+j*w,v+H*2/3,w,H/3,.055,'#794837')
+      for(let k=1;k<cols;k++)
+        plane(start+(j+k/cols)*w-t/2,v,t,H,.075,brown)
+    }
+    for(let k=1;k<rows;k++)plane(start,v+k*H/rows-t/2,n*w,t,.095,brown)
   }
 
   // lowerFrom skips that many modules of the ground-floor windows.
