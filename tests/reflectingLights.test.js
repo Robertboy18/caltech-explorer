@@ -5,6 +5,8 @@ import { pathLamps } from '../src/pathLamps'
 import { mallFurniture } from '../src/plazas'
 
 const pool = [[-61, 82.1], [-36, 82.1], [-61.25, 102.94], [-36, 101.1]]
+const study = [[110.58, -266.48], [98.41, -266.5]]
+const isStudy = (x, z) => study.some(([u, v]) => u === x && v === z)
 const ground = () => 2
 const isPool = (x, z) => pool.some(([u, v]) => u === x && v === z)
 
@@ -46,7 +48,24 @@ describe('reflecting pool pedestrian lamps', () => {
 
   test('shares one upward flared emitting diffuser', () => {
     const { shapes, cylinders } = draw()
-    expect(shapes).toHaveLength(pool.length)
+    // The shielded pair on Moore Walk uses the same tapered profile
+    // for the opaque support below its separate diffuser.
+    expect(shapes).toHaveLength(pool.length + study.length)
+    expect(shapes.filter(p => isBulb(p.c))).toHaveLength(pool.length)
+    for (const [x, z] of study) {
+      const fittings = at(shapes,x,z)
+      expect(fittings).toHaveLength(1)
+      const stem = fittings[0]
+      expect(isBulb(stem.c)).toBe(false)
+      const [foot, post, diffuser, hood] = at(cylinders, x, z)
+      expect(foot.y - foot.h / 2).toBeLessThanOrEqual(ground())
+      expect(stem.y - stem.h / 2).toBeCloseTo(post.y + post.h / 2, 2)
+      expect(stem.y + stem.h / 2).toBeCloseTo(diffuser.y - diffuser.h / 2, 2)
+      expect(isBulb(diffuser.c)).toBe(true)
+      expect(hood.y - hood.h / 2).toBeCloseTo(diffuser.y + diffuser.h / 2, 2)
+      expect(hood.r).toBeGreaterThan(diffuser.r)
+      expect(hood.y + hood.h / 2).toBeCloseTo(5.59)
+    }
     expect(new Set(shapes.map((s) => s.g)).size).toBe(1)
     const { radiusTop, radiusBottom } = shapes[0].g.parameters
     expect(radiusTop).toBeGreaterThan(radiusBottom)
@@ -78,7 +97,8 @@ describe('reflecting pool pedestrian lamps', () => {
     const { cylinders, contacts } = draw()
     for (const [x, z] of pathLamps) {
       if (isPool(x, z)) continue
-      expect(at(cylinders, x, z).map((c) => c.h)).toEqual([3.7, 0.14, 0.26])
+      const parts = isStudy(x,z) ? [0.114, 3.036, 0.088, 0.266] : [3.7, 0.14, 0.26]
+      expect(at(cylinders, x, z).map((c) => c.h)).toEqual(parts)
       expect(contacts.hits(x, z, 0.01, 5, 5.5)).toBe(true)
     }
   })
