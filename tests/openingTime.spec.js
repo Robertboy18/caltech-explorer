@@ -47,3 +47,22 @@ test('a game that takes over the clock withdraws the daylight offer', async ({ p
   // Well inside the offer's thirty seconds.
   await expect(page.locator('#daylight')).toHaveCount(0, { timeout: 5000 })
 })
+
+test.describe('night arrivals on a landscape phone', () => {
+  test.use({ viewport: { width: 843, height: 389 }, isMobile: true, hasTouch: true })
+
+  test('the daylight offer stays out of the way of the room exit', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-25T07:05:00Z'))
+    await page.addInitScript(() => localStorage.setItem('caltech.quality', 'performance'))
+    await page.goto('/#building-093')
+    await ready(page)
+    await expect(page.locator('#daylight')).toBeVisible()
+    await expect(page.locator('#interact')).toContainText('Moore')
+    await page.tap('#interact')
+    await expect(page.locator('#roomType')).toContainText('Marandi optics lab')
+    await expect(page.locator('#daylight')).toBeHidden({ timeout: 2000 })
+    await page.tap('#exitGym', { timeout: 5000 })
+    await expect(page.locator('body')).not.toHaveClass(/indoors/)
+    await expect(page.locator('#interact')).toContainText('Moore')
+  })
+})

@@ -1803,6 +1803,11 @@ dialog .friend-actions button:hover { background: #ffffff20 }
   white-space: nowrap;
   cursor: pointer;
 }
+/* On landscape phones this strip shares the row with the room exit.
+   Keep the original offer and timer for visitors who return outdoors. */
+.indoors #hud #daylight {
+  display: none;
+}
 /* Below the map on a narrow screen. */
 @media (max-width: 600px) {
   #hud #daylight {
