@@ -87,3 +87,26 @@ test('courts meeting on a shared edge inherit the uncut slope after every lighti
     }
   }
 })
+
+test('refinements reuse existing survey points and grade from the unchanged survey', () => {
+  const readOriginal = (x, z, g) => g(x, z) + g(-4, 0) - plain(-4, 0) + 0.6
+  const mesh = terrainBuffers(x, z, plain, [
+    { ...left, height: readOriginal },
+    { ...right, height: readOriginal },
+  ])
+  const grid = terrainGrid(mesh)
+  const p = mesh.attributes.position
+  const used = new Set(mesh.index.array)
+  const distinct = new Set()
+  for (let i = 0; i < p.count; i++) distinct.add([p.getX(i), p.getZ(i)].join(','))
+  expect(p.count).toBe(distinct.size)
+  expect(used.size).toBe(p.count)
+  for (const [a, b] of [
+    [-4, -1],
+    [-3, 0],
+    [1.27, 1.32],
+    [2.12, 1.12],
+  ])
+    expect(grid.elevation(a, b)).toBeCloseTo(plain(a, b) + 0.6, 5)
+  expect(grid.elevation(-2, 0.473)).toBeCloseTo(plain(-2, 0.473), 5)
+})

@@ -7,10 +7,10 @@ const west = [153.84,154.24,154.64,155.04]
 const east = [156.7,157.1,157.5,157.9]
 const gallery = [-292.72,-293.12,-293.52,-293.92]
 
-// Short bevels on both sides of each riser give the wall its own normals.
-// Keep the horizontal grade break sharper than the wheel contact patches.
+// A 12 mm bevel gives each riser a distinct face. Extra coplanar strips
+// on either side multiply across the entire terrace, including flat paving.
 function edges(lines) {
-  return lines.flatMap(v => [-.035,-.006,.006,.035].map(d => v+d))
+  return lines.flatMap(v => [-.006,.006].map(d => v+d))
 }
 
 export const averyCourt = {

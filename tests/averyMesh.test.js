@@ -80,21 +80,28 @@ test('the campus survey, detail and full-draw tile agree on the very same surfac
   for(let i=start;i<index.length;i+=3) check(i)
   expect(grid.insets.some(p => xs[p.x0] === patch.west && xs[p.x1] === patch.east &&
     zs[p.z0] === patch.north && zs[p.z1] === patch.south)).toBe(true)
+  const refined = new Uint8Array(baseCount)
   for(const inset of grid.insets) for(let j=inset.z0;j<inset.z1;j++)
     for(let i=inset.x0;i<inset.x1;i++) {
+      refined[j*stride+i] = 1
       const k=6*(j*(stride-1)+i)
       check(k)
       check(k+3)
     }
-  for (const distance of [0,2000]) {
-    apply(new T.Vector3(156+distance,2,-286), false, null, false, false)
+  for (const [distance, full] of [[0,true], [0,false], [2000,false]]) {
+    apply(new T.Vector3(156+distance,2,-286), false, null, false, full)
     const drawn = []
     for (const {geometry:g} of scene.children) {
       expect(g.attributes.position).toBe(p)
       const indices = g.index.array
       const {start,count} = g.drawRange
       for(let i=start;i<start+count;i+=3) {
-        if (indices[i] >= baseCount || indices[i+1] >= baseCount || indices[i+2] >= baseCount)
+        // Include every inserted triangle. A regraded cell can also
+        // keep all three survey slots, even at the coarser draw range.
+        const a = indices[i], b = indices[i+1], c = indices[i+2]
+        const row = Math.floor(Math.min(a,b,c)/stride)
+        const col = Math.min(a%stride,b%stride,c%stride)
+        if (a >= baseCount || b >= baseCount || c >= baseCount || refined[row*stride + col])
           drawn.push(Array.from(indices.subarray(i,i+3)).join(','))
       }
     }

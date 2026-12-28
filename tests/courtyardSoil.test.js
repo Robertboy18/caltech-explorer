@@ -83,3 +83,35 @@ test('the gravel reaches the brick walk without a strip of grass from the terrai
     expect(sample(-256.22)).toBe(false)
   }
 })
+
+test('use the actual face normal at the three Avery stair runs, before applying the stone texture', () => {
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <begin_vertex>',
+    fragmentShader:
+      '#include <map_fragment>\n#include <normal_fragment_begin>\n#include <normal_fragment_maps>',
+  }
+  soil(null, null, null, {}, {}).onBeforeCompile(shader)
+  const code = shader.fragmentShader
+  const cut = code.match(/bool averySteps=([^;]+);/)
+  expect(cut).toBeTruthy()
+  const stair = new Function('x', 'z', 'return ' + cut[1])
+  for (const [x, z] of [
+    [154.24, -281],
+    [157.1, -290],
+    [165, -293.12],
+  ])
+    expect(stair(x, z)).toBe(true)
+  for (const [x, z] of [
+    [145, -280],
+    [156, -288],
+    [159, -286],
+    [174, -293],
+    [154, -275],
+  ])
+    expect(stair(x, z)).toBe(false)
+  expect(code.indexOf('if(averySteps)')).toBeGreaterThan(
+    code.indexOf('#include <normal_fragment_begin>'),
+  )
+  expect(code.indexOf('if(averySteps)')).toBeLessThan(code.indexOf('vec3 flatWorld='))
+})

@@ -708,7 +708,18 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    }
    diffuseColor.rgb=base;
   `,
-      ).replace('#include <opaque_fragment>', `
+      ).replace('#include <normal_fragment_begin>', `
+        #include <normal_fragment_begin>
+        // Use the actual stair faces, without carrying a pair of
+        // shading-only bevels across every row of the dining court.
+        #ifndef DISTANT_SURFACE
+          bool averySteps=z< -278. && z> -292.58 &&
+             ((x>153.72 && x<155.17) || (x>156.58 && x<158.03)) ||
+             z<= -292.58 && z> -294.05 && x>153.72 && x<168.5;
+          vec3 treadFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+          if(averySteps) normal=normalize(treadFace);
+        #endif
+      `).replace('#include <opaque_fragment>', `
         ${groundFinish}
         float dayAmount=1.-night;
         ${highlights}
