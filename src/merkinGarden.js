@@ -27,9 +27,9 @@ function border(b, ground, west, east, z = tall.z) {
 // The hedge returns east of the opening, behind the bench. Leave the
 // full span of the arch accessible from the mall.
 export function merkinSeat(b, ground) {
-  // Close the body-width slot between the hedge and the bench and planter.
-  // Leave the entrance at the west end and the east walk open.
-  border(b, ground, -128.48, -119.62, 79.88)
+  // Keep a continuous narrow garden path between the hedge and the
+  // bench and planter, including room for somebody arriving on foot.
+  border(b, ground, -128.48, -119.62, 79.13)
   merkinBench(b, ground, -127.94, 81.06)
 }
 
