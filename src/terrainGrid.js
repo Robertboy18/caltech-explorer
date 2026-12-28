@@ -9,14 +9,25 @@ export function terrainBuffers(xs, zs, ground, inset) {
 
 export function* terrainRows(xs, zs, ground, inset) {
   const columns = xs.length, rows = zs.length, regular = columns * rows
-  const patch = inset && patchGrid(xs, zs, inset, regular)
-  const count = regular + (patch?.vertices ?? 0)
+  // Disjoint local grades share the same survey, attributes and tiles.
+  const areas = inset ? [].concat(inset) : []
+  const patches = []
+  let count = regular, added = 0
+  for (const area of areas) {
+    const patch = patchGrid(xs, zs, area, count)
+    if (patches.some(p => p.x0 < patch.x1 && p.x1 > patch.x0 &&
+        p.z0 < patch.z1 && p.z1 > patch.z0))
+      throw Error('Overlapping terrain insets')
+    count += patch.vertices
+    added += patch.added
+    patches.push(patch)
+  }
   const mesh = new BufferGeometry()
   mesh.parameters = { widthSegments: columns - 1, heightSegments: rows - 1 }
   const positions = new Float32Array(3 * count)
   const uv = new Float32Array(2 * count)
   const Index = count > 65535 ? Uint32Array : Uint16Array
-  const faces = new Index(6 * ((columns - 1) * (rows - 1) + (patch?.added ?? 0)))
+  const faces = new Index(6 * ((columns - 1) * (rows - 1) + added))
   let next = 0
   for (let j = 0; j < rows; j++) {
     if (j && j % 16 === 0) yield
@@ -41,9 +52,14 @@ export function* terrainRows(xs, zs, ground, inset) {
   mesh.setAttribute('uv', new BufferAttribute(uv, 2))
   mesh.setIndex(new BufferAttribute(faces, 1))
   yield
-  if (patch) {
-    fillPatch(mesh, patch, inset, next)
-    mesh.parameters.inset = patch
+  // Build every perimeter from the unchanged survey. Adjacent courts
+  // can meet at an edge without borrowing each other's interior grade.
+  if (patches.length) {
+    const grid = terrainGrid(mesh)
+    for (let i = 0; i < patches.length; i++) {
+      next = fillPatch(mesh, grid, patches[i], areas[i], next)
+    }
+    mesh.parameters.insets = patches
   }
   surveyNormals(mesh)
   return mesh
@@ -89,10 +105,27 @@ export function surveyNormals(mesh) {
     n[i + 1] *= inv
     n[i + 2] *= inv
   }
+  // Two adjacent insets may replace every face at an original border
+  // vertex. Reconstruct its normal from the undisturbed survey slope so
+  // that both copies of the edge get the same lighting.
+  function restore(at) {
+    if (n[at+1] !== 0 || n[at] !== 0 || n[at+2] !== 0) return
+    const { widthSegments: width, heightSegments: depth } = mesh.parameters
+    const stride = width + 1, i = at/3 % stride, j = Math.floor(at/3 / stride)
+    const l = i > 0 ? at-3 : at, r = i < width ? at+3 : at
+    const t = j > 0 ? at-3*stride : at, b = j < depth ? at+3*stride : at
+    const x = (p[l+1]-p[r+1]) / (p[r]-p[l])
+    const z = (p[t+1]-p[b+1]) / (p[b+2]-p[t+2])
+    const length = Math.hypot(x, 1, z)
+    n[at] = x / length
+    n[at+1] = 1 / length
+    n[at+2] = z / length
+  }
   // Duplicated vertices on the refined perimeter would otherwise average
   // only the steep faces on one side. Repeat after building ground cuts.
-  const patch = mesh.parameters.inset
-  if (patch) for (const {at, a, b, t} of patch.seam) {
+  for (const patch of mesh.parameters.insets ?? []) for (const {at, a, b, t} of patch.seam) {
+    restore(a)
+    restore(b)
     const x = n[a]   + (n[b]   - n[a])   * t
     const y = n[a+1] + (n[b+1] - n[a+1]) * t
     const z = n[a+2] + (n[b+2] - n[a+2]) * t
@@ -117,14 +150,18 @@ export function terrainGrid(terrain) {
     (_, i) => p.getZ(i * stride),
   )
   const coarse = sampler(xs, zs, p, 0)
-  const patch = terrain.parameters.inset
-  const grid = { p, index, stride, xs, zs, ...coarse }
-  if (patch) {
-    const fine = sampler(patch.xs, patch.zs, p, patch.start)
-    const { x0, x1, z0, z1 } = patch
-    grid.inset = patch
-    grid.elevation = (x,z) =>
-      x > xs[x0] && x < xs[x1] && z > zs[z0] && z < zs[z1] ? fine.elevation(x,z) : coarse.elevation(x,z)
+  const insets = terrain.parameters.insets ?? []
+  const grid = { p, index, stride, xs, zs, insets, ...coarse }
+  if (insets.length) {
+    const fine = insets.map(patch => sampler(patch.xs, patch.zs, p, patch.start).elevation)
+    grid.elevation = (x,z) => {
+      for (let i = 0; i < insets.length; i++) {
+        const patch = insets[i]
+        if (x > xs[patch.x0] && x < xs[patch.x1] && z > zs[patch.z0] && z < zs[patch.z1])
+          return fine[i](x,z)
+      }
+      return coarse.elevation(x,z)
+    }
   }
   return grid
 }
@@ -193,19 +230,19 @@ function patchGrid(x, z, area, start) {
 // Replace the first triangle pair of each covered cell in place, appending
 // its remaining pairs to the shared index. The perimeter interpolates the
 // original edges, even where the terrain has a non-uniform sample spacing.
-function fillPatch(mesh, patch, area, next) {
-  const { p, index, stride, xs, zs, elevation, cell } = terrainGrid(mesh)
+function fillPatch(mesh, grid, patch, area, next) {
+  const { p, index, stride, xs, zs, elevation, cell } = grid
   const uv = mesh.attributes.uv
   const columns = patch.xs.length
   let k = patch.start
   for (const z of patch.zs) for (const x of patch.xs) {
-    const vertical = x === area.left || x === area.right
-    const edge = vertical || z === area.north || z === area.south
+    const vertical = x === xs[patch.x0] || x === xs[patch.x1]
+    const edge = vertical || z === zs[patch.z0] || z === zs[patch.z1]
     if (edge) {
       const axis = vertical ? zs : xs, v = vertical ? z : x
       const i = cell(axis, v), t = (v - axis[i]) / (axis[i+1] - axis[i])
-      const a = vertical ? i * stride + (x === area.left ? patch.x0 : patch.x1)
-        : (z === area.north ? patch.z0 : patch.z1) * stride + i
+      const a = vertical ? i * stride + (x === xs[patch.x0] ? patch.x0 : patch.x1)
+        : (z === zs[patch.z0] ? patch.z0 : patch.z1) * stride + i
       patch.seam.push({ at: 3*k, a: 3*a, b: 3*(a + (vertical ? stride : 1)), t })
     }
     p.setXYZ(k, x, edge ? elevation(x,z) : area.height(x,z), z)
@@ -224,4 +261,5 @@ function fillPatch(mesh, patch, area, next) {
     }
     if (next > start) patch.ranges.push({ i, j, start, end: next })
   }
+  return next
 }

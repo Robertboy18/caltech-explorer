@@ -78,8 +78,10 @@ test('the campus survey, detail and full-draw tile agree on the very same surfac
     extra.push(ids.join(','))
   }
   for(let i=start;i<index.length;i+=3) check(i)
-  for(let j=zs.indexOf(patch.north);j<zs.indexOf(patch.south);j++)
-    for(let i=xs.indexOf(patch.west);i<xs.indexOf(patch.east);i++) {
+  expect(grid.insets.some(p => xs[p.x0] === patch.west && xs[p.x1] === patch.east &&
+    zs[p.z0] === patch.north && zs[p.z1] === patch.south)).toBe(true)
+  for(const inset of grid.insets) for(let j=inset.z0;j<inset.z1;j++)
+    for(let i=inset.x0;i<inset.x1;i++) {
       const k=6*(j*(stride-1)+i)
       check(k)
       check(k+3)
@@ -87,7 +89,7 @@ test('the campus survey, detail and full-draw tile agree on the very same surfac
   for (const distance of [0,2000]) {
     apply(new T.Vector3(156+distance,2,-286), false, null, false, false)
     const drawn = []
-    for (const {geometry:g} of tiles) {
+    for (const {geometry:g} of scene.children) {
       expect(g.attributes.position).toBe(p)
       const indices = g.index.array
       const {start,count} = g.drawRange
@@ -101,13 +103,13 @@ test('the campus survey, detail and full-draw tile agree on the very same surfac
 })
 
 test('the inserted perimeter takes its lighting from the adjoining tile', () => {
-  const {p, xs, zs, stride, inset, cell} = grid
+  const {p, xs, zs, stride, insets, cell} = grid
   const normal = i => new T.Vector3().fromBufferAttribute(geometry.attributes.normal,i)
   let largestAngle = 0
-  for(let k=inset.start;k<p.count;k++) {
+  for(const inset of insets) for(let k=inset.start;k<inset.start+inset.vertices;k++) {
     const x = p.getX(k), z = p.getZ(k)
-    const vertical = x===patch.west || x===patch.east
-    if (!vertical && z!==patch.north && z!==patch.south) continue
+    const vertical = x===xs[inset.x0] || x===xs[inset.x1]
+    if (!vertical && z!==zs[inset.z0] && z!==zs[inset.z1]) continue
     const axis = vertical ? zs : xs, v = vertical ? z : x
     const i = cell(axis,v), ratio = (v-axis[i])/(axis[i+1]-axis[i])
     const first = vertical ? i*stride+xs.indexOf(x) : zs.indexOf(z)*stride+i
