@@ -29,7 +29,7 @@ async function read(response, progress) {
 
 export async function loadTrack(track, ctx, signal, progress = () => {}) {
   if (track.render) return track.render(ctx.sampleRate)
-  const url = new URL(`music/${track.id}.mp3?v=${track.bytes}`, document.baseURI)
+  const url = new URL(`${track.folder ?? 'music'}/${track.id}.mp3?v=${track.bytes}`, document.baseURI)
   const response = await fetch(url, { signal })
   if (!response.ok) throw Error(`Music unavailable: ${response.status}`)
   return decoder(ctx).decodeAudioData(await read(response, progress))

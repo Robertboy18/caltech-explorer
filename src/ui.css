@@ -669,7 +669,8 @@ output {
 }
 .playing #hud #modes,
 .playing #hud #actions,
-.playing #hud #tools,
+.playing #hud #tools:not(.game-music),
+.playing #hud #tools.game-music > :not(#music),
 .playing #hud #mini,
 .arena #hud #touch,
 .arena #hud #compass {

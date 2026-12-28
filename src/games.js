@@ -56,9 +56,11 @@ function story(i) {
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
 export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match }) {
-  let run, court, crate, guards, rocket, room, observer
+  let run, court, crate, guards, rocket, room, observer, puzzle
   const station = ['hunt', 'board', 'stack', 'rocket', 'hoops', 'sprint', 'optics', 'clues']
   function watch(node, key, paint) {
+    // Dialog games have no run. Their controls are replaced on every repaint.
+    puzzle = { node, key }
     if (!room) return
     observer = { node, key, paint, last: JSON.stringify(room.data[key]) }
   }
@@ -384,8 +386,10 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     const opening = $('#bench-loading')
     try {
       const { optics } = await import('./activities/optics')
-      if (dialog.open && opening.isConnected)
+      if (dialog.open && opening.isConnected) {
         optics(menu, room && { watch, send: room.send, initial: room.data.optics })
+        if (!room) puzzle = { node: $('#beam-bench'), key: 'optics' }
+      }
     } catch (error) {
       console.warn('Optics bench unavailable', error)
       if (opening.isConnected) opening.textContent = 'The lab could not open. Reload and try again.'
@@ -544,6 +548,16 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
     stop,
     get running() {
       return run
+    },
+    get musicActivity() {
+      if (run && (!run.station || run.start != null))
+        return run.kind === 0 ? 'cannon' : station[run.kind]
+      if (dialog.open && puzzle?.node.isConnected) return puzzle.key
+      return hunts.active ? 'clues' : null
+    },
+    get sprintTime() {
+      if (!run?.dash || (run.station && run.start == null)) return null
+      return run.dash.time
     },
     get frozen() {
       return run && run.kind !== 0

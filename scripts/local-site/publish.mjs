@@ -1,7 +1,7 @@
 // Build this worktree as a release and switch the local site to it. Pages that
 // are already open find it and offer "Update ready · Reload", as on the site.
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = new URL('../..', import.meta.url).pathname
@@ -16,6 +16,8 @@ execFileSync('npx', ['vite', 'build', '--config', 'scripts/local-site/vite.confi
   env: { ...process.env, VITE_SITE_ROOMS: 'enabled' },
   stdio: ['ignore', 'ignore', 'inherit'],
 })
+const library = join(root, '.cache/listen')
+if (existsSync(library)) symlinkSync(library, join(out, 'listen'))
 const release = readFileSync(join(out, 'index.html'), 'utf8').match(/data-release="([a-f0-9]+)"/)?.[1]
 if (!release) throw Error('The build has no release stamp.')
 

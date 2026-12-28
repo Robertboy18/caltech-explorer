@@ -18,6 +18,7 @@ export function soundtrack(button, {
   waiting = () => {},
   unavailable = () => {},
   hush = () => {},
+  games,
   load = loadTrack,
   history,
   remember,
@@ -27,6 +28,7 @@ export function soundtrack(button, {
   let ctx,
     connecting,
     deck,
+    score,
     timer,
     enabled = false
 
@@ -47,7 +49,7 @@ export function soundtrack(button, {
   }
   // Loads finish in their own time; the music may have been switched off since.
   const report = (kind) => (id) => { if (timer) obey(plan[kind](id, ctx.currentTime)) }
-  const tick = () => { if (running()) obey(plan.tick(ctx.currentTime, context())) }
+  const tick = () => { if (running() && !score?.tick()) obey(plan.tick(ctx.currentTime, context())) }
 
   function playback(type) {
     try {
@@ -67,6 +69,7 @@ export function soundtrack(button, {
       clearInterval(timer)
       timer = null
       button.classList.remove('loading')
+      score?.stop()
       obey(plan.stop(ctx.currentTime))
     }
     button.classList.toggle('on', !!timer)
@@ -98,6 +101,23 @@ export function soundtrack(button, {
     bus.connect(ctx.destination)
     deck = player(ctx, bus, { tracks: [...tracks, theme], load,
       ready: report('ready'), failed: report('failed'), lost: report('lost') })
+    if (games) score = games.create(ctx, {
+      ...games,
+      automatic: () => choice() === 'auto',
+      createPlayer: (events) => player(ctx, bus, {
+        tracks: games.catalog.tracks,
+        load: (track, ...args) => load({ ...track, folder: 'listen/games' }, ...args),
+        ...events,
+      }),
+      pause: () => {
+        button.classList.remove('loading')
+        obey(plan.stop(ctx.currentTime))
+      },
+      resume: () => {
+        hush()
+        obey(plan.start(ctx.currentTime, context()))
+      },
+    })
     ctx.onstatechange = sync
   }
   button.onclick = () => {
@@ -120,7 +140,10 @@ export function soundtrack(button, {
 
   // Other sounds join the music only while it is playing.
   const output = () => (timer && running() ? ctx : undefined)
-  output.retune = tick // act on a new choice without waiting for the timer
-  output.skip = () => { if (running()) obey(plan.skip(ctx.currentTime)) }
+  output.retune = () => {
+    score?.endTrial()
+    tick()
+  } // act on a new choice without waiting for the timer
+  output.skip = () => { if (running() && !score?.skip()) obey(plan.skip(ctx.currentTime)) }
   return output
 }

@@ -68,10 +68,12 @@ function options(select) {
  * The music button, the settings for it and the note of what is playing.
  * `clock` returns the instant of the sky being shown and its speed.
  */
-export function campusMusic(button, clock) {
+export function campusMusic(button, clock, games) {
   let choice = titles.has(stored(choiceKey)) ? stored(choiceKey) : 'auto'
+  if (games) button.closest('#tools')?.classList.add('game-music')
   const say = nowPlaying(button.closest('#hud'))
   const output = soundtrack(button, {
+    games: games && { ...games, heard: (t, delay) => say(`♪ ${t.title} · ${t.artist}`, delay) },
     sky: skyWatch(clock),
     choice: () => choice,
     heard: (id, delay) => say(`♪ ${titles.get(id).title} · ${titles.get(id).artist}`, delay),
@@ -91,6 +93,7 @@ export function campusMusic(button, clock) {
     /** Wire the choice, next track and credits controls of the settings menu. */
     menu({ select, next, credits }) {
       options(select)
+      if (games) select.options[0].text = 'Auto · campus and games'
       select.value = choice
       select.onchange = () => choose(select, select.value)
       // There is nothing to move on from while the music is off.
@@ -100,7 +103,7 @@ export function campusMusic(button, clock) {
         if (choice !== 'auto') choose(select, 'auto')
         output.skip()
       }
-      credits.onclick = musicCredits
+      credits.onclick = () => musicCredits(!!games)
     },
   }
 }

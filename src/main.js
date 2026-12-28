@@ -61,6 +61,7 @@ import { gamesUI } from './games'
 import { kickaround } from './kickaround'
 import { matchPlay } from './matchPlay'
 import { floodlight } from './matchPlay/floodlight'
+import { gameScore } from './soundtrack/gameScore'
 import { campusMusic } from './musicControls'
 import { cartMotor } from './cartMotor'
 import { tour } from './tour'
@@ -1054,8 +1055,19 @@ talk.onclick = () => {
   }
 }
 // The frame loop stops in a hidden tab while the music plays on.
+const catalog = typeof __GAME_SCORE__ === 'undefined' ? null : __GAME_SCORE__
+const query = new URLSearchParams(location.search)
+const audition = catalog?.games.find(g => g.key === query.get('game'))
+const recording = audition && catalog.tracks.find(t => t.id === query.get('score'))
+const gameMusic = catalog && {
+  create: gameScore,
+  catalog,
+  activity: () => match.musicActivity ?? games.musicActivity,
+  sprintTime: () => games.sprintTime,
+  trial: {},
+}
 music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
-  held: !!games.running && speed !== 1 }))
+  held: !!games.running && speed !== 1 }), gameMusic)
 musicOutput = music.output
 document
   .querySelectorAll('.mode')
@@ -2056,7 +2068,20 @@ if (!dialog.open && new URLSearchParams(location.search).get('photo') === '1') p
 frame(last)
 startup = performance.now()
 $('#loading').remove()
-if (syncClock && darkOutside(ms)) offerDaylight()
+if (recording && !dialog.open) {
+  modal('Game music', '<p id="pairing"></p><button class="primary wide" id="tryGame">Play with music</button>', 'games')
+  $('#pairing').textContent = recording.title + ' · ' + audition.title
+  $('#tryGame').onclick = () => {
+    dialog.close()
+    const url = new URL(location.href)
+    url.searchParams.delete('game')
+    url.searchParams.delete('score')
+    history.replaceState(history.state, '', url)
+    Object.assign(gameMusic.trial, { game: audition.key, id: recording.id })
+    if (!music.output()) $('#music').click()
+    games.open(catalog.games.indexOf(audition))
+  }
+} else if (syncClock && darkOutside(ms)) offerDaylight()
 // Only once the campus is up, so an interrupted load keeps the earlier place.
 const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
 addEventListener('pagehide', savePlace)

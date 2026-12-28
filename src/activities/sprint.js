@@ -59,5 +59,10 @@ export function dash(area, p) {
     else if (t - state.last > 0.78) prompt('Coasting', 'Stride')
   }
   frame(0)
-  return { press, frame }
+  return {
+    press, frame,
+    get time() {
+      return state.time
+    },
+  }
 }

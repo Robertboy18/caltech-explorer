@@ -363,6 +363,9 @@ export function matchPlay({
     get active() {
       return host !== null
     },
+    get musicActivity() {
+      return !watching && shown?.me >= 0 && running.includes(shown.phase) ? 'soccer' : null
+    },
     tick,
     key,
     keyup(e) {

@@ -1,8 +1,11 @@
 // The hosted site build, as served on this machine at port 4192. Two things
 // differ from production: the local address counts as a site with rooms, and an
 // open page looks for a new release every 20 seconds instead of every half hour.
+import { existsSync, readFileSync } from 'node:fs'
 import base from '../../vite.config.js'
 
+// A private listening library can be mounted beside local releases.
+const library = new URL('../../.cache/listen/games/catalog.json', import.meta.url)
 const port = process.env.PORT || '4192'
 const changes = {
   '/src/together/availability.js': [
@@ -14,6 +17,10 @@ const changes = {
 
 export default {
   ...base,
+  define: {
+    ...base.define,
+    __GAME_SCORE__: existsSync(library) ? readFileSync(library, 'utf8') : 'null',
+  },
   plugins: [
     {
       name: 'local-site',

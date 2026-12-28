@@ -15,9 +15,10 @@ const entry = (t) => t.studio ? `<li><b>${t.title}</b> · Caltech World<br><smal
   (t.changes ? `<br><small>Changed: ${t.changes}.</small>` : '') +
   '</li>'
 
-export function musicCredits() {
+export function musicCredits(withGames = false) {
   modal(
     'Music credits',
+    (withGames ? '<p>' + link('./listen/games/', 'Game music · listen and review credits') + '</p>' : '') +
     '<p class="hint">Volume matched to the game; loops trimmed to repeat cleanly. Thank you to the composers.</p>' +
       `<ul id="musicCreditsList">${tracks.map(entry).join('')}</ul>`,
     'music',
