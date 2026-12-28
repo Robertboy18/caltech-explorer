@@ -24,9 +24,9 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
-    if (process.env.RAIL_TRIALS === '1') {
+    if (process.env.RAIL_TRIALS === '1' || process.env.SEAT_TRIALS === '1') {
       if (file.endsWith('/src/main.js'))
-        code = "import { checkArrivals } from '../scripts/rail-arrivals.mjs'\nwindow.checkArrivals=checkArrivals\n" + code
+        code = "import { checkArrivals, checkSeats } from '../scripts/rail-arrivals.mjs'\nObject.assign(window,{checkArrivals, checkSeats})\n" + code
       if (file.endsWith('/src/stairs.js'))
         return code.replace('const [from, to] = railSpan', `
           const [from, to] = railSpan
@@ -4496,14 +4496,19 @@ try {
     cold: await start(),
     errors,
   }
-  if (process.env.RAIL_TRIALS === '1') {
-    report.rails = await page.evaluate(() => window.checkArrivals(window.qa, window.railFlights))
-    await writeFile(dir + '/rails.json', JSON.stringify(report.rails, null, 2))
-    for(const group of [report.rails.walking,report.rails.flying]) {
+  for (const key of ['rails', 'seats']) {
+    const seats = key === 'seats'
+    if (process.env[seats ? 'SEAT_TRIALS' : 'RAIL_TRIALS'] !== '1') continue
+    const result = await page.evaluate(seats =>
+      seats ? window.checkSeats(window.qa) : window.checkArrivals(window.qa, window.railFlights), seats)
+    report[key] = result
+    const log = dir + '/' + key + '.json'
+    await writeFile(log, JSON.stringify(result, null, 2))
+    for (const group of [result.walking, result.flying, ...(seats ? [result.seated] : [])]) {
       const { examples, ...counts } = group
-      console.log('Stair arrivals', counts)
-      if(!group.tested || group.blocked || group.missing || group.altitude || group.separation)
-        throw Error('Check stair arrivals in ' + dir + '/rails.json')
+      console.log(key + ' arrivals', counts)
+      if (!group.tested || group.blocked || group.missing || group.altitude || group.separation)
+        throw Error('Check ' + key + ' arrivals in ' + log)
     }
   }
   if (process.env.ROUTE_TRIALS === '1') {
