@@ -1,5 +1,5 @@
 import { $, icon, dialog } from '../ui'
-import { approaches, privateTerrace } from './approaches.js'
+import { approaches, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, heading, distance, angle } from './journey.js'
@@ -293,7 +293,7 @@ export function directions({
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? 1.35)
+    const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? walkArrivalRadius)
     const near = distance(point, path.line.at(-1)) < radius
     if (!near) arrived = undefined
     else if (arrived === undefined) {

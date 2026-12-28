@@ -11,6 +11,10 @@ import { landing } from './landings.js'
 import { lobbyDoors } from '../watson'
 import { hall, northLandingZ } from '../hallPlan'
 
+// Use the same walking threshold for route completion and the interaction
+// at a selected viewpoint. Actual doors may supply a smaller landing.
+export const walkArrivalRadius = 1.35
+
 // Prefer public thresholds over the atlas camera, which often stands
 // across the plaza. For unverified entrances label an approach or view.
 const pose = ({ x, z }) => [x, z]

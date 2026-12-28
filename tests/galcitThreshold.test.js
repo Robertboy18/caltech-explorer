@@ -118,3 +118,17 @@ test('enterable doors, named portals and activities keep their own results', () 
   expect(visitPoint({ x: 130.2, z: 23.95 }).card).toBe('051')
   expect(visitPoint({ x: 70, z: 97 }).card).toBeUndefined()
 })
+
+test('the Broad Receiving walk ends at its own exterior across the walking arrival radius', () => {
+  const arrival = visits.find(v => v.code === '096R')
+  const [x, z] = arrival.walk
+  for (const offset of [0, .6, .9, 1.34]) {
+    const { button, campus } = visitPoint({x:x+offset,z}, {arrival})
+    expect(button.hidden, 'offset '+offset).toBe(true)
+    campus.interact()
+    expect(campus.inside).toBe(false)
+  }
+  // Leave the Free Walk and Café interaction alone beyond the chosen viewpoint.
+  expect(visitPoint({x:x+1.4,z}, {arrival}).button.textContent).toMatch(/Broad Café/)
+  expect(visitPoint({x:x+.9,z}).button.textContent).toMatch(/Broad Café/)
+})

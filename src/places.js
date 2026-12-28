@@ -24,7 +24,7 @@ import { restoreSeat } from './seating'
 import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
 import { roomObjects } from './roomObjects'
-import { approaches } from './wayfinding/approaches'
+import { approaches, walkArrivalRadius } from './wayfinding/approaches'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
@@ -526,7 +526,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     // At that spot E should agree with the selected map card. Once walking,
     // use the physical doorway and its return position.
     const selected = arrival && byVisit.get(arrival)
-    if (selected && distance(...arrival.walk) < 0.65 &&
+    if (selected && arrival.walk && distance(...arrival.walk) < walkArrivalRadius &&
         !['003', '017', '051', '052', '053', '077'].includes(selected.code)) {
       offerEntry(selected)
       return offeredVisit
