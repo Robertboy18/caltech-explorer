@@ -41,6 +41,7 @@ import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { createContacts } from './contacts'
+import { schlingerBeds } from './schlingerWalk'
 import { morrisroe, morrisroeTree, morrisroeBed, centralPlant } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
@@ -326,6 +327,9 @@ export class Batch {
   }
   box(...a) {
     this.shape(cube, ...a)
+  }
+  rail(x, y, z, r, h, c, yaw, pitch) {
+    this.shape(round, x, y, z, r, h, r, c, yaw, pitch)
   }
   cyl(x, y, z, r, h, c) {
     this.shape(round, x, y, z, r, h, r, c)
@@ -1236,6 +1240,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   pagePlanting(trees,patioShade)
   lindeTrees(trees,patioShade)
   morrisroeTree(trees,patioShade)
+  schlingerBeds(trees,patioShade,line)
   // A second crown immediately north of South Mudd's west entrance.
   trees.push([-227.64,167.85,3,7.91,0,0,false,1.14])
   disk(-227.64,167.85,2.3,'#27342145')
@@ -1335,14 +1340,15 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         )
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
-        // The Mall olives are silver on the upper faces of the leaves.
+        // Silver olives on the Mall and lighter green leaves at the lab staircase.
         // Lift just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && forked===true)list.forEach(([x,z],i)=>{
-          if (z < -125 || z > -37 || (Math.abs(x+40.65)>.35 && Math.abs(x+4.915)>.35)) return
+          const shadeTree = x > -81 && x < -76 && z > -28 && z < -20
+          if (!shadeTree && (z < -125 || z > -37 || (Math.abs(x+40.65)>.35 && Math.abs(x+4.915)>.35))) return
           if (leaves.instanceColor===inst.instanceColor) leaves.instanceColor=inst.instanceColor.clone()
           inst.getColorAt(i,species)
-          leaves.setColorAt(i,species.multiply(col.setRGB(2.12,1.96,2.43)))
+          leaves.setColorAt(i,species.multiply(shadeTree ? col.setRGB(2.05,2.58,1.55) : col.setRGB(2.12,1.96,2.43)))
         })
         if(k===4)list.forEach(([x,z],i)=>{
           if(!campusTrees.some(([u,v])=>u===x&&v===z))return

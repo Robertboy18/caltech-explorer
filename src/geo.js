@@ -1,3 +1,4 @@
+import { schlingerAwning } from './schlingerEntry'
 import { labOverhang } from './labOverhangs'
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
 import { northHeight } from './northRoofs'
@@ -349,6 +350,10 @@ export function buildingIndex(buildings) {
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
         if(cap!==undefined)return cap
+      }
+      if(o.code==='020') {
+        const shade=schlingerAwning(o,x,z,bottom,top)
+        if(shade!==undefined)return shade
       }
       if(o.code==='021' || o.code==='022' || o.code==='081') {
         const cap=labOverhang(o,x,z,bottom,top)

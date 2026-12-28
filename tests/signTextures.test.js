@@ -81,7 +81,8 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   expect(sheet).toBeDefined()
   expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
   const rows = painted.filter(p => p.canvas === sheet)
-  expect(rows).toHaveLength(29)
+  expect(rows).toHaveLength(30)
+  expect(rows.filter(p=>p.args[0]==='WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING')).toHaveLength(1)
   // Two separate Steele Lab plaques. No leftover canvas facing the lawn.
   for(const name of ['HARRY G. STEELE','ELECTRICAL SCIENCES']) {
     expect(rows.filter(p=>p.args[0]===name)).toHaveLength(2)

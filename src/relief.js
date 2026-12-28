@@ -1,3 +1,4 @@
+import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
 import { profiles } from './quality'
 import { terrainBuffers } from './terrainGrid'
@@ -332,6 +333,7 @@ export function terrainSampler({ relief, near }, data) {
     if(x>-115 && x<-73 && z>-39 && z<-8){
       const edge=Math.min(x+115,-73-x,z+39,-8-z)
       h=blend(h,1.56-.017*(x+83),T.MathUtils.smoothstep(edge,0,5))
+      h=schlingerGrade(x,z,h)
     }
     if(x>-154 && x<-130 && z>-135 && z<-122){
       const edge=Math.min(x+154,-130-x,z+135,-122-z)

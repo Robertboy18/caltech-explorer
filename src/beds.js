@@ -198,6 +198,9 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
     if ((x> -237 && x< -234 && z>469 && z<473.92) ||
+        // Bare banks and the raised bridge at Schlinger.
+        (x> -87.96 && x< -75.65 && z> -26.42 && z< -19.53) ||
+        (x> -86.5 && x< -81.47 && z> -38 && z<= -26.42) ||
         (x> -233 && x< -217 && z>13 && z<34) || // Church lawn
         (!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
         (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
@@ -239,6 +242,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     }
     if (Math.abs(x+4.85)<1.33 && Math.abs(z+89.23)<1.64) h*=.59
     if (inStrip(x,z)) h *= .68
+    if (x> -88 && x< -74 && z> -39 && z<= -26.42) h *= .44
     if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
@@ -350,7 +354,16 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     const h=.291+.092*Math.sin(x*9+z*11)
     biology.push([x,ground(x,z),z,h])
   }
-  for (const tile of [...Object.values(tiles),south,biology]) {
+  // The film shows a staggered band of low green planting beyond the
+  // mulched bank. Keep the gap below the bridge and the bypass open.
+  const bank=[]
+  for(let i=0;i<16;i++)for(let j=0;j<8;j++) {
+    const x=-81.72+i*.377+.093*Math.sin(4*i+13*j)
+    const z=-27.88+.386*(x+81.72)-j*.42+.128*Math.cos(i+4*j)
+    const h=.315+.11*Math.sin(i*2+j*5)+.18*j/7
+    bank.push([x,ground(x,z),z,h])
+  }
+  for (const tile of [...Object.values(tiles),south,biology,bank]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0

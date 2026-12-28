@@ -69,6 +69,11 @@ export function entranceLetters(scene, buildings, ground) {
     ['HARRY G. STEELE','LABORATORY','OF','ELECTRICAL SCIENCES'], '#372c24', 'center', 'serif', 'bold ')
   label([860,394,261,109], [96.9,2.55,-78.677], 1.98,.826,.00169,
     ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'], '#432e25', 'center', 'serif', 'bold ')
+  // Schlinger southeast. Printed on the member above the bridge.
+  const angle = Math.atan2(6.3,1.6), a = Math.cos(angle), c = Math.sin(angle)
+  label([8,351,816,27], [-86.49+2.98*a+.452*c,6.56,-33.37-2.98*c+.452*a],5.94,.196,angle,
+    ['WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING'],
+    '#25313a','center','sans-serif','bold ')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4

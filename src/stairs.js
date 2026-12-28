@@ -1,3 +1,4 @@
+import { schlingerWalk } from './schlingerWalk'
 import { lindeStairs } from './bridgePlan'
 import { dabneySteps } from './dabneySteps'
 import { downsSteps } from './downs'
@@ -270,6 +271,7 @@ export function mappedStairs(b, data, survey, terrain) {
       }
     }
   }
+  schlingerWalk(b)
   return flights
 }
 

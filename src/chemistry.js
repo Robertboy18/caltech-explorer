@@ -1,4 +1,5 @@
 import { noyesNorth } from './noyesNorth'
+import { schlingerEntry, bridgeHeight } from './schlingerEntry'
 // Edge numbers follow the Facilities footprints. Bay spacing, reveals and
 // stair heights are visual estimates from the supplied street-level views.
 const frame='#333738', silver='#b1b6b4', glass='#243440'
@@ -298,10 +299,23 @@ export function schlingerSides(b,o,i,len,plane,box,pos,ground){
     }
     return
   }
+  if(i===2){
+    schlingerEntry({plane,box,grade,top,height:o.h,threshold:bridgeHeight-o.base})
+    return
+  }
+  if(i===3 || i===4){
+    // The two short edges form a single glazed return against the
+    // bridge. Use one datum so the transoms meet at the footprint seam.
+    const foot=1.35-o.base, w=i===3?.64:.94, u=i===3?len-w:0
+    plane(u,foot,w,top-foot,.039,'#384447')
+    box(i===3?u:u+w,(top+foot)/2,.066,top-foot,.086,.09,silver)
+    for(let v=foot+.34;v<top;v+=1.04)box(u+w/2,v,w,.051,.074,.078,silver)
+    return
+  }
   for(let j=0;j<6;j++)
     plane(0,sill+j*story/2,len,.022,.012,joint)
   for(let u=3;u<len;u+=3) plane(u,grade,.019,o.h-grade,.015,joint)
-  if(![2,8,14,16].includes(i))return
+  if(![8,14,16].includes(i))return
   for(const u of i===16?[5.6,len-2.25]:[len/2]){
     const balcony=i===16 && u===5.6
     const w=balcony?2.65:1.85
