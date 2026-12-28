@@ -20,7 +20,7 @@ import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
 import { haze, inSchlingerBorder } from './detail'
 import { inStrip } from './northCourt'
-import { fieldAgaves, fieldSprig } from './fieldGarden'
+import { pavilionPlants, fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
 import { plantLook, plantMarket } from './marketGarden'
 
@@ -387,7 +387,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   for(let i=0;i<9;i++)for(let j=0;j<3;j++)
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   yield
-  rosettes(scene,tiles,ground,fieldAgaves(ground))
+  rosettes(scene,tiles,ground,pavilionPlants(ground))
   const planted = plantMarket(tiles, data.surfaces, ground, ctx,
     (x,z) => paved(x,z,.18) || approach(x,z))
   broadGroundCover(planted,ground)

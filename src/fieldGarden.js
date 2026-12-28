@@ -41,6 +41,30 @@ export function fieldAgaves(ground) {
   return plants
 }
 
+export function pavilionPlants(ground) {
+  const plants = fieldAgaves(ground)
+  // Upright blades in the entrance cylinder, rooted just below its soil.
+  const [x, z] = planter
+  plants.push([x, ground(x, z) + 0.81, z, 0.435, 0.78, new Color(0.44, 0.67, 0.38)])
+  return plants
+}
+
+const planter = [-81.08, 414.83]
+
+// Charcoal mat between the jambs, short of the slider. Small cells follow the slope.
+function entranceMat(b, ground) {
+  const columns = 2,
+    rows = 2
+  const at = (i, j) => {
+    const x = -79.934 + (2.5 * i) / columns,
+      z = 415.08 + (0.94 * j) / rows
+    return [x, ground(x, z) + 0.016, z]
+  }
+  for (let i = 0; i < columns; i++)
+    for (let j = 0; j < rows; j++)
+      b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), '#2b2d2c')
+}
+
 const racks = [-75.93, -75.17, -74.41],
   line = 414.56
 function hoops(b, ground) {
@@ -54,8 +78,7 @@ function hoops(b, ground) {
     tube(b, x, [[line - 0.319, y - 0.1], ...arc, [line + 0.319, y - 0.1]], '#da4526')
     b.contacts?.box(x, line, 0.052, 0.69, 0, y - 0.1, y + 0.844)
   }
-  const x = -81.08,
-    z = 414.83,
+  const [x, z] = planter,
     y = ground(x, z)
   b.cyl(x, y + 0.39, z, 0.317, 0.83, '#b8b5ac')
   b.cyl(x, y + 0.811, z, 0.323, 0.044, '#848482')
@@ -66,6 +89,7 @@ function hoops(b, ground) {
 export function fieldVerge(b, ground) {
   tennisVerge(b, ground)
   hoops(b, ground)
+  entranceMat(b, ground)
   hedge(b, ground, -31.95, 366.99, 2.65, 3.84, -2.04)
   // The wheeled path runs along the leaves, outside the woody core.
   hedge(b, ground, -88.2, 409.89, 21.8, 1.18, -2.81)
