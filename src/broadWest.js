@@ -20,7 +20,8 @@ export const glassTurn = 1.425,
 
 const north = Math.hypot(45.69, 0.05),
   west = Math.hypot(26.92, 0.03)
-const roof = 19.462
+export const eastLight = 1.4
+const deck = 19.462
 const { width, depth } = corner
 
 function light(offset, out, span, bottom, top, pad) {
@@ -30,7 +31,7 @@ function light(offset, out, span, bottom, top, pad) {
   }
 }
 
-function rim(u, s, length, end, bottom, top, pad) {
+function rim(u, s, length, end, bottom, top, pad, roof = deck) {
   if (bottom > roof + 0.87 || top < roof + 0.2) return
   // Rail posts stand on the coping just inside the face.
   if (
@@ -46,7 +47,29 @@ function rim(u, s, length, end, bottom, top, pad) {
     return roof + 0.32
 }
 
+export function stairContact(x, z, bottom, top, pad) {
+  if (
+    x < -171.92 ||
+    x > -166.38 ||
+    z < -250.58 ||
+    z > -246.84 ||
+    top < 7.15 ||
+    bottom > deck + 1.87
+  )
+    return
+  const u = -166.84 - x,
+    s = -247.33 - z + (0.01 * u) / 4.61
+  const side = -247.32 - z,
+    out = x + 171.45 + (0.01 * side) / 2.79
+  return (
+    light(Math.abs(u - eastLight), s, 2, bottom, top, pad) ??
+    rim(u, s, 4.61, true, bottom, top, pad, deck + 1) ??
+    rim(side, out, 2.79, false, bottom, top, pad, deck + 1)
+  )
+}
+
 export function wingContact(x, z, bottom, top, pad) {
+  const roof = deck
   if (x < -218.5 || x > -209 || z < -250.6 || z > -222.9 || top < 5.63 || bottom > roof + 0.87)
     return
   const dx = x - corner.west,

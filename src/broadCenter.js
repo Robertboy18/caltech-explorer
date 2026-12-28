@@ -7,8 +7,8 @@
 // The 2011, 2017 and walking tour photos put the wing's parapet about a metre
 // under the stone block's.
 import { corner, westSetback } from './broadLanding'
-import { stairLights, westLights, firstShade, shadePitch, glassSide, glassTurn } from './broadWest'
-import { broadNorth } from './broadNorth'
+import { stairLights, westLights, firstShade, shadePitch, glassSide, glassTurn, eastLight } from './broadWest'
+import { broadNorth, broadReturn } from './broadNorth'
 import { notch, broadRecess, hoodHeight, center, recess as northRecess } from './broadEntrance'
 import { engrave, ink } from './broadLettering'
 
@@ -205,15 +205,16 @@ function copingLine(box, L, top) {
 }
 
 // Stone wall with tan bands, used by every face of the eastern masonry.
-function stoneWall(o, L, plane, box) {
+function stoneWall(o, L, plane, box, stopsShort = false) {
   plane(0, -4, L, o.h + 4.2, 0, limestone)
   for (const v of bandHeights) box(L / 2, v, L, .22, .02, .05, tan)
-  copingLine(box, L, o.h + .2)
+  if (stopsShort) box((L-.3)/2, o.h+.26, L-.2, .12, 0, .5, coping)
+  else copingLine(box, L, o.h + .2)
 }
 
 // Faces without a reference repeat the south pattern in groups of three.
 function patternFace(o, L, plane, box, pos, ground, door) {
-  stoneWall(o, L, plane, box)
+  stoneWall(o, L, plane, box, door)
   const groups = L < 8 ? (L < 3.5 ? 0 : 1) : Math.max(1, Math.round(L / 16))
   const offsets = L < 8 ? [0] : [-3, 0, 3]
   const level = (u) => {
@@ -266,10 +267,12 @@ function westDoor(o, i, box, pos, ground) {
 
 // Low roof rail above the metal-clad north wing. Posts stand on the coping,
 // whose top is .12 above `h`.
-function rail(box, L, h) {
-  const n = Math.max(1, Math.round(L / 1.5))
-  for (let j = 0; j <= n; j++) box(j * L / n, h + .365, .05, .49, -.12, .05, steel)
-  box(L / 2, h + .64, L, .06, -.12, .06, steel)
+function rail(box, length, h, from = 0, to = length, sharedStart = false, sharedEnd = false) {
+  const span = to - from, n = Math.max(1, Math.round(span / 1.5))
+  for (let j = sharedStart ? 1 : 0; j <= n - (sharedEnd ? 1 : 0); j++) {
+    box(from + j * span / n, h + .365, .05, .49, -.12, .05, steel)
+  }
+  box((to + from) / 2, h + .64, span, .06, -.12, .06, steel)
 }
 
 function metalWall(o, L, plane, u = 0) {
@@ -306,7 +309,10 @@ function wingSection(o, plane, box, offset, back, len, end) {
   const top = o.h - wing.drop + 0.2
   const trim = end ? 0.5 : -0.5
   part(len / 2, top + 0.06, len + trim, 0.12, 0, 0.5, coping)
-  rail(part, len, top)
+  // Mitre the inner corner using one common post. At an outer corner
+  // the side rail ends flush against the end rail.
+  if (end) rail(part, len, top, back ? -.15 : 0, len - .09)
+  else rail(part, len, top, .15, len + (back ? .09 : 0), true, !!back)
   return [panel, part]
 }
 
@@ -453,7 +459,7 @@ function northFace(b, o, L, plane, box, pos, ground) {
   const { left, right, back, width } = northRecess
   const cap = o.h + 0.26
   for (const [start, end] of [
-    [0, left],
+    [-0.25, left],
     [right, east],
   ])
     box((start + end) / 2, cap, end - start, 0.12, 0, 0.5, coping)
@@ -470,7 +476,16 @@ function northFace(b, o, L, plane, box, pos, ground) {
 // massing drawn by broad().
 export function broadFace(b, o, i, L, plane, box, pos, ground) {
   if (i === 0) northFace(b, o, L, plane, box, pos, ground)
-  else if ([16, 18, 19, 20].includes(i)) patternFace(o, L, plane, box, pos, ground, i === 18)
+  else if (i === 19 || i === 20) {
+    // Silver cladding turns back to the east stair. The short side is
+    // blind in the view from Chen (walking tour, 54–58 s and 102 s).
+    broadReturn(b, o, plane, pos, ground, L)
+    const head = o.h + .2
+    box(L / 2, head + .06, L + (i === 19 ? .5 : -.5), .12, 0, .5, coping)
+    if (i === 19) rail(box, L, head, .12, L + .12)
+    else rail(box, L, head, -.09, L - .12, true)
+    if (i === 19) stairGlass(o, plane, box, eastLight, 2)
+  } else if (i === 16 || i === 18) patternFace(o, L, plane, box, pos, ground, i === 18)
   else if (i === 1) westWing(b, o, L, plane, box, pos)
   else if (i === 2) wingEnd(o, L, plane, box)
   else if (i === 11) westDoor(o, i, box, pos, ground)

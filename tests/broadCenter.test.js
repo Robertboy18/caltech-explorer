@@ -525,3 +525,38 @@ test('three banks of stair glass turn behind the raised landing without glazing 
     expect(Math.min(...row.map((p) => p.y - p.h / 2)) + o.base).toBeCloseTo(5.75, 1)
   }
 })
+
+test('silver courses wrap around the northeast stair without extra slot windows', () => {
+  const edge = (p) => p.x > -171.8 && p.x < -166.98 && p.z < -247.25
+  const lights = glass().filter(edge)
+  expect(lights).toHaveLength(3)
+  for (const [i, low] of [7.2, 9.6, 14.5].entries()) {
+    expect(lights[i].x).toBeCloseTo(-168.24, 1)
+    expect(lights[i].w).toBeCloseTo(2, 1)
+    expect(bottomOf(lights[i]) + o.base).toBeCloseTo(low, 2)
+  }
+  for (const y of [9.42, 14.29, 19.17]) {
+    const strips = prims.filter(
+      (p) =>
+        p.c === '#8f999c' && p.x > -171.7 && p.z <= -247.21 && Math.abs(p.y + o.base - y) < 0.02,
+    )
+    expect(strips.some((p) => p.w > 4.5)).toBe(true)
+    expect(strips.some((p) => p.d > 2.77)).toBe(true)
+  }
+})
+
+test('the two rail bars and the pier at the inside corner actually meet', () => {
+  const bars = prims.filter(
+    (p) => p.kind === 'box' && p.c === steel && p.y > o.h && p.x > -173 && p.z < -246.5,
+  )
+  const corner = bars.filter((p) => {
+    const c = Math.abs(Math.cos(p.ry)),
+      s = Math.abs(Math.sin(p.ry))
+    return (
+      Math.abs(p.x + 171.57) < (p.w * c + p.d * s) / 2 + 0.04 &&
+      Math.abs(p.z + 247.2) < (p.d * c + p.w * s) / 2 + 0.04
+    )
+  })
+  expect(corner).toHaveLength(3)
+  expect(corner.filter((p) => p.w < 0.06 && p.d < 0.06)).toHaveLength(1)
+})

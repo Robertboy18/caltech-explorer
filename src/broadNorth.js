@@ -22,13 +22,15 @@ const reveal = 0.78
 const footing = -4
 
 // Metal wall either side of the recess, set back at the three courses.
-function cladding(o, span, plane, quad, level) {
+function cladding(o, span, plane, quad, level, returns = false) {
   const top = o.h + 0.2,
     d = -course.depth
-  const walls = [
-    [0, recess.left],
-    [recess.right, span],
-  ]
+  const walls = returns
+    ? [[0, span]]
+    : [
+        [0, recess.left],
+        [recess.right, span],
+      ]
   const levels = courses.map((y) => y - o.base)
   const tiers = [
     footing,
@@ -60,6 +62,18 @@ function cladding(o, span, plane, quad, level) {
         ],
         metal,
       )
+      // Close the open end against the eastern masonry.
+      if (returns && u === 0) {
+        quad(
+          [
+            [u, v, d],
+            [u, v, 0],
+            [u, V, 0],
+            [u, V, d],
+          ],
+          metal,
+        )
+      }
       // The wing's flush wall leaves the west end of the course open.
       if (U === span)
         quad(
@@ -78,6 +92,7 @@ function cladding(o, span, plane, quad, level) {
     if (levels.some((at) => Math.abs(at - v) < 0.25)) continue
     for (const [u, U] of walls) plane(u, v, U - u, 0.03, 0.012, joint)
   }
+  if (returns) return
   for (let k = -bays - 1; k <= bays; k++) {
     const u = center + (k + 0.5) * pitch
     if (u > 0.1 && u < span - 0.1) plane(u - 0.025, footing, 0.05, top - footing, 0.02, frame)
@@ -235,15 +250,25 @@ function entranceCanopy(b, o, plane, quad, pos) {
   )
 }
 
-// Everything on the face from u = 0 to `span`, below the coping. The caller
-// draws the coping, cuts the roof back over the recess and adds collision.
-export function broadNorth(b, o, plane, box, pos, ground, span) {
+// The end walls share the reveals and course heights of the main face.
+function panels(b, o, plane, pos, ground, span, returns) {
   const quad = (corners, color, m) => b.quad(...corners.map((c) => pos(...c)), color, m)
   const level = (u, s = 0.4) => {
     const [x, , z] = pos(u, 0, s)
     return ground(x, z) - o.base
   }
-  cladding(o, span, plane, quad, level)
+  cladding(o, span, plane, quad, level, returns)
+  return { quad, level }
+}
+
+export function broadReturn(b, o, plane, pos, ground, span) {
+  panels(b, o, plane, pos, ground, span, true)
+}
+
+// Everything on the face from u = 0 to `span`, below the coping. The caller
+// draws the coping, cuts the roof back over the recess and adds collision.
+export function broadNorth(b, o, plane, box, pos, ground, span) {
+  const { quad, level } = panels(b, o, plane, pos, ground, span, false)
   windows(o, span, plane, box, level)
   entrance(o, plane, box, quad, level)
   entranceCanopy(b, o, plane, quad, pos)

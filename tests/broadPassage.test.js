@@ -320,3 +320,13 @@ test('a teammate approaching a narrow deck can arrive as the target turns', () =
       expect(Math.abs(jump.y - walk(jump.x, jump.z))).toBeLessThan(0.05)
     }
 })
+
+test('flights at the northeast grille stop on glass but clear its corner', () => {
+  for (const y of [7.5, 11.8, 16]) {
+    for (const test of [flight, sharedFlight]) {
+      expect(test(-168.24, -247.44, y)).toBe(true)
+      expect(test(-168.24, -247.72, y)).toBe(false)
+      expect(test(-169.87, -247.52, y)).toBe(false)
+    }
+  }
+})

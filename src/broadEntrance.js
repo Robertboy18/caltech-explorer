@@ -1,7 +1,7 @@
 // Broad Center 096, surveyed north edge, from east to west. The
 // entrance is aligned with the open walk. Distances are in metres.
 // s is positive out into the garden. Heights are in the campus datum.
-import { wingContact } from './broadWest.js'
+import { stairContact, wingContact } from './broadWest.js'
 
 const X = -171.46,
   Z = -250.11
@@ -63,6 +63,7 @@ export function hoodHeight(x, z, pad = 0) {
 // Project the 36 raised frames, lights and sill lips, using the same
 // row heights and horizontal pitch as the metal cladding.
 export function broadContact(x, z, bottom, top, pad = 0.12) {
+  if (x > -172) return stairContact(x, z, bottom, top, pad)
   if (x < -209) {
     const hit = wingContact(x, z, bottom, top, pad)
     if (hit !== undefined) return hit
