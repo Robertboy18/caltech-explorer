@@ -151,6 +151,11 @@ try {
         [196, -227, 198, -223], // Steele porch, both sides of the tile edge
         [-41, -99, -39, -91], // Behavioral Biology entry
         [167, 103, 180, 110], // Fleming raised windows and the west passage
+        [216, 109, 220, 111], [210, 115, 226, 128], // Cloister seats and both rows of trees
+        [-150, 79, -119, 82], // Merkin hedges and bench
+        [-63.5, 99, -62, 101], [-62, 81, -60, 83], // Lamps by the west pool stairs
+        [-37, 81, -35, 83], [-37, 100, -35, 102], // Lamps near the bridge
+        [53, 75, 61, 79], // Gates–Thomas walls and stair
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
         for (let tx = Math.floor(left / 8); tx < right / 8; tx++)

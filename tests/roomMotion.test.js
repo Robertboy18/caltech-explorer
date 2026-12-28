@@ -330,3 +330,13 @@ test('joining any seated classroom visitor starts with feet on the reading room 
     }
   }
 })
+
+test('a jump to a visitor in the cloister garden avoids the rear trunk', () => {
+  const {a,b,s,pose}=setup()
+  a.pose=pose(-26,-28)
+  b.pose={...pose(209.9,127.2),yaw:-1.57}
+  const spot=teammateLanding(s,a,b,1000)
+  expect(spot).toBeDefined()
+  expect(Math.hypot(spot.x-211.5,spot.z-127.2)).toBeGreaterThan(.46)
+  expect(staticBlock(211.5,127.2)).toBe(true)
+})
