@@ -56,9 +56,6 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const exteriorLandings = []
   for (const [place, room] of byVisit) {
     if (hasInterior(room)) continue
-    // Keep the Kellogg card at the Throop clock. Directions end at the
-    // east doors, on the other side of the corner.
-    if (place.code === '038') exteriorLandings.push({ x: 6, z: 125.75, place })
     for (const { entry, position: [x, z] } of approaches(place)) {
       if (entry) exteriorLandings.push({ x, z, place })
     }

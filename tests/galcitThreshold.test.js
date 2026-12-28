@@ -67,7 +67,9 @@ test('every exterior-only landing returns its exact directory visit', () => {
     if (!room || hasInterior(room)) return []
     return approaches(visit).filter(goal => goal.entry).map(({ position: [x, z] }) => ({ visit, x, z }))
   })
-  expect(stops).toHaveLength(51)
+  expect(stops).toHaveLength(52)
+  expect(stops.filter(({visit})=>visit.code==='038').map(({x,z})=>[x,z]))
+    .toEqual([[28.75,138.75],[6,125.75]])
 
   const { p, campus, games, button } = visitPoint(stops[0])
   const wrong = stops.filter(({ visit, x, z }) => {

@@ -463,7 +463,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === "127") return keckBuilding(b,o)
 
   if (o.code === '096C') return broadCafe(b,o)
-  if (o.code === '038') return kellogg(b, o)
+  if (o.code === '038') return kellogg(b, o, ground)
   if (o.code === '043') return fairchild(b, o, ground, approaches)
   if (o.code === '049') o = synchrotron(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)

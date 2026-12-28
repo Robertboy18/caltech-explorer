@@ -38,7 +38,8 @@ test.each([
   ['033E', 'south', -58.48],
   ['033W', 'south', -100.39, 0.45],
   ['038', 'west', 138.6],
-  ['090', 'east', -178.45],
+  ['038', 'south', 6.04],
+  ['090', 'south', 324.18],
 ])(
   'a view of #%s looking %s lines up with its door',
   (code, toward, centre, tolerance = gridStep) => {
@@ -58,7 +59,7 @@ test('the Chester east view stands below the stairs', () => {
 
 test.each([
   ['038', 'west', 28.75],
-  ['090', 'east', 324],
+  ['090', 'south', 324.25],
 ])('the view of #%s looking %s stands just outside', (code, toward, x) => {
   const views = looking(code, toward)
   expect(views).toHaveLength(1)

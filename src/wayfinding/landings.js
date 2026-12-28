@@ -52,7 +52,10 @@ const landings = {
     [-2.5, 125.5, 'N'],
     [-21, 146, 'W'],
   ],
-  '038': [[28.75, 138.75, 'E']],
+  '038': [
+    [28.75, 138.75, 'E'],
+    [6, 125.75, 'N'],
+  ],
   '039': [[-288.25, 106.75, 'S']],
   '040': [[-10.5, 58.5, 'S']],
   '041': [[69, -0.25, 'N']],
@@ -115,7 +118,7 @@ const landings = {
     [244.25, -93, 'W'],
     [250.5, -116.75, 'W'],
   ],
-  '090': [[324.25, -178.5, 'W']],
+  '090': [[324.25, -178.5, 'westCourt']],
   '093': [
     [32.25, -245.5, 'N'],
     [56, -229.25, 'N'],
@@ -147,6 +150,7 @@ const aspect = {
   S: ['South entrance', 0],
   E: ['East entrance', -Math.PI / 2],
   W: ['West entrance', Math.PI / 2],
+  westCourt: ['West courtyard', Math.PI],
 }
 export function landing(place) {
   const code = place.code === '127' && place.name?.includes('Tolman') ? 'tolman' : place.code

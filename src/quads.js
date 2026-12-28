@@ -10,7 +10,7 @@ const stone = '#cfbb9c',
   ink = '#3a3936'
 const { PI } = Math
 
-export function kellogg(b, o) {
+export function kellogg(b, o, ground) {
   const {base:y,h}=o, white='#eee4d7', trim='#d5c5b1', bronze='#334949'
   b.box(14.74,y+h/2-1.6,135.48,22.42,h+3.2,15.54,white)
   for(const [v,w,H,c] of [[h-.46,.48,.19,'#b9b3a7'],[h-.28,.65,.18,trim],[h-.08,.26,.16,white]])
@@ -33,6 +33,16 @@ export function kellogg(b, o) {
       for(const v of [6.35,12.39])face.box(-7.73,v,.038,3.61,.066,.079,trim)
       face.box(-7.73,5.1,.07,.64,.13,.15,trim)
       kelloggFace(b)
+      // Facilities places a door at the other end of this wall, where
+      // the brick walk sits nearly two metres above the east terrace.
+      // The width, finish and glazing on this face are estimates.
+      const a=8.7, sill=ground(6.04,127.47)-y
+      face.box(a,sill+1.11,.07,1.23,2.28,.18,trim)
+      face.box(a,sill+1.1,.165,1.03,2.18,.08,bronze)
+      face.box(a,sill+1.34,.208,.83,1.42,.023,'#29363a')
+      face.box(a,sill+1.05,.226,.89,.063,.04,bronze)
+      face.box(a-.446,sill+1.025,.248,.052,.325,.108,'#9c815b')
+      face.box(a,sill-.03,.176,1.24,.095,.36,stone)
     }
     for(const v of [4.12,h-.65])face.box(0,v,.14,22.6,.1,.36,trim)
   }
@@ -48,15 +58,20 @@ export function kellogg(b, o) {
     box(u,6.15,.12,.23,.09,.08,'#655847')
   }
   // The east path ends left of the bronze tablet.
-  const u=-3.12
+  const u=-3.12, sill=ground(26.49,138.6)-y
+  const oak='#60442e'
+  box(u,sill-.019,.434,1.895,.124,.36,stone)
   box(u,1.32,.17,2.24,3.25,.36,trim)
   box(u,1.23,.35,1.91,3.01,.12,white)
   for(const d of [-1,1]){
     const c=u+d*.41
-    box(c,1.41,.43,.71,2.09,.07,'#242d32')
-    box(c,1.41,.48,.037,2.1,.05,trim)
-    for(const v of [.91,1.41,1.91])box(c,v,.48,.72,.037,.05,trim)
-    box(u+d*.09,1,.53,.04,.34,.07,'#96754a')
+    // The paired east leaves have dark wood below divided lights.
+    box(c,(sill+2.56)/2,.435,.813,2.53-sill,.082,oak)
+    box(c,sill+.25,.477,.626,.288,.025,'#483125')
+    box(c,1.41,.478,.661,2.02,.036,'#242d32')
+    box(c,1.41,.501,.031,2.05,.044,oak)
+    for(const v of [.91,1.41,1.91])box(c,v,.505,.677,.032,.041,oak)
+    box(u+d*.066,1,.541,.036,.33,.137,'#aa895d')
     box(u+d*1.45,2.48,.25,.17,.47,.28,ink)
     box(u+d*1.45,2.51,.4,.112,.3,.04,'#ffedc7')
     box(d*1.1,4.12,.18,.37,.95,.36,trim)
