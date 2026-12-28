@@ -24,8 +24,9 @@ function pulls(box, face) {
 
 // Views from San Pasqual and the supplied northbound walking tour. Tree
 // positions and mature heights are estimates, registered to the path edges.
+const westTree = [150.4, 7.8, 3, 12.6]
 export const browneTrees = [
-  [150.4, 7.8, 3, 12.6],
+  westTree,
   [166.79, -10.14, 3, 7.75],
   [184.2, -9.05, 3, 6.3],
   [155.88, -3.51, 3, 10.72],
@@ -34,6 +35,17 @@ export const browneTrees = [
   // Surveyed crown on the slope behind the two eastern terrace shades.
   [151.6, 30.1, 3, 9.94, 0, 0, false, 0.78],
 ]
+
+// A flyer over the west tables can swing the lens into the leaves.
+// Approximate the dense sprays only. Keep them out of movement contacts.
+export function browneFlightShade(terrain) {
+  const [u, v, , h] = westTree
+  const center = terrain(u, v) - 0.12 + 0.7 * h
+  const radius2 = (0.4 * h) ** 2
+  const rise = 0.32 * h
+  return (x, z, y) =>
+    (x - u) ** 2 + (z - v) ** 2 < radius2 * (1 - ((y - center) / rise) ** 2)
+}
 
 export function browneWest(b) {
   // The 2024 terrace view shows a deep flat soffit, a coarse aggregate

@@ -39,6 +39,7 @@ import { residenceFloor } from './northResidence'
 import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
+import { browneFlightShade } from './browne'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
@@ -409,11 +410,13 @@ const cartClearance = (x,z) => footing.level() ? footing(x,z)+.5 : undefined
 const blocked = (x, z, y) =>
   (y===undefined && fleet.parked(x,z,mode===2?bikeRadius:.22,cartClearance(x,z))) ||
   obstruction(buildingAt, wet, y === undefined ? footing : ground, x, z, y, mode === 2 && y === undefined)
+const inFlightShade = browneFlightShade(ground.terrain)
 // The gun is open ironwork. It stops a walker but never closes the chase view.
 const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
-    : (fleet.active && fleet.parked(x, z, .09, y)) ||
+    : (mode === 1 && inFlightShade(x, z, y)) ||
+      (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeSolid = (x, z, wheel, shared, surface = ground) =>
   fleet.parked(x, z, wheel ? tyreRadius : shared ? social.cartGap : bikeRadius,

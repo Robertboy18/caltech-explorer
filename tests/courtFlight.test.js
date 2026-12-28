@@ -1,4 +1,7 @@
 import { test, expect } from 'vitest'
+import { PerspectiveCamera, Scene } from 'three'
+import { avatars } from '../src/avatar'
+import { browneFlightShade } from '../src/browne'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { diningCourt } from '../src/plazas'
 import { flightBlocked, obstruction } from '../src/navigation'
@@ -226,4 +229,27 @@ test('a clear flight at the hedge limit keeps the same lower probe on restore', 
     alt = 2.15
   expect(flightBlocked(empty, empty, ground, x, z, ground(x, z) + alt)).toBeFalsy()
   expect(settledAltitude(empty, ground, { x, z, alt })).toBe(alt)
+})
+
+test('the flight camera clears Browne’s west crown without moving the flyer', () => {
+  const cam = new PerspectiveCamera(54, 1280 / 738)
+  const draw = avatars(cam, new Scene())
+  const shade = browneFlightShade(ground.terrain)
+  const sight = (x, z, y) => shade(x, z, y) || obstruction(empty, empty, ground, x, z, y)
+  function restore(x, z, yaw) {
+    const alt = settledAltitude(empty, ground, { x, z, alt: 1.77 })
+    const p = { x, z, yaw, pitch: -0.269, alt }
+    const eye = ground(x, z) + alt
+    cam.position.set(x, eye, z)
+    cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+    draw(1, 0, 0, cam.aspect, p, ground, 0, sight)
+    expect([p.x, p.z, p.alt]).toEqual([x, z, alt])
+    expect(flightBlock({ x, z, y: eye })).toBe(false)
+    expect(draw.models[0].visible).toBe(true)
+    return p.flightArm
+  }
+  // The first dense leaves cross the line of sight at different depths.
+  expect(restore(155.625, 7.125, Math.PI / 2)).toBeLessThan(2.4)
+  expect(restore(155.625, 11.375, Math.PI / 2)).toBeLessThan(3.8)
+  expect(restore(154.125, 9.875, -Math.PI / 2)).toBeCloseTo(Math.hypot(5, 1.15))
 })
