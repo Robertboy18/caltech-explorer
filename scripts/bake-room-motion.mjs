@@ -158,6 +158,7 @@ try {
         [149, 56, 156, 60], [120, 97, 123, 100], [204, -28, 216, -21], // East Hameetman racks, Firestone valve and Browne lawn
         [-129, -15, -125, -10], [-109, -14, -103, -9], [-80, -13, -75, -9], // Cycleway lamps and phone
         [148, 19, 155, 24.1], // Dining terrace rails and tyre clearance around the lower light
+        [146, 25, 152, 33], // Shaded tables and slope tree near Red Door
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs

@@ -5,7 +5,7 @@ import { patioTrees, terraceTables } from './terrace'
 // Measured in the simulator. The panel spacing and reflection depths are
 // estimates based on the 2019 exterior photographs and the supplied walk.
 export const panelGrid = { start: 4.12, step: 1.23, width: 3.28 }
-const rows = [136.75, 142.1]
+const rows = [136.75, 142.9]
 export function reflectionLayers() {
   return rows.map((x, i) => {
     const match = ([u]) => u < (rows[0] + rows[1]) / 2 === (i === 0)

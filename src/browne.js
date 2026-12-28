@@ -30,6 +30,8 @@ export const browneTrees = [
   [155.88, -3.51, 3, 10.72],
   [135.83, 17.42, 3, 10.9],
   [146.33, 13.95, 3, 12.2],
+  // Surveyed crown on the slope behind the two eastern terrace shades.
+  [151.6, 30.1, 3, 9.94, 0, 0, false, 0.78],
 ]
 
 export function browneWest(b) {

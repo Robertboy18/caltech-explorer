@@ -16,6 +16,10 @@ export const terraceTables = [
   [141.09, 61.39, 0, 0.31],
   [135.48, 63.48, 0, -0.14],
   [137.38, 66.46, 0, 0.04],
+  // The 2024 walk and B23 returns show two shades beside the planted
+  // bank. Shift the movable chairs east of the paved through lane.
+  [147.68, 26.58, 1, Math.PI / 4],
+  [147.62, 31.36, 1, Math.PI / 4],
 ]
 // Keep the rising central walk open. The middle two groups sit on the
 // lower eastern terrace without covers in the courtyard tour.
@@ -148,9 +152,15 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
         box = local(x, y, z, a),
         c = palette[1]
       b.contacts?.box(x, z, 0.506, 0.546, a, y - 0.09, y + 1)
+      // Keep the seat level and carry the downhill legs to the paving.
+      const cos = Math.cos(a), sin = Math.sin(a)
+      function leg(u, v, width, height) {
+        const drop = Math.max(0, y - ground(x + u * cos + v * sin, z - u * sin + v * cos))
+        box(u, (height - drop) / 2, v, width, height + drop, 0.046, c)
+      }
       for (const s of [-1, 1]) {
-        box(s * 0.206, 0.217, -0.18, 0.041, 0.432, 0.046, c)
-        box(s * 0.206, 0.488, 0.201, 0.047, 0.976, 0.046, c)
+        leg(s * 0.206, -0.18, 0.041, 0.433)
+        leg(s * 0.206, 0.201, 0.047, 0.976)
         box(s * 0.206, 0.404, 0, 0.052, 0.076, 0.481, c)
         box(s * 0.202, 0.617, -0.148, 0.039, 0.371, 0.041, c)
         box(s * 0.202, 0.787, -0.025, 0.059, 0.044, 0.48, palette[2])
