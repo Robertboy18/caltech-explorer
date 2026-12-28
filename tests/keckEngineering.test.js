@@ -197,20 +197,27 @@ test.each([
   expect(hits(x, z, origin + alt - lab.base)).toBe(false)
 })
 
-test('the east entry still permits low flights underneath and past either side', () => {
+test('clear flights keep their altitude under, beside and over the east entry', () => {
   for (const [x, z, h] of [
     [59, -71.31, 2.45],
     [59, -71.31, 2.54], // clear of both lamps
     [57.35, -71.31, 2.45],
-    [59, -71.31, 4.55],
+    [59, -71.31, 4.55], // above the fascia
+    [56.375, -74.375, 13.5], // above the upper ribs
     [60.86, -71.31, 3.16],
     [60.15, -63.97, 3.22],
     [60.12, -78.68, 3.23],
   ]) {
     expect(hits(x, z, h), [x, z, h].join()).toBe(false)
-    if (h < 4) {
-      const alt = h + lab.base - g(x, z)
-      expect(settledAltitude(at, g, { x, z, alt })).toBe(alt)
-    }
+    const alt = h + lab.base - g(x, z)
+    expect(settledAltitude(at, g, { x, z, alt })).toBe(alt)
   }
+})
+
+test('a flight exactly one metre above the upper ribs remains clear', () => {
+  const x = 58.25,
+    z = -71.75
+  const alt = lab.base + 12.3 + 1 - g(x, z)
+  expect(flightBlocked(at, () => false, g, x, z, g(x, z) + alt)).toBeFalsy()
+  expect(settledAltitude(at, g, { x, z, alt })).toBe(alt)
 })

@@ -447,7 +447,11 @@ export function buildingIndex(buildings) {
         if(shade!==undefined)return shade
       }
       if(o.code==='021' || o.code==='022' || o.code==='078' || o.code==='081') {
-        const cap=labOverhang(o,x,z,bottom,top)
+        // Keck's fascia and upper ribs sit over the path. Keep a flight
+        // already clear of their tops. Undo the head margin before
+        // subtracting one metre to keep exact contact clear of the ribs.
+        const low=o.code==='078' && floor!==undefined ? Math.max(bottom,top-.37-1) : bottom
+        const cap=labOverhang(o,x,z,low,top)
         if(cap!==undefined)return cap
       }
       if (o.lab) {
