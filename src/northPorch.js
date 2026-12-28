@@ -113,7 +113,12 @@ export function northPorch(b, ground) {
       }
     }
   })
-  wall(193.863, 84.345, 0.282, 2.74, y - 0.25, soffit, stone)
+  // In both the day and night views there is light beyond the top tread.
+  // Match the side handrail and keep the west drop closed to movement.
+  wall(193.863, 84.345, 0.282, 2.74, y - 0.25, y + 0.896, stone)
+  solids.box(193.863, 84.345, 0.282, 2.74, 0, y + 0.89, y + 1.916)
+  for (const z of [83.15, 84.32]) b.box(193.96, y + 1.39, z, 0.043, 0.994, 0.043, iron)
+  for (const v of [1.07, 1.88]) b.box(193.96, y + v, 84.24, 0.055, 0.06, 2.55, iron)
   wall(191.577, 85.757, 5.027, 0.216, y - 0.24, y + 0.887, stone)
   wall(218.654, 84.002, 6.577, 0.244, y - 0.25, soffit, '#cfb38e')
   for (let i = 0; i < 6; i++)

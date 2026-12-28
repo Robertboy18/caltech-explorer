@@ -225,6 +225,7 @@ try {
         [-29, 22, 23], [-27, 2, 2], [-27, 5, 5], [-27, 7, 8], // Wilson approaches
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
         [12, -5, -4], [13, -5, -4], // Wilson labs
+        [24, 10, 10], // Page west landing and six treads
         [-6, 18, 18], [-3, 18, 18], // Bridge and Linde entrances
         [4, -37, -36], [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
