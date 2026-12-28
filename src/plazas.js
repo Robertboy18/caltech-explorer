@@ -71,6 +71,50 @@ function northStair(b, ground) {
   }
 }
 
+// Cast recycling roundel on the side facing the walk, visible at 21:26.
+// A shallow reveal and three arrows catch the light without a decal.
+function recyclingMark(b, x, y, z, c, s) {
+  const point = (v, h, u) => [x + c * u + s * v, y + 0.468 + h, z - s * u + c * v]
+  const polar = (i, r, u) =>
+    point(r * Math.cos((i * Math.PI) / 8), -r * Math.sin((i * Math.PI) / 8), u)
+  for (let i = 0; i < 16; i++) {
+    b.quad(
+      polar(i, 0.17, 0.29),
+      polar(i + 1, 0.17, 0.29),
+      polar(i + 1, 0.152, 0.298),
+      polar(i, 0.152, 0.298),
+      '#b89e81',
+    )
+    if (i % 2 === 0)
+      b.quad(
+        point(0, 0, 0.298),
+        polar(i, 0.152, 0.298),
+        polar(i + 1, 0.152, 0.298),
+        polar(i + 2, 0.152, 0.298),
+        '#deccb1',
+      )
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3
+    const arrow = (v, h) =>
+      point(v * Math.cos(a) - h * Math.sin(a), v * Math.sin(a) + h * Math.cos(a), 0.304)
+    b.quad(
+      arrow(-0.064, 0.069),
+      arrow(0.017, 0.069),
+      arrow(0.017, 0.036),
+      arrow(-0.047, 0.036),
+      '#b8a286',
+    )
+    b.quad(
+      arrow(0.065, 0.053),
+      arrow(0.017, 0.012),
+      arrow(0.017, 0.053),
+      arrow(0.017, 0.097),
+      '#b8a286',
+    )
+  }
+}
+
 export function diningCourt(b, ground) {
   diningStair(b, ground)
   northStair(b, ground)
@@ -87,7 +131,7 @@ export function diningCourt(b, ground) {
   const grade = ground(146.33, 13.95)
   b.cyl(146.33, grade + 0.012, 13.95, 1.249, 0.109, '#96856e')
   b.cyl(146.33, grade + 0.061, 13.95, 1.163, 0.048, '#5f4c3b')
-  // Walking Through Caltech at 21:25. A two-opening waste container
+  // Walking Through Caltech at 21:25. A three-opening sorting unit
   // follows the curved planter edge outside the two principal approaches.
   const x = 137.48,
     z = 17.76,
@@ -105,8 +149,14 @@ export function diningCourt(b, ground) {
         v = side * (0.503 + 0.287 * Math.sin(angle))
       rim.push([x + c * u + s * v, y + 0.804, z - s * u + c * v])
     }
-    b.cyl(x + s * 0.317 * side, y + 0.808, z + c * 0.317 * side, 0.158, 0.016, '#39332c')
+    // A green rim distinguishes the northern opening.
+    const X = x + s * 0.46 * side,
+      Z = z + c * 0.46 * side
+    b.cyl(X, y + 0.808, Z, 0.12, 0.012, side < 0 ? '#649238' : '#39332c')
+    b.cyl(X, y + 0.815, Z, 0.092, 0.004, '#181a19')
   }
+  b.box(x, y + 0.809, z, 0.11, 0.012, 0.28, '#181a19', a)
+  recyclingMark(b,x,y,z,c,s)
   const base = ([X, , Z]) => [X, y - 0.057, Z]
   for (const [i, p] of rim.entries()) {
     const q = rim[(i + 1) % rim.length]
