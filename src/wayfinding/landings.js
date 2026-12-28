@@ -62,7 +62,7 @@ const landings = {
   '042': [[-291, 142.75, 'W']],
   '044': [[60.75, 58.75, 'N']],
   '045': [
-    [69.5, 107.25, 'N'],
+    [69.5, 107.25, 'N', 1.1],
     [35, 119.75, 'W'],
     [103.5, 116.5, 'E'],
   ],
@@ -131,7 +131,11 @@ const landings = {
     [-192.25, -209, 'S'],
   ],
   // The two northern offsets are cut off by the court fence.
-  '099': [[200.5, -315, 'E']],
+  '099': [
+    [200.5, -315, 'E'],
+    // On the diagonal between the two posts, clear of both on a bike.
+    [148.86, -293.85, 'courtDoors', 0.9],
+  ],
   123: [[-266.25, -243.75, 'E']],
   124: [[-265, -107.25, 'E']],
   133: [
@@ -140,7 +144,7 @@ const landings = {
   ],
   308: [[23.75, 225, 'S']],
   '077': [[3.5, -95.25, 'W']],
-  '096C': [[-135.5, -237.75, 'N']],
+  '096C': [[-135.5, -237.75, 'N', 1.1]],
   127: [[-125.25, -247.5, 'W']],
   tolman: [[-91, -233.25, 'W']],
 }
@@ -151,8 +155,9 @@ const aspect = {
   E: ['East entrance', -Math.PI / 2],
   W: ['West entrance', Math.PI / 2],
   westCourt: ['West courtyard', Math.PI],
+  courtDoors: ['Courtyard doors', -Math.PI / 4],
 }
 export function landing(place) {
   const code = place.code === '127' && place.name?.includes('Tolman') ? 'tolman' : place.code
-  return landings[code]?.map(([x, z, side]) => [[x, z], ...aspect[side]])
+  return landings[code]?.map(([x, z, side, radius]) => [[x, z], ...aspect[side], radius])
 }
