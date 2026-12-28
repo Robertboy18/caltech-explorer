@@ -4,7 +4,7 @@ import { northHeight } from './northRoofs'
 import { westPlan } from './northLevels'
 import { centerRoof, centerTower } from './hameetmanRoof'
 import { equipmentHeight } from './bechtelRoofPlan'
-import { flightLabHeight } from './flightLabPlan'
+import { flightLabHeight, labCoping } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
 import { inside, bounds } from './polygons'
 import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
@@ -320,8 +320,11 @@ export function buildingIndex(buildings) {
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
-    for (let i = cell(l); i <= cell(r); i++)
-      for (let j = cell(t); j <= cell(d); j++) {
+    // Index projections even when a façade falls just inside a cell edge.
+    const margin = building.lab ? .16 : building.code==='021' ? 1.9 :
+      building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+    for (let i = cell(l-margin); i <= cell(r+margin); i++)
+      for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
         if (!cells.has(key)) cells.set(key, [])
         cells.get(key).push(building)
@@ -350,6 +353,10 @@ export function buildingIndex(buildings) {
       if(o.code==='021' || o.code==='022' || o.code==='081') {
         const cap=labOverhang(o,x,z,bottom,top)
         if(cap!==undefined)return cap
+      }
+      if (o.lab) {
+        const rim = labCoping(o.lab,x,z,bottom,top)
+        if (rim!==undefined) return rim
       }
       const plan = o.northRoof
       if (!plan || plan.bottom === undefined || top < plan.bottom || bottom > plan.peak+.45) continue

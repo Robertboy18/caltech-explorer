@@ -87,6 +87,26 @@ function churchRoofs(p) {
     joint:cut*Math.hypot(u-x,v-z), returns:[[start,end,high,low]]}
 }
 
+// The .30 m coping spans both sides of the wall. Include its projecting
+// half for in-flight clearance while leaving the walkway underneath open.
+function atRim(ring,x,z) {
+  let [a,b]=ring.at(-1)
+  for (const [c,d] of ring) {
+    const dx=c-a, dz=d-b
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+    if ((a+t*dx-x)**2+(b+t*dz-z)**2<=.15**2) return true
+    a=c
+    b=d
+  }
+  return false
+}
+
+export function labCoping(plan,x,z,bottom,top) {
+  if (top<plan.low-.08 || bottom>plan.peak+.45) return
+  for(const {ring,deck,rim} of plan.fields)
+    if (top>deck-.08 && bottom<rim+.45 && atRim(ring,x,z)) return rim
+}
+
 // The rim is narrow. Keep it distinct from the lower deck so a high
 // camera can skim over the middle of a field.
 export function flightLabHeight(lab,x,z) {
@@ -99,14 +119,7 @@ export function flightLabHeight(lab,x,z) {
   for (const [l,t,r,d] of lab.panels) if (x>=l && x<=r && z>=t && z<=d) return base+.39
   for (const {ring,deck,rim} of lab.fields) {
     if (inside(ring,x,z)) h=Math.max(h,deck)
-    let [a,b]=ring.at(-1)
-    for (const [c,d] of ring) {
-      const dx=c-a, dz=d-b
-      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
-      if ((a+t*dx-x)**2+(b+t*dz-z)**2<=.15**2) h=Math.max(h,rim)
-      a=c
-      b=d
-    }
+    if(atRim(ring,x,z)) h=Math.max(h,rim)
   }
   return h
 }

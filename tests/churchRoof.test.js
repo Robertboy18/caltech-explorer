@@ -85,3 +85,18 @@ test('every real low wall ends at the deck and all its glazing stays below it', 
   expect(Math.max(...low.map((p) => p[1]))).toBeCloseTo(10.42, 2)
   expect(planes.filter(([x]) => x > -180).some((p) => p[1] > 13)).toBe(true)
 })
+
+test.each([
+  [-200, 12, 11.1],
+  [-175, 8, 15.4],
+])('flights and saved views respect the projecting coping at %f,%f', async (x, z, y) => {
+  const { flightBlocked } = await import('../src/navigation')
+  const wet = () => false
+  expect(inside(o.p, x, z)).toBe(false)
+  expect(flightBlocked(at, wet, dry, x, z, y)).toBeTruthy()
+  const base = dry(x, z)
+  const h = settledAltitude(at, dry, { x, z, alt: y - base })
+  expect(base + h).toBeGreaterThanOrEqual(y + 2)
+  expect(flightBlocked(at, wet, dry, x, z, h + base)).toBeFalsy()
+  expect(flightBlocked(at, wet, dry, x, z, base + 1.8)).toBeFalsy()
+})

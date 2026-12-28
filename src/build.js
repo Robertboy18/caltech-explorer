@@ -1290,6 +1290,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         let radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
           terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
         if (x===churchTrees[0][0] && (z===churchTrees[0][1]||z===churchTrees[1][1])) radius = h*.64
+        // The upper crown beside the low Church wing stops at the coping.
+        if (Math.abs(x+191.2)<.15 && Math.abs(z-8.9)<.15) radius = h*.48
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         // Break up repeated crown silhouettes along the Gene Pool and
