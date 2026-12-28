@@ -141,7 +141,11 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool arcades=x> -104.6 && (x<30. && (x<27.1 || z>=56.58)) && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
    // West of Merkin, two pale stretches of the main walk interrupt
    // the brick. Read the crossing and its verges from the ground map.
-   bool merkin=x> -175.84 && x< -132.94 && z>=84.88 && z<91.2;
+   // The 2023 walk also shows pale paving between the east ends of the
+   // galleries, separated from the western crossing by a band of brick.
+   bool merkin=(x> -175.84 && x< -132.94 && z>=84.88 && z<91.2) ||
+     (x> -130.16 && x< -104.5 && z>=80.09 && z<90.) ||
+     (x> -110.4 && x< -104.5 && z>=90. && z<=106.);
    bool mall=x> -216. && x<= -104.5 && z>=74. && z<114. && (!merkin || base.r>1.7*base.g);
    bool returns=x> -104.6 && ((x< -84. && z>58.9 && z<78.) ||
      (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));

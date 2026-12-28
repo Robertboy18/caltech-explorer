@@ -74,7 +74,7 @@ import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
-import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
+import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, bracedWell, courtPlanting } from './labCourt'
 import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
@@ -788,6 +788,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [1952, 2322, 54, 72], // Bridge lawn and square tile walk
     [2378, 2168, 40, 28], // Page island, steps and bollard
     [1710, 1556, 34, 12], // Lawn in front of Broad Café
+    [1784, 2210, 24, 18], // Merkin tree apron
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
@@ -1109,8 +1110,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     trees.push([x,z,type,height])
     disk(x,z,1.85,'#27342145')
   }
-  for(const [x,z] of treeWells) {
-    trees.push([x,z,3,11.35+1.55*Math.sin(x)])
+  for(const well of treeWells) {
+    const [x,z] = well
+    // Lower crown and northward lean of the braced tree in bed 504.
+    if(well===bracedWell)trees.push([x,z,3,8.83,0,-.14])
+    else trees.push([x,z,3,11.35+1.55*Math.sin(x)])
     disk(x,z,2,'#27342145')
   }
   // Keep the mapped side paths and driveway crossings clear.

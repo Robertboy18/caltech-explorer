@@ -88,3 +88,12 @@ test('bed 347 keeps its original sampling mask before the final grass pass', () 
     expect(sample(x,-240)?.color).toBe('#83a755')
   }
 })
+
+test.each([true, false])('light paving carries around the Merkin bin and the raised planter (atlas=%s)', atlas => {
+  const at = rectangles(atlas, true)
+  const stone = atlas ? '#fff9e9' : '#e1d1bb'
+  for (const [x, z] of [[-120.68,85.67],[-120.68,81.39],[-124.8,86.36]]) {
+    expect(at(x, z)?.color).toBe(stone)
+  }
+  expect(at(-127.94,81.06)?.color).toBe(atlas ? '#fff9e9' : '#b86854')
+})

@@ -55,6 +55,12 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillStyle = atlas ? '#fff9e9' : '#b86854'
   c.fillRect(-132.94, 77.76, 4.04, 7.12)
   c.fillRect(-128.99, 80.28, 2.43, 4.6)
+  // Pale paving wraps the east and south of the north tree bed, including
+  // the round bin beside the walk. Planting continues toward the gallery.
+  c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
+  c.fillRect(-121.6, 80.09, 2.5, 6.5)
+  c.fillRect(-127.3, 86, 6.12, .59)
+  c.fillStyle = atlas ? '#fff9e9' : '#b86854'
   // West slatted benches lead to the large raised planter. The brick
   // turns across the walk at its east corner. Leave the lawn to the west.
   c.fillRect(-149.6, 81.43, 16.86, 3.45)

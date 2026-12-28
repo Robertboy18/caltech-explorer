@@ -66,10 +66,10 @@ test('the shorter flowering trees and the tall pair shade the grass, with room t
 })
 
 test('the same lawn is open to room arrivals between the two rows, with no spawns in trunks', () => {
-  for (const blocked of [staticBlock, arrivalBlock, (x,z) => arrivalBlock(x, z, true)]) {
-    for (const [x,z] of broadLawn) expect(blocked(x,z), `stem ${x},${z}`).toBe(true)
+  for (const blocked of [staticBlock, arrivalBlock, (x, z) => arrivalBlock(x, z, true)]) {
+    for (const [x, z] of broadLawn) expect(blocked(x, z), `stem ${x},${z}`).toBe(true)
     for (const x of [-165.18, -148.8]) {
-      for (let z = -248; z <= -236; z += 0.25) expect(blocked(x,z), `${x},${z}`).toBe(false)
+      for (let z = -248; z <= -236; z += 0.25) expect(blocked(x, z), `${x},${z}`).toBe(false)
     }
   }
 })

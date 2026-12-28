@@ -16,11 +16,16 @@ const merkinBay = fronts['027'][4] - 7
 // Estimated curb sizes, staggered seat walls and Wilson gate from both directions.
 // The large tree sits in a raised square with a coping at Y1.44.
 // The second trunk is across the walk, in the low border of the grove.
-const merkinWell = [-152.35,81.4,2.7]
+// At the broad beds the surveyed surface already includes the raised soil.
+// The fourth value fixes the cap in world coordinates instead of stacking
+// a second rise on top. The north bed leaves room for the gallery bench.
+const merkinWell = [-152.35,81.4,2.7,1.44]
+const northWell = [-124,83.45,2.58,1.39]
+export const bracedWell = [-110.515,99.55,2.69,1.435]
 export const treeWells = [
   [-210,86,1],[-208,96,1],[-198,86,1],[-198,96,1],[-184,84,3],[-184,97,1],
   [-170,97,2.8],[-178.52,97.57,.91],[-154,97,1],merkinWell,[-137,97,2.7],
-  [-124,84,2.6],[-118,97,2.7],[-110,84,1],
+  northWell,bracedWell,[-110,84,1],
 ]
 export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
@@ -28,9 +33,11 @@ export function courtPlanting(x, z) {
 export function wellBarrier(x, z, height, pad, bottom, top) {
   if (wilsonGateBarrier(x,z,height,pad,bottom,top)) return true
   return courtPlanting(x, z) && height < 6 && treeWells.some(well => {
-    const [a,c,r] = well
-    const wide = well === merkinWell
-    const low = wide && bottom !== undefined ? bottom < 1.44 : height < (r>1?.48:.12)
+    const [a,c,r,cap] = well
+    const wide = cap !== undefined
+    const low = wide && bottom !== undefined ? bottom < cap : height < (r>1?.48:.12)
+    // Above these rims the leaning trunks, brace and lights carry their own contacts.
+    if (!low && bottom !== undefined && (well === bracedWell || well === northWell)) return false
     const radius = low ? r + (wide ? .155 : 0) : .17
     return Math.max(Math.abs(x - a), Math.abs(z - c)) < radius + pad
   })
@@ -455,15 +462,55 @@ export function muddGate(b){
   wilsonPavilions(b,arch)
 }
 
+function treeBrace(b, x, y, z) {
+  // The support rises from the north side to the leaning trunk. Its exact
+  // angle and the small vents in the east return are estimates.
+  const foot = z - 1.83, dz = 1.42, rise = 2.63
+  b.box(x,y+rise/2-.035,foot+dz/2,.093,Math.hypot(dz,rise),.093,'#393933',0,0,Math.atan2(dz,rise))
+  for (let i=0;i<10;i++) {
+    b.contacts?.box(x,foot+(i+.5)*dz/10,.093,dz/10+.094,0,y-.06+i*rise/10,y+(i+1)*rise/10+.01)
+  }
+  for (const s of [-1,1]) {
+    // The grade rises about 30 cm from one end of the cap to the other.
+    const center = y - (s > 0 ? .061 : .147)
+    b.box(x+2.809,center,z+s*1.31,.016,.108,.365,'#a39683')
+    for (let i=-2;i<=2;i++) b.box(x+2.82,center,z+s*1.31+i*.062,.012,.082,.026,'#786f5e')
+  }
+}
+
+function northTreeLights(b, x, y, z, ground) {
+  for (const s of [-1,1]) {
+    const a = x + s*1.48, c = z + s*.25
+    b.cyl(a,y+.115,c,.033,.25,'#3d413d')
+    b.box(a,y+.34,c,.134,.334,.148,'#2d3230',0,s*.29)
+    b.box(a-s*.047,y+.503,c,.102,.018,.119,'#a4a596',0,s*.29)
+    b.contacts?.circle(a,c,.128,y-.03,y+.536)
+  }
+  // Aggregate cylinder and metal top. Keep the cycleway clear on the south.
+  const u = -120.68, v = 85.67, base = ground(u,v)
+  b.cyl(u,base+.383,v,.318,.846,'#9f9a8c')
+  b.cyl(u,base+.826,v,.316,.058,'#655248')
+  b.cyl(u,base+.871,v,.249,.048,'#796358')
+  b.cyl(u,base+.9,v,.142,.015,'#2b2925')
+  b.contacts?.circle(u,v,.32,base-.06,base+.91)
+}
+
 export function wells(b,ground){
   courtWall(b,ground)
   hedge(b,ground,-166,103,14,0,1.12,true)
   hedge(b,ground,-144,105,9,0,.88)
+  // South edge of the lawn and the low return under the Arms arcade.
+  hedge(b,ground,-129.1,103.24,21.2,0,.74)
+  for (let i=0; i<20; i++) {
+    const x = -129.1 + (i+.5)*1.06, y = ground(x,103.24)
+    b.contacts?.box(x,103.24,i===0||i===19 ? 1.98 : 1.08,.96,0,y-.2,y+.8)
+  }
   for(const well of treeWells){
-    const [x,z,r] = well
-    // Survey grade already includes the high soil inside this planter.
-    const wide = well === merkinWell
-    const y = wide ? 1.44 : ground(x,z) + (r>1?.48:.12)
+    const [x,z,r,cap] = well
+    const wide = cap !== undefined
+    const y = cap ?? (ground(x,z) + (r>1?.48:.12))
+    if(well===bracedWell)treeBrace(b,x,y-.08,z)
+    if(well===northWell)northTreeLights(b,x,y-.08,z,ground)
     if(wide)b.contacts?.box(x,z,2*r+.31,2*r+.31,0,.72,y)
     b.box(x,y-(wide ? .295 : .29),z,2*r,.43,2*r,'#644935')
     const wall = wide ? .688 : .64
