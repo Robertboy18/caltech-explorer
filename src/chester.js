@@ -77,10 +77,13 @@ function face(b, x, y, z, a = 0) {
       box(0.12, base + h - (i * h) / 4, u, 0.069, 0.043, w, frame)
     box(0.11, base - 0.06, u, 0.24, 0.12, w + 0.2, trim)
   }
-  function steps(u, n, width, depth) {
+  // With terrain, spread the fall at the toe evenly over the risers.
+  function steps(u, n, width, depth, terrain) {
+    const [toeX, , toeZ] = point(depth + (n - 1) * 0.35, 0, u),
+      toeOffset = terrain ? terrain(toeX, toeZ) - y : 0
     for (let i = 0; i < n; i++) {
       const D = i ? 0.35 : depth,
-        H = (n - i) * 0.15
+        H = (n - i) * 0.15 + (toeOffset * i) / n
       b.tread(
         ...point(i ? depth + (i - 0.5) * D : depth / 2, H / 2 - 0.45, u),
         D,
@@ -292,7 +295,7 @@ export function chester(b, o, g) {
           0.314,
           (i + j) % 2 ? '#d6a07b' : trim,
         )
-    steps(0.45, 7, 2.02, 1.6)
+    steps(0.45, 7, 2.02, 1.6, g)
     hedge(b, g, 13, -375.96, 38, -1.47, 0.82)
   }
 }
