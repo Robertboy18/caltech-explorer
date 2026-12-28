@@ -18,26 +18,28 @@ export function stepIndex() {
   const bins = new Map(),
     rails = new Map(),
     landings = []
-  function flight(x, z, dx, dz, length, width, rail, { pave = true, centerRail = false } = {}) {
+  function flight(x, z, dx, dz, length, width, rail, { pave = true, centerRail = false, railSpan = [0, length] } = {}) {
     landings.push({ x, z, dx, dz, length, width, pave })
     if (!rail) return
     const pad = width / 2 + 1
-    const X = x + dx * length,
-      Z = z + dz * length
+    const [from, to] = railSpan
+    const line = { x: x + dx * from, z: z + dz * from, dx, dz, length: to - from }
+    const X = line.x + dx * line.length,
+      Z = line.z + dz * line.length
     for (
-      let i = Math.floor((Math.min(x, X) - pad) / 8);
-      i <= Math.floor((Math.max(x, X) + pad) / 8);
+      let i = Math.floor((Math.min(line.x, X) - pad) / 8);
+      i <= Math.floor((Math.max(line.x, X) + pad) / 8);
       i++
     )
       for (
-        let j = Math.floor((Math.min(z, Z) - pad) / 8);
-        j <= Math.floor((Math.max(z, Z) + pad) / 8);
+        let j = Math.floor((Math.min(line.z, Z) - pad) / 8);
+        j <= Math.floor((Math.max(line.z, Z) + pad) / 8);
         j++
       ) {
         const k = key(i, j)
         if (!rails.has(k)) rails.set(k, [])
-        rails.get(k).push({ x, z, dx, dz, length, offset: width / 2 - 0.065 })
-        if (centerRail) rails.get(k).push({ x, z, dx, dz, length, offset: 0 })
+        rails.get(k).push({ ...line, offset: width / 2 - 0.065 })
+        if (centerRail) rails.get(k).push({ ...line, offset: 0 })
       }
   }
   function blocked(x, z, pad) {
@@ -178,7 +180,13 @@ export function mappedStairs(b, data, survey, terrain) {
     const broad = site === 'broad'
     const rails = broad || caltechHall || cms || eastCourt || high - low > 0.55
     const metal = broad || caltechHall || cms ? "#151515" : "#434745"
-    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court })
+    // The east–west path across Bridge and Linde continues over the level
+    // ends of the two stairs. Start the handrails at the first full rise.
+    const westCourt = Math.abs(x+44.1)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
+    const railStart = eastCourt ? 147.1675 : 147.164
+    const trim = (westCourt || eastCourt) && Math.abs(dz)>.99 ? (railStart-z)/dz : null
+    const railSpan = trim === null ? [0, length] : dz > 0 ? [trim, length] : [0, trim]
+    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court, railSpan })
     const n = cms ? 4 : Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -221,28 +229,30 @@ export function mappedStairs(b, data, survey, terrain) {
     }
     for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
     if (rails) {
+      const [from, to] = railSpan,
+        railLength = to - from
       for (const side of broad ? [-1, 0, 1] : [-1, 1]) {
         const offset = side * (span / 2 - 0.065),
-          count = cms ? 1 : Math.ceil(length / 1.55)
+          count = cms ? 1 : Math.ceil(railLength / 1.55)
         let last
         for (let j = 0; j <= count; j++) {
-          const v = (j * length) / count,
+          const v = from + (j * railLength) / count,
             [a, c] = at(v, offset),
             y = terrain(a, c)
           const h = terrain(...at(v)) + 0.99
           b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, metal)
           if (last) {
-            const [p, q] = at(v - length / count / 2, offset)
+            const [p, q] = at(v - railLength / count / 2, offset)
             b.box(
               p,
               (h + last.h) / 2,
               q,
-              Math.hypot(length / count, h - last.h) + 0.03,
+              Math.hypot(railLength / count, h - last.h) + 0.03,
               0.056,
               0.056,
               metal,
               angle,
-              Math.atan2(h - last.h, length / count),
+              Math.atan2(h - last.h, railLength / count),
             )
           }
           last = { h }
