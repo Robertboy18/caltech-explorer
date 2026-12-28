@@ -156,8 +156,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     roof = roofAt(overhead,x,z,eye)
     if (!solid && eye < roof) return alt
     // Touching the top of a lower wing is already clear. Its main
-    // roof may be several floors above the local flight path.
-    if (!solid && roof < overhead.top && eye >= roof + 1) return alt
+    // roof may be several floors above the local flight path. Catalina's
+    // sloping shingles still need the two-metre clearance beside a stack.
+    if (!solid && !overhead.catalina && roof < overhead.top && eye >= roof + 1) return alt
   }
   // Exact contact can still hide a taller projection in the stack.
   if (roof + 2 < eye) return alt
