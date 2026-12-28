@@ -1,3 +1,4 @@
+import { hydrant } from './westHydrant'
 import { hedge } from './walkDetails'
 import { merkinStation } from './merkinStation'
 import { merkinBench } from './merkinBench'
@@ -28,6 +29,21 @@ function border(b, ground, west, east) {
 export function merkinSeat(b, ground) {
   border(b, ground, -128.48, -119.62)
   merkinBench(b, ground, -127.94, 81.06)
+}
+
+// The hedge turns south before the final arch. The small yellow hydrant
+// occupies a break opposite the east approach, clear of the stone walk.
+export function merkinReturn(b, ground) {
+  border(b, ground, -119.19, -113.38)
+  border(b, ground, -111.76, -105.02)
+  hydrant(b, ground, -112.57, 79.94)
+  for (const x of [-106.82, -105.76, -104.7]) {
+    const z = 80.06, length = 5.87
+    hedge(b, ground, x, z, 0, length, 1.04)
+    const grade = Array.from({length: 9}, (_,i) => ground(x, z+i*length/8))
+    b.contacts?.box(x, z+length/2, 1.07, length+.88, 0,
+      Math.min(...grade)-.1, Math.max(...grade)+1.09)
+  }
 }
 
 // West pair, seen from the walk at 22:38. The south-facing slatted seats

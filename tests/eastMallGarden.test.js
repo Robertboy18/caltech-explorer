@@ -129,3 +129,34 @@ test('the low hedge follows border 515 without closing the covered Arms approach
     expect(contacts.hits(x, 107.75, 0.55, g(x, 107.75), 3)).toBe(false)
   }
 })
+
+test('the east court is paved to the low hedge and the cross arcade remains open', async () => {
+  const { merkinReturn } = await import('../src/merkinGarden')
+  const contacts = createContacts(),
+    shrubs = []
+  const b = new Proxy({ contacts, steps: { shrubs } }, { get: (t, k) => t[k] ?? (() => {}) })
+  merkinReturn(b, g)
+  for (const [x, z] of [
+    [-110, 84],
+    [-112, 82],
+    [-116, 84],
+    [-103.2, 84],
+    [-105, 76.29],
+  ]) {
+    expect(wellBarrier(x, z, 0, 0.52)).toBe(false)
+    expect(contacts.hits(x, z, 0.52, g(x, z), 3)).toBe(false)
+  }
+  for (const [x, z] of [
+    [-112, 79.68],
+    [-116, 79.68],
+    [-105.64, 85.24],
+    [-105.64, 82.15],
+  ]) {
+    expect(contacts.hits(x, z, 0.24, g(x, z), 3)).toBe(true)
+  }
+  expect(shrubs.filter(([x, , z]) => x > -107.4 && z > 82).length).toBeGreaterThan(10)
+  for (const blocked of [staticBlock, arrivalBlock, (x, z) => arrivalBlock(x, z, true)]) {
+    expect(blocked(-110, 84)).toBe(false)
+    expect(blocked(-105.64, 85.24)).toBe(true)
+  }
+})

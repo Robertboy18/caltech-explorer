@@ -141,7 +141,7 @@ try {
         [-171, -302, -160, -286], // Chen passage
         [-160, 121, -145, 128], // North landing, crossing and lower court
         [-149, 130, -135, 144], // Linde terrace
-        [-128, 79, -118, 89], [-131, 93, -106, 105], // Merkin oak, bin and braced tree on the south lawn
+        [-128, 78, -103, 89], [-131, 93, -106, 105], // Merkin oak, bin and braced tree on the south lawn
         [-184, 4, -167, 8], // Church racks
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails

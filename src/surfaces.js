@@ -60,6 +60,15 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
   c.fillRect(-121.6, 80.09, 2.5, 6.5)
   c.fillRect(-127.3, 86, 6.12, .59)
+  // The walk wraps the planted notch beside the braced tree (505).
+  // Its east edge is set back from the line of the clipped hedge (511).
+  c.fillRect(-121.6, 80.47, 14.26, 6.04)
+  c.fillRect(-130.16, 86.47, 26.16, 3.61)
+  c.fillRect(-110.36, 90.06, 6.36, 6.68)
+  c.fillRect(-107.45, 96.66, 3.45, 9.36)
+  c.fillStyle = '#83a755'
+  c.fillRect(-130.18, 90.07, 16.62, 11.87)
+  c.fillRect(-113.58, 90.07, 3.22, 6.6)
   c.fillStyle = atlas ? '#fff9e9' : '#b86854'
   // West slatted benches lead to the large raised planter. The brick
   // turns across the walk at its east corner. Leave the lawn to the west.

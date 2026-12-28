@@ -97,3 +97,10 @@ test.each([true, false])('light paving carries around the Merkin bin and the rai
   }
   expect(at(-127.94,81.06)?.color).toBe(atlas ? '#fff9e9' : '#b86854')
 })
+
+test.each([true,false])('the east end of the Mall is a lawn between two pale walks (atlas=%s)',atlas=>{
+ const at=rectangles(atlas,true)
+ const path=atlas?'#fff9e9':'#e1d1bb'
+ for(const [x,z] of [[-110,84],[-116,82],[-111,88.9],[-106.5,99.45]]) expect(at(x,z)?.color).toBe(path)
+ for(const [x,z] of [[-119,95],[-115,101],[-112,92]]) expect(at(x,z)?.color).toBe('#83a755')
+})

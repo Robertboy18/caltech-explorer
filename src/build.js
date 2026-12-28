@@ -39,7 +39,7 @@ import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
 import { spineGarden, lindeTrees, roseBeds } from './spineGarden'
 import { lindeBenches } from './lindeBenches'
-import { merkinGarden, merkinSeat, merkinShade, merkinWest } from './merkinGarden'
+import { merkinGarden, merkinSeat, merkinShade, merkinWest, merkinReturn } from './merkinGarden'
 import { southMoore } from './moorePortals'
 import { mooreOutline } from './mooreSouthPlan'
 import { mooreCourt, mooreWall } from './moore'
@@ -74,7 +74,7 @@ import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
-import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, bracedWell, courtPlanting } from './labCourt'
+import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, northWell, bracedWell, courtPlanting } from './labCourt'
 import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
@@ -789,6 +789,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2378, 2168, 40, 28], // Page island, steps and bollard
     [1710, 1556, 34, 12], // Lawn in front of Broad Café
     [1784, 2210, 24, 18], // Merkin tree apron
+    [1808, 2210, 32, 58], // East Merkin return, clear of the old brick crossing
+    [1778, 2228, 30, 40],
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
@@ -1114,9 +1116,13 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     const [x,z] = well
     // Lower crown and northward lean of the braced tree in bed 504.
     if(well===bracedWell)trees.push([x,z,3,8.83,0,-.14])
+    else if(well===northWell)trees.push([x,z,3,8.01,0,-.123])
     else trees.push([x,z,3,11.35+1.55*Math.sin(x)])
     disk(x,z,2,'#27342145')
   }
+  // This corner is paved in the eastward return and has no high returns.
+  // Keep the old slot at zero scale to preserve subsequent seeded trees.
+  trees.push([-110,84,3,0])
   // Keep the mapped side paths and driveway crossings clear.
   for (const x of [151.86, 157.84])
     for (const z of [110, 116, 124, 130, 136, 142, 151, 162, 169, 176]) {
@@ -1548,6 +1554,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   // Append the seat so saved bench numbers anywhere else stay unchanged.
   merkinGarden(decor, ground)
   merkinSeat(decor, ground)
+  merkinReturn(decor, ground)
   spineGarden(decor, ground)
   lindeBenches(decor, ground)
   roseBeds(decor, ground)

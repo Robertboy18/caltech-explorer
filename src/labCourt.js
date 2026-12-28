@@ -20,12 +20,12 @@ const merkinBay = fronts['027'][4] - 7
 // The fourth value fixes the cap in world coordinates instead of stacking
 // a second rise on top. The north bed leaves room for the gallery bench.
 const merkinWell = [-152.35,81.4,2.7,1.44]
-const northWell = [-124,83.45,2.58,1.39]
+export const northWell = [-124,83.45,2.58,1.39]
 export const bracedWell = [-110.515,99.55,2.69,1.435]
 export const treeWells = [
   [-210,86,1],[-208,96,1],[-198,86,1],[-198,96,1],[-184,84,3],[-184,97,1],
   [-170,97,2.8],[-178.52,97.57,.91],[-154,97,1],merkinWell,[-137,97,2.7],
-  northWell,bracedWell,[-110,84,1],
+  northWell,bracedWell,
 ]
 export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
@@ -442,6 +442,7 @@ export function labFront(b, o, len, plane, box, pos) {
     }
     arch(b,pos,u,spring,pitch/2-.41,o.base+ceiling,.68)
     if (merkin && i===merkinBay) merkinStair(b, o, u, len, plane, box, pos)
+    else if (merkin && i===n-1) window(u,.87,1.59,1.88,-depth)
     else if (i%6===2) {
       box(u,1.26,1.78,3.12,-depth+.05,.16,'#593528')
       for (const side of [-1,1])

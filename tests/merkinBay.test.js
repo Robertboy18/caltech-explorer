@@ -91,3 +91,10 @@ test('the projecting stair bays remain on Arms and Mudd', () => {
   for (const [code, start, end] of [['025', -104.55, -142.32], ['023', -162.05, -212.04]])
     expect(deepBays(survey(code, start, end).boxes)).toHaveLength(1)
 })
+
+test('the east end facing Hall has a window behind the final arch', () => {
+  const at = 26.5 * pitch
+  const behind = (p) => p.front < -3 && Math.abs(middle(p) - at) < .1
+  expect(boxes.some(p=>behind(p) && p.low<0 && p.high>2.3 && width(p)>1.45)).toBe(false)
+  expect(planes.some(p=>behind(p) && p.low>.76 && p.high>2.51 && width(p)>1.23)).toBe(true)
+})

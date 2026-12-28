@@ -3,7 +3,11 @@
 const yellow = '#c4a23b', worn = '#aa8d38', iron = '#66603f'
 
 export function westHydrant(b, ground) {
-  const x = 111.54, z = 63.5, y = ground(x, z)
+  hydrant(b, ground, 111.54, 63.5)
+}
+
+export function hydrant(b, ground, x, z) {
+  const y = ground(x, z)
   // Upright barrel section. Builders without cylinders get a square one.
   const post = (bottom, h, r, color) => b.cyl
     ? b.cyl(x, y + bottom + h / 2, z, r, h, color)
