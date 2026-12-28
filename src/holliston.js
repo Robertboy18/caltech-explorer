@@ -90,7 +90,8 @@ export function hollistonFace(b,o,i,len,plane,box,pos,g){
   if(hr && i===5){
     const u=pos(0,0,0)[2]+117.44
     officeDoor(b,o,box,pos,u,true)
-    for(const s of [-1,1])box(u+s*6.14,(h-1)/2,.089,h+1,.106,.098,'#947b5e')
+    // North trim falls between the address and the office name.
+    for(const offset of [-6.14,5.45])box(u+offset,(h-1)/2,.089,h+1,.106,.098,'#947b5e')
     return true
   }
   if(south){

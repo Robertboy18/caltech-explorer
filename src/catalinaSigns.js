@@ -59,6 +59,29 @@ export function courtNumbers(scene, buildings, ground) {
       uv.push((x+a*256)/1024,1-(y+80*(1-c))/512)
     }
   }
+  // Human Resources, on the wall just north of 399. The lettering and its plain
+  // round medallion are two cut-outs from the last spare cell (768, 400).
+  ctx.fillStyle='#3f362f'
+  ctx.font='300 27px Arial, sans-serif'
+  ctx.textBaseline='alphabetic'
+  ctx.fillText('HUMAN RESOURCES',896,427,248)
+  ctx.beginPath()
+  ctx.arc(896,456,20,0,Math.PI*2)
+  ctx.fill()
+  ctx.strokeStyle='#a39580'
+  ctx.lineWidth=1.5
+  ctx.beginPath()
+  ctx.arc(896,456,5,0,Math.PI*2)
+  ctx.stroke()
+  for(const [left,top,w,h,Y,width] of [
+    [772,402,248,30,3.62,2.16],
+    [874,434,44,44,3.07,.44], // .4 m disc plus a clear 2 px border
+  ]){
+    for(const [a,c] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+      points.push(208.768,Y+(c-.5)*width*h/w,-124.19-(a-.5)*width)
+      uv.push((left+a*w)/1024,1-(top+h*(1-c))/512)
+    }
+  }
   const map = new T.CanvasTexture(atlas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
