@@ -1,6 +1,8 @@
 // Estimated positions just inside mapped paving. Leave crossings open and
 // stagger posts on parallel paths so adjacent pools of light stay distinct.
 const row = (z, xs) => xs.map(x => [x, z])
+// Short pedestrian lamps beside the reflecting pool, film h0VQHSMOjwg 1216.415s.
+export const poolLamps = [[-61,82.1], [-36,82.1], [-63,100.4], [-36,101.1]]
 export const pathLamps = [
   // Moore Walk, westbound to Chen
   ...row(-263.5, [201, 175, 148]),
@@ -25,7 +27,7 @@ export const pathLamps = [
   ...row(63.35, [-83,-52.9,-24.2]), [10,57.3],
 
   // Reflecting pool and east of Turtle Pond
-  [-89,80], ...row(82.1, [-61,-36]), [-91,102.4], [-63,100.4], [-36,101.1],
+  [-89,80], [-91,102.4], ...poolLamps,
   [-11.3,112], [-12,73], ...row(77.8,[42,66,94]),
   ...row(105.6,[42,66,94]),
 

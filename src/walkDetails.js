@@ -1,6 +1,9 @@
-import { IcosahedronGeometry } from 'three'
+import { CylinderGeometry, IcosahedronGeometry } from 'three'
 const leaf=new IcosahedronGeometry(1,0)
+// Open ends are hidden by the post and cap.
+const flare=new CylinderGeometry(1,.5,1,16,1,true)
 const iron='#332f2c'
+const brown='#584131'
 export function hedge(b, g, x, z, dx, dz, h = 1, flowers = false) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) * 2.4))
   for (let i = 0; i <= n; i++) {
@@ -63,6 +66,15 @@ export function rack(b,g,x,z){
   const y=g(x,z)
   for(const s of [-1,1])b.cyl(x,y+.35,z+s*.57,.031,.89,iron)
   for(const h of [.36,.79])b.box(x,y+h,z,.061,.061,1.17,iron)
+}
+// About .85 m tall, estimated from the film. The cap is at waist height,
+// so its full width blocks the walker.
+export function poolLamp(b,g,x,z){
+  const y=g(x,z)
+  b.contacts?.circle(x,z,.23,y-.1,y+.85)
+  b.cyl(x,y+.3,z,.075,.6,brown)
+  b.shape(flare,x,y+.69,z,.15,.18,.15,'#fffae3')
+  b.cyl(x,y+.815,z,.23,.07,brown)
 }
 export function lamp(b,g,x,z){
   const y=g(x,z)

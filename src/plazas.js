@@ -1,6 +1,6 @@
 import { westPond, eastPond } from './lilyEntry'
-import { pathLamps } from './pathLamps'
-import { hedge, lamp } from './walkDetails'
+import { pathLamps, poolLamps } from './pathLamps'
+import { hedge, lamp, poolLamp } from './walkDetails'
 import * as T from 'three'
 import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
@@ -145,7 +145,8 @@ function planter(b, ground) {
 }
 
 export function mallFurniture(b, ground) {
-  for (const [x, z] of pathLamps) lamp(b, ground, x, z)
+  for (const point of pathLamps)
+    (poolLamps.includes(point) ? poolLamp : lamp)(b, ground, ...point)
   // Path-side furniture in the supplied southbound walk, 7:04–7:25.
   // Keep the two crossings free and the seats clear of splayed trunks.
   for (const s of [-1, 1]) {

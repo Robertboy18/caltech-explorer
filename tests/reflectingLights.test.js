@@ -1,0 +1,82 @@
+import { describe, expect, test } from 'vitest'
+import { createContacts } from '../src/contacts'
+import { isBulb } from '../src/lighting'
+import { pathLamps } from '../src/pathLamps'
+import { mallFurniture } from '../src/plazas'
+
+const pool = [[-61, 82.1], [-36, 82.1], [-63, 100.4], [-36, 101.1]]
+const ground = () => 2
+const isPool = (x, z) => pool.some(([u, v]) => u === x && v === z)
+
+function draw() {
+  const cylinders = [], shapes = [], contacts = createContacts()
+  mallFurniture({
+    contacts,
+    box() {},
+    bench() {},
+    cyl: (x, y, z, r, h, c) => cylinders.push({ x, y, z, r, h, c }),
+    shape: (g, x, y, z, w, h, d, c) => shapes.push({ g, x, y, z, w, h, d, c }),
+  }, ground)
+  return { cylinders, shapes, contacts }
+}
+const at = (list, x, z) => list.filter((o) => o.x === x && o.z === z)
+
+describe('reflecting pool pedestrian lamps', () => {
+  test('keeps all four points in the path lamp layout', () => {
+    for (const [x, z] of pool)
+      expect(pathLamps.filter(([u, v]) => u === x && v === z)).toHaveLength(1)
+  })
+
+  test('draws a short brown post and broad flat cap', () => {
+    const { cylinders } = draw()
+    for (const [x, z] of pool) {
+      const parts = at(cylinders, x, z)
+      expect(parts).toHaveLength(2)
+      const [post, cap] = parts
+      expect(post.y - post.h / 2).toBeCloseTo(2)
+      expect(cap.y + cap.h / 2).toBeCloseTo(2.85)
+      expect(cap.c).toBe(post.c)
+      expect(cap.r).toBeGreaterThan(post.r * 2)
+      expect(cap.h).toBeLessThan(cap.r)
+    }
+  })
+
+  test('shares one upward flared emitting diffuser', () => {
+    const { shapes, cylinders } = draw()
+    expect(shapes).toHaveLength(pool.length)
+    expect(new Set(shapes.map((s) => s.g)).size).toBe(1)
+    const { radiusTop, radiusBottom } = shapes[0].g.parameters
+    expect(radiusTop).toBeGreaterThan(radiusBottom)
+    for (const [x, z] of pool) {
+      const [diffuser] = at(shapes, x, z)
+      const [post, cap] = at(cylinders, x, z)
+      expect(isBulb(diffuser.c)).toBe(true)
+      expect(diffuser.y - diffuser.h / 2).toBeCloseTo(post.y + post.h / 2)
+      expect(diffuser.y + diffuser.h / 2).toBeCloseTo(cap.y - cap.h / 2)
+      expect(diffuser.w * radiusTop).toBeLessThan(cap.r)
+    }
+  })
+
+  test('uses fewer triangles than a tall path lamp', () => {
+    const { g } = draw().shapes[0]
+    const cylinder = 96
+    expect(2 * cylinder + g.index.count / 3).toBeLessThan(3 * cylinder)
+  })
+
+  test('blocks walking at the lamp and clears flight above it', () => {
+    const { contacts } = draw()
+    for (const [x, z] of pool) {
+      expect(contacts.hits(x, z, 0.1, 2, 3.7)).toBe(true)
+      expect(contacts.hits(x, z, 0.1, 2.86, 3.2)).toBe(false)
+    }
+  })
+
+  test('leaves every other path lamp tall', () => {
+    const { cylinders, contacts } = draw()
+    for (const [x, z] of pathLamps) {
+      if (isPool(x, z)) continue
+      expect(at(cylinders, x, z).map((c) => c.h)).toEqual([3.7, 0.14, 0.26])
+      expect(contacts.hits(x, z, 0.01, 5, 5.5)).toBe(true)
+    }
+  })
+})
