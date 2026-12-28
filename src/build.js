@@ -62,6 +62,7 @@ import { broadRoofEdge } from './broadCenter'
 import { bridgeShade, bridgeBank } from './bridgeShade'
 import { annexTrees, annexShoots, annexCanopy } from './annexGarden'
 import { broadCafe, broadLawn } from './broadCafe'
+import { gateTree } from './gateVerge'
 import { eastCourts } from './eastCourts'
 import { houseCourts, pagePlanting } from './houseCourts'
 import { bridgeTower } from './bridgeEntrance'
@@ -802,6 +803,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // The two small gate/door patches are also repainted below. Keep
   // unmodified samples for deterministic plant placement on other blocks.
   const patches = [
+    [2566, 2036, 24, 16], // Diagonal drive through Venerable bed 1144
     [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
@@ -898,6 +900,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (size > 5 && crowded(x, z)) return
     const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
     if (k === 0 && size > 6 && phase < 0.145) k = 4
+    const gate = gateTree(x,z,k)
+    if(gate) [x,z,k,size] = gate
     // Reuse the existing two Wilson instances and their seeded variants.
     if(x>-223 && x< -221 && z>17 && z<18.5)[x,z,k,size]=churchTrees[0]
     // In the walk-through the trunk clears the rack on the garden

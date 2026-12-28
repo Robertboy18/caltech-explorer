@@ -7,6 +7,7 @@ import { brownSolids } from '../src/brownBays.js'
 import { stopSolids } from '../src/tennisVerge.js'
 import { fieldVerge } from '../src/fieldGarden.js'
 import { crossingPosts } from '../src/crossingSignals.js'
+import { gateVerge } from '../src/gateVerge.js'
 import { athenaeumGate } from '../src/athenaeumGate.js'
 import { steeleWalkBoxes } from '../src/steeleWalk.js'
 import { beacons } from '../src/fieldBeacons.js'
@@ -41,6 +42,7 @@ export function flightPanels(buildings, ground) {
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)
+  gateVerge(probe,ground)
   for (const bounds of steeleWalkBoxes(ground(99,-75)+4.36)) box(...bounds)
 
   const gym=buildings.find(o=>o.code==='001')

@@ -1,3 +1,4 @@
+import { gateVerge } from './gateVerge'
 import { athenaeumGate } from './athenaeumGate'
 import { teakFrame, teakTop } from './commons'
 import { gardenRoofs, gardenRows, gardenStart } from './athenaeumPlan'
@@ -10,10 +11,10 @@ function run(points,h,ivy=false){
   for(let i=1;i<points.length;i++) walls.push([...points[i-1],...points[i],h,ivy])
 }
 run([[217,-2],[234,-2]],2,true)
-run([[240,-2],[253,-2],[254,3]],2,true)
-run([[266,3],[270,3],[270,9],[268,13]],1.85,true)
-run([[271,4],[279,4],[281,4.5],[281,5],[276,10],[275,14],[275,25]],2.25)
-run([[292,5],[290,6],[287,9],[282,13],[280,16],[280,27]],2.25)
+run([[240,-2],[253,-2]],2,true)
+// The walls stop short of the gate. The diagonal approach is open mulch.
+run([[275,19],[275,25]],2.25)
+run([[280,22],[280,27]],2.25)
 run([[203.45,177],[205.8,177]],3)
 run([[210.2,177],[224,177]],3)
 run([[228.5,177],[231.2,177]],3)
@@ -103,6 +104,7 @@ export function hillSigns(sign,g){
 export function eastCourts(b,g){
   terrace(b,g)
   athenaeumGate(b,g)
+  gateVerge(b,g)
   for(const [a,c,u,v,H,ivy] of walls){
     const length=Math.hypot(a-u,c-v),n=Math.ceil(length/1.5),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){

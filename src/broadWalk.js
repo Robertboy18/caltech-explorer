@@ -142,7 +142,7 @@ export function broadGroundCover(tiles, ground) {
 }
 
 const iron = '#4d3434'
-function discLight(b, x, y, z) {
+export function discLight(b, x, y, z) {
   b.cyl(x, y + 0.035, z, 0.31, 0.25, '#c7bfaf')
   b.cyl(x, y + 0.195, z, 0.13, 0.07, iron)
   b.cyl(x, y + 2.49, z, 0.075, 4.54, iron)

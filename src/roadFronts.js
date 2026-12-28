@@ -15,8 +15,7 @@ const walls=[
   [-237,-296,-215,-296,2.85],[-235,-346,-235,-338,1.65],
   [-148,-349,-121,-349,.68],
   [-184.36,-349,-148,-349,2],[-184.36,-349,-184.44,-343.76,2],
-  // Hill frontage, San Pasqual return, and the field retaining wall.
-  [292,5,292,-1,2.25],[292,-1,289,-3,2.25],
+  // Field retaining wall.
   [-58.6,278,-58.6,304,1.15],[-58.6,309,-58.6,353,1.15],
 ]
 // Same paved limits on the terrain, map and planting mask.
@@ -68,7 +67,7 @@ export function roadsideTrees(trees){
     if(!trees.some(([a,c,type])=>type===k && (a-x)**2+(c-z)**2<5))
       trees.push([x,z,k,h])
   }
-  for(const [x,z,h] of [[-194,189.05,15],[298,-3,14],[304,2,16],[352,65,15],[351,73,16]])
+  for(const [x,z,h] of [[-194,189.05,15],[292.9,-6.5,24.85],[304,2,16],[352,65,15],[351,73,16]])
     add(x,z,1,h)
   // Wilson parkway palms at their mapped trunks, with crown heights
   // from LA-B23. Only a low fan projects from the north bed in the film.
@@ -136,13 +135,12 @@ export function roadFronts(b,g){
   for(const x of [140,149]) b.box(x,g(x,186)+.57,186,.61,1.37,.61,limestone)
   for(let i=0;i<21;i++) b.box(136+i*.2,g(140,185)+.64,185.45,.045,1.17,.06,metal)
   for(const v of [.15,1.09]) b.box(138,g(140,185)+v,185.45,4.1,.07,.07,metal)
-  // Wilson utility enclosure and the screened court gate on San Pasqual.
+  // Wilson utility enclosure.
   b.box(-235,g(-235,-303)+1.16,-303,3.8,2.5,3.6,'#989b92')
   const wy=g(-235,-303)
   b.box(-236.94,wy+1.05,-303,.1,2.1,1.23,metal)
   b.box(-237,wy+1.04,-303,.05,2.05,1.12,'#73797a')
   b.box(-237.07,wy+1,-302.56,.11,.06,.19,concrete)
-  for(let i=0;i<12;i++) b.box(278.3+i*.21,g(279,4)+1,3.63,.202,2.1,.13,'#975d42')
   engineeringStair(b,g)
   engineeringWalk(b,g)
 }

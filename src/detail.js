@@ -196,8 +196,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    float x=campus.x, z=campus.y;
    bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
      x>173. && x<179. && z> -258. && z< -254.9;
-   bool venerable=(x>273. && x<282. && z>10. && z<75.) ||
-     (z>3.6 && z<=13.5 && abs(x+z-291.)<1.85) ||
+   bool venerable=(x>273. && x<282. && z>18. && z<75.) ||
      (z>70.5 && z<75. && x>264. && x<278.5) ||
      (z>74. && z<91.6 && x>264.6 && x<269.5);
    bool arcades=x> -104.6 && (x<30. && (x<27.1 || z>=56.58)) && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
@@ -507,8 +506,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool northBeds=x>42. && x<101.54 && z> -324.8 && z< -310.35 &&
      z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
    bool wilsonMedian=x> -246.65 && x< -238.05 && z>57.6 && z<124.92;
-   if((northBeds || wilsonMedian) && lawnMask>.01){
-     base=mix(base,vec3(.248,.139,.076)*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
+   bool gateBeds=x>275. && x<301. && z>.45 && z<18.;
+   if((northBeds || wilsonMedian || gateBeds) && lawnMask>.01){
+     vec3 chips=gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
+     base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
      soil=lawnMask;
      pavement*=1.-soil;
      lawnMask=0.;

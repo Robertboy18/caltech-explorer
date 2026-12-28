@@ -50,6 +50,16 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-122.6,150.84,4.80,2.91)
   for(const rect of pondPaving)c.fillRect(...rect)
+  // The west drive at Venerable crosses a planting polygon on the map.
+  // Clip a two-metre strip (estimate from the 2024 aerial) to that bed.
+  if(data?.surfaces.some(([kind, ring]) => kind==='Planting beds' &&
+      ring[0][0]===228.7 && ring[0][1]===-3.74)){
+    c.fillStyle=atlas?'#a4998d':'#e1d1bb'
+    c.beginPath()
+    for (const [x,z] of [[254.66,-1.32],[254.63,.98],[263.12,-3.67],[263.12,-4.32],[260.1,-4.3]])
+      c.lineTo(x,z)
+    c.fill()
+  }
   // Path 1193 surrounds the Page lawn. Restore its island after sampling
   // the original planting mask, then bridge the last tread to the fork.
   const lawn = data?.surfaces[84]

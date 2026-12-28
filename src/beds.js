@@ -166,6 +166,13 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if(x>-222 && x<-215 && z>-296 && z<-277)return
     if(x>-224 && x<-215 && z>-113.4 && z<-107)return
     if (frontageBarrier(x,z,0,.55)) return
+    // Preserve the San Pasqual hedge bed's two exclusion strips, formerly
+    // part of the wall. Extra samples here would turn every later plant.
+    if (x>288 && x<293 && z> -4 && z<6) {
+      const t=Math.min(1,Math.max(0,(3*(292-x)-2*(z+1))/13))
+      if ((x-292)**2+Math.max(0,-1-z,z-5)**2<.74**2 ||
+          (x-292+3*t)**2+(z+1+2*t)**2<.74**2) return
+    }
     if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
     if (x>-84.9 && x<-61 && z>-253.6 && z<-205) return
     if (x>-94 && x<-84 && z>-208 && z<-201) return
@@ -248,6 +255,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (x>121.2 && x<126.03 && Math.abs(z+18.7)<.34) ||
         // Trim the ferns under Tolman's shuttered windows and beside the tables.
         (x > -97.6 && x < -90.1 && z > -229.6 && z < -222.27) ||
+        (x > 275 && x < 301 && z > .45 && z < 18) ||
+        (x > 283 && x < 292 && z > -2.8 && z <= .45) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)
