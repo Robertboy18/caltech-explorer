@@ -22,7 +22,9 @@ All room dimensions are visual estimates. The [builder's portfolio](https://www.
 ### From the library to the west entrance
 
 The [contractor’s west elevation](https://images.squarespace-cdn.com/content/v1/676477ccfd55943724712dbb/04525258-25d7-4392-9abd-e5d8a63feb20/Caltech+Hameetman_Exterior_Stairs+Side+Entrance.jpg)
-and the northbound walk at 1:57–2:08 show a projecting white frame, dark fins over the glass, a shallow glazed hood, a low guard south of the entrance and cycle stands on dark paving to the north. The 8.85 m projection length comes from the mapped footprint. Fin count, door hardware, lights, rack spacing and the stair behind the screen are visual estimates. The guard closes off the service well. The active café entrances remain on the north and east.
+and the [northbound walk at 1:57–2:08](https://www.youtube.com/watch?v=PBNMs8MjT2Y&t=117s) show a projecting white frame, dark fins over the glass, a shallow glazed hood, a low guard south of the entrance and cycle stands on dark paving to the north. The 8.85 m projection length comes from the mapped footprint. Fin count, door hardware, lights, rack spacing and the stair behind the screen are visual estimates. The guard closes off the service well. The active café entrances remain on the north and east.
+
+The walk, uploaded March 17, 2020, shows one slit over the guard, then three facing west and a pair on the south return of the next projection. The dimensions are estimates. LA B23 returns support a low screen and a recess below the northwest projection. The gap lets daylight through and remains closed to traffic. Compare `#at=108.4,39.99,0.43,0.217,0,0,first` with the turn at 2:07 and `#at=110.31,61.6,0.4,0.452,0,0,first` with the near return.
 
 The roof fields follow the May 2024 aerial and LA B23 height breaks. The module count, panel pitch, support rails, window recesses and upper landing details are estimates. The north outdoor steps keep their existing rise and use stepped collision along the guard.
 

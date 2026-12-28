@@ -58,7 +58,17 @@ export function hameetman(b, o, clear, ground) {
   box(117, 1.55, 46.71, 2.62, 5, 42.28, snow)
   box(124.59, -0.451, 46.71, 17.78, 0.96, 42.28, '#7d7166')
   box(121.12, 1.55, 39.3, 5.7, 5, 10.9, '#4c4943')
-  box(117.81, 4, 27.13, 8.25, 10, 3.16, snow)
+  // The filmed west approach looks under the projecting stair enclosure.
+  // The pale screen closes the bottom. The gap is a sight line only.
+  box(117.81, 6.18, 27.13, 8.25, 5.64, 3.16, snow)
+  box(118.81, 1.18, 27.13, 6.25, 4.36, 3.16, snow)
+  box(114.685, 0.505, 27.13, 2, 3.01, 3.16, snow)
+  box(114.685, 2.035, 27.13, 2, 0.05, 3.16, joint)
+  box(114.685, 3.32, 27.13, 2, 0.08, 3.16, '#8a8881')
+  box(115.661, 2.67, 27.13, 0.05, 1.22, 3.13, '#c7bfb0')
+  // A shaded return is visible against the slot on the approach.
+  box(115.51, 3.147, 27.12, 0.28, 0.35, 2.86, '#8d887d')
+  box(115.145, 3.098, 27.12, 1.075, 0.075, 2.86, '#767063', 0, -0.325)
   box(117.81, 9, 27.13, 8.33, .12, 3.25, '#bcb9ae')
   westStair(b, y, clear, ground)
   const east = wall(133.57, 39.275, PI / 2, 27.45)
@@ -160,7 +170,12 @@ export function hameetman(b, o, clear, ground) {
   const back = facade(b, 115.69, y, 46.72, -PI / 2)
   // Goodale west elevation, with slots rather than grouped ribbon windows.
   const northwest = facade(b, 113.685, y, 27.13, -PI / 2)
-  for (const u of [-.57, -.19, .19, .57]) window(northwest, u, 5.78, .267, 3.27, 1, .12)
+  // Three west slits, two on the short return and one over the well
+  // farther south. The counts follow the walk, heights are estimates.
+  for (const u of [.13, .51, .89]) window(northwest, u, 6.82, .267, 2.02, 1, .042)
+  const corner = facade(b, 114.78, y, 28.71, 0)
+  for (const u of [-.25, .25]) window(corner, u, 6.82, .267, 2.02, 1, .042)
+  window(facade(b, 114.8, y, 53.79, 0), 0, 6.82, .267, 2.02, 1, .042)
   for (const z of [38.95, 39.34, 43.69, 44.08])
     for (const h of [1.76, 5.37]) window(back, z - 46.72, h, .28, 1.36, 1, .12)
   for (const z of [56.95, 59, 61.08]) window(back, z - 46.72, 8.68, .52, 1.37, 1, .12)
