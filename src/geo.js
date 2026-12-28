@@ -22,7 +22,7 @@ import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { portalCap, bridgeHeight, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
 import { underReturn } from './arcadeRamp'
 import { gardenCeiling, underDrive } from './athenaeumPlan'
-import { courtHedge, hedgeHeight } from './courtGuard'
+import { hedgeHeight, plazaBarrier } from './courtGuard'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
@@ -149,7 +149,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
     wilsonContact(x,z,y-base-1,.23,y-1,y+.37) ??
     hallContact(x,z,y-base-1,.23,y-1,y+.37) ??
-    (y-base-1<=hedgeHeight && courtHedge(x,z,.22) ? base+hedgeHeight : undefined) ??
+    // Use the same low barriers as flightBlocked. A stale link between
+    // the chairs can overlap the table guard beneath an umbrella.
+    (plazaBarrier(x,z,y-1-base,.22) ? base+hedgeHeight : undefined) ??
     (terraceSeat(x,z,y-base-1,.22) ? base+terraceHeight : undefined) ??
     ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)

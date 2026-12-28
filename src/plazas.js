@@ -1,5 +1,6 @@
 import { diningStair } from './diningStair'
-import { courtHedge, guardFootprint, hedgeHeight } from './courtGuard'
+import { northFlight, courtTables as tables } from './courtGuard'
+export { plazaBarrier } from './courtGuard'
 import { phoneColumn } from './oliveWalk'
 import { westPond, eastPond } from './lilyEntry'
 import { pathLamps, poolLamps, studyPosts } from './pathLamps'
@@ -8,23 +9,6 @@ import * as T from 'three'
 import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
 
-// The northern flight is an estimate. The south end is documented
-// separately in diningStair. Preserve the northern route and profile.
-const northFlight=[4.05,2.78]
-// Tables, orange fabric and the clipped bank are visible in the May 2024
-// courtyard view. The umbrella count changes between stills and the walk.
-const tables = [
-  [139.2, 6.2, 1, .23],
-  [139.2, 10.7, 0, .07],
-  [139.2, 15.2, 1, -.14],
-  [143.7, 18.5, 1, .32],
-  [143.7, 7.2, 1, .18],
-  [143.7, 10.7, 0, -.03],
-  [154.95, 6.4, 1, -.13],
-  [154.95, 10.55, 1, .11],
-  [154.95, 14.7, 1, -.11],
-  [154.95, 18.2, 0, .14],
-]
 const stone = '#d8c5a8',
   edge = '#f1e1c9',
   iron = '#34413f'
@@ -40,17 +24,6 @@ export function plazaGrade(x, z, h) {
   const slope = Math.max(0, Math.min(1, (x - 149.5) / 3.96))
   const y = -1.39 + 1.36 * slope
   return h + w * (y - h)
-}
-export function plazaBarrier(x, z, height, pad) {
-  if (x < 135 || x > 160 || z < 0 || z > 26 || height > hedgeHeight) return false
-  if ((x - 150.4) ** 2 + (z - 7.8) ** 2 < (0.46 + pad) ** 2) return true
-  if (courtHedge(x, z, pad)) return true
-  if (tables.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
-    return true
-  const [a,w] = northFlight
-  return (!height && guardFootprint(x,z,pad)) || (x > 149.5 - pad &&
-      x < 153.46 + pad &&
-      Math.abs(Math.abs(z-a)-w/2) < pad + .06)
 }
 function northStair(b, ground) {
   const [z, width] = northFlight

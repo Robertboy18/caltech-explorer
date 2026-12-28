@@ -194,3 +194,36 @@ test('restoring a low flight from either end of the hedge leaves room to fly awa
     expect(settledAltitude(empty, ground, { x, z: v, alt: 3.5 })).toBe(3.5)
   }
 })
+
+test.each([
+  [154.125, 9.875],
+  [155.625, 7.125],
+])('a restored low flight can leave Browne’s table at %s,%s', (x, z) => {
+  expect(flightBlocked(empty, empty, ground, x, z, ground(x, z) + 1.77)).toBeTruthy()
+  const alt = settledAltitude(empty, ground, { x, z, alt: 1.77 })
+  const eye = ground(x, z) + alt
+  expect(flightBlocked(empty, empty, ground, x, z, eye)).toBeFalsy()
+  expect(flightBlocked(empty, empty, ground, x + Math.sign(x - 154.95) * 0.24, z, eye)).toBeFalsy()
+  expect(settledAltitude(empty, ground, { x, z, alt })).toBe(alt)
+  expect(flightBlock({ x, z, y: eye })).toBe(false)
+  expect(walk(x, z)).toBeTruthy()
+})
+
+test('the clear route under a shade keeps its framing and respects the fabric', () => {
+  const x = 156.65,
+    z = 10.55,
+    alt = 1.77
+  const floor = ground(x, z)
+  expect(flightBlocked(empty, empty, ground, x, z, floor + alt)).toBeFalsy()
+  expect(settledAltitude(empty, ground, { x, z, alt })).toBe(alt)
+  expect(flightBlocked(empty, empty, ground, x, z, floor + 2.3)).toBeTruthy()
+  expect(flightBlocked(empty, empty, ground, 154.95, z, floor + alt)).toBeTruthy()
+})
+
+test('a clear flight at the hedge limit keeps the same lower probe on restore', () => {
+  const x = 153.29,
+    z = 19.9,
+    alt = 2.15
+  expect(flightBlocked(empty, empty, ground, x, z, ground(x, z) + alt)).toBeFalsy()
+  expect(settledAltitude(empty, ground, { x, z, alt })).toBe(alt)
+})
