@@ -552,3 +552,11 @@ test('the Fairchild terrace is level to its rail above a shallow surveyed lawn',
     expect(y + .6 - Math.max(...g)).toBeLessThan(1)
   }
 })
+
+test('the South Houses lawn stays at the arcade datum through the back walk', () => {
+  for (const x of [205,217,229]) {
+    for (let z=120; z<=132; z+=.5) {
+      expect(Math.abs(walk(x,z)+1.45), [x,z].join(',')).toBeLessThan(.11)
+    }
+  }
+})

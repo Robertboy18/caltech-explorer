@@ -84,6 +84,58 @@ function alarmBell(u,v,box){
   box(u,v,.06,.06,.1,.03,'#7f1c1f')
 }
 
+// Gates–Thomas, south entrance. The olive walk film shows a continuous
+// reveal, a glazed pair with side lights, and a banded pendant hanging
+// clear of the lettering. Depth, band spacing and proportions are fitted.
+function gatesThreshold(u,plane,box) {
+  // Long jambs under the upper window. Continue the stone into the reveal.
+  box(u,3.92,2.2,7.48,-.543,.046,'#c8b89e')
+  for(const s of sides) {
+    box(u+1.2*s,2.46,.2,4.25,-.239,.55,trim)
+    box(u+1.2*s,6,.2,3.3,-.239,.55,trim)
+  }
+  box(u,7.61,2.21,.159,-.05,.91,'#c8bba7')
+  box(u,2.1,2.22,2.64,-.478,.077,'#302322')
+  // Dark framing surrounds two glazed doors and narrow fixed side lights.
+  function glass(center,bottom,width,height,n,m) {
+    plane(center-width/2,bottom,width,height,-.427,'#333842')
+    for(let k=1;k<n;k++)
+      plane(center-width/2+k*width/n-.012,bottom,.024,height,-.42,steel)
+    for(let k=1;k<m;k++)
+      plane(center-width/2,bottom+k*height/m-.013,width,.026,-.417,steel)
+  }
+  glass(u,2.9,2.1,.446,8,2)
+  for(const s of sides){
+    const leaf=u+s*.363
+    glass(leaf,1.56,.561,1.142,2,4)
+    glass(u+s*.914,.842,.257,1.976,1,7)
+    box(u+s*.555,2.7,.37,.052,-.411,.038,steel)
+    box(leaf,1.148,.546,.484,-.423,.046,'#422f29')
+    box(u+s*.073,1.803,.033,.359,-.369,.063,rail)
+  }
+  box(u,1.81,.024,2.042,-.41,.057,hollow)
+  box(u,2.849,2.17,.074,-.407,.051,steel)
+  box(u,3.457,2.178,.047,-.429,.128,'#ac9b84')
+  // A small square wall plate, with no invented text.
+  box(u-1.51,2.2,.203,.215,.046,.11,bronze)
+
+  plane(u-1.1,4.5,2.2,3,-.512,recess)
+  box(u,6,2.04,2.89,-.472,.06,'#a99b87')
+  box(u,5.985,2.037,2.01,-.444,.029,steel)
+  glass(u,5.045,1.926,1.88,7,6)
+  box(u,4.952,2.2,.079,-.42,.183,trim)
+
+  // Horizontal metal rings over a light core.
+  const y=5.044
+  box(u,6.611,.024,1.842,.315,.026,bronze)
+  box(u,y,.288,1.211,.315,.259,'#fff3d4')
+  for(const s of sides){
+    box(u,y+s*.619,.341,.062,.314,.315,bronze)
+    box(u+s*.148,y,.022,1.18,.315,.291,bronze)
+  }
+  for(let i=-3;i<=3;i++)box(u,y+i*.148,.34,.027,.316,.302,rail)
+}
+
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
 export function oliveLabFace(o,i,L,plane,box){
@@ -93,7 +145,13 @@ export function oliveLabFace(o,i,L,plane,box){
   const rear=code==='045'&&i>=5&&i<=13
   const field=o.lab?.fields[rear?(i<=10?1:2):0]
   const h=field?field.deck-o.base:o.h
-  plane(0,-4,L,h+4,0,cream)
+  if(code==='044' && !i){
+    const center=5.5*L/Math.round(L/3.73)
+    plane(0,-4,center-1.2,h+4,0,cream)
+    plane(center+1.2,-4,L-center-1.2,h+4,0,cream)
+    plane(center-1.2,7.64,2.4,h-7.64,0,cream)
+    plane(center-1.2,-4,2.4,4.7,0,cream)
+  }else plane(0,-4,L,h+4,0,cream)
   if(!o.lab)box(L/2,h,L,.13,.015,.16,cream)
 
   function light(u,v,w,H,n=4,k=5,frame=steel,d=.045){
@@ -174,14 +232,22 @@ export function oliveLabFace(o,i,L,plane,box){
     const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
     for(let j=0;j<count;j++){
       const u=pitch*(j+.5),door=!i&&(j===5||j===12)
-      if(door)portal(u,j===5?.78:.18,j===5?2.22:1.64)
+      const primary=door&&j===5
+      if(primary)gatesThreshold(u,plane,box)
+      else if(door)portal(u,.18,1.64)
       else{
         box(u,.92,pitch,2,.036,.085,'#e2d6c6')
         box(u,1.87,pitch,.12,.11,.25,cream)
-        light(u,.67,1.19,.56,6,1,steel,.09)
+        const well = !i && Math.abs(j-5) === 1 ? u + Math.sign(j-5)*.98 : u
+        light(well,.67,1.19,.56,6,1,steel,.09)
+        if (!i && Math.abs(j-5) <= 2) {
+          for(let k=-5;k<=5;k++) plane(well+k*.156-.011,.15,.022,1.01,.246,steel)
+          box(well,1.161,1.596,.03,.181,.131,steel)
+        }
         light(u,2.96,1.19,1.97,4,5,steel,.09)
       }
-      for(const v of [6.32,9.72])light(u,v,1.19,1.86)
+      if(!primary)light(u,6.32,1.19,1.86)
+      light(u,9.72,1.19,1.86)
     }
   }else if(code==='045'&&i===1){
     // Solid stair core and offset service entrance on the pond side.
@@ -246,7 +312,21 @@ export function oliveEntries(b,g){
       const depth=2.7-.39*j
       b.tread(x,y-.24+j*.15,z+s*depth/2,s===1?4.6:6.4-j*.44,.81,depth,'#c9c4bc')
     }
-    if(s===1)for(const side of sides)b.box(x+side*2.43,y+.39,z+1.35,.26,1.31,2.7,cream)
+    if(s===1){
+      b.tread(x,y+.36,z-.277,2.4,.81,.561,'#c9c4bc')
+      // The hanging light and chain stand forward of the door reveal.
+      b.steps.solids.box(x,z+.315,.341,.32,0,y+4.394,y+5.694)
+      b.steps.solids.circle(x,z+.315,.016,y+5.694,y+7.532)
+      // Solid returns with a recessed panel under each broad coping.
+      for (const side of sides) {
+        const u=x+side*3
+        b.box(u,y+.34,z+1.35,1.4,1.29,2.7,cream)
+        b.box(u,y+1.015,z+1.36,1.44,.076,2.74,trim)
+        b.box(u,y+.514,z+2.712,.902,.424,.039,'#ac9d87')
+        b.box(u,y+.514,z+2.736,.852,.381,.023,'#d6c8b6')
+        b.steps.solids.box(u,z+1.362,1.404,2.73,0,y-.305,y+1.053)
+      }
+    }
   }
   b.steps.flight(57.11,75.85,0,1,2.7,4.99,true)
   // The north pavement is 9 cm below the door datum. Ease the apron

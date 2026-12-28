@@ -502,7 +502,10 @@ export function details(scene, b, ground, data, deck) {
     0.62,
   )
   sign(80,234.9,.88,1.72,'Young Health Center',1.91,'#523a32','#ffefdd',.32)
-  sign(57.11,76.02,3.83,4,'GATES–THOMAS LABORATORY',0,null,'#494139',.32)
+  for (const [text,h,w,height] of [
+    ['GATES · THOMAS',3.952,1.64,.261],
+    ['LABORATORY OF ENGINEERING',3.737,1.594,.158],
+  ]) sign(57.11,75.318,h+ground(57.11,75.85)-ground(57.11,75.318),w,text,0,null,'#54402c',height)
   flightScreen(scene,flightBridge)
   firestoneFront(b,ground,sign)
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.

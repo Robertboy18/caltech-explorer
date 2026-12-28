@@ -139,6 +139,18 @@ export function terrainSampler({ relief, near }, data) {
       const edge=Math.min(x+88,-71-x,z+44,-27-z)
       h=blend(h,1.61-.045*(x+77)-.04*(z+33),T.MathUtils.smoothstep(edge,0,4))
     }
+    // The classified ground ends inside the South Houses garden. Low
+    // first returns under the trees stay level with the arcade to z=132.
+    if (x>199 && x<235 && z>123 && z<138) {
+      const edge=Math.min(x-199,235-x,z-123,138-z)
+      h=blend(h,-1.455,T.MathUtils.smoothstep(edge,0,3))
+    }
+    // Ease the south walk into the five Gates rises. The smoothed
+    // ground alone left a 27–34 cm curb under the lowest tread.
+    if(x>52 && x<62 && z>76 && z<82){
+      const edge=Math.min(x-52,62-x,z-76,82-z)
+      h=blend(h,-1.339,T.MathUtils.smoothstep(edge,0,2.1))
+    }
     // Keep the paving below the sloping Dabney ramp, including its toe.
     if(x>25 && x<32 && z>45 && z<59){
       const edge=Math.min(x-25,32-x,z-45,59-z)
