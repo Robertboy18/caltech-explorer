@@ -10,7 +10,7 @@ import { centerRoof, centerTower } from './hameetmanRoof'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight, labCoping } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
-import { spaldingContact, spaldingHeight } from './spaldingPlan'
+import { spaldingContact, spaldingHeight, terraceSeat, canopyHeight as terraceHeight } from './spaldingPlan'
 import { inside, bounds } from './polygons'
 import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
 import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
@@ -41,6 +41,7 @@ import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { eastEave, eastRoof } from './ricketts'
 import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
+import { hallContact } from './hallArcades'
 import { westGateRoof, wilsonContact } from './wilsonGate'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
@@ -136,6 +137,8 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   // Use the same vertical interval and radius as flightBlocked for those.
   const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
     wilsonContact(x,z,y-base-1,.23,y-1,y+.37) ??
+    hallContact(x,z,y-base-1,.23,y-1,y+.37) ??
+    (terraceSeat(x,z,y-base-1,.22) ? base+terraceHeight : undefined) ??
     ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
   let roof = projection(eye)
@@ -375,7 +378,8 @@ export function buildingIndex(buildings) {
         if(cap!==undefined)return cap
       }
       if(o.code==='006'){
-        const cap=spaldingContact(o,x,z,bottom,top)
+        // A saved flight can safely skim a sill below its one-metre probe.
+        const cap=spaldingContact(o,x,z,Math.max(bottom,top-1.37),top)
         if(cap!==undefined)return cap
       }
       if(o.code==='049') {

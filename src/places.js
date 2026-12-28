@@ -56,6 +56,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const exteriorLandings = []
   for (const [place, room] of byVisit) {
     if (hasInterior(room)) continue
+    // Saved views along the Bridge arcade still identify the same hall.
+    // Directions only use the newer stops in line with the mapped doors.
+    if (place.code==='033W') exteriorLandings.push({ x:-99.95, z:125.85, place })
+    if (place.code==='033E') exteriorLandings.push({ x:-58.25, z:125.5, place })
+    if (place.code==='034') exteriorLandings.push({ x:-77.25, z:125.75, place })
     for (const { entry, position: [x, z] } of approaches(place)) {
       if (entry) exteriorLandings.push({ x, z, place })
     }

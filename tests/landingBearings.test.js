@@ -9,12 +9,12 @@ import { waterEdges } from '../src/water'
 import { grid, survey } from './terrainFixture'
 import { data, visits } from './visitFixture'
 import { expect, test } from 'vitest'
+import { clearance } from '../src/wayfinding/journey'
 import { flightPath } from '../src/wayfinding/flight'
 import { arrivalBlock } from '../rooms/playfield'
 import { approaches } from '../src/wayfinding/approaches'
 
-// Most approaches use a quarter-metre grid. At Bridge West, stay to the
-// east of the arcade pier and face the nearer leaf of the double door.
+// Most approaches use a quarter-metre grid.
 const gridStep = 0.25
 const headings = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }
 
@@ -34,9 +34,9 @@ test.each([
   ['015', 'west', -385.02],
   ['006', 'west', 229.415],
   ['006', 'east', 238.24],
-  ['034', 'south', -77.34],
-  ['033E', 'south', -58.48],
-  ['033W', 'south', -100.39, 0.45],
+  ['034', 'south', -66.79],
+  ['033E', 'south', -55.63],
+  ['033W', 'south', -97.66],
   ['038', 'west', 138.6],
   ['038', 'south', 6.04],
   ['090', 'south', 324.18],
@@ -125,4 +125,30 @@ test('a rider can turn all the way around without catching a stair or pier', () 
     }
   }
   expect(caught).toEqual([])
+})
+
+test('the last turn from the Spalding stairs fits the bike after joining a room', () => {
+  const at = buildingIndex(data.buildings)
+  const wet = waterEdges(data)
+  const ground = walkingSurface(survey, grid.elevation, stepIndex())
+  const bikeBlocked = (x, z, wheel) =>
+    !!obstruction(
+      at,
+      wet,
+      ground,
+      x,
+      z,
+      undefined,
+      !wheel,
+      wheel,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+  const goal = approaches(visits.find((v) => v.code === '006')).find(
+    (g) => g.name === 'East entrance',
+  )
+  const fit = clearance({ ground, bikeBlocked }, true)
+  expect(fit([-156, 232], goal.position, -Math.PI / 2)).toBe(true)
 })

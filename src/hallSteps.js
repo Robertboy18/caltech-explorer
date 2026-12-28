@@ -1,5 +1,7 @@
+import { gallery } from './bridgePlan'
+export { gallery }
+
 // Mirror the second bay in from either end of the nine-bay south gallery.
-export const gallery = { left:-47.8, right:-17.1, bays:9, face:127.6 }
 const pitch = (gallery.right-gallery.left)/gallery.bays
 export const courtStairs = [
   { x:gallery.left+1.5*pitch, source:-43.72, start:125.36, end:-43.97 },

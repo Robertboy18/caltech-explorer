@@ -145,7 +145,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     streetBarrier(x,z,height,bike?bikeRadius:.22) ||
     gardenBarrier(x,z,height,bike?bikeRadius:.23) ||
     wellBarrier(x,z,height,bike?bikeRadius:.23,bottom,top) ||
-    mallBarrier(x, z, height, bike ? bikeRadius : 0.23) ||
+    mallBarrier(x, z, height, bike ? bikeRadius : 0.23, y, y===undefined ? undefined : top) ||
     deckBarrier(x, z, height, bike ? bikeRadius : 0.28) ||
     parkingBarrier(x, z, height, bike ? bikeRadius : 0.27) ||
     tennisBarrier(x, z, height) ||

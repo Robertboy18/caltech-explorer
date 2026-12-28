@@ -5,7 +5,7 @@ import * as T from 'three'
 import { facade } from './campus'
 import { neutralWash } from './lighting'
 import { spaldingRoof } from './spaldingRoof'
-import { bayEnd, baySide, sillLevel, projections, spaldingRim, spaldingEntry as entry, eave } from './spaldingPlan'
+import { terrace, bayEnd, baySide, sillLevel, projections, spaldingRim, spaldingEntry as entry, eave } from './spaldingPlan'
 
 // Ground storey ends from the mapped outline: back, face, north and south.
 // The walls run back to the core, and the two ends are not mirror images.
@@ -179,14 +179,7 @@ export function slidingDoors(scene,ground,extra=[]){
   }
 }
 
-// Two staggered rows in the Facilities aerial. The pale discs and low
-// saddle seats on a black frame are visible in the package pickup film.
-const terrace = [[-154.8,235.74],[-151.44,236.59],[-148.19,236.65],
-  [-155.22,239.92],[-152.49,239.95],[-148.32,239.98]]
-export function terraceSeat(x,z,h,pad) {
-  return x > -158 && x < -145 && z > 232 && z < 243 && h < 2.45 &&
-    terrace.some(([u,v]) => (x-u)**2+(z-v)**2 < (1.17+pad)**2)
-}
+export { terraceSeat } from './spaldingPlan'
 export function spaldingTerrace(b,ground) {
   corner(b,ground)
   const fabric = new T.CylinderGeometry(.112,1.092,.205,16)

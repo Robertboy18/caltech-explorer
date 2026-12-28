@@ -28,6 +28,28 @@ export const spaldingTiers = [
   tier(-199.76, 227.16, -192.62, 229.87, 15.79),
   tier(-169.53, 225.38, -165.3, 228.68, 14.41),
 ]
+// Two staggered rows in the Facilities aerial. The pale discs and low
+// saddle seats on a black frame are visible in the package pickup film.
+export const terrace = [
+  [-154.8, 235.74],
+  [-151.44, 236.59],
+  [-148.19, 236.65],
+  [-155.22, 239.92],
+  [-152.49, 239.95],
+  [-148.32, 239.98],
+]
+export const canopyHeight = 2.45
+export function terraceSeat(x, z, h, pad) {
+  return (
+    x > -158 &&
+    x < -145 &&
+    z > 232 &&
+    z < 243 &&
+    h < canopyHeight &&
+    terrace.some(([u, v]) => (x - u) ** 2 + (z - v) ** 2 < (1.17 + pad) ** 2)
+  )
+}
+
 function covers(t, x, z, pad) {
   return x >= t.l - pad && x <= t.r + pad && z >= t.t - pad && z <= t.d + pad
 }

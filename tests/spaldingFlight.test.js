@@ -111,3 +111,24 @@ test('the upper slot stays open between frames and in front of the pane', () => 
   expect(flight(-159.52, 234.04, 6.96)).toBe(false)
   expect(flight(-161.5, 229.415, 1.39)).toBe(false)
 })
+
+test.each([
+  [-159.32, 234.04, 6.96],
+  [-213.34, 239.86, 6.96],
+])('a view in front of the pane at x=%s survives restoring its link', (x, z, y) => {
+  expect(flight(x, z, y)).toBe(false)
+  const alt = y - ground(x, z)
+  expect(settledAltitude(at, ground, { x, z, alt })).toBeCloseTo(alt, 6)
+})
+
+test.each([
+  [-148.32, 239.98],
+  [-154.8, 235.74],
+])('a link at a table at x=%s restores above the canopy', (x, z) => {
+  const alt = 2.3
+  expect(flight(x, z, ground(x, z) + alt)).toBe(true)
+  const lifted = settledAltitude(at, ground, { x, z, alt })
+  expect(lifted).toBeCloseTo(4.45)
+  expect(flight(x, z, ground(x, z) + lifted)).toBe(false)
+  expect(settledAltitude(at, ground, { x, z, alt: lifted })).toBeCloseTo(lifted)
+})

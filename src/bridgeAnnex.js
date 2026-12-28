@@ -15,10 +15,13 @@ function bridgeWindow(plane,box,u,y,pitch){
 
 export function bridgeAnnex(b,o,pitch,n,plane,box,pos,ground,edge){
   const wood='#48342b'
+  // The north door is in the first bay, at the Facilities entrance point.
+  // The courtyard door stays in the middle.
+  const entrance=edge===0?0:Math.floor(n/2)
   for(let k=0;k<n;k++){
     const u=(k+.5)*pitch, [x,,z]=pos(u,0,.25)
     const y=edge===0?0:ground(x,z)-o.base
-    if(n<4 || k!==Math.floor(n/2)){
+    if(n<4 || k!==entrance){
       bridgeWindow(plane,box,u,y,pitch)
       continue
     }

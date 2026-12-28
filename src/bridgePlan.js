@@ -8,6 +8,7 @@ export function bridgeHeight(o, x, z) {
   return towerLip(x, z) ? towerTop : o.base + o.h + 2
 }
 
+export const gallery = { left:-47.8, right:-17.1, bays:9, face:127.6 }
 export const porchTop = 6.1
 export const lindeFront = -17.08
 export const lindeFace = -18.69

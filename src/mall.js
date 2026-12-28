@@ -16,8 +16,8 @@ export function mallGrade(x, z, h) {
   return h + weight * (level - 0.6 * slope - h)
 }
 
-export function mallBarrier(x, z, height, pad) {
-  if (hallBarrier(x, z, height, pad)) return true
+export function mallBarrier(x, z, height, pad, bottom, top) {
+  if (hallBarrier(x, z, height, pad, bottom, top)) return true
   if (
     Math.abs(z - z0) > 1.32 + pad ||
     Math.abs(x - center) > 14.35 + pad ||

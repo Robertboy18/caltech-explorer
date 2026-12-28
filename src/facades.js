@@ -372,6 +372,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
   }
   const bridgeCourt=(o.code==='033W' && edge===0)||(o.code==='033E' && edge===7)
   const bridgeArcade=(o.code==='033W' && edge===1)||(o.code==='033E' && edge===6)
+  // Ground-floor x for bays 1 and 2, the sash and the door. The door follows
+  // the Facilities entrance point and the sash makes room for its hood.
+  const bridgeGround=!bridgeArcade ? null : o.code==='033W' ? [-94.48,-97.72] : [-52.74,-55.68]
   // Fleming's only arches are the open bays built by southFront.
   const arches = !['057', '034', '023'].includes(o.code) && /arcade|cloister|institute/.test(style),
     classical = /portal|stone|classical|institute/.test(style)
@@ -434,7 +437,9 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     for (let k = 0; k < n; k++) {
       // The last west bay runs behind the east wall of Arms.
       if(o.code==='033W' && edge===1 && k===n-1)continue
-      const u = pageRow ? pageRow[k]-pos(0,0,0)[0] : (k + 0.5) * w,
+      const bridgeX = j ? undefined : bridgeGround?.[k-1]
+      const u = pageRow ? pageRow[k]-pos(0,0,0)[0]
+          : bridgeX !== undefined ? pos(0,0,0)[0]-bridgeX : (k + 0.5) * w,
         door =
           j === 0 && !houseCourt &&
           !(o.code==='033E' && edge===9) &&
@@ -603,6 +608,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         if (o.membrane) height = Math.min(height, h - Y - .63)
         const depth = style === 'ledge' ? 1.26 : 0.44
         const wood = house || classical
+        // Two projecting bands above the Bridge doors extend past the
+        // surveyed wall. Reserve their actual depth under the arcade.
+        if (bridgeArcade && wood && b.contacts) {
+          const top = o.base + Y + height
+          const [x,,z] = pos(u,0,depth)
+          b.contacts.box(x,z+.15,width+.62,.63,0,o.base+Y,top+.06)
+          b.contacts.box(x,z,width+.57,.99,0,top+.0575,top+.2325)
+          b.contacts.box(x,z-.1,width+.86,1.14,0,top+.2545,top+.4115)
+        }
         box(
           u,
           Y + height * 0.5,

@@ -18,6 +18,9 @@ shift(31.28, -31.15, 32.53, -31.15)
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
 shift(-218.86,-206.66,-218.86,-205.32)
+// Clear the Bridge pier at x -84.22 while staying on the paved crosswalk.
+shift(-84.14,121.63,-83,121.63)
+shift(-84.13,125.09,-83,125.09)
 for(const s of courtStairs){
   shift(s.source,s.start,s.x,s.start)
   shift(s.end,130.88,s.x,courtFoot)
