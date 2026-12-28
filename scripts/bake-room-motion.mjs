@@ -234,6 +234,7 @@ try {
         [-29, 22, 23], [-27, 2, 2], [-27, 5, 5], [-27, 7, 8], // Wilson approaches
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
         [12, -5, -4], [13, -5, -4], // Wilson labs
+        [12, -35, -34], [13, -35, -34], // Bechtel, east Moore Walk steps
         [24, 10, 10], // Page west landing and six treads
         [-17, 17, 17], [-16, 17, 17], // Arms side flights
         [-15, 18, 18], [-14, 18, 18], // West Bridge service lane

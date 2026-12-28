@@ -70,7 +70,8 @@ test('sample every path at half metre intervals and check stair contact', () => 
 test('mapped steps support the rider and leave a clear lane between rails', () => {
   expect(count).toBe(25)
   expect(treads.some(([x,,z])=>Math.abs(x-82.88)<.5 && Math.abs(z+271)<1.6)).toBe(false)
-  expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
+  const east = treads.filter(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)
+  expect(east.map(([,y,,,h])=>+(y+h/2).toFixed(2))).toEqual([3.64,3.79,3.94])
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)

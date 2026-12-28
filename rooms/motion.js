@@ -402,7 +402,9 @@ function arrival(s, p, pose, deck, exact) {
         at.z = centimetre(at.z)
         if (at.room) at.y = indoorHeight(at.room, at.x, at.z)
       }
-      if (detailed) {
+      // Height tiles can extend beyond the detailed movement mask.
+      // Keep the precise lateral position where only heights are known.
+      if (!tier && !pose.room) {
         const level = arrivalLevel(at.x,at.z)
         if (level !== undefined) {
           if (start !== undefined && Math.abs(level - start) >= .5) continue

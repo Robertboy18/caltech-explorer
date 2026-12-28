@@ -6,7 +6,9 @@ import { Batch } from '../src/build'
 import { placeBuilding } from '../src/foundations'
 import { buildingIndex } from '../src/geo'
 import { isBulb } from '../src/lighting'
-import { ride } from '../src/motion'
+import { createWorld } from '../rooms/world'
+import { acceptMove } from '../rooms/motion'
+import { canRide, ride } from '../src/motion'
 import { obstruction } from '../src/navigation'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { waterEdges } from '../src/water'
@@ -123,4 +125,15 @@ test('walking and riding along the west gallery clears the wall and every column
       expect(ride(p,0,13.4,ground,blocked)).toBe(true)
     }
   }
+})
+
+test.each([[155.09,-272.54,-1.22,0], [144.71,-276.29,-.41,2]])('a displaced arrival clears the Avery pier near %s,%s', (x,z,yaw,mode)=>{
+  const player = { id: 1 }, origin = {x,z,y:ground(x,z),yaw,pitch:0,room:'',mode}
+  const world = createWorld(Date.UTC(2026,11,28))
+  const s={players:[player,{id:2,pose:origin}],world,carts:[]}
+  const {pose,correct}=acceptMove(s,player,{...origin},2000,true)
+  expect(correct).toBe(true)
+  expect(Math.hypot(pose.x-x,pose.z-z)).toBeGreaterThan(.58)
+  expect(obstruction(at,wet,ground,pose.x,pose.z)).toBeFalsy()
+  if (mode===2) expect(canRide(pose.x,pose.z,pose.yaw,ground,blocked)).toBe(true)
 })

@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { studyLevel } from '../src/mooreStudySteps.js'
 import { broadContact } from '../src/broadEntrance.js'
 import { lobbyObstacle } from '../src/watsonPlan.js'
 import { auditoriumSolid, colonnade, drum } from '../src/auditoriumPlan.js'
@@ -83,7 +84,7 @@ export function arrivalBlock(x, z, bike = false) {
 
 export function sampledLevel(x, z) {
   const stairs = levels.get(tile(x, z))
-  if (stairs) return (stairs.base + stairs.cells[cell(x, z)]) / 40
+  if (stairs) return studyLevel(x, z) ?? (stairs.base + stairs.cells[cell(x, z)]) / 40
 }
 
 // A single sampled cell can straddle two risers. When the room chooses

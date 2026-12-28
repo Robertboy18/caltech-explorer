@@ -7,6 +7,7 @@ import { terrainBuffers } from './terrainGrid'
 import { flowTime } from './flow'
 import { cahillEntry, lightWell } from './cahillPlan'
 import { lindeSupport } from './lindeLanding'
+import { studySupport } from './mooreStudySteps'
 import { armsSupport } from './armsSteps'
 import { bridgeRoad } from './bridgeLane'
 import { averyCourt } from './averyCourt'
@@ -431,7 +432,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport])
+  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {
