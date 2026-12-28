@@ -24,7 +24,7 @@ export const pathLamps = [
   [-40,12], [-39.2,39], [-23.6,29],
   // Lawn edge of the open walk south of the arcades. Leave the crossing
   // to the reflecting pool clear. The eastern stair is beyond the roof.
-  ...row(63.35, [-83,-52.9,-24.2]), [10,57.3],
+  ...row(63.35, [-83,-52.9,-24.2]), [10.15,59.73],
 
   // Reflecting pool and east of Turtle Pond
   [-89,80], [-91,102.4], ...poolLamps,

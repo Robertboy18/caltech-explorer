@@ -165,6 +165,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool hall=(x> -104.5 && x< -100.4 && ((z>58.9 && z<77.72)||(z>110.26 && z<124.0))) || (campus.x>-104.53 && campus.x<3.25 && campus.y>123.75 && campus.y<127.7) ||
      (campus.x>-103.55 && campus.x<-46.6 && campus.y>55.4 && campus.y<59.3) ||
      (campus.x>-18.4 && campus.x<5.8 && campus.y>56.2 && campus.y<60.1) ||
+     (x> -41.91 && x< -38.53 && z>53.35 && z<55.4) ||
      (abs(campus.x+32.5)<14.4 && abs(campus.y-55.)<1.2);
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
@@ -180,6 +181,18 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    if(abs(court.x)<25.8 && abs(court.y)<13.15){
      base=glanvillePaving(court,paverJoint);
      flagstone=true;
+     pavement=0.;
+     lawnMask=0.;
+   }else if(x> -40.63 && x< -24.99 && z>63.96 && z<71.2){
+     // Staggered pale and grey courses on the pool terrace. The grey band
+     // is two pavers wide. Fade the pattern before it aliases across the lawn.
+     vec2 tile=(campus+vec2(40.63,-63.96))/.362;
+     float band=step(2.,mod(floor(tile.x)+floor(tile.y),4.));
+     float tint=texture2D(grain,(floor(tile)+.5)/512.).b-.5;
+     float fade=1.-smoothstep(13.,41.,dist);
+     paverJoint=grout(tile,.019);
+     base=mix(vec3(.584,.552,.501),vec3(.277,.276,.261),mix(.5,band,fade));
+     base*=(1.+.18*tint)*(1.-.26*paverJoint*sharp);
      pavement=0.;
      lawnMask=0.;
    }else if(max(library.x,library.y)<2.21){

@@ -132,7 +132,7 @@ import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
 import { canopySpacing, plantingMask } from './planting'
-import { scatterTrees } from './treeInfill'
+import { mallPalms, poolOpening, scatterTrees } from './treeInfill'
 import { parkCars } from './motorcourt'
 import { buildingIndex } from './geo'
 const tau = Math.PI * 2,
@@ -998,9 +998,9 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     for (let z of [87, 99]) plant(x, z, 3, 7.6 + rnd() * 2.7)
   for (let z = -130; z <= -28; z += 11)
     for (let x of [-37, -7]) plant(x, z, 0, 11 + rnd() * 4)
-  for (let x = -96; x < -12; x += 14)
-    for (let z of [76, 108])
-      if (x > -66 || z === 76) plant(x, z, 1, 13 + rnd() * 7)
+  // Keep the spacing and transform slot. The second allée would otherwise
+  // replace the missing palm on the lawn. No ground shadow at this site.
+  mallPalms(plant, rnd, (...site) => trees.push(site))
   for (let [x, z] of [
     [-6, 80],
     [26, 96],
@@ -1324,12 +1324,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           obj.scale.z /= aspect
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
-        // A tree under a service roof is not drawn. It keeps its place in the
-        // list, so every other plant draws the same random numbers.
-        const roofed = onServiceRoof(x, z)
-        if (roofed) obj.scale.setScalar(0)
+        // Preserve the transform sequence even for omitted instances.
+        const omitted = onServiceRoof(x, z) || poolOpening(x,z)
+        if (omitted) obj.scale.setScalar(0)
         obj.updateMatrix()
-        if (roofed) {
+        if (omitted) {
           // No trunk to walk into.
         } else if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
         else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)

@@ -19,6 +19,13 @@ export const blades = stops.flatMap(([x, z, , east, north, dx, dz]) =>
     return { x, z, a, name, width, height: 3.02 + i * 0.24 }
   }) : [],
 )
+// A second, low blade on the northwest mast at Wilson and California, above
+// the pedestrian signal. It runs north from the pole. Size and height are
+// estimated from the photo at 9.6s; the panel is 3.59 times as wide as tall.
+export const wilsonBlade = {
+  x: junctions[0][0] - 10, z: junctions[0][1] - 9, a: pi / 2,
+  width: 1.041, tall: .29, height: 3, edge: .085,
+}
 export function phase(seconds, axis) {
   const t = (seconds + axis * 24) % 48
   return t < 19 ? 2 : t < 22 ? 1 : 0
@@ -98,6 +105,30 @@ export function streetObjects(b, ground) {
     const offset = .057 + width / 2
     b.box(x + offset * Math.cos(a), y, z - offset * Math.sin(a), width, .2, .018, '#13523d', a)
   }
+  const { x, z, a, width, tall, height, edge } = wilsonBlade
+  const y = ground(x, z) + height
+  b.box(x, y, z - edge - width / 2, width, tall, .018, '#13523d', a)
+  b.contacts?.box?.(x, z - edge - width / 2, width, .018, a, y - tall / 2, y + tall / 2)
+  // The square pedestrian head is dark in the west approach footage.
+  // The mounting bars share the same clamp as the blade.
+  // Keep the bracket tight to the sign. The bike approach rises by
+  // eleven centimetres to the north over the width of the housing.
+  const center = z - .715, lens = y - .471
+  b.box(x, lens, center, .64, .535, .205, iron, a)
+  b.box(x - .11, lens, center, .552, .461, .026, '#222426', a)
+  const visor = '#394143'
+  for (const side of [-1,1])
+    b.box(x - .144, lens, center + side * .294, .038, .50, .092, visor, a)
+  b.box(x - .153, lens + .24, center, .59, .022, .112, visor, a)
+  b.box(x - .13, lens - .24, center, .59, .018, .059, '#6c655c', a)
+  b.box(x, y - .177, z - .406, .735, .047, .056, pole, a)
+  b.box(x, y - .764, z - .406, .735, .054, .063, iron, a)
+  b.box(x, lens, center, .055, .544, .056, iron, a)
+  b.contacts?.box?.(x - .052, center, .64, .314, a, lens - .268, lens + .268)
+  b.contacts?.box?.(x, z - .406, .735, .063, a, y - .791, y - .737)
+  // Straps above and below the lettering.
+  for (const side of [-1, 1])
+    b.box(x, y + side * .12, z - edge - .015, .11, .03, .036, pole, a)
 }
 function cycleWarning(c) {
   c.save()
@@ -119,6 +150,18 @@ function cycleWarning(c) {
   c.lineJoin='round'
   c.stroke(new Path2D('M-12 6 L-5 -4 L8 -4 L-1 6 Z M-6 -8 L-1 6 M-10 -8 H-3 M12 6 L6 -10 H12 V-8'))
   c.restore()
+}
+function blockLettering(c) {
+  // Work in a 222.6 by 62 pixel panel, then widen it to the 510 pixels
+  // sampled from the row so the letters keep their shape on the blade.
+  c.scale(510 / 222.6, 1)
+  c.textBaseline = 'alphabetic'
+  c.font = 'bold 48px sans-serif'
+  c.fillText('Wilson', -24.5, 17, 160)
+  // Two short lines share the capital height of the name.
+  c.font = 'bold 21px sans-serif'
+  c.fillText('AVE', 86.8, -2, 40)
+  c.fillText('500S', 86.8, 17, 40)
 }
 // One shared sheet for the roadside lettering, one draw for all lenses.
 export function streetLights(scene, ground) {
@@ -155,14 +198,15 @@ export function streetLights(scene, ground) {
         c.stroke()
       } else if (kind !== "station") {
         c.fillRect(-256, -32, 512, 64)
-        c.strokeRect(-253, -30, 506, 60)
+        if (kind !== 'block') c.strokeRect(-253, -30, 506, 60)
       }
       c.fillStyle = kind === 'station' ? '#4c4a47' : 'white'
       c.font = stop ? 'bold 17px sans-serif' : 'bold 45px sans-serif'
-      if (!cycle) c.fillText(text, 0, 1, stop ? 51 : 490)
+      if (kind === 'block') blockLettering(c)
+      else if (!cycle) c.fillText(text, 0, 1, stop ? 51 : 490)
       c.restore()
     }
-    for (const s of kind !== 'street' ? [1] : [1, -1]) {
+    for (const s of kind === 'street' || kind === 'block' ? [1, -1] : [1]) {
       const u = Math.cos(a) * s,
         v = Math.sin(a) * s
       for (const [i, j] of [
@@ -227,6 +271,8 @@ export function streetLights(scene, ground) {
   const [sx,sz] = cyclePost
   label(sx,ground(sx,sz)+2.67,sz,0,'Wilson cycle crossing',1.14,1.105,'cycle',.064)
   label(278.83, ground(279,-408)+4.89, -408.06, pi, 'FIRE STATION NO. 34', 11.4, .89, 'station')
+  const { x, z, a, width, tall, height, edge } = wilsonBlade
+  label(x, ground(x, z) + height, z - edge - width / 2, a, 'Wilson 500S', width, tall, 'block', .014)
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))

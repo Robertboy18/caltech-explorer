@@ -1,4 +1,5 @@
 import { hallArcades, hallBarrier } from './hallArcades'
+import { galleryWest, westTile } from './galleryWest'
 
 // South end of Beckman Mall. Keep the two side walks and pool axis open.
 // Bay spacing is estimated from the gap between the surveyed footprints.
@@ -47,9 +48,10 @@ export function mallArcade(b) {
         3.38,
         0.24,
         0.92,
-        stone,
+        side < 0 ? westTile : stone,
       )
   }
+  galleryWest(b)
   for (let i = -3.5; i <= 3.5; i++) {
     box(i * pitch, 1.25, 0, 0.64, 3.1, 2.3, stone)
     box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)

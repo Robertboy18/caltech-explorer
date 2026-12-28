@@ -1,3 +1,4 @@
+import { biologyGrade } from './biologyEast'
 import { mooreGrade } from './mooreApproach'
 import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
@@ -301,6 +302,7 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
+    if (x > -46 && x < -39 && z > -64 && z < -52) h = biologyGrade(x,z,h)
     // Linde north court, LA-B23 low returns. Keep the lower four steps
     // above the apron and the crossing level under the separate ramp.
     if (x > -161 && x < -143 && z > 117 && z < 130) {

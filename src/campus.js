@@ -398,6 +398,7 @@ export function details(scene, b, ground, data, deck) {
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
+  sign(36.464,69.70,3.125-ground(36.464,69.70),1.98,'GATES–THOMAS',-PI/2,null,'#453c34',.242)
   powellMarker(b,ground,sign)
   // Wilson, above the door in the setback south of the screened bays.
   sign(-210.614,-19.875,3.5,5.05,'BRAUN LABORATORIES',-PI/2,null,'#342f29',.37)

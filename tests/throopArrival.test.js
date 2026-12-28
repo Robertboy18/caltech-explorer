@@ -76,3 +76,15 @@ test('the beacon stays lit at distance, with lettering and west-facing call butt
     expect(corners / 3).toBeGreaterThanOrEqual(20)
   }
 })
+
+test('the small lamp at the western return leaves both sloping stair rails clear', () => {
+  const [x,z]=[-3.22,103.73], h=grid.elevation(x,z)
+  const [,bed]=data.surfaces[631]
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18
+    expect(inside(bed,x+.124*Math.sin(a),z+.124*Math.cos(a))).toBe(true)
+  }
+  expect(contacts.hits(x,z,.04,h+.89,h+1)).toBe(true)
+  expect(contacts.hits(x,z,.04,h+1.07,h+1.5)).toBe(false)
+  for(let i=0;i<=32;i++)expect(contacts.hits(-4+i/5,102.4,.42,h,h+1)).toBe(false)
+})

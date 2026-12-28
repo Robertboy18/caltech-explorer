@@ -1,3 +1,5 @@
+import { biologyEast, biologyLanding } from './biologyEast'
+import { gatesStairs } from './gatesStairs'
 import { lindeLanding } from './lindeLanding'
 import { schlingerWalk } from './schlingerWalk'
 import { lindeStairs } from './bridgePlan'
@@ -274,6 +276,9 @@ export function mappedStairs(b, data, survey, terrain) {
       }
     }
   }
+  gatesStairs(b,terrain)
+  biologyEast(b,terrain)
+  biologyLanding(b)
   lindeLanding(b,terrain)
   schlingerWalk(b)
   mooreSteps(b)

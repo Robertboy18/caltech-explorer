@@ -31,6 +31,7 @@ const lights = [
   [14.3, 104.81],
   [8.3, 104.12],
   [3.95, 106.14],
+  [-3.22, 103.73],
 ]
 // West of the long walk the path forks around a low island. Keep the
 // outermost leaves inside its curve. Each line follows one planted edge.

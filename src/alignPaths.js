@@ -122,9 +122,16 @@ for (const x of [6.07, 12.58]) shift(x, dabney.sourceZ, x, dabney.z)
 shift(-9.8, 59.42, -9.8, 61.9)
 shift(-20.5, 59.56, -20.92, 61.9)
 shift(-22.7, 54.95, -20.92, 55)
-shift(-40.24, 54.91, -44.08, 55)
-shift(-102.81, 58.35, -101.4, 57.3)
-shift(-102.73, 74.45, -101.4, 74.45)
+// The west stair arrives one bay in. The east–west path then runs just
+// south of the piers, leaving enough of the landing for a bike to turn.
+const galleryWalk = 57.55
+shift(-40.24, 54.91, -40.22, galleryWalk)
+shift(-44.26, 58.27, -44.26, galleryWalk)
+shift(-55.93, 58.29, -55.93, galleryWalk)
+shift(-97.72, 58.34, -97.72, galleryWalk)
+// Leave the handlebars room to swing around both end piers.
+shift(-102.81, 58.35, -102, 57.3)
+shift(-102.73, 74.45, -102, 74.45)
 
 // Follow the west bank around the upper pond.
 shift(17.96, 79.34, 17.2, 79.34)
@@ -219,6 +226,8 @@ export function alignPaths(paths) {
     // turning toward the covered passage at the south end.
     if (line[0][0] === -40.99 && line[0][1] === 1 && line[1][0] === -40.24)
       points.splice(1, 0, [-40.5, 45])
+    if (line[0][0] === -22.7 && line[0][1] === 54.95 && line[1]?.[0] === -40.24)
+      points.splice(1, 0, [-20.92, galleryWalk])
     // The raised walk at Jorgensen must clear the ends of both parapets.
     if (line[0][0] === 150.17 && line[0][1] === -19.34)
       points.splice(2, 0, [151, -75.5], [154, -75.5])

@@ -1,3 +1,5 @@
+import { gatesWest } from './gatesStairs'
+export { gatesWest }
 import { flightBridge as bridge } from './flightLabPlan'
 import { hedge } from './walkDetails'
 
@@ -136,6 +138,58 @@ function gatesThreshold(u,plane,box) {
   for(let i=-3;i<=3;i++)box(u,y+i*.148,.34,.027,.316,.302,rail)
 }
 
+function gatesWestWall(L,h,floor,plane){
+  const {u,mouth,height}=gatesWest,left=u-mouth/2,right=u+mouth/2
+  plane(0,-4,left,h+4,0,cream)
+  plane(right,-4,L-right,h+4,0,cream)
+  plane(left,floor+height,mouth,h-floor-height,0,cream)
+  plane(left,-4,mouth,floor+4,0,cream)
+}
+
+// Frosted cylinder in a black cage, with a short rod above and below.
+function bandedSconce(x,v,box){
+  box(x,v,.07,.3,.02,.04,steel)
+  box(x,v,.03,.03,.06,.1,steel)
+  for(const [w,d] of [[.17,.07],[.13,.13],[.07,.17]])box(x,v,w,.42,.16,d,'#fff3d4')
+  for(const t of [-.21,-.07,.07,.21])box(x,v+t,.2,.022,.16,.2,steel)
+  for(const s of sides){
+    box(x+s*.06,v,.014,.42,.255,.014,steel)
+    box(x,v+s*.3,.035,.17,.16,.035,steel)
+  }
+}
+
+function gatesWestPortal(floor,plane,box){
+  const {u,clear,mouth,height,head,cap}=gatesWest,top=floor+height,steps=4
+  box(u,floor+height/2,clear+.04,height,-.47,.05,hollow)
+  box(u,floor-.03,mouth,.06,-.2275,.445,trim)
+  box(u,top+.04,mouth,.08,-.2325,.435,cream)
+  // Splay each deep reveal in narrow steps.
+  for(const s of sides)for(let k=0;k<steps;k++){
+    const w=(k+1)*(mouth-clear)/2/steps
+    box(u+s*(mouth-w)/2,floor+height/2,w,height,-.11*(k+.5),.11,cream)
+  }
+  for(const s of sides){
+    const leaf=u+s*.545
+    box(leaf,floor+1.105,1.07,2.19,-.42,.05,steel)
+    plane(leaf-.41,floor+.3,.82,1.78,-.39,'#333842')
+    box(u+s*.09,floor+1.08,.035,.42,-.355,.05,rail)
+    plane(u+s*.52-.49,floor+2.28,.98,.4,-.39,'#333842')
+    bandedSconce(u+s*1.83,floor+1.95,box)
+  }
+  box(u,floor+2.48,clear,.54,-.42,.05,steel)
+  box(u,top+head/2,2.9,head,.09,.21,cream)
+  box(u,top+head+cap/2,3.02,cap,.13,.28,trim)
+}
+
+function gatesWestFace(L,floor,light,plane,box){
+  const {u,mouth}=gatesWest
+  // The lowest sill rests on the belt, so that window sits 11.5 cm higher.
+  for(const v of [3.075,6.32,9.72])light(3.45,v,2.35,2.2,6,5,steel,.09)
+  for(const v of [6.32,9.72])light(u,v,1.02,2.2,3,5,steel,.09)
+  for(const [a,b] of [[0,u-mouth/2],[u+mouth/2,L]])box((a+b)/2,1.9,b-a,.1,.05,.12,cream)
+  gatesWestPortal(floor,plane,box)
+}
+
 // Bay dimensions and reveals are visual estimates from the Olive Walk views.
 // u increases to the right when looking straight at each wall.
 export function oliveLabFace(o,i,L,plane,box){
@@ -145,7 +199,9 @@ export function oliveLabFace(o,i,L,plane,box){
   const rear=code==='045'&&i>=5&&i<=13
   const field=o.lab?.fields[rear?(i<=10?1:2):0]
   const h=field?field.deck-o.base:o.h
-  if(code==='044' && !i){
+  const west=code==='044'&&i===gatesWest.edge, westFloor=gatesWest.floorY-o.base
+  if(west)gatesWestWall(L,h,westFloor,plane)
+  else if(code==='044' && !i){
     const center=5.5*L/Math.round(L/3.73)
     plane(0,-4,center-1.2,h+4,0,cream)
     plane(center+1.2,-4,L-center-1.2,h+4,0,cream)
@@ -155,14 +211,17 @@ export function oliveLabFace(o,i,L,plane,box){
   if(!o.lab)box(L/2,h,L,.13,.015,.16,cream)
 
   function light(u,v,w,H,n=4,k=5,frame=steel,d=.045){
-    box(u,v,w+.14,H+.14,d,.08,frame)
+    // Keep the photographed depth at the front and bed the projecting
+    // section into the plaster, including the deeper west window frames.
+    const back=west ? .06 : 0
+    box(u,v,w+.14,H+.14,d-back/2,.08+back,frame)
     plane(u-w/2,v-H/2,w,H,d+.044,Math.floor(u+v)%3?'#333842':'#494b4e')
     for(let j=1;j<n;j++){
       const a=j*2===n?.056:.025
       plane(u-w/2+j*w/n-a/2,v-H/2,a,H,d+.05,frame)
     }
     for(let j=1;j<k;j++)plane(u-w/2,v-H/2+j*H/k-.018,w,.036,d+.051,frame)
-    box(u,v-H/2-.09,w+.23,.09,d+.035,.18,trim)
+    box(u,v-H/2-.09,w+.23,.09,d+.035-back/2,.18+back,trim)
   }
   function portal(u,floor,w){
     box(u,floor+1.36,w+.65,2.78,.09,.21,trim)
@@ -228,6 +287,8 @@ export function oliveLabFace(o,i,L,plane,box){
         for(const s of sides)box(u+s*.11,1.78,.04,.47,.27,.08,silver)
       }
     }
+  }else if(west){
+    gatesWestFace(L,westFloor,light,plane,box)
   }else if(code==='044'){
     const count=Math.round(L/3.73),pitch=L/Math.max(1,count)
     for(let j=0;j<count;j++){
