@@ -40,8 +40,18 @@ test.each([['025',-104.55,37.77,9],['023',-162.05,49.99,13],['027',-212.15,108.1
     expect(labFront(b,{code,base:0,h:13},len,plane,box,pos)).toBe(true)
     const panes=planes.filter(p=>p[5]==='#526070')
     const triplets=code==='027'?5:code==='023'?3:0
-    expect(panes).toHaveLength(2*count+2*triplets)
-    expect(panes.filter(p=>p[2]<.6)).toHaveLength(3*triplets)
+    const lastPair = code==='027' ? 1 : 0
+    expect(panes).toHaveLength(2*count+2*triplets+lastPair)
+    const east = panes.filter(([u,y,w])=>u>len-len/count && y>8 && w<.6)
+    expect(east).toHaveLength(code==='023' ? 3 : 2*lastPair)
+    if (lastPair) {
+      for (const [j, [u,y,w]] of east.entries()) {
+        expect(y).toBeCloseTo(8.80)
+        expect(w).toBeCloseTo(.48)
+        expect(u+w/2).toBeCloseTo(len-len/count/2+(j ? .42 : -.42))
+      }
+    }
+    expect(panes.filter(p=>p[2]<.6)).toHaveLength(3*triplets+2*lastPair)
     const deep = panes.filter(p=>p[4]>.6)
     const shafts = boxes.filter(([,y,,h])=>y-h/2<5 && y+h/2>14)
     if (code !== '027') {
