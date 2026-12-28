@@ -5,7 +5,30 @@ import { inside } from './polygons'
 // elevations, independent of the sloping drive.
 export const flightBridge = {
   left:101.46, right:112.45, front:113.15, back:121.12,
-  bottom:2.4, deck:11.22, top:12.02, cap:.18,
+  bottom:2.4, deck:11.22, top:12.02, cap:.18, lowerLip:.025, upperLip:.045,
+}
+
+export const gatesApproach = [57.11,75.85]
+export function labProjections({ wall, box, circle }, ground) {
+  const { left,right,front,back,bottom,top,deck,cap,lowerLip,upperLip } = flightBridge
+  const x=(left+right)/2,z=(front+back)/2,w=right-left,d=back-front
+  wall(x,z,w,d,0,bottom+cap,deck)
+  wall(x,z,w,d+2*lowerLip,0,bottom,bottom+cap)
+  for(const s of [-1,1]){
+    wall(x,z+s*(d/2-.1275),w,.255,0,deck,top-cap)
+    wall(x,z+s*(d/2-.1),w,.2+2*upperLip,0,top-cap,top)
+  }
+  // The Gates–Thomas light and chain stand forward of the door reveal.
+  const [u,v] = gatesApproach, y=ground(u,v)
+  box(u,v+.315,.341,.32,0,y+4.394,y+5.694)
+  circle(u,v+.315,.016,y+5.694,y+7.532)
+}
+
+// The narrow strip of exposed roof between the coping and south equipment
+// housing also needs a sample in the metre-scale room survey.
+export const copingReach = .15
+export const guggenheimRear = {
+  joint:124.48, deck:6.1, main:11.2, rim:12.2, unit:[85.81,124.74,91.64,127.57,10.06],
 }
 
 // Roof fields are B23 medians. Fit the steps to breakpoints in the
@@ -25,18 +48,19 @@ export function flightLabPlan({code,p}) {
   if (code==='045') {
     // The south wing steps down twice. Its short west spur is a single
     // storey, about nine metres below the north block.
-    const a=[81.31,127.25], b=[81.31,124.48], c=[83.9,124.48]
+    const { joint, deck, main, rim, unit } = guggenheimRear
+    const a=[81.31,127.25], b=[81.31,joint], c=[83.9,joint]
     fields=[
-      field([...p.slice(0,6),a,b,c,...p.slice(14)],11.2,12.2),
+      field([...p.slice(0,6),a,b,c,...p.slice(14)],main,rim),
       field([...p.slice(5,12),c,b,a],.98,1.67),
-      field([p[11],p[12],p[13],p[14],c],6.1,6.48),
+      field([p[11],p[12],p[13],p[14],c],deck,6.48),
     ]
     plant=[
       housing(39.7,111.49,77.48,120.25,14.72),
       housing(77.48,114.83,97.2,120.25,14.69),
       housing(59.41,120.25,84.41,124.22,14.72),
       housing(84.41,120.25,97.2,123.87,13.82),
-      housing(85.81,124.74,91.64,127.57,10.06),
+      housing(...unit),
       housing(59.92,114.91,61.15,116.01,15.71),
       housing(80.92,121.92,82.22,123.11,15.71),
     ]
@@ -94,7 +118,7 @@ function atRim(ring,x,z) {
   for (const [c,d] of ring) {
     const dx=c-a, dz=d-b
     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
-    if ((a+t*dx-x)**2+(b+t*dz-z)**2<=.15**2) return true
+    if ((a+t*dx-x)**2+(b+t*dz-z)**2<=copingReach**2) return true
     a=c
     b=d
   }

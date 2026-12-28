@@ -318,6 +318,11 @@ try {
               height(x + 1, z + 1),
             )
         }
+      // A narrow gap between higher roofs can fall between all four corners.
+      const panels = window.field.flightPanels(data.buildings, ground, (x, z, gap) => {
+        const cell = (z + 576) * 1000 + x + 500
+        roofs[cell] = Math.min(roofs[cell], height(x, gap), height(x + 1, gap))
+      })
       // Mirror the catalog and floor keys in places.js, including repeated codes.
       const list = bakeCatalog(data.roomFootprints, data.visits)
       const ramo = list.find((item) => item.code === '077' && item.visit)
@@ -353,7 +358,7 @@ try {
         northDeck: ground.northDeck, westDeck: ground.westDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
-        panels: window.field.flightPanels(data.buildings, ground),
+        panels,
         levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, arrivals, roomExits,
       }
     })

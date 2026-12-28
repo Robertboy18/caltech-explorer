@@ -32,8 +32,30 @@ import { broadGuards, corner } from '../src/broadLanding.js'
 import { broadPanels } from '../src/broadEntrance.js'
 import { armsPanels } from '../src/armsRoof.js'
 import { flemingPassage } from '../src/southHouses.js'
+import { porch, westCanopy } from '../src/brownePlan.js'
+import { PAGE_AWNING, pageCenter, pageAwningY } from '../src/pageAwning.js'
+import { porchDeck, porchSlabs, soffit as porchSoffit } from '../src/northPorch.js'
+import { libraryArch, libraryOrigin, libraryOverhangs, westFloor } from '../src/fairchildPlan.js'
+import { labProjections, copingReach, guggenheimRear } from '../src/flightLabPlan.js'
+import { keckPanels } from '../src/labOverhangs.js'
 
-export function flightPanels(buildings, ground) {
+// The four metre-grid corners see the adjoining lab and the equipment
+// box but miss the lower strip between them. Sample that strip once per
+// full cell. Keep the deck and both higher volumes solid in those cells.
+function rearStrip(solid, refine) {
+  const { joint, deck, main, rim, unit } = guggenheimRear
+  const [left, north, right, south, top] = unit
+  const l = Math.ceil(left), r = Math.floor(right)
+  const z = Math.floor(north), edge = joint + copingReach
+  const gap = (edge + north) / 2
+  for (let x = l; x < r; x++) refine?.(x, z, gap)
+  solid(l, r, z, z + 1, deck + .45)
+  solid(l, r, z, edge, main + .45, deck)
+  solid(l, r, joint - copingReach, edge, rim + .45, main)
+  solid(left, right, north, south, top + .45, deck)
+}
+
+export function flightPanels(buildings, ground, refine) {
   const home = buildings.find(b => b.code === '014')
   const house = buildings.find(b => b.code === '057')
   const panels = []
@@ -91,13 +113,38 @@ export function flightPanels(buildings, ground) {
     // using the finished tread tops would add the climb twice.
     labApproaches({box(){},tread(){},steps:{add(){},solids:{box,wall:box}}},ground.terrain)
   }
-  if (buildings.some(o=>o.code==='078')) {
+  if (buildings.some(o=>o.code==='043')) {
+    libraryOverhangs(box)
+    // A flat survey may close the crown but never fill the haunches.
+    const { x, depth, radius, spring, rise, head } = libraryArch
+    panel(x+depth/2,libraryOrigin.z,depth,2*radius,westFloor+spring+rise,westFloor+head)
+  }
+  if (buildings.some(o=>o.code==='045')) {
+    labProjections({wall:box,box,circle},ground.terrain)
+    rearStrip(solid,refine)
+  }
+  const keck=buildings.find(o=>o.code==='078')
+  if (keck) {
+    keckPanels(solid,keck.base)
     keckBeds(probe,ground.terrain)
     keckRacks(probe,ground.terrain)
     keckSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
   }
-  if (buildings.some(o=>o.code==='052')) returnContacts(probe.contacts)
+  const browne=buildings.find(o=>o.code==='052')
+  if (browne) {
+    returnContacts(probe.contacts)
+    box(...westCanopy)
+    solid(porch.left,porch.right,porch.north,porch.south,browne.top+.45,porch.sill)
+  }
   if (buildings.some(o=>o.code==='053')) {
+    for (const bounds of porchSlabs) solid(...bounds,porchDeck,porchSoffit)
+    // Narrow slices follow the pitch, leaving the landing beneath open.
+    const { width, front, back, thickness } = PAGE_AWNING
+    const dz=(front.z-back.z)/6
+    for (let i=0; i<6; i++) {
+      const z=back.z+(i+.5)*dz, y=pageAwningY(z)
+      panel(pageCenter,z,width,dz,y-thickness/2,y+thickness/2)
+    }
     pageWall(probe)
     pageUnits(probe,ground.terrain)
   }

@@ -2,7 +2,7 @@ import { table } from './commons'
 import { hedge } from './walkDetails'
 import { pageCenter, pageAwning, awningContact } from './pageAwning'
 import { walkLights, pageLights } from './diningStair'
-import { pageUnits, pageWall, lloydShelter, gateTop, wallTop } from './northShelters'
+import { pageUnits, pageWall, lloydShelter, lloydFence, grilleHeight, gateTop, wallTop } from './northShelters'
 import { halfCourt } from './halfCourt'
 // Mapped North House wall ends. Rises, gate heights and canopy depth are
 // estimated from the annotated views. North is decreasing z.
@@ -16,16 +16,17 @@ const rails=[
     return [[x,59,-.45,x,60.5,-.45],[x,60.5,-.45,x,61.94,-1.1]]
   }),
 ]
-const fences=[[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
 const patio = [[174,29],[178,29],[175,35],[178,40]]
-export function courtObstruction(x,z,height,pad,bottom){
+export function courtObstruction(x,z,height,pad,bottom,checkGrille=true){
   if(height<1.2 && x>147.2 && x<150.7 && (Math.abs(z-153.86)<1.1+pad || Math.abs(z-163.86)<1.1+pad))return true
   if(x<159||x>261||z<24||z>72) return false
   if(height<1 && patio.some(([u,v])=>(x-u)**2+(z-v)**2<(1.19+pad)**2))return true
   if(height<4.1 && Math.abs(x-194.25)<.12+pad && Math.abs(z-39.05)<.12+pad)return true
   if(Math.abs(x-160.73)<=pad && z>=25.06-pad && z<=38.66+pad &&
      bottom<(z<=36.3+pad ? wallTop : gateTop))return true
-  if(height<3.55 && fences.some(([a,c,u,v])=>
+  // Ground motion keeps the padded corner. In the air the measured bars
+  // already have rounded contact ends and an absolute height for restore.
+  if(checkGrille && height<grilleHeight && lloydFence.some(([a,c,u,v])=>
     x>=Math.min(a,u)-pad && x<=Math.max(a,u)+pad &&
     z>=Math.min(c,v)-pad && z<=Math.max(c,v)+pad)) return true
   return height<1.07 && rails.some(([a,c,,u,v])=>
@@ -84,15 +85,14 @@ export function houseCourts(b,ground){
   }
   const sill=ground(160.73,37)-.12
   grille(160.73,36.3,160.73,38.66,sill,gateTop-sill,true)
-  const base=ground(256,66)-.15
-  lloydShelter(b,ground)
+  const base=lloydShelter(b,ground)
   b.box(260.27,base+.34,65.57,.36,1.56,10,stone)
 
   for(const [x,z] of [[251.36,70.72],[253.76,70.72],[260.29,70.72],[260.29,68.2],[260.29,63.1],[260.29,65.6],[260.29,60.6]])
     b.cyl(x,base+1.33,z,.155,3.48,stone)
-  grille(251.36,70.72,253.76,70.72,base,2.78,true)
-  grille(253.76,70.72,260.29,70.72,base,2.78)
-  grille(260.29,70.72,260.29,60.58,base,2.78)
+  grille(251.36,70.72,253.76,70.72,base,grilleHeight,true)
+  grille(253.76,70.72,260.29,70.72,base,grilleHeight)
+  grille(260.29,70.72,260.29,60.58,base,grilleHeight)
   pageAwning(b,pageCenter)
   // Two shrubs flank the Page flight in the eastbound olive walk film.
   hedge(b,ground,167.9,61.43,4.6,-.04,1.02)

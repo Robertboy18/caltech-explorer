@@ -1,17 +1,32 @@
 // Campus heights in metres. Only flight and saved views check these upper
 // projections. The walk and cycle lanes run below the entrances.
+const keck = {
+  west:56.14, east:60.59, center:-71.31, reach:7.1,
+  ribs:58.46, upper:6.35, edge:57.28, inset:3.38,
+  soffit:2.94, fascia:2.921, ledge:3.3, roof:12.3,
+}
+
+// Keep the three broad faces. A hanging lamp may stop the local camera
+// slightly earlier, but never close the whole walk at the lamp height.
+export function keckPanels(solid, base) {
+  const { west, east, center, reach, ribs, upper, edge, inset, soffit, fascia, ledge, roof } = keck
+  solid(west,ribs,center-upper,center+upper,base+roof,base+ledge)
+  solid(edge,east,center-reach,center+reach,base+ledge,base+fascia)
+  solid(west,edge,center-inset,center+inset,base+ledge,base+soffit)
+}
+
 export function labOverhang(o, x, z, bottom, top) {
   if (o.code === '078') {
     // Keck east. The covered walk is open beneath the soffit. Allow a
     // camera radius around the projecting fascia and the six upper ribs.
-    const offset = Math.abs(z + 71.31)
-    if (offset > 7.1 || x < 56.14 || x > 60.59) return
-    if (offset < 6.35 && x < 58.46 && top > o.base + 3.3 && bottom < o.base + 12.3)
-      return o.base + 12.3
-    if (bottom < o.base + 3.3 && (offset < 3.38 || x > 57.28)) {
+    const offset = Math.abs(z - keck.center)
+    if (offset > keck.reach || x < keck.west || x > keck.east) return
+    if (offset < keck.upper && x < keck.ribs && top > o.base + keck.ledge && bottom < o.base + keck.roof)
+      return o.base + keck.roof
+    if (bottom < o.base + keck.ledge && (offset < keck.inset || x > keck.edge)) {
       const lamp = Math.abs(offset - 1.25) < .27 && Math.abs(x - 58.78) < .27
-      const underside = lamp ? 2.901 : x > 57.28 ? 2.921 : 2.94
-      if (top > o.base + underside) return o.base + 3.3
+      const underside = lamp ? 2.901 : x > keck.edge ? keck.fascia : keck.soffit
+      if (top > o.base + underside) return o.base + keck.ledge
     }
     return
   }

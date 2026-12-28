@@ -1,6 +1,6 @@
 import { Euler, IcosahedronGeometry, Vector3 } from 'three'
 import { browneReturn } from './browneReturn'
-import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, windows } from './brownePlan'
+import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, westCanopy, windows } from './brownePlan'
 import { hedge } from './walkDetails'
 
 const stucco = '#e5cdb2',
@@ -46,7 +46,7 @@ export function browneWest(b) {
   wall(0, 4.24, 0.78, 18.95, 0.104, 2.45, '#e2cdb2')
   wall(0, 3.134, 1.85, 18.84, 0.081, 0.185, stone)
   for (let j = -4; j <= 4; j++) wall(j * 2.341, 3.68, 1.92, 0.038, 1.02, 0.033, '#dfbfa0')
-  b.steps?.solids.box(157.88, entryZ, 2.42, 18.9, 0, 3, 4.31)
+  b.steps?.solids.box(...westCanopy)
   for (const u of windows) {
     wall(u, 1.74, 0.034, 0.97, 2.45, 0.087, bronze)
     wall(u, 1.71, 0.084, 0.83, 2.25, 0.026, '#40505a')

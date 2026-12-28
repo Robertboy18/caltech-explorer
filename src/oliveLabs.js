@@ -1,6 +1,6 @@
 import { gatesWest } from './gatesStairs'
 export { gatesWest }
-import { flightBridge as bridge } from './flightLabPlan'
+import { flightBridge as bridge, gatesApproach, labProjections } from './flightLabPlan'
 import { hedge } from './walkDetails'
 import { spaldingWest, spaldingWestFace } from './spaldingDoors'
 
@@ -405,19 +405,14 @@ export function oliveLabFace(o,i,L,plane,box){
 }
 
 function screen(b){
-  const {left,right,front,back,bottom,top,deck,cap}=bridge
+  const {left,right,front,back,bottom,top,deck,cap,lowerLip,upperLip}=bridge
   const x=(left+right)/2,z=(front+back)/2,w=right-left,d=back-front
   // A shadow caster with a deep soffit and a lower white roof between the
   // parapets. The patterned faces themselves are a single mipmapped draw.
-  const lowerLip=.025, upperLip=.045
-  b.steps.solids.wall(x,z,w,d,0,bottom+cap,deck)
-  b.steps.solids.wall(x,z,w,d+2*lowerLip,0,bottom,bottom+cap)
   b.box(x,(bottom+cap+deck-.11)/2,z,w,deck-bottom-cap-.11,d-.16,'#b5a591')
   b.box(x,bottom+cap/2,z,w,cap,d+2*lowerLip,cream)
   b.box(x,deck-.055,z,w,.11,d-.16,'#e3dfd3')
   for(const s of sides){
-    b.steps.solids.wall(x,z+s*(d/2-.1275),w,.255,0,deck,top-cap)
-    b.steps.solids.wall(x,z+s*(d/2-.1),w,.2+2*upperLip,0,top-cap,top)
     b.box(x,(deck+top-cap)/2,z+s*(d/2-.16),w,top-deck-cap,.19,trim)
     b.box(x,top-cap/2,z+s*(d/2-.1),w,cap,.2+2*upperLip,cream)
   }
@@ -425,7 +420,8 @@ function screen(b){
 
 export function oliveEntries(b,g){
   screen(b)
-  for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
+  labProjections(b.steps.solids,g)
+  for(const [x,z,s] of [[...gatesApproach,1],[115.49,109.26,-1]]){
     const y=g(x,z)
     for(let j=0;j<5;j++){
       const depth=2.7-.39*j
@@ -433,9 +429,6 @@ export function oliveEntries(b,g){
     }
     if(s===1){
       b.tread(x,y+.36,z-.277,2.4,.81,.561,'#c9c4bc')
-      // The hanging light and chain stand forward of the door reveal.
-      b.steps.solids.box(x,z+.315,.341,.32,0,y+4.394,y+5.694)
-      b.steps.solids.circle(x,z+.315,.016,y+5.694,y+7.532)
       // Solid returns with a recessed panel under each broad coping.
       for (const side of sides) {
         const u=x+side*3
@@ -447,7 +440,7 @@ export function oliveEntries(b,g){
       }
     }
   }
-  b.steps.flight(57.11,75.85,0,1,2.7,4.99,true)
+  b.steps.flight(...gatesApproach,0,1,2.7,4.99,true)
   // The north pavement is 9 cm below the door datum. Ease the apron
   // into the first 16.5 cm riser instead of leaving a 25 cm curb.
   const run=1.04,foot=106.56,mid=foot-run/2,thickness=.16

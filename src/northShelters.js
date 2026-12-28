@@ -59,6 +59,9 @@ export function pageWall(b, compact = false) {
 
 // Lloyd east. The tiled eave meets a low flat shelter that continues
 // south past the two grilles. Only its outer strip is survey-resolved.
+export const lloydFence = [[251.18, 70.72, 260.29, 70.72], [260.29, 70.72, 260.29, 60.55]]
+export const grilleHeight = 2.78
+
 export function lloydShelter(b, g) {
   const soffit = 2.213,
     deck = 3.022,
@@ -104,6 +107,12 @@ export function lloydShelter(b, g) {
     b.cyl(x, (low + soffit) / 2, z, 0.158, soffit - low, '#e6dbca')
     b.contacts.circle(x, z, 0.158, low, soffit)
   }
+  // Restore a saved flight above both the bars and the low roof. Keep
+  // the same centre lines as the walking barrier, with no extra padding.
+  const base = g(256, 66) - 0.15
+  for (const [x, z, X, Z] of lloydFence)
+    b.contacts.box((x + X) / 2, (z + Z) / 2, Math.abs(X - x), Math.abs(Z - z), 0, base, base + grilleHeight)
+  return base
 }
 
 // Fixed widths keep each canopy independent of unrelated plantings.

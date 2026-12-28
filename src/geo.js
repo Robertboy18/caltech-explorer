@@ -32,7 +32,7 @@ import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
-import { browneHeight } from './brownePlan'
+import { abovePorch, browneHeight } from './brownePlan'
 import { hoodHeight, broadContact } from './broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from './broadCenter'
 import { carportOpen } from './delMar'
@@ -164,7 +164,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   } else {
     // Above an open arcade the ground-level lookup can be empty even
     // while the camera's lower probe is still inside its upper storey.
-    const solid = buildingAt(x,z,eye) || buildingAt(x,z,eye-1)
+    // At Browne the upper flight probe can reach the transom before the eye.
+    const solid = buildingAt(x,z,eye) || buildingAt(x,z,eye-1) ||
+      (abovePorch(x,z,eye+.25) && buildingAt(x,z,eye+.25))
     const overhead = solid || buildingAt(x,z)
     if (!overhead) return alt
     roof = roofAt(overhead,x,z,eye)
@@ -257,7 +259,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
     // Browne's projecting porch spans the north indentation in the ground outline.
-    if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
+    if (b.code === '052' && abovePorch(x,z,y))
       return y < b.top + 0.45
     if (b.code === '051' && centerTower(x,z)) return y < b.base + centerRoof(x,z) + .45
     if (b.code === '014') {

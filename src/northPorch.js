@@ -56,6 +56,15 @@ export function porchShade(ctx) {
   contactShade(ctx, 228.996, 85.941, 3.04, 0.86, 0.5)
 }
 
+const west = 186.515,
+  east = 231.979,
+  back = 83.256,
+  westReturn = 193.785,
+  eastReturn = 215.807,
+  north = 81.031
+export const porchDeck = 3.022
+export const porchSlabs = [[west, east, back, front], [westReturn, eastReturn, north, back]]
+
 export function northPorch(b, ground) {
   const solids = b.steps.solids
   function wall(x, z, w, d, bottom, top, color) {
@@ -64,19 +73,10 @@ export function northPorch(b, ground) {
   }
   // A single membrane. The raised coping follows the perimeter, with no
   // ridge at the joint between the court roof and the east–west canopy.
-  const west = 186.515,
-    east = 231.979,
-    back = 83.256,
-    westReturn = 193.785,
-    eastReturn = 215.807,
-    north = 81.031
-  function slab(x0, x1, z0, z1) {
-    wall((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, soffit, 3.022, '#bba790')
-  }
-  slab(west, east, back, front)
-  slab(westReturn, eastReturn, north, back)
+  for (const [x0, x1, z0, z1] of porchSlabs)
+    wall((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, soffit, porchDeck, '#bba790')
   function cap(x, z, w, d) {
-    wall(x, z, w, d, 3.022, 3.317, '#bba790')
+    wall(x, z, w, d, porchDeck, 3.317, '#bba790')
     b.box(x, 3.322, z, w + 0.026, 0.023, d + 0.026, '#8c795f')
   }
   for (const [x1, x2, z] of [
