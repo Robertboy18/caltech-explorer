@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { pavilionContact } from '../src/northFieldPlan.js'
 import { serviceLevel } from '../src/mooreLinkPlan.js'
 import { broadGuardHit, broadLevel, broadPavement } from '../src/broadLanding.js'
 import { jorgensenLevel, labGuardHit, portalHit } from '../src/jorgensenPlan.js'
@@ -214,6 +215,7 @@ export function flightBlock({ x, y, z }) {
   // The north canopy sits above the metre grid's ground probe. Leave
   // half a packed centimetre on each axis for accepted client poses.
   if (broadContact(x,z,y-1+.005,y+.37-.005,.12-.005*Math.SQRT2)!==undefined) return true
+  if (pavilionContact(x,z,y-1+.005,y+.37-.005,.215)!==undefined) return true
   if (portalHit(x,z,y-1+.005,y+.37-.005,.115)) return true
   if (labGuardHit(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2)) return true
   if (broadGuardHit(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2)) return true

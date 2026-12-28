@@ -2,6 +2,8 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { crossingRails } from '../src/tennisCrossing.js'
+import { beacons } from '../src/fieldBeacons.js'
 import { courtLights } from '../src/diningStair.js'
 import { courtPanels } from '../src/courtGuard.js'
 import { eastPanels } from '../src/mooreLinkPlan.js'
@@ -20,6 +22,15 @@ export function flightPanels(buildings, ground) {
     panels.push([l,r,t,b,base,cap])
   }
 
+  if (buildings.some(o=>o.code==='001')) {
+    crossingRails(ground,(x,z,w,d,_,low,high)=>solid(x-w/2,x+w/2,z-d/2,z+d/2,high,low))
+    for (const {x,z,r,height,cap} of beacons) {
+      const m = r * Math.SQRT1_2, y = ground(x,z)
+      solid(x-m,x+m,z-m,z+m,y+height,y)
+      // Even the corners of this square lie within the disk plus eye clearance.
+      if (cap) solid(x-cap.r,x+cap.r,z-cap.r,z+cap.r,y+height,y+cap.bottom)
+    }
+  }
   eastPanels(solid,home.base)
   courtPanels(solid)
   // Inscribe each bollard within its round collision volume.

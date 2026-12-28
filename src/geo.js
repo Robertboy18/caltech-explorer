@@ -1,4 +1,5 @@
 import { synchrotronHeight, serviceProjection } from './synchrotronWing'
+import { pavilionContact } from './northFieldPlan'
 import { underPortal, portalRoof, portalHit } from './jorgensenPlan'
 import { entryRecess } from './mooreSouthPlan'
 import { mooreHeight, mooreOverhang } from './mooreRoof'
@@ -365,6 +366,7 @@ export function move(player, dx, dz, blocked, slide = true, maxStride = .38, int
 
 // Keep footprint order for overlapping buildings and underpasses.
 export function buildingIndex(buildings) {
+  const hasNorthField = buildings.some(b=>b.code==='001')
   const hasWatson = buildings.some(b=>b.code==='095')
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
@@ -389,6 +391,10 @@ export function buildingIndex(buildings) {
   lookup.roofContact = (x,z,bottom,top,floor) => {
     // Restoring a link supplies the floor so a lintel, glass or a pier
     // counts even below the slab. Ordinary movement tests these separately.
+    if (hasNorthField && z>=401.7 && z<=410.1) {
+      const roof=pavilionContact(x,z,Math.max(bottom,top-1.37),top)
+      if(roof!==undefined) return roof
+    }
     if (hasWatson && bottom<watsonRoof.top && (
       (top>watsonRoof.soffit && coversLobby(x,z,.22)) ||
       (floor!==undefined && lobbyObstacle(x,z,bottom,top,.22,floor))

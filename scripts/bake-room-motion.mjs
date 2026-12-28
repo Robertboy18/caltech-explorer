@@ -132,6 +132,8 @@ try {
       // 12.5 cm in small areas with rails, tables and narrow posts.
       const details = new Map()
       for (const [left, north, right, south] of [
+        [-37, 365, -33, 371], // Tennis ramp
+        [-126, 401, -112, 411], [-87, 413, -82, 415], // North Field pavilion and lights
         [117, -28, 124, -23], [121, -19, 126, -18], // West steps and name board
         [125, -33, 148, -23], // Jorgensen porch and inclined rails
         [-221, -267, -219, -259], // Wilson posts across Broad Walk
@@ -233,6 +235,7 @@ try {
       // rather than averaging it with the pavement one floor below.
       const levels = []
       for (const [tx, first, last] of [
+        [-5, 43, 46], [-4, 45, 46], [-3, 45, 46], [-2, 45, 46], [-1, 45, 46], // Tennis approach
         [14, -4, -4], [15, -5, -4], [16, -5, -4], [17, -5, -4], [18, -4, -4], // Lab approaches
         [-28, -32, -31], [-27, -32, -31], // Broad northwest landing
         [-18, -23, -23], [-16, -23, -23], [-17, -23, -20], // Beckman two-level returns

@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { poolOutline, poolTop } from './braunPlan'
+import { northFieldPavilion } from './northFieldPavilion'
+import { pavilionBarrier } from './northFieldPlan'
+import { fieldBeacons } from './fieldBeacons'
 
 // Caltech Facilities pool footprints, rectified to a flat 25-yard course.
 // Retaining walls anchor the perimeter. Gate positions and heights are estimates.
@@ -20,14 +23,10 @@ export const fence = [
   [-113.9, 449.8, -113.9, 445.3, 'wall'],
   [-172, 395, -116, 395, 'net'],
 ]
-export function deckBarrier(x, z, h = 0, pad = 0.28) {
+export function deckBarrier(x, z, h = 0, pad = 0.28, grounded = true) {
   if (x < -176 || x > -112 || z < 393 || z > 452 || h > 6.3) return false
-  if (
-    h < 3.58 &&
-    Math.abs(x + 118.28) < 3.42 + pad &&
-    Math.abs(z - 403.83) < 3.15 + pad
-  )
-    return true
+  // In flight, roofContact already checks each part at its absolute elevation.
+  if (grounded && pavilionBarrier(x, z, h, pad)) return true
   return fence.some(([a, b, c, d, kind]) => {
     if (h > (kind === 'net' ? 6.3 : kind === 'wall' ? 3 : 2.42)) return false
     const u = c - a,
@@ -193,25 +192,8 @@ function barrier(scene, b, ground, sign) {
 
 export function aquatics(scene, b, ground, sign) {
   barrier(scene, b, ground, sign)
-  // Small tile-roofed structure on the North Field apron.
-  const apron = ground(-118.28, 403.83)
-  b.box(-118.28, apron + 1.22, 403.83, 6.84, 3, 6.3, stone)
-  for (let s of [-1, 1]) {
-    b.box(
-      -118.28,
-      apron + 3.08,
-      403.83 + s * 1.79,
-      7.6,
-      0.153,
-      3.71,
-      '#96543c',
-      0,
-      0,
-      s * 0.208,
-    )
-    b.box(-118.28 + s * 1.69, apron + 1.15, 407.02, 1.62, 2.4, 0.1, iron)
-  }
-  b.box(-118.28, apron + 3.51, 403.83, 7.62, 0.133, 0.22, '#8a472e')
+  northFieldPavilion(b, ground)
+  fieldBeacons(b,ground)
   const box = (x, h, z, w, H, d, c) => b.box(x, y + h, z, w, H, d, c)
   for (const [x, n] of lanes) {
     water(scene, x, n)
