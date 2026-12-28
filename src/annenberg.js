@@ -8,7 +8,7 @@ const sides = [
   { face:108.7, start:-219.57, dir:-1, width:2.24, end:-244.74 },
 ]
 const run=9.25, landing=2, pitch=run+landing, steps=25
-const steel='#283237', beam='#596165', wood='#a06c44'
+const steel='#283237', beam='#596165', wood='#a06c44', cheek='#34363b'
 const center = s => s.face + s.dir*s.width/2
 
 // The north fascia's lettering, with y above ground(133,-217). The sign helper
@@ -114,6 +114,13 @@ function stairSide(b,glass,s,ground) {
         box(u,(y+Y)/2+.43,mid,.09,1.21,length,beam,angle)
         box(u,Y+.39,door,.12,1.35,landing,beam)
         box(u,Y+1.1,door,.08,.07,landing,steel)
+        // The west stair has a dark outer cheek, 35 mm clear of the treads
+        // and below the grasp rail. The lighter beam still faces the steps.
+        if(dir<0){
+          const X=face-width-.035, head=z-run, far=head-landing
+          b.quad([X,y+1.065,z],[X,Y+1.065,head],[X,Y-.52,head],[X,y-.52,z],cheek)
+          b.quad([X,Y+1.065,head],[X,Y+1.065,far],[X,Y-.52,far],[X,Y-.52,head],cheek)
+        }
       }
       for(let i=0;i<=steps;i++)
         box(u,y+(Y-y)*i/steps+.52,z+dir*i*run/steps,.04,1.19,.04,steel)
