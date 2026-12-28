@@ -4,6 +4,7 @@ import { flightBlocked } from '../src/navigation'
 import { alignPaths } from '../src/alignPaths'
 import { hallBarrier } from '../src/hallArcades'
 import { walk } from './terrainFixture'
+import { placeBuilding } from '../src/foundations'
 import campus from '../public/data/campus.json'
 
 test('both ends of the paved Bridge crossing meet the gallery through the same open bay', () => {
@@ -63,4 +64,20 @@ test.each([
   const safe = settledAltitude(buildings, ground, { x, z, alt: 3.4 })
   expect(safe).toBeGreaterThan(4)
   expect(flightBlocked(buildings, () => false, ground, x, z, h + safe)).toBeFalsy()
+})
+
+test('a camera cannot slip between the two touching roofs of Arms and West Bridge', () => {
+  const neighbors = structuredClone(
+    campus.buildings.filter((b) => ['025', '033W'].includes(b.code)),
+  )
+  for (const o of neighbors) placeBuilding(o, walk)
+  const blocks = buildingIndex(neighbors)
+  const above = Math.max(...neighbors.map((b) => b.top)) + 1
+  for (const x of [-106.77, -106, -105.6, -104.55]) {
+    for (let n = 0; n <= 10; n++) {
+      const z = 127.33 + n * 0.001
+      expect(blocks(x, z, 10.2), x + ',' + z).toBeTruthy()
+      expect(blocks(x, z, above)).toBeFalsy()
+    }
+  }
 })

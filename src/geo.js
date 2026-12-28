@@ -198,6 +198,10 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
   }
   return bs.find((b) => {
+    // Arms and West Bridge share this wall. The GIS rings leave a
+    // 7 mm sliver where a descending camera could pass through both roofs.
+    if (b.code === '033W' && x >= -106.83 && x <= -104.53 && z >= 127.33 && z < 127.34)
+      return y < b.top + .45
     if (b.code === '033E' && y>=towerTop-.48 && towerLip(x,z)) return y<towerTop+.45
     if (b.code === '037') {
       if(westWall(x,z))return y<b.top+.45
