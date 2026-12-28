@@ -94,7 +94,7 @@ import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
 import { studyTrees, studyLights } from './moorePlanting'
-import { broadWalk, broadTree, broadTrees } from './broadWalk'
+import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
 import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
 import { armsRoof, armsReturn } from './armsRoof'
@@ -1304,6 +1304,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   disk(-227.64,167.85,2.3,'#27342145')
   broadTrees(trees,patioShade)
   studyTrees(trees,patioShade)
+  crossingTree(trees,patioShade,ctx)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1444,11 +1445,11 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   steps.shrubs = []
   steps.blooms = []
   steps.chairs = []
-  steps.bench = (x,z,y,w,d,yaw,chair=false) => {
+  steps.bench = (x,z,y,w,d,yaw,chair=false,lip=.05) => {
     const seat = {x,z,y,w,d,yaw}
     if (chair) steps.chairs.push(seat)
     else benches.push(seat)
-    contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
+    contacts.box(x,z,w,d,yaw,y-.65,y+lip,seat)
   }
   const ground = grid.elevation
   if (look) localGrade.value = gradeMap(ground)
@@ -1598,6 +1599,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   hallTables(decor,ground)
   broadWalk(decor,ground)
   studyLights(decor,ground)
+  broadCrossing(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

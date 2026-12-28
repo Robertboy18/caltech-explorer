@@ -338,6 +338,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      }
    }
    float soil=0.;
+   // The low seat wall turns around bare soil. Stop the paving where
+   // it meets the ends of the cast units, even with a coarse soil map.
+   if(x> -162.58 && x< -158.35 && z> -260.04 && z< -254.85) {
+     float trunk=length(campus-vec2(-160.45,-257.55));
+     base=vec3(.298,.227,.15)*(.86+.28*patches.r+.47*(flecks.r-.5));
+     base*=.63+.37*smoothstep(.03,1.98,trunk);
+     soil=1.;
+     lawnMask=0.;
+     pavement=0.;
+   }
    // Narrow bands along the Tolman tables, ending in a curved brick-red
    // gravel border. The obtuse corner follows path 1767 around the hedge.
    if(x> -97.24 && x< -89.68 && z> -236.66 && z< -221.83){

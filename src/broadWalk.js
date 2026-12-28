@@ -60,6 +60,12 @@ export const broadAgaves = [
   [-187.48, -256.88, 0.85, 0.86],
   [-188.38, -255.81, 0.97, 0.87],
   [-175.42, -258.99, 0.88, 0.84],
+  // Beyond the corner wall and outside the tree square.
+  [-161.75, -254.13, 0.83, 0.69],
+  [-160.33, -254.02, 0.87, 0.72],
+  [-159.25, -254.05, 0.72, 0.71],
+  [-157.56, -258.9, 0.82, 0.74],
+  [-157.64, -257.63, 0.69, 0.57],
 ]
 for (const [start, count] of [
   [-208.79, 15],
@@ -76,7 +82,21 @@ for (const [start, count] of [
   }
 }
 
+const square = [-162.4, -259.85, 3.8, 4.75]
+const sapling = [-160.45, -257.55, 5.36]
+
+export function crossingTree(trees, shade, ctx) {
+  ctx.save()
+  ctx.fillStyle = '#988269'
+  ctx.fillRect(...square)
+  ctx.restore()
+  const [x, z, h] = sapling
+  trees.push([x, z, 0, h, 0, 0, false, 0.69])
+  shade(x, z, h * 0.37, '#34291387', '#3429132c')
+}
+
 export function broadBedHeight(x, z, h) {
+  if (x > -163 && x < -157.79 && z > -260.23 && z < -254.27) return 0
   if (x < -214 || x > -172 || z < -260.5 || z > -250) return h
   for (const [u, v] of seats) if (Math.abs(x - u) < 0.94 && Math.abs(z - v) < 2.12) return 0
   for (const [u, v] of posts) if (Math.hypot(x - u, z - v) < 0.83) return 0
@@ -165,4 +185,59 @@ export function broadWalk(b, ground) {
     }
     for (const h of [1.35, 1.91]) b.box(x, ground(x, z) + h, z, 1.06, 0.045, 0.042, '#534535')
   }
+}
+
+// Precast seat wall by the southeast crossing, at the northwest corner of bed 296, from the D74 and
+// D77 street views. The east leg runs through the corner and the south leg
+// stops against it. The unit lengths are estimates.
+// x, z, width, depth
+const castJoint = 0.01
+const castUnits = [
+  ...[0, 1, 2, 3].map((i) => [-158.56, -259.85 + 1.25 * (i + 0.5), 0.42, 1.25 - castJoint]),
+  ...[0, 1, 2].map((i) => [-162.4 + 1.21 * (i + 0.5), -255.06, 1.21 - castJoint, 0.42]),
+]
+const crossingPosts = [
+  [-165.1, -265.7],
+  [-165.1, -258.6],
+]
+
+// Four brushed posts before the first Wilson turn. The tour and returns
+// locate the line, but not each gap. Leave the wider middle lane for carts.
+function wilsonPosts(b, ground) {
+  const x = -220
+  for (const d of [-2.7, -1.22, 1.22, 2.7]) {
+    const z = -263.13 + d,
+      y = ground(x, z)
+    b.cyl(x, y + 0.438, z, 0.075, 0.936, '#b7b3ae')
+    b.cyl(x, y + 0.916, z, 0.071, 0.024, '#cac8c3')
+    b.cyl(x, y + 0.934, z, 0.053, 0.012, '#d6d3ce')
+    b.box(x, y + 0.114, z, 0.164, 0.066, 0.035, '#514e48')
+    b.contacts.circle(x, z, 0.075, y - 0.03, y + 0.94)
+  }
+}
+
+export function broadCrossing(b, ground) {
+  wilsonPosts(b, ground)
+  const [u, v] = sapling
+  for (const x of [u - 0.22, u + 0.22]) {
+    const y = ground(x, v)
+    b.cyl(x, y + 1.12, v, 0.027, 2.4, '#aa865c')
+    b.contacts.circle(x, v, 0.027, y - 0.08, y + 2.32)
+  }
+  for (const h of [1.43, 2.06]) b.box(u, ground(u, v) + h, v, 0.48, 0.042, 0.035, '#664936')
+  for (const [i, [x, z, w, d]] of castUnits.entries()) {
+    // Level each short unit on its own footing so the seat follows the grade.
+    const grades = [-0.5, 0, 0.5].flatMap((i) =>
+      [-0.5, 0, 0.5].map((j) => ground(x + i * w, z + j * d)),
+    )
+    const low = Math.min(...grades)
+    const top = (low + Math.max(...grades)) / 2 + 0.405
+    const bottom = low - 0.08
+    b.box(x, (top + bottom) / 2, z, w, top - bottom, d, '#bcb8b3')
+    // Keep two seats far enough from the bend for both visitors to get up.
+    if (i === 1) b.bench(x, z, top, d, w, -Math.PI / 2, false, 0)
+    else if (i === 5) b.bench(x, z, top, w, d, Math.PI, false, 0)
+    else b.contacts.box(x, z, w, d, 0, bottom, top)
+  }
+  for (const [x, z] of crossingPosts) discLight(b, x, ground(x, z), z)
 }
