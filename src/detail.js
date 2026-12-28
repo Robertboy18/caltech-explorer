@@ -139,8 +139,10 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      (z>70.5 && z<75. && x>264. && x<278.5) ||
      (z>74. && z<91.6 && x>264.6 && x<269.5);
    bool arcades=x> -104.6 && (x<30. && (x<27.1 || z>=56.58)) && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
-   // Extend the running bond through the mall and both gallery returns.
-   bool mall=x> -216. && x<= -104.5 && z>=74. && z<114.;
+   // West of Merkin, two pale stretches of the main walk interrupt
+   // the brick. Read the crossing and its verges from the ground map.
+   bool merkin=x> -175.84 && x< -132.94 && z>=84.88 && z<91.2;
+   bool mall=x> -216. && x<= -104.5 && z>=74. && z<114. && (!merkin || base.r>1.7*base.g);
    bool returns=x> -104.6 && ((x< -84. && z>58.9 && z<78.) ||
      (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));
    bool sidePaths=(mall || returns || mooreLinks || venerable || arcades) &&

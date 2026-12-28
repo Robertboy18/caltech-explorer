@@ -39,7 +39,7 @@ import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
 import { spineGarden, lindeTrees, roseBeds } from './spineGarden'
 import { lindeBenches } from './lindeBenches'
-import { merkinGarden, merkinSeat } from './merkinGarden'
+import { merkinGarden, merkinSeat, merkinShade, merkinWest } from './merkinGarden'
 import { southMoore } from './moorePortals'
 import { mooreOutline } from './mooreSouthPlan'
 import { mooreCourt, mooreWall } from './moore'
@@ -1183,6 +1183,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     chair: (x, z) => patioShade(x, z, .44, '#3525197a', '#35251938'),
     shade: (x, z) => patioShade(x, z, 2.35, '#31241f39', '#31241f31'),
   })
+  merkinShade(patioShade)
   courtTrees(groveInfill,.85)
   // Smaller crowns beneath B23's taller conifers. A fixed width keeps
   // their transforms independent of the older campus tree sequence.
@@ -1540,6 +1541,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   spineGarden(decor, ground)
   lindeBenches(decor, ground)
   roseBeds(decor, ground)
+  merkinWest(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

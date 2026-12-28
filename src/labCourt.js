@@ -14,9 +14,12 @@ const stucco = '#f2e3ca', cream = '#fff2da', sandstone = '#d3b995'
 const merkinBay = fronts['027'][4] - 7
 
 // Estimated curb sizes, staggered seat walls and Wilson gate from both directions.
+// The large tree sits in a raised square with a coping at Y1.44.
+// The second trunk is across the walk, in the low border of the grove.
+const merkinWell = [-152.35,81.4,2.7]
 export const treeWells = [
   [-210,86,1],[-208,96,1],[-198,86,1],[-198,96,1],[-184,84,3],[-184,97,1],
-  [-170,97,2.8],[-161,84,2.7],[-154,97,1],[-141,84,2.6],[-137,97,2.7],
+  [-170,97,2.8],[-178.52,97.57,.91],[-154,97,1],merkinWell,[-137,97,2.7],
   [-124,84,2.6],[-118,97,2.7],[-110,84,1],
 ]
 export function courtPlanting(x, z) {
@@ -24,8 +27,13 @@ export function courtPlanting(x, z) {
 }
 export function wellBarrier(x, z, height, pad, bottom, top) {
   if (wilsonGateBarrier(x,z,height,pad,bottom,top)) return true
-  return courtPlanting(x, z) && treeWells.some(([a, c,r]) =>
-    Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < (r>1?.48:.12) ? r : height < 6 ? 0.17 : 0) + pad && height < 6)
+  return courtPlanting(x, z) && height < 6 && treeWells.some(well => {
+    const [a,c,r] = well
+    const wide = well === merkinWell
+    const low = wide && bottom !== undefined ? bottom < 1.44 : height < (r>1?.48:.12)
+    const radius = low ? r + (wide ? .155 : 0) : .17
+    return Math.max(Math.abs(x - a), Math.abs(z - c)) < radius + pad
+  })
 }
 
 // Carve the gallery out of the surveyed footprint, including the corner
@@ -451,14 +459,20 @@ export function wells(b,ground){
   courtWall(b,ground)
   hedge(b,ground,-166,103,14,0,1.12,true)
   hedge(b,ground,-144,105,9,0,.88)
-  for(const [x,z,r] of treeWells){
-    const y=ground(x,z),h=r>1?.48:.12
-    b.box(x,y+h-.29,z,2*r,.43,2*r,'#644935')
+  for(const well of treeWells){
+    const [x,z,r] = well
+    // Survey grade already includes the high soil inside this planter.
+    const wide = well === merkinWell
+    const y = wide ? 1.44 : ground(x,z) + (r>1?.48:.12)
+    if(wide)b.contacts?.box(x,z,2*r+.31,2*r+.31,0,.72,y)
+    b.box(x,y-(wide ? .295 : .29),z,2*r,.43,2*r,'#644935')
+    const wall = wide ? .688 : .64
+    const center = y - .03 - wall/2
     for(const s of [-1,1]){
-      b.box(x,y+h-.35,z+s*r,2*r,.64,.23,stucco)
-      b.box(x+s*r,y+h-.35,z,.23,.64,2*r,stucco)
-      b.box(x,y+h-.04,z+s*r,2*r+.31,.082,.31,'#998e82')
-      b.box(x+s*r,y+h-.04,z,.31,.082,2*r-.31,'#998e82')
+      b.box(x,center,z+s*r,2*r,wall,.23,stucco)
+      b.box(x+s*r,center,z,.23,wall,2*r,stucco)
+      b.box(x,y-.04,z+s*r,2*r+.31,.082,.31,'#998e82')
+      b.box(x+s*r,y-.04,z,.31,.082,2*r-.31,'#998e82')
     }
   }
 }

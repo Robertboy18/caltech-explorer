@@ -52,6 +52,14 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillStyle = atlas ? '#fff9e9' : '#b86854'
   c.fillRect(-132.94, 77.76, 4.04, 7.12)
   c.fillRect(-128.99, 80.28, 2.43, 4.6)
+  // West slatted benches lead to the large raised planter. The brick
+  // turns across the walk at its east corner. Leave the lawn to the west.
+  c.fillRect(-149.6, 81.43, 16.86, 3.45)
+  c.fillRect(-155.25, 84.21, 9.68, .67)
+  c.fillRect(-149.6, 84.88, 6.13, 8.24)
+  c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
+  c.fillRect(-175.84, 84.88, 26.24, 6.32)
+  c.fillRect(-143.47, 84.88, 10.53, 6.32)
   // Retain the garden mask until the soil shader has found both edges.
   northMulch(c, atlas ? '#ab835d' : '#648048')
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'

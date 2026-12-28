@@ -1,4 +1,5 @@
 import { hedge } from './walkDetails'
+import { merkinStation } from './merkinStation'
 import { merkinBench } from './merkinBench'
 
 // Planting west of the Merkin door: a tall clipped hedge with a low one in
@@ -27,4 +28,32 @@ function border(b, ground, west, east) {
 export function merkinSeat(b, ground) {
   border(b, ground, -128.48, -119.62)
   merkinBench(b, ground, -127.94, 81.06)
+}
+
+// West pair, seen from the walk at 22:38. The south-facing slatted seats
+// have curled dark ends. Append them after the existing east bench.
+const westPair = [-147.31, -144.97]
+const benchZ = 82.88
+
+export function merkinShade(shade) {
+  for(const x of westPair) {
+    shade(x, benchZ, 1.19, '#37251952','#35251931')
+    for (const side of [-1,1]) shade(x+side*.72, benchZ-.03,.41,'#311f16aa','#341f1744')
+  }
+}
+
+export function merkinWest(b, ground) {
+  merkinStation(b)
+  const z = benchZ, iron = '#352f2e'
+  for (const x of westPair) {
+    merkinBench(b, ground, x, z)
+    const seat = ground(x,z) + .46
+    for (const side of [-1,1]) {
+      const u = x + side * .895
+      b.box(u, seat + .213, z - .049, .036, .043, .52, iron)
+      b.box(u, seat + .183, z + .229, .036, .042, .106, iron, 0, 0, .76)
+      b.box(u, seat + .086, z + .214, .036, .038, .178, iron, 0, 0, -1.19)
+      b.box(u, seat + .103, z - .21, .036, .226, .043, iron)
+    }
+  }
 }
