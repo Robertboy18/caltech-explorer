@@ -106,6 +106,12 @@ function keckEntry(box,m,L){
   // Pale soffit from the door head out to the canopy, then its fascia.
   box(m,3.12,L,.36,.5675,1.135,head)
   box(m,3.12,13.75,.36,2.56,2.85,iron)
+  // Pale lining under the canopy, with two small lamps in dark rims (tour C45).
+  box(m,2.9305,13.69,.019,2.5425,2.815,head)
+  for(const s of sides){
+    box(m+s*1.25,2.916,.14,.01,2.4,.14,iron)
+    box(m+s*1.25,2.906,.08,.01,2.4,.08,'#ffe0a4')
+  }
   // Upper panel, with ribs and folds resting on its face.
   box(m,7.8,12.25,9,.83,1.72,head)
   for(let j=-2.5;j<=2.5;j++)box(m+j*1.75,7.8,.12,9,1.7725,.165,iron)

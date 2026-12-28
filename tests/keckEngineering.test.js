@@ -181,6 +181,9 @@ const hits = (x, z, h) => !!flightBlocked(at, () => false, g, x, z, lab.base + h
 
 test.each([
   [59, -71.31, 3.12, 3.3],
+  [59, -71.31, 2.56, 3.3], // new soffit lining
+  [58.78, -70.06, 2.54, 3.3], // recessed lamps
+  [58.78, -72.56, 2.54, 3.3],
   [56.92, -71.31, 3.1, 12.3],
   [57.78, -71.31, 8, 12.3],
   [58.19, -73.93, 11, 12.3],
@@ -197,6 +200,7 @@ test.each([
 test('the east entry still permits low flights underneath and past either side', () => {
   for (const [x, z, h] of [
     [59, -71.31, 2.45],
+    [59, -71.31, 2.54], // clear of both lamps
     [57.35, -71.31, 2.45],
     [59, -71.31, 4.55],
     [60.86, -71.31, 3.16],

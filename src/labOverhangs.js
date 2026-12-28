@@ -8,8 +8,11 @@ export function labOverhang(o, x, z, bottom, top) {
     if (offset > 7.1 || x < 56.14 || x > 60.59) return
     if (offset < 6.35 && x < 58.46 && top > o.base + 3.3 && bottom < o.base + 12.3)
       return o.base + 12.3
-    if (top > o.base + 2.94 && bottom < o.base + 3.3 && (offset < 3.38 || x > 57.28))
-      return o.base + 3.3
+    if (bottom < o.base + 3.3 && (offset < 3.38 || x > 57.28)) {
+      const lamp = Math.abs(offset - 1.25) < .27 && Math.abs(x - 58.78) < .27
+      const underside = lamp ? 2.901 : x > 57.28 ? 2.921 : 2.94
+      if (top > o.base + underside) return o.base + 3.3
+    }
     return
   }
   if (o.code === '022' && z > 461.53 && z < 494.96) {
