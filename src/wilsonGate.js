@@ -24,8 +24,10 @@ export function westGateRoof(o,x,z) {
   return o.base+(x>gateX+2.91?4.54:domeTop(x-gateX,z-north))
 }
 
-export function wilsonOverhead(x,z,height,pad,bottom,top) {
+export function wilsonContact(x,z,height,pad,bottom,top) {
   if (x< -222.2 || x> -212 || z<71.2 || z>128) return
+  const wall=wilsonWallHeight(x,z,pad)
+  if (wall!==undefined && height<wall) return bottom===undefined?wall:bottom-height+wall
   const u=Math.abs(x-gateX)
   const axis=z<center?north:south, v=Math.abs(z-axis)
   // At an opening the ray may touch the arch above the eye, even
@@ -48,18 +50,18 @@ export function wilsonOverhead(x,z,height,pad,bottom,top) {
   }
 }
 
+// Height above ground of the court wall, post or bollard within pad of a
+// point, or undefined where there is none. The tallest one wins.
+export function wilsonWallHeight(x,z,pad) {
+  const u=Math.abs(x-wallX)
+  if (u>=.55+pad) return
+  if (walls.some(([,post])=>Math.abs(z-post)<.55+pad)) return 1.86
+  if (u<.24+pad && walls.some(([end,post])=>z>Math.min(end,post)-pad && z<Math.max(end,post)+pad)) return 1.35
+  if (u<.068+pad && bollards.some(k=>Math.abs(z-center-k)<.068+pad)) return .87
+}
+
 export function wilsonGateBarrier(x,z,height,pad,bottom,top) {
-  if (x< -222.2 || x> -212 || z<71.2 || z>128) return false
-  if (wilsonOverhead(x,z,height,pad,bottom,top)!==undefined) return true
-  if (Math.abs(x-wallX)<.55+pad) {
-    if(height<.87 && Math.abs(x-wallX)<.068+pad && bollards.some(k=>Math.abs(z-center-k)<.068+pad))return true
-    for (const [end,post] of walls) {
-      if(Math.abs(z-post)<.55+pad && height<1.86)return true
-      if (z>Math.min(end,post)-pad && z<Math.max(end,post)+pad &&
-          Math.abs(x-wallX)<.24+pad && height<1.35)return true
-    }
-  }
-  return false
+  return wilsonContact(x,z,height,pad,bottom,top)!==undefined
 }
 
 export function courtWall(b,ground){

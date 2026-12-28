@@ -41,7 +41,7 @@ import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { eastEave, eastRoof } from './ricketts'
 import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
-import { westGateRoof, wilsonOverhead } from './wilsonGate'
+import { westGateRoof, wilsonContact } from './wilsonGate'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -135,7 +135,7 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   // Stored flyovers must also clear objects outside the building index.
   // Use the same vertical interval and radius as flightBlocked for those.
   const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
-    wilsonOverhead(x,z,y-base-1,.23,y-1,y+.37) ??
+    wilsonContact(x,z,y-base-1,.23,y-1,y+.37) ??
     ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
   let roof = projection(eye)
