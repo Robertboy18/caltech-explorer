@@ -141,7 +141,15 @@ function canopy(b) {
   // Only the exposed tiles and rafter tails extend past the house outline.
   // Tiles continue a few centimetres past the beam. Keep their underside
   // high enough for a cyclist passing beside the arcade.
-  b.contacts?.box(eave-.018, middle, .036, length, 0, roofTop(eave-.02)-.063, roofTop(eave)+.07)
+  b.contacts?.box(
+    eave - 0.018,
+    middle,
+    0.036,
+    length,
+    0,
+    roofTop(eave - 0.02) - 0.063,
+    roofTop(eave) + 0.07,
+  )
   const rimX = eave
   b.contacts?.box(
     (rimX + face) / 2,
@@ -199,9 +207,30 @@ function windows(b, x, z, a, w, lights, shutters) {
 function gableVent(b) {
   const x = -90.7,
     z = -225.38
-  b.box(x, 8.74, z, 0.06, 0.32, 0.32, wood, 0, 0, Math.PI / 4)
-  b.box(x - 0.02, 8.74, z, 0.06, 0.22, 0.22, glass, 0, 0, Math.PI / 4)
-  for (const s of [-1, 1]) b.box(x, 8.3, z + s * 0.55, 0.06, 0.07, 0.42, glass)
+  // Four masonry openings laid out in a diamond, with two slots below.
+  // The western frame at 261 s resolves the thin angled lips separately.
+  for (const [u, y] of [
+    [-0.22, 8.84],
+    [0, 8.99],
+    [0.22, 8.84],
+    [0, 8.69],
+  ]) {
+    const l = z + u - 0.082,
+      r = z + u + 0.082
+    sheet(
+      b,
+      x - 0.016,
+      [
+        [l, y - 0.05],
+        [r, y - 0.05],
+        [r, y + 0.05],
+        [l, y + 0.05],
+      ],
+      glass,
+    )
+    b.box(x - 0.019, y + 0.056, z + u, 0.028, 0.028, 0.172, '#b5a998', 0, Math.PI / 4)
+  }
+  for (const y of [8.21, 8.41]) b.box(x, y, z, 0.06, 0.07, 0.31, glass)
 }
 
 // West porch of Tolman-Bacher, from the courtyard views. The arcade is

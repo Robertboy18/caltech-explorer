@@ -1,8 +1,8 @@
 import { $, icon, dialog } from '../ui'
-import { approaches, privateTerrace, walkArrivalRadius } from './approaches.js'
+import { approaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
-import { journey, progress, heading, distance, angle } from './journey.js'
+import { journey, progress, lookAhead, heading, distance, angle } from './journey.js'
 import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
 import './directions.css'
@@ -294,7 +294,7 @@ export function directions({
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const radius = path.indoor ? 0.53 : bike ? 2.2 : walkRadius(path.goal)
+    const radius = arrivalRadius(path)
     const near = distance(point, path.line.at(-1)) < radius
     if (!near) arrived = undefined
     else if (arrived === undefined) {
@@ -308,8 +308,7 @@ export function directions({
     walk.hidden = !(near && bike && (path.goal.entry || path.finish))
     if (!local) remainder = { line: rest, finish: path.finish }
     strip?.trim(metres)
-    const nextPoint =
-      rest.find((q) => distance(q, point) > (path.indoor ? 0.45 : 1.5)) ?? rest.at(-1)
+    const nextPoint = lookAhead(rest, point, bike, path.indoor)
     const turn =
       near && !path.finish && path.goal.face !== undefined ? angle(path.goal.face - p.yaw) : 0
     const facing = Math.abs(turn) > 0.6

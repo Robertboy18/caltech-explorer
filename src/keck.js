@@ -1,5 +1,4 @@
 import { hedge, lamp, rack } from './walkDetails'
-import { table } from './commons'
 import { keckApproach } from './keckApproach'
 import { tolmanPorch } from './tolmanPorch'
 import { keckCanopy, keckReturn } from './keckReturn'
@@ -174,7 +173,8 @@ export function keckCourt(b,g){
   hedge(b,g,-76.3,-249.97,5.6,0,.59,"#f3a644")
   hedge(b,g,-93,-249.97,13.15,0,.64,"#f3a644")
   hedge(b,g,-112,-213,8,0,1.46)
-  for(const z of [-225,-220,-215])table(b,-95,g(-95,z),z)
+  // The clipped row follows the shutters. Leave the passage open to the south.
+  hedge(b,g,-91.75,-227.08,0,3.64,1.04)
   lamp(b,g,-105,-214)
   rack(b,g,-141,-208)
   lamp(b,g,-131,-222)

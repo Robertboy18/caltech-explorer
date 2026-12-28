@@ -170,6 +170,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
    // Linde's terrace turns along the parapet. Stop clear of both stair flights.
+   bool lindeCrossing=x> -158.5 && x< -146.39 && z>123.18 && z<125.35;
    bool linde=x> -147.13 && x< -134.25 && z>127.39 && z<142.93 &&
      (z>128.15 || x> -142.3) && (z<138.35 || x< -142.96);
    float paverJoint=0.;
@@ -195,7 +196,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      firedClay=true;
      base*=1.-.12*paverJoint;
      lawnMask=0.;
-   }else if(linde || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
+   }else if(lindeCrossing || linde || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      firedClay=true;
@@ -245,6 +246,42 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      }
    }
    float soil=0.;
+   // Narrow bands along the Tolman tables, ending in a curved brick-red
+   // gravel border. The obtuse corner follows path 1767 around the hedge.
+   if(x> -97.24 && x< -89.68 && z> -236.66 && z< -221.83){
+     float u=x+96.45+.044*(z+236.62);
+     float hedge=x+94.31-.445*max(0.,abs(z+226.05)-.32);
+     float edge=z+221.95+.181*(x+97.09);
+     if(u>=0. && z>= -236.62 && edge<.11 && (z< -228.54 || hedge<0.)){
+       vec2 strip=vec2(u/.27,(z+236.62)/1.08);
+       vec2 ix=floor(strip);
+       float tone=texture2D(grain,(ix+.5)/512.).b;
+       float inlay=step(.945,tone);
+       float joint=grout(strip,.021);
+       vec3 band=mix(vec3(.68,.619,.506),vec3(.441,.208,.132),inlay);
+       base=band*(.88+.19*tone-.44*joint*sharp);
+       if(edge>-.95 && edge<-.085)
+         base=mix(base,vec3(.371,.191,.111)*(.58+.74*flecks.r+.1*patches.a),smoothstep(.203,.217,abs(u-2.15)));
+       pavement=0.;
+       lawnMask=0.;
+     }
+   }
+   // Narrow apron under Keck's red return, then the red gravel fringe.
+   if(x> -111.07 && x< -102.39 && z> -221.84 && z< -217.47){
+     float front=mix(-219.89-.19*(x+110.71),-221.75,smoothstep(-107.08,-106.72,x));
+     float gap=z-front;
+     if(gap>=-.17 && gap<2.15){
+       // Keep the narrow stone edging and a mottled gravel strip against it.
+       float border=1.-abs(2.*smoothstep(1.23,1.45,gap)-1.);
+       float strip=1.-smoothstep(1.27,1.37,gap);
+       float pebble=texture2D(grain,metres*.185).a;
+       vec3 verge=vec3(.36,.18,.113)*(.51+.68*flecks.r+.32*pebble);
+       base=mix(mix(verge,vec3(.595,.56,.489),strip),vec3(.716,.666,.566),border);
+       lawnMask=0.;
+       pavement=strip;
+       soil=1.-strip;
+     }
+   }
    // Resolve the flush sand edges more finely than the half-metre terrain texels.
    if(x> -236. && x< -220. && z> -279. && z< -248.){
      float row=z< -263. ? -272. : -254.5;

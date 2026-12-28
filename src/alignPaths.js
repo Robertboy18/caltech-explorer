@@ -206,7 +206,10 @@ export function alignPaths(paths) {
     // The path into Avery turns between the patio tables.
     if (line[0][0] === 156.44 && line[0][1] === -261.03)
       points.splice(2, 0, [156.46, -278.72], [153.45, -281.42])
-    if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) points.splice(4,0,[-170,129.25])
+    if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) {
+      points.splice(4,0,[-170,129.25])
+      points.splice(1,0,[-146.1,126]) // Turn on the landing before climbing Linde's ramp.
+    }
     if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)
       points.splice(1, 0, [280, 72])
@@ -251,7 +254,8 @@ shift(-239.92,-568.6,-239.92,-569.8)
 shift(-180.45,-568.36,-180.45,-569.8)
 
 // Approach the two recessed lab corners and the north lane at P3.
-shift(-156.13,125.99,-156.13,125.25)
+shift(-156.13,125.99,-156.13,126)
+shift(-156.2,126.84,-156.2,126.65)
 shift(-166.91,127.89,-166.91,126.7)
 shift(-107.87,58.23,-107.87,57.6)
 shift(-99.07,403.02,-99.07,399.7)

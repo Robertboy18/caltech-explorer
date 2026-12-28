@@ -1,3 +1,4 @@
+import { lindeLanding } from './lindeLanding'
 import { schlingerWalk } from './schlingerWalk'
 import { lindeStairs } from './bridgePlan'
 import { dabneySteps } from './dabneySteps'
@@ -273,6 +274,7 @@ export function mappedStairs(b, data, survey, terrain) {
       }
     }
   }
+  lindeLanding(b,terrain)
   schlingerWalk(b)
   mooreSteps(b)
   laneObstacles(b.steps.solids, terrain)

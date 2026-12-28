@@ -15,6 +15,14 @@ import { hall, northLandingZ } from '../hallPlan'
 // at a selected viewpoint. Actual doors may supply a smaller landing.
 export const walkArrivalRadius = 1.35
 
+// A railing or closed door can be closer than the usual cycling stop.
+// Respect the tighter landing unless the rider switches to a walking leg.
+export function arrivalRadius({ indoor, bike, finish, goal }) {
+  if (indoor) return 0.53
+  if (bike && (finish || goal.walkRadius == null)) return 2.2
+  return goal.walkRadius ?? walkArrivalRadius
+}
+
 // Prefer public thresholds over the atlas camera, which often stands
 // across the plaza. For unverified entrances label an approach or view.
 const pose = ({ x, z }) => [x, z]

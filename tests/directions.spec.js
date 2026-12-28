@@ -411,3 +411,16 @@ test('a self-guided arrival ends the active light tree and restores local time',
   await expect(page.locator('#drop-again, #switch-lights')).toHaveCount(0)
   await expect(page.locator('#time')).toHaveText(/1:30 PM/)
 })
+
+test('a cyclist below the Linde guard is still routed around to the landing', async ({ page }) => {
+  await page.goto('./#at=-155.75,124.1,1.5708,-0.05,0,0,first')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Bike', 'Linde Laboratory')
+  await expect(page.locator('#routePreview')).toContainText('North entrance')
+  await page.click('#startTrip')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+  const summary = page.locator('#routeReadout em')
+  await expect(summary).toHaveText(/\d+ m · /)
+  expect(parseInt(await summary.textContent(), 10)).toBeGreaterThan(6)
+  await expect(page.locator('#walkLast')).toBeHidden()
+})

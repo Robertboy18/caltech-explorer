@@ -106,6 +106,8 @@ import { courtTrees as pavilionTrees, gateTrees } from './pavilionPlan'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
 import { chenBenches } from './chenBenches'
+import { tolmanTables } from './tolmanTables'
+import { tolmanShades } from './tolmanShades'
 import { catalinaBuilding } from './catalina'
 import { accessPlan } from './catalinaAccess'
 import { plantCourts, courtyardPaths, courtyardSoil } from './catalinaCourt'
@@ -1543,6 +1545,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   roseBeds(decor, ground)
   merkinWest(decor, ground)
   chenBenches(decor, ground)
+  tolmanTables(decor, ground)
+  tolmanShades(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

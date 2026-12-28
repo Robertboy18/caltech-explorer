@@ -81,6 +81,9 @@ export function nearby(list, p) {
     if (room.code === '014' && p.x>=35.6 && p.x<=57.6 && p.z>=-291 && p.z< -286) continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
+    // Do not offer the north door from below the guard or through a return.
+    if (room.code === '024' && p.z < 127.77 &&
+      (p.z < 125 || p.x < -157.4 || p.x > -154.25)) continue
     if (room.code === '093' && !nearMooreDoor(p)) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue

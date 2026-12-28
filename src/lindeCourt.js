@@ -190,7 +190,7 @@ export function lindeCourt(b, o, len, plane, wallBox, pos) {
   const wall = '#ede2d3'
   if (north) {
     plane(0, -4, len, o.h + 4, 0, wall)
-    northDoor(b, pos, plane, box, door, 1.3)
+    northDoor(b, pos, plane, box, door, 1.53 - o.base)
     box(len / 2, 5.78, .064, len, .1, .19, stone)
   } else {
     // The belt under the second storey stops at the east portal.

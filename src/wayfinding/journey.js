@@ -35,6 +35,19 @@ export function progress(line, point) {
   return { gap, rest, metres: lengthOf(rest) }
 }
 
+export function lookAhead(rest, point, bike, indoor) {
+  // Skipping a hairpin tells a cyclist to turn before the rear wheel
+  // clears the obstacle. Keep pointing at the bend until they reach it.
+  if (bike && rest.length > 2) {
+    const [start, bend, after] = rest
+    if (distance(start, bend) > 0.5 &&
+        Math.abs(angle(heading(start, bend) - heading(bend, after))) > Math.PI * 2 / 3) {
+      return bend
+    }
+  }
+  return rest.find(q => distance(q, point) > (indoor ? 0.45 : 1.5)) ?? rest.at(-1)
+}
+
 // Ride the proposed centre line on a disposable pose. Clearance includes
 // the wheelbase while turning and both tyres as they traverse a stair.
 export function clearance({ ground, blocked, bikeBlocked }, bike) {
@@ -243,11 +256,40 @@ async function direct(engine, world, from, goals, bike, signal) {
   return stalled && ends.size ? blockedDeparture : null
 }
 
+// A rider alongside a table or wall can have enough width to roll forward
+// but no room to pivot either way. The first usable turn may connect to
+// different graph nodes. Try only one fresh search, with the same yaw.
+async function leaveNarrowLane(engine, world, from, goals, signal) {
+  const { yaw } = world
+  const fits = clearance(world, true)
+  const dx = Math.sin(yaw),
+    dz = -Math.cos(yaw)
+  function turnable(point) {
+    const [x, z] = point
+    return [-0.12, 0.12].some((d) => fits(point, [x + d * dz, z - d * dx], yaw))
+  }
+  if (turnable(from)) return
+  for (let d = 1; d <= 4; d++) {
+    signal?.throwIfAborted()
+    const next = [from[0] + dx * d, from[1] + dz * d]
+    if (!fits(from, next, yaw)) break
+    if (!turnable(next)) continue
+    const route = await direct(engine, world, next, goals, true, signal)
+    if (route && route !== blockedDeparture)
+      return { ...route, line: [from, ...route.line], metres: route.metres + d }
+    break
+  }
+}
+
 // Some covered entries admit a walker but leave no room to turn the
 // handlebars. Offer a verified short walking leg instead of a line through
 // the obstruction. Never replace an entire bicycle trip with a walk.
 export async function journey(engine, world, from, goals, bike, signal) {
   const path = await direct(engine, world, from, goals, bike, signal)
+  if (bike && goals.length && Number.isFinite(world.yaw) && (!path || path === blockedDeparture)) {
+    const route = await leaveNarrowLane(engine, world, from, goals, signal)
+    if (route) return route
+  }
   if (path === blockedDeparture) return null
   if (path || !bike || !goals.length) return path
   const walk = await direct(engine, world, from, goals, false, signal)

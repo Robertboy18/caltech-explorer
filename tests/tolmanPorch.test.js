@@ -191,10 +191,35 @@ describe('Tolman-Bacher west windows', () => {
     }
   })
 
+  test('four small openings form a diamond over vertically paired slots', () => {
+    const openings = quads.filter((q) => q.c === glass && q.middle.y > 8.5 && q.middle.x < -90.6)
+    expect(openings).toHaveLength(4)
+    const positions = openings.map((q) =>
+      [q.middle.z + 225.38, q.middle.y].map((v) => +v.toFixed(2)),
+    )
+    expect(positions).toEqual(
+      expect.arrayContaining([
+        [-0.22, 8.84],
+        [0, 8.99],
+        [0.22, 8.84],
+        [0, 8.69],
+      ]),
+    )
+    expect(openings.every((q) => facing(q, 'x', -1))).toBe(true)
+    const slots = boxes.filter((q) => !q.rz && q.y > 8 && q.x < -90.6)
+    for (const q of slots) expect(q.z).toBe(-225.38)
+  })
+
   test('keeps the vent and slits inside the west gable', () => {
     const vents = boxes.filter((q) => q.y > 8 && q.x < -90.6)
-    expect(vents.filter((q) => Math.abs(q.rx - Math.PI / 4) < 1e-6).length).toBeGreaterThan(0)
-    expect(vents.filter((q) => !q.rx)).toHaveLength(2)
+    const lips = vents.filter((q) => Math.abs(q.rz - Math.PI / 4) < 1e-6)
+    expect(lips).toHaveLength(4)
+    for (const q of lips) {
+      const offset = q.points.map((p) => p.z)
+      expect(Math.max(...offset) - Math.min(...offset)).toBeGreaterThan(0.17)
+      expect(Math.max(...q.points.map((p) => Math.abs(p.y - q.y)))).toBeLessThan(0.021)
+    }
+    expect(vents.filter((q) => !q.rz)).toHaveLength(2)
     for (const q of vents)
       for (const p of q.points)
         expect(p.y).toBeLessThan(8.15 + 1.222 * (1 - Math.abs(p.z + 225.38) / 3.19))

@@ -301,6 +301,20 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
+    // Linde north court, LA-B23 low returns. Keep the lower four steps
+    // above the apron and the crossing level under the separate ramp.
+    if (x > -161 && x < -143 && z > 117 && z < 130) {
+      const edge = Math.min(x + 161, -146 - x, z - 117, (130 - z) * 1.4)
+      const court = .37 + .06 * Math.min(3, Math.abs(x + 155))
+      const lane = T.MathUtils.smoothstep(z, 123, 123.7)
+      const fit = T.MathUtils.smoothstep(edge, 0, 3) *
+        Math.max(lane, 1 - T.MathUtils.smoothstep(x, -152, -149))
+      h = blend(h, blend(court, .91, lane), fit)
+      // Under the last metre of the rear fill the survey picks up the
+      // return against the wall. Keep that corner below the ramp surface.
+      const corner = Math.min(1 - Math.abs(x+146)/3, 1 - Math.abs(z-127.7)/1.25)
+      h -= .134 * T.MathUtils.smoothstep(corner,0,1)
+    }
     if (x>1 && x<106 && z> -232 && z< -184) h = mooreGrade(x,z,h)
     // Annenberg's approach stays at sidewalk height up to the doorway flight.
     if(x>127 && x<142 && z>-221 && z<-203){

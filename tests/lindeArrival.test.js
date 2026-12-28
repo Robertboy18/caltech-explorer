@@ -48,6 +48,7 @@ test('Linde Laboratory north doors center on the mapped landing behind two divid
   const [[[x, z]]] = landing(o)
   const leaves = north.boxes.filter(({ w, h }) => w > .7 && w < 1 && h > 2 && h < 2.7)
   expect(leaves).toHaveLength(2)
+  for (const leaf of leaves) expect(leaf.v + o.base - 1.08).toBeCloseTo(1.53, 4)
   const [xx, , zz] = north.pos((leaves[0].u + leaves[1].u) / 2, 0, 0)
   expect(Math.abs(x - xx)).toBeLessThan(.15)
   expect(zz - z).toBeGreaterThan(1.7)
@@ -78,7 +79,7 @@ test('upper glazing clears the projecting east capitals', () => {
 })
 
 test('both portals keep the central name at distance, all three rows up close and two working lanterns', () => {
-  for (const [{ b, lettering }, bottom] of [[north, 4.535], [east, 4.871]]) {
+  for (const [{ b, lettering }, bottom] of [[north, 1.53 + 3.235 - o.base], [east, 4.871]]) {
     expect(b.lamps.filter(([, , n]) => n === 2.4)).toHaveLength(2)
     const rows = [0, .144, .332].map((offset, i) =>
       lettering.filter(({ y }) => y >= bottom + offset - .01 && y < bottom + offset + (i ? .16 : .115)))

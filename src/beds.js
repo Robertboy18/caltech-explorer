@@ -227,6 +227,11 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         // including the north/south treads beyond the central landing.
         (Math.abs(x+218.3)<2.32 && (Math.abs(z-75.32)<3.54 || Math.abs(z-107.73)<3.54)) ||
         (x> -217.89 && x< -215.2 && z>110.54 && z<126.95) ||
+        // The Keck glazing and the two chairs sit on a pale, clear apron.
+        (x > -111.71 && x < -100.7 && z > -223.18 &&
+          z < -218.00 - .19*(x+110.71)) ||
+        // Trim the ferns under Tolman's shuttered windows and beside the tables.
+        (x > -97.6 && x < -90.1 && z > -229.6 && z < -222.27) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)
