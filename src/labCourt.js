@@ -1,6 +1,8 @@
 import { wilsonGateBarrier, wilsonPavilions, courtWall } from './wilsonGate'
 import { hedge, vines } from './walkDetails'
 import { lindeCourt } from './lindeCourt'
+import { lindeFittings } from './lindeFittings'
+import { lindeLeaves } from './lindeLeaves'
 import { armsPortal } from './armsPortal'
 import { armsLanding } from './armsSteps'
 import { southDeck } from './armsCrown'
@@ -282,10 +284,21 @@ function lindeHall(o,i,len,plane,box,pos,ground){
     [h-1.22,.12,.19,trim],[h-1.98,.08,.08,trim]]){
     box(len/2,y,len,H,0,d*2,c)
   }
-  if(len<2.35)return true
+  if(len<2.35){
+    // Only the short recessed face on the north side has the glazed doors.
+    if(i===5){
+      const [x,,z]=pos(len/2,0,.44)
+      const east=Math.sign(pos(len,0,0)[0]-pos(0,0,0)[0])
+      lindeLeaves(box,len,ground(x,z)-o.base,east)
+    }
+    return true
+  }
+  const fitted = (i===3 || i===7) && lindeFittings(i,len,box,ground(-2.705,127.01)-o.base)
   if(len>5){
     for(const u of [.66,len-.66]){
-      box(u,h/2-1,1.32,h+2,.06,.18,plaster)
+      // Leave the two lamp returns flush up to the gallery ceiling.
+      const low=fitted && (i===3 ? u>len-1 : u<1) ? 5.12-o.base : -2
+      box(u,(h+low)/2,1.32,h-low,.06,.18,plaster)
       box(u,h-1.08,1.47,.22,.17,.37,trim)
       for(const side of [-1,1])
         for(const y of [h-1.9,h-2.88])

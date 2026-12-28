@@ -78,6 +78,14 @@ test('the three lines face west above the Linde pair, on the shared sign sheet',
   )
   expect(here).toHaveLength(4)
   expect(here[1][2]).toBeGreaterThan(here[0][2])
+  // The same three lines appear on the smaller bronze plaque beside the
+  // north pair. Face the gallery, just in front of the plate.
+  expect(labels.filter((line) => line === 'AND PHYSICS')).toHaveLength(2)
+  const plaque = Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]).filter(
+    ([x, , z]) => x < -1 && x > -1.75 && z > 127.13 && z < 127.16,
+  )
+  expect(plaque).toHaveLength(4)
+  expect(plaque[1][0]).toBeLessThan(plaque[0][0])
 })
 
 test('a person can step onto both courses and stops short of the closed door', () => {

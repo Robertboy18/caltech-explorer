@@ -31,7 +31,7 @@ export function entranceLetters(scene, buildings, ground) {
   }
   const base = (code,x,z) => buildings.find(o => o.code === code)?.base ?? ground(x,z)
   // North elevation, directly above Guggenheim's bronze leaves.
-  label([8,8,944,232], [69.455,ground(69.45,109.27)+3.314,109.048], 2.413,.593,Math.PI,
+  label([8,8,715,176], [69.455,ground(69.45,109.27)+3.314,109.048], 2.413,.593,Math.PI,
     ['DANIEL GUGGENHEIM','GRADUATE SCHOOL','OF AERONAUTICS'], '#544639')
   // South sidelights at Jorgensen. These predate the new Resnick Center.
   const y = base('080',131.78,-33) + 1.91
@@ -45,8 +45,12 @@ export function entranceLetters(scene, buildings, ground) {
     ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
   label([8,400,832,78], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
     ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
+  const lindeName = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   label([1080,256,464,124], [lindeFace-.081,lindeSill+4.02,lindeAxis], 2.12,.56,-Math.PI/2,
-    ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS'], '#302a25', 'center', 'sans-serif', 'bold ')
+    lindeName, '#302a25', 'center', 'sans-serif', 'bold ')
+  // North gallery, 709 s. Same line breaks in light type on bronze.
+  label([742,8,208,80], [-1.39,ground(-2.705,127.01)+1.63,127.154], .60,.232,Math.PI,
+    lindeName, '#f2e5cb', 'center', 'sans-serif', 'bold ')
   // The south courtyard has a second, freestanding Keck plaque.
   const { x, z, height } = keckPlaque
   const middle = ground(x,z) + height

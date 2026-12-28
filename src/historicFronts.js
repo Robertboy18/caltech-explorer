@@ -113,7 +113,22 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     const teal = '#295858'
     box(0, 7.32, 0.085, len - 0.8, 0.52, 0.19, stone)
     for (const v of [7.03, 7.63]) box(0, v, 0.14, len - 0.74, 0.1, 0.32, shadow)
-    box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
+    if (south && x < -18 && X > 18) {
+      // Facilities maps an entry here, between two window sills. The door's
+      // size and details are estimated. The plinth stays whole below it.
+      const u = (-10.44 - cx) / Math.cos(t),
+        half = 0.59
+      for (const s of sides) {
+        const run = len / 2 - s * u - half
+        box(u + s * (half + run / 2), 0.05, 0.04, run, 0.92, 0.1, shadow)
+        box(u + s * 0.54, 1.15, 0.07, 0.1, 2.3, 0.16, stone)
+      }
+      box(u, -0.205, 0.04, 2 * half, 0.41, 0.1, shadow)
+      box(u, 2.35, 0.07, 2 * half, 0.1, 0.16, stone)
+      box(u, 1.15, 0.025, 0.98, 2.3, 0.07, '#513328')
+      windowBay(u, 1.55, 0.5, 0.9, 2, 3, '#48312a')
+      box(u + 0.4, 1, 0.09, 0.04, 0.2, 0.08, '#c39d58')
+    } else box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
     for (const s of sides) {
       const bays = courtyard
         ? (len<25 ? [[3.7,1.02],[7.45,3.45]] : [[4,.94],[7.9,3.45],[12.1,2.56]])
