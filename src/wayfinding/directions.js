@@ -8,6 +8,7 @@ import { ribbon } from './line.js'
 import './directions.css'
 
 const xy = ({ x, z }) => [x, z]
+const walkRadius = goal => goal.walkRadius ?? walkArrivalRadius
 function floorPlan(room) {
   const canvas = document.createElement('canvas')
   canvas.width = 250
@@ -293,7 +294,7 @@ export function directions({
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? walkArrivalRadius)
+    const radius = path.indoor ? 0.53 : bike ? 2.2 : walkRadius(path.goal)
     const near = distance(point, path.line.at(-1)) < radius
     if (!near) arrived = undefined
     else if (arrived === undefined) {
@@ -342,6 +343,13 @@ export function directions({
       if (path?.place === destination) stop()
     },
     tick,
+    // The prompt updates before tick. Test the current position instead
+    // of reusing the previous frame's arrival (for example after a jump).
+    get reachedEntrance() {
+      if (!path?.goal?.entry || path.flight || path.indoor || path.bike ||
+          path.finish || busy || failed) return
+      if (distance(xy(p), path.goal.position) < walkRadius(path.goal)) return path.place
+    },
     get visible() {
       return visible
     },

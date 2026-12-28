@@ -132,3 +132,20 @@ test('the Broad Receiving walk ends at its own exterior across the walking arriv
   expect(visitPoint({x:x+1.4,z}, {arrival}).button.textContent).toMatch(/Broad Café/)
   expect(visitPoint({x:x+.9,z}).button.textContent).toMatch(/Broad Café/)
 })
+
+test.each(['033W', '033E', '034', '038'])(
+  'a walking arrival one metre short of #%s does not offer the opposite hall',
+  code => {
+    const place = visits.find(v => v.code === code)
+    const goal = approaches(place).find(q => q.name === (code === '038' ? 'East entrance' : 'North entrance'))
+    const [x, z] = goal.position
+    const { campus, button, games } = visitPoint({ x: x - Math.sin(goal.face), z: z + Math.cos(goal.face) })
+    const ordinary = button.textContent
+    expect(campus.update(games, 0, false, null, place)).toBe(place)
+    expect(button.hidden).toBe(true)
+    campus.interact()
+    expect(campus.inside).toBe(false)
+    campus.update(games, 0, false)
+    expect(button.textContent).toBe(ordinary)
+  },
+)

@@ -56,6 +56,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const exteriorLandings = []
   for (const [place, room] of byVisit) {
     if (hasInterior(room)) continue
+    // Keep the Kellogg card at the Throop clock. Directions end at the
+    // east doors, on the other side of the corner.
+    if (place.code === '038') exteriorLandings.push({ x: 6, z: 125.75, place })
     for (const { entry, position: [x, z] } of approaches(place)) {
       if (entry) exteriorLandings.push({ x, z, place })
     }
@@ -387,7 +390,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
-  function update(games, mode, moving, arrival) {
+  function update(games, mode, moving, arrival, reachedEntrance) {
     if (games.running) return show()
     if (room) {
       const landing = room.exitTo?.(here)
@@ -521,6 +524,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const e = events.find(([x, z]) => distance(x, z) < 18)
     if (e && !(e[2] === 0 && p.x > 182 && p.z < 100) && !(e[2] === 3 && atGuggenheim))
       return show(e[3], () => games.open(e[2]))
+    // At an exterior-only stop the next building can offer an unrelated
+    // interior before the visitor reaches the centre of the landing.
+    const destination = reachedEntrance && byVisit.get(reachedEntrance)
+    if (destination && !hasInterior(destination)) {
+      show()
+      return reachedEntrance
+    }
     // A directory viewpoint can be nearer the opposite building (Noyes
     // and Resnick) or well back from the facade (Fairchild and Moore).
     // At that spot E should agree with the selected map card. Once walking,

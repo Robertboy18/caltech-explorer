@@ -313,3 +313,28 @@ test('walking to a named viewpoint keeps its own card at the end of the route', 
   await page.locator('#exitGym').click()
   await expect(page.locator('#card h3')).toHaveText('Chen Neuroscience')
 })
+
+test('Kellogg walking directions select the laboratory card across the corner from Linde', async ({
+  page,
+}) => {
+  await page.goto('./#at=29.75,138.75,-1.5708,0,0,0,first')
+  const card = page.locator('#card article')
+  const enter = card.getByRole('button', { name: 'Enter building', exact: true })
+  await expect(card.locator('h3')).toHaveText('Linde Hall', { timeout: 90000 })
+  await expect(enter).toBeVisible()
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Kellogg Radiation')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('East entrance')
+  await expect(card.locator('h3')).toContainText('Kellogg')
+  await expect(enter).toBeHidden()
+  await expect(page.locator('#interact')).toBeHidden()
+  await page.click('#routeReadout')
+  await expect(page.locator('#stopTrip')).toBeVisible()
+  await page.click('#stopTrip')
+  await page.keyboard.press('Escape')
+  await expect(card.locator('h3')).toHaveText('Linde Hall')
+  await expect(enter).toBeVisible()
+  await expect(page.locator('#interact')).toBeHidden()
+})

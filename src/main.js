@@ -1567,7 +1567,7 @@ function frame(now) {
     friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
   }
   replay.tick(cam, delta)
-  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival)
+  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival, navigation.reachedEntrance)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
   games.hunts.tick(now)
