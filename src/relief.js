@@ -1,3 +1,4 @@
+import { mooreGrade } from './mooreApproach'
 import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
 import { profiles } from './quality'
@@ -300,11 +301,7 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
-    // One level forecourt across both south entrances of Moore.
-    if(x>1 && x<101 && z>-227 && z<-193){
-      const edge=Math.min(x-1,101-x,z+227,-193-z)
-      h=blend(h,3.08,T.MathUtils.smoothstep(edge,0,8))
-    }
+    if (x>1 && x<106 && z> -232 && z< -184) h = mooreGrade(x,z,h)
     // Annenberg's approach stays at sidewalk height up to the doorway flight.
     if(x>127 && x<142 && z>-221 && z<-203){
       const edge=Math.min(x-127,142-x,z+221,-203-z)

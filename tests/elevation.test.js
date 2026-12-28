@@ -508,11 +508,23 @@ test('Dabney steps span the walk between both handrails', () => {
       expect(walk(x,187.55-(i+.5)*.45)).toBeCloseTo(-5.04+(i+1)*.155,2)
   for (const x of [152.265,156.635]) expect(walk.railBlocked(x,185,.22)).toBe(true)
 })
-test('the Moore forecourt is level from the lot to the east approach', () => {
-  for (let x=12;x<=90;x+=2)
-    for (let z=-218;z<=-207;z++) expect(walk(x,z)).toBeCloseTo(3.08,2)
+test('the lane below Moore follows the surveyed dip, with a smooth crossfall between both stair aprons', () => {
+  // LA-B23 class 2 medians in four-metre bins; no paving edits on the lane.
+  const section = [2.2,2.14,2.17,2.18,2.14,2.05,2,1.92,1.85,1.8,1.74,1.69,1.67,1.71,1.8,1.95,2.07,2.23,2.27,2.36]
+  for (const [i, y] of section.entries()) {
+    for (const z of [-207,-206,-205,-204])
+      expect(Math.abs(walk(28+4*i,z)-y)).toBeLessThan(.14)
+  }
+  for(let j=0;j<=20;j++){
+    const z=-208.2+j*.2
+    let y=walk(14,z)
+    for(let x=14.25;x<=103;x+=.25){
+      const next=walk(x,z)
+      expect(Math.abs(next-y)).toBeLessThan(.035)
+      y=next
+    }
+  }
 })
-
 test('the California sidewalk opposite Athletics has a level cross section and a continuous grade', () => {
   for (let x = -105; x <= -50; x++) {
     const y = grid.elevation(x, 188)
