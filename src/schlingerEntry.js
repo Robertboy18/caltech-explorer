@@ -76,13 +76,26 @@ export function schlingerEntry({ plane, box, threshold, grade, top, height }) {
 // inscription possible without passing a saved eye through a thin shade.
 export function schlingerAwning(o, x, z, bottom, top) {
   const lintel = bridgeHeight + 3
-  if (top < lintel || x < -87 || x > -84 || z < -40 || z > -33) return
+  if (x < -87 || x > -84 || z < -40 || z > -33) return
   const [a, b] = o.p[2],
     [c, d] = o.p[3]
   const length = Math.hypot(c - a, d - b)
   const out = ((x - a) * (b - d) + (z - b) * (c - a)) / length
   const u = ((x - a) * (c - a) + (z - b) * (d - b)) / length
-  if (out < 0 || out > 0.565 || u < -0.12 || u > 6.08) return
+  if (out < 0 || out > 0.565 || u < -0.12 || u > 6.42) return
+  // Stone at the return continues above the sign. Each metal jamb
+  // stops at the lintel, leaving the centre of the landing open.
+  if (u >= 5.86 && out <= 0.53 && bottom < o.base + o.h && top > o.base - 0.3) return o.base + o.h
+  if (u > 6.08) return
+  if (top < lintel) {
+    if (
+      top > bridgeHeight &&
+      out <= 0.465 &&
+      (Math.abs(u - 3.6) <= 0.156 || Math.abs(u - 5.89) <= 0.156)
+    )
+      return lintel
+    return
+  }
   const cap = lintel + 0.28
   if (bottom < cap) return cap
   if (out > 0.53 || u > 6) return

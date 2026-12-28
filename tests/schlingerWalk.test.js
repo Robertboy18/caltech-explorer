@@ -150,3 +150,15 @@ test('both shade trees stay inside the flanking beds clear of the stair and bicy
     expect(k).toBe(3)
   }
 })
+
+test.each([
+  [-84.678154, -39.244769, 12], // return beside the stairwell
+  [-85.303385, -36.782923, 5.5], // jamb of the walk-in bay
+])('the bridge corner stays solid in a flight or restored link at %f,%f', (x, z, y) => {
+  const base = walk(x, z)
+  expect(flightBlocked(at, dry, walk, x, z, y)).toBeTruthy()
+  const alt = settledAltitude(at, walk, { x, z, alt: y - base })
+  expect(alt + base).toBeGreaterThan(y)
+  expect(flightBlocked(at, dry, walk, x, z, alt + base)).toBeFalsy()
+  expect(settledAltitude(at, walk, { x, z, alt })).toBeCloseTo(alt)
+})
