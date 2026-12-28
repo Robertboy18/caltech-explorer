@@ -148,6 +148,8 @@ try {
         [148, -295, 167, -281], // Avery terrace, both rows of chairs and planter
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees
+        [41, -204, 68, -200], // Moore lane lamps, traffic sign and bollards
+        [35, -218, 43, -210], [69, -218, 76, -210], // Moore arches and return walls
         [54, -282, 70, -266], // Moore Walk, the raised beds and recessed gate
         [19, -274, 47, -266], [18, -319, 22, -314], // Bechtel trees and west recess
         [17, -337, 72, -332], [71, -343, 117, -333], // Del Mar recesses and landing return
@@ -216,6 +218,7 @@ try {
         [-6, 18, 18], [-3, 18, 18], // Bridge and Linde entrances
         [4, -37, -36], [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
+        [4, -28, -27], [5, -28, -27], [8, -28, -27], [9, -28, -27], // Moore south flights
         [24, -25, -24], [25, -25, -24], [26, -25, -24], // CES
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
         [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court

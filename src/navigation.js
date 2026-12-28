@@ -11,6 +11,7 @@ import { canopyBarrier } from './noyesNorth'
 import { streetBarrier } from './wilsonLabs'
 import { churchBarrier } from './chemistry'
 import { northWalkBarrier } from './chen'
+import { mooreBedContact } from './mooreBedPlan'
 import { mooreBarrier, mooreDoor } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
@@ -82,6 +83,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (x>71.79 && x<77.5 && z> -324.65 && z< -319.4) ||
     (x>35.5 && x<58 && z> -290.5 && z< -285.9) ||
     (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+    (x>35.9 && x<75.85 && z> -217.1 && z< -212.5) ||
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
   // A rider only needs the width of the bars. The wheels check their own ends.
@@ -109,6 +111,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||
     mooreBarrier(x,z,height,radius) ||
+    mooreBedContact(x,z,bottom,top,radius) ||
     broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
     auditoriumBarrier(x,z,bottom-auditoriumDeck,radius,top-auditoriumDeck) ||
     terraceSeat(x,z,height,bike ? bikeRadius : .22) ||

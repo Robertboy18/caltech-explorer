@@ -10,7 +10,15 @@ const passage = [56, -229.25]
 
 test('Moore routes finish only where the lab doorway is offered', () => {
   const goals = approaches({ code: '093' })
-  expect(goals.map((g) => g.position)).toEqual([passage])
+  expect(goals.map((g) => g.position)).toEqual([passage, [39.27, -215.1], [72.53, -215.1]])
+  for (const goal of goals.slice(1)) {
+    expect(goal).toMatchObject({ entry: true, face: 0, walkRadius: 1 })
+    const [x, z] = goal.position
+    for (let i = 0; i < 24; i++) {
+      const yaw = (i * Math.PI) / 12
+      expect(offered([x + Math.cos(yaw), z + Math.sin(yaw)])).toBe('093')
+    }
+  }
   expect(goals[0]).toMatchObject({ name: 'North entrance', face: Math.PI, entry: true })
   expect(offered(goals[0].position)).toBe('093')
 })

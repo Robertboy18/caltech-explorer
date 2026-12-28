@@ -1,3 +1,4 @@
+import { nearMooreDoor } from './mooreSouthPlan'
 import { libraryEntry } from './fairchildPlan'
 import { porchHouse, porchDoor, pageCourt } from './northPorch'
 import { byHouseEntrance } from './housePortals'
@@ -80,8 +81,7 @@ export function nearby(list, p) {
     if (room.code === '014' && p.x>=35.6 && p.x<=57.6 && p.z>=-291 && p.z< -286) continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
-    if (room.code === '093' && (Math.abs(p.x - 55.88) > 2.3 ||
-        (p.z > -227 && p.z < -214))) continue
+    if (room.code === '093' && !nearMooreDoor(p)) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
     if ((room.code === '057' || room.code === '059') && !byHouseEntrance(room.code, p)) continue

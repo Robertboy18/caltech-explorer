@@ -1,5 +1,6 @@
 // LA-B23 levels tied to the campus datum. The aerial resolves the two
 // returns in the tile and the service rooms against the back of each one.
+import { entryRoof, mooreProjection } from './mooreSouthPlan'
 import { mooreArcade, arcadeLid } from './mooreWalk'
 
 export const mooreDeck = 17.28
@@ -57,6 +58,10 @@ export function mooreHeight(x, z) {
   ) {
     return Math.abs(z - ridge) <= cap.d / 2 ? cap.top : tile(z)
   }
+  // The tile owns its outline, including the two recessed gable ends.
+  // The south parapet and the lower terraces begin beyond its eaves.
+  const entry = entryRoof(x, z)
+  if (entry !== undefined) return entry
   if (x < 42 || x > 70) {
     for (const [l, t, r, d, h] of rooms) if (x >= l && x <= r && z >= t && z <= d) return h
     for (const [l, t, r, d, h] of ducts) if (x >= l && x <= r && z >= t && z <= d) return h
@@ -67,6 +72,7 @@ export function mooreHeight(x, z) {
 // The coping and the two sides of the arcade project beyond the footprint.
 // Only catch the upper band. The stairs and open arches remain walkable.
 export function mooreOverhang(x, z, bottom, top) {
+  if(z> -220) return mooreProjection(x,z,bottom,top)
   if (
     x >= front.l - 0.15 &&
     x <= front.r + 0.15 &&

@@ -1,3 +1,4 @@
+import { laneSign } from './mooreLane'
 import { drum } from './auditoriumPlan'
 import { auditoriumApron as drumApron } from './auditoriumApron'
 import { auditoriumCrown } from './auditoriumCrown'
@@ -360,8 +361,11 @@ export function details(scene, b, ground, data, deck) {
     ctx.fillStyle = ink
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.font = 'bold ' + Math.round(0.61 * a.height) + 'px sans-serif'
-    ctx.fillText(text, a.width / 2, a.height * 0.54, a.width * 0.9375)
+    if (typeof text === 'function') text(ctx,a.width,a.height)
+    else {
+      ctx.font = 'bold ' + Math.round(0.61 * a.height) + 'px sans-serif'
+      ctx.fillText(text, a.width / 2, a.height * 0.54, a.width * 0.9375)
+    }
     const tex = new T.CanvasTexture(a)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
@@ -376,7 +380,21 @@ export function details(scene, b, ground, data, deck) {
   }
   hallNameplate(scene, ground(...hall.terrace))
   residences(b, ground, sign)
-  sign(55.88, -209.32, 4.56, 4.29, 'MOORE LABORATORY', 0, null, '#695840', 0.43)
+  // Speed plate beside the red curb, seen approaching the west arch.
+  sign(...laneSign,1.96,.48,(ctx,w,h)=>{
+    ctx.strokeStyle=ctx.fillStyle
+    ctx.lineWidth=4
+    ctx.strokeRect(9,3,w-18,h-6)
+    ctx.scale(w,h)
+    for (const [word,v,size] of [['SPEED',.16,.15],['LIMIT',.33,.15],['5',.6,.4],['MPH',.865,.15]]) {
+      ctx.font='bold '+Math.round(size*1000)+'px sans-serif'
+      ctx.save()
+      ctx.scale(.001,.001)
+      ctx.fillText(word,500,v*1000,810)
+      ctx.restore()
+    }
+  },-.39,'#efeee7','#393b3e',.65)
+  sign(39.27,-213.32,7.7-ground(39.27,-213.32),3.33,'MOORE LABORATORY',0,null,'#514738',.38)
   sign(55.88,-227.53,16.82-ground(55.88,-227.53),9.6,'MOORE LABORATORY',Math.PI,null,'#7e7665',.49)
   sign(159,-149.1,3.95,4.25,'INDUSTRIAL AREA',0,null,'#684a35',.52)
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)

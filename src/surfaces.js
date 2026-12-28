@@ -1,3 +1,4 @@
+import { laneSurface } from './mooreLane'
 import { pondOutline, pondLawn } from './lilyEntry'
 import { courtPaving } from './residenceArcades'
 import { planterRing } from './pondWalk'
@@ -57,6 +58,7 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillRect(67.84, 104.08, 3.23, 5.35)
   gatePaving(c, atlas)
   annenbergPaving(c, atlas)
+  laneSurface(c, atlas, data)
 }
 
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn

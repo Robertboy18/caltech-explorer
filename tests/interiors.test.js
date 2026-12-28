@@ -60,7 +60,8 @@ test('all footprints and numbered stops keep their directory entry', () => {
 })
 test('Moore uses the center of each entry, never a side wall or staircase', () => {
   expect(nearby(rooms, {x:55.88,z:-228.4})?.code).toBe('093')
-  expect(nearby(rooms, {x:55.88,z:-211.4})?.code).toBe('093')
+  for (const x of [39.27,72.55]) expect(nearby(rooms,{x,z:-214.65})?.code).toBe('093')
+  expect(nearby(rooms, {x:55.88,z:-211.4})?.code).not.toBe('093')
   for(const x of [46, 52, 60, 66]) expect(nearby(rooms,{x,z:-228.6})?.code).not.toBe('093')
 })
 test('North Houses offer entry from each threshold but leave the shared walkway free', () => {

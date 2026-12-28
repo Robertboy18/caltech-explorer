@@ -44,8 +44,12 @@ test('Moore levels follow the LA-B23 section', () => {
   for (const z of [-226.9, -213.7]) expect(mooreHeight(55.88, z)).toBeCloseTo(20.67, 2)
   for (const x of [38.4, 73.3]) {
     expect(mooreHeight(x, ridge + 1)).toBeCloseTo(22.528)
-    expect(mooreHeight(x, -216)).toBe(mooreDeck)
   }
+  // The survey separates the sloped west hood from the open east terrace.
+  expect(mooreHeight(38.4, -216)).toBeCloseTo(14.815, 2)
+  expect(mooreHeight(73.3, -216)).toBe(12.57)
+  expect(mooreHeight(38.4, -218.17)).toBe(mooreDeck)
+  expect(mooreHeight(73.3, -218.195)).toBe(mooreDeck)
 })
 
 test('Moore tile stays on the south wing and leaves the other wings flat', () => {
@@ -69,9 +73,10 @@ test('Moore tile stays on the south wing and leaves the other wings flat', () =>
     [84, -218],
     [76, ridge],
     [39.2, -227.2],
-    [55.88, -213.45],
   ])
     expect(mooreHeight(x, z)).toBe(mooreDeck)
+  expect(mooreHeight(55.88, -213.45)).toBe(17.76) // raised parapet
+  expect(mooreHeight(55.88, -213.699)).toBe(17.76)
 })
 
 test('Moore upper walls and tile close down to the deck', () => {

@@ -33,11 +33,14 @@ import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
+import { laneCanopy, plantMooreLane } from './mooreLane'
 import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
 import { spineGarden, lindeTrees, roseBeds } from './spineGarden'
 import { lindeBenches } from './lindeBenches'
 import { merkinGarden, merkinSeat } from './merkinGarden'
+import { southMoore } from './moorePortals'
+import { mooreOutline } from './mooreSouthPlan'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
@@ -505,7 +508,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '052') browneExterior(b)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
-  if (o.code === '093') mooreCourt(b,ground,scene)
+  if (o.code === '093') {
+    mooreCourt(b,ground,scene)
+    southMoore(b,o,ground)
+  }
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
   if (o.code === '023') muddGate(b)
@@ -519,6 +525,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
     : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
     : o.code==='037' ? lindeDeck(p)
+    : o.code==='093' ? mooreOutline(p)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
@@ -807,7 +814,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     }
     if (x>17 && x<95 && z>-250 && z<-243) return
     if (x > 42 && x < 70 && z > -243.7 && z < -227.3) return
-    if (Math.abs(x - 55.88) < 3.1 && z > -214 && z < -204) return
+    if (x > 36.5 && x < 75.5 && z > -214 && z < -204) return
     if (x>-238 && x<-217 && z>-347 && z<-337) return
     if (x>-185 && x<-119 && z>-354 && z<-308) return
     if (x>-235 && x<-217 && z>-245 && z<-230) return
@@ -1236,6 +1243,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
   plantMooreWalk(trees,patioShade)
+  plantMooreLane(trees,patioShade)
   // Small branching crown behind the Powell-Booth marker. The B23
   // cluster tops out near 5 m. Use a local seed for this specimen.
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
@@ -1347,6 +1355,19 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // Silver olives on the Mall and lighter green leaves at the lab staircase.
         // Lift just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
+        if(k===3 && !forked)list.forEach(([x,z],i)=>{
+          const crown=laneCanopy(x,z)
+          if(!crown)return
+          if(leaves.instanceMatrix===inst.instanceMatrix){
+            leaves.instanceMatrix=inst.instanceMatrix.clone()
+            inst.instanceColor=leaves.instanceColor.clone()
+          }
+          inst.getMatrixAt(i,obj.matrix)
+          obj.matrix.multiply(new T.Matrix4().makeScale(crown.width,crown.height,crown.width).setPosition(0,crown.offset,0))
+          leaves.setMatrixAt(i,obj.matrix)
+          inst.setColorAt(i,col.setRGB(2.88,3.5,4.03))
+          leaves.setColorAt(i,col.setRGB(1.22,1.35,1.25))
+        })
         if(k===3 && forked===true)list.forEach(([x,z],i)=>{
           const shadeTree = x > -81 && x < -76 && z > -28 && z < -20
           if (!shadeTree && (z < -125 || z > -37 || (Math.abs(x+40.65)>.35 && Math.abs(x+4.915)>.35))) return

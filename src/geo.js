@@ -1,4 +1,5 @@
 import { synchrotronHeight, serviceProjection } from './synchrotronWing'
+import { entryRecess } from './mooreSouthPlan'
 import { mooreHeight, mooreOverhang } from './mooreRoof'
 import { schlingerAwning } from './schlingerEntry'
 import { labOverhang } from './labOverhangs'
@@ -128,7 +129,12 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const base = ground(x,z), eye = base + alt
   const clear = eaveClearance(x,z,eye)
   if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
-  let roof = buildingAt.roofContact?.(x,z,eye-2,eye+.37,base)
+  // Stored flyovers must also clear objects outside the building index.
+  // Use the same vertical interval and radius as flightBlocked for those.
+  const projection = y => buildingAt.roofContact?.(x,z,y-2,y+.37,base) ??
+    ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
+    ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
+  let roof = projection(eye)
   if (roof !== undefined) {
     // A low canopy can overlap a taller wing. A reset must clear both
     // in one step, without pulling a safe low flight out of an arcade.
@@ -146,7 +152,7 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   // Only follow projections that overlap the next resting camera. Eight
   // passes exceed the deepest stack and bound work even for malformed data.
   for (let i=0;i<8;i++) {
-    const next = buildingAt.roofContact?.(x,z,roof,roof+2.37,base)
+    const next = projection(roof + 2)
     if (!(next > roof)) break
     roof = next
   }
@@ -261,6 +267,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
+      !(b.code==='093' && entryRecess(x,z,y)) &&
       !(b.code==='096' && broadOpen(x,z,y-b.base)) &&
       floorSolid(b,x,z,y) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&

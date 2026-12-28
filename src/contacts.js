@@ -119,7 +119,7 @@ export function createContacts() {
       (r - l) / 2, (d - t) / 2)
   }
 
-  function hits(x, z, radius, bottom, top, ignoreMeta) {
+  function contact(x, z, radius, bottom, top, ignoreMeta) {
     for (let i = cell(x - radius); i <= cell(x + radius); i++)
       for (let j = cell(z - radius); j <= cell(z + radius); j++) {
         const near = cells.get(key(i, j))
@@ -134,21 +134,29 @@ export function createContacts() {
           const a = x - shape.x,
             b = z - shape.z
           if (shape.radius !== undefined) {
-            if (a * a + b * b <= (shape.radius + radius) ** 2) return true
+            if (a * a + b * b <= (shape.radius + radius) ** 2) return shape
           } else if (shape.ring) {
-            if (inside(shape.ring, x, z)) return true
+            if (inside(shape.ring, x, z)) return shape
           } else if (shape.touches) {
-            if (shape.touches(x, z, radius, bottom, top)) return true
+            if (shape.touches(x, z, radius, bottom, top)) return shape
           } else {
             // Inverse of Three's rotation about Y, including rounded corners
             // for the player's circular cross section.
             const u = Math.max(0, Math.abs(a * shape.c - b * shape.s) - shape.w)
             const v = Math.max(0, Math.abs(a * shape.s + b * shape.c) - shape.d)
-            if (u * u + v * v <= radius * radius) return true
+            if (u * u + v * v <= radius * radius) return shape
           }
         }
       }
-    return false
   }
-  return { circle, box, polygon, canopy, wall, hits, blocksView }
+  function hits(x, z, radius, bottom, top, ignoreMeta) {
+    return !!contact(x, z, radius, bottom, top, ignoreMeta)
+  }
+  // A location saved before a post or tree was modelled can put the
+  // visitor inside it. Report its upper edge so flight can clear it.
+  function contactTop(x, z, radius, bottom, top) {
+    const y = contact(x, z, radius, bottom, top)?.top
+    if (Number.isFinite(y)) return y
+  }
+  return { circle, box, polygon, canopy, wall, hits, contactTop, blocksView }
 }

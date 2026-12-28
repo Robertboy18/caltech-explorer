@@ -51,9 +51,13 @@ const entries = {
     [[hall.doorX, northLandingZ], 'Northwest entrance', Math.PI],
   ],
   '091': [[[-22, -145.5], 'South apron', 0]],
-  // Only the central passage offers Moore's lab. The other surveyed
-  // landings are exterior-only, so they stay in landings.js, not in routes.
-  '093': [[[56, -229.25], 'North entrance', Math.PI]],
+  // The two southern vestibules sit inside the old footprint. Finish
+  // on each level landing, far enough up to offer the actual entry.
+  '093': [
+    [[56, -229.25], 'North entrance', Math.PI],
+    [[39.27, -215.1], 'Southwest entrance', 0, 1],
+    [[72.53, -215.1], 'Southeast entrance', 0, 1],
+  ],
   // The Watson roof extends beyond the sliding doors on the ground.
   '095': lobbyDoors.map(({ x, z, dx, dz }, i) => [
     [x - dz * 1.6, z + dx * 1.6],

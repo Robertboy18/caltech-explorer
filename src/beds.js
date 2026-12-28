@@ -132,6 +132,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   athenaeumWalk(ctx)
   entrySurfaces(ctx,false,data)
   function add(x, z, h, designed=false, soil) {
+    if(x>37.4 && x<74 && z> -213.5 && z< -209.5)return
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
@@ -399,6 +400,7 @@ export function borders(b, ground, data) {
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    if(raised && ring[0][0]===41.16 && ring[0][1]===-213.34)continue // Moore hedge
     if(raised && ring[0][0]===-348.59 && ring[0][1]===-107.32){
       courtPlanter(b,ground,ring)
       continue

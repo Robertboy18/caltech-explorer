@@ -1,6 +1,8 @@
 import { schlingerWalk } from './schlingerWalk'
 import { lindeStairs } from './bridgePlan'
 import { dabneySteps } from './dabneySteps'
+import { laneObstacles } from './mooreLane'
+import { mooreSteps } from './mooreSteps'
 import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
@@ -272,6 +274,8 @@ export function mappedStairs(b, data, survey, terrain) {
     }
   }
   schlingerWalk(b)
+  mooreSteps(b)
+  laneObstacles(b.steps.solids, terrain)
   return flights
 }
 
