@@ -20,6 +20,7 @@ import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
 import { haze, inSchlingerBorder } from './detail'
 import { inStrip } from './northCourt'
+import { powellBank } from './powellLawn'
 import { pavilionPlants, fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
 import { plantLook, plantMarket } from './marketGarden'
@@ -210,7 +211,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
-    if ((x>274.05 && x<276.87 && z>68.62 && z<71.45) || // Slatted benches either side of the Lloyd bend
+    if (powellBank(x,z) ||
+        (x>274.05 && x<276.87 && z>68.62 && z<71.45) || // Slatted benches either side of the Lloyd bend
         (x>275.72 && x<278.3 && z>74.25 && z<76.29) ||
         (x>268.33 && x<270.25 && z>83.16 && z<85.89) ||
         (x>158.91 && x<160.87 && z>22.37 && z<36.12) || // Gravel under the Page ivy

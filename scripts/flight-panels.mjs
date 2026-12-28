@@ -2,6 +2,7 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { powellTree } from '../src/powellLawn.js'
 import { storeTrees } from '../src/hameetmanWalk.js'
 import { arcadeRails } from '../src/arcadeRails.js'
 import { arcadeRamp, arcadeCeiling } from '../src/arcadeRamp.js'
@@ -80,6 +81,12 @@ export function flightPanels(buildings, ground, refine) {
   for (const [x,z,h] of storeTrees) {
     const y = ground(x,z)
     circle(x,z,.16,y-.15,y+.8*h)
+  }
+  // Inscribe a core inside the conifer trunk, clear of the open bank.
+  if (buildings.some(o=>o.code==='079')) {
+    const { x, z, height, spread } = powellTree
+    const y = ground(x,z)
+    circle(x,z,.0189*height*spread,y-.24,y+height*.84)
   }
   const club=buildings.find(o=>o.code==='061')
   if (club) {

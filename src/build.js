@@ -35,6 +35,7 @@ import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLab
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantTennisWalk, fieldVerge } from './fieldGarden'
 import { brownBays } from './brownBays'
+import { powellTree, displacedTree } from './powellLawn'
 import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
 import { laneCanopy, plantMooreLane } from './mooreLane'
 import { plantMooreWalk } from './mooreWalk'
@@ -918,7 +919,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       size = 22.85
       trees.push([x, z, k, size, -.185, .034])
     } else trees.push([x, z, k, size])
-    if (broadTree(x,z) || storeOpening(x,z)) return
+    if (broadTree(x,z) || storeOpening(x,z) || displacedTree(x,z)) return
     const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
     shade.addColorStop(0, '#1e2015a5')
     shade.addColorStop(0.15, '#1e20154a')
@@ -1311,6 +1312,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   plantMooreLane(trees,patioShade)
   plantWestWalk(trees,patioShade)
   plantStoreWalk(trees,patioShade,disk)
+  courtTrees([[powellTree.x,powellTree.z,powellTree.height]],powellTree.spread)
   // Small branching crown behind the Powell-Booth marker. The B23
   // cluster tops out near 5 m. Use a local seed for this specimen.
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
@@ -1398,7 +1400,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         // Preserve the transform sequence even for omitted instances.
-        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z)
+        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z) || displacedTree(x,z)
         if (omitted) obj.scale.setScalar(0)
         obj.updateMatrix()
         if (omitted) {
