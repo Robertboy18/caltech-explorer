@@ -197,6 +197,64 @@ function bench(b, x, z, ground) {
   b.contacts?.box(x, z + 0.228, 1.611, 0.061, 0, top, top + 0.512)
 }
 
+// Bed a round stone below the lowest ground around its foot.
+function footing(x, z, radius, ground) {
+  const heights = Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4
+    return ground(x + radius * Math.sin(a), z + radius * Math.cos(a))
+  })
+  return Math.min(ground(x, z), ...heights) - 0.02
+}
+
+function drum(b, x, z, radius, bottom, top, color) {
+  b.cyl(x, (bottom + top) / 2, z, radius, top - bottom, color)
+}
+
+// A dark inlay with eight paler squares, raised clear of the stone beneath.
+function checker(b, x, top, z) {
+  const cell = 0.085
+  b.box(x, top + 0.001, z, 4 * cell, 0.008, 4 * cell, '#55504a')
+  for (let i = 0; i < 4; i++)
+    for (let j = i % 2; j < 4; j += 2)
+      // Keep the pale sides just inside the dark ones so they never share a plane.
+      b.box(x + (i - 1.5) * cell, top + 0.004, z + (j - 1.5) * cell, 0.081, 0.008, 0.081, '#8b8376')
+}
+
+function checkerTable(b, x, z, ground) {
+  const top = ground(x, z) + 0.78,
+    foot = footing(x, z, 0.235, ground)
+  drum(b, x, z, 0.235, foot, top - 0.07, stone)
+  drum(b, x, z, 0.455, top - 0.08, top, rim)
+  b.contacts?.circle(x, z, 0.455, foot, top)
+  const inlay = () => checker(b, x, top, z)
+  if (b.fine) b.fine(inlay)
+  else inlay()
+  for (const s of [-1, 1]) {
+    const u = x + s * 0.83,
+      seat = ground(u, z) + 0.45,
+      base = footing(u, z, 0.24, ground)
+    drum(b, u, z, 0.24, base, seat, stone)
+    const chair = { x: u, z, y: seat, w: 0.48, d: 0.48, yaw: -s * Math.PI / 2 }
+    b.steps?.chairs?.push(chair)
+    b.contacts?.circle(u, z, 0.24, base, seat, chair)
+  }
+}
+
+// B23 separates four crowns behind the walk. Rear trunks were already
+// indexed before the Olive Walk row. Keep those indices and use the
+// later planting pass for the two spreading trees nearest the cloister.
+export const cloisterTrees = [[211.5, 127.2, 3, 7.7], [226, 127, 3, 7.7]]
+
+export function plantCloister(trees, shade) {
+  const front = [[210.6, 115.7, 3, 8.1, 0, 0, 'olive', 1.12],
+    [225.7, 116, 3, 7.8, 0, 0, 'olive', 1.07]]
+  trees.push(...front)
+  for (const [x, z, , h] of [...cloisterTrees, ...front]) {
+    shade(x, z, h * 0.47, '#38271a97', '#38271a38')
+    shade(x, z, 1.46, '#3d26169b', '#78482680')
+  }
+}
+
 export function cloister(b, o, ground, windowBay) {
   const y = o.base
   for (const s of [-1, 1]) {
@@ -251,4 +309,5 @@ export function cloister(b, o, ground, windowBay) {
     b.box(x, y + (low + boss) / 2, middle, 0.115, low - boss + 0.03, back - front, plaster)
   }
   bench(b, first + pitch + 0.145, middle + 1.643, ground)
+  checkerTable(b, first + pitch * 4.5, 110.86, ground)
 }

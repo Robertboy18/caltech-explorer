@@ -97,12 +97,17 @@ function mallBays(len, plane, box, lab, gallery=false) {
   ]) {
     // The upper courses stop at the west stair. Leave the plaster over
     // the Merkin arch and the two adjacent bays free for the lettering.
+    // They also stop at the narrow surround and crown over its west pier.
     if(gallery && lab==='027'){
-      const pitch=len/fronts[lab][4]
-      const [first,last]=y>8?[7,y<9?12:8]:[merkinBay-1,merkinBay+2]
-      const left=first*pitch, right=last*pitch
-      box(left/2,y,left,h,0,d*2,color)
-      box((len+right)/2,y,len-right,h,0,d*2,color)
+      const count=fronts[lab][4], pitch=len/count
+      const half=y>12.5?.5:.7/pitch
+      const gaps=y>8?[[7,y<9?12:8],[merkinBay-half,merkinBay+half]]:[[merkinBay-1,merkinBay+2]]
+      let left=0
+      for(const [first,last] of [...gaps,[count,count]]){
+        const right=first*pitch
+        box((left+right)/2,y,right-left,h,0,d*2,color)
+        left=last*pitch
+      }
     }else box(len/2, y, len, h, 0, d*2, color)
   }
   function window(u, y, w, h, s) {
@@ -250,14 +255,14 @@ function triplet(b,pos,u,box,sash,ornate){
 
 // Projecting stair bays seen from Bechtel Mall. Depth, stepped stonework
 // and the relief pattern are estimates from the three courtyard photos.
-function stairBay(b,pos,u,box,sash,merkin){
-  const foot=merkin?4.98:4.4
+function stairBay(b,pos,u,box,sash){
+  const foot=4.4
   box(u,(14.64+foot)/2,4.12,14.64-foot,-.25,1.9,stucco)
   box(u,14.65,4.23,.14,-.25,2.02,cream)
   box(u,13.52,4.24,.14,.7,.23,sandstone)
   for(const sign of [-1,1]){
     box(u+sign*.79,9.28,.16,8.44,.76,.17,cream)
-    const low=merkin?foot:4.485
+    const low=4.485
     box(u+sign*1.75,(13.555+low)/2,.29,13.555-low,.73,.12,stucco)
   }
   for(const y of [6.4,10.08]){
@@ -347,7 +352,10 @@ export function labFront(b, o, len, plane, box, pos) {
   for(let i=0;i<count;i++){
     const center=(i+.5)*len/count
     const west=o.code==='027'?i:count-1-i
-    if(i===stair)stairBay(b,pos,center,box,sash,merkin)
+    // Film at 1347.1 and 1349.8 seconds: a narrow sash over the west pier,
+    // then plain plaster above the sign as far as the next regular sash.
+    if(merkin && i===stair)flushBay(b,pos,i*pitch,box,sash)
+    else if(i===stair)stairBay(b,pos,center,box,sash)
     else if(o.code!=='025' && west<3){
       triplet(b,pos,center,box,sash,true)
       if(west!==1){

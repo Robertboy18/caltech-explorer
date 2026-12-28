@@ -899,7 +899,7 @@ const replay = quakes(events, load)
 // reach. Only a seat from the current scene supplies its height and facing.
 function outdoorSeat(cart) {
   const reach = cart ? Math.min(1.65, Math.hypot(p.x - cart.position.x, p.z - cart.position.z)) : 1.65
-  const chair = inCatalina(p.x, p.z) && patioChair(ground, p, reach)
+  const chair = patioChair(ground, p, reach)
   if (chair) return { seat: chair, prompt: 'Sit at table' }
   const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }

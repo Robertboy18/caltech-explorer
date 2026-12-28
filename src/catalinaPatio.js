@@ -96,8 +96,9 @@ export function patioChair(ground, { x, z }, reach) {
   let best
   for (const chair of ground.chairs) {
     const dx = chair.x - x,
-      dz = chair.z - z,
-      d = Math.hypot(dx, dz)
+      dz = chair.z - z
+    if (Math.abs(dx) >= reach || Math.abs(dz) >= reach) continue
+    const d = Math.hypot(dx, dz)
     if (d >= reach || Math.abs(chair.y - ground(x, z) - 0.46) > 0.164) continue
     let blocked = false
     const n = Math.ceil(d / 0.109)

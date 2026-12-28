@@ -130,6 +130,10 @@ export function southFront(b, o, x, z, X, Z, ground) {
       b.box(x + u * Math.cos(a) + d * Math.sin(a), o.base + v,
         z - u * Math.sin(a) + d * Math.cos(a), w, h, .14, color, a)
     const cut = along && o.code === '057'
+    const garden = along && o.code === '059' && Math.abs(x - east) < .1
+    const face = (U,V,w,H,d,D,color) =>
+      b.box(x+U*Math.cos(a)+d*Math.sin(a), o.base+V,
+        z-U*Math.sin(a)+d*Math.cos(a), w, H, D, color, a)
     if (cut) {
       // This wall runs north, ending at the Fleming side of the arcade.
       const solid = z - cloisterBack
@@ -140,16 +144,24 @@ export function southFront(b, o, x, z, X, Z, ground) {
     for (let i = 0; i < n; i++) {
       const u = (i + .5) * length / n
       for (const v of [1.95, 5.89]) {
-        if (cut && z - u < 111.88) continue
+        if ((cut && z - u < 111.88) || (garden && v < 2)) continue
         if (v < 2 && i === Math.floor(n / 2)) {
           panel(u, 1.38, .15, 2.05, 3.6, limestone)
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
           panel(u, 1.35, .32, .06, 3.2, wood)
         } else {
-          southWindow((U,V,w,H,d,D,color)=>
-            b.box(x+U*Math.cos(a)+(d+.07)*Math.sin(a),o.base+V,
-              z-U*Math.sin(a)+(d+.07)*Math.cos(a),w,H,D,color,a),u,v)
+          southWindow((U,V,w,H,d,D,color)=>face(U,V,w,H,d+.07,D,color),u,v)
         }
+      }
+    }
+    if (garden) {
+      const place = (center, draw) => {
+        const t = (center - z) / (Z - z)
+        draw(face, t * length, ground(x + (X - x) * t - .4, center) - o.base)
+      }
+      for (const [i, center] of gardenBays.entries()) {
+        place(center, gardenBay)
+        if (i % 3 !== 2) place((center + gardenBays[i+1])/2, gardenLantern)
       }
     }
     return true
@@ -192,4 +204,28 @@ export function southFront(b, o, x, z, X, Z, ground) {
   b.box(mid, y + 7.86, z - .22, len + .22, .22, 1.18, limestone)
   b.box(mid, y + 8.04, z + 1.37, len + .36, .16, 4.6, tile, 0, 0, -.18)
   return true
+}
+
+// Tall paired lights on the Ricketts east garden wall. Heights and pier
+// widths are estimates from the eastbound walk under the arcade.
+const gardenBays = [113.35, 116.4, 119.45, 125.35, 128.4, 131.45]
+function gardenBay(box, u, floor) {
+  const panel = (du, v, w, h, d, color) => box(u+du, floor+v, w, h, d, .07, color)
+  panel(0, 1.68, 1.91, 3.32, .11, limestone)
+  panel(0, 1.665, 1.75, 3.17, .155, iron)
+  for (const s of [-1, 1]) panel(s * .42, 1.665, .79, 3.05, .2, '#374955')
+  panel(0, 1.665, .145, 3.17, .26, limestone)
+  panel(0, 2.48, 1.75, .07, .24, iron)
+  panel(0, 2.48, 1.78, .092, .267, limestone)
+  panel(0, .203, 1.76, .129, .241, iron)
+  box(u, floor+3.368, 2.04, .095, .18, .31, shade)
+}
+
+function gardenLantern(box, u, floor) {
+  box(u, floor+2.49, .08, .4, .15, .17, iron)
+  box(u, floor+2.495, .132, .207, .25, .144, '#ffedc7')
+  for (const s of [-1, 1]) {
+    box(u, floor+2.495+s*.127, .204, .052, .235, .213, iron)
+    box(u+s*.074, floor+2.495, .019, .22, .254, .147, iron)
+  }
 }

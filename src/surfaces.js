@@ -31,6 +31,11 @@ export function libraryPaving(c, atlas = false) {
 export function entrySurfaces(c, atlas = false) {
   oliveLawns(c)
   westApron(c, atlas)
+  // Brick continues from the Merkin stair under the bench as far as
+  // the raised court planter. Keep the hedge bed against the gallery.
+  c.fillStyle = atlas ? '#fff9e9' : '#b86854'
+  c.fillRect(-132.94, 77.76, 4.04, 7.12)
+  c.fillRect(-128.99, 80.28, 2.43, 4.6)
   // Retain the garden mask until the soil shader has found both edges.
   northMulch(c, atlas ? '#ab835d' : '#648048')
   c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'

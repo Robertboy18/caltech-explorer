@@ -32,6 +32,8 @@ import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantMooreWalk } from './mooreWalk'
+import { cloisterTrees, plantCloister } from './cloister'
+import { merkinGarden, merkinSeat } from './merkinGarden'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
@@ -1047,7 +1049,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   trees.push(...poolTrees)
   for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
-  trees.push([208, 123, 3, 7.7], [226, 127, 3, 7.7], ...oliveRow)
+  trees.push(...cloisterTrees, ...oliveRow)
   for(const [x,z,,h] of oliveRow) {
     const r=h*.468, ao=ctx.createRadialGradient(x,z,.26,x,z,r)
     ao.addColorStop(0,'#3124179c')
@@ -1212,6 +1214,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // cluster tops out near 5 m. Use a local seed for this specimen.
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
   patioShade(89.71,-34.36,2.85,'#34291376','#31261a35')
+  plantCloister(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1471,6 +1474,9 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
+  // Append the seat so saved bench numbers anywhere else stay unchanged.
+  merkinGarden(decor, ground)
+  merkinSeat(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)
