@@ -15,6 +15,12 @@ import { bounds, inside } from './geo'
 import { diningRoom } from './diningRooms'
 import { roomKey } from './roomKey'
 import { campusRoom, namedRoom } from './campusRooms'
+import { hall, northLandingZ } from './hallPlan'
+
+// Caltech Hall's two west ends. Its other faces have no usable door.
+const atHallDoor = (p) =>
+  Math.abs(p.x - hall.doorX) <= 2 &&
+  (p.x - hall.doorX) ** 2 + Math.min((p.z - hall.terrace[1]) ** 2, (p.z - northLandingZ) ** 2) <= 4
 
 // Preserve all building IDs, including exterior-only stops.
 export function roomType({ name = '', code }) {
@@ -55,6 +61,7 @@ export function nearby(list, p) {
   if (libraryEntry(p)) return list.find(room => room.code === '043')
   if (atCahillDoor(p)) return list.find(room => room.code === '017')
   if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (atHallDoor(p)) return list.find(room => room.code === '032')
   if (pageCourt(p)) return list.find(room => room.code === '053')
   if (porchHouse(p)) {
     const code = porchDoor(p)
@@ -67,7 +74,7 @@ export function nearby(list, p) {
   let best = 36,
     result
   for (const room of list) {
-    if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043') continue
+    if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043' || room.code === '032') continue
     // The west court's stacked doors lead to residential corridors.
     // Keep map visits available without offering dining through these doors.
     if (room.code === '014' && p.x>=35.6 && p.x<=57.6 && p.z>=-291 && p.z< -286) continue

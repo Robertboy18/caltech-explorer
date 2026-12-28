@@ -24,6 +24,7 @@ import { restoreSeat } from './seating'
 import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
 import { roomObjects } from './roomObjects'
+import { approaches } from './wayfinding/approaches'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
@@ -48,6 +49,16 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   for (const item of list) {
     const stop = entryVisit(data.visits, item)
     if (stop && !byVisit.has(stop)) byVisit.set(stop, item)
+  }
+  // At a real entrance without a modeled interior the nearest tour
+  // landmark may be an unrelated room across the plaza. Match the same
+  // directory object navigation used, including names sharing a number.
+  const exteriorLandings = []
+  for (const [place, room] of byVisit) {
+    if (hasInterior(room)) continue
+    for (const { entry, position: [x, z] } of approaches(place)) {
+      if (entry) exteriorLandings.push({ x, z, place })
+    }
   }
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene, hub.base, () => interior(hub, true), { prepareModel })
@@ -92,7 +103,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   }
   let spacesEnabled = true
   let activeItem, entry, activeKey, picker, returnToCafe
-  let previousView, room, cached, origin, lastX, lastZ, closest
+  let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
   const historyButton = $('#roomHistory')
   historyButton.onclick = openStories
@@ -499,6 +510,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     if (p.x !== lastX || p.z !== lastZ) {
       closest = nearby(list, p)
+      exterior = exteriorLandings.find(({x, z}) => (p.x - x) ** 2 + (p.z - z) ** 2 <= .75 ** 2)?.place
       lastX = p.x
       lastZ = p.z
     }
@@ -522,7 +534,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     offerEntry(closest)
     // These public entrances are far from their building's map pin.
     if ((library && closest === library) || closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
-    return porchHouse(p) ?? offeredVisit
+    return porchHouse(p) ?? offeredVisit ?? exterior
   }
   return {
     browse,

@@ -9,7 +9,7 @@ import { houses } from '../housePortals'
 import { stops, walkStart } from '../routes'
 import { landing } from './landings.js'
 import { lobbyDoors } from '../watson'
-import { hall } from '../hallPlan'
+import { hall, northLandingZ } from '../hallPlan'
 
 // Prefer public thresholds over the atlas camera, which often stands
 // across the plaza. For unverified entrances label an approach or view.
@@ -26,7 +26,7 @@ const entries = {
     [pose(northLanding), 'North porch', Math.PI / 2],
   ],
   '003': [[pose(gymLanding(0)), 'Gym doors', gymLanding(0).yaw - Math.PI]],
-  '017': [[pose(cahillLanding()), 'Glazed entrance', cahillLanding().yaw + Math.PI]],
+  '017': [[pose(cahillLanding()), 'Glazed entrance', cahillLanding().yaw - Math.PI]],
   '043': [
     // The prompt is only available between the stone jambs.
     [pose(fairchildDoors.main), 'East terrace', -Math.PI / 2, 1.08],
@@ -42,8 +42,9 @@ const entries = {
   // The library identifies the southwest book return and northwest ramp.
   // Mirror the mapped south door for the estimated north location.
   '032': [
-    [hall.terrace, 'Southwest entrance', 0],
-    [[hall.doorX, 82.75], 'Northwest entrance', Math.PI],
+    // Right of the door's centre, clear of the handrail.
+    [[hall.doorX + 1, hall.terrace[1]], 'Southwest entrance', 0],
+    [[hall.doorX, northLandingZ], 'Northwest entrance', Math.PI],
   ],
   '091': [[[-22, -145.5], 'South apron', 0]],
   // Only the central passage offers Moore's lab. The other surveyed

@@ -447,3 +447,16 @@ test('a bike facing the destination makes a shallow turn round a post immediatel
   expect(fits(from,path.line[1],0)).toBe(true)
   expect(path.line.at(-1)).toEqual(goal.position)
 })
+
+test('entrance headings work in first-person links, including the angled Cahill landing', async () => {
+  const { parseView } = await import('../src/viewPose')
+  const buildings = structuredClone(data.buildings)
+  for (const b of buildings) placeBuilding(b, grid.elevation)
+  for (const visit of directory(points, buildings, waterEdges(data))) {
+    for (const { entry, position: [x, z], face } of approaches(visit)) {
+      if (!entry || face === undefined) continue
+      const pose = parseView(`#at=${x},${z},${face},-0.04,0,0,first`)
+      expect(pose, visit.name).toMatchObject({ x, z, yaw: face, firstPerson: true })
+    }
+  }
+})

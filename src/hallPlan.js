@@ -23,6 +23,9 @@ export const hall = {
   doorX: -85.25,
   terrace: [-85.25, 101.25],
 }
+// The library identifies both west entrances. The north landing
+// remains an estimate, mirrored from the south terrace.
+export const northLandingZ = 82.75
 export const hallFloor = hall.sill - 0.85
 // Eight rows of slot windows, under one arched row. The 2010 view gives
 // about 4.2 m between floors.
