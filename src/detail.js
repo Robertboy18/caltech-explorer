@@ -328,7 +328,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    }
    // At Hameetman and the Bechtel gate, use the painted mulch
    // contours to keep concrete slab seams and wet paving off exposed soil.
-   bool mulch=((x>=51.2 && x<58.07 && z>=-270.5 && z< -266.45) ||
+   bool mulch=((x> -136.2 && x< -111.9 && z>141.9 && z<148.5) ||
+     (x>=51.2 && x<58.07 && z>=-270.5 && z< -266.45) ||
      (x>=107.42 && x<=111.38 && z>=52.71 && z<=61.17) ||
      (x>=110.11 && x<=115.71 && z>=62.32 && z<=65.63)) &&
      base.r>base.g*1.43 && base.g>base.b*1.22;

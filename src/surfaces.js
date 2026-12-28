@@ -32,6 +32,14 @@ export function libraryPaving(c, atlas = false) {
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
 export function entrySurfaces(c, atlas = false, data) {
   annexPaving(c, atlas)
+  // Two shade trees and the tongue of paving beneath the parasol,
+  // across the service lane from the West Bridge plaque.
+  c.fillStyle=atlas?'#ab835d':'#90684d'
+  c.fillRect(-136.04,144.44,4.42,3.22)
+  c.fillRect(-115.86,141.95,3.82,3.21)
+  c.fillRect(-123.11,144.13,5.68,4.17)
+  c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+  c.fillRect(-122.6,150.84,4.80,2.91)
   // Path 1193 surrounds the Page lawn. Restore its island after sampling
   // the original planting mask, then bridge the last tread to the fork.
   const lawn = data?.surfaces[84]

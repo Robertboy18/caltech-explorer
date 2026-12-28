@@ -142,6 +142,8 @@ try {
         [-160, 121, -145, 128], // North landing, crossing and lower court
         [-149, 130, -135, 144], // Linde terrace
         [-86, 4, -82, 31], [-70, 4, -65, 31], // Gates Annex trees
+        [-136, 144, -131, 148], [-124, 144, -117, 148], // West Bridge tree beds
+        [-115, 144, -111, 165], // West Bridge rails, curb walls and hedge
         [-128, 78, -103, 89], [-131, 93, -106, 105], // Merkin oak, bin and braced tree on the south lawn
         [-184, 4, -167, 8], // Church racks
         [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
@@ -229,6 +231,7 @@ try {
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
         [12, -5, -4], [13, -5, -4], // Wilson labs
         [24, 10, 10], // Page west landing and six treads
+        [-15, 18, 18], [-14, 18, 18], // West Bridge service lane
         [-6, 18, 18], [-3, 18, 18], // Bridge and Linde entrances
         [4, -37, -36], [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north

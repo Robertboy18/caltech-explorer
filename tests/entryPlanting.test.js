@@ -114,3 +114,9 @@ test.each([true,false])('the annex planting leaves both long aisles and the cros
  }
  for(const x of [-84,-68]) expect(at(x,9.78)?.color).toBe(paving)
 })
+
+test.each([true,false])('Bridge shade occupies a short paved recess facing the walk (atlas=%s)',atlas=>{
+ const at=rectangles(atlas,true)
+ for(const [x,z] of [[-120.35,151.98],[-118.15,152.10],[-118.15,153.41]])expect(at(x,z)?.color).toBe(atlas?'#fff9e9':'#e1d1bb')
+ for(const [x,z] of [[-120,146.65],[-133.8,146]])expect(at(x,z)?.color).toBe(atlas?'#ab835d':'#90684d')
+})

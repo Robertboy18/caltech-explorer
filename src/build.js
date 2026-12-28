@@ -57,6 +57,7 @@ import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
 import { broadRoofEdge } from './broadCenter'
+import { bridgeShade, bridgeBank } from './bridgeShade'
 import { annexTrees, annexShoots, annexCanopy } from './annexGarden'
 import { broadCafe, broadLawn } from './broadCafe'
 import { eastCourts } from './eastCourts'
@@ -784,6 +785,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
     [2164, 1478, 20, 27],
+    [1766, 2336, 56, 34], // Bridge tree beds and table
     [1866, 2052, 54, 62], // Gates Annex garden
     [2120, 1402, 52, 60], // Bechtel west court
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
@@ -1261,6 +1263,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*tree[7]*.43,'#34291384','#31261a38')
   }
+  // B23 picks out the broad crown shading the West Bridge table.
+  trees.push([-120,146.65,3,12.68,.058,-.031,false,1.18],
+    [-133.8,146,3,8.4,-.036,.022,false,.94])
+  patioShade(-120,146.65,5.9,'#34291389','#31261a38')
+  patioShade(-133.8,146,3.1,'#34291381','#31261a38')
   for (const tree of annexTrees) {
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*tree[7]*.38,'#34291384','#31261a38')
@@ -1422,9 +1429,10 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   steps.shrubs = []
   steps.blooms = []
   steps.chairs = []
-  steps.bench = (x,z,y,w,d,yaw) => {
+  steps.bench = (x,z,y,w,d,yaw,chair=false) => {
     const seat = {x,z,y,w,d,yaw}
-    benches.push(seat)
+    if (chair) steps.chairs.push(seat)
+    else benches.push(seat)
     contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
   }
   const ground = grid.elevation
@@ -1569,6 +1577,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   chenBenches(decor, ground)
   tolmanTables(decor, ground)
   tolmanShades(decor, ground)
+  bridgeShade(decor, ground)
+  bridgeBank(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)
