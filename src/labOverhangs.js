@@ -1,6 +1,17 @@
 // Campus heights in metres. Only flight and saved views check these upper
-// projections. The walk and cycle lanes run below the three entrances.
+// projections. The walk and cycle lanes run below the entrances.
 export function labOverhang(o, x, z, bottom, top) {
+  if (o.code === '078') {
+    // Keck east. The covered walk is open beneath the soffit. Allow a
+    // camera radius around the projecting fascia and the six upper ribs.
+    const offset = Math.abs(z + 71.31)
+    if (offset > 7.1 || x < 56.14 || x > 60.59) return
+    if (offset < 6.35 && x < 58.46 && top > o.base + 3.3 && bottom < o.base + 12.3)
+      return o.base + 12.3
+    if (top > o.base + 2.94 && bottom < o.base + 3.3 && (offset < 3.38 || x > 57.28))
+      return o.base + 3.3
+    return
+  }
   if (o.code === '022' && z > 461.53 && z < 494.96) {
     const offset = o.bounds[0] - x
     if (offset < -0.01 || offset > 1.06) return

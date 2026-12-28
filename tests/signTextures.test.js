@@ -13,7 +13,11 @@ beforeAll(() => {
       const canvas = {}
       const context = new Proxy({}, {
         get: (target, key) => key in target ? target[key] : (...args) => {
-          if (key === 'fillText') painted.push({ canvas, font: target.font, args })
+          if (key === 'scale') {
+            target.sx = (target.sx ?? 1) * args[0]
+            target.sy = (target.sy ?? 1) * args[1]
+          }
+          if (key === 'fillText') painted.push({ canvas, font: target.font, args, sx: target.sx, sy: target.sy })
           return { addColorStop() {}, width: 0, data: new Uint8ClampedArray(4) }
         },
       })
@@ -64,7 +68,19 @@ test('every campus sign is painted at its own size', () => {
     expect(canvas.width).toBeLessThanOrEqual(Math.min(1536, Math.max(least, Math.ceil(w * density))))
   }
   // The lettering keeps its place and share of the canvas.
-  for (const { canvas, font, args: [, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+  const speed = all.find(m => m.geometry.parameters.width === .48 && m.geometry.parameters.height === .65)
+  expect(painted.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')).toHaveLength(1)
+  const label = speed.material.map.image
+  expect(painted.filter(p => p.canvas === label).map(({args}) => args[0])).toEqual(['SPEED','LIMIT','5','MPH'])
+  for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
+    if (canvas === label) {
+      // Four centred rows in a common 1000-unit plate.
+      expect(x * sx).toBeCloseTo(canvas.width / 2)
+      expect(y * sy).toBeCloseTo(canvas.height * {SPEED:.16,LIMIT:.33,5:.6,MPH:.865}[word])
+      expect(maxWidth * sx).toBeCloseTo(canvas.width * .81)
+      expect(font).toBe('bold ' + (word === '5' ? 400 : 150) + 'px sans-serif')
+      continue
+    }
     expect(x).toBe(canvas.width / 2)
     expect(y).toBeCloseTo(canvas.height * 0.54)
     expect(maxWidth).toBeCloseTo(canvas.width * 0.9375)
@@ -118,4 +134,30 @@ test('the Annenberg inscription spans the two north doors including the technolo
   expect(sign.position.x).toBeCloseTo(146.9)
   expect(sign.position.z).toBeLessThan(-244.02)
   expect(line.canvas.width*line.canvas.height).toBeLessThanOrEqual(1536*64)
+})
+
+test('pasted letters on a building do not emboss entire rectangular plaques in the depth buffer', () => {
+  const plates = signs()
+  const positions = painted.filter(({args:[text]}) => ['W. M. KECK','MOORE LABORATORY','ANDREW & PEGGY CHERNG'].includes(text))
+  expect(positions).toHaveLength(4)
+  for (const {canvas} of positions) {
+    const plate = plates.find(m => m.material.map.image === canvas)
+    expect(plate.material.depthWrite).toBe(false)
+  }
+})
+
+test('Keck east lettering spans the black band and fits between its edges', () => {
+  const plates = signs()
+  const {canvas,font} = painted.find(p => p.args[0].startsWith('W M   K E C K'))
+  const face = plates.find(m => m.material.map.image === canvas)
+  const {width,height} = face.geometry.parameters
+  const pixels = parseInt(font.split(' ')[1],10)
+  const capHeight = .72 * pixels * height / canvas.height
+  expect(face.position.toArray()).toEqual([expect.closeTo(60.481),expect.closeTo(3.158),expect.closeTo(-71.31)])
+  expect(face.rotation.y).toBeCloseTo(Math.PI/2)
+  expect(width).toBeCloseTo(12.6)
+  // Approximate capital height for a 36 cm fascia.
+  expect(capHeight).toBeGreaterThan(.18)
+  expect(capHeight).toBeLessThan(.27)
+  expect(face.material.depthWrite).toBe(false)
 })

@@ -371,7 +371,9 @@ export function details(scene, b, ground, data, deck) {
     tex.anisotropy = 4
     let mesh = new T.Mesh(
       new T.PlaneGeometry(w, height,bg?1:48),
-      new T.MeshBasicMaterial({ map: tex, transparent: true }),
+      // A fully transparent margin writing depth casts a rectangular
+      // occlusion halo on the wall behind the letters.
+      new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
     )
     mesh.position.set(...pt(0, h, 0.081))
     mesh.rotation.y = t
@@ -385,13 +387,10 @@ export function details(scene, b, ground, data, deck) {
     ctx.strokeStyle=ctx.fillStyle
     ctx.lineWidth=4
     ctx.strokeRect(9,3,w-18,h-6)
-    ctx.scale(w,h)
+    ctx.scale(w / 1000, h / 1000)
     for (const [word,v,size] of [['SPEED',.16,.15],['LIMIT',.33,.15],['5',.6,.4],['MPH',.865,.15]]) {
       ctx.font='bold '+Math.round(size*1000)+'px sans-serif'
-      ctx.save()
-      ctx.scale(.001,.001)
       ctx.fillText(word,500,v*1000,810)
-      ctx.restore()
     }
   },-.39,'#efeee7','#393b3e',.65)
   sign(39.27,-213.32,7.7-ground(39.27,-213.32),3.33,'MOORE LABORATORY',0,null,'#514738',.38)
@@ -496,9 +495,9 @@ export function details(scene, b, ground, data, deck) {
   }
   entranceLetters(scene, data.buildings, ground)
   const keckLevel=ground(56.38,-71.31)-ground(48.24,-108.63)
-  for(const [i,line] of ['W. M. KECK','ENGINEERING','LABORATORIES','ANDREW AND PEGGY CHERNG','DEPARTMENT OF MEDICAL ENGINEERING'].entries())
+  for(const [i,line] of ['W. M. KECK','ENGINEERING','LABORATORIES','ANDREW & PEGGY CHERNG','DEPARTMENT OF MEDICAL ENGINEERING'].entries())
     sign(48.24,-108.63,keckLevel+[2.47,2.14,1.81,1.39,1.16][i],3.13,line,PI,null,'#ded6c5',i<3?.3:.16)
-  sign(60.4,-71.31,3.94,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.39)
+  sign(60.4,-71.31,3.158,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.49)
   for(const [i,line] of ['EUDORA HULL SPALDING','LABORATORY OF ENGINEERING'].entries())
     sign(68.7,1.28,5.47-i*.52,5.91,line,PI,null,'#373333',.48)
   for(const [i,line] of ['THE RONALD AND MAXINE LINDE','CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE'].entries())

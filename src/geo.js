@@ -336,7 +336,7 @@ export function buildingIndex(buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
     const margin = building.code==='093' ? 5.3 : building.lab ? .16 : building.code==='021' ? 1.9 :
-      building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
@@ -376,7 +376,7 @@ export function buildingIndex(buildings) {
         const shade=schlingerAwning(o,x,z,bottom,top)
         if(shade!==undefined)return shade
       }
-      if(o.code==='021' || o.code==='022' || o.code==='081') {
+      if(o.code==='021' || o.code==='022' || o.code==='078' || o.code==='081') {
         const cap=labOverhang(o,x,z,bottom,top)
         if(cap!==undefined)return cap
       }

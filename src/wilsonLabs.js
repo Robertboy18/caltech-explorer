@@ -81,6 +81,38 @@ function woodenPair(box,center,landing){
   }
 }
 
+// Keck's east entry, estimated from video at 5:58 and LiDAR. Heights are above
+// the building base; the last two box values are offset from the wall and depth.
+function keckEntry(box,m,L){
+  const frame='#e8e4da', head='#f1e8d7'
+  const sideW=m-1.06
+  for(const s of sides){
+    const jamb=m+s*.96, leaf=m+s*.47, side=m+s*(1+sideW/2)
+    box(jamb,1.13,.08,2.26,.11,.18,frame)
+    box(leaf,1.13,.9,2.26,.09,.06,pane)
+    box(leaf,.14,.86,.24,.135,.02,'#d9d6cc')
+    box(m+s*.11,1.12,.05,.22,.14,.03,iron)
+    box(side,1.13,sideW,2.26,.05,.06,pane)
+    box(side,1,sideW,.035,.1,.03,metal)
+    box(side,2.3,sideW,.08,.09,.14,iron)
+    box(side,2.6,sideW,.52,.05,.06,pane)
+    box(m+s*(m-.03),1.43,.06,2.86,.09,.14,iron)
+    box(jamb,2.6,.08,.52,.09,.14,iron)
+  }
+  box(m,1.13,.04,2.26,.11,.18,frame)
+  box(m,2.3,2,.08,.11,.18,frame)
+  box(m,2.6,1.84,.52,.05,.06,pane)
+  box(m,2.9,L,.08,.11,.18,head)
+  // Pale soffit from the door head out to the canopy, then its fascia.
+  box(m,3.12,L,.36,.5675,1.135,head)
+  box(m,3.12,13.75,.36,2.56,2.85,iron)
+  // Upper panel, with ribs and folds resting on its face.
+  box(m,7.8,12.25,9,.83,1.72,head)
+  for(let j=-2.5;j<=2.5;j++)box(m+j*1.75,7.8,.12,9,1.7725,.165,iron)
+  for(const v of [5.55,7.8,10.05])box(m,v,12.23,.028,1.701,.022,'#d8cfbf')
+  for(const s of sides)box(m+s*4.64,1.65,2.98,4.08,1.42,.39,'#73493c')
+}
+
 export function streetFace(b,o,i,L,plane,box,pos,ground){
   const {code,h,base}=o,m=L/2
   if(code==='028' && i===2){
@@ -229,15 +261,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
         for(const y of [1.95,6,10.24])window(u,y,1.46,2.23,1,2,.2)
       }
     }
-    if(i===12){
-      box(m,8.21,12.25,8.58,1.29,.8,'#f1e8d7')
-      for(let j=-3.5;j<4;j++)box(m+j*1.31,8.14,.12,7.61,1.74,.23,iron)
-      for(let j=0;j<5;j++)box(m,5.2+j*1.38,12.23,.028,1.7,.04,metal)
-      window(m,1.8,L,3.79,6,2,.11)
-      box(m,3.94,13.75,.46,2.56,2.85,iron)
-      for(const s of sides)box(m+s*4.64,1.65,2.98,4.08,1.42,.39,'#73493c')
-      for(let j=0;j<5;j++)box(m,11.35+j*.088,.95,.041,1.74,.045,iron)
-    }
+    if(i===12)keckEntry(box,m,L)
     return true
   }
   if(code==='079'||code==='081'){
