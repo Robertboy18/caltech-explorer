@@ -142,6 +142,7 @@ try {
       }
       const details = new Map()
       for (const [left, north, right, south] of [
+        [132, 10, 138, 15], // Dining court planter and the west return
         [85, -45, 87, -42], // Conifer inside the Powell-Booth fork
         [283, -3, 292, 3], [275, 11, 277, 13], // Athenaeum gate, curb returns and lamp
         [279, 5, 281, 7], [298, 4, 301, 6], [292, -7, 294, -6], // Court trees

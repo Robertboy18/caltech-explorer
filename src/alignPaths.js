@@ -217,8 +217,9 @@ export function alignPaths(paths) {
     }
     if (line.at(-1)[0] === -74.59 && line.at(-1)[1] === 42.14)
       points.splice(2, 0, [-76.47, 33.4])
+    // Pass outside the straight return of the dining court planter.
     if (line[0][0] === 112.29 && line[1][0] === 141.2)
-      points.splice(1, 0, [136.14, 12.97])
+      points.splice(1, 0, [135.6, 11.02], [137.5, 12.97])
     if (line[0][0] === 105.61 && line[0][1] === 38.72 && line[1]?.[0] === 76.54) {
       points.splice(1, 0, [102.18,42.05], [100.72,41.96], [99.55,41.34],
         [98.5,40.67], [97.38,39.64], [96.25,39.19], [94.2,38.91], [86,39.08])

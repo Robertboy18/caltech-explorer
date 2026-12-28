@@ -168,16 +168,26 @@ export function diningCourt(b, ground) {
 
 function planter(b, ground) {
   // Shared vertices keep the rim and soil continuous as the lawn rises.
-  const center = [133.26, ground(133.26, 16.13) - 0.04, 16.13]
+  // Bury the fan's hub so the raised soil falls back to grade within
+  // a shoe's length of the rim, before the lawn can be walked on.
+  const center = [133.26, ground(133.26, 16.13) - 4.7, 16.13]
+  const profile = (x, z, u, v) => {
+    const outer = ground(x, z),
+      inner = ground(u, v)
+    return [[x, outer - 0.055, z], [x, outer + 0.318, z], [u, inner + 0.318, v], [u, inner + 0.255, v]]
+  }
   const section = (t) => {
-    const corner = (r, h) => {
-      const x = 133.26 + r * Math.cos(t),
-        z = 16.13 + r * Math.sin(t)
-      return [x, ground(x, z) + h, z]
-    }
-    return [corner(4.1, -0.055), corner(4.1, 0.318), corner(3.84, 0.318), corner(3.84, 0.255)]
+    const c = Math.cos(t),
+      s = Math.sin(t)
+    return profile(133.26 + 4.1 * c, 16.13 + 4.1 * s, 133.26 + 3.84 * c, 16.13 + 3.84 * s)
+  }
+  const rim = (p, q) => {
+    b.quad(p[0], q[0], q[1], p[1], '#a8917e', 0.74)
+    b.quad(p[1], q[1], q[2], p[2], '#c6ac93')
+    b.quad(p[2], q[2], q[3], p[3], '#958073')
   }
   let prev = section(-0.544)
+  planterReturn(b, ground, { center, joint: prev, profile, rim })
   for (let i = 0; i < 11; i++) {
     const t = -0.457 + i * 0.174,
       u = 133.26 + 3.97 * Math.cos(t),
@@ -185,13 +195,52 @@ function planter(b, ground) {
     const g = ground(u, v),
       next = section(t + 0.087)
     b.contacts?.box(u, v, 0.27, 0.7, -t, g - 0.09, g + 0.318)
-    b.quad(prev[0], next[0], next[1], prev[1], '#a8917e', 0.74)
-    b.quad(prev[1], next[1], next[2], prev[2], '#c6ac93')
-    b.quad(prev[2], next[2], next[3], prev[3], '#958073')
+    rim(prev, next)
     b.quad(center, prev[3], section(t)[3], next[3], '#796045')
-    if (i === 0) b.quad(prev[0], prev[1], prev[2], prev[3], '#98795f')
-    if (i === 10) b.quad(next[0], next[1], next[2], next[3], '#98795f')
+    if (i === 10) closeRim(b, center, next)
     prev = next
+  }
+}
+
+function closeRim(b, center, section) {
+  b.quad(...section, '#98795f')
+  const [x, y, z] = section[3]
+  b.quad(section[3], center, [x, y - 0.31, z], section[3], '#705840')
+}
+
+// Reel C19 at 361–367 shows a straight concrete return leading into the
+// arc. Its northwest end is an estimate. The last section is the arc's own
+// first section, so the two lengths meet without a seam or an inner cap.
+function planterReturn(b, ground, { center, joint, profile, rim }) {
+  const x = 132.11,
+    z = 10.13,
+    spans = 6
+  const [[u, , v], , [innerU, , innerV]] = joint
+  const length = Math.hypot(u - x, v - z),
+    c = (u - x) / length,
+    s = (v - z) / length
+  const lerp = T.MathUtils.lerp
+  const sections = Array.from({ length: spans + 1 }, (_, i) => {
+    if (i === spans) return joint
+    const t = i / spans
+    return profile(
+      lerp(x, u, t),
+      lerp(z, v, t),
+      lerp(x - 0.26 * s, innerU, t),
+      lerp(z + 0.26 * c, innerV, t),
+    )
+  })
+  closeRim(b, center, sections[0])
+  for (let i = 0; i < spans; i++) {
+    const along = (length * (i + 0.5)) / spans,
+      X = x + c * along - 0.13 * s,
+      Z = z + s * along + 0.13 * c,
+      g = ground(X, Z)
+    b.contacts?.box(X, Z, length / spans, 0.27, Math.atan2(-s, c), g - 0.09, g + 0.318)
+    rim(sections[i], sections[i + 1])
+    // One soil quad covers two spans of the inner lip.
+    if (i % 2 === 0)
+      b.quad(center, sections[i][3], sections[i + 1][3], sections[i + 2][3], '#796045')
   }
 }
 
