@@ -3,6 +3,9 @@
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
 import { keckBeds, keckRacks } from '../src/keckBeds.js'
+import { returnContacts } from '../src/browneReturn.js'
+import { pageUnits, pageWall, lloydShelter } from '../src/northShelters.js'
+import { bendSeats } from '../src/bendSeats.js'
 import { keckSeats } from '../src/keckSeats.js'
 import { labApproaches } from '../src/labStoops.js'
 import { crossingRails } from '../src/tennisCrossing.js'
@@ -14,7 +17,7 @@ import { gateVerge } from '../src/gateVerge.js'
 import { athenaeumGate } from '../src/athenaeumGate.js'
 import { steeleWalkBoxes } from '../src/steeleWalk.js'
 import { beacons } from '../src/fieldBeacons.js'
-import { courtLights } from '../src/diningStair.js'
+import { courtLights, pageLights } from '../src/diningStair.js'
 import { courtPanels } from '../src/courtGuard.js'
 import { eastPanels } from '../src/mooreLinkPlan.js'
 import { broadGuards, corner } from '../src/broadLanding.js'
@@ -53,6 +56,15 @@ export function flightPanels(buildings, ground) {
     keckRacks(probe,ground.terrain)
     keckSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
   }
+  if (buildings.some(o=>o.code==='052')) returnContacts(probe.contacts)
+  if (buildings.some(o=>o.code==='053')) {
+    pageWall(probe)
+    pageUnits(probe,ground.terrain)
+  }
+  if (buildings.some(o=>o.code==='054')) {
+    lloydShelter(probe,ground.terrain)
+    bendSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
+  }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)
   gateVerge(probe,ground)
@@ -74,7 +86,7 @@ export function flightPanels(buildings, ground) {
   eastPanels(solid,home.base)
   courtPanels(solid)
   // Inscribe each bollard within its round collision volume.
-  for (const [x,z] of courtLights) {
+  for (const [x,z] of [...courtLights,...pageLights]) {
     const y = ground(x,z)
     solid(x-.074,x+.074,z-.074,z+.074,y+.885,y-.05)
   }

@@ -3,6 +3,8 @@ import * as T from 'three'
 import { painted } from './roomKit'
 import { cafeOrigin } from './cafeView'
 import { terraceOutdoor, patioTrees, terrace } from './terrace'
+import { pageWall } from './northShelters'
+import { browneReturn } from './browneReturn'
 import { browneTrees, browneWest } from './browne'
 import { diningCourt, plazaGrade } from './plazas'
 import { hameetmanPassage, hameetmanShop, patioEntry } from './hameetman'
@@ -85,14 +87,16 @@ function backdrop(b) {
   for (let j = 0; j < 11; j++) b.box(112.6 + j * 2.85, 4.71, -31.54, 1.86, 3.42, 0.31, '#435557')
   redSurround(b.box)
   patioEntry(b, 0)
-  b.box(168.12, 3.73, 48.8, 20.45, 7.82, 20.22, '#c59972')
-  b.box(168, 7.77, 48.8, 21.41, 0.27, 21.18, '#884f39')
-  for (let j = 0; j < 6; j++) {
-    const z = 40.48 + 3.25 * j
-    for (const y of [1.94, 5.53]) {
-      b.box(157.86, y, z, 0.15, 1.56, 1.61, '#f6e2c9')
-      b.box(157.77, y, z, 0.046, 1.39, 1.44, '#435457')
-      b.box(157.72, y, z, 0.054, 1.42, 0.046, '#bdab98')
+  b.box(168.12, 2.63, 48.8, 20.45, 6.84, 20.22, '#d3bfa6')
+  b.box(168, 6.28, 48.8, 21.41, .46, 21.18, '#884f39')
+  // Match Page's three pairs of windows and the breeze screen across
+  // the walk. From the café the perforations are barely a pixel across.
+  b.box(157.86,2.83,40.55,.14,4.74,.48,'#726653')
+  for (const [z,w] of [[44.73,2.26],[48.77,2.26],[52.8,1.12]]) {
+    for (const y of [.89,4.32]) {
+      b.box(157.86,y,z,.15,1.76,w,'#777679')
+      b.box(157.77,y,z,.046,1.39,w-.36,'#435457')
+      if (w>2 && y>4) b.box(157.52,y-.44,z,.48,.43,.61,'#dfded7')
     }
   }
   // Upper wing over the open passage. The west side is the shop return.
@@ -116,6 +120,10 @@ export function diningBackdrop(kit, group, base, shrubs) {
   const b = courtyardBatch(kit, group, base)
   const ground = (x, z) => plazaGrade(x, z, base)
   browneWest(b)
+  b.fine = () => {}
+  browneReturn(b)
+  b.box(165.03,1.79,22.27,10.42,4.92,5.58,'#dac5aa')
+  pageWall(b,true)
   b.box(164.22, 2.04, 10.1, 10.4, 4.23, 18.8, '#dfceb6')
   b.box(173.4, 3.02, 10.1, 13.4, 6.13, 19, '#c8b497')
   b.box(156.0675, -0.88, 12.62, 5.215, 1.7, 24.81, '#d4c9ab')
@@ -140,6 +148,7 @@ const trees = [
   [147.23, -8.51, 3, 9.38],
   [124, 14, 3, 10.1],
   [113.5, 7.2, 3, 10.3],
+  [158.55, 29.08, 3, 2.92],
   [151.6, 45, 3, 8.9],
   [154.2, 56.2, 3, 9.78],
   [148.8, 71, 3, 10],

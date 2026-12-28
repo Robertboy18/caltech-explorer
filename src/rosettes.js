@@ -96,6 +96,18 @@ export function rosettes(scene, tiles, ground, accents = []) {
     const patch=clusters[gardenTile(x,z)]
     if(patch)patch.push([x,ground(x,z),z,w,h,blue])
   }
+  // Dry garden at the Lloyd turn and a thinner stand of blades along
+  // the descending walk beside Page. Keep all leaf tips in the beds.
+  for (const [x,z,w,h] of [[275.46,75.52,.94,1.05],[278.61,75.78,1.0,.88],
+    [274.68,71.01,.48,.68],[274.70,68.72,.59,.76]]) {
+    clusters[gardenTile(x,z)]?.push([x,ground(x,z),z,w,h,blue])
+  }
+  const straw=new T.Color(1.18,1.13,.68)
+  for(let i=0;i<31;i++){
+    const x=157.66 + (i%2)*.71+.079*Math.cos(i*7), z=23.23+.397*i
+    if(Math.hypot(x-158.55,z-29.08)<.54) continue
+    clusters[gardenTile(x,z)]?.push([x,ground(x,z),z,.61,.59+.12*Math.sin(i*7.9),straw])
+  }
   for (const plant of accents) {
     clusters[gardenTile(plant[0], plant[2])]?.push(plant)
   }

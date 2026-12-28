@@ -10,6 +10,11 @@ export const courtLights = [
   [148.47, 23.54],
   [154.45, 22.38],
 ]
+// The same short lights follow the edge of Page in the 2024 film.
+export const pageLights = [
+  [158.06,37.2],
+  [157.36,56.2],
+]
 // Match the stored axes when selecting the outermost inset rows.
 const zLow = Math.fround(19.98),
   zHigh = Math.fround(22.54)
@@ -50,7 +55,11 @@ export function diningStair(b, ground) {
     b.box(x - 0.002, y - 0.033, axis, 0.006, 0.028, 2.425, '#82796d')
   }
   courtGuard(b)
-  for (const [x, z] of courtLights) {
+  walkLights(b,ground,courtLights)
+}
+
+export function walkLights(b,ground,locations){
+  for (const [x, z] of locations) {
     const y = ground(x, z)
     b.cyl(x, y + 0.349, z, 0.091, 0.748, '#533b33')
     b.cyl(x, y + 0.772, z, 0.069, 0.098, '#fff2ca')

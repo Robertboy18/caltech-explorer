@@ -1,6 +1,8 @@
 import { table } from './commons'
 import { hedge } from './walkDetails'
 import { pageCenter, pageAwning, awningContact } from './pageAwning'
+import { walkLights, pageLights } from './diningStair'
+import { pageUnits, pageWall, lloydShelter, gateTop, wallTop } from './northShelters'
 import { halfCourt } from './halfCourt'
 // Mapped North House wall ends. Rises, gate heights and canopy depth are
 // estimated from the annotated views. North is decreasing z.
@@ -14,13 +16,15 @@ const rails=[
     return [[x,59,-.45,x,60.5,-.45],[x,60.5,-.45,x,61.94,-1.1]]
   }),
 ]
-const fences=[[160.73,25,160.73,38.7],[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
+const fences=[[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
 const patio = [[174,29],[178,29],[175,35],[178,40]]
-export function courtObstruction(x,z,height,pad){
+export function courtObstruction(x,z,height,pad,bottom){
   if(height<1.2 && x>147.2 && x<150.7 && (Math.abs(z-153.86)<1.1+pad || Math.abs(z-163.86)<1.1+pad))return true
   if(x<159||x>261||z<24||z>72) return false
   if(height<1 && patio.some(([u,v])=>(x-u)**2+(z-v)**2<(1.19+pad)**2))return true
   if(height<4.1 && Math.abs(x-194.25)<.12+pad && Math.abs(z-39.05)<.12+pad)return true
+  if(Math.abs(x-160.73)<=pad && z>=25.06-pad && z<=38.66+pad &&
+     bottom<(z<=36.3+pad ? wallTop : gateTop))return true
   if(height<3.55 && fences.some(([a,c,u,v])=>
     x>=Math.min(a,u)-pad && x<=Math.max(a,u)+pad &&
     z>=Math.min(c,v)-pad && z<=Math.max(c,v)+pad)) return true
@@ -61,19 +65,12 @@ export function houseSteps(b) {
 export function houseCourts(b,ground){
   for(const [x,z] of patio) table(b,x,ground(x,z),z,4,false,true)
   halfCourt(b,ground)
-  const y=ground(160.73,32)
-  b.box(160.73,y+1.34,30.64,.36,3.4,11.32,'#dac39f')
-  b.box(160.73,y+3.06,30.64,.49,.16,11.32,stone)
-  // Stagger leafy trails across the west face, leaving some plaster visible.
-  for(let i=0;i<48;i++){
-    const z=25.19+i*.232
-    const depth=6+Math.round(4*Math.sin(i*.46)+2*Math.cos(i*1.3))
-    for(let j=0;j<=depth;j++){
-      const t=Math.sin(17*i+39*j)
-      b.box(160.47+.045*t,y+3.12-j*.256,z+.09*Math.sin(j+i),.21,.35,.31,
-        t>.4?'#658046':t<-.3?'#345333':'#496839',t,.46*t,t*.7)
-    }
-  }
+  pageWall(b)
+  walkLights(b,ground,pageLights)
+  pageUnits(b,ground)
+  hedge(b,ground,157.57,39.24,0,7.19,1.68)
+  hedge(b,ground,157.57,54.39,0,1.14,1.51)
+  hedge(b,()=>.16,159.75,30.12,0,4.96,.66)
   function grille(x,z,X,Z,base,H,gate){
     const len=Math.hypot(X-x,Z-z), n=Math.ceil(len/.14)
     const angle=Math.atan2(z-Z,X-x)
@@ -85,13 +82,10 @@ export function houseCourts(b,ground){
       b.box((x+X)/2,base+h,(z+Z)/2,len,.073,.075,iron,angle)
     if(gate) b.box(x+(X-x)*.87,base+1.1,z+(Z-z)*.87,.16,.38,.16,iron)
   }
-  grille(160.73,36.3,160.73,38.7,ground(160.73,37)-.12,3.65,true)
+  const sill=ground(160.73,37)-.12
+  grille(160.73,36.3,160.73,38.66,sill,gateTop-sill,true)
   const base=ground(256,66)-.15
-  // L-shaped canopy follows the grille around the planted corner.
-  for(const [x,z,w,d] of [[255.74,70,9.65,3.9],[259.1,64.25,3.85,7.65]]){
-    b.box(x,base+3.48,z,w,1.03,d,'#cabead')
-    for(const v of [2.97,4]) b.box(x,base+v,z,w+.08,.07,d+.08,'#ede6d8')
-  }
+  lloydShelter(b,ground)
   b.box(260.27,base+.34,65.57,.36,1.56,10,stone)
 
   for(const [x,z] of [[251.36,70.72],[253.76,70.72],[260.29,70.72],[260.29,68.2],[260.29,63.1],[260.29,65.6],[260.29,60.6]])

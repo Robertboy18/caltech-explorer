@@ -97,6 +97,8 @@ import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
 import { keckBeds, keckTrees } from './keckBeds'
+import { shelterTrees } from './northShelters'
+import { bendSeats } from './bendSeats'
 import { keckSeats } from './keckSeats'
 import { studyTrees, studyLights } from './moorePlanting'
 import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
@@ -1323,6 +1325,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   crossingTree(trees,patioShade,ctx)
   plantTennisWalk(trees,patioShade)
   keckTrees(trees,patioShade)
+  shelterTrees(trees,patioShade)
+  // Packed-earth aprons between the slatted seats and the brick path.
+  line([[275.45,69.27],[275.45,70.79]],'#a99676',1.26)
+  line([[276.13,75.13],[277.89,75.13]],'#a99676',1.03)
+  line([[269.16,83.71],[269.16,85.24]],'#a99676',1.01)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1621,6 +1628,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   broadCrossing(decor,ground)
   keckBeds(decor,ground)
   keckSeats(decor,ground)
+  bendSeats(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

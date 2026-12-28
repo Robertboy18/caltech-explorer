@@ -137,7 +137,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (height < 1 && churchBarrier(x,z,bike ? bikeRadius : .22)) ||
     eastBarrier(x,z,height,bike ? bikeRadius : .22) ||
     averyBarrier(x,z,height,bike ? bikeRadius : .22) ||
-    courtObstruction(x,z,height,bike ? bikeRadius : .22) ||
+    courtObstruction(x,z,height,bike ? bikeRadius : .22,bottom) ||
     (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||
     trunkBarrier(x,z,height,bike ? bikeRadius : .23) ||

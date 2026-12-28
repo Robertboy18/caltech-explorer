@@ -1,4 +1,5 @@
 import { Euler, IcosahedronGeometry, Vector3 } from 'three'
+import { browneReturn } from './browneReturn'
 import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, windows } from './brownePlan'
 import { hedge } from './walkDetails'
 
@@ -209,6 +210,7 @@ function northCourt(b) {
 
 export function browneExterior(b) {
   browneWest(b)
+  browneReturn(b)
   northCourt(b)
   // High center and service return over the lower east wing, stepped down
   // about two metres to the side roofs.
