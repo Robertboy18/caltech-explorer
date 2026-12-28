@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lowCover, lowSeam, stripY } from '../src/synchrotronWing'
+import { synchrotron, lowCover, lowSeam, stripY } from '../src/synchrotronWing'
 
 const outline = [
   [115.62, 122.23],
@@ -217,4 +217,21 @@ describe('synchrotron low west wing', () => {
     )
     expect(gaps).toEqual([])
   })
+})
+
+it('rims meet at the two steps without a gap and the flashing laps the rake', () => {
+  const boxes = []
+  synchrotron(
+    { box: (...args) => boxes.push(args), quad() {}, fine() {} },
+    { p: outline, base: -3.175 },
+    () => -2,
+  )
+  const [[, , z, , , length], [, , cap, , , span]] = boxes
+  expect(z - length / 2).toBeCloseTo(122.255 + 0.28, 4)
+  expect(z + length / 2).toBeCloseTo(175.99 - 0.28, 4)
+  expect(cap - span / 2).toBeCloseTo(122.255 + 0.34, 4)
+  expect(cap + span / 2).toBeCloseTo(175.99 - 0.34, 4)
+  const [x, y, , w, h] = boxes.find((b) => b[6] === '#9e7456')
+  expect(y - h / 2).toBeLessThan(stripY(x - w / 2, 140))
+  expect(y + h / 2).toBeGreaterThan(stripY(x + w / 2, 140))
 })

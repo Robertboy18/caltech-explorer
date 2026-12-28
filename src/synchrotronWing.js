@@ -113,12 +113,14 @@ export function synchrotron(b, o, ground) {
     cap = '#f0e7d2'
   // Cap each recessed centre separately. Do not span the returns with
   // the nominal building height, which would leave a high fin in flight.
+  const run = caps[0][2] - caps[3][2]
+  const mid = (caps[0][2] + caps[3][2]) / 2
   for (const [x, w] of [
     [123.09, 0.49],
     [140.12, 0.64],
   ]) {
-    b.box(x, (rim - 0.088 + solarDeck) / 2, 149.13, w, rim - 0.088 - solarDeck, 53.18, plaster)
-    b.box(x, rim - 0.044, 149.13, w + 0.045, 0.088, 53.19, cap)
+    b.box(x, (rim - 0.088 + solarDeck) / 2, mid, w, rim - 0.088 - solarDeck, run - 0.56, plaster)
+    b.box(x, rim - 0.044, mid, w + 0.045, 0.088, run - 0.68, cap)
   }
   for (const [l, r, v, y] of caps) {
     const h = y - 0.12 - solarDeck
@@ -127,8 +129,8 @@ export function synchrotron(b, o, ground) {
   }
   // Fold the flashing against the taller wall along the rake.
   const lap = leanTop(lowSeam)
-  b.box(lowSeam - 0.018, lap + 0.105, 142.83, 0.055, 0.225, 41.34, '#a48668')
-  b.box(lowSeam - 0.09, lap + 0.012, 142.83, 0.165, 0.049, 41.34, '#9e7456')
+  b.box(lowSeam - 0.018, lap + 0.105, 142.83, 0.055, 0.225, 41.325, '#a48668')
+  b.box(lowSeam - 0.09, lap - 0.01, 142.83, 0.165, 0.064, 41.32, '#9e7456')
 
   const [l, t, r, d] = housing
   b.box((l + r) / 2, 10.95, (t + d) / 2, r - l, 1.4, d - t, '#b8b5ae')
