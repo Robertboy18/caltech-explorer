@@ -16,7 +16,7 @@ import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadBarrier } from './broadCafe'
 import { auditoriumBarrier, deck as auditoriumDeck } from './beckman'
 import { terraceSeat, spaldingBarrier } from './spalding'
-import { belowReturn, overhead } from './northLevels'
+import { belowReturn, overhead, westPlan } from './northLevels'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
 import { frontageBarrier } from './roadFronts'
@@ -87,8 +87,11 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // Keep the old sash depth plus a body radius along Avery's covered
   // walk. The general wall margin would close the passage at each pier.
   const westArcade = x > 146.25 && x < 147.86 && z > -293.94 && z < -277.55
+  // At Bechtel, keep the walking margin between the west residence and
+  // the Moore pier. Narrowing here alone opens a slit through the planting.
+  const planting = x >= westPlan.right && x <= westPlan.east && z > westPlan.back && z <= -277.52
   const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius :
-    westArcade ? .54 : bike && !shared ? .42 : .82)
+    westArcade ? .54 : bike && !shared && !planting ? .42 : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||

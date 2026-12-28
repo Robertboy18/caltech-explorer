@@ -3,7 +3,7 @@ import { bechtel } from '../src/bechtel'
 import { stepIndex, walkingSurface } from '../src/stairs'
 import { createContacts } from '../src/contacts'
 import { residenceFloor } from '../src/northResidence'
-import { passableStep, flightElevation } from '../src/motion'
+import { passableStep, flightElevation, canRide, keepsRoomMargin, ride } from '../src/motion'
 import { obstruction, flightBlocked } from '../src/navigation'
 import { placeBuilding } from '../src/foundations'
 import { occupied } from '../src/geo'
@@ -150,4 +150,49 @@ test('both flight solvers stop at the canopy and the retaining wall by the conne
       expect(flightBlock({x,z,y}),[x,z,y].join()).toBe(!!flightBlocked(at,dry,ground,x,z,y))
     }
   }
+})
+
+test.each([false, true])('the planted joint beside Moore Walk is not a bike route (connected %s)', connected=>{
+  function bicycle(x,z,to) {
+    const p={x,z,yaw:to<z?0:Math.PI}
+    const floor=residenceFloor(ground,p)
+    const solid=(u,v,wheel,shared)=>!!obstruction(at,dry,floor,u,v,undefined,!wheel,wheel,
+      undefined,undefined,undefined,shared)
+    const hits=(u,v,wheel)=>solid(u,v,wheel,keepsRoomMargin(connected,p,solid))
+    expect(canRide(x,z,p.yaw,floor,hits)).toBe(true)
+    return {p,travel:distance=>ride(p,0,distance,floor,hits)}
+  }
+  for(const x of [56.41,56.43,56.46])for(const [from,to] of [[-276,-286.6],[-286.6,-276]]){
+    const {p,travel}=bicycle(x,from,to)
+    expect(travel(Math.abs(to-from))).toBe(false)
+    expect(Math.abs(p.z-from)).toBeLessThan(2)
+    expect(blocked(ground,p.x,p.z)).toBe(false)
+    expect(travel(-.36)).toBe(true)
+  }
+  for(const [x,from,to] of [[61.25,-276,-278.25],[16.5,-286,-287.5],[45,-291.5,-286.97]]){
+    const {p,travel}=bicycle(x,from,to)
+    expect(travel(Math.abs(to-from))).toBe(true)
+    expect(p.z).toBeCloseTo(to)
+  }
+  expect(flightBlocked(at,dry,ground,56.43,-279,ground(56.43,-279)+2.5)).toBeFalsy()
+  expect(blocked(ground,48,-307)).toBe(false)
+})
+
+test('two riders arriving together can both leave the return above the planted gap', async () => {
+  const { acceptMove } = await import('../rooms/motion')
+  const { ground: elevation, arrivalBlock } = await import('../rooms/playfield')
+  const { createWorld } = await import('../rooms/world')
+  const now = Date.UTC(2026, 11, 20, 22)
+  const players = [{ id: 1 }, { id: 2 }]
+  const state = { world: createWorld(now), players, carts: [] }
+  for (const p of players) {
+    const x = 56.88, z = -286.4
+    const start = { x, z, y: elevation(x,z), mode: 2, yaw: 0, pitch: 0, sitting: false, room: '' }
+    p.pose = acceptMove(state,p,start,now,true).pose
+    expect(p.pose?.mode).toBe(2)
+    const floor = residenceFloor(ground,p.pose)
+    const hit = (x,z,wheel) => obstruction(at,dry,floor,x,z,undefined,!wheel,wheel)
+    expect(canRide(p.pose.x,p.pose.z,p.pose.yaw,floor,hit),JSON.stringify(p.pose)).toBe(true)
+  }
+  expect(arrivalBlock(56.6,-285.88,true)).toBe(true)
 })
