@@ -97,9 +97,7 @@ export function rosettes(scene, tiles, ground, accents = []) {
     if(patch)patch.push([x,ground(x,z),z,w,h,blue])
   }
   for (const plant of accents) {
-    const key = gardenTile(plant[0], plant[2])
-    const patch = (clusters[key] ??= [])
-    patch.push(plant)
+    clusters[gardenTile(plant[0], plant[2])]?.push(plant)
   }
   const beds = [
     ...Object.values(clusters),
