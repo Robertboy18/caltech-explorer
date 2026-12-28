@@ -576,12 +576,26 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       return { room: room?.libraryKey ?? activeKey, name: spaceAt(activeKey)?.index ? room.title : activeItem.name, entry, x: here.x, z: here.z,
         yaw: p.yaw, pitch: p.pitch, seat: (room || court).seating?.seat }
     },
-    restorePose(view, preserveRoute = false) {
+    tabPose() {
+      const pose = this.reportPose()
+      // Rooms with dedicated exit landings already preserve the entry
+      // side. Generic walk-ins retain their outdoor point on the player.
+      if (pose && origin.x === undefined)
+        pose.returnTo = { x: p.x, z: p.z, yaw: origin.yaw, pitch: origin.pitch }
+      return pose
+    },
+    restorePose(view, preserveRoute = false, blocked) {
       if (!spacesEnabled && spaceAt(view.room)?.index) return
       const item = roomKeys.get(view.room)
       if (!item) return
       visit(item, preserveRoute)
       if (!hasInterior(item)) return
+      // A tab may outlive a change to the room, its stairs or the
+      // street. Only recover the same walk-in on clear pavement.
+      const door = view.returnTo
+      if (door && blocked && nearby(list, door) === item && !blocked(door.x, door.z)) {
+        Object.assign(p, { x: door.x, z: door.z, yaw: door.yaw, pitch: door.pitch })
+      }
       open(item, view.entry === 'east' ? ramoDoors[1] : view.entry, floorNumber(view.room))
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.

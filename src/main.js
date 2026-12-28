@@ -1663,7 +1663,7 @@ function showView(at) {
   // can choose a nearby exit and send the last driver pose to a room.
   if (fleet.active) setMode(0)
   else social?.park() // Cancel a pending seat request before a late grant.
-  if (at.room) return rooms.restorePose(at)
+  if (at.room) return rooms.restorePose(at, false, blocked)
   rooms.leave()
   const { mode: travel, seat, cart, ...view } = at
   stairY = perch = undefined
@@ -2032,7 +2032,7 @@ startup = performance.now()
 $('#loading').remove()
 if (syncClock && darkOutside(ms)) offerDaylight()
 // Only once the campus is up, so an interrupted load keeps the earlier place.
-const savePlace = () => keepPlace(rooms.reportPose() ?? outdoorView())
+const savePlace = () => keepPlace(rooms.tabPose() ?? outdoorView())
 addEventListener('pagehide', savePlace)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) savePlace()

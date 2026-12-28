@@ -1,67 +1,11 @@
-import { stubRoomCanvas } from './roomCanvas'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import raw from '../public/data/campus.json'
-import points from '../public/data/landmarks.json'
+import { visits, data, ui } from './visitFixture'
+import { expect, test, vi } from 'vitest'
 import { places } from '../src/places'
 import { nearby, catalog, entryVisit } from '../src/interiors'
 import { hasInterior } from '../src/photoCatalog'
 import { approaches } from '../src/wayfinding/approaches'
-import { broadSite } from '../src/broadCafe'
-import { placeBuilding } from '../src/foundations'
-import { waterEdges } from '../src/water'
-import { directory } from '../src/directory'
-import { grid } from './terrainFixture'
 
-const ui = vi.hoisted(() => {
-  const elements = new Map()
-  const element = () => ({
-    classList: { toggle() {} },
-    querySelector: () => element(),
-    setAttribute() {},
-    removeAttribute() {},
-    replaceChildren() {},
-  })
-  return {
-    elements,
-    $: (selector) => {
-      if (!elements.has(selector)) elements.set(selector, element())
-      return elements.get(selector)
-    },
-  }
-})
-vi.mock('../src/ui', () => ({ $: ui.$, modal: vi.fn(), dialog: { open: false, close() {} } }))
-// Outdoor window views need a renderer and play no part in doorway prompts.
-vi.mock('../src/cafeView', async (original) => ({
-  ...(await original()),
-  cafeView: () => ({ evict() {} }),
-  courtyardView: () => () => {},
-  windowDelay: () => 0,
-}))
-vi.mock('../src/hallView', () => ({
-  hallView: () => ({}),
-  diningView: () => ({}),
-  loungeView: () => ({}),
-  libraryView: () => ({}),
-}))
-vi.mock('../src/cahillLobby', async (original) => ({
-  ...(await original()),
-  cahillWindows: () => ({ evict() {} }),
-}))
-
-const data = structuredClone(raw)
-broadSite(data)
-for (const b of data.buildings) placeBuilding(b, grid.elevation)
-const visits = directory(points, data.buildings, waterEdges(data))
 const door = { x: 69.5, z: 107.25, yaw: Math.PI, pitch: 0 }
-
-beforeEach(() => {
-  ui.elements.clear()
-  stubRoomCanvas()
-  document.body = { classList: { add() {}, remove() {} } }
-  vi.stubGlobal('innerWidth', 1280)
-  vi.stubGlobal('innerHeight', 720)
-})
-afterEach(() => vi.unstubAllGlobals())
 
 function visitPoint(pose, { mode = 0, running = false, cartAction, stops = visits, arrival } = {}) {
   const p = { yaw: 0, pitch: 0, ...pose }

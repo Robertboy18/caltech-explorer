@@ -51,3 +51,26 @@ test('nothing, something malformed and blocked storage all start as usual', () =
   expect(() => keepPlace(walking, blocked)).not.toThrow()
   expect(keptPlace('', 'reload', false, blocked)).toBeUndefined()
 })
+
+test('a physical return stays in this tab with the room, never in its public link', async () => {
+  const { viewLink } = await import('../src/viewPose')
+  const store = storage()
+  const returnTo = { x: 16.5, z: -287.5, yaw: 1.57, pitch: -0.04 }
+  const indoors = { room: '014', entry: 'main', x: 1, z: 2, yaw: 0, pitch: 0 }
+  const pose = { ...indoors, returnTo }
+  expect(viewLink('', pose)).toEqual(viewLink('', indoors))
+  keepPlace(pose, store)
+  expect(keptPlace('', 'reload', false, store)).toMatchObject(pose)
+  expect(keptPlace('#inside-014', 'reload', false, store)).toBeUndefined()
+  keepPlace(indoors, store)
+  expect(keptPlace('', 'reload', false, store)).toEqual(indoors)
+})
+
+test('discarded tabs forget invalid outdoor data while keeping a valid indoor pose', () => {
+  const store = storage()
+  const indoors = { room: '014', entry: 'main', x: 1, z: 2, yaw: 0, pitch: 0 }
+  for (const x of [NaN, -Infinity, 900, 5000]) {
+    keepPlace({...indoors, returnTo: {x,z: 2, yaw: 0, pitch: 0}}, store)
+    expect(keptPlace('', 'navigate', true, store)).toEqual(indoors)
+  }
+})
