@@ -31,19 +31,66 @@ function casement(plane, u, sill, w, h, cols = 4) {
     plane(l, sill + h * j / 5, w, j === 4 || j === 1 ? .047 : .021, .05, iron)
 }
 
-function lantern(box, plane, u, y, tall) {
-  const h = tall ? .48 : .25
-  const trim = tall ? '#435554' : iron
-  plane(u - .14, y - h / 2 - .048, .28, h + .096, .15, trim)
-  box(u, y, .09, .17, h * .69, .2, trim)
+function lantern(box, plane, u, y) {
+  const h = .25
+  plane(u - .14, y - h / 2 - .048, .28, h + .096, .15, iron)
+  box(u, y, .09, .17, h * .69, .2, iron)
   box(u, y, .26, .23, h, .2, '#fff3cf')
   for (const s of [-1, 1]) {
-    box(u + s * .109, y, .36, .019, h, .03, trim)
-    box(u, y + s * h / 2, .26, .286, .047, .255, trim)
+    box(u + s * .109, y, .36, .019, h, .03, iron)
+    box(u, y + s * h / 2, .26, .286, .047, .255, iron)
   }
-  box(u, y + h / 2 + .05, .26, .19, .07, .19, trim)
-  box(u, y + h / 2 + .108, .26, .073, .061, .07, trim)
-  box(u, y - h / 2 - .07, .26, .115, .11, .12, trim)
+  box(u, y + h / 2 + .05, .26, .19, .07, .19, iron)
+  box(u, y + h / 2 + .108, .26, .073, .061, .07, iron)
+  box(u, y - h / 2 - .07, .26, .115, .11, .12, iron)
+}
+
+// Eight triangles around a tip. They face the side from which the ring
+// runs counterclockwise.
+function fan(b, tip, ring, color) {
+  for (let j = 0; j < 8; j++)
+    for (const p of [tip, ring(j), ring(j + 1)]) b.vertex(...p, color)
+}
+
+// The tall east lamps. Two arms carry the lobed caps, with the glass held
+// between them in a cage of dark bars.
+function cageLantern(b, pos, plane, box, u, y) {
+  const h = .48, d = .26, rim = h / 2 - .012, green = '#435554'
+  box(u, y, d, .23, h, .2, '#fff3cf')
+  const ring = (scale, v) => j => {
+    const r = scale * (j % 2 ? .21 : .129), t = j * Math.PI / 4
+    return pos(u + r * Math.cos(t), y + v, d + r * Math.sin(t))
+  }
+  b.fine(() => {
+    for (const s of [-1, 1]) {
+      box(u, y + s * (h / 2 + .03), .1, .045, .036, .22, iron)
+      for (const e of [-.05, .05]) {
+        const bar = (side, v) => pos(u + s * .127, y + v, d + e + s * side * .0085)
+        b.quad(bar(1, -rim), bar(-1, -rim), bar(-1, rim), bar(1, rim), iron)
+      }
+    }
+    for (const x of [-.111, -.037, .037, .111])
+      plane(u + x - .0085, y - rim, .017, 2 * rim, d + .112, iron)
+    const edge = ring(1, rim), shoulder = ring(.55, h / 2 + .073)
+    for (let j = 0; j < 8; j++)
+      b.quad(edge(j + 1), edge(j), shoulder(j), shoulder(j + 1), green)
+    fan(b, pos(u, y + h / 2 + .16, d), j => shoulder(-j), green)
+    fan(b, pos(u, y + rim, d), edge, green)
+    fan(b, pos(u, y - h / 2 - .11, d), ring(1, -rim), green)
+  })
+}
+
+// One flower of the carved band. Four pale petals point to the corners of
+// a nearly square base, with shaded notches between them.
+function flower(b, pos, u, y, d, w, from = 0, facets = 8) {
+  const rim = j => {
+    const r = j % 2 ? 1.25 : .74, t = j * Math.PI / 4
+    return pos(u + w * r * Math.cos(t), y + .1 * r * Math.sin(t), d)
+  }
+  for (let j = from; j < from + facets; j++) {
+    b.vertex(...pos(u, y, d + .045), pale)
+    for (const i of [j, j + 1]) b.vertex(...rim(i), i % 2 ? pale : shade)
+  }
 }
 
 function northDoor(b, pos, plane, box, u, floor) {
@@ -62,7 +109,7 @@ function northDoor(b, pos, plane, box, u, floor) {
     plane(x - .32, floor + .15, .64, .51, .148, '#201e20')
     plane(x - .29, floor + .18, .58, .45, .154, '#493b37')
     box(u + s * .075, floor + 1.16, .17, .026, .24, .085, '#98816b')
-    lantern(box, plane, u + s * 1.69, floor + 2.18, false)
+    lantern(box, plane, u + s * 1.69, floor + 2.18)
     casement(plane, u + s * 3.86, floor + .63, 1.38, 2.39)
   }
   plane(u - 1.345, floor + 2.70, 2.69, .42, .044, shade)
@@ -103,15 +150,18 @@ function eastPortal(b, pos, plane, box, u, floor) {
       plane(x + j * .071 - .018, floor + 1.13, .036, 3.24, .33, shade)
     box(x, floor + 4.46, .19, .59, .14, .39, pale)
     box(x, floor + 4.61, .185, .47, .16, .35, stone)
-    lantern(box, plane, u + 2.05 * s, floor + 2.06, true)
+    cageLantern(b, pos, plane, box, u + 2.05 * s, floor + 2.06)
   }
   box(u, floor + 3.015, .144, 2.65, .21, .315, stone)
-  // Shallow relief bordering the opening, visible from the stair.
+  // Shallow relief bordering the opening, visible from the stair. The 18.6 cm
+  // repeat is an estimate from the walking tour.
   b.fine(() => {
-    for (let j = -6; j <= 6; j++) {
-      const leaf = (x, y, d) => pos(u + .186 * j + x, floor + 3.014 + y, d)
-      b.quad(leaf(-.091,0,.306), leaf(0,-.088,.306), leaf(.091,0,.306), leaf(0,0,.358), shade)
-      b.quad(leaf(-.091,0,.306), leaf(0,0,.358), leaf(.091,0,.306), leaf(0,.088,.306), pale)
+    for (let j = -6; j <= 6; j++) flower(b, pos, u + .186 * j, floor + 3.014, .308, .1)
+    for (const s of [-1, 1]) for (let j = 0; j < 15; j++) {
+      const at = [b, pos, u + s * 1.203, floor + .183 + .186 * j, .276, .084]
+      // The pier foot covers the outer half of the lowest five.
+      if (j < 5) flower(...at, s * 2, 4)
+      else flower(...at)
     }
   })
   box(u, floor + 3.485, .15, 2.65, .722, .247, pale)

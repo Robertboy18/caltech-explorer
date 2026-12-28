@@ -605,7 +605,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
-      if (o.code==='033E' && ring===p && i===11) return bridgeTower(o,plane,box)
+      if (o.code==='033E' && ring===p && i===11)
+        return bridgeTower(o,plane,(u,v,w,H,s,D,color,slope,tilt) =>
+          b.box(...pos(u,v,s),w,H,D,color,ang,slope,tilt))
       if (o.code==='096R') return receivingWall(i,len,o.h,plane,box)
       if (ring===p && northHolliston(b,o,i,len,plane,box,pos,ground)) return
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return

@@ -9,6 +9,7 @@ const cream = '#e6ddca',
   glass = '#527483',
   iron = '#292e31',
   lamp = '#e7c98f',
+  lampFoot = '#d9bd82',
   brass = '#ab8d61'
 const center = 3
 
@@ -38,13 +39,34 @@ function portal(plane, box) {
   box(center, 4.42, 3.5, 0.14, 0.25, 0.5, trim)
 }
 
+// A downward-tapering lantern standing on an iron bracket (eEnDLCdxopk C6,
+// 24–34 s). Projection, finish and the squared-off scrolls are estimates.
 function lantern(box, u) {
-  box(u, 2.67, 0.14, 0.52, 0.03, 0.06, iron)
-  box(u, 2.89, 0.05, 0.05, 0.2, 0.34, iron)
-  box(u, 2.6, 0.2, 0.36, 0.37, 0.2, lamp)
-  box(u, 2.82, 0.3, 0.08, 0.37, 0.3, iron)
-  box(u, 2.39, 0.23, 0.06, 0.37, 0.23, iron)
-  for (const side of [-1, 1]) box(u + side * 0.1, 2.6, 0.025, 0.38, 0.47, 0.025, iron)
+  // Depth stays just under height to retain upright panes at distance.
+  box(u, 2.71, 0.28, 0.20, 0.37, 0.19, lamp)
+  box(u, 2.53, 0.19, 0.16, 0.37, 0.14, lampFoot)
+  box(u, 2.43, 0.22, 0.04, 0.37, 0.2, iron)
+  box(u, 2.83, 0.34, 0.045, 0.37, 0.3, iron)
+  box(u, 2.873, 0.03, 0.045, 0.37, 0.03, iron)
+  box(u, 2.913, 0.055, 0.04, 0.37, 0.055, iron)
+  const slope = Math.atan2(0.045, Math.hypot(0.16, 0.025)),
+    tilt = Math.atan2(0.025, 0.16)
+  for (const side of [-1, 1])
+    for (const face of [-1, 1]) {
+      box(u + side * 0.14, 2.71, 0.018, 0.2, 0.37 + face * 0.095, 0.018, iron)
+      box(u + side * 0.118, 2.53, 0.016, 0.17, 0.37 + face * 0.0825, 0.016, iron, -side * slope, face * tilt)
+    }
+  // Wall plate, level arm and a brace rising outward beneath it.
+  box(u, 2.3, 0.09, 0.34, 0.015, 0.03, iron)
+  box(u, 2.395, 0.035, 0.035, 0.2, 0.4, iron)
+  box(u, 2.275, 0.028, 0.366, 0.18, 0.028, iron, 0, Math.atan2(0.3, 0.21))
+  // Two curls hang from the arm: drop, foot and upturned end.
+  box(u, 2.34, 0.014, 0.077, 0.08, 0.014, iron)
+  box(u, 2.308, 0.014, 0.014, 0.11, 0.07, iron)
+  box(u, 2.328, 0.014, 0.043, 0.138, 0.014, iron)
+  box(u, 2.355, 0.012, 0.047, 0.2, 0.012, iron)
+  box(u, 2.337, 0.012, 0.012, 0.221, 0.05, iron)
+  box(u, 2.35, 0.012, 0.028, 0.241, 0.012, iron)
 }
 
 function towerLight(plane, box, u, v) {
@@ -60,7 +82,8 @@ function towerLight(plane, box, u, v) {
  *
  * @param {{ base: number }} o
  * @param {(u: number, v: number, width: number, height: number, out: number, color: string) => void} plane
- * @param {(u: number, v: number, width: number, height: number, out: number, depth: number, color: string) => void} box
+ * @param {(u: number, v: number, width: number, height: number, out: number, depth: number, color: string, slope?: number, tilt?: number) => void} box
+ *   slope turns a box about the wall normal, then tilt about the u axis.
  */
 export function bridgeEntrance(o, plane, box) {
   portal(plane, box)
