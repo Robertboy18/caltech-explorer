@@ -3,7 +3,7 @@ import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
   ground,
-  staticBlock, nearDetail, arrivalBlock, arrivalLevel, westLevel, westBlock,
+  staticBlock, nearDetail, stemBlock, arrivalBlock, arrivalLevel, westLevel, westBlock,
   routes,
   cannonBase,
   indoorBlock, indoorArrival, roomExit,
@@ -16,7 +16,7 @@ import { indoorHeight } from './indoorHeight.js'
 import { spectatorHeight } from '../src/braunSteps.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
-import { bikeRadius, canRide, tyreRadius } from '../src/motion.js'
+import { axle, bikeRadius, canRide, tyreRadius } from '../src/motion.js'
 import {
   cartImpact,
   fallenAt,
@@ -304,8 +304,8 @@ function freeLane(pose, tier, blocked, occupied) {
   return null
 }
 
-// Use the extra clearance only for room-selected outdoor positions on
-// detailed tiles. Upper stairs have an exact deck and rail test instead.
+// Use extra clearance only for room-selected outdoor positions near
+// trunks or on detailed tiles. Upper stairs have an exact deck test.
 function fitsOutdoor(at) {
   if (at.mode !== 2) return !arrivalBlock(at.x, at.z)
   const fits = d => canRide(at.x + Math.sin(at.yaw) * d, at.z - Math.cos(at.yaw) * d,
@@ -395,7 +395,10 @@ function arrival(s, p, pose, deck, exact) {
       const angle = pose.yaw + n * (2 * Math.PI / directions)
       const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
       // Include the next tile when a wheel or a first step can enter it.
-      const detailed = !tier && !pose.room && nearDetail(at.x, at.z, pose.mode === 2 ? .73 : .01)
+      const detailed = !tier && !pose.room && (
+        nearDetail(at.x, at.z, pose.mode === 2 ? .73 : .01) ||
+        stemBlock(at.x, at.z, pose.mode === 2 ? axle + tyreRadius + .13 : .23)
+      )
       if (detailed || tier || pose.room) {
         // Validate the position the next centimetre-precision sample uses.
         at.x = centimetre(at.x)

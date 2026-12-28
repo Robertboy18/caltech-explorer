@@ -10,6 +10,11 @@ const hooks = {
   name: 'room-motion-survey',
   enforce: 'pre',
   transform(code, file) {
+    if (file.endsWith('/src/build.js'))
+      return "import { surveyTrunks } from '../scripts/room-stems.mjs'\n" + code.replace(
+        'const stemContacts = steps.contacts',
+        'const stemContacts = surveyTrunks(steps.contacts, ground, window.roomStems = [])',
+      )
     if (file.endsWith('/src/fleming.js'))
       return code.replace('const site = {', 'const site = window.gunSite = {')
     if (file.endsWith('/src/walkers.js'))
@@ -355,7 +360,18 @@ try {
         }
         interiors[key] = index
       }
+      // In the rest of campus, use centimetre discs instead of hundreds
+      // of full resolution tiles. Keep any disc that crosses a tile edge.
+      if (!window.roomStems?.length) throw Error('No trunk survey')
+      const stems = window.roomStems.filter(([x,z,r]) => {
+        const span = r + 38
+        for (let i=Math.floor((x-span)/800); i<=Math.floor((x+span)/800); i++)
+          for (let j=Math.floor((z-span)/800); j<=Math.floor((z+span)/800); j++)
+            if (!details.has(i*1024+j)) return true
+        return false
+      })
       return {
+        stems,
         northDeck: ground.northDeck, westDeck: ground.westDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),

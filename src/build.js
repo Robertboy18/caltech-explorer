@@ -1352,6 +1352,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   groundTiles(scene, m, grid)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   await pause()
+  const stemContacts = steps.contacts
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
   const species = new T.Color()
@@ -1405,11 +1406,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         obj.updateMatrix()
         if (omitted) {
           // No trunk to walk into.
-        } else if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
-        else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
-        else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
-        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(steps.contacts, obj)
-        else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
+        } else if (forked === 'redwood') stemContacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
+        else if (forked === 'cypress') stemContacts.circle(x,z,.032*radius,base-.12,base+h*.79)
+        else if (forked) leaningTrunk(stemContacts, obj, forked === 'olive' ? oliveStems : mallStems)
+        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(stemContacts, obj)
+        else if (h > .5) stemContacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
           0.82 + rnd() * 0.35,

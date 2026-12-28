@@ -155,3 +155,16 @@ test('seven friends can meet a seated classmate even in the outer Baxter aisles'
     }
   }
 })
+
+test.each([
+  [0, -232.59],
+  [1, -230.99],
+])('a map jump by path 50 avoids the trunk below a teammate in mode %d', (mode, z) => {
+  const { a, b, jump } = setup()
+  const x = 21.37
+  b.pose = { ...b.pose, x, z, y: ground(x, z) + (mode ? 48 : 0), mode }
+  expect(jump().event).toMatchObject({ type: 'move', id: a.id, jump: true })
+  expect(a.pose.mode).toBe(0)
+  expect(Math.hypot(a.pose.x - x, a.pose.z + 230.99)).toBeGreaterThan(0.5)
+  expect(Math.hypot(a.pose.x - x, a.pose.z - z)).toBeLessThan(3.4)
+})

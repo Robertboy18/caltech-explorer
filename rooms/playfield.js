@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { tyreRadius } from '../src/motion.js'
 import { hallContact } from '../src/arcadeClearance.js'
 import { pavilionContact } from '../src/northFieldPlan.js'
 import { serviceLevel } from '../src/mooreLinkPlan.js'
@@ -48,6 +49,29 @@ const details = new Map(field.details?.map(([key, move, walk, ride]) => [key, {
 }]))
 const levels = new Map(field.levels?.map(([key, base, data]) => [key, { base, cells: unpack(data, 4096) }]))
 const tile = (x, z) => Math.floor(x / 8) * 1024 + Math.floor(z / 8)
+// Outside the fine tiles an occupied start can be moved to the edge of a
+// trunk the coarse mask misses. Index just those cylinders, including any
+// that cross tile boundaries. Ordinary movement keeps its original mask.
+const stems = new Map()
+for (const [u, v, r] of field.stems ?? []) {
+  const stem = [u / 100, v / 100, r / 100]
+  const reach = r + 120 // cm, including the wheelbase and the first step
+  for (let i = Math.floor((u - reach) / 800); i <= Math.floor((u + reach) / 800); i++)
+    for (let j = Math.floor((v - reach) / 800); j <= Math.floor((v + reach) / 800); j++) {
+      const key = i * 1024 + j
+      if (!stems.has(key)) stems.set(key, [])
+      stems.get(key).push(stem)
+    }
+}
+
+export function stemBlock(x, z, clearance) {
+  const row = stems.get(tile(x, z))
+  if (row)
+    for (const [u, v, radius] of row)
+      if ((x - u) ** 2 + (z - v) ** 2 <= (radius + clearance) ** 2 + 1e-12) return true
+  return false
+}
+
 const cell = (x, z) => (Math.floor(z * 8) & 63) * 64 + (Math.floor(x * 8) & 63)
 export function staticBlock(x, z) {
   if (Math.abs(x) > 495 || z < -575 || z > 561) return true
@@ -80,6 +104,7 @@ export function walkPatches(visit) {
 export function arrivalBlock(x, z, bike = false) {
   const patch = details.get(tile(x, z))
   const mask = bike ? patch?.ride : patch?.walk
+  if (stemBlock(x, z, bike ? tyreRadius : .22)) return true
   if (mask) {
     const bit = cell(x,z)
     return !!(mask[bit >> 3] & (1 << (bit & 7)))
