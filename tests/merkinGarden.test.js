@@ -60,3 +60,20 @@ test('the Merkin bench sits on brick, in front of the clipped return and clear o
  entrySurfaces(ctx)
  expect(paving.some(([a,b,c,e,color])=>a<=x-w/2 && a+c>=x+w/2 && b<=z-d/2 && b+e>=z+d/2 && color==='#b86854')).toBe(true)
 })
+
+test('a player cannot enter a dead end behind the bench or the raised tree bed', async () => {
+  const { createContacts } = await import('../src/contacts')
+  const { merkinSeat } = await import('../src/merkinGarden')
+  const { northWell } = await import('../src/labCourt')
+  const { staticBlock, arrivalBlock } = await import('../rooms/playfield')
+  const contacts = createContacts()
+  merkinSeat({box(){},shape(){},bench(){},contacts},ground)
+  const [a,c,r] = northWell, edge=c-r-.155
+  for (const x of [-127.94, -126.11, -125.3, -123]) {
+    for (let z=80.3;z<=edge-.22;z+=.01)
+      expect(contacts.hits(x,z,.22,ground(x,z),ground(x,z)+1.86)).toBe(true)
+    expect(staticBlock(x,80.42)).toBe(true)
+    expect(arrivalBlock(x,80.42)).toBe(true)
+  }
+  for(const x of [-130,-120]) expect(staticBlock(x,82.3)).toBe(false)
+})

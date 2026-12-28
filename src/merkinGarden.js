@@ -15,11 +15,11 @@ export function merkinGarden(b, ground) {
   border(b, ground, west, east)
 }
 
-function border(b, ground, west, east) {
-  hedge(b, ground, west, tall.z, east - west, 0, tall.h)
-  const heights = Array.from({ length: 17 }, (_, i) => ground(west + (i * (east - west)) / 16, tall.z))
+function border(b, ground, west, east, z = tall.z) {
+  hedge(b, ground, west, z, east - west, 0, tall.h)
+  const heights = Array.from({ length: 17 }, (_, i) => ground(west + (i * (east - west)) / 16, z))
   b.contacts?.box(
-    (west + east) / 2, tall.z, east - west + 2 * half, 2 * half, 0,
+    (west + east) / 2, z, east - west + 2 * half, 2 * half, 0,
     Math.min(...heights) - 0.1, Math.max(...heights) + tall.h,
   )
 }
@@ -27,7 +27,9 @@ function border(b, ground, west, east) {
 // The hedge returns east of the opening, behind the bench. Leave the
 // full span of the arch accessible from the mall.
 export function merkinSeat(b, ground) {
-  border(b, ground, -128.48, -119.62)
+  // Close the body-width slot between the hedge and the bench and planter.
+  // Leave the entrance at the west end and the east walk open.
+  border(b, ground, -128.48, -119.62, 79.88)
   merkinBench(b, ground, -127.94, 81.06)
 }
 

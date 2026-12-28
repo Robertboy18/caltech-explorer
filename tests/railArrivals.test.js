@@ -140,3 +140,11 @@ test.each([
     )
   },
 )
+
+test('arrivals south of the Biology rail clear the planting beyond the tile edge', () => {
+  for (const x of [-41.37, -41.6]) {
+    for (const z of [-53.97, -54.15, -54.33]) expect(arrivalBlock(x,z)).toBe(true)
+  }
+  const pose = arrival(-40.57, -55.36, 3.14)
+  expect(Math.hypot(pose.x + 41.37, pose.z + 53.97)).toBeGreaterThan(.2)
+})
