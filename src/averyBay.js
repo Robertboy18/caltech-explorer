@@ -96,3 +96,39 @@ export function averyDoors(len,base,plane,box) {
   for (let i=-6; i<=6; i++) bar(i*.148,4.1,.033,.96,.213,.038,metal)
   for (const h of [3.68,4.46,4.6]) bar(0,h,1.85,.045,.212,.061,metal)
 }
+
+// Facilities maps manual doors on three walls of the outline in openAvery:
+// the north court, the north-facing recess and the routed east approach.
+// Each has its offset along the wall and an estimated number of leaves.
+// Move 20 cm along the court wall from the point at 8.29 to leave
+// masonry between the estimated frame and its neighboring window.
+const mappedDoors = { 20:[8.09,2], 30:[.65,1], 50:[3.18,2] }
+const leaf = .76
+
+// Center the door in its window bay if the mapped point is close to it.
+export function averyEntry(edge,pitch) {
+  if (!mappedDoors[edge]) return
+  const [at,leaves] = mappedDoors[edge], bay = (Math.floor(at/pitch)+.5)*pitch
+  return { u:Math.abs(bay-at)<.4 ? bay : at, leaves, width:leaves*leaf+.12 }
+}
+
+// Estimated glazed leaves in the colors of the Avery sashes. A transom
+// fills the opening up to the head of the neighboring windows.
+export function averyEntrance({u,leaves,width},grade,head,plane,box) {
+  const frame = '#384a43', glass = '#415c6b'
+  const height = Math.min(3.1,Math.max(2.3,head-grade))
+  const panel = (a,v,w,h,s,color) => plane(u+a-w/2,grade+v,w,h,s,color)
+  const bar = (a,v,w,h,s,d,color) => box(u+a,grade+v,w,h,s,d,color)
+  panel(0,0,width,height,.04,frame)
+  for (let i=0; i<leaves; i++) {
+    const a = (i-(leaves-1)/2)*leaf
+    panel(a,.3,.58,1.72,.07,glass)
+    bar(a+(a>0?-.33:.33),1.06,.04,.42,.09,.11,'#a39175')
+  }
+  if (leaves===2) panel(0,.02,.018,2.08,.06,sash)
+  bar(0,2.13,width,.07,.08,.06,frame)
+  if (height>2.55) panel(0,2.2,width-.16,height-2.28,.07,glass)
+  for (const s of [-1,1]) bar(s*(width/2+.05),height/2,.1,height,.11,.22,'#e6d9bf')
+  bar(0,height+.06,width+.2,.12,.11,.25,'#e4d9c2')
+  bar(0,-.13,width+.2,.3,.15,.3,'#c8b695')
+}

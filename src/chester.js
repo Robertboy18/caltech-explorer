@@ -131,6 +131,24 @@ function face(b, x, y, z, a = 0) {
   return { box, opening, steps, point, gable }
 }
 
+// Facilities control 107 along the north wall. Joinery sizes are estimates.
+function northDoor({ box, point }, y, g) {
+  const u = -17.71
+  const [x, , z] = point(0, 0, u),
+    sill = g(x, z) - y
+  box(0.04, sill + 1.2, u, 0.1, 2.4, 1.1, wood)
+  box(0.1, sill + 1.60, u, 0.03, 1.2, 0.72, glass)
+  for (const s of [-1, 1])
+    box(0.12, sill + 1.2, u + s * 0.59, 0.064, 2.4, 0.085, metal)
+  box(0.12, sill + 2.43, u, 0.069, 0.085, 1.265, metal)
+  box(0.096, sill + 1.05, u + 0.45, 0.02, 0.39, 0.087, metal)
+  for (const offset of [-0.122, 0.122])
+    box(0.14, sill + 1.05 + offset, u + 0.45, 0.086, 0.038, 0.042, flashing)
+  box(0.185, sill + 1.05, u + 0.45, 0.039, 0.284, 0.042, flashing)
+  // The threshold is let into the ground to cover the slight cross fall.
+  box(0.14, sill - 0.04, u, 0.28, 0.16, 1.3, flashing)
+}
+
 // Inner and outer sections are [back, front, half-width] on the east face.
 function membraneRoof(b, { box, point }, tilePlan, y, H) {
   const { outer, inner, crest, deck } = tilePlan
@@ -240,13 +258,16 @@ export function chester(b, o, g) {
     } else {
       side.box(0.055, 5.43, 0, 0.14, 0.2, D, '#decbb3')
       for (let j = -6; j <= 6; j++) {
-        side.opening(
-          j * 3.48,
-          1.59,
-          j === -6 || j === 6 ? 0.95 : 1.35,
-          2.12,
-          Math.abs(j) === 6,
-        )
+        // The north campus door takes the place of one lower window.
+        if (s < 0 && j === -5) northDoor(side, y, g)
+        else
+          side.opening(
+            j * 3.48,
+            1.59,
+            j === -6 || j === 6 ? 0.95 : 1.35,
+            2.12,
+            Math.abs(j) === 6,
+          )
         side.opening(j * 3.48, 5.63, 2.18, 1.69, false, 4)
       }
       for (let j = -1; j <= 1; j++) back.opening(j * 3.02, 5.65, 2.48, 1.67)
