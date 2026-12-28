@@ -29,6 +29,7 @@ import { noyesRoof } from './noyesNorth'
 import { joint, centerDeck } from './engineeringPlan'
 import { flightRoofs } from './flightRoofs'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
+import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantMooreWalk } from './mooreWalk'
@@ -849,6 +850,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (size > 5 && crowded(x, z)) return
     const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
     if (k === 0 && size > 6 && phase < 0.145) k = 4
+    // Reuse the existing two Wilson instances and their seeded variants.
+    if(x>-223 && x< -221 && z>17 && z<18.5)[x,z,k,size]=churchTrees[0]
     // In the walk-through the trunk clears the rack on the garden
     // side of the wall. B23 puts the high crown over the walk.
     if (x > 25 && x < 29.82 && z > 26.52 && z < 30) {
@@ -1232,10 +1235,13 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   plantCloister(trees,patioShade)
   pagePlanting(trees,patioShade)
   lindeTrees(trees,patioShade)
+  morrisroeTree(trees,patioShade)
+  // A second crown immediately north of South Mudd's west entrance.
+  trees.push([-227.64,167.85,3,7.91,0,0,false,1.14])
+  disk(-227.64,167.85,2.3,'#27342145')
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
-  morrisroeTree(trees,patioShade)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
@@ -1281,8 +1287,9 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         if (spread) seed = Math.floor(Math.abs(x * 313323 + z * 65317)) + 1
         const base = forked ? oliveTreeLevel(x,z) ?? mallTreeHeight(x,z,ground) : ground(x,z)
         obj.position.set(x, base - 0.12, z)
-        const radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
+        let radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
           terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
+        if (x===churchTrees[0][0] && (z===churchTrees[0][1]||z===churchTrees[1][1])) radius = h*.64
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         // Break up repeated crown silhouettes along the Gene Pool and

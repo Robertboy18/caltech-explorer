@@ -81,10 +81,18 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   expect(sheet).toBeDefined()
   expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
   const rows = painted.filter(p => p.canvas === sheet)
-  expect(rows).toHaveLength(19)
+  expect(rows).toHaveLength(29)
+  // Two separate Steele Lab plaques. No leftover canvas facing the lawn.
+  for(const name of ['HARRY G. STEELE','ELECTRICAL SCIENCES']) {
+    expect(rows.filter(p=>p.args[0]===name)).toHaveLength(2)
+    expect(painted.filter(p=>p.args[0]===name)).toHaveLength(2)
+  }
+  for(const name of ['LABORATORY OF','LABORATORY','OF'])
+    expect(rows.filter(p=>p.args[0]===name)).toHaveLength(1)
   expect(rows.find(p=>p.args[0]==='STEELE HOUSE').font).toBe('bold 57px sans-serif')
   expect(rows.find(p=>p.args[0]==='CENTRAL').font).toBe('bold 35px sans-serif')
   for (const expected of ['DANIEL GUGGENHEIM', 'FOR TRANSLATIONAL RESEARCH',
+      'RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS',
       'RESNICK','INSTITUTE','LIQUID','ALLIANCE',
       'THE KECK CENTER','IN HONOR OF W.M. KECK JR.',
       'STEELE HOUSE','CENTRAL','ENGINEERING','SERVICES','367','Caltech'])

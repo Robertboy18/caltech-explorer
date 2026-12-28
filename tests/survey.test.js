@@ -335,11 +335,19 @@ test('Firestone screen clears the drive and both lab stoops rise from Olive Walk
 test('Wilson approach rises to the South Mudd landing without a drop at the top',()=>{
   const steps=stepIndex(), z=182.18
   streetGardens({steps,box(){},quad(){},shape(){},cyl(){},tread:(...a)=>steps.add(...a)},ground)
-  const surface=x=>steps.height(x,z,ground(x,z))
-  const foot=surface(-223.85)
-  expect(surface(-221.8)-foot).toBeCloseTo(.75,1)
-  for(let j=0;j<5;j++)expect(surface(-223.62+j*.36)-foot).toBeCloseTo(.15*(j+1),1)
-  expect(surface(-222.18)).toBeCloseTo(surface(-221.8),1)
+  // The B23 grade break is at x -230. Check all five risers and both
+  // lanes. The former flight is now the level part of this same approach.
+  for(const lane of [z-.95,z+.92]){
+    const surface=x=>steps.height(x,lane,ground(x,lane))
+    const foot=surface(-230.05)
+    expect(surface(-227.85)-foot).toBeCloseTo(.75,2)
+    const centers=[-229.81,-229.43,-229.05,-228.67,-228.24]
+    for(let j=0;j<5;j++) expect(surface(centers[j])-foot).toBeCloseTo(.15*(j+1),2)
+    expect(surface(-228.24)).toBeCloseTo(surface(-227.85),2)
+    expect(steps.blocked(-229,lane,.52)).toBe(false)
+    expect(surface(-223.85)).toBeCloseTo(surface(-221.8),2)
+  }
+  expect(steps.blocked(-229,z,.22)).toBe(true)
   expect(steps.blocked(-223,z,.52)).toBe(false)
 })
 

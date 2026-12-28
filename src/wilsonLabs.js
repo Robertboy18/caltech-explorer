@@ -1,11 +1,15 @@
+import { steeleWest, steeleReturn } from './steeleWest'
+import { muddWest } from './muddWest'
+import { churchTrees, wilsonFlights, kerckhoffEntryZ, kerckhoffSill } from './wilsonFlights'
 import { engineeringEnd } from './keckEngineering'
 import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
 import { ConeGeometry } from 'three'
 import { muddDoor } from './wilsonGate'
-import { arch } from './labCourt'
+import { arch, carvedMotif } from './labCourt'
 import { hedge, vines, lamp, rack } from './walkDetails'
 import { broad, broadFace, broadGrounds } from './broadCenter'
+import { churchEntry } from './chemistry'
 
 const white='#f6f1e6', limestone='#dac6a7', metal='#b3b6b5', iron='#363636', pane='#243440'
 const sides=[-1,1]
@@ -59,7 +63,6 @@ export function steppedLabs(b,o){
 }
 
 // Estimated Wilson entrance centers shared by the facades and stair flights.
-const kerckhoffEntryZ=64.56
 
 function woodenPair(box,center,landing){
   const h=3.83-landing
@@ -98,6 +101,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     return true
   }
   if(code==='096')return broadFace(b,o,i,L,plane,box,pos,ground)
+  if(code==='021' && i===4)return muddWest(b,o,L,plane,box,pos)
   if(code==='036'){
     if(i===11){
       box(m,3.58,6.48,.17,1.24,2.55,metal)
@@ -139,11 +143,13 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
       window(u,6.41,1.82,2.86,4,6)
     }
     if(!north){
+      // One carved column midway between each pair of upper triplets.
+      for(const s of sides)for(const y of [9.78,10.51,11.24])carvedMotif(box,center+s*2.36,y)
       box(center,4.25,3.27,.2,.65,1.53,limestone)
       box(center,5.16,3.24,.053,1.36,.07,iron)
       for(let j=-9;j<=9;j++)box(center+j*.17,4.72,.032,.9,1.36,.04,iron)
     }
-    woodenPair(box,center,(north?.99:ground(x,z+center)+.745)-base)
+    woodenPair(box,center,(north?.99:kerckhoffSill)-base)
     for(const s of sides){
       box(center+s*1.28,1.96,.27,4,.19,.33,limestone)
       if(!north)box(center+s*2.21,2.47,.23,.54,.32,.24,iron)
@@ -153,10 +159,10 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
   if(code==='029'&&i>=3&&i<=7){
     wall()
     if(i===5){
-      window(m,5.43,L,10.76,3,6,.52)
-      for(let j=0;j<3;j++)for(const s of sides)
-        b.box(-212.57,base+5.17+j*2.15,20.36,.09,.094,4.55,"#546168",0,0,s*.5)
-      window(m,1.84,3.72,3.47,3,1,.75)
+      // West entrance from the tour at 68s (bfud): the north pattern, a
+      // little lower, with its outer jambs held inside the 4.05m edge.
+      churchEntry(b,m,plane,box,pos,{leaf:2.27,rise:4.9,jamb:.05})
+      box(m,7.36,L,.38,.12,.32,'#aaa79e')
     }
     if(i===3||i===7)window(m,5.25,.82,5.51,1,3)
     return true
@@ -176,7 +182,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     }
     return true
   }
-  if(code==='021'&&[2,4,5,6,7,8,9].includes(i)){
+  if(code==='021'&&[2,5,6,7,8,9].includes(i)){
     wall()
     const n=Math.round(L/1.94),pitch=L/n
     const courtyard=i===7||i===8
@@ -235,7 +241,15 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
   }
   if(code==='079'||code==='081'){
     // Powell-Booth's south portal stands against darker, jointed sand.
-    wall(code==='079'&&i===17?'#a79884':'#e6e1d2')
+    wall(code==='079'&&i===17?'#a79884':code==='081' && i===0?'#d5c3a3':'#e6e1d2')
+    if (code==='081' && i===21) {
+      steeleWest(base,L,plane,box)
+      return true
+    }
+    if (code==='081' && (i===0 || i===2)) {
+      steeleReturn(i,base,L,box)
+      return true
+    }
     // The north wall runs east to west. Leave the Watson landing and
     // the entrance directly below it clear of full-height window piers.
     const link=code==='081'&&i===18
@@ -247,11 +261,11 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
         for(const d of sides)box(u+d*.11,v+1.1,.043,.51,.22,.09,'#c6ac75')
       }
     }
-    const n=code==='079'?({8:6,26:6})[i]:({7:6,8:3,11:4,14:3,18:4,21:9})[i]
+    const n=code==='079'?({8:6,26:6})[i]:({7:6,8:3,11:4,14:3,18:4})[i]
     if(n){
       const powell=code==='079'
       const pitch=powell?4.93:Math.min(4.93,L/n)
-      const start=powell||i===21?2.04:pitch/2
+      const start=powell?2.04:pitch/2
       for(let j=0;j<n;j++){
         const offset=start+j*pitch
         const u=i===26?L-offset:offset
@@ -318,9 +332,9 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
 }
 
 export const streetTrees=[
-  [-232,-219,1,14],[-225,-227,3,10],[-224,-214,3,7],[-226,28,3,11],[-223,51,3,5],[-232,35,3,7],[-230,46,3,6],[-229,62,3,5],
+  [-232,-219,1,14],[-225,-227,3,10],[-224,-214,3,7],churchTrees[1],[-223,51,3,5],[-232,35,3,7],[-230,46,3,6],[-229,62,3,5],
   [-239.81,30.65,1,20.7],[-231.13,111.82,1,20.6],[-222,137,3,9],[-224,155,3,10],
-  [-223,176,3,6],[-213,189.04,1,19],[-197,186,3,7],[-177,186,1,16],
+  [-227.05,175.4,3,7.28],[-213,189.04,1,19],[-197,186,3,7],[-177,186,1,16],
   [-167,179,3,9],[-151,179,3,8],[-133,182,3,9],[-115,182,3,7],
   ...[-102,-90,-77,-58,-51].map((x,i)=>[x,181,i===4?1:3,i===4?16:8+i%3]),
   [8,189.82,1,16],[26,189.89,1,18],[65,-84,3,10],[64,-58,3,9],[87,-87,3,11],
@@ -467,19 +481,7 @@ export function streetGardens(b,g){
     hedge(b,g,88,-75+s*10,0,s*8,1.17)
     hedge(b,g,68.7+s*6,-.3,s*15,0,.86)
   }
-  for(const [x,z,w] of [[-212,42,5.94],[-212.2,kerckhoffEntryZ,3.1],[-212.28,20.35,6],[-222,182.18,3.3]]){
-    const mudd=x===-222
-    const a=mudd?g(x-1.8,z):g(x,z)
-    if(mudd){
-      b.steps.flight(x-1.8,z,1,0,1.8,w-.19,true)
-      // The graded pavement already forms the landing at the top tread.
-    }
-    for(let j=0;j<5;j++)b.tread(x-.18-j*.36,a+.14-j*.15,z,.37,1.21,w,'#b77d61')
-    for(const s of sides){
-      for(const j of [0,4])b.box(x-.18-j*.36,a+1.18-j*.15,z+s*(w/2-.16),.06,.98,.06,iron)
-      b.box(x-.9,a+1.36,z+s*(w/2-.16),1.81,.064,.06,iron,0,.395)
-    }
-  }
+  wilsonFlights(b,g,y+.745)
   for(let j=0;j<6;j++){
     rack(b,g,62+j*.96,-66)
     rack(b,g,86+j*.92,-81)

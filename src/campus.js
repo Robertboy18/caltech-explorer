@@ -480,8 +480,6 @@ export function details(scene, b, ground, data, deck) {
   for(const [i,line] of ['W. M. KECK','ENGINEERING','LABORATORIES','ANDREW AND PEGGY CHERNG','DEPARTMENT OF MEDICAL ENGINEERING'].entries())
     sign(48.24,-108.63,keckLevel+[2.47,2.14,1.81,1.39,1.16][i],3.13,line,PI,null,'#ded6c5',i<3?.3:.16)
   sign(60.4,-71.31,3.94,12.6,'W M   K E C K   E N G I N E E R I N G   L A B O R A T O R I E S',PI/2,null,ivory,.39)
-  for(const [i,line] of ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'].entries())
-    sign(92.82,-81.6,3.43-i*.55,3.61,line,-PI/2,'#f3eee5','#353331',.56)
   for(const [i,line] of ['EUDORA HULL SPALDING','LABORATORY OF ENGINEERING'].entries())
     sign(68.7,1.28,5.47-i*.52,5.91,line,PI,null,'#373333',.48)
   for(const [i,line] of ['THE RONALD AND MAXINE LINDE','CENTER FOR GLOBAL ENVIRONMENTAL SCIENCE'].entries())

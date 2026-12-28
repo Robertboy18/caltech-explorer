@@ -113,9 +113,51 @@ export function schlingerWest(o,i,len,plane,box,pos,ground){
 const churchRacks = [3.25, 4.61, 5.97]
 const rackDepth = 1.8, rackLength = 1.65, rackWidth = .055
 
+const churchStone = '#aaa79e'
+
+function churchLattice(b,plane,pos,x,y,w,h,cols,rows,span=1){
+  plane(x-w/2,y,w,h,.04,glass)
+  const a=w/cols,c=h/rows
+  // Run the long strips continuously above each pair of doors, clipping
+  // their ends to the top and bottom of the screen. The side grids are
+  // short individual crosses. The glazing hides the back of each strip.
+  const r=.014/Math.hypot(a,c)
+  for(let j=0;j<cols;j+=span)for(let k=1-span;k<rows;k++)
+    for(const s of [-1,1]){
+      const left=x-w/2+j*a, start=y+(s>0?k:rows-k)*c
+      const from=Math.max(0,-k), to=Math.min(span,rows-k)
+      const point=(t,offset)=>pos(left+t*a-offset*s*c*r,start+t*s*c+offset*a*r,.12)
+      b.quad(point(from,-1),point(to,-1),point(to,1),point(from,1),churchStone)
+    }
+}
+
+// Four doors and the screened transom, 4m wide and centred on u. Shared by
+// Church's north and west entrances; callers add their own surrounds.
+export function churchEntry(b,u,plane,box,pos,{leaf=2.38,rise=5.1,jamb=.071}={}){
+  // Part 1 of the walk at 15:31–15:37 shows six crosses across four
+  // panes. The pale second band and aluminum frame sit behind the screen.
+  const sill=leaf, step=rise/5
+  churchLattice(b,plane,pos,u,sill,4,rise,6,5,3)
+  plane(u-2,sill+step,4,step,.065,'#93a7ac')
+  for(let i=1;i<5;i++) plane(u-2,sill+i*step-.025,4,.05,.086,silver)
+  for(const x of [u-1,u,u+1]) plane(x-.027,sill,.054,rise,.104,silver)
+  for(const offset of [-2,-1,0,1,2]) box(u+offset,leaf/2,jamb,leaf,.145,.095,silver)
+  for(const s of [-1,1]){
+    // Four glazed leaves in a continuous aluminum frame with push bars.
+    const pair=u+s
+    plane(pair-1,0,2,leaf,.065,glass)
+    for(const offset of [-.5,.5]){
+      plane(pair+offset-.464,0,.928,.26,.165,silver)
+      box(pair+offset,1,.92,.062,.207,.067,silver)
+      for(const end of [-.39,.39])box(pair+offset+end,1,.038,.042,.122,.12,silver)
+    }
+    box(pair,leaf-.035,2,.07,.145,.095,silver)
+  }
+}
+
 // Church's projecting north entrance is centred on the path.
 export function churchFront(b,o,i,len,plane,box,pos){
-  const stone='#aaa79e', wall='#e5dbca', u=len/2
+  const stone=churchStone, wall='#e5dbca', u=len/2
   plane(0,-4,len,o.h+4,0,wall)
   if(i!==0){
     if(len<5)return
@@ -142,41 +184,11 @@ export function churchFront(b,o,i,len,plane,box,pos){
     for(let k=1;k<4;k++)box(x+.61,9.26+k*.55,1.22,.05,.08,.06,frame)
   }
   box(u,11.54,7.82,.18,.15,.32,stone)
-  function lattice(x,y,w,h,cols,rows,span=1){
-    plane(x-w/2,y,w,h,.04,glass)
-    const a=w/cols,c=h/rows
-    // Run the long strips continuously above each pair of doors, clipping
-    // their ends to the top and bottom of the screen. The side grids are
-    // short individual crosses. The glazing hides the back of each strip.
-    const r=.014/Math.hypot(a,c)
-    for(let j=0;j<cols;j+=span)for(let k=1-span;k<rows;k++)
-      for(const s of [-1,1]){
-        const left=x-w/2+j*a, start=y+(s>0?k:rows-k)*c
-        const from=Math.max(0,-k), to=Math.min(span,rows-k)
-        const point=(t,offset)=>pos(left+t*a-offset*s*c*r,start+t*s*c+offset*a*r,.12)
-        b.quad(point(from,-1),point(to,-1),point(to,1),point(from,1),stone)
-      }
-  }
-  // Part 1 of the walk at 15:31–15:37 shows six crosses across four
-  // panes. The pale second band and aluminum frame sit behind the screen.
-  const sill=2.38, step=5.1/5
-  lattice(u,sill,4,5.1,6,5,3)
-  plane(u-2,sill+step,4,step,.065,'#93a7ac')
-  for(let i=1;i<5;i++) plane(u-2,sill+i*step-.025,4,.05,.086,silver)
-  for(const x of [u-1,u,u+1]) plane(x-.027,sill,.054,5.1,.104,silver)
+  churchEntry(b,u,plane,box,pos)
   box(u,7.7,4.8,.38,.12,.32,stone)
-  for(const offset of [-2,-1,0,1,2]) box(u+offset,1.19,.071,2.38,.145,.095,silver)
   for(const s of [-1,1]){
-    // Four glazed leaves in a continuous aluminum frame with push bars.
-    const pair=u+s
-    plane(pair-1,0,2,2.38,.065,glass)
-    for(const offset of [-.5,.5]){
-      plane(pair+offset-.464,0,.928,.26,.165,silver)
-      box(pair+offset,1,.92,.062,.207,.067,silver)
-    }
-    box(pair,2.345,2,.07,.145,.095,silver)
     box(u+s*2.2,3.75,.39,7.5,.12,.32,stone)
-    lattice(u+s*5,1,.82,2.6,3,6)
+    churchLattice(b,plane,pos,u+s*5,1,.82,2.6,3,6)
     box(u+s*3.55,2.32,.24,.7,.11,.2,frame)
     box(u+s*3.55,2.32,.16,.56,.22,.06,'#f2deb0')
     box(u+s*4.93,.24,5.26,1.47,3.51,.24,wall)

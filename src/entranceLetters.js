@@ -40,9 +40,9 @@ export function entranceLetters(scene, buildings, ground) {
     ['LIQUID','SUNLIGHT','ALLIANCE'], '#f5f3ed', 'right')
   // The mall entrance at Kerckhoff is separate from the Wilson sign.
   const mall = base('027',-130,77.75)
-  label([8,256,1056,98], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
+  label([8,256,816,76], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
     ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
-  label([8,400,1120,105], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
+  label([8,400,832,78], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
     ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
   label([1080,256,464,124], [lindeFace-.081,lindeSill+4.02,lindeAxis], 2.12,.56,-Math.PI/2,
     ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS'], '#302a25', 'center', 'sans-serif', 'bold ')
@@ -63,6 +63,12 @@ export function entranceLetters(scene, buildings, ground) {
     ['367'], '#4b4740', 'center', 'sans-serif')
   label([1872,473,151,30], [210.599,ground(210.5,-183.92)+.866,-183.92], .872,.173,Math.PI/2,
     ['Caltech'], '#fff7e4', 'center', 'sans-serif', 'bold ')
+  // The west and southwest faces have different line breaks. The former
+  // is under the canopy, the latter on the return south of the lawn.
+  label([843,244,218,135], [92.697,2.34,-119.0], 1.21,.75,-Math.PI/2,
+    ['HARRY G. STEELE','LABORATORY','OF','ELECTRICAL SCIENCES'], '#372c24', 'center', 'serif', 'bold ')
+  label([860,394,261,109], [96.9,2.55,-78.677], 1.98,.826,.00169,
+    ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'], '#432e25', 'center', 'serif', 'bold ')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4

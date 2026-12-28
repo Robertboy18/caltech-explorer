@@ -285,9 +285,12 @@ export function terrainSampler({ relief, near }, data) {
       h = blend(h, -5.11, T.MathUtils.smoothstep(margin,0,3))
     }
     // South Mudd. Lower the approach, keeping the top tread at the colonnade.
-    if(x>-231 && x<-217 && Math.abs(z-182.18)<5){
-      const apron=-.83+.75*T.MathUtils.clamp((x+223.8)/1.8,0,1)
-      h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
+    if (x>-236 && x<-217 && z>174 && z<186) {
+      const {clamp, smoothstep} = T.MathUtils
+      const apron = -.83 + .75*clamp((x+230)/2,0,1)
+      const weight = smoothstep(Math.min(x+236,-217-x),0,2.8) *
+        smoothstep(z,174,179) * smoothstep(186-z,0,2.05)
+      h=blend(h,apron,weight)
     }
     h = fieldGrade(x,z,h)
     if (x > -158 && x < -104 && z > -183 && z < -150) h = glanvilleGrade(x, z, h)

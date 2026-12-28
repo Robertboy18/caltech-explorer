@@ -160,6 +160,44 @@ function entrance(o,u,pos,ground,box,plane){
   box(u,y+3,2.52,.15,.51,1.19,cream)
 }
 
+// Small pale lobes and a boss on a shadowed square, drawn with wall boxes
+// so faces without the batch can use them too. Relief depth is estimated.
+export function carvedMotif(box,u,y,r=.27){
+  box(u,y,2*r,2*r,.05,.1,'#918370')
+  for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+    const size=r*(dx&&dy?.32:dx||dy?.5:.46)
+    box(u+dx*r*.62,y+dy*r*.62,size,size,dx||dy?.11:.13,.08,cream)
+  }
+}
+
+// Kerckhoff's exposed north return, from the Alles corner to Wilson.
+// Window centers are campus x, read from bfudwF9ideA at 70.85 seconds.
+const northReturn={
+  corner:-183.13, end:-212.18,
+  broad:[-185.1,-189.9,-194.6,-199.2],
+  groups:[-203.9,-208.2], // The second group is estimated.
+  spacing:1.2, spacer:-206.05,
+}
+// The exposed part ends at the Alles corner, partway along a single
+// 70 m GIS edge. Preserve the bays east of it and the full-wall ground floor.
+function northStart(o,len,pos){
+  if (o.code!=='027') return Infinity
+  const [x,,z]=pos(0,0,0), [end,,Z]=pos(len,0,0)
+  if (Math.abs(end-northReturn.end)>.1 || Math.abs(Z-56.31)>.1 ||
+      Math.abs(z-Z)>.15 || x<northReturn.corner-.01) return Infinity
+  return (x-northReturn.corner)*len/(x-end)
+}
+function returnBays(box,pos,upper,sash){
+  const {broad,groups,spacing,spacer}=northReturn
+  const along=x=>pos(0,0,0)[0]-x
+  for(const x of broad)upper(along(x))
+  for(const x of groups){
+    sash(along(x),5.03,1.48,2.1)
+    for(const j of [-1,0,1])sash(along(x)+j*spacing,8.76,.68,2.61)
+  }
+  for(const y of [9.23,10.06,10.89])carvedMotif(box,along(spacer),y,.31)
+}
+
 export function labSides(o,i,len,plane,box,pos,ground){
   if(o.code==='037')return lindeHall(o,i,len,plane,box,pos,ground)
   const arms=o.code==='025'
@@ -170,18 +208,21 @@ export function labSides(o,i,len,plane,box,pos,ground){
   plane(0,ceiling,len,o.h-ceiling,0,stucco)
   const start=(kerckhoff&&i===2)||(arms&&i===1) ? depth : 0
   plane(start,-4,end-start,ceiling+4,0,stucco)
-  const {window,upper}=mallBays(len,plane,box,o.code)
+  const {window,upper,sash}=mallBays(len,plane,box,o.code)
   if(len<2.6)return true
   const n=Math.round(len/4.2), pitch=len/n
   // Keep doors aligned with their existing stair landings.
   const oldCount=Math.round(len/(arms?4.4:4))
   const door=oldCount>=4 ? (Math.floor(oldCount/2)+.5)*len/oldCount : -10
   if(door>0)entrance(o,door,pos,ground,box,plane)
+  // The north return has its own upper bays above the regular ground floor.
+  const cutoff=northStart(o,len,pos)
   for(let j=0;j<n;j++){
     const u=(j+.5)*pitch
-    upper(u,pitch>3 && (j<3 || j>=n-3))
+    if(u<cutoff)upper(u,pitch>3 && (j<3 || j>=n-3))
     if(u>start+.83 && u<end-.83 && Math.abs(u-door)>1.85)window(u,.81,1.25,1.93,0)
   }
+  if(cutoff<len)returnBays(box,pos,upper,sash)
   return true
 }
 
