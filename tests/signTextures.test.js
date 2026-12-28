@@ -27,10 +27,10 @@ beforeAll(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
-// Every campus sign is a plane with its own painted canvas. The Baxter, Ramo
+// Measure standalone planes independently from the entrance atlas. Baxter, Ramo
 // and Caltech Hall nameplates have painters of their own.
 const elsewhere = /BAXTER|C A L T E C H|Ramo/
-function signs() {
+function signs(atlas = false) {
   painted.length = 0
   const scene = new T.Scene()
   // Furniture and contacts are recorded elsewhere. Only the signs matter here.
@@ -43,6 +43,7 @@ function signs() {
     blooms: [],
   }
   details(scene, new Batch(steps, []), () => 0, data, new Batch(steps, []))
+  if (atlas) return scene.getObjectByName('Entrance lettering')
   const theirs = new Set(painted.filter((p) => elsewhere.test(p.args[0])).map((p) => p.canvas))
   const drawn = new Set(painted.map((p) => p.canvas).filter((c) => !theirs.has(c)))
   return scene.children.filter((m) => m.geometry?.type === 'PlaneGeometry' && drawn.has(m.material.map?.image))
@@ -69,7 +70,13 @@ test('every campus sign is painted at its own size', () => {
   }
   // The lettering keeps its place and share of the canvas.
   const speed = all.find(m => m.geometry.parameters.width === .48 && m.geometry.parameters.height === .65)
-  expect(painted.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')).toHaveLength(1)
+  // Separate north sign at Keck and lettering applied to the east entrance.
+  const cherng = painted.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')
+  expect(cherng).toHaveLength(2)
+  const faces = all.filter(m => cherng.some(p => p.canvas === m.material.map.image))
+  expect(faces).toHaveLength(1)
+  expect(faces[0].position.x).toBeCloseTo(48.24)
+  expect(faces[0].position.z).toBeCloseTo(-108.63 - .081)
   const label = speed.material.map.image
   expect(painted.filter(p => p.canvas === label).map(({args}) => args[0])).toEqual(['SPEED','LIMIT','5','MPH'])
   for (const { canvas, font, sx, sy, args: [word, x, y, maxWidth] } of painted.filter((p) => all.some((m) => m.material.map.image === p.canvas))) {
@@ -97,8 +104,17 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   expect(sheet).toBeDefined()
   expect(sheet.width * sheet.height).toBeLessThanOrEqual(2048*512)
   const rows = painted.filter(p => p.canvas === sheet)
-  const newPlates = ['CRELLIN','CHURCH','1966']
-  expect(rows.filter(p=>!newPlates.includes(p.args[0]))).toHaveLength(30)
+  const newPlates = ['CRELLIN','CHURCH','1966', 'ANDREW & PEGGY CHERNG', 'DEPARTMENT OF',
+    'MEDICAL ENGINEERING', 'GATES · THOMAS', 'LABORATORY OF ENGINEERING']
+  // The north Linde plaque repeats all three lines of the west inscription.
+  const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
+  const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]))
+  expect(historic).toHaveLength(27)
+  for (const text of linde) {
+    const copies = rows.filter(p => p.args[0] === text)
+    expect(copies).toHaveLength(2)
+    expect(copies[0].args[1]).not.toBe(copies[1].args[1])
+  }
   for (const mark of newPlates) expect(rows.filter(p=>p.args[0]===mark)).toHaveLength(1)
   expect(rows.filter(p=>p.args[0]==='WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING')).toHaveLength(1)
   // Two separate Steele Lab plaques. No leftover canvas facing the lawn.
@@ -111,7 +127,6 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   expect(rows.find(p=>p.args[0]==='STEELE HOUSE').font).toBe('bold 57px sans-serif')
   expect(rows.find(p=>p.args[0]==='CENTRAL').font).toBe('bold 35px sans-serif')
   for (const expected of ['DANIEL GUGGENHEIM', 'FOR TRANSLATIONAL RESEARCH',
-      'RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS',
       'RESNICK','INSTITUTE','LIQUID','ALLIANCE',
       'THE KECK CENTER','IN HONOR OF W.M. KECK JR.',
       'STEELE HOUSE','CENTRAL','ENGINEERING','SERVICES','367','Caltech'])
@@ -140,12 +155,37 @@ test('the Annenberg inscription spans the two north doors including the technolo
 
 test('pasted letters on a building do not emboss entire rectangular plaques in the depth buffer', () => {
   const plates = signs()
-  const positions = painted.filter(({args:[text]}) => ['W. M. KECK','MOORE LABORATORY','ANDREW & PEGGY CHERNG'].includes(text))
+  const standalone = new Set(plates.map(m => m.material.map.image))
+  const positions = painted.filter(p => standalone.has(p.canvas)).filter(({args:[text]}) => ['W. M. KECK','MOORE LABORATORY','ANDREW & PEGGY CHERNG'].includes(text))
   expect(positions).toHaveLength(4)
   for (const {canvas} of positions) {
     const plate = plates.find(m => m.material.map.image === canvas)
     expect(plate.material.depthWrite).toBe(false)
   }
+})
+
+test('the entrance atlas cuts out its background on all inscriptions', () => {
+  const atlas = signs(true)
+  const texture = atlas.material.map.image
+  expect(atlas.material.alphaTest).toBeGreaterThan(0)
+  expect(atlas.material.transparent).toBe(true)
+  const rows = painted.filter(p => p.canvas === texture)
+  expect(rows).toHaveLength(41)
+  expect(rows.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')).toHaveLength(1)
+  // Avoid bleeding between neighboring rectangles, including the new smaller labels.
+  const uv = atlas.geometry.getAttribute('uv')
+  const rects = []
+  for (let i = 0; i < uv.count; i += 4) {
+    const l = uv.getX(i), r = uv.getX(i+2), b = uv.getY(i), t = uv.getY(i+2)
+    expect(0 <= l && l < r && r <= 1 && 0 <= b && b < t && t <= 1).toBe(true)
+    for (const q of rects) {
+      const dx = Math.max(l-q.r, q.l-r) * texture.width
+      const dy = Math.max(b-q.t, q.b-t) * texture.height
+      expect(Math.max(dx,dy), `atlas rectangles ${q.index} and ${i/4}`).toBeGreaterThanOrEqual(2)
+    }
+    rects.push({l, r, b, t, index:i/4})
+  }
+  expect(rects).toHaveLength(22)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {
