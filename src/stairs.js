@@ -18,6 +18,7 @@ import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hall
 import { northPorch } from './northPorch'
 import { spaldingSteps } from './spaldingSteps'
 import { houseSteps } from './houseCourts'
+import { labSteps } from './jorgensenRamp'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
@@ -132,6 +133,7 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
+  labSteps(b)
   northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)

@@ -240,6 +240,11 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         // The Keck glazing and the two chairs sit on a pale, clear apron.
         (x > -111.71 && x < -100.7 && z > -223.18 &&
           z < -218.00 - .19*(x+110.71)) ||
+        // The western approach climbs through the planted island to Jorgensen.
+        (x>117.53 && x<121.85 && z> -28.4 && z< -22.15) ||
+        (x>121.8 && x<128.65 && z> -28.42 && z< -25.2) ||
+        (x>126.27 && x<128.2 && z> -31.8 && z< -27.8) ||
+        (x>121.2 && x<126.03 && Math.abs(z+18.7)<.34) ||
         // Trim the ferns under Tolman's shuttered windows and beside the tables.
         (x > -97.6 && x < -90.1 && z > -229.6 && z < -222.27) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
@@ -247,6 +252,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       list.push(null)
       return
     }
+    if(x>120.95 && x<126.45 && z> -19.45 && z< -15.55)h=Math.min(h,.19)
     h=studyBedHeight(x,z,broadBedHeight(x,z,h))
     if (!h) {
       list.push(null)

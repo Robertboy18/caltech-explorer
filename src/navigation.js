@@ -84,7 +84,8 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // and covered galleries. Keep the wider cart envelope.
   // The screened link behind Bechtel's north landing has physical guards.
   // A wider building margin would trap a walker under its first deck.
-  const narrow = broadPassage(x,z) || (x>199 && x<204.3 && z> -193.6 && z< -186.2) ||
+  const narrow = broadPassage(x,z) ||
+    (x>125.7 && x<138.96 && z> -33 && z< -30) || (x>199 && x<204.3 && z> -193.6 && z< -186.2) ||
     // Keep the walk along Tolman–Bacher open under the ends of the tiles.
     (x> -91.25 && x< -89.6 && z> -236.72 && z< -228.45) ||
     (x> -20 && x< -18.69 && z>145.13 && z<147.19) ||

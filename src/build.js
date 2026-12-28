@@ -793,6 +793,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // The two small gate/door patches are also repainted below. Keep
   // unmodified samples for deterministic plant placement on other blocks.
   const patches = [
+    [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
     [2164, 1478, 20, 27],

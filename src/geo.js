@@ -1,4 +1,5 @@
 import { synchrotronHeight, serviceProjection } from './synchrotronWing'
+import { underPortal, portalRoof, portalHit } from './jorgensenPlan'
 import { entryRecess } from './mooreSouthPlan'
 import { mooreHeight, mooreOverhang } from './mooreRoof'
 import { schlingerAwning } from './schlingerEntry'
@@ -126,6 +127,7 @@ export function roofAt(b, x, z, eye) {
   }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '080' && z> -44.22) return portalRoof
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
   if (b.code === '051') return b.base + centerRoof(x,z)
@@ -223,6 +225,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       const cap = averyCap(x,z)
       if (cap !== undefined) return y < cap + .45
     }
+    if (b.code === '080' && portalHit(x,z,y,y,0)) return true
     if (b.code === '096' && (broadSolid(x, z, y - b.base) ||
         broadContact(x,z,y,y,0) !== undefined)) return true
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
@@ -293,6 +296,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
+      !(b.code==='080' && underPortal(x,z,y-b.base)) &&
       !(b.code==='093' && entryRecess(x,z,y)) &&
       !(b.code==='096' && broadOpen(x,z,y-b.base)) &&
       floorSolid(b,x,z,y) &&
@@ -396,6 +400,7 @@ export function buildingIndex(buildings) {
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
         if(cap!==undefined)return cap
       }
+      if(o.code==='080' && portalHit(x,z,Math.max(bottom,top-1.37),top))return portalRoof
       if(o.code==='096'){
         const h=broadContact(x,z,Math.max(bottom,top-1.37),top)
         if(h!==undefined)return h

@@ -1,3 +1,4 @@
+import { jorgensenSign } from './jorgensenRamp'
 import { laneSign } from './mooreLane'
 import { drum } from './auditoriumPlan'
 import { auditoriumApron as drumApron } from './auditoriumApron'
@@ -384,6 +385,7 @@ export function details(scene, b, ground, data, deck) {
   }
   hallNameplate(scene, ground(...hall.terrace))
   residences(b, ground, sign)
+  jorgensenSign(b, ground, sign, b.contacts)
   // Speed plate beside the red curb, seen approaching the west arch.
   sign(...laneSign,1.96,.48,(ctx,w,h)=>{
     ctx.strokeStyle=ctx.fillStyle

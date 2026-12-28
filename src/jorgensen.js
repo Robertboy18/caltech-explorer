@@ -1,3 +1,5 @@
+import { apronEdge } from './jorgensenPlan'
+import { labMetal } from './jorgensenRamp'
 import { facade } from './campus'
 import { pane, table, grasses, graphite, oak } from './commons'
 const silver = '#bbb9b1',
@@ -80,7 +82,8 @@ export function jorgensen(b, glass, o, ground) {
   // Glazed pavilion and illuminated soffit. The two white portal frames
   // follow the front step and the wall behind the vestibule.
   const f = facade(b, 131.78, y, -31.58, 0)
-  f.box(0, -0.27, -6.6, 10.67, 0.64, 13.1, '#d3d3cf')
+  // The last 1.32 m are the walkable threshold in labSteps.
+  f.box(0, -0.27, -7.26, 10.67, 0.64, 11.78, '#d3d3cf')
   f.box(0, 4.73, -6.65, 10.85, 0.33, 12.87, '#afa99c')
   f.box(0, 4.54, -6.6, 10.47, 0.12, 12.98, oak)
   for (let k of [-1, 1]) {
@@ -106,50 +109,30 @@ export function jorgensen(b, glass, o, ground) {
     f.box(q, v, -1.45, 0.066, h, 0.076, '#484840')
   }
   entrance(f)
-  for (let j = 0; j < 4; j++)
-    f.box(
-      0,
-      -0.05 - j * 0.117,
-      -0.68 + j * 0.44,
-      5 + j * 0.42,
-      0.215,
-      1.78,
-      '#c1bcb3',
-    )
+  labMetal(b)
   f.box(0, 2.97, -1.36, 10.6, 0.1, 0.1, charcoal)
   f.box(0, 3.41, -1.49, 10.71, 0.074, 0.128, charcoal)
   table(b, 131.78, y + 0.075, -37.1)
-  // Terrace, sloping planting edges and handrails.
+  // Leave the ramp and crossing clear above the short planting edges.
   for (const s of [-1, 1]) {
-    // The facade helper only rotates around Y. Pitch the bar directly
-    // and derive each post head from the same line.
-    const x = 131.78 + s * 2.63, pitch = .215
-    b.box(x,y+.66,-30.6,.046,.054,2.88,silver,0,0,pitch)
-    for (const offset of [-.98,.9]) {
-      const z = -30.6 + offset
-      const head = y+.66-offset*Math.tan(pitch)
-      const foot = Math.min(ground(x,z),y-.34)-.09
-      b.box(x,(head+foot)/2,z,.044,head-foot,.044,silver)
-    }
     // Follow the straight terrace and the west quadratic in surfaces.js.
     const edge = z => {
       const t = (24-Math.sqrt(576-36*(z+30)))/18
-      return s>0 ? 135 : Math.min(128,130-4*t-3*t*t)
+      return s>0 ? apronEdge(z) : Math.min(128,130-4*t-3*t*t)
     }
-    for (let i=0;i<14;i++) {
+    for (let i=s>0?0:2;i<14;i++) {
       const z=-30.6+i*.75, a=edge(z), c=edge(z+.75)
       const low=ground(a,z), high=ground(c,z+.75)
       const span=Math.hypot(c-a,.75)
-      b.box((a+c)/2,(low+high)/2+.045,z+.375,.235,.41,
+      b.box((a+c)/2,(low+high)/2-.055,z+.375,.192,.39,
         Math.hypot(span,high-low)+.055,'#ccc4b5',Math.atan2(c-a,.75),0,Math.atan2(low-high,span))
     }
   }
-  const inBed = (x,z) => x>135.45 && z> -30.62+(x-135.68)*.527+.5
+  const inBed = (x,z) => x>apronEdge(z)+.40 && z> -30.62+(x-135.68)*.527+.5
   for (let [x, z, w, d] of [
     [141, -30, 9, 7],
     [138, -24, 7, 4],
+    [134.5, -25.25, 2.4, 9.6],
   ])
     grasses(b, ground, x, z, w, d, Math.round(w * d * 1.8), inBed)
-  for (let x of [118, 125])
-    b.box(x, ground(x, -23) + 0.39, -23, 0.12, 0.98, 0.17, graphite)
 }

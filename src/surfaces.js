@@ -1,3 +1,4 @@
+import { apronEdge } from './jorgensenPlan'
 import { annexPaving } from './annexGarden'
 import { laneSurface } from './mooreLane'
 import { pondOutline, pondLawn } from './lilyEntry'
@@ -38,6 +39,7 @@ export const pondPaving = [
 // The gate video shows two planted beds to the east and a short paved
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
 export function entrySurfaces(c, atlas = false, data) {
+  labBed(c)
   annexPaving(c, atlas)
   // Two shade trees and the tongue of paving beneath the parasol,
   // across the service lane from the West Bridge plaque.
@@ -103,6 +105,24 @@ export function entrySurfaces(c, atlas = false, data) {
   gatePaving(c, atlas)
   annenbergPaving(c, atlas)
   laneSurface(c, atlas, data)
+}
+
+// Restore the bed after the planting survey so its seed stream is unchanged.
+export function labBed(c) {
+  c.save()
+  c.fillStyle = '#648048'
+  c.beginPath()
+  c.moveTo(apronEdge(-30.6), -30.6)
+  c.lineTo(apronEdge(-26.1), -26.1)
+  c.lineTo(apronEdge(-20.1), -20.1)
+  c.quadraticCurveTo(133.04,-18.94,134.9,-18.31)
+  c.lineTo(145.86, -23.13)
+  c.lineTo(146.2, -23.76)
+  c.lineTo(146.29, -24.54)
+  c.lineTo(145.86, -25.26)
+  c.lineTo(135.68, -30.62)
+  c.fill()
+  c.restore()
 }
 
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn
@@ -319,6 +339,11 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=colors['Planting beds']
   c.fillRect(114.9,-33.3,12.25,10.7)
   c.fillStyle=atlas?'#fff9e9':colors.Path
+  // Path 1412 crosses the planted strip below the trees. Continue the
+  // paving to both sides of its three risers and across the upper turn.
+  c.fillRect(117.99,-27.95,3.44,5.85)
+  c.fillRect(121.38,-27.95,7.25,2.28)
+  c.fillRect(126.64,-31.69,1.54,3.98)
   c.fillRect(22,37.19,9,2.52)
   c.fillRect(25.3,32,4.9,25)
   // The Institute arcade tile ends at its columns. Leave the apron concrete.

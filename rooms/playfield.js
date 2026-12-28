@@ -2,6 +2,7 @@
 // connected player's geometry detail or on a browser to answer collisions.
 import { serviceLevel } from '../src/mooreLinkPlan.js'
 import { broadGuardHit, broadLevel, broadPavement } from '../src/broadLanding.js'
+import { jorgensenLevel, labGuardHit, portalHit } from '../src/jorgensenPlan.js'
 import { studyLevel } from '../src/mooreStudySteps.js'
 import { broadContact } from '../src/broadEntrance.js'
 import { lobbyObstacle } from '../src/watsonPlan.js'
@@ -86,7 +87,7 @@ export function arrivalBlock(x, z, bike = false) {
 
 export function sampledLevel(x, z) {
   const stairs = levels.get(tile(x, z))
-  if (stairs) return studyLevel(x, z) ?? broadLevel(x, z) ??
+  if (stairs) return studyLevel(x, z) ?? broadLevel(x, z) ?? jorgensenLevel(x,z) ??
     (stairs.base + stairs.cells[cell(broadPavement(x,z), z)]) / 40
 }
 
@@ -213,6 +214,8 @@ export function flightBlock({ x, y, z }) {
   // The north canopy sits above the metre grid's ground probe. Leave
   // half a packed centimetre on each axis for accepted client poses.
   if (broadContact(x,z,y-1+.005,y+.37-.005,.12-.005*Math.SQRT2)!==undefined) return true
+  if (portalHit(x,z,y-1+.005,y+.37-.005,.115)) return true
+  if (labGuardHit(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2)) return true
   if (broadGuardHit(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2)) return true
   const walls = panels.get(tile(x,z))
   if (walls) {
