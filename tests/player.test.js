@@ -271,3 +271,36 @@ test('a download that keeps arriving is not given up', async () => {
   expect(failed).toEqual([])
   expect(ready).toEqual(['loop'])
 })
+
+test('a mute during a long crossfade starts at the actual level, even on a second toggle', async () => {
+  const { deck, ctx, start } = setup()
+  const { source, fader } = await start(1, 'loop')
+  ctx.currentTime = 4
+  deck.obey({ type: 'silence', fade: 3 })
+  expect(fader.gain.events.at(-1)).toEqual(['line', 0, 7])
+  ctx.currentTime = 5.5
+  deck.obey({ type: 'silence' })
+  expect(fader.gain.events.at(-2)).toEqual(['set', 0.5, 5.5])
+  expect(source.stop).toHaveBeenLastCalledWith(5.77)
+})
+
+test('a softer entrance reaches its opening level first and its full level later', async () => {
+  const { start } = setup()
+  const { fader } = await start(1, 'loop', 4, { fadeIn: 2, blend: true })
+  expect(fader.gain.events[1][1]).toBeLessThan(0.8)
+  expect(fader.gain.events[2][1]).toBe(1)
+  expect(fader.gain.events[2][2]).toBeGreaterThan(7)
+})
+
+test('skipping during a rise preserves the ramp up to the next beat', async () => {
+  const { deck, ctx, start } = setup()
+  const { fader } = await start(1, 'loop', 1, { fadeIn: 2 })
+  const gain = modelParam()
+  gain.setValueAtTime(0, 1)
+  gain.linearRampToValueAtTime(1, 3)
+  Object.assign(fader.gain, gain)
+  ctx.currentTime = 1.2
+  deck.obey({ type: 'leave', voice: 1, from: 1.6, to: 3.8 })
+  expect(gain.at(1.4)).toBeCloseTo(0.2, 5)
+  expect(gain.at(1.59999)).toBeCloseTo(gain.at(1.6), 4)
+})

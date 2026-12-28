@@ -23,6 +23,7 @@ function riseAt({ at, fadeIn, floor, full }, t) {
 function levelAt({ rise, fade }, t) {
   if (!fade || t <= fade.from) return riseAt(rise, t)
   const { from, to, base } = fade
+  if (fade.linear) return base * Math.max(0, (to - t) / (to - from))
   const middle = (from + to) / 2
   if (t < middle) return base * 0.5 ** ((t - from) / (middle - from))
   if (t < to) return base * 0.5 * (low / 0.5) ** ((t - middle) / (to - middle))
@@ -92,7 +93,7 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     voice.fader.disconnect()
   }
 
-  function start({ voice: n, id, at, offset, loop, fadeIn, gentle }) {
+  function start({ voice: n, id, at, offset, loop, fadeIn, gentle, blend }) {
     const track = byId.get(id)
     if (!buffers.has(id)) return lost(n)
     const source = ctx.createBufferSource()
@@ -105,14 +106,23 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
       source.loopEnd = pad + span(track)
     }
     const level = ctx.createGain()
-    level.gain.value = gainFor(track)
+    // Bright, dense game mixes stand out even at matching integrated loudness.
+    const energetic = track.category === 'intense' || track.category === 'competitive'
+    level.gain.value = gainFor(track) * (energetic ? 0.78 : 1)
     const fader = ctx.createGain()
     const { floor, bars } = timing.gentle
-    const rise = gentle ? { at, fadeIn, floor, full: at + bars * bar(track) }
-      : { at, fadeIn, floor: 1, full: at + fadeIn }
+    const rise = { at, fadeIn, floor: 1, full: at + fadeIn }
+    if (gentle) {
+      rise.floor = floor
+      rise.full = Math.max(rise.full, at + bars * bar(track))
+    } else if (blend) {
+      // Let the first phrase settle before bringing the beat all the way up.
+      rise.floor = 0.72
+      rise.full += 240 / (track.bpm || 100)
+    }
     fader.gain.setValueAtTime(0, at)
     fader.gain.linearRampToValueAtTime(rise.floor, at + fadeIn)
-    if (gentle) fader.gain.linearRampToValueAtTime(1, rise.full)
+    if (gentle || blend) fader.gain.linearRampToValueAtTime(1, rise.full)
     source.connect(level).connect(fader).connect(output)
     source.onended = () => {
       drop(n)
@@ -130,7 +140,11 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     const value = (t) => Math.max(quiet, levelAt(voice, t))
     const from = fade ? Math.max(ctx.currentTime, Math.min(fade.from, time)) : time
     gain.cancelScheduledValues(from)
-    gain.setValueAtTime(value(from), from)
+    // Cancelling the end of a ramp removes the whole ramp. Rebuild the
+    // portion before a future beat so a second skip cannot create a step.
+    if (!fade && from > ctx.currentTime && from > voice.rise.at && from <= voice.rise.full)
+      gain.linearRampToValueAtTime(value(from), from)
+    else gain.setValueAtTime(value(from), from)
     if (fade) {
       for (const mark of [(fade.from + fade.to) / 2, fade.to])
         if (mark > from && mark < time) gain.exponentialRampToValueAtTime(value(mark), mark)
@@ -169,14 +183,19 @@ export function player(ctx, output, { tracks, load, ready, failed, lost }) {
     drop(n)
   }
 
-  function silence() {
+  function silence({ fade = 0.25 }) {
     const now = ctx.currentTime
     for (const controller of loading.values()) controller.abort('superseded')
     loading.clear()
     for (const voice of voices.values()) {
-      hold(voice, now)
-      voice.fader.gain.linearRampToValueAtTime(0, now + 0.25)
-      voice.source.stop(now + 0.27)
+      // A quick mute always wins. Never extend an earlier exit or make
+      // an already queued follower audible after the game took over.
+      const to = now + fade
+      if (voice.fade?.to <= to) continue
+      const base = hold(voice, now)
+      voice.fader.gain.linearRampToValueAtTime(0, to)
+      voice.source.stop(to + 0.02)
+      voice.fade = { from: now, to, base, linear: true }
     }
     // Sounding voices keep their own recording; nothing else is worth holding.
     buffers.clear()

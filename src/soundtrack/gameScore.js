@@ -1,3 +1,5 @@
+import { timing } from './timing'
+
 // Only recordings with a measured beat can follow the half-second stride cue.
 export function eligible(catalog, key) {
   const game = catalog.games.find(g => g.key === key)
@@ -19,7 +21,6 @@ export function gameScore(ctx, {
       if (activity() !== game) return tick()
       const track = pending
       pending = null
-      if (!current) pause()
       play(track)
     },
     failed: unavailable,
@@ -33,10 +34,12 @@ export function gameScore(ctx, {
     const delay = time == null ? 0.04 : Math.max(0.04, -time - track.beat)
     const at = now + delay
     const offset = time == null ? 0 : (track.beat + time + delay) % (Math.floor(track.seconds / 2) * 2)
-    const fadeIn = correcting ? 0.055 : time == null ? 0.38 : 0.08
-    if (current) deck.obey({ type: 'leave', voice: current.voice, from: now, to: now + fadeIn })
+    const width = time == null ? timing.game.enter : timing.game.sprint
+    const fadeIn = correcting ? 0.055 : current ? Math.min(width, Math.max(0.5, current.end - at)) : width
+    if (!current) pause(fadeIn)
+    else deck.obey({ type: 'leave', voice: current.voice, from: now, to: at + fadeIn })
     current = { track, voice: ++serial, lastCorrection: null, end: at + track.seconds - offset, go: time == null ? null : now - time }
-    deck.obey({ type: 'start', voice: serial, id: track.id, at, offset, fadeIn })
+    deck.obey({ type: 'start', voice: serial, id: track.id, at, offset, fadeIn, blend: !correcting })
     if (correcting) return
     history.unshift(track.id)
     history.length = Math.min(history.length, catalog.tracks.length)
@@ -66,7 +69,8 @@ export function gameScore(ctx, {
     request(pick())
   }
   function reset(back) {
-    if (pending || current) deck.obey({ type: 'silence' })
+    if (!back || pending || current)
+      deck.obey({ type: 'silence', fade: back ? timing.game.return : undefined })
     const wasPlaying = !!current
     reviewing = false
     game = pending = current = null
@@ -88,7 +92,7 @@ export function gameScore(ctx, {
       request(candidate || pick())
     } else if (current) {
       const now = ctx.currentTime
-      if (current.end - now < 1.2) {
+      if (current.end - now < timing.game.ahead) {
         if (!pending) request(pick())
         // A stalled transfer must not leave an ended voice in charge.
         if (now >= current.end) {

@@ -141,3 +141,32 @@ test('a manual pick allows only the game selected for review', () => {
   expect(s.resume).toHaveBeenCalledOnce()
   expect(s.of('load')).toHaveLength(1)
 })
+
+test('ease into the game over the campus tail, start loading before the last bar, then blend back', () => {
+  const s = setup()
+  s.play('soccer')
+  s.ready('a')
+  const start = s.of('start')[0]
+  expect(start.fadeIn).toBeGreaterThanOrEqual(2)
+  expect(s.pause).toHaveBeenCalledWith(start.fadeIn)
+  s.elapse(116.6)
+  expect(s.of('load')).toHaveLength(2)
+  s.ready('b')
+  const next = s.of('start')[1]
+  const exit = s.of('leave')[0]
+  expect(exit.to - next.at).toBeCloseTo(next.fadeIn)
+  expect(exit.to).toBeLessThanOrEqual(start.at + 120)
+  s.play(null)
+  expect(s.of('silence')[0].fade).toBeGreaterThanOrEqual(2)
+  s.score.stop()
+  expect(s.of('silence').at(-1).fade).toBeUndefined()
+})
+
+test('fade up through the sprint countdown without shifting the beat', () => {
+  const s = setup()
+  s.play('sprint')
+  s.ready('b')
+  const start = s.of('start')[0]
+  expect(start.fadeIn).toBeGreaterThan(1)
+  expect(start.offset + 12 - start.at).toBeCloseTo(2)
+})

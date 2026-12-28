@@ -53,7 +53,8 @@ export function director({ tracks, fallback, random = Math.random, history = [],
     while (track.bars && voice.end - at < Math.min(60, length)) voice.end += length
     pools.played(track)
     const command = { type: 'start', voice: voice.id, id: track.id, at, offset, loop: !!track.bars,
-      fadeIn: offset ? 0.3 : 0.03, gentle }
+      fadeIn: current ? Math.min(1.8, bar(track) * 0.75) : offset ? 0.3 : 0.03,
+      blend: !!current && !gentle, gentle }
     return [voice, [command, { type: 'announce', id: track.id, at }]]
   }
 

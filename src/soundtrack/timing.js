@@ -4,7 +4,8 @@ export const timing = {
   lead: 3, // and write the exit to the audio clock this long before its fade
   margin: 0.08, // the least notice anything can be scheduled with
   tail: 0.15, // the last drop to silence after a fade
-  quick: 0.6, // the fade when a listener asks for something else
+  game: { enter: 2.6, sprint: 1.6, return: 3.4, ahead: 3.8 },
+  quick: 2.25, // the fade when a listener asks for something else
   overlap: 0.35, // and how soon after it begins the new track starts
   settle: 1.5, // a sky moved by hand must stay put this long
   young: 4, // and the playing track be at least this old

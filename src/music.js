@@ -2,6 +2,7 @@ import { playbackDevice } from './audioOutput'
 import { director } from './soundtrack/director'
 import { player, busGain } from './soundtrack/player'
 import { loadTrack } from './soundtrack/load'
+import { timing } from './soundtrack/timing'
 import { tracks } from './soundtrack/tracks'
 import { theme } from './soundtrack/theme'
 
@@ -29,6 +30,7 @@ export function soundtrack(button, {
     connecting,
     deck,
     score,
+    returning = false,
     timer,
     enabled = false
 
@@ -42,7 +44,10 @@ export function soundtrack(button, {
       else if (command.type === 'unavailable') unavailable(command.id)
       else {
         if (command.type === 'cancel' || command.type === 'silence') hush()
-        deck.obey(command)
+        if (returning && command.type === 'start') {
+          returning = false
+          deck.obey({ ...command, blend: true, fadeIn: timing.game.enter })
+        } else deck.obey(command)
       }
       if (command.type === 'start') button.classList.remove('loading')
     }
@@ -69,6 +74,7 @@ export function soundtrack(button, {
       clearInterval(timer)
       timer = null
       button.classList.remove('loading')
+      returning = false
       score?.stop()
       obey(plan.stop(ctx.currentTime))
     }
@@ -109,11 +115,13 @@ export function soundtrack(button, {
         load: (track, ...args) => load({ ...track, folder: 'listen/games' }, ...args),
         ...events,
       }),
-      pause: () => {
+      pause: (fade) => {
+        returning = false
         button.classList.remove('loading')
-        obey(plan.stop(ctx.currentTime))
+        obey(plan.stop(ctx.currentTime).map(command => ({ ...command, fade })))
       },
       resume: () => {
+        returning = true
         hush()
         obey(plan.start(ctx.currentTime, context()))
       },
