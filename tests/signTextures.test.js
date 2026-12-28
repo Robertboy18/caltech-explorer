@@ -37,7 +37,7 @@ function signs() {
   const steps = {
     ...stepIndex(),
     bench() {},
-    contacts: { box() {}, circle() {} },
+    contacts: { box() {}, circle() {}, wall() {} },
     chairs: [],
     shrubs: [],
     blooms: [],

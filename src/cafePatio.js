@@ -43,7 +43,8 @@ function courtyardBatch(kit, group, datum = 0) {
       )
     },
     cyl(x, y, z, r, h, color) {
-      kit.drum(east - x, y - rise - datum, south - z, 2 * r, h, 2 * r, color)
+      kit.drum(east - x, y - rise - datum, south - z, 2 * r, h, 2 * r, color,
+        isBulb(color) ? 'light' : 'matte')
     },
     quad(a, b, c, d, color) {
       const i = positions.length / 3
@@ -111,13 +112,13 @@ function backdrop(b) {
 
 // The northwest court is lower than Browne’s west porch. Sample its
 // existing grade for the treads, planter, and table legs on both levels.
-function dining(kit, group, base, shrubs) {
+export function diningBackdrop(kit, group, base, shrubs) {
   const b = courtyardBatch(kit, group, base)
   const ground = (x, z) => plazaGrade(x, z, base)
   browneWest(b)
   b.box(164.22, 2.04, 10.1, 10.4, 4.23, 18.8, '#dfceb6')
   b.box(173.4, 3.02, 10.1, 13.4, 6.13, 19, '#c8b497')
-  b.box(156.05, -0.88, 12.62, 5.25, 1.7, 24.81, '#d4c9ab')
+  b.box(156.0675, -0.88, 12.62, 5.215, 1.7, 24.81, '#d4c9ab')
   b.box(151.46, -0.92, 12.185, 4, 1.05, 13.92, '#ad986c')
   b.tread = b.box
   // Replace dense clipped foliage with a few sprays in the same beds.
@@ -333,7 +334,7 @@ function patioSky(group) {
 
 export function cafePatio(kit, group, base = -1.36) {
   const shrubs = []
-  const upper = dining(kit, group, base, shrubs)
+  const upper = diningBackdrop(kit, group, base, shrubs)
   const b = courtyardBatch(kit, group)
   terraceOutdoor(b, level)
   backdrop(b)

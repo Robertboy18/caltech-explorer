@@ -2,12 +2,14 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { courtLights } from '../src/diningStair.js'
+import { courtPanels } from '../src/courtGuard.js'
 import { eastPanels } from '../src/mooreLinkPlan.js'
 import { broadPanels } from '../src/broadEntrance.js'
 import { armsPanels } from '../src/armsRoof.js'
 import { flemingPassage } from '../src/southHouses.js'
 
-export function flightPanels(buildings) {
+export function flightPanels(buildings, ground) {
   const home = buildings.find(b => b.code === '014')
   const house = buildings.find(b => b.code === '057')
   const panels = []
@@ -18,6 +20,12 @@ export function flightPanels(buildings) {
   }
 
   eastPanels(solid,home.base)
+  courtPanels(solid)
+  // Inscribe each bollard within its round collision volume.
+  for (const [x,z] of courtLights) {
+    const y = ground(x,z)
+    solid(x-.074,x+.074,z-.074,z+.074,y+.885,y-.05)
+  }
   for (const box of upperResidence) solid(...box,home.base+11.14+.45)
   solid(northLink[0],northLink[2],northLink[5],northLink[1],home.base+11.13)
   const [x,z,width,depth] = wings.find(([x])=>x===27.03)

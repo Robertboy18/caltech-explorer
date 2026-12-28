@@ -1,3 +1,5 @@
+import { diningStair } from './diningStair'
+import { courtHedge, guardFootprint, hedgeHeight } from './courtGuard'
 import { phoneColumn } from './oliveWalk'
 import { westPond, eastPond } from './lilyEntry'
 import { pathLamps, poolLamps, studyPosts } from './pathLamps'
@@ -6,12 +8,9 @@ import * as T from 'three'
 import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
 
-// The Facilities plan has two openings either side of the planting island.
-// The survey gives the landings. Tread counts and furniture are estimates.
-const flights = [
-  [4.05, 2.78],
-  [21.24, 2.44],
-]
+// The northern flight is an estimate. The south end is documented
+// separately in diningStair. Preserve the northern route and profile.
+const northFlight=[4.05,2.78]
 // Tables, orange fabric and the clipped bank are visible in the May 2024
 // courtyard view. The umbrella count changes between stills and the walk.
 const tables = [
@@ -43,37 +42,38 @@ export function plazaGrade(x, z, h) {
   return h + w * (y - h)
 }
 export function plazaBarrier(x, z, height, pad) {
-  if (x < 135 || x > 160 || z < 0 || z > 26 || height > 1.15) return false
+  if (x < 135 || x > 160 || z < 0 || z > 26 || height > hedgeHeight) return false
   if ((x - 150.4) ** 2 + (z - 7.8) ** 2 < (0.46 + pad) ** 2) return true
-  if (x > 149.12 - pad && x < 153.52 + pad && z > 5.76 - pad && z < 19.56 + pad)
-    return true
+  if (courtHedge(x, z, pad)) return true
   if (tables.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
     return true
-  return flights.some(
-    ([a, w]) =>
-      x > 149.5 - pad &&
+  const [a,w] = northFlight
+  return (!height && guardFootprint(x,z,pad)) || (x > 149.5 - pad &&
       x < 153.46 + pad &&
-      Math.abs(Math.abs(z - a) - w / 2) < pad + 0.06,
-  )
+      Math.abs(Math.abs(z-a)-w/2) < pad + .06)
 }
-export function diningCourt(b, ground) {
-  for (const [z, width] of flights) {
-    for (let i = 0; i < 9; i++) {
-      const x = 149.5 + 0.44 * (i + 0.5),
-        y = ground(x + 0.22, z)
-      b.tread(x, y - 0.176, z, 0.445, 0.406, width, stone)
-      b.box(x - 0.204, y + 0.015, z, 0.042, 0.035, width, '#977f66')
-    }
-    for (const s of [-1, 1]) {
-      const v = z + (s * width) / 2
-      for (let i = 0; i < 4; i++) {
-        const x = 149.5 + 1.32 * i
-        b.cyl(x, ground(x, z) + 0.47, v, 0.027, 1.02, iron)
-      }
-      for (const h of [0.5, 0.97])
-        b.box(151.48, h - 0.71, v, 4.21, 0.055, 0.055, iron, 0, Math.atan2(1.36, 3.96))
-    }
+function northStair(b, ground) {
+  const [z, width] = northFlight
+  for (let i = 0; i < 9; i++) {
+    const x = 149.5 + 0.44 * (i + 0.5),
+      y = ground(x + 0.22, z)
+    b.tread(x, y - 0.176, z, 0.445, 0.406, width, stone)
+    b.box(x - 0.204, y + 0.015, z, 0.042, 0.035, width, '#977f66')
   }
+  for (const s of [-1, 1]) {
+    const v = z + (s * width) / 2
+    for (let i = 0; i < 4; i++) {
+      const x = 149.5 + 1.32 * i
+      b.cyl(x, ground(x, z) + 0.47, v, 0.027, 1.02, iron)
+    }
+    for (const h of [0.5, 0.97])
+      b.box(151.48, h - 0.71, v, 4.21, 0.055, 0.055, iron, 0, Math.atan2(1.36, 3.96))
+  }
+}
+
+export function diningCourt(b, ground) {
+  diningStair(b, ground)
+  northStair(b, ground)
   b.box(153.35, -0.69, 12.74, 0.26, 1.68, 14.35, stone)
   b.box(153.35, 0.16, 12.74, 0.37, 0.09, 14.42, edge)
   for (const [x, start, end, h] of [

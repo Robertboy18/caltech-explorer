@@ -157,6 +157,7 @@ try {
         [97, 46, 106, 70], [110, 62, 115, 68], // West hedge and hydrant
         [149, 56, 156, 60], [120, 97, 123, 100], [204, -28, 216, -21], // East Hameetman racks, Firestone valve and Browne lawn
         [-129, -15, -125, -10], [-109, -14, -103, -9], [-80, -13, -75, -9], // Cycleway lamps and phone
+        [148, 19, 155, 24.1], // Dining terrace rails and tyre clearance around the lower light
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
@@ -237,6 +238,7 @@ try {
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
         [12, -5, -4], [13, -5, -4], // Wilson labs
         [12, -35, -34], [13, -35, -34], // Bechtel, east Moore Walk steps
+        [18, 2, 2], [19, 2, 2], // Lower and upper flights to Browne
         [24, 10, 10], // Page west landing and six treads
         [-17, 17, 17], [-16, 17, 17], // Arms side flights
         [-15, 18, 18], [-14, 18, 18], // West Bridge service lane
@@ -315,7 +317,7 @@ try {
         northDeck: ground.northDeck, westDeck: ground.westDeck, lowerSteps: window.field.lowerSteps,
         engineeringDeck: ground.engineeringDeck,
         mask: pack(mask), details: Array.from(details, ([key, masks]) => [key, ...masks]),
-        panels: window.field.flightPanels(data.buildings),
+        panels: window.field.flightPanels(data.buildings, ground),
         levels, heights: pack(heights), roofs: pack(roofs), interiors, layouts, arrivals, roomExits,
       }
     })
