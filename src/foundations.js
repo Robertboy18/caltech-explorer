@@ -10,6 +10,7 @@ import { northRoof } from './northRoofs'
 import { northWilsonPlan } from './northWilson'
 import { truss, westDeck, solarTop, panels } from './hollistonDeck'
 import { shopPlan } from './shopPlan'
+import { muddPeak } from './muddRoof'
 import { utility } from './utilityPlan'
 import { halls, mallDeck } from './mallDecks'
 import { hall } from './hallPlan'
@@ -271,6 +272,7 @@ export function placeBuilding(o, ground) {
     o.h = armsDeck - o.base
     o.top = armsPeak
   }
+  if (o.code === '021') o.top = muddPeak
   if (o.code === '033E') o.top = towerTop
   if (o.code === '049') o.top = northScreen
   if (o.code === '093') o.top = moorePeak

@@ -27,7 +27,8 @@ import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
 import { crossesShop, shopHeight } from './shopPlan'
-import { crossesPlant, plantRoof } from './utilityPlan'
+import { muddContact, muddHeight, muddSections } from './muddRoof'
+import { crossesPlant, crossesSections, plantRoof } from './utilityPlan'
 import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
@@ -86,6 +87,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
   if (b.code === '040' && x>18.5) return b.base + 4.8
@@ -172,7 +174,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     const overhead = solid || buildingAt(x,z)
     if (!overhead) return alt
     roof = roofAt(overhead,x,z,eye)
-    if (!solid && eye < roof) return alt
+    // The highest point of South Mudd is a suspended shroud. A clear
+    // saved flight can pass on either side of it, including just above.
+    if (!solid && (eye < roof || overhead.code === '021')) return alt
     // Touching the top of a lower wing is already clear. Its main
     // roof may be several floors above the local flight path. Catalina's
     // sloping shingles still need the two-metre clearance beside a stack.
@@ -294,7 +298,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       x <= r &&
       z >= t &&
       z <= d &&
-      ((b.lab && y < b.lab.low) || y < roofAt(b,x,z) + 0.45) &&
+      ((b.lab && y < b.lab.low) || y < roofAt(b,x,z,b.code === '021' ? y : undefined) + 0.45) &&
       !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
       !(b.code==='040' && x>18.5 && y>=b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
@@ -448,6 +452,10 @@ export function buildingIndex(buildings) {
         const shade=schlingerAwning(o,x,z,bottom,top)
         if(shade!==undefined)return shade
       }
+      if(o.code==='021'){
+        const cap=muddContact(x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
       if(o.code==='021' || o.code==='022' || o.code==='078' || o.code==='081') {
         // Keck's fascia and upper ribs sit over the path. Keep a flight
         // already clear of their tops. Undo the head margin before
@@ -537,6 +545,7 @@ export function obscured(lookup, camera, target) {
       if (crossesPlant(camera, dx, dy, dz, start, end)) return true
       continue
     }
+    if (o.code==='021' && crossesSections(muddSections,camera,dx,dy,dz,start,end)) return true
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true

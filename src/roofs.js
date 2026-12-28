@@ -1,3 +1,4 @@
+import { muddEquipment } from './muddRoof'
 import { mooreReceiver, mooreDeck } from './mooreRoof'
 import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
@@ -16,10 +17,6 @@ const runs = {
   '020': [
     [-99, -54, 21, 5, true],
     [-109, -41, 12, 3],
-  ],
-  '021': [
-    [-201, 160, 16, 5, true],
-    [-184, 171, 11, 4],
   ],
   '024': [[-157, 144, 24, 3, true]],
   '027': [
@@ -153,6 +150,8 @@ export function equipment(b, o) {
         }
       }
     }
+    // Keep the rack bank clear. Two generic fans intersected the panels.
+    return muddEquipment(b)
   }
   if (code === '001' || code === '003' || code === '016' || o.cat) return
   if (code==='066')return hollistonSolar(b)

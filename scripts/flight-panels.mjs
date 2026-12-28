@@ -1,6 +1,7 @@
 // The metre grid takes the lowest of four corners to keep tight lanes
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
+import { muddVolumes } from '../src/muddRoof.js'
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
 import { powellTree } from '../src/powellLawn.js'
 import { storeTrees } from '../src/hameetmanWalk.js'
@@ -123,6 +124,12 @@ export function flightPanels(buildings, ground, refine) {
     }
     solid(282,283.5,63.9,64.02,ground(282,63.2)+1.63)
     for(const [x,z] of tables)circle(x,z,1.36,ground(x,z)-.04,ground(x,z)+.96)
+  }
+  // Leave space beneath South Mudd's frame. The shared flight test
+  // samples the head at +.25 where the browser reaches +.37.
+  if (buildings.some(o=>o.code==='021')) {
+    for (const [l,r,t,b,cap,base] of muddVolumes)
+      solid(l-.12,r+.12,t-.12,b+.12,cap+.45,base-.12)
   }
   if (buildings.some(o=>o.code==='041')) {
     // The landing and rails were built from bare terrain. A second pass
