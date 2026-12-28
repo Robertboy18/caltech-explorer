@@ -1,3 +1,4 @@
+import { labOverhang } from './labOverhangs'
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
 import { northHeight } from './northRoofs'
 import { westPlan } from './northLevels'
@@ -136,10 +137,15 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     if (!solid && eye < roof) return alt
   }
   if (roof + 2 <= eye) return alt
-  // Restoring below the deck can land the eye beside the raised screen.
-  // Include its margin before the first horizontal step is accepted.
-  const screen = buildingAt.roofContact?.(x,z,roof,roof+2.37)
-  return Math.max(roof,screen ?? roof) + 2 - base
+  // A reset above a canopy can meet a balcony, then a window pier.
+  // Only follow projections that overlap the next resting camera. Eight
+  // passes exceed the deepest stack and bound work even for malformed data.
+  for (let i=0;i<8;i++) {
+    const next = buildingAt.roofContact?.(x,z,roof,roof+2.37,base)
+    if (!(next > roof)) break
+    roof = next
+  }
+  return roof + 2 - base
 }
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
@@ -339,6 +345,10 @@ export function buildingIndex(buildings) {
     for (const o of near) {
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='021' || o.code==='022' || o.code==='081') {
+        const cap=labOverhang(o,x,z,bottom,top)
         if(cap!==undefined)return cap
       }
       const plan = o.northRoof
