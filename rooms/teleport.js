@@ -1,9 +1,9 @@
 import { clearDeck, deckAt, deckHeight, deckFor } from '../src/northLevels.js'
-import { ground, staticBlock, westBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
+import { ground, staticBlock, nearDetail, westBlock, indoorBlock, indoorArrival, arrivalBlock } from './playfield.js'
 import { indoorHeight } from './indoorHeight.js'
 import { front } from '../src/braunSteps.js'
 import { cannonOnSpine } from './objects.js'
-import { acceptMove, freeInterior } from './motion.js'
+import { acceptLanding, freeInterior } from './motion.js'
 import { packPose } from '../src/together/protocol.js'
 
 // A map pin is only an identity. Resolve it against the room's latest pose,
@@ -34,6 +34,9 @@ export function teammateLanding(s, p, target, now) {
   // On a single narrow flight the next clear tread can be less than
   // a metre away. Still leave more than the shared .58 m body clearance.
   if (tier || (!room && mode !== 1 && stairs?.lower)) radii.push(.7)
+  // After trying the normal spacing, a visitor can stand on the next
+  // clear tread. Keep the packed separation above the .58 m body limit.
+  else if (!room && mode !== 1 && nearDetail(x,z,.6)) radii.push(.6,3)
   // On a stair search one neighbouring tread before jumping three.
   const tolerances = room || mode === 1 ? [Infinity] : tier ? [.15,.22,.36,.55] : [.15,.55]
   const elevation = room || mode === 1 ? 0 : tier ? deckHeight(stairs,x,z,tier) : ground(x,z)
@@ -42,11 +45,16 @@ export function teammateLanding(s, p, target, now) {
   const clearance = (at) => !blocked(at.x - 0.28, at.z) && !blocked(at.x + 0.28, at.z) &&
     !blocked(at.x, at.z - 0.28) && !blocked(at.x, at.z + 0.28)
   for (const tolerance of tolerances) for (const r of radii) {
-    const count = r ? (r > 5 ? 32 : tier || room ? 24 : 12) : 1
+    // A thin lane between a hedge and a seat can be narrower than the
+    // ordinary angular spacing. On the last ground ring use fixed world
+    // angles at most one 12.5 cm mask cell apart, independent of facing.
+    const narrow = mode !== 1 && r === 3
+    if ((r === .6 || narrow) && tolerance < .55) continue
+    const count = narrow ? 152 : r ? (r > 5 ? 32 : tier || room || r < 1 ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
     // across the stair. Keep those two candidates when the target turns.
     for (let i = 0; i < count + (tier || bleachers ? 2 : 0); i++) {
-      const theta = i < count ? yaw + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
+      const theta = i < count ? (narrow ? 0 : yaw) + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
       const at = packPose({
         room,
         mode: 0,
@@ -73,8 +81,7 @@ export function teammateLanding(s, p, target, now) {
         if (at.y === undefined || Math.abs(at.y - elevation) > tolerance) continue
       }
       if (mode !== 1 && !target.pose.sitting && !clearApproach(blocked, target.pose, at)) continue
-      const result = acceptMove(s, p, at, now, true)
-      if (result.pose === at) return at
+      if (acceptLanding(s, p, at, now)) return at
     }
   }
   if (room && target.pose.sitting) {
@@ -84,7 +91,7 @@ export function teammateLanding(s, p, target, now) {
     const at = pose && freeInterior(s, p, pose, 7, clearance)
     if (!at) return
     at.yaw = Math.atan2(x - at.x, at.z - z)
-    if (acceptMove(s, p, at, now, true).pose === at) return at
+    if (acceptLanding(s, p, at, now)) return at
   }
 }
 

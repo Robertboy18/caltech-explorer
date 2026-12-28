@@ -142,10 +142,22 @@ function crossesGallery(a,b,margin=0) {
   return Math.abs(last-b.y)>.4
 }
 
+// A client sweeps before rounding x and z to centimetres. At the edge of
+// a detail cell that can round a legal point into the neighbouring cell.
+// Check only the half-centimetre square this sample could represent. Never
+// use it for a spawn, jump, or server-chosen alternate position.
+function stepBlocked(x,z) {
+  if (!staticBlock(x,z)) return false
+  const e=.005
+  if (!nearDetail(x,z,e)) return true
+  return staticBlock(x-e,z-e) && staticBlock(x+e,z-e) &&
+         staticBlock(x-e,z+e) && staticBlock(x+e,z+e)
+}
+
 function obstructed(a, b) {
   const count = Math.ceil(distance(a, b) / 0.18)
   for (let i = 1; i <= count; i++)
-    if (staticBlock(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
+    if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
   return false
 }
 
@@ -361,7 +373,7 @@ export function freeInterior(s, p, pose, radius = 4, fits) {
   return best
 }
 
-function arrival(s, p, pose, deck) {
+function arrival(s, p, pose, deck, exact) {
   if (pose.sitting || pose.mode === 1 || deck != null) return pose
   const occupied = (at) => crowding(s, p, at)
   const blocked = (at) =>
@@ -371,6 +383,9 @@ function arrival(s, p, pose, deck) {
   const stairs = deckFor(ground,pose.x,pose.z)
   const tier = !pose.room && deckAt(stairs, pose.x, pose.z, pose.y)
   if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
+  // A teammate jump already has its own search. A substitute could cross
+  // a wall or take a seat the caller never selected.
+  if (exact) return null
   if (p.pose && !p.exiting && !pose.room && (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? staticBlock(pose.x, pose.z))) return null
   const start = !tier && !pose.room ? arrivalLevel(pose.x,pose.z) : undefined
   const directions = tier ? 24 : 12
@@ -544,8 +559,15 @@ function crossesObstacle(a, b) {
   return false
 }
 
-export function acceptMove(s, p, pose, now, jump = false, via) {
+// The teleport search owns its candidates. Reject corrections without
+// consuming movement credit or cancelling an unfinished doorway exit.
+export function acceptLanding(s, p, pose, now) {
+  return acceptMove(s, p, pose, now, true, undefined, true).pose === pose
+}
+
+export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   const old = p.pose
+  const requested = pose
   const motion = s.world.motion
   const driving = s.carts.some((c) => c.driver === p.id)
   const reject = () => ({ pose: null })
@@ -580,7 +602,8 @@ export function acceptMove(s, p, pose, now, jump = false, via) {
   const discontinuity = jump || !old || old.room !== pose.room || !!p.exiting
   const transition = discontinuity || old.mode !== pose.mode || old.sitting !== pose.sitting
   if (discontinuity) {
-    const target = arrival(s, p, pose, deck)
+    if (exact && pose !== requested) return reject()
+    const target = arrival(s, p, pose, deck, exact)
     if (!target) return reject()
     delete p.exiting
     p.lastMove = now
@@ -614,7 +637,7 @@ export function acceptMove(s, p, pose, now, jump = false, via) {
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
     const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
-    if (gallery ?? (deck == null && !staticBlock(old.x, old.z) && obstructed(old, pose))) return reject()
+    if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
     if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
   const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)
