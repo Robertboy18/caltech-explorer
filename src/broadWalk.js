@@ -1,3 +1,5 @@
+import { gardenTile } from './planting'
+
 // South side of Broad Walk, from three campus tours and the B23 returns.
 // Ground heights follow the paved walk. The limits of the canopies and
 // planting groups are estimates, in campus metres.
@@ -80,6 +82,43 @@ export function broadBedHeight(x, z, h) {
   for (const [u, v] of posts) if (Math.hypot(x - u, z - v) < 0.83) return 0
   if (z > -252.1 || (z > -257.75 && z < -254.16 && Math.sin(19 * x + 3 * z) > 0.23)) return 0
   return h * (z < -257.97 ? 0.54 : 0.42)
+}
+
+// Low, uneven groundcover around the taller rosettes. Leave an exposed
+// strip of gravel toward the wall. Explicit turns keep this independent
+// of the seeded distribution in the other gardens.
+export function broadGroundCover(tiles, ground) {
+  for (const [west, count] of [
+    [-212.39, 36],
+    [-188.59, 30],
+  ]) {
+    for (let i = 0; i < count; i++)
+      for (let j = 0; j < 14; j++) {
+        const phase = i * 73 + j * 17
+        const x = west + i * 0.505 + 0.12 * Math.sin(phase)
+        const z = -259.53 + j * 0.538 + 0.11 * Math.cos(phase)
+        const cover = Math.sin(0.93 * x + 2 * z) + Math.cos(1.25 * z - x * 0.56)
+        if (cover < -0.73 + j * 0.091 || !broadBedHeight(x, z, 1)) continue
+        if (
+          young.some(([X, Z]) => Math.abs(x - X) < 1.15 && Math.abs(z - Z) < 0.665) ||
+          (Math.abs(x - east[0]) < 1.15 && Math.abs(z - east[1]) < 0.665)
+        )
+          continue
+        const height = 0.317 + 0.064 * Math.sin(0.12 * phase) + 0.026 * cover
+        const gray = 0.19 * Math.sin(phase * 4.5)
+        tiles[gardenTile(x, z)]?.push([
+          x,
+          ground(x, z),
+          z,
+          height,
+          {
+            turn: phase * 0.64,
+            rise: 0.9,
+            tint: [1.71 + gray, 1.93 + gray, 1.32 + gray],
+          },
+        ])
+      }
+  }
 }
 
 const iron = '#4d3434'

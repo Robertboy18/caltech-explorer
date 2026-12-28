@@ -1,4 +1,4 @@
-import { broadBedHeight } from './broadWalk'
+import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
 import { pondLawn } from './lilyEntry'
@@ -364,6 +364,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   rosettes(scene,tiles,ground)
   const planted = plantMarket(tiles, data.surfaces, ground, ctx,
     (x,z) => paved(x,z,.18) || approach(x,z))
+  broadGroundCover(planted,ground)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []

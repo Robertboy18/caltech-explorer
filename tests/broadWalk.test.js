@@ -143,3 +143,30 @@ test('the new agaves use only existing garden draws and stay in their own 65 m t
     expect(Array.from(m.instanceColor.array.slice(0, 3))).toEqual([1, 1, 1])
   }
 })
+
+test('low drifts fill the seams between the agaves and leave the fixtures, paths and other seeds alone', async () => {
+  const { broadGroundCover } = await import('../src/broadWalk')
+  const { plantLook, reach } = await import('../src/marketGarden')
+  const { solid } = draw()
+  const tiles = { '-3,-4': [], '-4,-4': [], '0,0': [] }
+  broadGroundCover(tiles, walk)
+  expect(tiles['0,0']).toHaveLength(0)
+  const plants = Object.values(tiles).flat()
+  expect(plants.length).toBeGreaterThan(180)
+  expect(plants.length).toBeLessThan(700)
+  for (const p of plants) {
+    const [x, y, z, h] = p,
+      r = reach * h
+    expect(y).toBe(walk(x, z))
+    expect(x - r >= -189.25 || x + r <= -193.93).toBe(true)
+    expect(x - r).toBeGreaterThan(-213.06)
+    expect(x + r).toBeLessThan(-172.87)
+    expect(z - r).toBeGreaterThan(-260.18)
+    expect(z + r).toBeLessThan(-250.12)
+    expect(solid(x, z, r)).toBe(false)
+    const look = plantLook(p, () => {
+      throw Error('consumed the next garden seed')
+    })
+    expect(h * look.rise).toBeLessThan(0.44)
+  }
+})
