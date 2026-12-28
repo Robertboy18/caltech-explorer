@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { serviceLevel } from '../src/mooreLinkPlan.js'
 import { studyLevel } from '../src/mooreStudySteps.js'
 import { broadContact } from '../src/broadEntrance.js'
 import { lobbyObstacle } from '../src/watsonPlan.js'
@@ -184,6 +185,15 @@ export function flightBlock({ x, y, z }) {
   // second ceiling over open paving. Use the same eye interval as flightBlocked.
   const west = ground.westDeck
   const radius = .22
+  // The slanting edge of the low east link cuts through the metre grid.
+  // Require all corners of the centimetre cell to lie within the roof.
+  if (west && x>=94.86 && x<100.46 && z>=-293.51 && z<=-278.66) {
+    const cap = Math.min(
+      serviceLevel(x-.005,z-.005) ?? -Infinity, serviceLevel(x+.005,z-.005) ?? -Infinity,
+      serviceLevel(x-.005,z+.005) ?? -Infinity, serviceLevel(x+.005,z+.005) ?? -Infinity,
+    )
+    if (y-1+.005 < west.base+cap) return true
+  }
   if (west && x>=westPlan.left-radius && x<=westPlan.right+radius &&
       z>=westPlan.north-radius && z<=westPlan.back+radius) {
     // The sender rounds each coordinate to the nearest centimetre.

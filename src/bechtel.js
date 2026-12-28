@@ -9,6 +9,8 @@ import { facade } from './campus'
 import { courtBays, mooreBays } from './mooreBays'
 import { neutralWash } from './lighting'
 import { pane, grasses, graphite, oak } from './commons'
+import { mooreEnd } from './mooreEnd'
+import { mooreLink, studyRim } from './mooreLink'
 import { bechtelRoof } from './bechtelRoof'
 const { PI } = Math
 const standingSeam = '#353538'
@@ -71,7 +73,7 @@ export function bechtel(b, glass, o, ground) {
       b.box(x, y+h, z-d/2, w, .16, .26, '#66625b')
     }
     for (const [X, Z, W, D] of street ? streetBoxes() : recessed ? aroundRecess(x, z, w, d) : [[x, z+recess/2, w, d-recess]])
-      b.box(X, y + h / 2 - 1.02, Z, W, h + 2.04, D, concrete)
+      b.box(X, y + h / 2 - 1.02, Z, W, h + 2.04, D, x === 107.89 ? '#a6a39b' : concrete)
     if (gallery) {
       // Recessed cans over both walks. WSP's dusk view shows the glow
       // on the soffit. Reuse the masonry light mask at the recessed wall.
@@ -101,6 +103,11 @@ export function bechtel(b, glass, o, ground) {
           a,
         ),
         box = f.box
+      if (x === 107.89 && i === 0) {
+        studyRim(b,y)
+        mooreEnd(b,f)
+        continue
+      }
       // Centre, width and setback of each straight run along this face.
       const front = street && i === 2
       const east = x === 95.15 && i === 3
@@ -295,7 +302,9 @@ export function bechtel(b, glass, o, ground) {
   const turn = pavilion.angle,
     f = facade(b, pavilion.x, y, pavilion.z, turn),
     { box, pt } = f
-  box(0, -0.29, 0, 36.75, 0.68, 18.27, '#c5bcb0')
+  // Trim the eastern slab to the timber return under the fascia.
+  box(-2.6875, -.29, 0, 31.375, .68, 18.27, '#c5bcb0')
+  box(15.6875, -.29, -.97, 5.375, .68, 16.33, '#c5bcb0')
   // The north edge follows the glass. The south edge runs parallel
   // to Moore Walk, shading the full depth of the entrance and patio.
   const roof = h => hallRoof.map(([x,z]) => [x, y + h, z])
@@ -355,6 +364,7 @@ export function bechtel(b, glass, o, ground) {
     box(0, 3.75, s * 7.6, 32.46, 0.37, 0.46, oak)
     box(0, 3.84, s * 8.39, 28, 0.067, 0.093, '#ffe8ac')
     for (let u of [-17, 17]) {
+      if (s > 0 && u > 0) continue
       box(u, 1.94, s * 8.12, 2.94, 4, 1.95, wood)
       box(u, 1.94, s * 9.11, 2.94, 4, 0.095, steel)
     }
@@ -373,21 +383,7 @@ export function bechtel(b, glass, o, ground) {
       side.box(0, 2.942, 0, 14.4, .085, .15, graphite)
     }
   }
-  // Continue the pavilion to the east wing on Moore Walk. The last bay
-  // overlaps the residence to close the angled joint.
-  box(22,4.68,0,7.1,1.48,17.8,steel)
-  box(22,5.44,0,7.1,.16,17.72,cap)
-  box(22,3.89,0,7.1,.15,17.8,wood)
-  box(22,-.36,0,7.1,.8,17.8,concrete)
-  for(const side of [-1,1]){
-    box(22,1.93,side*8.16,7.1,3.86,.14,'#456473')
-    box(22,3,side*8.26,7.1,.085,.12,graphite)
-    for(let i=0;i<=7;i++){
-      box(18.5+i,4.7,side*8.93,.055,1.45,.09,graphite)
-      box(18.5+i,1.94,side*8.26,.075,3.88,.13,graphite)
-    }
-    for(const u of [18.62,24.73]) box(u,1.94,side*8.38,.34,3.88,.51,wood)
-  }
+  mooreLink(b, y)
   for (const u of [...beams.map(z => z + pavilion.west), 9.25, 14.65]) {
     box(u, 3.65, 0, 0.275, 0.52, 14.4, oak)
     box(u + 0.18, 3.48, 0, 0.041, 0.065, 13.95, '#fff4cc')

@@ -121,6 +121,7 @@ export function hiddenBay(x, z, face, floor, u) {
   if (face === 0 && ((x === 44.78 && x + u > 35.6) || (x === 95.15 && x + u < 100.5))) return true
   // Concrete at the courtyard turn. No window sill can cross the stair.
   if (x === 45.8 && (face === 1 || (face === 2 && x - u > 45.92))) return true
+  if (x === 107.89 && face === 3 && !floor && z+u+1.08 > -293.51 && z+u-1.08 < -278.66) return true
   if (x === 107.89 && face === 2 && x - u + 1.08 > 104.735) return true
   if (x === 95.15 && face === 0 && x + u + 1.08 > 104.735) return true
   if (x === 44.78 && face === 0 && floor < 2 && x + u - 1.08 < 35.6) return true

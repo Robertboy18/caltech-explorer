@@ -162,6 +162,8 @@ try {
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
         [40, -317, 72, -312], [80, -322, 96, -315], // Bechtel path lamps and trees
         [308, 87, 313, 104], [315, 113, 326, 126], // Athenaeum arcade and side drive
+        [140, -279, 198, -272.1], // Avery arcade and Moore Walk piers
+        [93, -279, 117, -266], // Bechtel service link and east approach
         [148, -295, 167, -281], // Avery terrace, both rows of chairs and planter
         [137, -245, 157, -243], // Annenberg north porch
         [17, -256, 164, -246], [29, -257, 31, -256], // Moore Walk trees

@@ -7,6 +7,7 @@ import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from 
 import { northHeight } from './northRoofs'
 import { westPlan } from './northLevels'
 import { centerRoof, centerTower } from './hameetmanRoof'
+import { eastContact, eastHeight } from './mooreLinkPlan'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight, labCoping } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
@@ -91,10 +92,12 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '091') return auditoriumTop(x,z)
   if (b.northRoof) return northHeight(b.northRoof,x,z) ?? b.northRoof.bottom
   if (b.code === '014') {
+    const outer = eastHeight(x,z)
+    if (outer !== undefined) return b.base + outer
     const equipment = equipmentHeight(b.equipment,x,z)
     if (equipment !== undefined) return b.base + equipment
     if (westResidence(x,z)) return b.base + 7.47
-    if (x >= 56.89 && x < 100.4 && z >= -300.26) return b.base + 5.52
+    if (x >= 56.89 && x < 100.46 && z >= -300.26) return b.base + 5.52
     return b.base + 11.14
   }
   if (b.code === '099') return averyCap(x,z) ?? b.top
@@ -179,14 +182,6 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   return roof + 2 <= eye ? alt : roof + 2 - base
 }
 export function occupied(bs, x, z, y = -Infinity) {
-  if (x>91 && x<101 && z>-296 && z<-275) {
-    const u=(x-76.74)*.99049+(z+288.66)*.13756
-    const v=(z+288.66)*.99049-(x-76.74)*.13756
-    if(u>16 && Math.abs(v)<8.24){
-      const link=bs.find(b=>b.code==='014' && y<b.base+5.52)
-      if(link) return link
-    }
-  }
   // A continuous soffit shades the recessed porch. Only its west
   // pier, the timber returns and the door itself reach the pavement.
   if (x >= 56.89 && x <= 97.08 && z >= -300.26 && z <= -277.52) {
@@ -259,6 +254,9 @@ export function occupied(bs, x, z, y = -Infinity) {
       return y < b.top + 0.45
     if (b.code === '051' && centerTower(x,z)) return y < b.base + centerRoof(x,z) + .45
     if (b.code === '014') {
+      const east = eastHeight(x,z)
+      if (east !== undefined) return y < b.base + east + .45
+      if (eastContact(x,z,y-.001,y+.001,b.base,0) !== undefined) return true
       if (y >= b.base + 5.52) {
         const equipment = equipmentHeight(b.equipment,x,z)
         if (equipment !== undefined) return y < b.base + equipment + .45
@@ -384,6 +382,10 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
+      if(o.code==='014'){
+        const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
+        if(cap!==undefined)return cap
+      }
       if(o.code==='096'){
         const h=broadContact(x,z,Math.max(bottom,top-1.37),top)
         if(h!==undefined)return h
