@@ -2,6 +2,7 @@ import * as T from 'three'
 
 // The batch builder identifies materials by their authored swatches.
 const bulbs = new Set([
+  '#e7c98f', '#d9bd82', // Bridge and Linde doorway lanterns
   '#f9f3da',
   '#f7efd9',
   '#fff3d4',

@@ -304,6 +304,13 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,.605,T.MathUtils.smoothstep(Math.min(x-58,74-x,z+124,-109-z),0,2.5))
     h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)
+    // B23 places the Bridge stairs on a level landing at each end. The
+    // raised wall return used to cut diagonally through three west treads.
+    if (x> -47.7 && x< -40.5 && z>144 && z<153) {
+      const edge=Math.min(x+47.7,-40.5-x,z-144,153-z)
+      const grade=.052-.778*T.MathUtils.clamp((z-147)/3,0,1)
+      h=blend(h,grade,T.MathUtils.smoothstep(edge,0,1.48))
+    }
     // Caltech Hall west approach. Match the landings and keep the treads
     // level across the four-metre opening between the shrub borders.
     if(x>-104 && x<-92 && z>96 && z<106) {

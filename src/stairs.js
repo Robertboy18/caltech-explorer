@@ -1,3 +1,4 @@
+import { lindeStairs } from './bridgePlan'
 import { dabneySteps } from './dabneySteps'
 import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
@@ -58,6 +59,8 @@ export function stepIndex() {
     }
     return false
   }
+  // The offline room survey only needs to scan tiles containing rails.
+  blocked.tiles = () => rails.keys()
   function pave(c) {
     c.save()
     c.fillStyle = '#e1d1bb'
@@ -120,6 +123,7 @@ export function mappedStairs(b, data, survey, terrain) {
   northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
+  lindeStairs(b)
   for (let i=0;i<4;i++)
     b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
   let flights = 0
@@ -227,7 +231,13 @@ export function mappedStairs(b, data, survey, terrain) {
           b.box(a,top+.002,c+t,run,.005,.009,'#d5aa8e')
       }
     }
-    for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
+    if (westCourt && trim !== null) {
+      // Five rises in the west approach film, then the shallow walk.
+      const [start,end]=railSpan
+      if (start>0) slab(0,start)
+      for(let i=0;i<5;i++) slab(start+(end-start)*i/5,start+(end-start)*(i+1)/5)
+      if (end<length) slab(end,length)
+    } else for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
     if (rails) {
       const [from, to] = railSpan,
         railLength = to - from

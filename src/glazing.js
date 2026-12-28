@@ -77,6 +77,7 @@ function skyline() {
 }
 const surface = new Set([
   '#40505a', '#526070', '#405253', // Throop Memorial Garden labs
+  '#27353c', '#93a9aa', // Linde west entrance and steel casements
   '#405155', // Bridge Annex
   '#626565', // Beckman Institute
   '#374955', // South Houses

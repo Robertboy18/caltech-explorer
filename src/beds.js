@@ -203,6 +203,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (Math.abs(x - 69.455) < 2.05 && z >= 103.8 && z < 109.7) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
+        // Grass between Bridge and Linde, with separate clipped rose borders.
+        (x> -42.72 && x< -22.81 && ((z>148.73 && z<161.76) || (z>163.42 && z<166.98))) ||
         // The arc west of the fork at Page is lawn around a spreading tree.
         (x>146 && x<175.5 && z>66.67 && z<85.66) ||
         // The walkthrough shows concrete strips and exposed soil on

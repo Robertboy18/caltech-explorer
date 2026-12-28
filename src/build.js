@@ -33,6 +33,8 @@ import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLab
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
+import { spineGarden, lindeTrees, roseBeds } from './spineGarden'
+import { lindeBenches } from './lindeBenches'
 import { merkinGarden, merkinSeat } from './merkinGarden'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
@@ -51,6 +53,8 @@ import { broadRoofEdge } from './broadCenter'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts, pagePlanting } from './houseCourts'
+import { bridgeTower } from './bridgeEntrance'
+import { lindeDeck, lindeWest } from './lindePortal'
 import { lindeFront, lindeRoof } from './lindeFront'
 import { browneExterior, browneGarden, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
@@ -504,6 +508,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   const roofEdge = o.code==='074' ? galleryOutline(p)
     : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
+    : o.code==='037' ? lindeDeck(p)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
@@ -553,6 +558,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
         if (i === 5) for (let j = 0; j < 12; j++) rnd()
         return
       }
+      if (o.code==='037' && ring===p && i>=8 && i<=27) {
+        if (i===8) lindeWest(b,o)
+        return
+      }
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
@@ -579,6 +588,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code==='033E' && ring===p && i===11) return bridgeTower(o,plane,box)
       if (o.code==='096R') return receivingWall(i,len,o.h,plane,box)
       if (ring===p && northHolliston(b,o,i,len,plane,box,pos,ground)) return
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
@@ -753,6 +763,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2164, 1478, 20, 27],
     [2120, 1402, 52, 60], // Bechtel west court
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
+    [1952, 2322, 54, 72], // Bridge lawn and square tile walk
     [2378, 2168, 40, 28], // Page island, steps and bollard
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
@@ -1217,6 +1228,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   patioShade(89.71,-34.36,2.85,'#34291376','#31261a35')
   plantCloister(trees,patioShade)
   pagePlanting(trees,patioShade)
+  lindeTrees(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1479,6 +1491,9 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   // Append the seat so saved bench numbers anywhere else stay unchanged.
   merkinGarden(decor, ground)
   merkinSeat(decor, ground)
+  spineGarden(decor, ground)
+  lindeBenches(decor, ground)
+  roseBeds(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

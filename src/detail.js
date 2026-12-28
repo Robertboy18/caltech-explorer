@@ -405,6 +405,17 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      soil=lawnMask;
      lawnMask=0.;
    }
+   // Eight courses of square red pavers run from Bridge to the Linde steps.
+   if (x> -42.6 && x< -22.82 && z>144.06 && z<147.03) {
+     vec2 grid=(campus-vec2(-42.6,144.06))/.37125;
+     vec4 tint=texture2D(grain,(floor(grid)+.5)/512.);
+     paverJoint=grout(grid+.012*(patches.rg-.5),.022);
+     base=mix(vec3(.229,.073,.058),vec3(.354,.128,.085),tint.g)*(.97+.18*weather);
+     base=mix(brickTone*base,vec3(.63,.538,.438),.84*paverJoint*sharp);
+     firedClay=true;
+     pavement=0.;
+     lawnMask=0.;
+   }
    // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
    // instead has square tiles. Both end at pale stone thresholds.
    if (x>168.35 && x<265.6 && z>104. && z<108.45 && (x<203.53 || x>=230.83)) {

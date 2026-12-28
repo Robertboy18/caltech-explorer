@@ -10,6 +10,7 @@ import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
 import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
+import { portalCap, bridgeHeight, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
 import { underDrive } from './athenaeumPlan'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
@@ -71,6 +72,8 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '033E') return bridgeHeight(b,x,z)
+  if (b.code === '037' && onLindePorch(x,z)) return porchTop
   if (b.code === '091') return auditoriumTop(x,z)
   if (b.northRoof) return northHeight(b.northRoof,x,z) ?? b.northRoof.bottom
   if (b.code === '014') {
@@ -159,6 +162,11 @@ export function occupied(bs, x, z, y = -Infinity) {
     }
   }
   return bs.find((b) => {
+    if (b.code === '033E' && y>=towerTop-.48 && towerLip(x,z)) return y<towerTop+.45
+    if (b.code === '037') {
+      if(westWall(x,z))return y<b.top+.45
+      if(onLindePorch(x,z))return (x>=lindeFace || y>=porchTop-.19) && y<porchTop+.45
+    }
     if (b.code === '091') return auditoriumSolid(x,z,y)
     // Retain the surveyed ground path under a projecting eave.
     if (b.northRoof && y >= b.northRoof.bottom) {
@@ -329,6 +337,10 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
+      if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
+        const cap=portalCap(o.code,x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
       const plan = o.northRoof
       if (!plan || plan.bottom === undefined || top < plan.bottom || bottom > plan.peak+.45) continue
       // The same .12 m horizontal margin applies on descent as in flight.

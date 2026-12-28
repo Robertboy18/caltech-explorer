@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lindeFace, lindeSill, lindeAxis } from './bridgePlan'
 import { keckPlaque } from './keckApproach'
 
 // Entrance labels share one transparent sheet.
@@ -39,10 +40,12 @@ export function entranceLetters(scene, buildings, ground) {
     ['LIQUID','SUNLIGHT','ALLIANCE'], '#f5f3ed', 'right')
   // The mall entrance at Kerckhoff is separate from the Wilson sign.
   const mall = base('027',-130,77.75)
-  label([8,256,1536,143], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
+  label([8,256,1056,98], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
     ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
   label([8,400,1120,105], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
     ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
+  label([1080,256,464,124], [lindeFace-.081,lindeSill+4.02,lindeAxis], 2.12,.56,-Math.PI/2,
+    ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS'], '#302a25', 'center', 'sans-serif', 'bold ')
   // The south courtyard has a second, freestanding Keck plaque.
   const { x, z, height } = keckPlaque
   const middle = ground(x,z) + height

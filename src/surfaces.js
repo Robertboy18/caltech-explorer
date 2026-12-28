@@ -40,6 +40,10 @@ export function entrySurfaces(c, atlas = false, data) {
     c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
     c.fillRect(174.42,60.38,4.54,3.44)
   }
+  c.fillStyle='#83a755'
+  c.fillRect(-42.66,153.74,19.78,7.93)
+  c.fillStyle=atlas?'#fff9e9':'#ad6852'
+  c.fillRect(-42.6,144.06,19.78,2.97)
   oliveLawns(c)
   westApron(c, atlas)
   // Brick continues from the Merkin stair under the bench as far as

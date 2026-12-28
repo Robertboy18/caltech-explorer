@@ -32,7 +32,7 @@ function build(x, grade) {
     treads = []
   const b = {
     steps,
-    tread: (...args) => treads.push(args),
+    tread: (...args) => { if (Math.abs(args[0]-x)<.01) treads.push(args) },
     box() {},
     cyl: (px, y, pz) => posts.push([px, pz]),
   }

@@ -1,3 +1,4 @@
+import { towerTop } from './bridgePlan'
 import { residencePeak, residenceEquipment } from './bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from './engineeringPlan'
 import { flightLabPlan } from './flightLabPlan'
@@ -260,6 +261,7 @@ export function placeBuilding(o, ground) {
     o.equipment = residenceEquipment
     o.top = o.base + residencePeak
   }
+  if (o.code === '033E') o.top = towerTop
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak
