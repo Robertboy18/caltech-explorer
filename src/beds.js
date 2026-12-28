@@ -13,6 +13,7 @@ import { athenaeumWalk, entrySurfaces } from './surfaces'
 import * as T from 'three'
 import { uvFinish } from './finishMaps'
 import { bounds } from './geo'
+import { poolHerbs } from './poolSteps'
 import { bedClearance, plantingRing } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
@@ -377,7 +378,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     const h=.315+.11*Math.sin(i*2+j*5)+.18*j/7
     bank.push([x,ground(x,z),z,h])
   }
-  for (const tile of [...Object.values(planted),south,biology,bank]) {
+  for (const tile of [...Object.values(planted),south,biology,bank,poolHerbs(ground)]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0

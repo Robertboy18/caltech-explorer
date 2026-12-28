@@ -173,6 +173,7 @@ finishes.set('#f8f7f2',9)
 finishes.set('#f9f3da',10)
 // Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
 finishes.set('#d5c3a3', 11)
+finishes.set('#c4b8a9', 24) // Aggregate across the reflecting pool
 // Broad Center's coursed limestone. Block sizes are estimated from 2011 photos.
 finishes.set('#f1e9d6', 20)
 for (const c of [
@@ -186,6 +187,8 @@ finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
 for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458','#937e62']) finishes.set(c, 14)
+// Polished granite at the base of Caltech Hall.
+finishes.set('#2c2d30', 23)
 export function isWindow(value) {
   const pane = value & 31
   return pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
@@ -255,7 +258,15 @@ export function glazing(shader, centerGrade) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>19.5){
+ if(pane>22.5){
+   // Soft sky and tree reflections in the granite, with fine mottling
+   // that fades before it can shimmer from across the water.
+   vec3 r=reflect(eyeRay,bumpedWorld);
+   vec2 uv=vec2(.5+atan(r.z,r.x)*.159155,.5+.8*r.y);
+   vec3 reflection=texture2D(environmentStrip,uv,3.5).rgb;
+   outgoingLight*=1.+.24*(tiny.a-.5)*detail;
+   outgoingLight+=(vec3(.012,.012,.013)+reflection*vec3(.96,.92,.89)*(.063+.074*fresnel*fresnel))*(1.-.92*lamps);
+ }else if(pane>19.5){
    // Running-bond courses, about 0.75 m tall with 1.65 m blocks, and a
    // slightly different tone for each block.
    vec2 cell=wall/vec2(1.65,.75);

@@ -8,6 +8,7 @@ import { wilsonGarden } from './northWilson'
 import { hall, hallColumns, link, screenDepth } from './hallPlan'
 import { hallEnd, hallNameplate, hallPlanters, techHub } from './hallFront'
 import { hallScreen } from './hallScreen'
+import { hallLighting } from './hallLighting'
 import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
@@ -66,6 +67,7 @@ function tower(b, y, pool = y) {
   b.box(x, y + 21.9, z, 21.8, 34.72, deep - 0.2, '#242f47')
   // The upper floors overhang a recessed ground floor on the long faces.
   b.box(x, y + hall.soffit + 0.1, z, 22, 0.2, deep, '#cfcdc5')
+  hallLighting(b, y)
   b.box(x, y + 1.8, z, 20, 5.1, 13.2, '#243440')
   // The mapped outline gives a 3 m link between the pier and the rotunda.
   // No photo shows it above the rotunda's glazing, so it stays a low dark
@@ -75,7 +77,7 @@ function tower(b, y, pool = y) {
     foot = pool - 0.6,
     ceiling = y + link.top - 0.15,
     head = ceiling + 0.05 // Into the roof slab, so no two faces share a plane.
-  b.box(middle, (foot + head) / 2, z, length, head - foot, 3, '#2c2d30')
+  b.box(middle, (foot + head) / 2, z, length, head - foot, 3, '#292a2d')
   b.box(middle, ceiling + 0.075, z, length, 0.15, link.width, '#efeee8')
   hallRotunda(b, pool, facade)
   for (let i = 0; i < 4; i++) {

@@ -4,6 +4,7 @@ import { inside } from '../src/geo'
 import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/lighting'
 import { mallFurniture } from '../src/plazas'
 import { pathLamps } from '../src/pathLamps'
+import { pondPaving } from '../src/surfaces'
 import { mallBarrier } from '../src/mall'
 import { lightTexel } from './lightTexel'
 
@@ -72,6 +73,8 @@ test('the three night shaders share the window with the map', () => {
 test('walkway lamp bases stay on mapped pavement with room for the foot', () => {
   const { surfaces } = JSON.parse(readFileSync('public/data/campus.json'))
   const paths = surfaces.filter(([kind]) => kind === 'Path')
+  for (const [x,z,w,d] of pondPaving)
+    paths.push(['Path', [[x,z],[x+w,z],[x+w,z+d],[x,z+d]]])
   const posts = []
   mallFurniture(
     {

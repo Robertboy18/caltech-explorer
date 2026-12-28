@@ -36,7 +36,8 @@ shift(-233.07, -349.25, -233.07, -350.15)
 shift(-170.49, 412.99, -170.49, 412.1)
 shift(-32.93, 100.55, -32.5, 101.8)
 shift(-55.8, 100.43, -55.8, 101.8)
-shift(-65.08, 100.58, -65.08, 101.8)
+shift(-65.08, 100.58, -65.08, 101.2)
+shift(-65.49, 82.65, -65.49, 83)
 // Enter the gallery to the east of the stair pier, then turn.
 shift(-131.42, 75.39, -130.04, 75.85)
 shift(-177.39, 75.15, -177.39, 75.85)
@@ -78,7 +79,7 @@ shift(155.77, 23.37, 157.6, 21.24)
 shift(143.49, 4.66, 141.5, 4.66)
 
 shift(-84.26, 100.56, -84.26, 102.1)
-shift(-89.38, 100.56, -89.38, 102.1)
+shift(-89.38, 100.56, -89.38, 101.22)
 shift(154.91, -7.7, 157.4, -7.7)
 // Meet the cycleway south of the planted nose beside Hameetman.
 shift(105.61, 38.72, 105.32, 41.73)
@@ -166,6 +167,14 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    // Follow each flight through the two rails, then turn into the
+    // portico. Keep the southern stair spur ending at its own riser.
+    if (line[3]?.[0] === -65.49 && line[3][1] === 82.65)
+      points.splice(3, 0, [-58, 83])
+    if (line[3]?.[0] === -65.08 && line[3][1] === 100.58)
+      points.splice(3, 0, [-62.5, 101.7])
+    if (line.length === 3 && line[1][0] === -84.26 && line[1][1] === 100.56)
+      points[1] = [-84.26, 101.25]
     // Keep the cycleway junction. Let the walker turn on concrete
     // a metre before the west edge of the Gates Annex planting.
     if (line.length === 2 && line[0][0] === -74.7 && line[0][1] === 9.78 &&

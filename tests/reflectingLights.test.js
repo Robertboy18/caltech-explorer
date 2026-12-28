@@ -4,7 +4,7 @@ import { isBulb } from '../src/lighting'
 import { pathLamps } from '../src/pathLamps'
 import { mallFurniture } from '../src/plazas'
 
-const pool = [[-61, 82.1], [-36, 82.1], [-63, 100.4], [-36, 101.1]]
+const pool = [[-61, 82.1], [-36, 82.1], [-61.25, 102.94], [-36, 101.1]]
 const ground = () => 2
 const isPool = (x, z) => pool.some(([u, v]) => u === x && v === z)
 
@@ -38,6 +38,9 @@ describe('reflecting pool pedestrian lamps', () => {
       expect(cap.c).toBe(post.c)
       expect(cap.r).toBeGreaterThan(post.r * 2)
       expect(cap.h).toBeLessThan(cap.r)
+      expect(post.h).toBeGreaterThan(.7)
+      expect(cap.r).toBeLessThan(.16)
+      expect(cap.h).toBeLessThan(.05)
     }
   })
 

@@ -86,6 +86,10 @@ test('only a low dark recess joins the east pier to the rotunda', () => {
 })
 
 test('a dark granite wall fills the ground floor under both east wings', () => {
+  // The wet-looking dark panels reflect the court without turning
+  // into illuminated windows after dark.
+  expect(reflects('#2c2d30')).toBe(23)
+  expect(isWindow(reflects('#2c2d30'))).toBe(false)
   const granite = boxes.map(bounds).filter((b) => b.color === '#2c2d30')
   const walls = (end) => granite.filter((b) => Math.abs((b.left + b.right) / 2 - X - end * 10.06) < 0.01)
   for (const [end, reach, pier] of [[1, 7.45, pierSpan / 2], [-1, 6.75, westPierSpan / 2]]) {

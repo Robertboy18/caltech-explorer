@@ -93,6 +93,7 @@ import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
+import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
 import { armsRoof, armsReturn } from './armsRoof'
 import { equipment, parapet } from './roofs'
@@ -797,6 +798,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [1866, 2052, 54, 62], // Gates Annex garden
     [2120, 1402, 52, 60], // Bechtel west court
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
+    [1910, 2250, 80, 14], // Caltech Hall south pond walk
     [1952, 2322, 54, 72], // Bridge lawn and square tile walk
     [2378, 2168, 40, 28], // Page island, steps and bollard
     [1710, 1556, 34, 12], // Lawn in front of Broad Café
@@ -1588,6 +1590,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   armsGarden(decor, ground)
   bridgeShade(decor, ground)
   bridgeBank(decor,ground)
+  hallTables(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

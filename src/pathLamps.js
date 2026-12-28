@@ -2,7 +2,7 @@
 // stagger posts on parallel paths so adjacent pools of light stay distinct.
 const row = (z, xs) => xs.map(x => [x, z])
 // Short pedestrian lamps beside the reflecting pool, film h0VQHSMOjwg 1216.415s.
-export const poolLamps = [[-61,82.1], [-36,82.1], [-63,100.4], [-36,101.1]]
+export const poolLamps = [[-61,82.1], [-36,82.1], [-61.25,102.94], [-36,101.1]]
 export const pathLamps = [
   // Moore Walk, westbound to Chen
   ...row(-263.5, [201, 175, 148]),

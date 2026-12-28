@@ -28,6 +28,13 @@ export function libraryPaving(c, atlas = false) {
   c.fillRect(25.24, 42.85, 5.11, 3.74)
 }
 
+// At Caltech Hall the south walk is as wide as the stair and runs out
+// to the bridge. A separate footing supports the lamp on its lawn side.
+export const pondPaving = [
+  [-65.62, 100.06, 34.7, 2.70],
+  [-61.48, 102.73, .46, .44],
+]
+
 // The gate video shows two planted beds to the east and a short paved
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
 export function entrySurfaces(c, atlas = false, data) {
@@ -40,6 +47,7 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillRect(-123.11,144.13,5.68,4.17)
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-122.6,150.84,4.80,2.91)
+  for(const rect of pondPaving)c.fillRect(...rect)
   // Path 1193 surrounds the Page lawn. Restore its island after sampling
   // the original planting mask, then bridge the last tread to the fork.
   const lawn = data?.surfaces[84]

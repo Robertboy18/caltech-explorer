@@ -21,6 +21,7 @@ import { labGrade } from './jorgensenEntry'
 import { entryGrade, pondGrid } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
+import { copingRuns, drawBridgeAprons, drawBridgeSpan, poolGrade } from './poolSteps'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
 import { dabneyGrade } from './dabneySteps'
@@ -190,7 +191,7 @@ export function terrainSampler({ relief, near }, data) {
     if (x >= -66 && x <= -11 && z >= 83 && z <= 101) {
       if (deck && Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5)
         return bridgeDeck(z)
-      return level - 0.045
+      return poolGrade(x, z, level - 0.045)
     }
     if (x > -37 && x < -7 && z > -134 && z < -130) {
       // Smooth the approach for wheels and the player's eye, with stepped tread geometry.
@@ -380,7 +381,7 @@ export function terrainSampler({ relief, near }, data) {
       const bank=1.28-.69*T.MathUtils.clamp((x-214.24)/2.38,0,1)
       h=blend(h,Math.min(bank,h),T.MathUtils.smoothstep(edge,0,1.6))
     }
-    return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
+    return poolGrade(x,z,hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h))))
   }
 }
 export function groundMesh(ground, makeGrid = terrainBuffers) {
@@ -658,41 +659,12 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     pondBridges(b)
   }
   for (let z of [84.29, 100.2])
-    b.box(-39, level + 0.03, z, 54, 0.18, 0.37, '#b5a590')
+    for (const [left, right] of copingRuns)
+      b.box((left + right) / 2, level + 0.03, z, right - left, 0.18, 0.37, '#b5a590')
+  drawBridgeAprons(b)
   for (let x of [-65.74, -11.92])
     b.box(x, level + 0.03, 92.25, 0.36, 0.18, 16.2, '#b7a998')
-  for (let i = 0; i < 48; i++) {
-    const z = 84 + (16.5 * i) / 48,
-      Z = z + 16.5 / 48
-    const p = (x, v, h = 0) => [x, bridgeDeck(v) + h, v]
-    b.quad(
-      p(-34.08, z),
-      p(-34.08, Z),
-      p(-30.92, Z),
-      p(-30.92, z),
-      i % 6 === 0 ? '#c9b8a4' : '#d9cbb5',
-    )
-    for (let x of [-34.08, -30.92]) {
-      const y = x + (x < -32 ? 0.17 : -0.17)
-      b.quad(
-        p(x, z, -0.23),
-        p(x, Z, -0.23),
-        p(x, Z, 0.083),
-        p(x, z, 0.083),
-        '#ab9882',
-      )
-      b.quad(
-        p(x, z, 0.083),
-        p(x, Z, 0.083),
-        p(y, Z, 0.083),
-        p(y, z, 0.083),
-        '#ecddc6',
-      )
-      b.quad(p(y, z), p(y, Z), p(y, Z, 0.083), p(y, z, 0.083), '#867761')
-    }
-    if (i % 3 === 0)
-      b.box(-32.5, bridgeDeck(z) + 0.002, z, 2.86, 0.004, 0.02, '#706753')
-  }
+  drawBridgeSpan(b, bridgeDeck)
   for (let i = 0; i < 7; i++) {
     const z = -130.24 - 0.47 * i
     b.tread(-22, ground(-22, z) - 0.12, z, 11, 0.43, 0.48, '#dbccb7')

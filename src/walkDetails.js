@@ -71,10 +71,13 @@ export function rack(b,g,x,z){
 // so its full width blocks the walker.
 export function poolLamp(b,g,x,z){
   const y=g(x,z)
-  b.contacts?.circle(x,z,.23,y-.1,y+.85)
-  b.cyl(x,y+.3,z,.075,.6,brown)
-  b.shape(flare,x,y+.69,z,.15,.18,.15,'#fffae3')
-  b.cyl(x,y+.815,z,.23,.07,brown)
+  // h0V 1253 s. Most of the height is the casing, with a short
+  // illuminated section directly below the rim.
+  const cap = .155
+  b.contacts?.circle(x,z,cap,y-.1,y+.85)
+  b.cyl(x,y+.355,z,.075,.71,brown)
+  b.shape(flare,x,y+.76,z,.105,.1,.105,'#fffae3')
+  b.cyl(x,y+.83,z,cap,.04,brown)
 }
 export function lamp(b,g,x,z){
   const y=g(x,z)

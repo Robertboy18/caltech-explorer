@@ -18,7 +18,8 @@ test('the pond lights, stone table and stair returns block shared walkers', () =
   for (const [x, z] of [
     [-61, 82.1],
     [-36, 82.1],
-    [-63, 100.4],
+    [-63, 100.4], // coping behind the rail
+    [-61.25, 102.94], // south lamp on the lawn
     [-36, 101.1],
     [218.417, 110.86],
     [54.11, 77.12],

@@ -227,6 +227,7 @@ try {
         [-20, -17, -17], [-19, -17, -16], [-15, -17, -16], // South terrace
         [-20, -20, -20], // Upper landing on the west side of Beckman
         [-10, 4, 4], // Chemistry court
+        [-9, 10, 10], [-8, 10, 10], [-9, 12, 12], [-8, 12, 12], // Reflecting pool landings
         [-11, -5, -4], [-10, -4, -3], // Schlinger bridge and stairs
         [-29, 22, 23], [-27, 2, 2], [-27, 5, 5], [-27, 7, 8], // Wilson approaches
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches

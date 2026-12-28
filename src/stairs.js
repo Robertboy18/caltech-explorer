@@ -1,3 +1,4 @@
+import { poolSteps } from './poolSteps'
 import { armsSteps } from './armsSteps'
 import { bridgeDescent } from './bridgeLane'
 import { biologyEast, biologyLanding } from './biologyEast'
@@ -284,6 +285,7 @@ export function mappedStairs(b, data, survey, terrain) {
   lindeLanding(b,terrain)
   bridgeDescent(b,terrain)
   armsSteps(b,terrain)
+  poolSteps(b)
   schlingerWalk(b)
   mooreSteps(b)
   laneObstacles(b.steps.solids, terrain)
