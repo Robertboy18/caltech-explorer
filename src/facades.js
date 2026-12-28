@@ -1,5 +1,6 @@
 import { averyDoors, averyEntry, averyEntrance } from './averyBay'
 import { presidentEntry } from './hillHouses'
+import { bridgeWestWall } from './bridgeWest'
 import { bridgeAnnex } from './bridgeAnnex'
 import { gymSide } from './braunPlaza'
 import { southWindow } from './southHouses'
@@ -368,6 +369,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     // Five bays center the courtyard door between two pairs of casements.
     const bays=edge===4?5:n
     bridgeAnnex(b,o,len/bays,bays,plane,box,pos,ground,edge)
+    return true
+  }
+  if(o.code==='033W' && edge===2){
+    bridgeWestWall(b,o,len,plane,box,pos,ground)
     return true
   }
   const bridgeCourt=(o.code==='033W' && edge===0)||(o.code==='033E' && edge===7)
