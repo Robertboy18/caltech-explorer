@@ -98,5 +98,14 @@ test('the paired bracket lamps light up and the glazed leaves reflect the garden
       if (isBulb(p[6])) bulbs.push(p)
     },
   )
-  expect(bulbs).toHaveLength(2)
+  // Both glazed sections must glow on each of the two Bridge brackets.
+  const caps = bulbs.filter(p => p[6] === '#e7c98f')
+  expect(caps).toHaveLength(2)
+  expect(bulbs).toHaveLength(4)
+  for (const [i, u] of [.8, 5.2].entries()) {
+    expect(caps[i][0]).toBeCloseTo(u,6)
+    const feet = bulbs.filter(p => p[6] === '#d9bd82' && p[0] === caps[i][0])
+    expect(feet).toHaveLength(1)
+    expect(feet[0][1]).toBeLessThan(caps[i][1])
+  }
 })

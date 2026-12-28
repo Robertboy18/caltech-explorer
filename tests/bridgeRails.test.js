@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { mappedStairs, stepIndex } from '../src/stairs.js'
 
 // Keep the other hand-built stairs out, so only the fixture flights are measured.
+vi.mock('../src/gatesStairs', () => ({ gatesStairs() {} }))
+vi.mock('../src/biologyEast', () => ({ biologyEast() {}, biologyLanding() {} }))
+vi.mock('../src/lindeLanding', () => ({ lindeLanding() {} }))
 vi.mock('../src/dabneySteps', () => ({ dabneySteps() {} }))
 vi.mock('../src/downs', () => ({ downsSteps() {} }))
 vi.mock('../src/keckEngineering', () => ({ terraceHeight() {} }))
