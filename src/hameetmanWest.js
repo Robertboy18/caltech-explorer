@@ -1,3 +1,5 @@
+import { westWalk } from './hameetmanWalk'
+
 // West stair on the way to Fairchild. Goodale's elevation sets the
 // proportions, Pankow and the northbound walk control the finish. The
 // interior flights are visible through the screen, not a mapped route.
@@ -118,7 +120,10 @@ export function westStair(b, base, clear, ground) {
   box(112.473, 3.026, 52.12, .044, .093, 2.96, iron)
   b.contacts?.box(113.26,52.12,1.6,2.96,0,floor+2.971,floor+3.077)
   guard(b, box, floor)
-  if (ground) parking(b, ground)
+  if (ground) {
+    parking(b, ground)
+    westWalk(b, ground)
+  }
 }
 
 // Guard on the south side of the entrance. The scan drops more than
@@ -151,10 +156,10 @@ function guard(b, box, floor) {
 // establishes the orientation, not a survey of the number or pitch.
 function parking(b, ground) {
   const corner = (x,z) => [x,ground(x,z)+.028,z]
-  const edge = [41, 43.5, 46, 48.24]
+  const edge = [[41,108.92],[42,108.61],[43.5,108.07],[45,107.68],[46.44,107.5],[48.29,107.5]]
   for (let i=1; i<edge.length; i++) {
-    const n=edge[i-1], s=edge[i]
-    b.quad(corner(108.56,n),corner(108.56,s),corner(111.38,s),corner(111.38,n),'#686868')
+    const [n,u]=edge[i-1], [s,v]=edge[i]
+    b.quad(corner(u,n),corner(v,s),corner(111.38,s),corner(111.38,n),'#686868')
   }
   const x = 110.28
   for (let i = 0; i < 8; i++) {

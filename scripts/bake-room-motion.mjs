@@ -140,6 +140,8 @@ try {
         [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
         [-236.95, 469.6, -233.2, 473.9], // Morrisroe entrance
         [-86, -38, -75.5, -20], // Schlinger bridge and bank trees
+        [99, 33, 114, 45], [85, 29, 100, 33], // Hameetman trees, lamps and hedge
+        [97, 46, 106, 70], [110, 62, 115, 68], // West hedge and hydrant
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs

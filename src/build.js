@@ -33,6 +33,7 @@ import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
+import { westCanopy, plantWestWalk } from './hameetmanWalk'
 import { laneCanopy, plantMooreLane } from './mooreLane'
 import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
@@ -1244,6 +1245,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   fieldPlanting(trees,patioShade)
   plantMooreWalk(trees,patioShade)
   plantMooreLane(trees,patioShade)
+  plantWestWalk(trees,patioShade)
   // Small branching crown behind the Powell-Booth marker. The B23
   // cluster tops out near 5 m. Use a local seed for this specimen.
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
@@ -1356,7 +1358,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // Lift just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && !forked)list.forEach(([x,z],i)=>{
-          const crown=laneCanopy(x,z)
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z)
           if(!crown)return
           if(leaves.instanceMatrix===inst.instanceMatrix){
             leaves.instanceMatrix=inst.instanceMatrix.clone()

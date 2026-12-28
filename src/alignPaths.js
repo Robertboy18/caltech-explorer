@@ -76,6 +76,10 @@ shift(143.49, 4.66, 141.5, 4.66)
 shift(-84.26, 100.56, -84.26, 102.1)
 shift(-89.38, 100.56, -89.38, 102.1)
 shift(154.91, -7.7, 157.4, -7.7)
+// Meet the cycleway south of the planted nose beside Hameetman.
+shift(105.61, 38.72, 105.32, 41.73)
+// Stop the spur facing the double doors, clear of the stair enclosure.
+shift(113.46, 51.47, 112.5, 52.15)
 // Leave space around the gym planter and the library light well.
 shift(-186.32, 390.15, -191, 390.15)
 shift(72.77, 47.86, 72.77, 52.6)
@@ -188,6 +192,10 @@ export function alignPaths(paths) {
       points.splice(2, 0, [-76.47, 33.4])
     if (line[0][0] === 112.29 && line[1][0] === 141.2)
       points.splice(1, 0, [136.14, 12.97])
+    if (line[0][0] === 105.61 && line[0][1] === 38.72 && line[1]?.[0] === 76.54) {
+      points.splice(1, 0, [102.18,42.05], [100.72,41.96], [99.55,41.34],
+        [98.5,40.67], [97.38,39.64], [96.25,39.19], [94.2,38.91], [86,39.08])
+    }
     // The west end of the Hameetman walk skirts the upper landing.
     if (line[0][0] === 144.48 && line[1][0] === 106.97)
       points.splice(1, 0, [116.32, 21.08])
