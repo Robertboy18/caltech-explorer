@@ -257,3 +257,24 @@ test.describe('ground vehicles on a phone', () => {
     expect(errors).toEqual([])
   })
 })
+
+test('the Page courtyard door returns to the same staircase, clear of both rails', async ({ page }) => {
+  const action = page.locator('#interact')
+  await page.goto('/#at=176.66,60.1,0,0,0,0,first')
+  await expect(action).toHaveText('Enter Page House', { timeout: 90000 })
+  await page.keyboard.press('e')
+  await expect(page.locator('#exitGym')).toContainText('Page House')
+  await page.click('#exitGym')
+  await expect(action).toHaveText('Enter Page House')
+  await page.click('#settings')
+  const saved = await reportHash(page)
+  // Walking reports serialize to one decimal place. Round-trip the report
+  // onto the same landing before checking the former position.
+  expect(saved).toMatch(/^#at=176\.7,60\.1,/)
+  await page.goto('/#bike')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+  await page.goto('/' + saved)
+  await expect(action).toHaveText('Enter Page House')
+  await page.goto('/#at=173.1,62,0,0,0,0,first')
+  await expect(action).toBeHidden()
+})

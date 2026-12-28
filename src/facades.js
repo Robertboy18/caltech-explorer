@@ -3,6 +3,7 @@ import { presidentEntry } from './hillHouses'
 import { bridgeAnnex } from './bridgeAnnex'
 import { gymSide } from './braunPlaza'
 import { southWindow } from './southHouses'
+import { pageCenter } from './pageAwning'
 import { profiles } from './profiles'
 
 const dark = '#292e31',
@@ -67,7 +68,11 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
   const eastGallery = (o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01)
-  const n = houseCourt && edge === 4 ? 9 : passage
+  // Page's courtyard has the door in the sixth bay. The return leaves
+  // less width for the last sash. Other North House walls keep their pitch.
+  const pageRow = o.code==='053' && edge===8 && !houseCourt
+    ? [159.4,162.75,166.1,169.45,172.8,pageCenter,179.5] : null
+  const n = pageRow ? pageRow.length : houseCourt && edge === 4 ? 9 : passage
         ? len > 20
           ? 21
           : 5
@@ -379,6 +384,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       if (o.code === '054' && edge === 4) {
         const start = 231.93 - o.p[edge][0]
         box((start + len) / 2, 0.32, len - start, 0.5, 0.1125, 0.25, trim)
+      } else if (pageRow) {
+        const u=pageCenter-o.p[edge][0], side=u+1.075
+        box((u-1.075)/2,.32,u-1.075,.5,.1125,.25,trim)
+        box((side+len)/2,.32,len-side,.5,.1125,.25,trim)
       } else stripe(0.32, 0.5, 0.25, trim)
     }
     stripe(h - 0.43, 0.15, 0.6, trim)
@@ -396,7 +405,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     for (let k = 0; k < n; k++) {
       // The last west bay runs behind the east wall of Arms.
       if(o.code==='033W' && edge===1 && k===n-1)continue
-      const u = (k + 0.5) * w,
+      const u = pageRow ? pageRow[k]-pos(0,0,0)[0] : (k + 0.5) * w,
         door =
           j === 0 && !houseCourt &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
@@ -424,8 +433,8 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       if (!j && entry !== undefined && Math.abs(u - entry) < doorWidth / 2 + w * 0.26) continue
       // Blank ground-floor bay beside the Browne–Page ivy gate.
       if (o.code==='053' && j===0 && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
-      if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&
-        Math.abs(pos(u,0,0)[0]-173.1)<3) continue
+      // Both levels stop beside the roof of the porch.
+      if (pageRow && pageRow[k]===pageCenter) continue
       if (arches && j === 0 && n > 2) {
         if (passage && k === Math.floor(n / 2)) {
           for (let i = 0; i < 16; i++) {
@@ -678,7 +687,7 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         continue
       }
       if (northHouse) {
-        northWindow(box,u,Y+height/2,w,height)
+        northWindow(box,u,Y+height/2,pageRow && k===n-1 ? 2.78 : w,height)
         continue
       }
       if (southHouse) {

@@ -30,3 +30,22 @@ test.each(['053','054','055'])('%s has wide gray surrounds and projecting AC uni
   expect(panes.every(b => b[2]>b[3])).toBe(true)
   expect(boxes.filter(b => b[6]==='#dfded7')).toHaveLength(panes.length)
 })
+
+test('the Page courtyard leaves five ground floor windows west of the new door and one east', () => {
+  const house = data.buildings.find(b => b.code === '053')
+  const [x,z]=house.p[8], [X,Z]=house.p[9]
+  const boxes = []
+  facadeBay({}, {...house,base:0}, Math.hypot(X-x,Z-z), () => {}, (...args)=>boxes.push(args),
+    (u,v,d)=>[x+u,v,z+d], () => .5,()=>0,8)
+  const sash = boxes.filter(p=>p[6]==='#415c6b')
+  const xs = upper=>sash.filter(p=>(p[1]>4)===upper).map(p=>x+p[0])
+  expect(xs(false)).toHaveLength(6)
+  expect(xs(false).filter(X=>X<175)).toHaveLength(5)
+  expect(xs(false).every(X=>Math.abs(X-176.66)>2.58)).toBe(true)
+  // QTBy8gjLvgM 1238.84 and 1240.04 both show plaster above the awning.
+  expect(xs(true)).toEqual(xs(false))
+  expect(xs(true).every(X=>Math.abs(X-176.66)>2.58)).toBe(true)
+  const skirt = boxes.filter(p=>p[1]===.32 && p[3]===.5 && p[5]===.25)
+  expect(skirt).toHaveLength(2)
+  expect(skirt.every(([u,,w])=>Math.abs(x+u-176.66)>w/2+.97)).toBe(true)
+})

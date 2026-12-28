@@ -1,3 +1,4 @@
+import { pageCenter, PAGE_AWNING } from './pageAwning'
 import { contactShade } from './contactShade'
 
 // The B23 slab extends beyond Lloyd's doors. These are scene heights,
@@ -20,9 +21,9 @@ export const pageDoor = [195.5, 83.012],
 // Tom Mannion's office, right of the Lloyd doors beside the terrace corner.
 // The position replaces two glazed bays of the return and is an estimate.
 // Page's second door, at the top of the courtyard steps that face Olive Walk.
-export const pageCourtDoor = [173.1, 59.23]
+export const pageCourtDoor = [pageCenter, PAGE_AWNING.doorZ]
 export function pageCourt({ x, z }) {
-  return Math.abs(x - pageCourtDoor[0]) <= 1.7 && z >= 59 && z <= 62.8
+  return Math.abs(x - pageCourtDoor[0]) <= 1.12 && z >= 59 && z <= 62.55
 }
 // Which of Page's doors someone is at. Its walls alone are not a way in.
 export function pageDoorAt(p) {
@@ -32,7 +33,7 @@ export function pageDoorAt(p) {
 // Where someone stands on coming out of either door, facing away from it.
 export const pageLandings = {
   porch: { x: 195.5, z: 84.4, yaw: Math.PI, pitch: 0 },
-  court: { x: 173.1, z: 60.1, yaw: Math.PI, pitch: 0 },
+  court: { x: pageCenter, z: 60.1, yaw: Math.PI, pitch: 0 },
 }
 export const officeDoor = [225.056, 84.158]
 

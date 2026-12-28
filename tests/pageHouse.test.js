@@ -12,6 +12,7 @@ const page = rooms.find((room) => room.code === '053')
 
 test('directions use the courtyard door as well as the outside porch', () => {
   const goals = approaches({ code: '053' })
+  expect(goals[1].position).toEqual([176.66, 60.1])
   expect(goals.map((g) => g.name)).toEqual(['Page porch', 'Page courtyard'])
   for (const [i, { position: [x, z] }] of goals.entries()) {
     expect(pageDoorAt({ x, z })).toBe(i ? 'court' : 'porch')
@@ -22,12 +23,12 @@ test('directions use the courtyard door as well as the outside porch', () => {
 test('both of Page House’s doors lead in, and only the doors', () => {
   // The porch landing off the Olive Walk side, and the courtyard steps.
   expect(pageDoorAt(pageLandings.porch)).toBe('porch')
-  for (const at of [pageLandings.court, { x: 173.1, z: 62 }]) {
+  for (const at of [pageLandings.court, { x: 176.66, z: 62 }]) {
     expect(pageDoorAt(at)).toBe('court')
     expect(nearby(rooms, at)?.code).toBe('053')
   }
   expect(nearby(rooms, pageLandings.porch)?.code).toBe('053')
-  for (const at of [{ x: 173.1, z: 66 }, { x: 165, z: 60 }, { x: 185, z: 85 }, { x: 156, z: 45 }])
+  for (const at of [{ x: 173.1, z: 62 }, { x: 173.1, z: 66 }, { x: 165, z: 60 }, { x: 185, z: 85 }, { x: 156, z: 45 }])
     expect(pageDoorAt(at), `${at.x},${at.z}`).toBeUndefined()
 })
 

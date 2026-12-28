@@ -1,4 +1,6 @@
 import { table } from './commons'
+import { hedge } from './walkDetails'
+import { pageCenter, pageAwning, awningContact } from './pageAwning'
 import { halfCourt } from './halfCourt'
 // Mapped North House wall ends. Rises, gate heights and canopy depth are
 // estimated from the annotated views. North is decreasing z.
@@ -7,8 +9,10 @@ const rails=[
   [235,49,-.36,235,47,.24],[239,49,-.36,239,47,.24],
   [239,47,.24,246,47,-.36],[239,45.4,.24,248,45.4,-.36],
   [246,47,-.36,246,49,-.36],[248,45.4,-.36,248,49,-.36],
-  [171.15,59,-.45,171.15,60.5,-.45],[171.15,60.5,-.45,171.15,62.5,-1.2],
-  [175.05,59,-.45,175.05,60.5,-.45],[175.05,60.5,-.45,175.05,62.5,-1.2],
+  ...[-1.31,1.31].flatMap(offset => {
+    const x = pageCenter + offset
+    return [[x,59,-.45,x,60.5,-.45],[x,60.5,-.45,x,61.94,-1.1]]
+  }),
 ]
 const fences=[[160.73,25,160.73,38.7],[251.18,70.72,260.29,70.72],[260.29,70.72,260.29,60.55]]
 const patio = [[174,29],[178,29],[175,35],[178,40]]
@@ -30,10 +34,18 @@ export function houseGrade(x,z,h){
   return h+(grade-h)*weight
 }
 export function houseSteps(b) {
-  // Page, second and third bays west of the corner.
-  b.tread(173.1,-.95,59.68,4.1,1,1.64,stone)
-  for(let i=0;i<5;i++)
-    b.tread(173.1,-.45-.15*i-.5,60.7+i*.4,4.1,1,.402,stone)
+  // Page courtyard (not the six-riser porch). Keep the landing clear of both rails.
+  b.tread(pageCenter,-.95,59.68,2.82,1,1.64,stone)
+  for(let i=0;i<4;i++)
+    b.tread(pageCenter,-.45-.65*i/4-.5,60.68+i*.36,2.82,1,.362,stone)
+  // Low post west of the bottom step. The path and both rails stay clear.
+  const west = pageCenter - 2.02, postZ=61.86
+  b.cyl(west,-.72,postZ,.105,1.14,iron)
+  b.cyl(west,-.16,postZ,.112,.05,'#594b40')
+  if (b.steps?.solids) {
+    awningContact(b.steps.solids)
+    b.steps.solids.circle(west,postZ,.112,-1.29,-.135)
+  }
   for(let i=0;i<4;i++)
     b.tread(237,.24-.15*i-.16,47.25+i*.5,4,.32,.502,stone)
   // The continuous sloping walk is part of the terrain.
@@ -87,11 +99,23 @@ export function houseCourts(b,ground){
   grille(251.36,70.72,253.76,70.72,base,2.78,true)
   grille(253.76,70.72,260.29,70.72,base,2.78)
   grille(260.29,70.72,260.29,60.58,base,2.78)
-  b.box(173.1,.95,59.06,3.32,2.8,.31,'#543a2b')
-  b.box(173.1,2.41,59.12,3.76,.19,.64,stone)
-  for(const s of [-1,1]){
-    b.box(173.1+s*.74,.95,59.23,1.35,2.52,.09,'#415c6b')
-    b.box(173.1+s*.15,.69,59.33,.05,.58,.08,'#d6ad6d')
-    b.box(173.1+s*1.72,.95,59.11,.21,2.8,.46,stone)
+  pageAwning(b,pageCenter)
+  // Two shrubs flank the Page flight in the eastbound olive walk film.
+  hedge(b,ground,167.9,61.43,4.6,-.04,1.02)
+  hedge(b,ground,179.99,61.58,0,2.66,.84)
+  hedge(b,ground,178.13,75.44,1.53,4.93,.65,'#aba4db')
+}
+
+// Canopies from the 2026 aerial layer and B23 returns. Trunk positions
+// are fitted to the forks seen from the bend in the tour, QTBy8gjLvgM 1233–40 s.
+export function pagePlanting(trees, shade) {
+  for (const [x,z,h,width] of [
+    [165.7,64.16,21.83,.72],
+    [165.29,75.34,17.85,.79],
+    [178.31,75.53,10.12,.85],
+  ]) {
+    trees.push([x,z,0,h,0,0,true,width])
+    shade(x,z,h*width*.41,'#3429138b','#31261a45')
+    shade(x,z,h*width*.121,'#30210d97','#6a453137')
   }
 }

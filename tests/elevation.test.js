@@ -248,7 +248,7 @@ test('Browne west opening connects to the north porch and courtyard gates close 
 })
 
 test('Page steps and the two approaches to the North Houses landing are walkable', () => {
-  for (const [x,z,dx,dz,n] of [[173.1,63,0,-.1,30],[237,50,0,-.1,40],[247,46.2,-.1,0,100]]) {
+  for (const [x,z,dx,dz,n] of [[175.90,63,0,-.1,30],[176.66,63,0,-.1,30],[177.45,63,0,-.1,30],[237,50,0,-.1,40],[247,46.2,-.1,0,100]]) {
     let previous=walk(x,z)
     for(let i=1;i<=n;i++){
       const u=x+i*dx, v=z+i*dz
@@ -559,4 +559,21 @@ test('the South Houses lawn stays at the arcade datum through the back walk', ()
       expect(Math.abs(walk(x,z)+1.45), [x,z].join(',')).toBeLessThan(.11)
     }
   }
+})
+
+test('Page leaves a level path by the former stair and closes the sides of the new flight', () => {
+  for (let z = 60; z <= 63; z += .1) {
+    expect(!!obstruction(at,wet,walk,173.1,z)).toBe(false)
+    expect(Math.abs(walk(173.1,z)-walk(173.1,63))).toBeLessThan(.12)
+  }
+  for (const x of [175.35, 177.97]) {
+    for (const ride of [false,true]) {
+      for (const z of [60.1,61]) expect(obstruction(at,wet,walk,x,z,undefined,ride)).toBeTruthy()
+      expect(!!obstruction(at,wet,walk,x,63,undefined,ride)).toBe(false)
+    }
+  }
+  expect(steps.solids.hits(176.66,60,.1,2.07,2.3)).toBe(true)
+  expect(steps.solids.hits(174.64,61.86,.11,-.89,-.22)).toBe(true)
+  expect(steps.solids.hits(174.64,61.86,.11,.3,1.99)).toBe(false)
+  expect(steps.solids.hits(176.66,60,.1,-.45,1.75)).toBe(false)
 })

@@ -28,7 +28,18 @@ export function libraryPaving(c, atlas = false) {
 
 // The gate video shows two planted beds to the east and a short paved
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
-export function entrySurfaces(c, atlas = false) {
+export function entrySurfaces(c, atlas = false, data) {
+  // Path 1193 surrounds the Page lawn. Restore its island after sampling
+  // the original planting mask, then bridge the last tread to the fork.
+  const lawn = data?.surfaces[84]
+  if (lawn?.[0]==='Planting beds' && lawn[1][0][0]===169.25) {
+    c.fillStyle='#83a755'
+    c.beginPath()
+    for (const [x,z] of lawn[1]) c.lineTo(x,z)
+    c.fill()
+    c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+    c.fillRect(174.42,60.38,4.54,3.44)
+  }
   oliveLawns(c)
   westApron(c, atlas)
   // Brick continues from the Merkin stair under the bench as far as
@@ -594,7 +605,7 @@ export function surfaces(c, data, atlas = false) {
   // afterwards. The atlas has no planting and takes it here.
   if (atlas) {
     athenaeumWalk(c, true)
-    entrySurfaces(c, true)
+    entrySurfaces(c, true, data)
   }
   diamond(c, false)
   if (atlas) diamond(c, true)

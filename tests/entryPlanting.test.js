@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { surfaces } from '../src/surfaces'
+import { surfaces, entrySurfaces } from '../src/surfaces'
 import data from '../public/data/campus.json'
 
 function rectangles(atlas) {
@@ -39,4 +39,31 @@ test('pale concrete and terra-cotta inlays begin inside the Avery arcade', () =>
   expect(at(153.12,-286.5)?.color).toBe('#a2543d')
   const atlas = rectangles(true)
   for (const x of [153.12,155.85,158.36]) expect(atlas(x,-286.5)?.color).toBe('#fff9e9')
+})
+
+test.each([true,false])('the Page lawn stays visible where path 1193 covers bed 84 (atlas=%s)', atlas => {
+  let corners=[], drawn=[], rects=[]
+  const ctx=new Proxy({},{
+    get(c,key) {
+      if (key==='fillRect') return (x,z,w,h)=>rects.push({ x,z,w,h, color:c.fillStyle })
+      if (key==='beginPath') return ()=>{corners=[]}
+      if (key==='lineTo'||key==='moveTo') return (x,z)=>corners.push([x,z])
+      if (key==='fill') return ()=>drawn.push([corners,c.fillStyle])
+      return c[key]??(()=>{})
+    }
+  })
+  surfaces(ctx,data,atlas)
+  const [bed,path]=[84,1193].map(i=>JSON.stringify(data.surfaces[i][1]))
+  if (!atlas) {
+    expect(drawn.findLastIndex(([ring])=>JSON.stringify(ring)===bed))
+      .toBeLessThan(drawn.findIndex(([ring])=>JSON.stringify(ring)===path))
+    entrySurfaces(ctx,false,data)
+  }
+  const last=drawn.findLastIndex(([ring])=>JSON.stringify(ring)===bed)
+  expect(last).toBeGreaterThan(drawn.findIndex(([ring])=>JSON.stringify(ring)===path))
+  expect(drawn[last][1]).toBe('#83a755')
+  for(const x of [175.31,176.66,178.32]) for (const z of [61.96,62.87,63.14]) {
+    expect(rects.findLast(r=>x>r.x && x<r.x+r.w && z>r.z && z<r.z+r.h)?.color)
+      .toBe(atlas ? '#fff9e9' : '#e1d1bb')
+  }
 })

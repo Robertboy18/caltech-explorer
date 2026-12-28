@@ -130,7 +130,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   // Lay the Athenaeum brick only now, so it leaves the random sequence alone.
   athenaeumWalk(ctx)
-  entrySurfaces(ctx)
+  entrySurfaces(ctx,false,data)
   function add(x, z, h, designed=false, soil) {
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
@@ -203,6 +203,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (Math.abs(x - 69.455) < 2.05 && z >= 103.8 && z < 109.7) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
+        // The arc west of the fork at Page is lawn around a spreading tree.
+        (x>146 && x<175.5 && z>66.67 && z<85.66) ||
         // The walkthrough shows concrete strips and exposed soil on
         // the north approach to Annenberg. Keep plants out of the aisles.
         (x>137.35 && x<161.25 && z> -259.03 && z< -242.72) ||

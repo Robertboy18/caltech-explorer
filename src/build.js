@@ -50,7 +50,7 @@ import { broadStairs } from './broadStairs'
 import { broadRoofEdge } from './broadCenter'
 import { broadCafe } from './broadCafe'
 import { eastCourts } from './eastCourts'
-import { houseCourts } from './houseCourts'
+import { houseCourts, pagePlanting } from './houseCourts'
 import { lindeFront, lindeRoof } from './lindeFront'
 import { browneExterior, browneGarden, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
@@ -753,13 +753,14 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2164, 1478, 20, 27],
     [2120, 1402, 52, 60], // Bechtel west court
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
+    [2378, 2168, 40, 28], // Page island, steps and bollard
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
   ])
   courtyardPaths(housing,line)
   libraryPaving(ctx)
-  entrySurfaces(ctx)
+  entrySurfaces(ctx,false,data)
   const planting = fields.planting(ctx)
   for (const [image, x, y] of patches) ctx.putImageData(image, x, y)
   ctx.putImageData(boundary,1280*scale,1312*scale)
@@ -1215,6 +1216,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
   patioShade(89.71,-34.36,2.85,'#34291376','#31261a35')
   plantCloister(trees,patioShade)
+  pagePlanting(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
