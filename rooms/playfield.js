@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { hallContact } from '../src/arcadeClearance.js'
 import { pavilionContact } from '../src/northFieldPlan.js'
 import { serviceLevel } from '../src/mooreLinkPlan.js'
 import { broadGuardHit, broadLevel, broadPavement } from '../src/broadLanding.js'
@@ -189,6 +190,14 @@ export function flightBlock({ x, y, z }) {
   // second ceiling over open paving. Use the same eye interval as flightBlocked.
   const west = ground.westDeck
   const radius = .22
+  // The historic galleries have curved arches and exposed cross-beams.
+  // Match their absolute decks and piers even outside the building shells.
+  if (x >= -163 && x <= 6.42 && ((z >= 55 && z <= 78) || (z >= 110 && z <= 128.1))) {
+    // Evaluate the interior of a rounded centimetre cell. Include the
+    // floating-point tie when the top of the cap ends in half a cm.
+    const eps = .005000001
+    if (hallContact(x, z, altitude - 1, .23 - eps, y - 1 + eps, y + .37 - eps) !== undefined) return true
+  }
   // The slanting edge of the low east link cuts through the metre grid.
   // Require all corners of the centimetre cell to lie within the roof.
   if (west && x>=94.86 && x<100.46 && z>=-293.51 && z<=-278.66) {

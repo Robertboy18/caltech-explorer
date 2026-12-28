@@ -267,6 +267,16 @@ export function mappedStairs(b, data, survey, terrain) {
             y = terrain(a, c)
           const h = terrain(...at(v)) + 0.99
           b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, metal)
+          // Close-set iron pickets along Kellogg's brick stair. Keep the
+          // load-bearing posts and rail spans shared with the other flights.
+          if (hall && hall.z > 100 && last) {
+            for (let k=1; k<6; k++) {
+              const r=v-(1-k/6)*railLength/count
+              const [u,w]=at(r,offset)
+              const foot=terrain(u,w)-.1, top=last.h+(h-last.h)*k/6
+              b.box(u,(foot+top)/2,w,.024,top-foot,.024,metal)
+            }
+          }
           if (last) {
             const [p, q] = at(v - railLength / count / 2, offset)
             b.box(

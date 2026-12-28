@@ -374,11 +374,20 @@ test('rideable path segments have no vertical jumps above tread clearance', () =
 }, 15000)
 
 test('Kellogg and Dabney brick stairs climb west between level landings', () => {
-  for (const [foot,z,rise] of [[20,125.76,1.78],[10,57.95,1.95]]) {
+  for (const [foot,head,z,rise] of [[13,7,125.76,1.78],[10,6,57.95,1.95]]) {
     const flight = steps.landings.find(f=>f.x===foot && f.z===z)
-    expect(flight.length).toBe(4)
-    expect(walk(foot-4.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
-    for (let x=foot;x>=foot-4;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
+    expect(flight.length).toBe(foot-head)
+    const blocked = (x, z, wheel) => obstruction(at, wet, walk, x, z, undefined, true, wheel)
+    const p = { x: foot + 1, z, yaw: -Math.PI / 2 }
+    const distance = foot - head + 2
+    ride(p, 0, distance, walk, blocked)
+    expect(p.x).toBeCloseTo(head - 1)
+    expect(p.fall).toBeUndefined()
+    ride(p, 0, -distance, walk, blocked)
+    expect(p.x).toBeCloseTo(foot + 1)
+    expect(p.fall).toBeUndefined()
+    expect(walk(head-.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
+    for (let x=foot;x>=head;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
   }
 })
 

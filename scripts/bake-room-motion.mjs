@@ -195,6 +195,7 @@ try {
         [-180, 96, -177, 99], // South-side tree well
         [-63.5, 99, -62, 101], [-62, 81, -60, 83], // Lamps by the west pool stairs
         [-37, 81, -35, 83], [-37, 100, -35, 102], // Lamps near the bridge
+        [3, 123, 13.5, 127.8], // Linde end pier, arch and Kellogg rails
         [53, 75, 61, 79], // Gates–Thomas walls and stair
         [-43, 132, -18, 150], [-43, 164, -22, 166], // Bridge court, Linde apron and rose beds
         [-81, 38, -80, 39], [-144, -45, -143, -44], [266, -33, 267, -32], // Neighbouring landings
@@ -239,6 +240,7 @@ try {
       // rather than averaging it with the pavement one floor below.
       const levels = []
       for (const [tx, first, last] of [
+        [0, 15, 15], [1, 15, 15], // Kellogg landing and east stair
         [-5, 43, 46], [-4, 45, 46], [-3, 45, 46], [-2, 45, 46], [-1, 45, 46], // Tennis approach
         [14, -4, -4], [15, -5, -4], [16, -5, -4], [17, -5, -4], [18, -4, -4], // Lab approaches
         [-28, -32, -31], [-27, -32, -31], // Broad northwest landing

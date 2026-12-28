@@ -13,7 +13,17 @@ const { PI } = Math
 
 export function kellogg(b, o, ground) {
   const {base:y,h}=o, white='#eee4d7', trim='#d5c5b1', bronze='#334949'
-  b.box(14.74,y+h/2-1.6,135.48,22.42,h+3.2,15.54,white)
+  // Build the front 40 cm around the stair window. Its deep reveal is
+  // visible from above and below the stair, with no trim out over the rail.
+  const threshold = ground(6.04,127.47)
+  b.box(14.74,y+h/2-1.6,135.68,22.42,h+3.2,15.14,white)
+  const wall = (left,right,bottom,top) =>
+    b.box((left+right)/2,(bottom+top)/2,127.91,right-left,top-bottom,.4,white)
+  const bottom=y-3.2, top=y+h
+  wall(3.53,7.425,bottom,top)
+  wall(8.575,25.95,bottom,top)
+  wall(7.425,8.575,bottom,threshold+.8)
+  wall(7.425,8.575,threshold+1.95,top)
   for(const [v,w,H,c] of [[h-.46,.48,.19,'#b9b3a7'],[h-.28,.65,.18,trim],[h-.08,.26,.16,white]])
     b.box(14.74,y+v,135.48,22.42+w,H,15.54+w,c)
   // Solid walls above the brick walk and on the rear elevation.
@@ -37,13 +47,22 @@ export function kellogg(b, o, ground) {
       // Facilities places a door at the other end of this wall, where
       // the brick walk sits nearly two metres above the east terrace.
       // The width, finish and glazing on this face are estimates.
-      const a=8.7, sill=ground(6.04,127.47)-y
+      const a=8.7, sill=threshold-y
       face.box(a,sill+1.11,.07,1.23,2.28,.18,trim)
-      face.box(a,sill+1.1,.165,1.03,2.18,.08,bronze)
-      face.box(a,sill+1.34,.208,.83,1.42,.023,'#29363a')
-      face.box(a,sill+1.05,.226,.89,.063,.04,bronze)
+      // Red wood leaf: stiles and rails around two amber lights over a
+      // recessed square panel.
+      for(const s of [-1,1])face.box(a+s*.445,sill+1.1,.185,.14,2.18,.08,'#854324')
+      for(const [v,H] of [[.105,.19],[1.025,.15],[1.585,.05],[2.13,.12]])
+        face.box(a,sill+v,.185,.75,H,.08,'#854324')
+      for(const v of [1.33,1.84])face.box(a,sill+v,.175,.75,.46,.02,'#c08a3e')
+      face.box(a,sill+.575,.165,.75,.75,.03,'#6f371f')
       face.box(a-.446,sill+1.025,.248,.052,.325,.108,'#9c815b')
       face.box(a,sill-.03,.176,1.24,.095,.36,stone)
+      // The ground falls here. Set the sash from the door sill.
+      for (const s of [-1,1]) face.box(6.74+s*.528,sill+1.375,-.304,.094,1.15,.09,bronze)
+      for (const v of [.85,1.90]) face.box(6.74,sill+v,-.304,.966,.1,.09,bronze)
+      face.box(6.74,sill+1.375,-.34,.96,.95,.02,'#202a2d')
+      face.box(6.74,sill+1.375,-.31,.048,.95,.05,bronze)
     }
     for(const v of [4.12,h-.65])face.box(0,v,.14,22.6,.1,.36,trim)
   }
