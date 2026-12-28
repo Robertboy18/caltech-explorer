@@ -245,7 +245,7 @@ function fillPatch(mesh, grid, patch, area, next) {
         : (z === zs[patch.z0] ? patch.z0 : patch.z1) * stride + i
       patch.seam.push({ at: 3*k, a: 3*a, b: 3*(a + (vertical ? stride : 1)), t })
     }
-    p.setXYZ(k, x, edge ? elevation(x,z) : area.height(x,z), z)
+    p.setXYZ(k, x, edge ? elevation(x,z) : area.height(x,z,elevation), z)
     uv.setXY(k++, .5 + x / 2000, .5 - z / 2000)
   }
   for (let j = patch.z0; j < patch.z1; j++) for (let i = patch.x0; i < patch.x1; i++) {

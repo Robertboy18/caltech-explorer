@@ -103,3 +103,12 @@ test('the bed returns leave room to turn a bike and the terrain stays below the 
     }
   }
 })
+
+test('the underlying grade supports the upper landing and ramp without clipping their tops',()=>{
+  for(const z of [125.22,125.84,126.37])
+    for(let x=-157.58;x< -147.42;x+=.07) {
+      const gap=walk(x,z)-grid.elevation(x,z)
+      expect(gap).toBeGreaterThan(.025)
+      expect(gap).toBeLessThan(.27)
+    }
+})

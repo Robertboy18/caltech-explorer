@@ -34,6 +34,18 @@ function floor(x) {
   return x <= x2 ? sill : sill + slope * (x - x2)
 }
 
+// Pack soil beneath the ramp without bringing up the path below its
+// guard. Sample the existing triangles at the ends of this small insert.
+export const lindeSupport = {
+  left: -161, right: -146, north: 123.7, south: 127.7,
+  xs: [x0,crest,x2,x3], zs: [north,125.2,126.5],
+  height(x,z,elevation) {
+    const original = elevation(x,z)
+    if (z < north+.01 || x < x0+.01 || x > x3-.01) return original
+    return Math.max(original, floor(x) - .18)
+  },
+}
+
 // Exact sloping top and underside, with vertical sides. Faces wind outward.
 function prism(b, x, X, z, Z, [y, Y], [v, V], color) {
   if (!b.quad) return // Terrain and step-only builders omit render faces.
