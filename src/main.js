@@ -987,6 +987,7 @@ const navigation = directions({
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
+  onViewpoint: guide.reach,
   origin(bike) {
     if (onUpperWalk() || fleet.active) return
     if (atHome() && !rooms.inside) return { x: -11, z: 103, yaw: -1.27 }

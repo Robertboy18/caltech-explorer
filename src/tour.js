@@ -442,7 +442,12 @@ export function tour(
       el.style.visibility = covered ? 'hidden' : ''
     }
   }
-  return { go, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
+  // Reuse the directory's arrival card after walking directions end.
+  // Keep the visitor's spot and heading, and release it at the same 7 m limit.
+  function reach(place) {
+    arrival = place
+  }
+  return { go, reach, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
 }
 
 // Keep the entrance available at the first tap on phones. Move

@@ -51,6 +51,7 @@ export function directions({
   world,
   origin,
   depart,
+  onViewpoint,
   invalidate,
   openMap,
   inCart,
@@ -294,8 +295,13 @@ export function directions({
     if (failed) return
     const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? 1.35)
     const near = distance(point, path.line.at(-1)) < radius
-    if (near) arrived ??= now
-    else arrived = undefined
+    if (!near) arrived = undefined
+    else if (arrived === undefined) {
+      arrived = now
+      // A viewpoint can be nearer a different landmark than its own
+      // entrance. Only the chosen walk takes priority over that landmark.
+      if (!local && !bike && !path.goal.entry && !path.finish) onViewpoint?.(path.place)
+    }
     if (near && !path.goal.entry && !path.finish && !local?.current.cafe && now - arrived > 5000)
       return stop()
     walk.hidden = !(near && bike && (path.goal.entry || path.finish))

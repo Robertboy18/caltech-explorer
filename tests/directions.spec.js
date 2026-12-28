@@ -298,3 +298,18 @@ test('flight labels leave the map and compass clear on a short phone', async ({ 
     await page.close()
   }
 })
+
+test('walking to a named viewpoint keeps its own card at the end of the route', async ({ page }) => {
+  await page.goto('./#at=-147,-251.35,3.14,0,0,0,first')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Chen Neuroscience')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('Building approach')
+  await expect(page.locator('#card h3')).toHaveText('Chen Neuroscience')
+  await expect(page.locator('#interact')).toHaveText(/Enter .*Chen Neuroscience/)
+  await page.locator('#card .enterRoom').click()
+  await expect(page.locator('#exitGym')).toBeVisible()
+  await page.locator('#exitGym').click()
+  await expect(page.locator('#card h3')).toHaveText('Chen Neuroscience')
+})
