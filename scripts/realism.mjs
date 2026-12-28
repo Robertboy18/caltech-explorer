@@ -24,6 +24,14 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.RAIL_TRIALS === '1') {
+      if (file.endsWith('/src/main.js'))
+        code = "import { checkArrivals } from '../scripts/rail-arrivals.mjs'\nwindow.checkArrivals=checkArrivals\n" + code
+      if (file.endsWith('/src/stairs.js'))
+        return code.replace('const [from, to] = railSpan', `
+          const [from, to] = railSpan
+          ;(window.railFlights ??= []).push({ x:x+dx*from, z:z+dz*from, dx,dz,width,centerRail,length:to-from })`)
+    }
     if (process.env.FLIGHT_TRIALS && file.endsWith('/src/main.js')) {
       const call = 'shadeFlight(cam.position,'
       if (!code.includes(call)) throw Error('Flight comparison hook is out of date')
@@ -4487,6 +4495,16 @@ try {
     browser: browser.version(),
     cold: await start(),
     errors,
+  }
+  if (process.env.RAIL_TRIALS === '1') {
+    report.rails = await page.evaluate(() => window.checkArrivals(window.qa, window.railFlights))
+    await writeFile(dir + '/rails.json', JSON.stringify(report.rails, null, 2))
+    for(const group of [report.rails.walking,report.rails.flying]) {
+      const { examples, ...counts } = group
+      console.log('Stair arrivals', counts)
+      if(!group.tested || group.blocked || group.missing || group.altitude || group.separation)
+        throw Error('Check stair arrivals in ' + dir + '/rails.json')
+    }
   }
   if (process.env.ROUTE_TRIALS === '1') {
     const { routeTrials } = await import('./route-trials.mjs')
