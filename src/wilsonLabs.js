@@ -396,17 +396,58 @@ export function streetBarrier(x,z,h,pad){
   return false
 }
 
-// bfudwF9ideA at 5:52–5:56 distinguishes the stone marker in the bed
-// from the small, three-line identification already on the glass.
+// Uneven runs below the marker's lip: offset, width, length and top shade.
+const markerStreaks=[
+  [-2.97,.05,.62,.9],[-2.58,.11,.94,.93],[-2.21,.035,.4,.88],[-1.6,.16,1.02,.94],
+  [-1.33,.04,.71,1.05],[-.74,.07,.5,.91],[-.29,.13,.88,.94],[.41,.045,.66,.89],
+  [.83,.18,1.05,.95],[1.52,.06,.47,.9],[1.79,.1,.8,1.05],[2.46,.04,.97,.9],[2.86,.12,.69,.93],
+]
+// Offset and relative size of each tuft along the front of the marker.
+const markerTufts=[[-2.13,.94],[-1.31,1.08],[-.42,.89],[.38,1.05],[1.27,.97],[2.08,1.1]]
+
+// Arched strap leaves, each a green blade with a short yellow tip. Reach is
+// flattened toward the wall so the leaves stay clear of its face.
+function strapTuft(b,x,y,z,size){
+  function leaf(j){
+    const a=j*2.4, reach=size*(.2+.04*(j%2)), h=size*(.31+.035*(j%3))
+    const edge=(t,v,w)=>[-1,1].map(s=>[
+      x+Math.sin(a)*reach*t+s*Math.cos(a)*w, y+v, z+Math.cos(a)*reach*t*.6-s*Math.sin(a)*w*.6,
+    ])
+    const [a0,a1]=edge(0,0,.014), [b0,b1]=edge(.55,h,.019), [c0,c1]=edge(1,h*.86,.005)
+    b.quad(a0,a1,b1,b0,'#678357',.6)
+    b.quad(b0,b1,c1,c0,'#c9bb5c',1)
+  }
+  for(let j=0;j<6;j++)leaf(j)
+  b.fine?.(()=>{for(let j=6;j<10;j++)leaf(j)})
+}
+
+// bfudwF9ideA at 5:52–5:56 distinguishes the concrete marker in the bed
+// from the small, three-line identification already on the glass. Tour C43
+// at 889–891s shows its gray weathering, silver letters and planting.
 export function powellMarker(b,g,sign){
-  const x=89.16,z=-32.68,y=g(x,z)
-  b.box(x,y+.51,z,6.32,1.36,.29,'#cbbda7')
-  b.box(x,y+1.18,z,6.36,.07,.33,'#e2d8c8')
+  const x=89.16,z=-32.68,y=g(x,z),concrete='#84837e'
+  b.box(x,y+.51,z,6.32,1.36,.29,concrete)
+  b.box(x,y+1.18,z,6.34,.07,.31,'#8e8d88')
   b.steps.solids.box(x,z,6.34,.31,0,y-.19,y+1.215)
-  sign(x,z+.087,y+.824-g(x,z+.087),5.97,'POWELL–BOOTH LABORATORY',0,null,'#474645',.43)
-  for(let j=0;j<13;j++)
-    b.box(x+.47*(j-6),y+.372,z+.146,.018,1.06,.012,'#bbad9a')
-  hedge(b,g,x-2.94,z+.27,5.9,0,.288)
+  sign(x,z+.087,y+.824-g(x,z+.087),5.97,'POWELL–BOOTH LABORATORY',0,null,'#eef0ef',.43)
+  // Each streak fades into the slab colour at its foot.
+  b.fine?.(()=>{
+    for(const [u,w,h,shade] of markerStreaks){
+      const l=x+u-w/2,r=x+u+w/2,top=y+1.145,d=z+.151
+      b.quad([r,top,d],[l,top,d],[l,top-h,d],[r,top-h,d],concrete,shade)
+    }
+  })
+  for(let j=0;j<6;j++){
+    const u=x+(j-2.5)*.983
+    b.box(u,g(u,z+.35)-.04,z+.35,.983,.16,.42,'#3d3027')
+  }
+  for(const s of sides){
+    const u=x+s*2.72,v=g(u,z+.34)
+    b.box(u,v+.2,z+.34,.46,.58,.32,'#486651')
+    b.fine?.(()=>b.box(u,v+.49,z+.34,.44,.03,.3,'#678357'))
+  }
+  for(const [u,size] of markerTufts)
+    strapTuft(b,x+u,g(x+u,z+.36),z+.36,size)
   hedge(b,g,x+3.53,z-.15,1.39,0,1.02)
   hedge(b,g,96.89,-33.35,.39,0,2.57)
 }
