@@ -228,7 +228,8 @@ export function market(kit) {
       }
     })
   }
-  panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
+  // Keep the sign between the two belt lines, clear of the menu stand.
+  panel(3.39, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
   panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('ORDER', true), -half)
   box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
   // Fit the entire sign within the handoff zone. Fasten it to the

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Color, Matrix4, Vector3 } from 'three'
 import { market } from '../src/market'
+import { serviceLine } from '../src/storeLobby'
 import { roomKit } from '../src/roomKit'
 import { stubRoomCanvas } from './roomCanvas'
 
@@ -52,4 +53,28 @@ test('the chocolate and blueberry muffin trays each show six matching cakes', ()
   // The blueberry muffin has a light gold crumb. The right tray has cocoa.
   expect(muffins(left)).toBe('d89854')
   expect(muffins(right)).toBe('70402a')
+})
+
+test('the menu stand does not mask the order sign from the queue markers', () => {
+  const kit = roomKit(51, { smallParts: true })
+  try {
+    const panels = [], capture = (...args) => panels.push(args)
+    market({ ...kit, panel: capture })
+    const sign = panels.find(([,y,z,w]) => z < -3.7 && z > -3.8 && y < 1 && w > .85)
+    expect(sign).toBeDefined()
+    const menus = []
+    serviceLine({ ...kit, panel: (...args) => menus.push(args) }, () => {})
+    const menu = menus.find(([,y,z]) => y > 1 && z < -4 && z > -6)
+    expect(menu).toBeDefined()
+    // Facing the counter, the stand is to the left at larger room x.
+    const [x,,z,w] = sign, [u,,v,d] = menu
+    for (const start of [-8.9, -6.3]) {
+      const t = (v-start)/(z-start)
+      expect(t).toBeGreaterThan(0)
+      expect(t).toBeLessThan(1)
+      expect(3.51+(x+w/2-3.51)*t).toBeLessThan(u-d/2-.02)
+    }
+  } finally {
+    kit.dispose()
+  }
 })

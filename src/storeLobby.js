@@ -25,7 +25,8 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
   }
   for (const [x, z] of [
     [4.49, -10.38],
-    [4.31, -5.08],
+    // Just inside the belt so the lectern clears the last stanchion.
+    [4.145, -5.47],
   ]) {
     drum(x, 0.56, z, 0.046, 1.12, 0.046, silver, 'metal')
     drum(x, 0.021, z, 0.354, 0.042, 0.354, silver, 'metal')
@@ -91,8 +92,20 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
   box(4.895, 1.012, -3.924, 0.636, 1.43, 0.016, '#95dbde', 'glass')
   box(4.895, 1.587, -3.94, 0.63, 0.18, 0.022, '#295853')
   box(4.895, 1.587, -3.954, 0.283, 0.036, 0.014, '#c1e2d0', 'light')
-  // Picture rails, LED track and framed works at different heights.
+  // Past the last print, the queue video shows a dark landscape display
+  // over the pumps. Only the outline and mounting side are clear.
+  box(5.785, 2.42, -4.79, 0.08, 0.23, 0.285, ash, 'metal')
+  box(5.723, 2.42, -4.79, 0.068, 0.612, 1.088, '#121417')
+  box(5.685, 2.42, -4.79, 0.013, 0.573, 1.048, '#14202a')
+  box(5.676, 2.42, -4.79, 0.009, 0.573, 1.048, '#7697a4', 'glass')
+  box(5.696, 2.111, -4.79, 0.043, 0.018, 0.124, '#111115')
+  box(5.673, 2.112, -4.75, 0.004, 0.006, 0.013, '#b86642', 'light')
+
+  // Picture rails, suspended LED track and framed works at different heights.
   box(5.77, 3.39, -9.943, 0.074, 0.073, 7.61, '#e4e0db')
+  box(5.3, 3.607, -10.04, 0.059, 0.06, 7.3, '#918f8b', 'metal')
+  for (const z of [-6.76, -10.04, -13.32])
+    box(5.3, 3.895, z, 0.023, 0.578, 0.023, ash, 'metal')
   for (let j = 0; j < 8; j++) {
     const z = -6.61 - j * 0.98
     drum(5.358, 3.486, z, 0.093, 0.228, 0.093, white, 'matte', 0, 0, 0.568)
