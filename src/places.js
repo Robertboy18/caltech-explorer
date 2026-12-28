@@ -497,14 +497,18 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       show('Tom Mannion’s office', () => modal('Tom Mannion’s office', officeCard))
       return porchHouse(p)
     }
-    const e = events.find(([x, z]) => distance(x, z) < 18)
-    if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
-      return show(e[3], () => games.open(e[2]))
     if (p.x !== lastX || p.z !== lastZ) {
       closest = nearby(list, p)
       lastX = p.x
       lastZ = p.z
     }
+    // The rocket activity covers the court, including the doors. Give
+    // the bronze pair its own small approach without moving the activity.
+    const atGuggenheim = closest?.code === '045' && Math.abs(p.x-69.455) < 1.2 &&
+      p.z > 105.9 && p.z < 109.3
+    const e = events.find(([x, z]) => distance(x, z) < 18)
+    if (e && !(e[2] === 0 && p.x > 182 && p.z < 100) && !(e[2] === 3 && atGuggenheim))
+      return show(e[3], () => games.open(e[2]))
     // A directory viewpoint can be nearer the opposite building (Noyes
     // and Resnick) or well back from the facade (Fairchild and Moore).
     // At that spot E should agree with the selected map card. Once walking,
