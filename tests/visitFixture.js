@@ -39,10 +39,13 @@ vi.mock('../src/hallView', () => ({
   loungeView: () => ({}),
   libraryView: () => ({}),
 }))
-vi.mock('../src/cahillLobby', async (original) => ({
-  ...(await original()),
-  cahillWindows: () => ({ evict() {} }),
-}))
+vi.mock('../src/cahillLobby', async (original) => {
+  const lobby = await original()
+  return {
+    ...lobby,
+    cahillWindows: () => ({ evict() {}, release() {}, enter: () => lobby.cahillLobby() }),
+  }
+})
 
 const data = structuredClone(raw)
 broadSite(data)
@@ -52,7 +55,17 @@ beforeEach(() => {
   ui.elements.clear()
   stubRoomCanvas()
   const makeCanvas = document.createElement
-  document.createElement = (tag) => (tag === 'button' ? { append() {} } : makeCanvas(tag))
+  document.createElement = (tag) => {
+    if (tag === 'button') return { append() {} }
+    const node = makeCanvas(tag)
+    Object.assign(node.getContext('2d'), {
+      closePath() {},
+      strokeRect() {},
+      quadraticCurveTo() {},
+      setLineDash() {},
+    })
+    return node
+  }
   document.body = { classList: { add() {}, remove() {} } }
   vi.stubGlobal('innerWidth', 1280)
   vi.stubGlobal('innerHeight', 720)

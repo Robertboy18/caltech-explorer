@@ -115,3 +115,28 @@ test('a building with its own exit landings keeps no return door', () => {
 
   expect(rooms.tabPose().returnTo).toBeUndefined()
 })
+
+async function roundTrip(door, landing, code) {
+  const first = walkIn(door)
+  expect(first.rooms.location().code).toBe(code)
+  const next = campus({ x: 0, z: 0, yaw: 0, pitch: 0 })
+  next.rooms.restorePose(reload(first.rooms.tabPose()), false, () => false)
+  next.rooms.leave()
+  expect(next.p.x).toBeCloseTo(landing.x, 5)
+  expect(next.p.z).toBeCloseTo(landing.z, 5)
+}
+
+test.each([-2, -1, 0, 1, 2])('a reload inside Braun remembers door %d', async (bay) => {
+  const { gymLanding, gymPoint, gymPitch } = await import('../src/braunPlan')
+  const [x, z] = gymPoint(bay * gymPitch, 1.85)
+  await roundTrip({ x, z, yaw: 0, pitch: 0 }, gymLanding(bay), '003')
+})
+
+test.each([1.18, -1.18])(
+  'a reload in the Cahill lobby preserves the offset of %f',
+  async (offset) => {
+    const { cahillLanding } = await import('../src/cahillPlan')
+    const landing = cahillLanding(offset)
+    await roundTrip(landing, landing, '017')
+  },
+)

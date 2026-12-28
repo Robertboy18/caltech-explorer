@@ -580,7 +580,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       const pose = this.reportPose()
       // Rooms with dedicated exit landings already preserve the entry
       // side. Generic walk-ins retain their outdoor point on the player.
-      if (pose && origin.x === undefined)
+      // Braun and Cahill have more than one landing per entry name.
+      if (pose && (activeItem === gymEntry || activeItem === cahill)) pose.returnTo = { ...origin }
+      else if (pose && origin.x === undefined)
         pose.returnTo = { x: p.x, z: p.z, yaw: origin.yaw, pitch: origin.pitch }
       return pose
     },
