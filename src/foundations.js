@@ -1,3 +1,4 @@
+import { mooreDeck, moorePeak } from './mooreRoof'
 import { towerTop } from './bridgePlan'
 import { residencePeak, residenceEquipment } from './bechtelRoofPlan'
 import { engineeringRoof, westDeck as shopDeck } from './engineeringPlan'
@@ -114,6 +115,7 @@ export function placeBuilding(o, ground) {
     const downsBase = ground(78.82, 167.935) // centre of the 047 bounds
     o.h = downsBase + downsHeight + .07 - o.base - .452
   }
+  if (o.code === '093') o.h = mooreDeck - o.base
   if(o.code==='127' && o.house)o.base=ground(-84,-247)+.62
   if(o.code==='078')o.base=ground(56.38,-71.31)
   if(o.code==='044')o.base=ground(57.11,75.85)
@@ -262,6 +264,7 @@ export function placeBuilding(o, ground) {
     o.top = o.base + residencePeak
   }
   if (o.code === '033E') o.top = towerTop
+  if (o.code === '093') o.top = moorePeak
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal
   if (o.code === '074') o.top = institutePeak

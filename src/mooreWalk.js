@@ -1,6 +1,10 @@
 // The public arcade has nineteen openings in the outdoor model. The
 // dining room draws the same row at lower detail behind the patio glass.
-export const mooreArcade = { left: 18.1, right: 94.1, axis: -246.25, pitch: 4, bays: 19 }
+export const mooreArcade = {
+  left: 18.1, right: 94.1, axis: -246.25, pitch: 4, bays: 19,
+  // Section through the middle arch, relative to the pavement.
+  base: 3.44, deck: 4.66, rim: 5.26,
+}
 
 // Tree groups on the May 2024 aerial, checked against B23 crown returns
 // and the two walkthroughs. Trunk positions and canopy sizes are estimates.

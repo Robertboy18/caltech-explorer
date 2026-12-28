@@ -109,3 +109,15 @@ test('the hall keeps the three older trunks along the arcade rather than an extr
     }
   })
 })
+
+test('the dining hall outlook includes four clerestory groups and a raised parapet', () => {
+  view(centres=>{
+    const high=centres.filter(row=>row.y>14 && row.h>1.5 && row.h<2.1)
+    for (const x of [46.52,52.75,59,65.23]) {
+      const [u,v]=fromCampus(x,-227.45)
+      expect(high.filter(o=>Math.hypot(o.x-u,o.z-v)<.4)).toHaveLength(1)
+    }
+    const [x,z]=fromCampus(56.1,-248.25)
+    expect(centres.some(o=>o.y>4.75 && o.y+o.h/2>5.17 && Math.hypot(o.x-x,o.z-z)<.2)).toBe(true)
+  })
+})

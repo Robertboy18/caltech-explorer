@@ -2,6 +2,7 @@
 // beyond the glazed wall. Reuse the building axes and room material batches.
 import { ExtrudeGeometry, Shape, ShapeGeometry } from 'three'
 import { fromCampus, pavilion, gate, gateWalls, gateBeds, gateLamps, gatePaving, hallRoof } from './pavilionPlan'
+import { mooreDeck, mooreEave } from './mooreRoof'
 import { mooreArcade, mooreTrees } from './mooreWalk'
 
 const yaw = -Math.PI / 2 - pavilion.angle
@@ -45,31 +46,33 @@ function laboratory(k, site) {
     [55.88,-227.34,26.67,8]]) {
     const f = site(x,z)
     const rear = count === 8
-    f(0,5.66,.42,w,11.81,.89,paint)
-    f(0,11.26,-.06,w,.28,.2,'#b2a691')
-    f(0,11.55,-.05,w,.18,.3,'#984e38')
+    const h = mooreDeck - mooreArcade.base
+    const top = rear ? h + mooreEave : h
+    f(0,top/2,.42,w,top,.89,paint)
+    f(0,h-.32,-.06,w,.37,.2,'#b2a691')
+    f(0,top,-.05,w,.18,.3,rear ? '#984e38' : pier)
     if (rear) {
-      f(0,7.78,-.16,w,.24,.51,pier)
-      for (const u of [-8.6,0,8.6]) f(u,9.42,-.055,7.82,2.25,.11,shade)
+      f(0,h+.16,-.16,w,.24,.51,pier)
+      for (const u of [-9.36,-3.12,3.12,9.36]) f(u,h+1.3,-.065,4.44,1.82,.11,shade)
     } else {
       // Only the side facing into the court is visible from the walk.
       const face = (x>55?-1:1)*(w/2-.37)
-      f(face,5.66,13,.68,11.81,25.6,paint)
-      for (let i=1;i<5;i++) for (const y of [5.5,9.28])
+      f(face,h/2,13,.68,h,25.6,paint)
+      for (let i=1;i<5;i++) for (const y of [5.56,10.32])
         f(face+(x > 55 ? -.4 : .4),y,i*3.44,.18,1.75,1.48,shade)
     }
     for (let i=0;i<count;i++) {
       const u=((i+.5)/count-.5)*w
-      for (const h of rear ? [5.55] : [1.81,5.56,9.31]) {
-        const narrow=i>1 && i<6
+      for (const h of rear ? [5.9,10.28] : [1.81,5.56,10.32]) {
+        const narrow=h>9 && i>1 && i<6
         const lit=(i+Math.floor(h)+Math.round(x))%7===2
-        f(u, rear && !narrow ? 5.9 : h, -.09, rear ? (narrow ? .9 : .84) : 1.75,
+        f(u, rear && !narrow && h>9 ? 10.59 : h, -.09, rear ? (narrow ? .9 : .84) : 1.75,
           rear ? (narrow ? 2.1 : .84) : 1.8,.12,
           lit?'#fec589':'#45525a',lit?'light':'matte')
       }
     }
   }
-  const {left,axis,pitch,bays} = mooreArcade
+  const {left,axis,pitch,bays,deck,rim} = mooreArcade
   const arch = k.profile('Moore arch','matte',archProfile())
   for (let i=0;i<bays;i++) {
     const [x,z]=fromCampus(left + (i+.5)*pitch,axis-2)
@@ -80,7 +83,8 @@ function laboratory(k, site) {
     row(i*pitch,1.02,0,.76,2.4,.7,paint)
     row(i*pitch,2.15,-.03,.95,.15,.92,pier)
   }
-  row(pitch*bays/2,4.54,2,pitch*bays+.76,.19,4.67,pier)
+  row(pitch*bays/2,deck-.11,2,pitch*bays+.76,.22,4.67,pier)
+  row(pitch*bays/2,(deck+rim)/2,0,pitch*bays+.76,rim-deck,.69,pier)
   // The western half of the glass Annenberg elevation is east of the arcade.
   const face=site(121.56,-244.76)
   face(0,5.54,.25,31.43,11.6,.5,'#627a88')

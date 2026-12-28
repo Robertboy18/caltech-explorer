@@ -1,3 +1,4 @@
+import { mooreTiles, moorePlant } from './mooreRoof'
 import { firestoneBanks } from './flightLabPlan'
 import { inside } from './geo'
 
@@ -155,25 +156,7 @@ export function roofDetails(b, o) {
     }
   }
   if (o.code === '093') {
-    for (const side of [-1, 1]) {
-      const z = -219.94 + side * 7.04
-      b.quad(
-        [36.96, y + 0.27, z],
-        [75.15, y + 0.27, z],
-        [72, y + 1.91, -219.94],
-        [40, y + 1.91, -219.94],
-        '#a45235',
-        0.85,
-      )
-      const a = side < 0 ? 36.96 : 75.15
-      b.quad(
-        [a, y + 0.27, -227],
-        [a, y + 0.27, -212.9],
-        [side < 0 ? 40 : 72, y + 1.91, -219.94],
-        [a, y + 0.27, -227],
-        '#ac5737',
-      )
-    }
-    b.box(56, y + 1.91, -219.94, 32, 0.14, 0.19, '#be6f49')
+    mooreTiles(b)
+    moorePlant(b)
   }
 }

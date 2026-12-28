@@ -1,3 +1,4 @@
+import { mooreReceiver, mooreDeck } from './mooreRoof'
 import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
 import { broadPlant } from './broadCenter'
@@ -124,7 +125,11 @@ export function equipment(b, o) {
     h,
   } = o
   const y = base + h
-  if (code === '093') return mooreDish(b, 75.57, y, -236.42)
+  if (code === '093') {
+    const { x, z, foot } = mooreReceiver
+    b.box(x,(mooreDeck + foot)/2,z,2.68,foot - mooreDeck,2.68,'#afa89c')
+    return mooreDish(b, x, foot, z)
+  }
   // Low racks on South Mudd and Keith Spalding, leaving the vents clear.
   // Centres and row lengths estimated from Esri World Imagery.
   if (code === '021' || code === '006') {

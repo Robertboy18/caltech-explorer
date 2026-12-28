@@ -1,3 +1,4 @@
+import { mooreHeight, mooreOverhang } from './mooreRoof'
 import { schlingerAwning } from './schlingerEntry'
 import { labOverhang } from './labOverhangs'
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
@@ -74,6 +75,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '093') return mooreHeight(x,z)
   if (b.code === '033E') return bridgeHeight(b,x,z)
   if (b.code === '037' && onLindePorch(x,z)) return porchTop
   if (b.code === '091') return auditoriumTop(x,z)
@@ -322,7 +324,7 @@ export function buildingIndex(buildings) {
   for (const building of buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
-    const margin = building.lab ? .16 : building.code==='021' ? 1.9 :
+    const margin = building.code==='093' ? 5.3 : building.lab ? .16 : building.code==='021' ? 1.9 :
       building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
@@ -350,6 +352,10 @@ export function buildingIndex(buildings) {
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
         if(cap!==undefined)return cap
+      }
+      if(o.code==='093') {
+        const height=mooreOverhang(x,z,bottom,top)
+        if(height!==undefined)return height
       }
       if(o.code==='020') {
         const shade=schlingerAwning(o,x,z,bottom,top)
