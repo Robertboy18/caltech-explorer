@@ -1,3 +1,4 @@
+import { synchrotronHeight, serviceProjection } from './synchrotronWing'
 import { mooreHeight, mooreOverhang } from './mooreRoof'
 import { schlingerAwning } from './schlingerEntry'
 import { labOverhang } from './labOverhangs'
@@ -75,6 +76,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '049') return synchrotronHeight(x,z)
   if (b.code === '093') return mooreHeight(x,z)
   if (b.code === '033E') return bridgeHeight(b,x,z)
   if (b.code === '037' && onLindePorch(x,z)) return porchTop
@@ -352,6 +354,10 @@ export function buildingIndex(buildings) {
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
         if(cap!==undefined)return cap
+      }
+      if(o.code==='049') {
+        const height=serviceProjection(o,x,z,bottom,top)
+        if(height!==undefined)return height
       }
       if(o.code==='093') {
         const height=mooreOverhang(x,z,bottom,top)

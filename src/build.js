@@ -1,3 +1,4 @@
+import { synchrotron } from './synchrotronWing'
 import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
@@ -460,6 +461,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '096C') return broadCafe(b,o)
   if (o.code === '038') return kellogg(b, o)
   if (o.code === '043') return fairchild(b, o, ground, approaches)
+  if (o.code === '049') o = synchrotron(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
   if (o.code === '019') return resnick(b, glass, o, ground)
   const {
@@ -560,6 +562,8 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '096') for (let j = 0; j < 115; j++) rnd()
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      // The west wing already closes the upper wall at this seam.
+      if (o.code === '049' && ring === p && i === 0) return
       if (o.code === '003' && ring === p && i >= 5 && i < 11) {
         // The service roof replaces six two-storey bays. Keep their
         // tint samples in the sequence for the rest of campus.
@@ -663,6 +667,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
+      if (o.code === '049' && roadFacade(o,len,box,pos,ground,plane,b)) return
       if (o.code === '052' && i >= 25) return
       if (o.northRoof?.bank) {
         // Keep the low lip on the equipment deck inside its footprint.
@@ -676,7 +681,6 @@ export function structure(b, o, ground, glass, scene, approaches) {
       }
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
-      if (roadFacade(o,len,box,pos,ground)) return
       if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),

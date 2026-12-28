@@ -1,3 +1,4 @@
+import { northScreen, serviceDoors } from './synchrotronWing'
 import { mooreDeck, moorePeak } from './mooreRoof'
 import { towerTop } from './bridgePlan'
 import { residencePeak, residenceEquipment } from './bechtelRoofPlan'
@@ -107,11 +108,12 @@ export function placeBuilding(o, ground) {
     o.name = 'Student Wellness North'
     o.h = 4.35
   }
-  // Align the visible roof edges despite the slope between the labs.
-  // Downs has a 7 cm cap above its roof and Synchrotron a 45.2 cm parapet.
+  // Keep the historic shared datum for the two buildings. The drawing
+  // and flight code resolve the individual decks and parapets from survey.
   const downsHeight = 18.4
   if (o.code === '047') o.h = downsHeight
   if (o.code === '049') {
+    o.serviceDoors = serviceDoors(ground)
     const downsBase = ground(78.82, 167.935) // centre of the 047 bounds
     o.h = downsBase + downsHeight + .07 - o.base - .452
   }
@@ -264,6 +266,7 @@ export function placeBuilding(o, ground) {
     o.top = o.base + residencePeak
   }
   if (o.code === '033E') o.top = towerTop
+  if (o.code === '049') o.top = northScreen
   if (o.code === '093') o.top = moorePeak
   if (o.code === '017') o.top = 15.1
   if (o.code === '052') o.top = portal

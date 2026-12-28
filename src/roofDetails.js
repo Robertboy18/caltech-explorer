@@ -1,3 +1,4 @@
+import { synchrotronPanels, moduleWidth, rowDepth, solarDeck } from './synchrotronWing'
 import { mooreTiles, moorePlant } from './mooreRoof'
 import { firestoneBanks } from './flightLabPlan'
 import { inside } from './geo'
@@ -42,10 +43,7 @@ export const arrays = {
     [66, 165, 83, 175],
     [86, 165, 106, 175],
   ],
-  '049': [
-    [122, 125, 136, 155],
-    [124, 158, 136, 171],
-  ],
+  '049': synchrotronPanels,
   '050': firestoneBanks,
   '095': [
     [91, -150, 105, -146],
@@ -56,9 +54,11 @@ export const arrays = {
 
 export function panelBanks(o) {
   const rows = []
+  const sync = o.code === '049'
+  const deck = sync ? solarDeck : (o.lab?.fields[0].deck ?? o.base + o.h)
   for (const [l, t, r, d, dz = 0] of arrays[o.code] || []) {
-    const n = Math.max(1, Math.round((d - t) / 1.24)),
-      m = Math.max(1, Math.round((r - l) / 1.73))
+    const n = Math.max(1, Math.round((d - t) / (sync ? rowDepth : 1.24))),
+      m = Math.max(1, Math.round((r - l) / (sync ? moduleWidth : 1.73)))
     const w = (r - l) / m,
       h = (d - t) / n
     for (let i = 0; i < n; i++) {
@@ -74,7 +74,7 @@ export function panelBanks(o) {
             }),
           )
         )
-          rows.push({ x, z, w, h, y: (o.lab?.fields[0].deck ?? o.base + o.h) + dz, i, j })
+          rows.push({ x, z, w, h, y: deck + dz, i, j })
       }
     }
   }

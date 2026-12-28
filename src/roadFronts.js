@@ -147,21 +147,102 @@ export function roadFronts(b,g){
   engineeringWalk(b,g)
 }
 
-// Recessed east entry at Central Engineering.
-export function roadFacade(o,len,box,pos,ground){
-  const [x,,z]=pos(len/2,0,0)
-  if(o.code==='049' && (x>139 || (z>175 && x>126))){
-    // Perforated blocks just below the coping on the California return.
-    for(let u=2;u<len-1;u+=5){
-      const y=o.h-1.46
-      box(u,y,.91,1.04,.056,.12,'#ecdfc6')
-      box(u,y,.72,.89,.129,.046,'#534b42')
-      for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++){
-        const a=u+i*.22+(j%2?.045:0)
-        box(a,y+j*.166,.046,.17,.174,.061,'#decdb0')
-        box(a,y+j*.166,.209,.041,.178,.061,'#decdb0')
-      }
+// The service drive faces east. The south end facing California has a
+// single large screen. Bay pitches and grille repeats estimated from the
+// 2019 east corner photograph and Facilities 049.
+export function roadFacade(o, len, box, pos, ground, plane, b) {
+  if (o.code !== '049') return false
+  const [x, , z] = pos(len / 2, 0, 0)
+  const trim = '#e8ddc2',
+    recess = '#938677',
+    plaster = '#d4c7ab'
+  const floorAt = (u) => {
+    const [px, , pz] = pos(u, 0, 0.26)
+    return ground(px, pz) - o.base
+  }
+  function grille(u, v, w, h, m, n) {
+    plane(u - w / 2 - 0.09, v - 0.08, w + 0.18, h + 0.19, 0.055, trim)
+    plane(u - w / 2 - 0.028, v - 0.02, w + 0.056, h + 0.055, 0.08, '#76695a')
+    plane(u - w / 2, v, w, h, 0.104, '#493f33')
+    b.fine(() => {
+      const du = w / m,
+        dv = h / n,
+        r = 0.044
+      for (let i = 0; i < m; i++)
+        for (let j = 0; j < n; j++) {
+          const a = u - w / 2 + i * du,
+            l = v + j * dv,
+            d = a + du,
+            t = l + dv
+          b.quad(
+            pos(a, l, 0.127),
+            pos(a + r, l, 0.127),
+            pos(d, t, 0.127),
+            pos(d - r, t, 0.127),
+            limestone,
+          )
+          b.quad(
+            pos(d - r, l, 0.127),
+            pos(d, l, 0.127),
+            pos(a + r, t, 0.127),
+            pos(a, t, 0.127),
+            limestone,
+          )
+        }
+    })
+  }
+  if (x > 139 && len > 45) {
+    const pitch = (len - 6) / 8
+    const sill = floorAt(3 + pitch / 2) + 4.96
+    for (let i = 0; i <= 8; i++) {
+      const u = 3 + i * pitch,
+        base = floorAt(u) - 0.6
+      box(u, (base + o.h) / 2, 0.76, o.h - base, 0.117, 0.31, '#e1d4b8')
+      if (i === 8) continue
+      const w = pitch - 0.76,
+        c = u + pitch / 2
+      const bottom = floorAt(c)
+      const lip = o.h - 1.57
+      plane(u + 0.38, sill, w, lip - sill, 0.024, plaster)
+      plane(u + 0.38, lip - 0.74, w, 0.74, 0.044, recess)
+      for (const [v, h] of [
+        [sill - 0.07, 0.17],
+        [lip - 0.84, 0.09],
+        [lip - 0.12, 0.19],
+      ])
+        box(c, v, w, h, 0.131, 0.242, trim)
+      for (let j = -1; j <= 1; j++) grille(c + j * 1.54, lip + 0.32, 0.95, 0.97, 2, 2)
+      if (i !== 0) continue
+      for (const offset of [-2.46, 2.28]) plane(c + offset, bottom, 0.18, 4.2, 0.087, '#695849')
+      plane(c - 2.46, bottom + 4.2, 4.92, 0.18, 0.087, '#695849')
+      for (const dir of [-1, 1])
+        box(c + dir * 2.435, bottom + 2.19, 0.156, 4.38, 0.125, 0.245, trim)
+      plane(c - 2.28, bottom, 4.56, 4.2, 0.119, '#968575')
+      box(c, bottom + 4.44, w, 0.17, 0.24, 0.43, trim)
+      b.fine(() => {
+        for (let j = 1; j < 23; j++)
+          plane(c - 2.28, bottom + j * 0.18, 4.56, 0.021, 0.142, '#685c51')
+        plane(c - 0.35, bottom + 1.24, 0.7, 0.44, 0.166, '#983e30')
+        box(c, bottom + 5.41, 0.055, 0.88, 0.15, 0.054, metal)
+        box(c, bottom + 5.84, 0.07, 0.075, 0.49, 0.78, metal)
+        box(c, bottom + 5.79, 0.43, 0.17, 0.83, 0.25, '#727775')
+      })
     }
+    for (const u of [1.53, len - 1.53]) grille(u, o.h - 2.11, 1, 1.53, 2, 3)
+    return true
+  }
+  if (z > 175 && len > 2.9 && x > 123 && x < 139) {
+    if (len > 8) {
+      const w = len - 2.6
+      grille(len / 2, o.h - 9.76, w, 8.35, 14, 16)
+      for (const dir of [-1, 1])
+        box(len / 2 + dir * (w / 2 + 0.118), o.h - 5.58, 0.19, 8.65, 0.098, 0.27, trim)
+      for (const v of [o.h - 10.01, o.h - 1.14]) box(len / 2, v, w + 0.57, 0.16, 0.13, 0.25, trim)
+    } else grille(len / 2, o.h - 2.11, 0.96, 1.53, 2, 3)
+    const band = ground(131.43, 176.55) - o.base + 1.22
+    box(len / 2, band, len, 0.21, 0.084, 0.18, trim)
+    if (len > 8)
+      for (const edge of [0.075, len - 0.075]) box(edge, band, 0.15, 0.21, 0.323, 0.32, trim)
     return true
   }
   return false
