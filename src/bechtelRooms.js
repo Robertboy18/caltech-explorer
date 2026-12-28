@@ -192,10 +192,12 @@ function doubleLoadedSuite(k, window) {
   partition(k, 0, 2.055, 3.958, 6.353, k.h)
   for (const s of sides) {
     const side = k.fixture(s * 1.989, 2.055, s * pi / 2)
-    for (const u of [-1.195, 1.195]) door(side, u, 0.028, 0.97)
+    // Housing plan openings sit 57 px apart, about 1.10–1.24 m (estimate).
+    for (const u of [-0.59, 0.59]) door(side, u, 0.028, 0.97)
   }
   pantry(k.fixture(0.13, -1.13, pi))
-  studyTable(k, 0, -3.267, 6)
+  // Three four-place tops abut in the plan, preserving the seat pitch.
+  for (const x of [-1.44, 0, 1.44]) studyTable(k, x, -3.267, 2)
   suiteCeiling(k,-k.w+depth,k.w-depth,-4.465,-1.13,0,2*(k.w-depth))
   window(k.fixture(0, -k.d, 0), 0, 5.518, 0.703, true)
   bench(k, 0.416, -6.946, 2.496, 0, '#506572', 3)

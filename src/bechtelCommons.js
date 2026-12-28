@@ -6,6 +6,7 @@ const pi = Math.PI
 const birch = '#fff8e8'
 const orange = '#bd5032'
 const midnight = '#293138'
+const pale = '#e6dfd2'
 
 // Bruce Damonte's photographs of the communal lounge and ground-floor
 // kitchen show nearly full-height louvered glazing and bare concrete.
@@ -24,21 +25,31 @@ function pendant(k, x, z) {
   k.drum(x, 1.937, z, 0.318, 0.016, 0.318, '#fff4d5', 'light')
 }
 
-function kitchen(f) {
+// Alternating slanted strokes over the dark splash, right of the refrigerator.
+function chevron(f) {
+  for (let i = 0; i < 14; i++)
+    for (let j = 0; j < 3; j++)
+      f.box(-1.2 + i * 0.24, 1.04 + j * 0.175, 0.08, 0.29, 0.018, 0.008,
+        '#3a3b3f', 'matte', 0, 0, i % 2 ? -0.6 : 0.6)
+}
+
+function kitchen(f, ground = false) {
   f.solid(0, 0.342, 4.32, 0.684)
   f.box(0, 1.51, 0.019, 4.326, 3.02, 0.038, timber, 'wood')
   f.box(0, 1.191, 0.056, 4.21, 0.68, 0.046, '#514d48')
-  f.box(0, 0.429, 0.314, 4.248, 0.856, 0.589, '#5c5146')
-  f.box(0, 0.897, 0.338, 4.262, 0.082, 0.659, '#e6dfd2')
+  if (ground) chevron(f)
+  f.box(0, 0.429, 0.314, 4.248, 0.856, 0.589, ground ? '#cbc5b9' : '#5c5146')
+  f.box(0, 0.897, 0.338, 4.262, 0.082, 0.659, pale)
   f.box(-1.753, 1.021, 0.392, 0.781, 2.038, 0.684, '#e6e8e2', 'metal')
   f.box(-1.753, 1.513, 0.738, 0.781, 0.024, 0.014, steel)
   for (const [y, h] of [[1.184, 0.408], [1.725, 0.279]])
     f.box(-1.492, y, 0.769, 0.032, h, 0.054, '#928882', 'metal')
   for (let i = 0; i < 6; i++) {
     const x = -1.061 + i * 0.576
-    f.box(x, 0.476, 0.624, 0.565, 0.752, 0.04, i === 2 ? steel : timber, 'wood')
+    const door = i === 2 ? steel : ground ? pale : timber
+    f.box(x, 0.476, 0.624, 0.565, 0.752, 0.04, door, ground && i !== 2 ? 'matte' : 'wood')
     f.box(x, 0.783, 0.663, 0.245, 0.023, 0.045, steel, 'metal')
-    f.box(x, 1.83, 0.197, 0.566, 0.679, 0.361, i % 3 ? '#f7f5ed' : timber, 'wood')
+    f.box(x, 1.83, 0.197, 0.566, 0.679, 0.361, !ground && i % 3 ? '#f7f5ed' : timber, 'wood')
     f.box(x - 0.208, 1.57, 0.395, 0.033, 0.084, 0.034, steel)
     if (i % 2 === 0) f.box(x, 1.483, 0.289, 0.508, 0.018, 0.038, '#fff1d0', 'light')
   }
@@ -50,6 +61,54 @@ function kitchen(f) {
   f.box(1.354, 0.952, 0.382, 0.715, 0.012, 0.377, '#535b60', 'metal')
   f.drum(1.354, 1.092, 0.132, 0.045, 0.319, 0.045, '#c0bbb4', 'metal')
   f.box(1.354, 1.239, 0.201, 0.045, 0.042, 0.172, '#c0bbb4', 'metal')
+}
+
+// Rectangular steel basin let into the island, with an arched tap on the
+// wall side that reaches back over the bowl.
+function islandSink(k, x, z, w, d) {
+  const top = 1.0815, wall = 0.012, depth = 0.19
+  const floor = top - depth
+  k.box(x, floor - 0.007, z, w, 0.014, d, '#656d73', 'metal')
+  k.drum(x, floor + 0.002, z, 0.082, 0.004, 0.082, '#384047')
+  for (const s of sides) {
+    k.box(x + s * (w - wall) / 2, top - depth / 2, z, wall, depth, d, '#90989d', 'metal')
+    k.box(x, top - depth / 2, z + s * (d - wall) / 2, w - wall * 2, depth, wall, '#a7adae', 'metal')
+  }
+  const base = x + 0.275, radius = 0.09, spring = 1.3, chrome = '#afb5b6'
+  k.drum(base, top + 0.005, z, 0.053, 0.01, 0.053, chrome, 'metal')
+  k.drum(base, (top + spring) / 2, z, 0.027, spring - top, 0.027, chrome, 'metal')
+  const sweep = pi / 6, r = radius * Math.cos(sweep / 2)
+  const segment = 2 * radius * Math.sin(sweep / 2) + 0.006
+  for (let i = 0; i < 6; i++) {
+    const angle = (i + 0.5) * sweep
+    k.drum(base - radius + r * Math.cos(angle), spring + r * Math.sin(angle), z,
+      0.023, segment, 0.023, chrome, 'metal', 0, 0, angle)
+  }
+  k.box(base, top + 0.062, z - 0.04, 0.018, 0.011, 0.068, chrome, 'metal')
+  k.drum(base - radius * 2, spring - 0.025, z, 0.026, 0.055, 0.026, chrome, 'metal')
+}
+
+// Pale waterfall island. The top is laid in four pieces around the sink.
+function island(k) {
+  const x = 4.744, z = -1.554, width = 0.91, length = 3.864
+  const hole = { x: 4.84, z: -1.48, w: 0.42, d: 0.7 }
+  k.solid(x, z, width, length)
+  for (const s of sides) {
+    const end = z + s * length / 2
+    const edge = hole.z + s * hole.d / 2
+    k.box(x, 1.03, (end + edge) / 2, width, 0.103, Math.abs(end - edge), pale)
+    const side = x + s * width / 2
+    const lip = hole.x + s * hole.w / 2
+    k.box((side + lip) / 2, 1.03, hole.z, Math.abs(side - lip), 0.103, hole.d, pale)
+    k.box(x, 0.48925, z + s * 1.89, width, 0.9785, 0.084, pale)
+  }
+  // Recess the base under the top on the stool side. Leave the knee
+  // space open and box the basin in behind the pale front.
+  k.box(4.584, 0.53525, z, 0.034, 0.8865, 3.696, pale)
+  k.box(5.14, 0.53525, z, 0.034, 0.8865, 3.696, pale)
+  k.box(4.862, 0.083, z, 0.59, 0.018, 3.696, pale)
+  k.box(4.862, 0.037, z, 0.474, 0.074, 3.696, '#60534d')
+  islandSink(k, hole.x, hole.z, hole.w, hole.d)
 }
 
 function laundry(k, x) {
@@ -109,7 +168,7 @@ function groundFloor(k, window) {
 
   // Ground-floor kitchen. Birch frame, two-sided study seat and glass
   // transom separate the open corridor from the long island.
-  kitchen(k.fixture(k.w, -1.948, -pi / 2))
+  kitchen(k.fixture(k.w, -1.948, -pi / 2), true)
   const frame = k.fixture(2.195, 1.421, 0)
   frame.solid(0, 0, 4.266, 0.924)
   frame.box(0, 0.229, 0, 4.242, 0.458, 0.919, birch, 'wood')
@@ -124,9 +183,7 @@ function groundFloor(k, window) {
   frame.box(0, 1.674, 0, 3.853, 1.477, 0.045, '#c8d4d3', 'glass')
   frame.box(0, 2.731, 0, 4.25, 0.624, 0.925, birch, 'wood')
   for (let i = 0; i < 4; i++) k.seats.push({ x: 0.926 + i * 0.84, y: 1.237, z: 1.7, yaw: pi })
-  k.solid(4.744, -1.554, 0.91, 3.864)
-  k.box(4.744, 1.03, -1.554, 0.91, 0.103, 3.864, timber, 'wood')
-  for (const end of sides) k.box(4.744, 0.495, -1.554 + end * 1.89, 0.91, 0.99, 0.084, timber, 'wood')
+  island(k)
   for (let i = 0; i < 4; i++) {
     const z = -2.941 + 0.926 * i
     const stool = k.fixture(3.971, z, pi / 2)
@@ -138,13 +195,13 @@ function groundFloor(k, window) {
     k.seats.push({ x: 3.971, y: 1.442, z, yaw: pi / 2 })
   }
   for (const z of [-2.956, -1.554, -0.152]) pendant(k, 4.733, z)
-  k.oval(4.753, 1.125, -1.544, 0.458, 0.142, 0.458, '#f3eee6')
+  k.oval(4.753, 1.125, -0.63, 0.458, 0.142, 0.458, '#f3eee6')
   for (let i = 0; i < 8; i++) {
     const angle = i * pi / 4
-    k.oval(4.753 + 0.128 * Math.sin(angle), 1.197, -1.544 + 0.128 * Math.cos(angle),
+    k.oval(4.753 + 0.128 * Math.sin(angle), 1.197, -0.63 + 0.128 * Math.cos(angle),
       0.094, 0.089, 0.093, ['#c9452e', '#ef972c', '#d0d346'][i % 3])
   }
-  k.oval(4.753, 1.241, -1.544, 0.109, 0.095, 0.102, '#d29e2d')
+  k.oval(4.753, 1.241, -0.63, 0.109, 0.095, 0.102, '#d29e2d')
   bench(k, 2.117, -5.116, 0.884, 0.873, '#563a52', 1)
   table(k, 3.483, -5.095, 0.838, 0.838, 0.419, '#805632', true)
   bench(k, 4.803, -5.065, 0.884, -0.859, '#593f55', 1)
