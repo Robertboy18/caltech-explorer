@@ -118,20 +118,26 @@ test('the Keck planting ring stays lush without burying the dedication', () => {
 })
 
 test('partial gardens add the Brown agaves only when their tile is present', () => {
-  const strip = (draws) => draws.reduce((count, mesh) => {
-    if (mesh.name !== 'Garden agaves') return count
+  const strip = (draws) => draws.flatMap((mesh) => {
+    if (mesh.name !== 'Garden agaves') return []
+    const plants = []
     for (let i = 0; i < mesh.count; i++) {
-      const z = mesh.instanceMatrix.array[16 * i + 14]
-      if (z > 413.9 && z < 415.1) count++
+      const offset = 16 * i + 12
+      const [x, y, z] = mesh.instanceMatrix.array.subarray(offset, offset + 3)
+      if (z > 413.9 && z < 415.1) plants.push([x, y, z])
     }
-    return count
-  }, 0)
+    return plants
+  })
   const field = []
   const surfaces = data.surfaces.filter(([kind, ring]) => kind === 'Planting beds' &&
     ring.some(([x, z]) => x > -130 && x < -65 && z > 390 && z < 455))
   const run = gardenBeds({ add: mesh => field.push(mesh) }, { surfaces, visits: [] },
     () => 0, recorder([]), () => false)
   while (!run.next().done);
-  expect(strip(field)).toBe(34)
-  expect(strip(meshes)).toBe(0)
+  const row = strip(field)
+  // All 34 at grade plus exactly one elevated agave in the entrance pot.
+  expect(row).toHaveLength(35)
+  expect(row.filter(([, y]) => y === 0)).toHaveLength(34)
+  expect(row.find(([, y]) => y !== 0)).toEqual([-81.08, 0.81, 414.83].map(Math.fround))
+  expect(strip(meshes)).toHaveLength(0)
 })
