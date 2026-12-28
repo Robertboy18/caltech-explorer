@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { crossingPosts, crossingLights } from './crossingSignals'
 import { tennisStop, stopSolids } from './tennisVerge'
 import { junctions } from './surfacePixels'
 export { junctions, crossingPaint, hollistonPaint, isStreet, refineCurbs, edgeDistances } from './surfacePixels'
@@ -62,6 +63,7 @@ export function streetObjects(b, ground) {
     b.contacts?.circle(x, z, 0.085, y - 0.1, y + h)
   }
   medianPosts(b, ground, post)
+  crossingPosts(b,ground)
   {
     const {x,z,top} = tennisStop
     b.cyl(x,ground(x,z)+(top-.1)/2,z,.037,top+.1,pole)
@@ -208,11 +210,18 @@ export function streetLights(scene, ground) {
       }
       c.fillStyle = kind === 'station' ? '#4c4a47' : 'white'
       c.font = stop ? 'bold 17px sans-serif' : 'bold 45px sans-serif'
-      if (kind === 'block') blockLettering(c)
+      if (kind === 'hill') {
+        c.scale(2.62,1)
+        c.font='bold 41px sans-serif'
+        c.fillText('HILL', -27, 1, 108)
+        c.font='bold 23px sans-serif'
+        c.fillText('AVE', 60, -3, 50)
+      }
+      else if (kind === 'block') blockLettering(c)
       else if (!cycle) c.fillText(text, 0, 1, stop ? 51 : 490)
       c.restore()
     }
-    for (const s of kind === 'street' || kind === 'block' ? [1, -1] : [1]) {
+    for (const s of kind === 'street' || kind === 'block' || kind === 'hill' ? [1, -1] : [1]) {
       const u = Math.cos(a) * s,
         v = Math.sin(a) * s
       for (const [i, j] of [
@@ -264,6 +273,7 @@ export function streetLights(scene, ground) {
         ])
     }
   }
+  crossingLights(lights,ground,label)
   function stopSign(x,z,a,h=2.47,size=.9) {
     const y=ground(x,z)+h
     label(x, y, z, a, 'STOP', size, size, 'stop', .054)
@@ -300,9 +310,11 @@ export function streetLights(scene, ground) {
   )
   const m = new T.Matrix4(),
     color = new T.Color()
-  lights.forEach(([x, y, z, a], k) =>
-    bulbs.setMatrixAt(k, m.makeRotationY(a).setPosition(x, y, z)),
-  )
+  const size = new T.Vector3()
+  lights.forEach(([x, y, z, a, , , radius=.164], k) => {
+    size.setScalar(radius/.164)
+    bulbs.setMatrixAt(k, m.makeRotationY(a).scale(size).setPosition(x, y, z))
+  })
   scene.add(bulbs)
   let last = -1
   return (now) => {

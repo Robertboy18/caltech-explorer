@@ -87,3 +87,21 @@ test('the room agrees at the piers and brackets the new overhang', () => {
   expect(flightBlock({ x, z, y: g(x, z) + 2.1 })).toBe(false)
   expect(flightBlock({ x, z, y: g(x, z) + 3.2 })).toBe(true)
 })
+
+test('packed low flights agree at thin signs, rack, bin, hedge and hydrant', () => {
+  const { contacts } = build()
+  for (const [x, z, h] of [
+    [-37.16, 380.32, 3.17],
+    [-37.15, 380.32, 3.17],
+    [-37.04, 371.67, 2.3],
+    [-75.93, 414.56, 1.7],
+    [-81.08, 414.83, 1.7],
+    [-86, 410, 1.7],
+    [-39.8, 368.97, 1.7],
+  ]) {
+    const eye = Math.round((g(x, z) + h) * 100) / 100
+    expect(contacts.hits(x, z, 0.22, eye - 1, eye + 0.37), x + ' local').toBe(true)
+    expect(flightBlock({ x, z, y: eye }), x + ' room').toBe(true)
+    expect(flightBlock({ x, z, y: eye + 3.4 }), x + ' clearance').toBe(false)
+  }
+})

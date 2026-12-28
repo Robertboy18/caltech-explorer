@@ -345,6 +345,12 @@ export class Batch {
   box(...a) {
     this.shape(cube, ...a)
   }
+  // Narrow structural supports must survive the same distances as their loads.
+  beam(...args) {
+    const mark = this.trim.length
+    this.box(...args)
+    this.trim.length = mark
+  }
   rail(x, y, z, r, h, c, yaw, pitch) {
     this.shape(round, x, y, z, r, h, r, c, yaw, pitch)
   }

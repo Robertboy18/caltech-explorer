@@ -4,7 +4,11 @@
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
 import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
-import { vergeSolids, stopSolids } from '../src/tennisVerge.js'
+import { stopSolids } from '../src/tennisVerge.js'
+import { fieldVerge } from '../src/fieldGarden.js'
+import { crossingPosts } from '../src/crossingSignals.js'
+import { athenaeumGate } from '../src/athenaeumGate.js'
+import { steeleWalkBoxes } from '../src/steeleWalk.js'
 import { beacons } from '../src/fieldBeacons.js'
 import { courtLights } from '../src/diningStair.js'
 import { courtPanels } from '../src/courtGuard.js'
@@ -24,14 +28,26 @@ export function flightPanels(buildings, ground) {
     panels.push([l,r,t,b,base,cap])
   }
 
+  // The crossings use only cardinal orientations. A minimum panel thickness
+  // of 6 cm keeps a centimetre-packed centre inside a thin sign, comfortably
+  // within local flight clearance (22 cm). Bound circles from the inside.
+  const panel=(x,z,w,d,low,high)=>solid(x-w/2,x+w/2,z-d/2,z+d/2,high,low)
+  const box=(x,z,w,d,a,lo,hi)=>{
+    if (Math.abs(Math.sin(a*2))>1e-6) throw Error('Non-cardinal flight panel')
+    if (Math.abs(Math.sin(a))>.5) [w,d]=[d,w]
+    panel(x,z,Math.max(.06,w),Math.max(.06,d),lo,hi)
+  }
+  const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
+  const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
+  crossingPosts(probe,ground)
+  athenaeumGate(probe,ground)
+  for (const bounds of steeleWalkBoxes(ground(99,-75)+4.36)) box(...bounds)
+
   const gym=buildings.find(o=>o.code==='001')
   if (gym) {
-    const panel=(x,z,w,d,low,high)=>solid(x-w/2,x+w/2,z-d/2,z+d/2,high,low)
-    const box=(x,z,w,d,_,low,high)=>panel(x,z,w,d,low,high)
     crossingRails(ground,box)
     brownSolids(gym.base,panel)
-    const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
-    vergeSolids(ground,box,circle)
+    fieldVerge(probe,ground)
     stopSolids(ground,box,circle)
     for (const {x,z,r,height,cap} of beacons) {
       const m = r * Math.SQRT1_2, y = ground(x,z)

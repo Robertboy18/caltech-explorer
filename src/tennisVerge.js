@@ -40,8 +40,8 @@ const cabinetFoot = (ground) => footing(ground, cabinet.x, cabinet.z, cabinet.w,
 export function stopSolids(ground, box, circle) {
   const { x, z, y, size, top } = tennisStop
   const base = ground(x, z)
-  circle(x, z, 0.085, base - 0.1, base + top)
-  box(x + 0.049, z, 0.013, size * 0.92, 0, base + y - size * 0.46, base + y + size * 0.46)
+  circle?.(x, z, 0.085, base - 0.1, base + top)
+  box?.(x + 0.049, z, 0.013, size * 0.92, 0, base + y - size * 0.46, base + y + size * 0.46)
 }
 
 export function vergeSolids(ground, box, circle) {

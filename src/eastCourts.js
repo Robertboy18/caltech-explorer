@@ -1,3 +1,4 @@
+import { athenaeumGate } from './athenaeumGate'
 import { teakFrame, teakTop } from './commons'
 import { gardenRoofs, gardenRows, gardenStart } from './athenaeumPlan'
 
@@ -101,6 +102,7 @@ export function hillSigns(sign,g){
 
 export function eastCourts(b,g){
   terrace(b,g)
+  athenaeumGate(b,g)
   for(const [a,c,u,v,H,ivy] of walls){
     const length=Math.hypot(a-u,c-v),n=Math.ceil(length/1.5),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){

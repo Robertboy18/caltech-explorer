@@ -1,4 +1,5 @@
 import { steeleWest, steeleReturn } from './steeleWest'
+import { steeleWalk } from './steeleWalk'
 import { muddWest } from './muddWest'
 import { churchTrees, wilsonFlights, kerckhoffEntryZ, kerckhoffSill } from './wilsonFlights'
 import { engineeringEnd } from './keckEngineering'
@@ -389,8 +390,6 @@ export function streetBarrier(x,z,h,pad){
   if(h<.92 && x> -210 && x< -194)
     for(let i=0;i<allesTables.length;i++)for(let j=0;j<allesRows.length;j++)
       if(Math.hypot(x-allesTables[i],z-allesRows[j])<1.24+pad)return true
-  if(x>97 && x<101 && z> -79.5 && z< -71.3)
-    return (h>4 && h<5.57) || (h>7.3 && h<8)
   if(x>=32 || x<=-226 || h>2.4 || (z<26 && Math.abs(z+211.74)>1))return false
   for(let i=0;i<walls.length;i++){
     const wall=walls[i]
@@ -532,13 +531,7 @@ export function streetGardens(b,g){
   for(const s of sides)b.box(63.3,g(63,-78)+.21,-78+s*.91,.51,.48,.11,iron)
   lamp(b,g,85,-70)
   b.box(75,-.01+g(75,-2)+1.4,-2,.29,2.9,.29,'#2068ae')
-  const deck=g(99,-75)+4.36
-  for(const h of [deck,deck+3.27])b.box(99,h,-75.2,4,.28,9.4,white)
-  for(const s of sides){
-    for(let j=0;j<42;j++)b.box(99+s*1.91,deck+.61,-79.25+j*.2,.042,1.02,.045,white)
-    b.box(99+s*1.91,deck+1.12,-75.2,.09,.082,8.4,white)
-    for(const k of sides)b.box(99+s*1.84,deck+1.64,-75.2+k*3.33,.14,3.29,.14,white)
-  }
+  steeleWalk(b,g)
   for(let i=0;i<6;i++)b.box(103+i*.69,g(103,-73)+1.56,-73.61,.1,3.3,1.25,'#456158',i%2?.56:-.56,0,.21)
   broadGrounds(b,g)
 }

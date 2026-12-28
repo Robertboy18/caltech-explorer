@@ -1,3 +1,4 @@
+import { ladderShader } from './hillCrossing'
 import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
@@ -145,7 +146,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         uniform float night, damp;
       #endif
       ` +
-      joints + courtPaving + lindeGrid +
+      joints + courtPaving + lindeGrid + ladderShader +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -454,6 +455,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      pavement=0.;
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
    }
+   float roadFootprint=length(fwidth(campus));
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
    vec2 road=texture2D(roads,roadUV).rg;
    float verge=(road.r*255.-128.)/127.;
@@ -463,7 +465,17 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // No terrain material or slab seams inside the street, including junctions.
    if(verge<=0.){
      base=mix(vec3(.089,.098,.105),vec3(.175,.184,.195),min(1.,road.g*2.));
-     base=mix(base,vec3(.98,.91,.74),max(0.,road.g*2.-1.));
+     // Two yellow ladder crossings share the same red-channel coverage
+     // as white paint elsewhere. Tint only that part of the street.
+     bool yellow=(x>357.&&x<383.&&z> -24.&&z< -.5) ||
+                  (x> -54.&&x< -32.&&z>190.&&z<211.);
+     vec3 stripe=yellow?vec3(.87,.56,.069):vec3(.98,.91,.74);
+     float cover=max(0.,road.g*2.-1.);
+     if(yellow && roadFootprint<.65){
+       float exact=ladderPaint(campus,max(.009,.52*roadFootprint));
+       cover=mix(exact,cover,smoothstep(.21,.65,roadFootprint));
+     }
+     base=mix(base,stripe,cover);
      lawnMask=0.;
      pavement=0.;
    }else if(verge<.62){
