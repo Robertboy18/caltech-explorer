@@ -149,8 +149,8 @@ test('the opaque branches stay inside their leaf sprays', () => {
   expect(cores.length).toBeGreaterThan(50)
   for (const [x, z, w, d] of cores) {
     const layers = shrubs.filter(([u, , v]) => u === x && Math.abs(v - z) < 0.11)
-    const radius = 0.514 * Math.min(...layers.map((s) => s[4]))
     expect(layers.length).toBeGreaterThan(0)
-    expect(0.851 * Math.max(w, d)).toBeLessThan(radius)
+    for (const [, , v, , width] of layers)
+      expect(Math.max(w, d) + Math.abs(z-v)).toBeLessThan(.514 * width)
   }
 })
