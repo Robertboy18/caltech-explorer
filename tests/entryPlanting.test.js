@@ -2,7 +2,7 @@ import { test, expect } from 'vitest'
 import { surfaces, entrySurfaces } from '../src/surfaces'
 import data from '../public/data/campus.json'
 
-function rectangles(atlas) {
+function rectangles(atlas, finished = false) {
   const fills = []
   const ctx = new Proxy({}, {
     get(c, key) {
@@ -11,6 +11,7 @@ function rectangles(atlas) {
     },
   })
   surfaces(ctx, data, atlas)
+  if (!atlas && finished) entrySurfaces(ctx, false, data)
   return (x, z) => fills.findLast(b => x > b.x && x < b.x + b.w && z > b.z && z < b.z + b.h)
 }
 
@@ -65,5 +66,25 @@ test.each([true,false])('the Page lawn stays visible where path 1193 covers bed 
   for(const x of [175.31,176.66,178.32]) for (const z of [61.96,62.87,63.14]) {
     expect(rects.findLast(r=>x>r.x && x<r.x+r.w && z>r.z && z<r.z+r.h)?.color)
       .toBe(atlas ? '#fff9e9' : '#e1d1bb')
+  }
+})
+
+test.each([true, false])('Broad lawn reaches the shaded tables but both paths stay paved (atlas=%s)', atlas => {
+  const at = rectangles(atlas, true)
+  const pavement = atlas ? '#fff9e9' : '#e1d1bb'
+  for (const x of [-161.7, -157, -151]) {
+    expect(at(x, -237)?.color).toBe('#83a755')
+    expect(at(x, -235.05)?.color).toBe(pavement)
+  }
+  for (const x of [-165.22, -148.82]) {
+    for (const z of [-244, -239.42, -236.3]) expect(at(x, z)?.color).toBe(pavement)
+  }
+})
+
+test('bed 347 keeps its original sampling mask before the final grass pass', () => {
+  const sample = rectangles(false)
+  for (const x of [-161.7, -157, -151]) {
+    for (const z of [-238.8, -237, -235.85]) expect(sample(x,z)?.color).toBe('#e1d1bb')
+    expect(sample(x,-240)?.color).toBe('#83a755')
   }
 })

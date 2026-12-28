@@ -20,10 +20,8 @@ import { flightBridge } from './flightLabPlan'
 import { firestoneFront } from './oliveLabs'
 import { hillSigns } from './eastCourts'
 import { wilsonRim } from './resnickPlan'
-import { metalTable } from './metalTable'
+import { broadPatio } from './metalTable'
 import { northSign } from './annenberg'
-import { broadTables } from './broadCafe'
-import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
 import { eastRacks } from './hameetmanWalk'
 import { firestoneValve } from './firestoneValve'
@@ -535,12 +533,6 @@ export function details(scene, b, ground, data, deck) {
   // Avery keeps its six courtyard positions and green cloth on the Red Door frames.
   patioFurniture(b, ground, averyTables)
   terraceOutdoor(b,ground)
-  for (const [x,z,umbrella] of broadTables) {
-    metalTable(b,ground,x,z,true)
-    if (!umbrella) continue
-    const y = ground(x,z)
-    b.cyl(x,y+1.33,z,.033,2.66,steel)
-    b.shape(new T.ConeGeometry(1.65,.42,8),x,y+2.48,z,1,1,1,x > -140 ? '#217a96' : umbrellaOrange)
-  }
+  broadPatio(b, ground)
   aquatics(scene, b, ground, sign)
 }

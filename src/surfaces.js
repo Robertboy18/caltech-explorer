@@ -42,6 +42,9 @@ export function entrySurfaces(c, atlas = false, data) {
     c.fillRect(174.42,60.38,4.54,3.44)
   }
   c.fillStyle='#83a755'
+  // The Broad lawn reaches the shaded tables between the west bypass
+  // and café access. As at Page, keep the sampling mask until after planting.
+  c.fillRect(-163.6,-239,13.6,3.36)
   c.fillRect(-42.66,153.74,19.78,7.93)
   c.fillStyle=atlas?'#fff9e9':'#ad6852'
   c.fillRect(-42.6,144.06,19.78,2.97)

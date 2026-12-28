@@ -229,6 +229,16 @@ export function broadCafe(b, o) {
     }
 }
 
+// Short flowering trees west of the crossing, taller crowns over the
+// east strip. Heights follow B23. The 2023 view gives relative positions,
+// not a survey of individual stems. A fixed spread preserves the grove seed.
+export const broadLawn = [
+  [-161.72, -244.46, 3, 6.24, 0.072, 0.04, false, 0.86],
+  [-160.96, -239.63, 3, 5.71, -0.039, -0.014, false, 0.91],
+  [-145.34, -243.94, 3, 11.97, 0.028, -0.028, false, 0.68],
+  [-141.68, -245.16, 3, 13.24, -0.025, 0.015, false, 0.58],
+]
+
 // Leave a clear approach from the north walk to the double doors.
 export const broadTables = [
   [-161, -234, true],

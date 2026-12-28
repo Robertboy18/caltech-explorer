@@ -132,6 +132,7 @@ try {
       // 12.5 cm in small areas with rails, tables and narrow posts.
       const details = new Map()
       for (const [left, north, right, south] of [
+        [-164, -247, -159, -237], [-148, -248, -140, -241], // Broad café lawn
         [-69, -268, -62, -245], [-102, -211, -98, -209], // Keck crossings
         [-38, 63, -26, 70], [-258, 186, -255, 190], // Pool terrace and Wilson signal
         [-44, 48, -37, 57], [-44, -61, -39, -56], [34, 64, 37, 75], // Gallery, Biology and Gates stairs

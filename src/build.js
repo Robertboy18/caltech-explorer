@@ -57,7 +57,7 @@ import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
 import { broadRoofEdge } from './broadCenter'
-import { broadCafe } from './broadCafe'
+import { broadCafe, broadLawn } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts, pagePlanting } from './houseCourts'
 import { bridgeTower } from './bridgeEntrance'
@@ -787,6 +787,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
     [1952, 2322, 54, 72], // Bridge lawn and square tile walk
     [2378, 2168, 40, 28], // Page island, steps and bollard
+    [1710, 1556, 34, 12], // Lawn in front of Broad Café
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
@@ -1243,6 +1244,10 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (trees.some(([u,v]) => Math.hypot(u-x,v-z)<1.34)) continue
     trees.push([x,z,0,h,0,0,spread ? false : 'olive',spread ?? .94])
     patioShade(x,z,h*(spread ? spread*.48 : .48),'#34291384','#31261a38')
+  }
+  for (const tree of broadLawn) {
+    trees.push(tree)
+    patioShade(tree[0],tree[1],tree[3]*tree[7]*.43,'#34291384','#31261a38')
   }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
