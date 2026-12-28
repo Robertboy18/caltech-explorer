@@ -6,6 +6,15 @@ export const mooreArcade = {
   base: 3.44, deck: 4.66, rim: 5.26,
 }
 
+// Use the same protected edge for lateral flight and restoring the camera.
+// The walkway slab is lower between the two parapets.
+export function arcadeLid(x,z,pad=.22) {
+  const { left, right, axis, deck, rim } = mooreArcade
+  const across = Math.abs(z-axis)
+  if (x < left-.38-pad || x > right+.38+pad || across>2.35+pad) return
+  return across > 1.65-pad ? rim : deck
+}
+
 // Tree groups on the May 2024 aerial, checked against B23 crown returns
 // and the two walkthroughs. Trunk positions and canopy sizes are estimates.
 // Keep the centre approach to the arches and the crosswalk clear.

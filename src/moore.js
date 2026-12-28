@@ -1,5 +1,5 @@
 import { mooreEave } from './mooreRoof'
-import { mooreArcade } from './mooreWalk'
+import { mooreArcade, arcadeLid } from './mooreWalk'
 import { jets } from './flow'
 import { facade } from './campus'
 import { grasses, teakFrame, teakTop } from './commons'
@@ -24,10 +24,11 @@ export function mooreBarrier(x, z, h, pad) {
   if (h < 2.5 && Math.abs(x - mooreDoor.x) < 2.46 + pad && z > mooreDoor.z - pad) return true
   if (h < 1.5 && Math.abs(z + 229.65) < 0.21 + pad && Math.abs(Math.abs(x - 55.88) - 2.54) < 0.21 + pad)
     return true
-  if (Math.abs(z - axis) < 2.5 + pad) {
+  const roof = arcadeLid(x,z,pad)
+  if (roof !== undefined) {
     const d = Math.abs(x - left - pitch * Math.round((x - left) / pitch))
     const cross = Math.abs(Math.abs(z - axis) - 2)
-    if (h > (cross < .55 ? rim : deck) + .12) return false
+    if (h > roof + .12) return false
     if (h > 4.1) return true
     if (cross < 0.36 + pad && (d < 0.38 + pad || (2 - d) ** 2 + Math.max(0, h - 2.22) ** 2 > 1.62 ** 2))
       return true

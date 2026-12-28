@@ -1,6 +1,6 @@
 // LA-B23 levels tied to the campus datum. The aerial resolves the two
 // returns in the tile and the service rooms against the back of each one.
-import { mooreArcade } from './mooreWalk'
+import { mooreArcade, arcadeLid } from './mooreWalk'
 
 export const mooreDeck = 17.28
 export const moorePeak = 23.5
@@ -76,10 +76,11 @@ export function mooreOverhang(x, z, bottom, top) {
     top > mooreDeck - 0.72
   )
     return coping
-  const { axis, left, right, deck, rim, base } = mooreArcade
-  const cross = Math.abs(z - axis)
-  if (cross > 2.49 || x < left - 0.51 || x > right + 0.51 || top < base + deck - 0.35) return
-  const level = base + (cross > 1.48 ? rim : deck)
+  const { deck, base } = mooreArcade
+  if (top < base + deck - .35) return
+  const roof=arcadeLid(x,z)
+  if (roof === undefined) return
+  const level = base+roof
   if (bottom < level + 0.12) return level
 }
 
