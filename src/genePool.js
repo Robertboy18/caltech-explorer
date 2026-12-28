@@ -139,6 +139,15 @@ function lamp(b, x, y, z) {
   b.contacts.circle(x, z, 0.134, y - 0.218, y + 0.954)
 }
 
+// Pale backing behind the easternmost benches (D92 PTS499.98). Its size is
+// an estimate. The stepped cap stands in for a gentle bevel.
+function backing(b, x, y, z) {
+  b.box(x, y + 0.425, z, 2.2, 1.35, 0.32, '#bfb8ad')
+  b.box(x, y + 1.132, z, 2.22, 0.064, 0.34, '#cbc5ba')
+  b.box(x, y + 1.177, z, 2.18, 0.026, 0.3, '#d3cdc2')
+  b.contacts.box(x, z, 2.22, 0.34, 0, y - 1.25, y + 1.19)
+}
+
 function planting(b, g, side) {
   const { x, z } = genePool
   // Keep the bed edge behind the mapped paths (97 and 376). Recess each
@@ -176,7 +185,11 @@ function planting(b, g, side) {
       const seat = z + side * 7.579
       bench(b, a + 1.972, g(a + 1.972, seat), seat, side)
       row(a + 0.25, a + 0.823, 7.378, 1.034, 0.68)
-      row(a + 0.823, a + 3.128, 8.104, 0.396, 0.694)
+      // The end slab nearly fills its recess, leaving soil at the sides.
+      if (i === 4) {
+        const v = z + side * 8.3
+        backing(b, a + 1.972, g(a + 1.972, v), v)
+      } else row(a + 0.823, a + 3.128, 8.104, 0.396, 0.694)
     } else row(a + 0.25, a + 3.125, 7.378, 1.034, 0.686)
     row(a - 3.159, a + 3.159, 8.46, 1.138, 1.19, true)
   }
