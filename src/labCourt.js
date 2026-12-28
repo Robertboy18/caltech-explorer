@@ -106,13 +106,13 @@ function arch(b, pos, u, y, radius, top, thickness, trim = true) {
 }
 
 function courtSash(plane,box) {
-  return function sash(u,y,w,h,d=0){
+  return function sash(u,y,w,h,d=0,columns=4){
     const steel='#412e29'
     plane(u-w/2,y,w,h,d+.02,'#262120')
     plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
-    for(let i=1;i<4;i++){
-      const bar=i===2?.055:.022
-      plane(u+w*(i-2)/4-bar/2,y,bar,h,d+.055,steel)
+    for(let i=1;i<columns;i++){
+      const bar=i*2===columns?.055:.022
+      plane(u+w*(i/columns-.5)-bar/2,y,bar,h,d+.055,steel)
     }
     for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
     box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
@@ -454,6 +454,10 @@ export function labFront(b, o, len, plane, box, pos) {
     else if(o.code==='027' && (i===10 || i===11)){
       triplet(b,pos,center,box,sash,false)
       if(i===10)rosette(b,pos,11*pitch,10.58,.52,.14)
+    }else if(o.code==='027' && i===n-1){
+      // D139 at 1321: the last top light is a pair about a pale pier.
+      sash(center,5.02,1.43,2.37)
+      for(const side of [-1,1])sash(center+side*.42,8.73,.62,2.13,0,2)
     }else upper(center)
   }
   for (let i=0;i<=n;i++) {
