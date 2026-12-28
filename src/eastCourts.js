@@ -1,3 +1,4 @@
+import { gardenTree } from './athenaeumPlants'
 import { gateVerge } from './gateVerge'
 import { athenaeumGate } from './athenaeumGate'
 import { lowBorders, bedPlants } from './pavilionBeds'
@@ -5,7 +6,7 @@ import { tables, hedges, folded, shadeBases } from './diningPatio'
 import { furled } from './furled'
 import { gardenTable } from './gardenTable'
 import { gardenUrns } from './gardenUrns'
-import { gardenRoofs, gardenRows, gardenStart } from './athenaeumPlan'
+import { gardenCeiling, gardenRows, gardenStart } from './athenaeumPlan'
 
 // Footprint and driveway endpoints from campus.json. Section heights and
 // the return curves are estimates from the supplied street photographs.
@@ -56,6 +57,9 @@ export function eastGrade(x,z,h){
     const w=Math.min(1,(x-202)/2,(233-x)/2,(z-163)/3,(187.75-z)/4)
     return h+w*(-5.9+Math.max(0,z-176)*.12-h)
   }
+  // Leave the soil just below the separate garden ramp. The lawn and
+  // the five steps still meet at the original surveyed elevation.
+  if (x>=298 && x<=313 && z>=85 && z<=87) return -1.44
   if(x>296&&x<334&&z>85&&z<106){
     const w=Math.min(1,(x-296)/4,(334-x)/3,(z-85)/2,(106-z)/2)
     return h+w*(-1.42-h)
@@ -72,7 +76,7 @@ export function eastBarrier(x,z,h,pad){
   }
   if(x>300 && x<333 && z>87.69 && z<103.3 && h<5.45){
     if(x>327.5 && Math.abs(z-95.5)>1.35-pad) return true
-    if(h>3.95 && gardenRoofs.some(cx=>Math.abs(x-cx)<2.385+pad)) return true
+    if(h>3.95 && gardenCeiling(x,z,pad)) return true
     // Keep the established square footprint of the foot and capital.
     // Rounding those corners makes the second row vanish in room cells.
     const reach = (h<.38 || h>2.76 ? .26 : .19) + pad
@@ -107,6 +111,7 @@ export function hillSigns(sign,g){
 
 export function eastCourts(b,g){
   terrace(b,g)
+  gardenTree(b,g)
   athenaeumGate(b,g)
   gateVerge(b,g)
   for(const [a,c,u,v,H,ivy] of walls){

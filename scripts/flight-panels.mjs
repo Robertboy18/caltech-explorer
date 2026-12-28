@@ -2,11 +2,13 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { arcadeRails } from '../src/arcadeRails.js'
+import { arcadeRamp, arcadeCeiling } from '../src/arcadeRamp.js'
 import { terraceFlight } from '../src/terraceFlight.js'
 import { lowBorders } from '../src/pavilionBeds.js'
 import { pavilionWalls } from '../src/terracePavilion.js'
 import { gardenUrns } from '../src/gardenUrns.js'
-import { hedges, tables, shadeBases } from '../src/diningPatio.js'
+import { hedges, tables, shadeBases, patioCanopy } from '../src/diningPatio.js'
 import { keckBeds, keckRacks } from '../src/keckBeds.js'
 import { returnContacts } from '../src/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/northShelters.js'
@@ -51,7 +53,19 @@ export function flightPanels(buildings, ground) {
   }
   const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
-  if (buildings.some(o=>o.code==='061')) {
+  const club=buildings.find(o=>o.code==='061')
+  if (club) {
+    arcadeRails(probe)
+    arcadeRamp({...probe,contacts:{box:(x,z,w,d,a,lo,hi)=>box(x,z,w,d,a,lo-.12,hi)}})
+    arcadeCeiling(solid,club.top+.45)
+    // Inscribe a straight core. The low forked olive has no cylindrical trunk.
+    for (const [x,z,,h,,,form,spread] of patioCanopy) {
+      if (form==='olive') continue
+      const y=ground(x,z)
+      const r=h*spread*(form ? .0189 : .024)
+      circle(x,z,r,y,y+h*(form ? .84 : .73))
+    }
+    circle(300.38,82.94,.35,ground(300.38,82.94),2.1)
     terraceFlight({...probe,tread(){},steps:{solids:{box,wall:box}}})
     pavilionWalls(box)
     lowBorders(probe)

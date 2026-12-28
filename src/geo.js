@@ -20,7 +20,8 @@ import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } 
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
 import { portalCap, bridgeHeight, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
-import { underDrive } from './athenaeumPlan'
+import { underReturn } from './arcadeRamp'
+import { gardenCeiling, underDrive } from './athenaeumPlan'
 import { courtHedge, hedgeHeight } from './courtGuard'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
@@ -304,6 +305,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
       !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
         Math.hypot(x+215.4,z+281.2)>.46) &&
+      !(b.code === '061' && underReturn(x,z,y)) &&
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
@@ -402,6 +404,12 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
+      // A saved flight can have only the upper point inside the soffit.
+      // Match both the altitude above the paving and the absolute opening.
+      if(o.code==='061' && floor!==undefined && top-1.37<o.top+.45 &&
+          z>87.69 && z<103.3 && x>=308.29 && x<329.21 &&
+          ((top-.12-floor>3.95 && top-1.37-floor<5.45 && gardenCeiling(x,z,.22)) ||
+           (top-.12>=3.34 && x<328 && occupied([o],x,z,top-.12)))) return o.top
       if(o.code==='014'){
         const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
         if(cap!==undefined)return cap

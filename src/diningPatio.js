@@ -32,17 +32,18 @@ export function shadeBases(g, circle) {
   }
 }
 
+// B23 canopy fits around the terrace, C31 garden views. Species,
+// widths, the small tree in its planter and the mulch circle are estimates.
+export const patioCanopy = [
+  [292.42, 65.82, 0, 30.78, 0, 0, 'redwood', 0.836],
+  [311.91, 43.21, 0, 19.04, 0, 0, 'redwood', 0.722],
+  [281.04, 57.33, 3, 12.04, 0, 0, false, 0.822],
+  [285.29, 43, 3, 8.08, 0, 0, false, 0.742],
+  [310.4, 68.14, 3, 12.45, 0, 0, false, 0.754],
+  [300.95, 61.21, 0, 4.62, 0, 0, 'olive', 0.99],
+]
 export function diningShade(trees, shade) {
-  // B23 canopy fits around the terrace, C31 garden views. Species,
-  // widths, the small tree in its planter and the mulch circle are estimates.
-  trees.push(
-    [292.42, 65.82, 0, 30.78, 0, 0, 'redwood', 0.836],
-    [311.91, 43.21, 0, 19.04, 0, 0, 'redwood', 0.722],
-    [281.04, 57.33, 3, 12.04, 0, 0, false, 0.822],
-    [285.29, 43, 3, 8.08, 0, 0, false, 0.742],
-    [310.4, 68.14, 3, 12.45, 0, 0, false, 0.754],
-    [300.95, 61.21, 0, 4.62, 0, 0, 'olive', 0.99],
-  )
+  trees.push(...patioCanopy)
   shade(292.42, 65.82, 4.8, '#31241f83', '#31241f40')
   shade(311.91, 43.21, 3.65, '#31241f76', '#31241f37')
   for (const [x, z] of [

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { northReturn } from './arcadeRamp'
 import { terracePavilion } from './terracePavilion'
 import { parkedBike } from './parkedBike'
 import { facade } from './campus'
@@ -417,11 +418,11 @@ function clubDetails(b, y) {
   chimney(b, 306.4, y + 11.33, 80.2)
   // Small framed window and broad ivy column on the lower wing's deep south
   // return, beside the recessed arcade.
-  const corner = facade(b, 303.8, y, 87.69, south)
+  const corner = facade(b, 303.8, y, 85.25, south)
   pane(b, corner, 0, 3.35, 0.8, 0.8, 0.035, 1, '#364543')
   corner.box(0, 2.9, 0.1, 1.2, 0.12, 0.22, moulding)
   surround(b, corner, 0, 3.35, 0.8, 0.8)
-  ivy(b, facade(b, 306.15, y, 87.69, south), 0, 1.2, 8.3, 2.3)
+  ivy(b, facade(b, 306.15, y, 85.25, south), 0, 1.2, 7.88, 2.3, true)
   // Two columns on the south face, west of the porte cochère: a narrow one by
   // the corner and a broader one beside the balcony.
   ivy(b, facade(b, 302.95, y, 113.41, south), 0, 0.3, 9.6, 0.8)
@@ -467,7 +468,8 @@ export function athenaeum(b, o, ground) {
       D = d - t
     // An open end stops three metres short for its top loggia.
     const back = open ? l + 3 : l
-    b.box((back + r) / 2, y + h / 2 - 1, z, r - back, h + 2, D, plaster)
+    if (open && d === 87.69) northReturn(b, back, r, t, d, y - 2, y + h, plaster)
+    else b.box((back + r) / 2, y + h / 2 - 1, z, r - back, h + 2, D, plaster)
     tileRoof(b, (back + r) / 2, y + h, z, r - back, D, rise)
     if (open) westLoggia(b, l, back, t, d, y, h, tileRoof)
     for (const [X, Z, angle, L] of [
@@ -543,7 +545,12 @@ export function athenaeum(b, o, ground) {
   for(const s of [-1,1]){
     b.box(330.5,floor+2.25,95.5+s*4.58,5.04,5.5,6.47,plaster)
     const side=facade(b,316,floor,95.5+s*7.79,s>0?north:south)
-    for(let i=-2;i<=2;i++) pane(b,side,i*3.36,2.02,1.68,3.8,.09,3,'#415c6b')
+    // The two western jambs meet the pier and oak door. Keep those
+    // openings off the column collars and the ramp's high turn.
+    if (s < 0) pane(b,facade(b,310.5,floor,85.25,south),0,1.35,1.55,2.54,.035,3,'#415c6b')
+    pane(b,facade(b,313.78,floor,s<0 ? 87.69 : 103.3,s<0 ? south : north),
+      0,2.02,1.68,3.8,.035,3,'#415c6b')
+    for(let i=0;i<=2;i++) pane(b,side,-s*i*3.36,2.02,1.68,3.8,.09,3,'#415c6b')
   }
   b.box(330.5,floor+6.60,95.5,5.03,5.18,15.6,plaster)
   westClerestory(b, y, tileRoof)

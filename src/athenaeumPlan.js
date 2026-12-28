@@ -5,6 +5,9 @@ export const gardenStart = 87.7, gardenSpan = 15.6
 export const gardenRows = [[309.25, 7], [312.55, 7], [325.35, 5]]
   .map(([x, bays]) => ({ x, bays, pitch: gardenSpan / bays }))
 export const gardenRoofs = [310.9, 326.6]
+export function gardenCeiling(x,z,pad){
+  return z>87.69 && z<103.3 && gardenRoofs.some(cx=>Math.abs(x-cx)<2.385+pad)
+}
 
 // Preserve the two broad corner piers. The two intermediate columns on
 // the west flank give three equal openings, the first two over a low wall.

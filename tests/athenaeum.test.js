@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import * as T from 'three'
 import { Batch } from '../src/build'
+import { gardenTree } from '../src/athenaeumPlants'
 import { athenaeum, onServiceRoof } from '../src/east'
 import { soil } from '../src/detail'
 import { scatterTrees } from '../src/treeInfill'
@@ -500,4 +501,67 @@ test('the porch lanterns light the floor and landing, not their own fittings', (
     expect(surface(319.1, 118.9), `hanging, ${width}`).toBeLessThan(0.5)
     for (const x of [318.7, 323.3]) expect(surface(x, 114.3), `wall ${x}, ${width}`).toBeLessThan(2.5)
   }
+})
+
+test('the west garden side approach passes below the north return', () => {
+  for (const x of [302.62, 303.8, 305.4, 306.52, 308.36, 308.84, 310.9, 311.72]) {
+    const y = look([x, 2 - base, 86.6], [0, 1, 0]).y + base
+    expect(y).toBeCloseTo(x < 308.48 ? 5.42 : 3.925, 3)
+  }
+  expect(look([303.8, 3.35, 86.86], [0, 0, -1]).z).toBeCloseTo(85.3985, 3)
+  for (const [x, z] of [
+    [309.65, 103.155],
+    [312.02, 103.155],
+  ]) {
+    const hit = look([x, 0.86 - base, 101.34], [0, 0, 1])
+    expect(hit.z).toBeCloseTo(z, 3)
+    expect(hit.color).toBe('#432619')
+  }
+})
+
+test('the terrace incline and level return meet the first bay', () => {
+  for (const z of [85.98, 86.55, 86.96]) {
+    for (let i = 0; i <= 56; i++) {
+      const x = 299.52 + i * 0.2
+      const y = -1.42 + 0.75 * Math.min(1, (x - 299.4) / 9.5)
+      expect(look([x, 2 - base, z], [0, -1, 0]).y + base).toBeCloseTo(y, 4)
+    }
+  }
+  for (const z of [87.51, 87.69, 87.71, 88.23])
+    expect(look([310.9, 2 - base, z], [0, -1, 0]).y + base).toBeCloseTo(-0.67, 4)
+})
+
+test('the flowering tree stays beside the hedge and clear of the existing path', () => {
+  const tree = new Batch({ contacts: createContacts(), shrubs: [] }, [])
+  gardenTree(tree, grid.elevation)
+  const treeBlocks = (x, z) => tree.contacts.hits(x, z, 0.2, base + lawn + 0.2, base + lawn + 1.8)
+  expect(treeBlocks(300.38, 82.94)).toBeTruthy()
+  for (let z = 78; z < 86; z += 0.15) expect(treeBlocks(298.12, z) || solid(298.12, z)).toBe(false)
+  const canopy = new T.BufferGeometry()
+  canopy.setAttribute('position', new T.BufferAttribute(tree.p.slice(0, tree.count * 3), 3))
+  ray.set(new T.Vector3(299.99, 10, 83.1), new T.Vector3(0, -1, 0))
+  const top = ray.intersectObject(new T.Mesh(canopy, mesh.material))[0]?.point.y
+  expect(top).toBeGreaterThan(4)
+  expect(top).toBeLessThan(6.4)
+})
+
+test('the clipped end of the west hedge leaves the full north grip visible', () => {
+  const row = b.steps.shrubs.filter(([x, , z]) => x === 301.2 && z > 75 && z < 86)
+  expect(row).toHaveLength(13)
+  for (const [, , z, , r] of row) expect(z + 0.7 * r).toBeLessThan(85.46)
+})
+
+test('leaf sprays cover the hedge cap without reaching the iron on its far side', () => {
+  const end = b.steps.shrubs.filter(([x, , z]) => x > 300.7 && x < 301.77 && z > 85 && z < 85.46)
+  expect(end.length).toBeGreaterThanOrEqual(6)
+  for (const [x, , z, , w] of end) expect(z + 0.72 * w).toBeLessThan(85.475)
+  for (const x of [300.87, 301.62])
+    for (const y of [0.15, 0.65, 1.18, 1.74]) {
+      expect(
+        end.some(
+          ([u, v, , h, w]) =>
+            Math.abs(u - x) < w * 0.56 && v < lawn + base + y && v + h > lawn + base + y,
+        ),
+      ).toBe(true)
+    }
 })

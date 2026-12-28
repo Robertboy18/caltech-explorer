@@ -2,6 +2,7 @@
 // balcony of the Athenaeum. Positions along the walls follow the mapped
 // footprint. Depths and heights are estimates from the 2010 west-lawn
 // photograph and the 2024 walking-tour photograph.
+import { northReturn } from './arcadeRamp'
 import { facade } from './campus'
 import { drum, rect, stroke } from './athenaeumShapes'
 const { PI, atan2, cos, hypot, sin } = Math
@@ -65,7 +66,8 @@ export function westLoggia(b, l, back, t, d, y, h, roof) {
     z = (t + d) / 2,
     ledge = h - 2.9,
     head = h - 0.66
-  b.box(x, y + (ledge - 2) / 2, z, deep, ledge + 2, D, plaster)
+  if (d===87.69) northReturn(b, l, back, t, d, y-2, y+ledge, plaster)
+  else b.box(x, y + (ledge - 2) / 2, z, deep, ledge + 2, D, plaster)
   lawnCasement(b, l, y, z)
   b.box(l - 0.02, y + ledge - 0.05, z, 0.3, 0.18, D + 0.28, trim)
   for (const edge of [t, d]) b.box(x, y + ledge - 0.05, edge, deep, 0.18, 0.26, trim)

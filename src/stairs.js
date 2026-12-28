@@ -17,6 +17,7 @@ import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { northPorch } from './northPorch'
 import { spaldingSteps } from './spaldingSteps'
+import { rampSteps } from './arcadeRamp'
 import { terraceFlight } from './terraceFlight'
 import { houseSteps } from './houseCourts'
 import { labApproaches } from './labStoops'
@@ -141,6 +142,7 @@ export function mappedStairs(b, data, survey, terrain) {
   dabneySteps(b)
   houseSteps(b)
   terraceFlight(b)
+  rampSteps(b.steps)
   lindeStairs(b)
   spaldingSteps(b,terrain)
   studySteps(b)
