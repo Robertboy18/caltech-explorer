@@ -1,6 +1,8 @@
 import { hedge, lamp, rack } from './walkDetails'
 import { table } from './commons'
 import { keckApproach } from './keckApproach'
+import { tolmanPorch } from './tolmanPorch'
+import { keckCanopy, keckReturn } from './keckReturn'
 
 const white='#f8f6ed', wood='#54382e', iron='#4d5658', glass='#466875', clay='#b45735'
 const sides=[-1,1]
@@ -48,14 +50,15 @@ export function keckBuilding(b,o){
     }
     for(let j=0;j<5;j++){
       sash(-79.02,-241+j*3.93,Math.PI/2,j===0||j===3)
-      sash(-87.18,-241+j*3.93,-Math.PI/2,j===2)
+      if(j===2)sash(-87.18,-241+j*3.93,-Math.PI/2,true)
     }
     for(const s of sides){
-      sash(-93,-239.55+s*2.91,s<0?Math.PI:0)
+      if(s<0)sash(-93,-239.55+s*2.91,Math.PI)
       for(let j=0;j<4;j++)sash(-87.7+s*2.92,-209.6-j*3.34,s*Math.PI/2,j===2)
     }
     sash(-80.96,-243.4,Math.PI)
     sash(-96.55,-239.55,-Math.PI/2)
+    tolmanPorch(b)
     // Exposed rafters on the east veranda and the garden porch.
     for(const [x,z,len,n] of [[-79,-233.7,19.8,6],[-84.77,-218,8.6,3]]){
       b.box(x+1,y+2.61,z,2.47,.17,len,clay,0,-.14)
@@ -73,7 +76,7 @@ export function keckBuilding(b,o){
   const h=o.h
   slab(-112.69,-243.65,20.42,12,h)
   slab(-120,-235.75,6,3.86,h)
-  slab(-106.58,-229.58,8.32,16.25,4.14)
+  slab(-106.58,-229.8775,8.32,15.655,3.4)
   b.box(-112.74,y+h,-243.65,20.69,.12,12.15,'#d6d9d3')
   for(const v of [1.12,1.98,4.53])
     b.box(-112.93,y+v,-249.67,20.92,.024,.04,'#d2d2ca')
@@ -98,11 +101,10 @@ export function keckBuilding(b,o){
   b.box(-99.45,y+3.38,-240,6.27,.36,5.49,white)
   b.box(-99.45,y+1.15,-240,6.16,4.12,4.61,glass)
   for(let j=0;j<5;j++)b.box(-102.39+1.48*j,y+1.61,-240,.07,3.25,4.76,white)
-  b.box(-106.6,y+1.68,-221.26,8.42,4.96,.41,'#bc4938')
-  b.box(-104.19,y+1.44,-221,1.31,1.83,.13,glass)
-  b.box(-102.38,y+1.44,-230,.16,3.87,16.75,glass)
-  b.box(-101.67,y+3.8,-230,2.3,.37,17.16,white)
-  for(let j=0;j<=10;j++)b.box(-102.24,y+1.43,-238+j*1.64,.16,4.1,.067,white)
+  keckReturn(b,y)
+  b.box(-102.38,y+1.44,-230.07,.16,3.87,16.61,glass)
+  keckCanopy(b,y,-101.67,-230.34,2.3,16.48)
+  for(let j=0;j<=10;j++)b.box(-102.24,y+1.43,-238+j*1.624,.16,4.1,.067,white)
   for(const x of [-120.5,-113.9]){
     b.box(x,y+5.7,-237.04,4.98,1.69,1.41,'#e4e5df')
     b.box(x,y+7.47,-241,4.64,.65,2.51,'#b4b9bb')

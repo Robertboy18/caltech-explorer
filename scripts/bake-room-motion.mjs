@@ -133,6 +133,7 @@ try {
       const details = new Map()
       for (const [left, north, right, south] of [
         [-69, -268, -62, -245], [-102, -211, -98, -209], // Keck crossings
+        [-108, -223, -104, -219], [-92, -237, -89, -228], // Keck post and Tolman arcade
         [-171, -302, -160, -286], // Chen passage
         [-149, 130, -135, 144], // Linde terrace
         [-184, 4, -167, 8], // Church racks
