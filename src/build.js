@@ -63,6 +63,7 @@ import { bridgeShade, bridgeBank } from './bridgeShade'
 import { annexTrees, annexShoots, annexCanopy } from './annexGarden'
 import { broadCafe, broadLawn } from './broadCafe'
 import { gateTree } from './gateVerge'
+import { diningShade } from './diningPatio'
 import { eastCourts } from './eastCourts'
 import { houseCourts, pagePlanting } from './houseCourts'
 import { bridgeTower } from './bridgeEntrance'
@@ -1326,6 +1327,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   plantTennisWalk(trees,patioShade)
   keckTrees(trees,patioShade)
   shelterTrees(trees,patioShade)
+  diningShade(trees,patioShade)
   // Packed-earth aprons between the slatted seats and the brick path.
   line([[275.45,69.27],[275.45,70.79]],'#a99676',1.26)
   line([[276.13,75.13],[277.89,75.13]],'#a99676',1.03)

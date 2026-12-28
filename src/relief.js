@@ -34,6 +34,7 @@ import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
+import { terraceSupport } from './terraceFlight'
 import { tennisApproach } from './tennisGrade'
 import { courtGround } from './tennis'
 import { glanvilleGrade } from './glanvillePlan'
@@ -444,7 +445,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach])
+  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {

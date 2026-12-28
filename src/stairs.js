@@ -17,6 +17,7 @@ import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { northPorch } from './northPorch'
 import { spaldingSteps } from './spaldingSteps'
+import { terraceFlight } from './terraceFlight'
 import { houseSteps } from './houseCourts'
 import { labApproaches } from './labStoops'
 import { labSteps } from './jorgensenRamp'
@@ -139,6 +140,7 @@ export function mappedStairs(b, data, survey, terrain) {
   northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
+  terraceFlight(b)
   lindeStairs(b)
   spaldingSteps(b,terrain)
   studySteps(b)
@@ -207,7 +209,11 @@ export function mappedStairs(b, data, survey, terrain) {
     const westCourt = Math.abs(x+44.1)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
     const railStart = eastCourt ? 147.1675 : 147.164
     const trim = (westCourt || eastCourt) && Math.abs(dz)>.99 ? (railStart-z)/dz : null
-    const railSpan = trim === null ? [0, length] : dz > 0 ? [trim, length] : [0, trim]
+    // Both landings of the Athenaeum garden stair double as crossroads.
+    // Keep the tread run, ending the guards short of paths 394 and 553.
+    const gardenTurn = Math.hypot(x-302.46,z-136.52)<.05 && Math.hypot(X-297.89,Z-136.49)<.05
+    const railSpan = gardenTurn ? [.98,length-.65] :
+      trim === null ? [0, length] : dz > 0 ? [trim, length] : [0, trim]
     b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court, railSpan })
     const n = cms ? 4 : Math.max(
       2,

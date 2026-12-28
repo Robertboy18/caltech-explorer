@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { gardenTile } from './planting'
+import { terraceAgaves } from './pavilionBeds'
 import { broadAgaves } from './broadWalk'
 import { inStrip } from './northCourt'
 import { clipped } from './distance'
@@ -108,6 +109,7 @@ export function rosettes(scene, tiles, ground, accents = []) {
     if(Math.hypot(x-158.55,z-29.08)<.54) continue
     clusters[gardenTile(x,z)]?.push([x,ground(x,z),z,.61,.59+.12*Math.sin(i*7.9),straw])
   }
+  for(const plant of terraceAgaves()) clusters[gardenTile(plant[0], plant[2])]?.push(plant)
   for (const plant of accents) {
     clusters[gardenTile(plant[0], plant[2])]?.push(plant)
   }

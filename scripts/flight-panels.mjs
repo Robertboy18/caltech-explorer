@@ -2,6 +2,11 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { terraceFlight } from '../src/terraceFlight.js'
+import { lowBorders } from '../src/pavilionBeds.js'
+import { pavilionWalls } from '../src/terracePavilion.js'
+import { gardenUrns } from '../src/gardenUrns.js'
+import { hedges, tables, shadeBases } from '../src/diningPatio.js'
 import { keckBeds, keckRacks } from '../src/keckBeds.js'
 import { returnContacts } from '../src/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/northShelters.js'
@@ -46,6 +51,21 @@ export function flightPanels(buildings, ground) {
   }
   const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
+  if (buildings.some(o=>o.code==='061')) {
+    terraceFlight({...probe,tread(){},steps:{solids:{box,wall:box}}})
+    pavilionWalls(box)
+    lowBorders(probe)
+    gardenUrns({...probe,shape(){}})
+    shadeBases(ground,circle)
+    // Inscribe the patio barriers. Stay below the lowest adjacent grade
+    // where the path turns down toward the west garden.
+    for (const [x,z,X,Z] of hedges) {
+      const low=Math.min(ground(x,z),ground(X,Z),ground((x+X)/2,(z+Z)/2))
+      solid(x-.45,X+.45,z-.45,Z+.45,low+2)
+    }
+    solid(282,283.5,63.9,64.02,ground(282,63.2)+1.63)
+    for(const [x,z] of tables)circle(x,z,1.36,ground(x,z)-.04,ground(x,z)+.96)
+  }
   if (buildings.some(o=>o.code==='041')) {
     // The landing and rails were built from bare terrain. A second pass
     // using the finished tread tops would add the climb twice.

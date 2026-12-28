@@ -176,7 +176,9 @@ try {
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
         [40, -317, 72, -312], [80, -322, 96, -315], // Bechtel path lamps and trees
-        [308, 87, 313, 104], [315, 113, 326, 126], // Athenaeum arcade and side drive
+        [308, 87, 313, 104], [315, 113, 329, 130], // Athenaeum arcade and side drive
+        [297, 134, 303, 139], // Short guard between the turning lanes
+        [281, 45, 309, 71], // Dining terrace, furniture and gate
         [140, -279, 198, -272.1], // Avery arcade and Moore Walk piers
         [93, -279, 117, -266], // Bechtel service link and east approach
         [148, -295, 167, -281], // Avery terrace, both rows of chairs and planter
@@ -269,6 +271,7 @@ try {
         [8, -41, -40], [9, -41, -40], // north
         [4, -28, -27], [5, -28, -27], [8, -28, -27], [9, -28, -27], // Moore south flights
         [24, -25, -24], [25, -25, -24], [26, -25, -24], // CES
+        [37, 8, 8], // Four rises to the north dining terrace
         [39, 14, 14], [40, 14, 14], // Athenaeum porch steps
         [18, -37, -35], [19, -37, -35], [20, -37, -35], [21, -37, -35], // Avery court
       ]) {

@@ -1,3 +1,4 @@
+import { terraceStone } from './diningPatio'
 import { apronEdge } from './jorgensenPlan'
 import { annexPaving } from './annexGarden'
 import { laneSurface } from './mooreLane'
@@ -374,6 +375,10 @@ export function surfaces(c, data, atlas = false) {
   c.fillStyle=atlas?'#fff9e9':'#dac7a2'
   c.fillRect(282,46,25.7,19)
   c.fillRect(282,65,14,4.8)
+  if(!atlas){
+    terraceStone(c)
+    c.fillStyle='#dac7a2'
+  }
   c.fillRect(274,62.2,8,2)
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-165,-248,35,25)

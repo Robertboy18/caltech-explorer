@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { terracePavilion } from './terracePavilion'
 import { parkedBike } from './parkedBike'
 import { facade } from './campus'
 import { bell, drum, pointed, stroke } from './athenaeumShapes'
@@ -450,10 +451,11 @@ const serviceBlocks = [
   [314.15, 55.97, 12.89, 13.72, 5.94],
   [325.48, 60.25, 9.8, 13.47, 5.41],
   [329.3, 70.87, 16.48, 7.94, 5.93],
-  [316.12, 69.1, 10.27, 12.77, 4.54],
 ]
-// They reach past the mapped footprint, which the tree planting tests against.
-export const onServiceRoof = (x, z) => serviceBlocks.some(([u, v, w, d]) =>
+// Keep the former fourth block free of generated trees. It is an open
+// garden path in C31, with no roof in the survey.
+const unplanted = [...serviceBlocks,[316.12,69.1,10.27,12.77]]
+export const onServiceRoof = (x, z) => unplanted.some(([u, v, w, d]) =>
   Math.abs(x - u) <= w / 2 && Math.abs(z - v) <= d / 2)
 
 export function athenaeum(b, o, ground) {
@@ -617,15 +619,7 @@ export function athenaeum(b, o, ground) {
       )
       b.cyl(x + s * 2.45, y + h + 1.17, z + s * 2.12, 0.84, 0.07, '#777975')
     }
-    if (x === 314.15) {
-      const side = facade(b, x - w / 2, ground(307,z), z, west)
-      for(const u of [-5.1,-1.7,1.7,5.1]){
-        pane(b,side,u,1.76,2.97,3.21,.06,3,'#47616a')
-        side.box(u,2.55,.18,3,.065,.08,bronze)
-      }
-      side.box(0,3.5,.23,13.85,.21,.62,bronze)
-      side.box(0,3.98,.13,13.85,.77,.32,trim)
-    }
+    if (x === 314.15) terracePavilion(b)
     const f = facade(b, x, y, z - d / 2, north)
     for (let k = -1; k <= 1; k++)
       pane(b, f, k * 2.33, 3.08, 1.46, 1.63, 0.064, 1, '#42525c')
@@ -634,11 +628,12 @@ export function athenaeum(b, o, ground) {
   b.box(321, y + 7.43, 120.36, 9.47, 0.29, 13.99, plaster)
   tileRoof(b, 321, y + 7.76, 120.36, 9.47, 13.99, 1.22)
   porch(b, y)
+  // The paired flower beds end before the drive crosses under the arches.
   for (const x of [313.35, 328.37]) {
-    hedge(b, ground, x, 117, 0, 14, '#bd3432')
-    hedge(b, ground, x - 1, 118, 0, 12, '#f16655')
+    hedge(b, ground, x, 117, 0, 2.7, '#bd3432')
+    hedge(b, ground, x - 1, 118, 0, 1.7, '#f16655')
   }
-  hedge(b, ground, 300.5, 104, 0, 12, '#ca4343')
+  hedge(b, ground, 300.5, 104, 0, 11, '#ca4343')
   athenaeumGarden(b, ground)
 }
 

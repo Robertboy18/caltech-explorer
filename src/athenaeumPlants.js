@@ -170,6 +170,6 @@ export function athenaeumGarden(b, ground) {
   // Each clump has one low head that fills the space under the taller ones.
   fanPalm(b, ground, 326.7, 128.4,
     [[-0.3, 0.35, 2.3], [0.95, 0.5, 3.1], [0.65, -0.75, 2.7], [0.3, 0.6, 1.3]])
-  fanPalm(b, ground, 327.2, 124.6, [[0.45, -0.6, 3.0], [0.65, 0.75, 2.2], [0.7, 0.1, 1.3]])
+  fanPalm(b, ground, 327.2, 127.4, [[0.45, -0.6, 3.0], [0.65, 0.75, 2.2], [0.7, 0.1, 1.3]])
   smallTree(b, ground, 312.5, 117.0)
 }

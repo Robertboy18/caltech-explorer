@@ -139,10 +139,12 @@ function balustrade(b, y) {
     for (let i = 0; i < 7; i++)
       step(stairAxis(s), 117.92 - .32*i, 1.28, .177*(i+1), .34, paving)
     const x = 321 + s * 2.83
-    b.contacts?.box(x,116.97,.055,2.56,0,y-.1,y+2.12)
+    b.contacts?.box(x,116.97,.055,2.56,0,y-.1,y+2.20)
     b.box(x, y + 1.55, 116.97, 0.055, 0.055, 2.56, iron, 0, 0, tilt)
-    for (const [z, floor] of [[118.02, 0.17], [116.97, 0.71], [115.92, 1.24]])
-      b.box(x, y + floor + 0.4, z, 0.05, 0.82, 0.05, iron)
+    for (const [z, floor] of [[118.02, 0.17], [116.97, 0.71], [115.92, 1.24]]) {
+      const grip = 1.55 + (116.97 - z) * Math.tan(tilt)
+      b.box(x, y + (floor + grip - .01) / 2, z, .05, grip - floor + .01, .05, iron)
+    }
   }
   b.box(321, y + 2.22, 115.7, 5.2, 0.16, 0.3, white)
   b.box(321, y + 1.3, 115.7, 5.2, 0.13, 0.26, white)
