@@ -5,7 +5,15 @@ import { patioTrees, terraceTables } from './terrace'
 // Measured in the simulator. The panel spacing and reflection depths are
 // estimates based on the 2019 exterior photographs and the supplied walk.
 export const panelGrid = { start: 4.12, step: 1.23, width: 3.28 }
+// Seams on the solid stockroom wall facing Olive Walk, measured from the walk.
+// The uprights are staggered, with two below the bed joint and one above.
+export const stockroomGrid = {
+  west: 115.7, east: 123.6, face: 67.88, bed: 1.98, bottom: [117.05, 119.09], top: 121.4,
+}
 const rows = [136.75, 142.9]
+const glsl = (value) => value.toFixed(3)
+const middle = ([a, b]) => glsl((a + b) / 2)
+const half = ([a, b]) => glsl((b - a) / 2)
 export function reflectionLayers() {
   return rows.map((x, i) => {
     const match = ([u]) => u < (rows[0] + rows[1]) / 2 === (i === 0)
@@ -123,6 +131,25 @@ vec3 courtyard(vec3 color,vec3 wall,vec3 ray) {
   return mix(color,nearRow,smoothstep(.10,.28,ray.x));
 }
 #endif
+// Compress highlights on the white cladding before applying the seams.
+// Preserve the channel ratios so angled shadows keep their colour.
+float panelGain(float light){
+  float excess=max(light-.68,0.);
+  return 1.-excess*excess/((excess+.32)*max(.68,light));
+}
+float stockroom(vec3 point,vec3 normal){
+  // Fold the two lower uprights onto one line. Clamp to half a panel so the
+  // seams do not repeat, and mask at the end to keep the derivatives smooth.
+  float lower=abs(point.x-${middle(stockroomGrid.bottom)})-${half(stockroomGrid.bottom)};
+  float upper=point.x-${glsl(stockroomGrid.top)};
+  float bed=point.y-hameetmanY-${glsl(stockroomGrid.bed)};
+  float course=clamp(bed/${panelGrid.step},-.5,.5);
+  float below=grout(vec2(clamp(lower/${panelGrid.width},-.5,.5),course),.0036);
+  float above=grout(vec2(clamp(upper/${panelGrid.width},-.5,.5),course),.0036);
+  float face=step(.5,normal.z)*step(abs(point.z-${glsl(stockroomGrid.face)}),.02)
+            *step(abs(point.x-${middle([stockroomGrid.west, stockroomGrid.east])}),${half([stockroomGrid.west, stockroomGrid.east])}+.005);
+  return face*mix(below,above,step(0.,bed));
+}
 float cladding(vec3 point,vec3 normal){
   if(abs(normal.y)>.5) return 0.;
   // Follow each corner independently. No thin boxes projecting over the
@@ -133,6 +160,7 @@ float cladding(vec3 point,vec3 normal){
   float v=point.y-hameetmanY-${panelGrid.start};
   bool west=point.x<115.705 && normal.x<-.5;
   float seam=grout(vec2(along/${panelGrid.width},v/${panelGrid.step}),west ? .007 : .0036);
-  return seam*(west?1.:step(-.01,v));
+  float high=step(-.01,v);
+  return seam*(west?1.:high)+stockroom(point,normal)*(1.-high);
 }
 `

@@ -266,8 +266,13 @@ export function hameetmanShop(b, y, clear) {
   const display = facade(b, 123.6, y, 67.88, 0)
   storefront(clear, display, 0, 9.97, Array.from({ length: 9 }, (_,i) => i * 9.97 / 8))
   display.box(-4.15, .123, .006, 7.26, .24, .055, '#b2afa7')
-  for (const u of [-6.73, -6.45])
-    display.box(u, .59, .052, .094, .11, .109, graphite)
+  // Two different diameters on the south wall, just above the base.
+  for (const [x,r] of [[116.34,.053],[116.79,.083]]) {
+    if (b.rail) b.rail(x, y+.48, 67.925, r, .112, graphite, PI/2, PI/2)
+    else display.box(x-123.6, .48, .045, 2*r, 2*r, .112, graphite)
+  }
+  display.box(-7.14, 5.39, .096, .126, .09, .208, graphite)
+  display.box(-7.14, 5.42, .183, .189, .065, .123, '#555555')
   storefront(
     clear,
     facade(b, 133.57, y, 60.44, PI / 2),

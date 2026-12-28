@@ -348,6 +348,7 @@ export function glazing(shader, centerGrade) {
  }else if(pane>9.5){
    outgoingLight=vec3(1.44,1.34,1.06);
  }else if(pane>8.5){
+   outgoingLight*=panelGain(max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)));
    outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5)-.235*cladding(pointOnWall,worldN))*detail;
  }else if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,bumpedWorld);
