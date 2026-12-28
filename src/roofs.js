@@ -130,27 +130,14 @@ export function equipment(b, o) {
     b.box(x,(mooreDeck + foot)/2,z,2.68,foot - mooreDeck,2.68,'#afa89c')
     return mooreDish(b, x, foot, z)
   }
-  // Low racks on South Mudd and Keith Spalding, leaving the vents clear.
-  // Centres and row lengths estimated from Esri World Imagery.
-  if (code === '021' || code === '006') {
-    const banks =
-      code === '021'
-        ? [
-            [-195, 179, 42, 2],
-            [-210, 174, 12, 4],
-            [-179, 171, 9, 3],
-            [-188, 168, 9, 3],
-          ]
-        : [
-            [-210, 226, 8, 5],
-            [-206, 242, 17, 4],
-            [-191, 228, 15, 5],
-            [-195, 234, 24, 4],
-            [-192, 238, 10, 2],
-            [-172, 242, 16, 4],
-            [-166, 233, 6, 12],
-            [-162.7, 226, 3, 4],
-          ]
+  // Low racks on South Mudd. Centres and row lengths estimated from Esri.
+  if (code === '021') {
+    const banks = [
+      [-195, 179, 42, 2],
+      [-210, 174, 12, 4],
+      [-179, 171, 9, 3],
+      [-188, 168, 9, 3],
+    ]
     for (const [x, z, w, n] of banks) {
       for (let j = 0; j < n; j++) {
         const v = z + (j - (n - 1) / 2) * 1.13
@@ -166,7 +153,6 @@ export function equipment(b, o) {
         }
       }
     }
-    if (code === '006') return
   }
   if (code === '001' || code === '003' || code === '016' || o.cat) return
   if (code==='066')return hollistonSolar(b)

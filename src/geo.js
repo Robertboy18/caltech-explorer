@@ -10,6 +10,7 @@ import { centerRoof, centerTower } from './hameetmanRoof'
 import { equipmentHeight } from './bechtelRoofPlan'
 import { flightLabHeight, labCoping } from './flightLabPlan'
 import { averyCap, apronBase, crossesAvery } from './averyBay'
+import { spaldingContact, spaldingHeight } from './spaldingPlan'
 import { inside, bounds } from './polygons'
 import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
 import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
@@ -77,6 +78,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '006') return spaldingHeight(b,x,z,eye)
   if (b.code === '040' && x>18.5) return b.base + 4.8
   if (b.code === '049') return synchrotronHeight(x,z)
   if (b.code === '093') return mooreHeight(x,z)
@@ -193,6 +195,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       if(westWall(x,z))return y<b.top+.45
       if(onLindePorch(x,z))return (x>=lindeFace || y>=porchTop-.19) && y<porchTop+.45
     }
+    if (b.code === '006' && y>=b.base+3.8) return spaldingContact(b,x,z,y,y,0)!==undefined
     if (b.code === '091') return auditoriumSolid(x,z,y)
     // Retain the surveyed ground path under a projecting eave.
     if (b.northRoof && y >= b.northRoof.bottom) {
@@ -342,7 +345,7 @@ export function buildingIndex(buildings) {
   for (const building of buildings) {
     const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
     // Index projections even when a façade falls just inside a cell edge.
-    const margin = building.code==='093' ? 5.3 : building.lab ? .16 : building.code==='021' ? 1.9 :
+    const margin = building.code==='093' ? 5.3 : building.code==='006' ? 2 : building.lab ? .16 : building.code==='021' ? 1.9 :
       building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
     for (let i = cell(l-margin); i <= cell(r+margin); i++)
       for (let j = cell(t-margin); j <= cell(d+margin); j++) {
@@ -369,6 +372,10 @@ export function buildingIndex(buildings) {
     for (const o of near) {
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='006'){
+        const cap=spaldingContact(o,x,z,bottom,top)
         if(cap!==undefined)return cap
       }
       if(o.code==='049') {

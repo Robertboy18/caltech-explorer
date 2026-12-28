@@ -32,8 +32,8 @@ function looking(code, toward) {
 // centreline: z for a door seen looking east or west, x for north or south.
 test.each([
   ['015', 'west', -385.02],
-  ['006', 'west', 227.3],
-  ['006', 'east', 227.3],
+  ['006', 'west', 229.415],
+  ['006', 'east', 238.24],
   ['034', 'south', -77.34],
   ['033E', 'south', -58.48],
   ['033W', 'south', -100.39, 0.45],

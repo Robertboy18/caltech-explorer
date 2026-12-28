@@ -417,10 +417,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   }
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
-  if (o.code === '006') {
-    eastFront(b,o)
-    return equipment(b,o)
-  }
+  if (o.code === '006') return eastFront(b,o,glass)
   if(o.code==='047'){
     downs(b,o,ground)
     return equipment(b,o)

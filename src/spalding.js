@@ -1,71 +1,127 @@
 import { roomObjects } from './roomObjects'
 import { hedge, vines } from './walkDetails'
-import { table, umbrellaOrange } from './commons'
 import * as T from 'three'
 
 import { facade } from './campus'
+import { neutralWash } from './lighting'
+import { spaldingRoof } from './spaldingRoof'
+import { bayEnd, baySide, sillLevel, projections, spaldingRim, spaldingEntry as entry, eave } from './spaldingPlan'
+
+// Ground storey ends from the mapped outline: back, face, north and south.
+// The walls run back to the core, and the two ends are not mirror images.
+const endWalls=[
+  [-162,-160.37,222.63,228.15],
+  [-162,-160.2,237.38,245.46],
+  [-210.8,-212.69,222.7,230.73],
+  [-210.8,-210.87,237.45,239.03], // back of the Facilities recess
+  [-210.8,-212.48,239.03,245.39],
+]
+
+function groundEnds(b,y,{stone,trim,metal}){
+  const block=(x,X,z,Z,lo,hi,c)=>
+    b.box((x+X)/2,y+(lo+hi)/2,(z+Z)/2,Math.abs(X-x),hi-lo,Z-z,c)
+  for(const [back,face,z,Z] of endWalls)block(back,face,z,Z,-1.6,3.8,stone)
+  for(const [back,face,z,Z] of projections){
+    const out=Math.sign(face-back)
+    block(back,face,z,Z,-1.6,4.06,stone)
+    // The narrow cap tucks into the upper wall.
+    block(face-out*1.6,face+out*.05,z-.05,Z+.05,4.02,4.18,trim)
+  }
+  // Jambs, head and threshold of the 2.53 m opening around the sliding pair.
+  const {box}=facade(b,-160,y,entry.z,Math.PI/2)
+  for(const s of [-1,1]){
+    box(s*1.1625,1.29,-1.37,.205,2.6,.09,'#333842')
+    box(s*1.0975,1.29,-1.33,.075,2.6,.14,metal)
+  }
+  box(0,3.2,-1.6,2.53,1.2,.8,stone)
+  box(0,2.61,-1.31,2.53,.095,.2,metal)
+  box(0,2.54,-1.19,.31,.094,.11,'#161718')
+  box(0,.012,-1.155,2.53,.055,1.69,'#b8ac98')
+  // Fixed Facilities leaf. It runs below the east datum to meet the west grade.
+  const z=238.24
+  block(-210.85,-210.93,z-.53,z+.53,-1.6,2.5,'#344454')
+  for(const s of [-1,1])block(-210.85,-210.97,z+s*.57-.04,z+s*.57+.04,-1.6,2.5,metal)
+  block(-210.85,-210.97,z-.61,z+.61,2.5,2.6,metal)
+}
+
+// White compartments and a blue return visible in the pickup sequence.
+// This is a glimpse through the inner pane, not a navigable room.
+function mailLobby(b,glass,y,metal) {
+  const z=entry.z
+  const {box}=facade(b,-162,y,z,Math.PI/2)
+  glass.box(-162.017,y+1.305,z,.034,2.61,2.524,'#597380')
+  box(0,.127,-.059,2.517,.175,.108,metal)
+  box(0,1.29,-.057,.07,2.58,.106,metal)
+  for(const sign of [-1,1]){
+    box(sign*.583,1.016,-.034,1.022,.055,.063,'#8b8272')
+    box(sign*1.204,1.245,-.063,.1,2.57,.088,metal)
+  }
+  b.box(-163.585,y+3.192,z,3.19,1.216,2.53,'#d3c8b5')
+  b.box(-163.59,y-.061,z,3.19,.22,2.53,'#c7bcaa')
+  const lights=b.count
+  for(const x of [-162.51,-163.56,-164.61])
+    b.box(x,y+2.572,z,.437,.029,.412,'#fff6de')
+  box(-1.193,1.302,-1.59,.147,2.57,3.16,'#295589')
+  box(1.192,1.302,-1.59,.147,2.57,3.16,'#ede1c7')
+  box(0,1.292,-3.11,2.48,2.57,.15,'#c3bdb1')
+  for(let i=-2;i<=2;i++)for(let j=0;j<4;j++){
+    box(i*.393,.575+j*.431,-3.031,.382,.418,.051,'#e2dbcb')
+    box(i*.393+.1,.676+j*.431,-2.998,.112,.023,.024,metal)
+  }
+  b.uplight?.(lights,(_,h)=>neutralWash(.09+.115*Math.max(0,h-y)))
+}
 
 // Keith Spalding. The shaded entrance retains the automatic doors and
 // inner vestibule. Frame depths and roof projection estimated from street views.
-export function eastFront(b,o) {
+export function eastFront(b,o,glass=b) {
   const y=o.base, stone='#f3ecdf', trim='#eee1cc', metal='#312d2c'
   const mass=(x,h,z,w,H,d,c)=>b.box(x,y+h,z,w,H,d,c)
-  mass(-186.4,1,234.04,48.8,5.6,22.68,'#333842')
-  mass(-186.4,6.09,234.04,52.8,4.58,22.84,stone)
-  mass(-186.4,9.23,234.04,52.48,1.7,22.52,'#333842')
-  mass(-186.4,10.815,234.04,55.7,1.47,25.75,'#ded6c7')
+  // Keep a shallow view through the sliding pair. The return glazing
+  // coincides with the backstop. The modeled depth is an estimate.
+  mass(-187.99,1,234.04,45.62,5.6,22.68,'#333842')
+  for (const [n,s] of [[222.7,228.15],[230.68,245.38]])
+    mass(-163.59,1,(n+s)/2,3.18,5.6,s-n,'#333842')
+  mailLobby(b,glass,y,metal)
+  const band=9.72, soffit=eave-y, ribbon=soffit-band
+  mass(-186.4,(band+3.8)/2,234.04,52.8,band-3.8,22.84,stone)
+  mass(-186.4,band+ribbon/2,234.04,52.48,ribbon,22.52,'#333842')
+  spaldingRoof(b)
   for(let i=0;i<4;i++){
     const end=i%2, len=end?22.84:52.8, r=end?26.4:11.42
     const a=i*Math.PI/2
     const {box}=facade(b,-186.4+r*Math.sin(a),y,234.04+r*Math.cos(a),a)
     const n=end?3:8
     for(let k=0;k<n;k++){
-      const u=(k-(n-1)/2)*(end?5.82:6.29)
-      box(u,5.96,.04,2.59,1.83,.1,metal)
-      box(u,5.96,.108,2.48,1.71,.05,'#182c50')
-      box(u,5.96,.15,.061,1.74,.06,metal)
-      for(const s of [-1,1]){
-        box(u+s*1.37,5.96,.21,.2,2.18,.48,trim)
-        box(u,5.96+s*.99,.21,2.75,.2,.48,trim)
-      }
+      const u=(k-(n-1)/2)*(end?bayEnd:baySide)
+      const sill=sillLevel-y
+      const mid=sill+1.04
+      box(u,mid,.04,2.63,2.01,.1,metal)
+      box(u,mid,.106,2.51,1.89,.05,'#182c50')
+      box(u,mid,.15,.054,1.93,.066,metal)
+      for(const s of [-1,1])box(u+s*1.339,mid,.236,.075,2.02,.52,trim)
+      box(u,sill+2.08,.235,2.76,.067,.52,trim)
+      box(u,sill,.28,2.82,.084,.61,trim)
     }
     const panes=end?18:42
     for(let j=0;j<=panes;j++){
       const u=(len-.32)*(j/panes-.5)
-      box(u,9.23,-.14,.045,1.7,.085,metal)
+      box(u,band+ribbon/2,-.14,.047,ribbon,.085,metal)
       if(j%2===0){
-        box(u,9.99,.62,.13,.18,1.6,trim)
-        box(u,11.67,1.4,.045,.24,.045,metal)
+        box(u,soffit-.089,.62,.13,.18,1.6,trim)
+        box(u,spaldingRim.deck-y+.32,1.4,.045,.65,.045,metal)
       }
     }
-    box(0,11.8,1.4,len+2.8,.05,.055,metal)
+    box(0,spaldingRim.deck-y+.65,1.4,len+2.8,.05,.055,metal)
     if(!end) {
       for(let j=-15;j<=15;j++)box(j*1.59,1.38,0,.065,4.82,.11,metal)
       for(let j=-4;j<=4;j++)box(j*6.1,1.38,.06,.43,4.82,.38,'#beb7aa')
-      continue
-    }
-    // Solid end walls flank the recessed, off-centre door.
-    const u=i===1?6.74:-6.74
-    for(const s of [-1,1]){
-      const edge=u+s*1.33
-      const w=len/2-s*edge
-      box(edge+s*w/2,1.1,-.97,w,5.4,1.94,stone)
-      box(u+s*1.19,1.29,-1.37,.27,2.6,.09,'#333842')
-      box(u+s*1.06,1.29,-1.33,.075,2.6,.14,metal)
-    }
-    box(u,3.2,-1.57,2.66,1.2,.74,stone)
-    box(u,2.61,-1.31,2.66,.095,.2,metal)
-    box(u,2.54,-1.19,.31,.094,.11,'#161718')
-    box(u,.012,-.94,4.24,.055,2,'#b8ac98')
-    if(i===3){
-      box(u,1.29,-1.37,2.12,2.58,.09,'#344454')
-      box(u,1.29,-1.31,.075,2.58,.09,metal)
     }
   }
+  groundEnds(b,y,{stone,trim,metal})
 }
 
 export function slidingDoors(scene,ground,extra=[]){
-  const entrances=[{x:-161.42,z:227.3,dx:0,dz:1,half:1.06,height:2.6},...extra]
+  const entrances=[entry,...extra]
   const leaves=[]
   const geometry=new T.BoxGeometry()
   const metal=new T.MeshStandardMaterial({color:'#47453f'})
@@ -123,20 +179,38 @@ export function slidingDoors(scene,ground,extra=[]){
   }
 }
 
-// Five orange umbrellas on the paved east terrace, clear of the sliding doors.
-const terrace = [[-156,234.7],[-153.1,235.8],[-150.25,237.4],[-155.4,238.65],[-152.55,239.65]]
+// Two staggered rows in the Facilities aerial. The pale discs and low
+// saddle seats on a black frame are visible in the package pickup film.
+const terrace = [[-154.8,235.74],[-151.44,236.59],[-148.19,236.65],
+  [-155.22,239.92],[-152.49,239.95],[-148.32,239.98]]
 export function terraceSeat(x,z,h,pad) {
-  return x > -159 && x < -148 && z > 232 && z < 242 && h < 2.8 &&
+  return x > -158 && x < -145 && z > 232 && z < 243 && h < 2.45 &&
     terrace.some(([u,v]) => (x-u)**2+(z-v)**2 < (1.17+pad)**2)
 }
 export function spaldingTerrace(b,ground) {
   corner(b,ground)
-  const fabric = new T.ConeGeometry(1.39,.4,10)
+  const fabric = new T.CylinderGeometry(.112,1.092,.205,16)
+  const steel='#36312e', top='#b8b4a5'
   for (const [x,z] of terrace) {
     const y=ground(x,z)
-    table(b,x,y,z)
-    b.cyl(x,y+1.34,z,.037,2.68,'#44423d')
-    b.shape(fabric,x,y+2.45,z,1,1,1,umbrellaOrange)
+    b.shape(fabric,x,y+2.297,z,1,1,1,'#f0e7d8')
+    b.cyl(x,y+1.203,z,.029,2.455,steel)
+    b.cyl(x,y+.737,z,.618,.048,top)
+    b.cyl(x,y+.377,z,.073,.806,steel)
+    b.contacts?.circle(x,z,.62,y-.1,y+.77)
+    for(let k=0;k<4;k++) {
+      const a=k*Math.PI/2+.19, u=Math.sin(a), v=Math.cos(a)
+      const X=x+.902*u,Z=z+.902*v
+      b.box(x+.565*u,y+2.183,z+.565*v,.019,.022,.979,'#776d5e',a)
+      b.box(X,y+.444,Z,.632,.053,.376,top,a)
+      b.contacts?.box(X,Z,.63,.38,a,y-.04,y+.475)
+      for(const s of [-1,1]){
+        const dx=s*.205*v,dz=-s*.205*u
+        b.box(X+dx,y+.222,Z+dz,.037,.43,.04,steel,a)
+        b.box(x+.463*u+dx,y+.029,z+.463*v+dz,.039,.039,.917,steel,a)
+        b.box(x+.026*u+dx,y+.369,z+.026*v+dz,.037,.719,.04,steel,a)
+      }
+    }
   }
 }
 
@@ -153,6 +227,7 @@ const slope = .18 / 84.83
 const edge = x => 216 + (x+219.58)*slope + .145
 const bays = [-211,-202,-193,-184,-175,-166]
 export const spaldingTrees = [
+  [-136.61,227.61,3,6.5,0,0,'olive',.78],
   [-217,219,4,15],[-215.4,220,4,13],
   ...bays.map((x,i)=>[x,edge(x)+1,3,5.3+i%3*.46]),
 ]

@@ -404,7 +404,7 @@ export function details(scene, b, ground, data, deck) {
   gardenRail(scene,b,ground)
   const cahillTitle='1216    CAHILL CENTER FOR ASTRONOMY AND ASTROPHYSICS'
   sign(-64.98,216.81,-1.115-ground(-64.98,216.81),14.98,cahillTitle,PI,null,'#343d42',.54).material.alphaTest=.32
-  for(const [x,z,t] of [[-160,224.27,PI/2],[-212.8,224.27,-PI/2]])
+  for(const [x,z,t] of [[-160.31,225.43,PI/2],[-212.74,224.27,-PI/2]])
     for(const [i,line] of ['Keith Spalding','Administration Building','Spitzer Science Center'].entries())
       sign(x,z,2.61-i*.235,2.92,line,t,null,'#38342e',.255).material.alphaTest=.35
   for(const [j,text] of ["POWELL-BOOTH","LABORATORY","for Computational Science"].entries())

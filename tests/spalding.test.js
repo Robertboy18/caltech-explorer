@@ -7,17 +7,18 @@ test('the Spalding pair slides apart on approach and closes on departure', () =>
   const update = slidingDoors(scene, () => -.55)
   const separation = () => scene.children[1].position.z - scene.children[0].position.z
   expect(separation()).toBeCloseTo(1.06)
-  for (let i = 0; i < 10; i++) update({ x: -158, z: 227.3 }, .1)
+  for (let i = 0; i < 10; i++) update({ x: -158, z: 229.415 }, .1)
   expect(separation()).toBeCloseTo(3.14)
-  for (let i = 0; i < 10; i++) update({ x: -151, z: 227.3 }, .1)
+  for (let i = 0; i < 10; i++) update({ x: -151, z: 229.415 }, .1)
   expect(separation()).toBeCloseTo(1.06)
 })
 
 test('Spalding seating keeps the entrance approach clear', async () => {
   const { terraceSeat } = await import('../src/spalding')
   expect(terraceSeat(-156, 234.7, 0, .52)).toBe(true)
-  for (let x = -160; x < -142; x += .25)
-    expect(terraceSeat(x, 227.3, 0, .52)).toBe(false)
+  for (const z of [227.3,229.415])
+    for (let x = -160; x < -142; x += .25)
+      expect(terraceSeat(x,z,0,.52)).toBe(false)
 })
 
 test('Watson doors slide along each wall and leave the terrace accessible', async () => {
