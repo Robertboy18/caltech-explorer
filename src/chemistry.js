@@ -230,34 +230,67 @@ export function braun(o,i,len,plane,box,pos,ground){
   box(len/2,h+.08,len+4.7,.14,1.09,2.73,'#994932')
   for(let u=.1;u<len;u+=3.2)box(u,h-.19,.052,.05,1.18,2.42,cream)
 
-  function group(center,n,entry=false){
+  // Flat strips over one dark panel. The cream fins hide the joins between
+  // modules, so the horizontal strips can run the full width.
+  function lattice(start,n,w,v,H){
+    const rows=12, cols=4, t=.07, brown='#5a3a2c'
+    plane(start,v,n*w,H,.035,'#241a17')
+    for(let j=0;j<n;j++)for(let k=1;k<cols;k++)
+      plane(start+(j+k/cols)*w-t/2,v,t,H,.05,brown)
+    for(let k=1;k<rows;k++)plane(start,v+k*H/rows-t/2,n*w,t,.06,brown)
+  }
+
+  // lowerFrom skips that many modules of the ground-floor windows.
+  function group(center,n,{entry=false,latticed=false,lowerFrom=0}={}){
     const w=2.04, width=n*w, start=center-width/2
     const screen = h*.59
-    for(let j=0;j<n;j++)plane(start+j*w,screen,w,h-.96-screen,.035,'#794837')
+    if(latticed)lattice(start,n,w,screen,h-.96-screen)
+    else for(let j=0;j<n;j++)plane(start+j*w,screen,w,h-.96-screen,.035,'#794837')
     box(center,screen,width,.28,.38,.82,cream)
     for(let j=0;j<=n;j++)box(start+j*w,(h-.96+screen)/2,.36,h-.96-screen,.27,.57,cream)
-    for(const [v,H] of [[1.56,2.39],[screen-2.19,2.06]]){
-      plane(start,v,width,H,.045,'#243440')
-      for(let j=0;j<=2*n;j++){
-        const pier=j%4===0
+    for(const [v,H,from] of [[1.56,2.39,lowerFrom],[screen-2.19,2.06,0]]){
+      const span=width-from*w, middle=center+from*w/2
+      plane(start+from*w,v,span,H,.045,'#243440')
+      for(let j=2*from;j<=2*n;j++){
+        const pier=j%4===0 || j===2*from
         box(start+j*w/2,v+H/2,pier?.37:.078,H,pier?.23:.11,pier?.5:.13,pier?cream:frame)
       }
-      box(center,v,width,.09,.2,.41,frame)
-      box(center,v+H,width,.11,.28,.6,cream)
+      box(middle,v,span,.09,.2,.41,frame)
+      box(middle,v+H,span,.11,.28,.6,cream)
     }
     if(entry){
       const u=start+w, [x,y,z]=pos(u,0,.3)
       doors(box,u,ground(x,z)-y,2.26)
     }
   }
+
+  // West door, centred on the path. The pilasters stand proud of a dark
+  // opening so the leaves read as recessed without cutting the wall.
+  function westDoor(u){
+    const [x,y,z]=pos(u,0,.3), grade=ground(x,z)-y
+    plane(u-1.2,grade-.2,2.4,2.85,.03,'#14161a')
+    for(const s of [-1,1]){
+      box(u+s*1.475,grade+1.225,.55,2.85,.11,.22,'#efe6d2')
+      box(u+s*.56,grade+1.15,1.06,2.3,.05,.04,'#20282e')
+      box(u+s*.11,grade+1.05,.035,.5,.09,.04,silver)
+    }
+    // Cover the wall joints to leave a flat ground for the inscription.
+    plane(u-2.6,grade+3.1,5.2,.8,.03,cream)
+  }
+
   if(i===6 || i===0)group(len*.43,6)
   if(i===7){
-    group(13,4,true)
+    group(13,4,{entry:true})
     group(32,8)
     group(51,4)
   }
-  if(i===3)group(len/2,10)
-  if(i===1 || i===5)group(len/2,4)
+  if(i===3)group(len/2,12,{latticed:true})
+  if(i===1)group(len/2,4)
+  if(i===5){
+    // Only the southernmost lower window clears the door and inscription.
+    group(len/2,4,{latticed:true,lowerFrom:3})
+    westDoor(7.235)
+  }
 }
 
 // North service court and the more solid east elevation. Keep the two

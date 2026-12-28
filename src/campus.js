@@ -399,6 +399,8 @@ export function details(scene, b, ground, data, deck) {
   sign(159,-149.1,3.44,4.5,'MAX. SPEED 10 M.P.H.',0,null,'#684a35',.52)
   hillSigns(sign,ground)
   powellMarker(b,ground,sign)
+  // Wilson, above the door in the setback south of the screened bays.
+  sign(-210.614,-19.875,3.5,5.05,'BRAUN LABORATORIES',-PI/2,null,'#342f29',.37)
   sign(-219.78,219,ground(-219.55,219)+1.02-ground(-219.78,219),4.46,
     'California Institute of Technology',-PI/2,'#eee6d6','#373333',.49)
   gardenRail(scene,b,ground)
