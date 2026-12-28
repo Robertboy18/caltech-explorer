@@ -201,6 +201,10 @@ export function lindeCourt(b, o, len, plane, wallBox, pos) {
     casement(plane, door, 6.41, 1.12, 1.6)
     for (const [l, r] of [[0, door - 1.735], [door + 1.735, len]])
       box((l + r) / 2, 5.78, .064, r - l, .1, .19, stone)
+    // Two plain plaques north of the portal, from the walking tour. The orange
+    // one is under the nearer lamp. Sizes and heights are estimates.
+    box(z - 135.6, 3.12, .03, .36, .46, .05, timber)
+    box(z - 138.45, 3.07, .046, .36, .21, .074, '#a55030')
     lindePatio(b, o.base)
   }
   const count = north ? 4 : 9

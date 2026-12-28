@@ -60,6 +60,65 @@ vec3 glanvillePaving(vec2 p,out float joint){
  return color*shade;
 }
 `
+// Rock bed below Schlinger's south glass screen, from the tour at 791–803 s.
+// The frame follows the glass. Widths and the bay count are estimates.
+const screen = { x: -121.23, z: -28.07, dx: .990109, dz: -.140302, length: 33.784 }
+const rockWidth = 1.13, borderWidth = rockWidth + .08, bay = screen.length / 5
+
+// Shared with the planting, which keeps an additional margin for foliage.
+export function inSchlingerBorder(x, z, margin = 0) {
+  const a = x - screen.x, b = z - screen.z
+  const u = a * screen.dx + b * screen.dz, d = b * screen.dx - a * screen.dz
+  return u > -margin && u < screen.length + margin && d > -margin && d < borderWidth + margin
+}
+const float = (n) => n.toFixed(6)
+const slack = .01
+export const schlingerGravel = `
+   if(x> ${float(screen.x - slack)} && x< ${float(screen.x + screen.length * screen.dx - borderWidth * screen.dz + slack)} && z> ${float(screen.z + screen.length * screen.dz - slack)} && z< ${float(screen.z + borderWidth * screen.dx + slack)}){
+     vec2 offset=campus-vec2(${float(screen.x)},${float(screen.z)});
+     vec2 along=vec2(${float(screen.dx)},${float(screen.dz)});
+     float u=dot(offset,along), d=dot(offset,vec2(-along.y,along.x));
+     if(u>=0. && u<=${float(screen.length)} && d>=0. && d<=${float(borderWidth)}){
+       // Flush pale edging and cross-returns, widened softly with distance.
+       float aa=clamp(dist*.0009,.006,.06);
+       float cover=1.-smoothstep(${float(borderWidth)}-aa,${float(borderWidth)},d);
+       float gap=abs(mod(u+${float(bay / 2)},${float(bay)})-${float(bay / 2)});
+       float stone=max(smoothstep(${float(rockWidth)}-aa,${float(rockWidth)}+aa,d),
+         1.-smoothstep(.04-aa,.04+aa,gap));
+       // The existing mipmapped grain varies the rocks without another fetch.
+       // Reuse the filtered dust at two scales. The larger fragments
+       // retain a broken dark silhouette instead of reading as paving.
+       float chips=.56*coarse.b+.44*patches.b;
+       vec3 rocks=mix(vec3(.061,.079,.11),vec3(.32,.36,.414),smoothstep(.31,.66,chips));
+       rocks*=1.+.56*(flecks.b-.5)+.37*(patches.r-.5);
+       // A slight contact shade suggests the shallow step at each return.
+       rocks*=.8+.2*smoothstep(.03,.17,min(gap,${float(rockWidth)}-d));
+       base=mix(base,mix(rocks,vec3(.603,.579,.531),stone),cover);
+       soil=mix(soil,1.-stone,cover);
+       exposedStone=cover>.5 && stone<.5;
+       lawnMask*=1.-cover;
+       pavement*=1.-cover;
+     }
+   }`
+// Six pale metal panels at the foot of Linde's east wall. Lines are averaged
+// over the pixel footprint, so the fine grid settles to an even tone far away.
+const lindeGrid = `
+float lindeLine(float t,float span,float w){
+ float a=t+.5*(span+w), b=t+.5*(span-w);
+ return (floor(a)*span+min(fract(a),span)-floor(b)*span-min(fract(b),span))/w;
+}
+vec3 lindePanels(vec2 p,vec2 px){
+ // Narrow pale bars bridge dark openings. Wider rails at the panel
+ // boundaries stay visible beyond the distance where bars converge.
+ vec2 pitch=vec2(.04,.1);
+ vec2 cell=p/pitch, w=px/pitch;
+ float bars=1.-(1.-lindeLine(cell.x,.19,w.x))*(1.-lindeLine(cell.y,.095,w.y));
+ float frame=max(lindeLine(p.x/.4,.067,px.x/.4),lindeLine(p.y/.8,.057,px.y/.8));
+ float join=lindeLine(p.y/.8,.009,px.y/.8);
+ vec3 grille=mix(vec3(.041,.034,.029),vec3(.518,.489,.438),bars);
+ return mix(grille,vec3(.69,.648,.58),frame)*(1.-.6*join);
+}
+`
 export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
@@ -86,12 +145,13 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         uniform float night, damp;
       #endif
       ` +
-      joints + courtPaving +
+      joints + courtPaving + lindeGrid +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
    #include <map_fragment>
    vec2 metres=vMapUv*2000.;
+   vec2 mapDx=dFdx(vMapUv), mapDy=dFdy(vMapUv);
    vec4 coarse=texture2D(grain,metres*.0207);
    vec4 patches=texture2D(grain,metres*.139);
    vec4 flecks=texture2D(grain,metres*.74);
@@ -220,6 +280,20 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      firedClay=true;
      paverJoint=grout(paver,.027);
      base=mix(brickTone*vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),paverJoint);
+     // Set the metal strip in the walking surface along Linde's east wall.
+     if(x>= -147.04 && x<= -146.24 && z>=133. && z<=137.8){
+       vec2 p=campus-vec2(-147.04,133.);
+       vec2 px=max((abs(mapDx)+abs(mapDy))*2000.,vec2(.0005));
+       vec2 rim=min(p,vec2(.8,4.8)-p)/px;
+       float cover=clamp(min(rim.x,rim.y),0.,1.);
+       // Take out most of the concrete grit that is applied to all paving below.
+       vec3 metal=lindePanels(p,px)/(1.+.51*((flecks.r-.5)*.96+(patches.r-.5)*.42));
+       base=mix(base,metal,cover);
+       if(cover>.5){
+         firedClay=false;
+         paverJoint=0.;
+       }
+     }
      pavement=0.;
      lawnMask=0.;
    }else if(brick){
@@ -294,6 +368,7 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      lawnMask=0.;
      pavement=0.;
    }
+   ${schlingerGravel}
    // Narrow apron under Keck's red return, then the red gravel fringe.
    if(x> -111.07 && x< -102.39 && z> -221.84 && z< -217.47){
      float front=mix(-219.89-.19*(x+110.71),-221.75,smoothstep(-107.08,-106.72,x));
@@ -375,7 +450,6 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    // Only a thin strip samples the adjoining lawn. Its neighbours can
    // be road pixels that never take that branch. Use the terrain footprint
    // for mip selection so curb edges stay stable across shader variants.
-   vec2 mapDx=dFdx(vMapUv), mapDy=dFdy(vMapUv);
    // No terrain material or slab seams inside the street, including junctions.
    if(verge<=0.){
      base=mix(vec3(.089,.098,.105),vec3(.175,.184,.195),min(1.,road.g*2.));

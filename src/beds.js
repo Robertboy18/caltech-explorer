@@ -18,7 +18,7 @@ import { bounds } from './geo'
 import { poolHerbs } from './poolSteps'
 import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
-import { haze } from './detail'
+import { haze, inSchlingerBorder } from './detail'
 import { inStrip } from './northCourt'
 import { rosettes } from './rosettes'
 import { plantLook, plantMarket } from './marketGarden'
@@ -211,6 +211,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         // Bare banks and the raised bridge at Schlinger.
         (x> -87.96 && x< -75.65 && z> -26.42 && z< -19.53) ||
         (x> -86.5 && x< -81.47 && z> -38 && z<= -26.42) ||
+        // Keep the rock border and its pale edge clear below the glass.
+        inSchlingerBorder(x,z,.4) ||
         (x> -233 && x< -217 && z>13 && z<34) || // Church lawn
         (!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
         (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
