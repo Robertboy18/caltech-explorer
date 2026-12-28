@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { facadeBay } from '../src/facades'
 import { streetFace } from '../src/wilsonLabs'
 import { admissions } from '../src/admissions'
-import { labFront } from '../src/labCourt'
+import { labFront, wellBarrier } from '../src/labCourt'
 
 function geometry(x){
   const planes=[], boxes=[], quads=[]
@@ -35,15 +35,36 @@ test('six casement groups flank the arched Annex entrance',()=>{
 })
 
 test.each([['025',-104.55,37.77,9],['023',-162.05,49.99,13],['027',-212.15,108.15,27]])(
-  '%s has two upper rows and a projecting stair bay',(code,x,len,count)=>{
+  '%s retains both upper rows and the documented stair bay profile',(code,x,len,count)=>{
     const {b,plane,box,pos,planes,boxes}=geometry(x)
     expect(labFront(b,{code,base:0,h:13},len,plane,box,pos)).toBe(true)
     const panes=planes.filter(p=>p[5]==='#526070')
     const triplets=code==='027'?5:code==='023'?3:0
     expect(panes).toHaveLength(2*count+2*triplets)
     expect(panes.filter(p=>p[2]<.6)).toHaveLength(3*triplets)
-    expect(panes.filter(p=>p[4]>.6)).toHaveLength(2)
-    expect(boxes.filter(([,y,,h])=>y-h/2<5 && y+h/2>14)).toHaveLength(1)
+    const deep = panes.filter(p=>p[4]>.6)
+    const shafts = boxes.filter(([,y,,h])=>y-h/2<5 && y+h/2>14)
+    if (code !== '027') {
+      expect(deep).toHaveLength(2)
+      expect(shafts).toHaveLength(1)
+    } else {
+      // Merkin's film shows narrow sashes under raised crowns, flush
+      // to the wall. The projecting shaft belongs to the other two labs.
+      expect(deep).toHaveLength(0)
+      expect(shafts).toHaveLength(0)
+      for (const bay of [7.5,20]) {
+        const center = bay*len/count
+        const pair = panes.filter(([u,,w])=>Math.abs(u+w/2-center)<.01)
+        expect(pair.map(p=>Number(p[1].toFixed(2)))).toEqual([5.85,10.15])
+        for (const [,,w,h,d] of pair) {
+          expect(w).toBeCloseTo(.78)
+          expect(h).toBeCloseTo(2.22)
+          expect(d).toBeLessThan(.1)
+        }
+        expect(boxes.filter(([u,y,w,h,d,t])=>Math.abs(u-center)<.01 &&
+          y+h/2>14.5 && w>4 && Math.abs(d+t/2)<.05)).toHaveLength(1)
+      }
+    }
   })
 
 test.each([
@@ -78,7 +99,7 @@ test.each([['033W',0,-89.5],['033E',7,-65.1]])(
     }
   })
 
-test.each([['023',10,110.4,17.07],['027',0,56.31,21.55]])(
+test.each([['023',10,111.01,16.46],['027',0,56.31,21.55]])(
   '%s Wilson steps have two door leaves and matching handles',(code,i,z,len)=>{
     const {b,plane,box,boxes}=geometry(0)
     const pos=(u,y,d)=>[-212-d,y,z+u]
@@ -87,7 +108,15 @@ test.each([['023',10,110.4,17.07],['027',0,56.31,21.55]])(
     expect(leaves).toHaveLength(2)
     expect(leaves[1][0]-leaves[0][0]).toBeGreaterThan(leaves[0][2])
     expect(boxes.filter(p=>p[6]==='#e2b567')).toHaveLength(2)
-    if(code==='023')expect(leaves[0][0]+.557-7.05).toBeGreaterThan(3)
+    if(code==='023'){
+      // Line the leaves up with the middle stairs, clear of the two
+      // inner piers of the three-opening gallery on Wilson.
+      const center=z+(leaves[0][0]+leaves[1][0])/2
+      expect(center).toBeCloseTo(117.88,1)
+      for(const [u,,w] of leaves) for(const s of [-1,1])
+        expect(wellBarrier(-216.12,z+u+s*w/2,0,.23)).toBe(false)
+      expect(wellBarrier(-216.12,120.6,0,.23)).toBe(true)
+    }
   })
 
 test('admissions has four porch shafts and three separate dormer sills',()=>{

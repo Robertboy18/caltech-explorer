@@ -76,6 +76,9 @@ test('walkway lamp bases stay on mapped pavement with room for the foot', () => 
   mallFurniture(
     {
       box() {},
+      shape(g, x, y, z, w, h, d, c) {
+        if (isBulb(c)) posts.push([x, z])
+      },
       cyl(x, y, z, r, h, c) {
         if (isBulb(c)) posts.push([x, z])
       },
