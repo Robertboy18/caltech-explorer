@@ -61,8 +61,10 @@ test.each([
   expect(Math.abs(pose.y - ground(x, z))).toBeLessThanOrEqual(0.55)
 })
 
-test('a failed group jump leaves the visitor and pending exit unchanged', () => {
-  // Both neighbouring treads and the three farther gaps are occupied.
+function arrivingGroup(occupied) {
+  // World-aligned probes can reach two more exact north/south gaps.
+  // Fill all eight places either by requesting those two jumps, or by
+  // positioning the group across the new slots before joining the queue.
   const now = 120000,
     id = crypto.randomUUID(),
     s = lobby(id, now)
@@ -77,19 +79,42 @@ test('a failed group jump leaves the visitor and pending exit unchanged', () => 
   })
   const host = enter(s, id, null, now)
   host.pose = pose(-80.13)
-  for (const z of [-80.73, -79.53]) enter(s, id, null, now).pose = pose(z)
-  for (const [x, z] of [
-    [-114.5, -77.13],
-    [-115.12, -77.19],
-    [-114.5, -83.13],
-  ]) {
+  const treads = occupied ? [-80.73, -79.03, -81.56] : [-80.73, -79.53]
+  for (const z of treads) {
+    expect(arrivalBlock(-114.5, z)).toBe(false)
+    enter(s, id, null, now).pose = pose(z)
+  }
+  const close = occupied
+    ? []
+    : [
+        [-114.5, -78.53],
+        [-114.5, -81.73],
+      ]
+  for (const [x, z] of [...close, [-114.5, -77.13], [-115.12, -77.19], [-114.5, -83.13]]) {
     const friend = enter(s, id, null, now)
     friend.pose = { ...pose(103), x: -11, y: ground(-11, 103) }
     const jump = handle(s, friend, { type: 'teleport', id: host.id, seq: 1 }, now)
     expect(jump.event.type).toBe('move')
     expect(friend.pose).toMatchObject({ x, z })
   }
+  return { s, host, id, pose, now }
+}
+
+test('a full group fits beside the rails when nobody is blocking two treads', () => {
+  const { s } = arrivingGroup(false)
+  expect(s.players).toHaveLength(8)
+  for (let i = 0; i < 8; i++) {
+    const p = s.players[i].pose
+    expect(arrivalBlock(p.x, p.z)).toBe(false)
+    for (const { pose: q } of s.players.slice(0, i))
+      expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(0.58)
+  }
+})
+
+test('a failed group jump leaves the visitor and pending exit unchanged', () => {
+  const { s, host, id, pose, now } = arrivingGroup(true)
   const guest = enter(s, id, null, now)
+  expect(s.players).toHaveLength(8)
   const prior = {
     pose: { ...pose(103), x: -11, y: ground(-11, 103) },
     lastMove: roomNow(s, now) - 2,
