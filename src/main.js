@@ -426,7 +426,6 @@ const bikeBlocked = (x, z, wheel) => bikeSolid(x, z, wheel, !!social?.connected)
 const bikeStepBlocked = (x, z, wheel) =>
   bikeSolid(x, z, wheel, keepsRoomMargin(social?.connected, p, bikeSolid), footing)
 const bikeTraffic = (x, z, wheel, previousX, previousZ) =>
-  bikeStepBlocked(x, z, wheel) ||
   ground.peopleBlocked?.(x, z, 2, previousX, previousZ, wheel) ||
   social?.blocks({ x: previousX, z: previousZ }, { x, z }, true, wheel ? 0.45 : undefined)
 function onUpperWalk(){
@@ -1404,7 +1403,7 @@ function frame(now) {
   else if (mode === 2 && !fleet.active) {
     const turn = p.yaw - oldYaw
     p.yaw = oldYaw
-    bikeBlockedStep = !ride(p, turn, f * step, footing, bikeTraffic)
+    bikeBlockedStep = !ride(p, turn, f * step, footing, bikeStepBlocked, bikeTraffic)
   } else
     move(
       p,

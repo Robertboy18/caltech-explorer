@@ -86,6 +86,12 @@ function trackDrops(p, last, next) {
   }
 }
 
+function touches(blocked, { x, z, u, v }, previous) {
+  return blocked(x, z, false, previous?.x, previous?.z) ||
+    blocked(x + u, z + v, true, previous?.x + previous?.u, previous?.z + previous?.v) ||
+    blocked(x - u, z - v, true, previous?.x - previous?.u, previous?.z - previous?.v)
+}
+
 function wheelHeights(x, z, yaw, ground, blocked, previous) {
   const u = Math.sin(yaw) * axle, v = -Math.cos(yaw) * axle
   const center = ground(x, z)
@@ -101,11 +107,8 @@ function wheelHeights(x, z, yaw, ground, blocked, previous) {
     if (!passableStep(previous.front, front) && front > center + riser) return null
     if (!passableStep(previous.rear, rear) && rear > center + riser) return null
   }
-  if (blocked(x, z, false, previous?.x, previous?.z) ||
-      blocked(x + u, z + v, true, previous?.x + previous?.u, previous?.z + previous?.v) ||
-      blocked(x - u, z - v, true, previous?.x - previous?.u, previous?.z - previous?.v))
-    return null
-  return { x, z, u, v, front, rear, center }
+  const next = { x, z, u, v, front, rear, center }
+  return touches(blocked, next, previous) ? null : next
 }
 
 // A connected rider keeps the room's wider margin from buildings. The room
@@ -120,7 +123,7 @@ export function canRide(x, z, yaw, ground, blocked) {
 // Bound both the axle arc and the travel per trial, even during a long
 // frame. An obstructed turn still permits backing straight out, and a
 // blocked forward move still permits steering on the landing.
-export function ride(p, turn, distance, ground, blocked) {
+export function ride(p, turn, distance, ground, blocked, traffic) {
   const count = Math.ceil(Math.max(Math.abs(turn) * axle, Math.abs(distance)) / groundStride)
   if (!count) return true
   let complete = true
@@ -134,7 +137,7 @@ export function ride(p, turn, distance, ground, blocked) {
     if (turn) {
       const yaw = p.yaw + turn / count
       const next = wheelHeights(p.x, p.z, yaw, ground, blocked, last)
-      if (next) {
+      if (next && !(traffic && touches(traffic, next, last))) {
         trackDrops(p, last, next)
         p.yaw = yaw
         last = next
@@ -150,6 +153,9 @@ export function ride(p, turn, distance, ground, blocked) {
         const z = p.z - Math.cos(yaw) * distance / count
         const next = wheelHeights(x, z, yaw, ground, blocked, last)
         if (!next) continue
+        // A glancing wall can guide a tyre along its edge. Give people
+        // room to move without repeatedly turning the rider toward a wall.
+        if (traffic && touches(traffic, next, last)) break
         trackDrops(p, last, next)
         Object.assign(p, { x, z, yaw })
         last = next
