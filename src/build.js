@@ -100,6 +100,8 @@ import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
 import { keckBeds, keckTrees } from './keckBeds'
 import { shelterTrees } from './northShelters'
+import { oak, courtOak, lindeCourtGarden } from './lindeOak'
+import { lindeBench } from './lindeBench'
 import { bendSeats } from './bendSeats'
 import { keckSeats } from './keckSeats'
 import { studyTrees, studyLights } from './moorePlanting'
@@ -825,6 +827,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [1784, 2210, 24, 18], // Merkin tree apron
     [1808, 2210, 32, 58], // East Merkin return, clear of the old brick crossing
     [1778, 2228, 30, 40],
+    [1720, 2270, 36, 36], // Preserve planting samples at Linde Laboratory's north court
     [2274, 2182, 66, 44], // Both lawns on the diagonal near the store
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
@@ -909,6 +912,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (k === 0 && size > 6 && phase < 0.145) k = 4
     const gate = gateTree(x,z,k)
     if(gate) [x,z,k,size] = gate
+    if (courtOak(x,z)) [x,z] = [oak.x,oak.z]
     // Reuse the existing two Wilson instances and their seeded variants.
     if(x>-223 && x< -221 && z>17 && z<18.5)[x,z,k,size]=churchTrees[0]
     // In the walk-through the trunk clears the rack on the garden
@@ -1636,6 +1640,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   keckBeds(decor,ground)
   keckSeats(decor,ground)
   bendSeats(decor,ground)
+  lindeCourtGarden(decor, ground)
+  lindeBench(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

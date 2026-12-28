@@ -164,6 +164,7 @@ try {
         [9, 56, 12, 61], [-5, 102, -2, 105], // Dabney and Throop lamps
         [-111, -223, -99, -217], [-98, -237, -89, -212], // Keck post, Tolman arcade and court
         [-171, -302, -160, -286], // Chen passage
+        [-155, 114, -149, 121], // Oak, planter, bench and carved stone at #024
         [-160, 121, -145, 128], // North landing, crossing and lower court
         [-149, 130, -135, 144], // Linde terrace
         [-86, 4, -82, 31], [-70, 4, -65, 31], // Gates Annex trees

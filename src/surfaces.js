@@ -51,6 +51,18 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-122.6,150.84,4.80,2.91)
   for(const rect of pondPaving)c.fillRect(...rect)
+  // The laboratory courtyard is paved to the oak bed. The original
+  // polygon includes both walks and the apron under the arch.
+  // Match by the surveyed corner. The Keck terrace pass removes two
+  // polygons and changes the array position before painting the map.
+  if (data?.surfaces.some(([kind, ring]) => kind === 'Planting beds' &&
+      ring[0][0] === -156.69 && ring[0][1] === 111.67)) {
+    c.fillRect(-156.71,111.64,10.31,9.83)
+    if(atlas){
+      c.fillStyle='#648048'
+      c.fillRect(-153.53,115.4,4.51,5.56)
+    }
+  }
   // The west drive at Venerable crosses a planting polygon on the map.
   // Clip a two-metre strip (estimate from the 2024 aerial) to that bed.
   if(data?.surfaces.some(([kind, ring]) => kind==='Planting beds' &&

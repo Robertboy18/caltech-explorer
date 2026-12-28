@@ -14,6 +14,8 @@ import { hedges, tables, shadeBases, patioCanopy } from '../src/diningPatio.js'
 import { keckBeds, keckRacks } from '../src/keckBeds.js'
 import { returnContacts } from '../src/browneReturn.js'
 import { pageUnits, pageWall, lloydShelter } from '../src/northShelters.js'
+import { oak, lindeCourtGarden } from '../src/lindeOak.js'
+import { lindeBench } from '../src/lindeBench.js'
 import { bendSeats } from '../src/bendSeats.js'
 import { keckSeats } from '../src/keckSeats.js'
 import { labApproaches } from '../src/labStoops.js'
@@ -87,6 +89,13 @@ export function flightPanels(buildings, ground, refine) {
     const { x, z, height, spread } = powellTree
     const y = ground(x,z)
     circle(x,z,.0189*height*spread,y-.24,y+height*.84)
+  }
+  if(buildings.some(o=>o.code==='024')){
+    lindeCourtGarden(probe,ground.terrain)
+    lindeBench({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
+    // The measured 13 m tree uses a 28 cm contact radius at its trunk.
+    const y=ground(oak.x,oak.z)
+    circle(oak.x,oak.z,.28,y-.4,y+9.76)
   }
   const club=buildings.find(o=>o.code==='061')
   if (club) {
