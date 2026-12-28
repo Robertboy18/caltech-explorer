@@ -54,3 +54,15 @@ for (const hz of [30, 60, 120])
     expect(rider.z).toBeLessThan(-13)
     expect(rider.x).toBe(0)
   })
+
+test('backing out beside a pedestrian still permits deliberate steering', () => {
+  const p = { x: 0, z: 0, yaw: 0 }
+  const busy = traffic([{ x: 0.23, z: -0.44 }])
+  expect(ride(p, 0, -0.05, ground, clear, busy)).toBe(false)
+  expect(p.yaw).toBe(0)
+  // The trapped wheel must swing clear before a full reverse stroke.
+  expect(ride(p, -0.7, 0, ground, clear, busy)).toBe(true)
+  expect(ride(p, 0, -1.4, ground, clear, busy)).toBe(true)
+  expect(p.z).toBeGreaterThan(1)
+  expect(p.yaw).toBeCloseTo(-0.7)
+})
