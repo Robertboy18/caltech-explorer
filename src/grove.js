@@ -342,11 +342,27 @@ export function leafGeometry(kind, rand, fan = false, forked = false) {
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.
 const trunkSegments = [
-  [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021, 9],
-  [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019, 9],
-  [[-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012, 7],
-  [[0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003, 5],
+  [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021],
+  [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019],
+  [[-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012],
+  [[0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003],
 ]
+
+// Tilting a stack of separate open cylinders leaves daylight around
+// each bend. Share the rim between sections, even at the flared root.
+function continuousTrunk(b, segments, n, color) {
+  const angles = Array.from({length:n}, (_,i) => i * 2 * PI / n)
+  const ring = ([x,y,z], r) => angles.map(a => [x + r * sin(a), y, z + r * cos(a)])
+  let bottom = ring(segments[0][0], segments[0][2])
+  for (const [, end, , radius, tone = color] of segments) {
+    const top = ring(end, radius)
+    for (let i=0; i<n; i++) {
+      const next = (i+1) % n
+      b.quad(bottom[i], bottom[next], top[next], top[i], tone)
+    }
+    bottom = top
+  }
+}
 
 // Keep the original tile and transform order. Each instance consumes a
 // fixed sequence of random values, including the one for its collision radius.
@@ -495,12 +511,14 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0, 0.17, 0], [0, 0.96, 0], 0.034, 0.03, '#574438', 12)
     stem([0, 0.86, 0], [0, 1, 0], 0.035, 0.018, '#503725', 12)
   } else if (kind === 1) {
-    stem([0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764', 12)
-    stem([0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e', 12)
+    continuousTrunk(b, [
+      [[0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764'],
+      [[0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e'],
+    ], 12)
     stem([0, 0.89, 0], [0, 0.982, 0], 0.013, 0.026, '#625339', 10)
     stem([0, 0.973, 0], [0, 1.012, 0], 0.027, 0.01, '#554528', 10)
   } else {
-    for (const [a, z, r, R, n] of trunkSegments) stem(a, z, r, R, wood, n)
+    continuousTrunk(b, trunkSegments, 7, wood)
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
         y = 0.29 + i * 0.033
