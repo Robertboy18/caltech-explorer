@@ -246,10 +246,13 @@ function seating({ box, drum, solid, contact, seats, random, profile, panel }) {
   solid(center, middle, 0.91, length, false)
   contact(center, middle, 0.965, length, 0.25)
   profile('Dining slab', 'wood', liveEdge(random), burl())(center, 0.737, middle, '#dcc8b2')
+  // Open trestles visible under the slab. Member sizes are estimates.
   for (const z of [middle - length * .41, middle, middle + length * .41]) {
-    box(center, 0.347, z, 0.7, 0.694, 0.091, '#493529')
-    box(center, 0.065, z, 0.77, 0.091, 0.15, '#392c27')
+    for (const s of [-1, 1]) box(center + s * 0.24, 0.402, z, 0.08, 0.584, 0.091, '#493529')
+    box(center, 0.22, z, 0.41, 0.07, 0.07, '#493529')
+    box(center, 0.055, z, 0.77, 0.11, 0.15, '#392c27')
   }
+  box(center, 0.22, middle, 0.08, 0.06, length * .82, '#493529')
   for (let j = 0; j < 9; j++) {
     const z = -2.67 + j * 0.69
     for (const s of [-1, 1]) {
