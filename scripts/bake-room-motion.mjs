@@ -130,6 +130,11 @@ try {
       // A half-metre cell cannot reliably hold both an individual bicycle
       // hoop and the gap beside it. Sample the same client obstruction at
       // 12.5 cm in small areas with rails, tables and narrow posts.
+      function clearance(x,z) {
+        const bike = obstruction(buildingAt, wet, ground, x, z, undefined, true) ||
+          obstruction(buildingAt, wet, ground, x, z, undefined, true, true)
+        return (solid(x, z) ? 1 : 0) | (bike ? 2 : 0)
+      }
       const details = new Map()
       for (const [left, north, right, south] of [
         [283, -3, 292, 3], [275, 11, 277, 13], // Athenaeum gate, curb returns and lamp
@@ -166,6 +171,7 @@ try {
         [-86, -38, -75.5, -20], // Schlinger bridge and bank trees
         [99, 33, 114, 45], [85, 29, 100, 33], // Hameetman trees, lamps and hedge
         [97, 46, 106, 70], [110, 62, 115, 68], // West hedge and hydrant
+        [122, 72, 123, 73], [129, 77, 130, 78], // Diagonal walk by the store
         [149, 56, 156, 60], [120, 97, 123, 100], [204, -28, 216, -21], // East Hameetman racks, Firestone valve and Browne lawn
         [-129, -15, -125, -10], [-109, -14, -103, -9], [-80, -13, -75, -9], // Cycleway lamps and phone
         [148, 19, 155, 24.1], // Dining terrace rails and tyre clearance around the lower light
@@ -219,25 +225,28 @@ try {
             const key = tx * 1024 + tz
             if (details.has(key)) continue
             const cells = new Uint8Array(512), walk = new Uint8Array(512), ride = new Uint8Array(512)
-            let a = new Uint8Array(65), b = new Uint8Array(65)
+            // A thin curved obstacle can intersect just the middle of an
+            // edge. Share samples between adjacent cells and keep the
+            // corner-only mask for clients that sweep their own movement.
+            let prev = new Uint8Array(129), row = new Uint8Array(129)
+            const vertical = new Uint8Array(65)
             for (let j = 0; j <= 64; j++) {
-              for (let i = 0; i <= 64; i++) {
-                const x = tx * 8 + i / 8, z = tz * 8 + j / 8
-                const bike = obstruction(buildingAt, wet, ground, x, z, undefined, true) ||
-                  obstruction(buildingAt, wet, ground, x, z, undefined, true, true)
-                b[i] = (solid(x, z) ? 1 : 0) | (bike ? 2 : 0)
-                if (!i || !j) continue
+              const z = tz * 8 + j / 8
+              for (let i = 0; i <= 128; i++) {
+                const x = tx * 8 + i / 16
+                row[i] = clearance(x, z)
+                if (!(i & 1) && j) vertical[i/2] = clearance(x, z - 1/16)
+              }
+              if (j) for (let i = 1; i <= 64; i++) {
                 const bit = (j-1) * 64 + i-1, flag = 1 << (bit & 7)
-                // A moving client already sweeps the real obstacles and can
-                // hug an edge. For a room-selected arrival require clearance
-                // at all four corners. Sample bike widths instead of inflating
-                // the walking mask across the narrow stair returns.
-                if (a[i] & b[i] & a[i-1] & b[i-1] & 1) cells[bit >> 3] |= flag
-                const any = a[i] | b[i] | a[i-1] | b[i-1]
+                const a = 2*i-2, b = 2*i
+                if (prev[a] & prev[b] & row[a] & row[b] & 1) cells[bit >> 3] |= flag
+                const any = prev[a] | prev[b] | row[a] | row[b] |
+                  prev[a+1] | row[a+1] | vertical[i-1] | vertical[i]
                 if (any & 1) walk[bit >> 3] |= flag
                 if (any & 2) ride[bit >> 3] |= flag
               }
-              ;[a, b] = [b, a]
+              ;[prev,row] = [row,prev]
             }
             details.set(key, [pack(cells), pack(walk), pack(ride)])
           }

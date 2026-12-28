@@ -28,6 +28,10 @@ The walk, uploaded March 17, 2020, shows one slit over the guard, then three fac
 
 At `#at=107.195,61.806,-0.127,0.018,0,0,first`, compare the pale trunks, dark hedge, two dish lamps and cycle pad with the [northbound walk at 2:03](https://www.youtube.com/watch?v=PBNMs8MjT2Y&t=123s). The branching path now bends south of the planting, keeping the route clear of both stems. The yellow hydrant appears south of the guard in four views beginning at 1:52. Its position comes from those views. The survey supports the canopy envelopes, lamp heights and hedge bands. Trunk lean, individual crowns, hedge thickness and the two smallest trees remain estimates. No truck or temporary stands are modeled.
 
+The [south approach at 1:49–1:54](https://www.youtube.com/watch?v=PBNMs8MjT2Y&t=109s) shows staggered joints in the white wall, a pale trunk near the glass, and a darker tree across the diagonal walk. The two crowns agree with the 2024 aerial and LA B23. The stem positions are estimates within about a metre. The wall joint is about 2 m above the base when scaled from the display frame.
+
+At `#at=116.62,81.885,0.874,0.006,0,0,first`, follow the diagonal between the lawns, then turn left into the passage. Try the aisle between the tables and the one on the stair side. The furniture can move between visits in real life.
+
 The roof fields follow the May 2024 aerial and LA B23 height breaks. The module count, panel pitch, support rails, window recesses and upper landing details are estimates. The north outdoor steps keep their existing rise and use stepped collision along the guard.
 
 ### Red Door dining area

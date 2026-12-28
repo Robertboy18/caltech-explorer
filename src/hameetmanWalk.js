@@ -25,7 +25,27 @@ export function plantWestWalk(trees, shade) {
     shade(x - 0.6 * lean * h, z + 0.6 * pitch * h, spread * h * 0.65, '#322d1d78', '#322b1c2a')
   }
 }
+// A separate crown on either side of the diagonal walk in LA B23.
+// The walk shows a slender pale stem on the store side. Exact trunk
+// locations and widths are estimates within those two surveyed crowns.
+export const storeTrees = [[122.7,72.55,10.1,.37],[129.4,77.3,5.22,.67]]
+export function plantStoreWalk(trees, shade, disk) {
+  for (const [x,z,height,spread] of storeTrees) {
+    trees.push([x,z,3,height,0,0,false,spread])
+    disk(x,z,x===122.7 ? .97 : .79,'#88644a')
+    shade(x,z,2.63,'#322d1d78','#322b1c2a')
+  }
+}
+
+// No tall palm at this end of the row in either the aerial or B23.
+// Keep its place in the random sequence to preserve the rest of the row.
+export function storeOpening(x,z) {
+  return x===126 && z===83
+}
+
 export function westCanopy(x, z) {
+  if (x===122.7 && z===72.55) return { height:1.04, offset:-.13, width:1.43 }
+  if (x===129.4 && z===77.3) return { height:.9, offset:.04, width:1.49, bark:[1.3,1.25,1.13], leaf:[.93,1.06,.89] }
   if (z < 33 || z > 69 || !trunks.some(([u, v]) => u === x && v === z)) return
   return x > 110
     ? { height: 0.8, offset: 0.15, width: 1.25 }

@@ -35,7 +35,7 @@ import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLab
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
 import { plantTennisWalk, fieldVerge } from './fieldGarden'
 import { brownBays } from './brownBays'
-import { westCanopy, plantWestWalk } from './hameetmanWalk'
+import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
 import { laneCanopy, plantMooreLane } from './mooreLane'
 import { plantMooreWalk } from './mooreWalk'
 import { cloisterTrees, plantCloister } from './cloister'
@@ -824,6 +824,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [1784, 2210, 24, 18], // Merkin tree apron
     [1808, 2210, 32, 58], // East Merkin return, clear of the old brick crossing
     [1778, 2228, 30, 40],
+    [2274, 2182, 66, 44], // Both lawns on the diagonal near the store
     [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
   ].map(([x, y, w, h]) => [
     ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
@@ -917,7 +918,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       size = 22.85
       trees.push([x, z, k, size, -.185, .034])
     } else trees.push([x, z, k, size])
-    if (broadTree(x,z)) return
+    if (broadTree(x,z) || storeOpening(x,z)) return
     const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
     shade.addColorStop(0, '#1e2015a5')
     shade.addColorStop(0.15, '#1e20154a')
@@ -1309,6 +1310,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   plantMooreWalk(trees,patioShade)
   plantMooreLane(trees,patioShade)
   plantWestWalk(trees,patioShade)
+  plantStoreWalk(trees,patioShade,disk)
   // Small branching crown behind the Powell-Booth marker. The B23
   // cluster tops out near 5 m. Use a local seed for this specimen.
   trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
@@ -1396,7 +1398,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
         // Preserve the transform sequence even for omitted instances.
-        const omitted = onServiceRoof(x, z) || poolOpening(x,z)
+        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z)
         if (omitted) obj.scale.setScalar(0)
         obj.updateMatrix()
         if (omitted) {

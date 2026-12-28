@@ -2,6 +2,7 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { storeTrees } from '../src/hameetmanWalk.js'
 import { arcadeRails } from '../src/arcadeRails.js'
 import { arcadeRamp, arcadeCeiling } from '../src/arcadeRamp.js'
 import { terraceFlight } from '../src/terraceFlight.js'
@@ -53,6 +54,11 @@ export function flightPanels(buildings, ground) {
   }
   const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
   const probe={box(){},cyl(){},quad(){},contacts:{box,circle}}
+  // A narrow core inside the swept radius of both curved trunks.
+  for (const [x,z,h] of storeTrees) {
+    const y = ground(x,z)
+    circle(x,z,.16,y-.15,y+.8*h)
+  }
   const club=buildings.find(o=>o.code==='061')
   if (club) {
     arcadeRails(probe)
