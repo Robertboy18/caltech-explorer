@@ -137,6 +137,22 @@ test('seat reports return to the same bench or chair with a safe place to stand'
   }
 })
 
+test('a saved Merkin seat still opens when there is another bench closer', async ({ page }) => {
+  const action = page.locator('#interact')
+  const view = '#at=-146,83.6,0,-0.25,0,0,follow,seat,-147.31,82.88'
+  await page.goto('/' + view)
+  await expect(page.locator('.mode.selected')).toHaveText(/Walk/, { timeout: 90000 })
+  await expect(action).toHaveText('Stand up')
+  await page.click('#settings')
+  expect((await reportHash(page)).split(',seat,')[1].split(',').map(Number)).toEqual([-147.31, 82.88])
+  await action.click()
+  await expect(action).toHaveText('Sit on bench')
+  await action.click()
+  await expect(action).toHaveText('Stand up')
+  await page.click('#settings')
+  expect((await reportHash(page)).split(',seat,')[1].split(',').map(Number)).toEqual([-144.97, 82.88])
+})
+
 test('a cart report stays silent until driven with music and respects a moved vehicle', async ({
   page,
 }) => {

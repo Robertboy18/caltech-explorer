@@ -64,6 +64,7 @@ export function objects(api) {
     const take = request.take
     request = null
     take()
+    if (currentSeat()) api.seated?.()
   }
   const controller = {
     now,

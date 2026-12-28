@@ -895,13 +895,19 @@ const guide = tour(
   () => navigation,
 )
 const replay = quakes(events, load)
+function savedSeats(seats, saved) {
+  if (!saved) return seats
+  // Old links can name a seat beyond a nearer one. Keep the current reach checks.
+  return seats.filter(s => Math.hypot(s.x - saved.x, s.z - saved.z) < .001)
+}
 // Reports and the interaction prompt must agree about which seat is in
 // reach. Only a seat from the current scene supplies its height and facing.
-function outdoorSeat(cart) {
+function outdoorSeat(cart, saved) {
   const reach = cart ? Math.min(1.65, Math.hypot(p.x - cart.position.x, p.z - cart.position.z)) : 1.65
-  const chair = patioChair(ground, p, reach)
+  const chair = patioChair(ground, p, reach, savedSeats(ground.chairs, saved))
   if (chair) return { seat: chair, prompt: 'Sit at table' }
-  const seat = benchInReach(ground.benches, p, ground(p.x, p.z), reach, blocked)
+  const benches = savedSeats(ground.benches, saved)
+  const seat = benchInReach(benches, p, ground(p.x, p.z), reach, blocked)
   if (seat) return { seat, prompt: 'Sit on bench' }
 }
 const scoreline = document.createElement('div')
@@ -1697,8 +1703,8 @@ function showView(at) {
   if (view.deck) footing.restore(view.deck)
   setMode(cart ? 0 : travel)
   if (seat && !roomObjects) {
-    const candidate = outdoorSeat(fleet.nearest(p))?.seat
-    if (candidate && Math.hypot(candidate.x - seat.x, candidate.z - seat.z) < .001) {
+    const candidate = outdoorSeat(fleet.nearest(p), seat)?.seat
+    if (candidate) {
       p.seat = candidate
       p.seatArm = undefined
     }

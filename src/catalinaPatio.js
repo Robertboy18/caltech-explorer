@@ -92,9 +92,9 @@ function umbrella(f, [u, v], y) {
 
 // Test the route at knee height. The umbrella, table and deck rail
 // can be clear at eye height but still separate adjacent seats.
-export function patioChair(ground, { x, z }, reach) {
+export function patioChair(ground, { x, z }, reach, chairs = ground.chairs) {
   let best
-  for (const chair of ground.chairs) {
+  for (const chair of chairs) {
     const dx = chair.x - x,
       dz = chair.z - z
     if (Math.abs(dx) >= reach || Math.abs(dz) >= reach) continue

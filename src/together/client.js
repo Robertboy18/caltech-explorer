@@ -48,7 +48,7 @@ export function together(api) {
     share(true)
     return wire.send({ ...payload, type })
   }
-  const context = { ...api, now, action, connected: () => active }
+  const context = { ...api, now, action, connected: () => active, seated: () => panel.seated() }
   const shared = [objects(context), activities(context)]
   function sync(msg) {
     anchor = msg.now + delay
@@ -326,6 +326,7 @@ export function together(api) {
       }
       request = null
       enterCart(fleet.models[index])
+      panel.seated()
     }
     seat = state.carts[index].passenger === id ? 'passenger' : 'driver'
     document.body.classList.toggle('cart-passenger', seat === 'passenger')

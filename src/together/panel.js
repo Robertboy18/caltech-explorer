@@ -562,6 +562,14 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   }
   return {
     open,
+    seated() {
+      // A successful retry can arrive before the old rejection times out.
+      // Leave chat, connection progress and unrelated errors untouched.
+      const refusal = 'That seat is unavailable.'
+      if (bubble.textContent === refusal) bubble.textContent = progress || ''
+      const status = active() && $('#room-notice')
+      if (status && status.textContent === refusal) status.textContent = ''
+    },
     prompt(input) {
       if (!state && !progress) {
         invite = input
