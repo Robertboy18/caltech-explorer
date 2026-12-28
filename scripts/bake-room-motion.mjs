@@ -21,6 +21,7 @@ const hooks = {
       return (
         `
         import { flightPanels } from '../scripts/flight-panels.mjs'
+        import { railRegions, seatRegions } from '../scripts/rail-regions.mjs'
         import { roomMasks } from '../scripts/room-masks.mjs'
         import { roofAt } from './geo'
         import { northStair as bakeNorth } from './northResidence'
@@ -37,7 +38,7 @@ const hooks = {
         const addStep = (x,v,z,w,h,d) => lowerSteps.push({ x, z, w:w/2, d:d/2, y:v+h/2 })
         bakeWest(()=>{},addStep)
         bakeNorth(()=>{},addStep)
-        window.field = { flightPanels, roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
+        window.field = { flightPanels, railRegions, seatRegions, roomMasks, lowerSteps, registerSpaces, spaceAt: bakeSpace, ground, wet, buildingAt, obstruction, data, roofAt, bakeCatalog, bakeInterior, bakeGym, bakeFloors }
         await new Promise(() => {})
         const crew = cannonCrew`,
         )
@@ -156,6 +157,12 @@ try {
         [-63.5, 99, -62, 101], [-62, 81, -60, 83], // Lamps by the west pool stairs
         [-37, 81, -35, 83], [-37, 100, -35, 102], // Lamps near the bridge
         [53, 75, 61, 79], // Gates–Thomas walls and stair
+        [-43, 132, -18, 150], [-43, 164, -22, 166], // Bridge court, Linde apron and rose beds
+        [-81, 38, -80, 39], [-144, -45, -143, -44], [266, -33, 267, -32], // Neighbouring landings
+        [-97, 104, -95, 105], // End of the Caltech Hall return
+        [-144, -132, -140, -130], // Beckman lower landing beside the south stair
+        ...window.field.railRegions(ground.railBlocked),
+        ...window.field.seatRegions(ground),
         [164, 62, 168, 66], [163, 74, 168, 77], [177, 74, 180, 77], // Page court trees
         [174, 59, 179, 63], // Page stair and bollard
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
@@ -193,6 +200,14 @@ try {
       // rather than averaging it with the pavement one floor below.
       const levels = []
       for (const [tx, first, last] of [
+        [-18, -23, -23], [-16, -23, -23], [-17, -23, -20], // Beckman two-level returns
+        [-18, -20, -20], [-16, -20, -20],
+        [-20, -17, -17], [-19, -17, -16], [-15, -17, -16], // South terrace
+        [-20, -20, -20], // Upper landing on the west side of Beckman
+        [-10, 4, 4], // Chemistry court
+        [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
+        [12, -5, -4], [13, -5, -4], // Wilson labs
+        [-6, 18, 18], [-3, 18, 18], // Bridge and Linde entrances
         [4, -37, -36], [5, -37, -36], [6, -37, -36], [7, -37, -36], // west
         [8, -41, -40], [9, -41, -40], // north
         [24, -25, -24], [25, -25, -24], [26, -25, -24], // CES

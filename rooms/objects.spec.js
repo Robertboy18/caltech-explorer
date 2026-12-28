@@ -106,6 +106,21 @@ test('two visitors share a cannon tip, lift, bench and Red Door service', async 
     await second.click()
     await expect.poll(() => seats(a)).toHaveLength(0)
 
+    // The L-shaped garden seats on the Bridge walk have different ids.
+    await goto(a, 'at=-35.875,143.86,0,-0.16,0,0')
+    await goto(b, 'at=-29.175,143.86,0,-0.16,0,0')
+    await expect(first).toHaveText('Sit on bench')
+    await expect(second).toHaveText('Sit on bench')
+    await Promise.all([first.click(), second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(2)
+    await expect.poll(() => seats(b)).toHaveLength(2)
+    await expect(first).toHaveText('Stand up')
+    await expect(second).toHaveText('Stand up')
+    await snapshot(a, 'bridge-garden')
+    await Promise.all([first.click(), second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(0)
+    await expect.poll(() => seats(b)).toHaveLength(0)
+
     const pickup = 'room=051,main,0,1.13,1.57,-0.2'
     await goto(b, 'room=051,main,-0.85,1.13,1.57,-0.2')
     await goto(a, 'room=051,main,3.5,-4.18,3.14,-0.15')
