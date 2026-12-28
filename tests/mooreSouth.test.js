@@ -22,7 +22,7 @@ const blocked = (x, z, bike = false) => !!obstruction(at, wet, walk, x, z, undef
 
 test.each([
   [39.27, -211.4, 2.29, 7, 2.4],
-  [72.55, -210.55, 1.755, 10, 2.24],
+  [72.53, -210.55, 1.755, 10, 2.24],
 ])(
   'Moore flight at x=%s keeps red treads, both rails and the covered landing',
   (x, foot, low, n, w) => {
@@ -86,7 +86,7 @@ test('Moore south has two raised doors, no entry through planting or the side re
     [75.9, -215.26],
   ])
     expect(blocked(x, z)).toBe(false)
-  for (const x of [39.27, 72.55]) {
+  for (const x of [39.27, 72.53, 72.55]) {
     const z = -215.1,
       ground = grid.elevation(x, z)
     expect(settledAltitude(at, grid.elevation, { x, z, alt: 5.39 - ground })).toBeCloseTo(
@@ -144,7 +144,7 @@ test('saved porch views cannot settle in a slot between planter and wall', () =>
 test('both short sides of the porch lead onto a passable landing', () => {
   for (const [x, dir] of [
     [39.27, -1],
-    [72.55, 1],
+    [72.53, 1],
   ]) {
     let previous = walk(x, -215.49)
     for (let i = 0; i < 84; i++) {
@@ -219,6 +219,9 @@ test('posts and lamps follow the curb, leaving the lane, both thresholds and the
 test.each([
   [39.27, -215.1, 3.56],
   [72.55, -215.1, 3.56],
+  [72.53, -215.1, 3.56],
+  [72.53, -215.1, 10],
+  [39.27, -215.1, 12.56],
   [68, -211.1, 3],
   [68, -209.47, 3],
   [71.31, -211.5, 3],

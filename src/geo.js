@@ -141,7 +141,9 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     const wing = buildingAt(x,z,roof+2)
     if (wing) roof = Math.max(roof,roofAt(wing,x,z,roof+2))
   } else {
-    const solid = buildingAt(x,z,eye)
+    // Above an open arcade the ground-level lookup can be empty even
+    // while the camera's lower probe is still inside its upper storey.
+    const solid = buildingAt(x,z,eye) || buildingAt(x,z,eye-1)
     const overhead = solid || buildingAt(x,z)
     if (!overhead) return alt
     roof = roofAt(overhead,x,z,eye)
