@@ -199,7 +199,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
-    if ((x> -237 && x< -234 && z>469 && z<473.92) ||
+    if ((x> -88 && x< -64.6 && z>3.1 && z<30) || // Gates Annex mulch and walks
+        (x> -237 && x< -234 && z>469 && z<473.92) ||
         // Bare banks and the raised bridge at Schlinger.
         (x> -87.96 && x< -75.65 && z> -26.42 && z< -19.53) ||
         (x> -86.5 && x< -81.47 && z> -38 && z<= -26.42) ||

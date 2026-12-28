@@ -104,3 +104,13 @@ test.each([true,false])('the east end of the Mall is a lawn between two pale wal
  for(const [x,z] of [[-110,84],[-116,82],[-111,88.9],[-106.5,99.45]]) expect(at(x,z)?.color).toBe(path)
  for(const [x,z] of [[-119,95],[-115,101],[-112,92]]) expect(at(x,z)?.color).toBe('#83a755')
 })
+
+test.each([true,false])('the annex planting leaves both long aisles and the cross walk clear (atlas=%s)',atlas=>{
+ const at=rectangles(atlas,true)
+ const paving=atlas?'#fff9e9':'#e1d1bb'
+ for(const z of [5,14,21]) {
+   expect(at(-76.47,z)?.color).toBe(atlas?'#ab835d':'#90684d')
+   for (const x of [-71,-81.4]) expect(at(x,z)?.color).toBe(paving)
+ }
+ for(const x of [-84,-68]) expect(at(x,9.78)?.color).toBe(paving)
+})

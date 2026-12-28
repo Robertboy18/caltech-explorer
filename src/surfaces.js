@@ -1,3 +1,4 @@
+import { annexPaving } from './annexGarden'
 import { laneSurface } from './mooreLane'
 import { pondOutline, pondLawn } from './lilyEntry'
 import { courtPaving } from './residenceArcades'
@@ -30,6 +31,7 @@ export function libraryPaving(c, atlas = false) {
 // The gate video shows two planted beds to the east and a short paved
 // landing at Guggenheim. Keep the central paths and both buildings fixed.
 export function entrySurfaces(c, atlas = false, data) {
+  annexPaving(c, atlas)
   // Path 1193 surrounds the Page lawn. Restore its island after sampling
   // the original planting mask, then bridge the last tread to the fork.
   const lawn = data?.surfaces[84]

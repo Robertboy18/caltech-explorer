@@ -166,6 +166,13 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    // Keep the cycleway junction. Let the walker turn on concrete
+    // a metre before the west edge of the Gates Annex planting.
+    if (line.length === 2 && line[0][0] === -74.7 && line[0][1] === 9.78 &&
+        line[1][0] === -112.48 && line[1][1] === 9.76) {
+      const [[x,z],[u,v]] = points
+      points.splice(1, 0, [-80.5, z + (v-z)*(-80.5-x)/(u-x)])
+    }
     // Use the short concrete link through the Wilson median. The two
     // road junctions are south of the opening between the agaves.
     if (line[0][0] === -234.03 && line[0][1] === 91.32 && line[1]?.[0] === -249.79)

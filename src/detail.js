@@ -316,7 +316,17 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      pavement=0.;
      base*=.68+flecks.r*.64;
    }
-   // On the two Hameetman beds and Bechtel's gate, use the painted mulch
+   // The pale walks meet dark wood chips at Gates Annex. Recover the
+   // planted edge before applying the slab joints to the pavement.
+   if (x> -87.98 && x< -64.65 && z>=3.2 && z<=29.95) {
+     float warmth=base.r-1.33*base.g;
+     soil=smoothstep(-.022,.005,warmth);
+     vec3 chips=vec3(.183,.112,.078)*(.98+1.24*(flecks.g-.5)+.6*(patches.g-.5));
+     base=mix(max(base,vec3(.49,.404,.322)),chips,soil);
+     pavement=1.-soil;
+     lawnMask=0.;
+   }
+   // At Hameetman and the Bechtel gate, use the painted mulch
    // contours to keep concrete slab seams and wet paving off exposed soil.
    bool mulch=((x>=51.2 && x<58.07 && z>=-270.5 && z< -266.45) ||
      (x>=107.42 && x<=111.38 && z>=52.71 && z<=61.17) ||

@@ -57,6 +57,7 @@ import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
 import { broadRoofEdge } from './broadCenter'
+import { annexTrees, annexShoots, annexCanopy } from './annexGarden'
 import { broadCafe, broadLawn } from './broadCafe'
 import { eastCourts } from './eastCourts'
 import { houseCourts, pagePlanting } from './houseCourts'
@@ -783,6 +784,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     [2098, 2100, 16, 48],
     [2184, 2259, 14, 16],
     [2164, 1478, 20, 27],
+    [1866, 2052, 54, 62], // Gates Annex garden
     [2120, 1402, 52, 60], // Bechtel west court
     [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
     [1952, 2322, 54, 72], // Bridge lawn and square tile walk
@@ -1259,6 +1261,10 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     trees.push(tree)
     patioShade(tree[0],tree[1],tree[3]*tree[7]*.43,'#34291384','#31261a38')
   }
+  for (const tree of annexTrees) {
+    trees.push(tree)
+    patioShade(tree[0],tree[1],tree[3]*tree[7]*.38,'#34291384','#31261a38')
+  }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
   plantMooreWalk(trees,patioShade)
@@ -1372,10 +1378,10 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
         // Silver olives on the Mall and lighter green leaves at the lab staircase.
-        // Lift just the crowns. Their dark forked trunks keep the same
+        // Shape just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && !forked)list.forEach(([x,z],i)=>{
-          const crown=laneCanopy(x,z) ?? westCanopy(x,z)
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z)
           if(!crown)return
           if(leaves.instanceMatrix===inst.instanceMatrix){
             leaves.instanceMatrix=inst.instanceMatrix.clone()
@@ -1384,8 +1390,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           inst.getMatrixAt(i,obj.matrix)
           obj.matrix.multiply(new T.Matrix4().makeScale(crown.width,crown.height,crown.width).setPosition(0,crown.offset,0))
           leaves.setMatrixAt(i,obj.matrix)
-          inst.setColorAt(i,col.setRGB(2.88,3.5,4.03))
-          leaves.setColorAt(i,col.setRGB(1.22,1.35,1.25))
+          inst.setColorAt(i,col.setRGB(...(crown.bark ?? [2.88,3.5,4.03])))
+          leaves.setColorAt(i,col.setRGB(...(crown.leaf ?? [1.22,1.35,1.25])))
         })
         if(k===3 && forked===true)list.forEach(([x,z],i)=>{
           const shadeTree = x > -81 && x < -76 && z > -28 && z < -20
@@ -1554,6 +1560,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   // Append the seat so saved bench numbers anywhere else stay unchanged.
   merkinGarden(decor, ground)
   merkinSeat(decor, ground)
+  annexShoots(decor, ground)
   merkinReturn(decor, ground)
   spineGarden(decor, ground)
   lindeBenches(decor, ground)
