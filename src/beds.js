@@ -1,3 +1,4 @@
+import { studyBedHeight, studyGroundCover, studySoil } from './moorePlanting'
 import { broadBedHeight, broadGroundCover } from './broadWalk'
 import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
@@ -244,7 +245,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       list.push(null)
       return
     }
-    h=broadBedHeight(x,z,h)
+    h=studyBedHeight(x,z,broadBedHeight(x,z,h))
     if (!h) {
       list.push(null)
       return
@@ -365,6 +366,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   const planted = plantMarket(tiles, data.surfaces, ground, ctx,
     (x,z) => paved(x,z,.18) || approach(x,z))
   broadGroundCover(planted,ground)
+  studySoil(ctx)
+  studyGroundCover(planted,ground)
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []

@@ -93,6 +93,7 @@ import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
+import { studyTrees, studyLights } from './moorePlanting'
 import { broadWalk, broadTree, broadTrees } from './broadWalk'
 import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
@@ -1302,6 +1303,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   trees.push([-227.64,167.85,3,7.91,0,0,false,1.14])
   disk(-227.64,167.85,2.3,'#27342145')
   broadTrees(trees,patioShade)
+  studyTrees(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1595,6 +1597,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   bridgeBank(decor,ground)
   hallTables(decor,ground)
   broadWalk(decor,ground)
+  studyLights(decor,ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

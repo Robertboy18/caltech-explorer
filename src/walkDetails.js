@@ -79,6 +79,19 @@ export function poolLamp(b,g,x,z){
   b.shape(flare,x,y+.76,z,.105,.1,.105,'#fffae3')
   b.cyl(x,y+.83,z,cap,.04,brown)
 }
+// The B23 clusters over Moore Walk reach 3.59 m, including the hood.
+export function studyLamp(b,g,x,z) {
+  const y=g(x,z)
+  b.cyl(x,y+.044,z,.14,.114,'#bcb4a3')
+  b.cyl(x,y+1.577,z,.058,3.036,iron)
+  b.shape(flare,x,y+3.167,z,.163,.145,.163,iron)
+  b.cyl(x,y+3.282,z,.171,.088,'#fff3d4')
+  b.cyl(x,y+3.457,z,.267,.266,iron)
+  b.contacts?.circle(x,z,.14,y-.05,y+.101)
+  b.contacts?.circle(x,z,.058,y+.101,y+3.095)
+  b.contacts?.circle(x,z,.267,y+3.095,y+3.59)
+}
+
 export function lamp(b,g,x,z){
   const y=g(x,z)
   b.contacts?.circle(x,z,.055,y-.1,y+3.75)

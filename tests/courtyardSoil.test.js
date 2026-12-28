@@ -39,3 +39,47 @@ test('display beds and the Bechtel gate leave concrete scoring on the path alone
     expect(planted(x, z, new Color('#977355'))).toBe(false)
   expect(shader.fragmentShader).toMatch(/if\(mulch\)\s*\{[^}]*pavement=0\.;[^}]*soil=1\.;/)
 })
+
+test('pale gravel around the two young trees follows the edge of Moore Walk and stays off the steps', () => {
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <begin_vertex>',
+    fragmentShader: '#include <map_fragment>\n#include <fog_fragment>',
+  }
+  soil(null, null, null, {}, {}).onBeforeCompile(shader)
+  const rule = shader.fragmentShader.match(/bool studyGravel=([^;]+);/)
+  expect(rule).toBeTruthy()
+  const gravel = new Function('x', 'z', 'return ' + rule[1])
+  for (const x of [106.46, 108.78, 110.58, 115.06, 119.45]) {
+    for (const z of [-266.4, -267.4, -269.91]) expect(gravel(x, z)).toBe(true)
+    for (const z of [-272.54, -271.3, -266.07, -265.57]) expect(gravel(x, z)).toBe(false)
+  }
+  expect(gravel(106.2, -267)).toBe(false)
+  expect(gravel(119.8, -267)).toBe(false)
+})
+
+test('the gravel reaches the brick walk without a strip of grass from the terrain map', () => {
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <begin_vertex>',
+    fragmentShader: '#include <map_fragment>\n#include <fog_fragment>',
+  }
+  soil(null, null, null, {}, {}).onBeforeCompile(shader)
+  const rule = shader.fragmentShader.match(/bool moore=([^;]+);/)
+  expect(rule).toBeTruthy()
+  const paving = new Function(
+    'campus',
+    'base',
+    'northEdge',
+    'southEdge',
+    'pavement',
+    'return ' + rule[1],
+  )
+  for (const x of [106.27, 110.58, 119.5]) {
+    const sample = (y) => paving({ x, y }, { r: 0.15, g: 0.21 }, -266.31, -257.3, 0)
+    expect(sample(-266.315)).toBe(false)
+    expect(sample(-266.309)).toBe(true)
+    expect(sample(-266)).toBe(true)
+    expect(sample(-256.22)).toBe(false)
+  }
+})

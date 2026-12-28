@@ -3,10 +3,12 @@
 const row = (z, xs) => xs.map(x => [x, z])
 // Short pedestrian lamps beside the reflecting pool, film h0VQHSMOjwg 1216.415s.
 export const poolLamps = [[-61,82.1], [-36,82.1], [-61.25,102.94], [-36,101.1]]
+// Shielded posts on the planted edge of Moore Walk by the Bechtel steps.
+export const studyPosts = [[110.58,-266.48],[98.41,-266.5]]
 export const pathLamps = [
   // Moore Walk, westbound to Chen
   ...row(-263.5, [201, 175, 148]),
-  ...row(-265.7, [120, 92, 72, 36]),
+  ...studyPosts, ...row(-265.7, [72, 36]),
   ...row(-266.1, [8, -20, -48, -81, -111]),
   ...row(-265.5, [-139, -171, -210]),
 

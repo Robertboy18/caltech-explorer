@@ -1,7 +1,7 @@
 import { phoneColumn } from './oliveWalk'
 import { westPond, eastPond } from './lilyEntry'
-import { pathLamps, poolLamps } from './pathLamps'
-import { hedge, lamp, poolLamp } from './walkDetails'
+import { pathLamps, poolLamps, studyPosts } from './pathLamps'
+import { hedge, lamp, poolLamp, studyLamp } from './walkDetails'
 import * as T from 'three'
 import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
@@ -155,7 +155,7 @@ export function schlingerPhone(b, ground) {
 
 export function mallFurniture(b, ground) {
   for (const point of pathLamps)
-    (poolLamps.includes(point) ? poolLamp : lamp)(b, ground, ...point)
+    (studyPosts.includes(point) ? studyLamp : poolLamps.includes(point) ? poolLamp : lamp)(b, ground, ...point)
   // Path-side furniture in the supplied southbound walk, 7:04–7:25.
   // Keep the two crossings free and the seats clear of splayed trunks.
   for (const s of [-1, 1]) {

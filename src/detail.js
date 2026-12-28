@@ -129,7 +129,8 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      +2.25*clamp((campus.x-138.)/2.,0.,1.);
    float southEdge=mix(-257.3,-258.95,clamp((campus.x-139.34)/7.21,0.,1.));
    bool moore=campus.x>=17.65 && campus.x<211.6 &&
-     campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5;
+     ((campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5) ||
+      (campus.x>=106.25 && campus.x<=119.54 && campus.y>= -266.31 && campus.y< -265.45));
    // Keep planting and the Holliston roadway visible through these path limits.
    float x=campus.x, z=campus.y;
    bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
@@ -282,6 +283,16 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
        pavement=0.;
        lawnMask=0.;
      }
+   }
+   // A fine aggregate bed behind the Moore Walk brick edge. Its pale
+   // colour alone reads as a concrete slab in the terrain mask.
+   bool studyGravel=x>=106.25 && x<=119.54 && z>= -270.05 && z< -266.31;
+   if (studyGravel) {
+     float specks=.92+.68*(flecks.r-.5)+.49*(patches.g-.5)+.36*(coarse.a-.5);
+     base=vec3(.506,.44,.366)*specks;
+     soil=1.;
+     lawnMask=0.;
+     pavement=0.;
    }
    // Narrow apron under Keck's red return, then the red gravel fringe.
    if(x> -111.07 && x< -102.39 && z> -221.84 && z< -217.47){
