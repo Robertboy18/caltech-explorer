@@ -1,3 +1,4 @@
+import { galleryContact, guard, guardBays } from './galleryPlan'
 import { synchrotronHeight, serviceProjection } from './synchrotronWing'
 import { pavilionContact } from './northFieldPlan'
 import { underPortal, portalRoof, portalHit } from './jorgensenPlan'
@@ -151,6 +152,7 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
     wilsonContact(x,z,y-base-1,.23,y-1,y+.37) ??
     hallContact(x,z,y-base-1,.23,y-1,y+.37) ??
+    galleryContact(x,z,y,base) ??
     // Use the same low barriers as flightBlocked. A stale link between
     // the chairs can overlap the table guard beneath an umbrella.
     (plazaBarrier(x,z,y-1-base,.22) ? base+hedgeHeight : undefined) ??
@@ -159,6 +161,11 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
   let roof = projection(eye)
   if (roof !== undefined) {
+    // Beside the west stair the two-metre reset can run into the
+    // arch's shoulders. Keep the lower metre just above the ironwork.
+    if (roof === guard.top && Math.abs(z-guard.z) <= guard.depth/2+.22 &&
+        guardBays.some(u=>Math.abs(x-u)<=guard.span/2+.22) &&
+        projection(roof+1.06,roof+.06) === undefined) return roof+1.06-base
     // A low canopy can overlap a taller wing. A reset must clear both
     // in one step, without pulling a safe low flight out of an arcade.
     // The eye can clear the next lip while the lower probe still hits it.

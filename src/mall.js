@@ -1,14 +1,8 @@
 import { hallArcades, hallBarrier } from './hallArcades'
+import { galleryGuards } from './galleryGuards'
 import { galleryWest, westTile } from './galleryWest'
+import { center, z0, level, pitch, radius, spring, galleryBarrier } from './galleryPlan'
 
-// South end of Beckman Mall. Keep the two side walks and pool axis open.
-// Bay spacing is estimated from the gap between the surveyed footprints.
-const center = -32.5,
-  z0 = 55,
-  level = 1.36,
-  pitch = 3.86
-const radius = 1.61,
-  spring = 2.79
 export function mallGrade(x, z, h) {
   const dx = Math.abs(x - center)
   if (dx >= 17 || z <= 45 || z >= 62) return h
@@ -18,18 +12,7 @@ export function mallGrade(x, z, h) {
 }
 
 export function mallBarrier(x, z, height, pad, bottom, top) {
-  if (hallBarrier(x, z, height, pad, bottom, top)) return true
-  if (
-    Math.abs(z - z0) > 1.32 + pad ||
-    Math.abs(x - center) > 14.35 + pad ||
-    height > 5.28
-  )
-    return false
-  const u = Math.abs(x - center - pitch * Math.round((x - center) / pitch))
-  return (
-    Math.abs(x - center) >= 3 * pitch + radius - pad ||
-    (u + pad) ** 2 + Math.max(0, height - spring) ** 2 >= radius ** 2
-  )
+  return hallBarrier(x, z, height, pad, bottom, top) || galleryBarrier(x,z,height,pad)
 }
 
 export function mallArcade(b) {
@@ -52,6 +35,7 @@ export function mallArcade(b) {
       )
   }
   galleryWest(b)
+  galleryGuards(b)
   for (let i = -3.5; i <= 3.5; i++) {
     box(i * pitch, 1.25, 0, 0.64, 3.1, 2.3, stone)
     box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)

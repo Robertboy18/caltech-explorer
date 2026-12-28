@@ -160,7 +160,7 @@ try {
         [-164, -247, -159, -237], [-148, -248, -140, -241], // Broad café lawn
         [-69, -268, -62, -245], [-102, -211, -98, -209], // Keck crossings
         [-38, 63, -26, 70], [-258, 186, -255, 190], // Pool terrace and Wilson signal
-        [-44, 48, -37, 57], [-44, -61, -39, -53], [34, 64, 37, 75], // Gallery, Biology and Gates stairs
+        [-46, 48, -34, 57], [-44, -61, -39, -53], [34, 64, 37, 75], // Gallery, Biology and Gates stairs
         [9, 56, 12, 61], [-5, 102, -2, 105], // Dabney and Throop lamps
         [-111, -223, -99, -217], [-98, -237, -89, -212], // Keck post, Tolman arcade and court
         [-171, -302, -160, -286], // Chen passage
