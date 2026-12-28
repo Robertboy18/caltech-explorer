@@ -132,6 +132,16 @@ test.each([
   expect(settledAltitude(at, walk, { x, z, alt })).toBeCloseTo(alt)
 })
 
+test('resets clear the entire stack of blades above the low return, even at a fractional sill', () => {
+  const x = -85.303385, z = -36.782923, base = walk(x, z)
+  for (const h of [5.5, 6.1, 6.6, 7.91, 8, 8.7, 9.36, 9.935, 14.14, 15.12]) {
+    const alt = settledAltitude(at, walk, { x, z, alt: h - base })
+    expect(alt + base).toBeGreaterThan(18.4)
+    expect(alt + base).toBeLessThan(18.5)
+    expect(flightBlocked(at, dry, walk, x, z, alt + base)).toBeFalsy()
+  }
+})
+
 test('both shade trees stay inside the flanking beds clear of the stair and bicycle bypass', () => {
   const trees = [],
     shades = []

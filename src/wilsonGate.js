@@ -24,8 +24,8 @@ export function westGateRoof(o,x,z) {
   return o.base+(x>gateX+2.91?4.54:domeTop(x-gateX,z-north))
 }
 
-export function wilsonGateBarrier(x,z,height,pad,bottom,top) {
-  if (x< -222.2 || x> -212 || z<71.2 || z>128) return false
+export function wilsonOverhead(x,z,height,pad,bottom,top) {
+  if (x< -222.2 || x> -212 || z<71.2 || z>128) return
   const u=Math.abs(x-gateX)
   const axis=z<center?north:south, v=Math.abs(z-axis)
   // At an opening the ray may touch the arch above the eye, even
@@ -34,17 +34,23 @@ export function wilsonGateBarrier(x,z,height,pad,bottom,top) {
     const y=axis===north?1.04:deck
     const low=bottom===undefined?height:bottom-y
     const high=top===undefined?height:top-y
-    if(low<domeTop(Math.max(0,u-pad),Math.max(0,v-pad)) &&
+    const roof=domeTop(Math.max(0,u-pad),Math.max(0,v-pad))
+    if(low<roof &&
       (high>=4.69 || (Math.max(u,v)>gateRadius-pad &&
-       (Math.min(u,v)+pad)**2+Math.max(0,high-spring)**2>=gateRadius**2)))return true
+       (Math.min(u,v)+pad)**2+Math.max(0,high-spring)**2>=gateRadius**2)))return y+roof
   }
   if (Math.abs(x-galleryX)<.38+pad && z>110.63-pad && z<126.94+pad) {
     const y=top===undefined?height:top-galleryDeck
     if ((bottom===undefined?height:bottom-galleryDeck)<4.66) {
       const n=Math.max(0,Math.min(2,Math.round((z-bay)/pitch)))
-      if ((Math.abs(z-bay-pitch*n)+pad)**2+Math.max(0,y-2.44)**2>=1.49**2)return true
+      if ((Math.abs(z-bay-pitch*n)+pad)**2+Math.max(0,y-2.44)**2>=1.49**2)return galleryDeck+4.66
     }
   }
+}
+
+export function wilsonGateBarrier(x,z,height,pad,bottom,top) {
+  if (x< -222.2 || x> -212 || z<71.2 || z>128) return false
+  if (wilsonOverhead(x,z,height,pad,bottom,top)!==undefined) return true
   if (Math.abs(x-wallX)<.55+pad) {
     if(height<.87 && Math.abs(x-wallX)<.068+pad && bollards.some(k=>Math.abs(z-center-k)<.068+pad))return true
     for (const [end,post] of walls) {

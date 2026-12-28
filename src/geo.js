@@ -40,7 +40,7 @@ import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { eastEave, eastRoof } from './ricketts'
 import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
-import { westGateRoof } from './wilsonGate'
+import { westGateRoof, wilsonOverhead } from './wilsonGate'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -77,6 +77,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '040' && x>18.5) return b.base + 4.8
   if (b.code === '049') return synchrotronHeight(x,z)
   if (b.code === '093') return mooreHeight(x,z)
   if (b.code === '033E') return bridgeHeight(b,x,z)
@@ -131,7 +132,8 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
   // Stored flyovers must also clear objects outside the building index.
   // Use the same vertical interval and radius as flightBlocked for those.
-  const projection = y => buildingAt.roofContact?.(x,z,y-2,y+.37,base) ??
+  const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
+    wilsonOverhead(x,z,y-base-1,.23,y-1,y+.37) ??
     ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
     ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
   let roof = projection(eye)
@@ -148,17 +150,22 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
     if (!overhead) return alt
     roof = roofAt(overhead,x,z,eye)
     if (!solid && eye < roof) return alt
+    // Touching the top of a lower wing is already clear. Its main
+    // roof may be several floors above the local flight path.
+    if (!solid && roof < overhead.top && eye >= roof + 1) return alt
   }
-  if (roof + 2 <= eye) return alt
+  // Exact contact can still hide a taller projection in the stack.
+  if (roof + 2 < eye) return alt
   // A reset above a canopy can meet a balcony, then a window pier.
-  // Only follow projections that overlap the next resting camera. Eight
-  // passes exceed the deepest stack and bound work even for malformed data.
-  for (let i=0;i<8;i++) {
-    const next = projection(roof + 2)
+  // Reuse the exact top. Subtracting two from the next eye position
+  // can round back inside that very same blade and hide the one above.
+  // Schlinger's low return can traverse nine layers. Bound malformed data.
+  for (let i=0;i<12;i++) {
+    const next = projection(roof + 2, roof)
     if (!(next > roof)) break
     roof = next
   }
-  return roof + 2 - base
+  return roof + 2 <= eye ? alt : roof + 2 - base
 }
 export function occupied(bs, x, z, y = -Infinity) {
   if (x>91 && x<101 && z>-296 && z<-275) {
@@ -263,7 +270,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z <= d &&
       ((b.lab && y < b.lab.low) || y < roofAt(b,x,z) + 0.45) &&
       !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
-      !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
+      !(b.code==='040' && x>18.5 && y>=b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&

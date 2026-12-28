@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { alignPaths } from '../src/alignPaths'
 import { placeBuilding } from '../src/foundations'
-import { buildingIndex } from '../src/geo'
+import { buildingIndex, settledAltitude } from '../src/geo'
 import { ride, passableStep } from '../src/motion'
 import { flightBlocked, obstruction } from '../src/navigation'
 import { stepIndex, walkingSurface } from '../src/stairs'
@@ -84,6 +84,22 @@ test('the foot and bike paths cross the treads and the open aisle both ways',()=
       expect(p.x).toBeCloseTo(startX)
       expect(p.z).toBeCloseTo(startZ)
     }
+  }
+})
+
+test('stored flights clear the stone at the full probe radius and stay under open arches',()=>{
+  const {surface}=record()
+  for(const [u,c,y] of [[-216,74,8.18], [x,75.32,8.3], [x,z,8.3],
+    [-216.12,113.16,5.35], [-216.12,117.88,6.53], [x,z,2.9], [x,75.32,2.9]]) {
+    const base=surface(u,c)
+    const alt=y-base
+    const pose={x:u,z:c,alt}
+    expect(!!flightBlocked(at,wet,surface,u,c,y)).toBe(y>3)
+    const raised=settledAltitude(at,surface,pose)
+    if(y>3)expect(raised).toBeGreaterThan(alt)
+    else expect(raised).toBe(alt)
+    expect(flightBlocked(at,wet,surface,u,c,base+raised)).toBeFalsy()
+    expect(settledAltitude(at,surface,{...pose,alt:raised})).toBeCloseTo(raised,6)
   }
 })
 

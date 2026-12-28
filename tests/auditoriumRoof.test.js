@@ -124,9 +124,16 @@ test('restoration checks the entire flight interval and preserves a low approach
     if(side==='below') expect(h).toBeCloseTo(9.29,1)
     if(side==='open') expect(h).toBe(alt)
   }
-  const shortWing={code:'040',top:15,base:0}
-  const wing=(x,z,h=-Infinity)=>h<4.81 ? shortWing : undefined
-  expect(settledAltitude(wing,()=>0,{x:20,z:0,alt:5.8})).toBe(5.8)
+  // Use Dabney's actual occupancy at a point on the short wing. A
+  // stub at z=0 used to report a hit even at the 4.8 m clear boundary.
+  const shortWing=structuredClone(campus.buildings.find(b=>b.code==='040'))
+  placeBuilding(shortWing,grid.elevation)
+  const wing=buildingIndex([shortWing]),base=shortWing.base
+  expect(wing(20,51,base+4.79)).toBe(shortWing)
+  expect(wing(20,51,base+4.8)).toBeUndefined()
+  expect(flightBlocked(wing,dry,()=>base,20,51,base+5.8)).toBeFalsy()
+  expect(settledAltitude(wing,()=>base,{x:20,z:51,alt:5.8})).toBe(5.8)
+  expect(settledAltitude(wing,()=>base,{x:20,z:51,alt:5.79})).toBeCloseTo(6.8)
 })
 
 test('just outside the drum and the outer edge, packing cannot turn a clear pose into a hit',()=>{
