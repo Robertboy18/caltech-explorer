@@ -41,6 +41,10 @@ export function mallArcade(b) {
     box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)
     box(i * pitch, spring - 0.06, 0, 0.94, 0.2, 2.64, cap)
   }
+  // D124 shows plain stucco from the arches to a slim coping. Only the
+  // north face is pictured, so the south face repeats it.
+  const head = 4.68,
+    coping = 5.15
   for (let i = -3; i <= 3; i++) {
     const arc = (j, r, d) => [
       center + i * pitch + r * Math.cos((j * Math.PI) / 20),
@@ -48,41 +52,48 @@ export function mallArcade(b) {
       z0 + d,
     ]
     for (let j = 0; j < 20; j++) {
+      // The soffit runs out to the trim and closes the slot behind it.
       b.quad(
-        arc(j, radius, -1.15),
-        arc(j + 1, radius, -1.15),
-        arc(j + 1, radius, 1.15),
-        arc(j, radius, 1.15),
+        arc(j, radius, -1.16),
+        arc(j + 1, radius, -1.16),
+        arc(j + 1, radius, 1.16),
+        arc(j, radius, 1.16),
         trim,
       )
-      for (const s of [-1, 1]) {
-        const a = arc(j, radius, s * 1.15),
-          c = arc(j + 1, radius, s * 1.15)
-        b.quad(
-          a,
-          c,
-          [c[0], level + 4.73, c[2]],
-          [a[0], level + 4.73, a[2]],
-          stone,
-        )
+      for (const s of [-1, 1])
         b.quad(
           arc(j, radius, s * 1.16),
           arc(j + 1, radius, s * 1.16),
           arc(j + 1, 1.83, s * 1.16),
           arc(j, 1.83, s * 1.16),
-          j % 2 ? cap : '#d9c4a5',
+          stone,
         )
-      }
     }
-    box(i * pitch, 4.56, 0, 0.24, 0.34, 2.39, cap)
+    // Below 45 degrees the wall runs across to the middle of the pier.
+    // Above, it runs up to the head. One panel fills each corner.
+    for (const d of [-1.15, 1.15])
+      for (const side of [-1, 1]) {
+        const point = (j) => arc(side > 0 ? j : 20 - j, radius, d),
+          across = ([, y, z]) => [center + (i + side / 2) * pitch, y, z],
+          up = ([x, , z]) => [x, level + head, z]
+        for (let j = 0; j < 10; j++) {
+          const a = point(j),
+            c = point(j + 1),
+            edge = j < 5 ? across : up
+          b.quad(a, c, edge(c), edge(a), cap)
+        }
+        const a = point(5)
+        b.quad(a, across(a), up(across(a)), up(a), cap)
+      }
   }
-  for (let i = -3.5; i <= 3.5; i++)
-    box(i * pitch, 3.75, 0, 0.65, 1.96, 2.3, stone)
+  // Half a pier closes each end beyond the last arch.
+  for (const side of [-1, 1])
+    box(side * (3.5 * pitch + 0.1625), (spring + head) / 2, 0, 0.325, head - spring, 2.3, cap)
+  // Timber ends stop inside the stucco.
   for (let i = -13; i <= 13; i++)
-    box(i * pitch / 4, 4.29, 0, .17, .24, 2.32, '#50311f')
-  box(0, 4.77, 0, 28.6, 0.18, 2.66, trim)
-  box(0, 5, 0, 28.6, 0.31, 2.32, stone)
-  box(0, 5.2, 0, 28.7, 0.16, 2.64, cap)
+    box(i * pitch / 4, 4.29, 0, .17, .24, 2.2, '#50311f')
+  box(0, (head + coping) / 2, 0, 28.6, coping - head, 2.3, cap)
+  box(0, (coping + 5.28) / 2, 0, 28.7, 5.28 - coping, 2.64, cap)
 }
 
 // Resolve the low court, the crosswalk at the lily ponds and the climb
