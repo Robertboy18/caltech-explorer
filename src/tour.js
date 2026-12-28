@@ -445,7 +445,9 @@ export function tour(
   // Reuse the directory's arrival card after walking directions end.
   // Keep the visitor's spot and heading, and release it at the same 7 m limit.
   function reach(place) {
-    arrival = place
+    // Relays and hunts also plan walks. Their targets have no directory
+    // article and a relay stop has no walkStart for the next frame.
+    if (all.includes(place) && walkStart(place.i,place)) arrival = place
   }
   return { go, reach, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
 }

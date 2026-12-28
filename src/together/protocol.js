@@ -45,7 +45,8 @@ export const phrases = [
 ]
 export const reactions = ['👋', '✨', '🎃', '👏']
 export const course = [
-  { name: 'Caltech Hall · southwest door', x: -85.25, z: 101.25 },
+  // The door centre meets the handrail. Use the walking landing to its east.
+  { name: 'Caltech Hall · southwest door', x: -84.25, z: 101.25 },
   { name: 'Fairchild Library · east terrace', x: 55.1, z: 39.27 },
   { name: 'Red Door · north terrace', x: 130.2, z: 22.35 },
   { name: 'Beckman Auditorium · south apron', x: -22, z: -145.5 },

@@ -43,3 +43,9 @@ test('only the southwest destination moves, clear of the handrail', () => {
 test('the reading room stays listed for map visits', () => {
   expect(list.find((room) => room.code === '032')?.type).toBe('Reading room')
 })
+
+test('the relay goes to the walkable southwest landing clear of the rail', async () => {
+  const { course } = await import('../src/together/protocol')
+  const [south] = approaches({ code:'032' })
+  expect([course[0].x,course[0].z]).toEqual(south.position)
+})
