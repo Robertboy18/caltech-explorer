@@ -45,10 +45,17 @@ import { tyreRadius, bikeRadius } from './motion'
 // The flight camera has a metre of clearance below its eye and a short
 // margin overhead. Test this entire vertical interval against measured
 // solids. The building index also needs the eye itself for thin roofs.
-export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
-  return obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
+export function flightBlocked(buildingAt, wet, ground, x, z, eye, from) {
+  const hit = obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
     buildingAt(x, z, eye) ||
     obstruction(buildingAt, wet, ground, x, z, eye + .25, false)
+  // Check thin projecting metalwork if a single step can cross both
+  // 12 cm clearance margins. The diagonal is only a test for sliding.
+  if (hit || !from || (x !== from.x && z !== from.z) ||
+      Math.max(Math.abs(x-from.x),Math.abs(z-from.z)) <= .24) return hit
+  const u = (x + from.x) / 2, v = (z + from.z) / 2
+  const mid = ground(u, v) + from.alt
+  return buildingAt.roofContact?.(u,v,mid-1,mid+.37) !== undefined
 }
 
 // Grounded queries reserve the rider's full height under covered walks.

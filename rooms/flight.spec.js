@@ -43,15 +43,21 @@ test('flying past a return reaches the other side without a room correction', as
   await expect(guest.locator('.room-list')).toContainText('Comet')
   for (const p of [page,guest]) await button(p,'Close')
   await page.bringToFront()
-  for (const [name,x,z] of [['Fleming',168.35,104.96],['Bechtel',74.28,-337.55]]) {
-    await page.evaluate(({x,z})=>{
+  for (const [name,x,z,yaw,alt,sx,sz] of [
+    ['Fleming',168.35,104.96,2.36,3,1,1],
+    ['Bechtel',74.28,-337.55,2.36,3,1,1],
+    ['Broad landing',-216.76,-250.49,-2.15,3,-1,1],
+    ['Broad shade',-217.43,-227.34,-.48,7.14,-1,-1],
+  ]) {
+    await page.evaluate(({x,z,yaw,alt})=>{
       window.flyLog={ moves:[],corrections:[] }
-      location.hash='at='+x+','+z+',2.36,0,3,1'
-    },{x,z})
+      location.hash='at='+[x,z,yaw,0,alt,1].join(',')
+    },{x,z,yaw,alt})
     await expect.poll(()=>page.evaluate(()=>window.flyLog.moves.at(-1)?.slice(0,2))).toEqual([x,z])
     await page.keyboard.down('w')
     try {
-      await page.waitForFunction(start=>window.flyLog.moves.some(([u])=>u>start+.31),x,{timeout:5000})
+      await page.waitForFunction(([x,z,sx,sz])=>window.flyLog.moves.some(([u,v])=>
+        sx*(u-x)>.31 && sz*(v-z)>1),[x,z,sx,sz],{timeout:5000})
     } finally {
       await page.keyboard.up('w')
     }
@@ -64,7 +70,7 @@ test('flying past a return reaches the other side without a room correction', as
     const log=await page.evaluate(()=>window.flyLog)
     console.log(name,JSON.stringify(log).slice(0,360))
     expect(log.corrections).toEqual([])
-    expect(log.moves.some(([u,v,,,jump])=>!jump && u>x+.31 && v>z+1)).toBe(true)
+    expect(log.moves.some(([u,v,,,jump])=>!jump && sx*(u-x)>.31 && sz*(v-z)>1)).toBe(true)
     if (process.env.SNAPSHOTS)
       await page.screenshot({path:process.env.SNAPSHOTS+'/'+name+'-turn.jpg'})
   }

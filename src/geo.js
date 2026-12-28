@@ -345,8 +345,16 @@ export function move(player, dx, dz, blocked, slide = true, maxStride = .38, int
       player.z = z
       continue
     }
-    if (!blocked(player.x + dx / n, player.z)) player.x += dx / n
-    if (!blocked(player.x, player.z + dz / n)) player.z += dz / n
+    const startX = player.x
+    if (!blocked(startX + dx / n, player.z)) player.x += dx / n
+    const nextZ = player.z + dz / n
+    if (!blocked(player.x, nextZ)) {
+      // Both legs fit, but their chord might cut a corner. If the other
+      // order would clip it, preserve the actual bend for the room.
+      if (intermediate && startX !== player.x && nextZ !== player.z && blocked(startX, nextZ))
+        intermediate(player)
+      player.z = nextZ
+    }
     if (intermediate && i+1<n) intermediate(player)
   }
 }

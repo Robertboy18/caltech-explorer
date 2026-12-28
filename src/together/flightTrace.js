@@ -32,12 +32,14 @@ export function flightTrace() {
       if (from?.mode!==1 || at?.mode!==1) return
       const last=points.at(-1) ?? from
       if (at.x===last.x && at.z===last.z && at.y===last.y) return
-      if (points.length>=maxFlightTurns) simplify(at,true)
+      // Keep one extra local point until the next sample distinguishes
+      // an actual corner from the approach to a straight stretch.
+      if (points.length>maxFlightTurns) simplify(at,true)
       points.push(at)
     },
     turns(from, end) {
       if (from!==origin || end.mode!==1) return
-      while (simplify(end,false)) { /* Discard straight samples. */ }
+      while (simplify(end,points.length>maxFlightTurns)) { /* Pack to the wire limit. */ }
       if (points.length)
         return points.map(p=>[p.x,p.y,p.z].map(v=>Math.round(v*100)))
     },

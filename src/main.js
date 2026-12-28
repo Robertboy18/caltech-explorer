@@ -1414,7 +1414,7 @@ function frame(now) {
         if(fleet.active)return fleet.blocked(x,z,p.yaw)
         if (mode === 1) {
           const eye = ground(x, z) + p.alt
-          return flightBlocked(buildingAt, wet, ground, x, z, eye)
+          return flightBlocked(buildingAt, wet, ground, x, z, eye, p)
         }
         const next=walkingStep(x,z)
         if(next===undefined){
@@ -1441,7 +1441,7 @@ function frame(now) {
       },
       mode !== 2,
       mode === 0 ? groundStride : undefined,
-      mode === 1 ? social?.flightStep : undefined,
+      mode === 1 && social?.connected ? social.flightStep : undefined,
     )
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
