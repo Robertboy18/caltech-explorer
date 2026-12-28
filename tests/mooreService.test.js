@@ -162,3 +162,16 @@ test('the end wall has a continuous shallow floor edge and a shaded lower plane'
     expect(block(x, -276.635, y + 4)).toBe(true)
   }
 })
+
+test('an eye just clear of a casement by half a millimetre stays mobile after restoring a flight', () => {
+  const x = 100.28,
+    z = -294.13
+  const floor = grid.elevation(x, z)
+  for (const d of [-0.0005, 0, 0.0005, 0.0011]) {
+    const alt = y + 11.53 + d - floor
+    const settled = settledAltitude(at, grid.elevation, { x, z, alt })
+    const eye = settled + floor
+    expect(block(x, z, eye)).toBe(false)
+    expect(flightBlock({ x, z, y: eye })).toBe(false)
+  }
+})

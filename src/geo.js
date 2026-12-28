@@ -256,7 +256,7 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '014') {
       const east = eastHeight(x,z)
       if (east !== undefined) return y < b.base + east + .45
-      if (eastContact(x,z,y-.001,y+.001,b.base,0) !== undefined) return true
+      if (eastContact(x,z,y,y,b.base,0) !== undefined) return true
       if (y >= b.base + 5.52) {
         const equipment = equipmentHeight(b.equipment,x,z)
         if (equipment !== undefined) return y < b.base + equipment + .45
