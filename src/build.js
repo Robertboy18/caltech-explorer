@@ -40,7 +40,7 @@ import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { createContacts } from './contacts'
-import { morrisroe, centralPlant } from './plant'
+import { morrisroe, morrisroeTree, morrisroeBed, centralPlant } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
@@ -473,7 +473,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
     return hameetman(b, o, glass, ground)
   }
   if (o.utility) return centralPlant(b)
-  if (o.code === '022') return morrisroe(b, o)
+  if (o.code === '022') {
+    morrisroeBed(b, ground)
+    return morrisroe(b,o)
+  }
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
@@ -1232,6 +1235,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
+  morrisroeTree(trees,patioShade)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8

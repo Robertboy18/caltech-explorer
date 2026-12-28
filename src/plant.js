@@ -2,6 +2,81 @@ import { facade } from './campus'
 import { coolingTowers } from './cooling'
 import { hatches, housings, wings } from './utilityPlan'
 
+// A rounded fieldstone: a bevelled octagon standing proud of its mortar.
+function fieldstone({ b, pt }, u, v, w, h, color) {
+  const ring = (scale, r) =>
+    [[1, .45], [.55, 1], [-.55, 1], [-1, .45], [-1, -.45], [-.55, -1], [.55, -1], [1, -.45]]
+      .map(([i, j]) => pt(u + i * w * scale / 2, v + j * h * scale / 2, r))
+  const rim = ring(1, .075), cap = ring(.8, .103+.008*Math.cos(u*7+v*19))
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8
+    b.quad(rim[i], rim[j], cap[j], cap[i], color)
+  }
+  for (const i of [1, 2, 3])
+    b.quad(cap[0], cap[i * 2 - 1], cap[i * 2], cap[i * 2 + 1], color)
+}
+
+// Wilson side of the taller wing at grade, after a 2018 Wilson photo. Heights
+// are world Y. Grade falls from about -5.07 to -5.21, so feet run to -5.36.
+function wilsonEntry(b, { pt, box }, { z, len, base }) {
+  const foot = -5.36, sillY = -4.02, head = -2.82, doorHead = -2.81
+  const stone = [462.52, 466.1], door = [469.34, 472.08], split = 470.15, leaf = .94
+  const end = z + len / 2
+  const metal = '#2a2f31', glass = '#2e4044', plinth = '#9c8a74'
+  // z0..z1 along the wall, y0..y1 in height, r0..r1 out from the wall face.
+  const slab = (z0, z1, y0, y1, r0, r1, color) =>
+    box((z0 + z1) / 2 - z, (y0 + y1) / 2 - base, (r0 + r1) / 2, z1 - z0, y1 - y0, r1 - r0, color)
+  const post = (at, y0, y1) => slab(at - .0325, at + .0325, y0, y1, .08, .18, metal)
+
+  slab(z - len / 2, end, head, -2.38, 0, .09, metal) // Fascia up to the folded skin.
+
+  slab(...stone, foot, head, 0, .075, '#8f8272')
+  const rows = 10, course = (head - foot) / rows, width = stone[1] - stone[0]
+  for (let row = 0; row < rows; row++) {
+    // Vary the bond without consuming the campus vegetation seed.
+    const sizes=Array.from({length: row%2?10:11},(_,i)=>1+.29*Math.sin(5.43*row+i*2.76))
+    const total = sizes.reduce((sum, size) => sum + size, 0)
+    sizes.reduce((left, size, i) => {
+      const w = width * size / total
+      fieldstone({ b, pt }, left + w / 2 - z, foot + (row + .5) * course - base,
+        w - .012, course - .012, ['#c2a57f', '#b39673', '#cdb38e','#a39486','#baaa98'][(row*2+i*3) % 5])
+      return left + w
+    }, stone[0])
+  }
+
+  for (const [from, to] of [[stone[1], door[0]], [door[1], end]]) {
+    slab(from, to, foot, sillY, 0, .08, plinth)
+    slab(from, to, sillY, head, .08, .12, glass)
+    for (const y of [sillY + .03, head - .03])
+      slab(from, to, y - .03, y + .03, .08, .15, metal)
+  }
+  // North of the door the last pane is narrow; south of it spacing wanders.
+  for (const at of [stone[1] + .035, 467.3, 468.5]) post(at, sillY, head)
+  const run = end - door[1], n = Math.round(run / 1.37)
+  const gaps = Array.from({ length: n }, (_, i) => [1.04, .93, 1.1, .91, 1.02][i % 5])
+  const total = gaps.reduce((sum, gap) => sum + gap, 0)
+  gaps.reduce((at, gap, i) => {
+    const next = at + run * gap / total
+    post(i === n - 1 ? end - .035 : next, sillY, head)
+    return next
+  }, door[1])
+
+  // Recessed-looking door set: fixed north pane, then a pair of leaves.
+  slab(...door, foot, doorHead, .08, .11, glass)
+  slab(...door, foot, -5.02, .11, .134, metal)
+  slab(...door, doorHead - .07, doorHead, .08, .15, metal)
+  for (const at of [door[0] + .035, split - .035, door[1] - .025]) post(at, foot, doorHead)
+  for (const [i, left] of [split, split + leaf].entries()) {
+    const right = left + leaf
+    for (const at of [left + .035, right - .035])
+      slab(at - .03, at + .03, foot, doorHead - .07, .11, .15, metal)
+    slab(left, right, -5.02, -4.86, .11, .16, '#8b8d8a') // Kick rail.
+    const grip = i === 0 ? right - .14 : left + .14
+    slab(grip - .018, grip + .018, -4.35, -3.85, .15, .18, '#b9bbb7')
+    for(const at of [-4.30,-3.90])slab(grip-.015,grip+.015,at-.017,at+.017,.109,.155,metal)
+  }
+}
+
 // Facilities photo 022 shows folded metal siding, a recessed window band
 // and stone piers at grade. The roof steps down near z=494 in the survey.
 export function morrisroe(b, { bounds: [l,t,r,d], base, h }) {
@@ -21,7 +96,8 @@ export function morrisroe(b, { bounds: [l,t,r,d], base, h }) {
     const { box,pt } = facade(b,x,base,z,yaw)
     const tall = top===h
     const bays=Math.round(len/2.22), pitch=len/bays
-    if (!hiddenBase) {
+    if (tall && yaw === -Math.PI/2) wilsonEntry(b, { pt, box }, { z, len, base })
+    else if (!hiddenBase) {
       box(0,1.04,.03,len-.32,2.1,.08,sill)
       for(let i=0;i<bays;i++){
         const u=(i+.5)*pitch-len/2
@@ -210,4 +286,31 @@ export function centralPlant(b) {
       b.box(l, (y - 4) / 2, t + 0.17 + i, 0.21, y + 4, 0.128, '#b6a48c')
   }
   coolingTowers(b)
+}
+
+// One broad crown in the fork of the Wilson path. Height from B23,
+// position estimated from the 2018 west view and the campus planting bed.
+export function morrisroeTree(trees,shade) {
+  const x=-236.43, z=471.88
+  trees.push([x,z,3,10.52,0,0,false,1.18])
+  shade(x,z,4.1,'#352b2270','#382e230c')
+}
+
+export function morrisroeBed(b,ground) {
+  // Short fieldstone edging along the two actual Y-shaped bed lines.
+  // The triangular island itself stays open to existing diagonal routes.
+  for(const path of [
+    [[-236.94,464.64],[-233.27,467.77],[-230.14,467.77]],
+    [[-236.76,477.91],[-233.25,473.88],[-230.13,473.89]]
+  ])for(let i=1;i<path.length;i++){
+    const [x,z]=path[i-1],[u,v]=path[i]
+    const length=Math.hypot(u-x,v-z), turn=Math.atan2(z-v,u-x)
+    const count=Math.ceil(length/.42),width=length/count
+    for(let j=0;j<count;j++){
+      const t=(j+.5)/count, a=x+(u-x)*t, c=z+(v-z)*t
+      const y=ground(a,c), h=.355+.024*Math.sin(13*a+c)
+      b.box(a,y+h/2-.073,c,width-.004,h+.146,.205,j%2?'#c5ad8d':'#b09d81',turn)
+      b.contacts?.box(a,c,width,.205,turn,y-.146,y+h)
+    }
+  }
 }

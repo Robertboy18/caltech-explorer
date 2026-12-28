@@ -278,6 +278,12 @@ export function terrainSampler({ relief, near }, data) {
       const w = T.MathUtils.smoothstep(Math.min(x+151,-131-x,z-223,240-z),0,5)
       h = blend(h, -.57 - .6*T.MathUtils.clamp((x+142.6)/2,0,1),w)
     }
+    // The two leaves and fixed panel on Morrisroe's Wilson side share
+    // a sill. Flatten only the two terrain triangles nearest that threshold.
+    if (x > -236 && x < -227 && z > 465 && z < 477) {
+      const margin = Math.min(x+236,-227-x,z-465,477-z)
+      h = blend(h, -5.11, T.MathUtils.smoothstep(margin,0,3))
+    }
     // South Mudd. Lower the approach, keeping the top tread at the colonnade.
     if(x>-231 && x<-217 && Math.abs(z-182.18)<5){
       const apron=-.83+.75*T.MathUtils.clamp((x+223.8)/1.8,0,1)
