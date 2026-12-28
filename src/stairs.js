@@ -8,6 +8,7 @@ import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { northPorch } from './northPorch'
+import { spaldingSteps } from './spaldingSteps'
 import { houseSteps } from './houseCourts'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
@@ -127,8 +128,7 @@ export function mappedStairs(b, data, survey, terrain) {
   dabneySteps(b)
   houseSteps(b)
   lindeStairs(b)
-  for (let i=0;i<4;i++)
-    b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
+  spaldingSteps(b,terrain)
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue

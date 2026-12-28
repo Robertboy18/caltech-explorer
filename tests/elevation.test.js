@@ -219,8 +219,18 @@ test('Cahill east overhang clears walkers outside the lobby and columns', () => 
 
 test('Spalding east steps rise to the automatic door and stop inside the vestibule', () => {
   for (let i = 0; i < 4; i++)
-    expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .15*i)
-  expect(!!at(-161, 227.3)).toBe(false)
+    expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .13*i)
+  expect(walk(-137.55,231.57)).toBeCloseTo(-.96)
+  expect(walk(-137.22,231.57)).toBeCloseTo(-1.065)
+  expect(walk(-136.92,231.57)).toBeCloseTo(-1.17,1)
+  // The projection is south of the doorway. The north end panel
+  // returns to a wall and the narrow backstop remains solid.
+  for (const z of [228.16,229.415,230.66]) {
+    expect(!!at(-161, z)).toBe(false)
+    expect(!!at(-162.2, z)).toBe(true)
+  }
+  expect(!!at(-159, 233)).toBe(true)
+  expect(!!at(-161, 227.3)).toBe(true)
   expect(!!at(-162.2, 227.3)).toBe(true)
   expect(!!at(-161, 233)).toBe(true)
 })
