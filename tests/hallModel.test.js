@@ -48,6 +48,17 @@ function bounds({ x, y, z, w, h, d, ry }) {
     v = (s * w + c * d) / 2
   return [x - u, x + u, y - h / 2, y + h / 2, z - v, z + v]
 }
+test('the date has a continuous stone backing flush with the east corner', () => {
+  const southAt = (x) => Math.max(...drawn.boxes.map(bounds)
+    .filter(([l,r,low,high,t,s])=>l<=x && x<=r && low<base+1.7 && high>base+1.7 && s<100 && t<99.46)
+    .map(box=>box[5]))
+  const edge=southAt(-67.42)
+  expect(edge).toBeCloseTo(99.45,4)
+  for(const x of [-68.38,-68.01,-67.67,-67.51]){
+    expect(southAt(x)).toBeCloseTo(edge,4)
+  }
+})
+
 const centre = (q) => [0, 1, 2].map((i) => q.v.reduce((sum, p) => sum + p[i], 0) / 4)
 
 test('the end faces take their lidar width and every face reaches the parapet', () => {

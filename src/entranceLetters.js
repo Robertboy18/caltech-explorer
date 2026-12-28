@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { lindeFace, lindeSill, lindeAxis } from './bridgePlan'
+import { datedCorner } from './hallPlan'
 import { keckPlaque } from './keckApproach'
 
 // Entrance labels share one transparent sheet.
@@ -74,6 +75,15 @@ export function entranceLetters(scene, buildings, ground) {
   label([8,351,816,27], [-86.49+2.98*a+.452*c,6.56,-33.37-2.98*c+.452*a],5.94,.196,angle,
     ['WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING'],
     '#25313a','center','sans-serif','bold ')
+  // The date on the polished return's south face, from the film at 1258.7 s.
+  const {left, right, face} = datedCorner
+  const yearX = (left + right) / 2
+  label([1064,208,72,40], [yearX,base('032',yearX,face)+datedCorner.height,face+.012], .64,.355,0,
+    ['1966'], '#cac8c1')
+  // Calder bridge's north plaques, from the film at 839 s. Crellin is east.
+  for (const [u, x, name] of [[1144,-109.36,'CRELLIN'], [1320,-116.16,'CHURCH']])
+    label([u,208,168,40], [x,base('030',x,19.23)+1.8,19.225], .37,.088,Math.PI,
+      [name], '#d8d2c2')
   const sheet = new T.CanvasTexture(map)
   sheet.colorSpace = T.SRGBColorSpace
   sheet.anisotropy = 4

@@ -1,6 +1,6 @@
 import { CanvasTexture, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace }
   from 'three'
-import { hall, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
+import { hall, datedCorner, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
   from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
@@ -282,6 +282,10 @@ function entryMat(b, pt, u, grade) {
 // these from the book return. Widths and offsets estimated from the walk.
 function southWindows(b, { box, pt }, west) {
   const east = 4.65
+  const { left, right, face } = datedCorner
+  // Close the south wall against the exposed end of the east wing.
+  const front = face - 92
+  box((left + right) / 2 + 77.5, 1.825, (front + 6.68) / 2, right - left, 5.05, front - 6.68, granite)
   box(0, 1.8, 6.68, 20.25, 5.1, 0.15, granite)
   for (const y of [1.12, 2.47, 3.82]) box(0, y, 6.76, 20.2, 0.016, 0.012, '#47484a')
   for (const [x, width, sill, lower] of [
