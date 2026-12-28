@@ -47,13 +47,31 @@ export function keckBuilding(b,o){
         bar(s*.87,v,.045,.45,H,wood)
       }
     }
+    // West j=1 at 249 s: 5 x 4 lights split 1+3+1, no shutters. Size is
+    // estimated; the sill is 1 m over the pavement at 5.1.
+    function wideSash(x,z){
+      const w=2.4,H=1.34,sill=6.1,v=sill+H/2,lit=w-.14
+      const bar=(u,h,t,W,B,D,c)=>b.box(x-t,h,z+u,W,B,D,c,-Math.PI/2)
+      bar(0,v,.03,w,H,.08,wood)
+      bar(0,v,.05,lit,H-.14,.06,'#384447')
+      for(const s of sides)bar(s*lit*.3,v,.08,.09,H-.02,.07,wood)
+      bar(0,sill-.03,.1,w+.12,.07,.2,'#4a3329')
+      b.fine?.(()=>{
+        for(const s of sides)bar(s*lit*.1,v,.07,.032,H-.04,.05,wood)
+        for(let j=-1;j<=1;j++)bar(0,v+j*(H-.14)/4,.068,w-.04,.032,.05,wood)
+      })
+    }
     for(let j=0;j<5;j++){
       sash(-79.02,-241+j*3.93,Math.PI/2,j===0||j===3)
       if(j===2)sash(-87.18,-241+j*3.93,-Math.PI/2,true)
     }
     for(const s of sides){
       if(s<0)sash(-93,-239.55+s*2.91,Math.PI)
-      for(let j=0;j<4;j++)sash(-87.7+s*2.92,-209.6-j*3.34,s*Math.PI/2,j===2)
+      for(let j=0;j<4;j++){
+        const x=-87.7+s*2.92,z=-209.6-j*3.34
+        if(s<0&&j===1)wideSash(x,z)
+        else sash(x,z,s*Math.PI/2,j===2)
+      }
     }
     sash(-80.96,-243.4,Math.PI)
     sash(-96.55,-239.55,-Math.PI/2)
