@@ -1,6 +1,8 @@
 // Broad Center 096, surveyed north edge, from east to west. The
 // entrance is aligned with the open walk. Distances are in metres.
 // s is positive out into the garden. Heights are in the campus datum.
+import { wingContact } from './broadWest.js'
+
 const X = -171.46,
   Z = -250.11
 const L = Math.hypot(45.69, 0.05)
@@ -33,6 +35,7 @@ export function broadRecess(x, z) {
 }
 
 export function broadPassage(x, z) {
+  if (x > -217.35 && x < -212.31 && z > -251.12 && z < -247.33) return true
   if (x < -197 || x > -186 || z < -251.1 || z > -247.7) return false
   // Let visitors round either jamb. Flare the clearance back out along
   // the face so the ordinary wall margin resumes beyond the canopy.
@@ -60,6 +63,10 @@ export function hoodHeight(x, z, pad = 0) {
 // Project the 36 raised frames, lights and sill lips, using the same
 // row heights and horizontal pitch as the metal cladding.
 export function broadContact(x, z, bottom, top, pad = 0.12) {
+  if (x < -209) {
+    const hit = wingContact(x, z, bottom, top, pad)
+    if (hit !== undefined) return hit
+  }
   if (x < -211 || x > -171 || z < -253 || z > -249 || top < 5.5 || bottom > 17.1) return
   let cap
   if (top >= canopy.under && bottom <= canopy.crown) {

@@ -45,16 +45,17 @@ export function teammateLanding(s, p, target, now) {
   const clearance = (at) => !blocked(at.x - 0.28, at.z) && !blocked(at.x + 0.28, at.z) &&
     !blocked(at.x, at.z - 0.28) && !blocked(at.x, at.z + 0.28)
   for (const tolerance of tolerances) for (const r of radii) {
-    // A thin lane between a hedge and a seat can be narrower than the
-    // ordinary angular spacing. On the last ground ring use fixed world
-    // angles at most one 12.5 cm mask cell apart, independent of facing.
-    const narrow = mode !== 1 && r === 3
-    if ((r === .6 || narrow) && tolerance < .55) continue
-    const count = narrow ? 152 : r ? (r > 5 ? 32 : tier || room || r < 1 ? 24 : 12) : 1
+    // Turning must not hide the only lane beside a rail or through a
+    // gap in a hedge. On the final ground search try fixed angles at
+    // most one 12.5 cm cell apart, always including the four axes.
+    const fine = mode !== 1 && !room && !tier && tolerance === .55 &&
+      (r === 3 || r === .6 || (r <= 1.6 && radii.includes(.6)))
+    if ((r === .6 || r === 3) && mode !== 1 && !fine) continue
+    const count = fine ? 4 * Math.ceil(4 * Math.PI * r) : r ? (r > 5 ? 32 : tier || room || r < 1 ? 24 : 12) : 1
     // A narrow north landing can have just one free lane directly
     // across the stair. Keep those two candidates when the target turns.
     for (let i = 0; i < count + (tier || bleachers ? 2 : 0); i++) {
-      const theta = i < count ? (narrow ? 0 : yaw) + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
+      const theta = i < count ? (fine ? 0 : yaw) + (Math.PI * 2 * i) / count : i === count ? Math.PI / 2 : -Math.PI / 2
       const at = packPose({
         room,
         mode: 0,

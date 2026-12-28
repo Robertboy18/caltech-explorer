@@ -1,3 +1,4 @@
+import { broadLanding } from './broadLanding'
 import { studySteps } from './mooreStudySteps'
 import { poolSteps } from './poolSteps'
 import { armsSteps } from './armsSteps'
@@ -137,6 +138,7 @@ export function mappedStairs(b, data, survey, terrain) {
   lindeStairs(b)
   spaldingSteps(b,terrain)
   studySteps(b)
+  broadLanding(b)
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue

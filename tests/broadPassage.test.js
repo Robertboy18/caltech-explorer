@@ -5,7 +5,10 @@ import { placeBuilding } from '../src/foundations'
 import { buildingIndex, inside, settledAltitude, roofAt } from '../src/geo'
 import { broadRoofEdge } from '../src/broadCenter'
 import { flightBlocked, obstruction } from '../src/navigation'
-import { canRide } from '../src/motion'
+import { teammateLanding } from '../rooms/teleport.js'
+import { createWorld } from '../rooms/world.js'
+import { ground } from '../rooms/playfield.js'
+import { canRide, ride } from '../src/motion'
 import { arrivalBlock, staticBlock, flightBlock } from '../rooms/playfield.js'
 
 const o = structuredClone(data.buildings.find((v) => v.code === '096'))
@@ -173,4 +176,147 @@ test('the raised frames, glass and sills stop the viewer before the metal wall',
     expect(flight(...point(t + 1.1, 0.13), 11)).toBe(false)
     expect(flight(...point(t, 0.45), 11)).toBe(false)
   }
+})
+
+test('the short walk from the north turns up five treads to the west landing', () => {
+  const path = [
+    [-213, -251.1],
+    [-213, -248.16],
+    [-216.08, -248.16],
+    [-216.08, -249.48],
+    [-214.38, -249.48],
+  ]
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [u, v] = path[i]
+    const yaw = Math.atan2(u - x, z - v)
+    for (let j = 0; j <= 50; j++) {
+      const X = x + ((u - x) * j) / 50,
+        Z = z + ((v - z) * j) / 50
+      expect(pose()(X, Z), String([X, Z])).toBeFalsy()
+      expect(arrivalBlock(X, Z)).toBe(false)
+      if (i === 2 && X < -213.6 && X > -215.38) {
+        for (const a of [yaw, yaw + Math.PI])
+          expect(canRide(X, Z, a, walk, pose(true, true))).toBe(true)
+      }
+    }
+  }
+  for (let j = 0; j < 5; j++) {
+    const x = -213.715 - 0.31 * j
+    expect(walk(x, -248.15)).toBeCloseTo(4.14 + 0.17 * j, 3)
+  }
+  expect(walk(-216.1, -249.4)).toBeCloseTo(4.82, 3)
+})
+
+test('the western roof setback is clear in flight but the three low guards are solid', () => {
+  for (const [x, z] of [
+    [-216, -248.2],
+    [-216.1, -249.36],
+    [-213.24, -249.38],
+  ]) {
+    expect(lookup(x, z)).toBeFalsy()
+    for (const y of [7.15, 12.4, 19.4]) {
+      expect(flight(x, z, y)).toBe(false)
+      expect(sharedFlight(x, z, y)).toBe(false)
+      const alt = y - walk(x, z)
+      expect(settledAltitude(lookup, walk, { x, z, alt })).toBeCloseTo(alt, 6)
+    }
+  }
+  for (const [x, z] of [
+    [-217.1, -248.8],
+    [-215.02, -250.02],
+    [-214.8, -248.93],
+    [-213.48, -249.6],
+  ]) {
+    expect(pose()(x, z)).toBe(true)
+    expect(flight(x, z, 6.24)).toBe(true)
+    expect(arrivalBlock(x, z)).toBe(true)
+    expect(sharedFlight(x, z, 6.24)).toBe(true)
+  }
+  for (const [x, z] of [
+    [-212.3, -249],
+    [-216, -247.15],
+    [-217.14, -247.38],
+  ]) {
+    expect(lookup(x, z, 7)).toBe(o)
+    expect(sharedFlight(x, z, 7)).toBe(true)
+  }
+})
+
+test('the recessed landing turns a bike uphill and leaves the toe on the pavement', () => {
+  const p = { x: -213.085, z: -248.06 - 0.765 - 2.3, yaw: Math.PI }
+  const block = pose(true, true)
+  ride(p, 0, 2.3, walk, block)
+  ride(p, Math.PI / 2, (0.765 * Math.PI) / 2, walk, block)
+  ride(p, 0, p.x + 216, walk, block)
+  expect(p.x).toBeCloseTo(-216, 2)
+  expect(p.z).toBeCloseTo(-248.115, 1)
+  expect(walk(p.x, p.z)).toBeCloseTo(4.82)
+  for (const z of [-249.6, -248.62, -248.3, -247.96]) {
+    for (const x of [-213.57, -213.55, -213.51, -213.48]) {
+      expect(ground(x, z), String([x, z])).toBeCloseTo(walk(x, z), 1)
+    }
+  }
+})
+
+test('all six bays of west shades and both faces of stair glazing stop a flight', () => {
+  const probes = [
+    [-215.72, -247.47, 8.275],
+    [-217.22, -246.07, 12],
+    [-214.79, -247.57, 19.72],
+  ]
+  for (let k = 0; k < 6; k++)
+    for (const high of [8.2, 12.35, 17.25])
+      for (let i = 0; i < 6; i++) {
+        const t = (i + 0.5) / 6,
+          z = -240.39 + k * 3.05
+        probes.push([-217.15 + (0.03 * (z + 250.06)) / 26.92 - 0.09 - 0.91 * t, z, high - 1.08 * t])
+      }
+  for (const [x, z, y] of probes) {
+    expect(flight(x, z, y), String([x, z, y])).toBe(true)
+    expect(sharedFlight(x, z, y)).toBe(true)
+    const alt = settledAltitude(lookup, walk, { x, z, alt: y - walk(x, z) })
+    expect(flight(x, z, walk(x, z) + alt)).toBe(false)
+  }
+  for (const [x, z, y] of [
+    [-218.13, -240.39, 6.59],
+    [-217.93, -238.93, 7.39],
+    [-218.49, -240.39, 7.36],
+    [-215.75, -247.85, 13.6],
+  ]) {
+    expect(flight(x, z, y), String([x, z, y])).toBe(false)
+    expect(sharedFlight(x, z, y)).toBe(false)
+  }
+})
+
+test('a teammate approaching a narrow deck can arrive as the target turns', () => {
+  const s = {
+    world: createWorld(Date.UTC(2026, 11, 20, 22)),
+    players: [{ id: 1 }, { id: 2 }],
+    carts: [],
+  }
+  const [a, b] = s.players
+  const pl = (x, z, yaw) => ({
+    x,
+    y: walk(x, z),
+    z,
+    mode: 0,
+    yaw,
+    sitting: false,
+    pitch: 0,
+    room: '',
+  })
+  a.pose = pl(0, 0, 0)
+  for (const [x, z] of [
+    [-214.6, -249.22],
+    [-214.4, -249.52],
+    [-214.2, -249.62],
+  ])
+    for (const yaw of [0, 0.78, 0.79, 0.8, -0.79, 1.57, 2.4]) {
+      b.pose = pl(x, z, yaw)
+      const jump = teammateLanding(s, a, b, 500)
+      expect(jump, String(yaw)).toBeDefined()
+      expect(pose()(jump.x, jump.z)).toBe(false)
+      expect(Math.abs(jump.y - walk(jump.x, jump.z))).toBeLessThan(0.05)
+    }
 })

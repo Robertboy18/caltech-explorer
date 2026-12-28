@@ -6,6 +6,8 @@
 // Unseen east surfaces repeat the south wall, with a lower metal wing.
 // The 2011, 2017 and walking tour photos put the wing's parapet about a metre
 // under the stone block's.
+import { corner, westSetback } from './broadLanding'
+import { stairLights, westLights, firstShade, shadePitch, glassSide, glassTurn } from './broadWest'
 import { broadNorth } from './broadNorth'
 import { notch, broadRecess, hoodHeight, center, recess as northRecess } from './broadEntrance'
 import { engrave, ink } from './broadLettering'
@@ -74,7 +76,7 @@ function balustrade(o) {
 // Collision. The western blocks step down in front of the three-storey block
 // and the tower. `v` is the height above the eastern block's datum.
 export const broadOpen = (x, z, v) =>
-  broadRecess(x,z) ||
+  westSetback(x,z) || broadRecess(x,z) ||
   // No geometry stands between the annex and the north wing.
   (x < -209.71 && z < annexNorth && z > -223.14) ||
   (x < tower.west && z > (x < -209.71 ? annexNorth : middle) && v > (x < divide ? 7 : 10.5)) ||
@@ -123,9 +125,11 @@ function bandWest(b, y, x, z, Z, heights) {
 // The wing's flat roof, and the stone face where the main block steps above it.
 function wingRoof(b, o) {
   const y = o.base, low = o.h - wing.drop
-  const [, west, corner] = o.p
+  const rear = o.p[2]
   const at = ([x, z]) => [x, y + low, z]
-  b.quad(at(corner), at([wing.east, -223.15]), at([wing.east, wing.north]), at(west), flat)
+  const joint=at([wing.east,corner.wall])
+  b.quad(at(rear), at([wing.east, -223.15]), joint, at([corner.west,corner.wall]), flat)
+  b.quad(at([corner.east,corner.wall]), joint, at([wing.east,wing.north]), at([corner.east,wing.north]), flat)
   // From just under the lower roof to the main parapet, behind the north wall.
   const foot = low - .1, head = o.h + .2, north = wing.north + .02, south = -223.15
   b.box(wing.east + .14, y + (foot + head) / 2, (north + south) / 2, .28, head - foot, south - north, limestone)
@@ -274,37 +278,72 @@ function metalWall(o, L, plane, u = 0) {
   for (let v = .3; v < top; v += .95) plane(u, v, L, .035, .012, joint)
 }
 
+// The stair glazing turns around the setback. Absolute sills follow the
+// survey. The near-corner louvres are estimated from the walk.
+function stairGlass(o, plane, box, u, width) {
+  for (const [base, head, n] of stairLights) {
+    const v = base - o.base,
+      h = head - base,
+      step = h / n
+    const left = u - width / 2
+    plane(left - 0.05, v - 0.05, width + 0.1, h + 0.1, 0.054, '#292e31')
+    plane(left, v, width, h, 0.073, n === 3 ? '#27353c' : deepPane)
+    for (let i = 0; i <= n; i++) box(u, v + step * i, width + 0.075, 0.044, 0.102, 0.046, frame)
+    for (const s of sides) box(u + (s * width) / 2, v + h / 2, 0.048, h + 0.03, 0.104, 0.053, frame)
+    if (base < 14) {
+      for (let j = 0; j < 4; j++)
+        box(u, v + h - (step * (j + 0.5)) / 4, width - 0.07, 0.054, 0.105, 0.019, '#586769')
+    }
+  }
+}
+
+// Reuse the outline's axes for the three new faces. Metal joints turn
+// the corners. End coping covers the full width of the side coping.
+function wingSection(o, plane, box, offset, back, len, end) {
+  const panel = (u, v, w, h, s, c) => plane(offset + u, v, w, h, s - back, c)
+  const part = (u, v, w, h, s, d, c) => box(offset + u, v, w, h, s - back, d, c)
+  metalWall(o, len, panel)
+  const top = o.h - wing.drop + 0.2
+  const trim = end ? 0.5 : -0.5
+  part(len / 2, top + 0.06, len + trim, 0.12, 0, 0.5, coping)
+  rail(part, len, top)
+  return [panel, part]
+}
+
 // West face of the north lab wing: grey panels and slatted sunshades.
 function westWing(b, o, L, plane, box, pos) {
+  const cut = corner.depth,
+    visible = L - cut
+  wingSection(o, plane, box, 0, corner.width, cut, false)
+  const [panel, part] = wingSection(o, plane, box, cut, 0, visible, false)
+  stairGlass(o, panel, part, glassSide, 2.12)
   const top = o.h - wing.drop
-  metalWall(o, L, plane)
-  copingLine(box, L, top + .2)
-  rail(box, L, top + .2)
-  // The floors keep the stone block's spacing; only the parapet is lower.
-  const w = L / 7, fh = o.h / 3
-  for (let u = w; u < L - 1; u += w) plane(u - .025, -4, .05, top + 4, .014, joint)
-  // Continuous stair glazing at the north end.
-  plane(w / 2 - 1.14, .17, 2.28, top - .55, .075, '#292e31')
-  plane(w / 2 - 1.08, .24, 2.16, top - .7, .101, deepPane)
-  for (let j = 1; j < 18; j++)
-    box(w / 2, top * j / 18, 2.3, j % 6 ? .055 : .17, .12, .05, frame)
-  for (let k = 1; k < 7; k++)
-    for (let j = 0; j < 3; j++) {
-      const u = (k + .5) * w, sill = j * fh + fh * .24, top = sill + 1.78
-      plane(u - .62, sill, 1.24, 1.72, .075, '#292e31')
-      plane(u - .56, sill + .068, 1.12, 1.585, .101, pane)
-      box(u, sill, 1.42, .1, .15, .34, '#bbc4ca')
+  const pitch = shadePitch,
+    first = firstShade
+  for (let j = 0; j < 6; j++)
+    plane(first + (j - 0.5) * pitch - 0.025, -4, 0.05, top + 4, 0.014, joint)
+  for (let k = 0; k < 6; k++) {
+    const u = first + k * pitch
+    for (const [bottom, head] of westLights) {
+      const sill = bottom - o.base,
+        top = head - o.base,
+        h = top - sill
+      plane(u - 0.62, sill, 1.24, h, 0.075, '#292e31')
+      plane(u - 0.56, sill + 0.068, 1.12, h - 0.135, 0.101, pane)
+      box(u, sill, 1.42, 0.1, 0.15, 0.34, '#bbc4ca')
       for (const s of sides) {
-        box(u + s * .65, sill + .86, .08, 1.76, .1, .17, '#d2d8da')
-        box(u + s * .63, top - 1.07, .045, .045, .52, .94, '#59636d')
+        box(u + s * 0.65, sill + h / 2, 0.08, h + 0.04, 0.1, 0.17, '#d2d8da')
+        box(u + s * 0.63, top - 1.07, 0.045, 0.045, 0.52, 0.94, '#59636d')
       }
-      const edge = (side, t) => pos(u + side * .72, top - 1.08 * t, .09 + .91 * t)
+      const edge = (side, t) => pos(u + side * 0.72, top - 1.08 * t, 0.09 + 0.91 * t)
       for (let i = 0; i < 6; i++) {
-        const a = i / 6, d = (i + 1) / 6
+        const a = i / 6,
+          d = (i + 1) / 6
         b.quad(edge(-1, d), edge(1, d), edge(1, a), edge(-1, a), '#8896a4')
-        box(u, top - 1.08 * d, 1.45, .036, .09 + .91 * d, .04, '#657381')
+        box(u, top - 1.08 * d, 1.45, 0.036, 0.09 + 0.91 * d, 0.04, '#657381')
       }
     }
+  }
 }
 
 // The south end of the north wing shows behind the annex roof.
@@ -412,17 +451,19 @@ function northFace(b, o, L, plane, box, pos, ground) {
   const east = L - wingWidth
   broadNorth(b, o, plane, box, pos, ground, east)
   const { left, right, back, width } = northRecess
-  const cap = o.h + .26
-  for (const [start,end] of [[0,left],[right,east]])
-    box((start+end)/2,cap,end-start,.12,0,.5,coping)
-  for (const u of [left-.25,right+.25])
-    box(u,cap,.5,.12,(back-.25)/2,-back-.25,coping)
-  box(center,cap,width+1,.12,back-.25,.5,coping)
-  metalWall(o, wingWidth, plane, east)
-  const along = (u, ...rest) => box(east + u, ...rest)
-  const top = o.h - wing.drop
-  copingLine(along, wingWidth, top + .2)
-  rail(along, wingWidth, top + .2)
+  const cap = o.h + 0.26
+  for (const [start, end] of [
+    [0, left],
+    [right, east],
+  ])
+    box((start + end) / 2, cap, end - start, 0.12, 0, 0.5, coping)
+  for (const u of [left - 0.25, right + 0.25])
+    box(u, cap, 0.5, 0.12, (back - 0.25) / 2, -back - 0.25, coping)
+  box(center, cap, width + 1, 0.12, back - 0.25, 0.5, coping)
+  const forward = wingWidth - corner.width
+  wingSection(o, plane, box, east, 0, forward, true)
+  const [panel, part] = wingSection(o, plane, box, east + forward, corner.depth, corner.width, true)
+  stairGlass(o, panel, part, corner.width - glassTurn, 2.39)
 }
 
 // One outline edge, numbered as in build.js. Edges 3 to 10 lie inside the

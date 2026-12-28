@@ -5,6 +5,7 @@ import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPla
 import { courtLights } from '../src/diningStair.js'
 import { courtPanels } from '../src/courtGuard.js'
 import { eastPanels } from '../src/mooreLinkPlan.js'
+import { broadGuards, corner } from '../src/broadLanding.js'
 import { broadPanels } from '../src/broadEntrance.js'
 import { armsPanels } from '../src/armsRoof.js'
 import { flemingPassage } from '../src/southHouses.js'
@@ -44,7 +45,16 @@ export function flightPanels(buildings, ground) {
   solid(left,right,rear,rear+.75,top)
   solid(left,right,front,rear,top,house.base+soffit)
   const broad=buildings.find(b => b.code==='096')
-  if (broad) broadPanels(solid,broad)
+  if (broad) {
+    broadPanels(solid,broad)
+    // Stepped guard and the two measured faces behind the landing.
+    for (const {x,z,w,d,top,bottom} of broadGuards)
+      solid(x-w/2,x+w/2,z-d/2,z+d/2,top,bottom)
+    const wing = broad.base + broad.h - 1 + .32 + .45
+    const inset=(corner.depth+1)*.03/26.92 // west wall taper across this strip
+    solid(corner.west+inset,corner.east,corner.wall,corner.wall+1,wing)
+    solid(corner.east,corner.east+1,corner.north,corner.wall+1,wing)
+  }
   const arms = buildings.find(b => b.code === '025')
   if (arms) armsPanels(solid,arms.p)
   return panels
