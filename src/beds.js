@@ -202,6 +202,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if ((x> -88 && x< -64.6 && z>3.1 && z<30) || // Gates Annex mulch and walks
         (x> -237 && x< -234 && z>469 && z<473.92) ||
         (x> -113.4 && x< -111.18 && z>151 && z<164.4) ||
+        (x> -129.9 && x< -124.97 && z>142.13 && z<144.63) || // Arms screen
         (x> -136.19 && x< -131.45 && z>144.22 && z<147.83) ||
         (x> -123.35 && x< -117.23 && z>143.99 && z<154.2) || // West Bridge furniture
         // Bare banks and the raised bridge at Schlinger.

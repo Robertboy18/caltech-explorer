@@ -1,6 +1,9 @@
 import { wilsonGateBarrier, wilsonPavilions, courtWall } from './wilsonGate'
 import { hedge, vines } from './walkDetails'
 import { lindeCourt } from './lindeCourt'
+import { armsPortal } from './armsPortal'
+import { armsLanding } from './armsSteps'
+import { southDeck } from './armsCrown'
 // The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
 // campus.json. Bay counts, reveals and dome profile are photographic estimates.
 // https://www.gps.caltech.edu/about/visit (North Mudd)
@@ -102,6 +105,20 @@ function arch(b, pos, u, y, radius, top, thickness, trim = true) {
   }
 }
 
+function courtSash(plane,box) {
+  return function sash(u,y,w,h,d=0){
+    const steel='#412e29'
+    plane(u-w/2,y,w,h,d+.02,'#262120')
+    plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
+    for(let i=1;i<4;i++){
+      const bar=i===2?.055:.022
+      plane(u+w*(i-2)/4-bar/2,y,bar,h,d+.055,steel)
+    }
+    for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
+    box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
+  }
+}
+
 // Use the Bechtel Mall bays on the other Arms and Linde Laboratory walls.
 // Bay spacing outside the gallery is estimated from its nine arches.
 function mallBays(len, plane, box, lab, gallery=false) {
@@ -134,17 +151,7 @@ function mallBays(len, plane, box, lab, gallery=false) {
     box(u,y-.06,w+.31,.12,s+.08,.24,sandstone)
     box(u,y+h+.08,w+.29,.16,s+.07,.22,cream)
   }
-  function sash(u,y,w,h,d=0){
-    const steel='#412e29'
-    plane(u-w/2,y,w,h,d+.02,'#262120')
-    plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
-    for(let i=1;i<4;i++){
-      const bar=i===2?.055:.022
-      plane(u+w*(i-2)/4-bar/2,y,bar,h,d+.055,steel)
-    }
-    for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
-    box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
-  }
+  const sash = courtSash(plane,box)
   function upper(u, paired) {
     if(lab!=='024'){
       sash(u,5.02,1.43,2.37)
@@ -216,6 +223,31 @@ function returnBays(box,pos,upper,sash){
 export function labSides(o,i,len,plane,box,pos,ground){
   if(o.code==='037')return lindeHall(o,i,len,plane,box,pos,ground)
   const arms=o.code==='025'
+  if(arms && i>=3 && i<=5){
+    // Low two-storey wing. The east side repeats the filmed west sash.
+    const crown=southDeck-o.base
+    plane(0,-4,len,crown+4,0,stucco)
+    const trim=(u,w)=>{
+      box(u,crown-.23,w,.066,.04,.16,'#a59886')
+      box(u,crown-.15,w,.11,.061,.2,cream)
+    }
+    if(i===4){
+      armsPortal(box,len/2,armsLanding-o.base)
+      // Keep the projecting cornice clear of the door's raised crown.
+      const end=len/2-1.34
+      trim(end/2,end)
+      trim(len-end/2,end)
+    }else{
+      trim(len/2,len)
+      const sash=courtSash(plane,box)
+      for(const j of [.5,1.5,2.5]){
+        const u=j*len/3
+        sash(u,2.5-o.base,1.43,2.27)
+        sash(u,5.92-o.base,1.43,2.37)
+      }
+    }
+    return true
+  }
   const kerckhoff=o.code==='027'
   if(!arms && !kerckhoff && o.code!=='024')return false
   // Keep the eastern exit of the Arms gallery open.

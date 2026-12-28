@@ -43,6 +43,7 @@ import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
 import { hallContact } from './hallArcades'
 import { westGateRoof, wilsonContact } from './wilsonGate'
+import { armsHeight, armsTrim } from './armsRoof'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -79,6 +80,7 @@ function westResidence(x,z) {
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
   if (b.code === '040' && x>18.5) return b.base + 4.8
   if (b.code === '049') return synchrotronHeight(x,z)
@@ -145,8 +147,10 @@ export function settledAltitude(buildingAt, ground, { x, z, alt }) {
   if (roof !== undefined) {
     // A low canopy can overlap a taller wing. A reset must clear both
     // in one step, without pulling a safe low flight out of an arcade.
-    const wing = buildingAt(x,z,roof+2)
-    if (wing) roof = Math.max(roof,roofAt(wing,x,z,roof+2))
+    // The eye can clear the next lip while the lower probe still hits it.
+    const upper = buildingAt(x,z,roof+2)
+    const wing = upper || buildingAt(x,z,roof+1)
+    if (wing) roof = Math.max(roof,roofAt(wing,x,z,roof+(upper ? 2 : 1)))
   } else {
     // Above an open arcade the ground-level lookup can be empty even
     // while the camera's lower probe is still inside its upper storey.
@@ -374,6 +378,10 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
+      if(o.code==='025'){
+        const h=armsTrim(x,z,bottom,top)
+        if(h!==undefined)return h
+      }
       if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
         const cap=portalCap(o.code,x,z,bottom,top)
         if(cap!==undefined)return cap

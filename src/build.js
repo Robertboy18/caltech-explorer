@@ -93,6 +93,8 @@ import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
+import { armsGarden } from './armsGarden'
+import { armsRoof, armsReturn } from './armsRoof'
 import { equipment, parapet } from './roofs'
 import { roofDetails } from './roofDetails'
 import { courtArcades, courtPlantings } from './residenceArcades'
@@ -545,7 +547,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
     points = [roofEdge, ...holes].flat()
   const wilsonEdges = wilsonFront(b,o,ground)
   const hip = terra && !o.lab && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
-  if(o.lab) flightRoofs(b,o)
+  if (o.code === '025') {
+    armsRoof(b,o)
+    armsReturn(b,o)
+  } else if(o.lab) flightRoofs(b,o)
   else if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>
@@ -588,7 +593,10 @@ export function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
       if (o.code === '016') return
-      const [X, Z] = ring[(i + 1) % ring.length],
+      // Arms has a low projection at the foot of its east wall.
+      const east = o.code==='025' && ring===p
+      if (east && i>=6 && i<=9) return
+      const [X, Z] = east && i===5 ? p[10] : ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
       if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,trim)
@@ -710,7 +718,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['025','069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)
@@ -1577,6 +1585,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   chenBenches(decor, ground)
   tolmanTables(decor, ground)
   tolmanShades(decor, ground)
+  armsGarden(decor, ground)
   bridgeShade(decor, ground)
   bridgeBank(decor,ground)
   await pause()

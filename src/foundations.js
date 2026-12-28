@@ -1,4 +1,5 @@
 import { middleStep, spaldingDeck, spaldingEntry } from './spaldingPlan'
+import { armsDeck, armsPeak } from './armsRoof'
 import { northScreen, serviceDoors } from './synchrotronWing'
 import { mooreDeck, moorePeak } from './mooreRoof'
 import { towerTop } from './bridgePlan'
@@ -265,6 +266,10 @@ export function placeBuilding(o, ground) {
     // equipment and the flight ceiling together at the placed roof datum.
     o.equipment = residenceEquipment
     o.top = o.base + residencePeak
+  }
+  if (o.code === '025') {
+    o.h = armsDeck - o.base
+    o.top = armsPeak
   }
   if (o.code === '033E') o.top = towerTop
   if (o.code === '049') o.top = northScreen
