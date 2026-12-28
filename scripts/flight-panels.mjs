@@ -2,6 +2,8 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { keckBeds, keckRacks } from '../src/keckBeds.js'
+import { keckSeats } from '../src/keckSeats.js'
 import { labApproaches } from '../src/labStoops.js'
 import { crossingRails } from '../src/tennisCrossing.js'
 import { brownSolids } from '../src/brownBays.js'
@@ -45,6 +47,11 @@ export function flightPanels(buildings, ground) {
     // The landing and rails were built from bare terrain. A second pass
     // using the finished tread tops would add the climb twice.
     labApproaches({box(){},tread(){},steps:{add(){},solids:{box,wall:box}}},ground.terrain)
+  }
+  if (buildings.some(o=>o.code==='078')) {
+    keckBeds(probe,ground.terrain)
+    keckRacks(probe,ground.terrain)
+    keckSeats({...probe,bench(x,z,y,w,d,a){box(x,z,w,d,a,y-.65,y+.05)}},ground.terrain)
   }
   crossingPosts(probe,ground)
   athenaeumGate(probe,ground)

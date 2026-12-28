@@ -129,6 +129,15 @@ export function terrainSampler({ relief, near }, data) {
     if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
     if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
+    // C45 and LA-B23. The kerb rises into raised beds at both sides of
+    // Keck. Follow the eastward fall of the paving between their faces.
+    if (x > 57 && x < 69 && z > -78 && z < -64) {
+      const floor = .60 - .031 * (x-58)
+      // Follow the existing grade to the recessed door at Z -71.31.
+      const jamb = T.MathUtils.smoothstep(Math.abs(z+71.31),.85,3)
+      const edge = Math.min(x-57.9 + .9*jamb, (69-x)/2, z+78, -64-z)
+      h = blend(h, floor, T.MathUtils.smoothstep(edge,0,1))
+    }
     if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.

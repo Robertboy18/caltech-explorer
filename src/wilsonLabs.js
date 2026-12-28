@@ -1,3 +1,4 @@
+import { keckRacks } from './keckBeds'
 import { spaldingEastFace } from './spaldingDoors'
 import { steeleWest, steeleReturn } from './steeleWest'
 import { steeleWalk } from './steeleWalk'
@@ -425,12 +426,8 @@ export function streetGardens(b,g){
     }
     hedge(b,g,x0+d*3.94,-30.9,d*3.3,0,1.24)
   }
-  // Spalding east. The two flights in mappedStairs leave a narrow
-  // planter at the north turn and the original bed on the south.
-  for (const [z,d] of [[1.865,.45],[14.86,1.2]]) {
-    b.box(102.26,g(101,8.48)+.19,z,3.1,1.01,d,white)
-    hedge(b,g,101.3,z,2,0,1.15,true)
-  }
+  // Follow the shortened north planter and the return on the south.
+  for (const z of [1.865,15.22]) hedge(b,g,101.3,z,2,0,1.15,true)
   // Narrow terracotta skirting, .15–.22m above grade, just proud of the
   // landing face and the south hedge foot. The flight between stays clear.
   for(const [x,z0,z1,n] of [[103.61,5.18,11.78,11],[103.825,14.26,15.46,2]]){
@@ -512,13 +509,11 @@ export function streetGardens(b,g){
     hedge(b,g,68.7+s*6,-.3,s*15,0,.86)
   }
   wilsonFlights(b,g,y+.745)
+  keckRacks(b,g)
   for(let j=0;j<6;j++){
-    rack(b,g,62+j*.96,-66)
     rack(b,g,86+j*.92,-81)
     rack(b,g,60+j*.93,-2.51)
-    b.box(63+j*.107,g(63,-78)+.51,-78,.091,.11,2.41,'#935836')
   }
-  for(const s of sides)b.box(63.3,g(63,-78)+.21,-78+s*.91,.51,.48,.11,iron)
   lamp(b,g,85,-70)
   b.box(75,-.01+g(75,-2)+1.4,-2,.29,2.9,.29,'#2068ae')
   steeleWalk(b,g)

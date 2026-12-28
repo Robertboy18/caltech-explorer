@@ -195,6 +195,7 @@ try {
         [-180, 96, -177, 99], // South-side tree well
         [-63.5, 99, -62, 101], [-62, 81, -60, 83], // Lamps by the west pool stairs
         [-37, 81, -35, 83], [-37, 100, -35, 102], // Lamps near the bridge
+        [58, -81, 67, -63], // Keck entrance and raised borders
         [34, 114, 38, 124], [90, 75, 93, 78], [100, 4, 104, 12], // Pond, Gates south and Spalding east
         [3, 123, 13.5, 127.8], // Linde end pier, arch and Kellogg rails
         [53, 75, 61, 79], // Gates–Thomas walls and stair

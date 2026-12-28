@@ -83,6 +83,24 @@ export function gatesStoop(b, ground) {
 export function labApproaches(b, ground) {
   spaldingStoop(b, ground)
   spaldingEastStair(b, ground)
+  eastPlanters(b, ground)
   gatesStoop(b, ground)
   guggenheimRamp(b, ground)
+}
+
+// Recess the south planter behind the stair turn. Its narrow return
+// still reaches the end of the terracotta skirting in the east view.
+function eastPlanters(b, g) {
+  const north = g(102.26, 1.865)
+  const south = g(102.26, 15.22)
+  for (const [x, z, w, d, y, rise] of [
+    [102.26, 1.865, 3.1, 0.45, north, 0.42],
+    [102.16, 15.22, 2.9, 0.48, south, 0.72],
+    [103.71, 14.86, 0.2, 1.2, south, 0.72],
+  ]) {
+    const bottom = y - 0.25,
+      top = y + rise
+    b.box(x, (top + bottom) / 2, z, w, top - bottom, d, '#ede6d8')
+    b.steps.solids.wall(x, z, w, d, 0, bottom, top)
+  }
 }
