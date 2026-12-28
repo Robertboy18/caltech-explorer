@@ -180,21 +180,69 @@ function hotIsland(kit) {
 function display({ box, panel }, x, y, z, heading, lines) {
   box(x, y, z, 1.41, 0.87, 0.073, iron)
   const map = painted(768, 456, (g, w, h) => {
-    g.fillStyle = '#132641'
+    g.fillStyle = '#08112a'
     g.fillRect(0, 0, w, h)
-    g.fillStyle = '#eb6b2f'
-    g.fillRect(0, 0, w, 17)
-    g.fillRect(37, 132, w - 74, 3)
-    g.fillStyle = '#f7ead7'
-    g.font = 'bold 68px sans-serif'
-    g.fillText(heading, 36, 102)
-    g.font = '40px sans-serif'
-    for (const [i, line] of lines.entries()) g.fillText(line, 38, 206 + 63 * i)
-    g.fillStyle = '#ee7533'
-    g.font = 'bold 29px sans-serif'
-    g.fillText('Caltech Dining', 38, 416)
+    g.fillStyle = '#c44a26'
+    g.fillRect(0, 18, w, 68)
+    // Reproduce the hanging screens' linked hexagons and warm header
+    // with original lettering. No menu photo, price or calendar date.
+    g.strokeStyle = '#658abb'
+    g.lineWidth = 4
+    g.beginPath()
+    for (let y = 172; y < h + 80; y += 142) {
+      for (let i = 0; i <= 6; i++) {
+        const a = i * Math.PI / 3
+        const u = 44 + 82 * Math.cos(a)
+        const v = y + 82 * Math.sin(a)
+        if (i === 0) g.moveTo(u, v)
+        else g.lineTo(u, v)
+      }
+    }
+    g.stroke()
+    g.fillStyle = '#fbf4eb'
+    g.font = 'bold 52px sans-serif'
+    g.fillText(heading, 23, 69, w - 48)
+    g.font = '44px sans-serif'
+    for (const [i, line] of lines.entries()) g.fillText(line, 160, 177 + 70 * i, w - 184)
+    g.fillStyle = '#9cbbe6'
+    g.font = 'bold 28px sans-serif'
+    g.fillText('Caltech Dining', 160, 421)
   })
   panel(x, y, z + 0.038, 1.356, 0.799, map)
+}
+
+// Round griddle beneath the right extractor, from the 2025 service clip.
+// The kitchen's access block already covers its footprint.
+function griddle({ box, drum, oval }) {
+  const x = 1.58,
+    z = -19.45
+  box(x, 0.006, z, 1, 0.012, 1, '#9f2b25')
+  drum(x, 0.343, z, 0.76, 0.686, 0.76, iron)
+  drum(x, 0.71, z, 1.42, 0.048, 1.42, '#55575a', 'metal')
+  drum(x, 0.81, z, 0.8, 0.152, 0.8, '#45464a', 'metal')
+  drum(x, 0.913, z, 1.1, 0.054, 1.1, '#1d1c1e', 'metal')
+  // Narrow lip around the catch tray. Rim and seam sizes are estimates.
+  for (let i = 0; i < 12; i++) {
+    const t = (i * Math.PI) / 6
+    const a = x + 0.675 * Math.sin(t),
+      b = z + 0.675 * Math.cos(t)
+    box(a, 0.743, b, 0.362, 0.018, 0.016, '#63666a', 'metal', t)
+  }
+  for (const t of [-0.7, 0, 0.7]) {
+    const a = x + 0.4 * Math.sin(t),
+      b = z + 0.4 * Math.cos(t)
+    box(a, 0.81, b, 0.008, 0.14, 0.006, '#2e2f32', 'metal', t)
+  }
+  // Small mounds of shredded cabbage and noodles, placed by eye.
+  for (const [u, v, color, accent, turn] of [
+    [-0.23, -0.04, '#d9d8ac', '#678142', 0.5],
+    [0.19, -0.16, '#d8b978', '#d8752f', -0.7],
+    [0.08, 0.22, '#d5d2a0', '#678142', 1.9],
+  ]) {
+    oval(x + u, 0.972, z + v, 0.2, 0.068, 0.17, color, 'matte', turn)
+    box(x + u, 1.006, z + v, 0.115, 0.008, 0.014, '#e8d49b', 'matte', turn + 0.6)
+    box(x + u + 0.035, 1.003, z + v + 0.028, 0.027, 0.012, 0.013, accent, 'matte', turn)
+  }
 }
 
 function kitchen(kit) {
@@ -265,6 +313,7 @@ function kitchen(kit) {
       box(a, 2.301, -19.931, 0.949, 0.031, 0.156, '#fff9df', 'light')
     }
   }
+  griddle(kit)
   casework(kit, -1.419, -16.971, 11.324, 1.088)
   for (const x of [-4.83, -1.71, 0.89, 2.903]) {
     box(x, 1.118, -16.953, 1.52, 0.282, 0.796, steel, 'metal')
@@ -289,14 +338,14 @@ function kitchen(kit) {
       0,
       2.821,
       0,
-      x < -7 ? 'Grill' : x < 0 ? 'Browne' : x > 3 ? 'Deli' : 'Stations',
+      x < -7 ? 'Grill' : x < 0 ? 'Browne' : x > 3 ? 'Deli' : 'Rotating specials',
       x < -7
-        ? ['Daily special', 'Mongolian BBQ']
+        ? ['Daily special']
         : x < 0
           ? ['Breakfast', 'Lunch', 'Dinner']
           : x > 3
             ? ['Sandwiches']
-            : ['Pizza', 'Sushi', 'Deli'],
+            : ['Plant based station', 'Mongolian BBQ'],
     )
   }
 }
