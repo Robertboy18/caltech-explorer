@@ -13,9 +13,27 @@ const laminate = '#d7ad75',
 const sides = [-1, 1],
   half = Math.PI / 2
 
+// Checkered public front from the dining videos, one column per bay.
+// Panels sit on the case body and stop at the underside of the granite.
+function checkerFront(box, left, front, w, columns) {
+  const strip = 0.05,
+    tall = 0.227
+  const wide = (w - 2 * strip) / columns
+  for (const u of [left + strip / 2, left + w - strip / 2])
+    box(u, 0.5005, front - 0.0215, strip, 3 * tall, 0.055, iron)
+  for (let row = 0; row < 3; row++)
+    for (let j = 0; j < columns; j++) {
+      const u = left + strip + (j + 0.5) * wide
+      const y = 0.841 - (row + 0.5) * tall
+      const tan = (row + j) % 2
+      box(u, y, front - 0.0245, wide, tall, 0.049, tan ? laminate : ivory, tan ? 'wood' : 'matte')
+    }
+}
+
 // Front-facing modular casework. The opening photo and the closer 2024
 // view share the two-tone fronts, inset plates, controls and square posts.
-function casework({ box, drum, solid }, x, z, w, d, stands = 0) {
+// A checker replaces the doors on that many bays from the left.
+function casework({ box, drum, solid }, x, z, w, d, stands = 0, checker = 0) {
   const front = z + d / 2
   solid(x, z, w + 0.082, d + 0.063)
   box(x, 0.083, z, w - 0.107, 0.161, d - 0.092, iron)
@@ -23,7 +41,8 @@ function casework({ box, drum, solid }, x, z, w, d, stands = 0) {
   box(x, 0.512, z - 0.022, w, 0.764, d - 0.054, laminate, 'wood')
   const panels = stands || Math.round(w / 0.8)
   const bay = w / panels
-  for (let i = 0; i < panels; i++) {
+  if (checker) checkerFront(box, x - w / 2, front, checker * bay, checker)
+  for (let i = checker; i < panels; i++) {
     const u = x + bay * (i - (panels - 1) / 2)
     for (const s of sides) {
       const a = u + s * 0.346 * bay
@@ -245,6 +264,33 @@ function griddle({ box, drum, oval }) {
   }
 }
 
+// Closed roll shutter behind the plate case. The case runs back through
+// this plane, so the curtain starts at its worktop. Rib pitch is an estimate.
+function shutter({ box }) {
+  const x = -8.21,
+    w = 1.94,
+    foot = 0.965,
+    pitch = 0.105,
+    ribs = 13
+  const h = ribs * pitch
+  box(x, foot + h / 2, -17.422, w, h, 0.014, '#7e7f7d', 'metal')
+  for (let i = 0; i < ribs; i++)
+    box(x, foot + (i + 0.5) * pitch, -17.409, w, 0.062, 0.012, '#9b9c99', 'metal')
+}
+
+// Pendants midway between the Browne screen and the left extractor.
+// Their drop keeps the shades visible below the screen from the aisle.
+function pendants({ box, cone }) {
+  const z = -18.12,
+    ceiling = 5.12,
+    top = 2.55
+  for (const x of [-6.17, -5.47]) {
+    box(x, (ceiling + top) / 2, z, 0.012, ceiling - top, 0.012, iron)
+    cone(x, top - 0.095, z, 0.14, 0.19, 0.14, '#7d5a26')
+    box(x, top - 0.196, z, 0.055, 0.012, 0.055, '#ffe2a6', 'light')
+  }
+}
+
 function kitchen(kit) {
   const { box, drum, solid } = kit
   // Stainless hood banks, hanging monitors and the rear counter return.
@@ -256,6 +302,7 @@ function kitchen(kit) {
   casework(kit, -8.171, -16.976, 1.93, 1.132)
   solid(-8.188, -19.47, 2.198, 5.728, false)
   box(-8.227, 2.003, -17.488, 2.201, 4.19, 0.118, ivory)
+  shutter(kit)
   for (let j = 0; j < 4; j++) {
     const x = -8.843 + j * 0.444
     for (let k = 0; k < 12; k++) drum(x, 0.976 + 0.019 * k, -16.904, 0.319, 0.018, 0.319, '#f3e4c2')
@@ -314,7 +361,8 @@ function kitchen(kit) {
     }
   }
   griddle(kit)
-  casework(kit, -1.419, -16.971, 11.324, 1.088)
+  pendants(kit)
+  casework(kit, -1.419, -16.971, 11.324, 1.088, 0, 4)
   for (const x of [-4.83, -1.71, 0.89, 2.903]) {
     box(x, 1.118, -16.953, 1.52, 0.282, 0.796, steel, 'metal')
     box(x, 1.268, -16.953, 1.521, 0.056, 0.807, iron)
