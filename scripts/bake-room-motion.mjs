@@ -136,6 +136,10 @@ try {
         [-171, -302, -160, -286], // Chen passage
         [-149, 130, -135, 144], // Linde terrace
         [-184, 4, -167, 8], // Church racks
+        [-215.7, 38.7, -211.5, 45.3], [-216.7, 17.1, -211.7, 23.6],
+        [-215.5, 62.5, -212.1, 66.6], [-230.4, 180, -226, 184.3], // Wilson flight rails
+        [-236.95, 469.6, -233.2, 473.9], // Morrisroe entrance
+        [-86, -38, -75.5, -20], // Schlinger bridge and bank trees
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs
@@ -205,6 +209,8 @@ try {
         [-20, -17, -17], [-19, -17, -16], [-15, -17, -16], // South terrace
         [-20, -20, -20], // Upper landing on the west side of Beckman
         [-10, 4, 4], // Chemistry court
+        [-11, -5, -4], [-10, -4, -3], // Schlinger bridge and stairs
+        [-29, 22, 23], [-27, 2, 2], [-27, 5, 5], [-27, 7, 8], // Wilson approaches
         [-9, -5, -4], [-8, -5, -4], [-7, -5, -4], [-6, -5, -4], // Lily pond approaches
         [12, -5, -4], [13, -5, -4], // Wilson labs
         [-6, 18, 18], [-3, 18, 18], // Bridge and Linde entrances
