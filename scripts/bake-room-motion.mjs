@@ -132,8 +132,8 @@ try {
       // 12.5 cm in small areas with rails, tables and narrow posts.
       const details = new Map()
       for (const [left, north, right, south] of [
-        [-37, 365, -33, 371], // Tennis ramp
-        [-126, 401, -112, 411], [-87, 413, -82, 415], // North Field pavilion and lights
+        [-40, 365, -33, 381], [-40, 391, -36, 399], // Tennis rail, crossing and verge
+        [-126, 401, -112, 411], [-110, 410, -74, 416], // Pavilion, hedge and gym piers
         [117, -28, 124, -23], [121, -19, 126, -18], // West steps and name board
         [125, -33, 148, -23], // Jorgensen porch and inclined rails
         [-221, -267, -219, -259], // Wilson posts across Broad Walk

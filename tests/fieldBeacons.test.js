@@ -5,6 +5,8 @@ import { isBulb } from '../src/lighting.js'
 
 const phone = { x: -83.07, z: 414.21 }
 const lamp = { x: -85.99, z: 414.35 }
+const west = { x: -99.4, z: 414.42 }
+const fixtures = [phone, lamp, west]
 // Sloped, so each fixture has to sample the ground at its own position.
 const ground = (x, z) => 2 + x * 0.01 + z * 0.002
 
@@ -25,10 +27,13 @@ const top = (parts) => Math.max(...parts.map((p) => p.y + p.h / 2))
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`)
 
-test('both fixtures stand on the ground at their surveyed positions', () => {
+test('all fixtures stand on the ground at their surveyed positions', () => {
   const { parts } = build()
-  assert.equal(near(parts, phone).length + near(parts, lamp).length, parts.length)
-  for (const at of [phone, lamp]) close(bottom(near(parts, at)), ground(at.x, at.z))
+  assert.equal(
+    fixtures.reduce((n, f) => n + near(parts, f).length, 0),
+    parts.length,
+  )
+  for (const at of fixtures) close(bottom(near(parts, at)), ground(at.x, at.z))
   for (const p of parts) {
     assert.ok([p.x, p.y, p.z, p.rx, p.rz, p.h].every(Number.isFinite))
     assert.ok(p.rx > 0 && p.rz > 0 && p.h > 0)
@@ -45,26 +50,29 @@ test('the phone column is narrow, 2.7 m tall and never emits', () => {
 })
 
 test('the lamp is pedestrian height with one bulb under its disk', () => {
-  const parts = near(build().parts, lamp)
-  const height = top(parts) - ground(lamp.x, lamp.z)
-  assert.ok(height > 2.5 && height < 4)
-  const bulbs = parts.filter((p) => isBulb(p.color))
-  assert.equal(bulbs.length, 1)
-  const disk = parts.reduce((a, p) => (p.rx > a.rx ? p : a))
-  assert.equal(isBulb(disk.color), false)
-  assert.ok(bulbs[0].rx < disk.rx)
-  close(bulbs[0].y + bulbs[0].h / 2, disk.y - disk.h / 2)
+  for (const fixture of [lamp, west]) {
+    const parts = near(build().parts, fixture)
+    const height = top(parts) - ground(fixture.x, fixture.z)
+    assert.ok(height > 2.5 && height < 4)
+    const bulbs = parts.filter((p) => isBulb(p.color))
+    assert.equal(bulbs.length, 1)
+    const disk = parts.reduce((a, p) => (p.rx > a.rx ? p : a))
+    assert.equal(isBulb(disk.color), false)
+    assert.ok(bulbs[0].rx < disk.rx)
+    close(bulbs[0].y + bulbs[0].h / 2, disk.y - disk.h / 2)
+    assert.ok(disk.h >= 0.21)
+  }
 })
 
 test('each fixture has a finite mast contact over its full height', () => {
   const { parts, circles } = build()
-  assert.equal(circles.length, 3)
+  assert.equal(circles.length, 5)
   const disk = near(parts, lamp).find((p) => p.rx === 0.31)
   const cap = circles.find(([x, z, r]) => x === lamp.x && z === lamp.z && r === disk.rx)
   assert.ok(cap)
   close(cap[3], ground(lamp.x, lamp.z) + 3.15)
   close(cap[4], top([disk]))
-  for (const at of [phone, lamp]) {
+  for (const at of fixtures) {
     const found = circles.find(([x, z]) => x === at.x && z === at.z)
     assert.ok(found && found.every(Number.isFinite))
     const [, , r, low, high] = found

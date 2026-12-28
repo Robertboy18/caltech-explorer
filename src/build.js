@@ -33,6 +33,8 @@ import { oliveLabFace, oliveEntries } from './oliveLabs'
 import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
+import { plantTennisWalk, fieldVerge } from './fieldGarden'
+import { brownBays } from './brownBays'
 import { westCanopy, plantWestWalk } from './hameetmanWalk'
 import { laneCanopy, plantMooreLane } from './mooreLane'
 import { plantMooreWalk } from './mooreWalk'
@@ -499,6 +501,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
+  if (o.code === '001') brownBays(b,o,ground)
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
@@ -1306,6 +1309,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   broadTrees(trees,patioShade)
   studyTrees(trees,patioShade)
   crossingTree(trees,patioShade,ctx)
+  plantTennisWalk(trees,patioShade)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1565,6 +1569,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   gardenDetails(decor, ground)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
+  fieldVerge(decor,ground)
   roadFronts(decor,ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {

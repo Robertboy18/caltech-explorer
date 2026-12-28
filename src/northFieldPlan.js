@@ -19,7 +19,7 @@ export const northField = {
   enclosure: {
     bounds: [-125.4, 402.12, -119.6, 409.76],
     top: 1.06,
-    base: 0.9,
+    stone: -2.98,
   },
 }
 const { grade, pavilion, enclosure } = northField
@@ -43,7 +43,6 @@ const [l, t, r, d] = [
   footprint[3] - base / 2,
 ]
 export const posts = [0, 1, 2, 3].flatMap((i) => [t, d].map((z) => [l + ((r - l) * i) / 3, z]))
-posts.push([r, (t + d) / 2])
 
 // Walking uses the low guard. A camera can enter the air between
 // the guard and eaves but must clear the posts, beam and both pitches.

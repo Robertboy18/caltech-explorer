@@ -3,6 +3,8 @@
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
 import { crossingRails } from '../src/tennisCrossing.js'
+import { brownSolids } from '../src/brownBays.js'
+import { vergeSolids, stopSolids } from '../src/tennisVerge.js'
 import { beacons } from '../src/fieldBeacons.js'
 import { courtLights } from '../src/diningStair.js'
 import { courtPanels } from '../src/courtGuard.js'
@@ -22,8 +24,15 @@ export function flightPanels(buildings, ground) {
     panels.push([l,r,t,b,base,cap])
   }
 
-  if (buildings.some(o=>o.code==='001')) {
-    crossingRails(ground,(x,z,w,d,_,low,high)=>solid(x-w/2,x+w/2,z-d/2,z+d/2,high,low))
+  const gym=buildings.find(o=>o.code==='001')
+  if (gym) {
+    const panel=(x,z,w,d,low,high)=>solid(x-w/2,x+w/2,z-d/2,z+d/2,high,low)
+    const box=(x,z,w,d,_,low,high)=>panel(x,z,w,d,low,high)
+    crossingRails(ground,box)
+    brownSolids(gym.base,panel)
+    const circle=(x,z,r,lo,hi)=>panel(x,z,r*Math.SQRT2,r*Math.SQRT2,lo,hi)
+    vergeSolids(ground,box,circle)
+    stopSolids(ground,box,circle)
     for (const {x,z,r,height,cap} of beacons) {
       const m = r * Math.SQRT1_2, y = ground(x,z)
       solid(x-m,x+m,z-m,z+m,y+height,y)

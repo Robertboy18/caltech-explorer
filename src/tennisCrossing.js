@@ -29,7 +29,7 @@ function heading([z, y], [Z, Y]) {
 
 // A light tube along a [z, y] path at constant x. Mitred rings keep its outer
 // face on one line through each bend, so a return cannot pass the end post.
-function tube(b, x, path) {
+export function tube(b, x, path, color = crossingFinish.metal) {
   const rings = path.map(([z, y], i) => {
     const before = heading(path[Math.max(0, i - 1)], path[Math.max(1, i)])
     const after = i < path.length - 1 ? heading(path[i], path[i + 1]) : before
@@ -44,7 +44,7 @@ function tube(b, x, path) {
   for (let i = 1; i < rings.length; i++)
     for (let k = 0; k < sides; k++) {
       const n = (k + 1) % sides
-      b.quad(rings[i - 1][k], rings[i - 1][n], rings[i][n], rings[i][k], crossingFinish.metal)
+      b.quad(rings[i - 1][k], rings[i - 1][n], rings[i][n], rings[i][k], color)
     }
 }
 

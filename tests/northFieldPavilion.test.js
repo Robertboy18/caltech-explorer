@@ -66,6 +66,7 @@ test('the pavilion sides stay open above the guard', () => {
     for (const p of [
       [x, grade + h, t + line],
       [x, grade + h, d - line],
+      [r - line, grade + h, z],
       [r - line, grade + h, z - 1.5],
       [r - line, grade + h, z + 1.5],
       [x, grade + h, z],
@@ -171,4 +172,13 @@ test('the two long eave beams are tied into the underside of the roof', () => {
       for (let y = pavilion.beam - 0.01; y < below - 0.001; y += 0.003)
         expect(inside(boxes, [x, y, z])).toBe(true)
   }
+})
+
+test('a narrow grille sits high above the panels and the base meets the footing', () => {
+  const face = west(draw())
+    .filter((o) => o.max[0] > -119.7 && o.min[2] <= 405 && o.max[2] >= 405)
+    .sort((a, b) => a.min[1] - b.min[1])
+  for (const h of [-2.98, -1.4, 0, 0.35, 0.76])
+    expect(face.some((o) => Math.abs(o.max[1] - h) < 0.01)).toBe(true)
+  expect(face.filter((o) => o.min[1] > 0.35 && o.max[1] < 0.76)).toHaveLength(3)
 })

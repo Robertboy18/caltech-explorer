@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tennisStop, stopSolids } from './tennisVerge'
 import { junctions } from './surfacePixels'
 export { junctions, crossingPaint, hollistonPaint, isStreet, refineCurbs, edgeDistances } from './surfacePixels'
 const pi = Math.PI
@@ -61,6 +62,11 @@ export function streetObjects(b, ground) {
     b.contacts?.circle(x, z, 0.085, y - 0.1, y + h)
   }
   medianPosts(b, ground, post)
+  {
+    const {x,z,top} = tennisStop
+    b.cyl(x,ground(x,z)+(top-.1)/2,z,.037,top+.1,pole)
+    if(b.contacts) stopSolids(ground,b.contacts.box,b.contacts.circle)
+  }
   for (const [x, z, , , tee] of junctions) {
     for (let i = 0; i < 4; i++) {
       if (tee && i === 2) continue
@@ -258,11 +264,13 @@ export function streetLights(scene, ground) {
         ])
     }
   }
-  for (const [x, z, a] of stops) {
-    const y = ground(x, z) + 2.47
-    label(x, y, z, a, 'STOP', .9, .9, 'stop', .054)
-    label(x, y, z, a + pi, '', .9, .9, 'back', -.044)
+  function stopSign(x,z,a,h=2.47,size=.9) {
+    const y=ground(x,z)+h
+    label(x, y, z, a, 'STOP', size, size, 'stop', .054)
+    label(x, y, z, a + pi, '', size, size, 'back', -.044)
   }
+  for (const [x,z,a] of stops) stopSign(x,z,a)
+  stopSign(tennisStop.x,tennisStop.z,pi/2,tennisStop.y,tennisStop.size)
   for (const { x, z, a, name, width, height } of blades) {
     const offset = .057 + width / 2
     label(x + offset * Math.cos(a), ground(x, z) + height, z - offset * Math.sin(a),

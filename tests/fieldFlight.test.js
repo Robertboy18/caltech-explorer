@@ -21,6 +21,11 @@ test('flight clears the open middle bay but meets the tiled roof, guard, beams a
     [-116, 406.02, 1.35, false],
     [-116, 406.02, -1.4, false],
     [-116, 406.02, -2.18, true],
+    // The near gable spans the front opening with no centre support.
+    [-113.13, 406, -1.83, false],
+    [-113.13, 406, -2.18, true],
+    [-113.13, 406, -1.6, true],
+    [-113.13, 408.82, -1.83, true],
     [-122.08, 406.02, 0, true],
     [-125.65, 406, walk(-125.65, 406) + 3.2, false],
     [-124, 401.88, walk(-124, 401.88) + 3.2, false],
@@ -60,7 +65,7 @@ test('a flight grazes the lamp cap at its true diameter but clears the shaft und
   for (const [alt, blocked] of [
     [2.6, false],
     [3.22, true],
-    [4.3, false],
+    [4.55, false],
   ]) {
     const y = floor(x, z) + alt
     expect(!!flightBlocked(at, dry, floor, x, z, y)).toBe(blocked)

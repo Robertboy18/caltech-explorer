@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { gardenTile } from './planting'
+import { fieldAgaves } from './fieldGarden'
 import { broadAgaves } from './broadWalk'
 import { inStrip } from './northCourt'
 import { clipped } from './distance'
@@ -95,6 +96,10 @@ export function rosettes(scene, tiles, ground) {
   for(const [x,z,w,h] of broadAgaves) {
     const patch=clusters[gardenTile(x,z)]
     if(patch)patch.push([x,ground(x,z),z,w,h,blue])
+  }
+  for(const p of fieldAgaves(ground)) {
+    const key=gardenTile(p[0],p[2])
+    ;(clusters[key] ??= []).push(p)
   }
   const beds = [
     ...Object.values(clusters),

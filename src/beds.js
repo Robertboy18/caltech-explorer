@@ -20,6 +20,7 @@ import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
 import { haze, inSchlingerBorder } from './detail'
 import { inStrip } from './northCourt'
+import { fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
 import { plantLook, plantMarket } from './marketGarden'
 
@@ -253,7 +254,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
       return
     }
     if(x>120.95 && x<126.45 && z> -19.45 && z< -15.55)h=Math.min(h,.19)
-    h=studyBedHeight(x,z,broadBedHeight(x,z,h))
+    h=fieldSprig(x,z,studyBedHeight(x,z,broadBedHeight(x,z,h)))
     if (!h) {
       list.push(null)
       return
