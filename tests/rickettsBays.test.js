@@ -87,3 +87,17 @@ it('separates the lights with light stone mullions and places lanterns only betw
   for (const zc of [114.875, 117.925, 126.875, 129.925])
     expect(lamps.some((p) => Math.abs(p.z - zc) < 0.02)).toBe(true)
 })
+
+it('sets a shallow stone sill under the closed timber leaves without changing the garden walk', () => {
+  const boxes = []
+  const b = { box: (...args) => boxes.push(args) }
+  southFront(b, { code: '057', base: -1.485 }, 230.76, 133.28, 203.42, 133.29, () => -1.455)
+  const door = boxes.find((p) => p[6] === '#79392c')
+  expect(door).toBeDefined()
+  const sill = boxes.find(
+    ([x, y, z, w, h, d]) => Math.abs(x - door[0]) < 0.01 && w > 1.7 && h < 0.15 && d > 0.32,
+  )
+  expect(sill).toBeDefined()
+  expect(sill[1] + sill[4] / 2 + 1.455).toBeGreaterThan(0.002)
+  expect(sill[1] + sill[4] / 2 + 1.455).toBeLessThan(0.035)
+})

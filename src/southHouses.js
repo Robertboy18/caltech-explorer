@@ -149,6 +149,11 @@ export function southFront(b, o, x, z, X, Z, ground) {
           panel(u, 1.38, .15, 2.05, 3.6, limestone)
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
           panel(u, 1.35, .32, .06, 3.2, wood)
+          if (across) {
+            // Thin stone threshold at the lawn. The rear doors stay closed.
+            const floor = ground(x-u,z-.5)-o.base
+            face(u, floor-.029, 2.08, .094, .315, .589, limestone)
+          }
         } else {
           southWindow((U,V,w,H,d,D,color)=>face(U,V,w,H,d+.07,D,color),u,v)
         }
