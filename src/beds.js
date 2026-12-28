@@ -18,6 +18,7 @@ import { clipped } from './distance'
 import { haze } from './detail'
 import { inStrip } from './northCourt'
 import { rosettes } from './rosettes'
+import { plantLook, plantMarket } from './marketGarden'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
@@ -332,6 +333,8 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   yield
   rosettes(scene,tiles,ground)
+  const planted = plantMarket(tiles, data.surfaces, ground, ctx,
+    (x,z) => paved(x,z,.18) || approach(x,z))
   // Fill the raised beds with the same instanced grass as the rest of
   // campus. Append the batch last, preserving the other tiles' seed.
   const south = []
@@ -364,22 +367,19 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     const h=.315+.11*Math.sin(i*2+j*5)+.18*j/7
     bank.push([x,ground(x,z),z,h])
   }
-  for (const tile of [...Object.values(tiles),south,biology,bank]) {
+  for (const tile of [...Object.values(planted),south,biology,bank]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0
     for (const sample of tile) {
-      obj.rotation.y = rand() * 6.28
-      const color = new T.Color(
-        0.83 + rand() * 0.36,
-        0.82 + rand() * 0.31,
-        0.71 + rand() * 0.69,
-      )
+      const { turn, tint, rise } = plantLook(sample, rand)
+      obj.rotation.y = turn
+      const color = new T.Color(...tint)
       if (!sample) continue
       const [x, y, z, h] = sample
       obj.position.set(x, y, z)
       const spread=h*(1.47+.24*Math.sin(x*4+z*11))
-      obj.scale.set(spread, h * 1.22, spread)
+      obj.scale.set(spread, h * rise, spread)
       obj.updateMatrix()
       instance.setMatrixAt(count, obj.matrix)
       instance.setColorAt(count++,color)

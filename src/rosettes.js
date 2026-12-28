@@ -45,6 +45,31 @@ export function agaveGeometry() {
   return geo
 }
 
+// Low blue-green plants at the foot of Bechtel's two-storey screen, with a
+// few larger rosettes toward the doors and bare soil beside the path.
+// Returns [x, y, z, width, height, tint] with proportions estimated from film.
+function gateBed(ground) {
+  const accents = [7, 15, 23, 25, 33, 43]
+  return Array.from({ length: 45 }, (_, i) => {
+    const column = i % 9
+    const oldX = 52.25 + column * .625 + .097 * Math.sin(i * 2.4)
+    const oldZ = -269.73 + Math.floor(i / 9) * .637 + .131 * Math.cos(i * 5)
+    const size = (.88 + .21*Math.sin(i*4)) * (1 + .13 * Math.sin(17 * oldX + oldZ))
+    const x = oldX + .12 * Math.sin(i * 7.3) - (column === 8 ? .27 : 0)
+    const accent = accents.includes(i)
+    // Shrink both dimensions beside the path without changing proportions.
+    const taper = column === 8 ? .76 : column === 7 && !accent ? .9 : 1
+    const width = size * taper * (accent ? .94 : .8 + .035 * Math.sin(i * 3.1))
+    const height = size * taper * (accent ? .93 : .55 + .035 * Math.cos(i * 2.7))
+    // Keep open soil along Moore Walk, even at the widest leaf tips.
+    const z = Math.min(-266.83 - .63 * width, oldZ + .13 * Math.cos(i * 11.1))
+    const mix = Math.sin(i * 8.7)
+    const tint = accent ? new T.Color(.62, .72, .73)
+      : new T.Color(1.21 + mix * .12, 1.37 + mix * .08, 1.49 - mix * .04)
+    return [x, ground(x,z), z, width, height, tint]
+  })
+}
+
 export function rosettes(scene, tiles, ground) {
   const geo = agaveGeometry()
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
@@ -70,12 +95,7 @@ export function rosettes(scene, tiles, ground) {
       const z = 78.21 + row * 1.25 + (row >= 9 ? 2.56 : 0) + .29 * Math.cos(i*8)
       return [x, ground(x,z), z, .92 + .21*Math.sin(i*17)]
     }),
-    // Low blue-green plants at the foot of Bechtel's two-storey screen.
-    Array.from({length: 45}, (_, i) => {
-      const x = 52.25 + (i % 9) * .625 + .097 * Math.sin(i * 2.4)
-      const z = -269.73 + Math.floor(i / 9) * .637 + .131 * Math.cos(i * 5)
-      return [x, ground(x,z), z, .88 + .21*Math.sin(i*4)]
-    }),
+    gateBed(ground),
     // Lura's narrow island south of the two flights, and the Holliston beds.
     [
       [-179, -268.7],
@@ -99,10 +119,12 @@ export function rosettes(scene, tiles, ground) {
     const mesh = new T.InstancedMesh(geo, mat, bed.length)
     mesh.name = 'Garden agaves'
     mesh.receiveShadow = true
-    bed.forEach(([x, y, z, h], i) => {
+    bed.forEach(([x, y, z, h, height, tint], i) => {
       obj.position.set(x, y, z)
       obj.rotation.y = x * 1.7 + z
-      obj.scale.setScalar(h * (1 + 0.13 * Math.sin(17 * x + z)))
+      if (tint) mesh.setColorAt(i, tint)
+      if (height === undefined) obj.scale.setScalar(h * (1 + 0.13 * Math.sin(17 * x + z)))
+      else obj.scale.set(h, height, h)
       obj.updateMatrix()
       mesh.setMatrixAt(i, obj.matrix)
     })

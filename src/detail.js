@@ -262,6 +262,17 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      pavement=0.;
      base*=.68+flecks.r*.64;
    }
+   // On the two Hameetman beds and Bechtel's gate, use the painted mulch
+   // contours to keep concrete slab seams and wet paving off exposed soil.
+   bool mulch=((x>=51.2 && x<58.07 && z>=-270.5 && z< -266.45) ||
+     (x>=107.42 && x<=111.38 && z>=52.71 && z<=61.17) ||
+     (x>=110.11 && x<=115.71 && z>=62.32 && z<=65.63)) &&
+     base.r>base.g*1.43 && base.g>base.b*1.22;
+   if(mulch){
+     pavement=0.;
+     soil=1.;
+     base*=.94+.44*(flecks.r-.5)+.21*(patches.g-.5);
+   }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);
    float aggregate=(flecks.r-.5)*.96+(patches.r-.5)*.42+(coarse.a-.5)*.21;
