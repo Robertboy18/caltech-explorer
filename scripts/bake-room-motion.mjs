@@ -156,6 +156,8 @@ try {
         [-63.5, 99, -62, 101], [-62, 81, -60, 83], // Lamps by the west pool stairs
         [-37, 81, -35, 83], [-37, 100, -35, 102], // Lamps near the bridge
         [53, 75, 61, 79], // Gates–Thomas walls and stair
+        [164, 62, 168, 66], [163, 74, 168, 77], [177, 74, 180, 77], // Page court trees
+        [174, 59, 179, 63], // Page stair and bollard
         [151, 84, 187, 98], [263, 91, 276, 97], // Olive Walk
       ]) {
         for (let tx = Math.floor(left / 8); tx < right / 8; tx++)
