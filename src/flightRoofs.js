@@ -1,3 +1,4 @@
+import { inside } from './polygons'
 import { ShapeUtils, Vector2 } from 'three'
 
 const cream='#ede5da', cap='#e1dccc'
@@ -40,7 +41,8 @@ export function flightRoofs(b,o) {
     // Where a second enclosure stands on a lower one, only draw the
     // portion above it. The photographs cannot resolve individual fans.
     const support=plant.find(q=>q.l<=l && q.t<=t && q.r>=r && q.d>=d && q.top<top)
-    const foot=support?.top ?? (fields.length>1 && z>124.48?fields[2].deck:fields[0].deck)
+    const below=fields.find(f=>inside(f.ring,x,z))
+    const foot=support?.top ?? (below||fields[0]).deck
     const vent=w<2.1
     b.box(x,(top+foot-.126)/2,z,w-.082,top-foot-.126,depth-.082,vent?'#73787a':'#c5c2b9')
     b.box(x,top-.063,z,w-.01,.126,depth-.01,'#e9e7dd')

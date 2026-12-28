@@ -157,14 +157,15 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     return true
   }
   if(code==='029'&&i>=3&&i<=7){
-    wall()
+    const height=o.lab?o.lab.low-base:h
+    plane(0,-4,L,height+4,0,white)
     if(i===5){
       // West entrance from the tour at 68s (bfud): the north pattern, a
       // little lower, with its outer jambs held inside the 4.05m edge.
       churchEntry(b,m,plane,box,pos,{leaf:2.27,rise:4.9,jamb:.05})
       box(m,7.36,L,.38,.12,.32,'#aaa79e')
     }
-    if(i===3||i===7)window(m,5.25,.82,5.51,1,3)
+    if(i===3||i===7)window(m,5.16,.82,5.3,1,3)
     return true
   }
   if(code==='028'&&i<=4){

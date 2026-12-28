@@ -158,12 +158,16 @@ export function churchEntry(b,u,plane,box,pos,{leaf=2.38,rise=5.1,jamb=.071}={})
 // Church's projecting north entrance is centred on the path.
 export function churchFront(b,o,i,len,plane,box,pos){
   const stone=churchStone, wall='#e5dbca', u=len/2
-  plane(0,-4,len,o.h+4,0,wall)
+  const west=o.lab && (i===2||i===8) ? (i===2?len:o.lab.joint) : 0
+  const high=o.lab?o.lab.fields[0].deck-o.base:o.h
+  if(west)plane(0,-4,west,o.lab.low-o.base+4,0,wall)
+  if(west<len)plane(west,-4,len-west,high+4,0,wall)
   if(i!==0){
     if(len<5)return
     const n=Math.round(len/3.4)
     for(let j=0;j<n;j++)for(let k=0;k<3;k++){
       const x=(j+.5)*len/n,y=1.16+k*3.96
+      if(x<west && k===2)continue
       // Omit bays concealed by the attached Alles wing.
       if(i===8 && x>28 && x<45)continue
       plane(x-.6,y,1.2,2.14,.04,glass)
@@ -171,7 +175,7 @@ export function churchFront(b,o,i,len,plane,box,pos){
       box(x,y+1.91,1.2,.37,.085,.1,frame)
       box(x,y+2.17,1.36,.08,.11,.22,wall)
     }
-    box(u,8.99,len,.1,.07,.14,stone)
+    if(west<len)box((len+west)/2,8.99,len-west,.1,.07,.14,stone)
     return
   }
   for(const y of [7.93,9.22])box(u,y,len,.12,.1,.23,stone)

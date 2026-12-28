@@ -20,6 +20,7 @@ function housing(l,t,r,d,top) {
 }
 
 export function flightLabPlan({code,p}) {
+  if (code==='029') return churchRoofs(p)
   let fields, plant
   if (code==='045') {
     // The south wing steps down twice. Its short west spur is a single
@@ -60,6 +61,30 @@ export function flightLabPlan({code,p}) {
   } else return
   const peak=Math.max(...plant.map(o=>o.top)), low=Math.min(...fields.map(o=>o.deck))
   return {fields,plant,peak,low,panels:code==='050'?firestoneBanks:[]}
+}
+
+// The vertical joint on the north side continues through the building to
+// the south frontage. Use the same split for the walls and the flyable roof.
+function churchRoofs(p) {
+  const start = p[2], [x,z] = p[8], [u,v] = p[9]
+  const cut = (start[0]-x)/(u-x), end = [start[0],z+(v-z)*cut]
+  const low = 10.42, high = 14.72
+  const main = field([p[0],p[1],start,end,...p.slice(9)],high,15.6)
+  const west = field([...p.slice(2,9),end],low,11.32)
+  // LA-B23 world levels at the broad casings. The vents and duct paths
+  // are represented by their envelopes, including the low western run.
+  const plant = [
+    housing(-199.1,24.65,-194.6,25.93,11.58),
+    housing(-189.72,20.38,-185.59,22.94,12.29),
+    housing(-179.05,19.93,-167.64,27.11,18.32),
+    housing(-167.25,13.67,-149.8,14.99,17.15),
+    housing(-165.13,17.18,-161.58,18.73,17.27),
+    housing(-159.1,19.81,-156.92,24.8,17.38),
+    housing(-147.16,20.8,-141.78,24.32,16.89),
+    housing(-126.5,25.32,-120.15,27.41,17.61),
+  ]
+  return {fields:[main,west],plant,panels:[],peak:18.32,low,
+    joint:cut*Math.hypot(u-x,v-z), returns:[[start,end,high,low]]}
 }
 
 // The rim is narrow. Keep it distinct from the lower deck so a high
