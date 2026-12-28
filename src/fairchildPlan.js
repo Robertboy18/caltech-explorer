@@ -76,11 +76,13 @@ export function libraryArrival(level, door, via) {
     }
     if (level === 3) return { x: 0, z: 9.54, yaw: 0, pitch: 0.074 }
   }
+  // Face the open aisle on exit, clear of the stair enclosure and the
+  // returning lift wall. All four floors use the same plan coordinates.
   const [u, v, yaw] =
     via === 'lift'
-      ? [-3.48, 11.16, -0.32]
+      ? [-3.48, 11.16, Math.PI / 18]
       : via === 'north'
-        ? [6.42, -15.37, -Math.PI + 0.76]
+        ? [6.42, -15.37, -4 * Math.PI / 9]
         : [0, 3.46, 0]
   const [x, z] = planPoint(level, u, v)
   return { x, z, yaw: level === 3 ? yaw + Math.PI : yaw, pitch: level === 3 ? 0.068 : -0.038 }
