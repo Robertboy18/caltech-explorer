@@ -105,3 +105,17 @@ test('packed low flights agree at thin signs, rack, bin, hedge and hydrant', () 
     expect(flightBlock({ x, z, y: eye + 3.4 }), x + ' clearance').toBe(false)
   }
 })
+
+test('the Brown strip uses one local draw only when its planting is supplied', async () => {
+  const { rosettes } = await import('../src/rosettes')
+  const plants = fieldAgaves(g)
+  const batches = (extra) => {
+    const draws = []
+    rosettes({ add: (m) => draws.push(m) }, { '-2,6': [null] }, g, extra)
+    return draws.filter((m) => m.instanceMatrix.array[14] > 400)
+  }
+  expect(batches()).toHaveLength(0)
+  const strip = batches(plants)
+  expect(strip).toHaveLength(1)
+  expect(strip[0].count).toBe(plants.length)
+})

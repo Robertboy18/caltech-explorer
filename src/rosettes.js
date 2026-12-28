@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { gardenTile } from './planting'
-import { fieldAgaves } from './fieldGarden'
 import { broadAgaves } from './broadWalk'
 import { inStrip } from './northCourt'
 import { clipped } from './distance'
@@ -73,7 +72,7 @@ function gateBed(ground) {
   })
 }
 
-export function rosettes(scene, tiles, ground) {
+export function rosettes(scene, tiles, ground, accents = []) {
   const geo = agaveGeometry()
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   mat.onBeforeCompile = haze
@@ -97,9 +96,10 @@ export function rosettes(scene, tiles, ground) {
     const patch=clusters[gardenTile(x,z)]
     if(patch)patch.push([x,ground(x,z),z,w,h,blue])
   }
-  for(const p of fieldAgaves(ground)) {
-    const key=gardenTile(p[0],p[2])
-    ;(clusters[key] ??= []).push(p)
+  for (const plant of accents) {
+    const key = gardenTile(plant[0], plant[2])
+    const patch = (clusters[key] ??= [])
+    patch.push(plant)
   }
   const beds = [
     ...Object.values(clusters),
