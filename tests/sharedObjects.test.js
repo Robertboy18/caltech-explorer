@@ -312,3 +312,36 @@ test('a late grant cannot seat a spectator on a tread they just left',async()=>{
     controller.clear()
   }
 })
+
+test.each([
+  ['014-1', 0, 0.35, -5.05, -1.44, -5.21],
+  ['014-2', 20, 6.28, 4.35, 5, 3.58],
+  ['014-6', 6, 4.95, -2.28, 3.18, -3.01],
+  ['014-6', 10, 0.09, -1.2, 0.74, -1.85],
+  ['043-1', 0, -1.91, -16.65, -3.05, -16.63],
+  ['003', 46, 10.21, 17.42, 11.08, 16.55],
+])('seat in %s at index %i can only be claimed from the approach', (key, index, xx, zz, u, v) => {
+  const { a, b, act, o } = setup()
+  const [x, z] = seats[key][index].map((n) => n / 1000)
+  a.pose = at(key, xx, zz)
+  b.pose = at(key, u, v)
+  expect(Math.hypot(xx - x, zz - z)).toBeLessThan(0.98)
+  expect(act(a, 'sit', 0, { serial: 1, x, z })).toBe(false)
+  expect(o.seats[a.id]).toBeUndefined()
+  expect(act(b, 'sit', 1, { serial: 1, x, z })).toBe(true)
+  a.pose = b.pose
+  expect(act(a, 'sit', 2, { serial: 2, x, z })).toBe(false)
+  expect(act(b, 'stand', 3)).toBe(true)
+  expect(act(a, 'sit', 4, { serial: 3, x, z })).toBe(true)
+})
+
+test('allow centimetre rounding at the booth edge, not a step past it', () => {
+  const { a, act } = setup()
+  const key = '043-1'
+  const [x, z] = seats[key][0].map((n) => n / 1000)
+  // The near limit of the booth is -16.874. An extra centimetre must fail.
+  a.pose = at(key, -2.7, -16.88)
+  expect(act(a, 'sit', 0, { serial: 1, x, z })).toBe(false)
+  a.pose = at(key, -2.7, -16.87)
+  expect(act(a, 'sit', 1, { serial: 2, x, z })).toBe(true)
+})

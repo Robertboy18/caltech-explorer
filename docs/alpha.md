@@ -455,6 +455,8 @@ At narrow exterior entrances, the survey samples a 12.5 cm grid. A position chos
 
 Indoor movement and arrival use different checks on the same quarter-metre grid. A person can walk along the open edge of a cell beside a chair. When two people arrive at the same spot, the server moves the second person to a clear cell connected to the entrance. It avoids automatic exit triggers and closed partitions. If the usual rings miss a narrow aisle, the server checks nearby cell centers within four metres. Teammate jumps also require clear space. These checks leave exact movement and detailed geometry in the browser.
 
+A seat beside a partition can restrict which side offers the prompt. The shared seat list stores the optional approach rectangle after the two seat coordinates, all in millimetres. Refresh that list with `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js` whenever a seat or its approach moves. Check both sides of the partition and confirm that a second player can sit after the first stands.
+
 After an indoor layout change, `node scripts/bake-room-motion.mjs --interiors` updates both indoor masks without replacing outdoor measurements. Check the new arrivals, seat positions and room keys with `npx vitest run tests/{diningArrivals,roomMasks,roomMotion,seatManifest,teleport}.test.js`. The room server and client should use the same survey revision.
 
 ### Hosted rooms on Pages

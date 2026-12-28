@@ -218,12 +218,16 @@ export function einstein(k) {
   couch.box(0, 1.914, -0.414, 1.257, 1.435, 0.08, bronze, 'metal')
   couch.box(0, 1.914, -0.364, 1.145, 1.315, 0.047, dark)
   couch.box(0, 1.914, -0.331, 1.049, 1.219, 0.031, '#555744')
+  // Keep the oval proportions and leave a walkable gap at the middle cushion.
+  const coffeeX = -0.56, coffeeZ = 0.055
+  const coffee = k.fixture(coffeeX, coffeeZ, 0)
+  const width = 0.6, depth = 1.16
   for (const s of sides)
     for (const t of sides)
-      box(
-        -0.81 + s * 0.226,
+      coffee.box(
+        s * 0.15,
         0.225,
-        0.055 + t * 0.493,
+        t * 0.335,
         0.047,
         0.45,
         0.047,
@@ -233,15 +237,15 @@ export function einstein(k) {
         t * 0.115,
         -s * 0.086,
       )
-  k.drum(-0.81, 0.471, 0.055, 0.733, 0.064, 1.422, '#824629', 'wood')
-  k.drum(-0.81, 0.148, 0.055, 0.406, 0.049, 0.866, walnut, 'wood')
-  k.solid(-0.81, 0.055, 0.733, 1.422)
-  k.drum(-0.81, 0.586, 0.055, 0.147, 0.157, 0.147, '#646f50')
+  coffee.drum(0, 0.471, 0, width, 0.064, depth, '#824629', 'wood')
+  coffee.drum(0, 0.148, 0, 0.406, 0.049, 0.866, walnut, 'wood')
+  coffee.solid(0, 0, width, depth)
+  coffee.drum(0, 0.586, 0, 0.147, 0.157, 0.147, '#646f50')
   for (let i = 0; i < 22; i++)
-    k.oval(
-      -0.81 + 0.116 * Math.sin(i * 2.4),
+    coffee.oval(
+      0.116 * Math.sin(i * 2.4),
       0.696 + k.random() * 0.105,
-      0.055 + 0.11 * Math.cos(i * 2.4),
+      0.11 * Math.cos(i * 2.4),
       0.105,
       0.1,
       0.103,
@@ -265,8 +269,8 @@ export function einstein(k) {
     customDoor: true,
     spawn: { x: 0.536, z: 2.864, yaw: -0.339, pitch: -0.148, portraitYaw: -0.47 },
     exhibit: {
-      x: -0.81,
-      z: 0.055,
+      x: coffeeX,
+      z: coffeeZ,
       radius: 1.48,
       title: 'Einstein and the violin',
       text: 'Einstein played violin and piano. For his fiftieth birthday in 1929, Paul Dessau wrote him a piece for violin and keyboard.',

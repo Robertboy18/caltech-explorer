@@ -111,11 +111,15 @@ function island(k) {
   islandSink(k, hole.x, hole.z, hole.w, hole.d)
 }
 
-function laundry(k, x) {
+const bayWall = 2.541, bayThickness = 0.118
+
+function laundry(k, x, eastDepth = 1.95) {
   const f = k.fixture(x, k.d, pi)
   partition(f, 0, 0.975, 0.118, 1.95, k.h)
   for (const s of sides) {
-    partition(f, 2.541 * s, 0.975, 0.118, 1.95, k.h)
+    // The east return faces the study chairs when the fixture is rotated.
+    const depth = s < 0 ? eastDepth : 1.95
+    partition(f, bayWall * s, depth / 2, bayThickness, depth, k.h)
     f.solid(s * 1.294, 0.429, 2.371, 0.856)
     for (let i = 0; i < 3; i++) {
       const u = s * (0.495 + 0.793 * i)
@@ -159,7 +163,10 @@ function groundFloor(k, window) {
   alcove.solid(0, 0.326, 6.66, 0.652)
   alcove.box(0, 0.223, 0.327, 6.356, 0.447, 0.645, birch, 'wood')
   alcove.rounded(0, 0.469, 0.336, 6.358, 0.069, 0.642, '#423e3a', 'upholstery')
-  for (let i = -3; i <= 3; i++) k.seats.push({ x: -0.55, y: 1.197, z: -2.442 + i * 0.829, yaw: -pi / 2 })
+  // The kitchen is close in plan but the banquette has a full-height back.
+  const approach = [-k.w, -k.d, 0, k.d]
+  for (let i = -3; i <= 3; i++)
+    k.seats.push({ x: -0.55, y: 1.197, z: -2.442 + i * 0.829, yaw: -pi / 2, approach })
   for (const s of sides) bench(k, -3.389, -1.837 + s * 0.447, 2.342, s < 0 ? pi : 0, orange, 3, false)
   tv(k, -k.w, -2.686, pi / 2, false)
   bench(k, -5.933, -4.806, 0.889, 0.465, '#634459', 1)
@@ -274,8 +281,11 @@ export function commons(k, window, level) {
     table(k, 7.38, -2.686, 1.07, 1.07, 0.45, '#a98769', true)
     for (const s of sides) kitchen(k.fixture(-s * k.w, 3.455, s * pi / 2))
     studyTable(k, -6.605, 3.158, 3)
+    const eastTable = k.seats.length, divider = 3.446
     studyTable(k, 6.605, 3.158, 3)
-    laundry(k, 3.446)
+    laundry(k, divider, 1.85)
+    // The southwest chair backs onto the east end of the laundry.
+    k.seats[eastTable + 1].approach = [-k.w, -k.d, divider + bayWall - bayThickness / 2, k.d]
   } else {
     study(k, 2.838)
     glazedBay(k, window, 2.838, -k.d, 3.517)

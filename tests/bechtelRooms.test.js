@@ -103,3 +103,21 @@ test.each([[5,2],[6,2],[7,4]])('suite %i matches the published wash recesses and
     expect(sofa.every(s => level===6 ? s.x>2 : s.x<-.5)).toBe(true)
   }
 })
+
+test.each([
+  [1, 0, 0.35, -5.05],
+  [2, 20, 6.28, 4.35],
+  [6, 6, 4.95, -2.28],
+  [6, 8, 4.99, -1.45],
+  [6, 10, 0.09, -1.2],
+])('a visitor in Bechtel %i cannot sit through the partition into seat %i', (level, i, x, z) => {
+  const [, w, d, h, build] = bechtelSpaces[level]
+  const kit = { ...roomKit(14), w, d, h, code: '014', dayPanes: [] }
+  build(kit)
+  const seat = kit.seats[i]
+  expect(kit.blocked(x, z)).toBe(false)
+  expect(Math.hypot(seat.x - x, seat.z - z)).toBeLessThan(0.965)
+  const offered = seating(kit.seats).action({ x, z })?.[2]
+  expect(offered).not.toBe(seat)
+  expect(seating([seat]).action({ x, z })).toBeUndefined()
+})

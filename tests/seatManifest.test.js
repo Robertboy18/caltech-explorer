@@ -25,7 +25,11 @@ test('the Worker recognizes every modeled indoor seat', () => {
     function take(key, model) {
       const seats = model.seating?.seats
       if (seats?.length)
-        positions[key] = seats.map(({ x, z }) => [Math.round(x * 1000), Math.round(z * 1000)])
+        // Keep the coordinate pair first. Only constrained seats carry the
+        // four additional approach bounds, all in millimetres.
+        positions[key] = seats.map(({ x, z, approach = [] }) =>
+          [x, z, ...approach].map(n => Math.round(n * 1000)),
+        )
       model.dispose?.()
     }
     const data = structuredClone(raw)

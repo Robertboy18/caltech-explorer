@@ -255,7 +255,7 @@ export function gates(k) {
   const leather = '#915738'
   bench(k, 0.14, -3.98, 2.96, 0, leather, 3)
   bench(k, 2.66, -2.3, 1.22, -pi / 2, leather, 1)
-  table(k, 0.16, -2.91, 1.91, 0.72, 0.46, '#aa7045')
+  table(k, 0.16, -2.57, 1.91, 0.6, 0.46, '#aa7045')
   for (const x of [-1.87, 2.2]) {
     lamp(k, x, -4.27, 0.97)
     k.drum(x, 0.5, -4.27, 0.038, 1, 0.038, brass)
@@ -287,16 +287,18 @@ export function gutenberg(k) {
   shelves(1.3, -d + 0.26, 0, 4)
   shelves(w - 0.26, -2.44, -pi / 2, 4)
   const windows = [-2.78, 2].map((z) => clerestory(k, -1, z, 2.78, 0.85, 2.76))
-  table(k, 0.23, -3.43, 3.95, 1.3, 0.78, '#c08a59')
-  k.rounded(0, 0.87, -3.43, 0.29, 0.098, 0.22, '#262322')
-  for (const x of [-1.04, 1.4]) k.box(x, 0.824, -3.21, 0.27, 0.006, 0.212, '#f7eedc', 'matte', 0.16)
+  // Keep the front row in place and open an aisle along the bookcase.
+  const tableZ = -3.25, depth = 0.94
+  table(k, 0.23, tableZ, 3.95, depth, 0.78, '#c08a59')
+  k.rounded(0, 0.87, tableZ, 0.29, 0.098, 0.22, '#262322')
+  for (const x of [-1.04, 1.4]) k.box(x, 0.824, tableZ + 0.22, 0.27, 0.006, 0.212, '#f7eedc', 'matte', 0.16)
   k.box(-1.49, 2.2, -d + 0.047, 0.78, 1.01, 0.09, walnut, 'wood')
   k.box(-1.49, 2.2, -d + 0.101, 0.696, 0.935, 0.028, '#e3dbc8')
   k.box(-1.49, 2.28, -d + 0.121, 0.54, 0.622, 0.028, '#4e4941')
   k.oval(-1.49, 2.38, -d + 0.149, 0.208, 0.25, 0.04, '#b4a186')
   k.oval(-1.49, 2.1, -d + 0.149, 0.43, 0.23, 0.04, '#958672')
   for (const x of [-1.29, -0.47, 0.35, 1.17])
-    for (const s of [-1, 1]) chair(k, x, -3.43 + s * 0.92, s > 0 ? pi : 0, '#713631')
+    for (const s of [-1, 1]) chair(k, x, tableZ + s * (depth / 2 + 0.27), s > 0 ? pi : 0, '#713631')
   for (const [x, z, r] of [
     [-2.52, -4.19, 0.86],
     [2.62, 0.77, 0.62],

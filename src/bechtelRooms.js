@@ -151,7 +151,13 @@ function linearSuite(k, window, beds) {
     pantry(k.fixture(-2.05, 2.687, -pi / 2))
   } else {
     // The published 8-bed example has the long sofa on the left.
+    const start = k.seats.length
     lounge(k, center, -1.917, beds === 8 ? -1 : 1)
+    if (beds === 6) {
+      // The end bedrooms share walls with both sides of the lounge.
+      const approach = [a, -k.d, b, k.d]
+      for (let i = start; i < k.seats.length; i++) k.seats[i].approach = approach
+    }
     const edge = beds === 6 ? -0.203 : 3.234
     if (beds === 6) {
       // One double basin in the left washing area, centered near x = -4.08

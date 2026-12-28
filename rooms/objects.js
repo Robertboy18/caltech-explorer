@@ -1,3 +1,4 @@
+import { inSeatApproach } from '../src/seating.js'
 import seats from './seatPositions.json' with { type: 'json' }
 import { benchSpots, cannonBase, cannonDrop } from './playfield.js'
 import { reserveHelper } from './motion.js'
@@ -73,7 +74,8 @@ export function cannonHeight(room, pose, now) {
   return deckHeight(v, tilt, phase === 'down')
 }
 
-function seatAt({ room }, x, z) {
+function seatAt(pose, x, z) {
+  const { room } = pose
   if (!Number.isFinite(x) || !Number.isFinite(z)) return
   if (!room) {
     const spot = benchSpots.find(([a, b]) => Math.hypot(x - a, z - b) < 0.01)
@@ -81,7 +83,12 @@ function seatAt({ room }, x, z) {
   } else if (Object.hasOwn(seats, room)) {
     const u = Math.round(x * 1000),
       v = Math.round(z * 1000)
-    if (seats[room].some(([a, b]) => a === u && b === v)) return { x: u / 1000, z: v / 1000, room }
+    const seat = seats[room].find(([a, b]) => a === u && b === v)
+    if (!seat) return
+    // The server stores centimetre poses and millimetre approach limits.
+    // Allow half a unit of each at the boundary, only on the initial claim.
+    if (seat.length > 2 && !inSeatApproach(seat.slice(2), pose.x * 1000, pose.z * 1000, 5.5)) return
+    return { x: u / 1000, z: v / 1000, room }
   }
 }
 const rolling = (room, id) => room.carts.some((c) => c.driver === id || c.passenger === id)
