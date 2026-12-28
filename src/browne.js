@@ -1,3 +1,4 @@
+import { Euler, IcosahedronGeometry, Vector3 } from 'three'
 import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, windows } from './brownePlan'
 import { hedge } from './walkDetails'
 
@@ -219,7 +220,43 @@ export function browneExterior(b) {
   }
 }
 
+// Five fieldstones on the sloping lawn across the walk from Browne.
+// The line receding into the hedge is clear in the east approach.
+// Individual offsets and dimensions are approximate.
+export function browneRocks(b, ground) {
+  const fieldstone = new IcosahedronGeometry(1, 1)
+  const tips = fieldstone.attributes.position
+  // Flatten the crown and interrupt the smooth outline just a little. Keep
+  // the smooth normals and give coincident vertices the same displacement.
+  for (let i = 0; i < tips.count; i++) {
+    const x = tips.getX(i), y = tips.getY(i), z = tips.getZ(i)
+    const r = .963 + .054 * Math.sin(5 * x + 4 * z + 2 * y)
+    tips.setXYZ(i, x*r, y*(1.22 - .32*y*y)*r, z*r)
+  }
+  const tip = new Vector3(), scale = new Vector3(), tilt = new Euler(-.11, 0, .18, 'YXZ')
+  for (const [x,z,w,h,d,angle,tint] of [
+    [213.95,-22.92,.54,.382,.43,.25,'#ad937a'],
+    [212.88,-24.78,.61,.53,.52,.93,'#c9b399'],
+    [210.28,-25.96,.72,.43,.54,-.28,'#b89a7b'],
+    [208.14,-26.25,.42,.33,.47,.82,'#c3b39a'],
+    [205.85,-26.91,.63,.402,.52,.28,'#cdbca4'],
+  ]) {
+    const y = ground(x,z)
+    b.shape(fieldstone,x,y+.04,z,w,h,d,tint,angle,tilt.z,tilt.x)
+    // Fit the rotated tips. Heading about Y leaves both radius and height alone.
+    scale.set(w, h, d)
+    let radius = 0, top = 0
+    for (let i = 0; i < tips.count; i++) {
+      tip.fromBufferAttribute(tips, i).multiply(scale).applyEuler(tilt)
+      radius = Math.max(radius, Math.hypot(tip.x, tip.z))
+      top = Math.max(top, tip.y)
+    }
+    b.contacts?.circle(x,z,radius,y-.16,y+.04+top)
+  }
+}
+
 export function browneGarden(b, ground) {
+  browneRocks(b,ground)
   // Flower bed at the north corner on both the 2022 and 2026 approaches.
   hedge(b, ground, 165.38, -8.692, 3.52, -0.78, 1.07)
   hedge(b, ground, 165.31, -11.517, 1.042, -0.21, 0.741, true)

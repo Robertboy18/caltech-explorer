@@ -147,6 +147,8 @@ try {
         [-86, -38, -75.5, -20], // Schlinger bridge and bank trees
         [99, 33, 114, 45], [85, 29, 100, 33], // Hameetman trees, lamps and hedge
         [97, 46, 106, 70], [110, 62, 115, 68], // West hedge and hydrant
+        [149, 56, 156, 60], [120, 97, 123, 100], [204, -28, 216, -21], // East Hameetman racks, Firestone valve and Browne lawn
+        [-129, -15, -125, -10], [-109, -14, -103, -9], [-80, -13, -75, -9], // Cycleway lamps and phone
         [109, 41, 115, 62], // Hameetman cycle stands, bollard and stair guard
         [-8, 103, -6, 104], // Throop Garden phone
         [35, -290, 58, -285], [41, -310, 81, -287], [71, -325, 76, -319], // Bechtel terrace and both stairs

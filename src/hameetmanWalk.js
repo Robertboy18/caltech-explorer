@@ -1,4 +1,5 @@
 import { CylinderGeometry, IcosahedronGeometry } from 'three'
+import { rack } from './walkDetails'
 import { westHydrant } from './westHydrant'
 
 // Northbound walk, 112–128s. LA-B23 constrains crown envelopes and
@@ -69,6 +70,17 @@ function lamp(b, x, z, y, top) {
   b.shape?.(cap, x, top - 0.138, z, 0.344, 0.194, 0.344, iron)
   b.cyl(x, top - 0.032, z, 0.348, 0.064, iron)
 }
+// Five two-rail stands across the end of bed 103 in the 2024 walk.
+export function eastRacks(b, ground) {
+  const z = 58.12
+  for (let i = 0; i < 5; i++) {
+    const x = 150.49 + 1.01 * i
+    const y = ground(x, z)
+    rack(b, ground, x, z)
+    b.contacts?.box(x,z,.062,1.20,0,y-.09,y+.83)
+  }
+}
+
 export function westWalk(b, ground) {
   hedge(b, ground, 98.85, 51.85, 1.9, 11.1, 0.34)
   hedge(b, ground, 92.7, 31.05, 14.2, 2.5, 0.84)

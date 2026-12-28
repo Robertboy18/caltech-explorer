@@ -15,11 +15,12 @@ export const pathLamps = [
   [-59,-188], [-57,-150], [5,-207], [24.8,-181], [24.8,-152], [5,-141],
 
   // Church and Braun courtyard
-  [-180,3.9], [-153,-3.3], [-127,-11.2], [-171.7,-26],
+  [-180,3.9], [-153,-3.3], [-127,-13.75], [-171.7,-26],
   [-151,-36], [-125.4,-32],
 
   // South end of Beckman Mall and walks to Parsons-Gates
-  [-105,-12.5], [-76,-11], [-49,-6], [-17,-3], [10,-10.7],
+  // Stay outside the two bends south of Schlinger and the turn to Crellin.
+  [-107.65,-9.95], [-78.62,-10.56], [-49,-6], [-17,-3], [10,-10.7],
   [-69.9,8], [-65.4,36],
   [-40,12], [-39.2,39], [-23.6,29],
   // Lawn edge of the open walk south of the arcades. Leave the crossing

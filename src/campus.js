@@ -25,7 +25,9 @@ import { northSign } from './annenberg'
 import { broadTables } from './broadCafe'
 import { umbrellaOrange } from './commons'
 import { athletics } from './athletics'
-import { diningCourt, mallFurniture, lilyPools } from './plazas'
+import { eastRacks } from './hameetmanWalk'
+import { firestoneValve } from './firestoneValve'
+import { diningCourt, mallFurniture, schlingerPhone, lilyPools } from './plazas'
 import { aquatics } from './aquatics'
 import { campusEntrances } from './quads'
 import { residences } from './residences'
@@ -431,6 +433,9 @@ export function details(scene, b, ground, data, deck) {
   athletics(b, ground, sign)
   diningCourt(b, ground)
   mallFurniture(b, ground)
+  schlingerPhone(b, ground)
+  eastRacks(b, ground)
+  firestoneValve(b, ground)
   biologyApproach(b)
   mallSigns(scene, b, ground)
   ramoSigns(scene)

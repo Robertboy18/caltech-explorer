@@ -1,3 +1,4 @@
+import { phoneColumn } from './oliveWalk'
 import { westPond, eastPond } from './lilyEntry'
 import { pathLamps, poolLamps } from './pathLamps'
 import { hedge, lamp, poolLamp } from './walkDetails'
@@ -142,6 +143,14 @@ function planter(b, ground) {
     if (i === 10) b.quad(next[0], next[1], next[2], next[3], '#98795f')
     prev = next
   }
+}
+
+// On the south side of the cycleway, beside the lamp at the western
+// corner of bed 550. On approach from the west the button faces the viewer.
+export function schlingerPhone(b, ground) {
+  const x = -107.53, z = -10.86, y = ground(x,z)
+  phoneColumn(b, x, y, z, -1, 0)
+  b.contacts.circle(x, z, .206, y - .08, y + 2.74)
 }
 
 export function mallFurniture(b, ground) {
