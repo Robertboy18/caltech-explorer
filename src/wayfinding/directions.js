@@ -343,8 +343,7 @@ export function directions({
       if (path?.place === destination) stop()
     },
     tick,
-    // The prompt updates before tick. Test the current position instead
-    // of reusing the previous frame's arrival (for example after a jump).
+    // Test the current position even between ticks (for example after a jump).
     get reachedEntrance() {
       if (!path?.goal?.entry || path.flight || path.indoor || path.bike ||
           path.finish || busy || failed) return

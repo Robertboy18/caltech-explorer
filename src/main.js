@@ -987,7 +987,15 @@ const navigation = directions({
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
-  onViewpoint: guide.reach,
+  onViewpoint(place) {
+    // Both stories start on the same patch of lawn. A change of story
+    // can end a local performance without moving outside its radius.
+    if (customs.active && (place.i === 53 || place.i === 54)) {
+      ms = customs.select(null, ms)
+      drawn = null
+    }
+    guide.reach(place)
+  },
   origin(bike) {
     if (onUpperWalk() || fleet.active) return
     if (atHome() && !rooms.inside) return { x: -11, z: 103, yaw: -1.27 }
@@ -1567,9 +1575,11 @@ function frame(now) {
     friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
   }
   replay.tick(cam, delta)
+  // Resolve this step's destination before the room offer and article.
+  // Otherwise the first arrival frame can still enter the previous stop.
+  navigation.tick(now,mode,!!games.running||fleet.active||photo)
   const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival, navigation.reachedEntrance)
   guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
-  navigation.tick(now,mode,!!games.running||fleet.active||photo)
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)

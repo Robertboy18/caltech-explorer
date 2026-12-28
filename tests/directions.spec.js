@@ -338,3 +338,76 @@ test('Kellogg walking directions select the laboratory card across the corner fr
   await expect(enter).toBeVisible()
   await expect(page.locator('#interact')).toBeHidden()
 })
+
+test('walking to the Hall traditions shows each story without starting a show', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('./#at=-9,102,0,0,0,0,first')
+  const title = page.locator('#card h3')
+  await expect(title).toHaveText(/Turtle Pond/, { timeout: 90000 })
+  for (const [query, slug] of [
+    ['Lloyd Light Tree', 'light-tree'],
+    ['Dabney Pumpkin Drop', 'pumpkin-drop'],
+  ]) {
+    await page.locator('#mini').click()
+    await choose(page, 'Walk', query)
+    await expect(page.locator('#startTrip')).toHaveText('Start walk')
+    await page.click('#startTrip')
+    await expect(page.locator('#routeReadout')).toBeVisible()
+    await expect(title).toContainText(query)
+    await expect(page.locator('#card .tradition, #drop-again, #switch-lights')).toHaveCount(0)
+    await expect(page.locator(`#card a.visit[href="#${slug}"]`)).toBeVisible()
+    await expect(page.locator('#routeReadout')).toBeHidden({ timeout: 15000 })
+    await expect(title).toContainText(query)
+    await expect(page).toHaveURL(/#at=-9,102,/)
+  }
+  await page.locator('#card a.visit[href="#pumpkin-drop"]').click()
+  await expect(page.locator('#drop-again')).toBeVisible()
+  await expect(page).toHaveURL(/#pumpkin-drop$/)
+  expect(errors).toEqual([])
+})
+
+test('Broad Receiving and its action agree on the first arrival frame', async ({ page }) => {
+  await page.goto('./#at=-148.42,-229.51,0,0,0,0,first')
+  await expect(page.locator('#interact')).toHaveText('Enter Broad Café', { timeout: 90000 })
+  await page.locator('#mini').click()
+  await choose(page, 'Walk', 'Broad Receiving')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.evaluate(() => {
+    const status = document.querySelector('#routeReadout em')
+    const observer = new MutationObserver(() => {
+      if (status.textContent !== 'Building approach') return
+      const action = document.querySelector('#interact')
+      window.firstArrival = {
+        title: document.querySelector('#card h3')?.textContent,
+        prompt: action.hidden ? '' : action.textContent,
+      }
+      observer.disconnect()
+    })
+    observer.observe(status, { childList: true, characterData: true, subtree: true })
+  })
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('Building approach')
+  expect(await page.evaluate(() => window.firstArrival)).toEqual({
+    title: 'Broad Receiving', prompt: '',
+  })
+  await expect(page.locator('#card .enterRoom')).toBeHidden()
+})
+
+test('a self-guided arrival ends the active light tree and restores local time', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Override the suite's fixed 2:30 PM start with simulated live time.
+    localStorage.removeItem('caltech.start')
+    Date.now = () => Date.parse('2026-12-18T13:30:00-08:00')
+  })
+  await page.goto('./#light-tree')
+  await expect(page.locator('#switch-lights')).toBeVisible({ timeout: 90000 })
+  await expect(page.locator('#time')).toHaveText(/9:30 PM/)
+  await page.locator('#mini').click()
+  await choose(page, 'Walk', 'Dabney Pumpkin Drop')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#card h3')).toContainText('Dabney Pumpkin Drop')
+  await expect(page.locator('#drop-again, #switch-lights')).toHaveCount(0)
+  await expect(page.locator('#time')).toHaveText(/1:30 PM/)
+})
