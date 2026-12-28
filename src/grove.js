@@ -364,6 +364,30 @@ function continuousTrunk(b, segments, n, color) {
   }
 }
 
+// Forked trunks meet the soil in a single fluted flare. The thin outer
+// edges are buried, even on the downhill side of a planting bed.
+function rootFlare(b, [a, end, r, R], mature) {
+  const tone = mature ? ['#615446','#7d6956'] : ['#817768','#8e8374']
+  const n = 20
+  function point(i) {
+    const t = (i % n) * 2 * PI / n
+    const ridge = (i%2) * (.8 + .18 * sin(3*t+.7))
+    const at = (x,y,z,h) => [x+sin(t)*h, y, z+cos(t)*h]
+    return [
+      at(...a, r + .048 * ridge),
+      at(0,.009 + .009*ridge,0, r + .012*ridge),
+      at(...end, R * (1 + .06 * sin(5*t+.7)))
+    ]
+  }
+  let last=point(0)
+  for (let i=1; i<=n; i++) {
+    const next=point(i)
+    for (const j of [0,1]) b.quad(last[j],next[j],next[j+1],last[j+1],tone[i%2])
+    if (!(i%2)) b.quad(point(i-2)[2],last[2],next[2],end,tone[0])
+    last=next
+  }
+}
+
 // Keep the original tile and transform order. Each instance consumes a
 // fixed sequence of random values, including the one for its collision radius.
 // Split a tile only when its trunk geometry changes.
@@ -464,21 +488,11 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0,.063,0],[0,.51,0],.026,.031,'#253527',8)
     stem([0,.51,0],[0,.99,0],.031,.0022,'#2d3d2a',8)
   }else if (forked) {
-    // Visible flares where the roots break through the soil. Keep them
-    // below the ankle and share them across all the forked olives.
-    for (let i = 0; i < 7; i++) {
-      const t = i * 2.4, length = .076 + .016 * sin(8.41 * i)
-      stem(
-        [sin(t) * length, .007, cos(t) * length],
-        [sin(t) * .02, .052 + .013 * cos(i), cos(t) * .02],
-        .008, .016, i % 2 ? '#665747' : '#7b6b56', 5,
-      )
-    }
-    // Connect horizontal rings at the exact collision cross sections.
-    // Independent open cylinders leave dark cracks at each change in angle.
+    // Connect horizontal rings at the fork joints.
     const mature = forked === 'olive'
     const axes = mature ? oliveStems : mallStems
-    for (const [a, z, r, R] of axes) {
+    rootFlare(b,axes[0],mature)
+    for (const [a, z, r, R] of axes.slice(1)) {
       function point(p, width, j) {
         const t = (2 * PI * (j % 10)) / 10
         const f = width * (1 + (mature ? .129 : .057) * sin(t * 5 + 0.73) + 0.042 * sin(t * 3 + 0.5))
