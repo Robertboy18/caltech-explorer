@@ -1,5 +1,6 @@
 // Derived by scripts/bake-room-motion.mjs. The room never depends on a
 // connected player's geometry detail or on a browser to answer collisions.
+import { broadContact } from '../src/broadEntrance.js'
 import { lobbyObstacle } from '../src/watsonPlan.js'
 import { auditoriumSolid, colonnade, drum } from '../src/auditoriumPlan.js'
 import { covers, deckFor, deckHeight, hitsGuard, westPlan } from '../src/northLevels.js'
@@ -196,6 +197,9 @@ export function flightBlock({ x, y, z }) {
   // Use the same lower and upper occupancy probes as flightBlocked.
   // A centimetre-packed position may differ from the browser by 5 mm.
   if (lobbyObstacle(x,z,y-1+.005,y+.37-.005,.22-.005*Math.SQRT2,floor)) return true
+  // The north canopy sits above the metre grid's ground probe. Leave
+  // half a packed centimetre on each axis for accepted client poses.
+  if (broadContact(x,z,y-1+.005,y+.37-.005,.12-.005*Math.SQRT2)!==undefined) return true
   const walls = panels.get(tile(x,z))
   if (walls) {
     // Cover all corners of the rounding interval, including where two

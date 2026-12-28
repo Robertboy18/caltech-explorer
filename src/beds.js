@@ -1,3 +1,4 @@
+import { broadBedHeight } from './broadWalk'
 import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
 import { pondLawn } from './lilyEntry'
@@ -14,7 +15,7 @@ import * as T from 'three'
 import { uvFinish } from './finishMaps'
 import { bounds } from './geo'
 import { poolHerbs } from './poolSteps'
-import { bedClearance, plantingRing } from './planting'
+import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
 import { haze } from './detail'
 import { inStrip } from './northCourt'
@@ -195,7 +196,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // The Ramo display case is the end of the wall. Keep the last
     // sprigs inside it without changing placement on subsequent beds.
     if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
-    const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
+    const list = (tiles[gardenTile(x,z)] ??= [])
     // Facilities classifies the entire east lawn as one planting bed.
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
@@ -240,6 +241,11 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
         (x > -97.6 && x < -90.1 && z > -229.6 && z < -222.27) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
+      list.push(null)
+      return
+    }
+    h=broadBedHeight(x,z,h)
+    if (!h) {
       list.push(null)
       return
     }
@@ -292,6 +298,18 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if (!['Raised planters', 'Planting beds', 'Shrub borders'].includes(k))
       continue
     const [l, t, r, d] = bounds(ring)
+    // Dry gravel beside Broad's north walk. Use the planting boundaries
+    // after sampling so the colour does not alter the seeded distribution.
+    if (l> -214 && r< -172 && t< -260 && t> -260.5 && d< -250 && d> -250.2) {
+      ctx.beginPath()
+      for (const loop of [ring,...holes]) {
+        ctx.moveTo(...loop[0])
+        for(const [x,z] of loop)ctx.lineTo(x,z)
+        ctx.closePath()
+      }
+      ctx.fillStyle='#917860eb'
+      ctx.fill('evenodd')
+    }
     const step = k === 'Planting beds' ? 1.38 : 0.95
     const contains = plantingRing(ring), exclusions = holes.map(plantingRing)
     const soil = k === 'Raised planters' ? planterLevel(ring) : undefined

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { gardenTile } from './planting'
+import { broadAgaves } from './broadWalk'
 import { inStrip } from './northCourt'
 import { clipped } from './distance'
 import { haze } from './detail'
@@ -75,9 +77,9 @@ export function rosettes(scene, tiles, ground) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   mat.onBeforeCompile = haze
   const obj = new T.Object3D()
-  const beds = [
-    ...Object.values(tiles).map((samples) =>
-      samples.filter((p) => {
+  const clusters = {}
+  for (const [key,samples] of Object.entries(tiles)) {
+    clusters[key] = samples.filter((p) => {
         if (!p) return false
         const [x, , z, h] = p
         // Reuse only medium-size plants already clear of circulation and
@@ -85,8 +87,17 @@ export function rosettes(scene, tiles, ground) {
         if (inStrip(x,z)) return h > .38 && Math.sin(x * 37 + z * 23) > .62
         const dry = (x < -80 && z < -70) || (x > 147 && z < -50) || (z > 153 && z < 189)
         return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
-      }),
-    ),
+    })
+  }
+  // Share the existing draws, keeping the other sites' transforms and
+  // bounds local to each tile. Uncoloured instances retain white tint.
+  const blue=new T.Color(1.15,1.31,1.44)
+  for(const [x,z,w,h] of broadAgaves) {
+    const patch=clusters[gardenTile(x,z)]
+    if(patch)patch.push([x,ground(x,z),z,w,h,blue])
+  }
+  const beds = [
+    ...Object.values(clusters),
     // Wilson. Leave the paved link across the median (z=89.43–90.99)
     // clear all the way to the curb. Stagger the rows in the mulch.
     Array.from({length: 52}, (_,i) => {

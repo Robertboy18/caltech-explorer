@@ -2,6 +2,8 @@ import { pondOutline } from './lilyEntry'
 import { bounds, inside } from './geo'
 import lots from '../public/data/lots.json'
 
+export const gardenTile = (x, z) => Math.floor(x / 65) + ',' + Math.floor(z / 65)
+
 const cell = (x) => Math.floor(x / 6)
 
 // A campus path can have hundreds of corners. Only edges crossing the

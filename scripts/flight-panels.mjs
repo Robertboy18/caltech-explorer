@@ -2,6 +2,7 @@
 // open. Retain the thin edges it would lose as [west,east,north,south,
 // bottom,top] in world metres. The room needs no renderer imports.
 import { northLink, upperResidence, westRecess, wings } from '../src/pavilionPlan.js'
+import { broadPanels } from '../src/broadEntrance.js'
 import { armsPanels } from '../src/armsRoof.js'
 import { flemingPassage } from '../src/southHouses.js'
 
@@ -32,6 +33,8 @@ export function flightPanels(buildings) {
   solid(left,right,Math.max(t,u),front,top)
   solid(left,right,rear,rear+.75,top)
   solid(left,right,front,rear,top,house.base+soffit)
+  const broad=buildings.find(b => b.code==='096')
+  if (broad) broadPanels(solid,broad)
   const arms = buildings.find(b => b.code === '025')
   if (arms) armsPanels(solid,arms.p)
   return panels

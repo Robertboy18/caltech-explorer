@@ -2,11 +2,12 @@
 // the 2024 walking tour photo. Plan positions were read from those views
 // against the surveyed footprint, so treat them as estimates of about half a
 // metre. The west face of the north wing also follows the walking tour photo.
-// No reference shows the north or east faces. They repeat the south pattern of
-// stone, tan bands and narrow windows, and the north wing keeps its metal round
-// the corner. Heights are estimates above the eastern block's ground datum.
+// The north screen and entrance use the walking tours and B23 returns.
+// Unseen east surfaces repeat the south wall, with a lower metal wing.
 // The 2011, 2017 and walking tour photos put the wing's parapet about a metre
 // under the stone block's.
+import { broadNorth } from './broadNorth'
+import { notch, broadRecess, hoodHeight, center, recess as northRecess } from './broadEntrance'
 import { engrave, ink } from './broadLettering'
 
 export const limestone = '#f1e9d6', tan = '#d2c2a2'
@@ -38,7 +39,7 @@ const wing = { west: -217.15, east: -209.71, north: -250.07, south: -223.14, dro
 
 // The main roof's outline, cut back to leave the lower wing and the set-back
 // tower with the ledge below it. `outline` is build.js's, without the link.
-export const broadRoofEdge = (outline) => [outline[0], [wing.east, wing.north],
+export const broadRoofEdge = (outline) => [outline[0], ...notch, [wing.east, wing.north],
   [wing.east, -223.15], [-200.31, -223.15], [-200.31, -214], [-197.3, -214], [-197.3, -211],
   ...outline.slice(14)]
 // The stair tower's plan and the top of its cap.
@@ -73,6 +74,7 @@ function balustrade(o) {
 // Collision. The western blocks step down in front of the three-storey block
 // and the tower. `v` is the height above the eastern block's datum.
 export const broadOpen = (x, z, v) =>
+  broadRecess(x,z) ||
   // No geometry stands between the annex and the north wing.
   (x < -209.71 && z < annexNorth && z > -223.14) ||
   (x < tower.west && z > (x < -209.71 ? annexNorth : middle) && v > (x < divide ? 7 : 10.5)) ||
@@ -93,6 +95,8 @@ export const broadPlant = [[-191, -224, 31, 5], [-182, -241, 27, 4]]
 
 // Flight climbs over the roof below it, so each block reports its own.
 export function broadRoof(b, x, z) {
+  const hood=hoodHeight(x,z)
+  if(hood!==undefined) return hood
   if (x >= tower.west && x <= tower.east && z >= tower.north && z <= tower.south)
     return b.base + towerCap
   // The runs and their ducts stand well above the parapet. b.top clears them.
@@ -404,9 +408,16 @@ function eastBlock(b, o, i, L, plane, box, pos) {
 
 // The north face, running west. Its west end is the north wing, so the metal
 // cladding returns there.
-function northFace(o, L, plane, box, pos, ground) {
+function northFace(b, o, L, plane, box, pos, ground) {
   const east = L - wingWidth
-  patternFace(o, east, plane, box, pos, ground, true)
+  broadNorth(b, o, plane, box, pos, ground, east)
+  const { left, right, back, width } = northRecess
+  const cap = o.h + .26
+  for (const [start,end] of [[0,left],[right,east]])
+    box((start+end)/2,cap,end-start,.12,0,.5,coping)
+  for (const u of [left-.25,right+.25])
+    box(u,cap,.5,.12,(back-.25)/2,-back-.25,coping)
+  box(center,cap,width+1,.12,back-.25,.5,coping)
   metalWall(o, wingWidth, plane, east)
   const along = (u, ...rest) => box(east + u, ...rest)
   const top = o.h - wing.drop
@@ -417,7 +428,7 @@ function northFace(o, L, plane, box, pos, ground) {
 // One outline edge, numbered as in build.js. Edges 3 to 10 lie inside the
 // massing drawn by broad().
 export function broadFace(b, o, i, L, plane, box, pos, ground) {
-  if (i === 0) northFace(o, L, plane, box, pos, ground)
+  if (i === 0) northFace(b, o, L, plane, box, pos, ground)
   else if ([16, 18, 19, 20].includes(i)) patternFace(o, L, plane, box, pos, ground, i === 18)
   else if (i === 1) westWing(b, o, L, plane, box, pos)
   else if (i === 2) wingEnd(o, L, plane, box)

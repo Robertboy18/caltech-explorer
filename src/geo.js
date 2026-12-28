@@ -28,6 +28,7 @@ import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
 import { browneHeight } from './brownePlan'
+import { hoodHeight, broadContact } from './broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from './broadCenter'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing, canopyHeight } from './noyesNorth'
@@ -225,7 +226,8 @@ export function occupied(bs, x, z, y = -Infinity) {
       const cap = averyCap(x,z)
       if (cap !== undefined) return y < cap + .45
     }
-    if (b.code === '096' && broadSolid(x, z, y - b.base)) return true
+    if (b.code === '096' && (broadSolid(x, z, y - b.base) ||
+        broadContact(x,z,y,y,0) !== undefined)) return true
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
     if(b.catalina && y>=b.base+b.catalina.soffit)
@@ -382,6 +384,10 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x)*1024+cell(z))
     if (!near) return
     for (const o of near) {
+      if(o.code==='096'){
+        const h=broadContact(x,z,Math.max(bottom,top-1.37),top)
+        if(h!==undefined)return h
+      }
       if(o.code==='025'){
         const h=armsTrim(x,z,bottom,top)
         if(h!==undefined)return h
@@ -428,6 +434,7 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x) * 1024 + cell(z))
     let height = hasWatson && coversLobby(x,z) ? Math.max(ground,watsonRoof.top) : ground
     if (near) for (const b of near) {
+      if (b.code === '096') height=Math.max(height,hoodHeight(x,z) ?? ground)
       if (b.code === '072') {
         const canopy = canopyHeight(x, z)
         if (canopy) height = Math.max(height, b.base + canopy)
