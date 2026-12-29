@@ -286,6 +286,7 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
       link.onclick = (event) => {
         event.preventDefault()
         observer.disconnect()
+    map.removeEventListener('parkingchange', paint)
         openStories()
       }
       stops.append(link)
@@ -398,6 +399,7 @@ export function atlas(list, jump, drawMap, p, initial = 'All', nav, goal) {
   }
   const observer = new ResizeObserver(paint)
   observer.observe(map)
+  map.addEventListener('parkingchange', paint)
   friendChanges.addEventListener('change', paint)
   map.closest('dialog').addEventListener('close', () => {
     observer.disconnect()

@@ -14,7 +14,7 @@ import { phoneClient } from '../gameplay/phone/client'
 import { phoneTab } from '../gameplay/phone/view'
 import { phoneCard } from '../gameplay/phone/card'
 import { cartHeading } from '../gameplay/vehicles/heading'
-import { raceClient, raceCard, underWay } from '../gameplay/activities/race'
+import { raceClient, raceCard, underWay, hoopsReserved } from '../gameplay/activities/race'
 import { raceSection } from '../gameplay/activities/raceView'
 import { inviteCard } from '../matchPlay/inviteCard'
 import { displayName } from './protocol'
@@ -772,6 +772,7 @@ export function together(api) {
       return seat === 'passenger'
     },
     // A runner beside a pitch is not to be pulled into the match.
+    hoopsReserved: () => active && hoopsReserved(race.view()),
     racing: () => active && underWay(race.view()),
     blocks,
     separate,

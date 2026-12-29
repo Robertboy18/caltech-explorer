@@ -35,9 +35,25 @@ test('a passenger is told where the driver is heading', async ({ page: driver, b
     await click(rider, 'Close')
     await rider.evaluate(() => (location.hash = 'carts'))
     await expect(rider.locator('#interact')).toHaveText('Drive cart')
+    // Keep the passenger's map open. Taking a parked cart must redraw it
+    // even if the passenger never pans or changes zoom.
+    await rider.keyboard.press('m')
+    const map = rider.locator('#atlas canvas')
+    await expect(map).toBeVisible()
+    await map.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    await map.evaluate(canvas => {
+      const ctx = canvas.getContext('2d')
+      const drawImage = ctx.drawImage.bind(ctx)
+      ctx.drawImage = (...args) => {
+        canvas.dataset.redrawn = 'yes'
+        return drawImage(...args)
+      }
+    })
     await driver.keyboard.press('Escape')
     await driver.locator('#interact').click()
     await expect(driver.locator('#interact')).toHaveText('Park cart')
+    await expect(map).toHaveAttribute('data-redrawn', 'yes')
+    await rider.keyboard.press('Escape')
     await expect(rider.locator('#interact')).toHaveText('Ride along')
     await rider.locator('#interact').click()
     await expect(rider.locator('#interact')).toHaveText('Leave cart')

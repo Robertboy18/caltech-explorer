@@ -889,7 +889,7 @@ const guide = tour(
   p,
   setMode,
   (canvas, marker, radius, x, z, path) => {
-    map(canvas, marker, radius, x, z, path)
+    map(canvas, marker, radius, x, z, path, fleet)
     social?.map(canvas, x, z, radius, path?.indoor)
     friendMarks.map(canvas, x, z, radius, !path?.indoor)
   },
@@ -1009,6 +1009,8 @@ const navigation = directions({
   world: {
     ground,
     bikeBlocked,
+    cartBlocked: (x, z) => fleet.parked(x, z, .52) ||
+      obstruction(buildingAt, wet, ground, x, z, undefined, true, false, .52),
     blocked: (x, z) => fleet.parked(x, z, 0.22) || obstruction(buildingAt, wet, ground, x, z),
   },
   openMap: mini,
@@ -1046,6 +1048,7 @@ const navigation = directions({
 })
 
 const games = gamesUI({
+  hoopsReserved: () => social?.hoopsReserved(),
   rooms,
   p,
   guide,
@@ -1592,6 +1595,7 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   if (fleet.update(p, social?.passenger)) {
+    if (dialog.open) $('#atlas canvas')?.dispatchEvent(new Event('parkingchange'))
     renderer.shadowMap.needsUpdate = true
     drawn = null
   }

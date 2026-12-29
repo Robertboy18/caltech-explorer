@@ -19,6 +19,12 @@ export function clockText(ms) {
   return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`
 }
 
+// The server still decides whether a shot may start.
+export function hoopsReserved(view) {
+  if (view?.mode !== 'hoops') return false
+  return view.phase === 'countdown' || (view.phase === 'running' && !underWay(view))
+}
+
 /** A race this visitor is still in, with the clock going or about to. */
 export const underWay = (view) =>
   !!view?.in && (view.phase === 'countdown' || view.phase === 'running') &&

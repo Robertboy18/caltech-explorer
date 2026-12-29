@@ -55,7 +55,7 @@ function story(i) {
   const href = source.startsWith('https://') ? source : wiki + source
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
-export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match }) {
+export function gamesUI({ hoopsReserved, p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match }) {
   let run, court, crate, guards, rocket, room, observer, puzzle
   const station = ['hunt', 'board', 'stack', 'rocket', 'hoops', 'sprint', 'optics', 'clues']
   function watch(node, key, paint) {
@@ -161,6 +161,10 @@ export function gamesUI({ p, guide, scene, ground, sky, replay, rooms, outdoors,
       'games',
     )
     $('#start').onclick = () => {
+      if (i === 4 && hoopsReserved?.()) {
+        $('#start').textContent = 'Reserved for the shoot-out · Try again shortly'
+        return
+      }
       if (room?.data[station[i]]) {
         $('#start').textContent = 'In use · Try again shortly'
         return

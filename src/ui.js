@@ -1,6 +1,7 @@
 import { surfaces } from './surfaces'
 import './ui.css'
 import '@fontsource-variable/manrope'
+import { paintCarts } from './ui/parkedCarts'
 import { paintLine } from './wayfinding/line'
 
 const paths = {
@@ -115,7 +116,7 @@ export function drawMap(data) {
   c.translate(900, 900)
   c.scale(1.5, 1.5)
   drawStreets(c, data)
-  return (target, p, r, x = p.x, z = p.z, path) => {
+  return (target, p, r, x = p.x, z = p.z, path, fleet) => {
     let ctx = target.getContext('2d'),
       w = target.width,
       s = w / (2 * r)
@@ -139,6 +140,7 @@ export function drawMap(data) {
       if (Math.max(Math.abs(x), Math.abs(z)) + r > 600) ctx.clearRect(x - r, z - r, r * 2, r * 2)
       ctx.drawImage(map, -600, -600, 1200, 1200)
     }
+    if (fleet && !path?.indoor) paintCarts(ctx, fleet, x, z, r, target)
     if (path) paintLine(ctx, path, s, target)
     ctx.translate(p.x, p.z)
     ctx.rotate(p.yaw)
