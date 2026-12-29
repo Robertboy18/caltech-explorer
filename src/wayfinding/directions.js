@@ -62,7 +62,9 @@ export function directions({
     next = 0,
     arrived,
     failed,
-    busy = false
+    busy = false,
+    // The line a photo is hiding.
+    framed
   const aerial = flightMarkers(cam, world.ground)
   function flight(place) {
     if (inCart()) return
@@ -237,9 +239,29 @@ export function directions({
     arrow.hidden = true
     summary.textContent = 'Step outside to continue'
   }
+  // A cart ride puts the walk on hold: keep the place, drop the line. Parking
+  // plans again from wherever the cart was left.
+  function wait() {
+    if (path.cart) return
+    change({ place: path.place, paused: true, cart: true })
+    arrow.hidden = true
+    summary.textContent = 'Park to walk there'
+  }
+  // A photo only hides the line. Anything else hiding directions ends the trip.
+  function frame() {
+    if (!document.body.classList.contains('photo')) return stop()
+    if (!strip?.mesh.visible) return
+    strip.mesh.visible = false
+    framed = strip
+  }
   function tick(now, mode, hide) {
     if (!path) return
-    if (hide) return stop()
+    if (inCart()) return wait()
+    if (hide) return frame()
+    if (framed) {
+      if (framed === strip && !busy) strip.mesh.visible = true
+      framed = undefined
+    }
     if (dialog.open) return
     const local = rooms.location()
     if (!local && mode === 1) {
