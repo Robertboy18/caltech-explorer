@@ -73,3 +73,12 @@ test('a wall display faces the line above the pumps, clear of the art and the co
     ),
   ).toBe(true)
 })
+
+test('the picture track extends past the last print into view from the queue',()=>{
+  const heads=drums.filter(([,y,,,h])=>y>3 && h>0.2)
+  expect(heads.some(([x,y,z]) => x < 5 && y < 3.32 && z > -5.8)).toBe(true)
+  for(const [x,y] of heads) {
+    expect(x).toBeGreaterThan(4.36)
+    expect(y).toBeGreaterThan(3)
+  }
+})

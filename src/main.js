@@ -1,3 +1,5 @@
+import { musicContext } from './app/musicContext'
+import { frameHud } from './ui/frameHud'
 import { spaceAt } from './buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './drag'
@@ -622,7 +624,7 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="clearVisits">Reset walk, hunts and café order</button><button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
+      '<button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
       '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
@@ -1107,15 +1109,17 @@ const catalog = typeof __GAME_SCORE__ === 'undefined' ? null : __GAME_SCORE__
 const query = new URLSearchParams(location.search)
 const audition = catalog?.games.find(g => g.key === query.get('game'))
 const recording = audition && catalog.tracks.find(t => t.id === query.get('score'))
+const musicActivity = () => match.musicActivity ?? games.musicActivity
 const gameMusic = catalog && {
   create: gameScore,
   catalog,
-  activity: () => match.musicActivity ?? games.musicActivity,
+  activity: musicActivity,
   sprintTime: () => games.sprintTime,
   trial: {},
 }
 music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
-  held: !!games.running && speed !== 1 }), gameMusic)
+  held: !!games.running && speed !== 1 }), gameMusic,
+  musicContext(p, () => rooms.location()?.code, () => mode === 1, musicActivity, () => customs.active))
 musicOutput = music.output
 document
   .querySelectorAll('.mode')
@@ -1338,6 +1342,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   rooms.invalidate()
   last = performance.now()
 })
+const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
@@ -1619,23 +1624,14 @@ function frame(now) {
     lastUpdate = now
   }
   const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
-  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
+  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside, sunlight)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   if (match.active && !rooms.inside) floodlight(sky, nightLight.value)
-  const label = clock(ms)
-  if ($('#time').textContent !== label) {
-    $('#time').innerHTML =
-      icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
-    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
-  }
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
-  $('#compass div').style.transform =
-    'translateX(' +
-    -((((((heading * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
-    'px)'
+  updateHud(ms, minute, sunlight.elevation, heading)
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
     miniView.x = p.x

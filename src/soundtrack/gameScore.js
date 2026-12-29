@@ -1,24 +1,39 @@
+import { weighted } from '../audio/soundtrack/rotation'
 import { timing } from './timing'
+
+// These are soft preferences within the existing shared pools. New catalogue
+// entries participate without needing to be named here.
+const signatures = {
+  soccer: ['press', 'drive'],
+  hoops: ['skyscraper', 'long-distance-runner'],
+  sprint: ['stride'],
+  cannon: ['vault', 'relay'],
+  rocket: ['ride-that-train', 'parallel'],
+  board: ['glass', 'lost-in-the-jungle'],
+  stack: ['parallel', 'meridian'],
+  optics: ['meridian', 'glass'],
+  clues: ['relay', 'lost-in-the-jungle'],
+}
 
 // Only recordings with a measured beat can follow the half-second stride cue.
 export function eligible(catalog, key) {
   const game = catalog.games.find(g => g.key === key)
-  return catalog.tracks.filter(t => game?.pools.includes(t.category) &&
+  return catalog.tracks.filter(t => !t.reviewOnly && game?.pools.includes(t.category) &&
     (key !== 'sprint' || (t.bpm === 120 && Number.isFinite(t.beat))))
 }
 
 // A second player shares the campus bus. Keep the sky director in charge
 // until the first game recording has actually decoded.
 export function gameScore(ctx, {
-  catalog, activity, sprintTime, trial, automatic = () => true, createPlayer, pause, resume, heard, random = Math.random,
+  profile, weight, catalog, activity, sprintTime, trial, automatic = () => true, createPlayer, pause, resume, heard, random = Math.random,
 }) {
   let game, current, pending, reviewing, serial = 0
   const failed = new Set()
-  const history = []
+  const history = (profile?.games ?? []).filter(id => catalog.tracks.some(t => t.id === id))
   const deck = createPlayer({
     ready(id) {
       if (pending?.id !== id) return
-      if (activity() !== game) return tick()
+      if (activity() !== game || (!automatic() && !reviewing)) return tick()
       const track = pending
       pending = null
       play(track)
@@ -37,24 +52,29 @@ export function gameScore(ctx, {
     const width = time == null ? timing.game.enter : timing.game.sprint
     const fadeIn = correcting ? 0.055 : current ? Math.min(width, Math.max(0.5, current.end - at)) : width
     if (!current) pause(fadeIn)
-    else deck.obey({ type: 'leave', voice: current.voice, from: now, to: at + fadeIn })
+    else deck.obey({ type: 'leave', voice: current.voice, from: now, to: at + fadeIn, pair: !correcting })
     current = { track, voice: ++serial, lastCorrection: null, end: at + track.seconds - offset, go: time == null ? null : now - time }
-    deck.obey({ type: 'start', voice: serial, id: track.id, at, offset, fadeIn, blend: !correcting })
+    deck.obey({ type: 'start', voice: serial, id: track.id, at, offset, fadeIn, blend: !correcting, pair: !correcting })
     if (correcting) return
+    const index = history.indexOf(track.id)
+    if (index >= 0) history.splice(index, 1)
     history.unshift(track.id)
     history.length = Math.min(history.length, catalog.tracks.length)
+    profile?.remember?.(history)
     heard(track, delay)
   }
 
   function pick() {
     const options = eligible(catalog, game).filter(t => !failed.has(t.id))
     if (!options.length) return
-    const oldest = Math.min(...options.map(t => history.indexOf(t.id)))
-    const fresh = options.filter(t => history.indexOf(t.id) === oldest)
+    const unseen = options.filter(t => !history.includes(t.id))
+    const recent = history.filter(id => options.some(t => t.id === id)).slice(0, Math.min(2, options.length - 1))
+    const fresh = unseen.length ? unseen : options.filter(t => !recent.includes(t.id))
     const primary = catalog.games.find(g => g.key === game).pools[0]
     const preferred = fresh.filter(t => t.category === primary)
     const pool = preferred.length && random() < 0.65 ? preferred : fresh
-    return pool[Math.floor(random() * pool.length)]
+    return weighted(pool, random, t =>
+      (weight?.(t) ?? 1) * (signatures[game]?.includes(t.id) ? 1.6 : 1))
   }
 
   function request(track) {
@@ -70,7 +90,7 @@ export function gameScore(ctx, {
   }
   function reset(back) {
     if (!back || pending || current)
-      deck.obey({ type: 'silence', fade: back ? timing.game.return : undefined })
+      deck.obey({ type: 'silence', pair: back, fade: back ? timing.game.return : undefined })
     const wasPlaying = !!current
     reviewing = false
     game = pending = current = null

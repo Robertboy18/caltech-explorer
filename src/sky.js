@@ -1,3 +1,4 @@
+import { deferredGuide } from './engine/deferredGuide'
 import * as T from 'three'
 import { solar, lunar, planets, bodyPosition, skyRotation, starVector } from './astro'
 import { skyGuide } from './skyGuide'
@@ -167,12 +168,15 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
   points.renderOrder = 102
   points.frustumCulled = false
   scene.add(points)
-  const guide = skyGuide(scene, U, visibility, stars, positions, planets)
+  const guide = deferredGuide(() => skyGuide(scene, U, visibility, stars, positions, planets))
+  const daylight = new T.Color(0xfff3e3), skyBlue = new T.Color(0xc4dcff)
+  const groundDay = new T.Color(0xcbbca8), fogDay = new T.Color(0xb6d0ed)
+  const fogCloud = new T.Color(), cloudDay = new T.Color(0xb8c6d6)
   const anchor = new T.Vector3(1e6, 0, 0)
   let shadowTime = 0, motionTime = -Infinity, planetTime = -Infinity
   let moonTime = -Infinity, phase
-  return function update(ms, cam, hideGuide = false) {
-    const { dir, elevation: h } = solar(ms)
+  return function update(ms, cam, hideGuide = false, sunlight = solar(ms)) {
+    const { dir, elevation: h } = sunlight
     const config = presets[weatherKind(skyOptions)]
     dome.position.copy(cam.position)
     U.sol.value.fromArray(dir)
@@ -191,15 +195,15 @@ export function atmosphere(scene, sun, ambient, stars, renderer) {
     U.dark.value = skyOptions.dark
     U.dusk.value = Math.exp(-(h * h) / 60)
     sun.intensity = config.sunlight * 4.25 * T.MathUtils.smoothstep(h, -1, 19)
-    sun.color.set(0xffae76).lerp(new T.Color(0xfff3e3), T.MathUtils.smoothstep(h, 0, 28))
+    sun.color.set(0xffae76).lerp(daylight, T.MathUtils.smoothstep(h, 0, 28))
     ambient.intensity = .85 + day * .63 + moonlight * .22
     ambient.intensity *= 1 + day * (config.ambient - 1)
-    ambient.color.set(0x7394d8).lerp(new T.Color(0xc4dcff), day)
-    ambient.groundColor.set(0x454679).lerp(new T.Color(0xcbbca8), day)
-    scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(new T.Color(0xb6d0ed), day)
+    ambient.color.set(0x7394d8).lerp(skyBlue, day)
+    ambient.groundColor.set(0x454679).lerp(groundDay, day)
+    scene.fog.color.set(skyOptions.dark ? 0x111831 : 0x26375e).lerp(fogDay, day)
     scene.fog.density = config.haze
     if (config.cloud) scene.fog.color.lerp(
-      new T.Color(0x22262f).lerp(new T.Color(0xb8c6d6), day), config.cloud)
+      fogCloud.set(0x22262f).lerp(cloudDay, day), config.cloud)
     air.skylight.value.copy(scene.fog.color)
     air.sunward.value.copy(U.sol.value)
     // A high flight sees a much wider shadow map. Keep its center stable

@@ -1,7 +1,9 @@
-// Which recording comes next: each time of day has a pool, nothing returns
-// until the rest of its pool has played, and one composer does not follow
-// themself when another is waiting.
-export function chooser({ tracks, fallback, random, history, remember }) {
+import { weighted } from '../audio/soundtrack/rotation'
+
+// Rotate the full pool before repeating. Once a listener expresses a
+// preference, use a shorter cooldown so it can affect frequency as well
+// as order, even in the four-track night pool.
+export function chooser({ tracks, fallback, random, history, remember, weight }) {
   // A file that failed is left alone for a while, longer each time.
   const trouble = new Map()
   let recent = history.filter((id) => tracks.some((track) => track.id === id))
@@ -20,6 +22,11 @@ export function chooser({ tracks, fallback, random, history, remember }) {
     let fresh = from.filter((t) => !recent.includes(t.id) && t !== last)
     if (fresh.length) return fresh
     const pooled = new Set(from.map((t) => t.id))
+    if (weight && from.some(t => weight(t) !== 1)) {
+      const cooldown = Math.min(2, from.length - 1)
+      const blocked = cooldown ? recent.filter(id => pooled.has(id)).slice(-cooldown) : []
+      return from.filter(t => t !== last && !blocked.includes(t.id))
+    }
     const keep = new Set(recent.slice(-3))
     note(recent.filter((id) => !pooled.has(id) || keep.has(id)))
     fresh = from.filter((t) => !recent.includes(t.id) && t !== last)
@@ -34,15 +41,15 @@ export function chooser({ tracks, fallback, random, history, remember }) {
     if (!from.length) return find(fallback.id, now) ?? fallback
     // Start the featured movement on entry. Continue the usual rotation after it.
     const featured = from.find(t => t.studio && t.opens === period)
-    if (featured && (!other || !other.pools.includes(period))) return featured
+    if (featured && !(weight?.(featured) < 0.5) && (!other || !other.pools.includes(period))) return featured
     const opener = !recent.length && !other && from.find((t) => t.opens === period)
-    if (opener) return opener
+    if (opener && !(weight?.(opener) < 0.5)) return opener
     const last = other ?? byId.get(recent.at(-1))
     const fresh = unheard(from, last)
     if (!fresh.length) return from[0]
     const others = fresh.filter((t) => t.artist !== last?.artist)
     const list = others.length ? others : fresh
-    return list[Math.floor(random() * list.length)]
+    return weighted(list, random, weight)
   }
 
   return {

@@ -31,3 +31,12 @@ test('a missing file is an error rather than a silent track', async () => {
   vi.stubGlobal('fetch', async () => new Response('no', { status: 404 }))
   await expect(loadTrack({ id: 'x' }, ctx)).rejects.toThrow('404')
 })
+
+test('muting during the last network chunk avoids a needless decode', async () => {
+  site(new Uint8Array([1, 2, 3]))
+  const controller = new AbortController()
+  const decodeAudioData = vi.fn()
+  await expect(loadTrack({ id: 'a', bytes: 3 }, { decodeAudioData }, controller.signal,
+    () => controller.abort())).rejects.toMatchObject({ name: 'AbortError' })
+  expect(decodeAudioData).not.toHaveBeenCalled()
+})

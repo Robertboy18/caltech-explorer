@@ -93,3 +93,46 @@ test('without the recordings the original theme still plays', async ({ page }) =
   // Failed downloads are reported by the browser; nothing else may be.
   expect(errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([])
 })
+
+test('music stays idle until requested and personal ratings and volume survive a reload', async ({ page }) => {
+  const requests = []
+  page.on('request', r => {
+    if (/\/(music|listen\/games)\/.*\.mp3/.test(r.url())) requests.push(r.url())
+  })
+  const errors = await open(page)
+  const settings = async () => {
+    await page.locator('#settings').click()
+    await page.getByText('Listening preferences', { exact: true }).click()
+  }
+  const favorite = page.getByRole('button', { name: 'Favorite', exact: true })
+  const less = page.getByRole('button', { name: 'Play less', exact: true })
+  const volume = page.getByRole('slider', { name: 'Music volume' })
+  await settings()
+  await expect(favorite).toBeDisabled()
+  await volume.press('ArrowLeft')
+  await expect(volume).toHaveValue('99')
+  expect(requests).toHaveLength(0)
+  await page.keyboard.press('Escape')
+  await page.locator('#music').click()
+  await expect(card(page)).toHaveText(/♪/)
+  await settings()
+  await less.click()
+  await expect(less).toHaveAttribute('aria-pressed', 'true')
+  await favorite.click()
+  await expect(less).toHaveAttribute('aria-pressed', 'false')
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await page.locator('#music').click()
+  const before = requests.length
+  await page.reload()
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 180000 })
+  await settings()
+  await expect(volume).toHaveValue('99')
+  expect(requests.length).toBe(before)
+  await page.keyboard.press('Escape')
+  await page.locator('#music').click()
+  await expect(card(page)).toHaveText(/♪/)
+  await settings()
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true')
+  expect(errors).toEqual([])
+})

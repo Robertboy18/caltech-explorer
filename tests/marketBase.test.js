@@ -68,3 +68,16 @@ test('the oak slab stands on three open trestles joined by one low stretcher', (
     r.dispose()
   }
 })
+
+test('the exposed grid clears the queue ducts and the canopy has a recessed front edge', () => {
+  const room = interior({ code: '051', base: -1.36 })
+  try {
+    const beams = boxes.filter(([,y,,w,h,d]) => y > 3.7 && w < 0.2 && h > 0.12 && d > 20)
+    expect(beams.length).toBeGreaterThanOrEqual(3)
+    for(const [x,y,,w,h] of beams) {
+      expect(y-h/2).toBeGreaterThan(3.4)
+      for(const duct of [-2.15,0.91,3.29]) expect(Math.abs(x-duct)).toBeGreaterThan(0.24+w/2)
+    }
+    expect(boxes.some(([,y,z,w,h,d]) => z < -1.79 && z > -1.94 && w > 4 && d < 0.15 && y-h/2 > 2.8 && h > 0.2)).toBe(true)
+  } finally { room.dispose() }
+})

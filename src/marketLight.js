@@ -95,8 +95,8 @@ function stripReflections(shader, daylight) {
       bool east=abs(pane.x+3.3)<.02 ||
         abs(pane.x+${(patioGlass.x + patioGlass.pane - marketDoor.x).toFixed(3)})<.02;
       bool endWall=pane.z>5.35 || abs(pane.z+21.906)<.019;
-      if(pane.w<.01 && ray.y>.04 && pane.y<3.255 && (east || endWall)) {
-        vec2 probe=pane.xz+ray.xz*(3.255-pane.y)/ray.y*(east ? vec2(-1.,1.) : vec2(1.,-1.));
+      if(pane.w<.01 && ray.y>.04 && pane.y<3.264 && (east || endWall)) {
+        vec2 probe=pane.xz+ray.xz*(3.264-pane.y)/ray.y*(east ? vec2(-1.,1.) : vec2(1.,-1.));
         float row=clamp(floor((4.45-probe.y)/2.42+.5),0.,10.);
         float dz=abs(probe.y-(4.45-row*2.42));
         float dx=abs(probe.x+1.29);
@@ -104,7 +104,7 @@ function stripReflections(shader, daylight) {
         float blur=.022+length(probe-pane.xz)*.006;
         float strip=1.-smoothstep(.025,.066+blur,dz);
         strip*=1.-smoothstep(1.04,1.116+blur,dx);
-        outgoingLight+=vec3(.97,.86,.7)*strip*(1.-.66*daylight)/(1.+blur*13.);
+        outgoingLight+=vec3(.85,.92,1.)*strip*(1.-.66*daylight)/(1.+blur*13.);
       }
       #include <opaque_fragment>`,
     )

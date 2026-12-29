@@ -5,15 +5,15 @@ export function suiteCarpet(c, k) {
   const {w, d, random} = k
   // Lay staggered strips into the existing floor canvas once. Use world
   // units so the weave has the same weight across all four room sizes.
-  c.fillStyle = '#878889'
+  c.fillStyle = '#88888c'
   c.fillRect(-w, -d, 2*w, 2*d)
   for (let z=-d; z<d; z+=.233) {
     for (let x=-w-random(); x<w; x+=1.06) {
-      c.fillStyle = random() < .5 ? '#2834470d' : '#eff0fd0e'
+      c.fillStyle = random() < .5 ? '#2834471e' : '#eff0fd20'
       c.fillRect(x,z,1.06,.233)
       for (let i=0; i<9; ++i) {
-        c.fillStyle = i%2 ? '#fcfaf816' : '#3834421b'
-        c.fillRect(x+random()*.45,z+random()*.194,.092+random()*.385,.018+random()*.013)
+        c.fillStyle = ['#31354954', '#ebe7df48', '#49516146'][i%3]
+        c.fillRect(x+random()*.21,z+random()*.194,.412+random()*.43,.016+random()*.016)
       }
     }
   }

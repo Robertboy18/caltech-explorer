@@ -183,7 +183,7 @@ export function wardrobe(f, x, z) {
 
 export function lounge(k, x, z, side = 1) {
   // Keep a walkable aisle to both sides of the wider table.
-  bench(k, x + side * 1.54, z, 2.32, -side * pi / 2, '#677985', 3)
+  bench(k, x + side * 1.54, z, 2.32, -side * pi / 2, '#48627c', 3)
   coffeeTable(k, x, z + 0.23)
   for (const s of sides) armchair(k, x - side * 1.50, z + s * 0.948, 0.861, side * (pi / 2 + s * 0.31))
 }

@@ -16,8 +16,8 @@
 import { chooser } from './pools'
 import { bar, beat, span, phrase, line, timing } from './timing'
 
-export function director({ tracks, fallback, random = Math.random, history = [], remember = () => {} }) {
-  const pools = chooser({ tracks, fallback, random, history, remember })
+export function director({ tracks, fallback, random = Math.random, weight, history = [], remember = () => {} }) {
+  const pools = chooser({ tracks, fallback, random, weight, history, remember })
   let on = false,
     show = { period: 'day', speed: 1, choice: 'auto' },
     current = null, // the voice being heard

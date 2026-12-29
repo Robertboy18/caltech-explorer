@@ -60,16 +60,16 @@ function span(ring, z) {
 // Species and exact colours are estimates.
 const blade = (x, z) => ({
   tint: [
-    1.36 + 0.14 * Math.sin(x * 7 + z * 5),
-    1.32 + 0.12 * Math.sin(z * 9),
+    1.42 + 0.15 * Math.sin(x * 7 + z * 5),
+    1.91 + 0.24 * Math.sin(z * 9),
     0.58 + 0.1 * Math.cos(x * 5 + z * 3),
   ],
-  rise: 1.5 + 0.2 * Math.sin(z * 4 + x),
+  rise: 1.71 + 0.29 * Math.sin(z * 4 + x),
 })
 const mound = (x, z) => ({
   tint: [
     0.56 + 0.08 * Math.sin(x * 5 + z * 3),
-    0.63 + 0.07 * Math.cos(z * 7 + x),
+    0.71 + 0.08 * Math.cos(z * 7 + x),
     0.28 + 0.025 * Math.sin(x * 9),
   ],
   rise: 0.78,

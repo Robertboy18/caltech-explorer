@@ -1,3 +1,5 @@
+import { musicBus } from './audio/mixer/musicBus'
+import { rotation } from './audio/soundtrack/rotation'
 import { playbackDevice } from './audioOutput'
 import { director } from './soundtrack/director'
 import { player, busGain } from './soundtrack/player'
@@ -20,12 +22,16 @@ export function soundtrack(button, {
   unavailable = () => {},
   hush = () => {},
   games,
+  profile = { music: 1 },
+  surroundings,
   load = loadTrack,
   history,
   remember,
 } = {}) {
   const openOutput = playbackDevice()
-  const plan = director({ tracks, fallback: theme, history, remember })
+  const mixer = musicBus(profile, busGain)
+  const selection = rotation(profile, surroundings)
+  const plan = director({ tracks, fallback: theme, history, remember, weight: selection.weight })
   let ctx,
     connecting,
     deck,
@@ -46,7 +52,7 @@ export function soundtrack(button, {
         if (command.type === 'cancel' || command.type === 'silence') hush()
         if (returning && command.type === 'start') {
           returning = false
-          deck.obey({ ...command, blend: true, fadeIn: timing.game.enter })
+          deck.obey({ ...command, blend: true, pair: true, fadeIn: timing.game.enter })
         } else deck.obey(command)
       }
       if (command.type === 'start') button.classList.remove('loading')
@@ -54,7 +60,11 @@ export function soundtrack(button, {
   }
   // Loads finish in their own time; the music may have been switched off since.
   const report = (kind) => (id) => { if (timer) obey(plan[kind](id, ctx.currentTime)) }
-  const tick = () => { if (running() && !score?.tick()) obey(plan.tick(ctx.currentTime, context())) }
+  function tick() {
+    if (!running()) return
+    selection.sample(ctx.currentTime)
+    if (!score?.tick()) obey(plan.tick(ctx.currentTime, context()))
+  }
 
   function playback(type) {
     try {
@@ -69,6 +79,7 @@ export function soundtrack(button, {
     if (running() && !timer) {
       timer = setInterval(tick, 250)
       button.classList.add('loading')
+      selection.sample(ctx.currentTime)
       obey(plan.start(ctx.currentTime, context()))
     } else if (!enabled && timer) {
       clearInterval(timer)
@@ -83,6 +94,7 @@ export function soundtrack(button, {
   }
   function stop() {
     enabled = false
+    selection.reset()
     sync()
     playback('auto')
   }
@@ -102,13 +114,12 @@ export function soundtrack(button, {
       if (ready) sync()
       else stop()
     })
-    const bus = ctx.createGain()
-    bus.gain.value = busGain
-    bus.connect(ctx.destination)
+    const bus = mixer.connect(ctx)
     deck = player(ctx, bus, { tracks: [...tracks, theme], load,
       ready: report('ready'), failed: report('failed'), lost: report('lost') })
     if (games) score = games.create(ctx, {
       ...games,
+      profile, weight: selection.weight,
       automatic: () => choice() === 'auto',
       createPlayer: (events) => player(ctx, bus, {
         tracks: games.catalog.tracks,
@@ -118,7 +129,7 @@ export function soundtrack(button, {
       pause: (fade) => {
         returning = false
         button.classList.remove('loading')
-        obey(plan.stop(ctx.currentTime).map(command => ({ ...command, fade })))
+        obey(plan.stop(ctx.currentTime).map(command => ({ ...command, pair: true, incomingReady: true, fade })))
       },
       resume: () => {
         returning = true
@@ -148,6 +159,8 @@ export function soundtrack(button, {
 
   // Other sounds join the music only while it is playing.
   const output = () => (timer && running() ? ctx : undefined)
+  output.volume = mixer.volume
+  output.narrating = mixer.narrating
   output.retune = () => {
     score?.endTrial()
     tick()

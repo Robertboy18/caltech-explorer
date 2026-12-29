@@ -1,6 +1,6 @@
 # Caltech Explorer developer map
 
-Start with the [setup instructions](README.md#run) or the [illustrated player guide](docs/README.md). The [agent instructions](AGENTS.md) cover collaboration and release checks.
+Start with the [setup instructions](README.md#run) or the [illustrated player guide](docs/README.md). The [agent instructions](AGENTS.md) cover collaboration and release checks. See [local integration](docs/local-integration.md) for worktree ownership, preview checks and rollback.
 
 Vite loads [index.html](index.html) and [src/main.js](src/main.js). The main loop connects the Three.js scene, input and simulation. Look for the feature module before changing the loop. Paths below start at the repository root.
 
