@@ -29,10 +29,10 @@ export function createActivities() {
   }
 }
 
-function finish(a, name, message) {
+function finish(a, name, message, extra) {
   const { id, start } = a[name]
   a[name] = null
-  a.results[name] = { id, start, message }
+  a.results[name] = { id, start, message, ...extra }
   return true
 }
 
@@ -228,6 +228,7 @@ export function tickActivities(s, now) {
           a,
           'hoops',
           (h.points >= 3 ? 'Victory! ' : 'Keep practicing. ') + h.points + ' of 5 baskets',
+          { points: h.points },
         )
       changed = true
     } else if (now - h.start > 120000) changed = finish(a, 'hoops', 'Practice ended.')

@@ -3,7 +3,12 @@ import { el } from '../../matchPlay/cardDom.js'
 import { courses } from './courses.js'
 import './races.css'
 
-const ways = { walk: 'On foot', bike: 'By bike', cart: 'From the wheel of a cart' }
+const ways = {
+  walk: 'On foot',
+  bike: 'By bike',
+  cart: 'From the wheel of a cart',
+  hoops: 'Five shots each at Braun Gym',
+}
 
 /**
  * @param {HTMLElement} root  the panel's body

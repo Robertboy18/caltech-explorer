@@ -29,7 +29,7 @@ function setup(self = 1) {
     sent,
     navigation,
     time: (t) => (time = t),
-    move: (x, z) => (at = { x, z }),
+    move: (x, z, room) => (at = { x, z, room }),
     travel: (k) => (kind = k),
     sync: (r) => race.sync(r, self),
     settle: () => new Promise((resolve) => setTimeout(resolve)),
@@ -225,4 +225,40 @@ test('a trip chosen during the race is left alone at the end', async () => {
   t.navigation.destination = { name: 'Chosen meanwhile' }
   t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
   expect(t.navigation.resume).not.toHaveBeenCalled()
+})
+
+const shoot = (extra) => open({ course: 'hoops', ...extra })
+
+test('a shoot-out points the way to the gym until they are in it', async () => {
+  const t = setup()
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 } }))
+  t.race.tick()
+  await t.settle()
+  expect(t.navigation.plan.mock.calls[0][0]).toMatchObject({ code: '003', passing: true, race: true })
+  const inside = setup()
+  inside.move(0, 0, '003')
+  inside.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 } }))
+  inside.race.tick()
+  await inside.settle()
+  expect(inside.navigation.plan).not.toHaveBeenCalled()
+})
+
+test('the shoot-out card asks for shots and ranks by baskets', () => {
+  const t = setup()
+  t.sync(shoot({ entrants: [1], host: 2 }))
+  expect(card(t).title).toBe('Quantum Hoops shoot-out')
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 } }))
+  t.time(2000)
+  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 2.0 s'])
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3 } }))
+  expect(card(t).lines).toEqual(['3 of 5 · waiting for the rest'])
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3, 2: 4 }, ended: 9000 }))
+  expect(card(t).lines).toEqual(['1. Comet · 4 of 5', '2. Quasar · 3 of 5'])
+})
+
+test('someone watching is told what kind of contest opened', () => {
+  const t = setup(3)
+  t.sync(shoot())
+  expect(card(t).title).toBe('Quasar opened a shoot-out')
+  expect(card(t).lines[0]).toBe('Quantum Hoops shoot-out · at the gym')
 })

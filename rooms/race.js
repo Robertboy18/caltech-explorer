@@ -97,6 +97,8 @@ export function raceCommand(s, p, msg, now) {
 export function raceMoved(s, p, { jumped, pose = p.pose }) {
   const r = s.race
   if (!r || r.go === null || r.ended || r.gate[p.id] === undefined || !racing(r, p.id)) return
+  // Jumping to the gym is part of a shoot-out.
+  if (courses[r.course].mode === 'hoops') return
   if (!jumped && pose.mode !== 1 && !(courses[r.course].mode === 'walk' && pose.mode === 2)) return
   r.out[p.id] = 'jumped'
   r.stale = true
@@ -107,10 +109,23 @@ export function raceBoarded(s, p) {
   if (s.race && courses[s.race.course].mode !== 'cart') raceMoved(s, p, { jumped: true })
 }
 
+// A visitor's first whole round at the gym station, begun after the start.
+function shotsFor(s, r, id) {
+  if (r.gate[id] === undefined) {
+    r.gate[id] = 0
+    return true
+  }
+  const round = s.world.activities.results.hoops
+  if (round?.id !== id || round.start < r.go || round.points === undefined) return false
+  r.time[id] = round.points
+  return true
+}
+
 function referee(s, r, id, now) {
   const p = player(s, id)
   if (!p || p.until) return (r.out[id] = 'left')
   const { mode, start, gates } = courses[r.course]
+  if (mode === 'hoops') return shotsFor(s, r, id)
   const size = radius[mode]
   const from = p.raceAt
   p.raceAt = p.pose && [p.pose.x, p.pose.z]
@@ -143,7 +158,9 @@ export function raceTick(s, now) {
   let changed = !!r.stale
   delete r.stale
   for (const id of r.entrants) if (racing(r, id) && referee(s, r, id, now)) changed = true
-  if (now - r.go >= limit || !r.entrants.some((id) => racing(r, id))) {
+  // A shoot-out takes turns, after a trip to the gym.
+  const long = courses[r.course].mode === 'hoops' ? 2 * limit : limit
+  if (now - r.go >= long || !r.entrants.some((id) => racing(r, id))) {
     r.ended = now
     changed = true
   }

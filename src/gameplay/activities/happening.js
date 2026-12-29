@@ -36,7 +36,7 @@ function racing(race, actions) {
   const open = race.phase === 'open'
   return {
     title: race.name,
-    detail: open ? `${race.entrants.length} waiting to race` : 'Race under way',
+    detail: open ? `${race.entrants.length} waiting` : 'Under way',
     button: open && !race.in ? { label: 'Join', press: actions.race } : undefined,
   }
 }
