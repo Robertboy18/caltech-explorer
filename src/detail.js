@@ -1,3 +1,4 @@
+import { ladderShader } from './hillCrossing'
 import { flightMaterials } from './flightShading'
 import { mappedLighting, highlights } from './finishMaps'
 import { groundFinish } from './materialPreview'
@@ -60,6 +61,65 @@ vec3 glanvillePaving(vec2 p,out float joint){
  return color*shade;
 }
 `
+// Rock bed below Schlinger's south glass screen, from the tour at 791–803 s.
+// The frame follows the glass. Widths and the bay count are estimates.
+const screen = { x: -121.23, z: -28.07, dx: .990109, dz: -.140302, length: 33.784 }
+const rockWidth = 1.13, borderWidth = rockWidth + .08, bay = screen.length / 5
+
+// Shared with the planting, which keeps an additional margin for foliage.
+export function inSchlingerBorder(x, z, margin = 0) {
+  const a = x - screen.x, b = z - screen.z
+  const u = a * screen.dx + b * screen.dz, d = b * screen.dx - a * screen.dz
+  return u > -margin && u < screen.length + margin && d > -margin && d < borderWidth + margin
+}
+const float = (n) => n.toFixed(6)
+const slack = .01
+export const schlingerGravel = `
+   if(x> ${float(screen.x - slack)} && x< ${float(screen.x + screen.length * screen.dx - borderWidth * screen.dz + slack)} && z> ${float(screen.z + screen.length * screen.dz - slack)} && z< ${float(screen.z + borderWidth * screen.dx + slack)}){
+     vec2 offset=campus-vec2(${float(screen.x)},${float(screen.z)});
+     vec2 along=vec2(${float(screen.dx)},${float(screen.dz)});
+     float u=dot(offset,along), d=dot(offset,vec2(-along.y,along.x));
+     if(u>=0. && u<=${float(screen.length)} && d>=0. && d<=${float(borderWidth)}){
+       // Flush pale edging and cross-returns, widened softly with distance.
+       float aa=clamp(dist*.0009,.006,.06);
+       float cover=1.-smoothstep(${float(borderWidth)}-aa,${float(borderWidth)},d);
+       float gap=abs(mod(u+${float(bay / 2)},${float(bay)})-${float(bay / 2)});
+       float stone=max(smoothstep(${float(rockWidth)}-aa,${float(rockWidth)}+aa,d),
+         1.-smoothstep(.04-aa,.04+aa,gap));
+       // The existing mipmapped grain varies the rocks without another fetch.
+       // Reuse the filtered dust at two scales. The larger fragments
+       // retain a broken dark silhouette instead of reading as paving.
+       float chips=.56*coarse.b+.44*patches.b;
+       vec3 rocks=mix(vec3(.061,.079,.11),vec3(.32,.36,.414),smoothstep(.31,.66,chips));
+       rocks*=1.+.56*(flecks.b-.5)+.37*(patches.r-.5);
+       // A slight contact shade suggests the shallow step at each return.
+       rocks*=.8+.2*smoothstep(.03,.17,min(gap,${float(rockWidth)}-d));
+       base=mix(base,mix(rocks,vec3(.603,.579,.531),stone),cover);
+       soil=mix(soil,1.-stone,cover);
+       exposedStone=cover>.5 && stone<.5;
+       lawnMask*=1.-cover;
+       pavement*=1.-cover;
+     }
+   }`
+// Six pale metal panels at the foot of Linde's east wall. Lines are averaged
+// over the pixel footprint, so the fine grid settles to an even tone far away.
+const lindeGrid = `
+float lindeLine(float t,float span,float w){
+ float a=t+.5*(span+w), b=t+.5*(span-w);
+ return (floor(a)*span+min(fract(a),span)-floor(b)*span-min(fract(b),span))/w;
+}
+vec3 lindePanels(vec2 p,vec2 px){
+ // Narrow pale bars bridge dark openings. Wider rails at the panel
+ // boundaries stay visible beyond the distance where bars converge.
+ vec2 pitch=vec2(.04,.1);
+ vec2 cell=p/pitch, w=px/pitch;
+ float bars=1.-(1.-lindeLine(cell.x,.19,w.x))*(1.-lindeLine(cell.y,.095,w.y));
+ float frame=max(lindeLine(p.x/.4,.067,px.x/.4),lindeLine(p.y/.8,.057,px.y/.8));
+ float join=lindeLine(p.y/.8,.009,px.y/.8);
+ vec3 grille=mix(vec3(.041,.034,.029),vec3(.518,.489,.438),bars);
+ return mix(grille,vec3(.69,.648,.58),frame)*(1.-.6*join);
+}
+`
 export function soil(map, roads, planting, poolsMap, nightLight) {
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (s) => {
@@ -86,12 +146,13 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
         uniform float night, damp;
       #endif
       ` +
-      joints + courtPaving +
+      joints + courtPaving + lindeGrid + ladderShader +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
    #include <map_fragment>
    vec2 metres=vMapUv*2000.;
+   vec2 mapDx=dFdx(vMapUv), mapDy=dFdy(vMapUv);
    vec4 coarse=texture2D(grain,metres*.0207);
    vec4 patches=texture2D(grain,metres*.139);
    vec4 flecks=texture2D(grain,metres*.74);
@@ -129,19 +190,24 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      +2.25*clamp((campus.x-138.)/2.,0.,1.);
    float southEdge=mix(-257.3,-258.95,clamp((campus.x-139.34)/7.21,0.,1.));
    bool moore=campus.x>=17.65 && campus.x<211.6 &&
-     campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5;
+     ((campus.y>=northEdge && campus.y<=southEdge && base.r>base.g && pavement>.5) ||
+      (campus.x>=106.25 && campus.x<=119.54 && campus.y>= -266.31 && campus.y< -265.45));
    // Keep planting and the Holliston roadway visible through these path limits.
    float x=campus.x, z=campus.y;
    bool mooreLinks=x>135. && x<212.4 && z> -277.8 && z< -256.9 ||
-     x>139.2 && x<146.8 && z> -258. && z< -242.8 ||
      x>173. && x<179. && z> -258. && z< -254.9;
-   bool venerable=(x>273. && x<282. && z>10. && z<75.) ||
-     (z>3.6 && z<=13.5 && abs(x+z-291.)<1.85) ||
+   bool venerable=(x>273. && x<282. && z>18. && z<75.) ||
      (z>70.5 && z<75. && x>264. && x<278.5) ||
      (z>74. && z<91.6 && x>264.6 && x<269.5);
    bool arcades=x> -104.6 && (x<30. && (x<27.1 || z>=56.58)) && ((z>55.4 && z<61.5) || (z>119.9 && z<127.7));
-   // Extend the running bond through the mall and both gallery returns.
-   bool mall=x> -216. && x<= -104.5 && z>=74. && z<114.;
+   // West of Merkin, two pale stretches of the main walk interrupt
+   // the brick. Read the crossing and its verges from the ground map.
+   // The 2023 walk also shows pale paving between the east ends of the
+   // galleries, separated from the western crossing by a band of brick.
+   bool merkin=(x> -175.84 && x< -132.94 && z>=84.88 && z<91.2) ||
+     (x> -130.16 && x< -104.5 && z>=80.09 && z<90.) ||
+     (x> -110.4 && x< -104.5 && z>=90. && z<=106.);
+   bool mall=x> -216. && x<= -104.5 && z>=74. && z<114. && (!merkin || base.r>1.7*base.g);
    bool returns=x> -104.6 && ((x< -84. && z>58.9 && z<78.) ||
      (x< -89. && z>110. && z<124.) || (x<30. && z>61. && z<64.));
    bool sidePaths=(mall || returns || mooreLinks || venerable || arcades) &&
@@ -164,10 +230,15 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    bool hall=(x> -104.5 && x< -100.4 && ((z>58.9 && z<77.72)||(z>110.26 && z<124.0))) || (campus.x>-104.53 && campus.x<3.25 && campus.y>123.75 && campus.y<127.7) ||
      (campus.x>-103.55 && campus.x<-46.6 && campus.y>55.4 && campus.y<59.3) ||
      (campus.x>-18.4 && campus.x<5.8 && campus.y>56.2 && campus.y<60.1) ||
+     (x> -41.91 && x< -38.53 && z>53.35 && z<55.4) ||
      (abs(campus.x+32.5)<14.4 && abs(campus.y-55.)<1.2);
    bool mudd=campus.x>=-162.35 && campus.x<=-158.5 && campus.y>=110.4 && campus.y<=127.4;
    bool mooreCourt=(x>17.7 && x<94.5 && abs(z+246.25)<2.58) ||
       (abs(x-55.88)<2.43 && z> -243.8 && z< -227.3);
+   // Linde's terrace turns along the parapet. Stop clear of both stair flights.
+   bool lindeCrossing=x> -158.5 && x< -146.39 && z>123.18 && z<125.35;
+   bool linde=x> -147.13 && x< -134.25 && z>127.39 && z<142.93 &&
+     (z>128.15 || x> -142.3) && (z<138.35 || x< -142.96);
    float paverJoint=0.;
    bool firedClay=false,flagstone=false,exposedStone=false;
    vec2 court=campus+vec2(131.,166.155);
@@ -175,6 +246,18 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    if(abs(court.x)<25.8 && abs(court.y)<13.15){
      base=glanvillePaving(court,paverJoint);
      flagstone=true;
+     pavement=0.;
+     lawnMask=0.;
+   }else if(x> -40.63 && x< -24.99 && z>63.96 && z<71.2){
+     // Staggered pale and grey courses on the pool terrace. The grey band
+     // is two pavers wide. Fade the pattern before it aliases across the lawn.
+     vec2 tile=(campus+vec2(40.63,-63.96))/.362;
+     float band=step(2.,mod(floor(tile.x)+floor(tile.y),4.));
+     float tint=texture2D(grain,(floor(tile)+.5)/512.).b-.5;
+     float fade=1.-smoothstep(13.,41.,dist);
+     paverJoint=grout(tile,.019);
+     base=mix(vec3(.584,.552,.501),vec3(.277,.276,.261),mix(.5,band,fade));
+     base*=(1.+.18*tint)*(1.-.26*paverJoint*sharp);
      pavement=0.;
      lawnMask=0.;
    }else if(max(library.x,library.y)<2.21){
@@ -191,12 +274,26 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      firedClay=true;
      base*=1.-.12*paverJoint;
      lawnMask=0.;
-   }else if(mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
+   }else if(lindeCrossing || linde || mooreCourt || (labs && !sidePaths) || (hall && !sidePaths) || mudd){
      vec2 paver=metres/.305;
      float tint=texture2D(grain,(floor(paver)+.5)/512.).b-.5;
      firedClay=true;
      paverJoint=grout(paver,.027);
      base=mix(brickTone*vec3(.52,.225,.116)*(1.+.29*tint),vec3(.77,.59,.4),paverJoint);
+     // Set the metal strip in the walking surface along Linde's east wall.
+     if(x>= -147.04 && x<= -146.24 && z>=133. && z<=137.8){
+       vec2 p=campus-vec2(-147.04,133.);
+       vec2 px=max((abs(mapDx)+abs(mapDy))*2000.,vec2(.0005));
+       vec2 rim=min(p,vec2(.8,4.8)-p)/px;
+       float cover=clamp(min(rim.x,rim.y),0.,1.);
+       // Take out most of the concrete grit that is applied to all paving below.
+       vec3 metal=lindePanels(p,px)/(1.+.51*((flecks.r-.5)*.96+(patches.r-.5)*.42));
+       base=mix(base,metal,cover);
+       if(cover>.5){
+         firedClay=false;
+         paverJoint=0.;
+       }
+     }
      pavement=0.;
      lawnMask=0.;
    }else if(brick){
@@ -241,6 +338,63 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      }
    }
    float soil=0.;
+   // The low seat wall turns around bare soil. Stop the paving where
+   // it meets the ends of the cast units, even with a coarse soil map.
+   if(x> -162.58 && x< -158.35 && z> -260.04 && z< -254.85) {
+     float trunk=length(campus-vec2(-160.45,-257.55));
+     base=vec3(.298,.227,.15)*(.86+.28*patches.r+.47*(flecks.r-.5));
+     base*=.63+.37*smoothstep(.03,1.98,trunk);
+     soil=1.;
+     lawnMask=0.;
+     pavement=0.;
+   }
+   // Narrow bands along the Tolman tables, ending in a curved brick-red
+   // gravel border. The obtuse corner follows path 1767 around the hedge.
+   if(x> -97.24 && x< -89.68 && z> -236.66 && z< -221.83){
+     float u=x+96.45+.044*(z+236.62);
+     float hedge=x+94.31-.445*max(0.,abs(z+226.05)-.32);
+     float edge=z+221.95+.181*(x+97.09);
+     if(u>=0. && z>= -236.62 && edge<.11 && (z< -228.54 || hedge<0.)){
+       vec2 strip=vec2(u/.27,(z+236.62)/1.08);
+       vec2 ix=floor(strip);
+       float tone=texture2D(grain,(ix+.5)/512.).b;
+       float inlay=step(.945,tone);
+       float joint=grout(strip,.021);
+       vec3 band=mix(vec3(.68,.619,.506),vec3(.441,.208,.132),inlay);
+       base=band*(.88+.19*tone-.44*joint*sharp);
+       if(edge>-.95 && edge<-.085)
+         base=mix(base,vec3(.371,.191,.111)*(.58+.74*flecks.r+.1*patches.a),smoothstep(.203,.217,abs(u-2.15)));
+       pavement=0.;
+       lawnMask=0.;
+     }
+   }
+   // A fine aggregate bed behind the Moore Walk brick edge. Its pale
+   // colour alone reads as a concrete slab in the terrain mask.
+   bool studyGravel=x>=106.25 && x<=119.54 && z>= -270.05 && z< -266.31;
+   if (studyGravel) {
+     float specks=.92+.68*(flecks.r-.5)+.49*(patches.g-.5)+.36*(coarse.a-.5);
+     base=vec3(.506,.44,.366)*specks;
+     soil=1.;
+     lawnMask=0.;
+     pavement=0.;
+   }
+   ${schlingerGravel}
+   // Narrow apron under Keck's red return, then the red gravel fringe.
+   if(x> -111.07 && x< -102.39 && z> -221.84 && z< -217.47){
+     float front=mix(-219.89-.19*(x+110.71),-221.75,smoothstep(-107.08,-106.72,x));
+     float gap=z-front;
+     if(gap>=-.17 && gap<2.15){
+       // Keep the narrow stone edging and a mottled gravel strip against it.
+       float border=1.-abs(2.*smoothstep(1.23,1.45,gap)-1.);
+       float strip=1.-smoothstep(1.27,1.37,gap);
+       float pebble=texture2D(grain,metres*.185).a;
+       vec3 verge=vec3(.36,.18,.113)*(.51+.68*flecks.r+.32*pebble);
+       base=mix(mix(verge,vec3(.595,.56,.489),strip),vec3(.716,.666,.566),border);
+       lawnMask=0.;
+       pavement=strip;
+       soil=1.-strip;
+     }
+   }
    // Resolve the flush sand edges more finely than the half-metre terrain texels.
    if(x> -236. && x< -220. && z> -279. && z< -248.){
      float row=z< -263. ? -272. : -254.5;
@@ -257,6 +411,29 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    if(campus.x > -185. && campus.x < -120. && campus.y < -306. && campus.y > -352. && base.r > base.g*1.55){
      pavement=0.;
      base*=.68+flecks.r*.64;
+   }
+   // The pale walks meet dark wood chips at Gates Annex. Recover the
+   // planted edge before applying the slab joints to the pavement.
+   if (x> -87.98 && x< -64.65 && z>=3.2 && z<=29.95) {
+     float warmth=base.r-1.33*base.g;
+     soil=smoothstep(-.022,.005,warmth);
+     vec3 chips=vec3(.183,.112,.078)*(.98+1.24*(flecks.g-.5)+.6*(patches.g-.5));
+     base=mix(max(base,vec3(.49,.404,.322)),chips,soil);
+     pavement=1.-soil;
+     lawnMask=0.;
+   }
+   // At Hameetman and the Bechtel gate, use the painted mulch
+   // contours to keep concrete slab seams and wet paving off exposed soil.
+   bool mulch=((x> -136.2 && x< -111.9 && z>141.9 && z<148.5) ||
+     (x>=51.2 && x<58.07 && z>=-270.5 && z< -266.45) ||
+     (x>=107.42 && x<=111.38 && z>=52.71 && z<=61.17) ||
+     (x>=110.11 && x<=115.71 && z>=62.32 && z<=65.63) ||
+     (x>=121.2 && x<=130.75 && z>=71.08 && z<=78.65)) &&
+     base.r>base.g*1.43 && base.g>base.b*1.22;
+   if(mulch){
+     pavement=0.;
+     soil=1.;
+     base*=.94+.44*(flecks.r-.5)+.21*(patches.g-.5);
    }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);
@@ -278,17 +455,27 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      pavement=0.;
      base=mix(base,vec3(.89,.55,.32),.12+.24*weather+.09*(coarse.g-.5));
    }
+   float roadFootprint=length(fwidth(campus));
    vec2 roadUV=(campus+vec2(700.,950.))/vec2(1500.,1700.);
    vec2 road=texture2D(roads,roadUV).rg;
    float verge=(road.r*255.-128.)/127.;
    // Only a thin strip samples the adjoining lawn. Its neighbours can
    // be road pixels that never take that branch. Use the terrain footprint
    // for mip selection so curb edges stay stable across shader variants.
-   vec2 mapDx=dFdx(vMapUv), mapDy=dFdy(vMapUv);
    // No terrain material or slab seams inside the street, including junctions.
    if(verge<=0.){
      base=mix(vec3(.089,.098,.105),vec3(.175,.184,.195),min(1.,road.g*2.));
-     base=mix(base,vec3(.98,.91,.74),max(0.,road.g*2.-1.));
+     // Two yellow ladder crossings share the same red-channel coverage
+     // as white paint elsewhere. Tint only that part of the street.
+     bool yellow=(x>357.&&x<383.&&z> -24.&&z< -.5) ||
+                  (x> -54.&&x< -32.&&z>190.&&z<211.);
+     vec3 stripe=yellow?vec3(.87,.56,.069):vec3(.98,.91,.74);
+     float cover=max(0.,road.g*2.-1.);
+     if(yellow && roadFootprint<.65){
+       float exact=ladderPaint(campus,max(.009,.52*roadFootprint));
+       cover=mix(exact,cover,smoothstep(.21,.65,roadFootprint));
+     }
+     base=mix(base,stripe,cover);
      lawnMask=0.;
      pavement=0.;
    }else if(verge<.62){
@@ -315,7 +502,19 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    }
    // Keep the surveyed lawn edge and soften the joints in the two
    // long concrete walks. Leaf litter is confined to the narrow beds.
-   if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
+   // Same low bark mulch below the two stair wings at Bechtel. Use the
+   // signed planting mask for the actual edges on the diagonal paths.
+   bool northBeds=x>42. && x<101.54 && z> -324.8 && z< -310.35 &&
+     z<(x<61.44 ? -317.47+.365*(x-42.05) : -310.35-.25*(x-61.44));
+   bool wilsonMedian=x> -246.65 && x< -238.05 && z>57.6 && z<124.92;
+   bool gateBeds=x>275. && x<301. && z>.45 && z<18.;
+   if((northBeds || wilsonMedian || gateBeds) && lawnMask>.01){
+     vec3 chips=gateBeds?vec3(.253,.174,.128):vec3(.248,.139,.076);
+     base=mix(base,chips*(.9+.93*(flecks.g-.5)+.56*(patches.r-.5)),lawnMask);
+     soil=lawnMask;
+     pavement*=1.-soil;
+     lawnMask=0.;
+   }else if(z> -123. && z< -39. && x> -45.25 && x< -1.55){
      float endFade=smoothstep(0.,3.,min(-39.-z,z+123.));
      float concrete=endFade*pavement*(1.-lawnMask);
      base*=mix(vec3(1.),vec3(.762,.836,.946),concrete);
@@ -391,6 +590,17 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    if(x> -238. && x< -230. && z>355.6 && z<385.7){
      base=mix(base,vec3(.188,.128,.087)*(.95+.79*(flecks.g-.5)),lawnMask);
      soil=lawnMask;
+     lawnMask=0.;
+   }
+   // Eight courses of square red pavers run from Bridge to the Linde steps.
+   if (x> -42.6 && x< -22.82 && z>144.06 && z<147.03) {
+     vec2 grid=(campus-vec2(-42.6,144.06))/.37125;
+     vec4 tint=texture2D(grain,(floor(grid)+.5)/512.);
+     paverJoint=grout(grid+.012*(patches.rg-.5),.022);
+     base=mix(vec3(.229,.073,.058),vec3(.354,.128,.085),tint.g)*(.97+.18*weather);
+     base=mix(brickTone*base,vec3(.63,.538,.438),.84*paverJoint*sharp);
+     firedClay=true;
+     pavement=0.;
      lawnMask=0.;
    }
    // Red quarry tiles run lengthwise at Ricketts. The Fleming hall
@@ -512,7 +722,18 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    }
    diffuseColor.rgb=base;
   `,
-      ).replace('#include <opaque_fragment>', `
+      ).replace('#include <normal_fragment_begin>', `
+        #include <normal_fragment_begin>
+        // Use the actual stair faces, without carrying a pair of
+        // shading-only bevels across every row of the dining court.
+        #ifndef DISTANT_SURFACE
+          bool averySteps=z< -278. && z> -292.58 &&
+             ((x>153.72 && x<155.17) || (x>156.58 && x<158.03)) ||
+             z<= -292.58 && z> -294.05 && x>153.72 && x<168.5;
+          vec3 treadFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+          if(averySteps) normal=normalize(treadFace);
+        #endif
+      `).replace('#include <opaque_fragment>', `
         ${groundFinish}
         float dayAmount=1.-night;
         ${highlights}

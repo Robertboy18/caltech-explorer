@@ -334,7 +334,7 @@ export function handle(s, p, msg, now) {
         )
           return { event: { type: 'correct', seq: msg.seq, pose: p.pose }, to: [p.id] }
       }
-      const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump)
+      const result = race ? { pose: race } : acceptMove(s, p, pose, t, jump, msg.via)
       if (!result?.pose)
         return was ? { event: { type: 'correct', seq: msg.seq, pose: was }, to: [p.id] } : undefined
       if (result.pose.room && was && !was.room) {

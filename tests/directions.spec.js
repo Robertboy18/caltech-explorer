@@ -298,3 +298,129 @@ test('flight labels leave the map and compass clear on a short phone', async ({ 
     await page.close()
   }
 })
+
+test('walking to a named viewpoint keeps its own card at the end of the route', async ({ page }) => {
+  await page.goto('./#at=-147,-251.35,3.14,0,0,0,first')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Chen Neuroscience')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('Building approach')
+  await expect(page.locator('#card h3')).toHaveText('Chen Neuroscience')
+  await expect(page.locator('#interact')).toHaveText(/Enter .*Chen Neuroscience/)
+  await page.locator('#card .enterRoom').click()
+  await expect(page.locator('#exitGym')).toBeVisible()
+  await page.locator('#exitGym').click()
+  await expect(page.locator('#card h3')).toHaveText('Chen Neuroscience')
+})
+
+test('Kellogg walking directions select the laboratory card across the corner from Linde', async ({
+  page,
+}) => {
+  await page.goto('./#at=29.75,138.75,-1.5708,0,0,0,first')
+  const card = page.locator('#card article')
+  const enter = card.getByRole('button', { name: 'Enter building', exact: true })
+  await expect(card.locator('h3')).toHaveText('Linde Hall', { timeout: 90000 })
+  await expect(enter).toBeVisible()
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Kellogg Radiation')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('East entrance')
+  await expect(card.locator('h3')).toContainText('Kellogg')
+  await expect(enter).toBeHidden()
+  await expect(page.locator('#interact')).toBeHidden()
+  await page.click('#routeReadout')
+  await expect(page.locator('#stopTrip')).toBeVisible()
+  await page.click('#stopTrip')
+  await page.keyboard.press('Escape')
+  await expect(card.locator('h3')).toHaveText('Linde Hall')
+  await expect(enter).toBeVisible()
+  await expect(page.locator('#interact')).toBeHidden()
+})
+
+test('walking to the Hall traditions shows each story without starting a show', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('./#at=-9,102,0,0,0,0,first')
+  const title = page.locator('#card h3')
+  await expect(title).toHaveText(/Turtle Pond/, { timeout: 90000 })
+  for (const [query, slug] of [
+    ['Lloyd Light Tree', 'light-tree'],
+    ['Dabney Pumpkin Drop', 'pumpkin-drop'],
+  ]) {
+    await page.locator('#mini').click()
+    await choose(page, 'Walk', query)
+    await expect(page.locator('#startTrip')).toHaveText('Start walk')
+    await page.click('#startTrip')
+    await expect(page.locator('#routeReadout')).toBeVisible()
+    await expect(title).toContainText(query)
+    await expect(page.locator('#card .tradition, #drop-again, #switch-lights')).toHaveCount(0)
+    await expect(page.locator(`#card a.visit[href="#${slug}"]`)).toBeVisible()
+    await expect(page.locator('#routeReadout')).toBeHidden({ timeout: 15000 })
+    await expect(title).toContainText(query)
+    await expect(page).toHaveURL(/#at=-9,102,/)
+  }
+  await page.locator('#card a.visit[href="#pumpkin-drop"]').click()
+  await expect(page.locator('#drop-again')).toBeVisible()
+  await expect(page).toHaveURL(/#pumpkin-drop$/)
+  expect(errors).toEqual([])
+})
+
+test('Broad Receiving and its action agree on the first arrival frame', async ({ page }) => {
+  await page.goto('./#at=-148.42,-229.51,0,0,0,0,first')
+  await expect(page.locator('#interact')).toHaveText('Enter Broad Café', { timeout: 90000 })
+  await page.locator('#mini').click()
+  await choose(page, 'Walk', 'Broad Receiving')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.evaluate(() => {
+    const status = document.querySelector('#routeReadout em')
+    const observer = new MutationObserver(() => {
+      if (status.textContent !== 'Building approach') return
+      const action = document.querySelector('#interact')
+      window.firstArrival = {
+        title: document.querySelector('#card h3')?.textContent,
+        prompt: action.hidden ? '' : action.textContent,
+      }
+      observer.disconnect()
+    })
+    observer.observe(status, { childList: true, characterData: true, subtree: true })
+  })
+  await page.click('#startTrip')
+  await expect(page.locator('#routeReadout')).toContainText('Building approach')
+  expect(await page.evaluate(() => window.firstArrival)).toEqual({
+    title: 'Broad Receiving', prompt: '',
+  })
+  await expect(page.locator('#card .enterRoom')).toBeHidden()
+})
+
+test('a self-guided arrival ends the active light tree and restores local time', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Override the suite's fixed 2:30 PM start with simulated live time.
+    localStorage.removeItem('caltech.start')
+    Date.now = () => Date.parse('2026-12-18T13:30:00-08:00')
+  })
+  await page.goto('./#light-tree')
+  await expect(page.locator('#switch-lights')).toBeVisible({ timeout: 90000 })
+  await expect(page.locator('#time')).toHaveText(/9:30 PM/)
+  await page.locator('#mini').click()
+  await choose(page, 'Walk', 'Dabney Pumpkin Drop')
+  await expect(page.locator('#startTrip')).toHaveText('Start walk')
+  await page.click('#startTrip')
+  await expect(page.locator('#card h3')).toContainText('Dabney Pumpkin Drop')
+  await expect(page.locator('#drop-again, #switch-lights')).toHaveCount(0)
+  await expect(page.locator('#time')).toHaveText(/1:30 PM/)
+})
+
+test('a cyclist below the Linde guard is still routed around to the landing', async ({ page }) => {
+  await page.goto('./#at=-155.75,124.1,1.5708,-0.05,0,0,first')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Bike', 'Linde Laboratory')
+  await expect(page.locator('#routePreview')).toContainText('North entrance')
+  await page.click('#startTrip')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+  const summary = page.locator('#routeReadout em')
+  await expect(summary).toHaveText(/\d+ m · /)
+  expect(parseInt(await summary.textContent(), 10)).toBeGreaterThan(6)
+  await expect(page.locator('#walkLast')).toBeHidden()
+})

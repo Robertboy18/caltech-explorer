@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { gardenTile } from './planting'
+import { terraceAgaves } from './pavilionBeds'
+import { broadAgaves } from './broadWalk'
+import { inStrip } from './northCourt'
 import { clipped } from './distance'
 import { haze } from './detail'
 
@@ -44,22 +48,82 @@ export function agaveGeometry() {
   return geo
 }
 
-export function rosettes(scene, tiles, ground) {
+// Low blue-green plants at the foot of Bechtel's two-storey screen, with a
+// few larger rosettes toward the doors and bare soil beside the path.
+// Returns [x, y, z, width, height, tint] with proportions estimated from film.
+function gateBed(ground) {
+  const accents = [7, 15, 23, 25, 33, 43]
+  return Array.from({ length: 45 }, (_, i) => {
+    const column = i % 9
+    const oldX = 52.25 + column * .625 + .097 * Math.sin(i * 2.4)
+    const oldZ = -269.73 + Math.floor(i / 9) * .637 + .131 * Math.cos(i * 5)
+    const size = (.88 + .21*Math.sin(i*4)) * (1 + .13 * Math.sin(17 * oldX + oldZ))
+    const x = oldX + .12 * Math.sin(i * 7.3) - (column === 8 ? .27 : 0)
+    const accent = accents.includes(i)
+    // Shrink both dimensions beside the path without changing proportions.
+    const taper = column === 8 ? .76 : column === 7 && !accent ? .9 : 1
+    const width = size * taper * (accent ? .94 : .8 + .035 * Math.sin(i * 3.1))
+    const height = size * taper * (accent ? .93 : .55 + .035 * Math.cos(i * 2.7))
+    // Keep open soil along Moore Walk, even at the widest leaf tips.
+    const z = Math.min(-266.83 - .63 * width, oldZ + .13 * Math.cos(i * 11.1))
+    const mix = Math.sin(i * 8.7)
+    const tint = accent ? new T.Color(.62, .72, .73)
+      : new T.Color(1.21 + mix * .12, 1.37 + mix * .08, 1.49 - mix * .04)
+    return [x, ground(x,z), z, width, height, tint]
+  })
+}
+
+export function rosettes(scene, tiles, ground, accents = []) {
   const geo = agaveGeometry()
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   mat.onBeforeCompile = haze
   const obj = new T.Object3D()
-  const beds = [
-    ...Object.values(tiles).map((samples) =>
-      samples.filter((p) => {
+  const clusters = {}
+  for (const [key,samples] of Object.entries(tiles)) {
+    clusters[key] = samples.filter((p) => {
         if (!p) return false
         const [x, , z, h] = p
         // Reuse only medium-size plants already clear of circulation and
         // doorways, clustering accents instead of changing the planting seed.
+        if (inStrip(x,z)) return h > .38 && Math.sin(x * 37 + z * 23) > .62
         const dry = (x < -80 && z < -70) || (x > 147 && z < -50) || (z > 153 && z < 189)
         return dry && h > 0.44 && h < 0.86 && Math.sin(x * 37 + z * 23) > 0.85
-      }),
-    ),
+    })
+  }
+  // Share the existing draws, keeping the other sites' transforms and
+  // bounds local to each tile. Uncoloured instances retain white tint.
+  const blue=new T.Color(1.15,1.31,1.44)
+  for(const [x,z,w,h] of broadAgaves) {
+    const patch=clusters[gardenTile(x,z)]
+    if(patch)patch.push([x,ground(x,z),z,w,h,blue])
+  }
+  // Dry garden at the Lloyd turn and a thinner stand of blades along
+  // the descending walk beside Page. Keep all leaf tips in the beds.
+  for (const [x,z,w,h] of [[275.46,75.52,.94,1.05],[278.61,75.78,1.0,.88],
+    [274.68,71.01,.48,.68],[274.70,68.72,.59,.76]]) {
+    clusters[gardenTile(x,z)]?.push([x,ground(x,z),z,w,h,blue])
+  }
+  const straw=new T.Color(1.18,1.13,.68)
+  for(let i=0;i<31;i++){
+    const x=157.66 + (i%2)*.71+.079*Math.cos(i*7), z=23.23+.397*i
+    if(Math.hypot(x-158.55,z-29.08)<.54) continue
+    clusters[gardenTile(x,z)]?.push([x,ground(x,z),z,.61,.59+.12*Math.sin(i*7.9),straw])
+  }
+  for(const plant of terraceAgaves()) clusters[gardenTile(plant[0], plant[2])]?.push(plant)
+  for (const plant of accents) {
+    clusters[gardenTile(plant[0], plant[2])]?.push(plant)
+  }
+  const beds = [
+    ...Object.values(clusters),
+    // Wilson. Leave the paved link across the median (z=89.43–90.99)
+    // clear all the way to the curb. Stagger the rows in the mulch.
+    Array.from({length: 52}, (_,i) => {
+      const row = Math.floor(i / 3)
+      const x = -245.57 + 1.64 * (i % 3) + .34 * Math.sin(i*83.52)
+      const z = 78.21 + row * 1.25 + (row >= 9 ? 2.56 : 0) + .29 * Math.cos(i*8)
+      return [x, ground(x,z), z, .92 + .21*Math.sin(i*17)]
+    }),
+    gateBed(ground),
     // Lura's narrow island south of the two flights, and the Holliston beds.
     [
       [-179, -268.7],
@@ -83,10 +147,12 @@ export function rosettes(scene, tiles, ground) {
     const mesh = new T.InstancedMesh(geo, mat, bed.length)
     mesh.name = 'Garden agaves'
     mesh.receiveShadow = true
-    bed.forEach(([x, y, z, h], i) => {
+    bed.forEach(([x, y, z, h, height, tint], i) => {
       obj.position.set(x, y, z)
       obj.rotation.y = x * 1.7 + z
-      obj.scale.setScalar(h * (1 + 0.13 * Math.sin(17 * x + z)))
+      if (tint) mesh.setColorAt(i, tint)
+      if (height === undefined) obj.scale.setScalar(h * (1 + 0.13 * Math.sin(17 * x + z)))
+      else obj.scale.set(h, height, h)
       obj.updateMatrix()
       mesh.setMatrixAt(i, obj.matrix)
     })

@@ -126,15 +126,22 @@ test('opposing signal axes clear before the next green', () => {
   }
 })
 test('the sloping Bechtel approach is open up to the recessed doors', () => {
-  for (let x = 54.1; x < 58.2; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
-  const base = at(56.3, -282.2).base
-  expect(at(56.3, -282.2, base + 2.5)?.code).toBe('014')
-  expect(at(56.3, -282.2, base + 3)?.code).toBe('014')
-  expect(at(55.2, -280, base + 4)?.code).toBe('014')
-  for(let z=-267;z>-282;z-=.25) {
-    expect(at(55.2,z,base+1)).toBeUndefined()
-    expect(grid.elevation(55.2,z)).toBeGreaterThanOrEqual(grid.elevation(55.2,z+.25)-.001)
+  // The concrete wing ends at 55.98. A narrow separation, visible in
+  // the tour, precedes the black pavilion and its mapped recess.
+  for (let x = 54.1; x < 55.98; x += 0.1) expect(at(x, -282.2)?.code).toBe('014')
+  const base = at(55.2, -282.2).base
+  for (const h of [1, 2.5, 3, 4, 7]) expect(at(55.2, -280, base + h)?.code).toBe('014')
+  for (let x = 58.09; x < 64.4; x += .1)
+    for(const h of [1, 2.5, 3]) expect(at(x, -279.98, base + h)?.code).toBe('014')
+  for (const x of [60, 61.24, 62.5]) {
+    expect(at(x,-278.5,base+4)?.code).toBe('014')
+    for(let z=-267;z>-279.75;z-=.25) {
+      expect(at(x,z,base+1)).toBeUndefined()
+      expect(grid.elevation(x,z)).toBeGreaterThanOrEqual(grid.elevation(x,z+.25)-.001)
+    }
   }
+  expect(at(55.2,-280,base+8.2)).toBeUndefined()
+  expect(at(61.24,-280,base+6.2)).toBeUndefined()
 })
 
 test('walking straight from the Braun tour stop reaches the gym entrance', () => {
@@ -289,10 +296,31 @@ test('both Turtle Pond decks carry walkers and bikes over the channels',()=>{
   }
 })
 
-test('the Fleming corner exits north and west without opening the residential wing', () => {
+test('the Fleming corner opens west to Orange Walk, with a sill and hedge on the north', () => {
   const blocked = (x,z) => !!obstruction(at, wet, walk, x, z, undefined, false)
   for (let x = 165; x < 184; x += .1) expect(blocked(x,107.25),String(x)).toBe(false)
-  for (let z = 101; z < 107; z += .1) expect(blocked(173.3,z)).toBe(false)
+  // Three walk-throughs show a pair of raised openings and a hedge,
+  // not the northbound shortcut the old wall and pavement provided.
+  for (const x of [170.8,173,173.3,174,175.85]) {
+    for (const z of [104.95,105.19,105.48]) {
+      expect(blocked(x,z)).toBe(true)
+      expect(obstruction(at,wet,walk,x,z,undefined,true)).toBeTruthy()
+      for (const h of [1,1.7,2.7]) expect(flightBlocked(at,wet,walk,x,z,walk(x,z)+h)).toBeTruthy()
+    }
+    for (const side of [-1,1]) {
+      const start=side<0 ? 107.18 : 102.8
+      const p={x,z:start}
+      move(p,0,side*5,blocked)
+      expect(side*(p.z-105.24)).toBeLessThan(-.3)
+    }
+  }
+  for(const z of [106.95,107.19,107.25]) for(const [x,end] of [[155,199],[199,155]]) {
+    for(const bike of [false,true]) {
+      const p={x,z}
+      move(p,end-x,0,(u,v)=>!!obstruction(at,wet,walk,u,v,undefined,bike))
+      expect(p.x).toBeCloseTo(end,4)
+    }
+  }
   expect(blocked(173.3,109)).toBe(true)
   expect(blocked(170,105)).toBe(true)
 })

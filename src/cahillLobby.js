@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { campusView, windowModel } from './cafeView'
-import { cahillEntry as entry, glassAt, cahillLanding } from './cahillPlan'
+import { cahillEntry as entry, glassAt, cahillLanding, cahillEyeHeight } from './cahillPlan'
 import { roomKit, painted, polishedFloor, warmRoom } from './roomKit'
 import { seating } from './seating'
 import { lightWall, starPrints } from './cahillDisplay'
-import { cahillStair, landingClear, landingStart, stairRise, slot } from './cahillStair'
+import { cahillStair, landingClear, landingStart, slot } from './cahillStair'
 
 // The room is turned exactly 180° around the entrance. Positive local x
 // points west. Use the same frame for outside views and the overhead walk.
@@ -62,7 +62,7 @@ export function lobbyPlan(kit) {
     lookout: 'cahill',
     spawn: { x: 0, z: -1.47, yaw: 0 },
     maxStride: 0.076,
-    eyeHeight: (x, z) => 1.68 + stairRise(x, z),
+    eyeHeight: cahillEyeHeight,
     blocked(x, z) {
       if (x < east + 0.26 || x > 7 || !landingClear(x, z)) return true
       if (z > edge(x) - (Math.abs(x) < 1.715 ? 0.036 : 0.26)) return true

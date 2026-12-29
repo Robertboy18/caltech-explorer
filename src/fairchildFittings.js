@@ -436,7 +436,61 @@ function quietBooths(k) {
   }
 }
 
+// Stair plaque, sconce, clock and portrait display, all facing east.
+// Sizes and positions are estimated from the campus tour at 1015.38s.
+// Wall-mounted above the floor, so no footprints or contact shadows.
+function lobbyFixtures({ box, drum }) {
+  box(-2.19, 1.54, 4.75, 0.025, 0.288, 0.229, '#e7e4db')
+  // Numeral 1 only: stem, foot and the flag to the reader's left.
+  box(-2.1765, 1.537, 4.75, 0.002, 0.15, 0.022, ink)
+  box(-2.1765, 1.462, 4.75, 0.002, 0.018, 0.076, ink)
+  box(-2.1765, 1.595, 4.772, 0.002, 0.018, 0.047, ink, 'matte', 0, 0.62)
+
+  box(-2.159, 2.115, 4.75, 0.09, 0.288, 0.188, '#ffe5b4', 'light')
+  for (const s of sides) box(-2.159, 2.115 + s * 0.15, 4.75, 0.094, 0.012, 0.194, ink)
+
+  // Drums roll onto the x axis to make the round clock face.
+  drum(-7.353, 2.04, 1.59, 0.32, 0.056, 0.32, ink, 'matte', 0, 0, pi / 2)
+  drum(-7.324, 2.04, 1.59, 0.282, 0.002, 0.282, '#f4f1e6', 'matte', 0, 0, pi / 2)
+  // Bars tipped about x, measured from twelve towards the reader's left.
+  const mark = (angle, radius, length, width) =>
+    box(
+      -7.322,
+      2.04 + radius * Math.cos(angle),
+      1.59 + radius * Math.sin(angle),
+      0.002,
+      length,
+      width,
+      ink,
+      'matte',
+      0,
+      angle,
+    )
+  for (let i = 0; i < 12; i++) mark((i * pi) / 6, 0.118, 0.022, 0.006)
+  // A static ten past ten.
+  mark(pi / 3, 0.032, 0.076, 0.012)
+  mark(-pi / 3, 0.048, 0.106, 0.008)
+
+  box(-7.351, 1.87, 2.163, 0.074, 0.961, 0.554, ink)
+  box(-7.313, 1.87, 2.163, 0.002, 0.915, 0.508, '#dce8ee', 'light')
+  // Only rows of colored cards read through the defocus; no wording.
+  const tones = ['#6f93ad', '#b98567', '#8aa486']
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 3; i++)
+      box(
+        -7.311,
+        2.08 - row * 0.235,
+        2.163 + (i - 1) * 0.154,
+        0.002,
+        0.175,
+        0.128,
+        tones[(row + i) % 3],
+        'light',
+      )
+}
+
 export function serviceFloor(k, frame) {
+  lobbyFixtures(k)
   quietBooths(k)
   circulation(frame)
   for (const x of [5.03, 6.383]) printer(k, x, 2.393, pi)

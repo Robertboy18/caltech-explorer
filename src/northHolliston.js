@@ -1,5 +1,8 @@
 import { SphereGeometry } from 'three'
+import { centerDeck, eastDeck, southDeck, seam, returnSeam } from './engineeringPlan'
+import { engineeringPlan } from './northLevels'
 import { arch } from './east'
+import { windowGlow } from './lighting'
 import { hedge, lamp, rack } from './walkDetails'
 
 const plaster='#f3ede0', steel='#464446', glass='#27343b', ivory='#faf8f0', sand='#dcc3a1'
@@ -17,8 +20,39 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     for(let j=1;j<rows;j++)box(u,v+H*(j/rows-.5),w,.044,.18,.05,frame)
   }
   if(code==='085' && i>=5 && i<17){
-    plane(0,-4,L,h+4,0,plaster)
-    for(let u=4.7;u<L;u+=4.7)box(u,h/2,L*.001,h,.01,.036,'#cfc7b6')
+    const z0=pos(0,0,0)[2]
+    function wall(start,length,top){
+      const H=top-base
+      plane(start,-4,length,H+4,0,plaster)
+      for(let u=4.7;u<length;u+=4.7)
+        box(start+u,H/2,length*.001,H,.01,.036,'#cfc7b6')
+    }
+    // The Facilities outline includes the soffit over the stairs,
+    // while the two stacked doors sit at the back of the recess.
+    const {wall:x,end}=engineeringPlan
+    if(i===14){
+      // Square off the inside corner instead of extending the skew
+      // of the short mapped reveal through the return wall.
+      b.quad([x,base-4,z0],[x,base-4,end],
+        [x,centerDeck,end],[x,centerDeck,z0],'#c8ab85')
+      return true
+    }
+    if(i===15){
+      b.quad([x,base-4,end],[203.864,base-4,end],
+        [203.864,centerDeck,end],[x,centerDeck,end],'#c8ab85')
+      return true
+    }
+    if(i===16){
+      wall(z0-end,L-z0+end,centerDeck)
+      return true
+    }
+    if(i===12){
+      wall(0,z0-seam,eastDeck)
+      wall(z0-seam,L-z0+seam,centerDeck)
+    }else if(i===8){
+      wall(0,z0-returnSeam,southDeck)
+      wall(z0-returnSeam,L-z0+returnSeam,centerDeck)
+    }else wall(0,L,i<7?base+h:i===7?southDeck:i<=11?eastDeck:centerDeck)
     if(i===5){
       // Roll-up loading bay and side entrance.
       light(6.1,1.47,2.4,3.1,2,1,sand)
@@ -30,18 +64,15 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
     }
     if(i===7 || i===9){
       for(let j=0;j<3;j++)light((j+.5)*L/3,2.8,4.2,1.05,3,1)
-      box(m,4.45,L,.21,1.12,2.38,steel)
+      const v=(i===7?southDeck:eastDeck)-base-.11
+      box(m,v,L,.21,1.12,2.38,steel)
+      const [x,y,z]=pos(m,v,1.12),[X,,Z]=pos(L,v,1.12)
+      b.contacts?.box(x,z,L,2.38,Math.atan2(z-Z,X-x),y-.105,y+.105)
     }
     if(i===12){
-      light(L-4.32,5.85,7.13,3.92,4,2,'#969590')
-      for(let j=0;j<5;j++)box(L-7.88+j*1.78,6,.067,4.55,.22,.21,'#b4b6b5')
-    }
-    if(i===16){
-      const u=pos(0,0,0)[2]+194
-      box(u+.65,4.1,7.46,8.4,.06,.14,'#ad8e6a')
-      for(const v of [.6,4.6])light(u,v+1.45,1.86,2.9,2,1,'#aba99d')
-      box(u+.55,8.96,8.16,1.88,1.53,3.15,plaster)
-      for(const s of sides)box(u+.55+s*3.87,4,.46,8.2,1.52,3.14,plaster)
+      const u=z0+183.25, v=7.25-base
+      light(u,v,5.08,2.84,1,1,'#969590')
+      for(let j=-2;j<=2;j++)box(u+j*1.25,v,.071,3.31,.227,.211,'#b4b6b5')
     }
     return true
   }
@@ -73,7 +104,11 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   }
   if(code==='094'){
     const main=i<=2||i===13
+    // Film bfudwF9ideA at 316.70 s shows four bays on the east front, with
+    // the door in the third from the south.
+    const n=i===13?4:Math.round(L/3.2)
     if(i===13){
+      const entry=pos(2.5*L/n,0,0)[2]
       for(const s of sides){
         b.box(188.4+s*3.44,base+h+1.12,-223.2,7.44,.22,16.5,'#888681',0,-s*.33)
         b.box(192.3,base+4.25,-210.6+s*2.4,6.87,.19,5.21,'#888681',0,0,s*.31)
@@ -84,15 +119,18 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
         if(j<15)b.box(192.3,base+3.54+j*.1,-210.6,6.23,.11,9.42-j*.62,ivory)
         if(j<7)b.box(196.6,base+3.54+j*.1,-212.83,2.36,.11,4.08-j*.62,ivory)
       }
-      for(let j=0;j<3;j++)b.tread(197.15+j*.37,base-.1-j*.16,-223.21,.38,.2,3.4,'#a65d45')
-      b.tread(196.02,base-.12,-223.21,1.94,.24,3.4,'#a65d45')
+      for(let j=0;j<3;j++)b.tread(197.145+j*.37,base-.34-j*.16,entry,.37,.68,3.4,'#a65d45')
+      b.tread(196.01,base-.34,entry,1.9,.68,3.4,'#a65d45')
     }
     const H=main?h:3.54
     plane(0,-4,L,H+4,0,ivory)
     box(m,H,L+.34,.16,.1,.52,ivory)
     for(let v=.15;v<H;v+=.24)plane(0,v,L,.014,.013,'#d1ccc0')
+    if(i===9){
+      roundSash(b,m,light,box,pos)
+      return true
+    }
     if(L<3)return true
-    const n=Math.round(L/3.2)
     for(let j=0;j<n;j++){
       const u=(j+.5)*L/n
       for(let k=0;k<(main?2:1);k++){
@@ -102,11 +140,26 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
           box(u+.43,1.14,.065,.14,.19,.07,'#b89961')
           for(const s of sides){
             light(u+s*.94,1.48,.47,2.2,1,5,ivory)
-            box(u+s*1.36,1.49,.25,3.06,1.44,.25,ivory)
+            latticePier(b,u+s*1.36,pos)
+            // Recessed panels and the two pale notices on the dark leaf.
+            for(const [v,height] of [[.53,.77],[1.78,1.28]])
+              box(u+s*.256,v,.395,height,.17,.026,'#1b2b29')
+            box(u+s*.24,1.44,.163,.207,.194,.014,s>0?'#e3dcc8':'#bfbcae')
             b.box(...pos(u+s*.79,3.39,.95),1.82,.18,2.26,ivory,Math.PI/2,-s*.42)
           }
           box(u,3.04,3.36,.21,.96,2.16,ivory)
-          for(let j=0;j<8;j++)box(u,3.13+j*.076,3.06-j*.38,.08,.91,1.93,ivory)
+          // Keep an open passage below the boxed soffit. Approximate the
+          // pitched roof in three strips, lower at the eaves than the ridge.
+          for(const s of [-1,0,1]){
+            const [x,y,z]=pos(u+s*1.12,0,.96)
+            b.contacts?.box(x,z,2.16,1.12,0,y+2.935,y+(s?3.59:3.85))
+          }
+          // Solid front and rear triangles between the two rake boards.
+          for(const r of [.035,1.985]){
+            const peak=pos(u,3.775,r)
+            b.quad(pos(u-1.52,3.12,r),pos(u+1.52,3.12,r),peak,peak,ivory)
+          }
+          box(u,3.13,3.49,.076,2.041,.13,ivory)
           continue
         }
         light(u,1.66+k*3.08,1.14,1.65,3,5,ivory)
@@ -153,22 +206,73 @@ export function northHolliston(b,o,i,L,plane,box,pos,g){
   return true
 }
 
-function cesStairs(b,y){
+// Porch lattice seen in the front and oblique views. Keep the perimeter
+// and its single contact volume per pier even when the thin strips fade.
+function latticePier(b,u,pos){
+  const [x,y,z]=pos(u,0,1.73)
+  b.contacts?.box(x,z,.38,.42,0,y,y+2.96)
+  // Draw just the exposed faces. The generic box simplifier would
+  // remove both front outlines and leave the porch floating at distance.
   for(const s of sides){
-    const x=205.53+s*.73,low=y+1.6+s
-    for(let j=0;j<12;j++){
-      const z=-196.27+s*(j-5.5)*.22, top=low+(j+1)/6
-      b.tread(x,top-.09,z,1.46,.18,.225,'#baa993')
-      for(const t of sides)b.box(x+t*.69,top+.46,z,.035,.97,.035,steel)
+    for(const du of [s*.148,s*.21]){
+      const pt=(v,r)=>pos(u+du,v,r)
+      b.quad(pt(.15,1.54),pt(.15,1.92),pt(2.81,1.92),pt(2.81,1.54),ivory)
     }
-    b.steps.flight(x,-196.27-s*1.32,0,s,2.64,1.46,false)
-    for(const t of sides)for(const v of [.87,2])
-      b.box(x+t*.69,low+v,-196.27,.074,v<1?.2:.07,3.32,steel,0,0,-s*.648)
+    for(const r of [1.54,1.92]){
+      const pt=(a,h)=>pos(u+a,h,r)
+      b.quad(pt(s*.148,.15),pt(s*.21,.15),pt(s*.21,2.81),pt(s*.148,2.81),ivory)
+    }
+    const v=1.48+s*1.405
+    for(const t of sides){
+      const face=(a,h)=>pos(u+a,v+h,1.73+t*.2025)
+      const end=(r,h)=>pos(u+t*.22,v+h,1.73+r)
+      b.quad(face(-.22,-.075),face(.22,-.075),face(.22,.075),face(-.22,.075),ivory)
+      b.quad(end(-.2025,-.075),end(.2025,-.075),end(.2025,.075),end(-.2025,.075),ivory)
+    }
+    const cap=(a,r)=>pos(u+a,v-s*.075,1.73+r)
+    b.quad(cap(-.22,-.2025),cap(.22,-.2025),cap(.22,.2025),cap(-.22,.2025),ivory)
   }
-  b.tread(205.53,y+2.49,-198.23,2.92,.22,1.29,plaster)
-  b.box(205.53,y+4.49,-194,3.28,.22,1.91,plaster)
-  for(let j=0;j<17;j++)b.box(207.01,y+5.1,-194.87+j*.11,.04,1,.04,steel)
-  b.box(207.01,y+5.61,-194,.065,.071,1.88,steel)
+  b.fine(()=>{
+    for(const back of [false,true])for(const sign of sides)
+      for(let j=-1;j<=13;j++){
+        const start=.15+j*.22
+        const pt=(a,v)=>pos(u+sign*(a-.15+v),start+a,back?1.54:1.92)
+        const a=Math.max(0,.15-start),end=Math.min(.3,2.81-start)
+        if(end>a)b.quad(pt(a,-.018),pt(a,.018),pt(end,.018),pt(end,-.018),ivory)
+      }
+  })
+}
+
+// Steele's east wing sash, 1.27 by 2.60 m above a .42 m sill. All three are
+// estimates from the film. Each open shutter is half of the arch, so its
+// curve rises away from the window.
+function roundSash(b,u,light,box,pos){
+  const r=.635, sill=.42, spring=sill+2.6-r, H=spring-sill, mid=sill+H/2
+  const step=Math.PI/8, pane=r-.045, green='#304639'
+  const at=(x,R,k,s)=>pos(x+R*Math.cos(k*step),spring+R*Math.sin(k*step),s)
+  // Cover two facets with each quad, counterclockwise from facet k.
+  function head(x,R,k,end,s,color,room){
+    for(let j=k;j<end;j+=2)
+      b.quad(pos(x,spring,s),at(x,R,j,s),at(x,R,j+1,s),at(x,R,j+2,s),color,1,room)
+  }
+  function rim(x,R,k,end,s,color){
+    for(let j=k;j<end;j++)b.quad(at(x,R,j,s),at(x,R,j,0),at(x,R,j+1,0),at(x,R,j+1,s),color)
+  }
+  light(u,mid,2*r,H,3,5,ivory)
+  head(u,r,0,8,.11,ivory)
+  rim(u,r,0,8,.11,ivory)
+  // Match the lower panes, so the whole window is lit or dark at night.
+  const glow=windowGlow(...pos(u,mid,.13),2*r-.09,H-.1) || 0
+  head(u,pane,0,8,.1565,glass,glow)
+  const [x,,z]=pos(0,0,0), [X,,Z]=pos(1,0,0), yaw=Math.atan2(z-Z,X-x)
+  for(let k=2;k<8;k+=2)
+    b.box(...at(u,pane/2,k,.18),pane,.04,.05,ivory,yaw,k*step)
+  for(const s of sides){
+    const edge=u+s*(2*r+.02), k=s>0?4:0
+    box(edge-s*r/2,mid,r,H,.08,.13,green)
+    head(edge,r,k,k+4,.145,green)
+    rim(edge,r,k,k+4,.145,green)
+  }
 }
 
 function nitrogenTank(b,y){
@@ -270,11 +374,10 @@ function cylinderStore(b,g){
 }
 
 export function industrialCourt(b,g){
-  cesStairs(b,g(204,-194))
   cylinderStore(b,g)
   nitrogenTank(b,g(178,-147))
-  lamp(b,g,209,-188)
-  hedge(b,g,208,-189,0,12,.75)
+  lamp(b,g,214.91,-183.57)
+  hedge(b,g,208.11,-187.09,0,9.9,.75)
   for(const x of [188,194]){
     const y=g(x,-127)
     b.cyl(x,y+1,-127,.031,2.1,steel)

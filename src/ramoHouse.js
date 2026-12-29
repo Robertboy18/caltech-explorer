@@ -1,5 +1,5 @@
-import { stageLip as lip } from './roomRules'
-import { ramoDoors } from './ramoPlan'
+import { stageLip as lip } from './roomRules.js'
+import { ramoDoors } from './ramoPlan.js'
 
 // Trace of the numbered Caltech plan. Rows sit on arcs with a common
 // radius, translated up the rake. Use arc length for both aisles, so the
@@ -46,6 +46,14 @@ function halfWidth(z) {
   return 5.12
 }
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+
+export function ramoFloor(x, z) {
+  // Blend just around risers. The level part of a tread remains level.
+  const q = (z - sag(x) - tier(0)) / step
+  const i = clamp(Math.round(q), 1, last)
+  const t = clamp(0.5 + (q - i) * 2.84, 0, 1)
+  return (i - 1 + t * t * (3 - 2 * t)) * rise
+}
 
 export function ramoLanding(east) {
   const { x, z, yaw } = ramoDoors[east ? 1 : 0]
@@ -97,13 +105,6 @@ export function housePlan() {
       u < blockEdge + 0.15 ||
       (i < last && u > wingStart - 0.15 && u < (x < 0 ? bank.left : bank.right) + 0.15)
     )
-  }
-  function eyeHeight(x, z) {
-    // Blend just around risers. The level part of a tread remains level.
-    const q = (z - sag(x) - tier(0)) / step
-    const i = clamp(Math.round(q), 1, last)
-    const t = clamp(0.5 + (q - i) * 2.84, 0, 1)
-    return 1.66 + (i - 1 + t * t * (3 - 2 * t)) * rise
   }
   let seat
   function stand() {
@@ -159,7 +160,7 @@ export function housePlan() {
     seatWidth,
     aisle,
     blocked,
-    eyeHeight,
+    eyeHeight: (x, z) => 1.66 + ramoFloor(x, z),
     seating,
     maxStride: 0.067,
     spawn: { x: -aisle, z: 10.62 },

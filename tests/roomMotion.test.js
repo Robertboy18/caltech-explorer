@@ -1,9 +1,11 @@
 import { test, expect } from 'vitest'
 import { acceptMove, advanceMotion, talkTo, studentPosition } from '../rooms/motion.js'
+import { teammateLanding } from '../rooms/teleport.js'
 import { createWorld } from '../rooms/world.js'
 import { tickObjects } from '../rooms/objects.js'
 import { ground, routes, staticBlock } from '../rooms/playfield.js'
 import { applyFall, studentAt } from '../src/together/movement.js'
+import { lectureHeight } from '../src/lectureTiers.js'
 import { helperDelay } from '../src/roomRules.js'
 
 function setup() {
@@ -199,4 +201,142 @@ test('travel along a wall remains legal while crossing is denied', () => {
   expect(move(a, pose(-2, -0.1), 0).pose).toBeTruthy()
   expect(move(a, pose(2, -0.1), 350).pose).toBeTruthy()
   expect(move(a, pose(2, 0.7), 450).pose).toBeNull()
+})
+
+test('Bechtel roommates arriving together never spawn back in the exit', () => {
+  const { s, move, pose } = setup()
+  s.players.push({id:3},{id:4})
+  for (const visitor of s.players) {
+    const result = move(visitor,{...pose(0,4.95),room:'014-1',y:0,yaw:0},100,true)
+    expect(result.pose).toBeDefined()
+    const {x,z} = result.pose
+    expect(Math.abs(x) < 0.55 && z > 5.47).toBe(false)
+  }
+})
+
+test('a teleport landing on an unoccupied threshold stays in the club room',()=>{
+  const {a,move,pose}=setup()
+  const {pose:target}=move(a,{...pose(0,2.70),y:0,yaw:0,room:'051-4'},100,true)
+  expect(target.room).toBe('051-4')
+  expect(Math.abs(target.x)<1.2 && target.z>2.67).toBe(false)
+})
+
+test.each([
+  ['north campus table', -167, -297],
+  ['lab terrace', -141, 137],
+  ['Church rack', -178.83, 6.27],
+  ['west garden rack', 47.14, -293.37],
+  ['Olive Walk call station', 155.55, 90.58],
+  ['Ricketts call station', 264.08, 95.28],
+  ['east lantern', 274.33, 94.81],
+  ['Keck bowl', -63.9, -257],
+  ['Keck post', -63.9, -264.16],
+  ['Keck low light', -67, -248.47],
+  ['Keck south plaque', -100.38, -210.32],
+])('the shared field blocks the %s', (_, x,z) => {
+  expect(staticBlock(x,z)).toBe(true)
+})
+
+test('the denser outdoor survey preserves the actual aisles and turn on the residence stair', () => {
+  const routes = [
+    [-163.31,-302,-163.31,-287],
+    [-175.58,4,-175.58,7],
+    [153,92.25,177,92.25],
+    [264,92.25,276,92.25],
+    [53.36,-289.8,46.9,-289.8],
+    [46.9,-289.8,46.9,-288.42],
+    [46.9,-288.42,52.3,-288.42],
+  ]
+  for (const [x,z,X,Z] of routes) for (let i = 0; i <= 320; i++) {
+    const u = x + (X-x) * i / 320, v = z + (Z-z) * i / 320
+    expect(staticBlock(u,v), [u,v].join()).toBe(false)
+  }
+  expect(staticBlock(49,-289.10)).toBe(true)
+})
+
+test.each([
+  [196.84,-224.93,Math.PI],
+  [197.55,-225.05,1.31], // diagonal corner between the four cardinal probes
+])('a jump to Steele’s porch at %s, %s toward %s clears both lattice piers',(x,z,yaw)=>{
+  const {a,b,s,pose}=setup()
+  a.pose=pose(-26,-28)
+  b.pose={...pose(x,z),yaw}
+  const spot=teammateLanding(s,a,b,1000)
+  expect(spot).toBeDefined()
+  for(const z of [-226.53,-223.81]){
+    // A visitor needs .22 m of extra clearance on every side.
+    expect(Math.hypot(Math.max(0,Math.abs(spot.x-196.83)-.19),
+                     Math.max(0,Math.abs(spot.z-z)-.21))).toBeGreaterThan(.22)
+    expect(staticBlock(196.84,z)).toBe(true)
+  }
+  expect(staticBlock(196.84,-225.17)).toBe(false)
+})
+
+test('arrival beside a top-row Braun spectator checks the court height before crowding',()=>{
+  for (const yaw of [Math.PI/2,2.09,-.79,0,1.03,Math.PI]) {
+    const {s,a,b,pose}=setup()
+    a.pose=pose(-26,-28)
+    b.pose={...pose(13.92,16.48),room:'003',yaw,y:1.58}
+    const landing=teammateLanding(s,a,b,1000)
+    expect(landing,'facing '+yaw).toMatchObject({room:'003',y:0})
+    expect(landing.x).toBeLessThan(10.485)
+    expect(Math.abs(landing.z-16.48)).toBeLessThan(.48)
+    s.players.push({id:3,pose:{...landing,y:0}})
+    const retry=teammateLanding(s,a,b,2000)
+    expect(retry,'another landing facing '+yaw).toMatchObject({room:'003',y:0})
+    expect(Math.hypot(retry.x-landing.x,retry.z-landing.z)).toBeGreaterThanOrEqual(.58)
+  }
+})
+
+test('a crowd arriving together in Baxter spreads over the correct steps', () => {
+  const { s, a, b, move, pose } = setup()
+  const room = '077'
+  const aisle = { ...pose(0, 0), room, y: lectureHeight(room, 0, 0) }
+  for (let id = 3; id <= 8; id++) s.players.push({ id })
+  for (const visitor of s.players) {
+    const { x, y, z } = move(visitor, aisle, 500).pose
+    expect(y).toBeCloseTo(lectureHeight(room, x, z), 5)
+  }
+  expect(a.pose.y).not.toBeCloseTo(b.pose.y)
+})
+
+test('no packed Braun visitor can keep a borrowed step height after being moved',()=>{
+  const {s,a,b,move,pose}=setup()
+  const stair={...pose(13.92,16.48),room:'003',y:0}
+  expect(move(a,stair,500).pose).toMatchObject({room:'003',y:1.58})
+  const other=move(b,{...stair,y:1.58},800).pose
+  // The next step is close enough to stand 65 cm away. A second
+  // arrival should not inherit the first visitor's height.
+  expect(other).toMatchObject({room:'003',x:13.27,z:16.48,y:1.36})
+  for (const [i, x] of [12.62,11.97,11.32,10.67].entries())
+    s.players.push({id:i+3,pose:{...stair,x,y:.85}})
+  const guest={id:7}
+  s.players.push(guest)
+  const below=move(guest,{...stair,y:1.58},900).pose
+  expect(below).toMatchObject({room:'003',y:0})
+  expect(below.x).toBeLessThan(10.485)
+  expect(move(a,{...stair,x:2,y:1.58},1500,true).pose).toMatchObject({room:'003',y:0})
+})
+
+test('joining any seated classroom visitor starts with feet on the reading room floor',()=>{
+  const {s,a,b,pose}=setup()
+  a.pose=pose(-26,-28)
+  for(const [count,left,pitch,z] of [[6,-3.308,1.418,5.09],[5,-2.674,1.395,3.603]]){
+    for(let i=0;i<count;i++){
+      const x=left+i*pitch
+      b.pose={...pose(x,z),room:'032',sitting:true,y:.46,yaw:-1.57}
+      const at=teammateLanding(s,a,b,1000)
+      expect(at,String([x,z])).toMatchObject({room:'032',sitting:false,y:0})
+    }
+  }
+})
+
+test('a jump to a visitor in the cloister garden avoids the rear trunk', () => {
+  const {a,b,s,pose}=setup()
+  a.pose=pose(-26,-28)
+  b.pose={...pose(209.9,127.2),yaw:-1.57}
+  const spot=teammateLanding(s,a,b,1000)
+  expect(spot).toBeDefined()
+  expect(Math.hypot(spot.x-211.5,spot.z-127.2)).toBeGreaterThan(.46)
+  expect(staticBlock(211.5,127.2)).toBe(true)
 })

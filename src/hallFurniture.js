@@ -9,8 +9,8 @@ const pi = Math.PI
 
 // Chairs face along -z at zero yaw. Attach the sitting position to the same
 // transform used by the seat frame, even for a chair pushed back at an angle.
-function chair(kit, x, z, yaw, swivel = false, sit = false) {
-  const { box, drum, contact, seats } = kit
+function chair(kit, x, z, yaw, swivel = false, seats) {
+  const { box, drum, contact } = kit
   const c = Math.cos(yaw),
     s = Math.sin(yaw)
   const part = (u, h, v, w, t, d, color = ink, pitch = 0) =>
@@ -43,7 +43,7 @@ function chair(kit, x, z, yaw, swivel = false, sit = false) {
     }
   }
   contact(x, z, 0.5, 0.47, 0.32)
-  if (sit) seats.push({ x, z, y: 1.228, yaw, pitch: -0.04 })
+  seats?.push({ x, z, y: 1.228, yaw, pitch: -0.04 })
 }
 
 function carrels(kit) {
@@ -70,7 +70,7 @@ function carrels(kit) {
     box(x, 0.783, -7.021, 0.234, 0.022, 0.075, '#777775', 'metal')
     for (const a of [-0.054, 0.054]) drum(x + a, 0.797, -7.021, 0.031, 0.009, 0.031, ink)
     const offset = j === 2 ? 0 : 0.091 * Math.sin(2.19 * j)
-    chair(kit, x + offset, -6.01 + offset, -offset * 1.42, true, true)
+    chair(kit, x + offset, -6.01 + offset, -offset * 1.42, true, kit.seats)
     solid(x, -6.404, 1.265, 1.489)
   }
 }
@@ -154,7 +154,8 @@ function studyPod(kit, x, z) {
   solid(x, z, 2.066, depth)
 }
 
-function foldingTable(kit, x, z, w = 1.397) {
+// aisleSide picks the chair, if any, that opens directly onto the walkway.
+function foldingTable(kit, x, z, w = 1.397, aisleSide, seats) {
   const { box, solid, drum } = kit
   const d = 0.511
   box(x, 0.765, z, d, 0.04, w, '#e7e5df')
@@ -166,19 +167,23 @@ function foldingTable(kit, x, z, w = 1.397) {
     box(x, 0.107, v, 0.498, 0.049, 0.052, nickel, 'metal')
     for (const side of [-1, 1])
       drum(x + side * 0.199, 0.04, v, 0.077, 0.041, 0.077, ink, 'matte', 0, pi / 2)
-    chair(kit, x + 0.51, z + w * 0.242 * s, -pi / 2)
+    chair(kit, x + 0.51, z + w * 0.242 * s, -pi / 2, false, s === aisleSide ? seats : undefined)
   }
-  solid(x + 0.219, z, 1.017, w)
+  solid(x + 0.219, z, 1.017, w, true, 0, 1.08)
 }
 
 function classroom(kit) {
   const { box, panel } = kit
   // 20 mobile tables for 40 people. Keep a through aisle between the two
   // banks. The plan and photos show different movable configurations.
+  const aisleSeats = []
   for (let i = 0; i < 6; i++) {
-    for (const z of [5.395, 6.671]) foldingTable(kit, -3.818 + 1.418 * i, z, 1.26)
+    const x = -3.818 + 1.418 * i
+    foldingTable(kit, x, 5.395, 1.26, -1, aisleSeats)
+    foldingTable(kit, x, 6.671, 1.26)
   }
-  for (let i = 0; i < 5; i++) foldingTable(kit, -3.184 + 1.395 * i, 3.329, 1.134)
+  for (let i = 0; i < 5; i++)
+    foldingTable(kit, -3.184 + 1.395 * i, 3.329, 1.134, 1, aisleSeats)
   for (let i = 0; i < 3; i++) foldingTable(kit, 5.92 + 1.397 * i, 6.376)
   // Pin boards along the core. The prints are abstracted notices.
   const colors = ['#485a9b', '#258391', '#ac555e', '#95873a', '#72935f']
@@ -218,6 +223,7 @@ function classroom(kit) {
     }),
     pi / 2,
   )
+  return aisleSeats
 }
 
 function mobileBoard({ box, drum, solid }, x, z) {
@@ -255,7 +261,7 @@ function east(kit) {
     drum(x, 0.392, z, 0.068, 0.715, 0.068, nickel, 'metal')
     drum(x, 0.049, z, 0.55, 0.062, 0.55, nickel, 'metal')
     for (const sign of [-1, 1]) {
-      chair(kit, x - 0.014, z + sign * 0.763, sign === 1 ? 0 : pi, true, true)
+      chair(kit, x - 0.014, z + sign * 0.763, sign === 1 ? 0 : pi, true, kit.seats)
       solid(x, z + sign * 0.763, 0.55, 0.55)
     }
     solid(x, z, 1.06, 1.06)
@@ -333,7 +339,9 @@ function west({ box, solid, drum, random }) {
 export function furniture(kit) {
   carrels(kit)
   for (const x of [-1.419, 1.557]) studyPod(kit, x, -3.428)
-  classroom(kit)
+  const aisleSeats = classroom(kit)
   west(kit)
   east(kit)
+  // Appended last so that earlier seat indices stay stable.
+  kit.seats.push(...aisleSeats)
 }

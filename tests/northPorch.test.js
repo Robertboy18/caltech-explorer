@@ -2,7 +2,8 @@ import { test, expect } from 'vitest'
 import * as T from 'three'
 import { clockCenter, lloydDoor, notice, northPorch, soffit, stairZ } from '../src/northPorch'
 import { porchClock, sharedEntry } from '../src/sharedEntry'
-import { grid } from './terrainFixture'
+import { grid, walk } from './terrainFixture'
+import { ground as sharedGround } from '../rooms/playfield'
 import { stepIndex } from '../src/stairs'
 import { createContacts } from '../src/contacts'
 
@@ -62,4 +63,33 @@ test('both entrance signs clear the ceiling, the Page bench fits, and the two sl
   expect(steps.solids.hits(209, 83.256, 0.08, 3.06, 3.17)).toBe(false)
   expect(steps.solids.hits(209, 83.256, 0.08, 2.916, 3.0)).toBe(true)
   expect(steps.solids.hits(209, 86, 0.08, 3.06, 3.17)).toBe(true)
+})
+
+test('the Page landing has an open west guard with a solid curb and a clear view above', () => {
+  const steps = stepIndex()
+  const deck = grid.elevation(199.4, stairZ) + 0.9
+  const end = []
+  northPorch({
+    steps, tread: steps.add, cyl() {},
+    box(x, y, z, w, h, d) {
+      if (x > 193.7 && x < 194 && Math.abs(z - stairZ) < 1.4) end.push({y, z, h, d})
+    },
+  }, grid.elevation)
+  for (const z of [83.9, 84.41, 85.25]) {
+    expect(steps.solids.hits(193.86, z, 0.08, deck - 0.54, deck - 0.12)).toBe(true)
+    expect(steps.solids.hits(193.86, z, 0.08, deck, deck + 0.96)).toBe(true)
+    expect(steps.solids.hits(193.86, z, 0.08, deck + 1.18, soffit - 0.08)).toBe(false)
+    const a = { x: 193.25, z, y: deck + 1.4 }
+    const b = { ...a, x: 195 }
+    expect(steps.solids.blocksView(a, b)).toBe(false)
+    expect(end.some(box => Math.abs(z - box.z) < box.d / 2 && box.y > deck + 0.9 && box.h < 0.1)).toBe(true)
+  }
+})
+
+test('room arrivals on the Page landing and stairs stay within one tread of the local floor', () => {
+  for (const z of [83.92, 84.41, 85.02]) {
+    for (const x of [194.5, 195.5, 196.9, 197.4, 198, 198.6, 199.2]) {
+      expect(Math.abs(sharedGround(x, z) - walk(x, z)), `${x},${z}`).toBeLessThan(0.16)
+    }
+  }
 })

@@ -90,7 +90,8 @@ export function hollistonFace(b,o,i,len,plane,box,pos,g){
   if(hr && i===5){
     const u=pos(0,0,0)[2]+117.44
     officeDoor(b,o,box,pos,u,true)
-    for(const s of [-1,1])box(u+s*6.14,(h-1)/2,.089,h+1,.106,.098,'#947b5e')
+    // North trim falls between the address and the office name.
+    for(const offset of [-6.14,5.45])box(u+offset,(h-1)/2,.089,h+1,.106,.098,'#947b5e')
     return true
   }
   if(south){
@@ -198,7 +199,10 @@ export function hollistonCourt(b,g){
 
 export const hollistonTrees=[
   [208,-231,0,14],[205,-214,0,12],[244,-254,3,17],[245,-268,3,19],
-  [210,-187,1,17],[210,-179,1,15],[210,-201,1,16],
+  // Two tall crowns north of the entrance and a much smaller tree
+  // in the southern bed (LA-B23 heights and the eastward sidewalk).
+  [209.02,-193.88,1,21.9],[207.78,-197.75,1,21.3],[211.6,-198.3,1,26],
+  [214.09,-182.9,0,4.86,0,0,false,.932],[212.79,-194.59,0,9.63,-.093,0,false,.884],
   [253,-26,0,12],[260,-29,3,9],[275,-27,2,10],[288,-29,3,6.3],[294,-32,2,5.2],
   [303,-27,5,6.6],[310,-20,1,16],[324,-29,0,11],[243,-35,0,10],
   [240,-55,0,12],[244,-72,3,9],[240,-84,0,11],[244,-100,0,10],

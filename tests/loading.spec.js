@@ -11,16 +11,35 @@ async function open(page, broken) {
   await page.goto('/', { waitUntil: 'commit' })
 }
 
-for (const [name, broken] of [
-  ['the survey is missing', (page) => page.route('**/data/campus.json*', (r) => r.fulfill({ status: 404, body: 'Not found' }))],
+// Vite can fold geo into another dependency. Drop an actual module
+// import, distinct from the entry script and optional assets.
+async function moduleURL(page) {
+  const response = await page.request.get('/')
+  const src = await page.evaluate(html =>
+    new DOMParser().parseFromString(html, 'text/html')
+      .querySelector('link[rel="modulepreload"]')?.getAttribute('href'),
+    await response.text(),
+  )
+  expect(src).toMatch(/\.js$/)
+  return new URL(src, response.url()).href
+}
+
+for (const [name, target, reject] of [
+  ['the survey is missing', '**/data/campus.json*', r => r.fulfill({ status: 404, body: 'Not found' })],
   // The packed survey falls back to the original, so both have to fail.
-  ['the terrain request drops', (page) => page.route('**/data/terrain.*', (r) => r.abort())],
-  ['a code chunk drops', (page) => page.route('**/assets/geo-*.js', (r) => r.abort())],
+  ['the terrain request drops', '**/data/terrain.*', r => r.abort()],
+  ['a code chunk drops', moduleURL, r => r.abort()],
 ]) {
   test('the loading screen says so when ' + name, async ({ page }) => {
-    await open(page, () => broken(page))
+    const match = typeof target === 'function' ? await target(page) : target
+    let dropped = 0
+    await open(page, () => page.route(match, route => {
+      dropped++
+      return reject(route)
+    }))
     await expect(page.locator('#loading span')).toHaveText('The campus could not load.', soon)
     await expect(page.getByRole('link', { name: 'Reload campus' })).toBeVisible(soon)
+    expect(dropped).toBeGreaterThan(0)
   })
 }
 

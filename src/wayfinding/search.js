@@ -6,6 +6,10 @@ export function travelCost(paths, area, bike) {
   const { width, height, x: x0, z: z0 } = area
   const cost = new Uint8Array(width * height).fill(bike ? 38 : 32)
   for (const [line, span, kind] of paths) {
+    // The cut west of the Athenaeum gate mostly crosses planting bed 75.
+    // Leave it passable without giving it the paved walk's discount.
+    if (kind === 'footway' && line[0]?.[0] === 267.81 && line[0][1] === 3.66 &&
+        line.at(-1)[0] === 272.18 && line.at(-1)[1] === 27.25) continue
     const radius = Math.max(1, span / 2)
     const road = !['footway', 'pedestrian', 'cycleway', 'steps', 'path'].includes(kind)
     const base =

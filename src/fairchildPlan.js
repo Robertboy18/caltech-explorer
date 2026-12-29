@@ -42,6 +42,19 @@ export function libraryWindows(level, side) {
   }
   return windows.sort((a, b) => a.z - b.z)
 }
+// Shared by the exterior and the room flight survey. The arch itself
+// has deeper haunches in the scene than this central clearance.
+export const libraryArch = { x: 36.665, spring: 2.287, rise: 1.127, radius: 1.296, depth: 0.962, head: 4.543 }
+export const westFloor = -0.33, eastFloor = -0.65
+export function libraryOverhangs(box) {
+  const { z } = libraryOrigin
+  box(53.426, z, 0.571, 2.941, 0, eastFloor + 3.508, eastFloor + 3.732)
+  box(53.374, z, 0.489, 9.183, 0, eastFloor + 7.2125, eastFloor + 8.1975)
+  box(37.19, z, 1.271, 2.748, 0, westFloor + 4.421, westFloor + 7.12)
+  box(37.17, z, 1.33, 4.015, 0, westFloor + 6.964, westFloor + 7.295)
+  box(36.641, z, 0.06, 4.014, 0, westFloor + 7.295, westFloor + 8.173)
+}
+
 export const fairchildDoors = {
   main: { x: 55.1, z: libraryOrigin.z, yaw: turn, pitch: -0.052 },
   west: { x: 35.84, z: libraryOrigin.z, yaw: -turn, pitch: -0.052 },
@@ -76,11 +89,13 @@ export function libraryArrival(level, door, via) {
     }
     if (level === 3) return { x: 0, z: 9.54, yaw: 0, pitch: 0.074 }
   }
+  // Face the open aisle on exit, clear of the stair enclosure and the
+  // returning lift wall. All four floors use the same plan coordinates.
   const [u, v, yaw] =
     via === 'lift'
-      ? [-3.48, 11.16, -0.32]
+      ? [-3.48, 11.16, Math.PI / 18]
       : via === 'north'
-        ? [6.42, -15.37, -Math.PI + 0.76]
+        ? [6.42, -15.37, -4 * Math.PI / 9]
         : [0, 3.46, 0]
   const [x, z] = planPoint(level, u, v)
   return { x, z, yaw: level === 3 ? yaw + Math.PI : yaw, pitch: level === 3 ? 0.068 : -0.038 }

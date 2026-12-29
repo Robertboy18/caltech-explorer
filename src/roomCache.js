@@ -143,3 +143,26 @@ export function roomCache(bounds, build, schedule) {
     },
   }
 }
+
+// One on-demand slot for interiors without their own approach cache. The
+// directory item distinguishes visits that share a campus number. A visit
+// without a footprint has no reliable eviction distance, so stays uncached.
+export function lastRoomCache(build) {
+  let owner, floor, slot
+  return {
+    select(item, level) {
+      if (item !== owner || level !== floor) {
+        slot?.clear()
+        owner = item
+        floor = level
+        slot = item?.bounds
+          ? roomCache(item.bounds, () => build({ ...item, level }))
+          : undefined
+      }
+      return slot
+    },
+    update(eye) {
+      slot?.update(eye, false)
+    },
+  }
+}

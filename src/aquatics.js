@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { poolOutline, poolTop } from './braunPlan'
+import { northFieldPavilion } from './northFieldPavilion'
+import { pavilionBarrier } from './northFieldPlan'
+import { fieldBeacons } from './fieldBeacons'
 
 // Caltech Facilities pool footprints, rectified to a flat 25-yard course.
 // Retaining walls anchor the perimeter. Gate positions and heights are estimates.
@@ -20,14 +23,10 @@ export const fence = [
   [-113.9, 449.8, -113.9, 445.3, 'wall'],
   [-172, 395, -116, 395, 'net'],
 ]
-export function deckBarrier(x, z, h = 0, pad = 0.28) {
+export function deckBarrier(x, z, h = 0, pad = 0.28, grounded = true) {
   if (x < -176 || x > -112 || z < 393 || z > 452 || h > 6.3) return false
-  if (
-    h < 3.58 &&
-    Math.abs(x + 118.28) < 3.42 + pad &&
-    Math.abs(z - 403.83) < 3.15 + pad
-  )
-    return true
+  // In flight, roofContact already checks each part at its absolute elevation.
+  if (grounded && pavilionBarrier(x, z, h, pad)) return true
   return fence.some(([a, b, c, d, kind]) => {
     if (h > (kind === 'net' ? 6.3 : kind === 'wall' ? 3 : 2.42)) return false
     const u = c - a,
@@ -193,25 +192,8 @@ function barrier(scene, b, ground, sign) {
 
 export function aquatics(scene, b, ground, sign) {
   barrier(scene, b, ground, sign)
-  // Small tile-roofed structure on the North Field apron.
-  const apron = ground(-118.28, 403.83)
-  b.box(-118.28, apron + 1.22, 403.83, 6.84, 3, 6.3, stone)
-  for (let s of [-1, 1]) {
-    b.box(
-      -118.28,
-      apron + 3.08,
-      403.83 + s * 1.79,
-      7.6,
-      0.153,
-      3.71,
-      '#96543c',
-      0,
-      0,
-      s * 0.208,
-    )
-    b.box(-118.28 + s * 1.69, apron + 1.15, 407.02, 1.62, 2.4, 0.1, iron)
-  }
-  b.box(-118.28, apron + 3.51, 403.83, 7.62, 0.133, 0.22, '#8a472e')
+  northFieldPavilion(b, ground)
+  fieldBeacons(b,ground)
   const box = (x, h, z, w, H, d, c) => b.box(x, y + h, z, w, H, d, c)
   for (const [x, n] of lanes) {
     water(scene, x, n)
@@ -506,9 +488,24 @@ export function gymRoof(b, o) {
   // Tight row spacing on the continuous south-facing bank.
   for (let i = -2; i <= 2; i++)
     row(-226.79, -201.75, 444.01 + i * 1.969, 6.219 - 0.164 * i, 0.083, 1.913)
-  for (let z = 422; z < 445; z += 6.3) {
-    b.box(-186, y + 0.47, z, 3.5, 0.92, 2.8, '#c4c0b4')
-    b.cyl(-186, y + 0.96, z, 1.04, 0.062, iron)
-    b.cyl(-186, y + 1.01, z, 0.28, 0.068, silver)
+  // Service plant envelopes rounded from LA B23. Centre heights are above
+  // o.base and every lid or division stays inside the surveyed top.
+  for (const [x, z, h, w, H, d, ribs] of [
+    [-191.75, 423.05, 9.835, 2.65, 1.69, 5.6, 2], // A
+    [-192.04, 433.3, 9.895, 3.14, 1.71, 7.04, 2], // B
+    [-186.1, 429.64, 9.22, 2.79, 0.36, 5.88, 0], // C
+    [-195.7, 437.64, 9.99, 8.54, 1.9, 1.68, 0], // D
+    [-202.46, 403.96, 9.41, 2.38, 1.78, 5.1, 2], // E
+    [-198.26, 414.78, 9.69, 5.60, 1.74, 2.48, 0], // F
+  ]) {
+    const top = o.base + h + H / 2
+    const body = H - 0.13
+    b.box(x, top - H + body / 2, z, w, body, d, '#b9bbb6')
+    // Narrow shadow seam under a pale horizontal cap.
+    b.box(x, top - 0.115, z, w - 0.08, 0.03, d - 0.08, '#596064')
+    const cap = ribs ? 0.07 : 0.1
+    b.box(x, top - 0.1 + cap / 2, z, w, cap, d, '#d2d3cd')
+    for (let i = 1; i <= ribs; i++)
+      b.box(x, top - 0.015, z + d * (i / (ribs + 1) - 0.5), w, 0.03, 0.09, '#a9aca8')
   }
 }

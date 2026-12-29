@@ -4,6 +4,7 @@ import { inside } from '../src/geo'
 import { isBulb, lightMap, poolShader, poolSource, poolUniforms } from '../src/lighting'
 import { mallFurniture } from '../src/plazas'
 import { pathLamps } from '../src/pathLamps'
+import { pondPaving } from '../src/surfaces'
 import { mallBarrier } from '../src/mall'
 import { lightTexel } from './lightTexel'
 
@@ -69,13 +70,18 @@ test('the three night shaders share the window with the map', () => {
   expect(poolShader).toContain('uniform vec3 poolsWindow;')
 })
 
-test('walkway lamp bases stay on mapped pavement with room for the foot', () => {
+test('walkway lamp bases stay within their individual mapped paths and planting beds', () => {
   const { surfaces } = JSON.parse(readFileSync('public/data/campus.json'))
   const paths = surfaces.filter(([kind]) => kind === 'Path')
+  for (const [x,z,w,d] of pondPaving)
+    paths.push(['Path', [[x,z],[x+w,z],[x+w,z+d],[x,z+d]]])
   const posts = []
   mallFurniture(
     {
       box() {},
+      shape(g, x, y, z, w, h, d, c) {
+        if (isBulb(c)) posts.push([x, z])
+      },
       cyl(x, y, z, r, h, c) {
         if (isBulb(c)) posts.push([x, z])
       },
@@ -98,7 +104,13 @@ test('walkway lamp bases stay on mapped pavement with room for the foot', () => 
           inside(ring, x + dx, z + dz) &&
           !holes.some((h) => inside(h, x + dx, z + dz)),
       )
-      expect(paved, `lamp at ${x}, ${z}`).toBe(true)
+      // The two documented Moore Walk posts stand on the planted side of
+      // the border. Require their entire base to clear the pavement.
+      const bed = x === 98.41 && z === -266.5 ? 338 : x === 110.58 && z === -266.48 ? 341 : 0
+      if (bed) {
+        expect(paved).toBe(false)
+        expect(inside(surfaces[bed][1], x + dx, z + dz)).toBe(true)
+      } else expect(paved, `lamp at ${x}, ${z}`).toBe(true)
     }
   }
 })
@@ -112,7 +124,12 @@ test('path lamp caps clear the roofs of the Mall and Hall arcades', () => {
 test('added path lights leave space even between adjacent routes', () => {
   for (const [i, [x, z]] of pathLamps.entries()) {
     for (const [a, b] of pathLamps.slice(0, i)) {
-      expect(Math.hypot(x - a, z - b)).toBeGreaterThan(15)
+      // These two smaller shielded fixtures are measured separately from
+      // the estimated route lights. Require the observed span and line.
+      if (x === 98.41 && a === 110.58) {
+        expect(Math.hypot(x - a, z - b)).toBeCloseTo(12.17, 3)
+        expect(Math.abs(z-b)).toBeCloseTo(.02, 3)
+      } else expect(Math.hypot(x - a, z - b)).toBeGreaterThan(15)
     }
   }
 })

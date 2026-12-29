@@ -8,8 +8,14 @@ const sides = [
   { face:108.7, start:-219.57, dir:-1, width:2.24, end:-244.74 },
 ]
 const run=9.25, landing=2, pitch=run+landing, steps=25
-const steel='#283237', beam='#596165', wood='#a06c44'
+const steel='#283237', beam='#596165', wood='#a06c44', cheek='#34363b'
 const center = s => s.face + s.dir*s.width/2
+
+// The north fascia's lettering, with y above ground(133,-217). The sign helper
+// adds .081 m, which leaves the wordmark 3 cm in front of the fascia.
+export const northSign={x:146.9,y:3.85,z:-243.97,width:18.6,height:.5}
+// Estimated bays, on the curtain mullions and clear of both double doors.
+const northBays=[138.5,141.09,146.26,148.85,151.44], postLine=-243.85
 
 export function stairBay(x,z) {
   return sides.some(s => Math.abs(x-center(s))<=s.width/2 &&
@@ -19,6 +25,7 @@ export function stairBay(x,z) {
 export function stairBarrier(x,z) {
   if (Math.abs(x-135.46)<.32 && Math.abs(z+217)<.32) return true
   if (Math.abs(x-108.86)<.32 && Math.abs(z+217)<.32) return true
+  if (Math.abs(z-postLine)<.32 && northBays.some(u=>Math.abs(x-u)<.32)) return true
   if(x<105 || x>161 || z< -246 || z> -216) return false
   return sides.some(s=>{
     const along=(z-s.start)*s.dir, across=Math.abs(x-center(s))
@@ -47,7 +54,8 @@ export function stairTreads(b,ground) {
 
 // Each elevation uses the same tinted glass, steel grid and louver panels.
 // Coordinates are local to the facade, with positive depth facing outdoors.
-function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
+// A clear curtain keeps its ground floor free of the wide opaque panels.
+function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[],clear=false) {
   const length=Math.hypot(dx,dz), n=Math.round(length/1.29), w=length/n
   const angle=Math.atan2(-dz,dx), bottom=base+(3-levels)*3.85
   function panel(batch,u,v,s,width,height,depth,color){
@@ -62,7 +70,7 @@ function curtain(b,glass,base,x,z,dx,dz,levels=3,open=false,doors=[]) {
     const u=(i+.5)*w
     for(let j=0;j<levels;j++){
       const y=bottom+(j+1)*3.85
-      if((i+j*3)%8===3) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#829f95')
+      if((i+j*3)%8===3 && (j || !clear)) panel(b,u,y-1.92,.02,w-.07,3.78,.04,'#829f95')
       else panel(glass,u,y-1.925,0,w-.05,3.85,.027,'#68899c')
       if((i+2*j)%4===0)
         for(let k=0;k<7;k++) panel(b,u,y-.18-k*.13,.046,w-.08,.055,.06,beam)
@@ -106,6 +114,13 @@ function stairSide(b,glass,s,ground) {
         box(u,(y+Y)/2+.43,mid,.09,1.21,length,beam,angle)
         box(u,Y+.39,door,.12,1.35,landing,beam)
         box(u,Y+1.1,door,.08,.07,landing,steel)
+        // The west stair has a dark outer cheek, 35 mm clear of the treads
+        // and below the grasp rail. The lighter beam still faces the steps.
+        if(dir<0){
+          const X=face-width-.035, head=z-run, far=head-landing
+          b.quad([X,y+1.065,z],[X,Y+1.065,head],[X,Y-.52,head],[X,y-.52,z],cheek)
+          b.quad([X,Y+1.065,head],[X,Y+1.065,far],[X,Y-.52,far],[X,Y-.52,head],cheek)
+        }
       }
       for(let i=0;i<=steps;i++)
         box(u,y+(Y-y)*i/steps+.52,z+dir*i*run/steps,.04,1.19,.04,steel)
@@ -136,7 +151,8 @@ export function stairTower(b,glass,ground) {
   box(158.29,middle-.19,-242.24,3.55,.22,1.68,beam)
   for(let i=0;i<18;i++) box(156.65+i*.19,middle-.33,-242.24,.13,.08,1.68,wood)
   const base=middle-3.85
-  curtain(b,glass,base,152.73,-243.05,-15.52,0,3,false,[9.4])
+  curtain(b,glass,base,152.73,-243.05,-15.52,0,3,false,[],true)
+  northFront(b,glass,base,ground)
   curtain(b,glass,base,137.21,-243.05,0,-1.69)
   curtain(b,glass,base,137.21,-244.74,-31.35,0,3,false,[20.6])
   // The upper storeys span the southwest porch. Enter on its north wall.
@@ -155,11 +171,38 @@ export function stairTower(b,glass,ground) {
   box(154.63,roof-.14,-242.24,3.8,.08,1.62,steel)
   box(154.63,middle-.15,-242.95,3.8,.3,1.12,beam)
   box(156.46,middle-2.14,-243.04,.18,4.1,.18,'#c1bdb0')
-  box(154.53,middle-2.04,-243.08,3.53,3.78,.18,steel)
-  for(const s of [-1,1]){
-    box(154.53+s*.71,middle-2.48,-243.19,1.31,2.61,.07,'#527483')
-    box(154.53+s*.12,middle-2.66,-243.26,.05,.65,.06,'#cbc5ba')
-    box(154.53+s*.83,middle-.74,-243.19,1.58,.72,.07,'#ab936a')
+}
+
+// One fascia joins the two north entrances, as in the walkthrough videos.
+// Its depth, height and the column and panel sizes are estimated.
+// Heights run from low to high, and s is the distance outside the glass.
+function northFront(b,glass,base,ground) {
+  const wallZ=-243.05, soffit=base+3.47, top=base+4.23
+  const box=(x,low,high,s,w,d,color,batch=b)=>
+    batch.box(x,(low+high)/2,wallZ-s,w,high-low,d,color)
+  box(northSign.x,soffit,top,.5,19.2,.94,'#b1aea1')
+  b.contacts?.box(northSign.x,wallZ-.5,19.24,.96,0,soffit,top+.025)
+  box(northSign.x,top-.025,top+.025,.51,19.24,.96,beam)
+  for(const x of northBays){
+    box(x,ground(x,wallZ-.2)-.2,soffit+.05,.11,.5,.05,'#526f56')
+    const bottom=ground(x,postLine)-.1
+    box(x,bottom,soffit+.05,wallZ-postLine,.13,.13,'#d9d6cb')
+    b.contacts?.box(x,postLine,.13,.13,0,bottom,soffit+.05)
+  }
+  for (const [x,z] of [[139.91,-254.22],[147.66,-254.91],[151.17,-247.72]])
+    grasses(b,ground,x,z,1.39,1.06,6)
+  for(const [x,width,leaf] of [[143.33,2.6,1.15],[154.53,3.53,1.31]]){
+    const foot=ground(x,wallZ-.5)
+    box(x,foot-.3,soffit+.05,.11,width,.14,steel)
+    b.contacts?.box(x,wallZ-.128,width,.256,0,foot-.3,soffit)
+    for(const side of [-1,1]){
+      const u=x+side*(leaf/2+.05)
+      box(u,foot+.04,foot+2.59,.21,leaf,.07,'#1c272c')
+      const pane=(side,h)=>[u+side*(leaf/2-.072),foot+h,wallZ-.254]
+      b.quad(pane(1,.24),pane(-1,.24),pane(-1,2.51),pane(1,2.51),'#415c6b',1,.14)
+      box(x+side*.12,foot+.84,foot+1.46,.275,.035,.07,'#cfd3d2')
+      box(u,foot+2.68,soffit-.06,.215,leaf,.027,'#68899c',glass)
+    }
   }
 }
 

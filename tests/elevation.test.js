@@ -70,7 +70,8 @@ test('sample every path at half metre intervals and check stair contact', () => 
 test('mapped steps support the rider and leave a clear lane between rails', () => {
   expect(count).toBe(25)
   expect(treads.some(([x,,z])=>Math.abs(x-82.88)<.5 && Math.abs(z+271)<1.6)).toBe(false)
-  expect(treads.some(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)).toBe(false)
+  const east = treads.filter(([x,,z])=>Math.abs(x-104.36)<.2 && Math.abs(z+271)<1.6)
+  expect(east.map(([,y,,,h])=>+(y+h/2).toFixed(2))).toEqual([3.64,3.79,3.94])
   expect(treads.length).toBeGreaterThan(145)
   for (const [x, y, z, , h] of treads) {
     expect(walk(x, z)).toBeGreaterThanOrEqual(y + h / 2 - 1e-5)
@@ -219,8 +220,18 @@ test('Cahill east overhang clears walkers outside the lobby and columns', () => 
 
 test('Spalding east steps rise to the automatic door and stop inside the vestibule', () => {
   for (let i = 0; i < 4; i++)
-    expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .15*i)
-  expect(!!at(-161, 227.3)).toBe(false)
+    expect(walk(-142.35 + .5*i, 231.57)).toBeCloseTo(-.57 - .13*i)
+  expect(walk(-137.55,231.57)).toBeCloseTo(-.96)
+  expect(walk(-137.22,231.57)).toBeCloseTo(-1.065)
+  expect(walk(-136.92,231.57)).toBeCloseTo(-1.17,1)
+  // The projection is south of the doorway. The north end panel
+  // returns to a wall and the narrow backstop remains solid.
+  for (const z of [228.16,229.415,230.66]) {
+    expect(!!at(-161, z)).toBe(false)
+    expect(!!at(-162.2, z)).toBe(true)
+  }
+  expect(!!at(-159, 233)).toBe(true)
+  expect(!!at(-161, 227.3)).toBe(true)
   expect(!!at(-162.2, 227.3)).toBe(true)
   expect(!!at(-161, 233)).toBe(true)
 })
@@ -248,7 +259,7 @@ test('Browne west opening connects to the north porch and courtyard gates close 
 })
 
 test('Page steps and the two approaches to the North Houses landing are walkable', () => {
-  for (const [x,z,dx,dz,n] of [[173.1,63,0,-.1,30],[237,50,0,-.1,40],[247,46.2,-.1,0,100]]) {
+  for (const [x,z,dx,dz,n] of [[175.90,63,0,-.1,30],[176.66,63,0,-.1,30],[177.45,63,0,-.1,30],[237,50,0,-.1,40],[247,46.2,-.1,0,100]]) {
     let previous=walk(x,z)
     for(let i=1;i<=n;i++){
       const u=x+i*dx, v=z+i*dz
@@ -322,7 +333,14 @@ test('Beckman approach, service drive and Orange Walk stay passable', () => {
   expect(walk(-22, -143)).toBeCloseTo(3.63, 1)
   for (const bike of [false, true]) {
     const blocked = (x, z) => !!obstruction(at, wet, walk, x, z, undefined, bike)
-    for (const [x,z] of [[-17.15,-132],[-19.19,-144.23],[174,29],[149,154]])
+    // The old 24-way ring put a post here. Check the actual set of 32
+    // around the south entrance and leave the former location clear.
+    expect(blocked(-19.19,-144.23)).toBe(false)
+    for (let i=0; i<32; i++) {
+      const t=(i+.5)*Math.PI/16
+      expect(blocked(-22+21.55*Math.sin(t),-165.6+21.55*Math.cos(t))).toBe(true)
+    }
+    for (const [x,z] of [[-17.15,-132],[174,29],[149,154]])
       expect(blocked(x,z), [x,z].join(',')).toBe(true)
     for (const [x,start,end] of [[-22,-144,-129],[155,-100,-77],[154,152,168]])
       for (let z=start; z<=end; z+=.5)
@@ -356,11 +374,20 @@ test('rideable path segments have no vertical jumps above tread clearance', () =
 }, 15000)
 
 test('Kellogg and Dabney brick stairs climb west between level landings', () => {
-  for (const [foot,z,rise] of [[20,125.76,1.78],[10,57.95,1.95]]) {
+  for (const [foot,head,z,rise] of [[13,7,125.76,1.78],[10,6,57.95,1.95]]) {
     const flight = steps.landings.find(f=>f.x===foot && f.z===z)
-    expect(flight.length).toBe(4)
-    expect(walk(foot-4.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
-    for (let x=foot;x>=foot-4;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
+    expect(flight.length).toBe(foot-head)
+    const blocked = (x, z, wheel) => obstruction(at, wet, walk, x, z, undefined, true, wheel)
+    const p = { x: foot + 1, z, yaw: -Math.PI / 2 }
+    const distance = foot - head + 2
+    ride(p, 0, distance, walk, blocked)
+    expect(p.x).toBeCloseTo(head - 1)
+    expect(p.fall).toBeUndefined()
+    ride(p, 0, -distance, walk, blocked)
+    expect(p.x).toBeCloseTo(foot + 1)
+    expect(p.fall).toBeUndefined()
+    expect(walk(head-.2,z)-walk(foot+.2,z)).toBeCloseTo(rise,1)
+    for (let x=foot;x>=head;x-=.125) expect(walk.railBlocked(x,z,.52)).toBe(false)
   }
 })
 
@@ -501,11 +528,23 @@ test('Dabney steps span the walk between both handrails', () => {
       expect(walk(x,187.55-(i+.5)*.45)).toBeCloseTo(-5.04+(i+1)*.155,2)
   for (const x of [152.265,156.635]) expect(walk.railBlocked(x,185,.22)).toBe(true)
 })
-test('the Moore forecourt is level from the lot to the east approach', () => {
-  for (let x=12;x<=90;x+=2)
-    for (let z=-218;z<=-207;z++) expect(walk(x,z)).toBeCloseTo(3.08,2)
+test('the lane below Moore follows the surveyed dip, with a smooth crossfall between both stair aprons', () => {
+  // LA-B23 class 2 medians in four-metre bins; no paving edits on the lane.
+  const section = [2.2,2.14,2.17,2.18,2.14,2.05,2,1.92,1.85,1.8,1.74,1.69,1.67,1.71,1.8,1.95,2.07,2.23,2.27,2.36]
+  for (const [i, y] of section.entries()) {
+    for (const z of [-207,-206,-205,-204])
+      expect(Math.abs(walk(28+4*i,z)-y)).toBeLessThan(.14)
+  }
+  for(let j=0;j<=20;j++){
+    const z=-208.2+j*.2
+    let y=walk(14,z)
+    for(let x=14.25;x<=103;x+=.25){
+      const next=walk(x,z)
+      expect(Math.abs(next-y)).toBeLessThan(.035)
+      y=next
+    }
+  }
 })
-
 test('the California sidewalk opposite Athletics has a level cross section and a continuous grade', () => {
   for (let x = -105; x <= -50; x++) {
     const y = grid.elevation(x, 188)
@@ -544,4 +583,29 @@ test('the Fairchild terrace is level to its rail above a shallow surveyed lawn',
     expect(y - .6).toBeLessThan(Math.min(...g))
     expect(y + .6 - Math.max(...g)).toBeLessThan(1)
   }
+})
+
+test('the South Houses lawn stays at the arcade datum through the back walk', () => {
+  for (const x of [205,217,229]) {
+    for (let z=120; z<=132; z+=.5) {
+      expect(Math.abs(walk(x,z)+1.45), [x,z].join(',')).toBeLessThan(.11)
+    }
+  }
+})
+
+test('Page leaves a level path by the former stair and closes the sides of the new flight', () => {
+  for (let z = 60; z <= 63; z += .1) {
+    expect(!!obstruction(at,wet,walk,173.1,z)).toBe(false)
+    expect(Math.abs(walk(173.1,z)-walk(173.1,63))).toBeLessThan(.12)
+  }
+  for (const x of [175.35, 177.97]) {
+    for (const ride of [false,true]) {
+      for (const z of [60.1,61]) expect(obstruction(at,wet,walk,x,z,undefined,ride)).toBeTruthy()
+      expect(!!obstruction(at,wet,walk,x,63,undefined,ride)).toBe(false)
+    }
+  }
+  expect(steps.solids.hits(176.66,60,.1,2.07,2.3)).toBe(true)
+  expect(steps.solids.hits(174.64,61.86,.11,-.89,-.22)).toBe(true)
+  expect(steps.solids.hits(174.64,61.86,.11,.3,1.99)).toBe(false)
+  expect(steps.solids.hits(176.66,60,.1,-.45,1.75)).toBe(false)
 })

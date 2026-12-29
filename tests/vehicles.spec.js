@@ -107,6 +107,9 @@ test('seat reports return to the same bench or chair with a safe place to stand'
     ['cloister-bench', 'Sit on bench'],
     ['olive-bench', 'Sit on bench'],
     ['catalina-patio', 'Sit at table'],
+    ['at=217.587,109.71,2.94,-0.16,0,0', 'Sit at table'],
+    ['at=219.247,109.71,3.14,-0.16,0,0', 'Sit at table'],
+    ['at=-127.94,82.22,0,-0.16,0,0', 'Sit on bench'],
   ]) {
     await page.goto('/#' + name)
     await expect(action).toHaveText(prompt, { timeout: 90000 })
@@ -132,6 +135,22 @@ test('seat reports return to the same bench or chair with a safe place to stand'
     await expect(page.locator('.mode.selected')).toHaveText(/Walk/)
     await expect(action).toHaveText(prompt)
   }
+})
+
+test('a saved Merkin seat still opens when there is another bench closer', async ({ page }) => {
+  const action = page.locator('#interact')
+  const view = '#at=-146,83.6,0,-0.25,0,0,follow,seat,-147.31,82.88'
+  await page.goto('/' + view)
+  await expect(page.locator('.mode.selected')).toHaveText(/Walk/, { timeout: 90000 })
+  await expect(action).toHaveText('Stand up')
+  await page.click('#settings')
+  expect((await reportHash(page)).split(',seat,')[1].split(',').map(Number)).toEqual([-147.31, 82.88])
+  await action.click()
+  await expect(action).toHaveText('Sit on bench')
+  await action.click()
+  await expect(action).toHaveText('Stand up')
+  await page.click('#settings')
+  expect((await reportHash(page)).split(',seat,')[1].split(',').map(Number)).toEqual([-144.97, 82.88])
 })
 
 test('a cart report stays silent until driven with music and respects a moved vehicle', async ({
@@ -253,4 +272,25 @@ test.describe('ground vehicles on a phone', () => {
     await expect(action).toHaveText('Drive cart')
     expect(errors).toEqual([])
   })
+})
+
+test('the Page courtyard door returns to the same staircase, clear of both rails', async ({ page }) => {
+  const action = page.locator('#interact')
+  await page.goto('/#at=176.66,60.1,0,0,0,0,first')
+  await expect(action).toHaveText('Enter Page House', { timeout: 90000 })
+  await page.keyboard.press('e')
+  await expect(page.locator('#exitGym')).toContainText('Page House')
+  await page.click('#exitGym')
+  await expect(action).toHaveText('Enter Page House')
+  await page.click('#settings')
+  const saved = await reportHash(page)
+  // Walking reports serialize to one decimal place. Round-trip the report
+  // onto the same landing before checking the former position.
+  expect(saved).toMatch(/^#at=176\.7,60\.1,/)
+  await page.goto('/#bike')
+  await expect(page.locator('.mode.selected')).toHaveText(/Bike/)
+  await page.goto('/' + saved)
+  await expect(action).toHaveText('Enter Page House')
+  await page.goto('/#at=173.1,62,0,0,0,0,first')
+  await expect(action).toBeHidden()
 })

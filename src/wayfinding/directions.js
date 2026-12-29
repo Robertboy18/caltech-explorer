@@ -1,13 +1,14 @@
 import { $, icon, dialog } from '../ui'
-import { approaches, privateTerrace } from './approaches.js'
+import { approaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
-import { journey, progress, heading, distance, angle } from './journey.js'
+import { journey, progress, lookAhead, heading, distance, angle } from './journey.js'
 import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
 import './directions.css'
 
 const xy = ({ x, z }) => [x, z]
+const walkRadius = goal => goal.walkRadius ?? walkArrivalRadius
 function floorPlan(room) {
   const canvas = document.createElement('canvas')
   canvas.width = 250
@@ -51,6 +52,7 @@ export function directions({
   world,
   origin,
   depart,
+  onViewpoint,
   invalidate,
   openMap,
   inCart,
@@ -292,17 +294,21 @@ export function directions({
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const radius = path.indoor ? 0.53 : bike ? 2.2 : (path.goal.walkRadius ?? 1.35)
+    const radius = arrivalRadius(path)
     const near = distance(point, path.line.at(-1)) < radius
-    if (near) arrived ??= now
-    else arrived = undefined
+    if (!near) arrived = undefined
+    else if (arrived === undefined) {
+      arrived = now
+      // A viewpoint can be nearer a different landmark than its own
+      // entrance. Only the chosen walk takes priority over that landmark.
+      if (!local && !bike && !path.goal.entry && !path.finish) onViewpoint?.(path.place)
+    }
     if (near && !path.goal.entry && !path.finish && !local?.current.cafe && now - arrived > 5000)
       return stop()
     walk.hidden = !(near && bike && (path.goal.entry || path.finish))
     if (!local) remainder = { line: rest, finish: path.finish }
     strip?.trim(metres)
-    const nextPoint =
-      rest.find((q) => distance(q, point) > (path.indoor ? 0.45 : 1.5)) ?? rest.at(-1)
+    const nextPoint = lookAhead(rest, point, bike, path.indoor)
     const turn =
       near && !path.finish && path.goal.face !== undefined ? angle(path.goal.face - p.yaw) : 0
     const facing = Math.abs(turn) > 0.6
@@ -336,6 +342,12 @@ export function directions({
       if (path?.place === destination) stop()
     },
     tick,
+    // Test the current position even between ticks (for example after a jump).
+    get reachedEntrance() {
+      if (!path?.goal?.entry || path.flight || path.indoor || path.bike ||
+          path.finish || busy || failed) return
+      if (distance(xy(p), path.goal.position) < walkRadius(path.goal)) return path.place
+    },
     get visible() {
       return visible
     },

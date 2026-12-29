@@ -1,5 +1,6 @@
 import { IcosahedronGeometry } from 'three'
 import { grasses } from './commons'
+import { phoneColumn } from './oliveWalk'
 
 // Crown groups from USGS B23, checked against the Facilities 2026 aerial.
 // A return at canopy height does not locate the trunk. The bases and species
@@ -30,6 +31,7 @@ const lights = [
   [14.3, 104.81],
   [8.3, 104.12],
   [3.95, 106.14],
+  [-3.22, 103.73],
 ]
 // West of the long walk the path forks around a low island. Keep the
 // outermost leaves inside its curve. Each line follows one planted edge.
@@ -74,6 +76,11 @@ export function gardenShade(shade) {
 }
 
 export function gardenDetails(b, ground) {
+  // From the western steps the phone stands on the left in bed 631.
+  // Estimate the setback from the south plaza walk and face it west.
+  const postX = -6.95, postZ = 103.61, base = ground(postX, postZ)
+  phoneColumn(b, postX, base, postZ, -1, 0)
+  b.contacts.circle(postX, postZ, .206, base - .08, base + 2.74)
   const solid = new IcosahedronGeometry(1, 0)
   eachShrub((x, z, h) => {
     const y = ground(x, z)

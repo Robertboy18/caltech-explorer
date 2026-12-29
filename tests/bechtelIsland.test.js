@@ -1,0 +1,181 @@
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
+import * as T from 'three'
+import { roomKit } from '../src/roomKit'
+import { commons } from '../src/bechtelCommons'
+import { bechtelSpaces } from '../src/bechtelRooms'
+
+import { stubRoomCanvas } from './roomCanvas'
+
+beforeEach(stubRoomCanvas)
+afterEach(() => vi.unstubAllGlobals())
+
+const [, w, d, h] = bechtelSpaces[1]
+const shell = { w, d, h }
+
+// Read back the instances the room would draw.
+function build(level) {
+  const k = Object.assign(roomKit(29), shell)
+  commons(k, () => {}, level)
+  const group = new T.Group()
+  k.finish(group)
+  const color = new T.Color()
+  const parts = group.children.flatMap((mesh) =>
+    Array.from({ length: mesh.count }, (_, i) => {
+      const matrix = new T.Matrix4()
+      mesh.getMatrixAt(i, matrix)
+      mesh.getColorAt(i, color)
+      mesh.geometry.computeBoundingBox()
+      const bounds = mesh.geometry.boundingBox.clone().applyMatrix4(matrix)
+      const rotation = new T.Quaternion()
+      matrix.decompose(new T.Vector3(), rotation, new T.Vector3())
+      // How far the local up axis leans from vertical.
+      const lean = new T.Vector3(0, 1, 0).applyQuaternion(rotation)
+      return {
+        name: mesh.name,
+        color: '#' + color.getHexString(),
+        bounds,
+        lean,
+        center: bounds.getCenter(new T.Vector3()),
+        size: bounds.getSize(new T.Vector3()),
+      }
+    }),
+  )
+  return { k, parts }
+}
+
+const sink = { x: 4.84, z: -1.48, w: 0.42, d: 0.7, top: 1.0815 }
+const pale = '#e6dfd2'
+const inside = (p, x, y, z) => p.bounds.containsPoint(new T.Vector3(x, y, z))
+const nearSink = (p) => Math.abs(p.center.x - sink.x) < 0.35 && Math.abs(p.center.z - sink.z) < 0.4
+const chevrons = (parts) =>
+  parts.filter(
+    (p) => p.name === 'box matte' && Math.abs(p.lean.z) > 0.3 && p.center.x > shell.w - 0.12,
+  )
+
+describe('Bechtel ground-floor island sink', () => {
+  it('cuts an open basin out of a pale waterfall counter', () => {
+    const { parts } = build(1)
+    for (const u of [-0.45, 0, 0.45])
+      for (const v of [-0.45, 0, 0.45])
+        for (const y of [1.02, 1.075])
+          expect(parts.some((p) => inside(p, sink.x + u * sink.w, y, sink.z + v * sink.d))).toBe(
+            false,
+          )
+    for (const [x, z] of [
+      [4.45, -1.48],
+      [5.17, -1.48],
+      [4.84, -1.95],
+      [4.84, -1.0],
+    ])
+      expect(parts.some((p) => p.color === pale && inside(p, x, 1.03, z))).toBe(true)
+    for (const z of [-3.444, 0.336])
+      expect(parts.some((p) => p.color === pale && inside(p, 4.744, 0.02, z))).toBe(true)
+  })
+
+  it('lines the opening in steel up to the counter top', () => {
+    const { parts } = build(1)
+    const metal = parts.filter((p) => p.name === 'box metal' && nearSink(p))
+    const steel = metal.filter((p) => p.center.y < sink.top)
+    const handle = metal.filter((p) => p.center.y >= sink.top)
+    expect(handle).toHaveLength(1)
+    expect(handle[0].bounds.min.y).toBeGreaterThan(sink.top)
+    expect(handle[0].bounds.max.y).toBeLessThan(1.25)
+    const bounds = steel.reduce((b, p) => b.union(p.bounds), new T.Box3())
+    expect(steel).toHaveLength(5)
+    expect(bounds.max.y).toBeCloseTo(sink.top, 4)
+    expect(bounds.min.y).toBeCloseTo(0.8775, 4)
+    expect(bounds.min.x).toBeCloseTo(sink.x - sink.w / 2, 4)
+    expect(bounds.max.x).toBeCloseTo(sink.x + sink.w / 2, 4)
+    expect(bounds.min.z).toBeCloseTo(sink.z - sink.d / 2, 4)
+    expect(bounds.max.z).toBeCloseTo(sink.z + sink.d / 2, 4)
+  })
+
+  it('shelters the deeper bowl and drain behind the island return with leg space toward the stools', () => {
+    const { parts } = build(1)
+    const basin = parts.find(
+      (p) => p.name === 'box metal' && nearSink(p) && p.size.x > 0.39 && p.size.z > 0.67,
+    )
+    expect(sink.top - basin.bounds.max.y).toBeGreaterThan(0.16)
+    expect(
+      parts.some(
+        (p) =>
+          p.name === 'drum matte' &&
+          nearSink(p) &&
+          Math.abs(p.bounds.min.y - basin.bounds.max.y) < 0.001 &&
+          p.size.x > 0.06,
+      ),
+    ).toBe(true)
+    expect(parts.some((p) => inside(p, 4.59, 0.65, sink.z))).toBe(true)
+    expect(parts.some((p) => inside(p, 4.45, 0.65, sink.z))).toBe(false)
+  })
+
+  it('arches a tap over the basin, clear of the pendant', () => {
+    const { parts } = build(1)
+    const tap = parts.filter((p) => p.name === 'drum metal' && nearSink(p) && p.center.y < 1.6)
+    const bounds = tap.reduce((b, p) => b.union(p.bounds), new T.Box3())
+    expect(bounds.min.y).toBeCloseTo(sink.top, 3)
+    expect(bounds.max.y).toBeGreaterThan(1.33)
+    expect(bounds.max.y).toBeLessThan(1.6)
+    expect(bounds.max.x).toBeGreaterThan(sink.x + sink.w / 2)
+    expect(bounds.min.x).toBeLessThan(sink.x + 0.12)
+    expect(tap.filter((p) => Math.abs(p.lean.x) > 0.1).length).toBeGreaterThan(4)
+    const joined = new Set([tap[0]])
+    for (const a of joined) for (const b of tap) if (a.bounds.intersectsBox(b.bounds)) joined.add(b)
+    expect(joined.size).toBe(tap.length)
+  })
+
+  it('moves the fruit along the counter', () => {
+    const { parts } = build(1)
+    const fruit = parts.filter(
+      (p) => p.name === 'oval matte' && Math.abs(p.center.x - 4.753) < 0.3 && p.center.y < 1.4,
+    )
+    expect(fruit).toHaveLength(10)
+    const bounds = fruit.reduce((b, p) => b.union(p.bounds), new T.Box3())
+    expect(bounds.getCenter(new T.Vector3()).z).toBeCloseTo(-0.63, 2)
+    expect(bounds.min.z).toBeGreaterThan(sink.z + sink.d / 2)
+  })
+
+  it('keeps the island footprint and stool seats', () => {
+    const { k } = build(1)
+    expect(k.contacts).toContainEqual([4.744, -1.554, 0.91, 3.864, 0.36, 0])
+    expect(k.seats.filter((s) => s.x === 3.971)).toHaveLength(4)
+  })
+})
+
+describe('Bechtel ground-floor wall kitchen', () => {
+  it('has a chevron backsplash and keeps the wall sink and tap', () => {
+    const { parts } = build(1)
+    const strokes = chevrons(parts)
+    expect(strokes.some((p) => p.lean.z > 0)).toBe(true)
+    expect(strokes.some((p) => p.lean.z < 0)).toBe(true)
+    for (const { bounds } of strokes) {
+      expect(bounds.min.y).toBeGreaterThan(0.938)
+      expect(bounds.max.y).toBeLessThan(1.491)
+    }
+    const z = -1.948 + 1.354
+    expect(parts.some((p) => inside(p, shell.w - 0.382, 0.952, z))).toBe(true)
+    expect(parts.some((p) => p.name === 'drum metal' && inside(p, shell.w - 0.132, 1.1, z))).toBe(
+      true,
+    )
+  })
+
+  it('has pale lower doors and timber uppers', () => {
+    const { parts } = build(1)
+    const wall = parts.filter((p) => p.center.x > shell.w - 0.8)
+    expect(
+      wall.filter((p) => p.color === pale && Math.abs(p.center.y - 0.476) < 0.01),
+    ).toHaveLength(5)
+    const uppers = wall.filter((p) => Math.abs(p.center.y - 1.83) < 0.01)
+    expect(uppers).toHaveLength(6)
+    expect(uppers.every((p) => p.name === 'box wood')).toBe(true)
+  })
+
+  it.each([2, 3])('leaves level %s without the new finishes', (level) => {
+    const { parts } = build(level)
+    expect(parts.filter((p) => p.color === '#3a3b3f' && Math.abs(p.lean.z) > 0.3)).toHaveLength(0)
+    expect(parts.some((p) => p.color === '#f7f5ed' && Math.abs(p.center.y - 1.83) < 0.01)).toBe(
+      true,
+    )
+    expect(parts.some((p) => p.color === pale && Math.abs(p.center.y - 0.476) < 0.01)).toBe(false)
+  })
+})

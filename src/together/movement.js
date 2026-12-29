@@ -155,6 +155,7 @@ export function fallenAt(hit, now) {
   // Slide once, then stay put. Getting up never drags anyone back.
   const d = hit.run * t * (2 - t)
   return {
+    ...(hit.y === undefined ? {} : { y: hit.y }),
     x: hit.x + hit.dx * d,
     z: hit.z + hit.dz * d,
     yaw: Math.atan2(hit.dx, -hit.dz),

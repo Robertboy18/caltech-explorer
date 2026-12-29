@@ -1,6 +1,7 @@
 import { objects } from './objects'
 import { activities } from './activities'
 import { applyFall, crowded, struck, firmly, clearLanding, ahead, separation, lagBehind, held, sprinted } from './movement'
+import { flightTrace } from './flightTrace'
 import { markers } from './markers'
 import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
@@ -49,7 +50,7 @@ export function together(api) {
     share(true)
     return wire.send({ ...payload, type })
   }
-  const context = { ...api, now, action, connected: () => active }
+  const context = { ...api, now, action, connected: () => active, seated: () => panel.seated() }
   const shared = [objects(context), activities(context)]
   function sync(msg) {
     anchor = msg.now + delay
@@ -69,7 +70,8 @@ export function together(api) {
       }
       const chair = room.seating?.seat
       const { x, z } = chair || where.here
-      const y = chair ? (chair.y ?? 1.22) - 0.77 : (room.eyeHeight?.(x, z) ?? 1.66) - 1.66
+      const y = chair ? (chair.y ?? 1.22) - 0.77
+        : room.floor?.(x, z) ?? (room.eyeHeight?.(x, z) ?? 1.66) - 1.66
       return packPose({
         room: key,
         x,
@@ -130,6 +132,7 @@ export function together(api) {
     }
     return cancel
   }
+  const flight = flightTrace()
   function share(force = false) {
     if (!active || seat === 'passenger' || releasing || p.knockdown) return
     const now = performance.now()
@@ -139,7 +142,7 @@ export function together(api) {
     if (!next) return
     const distance = previous ? Math.hypot(next.x - previous.x, next.z - previous.z) : Infinity
     if (!next.room && !seat && !next.sitting && (distance > 3 || jumpPending))
-      next.y = ground(p.x, p.z) + (next.mode === 1 ? p.alt : 0)
+      next.y = next.mode === 1 ? ground(p.x, p.z) + p.alt : (api.footing ?? ground)(p.x,p.z)
     const current = JSON.stringify(next)
     if (current === lastPose && now - lastSend < (force ? 100 : 5000) && !jumpPending) return
     const seconds = Math.max(0.045, (now - lastSend) * 0.001)
@@ -153,7 +156,8 @@ export function together(api) {
         previous.room !== next.room ||
         (!ran && distance > (next.room ? 6 : next.mode === 1 ? 12 : next.mode === 2 ? 6 : 3)))
     const from = previous
-    if (wire.send({ type: 'move', pose: next, seq: ++seq, jump })) {
+    const via = jump ? undefined : flight.turns(from,next)
+    if (wire.send({ type: 'move', pose: next, seq: ++seq, jump, via })) {
       if (jump) lastJump = seq
       // The sample just sent topples them for everyone. Stop here too.
       else if (
@@ -226,7 +230,9 @@ export function together(api) {
   }
   // How far to ease this player, on foot, out of a teammate they are inside.
   function separate(at, dt) {
-    if (!active || seat || !previous || p.knockdown) return
+    // Indoors, 'at' is the spot held for standing up, not the chair.
+    // Nudging that spot would also call walk() and cancel the reservation.
+    if (!active || seat || !previous || p.knockdown || (rooms.inside && rooms.location()?.current.seating?.seat)) return
     const { falls } = state.world.motion
     const others = teammates(previous.room, previous.y)
       .filter((q) => !falls[q.id] && !q.pose.sitting)
@@ -258,6 +264,7 @@ export function together(api) {
   }
   function clearVehicleOverlap() {
     if (rooms.inside || mode() === 1) return
+    const clearance = api.footing?.level?.() ? api.footing(p.x,p.z)+.5 : undefined
     // Only test the newly installed fleet. Existing support on a stair or
     // in a short drop must survive a change of room membership.
     if (mode() === 2) {
@@ -267,11 +274,11 @@ export function together(api) {
           p.z,
           p.yaw,
           () => 0,
-          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : cartGap()),
+          (x, z, wheel) => fleet.parked(x, z, wheel ? tyreRadius : cartGap(), clearance),
         )
       )
         dismount()
-    } else if (fleet.parked(p.x, p.z)) dismount()
+    } else if (fleet.parked(p.x, p.z, .22, clearance)) dismount()
   }
   function release() {
     if (!saved) return
@@ -336,6 +343,7 @@ export function together(api) {
       }
       request = null
       enterCart(fleet.models[index])
+      panel.seated()
     }
     seat = state.carts[index].passenger === id ? 'passenger' : 'driver'
     document.body.classList.toggle('cart-passenger', seat === 'passenger')
@@ -343,19 +351,24 @@ export function together(api) {
   function updatePose(msg) {
     const player = state.players.find((v) => v.id === msg.id)
     if (!player) return
+    if (msg.jump) peers.jump(msg.id)
     player.pose = msg.pose
     const cart = state.carts.find((c) => c.driver === msg.id)
     if (cart) {
       const { x, z, yaw } = msg.pose
       Object.assign(cart, { x, z, yaw })
       const rider = state.players.find((v) => v.id === cart.passenger)
-      if (rider) rider.pose = msg.pose
+      if (rider) {
+        if (msg.jump) peers.jump(rider.id)
+        rider.pose = msg.pose
+      }
     }
   }
   function receive(msg) {
     if (msg.type === 'joined') {
       id = msg.id
       football = msg.football
+      rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -434,6 +447,10 @@ export function together(api) {
       else {
         stopRolling(p)
         Object.assign(p, { x, z })
+        if (!seat && mode() !== 1) api.footing?.restoreHeight(msg.pose.y)
+        // A crowded landing can require both wheels to turn into the free lane.
+        if (!seat && mode() === 2 && msg.pose.mode === 2 &&
+            (msg.seq === lastJump || api.footing?.level() > 0)) p.yaw = yaw
         if (mode() === 1 && msg.pose.mode === 1) p.alt = msg.pose.y - ground(x, z)
         if (seat === 'driver') {
           p.yaw = yaw
@@ -450,6 +467,7 @@ export function together(api) {
   }
   // `rejoining`: the link has dropped and is being made again.
   function pause(rejoining) {
+    rooms.setSpaceAccess(true)
     finishTravel()
     if (active) {
       active = false
@@ -534,6 +552,7 @@ export function together(api) {
       }
       if (down) {
         if (mode() !== 0) dismount()
+        if (p.knockdown.y !== undefined) api.footing?.restoreHeight(p.knockdown.y)
         stopRolling(p)
         invalidate()
       }
@@ -585,11 +604,20 @@ export function together(api) {
         Object.assign(p, { x: position.x, z: position.z, yaw })
       }
     },
+    // Fast flight can round a corner in a single frame. Keep the same
+    // ground-relative eye height as the collision probe on that substep.
+    flightStep(at) {
+      if (!active || previous?.mode!==1 || jumpPending) return
+      flight.record(previous,packPose({
+        ...previous, x:at.x, z:at.z, y:ground(at.x,at.z)+at.alt,
+      }))
+    },
     tick(now, y, dt) {
       floor = y
       if (!active) return
       share()
       const me = pose()
+      flight.record(previous,me)
       if (me && peers.draw(state, me, now, dt, context.now())) invalidate()
       if (!rooms.inside) {
         peers.labels(state)

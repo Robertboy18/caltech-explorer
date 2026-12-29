@@ -1,6 +1,9 @@
 // Run from the checkout with Node 24. Hooks live only in this temporary Vite
 // build. ROOT can be an archived revision with the same module boundaries.
 import { build, preview } from 'vite'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { pinWeather, reloadStart, frameSample, percent } from './realismTiming.mjs'
 import { chromium, devices } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -21,6 +24,14 @@ const hooks = {
   name: 'local-camera-fixture',
   enforce: 'pre',
   transform(code, file) {
+    if (process.env.RAIL_TRIALS === '1' || process.env.SEAT_TRIALS === '1') {
+      if (file.endsWith('/src/main.js'))
+        code = "import { checkArrivals, checkSeats } from '../scripts/rail-arrivals.mjs'\nObject.assign(window,{checkArrivals, checkSeats})\n" + code
+      if (file.endsWith('/src/stairs.js'))
+        return code.replace('const [from, to] = railSpan', `
+          const [from, to] = railSpan
+          ;(window.railFlights ??= []).push({ x:x+dx*from, z:z+dz*from, dx,dz,width,centerRail,length:to-from })`)
+    }
     if (process.env.FLIGHT_TRIALS && file.endsWith('/src/main.js')) {
       const call = 'shadeFlight(cam.position,'
       if (!code.includes(call)) throw Error('Flight comparison hook is out of date')
@@ -193,7 +204,7 @@ const hooks = {
             walkBlocked:(x,z)=>obstruction(buildingAt,wet,ground,x,z)||fleet.parked(x,z,.22)})
         `
       }
-      return code
+      return pinWeather(code)
         .replace('const wet = waterEdges', "performance.mark('data-ready'); const wet = waterEdges")
         .replace('const updateSignals =', "performance.mark('campus-built'); const updateSignals =")
         .replace('await fields.finish()', "performance.mark('mountains-built'); await fields.finish()")
@@ -211,7 +222,6 @@ const hooks = {
         )
         .replace('expose(scene, cam, low)', 'expose(scene, cam, low || qa.raw)')
         .replace('const weather = weatherSystem(', 'selectWeather(skyOptions,' + JSON.stringify(climate) + '); const weather = weatherSystem(')
-        .replace('weather.step(now,', 'weather.step(qa.weatherAt ?? now,')
         .replace('games.tick(Math.min(0.25, delta)', 'games.tick(qa.gameDelta ?? Math.min(0.25, delta)')
         .replace('dt = Math.min(0.16, delta)', 'dt = (qa.record || qa.driving) ? 1/60 : Math.min(0.16, delta)')
         .replace(
@@ -559,7 +569,7 @@ async function capture() {
   await shot('espresso')
   await pose(2.65, -4.7, Math.PI, -0.337)
   await shot('pastries')
-  await pose(-2.54, 3.775, 1.202, -0.071)
+  await pose(-2.54, 4.26, 1.202, -0.071)
   await shot('front-counter')
   await pose(0.18, 1.19, Math.PI / 2, -0.23)
   await shot('pickup')
@@ -3234,9 +3244,6 @@ async function hallGallery() {
   await page.keyboard.press('Escape')
   await shot('hall-return')
 }
-function percent(values, p) {
-  return values.sort((a, b) => a - b)[Math.ceil(values.length * p) - 1]
-}
 async function hold(key, limit, start, cruising = false) {
   // Drive the usual movement code at a fixed simulation step. Measure real
   // requestAnimationFrame intervals, including long frames, after warm-up.
@@ -3278,44 +3285,6 @@ async function sample(key, frames = 150) {
   return frameSample((await hold(key, frames + 20, undefined, key === 'w')).slice(20), key)
 }
 
-function frameSample(data, key) {
-  const frames = data.length
-  const painted = data.filter((x) => x[2] > 0)
-  if (painted.length < 0.95 * frames)
-    throw Error('Too few active frames in ' + key + ': ' + painted.length)
-  const gpu = painted.filter((x) => x[4] > 0).map((x) => x[4])
-  const delta = data
-    .slice(1)
-    .map(([t, , calls], i) => (calls ? Math.round((t - data[i][0]) * 10) / 10 : null))
-    .filter((v) => v !== null)
-  return {
-    frames: data.length,
-    painted: painted.length,
-    p50: percent(delta, 0.5),
-    p95: percent(delta, 0.95),
-    p99: percent(delta, 0.99),
-    over33: delta.filter((v) => v > 33.5).length,
-    over50: delta.filter(v => v > 50).length,
-    over100: delta.filter(v => v > 100).length,
-    gpuSamples: gpu.length,
-    gpu95: gpu.length ? Math.round(percent(gpu, 0.95) * 10) / 10 : null,
-    cpu95:
-      Math.round(
-        percent(
-          painted.map((x) => x[1]),
-          0.95,
-        ) * 10,
-      ) / 10,
-    draws: percent(
-      painted.map((x) => x[2]),
-      0.5,
-    ),
-    triangles: percent(
-      painted.map((x) => x[3]),
-      0.5,
-    ),
-  }
-}
 // Optional, separate retained-heap pass. A forced GC belongs outside
 // every frame-time and transition window on this page.
 async function retained() {
@@ -3466,8 +3435,9 @@ async function roomTrials(report) {
   }
 }
 
+let openingHash
 async function start(reload = false) {
-  if (reload) await page.reload()
+  if (reload) await reloadStart(page, openingHash)
   else {
     // Start outside the dining district so a room visit exercises cold entry.
     const coldDining = process.env.FLOOR_TIMING || process.env.CAFE_GATE === 'jump' || process.env.BROWNE_GATE ||
@@ -3475,6 +3445,7 @@ async function start(reload = false) {
     const hash = process.env.PARKING_PASS === '1' ? '#carts' :
       process.env.STARTUP_HOME === '1' ? '' :
       process.env.FLY_THROUGH === '1' || coldDining ? '#hall-pool' : '#red-door'
+    openingHash = hash
     await page.goto(server.resolvedUrls.local[0] + hash)
   }
   await page.waitForFunction(() => window.qa && !document.querySelector('#loading'), null, {
@@ -4502,7 +4473,18 @@ try {
     const session = await page.context().newCDPSession(page)
     await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
   }
+  const git = (...args) => execFileSync('git', ['-C',root,...args], {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
+  let revision, modified
+  try {
+    if (git('rev-parse', '--show-toplevel') === root) {
+      revision = git('rev-parse','HEAD')
+      modified = Boolean(git('status','--porcelain'))
+    }
+  } catch { /* Archived builds have no Git metadata. */ }
   const report = {
+    runId: randomUUID(), revision, modified,
+    scenario: 'campus-v2',
+    scale: await page.evaluate(() => devicePixelRatio),
     viewport,
     device: mobile ? 'Pixel 7 emulation' : 'desktop',
     cpuRate,
@@ -4513,6 +4495,21 @@ try {
     browser: browser.version(),
     cold: await start(),
     errors,
+  }
+  for (const key of ['rails', 'seats']) {
+    const seats = key === 'seats'
+    if (process.env[seats ? 'SEAT_TRIALS' : 'RAIL_TRIALS'] !== '1') continue
+    const result = await page.evaluate(seats =>
+      seats ? window.checkSeats(window.qa) : window.checkArrivals(window.qa, window.railFlights), seats)
+    report[key] = result
+    const log = dir + '/' + key + '.json'
+    await writeFile(log, JSON.stringify(result, null, 2))
+    for (const group of [result.walking, result.flying, ...(seats ? [result.seated] : [])]) {
+      const { examples, ...counts } = group
+      console.log(key + ' arrivals', counts)
+      if (!group.tested || group.blocked || group.missing || group.altitude || group.separation)
+        throw Error('Check ' + key + ' arrivals in ' + log)
+    }
   }
   if (process.env.ROUTE_TRIALS === '1') {
     const { routeTrials } = await import('./route-trials.mjs')
@@ -4578,6 +4575,9 @@ try {
     }
     const { compareWindows } = await import('./window-views.mjs')
     report.panes = await compareWindows({ page, go, settle, mobile, when: process.env.DARK === '1' ? night : day })
+  } else if (process.env.ROOM_TRIALS === 'returns') {
+    const { roomReturns } = await import('./room-returns.mjs')
+    report.returns = await roomReturns({ page, go, settle, memory, retained })
   } else if (process.env.ROOM_TRIALS) {
     await roomTrials(report)
   } else if (process.env.WINDOW_TRIALS) {
@@ -4598,7 +4598,7 @@ try {
     const startTime = performance.now()
     report.rounds = []
     do {
-      const round = {}
+      const round = { index: report.rounds.length + 1 }
       await bench(round)
       report.rounds.push(round)
       await writeFile(dir + '/rounds.json', JSON.stringify(report.rounds))

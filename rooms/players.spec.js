@@ -739,3 +739,23 @@ test('fixed teammate stays on the map and compass through flight, pitch and name
     await b.close()
   }
 })
+
+test('a short relay route to Caltech Hall keeps the campus responsive on arrival', async ({ page }) => {
+  const errors = []
+  await visitor(page, '/#at=-83.5,101.25,-1.57,0,0,0,first', errors)
+  await click(page, 'Play together')
+  await click(page, 'Create private room')
+  await tab(page, 'Games')
+  await page.locator('.room-game').filter({ hasText: 'Campus relay' }).click()
+  await click(page, 'Show route')
+  await expect(page.locator('#directions')).toContainText('Caltech Hall')
+  // Arriving at a game objective must not send a synthetic directory
+  // entry to the next frame. A stopped renderer never retires the line.
+  await expect(page.locator('#directions')).toBeHidden({ timeout:15000 })
+  await expect(page.locator('#card')).not.toContainText('Building undefined')
+  expect(errors).toEqual([])
+  await shot(page, 'relay-arrival')
+  await click(page, 'Play together')
+  await tab(page, 'People')
+  await click(page, 'Leave room')
+})

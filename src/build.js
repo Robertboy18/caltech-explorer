@@ -1,3 +1,4 @@
+import { synchrotron } from './synchrotronWing'
 import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
 import { pondGrove, mallTreeHeight, oliveMulch, walkPlanting } from './pondWalk'
@@ -10,11 +11,12 @@ import { isBulb, windowGlow, lightMap, poolShader, poolSource, poolUniforms } fr
 import { youngClinic, wellnessHouse, ardenTrees } from './wellness'
 import { downs, labTrees } from './downs'
 import { cahill } from './cahill'
+import { satelliteFans } from './satelliteFans'
 import { quantumLab } from './quantumLab'
 import { campusTrees } from './campusTrees'
 import { engineeringCourt } from './keckEngineering'
 import { chemStorage, dabneyGarden } from './gardenWalls'
-import { chester, fireStation } from './chester'
+import { chester, chesterPlant, fireStation } from './chester'
 import { hillHouse, carriageGarage } from './hillHouses'
 import { admissions } from './admissions'
 import { delMar } from './delMar'
@@ -25,26 +27,48 @@ import { shopRoofs } from './shopRoofs'
 import { hollistonFace, hollistonCourt, hollistonTrees } from './holliston'
 import { chemistryFace } from './chemistryCourt'
 import { noyesRoof } from './noyesNorth'
+import { joint, centerDeck } from './engineeringPlan'
+import { flightRoofs } from './flightRoofs'
 import { oliveLabFace, oliveEntries } from './oliveLabs'
+import { churchTrees } from './wilsonFlights'
 import { streetFace, streetGardens, streetTrees, steppedLabs } from './wilsonLabs'
 import { braun, noyes, schlingerSides, schlingerWest, churchFront } from './chemistry'
+import { plantTennisWalk, fieldVerge } from './fieldGarden'
+import { brownBays } from './brownBays'
+import { powellTree, displacedTree } from './powellLawn'
+import { westCanopy, plantWestWalk, plantStoreWalk, storeOpening } from './hameetmanWalk'
+import { laneCanopy, plantMooreLane } from './mooreLane'
+import { plantMooreWalk } from './mooreWalk'
+import { cloisterTrees, plantCloister } from './cloister'
+import { spineGarden, lindeTrees, roseBeds } from './spineGarden'
+import { lindeBenches } from './lindeBenches'
+import { merkinGarden, merkinSeat, merkinShade, merkinWest, merkinReturn } from './merkinGarden'
+import { southMoore } from './moorePortals'
+import { mooreOutline } from './mooreSouthPlan'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
 import { inFountain } from './beckman'
 import { createContacts } from './contacts'
-import { morrisroe, centralPlant } from './plant'
+import { schlingerBeds } from './schlingerWalk'
+import { morrisroe, morrisroeTree, morrisroeBed, centralPlant } from './plant'
 import { groundLevel } from './covered'
 import { connector, linkFace } from './connectors'
 import { calderBridge } from './calder'
 import { spaldingTerrace, spaldingTrees } from './spalding'
-import { watson, watsonTrees, watsonFace } from './watson'
+import { watson, watsonTrees, watsonFace, approachTrees } from './watson'
 import { heartCourt } from './heartCourt'
 import { palmCourt, roadFacade, roadsideTrees, roadFronts } from './roadFronts'
 import { broadStairs } from './broadStairs'
 import { broadRoofEdge } from './broadCenter'
-import { broadCafe } from './broadCafe'
+import { bridgeShade, bridgeBank } from './bridgeShade'
+import { annexTrees, annexShoots, annexCanopy } from './annexGarden'
+import { broadCafe, broadLawn } from './broadCafe'
+import { gateTree } from './gateVerge'
+import { diningShade } from './diningPatio'
 import { eastCourts } from './eastCourts'
-import { houseCourts } from './houseCourts'
+import { houseCourts, pagePlanting } from './houseCourts'
+import { bridgeTower } from './bridgeEntrance'
+import { lindeDeck, lindeWest } from './lindePortal'
 import { lindeFront, lindeRoof } from './lindeFront'
 import { browneExterior, browneGarden, browneTrees } from './browne'
 import { serviceYard, serviceWall } from './serviceYard'
@@ -57,7 +81,7 @@ import { carriageShade, flemingCannon } from './fleming'
 import { eastGrove } from './ricketts'
 import { galleryEdge } from './houseGalleries'
 import { southFront, southLawn } from './southHouses'
-import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, courtPlanting } from './labCourt'
+import { cornerFront, labFront, labSides, pavilion, muddGate, wells, treeWells, northWell, bracedWell, courtPlanting } from './labCourt'
 import { galleryOutline } from './instituteRoof'
 import { instituteEnd, lawnFront, instituteSigns } from './institute'
 import { promenade, poolTrees } from './genePool'
@@ -74,6 +98,17 @@ import { district, clipped, tileBatches, tileMesh } from './distance'
 import { gardenBeds, borders } from './beds'
 import { valleyMaterial } from './valley'
 import { suburbs } from './valleyEdge'
+import { keckBeds, keckTrees } from './keckBeds'
+import { shelterTrees } from './northShelters'
+import { oak, courtOak, lindeCourtGarden } from './lindeOak'
+import { lindeBench } from './lindeBench'
+import { bendSeats } from './bendSeats'
+import { keckSeats } from './keckSeats'
+import { studyTrees, studyLights } from './moorePlanting'
+import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
+import { hallTables } from './hallTables'
+import { armsGarden } from './armsGarden'
+import { armsRoof, armsReturn } from './armsRoof'
 import { equipment, parapet } from './roofs'
 import { roofDetails } from './roofDetails'
 import { courtArcades, courtPlantings } from './residenceArcades'
@@ -85,8 +120,12 @@ import { jorgensen } from './jorgensen'
 import { resnick } from './resnick'
 import { directory } from './directory'
 import { bechtel } from './bechtel'
+import { courtTrees as pavilionTrees, gateTrees } from './pavilionPlan'
 import { courtFountain, courtFace } from './beckmanCourt'
 import { chen } from './chen'
+import { chenBenches } from './chenBenches'
+import { tolmanTables } from './tolmanTables'
+import { tolmanShades } from './tolmanShades'
 import { catalinaBuilding } from './catalina'
 import { accessPlan } from './catalinaAccess'
 import { plantCourts, courtyardPaths, courtyardSoil } from './catalinaCourt'
@@ -101,16 +140,17 @@ import { onCourt } from './tennis'
 import { tennis } from './courtModels'
 import { glazing, isWindow, reflects } from './glazing'
 import { profiles } from './profiles'
+import { averyTower } from './averyBay'
 import { facadeBay } from './facades'
 import { terrainSampler, groundMesh, pools } from './relief'
 import { tree, bark, leaningTrunk, mallStems, oliveStems, treeBatches } from './grove'
 import { shrubbery } from './shrubs'
 import { haze, soil } from './detail'
-import { surfaces, libraryPaving } from './surfaces'
+import { surfaces, libraryPaving, entrySurfaces } from './surfaces'
 import { landmark, details } from './campus'
 import * as T from 'three'
 import { canopySpacing, plantingMask } from './planting'
-import { scatterTrees } from './treeInfill'
+import { mallPalms, poolOpening, scatterTrees } from './treeInfill'
 import { parkCars } from './motorcourt'
 import { buildingIndex } from './geo'
 const tau = Math.PI * 2,
@@ -247,7 +287,7 @@ export class Batch {
     }
     this.count += 6
   }
-  shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0) {
+  shape(g, x, y, z, w, h, d, c, ry = 0, rz = 0, rx = 0, room) {
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)
     obj.rotation.set(rx, ry, rz, 'YXZ')
@@ -281,7 +321,7 @@ export class Batch {
       this.fixtures?.push([x,y,z])
       this.lamps.push([this.count,n,2.4])
     } else if (isWindow(pane) && g===cube) {
-      const glow=windowGlow(x,y,z,Math.max(w,d),h)
+      const glow=room ?? windowGlow(x,y,z,Math.max(w,d),h)
       if(glow) this.lamps.push([this.count,n,glow])
     }
     this.reserve(n)
@@ -314,21 +354,42 @@ export class Batch {
   box(...a) {
     this.shape(cube, ...a)
   }
+  // Narrow structural supports must survive the same distances as their loads.
+  beam(...args) {
+    const mark = this.trim.length
+    this.box(...args)
+    this.trim.length = mark
+  }
+  rail(x, y, z, r, h, c, yaw, pitch) {
+    this.shape(round, x, y, z, r, h, r, c, yaw, pitch)
+  }
   cyl(x, y, z, r, h, c) {
     this.shape(round, x, y, z, r, h, r, c)
   }
-  quad(a, b, c, d, t, m = 1, room) {
+  quad(a, b, c, d, t, m = 1, room, framed = true) {
     const pane=reflects(t)
     if(isWindow(pane)){
       const glow=room ?? windowGlow(...a,Math.hypot(b[0]-a[0],b[2]-a[2]),Math.abs(d[1]-a[1]))
       if(glow) this.lamps.push([this.count,6,glow])
     }
     this.corners(a, b, c, d, t, m)
-    // Arch fans and triangular lights must not get a border on each facet.
-    if (isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
+    // Arch fans, triangular lights and the gradient bands in one
+    // large sheet of glass must not get a border on each facet.
+    if (framed && isWindow(pane) && pane !== 6 && a[1]===b[1] && c[1]===d[1] &&
         d[1]-a[1]>.42 && Math.hypot(b[0]-a[0],b[2]-a[2])>.34 &&
         a[0]===d[0] && a[2]===d[2] && b[0]===c[0] && b[2]===c[2]) {
       this.panes.set([pane+32,pane+96,pane+224,pane+32,pane+224,pane+160], this.count-6)
+    }
+  }
+  // Bake the loss of open sky into the existing vertex colours. This
+  // leaves glass flags and the separately stored night lighting alone.
+  shade(start, factor) {
+    const {p,c} = this
+    for(let j=start*3;j<this.count*3;j+=3) {
+      const m=factor(p[j],p[j+1],p[j+2])
+      c[j]*=m
+      c[j+1]*=m
+      c[j+2]*=m
     }
   }
   // Bake falloff on a small range of masonry vertices. Reuse the dusk
@@ -375,7 +436,7 @@ function schlingerSouth(h,len,plane,box) {
   box(len/2,h+.04,len+3.1,.24,.75,3.64,'#70533e')
 }
 
-function structure(b, o, ground, glass, scene, approaches) {
+export function structure(b, o, ground, glass, scene, approaches) {
   if (o.mall) return mallHall(b, o)
   if(o.truss){
     hollistonGarage(b,o,ground)
@@ -383,10 +444,7 @@ function structure(b, o, ground, glass, scene, approaches) {
   }
   if (o.code === '008') return youngClinic(b,o,ground)
   if (o.code === '308') return wellnessHouse(b,o,ground)
-  if (o.code === '006') {
-    eastFront(b,o)
-    return equipment(b,o)
-  }
+  if (o.code === '006') return eastFront(b,o,glass)
   if(o.code==='047'){
     downs(b,o,ground)
     return equipment(b,o)
@@ -394,8 +452,11 @@ function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '017') return cahill(b,o)
   if (o.code === '143') return quantumLab(b,ground)
   if (o.code === '290') return fireStation(b,ground)
-  if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10)
-    return chester(b,o,ground)
+  if (['010','011','015'].includes(o.code) && o.bounds[2]-o.bounds[0]>10) {
+    chester(b,o,ground)
+    if (o.northRoof?.tile) chesterPlant(b,o.northRoof)
+    return
+  }
   if (!o.code && Math.abs(o.bounds[2]-341.88)<.02 && Math.abs(o.bounds[1]+280.16)<.02)
     return hillHouse(b,o,ground)
   if (o.bounds[2]>330 && ['007','097','070','071','009','098','067','390'].includes(o.code))
@@ -426,8 +487,9 @@ function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === "127") return keckBuilding(b,o)
 
   if (o.code === '096C') return broadCafe(b,o)
-  if (o.code === '038') return kellogg(b, o)
+  if (o.code === '038') return kellogg(b, o, ground)
   if (o.code === '043') return fairchild(b, o, ground, approaches)
+  if (o.code === '049') o = synchrotron(b, o, ground)
   if (o.code === '080') return jorgensen(b, glass, o, ground)
   if (o.code === '019') return resnick(b, glass, o, ground)
   const {
@@ -443,34 +505,42 @@ function structure(b, o, ground, glass, scene, approaches) {
   if (o.code === '018') return chen(b, o, ground, glass)
   if (o.code === '051') {
     centerGrade.value = o.base
-    return hameetman(b, o, glass)
+    return hameetman(b, o, glass, ground)
   }
   if (o.utility) return centralPlant(b)
-  if (o.code === '022') return morrisroe(b, o)
+  if (o.code === '022') {
+    morrisroeBed(b, ground)
+    return morrisroe(b,o)
+  }
   if (o.code === '060') southBalcony(b,o)
   if (o.code === '061') return athenaeum(b, o, ground)
   if (o.code === '086') return studentServices(b, o, ground)
   if (landmark(b, o)) return
+  if (o.code === '001') brownBays(b,o,ground)
   if (o.code === '001' || o.code === '003') gymRoof(b, o)
   const core = l > -335 && r < 360 && t > -385 && d < 510
   const profile = profiles[o.code]
   const terra = !(o.code && o.flatRoof) && (profile?.pitched ?? rnd() < 0.38) && !o.surveyFlat
   const wall = profile?.wall ||
       pick(['#c7b69f', '#efdfc5', '#d6cec2', '#e3d1b6', '#b4ae98', '#dac2b3'])
-  const roof = o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
+  const roof = o.membrane ?? (o.code === '074' ? '#d3cfc0' : o.code === '052' ? '#b7b2a7' : profile?.roof ||
       (terra
         ? pick(['#8f5240', '#965737', '#77564b'])
-        : pick(['#aeabb0', '#b5ad98', '#7e7365']))
+        : pick(['#aeabb0', '#b5ad98', '#7e7365'])))
   const trim = profile?.trim || '#dcc7aa'
   const floors = Math.min(6, Math.max(1, Math.round(h / 3.9))),
     fh = h / floors
+  if (o.code === '099') averyTower(b,o)
   if (o.code === '052') browneExterior(b)
   if (o.code === '016') stairTower(b,glass,ground)
   if (o.code === '021') connector(b,o)
-  if (o.code === '093') mooreCourt(b,ground,scene)
+  if (o.code === '093') {
+    mooreCourt(b,ground,scene)
+    southMoore(b,o,ground)
+  }
   if (o.code === '096') broadStairs(b,glass,o.stairBase,h/3)
   if (o.code === '030') calderBridge(b,o)
-  if (o.code === '023') muddGate(b,ground)
+  if (o.code === '023') muddGate(b)
   if (o.code === '027') pavilion(b,y)
   // Close the east wall behind the three entrances. Leave the stair and
   // bridge footprint out of the office roof and curtain walls.
@@ -480,6 +550,8 @@ function structure(b, o, ground, glass, scene, approaches) {
   const roofEdge = o.code==='074' ? galleryOutline(p)
     : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
+    : o.code==='037' ? lindeDeck(p)
+    : o.code==='093' ? mooreOutline(p)
     : o.code==='024' ? lindeRoof(p)
     : o.code==='072' ? noyesRoof(p)
     : o.code==='094' ? [[195.09,-231.06],[181.7,-231.04],[181.72,-215.27],[195.11,-215.36]]
@@ -495,8 +567,12 @@ function structure(b, o, ground, glass, scene, approaches) {
   const rings = [outline, ...holes],
     points = [roofEdge, ...holes].flat()
   const wilsonEdges = wilsonFront(b,o,ground)
-  const hip = terra && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
-  if(o.shop) shopRoofs(b,o)
+  const hip = terra && !o.lab && !o.shop && o.code !== '094' && !houseRoofs(b,o) ? hipPlanes(roofEdge) : null
+  if (o.code === '025') {
+    armsRoof(b,o)
+    armsReturn(b,o)
+  } else if(o.lab) flightRoofs(b,o)
+  else if(o.shop) shopRoofs(b,o)
   else for (let tri of T.ShapeUtils.triangulateShape(
     ...[roofEdge, holes].map((s, i) =>
       i
@@ -516,22 +592,32 @@ function structure(b, o, ground, glass, scene, approaches) {
       b.vertex(x,y,z,'#e6decd')
     }
   }
+  if (o.northRoof?.bank) satelliteFans(b, o.northRoof.bank)
   // Broad draws all of its own faces. Keep the tint samples its generic windows
   // took in the sequence for the rest of campus.
   if (o.code === '096') for (let j = 0; j < 115; j++) rnd()
   for (let ring of rings)
     ring.forEach(([x, z], i) => {
+      // The west wing already closes the upper wall at this seam.
+      if (o.code === '049' && ring === p && i === 0) return
       if (o.code === '003' && ring === p && i >= 5 && i < 11) {
         // The service roof replaces six two-storey bays. Keep their
         // tint samples in the sequence for the rest of campus.
         if (i === 5) for (let j = 0; j < 12; j++) rnd()
         return
       }
+      if (o.code==='037' && ring===p && i>=8 && i<=27) {
+        if (i===8) lindeWest(b,o)
+        return
+      }
       if (ring === p && linkFace(o,i)) return
       if (o.code === '030' && ring === p && i >= 14 && i <= 16) return
       if (o.code === '052' && ring === p && i >= 14 && i <= 24) return
       if (o.code === '016') return
-      const [X, Z] = ring[(i + 1) % ring.length],
+      // Arms has a low projection at the foot of its east wall.
+      const east = o.code==='025' && ring===p
+      if (east && i>=6 && i<=9) return
+      const [X, Z] = east && i===5 ? p[10] : ring[(i + 1) % ring.length],
         len = Math.hypot(X - x, Z - z)
       if (!len) return
       if(hip) gableReturn(b,[x,z],[X,Z],hip,y+h,wall,trim)
@@ -553,6 +639,9 @@ function structure(b, o, ground, glass, scene, approaches) {
       function box(u, v, w, H, s, D, color) {
         b.box(...pos(u, v, s), w, H, D, color, ang)
       }
+      if (o.code==='033E' && ring===p && i===11)
+        return bridgeTower(o,plane,(u,v,w,H,s,D,color,slope,tilt) =>
+          b.box(...pos(u,v,s),w,H,D,color,ang,slope,tilt))
       if (o.code==='096R') return receivingWall(i,len,o.h,plane,box)
       if (ring===p && northHolliston(b,o,i,len,plane,box,pos,ground)) return
       if (ring===p && hollistonFace(b,o,i,len,plane,box,pos,ground)) return
@@ -570,7 +659,9 @@ function structure(b, o, ground, glass, scene, approaches) {
       if (o.code === '020' && ring === p) return schlingerSides(b,o,i,len,plane,box,pos,ground)
       // The north wall continues above LIGO. Keep the exposed ground floor.
       if (o.code === '085' && ring === p && i === 17) {
-        serviceWall(o,i,len,plane,box)
+        const cut=(x-joint)/(x-X)*len
+        serviceWall({...o,h:centerDeck-o.base},i,cut,plane,box)
+        serviceWall(o,i,len-cut,(u,...args)=>plane(cut+u,...args),(u,...args)=>box(cut+u,...args))
         return facadeBay(b,{...o,h:h/3},len,plane,box,pos,rnd,ground)
       }
       if (o.code === '069' || (o.code === '085' && ring === p && i < 5))
@@ -617,14 +708,20 @@ function structure(b, o, ground, glass, scene, approaches) {
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return
       if (len < 1.1) return
+      if (o.code === '049' && roadFacade(o,len,box,pos,ground,plane,b)) return
       if (o.code === '052' && i >= 25) return
-      if (core && !o.shop && !hip) {
+      if (o.northRoof?.bank) {
+        // Keep the low lip on the equipment deck inside its footprint.
+        box(len/2, h-.08, len-.02, .28, -.13, .25, trim)
+      } else if (o.membrane) {
+        // Inset the rim into the same footprint as the flight surface.
+        box(len / 2, h - .035, len - .012, .25, -.125, .24, '#cec7b6')
+      } else if (core && !o.shop && !hip && !(o.code === '099' && (i === 12 || i === 13))) {
         box(len / 2, h - 0.1, len + 0.14, 0.42, 0, 0.54, trim)
         if (!terra && o.code !== '001') parapet(b, x, z, X, Z, y + h)
       }
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
-      if (roadFacade(o,len,box,pos,ground)) return
       if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
@@ -642,7 +739,7 @@ function structure(b, o, ground, glass, scene, approaches) {
           plane(i * w + 0.14, j * fh + 0.3, w - 0.25, 0.16, 0.1, trim)
         }
     })
-  if (core && !terra && !o.wilson && !o.shop && !['069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
+  if (core && !terra && !o.membrane && !o.wilson && !o.shop && !o.lab && !['025','069','085','066B','082','094','034','096R','273','274','276'].includes(o.code)) equipment(b, o)
 }
 async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact, fields, pause, prepare) {
   const buildingAt = buildingIndex(data.buildings)
@@ -711,11 +808,36 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // This small patch covers the Fairchild bike racks in the same
   // 4096-pixel grid. Sample the original planting polygon until the
   // beds are placed so the seed stays in sync everywhere else.
-  const apron = ctx.getImageData(2098*scale,2100*scale,16*scale,48*scale)
+  // The two small gate/door patches are also repainted below. Keep
+  // unmodified samples for deterministic plant placement on other blocks.
+  const patches = [
+    [2566, 2036, 24, 16], // Diagonal drive through Venerable bed 1144
+    [2318, 1982, 32, 32], // Jorgensen landing, diagonal bed and lower turn
+    [2098, 2100, 16, 48],
+    [2184, 2259, 14, 16],
+    [2164, 1478, 20, 27],
+    [1766, 2336, 56, 34], // Bridge tree beds and table
+    [1866, 2052, 54, 62], // Gates Annex garden
+    [2120, 1402, 52, 60], // Bechtel west court
+    [2131, 1380, 130, 36], // Keep green seed pixels beneath the north mulch
+    [1910, 2250, 80, 14], // Caltech Hall south pond walk
+    [1952, 2322, 54, 72], // Bridge lawn and square tile walk
+    [2378, 2168, 40, 28], // Page island, steps and bollard
+    [1710, 1556, 34, 12], // Lawn in front of Broad Café
+    [1784, 2210, 24, 18], // Merkin tree apron
+    [1808, 2210, 32, 58], // East Merkin return, clear of the old brick crossing
+    [1778, 2228, 30, 40],
+    [1720, 2270, 36, 36], // Preserve planting samples at Linde Laboratory's north court
+    [2274, 2182, 66, 44], // Both lawns on the diagonal near the store
+    [2348, 2222, 102, 42], // Olive Walk verges, including the west Fleming lawn
+  ].map(([x, y, w, h]) => [
+    ctx.getImageData(x * scale, y * scale, w * scale, h * scale), x * scale, y * scale,
+  ])
   courtyardPaths(housing,line)
   libraryPaving(ctx)
+  entrySurfaces(ctx,false,data)
   const planting = fields.planting(ctx)
-  ctx.putImageData(apron,2098*scale,2100*scale)
+  for (const [image, x, y] of patches) ctx.putImageData(image, x, y)
   ctx.putImageData(boundary,1280*scale,1312*scale)
   await pause('Planting the gardens…')
   for (let i = 0; i < 42000; i++)
@@ -737,7 +859,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     }
     if (x>17 && x<95 && z>-250 && z<-243) return
     if (x > 42 && x < 70 && z > -243.7 && z < -227.3) return
-    if (Math.abs(x - 55.88) < 3.1 && z > -214 && z < -204) return
+    if (x > 36.5 && x < 75.5 && z > -214 && z < -204) return
     if (x>-238 && x<-217 && z>-347 && z<-337) return
     if (x>-185 && x<-119 && z>-354 && z<-308) return
     if (x>-235 && x<-217 && z>-245 && z<-230) return
@@ -788,6 +910,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     if (size > 5 && crowded(x, z)) return
     const phase = Math.abs(Math.sin(x * 9.7 + z * 7.6))
     if (k === 0 && size > 6 && phase < 0.145) k = 4
+    const gate = gateTree(x,z,k)
+    if(gate) [x,z,k,size] = gate
+    if (courtOak(x,z)) [x,z] = [oak.x,oak.z]
+    // Reuse the existing two Wilson instances and their seeded variants.
+    if(x>-223 && x< -221 && z>17 && z<18.5)[x,z,k,size]=churchTrees[0]
     // In the walk-through the trunk clears the rack on the garden
     // side of the wall. B23 puts the high crown over the walk.
     if (x > 25 && x < 29.82 && z > 26.52 && z < 30) {
@@ -796,6 +923,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       size = 22.85
       trees.push([x, z, k, size, -.185, .034])
     } else trees.push([x, z, k, size])
+    if (broadTree(x,z) || storeOpening(x,z) || displacedTree(x,z)) return
     const shade = ctx.createRadialGradient(x, z, 0, x, z, size * 0.68)
     shade.addColorStop(0, '#1e2015a5')
     shade.addColorStop(0.15, '#1e20154a')
@@ -804,8 +932,6 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     disk(x, z, size * 0.68, shade)
   }
   for (const [x, z, size] of [
-    [46, -306, 7],
-    [47, -296, 7],
     [40, -311, 8],
     [67, -310, 8],
     [75, -305, 6],
@@ -817,7 +943,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   ])
     plant(x, z, 0, size, true)
   // Frame the Moore Walk approach from the planting beds, clear of the ramp.
-  trees.push([49.3,-273.7,0,6.1])
+  for (const [i, [x,z,h]] of gateTrees.entries())
+    trees.push(i ? [x, z, 0, h, 0, 0, 'olive', i === 1 ? .93 : .81] : [x, z, 0, h])
   // Street trees along Catalina and shade inside its three graduate courts.
   for (let z = -337; z < -80; z += 12) {
     // Retain the gap on Catalina Ave at 370. It used to depend on the
@@ -917,9 +1044,9 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     for (let z of [87, 99]) plant(x, z, 3, 7.6 + rnd() * 2.7)
   for (let z = -130; z <= -28; z += 11)
     for (let x of [-37, -7]) plant(x, z, 0, 11 + rnd() * 4)
-  for (let x = -96; x < -12; x += 14)
-    for (let z of [76, 108])
-      if (x > -66 || z === 76) plant(x, z, 1, 13 + rnd() * 7)
+  // Keep the spacing and transform slot. The second allée would otherwise
+  // replace the missing palm on the lawn. No ground shadow at this site.
+  mallPalms(plant, rnd, (...site) => trees.push(site))
   for (let [x, z] of [
     [-6, 80],
     [26, 96],
@@ -1004,7 +1131,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   trees.push(...poolTrees)
   for (const [x,z] of poolTrees) disk(x,z,3.62,'#251e192b')
-  trees.push([208, 123, 3, 7.7], [226, 127, 3, 7.7], ...oliveRow)
+  trees.push(...cloisterTrees, ...oliveRow)
   for(const [x,z,,h] of oliveRow) {
     const r=h*.468, ao=ctx.createRadialGradient(x,z,.26,x,z,r)
     ao.addColorStop(0,'#3124179c')
@@ -1015,14 +1142,29 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   for (const [x,z,h] of [[-180,-320,7.8],[-175,-342,8.4],[-151,-344,8],[-139,-314,6.6],[-168,-312,6.3],[-155,-312,7.1]])
     trees.push([x,z,3,h])
   for (const [x,z] of watsonTrees) trees.push([x,z,3,8.7])
+  trees.push(...approachTrees)
+  for (const [x,z,,h] of approachTrees) {
+    const halo=ctx.createRadialGradient(x,z,.09,x,z,h*.37)
+    halo.addColorStop(0,'#261808aa')
+    halo.addColorStop(.4,'#23160344')
+    halo.addColorStop(1,'#23160300')
+    disk(x,z,h*.37,halo)
+  }
   for(const [x,z,type,height] of streetTrees) {
     trees.push([x,z,type,height])
     disk(x,z,1.85,'#27342145')
   }
-  for(const [x,z] of treeWells) {
-    trees.push([x,z,3,11.35+1.55*Math.sin(x)])
+  for(const well of treeWells) {
+    const [x,z] = well
+    // Lower crown and northward lean of the braced tree in bed 504.
+    if(well===bracedWell)trees.push([x,z,3,8.83,0,-.14])
+    else if(well===northWell)trees.push([x,z,3,8.01,0,-.123])
+    else trees.push([x,z,3,11.35+1.55*Math.sin(x)])
     disk(x,z,2,'#27342145')
   }
+  // This corner is paved in the eastward return and has no high returns.
+  // Keep the old slot at zero scale to preserve subsequent seeded trees.
+  trees.push([-110,84,3,0])
   // Keep the mapped side paths and driveway crossings clear.
   for (const x of [151.86, 157.84])
     for (const z of [110, 116, 124, 130, 136, 142, 151, 162, 169, 176]) {
@@ -1096,6 +1238,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     chair: (x, z) => patioShade(x, z, .44, '#3525197a', '#35251938'),
     shade: (x, z) => patioShade(x, z, 2.35, '#31241f39', '#31241f31'),
   })
+  merkinShade(patioShade)
   courtTrees(groveInfill,.85)
   // Smaller crowns beneath B23's taller conifers. A fixed width keeps
   // their transforms independent of the older campus tree sequence.
@@ -1117,8 +1260,17 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   await pause()
   await assemble(gardenBeds(scene, data, ground, ctx, paved, scale), pause)
-  // Palms on the Wilson parkway and taller, narrow trees behind the walk.
-  for(const [x,z,k,h,spread] of [[-255.54,97.3,1,14.2,.91],[-255.8,149.2,1,16.1,.94],
+  // At the Wilson crossing the two broad crowns shade the median.
+  // LA-B23 has low branching returns by z=72 and z=104. Widths are
+  // estimates, especially where the north crown joins the next tree.
+  for (const [x,z,h,lean,pitch,width] of [
+    [-242.57,71.92,21.46,.08,.055,.88],[-241.32,104.15,12.93,-.054,-.128,1.53],
+  ]) {
+    trees.push([x,z,0,h,lean,pitch,'olive',width])
+    patioShade(x,z,8.58,'#34291393','#31261a39')
+  }
+  // Taller, narrow trees behind the walk.
+  for(const [x,z,k,h,spread] of [
     [-264,85.1,0,12.58,.79],[-262.7,96.86,0,8.35,.75],[-263.1,143.7,0,11.5,.63],
     [-264.56,157.4,2,8.9,.81],[-266.85,132.77,2,7.6,.74]]){
     if (!trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.75))trees.push([x,z,k,h,0,0,false,spread])
@@ -1140,8 +1292,54 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   }
   for (const tree of gardenCanopy)
     if (!trees.some(([x,z]) => Math.hypot(tree[0]-x,tree[1]-z) < 1.48)) trees.push(tree)
+  for (const [x,z,h,spread] of pavilionTrees) {
+    if (trees.some(([u,v]) => Math.hypot(u-x,v-z)<1.34)) continue
+    trees.push([x,z,0,h,0,0,spread ? false : 'olive',spread ?? .94])
+    patioShade(x,z,h*(spread ? spread*.48 : .48),'#34291384','#31261a38')
+  }
+  for (const tree of broadLawn) {
+    trees.push(tree)
+    patioShade(tree[0],tree[1],tree[3]*tree[7]*.43,'#34291384','#31261a38')
+  }
+  // B23 picks out the broad crown shading the West Bridge table.
+  trees.push([-120,146.65,3,12.68,.058,-.031,false,1.18],
+    [-133.8,146,3,8.4,-.036,.022,false,.94])
+  patioShade(-120,146.65,5.9,'#34291389','#31261a38')
+  patioShade(-133.8,146,3.1,'#34291381','#31261a38')
+  for (const tree of annexTrees) {
+    trees.push(tree)
+    patioShade(tree[0],tree[1],tree[3]*tree[7]*.38,'#34291384','#31261a38')
+  }
   gardenShade(patioShade)
   fieldPlanting(trees,patioShade)
+  plantMooreWalk(trees,patioShade)
+  plantMooreLane(trees,patioShade)
+  plantWestWalk(trees,patioShade)
+  plantStoreWalk(trees,patioShade,disk)
+  courtTrees([[powellTree.x,powellTree.z,powellTree.height]],powellTree.spread)
+  // Small branching crown behind the Powell-Booth marker. The B23
+  // cluster tops out near 5 m. Use a local seed for this specimen.
+  trees.push([89.71,-34.36,3,5.68,0,0,true,1.16])
+  patioShade(89.71,-34.36,2.85,'#34291376','#31261a35')
+  plantCloister(trees,patioShade)
+  pagePlanting(trees,patioShade)
+  lindeTrees(trees,patioShade)
+  morrisroeTree(trees,patioShade)
+  schlingerBeds(trees,patioShade,line)
+  // A second crown immediately north of South Mudd's west entrance.
+  trees.push([-227.64,167.85,3,7.91,0,0,false,1.14])
+  disk(-227.64,167.85,2.3,'#27342145')
+  broadTrees(trees,patioShade)
+  studyTrees(trees,patioShade)
+  crossingTree(trees,patioShade,ctx)
+  plantTennisWalk(trees,patioShade)
+  keckTrees(trees,patioShade)
+  shelterTrees(trees,patioShade)
+  diningShade(trees,patioShade)
+  // Packed-earth aprons between the slatted seats and the brick path.
+  line([[275.45,69.27],[275.45,70.79]],'#a99676',1.26)
+  line([[276.13,75.13],[277.89,75.13]],'#a99676',1.03)
+  line([[269.16,83.71],[269.16,85.24]],'#a99676',1.01)
   courtyardPaths(housing,line)
   libraryPaving(ctx)
   courtyardSoil(ctx,line,disk)
@@ -1158,6 +1356,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   groundTiles(scene, m, grid)
   // Only the stem mesh is opaque. Both forks and leaves cast real shadows.
   await pause()
+  const stemContacts = steps.contacts
   const trunk = mat.clone()
   trunk.onBeforeCompile = bark
   const species = new T.Color()
@@ -1190,8 +1389,11 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         if (spread) seed = Math.floor(Math.abs(x * 313323 + z * 65317)) + 1
         const base = forked ? oliveTreeLevel(x,z) ?? mallTreeHeight(x,z,ground) : ground(x,z)
         obj.position.set(x, base - 0.12, z)
-        const radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
+        let radius = h * (spread ?? (fan ? 1.04 : k === 1 ? 0.89 : court ? 1.073 :
           terrace ? .78 : forked ? .927 + rnd() * .141 : .88 + rnd() * .45))
+        if (x===churchTrees[0][0] && (z===churchTrees[0][1]||z===churchTrees[1][1])) radius = h*.64
+        // The upper crown beside the low Church wing stops at the coping.
+        if (Math.abs(x+191.2)<.15 && Math.abs(z-8.9)<.15) radius = h*.48
         const trunkRadius = radius * (fan ? .04 : k === 1 ? .018 : .024)
         obj.scale.set(radius, h, radius * (0.91 + 0.17 * rnd()))
         // Break up repeated crown silhouettes along the Gene Pool and
@@ -1202,18 +1404,17 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
           obj.scale.z /= aspect
         }
         obj.rotation.set(pitch, rnd() * tau, lean, 'ZXY')
-        // A tree under a service roof is not drawn. It keeps its place in the
-        // list, so every other plant draws the same random numbers.
-        const roofed = onServiceRoof(x, z)
-        if (roofed) obj.scale.setScalar(0)
+        // Preserve the transform sequence even for omitted instances.
+        const omitted = onServiceRoof(x, z) || poolOpening(x,z) || storeOpening(x,z) || displacedTree(x,z)
+        if (omitted) obj.scale.setScalar(0)
         obj.updateMatrix()
-        if (roofed) {
+        if (omitted) {
           // No trunk to walk into.
-        } else if (forked === 'redwood') steps.contacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
-        else if (forked === 'cypress') steps.contacts.circle(x,z,.032*radius,base-.12,base+h*.79)
-        else if (forked) leaningTrunk(steps.contacts, obj, forked === 'olive' ? oliveStems : mallStems)
-        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(steps.contacts, obj)
-        else if (h > .5) steps.contacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
+        } else if (forked === 'redwood') stemContacts.circle(x,z,.0189*radius,base-.24,base+h*.84)
+        else if (forked === 'cypress') stemContacts.circle(x,z,.032*radius,base-.12,base+h*.79)
+        else if (forked) leaningTrunk(stemContacts, obj, forked === 'olive' ? oliveStems : mallStems)
+        else if (lean || pitch || (spread && k !== 1)) leaningTrunk(stemContacts, obj)
+        else if (h > .5) stemContacts.circle(x, z, trunkRadius, obj.position.y - .3, obj.position.y + h * .75)
         inst.setMatrixAt(i, obj.matrix)
         species.setRGB(
           0.82 + rnd() * 0.35,
@@ -1235,6 +1436,29 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         )
         leaves.instanceMatrix = inst.instanceMatrix
         leaves.instanceColor = inst.instanceColor
+        // Silver olives on the Mall and lighter green leaves at the lab staircase.
+        // Shape just the crowns. Their dark forked trunks keep the same
+        // transform, color and contact axes as before.
+        if(k===3 && !forked)list.forEach(([x,z],i)=>{
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z)
+          if(!crown)return
+          if(leaves.instanceMatrix===inst.instanceMatrix){
+            leaves.instanceMatrix=inst.instanceMatrix.clone()
+            inst.instanceColor=leaves.instanceColor.clone()
+          }
+          inst.getMatrixAt(i,obj.matrix)
+          obj.matrix.multiply(new T.Matrix4().makeScale(crown.width,crown.height,crown.width).setPosition(0,crown.offset,0))
+          leaves.setMatrixAt(i,obj.matrix)
+          inst.setColorAt(i,col.setRGB(...(crown.bark ?? [2.88,3.5,4.03])))
+          leaves.setColorAt(i,col.setRGB(...(crown.leaf ?? [1.22,1.35,1.25])))
+        })
+        if(k===3 && forked===true)list.forEach(([x,z],i)=>{
+          const shadeTree = x > -81 && x < -76 && z > -28 && z < -20
+          if (!shadeTree && (z < -125 || z > -37 || (Math.abs(x+40.65)>.35 && Math.abs(x+4.915)>.35))) return
+          if (leaves.instanceColor===inst.instanceColor) leaves.instanceColor=inst.instanceColor.clone()
+          inst.getColorAt(i,species)
+          leaves.setColorAt(i,species.multiply(shadeTree ? col.setRGB(2.05,2.58,1.55) : col.setRGB(2.12,1.96,2.43)))
+        })
         if(k===4)list.forEach(([x,z],i)=>{
           if(!campusTrees.some(([u,v])=>u===x&&v===z))return
           if(inst.instanceColor===leaves.instanceColor)inst.instanceColor=inst.instanceColor.clone()
@@ -1257,10 +1481,11 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   steps.shrubs = []
   steps.blooms = []
   steps.chairs = []
-  steps.bench = (x,z,y,w,d,yaw) => {
+  steps.bench = (x,z,y,w,d,yaw,chair=false,lip=.05) => {
     const seat = {x,z,y,w,d,yaw}
-    benches.push(seat)
-    contacts.box(x,z,w,d,yaw,y-.65,y+.05,seat)
+    if (chair) steps.chairs.push(seat)
+    else benches.push(seat)
+    contacts.box(x,z,w,d,yaw,y-.65,y+lip,seat)
   }
   const ground = grid.elevation
   if (look) localGrade.value = gradeMap(ground)
@@ -1358,7 +1583,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   promenade(scene,decor,ground)
   const courtyard = courtFountain(scene,decor,ground,nightLight)
   for(const z of [154,164]) bikes(decor,ground,148,z)
-  watson(scene,decor,ground)
+  watson(scene,decor,ground,data.surfaces)
   spaldingTerrace(decor,ground)
   await pause()
   borders(decor, ground, data)
@@ -1375,6 +1600,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   gardenDetails(decor, ground)
   tennis(scene, decor, ground)
   streetObjects(decor, ground)
+  fieldVerge(decor,ground)
   roadFronts(decor,ground)
   for (let x = 126; x < 290; x += 20) {
     for (let z of [89, 97]) {
@@ -1392,6 +1618,30 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
       decor.cyl(poleX, base + 3.3, z, 0.22, 0.45, '#fff8cf')
     }
   }
+  // Append the seat so saved bench numbers anywhere else stay unchanged.
+  merkinGarden(decor, ground)
+  merkinSeat(decor, ground)
+  annexShoots(decor, ground)
+  merkinReturn(decor, ground)
+  spineGarden(decor, ground)
+  lindeBenches(decor, ground)
+  roseBeds(decor, ground)
+  merkinWest(decor, ground)
+  chenBenches(decor, ground)
+  tolmanTables(decor, ground)
+  tolmanShades(decor, ground)
+  armsGarden(decor, ground)
+  bridgeShade(decor, ground)
+  bridgeBank(decor,ground)
+  hallTables(decor,ground)
+  broadWalk(decor,ground)
+  studyLights(decor,ground)
+  broadCrossing(decor,ground)
+  keckBeds(decor,ground)
+  keckSeats(decor,ground)
+  bendSeats(decor,ground)
+  lindeCourtGarden(decor, ground)
+  lindeBench(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

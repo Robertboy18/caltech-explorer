@@ -1,3 +1,6 @@
+import { studyBedHeight, studyGroundCover, studySoil } from './moorePlanting'
+import { broadBedHeight, broadGroundCover } from './broadWalk'
+import { gateBeds } from './pavilionPlan'
 import { courtPlanter } from './catalinaCourt'
 import { pondLawn } from './lilyEntry'
 import { olivePlanter, plantOlive } from './oliveWalk'
@@ -8,14 +11,20 @@ import { palmCourt, frontageBarrier, roadWalks } from './roadFronts'
 import { westLawn } from './westLawn'
 import { southLawn } from './southHouses'
 import { courtPlanting } from './labCourt'
-import { athenaeumWalk } from './surfaces'
+import { athenaeumWalk, entrySurfaces } from './surfaces'
 import * as T from 'three'
 import { uvFinish } from './finishMaps'
 import { bounds } from './geo'
-import { bedClearance, plantingRing } from './planting'
+import { poolHerbs } from './poolSteps'
+import { bedClearance, plantingRing, gardenTile } from './planting'
 import { clipped } from './distance'
-import { haze } from './detail'
+import { haze, inSchlingerBorder } from './detail'
+import { inStrip } from './northCourt'
+import { oakWalk } from './lindeOak'
+import { powellBank } from './powellLawn'
+import { pavilionPlants, fieldSprig } from './fieldGarden'
 import { rosettes } from './rosettes'
+import { plantLook, plantMarket } from './marketGarden'
 
 // Small perennials in the Facilities planting polygons. Their boundaries
 // come from the survey, while species, density and bloom are illustrative.
@@ -128,7 +137,9 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   const pixels = ctx.getImageData(1024*rasterScale, 976*rasterScale, 2048*rasterScale, 2332*rasterScale).data
   // Lay the Athenaeum brick only now, so it leaves the random sequence alone.
   athenaeumWalk(ctx)
+  entrySurfaces(ctx,false,data)
   function add(x, z, h, designed=false, soil) {
+    if(x>37.4 && x<74 && z> -213.5 && z< -209.5)return
     if(x> -80 && x< -57.28 && z>215.23 && z<217.31)return
     if(x> -69 && x< -51 && z>225.6 && z<231.55)return
     if(x>339.7 && x<361 && Math.abs(z+303.57)<1.28)return
@@ -157,6 +168,13 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if(x>-222 && x<-215 && z>-296 && z<-277)return
     if(x>-224 && x<-215 && z>-113.4 && z<-107)return
     if (frontageBarrier(x,z,0,.55)) return
+    // Preserve the San Pasqual hedge bed's two exclusion strips, formerly
+    // part of the wall. Extra samples here would turn every later plant.
+    if (x>288 && x<293 && z> -4 && z<6) {
+      const t=Math.min(1,Math.max(0,(3*(292-x)-2*(z+1))/13))
+      if ((x-292)**2+Math.max(0,-1-z,z-5)**2<.74**2 ||
+          (x-292+3*t)**2+(z+1+2*t)**2<.74**2) return
+    }
     if (!designed && x>-235 && x<-217 && z>-245 && z<-230) return
     if (x>-84.9 && x<-61 && z>-253.6 && z<-205) return
     if (x>-94 && x<-84 && z>-208 && z<-201) return
@@ -185,23 +203,94 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     // Tuck the sprigs behind the stone marker under Baxter's olive.
     // Keeping the count also preserves later plants' random rotations.
     if (Math.abs(x + 6.196) < .84 && Math.abs(z + 89.23) < 1.53) x = -5.06 + .28 * (x + 6.196)
+    if (Math.abs(x + 38.68) < .91 && Math.abs(z + 89.12) < 1.53) x = -39.78 + .26 * (x + 38.68)
     // The Ramo display case is the end of the wall. Keep the last
     // sprigs inside it without changing placement on subsequent beds.
     if (soil !== undefined && x > -.37 && x < 4 && z > -40 && z < -36) x = -.652 - .34 * x
-    const list = (tiles[Math.floor(x / 65) + ',' + Math.floor(z / 65)] ??= [])
+    const list = (tiles[gardenTile(x,z)] ??= [])
     // Facilities classifies the entire east lawn as one planting bed.
     // Olive Walk also has lawn between its measured beds and low palms.
     // Keep the samples in sequence to preserve the other beds' rotations.
     // The shared Catalina courts also include lawns and sitting areas.
-    if ((!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
+    if (powellBank(x,z) || oakWalk(x,z) ||
+        (x>274.05 && x<276.87 && z>68.62 && z<71.45) || // Slatted benches either side of the Lloyd bend
+        (x>275.72 && x<278.3 && z>74.25 && z<76.29) ||
+        (x>268.33 && x<270.25 && z>83.16 && z<85.89) ||
+        (x>158.91 && x<160.87 && z>22.37 && z<36.12) || // Gravel under the Page ivy
+        (x>156.96 && x<158.21 && z>38.48 && z<56.84) ||
+        (x> -88 && x< -64.6 && z>3.1 && z<30) || // Gates Annex mulch and walks
+        (x> -237 && x< -234 && z>469 && z<473.92) ||
+        (x> -113.4 && x< -111.18 && z>151 && z<164.4) ||
+        (x> -129.9 && x< -124.97 && z>142.13 && z<144.63) || // Arms screen
+        (x> -136.19 && x< -131.45 && z>144.22 && z<147.83) ||
+        (x> -123.35 && x< -117.23 && z>143.99 && z<154.2) || // West Bridge furniture
+        // Bare banks and the raised bridge at Schlinger.
+        (x> -87.96 && x< -75.65 && z> -26.42 && z< -19.53) ||
+        (x> -86.5 && x< -81.47 && z> -38 && z<= -26.42) ||
+        // Keep the rock border and its pale edge clear below the glass.
+        inSchlingerBorder(x,z,.4) ||
+        (x> -233 && x< -217 && z>13 && z<34) || // Church lawn
+        (!designed && x> -361 && x< -313 && z> -343 && z< -71) ||
         (x>25.1 && x<30.35 && ((z>26.53 && z<35.88) || (z>42.56 && z<46.73))) ||
+        // Clear the full door width, plus the radius of the bordering shrubs.
+        (Math.abs(x - 69.455) < 2.05 && z >= 103.8 && z < 109.7) ||
         (x>=269.5 && x<297.1 && z>99.62 && z<135) ||
         (x>148.36 && x<265.7 && z>84.05 && z<103.97) ||
+        // Grass between Bridge and Linde, with separate clipped rose borders.
+        (x> -42.72 && x< -22.81 && ((z>148.73 && z<161.76) || (z>163.42 && z<166.98))) ||
+        // Turf on both sides of the diagonal from the store to the library.
+        (x>116.85 && x<141.63 && z>74.42 && z<85.57) ||
+        // The arc west of the fork at Page is lawn around a spreading tree.
+        (x>146 && x<175.5 && z>66.67 && z<85.66) ||
+        // The walkthrough shows concrete strips and exposed soil on
+        // the north approach to Annenberg. Keep plants out of the aisles.
+        (x>137.35 && x<161.25 && z> -259.03 && z< -242.72) ||
+        // Keep the two lines on the low courtyard marker visible.
+        (Math.abs(x+100.38)<1.12 && z> -210.57 && z< -208.82) ||
+        // Keep the central lawn and paved rack apron clear at Bechtel.
+        (x>42 && x<55.7 && z> -310 && z< -288.5) ||
+        // Keep the glazed return at the end of the planted strip clear.
+        (x>35.6 && x<42.16 && z> -318.9 && z< -315.16) ||
+        // Keep the red steps inside the two Wilson gatehouses clear,
+        // including the north/south treads beyond the central landing.
+        (Math.abs(x+218.3)<2.32 && (Math.abs(z-75.32)<3.54 || Math.abs(z-107.73)<3.54)) ||
+        (x> -217.89 && x< -215.2 && z>110.54 && z<126.95) ||
+        // The Keck glazing and the two chairs sit on a pale, clear apron.
+        (x > -111.71 && x < -100.7 && z > -223.18 &&
+          z < -218.00 - .19*(x+110.71)) ||
+        // The western approach climbs through the planted island to Jorgensen.
+        (x>117.53 && x<121.85 && z> -28.4 && z< -22.15) ||
+        (x>121.8 && x<128.65 && z> -28.42 && z< -25.2) ||
+        (x>126.27 && x<128.2 && z> -31.8 && z< -27.8) ||
+        (x>121.2 && x<126.03 && Math.abs(z+18.7)<.34) ||
+        // Trim the ferns under Tolman's shuttered windows and beside the tables.
+        (x > -97.6 && x < -90.1 && z > -229.6 && z < -222.27) ||
+        (x > 275 && x < 301 && z > .45 && z < 18) ||
+        (x > 283 && x < 292 && z > -2.8 && z <= .45) ||
         // Nothing grows through the walk below the Athenaeum's arcade.
         (x>=296.3 && x<299.1 && z>=75 && z<116.5)) {
       list.push(null)
       return
     }
+    if(x>120.95 && x<126.45 && z> -19.45 && z< -15.55)h=Math.min(h,.19)
+    h=fieldSprig(x,z,studyBedHeight(x,z,broadBedHeight(x,z,h)))
+    if (!h) {
+      list.push(null)
+      return
+    }
+    // Low succulents under the courtyard windows leave the grey sills visible.
+    if (x> -43.12 && x< -37.45 && Math.abs(z+94.525)<11) {
+      // Suppress sprigs on top of the stone caps and tuck the bordering
+      // plants under the olive trees, as in the Mall walk at 264.53 s.
+      if (Math.abs(z+94.525)<3.42) {
+        list.push(null)
+        return
+      }
+      h*=.54
+    }
+    if (Math.abs(x+4.85)<1.33 && Math.abs(z+89.23)<1.64) h*=.59
+    if (inStrip(x,z)) h *= .68
+    if (x> -88 && x< -74 && z> -39 && z<= -26.42) h *= .44
     if (x > -238 && x < -230 && z > 355.6 && z < 385.7) h *= .75
     list.push([x, soil ?? ground(x, z), z, h])
     ctx.beginPath()
@@ -238,6 +327,18 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     if (!['Raised planters', 'Planting beds', 'Shrub borders'].includes(k))
       continue
     const [l, t, r, d] = bounds(ring)
+    // Dry gravel beside Broad's north walk. Use the planting boundaries
+    // after sampling so the colour does not alter the seeded distribution.
+    if (l> -214 && r< -172 && t< -260 && t> -260.5 && d< -250 && d> -250.2) {
+      ctx.beginPath()
+      for (const loop of [ring,...holes]) {
+        ctx.moveTo(...loop[0])
+        for(const [x,z] of loop)ctx.lineTo(x,z)
+        ctx.closePath()
+      }
+      ctx.fillStyle='#917860eb'
+      ctx.fill('evenodd')
+    }
     const step = k === 'Planting beds' ? 1.38 : 0.95
     const contains = plantingRing(ring), exclusions = holes.map(plantingRing)
     const soil = k === 'Raised planters' ? planterLevel(ring) : undefined
@@ -289,24 +390,57 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
   for(let i=0;i<9;i++)for(let j=0;j<3;j++)
     add(-55.34+j*.539+.063*Math.sin(i),231.6+i*.43,.7+.195*Math.cos(i+5*j),true)
   yield
-  rosettes(scene,tiles,ground)
+  rosettes(scene,tiles,ground,pavilionPlants(ground))
+  const planted = plantMarket(tiles, data.surfaces, ground, ctx,
+    (x,z) => paved(x,z,.18) || approach(x,z))
+  broadGroundCover(planted,ground)
+  studySoil(ctx)
+  studyGroundCover(planted,ground)
+  // Fill the raised beds with the same instanced grass as the rest of
+  // campus. Append the batch last, preserving the other tiles' seed.
+  const south = []
+  for (const [x,z,w,d] of [...gateBeds,[54.17,-273.75,6.85,6.36]]) {
+    const top = x > 60 ? ground(x,z)+.23 : undefined
+    for (let i=.26; i<w-.16; i+=.415) for (let j=.26; j<d-.16; j+=.418) {
+      const u=x+i-w/2+.094*Math.sin(j*4+i), v=z+j-d/2+.105*Math.cos(j+i*6)
+      const h=(x > 60 ? .421 : .643)+.149*Math.sin(2*u+4*v)
+      south.push([u,top ?? ground(u,v),v,h])
+    }
+  }
   const obj = new T.Object3D()
-  for (const tile of Object.values(tiles)) {
+  // Two short beds of groundcover on either side of the stair. Reuse
+  // the existing sprites and keep the lettering and the benches clear.
+  const biology=[]
+  for(const s of [-1,1])for(let j=0;j<17;j++)for(let k=0;k<5;k++){
+    const x=-41.31+k*.569+.188*Math.sin(j*7+k*1.99+s)
+    const z=-94.525+s*(3.69+j*.383+.147*Math.sin(2.23*j+5*k+s))
+    if((Math.abs(x+38.68)<.47 && Math.abs(z+89.12)<1.25) ||
+       (x> -39.3 && z> -85.03)) continue
+    const h=.291+.092*Math.sin(x*9+z*11)
+    biology.push([x,ground(x,z),z,h])
+  }
+  // The film shows a staggered band of low green planting beyond the
+  // mulched bank. Keep the gap below the bridge and the bypass open.
+  const bank=[]
+  for(let i=0;i<16;i++)for(let j=0;j<8;j++) {
+    const x=-81.72+i*.377+.093*Math.sin(4*i+13*j)
+    const z=-27.88+.386*(x+81.72)-j*.42+.128*Math.cos(i+4*j)
+    const h=.315+.11*Math.sin(i*2+j*5)+.18*j/7
+    bank.push([x,ground(x,z),z,h])
+  }
+  for (const tile of [...Object.values(planted),south,biology,bank,poolHerbs(ground)]) {
     yield
     const instance = new T.InstancedMesh(geo, mat, tile.length)
     let count=0
     for (const sample of tile) {
-      obj.rotation.y = rand() * 6.28
-      const color = new T.Color(
-        0.83 + rand() * 0.36,
-        0.82 + rand() * 0.31,
-        0.71 + rand() * 0.69,
-      )
+      const { turn, tint, rise } = plantLook(sample, rand)
+      obj.rotation.y = turn
+      const color = new T.Color(...tint)
       if (!sample) continue
       const [x, y, z, h] = sample
       obj.position.set(x, y, z)
       const spread=h*(1.47+.24*Math.sin(x*4+z*11))
-      obj.scale.set(spread, h * 1.22, spread)
+      obj.scale.set(spread, h * rise, spread)
       obj.updateMatrix()
       instance.setMatrixAt(count, obj.matrix)
       instance.setColorAt(count++,color)
@@ -327,6 +461,7 @@ export function borders(b, ground, data) {
     if(k==='Raised planters' && [30.19,31.41].includes(ring[0][0]) && ring[0][1]>153 && ring[0][1]<156)continue
     if(k==='Lawn areas' && ring[0][0]===-223.6 && ring[0][1]===116.28)continue
     const raised = k === 'Raised planters'
+    if(raised && ring[0][0]===41.16 && ring[0][1]===-213.34)continue // Moore hedge
     if(raised && ring[0][0]===-348.59 && ring[0][1]===-107.32){
       courtPlanter(b,ground,ring)
       continue
@@ -369,6 +504,8 @@ export function borders(b, ground, data) {
         if(!raised && ring[0][0]===-220.21 && a[2]>41 && a[2]<65 && a[0]<-223)continue
         if(raised && ring[0][0]===-216.11 && i<2)continue
         if (entrance(a[0],a[2])) continue
+        // Break the low border only at the Guggenheim threshold.
+        if (Math.abs((a[0]+A[0])/2 - 69.455) < 2.1 && a[2] >= 103.8 && a[2] < 109.7) continue
         if (a[0] > 152 && a[0] < 161 && a[2] > -249 && a[2] < -241) continue
         b.quad(a, c, C, A, '#c0b8a7')
         for (let side of [-1, 1])

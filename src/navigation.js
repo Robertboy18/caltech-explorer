@@ -8,15 +8,17 @@ import { yardBarrier } from './northHolliston'
 import { delMarBarrier } from './delMar'
 import { chemistryObstacle } from './chemistryCourt'
 import { canopyBarrier } from './noyesNorth'
-import { inFlightBridge } from './oliveLabs'
 import { streetBarrier } from './wilsonLabs'
 import { churchBarrier } from './chemistry'
 import { northWalkBarrier } from './chen'
+import { mooreBedContact } from './mooreBedPlan'
 import { mooreBarrier, mooreDoor } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
+import { broadPassage } from './broadEntrance'
 import { broadBarrier } from './broadCafe'
-import { auditoriumBarrier } from './beckman'
+import { auditoriumBarrier, deck as auditoriumDeck } from './beckman'
 import { terraceSeat, spaldingBarrier } from './spalding'
+import { belowReturn, overhead, westPlan } from './northLevels'
 import { watsonObstacle } from './watson'
 import { courtPost } from './heartCourt'
 import { frontageBarrier } from './roadFronts'
@@ -43,10 +45,17 @@ import { tyreRadius, bikeRadius } from './motion'
 // The flight camera has a metre of clearance below its eye and a short
 // margin overhead. Test this entire vertical interval against measured
 // solids. The building index also needs the eye itself for thin roofs.
-export function flightBlocked(buildingAt, wet, ground, x, z, eye) {
-  return obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
+export function flightBlocked(buildingAt, wet, ground, x, z, eye, from) {
+  const hit = obstruction(buildingAt, wet, ground, x, z, eye - 1, false, false, undefined, eye + .37) ||
     buildingAt(x, z, eye) ||
     obstruction(buildingAt, wet, ground, x, z, eye + .25, false)
+  // Check thin projecting metalwork if a single step can cross both
+  // 12 cm clearance margins. The diagonal is only a test for sliding.
+  if (hit || !from || (x !== from.x && z !== from.z) ||
+      Math.max(Math.abs(x-from.x),Math.abs(z-from.z)) <= .24) return hit
+  const u = (x + from.x) / 2, v = (z + from.z) / 2
+  const mid = ground(u, v) + from.alt
+  return buildingAt.roofContact?.(u,v,mid-1,mid+.37) !== undefined
 }
 
 // Grounded queries reserve the rider's full height under covered walks.
@@ -60,20 +69,48 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   const height = y === undefined ? 0 : y - floor
   const bottom = y ?? floor
   const top = y === undefined ? floor + (wheel ? .74 : bike ? 2.1 : 1.86) : (ceiling ?? y + .12)
+  // Vertical flight probes and lateral movement need the same overhead
+  // clearance. The horizontal margin also prevents a .38 m flight step
+  // from skipping an 18 cm equipment screen.
+  if (y !== undefined && buildingAt.roofContact?.(x,z,bottom,top) !== undefined) return true
   const radius = wheel ? tyreRadius : bike ? bikeRadius : .22
+  // The baked pavement index also queries the last four solid treads.
+  // Let wheels on these steps meet the next one, keeping its underside
+  // solid for the lower entrance, camera rays and passing flyers.
+  if(y===undefined && ground.engineeringDeck && belowReturn(x,z) &&
+      floor>=ground.engineeringDeck.base+2)
+    ignore=overhead
   // Use the walking and riding radii in narrow South House doorways
   // and covered galleries. Keep the wider cart envelope.
-  const narrow = (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+  // The screened link behind Bechtel's north landing has physical guards.
+  // A wider building margin would trap a walker under its first deck.
+  const narrow = broadPassage(x,z) ||
+    (x>125.7 && x<138.96 && z> -33 && z< -30) || (x>199 && x<204.3 && z> -193.6 && z< -186.2) ||
+    // Keep the walk along Tolman–Bacher open under the ends of the tiles.
+    (x> -91.25 && x< -89.6 && z> -236.72 && z< -228.45) ||
+    (x> -20 && x< -18.69 && z>145.13 && z<147.19) ||
+    (x> -216.65 && x< -209 && z>74.32 && z<77.12) ||
+    (x>316.25 && x<325.72 && z>113.44 && z<118.84) ||
+    (x>71.79 && x<77.5 && z> -324.65 && z< -319.4) ||
+    (x>35.5 && x<58 && z> -290.5 && z< -285.9) ||
+    (x>167 && x<274 && z>102.5 && z<(x>261?139:110)) ||
+    (x>35.9 && x<75.85 && z> -217.1 && z< -212.5) ||
     (Math.abs(x - mooreDoor.x) < 2.3 && z > -230 && z < -227.3) ||
     (x> -80 && x< -54 && z>226 && z<232.1)
   // A rider only needs the width of the bars. The wheels check their own ends.
-  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius : bike && !shared ? .42 : .82)
+  // Keep the old sash depth plus a body radius along Avery's covered
+  // walk. The general wall margin would close the passage at each pier.
+  const westArcade = x > 146.25 && x < 147.86 && z > -293.94 && z < -277.55
+  // At Bechtel, keep the walking margin between the west residence and
+  // the Moore pier. Narrowing here alone opens a slit through the planting.
+  const planting = x >= westPlan.right && x <= westPlan.east && z > westPlan.back && z <= -277.52
+  const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius :
+    westArcade ? .54 : bike && !shared && !planting ? .42 : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||
     ardenBarrier(x,z,height,bike?bikeRadius:.22) ||
     downsObstacle(x,z,y,height,bike?bikeRadius:.22) ||
-    inFlightBridge(x,z,y) ||
     spaldingBarrier(x,z,height,bike?bikeRadius:.22) ||
     cahillBarrier(x,z,y,bike?bikeRadius:.22) ||
     yardBarrier(x,z,height,bike?bikeRadius:.22) ||
@@ -85,15 +122,11 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     glanvilleBarrier(x, z, height, radius) ||
     northWalkBarrier(x,z,height,bike ? bikeRadius : .22) ||
     mooreBarrier(x,z,height,radius) ||
-    (height < .68 && z < -266.5 && z > -277.5 && (
-      (z > -272.55 && Math.abs(x - 57.68) < .14 + (bike ? bikeRadius : .22)) ||
-      (z < -272.55 && Math.abs(x - 57.06) < .13 + (bike ? bikeRadius : .22)) ||
-      (x > 56.43 && x < 64.93 && Math.abs(z + 272.55) < .14 + (bike ? bikeRadius : .22))
-    )) ||
+    mooreBedContact(x,z,bottom,top,radius) ||
     broadBarrier(x,z,height,bike ? bikeRadius : .22) ||
-    auditoriumBarrier(x,z,height,bike ? bikeRadius : .22) ||
+    auditoriumBarrier(x,z,bottom-auditoriumDeck,radius,top-auditoriumDeck) ||
     terraceSeat(x,z,height,bike ? bikeRadius : .22) ||
-    watsonObstacle(x,z,height,bike ? bikeRadius : .22) ||
+    watsonObstacle(x,z,height,bike ? bikeRadius : .22,floor,top) ||
     courtPost(x,z,height,bike?bikeRadius:.22) ||
     (height<.6 && Math.hypot(x+154,z+229)<(bike?3.02:2.88)) ||
     (height<1.7 && x>31.7 && x<34.32 && [1.28,4].some(d=>Math.abs(Math.abs(z-39.27)-d)<(bike?bikeRadius:.23))) ||
@@ -104,7 +137,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     (height < 1 && churchBarrier(x,z,bike ? bikeRadius : .22)) ||
     eastBarrier(x,z,height,bike ? bikeRadius : .22) ||
     averyBarrier(x,z,height,bike ? bikeRadius : .22) ||
-    courtObstruction(x,z,height,bike ? bikeRadius : .22) ||
+    courtObstruction(x,z,height,bike ? bikeRadius : .22,bottom,y === undefined || !ground.contacts?.contactTop) ||
     (height < 3.3 && porticoPost(x,z,radius,height)) ||
     (y === undefined && stairBarrier(x,z)) ||
     trunkBarrier(x,z,height,bike ? bikeRadius : .23) ||
@@ -122,9 +155,9 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
     canopyBarrier(x,z,height,bike?bikeRadius:.22) ||
     streetBarrier(x,z,height,bike?bikeRadius:.22) ||
     gardenBarrier(x,z,height,bike?bikeRadius:.23) ||
-    wellBarrier(x,z,height,bike?bikeRadius:.23) ||
-    mallBarrier(x, z, height, bike ? bikeRadius : 0.23) ||
-    deckBarrier(x, z, height, bike ? bikeRadius : 0.28) ||
+    wellBarrier(x,z,height,bike?bikeRadius:.23,bottom,top) ||
+    mallBarrier(x, z, height, bike ? bikeRadius : 0.23, y, y===undefined ? undefined : top) ||
+    deckBarrier(x, z, height, bike ? bikeRadius : 0.28, y === undefined) ||
     parkingBarrier(x, z, height, bike ? bikeRadius : 0.27) ||
     tennisBarrier(x, z, height) ||
     buildingAt(x, z, y ?? top) ||

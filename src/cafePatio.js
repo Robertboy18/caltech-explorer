@@ -3,9 +3,11 @@ import * as T from 'three'
 import { painted } from './roomKit'
 import { cafeOrigin } from './cafeView'
 import { terraceOutdoor, patioTrees, terrace } from './terrace'
+import { pageWall } from './northShelters'
+import { browneReturn } from './browneReturn'
 import { browneTrees, browneWest } from './browne'
 import { diningCourt, plazaGrade } from './plazas'
-import { hameetmanPassage } from './hameetman'
+import { hameetmanPassage, hameetmanShop, patioEntry } from './hameetman'
 import { isBulb, windowGlow } from './lighting'
 import { contactShade } from './contactShade'
 import { leafGeometry, spray } from './grove'
@@ -43,7 +45,8 @@ function courtyardBatch(kit, group, datum = 0) {
       )
     },
     cyl(x, y, z, r, h, color) {
-      kit.drum(east - x, y - rise - datum, south - z, 2 * r, h, 2 * r, color)
+      kit.drum(east - x, y - rise - datum, south - z, 2 * r, h, 2 * r, color,
+        isBulb(color) ? 'light' : 'matte')
     },
     quad(a, b, c, d, color) {
       const i = positions.length / 3
@@ -83,25 +86,23 @@ function backdrop(b) {
     for (const h of [1.94, 5.19]) b.box(181.77, h, 21.61 + j * 3.2, 0.17, 1.63, 1.32, '#435457')
   for (let j = 0; j < 11; j++) b.box(112.6 + j * 2.85, 4.71, -31.54, 1.86, 3.42, 0.31, '#435557')
   redSurround(b.box)
-  b.box(168.12, 3.73, 48.8, 20.45, 7.82, 20.22, '#c59972')
-  b.box(168, 7.77, 48.8, 21.41, 0.27, 21.18, '#884f39')
-  for (let j = 0; j < 6; j++) {
-    const z = 40.48 + 3.25 * j
-    for (const y of [1.94, 5.53]) {
-      b.box(157.86, y, z, 0.15, 1.56, 1.61, '#f6e2c9')
-      b.box(157.77, y, z, 0.046, 1.39, 1.44, '#435457')
-      b.box(157.72, y, z, 0.054, 1.42, 0.046, '#bdab98')
+  patioEntry(b, 0)
+  b.box(168.12, 2.63, 48.8, 20.45, 6.84, 20.22, '#d3bfa6')
+  b.box(168, 6.28, 48.8, 21.41, .46, 21.18, '#884f39')
+  // Match Page's three pairs of windows and the breeze screen across
+  // the walk. From the café the perforations are barely a pixel across.
+  b.box(157.86,2.83,40.55,.14,4.74,.48,'#726653')
+  for (const [z,w] of [[44.73,2.26],[48.77,2.26],[52.8,1.12]]) {
+    for (const y of [.89,4.32]) {
+      b.box(157.86,y,z,.15,1.76,w,'#777679')
+      b.box(157.77,y,z,.046,1.39,w-.36,'#435457')
+      if (w>2 && y>4) b.box(157.52,y-.44,z,.48,.43,.61,'#dfded7')
     }
   }
   // Upper wing over the open passage. The west side is the shop return.
   b.box(132.4, 7.36, 60.44, 33.4, 6.62, 14.88, '#f8f7f2')
   b.box(144.6, 7.23, 52.93, 1.81, 3.93, 0.25, '#476878')
-  b.box(123.26, 1.55, 61.52, 9.95, 5, 12.71, '#484442')
-  for (let i = 0; i <= 10; i++) b.box(133.57, 2.03, 53 + 1.488 * i, 0.12, 4.04, 0.05, '#343438')
-  for (const h of [0.113, 3.22])
-    b.box(133.57, h, 60.44, 0.11, h < 1 ? 0.224 : 0.06, 14.88, '#474749')
-  for (let j = 0; j < 5; j++) b.box(128.23 + 1.33 * j, 2, 67.88, 0.045, 4, 0.11, '#373433')
-  b.box(130.89, 2.96, 67.88, 5.36, 0.05, 0.12, '#373433')
+  hameetmanShop(b, 0)
   hameetmanPassage(b, 0)
   for (const [x, z] of [
     [132.61, 17.83],
@@ -115,13 +116,17 @@ function backdrop(b) {
 
 // The northwest court is lower than Browne’s west porch. Sample its
 // existing grade for the treads, planter, and table legs on both levels.
-function dining(kit, group, base, shrubs) {
+export function diningBackdrop(kit, group, base, shrubs) {
   const b = courtyardBatch(kit, group, base)
   const ground = (x, z) => plazaGrade(x, z, base)
   browneWest(b)
+  b.fine = () => {}
+  browneReturn(b)
+  b.box(165.03,1.79,22.27,10.42,4.92,5.58,'#dac5aa')
+  pageWall(b,true)
   b.box(164.22, 2.04, 10.1, 10.4, 4.23, 18.8, '#dfceb6')
   b.box(173.4, 3.02, 10.1, 13.4, 6.13, 19, '#c8b497')
-  b.box(156.05, -0.88, 12.62, 5.25, 1.7, 24.81, '#d4c9ab')
+  b.box(156.0675, -0.88, 12.62, 5.215, 1.7, 24.81, '#d4c9ab')
   b.box(151.46, -0.92, 12.185, 4, 1.05, 13.92, '#ad986c')
   b.tread = b.box
   // Replace dense clipped foliage with a few sprays in the same beds.
@@ -143,6 +148,7 @@ const trees = [
   [147.23, -8.51, 3, 9.38],
   [124, 14, 3, 10.1],
   [113.5, 7.2, 3, 10.3],
+  [158.55, 29.08, 3, 2.92],
   [151.6, 45, 3, 8.9],
   [154.2, 56.2, 3, 9.78],
   [148.8, 71, 3, 10],
@@ -337,7 +343,7 @@ function patioSky(group) {
 
 export function cafePatio(kit, group, base = -1.36) {
   const shrubs = []
-  const upper = dining(kit, group, base, shrubs)
+  const upper = diningBackdrop(kit, group, base, shrubs)
   const b = courtyardBatch(kit, group)
   terraceOutdoor(b, level)
   backdrop(b)

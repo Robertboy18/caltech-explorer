@@ -130,17 +130,28 @@ const wall = `
   // already modeled individually, so skip the siding joint mask.
   int id=int(finishId+.5);
   bool furnitureSide=id==21 && abs(flatWorld.y)<.74;
-  float pane=id==21?2.:finishId;
+  float pane=id==21?2.:id==22?3.:id==24?11.:finishId;
   if(id==1 || (id>=5&&id<=8) || id==17 || id==18) finish=m_glass;
   else if(id==2 || id==21){
     finish=m_timber;
     if(furnitureSide) finish.height*=.22;
     if(id==2 && abs(flatWorld.y)<.74) recess=grout(face*vec2(7.,.19),.038);
-  }else if(id==3) finish=m_metal;
-  else if(id==4) finish=m_stone;
+  }else if(id==3 || id==22){
+    finish=m_metal;
+    if(id==22) finish.height*=.18;
+  }
+  else if(id==4 || id==23) {
+    finish=m_stone;
+    if(id==23) finish.height*=.15;
+  }
   else if(id==9) finish=m_panel;
   else if(id==10) finish=Surface(0.,1.,0.,0.,1.);
-  else if(id==11) finish=m_aggregate;
+  else if(id==11 || id==24) {
+    finish=m_aggregate;
+    // The pool walk has fine, almost flush chips. Use the same map as
+    // the rough walls with a smaller repeat and much shallower relief.
+    if(id==24) { finish.span*=.43; finish.height*=.11; }
+  }
   else if(id==12) finish=m_patina;
   else if(id==13) finish=m_varnish;
   else if(id==14) finish=m_bronze;

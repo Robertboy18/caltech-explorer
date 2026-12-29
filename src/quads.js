@@ -1,6 +1,7 @@
 import { libraryLettering } from './fairchildExterior'
 export { fairchild } from './fairchildExterior'
 import { garageFront } from './p3'
+import { poolParasols } from './poolParasols'
 import { mallArcade } from './mall'
 import { hallSteps } from './hallSteps'
 import { facade } from './campus'
@@ -10,9 +11,19 @@ const stone = '#cfbb9c',
   ink = '#3a3936'
 const { PI } = Math
 
-export function kellogg(b, o) {
+export function kellogg(b, o, ground) {
   const {base:y,h}=o, white='#eee4d7', trim='#d5c5b1', bronze='#334949'
-  b.box(14.74,y+h/2-1.6,135.48,22.42,h+3.2,15.54,white)
+  // Build the front 40 cm around the stair window. Its deep reveal is
+  // visible from above and below the stair, with no trim out over the rail.
+  const threshold = ground(6.04,127.47)
+  b.box(14.74,y+h/2-1.6,135.68,22.42,h+3.2,15.14,white)
+  const wall = (left,right,bottom,top) =>
+    b.box((left+right)/2,(bottom+top)/2,127.91,right-left,top-bottom,.4,white)
+  const bottom=y-3.2, top=y+h
+  wall(3.53,7.425,bottom,top)
+  wall(8.575,25.95,bottom,top)
+  wall(7.425,8.575,bottom,threshold+.8)
+  wall(7.425,8.575,threshold+1.95,top)
   for(const [v,w,H,c] of [[h-.46,.48,.19,'#b9b3a7'],[h-.28,.65,.18,trim],[h-.08,.26,.16,white]])
     b.box(14.74,y+v,135.48,22.42+w,H,15.54+w,c)
   // Solid walls above the brick walk and on the rear elevation.
@@ -33,6 +44,25 @@ export function kellogg(b, o) {
       for(const v of [6.35,12.39])face.box(-7.73,v,.038,3.61,.066,.079,trim)
       face.box(-7.73,5.1,.07,.64,.13,.15,trim)
       kelloggFace(b)
+      // Facilities places a door at the other end of this wall, where
+      // the brick walk sits nearly two metres above the east terrace.
+      // The width, finish and glazing on this face are estimates.
+      const a=8.7, sill=threshold-y
+      face.box(a,sill+1.11,.07,1.23,2.28,.18,trim)
+      // Red wood leaf: stiles and rails around two amber lights over a
+      // recessed square panel.
+      for(const s of [-1,1])face.box(a+s*.445,sill+1.1,.185,.14,2.18,.08,'#854324')
+      for(const [v,H] of [[.105,.19],[1.025,.15],[1.585,.05],[2.13,.12]])
+        face.box(a,sill+v,.185,.75,H,.08,'#854324')
+      for(const v of [1.33,1.84])face.box(a,sill+v,.175,.75,.46,.02,'#c08a3e')
+      face.box(a,sill+.575,.165,.75,.75,.03,'#6f371f')
+      face.box(a-.446,sill+1.025,.248,.052,.325,.108,'#9c815b')
+      face.box(a,sill-.03,.176,1.24,.095,.36,stone)
+      // The ground falls here. Set the sash from the door sill.
+      for (const s of [-1,1]) face.box(6.74+s*.528,sill+1.375,-.304,.094,1.15,.09,bronze)
+      for (const v of [.85,1.90]) face.box(6.74,sill+v,-.304,.966,.1,.09,bronze)
+      face.box(6.74,sill+1.375,-.34,.96,.95,.02,'#202a2d')
+      face.box(6.74,sill+1.375,-.31,.048,.95,.05,bronze)
     }
     for(const v of [4.12,h-.65])face.box(0,v,.14,22.6,.1,.36,trim)
   }
@@ -48,15 +78,20 @@ export function kellogg(b, o) {
     box(u,6.15,.12,.23,.09,.08,'#655847')
   }
   // The east path ends left of the bronze tablet.
-  const u=-3.12
+  const u=-3.12, sill=ground(26.49,138.6)-y
+  const oak='#60442e'
+  box(u,sill-.019,.434,1.895,.124,.36,stone)
   box(u,1.32,.17,2.24,3.25,.36,trim)
   box(u,1.23,.35,1.91,3.01,.12,white)
   for(const d of [-1,1]){
     const c=u+d*.41
-    box(c,1.41,.43,.71,2.09,.07,'#242d32')
-    box(c,1.41,.48,.037,2.1,.05,trim)
-    for(const v of [.91,1.41,1.91])box(c,v,.48,.72,.037,.05,trim)
-    box(u+d*.09,1,.53,.04,.34,.07,'#96754a')
+    // The paired east leaves have dark wood below divided lights.
+    box(c,(sill+2.56)/2,.435,.813,2.53-sill,.082,oak)
+    box(c,sill+.25,.477,.626,.288,.025,'#483125')
+    box(c,1.41,.478,.661,2.02,.036,'#242d32')
+    box(c,1.41,.501,.031,2.05,.044,oak)
+    for(const v of [.91,1.41,1.91])box(c,v,.505,.677,.032,.041,oak)
+    box(u+d*.066,1,.541,.036,.33,.137,'#aa895d')
     box(u+d*1.45,2.48,.25,.17,.47,.28,ink)
     box(u+d*1.45,2.51,.4,.112,.3,.04,'#ffedc7')
     box(d*1.1,4.12,.18,.37,.95,.36,trim)
@@ -75,6 +110,7 @@ export function campusEntrances(b, ground, sign) {
   for(const [j,text] of ['KELLOGG','RADIATION','LABORATORY'].entries())
     sign(26.26,135.48,3.44-j*.17-ground(26.26,135.48),.84,text,PI/2,null,'#c2b48e',.16)
   mallArcade(b)
+  poolParasols(b, ground)
   libraryLettering(sign,ground)
   // California Avenue garage is below North Field. Only its headwall,
   // mouth and descending retaining walls stand above the turf.

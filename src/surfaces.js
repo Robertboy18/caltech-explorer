@@ -1,3 +1,7 @@
+import { terraceStone } from './diningPatio'
+import { apronEdge } from './jorgensenPlan'
+import { annexPaving } from './annexGarden'
+import { laneSurface } from './mooreLane'
 import { pondOutline, pondLawn } from './lilyEntry'
 import { courtPaving } from './residenceArcades'
 import { planterRing } from './pondWalk'
@@ -13,6 +17,10 @@ import { diamond, track, trackColor, wilson, pitchDetails } from './athletics'
 import { pitches } from './fields'
 import { fillLots } from './parking'
 import { paintTennis } from './tennis'
+import { northMulch } from './northCourt'
+import { westApron, gatePaving } from './pavilionPlan'
+import { annenbergPaving } from './mooreWalk'
+import { oliveLawns } from './oliveTerraces'
 // One north-up, metre-scale drawing for both the terrain and the atlas.
 // The walk-through shows pavement up to the garden wall beneath both
 // sets of racks. The north bed ends just before the first one.
@@ -20,6 +28,124 @@ export function libraryPaving(c, atlas = false) {
   c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
   c.fillRect(25.24, 26.86, 5.11, 8.95)
   c.fillRect(25.24, 42.85, 5.11, 3.74)
+}
+
+// At Caltech Hall the south walk is as wide as the stair and runs out
+// to the bridge. A separate footing supports the lamp on its lawn side.
+export const pondPaving = [
+  [-65.62, 100.06, 34.7, 2.70],
+  [-61.48, 102.73, .46, .44],
+]
+
+// The gate video shows two planted beds to the east and a short paved
+// landing at Guggenheim. Keep the central paths and both buildings fixed.
+export function entrySurfaces(c, atlas = false, data) {
+  labBed(c)
+  annexPaving(c, atlas)
+  // Two shade trees and the tongue of paving beneath the parasol,
+  // across the service lane from the West Bridge plaque.
+  c.fillStyle=atlas?'#ab835d':'#90684d'
+  c.fillRect(-136.04,144.44,4.42,3.22)
+  c.fillRect(-115.86,141.95,3.82,3.21)
+  c.fillRect(-123.11,144.13,5.68,4.17)
+  c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+  c.fillRect(-122.6,150.84,4.80,2.91)
+  for(const rect of pondPaving)c.fillRect(...rect)
+  // The laboratory courtyard is paved to the oak bed. The original
+  // polygon includes both walks and the apron under the arch.
+  // Match by the surveyed corner. The Keck terrace pass removes two
+  // polygons and changes the array position before painting the map.
+  if (data?.surfaces.some(([kind, ring]) => kind === 'Planting beds' &&
+      ring[0][0] === -156.69 && ring[0][1] === 111.67)) {
+    c.fillRect(-156.71,111.64,10.31,9.83)
+    if(atlas){
+      c.fillStyle='#648048'
+      c.fillRect(-153.53,115.4,4.51,5.56)
+    }
+  }
+  // The west drive at Venerable crosses a planting polygon on the map.
+  // Clip a two-metre strip (estimate from the 2024 aerial) to that bed.
+  if(data?.surfaces.some(([kind, ring]) => kind==='Planting beds' &&
+      ring[0][0]===228.7 && ring[0][1]===-3.74)){
+    c.fillStyle=atlas?'#a4998d':'#e1d1bb'
+    c.beginPath()
+    for (const [x,z] of [[254.66,-1.32],[254.63,.98],[263.12,-3.67],[263.12,-4.32],[260.1,-4.3]])
+      c.lineTo(x,z)
+    c.fill()
+  }
+  // Path 1193 surrounds the Page lawn. Restore its island after sampling
+  // the original planting mask, then bridge the last tread to the fork.
+  const lawn = data?.surfaces[84]
+  if (lawn?.[0]==='Planting beds' && lawn[1][0][0]===169.25) {
+    c.fillStyle='#83a755'
+    c.beginPath()
+    for (const [x,z] of lawn[1]) c.lineTo(x,z)
+    c.fill()
+    c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
+    c.fillRect(174.42,60.38,4.54,3.44)
+  }
+  c.fillStyle='#83a755'
+  // The Broad lawn reaches the shaded tables between the west bypass
+  // and café access. As at Page, keep the sampling mask until after planting.
+  c.fillRect(-163.6,-239,13.6,3.36)
+  c.fillRect(-42.66,153.74,19.78,7.93)
+  c.fillStyle=atlas?'#fff9e9':'#ad6852'
+  c.fillRect(-42.6,144.06,19.78,2.97)
+  oliveLawns(c, atlas)
+  westApron(c, atlas)
+  // Brick continues from the Merkin stair under the bench as far as
+  // the raised court planter. Keep the hedge bed against the gallery.
+  c.fillStyle = atlas ? '#fff9e9' : '#b86854'
+  c.fillRect(-132.94, 77.76, 4.04, 7.12)
+  c.fillRect(-128.99, 80.28, 2.43, 4.6)
+  // Pale paving wraps the east and south of the north tree bed, including
+  // the round bin beside the walk. Planting continues toward the gallery.
+  c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
+  c.fillRect(-121.6, 80.09, 2.5, 6.5)
+  c.fillRect(-127.3, 86, 6.12, .59)
+  // The walk wraps the planted notch beside the braced tree (505).
+  // Its east edge is set back from the line of the clipped hedge (511).
+  c.fillRect(-121.6, 80.47, 14.26, 6.04)
+  c.fillRect(-130.16, 86.47, 26.16, 3.61)
+  c.fillRect(-110.36, 90.06, 6.36, 6.68)
+  c.fillRect(-107.45, 96.66, 3.45, 9.36)
+  c.fillStyle = '#83a755'
+  c.fillRect(-130.18, 90.07, 16.62, 11.87)
+  c.fillRect(-113.58, 90.07, 3.22, 6.6)
+  c.fillStyle = atlas ? '#fff9e9' : '#b86854'
+  // West slatted benches lead to the large raised planter. The brick
+  // turns across the walk at its east corner. Leave the lawn to the west.
+  c.fillRect(-149.6, 81.43, 16.86, 3.45)
+  c.fillRect(-155.25, 84.21, 9.68, .67)
+  c.fillRect(-149.6, 84.88, 6.13, 8.24)
+  c.fillStyle = atlas ? '#fff9e9' : '#e1d1bb'
+  c.fillRect(-175.84, 84.88, 26.24, 6.32)
+  c.fillRect(-143.47, 84.88, 10.53, 6.32)
+  // Retain the garden mask until the soil shader has found both edges.
+  northMulch(c, atlas ? '#ab835d' : '#648048')
+  c.fillStyle = atlas ? '#fff9e9' : '#d7c8b4'
+  c.fillRect(67.84, 104.08, 3.23, 5.35)
+  gatePaving(c, atlas)
+  annenbergPaving(c, atlas)
+  laneSurface(c, atlas, data)
+}
+
+// Restore the bed after the planting survey so its seed stream is unchanged.
+export function labBed(c) {
+  c.save()
+  c.fillStyle = '#648048'
+  c.beginPath()
+  c.moveTo(apronEdge(-30.6), -30.6)
+  c.lineTo(apronEdge(-26.1), -26.1)
+  c.lineTo(apronEdge(-20.1), -20.1)
+  c.quadraticCurveTo(133.04,-18.94,134.9,-18.31)
+  c.lineTo(145.86, -23.13)
+  c.lineTo(146.2, -23.76)
+  c.lineTo(146.29, -24.54)
+  c.lineTo(145.86, -25.26)
+  c.lineTo(135.68, -30.62)
+  c.fill()
+  c.restore()
 }
 
 // Athenaeum: red brick along the foot of the west arcade steps (2010 west-lawn
@@ -189,7 +315,7 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-215, -277, 83, 9)
   c.fillRect(-173, -270, 28, 11)
   for (const [x, z, w, d] of [
-    [177, 94, 3, 11],
+    [177, 94, 3, 5.19],
     [188, 173, 3, 16],
     [244, 173, 3, 16],
     [246, 94, 3, 12],
@@ -228,15 +354,19 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(228.35, 111, 2.5, 22.5)
   // Continuous paving through the vestibules and into the vaulted arcade.
   c.fillRect(160, 105.34, 18.4, 3.05)
-  c.fillRect(171.65, 97, 3.3, 11.3)
   c.fillRect(194.75, 105.5, 44.62, 3.1)
-  // Bechtel forecourt, including both former planting strips.
+  // Preserve the original Bechtel pavement for the planting survey.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
   c.fillRect(57.05,-278,26.2,11.7)
   c.fillRect(81,-276.4,10.2,5.6)
   c.fillStyle=colors['Planting beds']
   c.fillRect(114.9,-33.3,12.25,10.7)
   c.fillStyle=atlas?'#fff9e9':colors.Path
+  // Path 1412 crosses the planted strip below the trees. Continue the
+  // paving to both sides of its three risers and across the upper turn.
+  c.fillRect(117.99,-27.95,3.44,5.85)
+  c.fillRect(121.38,-27.95,7.25,2.28)
+  c.fillRect(126.64,-31.69,1.54,3.98)
   c.fillRect(22,37.19,9,2.52)
   c.fillRect(25.3,32,4.9,25)
   // The Institute arcade tile ends at its columns. Leave the apron concrete.
@@ -244,11 +374,23 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-160,-180,9,27.8)
   c.fillStyle=atlas?'#fff9e9':'#a67357'
   c.fillRect(136,-277.8,67.3,5.6)
-  c.fillRect(146.3,-300.1,22.2,22.6)
   for(const x of [138.9,160.9,200.3]) c.fillRect(x-1.4,-273,2.8,7)
+  // Pale scored paving from the inner row of arches to the Avery gallery.
+  // Inlay spacing is estimated from the walk up the middle ramp.
+  c.fillStyle=atlas?'#fff9e9':'#d6c8b6'
+  c.fillRect(146.3,-300.1,22.2,22.45)
+  if (!atlas) {
+    c.fillStyle='#a2543d'
+    for (const x of [153.12,158.36]) for (let i=0; i<4; i++)
+      c.fillRect(x-.414,-279.32-i*3.8,.828,.828)
+  }
   c.fillStyle=atlas?'#fff9e9':'#dac7a2'
   c.fillRect(282,46,25.7,19)
   c.fillRect(282,65,14,4.8)
+  if(!atlas){
+    terraceStone(c)
+    c.fillStyle='#dac7a2'
+  }
   c.fillRect(274,62.2,8,2)
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-165,-248,35,25)
@@ -302,10 +444,6 @@ export function surfaces(c, data, atlas = false) {
   c.fillRect(-170.2,-327.5,8.2,7.9)
   if(atlas)c.fillRect(-164.64,-320,3.8,13.6)
   c.fillRect(-218,-278,6,7)
-  c.fillStyle=atlas?'#fff9e9':colors.Path
-  c.fillRect(53.3,-282.2,3.8,15.7)
-  c.fillRect(52.8,-278.5,4.25,12)
-  c.fillRect(52.8,-272.6,4.88,6.1)
   // Return the Kerckhoff verge to lawn and fill the recessed South Mudd bed.
   c.fillStyle=colors['Lawn areas']
   c.fillRect(-232,60,10,11)
@@ -443,11 +581,16 @@ export function surfaces(c, data, atlas = false) {
 
   // Wilson gate. Use the surveyed edging itself for each planting boundary.
   c.fillStyle = atlas ? '#fff9e9' : colors.Path
-  c.fillRect(-240,113,24,17)
+  c.fillRect(-224,113,8.9,17)
   c.fillRect(-224,108,4,6)
   c.fillRect(-234,130,14,31)
   for (const [kind,ring] of data.surfaces) {
     const [x,z] = ring[0]
+    // Keep the curb and center crossing outside the two mulched beds.
+    if (kind==='City Green Space' && (x===-238.16 && z===89.45 || x===-243.55 && z===124.74)) {
+      c.fillStyle = atlas ? '#ab835d' : colors['Planting beds']
+      fillRing(ring)
+    }
     if (kind==='Lawn areas' && x===-229.67 && z===126.99 ||
         kind==='Raised planters' && x===-216.11 && z===162.91 ||
         kind==='Raised planters' && x===-182.07 && z===-74.21) {
@@ -562,7 +705,10 @@ export function surfaces(c, data, atlas = false) {
   c.restore()
   // The planting is seeded from this drawing, so the simulator lays the walk
   // afterwards. The atlas has no planting and takes it here.
-  if (atlas) athenaeumWalk(c, true)
+  if (atlas) {
+    athenaeumWalk(c, true)
+    entrySurfaces(c, true, data)
+  }
   diamond(c, false)
   if (atlas) diamond(c, true)
   for (const args of pitches) pitch(...args)

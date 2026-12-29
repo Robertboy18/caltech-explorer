@@ -46,21 +46,24 @@ export function admissions(b,ground){
   gable(rear,-19.31,-5.31,6.91,3.3,2.18)
   gable(rear,-16.33,5.23,7.06,3.3,2.18)
 
-  // Center the back door between the inner faces of the two unequal wings.
-  const center=((-5.31+6.91/2)+(5.23-7.06/2))/2
-  const grade=ground(x+rear-.2,z+center)-y
-  box(rear-.07,grade+1.16,center,.16,2.34,1.37,ivory)
-  box(rear-.1,grade+2.36,center,.25,.1,1.51,ivory)
-  box(rear-.16,grade+1.11,center,.06,2.22,1.12,sage)
-  box(rear-.2,grade+1.61,center,.04,.91,.86,glass)
-  box(rear-.23,grade+1.61,center,.03,.035,.86,ivory)
+  // The mapped entrance is along the south wing of the west court.
+  // Retain the estimated green panel treatment from the back elevation.
+  const center=-14.35, inner=5.23-7.06/2
+  const grade=ground(x+center,z+inner-.2)-y
+  const door=(offset,v,u,w,h,d,c)=>box(center+u,grade+v,inner-offset,w,h,d,c)
+  door(.07,1.16,0,1.37,2.34,.16,ivory)
+  door(.1,2.36,0,1.51,.1,.25,ivory)
+  door(.16,1.11,0,1.12,2.22,.06,sage)
+  door(.2,1.61,0,.86,.91,.04,glass)
+  door(.23,1.61,0,.86,.035,.03,ivory)
   for(const s of sides){
-    box(rear-.23,grade+1.61,center+s*.145,.03,.91,.03,ivory)
-    box(rear-.2,grade+.55,center+s*.228,.04,.77,.4,'#40584c')
-    box(rear-.225,grade+.55,center+s*.228,.025,.69,.33,sage)
+    door(.23,1.61,s*.145,.03,.91,.03,ivory)
+    door(.2,.55,s*.228,.4,.77,.04,'#40584c')
+    door(.225,.55,s*.228,.33,.69,.025,sage)
   }
-  box(rear-.25,grade+1,center+.43,.13,.14,.09,'#c5a163')
-  box(rear-.16,grade+.025,center,.34,.05,1.38,'#bcb5a8')
+  door(.25,1,.43,.09,.14,.13,'#c5a163')
+  // Carry the threshold below the cross slope at the west jamb.
+  door(.16,-.005,0,1.38,.11,.34,'#bcb5a8')
 
   function rearWindow(d,v,u){
     box(d-.06,v,u,.12,1.8,1.28,ivory)

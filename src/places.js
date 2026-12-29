@@ -1,3 +1,6 @@
+import { atRoomExit } from './roomBoundary'
+import { buildingSpaces, registerSpaces, spaceAt, spaceKey } from './buildingSpaces'
+import { spacePicker } from './spacePicker'
 import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
 import { porchHouse, officeDoor, pageDoorAt, pageLandings } from './northPorch'
 import { cannonSite } from './fleming'
@@ -8,7 +11,7 @@ import { diningEntry, westLanding, northLanding } from './brownePlan'
 import { hallView, diningView, loungeView, libraryView } from './hallView'
 import { atRamoDoor, ramoDoors } from './ramoPlan'
 import { ramoLanding } from './ramoHouse'
-import { roomCache } from './roomCache'
+import { lastRoomCache, roomCache } from './roomCache'
 import { northExit, patioExit, atPatio } from './cafe'
 import { catalog, nearby, interior, entryVisit } from './interiors'
 import { searchAliases } from './directory'
@@ -21,6 +24,7 @@ import { restoreSeat } from './seating'
 import { sprintPoint } from './rules/sprint'
 import { move } from './geo'
 import { roomObjects } from './roomObjects'
+import { approaches, walkArrivalRadius } from './wayfinding/approaches'
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = text => normalize(text).replace(/[^a-z0-9]/g,'')
@@ -46,6 +50,21 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const stop = entryVisit(data.visits, item)
     if (stop && !byVisit.has(stop)) byVisit.set(stop, item)
   }
+  // At a real entrance without a modeled interior the nearest tour
+  // landmark may be an unrelated room across the plaza. Match the same
+  // directory object navigation used, including names sharing a number.
+  const exteriorLandings = []
+  for (const [place, room] of byVisit) {
+    if (hasInterior(room)) continue
+    // Saved views along the Bridge arcade still identify the same hall.
+    // Directions only use the newer stops in line with the mapped doors.
+    if (place.code==='033W') exteriorLandings.push({ x:-99.95, z:125.85, place })
+    if (place.code==='033E') exteriorLandings.push({ x:-58.25, z:125.5, place })
+    if (place.code==='034') exteriorLandings.push({ x:-77.25, z:125.75, place })
+    for (const { entry, position: [x, z] } of approaches(place)) {
+      if (entry) exteriorLandings.push({ x, z, place })
+    }
+  }
   const hub = data.buildings.find(o => o.code==='051')
   const cafe = cafeView(scene, hub.base, () => interior(hub, true), { prepareModel })
   const courtyard = courtyardView(scene,hub.base,cull)
@@ -57,6 +76,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const terrace = diningView(scene,cull)
   const ramo = list.find(item => item.code === '077' && item.visit)
   const gymEntry = list.find(item => item.code === '003')
+  const recent = lastRoomCache(interior)
   const gymSlot = roomCache([-190, 399, -181, 415], gym)
   const furnished = new Map([
     ['003', gymSlot],
@@ -70,14 +90,25 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const key = item === ramo ? 'ramo' : item.variant ?? item.code
     roomKeys.set(key && /^[a-zA-Z0-9-]+$/.test(key) && !roomKeys.has(key) ? key : 'building-' + item.id, item)
   }
+  const primaryKey = new Map()
+  for (const [key, item] of roomKeys) primaryKey.set(item, key)
+  registerSpaces(roomKeys)
   const library = roomKeys.get('043')
   if (library) {
     for (const floor of libraryFloors) roomKeys.set(floor.key, library)
     furnished.set('043', roomCache(library.bounds, level => interior({...library,level}, true)))
   }
-  const floorNumber = key => libraryFloors.find(floor => floor.key === key)?.level
-  let activeItem, entry
-  let previousView, room, cached, origin, lastX, lastZ, closest
+  const floorNumber = key => spaceAt(key)?.index ?? libraryFloors.find(floor => floor.key === key)?.level
+  // Keep just the last visited space for each building. No background
+  // construction of furnished suites while flying over the courtyard.
+  const suites = new Map()
+  for (const code of Object.keys(buildingSpaces)) {
+    const building = roomKeys.get(code)
+    if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
+  }
+  let spacesEnabled = true
+  let activeItem, entry, activeKey, picker, returnToCafe
+  let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
   const historyButton = $('#roomHistory')
   historyButton.onclick = openStories
@@ -106,21 +137,28 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       $('#libraryLevels').append(option)
     }
   }
-  function open(item, door, level = 1, via) {
+  function open(item, door, level = item === library ? 1 : 0, via) {
     if (!hasInterior(item)) return
-    const patio = door === 'patio'
+    const spaces = buildingSpaces[item.code]
+    if (spaces && !spacesEnabled) level = 0
+    const patio = !level && door === 'patio'
     const key = item === ramo ? 'ramo' : item.code
     const east = item === ramo && door === ramoDoors[1]
     leave()
     if (item.code === '003') return enter()
     activeItem = item
+    // Direct links and menu visits use the same glass doors as walk-ins.
+    returnToCafe = item.code === '051' && level === 1 ? { x: 5.45, z: -20.8 } : undefined
+    activeKey = spaces && level ? spaceKey(item.code, level) : primaryKey.get(item)
+    picker = undefined
+    for (const [code, slot] of suites) if (item.code !== code) slot.clear()
     const fairchild = item === library
-    entry = fairchild && door === 'west' ? 'west' : east ? 'east' : patio ? 'patio' : door === 'porch' ? 'porch' : door === 'court' ? 'court' : 'main'
+    entry = fairchild && door === 'west' ? 'west' : east ? 'east' : door === 'patio' ? 'patio' : door === 'porch' ? 'porch' : door === 'court' ? 'court' : 'main'
     replay.stop()
     origin = fairchild ? fairchildDoors[entry] : item === cahill ? cahillLanding(atCahillDoor(p) ? cahillEntry.door-p.x : 0)
       : item === ramo && !atRamoDoor(p) ? ramoLanding(east)
       : item.code === '051'
-      ? (patio ? patioExit : northExit)
+      ? (entry === 'patio' ? patioExit : northExit)
       : item.code === '052' ? (door === 'porch' ? northLanding : westLanding)
       // Page's doors are far apart: come out of the one that was used.
       : item.code === '053' ? pageLandings[door === 'court' ? 'court' : 'porch']
@@ -136,8 +174,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     if (item.code !== '051' && item.code !== '052') cafe.evict()
     if (item !== cahill) lobby.evict()
-    cached = furnished.get(key)
-    room = item.code === '051' ? cafe.enter() : item === cahill ? lobby.enter() : cached?.enter(level) ?? interior(item)
+    const annex = spaces && (level || key === '014')
+    const atCafe = item.code === '051' && !level
+    const prepared = annex ? suites.get(key) : furnished.get(key)
+    const repeat = recent.select(prepared || atCafe || item === cahill ? undefined : item, level)
+    cached = prepared ?? repeat
+    room = atCafe ? cafe.enter() : item === cahill ? lobby.enter()
+      : cached?.enter(spaces || fairchild ? level : 1) ?? interior({...item, level})
     if (room.windows && !room.campusView) {
       const building = data.buildings.find(o => o.code === item.code)
       room.campusView = fairchild ? libraryView(scene, cull, building.base, room.windows) :
@@ -164,6 +207,14 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     exit.setAttribute('aria-label', exitLabel.textContent)
     exit.title = item.name
     $('#roomType').textContent = room.title || (item.code === '051' ? 'Red Door · Café' : item.type)
+    if (spaces) {
+      picker = spacePicker(item.code, level, $('#roomType').textContent, index => {
+        open(item, entry, index)
+        picker?.focus({ preventScroll: true })
+      })
+      picker.disabled = !spacesEnabled
+      $('#roomType').replaceChildren(picker)
+    }
     if (fairchild) {
       const levels = document.createElement('button')
       levels.id = 'libraryLevel'
@@ -188,7 +239,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const pending = $('#loading-records')
     try {
       const { reconstruction } = await import('./evidence/index')
-      if (pending.isConnected && dialog.open) reconstruction(data, list, visitRoom, start)
+      if (pending.isConnected && dialog.open)
+        reconstruction(data, list, visitRoom, start, () => spacesEnabled)
     } catch {
       pending.textContent = 'The building index could not load. Try reopening the campus online.'
     }
@@ -196,7 +248,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function browse() {
     modal(
       'Building interiors',
-      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Moore, Einstein, Feynman or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" checked id="withPhotos"> Only rooms with photos</label><div id="roomResults"></div>',
+      '<button class="storyLink">Caltech stories & traditions →</button><input id="roomSearch" placeholder="Try Moore, Einstein, Feynman or #ID" aria-label="Search interiors"><label class="photoFilter"><input type="checkbox" checked id="withPhotos"> Only places you can enter</label><div id="roomResults"></div>',
     )
     $('.storyLink').onclick = openStories
     const input = $('#roomSearch'),
@@ -243,7 +295,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         results.append(el)
       }
       if (!results.childElementCount) results.textContent = withPhotos
-        ? 'No photographed room found. Clear the filter to search exterior stops.'
+        ? 'No interior found. Clear the filter to search exterior stops.'
         : 'No matching buildings'
       results.scrollTop = 0
     }
@@ -264,6 +316,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   const distance = (x, z) => Math.hypot(x - p.x, z - p.z)
   function leave() {
     if (!inside) return
+    if (dialog.open && $('#spaceList')) dialog.close()
     if (roomObjects) (room || court).seating?.stand()
     inside = false
     document.body.classList.remove('indoors')
@@ -294,10 +347,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     replay.stop()
     cafe.evict()
     lobby.evict()
+    recent.select()
+    for (const slot of suites.values()) slot.clear()
     for (const slot of furnished.values()) if (slot !== gymSlot) slot.clear()
     windowView = windowPosition = undefined
     origin = gymReturn(p)
     activeItem = gymEntry
+    activeKey = primaryKey.get(gymEntry)
     historyButton.hidden = true
     entry = 'main'
     court = gymSlot.enter()
@@ -336,8 +392,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
-  // `spare` is offered on foot when nothing here has a use for the prompt.
-  function update(games, mode, moving, arrival, spare) {
+  // Offer the match prompt only when the current location has no other action.
+  function update(games, mode, moving, arrival, reachedEntrance, spare) {
     if (games.running) return show()
     if (room) {
       const landing = room.exitTo?.(here)
@@ -346,7 +402,23 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         return leave()
       }
       if (room.leaveAt?.(here)) return leave()
-      if (!room.exitTo && here.z > room.exit && Math.abs(here.x) < 1.2) return leave()
+      if (!room.exitTo && !room.leaveAt && here.z > room.exit && Math.abs(here.x) < 1.2) {
+        if (!returnToCafe) return leave()
+        const landing = returnToCafe
+        open(activeItem, entry)
+        here = landing
+        p.yaw = Math.PI
+        p.pitch = -0.06
+        return
+      }
+      if (spacesEnabled && room.cafe && !room.seating.seat && Math.abs(here.x - 5.45) < 1.12 &&
+          here.z < -20.15 && here.z > -21.91) {
+        return show('Enter Caltech Store', () => {
+          const landing = { ...here }
+          open(activeItem, entry, 1)
+          returnToCafe = landing
+        })
+      }
       if (room.libraryKey && !room.seating.seat) {
         const via = transferAt(room.level, here)
         if (via === 'lift' && roomObjects?.elevator?.end > roomObjects?.now()) {
@@ -364,7 +436,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       if (room.seating) {
         const now = performance.now()
         const label = room.cafe?.label(now) ?? room.title
-        const type = $('#roomType')
+        const type = picker ?? $('#roomType')
         if (!room.libraryKey && type.textContent !== label) type.textContent = label
         const option = room.seating.action(here, now) ?? room.projection?.action(here)
         if (option) return show(option[0], () => {
@@ -442,20 +514,32 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       show('Tom Mannion’s office', () => modal('Tom Mannion’s office', officeCard))
       return porchHouse(p)
     }
-    const e = events.find(([x, z]) => distance(x, z) < 18)
-    if (e && !(e[2] === 0 && p.x > 182 && p.z < 100))
-      return show(e[3], () => games.open(e[2]))
     if (p.x !== lastX || p.z !== lastZ) {
       closest = nearby(list, p)
+      exterior = exteriorLandings.find(({x, z}) => (p.x - x) ** 2 + (p.z - z) ** 2 <= .75 ** 2)?.place
       lastX = p.x
       lastZ = p.z
+    }
+    // The rocket activity covers the court, including the doors. Give
+    // the bronze pair its own small approach without moving the activity.
+    const atGuggenheim = closest?.code === '045' && Math.abs(p.x-69.455) < 1.2 &&
+      p.z > 105.9 && p.z < 109.3
+    const e = events.find(([x, z]) => distance(x, z) < 18)
+    if (e && !(e[2] === 0 && p.x > 182 && p.z < 100) && !(e[2] === 3 && atGuggenheim))
+      return show(e[3], () => games.open(e[2]))
+    // At an exterior-only stop the next building can offer an unrelated
+    // interior before the visitor reaches the centre of the landing.
+    const destination = reachedEntrance && byVisit.get(reachedEntrance)
+    if (destination && !hasInterior(destination)) {
+      show()
+      return reachedEntrance
     }
     // A directory viewpoint can be nearer the opposite building (Noyes
     // and Resnick) or well back from the facade (Fairchild and Moore).
     // At that spot E should agree with the selected map card. Once walking,
     // use the physical doorway and its return position.
     const selected = arrival && byVisit.get(arrival)
-    if (selected && distance(...arrival.walk) < 0.65 &&
+    if (selected && arrival.walk && distance(...arrival.walk) < walkArrivalRadius &&
         !['003', '017', '051', '052', '053', '077'].includes(selected.code)) {
       offerEntry(selected)
       return offeredVisit
@@ -465,16 +549,26 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (other) show(...other)
     // These public entrances are far from their building's map pin.
     if ((library && closest === library) || closest?.code === '017' || closest?.code === '051' || closest?.code === '052') return closest.code
-    return porchHouse(p) ?? offeredVisit
+    return porchHouse(p) ?? offeredVisit ?? exterior
   }
   return {
     browse,
     reconstruction,
+    // Solo builds can explore everything. An older room worker lacks the
+    // collision and chair survey and must never receive a new space ID.
+    setSpaceAccess(enabled) {
+      spacesEnabled = enabled
+      if (!enabled && inside && spaceAt(activeKey)?.index) open(activeItem, entry)
+      if (picker) picker.disabled = !enabled
+      if (!enabled && $('#spaceList') && dialog.open) dialog.close()
+    },
     mapPin(key) {
       const item = roomKeys.get(key)
       if (!item) return
       const floor = floorNumber(key)
-      const label = floor == null ? item.name : 'Fairchild · ' + (floor || 'B')
+      const space = spaceAt(key)
+      const label = space ? (space.index ? space.title : item.name) :
+        floor == null ? item.name : 'Fairchild · ' + (floor || 'B')
       if (item.bounds) {
         const [l, t, r, b] = item.bounds
         return { x: (l + r) / 2, z: (t + b) / 2, label }
@@ -490,30 +584,46 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     },
     location() {
       if (!inside || !activeItem) return
-      return { code:activeItem===ramo?'ramo':activeItem.code, current:room||court, here, origin }
+      return { code:spaceAt(activeKey)?.index ? activeKey : activeItem===ramo?'ramo':activeItem.code, current:room||court, here, origin }
     },
     reportPose() {
       if (!inside || !activeItem) return
-      const [key] = [...roomKeys].find(([, item]) => item === activeItem)
-      return { room: room?.libraryKey ?? key, name: activeItem.name, entry, x: here.x, z: here.z,
+      return { room: room?.libraryKey ?? activeKey, name: spaceAt(activeKey)?.index ? room.title : activeItem.name, entry, x: here.x, z: here.z,
         yaw: p.yaw, pitch: p.pitch, seat: (room || court).seating?.seat }
     },
-    restorePose(view, preserveRoute = false) {
+    tabPose() {
+      const pose = this.reportPose()
+      // Rooms with dedicated exit landings already preserve the entry
+      // side. Generic walk-ins retain their outdoor point on the player.
+      // Braun and Cahill have more than one landing per entry name.
+      if (pose && (activeItem === gymEntry || activeItem === cahill)) pose.returnTo = { ...origin }
+      else if (pose && origin.x === undefined)
+        pose.returnTo = { x: p.x, z: p.z, yaw: origin.yaw, pitch: origin.pitch }
+      return pose
+    },
+    restorePose(view, preserveRoute = false, blocked) {
+      if (!spacesEnabled && spaceAt(view.room)?.index) return
       const item = roomKeys.get(view.room)
       if (!item) return
       visit(item, preserveRoute)
       if (!hasInterior(item)) return
+      // A tab may outlive a change to the room, its stairs or the
+      // street. Only recover the same walk-in on clear pavement.
+      const door = view.returnTo
+      if (door && blocked && nearby(list, door) === item && !blocked(door.x, door.z)) {
+        Object.assign(p, { x: door.x, z: door.z, yaw: door.yaw, pitch: door.pitch })
+      }
       open(item, view.entry === 'east' ? ramoDoors[1] : view.entry, floorNumber(view.room))
       const current = room || court
       // If a later model changed walls or exits, keep the safe entrance.
-      if (current.blocked(view.x, view.z) || current.exitGap?.(view) < 0.56 ||
-          current.exitTo?.(view) || current.leaveAt?.(view) ||
-          (!current.exitTo && view.z > current.exit && Math.abs(view.x) < 1.2)) return
+      if (current.blocked(view.x, view.z) || atRoomExit(current, view)) return
       here = { x: view.x, z: view.z }
       if (!roomObjects) restoreSeat(current.seating, here, view.seat)
       Object.assign(p, { yaw: view.yaw, pitch: view.pitch })
     },
     prepare(eye, daylight, onFoot, renderer, minute, altitude = 0) {
+      recent.update(eye)
+      for (const slot of suites.values()) slot.update(eye, false)
       for (const slot of furnished.values()) slot.update(eye, onFoot, renderer, prepareModel)
       // Do not construct a furnished room as the camera passes over its roof.
       const overhead = altitude > 10
@@ -590,7 +700,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       cam.aspect = aspect
       if (current.fieldOfView) cam.fov = current.fieldOfView(aspect)
       cam.updateProjectionMatrix()
-      const height = eye.y ?? room?.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
+      const height = eye.y ?? current.eyeHeight?.(eye.x,eye.z) ?? (room?.seating ? 1.66 : 1.76)
       cam.position.set(eye.x, height, eye.z)
       cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
       if (court) court.prepare(renderer.domElement.dataset.quality)

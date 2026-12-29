@@ -1,30 +1,14 @@
+import { diningStair } from './diningStair'
+import { northFlight, courtTables as tables } from './courtGuard'
+export { plazaBarrier } from './courtGuard'
+import { phoneColumn } from './oliveWalk'
 import { westPond, eastPond } from './lilyEntry'
-import { pathLamps } from './pathLamps'
-import { hedge, lamp } from './walkDetails'
+import { pathLamps, poolLamps, studyPosts } from './pathLamps'
+import { hedge, lamp, poolLamp, studyLamp } from './walkDetails'
 import * as T from 'three'
 import { tabletop } from './commons'
 import { patioFurniture } from './terrace'
 
-// The Facilities plan has two openings either side of the planting island.
-// The survey gives the landings. Tread counts and furniture are estimates.
-const flights = [
-  [4.05, 2.78],
-  [21.24, 2.44],
-]
-// Tables, orange fabric and the clipped bank are visible in the May 2024
-// courtyard view. The umbrella count changes between stills and the walk.
-const tables = [
-  [139.2, 6.2, 1, .23],
-  [139.2, 10.7, 0, .07],
-  [139.2, 15.2, 1, -.14],
-  [143.7, 18.5, 1, .32],
-  [143.7, 7.2, 1, .18],
-  [143.7, 10.7, 0, -.03],
-  [154.95, 6.4, 1, -.13],
-  [154.95, 10.55, 1, .11],
-  [154.95, 14.7, 1, -.11],
-  [154.95, 18.2, 0, .14],
-]
 const stone = '#d8c5a8',
   edge = '#f1e1c9',
   iron = '#34413f'
@@ -41,38 +25,72 @@ export function plazaGrade(x, z, h) {
   const y = -1.39 + 1.36 * slope
   return h + w * (y - h)
 }
-export function plazaBarrier(x, z, height, pad) {
-  if (x < 135 || x > 160 || z < 0 || z > 26 || height > 1.15) return false
-  if ((x - 150.4) ** 2 + (z - 7.8) ** 2 < (0.46 + pad) ** 2) return true
-  if (x > 149.12 - pad && x < 153.52 + pad && z > 5.76 - pad && z < 19.56 + pad)
-    return true
-  if (tables.some(([a, c]) => (x - a) ** 2 + (z - c) ** 2 < (1.16 + pad) ** 2))
-    return true
-  return flights.some(
-    ([a, w]) =>
-      x > 149.5 - pad &&
-      x < 153.46 + pad &&
-      Math.abs(Math.abs(z - a) - w / 2) < pad + 0.06,
-  )
-}
-export function diningCourt(b, ground) {
-  for (const [z, width] of flights) {
-    for (let i = 0; i < 9; i++) {
-      const x = 149.5 + 0.44 * (i + 0.5),
-        y = ground(x + 0.22, z)
-      b.tread(x, y - 0.176, z, 0.445, 0.406, width, stone)
-      b.box(x - 0.204, y + 0.015, z, 0.042, 0.035, width, '#977f66')
-    }
-    for (const s of [-1, 1]) {
-      const v = z + (s * width) / 2
-      for (let i = 0; i < 4; i++) {
-        const x = 149.5 + 1.32 * i
-        b.cyl(x, ground(x, z) + 0.47, v, 0.027, 1.02, iron)
-      }
-      for (const h of [0.5, 0.97])
-        b.box(151.48, h - 0.71, v, 4.21, 0.055, 0.055, iron, 0, Math.atan2(1.36, 3.96))
-    }
+function northStair(b, ground) {
+  const [z, width] = northFlight
+  for (let i = 0; i < 9; i++) {
+    const x = 149.5 + 0.44 * (i + 0.5),
+      y = ground(x + 0.22, z)
+    b.tread(x, y - 0.176, z, 0.445, 0.406, width, stone)
+    b.box(x - 0.204, y + 0.015, z, 0.042, 0.035, width, '#977f66')
   }
+  for (const s of [-1, 1]) {
+    const v = z + (s * width) / 2
+    for (let i = 0; i < 4; i++) {
+      const x = 149.5 + 1.32 * i
+      b.cyl(x, ground(x, z) + 0.47, v, 0.027, 1.02, iron)
+    }
+    for (const h of [0.5, 0.97])
+      b.box(151.48, h - 0.71, v, 4.21, 0.055, 0.055, iron, 0, Math.atan2(1.36, 3.96))
+  }
+}
+
+// Cast recycling roundel on the side facing the walk, visible at 21:26.
+// A shallow reveal and three arrows catch the light without a decal.
+function recyclingMark(b, x, y, z, c, s) {
+  const point = (v, h, u) => [x + c * u + s * v, y + 0.468 + h, z - s * u + c * v]
+  const polar = (i, r, u) =>
+    point(r * Math.cos((i * Math.PI) / 8), -r * Math.sin((i * Math.PI) / 8), u)
+  for (let i = 0; i < 16; i++) {
+    b.quad(
+      polar(i, 0.17, 0.29),
+      polar(i + 1, 0.17, 0.29),
+      polar(i + 1, 0.152, 0.298),
+      polar(i, 0.152, 0.298),
+      '#b89e81',
+    )
+    if (i % 2 === 0)
+      b.quad(
+        point(0, 0, 0.298),
+        polar(i, 0.152, 0.298),
+        polar(i + 1, 0.152, 0.298),
+        polar(i + 2, 0.152, 0.298),
+        '#deccb1',
+      )
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3
+    const arrow = (v, h) =>
+      point(v * Math.cos(a) - h * Math.sin(a), v * Math.sin(a) + h * Math.cos(a), 0.304)
+    b.quad(
+      arrow(-0.064, 0.069),
+      arrow(0.017, 0.069),
+      arrow(0.017, 0.036),
+      arrow(-0.047, 0.036),
+      '#b8a286',
+    )
+    b.quad(
+      arrow(0.065, 0.053),
+      arrow(0.017, 0.012),
+      arrow(0.017, 0.053),
+      arrow(0.017, 0.097),
+      '#b8a286',
+    )
+  }
+}
+
+export function diningCourt(b, ground) {
+  diningStair(b, ground)
+  northStair(b, ground)
   b.box(153.35, -0.69, 12.74, 0.26, 1.68, 14.35, stone)
   b.box(153.35, 0.16, 12.74, 0.37, 0.09, 14.42, edge)
   for (const [x, start, end, h] of [
@@ -86,7 +104,7 @@ export function diningCourt(b, ground) {
   const grade = ground(146.33, 13.95)
   b.cyl(146.33, grade + 0.012, 13.95, 1.249, 0.109, '#96856e')
   b.cyl(146.33, grade + 0.061, 13.95, 1.163, 0.048, '#5f4c3b')
-  // Walking Through Caltech at 21:25. A two-opening waste container
+  // Walking Through Caltech at 21:25. A three-opening sorting unit
   // follows the curved planter edge outside the two principal approaches.
   const x = 137.48,
     z = 17.76,
@@ -104,8 +122,14 @@ export function diningCourt(b, ground) {
         v = side * (0.503 + 0.287 * Math.sin(angle))
       rim.push([x + c * u + s * v, y + 0.804, z - s * u + c * v])
     }
-    b.cyl(x + s * 0.317 * side, y + 0.808, z + c * 0.317 * side, 0.158, 0.016, '#39332c')
+    // A green rim distinguishes the northern opening.
+    const X = x + s * 0.46 * side,
+      Z = z + c * 0.46 * side
+    b.cyl(X, y + 0.808, Z, 0.12, 0.012, side < 0 ? '#649238' : '#39332c')
+    b.cyl(X, y + 0.815, Z, 0.092, 0.004, '#181a19')
   }
+  b.box(x, y + 0.809, z, 0.11, 0.012, 0.28, '#181a19', a)
+  recyclingMark(b,x,y,z,c,s)
   const base = ([X, , Z]) => [X, y - 0.057, Z]
   for (const [i, p] of rim.entries()) {
     const q = rim[(i + 1) % rim.length]
@@ -117,16 +141,26 @@ export function diningCourt(b, ground) {
 
 function planter(b, ground) {
   // Shared vertices keep the rim and soil continuous as the lawn rises.
-  const center = [133.26, ground(133.26, 16.13) - 0.04, 16.13]
+  // Bury the fan's hub so the raised soil falls back to grade within
+  // a shoe's length of the rim, before the lawn can be walked on.
+  const center = [133.26, ground(133.26, 16.13) - 4.7, 16.13]
+  const profile = (x, z, u, v) => {
+    const outer = ground(x, z),
+      inner = ground(u, v)
+    return [[x, outer - 0.055, z], [x, outer + 0.318, z], [u, inner + 0.318, v], [u, inner + 0.255, v]]
+  }
   const section = (t) => {
-    const corner = (r, h) => {
-      const x = 133.26 + r * Math.cos(t),
-        z = 16.13 + r * Math.sin(t)
-      return [x, ground(x, z) + h, z]
-    }
-    return [corner(4.1, -0.055), corner(4.1, 0.318), corner(3.84, 0.318), corner(3.84, 0.255)]
+    const c = Math.cos(t),
+      s = Math.sin(t)
+    return profile(133.26 + 4.1 * c, 16.13 + 4.1 * s, 133.26 + 3.84 * c, 16.13 + 3.84 * s)
+  }
+  const rim = (p, q) => {
+    b.quad(p[0], q[0], q[1], p[1], '#a8917e', 0.74)
+    b.quad(p[1], q[1], q[2], p[2], '#c6ac93')
+    b.quad(p[2], q[2], q[3], p[3], '#958073')
   }
   let prev = section(-0.544)
+  planterReturn(b, ground, { center, joint: prev, profile, rim })
   for (let i = 0; i < 11; i++) {
     const t = -0.457 + i * 0.174,
       u = 133.26 + 3.97 * Math.cos(t),
@@ -134,18 +168,66 @@ function planter(b, ground) {
     const g = ground(u, v),
       next = section(t + 0.087)
     b.contacts?.box(u, v, 0.27, 0.7, -t, g - 0.09, g + 0.318)
-    b.quad(prev[0], next[0], next[1], prev[1], '#a8917e', 0.74)
-    b.quad(prev[1], next[1], next[2], prev[2], '#c6ac93')
-    b.quad(prev[2], next[2], next[3], prev[3], '#958073')
+    rim(prev, next)
     b.quad(center, prev[3], section(t)[3], next[3], '#796045')
-    if (i === 0) b.quad(prev[0], prev[1], prev[2], prev[3], '#98795f')
-    if (i === 10) b.quad(next[0], next[1], next[2], next[3], '#98795f')
+    if (i === 10) closeRim(b, center, next)
     prev = next
   }
 }
 
+function closeRim(b, center, section) {
+  b.quad(...section, '#98795f')
+  const [x, y, z] = section[3]
+  b.quad(section[3], center, [x, y - 0.31, z], section[3], '#705840')
+}
+
+// Reel C19 at 361–367 shows a straight concrete return leading into the
+// arc. Its northwest end is an estimate. The last section is the arc's own
+// first section, so the two lengths meet without a seam or an inner cap.
+function planterReturn(b, ground, { center, joint, profile, rim }) {
+  const x = 132.11,
+    z = 10.13,
+    spans = 6
+  const [[u, , v], , [innerU, , innerV]] = joint
+  const length = Math.hypot(u - x, v - z),
+    c = (u - x) / length,
+    s = (v - z) / length
+  const lerp = T.MathUtils.lerp
+  const sections = Array.from({ length: spans + 1 }, (_, i) => {
+    if (i === spans) return joint
+    const t = i / spans
+    return profile(
+      lerp(x, u, t),
+      lerp(z, v, t),
+      lerp(x - 0.26 * s, innerU, t),
+      lerp(z + 0.26 * c, innerV, t),
+    )
+  })
+  closeRim(b, center, sections[0])
+  for (let i = 0; i < spans; i++) {
+    const along = (length * (i + 0.5)) / spans,
+      X = x + c * along - 0.13 * s,
+      Z = z + s * along + 0.13 * c,
+      g = ground(X, Z)
+    b.contacts?.box(X, Z, length / spans, 0.27, Math.atan2(-s, c), g - 0.09, g + 0.318)
+    rim(sections[i], sections[i + 1])
+    // One soil quad covers two spans of the inner lip.
+    if (i % 2 === 0)
+      b.quad(center, sections[i][3], sections[i + 1][3], sections[i + 2][3], '#796045')
+  }
+}
+
+// On the south side of the cycleway, beside the lamp at the western
+// corner of bed 550. On approach from the west the button faces the viewer.
+export function schlingerPhone(b, ground) {
+  const x = -107.53, z = -10.86, y = ground(x,z)
+  phoneColumn(b, x, y, z, -1, 0)
+  b.contacts.circle(x, z, .206, y - .08, y + 2.74)
+}
+
 export function mallFurniture(b, ground) {
-  for (const [x, z] of pathLamps) lamp(b, ground, x, z)
+  for (const point of pathLamps)
+    (studyPosts.includes(point) ? studyLamp : poolLamps.includes(point) ? poolLamp : lamp)(b, ground, ...point)
   // Path-side furniture in the supplied southbound walk, 7:04–7:25.
   // Keep the two crossings free and the seats clear of splayed trunks.
   for (const s of [-1, 1]) {

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { painted } from './roomKit'
+import { browneOven } from './browneOven'
 
 const steel = '#a4a29b',
   trim = '#c3bda9',
@@ -12,9 +13,27 @@ const laminate = '#d7ad75',
 const sides = [-1, 1],
   half = Math.PI / 2
 
+// Checkered public front from the dining videos, one column per bay.
+// Panels sit on the case body and stop at the underside of the granite.
+function checkerFront(box, left, front, w, columns) {
+  const strip = 0.05,
+    tall = 0.227
+  const wide = (w - 2 * strip) / columns
+  for (const u of [left + strip / 2, left + w - strip / 2])
+    box(u, 0.5005, front - 0.0215, strip, 3 * tall, 0.055, iron)
+  for (let row = 0; row < 3; row++)
+    for (let j = 0; j < columns; j++) {
+      const u = left + strip + (j + 0.5) * wide
+      const y = 0.841 - (row + 0.5) * tall
+      const tan = (row + j) % 2
+      box(u, y, front - 0.0245, wide, tall, 0.049, tan ? laminate : ivory, tan ? 'wood' : 'matte')
+    }
+}
+
 // Front-facing modular casework. The opening photo and the closer 2024
 // view share the two-tone fronts, inset plates, controls and square posts.
-function casework({ box, drum, solid }, x, z, w, d, stands = 0) {
+// A checker replaces the doors on that many bays from the left.
+function casework({ box, drum, solid }, x, z, w, d, stands = 0, checker = 0) {
   const front = z + d / 2
   solid(x, z, w + 0.082, d + 0.063)
   box(x, 0.083, z, w - 0.107, 0.161, d - 0.092, iron)
@@ -22,7 +41,8 @@ function casework({ box, drum, solid }, x, z, w, d, stands = 0) {
   box(x, 0.512, z - 0.022, w, 0.764, d - 0.054, laminate, 'wood')
   const panels = stands || Math.round(w / 0.8)
   const bay = w / panels
-  for (let i = 0; i < panels; i++) {
+  if (checker) checkerFront(box, x - w / 2, front, checker * bay, checker)
+  for (let i = checker; i < panels; i++) {
     const u = x + bay * (i - (panels - 1) / 2)
     for (const s of sides) {
       const a = u + s * 0.346 * bay
@@ -179,21 +199,96 @@ function hotIsland(kit) {
 function display({ box, panel }, x, y, z, heading, lines) {
   box(x, y, z, 1.41, 0.87, 0.073, iron)
   const map = painted(768, 456, (g, w, h) => {
-    g.fillStyle = '#132641'
+    g.fillStyle = '#08112a'
     g.fillRect(0, 0, w, h)
-    g.fillStyle = '#eb6b2f'
-    g.fillRect(0, 0, w, 17)
-    g.fillRect(37, 132, w - 74, 3)
-    g.fillStyle = '#f7ead7'
-    g.font = 'bold 68px sans-serif'
-    g.fillText(heading, 36, 102)
-    g.font = '40px sans-serif'
-    for (const [i, line] of lines.entries()) g.fillText(line, 38, 206 + 63 * i)
-    g.fillStyle = '#ee7533'
-    g.font = 'bold 29px sans-serif'
-    g.fillText('Caltech Dining', 38, 416)
+    g.fillStyle = '#c44a26'
+    g.fillRect(0, 18, w, 68)
+    // Reproduce the hanging screens' linked hexagons and warm header
+    // with original lettering. No menu photo, price or calendar date.
+    g.strokeStyle = '#658abb'
+    g.lineWidth = 4
+    g.beginPath()
+    for (let y = 172; y < h + 80; y += 142) {
+      for (let i = 0; i <= 6; i++) {
+        const a = i * Math.PI / 3
+        const u = 44 + 82 * Math.cos(a)
+        const v = y + 82 * Math.sin(a)
+        if (i === 0) g.moveTo(u, v)
+        else g.lineTo(u, v)
+      }
+    }
+    g.stroke()
+    g.fillStyle = '#fbf4eb'
+    g.font = 'bold 52px sans-serif'
+    g.fillText(heading, 23, 69, w - 48)
+    g.font = '44px sans-serif'
+    for (const [i, line] of lines.entries()) g.fillText(line, 160, 177 + 70 * i, w - 184)
+    g.fillStyle = '#9cbbe6'
+    g.font = 'bold 28px sans-serif'
+    g.fillText('Caltech Dining', 160, 421)
   })
   panel(x, y, z + 0.038, 1.356, 0.799, map)
+}
+
+// Round griddle beneath the right extractor, from the 2025 service clip.
+// The kitchen's access block already covers its footprint.
+function griddle({ box, drum, oval }) {
+  const x = 1.58,
+    z = -19.45
+  box(x, 0.006, z, 1, 0.012, 1, '#9f2b25')
+  drum(x, 0.343, z, 0.76, 0.686, 0.76, iron)
+  drum(x, 0.71, z, 1.42, 0.048, 1.42, '#55575a', 'metal')
+  drum(x, 0.81, z, 0.8, 0.152, 0.8, '#45464a', 'metal')
+  drum(x, 0.913, z, 1.1, 0.054, 1.1, '#1d1c1e', 'metal')
+  // Narrow lip around the catch tray. Rim and seam sizes are estimates.
+  for (let i = 0; i < 12; i++) {
+    const t = (i * Math.PI) / 6
+    const a = x + 0.675 * Math.sin(t),
+      b = z + 0.675 * Math.cos(t)
+    box(a, 0.743, b, 0.362, 0.018, 0.016, '#63666a', 'metal', t)
+  }
+  for (const t of [-0.7, 0, 0.7]) {
+    const a = x + 0.4 * Math.sin(t),
+      b = z + 0.4 * Math.cos(t)
+    box(a, 0.81, b, 0.008, 0.14, 0.006, '#2e2f32', 'metal', t)
+  }
+  // Small mounds of shredded cabbage and noodles, placed by eye.
+  for (const [u, v, color, accent, turn] of [
+    [-0.23, -0.04, '#d9d8ac', '#678142', 0.5],
+    [0.19, -0.16, '#d8b978', '#d8752f', -0.7],
+    [0.08, 0.22, '#d5d2a0', '#678142', 1.9],
+  ]) {
+    oval(x + u, 0.972, z + v, 0.2, 0.068, 0.17, color, 'matte', turn)
+    box(x + u, 1.006, z + v, 0.115, 0.008, 0.014, '#e8d49b', 'matte', turn + 0.6)
+    box(x + u + 0.035, 1.003, z + v + 0.028, 0.027, 0.012, 0.013, accent, 'matte', turn)
+  }
+}
+
+// Closed roll shutter behind the plate case. The case runs back through
+// this plane, so the curtain starts at its worktop. Rib pitch is an estimate.
+function shutter({ box }) {
+  const x = -8.21,
+    w = 1.94,
+    foot = 0.965,
+    pitch = 0.105,
+    ribs = 13
+  const h = ribs * pitch
+  box(x, foot + h / 2, -17.422, w, h, 0.014, '#7e7f7d', 'metal')
+  for (let i = 0; i < ribs; i++)
+    box(x, foot + (i + 0.5) * pitch, -17.409, w, 0.062, 0.012, '#9b9c99', 'metal')
+}
+
+// Pendants midway between the Browne screen and the left extractor.
+// Their drop keeps the shades visible below the screen from the aisle.
+function pendants({ box, cone }) {
+  const z = -18.12,
+    ceiling = 5.12,
+    top = 2.55
+  for (const x of [-6.17, -5.47]) {
+    box(x, (ceiling + top) / 2, z, 0.012, ceiling - top, 0.012, iron)
+    cone(x, top - 0.095, z, 0.14, 0.19, 0.14, '#7d5a26')
+    box(x, top - 0.196, z, 0.055, 0.012, 0.055, '#ffe2a6', 'light')
+  }
 }
 
 function kitchen(kit) {
@@ -207,6 +302,7 @@ function kitchen(kit) {
   casework(kit, -8.171, -16.976, 1.93, 1.132)
   solid(-8.188, -19.47, 2.198, 5.728, false)
   box(-8.227, 2.003, -17.488, 2.201, 4.19, 0.118, ivory)
+  shutter(kit)
   for (let j = 0; j < 4; j++) {
     const x = -8.843 + j * 0.444
     for (let k = 0; k < 12; k++) drum(x, 0.976 + 0.019 * k, -16.904, 0.319, 0.018, 0.319, '#f3e4c2')
@@ -219,9 +315,17 @@ function kitchen(kit) {
   for (const side of sides) {
     // Both banks end inside the 11.3 m run between the side walls.
     const x = -1.379 + side * 2.808
-    box(x, 0.55, -21.275, 5.524, 1.105, 1.365, steel, 'metal')
-    box(x, 1.144, -21.24, 5.571, 0.115, 1.778, chrome, 'metal')
-    box(x, 1.667, -22.068, 5.513, 1.241, 0.125, '#838583', 'metal')
+    // The hearth takes two bays beside the station menu. Shorten the
+    // range and its worktop there, leaving the overhead extraction intact.
+    const bay = 1.052
+    const firstRange = side > 0 ? 2 : 0
+    const gap = firstRange * bay
+    const center = x + gap / 2
+    const width = 5.524 - gap
+    if (gap) browneOven(kit.fixture(x - width / 2, -20.2, 0))
+    box(center, 0.55, -21.275, width, 1.105, 1.365, steel, 'metal')
+    box(center, 1.144, -21.24, 5.571 - gap, 0.115, 1.778, chrome, 'metal')
+    box(center, 1.667, -22.068, 5.513 - gap, 1.241, 0.125, '#838583', 'metal')
     box(x, 3.861, -20.198, 5.202, 2.288, 2.98, '#b2afa4', 'metal')
     box(x, 2.64, -20.198, 5.32, 0.657, 3.19, '#bcbab3', 'metal')
     box(x, 2.302, -18.942, 5.167, 0.033, 0.468, '#faf3df', 'light')
@@ -236,8 +340,8 @@ function kitchen(kit) {
       box(x + k * 0.598, 2.613, -18.55, 0.035, 0.671, 0.043, trim, 'metal')
       box(x + k * 0.598, 3.586, -18.692, 0.028, 1.225, 0.039, steel, 'metal')
     }
-    for (let j = 0; j < 5; j++) {
-      const a = x - 2.104 + j * 1.052
+    for (let j = firstRange; j < 5; j++) {
+      const a = x + (j - 2) * bay
       box(a, 1.241, -21.187, 0.893, 0.37, 1.132, '#727471', 'metal')
       box(a, 1.3, -20.487, 0.948, 0.126, 0.253, iron)
       for (let i = 0; i < 4; i++)
@@ -256,7 +360,9 @@ function kitchen(kit) {
       box(a, 2.301, -19.931, 0.949, 0.031, 0.156, '#fff9df', 'light')
     }
   }
-  casework(kit, -1.419, -16.971, 11.324, 1.088)
+  griddle(kit)
+  pendants(kit)
+  casework(kit, -1.419, -16.971, 11.324, 1.088, 0, 4)
   for (const x of [-4.83, -1.71, 0.89, 2.903]) {
     box(x, 1.118, -16.953, 1.52, 0.282, 0.796, steel, 'metal')
     box(x, 1.268, -16.953, 1.521, 0.056, 0.807, iron)
@@ -280,14 +386,14 @@ function kitchen(kit) {
       0,
       2.821,
       0,
-      x < -7 ? 'Grill' : x < 0 ? 'Browne' : x > 3 ? 'Deli' : 'Stations',
+      x < -7 ? 'Grill' : x < 0 ? 'Browne' : x > 3 ? 'Deli' : 'Rotating specials',
       x < -7
-        ? ['Daily special', 'Mongolian BBQ']
+        ? ['Daily special']
         : x < 0
           ? ['Breakfast', 'Lunch', 'Dinner']
           : x > 3
             ? ['Sandwiches']
-            : ['Pizza', 'Sushi', 'Deli'],
+            : ['Plant based station', 'Mongolian BBQ'],
     )
   }
 }

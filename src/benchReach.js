@@ -22,10 +22,17 @@ function clearPath(seat, x, z, obstacle) {
 // floor is the walking surface under the visitor. obstacle(x, z, y) tests
 // a point at an absolute height.
 export function benchInReach(benches, { x, z }, floor, reach, obstacle) {
-  return benches.find(
-    (seat) =>
-      Math.hypot(x - seat.x, z - seat.z) < reach &&
-      Math.abs(seat.y - floor - 0.5) < 0.4 &&
-      (benchSide(seat, x, z) > front || clearPath(seat, x, z, obstacle)),
-  )
+  // In staggered rows several seats can be in range. Keep the nearest
+  // reachable one, regardless of the order in which the scene was built.
+  if (!(reach > 0)) return
+  let best, limit = reach * reach
+  for (const seat of benches) {
+    const dx = x - seat.x, dz = z - seat.z
+    const distance = dx * dx + dz * dz
+    if (!(distance < limit && Math.abs(seat.y - floor - 0.5) < 0.4)) continue
+    if (benchSide(seat, x, z) <= front && !clearPath(seat, x, z, obstacle)) continue
+    limit = distance
+    best = seat
+  }
+  return best
 }

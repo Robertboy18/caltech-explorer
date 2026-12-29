@@ -221,6 +221,9 @@ export function fillLots(c, color, surfaces) {
   for (const [kind, ring] of surfaces) {
     if (kind !== 'Driveway') continue
     const [x,z] = ring[0]
+    // The striped drive south of the tennis courts meets both parking
+    // aisles. Its surveyed sides turn around the two planting islands.
+    if (x === -40.29 && z === 370.14) pave(ring)
     if (x === 14 && z === 279.37)
       pave([...ring.slice(0,32), [87,231.3], [85,225.7], ...ring.slice(32)])
     if (x === 73.46 && z === 216.63) pave([...ring, [84,216], [83,213]])

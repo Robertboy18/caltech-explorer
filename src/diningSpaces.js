@@ -13,36 +13,7 @@ import {
   circle,
 } from './roomDetails'
 const pi = Math.PI
-export function bechtel(k) {
-  const { box, h, w, d } = k
-  for (const s of sides)
-    gardenWindow(k, s * (w - 0.052), 0, (-s * pi) / 2, 2 * d - 0.1, 0.06, 4.09, 13, steel, 2)
-  box(0, h - 0.036, 0, 2 * w, 0.086, 2 * d, '#282623')
-  for (let i = -19; i <= 19; i++) box(i * 0.38, h - 0.13, 0, 0.067, 0.17, 2 * d, '#d2a274', 'wood')
-  for (let i = -2; i <= 2; i++) {
-    const z = i * 4.24
-    box(0, h - 0.52, z, 2 * w, 0.63, 0.32, '#bf814d', 'wood')
-    for (const s of sides)
-      for (let j = 0; j < 3; j++)
-        box(
-          s * (j * 2.43 + 1.18),
-          h - 0.89,
-          z,
-          0.055,
-          0.047,
-          3.04,
-          '#fff2da',
-          'light',
-          s * (j % 2 ? -0.95 : 0.95),
-        )
-  }
-  box(0, 1.92, -d + 0.09, 2 * w, 3.84, 0.2, '#b18b69', 'wood')
-  box(0, 1.93, -d + 0.26, 8.33, 3.76, 0.27, '#201d1c')
-  for (const s of sides)
-    for (const x of [2.05, 5.36])
-      for (let j = 0; j < 5; j++) roundSet(k, s * x, -7.3 + j * 3.55, 1.75, 6, '#343331', '#eee8e0')
-  return { spawn: { x: 0, z: 8.72, pitch: 0.077 } }
-}
+export { bechtel } from './bechtelDining'
 
 export function athenaeum(k) {
   const { box, w, d, h } = k
@@ -248,45 +219,4 @@ export function broadCafe(k) {
     roundSet(k, 3.88, z, 0.94, 3, '#705542')
   }
   return { spawn: { x: 1.19, z: 4.84, yaw: -0.63, pitch: 0.037 } }
-}
-
-export function avery(k) {
-  const { w, h, d, box } = k
-  for (const s of sides) {
-    box(s * (w - 0.84), 4.21, 0, 1.68, 0.53, 2 * d, '#eee0c6')
-    box(s * (w - 1.62), 5.37, 0, 0.072, 0.071, 2 * d, steel)
-    for (let i = -45; i <= 45; i++) box(s * (w - 1.62), 4.92, i * 0.189, 0.037, 0.91, 0.037, steel)
-    for (const z of [-6.87, -2.86, 1.17, 5.2]) {
-      roundSet(k, s * 3.15, z, 1.14, 4, '#c29260', '#9a9487', true)
-      box(s * (w - 0.13), 2.53, z, 0.19, 0.384, 0.679, '#ffda83', 'light')
-    }
-    gardenWindow(k, s * 4.11, -d + 0.06, 0, 2.74, 3.82, 7.34, 3, steel, 3)
-  }
-  box(0, 2.05, -d + 0.55, 4.36, 4.1, 1.12, '#e4d3bd')
-  box(0, 1.03, -d + 1.13, 2.54, 2.08, 0.08, '#493629')
-  k.drum(0, 1.03, -d + 1.19, 2.54, 0.086, 2.54, '#291e19', 'matte', 0, pi / 2)
-  box(0, 2.64, -d + 1.22, 4.17, 0.151, 0.52, '#b7977c')
-  box(0, 3.43, -d + 1.12, 1.38, 0.912, 0.14, steel)
-  k.solid(0, -d + 0.664, 4.36, 1.33)
-  // The art panel is an original color study of the dining room mural.
-  k.panel(
-    3.93,
-    2.15,
-    -d + 0.16,
-    3.41,
-    1.93,
-    painted(512, 256, (c) => {
-      c.fillStyle = '#769d9b'
-      c.fillRect(0, 0, 512, 256)
-      for (let j = 0; j < 96; j++)
-        circle(
-          c,
-          k.random() * 512,
-          k.random() * 256,
-          12 + k.random() * 44,
-          ['#ac7048', '#656188', '#bb8d40', '#386d65'][j % 4],
-        )
-    }),
-  )
-  return { spawn: { x: -0.64, z: 5.22, yaw: 0.21, pitch: 0.124 } }
 }

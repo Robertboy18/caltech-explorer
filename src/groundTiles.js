@@ -51,7 +51,7 @@ function fan(dst, offset, start, stride) {
 }
 
 export function groundTiles(scene, mesh, grid) {
-  const { stride, xs, zs, index } = grid,
+  const { stride, xs, zs, index, insets } = grid,
     p = grid.p.array
   const columns = cuts(xs),
     rows = cuts(zs)
@@ -61,7 +61,13 @@ export function groundTiles(scene, mesh, grid) {
         z = rows[j - 1],
         width = columns[i] - x,
         depth = rows[j] - z
-      const full = width * depth * 6,
+      // Append local triangles to their owning tile, common to all
+      // quality levels, without another material or draw call.
+      const cutsHere = insets.filter(c => x < c.x1 && x+width > c.x0 && z < c.z1 && z+depth > c.z0)
+      const extra = cutsHere.flatMap(c => c.ranges.filter(r =>
+        r.i >= x && r.i < x+width && r.j >= z && r.j < z+depth))
+      const added = extra.reduce((n,r) => n + r.end - r.start, 0)
+      const full = width * depth * 6 + added,
         simple = []
       let bottom = Infinity,
         top = -Infinity
@@ -75,6 +81,8 @@ export function groundTiles(scene, mesh, grid) {
       for (let r = 0; r + span <= depth; r += span)
         for (let col = 0; col + span <= width; col += span) {
           const first = (z + r) * stride + x + col
+          if (cutsHere.length && cutsHere.some(c => x+col < c.x1 && x+col+span > c.x0 &&
+              z+r < c.z1 && z+r+span > c.z0)) continue
           if (planar(p, first, stride)) simple.push(first)
         }
       // One GPU buffer per tile. The two draw ranges overlap on every
@@ -86,6 +94,16 @@ export function groundTiles(scene, mesh, grid) {
         detail = prefix + full - simple.length * span * span * 6,
         next = 0
       const reduced = detail
+      if (cutsHere.length) {
+        for (const {start,end} of extra) {
+          array.set(index.subarray(start, end), common)
+          common += end-start
+        }
+        for (const inset of cutsHere) for (let k = inset.start; k < inset.start + inset.vertices; k++) {
+          bottom = Math.min(bottom, p[k*3+1])
+          top = Math.max(top, p[k*3+1])
+        }
+      }
       for (let r = 0; r < depth; r += span) {
         const h = Math.min(span, depth - r)
         for (let col = 0; col < width; col += span) {

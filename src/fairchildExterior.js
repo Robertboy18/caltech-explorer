@@ -1,6 +1,9 @@
 import { facade } from './campus'
 import { arch } from './east'
-import { libraryOrigin, librarySlab, libraryWindows } from './fairchildPlan'
+import {
+  libraryOrigin, librarySlab, libraryWindows, libraryArch, libraryOverhangs,
+  westFloor as west, eastFloor as east,
+} from './fairchildPlan'
 import { libraryRoof } from './fairchildRoof'
 import { libraryWalk } from './libraryWalk'
 
@@ -12,8 +15,6 @@ const stone = '#d3bfa4',
   reveal = '#a4876c',
   frame = '#373739',
   brass = '#ba9764'
-const west = -0.33,
-  east = -0.65
 
 // Return a real, recessed sill and a dark frame. Only the inner glazing
 // reflects. The small sash bars have no hidden back or side faces.
@@ -139,12 +140,9 @@ function westFront(b, approaches) {
   const f = entry(b, -1, west)
   const { box } = f
   const porch = facade(approaches, x - 7.673, west, z, -pi / 2)
-  const archway = facade(approaches, 36.665, west, z, -pi / 2)
-  const spring = 2.287,
-    rise = 1.127,
-    radius = 1.296,
-    depth = 0.962
-  arch(approaches, archway, 0, spring, rise, radius, 4.543, depth, stone, edge)
+  const { spring, rise, radius, depth, head } = libraryArch
+  const archway = facade(approaches, libraryArch.x, west, z, -pi / 2)
+  arch(approaches, archway, 0, spring, rise, radius, head, depth, stone, edge)
   // Trace each chord at its lower endpoint. Preserve extra camera
   // clearance near the crown while blocking the haunches at both piers.
   for (let i = 0; i < 12; i++) {
@@ -154,18 +152,15 @@ function westFront(b, approaches) {
     const bottom = west + spring + rise * Math.sin(t)
     for (const s of sides)
       approaches.contacts?.box(
-        36.665 + depth / 2,
+        libraryArch.x + depth / 2,
         z + (s * (half + offset)) / 2,
         depth,
         half - offset,
         0,
         bottom,
-        west + 4.543,
+        west + head,
       )
   }
-  b.contacts?.box(37.19, z, 1.271, 2.748, 0, west + 4.421, west + 7.12)
-  b.contacts?.box(37.17, z, 1.33, 4.015, 0, west + 6.964, west + 7.295)
-  b.contacts?.box(36.641, z, 0.06, 4.014, 0, west + 7.295, west + 8.173)
   for (const s of sides) {
     pier(b, f, s * 1.624, 0.658, 1.123, west, 7.231)
     pier(b, f, s * 4.192, 0.632, 0.784, west, 7.17)
@@ -238,8 +233,6 @@ function eastFront(b) {
   }
   f.box(0, 3.62, 0.273, 2.941, 0.224, 0.571, edge)
   f.box(0, 7.705, 0.221, 9.183, 0.985, 0.489, stone)
-  b.contacts?.box(53.426, z, 0.571, 2.941, 0, east + 3.508, east + 3.732)
-  b.contacts?.box(53.374, z, 0.489, 9.183, 0, east + 7.2125, east + 8.1975)
 }
 
 export function fairchild(b, o, ground, approaches = b) {
@@ -248,6 +241,7 @@ export function fairchild(b, o, ground, approaches = b) {
   for (const s of sides) bays(b, s, o.base)
   eastFront(b)
   westFront(b, approaches)
+  if (b.contacts) libraryOverhangs(b.contacts.box)
   libraryWalk(approaches, ground, b)
   fairchildSteps(approaches, ground)
 }

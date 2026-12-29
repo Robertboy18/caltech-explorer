@@ -23,6 +23,13 @@ export const hall = {
   doorX: -85.25,
   terrace: [-85.25, 101.25],
 }
+// Polished southeast corner in the walk from the pond, 20:59–21:01.
+// The sign and backing meet the east wall. Width and height are estimates.
+export const datedCorner = { left: -68.66, right: -67.5, face: 99.45, height: 1.7 }
+
+// The library identifies both west entrances. The north landing
+// remains an estimate, mirrored from the south terrace.
+export const northLandingZ = 82.75
 export const hallFloor = hall.sill - 0.85
 // Eight rows of slot windows, under one arched row. The 2010 view gives
 // about 4.2 m between floors.

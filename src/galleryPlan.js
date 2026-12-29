@@ -1,0 +1,40 @@
+// South end of Beckman Mall, from D124 and the gap between the
+// surveyed footprints. Keep the two side walks and pool axis open.
+export const center = -32.5,
+  z0 = 55,
+  level = 1.36,
+  pitch = 3.86
+export const radius = 1.61,
+  spring = 2.79
+const top = 5.28
+
+export function galleryBarrier(x, z, height, pad) {
+  if (Math.abs(z - z0) > 1.32 + pad || Math.abs(x - center) > 14.35 + pad || height > top)
+    return false
+  const u = Math.abs(x - center - pitch * Math.round((x - center) / pitch))
+  return (
+    Math.abs(x - center) >= 3 * pitch + radius - pad ||
+    (u + pad) ** 2 + Math.max(0, height - spring) ** 2 >= radius ** 2
+  )
+}
+
+export function galleryContact(x, z, eye, floor) {
+  if (Math.abs(z - z0) > 1.55) return
+  // Use the two probes that the flight controller uses. A saved eye
+  // can be above the coping while the lower metre still touches it.
+  if (galleryBarrier(x, z, eye - 1 - floor, 0.23) || galleryBarrier(x, z, eye + 0.25 - floor, 0.23))
+    return floor + top
+}
+
+export const guardBays = Object.freeze([-44.08, -36.36])
+// Heights are world Y. The top matches the level return of the stair rails.
+export const guard = Object.freeze({
+  z: 53.98,
+  bottom: 1.31,
+  sill: 1.38,
+  lower: 1.45,
+  top: 2.19,
+  depth: 0.06,
+  pitch: 0.23,
+  span: 3.24,
+})

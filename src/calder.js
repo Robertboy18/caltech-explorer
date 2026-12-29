@@ -11,6 +11,28 @@ export function underCalder(o, x, z, y) {
   )
 }
 
+// The north pairs follow the campus walk at 839 s. Fittings and heights are estimates.
+function northDoors(box, x) {
+  const frame = '#2a2624',
+    glass = '#282d30',
+    silver = '#c6c8c4'
+  const top = 2.815,
+    transom = top * 0.29,
+    head = top - 0.05 - transom
+  box(x, head + transom / 2, 19.22, 1.91, transom, 0.15, glass)
+  for (const side of [-1, 1]) {
+    const leaf = x + side * 0.48
+    box(leaf, (head + 0.19) / 2, 19.22, 0.79, head - 0.23, 0.15, glass)
+    for (const dx of [-0.43, 0.43]) box(leaf + dx, head / 2, 19.1375, 0.09, head, 0.025, frame)
+    box(leaf, 0.1, 19.1375, 0.77, 0.2, 0.025, frame)
+    box(leaf, head - 0.045, 19.1375, 0.77, 0.09, 0.025, frame)
+    // A vertical grip on two short returns reads as a loop.
+    const pull = x + side * 0.05
+    box(pull, 1.1, 19.0825, 0.025, 0.3, 0.025, silver)
+    for (const dy of [-0.1375, 0.1375]) box(pull, 1.1 + dy, 19.1125, 0.025, 0.025, 0.035, silver)
+  }
+}
+
 export function calderBridge(b, o) {
   const stone = '#e4d8c5',
     trim = '#fbf1dc',
@@ -28,8 +50,13 @@ export function calderBridge(b, o) {
     }
     for (const z of [19.22, 27.16]) {
       box(side * 4.7, 1.35, z, 2.06, 2.93, 0.13, bronze)
+      // The north leaves are built by northDoors.
+      if (z < 23.19) continue
       for (const dx of [-0.47, 0.47]) box(side * 4.7 + dx, 1.42, z, 0.83, 2.55, 0.15, pane)
     }
+    northDoors(box, side * 4.7)
+    // Plaque backing on the inner jamb, its north face proud of the pier.
+    box(side * 3.4, 1.8, 19.255, 0.39, 0.13, 0.05, '#2b2624')
   }
   for (const [z, dir] of [
     [19.26, -1],

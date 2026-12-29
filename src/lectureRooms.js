@@ -1,6 +1,7 @@
 import { gardenWindow, cream, sides, steel, pool } from './roomDetails'
 import { painted } from './roomKit'
 import { surface } from './roomSurface'
+import { lectureTiers, lectureBend, lectureHeight } from './lectureTiers'
 import * as T from 'three'
 
 const pi = Math.PI,
@@ -18,14 +19,14 @@ const fabrics = {
 
 // The aisles use the same grade as the rows. A row is split at the
 // center to keep a navigable route even with a narrow phone viewport.
-function rake(k, first, count, pitch, step, columns, color) {
+function rake(k, columns, color) {
   const { box, d, w } = k
+  const { first, count, pitch, step } = lectureTiers[k.code]
   const back = k.rounded
   const upholstery = fabrics[k.code] ?? '#8c2035'
   const institute = k.code === '074'
-  const bend = (x) => (institute ? x * x * 0.014 : 0)
-  const rise = (z, x = 0) =>
-    step * Math.max(0, Math.min(count, Math.floor((z + bend(x) - first) / pitch) + 1))
+  const bend = (x) => lectureBend(k.code, x)
+  const rise = (z, x = 0) => lectureHeight(k.code, x, z)
   if (institute) {
     // Each tread joins its riser across the full width of the curved row.
     const deck = surface(48, 2 * count, (u, v, j, i) => {
@@ -235,7 +236,7 @@ function instituteStage(k) {
 export function lecture(k) {
   const { box, d, w, h } = k,
     noyes = k.code === '072'
-  const rise = rake(k, -d + 3.63, 10, 0.961, noyes ? 0.284 : 0.197, noyes ? 8 : 9, '#817d78')
+  const rise = rake(k, noyes ? 8 : 9, '#817d78')
   box(0, 2.84, -d + 0.07, 2 * w, 5.68, 0.146, noyes ? '#cb8955' : '#925039', 'wood')
   if (noyes) {
     for (let i = -1; i <= 1; i++)
@@ -272,19 +273,9 @@ export function auditorium(k) {
   const bbb = code === '076',
     baxter = code === '077',
     broad = code === '096'
-  const count = baxter ? 12 : bbb ? 9 : broad ? 9 : 8,
-    step = baxter ? 0.234 : bbb ? 0.265 : broad ? 0.079 : 0.163
-  const pitch = bbb ? 1.33 : 0.964,
+  const { count, step } = lectureTiers[code],
     base = count * step
-  const rise = rake(
-    k,
-    -d + 3.58,
-    count,
-    pitch,
-    step,
-    baxter ? 10 : bbb ? 9 : 7,
-    broad ? '#864534' : '#868480',
-  )
+  const rise = rake(k, baxter ? 10 : bbb ? 9 : 7, broad ? '#864534' : '#868480')
   const wall = bbb ? '#644333' : baxter ? '#c9ccad' : broad ? '#939194' : '#dcd7ce'
   for (let j = -7; j <= 7; j++) {
     box((j * w) / 7, h / 2, d - 0.03, w / 7 - 0.012, h, 0.059, wall, bbb ? 'wood' : 'matte')

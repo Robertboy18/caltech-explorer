@@ -282,3 +282,19 @@ dialog:has(#evidence) {
     font-size: 18px;
   }
 }
+.coverage-spaces h4 {
+  margin: 16px 0 0;
+}
+.coverage-spaces > :is(a, span) {
+  display: block;
+  padding: 9px 2px;
+  border-top: var(--line);
+  font-weight: 650;
+}
+.coverage-spaces a {
+  color: #9ce3d2;
+  text-underline-offset: 3px;
+}
+.coverage-spaces a:hover {
+  background: #ffffff0f;
+}

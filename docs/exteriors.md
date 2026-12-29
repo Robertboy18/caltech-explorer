@@ -55,3 +55,25 @@ node scripts/exterior-review.mjs --ledger
 ```
 
 Edit the final column of the index for manual observations. The generator keeps those notes by building number and original footprint index, updates the measurements and links, and writes a wider local table to `.cache/exterior.csv`. If the inventory changes, review the affected rows before regenerating.
+
+## Roof checks from campus flights
+
+Heights here are metres above the simulator's common datum. Read them against [USGS LA B23](https://usgs-lidar-public.s3.amazonaws.com/CA_LosAngeles_1_B23/ept.json) and the [western](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411855_se_11_060_20240506) and [eastern](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3411856_sw_11_060_20240507) NAIP images from May 6–7, 2024. The [July 2026 map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) is useful for names and locations. It cannot confirm a roof's current finish.
+
+At Bungalow Court (139), 598 returns support a taller north building and two rows of three lower cottages. The estimated flat surfaces sit at 8.96, 6.22 and 5.91. The aerial supports a light finish. Keep the six lower roofs free of large mechanical boxes. From above Wilson, check the detached building west of 307 (434) at 6.84 and the separate Del Mar cottage (377) at 8.27. The shade on Del Mar makes its colour less certain. The thin rims and window details are estimates.
+
+On Chester, the red bands around 010 and 015 descend from crests at 13.3 and 14.6 to the outer eaves. Survey returns support one central equipment box on 010 at 14.42 and two distinct boxes on 015 near 15.9. The intervening membrane on 015 stays low. The small ducts, tile widths and flashing are approximate. Satellite plant 066B has five circular wells on three pads, in pairs to the north and east and one separately.
+
+The [2021 AWS Center opening photograph](https://www.caltech.edu/about/news/caltech-and-amazon-partner-to-create-new-hub-of-quantum-computing) and [Facilities aerials](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) support the open southeast terrace on 143. The survey puts the deck near 8.67, its parapet near 9.78 and three separate screens above the main roof. Blade spacing is estimated on the two shaded ends. Flight checks use the same roof sections and allow clearance below the projecting shades.
+
+For Brown Gym, the local walk at 11:06–11:07 shows a dark north slider with a horizontal bar between the clerestories. The neighbouring Braun Gym has six pale roof groups. The sizes of the casings are estimates. No roof equipment implies public access.
+
+## Fleming’s west passage
+
+At the northwest corner of Fleming (057), the [campus breezeway gallery](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/breezeways-and-walkways), Facilities path 1710 and three local walks agree on a passage that continues west toward Orange Walk. Frames at 7:45–7:47, 14:30 and 2:19 across the three films show raised sills, a hedge and a shaded gallery. The third film cuts before the passage, so its location is less certain. The two end openings measure about 1.83 m across on the plan. The heights of the window sills, plaster walls and brackets are estimates. Use the portal near the cannon for the north entrance.
+
+## Watson entrance and court
+
+The [July 2026 campus map](https://www.caltech.edu/documents/162/2026_Campus_Map_with_Directory.2026-07-16.pdf) locates Watson (095) beside Steele. The south approach at 6:15–6:18 in the local walk `bfudwF9ideA` shows four pale piers, low lettering above the first bay, a dark glazed corner and curved pulls. The recording date is unknown. Compare the sheltered approach at `#at=71.9,-127.4,0.125,0.05,0,0,first` with the [Facilities aerial](https://fpdc.caltech.edu/maps-and-facts/campus-maps-slider) and the [court photographs](https://filming.caltech.edu/photos/outdoor-spaces-at-caltech/courtyards).
+
+Los Angeles B23 roof returns put the fascia near z −138.85 and the flat roof near y 5.55 in campus coordinates. The soffit, post widths, planting and exact door positions are estimates. One western post has supporting vertical returns. The two flanking it continue the spacing by estimate. The visible pale patch on the roof has no assigned function. Test both approaches, paths 469 and 546, the bike crossing behind the south piers and flight under and over the canopy.

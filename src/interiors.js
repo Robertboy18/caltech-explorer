@@ -1,3 +1,4 @@
+import { nearMooreDoor } from './mooreSouthPlan'
 import { libraryEntry } from './fairchildPlan'
 import { porchHouse, porchDoor, pageCourt } from './northPorch'
 import { byHouseEntrance } from './housePortals'
@@ -15,6 +16,12 @@ import { bounds, inside } from './geo'
 import { diningRoom } from './diningRooms'
 import { roomKey } from './roomKey'
 import { campusRoom, namedRoom } from './campusRooms'
+import { hall, northLandingZ } from './hallPlan'
+
+// Caltech Hall's two west ends. Its other faces have no usable door.
+const atHallDoor = (p) =>
+  Math.abs(p.x - hall.doorX) <= 2 &&
+  (p.x - hall.doorX) ** 2 + Math.min((p.z - hall.terrace[1]) ** 2, (p.z - northLandingZ) ** 2) <= 4
 
 // Preserve all building IDs, including exterior-only stops.
 export function roomType({ name = '', code }) {
@@ -55,6 +62,7 @@ export function nearby(list, p) {
   if (libraryEntry(p)) return list.find(room => room.code === '043')
   if (atCahillDoor(p)) return list.find(room => room.code === '017')
   if (diningEntry(p)) return list.find(room => room.code === '052')
+  if (atHallDoor(p)) return list.find(room => room.code === '032')
   if (pageCourt(p)) return list.find(room => room.code === '053')
   if (porchHouse(p)) {
     const code = porchDoor(p)
@@ -67,11 +75,16 @@ export function nearby(list, p) {
   let best = 36,
     result
   for (const room of list) {
-    if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043') continue
+    if (room.code === '051' || room.code === '052' || room.code === '017' || room.code === '043' || room.code === '032') continue
+    // The west court's stacked doors lead to residential corridors.
+    // Keep map visits available without offering dining through these doors.
+    if (room.code === '014' && p.x>=35.6 && p.x<=57.6 && p.z>=-291 && p.z< -286) continue
     if (!room.bounds) continue
     if (room.code === '077' && p.z > -39) continue
-    if (room.code === '093' && (Math.abs(p.x - 55.88) > 2.3 ||
-        (p.z > -227 && p.z < -214))) continue
+    // Do not offer the north door from below the guard or through a return.
+    if (room.code === '024' && p.z < 127.77 &&
+      (p.z < 125 || p.x < -157.4 || p.x > -154.25)) continue
+    if (room.code === '093' && !nearMooreDoor(p)) continue
     const [l, t, r, d] = room.bounds
     if (p.x < l - 6 || p.x > r + 6 || p.z < t - 6 || p.z > d + 6) continue
     if ((room.code === '057' || room.code === '059') && !byHouseEntrance(room.code, p)) continue
@@ -108,7 +121,7 @@ export function nearby(list, p) {
 export function interior(room, staged = false) {
   if (!hasInterior(room)) return
   const key = roomKey(room)
-  if (namedRoom(key)) return campusRoom(key,room.level,staged)
+  if (namedRoom(key) || (key === '051' && room.level > 0)) return campusRoom(key,room.level,staged)
   if (room.code === '051' || room.code === '052') {
     const draft = room.code === '051' ? redDoor(room.base) : diningRoom()
     return staged ? draft : finishRoom(draft)

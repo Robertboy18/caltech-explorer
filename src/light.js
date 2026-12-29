@@ -115,6 +115,7 @@ export function photographicLight(renderer) {
   })
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const uniforms = {
+    contactStrength: { value: 1 },
     wetPass: air.wetPass,
     up: { value: new T.Vector3() },
     frameMap: { value: target.texture },
@@ -133,6 +134,7 @@ export function photographicLight(renderer) {
   void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
   uniform sampler2D frameMap;
+  uniform float contactStrength;
   uniform bool wetPass;
   uniform vec3 up;
   uniform highp sampler2D depthMap;
@@ -211,7 +213,7 @@ export function photographicLight(renderer) {
     vec3 col=sampleColor.rgb;
     if(wetPass && sampleColor.a<.986 && d<80.)
       col=reflectedLightAt(col,d,1.-sampleColor.a);
-    float ao=occlusion(d,noise);
+    float ao=contactStrength*occlusion(d,noise);
     ${look ? `ao=min(.82,ao*(1.+${look.shade}));` : ''}
     col*=1.-ao*vec3(1.,.982,.941);
     // Mild toe for shaded areas and a gradual roll-off on sunlit plaster.
@@ -257,6 +259,9 @@ export function photographicLight(renderer) {
     const M = cam.projectionMatrix.elements
     uniforms.lens.value.set(2 / M[0], 2 / M[5])
     uniforms.limits.value.set(cam.near, cam.far)
+    // Rooms with a light field already contain broad enclosure shadows.
+    // Keep the fine contacts without darkening the same corners twice.
+    uniforms.contactStrength.value = scene.userData.roomLight ? 0.48 : 1
     air.wetPass.value = !!scene.userData.outdoors && air.damp.value > .3
     try {
       renderer.setRenderTarget(target)

@@ -1,5 +1,6 @@
 // Pure rasterization shared by the worker and its synchronous fallback.
 import { fillLots } from './parking'
+import { hillPaint } from './hillCrossing'
 // Simulator coordinates from the road network. Mast offsets and the
 // alternating phases are illustrative, independent of actual signal timing.
 export const junctions = [
@@ -9,7 +10,7 @@ export const junctions = [
   [367.4, -458.8, 'Hill Ave', 'Del Mar Blvd'],
   [-60.2, -362, 'Michigan Ave', 'Del Mar Blvd'],
   [82.6, 199.4, 'Arden Rd', 'California Blvd', true],
-  [-44.5, 199, 'Athletics', 'California Blvd', true],
+  // The two surveyed intersections at Hill and Cahill are drawn separately.
 ]
 
 // Wilson at California already has surveyed road edges in the Wilson layer.
@@ -33,6 +34,7 @@ export function crossingPaint(c, includeHolliston = true) {
     }
     c.restore()
   }
+  hillPaint(c)
   if (includeHolliston) hollistonPaint(c)
   c.restore()
 }

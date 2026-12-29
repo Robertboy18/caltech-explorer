@@ -1,4 +1,11 @@
+import { wilsonGateBarrier, wilsonPavilions, courtWall } from './wilsonGate'
 import { hedge, vines } from './walkDetails'
+import { lindeCourt } from './lindeCourt'
+import { lindeFittings } from './lindeFittings'
+import { lindeLeaves } from './lindeLeaves'
+import { armsPortal } from './armsPortal'
+import { armsLanding } from './armsSteps'
+import { southDeck } from './armsCrown'
 // The July 2026 campus map places 27 opposite 25 and 23. Endpoints follow
 // campus.json. Bay counts, reveals and dome profile are photographic estimates.
 // https://www.gps.caltech.edu/about/visit (North Mudd)
@@ -9,29 +16,36 @@ const fronts = {
 }
 const depth = 3.55, spring = 2.35, ceiling = 4.22
 const stucco = '#f2e3ca', cream = '#fff2da', sandstone = '#d3b995'
+const merkinBay = fronts['027'][4] - 7
 
 // Estimated curb sizes, staggered seat walls and Wilson gate from both directions.
+// The large tree sits in a raised square with a coping at Y1.44.
+// The second trunk is across the walk, in the low border of the grove.
+// At the broad beds the surveyed surface already includes the raised soil.
+// The fourth value fixes the cap in world coordinates instead of stacking
+// a second rise on top. The north bed leaves room for the gallery bench.
+const merkinWell = [-152.35,81.4,2.7,1.44]
+export const northWell = [-124,83.45,2.58,1.39]
+export const bracedWell = [-110.515,99.55,2.69,1.435]
 export const treeWells = [
   [-210,86,1],[-208,96,1],[-198,86,1],[-198,96,1],[-184,84,3],[-184,97,1],
-  [-170,97,2.8],[-161,84,2.7],[-154,97,1],[-141,84,2.6],[-137,97,2.7],
-  [-124,84,2.6],[-118,97,2.7],[-110,84,1],
+  [-170,97,2.8],[-178.52,97.57,.91],[-154,97,1],merkinWell,[-137,97,2.7],
+  northWell,bracedWell,
 ]
-const bollards=[-2.1,-.7,.7,2.1]
 export function courtPlanting(x, z) {
   return x > -213 && x < -104 && z > 78 && z < 106
 }
-export function wellBarrier(x, z, height, pad) {
-  const u=Math.abs(x+218.3), v=Math.abs(z-113)
-  if(Math.max(u,v)<2.9+pad)
-    return height<7.72 && (height>=5.4 || (Math.max(u,v)>1.66-pad &&
-      (Math.min(u,v)+pad)**2+Math.max(0,height-3.04)**2>=1.66**2))
-  if(Math.abs(x+218)<.52+pad){
-    const d=Math.abs(z-91.1)
-    if(d>2.96-pad && d<(z<91.1?11.12:18.86)+pad && height<(d<4+pad?1.86:1.08))return true
-    if(height<.86 && Math.abs(x+218)<.068+pad && bollards.some(k=>Math.abs(z-91.1-k)<.068+pad))return true
-  }
-  return courtPlanting(x, z) && treeWells.some(([a, c,r]) =>
-    Math.max(Math.abs(x - a), Math.abs(z - c)) < (height < (r>1?.48:.12) ? r : height < 6 ? 0.17 : 0) + pad && height < 6)
+export function wellBarrier(x, z, height, pad, bottom, top) {
+  if (wilsonGateBarrier(x,z,height,pad,bottom,top)) return true
+  return courtPlanting(x, z) && height < 6 && treeWells.some(well => {
+    const [a,c,r,cap] = well
+    const wide = cap !== undefined
+    const low = wide && bottom !== undefined ? bottom < cap : height < (r>1?.48:.12)
+    // Above these rims the leaning trunks, brace and lights carry their own contacts.
+    if (!low && bottom !== undefined && (well === bracedWell || well === northWell)) return false
+    const radius = low ? r + (wide ? .155 : 0) : .17
+    return Math.max(Math.abs(x - a), Math.abs(z - c)) < radius + pad
+  })
 }
 
 // Carve the gallery out of the surveyed footprint, including the corner
@@ -50,10 +64,11 @@ export function galleryOpen(o, x, z, y) {
   if (o.code === '027' && h < ceiling && x > -216.65 && x < -211.5 &&
       z > 74.32 && z < 77.12) return true
   if (o.code === '027' && x < -212.15) {
+    if(x > -215.39) return h<4.12
     const u = Math.abs(x + 218.3), v = Math.abs(z - 75.32)
-    if (h >= 5.4) return false
-    if (u < 2.25 && v < 2.25) return true
-    return Math.min(u, v) ** 2 + Math.max(0, h - 3.04) ** 2 < 1.66 ** 2
+    if (h >= 4.69) return false
+    if (Math.max(u,v)<1.66) return true
+    return Math.min(u, v) ** 2 + Math.max(0, h - 2.75) ** 2 < 1.66 ** 2
   }
   const [a, b, end, last, n] = f
   const t = (x - a) / (end - a), d = (b + (last - b) * t - z) * Math.sign(end - a)
@@ -64,7 +79,7 @@ export function galleryOpen(o, x, z, y) {
     offset ** 2 + Math.max(0, h - spring) ** 2 < (pitch / 2 - 0.41) ** 2
 }
 
-function arch(b, pos, u, y, radius, top, thickness) {
+function arch(b, pos, u, y, radius, top, thickness, trim = true) {
   // A returned plaster lip and shaded intrados read from inside the walk,
   // too. Keep the inner radius identical to the collision profile.
   const segments=24
@@ -76,6 +91,7 @@ function arch(b, pos, u, y, radius, top, thickness) {
     b.quad(A, C, c, a, '#d8c3a6',.67)
     for (const [l, r] of [[a,c],[A,C]])
       b.quad(l, r, [r[0], top, r[2]], [l[0], top, l[2]], stucco)
+    if (!trim) continue
     const p=point(j,radius,.046),q=point(j+1,radius,.046)
     const r=point(j,radius+.105,.046),s=point(j+1,radius+.105,.046)
     b.quad(a,c,q,p,sandstone)
@@ -91,6 +107,20 @@ function arch(b, pos, u, y, radius, top, thickness) {
   }
 }
 
+function courtSash(plane,box) {
+  return function sash(u,y,w,h,d=0,columns=4){
+    const steel='#412e29'
+    plane(u-w/2,y,w,h,d+.02,'#262120')
+    plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
+    for(let i=1;i<columns;i++){
+      const bar=i*2===columns?.055:.022
+      plane(u+w*(i/columns-.5)-bar/2,y,bar,h,d+.055,steel)
+    }
+    for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
+    box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
+  }
+}
+
 // Use the Bechtel Mall bays on the other Arms and Linde Laboratory walls.
 // Bay spacing outside the gallery is estimated from its nine arches.
 function mallBays(len, plane, box, lab, gallery=false) {
@@ -99,12 +129,19 @@ function mallBays(len, plane, box, lab, gallery=false) {
     [8.5,.19,.22,sandstone], [8.65,.13,.28,cream],
     [11.86,.14,.16,sandstone], [12,.12,.21,cream], [13,.18,.14,cream],
   ]) {
-    // The west Kerckhoff stair and adjoining windows interrupt the belt course.
-    if(gallery && lab==='027' && y>8){
-      const pitch=len/fronts[lab][4]
-      const left=7*pitch, right=(y<9?12:8)*pitch
-      box(left/2,y,left,h,0,d*2,color)
-      box((len+right)/2,y,len-right,h,0,d*2,color)
+    // The upper courses stop at the west stair. Leave the plaster over
+    // the Merkin arch and the two adjacent bays free for the lettering.
+    // They also stop at the narrow surround and crown over its west pier.
+    if(gallery && lab==='027'){
+      const count=fronts[lab][4], pitch=len/count
+      const half=y>12.5?.5:.7/pitch
+      const gaps=y>8?[[7,y<9?12:8],[merkinBay-half,merkinBay+half]]:[[merkinBay-1,merkinBay+2]]
+      let left=0
+      for(const [first,last] of [...gaps,[count,count]]){
+        const right=first*pitch
+        box((left+right)/2,y,right-left,h,0,d*2,color)
+        left=last*pitch
+      }
     }else box(len/2, y, len, h, 0, d*2, color)
   }
   function window(u, y, w, h, s) {
@@ -116,17 +153,7 @@ function mallBays(len, plane, box, lab, gallery=false) {
     box(u,y-.06,w+.31,.12,s+.08,.24,sandstone)
     box(u,y+h+.08,w+.29,.16,s+.07,.22,cream)
   }
-  function sash(u,y,w,h,d=0){
-    const steel='#412e29'
-    plane(u-w/2,y,w,h,d+.02,'#262120')
-    plane(u-w/2+.07,y+.07,w-.14,h-.14,d+.04,'#526070')
-    for(let i=1;i<4;i++){
-      const bar=i===2?.055:.022
-      plane(u+w*(i-2)/4-bar/2,y,bar,h,d+.055,steel)
-    }
-    for(let i=1;i<6;i++)plane(u-w/2,y+h*i/6,w,i===4?.055:.024,d+.06,steel)
-    box(u,y+h+.01,w+.03,.065,d+.05,.11,'#766459')
-  }
+  const sash = courtSash(plane,box)
   function upper(u, paired) {
     if(lab!=='024'){
       sash(u,5.02,1.43,2.37)
@@ -157,9 +184,72 @@ function entrance(o,u,pos,ground,box,plane){
   box(u,y+3,2.52,.15,.51,1.19,cream)
 }
 
+// Small pale lobes and a boss on a shadowed square, drawn with wall boxes
+// so faces without the batch can use them too. Relief depth is estimated.
+export function carvedMotif(box,u,y,r=.27){
+  box(u,y,2*r,2*r,.05,.1,'#918370')
+  for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+    const size=r*(dx&&dy?.32:dx||dy?.5:.46)
+    box(u+dx*r*.62,y+dy*r*.62,size,size,dx||dy?.11:.13,.08,cream)
+  }
+}
+
+// Kerckhoff's exposed north return, from the Alles corner to Wilson.
+// Window centers are campus x, read from bfudwF9ideA at 70.85 seconds.
+const northReturn={
+  corner:-183.13, end:-212.18,
+  broad:[-185.1,-189.9,-194.6,-199.2],
+  groups:[-203.9,-208.2], // The second group is estimated.
+  spacing:1.2, spacer:-206.05,
+}
+// The exposed part ends at the Alles corner, partway along a single
+// 70 m GIS edge. Preserve the bays east of it and the full-wall ground floor.
+function northStart(o,len,pos){
+  if (o.code!=='027') return Infinity
+  const [x,,z]=pos(0,0,0), [end,,Z]=pos(len,0,0)
+  if (Math.abs(end-northReturn.end)>.1 || Math.abs(Z-56.31)>.1 ||
+      Math.abs(z-Z)>.15 || x<northReturn.corner-.01) return Infinity
+  return (x-northReturn.corner)*len/(x-end)
+}
+function returnBays(box,pos,upper,sash){
+  const {broad,groups,spacing,spacer}=northReturn
+  const along=x=>pos(0,0,0)[0]-x
+  for(const x of broad)upper(along(x))
+  for(const x of groups){
+    sash(along(x),5.03,1.48,2.1)
+    for(const j of [-1,0,1])sash(along(x)+j*spacing,8.76,.68,2.61)
+  }
+  for(const y of [9.23,10.06,10.89])carvedMotif(box,along(spacer),y,.31)
+}
+
 export function labSides(o,i,len,plane,box,pos,ground){
   if(o.code==='037')return lindeHall(o,i,len,plane,box,pos,ground)
   const arms=o.code==='025'
+  if(arms && i>=3 && i<=5){
+    // Low two-storey wing. The east side repeats the filmed west sash.
+    const crown=southDeck-o.base
+    plane(0,-4,len,crown+4,0,stucco)
+    const trim=(u,w)=>{
+      box(u,crown-.23,w,.066,.04,.16,'#a59886')
+      box(u,crown-.15,w,.11,.061,.2,cream)
+    }
+    if(i===4){
+      armsPortal(box,len/2,armsLanding-o.base)
+      // Keep the projecting cornice clear of the door's raised crown.
+      const end=len/2-1.34
+      trim(end/2,end)
+      trim(len-end/2,end)
+    }else{
+      trim(len/2,len)
+      const sash=courtSash(plane,box)
+      for(const j of [.5,1.5,2.5]){
+        const u=j*len/3
+        sash(u,2.5-o.base,1.43,2.27)
+        sash(u,5.92-o.base,1.43,2.37)
+      }
+    }
+    return true
+  }
   const kerckhoff=o.code==='027'
   if(!arms && !kerckhoff && o.code!=='024')return false
   // Keep the eastern exit of the Arms gallery open.
@@ -167,18 +257,21 @@ export function labSides(o,i,len,plane,box,pos,ground){
   plane(0,ceiling,len,o.h-ceiling,0,stucco)
   const start=(kerckhoff&&i===2)||(arms&&i===1) ? depth : 0
   plane(start,-4,end-start,ceiling+4,0,stucco)
-  const {window,upper}=mallBays(len,plane,box,o.code)
+  const {window,upper,sash}=mallBays(len,plane,box,o.code)
   if(len<2.6)return true
   const n=Math.round(len/4.2), pitch=len/n
   // Keep doors aligned with their existing stair landings.
   const oldCount=Math.round(len/(arms?4.4:4))
   const door=oldCount>=4 ? (Math.floor(oldCount/2)+.5)*len/oldCount : -10
   if(door>0)entrance(o,door,pos,ground,box,plane)
+  // The north return has its own upper bays above the regular ground floor.
+  const cutoff=northStart(o,len,pos)
   for(let j=0;j<n;j++){
     const u=(j+.5)*pitch
-    upper(u,pitch>3 && (j<3 || j>=n-3))
+    if(u<cutoff)upper(u,pitch>3 && (j<3 || j>=n-3))
     if(u>start+.83 && u<end-.83 && Math.abs(u-door)>1.85)window(u,.81,1.25,1.93,0)
   }
+  if(cutoff<len)returnBays(box,pos,upper,sash)
   return true
 }
 
@@ -191,10 +284,21 @@ function lindeHall(o,i,len,plane,box,pos,ground){
     [h-1.22,.12,.19,trim],[h-1.98,.08,.08,trim]]){
     box(len/2,y,len,H,0,d*2,c)
   }
-  if(len<2.35)return true
+  if(len<2.35){
+    // Only the short recessed face on the north side has the glazed doors.
+    if(i===5){
+      const [x,,z]=pos(len/2,0,.44)
+      const east=Math.sign(pos(len,0,0)[0]-pos(0,0,0)[0])
+      lindeLeaves(box,len,ground(x,z)-o.base,east)
+    }
+    return true
+  }
+  const fitted = (i===3 || i===7) && lindeFittings(i,len,box,ground(-2.705,127.01)-o.base)
   if(len>5){
     for(const u of [.66,len-.66]){
-      box(u,h/2-1,1.32,h+2,.06,.18,plaster)
+      // Leave the two lamp returns flush up to the gallery ceiling.
+      const low=fitted && (i===3 ? u>len-1 : u<1) ? 5.12-o.base : -2
+      box(u,(h+low)/2,1.32,h-low,.06,.18,plaster)
       box(u,h-1.08,1.47,.22,.17,.37,trim)
       for(const side of [-1,1])
         for(const y of [h-1.9,h-2.88])
@@ -253,12 +357,14 @@ function triplet(b,pos,u,box,sash,ornate){
 // Projecting stair bays seen from Bechtel Mall. Depth, stepped stonework
 // and the relief pattern are estimates from the three courtyard photos.
 function stairBay(b,pos,u,box,sash){
-  box(u,9.52,4.12,10.24,-.25,1.9,stucco)
+  const foot=4.4
+  box(u,(14.64+foot)/2,4.12,14.64-foot,-.25,1.9,stucco)
   box(u,14.65,4.23,.14,-.25,2.02,cream)
   box(u,13.52,4.24,.14,.7,.23,sandstone)
   for(const sign of [-1,1]){
     box(u+sign*.79,9.28,.16,8.44,.76,.17,cream)
-    box(u+sign*1.75,9.02,.29,9.07,.73,.12,stucco)
+    const low=4.485
+    box(u+sign*1.75,(13.555+low)/2,.29,13.555-low,.73,.12,stucco)
   }
   for(const y of [6.4,10.08]){
     sash(u,y,.94,2.37,.7)
@@ -276,6 +382,52 @@ function stairBay(b,pos,u,box,sash){
   for(const x of [-1.39,0,1.39])rosette(b,pos,u+x,13.52,x===0?.62:.42,.94)
 }
 
+// The south walk at 22:26–22:30 looks through the outer arcade to a
+// second, plain arch. The tiled steps and closed doors are entirely behind
+// the gallery boundary. Rise and run are estimates. The floor here is
+// about 9 cm below the building datum in the terrain mesh.
+function merkinStair(b, o, u, len, plane, box, pos) {
+  const radius = 1.27, width = 2 * radius, spring = 2.42
+  const count = 7, rise = 0.157, run = 0.29, floor = -0.09
+  const toe = depth + 0.01, end = toe + count * run, back = end + 0.62
+  const landing = floor + count * rise
+  const wood = '#493129', tile = '#88564a', iron = '#38302e'
+  plane(0, -2, u - radius, ceiling + 2, -depth, '#b69b79')
+  plane(u + radius, -2, len - u - radius, ceiling + 2, -depth, '#b69b79')
+  arch(b, (x, y, r) => pos(x, y, r - depth), u, spring, radius, o.base + ceiling, back - depth, false)
+  plane(u - radius, -2, width, ceiling + 2, -back + 0.015, '#bb9f82')
+  for (let i = 0; i < count; i++) {
+    const y = floor + i * rise, front = -toe - i * run
+    box(u, y + rise / 2, width, rise, front - run / 2, run, tile)
+    plane(u - radius, y + rise - 0.015, width, 0.015, front + 0.007, '#ac8170')
+    for (let j = -3; j <= 3; j++)
+      plane(u + j * width / 8, y, 0.012, rise - 0.015, front + 0.007, '#c6a696')
+  }
+  box(u, landing - 0.14, width, 0.28, -back + 0.31, 0.62, tile)
+  box(u, landing + 1.09, 1.95, 2.18, -back + 0.025, 0.15, wood)
+  for (const s of [-1, 1]) {
+    const x = u + s * radius
+    const at = (y, r, inset = 0) => pos(x - s * inset, y, -r)
+    b.quad(at(-2, depth), at(-2, back), at(spring, back), at(spring, depth), '#c7ae8e')
+    const low = floor + 1, high = landing + 0.87
+    const rail = (y, r) => [at(y, r, 0.07), at(y, r, 0.11),
+      at(y + 0.05, r, 0.11), at(y + 0.05, r, 0.07)]
+    const foot = rail(low, depth + 0.1), head = rail(high, end)
+    for (let j = 0; j < 4; j++) {
+      const next = (j + 1) % 4
+      b.quad(foot[j], foot[next], head[next], head[j], iron)
+    }
+    for (const [r, y] of [[depth + 0.1, low], [end, high]])
+      box(x - s * 0.05, y + 0.025, 0.12, 0.05, -r, 0.048, iron)
+    const leaf = u + s * 0.45
+    box(leaf, landing + 0.47, 0.76, 0.69, -back + 0.109, 0.04, '#37241f')
+    box(leaf, landing + 1.5, 0.74, 1.1, -back + 0.109, 0.04, '#263c41')
+    box(leaf, landing + 1.5, 0.04, 1.1, -back + 0.14, 0.04, wood)
+    for (const y of [1.32, 1.68])
+      box(leaf, landing + y, 0.74, 0.035, -back + 0.146, 0.04, wood)
+  }
+}
+
 function flushBay(b,pos,u,box,sash){
   box(u,13.82,4.05,1.75,-.92,1.88,stucco)
   box(u,13.53,4.22,.17,.07,.24,sandstone)
@@ -286,20 +438,25 @@ function flushBay(b,pos,u,box,sash){
 }
 
 export function labFront(b, o, len, plane, box, pos) {
+  if (o.code === '024' && lindeCourt(b, o, len, plane, box, pos)) return true
   const f = fronts[o.code]
   if (!f || Math.abs(pos(0,0,0)[0] - f[0]) > .01 || Math.abs(len - Math.abs(f[2]-f[0])) > .01) return false
   const n = f[4], pitch = len / n
   plane(0, ceiling, len, o.h - ceiling, 0, stucco)
-  plane(0, -2, len, ceiling+2, -depth, '#b69b79')
+  const merkin = o.code === '027'
+  if (!merkin) plane(0, -2, len, ceiling+2, -depth, '#b69b79')
   box(len/2, ceiling+.1, len, .2, -depth/2, depth, '#dec6a3')
   const {window,upper,sash}=mallBays(len,plane,box,o.code,true)
   // Mudd has an even number of arches but an odd number of window bays.
   const count=o.code==='023'?13:n
-  const stair=o.code==='027'?count-7:Math.floor(count/2)
+  const stair=merkin?merkinBay:Math.floor(count/2)
   for(let i=0;i<count;i++){
     const center=(i+.5)*len/count
     const west=o.code==='027'?i:count-1-i
-    if(i===stair)stairBay(b,pos,center,box,sash)
+    // Film at 1347.1 and 1349.8 seconds: a narrow sash over the west pier,
+    // then plain plaster above the sign as far as the next regular sash.
+    if(merkin && i===stair)flushBay(b,pos,i*pitch,box,sash)
+    else if(i===stair)stairBay(b,pos,center,box,sash)
     else if(o.code!=='025' && west<3){
       triplet(b,pos,center,box,sash,true)
       if(west!==1){
@@ -310,6 +467,10 @@ export function labFront(b, o, len, plane, box, pos) {
     else if(o.code==='027' && (i===10 || i===11)){
       triplet(b,pos,center,box,sash,false)
       if(i===10)rosette(b,pos,11*pitch,10.58,.52,.14)
+    }else if(o.code==='027' && i===n-1){
+      // D139 at 1321: the last top light is a pair about a pale pier.
+      sash(center,5.02,1.43,2.37)
+      for(const side of [-1,1])sash(center+side*.42,8.73,.62,2.13,0,2)
     }else upper(center)
   }
   for (let i=0;i<=n;i++) {
@@ -321,12 +482,17 @@ export function labFront(b, o, len, plane, box, pos) {
     box(x,.216,.94,.066,-.34,.795,cream)
     if (i===n) break
     const u=x+pitch/2
-    if(i%5!==3){
+    // The vine canopy ends on the west side of the bay before the sign.
+    const nearSign = merkin && i >= merkinBay - 2 && i <= merkinBay + 1
+    if(nearSign ? i < merkinBay : i%5!==3){
       const [X,Y,Z]=pos(x,4.4,.31)
-      vines(b,X-(o.code==='027'?0:pitch),Y,Z,pitch,i%3?1.25:2.4)
+      const width = merkin && i===merkinBay-1 ? pitch*0.45 : pitch
+      vines(b,X-(merkin?0:pitch),Y,Z,width,i%3?1.25:2.4)
     }
     arch(b,pos,u,spring,pitch/2-.41,o.base+ceiling,.68)
-    if (i%6===2) {
+    if (merkin && i===merkinBay) merkinStair(b, o, u, len, plane, box, pos)
+    else if (merkin && i===n-1) window(u,.87,1.59,1.88,-depth)
+    else if (i%6===2) {
       box(u,1.26,1.78,3.12,-depth+.05,.16,'#593528')
       for (const side of [-1,1])
         plane(u+side*.41-.31,1,.62,1.59,-depth+.15,'#263c41')
@@ -338,83 +504,72 @@ export function labFront(b, o, len, plane, box, pos) {
   return true
 }
 
-export function pavilion(b,y) {
-  gate(b,y,75.32)
+export function pavilion(b,y){
+  wilsonPavilions(b,arch,y)
 }
 
-function gate(b,y,z){
-  const x=-218.3
-  for(const a of [-1,1]) for(const c of [-1,1])
-    b.box(x+a*2.28,y+2.38,z+c*2.28,1.24,6.06,1.24,stucco)
-  for(const s of [-1,1]){
-    arch(b,(u,v,d)=>[x+u,y+v,z+s*(2.9+d)],0,3.04,1.66,y+5.4,1.24)
-    arch(b,(u,v,d)=>[x+s*(2.9+d),y+v,z+u],0,3.04,1.66,y+5.4,1.24)
+export function muddGate(b){
+  wilsonPavilions(b,arch)
+}
+
+function treeBrace(b, x, y, z) {
+  // The support rises from the north side to the leaning trunk. Its exact
+  // angle and the small vents in the east return are estimates.
+  const foot = z - 1.83, dz = 1.42, rise = 2.63
+  b.box(x,y+rise/2-.035,foot+dz/2,.093,Math.hypot(dz,rise),.093,'#393933',0,0,Math.atan2(dz,rise))
+  for (let i=0;i<10;i++) {
+    b.contacts?.box(x,foot+(i+.5)*dz/10,.093,dz/10+.094,0,y-.06+i*rise/10,y+(i+1)*rise/10+.01)
   }
-  b.box(x,y+5.57,z,5.85,.36,5.85,cream)
-  b.box(-213.77,y+4.33,z,3.3,.42,5,stucco)
-  for(const s of [-1,1]){
-    b.box(x+s*2.69,y+5.93,z,.43,.58,5.82,stucco)
-    b.box(x,y+5.99,z+s*2.68,5.7,.51,.45,stucco)
-  }
-  b.cyl(x,y+5.85,z,2.7,.32,stucco)
-  // The green glazed courses and stepped parapet follow the Wilson
-  // Avenue photo. Tile widths and the dome profile are estimates.
-  const point=(i,j,offset=0)=>{
-    const phi=i*Math.PI/38, theta=j*Math.PI/36
-    const r=(2.58+offset)*Math.cos(phi)
-    return [x+r*Math.cos(theta),y+6+(1.72+offset)*Math.sin(phi),z+r*Math.sin(theta)]
-  }
-  const tiles=['#558d88','#669d94','#73a399','#61958e','#608f8b']
-  for(let i=0;i<19;i++)for(let j=0;j<72;j++){
-    b.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),tiles[(i*17+j*3+i*j)%tiles.length])
-    b.quad(point(i,j,.01),point(i+.064,j,.01),point(i+.064,j+1,.01),point(i,j+1,.01),'#436e68')
-  }
-  for(const s of [-1,1])for(const t of [-1,1]){
-    for(const [v,size,height,c] of [[.22,1.35,.51,sandstone],[2.86,1.34,.08,sandstone],[2.97,1.43,.14,cream]]){
-      b.box(x+s*2.28,y+v,z+t*2.28,size,height,size,c)
-    }
-  }
-  for(const s of [-1,1]){
-    const profile=t=>6.23+.49*Math.exp(-t*t*3)+.16*Math.exp(-Math.pow(Math.abs(t)-1.96,2)*9)
-    for(let i=-16;i<16;i++){
-      const p=(j,h,d)=>[x+s*d,y+h,z+j*.182]
-      const h=profile(i*.182),v=profile((i+1)*.182)
-      b.quad(p(i,6.2,2.97),p(i,h,2.97),p(i+1,v,2.97),p(i+1,6.2,2.97),stucco)
-      b.quad(p(i,h,2.97),p(i,h,2.4),p(i+1,v,2.4),p(i+1,v,2.97),cream)
-    }
+  for (const s of [-1,1]) {
+    // The grade rises about 30 cm from one end of the cap to the other.
+    const center = y - (s > 0 ? .061 : .147)
+    b.box(x+2.809,center,z+s*1.31,.016,.108,.365,'#a39683')
+    for (let i=-2;i<=2;i++) b.box(x+2.82,center,z+s*1.31+i*.062,.012,.082,.026,'#786f5e')
   }
 }
 
-export function muddGate(b,ground){
-  gate(b,ground(-218.3,113),113)
+function northTreeLights(b, x, y, z, ground) {
+  for (const s of [-1,1]) {
+    const a = x + s*1.48, c = z + s*.25
+    b.cyl(a,y+.115,c,.033,.25,'#3d413d')
+    b.box(a,y+.34,c,.134,.334,.148,'#2d3230',0,s*.29)
+    b.box(a-s*.047,y+.503,c,.102,.018,.119,'#a4a596',0,s*.29)
+    b.contacts?.circle(a,c,.128,y-.03,y+.536)
+  }
+  // Aggregate cylinder and metal top. Keep the cycleway clear on the south.
+  const u = -120.68, v = 85.67, base = ground(u,v)
+  b.cyl(u,base+.383,v,.318,.846,'#9f9a8c')
+  b.cyl(u,base+.826,v,.316,.058,'#655248')
+  b.cyl(u,base+.871,v,.249,.048,'#796358')
+  b.cyl(u,base+.9,v,.142,.015,'#2b2925')
+  b.contacts?.circle(u,v,.32,base-.06,base+.91)
 }
 
 export function wells(b,ground){
-  for(const k of bollards){
-    const z=91.1+k,y=ground(-218,z)
-    b.cyl(-218,y+.41,z,.065,.87,'#25212a')
-    b.cyl(-218,y+.78,z,.068,.09,'#ffe0a4')
-  }
-  for(const side of [-1,1]){
-    const z=91.1+side*3.46,y=ground(-218,z),length=side<0?7.66:15.4
-    b.box(-218,y+.78,z,1,2,1,stucco)
-    b.box(-218,y+1.81,z,1.1,.1,1.1,'#87796a')
-    b.box(-218.52,y+1.24,z,.06,.26,.62,'#62412c')
-    b.box(-218,y+.37,z+side*length/2,.39,1.35,length,stucco)
-    b.box(-218,y+1.06,z+side*length/2,.48,.08,length,sandstone)
-    hedge(b,ground,-217.46,z+side,0,side*(length-1),1.15)
-    for(const x of [-219.1,-220])hedge(b,ground,x,z+side*.53,0,side*(length-.94),1.36,true)
-  }
+  courtWall(b,ground)
   hedge(b,ground,-166,103,14,0,1.12,true)
   hedge(b,ground,-144,105,9,0,.88)
-  for(const [x,z,r] of treeWells){
-    const y=ground(x,z),h=r>1?.48:.12
-    b.box(x,y+h-.29,z,2*r,.43,2*r,'#644935')
+  // South edge of the lawn and the low return under the Arms arcade.
+  hedge(b,ground,-129.1,103.24,21.2,0,.74)
+  for (let i=0; i<20; i++) {
+    const x = -129.1 + (i+.5)*1.06, y = ground(x,103.24)
+    b.contacts?.box(x,103.24,i===0||i===19 ? 1.98 : 1.08,.96,0,y-.2,y+.8)
+  }
+  for(const well of treeWells){
+    const [x,z,r,cap] = well
+    const wide = cap !== undefined
+    const y = cap ?? (ground(x,z) + (r>1?.48:.12))
+    if(well===bracedWell)treeBrace(b,x,y-.08,z)
+    if(well===northWell)northTreeLights(b,x,y-.08,z,ground)
+    if(wide)b.contacts?.box(x,z,2*r+.31,2*r+.31,0,.72,y)
+    b.box(x,y-(wide ? .295 : .29),z,2*r,.43,2*r,'#644935')
+    const wall = wide ? .688 : .64
+    const center = y - .03 - wall/2
     for(const s of [-1,1]){
-      b.box(x,y+h-.35,z+s*r,2*r,.64,.23,stucco)
-      b.box(x+s*r,y+h-.35,z,.23,.64,2*r,stucco)
-      b.box(x,y+h-.04,z+s*r,2*r+.31,.082,.31,'#998e82')
-      b.box(x+s*r,y+h-.04,z,.31,.082,2*r-.31,'#998e82')
+      b.box(x,center,z+s*r,2*r,wall,.23,stucco)
+      b.box(x+s*r,center,z,.23,wall,2*r,stucco)
+      b.box(x,y-.04,z+s*r,2*r+.31,.082,.31,'#998e82')
+      b.box(x+s*r,y-.04,z,.31,.082,2*r-.31,'#998e82')
     }
   }
 }

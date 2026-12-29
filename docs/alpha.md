@@ -449,6 +449,16 @@ The server runs a 50 ms simulation step while occupied. Clients predict movement
 
 This eight-person prototype accepts map jumps and uses simplified collision data. It cannot guarantee cheat prevention or identical pixel-level animation. Background tabs may throttle. When walkable geometry changes, regenerate the survey with `node scripts/bake-room-motion.mjs` and refresh seat positions with `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js`. The static build omits both manifests.
 
+A flight can round a corner between network updates. The client sends at most eight intermediate positions with a bent flight sample. Straight flight keeps the usual payload. The room verifies each segment and counts the total distance and climb against the existing speed budget. If two updates arrive together, the room preserves the shared turn. Peers receive only the accepted pose.
+
+At narrow exterior entrances, the survey samples a 12.5 cm grid. A position chosen by the room must clear all four corners. Bike arrivals also check the wheel positions. The flight survey retains individual wall and ceiling heights at Fleming’s west passage and the stepped edges of Bechtel, where metre cells alone miss the wall. Rebuild the route graph along with the outdoor survey so that buddies and visitors share the new detours.
+
+Indoor movement and arrival use different checks on the same quarter-metre grid. A person can walk along the open edge of a cell beside a chair. When two people arrive at the same spot, the server moves the second person to a clear cell connected to the entrance. It avoids automatic exit triggers and closed partitions. If the usual rings miss a narrow aisle, the server checks nearby cell centers within four metres. Teammate jumps also require clear space. These checks leave exact movement and detailed geometry in the browser.
+
+A seat beside a partition can restrict which side offers the prompt. The shared seat list stores the optional approach rectangle after the two seat coordinates, all in millimetres. Refresh that list with `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js` whenever a seat or its approach moves. Check both sides of the partition and confirm that a second player can sit after the first stands.
+
+After an indoor layout change, `node scripts/bake-room-motion.mjs --interiors` updates both indoor masks without replacing outdoor measurements. Check the new arrivals, seat positions and room keys with `npx vitest run tests/{diningArrivals,roomMasks,roomMotion,seatManifest,teleport}.test.js`. The room server and client should use the same survey revision.
+
 ### Hosted rooms on Pages
 
 GitHub Pages stays solo. Only the exact HTTPS origins `caltech.world`, `www.caltech.world` and `caltech-world.pages.dev` can show **Play together** on a hosted build. The site checks `/_room/status` in parallel with loading. A missing binding, offline connection, redirect, HTML fallback or protocol mismatch keeps the button hidden. The room client loads after a successful response. The offline installer stays available.

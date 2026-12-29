@@ -77,12 +77,13 @@ function skyline() {
 }
 const surface = new Set([
   '#40505a', '#526070', '#405253', // Throop Memorial Garden labs
+  '#27353c', '#93a9aa', // Linde west entrance and steel casements
   '#405155', // Bridge Annex
   '#626565', // Beckman Institute
   '#374955', // South Houses
   '#526357', '#405b65', // Schlinger behind the sunshades
   '#384447', // Beckman Labs and Baxter
-  '#282d30', // Beckman Auditorium
+  '#282d30', '#b9cbd3', // Beckman Auditorium entrance and ticket windows
   '#27343b', // Holliston windows and entry glazing
   '#688399', '#2e4044', // Morrisroe
   '#26383e', '#304047', '#38454a', '#384b51', '#63777d', '#79898c', // Dining
@@ -108,6 +109,8 @@ const surface = new Set([
 ])
 const finishes = new Map([...surface].map((c) => [c, 1]))
 for (const c of patioTeak) finishes.set(c, 21)
+// Satin door frames share the metal atlas without the weathering on exposed zinc.
+for (const c of ['#c6c8c4', '#bbb9b1']) finishes.set(c, 22)
 for (const c of [
   '#874e3e', '#744638', '#9e6050', '#855142', '#915848', '#804437', '#a56550', '#935443', '#9f6251',
   '#ab683c',
@@ -150,10 +153,17 @@ finishes.set('#182c50',5)
 finishes.set('#243046',5)
 finishes.set('#333842',5)
 finishes.set('#494b4e',5)
+// Behavioral Biology. Carry the bronze door reflection across the folded
+// transom and the six tinted bands up to the dark reveal at the eave.
+for (const c of ['#393635','#28313d','#323e4d','#3c4b5d','#485a6f','#3d4c5e','#303c4c'])
+  finishes.set(c,5)
 // Glazing recessed below Catalina's timber galleries.
 finishes.set('#232323',17)
 finishes.set('#262727',17)
 finishes.set('#242625',18)
+// Screened glass by the Bechtel entrance on Moore Walk.
+finishes.set('#627b70',17)
+finishes.set('#91a493',17)
 finishes.set(umbrellaOrange,19)
 finishes.set('#29262a',5) // Bronze-framed glass doors at Braun Athletic Center.
 finishes.set('#794837',6)
@@ -163,6 +173,7 @@ finishes.set('#f8f7f2',9)
 finishes.set('#f9f3da',10)
 // Coarse, exposed aggregate on Baxter and the cast bronze by the ponds.
 finishes.set('#d5c3a3', 11)
+finishes.set('#c4b8a9', 24) // Aggregate across the reflecting pool
 // Broad Center's coursed limestone. Block sizes are estimated from 2011 photos.
 finishes.set('#f1e9d6', 20)
 for (const c of [
@@ -175,7 +186,9 @@ finishes.set('#6c4236', 13)
 finishes.set('#a46746',15) // North side of Olive Walk, brick planter walls.
 finishes.set('#96704d',16) // Dry mulch in the raised beds.
 // Burnished metal on the historic carriage.
-for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458']) finishes.set(c, 14)
+for (const c of ['#8f5440','#653a30','#b6805e','#5a4639','#766458','#937e62']) finishes.set(c, 14)
+// Polished granite at the base of Caltech Hall.
+finishes.set('#2c2d30', 23)
 export function isWindow(value) {
   const pane = value & 31
   return pane === 1 || pane === 5 || pane === 6 || pane === 7 || pane === 17 || pane === 18
@@ -245,7 +258,15 @@ export function glazing(shader, centerGrade) {
  vec4 weather=texture2D(grain,st*.109);
  vec4 tiny=texture2D(grain,st*.758);
  float fresnel=1.-clamp(abs(dot(eyeRay,worldN)),0.,1.);
- if(pane>19.5){
+ if(pane>22.5){
+   // Soft sky and tree reflections in the granite, with fine mottling
+   // that fades before it can shimmer from across the water.
+   vec3 r=reflect(eyeRay,bumpedWorld);
+   vec2 uv=vec2(.5+atan(r.z,r.x)*.159155,.5+.8*r.y);
+   vec3 reflection=texture2D(environmentStrip,uv,3.5).rgb;
+   outgoingLight*=1.+.24*(tiny.a-.5)*detail;
+   outgoingLight+=(vec3(.012,.012,.013)+reflection*vec3(.96,.92,.89)*(.063+.074*fresnel*fresnel))*(1.-.92*lamps);
+ }else if(pane>19.5){
    // Running-bond courses, about 0.75 m tall with 1.65 m blocks, and a
    // slightly different tone for each block.
    vec2 cell=wall/vec2(1.65,.75);
@@ -274,7 +295,11 @@ export function glazing(shader, centerGrade) {
    vec3 glass=mix(court*vec3(.085,.099,.108),roof*.58,smoothstep(.07,.61,ray.y));
    float blinds=.7+.3*cos(116.*wall.y)*(1.-smoothstep(.012,.038,fwidth(wall.y)));
    float curtain=step(17.5,pane)*(.84+.16*detail);
-   outgoingLight=vColor.rgb*.61+glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
+   // Pale screen backing is visible through the glass in daylight.
+   // Let it receive the moving tree shadow without shading the sky.
+   float screen=.66*step(.075,vColor.g)*(1.-lamps);
+   outgoingLight=mix(vColor.rgb*.61,outgoingLight,screen)
+      +glass*(.66+1.32*fresnel*fresnel)*(1.-.92*lamps);
    outgoingLight+=curtain*blinds*vec3(.028,.025,.021)*(1.-lamps);
    outgoingLight+=lamps*max(0.,glow)*vec3(.84,.49,.20);
  }else if(pane>15.5){
@@ -323,6 +348,7 @@ export function glazing(shader, centerGrade) {
  }else if(pane>9.5){
    outgoingLight=vec3(1.44,1.34,1.06);
  }else if(pane>8.5){
+   outgoingLight*=panelGain(max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)));
    outgoingLight*=1.+(.1*(weather.a-.5)+.045*(tiny.r-.5)-.235*cladding(pointOnWall,worldN))*detail;
  }else if((pane>.5&&pane<1.5)||pane>4.5){
    vec3 r=reflect(eyeRay,bumpedWorld);
@@ -408,6 +434,7 @@ export function glazing(shader, centerGrade) {
      surface+=.41*(fibers.a-.5)+.37*(fibers.r-.5);
      surface-=recess*.36;
    }else if(pane>2.5&&pane<3.5){
+     if(id==22) surface=1.+.065*fine;
      // Zinc and aluminium battens pick up cool sky light at grazing angles.
      outgoingLight+=(.02+.088*fresnel)*vec3(.67,.81,.97)*(1.-lamps);
    }else if(pane>3.5){

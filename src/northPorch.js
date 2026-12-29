@@ -1,3 +1,4 @@
+import { pageCenter, PAGE_AWNING } from './pageAwning'
 import { contactShade } from './contactShade'
 
 // The B23 slab extends beyond Lloyd's doors. These are scene heights,
@@ -20,9 +21,9 @@ export const pageDoor = [195.5, 83.012],
 // Tom Mannion's office, right of the Lloyd doors beside the terrace corner.
 // The position replaces two glazed bays of the return and is an estimate.
 // Page's second door, at the top of the courtyard steps that face Olive Walk.
-export const pageCourtDoor = [173.1, 59.23]
+export const pageCourtDoor = [pageCenter, PAGE_AWNING.doorZ]
 export function pageCourt({ x, z }) {
-  return Math.abs(x - pageCourtDoor[0]) <= 1.7 && z >= 59 && z <= 62.8
+  return Math.abs(x - pageCourtDoor[0]) <= 1.12 && z >= 59 && z <= 62.55
 }
 // Which of Page's doors someone is at. Its walls alone are not a way in.
 export function pageDoorAt(p) {
@@ -32,7 +33,7 @@ export function pageDoorAt(p) {
 // Where someone stands on coming out of either door, facing away from it.
 export const pageLandings = {
   porch: { x: 195.5, z: 84.4, yaw: Math.PI, pitch: 0 },
-  court: { x: 173.1, z: 60.1, yaw: Math.PI, pitch: 0 },
+  court: { x: pageCenter, z: 60.1, yaw: Math.PI, pitch: 0 },
 }
 export const officeDoor = [225.056, 84.158]
 
@@ -55,6 +56,15 @@ export function porchShade(ctx) {
   contactShade(ctx, 228.996, 85.941, 3.04, 0.86, 0.5)
 }
 
+const west = 186.515,
+  east = 231.979,
+  back = 83.256,
+  westReturn = 193.785,
+  eastReturn = 215.807,
+  north = 81.031
+export const porchDeck = 3.022
+export const porchSlabs = [[west, east, back, front], [westReturn, eastReturn, north, back]]
+
 export function northPorch(b, ground) {
   const solids = b.steps.solids
   function wall(x, z, w, d, bottom, top, color) {
@@ -63,19 +73,10 @@ export function northPorch(b, ground) {
   }
   // A single membrane. The raised coping follows the perimeter, with no
   // ridge at the joint between the court roof and the east–west canopy.
-  const west = 186.515,
-    east = 231.979,
-    back = 83.256,
-    westReturn = 193.785,
-    eastReturn = 215.807,
-    north = 81.031
-  function slab(x0, x1, z0, z1) {
-    wall((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, soffit, 3.022, '#bba790')
-  }
-  slab(west, east, back, front)
-  slab(westReturn, eastReturn, north, back)
+  for (const [x0, x1, z0, z1] of porchSlabs)
+    wall((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, soffit, porchDeck, '#bba790')
   function cap(x, z, w, d) {
-    wall(x, z, w, d, 3.022, 3.317, '#bba790')
+    wall(x, z, w, d, porchDeck, 3.317, '#bba790')
     b.box(x, 3.322, z, w + 0.026, 0.023, d + 0.026, '#8c795f')
   }
   for (const [x1, x2, z] of [
@@ -99,7 +100,25 @@ export function northPorch(b, ground) {
   // Preserve the six steps and turning landing at Page. The east–west
   // passage extends through the gap between the stairs and the letter boxes.
   wall(196.34, 82.043, 5.32, 1.886, y - 0.22, soffit, stone)
-  wall(193.863, 84.345, 0.282, 2.74, y - 0.25, soffit, stone)
+  // The small panel facing Lloyd is separate from the long mail bank
+  // opposite. Two rows of seven pale tabs are visible from the passage.
+  b.box(199.004, y + 0.416, 82.043, 0.012, 0.91, 1.88, '#b5aca0')
+  b.box(199.024, y + 1.137, 82.185, 0.054, 1.101, 1.136, '#695d50')
+  b.fine?.(() => {
+    for (const v of [0.87, 1.404]) {
+      for (let i = -3; i <= 3; i++) {
+        const z = 82.185 + i * 0.158
+        b.box(199.055, y + v, z, 0.018, 0.521, 0.149, '#967f68')
+        b.box(199.069, y + v + 0.079, z, 0.013, 0.043, 0.071, '#d6d0c3')
+      }
+    }
+  })
+  // In both the day and night views there is light beyond the top tread.
+  // Match the side handrail and keep the west drop closed to movement.
+  wall(193.863, 84.345, 0.282, 2.74, y - 0.25, y + 0.896, stone)
+  solids.box(193.863, 84.345, 0.282, 2.74, 0, y + 0.89, y + 1.916)
+  for (const z of [83.15, 84.32]) b.box(193.96, y + 1.39, z, 0.043, 0.994, 0.043, iron)
+  for (const v of [1.07, 1.88]) b.box(193.96, y + v, 84.24, 0.055, 0.06, 2.55, iron)
   wall(191.577, 85.757, 5.027, 0.216, y - 0.24, y + 0.887, stone)
   wall(218.654, 84.002, 6.577, 0.244, y - 0.25, soffit, '#cfb38e')
   for (let i = 0; i < 6; i++)

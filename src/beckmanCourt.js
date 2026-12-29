@@ -26,7 +26,7 @@ export function courtSteps(b,base,ground,x,z,dir){
       const u=X+dz*s*(width/2-.065), v=Z-dx*s*(width/2-.065)
       // A rail sits on a solid flight. From below, its supporting wall
       // extends down to the courtyard, not just one metre below the rail.
-      guard(b,u,v,dx,dz,length,low,high,start-.45,'#984b39')
+      guard(b,u,v,dx,dz,length,low,high,{ bottom: start-.45, cap: '#984b39' })
       // The painted handrail sits above a low plaster edge on each side.
       b.box(u+dx*length/2,(low+high)/2+.071,v+dz*length/2,
         Math.hypot(length,high-low),.269,.132,plaster,angle,Math.atan2(high-low,length))

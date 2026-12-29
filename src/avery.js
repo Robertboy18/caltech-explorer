@@ -1,5 +1,4 @@
 import { garage, drivewayBarrier } from './averyDrive'
-import { arch } from './labCourt'
 
 // Facilities traces the roofs. The southern arcade and the low cross-court
 // connector are open underneath. Join the two courts at the covered fence.
@@ -15,9 +14,11 @@ export function openAvery(o) {
 
 // North courtyard opening, between the two inside corners in openAvery.
 const fence = { left:159.38, right:168.51, z:-300.05 }
-const pitch=55.6/13
-// Mirror the Moore Walk arcade about the center of the covered walk.
-const arcadeRows=[-273.52,-277.28]
+const start=141.8, bays=13, pitch=55.6/bays, radius=pitch/2-.46
+// The courtyard ends at x=171.86 on the Facilities trace. East of there
+// the glazed wall itself backs the walk, with no second arcade over it.
+const street={z:-273.52,bays}, court={z:-277.28,bays:7}
+const arcadeRows=[street,court]
 const ends=[138.9,200.3]
 const towerPeak=10.97
 const iron='#292627', plaster='#f4ede0'
@@ -26,7 +27,7 @@ export function averyBarrier(x,z,h,pad){
   if(x<135||x>204||z<-301||z>-271) return false
   if(z<-294){
     if(x<146||x>169) return false
-    if(h>=3.3) return h<3.86 && z>=-300.1 && z<=-295.6
+    if(h>=3.3) return false // the sloped soffit has its own overhead contacts
     return Math.abs(z-fence.z)<.05+pad && x>=fence.left-pad && x<=fence.right+pad
   }
   if(z<-278-pad || z>-272+pad) return false
@@ -34,11 +35,50 @@ export function averyBarrier(x,z,h,pad){
     if(h>=3.25) return h<(a===ends[1]?towerPeak:6.25)
     if(Math.abs(x-a)>1.62-pad && Math.abs(z+275)>1.72-pad) return true
   }
-  if(x<141.8||x>197.4) return false
+  if(x<start||x>197.4) return false
   if(h>=4.4) return h<4.93
-  const offset=(x-141.8)%pitch-pitch/2
-  return arcadeRows.some(row=>Math.abs(z-row)<.37+pad) &&
-    (Math.abs(offset)+pad)**2+Math.max(0,h-2.25)**2>=(pitch/2-.46)**2
+  const offset=(x-start)%pitch-pitch/2
+  return arcadeRows.some(row=>Math.abs(z-row.z)<.37+pad && x<=start+row.bays*pitch+.46+pad) &&
+    (Math.abs(offset)+pad)**2+Math.max(0,h-2.25)**2>=radius**2
+}
+
+// Caltech Filming's April 2025 Avery arcade photo shows a flush plaster
+// face. Use the collision radius for both edges of the shaded underside.
+function plainArch(b,x,y,z){
+  const top=([u,,v])=>[u,y+4.4,v]
+  let front,back
+  for(let i=0;i<=24;i++){
+    const angle=Math.PI*i/24
+    const u=x-radius*Math.cos(angle), h=y+2.25+radius*Math.sin(angle)
+    const a=[u,h,z+.37], c=[u,h,z-.37]
+    if(i){
+      b.quad(front,a,top(a),top(front),plaster)
+      b.quad(c,back,top(back),top(c),plaster)
+      b.quad(front,back,c,a,'#ddcbb2')
+    }
+    front=a
+    back=c
+  }
+}
+
+// Lantern and channel dimensions are estimates. The glass and grille sit
+// within the post, away from the walking and riding clearance envelope.
+function pier(box,x,z,lit){
+  box(x,-.11,z,.92,1.1,.74)
+  box(x,3.335,z,.92,2.13,.74)
+  // A single back behind the recesses keeps the pier closed when the
+  // distant mesh drops the sides of thin horizontal strips.
+  box(x,1.355,z,.88,1.85,.59,'#e6d9c4')
+  if(!lit){
+    box(x,1.355,z,.92,1.75,.74)
+    return
+  }
+  for(const s of [-1,1]) box(x+s*.28,1.355,z,.36,1.75,.74)
+  const inward=Math.sign(-275.4-z)
+  box(x,1.97,z+inward*.314,.182,.454,.046,iron)
+  box(x,1.97,z+inward*.344,.137,.402,.014,'#f7efd9')
+  for(const h of [1.85,2.09]) box(x,h,z+inward*.357,.146,.017,.012,iron)
+  box(x,1.97,z+inward*.356,.012,.407,.01,iron)
 }
 
 export function avery(b,ground,sign){
@@ -47,12 +87,18 @@ export function avery(b,ground,sign){
   const box=(x,v,z,w,h,d,c=plaster)=>b.box(x,y+v,z,w,h,d,c)
   box(169.6,4.65,-275.4,55.6,.5,4.8)
   box(169.6,4.93,-275.4,55.7,.075,4.88,'#695446')
-  for(const z of arcadeRows) for(let i=0;i<=13;i++){
-    const outward = Math.sign(z+275.4)
-    const x=141.8+i*pitch
-    box(x,1.87,z,.92,5.06,.74)
-    for(const v of [.46,2.25]) box(x,v,z,1,.075,.82,'#cbbda9')
-    if(i<13) arch(b,(a,v,d)=>[a,y+v,z+outward*(.37+d)],x+pitch/2,2.25,pitch/2-.46,y+4.4,.74)
+  for(const row of arcadeRows) for(let i=0;i<=row.bays;i++){
+    const x=start+i*pitch
+    pier(box,x,row.z,i>0 && i<bays)
+    if(i<row.bays) plainArch(b,x+pitch/2,y,row.z)
+  }
+  // The transverse beams meet the courtyard piers or continue to the wall.
+  for(let i=1;i<bays;i++){
+    const x=start+i*pitch
+    const from=street.z-.37, to=i<=court.bays?court.z+.37:-277.64
+    const z=(from+to)/2, depth=from-to
+    box(x,4.315,z,.23,.17,depth,'#e9dcc7')
+    b.steps?.solids?.box(x,z,.23,depth,0,y+4.23,y+4.4)
   }
   // Three open faces at each end, with recessed lettering over the walk.
   for(const x of ends){
@@ -77,17 +123,53 @@ export function avery(b,ground,sign){
       b.box(x,y+5,-272,.68,.05,.08,'#38434c',0,i*Math.PI/24)
     }
   }
-  const base=ground(157,-296)-y
-  box(157.5,base+3.55,-297.85,22,.5,4.5)
-  box(157.5,base+3.84,-297.85,22.1,.095,4.58,'#81503b')
-  for(const x of [148.8,151.7,157.2,162.8,168.3])
-    box(x,base+1.4,-296,.38,3.85,.44)
+  courtCovers(b,ground)
   const {left,right,z}=fence
   const mid=(left+right)/2, width=right-left
   const floor=ground(mid,z)-y
   for(const v of [.2,2.65,3.06]) box(mid,floor+v,z,width,.075,.09,iron)
   const bars=Math.ceil(width/.15)
   for(let i=0;i<=bars;i++) box(left+i*width/bars,floor+1.41,z,.04,3.4,.04,iron)
+}
+
+// LA B23 samples fall from 7.65 to 7.2 m along the west gallery, and
+// from 8.25 to 7.2 m over the north one. Keep the posts under the tiles.
+function courtCovers(b,ground) {
+  const clay = '#974d39', lip = '#723c31'
+  const solids = b.steps?.solids
+  function pier(x,z,head) {
+    const foot = ground(x,z)-.24
+    b.box(x,(foot+head)/2,z,.32,head-foot,.34,plaster)
+    b.box(x,head-.11,z,.436,.184,.44,'#e9d8bf')
+    solids?.box(x,z,.32,.34,0,foot,head)
+  }
+  for (const west of [false,true]) {
+    const x = west ? 147.09 : 158.65
+    const z = west ? -285.83 : -297.85
+    const span = west ? 16.36 : 19.91
+    const depth = west ? 1.82 : 4.54
+    const tilt = west ? .47 : 1.08
+    const yaw = west ? Math.PI/2 : 0
+    const pitch = Math.atan2(tilt,depth)
+    const start = 7.18
+    const center = start + tilt/2
+    const along = Math.hypot(tilt,depth)
+    b.box(x,center,z,span,.12,along,clay,yaw,0,pitch)
+    b.box(x,center-.124,z,span,.158,along-.05,plaster,yaw,0,pitch)
+    const out = depth/2
+    b.box(x+(west?out:0),start-.02,z+(west?0:out),span+.033,.115,.103,lip,yaw)
+    b.box(x+(west?out-.24:0),start-.216,z+(west?0:out-.24),span,.185,.273,plaster,yaw)
+    // Subdivide the overhead contact only in the direction of the fall.
+    const slices = west ? 5 : 11
+    for (let i=0; i<slices; i++) {
+      const f = (i+.5)/slices, v = (.5-f)*depth
+      const h = start + f*tilt
+      solids?.box(x+(west?v:0),z+(west?0:v),span,depth/slices,yaw,
+        h-(i ? .27 : .37),h+.125)
+    }
+  }
+  for (const z of [-278.06,-281.58,-285.87,-289.95,-293.6]) pier(147.62,z,6.925)
+  for (const x of [148.98,151.7,157.2,162.8,168.3]) pier(x,-295.91,6.925)
 }
 
 // The southeast corner overlooks Moore Walk. The west end has the lower

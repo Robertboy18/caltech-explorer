@@ -62,6 +62,175 @@ function contacts(c, kit) {
   c.restore()
 }
 
+// Fine chips in the terrazzo. A local seed leaves the room's random stream alone.
+function grit(c) {
+  let seed = 1015
+  const sample = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (const tone of ['#6b47222e', '#f3d79a38', '#8a6a3c26']) {
+    c.fillStyle = tone
+    for (let i = 0; i < 1100; i++) {
+      const x = -7.54 + sample() * 15.03,
+        z = -3.92 + sample() * 8.44
+      c.fillRect(x, z, 0.022 + sample() * 0.028, 0.022 + sample() * 0.028)
+    }
+  }
+}
+
+// Subtle diffuse spill on the terrazzo beneath the tubes. A broader
+// specular highlight follows the eye (below) instead of sticking here.
+function reflections(c) {
+  c.save()
+  c.globalAlpha = 0.13
+  for (const [width, tone] of [
+    [0.14, '#fff3cc12'],
+    [0.036, '#fff8e030'],
+  ]) {
+    c.fillStyle = tone
+    for (let j = 0; j < 10; j++) {
+      const sway = (phase) => 0.024 * Math.sin(j * 1.35 + phase) - width / 2
+      for (const x of [-3.24, 0, 3.24])
+        for (const z of [-2.723, -0.715, 1.293])
+          c.fillRect(x - 1.25 + j * 0.25, z + sway(x + z), 0.25, width)
+      // The side fixtures run the other way.
+      for (const x of [-5.96, 5.96])
+        for (const z of [-3.08, 0, 3.08])
+          c.fillRect(x + sway(x + z), z - 0.8 + j * 0.16, width, 0.16)
+    }
+  }
+  c.restore()
+}
+
+// Reflect the ceiling grid analytically on the one existing lobby mesh.
+// Intersect the reflected sightline with the lamp plane. The nearest
+// centre in either run suffices, even for the two rotated outer strips.
+function polishedLobby(shader) {
+  const point = 'varying vec2 floorPoint;\n'
+  shader.vertexShader =
+    point +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n floorPoint = (modelMatrix * vec4(position,1.)).xz;',
+    )
+  shader.fragmentShader =
+    point +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+    if (floorPoint.y > -3.92 && floorPoint.y < 4.32 &&
+        (abs(floorPoint.x) < 6.14 || abs(floorPoint.y) > 1.29)) {
+      vec2 ray = (floorPoint-cameraPosition.xz)/max(.2,cameraPosition.y);
+      vec2 hit = floorPoint + 3.278 * ray;
+      // Break up the reflected edges with the stone grain, in world space.
+      hit += .032 * sin(floorPoint.yx*29.5 + floorPoint.xy*8.3);
+      vec2 pitch = vec2(3.24,2.008);
+      vec2 offset = hit + vec2(0.,.715);
+      vec2 index = clamp(floor(offset/pitch + .5),vec2(-1.,-7.),vec2(1.));
+      vec2 a = abs(offset - index*pitch) - vec2(.945,.16);
+      hit -= .0205 * ray;
+      float row = clamp(floor(hit.y/3.08+.5),-5.,1.);
+      vec2 b = abs(vec2(abs(hit.x)-5.96,hit.y-row*3.08)) - vec2(.105,.79);
+      float gap = min(max(a.x,a.y),max(b.x,b.y));
+      float glint = 1.-smoothstep(-.135,.26,gap);
+      float haze = 1.-smoothstep(-.12,1.,gap);
+      float gloss = .42+.58*smoothstep(.3,3.,length(ray));
+      // The reading desks and shelves break up the distant reflections.
+      float fade = 1. - smoothstep(3., 6., length(ray));
+      outgoingLight += vec3(1.,.902,.65) * gloss * fade * (.196*glint+.043*haze);
+    }
+    #include <opaque_fragment>`,
+    )
+}
+
+// Small round maintenance plugs, set in pairs.
+function plugs(c) {
+  for (const [x, z] of [
+    [-2.35, -1.62],
+    [2.18, 0.64],
+    [-1.18, 1.76],
+    [4.72, -1.55],
+  ])
+    for (const u of [x, x + 0.17])
+      for (const [r, tone] of [
+        [0.058, '#6f6a5ccc'],
+        [0.038, '#c4c0b0'],
+      ]) {
+        c.fillStyle = tone
+        c.beginPath()
+        c.arc(u, z, r, 0, 2 * Math.PI)
+        c.fill()
+      }
+}
+
+// Tight darkness where the desks, checkouts and printers meet the floor.
+// Footprints follow serviceFloor; the bowed desk face is traced as an arc.
+function kicks(c) {
+  for (const [grow, tone] of [
+    [0.1, '#2a1a0c24'],
+    [0.045, '#2a1a0c48'],
+  ]) {
+    c.fillStyle = c.strokeStyle = tone
+    for (const [x, z, w, d] of [
+      [-5.58, 1.67, 3.53, 0.694],
+      [-5.75, 2.876, 3.19, 1.618],
+      [0, -3.856, 3.285, 1.842],
+      [-4.16, -3.41, 1.3, 0.635],
+      [4.16, -3.41, 1.3, 0.635],
+      [5.03, 2.393, 0.672, 0.682],
+      [6.383, 2.393, 0.672, 0.682],
+    ]) {
+      const near = Math.max(-3.92, z - d / 2 - grow)
+      c.fillRect(x - w / 2 - grow, near, w + 2 * grow, z + d / 2 + grow - near)
+    }
+    c.lineWidth = 2 * grow
+    c.beginPath()
+    for (let i = 0; i <= 12; i++) {
+      const a = (i / 6 - 1) * 0.635,
+        x = 3.27 * Math.sin(a),
+        z = -5.73 + 3.27 * Math.cos(a)
+      if (i) c.lineTo(x, z)
+      else c.moveTo(x, z)
+    }
+    c.stroke()
+  }
+}
+
+// The service desk lobby is polished honey terrazzo. Fixed offsets keep its
+// mottling stable, and the reflections sit below the ceiling strips.
+function lobby(c) {
+  c.fillStyle = '#b2915c'
+  c.fillRect(-7.54, -3.92, 15.08, 8.49)
+  for (let i = 0; i < 48; i++)
+    pool(
+      c,
+      ((i * 5.37) % 14) - 7,
+      ((i * 2.89) % 5.6) - 3.6,
+      0.45 + (i % 4) * 0.12,
+      0.2 + (i % 3) * 0.06,
+      i % 2 ? '#6d4a2614' : '#f2d27c1f',
+    )
+  grit(c)
+  c.fillStyle = '#5a412618'
+  for (let i = -3; i <= 3; i++) c.fillRect(i * 1.92, -3.92, 0.012, 8.49)
+  for (const z of [-2.04, 0.19]) c.fillRect(-7.54, z, 15.08, 0.012)
+  for (const x of [-3.24, 0, 3.24])
+    for (const z of [-2.723, -0.715, 1.293]) pool(c, x, z, 1.15, 0.58, '#ffe6b524')
+  reflections(c)
+  plugs(c)
+  kicks(c)
+  // A narrow dark edge separates the paler stair landing.
+  c.fillStyle = '#3f3024b8'
+  c.fillRect(-2.2, 4.32, 4.4, 0.053)
+  c.fillStyle = '#cfc0a2'
+  c.fillRect(-2.2, 4.373, 4.4, 0.197)
+  c.fillRect(-2.2, 4.57, 4.4, 3.85)
+  c.fillStyle = '#816d5452'
+  c.fillRect(-2.2, 4.373, 4.4, 4.05)
+  c.fillStyle = '#493e3038'
+  for (let i = 1; i < 7; i++) c.fillRect(-2.2 + 0.627 * i, 4.373, 0.014, 4.05)
+  c.fillRect(-2.2, 4.764, 4.4, 0.023)
+  c.fillRect(-2.2, 4.373, 4.4, 0.036)
+}
+
 export function libraryFloor(kit, level, windows) {
   const back = level === 3 ? -21 - vaultOffset : -21,
     end = level === 3 ? 21 - vaultOffset : level === 1 ? 14.96 : 21
@@ -85,11 +254,7 @@ export function libraryFloor(kit, level, windows) {
         for (let i = 0; i < 60; i++) c.fillRect(-7.53, back + i * 0.1, 15.06, 0.03)
       }
       if (level === 1) {
-        c.fillStyle = '#c5bba8'
-        c.fillRect(-7.54, -3.92, 15.08, 8.49)
-        c.fillStyle = '#64584c38'
-        for (let i = -12; i <= 12; i++) c.fillRect(i * 0.637, -3.92, 0.018, 8.49)
-        for (let i = -6; i <= 7; i++) c.fillRect(-7.54, i * 0.637, 15.08, 0.018)
+        lobby(c)
         for (const s of [-1, 1]) {
           c.fillStyle = '#404344'
           c.fillRect(7.5 * s, -1.29, -s * 1.356, 2.58)
@@ -120,6 +285,7 @@ export function libraryFloor(kit, level, windows) {
     { willReadFrequently: true },
   )
   const floor = new Mesh(new PlaneGeometry(width, depth), new MeshBasicMaterial({ map }))
+  if (level === 1) floor.material.onBeforeCompile = polishedLobby
   floor.rotation.x = -Math.PI / 2
   floor.position.set(extension / 2, 0, (end + back) / 2)
   kit.scene.add(floor)

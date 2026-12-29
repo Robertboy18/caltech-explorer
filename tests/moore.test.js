@@ -16,9 +16,10 @@ test('Moore has clear longitudinal, end and courtyard crossings bounded by piers
     expect(steps.height(55.88, z, 0) ?? 0).toBe(0)
   }
   expect(mooreBarrier(55.88, -227.9, 0, 0.22)).toBe(true)
-  expect(mooreBarrier(55.88, -209.75, 1.65, 0.22)).toBe(false)
-  expect(mooreBarrier(58, -211.4, 1.65, 0.22)).toBe(false)
-  expect(mooreBarrier(58, -209.75, 1.65, 0.22)).toBe(true)
+  // The projecting centre arch was replaced by the surveyed raised bed.
+  // Its absolute-height contacts are exercised with the south approaches.
+  for (const x of [39.27,55.88,58,72.55])
+    expect(mooreBarrier(x,-209.75,1.65,0.22)).toBe(false)
   for (const side of [-1, 1]) {
     let h = 0
     for (let u = 2.6; u < 13.1; u += 0.1) {

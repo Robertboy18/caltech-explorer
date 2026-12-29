@@ -183,10 +183,12 @@ function visibleInstances(meshes) {
     }
   }
   let ordered = true
-  return (frustum, shadow) => {
+  return (frustum, shadow, light) => {
     if (!meshes.some((m) => m.visible)) return
-    // Retain even off-screen casters when rebuilding the shadow map.
-    const all = (shadow && meshes.some((m) => m.castShadow)) ||
+    // A shadow refresh needs every caster under the sun, even behind
+    // the eye. Elsewhere keep using the camera and water visibility.
+    const all = (shadow && meshes.some((m) => m.castShadow &&
+      (!light || !m.boundingSphere || light.intersectsSphere(m.boundingSphere)))) ||
       (count >= 8 && frustum.containsTile(tile, margin))
     if (all && ordered) {
       for (const m of meshes) m.count = count
@@ -242,6 +244,8 @@ export function ranges(scene, drawWalkers) {
   }
   const walls = wallVisibility(districts)
   const batches = Array.from(groups.values(), visibleInstances)
+  const lights = scene.children.filter(o => o.isLight && o.castShadow)
+  const sun = lights.length === 1 && lights[0].isDirectionalLight && lights[0]
   const mirrors = scene.children.filter((o) => o.isReflector)
   // Each tile is still culled above; matching tiles are then drawn together.
   const drawGroups = instanceGroups(scene, [...groups.values()].flat())
@@ -334,14 +338,22 @@ export function ranges(scene, drawWalkers) {
     if (reuse) lastProjection.copy(projection)
     walls.update(cam, frustum)
     drawWalkers?.(view, eye)
-    for (const update of batches) update(view, shadow)
+    // Both compaction and batching must use this frame's shadow volume.
+    let light = null
+    if (shadow && sun && sun.castShadow) {
+      sun.updateMatrixWorld()
+      sun.target.updateMatrixWorld()
+      sun.shadow.updateMatrices(sun)
+      light = sun.shadow.getFrustum()
+    }
+    for (const update of batches) update(view, shadow, light)
     for (const m of tiles) {
       const cast = shadow && m.castShadow
       m.visible = (cast || view.intersectsBox(m.geometry.boundingBox)) &&
         (!m.userData.clip || m.userData.clip(cast ? null : view))
     }
     if (skyline) frustum.setFromProjectionMatrix(projection.multiplyMatrices(skyline, cam.matrixWorldInverse))
-    drawGroups(cam, frustum, shadow, view.intersectsBox)
+    drawGroups(cam, frustum, light, view.intersectsBox)
     // The architecture batches are in campus coordinates. A tall hall or
     // narrow wing has a very loose sphere. Recheck its exact bounds on
     // turns, including reflected views and offscreen shadow casters.

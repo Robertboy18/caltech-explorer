@@ -1,0 +1,142 @@
+import { visits, data, ui } from './visitFixture'
+import { expect, test, vi } from 'vitest'
+import { places } from '../src/places'
+import { entryVisit } from '../src/interiors'
+import { approaches } from '../src/wayfinding/approaches'
+import { keepPlace, keptPlace } from '../src/resume'
+import { viewLink } from '../src/viewPose'
+
+// The bronze Guggenheim pair, reached on foot.
+const door = { x: 69.5, z: 107.25, yaw: 3.141592, pitch: 0 }
+const entrance = (code) => {
+  const [x, z] = approaches(visits.find((visit) => visit.code === code))[0].position
+  return { x, z, yaw: 0, pitch: 0 }
+}
+
+// Like the app, a visit moves the player to the building's directory spot.
+function campus(pose) {
+  const p = { ...pose }
+  const spot = {}
+  const visit = vi.fn((item) => {
+    const stop = entryVisit(visits, item)
+    const [x, z] = stop.walk ?? [stop.x, stop.z]
+    Object.assign(spot, { x, z })
+    Object.assign(p, spot)
+  })
+  const rooms = places(p, { stop() {} }, undefined, { ...data, visits }, visit, {})
+  return { p, spot, rooms }
+}
+
+function walkIn(pose) {
+  const visitor = campus(pose)
+  visitor.rooms.update({ running: false }, 0, false)
+  expect(ui.$('#interact').textContent).toMatch(/^Enter /)
+  visitor.rooms.interact()
+  expect(visitor.rooms.inside).toBe(true)
+  return visitor
+}
+
+function reload(view) {
+  const items = new Map()
+  const storage = {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => items.set(key, value),
+    removeItem: (key) => items.delete(key),
+  }
+  keepPlace(view, storage)
+  return keptPlace('', 'reload', false, storage)
+}
+
+function walkOut({ rooms }) {
+  for (let step = 0; step < 100 && rooms.inside; step++) {
+    rooms.walk(0, 0.25)
+    rooms.update({ running: false }, 0, true)
+  }
+  expect(rooms.inside).toBe(false)
+}
+
+test('a reloaded indoor visit walks out through the door it came in by', () => {
+  const first = walkIn(door)
+  first.rooms.walk(0, -0.25)
+  const saved = first.rooms.tabPose()
+  const view = reload(saved)
+  expect(view.returnTo).toEqual(saved.returnTo)
+
+  const next = campus({ x: 0, z: 0, yaw: 0, pitch: 0 })
+  next.rooms.restorePose(view, false, () => false)
+  expect(next.spot).not.toMatchObject({ x: door.x, z: door.z })
+  expect(next.rooms.location().code).toBe('045')
+  expect(next.rooms.location().here.x).toBeCloseTo(saved.x, 6)
+  expect(next.rooms.location().here.z).toBeCloseTo(saved.z, 6)
+  // A second reload must not lose the door.
+  expect(next.rooms.tabPose().returnTo).toEqual(saved.returnTo)
+
+  walkOut(next)
+  expect(next.p).toMatchObject({ x: door.x, z: door.z })
+})
+
+test('the return door stays out of reports and room links', () => {
+  const { rooms } = walkIn(door)
+  const report = rooms.reportPose()
+  const tab = rooms.tabPose()
+  const { returnTo, ...shared } = tab
+
+  expect(returnTo).toBeDefined()
+  expect(report).not.toHaveProperty('returnTo')
+  expect(shared).toEqual(report)
+  expect(viewLink('https://example.test/', tab)).toBe(viewLink('https://example.test/', report))
+})
+
+test('a blocked return door falls back to the directory spot', () => {
+  const view = reload(walkIn(door).rooms.tabPose())
+  const next = campus({ x: 0, z: 0, yaw: 0, pitch: 0 })
+  const blocked = vi.fn(() => true)
+  next.rooms.restorePose(view, false, blocked)
+
+  expect(blocked).toHaveBeenCalledWith(door.x, door.z)
+  walkOut(next)
+  expect(next.p).toMatchObject(next.spot)
+})
+
+test("another building's return door falls back to the directory spot", () => {
+  const { returnTo } = reload(walkIn(entrance('032')).rooms.tabPose())
+  expect(returnTo).toBeDefined()
+  const view = reload(walkIn(door).rooms.tabPose())
+  const next = campus({ x: 0, z: 0, yaw: 0, pitch: 0 })
+  next.rooms.restorePose({ ...view, returnTo }, false, () => false)
+
+  expect(next.rooms.location().code).toBe('045')
+  walkOut(next)
+  expect(next.p).toMatchObject(next.spot)
+})
+
+test('a building with its own exit landings keeps no return door', () => {
+  const { rooms } = walkIn(entrance('043'))
+
+  expect(rooms.tabPose().returnTo).toBeUndefined()
+})
+
+async function roundTrip(door, landing, code) {
+  const first = walkIn(door)
+  expect(first.rooms.location().code).toBe(code)
+  const next = campus({ x: 0, z: 0, yaw: 0, pitch: 0 })
+  next.rooms.restorePose(reload(first.rooms.tabPose()), false, () => false)
+  next.rooms.leave()
+  expect(next.p.x).toBeCloseTo(landing.x, 5)
+  expect(next.p.z).toBeCloseTo(landing.z, 5)
+}
+
+test.each([-2, -1, 0, 1, 2])('a reload inside Braun remembers door %d', async (bay) => {
+  const { gymLanding, gymPoint, gymPitch } = await import('../src/braunPlan')
+  const [x, z] = gymPoint(bay * gymPitch, 1.85)
+  await roundTrip({ x, z, yaw: 0, pitch: 0 }, gymLanding(bay), '003')
+})
+
+test.each([1.18, -1.18])(
+  'a reload in the Cahill lobby preserves the offset of %f',
+  async (offset) => {
+    const { cahillLanding } = await import('../src/cahillPlan')
+    const landing = cahillLanding(offset)
+    await roundTrip(landing, landing, '017')
+  },
+)

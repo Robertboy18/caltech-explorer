@@ -2,6 +2,7 @@
 // balcony of the Athenaeum. Positions along the walls follow the mapped
 // footprint. Depths and heights are estimates from the 2010 west-lawn
 // photograph and the 2024 walking-tour photograph.
+import { northReturn } from './arcadeRamp'
 import { facade } from './campus'
 import { drum, rect, stroke } from './athenaeumShapes'
 const { PI, atan2, cos, hypot, sin } = Math
@@ -36,8 +37,28 @@ export function surround(b, f, u, level, w, h, hood) {
   if (hood) f.box(u, top + 0.39, 0.16, w + 0.62, 0.11, 0.32, moulding)
 }
 
-// The wing ends facing the west lawn are blank plaster up to a ledge. An
-// open top-floor loggia with three bays sits under a dark timber roof.
+// Lawn views show a single grille below each loggia, partly behind the
+// planting. Keep the broad band of bare plaster above its stone hood.
+function lawnCasement(b, x, y, z) {
+  const f = facade(b, x, y, z, -PI / 2)
+  surround(b, f, 0, 3.34, 2.08, 2.6)
+  f.box(0, 2, 0.17, 2.68, 0.14, 0.4, trim)
+  f.box(0, 4.87, 0.13, 2.6, 0.1, 0.3, moulding)
+  f.box(0, 3.34, 0.04, 2.08, 2.6, 0.1, soffit)
+  rect(b, f, -0.96, 2.12, 0.96, 4.56, 0.1, '#262727')
+  b.fine(() => {
+    for (let i = -4; i <= 4; i++)
+      stroke(b, f, [i * 0.24, 2.08], [i * 0.24, 4.6], 0.036, 0.15, iron)
+    for (const v of [2.2, 2.77, 3.34, 3.91, 4.48])
+      stroke(b, f, [-1, v], [1, v], 0.04, 0.16, iron)
+  })
+  b.contacts?.box(x - 0.18, z, 0.38, 2.68, 0, y + 1.93, y + 2.07)
+  b.contacts?.box(x - 0.08, z, 0.16, 2.48, 0, y + 2.07, y + 4.84)
+  b.contacts?.box(x - 0.14, z, 0.28, 2.6, 0, y + 4.82, y + 4.92)
+}
+
+// The 2010 photograph and the west-lawn tours show an open, three-bay
+// top floor with a glazed opening behind each bay.
 export function westLoggia(b, l, back, t, d, y, h, roof) {
   const deep = back - l,
     D = d - t,
@@ -45,7 +66,9 @@ export function westLoggia(b, l, back, t, d, y, h, roof) {
     z = (t + d) / 2,
     ledge = h - 2.9,
     head = h - 0.66
-  b.box(x, y + (ledge - 2) / 2, z, deep, ledge + 2, D, plaster)
+  if (d===87.69) northReturn(b, l, back, t, d, y-2, y+ledge, plaster)
+  else b.box(x, y + (ledge - 2) / 2, z, deep, ledge + 2, D, plaster)
+  lawnCasement(b, l, y, z)
   b.box(l - 0.02, y + ledge - 0.05, z, 0.3, 0.18, D + 0.28, trim)
   for (const edge of [t, d]) b.box(x, y + ledge - 0.05, edge, deep, 0.18, 0.26, trim)
   const front = l + 0.31
@@ -66,14 +89,48 @@ export function westLoggia(b, l, back, t, d, y, h, roof) {
   for (let k = 0; k <= 10; k++)
     b.box(l - 0.26, y + h - 0.46, t + 0.15 + (k * (D - 0.3)) / 10, 0.52, 0.13, 0.11, timber)
   roof(b, x, y + h - 0.2, z, deep, D, 0.7)
-  // Two tall doors in the recessed wall.
   const f = facade(b, back, y, z, -PI / 2)
-  for (const s of [-1, 1]) {
-    const u = s * D * 0.22
+  for (const s of [-1, 0, 1]) {
+    const u = s * D * 0.28
     f.box(u, ledge + 0.95, 0.02, 1.28, 1.9, 0.08, soffit)
     rect(b, f, u - 0.55, ledge + 0.1, u + 0.55, ledge + 1.82, 0.07, '#344454')
     stroke(b, f, [u, ledge + 0.1], [u, ledge + 1.82], 0.07, 0.09, soffit)
     surround(b, f, u, ledge + 0.95, 1.28, 1.9)
+  }
+}
+
+// LA-B23 returns put the west eave near x 329.6, 15.1 m above the
+// club datum. Fit the five stepped lights to the existing vestibule span.
+// The short hip is an estimate confined to that span, leaving the plain
+// hip on the adjoining east block intact.
+export function westClerestory(b, y, roof) {
+  const x = 331.52, z = 95.5, width = 2.96, depth = 15.6
+  const f = facade(b, x - width / 2, y, z, -PI / 2)
+  b.box(x, y + 13.15, z, width, 3.9, depth, plaster)
+  b.contacts?.wall(x, z, width, depth, 0, y + 11.2, y + 15.1)
+  for (let i = -2; i <= 2; i++) {
+    const u = i * 2.2
+    rect(b, f, u - 0.91, 13.24, u + 0.91, 14.27, 0.025, soffit)
+    rect(b, f, u - 0.7, 14.26, u + 0.7, 14.52, 0.03, soffit)
+    // The dark pane and its shorter side lights share one unlit finish.
+    for (const [l, r, h] of [[-0.65, 0.65, 14.47], [-0.86, -0.65, 14.22], [0.65, 0.86, 14.22]])
+      b.quad(f.pt(u + l, 13.3, 0.04), f.pt(u + r, 13.3, 0.04),
+        f.pt(u + r, h, 0.04), f.pt(u + l, h, 0.04), '#262727', 1, 0)
+    b.fine(() => {
+      for (const du of [-0.43, 0, 0.43])
+        stroke(b, f, [u + du, 13.3], [u + du, 14.46], 0.04, 0.055, iron)
+    })
+    f.box(u, 13.22, 0.055, 1.9, 0.07, 0.15, moulding)
+  }
+  for (let i = -12; i <= 12; i++)
+    f.box(i * 0.62, 14.79, 0.21, 0.09, 0.16, 0.44, timber)
+  roof(b, x, y + 15.1, z, width, depth, 0.55)
+  // Four nested slabs follow the hip from the overhanging fascia to
+  // the ridge, so flight can skim the eaves without entering the cap.
+  for (let i = 0; i < 4; i++) {
+    const inset = 0.42 * i
+    b.contacts?.box(x, z, width + 0.92 - 2 * inset, depth + 0.92 - 2 * inset, 0,
+      y + 14.72, y + 15.1 + (i + 1) * 0.16)
   }
 }
 
@@ -134,7 +191,7 @@ export function gable(b, x, y, z, h, ridge) {
   b.box(x, apex + 0.22, (front + ridge.z) / 2, 0.2, 0.14, front - ridge.z, '#d27b50')
 }
 
-// One iron balcony on scrolled brackets across two first-floor doors.
+// One iron balcony on scrolled brackets across three first-floor doors.
 export function longBalcony(b, x0, x1, sill, z) {
   const x = (x0 + x1) / 2,
     w = x1 - x0,

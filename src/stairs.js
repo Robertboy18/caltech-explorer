@@ -1,10 +1,27 @@
+import { broadLanding } from './broadLanding'
+import { studySteps } from './mooreStudySteps'
+import { poolSteps } from './poolSteps'
+import { armsSteps } from './armsSteps'
+import { bridgeDescent } from './bridgeLane'
+import { biologyEast, biologyLanding } from './biologyEast'
+import { gatesStairs } from './gatesStairs'
+import { lindeLanding } from './lindeLanding'
+import { schlingerWalk } from './schlingerWalk'
+import { lindeStairs } from './bridgePlan'
 import { dabneySteps } from './dabneySteps'
+import { laneObstacles } from './mooreLane'
+import { mooreSteps } from './mooreSteps'
 import { downsSteps } from './downs'
 import { terraceHeight } from './keckEngineering'
 import { eastAuditoriumSteps } from './beckman'
 import { hallSteps, courtStairs, courtFoot, courtHead, courtWidth } from './hallSteps'
 import { northPorch } from './northPorch'
+import { spaldingSteps } from './spaldingSteps'
+import { rampSteps } from './arcadeRamp'
+import { terraceFlight } from './terraceFlight'
 import { houseSteps } from './houseCourts'
+import { labApproaches } from './labStoops'
+import { labSteps } from './jorgensenRamp'
 import { labEntry } from './jorgensenEntry'
 import { stairTreads } from './annenberg'
 import { lilyEntry } from './lilyEntry'
@@ -18,26 +35,28 @@ export function stepIndex() {
   const bins = new Map(),
     rails = new Map(),
     landings = []
-  function flight(x, z, dx, dz, length, width, rail, { pave = true, centerRail = false } = {}) {
+  function flight(x, z, dx, dz, length, width, rail, { pave = true, centerRail = false, railSpan = [0, length] } = {}) {
     landings.push({ x, z, dx, dz, length, width, pave })
     if (!rail) return
     const pad = width / 2 + 1
-    const X = x + dx * length,
-      Z = z + dz * length
+    const [from, to] = railSpan
+    const line = { x: x + dx * from, z: z + dz * from, dx, dz, length: to - from }
+    const X = line.x + dx * line.length,
+      Z = line.z + dz * line.length
     for (
-      let i = Math.floor((Math.min(x, X) - pad) / 8);
-      i <= Math.floor((Math.max(x, X) + pad) / 8);
+      let i = Math.floor((Math.min(line.x, X) - pad) / 8);
+      i <= Math.floor((Math.max(line.x, X) + pad) / 8);
       i++
     )
       for (
-        let j = Math.floor((Math.min(z, Z) - pad) / 8);
-        j <= Math.floor((Math.max(z, Z) + pad) / 8);
+        let j = Math.floor((Math.min(line.z, Z) - pad) / 8);
+        j <= Math.floor((Math.max(line.z, Z) + pad) / 8);
         j++
       ) {
         const k = key(i, j)
         if (!rails.has(k)) rails.set(k, [])
-        rails.get(k).push({ x, z, dx, dz, length, offset: width / 2 - 0.065 })
-        if (centerRail) rails.get(k).push({ x, z, dx, dz, length, offset: 0 })
+        rails.get(k).push({ ...line, offset: width / 2 - 0.065 })
+        if (centerRail) rails.get(k).push({ ...line, offset: 0 })
       }
   }
   function blocked(x, z, pad) {
@@ -56,6 +75,8 @@ export function stepIndex() {
     }
     return false
   }
+  // The offline room survey only needs to scan tiles containing rails.
+  blocked.tiles = () => rails.keys()
   function pave(c) {
     c.save()
     c.fillStyle = '#e1d1bb'
@@ -115,11 +136,17 @@ export function mappedStairs(b, data, survey, terrain) {
   garageSteps(b)
   lilyEntry(b)
   labEntry(b,terrain)
+  labSteps(b)
+  labApproaches(b,terrain)
   northPorch(b,terrain)
   dabneySteps(b)
   houseSteps(b)
-  for (let i=0;i<4;i++)
-    b.tread(-142.35+i*.5,-.67-i*.15,231.57,.501,.2,5.34,'#d6c6b2')
+  terraceFlight(b)
+  rampSteps(b.steps)
+  lindeStairs(b)
+  spaldingSteps(b,terrain)
+  studySteps(b)
+  broadLanding(b)
   let flights = 0
   for (const [line, width, kind, site] of stairPaths(data.paths)) {
     if (kind !== 'steps') continue
@@ -127,7 +154,8 @@ export function mappedStairs(b, data, survey, terrain) {
     // follows the Facilities polygons across both raw and aligned paths.
     if (line[0][0] === -36.74 && line[0][1] === -31.97 ||
         line.at(-1)[0] === -73.01 && line.at(-1)[1] === -31.67) continue
-    // Both Bechtel dining approaches follow the paved slope.
+    // Use the three surveyed rises at the east end, leaving the western
+    // approach on its paved slope. Neither needs a generic flight.
     if (Math.hypot(line[0][0]-104.36,line[0][1]+269.66)<.1 ||
         Math.hypot(line[0][0]-82.55,line[0][1]+269.64)<.1) continue
     let [x, z] = line[0],
@@ -178,7 +206,17 @@ export function mappedStairs(b, data, survey, terrain) {
     const broad = site === 'broad'
     const rails = broad || caltechHall || cms || eastCourt || high - low > 0.55
     const metal = broad || caltechHall || cms ? "#151515" : "#434745"
-    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court })
+    // The east–west path across Bridge and Linde continues over the level
+    // ends of the two stairs. Start the handrails at the first full rise.
+    const westCourt = Math.abs(x+44.1)<.05 && Math.abs(Math.min(z,Z)-146.4)<.05
+    const railStart = eastCourt ? 147.1675 : 147.164
+    const trim = (westCourt || eastCourt) && Math.abs(dz)>.99 ? (railStart-z)/dz : null
+    // Both landings of the Athenaeum garden stair double as crossroads.
+    // Keep the tread run, ending the guards short of paths 394 and 553.
+    const gardenTurn = Math.hypot(x-302.46,z-136.52)<.05 && Math.hypot(X-297.89,Z-136.49)<.05
+    const railSpan = gardenTurn ? [.98,length-.65] :
+      trim === null ? [0, length] : dz > 0 ? [trim, length] : [0, trim]
+    b.steps.flight(x, z, dx, dz, length, span, rails, { centerRail: broad, pave: !cms && !broad && !caltechHall && !court, railSpan })
     const n = cms ? 4 : Math.max(
       2,
       Math.min(Math.floor(length / 0.32), Math.ceil((high - low) / 0.155)),
@@ -219,30 +257,48 @@ export function mappedStairs(b, data, survey, terrain) {
           b.box(a,top+.002,c+t,run,.005,.009,'#d5aa8e')
       }
     }
-    for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
+    if (westCourt && trim !== null) {
+      // Five rises in the west approach film, then the shallow walk.
+      const [start,end]=railSpan
+      if (start>0) slab(0,start)
+      for(let i=0;i<5;i++) slab(start+(end-start)*i/5,start+(end-start)*(i+1)/5)
+      if (end<length) slab(end,length)
+    } else for (let i = 0; i < n; i++) slab(i * run, (i + 1) * run)
     if (rails) {
+      const [from, to] = railSpan,
+        railLength = to - from
       for (const side of broad ? [-1, 0, 1] : [-1, 1]) {
         const offset = side * (span / 2 - 0.065),
-          count = cms ? 1 : Math.ceil(length / 1.55)
+          count = cms ? 1 : Math.ceil(railLength / 1.55)
         let last
         for (let j = 0; j <= count; j++) {
-          const v = (j * length) / count,
+          const v = from + (j * railLength) / count,
             [a, c] = at(v, offset),
             y = terrain(a, c)
           const h = terrain(...at(v)) + 0.99
           b.cyl(a, (h + y) / 2 - 0.05, c, 0.026, h - y + 0.1, metal)
+          // Close-set iron pickets along Kellogg's brick stair. Keep the
+          // load-bearing posts and rail spans shared with the other flights.
+          if (hall && hall.z > 100 && last) {
+            for (let k=1; k<6; k++) {
+              const r=v-(1-k/6)*railLength/count
+              const [u,w]=at(r,offset)
+              const foot=terrain(u,w)-.1, top=last.h+(h-last.h)*k/6
+              b.box(u,(foot+top)/2,w,.024,top-foot,.024,metal)
+            }
+          }
           if (last) {
-            const [p, q] = at(v - length / count / 2, offset)
+            const [p, q] = at(v - railLength / count / 2, offset)
             b.box(
               p,
               (h + last.h) / 2,
               q,
-              Math.hypot(length / count, h - last.h) + 0.03,
+              Math.hypot(railLength / count, h - last.h) + 0.03,
               0.056,
               0.056,
               metal,
               angle,
-              Math.atan2(h - last.h, length / count),
+              Math.atan2(h - last.h, railLength / count),
             )
           }
           last = { h }
@@ -250,6 +306,16 @@ export function mappedStairs(b, data, survey, terrain) {
       }
     }
   }
+  gatesStairs(b,terrain)
+  biologyEast(b,terrain)
+  biologyLanding(b)
+  lindeLanding(b,terrain)
+  bridgeDescent(b,terrain)
+  armsSteps(b,terrain)
+  poolSteps(b)
+  schlingerWalk(b)
+  mooreSteps(b)
+  laneObstacles(b.steps.solids, terrain)
   return flights
 }
 
@@ -261,6 +327,10 @@ export function walkingSurface(survey, ground, steps) {
     Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5
       ? survey(x, z)
       : terraceHeight(x,z) ?? pondDeck(x,z) ?? steps.height(x, z, ground(x, z))
+  height.terrain = ground
+  height.northDeck = steps.northDeck
+  height.westDeck = steps.westDeck
+  height.engineeringDeck = steps.engineeringDeck
   height.railBlocked = steps.blocked
   height.solids = steps.solids
   return height

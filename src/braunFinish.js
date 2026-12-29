@@ -259,9 +259,9 @@ function practiceClocks(kit) {
   }
 }
 
-// The scoreboard is unlit in the empty court views. Use the same case as
-// a practice display for made baskets and attempts during Quantum Hoops.
-export function scoreboard(kit, x, y, z) {
+// Both end boards are dark in the empty court views. During Quantum Hoops
+// they share the same made/attempt count, even when viewed from the stands.
+export function scoreboard(kit, badge, emblem) {
   let previous
   const clocks = practiceClocks(kit)
   function draw(c, w, h, points, count) {
@@ -292,16 +292,46 @@ export function scoreboard(kit, x, y, z) {
     }
     type(c, live ? 'FREE THROWS' : 'PLAYER     FOUL     TIME OUTS', 512, 452, 23, 508, chalk)
   }
-  const map = painted(1024, 620, draw)
-  kit.panel(x, y, z, 5.23, 3.1, map)
-  return (points, count) => {
+  // The smaller board over the BEAVERS exit has a clock between two
+  // emblems. Reuse the court's existing artwork for those corner panels.
+  function drawAuxiliary(c, w, h, points, count) {
+    const live = count !== undefined
+    c.fillStyle = '#15131a'
+    c.fillRect(0, 0, w, h)
+    c.strokeStyle = '#e2ded4'
+    c.lineWidth = 4
+    c.strokeRect(3, 3, w - 6, h - 6)
+    c.strokeRect(161, 3, 206, 72)
+    c.drawImage(badge.image, 41, 9, 85, 69)
+    c.drawImage(emblem.image, 411, 9, 66, 66)
+    type(c, live ? 'MADE' : 'CALTECH', 84, 99, 26, 140, chalk)
+    type(c, live ? 'SHOTS' : 'GUEST', 444, 99, 26, 140, chalk)
+    type(c, live ? 'LIMIT' : 'PERIOD', 264, 106, 21, 107, chalk)
+    if (live) {
+      type(c, 'PRACTICE', 264, 42, 34, 181, '#ffca4b')
+      type(c, String(points), 84, 157, 82, 131, '#ff4d32')
+      type(c, String(count), 444, 157, 82, 131, '#ff5030')
+      type(c, '5', 264, 157, 66, 77, '#ffca4b')
+    }
+    type(c, 'PLYR    FOUL    PTS', 264, 205, 17, 222, chalk)
+    for (const side of [-1, 1]) {
+      type(c, 'FOULS', 264 + side * 211, 205, 17, 82, chalk)
+      type(c, 'T.O.L.', 264 + side * 141, 280, 17, 76, chalk)
+    }
+  }
+  const primary = painted(1024, 620, draw)
+  const auxiliary = painted(528, 300, drawAuxiliary)
+  function update(points, count) {
     const key = count === undefined ? undefined : points + '/' + count
     if (key === previous) return
     previous = key
     clocks(points, count)
-    draw(map.image.getContext('2d'), 1024, 620, points, count)
-    map.needsUpdate = true
+    draw(primary.image.getContext('2d'), 1024, 620, points, count)
+    drawAuxiliary(auxiliary.image.getContext('2d'), 528, 300, points, count)
+    primary.needsUpdate = true
+    auxiliary.needsUpdate = true
   }
+  return { primary, auxiliary, update }
 }
 
 function poly(c, points, fill) {
@@ -565,19 +595,53 @@ export function exitLight() {
     type(c, 'EXIT', 108, 46, 74, 187, '#268057')
   })
 }
+// A generic squad: heads over uniform shirts, in one photograph's frame.
+function squad(c, x, y, w, h, count, uniform, backdrop) {
+  c.fillStyle = backdrop
+  c.fillRect(x, y, w, h)
+  const step = w / count,
+    r = Math.min(step * 0.22, h * 0.11)
+  for (let j = 0; j < count; j++) {
+    const cx = x + step * (j + 0.5),
+      top = y + h * (j % 2 ? 0.5 : 0.44)
+    disc(c, cx, top - r, r, j % 3 ? '#b98263' : '#805442')
+    c.fillStyle = uniform
+    c.fillRect(cx - step * 0.38, top, step * 0.76, y + h - top)
+  }
+}
 export function teamPosters() {
+  const uniforms = [orange, '#8b8e91', '#202b4c', '#efe2c4']
   return painted(1200, 196, (c) => {
     for (let i = 0; i < 7; i++) {
-      const x = i * 173
-      c.fillStyle = i % 2 ? '#e5e3d8' : '#cfccb9'
+      const x = i * 173,
+        uniform = uniforms[i % 4]
+      c.fillStyle = i % 2 ? '#eeece2' : '#e7e3d5'
       c.fillRect(x, 0, 148, 196)
-      c.fillStyle = orange
-      c.fillRect(x + 6, 5, 136, 17)
-      c.fillStyle = i % 3 ? '#755247' : '#475063'
-      c.fillRect(x + 8, 27, 132, 86)
-      c.fillStyle = black
-      c.fillRect(x + 8, 119, 130, 12)
-      for (let j = 0; j < 4; j++) c.fillRect(x + 8, 141 + j * 11, 107 + 12 * sin(i + 7 * j), 5)
+      c.fillStyle = '#a9322f'
+      if (i % 2) for (const u of [2, 143]) c.fillRect(x + u, 8, 3, 180)
+      else c.fillRect(x + 8, 6, 132, 4)
+      // One landscape group, two stacked rows, or a three-photo collage.
+      if (i % 3 === 0) squad(c, x + 8, 17, 132, 88, 6 + (i % 2), uniform, '#667461')
+      else if (i % 3 === 1) {
+        squad(c, x + 8, 17, 80, 88, 3, uniform, '#9a7b5c')
+        squad(c, x + 92, 17, 48, 42, 2, uniforms[(i + 1) % 4], '#56667d')
+        squad(c, x + 92, 63, 48, 42, 2, uniform, '#77584f')
+      } else {
+        squad(c, x + 8, 17, 132, 42, 7, uniform, '#56667d')
+        squad(c, x + 8, 61, 132, 44, 5, uniform, '#9a7b5c')
+      }
+      const count = 2 + (i % 3),
+        w = (132 - 4 * (count - 1)) / count
+      for (let j = 0; j < count; j++) {
+        const u = x + 8 + j * (w + 4)
+        c.fillStyle = '#29242a'
+        c.fillRect(u, 114, w, 34)
+        disc(c, u + w * (j % 2 ? 0.62 : 0.4), 125, 5, '#765246')
+        c.fillStyle = '#514750'
+        c.fillRect(u + w * 0.2, 132, w * 0.6, 16)
+      }
+      c.fillStyle = '#55505a'
+      for (let j = 0; j < 4; j++) c.fillRect(x + 8, 157 + j * 8, 107 + 12 * sin(i + 7 * j), 2)
     }
   })
 }

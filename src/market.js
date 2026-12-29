@@ -228,11 +228,14 @@ export function market(kit) {
       }
     })
   }
-  panel(3.96, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
+  // Keep the sign between the two belt lines, clear of the menu stand.
+  panel(3.39, 0.84, -3.71, 0.94, 0.22, sign('ORDER HERE'), Math.PI)
   panel(1.568, 1.16, 3.35, 1.13, 0.212, sign('ORDER', true), -half)
   box(1.62, 1.16, 3.35, 0.09, 0.217, 1.14, dark)
-  panel(1.568, 1.16, 2.04, 1.13, 0.212, sign('PICK UP'), -half)
-  box(1.62, 1.16, 2.04, 0.09, 0.217, 1.14, dark)
+  // Fit the entire sign within the handoff zone. Fasten it to the
+  // counter edge, below a customer's sightline to the nearest cup.
+  panel(1.513, 1.061, 1.64, 0.78, 0.146, sign('PICK UP'), -half)
+  box(1.549, 1.061, 1.64, 0.064, 0.152, 0.79, dark)
   // Cutting board, blenders, inset sinks and low ventless oven.
   for (const cz of [-0.92, 0.61, 2.5]) {
     box(3.7, 0.94, cz, 0.53, 0.024, 0.65, '#474747')
@@ -345,7 +348,7 @@ export function market(kit) {
 // assortments in the public case photo. Don't attach old prices to them.
 function showcase({ box, drum, cone, oval, random, panel }) {
   const chocolate = '#542c20',
-    berry = '#51405a'
+    berry = '#3d3f6b'
   const pastry = ['#a66130', '#b57040', '#cb8548', '#dc9b55', '#c88345']
   function croissant(x, y, z, i) {
     for (let k = -3; k <= 3; k++) {
@@ -374,20 +377,31 @@ function showcase({ box, drum, cone, oval, random, panel }) {
         )
     }
   }
-  function muffin(x, y, z, i) {
-    cone(x, y + 0.033, z, 0.108, 0.063, 0.108, '#9c6b45', 'matte', 0, Math.PI)
-    oval(x, y + 0.076, z, 0.131, 0.065, 0.137, i % 3 === 2 ? '#955634' : '#d89854')
+  // A broad filled pastry with four toes fanned towards the queue (-x).
+  function bearClaw(x, y, z, i) {
+    oval(x + 0.014, y + 0.028, z, 0.11, 0.056, 0.176, pastry[(i + 3) % 5])
+    for (let n = 0; n < 4; n++) {
+      const k = n - 1.5,
+        tx = x - 0.036 + 0.006 * k * k,
+        tz = z + 0.047 * k
+      oval(tx, y + 0.027, tz, 0.096, 0.05, 0.043, pastry[(n + i) % 5], 'matte', 0.2 * k)
+      oval(tx - 0.006, y + 0.05, tz, 0.066, 0.012, 0.01, '#8b4a24', 'matte', 0.2 * k)
+    }
+  }
+  function muffin(x, y, z, blueberry) {
+    cone(x, y + 0.033, z, 0.108, 0.063, 0.108, blueberry ? '#9c6b45' : '#5d3526', 'matte', 0, Math.PI)
+    oval(x, y + 0.076, z, 0.131, 0.065, 0.137, blueberry ? '#d89854' : '#70402a')
     for (let k = 0; k < 8; k++) {
       const a = random() * Math.PI * 2,
         r = 0.051 * Math.sqrt(random())
       oval(
         x + r * Math.sin(a),
-        y + 0.106 - r * r * 7,
+        y + 0.106 - r * r * 5,
         z + r * Math.cos(a),
         0.016,
         0.012,
         0.016,
-        i % 2 ? berry : '#7c522f',
+        blueberry ? berry : '#321710',
       )
     }
   }
@@ -406,8 +420,9 @@ function showcase({ box, drum, cone, oval, random, panel }) {
         for (let i = 0; i < (j === 1 ? 3 : 2); i++) {
           const cx = x - 0.097 + k * 0.194
           const cz = z + (i - (j === 1 ? 1 : 0.5)) * (j === 1 ? 0.138 : 0.205) + random() * 0.011
-          if (j === 2) croissant(cx, y + 0.009, cz, i + k)
-          if (j === 1) muffin(cx, y + 0.009, cz, i + k)
+          // sign -1 sits behind the left-hand label, +1 behind the right.
+          if (j === 2) (sign === -1 ? bearClaw : croissant)(cx, y + 0.009, cz, i + k)
+          if (j === 1) muffin(cx, y + 0.009, cz, sign === -1)
           if (!j && sign === -1) {
             drum(cx, y + 0.021, cz, 0.176, 0.026, 0.173, '#bb7541')
             for (let n = 0; n < 8; n++) {

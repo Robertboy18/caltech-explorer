@@ -1,5 +1,6 @@
 import { test, expect, vi } from 'vitest'
-import { progress, clearance, journey, lengthOf } from '../src/wayfinding/journey'
+import { staticBlock } from '../rooms/playfield'
+import { progress, clearance, journey, lengthOf, heading, angle } from '../src/wayfinding/journey'
 import { roomPath, indoorTarget, acrossRoom } from '../src/wayfinding/indoors'
 import { approaches } from '../src/wayfinding/approaches'
 import { mapLabel } from '../src/wayfinding/line'
@@ -7,7 +8,7 @@ import { engine } from '../src/wayfinding/engine'
 import { stops } from '../src/routes'
 import { readFileSync } from 'node:fs'
 import { compact, sampleGrid, connect } from '../scripts/bake-ways.mjs'
-import { expand, network, campus, waypoint, tile } from '../src/wayfinding/grid'
+import { expand, network, campus, waypoint, tile, offsets, neighbors } from '../src/wayfinding/grid'
 import { planner, travelCost } from '../src/wayfinding/search'
 import { alignPaths } from '../src/alignPaths'
 import { directory } from '../src/directory'
@@ -16,6 +17,19 @@ import { placeBuilding } from '../src/foundations'
 import { grid } from './terrainFixture'
 import data from '../public/data/campus.json'
 import points from '../public/data/landmarks.json'
+
+test('walk and bike routes go between the Annenberg columns in both directions', () => {
+  const links = expand(readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url)))
+  for (const bike of [false, true]) {
+    const masks = neighbors(links, campus, bike)
+    expect(masks[tile(146,-244)] & 1).toBe(0)
+    expect(masks[tile(147,-244)] & 16).toBe(0)
+    for (const x of [143,155]) {
+      expect(masks[tile(x,-245)] & 4).toBe(4)
+      expect(masks[tile(x,-244)] & 64).toBe(64)
+    }
+  }
+})
 
 test('compact edge masks preserve literals, long runs and the last byte', () => {
   const values = Uint8Array.from([
@@ -304,4 +318,145 @@ test('a distant door with no bike clearance still offers a short walking finish'
   expect(result.finish.at(-1)).toEqual([64, 0])
   expect(result.finish[0]).toEqual(result.line.at(-1))
   expect(lengthOf(result.finish)).toBeLessThanOrEqual(26)
+})
+
+// Unconnected nodes must have no inward edges either. One byte encodes
+// both walking and cycling in the four forward directions.
+test.each([
+  ['Bechtel tree', 66, -273],
+  ['Bechtel tree', 67, -269],
+  ['Broad Café counter', -141, -231],
+  ['Broad Café counter', -140, -232],
+  ['Chen pier', -165, -306],
+  ['Chen pier', -165, -294],
+  ['Chen pier', -165, -290],
+  ['Chen pier', -165, -279],
+  ['Chen table', -167, -297],
+  ['Linde table', -141, 137],
+  ['Linde parapet', -143, 141],
+  ['Church bicycle stand', -179, 6],
+])('saved routes avoid the %s at %i, %i', (_, x, z) => {
+  const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  const links = expand(bytes, campus.width * campus.height)
+  const index = tile(x, z)
+  expect(links[index]).toBe(0)
+  offsets(campus).slice(0, 4).forEach((offset, dir) => {
+    expect(links[index - offset] & (0x11 << dir)).toBe(0)
+  })
+})
+
+test.each([
+  ['Chen table', -167, -297],
+  ['Linde table', -141, 137],
+  ['Linde parapet', -143, 141],
+  ['Church bicycle stand', -179, 6],
+  ['Bechtel sofa', 74.68, -300.48],
+  ['Bechtel patio table', 71.36, -300.94],
+  ['Bechtel planter', 43.4, -293.42],
+])('the shared campus avoids the %s at %f, %f', (_, x, z) => {
+  expect(staticBlock(x, z)).toBe(true)
+})
+
+test('the south Bechtel approach faces the recessed Moore Walk doors', () => {
+  const south = approaches({ code: '014' }).find(p => p.name === 'South entrance')
+  expect(south.face).toBe(0)
+  const [x,z] = south.position
+  expect(Math.abs(x-61.24)).toBeLessThan(.23)
+  expect(z).toBeGreaterThan(-279.1)
+  expect(z).toBeLessThan(-277.2)
+  for(let i=0; i<=10; i++) expect(staticBlock(x, z+i*.4)).toBe(false)
+})
+
+test('the north Guggenheim approach faces its bronze doors across the break in the planting', () => {
+  const portal = approaches({ code: '045' }).find((p) => p.name === 'North entrance')
+  expect(Math.abs(portal.position[0] - 69.455)).toBeLessThan(.125)
+  expect(portal.position[1]).toBeLessThan(109.27)
+  expect(portal.face).toBe(Math.PI)
+})
+
+test('the shared field and both travel graphs keep the Throop phone clear of the plaza crossing', () => {
+  const bytes = readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url))
+  const links = expand(bytes, campus.width * campus.height)
+  // The marker is between nodes. Test both southbound edges, not just the endpoints.
+  expect.soft(links[tile(-7, 103)] & 0x44).toBe(0)
+  expect.soft(staticBlock(-6.95, 103.61)).toBe(true)
+  for (const x of [-9,-8,-7,-6,-5]) expect(staticBlock(x, 102.2)).toBe(false)
+})
+
+test('a bike parallel to the shore eases away at a slight angle before turning inland', async () => {
+  // Modelled on the pond edge at -57, 84. Turning north on the spot swings
+  // the rear wheel over the water, but a shallow heading soon makes room.
+  const shore = (_, z) => z > 0.125
+  const world = { ground: () => 0, blocked: shore, bikeBlocked: shore, yaw: Math.PI / 2 }
+  const from = [0, 0],
+    goal = { position: [0, -10] }
+  const fits = clearance(world, true)
+  const slight = (11 * Math.PI) / 180
+  const lead = [3 * Math.cos(slight), -3 * Math.sin(slight)]
+  expect(fits(from, [0, -1], world.yaw)).toBe(false)
+  expect(fits(from, lead, world.yaw)).toBe(true)
+  expect(fits(lead, [lead[0], -10], heading(from, lead))).toBe(true)
+
+  // Head north from the first usable start, then along the row to the target.
+  const search = (starts, [end], bike, excluded) => {
+    const [u, v] = waypoint(end)
+    const routes = starts.map((start) => {
+      const [x, z] = waypoint(start)
+      const keys = []
+      for (let j = z; j > v; j--) keys.push(tile(x, j))
+      for (let i = x; i !== u; i += Math.sign(u - x)) keys.push(tile(i, v))
+      return [...keys, end]
+    })
+    const open = (keys) =>
+      !excluded.some(([a, b]) => keys.some((k, i) => k === a && keys[i + 1] === b))
+    return routes.find(open) ?? null
+  }
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  const result = await journey({ links, search }, world, from, [goal], true)
+  expect(result).not.toBeNull()
+  expect(result.bike).toBe(true)
+  expect(result.finish).toBeUndefined()
+
+  const { line } = result
+  expect(line[0]).toEqual(from)
+  expect(line.at(-1)).toEqual(goal.position)
+  const departure = angle(heading(line[0], line[1]) - world.yaw)
+  expect(departure).toBeLessThan(0)
+  expect(departure).toBeGreaterThan((-15 * Math.PI) / 180)
+  expect(lengthOf(line.slice(0, 2))).toBeLessThan(6)
+  let yaw = world.yaw
+  for (let i = 1; i < line.length; i++) {
+    expect(fits(line[i - 1], line[i], yaw), `leg ${i}`).toBe(true)
+    yaw = heading(line[i - 1], line[i])
+  }
+})
+
+test('a bike facing the destination makes a shallow turn round a post immediately ahead', async () => {
+  const links = new Uint8Array(campus.width * campus.height).fill(255)
+  const search = (_, [end]) => [...Array.from({length: 12}, (_, i) => tile(0, -i)), end]
+  const post = (x,z) => Math.abs(x)<.23 && z< -2 && z> -2.3
+  const world = { ground: () => 0, blocked: post, bikeBlocked: post, yaw: 0 }
+  const from = [0,0], goal = { position: [0,-40] }
+  const fits = clearance(world, true)
+  expect(fits(from, goal.position, world.yaw)).toBe(false)
+  const path = await journey({ links, search }, world, from, [goal], true)
+  expect(path).not.toBeNull()
+  expect(path.bike).toBe(true)
+  expect(path.finish).toBeUndefined()
+  expect(Math.abs(path.line[1][0])).toBeGreaterThan(.23)
+  expect(fits(from,path.line[1],0)).toBe(true)
+  expect(path.line.at(-1)).toEqual(goal.position)
+})
+
+test('entrance headings work in first-person links, including the angled Cahill landing', async () => {
+  const { parseView } = await import('../src/viewPose')
+  const buildings = structuredClone(data.buildings)
+  for (const b of buildings) placeBuilding(b, grid.elevation)
+  for (const visit of directory(points, buildings, waterEdges(data))) {
+    for (const { entry, position: [x, z], face } of approaches(visit)) {
+      if (!entry || face === undefined) continue
+      const pose = parseView(`#at=${x},${z},${face},-0.04,0,0,first`)
+      expect(pose, visit.name).toMatchObject({ x, z, yaw: face, firstPerson: true })
+    }
+  }
 })

@@ -1,8 +1,17 @@
+import { biologyGrade } from './biologyEast'
+import { mooreGrade } from './mooreApproach'
+import { schlingerGrade } from './schlingerWalk'
 import { poolView } from './poolView'
 import { profiles } from './quality'
 import { terrainBuffers } from './terrainGrid'
 import { flowTime } from './flow'
 import { cahillEntry, lightWell } from './cahillPlan'
+import { lindeSupport } from './lindeLanding'
+import { courtSupport } from './diningStair'
+import { studySupport } from './mooreStudySteps'
+import { armsSupport } from './armsSteps'
+import { bridgeRoad } from './bridgeLane'
+import { averyCourt } from './averyCourt'
 import { drivewayGrade } from './averyDrive'
 import { wilsonGrade } from './wilsonDrive'
 import { hallGrade } from './hallSteps'
@@ -10,10 +19,12 @@ import { auditoriumApron, auditoriumGrade } from './beckman'
 import { libraryGrade } from './libraryWalk'
 import { eastGrade } from './eastCourts'
 import { houseGrade } from './houseCourts'
+import { westPatch, entryPatch } from './jorgensenRamp'
 import { labGrade } from './jorgensenEntry'
 import { entryGrade, pondGrid } from './lilyEntry'
 import { fieldGrade } from './p3'
 import { pondBridges } from './pondBridges'
+import { copingRuns, drawBridgeAprons, drawBridgeSpan, poolGrade } from './poolSteps'
 import { waterForms } from './waterForms'
 import { lawnGrade } from './westLawn'
 import { dabneyGrade } from './dabneySteps'
@@ -23,6 +34,8 @@ import { waterMotion } from './slosh'
 import { mallGrade, northGrade } from './mall'
 import { deckGrade } from './aquatics'
 import { pondRing, pondGeometry, rockGarden, bank } from './garden'
+import { terraceSupport } from './terraceFlight'
+import { tennisApproach } from './tennisGrade'
 import { courtGround } from './tennis'
 import { glanvilleGrade } from './glanvillePlan'
 import { genePool, poolMosaic } from './genePool'
@@ -117,6 +130,15 @@ export function terrainSampler({ relief, near }, data) {
     if (weight > 0) h = blend(h, lidar(x, z), weight)
     h = easePaving(x, z, h)
     if (x >= -296 && x <= -257 && z >= 336 && z <= 357) h = wilsonGrade(x, z, h)
+    // C45 and LA-B23. The kerb rises into raised beds at both sides of
+    // Keck. Follow the eastward fall of the paving between their faces.
+    if (x > 57 && x < 69 && z > -78 && z < -64) {
+      const floor = .60 - .031 * (x-58)
+      // Follow the existing grade to the recessed door at Z -71.31.
+      const jamb = T.MathUtils.smoothstep(Math.abs(z+71.31),.85,3)
+      const edge = Math.min(x-57.9 + .9*jamb, (69-x)/2, z+78, -64-z)
+      h = blend(h, floor, T.MathUtils.smoothstep(edge,0,1))
+    }
     if (x > 102 && x < 133 && z > -86 && z < -69) h = steeleAlley(x, z, h)
     // Del Mar east of Chester. Fit the surveyed crown along the diagonal
     // and retain a gentle cross slope through the two sidewalks.
@@ -137,6 +159,18 @@ export function terrainSampler({ relief, near }, data) {
     if(x>-88 && x<-71 && z>-44 && z<-27){
       const edge=Math.min(x+88,-71-x,z+44,-27-z)
       h=blend(h,1.61-.045*(x+77)-.04*(z+33),T.MathUtils.smoothstep(edge,0,4))
+    }
+    // The classified ground ends inside the South Houses garden. Low
+    // first returns under the trees stay level with the arcade to z=132.
+    if (x>199 && x<235 && z>123 && z<138) {
+      const edge=Math.min(x-199,235-x,z-123,138-z)
+      h=blend(h,-1.455,T.MathUtils.smoothstep(edge,0,3))
+    }
+    // Ease the south walk into the five Gates rises. The smoothed
+    // ground alone left a 27–34 cm curb under the lowest tread.
+    if(x>52 && x<62 && z>76 && z<82){
+      const edge=Math.min(x-52,62-x,z-76,82-z)
+      h=blend(h,-1.339,T.MathUtils.smoothstep(edge,0,2.1))
     }
     // Keep the paving below the sloping Dabney ramp, including its toe.
     if(x>25 && x<32 && z>45 && z<59){
@@ -171,7 +205,7 @@ export function terrainSampler({ relief, near }, data) {
     if (x >= -66 && x <= -11 && z >= 83 && z <= 101) {
       if (deck && Math.abs(x + 32.5) < 1.63 && z >= 84 && z <= 100.5)
         return bridgeDeck(z)
-      return level - 0.045
+      return poolGrade(x, z, level - 0.045)
     }
     if (x > -37 && x < -7 && z > -134 && z < -130) {
       // Smooth the approach for wheels and the player's eye, with stepped tread geometry.
@@ -196,8 +230,8 @@ export function terrainSampler({ relief, near }, data) {
         ),
       )
     // Gentle rise from the north brick edge of Moore Walk to the entry.
-    if (x > 49 && x < 62 && z > -281 && z < -265) {
-      const edge = Math.min(x - 49, 62 - x, -265 - z, z + 281)
+    if (x > 49 && x < 67 && z > -281 && z < -265) {
+      const edge = Math.min(x - 49, 67 - x, -265 - z, z + 281)
       const ramp = 3.49 + .52 * T.MathUtils.clamp((-266.54 - z) / 11.96, 0, 1)
       h = blend(h, ramp, T.MathUtils.smoothstep(edge, 0, 1.5))
     }
@@ -219,6 +253,12 @@ export function terrainSampler({ relief, near }, data) {
     if (x > -235 && x < -202 && z > -94 && z < -67) {
       const edge = Math.min(x+235,-202-x,z+94,-67-z)
       h = blend(h, 3.65, T.MathUtils.smoothstep(edge,0,8))
+    }
+    // Steele House. The survey mixed the porch into its approach. Blend
+    // the outer red riser down to the path, retaining the entry datum.
+    if(x>195 && x<203 && z>-231 && z<-219) {
+      const margin=Math.min(x-195,203-x,5.3-Math.abs(z+225.17))
+      h=blend(h,2.683-.038*(x-198),T.MathUtils.smoothstep(margin,0,2))
     }
     // Lab entry aprons and ramp landings, with local blends into the survey.
     if (x > 108 && x < 152 && z > -57 && z < -15) {
@@ -259,10 +299,19 @@ export function terrainSampler({ relief, near }, data) {
       const w = T.MathUtils.smoothstep(Math.min(x+151,-131-x,z-223,240-z),0,5)
       h = blend(h, -.57 - .6*T.MathUtils.clamp((x+142.6)/2,0,1),w)
     }
+    // The two leaves and fixed panel on Morrisroe's Wilson side share
+    // a sill. Flatten only the two terrain triangles nearest that threshold.
+    if (x > -236 && x < -227 && z > 465 && z < 477) {
+      const margin = Math.min(x+236,-227-x,z-465,477-z)
+      h = blend(h, -5.11, T.MathUtils.smoothstep(margin,0,3))
+    }
     // South Mudd. Lower the approach, keeping the top tread at the colonnade.
-    if(x>-231 && x<-217 && Math.abs(z-182.18)<5){
-      const apron=-.83+.75*T.MathUtils.clamp((x+223.8)/1.8,0,1)
-      h=blend(h,apron,T.MathUtils.smoothstep(Math.min(x+231,-217-x,5-Math.abs(z-182.18)),0,3))
+    if (x>-236 && x<-217 && z>174 && z<186) {
+      const {clamp, smoothstep} = T.MathUtils
+      const apron = -.83 + .75*clamp((x+230)/2,0,1)
+      const weight = smoothstep(Math.min(x+236,-217-x),0,2.8) *
+        smoothstep(z,174,179) * smoothstep(186-z,0,2.05)
+      h=blend(h,apron,weight)
     }
     h = fieldGrade(x,z,h)
     if (x > -158 && x < -104 && z > -183 && z < -150) h = glanvilleGrade(x, z, h)
@@ -271,11 +320,22 @@ export function terrainSampler({ relief, near }, data) {
     h = z < 26 ? northGrade(x, z, h) : mallGrade(x, z, h)
     h = lilyGrade(x, z, h)
     h = labGrade(x,z,h)
-    // One level forecourt across both south entrances of Moore.
-    if(x>1 && x<101 && z>-227 && z<-193){
-      const edge=Math.min(x-1,101-x,z+227,-193-z)
-      h=blend(h,3.08,T.MathUtils.smoothstep(edge,0,8))
+    if (x > -46 && x < -39 && z > -64 && z < -52) h = biologyGrade(x,z,h)
+    // Linde north court, LA-B23 low returns. Keep the lower four steps
+    // above the apron and the crossing level under the separate ramp.
+    if (x > -161 && x < -143 && z > 117 && z < 130) {
+      const edge = Math.min(x + 161, -146 - x, z - 117, (130 - z) * 1.4)
+      const court = .37 + .06 * Math.min(3, Math.abs(x + 155))
+      const lane = T.MathUtils.smoothstep(z, 123, 123.7)
+      const fit = T.MathUtils.smoothstep(edge, 0, 3) *
+        Math.max(lane, 1 - T.MathUtils.smoothstep(x, -152, -149))
+      h = blend(h, blend(court, .91, lane), fit)
+      // Under the last metre of the rear fill the survey picks up the
+      // return against the wall. Keep that corner below the ramp surface.
+      const corner = Math.min(1 - Math.abs(x+146)/3, 1 - Math.abs(z-127.7)/1.25)
+      h -= .134 * T.MathUtils.smoothstep(corner,0,1)
     }
+    if (x>1 && x<106 && z> -232 && z< -184) h = mooreGrade(x,z,h)
     // Annenberg's approach stays at sidewalk height up to the doorway flight.
     if(x>127 && x<142 && z>-221 && z<-203){
       const edge=Math.min(x-127,142-x,z+221,-203-z)
@@ -285,6 +345,13 @@ export function terrainSampler({ relief, near }, data) {
       h=blend(h,.605,T.MathUtils.smoothstep(Math.min(x-58,74-x,z+124,-109-z),0,2.5))
     h = eastGrade(x,z,h)
     h = houseGrade(x,z,h)
+    // B23 places the Bridge stairs on a level landing at each end. The
+    // raised wall return used to cut diagonally through three west treads.
+    if (x> -47.7 && x< -40.5 && z>144 && z<153) {
+      const edge=Math.min(x+47.7,-40.5-x,z-144,153-z)
+      const grade=.052-.778*T.MathUtils.clamp((z-147)/3,0,1)
+      h=blend(h,grade,T.MathUtils.smoothstep(edge,0,1.48))
+    }
     // Caltech Hall west approach. Match the landings and keep the treads
     // level across the four-metre opening between the shrub borders.
     if(x>-104 && x<-92 && z>96 && z<106) {
@@ -297,6 +364,7 @@ export function terrainSampler({ relief, near }, data) {
     if(x>-115 && x<-73 && z>-39 && z<-8){
       const edge=Math.min(x+115,-73-x,z+39,-8-z)
       h=blend(h,1.56-.017*(x+83),T.MathUtils.smoothstep(edge,0,5))
+      h=schlingerGrade(x,z,h)
     }
     if(x>-154 && x<-130 && z>-135 && z<-122){
       const edge=Math.min(x+154,-130-x,z+135,-122-z)
@@ -327,7 +395,7 @@ export function terrainSampler({ relief, near }, data) {
       const bank=1.28-.69*T.MathUtils.clamp((x-214.24)/2.38,0,1)
       h=blend(h,Math.min(bank,h),T.MathUtils.smoothstep(edge,0,1.6))
     }
-    return hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h)))
+    return poolGrade(x,z,hallGrade(x,z,courtGround(x, z, bank(pond, x, z, h))))
   }
 }
 export function groundMesh(ground, makeGrid = terrainBuffers) {
@@ -377,7 +445,7 @@ export function groundMesh(ground, makeGrid = terrainBuffers) {
   for(let z=-350;z<=-334;z+=.5) if(!zs.includes(z)) zs.push(z)
   xs.sort((a,b)=>a-b)
   zs.sort((a,b)=>a-b)
-  return makeGrid(xs, zs, ground)
+  return makeGrid(xs, zs, ground, [averyCourt, bridgeRoad(ground), lindeSupport, armsSupport, studySupport, courtSupport, westPatch, entryPatch, tennisApproach, terraceSupport])
 }
 // Batch coplanar basins into one mirror. UVs are metres from each nozzle.
 export function basinGeometry(basins) {
@@ -605,41 +673,12 @@ export function pools(scene, b, ground, data, courtyard, nightLight) {
     pondBridges(b)
   }
   for (let z of [84.29, 100.2])
-    b.box(-39, level + 0.03, z, 54, 0.18, 0.37, '#b5a590')
+    for (const [left, right] of copingRuns)
+      b.box((left + right) / 2, level + 0.03, z, right - left, 0.18, 0.37, '#b5a590')
+  drawBridgeAprons(b)
   for (let x of [-65.74, -11.92])
     b.box(x, level + 0.03, 92.25, 0.36, 0.18, 16.2, '#b7a998')
-  for (let i = 0; i < 48; i++) {
-    const z = 84 + (16.5 * i) / 48,
-      Z = z + 16.5 / 48
-    const p = (x, v, h = 0) => [x, bridgeDeck(v) + h, v]
-    b.quad(
-      p(-34.08, z),
-      p(-34.08, Z),
-      p(-30.92, Z),
-      p(-30.92, z),
-      i % 6 === 0 ? '#c9b8a4' : '#d9cbb5',
-    )
-    for (let x of [-34.08, -30.92]) {
-      const y = x + (x < -32 ? 0.17 : -0.17)
-      b.quad(
-        p(x, z, -0.23),
-        p(x, Z, -0.23),
-        p(x, Z, 0.083),
-        p(x, z, 0.083),
-        '#ab9882',
-      )
-      b.quad(
-        p(x, z, 0.083),
-        p(x, Z, 0.083),
-        p(y, Z, 0.083),
-        p(y, z, 0.083),
-        '#ecddc6',
-      )
-      b.quad(p(y, z), p(y, Z), p(y, Z, 0.083), p(y, z, 0.083), '#867761')
-    }
-    if (i % 3 === 0)
-      b.box(-32.5, bridgeDeck(z) + 0.002, z, 2.86, 0.004, 0.02, '#706753')
-  }
+  drawBridgeSpan(b, bridgeDeck)
   for (let i = 0; i < 7; i++) {
     const z = -130.24 - 0.47 * i
     b.tread(-22, ground(-22, z) - 0.12, z, 11, 0.43, 0.48, '#dbccb7')

@@ -1,3 +1,7 @@
+import { engrave } from './broadLettering'
+import { neutralWash } from './lighting'
+import { terraceWalls } from './oliveTerraces'
+
 // Facilities raised planters 47–59 and 67. The first vertex identifies
 // the ring. Stem locations and soil elevations are estimates from B23 and
 // the west- and eastbound walks. Crown spread varies with the pruning.
@@ -73,13 +77,13 @@ export function plantOlive(b, source) {
   }
 }
 
-// Lamps from the west approach in the tour, the historic carriage view,
-// the Ricketts entrance and the turn at the end of the covered walk.
+// The two outer lanterns sit beside the first buff planter and across
+// the Ricketts crossing from the blue phone, toward Athenaeum West Lawn.
 const lamps = [
-  [168.18, 95.66],
+  [160.82, 94.87],
   [203.77, 94.837],
   [233.23, 95.31],
-  [265.51, 96.29],
+  [274.33, 94.81],
 ]
 function lantern(b, g, x, z) {
   const y = g(x, z),
@@ -114,6 +118,53 @@ function lantern(b, g, x, z) {
   }
   b.cyl(x, y + 3.631, z, 0.218, 0.055, bronze)
   b.cyl(x, y + 3.842, z, 0.039, 0.137, iron)
+}
+
+// July 2026 campus map and both passes in the walking video. The guard
+// spacing, phone dimensions and offsets into the lawns are estimates.
+function bluePhone(b, ground, x, z, side) {
+  const y = ground(x, z)
+  phoneColumn(b, x, y, z, 0, side)
+  b.contacts.box(x, z, .3, .32, 0, y - .08, y + 2.74)
+  for (const s of [-1, 1]) {
+    const X = x + s * .51, Z = z + side * .12, h = ground(X, Z)
+    b.cyl(X, h + .49, Z, .069, 1.13, '#222322')
+    b.contacts.circle(X, Z, .072, h - .075, h + 1.055)
+    // A second cylinder would leave a coarse post in the far tile even
+    // inside fine(). Keep the narrow reflective strip on the near faces.
+    b.fine?.(() => {
+      const rim = (i, v) => [X + .073 * Math.sin(i * Math.PI / 6), h + v, Z + .073 * Math.cos(i * Math.PI / 6)]
+      for (let i = 0; i < 12; i++)
+        b.quad(rim(i, .96), rim(i + 1, .96), rim(i + 1, .995), rim(i, .995), '#dddcd5')
+    })
+  }
+}
+
+// The paired guards belong to Olive Walk only. Point the control panel
+// toward the adjacent walk with a cardinal direction (dx, dz).
+export function phoneColumn(b, x, y, z, dx, dz) {
+  b.box(x, y + 1.33, z, .29, 2.82, .29, '#716e6b')
+  // Four blue panes stay in the distant batch. The white lettering,
+  // speaker grille and push button are only useful from up close.
+  const faces = [[0, 1], [-1, 0], [0, -1], [1, 0]].map(([a, c]) =>
+    (u, v) => [x + .149 * a + u * c, y + v, z + .149 * c - u * a])
+  const start = b.count
+  for (const at of faces)
+    b.quad(at(-.126, 2.33), at(.126, 2.33), at(.126, 2.687), at(-.126, 2.687), '#2963d2', .61)
+  b.uplight?.(start, () => neutralWash(1.35))
+  b.fine?.(() => {
+    for (const at of faces) {
+      const label = points => b.quad(...points.map(([u, v]) => at(u, v)), '#faf6e9')
+      for (const [i, letter] of [...'EMERGENCY'].entries())
+        engrave(label, ' ' + letter + ' ', -.1, .2, 2.175 - i * .104, .086)
+    }
+    const panel = (v, offset, w, h, d, color) =>
+      b.box(x + dx * offset, y + v, z + dz * offset, dx ? d : w, h, dx ? w : d, color)
+    panel(1.09, .146, .26, .343, .012, '#bbb9b1')
+    for (let i = 0; i < 4; i++)
+      panel(1.135 + i * .015, .154, .083, .008, .006, '#222322')
+    panel(1.013, .154, .05, .051, .02, '#a83822')
+  })
 }
 
 function lowHedge(b, ground, left, right, z, h) {
@@ -185,10 +236,13 @@ function dwarfPalm(b, ground, x, z, size) {
 }
 export function oliveFurniture(b, ground) {
   for (const [x, z] of lamps) lantern(b, ground, x, z)
+  terraceWalls(b, ground)
+  bluePhone(b, ground, 155.55, 90.58, 1)
+  bluePhone(b, ground, 264.08, 95.28, -1)
   dwarfPalm(b, ground, 205.855, 101.393, 1.12)
   dwarfPalm(b, ground, 230.54, 102.57, 0.889)
   lowHedge(b, ground, 231.51, 234, 103.436, 0.746)
-  lowHedge(b, ground, 178.17, 196.32, 104.353, 0.742)
+  lowHedge(b, ground, 168.42, 196.32, 104.353, 0.742)
   lowHedge(b, ground, 238.37, 255.96, 104.366, 0.733)
   lowHedge(b, ground, 237.68, 251, 84.429, 0.927)
 }

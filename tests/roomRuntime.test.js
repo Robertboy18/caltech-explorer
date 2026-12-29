@@ -251,3 +251,24 @@ test('delayed far-away moves share one frame, only for clients that asked for ba
     }
   }
 })
+
+test.each([
+  ['Fleming',168.35,104.96,105.74,169.12,106.52,1.36],
+  ['Bechtel',74.28,-337.55,-336.51,74.8,-335.99,7.6],
+])('%s keeps the turn when a delayed pair of flight updates arrives in one tick',
+  (name,x,start,bend,endX,endZ,y)=>{
+    const { sockets,boot }=runtime(2)
+    const w=boot()
+    const send=(seq,x,z)=>w.webSocketMessage(sockets[0],JSON.stringify({
+      type:'move',seq,pose:{room:'',mode:1,x,z,y,yaw:2.36,pitch:0},
+    }))
+    send(1,x,start)
+    vi.advanceTimersByTime(203)
+    send(2,x,bend)
+    vi.advanceTimersByTime(25)
+    send(3,endX,endZ)
+    vi.advanceTimersByTime(100)
+    expect(sockets[0].messages.filter(m=>m.type==='correct')).toEqual([])
+    expect(w.state.players[0].pose).toMatchObject({x:endX,z:endZ})
+  },
+)

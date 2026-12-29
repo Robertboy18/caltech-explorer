@@ -14,6 +14,8 @@ export function southLawn(x, z) {
     (x > 203.4 && x < 231 && z >= 109 && z < 133.3)
 }
 
+export const flemingPassage = { east:178.14, north:105.61, south:108.25, soffit:3.98 }
+
 export function southPassage(o, x, z, y) {
   const house = houses[o.code]
   if (!house) return false
@@ -21,9 +23,10 @@ export function southPassage(o, x, z, y) {
   if(o.code==='059' && x>256.18) return rickettsOpen(x,z,height)
   if (z > 111.25) return false
   if (o.code === '059' && x > west && x < east) return underVault(x, z, height)
-  if (o.code === '057' && x < 178.14) {
-    return height < 3.98 && z < 108.25 &&
-      (z > 105.61 || Math.abs(x-173.3) < 1.34)
+  if (o.code === '057' && x < flemingPassage.east) {
+    // The two apertures above the hedge have stone sills. The lane
+    // continues west behind them, with no northbound exit.
+    return height < flemingPassage.soffit && z > flemingPassage.north && z < flemingPassage.south
   }
   const gallery=galleryAt(o.code,x)
   if(gallery)return galleryClear(gallery,z,y)
@@ -47,25 +50,15 @@ export function southWindow(box, u, v, h = 1.64) {
   box(u,v+h/2+.112,1.19,.087,.093,.214,'#f4e8d1')
 }
 
-function lantern(b, x, y, z) {
-  b.cyl(x, y, z, .116, .42, '#ffedc3')
-  for (const s of [-1, 1]) {
-    b.cyl(x, y + s * .225, z, .16, .053, iron)
-    b.box(x + s * .115, y, z, .026, .43, .055, iron)
-  }
-  b.cyl(x, y + .3, z, .079, .11, iron)
-  b.cyl(x, y + .4, z, .02, .16, iron)
-}
-
 function surround(box, s) {
     for (let j = 0; j < 3; j++) {
       const r = 1.38 + j * .15
       box(s * r, 1.78, -.1, .14, 4.55 + .28 * j, .24 + .08 * j, j === 1 ? shade : limestone)
-      box(0, 4 + j * .14, -.1, 2 * r, .14, .24 + .08 * j, j === 1 ? shade : limestone)
+      if (s===1) box(0, 4 + j * .14, -.1, 2 * r, .14, .24 + .08 * j, j === 1 ? shade : limestone)
     }
     box(s * 1.58, .18, -.14, .54, .7, .43, limestone)
     box(s * 1.52, 4.55, -.16, .73, .16, .48, limestone)
-    // Continue the pediment over the unmarked exits.
+    // Keep the existing pediment on the west opening.
     for (let i = -4; i < 10; i++) {
       const a = .29 + i * .064
       box(s * 2.23 * Math.sin(a), 3.02 + 2.43 * Math.cos(a), -.18,
@@ -76,22 +69,41 @@ function surround(box, s) {
 }
 
 // Return the colonnade through the northwest corner to Orange Walk.
-// Only the two street faces have mouldings. There is no door or nameplate.
+// Eastbound and westbound views agree on two high sills facing Olive
+// Walk. Both see through into the gallery. Heights and trim are estimated.
 function corner(b, y) {
   const box = (u,v,d,w,h,t,c,a=0) => b.box(173.3+u,y+v,104.92+d,w,h,t,c,0,a)
   const side = (u,v,d,w,h,t,c,a=0) => b.box(168.42+d,y+v,106.67-u,w,h,t,c,Math.PI/2,a)
   box(0,5.95,.31,9.76,3.94,.62,plaster)
   box(0,4.06,1.66,9.76,.16,3.46,limestone)
+  const back=b.count
   box(0,1.6,3.47,9.76,5.1,.26,plaster)
-  box(0,6.39,-.06,9.76,.1,.17,limestone)
+  b.shade?.(back,(_,height)=>height>y+2 ? .102 : .309)
+  box(0,5.19,-.06,9.76,.1,.17,limestone)
+  for(const x of [170.36,173.3,176.24]) windowBay(b,x,y+6.35,104.92)
+  // Build actual reveals so daylight and the view through each opening
+  // match from either side. Leave the middle panel uninterrupted.
+  const sill=1.13, head=3.04
+  box(0,(sill-1)/2,.31,9.76,sill+1,.62,plaster)
+  box(0,(3.98+head)/2,.31,9.76,3.98-head,.62,plaster)
+  box(0,(sill+head)/2,.31,3.83,head-sill,.62,plaster)
   side(0,5.95,.28,3.55,3.94,.56,plaster)
   for(const sign of [-1,1]){
-    box(sign*3.11,1.49,.31,3.54,4.98,.62,plaster)
+    const x=sign*2.525
+    box(sign*4.0075,(sill+head)/2,.31,1.745,head-sill,.62,plaster)
+    box(x,sill-.04,.16,2.13,.107,1.02,limestone)
+    box(x,sill-.12,.16,1.93,.074,.936,shade)
+    box(x,head+.18,-.068,1.83,.37,.177,limestone)
+    box(x,head+.356,-.136,2.08,.094,.342,limestone)
+    box(x,head+.418,-.146,2.16,.04,.375,plaster)
+    for (const s of [-1,1]) {
+      box(x+s*.753,(head+sill)/2,-.048,.285,head-sill,.133,limestone)
+      for(let i=0;i<3;i++)
+        box(x+s*.814,sill-.21-i*.084,-.105+i*.019,.385-i*.037,.084,.443-i*.061,
+          i===1?shade:limestone)
+    }
     side(sign*1.55,1.49,.28,.42,4.98,.56,plaster)
-    surround(box,sign)
     surround(side,sign)
-    lantern(b,173.3+sign*2.6,y+2.65,104.56)
-    windowBay(b,173.3+sign*3.35,y+6.35,104.92)
   }
   for(let i=0;i<8;i++) box(-4.2+i*1.2,3.84,1.94,.17,.22,2.92,wood)
 }
@@ -118,6 +130,10 @@ export function southFront(b, o, x, z, X, Z, ground) {
       b.box(x + u * Math.cos(a) + d * Math.sin(a), o.base + v,
         z - u * Math.sin(a) + d * Math.cos(a), w, h, .14, color, a)
     const cut = along && o.code === '057'
+    const garden = along && o.code === '059' && Math.abs(x - east) < .1
+    const face = (U,V,w,H,d,D,color) =>
+      b.box(x+U*Math.cos(a)+d*Math.sin(a), o.base+V,
+        z-U*Math.sin(a)+d*Math.cos(a), w, H, D, color, a)
     if (cut) {
       // This wall runs north, ending at the Fleming side of the arcade.
       const solid = z - cloisterBack
@@ -128,16 +144,29 @@ export function southFront(b, o, x, z, X, Z, ground) {
     for (let i = 0; i < n; i++) {
       const u = (i + .5) * length / n
       for (const v of [1.95, 5.89]) {
-        if (cut && z - u < 111.88) continue
+        if ((cut && z - u < 111.88) || (garden && v < 2)) continue
         if (v < 2 && i === Math.floor(n / 2)) {
           panel(u, 1.38, .15, 2.05, 3.6, limestone)
           panel(u, 1.35, .24, 1.7, 3.2, '#79392c')
           panel(u, 1.35, .32, .06, 3.2, wood)
+          if (across) {
+            // Thin stone threshold at the lawn. The rear doors stay closed.
+            const floor = ground(x-u,z-.5)-o.base
+            face(u, floor-.029, 2.08, .094, .315, .589, limestone)
+          }
         } else {
-          southWindow((U,V,w,H,d,D,color)=>
-            b.box(x+U*Math.cos(a)+(d+.07)*Math.sin(a),o.base+V,
-              z-U*Math.sin(a)+(d+.07)*Math.cos(a),w,H,D,color,a),u,v)
+          southWindow((U,V,w,H,d,D,color)=>face(U,V,w,H,d+.07,D,color),u,v)
         }
+      }
+    }
+    if (garden) {
+      const place = (center, draw) => {
+        const t = (center - z) / (Z - z)
+        draw(face, t * length, ground(x + (X - x) * t - .4, center) - o.base)
+      }
+      for (const [i, center] of gardenBays.entries()) {
+        place(center, gardenBay)
+        if (i % 3 !== 2) place((center + gardenBays[i+1])/2, gardenLantern)
       }
     }
     return true
@@ -180,4 +209,28 @@ export function southFront(b, o, x, z, X, Z, ground) {
   b.box(mid, y + 7.86, z - .22, len + .22, .22, 1.18, limestone)
   b.box(mid, y + 8.04, z + 1.37, len + .36, .16, 4.6, tile, 0, 0, -.18)
   return true
+}
+
+// Tall paired lights on the Ricketts east garden wall. Heights and pier
+// widths are estimates from the eastbound walk under the arcade.
+const gardenBays = [113.35, 116.4, 119.45, 125.35, 128.4, 131.45]
+function gardenBay(box, u, floor) {
+  const panel = (du, v, w, h, d, color) => box(u+du, floor+v, w, h, d, .07, color)
+  panel(0, 1.68, 1.91, 3.32, .11, limestone)
+  panel(0, 1.665, 1.75, 3.17, .155, iron)
+  for (const s of [-1, 1]) panel(s * .42, 1.665, .79, 3.05, .2, '#374955')
+  panel(0, 1.665, .145, 3.17, .26, limestone)
+  panel(0, 2.48, 1.75, .07, .24, iron)
+  panel(0, 2.48, 1.78, .092, .267, limestone)
+  panel(0, .203, 1.76, .129, .241, iron)
+  box(u, floor+3.368, 2.04, .095, .18, .31, shade)
+}
+
+function gardenLantern(box, u, floor) {
+  box(u, floor+2.49, .08, .4, .15, .17, iron)
+  box(u, floor+2.495, .132, .207, .25, .144, '#ffedc7')
+  for (const s of [-1, 1]) {
+    box(u, floor+2.495+s*.127, .204, .052, .235, .213, iron)
+    box(u+s*.074, floor+2.495, .019, .22, .254, .147, iron)
+  }
 }

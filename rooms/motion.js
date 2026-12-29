@@ -1,18 +1,22 @@
+import { clearDeck, deckAt, deckFor, deckHeight, hitsGuard, supportAbove } from '../src/northLevels.js'
 import { advanceBuddy } from './buddies.js'
 import { worldHour } from './clock.js'
 import {
   ground,
-  staticBlock,
+  staticBlock, nearDetail, stemBlock, arrivalBlock, arrivalLevel, westLevel, westBlock,
   routes,
   cannonBase,
-  indoorBlock,
+  indoorBlock, indoorArrival, roomExit,
   knownRoom,
   flightBlock,
 } from './playfield.js'
+import { validTurns } from '../src/together/protocol.js'
 import { cannonHeight } from './objects.js'
+import { indoorHeight } from './indoorHeight.js'
+import { spectatorHeight } from '../src/braunSteps.js'
 import { cruise } from '../src/momentum.js'
 import { cartHalfLength, cartHalfWidth } from '../src/cartStops.js'
-import { bikeRadius } from '../src/motion.js'
+import { axle, bikeRadius, canRide, tyreRadius } from '../src/motion.js'
 import {
   cartImpact,
   fallenAt,
@@ -119,10 +123,43 @@ export function talkTo(s, p, id, now) {
   return true
 }
 
+// Sweep against the actual upper guard rectangles rather than the
+// pavement. Only the stair can leave the landing for another height.
+// Received x and z each have ±5 mm of rounding. The room uses the
+// full envelope when it chooses a substitute pose itself.
+const packedMargin = Math.SQRT2*.005
+function crossesGallery(a,b,margin=0) {
+  const up = westLevel(a.x,a.z,a.y), end = westLevel(b.x,b.z,b.y)
+  if (up===undefined && end===undefined) return
+  const n = Math.max(1, Math.ceil(distance(a,b) / .12))
+  let last = a.y
+  for (let i=1; i<=n; i++) {
+    const x = a.x+(b.x-a.x)*i/n, z = a.z+(b.z-a.z)*i/n
+    const level = westLevel(x,z,up ?? end)
+    const y = level ?? arrivalLevel(x,z) ?? ground(x,z)
+    if (Math.abs(y-last) > .4 || (level === undefined ? staticBlock(x,z) :
+        westBlock(x,z,y,(b.mode===2 ? bikeRadius : .22)-margin, b.mode===2 ? 2.1 : 1.86))) return true
+    last = y
+  }
+  return Math.abs(last-b.y)>.4
+}
+
+// A client sweeps before rounding x and z to centimetres. At the edge of
+// a detail cell that can round a legal point into the neighbouring cell.
+// Check only the half-centimetre square this sample could represent. Never
+// use it for a spawn, jump, or server-chosen alternate position.
+function stepBlocked(x,z) {
+  if (!staticBlock(x,z)) return false
+  const e=.005
+  if (!nearDetail(x,z,e)) return true
+  return staticBlock(x-e,z-e) && staticBlock(x+e,z-e) &&
+         staticBlock(x-e,z+e) && staticBlock(x+e,z+e)
+}
+
 function obstructed(a, b) {
   const count = Math.ceil(distance(a, b) / 0.18)
   for (let i = 1; i <= count; i++)
-    if (staticBlock(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
+    if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
   return false
 }
 
@@ -168,21 +205,29 @@ export function reserveHelper(s, station, now, duration) {
   return { id, name, size, arriveAt }
 }
 
-function impact(s, hit, bike, now) {
+function impact(s, hit, bike, now, target) {
+  const stairs=deckFor(ground,hit.x,hit.z)
+  const tier = deckAt(stairs, hit.x, hit.z, target.y)
+  const y = tier && deckHeight(stairs, hit.x, hit.z, tier)
   let run = 0
   for (let d = 0.25; d <= (bike ? 2.4 : 3); d += 0.25) {
     const x = hit.x + hit.dx * d,
       z = hit.z + hit.dz * d
     if (
-      staticBlock(x, z) ||
-      Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45 ||
+      ((tier ? westBlock(x,z,y) : undefined) ?? staticBlock(x,z)) ||
+      // On a stacked stair only slide along the current landing. A
+      // change in support must stop a fall before a riser or an edge.
+      (tier ? deckHeight(stairs, x, z, tier) !== y
+            : Math.abs(ground(x, z) - ground(hit.x, hit.z)) > 0.45) ||
       // Nobody slides under a parked cart. Leave room to step away from it.
       s.carts.some((c) => !c.driver && carDistance({ x: x - hit.dx * 0.9, z: z - hit.dz * 0.9 }, c) < 0.3)
     )
       break
     run = d
   }
-  return { ...hit, time: now, run: Math.max(0, run - 0.9) }
+  const event = { ...hit, time: now, run: Math.max(0, run - 0.9) }
+  if (tier) event.y = y
+  return event
 }
 
 // Shared spawn links must not stack players. A close ring around the
@@ -196,38 +241,204 @@ const exits = {
   '053': (x, z) => Math.abs(z) > 4.47 && Math.abs(x) < 1.2,
 }
 
-function arrival(s, p, pose, deck) {
-  if (pose.sitting || pose.mode === 1 || deck != null) return pose
-  const occupied = (at) =>
-    s.players.some(
-      (q) =>
-        q !== p &&
-        !q.until &&
-        q.pose &&
-        q.pose.mode !== 1 &&
-        sameLevel(q.pose, at) &&
-        distance(q.pose, at) < 0.58,
-    )
-  const blocked = (at) =>
-    at.room
-      ? indoorBlock(at.room, at.x, at.z)
-      : staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22)
-  if (!occupied(pose) && !blocked(pose)) return pose
-  if (p.pose && !p.exiting && !pose.room && staticBlock(pose.x, pose.z)) return null
-  for (const r of [0.65, 1.3, 1.95, 2.6]) {
-    for (let n = 0; n < 12; n++) {
-      const angle = pose.yaw + (n * Math.PI) / 6
-      const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
-      if (
-        !blocked(at) &&
-        !exits[pose.room]?.(at.x, at.z) &&
-        !occupied(at) &&
-        (pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5)
-      )
-        return at
+// Bikes need two wheel contacts as well as room for the handlebars. Use
+// the same wheelbase, vertical limits and handrail sections as local play.
+function fitsLanding(at, tier, substitute = false) {
+  const deck = deckFor(ground,at.x,at.z)
+  const y = deckHeight(deck, at.x, at.z, tier)
+  if(y===undefined)return false
+  const margin = !substitute && deck===ground.westDeck ? packedMargin : 0
+  if (at.mode !== 2) return !hitsGuard(deck, at.x, at.z, y, .22-margin, 1.86)
+  const support = (x, z) => supportAbove(deck, x, z, y, ground(x, z))
+  const blocked = (x, z, wheel) => {
+    const floor = support(x, z)
+    if (!Number.isFinite(floor) || (westLevel(x,z,floor)===undefined && staticBlock(x, z))) return true
+    return hitsGuard(deck, x, z, floor, (wheel ? tyreRadius : bikeRadius)-margin, wheel ? .74 : 2.1)
+  }
+  const fits = d => canRide(at.x + Math.sin(at.yaw) * d, at.z - Math.cos(at.yaw) * d,
+    at.yaw, support, blocked)
+  // A substitute position must leave room to roll away from the rail.
+  // An exact saved pose can instead be in the middle of a tight turn.
+  return fits(0) && (!substitute || fits(.12) || fits(-.12))
+}
+
+const centimetre = v => Math.round(v * 100) / 100
+// Two 175 mm risers, allowing for rounding the original height in transit.
+const twoSteps = .35 + .005 + 1e-6
+
+// On the narrow upper stair, a radial search can miss every safe spot
+// by a few centimetres. Try the actual lane centres before giving up.
+function freeLane(pose, tier, blocked, occupied) {
+  const deck = deckFor(ground,pose.x,pose.z)
+  const along = Math.cos(pose.yaw) < 0 ? 3.14 : 0
+  const across = Math.sin(pose.yaw) < 0 ? -1.57 : 1.57
+  const headings = pose.mode === 2 ? [pose.yaw, along, across] : [pose.yaw]
+  function space(t, yaw, dx = 0, dz = 0) {
+    const x = centimetre(t.x + dx), z = centimetre(t.z + dz)
+    const at = { ...pose, x, z, y: deck.base + t.y, yaw }
+    if (deck===ground.westDeck && (distance(pose,at)>2.65 || crossesGallery(pose,at))) return
+    if (!blocked(at) && !occupied(at) && fitsLanding(at, tier, true)) return at
+  }
+  const plate = deck.upper.find(t => t.tier === tier && t.d > .5 &&
+    Math.abs(deck.base + t.y - pose.y) <= twoSteps)
+  if (plate) {
+    const inset = plate.d - .24
+    const offsets = [[plate.w / 2, inset], [plate.w / 2, -inset], [plate.w / 4, 0]]
+    for (const yaw of headings) {
+      for (const side of [-1, 1]) {
+        for (const [dx, dz] of offsets) {
+          const at = space(plate, yaw, side * dx, dz)
+          if (at) return at
+        }
+      }
+    }
+  }
+  // Mid-flight there may only be room in single file. Choose another
+  // tread on the same run within three risers, never across the rail.
+  for (const yaw of headings) {
+    for (const t of deck.upper) {
+      if (t.tier !== tier || t.d > .5 || Math.abs(t.x - pose.x) > t.w) continue
+      if (Math.abs(deck.base + t.y - pose.y) > .54) continue
+      const at = space(t, yaw)
+      if (at) return at
     }
   }
   return null
+}
+
+// Use extra clearance only for room-selected outdoor positions near
+// trunks or on detailed tiles. Upper stairs have an exact deck test.
+function fitsOutdoor(at) {
+  if (at.mode !== 2) return !arrivalBlock(at.x, at.z)
+  const fits = d => canRide(at.x + Math.sin(at.yaw) * d, at.z - Math.cos(at.yaw) * d,
+    at.yaw, ground, (x, z) => arrivalBlock(x, z, true))
+  return fits(0) && (fits(.12) || fits(-.12))
+}
+
+// Near a riser a few centimetres can decide whether both wheels fit.
+// Search the gaps between the usual directions only when necessary.
+// Try the original heading before lining the bicycle up with the flight.
+function freeTread(pose, start, available) {
+  const forward = Math.round(pose.yaw/(Math.PI/2))*(Math.PI/2)
+  const headings = pose.mode === 2
+    ? [pose.yaw,forward,forward + (pose.yaw < forward ? -1 : 1)*Math.PI/2] : [pose.yaw]
+  let third = null
+  for (const yaw of headings) {
+    const direction = centimetre(Math.atan2(Math.sin(yaw),Math.cos(yaw)))
+    for (const r of [.59,.65,.67,.76,.88,1.05]) {
+      for (let i=0; i<64; i++) {
+        const angle = i * Math.PI/32
+        const x = centimetre(pose.x + r*Math.cos(angle))
+        const z = centimetre(pose.z + r*Math.sin(angle))
+        const y = arrivalLevel(x,z)
+        if (y === undefined || Math.abs(y-start) > .53) continue
+        const spot = {...pose,x,z,y,yaw:direction}
+        if (!available(spot)) continue
+        if (Math.abs(y-start) < .5) return spot
+        // Three 175 mm risers may separate the only two safe wheelbases.
+        third ??= spot
+      }
+    }
+  }
+  return third
+}
+
+function crowding(s, p, at) {
+  return s.players.some(
+    (q) =>
+      q !== p && !q.until && q.pose && q.pose.mode !== 1 &&
+      sameLevel(q.pose, at) && distance(q.pose, at) < 0.58,
+  )
+}
+const exiting = at => exits[at.room]?.(at.x, at.z) || roomExit(at.room, at.x, at.z)
+
+// A fixed ring can miss a narrow hall, especially on the last arrivals
+// in a group of eight. Check reachable cell centers. Ordinary doorway
+// arrivals stay within four metres. Seated jumps may span a bank of seats.
+export function freeInterior(s, p, pose, radius = 4, fits) {
+  const cells = Math.ceil(radius * 4)
+  const x = Math.floor(pose.x * 4) / 4 + .12
+  const z = Math.floor(pose.z * 4) / 4 + .12
+  let best, limit = radius * radius
+  for (let j = -cells; j <= cells; j++) {
+    for (let i = -cells; i <= cells; i++) {
+      const u = x + i / 4, v = z + j / 4
+      const d = (pose.x - u) ** 2 + (pose.z - v) ** 2
+      if (d > limit || !indoorArrival(pose.room, u, v)) continue
+      const at = { ...pose, x: centimetre(u), z: centimetre(v) }
+      at.y = indoorHeight(at.room, at.x, at.z)
+      if (crowding(s, p, at) || exiting(at) || (fits && !fits(at))) continue
+      limit = d
+      best = at
+    }
+  }
+  return best
+}
+
+function arrival(s, p, pose, deck, exact) {
+  if (pose.sitting || pose.mode === 1 || deck != null) return pose
+  const occupied = (at) => crowding(s, p, at)
+  const blocked = (at) =>
+    at.room
+      ? indoorBlock(at.room, at.x, at.z)
+      : westBlock(at.x,at.z,at.y,at===pose ? .22-packedMargin : .22) ?? (staticBlock(at.x, at.z) || s.carts.some((c) => carDistance(at, c) < 0.22))
+  const stairs = deckFor(ground,pose.x,pose.z)
+  const tier = !pose.room && deckAt(stairs, pose.x, pose.z, pose.y)
+  if (!occupied(pose) && !blocked(pose) && !exiting(pose) && (!tier || fitsLanding(pose, tier))) return pose
+  // A teammate jump already has its own search. A substitute could cross
+  // a wall or take a seat the caller never selected.
+  if (exact) return null
+  if (p.pose && !p.exiting && !pose.room && (westBlock(pose.x,pose.z,pose.y,.22-packedMargin) ?? staticBlock(pose.x, pose.z))) return null
+  const start = !tier && !pose.room ? arrivalLevel(pose.x,pose.z) : undefined
+  const directions = tier ? 24 : 12
+  let step = null
+  for (const r of [0.65, 1.3, 1.95, 2.6]) {
+    for (let n = 0; n < directions; n++) {
+      const angle = pose.yaw + n * (2 * Math.PI / directions)
+      const at = { ...pose, x: pose.x + r * Math.cos(angle), z: pose.z + r * Math.sin(angle) }
+      // Include the next tile when a wheel or a first step can enter it.
+      const detailed = !tier && !pose.room && (
+        nearDetail(at.x, at.z, pose.mode === 2 ? .73 : .01) ||
+        stemBlock(at.x, at.z, pose.mode === 2 ? axle + tyreRadius + .13 : .23)
+      )
+      if (detailed || tier || pose.room) {
+        // Validate the position the next centimetre-precision sample uses.
+        at.x = centimetre(at.x)
+        at.z = centimetre(at.z)
+        if (at.room) at.y = indoorHeight(at.room, at.x, at.z)
+      }
+      // Height tiles can extend beyond the detailed movement mask.
+      // Keep the precise lateral position where only heights are known.
+      if (!tier && !pose.room) {
+        const level = arrivalLevel(at.x,at.z)
+        if (level !== undefined) {
+          if (start !== undefined && Math.abs(level - start) >= .5) continue
+          at.y = level
+        }
+      }
+      if (tier) {
+        at.y = clearDeck(stairs, at.x, at.z, tier, pose.mode === 2 ? bikeRadius : .22)
+        if (at.y === undefined || Math.abs(at.y - pose.y) > twoSteps || !fitsLanding(at, tier, true)) continue
+        if (stairs===ground.westDeck && crossesGallery(pose,at)) continue
+      }
+      if (
+        (pose.room ? indoorArrival(pose.room, at.x, at.z) : !blocked(at)) &&
+        !exiting(at) &&
+        !occupied(at) &&
+        (tier || pose.room || Math.abs(ground(at.x, at.z) - ground(pose.x, pose.z)) < 0.5) &&
+        (!detailed || fitsOutdoor(at))
+      ) {
+        // Prefer a level spot on the same landing over an adjacent stair.
+        if (!tier || Math.abs(at.y - pose.y) < .1) return at
+        if (!step || Math.abs(at.y-pose.y)<Math.abs(step.y-pose.y)) step=at
+      }
+    }
+  }
+  if (pose.room) return freeInterior(s, p, pose)
+  if (!step && tier) return freeLane(pose, tier, blocked, occupied)
+  if (!step && start !== undefined)
+    return freeTread(pose, start, at => !blocked(at) && !occupied(at) && fitsOutdoor(at))
+  return step
 }
 
 function carDistance(v, c) {
@@ -282,12 +493,12 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
     if (hit) {
       const record = player ?? motion.students[id]
       if (now < (record?.recovered ?? -Infinity) + immunity || obstructed(pose, target)) continue
-      const event = impact(s, hit, bike, now)
+      const event = impact(s, hit, bike, now, target)
       if (player) {
         motion.falls[player.id] = event
         // Hold them where they land, ready for their first step afterwards.
         const { x, z } = fallenAt(event, now + 1000)
-        const y = ground(x, z)
+        const y = event.y ?? ground(x, z)
         player.pose = { ...player.pose, mode: 0, x, z, y }
       } else {
         const data = (motion.students[id] ??= {})
@@ -355,8 +566,15 @@ function crossesObstacle(a, b) {
   return false
 }
 
-export function acceptMove(s, p, pose, now, jump = false) {
+// The teleport search owns its candidates. Reject corrections without
+// consuming movement credit or cancelling an unfinished doorway exit.
+export function acceptLanding(s, p, pose, now) {
+  return acceptMove(s, p, pose, now, true, undefined, true).pose === pose
+}
+
+export function acceptMove(s, p, pose, now, jump = false, via, exact = false) {
   const old = p.pose
+  const requested = pose
   const motion = s.world.motion
   const driving = s.carts.some((c) => c.driver === p.id)
   const reject = () => ({ pose: null })
@@ -372,6 +590,10 @@ export function acceptMove(s, p, pose, now, jump = false) {
   if (pose.room && (!knownRoom(pose.room) || pose.mode !== 0 || Math.abs(pose.y) > 12))
     return reject()
   if (pose.mode === 1 && flightBlock(pose)) return reject()
+  if (pose.room === '003') {
+    const y = spectatorHeight(pose.x, pose.z, pose.sitting)
+    if (pose.y !== y) pose = { ...pose, y }
+  }
   const deck = cannonHeight(s, pose, now)
   const base = ground(pose.x, pose.z)
   if (deck != null) pose = { ...pose, y: cannonBase + deck }
@@ -387,7 +609,8 @@ export function acceptMove(s, p, pose, now, jump = false) {
   const discontinuity = jump || !old || old.room !== pose.room || !!p.exiting
   const transition = discontinuity || old.mode !== pose.mode || old.sitting !== pose.sitting
   if (discontinuity) {
-    const target = arrival(s, p, pose, deck)
+    if (exact && pose !== requested) return reject()
+    const target = arrival(s, p, pose, deck, exact)
     if (!target) return reject()
     delete p.exiting
     p.lastMove = now
@@ -402,14 +625,27 @@ export function acceptMove(s, p, pose, now, jump = false) {
   let timeUsed = d / maxSpeed
   if (pose.mode === 1 && old.mode === 1) {
     // Flight follows the ground, so limit changes in altitude, not elevation.
-    const delta = Math.abs(pose.y - base - (old.y - ground(old.x, old.z)))
-    if (delta > 45 * budget + 2 || crossesObstacle(old, pose)) return reject()
-    timeUsed = Math.max(timeUsed, delta / 45)
+    if (via!==undefined && !validTurns(via)) return reject()
+    const n=via?.length ?? 0
+    let from=old, altitude=old.y-ground(old.x,old.z), length=0, climb=0
+    for (let i=0;i<=n;i++) {
+      const to = i===n ? pose :
+        { x:via[i][0]/100, y:via[i][1]/100, z:via[i][2]/100, mode:1 }
+      const next = to.y - (i===n ? base : ground(to.x,to.z))
+      length += distance(from,to)
+      climb += Math.abs(next-altitude)
+      if (length>Math.min(12,budget*maxSpeed+.03) || climb>45*budget+2 ||
+          crossesObstacle(from,to)) return reject()
+      from=to
+      altitude=next
+    }
+    timeUsed = Math.max(length / maxSpeed, climb / 45)
   }
   if (pose.room && !stand && !pose.sitting && crossesObstacle(old, pose)) return reject()
   if (pose.mode !== 1 && !pose.room && !stand && !pose.sitting) {
-    if (deck == null && !staticBlock(old.x, old.z) && obstructed(old, pose)) return reject()
-    if (blocksCar(s, p, old, pose, driving)) return reject()
+    const gallery = old.mode !== 1 && deck == null && !driving ? crossesGallery(old,pose,packedMargin) : undefined
+    if (gallery ?? (deck == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))) return reject()
+    if (gallery === undefined && blocksCar(s, p, old, pose, driving)) return reject()
   }
   const travel = (pose.x - old.x) * Math.sin(pose.yaw) - (pose.z - old.z) * Math.cos(pose.yaw)
   if (!transition && pose.mode === 2 && Math.abs(travel) + 0.6 < d) return reject()

@@ -1,4 +1,6 @@
+import { marketHanging } from './marketHanging'
 import { painted } from './roomKit'
+import { marketDoor, patioGlass } from './marketDoor'
 
 const dark = '#242427',
   ash = '#42434a',
@@ -24,7 +26,8 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
   }
   for (const [x, z] of [
     [4.49, -10.38],
-    [4.31, -5.08],
+    // Just inside the belt so the lectern clears the last stanchion.
+    [4.145, -5.47],
   ]) {
     drum(x, 0.56, z, 0.046, 1.12, 0.046, silver, 'metal')
     drum(x, 0.021, z, 0.354, 0.042, 0.354, silver, 'metal')
@@ -90,102 +93,26 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
   box(4.895, 1.012, -3.924, 0.636, 1.43, 0.016, '#95dbde', 'glass')
   box(4.895, 1.587, -3.94, 0.63, 0.18, 0.022, '#295853')
   box(4.895, 1.587, -3.954, 0.283, 0.036, 0.014, '#c1e2d0', 'light')
-  // Picture rails, LED track and framed works at different heights.
+  // Past the last print, the queue video shows a dark landscape display
+  // over the pumps. Only the outline and mounting side are clear.
+  box(5.785, 2.42, -4.79, 0.08, 0.23, 0.285, ash, 'metal')
+  box(5.723, 2.42, -4.79, 0.068, 0.612, 1.088, '#121417')
+  box(5.685, 2.42, -4.79, 0.013, 0.573, 1.048, '#14202a')
+  box(5.676, 2.42, -4.79, 0.009, 0.573, 1.048, '#7697a4', 'glass')
+  box(5.696, 2.111, -4.79, 0.043, 0.018, 0.124, '#111115')
+  box(5.673, 2.112, -4.75, 0.004, 0.006, 0.013, '#b86642', 'light')
+
+  // Picture rails, suspended LED track and framed works at different heights.
   box(5.77, 3.39, -9.943, 0.074, 0.073, 7.61, '#e4e0db')
+  box(5.3, 3.607, -10.04, 0.059, 0.06, 7.3, '#918f8b', 'metal')
+  for (const z of [-6.76, -10.04, -13.32])
+    box(5.3, 3.895, z, 0.023, 0.578, 0.023, ash, 'metal')
   for (let j = 0; j < 8; j++) {
     const z = -6.61 - j * 0.98
     drum(5.358, 3.486, z, 0.093, 0.228, 0.093, white, 'matte', 0, 0, 0.568)
     drum(5.417, 3.39, z, 0.09, 0.009, 0.09, '#fff5dc', 'light', 0, 0, 0.568)
   }
-  // Photo evidence establishes the salon hanging and small labels. These
-  // temporary works are original prints, all using one transparent atlas.
-  const art = painted(2048, 600, (c) => {
-    const frames = [
-      [35, 135, 166, 150],
-      [56, 321, 137, 174],
-      [227, 72, 183, 379],
-      [436, 137, 141, 155],
-      [448, 332, 179, 169],
-      [604, 155, 130, 131],
-      [652, 315, 106, 117],
-      [782, 42, 237, 431],
-      [1050, 91, 190, 192],
-      [1061, 334, 116, 115],
-      [1212, 350, 143, 148],
-      [1262, 45, 129, 237],
-      [1419, 122, 161, 206],
-      [1439, 363, 134, 107],
-      [1609, 71, 212, 425],
-      [1851, 116, 121, 116],
-      [1846, 279, 171, 178],
-    ]
-    function circle(x, y, r, color) {
-      c.fillStyle = color
-      c.beginPath()
-      c.arc(x, y, r, 0, Math.PI * 2)
-      c.fill()
-    }
-    for (const [i, [x, y, w, h]] of frames.entries()) {
-      c.fillStyle = '#2c2721'
-      c.fillRect(x, y, w, h)
-      c.fillStyle = '#eee8d9'
-      c.fillRect(x + 4, y + 4, w - 8, h - 8)
-      const left = x + 10,
-        top = y + 10,
-        a = w - 20,
-        b = h - 20
-      if (i % 3 === 1) {
-        // San Gabriel ridges.
-        c.fillStyle = i % 2 ? '#b3d2d5' : '#e1b986'
-        c.fillRect(left, top, a, b)
-        circle(left + a * 0.63, top + b * 0.244, Math.min(a, b) * 0.139, '#fff2cf')
-        for (let j = 0; j < 5; j++) {
-          c.fillStyle = ['#909297', '#737f88', '#526778', '#35545d', '#283735'][j]
-          c.beginPath()
-          c.moveTo(left, top + b)
-          for (let q = 0; q <= 24; q++) {
-            const k = q / 24
-            c.lineTo(
-              left + a * k,
-              top + b * (0.432 + 0.102 * j + 0.071 * Math.cos(k * 8 + j * 4) + 0.047 * random()),
-            )
-          }
-          c.lineTo(left + a, top + b)
-          c.fill()
-        }
-      } else if (i % 3 === 2) {
-        c.fillStyle = '#20304a'
-        c.fillRect(left, top, a, b)
-        for (let j = 0; j < 97; j++) {
-          const cx = 0.05 + 0.9 * random()
-          circle(
-            left + cx * a,
-            top + b * (0.045 + 0.91 * random()),
-            0.51 + random() * 1.11,
-            '#e0eaf1',
-          )
-        }
-        circle(left + 0.48 * a, top + 0.52 * b, Math.min(a, b) * 0.31, '#f1d4b6')
-        circle(left + 0.594 * a, top + 0.46 * b, Math.min(a, b) * 0.29, '#20304a')
-      } else {
-        const colors = ['#ae4939', '#f2be62', '#384a55', '#87b2bb', '#785131', '#5c775d', '#e6833f']
-        for (let k = 0; k < 23; k++) {
-          c.fillStyle = colors[(i + k * 2) % 7] + 'bf'
-          c.fillRect(
-            left + random() * a * 0.64,
-            top + random() * b * 0.54,
-            (0.14 + random() * 0.22) * a,
-            (0.065 + random() * 0.37) * b,
-          )
-        }
-      }
-      c.fillStyle = '#f6efe6'
-      c.fillRect(x + w - 39, y + h + 7, 38, 18)
-      c.fillStyle = '#75695b'
-      for (let j = 0; j < 3; j++) c.fillRect(x + w - 35, y + h + 11 + j * 4, j === 2 ? 14 : 27, 2)
-    }
-  })
-  panel(5.804, 1.858, -9.895, 7.438, 2.179, art, -half)
+  marketHanging(box, panel, random)
 }
 
 // March 2026 Caltech Magazine, an asymmetric bank of dark open cubbies
@@ -291,7 +218,7 @@ export function storeLobby(kit) {
     box(7.21, 3.254, z, 2.136, 0.022, 0.109, '#fff5df', 'light')
   }
   // North glass wall of the gift store. Only the shallow visible display
-  // behind the glazing is represented; the shop is not an explorable room.
+  // behind the glazing is drawn here. The shop loads at the double doors.
   box(5.42, 1.95, -25.05, 6.88, 4.21, 0.162, '#66676a')
   box(5.42, 3.923, -23.43, 6.88, 0.198, 3.29, white)
   box(5.42, -0.05, -23.43, 6.88, 0.098, 3.29, '#766f63')
@@ -358,14 +285,14 @@ export function storeLobby(kit) {
       seats.push({ x: cx, z: cz, y: 1.19, yaw: -yaw })
     }
   }
-  // Patio entrance opposite the foot of the passage. No red projection here.
+  // Interior pulls. Both the street and the room's low-cost patio use
+  // the same exterior frame and decals, drawn once behind this model.
+  const patioZ = marketDoor.originZ - patioGlass.z
+  const wall = marketDoor.x - patioGlass.x
   for (const s of [-1, 1]) {
-    const z = -20.406 + s * 0.514
-    for (const sign of [-1, 1])
-      box(-3.245, 1.307, z + sign * 0.49, 0.076, 2.59, 0.066, silver, 'metal')
-    for (const y of [0.121, 1.038, 2.565]) box(-3.245, y, z, 0.091, 0.084, 1.019, silver, 'metal')
-    box(-3.171, 1.174, z - s * 0.36, 0.04, 0.424, 0.041, silver, 'metal')
-    drum(-3.194, 1.427, z, 0.169, 0.017, 0.169, '#d4a43d', 'matte', 0, 0, half)
+    const z = patioZ + s * patioGlass.pull
+    box(wall + .201, 1.126, z, .036, .432, .036, silver, 'metal')
+    for (const y of [.927, 1.325]) box(wall + .104, y, z, .206, .035, .035, silver, 'metal')
   }
   box(9.741, 2.1, -21.99, 1.952, 4.2, 0.195, white)
   // Close the glazed corner to the right of the patio leaves. The glass

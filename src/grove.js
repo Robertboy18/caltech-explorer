@@ -342,11 +342,51 @@ export function leafGeometry(kind, rand, fan = false, forked = false) {
 
 // Tapering forks grow from the trunk to the centre of each leaf cluster.
 const trunkSegments = [
-  [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021, 9],
-  [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019, 9],
-  [[-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012, 7],
-  [[0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003, 5],
+  [[0, -0.04, 0], [0.009, 0.084, 0.001], 0.036, 0.021],
+  [[0.009, 0.084, 0.001], [-0.013, 0.3, 0.007], 0.023, 0.019],
+  [[-0.013, 0.3, 0.007], [0.02, 0.56, -0.014], 0.02, 0.012],
+  [[0.02, 0.55, -0.014], [-0.018, 0.87, 0], 0.012, 0.003],
 ]
+
+// Tilting a stack of separate open cylinders leaves daylight around
+// each bend. Share the rim between sections, even at the flared root.
+function continuousTrunk(b, segments, n, color) {
+  const angles = Array.from({length:n}, (_,i) => i * 2 * PI / n)
+  const ring = ([x,y,z], r) => angles.map(a => [x + r * sin(a), y, z + r * cos(a)])
+  let bottom = ring(segments[0][0], segments[0][2])
+  for (const [, end, , radius, tone = color] of segments) {
+    const top = ring(end, radius)
+    for (let i=0; i<n; i++) {
+      const next = (i+1) % n
+      b.quad(bottom[i], bottom[next], top[next], top[i], tone)
+    }
+    bottom = top
+  }
+}
+
+// Forked trunks meet the soil in a single fluted flare. The thin outer
+// edges are buried, even on the downhill side of a planting bed.
+function rootFlare(b, [a, end, r, R], mature) {
+  const tone = mature ? ['#615446','#7d6956'] : ['#817768','#8e8374']
+  const n = 20
+  function point(i) {
+    const t = (i % n) * 2 * PI / n
+    const ridge = (i%2) * (.8 + .18 * sin(3*t+.7))
+    const at = (x,y,z,h) => [x+sin(t)*h, y, z+cos(t)*h]
+    return [
+      at(...a, r + .048 * ridge),
+      at(0,.009 + .009*ridge,0, r + .012*ridge),
+      at(...end, R * (1 + .06 * sin(5*t+.7)))
+    ]
+  }
+  let last=point(0)
+  for (let i=1; i<=n; i++) {
+    const next=point(i)
+    for (const j of [0,1]) b.quad(last[j],next[j],next[j+1],last[j+1],tone[i%2])
+    if (!(i%2)) b.quad(point(i-2)[2],last[2],next[2],end,tone[0])
+    last=next
+  }
+}
 
 // Keep the original tile and transform order. Each instance consumes a
 // fixed sequence of random values, including the one for its collision radius.
@@ -448,21 +488,11 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0,.063,0],[0,.51,0],.026,.031,'#253527',8)
     stem([0,.51,0],[0,.99,0],.031,.0022,'#2d3d2a',8)
   }else if (forked) {
-    // Visible flares where the roots break through the soil. Keep them
-    // below the ankle and share them across all the forked olives.
-    for (let i = 0; i < 7; i++) {
-      const t = i * 2.4, length = .076 + .016 * sin(8.41 * i)
-      stem(
-        [sin(t) * length, .007, cos(t) * length],
-        [sin(t) * .02, .052 + .013 * cos(i), cos(t) * .02],
-        .008, .016, i % 2 ? '#665747' : '#7b6b56', 5,
-      )
-    }
-    // Connect horizontal rings at the exact collision cross sections.
-    // Independent open cylinders leave dark cracks at each change in angle.
+    // Connect horizontal rings at the fork joints.
     const mature = forked === 'olive'
     const axes = mature ? oliveStems : mallStems
-    for (const [a, z, r, R] of axes) {
+    rootFlare(b,axes[0],mature)
+    for (const [a, z, r, R] of axes.slice(1)) {
       function point(p, width, j) {
         const t = (2 * PI * (j % 10)) / 10
         const f = width * (1 + (mature ? .129 : .057) * sin(t * 5 + 0.73) + 0.042 * sin(t * 3 + 0.5))
@@ -495,12 +525,14 @@ export function tree(b, kind, random, fan = false, forked = false) {
     stem([0, 0.17, 0], [0, 0.96, 0], 0.034, 0.03, '#574438', 12)
     stem([0, 0.86, 0], [0, 1, 0], 0.035, 0.018, '#503725', 12)
   } else if (kind === 1) {
-    stem([0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764', 12)
-    stem([0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e', 12)
+    continuousTrunk(b, [
+      [[0, -0.04, 0], [0.006, 0.33, -0.004], 0.024, 0.013, '#877764'],
+      [[0.006, 0.33, -0.004], [0, 1, 0], 0.013, 0.0105, '#8e826e'],
+    ], 12)
     stem([0, 0.89, 0], [0, 0.982, 0], 0.013, 0.026, '#625339', 10)
     stem([0, 0.973, 0], [0, 1.012, 0], 0.027, 0.01, '#554528', 10)
   } else {
-    for (const [a, z, r, R, n] of trunkSegments) stem(a, z, r, R, wood, n)
+    continuousTrunk(b, trunkSegments, 7, wood)
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
         y = 0.29 + i * 0.033

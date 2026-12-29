@@ -1,5 +1,7 @@
 import { hedge, lamp, rack } from './walkDetails'
-import { table } from './commons'
+import { keckApproach } from './keckApproach'
+import { tolmanPorch } from './tolmanPorch'
+import { keckCanopy, keckReturn } from './keckReturn'
 
 const white='#f8f6ed', wood='#54382e', iron='#4d5658', glass='#466875', clay='#b45735'
 const sides=[-1,1]
@@ -45,16 +47,35 @@ export function keckBuilding(b,o){
         bar(s*.87,v,.045,.45,H,wood)
       }
     }
+    // West j=1 at 249 s: 5 x 4 lights split 1+3+1, no shutters. Size is
+    // estimated; the sill is 1 m over the pavement at 5.1.
+    function wideSash(x,z){
+      const w=2.4,H=1.34,sill=6.1,v=sill+H/2,lit=w-.14
+      const bar=(u,h,t,W,B,D,c)=>b.box(x-t,h,z+u,W,B,D,c,-Math.PI/2)
+      bar(0,v,.03,w,H,.08,wood)
+      bar(0,v,.05,lit,H-.14,.06,'#384447')
+      for(const s of sides)bar(s*lit*.3,v,.08,.09,H-.02,.07,wood)
+      bar(0,sill-.03,.1,w+.12,.07,.2,'#4a3329')
+      b.fine?.(()=>{
+        for(const s of sides)bar(s*lit*.1,v,.07,.032,H-.04,.05,wood)
+        for(let j=-1;j<=1;j++)bar(0,v+j*(H-.14)/4,.068,w-.04,.032,.05,wood)
+      })
+    }
     for(let j=0;j<5;j++){
       sash(-79.02,-241+j*3.93,Math.PI/2,j===0||j===3)
-      sash(-87.18,-241+j*3.93,-Math.PI/2,j===2)
+      if(j===2)sash(-87.18,-241+j*3.93,-Math.PI/2,true)
     }
     for(const s of sides){
-      sash(-93,-239.55+s*2.91,s<0?Math.PI:0)
-      for(let j=0;j<4;j++)sash(-87.7+s*2.92,-209.6-j*3.34,s*Math.PI/2,j===2)
+      if(s<0)sash(-93,-239.55+s*2.91,Math.PI)
+      for(let j=0;j<4;j++){
+        const x=-87.7+s*2.92,z=-209.6-j*3.34
+        if(s<0&&j===1)wideSash(x,z)
+        else sash(x,z,s*Math.PI/2,j===2)
+      }
     }
     sash(-80.96,-243.4,Math.PI)
     sash(-96.55,-239.55,-Math.PI/2)
+    tolmanPorch(b)
     // Exposed rafters on the east veranda and the garden porch.
     for(const [x,z,len,n] of [[-79,-233.7,19.8,6],[-84.77,-218,8.6,3]]){
       b.box(x+1,y+2.61,z,2.47,.17,len,clay,0,-.14)
@@ -72,7 +93,7 @@ export function keckBuilding(b,o){
   const h=o.h
   slab(-112.69,-243.65,20.42,12,h)
   slab(-120,-235.75,6,3.86,h)
-  slab(-106.58,-229.58,8.32,16.25,4.14)
+  slab(-106.58,-229.8775,8.32,15.655,3.4)
   b.box(-112.74,y+h,-243.65,20.69,.12,12.15,'#d6d9d3')
   for(const v of [1.12,1.98,4.53])
     b.box(-112.93,y+v,-249.67,20.92,.024,.04,'#d2d2ca')
@@ -97,11 +118,10 @@ export function keckBuilding(b,o){
   b.box(-99.45,y+3.38,-240,6.27,.36,5.49,white)
   b.box(-99.45,y+1.15,-240,6.16,4.12,4.61,glass)
   for(let j=0;j<5;j++)b.box(-102.39+1.48*j,y+1.61,-240,.07,3.25,4.76,white)
-  b.box(-106.6,y+1.68,-221.26,8.42,4.96,.41,'#bc4938')
-  b.box(-104.19,y+1.44,-221,1.31,1.83,.13,glass)
-  b.box(-102.38,y+1.44,-230,.16,3.87,16.75,glass)
-  b.box(-101.67,y+3.8,-230,2.3,.37,17.16,white)
-  for(let j=0;j<=10;j++)b.box(-102.24,y+1.43,-238+j*1.64,.16,4.1,.067,white)
+  keckReturn(b,y)
+  b.box(-102.38,y+1.44,-230.07,.16,3.87,16.61,glass)
+  keckCanopy(b,y,-101.67,-230.34,2.3,16.48)
+  for(let j=0;j<=10;j++)b.box(-102.24,y+1.43,-238+j*1.624,.16,4.1,.067,white)
   for(const x of [-120.5,-113.9]){
     b.box(x,y+5.7,-237.04,4.98,1.69,1.41,'#e4e5df')
     b.box(x,y+7.47,-241,4.64,.65,2.51,'#b4b9bb')
@@ -149,8 +169,12 @@ export function keckCourt(b,g){
 
   // The Lura approach crosses the east ramp between two short flights.
   const low=g(-78.05,-249.4), mid=low+.6*(y-low)
-  b.box(-75.215,low+.54,-249.2,3.55,2.26,.34,white)
-  b.box(-90.71,low+.54,-249.2,23.2,2.26,.34,white)
+  // Both faces have the same low horizontal joint. The existing
+  // broadBarrier covers these walls and the east garden screen.
+  for(const [x,w] of [[-75.215,3.55],[-90.71,23.2]]){
+    b.box(x,low+.54,-249.2,w,2.26,.34,white)
+    b.fine?.(()=>b.box(x,low+.78,-249.373,w,.014,.011,'#b7b1a4'))
+  }
   stairs(-78.05,-249.4,1,3,low,mid,2.12)
   b.tread(-78.05,mid-.55,-247.33,2.12,1.1,1.86,paving)
   stairs(-78.05,-246.4,1,2,mid,y,2.12)
@@ -161,12 +185,14 @@ export function keckCourt(b,g){
   const a=Math.atan(slope), center=(mid+end)/2
   b.box(-69.695+.35*Math.sin(a),center-.35*Math.cos(a),-247.33,length/Math.cos(a),.7,1.86,paving,0,a)
   b.steps.add(-69.695,center-.35,-247.33,length,.7,1.86,paving,0,slope)
+  keckApproach(b, g, x => center + (x + 69.695) * slope)
   b.box(-78,g(-78,-215)+.21,-215,.34,1.74,18.1,white)
   hedge(b,g,-78.59,-223.45,0,17,2.13)
   hedge(b,g,-76.3,-249.97,5.6,0,.59,"#f3a644")
   hedge(b,g,-93,-249.97,13.15,0,.64,"#f3a644")
   hedge(b,g,-112,-213,8,0,1.46)
-  for(const z of [-225,-220,-215])table(b,-95,g(-95,z),z)
+  // The clipped row follows the shutters. Leave the passage open to the south.
+  hedge(b,g,-91.75,-227.08,0,3.64,1.04)
   lamp(b,g,-105,-214)
   rack(b,g,-141,-208)
   lamp(b,g,-131,-222)

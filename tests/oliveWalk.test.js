@@ -71,3 +71,10 @@ test('curbs and lamps clear the five residential map arrivals and both approache
   for (let x = 194.42; x < 200.7; x += 0.1) expect(blocked(x, 84.409, 0.55), String(x)).toBe(false)
   expect(blocked(193, 97.5, 0.22, 0.93)).toBe(false)
 })
+
+test('the continuous Fleming hedge ends clear of the west approach and the cannon',()=>{
+  const blocked=layout()
+  for(let x=168.51;x<196.15;x+=.24) expect(blocked(x,104.353,.22)).toBe(true)
+  for(let x=163;x<199;x+=.137) expect(blocked(x,107.05,.52)).toBe(false)
+  for(const x of [167.44,199.14]) expect(blocked(x,104.353)).toBe(false)
+})

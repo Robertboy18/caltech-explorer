@@ -1,13 +1,12 @@
+import { mooreEave } from './mooreRoof'
+import { mooreArcade, arcadeLid } from './mooreWalk'
 import { jets } from './flow'
 import { facade } from './campus'
 import { grasses, teakFrame, teakTop } from './commons'
 
 // Facilities path limits. Nineteen estimated bays put the central opening
 // on the approach from Moore Walk, with a square crossing at either end.
-const left = 18.1,
-  right = 94.1,
-  axis = -246.25,
-  pitch = 4
+const { left, right, axis, pitch, bays, deck, rim } = mooreArcade
 const stone = '#e3d5bc',
   trim = '#f1e4cd',
   steel = '#454345',
@@ -16,19 +15,15 @@ const sides = [-1, 1]
 // Outside face of the timber doors, proud of the surveyed wall by 40 cm.
 export const mooreDoor = { x: 55.88, z: -227.74 }
 export function mooreBarrier(x, z, h, pad) {
-  // Three open faces of the projecting south porch.
-  if (z > -213.4 && z < -209.3 + pad && Math.abs(x - 55.88) < 2.72 + pad) {
-    const offset = Math.abs(x - 55.88)
-    return (h > 3.87 && h < 8.2) || (offset > 1.72 - pad && (z > -210.16 - pad || z < -212.68 + pad))
-  }
   if (x < 17 || x > 95 || z < -250 || z > -227) return false
   if (h < 2.5 && Math.abs(x - mooreDoor.x) < 2.46 + pad && z > mooreDoor.z - pad) return true
   if (h < 1.5 && Math.abs(z + 229.65) < 0.21 + pad && Math.abs(Math.abs(x - 55.88) - 2.54) < 0.21 + pad)
     return true
-  if (Math.abs(z - axis) < 2.5 + pad) {
+  const roof = arcadeLid(x,z,pad)
+  if (roof !== undefined) {
     const d = Math.abs(x - left - pitch * Math.round((x - left) / pitch))
     const cross = Math.abs(Math.abs(z - axis) - 2)
-    if (h > 4.95) return false
+    if (h > roof + .12) return false
     if (h > 4.1) return true
     if (cross < 0.36 + pad && (d < 0.38 + pad || (2 - d) ** 2 + Math.max(0, h - 2.22) ** 2 > 1.62 ** 2))
       return true
@@ -59,8 +54,9 @@ function arcade(b, ground) {
       b.quad(edge(j, -0.35), edge(j, 0.35), edge(j + 1, 0.35), edge(j + 1, -0.35), '#c8ae88')
     }
   }
-  b.box(56.1, y + 4.47, axis, 76.76, 0.25, 4.7, stone)
-  for (let i = 0; i <= 19; i++) {
+  b.box(56.1, y + deck - .125, axis, 76.76, .25, 4.7, stone)
+  for(const side of sides) b.box(56.1, y + (rim + deck)/2, axis + 2*side, 76.76, rim-deck, .69, stone)
+  for (let i = 0; i <= bays; i++) {
     const x = left + pitch * i
     b.box(x, y + 4.17, axis, 0.33, 0.44, 4, '#cabea4')
     for (const s of sides) {
@@ -69,9 +65,9 @@ function arcade(b, ground) {
       b.box(x, y + 2.04, z, 0.87, 0.17, 0.82, stone)
       b.box(x, y + 2.2, z, 0.99, 0.15, 0.94, trim)
       b.box(x, y + 2.84, z - s * 0.41, 0.28, 0.19, 0.19, trim)
-      if (i < 19) opening(x + 2, z, 0)
+      if (i < bays) opening(x + pitch / 2, z, 0)
     }
-    if (i <= 1 || i >= 18) opening(x, axis, Math.PI / 2)
+    if (i <= 1 || i >= bays - 1) opening(x, axis, Math.PI / 2)
   }
   for (const x of [28.1, 40.1, 72.1, 84.1]) {
     const z = axis + 1.04,
@@ -91,32 +87,87 @@ function arcade(b, ground) {
   }
 }
 
+// The rear wall of the central U, as seen through the arcade from Moore Walk.
+// Sizes are estimated from walking footage.
+function rearSashes(len, plane, box, upper) {
+  for (let j = 0; j < 8; j++) {
+    const u = ((j + 0.5) * len) / 8
+    const upright = upper && j > 1 && j < 6
+    const w = upright ? 0.9 : 0.84,
+      h = upright ? 2.1 : w,
+      v = upper ? (upright ? 10.28 : 10.59) : 5.9
+    box(u, v, w + 0.16, h + 0.16, 0.032, 0.08, trim)
+    plane(u - w / 2, v - h / 2, w, h, 0.081, '#53606c')
+    box(u, v, 0.044, h, 0.118, 0.05, steel)
+    box(u, v, w, 0.042, 0.115, 0.04, steel)
+    box(u, v - h / 2 - 0.08, w + 0.24, 0.08, 0.09, 0.24, '#baae98')
+    if (!upright) continue
+    box(u, v - 0.44, w + 0.14, 0.05, 0.25, 0.06, steel)
+    for (let n = -2; n <= 2; n++) box(u + n * 0.23, v - 0.74, 0.032, 0.6, 0.25, 0.04, steel)
+  }
+}
+
+// The north court has a clerestory above both rows of sashes. The four
+// groups and broad piers are visible from the opposite side of Moore Walk.
+function clerestory(len, plane, box, deck) {
+  const pier = 1.68,
+    group = (len - 5 * pier) / 4
+  // Close the setback to the taller tiled strip behind the glazing.
+  box(len / 2, deck + mooreEave / 2, len, mooreEave, -.23, .46, stone)
+  box(len / 2, deck + .16, len - 0.1, .22, .2, .4, trim)
+  for (let i = 0; i < 5; i++) {
+    const u = pier / 2 + i * (group + pier)
+    box(u, deck + 1.6, pier, 2.56, .14, .28, trim)
+    box(u, deck + 2.37, pier + .1, .1, .16, .4, '#d5c5aa')
+  }
+  for (let i = 0; i < 4; i++) {
+    const start = pier + i * (group + pier), width = group - .12
+    const mid = start + group/2
+    plane(start + .06, deck + .39, width, 1.82, .081, '#53606c')
+    for (let n = -1; n <= 1; n++)
+      box(mid + (n * width) / 4, deck + 1.3, .06, 1.82, .115, .05, steel)
+    box(mid, deck + 2.24, group, .1, .09, .2, '#887b70')
+  }
+}
+
+// Low tiled coping resting on the parapet trim, with a rib for each tile run.
+function tileCoping(top, len, box) {
+  const tile = '#a8553d'
+  box(len / 2, top + 0.07, len, 0.16, 0.08, 0.46, tile)
+  const ribs = Math.round(len / 0.9)
+  for (let n = 0; n < ribs; n++)
+    box(((n + 0.5) * len) / ribs, top + 0.175, 0.13, 0.07, 0.08, 0.48, '#94452f')
+}
+
 // Repeat the courtyard glazing around the entire perimeter. The corner returns carry
 // upper doorways reached by the two flights flanking the fanlight.
 export function mooreWall(o, i, len, plane, box) {
+  if (i < 4 || i === 15) return true // The two vestibules and recessed sashes are drawn together.
   const exterior = i < 5 || i > 13
   plane(0, -4, len, o.h + 4, 0, stone)
   box(len / 2, o.h - 0.43, len, 0.54, 0.08, 0.23, '#b7afa2')
   box(len / 2, o.h - 0.08, len, 0.14, 0.13, 0.32, trim)
   if (len < 3) return true
-  const center = i === 9,
-    flank = i === 6 || i === 12
-  const count = exterior ? Math.round(len / 3.7) : center ? 8 : flank ? 4 : 5
+  if (i === 9) {
+    rearSashes(len, plane, box, false)
+    rearSashes(len, plane, box, true)
+    clerestory(len, plane, box, o.h)
+    tileCoping(o.h + mooreEave, len, box)
+    return true
+  }
+  const flank = i === 6 || i === 12
+  const count = exterior ? Math.round(len / 3.7) : flank ? 4 : 5
   for (let j = 0; j < count; j++) {
     const u = ((j + 0.5) * len) / count
     for (let k = 0; k < 3; k++) {
-      if (center && k === 0) continue
-      if (i === 1 && k < 2 && Math.abs(u - len / 2) < 2.72) continue
       const balcony =
         k === 2 &&
         (exterior
           ? count >= 4 && (j % 5 === 1 || j % 5 === 2) && j < count - 1
-          : center
-            ? j > 1 && j < 6
-            : j === 1 || j === 2)
+          : j === 1 || j === 2)
       const door = flank && (i === 6 ? j === 3 : j === 0) && k !== 2
       const height = door ? 2.7 : balcony ? 2.34 : 1.72
-      const v = door ? k * 3.98 + 1.34 : 1.81 + k * 3.75
+      const v = door ? k * 3.98 + 1.34 : k === 2 ? 10.32 : 1.81 + k * 3.75
       box(u, v, 1.79, height + 0.15, 0.032, 0.08, '#423b37')
       plane(u - 0.81, v - height / 2, 1.62, height, 0.081, '#53606c')
       box(u, v, 0.044, height, 0.118, 0.05, steel)
@@ -237,38 +288,8 @@ function fountain(b, x, y, z, s, scene) {
   }
 }
 
-// The south elevation has a projecting, three-sided entry. Estimate its
-// depth and arch spring from Caltech's south lawn view, keeping the doors
-// on the surveyed building line.
-function southPorch(b, y) {
-  const x = 55.88
-  b.box(x, y + 5.94, -211.37, 5.44, 4.14, 4.08, stone)
-  b.box(x, y + 8.03, -211.37, 5.59, 0.11, 4.19, trim)
-  for (const s of sides) {
-    for (const z of [-209.745, -213.005]) b.box(x + s * 2.22, y + 1.68, z, 1, 4.38, 0.83, stone)
-    b.box(x + s * 0.56, y + 1.286, -213.233, 1.117, 2.572, 0.122, wood)
-    b.box(x + s * 0.56, y + 1.417, -213.16, 0.918, 1.964, 0.041, '#333539')
-    b.box(x + s * 0.123, y + 1.097, -213.084, 0.052, 0.414, 0.057, trim)
-  }
-  function vault(cx, z, angle, r, depth) {
-    const { pt } = facade(b, cx, y, z, angle)
-    const edge = (j, t, top) => {
-      const a = (Math.PI * j) / 24
-      return pt(r * Math.cos(a), top ? 3.9 : 2.15 + r * Math.sin(a), t * depth)
-    }
-    for (let j = 0; j < 24; j++) {
-      for (const t of sides)
-        b.quad(edge(j, t), edge(j, t, true), edge(j + 1, t, true), edge(j + 1, t), stone)
-      b.quad(edge(j, -1), edge(j, 1), edge(j + 1, 1), edge(j + 1, -1), '#bdab8c')
-    }
-  }
-  vault(x, -209.745, 0, 1.72, 0.415)
-  for (const s of sides) vault(x + s * 2.22, -211.375, (s * Math.PI) / 2, 1.215, 0.5)
-}
-
 export function mooreCourt(b, ground, scene) {
   arcade(b, ground)
-  southPorch(b, ground(55.88, -210.1))
   const y = ground(55.88, -227.4)
   portal(b, y)
   for (const s of sides) {

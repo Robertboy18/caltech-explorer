@@ -11,6 +11,7 @@ import { parseView } from '../src/viewPose'
 import roomSubjects from '../src/interiorPhotos.json?subjects'
 import ledger from '../docs/exterior-ledger.md?survey'
 import { roomKey } from '../src/roomKey'
+import { buildingSpaces, spaceAt } from '../src/buildingSpaces'
 import { modelIndex, matchRecords, nearestFootprint } from '../src/evidence/records'
 
 const data = structuredClone(raw)
@@ -65,4 +66,40 @@ test('the map selects a small building by position without moving to unrelated s
   expect(nearestFootprint(records, x, z, 2)).toBe(row)
   expect(nearestFootprint(records, 490, 574, 15)).toBeUndefined()
   expect(nearestFootprint([], x, z, 20)).toBeUndefined()
+})
+
+test('the 17 additional views live under their own two footprints without duplicating primary entries', () => {
+  expect(summary).toMatchObject({ interiorFootprints: 43, rooms: 45, spaces: 17, destinations: 62 })
+  const additions = records.filter((r) => r.spaces.length)
+  expect(additions.map((r) => r.code).sort()).toEqual(['014', '051'])
+  for (const { spaces, code, rooms } of additions) {
+    expect(rooms.map(roomKey)).toEqual([code])
+    expect(spaces).toHaveLength(buildingSpaces[code].length - 1)
+    for (const [i, space] of spaces.entries()) {
+      expect(space.key).toBe(code + '-' + (i + 1))
+      expect(space.view).toBe('#inside-' + space.key)
+      expect(spaceAt(space.key)).toEqual({ code, index: i + 1, title: space.title })
+      expect(space.evidence).not.toMatch(/https?:|verified/i)
+      expect(matchRecords(records, space.key, 'rooms').map((r) => r.code)).toEqual([code])
+    }
+  }
+  const keys = records.flatMap((r) => [...r.rooms.map(roomKey), ...r.spaces.map((s) => s.key)])
+  expect(new Set(keys).size).toBe(summary.destinations)
+  expect(modelIndex(survey, []).summary.destinations).toBe(0)
+})
+
+test('the index distinguishes photographs, representative examples and written descriptions', () => {
+  const find = (name) => matchRecords(records, name, 'rooms')[0]
+  const bechtel = find('Twelve-bedroom suite')
+  expect(bechtel?.code).toBe('014')
+  expect(find('6 bedroom suite')).toBe(bechtel)
+  expect(bechtel.spaces[0].evidence).toMatch(/photo/i)
+  expect(bechtel.spaces[1].evidence).toMatch(/description/i)
+  expect(bechtel.spaces.slice(4).every((s) => /sample plan/i.test(s.evidence))).toBe(true)
+  const center = find('Frautschi rehearsal')
+  expect(center?.code).toBe('051')
+  expect(find('club room 1')).toBe(center)
+  expect(center.spaces[3].evidence).toMatch(/illustrative/i)
+  expect(center.spaces.slice(4, 7).every((s) => /shared photo/i.test(s.evidence))).toBe(true)
+  expect(center.spaces[7].evidence).toMatch(/photo/i)
 })

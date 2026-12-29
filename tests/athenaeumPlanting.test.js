@@ -96,3 +96,48 @@ test('no perennial stands on the brick', () => {
     }
   expect(near).toBeGreaterThan(20)
 })
+
+test('the Keck planting ring stays lush without burying the dedication', () => {
+  const meshes = []
+  const beds = data.surfaces.filter(([kind, ring]) => kind === 'Planting beds' &&
+    ring.some(([x,z])=>x > -110 && x < -90 && z > -220 && z < -200))
+  const run = gardenBeds({ add: mesh=>meshes.push(mesh) },
+    { surfaces:beds, visits:[] }, () => 0, recorder([]), () => false)
+  while (!run.next().done);
+  const m = new T.Matrix4(), p = new T.Vector3()
+  let count=0
+  for (const mesh of meshes)
+    for (let i=0;i<mesh.count;i++) {
+      mesh.getMatrixAt(i,m)
+      p.setFromMatrixPosition(m)
+      if (p.x < -105 || p.x > -98 || p.z < -216 || p.z > -208) continue
+      count++
+      expect(Math.abs(p.x+100.38)<1.12 && p.z> -210.57 && p.z< -208.82, p.toArray().join()).toBe(false)
+    }
+  expect(count).toBeGreaterThan(4)
+})
+
+test('partial gardens add the Brown agaves only when their tile is present', () => {
+  const strip = (draws) => draws.flatMap((mesh) => {
+    if (mesh.name !== 'Garden agaves') return []
+    const plants = []
+    for (let i = 0; i < mesh.count; i++) {
+      const offset = 16 * i + 12
+      const [x, y, z] = mesh.instanceMatrix.array.subarray(offset, offset + 3)
+      if (z > 413.9 && z < 415.1) plants.push([x, y, z])
+    }
+    return plants
+  })
+  const field = []
+  const surfaces = data.surfaces.filter(([kind, ring]) => kind === 'Planting beds' &&
+    ring.some(([x, z]) => x > -130 && x < -65 && z > 390 && z < 455))
+  const run = gardenBeds({ add: mesh => field.push(mesh) }, { surfaces, visits: [] },
+    () => 0, recorder([]), () => false)
+  while (!run.next().done);
+  const row = strip(field)
+  // All 34 at grade plus exactly one elevated agave in the entrance pot.
+  expect(row).toHaveLength(35)
+  expect(row.filter(([, y]) => y === 0)).toHaveLength(34)
+  expect(row.find(([, y]) => y !== 0)).toEqual([-81.08, 0.81, 414.83].map(Math.fround))
+  expect(strip(meshes)).toHaveLength(0)
+})

@@ -237,6 +237,9 @@ function wall(b, o, [x, z], [X, Z], low = false, entrance = false, ramo = -1) {
   function box(u, y, w, h, s, d, c) {
     b.box(...point(u, y, s), w, h, d, c, yaw)
   }
+  function shape(corners, s, color, glow, shade = 1) {
+    b.quad(...corners.map(([u, y]) => point(u, y, s)), color, shade, glow, false)
+  }
   const west = o.code === '076',
     bayFace =
       Math.abs(Z - z) > 1 &&
@@ -281,6 +284,9 @@ function wall(b, o, [x, z], [X, Z], low = false, entrance = false, ramo = -1) {
     const d = slot ? 0.266 : 0.176
     const [u, , v] = point(len / 2, 2.47, d / 2)
     b.steps.solids.box(u, v, len, d, yaw, 2.36, 5.94)
+    // Glass fills all three folds, so skip the regular wall and slot trim.
+    biologyTransoms(b, len, slot, top, face, box, shape)
+    return
   }
   if (len < 1.36) return
   if (!slot) {
@@ -295,27 +301,14 @@ function wall(b, o, [x, z], [X, Z], low = false, entrance = false, ramo = -1) {
   for (let j = 0; j < count; j++) {
     const u = ((j + 0.5) * len) / count,
       w = slot ? len - 0.23 : Math.min(len - 0.31, 1.14)
-    const bottom = entrance ? 5.94 : -0.24
-    face(u - w / 2, bottom, w, 13.66 - bottom, 0.019, dark)
+    face(u - w / 2, -0.24, w, 13.9, 0.019, dark)
     for (const side of [-1, 1])
-      box(
-        u + side * (w / 2 + 0.011),
-        entrance ? 9.75 : 7.45,
-        0.134,
-        entrance ? 7.63 : 12.23,
-        0.139,
-        0.385,
-        concrete,
-      )
-    for (let k = entrance ? 1 : 0; k < 3; k++) {
+      box(u + side * (w / 2 + 0.011), 7.45, 0.134, 12.23, 0.139, 0.385, concrete)
+    for (let k = 0; k < 3; k++) {
       const y = startY + k * floor
       face(u - w / 2 + 0.079, y, w - 0.158, floor - 0.48, 0.037, '#384447')
       box(u, y + 1.04, w, 0.073, 0.064, 0.044, iron)
       face(u - w / 2, y + floor - 0.45, w, 0.32, 0.056, '#514337')
-    }
-    if (entrance) {
-      box(u, 9.75, 0.044, 7.63, 0.082, 0.058, iron)
-      continue
     }
     face(u - w / 2 + 0.079, 0.13, w - 0.158, 2.15, 0.034, '#384447', 0)
     box(u, 7.49, 0.044, 12.25, 0.082, 0.058, iron)
@@ -329,10 +322,11 @@ function biologyDoors(len, leaves, face, box) {
     glass = '#333842',
     mid = len / 2
   face(0, 2.29, len, 3.65, 0.026, dark)
-  for (const s of [-1, 1]) {
+  face(0.065, 4.797, len - 0.13, 1.065, 0.062, '#393635', 0.079)
+  // Two leaves in the middle bay, one broad pane in each side light.
+  for (const s of leaves ? [-1, 1] : [0]) {
     const u = mid + (s * len) / 4,
-      w = mid - 0.111
-    face(u - w / 2, 4.797, w, 1.065, 0.062, glass, 0.079)
+      w = (leaves ? mid : len) - 0.111
     if (leaves) {
       face(u - w / 2, 2.623, w, 0.701, 0.068, glass, 0.122)
       face(u - w / 2, 3.453, w, 1.219, 0.068, glass, 0.122)
@@ -344,11 +338,75 @@ function biologyDoors(len, leaves, face, box) {
       for (let i = 0; i < 4; i++) face(u - 0.098, 4.083 - i * 0.038, 0.185, 0.011, 0.092, '#9a9884')
     } else {
       face(u - w / 2, 2.476, w, 2.216, 0.062, glass, 0.079)
-      box(u, 3.337, mid, 0.058, 0.098, 0.087, metal)
+      box(u, 3.337, len, 0.058, 0.098, 0.087, metal)
     }
   }
-  for (const u of [0.03, mid, len - 0.03]) box(u, 4.18, 0.089, 3.434, 0.103, 0.103, metal)
+  if (leaves) box(mid, 3.603, 0.089, 2.27, 0.103, 0.103, metal)
   for (const y of [4.736, 5.907]) box(mid, y, len, 0.096, 0.102, 0.128, metal)
+}
+
+// Lower edge, treetop slope, tint at the upper edge, and multiplier
+// for the lower edge in linear light. Fade into the next tint without
+// drawing additional frames or lighting the mullions.
+const reflections = [
+  [5.955, 0, '#28313d', .73],
+  [7.28, 0.29, '#323e4d', .61],
+  [8.21, 0.17, '#3c4b5d', .67],
+  [9.58, 0, '#485a6f', .68],
+  [11.16, 0, '#3d4c5e', 1.38],
+  [12.31, 0, '#303c4c', 1.61],
+  [13.13, 0],
+]
+
+// Video bfudwF9ideA at 265.7 s shows glass up to the eave in all three
+// folds, with pendants and paired lights behind it. Heights follow the
+// existing floor lines. The lamp sizes and positions are estimates.
+function biologyTransoms(b, len, middle, top, face, box, shape) {
+  const mid = len / 2,
+    // Reverse the middle slope so the tree line meets at both folds.
+    lean = middle ? -1 : 1
+  face(0, 5.94, len, top - 5.94, 0.026, dark)
+  for (let i = 1; i < reflections.length; i++) {
+    const [low, a, tint, shade] = reflections[i - 1],
+      [high, c] = reflections[i]
+    shape(
+      [
+        [0.06, low - lean * a],
+        [len - 0.06, low + lean * a],
+        [len - 0.06, high + lean * c],
+        [0.06, high - lean * c],
+      ],
+      0.052,
+      tint,
+      0.079,
+      shade,
+    )
+  }
+  // The three dark pendants are BELOW the first crossbar. The warm
+  // paired strips are visible farther back, just over the door heads.
+  const lights = b.count
+  for (const y of [4.942, 5.062])
+    face(mid - len * .41, y, len * .82, .064, .076, '#d6c1aa', undefined, .66)
+  b.uplight?.(lights, (_, y) => y < 5 ? 0.42 : 0.57)
+  const lamp = '#201e20'
+  face(mid - 0.011, 5.618, 0.022, 0.255, 0.091, lamp, 0)
+  face(mid - 0.114, 5.224, 0.228, 0.394, 0.091, lamp, 0)
+  shape(
+    [
+      [mid - 0.079, 5.19],
+      [mid + 0.079, 5.19],
+      [mid + 0.114, 5.224],
+      [mid - 0.114, 5.224],
+    ],
+    0.091,
+    '#181b1d',
+    0,
+  )
+  face(mid - .078, 5.245, .042, .357, .104, '#494646', 0, .59)
+  face(mid + .034, 5.231, .06, .38, .099, '#272328', 0, .72)
+  face(mid - .072, 5.198, .144, .017, .105, '#81766e', 0)
+  for (const u of [0.03, len - 0.03]) box(u, 7.8, 0.104, 10.66, 0.109, 0.126, iron)
+  for (const y of [9.58, 13.08]) box(mid, y, len, 0.1, 0.102, 0.128, iron)
 }
 
 function lowWing(b, o) {

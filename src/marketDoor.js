@@ -49,3 +49,17 @@ export function doorFrame(bar, pane) {
     pane(lightCenter, 1.281, lightWidth, 2.438)
   }
 }
+
+// The courtyard doors have their own brushed frame. Coordinates are relative
+// to the centre of the pair, measured along the outside wall from south to north.
+export const patioGlass = { x: 133.57, z: 51.34, halfLeaf: .514, pull: .157, pane: .009 }
+export function patioRails(draw) {
+  for (const s of [-1, 1]) {
+    const u = s * patioGlass.halfLeaf
+    for (const i of [-1, 1]) draw(u + i * .481, 1.312, .064, 2.62)
+    for (const y of [.12, 1.066, 2.594]) draw(u, y, .905, y === 1.066 ? .064 : .102)
+  }
+}
+
+// Physical edges of the four screened panes, measured from the red portal.
+export const counterWindows = [1.55, 3.06, 4.61, 6.16, 7.71]

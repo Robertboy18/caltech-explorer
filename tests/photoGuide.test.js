@@ -73,20 +73,23 @@ test('photos of nearby spaces never count toward a room or its search terms', ()
   expect(hasInterior({ code: 'unplaced' })).toBe(false)
 })
 
-test('the 48 skylights in the Beckman eave transmit light and retain a continuous rim', () => {
+test('all 64 Beckman skylights transmit light inside a continuous rim with solid webs', () => {
   const eave = new Mesh(auditoriumEave(), new MeshBasicMaterial({ side: DoubleSide }))
   const ray = new Raycaster()
   ray.ray.direction.set(0, -1, 0)
-  for (let i = 0; i < 48; i++) {
-    const a = ((i + 0.5) * Math.PI) / 24
+  for (let i = 0; i < 64; i++) {
+    const a = (i * Math.PI) / 32
     const point = new Vector3(Math.cos(a), 0, -Math.sin(a))
     const clear = (r) => {
       ray.ray.origin.copy(point).multiplyScalar(r).setY(2)
       return ray.intersectObject(eave).length === 0
     }
-    expect(clear(23.36)).toBe(true)
-    expect(clear(24.07)).toBe(false)
-    expect(clear(22.28)).toBe(false)
+    expect(clear(24.38)).toBe(true)
+    expect(clear(25.09)).toBe(false)
+    expect(clear(23.29)).toBe(false)
+    const web = a + Math.PI/64
+    point.set(Math.cos(web),0,-Math.sin(web))
+    expect(clear(24.38)).toBe(false)
   }
   eave.geometry.dispose()
   eave.material.dispose()

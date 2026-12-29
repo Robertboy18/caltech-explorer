@@ -70,3 +70,19 @@ test('the façade has no raised joint boxes at the roof or across glazing', () =
   )
   expect(panelGrid).toEqual({ start: 4.12, step: 1.23, width: 3.28 })
 })
+
+test('the sheltered stair has a square concrete seat beside the bin and a clear way past', async () => {
+  const { hameetmanPassage } = await import('../src/hameetman')
+  const boxes = [], contacts = [], panels = []
+  hameetmanPassage({
+    box: (...a) => boxes.push(a),
+    quad: (...a) => panels.push(a),
+    contacts:{box: (...a) => contacts.push(a)},
+  }, 0)
+  const seat = contacts.find(([x,z])=> x > 147 && x < 148.5 && z > 62 && z < 64)
+  expect(seat).toBeDefined()
+  expect(seat[0] - seat[2]/2).toBeGreaterThan(147)
+  expect(seat[6]).toBeLessThan(0.85)
+  expect(boxes.filter(([x,,z])=>Math.abs(x-seat[0])<.48 && Math.abs(z-seat[1])<.4).length).toBeGreaterThanOrEqual(4)
+  expect(panels.filter(([, , , , c])=>c==='#bca982')).toHaveLength(17)
+})

@@ -1,5 +1,7 @@
+import { oakTable } from './marketFurniture'
 import { air } from './weather'
 import { orderDesk } from './storeLobby'
+import { marketDoor, patioGlass } from './marketDoor'
 
 // The room axes are the reverse of campus X and Z. The east mullions, north
 // entrance and table coordinates match the public geometry in redDoor.js.
@@ -28,7 +30,7 @@ float eastWindow(vec3 p, vec3 sun) {
   }
   if (p.y<.73) {
     vec2 hit=p.xz+sun.xz*((.78-p.y)/sun.y);
-    vec2 edge=abs(hit-vec2(-1.94,.12))-vec2(.445,3.165);
+    vec2 edge=abs(hit-vec2(${oakTable.x},${oakTable.z}))-vec2(.445,${(oakTable.length/2).toFixed(4)});
     opening*=.07+.93*smoothstep(-.04,.065,max(edge.x,edge.y));
   }
   return opening*eastSun(sun);
@@ -45,9 +47,9 @@ float chairSun(vec3 p, vec3 sun) {
   float sunlit=eastWindow(p,sun);
   if (sunlit<=0.) return 0.;
   vec2 seat=p.xz+sun.xz*(.45/sun.y);
-  float edge=max(abs(abs(seat.x+1.94)-.722)-.205,rowEdge(seat.y));
+  float edge=max(abs(abs(seat.x-(${oakTable.x}))-.722)-.205,rowEdge(seat.y));
   for (int row=-1;row<=1;row+=2) {
-    float t=(-1.94+.91*float(row)-p.x)/sun.x;
+    float t=(${oakTable.x}+.91*float(row)-p.x)/sun.x;
     edge=min(edge,max(abs(sun.y*t-.72)-.136,rowEdge(p.z+sun.z*t)));
   }
   return sunlit*(.11+.89*smoothstep(-.034,.048,edge));
@@ -90,7 +92,8 @@ function stripReflections(shader, daylight) {
       '#include <opaque_fragment>',
       `
       vec3 ray=pane.xyz-cameraPosition;
-      bool east=abs(pane.x+3.3)<.02;
+      bool east=abs(pane.x+3.3)<.02 ||
+        abs(pane.x+${(patioGlass.x + patioGlass.pane - marketDoor.x).toFixed(3)})<.02;
       bool endWall=pane.z>5.35 || abs(pane.z+21.906)<.019;
       if(pane.w<.01 && ray.y>.04 && pane.y<3.255 && (east || endWall)) {
         vec2 probe=pane.xz+ray.xz*(3.255-pane.y)/ray.y*(east ? vec2(-1.,1.) : vec2(1.,-1.));

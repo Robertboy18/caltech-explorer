@@ -116,3 +116,51 @@ test('a restored order can change within one frame and waiting eventually reuses
   serve(null)
   expect(cup.visible).toBe(false)
 })
+
+test('a full café queue leaves space to hand over the final espresso and pastry', () => {
+  const { serve, scene } = station()
+  const waiting = Array.from({ length: 8 }, (_, i) => ({ ticket: i + 1, pastry: true }))
+  const seven = waiting.slice(0, 7)
+  const overlap = []
+  const total = brewTime + returnTime
+  for (let i = 0; i <= Math.round(total * 0.03); i++) {
+    const elapsed = (i * 1000) / 30 + 0.01
+    const done = elapsed >= total
+    serve({ elapsed, pastry: true, collected: done, waiting: done ? waiting : seven })
+    const bounds = []
+    for (const part of scene.children) {
+      if (!part.visible || !['Espresso', 'Pastry bag'].includes(part.name)) continue
+      const box = new T.Box3().setFromObject(part, true)
+      if (bounds.some((b) => b.intersectsBox(box))) overlap.push(i)
+      if (done) {
+        expect(box.min.y).toBeCloseTo(espresso.board, 5)
+        expect(box.min.x).toBeGreaterThan(1.615)
+        expect(box.max.x).toBeLessThan(2.365)
+        expect(box.min.z).toBeGreaterThan(0.815)
+        expect(box.max.z).toBeLessThan(1.645)
+      }
+      bounds.push(box)
+    }
+    expect(bounds).toHaveLength(16)
+  }
+  expect(overlap[0]).toBeUndefined()
+})
+
+test('switching rooms overhead can replace a waiting order without an idle frame', () => {
+  const { scene, serve } = station()
+  const waiting = (pastry) =>
+    serve({
+      elapsed: brewTime + returnTime,
+      collected: true,
+      waiting: [{ ticket: 1, pastry }],
+    })
+  const bags = () => scene.children.filter((o) => o.visible && o.name === 'Pastry bag')
+  const pastry = waiting(true)
+  expect(bags()).toHaveLength(1)
+  const espresso = waiting(false)
+  expect(espresso).not.toBe(pastry)
+  expect(bags()).toHaveLength(0)
+  expect(waiting(false)).toBe(espresso)
+  expect(waiting(true)).toBe(pastry)
+  expect(bags()).toHaveLength(1)
+})

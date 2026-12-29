@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { doorHeight, halfDoor, lobbyObstacle, pierHalf, piers, roof, walls } from './watsonPlan'
+import { inside } from './polygons'
+export { lobbyDoors } from './watsonPlan'
 import { grasses, table, umbrellaOrange } from './commons'
 import { spray } from './waterForms'
 
@@ -13,6 +16,13 @@ export const watsonTrees = [
   [96, -161.3],
   [95, -169.6],
   [92.35, -155.6],
+]
+// The two southern crowns are visible in the walk and in the aerial.
+// Estimate the stems inside beds 392 and 434. Independent seeds keep
+// all later campus tree variants and their trunk contacts unchanged.
+export const approachTrees = [
+  [68.8,-135.50,0,10.31,.14,-.047,false,1.12],
+  [85.6,-136.40,0,13.10,.031,.045,false,1.05],
 ]
 const seats = [
   [77.68, -165.95],
@@ -31,54 +41,16 @@ export function openWatson(o) {
     ...o.p.slice(9),
   ]
 }
-// Door centers are distances along each wall, shared by glazing and navigation.
-const halfDoor = 1.22
-const walls = [
-  [71.5, -146.75, 89.4, -146.75, 5.1],
-  [71.5, -166.36, 71.5, -146.75, 14.06],
-  [89.4, -146.75, 89.4, -150.58, 0],
-  [89.4, -150.58, 74, -166.36, 5],
-  [74, -166.36, 71.5, -166.36, 0],
-].map(([x, z, X, Z, door]) => {
-  const length = Math.hypot(X - x, Z - z)
-  return { x, z, dx: (X - x) / length, dz: (Z - z) / length, length, door }
-})
-export const lobbyDoors = walls
-  .filter((w) => w.door)
-  .map(({ x, z, dx, dz, door }) => ({
-    x: x + dx * door,
-    z: z + dz * door,
-    dx,
-    dz,
-    half: halfDoor,
-    height: 2.84,
-  }))
 export const steeleLink={x:100.34,z:-131.36,width:3.56}
 export function linkDeck(ground){
   return ground(steeleLink.x,steeleLink.z)+4.03
 }
-export function watsonObstacle(u, v, h, pad) {
+// h is height above the local ground. base is that ground and ceiling the top
+// of the body, both in world coordinates like the level roof.
+export function watsonObstacle(u, v, h, pad, base = 0, ceiling = base + h) {
   if(Math.abs(u-steeleLink.x)<steeleLink.width/2+pad && v> -136.21 && v< -126.5)
     return (h>3.22 && h<5.51)||(h>7.33 && h<8.66)
-  if (u > 68 - pad && u < 90 + pad && v > -166.4 - pad && v < -143 + pad) {
-    if (h >= 3.62 && h < 6.05 && u - v < 241 + pad) return true
-    if (
-      h < 3.62 &&
-      (walls.some(({ x, z, dx, dz, length, door }) => {
-        const t = (u - x) * dx + (v - z) * dz
-        return (
-          t > -pad &&
-          t < length + pad &&
-          Math.abs((u - x) * dz - (v - z) * dx) < pad + 0.08 &&
-          !(door && h < 2.84 && Math.abs(t - door) < halfDoor - pad)
-        )
-      }) ||
-        posts.some(
-          ([a, c]) => Math.max(Math.abs(a - u), Math.abs(c - v)) < 0.37 + pad,
-        ))
-    )
-      return true
-  }
+  if (lobbyObstacle(u,v,base+h,ceiling,pad,base)) return true
   if (u < 74 || u > 101 || v < -178 || v > -152) return false
   if (h < 0.32 && Math.hypot((u - x) * 1.16, v - z) < 5.94 + pad * 1.16)
     return true
@@ -89,6 +61,17 @@ export function watsonObstacle(u, v, h, pad) {
   )
 }
 export function watsonPaving(c) {
+  // The walk shows a red threshold and a shaded band to the first pier.
+  c.fillStyle='#9e705b'
+  c.fillRect(71.48,-146.8,17.92,3.66)
+  c.fillStyle='#623930'
+  c.fillRect(75.2,-146.92,2.8,.26)
+  const shade=c.createLinearGradient(0,-146.7,0,-138.86)
+  shade.addColorStop(0,'#251b1ba9')
+  shade.addColorStop(.73,'#261a1838')
+  shade.addColorStop(1,'#261a1800')
+  c.fillStyle=shade
+  c.fillRect(67,-146.7,22.4,7.84)
   c.fillStyle = '#bc8265'
   c.beginPath()
   c.moveTo(72, -166.3)
@@ -102,9 +85,14 @@ export function watsonPaving(c) {
   c.fillStyle = '#966348'
   for (let i = 0; i < 24; i++) c.fillRect(75, -166 + i * 0.37, 14, 0.022)
 }
-export function watson(scene, b, ground) {
+export function watson(scene, b, ground, surfaces) {
   const y = ground(x, z)
   lobby(b, ground, y)
+  // Keck merges two surveyed islands before drawing the campus. Select the
+  // planting polygon by its tree so the result is independent of array order.
+  const [tx,tz] = approachTrees[0]
+  const bed = surfaces?.find(([kind,rim]) => kind==='Planting beds' && inside(rim,tx,tz))
+  southBed(b, ground, bed?.[1])
   // Covered upper walk between Watson and Steele, above the service lane.
   const deck=linkDeck(ground)
   for(const v of [deck,deck+4.02]){
@@ -222,53 +210,71 @@ export function watson(scene, b, ground) {
 
 // The low southwest lobby occupies the missing corner of the mapped roof.
 // Glass closes against the adjoining wings beneath the shared canopy.
-const posts = [
-  [68.85, -143.98],
-  [78.4, -143.98],
-  [83.7, -143.98],
-  [89, -143.98],
-  [68.85, -153.65],
-  [68.85, -159.8],
-]
 function lobby(b, ground, y) {
   const stone = '#d8cdb8',
     frame = '#34322e'
-  const box = (x, h, z, ...args) => b.box(x, y + h, z, ...args)
+  const { west, east, south, north, chamfer, soffit, top } = roof
   // Chamfer the court side so the fountain and terrace remain open to sky.
   const rim = [
-    [68.4, -143.5],
-    [89.5, -143.5],
-    [89.5, -151.5],
-    [74.6, -166.4],
-    [68.4, -166.4],
+    [west, south],
+    [east, south],
+    [east, east - chamfer],
+    [north + chamfer, north],
+    [west, north],
   ]
+  const coping = top - 0.08
   for (let i = 0; i < rim.length; i++) {
     const [x, z] = rim[i],
       [X, Z] = rim[(i + 1) % rim.length]
-    const edge = (h) => [x, y + h, z],
-      next = (h) => [X, y + h, Z]
-    b.quad(edge(3.62), next(3.62), next(6), edge(6), stone)
-    b.quad(edge(6), next(6), next(6.08), edge(6.08), '#bdb7aa')
-    for (const h of [3.62, 6.08]) {
-      const center = [76, y + h, -151]
-      b.quad(edge(h), next(h), center, center, h === 3.62 ? '#947855' : stone)
-    }
+    const edge = (h) => [x, h, z],
+      next = (h) => [X, h, Z],
+      center = (h) => [76, h, -151]
+    b.quad(edge(soffit), next(soffit), next(coping), edge(coping), stone)
+    b.quad(edge(coping), next(coping), next(top), edge(top), '#bdb7aa')
+    b.quad(edge(top), next(top), center(top), center(top), '#c49e8a')
+    b.quad(
+      next(soffit),
+      edge(soffit),
+      center(soffit),
+      center(soffit),
+      '#947855',
+    )
   }
-  for (const [a, c] of posts) box(a, 1.61, c, 0.74, 4.1, 0.74, stone)
+  // A light patch is visible from above. Its use is unclear.
+  b.box(76.46,top+.013,-149.08,1.95,.04,2.04,'#e4d3c2')
+  // Sink each pier into its own ground and hide its head inside the roof.
+  for (const [a,pierZ] of piers) {
+    const foot = ground(a, pierZ) - 0.45,
+      head = top - 0.1
+    b.box(
+      a,
+      (foot + head) / 2,
+      pierZ,
+      2 * pierHalf,
+      head - foot,
+      2 * pierHalf,
+      stone,
+    )
+  }
+  const panes = b.count
   // A continuous glass corner with bronze-framed paired leaves on each face.
   for (const { x, z, dx, dz, length, door } of walls) {
     const a = Math.atan2(-dz, dx)
-    const panel = (u, h, d, w, H, D, color) =>
-      box(
+    const panel = (u, low, high, d, w, D, color) =>
+      b.box(
         x + Math.cos(a) * u + Math.sin(a) * d,
-        h,
+        (low + high) / 2,
         z - Math.sin(a) * u + Math.cos(a) * d,
         w,
-        H,
+        high - low,
         D,
         color,
-        a,
+        a, 0, 0, .071, // One room, including the glass above the doors.
       )
+    // Glass stops at the soffit. The transom clears the ground at each door.
+    const sill = y - 0.34
+    const head =
+      (door ? ground(x + dx * door, z + dz * door) : y) + doorHeight
     const spans = door
       ? [
           [0, door - halfDoor],
@@ -281,26 +287,44 @@ function lobby(b, ground, y) {
       for (let i = 0; i < n; i++) {
         panel(
           start + (i + 0.5) * w,
-          1.63,
+          sill,
+          soffit,
           0,
           w,
-          3.94,
           0.08,
-          i % 3 ? '#315565' : '#466875',
+          i % 3 ? '#28313d' : '#323e4d',
         )
-        panel(start + i * w, 1.63, 0.045, 0.055, 3.94, 0.11, frame)
+        panel(start + i * w, sill, soffit, .008, 0.055, 0.121, frame)
       }
-      if (end < length) panel(end, 1.63, 0.045, 0.055, 3.94, 0.11, frame)
+      if (end < length) panel(end, sill, soffit, .008, 0.055, 0.121, frame)
     }
-    panel(length / 2, 2.88, 0.06, length, 0.08, 0.1, frame)
-    if (door) panel(door, 3.25, 0, 2 * halfDoor, 0.7, 0.08, '#315565')
+    panel(length / 2, head, head + 0.08, 0.01, length, 0.149, frame)
+    if (door)
+      panel(door, head + 0.08, soffit, 0, 2 * halfDoor, 0.08, '#28313d')
   }
-  for (const [a, c, w, d] of [
-    [62.88, -143.12, 1.54, 7.2],
-    [67.75, -138.72, 7.3, .82],
-  ]) {
-    grasses(b, ground, a, c, w, d, Math.round(w * d * 7))
+  b.shade?.(panes, (x,y,z) => .59 - .17*Math.max(0,(y-1)/3.4))
+}
+
+function southBed(b, ground, rim) {
+  // The front and west sides follow the planted curve beside the lobby.
+  const deepGreen = ['#3b5c2c','#567b36','#7c9a42','#293d26']
+  if (rim) {
+    const include = (x,z) => inside(rim,x,z) && Math.hypot(x-65.52,z+139.18)>.57
+    grasses(b,ground,65.4,-141.1,14.4,13.5,380,include,deepGreen)
+    grasses(b,ground,67.35,-136.84,10,4.7,159,include,deepGreen)
   }
+
+  const x=72.2, z=-135.74, foot=ground(x,z)
+  b.cyl(x,foot+.356,z,.386,.83,'#c6b292')
+  b.cyl(x,foot+.767,z,.39,.046,'#e0ccb0')
+  b.cyl(x,foot+.792,z,.313,.016,'#54453e')
+  b.contacts?.circle(x,z,.39,foot-.06,foot+.80)
+  const u=85.13, v=-139.88, base=ground(u,v)
+  b.box(u,base+.064,v,1.95,.17,.61,'#978f83')
+  b.box(u,base+.356,v,2.16,.55,.765,'#f2ebe2')
+  b.box(u,base+.636,v,2.01,.031,.61,'#483932')
+  b.contacts?.box(u,v,2.16,.765,0,base-.05,base+.65)
+  grasses(b,()=>base+.65,u,v,1.88,.53,24,undefined,deepGreen)
 }
 
 // Two stacked lights wrap the ends of each concrete panel. The single-storey

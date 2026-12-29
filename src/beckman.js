@@ -1,14 +1,10 @@
 import { spray } from './waterForms'
+import { drum, colonnade } from './auditoriumPlan'
 
 // The apron and four fountain basins follow the aerial outline.
 // The survey gives elevations, not exact rail or curb dimensions.
-const x = -22,
-  z = -165.6
-export const deck = 3.63
-const columns = Array.from({ length: 24 }, (_, i) => {
-  const t = ((i + 0.5) * Math.PI) / 12
-  return [x + 21.55 * Math.sin(t), z + 21.55 * Math.cos(t)]
-})
+const {x,z} = drum
+export const deck = drum.deck
 const pads = [-1, 1].flatMap((a) =>
   [-1, 1].map((b) => [x + 20 * a, z + 19.35 * b]),
 )
@@ -66,7 +62,10 @@ export function auditoriumGrade(u, v, h) {
     return h + weight*(lower.bottom+grade(lower)+grade(upper)-.036-h)
   }
   const r = Math.hypot(u - x, v - z)
-  const weight = Math.min(1, Math.max(0, (27 - r) / 3))
+  // Keep the outer inlay clear even where a triangle reaches three metres
+  // north of its sample. Leave the lower slopes toward the stairs intact.
+  const reach = h <= deck-.025 ? 27 : v < -173 ? 30.2 : 28.42
+  const weight = Math.min(1, Math.max(0, (reach - r) / 3))
   let level = h + (deck - 0.025 - h) * weight
   if (v > -144 && v <= -133 && Math.abs(u - x) < 6)
     level +=
@@ -74,7 +73,7 @@ export function auditoriumGrade(u, v, h) {
       Math.min(1, (6 - Math.abs(u - x)) / 2, (v + 144) / 2, (-133 - v) / 2)
   return level
 }
-export function auditoriumBarrier(u, v, height, pad) {
+export function auditoriumBarrier(u, v, height, pad, ceiling=height) {
   if (Math.abs(u - x) > 32 || Math.abs(v - z) > 38) return false
   if (
     height < 1.04 &&
@@ -85,10 +84,7 @@ export function auditoriumBarrier(u, v, height, pad) {
     return true
   if (height < 0.58 && inFountain(u, v, pad))
     return true
-  return (
-    height < 11.6 &&
-    columns.some(([a, b]) => (u - a) ** 2 + (v - b) ** 2 < (0.27 + pad) ** 2)
-  )
+  return colonnade(u,v,height,ceiling,pad)
 }
 export function auditoriumApron(scene, b, ground) {
   const basins = []

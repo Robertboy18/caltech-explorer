@@ -19,3 +19,18 @@ export function scatterTrees(plant, allowed = onLawn) {
   }
   return seed
 }
+
+export const poolOpening = (x, z) => x === -26 && z === 76
+
+// The north pool lawn is open all the way to the raised bed in the walk
+// from the tower. Consume that trial height so later trees keep their size.
+export function mallPalms(plant, rnd, reserve = () => {}) {
+  for (let x = -96; x < -12; x += 14) {
+    for (const z of [76, 108]) {
+      if (x <= -66 && z !== 76) continue
+      const height = 13 + rnd() * 7
+      if (poolOpening(x, z)) reserve(x, z, 1, height)
+      else plant(x, z, 1, height)
+    }
+  }
+}

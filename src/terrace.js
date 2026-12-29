@@ -16,6 +16,16 @@ export const terraceTables = [
   [141.09, 61.39, 0, 0.31],
   [135.48, 63.48, 0, -0.14],
   [137.38, 66.46, 0, 0.04],
+  // The 2024 walk and B23 returns show two shades beside the planted
+  // bank. Shift the movable chairs east of the paved through lane.
+  [147.68, 26.58, 1, Math.PI / 4],
+  [147.62, 31.36, 1, Math.PI / 4],
+]
+// Keep the rising central walk open. The middle two groups sit on the
+// lower eastern terrace without covers in the courtyard tour.
+export const averyTables = [
+  [150, -283, 1, 0.24], [159.2, -283, 0, 0.24], [165, -283, 1, 0.24],
+  [150, -290, 1, 0.24], [159.2, -290, 0, 0.24], [165, -290, 1, 0.24],
 ]
 export const patioTrees = [
   [136.99, 25.48, 3, 9.2],
@@ -24,13 +34,18 @@ export const patioTrees = [
   [146.27, 50.24, 3, 8.73],
 ]
 
+// The tables at the foot of Avery’s ramp have dark, reddish slats.
+const averyShade = Array(4).fill('#276458')
+const averyWood = ['#6b4635', '#674432', '#7b5140', '#875744']
+
 export function terrace({ table, chair, shade }, layout = terraceTables) {
+  const palette = layout === averyTables ? averyWood : patioTeak
   for (const [i, [x, z, cover, a]] of layout.entries()) {
-    table(x, z, a, patioTeak)
+    table(x, z, a, palette)
     for (let j = 0; j < 4; j++) {
       const theta = a + (j * Math.PI) / 2
       const offset = 0.918 + 0.083 * Math.sin(7 * i + 3 * j)
-      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), patioTeak)
+      chair(x + offset * Math.sin(theta), z + offset * Math.cos(theta), theta + 0.144 * Math.sin(3.58 * i + 5.17 * j), palette)
     }
     if (cover) shade(x, z, a)
   }
@@ -137,9 +152,15 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
         box = local(x, y, z, a),
         c = palette[1]
       b.contacts?.box(x, z, 0.506, 0.546, a, y - 0.09, y + 1)
+      // Keep the seat level and carry the downhill legs to the paving.
+      const cos = Math.cos(a), sin = Math.sin(a)
+      function leg(u, v, width, height) {
+        const drop = Math.max(0, y - ground(x + u * cos + v * sin, z - u * sin + v * cos))
+        box(u, (height - drop) / 2, v, width, height + drop, 0.046, c)
+      }
       for (const s of [-1, 1]) {
-        box(s * 0.206, 0.217, -0.18, 0.041, 0.432, 0.046, c)
-        box(s * 0.206, 0.488, 0.201, 0.047, 0.976, 0.046, c)
+        leg(s * 0.206, -0.18, 0.041, 0.433)
+        leg(s * 0.206, 0.201, 0.047, 0.976)
         box(s * 0.206, 0.404, 0, 0.052, 0.076, 0.481, c)
         box(s * 0.202, 0.617, -0.148, 0.039, 0.371, 0.041, c)
         box(s * 0.202, 0.787, -0.025, 0.059, 0.044, 0.48, palette[2])
@@ -152,6 +173,9 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
       box(0, 0.148, 0.194, 0.414, 0.041, 0.029, c)
     },
     shade(x, z, a) {
+      // Caltech's dated photo shows orange to the east of the incline.
+      // The west-side shade is green in the courtyard walk-through.
+      const fabric = layout === averyTables && x < 155 ? averyShade : cloth
       const y = ground(x, z)
       b.contacts?.circle(x, z, 0.03, y + 0.72, y + 2.846)
       b.contacts?.circle(x, z, 1.93, y + 2.2, y + 2.425)
@@ -169,9 +193,9 @@ export function patioFurniture(b, ground, layout, cloth = umbrellaCloth) {
         const e = at(j, 1.96, 2.309),
           next = at(j + 1, 1.96, 2.309)
         const mid = at(j + 0.5, 1.793, 2.267)
-        b.quad(top, e, mid, next, cloth[j % 4])
-        b.quad(e, at(j, 1.96, 2.244), at(j + 0.5, 1.793, 2.201), mid, cloth[(j + 2) % 4])
-        b.quad(mid, at(j + 0.5, 1.793, 2.201), at(j + 1, 1.96, 2.244), next, cloth[(j + 2) % 4])
+        b.quad(top, e, mid, next, fabric[j % 4])
+        b.quad(e, at(j, 1.96, 2.244), at(j + 0.5, 1.793, 2.201), mid, fabric[(j + 2) % 4])
+        b.quad(mid, at(j + 0.5, 1.793, 2.201), at(j + 1, 1.96, 2.244), next, fabric[(j + 2) % 4])
         const rib = local(x, y, z, a + (j * Math.PI) / 4)
         rib(0, 2.52, 0.97, 0.019, 0.024, 2.009, steel, 0.24)
         rib(0, 2.365, 0.376, 0.019, 0.022, 0.874, steel, -0.523)

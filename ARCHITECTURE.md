@@ -1,0 +1,42 @@
+# Caltech Explorer developer map
+
+Start with the [setup instructions](README.md#run) or the [illustrated player guide](docs/README.md). The [agent instructions](AGENTS.md) cover collaboration and release checks.
+
+Vite loads [index.html](index.html) and [src/main.js](src/main.js). The main loop connects the Three.js scene, input and simulation. Look for the feature module before changing the loop. Paths below start at the repository root.
+
+## Buildings and interiors
+
+| Change | Start here | Evidence and checks |
+| --- | --- | --- |
+| Exterior | Locate the footprint in `public/data/campus.json`. Follow its code through `src/build.js` to a model such as `src/bechtel.js`. Check shared details in `src/facades.js`. | [Exterior survey](docs/exteriors.md), [building ledger](docs/exterior-ledger.md), `tests/exteriors.test.js` |
+| Terrain and trees | Check `src/heights.js`, `src/terrainGrid.js` and `src/planting.js`. Check data sources in `scripts/` before editing generated files. | [Ground and pools](docs/ground-and-pools.md), `tests/elevation.test.js` |
+| Entry or interior | `src/places.js` manages transitions. `src/interiors.js` selects the model. `src/campusRooms.js` registers shared room plans, including Bechtel's dining pavilion. `src/roomKit.js` supplies common geometry and materials. | [Interior references](docs/interior-references.md), `tests/interiors.test.js`, `tests/roomLink.spec.js` |
+| Red Door | `src/hameetman.js` models the exterior. `src/redDoor.js` assembles the café. Check `src/cafeView.js` for street views. `src/storeLobby.js` builds the side queue and `orderDesk` in `serviceLine`. `src/market.js` places both registers and pastries there and builds the main pickup island. `src/roomRules.js` defines both action areas and `src/counterService.js` animates the barista. | [Camera and source notes](docs/realism.md#red-door-marketplace-hameetman-center), `tests/play.spec.js` |
+
+For a café change, compare the same approach and reverse view, then walk through the queue, order, collect and exit. Run `npm test -- tests/interiors.test.js` for geometry and `npm run e2e -- tests/play.spec.js -g "Red Door"` for the interaction after rebuilding.
+
+Record the source date, camera angle and estimates alongside the relevant survey. The in-game reconstruction index lives in `src/evidence/`. For private feature-level reviews see the [campus inventory](docs/campus-coverage.md). Put private captures under `.cache/realism/`. Vite copies `public/` to the deployed site. Keep original photos, video and permission correspondence outside it.
+
+## Simulation and sound
+
+- **Movement.** Start with `src/motion.js`, `src/bike.js` and `src/carts.js`. Check `tests/motion.test.js` and `tests/vehicles.spec.js`.
+- **Directions.** Trace routes in `src/wayfinding/directions.js` and indoor targets in `src/wayfinding/indoors.js`. See [simulator directions](docs/alpha.md#simulator-directions), `tests/wayfinding.test.js` and `tests/directions.spec.js`.
+- **Audio.** Use `src/soundscape.js` for ambient effects. `src/music.js` coordinates playback, `src/musicControls.js` handles controls and `src/soundtrack/` selects, loads and plays tracks. See [music credits](docs/music-credits.md) and `tests/music.spec.js`. Follow `src/cartMotor.js` for a sound imported from `src/audio/`. Verify that disabled audio stays quiet. See [local sound](docs/alpha.md#weather-and-local-sound) and `tests/cartMotor.test.js`.
+
+## Multiplayer
+
+For a new shared action, trace the client in `src/together/`, the message format in `src/together/protocol.js` and dispatch in `rooms/state.js`. Keep decisions on the server. For example, `rooms/activities.js` applies actions while `src/together/activities.js` presents the resulting state. Shared simulation rules live in `src/rules/`.
+
+For two visitors claiming the same chair, trace `src/together/objects.js` to `rooms/objects.js`. The server checks the room and coordinates against `rooms/seatPositions.json`. Run `tests/sharedObjects.test.js` for claims, `tests/seatManifest.test.js` for geometry and `rooms/objects.spec.js` for two players using the same outdoor bench. The bench positions come from `rooms/playfield.json`.
+
+For shared activities, run `npm test -- tests/sharedActivities.test.js` and `npx playwright test -c rooms/playwright.config.js rooms/activity.spec.js`. The room suite launches a local Worker. Check [local multiplayer](docs/alpha.md#local-multiplayer) for broader coverage and [hosted operations](docs/alpha.md#hosted-rooms-on-pages) for the separate Pages gateway at `functions/_room/[id].js`. GitHub Pages and offline play remain solo.
+
+## Performance and release
+
+- Add a benchmark scene in `scripts/realism.mjs`. Keep measurement hooks in the temporary build. Check `tests/realismMarks.test.js` if changing instrumentation. Follow [repeatable checks](docs/realism.md#repeatable-checks) and run `node scripts/compare-realism.mjs before after` on matching runs. Keep the device, quality and route fixed and pause competing work on the test device.
+- Vitest runs `tests/*.test.js` with `npm test`. Playwright runs `tests/*.spec.js` with `npm run e2e`. Build first with `npm run build` and ensure port 4173 is free or serving that build. The default Playwright config can reuse an existing server.
+- For offline behavior, check `src/offline-worker.js`, `tests/install.spec.js` and `node scripts/verify-solo.mjs` after the static build. [CI and deployment](.github/workflows/check.yml) and [browser checks](.github/workflows/browser.yml) define the automated coverage.
+
+## Multiple spaces in one building
+
+Keep room IDs stable in `src/buildingSpaces.js`. Follow the [Bechtel survey](docs/bechtel-residence.md) or [Hameetman survey](docs/hameetman-center.md) to add a model to the appropriate room module. Test the room picker, shared links and exits in `tests/buildingSpaces.spec.js`. Rebuild only indoor collision and arrival data with `node scripts/bake-room-motion.mjs --interiors`, then run `UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js`. Review the generated diff and test again without the flag. The Worker advertises support when joining, so older hosted rooms stay on the original destinations.

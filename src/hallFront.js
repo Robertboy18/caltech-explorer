@@ -1,6 +1,6 @@
 import { CanvasTexture, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace }
   from 'three'
-import { hall, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
+import { hall, datedCorner, pierSpan, westPierSpan, facetDepth, rowPitch, firstRow, endBand, pierFoot }
   from './hallPlan'
 
 // Side elevations and terrace from Guignard (2019) and Antony-22 (2022).
@@ -38,11 +38,11 @@ export function hallEnd(b, face, west) {
   const span = west ? westPierSpan : pierSpan
   hallWings(b, face, span, west ? 4 : 5)
   hallPier(b, face, span, west)
-  pierScreens(b, face, span)
+  pierScreens(b, face, span, west)
   if (west) {
     wallLamps(b, face)
     roofMasts(b, face)
-  }
+  } else bracketLamps(b, face)
 }
 
 function hallWings(b, { box, pt }, span, columns) {
@@ -150,28 +150,54 @@ function hallPier(b, { box, pt }, span, west) {
   })
 }
 
+const lamp = { radius: 0.175, sides: 8, low: 4.45, high: 5.43 }
+
+// One brushed octagonal cylinder, closed at the top, centred at (u, r).
+function lampBody(b, pt, u, r) {
+  const { radius, sides, low, high } = lamp
+  const at = (i, v) => {
+    const a = (i * 2 * Math.PI) / sides
+    return pt(u + radius * Math.cos(a), v, r + radius * Math.sin(a))
+  }
+  for (let i = 0; i < sides; i++) {
+    b.quad(at(i, low), at(i + 1, low), at(i + 1, high), at(i, high), '#d5d6d8')
+  }
+  // Three quads close the top of each octagon.
+  for (let i = 1; i < sides - 1; i += 2)
+    b.quad(at(0, high), at(i, high), at(i + 1, high), at(i + 2, high), '#8f9296')
+}
+
 // Four brushed-metal cylinders throw their light down the stone.
 function wallLamps(b, { pt, box }) {
-  const radius = 0.175,
-    sides = 8,
-    low = 4.45,
-    high = 5.43
   for (let k = 0; k < 4; k++) {
     const u = (k - 1.5) * 2.5,
-      r = facetDepth(u, westPierSpan) + radius + 0.02
-    const at = (i, v, size = radius) => {
-      const a = (i * 2 * Math.PI) / sides
-      return pt(u + size * Math.cos(a), v, r + size * Math.sin(a))
-    }
-    for (let i = 0; i < sides; i++) {
-      b.quad(at(i, low), at(i + 1, low), at(i + 1, high), at(i, high), '#d5d6d8')
-    }
-    // Three quads close the top of each octagon. The lit mouth below is a
-    // box, the only shape that registers as a bulb at night.
-    for (let i = 1; i < sides - 1; i += 2)
-      b.quad(at(0, high), at(i, high), at(i + 1, high), at(i + 2, high), '#8f9296')
-    box(u, low - 0.015, r, 0.25, 0.03, 0.25, '#ffedc3')
+      r = facetDepth(u, westPierSpan) + lamp.radius + 0.02
+    lampBody(b, pt, u, r)
+    // The lit mouth below is a box, the only shape that registers as a bulb
+    // at night.
+    box(u, lamp.low - 0.015, r, 0.25, 0.03, 0.25, '#ffedc3')
   }
+}
+
+// Two lamps on each side of the east pier, above the low link, held off the
+// stone on thin arms. Each has a dark base around a small light. Positions
+// and sizes are estimated from the tours and Guignard’s 2019 detail.
+function bracketLamps(b, { pt, box }) {
+  const { radius, low, high } = lamp,
+    middle = (low + high) / 2,
+    dark = '#333338',
+    metal = '#8f9296'
+  for (const s of sides)
+    for (const out of [1.04, 2.93]) {
+      const u = s * out,
+        wall = facetDepth(u, pierSpan),
+        r = wall + radius + 0.14
+      lampBody(b, pt, u, r)
+      box(u, middle, wall + 0.015, 0.14, 0.34, 0.06, metal)
+      box(u, middle, (wall + r - radius) / 2, 0.045, 0.045, r - radius - wall + 0.04, metal)
+      box(u, low - 0.035, r, 0.27, 0.07, 0.27, dark)
+      box(u, low - 0.08, r, 0.12, 0.02, 0.12, '#ffedc3')
+    }
 }
 
 // Two antennas lean out from the west corners, and short whips stand on the
@@ -192,35 +218,46 @@ function roofMasts(b, { pt }) {
     rod(u, hall.peak, u, hall.peak + length, facetDepth(u, westPierSpan) - 0.2, 0.05)
 }
 
-// Both returns of each pier carry one small perforated panel per floor,
-// seen in the 2017 Parsons-Gates view. Panel sizes are estimates.
-function pierScreens(b, { pt }, span) {
+// Perforation grids as [first, pitch, size, count]: columns across the return,
+// rows up from the middle of the panel.
+const westGrille = { columns: [12.65, 0.23, 0.11, 4], rows: [-0.7, 0.25, 0.14, 6] }
+const eastGrille = { columns: [12.67, 0.3, 0.16, 3], rows: [-0.869, 0.266, 0.142, 7] }
+// The east ground panel is taller and starts near the foot of the pier.
+const eastGround = { ...eastGrille, rows: [-1.07, 0.25, 0.14, 9] }
+
+// Both returns of each pier carry a perforated panel per floor. The pond
+// panels sit lower, with the first upper grille just above the white band
+// (Guignard, February 2019, and both tour approaches). Heights estimated.
+function pierScreens(b, { pt }, span, west) {
+  const upper = Array.from({ length: 9 }, (_, k) => ({
+    v: (west ? firstRow + 1.05 : 6.6) + k * rowPitch,
+    half: west ? 0.85 : 1.05,
+    grid: west ? westGrille : eastGrille,
+  }))
+  const ground = west
+    ? { v: 1.4, half: 0.85, grid: westGrille }
+    : { v: 1.18, half: 1.22, grid: eastGround }
   for (const s of sides) {
     const flank = (out, r, R, v, V, color) => {
       const u = s * (span / 2 + out)
       const [near, far] = s > 0 ? [R, r] : [r, R]
       b.quad(pt(u, v, near), pt(u, v, far), pt(u, V, far), pt(u, V, near), color)
     }
-    // One on the ground floor, seen beside the rotunda in 2010, and one on
-    // each floor above it.
-    for (const v of [1.4, ...Array.from({ length: 9 }, (_, k) => firstRow + 1.05 + k * rowPitch)]) {
-      flank(0.02, 12.5, 13.6, v - 0.85, v + 0.85, grille)
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 6; j++) {
-          const r = 12.65 + i * 0.23,
-            y = v - 0.7 + j * 0.25
-          flank(0.04, r, r + 0.11, y, y + 0.14, '#3d3c3e')
+    for (const { v, half, grid } of [ground, ...upper]) {
+      flank(0.02, 12.5, 13.6, v - half, v + half, grille)
+      const [left, across, width, columns] = grid.columns,
+        [foot, up, height, rows] = grid.rows
+      for (let i = 0; i < columns; i++)
+        for (let j = 0; j < rows; j++) {
+          const r = left + i * across,
+            y = v + foot + j * up
+          flank(0.04, r, r + width, y, y + height, '#3d3c3e')
         }
     }
   }
 }
 
-// The Library's TechHub perspective puts a pair of leaves at the west
-// end of each glazed wall. The 2021 pumpkin-drop photograph shows dark
-// hardware and a hooded orange box, likely the southwest book return.
-export function techHub(b, { box }, south) {
-  const u = (hall.doorX + 77.5) * (south ? 1 : -1),
-    s = south ? 1 : -1
+function northWindows(box, u) {
   box(0, 2.29, 6.68, 20.25, 4.66, 0.15, steel)
   for (let i = 0; i < 13; i++) {
     const x = (i - 6) * 1.55
@@ -229,6 +266,74 @@ export function techHub(b, { box }, south) {
     box(x, 1.35, 6.84, 1.53, 0.045, 0.066, steel)
     if (i % 3 === 1) box(x, 3.31, 6.842, 1.41, 1.92, 0.022, '#bab4a6')
   }
+}
+
+// Four small panels follow the terrain mesh at each door. Heights are
+// samples relative to the west terrace, with 9 mm of clearance at each vertex.
+function entryMat(b, pt, u, grade) {
+  const at = (i, j) => pt(u + (i - 1) * 1.1, grade[j][i] + 0.009, 7.055 + j * 0.72)
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 2; i++)
+      b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), '#34363b')
+}
+
+// South walk, 21:00–21:16. From the pond, a broad window precedes a
+// second pair of doors. Two divided windows and polished stone separate
+// these from the book return. Widths and offsets estimated from the walk.
+function southWindows(b, { box, pt }, west) {
+  const east = 4.65
+  const { left, right, face } = datedCorner
+  // Close the south wall against the exposed end of the east wing.
+  const front = face - 92
+  box((left + right) / 2 + 77.5, 1.825, (front + 6.68) / 2, right - left, 5.05, front - 6.68, granite)
+  box(0, 1.8, 6.68, 20.25, 5.1, 0.15, granite)
+  for (const y of [1.12, 2.47, 3.82]) box(0, y, 6.76, 20.2, 0.016, 0.012, '#47484a')
+  for (const [x, width, sill, lower] of [
+    [-5.58, 1.48, 0.18, pane],
+    [-2.42, 2.12, 0.18, '#829b92'],
+    [0.38, 2.12, 0.08, '#829b92'],
+    [7.55, 2.22, -0.26, pane],
+  ]) {
+    const bar = sill + 1.03
+    box(x, sill + 1.33, 6.79, width + 0.16, 2.82, 0.1, steel)
+    box(x, sill + 0.515, 6.85, width, 1.03, 0.04, lower)
+    box(x, bar + 0.815, 6.85, width, 1.63, 0.04, pane)
+    box(x, bar, 6.88, width + 0.08, 0.066, 0.04, steel)
+  }
+  // The pond-side threshold sits about 40 cm below the west terrace on
+  // the existing terrain. This pair stays closed, with a loop on each leaf.
+  box(east, 0.85, 6.83, 2.33, 2.84, 0.2, steel)
+  for (const dir of sides) {
+    const x = east + dir * 0.538
+    box(x, 0.925, 6.946, 0.985, 2.35, 0.06, pane)
+    box(x, -0.37, 6.95, 1.05, 0.24, 0.076, '#343337')
+    box(east + dir * 0.18, 0.72, 7.08, 0.026, 0.314, 0.026, steel)
+    for (const y of [0.55, 0.89]) {
+      box(east + dir * 0.11, y, 7.08, 0.166, 0.026, 0.026, steel)
+      box(east + dir * 0.04, y, 6.995, 0.026, 0.026, 0.144, steel)
+    }
+  }
+  entryMat(b, pt, east, [
+    [-0.335, -0.406, -0.433],
+    [-0.393, -0.456, -0.468],
+    [-0.45, -0.494, -0.495],
+  ])
+  entryMat(b, pt, west, [
+    [0.038, 0.051, 0.066],
+    [0.025, 0.037, 0.06],
+    [0.016, 0.033, 0.053],
+  ])
+}
+
+// The Library's TechHub perspective puts a pair of leaves at the west
+// end of each glazed wall. The 2021 pumpkin-drop photograph shows dark
+// hardware and a hooded orange box, likely the southwest book return.
+export function techHub(b, face, south) {
+  const { box } = face,
+    s = south ? 1 : -1,
+    u = (hall.doorX + 77.5) * s
+  if (south) southWindows(b, face, u)
+  else northWindows(box, u)
   box(u, 1.48, 6.87, 2.33, 3.04, 0.12, '#333338')
   box(u, 3.72, 6.89, 2.12, 1.37, 0.06, pane)
   for (const dir of sides) {

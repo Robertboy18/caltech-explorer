@@ -105,6 +105,82 @@ export function wallLight(b, x, y, z, angle = 0) {
   part(0, 0.267, 0.115, 0.031, 0.099, 0.049, iron)
 }
 
+function galleryWall(b, g, y, bay) {
+  const { l, r, wall } = g
+  const bottom = -1.079, top = 7.327, depth = 0.252
+  const fill = (a, c, low, high, color = plaster, inset = 0) =>
+    b.box((a + c) / 2, y + (low + high) / 2, wall + (depth + inset) / 2,
+      c - a, high - low, depth - inset, color)
+  const baseTrim = (a, c) =>
+    b.box((a + c) / 2, y + 0.024, wall - 0.024, c - a, 0.353, 0.058, '#947a62')
+  // From the Fleming portal the grille is under bay one, with high casements
+  // under two, five and six. In Walking Through Caltech, 15:52–16:06, the
+  // Ricketts walk goes the other way with two pairs past the grille.
+  // Spacing and reveal depths are estimates.
+  const fleming = g === west
+  const windows = fleming ? [0.5, 1.5, 4.5].map(i => l + i * bay)
+    : [0, 1, 2, 3].map(i => l + 4.57 + i * 2.75)
+  const lights = fleming ? [1, 3, 5].map(i => l + i * bay)
+    : [l + 3.36, (windows[1] + windows[2]) / 2, r - 2.3]
+  const head = 2.78, sill = 1.53, center = (sill + head) / 2
+  const width = 2.08, gate = fleming ? r - (bay + width) / 2 : l + 0.29, iron = '#272528'
+  // The lower plaster sits over three metres behind the eave. End the
+  // shadow at the roof joint, retaining daylight on the upper storey.
+  const cover=3.82
+  fill(l,r,cover,top)
+  const start=b.count
+  fill(l,r,head,cover)
+  if (fleming) fill(gate + width, r, bottom, head)
+  else fill(l, gate, bottom, head)
+  baseTrim(l, gate)
+  baseTrim(gate + width, r)
+  fill(gate, gate + width, bottom, head, '#493e36', 0.19)
+  const intervals = fleming ? 18 : 14
+  for (let i = 0; i <= intervals; i++)
+    b.box(gate + i * width / intervals, y + head / 2, wall + 0.132, 0.028, head, 0.036, iron)
+  for (const h of [0.08, 0.59, 0.92, 1.26, 2.52])
+    b.box(gate + width / 2, y + h, wall + 0.099, width, h === 0.92 ? 0.21 : 0.036, 0.045, iron)
+
+  if (fleming) {
+    for (const side of [-1, 1]) {
+      const x = gate + (side + 1) * width / 2
+      b.box(x - side * 0.08, y + head - 0.21, wall + 0.05, 0.16, 0.1, 0.1, plaster)
+      b.box(x - side * 0.13, y + head - 0.08, wall + 0.05, 0.26, 0.16, 0.1, plaster)
+    }
+    // Suggest the paired scrolls above and below the wide rail only up close.
+    b.fine?.(() => {
+      const z = wall + 0.112, step = width / intervals
+      for (let i = 0; i < intervals; i++) {
+        const x = gate + i * step
+        for (const row of [0.71, 1.14]) for (const d of [-0.067, 0.067]) {
+          const a = y + row + (i % 2 ? 0 : d), c = y + row + (i % 2 ? d : 0)
+          b.quad([x, a - 0.01, z], [x, a + 0.01, z],
+            [x + step, c + 0.01, z], [x + step, c - 0.01, z], iron)
+        }
+      }
+    })
+  }
+
+  const green = '#294839', end = fleming ? gate : r
+  let edge = fleming ? l : gate + width
+  fill(edge, end, bottom, sill)
+  for (const x of windows) {
+    fill(edge, x - 0.45, sill, head)
+    fill(x - 0.45, x + 0.45, sill, head, green, 0.156)
+    b.box(x, y + center, wall + 0.147, 0.81, 1.16, 0.032, '#374955')
+    b.box(x, y + center, wall + 0.115, 0.058, 1.18, 0.042, green)
+    for (const s of [-1, 1])
+      b.box(x, y + center + s * 1.16 / 6, wall + 0.122, 0.82, 0.019, 0.025, green)
+    edge = x + 0.45
+  }
+  fill(edge, end, sill, head)
+  b.shade?.(start,(_,height)=>{
+    const t=Math.min(1,Math.max(0,(height-y)/cover))
+    return .6-.35*t
+  })
+  for (const x of lights) wallLight(b, x, y + 1.94, wall, Math.PI)
+}
+
 export function sideGallery(b, o, g, windowBay) {
   const { l, r, wall } = g,
     mid = (l + r) / 2,
@@ -131,19 +207,17 @@ export function sideGallery(b, o, g, windowBay) {
     b.box(x, lower(g, eave) - 0.233, eave + 0.053, 0.148, 0.132, 0.147, wood)
   }
   b.box(mid, lower(g, eave) - 0.099, eave, len, 0.198, 0.094, '#603e29')
+  // Both colonnades have five spans, independent of the upper openings.
+  const count = g === west ? 6 : 5, bay = len / count
+  galleryWall(b, g, y, bay)
   // The upper windows are set back behind the lower eaves.
-  b.box(mid, y + 3.124, wall + 0.126, len, 8.406, 0.252, plaster)
-  b.box(mid, y + 0.024, wall - 0.024, len, 0.353, 0.058, '#947a62')
   b.box(mid, y + 3.827, wall - 0.048, len, 0.071, 0.103, limestone)
-  for (let i = 0; i < 5; i++) {
-    const x = l + (i + 0.5) * pitch
+  for (let i = 0; i < count; i++) {
+    const x = l + (i + 0.5) * bay
     windowBay(b, x, y + 5.739, wall, -1, 1.371)
-    windowBay(b, x, y + 1.963, wall, -1, 1.166)
   }
   for (const dir of [-1, 1]) {
     const X = mid + dir * (len / 2 - 0.044)
-    const inside = mid + dir * (len / 2 - 3.342)
-    wallLight(b, inside, y + 1.716, wall - 0.038, Math.PI)
     // End of the residential storey rises above the low, timber ceiling.
     b.box(X, y + 5.929, (eave + 111.12) / 2, 0.088, 4.032, 111.12 - eave, plaster)
   }

@@ -2,7 +2,7 @@ import { hallScreen } from "../src/campus"
 import { steeleLink, watsonFace, watsonObstacle } from "../src/watson"
 import { canopyBarrier } from "../src/noyesNorth"
 import { streetBarrier, streetFace, streetGardens } from '../src/wilsonLabs'
-import { oliveEntries, inFlightBridge } from '../src/oliveLabs'
+import { oliveEntries } from '../src/oliveLabs'
 import { drivewayGrade } from '../src/averyDrive'
 import { broadSite, broadBarrier } from '../src/broadCafe'
 import { libraryRail } from '../src/libraryWalk'
@@ -262,7 +262,12 @@ test('Kerckhoff pavilion opens east and Bechtel links follow their rooflines',()
   expect(occupied([hall],27,-299,hall.base+7)).toBe(hall)
   expect(occupied([hall],27,-299,hall.base+9)).toBeFalsy()
   expect(occupied([hall],27,-327,hall.base+9)).toBe(hall)
-  expect(occupied([hall],73,-336,hall.base+9)).toBe(hall)
+  // The 2017 plans and Facilities imagery show a square connector
+  // behind the stair and an open recess in front of it.
+  expect(occupied([hall],73,-333.8,hall.base+9)).toBe(hall)
+  expect(occupied([hall],73,-333.8,hall.base+11.5)).toBeFalsy()
+  expect(occupied([hall],73,-336,hall.base+9)).toBeFalsy()
+  expect(occupied([hall],75.1,-337,hall.base+9)).toBe(hall)
   expect(occupied([hall],73,-340,hall.base+9)).toBeFalsy()
 })
 
@@ -302,10 +307,22 @@ test('low service structures leave the covered bay accessible', () => {
 test('Firestone screen clears the drive and both lab stoops rise from Olive Walk',()=>{
   const steps=stepIndex()
   oliveEntries({steps,box(){},shape(){},tread:(...args)=>steps.add(...args)},ground)
+  // Probe the walls actually registered with the walking surface and camera.
+  const inFlightBridge=(x,z,y=ground(x,z))=>steps.solids.hits(x,z,0,y,y+1.6)
   const road=ground(107,111)
   expect(inFlightBridge(107,111)).toBe(false)
   expect(inFlightBridge(107,111,road+1)).toBe(false)
-  expect(inFlightBridge(107,111,road+6)).toBe(true)
+  // This north forecourt is open to the sky before the recessed span.
+  expect(inFlightBridge(107,111,road+6)).toBe(false)
+  for (const z of [113.3, 117.15, 121]) {
+    expect(inFlightBridge(107,z)).toBe(false)
+    expect(inFlightBridge(107,z,road+1)).toBe(false)
+    expect(inFlightBridge(107,z,road+6)).toBe(true)
+    expect(inFlightBridge(107,z,11.18)).toBe(true)
+    expect(inFlightBridge(107,z,11.99)).toBe(z!==117.15)
+    expect(inFlightBridge(107,z,12.04)).toBe(false)
+  }
+  expect(inFlightBridge(107,121.4,road+6)).toBe(false)
   expect(inFlightBridge(107,111,road+14)).toBe(false)
   for(const [x,z,s] of [[57.11,75.85,1],[115.49,109.26,-1]]){
     const y=ground(x,z)
@@ -318,11 +335,19 @@ test('Firestone screen clears the drive and both lab stoops rise from Olive Walk
 test('Wilson approach rises to the South Mudd landing without a drop at the top',()=>{
   const steps=stepIndex(), z=182.18
   streetGardens({steps,box(){},quad(){},shape(){},cyl(){},tread:(...a)=>steps.add(...a)},ground)
-  const surface=x=>steps.height(x,z,ground(x,z))
-  const foot=surface(-223.85)
-  expect(surface(-221.8)-foot).toBeCloseTo(.75,1)
-  for(let j=0;j<5;j++)expect(surface(-223.62+j*.36)-foot).toBeCloseTo(.15*(j+1),1)
-  expect(surface(-222.18)).toBeCloseTo(surface(-221.8),1)
+  // The B23 grade break is at x -230. Check all five risers and both
+  // lanes. The former flight is now the level part of this same approach.
+  for(const lane of [z-.95,z+.92]){
+    const surface=x=>steps.height(x,lane,ground(x,lane))
+    const foot=surface(-230.05)
+    expect(surface(-227.85)-foot).toBeCloseTo(.75,2)
+    const centers=[-229.81,-229.43,-229.05,-228.67,-228.24]
+    for(let j=0;j<5;j++) expect(surface(centers[j])-foot).toBeCloseTo(.15*(j+1),2)
+    expect(surface(-228.24)).toBeCloseTo(surface(-227.85),2)
+    expect(steps.blocked(-229,lane,.52)).toBe(false)
+    expect(surface(-223.85)).toBeCloseTo(surface(-221.8),2)
+  }
+  expect(steps.blocked(-229,z,.22)).toBe(true)
   expect(steps.blocked(-223,z,.52)).toBe(false)
 })
 

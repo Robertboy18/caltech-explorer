@@ -1,3 +1,4 @@
+import { buildingSpaces, spaceKey } from '../src/buildingSpaces'
 // UPDATE_SHARED_SEATS=1 npx vitest run tests/seatManifest.test.js
 // Generate server positions from the same room layouts without importing a
 // renderer into the Worker. Only accessible chairs get a position.
@@ -24,7 +25,11 @@ test('the Worker recognizes every modeled indoor seat', () => {
     function take(key, model) {
       const seats = model.seating?.seats
       if (seats?.length)
-        positions[key] = seats.map(({ x, z }) => [Math.round(x * 1000), Math.round(z * 1000)])
+        // Keep the coordinate pair first. Only constrained seats carry the
+        // four additional approach bounds, all in millimetres.
+        positions[key] = seats.map(({ x, z, approach = [] }) =>
+          [x, z, ...approach].map(n => Math.round(n * 1000)),
+        )
       model.dispose?.()
     }
     const data = structuredClone(raw)
@@ -43,6 +48,9 @@ test('the Worker recognizes every modeled indoor seat', () => {
         take(key, interior({ ...item, base: 0 }))
     }
     for (const { key, level } of libraryFloors) take(key, interior({ code: '043', level }))
+    for (const [code, spaces] of Object.entries(buildingSpaces))
+      for (let level = 1; level < spaces.length; level++)
+        take(spaceKey(code, level), interior({code, level, base: 0}))
     const path = 'rooms/seatPositions.json'
     if (process.env.UPDATE_SHARED_SEATS) writeFileSync(path, JSON.stringify(positions) + '\n')
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(positions)

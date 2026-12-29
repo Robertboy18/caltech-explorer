@@ -30,6 +30,9 @@ test('instanced finishes reuse exterior maps, isolate reflective metals and free
     expect(wall.bumpMap).toBe(uvFinish('plaster', 1).bumpMap)
     expect(leather.specularMap).toBe(uvFinish('panel', 1).specularMap)
     expect(cloth.bumpMap).toBe(uvFinish('cloth', 1).bumpMap)
+    expect(kit.scene.userData.roomLight).toBe(true)
+    expect(Number(wall.defines.ROOM_GRAIN)).toBeLessThan(.65)
+    expect(Number(wall.defines.ROOM_GRAIN)).toBeGreaterThan(Number(steel.defines.ROOM_GRAIN))
     const shader = compile(wall)
     expect(shader.uniforms.roomGrain.value).toBe(grain())
     expect(shader.uniforms.roomField.value).toBe(field)
@@ -112,4 +115,26 @@ test('the floor blur leaves no gaps between its samples', () => {
       expect(target.texture.generateMipmaps).toBe(true)
       expect(target.samples).toBe(4)
     }
+})
+
+test('the default grain is shared across shapes but owned by one room', () => {
+  stubRoomCanvas()
+  const rooms=[roomKit(22),roomKit(22)]
+  try {
+    const woods=rooms.map(k=>{
+      for (const shape of ['box','rounded','drum'])
+        k[shape](0,1,0,1,1,1,'#765432','wood')
+      const surfaces=k.finish().filter(m=>m.name==='wood')
+      expect(surfaces).toHaveLength(3)
+      expect(surfaces[0].defines.ROOM_PLANAR).toBe(1)
+      expect(surfaces[2].defines.ROOM_PLANAR).toBeUndefined()
+      expect(new Set(surfaces.map(m=>m.map)).size).toBe(1)
+      return surfaces[0].map
+    })
+    expect(woods[0]).not.toBe(woods[1])
+    expect(woods[0].isCanvasTexture).toBe(true)
+  } finally {
+    rooms.forEach(k=>k.dispose())
+    vi.unstubAllGlobals()
+  }
 })

@@ -1,13 +1,8 @@
 import { hallArcades, hallBarrier } from './hallArcades'
+import { galleryGuards } from './galleryGuards'
+import { galleryWest, westTile } from './galleryWest'
+import { center, z0, level, pitch, radius, spring, galleryBarrier } from './galleryPlan'
 
-// South end of Beckman Mall. Keep the two side walks and pool axis open.
-// Bay spacing is estimated from the gap between the surveyed footprints.
-const center = -32.5,
-  z0 = 55,
-  level = 1.36,
-  pitch = 3.86
-const radius = 1.61,
-  spring = 2.79
 export function mallGrade(x, z, h) {
   const dx = Math.abs(x - center)
   if (dx >= 17 || z <= 45 || z >= 62) return h
@@ -16,19 +11,8 @@ export function mallGrade(x, z, h) {
   return h + weight * (level - 0.6 * slope - h)
 }
 
-export function mallBarrier(x, z, height, pad) {
-  if (hallBarrier(x, z, height, pad)) return true
-  if (
-    Math.abs(z - z0) > 1.32 + pad ||
-    Math.abs(x - center) > 14.35 + pad ||
-    height > 5.28
-  )
-    return false
-  const u = Math.abs(x - center - pitch * Math.round((x - center) / pitch))
-  return (
-    Math.abs(x - center) >= 3 * pitch + radius - pad ||
-    (u + pad) ** 2 + Math.max(0, height - spring) ** 2 >= radius ** 2
-  )
+export function mallBarrier(x, z, height, pad, bottom, top) {
+  return hallBarrier(x, z, height, pad, bottom, top) || galleryBarrier(x,z,height,pad)
 }
 
 export function mallArcade(b) {
@@ -47,14 +31,20 @@ export function mallArcade(b) {
         3.38,
         0.24,
         0.92,
-        stone,
+        side < 0 ? westTile : stone,
       )
   }
+  galleryWest(b)
+  galleryGuards(b)
   for (let i = -3.5; i <= 3.5; i++) {
     box(i * pitch, 1.25, 0, 0.64, 3.1, 2.3, stone)
     box(i * pitch, 0.19, 0, 0.88, 0.42, 2.59, trim)
     box(i * pitch, spring - 0.06, 0, 0.94, 0.2, 2.64, cap)
   }
+  // D124 shows plain stucco from the arches to a slim coping. Only the
+  // north face is pictured, so the south face repeats it.
+  const head = 4.68,
+    coping = 5.15
   for (let i = -3; i <= 3; i++) {
     const arc = (j, r, d) => [
       center + i * pitch + r * Math.cos((j * Math.PI) / 20),
@@ -62,41 +52,48 @@ export function mallArcade(b) {
       z0 + d,
     ]
     for (let j = 0; j < 20; j++) {
+      // The soffit runs out to the trim and closes the slot behind it.
       b.quad(
-        arc(j, radius, -1.15),
-        arc(j + 1, radius, -1.15),
-        arc(j + 1, radius, 1.15),
-        arc(j, radius, 1.15),
+        arc(j, radius, -1.16),
+        arc(j + 1, radius, -1.16),
+        arc(j + 1, radius, 1.16),
+        arc(j, radius, 1.16),
         trim,
       )
-      for (const s of [-1, 1]) {
-        const a = arc(j, radius, s * 1.15),
-          c = arc(j + 1, radius, s * 1.15)
-        b.quad(
-          a,
-          c,
-          [c[0], level + 4.73, c[2]],
-          [a[0], level + 4.73, a[2]],
-          stone,
-        )
+      for (const s of [-1, 1])
         b.quad(
           arc(j, radius, s * 1.16),
           arc(j + 1, radius, s * 1.16),
           arc(j + 1, 1.83, s * 1.16),
           arc(j, 1.83, s * 1.16),
-          j % 2 ? cap : '#d9c4a5',
+          stone,
         )
-      }
     }
-    box(i * pitch, 4.56, 0, 0.24, 0.34, 2.39, cap)
+    // Below 45 degrees the wall runs across to the middle of the pier.
+    // Above, it runs up to the head. One panel fills each corner.
+    for (const d of [-1.15, 1.15])
+      for (const side of [-1, 1]) {
+        const point = (j) => arc(side > 0 ? j : 20 - j, radius, d),
+          across = ([, y, z]) => [center + (i + side / 2) * pitch, y, z],
+          up = ([x, , z]) => [x, level + head, z]
+        for (let j = 0; j < 10; j++) {
+          const a = point(j),
+            c = point(j + 1),
+            edge = j < 5 ? across : up
+          b.quad(a, c, edge(c), edge(a), cap)
+        }
+        const a = point(5)
+        b.quad(a, across(a), up(across(a)), up(a), cap)
+      }
   }
-  for (let i = -3.5; i <= 3.5; i++)
-    box(i * pitch, 3.75, 0, 0.65, 1.96, 2.3, stone)
+  // Half a pier closes each end beyond the last arch.
+  for (const side of [-1, 1])
+    box(side * (3.5 * pitch + 0.1625), (spring + head) / 2, 0, 0.325, head - spring, 2.3, cap)
+  // Timber ends stop inside the stucco.
   for (let i = -13; i <= 13; i++)
-    box(i * pitch / 4, 4.29, 0, .17, .24, 2.32, '#50311f')
-  box(0, 4.77, 0, 28.6, 0.18, 2.66, trim)
-  box(0, 5, 0, 28.6, 0.31, 2.32, stone)
-  box(0, 5.2, 0, 28.7, 0.16, 2.64, cap)
+    box(i * pitch / 4, 4.29, 0, .17, .24, 2.2, '#50311f')
+  box(0, (head + coping) / 2, 0, 28.6, coping - head, 2.3, cap)
+  box(0, (coping + 5.28) / 2, 0, 28.7, 5.28 - coping, 2.64, cap)
 }
 
 // Resolve the low court, the crosswalk at the lily ponds and the climb
@@ -125,5 +122,14 @@ export function northGrade(x, z, h) {
     0.195 * clamp((-z - 42) / 18) +
     0.95 * clamp((-z - 60) / 63) +
     0.2 * clamp((-z - 123) / 7)
-  return h + mix * (lawn - h)
+  const grade = h + mix * (lawn - h)
+  // West of the Mall the side walks meet the top of the three steps
+  // at Behavioral Biology. Keep the rise under the front treads. B23
+  // gives ~2.44 on the apron vs ~2.0 at the foot on the east.
+  if (x < -39.92 && Math.abs(z + 94.525) < 11) {
+    const across = clamp((-39.92 - x) / 1.2) * clamp((x + 46) / .9)
+    const end = clamp((11 - Math.abs(z + 94.525)) / 5.4)
+    return grade + across * end * (2.437 - grade)
+  }
+  return grade
 }

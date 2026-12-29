@@ -1,4 +1,12 @@
-import { teakFrame, teakTop } from './commons'
+import { gardenTree } from './athenaeumPlants'
+import { gateVerge } from './gateVerge'
+import { athenaeumGate } from './athenaeumGate'
+import { lowBorders, bedPlants } from './pavilionBeds'
+import { tables, hedges, folded, shadeBases } from './diningPatio'
+import { furled } from './furled'
+import { gardenTable } from './gardenTable'
+import { gardenUrns } from './gardenUrns'
+import { gardenCeiling, gardenRows, gardenStart } from './athenaeumPlan'
 
 // Footprint and driveway endpoints from campus.json. Section heights and
 // the return curves are estimates from the supplied street photographs.
@@ -8,10 +16,10 @@ function run(points,h,ivy=false){
   for(let i=1;i<points.length;i++) walls.push([...points[i-1],...points[i],h,ivy])
 }
 run([[217,-2],[234,-2]],2,true)
-run([[240,-2],[253,-2],[254,3]],2,true)
-run([[266,3],[270,3],[270,9],[268,13]],1.85,true)
-run([[271,4],[279,4],[281,4.5],[281,5],[276,10],[275,14],[275,25]],2.25)
-run([[292,5],[290,6],[287,9],[282,13],[280,16],[280,27]],2.25)
+run([[240,-2],[253,-2]],2,true)
+// The walls stop short of the gate. The diagonal approach is open mulch.
+run([[275,19],[275,25]],2.25)
+run([[280,22],[280,27]],2.25)
 run([[203.45,177],[205.8,177]],3)
 run([[210.2,177],[224,177]],3)
 run([[228.5,177],[231.2,177]],3)
@@ -49,6 +57,9 @@ export function eastGrade(x,z,h){
     const w=Math.min(1,(x-202)/2,(233-x)/2,(z-163)/3,(187.75-z)/4)
     return h+w*(-5.9+Math.max(0,z-176)*.12-h)
   }
+  // Leave the soil just below the separate garden ramp. The lawn and
+  // the five steps still meet at the original surveyed elevation.
+  if (x>=298 && x<=313 && z>=85 && z<=87) return -1.44
   if(x>296&&x<334&&z>85&&z<106){
     const w=Math.min(1,(x-296)/4,(334-x)/3,(z-85)/2,(106-z)/2)
     return h+w*(-1.42-h)
@@ -63,13 +74,17 @@ export function eastBarrier(x,z,h,pad){
     if(x>282-pad && x<283.5+pad && Math.abs(z-63.96)<.06+pad) return true
     if(h<1 && tables.some(([a,c])=>(x-a)**2+(z-c)**2<(1.36+pad)**2)) return true
   }
-  if(x>300 && x<333 && z>87.69 && z<103.3){
+  if(x>300 && x<333 && z>87.69 && z<103.3 && h<5.45){
     if(x>327.5 && Math.abs(z-95.5)>1.35-pad) return true
-    if(Math.abs(x-325.35)<.26+pad && Math.abs(z-87.7-3.12*Math.round((z-87.7)/3.12))<.26+pad) return true
-    if(x>303-pad && x<307+pad){
-      if(h>3.95&&h<5.35) return true
-      if(Math.min(Math.abs(x-303.35),Math.abs(x-306.65))<.26+pad &&
-        Math.abs(z-87.7-2.6*Math.round((z-87.7)/2.6))<.26+pad) return true
+    if(h>3.95 && gardenCeiling(x,z,pad)) return true
+    // Keep the established square footprint of the foot and capital.
+    // Rounding those corners makes the second row vanish in room cells.
+    const reach = (h<.38 || h>2.76 ? .26 : .19) + pad
+    for(const row of gardenRows){
+      const dx = x-row.x
+      if(Math.abs(dx)>=reach) continue
+      const dz = z-gardenStart-row.pitch*Math.round((z-gardenStart)/row.pitch)
+      if(Math.abs(dz)<reach) return true
     }
   }
   if(x>202 && x<232 && z>174.8-pad && z<177+pad && h<3 &&
@@ -96,6 +111,9 @@ export function hillSigns(sign,g){
 
 export function eastCourts(b,g){
   terrace(b,g)
+  gardenTree(b,g)
+  athenaeumGate(b,g)
+  gateVerge(b,g)
   for(const [a,c,u,v,H,ivy] of walls){
     const length=Math.hypot(a-u,c-v),n=Math.ceil(length/1.5),angle=Math.atan2(c-v,u-a)
     for(let i=0;i<n;i++){
@@ -138,38 +156,20 @@ export function eastCourts(b,g){
   }
 }
 
-// Athenaeum outdoor dining. Paving limits follow Facilities. Hedge heights,
-// table spacing and the position of the open west gate are estimates.
-const hedges=[[307.7,46,307.7,49.1],[307.7,62.8,307.7,65],[282,46,307.7,46],[282,46,282,62],[282,64.4,282,69.8],
-  [282,69.8,296,69.8],[296,69.8,296,65],[296,65,307.7,65]]
-const tables=[]
-for(const x of [285,289.5,294,298.5,303])
-  for(const z of [49.5,54.2,59]) tables.push([x,z])
 function terrace(b,g){
-  for(const [x,z] of tables){
-    const y=g(x,z)
-    b.cyl(x,y+.75,z,.83,.075,teakTop)
-    b.cyl(x,y+.35,z,.08,.79,teakFrame)
-    b.cyl(x,y+.035,z,.39,.09,teakFrame)
-    for(let j=0;j<5;j++){
-      const a=j*Math.PI*.4,dx=Math.sin(a),dz=Math.cos(a)
-      const seat=(u,v,r,w,h,d,c)=>b.box(x+r*dx+u*dz,y+v,z+r*dz-u*dx,w,h,d,c,a)
-      seat(0,.45,1.18,.52,.08,.49,teakTop)
-      seat(0,.72,1.4,.52,.48,.065,teakTop)
-      for(const s of [-1,1]) for(const r of [.99,1.37]) seat(s*.21,.2,r,.045,.5,.045,teakFrame)
-    }
-  }
+  lowBorders(b)
+  bedPlants(b)
+  gardenUrns(b)
+  for(const [i,[x,z]] of tables.entries())gardenTable(b,x,z,g(x,z),i,x<298)
+  for(const [i,[x,z]] of folded.entries())furled(b,x,z,g(x,z),i*2.51)
+  shadeBases(g,b.contacts.circle)
   for(const [x,z,X,Z] of hedges){
     const n=Math.ceil(Math.hypot(X-x,Z-z)*2)
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,a=x+t*(X-x),c=z+t*(Z-z),y=g(a,c)
       b.box(a,y+.1,c,.93,.42,.93,white)
-      b.box(a,y+1.05,c,.82,1.74,.82,'#36512b')
-      for(let j=0;j<4;j++){
-        const r=Math.sin(i*71+j*31)
-        b.box(a+.08*r,y+.51+j*.41+.09*r,c-.08*r,.84,.55,.85,
-          r>0?'#496736':'#3e5b2d',r*.43,.14*r)
-      }
+      b.box(a,y+1.037,c,.76,1.67,.76,'#36512b')
+      b.steps.shrubs?.push([a,y+.13,c,1.89+.09*Math.sin(i*9.7),1.08])
     }
   }
   const y=g(282,63.2)

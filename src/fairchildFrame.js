@@ -65,7 +65,13 @@ function glazing(frame, s, { z, width: w, columns, door }, h) {
     for (const u of [-0.99, -0.04, 0.04, 0.99]) f.box(u, 1.23, 0, 0.068, 2.46, 0.12, sash)
     for (const y of [0.12, 1.03, 2.45, 3.065])
       f.box(0, y, 0, w, y === 0.12 ? 0.24 : 0.076, 0.12, sash)
-    for (const a of sides) f.box(a * 0.52, 1.04, 0.115, 0.87, 0.062, 0.094, '#cbaf7a', 'metal')
+    for (const a of sides) {
+      f.box(a * 0.52, 1.04, 0.115, 0.87, 0.062, 0.094, '#cbaf7a', 'metal')
+      // Circular automatic-door decals visible above the paired push bars.
+      f.drum(a * 0.42, 1.661, 0.006, 0.202, 0.008, 0.202, '#e2bb3b', 'matte', 0, pi / 2)
+      f.box(a * 0.42, 1.661, 0.014, 0.174, 0.039, 0.009, '#363439')
+      f.box(a * 0.42, 1.411, 0.006, 0.276, 0.081, 0.009, '#e8e2d2')
+    }
     f.box(0, 2.84, 0.083, 0.59, 0.246, 0.072, '#214130')
     sign(f, 'EXIT', 0, 2.84, 0.123, 0.58, 0.22, '#266442')
     return
@@ -151,6 +157,84 @@ function groupStudy(frame, s, h) {
   }
 }
 
+// The first-floor stair has a wall rail and a trailing plant on a low
+// wooden divider. Keep the whole assembly behind the transfer landing.
+function stairReturn({ box, drum, oval }) {
+  const rail = '#312e2b'
+  box(-2.095, 1.85, 6.2, 0.044, 0.044, 3.3, rail, 'metal', 0, -Math.atan2(0.17, 0.288))
+  box(-2.095, 1.011, 4.657, 0.044, 0.044, 0.257, rail, 'metal')
+  for (const z of [4.59, 5.98, 7.39]) {
+    const y = 1.011 + Math.max(0, z - 4.78) * (0.17 / 0.288)
+    box(-2.149, y - 0.022, z, 0.141, 0.036, 0.046, rail, 'metal')
+  }
+  box(0.645, 0.57, 4.91, 1.27, 1.14, 0.46, oak, 'wood')
+  box(0.645, 1.171, 4.91, 1.313, 0.062, 0.492, '#d59a62', 'wood')
+  for (const s of sides) {
+    box(2.29 * s, 0.073, 4.49, 0.214, 0.146, 0.032, oak, 'wood')
+    box(2.39 * s, 0.073, 5.38, 0.024, 0.146, 1.812, oak, 'wood')
+  }
+  // A small trailing plant cascades over the stair divider. Keep the
+  // silhouette fine and uneven rather than scaling up a lobby planter.
+  drum(0.242, 1.412, 4.85, 0.263, 0.42, 0.263, '#90293d')
+  drum(0.242, 1.613, 4.85, 0.287, 0.046, 0.287, '#7d2334')
+  const runs = [8, 15, 9, 5, 13, 10]
+  for (const [strand, length] of runs.entries()) {
+    const side = (strand - 2.5) * 0.066
+    const x = 0.242 + 1.26 * side,
+      z = 4.58 - 0.009 * strand
+    let u = 0.242 + side * 0.46,
+      v = 1.61,
+      t = 4.85
+    let index = 0
+    function trailing(a, b, c, count) {
+      const dx = a - u,
+        dy = b - v,
+        dz = c - t
+      const h = Math.hypot(dx, dy, dz)
+      box(
+        (a + u) / 2,
+        (b + v) / 2,
+        (c + t) / 2,
+        0.009,
+        h + 0.004,
+        0.009,
+        '#56502d',
+        'matte',
+        Math.atan2(dx, dz),
+        Math.acos(dy / h),
+      )
+      for (let i = 1; i <= count; i++, index++) {
+        const f = i / count
+        const yaw = index * 2.66 + strand
+        const pitch = 1.16 + 0.33 * Math.cos(yaw + strand)
+        const reach = 0.044 * Math.sin(pitch)
+        const tone = ['#495325', '#753542', '#576630', '#3d4628', '#723039', '#838944'][
+          (strand + index) % 6
+        ]
+        // Place the petiole just inside the leaf, on the local long axis.
+        oval(
+          u + f * dx - reach * Math.sin(yaw),
+          v + f * dy - 0.044 * Math.cos(pitch),
+          t + f * dz - reach * Math.cos(yaw),
+          0.072,
+          0.126,
+          0.021,
+          tone,
+          'matte',
+          yaw,
+          pitch,
+        )
+      }
+      u = a
+      v = b
+      t = c
+    }
+    trailing(x, 1.78, 4.717, 2)
+    trailing(x, 1.66, z, 2)
+    trailing(x + 0.06 * Math.sin(strand * 2.4), 1.66 - 0.061 * length, z, length)
+  }
+}
+
 function centralStair(frame, h) {
   const { level, box, at, solid, sign } = frame
   // Stair and lift share one central core. Floor transitions start on the
@@ -213,10 +297,17 @@ function centralStair(frame, h) {
   for (let i = 0; i < 10; i++) {
     const y = 0.17 * (i + 1)
     const x = level === 3 ? -1.46 : -1.02
-    box(x, y / 2, 4.93 + i * 0.288, level === 3 ? 1.3 : 1.91, y, 0.298, '#e9dfcc')
-    box(x, y, 4.795 + i * 0.288, level === 3 ? 1.3 : 1.91, 0.024, 0.036, trim)
+    const z = 4.93 + i * 0.288
+    const width = level === 3 ? 1.3 : 1.91
+    box(x, y / 2, z, width, y, 0.298, level === 1 ? '#cbbda3' : '#e9dfcc')
+    if (level === 1) {
+      box(x, y + 0.002, z - 0.1, width, 0.006, 0.046, '#3b3732')
+      box(-2.085, (y + 0.112) / 2, z, 0.23, y + 0.112, 0.288, '#b7a990')
+    } else box(x, y, z - 0.135, width, 0.024, 0.036, trim)
   }
+  if (level === 1) stairReturn(at(0, 0))
   for (const x of [-2.04, level === 3 ? -0.8 : 0]) {
+    if (level === 1 && x < 0) continue
     for (let i = 0; i <= 8; i += 4)
       box(x, 0.55 + (i + 1) * 0.17, 4.88 + i * 0.288, 0.032, 1.02, 0.032, sash)
     box(x, 1.893, 6.1, 0.064, 0.07, 3.27, oak, 'wood', 0, -Math.atan2(0.17, 0.288))

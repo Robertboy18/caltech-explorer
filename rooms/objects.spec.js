@@ -35,9 +35,17 @@ test('two visitors share a cannon tip, lift, bench and Red Door service', async 
           constructor(...args) {
             super(...args)
             if (!this.url.includes('/_room/')) return
+            let me
             this.addEventListener('message', (e) => {
               if (e.data === 'pong') return
               const msg = JSON.parse(e.data)
+              if (msg.type === 'joined') me = msg.id
+              for (const player of msg.type === 'move' ? [msg] : msg.moves || msg.players || []) {
+                if (player.id !== me && player.pose) {
+                  const { x, z, y, sitting } = player.pose
+                  window.companion = { x, z, y, sitting }
+                }
+              }
               window.objects = msg.world?.objects ?? msg.changes?.objects ?? window.objects
             })
           }
@@ -86,8 +94,63 @@ test('two visitors share a cannon tip, lift, bench and Red Door service', async 
     await expect(second).toHaveText('Stand up')
     await expect.poll(() => seats(a)).toHaveLength(1)
     expect(await seats(a)).not.toEqual(owner)
+    // A successful retry supersedes the refusal immediately.
+    await expect(b.locator('#room-flash')).not.toHaveText('That seat is unavailable.', {timeout: 900})
     await second.click()
     await expect.poll(() => seats(a)).toHaveLength(0)
+
+    // Two seats at one stone table. Each claim survives the other player's arrival.
+    await goto(a, 'at=217.587,109.71,2.94,-0.16,0,0')
+    await goto(b, 'at=219.247,109.71,3.14,-0.16,0,0')
+    await expect(first).toHaveText('Sit at table')
+    await expect(second).toHaveText('Sit at table')
+    await Promise.all([first.click(), second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(2)
+    await expect.poll(() => seats(b)).toHaveLength(2)
+    await expect(first).toHaveText('Stand up')
+    await expect(second).toHaveText('Stand up')
+    await snapshot(a, 'shared-stools')
+    await first.click()
+    await expect.poll(() => seats(b)).toHaveLength(1)
+    await expect(second).toHaveText('Stand up')
+    await second.click()
+    await expect.poll(() => seats(a)).toHaveLength(0)
+
+    // The L-shaped garden seats on the Bridge walk have different ids.
+    await goto(a, 'at=-35.875,143.86,0,-0.16,0,0')
+    await goto(b, 'at=-29.175,143.86,0,-0.16,0,0')
+    await expect(first).toHaveText('Sit on bench')
+    await expect(second).toHaveText('Sit on bench')
+    await Promise.all([first.click(), second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(2)
+    await expect.poll(() => seats(b)).toHaveLength(2)
+    await expect(first).toHaveText('Stand up')
+    await expect(second).toHaveText('Stand up')
+    await snapshot(a, 'bridge-garden')
+    await Promise.all([first.click(), second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(0)
+    await expect.poll(() => seats(b)).toHaveLength(0)
+
+    // The pale slabs south of Chen alternate in plan. Use two different
+    // rows, and confirm the shared map places the players at those seats.
+    await goto(a, 'at=-162.89,-269.68,-1.57,-0.24,0,0')
+    await goto(b, 'at=-164.48,-268.48,-1.96,-0.24,0,0')
+    await expect(first).toHaveText('Sit on bench')
+    await expect(second).toHaveText('Sit on bench')
+    await Promise.all([first.click(), second.click()])
+    for (const page of [a,b])
+      await expect.poll(() => page.evaluate(() =>
+        Object.values(window.objects.seats).map(({x,z})=>[x,z]).sort((a,b)=>b[0]-a[0]),
+      )).toEqual([[-163.65,-269.68],[-165.12,-268.12]])
+    await expect(first).toHaveText('Stand up')
+    await expect(second).toHaveText('Stand up')
+    for(const [page,x,z] of [[a,-165.12,-268.12],[b,-163.65,-269.68]])
+      await expect.poll(()=>page.evaluate(()=>window.companion)).toMatchObject({x,z,y:expect.closeTo(5.25,1),sitting:true})
+    await snapshot(a, 'chen-court')
+    await snapshot(b, 'chen-return')
+    await Promise.all([first.click(),second.click()])
+    await expect.poll(() => seats(a)).toHaveLength(0)
+    await expect.poll(() => seats(b)).toHaveLength(0)
 
     const pickup = 'room=051,main,0,1.13,1.57,-0.2'
     await goto(b, 'room=051,main,-0.85,1.13,1.57,-0.2')

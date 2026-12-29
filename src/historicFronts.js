@@ -113,7 +113,22 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     const teal = '#295858'
     box(0, 7.32, 0.085, len - 0.8, 0.52, 0.19, stone)
     for (const v of [7.03, 7.63]) box(0, v, 0.14, len - 0.74, 0.1, 0.32, shadow)
-    box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
+    if (south && x < -18 && X > 18) {
+      // Facilities maps an entry here, between two window sills. The door's
+      // size and details are estimated. The plinth stays whole below it.
+      const u = (-10.44 - cx) / Math.cos(t),
+        half = 0.59
+      for (const s of sides) {
+        const run = len / 2 - s * u - half
+        box(u + s * (half + run / 2), 0.05, 0.04, run, 0.92, 0.1, shadow)
+        box(u + s * 0.54, 1.15, 0.07, 0.1, 2.3, 0.16, stone)
+      }
+      box(u, -0.205, 0.04, 2 * half, 0.41, 0.1, shadow)
+      box(u, 2.35, 0.07, 2 * half, 0.1, 0.16, stone)
+      box(u, 1.15, 0.025, 0.98, 2.3, 0.07, '#513328')
+      windowBay(u, 1.55, 0.5, 0.9, 2, 3, '#48312a')
+      box(u + 0.4, 1, 0.09, 0.04, 0.2, 0.08, '#c39d58')
+    } else box(0, 0.05, 0.04, len, 0.92, 0.1, shadow)
     for (const s of sides) {
       const bays = courtyard
         ? (len<25 ? [[3.7,1.02],[7.45,3.45]] : [[4,.94],[7.9,3.45],[12.1,2.56]])
@@ -274,14 +289,29 @@ export function historicFront(b, o, x, z, X, Z, ground) {
   arc(0, 8.69, 1.3, 0.61, 0.36, 0.15, light, stone)
   flower(0, 8.61, 0.54, 0.51)
   tread(0, landing, 1.72, 6.5, 3.45, stone)
+  // Revolve a single continuous stone profile. The turned necks need no
+  // hidden end caps between courses. Wall bowls use just the front half.
+  function turned(u, v, r, profile, segments, wall = false) {
+    let previous
+    for (let i = 0; i <= segments; i++) {
+      const a = ((wall ? 1 : 2) * Math.PI * i) / segments
+      const x = Math.cos(a),
+        z = Math.sin(a)
+      const ring = profile.map(([dy, radius]) => pt(u + x * radius, v + dy, r + z * radius))
+      if (previous) {
+        for (let j = 1; j < ring.length; j++)
+          b.quad(previous[j - 1], previous[j], ring[j], ring[j - 1], profile[j][2], 0.94)
+      }
+      previous = ring
+    }
+  }
+  const baluster = [
+    [0, 0.118], [0.11, 0.118, stone], [0.16, 0.082, light],
+    [0.29, 0.148, stone], [0.38, 0.148, light], [0.62, 0.068, light],
+    [0.73, 0.114, stone], [0.84, 0.114, light],
+  ]
   function spindle(u, v) {
-    for (const [dv, r, h] of [
-      [0.15, 0.094, 0.3],
-      [0.35, 0.14, 0.16],
-      [0.57, 0.073, 0.31],
-      [0.75, 0.13, 0.1],
-    ])
-      b.cyl(...pt(u, v + dv, 3.28), r, h, light)
+    b.fine?.(() => turned(u, v, 3.28, baluster, 8))
   }
   box(0, 2.52, 3.28, 6.62, 0.15, 0.39, stone)
   for (let j = -6; j <= 6; j++) spindle(j * 0.45, landing)
@@ -292,7 +322,7 @@ export function historicFront(b, o, x, z, X, Z, ground) {
       const u = s * (3.43 + i * 0.36),
         v = landing - (rise * (i + 1)) / 10
       tread(u, v, 1.72, 0.363, 3.45, stone)
-      spindle(u, v)
+      spindle(u, landing - (rise * (Math.abs(u) - 3.22)) / 3.63)
       if (i % 3 === 0) b.cyl(...pt(u, v + 0.47, 1.13), 0.031, 0.94, iron)
     }
     for (const [u, v] of [
@@ -305,7 +335,35 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     rod(s * 3.25, landing + 0.92, s * 6.85, foot + 0.92, 1.13, 0.065, iron)
     grasses(b, ground, cx + 3.94, cz + s * 2.63, 0.7, 3.74, 52)
   }
-  arc(0, 0.39, 0.47, 0.5, 3.51, 0.1, shadow, '#79624a')
-  flower(0, 0.41, 3.58, 0.37)
+  // Two bowls beneath the east inscription. Estimate their profiles from
+  // the courtyard walk. The catch basin sits at the planting bed's grade.
+  const [fx, , fz] = pt(0, 0, 3.44)
+  const [bx, , bz] = pt(0, 0, 3.75)
+  const floor = ground(bx, bz)
+  const foot = floor - y
+  b.contacts?.circle(fx, fz, 0.49, floor - 0.08, floor + 0.12)
+  b.contacts?.circle(fx, fz, 0.27, floor, floor + 0.92)
+  b.fine?.(() => {
+    box(0, foot + 0.412, 3.474, 0.49, 0.79, 0.064, shadow)
+    turned(0, foot, 3.44, [
+      [-0.08, 0.438], [0.041, 0.486, shadow], [0.085, 0.49, stone],
+      [0.112, 0.425, light], [0.064, 0.389, shadow], [0.064, 0, '#4b6253'],
+    ], 16, true)
+    turned(0, foot, 3.44, [
+      [0.469, 0.072], [0.534, 0.163, shadow], [0.611, 0.237, stone],
+      [0.664, 0.254, light], [0.69, 0.204, stone], [0.632, 0, shadow],
+    ], 12, true)
+    // Fluted shell and a shallow stone boss above the lip.
+    for (let j = -4; j <= 4; j++) {
+      const a = j * 0.316
+      rod(
+        0, foot + 0.127, 0.247 * Math.sin(a), foot + 0.166 + 0.289 * Math.cos(a),
+        3.518, 0.043, j % 2 ? stone : light,
+      )
+    }
+    turned(0, foot, 3.44, [
+      [0.71, 0.041], [0.79, 0.122, stone], [0.873, 0.092, light], [0.917, 0, stone],
+    ], 8, true)
+  })
   return true
 }

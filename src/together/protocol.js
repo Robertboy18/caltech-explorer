@@ -47,7 +47,8 @@ export const phrases = [
 ]
 export const reactions = ['👋', '✨', '🎃', '👏']
 export const course = [
-  { name: 'Caltech Hall · southwest door', x: -85.25, z: 101.25 },
+  // The door centre meets the handrail. Use the walking landing to its east.
+  { name: 'Caltech Hall · southwest door', x: -84.25, z: 101.25 },
   { name: 'Fairchild Library · east terrace', x: 55.1, z: 39.27 },
   { name: 'Red Door · north terrace', x: 130.2, z: 22.35 },
   { name: 'Beckman Auditorium · south apron', x: -22, z: -145.5 },
@@ -145,6 +146,15 @@ const commands = new Set([
   'delete',
   'match',
 ])
+// Optional flight bends use centimetres. They are checked by the room
+// and never repeated in peer messages or persistent world snapshots.
+export const maxFlightTurns = 8
+export function validTurns(points) {
+  return Array.isArray(points) && points.length>0 && points.length<=maxFlightTurns &&
+    points.every(p => Array.isArray(p) && p.length===3 && p.every(Number.isSafeInteger) &&
+      Math.abs(p[0])<=49500 && p[1]>=-5000 && p[1]<=55000 && p[2]>=-57500 && p[2]<=56100)
+}
+
 const positive = (n) => Number.isSafeInteger(n) && n > 0
 const within = (n, least, most) => Number.isInteger(n) && n >= least && n <= most
 // Soccer matches. Switches are 0 or 1, as booleans have reserved names above.
@@ -171,6 +181,7 @@ export function validCommand(m) {
     return (
       positive(m.seq) &&
       !!packPose(m.pose) &&
+      (m.via===undefined || (!m.jump && m.pose.mode===1 && !m.pose.sitting && validTurns(m.via))) &&
       (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)

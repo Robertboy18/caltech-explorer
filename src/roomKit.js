@@ -70,7 +70,7 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
     seats = []
   scene.add(assembly)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  let field
+  let field, woodMap
   const surface = {
     matte: () => new T.MeshPhongMaterial({ ...uvFinish('plaster', .0016), specular: 0x242322, shininess: 9 }),
     upholstery: () => new T.MeshPhongMaterial({ ...uvFinish('cloth', .0012), specular: 0x302724, shininess: 12 }),
@@ -118,9 +118,11 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
       })
       return new T.MeshPhongMaterial({ map, ...uvFinish('cloth', .00065), specular: 0x27221e, shininess: 9 })
     },
-    wood: (grain = oak(random)) => {
+    // A single room can have a wooden box, rounded armrest and drum.
+    // They need different shader defines, but use the same oak grain.
+    wood: (grain) => {
       return new T.MeshPhongMaterial({
-        map: grain,
+        map: grain ?? (woodMap ??= oak(random)),
         ...uvFinish('timber', .0021),
         specular: 0x261a10,
         shininess: 17,
@@ -148,15 +150,16 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
   const drum = (...args) => put('drum', ...args)
   const oval = (...args) => put('oval', ...args)
   const cone = (...args) => put('cone', ...args)
-  function solid(x, z, w, d, shadow = true, yaw = 0) {
-    blocks.push([x, z, w / 2 + 0.23, d / 2 + 0.23, Math.cos(yaw), Math.sin(yaw)])
+  function solid(x, z, w, d, shadow = true, yaw = 0, top = Infinity) {
+    blocks.push([x, z, w / 2 + 0.23, d / 2 + 0.23, Math.cos(yaw), Math.sin(yaw), top])
     if (shadow) contact(x, z, w, d, 0.36, yaw)
   }
   function contact(x, z, w, d, opacity = 0.36, yaw = 0) {
     contacts.push([x, z, w, d, opacity, yaw])
   }
-  function blocked(x, z) {
-    for (const [a, b, w, d, c, s] of blocks) {
+  function blocked(x, z, height = 0) {
+    for (const [a, b, w, d, c, s, top] of blocks) {
+      if (height > top) continue
       const dx = x - a,
         dz = z - b
       if (Math.abs(dx * c - dz * s) < w && Math.abs(dx * s + dz * c) < d) return true
@@ -180,7 +183,8 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
       cone: part(cone),
       panel: (u, y, v, w, h, tex, angle = 0, pitch = 0) =>
         panel(x + u * c + v * s, y, z - u * s + v * c, w, h, tex, yaw + angle, pitch),
-      solid: (u, v, w, d, shadow) => solid(x + u * c + v * s, z - u * s + v * c, w, d, shadow, yaw),
+      solid: (u, v, w, d, shadow, top) =>
+        solid(x + u * c + v * s, z - u * s + v * c, w, d, shadow, yaw, top),
     }
   }
   function panel(x, y, z, w, h, texture, yaw = 0, pitch = 0) {
@@ -198,7 +202,10 @@ export function roomKit(seed, { smallParts = false, finishes } = {}) {
   }
   function finish(target = assembly, windows = []) {
     const indoor = target === assembly
-    if (indoor) field ??= roomLight(parts, windows)
+    if (indoor) {
+      field ??= roomLight(parts, windows)
+      scene.userData.roomLight = true
+    }
     const materials = []
     const obj = new T.Object3D(),
       color = new T.Color()
@@ -495,12 +502,9 @@ export function polishedFloor(
   }
   dry.rotation.x = -Math.PI / 2
   dry.position.set(left + width / 2, 0, back + depth / 2)
-  // The floor blurs its reflection with samples about two texels apart. Read
-  // a level of detail that wide, or the gaps turn each thin ceiling lamp
-  // into a stack of stripes that crawls as the visitor walks.
-  const roughness = finish.roughness ?? 1
+  const { roughness = 1, roughnessY = roughness } = finish
   const blurLevel = Math.max(0, Math.log2(
-    Math.max(0.003 * roughness * reflectionWidth, 0.005 * roughness * reflectionHeight)))
+    Math.max(0.003 * roughness * reflectionWidth, 0.005 * roughnessY * reflectionHeight)))
   const shader = {
     ...Reflector.ReflectorShader,
     vertexShader: `
@@ -533,7 +537,7 @@ export function polishedFloor(
         vec3 blur=vec3(0.);
         if (glossy) {
           st=projection.xy/projection.w;
-          vec2 spread=vec2(.003,.005)*${roughness.toFixed(3)};
+          vec2 spread=vec2(.003,.005)*vec2(${roughness.toFixed(3)},${roughnessY.toFixed(3)});
           const float blurLevel = ${blurLevel.toFixed(3)};
           for(int i=-2;i<=2;i++) {
             for(int j=-1;j<=1;j++) {
@@ -570,7 +574,7 @@ export function polishedFloor(
     dry.visible = low
     mirror.visible = !low
     mirror.material.uniforms.daylight.value = daylight
-    if (!finish.litWhenDry) dry.material.color.setScalar(0.5 + daylight * 0.55)
+    if (!finish.litWhenDry) dry.material.color.setScalar(0.5 + daylight * (finish.dryDaylight ?? 0.55))
   }
   return { mirror, dry, update }
 }

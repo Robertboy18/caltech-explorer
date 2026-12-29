@@ -1,23 +1,13 @@
 import { basket } from './rules/hoops'
 import { seating } from './seating'
+import {
+  foot, length, baseline, center, front, bankWidth, bankPitch, aisles, aisleHalf,
+  inAisle, treads, treadPitch, firstTread, treadRise, seatEye, floor, rowAt,
+} from './braunSteps'
 
-// Metres, with the Quantum Hoops basket at (0, 0). The 2026–27 NCAA
-// diagram sets the paint. The hall itself is a two-photo fit constrained
-// by the southern roof in the Facilities outline and B23 survey.
-const foot = 0.3048
-const length = 94 * foot,
-  width = 50 * foot,
-  baseline = -5.25 * foot
-const center = baseline + length / 2,
-  sideX = 10.65
-const halfWidth = 14.26,
-  halfDepth = 17.04
-const front = 10.485,
-  doorX = 10.608,
-  opening = 1.89
-const sideDoor = 14.735
-const bankWidth = 6.54,
-  bankPitch = 7.51
+const width = 50 * foot, sideX = 10.65
+const halfWidth = 14.26, halfDepth = 17.04
+const doorX = 10.608, opening = 1.89, sideDoor = 14.735
 const banks = [center - bankPitch, center, center + bankPitch]
 const rack = { x: -halfWidth + 0.637, z: -0.42, width: 0.979, depth: 2.887 }
 const rims = [
@@ -61,22 +51,56 @@ export function gymPlan() {
       seats.push({
         x: front + 0.152,
         z,
-        y: 1.231,
+        y: seatEye,
         yaw: Math.atan2(-front, z - center),
         pitch: 0.034,
       })
     }
+  // Above the first row, only the places beside a stair can be reached.
+  // Append them so the original seats keep their order.
+  for (const aisle of aisles)
+    for (let row = 1; row < treads; row++) {
+      const step = front + treadPitch * row
+      for (const s of [-1, 1]) {
+        const x = step + 0.152,
+          z = aisle + s * (aisleHalf + 0.274)
+        seats.push({
+          x,
+          z,
+          y: seatEye + treadRise * row,
+          yaw: Math.atan2(-x, z - center),
+          pitch: 0.034,
+          approach: [step, aisle - aisleHalf, step + treadPitch, aisle + aisleHalf],
+        })
+      }
+    }
+  // Blend between tread centres for the camera. Feet and shared poses
+  // use the exact step height, including when standing up from a seat.
+  function eyeHeight(x, z) {
+    if (!inAisle(z)) return 1.76
+    const t = (x - front) / treadPitch - .5, row = Math.floor(t)
+    const level = i => i < 0 ? 0 : firstTread + treadRise * Math.min(i, treads - 1)
+    return 1.76 + level(row) + (level(row + 1) - level(row)) * (t - row)
+  }
   function blocked(x, z) {
     const u = Math.abs(x),
       v = Math.abs(z - center)
     if (u > halfWidth - 0.32 || v > halfDepth - 0.32) return true
     if (v > halfDepth - 0.49 && u < 3.84) return true // padded ends
-    if (v < bankPitch + bankWidth / 2 + 0.25 && x > front - 0.23) return true
+    if (v < bankPitch + bankWidth / 2 + 0.25 && x > front - 0.23 && !inAisle(z, 0.25)) return true
     if (v < bankPitch + bankWidth / 2 + 0.686 && x < -halfWidth + 1.57) return true
     // Equipment rack against the far end of the home stands.
     return (
       Math.abs(x - rack.x) < rack.width / 2 + 0.23 && Math.abs(z - rack.z) < rack.depth / 2 + 0.23
     )
+  }
+  // A spectator's name can be visible over the benches even when the
+  // footprint below the sight line is out of bounds for walking.
+  function blocksLabel(x, z, y) {
+    if (!blocked(x,z)) return false
+    if (x <= front-.23 || x > halfWidth-.32 || Math.abs(z-center)>bankPitch+bankWidth/2+.25)
+      return true
+    return y <= .47 + treadRise * rowAt(x)
   }
   function exitGap({ x, z }) {
     const v = Math.abs(z - center)
@@ -86,5 +110,5 @@ export function gymPlan() {
   function play({ x, z }) {
     return Math.abs(x) <= width / 2 && z >= baseline && z <= center + 2.94
   }
-  return { spawn, blocked, seating: seating(seats), exitGap, play }
+  return { spawn, blocked, blocksLabel, floor, eyeHeight, seating: seating(seats), exitGap, play }
 }

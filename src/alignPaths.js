@@ -18,6 +18,9 @@ shift(31.28, -31.15, 32.53, -31.15)
 // Use the south lane past both Broad center rails.
 shift(-205.19,-206.57,-205.19,-205.32)
 shift(-218.86,-206.66,-218.86,-205.32)
+// Clear the Bridge pier at x -84.22 while staying on the paved crosswalk.
+shift(-84.14,121.63,-83,121.63)
+shift(-84.13,125.09,-83,125.09)
 for(const s of courtStairs){
   shift(s.source,s.start,s.x,s.start)
   shift(s.end,130.88,s.x,courtFoot)
@@ -33,8 +36,10 @@ shift(-233.07, -349.25, -233.07, -350.15)
 shift(-170.49, 412.99, -170.49, 412.1)
 shift(-32.93, 100.55, -32.5, 101.8)
 shift(-55.8, 100.43, -55.8, 101.8)
-shift(-65.08, 100.58, -65.08, 101.8)
-shift(-131.42, 75.39, -131.42, 75.85)
+shift(-65.08, 100.58, -65.08, 101.2)
+shift(-65.49, 82.65, -65.49, 83)
+// Enter the gallery to the east of the stair pier, then turn.
+shift(-131.42, 75.39, -130.04, 75.85)
 shift(-177.39, 75.15, -177.39, 75.85)
 shift(-214.34, 74.95, -214.34, 75.85)
 shift(-131.98, 87.28, -131.98, 89.1)
@@ -74,8 +79,12 @@ shift(155.77, 23.37, 157.6, 21.24)
 shift(143.49, 4.66, 141.5, 4.66)
 
 shift(-84.26, 100.56, -84.26, 102.1)
-shift(-89.38, 100.56, -89.38, 102.1)
+shift(-89.38, 100.56, -89.38, 101.22)
 shift(154.91, -7.7, 157.4, -7.7)
+// Meet the cycleway south of the planted nose beside Hameetman.
+shift(105.61, 38.72, 105.32, 41.73)
+// Stop the spur facing the double doors, clear of the stair enclosure.
+shift(113.46, 51.47, 112.5, 52.15)
 // Leave space around the gym planter and the library light well.
 shift(-186.32, 390.15, -191, 390.15)
 shift(72.77, 47.86, 72.77, 52.6)
@@ -114,9 +123,16 @@ for (const x of [6.07, 12.58]) shift(x, dabney.sourceZ, x, dabney.z)
 shift(-9.8, 59.42, -9.8, 61.9)
 shift(-20.5, 59.56, -20.92, 61.9)
 shift(-22.7, 54.95, -20.92, 55)
-shift(-40.24, 54.91, -44.08, 55)
-shift(-102.81, 58.35, -101.4, 57.3)
-shift(-102.73, 74.45, -101.4, 74.45)
+// The west stair arrives one bay in. The east–west path then runs just
+// south of the piers, leaving enough of the landing for a bike to turn.
+const galleryWalk = 57.55
+shift(-40.24, 54.91, -40.22, galleryWalk)
+shift(-44.26, 58.27, -44.26, galleryWalk)
+shift(-55.93, 58.29, -55.93, galleryWalk)
+shift(-97.72, 58.34, -97.72, galleryWalk)
+// Leave the handlebars room to swing around both end piers.
+shift(-102.81, 58.35, -102, 57.3)
+shift(-102.73, 74.45, -102, 74.45)
 
 // Follow the west bank around the upper pond.
 shift(17.96, 79.34, 17.2, 79.34)
@@ -151,6 +167,28 @@ shift(352.4, -443.34, 352.4, -444.8)
 export function alignPaths(paths) {
   return paths.map(([line, ...meta]) => {
     const points = line.map((p) => offsets.get(p.join(',')) ?? p)
+    // Follow each flight through the two rails, then turn into the
+    // portico. Keep the southern stair spur ending at its own riser.
+    if (line[3]?.[0] === -65.49 && line[3][1] === 82.65)
+      points.splice(3, 0, [-58, 83])
+    if (line[3]?.[0] === -65.08 && line[3][1] === 100.58)
+      points.splice(3, 0, [-62.5, 101.7])
+    if (line.length === 3 && line[1][0] === -84.26 && line[1][1] === 100.56)
+      points[1] = [-84.26, 101.25]
+    // Keep the cycleway junction. Let the walker turn on concrete
+    // a metre before the west edge of the Gates Annex planting.
+    if (line.length === 2 && line[0][0] === -74.7 && line[0][1] === 9.78 &&
+        line[1][0] === -112.48 && line[1][1] === 9.76) {
+      const [[x,z],[u,v]] = points
+      points.splice(1, 0, [-80.5, z + (v-z)*(-80.5-x)/(u-x)])
+    }
+    // Use the short concrete link through the Wilson median. The two
+    // road junctions are south of the opening between the agaves.
+    if (line[0][0] === -234.03 && line[0][1] === 91.32 && line[1]?.[0] === -249.79)
+      points.splice(1, 0, [-238.16,90.21], [-246.24,90.21])
+    // Take the paved turn north of the two Moore Walk planters.
+    if (line[1]?.[0] === 61.75 && line[1][1] === -276.46)
+      points.splice(1, 1, [61.24, -276.36], [70.1, -276.36])
     if (line[0][0] === -36.74 && line[0][1] === -31.97)
       points.splice(1,0,[-44.03,-31.19])
     if (line[0][0] === -64.18 && line[0][1] === -31.88)
@@ -179,15 +217,23 @@ export function alignPaths(paths) {
     }
     if (line.at(-1)[0] === -74.59 && line.at(-1)[1] === 42.14)
       points.splice(2, 0, [-76.47, 33.4])
+    // Pass outside the straight return of the dining court planter.
     if (line[0][0] === 112.29 && line[1][0] === 141.2)
-      points.splice(1, 0, [136.14, 12.97])
+      points.splice(1, 0, [135.6, 11.02], [137.5, 12.97])
+    if (line[0][0] === 105.61 && line[0][1] === 38.72 && line[1]?.[0] === 76.54) {
+      points.splice(1, 0, [102.18,42.05], [100.72,41.96], [99.55,41.34],
+        [98.5,40.67], [97.38,39.64], [96.25,39.19], [94.2,38.91], [86,39.08])
+    }
     // The west end of the Hameetman walk skirts the upper landing.
     if (line[0][0] === 144.48 && line[1][0] === 106.97)
       points.splice(1, 0, [116.32, 21.08])
     // The path into Avery turns between the patio tables.
     if (line[0][0] === 156.44 && line[0][1] === -261.03)
       points.splice(2, 0, [156.46, -278.72], [153.45, -281.42])
-    if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) points.splice(4,0,[-170,129.25])
+    if (line.length === 6 && line[0][0] === -146.04 && line[0][1] === 124.23) {
+      points.splice(4,0,[-170,129.25])
+      points.splice(1,0,[-146.1,126]) // Turn on the landing before climbing Linde's ramp.
+    }
     if (line.length === 10 && line[0][0] === -44.46 && line[0][1] === 199.01) points.splice(9,0,[-59,399.7])
     if (line[0][0] === 297.58 && line[0][1] === 47.05)
       points.splice(1, 0, [280, 72])
@@ -197,9 +243,8 @@ export function alignPaths(paths) {
     // turning toward the covered passage at the south end.
     if (line[0][0] === -40.99 && line[0][1] === 1 && line[1][0] === -40.24)
       points.splice(1, 0, [-40.5, 45])
-    // Approach the corner pavilion through the center of its south arch.
-    if (line[0][0] === -214.49 && line[0][1] === 91.02)
-      points.splice(1, 0, [-214.45, 79.5], [-218.3, 79.5], [-218.3, 75.85])
+    if (line[0][0] === -22.7 && line[0][1] === 54.95 && line[1]?.[0] === -40.24)
+      points.splice(1, 0, [-20.92, galleryWalk])
     // The raised walk at Jorgensen must clear the ends of both parapets.
     if (line[0][0] === 150.17 && line[0][1] === -19.34)
       points.splice(2, 0, [151, -75.5], [154, -75.5])
@@ -235,7 +280,8 @@ shift(-239.92,-568.6,-239.92,-569.8)
 shift(-180.45,-568.36,-180.45,-569.8)
 
 // Approach the two recessed lab corners and the north lane at P3.
-shift(-156.13,125.99,-156.13,125.25)
+shift(-156.13,125.99,-156.13,126)
+shift(-156.2,126.84,-156.2,126.65)
 shift(-166.91,127.89,-166.91,126.7)
 shift(-107.87,58.23,-107.87,57.6)
 shift(-99.07,403.02,-99.07,399.7)

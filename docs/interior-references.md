@@ -1,8 +1,19 @@
 # Caltech interiors and photograph guide
 
-Press **I** or choose **Settings → Building interiors**. The default search shows documented rooms. Clear the photo filter to include exterior stops. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
+Press **I** or choose **Settings → Building interiors**. The default list includes every modeled interior, including the illustrated Page House hall. Clear the filter to include exterior stops. Try `spiral stair`, `Gutenberg`, `Fairchild` or `19`. In a furnished room, approach a seat and press **E**. Walk to stand up. Use the marked exit or **Esc** to leave.
 
 The simulator draws the geometry, materials, signs and lighting locally. Source links in this development guide require a connection. No photos, map tiles or Google models ship with the campus. The scenes depict individual spaces. Simulated entry says nothing about real access.
+
+## Buildings with multiple spaces
+
+Select the room name at the top of the screen to change rooms. Use **Exit** to leave the building. A number after the building code selects a scene, independent of the physical floor. The directories below record what was observed and what remains approximate.
+
+| Building | Entry and other rooms | Missing evidence |
+| --- | --- | --- |
+| [Bechtel Residence](bechtel-residence.md) | `#inside-014` opens the pavilion. Views 1–3 cover common facilities and 4–8 cover a single and four suite types. | A continuous walk from the courtyard to each landing and the common areas. |
+| [Hameetman Center](hameetman-center.md) | `#inside-051` opens Red Door. Walk to the glass storefront to enter the shop or select views 1–9. | Reverse views from pickup, the upper landing and the club rooms. |
+
+Shared sessions show secondary spaces when the connected room server supports those destinations. An older server keeps the pavilion and café available.
 
 ## Moore Laboratory
 
@@ -35,17 +46,17 @@ At `#inside-093`, compare the tables, suspended racks, dark divider, cabinetry a
 [lecture]: https://filming.caltech.edu/photos/indoor-spaces-at-caltech/lecture-halls-and-auditoriums
 [venue]: https://auditoriums.caltech.edu/beckman-auditorium
 
-The window views at Annenberg and Resnick render the campus from estimated upper-floor positions. Other rooms use diffuse glazing or enclosed walls. Room dimensions, seat counts, furniture, lighting, sightlines and circulation are visual estimates. For example, the [real Beckman seating plan](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) has more seats. The model keeps the central aisle open, offers seats at the row ends and treats the balcony as scenery. The stair in the Treehouse is also scenery.
+The window views at Annenberg and Resnick render the campus from estimated upper-floor positions. [Caltech Hall](realism.md#caltech-hall-ninth-floor) also looks out over the live campus. [Red Door](realism.md#red-door-marketplace-hameetman-center) shows the live courtyard at High and Maximum and a local model at lower quality. Other scenes use a mix of modeled views, diffuse glazing and enclosed walls. Room dimensions, seat counts, furniture, lighting, sightlines and circulation are visual estimates. For example, the [real Beckman seating plan](https://auditoriums.caltech.edu/beckman-auditorium/beckman-stage-seating) has more seats. The model keeps the central aisle open, offers seats at the row ends and treats the balcony as scenery. The stair in the Treehouse is also scenery.
 
 ## Additional spaces
 
-View all 24 models in two screenshot sheets, [Brown Gym through Lloyd](views/rooms/interiors-a.jpg) and [Venerable through Keck](views/rooms/interiors-b.jpg).
+See the 24 examples in this table on two screenshot sheets, [Brown Gym through Lloyd](views/rooms/interiors-a.jpg) and [Venerable through Keck](views/rooms/interiors-b.jpg).
 
 Each model focuses on one photographed space. Furniture positions, artwork and equipment dimensions are estimates. Unverified views through windows use diffuse light.
 
 | Link fragment | Reference | Modeled details |
 |---|---|---|
-| `#inside-001` | [Brown Gym](https://www.caltech.edu/map/landmark_ajax/310/campus/details) | Diamond roof lattice, bleachers, hanging hoops and maple court |
+| `#inside-001` | [Brown Gym](https://www.caltech.edu/map/landmark_ajax/310/campus/details) | Diamond roof lattice, hanging hoops, maple court and two orange door pairs beside the climbing mats |
 | `#inside-009` | [Academic Media](https://www.caltech.edu/map/landmark_ajax/555/campus/details) | Monitor wall, equipment racks and mixing desks |
 | `#inside-014` | [Bechtel](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence) | Slatted timber ceiling, angular lights and glazed dining pavilion |
 | `#inside-018` | [Chen](https://fpdc.caltech.edu/capital-projects/recent-past-projects/chen-neuroscience-research-building) | Upper walkway, round skylight and atrium work tables |
@@ -94,12 +105,12 @@ The footprint and naming references are the [Facilities GIS](https://arcgis.faci
 
 ## Coverage and uncertainty
 
-The [photo index](../src/interiorPhotos.json) contains **172 unique image URLs from 52 source pages**. The **44 photographed destinations** have **104 room references**. Page House also has a short entry hall with no references, labelled as an illustration, so that its porch and courtyard doors lead somewhere. Map cards list another **63** photos under **Elsewhere in the building**. Five images have uncertain attribution. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
+The [photo index](../src/interiorPhotos.json) contains **172 unique image URLs from 52 source pages**. The **44 photographed destinations** have **104 room references**. Page House also has a short entry hall with no references, labelled as an illustration, so that its porch and courtyard doors lead somewhere. Another **63** images show nearby spaces. They contribute neither to the room counts nor to the search terms. Five images have uncertain attribution. These are links to public images, including publisher-sized crops. They are a curated set and more photos may exist. Each group records the visible subject, source and credited photographer or publisher where available. Dates in credits refer to the publication or project unless indicated. Capture dates are often unavailable.
 
 The review included 250 image entries from 103 numbered Caltech map records, 42 entries in Caltech’s indoor filming galleries, and additional venue, library, department, housing, dining, architect and project pages. Some entries show the exterior or repeat an image. Captions and image content were checked for attribution. Links can change after review.
 
 - **Based on photographs** means the room has a dedicated model informed by references. Photo counts and search subjects refer to the modeled space. A photograph of a different room cannot enable entry.
-- **Historic dining scene** marks the earlier Chandler serving area in Browne. **Exterior only** marks a stop without an identified room reference. Clear the photo filter to find these by name or #ID. Their saved links return to the exterior.
+- **Historic dining scene** opens the earlier Chandler serving area in Browne. Clear the filter to find **Exterior only** stops by name or #ID. Their saved links return outside.
 - Use `077` for Baxter Hall and `ramo` for Ramo Auditorium. Only the Keck Center receives the `127` photos. Tolman-Bacher shares that number. Dabney Hall differs from Dabney House, as does the Beckman Institute from Beckman Auditorium.
 - The five images under `unplaced` stay out of the game. The Koonin Reading Room lacks a confirmed building, one Mudd label conflicts with its Gutenberg filename, and one housing caption disagrees with the page section.
 
@@ -111,7 +122,7 @@ Run `node scripts/campus-audit.mjs` after installing Playwright Chromium or sett
 
 ## New views
 
-The first four pairs use the same links on `626948c` and this revision. The two historical rooms have no earlier equivalent.
+The first four pairs use the same links on `626948c` and `c116ab4`. The two historical rooms have no earlier equivalent.
 
 | Previous | Updated |
 |---|---|
@@ -130,7 +141,7 @@ The first four pairs use the same links on `626948c` and this revision. The two 
 
 ## Earlier visual comparisons
 
-The left column shows commit `000cbe4`. Both columns use the same share links and viewport sizes. The exterior camera is fixed. Indoor links use each room's starting viewpoint, which moves to suit its new layout. All images below show simulator output.
+The left column shows commit `000cbe4`. The Beckman image at right predates the [updated colonnade](campus-review.md#exterior-coverage). Both columns use the same share links and viewport sizes. The exterior camera is fixed. Indoor links use each room's starting viewpoint, which moves to suit its new layout. All images below show simulator output.
 
 | Before | After |
 |---|---|

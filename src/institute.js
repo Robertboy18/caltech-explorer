@@ -384,6 +384,13 @@ export function instituteEnd(b,o,north,len,plane,box,pos,ground){
       }
     }
   }
+  // North upper bays have dark louvers behind the muntins in the top lights:
+  // all three on one bay, the two higher-u lights on the next.
+  if(north)for(const [j,offset,w] of [[2,0,1.66],[3,.287,1.09]]){
+    const u=m+(j-3.5)*pitch+offset, v=9.49, H=.76
+    plane(u-w/2,v-H/2,w,H,.127,'#1f2124')
+    for(let k=-2;k<=2;k++)box(u,v+k*.14,w,.028,.138,.014,'#484b4e')
+  }
   function door(u,width,level,double=false){
     const H=width>3?3.48:2.35
     box(u,level+H/2,width+.21,H+.17,.32,.19,'#796e60')

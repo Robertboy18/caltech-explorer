@@ -2,6 +2,8 @@ import { pondOutline } from './lilyEntry'
 import { bounds, inside } from './geo'
 import lots from '../public/data/lots.json'
 
+export const gardenTile = (x, z) => Math.floor(x / 65) + ',' + Math.floor(z / 65)
+
 const cell = (x) => Math.floor(x / 6)
 
 // A campus path can have hundreds of corners. Only edges crossing the
@@ -118,9 +120,24 @@ export function plantingMask(data) {
     for (const p of [ring, ...holes])
       p.forEach((a, i) => edge(a, p[(i + 1) % p.length]))
   }
-  for (const [line, w] of data.paths)
+  for (const [line, w] of data.paths) {
     for (let i = 1; i < line.length; i++)
       edge(line[i - 1], line[i], w / 2 + 0.5)
+    // Keep the original verge inside the dining court's new turn. This
+    // leaves the concrete rim clear and preserves the seed in later beds.
+    if (line.length > 3 && line[0][0] === 112.29 && line[1][0] === 135.6) {
+      const bend = [136.14, 12.97]
+      edge(line[0], bend, w / 2 + 0.5)
+      edge(bend, line[3], w / 2 + 0.5)
+    }
+  }
+  // The south edge of the paved Hall terrace stays put even where
+  // the walking line bends north to avoid its columns. Keep shrubs
+  // outside the full apron, including the return on the west side.
+  edge([-95.69,100.11], [-89.38,102.1], 1.8)
+  edge([-89.38,102.1], [-84.26,102.1], 1.8)
+  edge([-84.26,102.1], [-65.08,101.8], 1.8)
+  edge([-65.08,101.8], [-55.8,101.8], 1.8)
   for (const item of data.surfaces)
     if (
       ['Road', 'Path', 'Driveway', 'water', 'Athletic Field'].includes(item[0])

@@ -1,3 +1,6 @@
+import { pavilion as diningPlan } from './pavilionPlan'
+import { bechtelSpaces } from './bechtelRooms'
+import { hameetmanSpaces } from './hameetmanRooms'
 import { fairchildRoom } from './fairchildRoom'
 import { einstein, feynman } from './historyRooms'
 import { mooreLab } from './mooreLab'
@@ -7,13 +10,15 @@ import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
 import { lecture, auditorium } from './lectureRooms'
+import { lectureTiers } from './lectureTiers'
 import { weddingCake } from './beckmanStage'
 import { halfWidth, halfDepth } from './beckmanPlan'
 import { brown, studio, workshop } from './workRooms'
 import { chen, jorgensen, keck, guggenheim } from './atriums'
 import { schlinger, mudd, linde, morgan, church } from './academicRooms'
 import { lloyd, venerable, fleming, blacker, pageHall } from './houseRooms'
-import { bechtel, athenaeum, broadCafe, avery } from './diningSpaces'
+import { bechtel, athenaeum, broadCafe } from './diningSpaces'
+import { avery } from './averyDining'
 
 // Local metres. Width and depth are half extents. These are visual estimates,
 // never survey dimensions. Keep an open path from the entrance at +z.
@@ -23,7 +28,7 @@ const plans = {
   '093': ['Moore · Marandi optics lab', 4.27, 4.88, 3.05, mooreLab, '#d7d6ce'],
   '001': ['Brown Gym court', 11.6, 15, 9.5, brown, '#c18c50'],
   '009': ['Academic Media control room', 4.6, 5.1, 3.1, studio, '#333845'],
-  '014': ['Bechtel dining pavilion', 7.4, 10, 4.7, bechtel, '#a89e91'],
+  '014': ['Bechtel dining pavilion', diningPlan.halfWidth, 10, 4.7, bechtel, '#a89e91'],
   '018': ['Chen atrium', 7.9, 12, 8.6, chen, '#d6d2c7'],
   '020': ['Schlinger laboratory corridor', 3.1, 10.4, 3.25, schlinger, '#bdab86'],
   '023': ['North Mudd library', 6.2, 7.3, 4.8, mudd, '#ae7843'],
@@ -31,20 +36,20 @@ const plans = {
   '027': ['Morgan Library', 5.4, 7.6, 6, morgan, '#a56e3d'],
   '029': ['Church vaulted corridor', 1.9, 14.6, 4.25, church, '#925843'],
   '045': ['Guggenheim balloon gallery', 5.8, 7.6, 6.85, guggenheim, '#cac4b4'],
-  '046': ['Von Kármán lecture hall', 5.7, 6.7, 4.9, auditorium, '#9c9893'],
+  '046': ['Von Kármán lecture hall', 5.7, lectureTiers['046'].d, 4.9, auditorium, '#9c9893'],
   '053': ['Page House entry hall · Illustration', 1.9, 5, 2.9, pageHall, '#4a4440'],
   '054': ['Lloyd billiards room', 4.85, 5.8, 3.46, lloyd, '#545050'],
   '055': ['Venerable House hallway', 1.68, 10, 2.7, venerable, '#49505d'],
   '057': ['Fleming dining room', 5.9, 11.2, 5.7, fleming, '#978271'],
   '060': ['Blacker House hallway', 1.53, 10.4, 2.69, blacker, '#39383a'],
   '061': ['Athenaeum dining room', 7.8, 10.5, 6.85, athenaeum, '#702b37'],
-  '076': ['BBB lecture hall', 7.5, 8.6, 6.2, auditorium, '#898786'],
-  '077': ['Baxter lecture hall', 7.8, 8.95, 6.75, auditorium, '#898886'],
+  '076': ['BBB lecture hall', 7.5, lectureTiers['076'].d, 6.2, auditorium, '#898786'],
+  '077': ['Baxter lecture hall', 7.8, lectureTiers['077'].d, 6.75, auditorium, '#898886'],
   '080': ['Jorgensen Earth gallery', 6.8, 10.6, 7.6, jorgensen, '#e5dfd2'],
   '085': ['Central Engineering workshop', 6.2, 10.6, 6.6, workshop, '#908d81'],
-  '096': ['Broad 100', 5.9, 7.3, 3.82, auditorium, '#853e32'],
+  '096': ['Broad 100', 5.9, lectureTiers['096'].d, 3.82, auditorium, '#853e32'],
   '096C': ['Café at Broad', 5.5, 7, 3.65, broadCafe, '#aea49c'],
-  '099': ['Avery dining room', 6.5, 8.55, 7.9, avery, '#948678'],
+  '099': ['Avery dining room', 5.7, 8.55, 8.1, avery, '#887862'],
   127: ['Keck Center reception', 5.4, 8.5, 3.6, keck, '#91887b'],
   '016': ['Annenberg Treehouse', 4.6, 4.7, 3.6, treehouse, '#757c7b'],
   '019': ['Resnick timber lounge', 4.2, 6.5, 4.1, lounge, '#928e86'],
@@ -53,8 +58,8 @@ const plans = {
   '037': ['Linde Hall study nook', 4.6, 5.3, 3.45, studyNook, '#b5ada0'],
   '040': ['Dabney Hall east wing', 5.15, 9.4, 8.2, dabney, '#ae8661'],
   '044': ['Gates–Thomas lounge', 5.5, 6.8, 3.8, gatesThomas, '#9a9387'],
-  '072': ['Noyes lecture hall', 7, 8, 7.5, lecture, '#757471'],
-  '074': ['Beckman Institute Auditorium', 8.3, 7.7, 6.25, lecture, '#827973'],
+  '072': ['Noyes lecture hall', 7, lectureTiers['072'].d, 7.5, lecture, '#757471'],
+  '074': ['Beckman Institute Auditorium', 8.3, lectureTiers['074'].d, 6.25, lecture, '#827973'],
   '091': ['Beckman Auditorium', halfWidth, halfDepth, 14.3, weddingCake, '#794237'],
 }
 
@@ -88,18 +93,22 @@ function threshold({ box, panel, d }, base) {
 
 export function campusRoom(code,level,staged) {
   if (code === '043') return fairchildRoom(level,staged)
-  const [title, w, d, h, build, color] = plans[code]
+  const detail = code === '014' ? bechtelSpaces[level] : code === '051' ? hameetmanSpaces[level] : undefined
+  const [title, w, d, h, build, color] = detail ?? plans[code]
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
+  const pavilion = code === '014' && !detail
   const dayPanes = []
   const props = { ...kit, code, w, d, h, dayPanes }
-  const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' : '#e3dbce'
+  const wall = code === '074' ? '#99979a' : code === '093' ? '#faf8ef' :
+    code === '001' ? '#d1dce9' : '#e3dbce'
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
-  box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
-  if (!open) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
+  // Hameetman's upper landing supplies a return around a glazed opening.
+  if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
+  if (!open && !pavilion && code !== '099') box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
-    if (s === -1 && code === '019') continue
+    if (pavilion || (s === -1 && code === '019')) continue
     box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
@@ -112,7 +121,7 @@ export function campusRoom(code,level,staged) {
   if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
-  const carpet = [
+  const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) || [
     'einstein',
     '009',
     '016',
@@ -128,14 +137,17 @@ export function campusRoom(code,level,staged) {
     '077',
     '091',
   ].includes(code)
-  const floor = polishedFloor(kit, -w, -d, 2 * w, 2 * d, {
+  // An adjoining room can share the floor, its reflected view and all
+  // furniture contacts without another render target.
+  const area = features.extent ?? [-w, -d, 2 * w, 2 * d]
+  const floor = polishedFloor(kit, ...area, {
     ramp: features.ramp,
     resolution: [768, 1024],
     reflectionSize: [320, 192],
     roughness: 2,
     color: carpet ? undefined : color,
     paint(c) {
-      if (carpet) {
+      if (carpet && !features.carpet) {
         c.fillStyle = color
         c.fillRect(-w, -d, 2 * w, 2 * d)
         for (let i = 0; i < 24000; i++) {
@@ -157,6 +169,7 @@ export function campusRoom(code,level,staged) {
       vec3 lit = base * (vec3(.67,.595,.52) + daylight*(.24+side*.75));
       float reflection = .105 + .24*fresnel*fresnel;
     `,
+    ...features.floor,
   })
   const warm = ['einstein', '023', '024', '026', '027', '040', '057', '061', '091'].includes(code)
   const sky = new T.HemisphereLight(warm ? 0xffe9ca : 0xfff8f0, 0xd0ad91)
@@ -166,6 +179,11 @@ export function campusRoom(code,level,staged) {
   sun.position.set(-6, 6, -4)
   scene.add(sky, sun)
   scene.background = new T.Color('#bfccd4')
+  // Furniture blocks motion at floor level. A label ray can go over it,
+  // but never through the room boundary or a full-height partition.
+  const outside = features.outside ?? ((x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32)
+  const barrier = (x, z, height) => outside(x, z, height) ||
+    Boolean(features.blocked?.(x, z)) || blocked(x, z, height)
   return {
     title,
     scene,
@@ -176,13 +194,16 @@ export function campusRoom(code,level,staged) {
     seating: seating(seats),
     start: d - 1.2,
     exit: d - 0.53,
+    exitZone: features.exitZone ?? [0, d - 0.53, 1.2],
     // A room with more than one door says which one is being walked out of.
     exitTo: features.exitTo,
+    leaveAt: features.leaveAt,
     court: features.court,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
-    blocked: (x, z) => Math.abs(x) > w - 0.35 || Math.abs(z) > d - 0.32 ||
-      Boolean(features.blocked?.(x, z)) || blocked(x, z),
+    blocked: (x, z) => barrier(x, z, 0),
+    blocksLabel: barrier,
+    blocksLabelRay: features.blocksLabelRay,
     light(day, low, dir = [0, 1, 0]) {
       kit.field.roomDay.value = day
       if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)

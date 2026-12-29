@@ -1,76 +1,22 @@
-import { gallery } from './hallSteps'
+import { gallery } from './bridgePlan'
 import { arch } from './labCourt'
 
-// Runs terminate at the mapped corners of Crellin, Parsons-Gates, Dabney,
-// Bridge and Linde. Depth and beam spacing are estimated from the photos.
-// [west, east, outer face, direction toward lawn, bays, floor datum]
-// The last run turns down North Mudd's east elevation, swapping x and z.
-const runs = [
-  [-100.74, -46.65, 59.25, 1, 14, 1.04],
-  // East return from the north walk to the long gallery facing the lawn.
-  [58.91, 77.38, -100.4, 1, 5, 1.04, true],
-  [-104, -100.74, 77.72, 1, 1, 1.04],
-  [110.6, 124.14, -100.4, 1, 4, 0.9, true],
-  [-104.55, -100.74, 110.26, -1, 1, 0.9],
-  [-18.35, 5.8, 60.05, 1, 6, 1.12],
-  [-100.74, -47.8, 123.8, -1, 14, 0.9],
-  [gallery.left, gallery.right, 123.8, -1, gallery.bays, 0.9],
-  [gallery.left, gallery.right, gallery.face, 1, gallery.bays, 0.9],
-  [-17.1, 3.25, 123.8, -1, 5, 0.9],
-  [-162.05, -142.32, 110.32, -1, 5, 0.86],
-  [110.66, 127.4, -157.764, 1, 4, 0.86, true],
-]
-const depth = 3.8
-const low = { spring: 2.35, ceiling: 4.22 },
-  tall = { spring: 2.47, ceiling: 4.55 }
-const profile = (face) =>
-  face === 110.32 || face === -157.764 || face === 60.05 ? tall : low
+import { bridgeFlank, firstPier, runs, depth, profile, low, tall, dabneyEnd, lindeEnd } from './arcadeClearance'
+export { hallBarrier, hallContact } from './arcadeClearance'
+
 const wall = '#efe1c9',
   trim = '#d2bb99',
   wood = '#50311f'
 
-export function hallBarrier(X, Z, h, pad) {
-  if (X < -164 || X > 27 || Z < 54 || Z > 129) return false
-  if ((X + 12) ** 2 + (Z - 91.75) ** 2 < (pad + 0.13) ** 2) return h < 13.7
-  if (h > 5.7 || (Z > 79 && Z < 109)) return false
-  // Indexed, not destructured: this runs several times a frame.
-  for (let i = 0; i < runs.length; i++) {
-    const run = runs[i],
-      left = run[0],
-      right = run[1],
-      face = run[2],
-      sign = run[3],
-      n = run[4],
-      turn = run[6]
-    const { spring, ceiling } = profile(face)
-    const x = turn ? Z : X,
-      z = turn ? X : Z
-    const d = (face - z) * sign
-    if (x < left - pad || x > right + pad || d < -pad || d > depth + pad)
-      continue
-    if (h >= ceiling) return true
-    if (d > 0.68 + pad) continue
-    const pitch = (right - left) / n
-    const u = Math.abs(((x - left) % pitch) - pitch / 2)
-    if (
-      (u + pad) ** 2 + Math.max(0, h - spring) ** 2 >=
-      (pitch / 2 - 0.38) ** 2
-    )
-      return true
-  }
-  return false
-}
-
 export function hallArcades(b) {
-  for (const [left, right, face, sign, n, y, turn] of runs) {
+  for (const [left, right, face, sign, n, y, turn, edges] of runs) {
     const { spring, ceiling } = profile(face)
     const pos = (x, v, d) =>
       turn ? [face + sign * d, y + v, x] : [x, y + v, face + sign * d]
     const box = (x, v, d, w, h, t, color) =>
       b.box(...pos(x, v, d), turn ? t : w, h, turn ? w : t, color)
     const length = right - left,
-      mid = (left + right) / 2,
-      pitch = length / n
+      mid = (left + right) / 2
     // The one-bay links use the return roof and the two existing end piers.
     const link = n === 1
     // The Linde gallery has arches on both faces. Bury each beam end
@@ -118,13 +64,20 @@ export function hallArcades(b) {
         }
       }
     }
+    if (edges) {
+      const end = edges[0] + 0.38
+      box((bridgeFlank + end) / 2, (ceiling - 1.58) / 2, -0.34, end - bridgeFlank, ceiling + 1.58, 0.68, wall)
+      // Start the cap where the return's own cap ends, 6.5 cm past its flank.
+      const capWest = bridgeFlank + 0.065, capEast = end + 0.06
+      box((capWest + capEast) / 2, spring - 0.06, -0.34, capEast - capWest, 0.14, 0.81, trim)
+      // One more beam carries the first bay's spacing over the shoulder.
+      box(edges[0] - (edges[1] - edges[0]) / 8, ceiling - 0.13, -(inset + rear) / 2, 0.18, 0.3, rear - inset, wood)
+    }
     for (let i = 0; i <= n; i++) {
-      const x = left + i * pitch
+      const x = edges ? edges[i] : left + i * (length / n)
+      const pitch = edges && i < n ? edges[i + 1] - x : length / n
       // Both runs meet on one centreline. Only the return owns that post.
-      if (
-        !link &&
-        !(i === 0 && face !== gallery.face && (left === -100.74 || left === -47.8 || left === -17.1))
-      ) {
+      if (!link && (i !== 0 || firstPier(left, face))) {
         box(x, (ceiling - 1.58) / 2, -0.34, 0.76, ceiling + 1.58, 0.68, wall)
         box(x, spring - 0.06, -0.34, 0.88, 0.14, 0.81, trim)
       }
@@ -143,4 +96,21 @@ export function hallArcades(b) {
           )
     }
   }
+  terminalArches(b)
+}
+
+function terminalArches(b) {
+  const a = dabneyEnd, l = lindeEnd
+  arch(b, (u, v, d) => [a.east + d, v, u], a.mid, a.spring, a.radius, a.top, a.east - a.west)
+
+  const span = (x, X, y, Y, z, Z, color) =>
+    b.box((x + X) / 2, (y + Y) / 2, (z + Z) / 2, X - x, Y - y, Z - z, color)
+  // Match the depth of the pier footings and the run's soffit and cap.
+  const foot = l.floor - 1.58
+  span(l.start, l.east, l.top, l.top + 0.2, l.north, l.south, wall)
+  span(l.start, l.east, l.cap - 0.11, l.cap, l.north - 0.17, l.north + 0.17, trim)
+  span(l.pier, l.east, foot, l.top, l.north, l.cheek, wall)
+  span(l.seam, l.east, foot, l.top, l.strip, l.south, wall)
+  // Face the moulding into the gallery. The door sill is only 5 cm away.
+  arch(b, (u, v, d) => [l.west - d, v, u], l.mid, l.spring, l.radius, l.top, l.east - l.west)
 }

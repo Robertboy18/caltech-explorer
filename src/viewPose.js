@@ -1,3 +1,4 @@
+import { spaceAt } from './buildingSpaces.js'
 const range = { x: 495, z: 575, alt: 190, pitch: 1.46 }
 
 // Campus metres to WGS84, the inverse of scripts/campus.py.
@@ -12,7 +13,7 @@ function turnAngle(value, digits) {
 }
 
 /**
- * @typedef {{x:number,z:number,yaw:number,pitch:number,alt:number,mode:number,firstPerson?:boolean,orbit?:number,seat?:{x:number,z:number},cart?:boolean}} OutdoorView
+ * @typedef {{x:number,z:number,yaw:number,pitch:number,alt:number,mode:number,firstPerson?:boolean,orbit?:number,seat?:{x:number,z:number},cart?:boolean,deck?:number}} OutdoorView
  * @typedef {{x:number,z:number,yaw:number,pitch:number,room:string,entry:string,seat?:{x:number,z:number}}} IndoorView
  *
  * A link that returns to one exact view of the simulator.
@@ -34,16 +35,21 @@ export function viewLink(base, view, exact) {
   const seat = mode === 0 && view.seat
   const cart = mode === 2 && view.cart
   // An extra few centimetres can put a standing point across an armrest or
-  // change which chair the player can reach. Keep ordinary links short.
-  const fine = exact || seat || cart
-  const pos = fine ? 6 : 1, angle = fine ? 6 : 2
+  // change which chair the player can reach. In flight the same rounding
+  // can move a clear pose across a wall or an eave.
+  const deck = mode !== 1 && !seat && !cart && view.deck
+  const fine = exact || seat || cart || view.deck !== undefined
+  const pos = fine || mode === 1 ? 6 : 1, angle = fine ? 6 : 2
   const pose = [x.toFixed(pos), z.toFixed(pos), turnAngle(yaw, angle).toFixed(angle),
-    pitch.toFixed(angle), alt.toFixed(1), mode]
+    pitch.toFixed(angle), alt.toFixed(mode === 1 ? 6 : 1), mode]
   const orbit = mode === 2 && view.orbit ? turnAngle(view.orbit, cart ? 6 : 3) : 0
-  if (mode !== 1 && (view.firstPerson || orbit || seat || cart)) pose.push(view.firstPerson ? 'first' : 'follow')
+  if (mode !== 1 && (view.firstPerson || orbit || seat || cart || deck)) pose.push(view.firstPerson ? 'first' : 'follow')
   if (seat) pose.push('seat', seat.x.toFixed(6), seat.z.toFixed(6))
   else if (cart) pose.push('cart', orbit.toFixed(6))
-  else if (orbit) pose.push(orbit.toFixed(3))
+  else {
+    if (deck) pose.push('deck', deck)
+    if (orbit) pose.push(orbit.toFixed(3))
+  }
   return `${base.split('#')[0]}#at=${pose.join(',')}`
 }
 
@@ -59,7 +65,7 @@ export function parseView(hash) {
     if (!/^[a-zA-Z0-9-]{1,24}$/.test(room) || !entry) return
     if (entry !== 'main' && !(
       (/^043(?:-[b12])?$/.test(room) && entry === 'west') ||
-      (room === '051' && entry === 'patio') ||
+      (spaceAt(room)?.code === '051' && entry === 'patio') ||
       (room === '052' && entry === 'porch') ||
       (room === '053' && entry === 'court') ||
       (room === 'ramo' && entry === 'east')
@@ -87,6 +93,13 @@ export function parseView(hash) {
     const [sx, sz] = target.map(Number)
     if (Math.abs(sx) > range.x || Math.abs(sz) > range.z || Math.hypot(sx - x, sz - z) > 1.651) return
     view.seat = { x: sx, z: sz }
+  } else if (look === 'deck') {
+    if (!/^[12]$/.test(target[0]) || target.length !== 1 && mode !== 2) return
+    view.deck = +target[0]
+    if (target.length === 2) {
+      if (!/^-?\d+(\.\d+)?$/.test(target[1]) || Math.abs(+target[1]) > Math.PI + .0005) return
+      view.orbit = +target[1]
+    }
   } else if (look !== undefined) {
     const cart = look === 'cart'
     const angle = cart ? target[0] : look

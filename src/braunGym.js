@@ -3,6 +3,7 @@ import { lightweight } from './quality'
 import { roomKit, painted, warmRoom } from './roomKit'
 import { basket } from './rules/hoops'
 import { court, gymPlan } from './braunCourt'
+import { treads, treadPitch, firstTread, treadRise } from './braunSteps'
 import {
   maple,
   ceilingTiles,
@@ -30,8 +31,14 @@ function doors(frame, x, sign, glazed = false) {
   for (const s of [-1, 1]) {
     const u = x + s * 0.452
     box(u, 1.045, 0.064, 0.881, 2.058, 0.044, glazed ? 0x404045 : 0xc95934)
-    if (glazed) box(u, 1.444, 0.102, 0.719, 0.946, 0.024, 0x405050)
-    else box(u, 0.212, 0.108, 0.878, 0.226, 0.016, 0x874334)
+    if (glazed) {
+      // In the January 2025 Athletics views the brighter hall shows through
+      // both leaves. Preserve the kick plates and the dark crash bar.
+      box(u, 1.486, .102, .728, .88, .024, 0x75918e)
+      box(u, .691, .102, .728, .54, .024, 0x4c5f60)
+      box(u, .215, .102, .728, .286, .024, 0xb6b3a7)
+      box(u, 1.708, .119, .709, .067, .01, 0xabbab0)
+    } else box(u, 0.212, 0.108, 0.878, 0.226, 0.016, 0x874334)
     box(u, 1.013, 0.126, 0.848, 0.086, 0.073, 0x3f332e, 'metal')
     box(u - s * 0.229, 1.891, 0.12, 0.314, 0.071, 0.038, 0x4c4442, 'metal')
   }
@@ -39,9 +46,31 @@ function doors(frame, x, sign, glazed = false) {
   panel(x, 2.386, 0.137, 0.527, 0.213, sign)
 }
 
-function ends(kit, sign, badge) {
+// The BEAVERS end looks up at the cardio equipment. The lower lights
+// are shorter than the upper ones. Only model silhouettes visible through
+// the glass, in the existing wall and backboard batches.
+function gallery({ box }, u) {
+  box(u, 5.375, 0.037, 4.21, 2.106, 0.066, u < 0 ? 0x455568 : 0x586c80)
+  box(u, 5.012, 0.081, 4.08, 0.044, 0.016, iron)
+  for (let i = -3; i <= 3; i++) box(u + i * 0.51, 4.68, 0.081, 0.026, 0.62, 0.016, iron)
+  // Consoles and handrails stand out against the lighter rear wall.
+  for (const j of u < 0 ? [-1.48, -0.57, 0.65, 1.43] : [-0.7, 1.27]) {
+    const x = u + j
+    box(x, 4.947, 0.104, 0.105, 1.16, 0.023, ink)
+    box(x, 5.581, 0.104, 0.478, 0.296, 0.033, 0x1e232b)
+    box(x, 5.293, 0.104, 0.724, 0.065, 0.027, ink)
+  }
+  for (const j of [-1.17, 1.29])
+    box(u + j, 6.074, 0.092, 0.356, 0.04, 0.028, 0xa3b2bf)
+  box(u, 5.375, 0.131, 4.12, 2.016, 0.012, 0xa2b7cc, 'glass')
+  for (const j of [-2, -1, 0, 1, 2])
+    box(u + j * 1.03, 5.375, 0.145, Math.abs(j) === 2 ? 0.09 : 0.049, 2.106, 0.066, ink)
+  for (const y of [4.363, 5.12, 6.387]) box(u, y, 0.153, 4.21, 0.077, 0.069, ink)
+}
+
+function ends(kit, sign, badge, emblem) {
   const endWash = wallWash(W * 2, 6)
-  let display
+  const display = scoreboard(kit, badge, emblem)
   for (const near of [false, true]) {
     const z = C + (near ? D : -D),
       yaw = near ? PI : 0
@@ -61,54 +90,68 @@ function ends(kit, sign, badge) {
       wordmark(near ? 'BEAVERS' : 'CALTECH', '#ce552e', '#151216'),
     )
     for (const s of [-1, 1]) {
-      doors(f, s * doorX, sign, near && s === 1)
+      doors(f, s * doorX, sign, near)
       box(s * doorX + 1.643, 1.009, 0.119, 0.17, 0.59, 0.212, 0x9c291d)
       box(s * doorX + 1.643, 1.051, 0.232, 0.135, 0.121, 0.015, 0xc0b9a4)
     }
     if (near) {
-      // Upper windows look into the rest of the athletic center.
-      for (const u of [-4.792, 4.792]) {
-        box(u, 5.375, 0.048, 4.21, 2.106, 0.112, ink)
-        for (const j of [-1.5, -0.5, 0.5, 1.5])
-          for (const k of [-0.5, 0.5]) {
-            const x = u + j * 1.015,
-              y = 5.375 + k * 1.01
-            box(x, y, 0.112, 0.949, 0.956, 0.031, 0x353437)
-            box(x, y + 0.317, 0.143, 0.935, 0.044, 0.015, 0x605e5a)
-          }
-      }
-      for (const u of [-7, 0, 7]) {
-        box(u, 7.426, 0.041, 2.01, 0.662, 0.1, 0x433934)
-        for (let i = -3; i <= 3; i++) box(u, 7.426 + i * 0.086, 0.111, 2, 0.023, 0.05, 0x807566)
+      for (const u of [-4.792, 4.792]) gallery(f, u)
+      // Four paired grilles in the Athletics gallery. The two over the
+      // windows are wider than the pair at the exits. No central grille.
+      for (const s of [-1, 1]) {
+        for (const [u, width] of [[s * doorX, 1.46], [s * 5.21, 2.19]]) {
+          box(u, 7.426, .041, width, .56, .1, 0x433934)
+          for (let j = -1; j <= 1; j++)
+            box(u, 7.426 + j * .137, .096, width - .02, .024, .02, 0x574b40)
+          box(u, 7.426, .106, .036, .559, .036, 0x8a7a66)
+        }
       }
       box(-10.97, 4.391, 0.093, 3.36, 1.971, 0.17, ink)
-      const text = painted(720, 396, (c, w, h) => {
-        c.fillStyle = '#15131a'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#ede7d8'
-        c.font = 'bold 57px sans-serif'
-        c.textAlign = 'center'
-        c.fillText('CALTECH', 173, 91)
-        c.fillText('GUEST', 558, 91)
-        c.fillStyle = '#37201e'
-        c.font = 'bold 157px monospace'
-        c.fillText('88', 173, 267)
-        c.fillText('88', 558, 267)
-      })
-      panel(-10.97, 4.391, 0.185, 3.29, 1.87, text)
+      panel(-10.97, 4.391, 0.185, 3.29, 1.87, display.auxiliary)
     } else {
       panel(-10.83, 5.226, 0.02, 4.724, 3.972, conference())
       box(-5.16, 4.486, 0.111, 5.309, 3.16, 0.232, ink)
-      display = scoreboard(kit, -5.16, 4.486, z + 0.24)
+      panel(-5.16, 4.486, .24, 5.23, 3.1, display.primary)
       box(10.423, 7.148, 0.091, 2.216, 0.035, 0.047, iron)
       panel(10.423, 5.56, 0.106, 1.708, 3.122, flag())
     }
     kit.contact(0, z, 7.28, 0.5, 0.32)
   }
-  return display
+  return display.update
 }
 
-function sides(kit, signTexture, badge) {
+// Canvas sizes follow each board's proportions so letters stay unstretched.
+function sciacBoard() {
+  return painted(320, 128, (c, w, h) => {
+    c.fillStyle = '#ebe8df'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#1f3357'
+    c.fillRect(8, 14, 304, 89)
+    c.textAlign = 'center'
+    c.font = 'bold italic 76px Arial'
+    c.fillStyle = '#f5efe1'
+    c.fillText('SCIAC', 160, 86)
+    c.fillStyle = '#1f3357'
+    c.fillRect(24, 110, 272, 5)
+  })
+}
+
+function divisionBoard() {
+  return painted(256, 282, (c, w, h) => {
+    c.fillStyle = '#141a26'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#1f5a96'
+    c.fillRect(14, 14, 228, 164)
+    c.fillStyle = '#f1ede1'
+    c.textAlign = 'center'
+    c.font = 'bold 68px Arial'
+    c.fillText('NCAA', 128, 121)
+    c.font = 'bold 40px Arial'
+    c.fillText('Division III', 128, 242)
+  })
+}
+
+function sides(kit, signTexture, badge, emblem) {
   const wash = wallWash(D * 2, 7)
   for (const sign of [-1, 1]) {
     const f = kit.fixture(W * sign, C, (-sign * PI) / 2)
@@ -120,7 +163,7 @@ function sides(kit, signTexture, badge) {
     }
     if (sign < 0) {
       panel(0, 5.894, 0.081, 4.65, 1.238, wordmark('CALTECH', '#ab4326', '#281b19'))
-      panel(0, 4.032, 0.078, 2.216, 2.216, torch())
+      panel(0, 4.032, 0.078, 2.216, 2.216, emblem)
       for (let k = 0; k < 2; k++)
         panel(-3.87 - k * 1.136, 5.722, 0.081, 1.027, 1.623, championship(1 - k))
       for (let k = 0; k < 3; k++)
@@ -141,15 +184,10 @@ function sides(kit, signTexture, badge) {
       const banners = teamPosters()
       for (const k of [-1, 1]) {
         panel(6.421 * k, 3.713, 0.09, 5.432, 1.051, banners)
-        const mark = painted(256, 202, (c, w, h) => {
-          c.fillStyle = '#233960'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#f3ecd8'
-          c.textAlign = 'center'
-          c.font = 'bold italic 61px Arial'
-          c.fillText(k < 0 ? 'SCIAC' : 'NCAA', 128, 117)
-        })
-        panel(1.754 * k, 3.681, 0.081, 0.961, 0.688, mark)
+        // From the court, SCIAC is the wide light board on the left and
+        // NCAA the near-square dark one on the right.
+        if (k < 0) panel(-1.754, 3.681, 0.081, 1.05, 0.42, sciacBoard())
+        else panel(1.754, 3.681, 0.081, 1, 1.1, divisionBoard())
         doors(f, court.sideDoor * k, signTexture)
         box(k * 14.761, 3.363, 0.271, 3.87, 1.136, 0.835, ivory)
         box(k * 14.761, 4.191, 0.468, 3.87, 0.683, 1.294, ivory, 'matte', 0, 0.617)
@@ -282,12 +320,12 @@ function stands(kit) {
     }
   }
   // Open spectator side. Straight aisle stairs separate the three banks.
-  const pitch = 0.529
+  const pitch = treadPitch
   for (const [i, mid] of banks.entries()) {
     contact((front + W) / 2, mid, W - front, bankWidth, 0.56)
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < treads; j++) {
       const x = front + pitch * (j + 0.5),
-        y = 0.424 + j * 0.221
+        y = firstTread + .168 + j * treadRise
       box(x, y * 0.5 - 0.032, mid, pitch + 0.003, y - 0.045, bankWidth, 0x3e3b3c)
       box(x, y - 0.025, mid, pitch + 0.017, 0.058, bankWidth, 0x807771)
       box(x - 0.089, y + 0.014, mid, 0.357, 0.059, bankWidth, 0x27292b)
@@ -442,9 +480,10 @@ export function gym() {
   key.position.set(-5, 14, 3)
   scene.add(sky, key)
   const sign = exitLight(),
-    badge = beaver()
-  const display = ends(kit, sign, badge)
-  sides(kit, sign, badge)
+    badge = beaver(),
+    emblem = torch()
+  const display = ends(kit, sign, badge, emblem)
+  sides(kit, sign, badge, emblem)
   rafters(kit)
   stands(kit)
   const net = baskets(kit)

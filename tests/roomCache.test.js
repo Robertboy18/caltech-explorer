@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { deferredRoom, roomCache } from '../src/roomCache'
+import { deferredRoom, lastRoomCache, roomCache } from '../src/roomCache'
 
 test('a floor change cancels a lobby draft, keeps one room warm and resets after a map jump', () => {
   const work = [],
@@ -230,4 +230,44 @@ test.each(['enter', 'walk away', 'fly', 'jump'])('stop staged GPU preparation on
   expect(room.warm).toHaveBeenCalledOnce()
   cache.update(front, true, renderer)
   expect(queue).toHaveLength(0)
+})
+
+test('the last furnished visit is reused only nearby, clears seats and never prefetches', () => {
+  const build = vi.fn(({level}) => ({
+    level, dispose:vi.fn(), seating:{ stand:vi.fn() }, warm:vi.fn(),
+  }))
+  const cache = lastRoomCache(build)
+  const item = { code:'018', bounds:[0, 0, 12, 20] }
+  cache.update({ x:1,z:8 })
+  const slot = cache.select(item,0)
+  cache.update({ x:1,z:8 })
+  expect(build).not.toHaveBeenCalled()
+  const room = slot.enter()
+  expect(room.level).toBe(0)
+  cache.update({ x:94,z:8 })
+  expect(cache.select(item,0).enter()).toBe(room)
+  expect(room.seating.stand).toHaveBeenCalledTimes(2)
+  expect(room.warm).not.toHaveBeenCalled()
+  cache.update({ x:95,z:8 })
+  expect(room.dispose).toHaveBeenCalledOnce()
+  const next = cache.select(item,0).enter()
+  expect(next).not.toBe(room)
+  expect(build).toHaveBeenCalledTimes(2)
+  cache.select()
+  cache.select()
+  expect(next.dispose).toHaveBeenCalledOnce()
+})
+
+test('variants, changed levels and visits without footprints cannot inherit a cached room', () => {
+  const cache = lastRoomCache(({level})=>({ level, dispose:vi.fn() }))
+  const a = { code:'061', bounds:[0,0,10,10] }
+  const b = {...a, variant:'other'}
+  const first = cache.select(a,0).enter()
+  const second = cache.select(b,0).enter()
+  expect(first.dispose).toHaveBeenCalledOnce()
+  const third = cache.select(b,1).enter()
+  expect(second.dispose).toHaveBeenCalledOnce()
+  expect(third.level).toBe(1)
+  expect(cache.select({code:'061',variant:'einstein'},0)).toBeUndefined()
+  expect(third.dispose).toHaveBeenCalledOnce()
 })

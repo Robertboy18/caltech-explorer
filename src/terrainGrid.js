@@ -3,18 +3,31 @@ import { BufferAttribute, BufferGeometry } from 'three'
 
 // Build the survey directly in its final buffers. PlaneGeometry allocates
 // four large JS arrays for a flat grid which the survey then overwrites.
-export function terrainBuffers(xs, zs, ground) {
-  return complete(terrainRows(xs, zs, ground))
+export function terrainBuffers(xs, zs, ground, inset) {
+  return complete(terrainRows(xs, zs, ground, inset))
 }
 
-export function* terrainRows(xs, zs, ground) {
-  const columns = xs.length, rows = zs.length, count = rows * columns
+export function* terrainRows(xs, zs, ground, inset) {
+  const columns = xs.length, rows = zs.length, regular = columns * rows
+  // Disjoint local grades share the same survey, attributes and tiles.
+  const areas = inset ? [].concat(inset) : []
+  const patches = []
+  let count = regular, added = 0
+  for (const area of areas) {
+    const patch = patchGrid(xs, zs, area, count)
+    if (patches.some(p => p.x0 < patch.x1 && p.x1 > patch.x0 &&
+        p.z0 < patch.z1 && p.z1 > patch.z0))
+      throw Error('Overlapping terrain insets')
+    count += patch.vertices
+    added += patch.added
+    patches.push(patch)
+  }
   const mesh = new BufferGeometry()
   mesh.parameters = { widthSegments: columns - 1, heightSegments: rows - 1 }
   const positions = new Float32Array(3 * count)
   const uv = new Float32Array(2 * count)
   const Index = count > 65535 ? Uint32Array : Uint16Array
-  const faces = new Index(6 * (columns - 1) * (rows - 1))
+  const faces = new Index(6 * ((columns - 1) * (rows - 1) + added))
   let next = 0
   for (let j = 0; j < rows; j++) {
     if (j && j % 16 === 0) yield
@@ -39,6 +52,19 @@ export function* terrainRows(xs, zs, ground) {
   mesh.setAttribute('uv', new BufferAttribute(uv, 2))
   mesh.setIndex(new BufferAttribute(faces, 1))
   yield
+  // Build every perimeter from the unchanged survey. Adjacent courts
+  // can meet at an edge without borrowing each other's interior grade.
+  if (patches.length) {
+    const grid = terrainGrid(mesh)
+    // Every height callback can read the original survey, including a
+    // neighboring terrace. Defer writes to shared vertices until then.
+    const elevations = []
+    for (let i = 0; i < patches.length; i++) {
+      next = fillPatch(mesh, grid, patches[i], areas[i], next, elevations)
+    }
+    for (let k = 0; k < elevations.length; k += 2) positions[elevations[k]] = elevations[k+1]
+    mesh.parameters.insets = patches
+  }
   surveyNormals(mesh)
   return mesh
 }
@@ -83,6 +109,20 @@ export function surveyNormals(mesh) {
     n[i + 1] *= inv
     n[i + 2] *= inv
   }
+  // Pin boundary normals to the original survey, even where two
+  // terraces meet. Then interpolate at the inserted edge samples.
+  for (const patch of mesh.parameters.insets ?? [])
+    for (const {at, slope} of patch.seam) if (slope) n.set(slope, at)
+  for (const patch of mesh.parameters.insets ?? []) for (const {at, a, b, t} of patch.seam) {
+    if (at === a) continue
+    const x = n[a]   + (n[b]   - n[a])   * t
+    const y = n[a+1] + (n[b+1] - n[a+1]) * t
+    const z = n[a+2] + (n[b+2] - n[a+2]) * t
+    const length = Math.hypot(x, y, z) || 1
+    n[at] = x / length
+    n[at+1] = y / length
+    n[at+2] = z / length
+  }
   if (mesh.attributes.normal) mesh.attributes.normal.needsUpdate = true
   else mesh.setAttribute('normal', new BufferAttribute(n, 3))
 }
@@ -98,6 +138,25 @@ export function terrainGrid(terrain) {
     { length: terrain.parameters.heightSegments + 1 },
     (_, i) => p.getZ(i * stride),
   )
+  const coarse = sampler(xs, zs, p, 0)
+  const insets = terrain.parameters.insets ?? []
+  const grid = { p, index, stride, xs, zs, insets, ...coarse }
+  if (insets.length) {
+    const fine = insets.map(patch => sampler(patch.xs, patch.zs, p, patch.slots).elevation)
+    grid.elevation = (x,z) => {
+      for (let i = 0; i < insets.length; i++) {
+        const patch = insets[i]
+        if (x > xs[patch.x0] && x < xs[patch.x1] && z > zs[patch.z0] && z < zs[patch.z1])
+          return fine[i](x,z)
+      }
+      return coarse.elevation(x,z)
+    }
+  }
+  return grid
+}
+
+function sampler(xs, zs, p, slots) {
+  const stride = xs.length
   // Height probes for lighting, planting and walkers use the same fixed
   // survey axes. Jump to the beginning of a small bucket, then compare
   // the original coordinates so grade breaks retain their exact boundary.
@@ -129,11 +188,100 @@ export function terrainGrid(terrain) {
       k = i + j * stride
     const u = (x - xs[i]) / (xs[i + 1] - xs[i]),
       v = (z - zs[j]) / (zs[j + 1] - zs[j])
+    const b = k + 1, c = k + stride
+    if (slots) return u + v <= 1
+      ? p.getY(slots[k]) * (1-u-v) + p.getY(slots[b])*u + p.getY(slots[c])*v
+      : p.getY(slots[c+1])*(u+v-1) + p.getY(slots[c])*(1-u) + p.getY(slots[b])*(1-v)
     return u + v <= 1
       ? p.getY(k) * (1 - u - v) + p.getY(k + 1) * u + p.getY(k + stride) * v
       : p.getY(k + stride + 1) * (u + v - 1) +
           p.getY(k + stride) * (1 - u) +
           p.getY(k + 1) * (1 - v)
   }
-  return { p, index, stride, xs, zs, cell, elevation }
+  return { cell, elevation }
+}
+
+// Keep fine steps local. Adding an axis to the campus grid tessellates
+// every street along its entire length and changes distant interpolation.
+function patchGrid(x, z, area, start) {
+  const { left, right, north, south } = area
+  const x0 = x.indexOf(left), x1 = x.indexOf(right)
+  const z0 = z.indexOf(north), z1 = z.indexOf(south)
+  if (x0 < 0 || x1 <= x0 || z0 < 0 || z1 <= z0)
+    throw Error('Terrain inset must meet existing grid edges')
+  function axis(source, first, last, extra) {
+    if (extra.some(v => !(v > source[first] && v < source[last])))
+      throw Error('Terrain samples outside inset')
+    return [...new Set([...source.slice(first, last+1), ...extra].map(Math.fround))].sort((a,b) => a-b)
+  }
+  const xs = axis(x,x0,x1,area.xs), zs = axis(z,z0,z1,area.zs)
+  // Retain each existing survey vertex. Only a new axis crossing
+  // needs an additional position, UV and normal in the shared buffers.
+  const slots = new Uint32Array(xs.length * zs.length)
+  // Fine coordinates and BufferAttribute values are float32. Align
+  // decimal survey lines before looking them up (e.g. 123.7 metres).
+  const columns = x.slice(x0,x1+1).map(Math.fround)
+  const rows = z.slice(z0,z1+1).map(Math.fround)
+  const original = xs.map(u=>columns.indexOf(u))
+  let vertices = 0, pos = 0
+  for (const v of zs) {
+    const row = rows.indexOf(v)
+    for (const column of original)
+      slots[pos++] = row < 0 || column < 0 ? start + vertices++ : (row+z0)*x.length + column+x0
+  }
+  const added = (xs.length-1)*(zs.length-1) - (x1-x0)*(z1-z0)
+  return { start, xs, zs, x0, x1, z0, z1, vertices, added, slots, ranges: [], seam: [] }
+}
+
+// Replace the first triangle pair of each covered cell in place, appending
+// its remaining pairs to the shared index. The perimeter interpolates the
+// original edges, even where the terrain has a non-uniform sample spacing.
+function fillPatch(mesh, grid, patch, area, next, elevations) {
+  const { p, index, stride, xs, zs, elevation, cell } = grid
+  const uv = mesh.attributes.uv
+  const columns = patch.xs.length
+  const {slots} = patch
+  let pos = 0
+  for (const z of patch.zs) for (const x of patch.xs) {
+    const k = slots[pos++]
+    const vertical = x === xs[patch.x0] || x === xs[patch.x1]
+    const edge = vertical || z === zs[patch.z0] || z === zs[patch.z1]
+    if (edge) {
+      const axis = vertical ? zs : xs, v = vertical ? z : x
+      const i = cell(axis, v), t = (v - axis[i]) / (axis[i+1] - axis[i])
+      const a = vertical ? i * stride + (x === xs[patch.x0] ? patch.x0 : patch.x1)
+        : (z === zs[patch.z0] ? patch.z0 : patch.z1) * stride + i
+      const seam = { at: 3*k, a: 3*a, b: 3*(a + (vertical ? stride : 1)), t }
+      if (k < patch.start) {
+        const l = x === xs[0] ? k : k-1, r = x === xs.at(-1) ? k : k+1
+        const n = z === zs[0] ? k : k-stride, s = z === zs.at(-1) ? k : k+stride
+        const dx = (p.getY(l)-p.getY(r))/(p.getX(r)-p.getX(l))
+        const dz = (p.getY(n)-p.getY(s))/(p.getZ(s)-p.getZ(n))
+        const inv = 1 / Math.hypot(dx,1,dz)
+        seam.slope = [dx*inv, inv, dz*inv]
+      }
+      patch.seam.push(seam)
+    }
+    if (k < patch.start) {
+      if (!edge) elevations.push(3*k + 1, area.height(x,z,elevation))
+    } else {
+      p.setXYZ(k, x, edge ? elevation(x,z) : area.height(x,z,elevation), z)
+      uv.setXY(k, .5 + x / 2000, .5 - z / 2000)
+    }
+  }
+  for (let j = patch.z0; j < patch.z1; j++) for (let i = patch.x0; i < patch.x1; i++) {
+    const u0 = patch.xs.indexOf(xs[i]), u1 = patch.xs.indexOf(xs[i+1])
+    const v0 = patch.zs.indexOf(zs[j]), v1 = patch.zs.indexOf(zs[j+1])
+    const start = next
+    for (let v = v0; v < v1; v++) for (let u = u0; u < u1; u++) {
+      const at = v * columns + u
+      const first = u === u0 && v === v0
+      const pos = first ? 6 * (j * (stride-1) + i) : next
+      index.set([slots[at],slots[at+columns],slots[at+1],
+        slots[at+columns],slots[at+columns+1],slots[at+1]], pos)
+      if (!first) next += 6
+    }
+    if (next > start) patch.ranges.push({ i, j, start, end: next })
+  }
+  return next
 }

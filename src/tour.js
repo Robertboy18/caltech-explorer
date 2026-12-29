@@ -26,13 +26,14 @@ export function tour(
   visitLink,
   directions,
 ) {
-  let arrival, narration
+  let arrival, storyArrival, narration
   const dest = new T.Vector3()
   function go(i, l = all[i], preserveRoute = false) {
     if (!preserveRoute) directions?.().stop()
     select(i)
     last = previousView = undefined
     arrival = l
+    storyArrival = undefined
     dialog.close()
     setMode(0)
     ;[p.x, p.z] = walkStart(i, l)
@@ -178,7 +179,7 @@ export function tour(
   document.fonts.ready.then(resetWidths)
   addEventListener('resize', resetWidths)
   function tick(cam, labels, mode, hide, entry, tradition) {
-    if (!tradition && (arrival?.i === 53 || arrival?.i === 54)) arrival = null
+    if (!tradition && arrival !== storyArrival && (arrival?.i === 53 || arrival?.i === 54)) arrival = null
     const flyingRoute = mode === 1 && directions?.()?.running
     const view = [
       flyingRoute,
@@ -221,7 +222,10 @@ export function tour(
       current
     if (arrival) {
       const [x, z] = walkStart(arrival.i, arrival)
-      if (Math.hypot(p.x - x, p.z - z) > 7) arrival = null
+      if (Math.hypot(p.x - x, p.z - z) > 7) {
+        arrival = null
+        storyArrival = undefined
+      }
     }
     const catsView = mode === 1 && p.x < -395 && p.z < -80 && p.z > -340
     all.forEach((l, i) => {
@@ -355,7 +359,8 @@ export function tour(
               : slug === 'braun' || slug === 'brown-gym'
                 ? ' · <a href="#gym-air">Athletics flyover</a>'
                 : ''
-      const replay =
+      const story = current && current === storyArrival
+      const replay = story ? '' :
         slug === 'pumpkin-drop'
           ? '<button class="visit" id="drop-again">Drop again</button>'
           : slug === 'light-tree'
@@ -368,7 +373,9 @@ export function tour(
           (current.name.startsWith('Catalina') ? 'Property map' : 'The Tech') +
           arrow + '</a> · '
         : ''
-      const related = {
+      const related = story
+        ? [slug, slug === 'light-tree' ? 'See the light tree' : 'Watch the pumpkin drop']
+        : {
         athenaeum: ['inside-einstein', 'Visit the Einstein Suite'],
         'beckman-institute': ['gene-pool-bench', 'Walk to the Gene Pool bench'],
         'turtle-pond': ['turtles', 'Watch the turtles'],
@@ -442,7 +449,20 @@ export function tour(
       el.style.visibility = covered ? 'hidden' : ''
     }
   }
-  return { go, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
+  // Reuse the directory's arrival card after walking directions end.
+  // Keep the visitor's spot and heading, and release it at the same 7 m limit.
+  function reach(place) {
+    // Relays and hunts also plan walks. Their targets have no directory
+    // article and a relay stop has no walkStart for the next frame.
+    if (!all.includes(place) || !walkStart(place.i,place)) return
+    // The two Hall events share a viewpoint. Walking there should show
+    // the chosen story without starting the display or changing the clock.
+    const story = place.i === 53 || place.i === 54 ? place : undefined
+    if (story !== storyArrival) last = previousView = undefined
+    storyArrival = story
+    arrival = place
+  }
+  return { go, reach, tick, openMap, lookup, follow, compactPlace, clearForPlayers, get arrival() { return arrival } }
 }
 
 // Keep the entrance available at the first tap on phones. Move

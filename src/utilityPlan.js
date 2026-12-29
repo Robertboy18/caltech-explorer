@@ -46,6 +46,10 @@ export function plantRoof(x, z, eye = Infinity) {
 // Clip once per solid so even a grazing ray through the eave is caught.
 // Reusing the ground outline would hide labels below the projecting rim.
 export function crossesPlant(eye, dx, dy, dz, start, end) {
+  return crossesSections(sections, eye, dx, dy, dz, start, end)
+}
+
+export function crossesSections(sections, eye, dx, dy, dz, start, end) {
   let a, b
   function clip(p, v, l, h) {
     if (!v) return p >= l && p <= h

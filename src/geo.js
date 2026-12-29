@@ -1,16 +1,41 @@
+import { galleryContact, guard, guardBays } from './galleryPlan'
+import { synchrotronHeight, serviceProjection } from './synchrotronWing'
+import { pavilionContact } from './northFieldPlan'
+import { underPortal, portalRoof, portalHit } from './jorgensenPlan'
+import { entryRecess } from './mooreSouthPlan'
+import { mooreHeight, mooreOverhang } from './mooreRoof'
+import { schlingerAwning } from './schlingerEntry'
+import { labOverhang } from './labOverhangs'
+import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
+import { northHeight } from './northRoofs'
+import { westPlan } from './northLevels'
+import { centerRoof, centerTower } from './hameetmanRoof'
+import { eastContact, eastHeight } from './mooreLinkPlan'
+import { equipmentHeight } from './bechtelRoofPlan'
+import { flightLabHeight, labCoping } from './flightLabPlan'
+import { averyCap, apronBase, crossesAvery } from './averyBay'
+import { spaldingContact, spaldingHeight, terraceSeat, canopyHeight as terraceHeight } from './spaldingPlan'
 import { inside, bounds } from './polygons'
+import { coversLobby, lobbyObstacle, roof as watsonRoof } from './watsonPlan'
+import { hallRoof as pavilionLid, gate, westRecess, upperResidence, northLink } from './pavilionPlan'
 import { hallRoof, hallOverhang, hallCanopy } from './hallPlan'
 import { libraryCuts, libraryHeight } from './fairchildRoof'
+import { portalCap, bridgeHeight, towerLip, onLindePorch, westWall, porchTop, towerTop, lindeFace } from './bridgePlan'
+import { underReturn } from './arcadeRamp'
+import { gardenCeiling, underDrive } from './athenaeumPlan'
+import { hedgeHeight, plazaBarrier } from './courtGuard'
 import { gymHeight } from './braunPlan'
 export { inside, bounds }
 import { garageHeight } from './hollistonDeck'
 import { crossesShop, shopHeight } from './shopPlan'
-import { crossesPlant, plantRoof } from './utilityPlan'
+import { muddContact, muddHeight, muddSections } from './muddRoof'
+import { crossesPlant, crossesSections, plantRoof } from './utilityPlan'
 import { belowGallery, wingRoof } from './catalinaPlan'
 import { cahillRoof, cahillBase } from './cahillPlan'
 import { aboveServiceWing, crossesHall, deckHeight, inSlab, service } from './mallDecks'
 import { instituteHeight, inEave } from './instituteRoof'
-import { browneHeight } from './brownePlan'
+import { abovePorch, browneHeight } from './brownePlan'
+import { hoodHeight, broadContact } from './broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from './broadCenter'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing, canopyHeight } from './noyesNorth'
@@ -24,6 +49,9 @@ import { cloisterHeight, belowCloisterRoof } from './cloister'
 import { eastEave, eastRoof } from './ricketts'
 import { galleryAt, galleryTop, galleryReturn } from './houseGalleries'
 import { southPassage } from './southHouses'
+import { hallContact } from './hallArcades'
+import { westGateRoof, wilsonContact } from './wilsonGate'
+import { armsHeight, armsTrim } from './armsRoof'
 import { galleryOpen } from './labCourt'
 export function local(lat, lon) {
   return [(lon + 118.1253) * 92240, (34.1377 - lat) * 110935]
@@ -42,12 +70,49 @@ export function sample({ h, n, step }, x, z) {
     v * (h[k + w] * (1 - u) + h[k + w + 1] * u)
   )
 }
+
+// Retain contact with the Float32 corners of the side walls.
+function inWestRecess(x,z) {
+  const pad = .00002
+  return x >= 18.4 && x < westRecess.x - pad &&
+    z > westRecess.north + pad && z < westRecess.south - pad
+}
+
+// The drawn masses meet at a square corner. Include the slight skew
+// of the surveyed outline on either side in the same two-storey band.
+function westResidence(x,z) {
+  return x >= 18.41 && x <= 55.98 && z <= -278.02 &&
+    z >= (x <= 35.77 ? -318.76 : -287.62) && !inWestRecess(x,z)
+}
+
 // The camera and the horizontal collision probe must agree at roof steps.
 // Allow clearance above the local wing without jumping to the main ridge.
 export function roofAt(b, x, z, eye) {
+  if (b.code === '021') return muddHeight(b,x,z,eye)
+  if (b.code === '025') return armsHeight(b.p,x,z)
+  if (b.code === '006') return spaldingHeight(b,x,z,eye)
+  if (b.code === '040' && x>18.5) return b.base + 4.8
+  if (b.code === '049') return synchrotronHeight(x,z)
+  if (b.code === '093') return mooreHeight(x,z)
+  if (b.code === '033E') return bridgeHeight(b,x,z)
+  if (b.code === '037' && onLindePorch(x,z)) return porchTop
+  if (b.code === '091') return auditoriumTop(x,z)
+  if (b.northRoof) return northHeight(b.northRoof,x,z) ?? b.northRoof.bottom
+  if (b.code === '014') {
+    const outer = eastHeight(x,z)
+    if (outer !== undefined) return b.base + outer
+    const equipment = equipmentHeight(b.equipment,x,z)
+    if (equipment !== undefined) return b.base + equipment
+    if (westResidence(x,z)) return b.base + 7.47
+    if (x >= 56.89 && x < 100.46 && z >= -300.26) return b.base + 5.52
+    return b.base + 11.14
+  }
+  if (b.code === '099') return averyCap(x,z) ?? b.top
   if (b.code === '043') return libraryHeight(x,z)
   if (b.code === '032') return hallRoof(b,x,z)
+  if (b.code === '027' && x< -212.18) return westGateRoof(b,x,z)
   if (b.code === '003') return gymHeight(b,x,z)
+  if (b.lab) return flightLabHeight(b.lab,x,z)
   if (b.utility) return plantRoof(x, z, eye)
   if (b.shop) return shopHeight(b.shop,x,z)
   if (b.truss) return garageHeight(x,z)
@@ -67,29 +132,105 @@ export function roofAt(b, x, z, eye) {
   }
   if (b.code === '052') return browneHeight(x, z)
   if (b.code === '074') return instituteHeight(b,x,z)
+  if (b.code === '080' && z> -44.22) return portalRoof
   if (b.code === '096') return broadRoof(b,x,z)
   if (b.code === '022') return b.base + (z >= 494 ? 3.8 : 9.1)
-  if (b.code === '051') return b.base + (z < 53 ? 9.45 : 11.1)
+  if (b.code === '051') return b.base + centerRoof(x,z)
   if (b.code === '001' && (x < -80.32 || x > -39.48 || z < 420.5 || z > 450.5)) {
     return b.base + (Math.abs(x+96)<10.2 && Math.abs(z-431)<10.2 ? 5.36 : 3.68)
   }
   return b.top
 }
+// A footprint can contain both open air and an overhead storey. Preserve
+// roof clearance on top without pulling a low flight out of an arch.
+export function settledAltitude(buildingAt, ground, { x, z, alt }) {
+  const base = ground(x,z), eye = base + alt
+  const clear = eaveClearance(x,z,eye)
+  if (clear !== undefined && buildingAt(drum.x,drum.z)?.code==='091') return clear-base
+  // Stored flyovers must also clear objects outside the building index.
+  // Use the same vertical interval and radius as flightBlocked for those.
+  const projection = (y, bottom = y-2) => buildingAt.roofContact?.(x,z,bottom,y+.37,base) ??
+    wilsonContact(x,z,y-base-1,.23,y-1,y+.37) ??
+    hallContact(x,z,y-base-1,.23,y-1,y+.37) ??
+    galleryContact(x,z,y,base) ??
+    // Use the same low barriers as flightBlocked. A stale link between
+    // the chairs can overlap the table guard beneath an umbrella.
+    (plazaBarrier(x,z,y-1-base,.22) ? base+hedgeHeight : undefined) ??
+    (terraceSeat(x,z,y-base-1,.22) ? base+terraceHeight : undefined) ??
+    ground.solids?.contactTop?.(x,z,.22,y-1,y+.37) ??
+    ground.contacts?.contactTop?.(x,z,.22,y-1,y+.37)
+  let roof = projection(eye)
+  if (roof !== undefined) {
+    // Beside the west stair the two-metre reset can run into the
+    // arch's shoulders. Keep the lower metre just above the ironwork.
+    if (roof === guard.top && Math.abs(z-guard.z) <= guard.depth/2+.22 &&
+        guardBays.some(u=>Math.abs(x-u)<=guard.span/2+.22) &&
+        projection(roof+1.06,roof+.06) === undefined) return roof+1.06-base
+    // A low canopy can overlap a taller wing. A reset must clear both
+    // in one step, without pulling a safe low flight out of an arcade.
+    // The eye can clear the next lip while the lower probe still hits it.
+    const upper = buildingAt(x,z,roof+2)
+    const wing = upper || buildingAt(x,z,roof+1)
+    if (wing) roof = Math.max(roof,roofAt(wing,x,z,roof+(upper ? 2 : 1)))
+  } else {
+    // Above an open arcade the ground-level lookup can be empty even
+    // while the camera's lower probe is still inside its upper storey.
+    // At Browne the upper flight probe can reach the transom before the eye.
+    const solid = buildingAt(x,z,eye) || buildingAt(x,z,eye-1) ||
+      (abovePorch(x,z,eye+.25) && buildingAt(x,z,eye+.25))
+    const overhead = solid || buildingAt(x,z)
+    if (!overhead) return alt
+    roof = roofAt(overhead,x,z,eye)
+    // The highest point of South Mudd is a suspended shroud. A clear
+    // saved flight can pass on either side of it, including just above.
+    if (!solid && (eye < roof || overhead.code === '021')) return alt
+    // Touching the top of a lower wing is already clear. Its main
+    // roof may be several floors above the local flight path. Catalina's
+    // sloping shingles still need the two-metre clearance beside a stack.
+    if (!solid && !overhead.catalina && roof < overhead.top && eye >= roof + 1) return alt
+  }
+  // Exact contact can still hide a taller projection in the stack.
+  if (roof + 2 < eye) return alt
+  // A reset above a canopy can meet a balcony, then a window pier.
+  // Reuse the exact top. Subtracting two from the next eye position
+  // can round back inside that very same blade and hide the one above.
+  // Schlinger's low return can traverse nine layers. Bound malformed data.
+  for (let i=0;i<12;i++) {
+    const next = projection(roof + 2, roof)
+    if (!(next > roof)) break
+    roof = next
+  }
+  return roof + 2 <= eye ? alt : roof + 2 - base
+}
 export function occupied(bs, x, z, y = -Infinity) {
-  if (x>91 && x<101 && z>-296 && z<-275) {
-    const u=(x-76.74)*.99049+(z+288.66)*.13756
-    const v=(z+288.66)*.99049-(x-76.74)*.13756
-    if(u>16 && Math.abs(v)<8.24){
-      const link=bs.find(b=>b.code==='014' && y<b.base+5.52)
-      if(link) return link
+  // A continuous soffit shades the recessed porch. Only its west
+  // pier, the timber returns and the door itself reach the pavement.
+  if (x >= 56.89 && x <= 97.08 && z >= -300.26 && z <= -277.52) {
+    const entry = bs.find(b => b.code === '014')
+    if (entry) {
+      const h = y - entry.base
+      if (h >= 3.81 && h < 5.97 && inside(pavilionLid, x, z)) return entry
+      if (h < 3.81 && z > -282.8 && x <= 64.41 &&
+          (x <= 58.1 || z <= gate.z || (Math.abs(x-gate.x) >= 2.316 && z <= gate.z + .145))) return entry
     }
   }
-  if (x > 52.84 && x < 58.3 && z > -282.41 && z < -278.45) {
-    const entry = bs.find(b => b.code === '014' && y < b.base + 5.5)
-    if (entry && (z < -282 || x < 53.36 || x > 57.04 || y >= entry.base + 3.82))
-      return entry
-  }
   return bs.find((b) => {
+    // Arms and West Bridge share this wall. The GIS rings leave a
+    // 7 mm sliver where a descending camera could pass through both roofs.
+    if (b.code === '033W' && x >= -106.83 && x <= -104.53 && z >= 127.33 && z < 127.34)
+      return y < b.top + .45
+    if (b.code === '033E' && y>=towerTop-.48 && towerLip(x,z)) return y<towerTop+.45
+    if (b.code === '037') {
+      if(westWall(x,z))return y<b.top+.45
+      if(onLindePorch(x,z))return (x>=lindeFace || y>=porchTop-.19) && y<porchTop+.45
+    }
+    if (b.code === '006' && y>=b.base+3.8) return spaldingContact(b,x,z,y,y,0)!==undefined
+    if (b.code === '091') return auditoriumSolid(x,z,y)
+    // Retain the surveyed ground path under a projecting eave.
+    if (b.northRoof && y >= b.northRoof.bottom) {
+      const level = northHeight(b.northRoof,x,z,.001,y)
+      if (level !== undefined) return y < level + .45
+    }
     const [l, t, r, d] = b.bounds
     // Caltech Hall's upper floors and lobby canopy are wider than its
     // mapped ground outline.
@@ -97,7 +238,13 @@ export function occupied(bs, x, z, y = -Infinity) {
       return y < hallRoof(b,x,z) + 0.45 && (inside(b.p,x,z) || hallOverhang(x,z,y-b.base) ||
         hallCanopy(x,z,y-(b.poolBase ?? b.base)))
     if (b.utility) return y < plantRoof(x, z, y) + 0.45
-    if (b.code === '096' && broadSolid(x, z, y - b.base)) return true
+    if (b.code === '099' && y >= apronBase) {
+      const cap = averyCap(x,z)
+      if (cap !== undefined) return y < cap + .45
+    }
+    if (b.code === '080' && portalHit(x,z,y,y,0)) return true
+    if (b.code === '096' && (broadSolid(x, z, y - b.base) ||
+        broadContact(x,z,y,y,0) !== undefined)) return true
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
     if(b.catalina && y>=b.base+b.catalina.soffit)
@@ -125,35 +272,55 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '019' && x>=-161.66 && x<=-159.94 && z>=-113.52 && z<=-79.885)
       return y < b.base+16.69
     // Browne's projecting porch spans the north indentation in the ground outline.
-    if (b.code === '052' && x >= 158.65 && x <= 166 && z >= -7.31 && z <= 0.75 && y >= 3.14)
+    if (b.code === '052' && abovePorch(x,z,y))
       return y < b.top + 0.45
+    if (b.code === '051' && centerTower(x,z)) return y < b.base + centerRoof(x,z) + .45
     if (b.code === '014') {
-      if (x>=18.46 && x<=35.6 && z>=-318.76 && z<=-278.115)
-        return y < b.base+7.47
+      const east = eastHeight(x,z)
+      if (east !== undefined) return y < b.base + east + .45
+      if (eastContact(x,z,y,y,b.base,0) !== undefined) return true
+      if (y >= b.base + 5.52) {
+        const equipment = equipmentHeight(b.equipment,x,z)
+        if (equipment !== undefined) return y < b.base + equipment + .45
+      }
+      if (inWestRecess(x,z)) return false
+      // The raw survey is also queried without the installed blocks.
+      if (b.equipment) for (const [left,right,front,back] of upperResidence)
+        if (x>=left && x<=right && z>=front && z<=back) return y<b.base+11.14+.45
+      // The west gallery cuts into the old ground footprint. The slab,
+      // rail and return are separate, height-aware contacts.
+      if (x>westPlan.left && x<=westPlan.right && z>=westPlan.front && z<westPlan.back)
+        return y>=b.base+westPlan.soffit && y<b.base+7.47
+      // Keep the stair-side wall on its drawn line so the turning
+      // landing clears the walker envelope at the end of the flight.
+      if (westResidence(x,z) && (x <= 35.62 || z >= -287.535))
+        return y < b.base + 7.47
       if (x>=104.735 && x<=115.565 && z>=-324.625 && z<=-311.245)
         return x<=115.32+.245*Math.min(1,(-311.245-z)/4.015) && y < b.base+11.14
-      if (x>=71.83 && x<=74.44 && z>=-341.095 && z<=-325.1)
-        return z>=-335.28-(x-71.83)*5.815/2.61 && y<b.base+11.13
+      if (x>=northLink[0] && x<=northLink[2] && z<=northLink[1] && z>=northLink[5])
+        return y<b.base+11.13
     }
     return (
       x >= l &&
       x <= r &&
       z >= t &&
       z <= d &&
-      y < roofAt(b,x,z) + 0.45 &&
+      ((b.lab && y < b.lab.low) || y < roofAt(b,x,z,b.code === '021' ? y : undefined) + 0.45) &&
       !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
-      !(b.code==='040' && x>18.5 && y>b.base+4.8) &&
+      !(b.code==='040' && x>18.5 && y>=b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&
       b.code!=='027A' &&
       !(b.code==='036' && x<5.73 && z>174.88 && y>b.base+6.5) &&
+      !(b.code==='080' && underPortal(x,z,y-b.base)) &&
+      !(b.code==='093' && entryRecess(x,z,y)) &&
       !(b.code==='096' && broadOpen(x,z,y-b.base)) &&
       floorSolid(b,x,z,y) &&
-      !(b.code==='014' && x>52.92 && x<56.9 && z> -282 && y<b.base+7.36) &&
       !(b.code==='018' && chenOpen(x,z,y-b.base)) &&
       !(b.code==='018' && x < -211.8 && z > -296 && y < b.base+4.36 &&
         Math.hypot(x+215.4,z+281.2)>.46) &&
+      !(b.code === '061' && underReturn(x,z,y)) &&
       !(b.code === '061' && z>87.7 && z<103.29 &&
         ((x<328 && y<3.34) ||
          (x<332.9 && Math.abs(z-95.5)<1.3 && y<2.1))) &&
@@ -179,24 +346,16 @@ export function occupied(bs, x, z, y = -Infinity) {
         z > 52.95 &&
         y < b.base + 3.5
       ) &&
-      !(
-        b.code === '061' &&
-        z > 118 &&
-        y < b.base + 3.5 &&
-        !(
-          Math.abs(x - 321) > 3.84 &&
-          (Math.abs(z - 120.4) < 0.45 || z > 126.53)
-        ) &&
-        // A low flower parapet closes the porch's north bay on the west.
-        !(x < 317.16 && z < 120.4)
-      ) &&
+      // Allow a low flight, but keep the same 12 cm overhead clearance
+      // here as on a point camera probe in obstruction().
+      !(b.code === '061' && underDrive(x,z,y-b.base,.12)) &&
       (inside(b.p, x, z) ||
         (b.code==='019' && y<b.base+4.05 && x>=-202 && x<=westGlass && z>=-83 && z<=southEntry)) &&
       !b.holes.some((h) => inside(h, x, z))
     )
   })
 }
-export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
+export function move(player, dx, dz, blocked, slide = true, maxStride = .38, intermediate) {
   const n = Math.ceil(Math.hypot(dx, dz) / maxStride)
   for (let i = 0; i < n; i++) {
     if (!slide) {
@@ -208,19 +367,33 @@ export function move(player, dx, dz, blocked, slide = true, maxStride = .38) {
       player.z = z
       continue
     }
-    if (!blocked(player.x + dx / n, player.z)) player.x += dx / n
-    if (!blocked(player.x, player.z + dz / n)) player.z += dz / n
+    const startX = player.x
+    if (!blocked(startX + dx / n, player.z)) player.x += dx / n
+    const nextZ = player.z + dz / n
+    if (!blocked(player.x, nextZ)) {
+      // Both legs fit, but their chord might cut a corner. If the other
+      // order would clip it, preserve the actual bend for the room.
+      if (intermediate && startX !== player.x && nextZ !== player.z && blocked(startX, nextZ))
+        intermediate(player)
+      player.z = nextZ
+    }
+    if (intermediate && i+1<n) intermediate(player)
   }
 }
 
 // Keep footprint order for overlapping buildings and underpasses.
 export function buildingIndex(buildings) {
+  const hasNorthField = buildings.some(b=>b.code==='001')
+  const hasWatson = buildings.some(b=>b.code==='095')
   const cells = new Map(),
     cell = (v) => Math.floor(v / 32)
   for (const building of buildings) {
-    const [l, t, r, d] = building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
-    for (let i = cell(l); i <= cell(r); i++)
-      for (let j = cell(t); j <= cell(d); j++) {
+    const [l, t, r, d] = building.code==='091' ? drumLimits : building.northRoof?.limits ?? building.catalina?.limits ?? building.utility?.limits ?? building.shop?.limits ?? building.truss?.limits ?? building.bounds
+    // Index projections even when a façade falls just inside a cell edge.
+    const margin = building.code==='093' ? 5.3 : building.code==='006' ? 2 : building.lab ? .16 : building.code==='021' ? 1.9 :
+      building.code==='078' ? 1.1 : building.code==='081' ? 3.5 : building.code==='022' ? 1.1 : 0
+    for (let i = cell(l-margin); i <= cell(r+margin); i++)
+      for (let j = cell(t-margin); j <= cell(d+margin); j++) {
         const key = i * 1024 + j
         if (!cells.has(key)) cells.set(key, [])
         cells.get(key).push(building)
@@ -230,12 +403,92 @@ export function buildingIndex(buildings) {
     const near = cells.get(cell(x) * 1024 + cell(z))
     if (near) return occupied(near, x, z, y)
   }
+  // A thin cornice can fit between the point probes above and below the
+  // eye. Test the entire vertical interval against the projecting sections.
+  lookup.roofContact = (x,z,bottom,top,floor) => {
+    // Restoring a link supplies the floor so a lintel, glass or a pier
+    // counts even below the slab. Ordinary movement tests these separately.
+    if (hasNorthField && z>=401.7 && z<=410.1) {
+      const roof=pavilionContact(x,z,Math.max(bottom,top-1.37),top)
+      if(roof!==undefined) return roof
+    }
+    if (hasWatson && bottom<watsonRoof.top && (
+      (top>watsonRoof.soffit && coversLobby(x,z,.22)) ||
+      (floor!==undefined && lobbyObstacle(x,z,bottom,top,.22,floor))
+    )) return watsonRoof.top
+    const near = cells.get(cell(x)*1024+cell(z))
+    if (!near) return
+    for (const o of near) {
+      // A saved flight can have only the upper point inside the soffit.
+      // Match both the altitude above the paving and the absolute opening.
+      if(o.code==='061' && floor!==undefined && top-1.37<o.top+.45 &&
+          z>87.69 && z<103.3 && x>=308.29 && x<329.21 &&
+          ((top-.12-floor>3.95 && top-1.37-floor<5.45 && gardenCeiling(x,z,.22)) ||
+           (top-.12>=3.34 && x<328 && occupied([o],x,z,top-.12)))) return o.top
+      if(o.code==='014'){
+        const cap=eastContact(x,z,Math.max(bottom,top-1.37),top,o.base)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='080' && portalHit(x,z,Math.max(bottom,top-1.37),top))return portalRoof
+      if(o.code==='096'){
+        const h=broadContact(x,z,Math.max(bottom,top-1.37),top)
+        if(h!==undefined)return h
+      }
+      if(o.code==='025'){
+        const h=armsTrim(x,z,bottom,top)
+        if(h!==undefined)return h
+      }
+      if(z>143 && z<149.4 && (o.code==='033E'||o.code==='037')){
+        const cap=portalCap(o.code,x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='006'){
+        // A saved flight can safely skim a sill below its one-metre probe.
+        const cap=spaldingContact(o,x,z,Math.max(bottom,top-1.37),top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='049') {
+        const height=serviceProjection(o,x,z,bottom,top)
+        if(height!==undefined)return height
+      }
+      if(o.code==='093') {
+        const height=mooreOverhang(x,z,bottom,top)
+        if(height!==undefined)return height
+      }
+      if(o.code==='020') {
+        const shade=schlingerAwning(o,x,z,bottom,top)
+        if(shade!==undefined)return shade
+      }
+      if(o.code==='021'){
+        const cap=muddContact(x,z,bottom,top)
+        if(cap!==undefined)return cap
+      }
+      if(o.code==='021' || o.code==='022' || o.code==='078' || o.code==='081') {
+        // Keck's fascia and upper ribs sit over the path. Keep a flight
+        // already clear of their tops. Undo the head margin before
+        // subtracting one metre to keep exact contact clear of the ribs.
+        const low=o.code==='078' && floor!==undefined ? Math.max(bottom,top-.37-1) : bottom
+        const cap=labOverhang(o,x,z,low,top)
+        if(cap!==undefined)return cap
+      }
+      if (o.lab) {
+        const rim = labCoping(o.lab,x,z,bottom,top)
+        if (rim!==undefined) return rim
+      }
+      const plan = o.northRoof
+      if (!plan || plan.bottom === undefined || top < plan.bottom || bottom > plan.peak+.45) continue
+      // The same .12 m horizontal margin applies on descent as in flight.
+      const level = northHeight(plan,x,z,.12,top)
+      if (level !== undefined && bottom < level+.45) return level
+    }
+  }
   // Query from above. A pedestrian can walk under an upper storey and
   // through an arcade, but both of those roofs still shelter the path.
   lookup.shelter = (x, z, ground) => {
     const near = cells.get(cell(x) * 1024 + cell(z))
-    let height = ground
+    let height = hasWatson && coversLobby(x,z) ? Math.max(ground,watsonRoof.top) : ground
     if (near) for (const b of near) {
+      if (b.code === '096') height=Math.max(height,hoodHeight(x,z) ?? ground)
       if (b.code === '072') {
         const canopy = canopyHeight(x, z)
         if (canopy) height = Math.max(height, b.base + canopy)
@@ -292,23 +545,33 @@ export function obscured(lookup, camera, target) {
     return false
   }
   for (const o of lookup.between(camera, target)) {
-    if (o === owner || Math.min(camera.y, target.y) >= o.top + 0.45) continue
+    if (o === owner) continue
+    if (o.code === '099' && crossesAvery(camera,dx,dy,dz,start,end)) return true
+    if (Math.min(camera.y, target.y) >= o.top + 0.45) continue
     if (o.utility) {
       if (crossesPlant(camera, dx, dy, dz, start, end)) return true
       continue
     }
+    if (o.code==='021' && crossesSections(muddSections,camera,dx,dy,dz,start,end)) return true
     const section=o.shop ?? o.truss
     if (section && crossesShop(section,camera,dx,dy,dz,start,end)) return true
     if (o.mall && crossesHall(o,camera,dx,dy,dz,start,end)) return true
-    const [l, top, r, bottom] = o.catalina?.limits ?? o.bounds
+    const [l, top, r, bottom] = o.northRoof?.limits ?? o.catalina?.limits ?? o.bounds
     if (l > Math.max(camera.x, target.x) || r < Math.min(camera.x, target.x) ||
         top > Math.max(camera.z, target.z) || bottom < Math.min(camera.z, target.z)) continue
     const times = [start, end]
     cuts(o.p, camera, dx, dz, start, end, times)
+    if (o.northRoof)
+      for (const ring of o.northRoof.rings) cuts(ring,camera,dx,dz,start,end,times)
+    if (o.lab) {
+      for (const {ring} of o.lab.fields) cuts(ring,camera,dx,dz,start,end,times)
+      for (const {ring} of o.lab.plant) cuts(ring,camera,dx,dz,start,end,times)
+    }
     if (o.code === '043') libraryCuts(camera,dx,dz,start,end,times)
     if (o.catalina){
       cuts(o.catalina.edge,camera,dx,dz,start,end,times)
       cuts(o.catalina.ridge,camera,dx,dz,start,end,times)
+      if (o.catalina.stack) cuts(o.catalina.stack.ring,camera,dx,dz,start,end,times)
     }
     for (const ring of o.holes) cuts(ring, camera, dx, dz, start, end, times)
     if (dy) {
@@ -323,7 +586,7 @@ export function obscured(lookup, camera, target) {
       const a = times[i - 1], b = times[i]
       if (b - a < 1e-7) continue
       const mid = (a + b) / 2
-      if (!inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
+      if (!o.northRoof && !inside(o.catalina?.edge ?? o.p, camera.x + mid * dx, camera.z + mid * dz)) continue
       const inset = Math.min((b - a) / 4, 0.01 / distance)
       if (solid(mid) || solid(a + inset) || solid(b - inset)) return true
     }

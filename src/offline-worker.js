@@ -20,6 +20,7 @@ const pairs = [
 const paired = new Set(pairs.flatMap(([compact, plain]) => [compact, plain]))
 const originals = new Map(pairs)
 const legacy = new URL(self.location.href).searchParams.has('raw')
+const canInflate = !legacy && typeof DecompressionStream !== 'undefined'
 const nameFor = (id) => prefix + id + (legacy ? ':raw' : '')
 const snapshot = nameFor(revision)
 const marker = scope + '.offline-edition'
@@ -78,7 +79,7 @@ async function previous(verify = false) {
 // A release usually changes only a few files. Copy one from a saved edition
 // when its bytes match the digest a download would have to match. Anything
 // missing, damaged or unreadable is downloaded as before.
-async function reuse(cache, key, earlier) {
+async function findCopy(key, earlier) {
   const expected = integrity[key.slice(scope.length)]
   if (!expected) return false
   for (const cacheName of earlier) {
@@ -88,8 +89,7 @@ async function reuse(cache, key, earlier) {
       const bytes = await hit.clone().arrayBuffer()
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
       if ('sha256-' + btoa(String.fromCharCode(...digest)) !== expected) continue
-      await cache.put(key, hit)
-      return true
+      return hit
     } catch {
       /* Try an older copy. */
     }
@@ -99,38 +99,63 @@ async function reuse(cache, key, earlier) {
 
 // Campus data aren't content-hashed filenames. Reuse the matching
 // versioned navigation downloads, but cache them at stable, scoped keys.
-async function saveData(cache, key, earlier) {
-  if (await reuse(cache, key, earlier)) return
+async function getData(key, earlier) {
+  const saved = await findCopy(key, earlier)
+  if (saved) return saved
   const response = await fetch(key + '?v=' + revision, {
     cache: 'force-cache',
     integrity: integrity[key.slice(scope.length)],
   })
   if (!response.ok || response.headers.get('Content-Type')?.includes('text/html'))
     throw Error('Incomplete campus data')
-  await cache.put(key, response)
+  return response
+}
+
+async function saveData(cache, key, earlier) {
+  await cache.put(key, await getData(key, earlier))
+}
+
+// Match the HGTS header in heights.js. A short v2 isn't a v1
+// even when its inflated length matches the original exactly.
+function validSurvey(unpacked, size) {
+  const view = new DataView(unpacked)
+  if (view.getUint32(0) === 0x48475453)
+    return view.byteLength === size + 5 && view.getUint8(4) === 2
+  return view.byteLength === size
 }
 
 // Returns whichever file of the pair this edition does without.
 async function savePair(cache, [compact, plain, size], earlier) {
-  if (!legacy && typeof DecompressionStream !== 'undefined') {
+  if (canInflate) {
     try {
-      await saveData(cache, compact, earlier)
+      // A repair shares this cache with open tabs. Validate the response
+      // before making it visible to a second tab checking the offline copy.
+      const candidate = await getData(compact, earlier)
       const unpacked = await new Response(
-        (await cache.match(compact)).body.pipeThrough(new DecompressionStream('gzip')),
+        candidate.clone().body.pipeThrough(new DecompressionStream('gzip')),
       ).arrayBuffer()
-      if (!size || unpacked.byteLength === size) return plain
+      if (!size || validSurvey(unpacked, size)) {
+        await cache.put(compact, candidate)
+        return plain
+      }
     } catch {
       /* Older browsers can read the original. */
     }
   }
-  await saveData(cache, plain, earlier)
-  if (size && (await (await cache.match(plain)).arrayBuffer()).byteLength !== size)
+  const original = await getData(plain, earlier)
+  if (size && (await original.clone().arrayBuffer()).byteLength !== size)
     throw Error('Incomplete terrain survey')
+  await cache.put(plain, original)
   return compact
 }
 
 async function saveBundle(cache, keys, earlier) {
-  const copied = await Promise.all(keys.map((key) => reuse(cache, key, earlier)))
+  const copied = await Promise.all(keys.map(async (key) => {
+    const response = await findCopy(key, earlier)
+    if (!response) return false
+    await cache.put(key, response)
+    return true
+  }))
   await cache.addAll(keys.filter((_, i) => !copied[i]).map(bundleRequest))
 }
 
@@ -185,12 +210,22 @@ async function earlierEditions() {
   const last = versions.filter(Boolean).sort((a, b) => b.sequence - a.sequence)[0]
   return { others, last }
 }
-async function markActive(cache, last) {
+async function markActive(cache, last, fix = false) {
   // The active worker has the original manifest even if the browser
-  // evicts the metadata entry alone. Identify the files we stored.
+  // evicts the metadata entry. If the survey is also gone, only
+  // repair with a format this browser can read.
   const unused = new Set()
-  for (const [compact, plain] of pairs)
-    unused.add(legacy || (await cache.match(plain)) ? compact : plain)
+  for (const pair of pairs) {
+    const [compact, plain] = pair
+    if (!canInflate || (await cache.match(plain))) unused.add(compact)
+    else if (await cache.match(compact)) unused.add(plain)
+    else {
+      // Neither the record nor the files tell us which copy was usable.
+      // Status checks stay offline. An explicit repair can try both again.
+      if (!fix) return
+      unused.add(await savePair(cache, pair, []))
+    }
+  }
   const current = {
     id: revision,
     keys: [...urls].filter((key) => !unused.has(key)),
@@ -204,6 +239,7 @@ async function activate() {
   const cache = await caches.open(snapshot)
   const { others, last } = await earlierEditions()
   const current = await markActive(cache, last)
+  if (!current) throw Error('Incomplete campus data')
   await Promise.all(
     others.filter((key) => key !== current.previous).map((key) => caches.delete(key)),
   )
@@ -229,7 +265,7 @@ async function repair() {
 
 async function reportEditions(fix) {
   if (!(await edition(snapshot)))
-    await markActive(await caches.open(snapshot), (await earlierEditions()).last)
+    await markActive(await caches.open(snapshot), (await earlierEditions()).last, fix).catch(() => {})
   if (fix) await repair().catch(() => {})
   const [current, prior] = await Promise.all([edition(snapshot, true), previous(true)])
   return {

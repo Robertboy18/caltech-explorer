@@ -132,6 +132,7 @@ export class CampusRoom extends DurableObject {
       moveFrames: true,
       // This room can host a soccer match.
       football: 1,
+      buildingSpaces: true,
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,
@@ -321,6 +322,10 @@ export class CampusRoom extends DurableObject {
       if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
       p.seq = msg.seq
       if (!msg.jump && p.pose && !this.state.world.motion.falls[p.id]) {
+        // Each flight trace begins at the previous network sample. Two
+        // samples can arrive together after a delay. Keep their shared
+        // endpoint instead of sweeping a chord through a building.
+        if (msg.pose.mode===1 || this.moves.get(p.id)?.msg.pose.mode===1) this.flushMove(p.id)
         this.moves.set(p.id, { ws, p, msg, at: Date.now() })
         return
       }

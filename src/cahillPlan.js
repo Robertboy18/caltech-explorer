@@ -91,3 +91,13 @@ export function cahillRoof(x, z) {
   if (x >= skyWell[0] && x <= skyWell[2] && z >= skyWell[1] && z <= skyWell[3]) return 14.4
   return 12.28
 }
+
+// The public flight ends at the first landing. The returning flights
+// above and below are scenery. Estimate the run from the section and grate.
+export const publicFlight = { stepStart: -9.02, going: 0.293, rise: 0.167, steps: 13 }
+export function stairRise(x, z) {
+  if (x < 1.67 || x > 3.69) return 0
+  const { stepStart, going, steps, rise } = publicFlight
+  return Math.min(steps, Math.max(0, (stepStart - z) / going + 0.42)) * rise
+}
+export const cahillEyeHeight = (x, z) => 1.68 + stairRise(x, z)

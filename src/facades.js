@@ -1,7 +1,11 @@
+import { averyDoors, averyEntry, averyEntrance } from './averyBay'
 import { presidentEntry } from './hillHouses'
+import { bridgeWestWall } from './bridgeWest'
 import { bridgeAnnex } from './bridgeAnnex'
 import { gymSide } from './braunPlaza'
 import { southWindow } from './southHouses'
+import { pageCenter } from './pageAwning'
+import { pageWestWall, pageWestWindow, pageScreen } from './pageScreen'
 import { profiles } from './profiles'
 
 const dark = '#292e31',
@@ -9,8 +13,8 @@ const dark = '#292e31',
 const glazes = ['#415c6b', '#527483', '#466875', '#4e7783']
 // Estimated from the North Houses photo. A recessed three-light sash with
 // a projecting air conditioner and a short bracket below the center light.
-function northWindow(box, u, v, pitch, height) {
-  const w = Math.min(2.26, pitch * .68)
+function northWindow(box, u, v, pitch, height, { width = 2.26, cooler = true } = {}) {
+  const w = Math.min(width, pitch * .68)
   const h = Math.min(1.76, height)
   const frame = '#777679'
   box(u,v,w,h,.064,.15,frame)
@@ -21,11 +25,56 @@ function northWindow(box, u, v, pitch, height) {
     box(u+side*(w-.16)/2,v,.16,h,.14,.13,frame)
     box(u,v+side*(h-.16)/2,w-.32,.16,.14,.13,frame)
   }
+  if (!cooler) return
   const y = v-h/2+.44
   box(u,y,.61,.43,.4,.48,'#dfded7')
   box(u,y,.52,.34,.645,.022,'#494c55')
   for(let i=-2;i<=2;i++)box(u,y+i*.058,.5,.019,.663,.02,'#87888a')
   box(u,y-.36,.064,.31,.28,.08,frame)
+}
+
+// Security door in Lloyd's plain east wall, at z=77.4 in the B47 film.
+// Leaf and trim sizes are estimates.
+const lloydDoor = { u: 6.43, width: 1.04, height: 2.1, trim: .08 }
+
+function barredDoor(box, v) {
+  const { u, width, height, trim } = lloydDoor
+  const pale = '#e2ded1', iron = '#373941'
+  // Carry the jambs below grade where the ground falls across the opening.
+  for (const s of [-1,1])
+    box(u+s*(width+trim)/2,v+height/2-.05,trim,height+.1,.07,.14,pale)
+  box(u,v+height+trim/2,width+trim*2,trim,.07,.14,pale)
+  box(u,v+height/2,width,height,.05,.1,'#19191b')
+  for (const s of [-1,1]) box(u+s*(width/2-.035),v+height/2,.07,height-.04,.115,.05,iron)
+  for (const y of [.07,1.02,height-.07]) box(u,v+y,width-.14,.07,.115,.05,iron)
+  for (let i=-3;i<=3;i++) box(u+i*.113,v+height/2,.022,height-.14,.11,.04,iron)
+  box(u+width/2-.05,v+1.02,.045,.2,.155,.05,metal)
+}
+
+// Brown Gym's north goal entrance. Sizes are estimated from photos and video.
+const brownDoor = { u: 3.664, width: 3.4, height: 2.45, reveal: .09 }
+const brownCut = [-1, 1].map(
+  s => brownDoor.u + s * (brownDoor.width / 2 + brownDoor.reveal),
+)
+
+// Two overlapping center sliders between narrow fixed sidelights.
+function brownSlider(panel, v) {
+  const { u, width, height, reveal } = brownDoor
+  const side = .42, overlap = .12
+  const leaf = (width - side * 2 + overlap) / 2
+  const light = (c, W, depth, moving) => {
+    panel(c, v + .03, W, height - .03, depth, '#202427')
+    panel(c, v + .03, W - .1, height - .09, depth + .008, '#29262a')
+    panel(c, v + .03, W - .1, .25, depth + .014, '#090b0c')
+    if (!moving) return
+    panel(c, v + .905, W - .1, .19, depth + .02, '#181b1d')
+    panel(c, v + .982, W - .1, .036, depth + .026, '#7c2a2a')
+  }
+  panel(u, v, width + reveal * 2, height + reveal, .07, '#121618')
+  for (const s of [-1, 1]) light(u + s * (width - side) / 2, side, .1, false)
+  light(u - (leaf - overlap) / 2, leaf, .11, true)
+  light(u + (leaf - overlap) / 2, leaf, .15, true)
+  panel(u, v, width, .03, .185, metal)
 }
 
 export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCourt = false) {
@@ -35,12 +84,17 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     h = o.h
   const southHouse = ['057','058','059','060'].includes(o.code)
   const northHouse = houseCourt || ['053','054','055'].includes(o.code)
+  const lloydEast = o.code === '054' && edge === 5 && Math.abs(len - 13.11) < .02
   const passage =
     o.code === '074' &&
     Math.abs(pos(0, 0, 0)[2] - pos(len, 0, 0)[2]) > 14 &&
     (pos(0, 0, 0)[2] + 166) * (pos(len, 0, 0)[2] + 166) < 0
   const eastGallery = (o.code === '027' && Math.abs(pos(0,0,0)[0]+104)<.01)
-  const n = houseCourt && edge === 4 ? 9 : passage
+  // Page's courtyard has the door in the sixth bay. The return leaves
+  // less width for the last sash. Other North House walls keep their pitch.
+  const pageRow = o.code==='053' && edge===8 && !houseCourt
+    ? [159.4,162.75,166.1,169.45,172.8,pageCenter,179.5] : null
+  const n = pageRow ? pageRow.length : houseCourt && edge === 4 ? 9 : passage
         ? len > 20
           ? 21
           : 5
@@ -75,6 +129,20 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       pos(u + x, v - y, d),
       c,
     )
+  }
+  if (o.code === '099' && (edge === 12 || edge === 13)) {
+    for (let i=0; i<floors*n; i++) rnd()
+    if (edge === 12) averyDoors(len,ground(147.5,-295.145)-o.base,plane,box)
+    return true
+  }
+  const averyDoor = o.code === '099' ? averyEntry(edge,w) : undefined
+  if (averyDoor) {
+    // Stand the leaves on the highest grade across the opening.
+    const grade = Math.max(...[-1,0,1].map(s => {
+      const [x,,z] = pos(averyDoor.u+s*averyDoor.width/2,0,.3)
+      return ground(x,z)-o.base
+    }))
+    averyEntrance(averyDoor,grade,fh*.76,plane,box)
   }
   if (o.code === '003' && (edge === 24 || edge === 25)) {
     // Account for the former window tints without changing the seed
@@ -197,9 +265,36 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
             box(u+s*.14,v+1.1,.046,.27,.16,.06,metal)
           }
         } else if(edge !== 11 || i < bays-4) {
-          glazing(u,1.61,span-.24,1.06,.067,'#455456')
-          box(u,2.84,span,.16,.23,.51,trim)
+          // The surveyed slider and both jambs occupy the first three
+          // nominal bays. Keep a single full light on the longer side.
+          if (edge === 7 && i < 3) {
+            const [left,right] = brownCut
+            if (i === 0) {
+              glazing(left/2,1.61,left-.48,1.06,.067,'#455456')
+              box(left/2,2.84,left,.16,.23,.51,trim)
+            }
+            if (i === 2) box((right+3*span)/2,2.84,3*span-right,.16,.23,.51,trim)
+          } else {
+            // The first bay of the trackside return holds the door below.
+            if (edge !== 12 || i > 0) glazing(u,1.61,span-.24,1.06,.067,'#455456')
+            box(u,2.84,span,.16,.23,.51,trim)
+          }
         }
+      }
+      if (edge === 7) {
+        const [x,,z] = pos(brownDoor.u,0,.18)
+        brownSlider(panel, ground(x,z) - o.base)
+      }
+      if (edge === 12) {
+        // Facilities control point 50. Width and casing follow the other blue doors.
+        const u = 1.59
+        const [x,,z] = pos(u,0,.22), v = ground(x,z) - o.base
+        panel(u,v,1.1,2.41,.084,'#35414c')
+        panel(u,v+.03,.98,2.33,.11,'#245587')
+        panel(u,v+.07,.88,.22,.125,'#667985')
+        box(u+.34,v+1.1,.046,.27,.145,.08,metal)
+        for (const s of [-1,1]) box(u+s*.575,v+1.205,.05,2.41,.12,.08,metal)
+        box(u,v+2.435,1.2,.05,.12,.08,metal)
       }
     }
     return true
@@ -297,8 +392,15 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     bridgeAnnex(b,o,len/bays,bays,plane,box,pos,ground,edge)
     return true
   }
+  if(o.code==='033W' && edge===2){
+    bridgeWestWall(b,o,len,plane,box,pos,ground)
+    return true
+  }
   const bridgeCourt=(o.code==='033W' && edge===0)||(o.code==='033E' && edge===7)
   const bridgeArcade=(o.code==='033W' && edge===1)||(o.code==='033E' && edge===6)
+  // Ground-floor x for bays 1 and 2, the sash and the door. The door follows
+  // the Facilities entrance point and the sash makes room for its hood.
+  const bridgeGround=!bridgeArcade ? null : o.code==='033W' ? [-94.48,-97.72] : [-52.74,-55.68]
   // Fleming's only arches are the open bays built by southFront.
   const arches = !['057', '034', '023'].includes(o.code) && /arcade|cloister|institute/.test(style),
     classical = /portal|stone|classical|institute/.test(style)
@@ -306,10 +408,11 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
   const house = /cottage|timber|dorm|balcony|portalhouse/.test(style)
   if (style === 'storefront' && o.code === '096C' && len < 6) return true
   if (o.code === '051' && len < 9 && len > 8) return true
-  // Estimated offsets along the footprint edges to the paved approaches.
+  // The Venerable return beside San Pasqual (6), loading court (3)
+  // and garden (0) use the Facilities entry layer. Other bays are estimates.
   const president = o.code === '220' && edge === 25
   const entry = o.code === '055'
-    ? { 0: 7.4, 2: 16.56, 3: 7.6, 4: 12.8, 9: 14.8, 10: 7.6 }[edge]
+    ? { 0: 13.32, 2: 16.56, 3: 6.61, 4: 12.8, 6: 1.82, 9: 14.8, 10: 7.6 }[edge]
     : houseCourt && edge === 4 ? len / 2 : undefined
   const doorWidth = houseCourt ? 2.2 : 1.16
   if (entry !== undefined) {
@@ -319,12 +422,23 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     box(left / 2, 0.32, left, 0.5, 0.1125, 0.25, trim)
     box((right + len) / 2, 0.32, len - right, 0.5, 0.1125, 0.25, trim)
     box(entry, base + 1.17, doorWidth, 2.42, 0.06, 0.14, '#e2ded1')
+    if (!houseCourt) {
+      for (const side of [-1,1])
+        box(entry+side*.535,base+1.12,.108,2.27,.14,.22,'#d9d5c6')
+      box(entry,base+2.34,1.22,.138,.14,.24,'#e2ded1')
+    }
     for (const side of houseCourt ? [-1, 1] : [1]) {
       const center = houseCourt ? entry + side * 0.51 : entry
-      box(center, base + 1.22, 0.94, 2.11, 0.14, 0.05, '#25333a')
+      const sill = houseCourt ? .165 : .03
+      box(center, base + (sill + 2.275)/2, 0.94, 2.275 - sill, 0.14, 0.05, '#25333a')
+      if (!houseCourt) box(center, base + .115, .89, .145, .174, .024, '#586066')
       box(center, base + 1.04, 0.96, 0.065, 0.18, 0.05, dark)
       box(center - side * 0.41, base + 1.07, 0.045, 0.29, 0.23, 0.06, metal)
     }
+  }
+  if (lloydEast) {
+    const [x,,z] = pos(lloydDoor.u,0,.22)
+    barredDoor(box,ground(x,z)-o.base)
   }
   if (classical || house) {
     if (!passage && !eastGallery && entry === undefined) {
@@ -332,11 +446,22 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       if (o.code === '054' && edge === 4) {
         const start = 231.93 - o.p[edge][0]
         box((start + len) / 2, 0.32, len - start, 0.5, 0.1125, 0.25, trim)
+      } else if (lloydEast) {
+        const half = lloydDoor.width/2+lloydDoor.trim
+        const left = lloydDoor.u-half, right = lloydDoor.u+half
+        box(left/2,.32,left,.5,.1125,.25,trim)
+        box((right+len)/2,.32,len-right,.5,.1125,.25,trim)
+      } else if (pageRow) {
+        const u=pageCenter-o.p[edge][0], side=u+1.075
+        box((u-1.075)/2,.32,u-1.075,.5,.1125,.25,trim)
+        box((side+len)/2,.32,len-side,.5,.1125,.25,trim)
       } else stripe(0.32, 0.5, 0.25, trim)
     }
     stripe(h - 0.43, 0.15, 0.6, trim)
     stripe(h - 0.7, 0.1, 0.34, '#aa9581')
   }
+  const pageWest = !houseCourt && pageWestWall(o,edge,len,pos)
+  if (pageWest) pageScreen(o,panel,box,pos,ground,b)
   for (let j = 0; j < floors; j++) {
     const v = j * fh,
       top = j === floors - 1
@@ -347,11 +472,16 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     }
     if (style === 'classical' && j > 0 && !(bridgeArcade && j===1)) stripe(v, 0.19, 0.39, trim)
     for (let k = 0; k < n; k++) {
+      // Lloyd's east wall has no windows on either floor.
+      if (lloydEast) continue
       // The last west bay runs behind the east wall of Arms.
       if(o.code==='033W' && edge===1 && k===n-1)continue
-      const u = (k + 0.5) * w,
+      const bridgeX = j ? undefined : bridgeGround?.[k-1]
+      const u = pageRow ? pageRow[k]-pos(0,0,0)[0]
+          : bridgeX !== undefined ? pos(0,0,0)[0]-bridgeX : (k + 0.5) * w,
         door =
           j === 0 && !houseCourt &&
+          !(o.code==='033E' && edge===9) &&
           !(o.code === '083' && Math.abs(pos(len/2,0,0)[0]-152.74)<.1) &&
           k === Math.floor(n / 2) &&
           n >= 4 &&
@@ -375,10 +505,10 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
       if (!j && style === 'ledge' && !door)
         box(u, .48, w, .9, .783, 1.74, wall)
       if (!j && entry !== undefined && Math.abs(u - entry) < doorWidth / 2 + w * 0.26) continue
-      // Blank ground-floor bay beside the Browne–Page ivy gate.
-      if (o.code==='053' && j===0 && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
-      if (o.code==='053' && j===0 && Math.abs(pos(u,0,0)[2]-58.9)<.1 &&
-        Math.abs(pos(u,0,0)[0]-173.1)<3) continue
+      // Blank bay on both floors beside the Browne–Page ivy gate.
+      if (o.code==='053' && edge===6 && !houseCourt && k===n-1 && Math.abs(pos(u,0,0)[2]-38.65)<.1) continue
+      // Both levels stop beside the roof of the porch.
+      if (pageRow && pageRow[k]===pageCenter) continue
       if (arches && j === 0 && n > 2) {
         if (passage && k === Math.floor(n / 2)) {
           for (let i = 0; i < 16; i++) {
@@ -501,6 +631,11 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         height -= lift
         Y += lift
       }
+      // Keep the tint of the sash behind a mapped Avery door in the sequence.
+      if (averyDoor && !j && Math.abs(u-averyDoor.u) < (averyDoor.width+width)/2+.25) {
+        rnd()
+        continue
+      }
       // Entry reveals project beyond the horizontal ledges. Align the
       // threshold, hardware and lintel to the same local grade.
       if (door) {
@@ -508,8 +643,19 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
           presidentEntry(b,ground)
           continue
         }
+        // Leave room for the timber hood below the low membrane at Wilson.
+        if (o.membrane) height = Math.min(height, h - Y - .63)
         const depth = style === 'ledge' ? 1.26 : 0.44
         const wood = house || classical
+        // Two projecting bands above the Bridge doors extend past the
+        // surveyed wall. Reserve their actual depth under the arcade.
+        if (bridgeArcade && wood && b.contacts) {
+          const top = o.base + Y + height
+          const [x,,z] = pos(u,0,depth)
+          b.contacts.box(x,z+.15,width+.62,.63,0,o.base+Y,top+.06)
+          b.contacts.box(x,z,width+.57,.99,0,top+.0575,top+.2325)
+          b.contacts.box(x,z-.1,width+.86,1.14,0,top+.2545,top+.4115)
+        }
         box(
           u,
           Y + height * 0.5,
@@ -629,7 +775,12 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
         continue
       }
       if (northHouse) {
-        northWindow(box,u,Y+height/2,w,height)
+        if (pageWest) {
+          const sash = pageWestWindow(k,j>0)
+          if (sash) northWindow(box,u,Y+height/2,w,height,sash)
+          continue
+        }
+        northWindow(box,u,Y+height/2,pageRow && k===n-1 ? 2.78 : w,height)
         continue
       }
       if (southHouse) {

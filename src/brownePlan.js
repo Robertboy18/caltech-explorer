@@ -7,6 +7,12 @@ export const front = 158.66,
   entryZ = 10.1
 export const porchX = 163.9,
   porchZ = -5.22
+// West canopy and the underside of the projecting north porch, in campus metres.
+export const westCanopy = [157.88, entryZ, 2.42, 18.9, 0, 3, 4.31]
+export const porch = { left: 158.65, right: 166, north: -7.31, south: 0.75, sill: 3.14 }
+export function abovePorch(x, z, y) {
+  return x >= porch.left && x <= porch.right && z >= porch.north && z <= porch.south && y >= porch.sill
+}
 export const windows = [-7.42, -4.86, -2.55, 2.55, 5.06, 7.59]
 
 export function browneHeight(x, z) {

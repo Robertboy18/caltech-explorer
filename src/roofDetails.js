@@ -1,3 +1,6 @@
+import { synchrotronPanels, moduleWidth, rowDepth, solarDeck } from './synchrotronWing'
+import { mooreTiles, moorePlant } from './mooreRoof'
+import { firestoneBanks } from './flightLabPlan'
 import { inside } from './geo'
 
 // Low solar arrays visible in the campus aerial. Bounds in campus metres
@@ -40,10 +43,8 @@ export const arrays = {
     [66, 165, 83, 175],
     [86, 165, 106, 175],
   ],
-  '049': [
-    [122, 125, 136, 155],
-    [124, 158, 136, 171],
-  ],
+  '049': synchrotronPanels,
+  '050': firestoneBanks,
   '095': [
     [91, -150, 105, -146],
     [94, -145, 108, -138],
@@ -53,9 +54,11 @@ export const arrays = {
 
 export function panelBanks(o) {
   const rows = []
+  const sync = o.code === '049'
+  const deck = sync ? solarDeck : (o.lab?.fields[0].deck ?? o.base + o.h)
   for (const [l, t, r, d, dz = 0] of arrays[o.code] || []) {
-    const n = Math.max(1, Math.round((d - t) / 1.24)),
-      m = Math.max(1, Math.round((r - l) / 1.73))
+    const n = Math.max(1, Math.round((d - t) / (sync ? rowDepth : 1.24))),
+      m = Math.max(1, Math.round((r - l) / (sync ? moduleWidth : 1.73)))
     const w = (r - l) / m,
       h = (d - t) / n
     for (let i = 0; i < n; i++) {
@@ -71,7 +74,7 @@ export function panelBanks(o) {
             }),
           )
         )
-          rows.push({ x, z, w, h, y: o.base + o.h + dz, i, j })
+          rows.push({ x, z, w, h, y: deck + dz, i, j })
       }
     }
   }
@@ -153,25 +156,7 @@ export function roofDetails(b, o) {
     }
   }
   if (o.code === '093') {
-    for (const side of [-1, 1]) {
-      const z = -219.94 + side * 7.04
-      b.quad(
-        [36.96, y + 0.27, z],
-        [75.15, y + 0.27, z],
-        [72, y + 1.91, -219.94],
-        [40, y + 1.91, -219.94],
-        '#a45235',
-        0.85,
-      )
-      const a = side < 0 ? 36.96 : 75.15
-      b.quad(
-        [a, y + 0.27, -227],
-        [a, y + 0.27, -212.9],
-        [side < 0 ? 40 : 72, y + 1.91, -219.94],
-        [a, y + 0.27, -227],
-        '#ac5737',
-      )
-    }
-    b.box(56, y + 1.91, -219.94, 32, 0.14, 0.19, '#be6f49')
+    mooreTiles(b)
+    moorePlant(b)
   }
 }

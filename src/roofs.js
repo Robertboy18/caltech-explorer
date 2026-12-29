@@ -1,3 +1,5 @@
+import { muddEquipment } from './muddRoof'
+import { mooreReceiver, mooreDeck } from './mooreRoof'
 import { hollistonSolar } from './hollistonGarage'
 import { occupied } from './geo'
 import { broadPlant } from './broadCenter'
@@ -16,18 +18,10 @@ const runs = {
     [-99, -54, 21, 5, true],
     [-109, -41, 12, 3],
   ],
-  '021': [
-    [-201, 160, 16, 5, true],
-    [-184, 171, 11, 4],
-  ],
   '024': [[-157, 144, 24, 3, true]],
   '027': [
     [-188, 69, 32, 4],
     [-134, 69, 35, 3],
-  ],
-  '029': [
-    [-184, 18, 31, 5],
-    [-137, 18, 20, 4],
   ],
   '030': [[-104, 35, 25, 5, true]],
   '031': [[-55, 53, 8, 1.5]],
@@ -47,12 +41,9 @@ const runs = {
     [68, 59, 38, 4],
     [94, 66, 9, 3, true],
   ],
-  '045': [[71, 118, 38, 4]],
-  '046': [[55, 135, 15, 4]],
   '047': [
     [110, 170, 10, 4, true],
   ],
-  '049': [[119.1, 147, 32, 3, true]],
   '072': [
     [-148, -93, 20, 4, true],
   ],
@@ -130,28 +121,20 @@ export function equipment(b, o) {
     h,
   } = o
   const y = base + h
-  if (code === '093') return mooreDish(b, 75.57, y, -236.42)
-  // Low racks on South Mudd and Keith Spalding, leaving the vents clear.
-  // Centres and row lengths estimated from Esri World Imagery.
-  if (code === '021' || code === '006') {
-    const banks =
-      code === '021'
-        ? [
-            [-195, 179, 42, 2],
-            [-210, 174, 12, 4],
-            [-179, 171, 9, 3],
-            [-188, 168, 9, 3],
-          ]
-        : [
-            [-210, 226, 8, 5],
-            [-206, 242, 17, 4],
-            [-191, 228, 15, 5],
-            [-195, 234, 24, 4],
-            [-192, 238, 10, 2],
-            [-172, 242, 16, 4],
-            [-166, 233, 6, 12],
-            [-162.7, 226, 3, 4],
-          ]
+  if (code === '049') return // Roof plant is on the main deck, off the lean-to.
+  if (code === '093') {
+    const { x, z, foot } = mooreReceiver
+    b.box(x,(mooreDeck + foot)/2,z,2.68,foot - mooreDeck,2.68,'#afa89c')
+    return mooreDish(b, x, foot, z)
+  }
+  // Low racks on South Mudd. Centres and row lengths estimated from Esri.
+  if (code === '021') {
+    const banks = [
+      [-195, 179, 42, 2],
+      [-210, 174, 12, 4],
+      [-179, 171, 9, 3],
+      [-188, 168, 9, 3],
+    ]
     for (const [x, z, w, n] of banks) {
       for (let j = 0; j < n; j++) {
         const v = z + (j - (n - 1) / 2) * 1.13
@@ -167,7 +150,8 @@ export function equipment(b, o) {
         }
       }
     }
-    if (code === '006') return
+    // Keep the rack bank clear. Two generic fans intersected the panels.
+    return muddEquipment(b)
   }
   if (code === '001' || code === '003' || code === '016' || o.cat) return
   if (code==='066')return hollistonSolar(b)

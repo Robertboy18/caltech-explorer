@@ -1,20 +1,77 @@
-import { table, chair, chandelier } from './roomFurniture'
+import { endWall, flemingDining, flemingLights } from './flemingDining'
+import { lloydCabinet, lloydLounge } from './lloydCabinet'
+import { table, chair, foosball } from './roomFurniture'
 import { painted } from './roomKit'
 import { pageLandings } from './northPorch'
 import { gardenWindow, sides, bronze, cream, walnut, steel, coffer, circle } from './roomDetails'
 const pi = Math.PI
 
-export function lloyd(k) {
-  const { box, d, h } = k
-  gardenWindow(k, 0, -d + 0.073, 0, 3.25, 0.08, 2.87, 3, steel, 1)
+// Lloyd's two small game tables. Positions and sizes are estimates from footage.
+function pingPong(k, x, z) {
+  const { box } = k
+  const metal = '#3b3430', white = '#e8e6dc'
+  k.solid(x, z, 1.57, 2.73, true, 0, .93)
+  for (const s of sides)
+    for (const a of sides) box(x + s * 0.66, 0.3625, z + a * 1.15, 0.06, 0.725, 0.06, metal, 'metal')
+  box(x, 0.7, z, 1.43, 0.05, 2.5, metal, 'metal')
+  box(x, 0.745, z, 1.57, 0.04, 2.73, '#1f5f9e')
   for (const s of sides) {
-    for (let j = 0; j < 22; j++)
-      k.drum(s * (1.63 + 0.147 * j), h / 2, -d + 0.24, 0.21, h, 0.24, j % 2 ? '#47433f' : '#665f59')
-    box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
+    box(x + s * 0.775, 0.7665, z, 0.02, 0.003, 2.73, white)
+    box(x, 0.7665, z + s * 1.355, 1.53, 0.003, 0.02, white)
+    box(x + s * 0.775, 0.845, z, 0.02, 0.16, 0.025, metal, 'metal')
   }
+  box(x, 0.7665, z, 0.008, 0.003, 2.69, white)
+  box(x, 0.835, z, 1.53, 0.14, 0.008, '#242a2e')
+  box(x, 0.914, z, 1.53, 0.018, 0.012, white)
+}
+
+export function lloyd(k) {
+  const { box, w, d, h } = k
+  pingPong(k, -1.85, 1.87)
+  foosball(k, 2.66, -3.79)
+  // Two breaks in the back curtains: a closed glazed door on the left and
+  // tall two-lite glazing behind the foosball table.
+  gardenWindow(k, -2, -d + 0.073, 0, 1.14, 0.06, 2.2, 1, steel, 1)
+  gardenWindow(k, 2.75, -d + 0.073, 0, 1.85, 0.08, h - 0.12, 2, steel, 1)
+  k.panel(-2, 2.36, -d + 0.13, 0.42, 0.18, painted(224, 96, (c, W, H) => {
+    c.fillStyle = '#146b3a'
+    c.fillRect(0, 0, W, H)
+    c.fillStyle = '#d9ffe4'
+    c.font = 'bold 64px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('EXIT', W / 2, 71)
+  }))
+  for (let j = -32; j <= 32; j++) {
+    const x = 0.147 * j
+    if (Math.abs(x - 2.75) < 1.06) continue
+    // Pleats over the door stop above its EXIT sign.
+    const foot = Math.abs(x + 2) < 0.73 ? 2.52 : 0
+    k.drum(x, (h + foot) / 2, -d + 0.24, 0.21, h - foot, 0.24, j % 2 ? '#36393b' : '#515455')
+  }
+  // Only the three stretches of floor-length fabric stop the visitor.
+  for (const [l, r] of [[-32,-19],[-8,11],[26,32]])
+    k.solid(.147 * (l+r) / 2, -d + .24, .147 * (r-l) + .21, .24, false)
+  k.solid(-4.58, -5.4 + .147 * 9.5, .2, .147 * 19 + .21, false)
+  // The drapes turn the corner behind the piano and stop short of the window.
+  for (let j = 0; j < 20; j++)
+    k.drum(-4.58, h / 2, -5.4 + 0.147 * j, 0.2, h, 0.21, j % 2 ? '#36393b' : '#515455')
+  for (const s of sides) {
+    box(s * 0.83, (h + 2.38) / 2, -2.72, 0.026, h - 2.38, 0.026, bronze)
+    for (const z of [-2.81, 0.76, 3.52])
+      k.drum(s * 2.43, h - 0.009, z, 0.183, 0.026, 0.183, '#fff9ec', 'light')
+  }
+  // The white tiered pendant is over the lounge, separate from the
+  // stained-glass table light. Spacing and heights are estimates.
+  const pendant = k.fixture(0.46, 0.86, 0)
+  pendant.drum(0, h - 0.229, 0, 0.211, 0.453, 0.211, '#c6c4b7')
+  for (const [drop, diameter] of [[0.025, 0.9], [0.224, 0.768], [0.399, 0.56]])
+    pendant.drum(0, h - drop, 0, diameter, 0.052, diameter, '#f1efe4')
+  pendant.drum(0, h - 0.475, 0, 0.291, 0.067, 0.291, '#fff9ec', 'light')
   // The Lloyd lamp photo shows a honey-colored piano beside the drapes.
   const piano = k.fixture(-3.01, -4.11, 0.45)
-  piano.solid(0, 0, 1.58, 1.84)
+  piano.solid(0, 0, 1.58, 1.84, true, 1.25)
+  // A saved link must not land in the wedge against the curtains.
+  k.solid(-3.82, -5, .45, .10, false, 0, 1.25)
   piano.rounded(0, 0.851, 0, 1.58, 0.23, 1.74, '#ad6529', 'wood')
   piano.drum(0.312, 0.844, -0.624, 0.94, 0.22, 0.92, '#ae682b', 'wood')
   piano.box(0, 0.754, 0.91, 1.366, 0.065, 0.254, cream)
@@ -26,16 +83,18 @@ export function lloyd(k) {
   }
   for (const u of [-0.684, 0.684]) piano.box(u, 0.364, 0.756, 0.083, 0.725, 0.084, walnut, 'wood')
   piano.box(0.32, 0.364, -0.644, 0.09, 0.725, 0.09, walnut, 'wood')
-  // Stained-glass billiard light, baize and rail diamonds.
+  // A narrow bright edge separates the dark cloth and black cabinet.
   const z = -2.93
-  k.solid(0, z, 2.87, 1.58)
+  k.solid(0, z, 2.87, 1.58, true, 0, .9)
   for (const s of sides)
-    for (const a of sides) k.drum(s * 1.1, 0.37, z + a * 0.51, 0.196, 0.74, 0.196, walnut, 'wood')
-  box(0, 0.691, z, 2.87, 0.26, 1.56, walnut, 'wood')
-  box(0, 0.833, z, 2.64, 0.024, 1.33, '#226748')
+    for (const a of sides) k.drum(s * 1.1, 0.37, z + a * 0.51, 0.196, 0.74, 0.196, '#242329')
+  box(0, 0.691, z, 2.87, 0.26, 1.56, '#232329')
+  box(0, 0.833, z, 2.64, 0.024, 1.33, '#473b39')
   for (const s of sides) {
-    box(0, 0.844, z + s * 0.719, 2.87, 0.126, 0.146, '#995b2e', 'wood')
-    box(s * 1.37, 0.844, z, 0.146, 0.126, 1.36, '#995b2e', 'wood')
+    box(0, 0.844, z + s * 0.719, 2.87, 0.126, 0.146, '#382e2e')
+    box(s * 1.37, 0.844, z, 0.146, 0.126, 1.36, '#382e2e')
+    box(0, 0.863, z + s * 0.793, 2.88, 0.028, 0.017, '#d5cfc2', 'metal')
+    box(s * 1.444, 0.863, z, 0.017, 0.028, 1.59, '#d5cfc2', 'metal')
     for (let i = -4; i <= 4; i++) {
       if (i % 4 === 0) k.drum(i * 0.326, 0.905, z + s * 0.658, 0.142, 0.016, 0.142, '#1d1816')
       else box(i * 0.326, 0.912, z + s * 0.72, 0.036, 0.009, 0.036, cream, 'matte', pi / 4)
@@ -92,7 +151,26 @@ export function lloyd(k) {
       }
     }),
   )
-  return { spawn: { x: -0.89, z: -0.3, yaw: 0.235, pitch: 0.065 } }
+  // The lounge TV wall on +X, switched off. Sizes are estimates from footage.
+  k.solid(w - 0.18, 0, 0.36, 2.1)
+  box(w - 0.11, 0.21, 0, 0.22, 0.42, 2.1, '#634528', 'wood')
+  box(w - 0.03, 1.55, 0, 0.06, 1.36, 2.3, '#c9a775', 'wood')
+  box(w - 0.08, 1.55, 0, 0.04, 0.96, 1.68, '#111214')
+  box(w - 0.1, 2.42, 0, 0.2, 0.2, 2.6, '#343437')
+  lloydCabinet(k)
+  lloydLounge(k)
+  // Broken grey bands in the carpet show in both the house photo and
+  // the walk-through. Paint them into the existing mat under the shadows.
+  function paint(c) {
+    c.fillStyle = '#857e7545'
+    c.fillRect(-w, -d, 2 * w, 2 * d)
+    for (let i = 0; i < 1350; i++) {
+      const x = w * (2 * k.random() - 1), z = d * (2 * k.random() - 1)
+      c.fillStyle = i % 3 ? '#dbd4c822' : '#24242929'
+      c.fillRect(x, z, 0.08 + k.random() * .65, .015 + k.random() * .068)
+    }
+  }
+  return { spawn: { x: -0.89, z: -0.3, yaw: 0.235, pitch: 0.065 }, paint }
 }
 
 function hallway(k, dark) {
@@ -239,28 +317,27 @@ export function pageHall(k) {
 }
 
 export function fleming(k) {
-  const { box, w, d, h } = k
+  const { box, w, d } = k
   coffer(k, 4, 7, '#bf8656', '#deac7a')
-  box(0, h / 2, -d + 0.03, 2 * w, h, 0.09, '#a42532')
-  k.panel(
-    -2.54,
-    3.55,
-    -d + 0.097,
-    1.81,
-    2.04,
-    painted(384, 448, (c) => {
-      c.fillStyle = '#a2252f'
-      c.fillRect(0, 0, 384, 448)
-      c.fillStyle = cream
-      c.font = 'bold 418px Georgia'
-      c.fillText('F', 44, 372)
-    }),
-  )
+  endWall(k)
+  const bays = [-2, -1, 0, 1, 2].map((i) => 4.21 * i)
+  // Walnut wainscot runs only between the low glazed openings.
+  const starts = [-d, ...bays.map((z) => z + 1.22)]
+  const ends = [...bays.map((z) => z - 1.22), d]
+  const rod = '#24201e'
   for (const s of sides) {
-    box(s * (w - 0.05), 0.66, 0, 0.125, 1.32, 2 * d, walnut, 'wood')
-    for (let i = -2; i <= 2; i++) {
-      const z = 4.21 * i
-      gardenWindow(k, s * (w - 0.137), z, (-s * pi) / 2, 2.44, 0.97, 4.21, 2, cream, 3)
+    starts.forEach((start, i) => {
+      const length = ends[i] - start
+      if (length > 0)
+        box(s * (w - 0.05), 0.66, start + length / 2, 0.125, 1.32, length, walnut, 'wood')
+    })
+    for (const z of bays) {
+      // Sill, head and divider heights are estimates from photos and the tour.
+      gardenWindow(k, s * (w - 0.137), z, (-s * pi) / 2, 2.44, 0.08, 4.21, 2, cream, 1)
+      for (const y of [1, 3.4]) box(s * (w - 0.17), y, z, 0.06, 0.05, 2.44, cream)
+      k.drum(s * (w - 0.24), 4.48, z, 0.035, 3.4, 0.035, rod, 'metal', 0, pi / 2)
+      for (const a of sides)
+        k.oval(s * (w - 0.24), 4.48, z + a * 1.7, 0.08, 0.08, 0.08, rod, 'metal')
       for (const a of sides)
         for (let j = 0; j < 6; j++)
           k.drum(
@@ -273,13 +350,8 @@ export function fleming(k) {
             j % 2 ? '#7f1122' : '#ac2834',
           )
     }
-    for (const z of [-6.45, -1.86, 2.73, 7.32]) {
-      table(k, s * 2.85, z, 1.14, 4.51, 0.775, '#d8a466')
-      for (const a of sides)
-        for (let j = 0; j < 5; j++)
-          chair(k, s * 2.85 + a * 0.894, z - 1.68 + j * 0.84, (-a * pi) / 2, '#9d2433')
-    }
   }
-  for (const z of [-6, 0, 6]) chandelier(k, 0, z, h, 3.73, 0.74)
-  return { spawn: { x: -0.42, z: 8.98, yaw: 0.1, pitch: 0.084 } }
+  flemingDining(k)
+  flemingLights(k)
+  return { spawn: { x: -0.15, z: 8.98, yaw: 0.06, pitch: 0.084 } }
 }

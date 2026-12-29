@@ -1,5 +1,7 @@
+import { gallery } from './bridgePlan'
+export { gallery }
+
 // Mirror the second bay in from either end of the nine-bay south gallery.
-export const gallery = { left:-47.8, right:-17.1, bays:9, face:127.6 }
 const pitch = (gallery.right-gallery.left)/gallery.bays
 export const courtStairs = [
   { x:gallery.left+1.5*pitch, source:-43.72, start:125.36, end:-43.97 },
@@ -10,7 +12,8 @@ export const courtHead=127.7, courtFoot=130.55, courtWidth=2.5
 // Estimated from the two arcade approaches. X decreases uphill.
 // Shared limits keep the grade, brick treads and rails on the same run.
 export const hallSteps = [
-  { z:125.76, foot:20, head:16, low:-.62, high:1.16, width:3.3 },
+  // Kellogg. The first tread is just past the door on the upper landing.
+  { z:125.76, foot:13, head:7, low:-.62, high:1.16, width:3.3 },
   { sourceZ:59.21, z:57.95, foot:10, head:6, low:-.83, high:1.12, width:2.7 },
 ]
 export function hallGrade(x,z,h) {

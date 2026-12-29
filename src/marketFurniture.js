@@ -182,6 +182,10 @@ export function pedestal() {
   )
 }
 
+// Caltech's February 2019 opening announcement specifies a 24 ft
+// Engelmann oak slab. Center, width and seat spacing are estimates.
+export const oakTable = { x: -1.94, z: .12, length: 24 * .3048 }
+
 export function liveEdge(random) {
   const { board, geometry } = panels()
   const steps = 63
@@ -195,9 +199,9 @@ export function liveEdge(random) {
     steps,
     (u, j, side) => {
       const edge = edges[j][u > 0 ? 1 : 0]
-      return [-u * (edge + (side < 0 ? 0.004 : 0)), side * 0.0435, (j / steps - 0.5) * 6.33]
+      return [-u * (edge + (side < 0 ? 0.004 : 0)), side * 0.0435, (j / steps - 0.5) * oakTable.length]
     },
-    3,
+    oakTable.length / 2.11,
   )
   const g = geometry()
   const { uv, normal } = g.attributes
