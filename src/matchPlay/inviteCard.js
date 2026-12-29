@@ -7,8 +7,10 @@ import './invite.css'
 
 // Seconds a notice stays.
 const stays = 5
-// A button that takes another's place ignores the rest of a double tap.
-const settles = 350
+// A button that takes another's place ignores the rest of a double tap: a
+// press this soon after the change, and this soon after the press before it.
+const settles = 350,
+  doubled = 600
 
 /**
  * @typedef {object} Card
@@ -26,7 +28,7 @@ const settles = 350
  * @param {{id?:string, note?:string, now?:() => number}} [ids]  another card needs its own
  */
 export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote', now = () => performance.now() } = {}) {
-  let node = null, key = '', lines = [], current = null, replaced = -Infinity
+  let node = null, key = '', lines = [], current = null, replaced = -Infinity, pressed = -Infinity
   let note = null, left = 0
 
   function close() {
@@ -48,7 +50,11 @@ export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote
       if (name) made.setAttribute('aria-label', name)
       // A finger only: a key or a screen reader cannot tap twice by accident.
       const land = made.onpointerdown
-      made.onpointerdown = (e) => (now() - replaced >= settles ? land(e) : e.preventDefault())
+      made.onpointerdown = (e) => {
+        if (now() - replaced < settles && now() - pressed < doubled) return e.preventDefault()
+        pressed = now()
+        land(e)
+      }
       return made
     }
     const buttons = card.buttons.map(button('buttons'))

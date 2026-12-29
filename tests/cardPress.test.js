@@ -59,3 +59,27 @@ test('a button that has just replaced another ignores a second tap', () => {
   tap('Quit')
   expect(quit).toHaveBeenCalledOnce()
 })
+
+// Another player's action can change the card just as someone goes to press it.
+test('a card that changed by itself answers at once', () => {
+  let time = 1000
+  const root = fakeRoot()
+  const card = inviteCard(root, { id: 'x', now: () => time })
+  const catchUp = vi.fn()
+  const show = (label, press) =>
+    card.show({ key: label, title: 'Tour', lines: [], buttons: [{ label, press }] })
+  const tap = (label) => {
+    const made = button(root, label)
+    made.setPointerCapture = () => {}
+    made.getBoundingClientRect = () => ({ left: 0, top: 0, width: 262, height: 44 })
+    for (const kind of ['onpointerdown', 'onpointerup'])
+      made[kind](event({ pointerId: 1, clientX: 100, clientY: 20 }))
+  }
+  show('Join tour', () => {})
+  tap('Join tour')
+  time += 1000
+  show('Catch up', catchUp)
+  time += 100
+  tap('Catch up')
+  expect(catchUp).toHaveBeenCalledOnce()
+})
