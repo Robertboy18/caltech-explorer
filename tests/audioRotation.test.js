@@ -116,3 +116,52 @@ test('a notification needs a running output and coalesces bursts', () => {
   node.onended()
   expect(node.disconnect).toHaveBeenCalledTimes(2)
 })
+
+test('switching off forgets the previous event and restarts the location dwell timer', () => {
+  let event = 'challenge'
+  const r = rotation(profile(), { location: () => 'quiet', event: () => event })
+  r.sample(0)
+  r.sample(25)
+  expect(r.weight(tracks[0])).toBeCloseTo(1.35)
+  expect(r.weight({ id: 'late-long' })).toBeCloseTo(1.35)
+  r.reset()
+  expect(r.weight(tracks[0])).toBe(1)
+  expect(r.weight({ id: 'late-long' })).toBe(1)
+  event = null
+  r.sample(90)
+  r.sample(109)
+  expect(r.weight(tracks[0])).toBe(1)
+  r.sample(110)
+  expect(r.weight(tracks[0])).toBeCloseTo(1.35)
+})
+
+test('automatic playback samples the current activity before the first request and every restart', async () => {
+  const { soundtrack } = await import('../src/music')
+  const ctx = { state: 'running', currentTime: 0, createGain: () => ({ connect() {}, gain: {} }) }
+  const calls = []
+  vi.useFakeTimers()
+  try {
+    vi.stubGlobal('AudioContext', class { constructor() { return ctx } })
+    vi.stubGlobal('window', { addEventListener() {} })
+    vi.stubGlobal('document', { addEventListener() {} })
+    const button = { setAttribute() {}, classList: { add() {}, remove() {}, toggle() {} } }
+    soundtrack(button, {
+      surroundings: { event: () => { calls.push('event'); return 'challenge' } },
+      sky: () => { calls.push('sky'); return { period: 'day', speed: 1 } },
+      load: () => new Promise(() => {}),
+    })
+    button.onclick()
+    expect(calls.slice(0, 2)).toEqual(['event', 'sky'])
+    button.onclick()
+    calls.length = 0
+    vi.advanceTimersByTime(30000)
+    expect(calls).toEqual([])
+    ctx.currentTime = 30
+    button.onclick()
+    expect(calls.slice(0, 2)).toEqual(['event', 'sky'])
+    button.onclick()
+  } finally {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
