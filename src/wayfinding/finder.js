@@ -75,16 +75,20 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     const where = path.goal.name + (final ? ' → ' + final.name : '')
     status.textContent = path.flight
       ? path.goal.name + ' · ' + Math.ceil(path.metres) + ' m direct'
-      : where + ' · ' + estimate(path) + extra
+      : path.drive
+        ? where + ' · ' + Math.ceil(path.metres) + ' m drive · walk ' + Math.ceil(path.walk) + ' m'
+        : where + ' · ' + estimate(path) + extra
     start.textContent = running
       ? 'Continue'
       : path.flight
         ? 'Start flight'
-        : indoor
-          ? 'Show indoor path'
-          : path.bike
-            ? 'Start ride'
-            : 'Start walk'
+        : path.drive
+          ? 'Start drive'
+          : indoor
+            ? 'Show indoor path'
+            : path.bike
+              ? 'Start ride'
+              : 'Start walk'
     start.hidden = false
     end.hidden = !nav.running
     panel.querySelector('label').hidden = !!path.flight

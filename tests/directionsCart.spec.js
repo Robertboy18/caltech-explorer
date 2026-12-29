@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('a walk keeps its destination through a cart ride and a photo', async ({ page }) => {
+test('a walk becomes a drive in a cart, and a walk again after it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -21,9 +21,10 @@ test('a walk keeps its destination through a cart ride and a photo', async ({ pa
   // A hidden readout keeps its old text, so check that it still shows.
   await expect(hud).toBeVisible()
   await expect(hud).toContainText('Braun Gym')
-  await expect(hud).toContainText('Park to walk there')
+  // The same place, now by road, leaving a short walk at the far end.
+  await expect(hud).toContainText(/Drive · \d+ m|Park here and walk \d+ m/)
   await hud.click()
-  await expect(page.locator('#routePreview')).toContainText('Park the cart to continue.')
+  await expect(page.locator('#routePreview')).toContainText(/\d+ m drive · walk \d+ m/)
   await page.keyboard.press('Escape')
 
   await action.click()

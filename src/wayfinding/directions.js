@@ -2,7 +2,8 @@ import { $, icon, dialog } from '../ui'
 import { approaches, arrivalRadius, privateTerrace, walkArrivalRadius } from './approaches.js'
 import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
-import { journey, progress, lookAhead, heading, distance, angle } from './journey.js'
+import { journey, progress, lookAhead, heading, distance, angle, frameBudget } from './journey.js'
+import { roadGraph, driveRoute, cartFits } from '../gameplay/navigation/drive.js'
 import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
 import './directions.css'
@@ -64,7 +65,9 @@ export function directions({
     failed,
     busy = false,
     // The line a photo is hiding.
-    framed
+    framed,
+    // The mapped ways as a network, made the first time someone drives.
+    roads
   const aerial = flightMarkers(cam, world.ground)
   function flight(place) {
     if (inCart()) return
@@ -137,13 +140,23 @@ export function directions({
   function unavailable(place, bike) {
     if (privateTerrace(place))
       return 'Public paths stop outside Bechtel. This private terrace is a separate view.'
-    if (inCart()) return 'Park the cart or leave your seat to start a walk or bike ride.'
+    if (inCart()) return 'No drive from here. Park the cart to walk there.'
     if (bike && place.code && rooms.location()?.code === place.code)
       return 'Indoor routes are on foot. Choose Walk.'
     if (bike) return 'No rideable path from here. Walk a few metres into the open and try again.'
     return 'No clear route from this spot. Step onto a nearby path and try again.'
   }
+  async function planDrive(place, signal) {
+    const goals = approaches(place)
+    if (!goals.length) return null
+    roads ??= roadGraph(paths)
+    const found = await driveRoute(roads, [p.x, p.z], goals, cartFits(world.blocked), frameBudget(signal))
+    if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
+    return null
+  }
   async function plan(place, bike, signal) {
+    // At the wheel, every trip is a drive.
+    if (inCart()) return planDrive(place, signal)
     const room = rooms.location()
     if (room && room.code === place.code && indoorTarget(room.code)) {
       return bike ? null : insidePath(room, place, p, performance.now())
@@ -176,6 +189,8 @@ export function directions({
     const { rest, metres } = progress(path.line, xy(here))
     // Avoid constructing a room schematic when only the HUD is visible.
     return {
+      drive: path.drive,
+      walk: path.walk,
       place: path.place,
       goal: path.goal,
       marker: { x: here.x, z: here.z, yaw: p.yaw },
@@ -190,13 +205,14 @@ export function directions({
       original: path,
     }
   }
-  function start(route, line) {
+  // `stay`: already travelling this way, so don't move or turn them.
+  function start(route, line, { stay = false } = {}) {
     if (route.original) {
       if (route.original !== path) return
       route = path
     }
     visible = line
-    if (route !== path && !route.indoor) {
+    if (route !== path && !route.indoor && !route.drive && !stay) {
       if (!depart(route.bike, route.flight)) return stop()
     }
     change(route)
@@ -239,29 +255,73 @@ export function directions({
     arrow.hidden = true
     summary.textContent = 'Step outside to continue'
   }
-  // A cart ride puts the walk on hold: keep the place, drop the line. Parking
-  // plans again from wherever the cart was left.
+  // A cart ride keeps the place and drives there if it can. Parking plans a
+  // walk again from wherever the cart was left.
   function wait() {
-    if (path.cart) return
     change({ place: path.place, paused: true, cart: true })
     arrow.hidden = true
     summary.textContent = 'Park to walk there'
   }
+  async function drive(place) {
+    const ticket = (request = new AbortController())
+    busy = true
+    summary.textContent = 'Finding a drive…'
+    let found
+    try {
+      found = await planDrive(place, ticket.signal)
+    } catch {
+      // Nothing to drive; the walk waits.
+    }
+    if (ticket.signal.aborted) return
+    busy = false
+    if (found && inCart()) change(found)
+    else summary.textContent = 'Park to walk there'
+  }
+  function ride(now) {
+    if (!path.drive) {
+      if (!path.cart) {
+        const place = path.place
+        wait()
+        drive(place)
+      }
+      return
+    }
+    if (dialog.open) return
+    const point = xy(p)
+    const { gap, rest, metres } = progress(path.line, point)
+    // Well off the line: look for another way from here.
+    if (gap > 9 && now >= next && !busy) {
+      next = now + 2500
+      return void drive(path.place)
+    }
+    remainder = { line: rest }
+    strip?.trim(metres)
+    const there = distance(point, path.line.at(-1)) < 6
+    arrow.hidden = there
+    arrow.style.transform =
+      'rotate(' + (heading(point, lookAhead(rest, point, true)) - p.yaw - Math.PI / 2) + 'rad)'
+    const message = there
+      ? 'Park here and walk ' + Math.ceil(path.walk) + ' m'
+      : 'Drive · ' + Math.ceil(metres + path.walk) + ' m'
+    if (summary.textContent !== message) summary.textContent = message
+  }
   // A photo only hides the line. Anything else hiding directions ends the trip.
   function frame() {
-    if (!document.body.classList.contains('photo')) return stop()
     if (!strip?.mesh.visible) return
     strip.mesh.visible = false
     framed = strip
   }
   function tick(now, mode, hide) {
     if (!path) return
-    if (inCart()) return wait()
-    if (hide) return frame()
+    if (hide && document.body.classList.contains('photo')) return frame()
     if (framed) {
       if (framed === strip && !busy) strip.mesh.visible = true
       framed = undefined
     }
+    if (inCart()) return ride(now)
+    if (hide) return stop()
+    // Out of the cart: the rest is on foot.
+    if (path.drive) change({ place: path.place, paused: true })
     if (dialog.open) return
     const local = rooms.location()
     if (!local && mode === 1) {
@@ -366,7 +426,7 @@ export function directions({
     tick,
     // Test the current position even between ticks (for example after a jump).
     get reachedEntrance() {
-      if (!path?.goal?.entry || path.flight || path.indoor || path.bike ||
+      if (!path?.goal?.entry || path.flight || path.indoor || path.bike || path.drive ||
           path.finish || busy || failed) return
       if (distance(xy(p), path.goal.position) < walkRadius(path.goal)) return path.place
     },

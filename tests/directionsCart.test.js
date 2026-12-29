@@ -62,18 +62,21 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const place = { name: 'Braun Gym', i: 3 }
-function trip() {
+const place = { name: 'Braun Gym', x: 40, z: 2 }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+function trip(start = {}, paths = []) {
   const state = { cart: false }
+  const depart = vi.fn(() => true)
+  const player = { x: 0, z: 0, yaw: Math.PI / 2 }
   const nav = directions({
-    p: { x: 0, z: 0, yaw: 0 },
+    p: player,
     cam: {},
     scene: {},
-    paths: [],
+    paths,
     rooms: { location: () => undefined },
-    world: { ground: () => 0 },
+    world: { ground: () => 0, blocked: () => false },
     origin: () => undefined,
-    depart: () => true,
+    depart,
     invalidate() {},
     openMap() {},
     inCart: () => state.cart,
@@ -88,14 +91,16 @@ function trip() {
       bike: false,
     },
     true,
+    start,
   )
-  return { nav, state, hud, summary: () => hud.querySelector('em').textContent }
+  return { nav, state, depart, player, hud, summary: () => hud.querySelector('em').textContent }
 }
 
-test('getting into a cart keeps the destination and takes down the line', () => {
+test('getting into a cart keeps the destination and takes down the line', async () => {
   const { nav, state, hud, summary } = trip()
   state.cart = true
   nav.tick(100, 2, true)
+  await settle()
   expect(nav.running).toBe(true)
   expect(nav.active).toMatchObject({ place, paused: true, cart: true })
   expect(nav.line).toBeUndefined()
@@ -104,20 +109,22 @@ test('getting into a cart keeps the destination and takes down the line', () => 
   expect(ribbons[0].dispose).toHaveBeenCalled()
 })
 
-test('a later frame in the cart changes nothing', () => {
+test('a later frame in the cart changes nothing', async () => {
   const { nav, state } = trip()
   state.cart = true
   nav.tick(100, 2, true)
+  await settle()
   const kept = nav.active
   expect(kept).toBeTruthy()
   nav.tick(200, 2, true)
   expect(nav.active).toBe(kept)
 })
 
-test('parking looks for a new walk to the same place', () => {
+test('parking looks for a new walk to the same place', async () => {
   const { nav, state, summary } = trip()
   state.cart = true
   nav.tick(100, 2, true)
+  await settle()
   state.cart = false
   nav.tick(200, 0, false)
   expect(summary()).toBe('Finding a new path…')
@@ -143,4 +150,42 @@ test('starting a game still ends the route', () => {
   nav.tick(100, 0, true)
   expect(nav.running).toBe(false)
   expect(hud.hidden).toBe(true)
+})
+
+test('a line offered to someone already on their way leaves them as they are', () => {
+  expect(trip().depart).toHaveBeenCalledWith(false, undefined)
+  const { nav, depart } = trip({ stay: true })
+  expect(depart).not.toHaveBeenCalled()
+  expect(nav.running).toBe(true)
+})
+
+// A walk along the road to the door.
+const road = [[[[0, 0], [40, 0]], 6, 'service']]
+
+test('where a cart can go, the trip becomes a drive to near the door', async () => {
+  const { nav, state, player, hud, summary, depart } = trip({}, road)
+  depart.mockClear()
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  expect(nav.active).toMatchObject({ place, drive: true })
+  nav.tick(200, 2, true)
+  expect(nav.line.line.at(-1)).toEqual([40, 0])
+  expect(summary()).toBe('Drive · 42 m')
+  player.x = 38
+  nav.tick(300, 2, true)
+  expect(summary()).toBe('Park here and walk 2 m')
+  expect(hud.hidden).toBe(false)
+  expect(depart).not.toHaveBeenCalled()
+  state.cart = false
+  nav.tick(400, 0, false)
+  expect(summary()).toBe('Finding a new path…')
+  expect(nav.active).toMatchObject({ place, bike: false })
+})
+
+test('a destination chosen at the wheel is planned as a drive', async () => {
+  const { nav, state } = trip({}, road)
+  state.cart = true
+  const route = await nav.plan(place, false, new AbortController().signal)
+  expect(route).toMatchObject({ place, drive: true })
 })

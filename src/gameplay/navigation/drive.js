@@ -1,0 +1,187 @@
+// Driving guidance along the mapped walks and roads. It never crosses stairs,
+// checks the cart's footprint, and leaves the last stretch to be walked.
+import { cartHalfLength, cartHalfWidth } from '../../cartStops.js'
+
+// Roads before paths, so a cart keeps off narrow walks when it can.
+const weight = { service: 1, residential: 1, unclassified: 1, tertiary: 1, secondary: 1.1 }
+const walkway = 1.35
+const reach = 30 // metres from the cart to the nearest mapped way
+const door = 90 // and from the way to a door
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+const key = (x, z) => Math.round(x * 2) + ',' + Math.round(z * 2)
+
+/** Join the mapped lines into one network of vertices. */
+export function roadGraph(paths) {
+  const nodes = [],
+    edges = [],
+    index = new Map(),
+    segments = []
+  const node = ([x, z]) => {
+    const k = key(x, z)
+    if (!index.has(k)) {
+      index.set(k, nodes.length)
+      nodes.push([x, z])
+      edges.push(new Map())
+    }
+    return index.get(k)
+  }
+  const join = (a, b, cost) => {
+    if (a === b || edges[a].has(b)) return
+    edges[a].set(b, cost)
+    edges[b].set(a, cost)
+    segments.push([a, b])
+  }
+  for (const [line, , kind] of paths) {
+    if (kind === 'steps') continue
+    for (let i = 1; i < line.length; i++) {
+      const a = node(line[i - 1]),
+        b = node(line[i])
+      join(a, b, distance(nodes[a], nodes[b]) * (weight[kind] ?? walkway))
+    }
+  }
+  // A line drawn just short of the walk it meets still meets it.
+  const ends = nodes.map((_, i) => i).filter((i) => edges[i].size === 1)
+  for (const i of ends) {
+    let best,
+      near = 3
+    for (let j = 0; j < nodes.length; j++) {
+      const d = distance(nodes[i], nodes[j])
+      if (j !== i && d < near && !edges[i].has(j)) [best, near] = [j, d]
+    }
+    if (best !== undefined) join(i, best, near * walkway)
+  }
+  return { nodes, edges, segments }
+}
+
+function project([x, z], [a, b], [u, v]) {
+  const dx = u - a,
+    dz = v - b
+  const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)))
+  return [a + t * dx, b + t * dz]
+}
+
+// The closest points of the network to somewhere, one per nearby segment.
+function onto(graph, point, within, most) {
+  return graph.segments
+    .map(([a, b]) => {
+      const at = project(point, graph.nodes[a], graph.nodes[b])
+      return { at, a, b, d: distance(point, at) }
+    })
+    .filter((s) => s.d <= within)
+    .sort((x, y) => x.d - y.d)
+    .slice(0, most)
+}
+
+// Cheapest way from the start points to any finish, skipping known bad edges.
+function search(graph, starts, finishes, excluded) {
+  const cost = new Map(),
+    from = new Map(),
+    open = []
+  const push = (id, c, parent) => {
+    if (c >= (cost.get(id) ?? Infinity)) return
+    cost.set(id, c)
+    from.set(id, parent)
+    let i = open.push([c, id]) - 1
+    while (i && open[(i - 1) >> 1][0] > c) {
+      ;[open[i], open[(i - 1) >> 1]] = [open[(i - 1) >> 1], open[i]]
+      i = (i - 1) >> 1
+    }
+  }
+  const pop = () => {
+    const top = open[0],
+      last = open.pop()
+    if (open.length) {
+      open[0] = last
+      for (let i = 0; ; ) {
+        let c = 2 * i + 1
+        if (c >= open.length) break
+        if (c + 1 < open.length && open[c + 1][0] < open[c][0]) c++
+        if (open[c][0] >= open[i][0]) break
+        ;[open[i], open[c]] = [open[c], open[i]]
+        i = c
+      }
+    }
+    return top
+  }
+  starts.forEach((s, i) => {
+    for (const end of [s.a, s.b]) push(end, s.d + distance(s.at, graph.nodes[end]), -1 - i)
+  })
+  let best
+  while (open.length) {
+    const [c, id] = pop()
+    if (c > cost.get(id)) continue
+    if (best && c >= best.total) break
+    for (const [j, f] of finishes.entries()) {
+      if (id !== f.a && id !== f.b) continue
+      const total = c + distance(graph.nodes[id], f.at) + f.d * 3
+      if (!best || total < best.total) best = { total, id, finish: j }
+    }
+    for (const [next, step] of graph.edges[id])
+      if (!excluded.has(id + ':' + next)) push(next, c + step, id)
+  }
+  if (!best) return
+  const ids = []
+  let id = best.id
+  for (; id >= 0; id = from.get(id)) ids.unshift(id)
+  return { ids, start: -1 - id, finish: best.finish }
+}
+
+/**
+ * @param {ReturnType<typeof roadGraph>} graph
+ * @param {[number,number]} from  the cart
+ * @param {{position:[number,number], name?:string}[]} goals  doors or viewpoints
+ * @param {(a:number[], b:number[]) => boolean} fits  can the cart go straight a to b
+ * @returns {Promise<{line:number[][], goal:object, walk:number, metres:number}|null>}
+ */
+export async function driveRoute(graph, from, goals, fits, pause = async () => {}) {
+  const starts = onto(graph, from, reach, 6).filter((s) => fits(from, s.at))
+  const finishes = goals.flatMap((goal) =>
+    onto(graph, goal.position, door, 4).map((s) => ({ ...s, goal })),
+  )
+  if (!starts.length || !finishes.length) return null
+  const excluded = new Set()
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const found = search(graph, starts, finishes, excluded)
+    if (!found) return null
+    const finish = finishes[found.finish]
+    const points = [starts[found.start].at, ...found.ids.map((i) => graph.nodes[i]), finish.at]
+    let blocked
+    for (let i = 1; i < points.length && blocked === undefined; i++) {
+      await pause()
+      if (distance(points[i - 1], points[i]) > 0.3 && !fits(points[i - 1], points[i])) blocked = i
+    }
+    if (blocked !== undefined) {
+      const a = found.ids[blocked - 2],
+        b = found.ids[blocked - 1]
+      if (a !== undefined && b !== undefined) excluded.add(a + ':' + b).add(b + ':' + a)
+      else if (a === undefined) starts.splice(found.start, 1)
+      else finishes.splice(found.finish, 1)
+      if (!starts.length || !finishes.length) return null
+      continue
+    }
+    const line = [from, ...points].filter((p, i, all) => !i || distance(p, all[i - 1]) > 0.3)
+    let metres = 0
+    for (let i = 1; i < line.length; i++) metres += distance(line[i - 1], line[i])
+    return { line, goal: finish.goal, walk: finish.d, metres }
+  }
+  return null
+}
+
+/** Whether the cart's footprint stays clear along a straight stretch. */
+export function cartFits(blocked) {
+  // Samples close enough together that a bollard cannot slip between them.
+  const rows = [-1, -0.5, 0, 0.5, 1].map((v) => v * cartHalfWidth)
+  const step = 0.3
+  return (a, b) => {
+    const d = distance(a, b)
+    const fx = (b[0] - a[0]) / (d || 1),
+      fz = (b[1] - a[1]) / (d || 1)
+    // The body hangs over both ends of the drive.
+    for (let s = -cartHalfLength; ; s += step) {
+      const along = Math.min(s, d + cartHalfLength)
+      for (const side of rows)
+        if (blocked(a[0] + fx * along - fz * side, a[1] + fz * along + fx * side)) return false
+      if (along === d + cartHalfLength) return true
+    }
+  }
+}

@@ -96,7 +96,7 @@ function follows(points, start, end) {
   return true
 }
 
-function frameBudget(signal) {
+export function frameBudget(signal) {
   let then = performance.now()
   return async () => {
     signal?.throwIfAborted()
