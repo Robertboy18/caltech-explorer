@@ -99,9 +99,11 @@ export function directions({
     aerial.hide()
     strip?.dispose()
     strip = undefined
+    const leaving = path?.place
     path = stripPath
     pending = undefined
-    memory.keep(path?.place)
+    // A race line coming down says nothing about where the visitor was headed.
+    if (path || !leaving?.race) memory.keep(path?.place)
     remainder = undefined
     arrived = undefined
     next = 0
@@ -156,9 +158,11 @@ export function directions({
     const goals = approaches(place)
     if (!goals.length) return null
     roads ??= roadGraph(paths)
-    // The cart's own collision rule where given; else a rider's, which is close.
+    // The cart's own collision rule where given. A rider's pads 10 cm less, so
+    // with that one the probes reach that much further out.
     const solid = world.cartBlocked ?? ((x, z) => world.bikeBlocked(x, z, false))
-    const found = await driveRoute(roads, [p.x, p.z], goals, cartFits(solid), frameBudget(signal))
+    const fits = cartFits(solid, world.cartBlocked ? 0 : 0.1)
+    const found = await driveRoute(roads, [p.x, p.z], goals, fits, frameBudget(signal))
     if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
     return null
   }
@@ -275,12 +279,28 @@ export function directions({
     }
     if (ticket.signal.aborted) return
     busy = false
+    // How soon to look again outlives the change of line.
+    const wait = next
     if (found && inCart()) change(found)
-    else summary.textContent = 'Park to walk there'
+    else {
+      // The old line no longer leads anywhere from here.
+      if (path.drive) change({ place, paused: true, cart: true, from: xy(p) })
+      arrow.hidden = true
+      summary.textContent = 'Park to walk there'
+    }
+    next = wait
   }
   // A cart ride keeps the place and drives there if it can. Parking plans a
   // walk again from wherever the cart was left.
   function ride(now) {
+    // Only the driver is given a drive. A passenger's own place waits for them.
+    if (document.body.classList.contains('cart-passenger')) {
+      if (path.riding) return
+      change({ place: path.place, paused: true, cart: true, riding: true })
+      arrow.hidden = true
+      summary.textContent = 'Riding along'
+      return
+    }
     if (!path.drive) {
       const here = xy(p)
       // A walk still being planned is dropped by the change below. After a
@@ -304,7 +324,8 @@ export function directions({
     }
     remainder = { line: rest }
     strip?.trim(metres)
-    const there = distance(point, path.line.at(-1)) < 6
+    // A racer stays at the wheel: the gate counts from the cart.
+    const there = !path.place.race && distance(point, path.line.at(-1)) < 6
     arrow.hidden = there
     arrow.style.transform =
       'rotate(' + (heading(point, lookAhead(rest, point, true)) - p.yaw - Math.PI / 2) + 'rad)'

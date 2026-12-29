@@ -71,3 +71,8 @@ test('damaged or missing storage is no trouble', () => {
   expect(() => memory.keep({ slug: 'beckman' })).not.toThrow()
   expect(memory.recall()).toBeUndefined()
 })
+
+test('a restored place keeps its whole name', () => {
+  expect(placeFor('aws')).toMatchObject({ name: 'AWS Center for Quantum Computing' })
+  expect(placeFor('aws').short).toBeUndefined()
+})

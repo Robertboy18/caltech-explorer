@@ -153,9 +153,16 @@ function ban(banned, ids, i, start, finish) {
 export async function driveRoute(graph, from, goals, fits, pause = async () => {}) {
   // Pulling onto the way from just beside it is the driver's business; only a
   // longer approach has to be clear end to end.
-  const starts = onto(graph, from, reach)
-    .filter((s) => s.d < 2.5 || fits(from, s.at))
-    .slice(0, 6)
+  const starts = []
+  for (const s of onto(graph, from, reach)) {
+    if (starts.length === 6) break
+    if (s.d >= 2.5) {
+      // A collision check is the slow part; let a frame through between them.
+      await pause()
+      if (!fits(from, s.at)) continue
+    }
+    starts.push(s)
+  }
   const finishes = goals.flatMap((goal, g) =>
     onto(graph, goal.position, door)
       .slice(0, 4)
@@ -179,6 +186,8 @@ export async function driveRoute(graph, from, goals, fits, pause = async () => {
       continue
     }
     const line = [from, ...points].filter((p, i, all) => !i || distance(p, all[i - 1]) > 0.3)
+    // Already there: a line still has two ends.
+    if (line.length < 2) line.push(finish.at)
     let metres = 0
     for (let i = 1; i < line.length; i++) metres += distance(line[i - 1], line[i])
     return { line, goal: finish.goal, walk: finish.d, metres }
@@ -190,9 +199,10 @@ export async function driveRoute(graph, from, goals, fits, pause = async () => {
  * Whether the cart can go straight from a to b, probed where its own collision
  * test probes. `blocked` pads each point as that test does.
  */
-export function cartFits(blocked) {
-  const rows = [-cartHalfWidth / 2, 0, cartHalfWidth / 2]
-  const overhang = cartHalfLength * 0.8
+export function cartFits(blocked, margin = 0) {
+  const side = cartHalfWidth / 2 + margin
+  const rows = [-side, 0, side]
+  const overhang = cartHalfLength * 0.8 + margin
   // Close enough together that a bollard cannot slip between samples.
   const step = 0.3
   return (a, b) => {

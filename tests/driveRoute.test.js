@@ -89,3 +89,20 @@ test('the campus walks take a cart from its stand to most tour stops', async () 
   }
   expect(reached / keys.length).toBeGreaterThan(0.9)
 })
+
+test('a cart already at the end still gets a line with two ends', async () => {
+  const route = await driveRoute(straight, [30, 0.1], [{ position: [30, 0] }], clear)
+  expect(route.line.length).toBeGreaterThanOrEqual(2)
+})
+
+test('planning lets the page breathe between collision checks', async () => {
+  const many = roadGraph(Array.from({ length: 12 }, (_, i) => [[[0, i * 2], [40, i * 2]], 2, 'footway']))
+  let checks = 0, sinceBreath = 0, longest = 0
+  await driveRoute(many, [5, 5], [{ position: [38, 10] }], () => {
+    checks++
+    longest = Math.max(longest, ++sinceBreath)
+    return true
+  }, async () => (sinceBreath = 0))
+  expect(checks).toBeGreaterThan(3)
+  expect(longest).toBeLessThanOrEqual(1)
+})

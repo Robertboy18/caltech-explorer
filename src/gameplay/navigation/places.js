@@ -19,7 +19,6 @@ export function placeFor(key) {
   return {
     stop: key,
     name: stop.name,
-    short: stop.name.slice(0, 21).trim(),
     code: stop.code,
     x,
     z,

@@ -277,3 +277,80 @@ test('a trip set aside can be taken up again from wherever they stand', () => {
   expect(nav.running).toBe(true)
   expect(depart).not.toHaveBeenCalled()
 })
+
+const racing = { name: 'Gate 1', x: 40, z: 0, passing: true, race: true }
+
+test('taking a race line down leaves the visitor\u2019s own destination stored', () => {
+  const memory = { keep: vi.fn(), recall: () => undefined }
+  const { nav } = trip(null, [], { memory })
+  nav.resume(racing)
+  memory.keep.mockClear()
+  nav.stop()
+  expect(memory.keep).not.toHaveBeenCalled()
+})
+
+test('a racer is never told to park and walk', async () => {
+  const { nav, state, player, summary } = trip(null, road)
+  state.cart = true
+  nav.start(await nav.plan(racing, false, new AbortController().signal), true, { stay: true })
+  player.x = 38
+  nav.tick(100, 2, true)
+  expect(summary()).toBe('Drive · 2 m')
+})
+
+test('a passenger keeps their own destination for later, without being given a drive', async () => {
+  const { nav, state, summary } = trip({}, road)
+  body.classList.add('cart-passenger')
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  nav.tick(5000, 2, true)
+  expect(summary()).toBe('Riding along')
+  expect(nav.destination).toBe(place)
+  expect(nav.line).toBeUndefined()
+  state.cart = false
+  body.classList.remove('cart-passenger')
+  nav.tick(6000, 0, false)
+  expect(summary()).toBe('Finding a new path…')
+})
+
+test('off the line, another way is looked for no more often than every few seconds', async () => {
+  const { nav, state, player, summary } = trip({}, road)
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  expect(nav.active.drive).toBe(true)
+  player.z = 12
+  nav.tick(5000, 2, true)
+  await settle()
+  const second = nav.active.original
+  player.z = 24
+  nav.tick(5100, 2, true)
+  await settle()
+  expect(nav.active.original).toBe(second)
+  expect(summary()).not.toBe('Finding a drive…')
+})
+
+test('with no way from where the cart now is, the old line comes down', async () => {
+  const { nav, state, player, summary } = trip({}, road)
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  player.z = 300
+  nav.tick(5000, 2, true)
+  await settle()
+  nav.tick(5100, 2, true)
+  expect(nav.line).toBeUndefined()
+  expect(summary()).toBe('Park to walk there')
+  expect(nav.destination).toBe(place)
+})
+
+test('without the cart\u2019s own rule, a gap only a bike fits is not driven', async () => {
+  // A passage 1.66 m wide, as the bike's padded rule sees it.
+  const world = { ground: () => 0, blocked: () => true, bikeBlocked: (x, z) => Math.abs(z) > 0.41 }
+  const { nav, state, summary } = trip({}, road, { world })
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  expect(summary()).toBe('Park to walk there')
+})
