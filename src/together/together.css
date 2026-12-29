@@ -143,9 +143,15 @@ body.indoors #room-flash {
 #room-panel input::placeholder {
   color: #a6b3c0;
 }
+/* With Tour and Phone there can be five, and counts beside them. They have to
+   fit a narrow phone, on a second row if it comes to that. */
+.room-tabs {
+  flex-wrap: wrap;
+  gap: 2px;
+}
 #room-panel .room-tabs button {
   flex: 1;
-  padding: 10px 6px;
+  padding: 10px 2px;
   background: none;
   position: relative;
   color: #b3c5d4;
