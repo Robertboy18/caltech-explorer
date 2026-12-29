@@ -1,3 +1,4 @@
+import { musicContext } from './app/musicContext'
 import { frameHud } from './ui/frameHud'
 import { spaceAt } from './buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
@@ -1108,15 +1109,17 @@ const catalog = typeof __GAME_SCORE__ === 'undefined' ? null : __GAME_SCORE__
 const query = new URLSearchParams(location.search)
 const audition = catalog?.games.find(g => g.key === query.get('game'))
 const recording = audition && catalog.tracks.find(t => t.id === query.get('score'))
+const musicActivity = () => match.musicActivity ?? games.musicActivity
 const gameMusic = catalog && {
   create: gameScore,
   catalog,
-  activity: () => match.musicActivity ?? games.musicActivity,
+  activity: musicActivity,
   sprintTime: () => games.sprintTime,
   trial: {},
 }
 music = campusMusic($('#music'), () => ({ ms: syncClock && speed === 1 && !customs.active ? Date.now() : ms, speed,
-  held: !!games.running && speed !== 1 }), gameMusic)
+  held: !!games.running && speed !== 1 }), gameMusic,
+  musicContext(p, () => rooms.location()?.code, () => mode === 1, musicActivity, () => customs.active))
 musicOutput = music.output
 document
   .querySelectorAll('.mode')
