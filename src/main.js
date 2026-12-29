@@ -1595,7 +1595,6 @@ function frame(now) {
       : s
   bank += (-tilt * 0.24 - bank) * Math.min(1, dt * 7)
   if (fleet.update(p, social?.passenger)) {
-    if (dialog.open) $('#atlas canvas')?.dispatchEvent(new Event('parkingchange'))
     renderer.shadowMap.needsUpdate = true
     drawn = null
   }

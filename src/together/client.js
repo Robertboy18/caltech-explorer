@@ -417,6 +417,10 @@ export function together(api) {
         dismount()
     } else if (fleet.parked(p.x, p.z, .22, clearance)) dismount()
   }
+  // The animation loop pauses while the full map is open.
+  function refreshParking() {
+    document.querySelector('dialog[open] #atlas canvas')?.dispatchEvent(new Event('parkingchange'))
+  }
   function release() {
     if (!saved) return
     releasing = null
@@ -429,6 +433,7 @@ export function together(api) {
       fleet.place(i, saved[i])
     }
     saved = null
+    refreshParking()
     clearVehicleOverlap()
   }
   function park(reject = false) {
@@ -458,13 +463,17 @@ export function together(api) {
       releasing = null
       disembark()
     }
+    let changed = false
     for (const [i, c] of state.carts.entries()) {
       const car = fleet.models[i]
+      if (!!car.occupied !== !!c.driver ||
+          (!c.driver && (car.position.x !== c.x || car.position.z !== c.z))) changed = true
       if (!c.driver || (c.driver === id && !seat) || !car.occupied) fleet.place(i, c)
       car.occupied = c.driver
       steering(car, c.passenger ? -0.3025 : 0)
       car.seatX = c.passenger ? (c.passenger === id ? 0.3025 : -0.3025) : 0
     }
+    if (changed) refreshParking()
     if (index < 0 || releasing) return
     if (!seat) {
       // A stale grant must not pull a visitor back after a jump or mode change.
