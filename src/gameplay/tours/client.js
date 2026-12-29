@@ -26,7 +26,9 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     wanted = false,
     asked = false,
     retryAt = 0,
-    dismissed
+    dismissed,
+    // The trip that was running when a line was asked for that could not start.
+    over
 
   const member = () => !!tour?.members.includes(self)
   const mine = () => !!destination && navigation.active?.place === destination
@@ -39,8 +41,12 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     destination = undefined
   }
 
+  // A trip chosen by the visitor, which the line must leave alone.
+  const busy = () => navigation.running && !mine() && !(over && navigation.destination === over)
+
   async function plan(kind) {
     wanted = false
+    const had = navigation.destination
     const place = (destination = destinationFor(tour.stops[tour.index]))
     const request = (planning = new AbortController())
     let path
@@ -55,9 +61,12 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     if (request.signal.aborted) return
     planning = undefined
     // They may have set off somewhere of their own while we looked.
-    if (!asked && navigation.running && !mine()) return
+    const current = navigation.destination
+    if (current && current !== had && !mine()) return
+    if (!asked && busy()) return
     if (path && ready() === kind) {
       asked = false
+      over = undefined
       navigation.start(path, true, { stay: true })
     } else {
       // Only the request itself may replace their trip, not a later retry.
@@ -78,6 +87,7 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
         step = key
         wanted = !!key
         asked = false
+        over = undefined
         retryAt = 0
       }
       if (key && tour.here.includes(self)) {
@@ -87,7 +97,7 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     },
     tick() {
       if (!wanted || planning || !member() || now() < retryAt) return
-      if (!asked && navigation.running && !mine()) return
+      if (!asked && busy()) return
       const kind = ready()
       if (kind) plan(kind)
     },
@@ -99,6 +109,7 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
       wanted = true
       retryAt = 0
       asked = !!ready()
+      over = asked ? undefined : navigation.destination
       return asked
     },
     /** @param {boolean} [rejoining]  the link dropped and is being made again */
@@ -111,6 +122,13 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     },
     dismiss() {
       dismissed = tour?.id
+    },
+    /** Draw the line to the current stop again, after something else took it down. */
+    again() {
+      if (!step || tour.here.includes(self)) return
+      wanted = true
+      asked = false
+      retryAt = 0
     },
     view() {
       if (!tour) return null

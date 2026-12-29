@@ -29,6 +29,9 @@ export function raceSection(root, view, { isHost, actions }) {
   const where = view.phase === 'open' ? `${view.entrants.length} waiting` : 'under way'
   root.append(el(doc, 'p', { class: 'room-intro', text: `${view.name} · ${where}` }))
   if (view.phase === 'open' && !view.in) root.append(button('Join race', actions.join, 'room-action'))
+  // A host who is not racing has no card to start it from.
+  if (view.phase === 'open' && !view.in && view.canStart)
+    root.append(button('Start race', actions.start, 'room-action'))
   if (isHost || (view.hosting && view.phase === 'open'))
     root.append(button('Cancel race', actions.cancel, 'room-exit'))
 }

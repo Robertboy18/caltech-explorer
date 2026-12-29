@@ -178,6 +178,7 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   // Whether standing where I am should put me in the match.
   const pulled = () => running() && !stale() && !mine() && !soloActive() && canPlay() && !full(record) &&
+    !room()?.racing?.() &&
     ![waived, dismissed, watching].includes(record.id) &&
     outsideBy(court(record.pitch, record.format), p.x, p.z) <= joinsWithin
 

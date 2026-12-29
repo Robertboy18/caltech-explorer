@@ -1,7 +1,7 @@
 // The few DOM habits the match's cards, bar and buttons share.
 
-// A finger lifted this far from the middle of a button has thought better of it.
-const slidOff = 60
+// A finger lifted this far off a button has thought better of it.
+const slidOff = 30
 
 /**
  * A new element. `class` and `text` set the class and words, `on...` a handler,
@@ -37,7 +37,9 @@ export function attribute(node, name, value) {
 
 function off(button, e) {
   const box = button.getBoundingClientRect()
-  return Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) > slidOff
+  // Measured from the edge: a card's one button spans its whole width.
+  const past = (at, from, size) => Math.max(from - at, 0, at - from - size)
+  return Math.hypot(past(e.clientX, box.left, box.width), past(e.clientY, box.top, box.height)) > slidOff
 }
 
 /**

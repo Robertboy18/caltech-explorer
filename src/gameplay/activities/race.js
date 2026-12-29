@@ -1,15 +1,16 @@
 // A visitor's side of a race: a line to where they go next, drawn with the
 // simulator's own directions, and the card that follows the race through.
-import { courses, radius } from './courses.js'
+import { courses, onStart } from './courses.js'
 import { placeFor } from '../navigation/places.js'
 
 const modes = { walk: 'on foot', bike: 'by bike', cart: 'by cart', hoops: 'at the gym' }
 const out = { start: 'missed the start', jumped: 'disqualified', quit: 'quit', left: 'left' }
 
 export function clockText(ms) {
-  const seconds = ms / 1000
-  if (seconds < 60) return `${seconds.toFixed(1)} s`
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`
+  // Round first, so that sixty seconds is shown as the next minute.
+  const tenths = Math.round(ms / 100)
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`
 }
 
 /** A race this visitor is still in, with the clock going or about to. */
@@ -24,13 +25,15 @@ export const underWay = (view) =>
  * @param {() => 'walk'|'bike'|'drive'|'fly'|null} c.ready  how a line could start now
  * @param {() => {x:number, z:number}|null|undefined} c.where  this visitor
  * @param {() => number} c.roomNow  the room's clock
+ * @param {() => void} [c.over]  the race's line is down and nothing of the visitor's replaced it
  */
-export function raceClient({ send, navigation, ready, where, roomNow, now = () => performance.now() }) {
+export function raceClient({ send, navigation, ready, where, roomNow, over, now = () => performance.now() }) {
   let race = null,
     self,
     roomHost,
     // The trip the race's line replaced, to take up again afterwards.
     before,
+    drew = false,
     step,
     target,
     destination,
@@ -51,9 +54,13 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
     destination = undefined
   }
 
+  // Only the visitor's own trip comes back. A tour or relay draws its own line
+  // again, for wherever it has moved on to.
   function takeUpAgain(untouched) {
-    if (before && untouched) navigation.resume(before)
+    if (untouched && before && !before.stale) navigation.resume(before)
+    else if (untouched && drew) over?.()
     before = undefined
+    drew = false
   }
 
   // The next place to make for, if this visitor is still racing.
@@ -68,11 +75,10 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
   }
 
   // Already where the line would lead, before there is anything to pass.
-  const there = ({ key, at }) => {
+  const there = ({ key }) => {
     const here = where()
     if (key === 'gym') return !!here?.room?.startsWith('003')
-    if (key !== 'start' || !here) return false
-    return Math.hypot(here.x - at[0], here.z - at[1]) <= radius[courses[race.course].mode].start
+    return key === 'start' && !!here && !here.room && onStart(courses[race.course], here)
   }
 
   async function plan(kind) {
@@ -93,7 +99,8 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
     if (path) {
       target = undefined
       const current = navigation.destination
-      if (current && !current.race) before = current
+      if (current && !current.race && !current.passing) before = current
+      drew = true
       navigation.start(path, true, { stay: true })
     } else retryAt = now() + 3000
   }
@@ -148,6 +155,12 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
       if (!goal) takeUpAgain(untouched)
     },
     tick() {
+      // On the start line the way there has done its job, and would only say
+      // to get out and walk.
+      if ((target ?? destination) && step?.endsWith(':start') && there({ key: 'start' })) {
+        drop()
+        target = undefined
+      }
       if (!target || planning || now() < retryAt) return
       const kind = ready()
       if (kind) plan(kind)
@@ -191,10 +204,13 @@ function lines(view, name) {
     if (hoops) return [`Shoot five at Braun Gym · ${clockText(view.elapsed)}`]
     return [`Gate ${Math.min((view.gate ?? 0) + 1, view.total)} of ${view.total} · ${clockText(view.elapsed)}`]
   }
-  return view.results.map((r, i) =>
+  // Equal results share a place.
+  const beats = (a, b) => (hoops ? a > b : a < b)
+  const place = (time) => 1 + view.results.filter((o) => o.time !== undefined && beats(o.time, time)).length
+  return view.results.map((r) =>
     r.time === undefined
       ? `${name(r.id)} · ${out[r.out] ?? 'did not finish'}`
-      : `${i + 1}. ${name(r.id)} · ${score(r.time)}`,
+      : `${place(r.time)}. ${name(r.id)} · ${score(r.time)}`,
   )
 }
 

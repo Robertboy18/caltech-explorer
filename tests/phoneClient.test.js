@@ -97,3 +97,27 @@ test('with phones off nothing waits to be answered', () => {
   phone.sync(view({ off: true, contacts: [{ id: 3, state: 'asked' }] }), 1)
   expect(phone.unread()).toBe(0)
 })
+
+test('news stops waiting once it is dealt with', () => {
+  const { phone } = setup()
+  phone.receive({ from: 2, to: 1, text: 'Hi' })
+  expect(phone.pending({ kind: 'text', from: 2 })).toBe(true)
+  phone.open(2)
+  expect(phone.pending({ kind: 'text', from: 2 })).toBe(false)
+  phone.sync(view({ contacts: [{ id: 3, state: 'asked' }] }), 1)
+  expect(phone.pending({ kind: 'asked', from: 3 })).toBe(true)
+  phone.sync(view({ contacts: [{ id: 3, state: 'ok' }] }), 1)
+  expect(phone.pending({ kind: 'asked', from: 3 })).toBe(false)
+})
+
+test('a refused text can be sent again after a moment', () => {
+  let time = 0
+  const send = vi.fn()
+  const phone = phoneClient({ send, news: () => {}, now: () => time })
+  phone.sync(view(), 1)
+  expect(phone.text(2, 'Hi')).toBe('sent')
+  time = 500
+  expect(phone.text(2, 'Hi')).toBe('waiting')
+  time = 1500
+  expect(phone.text(2, 'Hi')).toBe('sent')
+})

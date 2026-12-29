@@ -79,7 +79,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
   }
   function clearRelay() {
     planning?.abort()
-    if (relay) navigation.stopFor(relay)
+    if (relay) {
+      // Done with: a race that set this line aside must not put it back.
+      relay.stale = true
+      navigation.stopFor(relay)
+    }
     relay = null
   }
   function clear() {

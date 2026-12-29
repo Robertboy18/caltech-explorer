@@ -41,7 +41,12 @@ function choices(ctx, person) {
       ],
     }
   if (contact) return { note: 'Request sent', buttons: [['Cancel', () => phone.remove(person.id)], block] }
-  return { note: person.away ? 'Away' : '', buttons: [['Add', () => phone.invite(person.id)], block] }
+  if (ctx.quiet) return { note: person.away ? 'Away' : '', buttons: [block] }
+  // The room cannot put a request in front of someone who is away.
+  return {
+    note: person.away ? 'Away' : '',
+    buttons: [['Add', () => phone.invite(person.id), person.away], block],
+  }
 }
 
 function people(doc, root, ctx) {
@@ -49,7 +54,11 @@ function people(doc, root, ctx) {
   root.append(
     line(
       doc,
-      view.off ? 'The host has turned phones off.' : 'Private texts with people in this room. Nothing is saved.',
+      view.off
+        ? 'The host has turned phones off.'
+        : ctx.quiet
+          ? 'The host has muted you, so you cannot text.'
+          : 'Private texts with people in this room. Nothing is saved.',
       'room-intro',
     ),
   )
@@ -62,9 +71,10 @@ function people(doc, root, ctx) {
         'div',
         { class: 'room-player phone-person' },
         el(doc, 'div', {}, el(doc, 'strong', { text: person.name }), el(doc, 'small', { text: note })),
-        ...buttons.map(([label, press]) => {
+        ...buttons.map(([label, press, disabled]) => {
           const made = button(doc, label, press)
           made.setAttribute('data-key', `${label}-${person.id}`)
+          if (disabled) made.setAttribute('disabled', '')
           return made
         }),
       ),
@@ -100,11 +110,11 @@ function conversation(doc, root, ctx, person) {
     ctx.screen.refused = null
   }
   const send = el(doc, 'button', { type: 'submit', class: 'room-action', text: 'Send' })
-  if (person.away) send.setAttribute('disabled', '')
+  if (person.away || ctx.quiet) send.setAttribute('disabled', '')
   const form = el(doc, 'form', {}, field, send)
   form.onsubmit = (event) => {
     event.preventDefault()
-    if (person.away || !field.value.trim()) return
+    if (person.away || ctx.quiet || !field.value.trim()) return
     ctx.phone.write(person.id, field.value)
     if (ctx.phone.text(person.id, field.value) === 'refused') {
       ctx.screen.refused = person.id
@@ -129,6 +139,8 @@ export function phoneTab(root, ctx) {
   const person = ctx.others.find((p) => p.id === ctx.screen.with)
   const talking = person && !view.off && view.contacts.some((c) => c.id === person.id && c.state === 'ok')
   if (talking) return conversation(doc, root, ctx, person)
+  // Nothing is on screen to be read now.
   ctx.screen.with = null
+  ctx.phone.close()
   people(doc, root, ctx)
 }

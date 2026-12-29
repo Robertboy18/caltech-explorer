@@ -7,6 +7,8 @@ import './invite.css'
 
 // Seconds a notice stays.
 const stays = 5
+// A button that takes another's place ignores the rest of a double tap.
+const settles = 350
 
 /**
  * @typedef {object} Card
@@ -21,10 +23,10 @@ const stays = 5
 
 /**
  * @param {Element|undefined} root  the #hud element
- * @param {{id?:string, note?:string}} [ids]  another card needs its own
+ * @param {{id?:string, note?:string, now?:() => number}} [ids]  another card needs its own
  */
-export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote' } = {}) {
-  let node = null, key = '', lines = [], current = null
+export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote', now = () => performance.now() } = {}) {
+  let node = null, key = '', lines = [], current = null, replaced = -Infinity
   let note = null, left = 0
 
   function close() {
@@ -44,6 +46,9 @@ export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote
         finish: () => current?.[row]?.[i]?.press(),
       })
       if (name) made.setAttribute('aria-label', name)
+      // A finger only: a key or a screen reader cannot tap twice by accident.
+      const land = made.onpointerdown
+      made.onpointerdown = (e) => (now() - replaced >= settles ? land(e) : e.preventDefault())
       return made
     }
     const buttons = card.buttons.map(button('buttons'))
@@ -68,6 +73,7 @@ export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote
       if (!root || !card) return close()
       const made = `${card.key}/${card.lines.length}`
       if (made !== key) {
+        replaced = node ? now() : -Infinity
         close()
         build(card)
         key = made

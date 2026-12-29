@@ -1,6 +1,6 @@
 // A visitor's side of a race: where to go next, and what the card says.
 import { expect, test, vi } from 'vitest'
-import { raceClient, raceCard, underWay } from '../src/gameplay/activities/race'
+import { raceClient, raceCard, underWay, clockText } from '../src/gameplay/activities/race'
 import { courses } from '../src/gameplay/activities/courses'
 
 const dash = courses.dash
@@ -18,7 +18,9 @@ function setup(self = 1) {
   let time = 0,
     at = { x: 100, z: 100 },
     kind = 'walk'
+  const over = vi.fn()
   const race = raceClient({
+    over,
     send: (msg) => sent.push(msg),
     navigation,
     ready: () => kind,
@@ -29,6 +31,7 @@ function setup(self = 1) {
     race,
     sent,
     navigation,
+    over,
     time: (t) => (time = t),
     move: (x, z, room) => (at = { x, z, room }),
     travel: (k) => (kind = k),
@@ -275,5 +278,41 @@ test('someone in the air is pointed the way by air, to a start line or the gym',
     expect(t.navigation.plan).not.toHaveBeenCalled()
     expect(t.navigation.flight).toHaveBeenCalledOnce()
     expect(t.navigation.start).toHaveBeenCalledWith(expect.objectContaining({ flight: true }), true, { stay: true })
+  }
+})
+
+test('equal scores and equal times share a place', () => {
+  const t = setup()
+  t.sync(shoot({ entrants: [1, 2], go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 0, 2: 0 }, ended: 9000 }))
+  expect(card(t).lines).toEqual(['1. Quasar · 0 of 5', '1. Comet · 0 of 5'])
+})
+
+test('the clock carries the minute instead of showing sixty seconds', () => {
+  expect([59949, 59950, 119960, 179999].map(clockText)).toEqual(['59.9 s', '1:00.0', '2:00.0', '3:00.0'])
+})
+
+test('the line to the start comes down once they are on it', async () => {
+  const t = setup()
+  t.sync(open())
+  t.race.tick()
+  await t.settle()
+  const place = t.navigation.plan.mock.calls[0][0]
+  expect(t.navigation.stopFor).not.toHaveBeenCalled()
+  t.move(...dash.start)
+  t.race.tick()
+  expect(t.navigation.stopFor).toHaveBeenCalledWith(place)
+})
+
+test('a tour or relay line that was passing is not put back afterwards', async () => {
+  for (const passing of [{ passing: true }, { stale: true }]) {
+    const t = setup()
+    t.navigation.destination = { name: 'Red Door', ...passing }
+    t.navigation.start.mockImplementation((path) => (t.navigation.destination = path.place))
+    t.sync(open({ go: 0, gate: { 1: 0 } }))
+    t.race.tick()
+    await t.settle()
+    t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
+    expect(t.navigation.resume).not.toHaveBeenCalled()
+    expect(t.over).toHaveBeenCalledOnce()
   }
 })

@@ -67,6 +67,11 @@ export function phoneClient({ send, news, now = () => performance.now() }) {
       if (who !== undefined) return unread.get(who) ?? 0
       return [...unread.values()].reduce((sum, n) => sum + n, 0) + asked().length
     },
+    /** Whether something worth a card is still waiting to be dealt with. */
+    pending({ kind, from }) {
+      if (view.off) return false
+      return kind === 'text' ? unread.has(from) : asked().includes(from)
+    },
     draft: (who) => drafts.get(who) ?? '',
     write: (who, words) => drafts.set(who, words),
     open(who) {
@@ -87,7 +92,8 @@ export function phoneClient({ send, news, now = () => performance.now() }) {
       const text = cleanText(words)
       if (!text) return 'refused'
       const last = sending.get(id)
-      if (last?.text === text && now() - last.at < 3000) return 'waiting'
+      // Long enough to swallow a double tap, short enough to try again.
+      if (last?.text === text && now() - last.at < 1000) return 'waiting'
       sending.set(id, { text, at: now() })
       command('text', { id, text })
       return 'sent'

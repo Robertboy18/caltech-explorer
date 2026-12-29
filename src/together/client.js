@@ -137,6 +137,7 @@ export function together(api) {
     ready: travelling,
     where: () => pose(),
     roomNow: now,
+    over: () => tours.again(),
   })
   const heading = cartHeading({
     send: (msg) => active && send(msg),
@@ -169,7 +170,7 @@ export function together(api) {
     panel.refresh()
   }
   function phoneCard() {
-    if (!ring || phone.state().off || !phone.unread()) return (ring = null)
+    if (!ring || !phone.pending(ring)) return (ring = null)
     const { kind, from } = ring
     return {
       key: `phone-${kind}-${from}`,
@@ -640,6 +641,7 @@ export function together(api) {
     state = null
     tours.clear(rejoining)
     race.clear(rejoining)
+    if (!rejoining) waved = null
     document.body.classList.remove('racing')
     ring = null
     tourNotes.clear()
@@ -690,7 +692,8 @@ export function together(api) {
         const others = state.players
           .filter((v) => v.id !== id)
           .map((v) => ({ id: v.id, name: named(v.id), away: v.away }))
-        phoneTab(root, { phone, others, isHost, screen: phoneScreen, repaint: () => panel.refresh() })
+        const quiet = !!state.players.find((v) => v.id === id)?.quiet
+        phoneTab(root, { phone, others, isHost, quiet, screen: phoneScreen, repaint: () => panel.refresh() })
       },
     },
     tour: {
@@ -765,6 +768,8 @@ export function together(api) {
     get passenger() {
       return seat === 'passenger'
     },
+    // A runner beside a pitch is not to be pulled into the match.
+    racing: () => active && underWay(race.view()),
     blocks,
     separate,
     near,

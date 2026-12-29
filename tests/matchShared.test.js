@@ -312,3 +312,19 @@ describe('a match this page is too old or too new for', () => {
     expect(g.world.sent).toEqual([])
   })
 })
+
+describe('while a race is being run', () => {
+  test('standing near a pitch does not pull the runner into the match', () => {
+    const r = rig()
+    let racing = true
+    r.social.racing = () => racing
+    r.sync(record())
+    r.stand(0, field.halfWidth + 10)
+    r.run(8)
+    expect(r.actions()).toEqual(['watch'])
+    expect(r.text()).not.toContain('Joining in')
+    racing = false
+    r.run(0.1)
+    expect(r.text()).toContain('Joining in 5')
+  })
+})

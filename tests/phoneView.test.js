@@ -121,3 +121,31 @@ test('someone away cannot be texted just now', () => {
   submit(root, 'Hello')
   expect(sent).toEqual([])
 })
+
+test('a conversation that drops back to the list stops counting as read', () => {
+  const { phone, paint } = setup({ contacts: [{ id: 2, state: 'ok' }] })
+  const screen = { with: 2, draft: '' }
+  const root = fakeRoot()
+  const draw = () => {
+    root.replaceChildren()
+    phoneTab(root, { phone, others, isHost: false, screen, repaint: paint })
+  }
+  draw()
+  phone.sync({ off: true, contacts: [{ id: 2, state: 'ok' }], blocked: [] }, 1)
+  draw()
+  phone.sync({ off: false, contacts: [{ id: 2, state: 'ok' }], blocked: [] }, 1)
+  phone.receive({ from: 2, to: 1, text: 'Are you there?' })
+  expect(phone.unread(2)).toBe(1)
+})
+
+test('nobody away can be asked, and a muted visitor is told why nothing sends', () => {
+  const away = fakeRoot()
+  const phone = phoneClient({ send: () => {}, news: () => {} })
+  phone.sync({ off: false, contacts: [], blocked: [] }, 1)
+  phoneTab(away, { phone, others: [{ id: 2, name: 'Comet', away: true }], screen: {}, repaint() {} })
+  expect(button(away, 'Add').getAttribute('disabled')).toBe('')
+  const muted = fakeRoot()
+  phoneTab(muted, { phone, others, quiet: true, screen: {}, repaint() {} })
+  expect(texts(muted)).toContain('The host has muted you, so you cannot text.')
+  expect(button(muted, 'Add')).toBeUndefined()
+})

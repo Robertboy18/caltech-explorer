@@ -13,6 +13,9 @@ const tour = (extra) => ({
 function setup(kind = 'walk') {
   const nav = {
     active: null,
+    get destination() {
+      return this.active?.place
+    },
     running: false,
     plan: vi.fn(async (place) => ({ place })),
     flight: vi.fn((place) => ({ place, flight: true })),
@@ -233,4 +236,44 @@ test('a hidden card comes back on joining, and in another room', async () => {
   guide.clear()
   guide.sync(tour(), me)
   expect(guide.view().dismissed).toBe(false)
+})
+
+test('a line asked for indoors replaces the trip that was running when they asked', async () => {
+  const { nav, where, step, guide, settle } = setup()
+  nav.active = { place: { name: 'Their own walk' } }
+  nav.running = true
+  await step()
+  where.kind = null
+  expect(guide.show()).toBe(false)
+  where.kind = 'walk'
+  guide.tick()
+  await settle()
+  expect(nav.active.place.name).toBe('Red Door Café · Hameetman Center')
+})
+
+test('a place chosen while the tour line was being found is kept', async () => {
+  const { nav, step, guide, settle } = setup()
+  await step(tour({ members: [1] }))
+  guide.sync(tour(), me)
+  let found
+  nav.plan.mockImplementationOnce((place) => new Promise((resolve) => (found = () => resolve({ place }))))
+  expect(guide.show()).toBe(true)
+  guide.tick()
+  nav.active = { place: { name: 'My own choice' } }
+  nav.running = true
+  found()
+  await settle()
+  expect(nav.active.place.name).toBe('My own choice')
+})
+
+test('after a race takes the tour line down it is drawn again', async () => {
+  const { nav, step, guide, settle } = setup()
+  await step()
+  nav.active = null
+  nav.running = false
+  guide.again()
+  guide.tick()
+  await settle()
+  expect(nav.plan).toHaveBeenCalledTimes(2)
+  expect(nav.running).toBe(true)
 })

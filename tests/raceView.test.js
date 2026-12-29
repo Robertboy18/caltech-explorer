@@ -28,3 +28,8 @@ test('the opener can cancel until the start, the room host at any time', () => {
 test('others can join an open race', () => {
   expect(shown(view({ in: false, hosting: false }))).toEqual(['Join race'])
 })
+
+test('a room host who is not in the race can still call its start', () => {
+  expect(shown(view({ in: false, hosting: false, canStart: true }), true))
+    .toEqual(['Join race', 'Start race', 'Cancel race'])
+})
