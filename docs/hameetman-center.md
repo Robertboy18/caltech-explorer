@@ -40,6 +40,8 @@ Caltech’s [February 2019 opening report](https://www.caltech.edu/about/news/ca
 
 The [queue view at 3:54–3:56](https://www.youtube.com/watch?v=ymg4t6ud0Ac&t=234s), uploaded November 25, 2024, shows the display beyond the wall art, a silver menu stand and suspended track lights. The video establishes their order. The screen size, its mounting height and the menu position are estimates. The reflective display carries no inferred text. Check the order sign from both floor marks, then walk past the pastries to the separate pickup side. `tests/showcase.test.js` checks the sight line and `tests/marketGallery.test.js` checks fixture spacing.
 
+The [July 2024 queue photograph](https://s10.localdatacdn.com/ca/pasadena/3599667/original/O59TlFOrDa.jpg) shows grey ottomans with rounded corners and exposed metal legs beside the belt. The two silver menu stands face different lanes, with a shallower reading surface near the register. The cushion gaps, exposed leg height and stand angles are estimates. The model keeps the same seat heights, seat centers and floor obstacles as the shared room. Compare the line from `#room=051,main,3.51,-8.9,3.14,0` and the entrance end of the row from `#room=051,main,3.51,-11.7,3.14,-0.18`. The photograph is a visual reference only.
+
 ## Checks for later changes
 
 Run `npx vitest run tests/hameetmanRooms.test.js` with Node 24. The tests flood the floor from the entrance, check the exit and every selectable seat, verify the upper guard and screen for excessive mesh counts and invalid transforms. Rebuild the room motion survey if furniture footprints change.
@@ -55,3 +57,7 @@ The Los Angeles B23 lidar survey puts the service floor near Y7.87, about 1.5 m 
 ### Queue and west approach, 29 December 2026
 
 At `#room=051,main,3.51,-8.9,3.14,0` compare [03:54–03:56](https://www.youtube.com/watch?v=ymg4t6ud0Ac&t=234s) with the exposed grid, track heads, cool strips and canopy edge. Position, color temperature, beam pitch and fascia depth are visual estimates. The reflected strips follow their modeled height. The queue and pickup remain separate. On the [west walk at 02:02–02:04](https://www.youtube.com/watch?v=PBNMs8MjT2Y&t=122s), muted aggregate joints, brighter edge foliage and broken litter follow the approaching view. The planting contours and ground height are unchanged.
+
+### West stair glazing · 29 December 2026
+
+At [2:03–2:07 in the northbound walk](https://www.youtube.com/watch?v=PBNMs8MjT2Y&t=123s) the two tall openings on the return catch reflections across most of their width. The contractor photo above also shows narrow dark metal beside the glass. Allowing an estimated 36 mm on each side leaves about 73% of the narrowest opening glazed, up from 44%. The jamb size is an estimate. Only the pane width changes. The openings, contact profile and number of faces stay fixed.

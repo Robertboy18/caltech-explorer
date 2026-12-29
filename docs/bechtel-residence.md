@@ -51,3 +51,9 @@ From Del Mar, fly along the grooves to the squared recess opposite the courtyard
 ### Suite finishes, 29 December 2026
 
 ZGF photographs 11 and 12 show cool blue seating fabric and a mix of long gray and charcoal streaks in the floor. The suite lounges reuse the floor canvas with longer contrasting fibers and cooler upholstery. Colors and pattern scale are estimates across representative units. The seating, walls and exit paths retain their prior positions.
+
+### Bedroom windows and study desks, 29 December 2026
+
+The six- and eight-bedroom [Housing diagrams](https://housing.caltech.edu/undergrads/undergrad-houses-and-residences) pair bedroom windows on either side of the partition between study desks. Each sample bedroom now has one tall light. The 0.89 m width uses half the paired exterior opening as a guide. The 0.95 m sill, 2.78 m head and three sunshades are estimates from the [ZGF bedroom and suite views](https://www.zgf.com/work/191-california-institute-of-technology-the-bechtel-residence). The same detail in the other layouts is representative. The rust armchairs and blue sofas are both visible in the suite photographs.
+
+The [Facilities bedroom photograph B13](https://fpdc.caltech.edu/capital-projects/recent-past-projects/bechtel-residence) shows the desk beneath the window, with a shallow wooden apron and a cork panel framed below the shelf. Check the initial view of `#inside-014-4` for the desk. In `#inside-014-6`, compare the first pair of bedrooms at the far left of the corridor. Desks, seats and collision boundaries stay in their original positions.

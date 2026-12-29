@@ -41,7 +41,7 @@ These are destinations for incremental work. Keep distributable assets in `publi
 3. Use `node scripts/local-site/publish.mjs stage`. Record the JSON result with SHA, release, previous link and revision. This builds into a new directory. For a different free candidate port set `CANDIDATE_PORT` before building.
 4. Point an isolated site's current link at that exact build. Run the local server with the isolated `LOCAL_SITE`, `PORT` and `ROOM_PORT`. Use free ports, typically 4193 and 4293. Keep the existing servers running. Test multiple clients, reload and offline behavior, soccer, music, navigation and the changed camera views. Compare identical device, quality, time, weather and route samples without concurrent heavy jobs. Investigate repeatable regressions over 5%.
 5. Rehearse switching and rolling back using private release copies. Check two open tabs show **Update ready · Reload**. Reload one by choice and open a lazy scene in the other. Keep old chunks and the previous release.
-6. Only the publisher runs `node scripts/local-site/publish.mjs switch releases/<expected> <tested-name>` against the original site. Check the expected link against the recorded value, even after resuming. A changed link or occupied lock stops publication. Identify the owner and reconcile rather than deleting a lock. The switch rechecks integrity and swaps one symlink atomically.
+6. Only the integrator acting as the single publisher runs `node scripts/local-site/publish.mjs switch releases/<expected> <tested-name>` against the original site. Check the expected link against the recorded value, even after resuming. A changed link or occupied lock stops publication. Identify the owner and reconcile rather than deleting a lock. The switch rechecks integrity and swaps one symlink atomically.
 7. Verify 4192 serves the tested revision, the listening library, old lazy assets and the room status endpoint. Log the previous link, exact release, SHA and checks. If verification fails, switch back using `switch releases/<tested-name> <previous-name>` after confirming the active release. Preserve old assets for open tabs. Never force a browser reload.
 
 ### Running the room tests without installing anything
@@ -59,3 +59,20 @@ npm run build:rooms &&
 In another terminal verify that this instance owns 4201 and its site responds, then run
 `USE_LOCAL_ROOMS=1 npm_config_offline=true ./node_modules/.bin/playwright test -c rooms/playwright.config.js`.
 Stop only your test process afterwards. The default room command can fetch Wrangler and reuse earlier room state. Do not use it for this isolated check.
+
+### Recovering a missing local room server
+
+Run `node scripts/local-site/health.mjs` in the checkout that matches the preview. It reads the frontend release and checks the gateway and direct Worker against the checkout’s protocol without creating a room. For the candidate use `PORT=4193 ROOM_PORT=4293`. A working homepage alone does not establish that rooms work.
+
+If the gateway returns 502, confirm the direct check fails and check the actual listener and owner of 4292. Coordinate with the room owner. Leave a running server alone. For a stopped Worker, identify the matching Worker revision, local config and original persistence directory from the publication record. Verify that no process is using the database. Make and compare a private cold copy before recovery. Stop if the path or revision is uncertain. From that matching checkout, use an existing CLI and a dedicated supervised terminal for the local Worker.
+
+```sh
+test -d "${LOCAL_SITE:?}/state" &&
+  WRANGLER_SEND_METRICS=false node "${WRANGLER_JS:?}" dev --local \
+    --config scripts/local-site/wrangler.jsonc --ip 127.0.0.1 --port 4292 \
+    --inspector-port 0 --persist-to "$LOCAL_SITE/state" --show-interactive-dev-session=false
+```
+
+Recheck health and the expected revision. Never copy a backup over a running database. Keep soak, restart and browser tests on their own ports and disposable storage.
+
+For a separate front end, run `LOCAL_SITE=/absolute/path/to/candidate PORT=4193 ROOM_PORT=4293 node scripts/local-site/serve.mjs`. Check both ports for listeners first. The build embeds both 4192 and the candidate port, so use the same candidate port at staging and rehearsal. The switch changes the frontend release only. Record its SHA, old and new link, retained assets, Worker revision and checks in the private `PUBLICATION.md`.

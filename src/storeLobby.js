@@ -11,7 +11,7 @@ export const orderDesk = {x: 3.15, z: -3.33, width: 2.64, depth: 0.74, top: 1.05
 
 // The July 2024 customer photograph shows belts, small grey ottomans
 // and a loose gallery hanging. Paintings and changing signs are illustrative.
-export function serviceLine({ box, drum, solid, contact, panel, seats, random }, menu) {
+export function serviceLine({ box, rounded, drum, solid, contact, panel, seats, random }, menu) {
   const placard = painted(1024, 680, menu)
   for (const x of [2.65, 4.36]) {
     for (let i = 0; i < 5; i++) {
@@ -24,25 +24,34 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
     box(x, 0.92, -7.41, 0.018, 0.064, 4.925, '#ca142a')
     solid(x, -7.41, 0.135, 5.02, false)
   }
-  for (const [x, z] of [
-    [4.49, -10.38],
-    // Just inside the belt so the lectern clears the last stanchion.
-    [4.145, -5.47],
+  // A flatter lectern faces into the queue by the register. The one at the
+  // gallery end faces out to the other lane. Both plates clear the red belt.
+  for (const [x, z, yaw, pitch] of [
+    [4.49, -10.38, Math.PI - 0.22, -0.39],
+    [4.145, -5.47, Math.PI + 0.36, -0.72],
   ]) {
-    drum(x, 0.56, z, 0.046, 1.12, 0.046, silver, 'metal')
+    const y = 1.174, depth = 0.033, face = depth / 2 + 0.002
+    const post = y - 0.016
+    drum(x, post / 2, z, 0.046, post, 0.046, silver, 'metal')
     drum(x, 0.021, z, 0.354, 0.042, 0.354, silver, 'metal')
-    box(x, 1.174, z, 0.585, 0.373, 0.033, silver, 'metal', Math.PI, -0.35)
-    panel(x, 1.18, z - 0.019, 0.548, 0.337, placard, Math.PI, -0.35)
+    box(x, y, z, 0.585, 0.373, depth, silver, 'metal', yaw, pitch)
+    // Offset along the local normal to keep the sheet flush at either tilt.
+    panel(
+      x + face * Math.sin(yaw) * Math.cos(pitch),
+      y - face * Math.sin(pitch),
+      z + face * Math.cos(yaw) * Math.cos(pitch),
+      0.536, 0.327, placard, yaw, pitch,
+    )
     solid(x, z, 0.4, 0.25)
   }
   for (let j = 0; j < 8; j++) {
     const z = -5.024 - j * 0.71
     solid(2.2, z, 0.632, 0.678)
-    box(2.2, 0.268, z, 0.624, 0.337, 0.67, j % 3 ? '#bdbcc0' : '#adacb0')
-    box(2.2, 0.436, z, 0.618, 0.046, 0.665, '#c2c1c5')
+    // The July view shows single wraparound cushions on four short legs.
+    rounded(2.2, 0.289, z, 0.624, 0.34, 0.644, '#b1b3b7', 'upholstery')
     for (const i of [-1, 1])
       for (const k of [-1, 1])
-        drum(2.2 + i * 0.223, 0.056, z + k * 0.235, 0.033, 0.11, 0.033, silver, 'metal')
+        drum(2.2 + i * 0.257, 0.0595, z + k * 0.267, 0.04, 0.119, 0.04, silver, 'metal')
     seats.push({ x: 2.03, z, y: 1.175, yaw: -half })
   }
   // Exit from the line opens towards the register. Leave a continuous

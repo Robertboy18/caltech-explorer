@@ -1,3 +1,4 @@
+import { outdoorView as watchOutdoorView } from './engine/outdoorView'
 import { musicContext } from './app/musicContext'
 import { frameHud } from './ui/frameHud'
 import { spaceAt } from './buildingSpaces'
@@ -1344,6 +1345,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 })
 const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
+const changedView = watchOutdoorView()
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
     requestAnimationFrame(frame)
@@ -1685,25 +1687,9 @@ function frame(now) {
   const cafeReady = rooms.prepare(p, Math.round((1-nightLight.value)*64)/64, mode === 0 && !fleet.active, renderer, minute, mode === 1 ? p.alt : 0)
   // Reuse the completed canvas on idle frames. In flight retain a gentle hover.
   const flowing = flow(now,cam,low)
-  const signature = [
-    cafeReady,
-    cam.position.x,
-    cam.position.y,
-    cam.position.z,
-    cam.fov,
-    p.pitch,
-    p.yaw,
-    p.orbit,
-    mode,
-    !!fleet.active,
-    fleet.active && p.braking,
-    low,
-    renderWidth,
-    renderHeight,
-    Math.floor(ms / 15000),
-  ].join('/')
   if (
-    drawn !== signature ||
+    changedView(cam, p, cafeReady, mode, !!fleet.active, low, renderWidth, renderHeight, ms) ||
+    !drawn ||
     (!photo && now - paintedAt >= weatherFrame) ||
     (starry && !photo && !low && now-paintedAt >= 170 && delta < .08 && now > hoverAfter) ||
     (flowing && !photo && now-paintedAt >= (low ? 80 : 40) && now>hoverAfter) ||
@@ -1731,7 +1717,7 @@ function frame(now) {
     if (performance.now() - now > 55 || delta > 0.085)
       hoverAfter = performance.now() + 2800
     paintedAt = now
-    drawn = signature
+    drawn = true
   }
   requestAnimationFrame(frame)
 }

@@ -64,16 +64,26 @@ export function daylight(k, suites = false) {
     c.fillRect(0, 0, w, h)
   })
   return (f, x, width, sill = 0.86, suite = false, paired = false) => {
-    const head = suite ? k.h - .06 : 2.44
+    const bedroom = !broad && !suite
+    const head = broad ? 2.44 : k.h - 0.06
     const height = head - sill, y = sill + height / 2
     const pane = f.panel(x, y, 0.048, width, height, sky)
-    if (suites) canopyCrop(pane, k.dayPanes.length, width, height)
+    if (!broad) canopyCrop(pane, k.dayPanes.length, width, height)
     k.dayPanes.push(pane)
     f.box(x, y, 0.09, width, height, 0.018, '#b7ced9', 'glass')
     f.box(x, sill, 0.11, width + 0.14, 0.055, 0.22, '#c7bcae')
     const bays = Math.ceil(width / (suite ? 1.02 : 1.3))
     for (let i = 0; i <= bays; i++)
       f.box(x + width * (i / bays - 0.5), y, 0.094, paired && i === bays/2 ? .126 : .064, height, 0.096, steel, 'metal')
+    if (bedroom) {
+      // ZGF's furnished bedroom and the view through the lounge doors
+      // show a shaded transom and a second meeting rail at eye level.
+      for (const v of [sill, 1.75, 2.31, head])
+        f.box(x, v, 0.112, width, 0.064, 0.084, steel, 'metal')
+      for (let i = 1; i <= 3; i++)
+        f.box(x, head - 0.1175 * i, 0.071, width, 0.027, 0.036, '#525459', 'metal')
+      return
+    }
     for (const v of [sill, suite ? 2.196 : 2.04, head])
       f.box(x, v, 0.098, width, 0.052, 0.089, steel, 'metal')
     if (suite) {
@@ -133,11 +143,16 @@ export function bed(f) {
 export function desk(k, x, z, yaw) {
   const f = k.fixture(x, z, yaw)
   f.solid(0, 0, 1.18, 0.62)
-  f.box(0, 0.73, 0, 1.18, 0.094, 0.61, timber, 'wood')
-  f.box(0, 1.035, -0.273, 1.157, 0.54, 0.035, '#857d76', 'upholstery')
+  // Facilities B13 shows a thin top and apron, with the cork inset
+  // between a low lip and a deeper rail beneath the shelf.
+  f.box(0, 0.745, 0, 1.18, 0.064, 0.61, timber, 'wood')
+  f.box(0, 0.68, 0.269, 1.102, 0.066, 0.046, timber, 'wood')
+  f.box(0, 0.806, -0.265, 1.106, 0.058, 0.057, timber, 'wood')
+  f.box(0, 1.01, -0.273, 1.106, 0.35, 0.035, '#776252', 'upholstery')
+  f.box(0, 1.238, -0.265, 1.106, 0.106, 0.057, timber, 'wood')
   f.box(0, 1.313, -0.194, 1.18, 0.044, 0.224, timber, 'wood')
   for (const s of sides) {
-    for (const t of sides) f.box(0.569 * s, 0.349, t * 0.267, 0.036, 0.698, 0.033, frame, 'metal')
+    for (const t of sides) f.box(0.569 * s, 0.357, t * 0.267, 0.036, 0.714, 0.033, frame, 'metal')
     f.box(0.569 * s, 0.024, 0, 0.036, 0.048, 0.565, frame, 'metal')
     f.box(0.569 * s, 1.03, -0.195, 0.032, 0.562, 0.223, timber, 'wood')
   }
