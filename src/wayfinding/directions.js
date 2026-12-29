@@ -242,7 +242,7 @@ export function directions({
   // A cart ride puts the walk on hold: keep the place, drop the line. Parking
   // plans again from wherever the cart was left.
   function wait() {
-    if (path.cart) return
+    if (path.cart && !busy && !failed) return
     change({ place: path.place, paused: true, cart: true })
     arrow.hidden = true
     summary.textContent = 'Park to walk there'

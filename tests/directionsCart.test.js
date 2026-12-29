@@ -144,3 +144,27 @@ test('starting a game still ends the route', () => {
   expect(nav.running).toBe(false)
   expect(hud.hidden).toBe(true)
 })
+
+test.each(['pending', 'failed'])('reboarding discards a %s parking route', async phase => {
+  const { nav, state, summary } = trip()
+  state.cart = true
+  nav.tick(100, 2, true)
+  state.cart = false
+  nav.tick(200, 0, false)
+  const search = nav.active.search
+  expect(summary()).toBe('Finding a new path…')
+  // This fixture has no usable origin, so the search fails on the next turn.
+  if (phase === 'failed') {
+    await search
+    expect(summary()).toBe('Move to a clear path')
+  }
+  state.cart = true
+  nav.tick(300, 2, true)
+  await search
+  expect(summary()).toBe('Park to walk there')
+  expect(nav.active).toMatchObject({ place, paused: true, cart: true })
+  state.cart = false
+  nav.tick(400, 0, false)
+  expect(summary()).toBe('Finding a new path…')
+  expect(nav.active.search).not.toBe(search)
+})
