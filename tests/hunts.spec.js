@@ -103,7 +103,7 @@ test('a hash link can replace a hunt route preview before a pause', async ({ pag
   expect(errors).toEqual([])
 })
 
-test('a cart driver needs to park to follow a clue on a bike', async ({ page }) => {
+test('a cart driver is given a drive to a clue, even after choosing Bike', async ({ page }) => {
   const errors = await setup(page, '#carts')
   await expect(page.locator('#interact')).toHaveText('Drive cart')
   await page.click('#interact')
@@ -114,8 +114,8 @@ test('a cart driver needs to park to follow a clue on a bike', async ({ page }) 
   await hint(page)
   await page.click('#hunt-route')
   await page.locator('#routeModes button').last().click()
-  await expect(page.locator('#routePreview')).toContainText(/park the cart/i, { timeout: 2000 })
-  await expect(page.locator('#startTrip')).toBeHidden()
+  await expect(page.locator('#routePreview')).toContainText(/\d+ m drive · walk \d+ m/)
+  await expect(page.locator('#startTrip')).toHaveText('Start drive')
   expect(errors).toEqual([])
 })
 

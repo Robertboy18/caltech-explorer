@@ -11,6 +11,13 @@ import './directions.css'
 
 const xy = ({ x, z }) => [x, z]
 const walkRadius = goal => goal.walkRadius ?? walkArrivalRadius
+// A walk outdoors is done a few steps short of its end.
+const closeBy = 3
+// How long they are there before the line goes. Longer where they are also told
+// which way to look.
+const linger = goal => (goal.face === undefined ? 2000 : 5000)
+// Past this, a door they walked to is no longer the one to offer.
+const leftBehind = 7
 function floorPlan(room) {
   const canvas = document.createElement('canvas')
   canvas.width = 250
@@ -64,6 +71,8 @@ export function directions({
   let visible = true,
     next = 0,
     arrived,
+    // The door a finished walk led to.
+    reached,
     failed,
     busy = false,
     // The line a photo is hiding.
@@ -108,6 +117,7 @@ export function directions({
     arrived = undefined
     next = 0
     failed = false
+    reached = undefined
     walk.hidden = true
     hud.hidden = !path
     if (path?.line && !path.flight && visible) {
@@ -124,6 +134,17 @@ export function directions({
   function stop() {
     if (!path && !busy) return
     change(null)
+  }
+  // Ends the trip once they have been close for a moment, keeping which door it
+  // was. A tour's or race's line is the room's to take down.
+  function arrive(now, close) {
+    if (!close || path.place.passing) return void (arrived = undefined)
+    arrived ??= now
+    if (now - arrived < linger(path.goal)) return
+    const { place, goal } = path
+    stop()
+    if (goal.entry) reached = { place, goal }
+    return true
   }
   async function routing() {
     clearTimeout(cleanup)
@@ -337,6 +358,9 @@ export function directions({
       ? 'Park here and walk ' + Math.ceil(path.walk) + ' m'
       : 'Drive · ' + Math.ceil(metres + path.walk) + ' m'
     if (summary.textContent !== message) summary.textContent = message
+    // Beside it, at the end of the road or having driven right up.
+    const beside = (there && path.walk <= 12) || distance(point, path.goal.position) < 8
+    arrive(now, beside && !path.place.atWheel)
   }
   // A photo only hides the line. Anything else hiding directions ends the trip.
   function frame() {
@@ -375,6 +399,7 @@ export function directions({
       }
       const from = xy(p)
       const { turn, metres, overhead } = aerial.show(path.goal, from)
+      if (arrive(now, overhead)) return
       remainder = { line: [from, path.goal.position], flight: true }
       arrow.hidden = overhead
       arrow.style.transform = 'rotate(' + (turn - Math.PI / 2) + 'rad)'
@@ -419,17 +444,17 @@ export function directions({
     const off = gap > (path.indoor ? 1.25 : bike ? 6 : 4.2)
     if (now >= next && (off || failed)) return void reroute(bike, now)
     if (failed) return
-    const radius = arrivalRadius(path)
-    const near = distance(point, path.line.at(-1)) < radius
-    if (!near) arrived = undefined
-    else if (arrived === undefined) {
-      arrived = now
-      // A viewpoint can be nearer a different landmark than its own
-      // entrance. Only the chosen walk takes priority over that landmark.
-      if (!local && !bike && !path.goal.entry && !path.finish) onViewpoint?.(path.place)
-    }
-    if (near && !path.goal.entry && !path.finish && !local?.current.cafe && now - arrived > 5000)
-      return stop()
+    const end = distance(point, path.line.at(-1))
+    // Not in a room, which is too small for it, nor short of a last leg.
+    const close = !bike && !path.indoor && !path.finish && end < closeBy && metres < closeBy + 1 && gap < 2
+    const near = close || end < arrivalRadius(path)
+    // A viewpoint can be nearer a different landmark than its own
+    // entrance. Only the chosen walk takes priority over that landmark.
+    const viewpoint = !local && !bike && !path.goal.entry && !path.finish && !path.place.passing
+    if (viewpoint && near && arrived === undefined) onViewpoint?.(path.place)
+    // A rider still has to get off at a door, and a coffee has to be collected.
+    const done = near && !path.finish && !local?.current.cafe && !(bike && path.goal.entry)
+    if (arrive(now, done)) return
     walk.hidden = !(near && bike && (path.goal.entry || path.finish))
     if (!local) remainder = { line: rest, finish: path.finish }
     strip?.trim(metres)
@@ -470,6 +495,12 @@ export function directions({
     tick,
     // Test the current position even between ticks (for example after a jump).
     get reachedEntrance() {
+      if (!path && reached) {
+        const d = distance(xy(p), reached.goal.position)
+        if (d < walkRadius(reached.goal)) return reached.place
+        if (d > leftBehind) reached = undefined
+        return
+      }
       if (!path?.goal?.entry || path.flight || path.indoor || path.bike || path.drive ||
           path.finish || busy || failed) return
       if (distance(xy(p), path.goal.position) < walkRadius(path.goal)) return path.place

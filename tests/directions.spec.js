@@ -299,6 +299,24 @@ test('flight labels leave the map and compass clear on a short phone', async ({ 
   }
 })
 
+test('walking up to a door ends the route without a click', async ({ page }) => {
+  // Along the front of the gym, clear of its planter, facing the doors' landing.
+  await page.goto('./#at=-185.05,400.14,2.581,0,0,0,first')
+  await page.locator('#mini').click({ timeout: 90000 })
+  await choose(page, 'Walk', 'Braun Gym')
+  await page.click('#startTrip')
+  const readout = page.locator('#routeReadout')
+  const status = page.locator('#routeReadout em')
+  await expect(status).toContainText(/\d+ m · /)
+  await page.keyboard.down('w')
+  // The distance gives way to the door's name, a few steps short of it.
+  await expect(status).not.toContainText(/\d+ m · /, { timeout: 20000 })
+  await page.keyboard.up('w')
+  await expect(readout).toBeHidden({ timeout: 10000 })
+  // Ended by arriving, still outside.
+  await expect(page.locator('#exitGym')).toBeHidden()
+})
+
 test('walking to a named viewpoint keeps its own card at the end of the route', async ({ page }) => {
   await page.goto('./#at=-147,-251.35,3.14,0,0,0,first')
   await page.locator('#mini').click({ timeout: 90000 })
@@ -330,12 +348,10 @@ test('Kellogg walking directions select the laboratory card across the corner fr
   await expect(card.locator('h3')).toContainText('Kellogg')
   await expect(enter).toBeHidden()
   await expect(page.locator('#interact')).toBeHidden()
-  await page.click('#routeReadout')
-  await expect(page.locator('#stopTrip')).toBeVisible()
-  await page.click('#stopTrip')
-  await page.keyboard.press('Escape')
-  await expect(card.locator('h3')).toHaveText('Linde Hall')
-  await expect(enter).toBeVisible()
+  // Already at the door, so the route ends by itself and the card stays with it.
+  await expect(page.locator('#routeReadout')).toBeHidden()
+  await expect(card.locator('h3')).toContainText('Kellogg')
+  await expect(enter).toBeHidden()
   await expect(page.locator('#interact')).toBeHidden()
 })
 
