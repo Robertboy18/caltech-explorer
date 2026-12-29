@@ -15,6 +15,7 @@ test('with no race on, each course can be opened', () => {
     'Track dashOn foot',
     'Track lap by bikeBy bike',
     'Industrial Area cart runFrom the wheel of a cart',
+    'Quantum Hoops shoot-outFive shots each at Braun Gym',
   ])
 })
 

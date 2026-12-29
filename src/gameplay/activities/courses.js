@@ -20,6 +20,8 @@ export const courses = {
     start: [168.5, -112],
     gates: [[141, -142], [136, -196], [85, -206], [36, -206]],
   },
+  // No ground to cover: five shots each at the gym's one station.
+  hoops: { name: 'Quantum Hoops shoot-out', mode: 'hoops' },
 }
 
 // Metres that count as being on the start line, and through a gate. Carts

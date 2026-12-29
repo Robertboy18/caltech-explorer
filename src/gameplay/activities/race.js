@@ -1,8 +1,9 @@
 // A visitor's side of a race: a line to where they go next, drawn with the
 // simulator's own directions, and the card that follows the race through.
 import { courses, radius } from './courses.js'
+import { placeFor } from '../navigation/places.js'
 
-const modes = { walk: 'on foot', bike: 'by bike', cart: 'by cart' }
+const modes = { walk: 'on foot', bike: 'by bike', cart: 'by cart', hoops: 'at the gym' }
 const out = { start: 'missed the start', jumped: 'disqualified', quit: 'quit', left: 'left' }
 
 export function clockText(ms) {
@@ -59,21 +60,25 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
   function next() {
     if (!entered() || race.ended || finished()) return
     const course = courses[race.course]
+    if (course.mode === 'hoops') return { key: 'gym', name: 'Braun Gym' }
     const gate = race.gate[self]
     if (gate === undefined) return { key: 'start', at: course.start, name: 'Start line' }
     const name = gate === course.gates.length - 1 ? 'Finish' : `Gate ${gate + 1}`
     return { key: gate, at: course.gates[gate], name }
   }
 
-  const onLine = ({ at }) => {
+  // Already where the line would lead, before there is anything to pass.
+  const there = ({ key, at }) => {
     const here = where()
-    const within = radius[courses[race.course].mode].start
-    return !!here && Math.hypot(here.x - at[0], here.z - at[1]) <= within
+    if (key === 'gym') return !!here?.room?.startsWith('003')
+    if (key !== 'start' || !here) return false
+    return Math.hypot(here.x - at[0], here.z - at[1]) <= radius[courses[race.course].mode].start
   }
 
   async function plan(kind) {
-    const { at, name } = target
-    const place = (destination = { name, short: name, x: at[0], z: at[1], passing: true, race: true })
+    const { key, at, name } = target
+    const spot = key === 'gym' ? placeFor('braun') : { name, short: name, x: at[0], z: at[1] }
+    const place = (destination = { ...spot, passing: true, race: true })
     const request = (planning = new AbortController())
     let path
     try {
@@ -98,9 +103,11 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
     const course = courses[race.course]
     const time = roomNow()
     const phase = race.ended ? 'done' : race.go === null ? 'open' : time < race.go ? 'countdown' : 'running'
+    // A shoot-out keeps baskets where a race keeps a time, and more is better.
+    const rank = course.mode === 'hoops' ? (r) => -(r.time ?? -1) : (r) => r.time ?? Infinity
     const results = race.entrants
       .map((id) => ({ id, time: race.time[id], out: race.out[id] }))
-      .sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity))
+      .sort((a, b) => rank(a) - rank(b))
     return {
       id: race.id,
       name: course.name,
@@ -112,7 +119,7 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
       in: entered(),
       entrants: race.entrants,
       gate: race.gate[self],
-      total: course.gates.length,
+      total: course.gates?.length,
       time: race.time[self],
       out: race.out[self],
       countdown: phase === 'countdown' ? Math.ceil((race.go - time) / 1000) : 0,
@@ -135,7 +142,7 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
       drop()
       step = key
       retryAt = 0
-      target = goal && !(goal.key === 'start' && onLine(goal)) ? goal : undefined
+      target = goal && !there(goal) ? goal : undefined
       if (!goal) takeUpAgain(untouched)
     },
     tick() {
@@ -170,17 +177,22 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
 }
 
 function lines(view, name) {
-  if (view.phase === 'open') return [`${view.entrants.length} racing · get to the line`]
+  const hoops = view.mode === 'hoops'
+  const score = (value) => (hoops ? `${value} of 5` : clockText(value))
+  if (view.phase === 'open')
+    return [`${view.entrants.length} ${hoops ? 'shooting · head to the gym' : 'racing · get to the line'}`]
   if (view.phase === 'countdown') return [`Go in ${view.countdown}`]
   if (view.phase === 'running') {
-    if (view.time !== undefined) return [`Finished in ${clockText(view.time)}`]
+    if (view.time !== undefined)
+      return [hoops ? `${score(view.time)} · waiting for the rest` : `Finished in ${score(view.time)}`]
     if (view.out) return [`Out: ${out[view.out]}`]
+    if (hoops) return [`Shoot five at Braun Gym · ${clockText(view.elapsed)}`]
     return [`Gate ${Math.min((view.gate ?? 0) + 1, view.total)} of ${view.total} · ${clockText(view.elapsed)}`]
   }
   return view.results.map((r, i) =>
     r.time === undefined
       ? `${name(r.id)} · ${out[r.out] ?? 'did not finish'}`
-      : `${i + 1}. ${name(r.id)} · ${clockText(r.time)}`,
+      : `${i + 1}. ${name(r.id)} · ${score(r.time)}`,
   )
 }
 
@@ -200,7 +212,7 @@ export function raceCard(view, name, actions) {
     if (view.phase !== 'open' || view.dismissed) return null
     return {
       key,
-      title: `${name(view.host)} opened a race`,
+      title: `${name(view.host)} opened a ${view.mode === 'hoops' ? 'shoot-out' : 'race'}`,
       lines: [`${view.name} · ${modes[view.mode]}`, `${view.entrants.length} racing`],
       buttons: [button('Join', actions.join, { primary: true }), dismiss],
     }

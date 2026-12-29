@@ -11,6 +11,8 @@ import { courses, radius } from '../src/gameplay/activities/courses'
 const links = expand(readFileSync(new URL('../src/wayfinding/links.bin', import.meta.url)))
 const roads = roadGraph(campus.paths)
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+// The shoot-out has no ground to cover.
+const trails = Object.values(courses).filter((c) => c.gates)
 const points = (c) => [c.start, ...c.gates]
 const legs = (c) => points(c).slice(1).map((to, i) => [points(c)[i], to])
 // Where the straight from `a` to `b` is stopped, `aside` metres to one side.
@@ -27,6 +29,7 @@ function blockedAt([a, b], aside) {
 test('each course has a short plain key and gates further apart than they are wide', () => {
   for (const [key, c] of Object.entries(courses)) {
     expect(key).toMatch(/^[a-z]{1,16}$/)
+    if (!c.gates) continue
     expect(radius[c.mode]).toBeDefined()
     for (const [a, b] of legs(c))
       expect(flat(a, b), key).toBeGreaterThan(radius[c.mode].start + radius[c.mode].gate)
@@ -34,7 +37,7 @@ test('each course has a short plain key and gates further apart than they are wi
 })
 
 test('foot and bike courses lie on ways the route finder knows, clear of anything', () => {
-  for (const c of Object.values(courses).filter((c) => c.mode !== 'cart'))
+  for (const c of trails.filter((c) => c.mode !== 'cart'))
     for (const at of points(c)) {
       expect(network(links, at, c.mode === 'bike', 3.5).length, `${c.name} ${at}`).toBeGreaterThan(0)
       expect(staticBlock(...at), `${c.name} ${at}`).toBe(false)
@@ -42,7 +45,7 @@ test('foot and bike courses lie on ways the route finder knows, clear of anythin
 })
 
 test('the foot race runs dead straight, with room for two lanes', () => {
-  for (const c of Object.values(courses).filter((c) => c.mode === 'walk'))
+  for (const c of trails.filter((c) => c.mode === 'walk'))
     for (const leg of legs(c))
       for (const aside of [-1.5, -0.75, 0, 0.75, 1.5])
         expect(blockedAt(leg, aside), `${c.name} ${aside} m aside`).toBeUndefined()
@@ -50,7 +53,7 @@ test('the foot race runs dead straight, with room for two lanes', () => {
 
 test('a cart can drive from each gate to the next without a long way round', async () => {
   const fits = cartFits(staticBlock)
-  for (const c of Object.values(courses).filter((c) => c.mode === 'cart'))
+  for (const c of trails.filter((c) => c.mode === 'cart'))
     for (const [a, b] of legs(c)) {
       const leg = await driveRoute(roads, a, [{ position: b }], fits)
       expect(leg, `${c.name} to ${b}`).not.toBeNull()
