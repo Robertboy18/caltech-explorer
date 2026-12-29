@@ -1,3 +1,4 @@
+import { frameHud } from './ui/frameHud'
 import { spaceAt } from './buildingSpaces'
 import { roomSite, waitForRooms } from './together/availability'
 import { dragControl, lookScale } from './drag'
@@ -1338,6 +1339,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   rooms.invalidate()
   last = performance.now()
 })
+const updateHud = frameHud($('#time'), $('#compass div'), clock, icon)
 const drawCampus = () => expose(scene, cam, low)
 function frame(now) {
   if (suspended || renderer.getContext().isContextLost()) {
@@ -1619,23 +1621,14 @@ function frame(now) {
     lastUpdate = now
   }
   const weatherFrame = weather.step(social?.connected ? social.now() : now, low, now <= hoverAfter || delta >= .1, social?.world?.climate)
-  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside)
   const sunlight = solar(ms)
+  const starry = updateSky(ms, cam, photo || !!games.running || rooms.inside, sunlight)
   nightLight.value = 1 - T.MathUtils.smoothstep(sunlight.elevation, -5, 5)
   if (match.active && !rooms.inside) floodlight(sky, nightLight.value)
-  const label = clock(ms)
-  if ($('#time').textContent !== label) {
-    $('#time').innerHTML =
-      icon(sunlight.elevation > 0 ? 'sun' : 'moon') + label + icon('down')
-    $('#time').setAttribute('aria-label', 'Sky and time, ' + label)
-  }
   // The horizontal camera right axis stays defined even looking vertically.
   cam.updateMatrixWorld()
   const heading = Math.atan2(cam.matrixWorld.elements[2], cam.matrixWorld.elements[0])
-  $('#compass div').style.transform =
-    'translateX(' +
-    -((((((heading * 4) / Math.PI) % 8) + 12) % 8) - 4) * 57 +
-    'px)'
+  updateHud(ms, minute, sunlight.elevation, heading)
   if (!rooms.inside && !photo && now - mapTime >= (mode === 1 ? 66 : 33) && (mapX !== p.x || mapZ !== p.z || mapYaw !== p.yaw)) {
     mapTime = now
     miniView.x = p.x
