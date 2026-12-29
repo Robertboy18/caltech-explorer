@@ -89,11 +89,11 @@ test('the card follows the race from invitation to result', () => {
   const t = setup(2)
   t.sync(open({ entrants: [1] }))
   expect(card(t).title).toBe('Quasar opened a race')
-  expect(card(t).lines).toEqual(['Olive Walk dash · on foot', '1 racing'])
+  expect(card(t).lines).toEqual(['Track dash · on foot', '1 racing'])
   card(t).buttons[0].press()
   expect(t.sent).toEqual([{ type: 'race', action: 'join' }])
   t.sync(open())
-  expect(card(t).title).toBe('Olive Walk dash')
+  expect(card(t).title).toBe('Track dash')
   expect(card(t).buttons.map((b) => b.label)).toEqual(['Leave'])
   t.sync(open({ go: 3000 }))
   t.time(500)
@@ -104,7 +104,7 @@ test('the card follows the race from invitation to result', () => {
   expect(card(t).buttons.map((b) => b.label)).toEqual(['Quit'])
   t.sync(open({ go: 3000, gate: { 1: 2, 2: 1 }, time: { 1: 9400 } }))
   t.sync(open({ go: 3000, gate: { 1: 2, 2: 2 }, time: { 1: 9400, 2: 65300 }, ended: 68300 }))
-  expect(card(t).title).toBe('Olive Walk dash · results')
+  expect(card(t).title).toBe('Track dash · results')
   expect(card(t).lines).toEqual(['1. Quasar · 9.4 s', '2. Comet · 1:05.3'])
 })
 
@@ -147,7 +147,7 @@ test('joining after waving the invitation away still shows your result', () => {
   card(t).buttons.at(-1).press()
   t.race.join()
   t.sync(open({ go: 0, gate: { 1: 2, 2: 2 }, time: { 1: 9000, 2: 9500 }, ended: 9500 }))
-  expect(card(t).title).toBe('Olive Walk dash · results')
+  expect(card(t).title).toBe('Track dash · results')
 })
 
 test('the card is remade when the race passes to someone else', () => {

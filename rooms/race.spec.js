@@ -13,8 +13,8 @@ async function visitor(page, url, errors) {
   await page.goto(url)
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60000 })
 }
-// On the dash's start line, facing east down the Olive Walk.
-const line = (page, z) => page.evaluate((h) => (location.hash = h), `at=-86,${z},1.570796,-0.1,1.7,0`)
+// On the dash's start line, facing east down the track's south straight.
+const line = (page, z) => page.evaluate((h) => (location.hash = h), `at=-150,${z},1.570796,-0.1,1.7,0`)
 const run = async (page) => {
   await page.bringToFront()
   await page.keyboard.down('Shift')
@@ -24,7 +24,7 @@ const run = async (page) => {
 // Two 3D pages are slow on a busy machine. A stuck click should still fail.
 test.use({ actionTimeout: 90000 })
 
-test('two visitors race the Olive Walk and both see the result', async ({ page: host, browser }) => {
+test('two visitors race down the track and both see the result', async ({ page: host, browser }) => {
   const errors = []
   const context = await browser.newContext({ viewport: { width: 1100, height: 700 } })
   const guest = await context.newPage()
@@ -39,7 +39,7 @@ test('two visitors race the Olive Walk and both see the result', async ({ page: 
     await guest.keyboard.press('Escape')
 
     await host.locator('.room-tabs button').filter({ hasText: 'Games' }).click()
-    await host.locator('.room-game').filter({ hasText: 'Olive Walk dash' }).click()
+    await host.locator('.room-game').filter({ hasText: 'Track dash' }).click()
     await expect(host.locator('#room-panel')).toContainText('1 waiting')
     await host.locator('.room-tabs button').filter({ hasText: 'People' }).click()
     await host.keyboard.press('Escape')
@@ -48,8 +48,8 @@ test('two visitors race the Olive Walk and both see the result', async ({ page: 
     await expect(invite).toContainText('opened a race')
     await invite.getByRole('button', { name: 'Join' }).click()
     await expect(host.locator('#tourInvite')).toContainText('2 racing')
-    await line(host, 99.5)
-    await line(guest, 101.5)
+    await line(host, 538)
+    await line(guest, 540)
     await host.waitForTimeout(1500)
 
     await host.locator('#tourInvite').getByRole('button', { name: 'Start' }).click()

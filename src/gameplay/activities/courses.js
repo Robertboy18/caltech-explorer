@@ -1,23 +1,24 @@
 // Head-to-head race courses: a start line and gates in order, x and z in
-// metres, on mapped ways. The room referees with the same table.
+// metres, checked against the room's obstacle mask. The room referees with the
+// same table.
 export const courses = {
   dash: {
-    name: 'Olive Walk dash',
+    name: 'Track dash',
     mode: 'walk',
-    start: [-86, 100.5],
-    gates: [[-50, 100.6], [-13, 100.8]],
+    start: [-150, 539],
+    gates: [[-107, 539], [-63, 539]],
   },
   bikes: {
-    name: 'Olive Walk bike race',
+    name: 'Track lap by bike',
     mode: 'bike',
-    start: [-86, 100.5],
-    gates: [[-13, 100.8], [31.7, 105.1], [107, 105.4], [164, 106.4]],
+    start: [-115, 538.5],
+    gates: [[-30, 502.7], [-115, 467.3], [-198.5, 502.7], [-115, 538.5]],
   },
   carts: {
     name: 'Industrial Area cart run',
     mode: 'cart',
     start: [168.5, -112],
-    gates: [[140, -130.5], [82, -129], [52, -161], [37, -196], [18, -212]],
+    gates: [[141, -142], [136, -196], [85, -206], [36, -206]],
   },
 }
 
