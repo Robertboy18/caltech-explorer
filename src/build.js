@@ -1,3 +1,4 @@
+import { pasadenaBays } from './world/pasadenaBays'
 import { synchrotron } from './synchrotronWing'
 import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
@@ -723,6 +724,9 @@ export function structure(b, o, ground, glass, scene, approaches) {
       // Browne's stepped north elevation is solid stucco below the tile.
       if (o.code === '052' && ring === p && i >= 8 && i <= 12) return
       if (facadeBay(b, o, len, plane, box, pos, rnd, ground, i, houseCourt) || len < 3) return
+      // Keep all named campus and satellite buildings on their existing plans.
+      if (!core && !o.code && !name && fh >= 2.6)
+        return pasadenaBays(plane, len, floors, fh, l, t)
       // Surrounding Pasadena blocks use simpler geometry at street scale.
       const n = Math.max(1, Math.floor(len / 3.75)),
         w = len / n
