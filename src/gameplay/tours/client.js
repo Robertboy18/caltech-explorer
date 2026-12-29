@@ -28,7 +28,9 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     retryAt = 0,
     dismissed,
     // The trip that was running when a line was asked for that could not start.
-    over
+    over,
+    // The stop at which arriving took the line down.
+    met
 
   const member = () => !!tour?.members.includes(self)
   const mine = () => !!destination && navigation.active?.place === destination
@@ -60,9 +62,13 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     }
     if (request.signal.aborted) return
     planning = undefined
-    // They may have set off somewhere of their own while we looked.
+    // They may have set off somewhere of their own while we looked. A race's
+    // or relay's line only stands in for a while, so ours is still wanted.
     const current = navigation.destination
-    if (current && current !== had && !mine()) return
+    if (current && current !== had && !mine()) {
+      if (current.passing) wanted = true
+      return
+    }
     if (!asked && busy()) return
     if (path && ready() === kind) {
       asked = false
@@ -91,6 +97,7 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
         retryAt = 0
       }
       if (key && tour.here.includes(self)) {
+        met = step
         drop()
         wanted = false
       }
@@ -116,16 +123,20 @@ export function tourClient({ send, navigation, ready, now = () => performance.no
     clear(rejoining) {
       drop()
       tour = null
-      step = undefined
+      step = met = undefined
       wanted = asked = false
       if (!rejoining) dismissed = undefined
     },
     dismiss() {
       dismissed = tour?.id
     },
-    /** Draw the line to the current stop again, after something else took it down. */
-    again() {
-      if (!step || tour.here.includes(self)) return
+    /**
+     * Draw the line to the current stop again, after a race has had the map.
+     * @param {boolean} replaced  the race's line stood where ours had
+     */
+    again(replaced) {
+      // A line the visitor closed themselves stays closed.
+      if (!step || tour.here.includes(self) || !(replaced || met === step)) return
       wanted = true
       asked = false
       retryAt = 0

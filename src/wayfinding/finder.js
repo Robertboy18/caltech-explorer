@@ -73,16 +73,22 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     const final = indoor ? null : indoorTarget(place.code)
     const extra = path.finish ? ' · Walk the last ' + Math.ceil(lengthOf(path.finish)) + ' m' : ''
     const where = path.goal.name + (final ? ' → ' + final.name : '')
+    // A passenger is not given the drive: the place is kept for afterwards.
+    const riding = path.drive && document.body.classList.contains('cart-passenger')
     status.textContent = path.flight
       ? path.goal.name + ' · ' + Math.ceil(path.metres) + ' m direct'
-      : path.drive
+      : riding
+        ? where + ' · you are riding along'
+        : path.drive
         ? where + ' · ' + Math.ceil(path.metres) + ' m drive · walk ' + Math.ceil(path.walk) + ' m'
         : where + ' · ' + estimate(path) + extra
     start.textContent = running
       ? 'Continue'
       : path.flight
         ? 'Start flight'
-        : path.drive
+        : riding
+          ? 'Go after the ride'
+          : path.drive
           ? 'Start drive'
           : indoor
             ? 'Show indoor path'

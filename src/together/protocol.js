@@ -176,11 +176,14 @@ function validMatch(m) {
     )
   return ['watch', 'leave', 'start', 'end', 'rematch'].includes(m.action)
 }
+// The joiner inside a compound emoji, the one hidden character let through.
+const joiner = /(?<=\p{Extended_Pictographic}[\u{FE0F}\p{Emoji_Modifier}]{0,2})\u200D(?=\p{Extended_Pictographic})/gu
 // Free text anyone may send: short, with no addresses, tags or long numbers.
 export function cleanText(raw) {
   if (typeof raw !== 'string') return
   const text = raw.trim()
-  if (!text || text.length > 100 || /[\p{Cc}\p{Cf}<>@]|:\/\/|www\.|(?:\d[ .-]*){7}/iu.test(text)) return
+  if (!text || text.length > 100) return
+  if (/[\p{Cc}\p{Cf}<>@]|:\/\/|www\.|(?:\d[ .-]*){7}/iu.test(text.replace(joiner, ''))) return
   return text
 }
 function validPhone(m) {

@@ -12,6 +12,7 @@ import { tourCard, tourTab } from '../gameplay/tours/view'
 import { happening, gameCard } from '../gameplay/activities/happening'
 import { phoneClient } from '../gameplay/phone/client'
 import { phoneTab } from '../gameplay/phone/view'
+import { phoneCard } from '../gameplay/phone/card'
 import { cartHeading } from '../gameplay/vehicles/heading'
 import { raceClient, raceCard, underWay } from '../gameplay/activities/race'
 import { raceSection } from '../gameplay/activities/raceView'
@@ -137,7 +138,7 @@ export function together(api) {
     ready: travelling,
     where: () => pose(),
     roomNow: now,
-    over: () => tours.again(),
+    over: (replaced) => tours.again(replaced),
   })
   const heading = cartHeading({
     send: (msg) => active && send(msg),
@@ -151,7 +152,10 @@ export function together(api) {
     show() {
       // The panel must be shut before a line can start.
       shutDialog()
-      if (!tours.show()) tourNotes.say('The line starts once you are outside.')
+      // Held back by a game or match too, not only by being indoors.
+      if (!tours.show())
+        tourNotes.say(rooms.inside ? 'The line starts once you are outside.' : 'The line starts when you are free to move.')
+      race.supersede()
     },
     // Jump to the guide, as from the map. The room picks a safe spot.
     catchUp() {
@@ -169,25 +173,15 @@ export function together(api) {
     panel.badge()
     panel.refresh()
   }
-  function phoneCard() {
+  function ringing() {
     if (!ring || !phone.pending(ring)) return (ring = null)
-    const { kind, from } = ring
-    return {
-      key: `phone-${kind}-${from}`,
-      title: kind === 'text' ? `${named(from)} sent you a text` : `${named(from)} wants to text you`,
-      lines: [],
-      buttons: [
-        { label: 'Open phone', primary: true, press: () => {
-          if (kind === 'text') {
-            phoneScreen.with = from
-            phone.open(from)
-          }
-          ring = null
-          panel.open('Phone')
-        } },
-        { label: '×', name: 'Dismiss', small: true, press: () => (ring = null) },
-      ],
-    }
+    return phoneCard(ring, {
+      name: named,
+      screen: phoneScreen,
+      phone,
+      open: () => panel.open('Phone'),
+      dismiss: () => (ring = null),
+    })
   }
   const roomActions = {
     showMatch() {
@@ -233,7 +227,7 @@ export function together(api) {
       ? null
       : ((running?.in ? raced : null) ??
         tourCard(tours.view(), named, tourActions) ??
-        phoneCard() ??
+        ringing() ??
         raced ??
         gameCard(state.game, { host: state.host, self: id, name: named, dismissed: waved, actions: roomActions }) ??
         heading.card(cart, id))
@@ -568,6 +562,7 @@ export function together(api) {
         state.revision = msg.revision
         Object.assign(state.world, msg.changes)
         sync(msg)
+        panel.happened()
       }
       return
     }
@@ -685,7 +680,12 @@ export function together(api) {
     activity: () => (state ? happening(situation()) : []),
     races: {
       available: () => !!races,
-      render: (root, isHost) => raceSection(root, race.view(), { isHost, actions: race }),
+      render: (root, isHost) =>
+        raceSection(root, race.view(), {
+          isHost,
+          quiet: !!state.players.find((v) => v.id === id)?.quiet,
+          actions: race,
+        }),
     },
     phone: {
       available: () => !!phones,

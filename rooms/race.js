@@ -136,25 +136,32 @@ export function mayShoot(s, id, now) {
  * A round at the station is closing, for whatever reason. In a shoot-out it is
  * that visitor's score once a ball has been thrown, or if they sat on it.
  */
-export function roundOver(s, round, sat) {
+export function roundOver(s, round, now, sat) {
   const r = shootingOut(s)
   if (!r || round.start < r.go || !racing(r, round.id)) return
-  if (!sat && !round.count && !round.ball) return
+  r.taken = true
+  delete r.due
+  if (!sat && !round.count && !round.ball) {
+    // Given up without a throw. Starting again does not renew the allowance.
+    const held = (r.held?.[round.id] ?? 0) + (now - round.start)
+    r.held = { ...r.held, [round.id]: held }
+    if (held < unshot) return
+  }
   r.time[round.id] = round.points + Number(round.ball?.swish ?? false)
   r.stale = true
-  delete r.free
 }
 
 // The wait for the next to shoot. Once the station has stood free long enough,
-// those still to shoot are not coming.
+// those still to shoot are not coming. The first is given longer, to get there.
 function abandoned(s, r, now) {
   if (s.world.activities.hoops) {
-    if (r.free === undefined) return false
-    delete r.free
-    return true
+    const waiting = r.due !== undefined
+    r.taken = true
+    delete r.due
+    return waiting
   }
-  if (r.free === undefined) r.free = now
-  else if (now - r.free < noShow) return false
+  if (r.due === undefined) r.due = now + (r.taken ? noShow : limit)
+  else if (now < r.due) return false
   else for (const id of r.entrants) if (racing(r, id)) r.out[id] = 'noshow'
   return true
 }
@@ -206,6 +213,9 @@ export function raceTick(s, now) {
   // A shoot-out takes turns, after a trip to the gym.
   const long = courses[r.course].mode === 'hoops' ? 2 * limit : limit
   if (now - r.go >= long || !r.entrants.some((id) => racing(r, id))) {
+    // A round still being shot when time runs out counts for what it has.
+    const open = shootingOut(s) && s.world.activities.hoops
+    if (open) roundOver(s, open, now)
     r.ended = now
     changed = true
   }

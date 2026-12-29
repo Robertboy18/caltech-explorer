@@ -171,3 +171,16 @@ test('a join turned away at the door still passes the news of a hand-over on', (
   expect(worker.state.race.host).toBe(a.id)
   expect(got(0, 'state').length).toBe(before + 1)
 })
+
+// The station's screen ends a turn the room never gave it, as tidying up.
+test('a refused end of a turn does not talk over the reason already given', () => {
+  const { worker, say, got } = runtime(2)
+  say(0, { type: 'race', action: 'create', course: 'hoops' })
+  say(0, { type: 'race', action: 'start' })
+  worker.state.players[1].pose = { room: '003', mode: 0, x: 0, z: 0, y: 0, yaw: 0, pitch: 0 }
+  say(1, { type: 'activity', action: 'start', game: 'hoops' })
+  const states = got(1, 'state').length
+  say(1, { type: 'activity', action: 'end', game: 'hoops', start: null })
+  expect(got(1, 'notice').map((n) => n.text)).toEqual(['The station is kept for the shoot-out.'])
+  expect(got(1, 'state').length).toBe(states + 1)
+})

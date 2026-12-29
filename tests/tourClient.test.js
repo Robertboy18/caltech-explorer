@@ -271,9 +271,54 @@ test('after a race takes the tour line down it is drawn again', async () => {
   await step()
   nav.active = null
   nav.running = false
-  guide.again()
+  // The race's line stood where the tour's had.
+  guide.again(true)
   guide.tick()
   await settle()
   expect(nav.plan).toHaveBeenCalledTimes(2)
   expect(nav.running).toBe(true)
+})
+
+test('after a race, a member who had reached the stop is led back to it', async () => {
+  const { nav, step, guide, settle } = setup()
+  await step()
+  await step(tour({ here: [me] }))
+  await step()
+  guide.again(false)
+  guide.tick()
+  await settle()
+  expect(nav.plan).toHaveBeenCalledTimes(2)
+  expect(nav.running).toBe(true)
+})
+
+test('after a race, a line they had closed stays closed', async () => {
+  const { nav, step, guide, settle } = setup()
+  await step()
+  nav.active = null
+  nav.running = false
+  guide.again(false)
+  guide.tick()
+  await settle()
+  expect(nav.plan).toHaveBeenCalledTimes(1)
+})
+
+test('the guide moving on while a race line goes up is not lost', async () => {
+  const { nav, step, guide, settle } = setup()
+  await step()
+  let found
+  nav.plan.mockImplementationOnce((place) => new Promise((resolve) => (found = () => resolve({ place }))))
+  guide.sync(tour({ index: 1 }), me)
+  guide.tick()
+  // The race's next gate gets there first.
+  const gate = { place: { name: 'Gate 2', passing: true, race: true } }
+  nav.active = gate
+  nav.running = true
+  found()
+  await settle()
+  expect(nav.active).toBe(gate)
+  nav.active = null
+  nav.running = false
+  guide.tick()
+  await settle()
+  expect(nav.active.place.name).toBe('Caltech Hall')
 })

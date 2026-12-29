@@ -31,7 +31,8 @@ export const underWay = (view) =>
  * @param {() => 'walk'|'bike'|'drive'|'fly'|null} c.ready  how a line could start now
  * @param {() => {x:number, z:number}|null|undefined} c.where  this visitor
  * @param {() => number} c.roomNow  the room's clock
- * @param {() => void} [c.over]  the race's line is down and nothing of the visitor's replaced it
+ * @param {(replaced:boolean) => void} [c.over]  the race's lines are done with and no trip of the
+ *   visitor's is restored; `replaced` if a line that draws itself, such as a tour's, made way
  */
 export function raceClient({ send, navigation, ready, where, roomNow, over, now = () => performance.now() }) {
   let race = null,
@@ -39,7 +40,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
     roomHost,
     // The trip the race's line replaced, to take up again afterwards.
     before,
-    // Whether it replaced a line that draws itself again, as a tour's does.
+    // Whether it drew a line at all, and whether it replaced one that draws
+    // itself again, as a tour's does.
+    drew = false,
     passing = false,
     step,
     // Where the visitor is to go next, and whether that line is still wanted.
@@ -69,9 +72,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
   // again, for wherever it has moved on to.
   function takeUpAgain(untouched) {
     if (untouched && before && !before.stale) navigation.resume(before)
-    else if (untouched && passing) over?.()
+    else if (untouched && drew) over?.(passing)
     before = undefined
-    passing = false
+    drew = passing = false
   }
 
   // The next place to make for, if this visitor is still racing.
@@ -120,6 +123,7 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
         if (current.passing) passing = true
         else before = current
       }
+      drew = true
       navigation.start(path, true, { stay: true })
     } else retryAt = now() + 3000
   }
@@ -152,6 +156,14 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       out: race.out[self],
       countdown: phase === 'countdown' ? Math.ceil((race.go - time) / 1000) : 0,
       elapsed: phase === 'running' ? time - race.go : 0,
+      // Somewhere to go and no line to it, as after a jump from the map.
+      lost:
+        !!goal && !target && !planning && !there(goal) &&
+        !(destination && navigation.destination === destination),
+      // A shoot-out's station, while it stands free: how long it still waits,
+      // and whether this visitor has yet to get to it.
+      left: race.due === undefined ? undefined : Math.max(0, race.due - time),
+      away: course.mode === 'hoops' && !where()?.room?.startsWith('003'),
       results,
       dismissed: dismissed === `${race.id}:${phase}`,
     }
@@ -175,6 +187,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       if (!goal) takeUpAgain(untouched)
     },
     tick() {
+      // A trip they have set off on since replaces the one from before the race.
+      const chosen = navigation.destination
+      if (chosen && !chosen.race && !chosen.passing && chosen !== before) before = undefined
       // On the start line the way there has done its job, and would only say
       // to get out and walk.
       if (goal && there(goal)) {
@@ -187,7 +202,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       } else if (reached) {
         reached = false
         // Back to it, unless they have since chosen somewhere of their own.
-        if (!navigation.destination) target = goal
+        // A line that only draws itself, as a tour's does, is not their choice.
+        const current = navigation.destination
+        if (!current || (current.passing && !current.race)) target = goal
       }
       if (!target || planning || now() < retryAt) return
       const kind = ready()
@@ -209,6 +226,18 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       if (shown) dismissed = `${shown.id}:${shown.phase}`
     },
     view,
+    /** Draw the line to the next place again, after something took it down. */
+    show() {
+      target = goal
+      reached = false
+      retryAt = 0
+    },
+    /** The visitor has asked for another line, which is what should come back. */
+    supersede() {
+      if (!goal) return
+      before = undefined
+      passing = true
+    },
     join() {
       dismissed = undefined
       return command('join')
@@ -230,7 +259,12 @@ function lines(view, name) {
     if (view.time !== undefined)
       return [hoops ? `${score(view.time)} · waiting for the rest` : `Finished in ${score(view.time)}`]
     if (view.out) return [`Out: ${out[view.out]}`]
-    if (hoops) return [`Shoot five at Braun Gym · ${clockText(view.elapsed)}`]
+    if (hoops && view.left === undefined) return ['Shoot five at Braun Gym']
+    if (hoops)
+      return [
+        `Shoot five at Braun Gym · ${Math.ceil(view.left / 1000)} s left to start`,
+        ...(view.away ? ['Games › Quantum Hoops takes you there.'] : []),
+      ]
     return [`Gate ${Math.min((view.gate ?? 0) + 1, view.total)} of ${view.total} · ${clockText(view.elapsed)}`]
   }
   // Equal results share a place.
@@ -247,20 +281,24 @@ function lines(view, name) {
  * The card for the room's race, or null when this visitor has no use for one.
  * @param {ReturnType<ReturnType<typeof raceClient>['view']>} view
  * @param {(id:number) => string} name
- * @param {{join():void, leave():void, start():void, dismiss():void}} actions
+ * @param {{join():void, leave():void, start():void, dismiss():void, show():void}} actions
  */
 export function raceCard(view, name, actions) {
   if (!view) return null
   const button = (label, press, extra) => ({ label, press, ...extra })
   const dismiss = button('×', actions.dismiss, { name: 'Dismiss', small: true })
   const settled = view.time !== undefined || !!view.out
-  const key = `race-${view.id}-${view.phase}-${view.host}-${view.in}-${view.canStart}-${settled}`
+  const key = `race-${view.id}-${view.phase}-${view.host}-${view.in}-${view.canStart}-${settled}-${!!view.lost}`
+  const route = view.lost ? [button('Show route', actions.show)] : []
   if (!view.in) {
     if (view.phase !== 'open' || view.dismissed) return null
     return {
       key,
       title: `${name(view.host)} opened a ${view.mode === 'hoops' ? 'shoot-out' : 'race'}`,
-      lines: [`${view.name} · ${modes[view.mode]}`, `${view.entrants.length} racing`],
+      lines: [
+        `${view.name} · ${modes[view.mode]}`,
+        `${view.entrants.length} ${view.mode === 'hoops' ? 'shooting' : 'racing'}`,
+      ],
       buttons: [button('Join', actions.join, { primary: true }), dismiss],
     }
   }
@@ -271,11 +309,12 @@ export function raceCard(view, name, actions) {
       : view.phase === 'open'
         ? [
             ...(view.canStart ? [button('Start', actions.start, { primary: true })] : []),
+            ...route,
             button('Leave', actions.leave),
           ]
         : settled
           ? [dismiss]
-          : [button('Quit', actions.leave)]
+          : [...route, button('Quit', actions.leave)]
   return {
     key,
     title: view.phase === 'done' ? `${view.name} · results` : view.name,

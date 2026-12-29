@@ -142,14 +142,36 @@ test('nobody can sit on the station: an idle round is closed and counts', () => 
   expect(station().id).toBe(b.id)
 })
 
+// The walk to the gym from across campus is two and a half minutes.
 test('a station nobody takes is not held for them all evening', () => {
   const { s, a, b, other, go, activity, tick } = play()
-  tick(go + 89000)
+  tick(go + 179000)
   expect(s.race.out).toEqual({})
-  tick(go + 91000)
+  tick(go + 181000)
   expect(s.race.out).toEqual({ [a.id]: 'noshow', [b.id]: 'noshow' })
-  expect(s.race.ended).toBe(go + 91000)
-  expect(activity(other, 'start', {}, go + 92000)).toBeDefined()
+  expect(s.race.ended).toBe(go + 181000)
+  expect(activity(other, 'start', {}, go + 182000)).toBeDefined()
+})
+
+test('a round being shot when time runs out counts for what it has', () => {
+  const { s, a, go, tick } = play()
+  const late = go + 2 * limit - 5000
+  s.world.activities.hoops = { id: a.id, start: late, count: 3, points: 3, ball: null, last: late }
+  tick(go + 2 * limit)
+  expect(s.race.ended).toBe(go + 2 * limit)
+  expect(s.race.time[a.id]).toBe(3)
+})
+
+test('giving up and starting again does not hold the station for good', () => {
+  const { s, a, b, go, activity, station, tick } = play()
+  for (let t = go + 100; t < go + 40000; t += 4000) {
+    activity(a, 'start', {}, t)
+    if (station()?.id === a.id) activity(a, 'end', { start: station().start }, t + 3999)
+    tick(t + 3999)
+  }
+  expect(s.race.time[a.id]).toBe(0)
+  activity(b, 'start', {}, go + 45000)
+  expect(station().id).toBe(b.id)
 })
 
 test('the wait for the next to shoot starts when the station comes free', () => {

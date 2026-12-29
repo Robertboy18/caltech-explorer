@@ -1,6 +1,7 @@
 // The phone screen in the room panel.
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { phoneTab } from '../src/gameplay/phone/view'
+import { phoneCard } from '../src/gameplay/phone/card'
 import { phoneClient } from '../src/gameplay/phone/client'
 import { all, button, click, fakeRoot } from './matchDomRig'
 
@@ -97,7 +98,7 @@ test('what the room would refuse is kept and explained', () => {
   talk(root)
   submit(root, 'see www.example.com')
   expect(sent).toEqual([])
-  expect(texts(root)).toContain('Leave out links, email addresses and long numbers.')
+  expect(texts(root)).toContain('Leave out links, email addresses, long numbers and the < and > signs.')
 })
 
 test('a half-written text stays with the person it was for', () => {
@@ -120,6 +121,26 @@ test('someone away cannot be texted just now', () => {
   expect(texts(root)).toContain('Comet is away. You can send when they are back.')
   submit(root, 'Hello')
   expect(sent).toEqual([])
+})
+
+test('the card for a request opens the list, where it is answered', () => {
+  const screen = { with: 2 }
+  const phone = { open: vi.fn() }
+  const open = vi.fn(),
+    dismiss = vi.fn()
+  const card = (ring) => phoneCard(ring, { name: () => 'Comet', screen, phone, open, dismiss })
+  const request = card({ kind: 'invite', from: 3 })
+  expect(request.title).toBe('Comet wants to text you')
+  request.buttons[0].press()
+  expect(screen.with).toBeNull()
+  expect(phone.open).not.toHaveBeenCalled()
+  const text = card({ kind: 'text', from: 2 })
+  expect(text.title).toBe('Comet sent you a text')
+  text.buttons[0].press()
+  expect(screen.with).toBe(2)
+  expect(phone.open).toHaveBeenCalledWith(2)
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(dismiss).toHaveBeenCalledTimes(2)
 })
 
 test('a conversation that drops back to the list stops counting as read', () => {

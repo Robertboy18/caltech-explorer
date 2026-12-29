@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest'
 import { lobby, enter, leave, handle, snapshot, persist } from '../rooms/state'
 import { phoneView } from '../rooms/phone'
-import { parseInvite, validCommand } from '../src/together/protocol'
+import { parseInvite, validCommand, cleanText } from '../src/together/protocol'
 
 const now = 100000
 function setup() {
@@ -131,4 +131,12 @@ test('a request taken back cannot be raised again at once', () => {
   // Saying yes is never held back.
   at({ action: 'invite', id: a.id }, now + 11500, b)
   expect(contacts(s, a)).toEqual([{ id: b.id, state: 'ok' }])
+})
+
+// A compound emoji holds a zero-width joiner, which is otherwise not allowed.
+test('compound emoji may be sent, and hidden joiners between letters may not', () => {
+  for (const good of ['shrug \u{1F937}\u200D\u2640\uFE0F', 'family \u{1F468}\u200D\u{1F469}\u200D\u{1F467}', 'wave \u{1F44B}\u{1F3FD}'])
+    expect(cleanText(good), good).toBe(good)
+  for (const bad of ['a\u200Db', 'www\u200D.example', 'see <b>', 'a > b'])
+    expect(cleanText(bad), bad).toBeUndefined()
 })

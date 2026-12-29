@@ -1,5 +1,4 @@
-// The relay's route line in the room panel. Once the room has moved on, the line
-// is done with, so that a race which set it aside does not put it back.
+// The room panel: the relay's route line, and the list of what is going on.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { button, fakeDoc } from './matchDomRig'
 
@@ -20,7 +19,7 @@ const { roomPanel } = await import('../src/together/panel.js')
 beforeEach(() => {
   const doc = (page.doc = fakeDoc())
   const create = doc.createElement
-  doc.createElement = (tag) => Object.assign(create(tag), { dataset: {} })
+  doc.createElement = (tag) => Object.assign(create(tag), { dataset: {}, style: { setProperty() {} } })
   doc.activeElement = doc.body
   vi.stubGlobal('document', doc)
   const slot = () => Object.assign(doc.createElement('div'), { before() {} })
@@ -68,4 +67,29 @@ test('a relay route the room has moved past is marked as done with', async () =>
   panel.update(relay(1), 1, false)
   expect(line.stale).toBe(true)
   expect(navigation.stopFor).toHaveBeenCalledWith(line)
+})
+
+// World changes arrive often; the list is redrawn only when it reads differently.
+test('what is happening now is redrawn when it changes, and not otherwise', () => {
+  let rows = [{ title: 'Quantum Hoops', detail: 'Comet is playing' }]
+  const panel = roomPanel({
+    navigation: {},
+    send: () => true,
+    begin() {},
+    leave() {},
+    ownership: () => ({}),
+    pose: () => ({ x: 0, z: 0, mode: 0 }),
+    activity: () => rows,
+  })
+  panel.update({ host: 1, carts: [], players: [{ id: 1, name: 0 }] }, 1, false)
+  panel.open('People')
+  const root = page.nodes.get('#room-panel')
+  expect(root.textContent).toContain('Comet is playing')
+  const first = root.children[0]
+  panel.happened()
+  expect(root.children[0]).toBe(first)
+  rows = [{ title: 'Soccer', detail: '3 a side on North Field', button: { label: 'Show', press() {} } }]
+  panel.happened()
+  expect(root.textContent).toContain('3 a side on North Field')
+  expect(root.textContent).not.toContain('Comet is playing')
 })

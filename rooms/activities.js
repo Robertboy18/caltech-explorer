@@ -75,7 +75,7 @@ export function activityAction(s, p, msg, now) {
       (msg.start !== null && a[game].start !== msg.start)
     )
       return false
-    if (game === 'hoops') roundOver(s, a.hoops)
+    if (game === 'hoops') roundOver(s, a.hoops, now)
     a[game] = null
     return true
   }
@@ -227,7 +227,7 @@ export function tickActivities(s, now) {
       h.count++
       h.ball = null
       if (h.count === 5) {
-        roundOver(s, h)
+        roundOver(s, h, now)
         finish(
           a,
           'hoops',
@@ -237,10 +237,10 @@ export function tickActivities(s, now) {
       changed = true
     } else if (shootingOut(s) && !h.ball && now - (h.last ?? h.start) > unshot) {
       // Others are waiting for the station.
-      roundOver(s, h, true)
+      roundOver(s, h, now, true)
       changed = finish(a, 'hoops', 'Practice ended.')
     } else if (now - h.start > 120000) {
-      roundOver(s, h)
+      roundOver(s, h, now)
       changed = finish(a, 'hoops', 'Practice ended.')
     }
   }
@@ -266,7 +266,7 @@ export function activityJump(s, p, now) {
   const a = s.world.activities
   for (const name of ['hunt', 'sprint', 'hoops']) {
     if (a[name]?.id !== p.id) continue
-    if (name === 'hoops') roundOver(s, a.hoops)
+    if (name === 'hoops') roundOver(s, a.hoops, now)
     return finish(a, name, 'Activity ended after changing locations.')
   }
   return false

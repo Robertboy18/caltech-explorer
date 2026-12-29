@@ -405,6 +405,8 @@ export class CampusRoom extends DurableObject {
         p.budget >= 1
       ) {
         this.send(ws, snapshot(this.state))
+        // Ending a turn is a screen tidying up, not something asked for.
+        if (msg.type === 'activity' && msg.action === 'end') return
         const kept =
           msg.type === 'activity' && msg.game === 'hoops' && msg.action === 'start' &&
           !mayShoot(this.state, p.id, roomNow(this.state, wall))

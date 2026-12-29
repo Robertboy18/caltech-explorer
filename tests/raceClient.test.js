@@ -253,7 +253,12 @@ test('the shoot-out card asks for shots and ranks by baskets', () => {
   expect(card(t).title).toBe('Quantum Hoops shoot-out')
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 } }))
   t.time(2000)
-  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 2.0 s'])
+  expect(card(t).lines).toEqual(['Shoot five at Braun Gym'])
+  // While the station stands free, the card says how long it waits.
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, due: 180000 }))
+  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 178 s left to start', 'Games › Quantum Hoops takes you there.'])
+  t.move(0, 0, '003')
+  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 178 s left to start'])
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3 } }))
   expect(card(t).lines).toEqual(['3 of 5 · waiting for the rest'])
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3, 2: 4 }, ended: 9000 }))
@@ -264,7 +269,7 @@ test('someone watching is told what kind of contest opened', () => {
   const t = setup(3)
   t.sync(shoot())
   expect(card(t).title).toBe('Quasar opened a shoot-out')
-  expect(card(t).lines[0]).toBe('Quantum Hoops shoot-out · at the gym')
+  expect(card(t).lines).toEqual(['Quantum Hoops shoot-out · at the gym', '2 shooting'])
 })
 
 // A new visitor starts out flying.
@@ -313,8 +318,8 @@ test('a tour or relay line that was passing is not put back afterwards', async (
     await t.settle()
     t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
     expect(t.navigation.resume).not.toHaveBeenCalled()
-    // Only a tour or relay line that was up is asked for again.
-    expect(t.over).toHaveBeenCalledTimes(passing.passing ? 1 : 0)
+    // The tour is told whether a line like its own made way for the race's.
+    expect(t.over).toHaveBeenCalledExactlyOnceWith(!!passing.passing)
   }
 })
 
@@ -330,13 +335,13 @@ function following(t) {
   }
 }
 
-test('a tour line the visitor had closed is not brought back by a race', async () => {
+test('a race that replaced no line says so to the tour', async () => {
   const t = setup()
   const tick = following(t)
   t.sync(open({ go: 0, gate: { 1: 0 } }))
   await tick()
   t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
-  expect(t.over).not.toHaveBeenCalled()
+  expect(t.over).toHaveBeenCalledExactlyOnceWith(false)
 })
 
 test('a line dropped on the start line is drawn again once they leave it', async () => {
@@ -416,4 +421,63 @@ test('someone who never shot is told so', () => {
   const t = setup()
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, out: { 1: 'noshow' } }))
   expect(card(t).lines).toEqual(['Out: did not shoot'])
+})
+
+test('the way back to the line is drawn over a tour line that came up meanwhile', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open())
+  await tick()
+  t.move(...dash.start)
+  await tick()
+  t.navigation.destination = { name: 'Caltech Hall', passing: true }
+  t.move(100, 100)
+  await tick()
+  expect(t.navigation.destination).toMatchObject({ name: 'Start line' })
+})
+
+// A jump from the map or a campus game takes any line down.
+test('a race line something else took down can be asked for again', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open())
+  await tick()
+  const labels = () => card(t).buttons.map((b) => b.label)
+  expect(labels()).toEqual(['Start', 'Leave'])
+  t.navigation.destination = undefined
+  await tick()
+  const again = card(t)
+  expect(labels()).toEqual(['Start', 'Show route', 'Leave'])
+  again.buttons[1].press()
+  await tick()
+  expect(t.navigation.destination).toMatchObject({ name: 'Start line' })
+  expect(labels()).toEqual(['Start', 'Leave'])
+  expect(card(t).key).not.toBe(again.key)
+})
+
+test('a trip chosen since the race began replaces the one from before it', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.navigation.destination = { name: 'Beckman' }
+  t.sync(open())
+  await tick()
+  t.move(...dash.start)
+  await tick()
+  t.navigation.destination = { name: 'Athenaeum' }
+  await tick()
+  t.navigation.destination = undefined
+  t.sync(null)
+  expect(t.navigation.resume).not.toHaveBeenCalled()
+})
+
+test('a tour line asked for during a race is what comes back after it', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.navigation.destination = { name: 'Beckman' }
+  t.sync(open({ go: 0, gate: { 1: 0 } }))
+  await tick()
+  t.race.supersede()
+  t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
+  expect(t.navigation.resume).not.toHaveBeenCalled()
+  expect(t.over).toHaveBeenCalledExactlyOnceWith(true)
 })

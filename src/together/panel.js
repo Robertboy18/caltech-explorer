@@ -264,8 +264,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
     }
     dialog.scrollTop = scroll
   }
+  // What the list read when last drawn. Titles and labels, not the handlers.
+  let listed
   function happeningNow(root) {
     const rows = activity?.() ?? []
+    listed = JSON.stringify(rows)
     if (!rows.length) return
     root.append(line('Happening now', 'room-subhead'))
     for (const row of rows) {
@@ -601,6 +604,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
     open,
     refresh,
     badge,
+    // The room's world has changed. Redraw only if the list would read
+    // differently, so its buttons are not rebuilt under a finger.
+    happened() {
+      if (section === 'People' && active() && JSON.stringify(activity?.() ?? []) !== listed) refresh()
+    },
     seated() {
       // A successful retry can arrive before the old rejection times out.
       // Leave chat, connection progress and unrelated errors untouched.

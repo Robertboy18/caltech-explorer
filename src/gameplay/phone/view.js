@@ -126,7 +126,7 @@ function conversation(doc, root, ctx, person) {
   if (person.away) root.append(line(doc, `${person.name} is away. You can send when they are back.`))
   if (ctx.quiet) root.append(line(doc, muted))
   if (ctx.screen.refused === person.id)
-    root.append(line(doc, 'Leave out links, email addresses and long numbers.', 'room-feedback'))
+    root.append(line(doc, 'Leave out links, email addresses, long numbers and the < and > signs.', 'room-feedback'))
   log.scrollTop = log.scrollHeight
 }
 

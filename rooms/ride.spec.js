@@ -42,6 +42,15 @@ test('a passenger is told where the driver is heading', async ({ page: driver, b
     await rider.locator('#interact').click()
     await expect(rider.locator('#interact')).toHaveText('Leave cart')
 
+    // A passenger is not given the drive: the place is kept for afterwards.
+    await rider.keyboard.press('m')
+    await rider.locator('#routeModes button', { hasText: 'Walk' }).click()
+    await rider.locator('#search').fill('Braun Gym')
+    await rider.locator('#stops button').first().click()
+    await expect(rider.locator('#routePreview [role=status]')).toContainText('you are riding along')
+    await expect(rider.locator('#startTrip')).toHaveText('Go after the ride')
+    await rider.keyboard.press('Escape')
+
     await driver.keyboard.press('m')
     await driver.locator('#routeModes button', { hasText: 'Walk' }).click()
     await driver.locator('#search').fill('Braun Gym')

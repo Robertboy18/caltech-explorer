@@ -33,3 +33,24 @@ test('a room host who is not in the race can still call its start', () => {
   expect(shown(view({ in: false, hosting: false, canStart: true }), true))
     .toEqual(['Join race', 'Start race', 'Cancel race'])
 })
+
+test('a shoot-out is not called a race', () => {
+  const hoops = (extra) => view({ name: 'Quantum Hoops shoot-out', mode: 'hoops', ...extra })
+  expect(shown(hoops({ in: false, hosting: false, canStart: true }), true))
+    .toEqual(['Join shoot-out', 'Start shoot-out', 'Cancel shoot-out'])
+})
+
+test('a muted visitor cannot open a race, and is told why', () => {
+  const draw = (state) => {
+    const root = fakeRoot()
+    raceSection(root, state, { isHost: false, quiet: true, actions: { create: vi.fn(), join: vi.fn(), cancel: vi.fn() } })
+    return root
+  }
+  const root = draw(null)
+  const buttons = all(root).filter((n) => n.tagName === 'BUTTON')
+  expect(buttons.map((b) => b.getAttribute('disabled'))).toEqual(['', '', '', ''])
+  expect(root.textContent).toContain('The host has muted you, so you cannot open a race.')
+  // Joining someone else's is still allowed.
+  const join = all(draw(view({ in: false, hosting: false }))).find((n) => n.textContent === 'Join race')
+  expect(join.getAttribute('disabled')).toBeNull()
+})
