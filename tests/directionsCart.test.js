@@ -64,7 +64,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const place = { name: 'Braun Gym', x: 40, z: 2 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
-function trip(start = {}, paths = []) {
+function trip(start = {}, paths = [], extra = {}) {
   const state = { cart: false }
   const depart = vi.fn(() => true)
   const player = { x: 0, z: 0, yaw: Math.PI / 2 }
@@ -81,9 +81,11 @@ function trip(start = {}, paths = []) {
     invalidate() {},
     openMap() {},
     inCart: () => state.cart,
+    ...extra,
   })
   const hud = made.find(([tag]) => tag === 'div')[1]
-  nav.start(
+  // `null`: a freshly opened page with nothing under way.
+  if (start) nav.start(
     {
       place,
       goal: { name: 'south door', position: [10, 0] },
@@ -248,4 +250,22 @@ test('the chosen place stays known while a drive is still being looked for', asy
   expect(nav.destination).toBe(place)
   nav.stop()
   expect(nav.destination).toBeUndefined()
+})
+
+test('the chosen place is kept, and forgotten when the trip ends', () => {
+  const memory = { keep: vi.fn(), recall: () => undefined }
+  const { nav } = trip({}, [], { memory })
+  expect(memory.keep).toHaveBeenLastCalledWith(place)
+  nav.stop()
+  expect(memory.keep).toHaveBeenLastCalledWith(undefined)
+})
+
+test('after a reload the kept place is routed to again from where they stand', async () => {
+  const memory = { keep: vi.fn(), recall: () => place }
+  const { nav, depart } = trip(null, [], { memory })
+  expect(nav.running).toBe(false)
+  nav.tick(100, 0, false)
+  expect(nav.destination).toBe(place)
+  expect(nav.running).toBe(true)
+  expect(depart).not.toHaveBeenCalled()
 })

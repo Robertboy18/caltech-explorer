@@ -1,14 +1,7 @@
 // The driver's side tells the room where the cart is going while someone rides
 // along; the passenger's side shows it on a card.
-import stops from '../tours/stops.json' with { type: 'json' }
 import { stopName } from '../tours/client'
-import { tourKey } from '../../tourProgress.js'
-
-// Places are shared by their key in the stop table. Anything else is not sent.
-const listed = (place) => {
-  const key = place?.stop ?? tourKey(place)
-  return key && Object.hasOwn(stops, key) ? key : null
-}
+import { listed } from '../navigation/places.js'
 
 /**
  * @param {object} c

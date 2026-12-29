@@ -4,6 +4,7 @@ import { estimate } from './finder.js'
 import { indoorTarget, roomPath } from './indoors.js'
 import { journey, progress, lookAhead, heading, distance, angle, frameBudget } from './journey.js'
 import { roadGraph, driveRoute, cartFits } from '../gameplay/navigation/drive.js'
+import { destinationMemory } from '../gameplay/navigation/places.js'
 import { flightMarkers, flightPath } from './flight.js'
 import { ribbon } from './line.js'
 import './directions.css'
@@ -57,6 +58,7 @@ export function directions({
   invalidate,
   openMap,
   inCart,
+  memory = destinationMemory(),
 }) {
   let request, network, cleanup, path, strip, remainder, pending
   let visible = true,
@@ -69,6 +71,8 @@ export function directions({
     // The mapped ways as a network, made the first time someone drives.
     roads
   const aerial = flightMarkers(cam, world.ground)
+  // The place they were headed before a reload, taken up on the first frame.
+  let restore = memory.recall()
   function flight(place) {
     if (inCart()) return
     const { x, z, yaw } = { ...p, ...rooms.location()?.origin }
@@ -97,6 +101,7 @@ export function directions({
     strip = undefined
     path = stripPath
     pending = undefined
+    memory.keep(path?.place)
     remainder = undefined
     arrived = undefined
     next = 0
@@ -314,7 +319,17 @@ export function directions({
     strip.mesh.visible = false
     framed = strip
   }
+  // A paused trip: the next frames find the way from wherever they now stand.
+  function resume() {
+    const place = restore
+    restore = undefined
+    if (path) return
+    change({ place, paused: true })
+    arrow.hidden = true
+    summary.textContent = rooms.location() ? 'Step outside to continue' : ''
+  }
   function tick(now, mode, hide) {
+    if (restore) resume()
     if (!path) return
     if (hide && document.body.classList.contains('photo')) return frame()
     if (framed) {

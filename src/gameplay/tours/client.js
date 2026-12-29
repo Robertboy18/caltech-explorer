@@ -1,26 +1,14 @@
 // The visitor's side of a hosted tour. It points the way to the current stop
 // with the simulator's own directions, and never over a trip the visitor chose.
 import stops from './stops.json' with { type: 'json' }
-import { stops as linked } from '../../routes.js'
+import { placeFor } from '../navigation/places.js'
 
 export const stopName = (key) => stops[key]?.name ?? 'Stop'
 
-/** A place the route planner understands, at the doors the room counts. */
+/** A stop as a place to route to, marked as the tour's own. */
 export function destinationFor(key) {
-  const stop = stops[key]
-  if (!stop) return
-  const [x, z] = stop.at[0]
-  const i = linked.indexOf(key)
-  return {
-    stop: key,
-    name: stop.name,
-    short: stop.name.slice(0, 21).trim(),
-    code: stop.code,
-    x,
-    z,
-    ...(i >= 0 && { i }),
-    pointLabel: 'Tour stop',
-  }
+  const place = placeFor(key)
+  return place && { ...place, fromTour: true, pointLabel: 'Tour stop' }
 }
 
 /**
