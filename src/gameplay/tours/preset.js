@@ -1,0 +1,25 @@
+// Caltech's self-guided walking tour in booklet order, as stop keys. The same
+// list as src/tourProgress.js, kept here so the room need not load page code.
+export const caltechWalk = [
+  'beckman',
+  'beckman-institute',
+  'resnick',
+  'broad',
+  'chen',
+  'building-093',
+  'bechtel',
+  'cms',
+  'red-door',
+  'jorgensen',
+  'building-078',
+  'building-031',
+  'schlinger',
+  'building-023',
+  'building-024',
+  'cahill',
+  'hall',
+  'turtle-pond',
+  'guggenheim',
+  'fleming',
+  'athenaeum',
+]
