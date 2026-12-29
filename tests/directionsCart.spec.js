@@ -40,3 +40,31 @@ test('a walk becomes a drive in a cart, and a walk again after it', async ({ pag
   await expect(hud).toContainText(/\d+ m · /)
   expect(errors).toEqual([])
 })
+
+test('a reload keeps the destination and finds the way again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('./#carts')
+  await expect(page.locator('#interact')).toHaveText('Drive cart', { timeout: 90000 })
+  await page.keyboard.press('m')
+  await page.locator('#routeModes button', { hasText: 'Walk' }).click()
+  await page.locator('#search').fill('Braun Gym')
+  await page.locator('#stops button').first().click()
+  await page.click('#startTrip')
+  const hud = page.locator('#routeReadout')
+  await expect(hud).toContainText(/\d+ m · /)
+
+  await page.reload()
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  await expect(hud).toContainText('Braun', { timeout: 30000 })
+  await expect(hud).toContainText(/\d+ m · /, { timeout: 30000 })
+
+  // Ending the trip is remembered too.
+  await page.getByRole('button', { name: 'End route' }).click()
+  await page.reload()
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  await expect(page.locator('#interact')).toHaveText('Drive cart', { timeout: 90000 })
+  await expect(hud).toBeHidden()
+  expect(errors).toEqual([])
+})
