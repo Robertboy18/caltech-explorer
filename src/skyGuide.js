@@ -74,6 +74,12 @@ export function skyGuide(scene, uniforms, shader, stars, positions, planetNames)
   planetNames.forEach((name, i) =>
     labels.push({ name, ids: [stars.length + i], kind: 'planets' }),
   )
+  // Only planet magnitudes vary, and their labels always take precedence.
+  // Match the Float32 magnitude buffer so equal ranks keep catalog order.
+  const priority = label => label.kind === 'planets' ? -10 :
+    label.kind === 'lines' ? 5 : Math.fround(stars[label.ids[0]][2])
+  labels.sort((a, b) => priority(a) - priority(b))
+
   const plane = new T.PlaneGeometry(1, 1)
   function create(label) {
     const canvas = document.createElement('canvas')
@@ -119,13 +125,18 @@ export function skyGuide(scene, uniforms, shader, stars, positions, planetNames)
     camera.updateMatrixWorld()
     const boxes = []
     const { x: width, y: height } = uniforms.viewport.value
-    const priority = (label) => label.kind === 'planets' ? -10 :
-      label.kind === 'lines' ? 5 : magnitudes[label.ids[0]]
-    for (const label of labels.sort((a, b) => priority(a) - priority(b))) {
+    for (const label of labels) {
       if (!options[label.kind]) continue
-      aim.set(0, 0, 0)
-      for (const i of label.ids) aim.add(scratch.fromBufferAttribute(positions, i))
-      aim.normalize().applyMatrix3(uniforms.horizon.value)
+      // Cache equatorial directions until sky.js updates the position buffer.
+      // The horizon and camera can still rotate on every frame.
+      if (label.version !== positions.version) {
+        aim.set(0, 0, 0)
+        for (const i of label.ids) aim.add(scratch.fromBufferAttribute(positions, i))
+        label.direction ??= new T.Vector3()
+        label.direction.copy(aim.normalize())
+        label.version = positions.version
+      }
+      aim.copy(label.direction).applyMatrix3(uniforms.horizon.value)
       if (aim.y < .04) continue
       const limit = uniforms.limit.value - .22 * (1 / aim.y - 1)
       if (label.kind !== 'lines' && magnitudes[label.ids[0]] > limit) continue
