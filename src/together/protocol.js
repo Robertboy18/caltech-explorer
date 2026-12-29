@@ -145,6 +145,8 @@ const commands = new Set([
   'resync',
   'delete',
   'match',
+  'tour',
+  'phone',
 ])
 // Optional flight bends use centimetres. They are checked by the room
 // and never repeated in peer messages or persistent world snapshots.
@@ -171,6 +173,31 @@ function validMatch(m) {
     )
   return ['watch', 'leave', 'start', 'end', 'rematch'].includes(m.action)
 }
+// Free text anyone may send: short, with no addresses, tags or long numbers.
+export function cleanText(raw) {
+  if (typeof raw !== 'string') return
+  const text = raw.trim()
+  if (!text || text.length > 100 || /[\p{Cc}\p{Cf}<>@]|:\/\/|www\.|(?:\d[ .-]*){7}/iu.test(text)) return
+  return text
+}
+function validPhone(m) {
+  if (m.action === 'toggle') return typeof m.on === 'boolean'
+  if (!positive(m.id)) return false
+  if (m.action === 'text') return typeof m.text === 'string' && m.text.length <= 200
+  return ['invite', 'accept', 'remove', 'block', 'unblock'].includes(m.action)
+}
+const stopKey = (k) => typeof k === 'string' && /^[a-z0-9-]{1,32}$/.test(k)
+// A tour is the Caltech walk or up to twenty stops the host chose.
+function validTour(m) {
+  if (m.action === 'create') {
+    if (m.preset === 'caltech') return m.stops === undefined
+    const stops = m.stops
+    return m.preset === undefined && Array.isArray(stops) && within(stops.length, 1, 20) &&
+      stops.every(stopKey)
+  }
+  if (m.action === 'lead') return positive(m.id)
+  return ['join', 'leave', 'next', 'back', 'pause', 'resume', 'end'].includes(m.action)
+}
 // Check the envelope here. The authoritative handlers separately check the
 // game-specific ranges, permissions, distances and occupancy against live state.
 export function validCommand(m) {
@@ -186,6 +213,8 @@ export function validCommand(m) {
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
   if (m.type === 'match') return validMatch(m)
+  if (m.type === 'tour') return validTour(m)
+  if (m.type === 'phone') return validPhone(m)
   if (m.type === 'ball')
     return (
       (m.pitch === 0 || m.pitch === 1) &&

@@ -19,8 +19,11 @@ const stays = 5
  * @property {{label:string, press():void}[]} [sides]  a second row: the colours
  */
 
-/** @param {Element|undefined} root  the #hud element */
-export function inviteCard(root) {
+/**
+ * @param {Element|undefined} root  the #hud element
+ * @param {{id?:string, note?:string}} [ids]  another card needs its own
+ */
+export function inviteCard(root, { id = 'matchInvite', note: noteId = 'matchNote' } = {}) {
   let node = null, key = '', lines = [], current = null
   let note = null, left = 0
 
@@ -48,7 +51,7 @@ export function inviteCard(root) {
     const shut = buttons.filter((b) => b.className === 'match-close')
     lines = card.lines.map(() => el(doc, 'p'))
     node = keepKeys(el(doc, 'section', {
-      id: 'matchInvite', class: 'glass match-card', role: 'region', 'aria-label': card.title,
+      id, class: 'glass match-card', role: 'region', 'aria-label': card.title,
     },
     el(doc, 'header', {}, el(doc, 'h2', { text: card.title }), ...shut),
     ...lines,
@@ -75,7 +78,7 @@ export function inviteCard(root) {
     say(text) {
       if (!root) return
       if (!note) {
-        note = el(root.ownerDocument, 'p', { id: 'matchNote', class: 'glass', role: 'status' })
+        note = el(root.ownerDocument, 'p', { id: noteId, class: 'glass', role: 'status' })
         root.append(note)
       }
       write(note, text)
@@ -89,5 +92,11 @@ export function inviteCard(root) {
       note = null
     },
     hide: close,
+    /** Take the card and its note away at once. */
+    clear() {
+      close()
+      note?.remove()
+      note = null
+    },
   }
 }

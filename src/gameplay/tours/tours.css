@@ -1,0 +1,27 @@
+/* The Tour tab of the room panel. Its buttons take the panel's own styles. */
+#room-panel .tour-results {
+  display: grid;
+  gap: 4px;
+}
+#room-panel .tour-results button {
+  text-align: left;
+}
+#room-panel .tour-chosen p {
+  flex: 1;
+  margin: 0;
+}
+#room-panel .tour-route {
+  margin: 10px 0 0;
+  padding-left: 24px;
+  font-size: 13px;
+  columns: 2 200px;
+}
+#room-panel .tour-route li[aria-current='step'] {
+  font-weight: 700;
+}
+
+/* The "Happening now" rows above the roster. */
+#room-panel .room-now p {
+  flex: 1;
+  margin: 0;
+}

@@ -1,7 +1,7 @@
 /* The room's match, to one side: it must not cover play, and unlike the other
    cards it stays up while the player walks about. */
 
-#hud #matchInvite.match-card {
+#hud :is(#matchInvite, #tourInvite).match-card {
   top: auto;
   left: auto;
   right: max(var(--edge), env(safe-area-inset-right));
@@ -11,25 +11,25 @@
   width: min(290px, calc(100vw - 20px));
   padding: 12px 14px;
 }
-#matchInvite header {
+:is(#matchInvite, #tourInvite) header {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 2px;
 }
-#matchInvite h2 {
+:is(#matchInvite, #tourInvite) h2 {
   font-size: 16px;
 }
-#matchInvite p {
+:is(#matchInvite, #tourInvite) p {
   margin: 2px 0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-#matchInvite .match-choices {
+:is(#matchInvite, #tourInvite) .match-choices {
   display: flex;
   gap: 6px;
 }
-#matchInvite .match-choices button {
+:is(#matchInvite, #tourInvite) .match-choices button {
   flex: 1;
   min-height: 44px;
   margin-top: 6px;
@@ -37,7 +37,7 @@
   touch-action: none;
 }
 
-#hud #matchNote {
+#hud :is(#matchNote, #tourNote) {
   position: absolute;
   z-index: 7;
   left: 50%;
@@ -53,14 +53,14 @@
 
 /* A touch screen's match buttons stand taller than that. */
 @media (pointer: coarse) and (min-width: 701px) and (min-height: 521px) {
-  #hud #matchInvite.match-card {
+  #hud :is(#matchInvite, #tourInvite).match-card {
     bottom: calc(max(24px, env(safe-area-inset-bottom)) + 180px);
   }
 }
 
 /* A narrow screen: across the top, clear of the thumbs. */
 @media (max-width: 700px) {
-  #hud #matchInvite.match-card {
+  #hud :is(#matchInvite, #tourInvite).match-card {
     top: calc(env(safe-area-inset-top, 0px) + 122px);
     bottom: auto;
     left: 50%;
@@ -68,19 +68,19 @@
     transform: translateX(-50%);
   }
   /* Below the scoreboard and its buttons in a match. */
-  .match-on #hud #matchInvite.match-card {
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card {
     top: calc(env(safe-area-inset-top, 0px) + 184px);
   }
   /* A watcher has no calls to make, so it sits low, above the joystick. */
-  .match-on #hud #matchInvite.match-card[data-watching] {
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card[data-watching] {
     top: auto;
     bottom: calc(max(24px, env(safe-area-inset-bottom)) + 160px);
   }
 }
 /* A phone on its side: at the top right, between the thumbs and the sky. */
 @media (max-height: 520px) and (min-width: 520px) {
-  #hud #matchInvite.match-card,
-  .match-on #hud #matchInvite.match-card {
+  #hud :is(#matchInvite, #tourInvite).match-card,
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card {
     top: calc(max(8px, env(safe-area-inset-top)) + 66px);
     bottom: auto;
     left: auto;
@@ -91,16 +91,24 @@
   }
   /* The match's buttons run down the right: what is up in a match goes under
      the scoreboard instead. */
-  .match-on #hud #matchInvite.match-card:not([data-watching]) {
+  .match-on #hud :is(#matchInvite, #tourInvite).match-card:not([data-watching]) {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
     width: min(250px, 42vw);
   }
-  #matchInvite .match-choices button {
+  :is(#matchInvite, #tourInvite) .match-choices button {
     min-height: 36px;
   }
-  #hud #matchNote {
+  #hud :is(#matchNote, #tourNote) {
     bottom: max(100px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Indoors on a narrow screen the room controls are at the top: sit low. */
+@media (max-width: 700px) {
+  body.indoors #hud #tourInvite.match-card {
+    top: auto;
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 160px);
   }
 }

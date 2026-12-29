@@ -2,6 +2,8 @@ import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
 import { tickMatch, endMatch } from './match.js'
+import { tourTick } from './tours.js'
+import { phoneView } from './phone.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -132,12 +134,17 @@ export class CampusRoom extends DurableObject {
       moveFrames: true,
       // This room can host a soccer match.
       football: 1,
+      // And lead walking tours.
+      tours: 1,
+      // And pass private texts.
+      phones: 1,
       buildingSpaces: true,
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,
     })
     this.save()
+    if (this.state.phone) this.send(server, phoneView(this.state, member.id))
     return new Response(null, { ...options, webSocket: client })
   }
   send(ws, event) {
@@ -249,6 +256,7 @@ export class CampusRoom extends DurableObject {
     }
     if (world || play.changed) this.publishWorld()
     if (play.frame) this.sendMatch(play.frame)
+    if (tourTick(this.state)) this.save()
     // Bound the rollback on a hard process stop. Normal closes save exactly.
     if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
   }
@@ -357,6 +365,7 @@ export class CampusRoom extends DurableObject {
         this.frames.collect(() => {
           for (const id of this.moves.keys()) this.flushMove(id)
         })
+        if (this.state.phone) this.send(ws, phoneView(this.state, p.id))
         this.send(ws, snapshot(this.state))
         p.resync = Date.now()
       }
@@ -374,8 +383,11 @@ export class CampusRoom extends DurableObject {
   apply(ws, p, msg, wall) {
     const result = handle(this.state, p, msg, wall)
     if (!result) {
+      // Say so, or a refused text looks as if it went.
+      if (msg?.type === 'phone' && msg.action === 'text')
+        this.send(ws, { type: 'notice', text: 'Your text was not sent. Wait a moment and try again.' })
       if (
-        ['environment', 'object', 'activity', 'talk', 'buddy'].includes(msg?.type) &&
+        ['environment', 'object', 'activity', 'talk', 'buddy', 'tour'].includes(msg?.type) &&
         p.budget >= 1
       ) {
         this.send(ws, snapshot(this.state))
@@ -405,7 +417,12 @@ export class CampusRoom extends DurableObject {
       this.sockets.delete(result.kick)
     }
     if (result.save) this.save()
-    else {
+    // Each person is told only about their own phone.
+    for (const id of result.phones ?? []) {
+      const target = this.sockets.get(id)
+      if (target) this.send(target, phoneView(this.state, id))
+    }
+    if (!result.save) {
       if (ws.readyState === WebSocket.OPEN) ws.serializeAttachment(attachment(p))
       if (result.world) this.publishWorld()
       if (!result.event) return

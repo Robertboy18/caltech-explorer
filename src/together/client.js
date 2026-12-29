@@ -7,6 +7,13 @@ import { connect, invitation } from './connection'
 import { packPose, reactions, staleSnapshot } from './protocol'
 import { visitors, scarf } from './peers'
 import { roomPanel } from './panel'
+import { tourClient } from '../gameplay/tours/client'
+import { tourCard, tourTab } from '../gameplay/tours/view'
+import { happening, gameCard } from '../gameplay/activities/happening'
+import { phoneClient } from '../gameplay/phone/client'
+import { phoneTab } from '../gameplay/phone/view'
+import { inviteCard } from '../matchPlay/inviteCard'
+import { displayName } from './protocol'
 import { canRide, tyreRadius, bikeRadius } from '../motion'
 import { cruise, stopRolling } from '../momentum'
 
@@ -21,6 +28,15 @@ export function together(api) {
     id,
     // Set by a room which can host a soccer match.
     football,
+    // And by one which can lead a walking tour.
+    tourable,
+    tourDrawn = -Infinity,
+    // A game card waved away stays away until another game starts.
+    waved = null,
+    // Set by a room with phones.
+    phones,
+    // The latest text or request, until it is opened or waved away.
+    ring = null,
     state,
     seat,
     saved,
@@ -100,13 +116,105 @@ export function together(api) {
     })
   }
   let pendingTravel
+  // The line for a tour starts only where it would not move or turn anyone.
+  function travelling() {
+    if (!active || rooms.inside || api.match?.active || api.games?.running || p.knockdown ||
+      document.querySelector('dialog[open]') || document.body.classList.contains('photo'))
+      return null
+    return fleet.active ? 'drive' : ['walk', 'fly', 'bike'][mode()]
+  }
+  const tours = tourClient({ send: (msg) => active && send(msg), navigation: api.navigation, ready: travelling })
+  const tourNotes = inviteCard(document.querySelector('#hud'), { id: 'tourInvite', note: 'tourNote' })
+  const draft = { query: '', chosen: [] }
+  const named = (who) => displayName(state?.players.find((v) => v.id === who))
+  const tourActions = {
+    ...tours,
+    show() {
+      // The panel must be shut before a line can start.
+      shutDialog()
+      if (!tours.show()) tourNotes.say('The line starts once you are outside.')
+    },
+    // Jump to the guide, as from the map. The room picks a safe spot.
+    catchUp() {
+      const leader = tours.view()?.leader
+      // A refusal is said where it can be seen.
+      const tell = (text) =>
+        document.querySelector('dialog[open]') ? panel.event({ type: 'notice', text }) : tourNotes.say(text)
+      if (leader !== undefined && leader !== id) teleport(leader, tell, () => true)
+    },
+  }
+  const shutDialog = () => document.querySelector('dialog[open]')?.close()
+  const phone = phoneClient({ send: (msg) => active && send(msg), news: (latest) => (ring = latest) })
+  const phoneScreen = { with: null }
+  function phoneChanged() {
+    panel.badge()
+    panel.refresh()
+  }
+  function phoneCard() {
+    if (!ring || phone.state().off || !phone.unread()) return (ring = null)
+    const { kind, from } = ring
+    return {
+      key: `phone-${kind}-${from}`,
+      title: kind === 'text' ? `${named(from)} sent you a text` : `${named(from)} wants to text you`,
+      lines: [],
+      buttons: [
+        { label: 'Open phone', primary: true, press: () => {
+          if (kind === 'text') {
+            phoneScreen.with = from
+            phone.open(from)
+          }
+          ring = null
+          panel.open('Phone')
+        } },
+        { label: '×', name: 'Dismiss', small: true, press: () => (ring = null) },
+      ],
+    }
+  }
+  const roomActions = {
+    showMatch() {
+      api.match?.reveal()
+      shutDialog()
+    },
+    openGames() {
+      // Opened is seen: the card does not come back for this game.
+      waved = state?.game?.name ?? null
+      panel.open('Games')
+    },
+    dismissGame: () => (waved = state?.game?.name ?? null),
+    join: () => tours.join(),
+    show: () => tourActions.show(),
+  }
+  const situation = () => ({
+    state,
+    match: { role: api.match?.role() ?? null },
+    tour: tours.view(),
+    name: named,
+    actions: roomActions,
+  })
+  // One card at a time: a match first (it has a clock), then a tour, a text, a game.
+  function drawRoom(at) {
+    if (at - tourDrawn < 200) return
+    const dt = Math.min(1, (at - tourDrawn) / 1000)
+    tourDrawn = at
+    tours.tick()
+    if (!state.game) waved = null
+    const busy = api.match?.active || document.getElementById('matchInvite')
+    const card = busy
+      ? null
+      : (tourCard(tours.view(), named, tourActions) ??
+        phoneCard() ??
+        gameCard(state.game, { host: state.host, self: id, name: named, dismissed: waved, actions: roomActions }))
+    tourNotes.show(card)
+    tourNotes.tick(dt)
+  }
   function finishTravel(error) {
     if (!pendingTravel) return
     clearTimeout(pendingTravel.timer)
     if (error) pendingTravel.report(error)
     pendingTravel = undefined
   }
-  function teleport(target, report) {
+  // `wanted` says whether a late answer should still move us.
+  function teleport(target, report, wanted) {
     if (pendingTravel) return report('Waiting for the room…')
     if (seat || releasing || pose()?.sitting) return report('Stand up or leave your cart first.')
     if (!active || p.knockdown) return report('Try again in a moment.')
@@ -128,6 +236,8 @@ export function together(api) {
       token,
       report,
       cancel,
+      // From the map: only if it is still open and nothing newer was sent.
+      wanted: wanted ?? (() => token === seq && !!document.querySelector('dialog[open] #atlas')),
       timer: setTimeout(() => cancel('No response. Try again.'), 4000),
     }
     return cancel
@@ -368,6 +478,8 @@ export function together(api) {
     if (msg.type === 'joined') {
       id = msg.id
       football = msg.football
+      tourable = msg.tours
+      phones = msg.phones
       rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
@@ -384,6 +496,8 @@ export function together(api) {
       peers.sync(state, id)
       assign()
       tracker.sync(state, id)
+      tours.sync(state.tour, id)
+      phone.present(state.players.map((v) => v.id))
       if (first && !seat) clearVehicleOverlap()
       tint(state.players.find((v) => v.id === id)?.look)
       sync(msg)
@@ -393,6 +507,14 @@ export function together(api) {
       return
     }
     if (!active) return
+    if (msg.type === 'phone') {
+      phone.sync(msg, id)
+      return phoneChanged()
+    }
+    if (msg.type === 'text') {
+      phone.receive(msg)
+      return phoneChanged()
+    }
     if (msg.type === 'clock' || msg.type === 'world') {
       const patch = msg.type === 'world'
       if (msg.revision !== state.revision + (patch ? 1 : 0)) {
@@ -420,8 +542,7 @@ export function together(api) {
     if (msg.type === 'move' && msg.id === id && msg.teleport) {
       // A delayed response cannot replace a newer move or reopen an old map.
       if (pendingTravel?.token !== msg.teleport) return
-      if (msg.teleport !== seq || !document.querySelector('dialog[open] #atlas'))
-        return pendingTravel.cancel()
+      if (!pendingTravel.wanted()) return pendingTravel.cancel()
       finishTravel()
       lastJump = msg.teleport
       request = null
@@ -467,6 +588,11 @@ export function together(api) {
   }
   // `rejoining`: the link has dropped and is being made again.
   function pause(rejoining) {
+    // A dropped link keeps the conversations; leaving the room empties them.
+    if (!rejoining) {
+      phone.clear()
+      phoneScreen.with = null
+    }
     rooms.setSpaceAccess(true)
     finishTravel()
     if (active) {
@@ -477,6 +603,9 @@ export function together(api) {
       jumpPending = false
     }
     state = null
+    tours.clear(rejoining)
+    ring = null
+    tourNotes.clear()
     api.match?.clear(rejoining)
     peers.sync(null)
     tracker.clear()
@@ -511,6 +640,31 @@ export function together(api) {
     },
     pose,
     navigation: api.navigation,
+    activity: () => (state ? happening(situation()) : []),
+    phone: {
+      available: () => !!phones,
+      unread: () => phone.unread(),
+      close: () => phone.close(),
+      render(root, isHost) {
+        const others = state.players
+          .filter((v) => v.id !== id)
+          .map((v) => ({ id: v.id, name: named(v.id), away: v.away }))
+        phoneTab(root, { phone, others, isHost, screen: phoneScreen, repaint: () => panel.refresh() })
+      },
+    },
+    tour: {
+      available: () => !!tourable,
+      render(root, isHost) {
+        tourTab(root, tours.view(), {
+          isHost,
+          self: id,
+          name: named,
+          draft,
+          actions: tourActions,
+          repaint: () => panel.refresh(),
+        })
+      },
+    },
   })
   function link() {
     if (!location.hash.startsWith('#invite=')) return false
@@ -615,6 +769,7 @@ export function together(api) {
     tick(now, y, dt) {
       floor = y
       if (!active) return
+      drawRoom(now)
       share()
       const me = pose()
       flight.record(previous,me)
@@ -629,6 +784,7 @@ export function together(api) {
     },
     indoor(painted) {
       if (!active) return
+      drawRoom(performance.now())
       peers.labels(state)
       tracker.tick(performance.now(), pose())
       if (painted) peers.painted()

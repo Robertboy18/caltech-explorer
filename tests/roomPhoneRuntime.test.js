@@ -1,0 +1,97 @@
+// Through the real Worker: texts and phone contents reach only their owners,
+// and a tour's arrivals are counted on the room's own tick.
+import { expect, test, vi, afterEach } from 'vitest'
+import { lobby, enter, persist, attachment } from '../rooms/state.js'
+import { CampusRoom } from '../rooms/worker.js'
+import stops from '../src/gameplay/tours/stops.json'
+
+vi.mock('../src/wayfinding/links.bin', async () => ({
+  default: (await import('node:fs')).readFileSync('src/wayfinding/links.bin'),
+}))
+vi.mock('cloudflare:workers', () => ({
+  DurableObject: class {
+    constructor(ctx) {
+      this.ctx = ctx
+    }
+  },
+}))
+afterEach(() => vi.useRealTimers())
+
+function runtime(count) {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(1e9)
+  const room = lobby(crypto.randomUUID())
+  const sockets = Array.from({ length: count }, (_, i) => {
+    const p = enter(room, room.key, null, Date.now(), !i)
+    let saved = attachment(p)
+    return {
+      readyState: WebSocket.OPEN,
+      messages: [],
+      send(raw) {
+        this.messages.push(JSON.parse(raw))
+      },
+      close() {},
+      serializeAttachment(v) {
+        saved = structuredClone(v)
+      },
+      deserializeAttachment() {
+        return structuredClone(saved)
+      },
+    }
+  })
+  const data = new Map([['room', structuredClone(persist(room))]])
+  const ctx = {
+    getWebSockets: () => sockets,
+    storage: {
+      kv: {
+        get: (k) => structuredClone(data.get(k)),
+        put: (k, v) => data.set(k, structuredClone(v)),
+        delete: (k) => data.delete(k),
+      },
+      setAlarm() {},
+      deleteAlarm() {},
+    },
+  }
+  const worker = new CampusRoom(ctx, {})
+  const say = (i, msg) => worker.webSocketMessage(sockets[i], JSON.stringify(msg))
+  const got = (i, type) => sockets[i].messages.filter((m) => m.type === type)
+  return { worker, sockets, data, say, got }
+}
+
+test('contacts and texts reach only the two people concerned', () => {
+  const { worker, say, got, data } = runtime(3)
+  const [a, b] = worker.state.players.map((p) => p.id)
+  say(0, { type: 'phone', action: 'invite', id: b })
+  expect(got(0, 'phone').at(-1).contacts).toEqual([{ id: b, state: 'sent' }])
+  expect(got(1, 'phone').at(-1).contacts).toEqual([{ id: a, state: 'asked' }])
+  expect(got(2, 'phone')).toEqual([])
+  say(1, { type: 'phone', action: 'accept', id: a })
+  say(0, { type: 'phone', action: 'text', id: b, text: 'At the pond' })
+  const sent = { type: 'text', from: a, to: b, text: 'At the pond' }
+  expect(got(0, 'text')).toEqual([sent])
+  expect(got(1, 'text')).toEqual([sent])
+  expect(got(2, 'text')).toEqual([])
+  expect(JSON.stringify(data.get('room'))).not.toContain('At the pond')
+  say(1, { type: 'resync' })
+  expect(got(1, 'phone').at(-1).contacts).toEqual([{ id: a, state: 'ok' }])
+})
+
+test('arrivals at a tour stop are counted and shared on the room tick', () => {
+  const { worker, say, got } = runtime(2)
+  say(0, { type: 'tour', action: 'create', stops: ['hall'] })
+  say(1, { type: 'tour', action: 'join' })
+  const [x, z] = stops.hall.at[0]
+  worker.state.players[1].pose = { room: '', mode: 0, x, z, y: 1, yaw: 0, pitch: 0 }
+  worker.tick()
+  expect(got(0, 'state').at(-1).tour.here).toEqual([worker.state.players[1].id])
+})
+
+test('a text the room refuses is answered, to the sender alone', () => {
+  const { worker, say, got } = runtime(2)
+  const [a, b] = worker.state.players.map((p) => p.id)
+  say(0, { type: 'phone', action: 'invite', id: b })
+  say(1, { type: 'phone', action: 'accept', id: a })
+  say(0, { type: 'phone', action: 'text', id: b, text: 'see www.example.com' })
+  expect(got(0, 'notice').map((n) => n.text)).toEqual(['Your text was not sent. Wait a moment and try again.'])
+  expect(got(1, 'notice')).toEqual([])
+})

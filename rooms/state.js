@@ -6,6 +6,8 @@ import { teammateLanding } from './teleport.js'
 import { acceptMove, rules } from './motion.js'
 import { activityJump, runnerPose } from './activities.js'
 import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
+import { tourCommand, keepTour, passTour } from './tours.js'
+import { phoneCommand, keepPhone } from './phone.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -17,6 +19,7 @@ import {
   reactions,
   packPose,
   validID,
+  cleanText,
 } from '../src/together/protocol.js'
 import { puzzles, press, solved } from '../src/rules/stack.js'
 
@@ -58,6 +61,7 @@ export function snapshot(s, wall = Date.now()) {
     meeting: s.meeting ?? null,
     carts: s.carts,
     game: s.game,
+    tour: s.tour ?? null,
     players: s.players.map((p) => ({
       ...member(p),
       alias: p.alias,
@@ -172,6 +176,12 @@ export function prune(s, now) {
     if (lapsed(p, now)) releaseBuddy(s.world.motion, p.id, roomNow(s, now))
   }
   designate(s, now)
+  settle(s, now)
+}
+// Drop what a tour or phone kept about anyone who has lost their place.
+function forget(s) {
+  keepTour(s)
+  keepPhone(s)
 }
 // A full room takes the seat of whoever has been away the longest.
 function reclaim(s, now) {
@@ -180,6 +190,7 @@ function reclaim(s, now) {
   releaseWorld(s, gone, roomNow(s, now), true)
   s.players = s.players.filter((p) => p !== gone)
   designate(s, now)
+  forget(s)
 }
 export function enter(s, key, token, now, owner = false) {
   if (!validID(key) || key !== s.key) return
@@ -191,6 +202,7 @@ export function enter(s, key, token, now, owner = false) {
     wake(s, now)
     if (p.owner) s.host = p.id
     else designate(s, now)
+    settle(s, now)
     return p
   }
   if (owner && s.players.some((a) => a.owner && !a.until)) return
@@ -213,7 +225,13 @@ export function enter(s, key, token, now, owner = false) {
     s.host ??= p.id
     designate(s, now)
   }
+  settle(s, now)
   return p
+}
+// Whoever came or went, tours and phones must not keep a place that is gone.
+function settle(s, now) {
+  forget(s)
+  passTour(s, (leader) => lapsed(leader, now))
 }
 function park(cart, pose) {
   cart.x = pose.x
@@ -249,6 +267,7 @@ export function leave(s, p, now, explicit = false) {
   if (explicit) {
     s.players = s.players.filter((x) => x.id !== p.id)
     designate(s, now)
+    forget(s)
   } else p.until = now + hold
   if (!s.players.some((a) => !a.until)) sleep(s, now)
   return withdrawn
@@ -287,6 +306,10 @@ export function handle(s, p, msg, now) {
   switch (msg.type) {
     case 'match':
       return matchCommand(s, p, msg, t)
+    case 'tour':
+      return tourCommand(s, p, msg) ? changed : undefined
+    case 'phone':
+      return phoneCommand(s, p, msg, now)
     case 'buddy':
     case 'talk':
     case 'environment':
@@ -455,14 +478,8 @@ export function handle(s, p, msg, now) {
       if (p.chatAt > now) return
       p.chatAt = now + 2300
       if (index(phrases, msg.phrase)) return publish(s, p, phrases[msg.phrase])
-      if (typeof msg.text !== 'string') return
-      const text = msg.text.trim()
-      if (
-        !text ||
-        text.length > 100 ||
-        /[\p{Cc}\p{Cf}<>@]|:\/\/|www\.|(?:\d[ .-]*){7}/iu.test(text)
-      )
-        return
+      const text = cleanText(msg.text)
+      if (!text) return
       if (host) return publish(s, p, text)
       if (p.pending?.expires > now || !s.players.some((v) => v.id === s.host && !v.until)) return
       const serial = crypto.randomUUID()

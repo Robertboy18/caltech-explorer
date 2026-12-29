@@ -49,6 +49,18 @@ describe('the invitation card', () => {
     expect(r.card()).toBeUndefined()
   })
 
+  test('a waved-away invitation can be asked for again', () => {
+    const r = rig()
+    r.sync(record({ organiser: '7', roster: [sat('7', 1, 0)] }), 3)
+    r.run(0.1)
+    r.press('\u00d7')
+    r.run(0.1)
+    r.shared.reveal()
+    r.run(0.1)
+    expect(button(r.root, 'Join')).toBeTruthy()
+    expect(r.shared.role()).toBeNull()
+  })
+
   test('Join sends join, from anywhere, and leaves a solo match', () => {
     const r = rig()
     r.world.canPlay = false

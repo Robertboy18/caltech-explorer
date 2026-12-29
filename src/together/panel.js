@@ -27,10 +27,9 @@ function link(invite) {
   url.hash = 'invite=' + invite.room + '.' + invite.key
   return String(url)
 }
-const tabs = ['People', 'Nearby', 'Games']
 const shades = ['Tangerine', 'Sky', 'Jade', 'Iris', 'Ochre', 'Rose', 'Lagoon', 'Clay']
 
-export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
+export function roomPanel({ begin, send, leave, pose, navigation, ownership, tour, activity, phone }) {
   let state,
     id,
     invite,
@@ -38,7 +37,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     removing,
     planning,
     relay,
-    section = 0,
+    section = 'People',
     aliasDraft,
     draft = '',
     message = '',
@@ -49,6 +48,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   const launch = button('', () => open())
   dialog.addEventListener('close', () => {
     if (dialog.open) return
+    phone?.close()
     $('#room-panel')?.remove()
     if (progress) bubble.textContent = progress
   })
@@ -88,7 +88,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     draft = ''
     aliasDraft = undefined
     questions.length = chat.length = 0
-    section = 0
+    section = 'People'
     removing = null
     clearTimeout(expire)
     clearTimeout(timer)
@@ -103,8 +103,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       (q) => q.expires > now && member(q.id) && !member(q.id).quiet && !member(q.id).away,
     )
     chat = chat.filter((row) => row.expires > now).slice(-12)
-    if (questions.length) launch.dataset.review = String(questions.length)
-    else delete launch.dataset.review
+    badge()
     clearTimeout(expire)
     const end = Math.min(...questions.concat(chat).map((row) => row.expires))
     if (Number.isFinite(end))
@@ -116,9 +115,17 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         Math.max(50, end - now + 15),
       )
   }
-  function open() {
+  // Messages and requests waiting for this visitor.
+  function badge() {
+    const waiting = questions.length + (phone?.unread() ?? 0)
+    if (waiting) launch.dataset.review = String(waiting)
+    else delete launch.dataset.review
+  }
+  /** @param {string} [show]  a tab to open on */
+  function open(show) {
     removing = null
-    if (questions.length) section = 1
+    if (questions.length) section = 'Nearby'
+    if (typeof show === 'string') section = show
     bubble.textContent = ''
     modal(state ? 'Private room' : 'Play together', '<section id="room-panel"></section>', 'live')
     refresh()
@@ -217,21 +224,32 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       )
       return
     }
+    const pages = {
+      People: roster,
+      Nearby: nearbyPanel,
+      Games: play,
+      ...(tour?.available() && { Tour: (root) => tour.render(root, host()) }),
+      ...(phone?.available() && { Phone: (root) => phone.render(root, host()) }),
+    }
+    if (!pages[section]) section = 'People'
+    if (section !== 'Phone') phone?.close()
     const nav = group('room-tabs')
-    for (const [i, label] of tabs.entries()) {
+    for (const label of Object.keys(pages)) {
       const tab = button(label, () => {
-        section = i
+        section = label
         refresh()
       })
-      tab.setAttribute('aria-pressed', String(i === section))
-      if (i === 1 && questions.length) tab.append(element('b', String(questions.length)))
+      tab.setAttribute('aria-pressed', String(label === section))
+      const waiting = label === 'Nearby' ? questions.length : label === 'Phone' ? phone.unread() : 0
+      if (waiting) tab.append(element('b', String(waiting)))
       nav.append(tab)
     }
     const status = element('output')
     status.id = 'room-notice'
     const content = group('room-body')
     root.append(nav, status, content)
-    ;[roster, nearbyPanel, play][section](content)
+    pages[section](content)
+    badge()
     if (focus) {
       const field = [...root.querySelectorAll('button,input')].find((b) => focusKey(b) === focus)
       field?.focus({ preventScroll: true })
@@ -239,7 +257,19 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
     }
     dialog.scrollTop = scroll
   }
+  function happeningNow(root) {
+    const rows = activity?.() ?? []
+    if (!rows.length) return
+    root.append(line('Happening now', 'room-subhead'))
+    for (const row of rows) {
+      const item = group('room-controls room-now')
+      item.append(line(`${row.title} · ${row.detail}`))
+      if (row.button) item.append(button(row.button.label, row.button.press))
+      root.append(item)
+    }
+  }
   function roster(root) {
+    happeningNow(root)
     const actions = group('room-controls')
     const share = button(
       'Copy invitation',
@@ -470,7 +500,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
       if (
         !active() ||
         request.signal.aborted ||
-        section !== 2 ||
+        section !== 'Games' ||
         state?.game?.name !== 'relay' ||
         course[state.game.stamps.length] !== stop
       )
@@ -562,6 +592,8 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
   }
   return {
     open,
+    refresh,
+    badge,
     seated() {
       // A successful retry can arrive before the old rejection times out.
       // Leave chat, connection progress and unrelated errors untouched.
@@ -627,7 +659,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership }) {
         const text = msg.text ?? reactions[msg.index]
         chat.push({ text, name: name(msg.id), expires: Date.now() + 60000 })
         prune()
-        if (section === 1 && active()) refresh()
+        if (section === 'Nearby' && active()) refresh()
         else notice(name(msg.id) + ' · ' + text)
       } else if (msg.type === 'notice') notice(msg.text)
     },

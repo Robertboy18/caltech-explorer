@@ -227,6 +227,8 @@ export function sharedMatch({ room, root, p, pose, canPlay, place, soloActive, l
 
   return {
     role,
+    /** Put a waved-away invitation back up. */
+    reveal: () => (dismissed = ''),
     join,
     leave,
     organiser,

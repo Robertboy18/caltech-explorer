@@ -1,0 +1,160 @@
+// The visitor's side of a hosted tour. It points the way to the current stop
+// with the simulator's own directions, and never over a trip the visitor chose.
+import stops from './stops.json' with { type: 'json' }
+import { stops as linked } from '../../routes.js'
+
+export const stopName = (key) => stops[key]?.name ?? 'Stop'
+
+/** A place the route planner understands, at the doors the room counts. */
+export function destinationFor(key) {
+  const stop = stops[key]
+  if (!stop) return
+  const [x, z] = stop.at[0]
+  const i = linked.indexOf(key)
+  return {
+    name: stop.name,
+    short: stop.name.slice(0, 21).trim(),
+    code: stop.code,
+    x,
+    z,
+    ...(i >= 0 && { i }),
+    pointLabel: 'Tour stop',
+  }
+}
+
+/**
+ * @param {object} c
+ * @param {(message:object) => unknown} c.send
+ * @param {object} c.navigation  directions: plan, flight, start, stopFor, active, running
+ * @param {() => 'walk'|'bike'|'fly'|null} c.ready  how a line could start now
+ */
+export function tourClient({ send, navigation, ready, now = () => performance.now() }) {
+  let tour = null,
+    self,
+    step,
+    destination,
+    planning,
+    wanted = false,
+    asked = false,
+    retryAt = 0,
+    dismissed
+
+  const member = () => !!tour?.members.includes(self)
+  const mine = () => !!destination && navigation.active?.place === destination
+  const command = (action, extra) => send({ type: 'tour', action, ...extra })
+
+  function drop() {
+    planning?.abort()
+    planning = undefined
+    if (destination) navigation.stopFor(destination)
+    destination = undefined
+  }
+
+  async function plan(kind) {
+    wanted = false
+    const place = (destination = destinationFor(tour.stops[tour.index]))
+    const request = (planning = new AbortController())
+    let path
+    try {
+      path =
+        kind === 'fly'
+          ? navigation.flight(place)
+          : await navigation.plan(place, kind === 'bike', request.signal)
+    } catch {
+      // Path data can fail to load. The retry below covers it.
+    }
+    if (request.signal.aborted) return
+    planning = undefined
+    // They may have set off somewhere of their own while we looked.
+    if (!asked && navigation.running && !mine()) return
+    if (path && ready() === kind) {
+      asked = false
+      navigation.start(path, true, { stay: true })
+    } else {
+      // Only the request itself may replace their trip, not a later retry.
+      wanted = true
+      asked = false
+      retryAt = now() + 3000
+    }
+  }
+
+  return {
+    /** @param {object|null|undefined} next  the room's tour */
+    sync(next, id) {
+      self = id
+      tour = next ?? null
+      const key = member() ? `${tour.id}:${tour.index}` : undefined
+      if (key !== step) {
+        drop()
+        step = key
+        wanted = !!key
+        asked = false
+        retryAt = 0
+      }
+      if (key && tour.here.includes(self)) {
+        drop()
+        wanted = false
+      }
+    },
+    tick() {
+      if (!wanted || planning || !member() || now() < retryAt) return
+      if (!asked && navigation.running && !mine()) return
+      const kind = ready()
+      if (kind) plan(kind)
+    },
+    /** Show the line again, even over another trip. False if it cannot start yet. */
+    show() {
+      if (!member()) return false
+      dismissed = undefined
+      drop()
+      wanted = true
+      retryAt = 0
+      asked = !!ready()
+      return asked
+    },
+    /** @param {boolean} [rejoining]  the link dropped and is being made again */
+    clear(rejoining) {
+      drop()
+      tour = null
+      step = undefined
+      wanted = asked = false
+      if (!rejoining) dismissed = undefined
+    },
+    dismiss() {
+      dismissed = tour?.id
+    },
+    view() {
+      if (!tour) return null
+      return {
+        id: tour.id,
+        index: tour.index,
+        total: tour.stops.length,
+        stops: tour.stops.map(stopName),
+        name: stopName(tour.stops[tour.index]),
+        leader: tour.leader,
+        leading: tour.leader === self,
+        member: member(),
+        paused: tour.paused,
+        members: tour.members,
+        here: tour.here,
+        arrived: tour.here.includes(self),
+        dismissed: dismissed === tour.id,
+        following: mine(),
+      }
+    },
+    join() {
+      dismissed = undefined
+      return command('join')
+    },
+    leave: () => command('leave'),
+    next: () => command('next'),
+    back: () => command('back'),
+    pause: () => command('pause'),
+    resume: () => command('resume'),
+    end: () => command('end'),
+    lead: (id) => command('lead', { id }),
+    /** @param {string[]|'caltech'} route */
+    create: (route) =>
+      command('create', route === 'caltech' ? { preset: 'caltech' } : { stops: route }),
+  }
+}

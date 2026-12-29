@@ -380,6 +380,9 @@ export function matchPlay({
     busy: () => Boolean(shown) && !shown.paused && running.includes(shown.phase),
     cancelHold: () => controls.cancel(),
     leave,
+    /** My part in the room's match: 'play', 'watch' or null. */
+    role: () => shared.role(),
+    reveal: () => shared.reveal(),
     /** Whether I am playing in a room's match, which a jump would cost the ball. */
     running: () => inRoom() && !watching && Boolean(shown) && running.includes(shown.phase),
     sync: (world, id, players) => shared.sync(world, id, players),
