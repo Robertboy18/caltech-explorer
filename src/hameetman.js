@@ -30,11 +30,14 @@ export function hameetman(b, o, clear, ground) {
     }
     if (depth > .15) frame(u, v, w - .096, h - .1, inset, inset + .013)
     else box(u, v, inset / 2, w, h, inset, graphite)
+    // The tall stair slits have slim jambs. Full-size frame allowances
+    // would leave less than half the opening glazed.
     function panes(count, low, high) {
       const pane = (w - .104) / count
       for (let i = 0; i < count; i++) {
-        const l = u - w / 2 + .075 + pane * i
-        const r = l + pane - .046
+        const slim = count === 1 && w < .3
+        const l = u - w / 2 + (slim ? .036 : .075) + pane * i
+        const r = slim ? u + w / 2 - .036 : l + pane - .046
         b.quad(
           pt(l, low, inset + .013), pt(r, low, inset + .013),
           pt(r, high, inset + .013), pt(l, high, inset + .013),

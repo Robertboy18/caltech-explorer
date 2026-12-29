@@ -76,6 +76,9 @@ test.each([
         Math.abs(part[1] - mid(points, 1)) < 0.05,
     )
     expect(frame, `${face.side} frame ${i}`).toBeDefined()
+    // Narrow metal jambs leave most of each slit reflective in the walk.
+    expect(size(points, along) / frame[3]).toBeGreaterThan(0.65)
+    expect(size(points, along) / frame[3]).toBeLessThan(0.9)
   })
 })
 

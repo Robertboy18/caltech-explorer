@@ -8,6 +8,7 @@ function display() {
   serviceLine(
     {
       box: (...args) => boxes.push(args),
+      rounded() {},
       panel: (...args) => panels.push(args),
       drum() {},
       solid() {},

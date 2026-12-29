@@ -62,7 +62,7 @@ the exterior ledger for possible references. A link alone proves no match.
 | Record | Baseline and interpretation |
 | --- | --- |
 | Footprints | Use the parent ID to record a separate check of the outline and height. The status does not propagate to individual sides or rooms. |
-| Faces | 2,571 nonzero perimeter and courtyard edges. Ring 0 is the exterior. Orientations use the nearest compass octant, with north at negative z. Some edges can be hidden or span several surfaces. Confirm visibility against a render first. |
+| Faces | 2,573 nonzero perimeter and courtyard edges. Ring 0 is the exterior. Orientations use the nearest compass octant, with north at negative z. Some edges can be hidden or span several surfaces. Confirm visibility against a render first. |
 | Entrances | 111 distinct simulator entrance targets on 69 footprints. Associate a target with its nearest same-code footprint. Confirm the side, position, approach and actual door in context. |
 | Rooms | 62 indexed visits. The Page hall and meditation shell have no verified visual layout. Other scenes remain estimates, including sample plans and shared photographic examples. |
 | Floors | The three additional Fairchild views use IDs such as `043/152/floor/043-b`. The reading room stays under `rooms`. Check a level separately from the link that leads there. |
