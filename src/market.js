@@ -255,6 +255,11 @@ export function market(kit) {
   box(5.98, 0.84, -0.02, 0.047, 0.055, 0.46, steel, 'metal')
   // Pendant canopy above the footprint and a bank of separate light channels.
   box(x, 2.89, z, 4.54, 0.136, 6.13, '#f9f8f4')
+  // Folded fascia seen from the line, with a recessed shadow joint.
+  box(x, 2.972, z - 3.078, 4.54, 0.29, 0.036, '#f3f1ec')
+  box(x, 3.084, z - 3.098, 4.46, 0.014, 0.006, '#a8a8a6')
+  for (const side of [-1, 1])
+    box(x + side * 2.249, 3.035, z, 0.041, 0.16, 6.13, '#eeece8')
   // The black wire pendant on the service side has five exposed tips.
   drum(4.52, 2.812, -0.94, 0.127, 0.046, 0.127, dark)
   drum(4.52, 2.672, -0.94, 0.014, 0.276, 0.014, dark)

@@ -167,6 +167,12 @@ function shell({ box, drum, solid, panel }) {
     for (let j = 0; j < 17; j++)
       drum(x, 3.836, 4.69 - j * 1.52, 0.468, 0.028, 0.468, '#39383b', 'matte', 0, pi / 2)
   }
+  // The queue view shows the underside of a dark grid between the ducts.
+  // Run the webs up to the deck and leave a shadow line below each crossing.
+  for (const x of [-0.61, 1.58, 4.78]) {
+    box(x, 3.898, -8.18, 0.082, 0.438, 27.16, '#30323a')
+    box(x, 3.664, -8.18, 0.158, 0.032, 27.16, '#353943')
+  }
   for (let j = 0; j < 11; j++) {
     const z = 4.45 - j * 2.42
     box(1.09, 3.96, z, 8.76, 0.4, 0.19, dark)
@@ -175,8 +181,8 @@ function shell({ box, drum, solid, panel }) {
     for (const x of [-1.29, 1.97]) {
       if (x > 0 && j < 3) continue
       for (const s of [-1, 1]) drum(x + s * 0.96, 3.76, z, 0.009, 0.9, 0.009, metal)
-      box(x, 3.321, z, 2.21, 0.12, 0.109, '#d9d7d1')
-      box(x, 3.255, z, 2.18, 0.017, 0.099, '#fff5e4', 'light')
+      box(x, 3.321, z, 2.21, 0.094, 0.109, '#aeb2bc')
+      box(x, 3.264, z, 2.18, 0.023, 0.101, '#edf5ff', 'light')
     }
     const x = j % 2 ? -2.44 : 0.13
     drum(x, 3.66, z - 1.09, 0.38, 0.67, 0.38, '#3f4146')

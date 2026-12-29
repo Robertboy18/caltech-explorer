@@ -434,6 +434,9 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
      pavement=0.;
      soil=1.;
      base*=.94+.44*(flecks.r-.5)+.21*(patches.g-.5);
+     // Broken amber leaf litter, using the existing filtered grain samples.
+     float litter=smoothstep(.63,.81,coarse.g*.62+patches.r*.38)*sharp;
+     base+=vec3(.13,.067,.024)*litter;
    }
    float seam=grout(metres*.524,.0045);
    float score=grout(metres*.524,.015);
@@ -688,7 +691,12 @@ export function soil(map, roads, planting, poolsMap, nightLight) {
    vec2 apron=abs(campus-vec2(141.5,39.4))-vec2(7.6,14.35);
    float terrace=(1.-smoothstep(-.75,1.2,max(apron.x,apron.y)))*pavement*(1.-lawnMask);
    base*=mix(vec3(1.),vec3(1.115,.976,.88),terrace);
-   base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp;
+   // The aggregate walk west of Hameetman reads as a continuous surface.
+   // Fade into neighbouring slabs away from the bend and spare the beds.
+   vec2 walkEdge=abs(campus-vec2(105.4,52.9))-vec2(4.3,11.8);
+   float westWalk=(1.-smoothstep(-.6,1.6,max(walkEdge.x,walkEdge.y)))*pavement*(1.-lawnMask);
+   base*=mix(vec3(1.),vec3(1.145,1.025,.87),westWalk);
+   base*=1.+aggregate*.64+weather*.106+(slabs-.65*seam-.13*score)*pavement*(1.-lawnMask)*sharp*(1.-.94*westWalk);
    float blades=1.+.96*(flecks.g-.5)+.61*(patches.g-.5)+.42*(patches.a-.5)+.37*(coarse.a-.5);
    vec3 grassColor=vec3(.78,.795,.715)*blades;
    grassColor+=vec3(.24,.075,-.09)*weather;

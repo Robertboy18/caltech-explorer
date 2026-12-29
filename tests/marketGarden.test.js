@@ -183,3 +183,12 @@ it('keeps a darker core north of the crossing even where the seeded grid skipped
   expect(core.every(([x, , z]) => edgeDistance(ring, x, z) > 0.72)).toBe(true)
   expect(Math.max(...core.map((s) => s[2]))).toBeGreaterThan(59)
 })
+
+it('contrasts the green strappy planting with the dark mounds on the northbound approach', () => {
+  const edges = added(plant({})).filter(s => s[4].rise > 1)
+  expect(edges.length).toBeGreaterThan(8)
+  for (const [,,,,{tint:[r,g,b]}] of edges) {
+    expect(g).toBeGreaterThan(r)
+    expect(g).toBeGreaterThan(2*b)
+  }
+})

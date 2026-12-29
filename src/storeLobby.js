@@ -104,13 +104,13 @@ export function serviceLine({ box, drum, solid, contact, panel, seats, random },
 
   // Picture rails, suspended LED track and framed works at different heights.
   box(5.77, 3.39, -9.943, 0.074, 0.073, 7.61, '#e4e0db')
-  box(5.3, 3.607, -10.04, 0.059, 0.06, 7.3, '#918f8b', 'metal')
-  for (const z of [-6.76, -10.04, -13.32])
-    box(5.3, 3.895, z, 0.023, 0.578, 0.023, ash, 'metal')
+  box(4.78, 3.339, -9.446, 0.058, 0.06, 8.24, '#3b3d43', 'metal')
+  for (const z of [-5.58, -9.446, -13.32])
+    box(4.78, 3.51, z, 0.023, 0.285, 0.023, ash, 'metal')
   for (let j = 0; j < 8; j++) {
-    const z = -6.61 - j * 0.98
-    drum(5.358, 3.486, z, 0.093, 0.228, 0.093, white, 'matte', 0, 0, 0.568)
-    drum(5.417, 3.39, z, 0.09, 0.009, 0.09, '#fff5dc', 'light', 0, 0, 0.568)
+    const z = -5.54 - j * 1.115
+    drum(4.84, 3.214, z, 0.107, 0.228, 0.107, '#44464c', 'matte', 0, 0, 0.568)
+    drum(4.903, 3.116, z, 0.102, 0.012, 0.102, '#fff9ea', 'light', 0, 0, 0.568)
   }
   marketHanging(box, panel, random)
 }
