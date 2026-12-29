@@ -108,7 +108,7 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
     status.textContent = 'Checking the path…'
     panel.querySelector('#changeGoal').focus({ preventScroll: true })
     if (ready?.paused) {
-      status.textContent = 'Step outside to continue.'
+      status.textContent = ready.cart ? 'Park the cart to continue.' : 'Step outside to continue.'
       return
     }
     if (ready?.search) {
