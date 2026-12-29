@@ -256,9 +256,10 @@ test('the shoot-out card asks for shots and ranks by baskets', () => {
   expect(card(t).lines).toEqual(['Shoot five at Braun Gym'])
   // While the station stands free, the card says how long it waits.
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, due: 180000 }))
-  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 178 s left to start', 'Games › Quantum Hoops takes you there.'])
+  // Short enough for one line each on a phone held sideways.
+  expect(card(t).lines).toEqual(['Braun Gym · 178 s to start', 'Games › Quantum Hoops goes there'])
   t.move(0, 0, '003')
-  expect(card(t).lines).toEqual(['Shoot five at Braun Gym · 178 s left to start'])
+  expect(card(t).lines).toEqual(['Shoot five · 178 s to start'])
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3 } }))
   expect(card(t).lines).toEqual(['3 of 5 · waiting for the rest'])
   t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, time: { 1: 3, 2: 4 }, ended: 9000 }))

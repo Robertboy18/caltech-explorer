@@ -260,11 +260,10 @@ function lines(view, name) {
       return [hoops ? `${score(view.time)} · waiting for the rest` : `Finished in ${score(view.time)}`]
     if (view.out) return [`Out: ${out[view.out]}`]
     if (hoops && view.left === undefined) return ['Shoot five at Braun Gym']
-    if (hoops)
-      return [
-        `Shoot five at Braun Gym · ${Math.ceil(view.left / 1000)} s left to start`,
-        ...(view.away ? ['Games › Quantum Hoops takes you there.'] : []),
-      ]
+    if (hoops) {
+      const wait = `${Math.ceil(view.left / 1000)} s to start`
+      return view.away ? [`Braun Gym · ${wait}`, 'Games › Quantum Hoops goes there'] : [`Shoot five · ${wait}`]
+    }
     return [`Gate ${Math.min((view.gate ?? 0) + 1, view.total)} of ${view.total} · ${clockText(view.elapsed)}`]
   }
   // Equal results share a place.

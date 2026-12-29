@@ -62,7 +62,7 @@ test('two visitors each shoot five and both see who made more', async ({ page: h
     await expect(invite).toContainText('opened a shoot-out')
     await invite.getByRole('button', { name: 'Join' }).click()
     await host.locator('#tourInvite').getByRole('button', { name: 'Start' }).click()
-    await expect(guest.locator('#tourInvite')).toContainText('Shoot five at Braun Gym')
+    await expect(guest.locator('#tourInvite')).toContainText(/Braun Gym · \d+ s to start/)
     await expect(guest.locator('#routeReadout')).toBeVisible()
 
     for (const page of [host, guest]) {

@@ -65,10 +65,9 @@ test('two visitors race down the track and both see the result', async ({ page: 
         await page.keyboard.up('Shift')
       }
     }
-    for (const page of [host, guest]) {
-      await expect(page.locator('#tourInvite')).toContainText(/1\. .+ · \d+\.\d s/)
-      await expect(page.locator('#tourInvite')).toContainText(/2\. .+ · \d+\.\d s/)
-    }
+    // Both are listed; a dead heat shares first place.
+    for (const page of [host, guest])
+      await expect(page.locator('#tourInvite')).toContainText(/1\. .+ · \d+\.\d s.*[12]\. .+ · \d+\.\d s/)
     await host.screenshot({ path: '.cache/opus-race-results.png' })
     expect(errors).toEqual([])
   } finally {

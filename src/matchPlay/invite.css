@@ -128,14 +128,22 @@
 /* A short phone has little room between the picker and the prompt. */
 @media (max-width: 700px) and (max-height: 640px) {
   body.indoors #hud #tourInvite.match-card {
-    padding: 6px 10px;
     bottom: calc(max(24px, env(safe-area-inset-bottom)) + 232px);
   }
-  body.indoors #hud #tourInvite p {
+}
+/* A short phone, either way up: the card is kept small, clear of the controls. */
+@media (max-width: 700px) and (max-height: 640px), (max-height: 520px) and (min-width: 520px) {
+  body #hud #tourInvite.match-card {
+    padding: 6px 10px;
+  }
+  body #hud #tourInvite h2 {
+    font-size: 14px;
+  }
+  body #hud #tourInvite p {
     margin: 0;
     font-size: 12px;
   }
-  body.indoors #hud #tourInvite .match-choices button {
+  body #hud #tourInvite .match-choices button {
     min-height: 34px;
     margin-top: 4px;
     padding: 4px 6px;
