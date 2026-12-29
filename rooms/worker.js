@@ -4,6 +4,7 @@ import { advanceWorld } from './world.js'
 import { tickMatch, endMatch } from './match.js'
 import { tourTick } from './tours.js'
 import { phoneView } from './phone.js'
+import { raceTick } from './race.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -140,6 +141,8 @@ export class CampusRoom extends DurableObject {
       phones: 1,
       // And show passengers where their cart is going.
       headings: 1,
+      // And referee races.
+      races: 1,
       buildingSpaces: true,
       id: member.id,
       token: member.token,
@@ -258,7 +261,9 @@ export class CampusRoom extends DurableObject {
     }
     if (world || play.changed) this.publishWorld()
     if (play.frame) this.sendMatch(play.frame)
-    if (tourTick(this.state)) this.save()
+    // Both run every tick.
+    const toured = tourTick(this.state)
+    if (raceTick(this.state, now) || toured) this.save()
     // Bound the rollback on a hard process stop. Normal closes save exactly.
     if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
   }

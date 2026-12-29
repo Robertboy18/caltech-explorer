@@ -5,10 +5,10 @@ import { placeFor } from '../navigation/places.js'
 
 export const stopName = (key) => stops[key]?.name ?? 'Stop'
 
-/** A stop as a place to route to, marked as the tour's own. */
+/** A stop as a place to route to. It is the tour's, so only passing. */
 export function destinationFor(key) {
   const place = placeFor(key)
-  return place && { ...place, fromTour: true, pointLabel: 'Tour stop' }
+  return place && { ...place, passing: true, pointLabel: 'Tour stop' }
 }
 
 /**

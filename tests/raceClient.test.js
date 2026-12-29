@@ -1,0 +1,159 @@
+// A visitor's side of a race: where to go next, and what the card says.
+import { expect, test, vi } from 'vitest'
+import { raceClient, raceCard } from '../src/gameplay/activities/race'
+import { courses } from '../src/gameplay/activities/courses'
+
+const dash = courses.dash
+const open = (extra) => ({ id: 1, course: 'dash', host: 1, entrants: [1, 2], go: null, gate: {}, time: {}, out: {}, ...extra })
+
+function setup(self = 1) {
+  const sent = []
+  const navigation = {
+    plan: vi.fn(async (place) => ({ place })),
+    start: vi.fn(),
+    stopFor: vi.fn(),
+  }
+  let time = 0,
+    at = { x: 100, z: 100 },
+    kind = 'walk'
+  const race = raceClient({
+    send: (msg) => sent.push(msg),
+    navigation,
+    ready: () => kind,
+    where: () => at,
+    roomNow: () => time,
+  })
+  return {
+    race,
+    sent,
+    navigation,
+    time: (t) => (time = t),
+    move: (x, z) => (at = { x, z }),
+    travel: (k) => (kind = k),
+    sync: (r) => race.sync(r, self),
+    settle: () => new Promise((resolve) => setTimeout(resolve)),
+  }
+}
+const names = (id) => ({ 1: 'Quasar', 2: 'Comet' })[id]
+const card = (t, dismissed) => raceCard(t.race.view(), names, t.race, dismissed)
+
+test('an entrant away from the line is shown the way to it, then to each gate', async () => {
+  const t = setup()
+  t.sync(open())
+  t.race.tick()
+  await t.settle()
+  const first = t.navigation.plan.mock.calls[0][0]
+  expect([first.x, first.z]).toEqual(dash.start)
+  expect(first).toMatchObject({ name: 'Start line', passing: true })
+  expect(t.navigation.start).toHaveBeenCalledWith(expect.anything(), true, { stay: true })
+  t.sync(open({ go: 3000, gate: { 1: 0, 2: 0 } }))
+  t.time(4000)
+  t.race.tick()
+  await t.settle()
+  expect(t.navigation.stopFor).toHaveBeenCalledWith(first)
+  const next = t.navigation.plan.mock.calls.at(-1)[0]
+  expect([next.x, next.z]).toEqual(dash.gates[0])
+  t.sync(open({ go: 3000, gate: { 1: 1, 2: 0 } }))
+  t.race.tick()
+  await t.settle()
+  expect(t.navigation.plan.mock.calls.at(-1)[0].name).toBe('Finish')
+})
+
+test('someone on the line needs no line, and a watcher gets none at all', async () => {
+  const t = setup()
+  t.move(...dash.start)
+  t.sync(open())
+  t.race.tick()
+  await t.settle()
+  expect(t.navigation.plan).not.toHaveBeenCalled()
+  const watcher = setup(3)
+  watcher.sync(open({ go: 0, gate: { 1: 0, 2: 0 } }))
+  watcher.race.tick()
+  await watcher.settle()
+  expect(watcher.navigation.plan).not.toHaveBeenCalled()
+})
+
+test('finishing, going out or the race ending takes the line down', async () => {
+  for (const end of [{ time: { 1: 9000 } }, { out: { 1: 'jumped' } }, { ended: 9000 }]) {
+    const t = setup()
+    t.sync(open({ go: 0, gate: { 1: 0 } }))
+    t.race.tick()
+    await t.settle()
+    const place = t.navigation.plan.mock.calls[0][0]
+    t.sync(open({ go: 0, gate: { 1: 1 }, ...end }))
+    expect(t.navigation.stopFor).toHaveBeenLastCalledWith(place)
+  }
+})
+
+test('the card follows the race from invitation to result', () => {
+  const t = setup(2)
+  t.sync(open({ entrants: [1] }))
+  expect(card(t).title).toBe('Quasar opened a race')
+  expect(card(t).lines).toEqual(['Olive Walk dash · on foot', '1 racing'])
+  card(t).buttons[0].press()
+  expect(t.sent).toEqual([{ type: 'race', action: 'join' }])
+  t.sync(open())
+  expect(card(t).title).toBe('Olive Walk dash')
+  expect(card(t).buttons.map((b) => b.label)).toEqual(['Leave'])
+  t.sync(open({ go: 3000 }))
+  t.time(500)
+  expect(card(t).lines).toEqual(['Go in 3'])
+  t.sync(open({ go: 3000, gate: { 1: 0, 2: 0 } }))
+  t.time(7200)
+  expect(card(t).lines).toEqual(['Gate 1 of 2 · 4.2 s'])
+  expect(card(t).buttons.map((b) => b.label)).toEqual(['Quit'])
+  t.sync(open({ go: 3000, gate: { 1: 2, 2: 1 }, time: { 1: 9400 } }))
+  t.sync(open({ go: 3000, gate: { 1: 2, 2: 2 }, time: { 1: 9400, 2: 65300 }, ended: 68300 }))
+  expect(card(t).title).toBe('Olive Walk dash · results')
+  expect(card(t).lines).toEqual(['1. Quasar · 9.4 s', '2. Comet · 1:05.3'])
+})
+
+test('results list whoever did not finish and why', () => {
+  const t = setup()
+  t.sync(open({ go: 0, gate: { 2: 2 }, time: { 2: 8000 }, out: { 1: 'start' }, ended: 8000 }))
+  expect(card(t).lines).toEqual(['1. Comet · 8.0 s', 'Quasar · missed the start'])
+})
+
+test('the starter or host can call the start, and others cannot', () => {
+  const t = setup(1)
+  t.sync(open())
+  const go = card(t).buttons.find((b) => b.label === 'Start')
+  go.press()
+  expect(t.sent.at(-1)).toEqual({ type: 'race', action: 'start' })
+})
+
+test('a dismissed invitation stays away but the result still shows', () => {
+  const t = setup(2)
+  t.sync(open({ entrants: [1] }))
+  card(t).buttons.at(-1).press()
+  expect(card(t)).toBeNull()
+  t.sync(open({ entrants: [1], go: 0, gate: { 1: 2 }, time: { 1: 9000 }, ended: 9000 }))
+  expect(card(t)).toBeNull()
+})
+
+test('leaving the room takes the line down and forgets the race', async () => {
+  const t = setup()
+  t.sync(open())
+  t.race.tick()
+  await t.settle()
+  t.race.clear()
+  expect(t.navigation.stopFor).toHaveBeenCalled()
+  expect(t.race.view()).toBeNull()
+})
+
+test('joining after waving the invitation away still shows your result', () => {
+  const t = setup(2)
+  t.sync(open({ entrants: [1] }))
+  card(t).buttons.at(-1).press()
+  t.race.join()
+  t.sync(open({ go: 0, gate: { 1: 2, 2: 2 }, time: { 1: 9000, 2: 9500 }, ended: 9500 }))
+  expect(card(t).title).toBe('Olive Walk dash · results')
+})
+
+test('the card is remade when the race passes to someone else', () => {
+  const t = setup(3)
+  t.sync(open({ entrants: [1, 2] }))
+  const before = card(t).key
+  t.sync(open({ host: 2, entrants: [2] }))
+  expect(card(t).key).not.toBe(before)
+})

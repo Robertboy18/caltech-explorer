@@ -1,0 +1,4 @@
+/* The races under the Games tab take the panel's own button styles. */
+#room-panel .room-races {
+  margin: 16px 0 6px;
+}

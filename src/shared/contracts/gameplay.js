@@ -5,7 +5,7 @@
  * What a room can do, told to each visitor as they join. An absent feature is
  * never offered or sent, so old and new builds can share a room.
  * @typedef {{moveFrames?:boolean, football?:1, buildingSpaces?:boolean,
- *   tours?:1, phones?:1, headings?:1}} RoomFeatures
+ *   tours?:1, phones?:1, headings?:1, races?:1}} RoomFeatures
  */
 
 /**
@@ -17,9 +17,9 @@
 
 /**
  * A destination. `stop` (or a `slug`) names it in gameplay/tours/stops.json;
- * only that key is ever shared or stored. A tour's own places set `fromTour`.
+ * only that key is ever shared or stored. A tour or race sets `passing` on its own.
  * @typedef {{name:string, short?:string, code?:string, x:number, z:number,
- *   i?:number, stop?:string, slug?:string, fromTour?:boolean}} Destination
+ *   i?:number, stop?:string, slug?:string, passing?:boolean}} Destination
  */
 
 /**
@@ -39,6 +39,14 @@
  * `tour` in the room snapshot, or null. The room decides `here`.
  * @typedef {{id:number, leader:number, stops:string[], index:number,
  *   paused:boolean, members:number[], here:number[]}} TourState
+ */
+
+/**
+ * `race` in the room snapshot, or null. `gate`, `time` (ms) and `out` are keyed
+ * by member id; `go` and `ended` are room times. The room referees.
+ * @typedef {{id:number, course:string, host:number, entrants:number[],
+ *   go:number|null, ended?:number, gate:Object<number,number>,
+ *   time:Object<number,number>, out:Object<number,string>}} RaceState
  */
 
 /**

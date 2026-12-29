@@ -29,7 +29,7 @@ function link(invite) {
 }
 const shades = ['Tangerine', 'Sky', 'Jade', 'Iris', 'Ochre', 'Rose', 'Lagoon', 'Clay']
 
-export function roomPanel({ begin, send, leave, pose, navigation, ownership, tour, activity, phone }) {
+export function roomPanel({ begin, send, leave, pose, navigation, ownership, tour, activity, phone, races }) {
   let state,
     id,
     invite,
@@ -227,7 +227,10 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
     const pages = {
       People: roster,
       Nearby: nearbyPanel,
-      Games: play,
+      Games: (root) => {
+        play(root)
+        if (races?.available()) races.render(root, host())
+      },
       ...(tour?.available() && { Tour: (root) => tour.render(root, host()) }),
       ...(phone?.available() && { Phone: (root) => phone.render(root, host()) }),
     }

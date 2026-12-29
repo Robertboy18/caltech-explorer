@@ -1,3 +1,4 @@
+import { courses } from '../gameplay/activities/courses.js'
 import { validAct } from '../match/wire.js'
 
 // Public presentation and wire format shared with the loopback Worker.
@@ -148,6 +149,7 @@ const commands = new Set([
   'tour',
   'phone',
   'heading',
+  'race',
 ])
 // Optional flight bends use centimetres. They are checked by the room
 // and never repeated in peer messages or persistent world snapshots.
@@ -199,6 +201,10 @@ function validTour(m) {
   if (m.action === 'lead') return positive(m.id)
   return ['join', 'leave', 'next', 'back', 'pause', 'resume', 'end'].includes(m.action)
 }
+function validRace(m) {
+  if (m.action === 'create') return Object.hasOwn(courses, m.course)
+  return ['join', 'leave', 'start', 'cancel'].includes(m.action)
+}
 // Check the envelope here. The authoritative handlers separately check the
 // game-specific ranges, permissions, distances and occupancy against live state.
 export function validCommand(m) {
@@ -217,6 +223,7 @@ export function validCommand(m) {
   if (m.type === 'tour') return validTour(m)
   if (m.type === 'phone') return validPhone(m)
   if (m.type === 'heading') return m.to === null || stopKey(m.to)
+  if (m.type === 'race') return validRace(m)
   if (m.type === 'ball')
     return (
       (m.pitch === 0 || m.pitch === 1) &&

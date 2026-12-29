@@ -31,6 +31,16 @@ function walk(tour, actions) {
   }
 }
 
+function racing(race, actions) {
+  if (!race || race.phase === 'done') return
+  const open = race.phase === 'open'
+  return {
+    title: race.name,
+    detail: open ? `${race.entrants.length} waiting to race` : 'Race under way',
+    button: open && !race.in ? { label: 'Join', press: actions.race } : undefined,
+  }
+}
+
 function game(g, actions) {
   if (!g || g.done || !shared[g.name]) return
   const [title, detail] = shared[g.name]
@@ -39,6 +49,7 @@ function game(g, actions) {
 
 /**
  * @param {{state:{world:object, game:object|null}, match:{role:string|null}, tour:object|null,
+ *   race?:object|null,
  *   name(id:number):string, actions:object}} c
  * @returns {{title:string, detail:string, button?:{label:string, press():void}}[]}
  */
@@ -47,6 +58,7 @@ export function happening(c) {
   return [
     soccer(world.football, c),
     walk(c.tour, c.actions),
+    racing(c.race, c.actions),
     game(c.state.game, c.actions),
     ...turns.map(([key, title]) => {
       const turn = world.activities?.[key]

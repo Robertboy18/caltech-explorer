@@ -38,7 +38,7 @@ test('a new visit forgets it', () => {
 })
 
 test('ending the trip, a tour stop or an unlisted place leaves nothing kept', () => {
-  for (const place of [undefined, { name: 'A pin of my own' }, { stop: 'beckman', fromTour: true }]) {
+  for (const place of [undefined, { name: 'A pin of my own' }, { stop: 'beckman', passing: true }]) {
     const store = storage({ 'caltech.destination': 'chen' })
     destinationMemory(store, true).keep(place)
     expect(store.items.size).toBe(0)

@@ -13,6 +13,8 @@ import { happening, gameCard } from '../gameplay/activities/happening'
 import { phoneClient } from '../gameplay/phone/client'
 import { phoneTab } from '../gameplay/phone/view'
 import { cartHeading } from '../gameplay/vehicles/heading'
+import { raceClient, raceCard } from '../gameplay/activities/race'
+import { raceSection } from '../gameplay/activities/raceView'
 import { inviteCard } from '../matchPlay/inviteCard'
 import { displayName } from './protocol'
 import { canRide, tyreRadius, bikeRadius } from '../motion'
@@ -38,6 +40,8 @@ export function together(api) {
     phones,
     // And by one which shows passengers where their cart is going.
     headings,
+    // And by one which referees races.
+    races,
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -127,6 +131,13 @@ export function together(api) {
     return fleet.active ? 'drive' : ['walk', 'fly', 'bike'][mode()]
   }
   const tours = tourClient({ send: (msg) => active && send(msg), navigation: api.navigation, ready: travelling })
+  const race = raceClient({
+    send: (msg) => active && send(msg),
+    navigation: api.navigation,
+    ready: travelling,
+    where: () => pose(),
+    roomNow: now,
+  })
   const heading = cartHeading({
     send: (msg) => active && send(msg),
     destination: () => api.navigation.destination,
@@ -190,29 +201,37 @@ export function together(api) {
     dismissGame: () => (waved = state?.game?.name ?? null),
     join: () => tours.join(),
     show: () => tourActions.show(),
+    race: () => race.join(),
   }
   const situation = () => ({
     state,
     match: { role: api.match?.role() ?? null },
     tour: tours.view(),
+    race: race.view(),
     name: named,
     actions: roomActions,
   })
-  // One card at a time: a match first (it has a clock), then a tour, a text, a game,
-  // and where a ride is going, which stays until it is dismissed.
+  // One card at a time: a match first (it has a clock), then a race you are in, a
+  // tour, a text, an open race, a game, and where a ride is going, which stays
+  // until it is dismissed.
   function drawRoom(at) {
     if (at - tourDrawn < 200) return
     const dt = Math.min(1, (at - tourDrawn) / 1000)
     tourDrawn = at
     tours.tick()
+    race.tick()
+    const running = race.view()
+    const raced = raceCard(running, named, race)
     const cart = state.carts.find((c) => c.driver === id || c.passenger === id)
     if (headings) heading.update(cart, id)
     if (!state.game) waved = null
     const busy = api.match?.active || document.getElementById('matchInvite')
     const card = busy
       ? null
-      : (tourCard(tours.view(), named, tourActions) ??
+      : ((running?.in ? raced : null) ??
+        tourCard(tours.view(), named, tourActions) ??
         phoneCard() ??
+        raced ??
         gameCard(state.game, { host: state.host, self: id, name: named, dismissed: waved, actions: roomActions }) ??
         heading.card(cart, id))
     tourNotes.show(card)
@@ -492,6 +511,7 @@ export function together(api) {
       tourable = msg.tours
       phones = msg.phones
       headings = msg.headings
+      races = msg.races
       rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
@@ -509,6 +529,7 @@ export function together(api) {
       assign()
       tracker.sync(state, id)
       tours.sync(state.tour, id)
+      race.sync(state.race, id)
       phone.present(state.players.map((v) => v.id))
       if (first && !seat) clearVehicleOverlap()
       tint(state.players.find((v) => v.id === id)?.look)
@@ -616,6 +637,7 @@ export function together(api) {
     }
     state = null
     tours.clear(rejoining)
+    race.clear()
     ring = null
     tourNotes.clear()
     api.match?.clear(rejoining)
@@ -653,6 +675,10 @@ export function together(api) {
     pose,
     navigation: api.navigation,
     activity: () => (state ? happening(situation()) : []),
+    races: {
+      available: () => !!races,
+      render: (root, isHost) => raceSection(root, race.view(), { isHost, actions: race }),
+    },
     phone: {
       available: () => !!phones,
       unread: () => phone.unread(),

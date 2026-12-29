@@ -30,8 +30,8 @@ export function placeFor(key) {
 const kept = 'caltech.destination'
 
 /**
- * The chosen destination, for this tab only. A tour keeps its own, so its stops
- * are left out.
+ * The chosen destination, for this tab only. A tour or a race keeps its own, so
+ * their places (marked `passing`) are left out.
  * @param {Storage} [storage]
  * @param {boolean} [again]  the page was reloaded or restored, not newly opened
  */
@@ -40,7 +40,7 @@ export function destinationMemory(storage, again = reopened()) {
   return {
     keep(place) {
       try {
-        const key = !place?.fromTour && listed(place)
+        const key = !place?.passing && listed(place)
         if (key) store().setItem(kept, key)
         else store().removeItem(kept)
       } catch { /* Without storage a reload starts without a destination. */ }

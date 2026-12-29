@@ -9,6 +9,7 @@ import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
 import { tourCommand, keepTour, passTour } from './tours.js'
 import { phoneCommand, keepPhone } from './phone.js'
 import { headingCommand } from './heading.js'
+import { raceCommand, raceJump, keepRace } from './race.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -63,6 +64,7 @@ export function snapshot(s, wall = Date.now()) {
     carts: s.carts,
     game: s.game,
     tour: s.tour ?? null,
+    race: s.race ?? null,
     players: s.players.map((p) => ({
       ...member(p),
       alias: p.alias,
@@ -183,6 +185,7 @@ export function prune(s, now) {
 function forget(s) {
   keepTour(s)
   keepPhone(s)
+  keepRace(s)
 }
 // A full room takes the seat of whoever has been away the longest.
 function reclaim(s, now) {
@@ -314,6 +317,8 @@ export function handle(s, p, msg, now) {
       return tourCommand(s, p, msg) ? changed : undefined
     case 'phone':
       return phoneCommand(s, p, msg, now)
+    case 'race':
+      return raceCommand(s, p, msg, t) ? changed : undefined
     case 'heading':
       return headingCommand(s, p, msg) ? changed : undefined
     case 'buddy':
@@ -342,6 +347,7 @@ export function handle(s, p, msg, now) {
       p.pose = pose
       p.arrived = undefined
       noteJump(s, p, t)
+      raceJump(s, p)
       return {
         event: { type: 'move', id: p.id, pose, jump: true, teleport: msg.seq },
         world: activityJump(s, p, t),
@@ -375,6 +381,7 @@ export function handle(s, p, msg, now) {
       if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
       const jumped = jump || result.jump || !was || was.room !== pose.room
+      if (jumped) raceJump(s, p)
       const cancelled = jumped && activityJump(s, p, t)
       if (s.game?.name === 'relay') {
         const stop = course[s.game.stamps.length]
