@@ -43,3 +43,19 @@ These are destinations for incremental work. Keep distributable assets in `publi
 5. Rehearse switching and rolling back using private release copies. Check two open tabs show **Update ready · Reload**. Reload one by choice and open a lazy scene in the other. Keep old chunks and the previous release.
 6. Only the publisher runs `node scripts/local-site/publish.mjs switch releases/<expected> <tested-name>` against the original site. Check the expected link against the recorded value, even after resuming. A changed link or occupied lock stops publication. Identify the owner and reconcile rather than deleting a lock. The switch rechecks integrity and swaps one symlink atomically.
 7. Verify 4192 serves the tested revision, the listening library, old lazy assets and the room status endpoint. Log the previous link, exact release, SHA and checks. If verification fails, switch back using `switch releases/<tested-name> <previous-name>` after confirming the active release. Preserve old assets for open tabs. Never force a browser reload.
+
+### Running the room tests without installing anything
+
+Check port 4201 is unused and reserve it for the test run. If busy, coordinate with its owner and wait. The specs rely on this address. Set `WRANGLER_JS` to an absolute path to an existing Wrangler 4.176.0 CLI entry point. Stop if unavailable. From the integration checkout, use a fresh directory for each run.
+
+```sh
+npm run build:rooms &&
+  mkdir -p .cache/rooms &&
+  state=$(mktemp -d "$PWD/.cache/rooms/test-state.XXXXXX") &&
+  (cd rooms && WRANGLER_SEND_METRICS=false node "${WRANGLER_JS:?existing Wrangler required}" dev --local \
+    --ip 127.0.0.1 --port 4201 --inspector-port 0 --persist-to "$state" --show-interactive-dev-session=false)
+```
+
+In another terminal verify that this instance owns 4201 and its site responds, then run
+`USE_LOCAL_ROOMS=1 npm_config_offline=true ./node_modules/.bin/playwright test -c rooms/playwright.config.js`.
+Stop only your test process afterwards. The default room command can fetch Wrangler and reuse earlier room state. Do not use it for this isolated check.
