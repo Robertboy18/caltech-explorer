@@ -39,6 +39,8 @@
 }
 #room-flash {
   left: 50%;
+  /* Above the cards: a passing line must not flash behind one. */
+  z-index: 6;
   top: calc(100px + env(safe-area-inset-top));
   max-width: min(340px, 86vw);
   width: max-content;
