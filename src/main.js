@@ -623,7 +623,7 @@ function settings() {
       '<button id="photo">Photo view · tap to return</button><button id="keys">Controls</button>' +
       '<button id="diagnostics">Performance and offline copies</button>' +
       '<button id="evidence-open">Campus reconstruction</button>' +
-      '<button id="clearVisits">Reset walk, hunts and café order</button><button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
+      '<button id="musicCredits">Music credits</button><button id="report">Report a fix</button>' +
       '<a class="wide" id="source" href="https://github.com/Robertboy18/caltech-explorer/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a>',
     'gear',
   )
