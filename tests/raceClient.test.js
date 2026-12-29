@@ -313,6 +313,107 @@ test('a tour or relay line that was passing is not put back afterwards', async (
     await t.settle()
     t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
     expect(t.navigation.resume).not.toHaveBeenCalled()
-    expect(t.over).toHaveBeenCalledOnce()
+    // Only a tour or relay line that was up is asked for again.
+    expect(t.over).toHaveBeenCalledTimes(passing.passing ? 1 : 0)
   }
+})
+
+// The directions as they are: one destination, which stopFor takes down.
+function following(t) {
+  t.navigation.start.mockImplementation((path) => (t.navigation.destination = path.place))
+  t.navigation.stopFor.mockImplementation((place) => {
+    if (t.navigation.destination === place) t.navigation.destination = undefined
+  })
+  return async () => {
+    t.race.tick()
+    await t.settle()
+  }
+}
+
+test('a tour line the visitor had closed is not brought back by a race', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open({ go: 0, gate: { 1: 0 } }))
+  await tick()
+  t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
+  expect(t.over).not.toHaveBeenCalled()
+})
+
+test('a line dropped on the start line is drawn again once they leave it', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open())
+  await tick()
+  t.move(...dash.start)
+  await tick()
+  expect(t.navigation.destination).toBeUndefined()
+  t.move(100, 100)
+  await tick()
+  expect(t.navigation.destination).toMatchObject({ name: 'Start line', race: true })
+  expect(t.navigation.plan).toHaveBeenCalledTimes(2)
+})
+
+test('a visitor who joins on the line and wanders off is shown the way back', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.move(...dash.start)
+  t.sync(open())
+  await tick()
+  t.move(100, 100)
+  await tick()
+  expect(t.navigation.destination).toMatchObject({ name: 'Start line' })
+})
+
+test('leaving the start line does not override somewhere they have since chosen', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open())
+  await tick()
+  t.move(...dash.start)
+  await tick()
+  const mine = { name: 'Red Door' }
+  t.navigation.destination = mine
+  t.move(100, 100)
+  await tick()
+  expect(t.navigation.destination).toBe(mine)
+  expect(t.navigation.plan).toHaveBeenCalledOnce()
+})
+
+test('a start line they had closed is not drawn again for passing by', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.sync(open())
+  await tick()
+  t.navigation.destination = undefined
+  t.move(...dash.start)
+  await tick()
+  t.move(100, 100)
+  await tick()
+  expect(t.navigation.plan).toHaveBeenCalledOnce()
+})
+
+test('flying over the start line is not being on it', async () => {
+  const t = setup()
+  const tick = following(t)
+  t.travel('fly')
+  t.move(...dash.start)
+  t.sync(open())
+  await tick()
+  expect(t.navigation.destination).toMatchObject({ name: 'Start line' })
+})
+
+test('only a cart race keeps its racer at the wheel', async () => {
+  for (const [course, atWheel] of [['carts', true], ['dash', false], ['bikes', false], ['hoops', false]]) {
+    const t = setup()
+    t.sync(open({ course, go: 0, gate: { 1: 0, 2: 0 } }))
+    t.race.tick()
+    await t.settle()
+    expect(!!t.navigation.plan.mock.calls[0]?.[0].atWheel, course).toBe(atWheel)
+  }
+})
+
+test('someone who never shot is told so', () => {
+  const t = setup()
+  t.sync(shoot({ go: 0, gate: { 1: 0, 2: 0 }, out: { 1: 'noshow' } }))
+  expect(card(t).lines).toEqual(['Out: did not shoot'])
 })

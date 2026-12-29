@@ -5,6 +5,7 @@ import './phone.css'
 const button = (doc, text, press, style) =>
   el(doc, 'button', { type: 'button', text, onclick: press, ...(style && { class: style }) })
 const line = (doc, text, style) => el(doc, 'p', { text, ...(style && { class: style }) })
+const muted = 'The host has muted you, so you cannot text.'
 
 // What each row says and offers, from where the two of you stand.
 function choices(ctx, person) {
@@ -57,7 +58,7 @@ function people(doc, root, ctx) {
       view.off
         ? 'The host has turned phones off.'
         : ctx.quiet
-          ? 'The host has muted you, so you cannot text.'
+          ? muted
           : 'Private texts with people in this room. Nothing is saved.',
       'room-intro',
     ),
@@ -123,6 +124,7 @@ function conversation(doc, root, ctx, person) {
   }
   root.append(button(doc, '← All people', back), el(doc, 'h3', { text: person.name }), log, form)
   if (person.away) root.append(line(doc, `${person.name} is away. You can send when they are back.`))
+  if (ctx.quiet) root.append(line(doc, muted))
   if (ctx.screen.refused === person.id)
     root.append(line(doc, 'Leave out links, email addresses and long numbers.', 'room-feedback'))
   log.scrollTop = log.scrollHeight

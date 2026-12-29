@@ -58,10 +58,12 @@ test('a round begun before the start, or left unfinished, does not count', () =>
   expect(s.race.time[a.id]).toBeUndefined()
 })
 
-test('jumping to the gym is part of it, and there is longer to get there', () => {
+test('jumping to the gym is part of it, and taking turns may run long', () => {
   const { s, a, go } = open()
   handle(s, a, { type: 'move', seq: 1, jump: true, pose: { ...campus, x: -60, z: 100.6 } }, go + 100)
   expect(s.race.out[a.id]).toBeUndefined()
+  // Somebody is at the station, so the others are still being waited for.
+  s.world.activities.hoops = { id: a.id, start: go + 1000, count: 0, points: 0, ball: null }
   raceTick(s, go + limit)
   expect(s.race.ended).toBeUndefined()
   raceTick(s, go + 2 * limit)
@@ -138,4 +140,69 @@ test('nobody can sit on the station: an idle round is closed and counts', () => 
   expect(s.race.time[a.id]).toBe(0)
   activity(b, 'start', {}, go + 32000)
   expect(station().id).toBe(b.id)
+})
+
+test('a station nobody takes is not held for them all evening', () => {
+  const { s, a, b, other, go, activity, tick } = play()
+  tick(go + 89000)
+  expect(s.race.out).toEqual({})
+  tick(go + 91000)
+  expect(s.race.out).toEqual({ [a.id]: 'noshow', [b.id]: 'noshow' })
+  expect(s.race.ended).toBe(go + 91000)
+  expect(activity(other, 'start', {}, go + 92000)).toBeDefined()
+})
+
+test('the wait for the next to shoot starts when the station comes free', () => {
+  const { s, a, b, go, round, tick } = play()
+  round(a, go + 80000, 3)
+  tick(go + 81300 + 89000)
+  expect(s.race.out[b.id]).toBeUndefined()
+  tick(go + 81300 + 91000)
+  expect(s.race.out[b.id]).toBe('noshow')
+  expect(s.race.time[a.id]).toBe(3)
+})
+
+test('a turn given up without a shot still restarts the wait', () => {
+  const { s, a, b, go, activity, station, tick } = play()
+  activity(a, 'start', {}, go + 80000)
+  tick(go + 80100)
+  activity(a, 'end', { start: station().start }, go + 100000)
+  tick(go + 100100)
+  tick(go + 100100 + 89000)
+  expect(s.race.out).toEqual({})
+  tick(go + 100100 + 91000)
+  expect(s.race.out[b.id]).toBe('noshow')
+})
+
+test('each ball thrown keeps the round open a while longer', () => {
+  const { activity, station, tick, go, a } = play()
+  activity(a, 'start')
+  activity(a, 'shoot', { start: station().start }, go + 25000)
+  tick(go + 26500)
+  tick(go + 40000)
+  expect(station()).not.toBeNull()
+  tick(go + 56000)
+  expect(station()).toBeNull()
+})
+
+test('jumping away after a shot keeps the score', () => {
+  const { s, a, activity, station, tick, go } = play()
+  activity(a, 'start')
+  activity(a, 'shoot', { start: station().start }, go + 1000)
+  station().ball.swish = true
+  tick(go + 2500)
+  expect(station().count).toBe(1)
+  handle(s, a, { type: 'move', seq: 1, jump: true, pose: { ...campus } }, now + go + 3000)
+  expect(station()).toBeNull()
+  tick(go + 3100)
+  expect(s.race.time[a.id]).toBe(1)
+})
+
+test('a round cut off at two minutes keeps the score', () => {
+  const { s, a, activity, station, tick, go } = play()
+  activity(a, 'start')
+  Object.assign(station(), { count: 2, points: 2, last: go + 119000 })
+  tick(go + 100 + 121000)
+  expect(station()).toBeNull()
+  expect(s.race.time[a.id]).toBe(2)
 })

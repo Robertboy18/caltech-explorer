@@ -19,6 +19,14 @@ async function shoot(page) {
   await page.locator('#games').click()
   await page.locator('.game').nth(4).click()
   await page.locator('#start').click()
+  // The race's card stays up through the round, clear of the way to end it.
+  await expect(page.locator('#tourInvite')).toBeVisible()
+  const [card, end] = await Promise.all(['#tourInvite', '#end'].map((s) => page.locator(s).boundingBox()))
+  expect(
+    card.y + card.height <= end.y || end.y + end.height <= card.y ||
+      card.x + card.width <= end.x || end.x + end.width <= card.x,
+    'the card covers End',
+  ).toBe(true)
   for (let n = 0; n < 5; n++) {
     await expect(page.locator('#throw')).toBeEnabled()
     await page.locator('#throw').click()
@@ -66,8 +74,8 @@ test('two visitors each shoot five and both see who made more', async ({ page: h
     await shoot(guest)
     for (const page of [host, guest]) {
       await expect(page.locator('#tourInvite')).toContainText('results')
-      await expect(page.locator('#tourInvite')).toContainText(/1\. .+ · [0-5] of 5/)
-      await expect(page.locator('#tourInvite')).toContainText(/2\. .+ · [0-5] of 5/)
+      // Both are listed; equal scores share first place.
+      await expect(page.locator('#tourInvite')).toContainText(/1\. .+ · [0-5] of 5.*[12]\. .+ · [0-5] of 5/)
     }
     await guest.screenshot({ path: '.cache/opus-shootout.png' })
     expect(errors).toEqual([])

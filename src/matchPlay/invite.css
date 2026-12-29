@@ -58,6 +58,13 @@
   }
 }
 
+/* On a wide, tall screen the shooting panel fills the bottom right. */
+@media (min-width: 701px) and (min-height: 521px) {
+  body.arena #hud #tourInvite.match-card {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 200px);
+  }
+}
+
 /* A narrow screen: across the top, clear of the thumbs. */
 @media (max-width: 700px) {
   #hud :is(#matchInvite, #tourInvite).match-card {

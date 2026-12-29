@@ -4,7 +4,13 @@ import { courses, onStart } from './courses.js'
 import { placeFor } from '../navigation/places.js'
 
 const modes = { walk: 'on foot', bike: 'by bike', cart: 'by cart', hoops: 'at the gym' }
-const out = { start: 'missed the start', jumped: 'disqualified', quit: 'quit', left: 'left' }
+const out = {
+  start: 'missed the start',
+  jumped: 'disqualified',
+  quit: 'quit',
+  left: 'left',
+  noshow: 'did not shoot',
+}
 
 export function clockText(ms) {
   // Round first, so that sixty seconds is shown as the next minute.
@@ -33,9 +39,14 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
     roomHost,
     // The trip the race's line replaced, to take up again afterwards.
     before,
-    drew = false,
+    // Whether it replaced a line that draws itself again, as a tour's does.
+    passing = false,
     step,
+    // Where the visitor is to go next, and whether that line is still wanted.
+    goal,
     target,
+    // Its line came down because they reached the start.
+    reached = false,
     destination,
     planning,
     retryAt = 0,
@@ -58,9 +69,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
   // again, for wherever it has moved on to.
   function takeUpAgain(untouched) {
     if (untouched && before && !before.stale) navigation.resume(before)
-    else if (untouched && drew) over?.()
+    else if (untouched && passing) over?.()
     before = undefined
-    drew = false
+    passing = false
   }
 
   // The next place to make for, if this visitor is still racing.
@@ -78,13 +89,19 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
   const there = ({ key }) => {
     const here = where()
     if (key === 'gym') return !!here?.room?.startsWith('003')
-    return key === 'start' && !!here && !here.room && onStart(courses[race.course], here)
+    // Somebody flying over the line has not arrived on it.
+    return (
+      key === 'start' && !!here && !here.room && ready() !== 'fly' &&
+      onStart(courses[race.course], here)
+    )
   }
 
   async function plan(kind) {
     const { key, at, name } = target
     const spot = key === 'gym' ? placeFor('braun') : { name, short: name, x: at[0], z: at[1] }
-    const place = (destination = { ...spot, passing: true, race: true })
+    // A cart race is driven through; anywhere else the racer gets out.
+    const atWheel = courses[race.course].mode === 'cart'
+    const place = (destination = { ...spot, passing: true, race: true, ...(atWheel && { atWheel }) })
     const request = (planning = new AbortController())
     let path
     try {
@@ -99,8 +116,10 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
     if (path) {
       target = undefined
       const current = navigation.destination
-      if (current && !current.race && !current.passing) before = current
-      drew = true
+      if (current && !current.race) {
+        if (current.passing) passing = true
+        else before = current
+      }
       navigation.start(path, true, { stay: true })
     } else retryAt = now() + 3000
   }
@@ -144,22 +163,31 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       self = id
       roomHost = host
       race = state && courses[state.course] ? state : null
-      const goal = race ? next() : undefined
+      goal = race ? next() : undefined
       const key = goal ? `${race.id}:${goal.key}` : undefined
       if (key === step) return
       const untouched = ours()
       drop()
       step = key
       retryAt = 0
-      target = goal && !there(goal) ? goal : undefined
+      reached = !!goal && there(goal)
+      target = reached ? undefined : goal
       if (!goal) takeUpAgain(untouched)
     },
     tick() {
       // On the start line the way there has done its job, and would only say
       // to get out and walk.
-      if ((target ?? destination) && step?.endsWith(':start') && there({ key: 'start' })) {
-        drop()
-        target = undefined
+      if (goal && there(goal)) {
+        if (goal.key === 'start' && (target ?? destination)) {
+          // A line the visitor had closed stays closed when they move off.
+          if (target || navigation.destination === destination) reached = true
+          drop()
+          target = undefined
+        }
+      } else if (reached) {
+        reached = false
+        // Back to it, unless they have since chosen somewhere of their own.
+        if (!navigation.destination) target = goal
       }
       if (!target || planning || now() < retryAt) return
       const kind = ready()
@@ -171,7 +199,8 @@ export function raceClient({ send, navigation, ready, where, roomNow, over, now 
       drop()
       takeUpAgain(untouched)
       race = null
-      step = target = undefined
+      step = goal = target = undefined
+      reached = false
       if (!rejoining) dismissed = undefined
     },
     // Put away what is on screen now; a later stage of the race shows again.

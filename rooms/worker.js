@@ -4,7 +4,7 @@ import { advanceWorld } from './world.js'
 import { tickMatch, endMatch } from './match.js'
 import { tourTick } from './tours.js'
 import { phoneView } from './phone.js'
-import { raceTick } from './race.js'
+import { raceTick, mayShoot } from './race.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -400,17 +400,19 @@ export class CampusRoom extends DurableObject {
       // Say so, or a refused text looks as if it went.
       if (msg?.type === 'phone' && msg.action === 'text')
         this.send(ws, { type: 'notice', text: 'Your text was not sent. Wait a moment and try again.' })
-      if (msg?.type === 'phone' && msg.action === 'invite')
-        this.send(ws, { type: 'notice', text: 'Wait a moment before asking them again.' })
       if (
         ['environment', 'object', 'activity', 'talk', 'buddy', 'tour', 'race'].includes(msg?.type) &&
         p.budget >= 1
       ) {
         this.send(ws, snapshot(this.state))
+        const kept =
+          msg.type === 'activity' && msg.game === 'hoops' && msg.action === 'start' &&
+          !mayShoot(this.state, p.id, roomNow(this.state, wall))
         this.send(ws, {
           type: 'notice',
-          text:
-            msg.type === 'object' && msg.action === 'sit'
+          text: kept
+            ? 'The station is kept for the shoot-out.'
+            : msg.type === 'object' && msg.action === 'sit'
               ? 'That seat is unavailable.'
               : 'That action is unavailable. Check your position or try again.',
         })

@@ -34,8 +34,9 @@ function invite(s, p, id, msg, now) {
   const link = linked(s, p.id, id)
   if (link) return link.a === id ? accept(s, p, id) : undefined
   // A request puts a card in front of someone, so taking it back and asking
-  // again has to wait.
-  if (p.asked?.[id] > now) return
+  // again has to wait, and the one asking is told why.
+  if (p.asked?.[id] > now)
+    return { event: { type: 'notice', text: 'Wait a moment before asking them again.' }, to: [p.id] }
   p.asked = { ...p.asked, [id]: now + askAgain }
   set(s, { links: [...phone(s).links, { a: p.id, b: id, ok: false }] })
   return told(p, id)

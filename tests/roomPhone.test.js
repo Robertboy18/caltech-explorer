@@ -121,7 +121,11 @@ test('a request taken back cannot be raised again at once', () => {
   const at = (msg, time, from = a) => handle(s, from, { type: 'phone', ...msg }, time)
   at({ action: 'invite', id: b.id }, now)
   at({ action: 'remove', id: b.id }, now + 500)
-  expect(at({ action: 'invite', id: b.id }, now + 1000)).toBeUndefined()
+  // Only the one asking hears why, and nothing is changed or saved.
+  expect(at({ action: 'invite', id: b.id }, now + 1000)).toEqual({
+    event: { type: 'notice', text: 'Wait a moment before asking them again.' },
+    to: [a.id],
+  })
   expect(contacts(s, b)).toEqual([])
   expect(at({ action: 'invite', id: b.id }, now + 11000)).toBeDefined()
   // Saying yes is never held back.

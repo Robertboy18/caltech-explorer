@@ -3,6 +3,7 @@
 import { expect, test, vi, afterEach } from 'vitest'
 import { lobby, enter, persist, attachment } from '../rooms/state.js'
 import { CampusRoom } from '../rooms/worker.js'
+import { protocol } from '../src/together/protocol.js'
 import stops from '../src/gameplay/tours/stops.json'
 
 vi.mock('../src/wayfinding/links.bin', async () => ({
@@ -15,7 +16,10 @@ vi.mock('cloudflare:workers', () => ({
     }
   },
 }))
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 function runtime(count) {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
@@ -106,6 +110,34 @@ test('a contact request asked again too soon is answered too', () => {
   expect(got(1, 'notice')).toEqual([])
 })
 
+// A second press of Add, before the row has repainted: the request did go.
+test('a request pressed twice is not answered as if it were refused', () => {
+  const { worker, say, got } = runtime(2)
+  const [, b] = worker.state.players.map((p) => p.id)
+  say(0, { type: 'phone', action: 'invite', id: b })
+  say(0, { type: 'phone', action: 'invite', id: b })
+  expect(got(0, 'notice')).toEqual([])
+  expect(got(0, 'phone').at(-1).contacts).toEqual([{ id: b, state: 'sent' }])
+})
+
+test('phones switched off are not answered with a wait', () => {
+  const { worker, say, got } = runtime(2)
+  const [, b] = worker.state.players.map((p) => p.id)
+  say(0, { type: 'phone', action: 'toggle', on: false })
+  say(1, { type: 'phone', action: 'invite', id: worker.state.players[0].id })
+  expect(got(1, 'notice')).toEqual([])
+  expect(b).toBeDefined()
+})
+
+test('a station kept for a shoot-out is said to be, not blamed on position', () => {
+  const { worker, say, got } = runtime(2)
+  say(0, { type: 'race', action: 'create', course: 'hoops' })
+  say(0, { type: 'race', action: 'start' })
+  worker.state.players[1].pose = { room: '003', mode: 0, x: 0, z: 0, y: 0, yaw: 0, pitch: 0 }
+  say(1, { type: 'activity', action: 'start', game: 'hoops' })
+  expect(got(1, 'notice').map((n) => n.text)).toEqual(['The station is kept for the shoot-out.'])
+})
+
 test('a hand-over made while turning someone away still reaches the screens', () => {
   const { worker, say, got } = runtime(2)
   say(1, { type: 'race', action: 'create', course: 'dash' })
@@ -118,5 +150,24 @@ test('a hand-over made while turning someone away still reaches the screens', ()
   expect(worker.state.race.host).toBe(a.id)
   expect(got(0, 'state').length).toBe(before + 1)
   worker.catchUp(Date.now())
+  expect(got(0, 'state').length).toBe(before + 1)
+})
+
+test('a join turned away at the door still passes the news of a hand-over on', () => {
+  const { worker, say, got } = runtime(2)
+  say(1, { type: 'race', action: 'create', course: 'dash' })
+  say(0, { type: 'race', action: 'join' })
+  const [a, b] = worker.state.players
+  b.until = Date.now() + 30 * 60000 - 50000
+  worker.sockets.delete(b.id)
+  worker.state.locked = true
+  const before = got(0, 'state').length
+  vi.stubGlobal('WebSocketPair', function () {
+    return { 0: {}, 1: { accept() {}, close() {} } }
+  })
+  vi.stubGlobal('Response', class {})
+  const offer = [protocol, 'join', worker.state.key].join(', ')
+  worker.fetch({ url: 'http://room/', headers: { get: () => offer } })
+  expect(worker.state.race.host).toBe(a.id)
   expect(got(0, 'state').length).toBe(before + 1)
 })

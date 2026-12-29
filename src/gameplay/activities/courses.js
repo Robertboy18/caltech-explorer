@@ -12,6 +12,8 @@ export const courses = {
     name: 'Track lap by bike',
     mode: 'bike',
     start: [-115, 538.5],
+    // Along the straight, so that riders abreast start level.
+    heading: [1, 0],
     gates: [[-30, 502.7], [-115, 467.3], [-198.5, 502.7], [-115, 538.5]],
   },
   carts: {
@@ -34,8 +36,8 @@ export const radius = {
 }
 
 /** On the line: near the start and not past it, so nobody gets a head start. */
-export function onStart({ mode, start, gates }, { x, z }) {
-  const [dx, dz] = [gates[0][0] - start[0], gates[0][1] - start[1]]
+export function onStart({ mode, start, gates, heading }, { x, z }) {
+  const [dx, dz] = heading ?? [gates[0][0] - start[0], gates[0][1] - start[1]]
   const ahead = ((x - start[0]) * dx + (z - start[1]) * dz) / Math.hypot(dx, dz)
   return Math.hypot(x - start[0], z - start[1]) <= radius[mode].start && ahead <= radius[mode].ahead
 }

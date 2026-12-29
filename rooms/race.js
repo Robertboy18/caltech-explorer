@@ -9,7 +9,9 @@ export const countdown = 3000,
   // One person can open a race this often.
   every = 10000,
   // A shoot-out round with no ball thrown for this long is over.
-  unshot = 30000
+  unshot = 30000,
+  // A station nobody takes for this long is not being waited for.
+  noShow = 90000
 // Further than anyone gets between two looks; a longer hop is not a path taken.
 const stride = 30
 
@@ -140,6 +142,21 @@ export function roundOver(s, round, sat) {
   if (!sat && !round.count && !round.ball) return
   r.time[round.id] = round.points + Number(round.ball?.swish ?? false)
   r.stale = true
+  delete r.free
+}
+
+// The wait for the next to shoot. Once the station has stood free long enough,
+// those still to shoot are not coming.
+function abandoned(s, r, now) {
+  if (s.world.activities.hoops) {
+    if (r.free === undefined) return false
+    delete r.free
+    return true
+  }
+  if (r.free === undefined) r.free = now
+  else if (now - r.free < noShow) return false
+  else for (const id of r.entrants) if (racing(r, id)) r.out[id] = 'noshow'
+  return true
 }
 
 function referee(s, r, id, now) {
@@ -185,6 +202,7 @@ export function raceTick(s, now) {
     changed = true
   }
   for (const id of r.entrants) if (racing(r, id) && referee(s, r, id, now)) changed = true
+  if (courses[r.course].mode === 'hoops' && abandoned(s, r, now)) changed = true
   // A shoot-out takes turns, after a trip to the gym.
   const long = courses[r.course].mode === 'hoops' ? 2 * limit : limit
   if (now - r.go >= long || !r.entrants.some((id) => racing(r, id))) {

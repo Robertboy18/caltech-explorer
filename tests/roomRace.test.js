@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { lobby, enter, leave, handle, snapshot, persist, restore, prune, grace } from '../rooms/state'
 import { raceTick, countdown, limit, shown } from '../rooms/race'
-import { courses } from '../src/gameplay/activities/courses'
+import { courses, onStart } from '../src/gameplay/activities/courses'
 import { parseInvite, validCommand } from '../src/together/protocol'
 
 const now = 100000
@@ -251,9 +251,9 @@ test('muted visitors cannot open races, and nobody can open them in a rush', () 
 
 test('nobody starts from ahead of the line, on foot, by bike or in a cart', () => {
   for (const [course, mode, limit] of [['dash', 0, 2], ['bikes', 2, 2], ['carts', 2, 3]]) {
-    const { start, gates } = courses[course]
+    const { start, gates, heading } = courses[course]
     const towards = (metres) => {
-      const [dx, dz] = [gates[0][0] - start[0], gates[0][1] - start[1]]
+      const [dx, dz] = heading ?? [gates[0][0] - start[0], gates[0][1] - start[1]]
       const length = Math.hypot(dx, dz)
       return [start[0] + (dx / length) * metres, start[1] + (dz / length) * metres]
     }
@@ -269,6 +269,13 @@ test('nobody starts from ahead of the line, on foot, by bike or in a cart', () =
     expect(s.race.gate[a.id], course).toBe(0)
     expect(s.race.out[b.id], course).toBe('start')
   }
+})
+
+// The bike start is square to the straight, not aimed at the first gate.
+test('bikes side by side on the straight start alike in every lane', () => {
+  const { start } = courses.bikes
+  for (const [x, lined] of [[start[0] + 1, true], [start[0] + 3, false]])
+    for (const z of [534.9, 543]) expect(onStart(courses.bikes, { x, z }), `${x},${z}`).toBe(lined)
 })
 
 test('joining after a starter or guide has long gone takes over from them', () => {

@@ -278,7 +278,7 @@ test('a trip set aside can be taken up again from wherever they stand', () => {
   expect(depart).not.toHaveBeenCalled()
 })
 
-const racing = { name: 'Gate 1', x: 40, z: 0, passing: true, race: true }
+const racing = { name: 'Gate 1', x: 40, z: 0, passing: true, race: true, atWheel: true }
 
 test('taking a race line down leaves the visitor\u2019s own destination stored', () => {
   const memory = { keep: vi.fn(), recall: () => undefined }
@@ -287,6 +287,38 @@ test('taking a race line down leaves the visitor\u2019s own destination stored',
   memory.keep.mockClear()
   nav.stop()
   expect(memory.keep).not.toHaveBeenCalled()
+})
+
+test('a shoot-out racer who drives to the gym is told to park and walk in', async () => {
+  const { nav, state, player, summary } = trip(null, road)
+  state.cart = true
+  const gym = { ...racing, name: 'Braun Gym', atWheel: false }
+  nav.start(await nav.plan(gym, false, new AbortController().signal), true, { stay: true })
+  player.x = 38
+  nav.tick(100, 2, true)
+  expect(summary()).toMatch(/^Park here and walk/)
+})
+
+test('a cart racer with no drive from here keeps the line, and is not told to get out', async () => {
+  const { nav, state, player, summary } = trip(null, road)
+  state.cart = true
+  nav.start(await nav.plan(racing, false, new AbortController().signal), true, { stay: true })
+  player.z = 300
+  nav.tick(5000, 2, true)
+  await settle()
+  nav.tick(5100, 2, true)
+  expect(nav.line).toBeDefined()
+  expect(summary()).toMatch(/^Drive · /)
+})
+
+test('a cart racer who never had a drive is asked to find a road, not to get out', async () => {
+  const { nav, state, summary } = trip(null, [])
+  nav.resume(racing)
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  nav.tick(200, 2, true)
+  expect(summary()).toBe('Drive back to a road')
 })
 
 test('a racer is never told to park and walk', async () => {
@@ -353,4 +385,17 @@ test('without the cart\u2019s own rule, a gap only a bike fits is not driven', a
   nav.tick(100, 2, true)
   await settle()
   expect(summary()).toBe('Park to walk there')
+})
+
+// Connected to a room, the rider keeps 82 cm from buildings, well past the
+// cart's own 52 cm, so no margin is added to it.
+test('in a room the rider\u2019s rule is used as it is', async () => {
+  body.classList.add('room-joined')
+  const world = { ground: () => 0, blocked: () => true, bikeBlocked: (x, z) => Math.abs(z) > 0.41 }
+  const { nav, state, summary } = trip({}, road, { world })
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  nav.tick(200, 2, true)
+  expect(summary()).toMatch(/^Drive · /)
 })

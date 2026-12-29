@@ -148,4 +148,9 @@ test('nobody away can be asked, and a muted visitor is told why nothing sends', 
   phoneTab(muted, { phone, others, quiet: true, screen: {}, repaint() {} })
   expect(texts(muted)).toContain('The host has muted you, so you cannot text.')
   expect(button(muted, 'Add')).toBeUndefined()
+  // The same inside a conversation, where the Send button is.
+  phone.sync({ off: false, contacts: [{ id: 2, state: 'ok' }], blocked: [] }, 1)
+  const talking = fakeRoot()
+  phoneTab(talking, { phone, others, quiet: true, screen: { with: 2 }, repaint() {} })
+  expect(texts(talking)).toContain('The host has muted you, so you cannot text.')
 })

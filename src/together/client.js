@@ -528,6 +528,8 @@ export function together(api) {
       const first = !active
       state = msg
       active = true
+      // Read by the directions: a rider keeps further from walls in a room.
+      document.body.classList.add('room-joined')
       peers.sync(state, id)
       assign()
       tracker.sync(state, id)
@@ -633,6 +635,7 @@ export function together(api) {
     finishTravel()
     if (active) {
       active = false
+      document.body.classList.remove('room-joined')
       for (const controller of shared) controller.clear()
       api.environment(null)
       p.knockdown = undefined

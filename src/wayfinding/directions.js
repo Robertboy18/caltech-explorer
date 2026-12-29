@@ -158,10 +158,13 @@ export function directions({
     const goals = approaches(place)
     if (!goals.length) return null
     roads ??= roadGraph(paths)
-    // The cart's own collision rule where given. A rider's pads 10 cm less, so
-    // with that one the probes reach that much further out.
+    // The cart's own collision rule where given. Failing that the rider's,
+    // which on its own keeps 10 cm less from buildings than a cart does, so the
+    // probes reach that much further out. In a room the rider keeps far more
+    // than the cart, and a margin would only close drives the cart can make.
     const solid = world.cartBlocked ?? ((x, z) => world.bikeBlocked(x, z, false))
-    const fits = cartFits(solid, world.cartBlocked ? 0 : 0.1)
+    const wide = !!world.cartBlocked || document.body.classList.contains('room-joined')
+    const fits = cartFits(solid, wide ? 0 : 0.1)
     const found = await driveRoute(roads, [p.x, p.z], goals, fits, frameBudget(signal))
     if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
     return null
@@ -282,11 +285,12 @@ export function directions({
     // How soon to look again outlives the change of line.
     const wait = next
     if (found && inCart()) change(found)
-    else {
+    // A cart racer cannot get out, so their line stays to show the way back.
+    else if (!(place.atWheel && path.drive && inCart())) {
       // The old line no longer leads anywhere from here.
       if (path.drive) change({ place, paused: true, cart: true, from: xy(p) })
       arrow.hidden = true
-      summary.textContent = 'Park to walk there'
+      summary.textContent = place.atWheel ? 'Drive back to a road' : 'Park to walk there'
     }
     next = wait
   }
@@ -324,8 +328,8 @@ export function directions({
     }
     remainder = { line: rest }
     strip?.trim(metres)
-    // A racer stays at the wheel: the gate counts from the cart.
-    const there = !path.place.race && distance(point, path.line.at(-1)) < 6
+    // A cart racer stays at the wheel: the gate counts from the cart.
+    const there = !path.place.atWheel && distance(point, path.line.at(-1)) < 6
     arrow.hidden = there
     arrow.style.transform =
       'rotate(' + (heading(point, lookAhead(rest, point, true)) - p.yaw - Math.PI / 2) + 'rad)'
