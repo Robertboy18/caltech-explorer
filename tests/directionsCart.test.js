@@ -238,3 +238,14 @@ test.each(['pending', 'failed'])('reboarding discards a %s parking route', async
   expect(summary()).toBe('Finding a new path…')
   expect(nav.active.search).not.toBe(search)
 })
+
+test('the chosen place stays known while a drive is still being looked for', async () => {
+  const { nav, state } = trip({}, road)
+  state.cart = true
+  nav.tick(100, 2, true)
+  expect(nav.destination).toBe(place)
+  await settle()
+  expect(nav.destination).toBe(place)
+  nav.stop()
+  expect(nav.destination).toBeUndefined()
+})

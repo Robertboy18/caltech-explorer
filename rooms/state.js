@@ -8,6 +8,7 @@ import { activityJump, runnerPose } from './activities.js'
 import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
 import { tourCommand, keepTour, passTour } from './tours.js'
 import { phoneCommand, keepPhone } from './phone.js'
+import { headingCommand } from './heading.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -247,7 +248,10 @@ function disembark(s, id) {
   const cart = s.carts.find((c) => c.driver === id || c.passenger === id)
   if (!cart) return false
   for (const p of s.players) if (p.id === id || p.id === cart.passenger) p.exiting = true
-  if (cart.driver === id) cart.driver = null
+  if (cart.driver === id) {
+    cart.driver = null
+    cart.to = undefined
+  }
   cart.passenger = null
   return true
 }
@@ -310,6 +314,8 @@ export function handle(s, p, msg, now) {
       return tourCommand(s, p, msg) ? changed : undefined
     case 'phone':
       return phoneCommand(s, p, msg, now)
+    case 'heading':
+      return headingCommand(s, p, msg) ? changed : undefined
     case 'buddy':
     case 'talk':
     case 'environment':

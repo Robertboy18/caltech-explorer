@@ -12,6 +12,7 @@ import { tourCard, tourTab } from '../gameplay/tours/view'
 import { happening, gameCard } from '../gameplay/activities/happening'
 import { phoneClient } from '../gameplay/phone/client'
 import { phoneTab } from '../gameplay/phone/view'
+import { cartHeading } from '../gameplay/vehicles/heading'
 import { inviteCard } from '../matchPlay/inviteCard'
 import { displayName } from './protocol'
 import { canRide, tyreRadius, bikeRadius } from '../motion'
@@ -35,6 +36,8 @@ export function together(api) {
     waved = null,
     // Set by a room with phones.
     phones,
+    // And by one which shows passengers where their cart is going.
+    headings,
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -124,6 +127,10 @@ export function together(api) {
     return fleet.active ? 'drive' : ['walk', 'fly', 'bike'][mode()]
   }
   const tours = tourClient({ send: (msg) => active && send(msg), navigation: api.navigation, ready: travelling })
+  const heading = cartHeading({
+    send: (msg) => active && send(msg),
+    destination: () => api.navigation.destination,
+  })
   const tourNotes = inviteCard(document.querySelector('#hud'), { id: 'tourInvite', note: 'tourNote' })
   const draft = { query: '', chosen: [] }
   const named = (who) => displayName(state?.players.find((v) => v.id === who))
@@ -191,19 +198,23 @@ export function together(api) {
     name: named,
     actions: roomActions,
   })
-  // One card at a time: a match first (it has a clock), then a tour, a text, a game.
+  // One card at a time: a match first (it has a clock), then a tour, a text, a game,
+  // and where a ride is going, which stays until it is dismissed.
   function drawRoom(at) {
     if (at - tourDrawn < 200) return
     const dt = Math.min(1, (at - tourDrawn) / 1000)
     tourDrawn = at
     tours.tick()
+    const cart = state.carts.find((c) => c.driver === id || c.passenger === id)
+    if (headings) heading.update(cart, id)
     if (!state.game) waved = null
     const busy = api.match?.active || document.getElementById('matchInvite')
     const card = busy
       ? null
       : (tourCard(tours.view(), named, tourActions) ??
         phoneCard() ??
-        gameCard(state.game, { host: state.host, self: id, name: named, dismissed: waved, actions: roomActions }))
+        gameCard(state.game, { host: state.host, self: id, name: named, dismissed: waved, actions: roomActions }) ??
+        heading.card(cart, id))
     tourNotes.show(card)
     tourNotes.tick(dt)
   }
@@ -480,6 +491,7 @@ export function together(api) {
       football = msg.football
       tourable = msg.tours
       phones = msg.phones
+      headings = msg.headings
       rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null

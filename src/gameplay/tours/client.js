@@ -12,6 +12,7 @@ export function destinationFor(key) {
   const [x, z] = stop.at[0]
   const i = linked.indexOf(key)
   return {
+    stop: key,
     name: stop.name,
     short: stop.name.slice(0, 21).trim(),
     code: stop.code,

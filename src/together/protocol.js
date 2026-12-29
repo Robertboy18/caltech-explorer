@@ -147,6 +147,7 @@ const commands = new Set([
   'match',
   'tour',
   'phone',
+  'heading',
 ])
 // Optional flight bends use centimetres. They are checked by the room
 // and never repeated in peer messages or persistent world snapshots.
@@ -215,6 +216,7 @@ export function validCommand(m) {
   if (m.type === 'match') return validMatch(m)
   if (m.type === 'tour') return validTour(m)
   if (m.type === 'phone') return validPhone(m)
+  if (m.type === 'heading') return m.to === null || stopKey(m.to)
   if (m.type === 'ball')
     return (
       (m.pitch === 0 || m.pitch === 1) &&

@@ -138,6 +138,8 @@ export class CampusRoom extends DurableObject {
       tours: 1,
       // And pass private texts.
       phones: 1,
+      // And show passengers where their cart is going.
+      headings: 1,
       buildingSpaces: true,
       id: member.id,
       token: member.token,

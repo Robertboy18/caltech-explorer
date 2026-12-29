@@ -442,6 +442,10 @@ export function directions({
     get running() {
       return !!path
     },
+    // Where they are headed, also while the way there is still being found.
+    get destination() {
+      return path?.place ?? pending?.place
+    },
     get line() {
       return remainder
     },
