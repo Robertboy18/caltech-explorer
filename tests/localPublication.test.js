@@ -11,12 +11,16 @@ function fixture(t) {
   for (const name of ['a','b','c']) {
     const dir = join(home,'releases',name)
     mkdirSync(join(dir,'assets'), {recursive:true})
-    writeFileSync(join(dir,'index.html'), '<html data-release="' + name.repeat(20) + '">')
     writeFileSync(join(dir,'assets','scene-' + name.repeat(8) + '.js'), name)
     const file = 'assets/scene-' + name.repeat(8) + '.js'
     const integrity = {[file]: 'sha256-' + createHash('sha256').update(name).digest('base64')}
-    writeFileSync(join(dir,'sw.js'), 'const revision = "' + name.repeat(20) + '", files = ' +
-      JSON.stringify(['index.html', file]) + ', integrity = ' + JSON.stringify(integrity) + '\n')
+    const entry = '<html lang="en">' + name.repeat(20) + '</html>'
+    const worker = '// local test worker'
+    const id = createHash('sha256').update(worker).update('index.html').update(entry)
+      .update(file).update(name).digest('hex').slice(0,20)
+    writeFileSync(join(dir,'index.html'), entry.replace('<html ', '<html data-release="' + id + '" '))
+    writeFileSync(join(dir,'sw.js'), 'const revision = "' + id + '", files = ' +
+      JSON.stringify(['index.html', file]) + ', integrity = ' + JSON.stringify(integrity) + '\n' + worker)
     mkdirSync(join(dir,'music'))
     writeFileSync(join(dir,'music',name+'.mp3'),name)
   }
@@ -66,4 +70,12 @@ test('keep previous music available but never silently drop the listening room',
   mkdirSync(join(home,'releases/b/listen'))
   switchRelease(home,'releases/a','b')
   expect(readFileSync(join(home,'current/music/a.mp3'),'utf8')).toBe('a')
+})
+
+test.for(["index.html","sw.js"])('a truncated %s cannot switch even with the right stamp', (file,t) => {
+  const home = fixture(t)
+  const path = join(home,'releases/b',file)
+  writeFileSync(path, readFileSync(path).subarray(0,-1))
+  expect(() => switchRelease(home,'releases/a','b')).toThrow(/revision/)
+  expect(readlinkSync(join(home,'current'))).toBe('releases/a')
 })

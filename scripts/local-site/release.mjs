@@ -8,18 +8,27 @@ import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 
 export function stamp(dir) {
-  const release = readFileSync(join(dir, 'index.html'), 'utf8').match(/data-release="([a-f0-9]{20})"/)?.[1]
-  const header = readFileSync(join(dir, 'sw.js'), 'utf8').split('\n', 1)[0]
+  const html = readFileSync(join(dir, 'index.html'), 'utf8')
+  const release = html.match(/data-release="([a-f0-9]{20})"/)?.[1]
+  const worker = readFileSync(join(dir, 'sw.js'), 'utf8')
+  const header = worker.split('\n', 1)[0]
   const manifest = header.match(/^const revision = "([a-f0-9]{20})", files = (\[.*\]), integrity = (\{.*\})$/)
   if (!release || manifest?.[1] !== release) throw Error('Missing or mismatched release stamp')
   const files = JSON.parse(manifest[2])
   const integrity = JSON.parse(manifest[3])
   if (!files.includes('index.html') || files.length < 2) throw Error('Incomplete release manifest')
+  // Reconstruct the unstamped Vite bytes to check the document and worker
+  // as well as the individual files listed in the offline manifest.
+  const revision = createHash('sha256').update(worker.slice(header.length + 1))
+  const entry = html.replace(' data-release="' + release + '"', '').replaceAll('?v=' + release, '?v=campus61')
   for (const file of files) {
+    const bytes = file === 'index.html' ? entry : readFileSync(join(dir, file))
+    revision.update(file).update(bytes)
     if (file === 'index.html') continue
-    const hash = createHash('sha256').update(readFileSync(join(dir, file))).digest('base64')
+    const hash = createHash('sha256').update(bytes).digest('base64')
     if (integrity[file] !== 'sha256-' + hash) throw Error('Failed integrity check for ' + file)
   }
+  if (!revision.digest('hex').startsWith(release)) throw Error('Release revision mismatch')
   return release
 }
 
