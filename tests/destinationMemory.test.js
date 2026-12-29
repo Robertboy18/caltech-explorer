@@ -1,5 +1,5 @@
 // A chosen place, known by its key, and kept across a reload of this tab.
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import stops from '../src/gameplay/tours/stops.json'
 import { approaches } from '../src/wayfinding/approaches'
 import { destinationMemory, listed, placeFor } from '../src/gameplay/navigation/places'
@@ -37,12 +37,27 @@ test('a new visit forgets it', () => {
   expect(store.items.size).toBe(0)
 })
 
-test('ending the trip, a tour stop or an unlisted place leaves nothing kept', () => {
-  for (const place of [undefined, { name: 'A pin of my own' }, { stop: 'beckman', passing: true }]) {
+test('ending the trip or choosing an unlisted place leaves nothing kept', () => {
+  for (const place of [undefined, { name: 'A pin of my own' }]) {
     const store = storage({ 'caltech.destination': 'chen' })
     destinationMemory(store, true).keep(place)
     expect(store.items.size).toBe(0)
   }
+})
+
+test('a tour stop or a race gate passing by leaves the kept destination as it was', () => {
+  const store = storage({ 'caltech.destination': 'chen' })
+  destinationMemory(store, true).keep({ stop: 'beckman', passing: true })
+  expect(store.items.get('caltech.destination')).toBe('chen')
+})
+
+test('a new visit forgets as soon as the module loads, before anything can reload', async () => {
+  const store = storage({ 'caltech.destination': 'chen' })
+  vi.stubGlobal('sessionStorage', store)
+  vi.resetModules()
+  await import('../src/gameplay/navigation/places')
+  expect(store.items.size).toBe(0)
+  vi.unstubAllGlobals()
 })
 
 test('damaged or missing storage is no trouble', () => {

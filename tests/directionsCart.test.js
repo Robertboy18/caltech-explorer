@@ -269,3 +269,11 @@ test('after a reload the kept place is routed to again from where they stand', a
   expect(nav.running).toBe(true)
   expect(depart).not.toHaveBeenCalled()
 })
+
+test('a trip set aside can be taken up again from wherever they stand', () => {
+  const { nav, depart } = trip(null)
+  nav.resume(place)
+  expect(nav.destination).toBe(place)
+  expect(nav.running).toBe(true)
+  expect(depart).not.toHaveBeenCalled()
+})

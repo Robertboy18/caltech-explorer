@@ -394,7 +394,7 @@ export class CampusRoom extends DurableObject {
       if (msg?.type === 'phone' && msg.action === 'text')
         this.send(ws, { type: 'notice', text: 'Your text was not sent. Wait a moment and try again.' })
       if (
-        ['environment', 'object', 'activity', 'talk', 'buddy', 'tour'].includes(msg?.type) &&
+        ['environment', 'object', 'activity', 'talk', 'buddy', 'tour', 'race'].includes(msg?.type) &&
         p.budget >= 1
       ) {
         this.send(ws, snapshot(this.state))

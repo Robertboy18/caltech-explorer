@@ -9,7 +9,7 @@ import { matchCommand, actCommand, resumeMatch, noteJump } from './match.js'
 import { tourCommand, keepTour, passTour } from './tours.js'
 import { phoneCommand, keepPhone } from './phone.js'
 import { headingCommand } from './heading.js'
-import { raceCommand, raceJump, keepRace } from './race.js'
+import { raceCommand, raceMoved, raceBoarded, keepRace, passRace } from './race.js'
 import { parkingSpots } from '../src/cartStops.js'
 import {
   course,
@@ -236,6 +236,7 @@ export function enter(s, key, token, now, owner = false) {
 function settle(s, now) {
   forget(s)
   passTour(s, (leader) => lapsed(leader, now))
+  passRace(s, (opener) => lapsed(opener, now))
 }
 function park(cart, pose) {
   cart.x = pose.x
@@ -347,7 +348,7 @@ export function handle(s, p, msg, now) {
       p.pose = pose
       p.arrived = undefined
       noteJump(s, p, t)
-      raceJump(s, p)
+      raceMoved(s, p, { jumped: true })
       return {
         event: { type: 'move', id: p.id, pose, jump: true, teleport: msg.seq },
         world: activityJump(s, p, t),
@@ -381,7 +382,8 @@ export function handle(s, p, msg, now) {
       if (cart) park(cart, pose)
       if (cart?.passenger) copyDriver(s, cart)
       const jumped = jump || result.jump || !was || was.room !== pose.room
-      if (jumped) raceJump(s, p)
+      // A change of mount is a `jump` to the movement code, not to a race.
+      raceMoved(s, p, { jumped: jump || !was || was.room !== pose.room, pose })
       const cancelled = jumped && activityJump(s, p, t)
       if (s.game?.name === 'relay') {
         const stop = course[s.game.stamps.length]
@@ -475,6 +477,7 @@ export function handle(s, p, msg, now) {
       } else return
       p.exiting = false
       p.arrived = undefined
+      raceBoarded(s, p)
       return changed
     }
     case 'emote':

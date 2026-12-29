@@ -13,7 +13,7 @@ import { happening, gameCard } from '../gameplay/activities/happening'
 import { phoneClient } from '../gameplay/phone/client'
 import { phoneTab } from '../gameplay/phone/view'
 import { cartHeading } from '../gameplay/vehicles/heading'
-import { raceClient, raceCard } from '../gameplay/activities/race'
+import { raceClient, raceCard, underWay } from '../gameplay/activities/race'
 import { raceSection } from '../gameplay/activities/raceView'
 import { inviteCard } from '../matchPlay/inviteCard'
 import { displayName } from './protocol'
@@ -213,7 +213,7 @@ export function together(api) {
   })
   // One card at a time: a match first (it has a clock), then a race you are in, a
   // tour, a text, an open race, a game, and where a ride is going, which stays
-  // until it is dismissed.
+  // until it is dismissed. Once your race has a clock too, it keeps the spot.
   function drawRoom(at) {
     if (at - tourDrawn < 200) return
     const dt = Math.min(1, (at - tourDrawn) / 1000)
@@ -225,7 +225,9 @@ export function together(api) {
     const cart = state.carts.find((c) => c.driver === id || c.passenger === id)
     if (headings) heading.update(cart, id)
     if (!state.game) waved = null
-    const busy = api.match?.active || document.getElementById('matchInvite')
+    const racing = underWay(running)
+    document.body.classList.toggle('racing', racing)
+    const busy = api.match?.active || (!racing && document.getElementById('matchInvite'))
     const card = busy
       ? null
       : ((running?.in ? raced : null) ??
@@ -529,7 +531,7 @@ export function together(api) {
       assign()
       tracker.sync(state, id)
       tours.sync(state.tour, id)
-      race.sync(state.race, id)
+      race.sync(state.race, id, state.host)
       phone.present(state.players.map((v) => v.id))
       if (first && !seat) clearVehicleOverlap()
       tint(state.players.find((v) => v.id === id)?.look)
@@ -637,7 +639,8 @@ export function together(api) {
     }
     state = null
     tours.clear(rejoining)
-    race.clear()
+    race.clear(rejoining)
+    document.body.classList.remove('racing')
     ring = null
     tourNotes.clear()
     api.match?.clear(rejoining)

@@ -1,6 +1,6 @@
 // A visitor's side of a race: where to go next, and what the card says.
 import { expect, test, vi } from 'vitest'
-import { raceClient, raceCard } from '../src/gameplay/activities/race'
+import { raceClient, raceCard, underWay } from '../src/gameplay/activities/race'
 import { courses } from '../src/gameplay/activities/courses'
 
 const dash = courses.dash
@@ -12,6 +12,7 @@ function setup(self = 1) {
     plan: vi.fn(async (place) => ({ place })),
     start: vi.fn(),
     stopFor: vi.fn(),
+    resume: vi.fn(),
   }
   let time = 0,
     at = { x: 100, z: 100 },
@@ -156,4 +157,72 @@ test('the card is remade when the race passes to someone else', () => {
   const before = card(t).key
   t.sync(open({ host: 2, entrants: [2] }))
   expect(card(t).key).not.toBe(before)
+})
+
+test('the room host can call the start of a race they are in', () => {
+  const t = setup(2)
+  t.race.sync(open(), 2, 2)
+  expect(card(t).buttons.map((b) => b.label)).toEqual(['Start', 'Leave'])
+})
+
+test('a finished racer can put the card away and still get the results', () => {
+  const t = setup()
+  t.sync(open({ go: 0, gate: { 1: 2, 2: 0 }, time: { 1: 9000 } }))
+  card(t).buttons.at(-1).press()
+  expect(card(t)).toBeNull()
+  t.sync(open({ go: 0, gate: { 1: 2, 2: 2 }, time: { 1: 9000, 2: 9900 }, ended: 9900 }))
+  expect(card(t).title).toBe('Track dash · results')
+})
+
+test('a new room shows its first race even if race one was waved away before', () => {
+  const t = setup(2)
+  t.sync(open({ entrants: [1] }))
+  card(t).buttons.at(-1).press()
+  t.race.clear(true)
+  t.sync(open({ entrants: [1] }))
+  expect(card(t)).toBeNull()
+  t.race.clear()
+  t.sync(open({ entrants: [1] }))
+  expect(card(t).title).toBe('Quasar opened a race')
+})
+
+test('a race you are still running outranks other invitations', () => {
+  const t = setup()
+  t.sync(open())
+  expect(underWay(t.race.view())).toBe(false)
+  t.sync(open({ go: 3000 }))
+  expect(underWay(t.race.view())).toBe(true)
+  t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
+  expect(underWay(t.race.view())).toBe(false)
+})
+
+test('the trip you were on comes back when your race is over', async () => {
+  for (const end of [{ time: { 1: 9000 } }, { out: { 1: 'quit' } }, { ended: 9000 }, null]) {
+    const t = setup()
+    const mine = { name: 'Red Door' }
+    t.navigation.destination = mine
+    t.navigation.start.mockImplementation((path) => (t.navigation.destination = path.place))
+    t.sync(open({ go: 0, gate: { 1: 0 } }))
+    t.race.tick()
+    await t.settle()
+    t.sync(open({ go: 0, gate: { 1: 1 } }))
+    t.race.tick()
+    await t.settle()
+    expect(t.navigation.resume).not.toHaveBeenCalled()
+    if (end) t.sync(open({ go: 0, gate: { 1: 1 }, ...end }))
+    else t.race.clear()
+    expect(t.navigation.resume).toHaveBeenCalledExactlyOnceWith(mine)
+  }
+})
+
+test('a trip chosen during the race is left alone at the end', async () => {
+  const t = setup()
+  t.navigation.destination = { name: 'Red Door' }
+  t.navigation.start.mockImplementation((path) => (t.navigation.destination = path.place))
+  t.sync(open({ go: 0, gate: { 1: 0 } }))
+  t.race.tick()
+  await t.settle()
+  t.navigation.destination = { name: 'Chosen meanwhile' }
+  t.sync(open({ go: 0, gate: { 1: 2 }, time: { 1: 9000 } }))
+  expect(t.navigation.resume).not.toHaveBeenCalled()
 })

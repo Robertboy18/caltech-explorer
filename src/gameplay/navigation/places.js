@@ -28,6 +28,12 @@ export function placeFor(key) {
 }
 
 const kept = 'caltech.destination'
+// A new visit forgets at once: a waiting update can reload the page before
+// anything else has run.
+if (!reopened())
+  try {
+    sessionStorage.removeItem(kept)
+  } catch { /* No storage, so nothing was kept. */ }
 
 /**
  * The chosen destination, for this tab only. A tour or a race keeps its own, so
@@ -39,8 +45,10 @@ export function destinationMemory(storage, again = reopened()) {
   const store = () => storage ?? sessionStorage
   return {
     keep(place) {
+      // A tour or race passing by leaves the visitor's own as it was.
+      if (place?.passing) return
       try {
-        const key = !place?.passing && listed(place)
+        const key = listed(place)
         if (key) store().setItem(kept, key)
         else store().removeItem(kept)
       } catch { /* Without storage a reload starts without a destination. */ }

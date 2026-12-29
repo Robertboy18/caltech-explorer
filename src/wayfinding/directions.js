@@ -320,16 +320,16 @@ export function directions({
     framed = strip
   }
   // A paused trip: the next frames find the way from wherever they now stand.
-  function resume() {
-    const place = restore
-    restore = undefined
-    if (path) return
+  function resume(place) {
     change({ place, paused: true })
     arrow.hidden = true
     summary.textContent = rooms.location() ? 'Step outside to continue' : ''
   }
   function tick(now, mode, hide) {
-    if (restore) resume()
+    if (restore) {
+      if (!path) resume(restore)
+      restore = undefined
+    }
     if (!path) return
     if (hide && document.body.classList.contains('photo')) return frame()
     if (framed) {
@@ -437,6 +437,7 @@ export function directions({
     unavailable,
     start,
     stop,
+    resume,
     stopFor(destination) {
       // Preserve an unrelated trip even while a relay reroute is pending.
       if (path?.place === destination) stop()

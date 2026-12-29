@@ -1,6 +1,6 @@
 // Head-to-head races, as the room referees them.
 import { expect, test } from 'vitest'
-import { lobby, enter, leave, handle, snapshot, persist, restore } from '../rooms/state'
+import { lobby, enter, leave, handle, snapshot, persist, restore, prune, grace } from '../rooms/state'
 import { raceTick, countdown, limit, shown } from '../rooms/race'
 import { courses } from '../src/gameplay/activities/courses'
 import { parseInvite, validCommand } from '../src/together/protocol'
@@ -25,6 +25,8 @@ function running(course = 'dash') {
   room.say(b, 'join')
   room.say(a, 'start')
   const go = room.s.race.go
+  const { start, mode } = courses[course]
+  for (const p of [a, b]) p.pose = pose(start, mode === 'bike' ? 2 : 0)
   raceTick(room.s, go)
   const reach = (p, n, at, mode) => {
     p.pose = pose(courses[course].gates[n], mode)
@@ -122,13 +124,13 @@ test('the race closes at the time limit, shows its result a while, then clears',
   expect(raceTick(s, go + limit + shown - 1)).toBe(false)
   expect(raceTick(s, go + limit + shown)).toBe(true)
   expect(s.race).toBeNull()
-  expect(say(a, 'create', { course: 'dash' })).toEqual({ save: true })
+  expect(say(a, 'create', { course: 'dash' }, go + limit + shown)).toEqual({ save: true })
 })
 
 test('a finished race can be replaced straight away', () => {
   const { s, a, go, say } = running()
   raceTick(s, go + limit)
-  expect(say(a, 'create', { course: 'bikes' })).toEqual({ save: true })
+  expect(say(a, 'create', { course: 'bikes' }, go + limit)).toEqual({ save: true })
   expect(s.race).toMatchObject({ course: 'bikes', go: null, gate: {}, time: {}, out: {} })
 })
 
@@ -157,4 +159,92 @@ test('the commands are a fixed set', () => {
   expect(ok({ action: 'create' })).toBe(false)
   expect(ok({ action: 'create', course: 'Run to my house' })).toBe(false)
   expect(ok({ action: 'win' })).toBe(false)
+})
+
+// The rest go through real move messages, as the room receives them.
+const move = (room, p, at, mode, time, extra) =>
+  handle(room.s, p, { type: 'move', seq: (p.tests = (p.tests ?? 0) + 1), pose: pose(at, mode), ...extra }, time)
+
+test('getting off a bike and on again is not a jump, so a knocked rider can carry on', () => {
+  const room = running('bikes')
+  const { s, a, go } = room
+  a.pose = pose(courses.bikes.start, 2)
+  move(room, a, courses.bikes.start, 0, go + 4000)
+  move(room, a, courses.bikes.start, 2, go + 8000)
+  expect(s.race.out[a.id]).toBeUndefined()
+})
+
+test('flying, mounting up in a foot race, a map jump or going indoors each end the run', () => {
+  for (const [mode, extra] of [[1], [2], [0, { jump: true }]]) {
+    const room = running()
+    move(room, room.a, dash.start, mode, room.go + 500, extra)
+    expect(room.s.race.out[room.a.id], `${mode} ${extra?.jump}`).toBe('jumped')
+  }
+  const boarded = running()
+  const cart = boarded.s.carts[0]
+  boarded.a.pose = pose([cart.x, cart.z])
+  handle(boarded.s, boarded.a, { type: 'board', index: 0, seat: 'driver' }, boarded.go + 500)
+  expect(boarded.s.race.out[boarded.a.id]).toBe('jumped')
+})
+
+test('a rider knocked off on the line still starts', () => {
+  const { s, people, say } = setup()
+  const [a] = people
+  say(a, 'create', { course: 'bikes' })
+  say(a, 'start')
+  a.pose = pose(courses.bikes.start, 0)
+  s.world.motion.falls[a.id] = { time: s.race.go - 1000 }
+  raceTick(s, s.race.go)
+  expect(s.race.gate[a.id]).toBe(0)
+})
+
+test('everyone hears at once when a jump puts someone out', () => {
+  const room = running()
+  raceTick(room.s, room.go + 100)
+  move(room, room.a, dash.start, 0, room.go + 500, { jump: true })
+  expect(raceTick(room.s, room.go + 600)).toBe(true)
+  expect(raceTick(room.s, room.go + 700)).toBe(false)
+})
+
+test('a gate crossed between two looks still counts', () => {
+  const { s, a, go } = running()
+  const [x, z] = dash.gates[0]
+  a.pose = pose([x - 6, z + 2.5])
+  raceTick(s, go + 3000)
+  a.pose = pose([x + 6, z + 2.5])
+  raceTick(s, go + 3400)
+  expect(s.race.gate[a.id]).toBe(1)
+})
+
+test('a race whose opener has gone away passes to someone still there', () => {
+  const { s, people, say } = setup()
+  const [host, a, b] = people
+  say(a, 'create', { course: 'dash' })
+  say(b, 'join')
+  leave(s, a, now)
+  prune(s, now + grace + 1)
+  expect(s.race.host).toBe(b.id)
+  expect(say(b, 'start', {}, now + grace + 2)).toEqual({ save: true })
+})
+
+test('once a race is under way only the room host can call it off', () => {
+  const { s, people, say } = setup()
+  const [host, a, b] = people
+  say(a, 'create', { course: 'dash' })
+  say(b, 'join')
+  say(a, 'start')
+  expect(say(a, 'cancel')).toBeUndefined()
+  expect(say(host, 'cancel')).toEqual({ save: true })
+  expect(s.race).toBeNull()
+})
+
+test('muted visitors cannot open races, and nobody can open them in a rush', () => {
+  const { people, say } = setup()
+  const [, a, b] = people
+  a.quiet = true
+  expect(say(a, 'create', { course: 'dash' })).toBeUndefined()
+  expect(say(b, 'create', { course: 'dash' })).toEqual({ save: true })
+  say(b, 'leave')
+  expect(say(b, 'create', { course: 'dash' }, now + 2000)).toBeUndefined()
+  expect(say(b, 'create', { course: 'dash' }, now + 11000)).toEqual({ save: true })
 })

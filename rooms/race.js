@@ -5,11 +5,22 @@ import { courses, radius } from '../src/gameplay/activities/courses.js'
 export const countdown = 3000,
   limit = 180000,
   // How long a result stays up.
-  shown = 60000
+  shown = 60000,
+  // One person can open a race this often.
+  every = 10000
+// Further than anyone gets between two looks; a longer hop is not a path taken.
+const stride = 30
 
 const player = (s, id) => s.players.find((p) => p.id === id)
 const near = (pose, [x, z], within) => Math.hypot(pose.x - x, pose.z - z) <= within
 const racing = (r, id) => r.entrants.includes(id) && r.time[id] === undefined && !r.out[id]
+
+// Whether the way from one look to the next went within `within` of `at`.
+function passed([ax, az], { x, z }, [gx, gz], within) {
+  const [dx, dz] = [x - ax, z - az]
+  const along = Math.max(0, Math.min(1, ((gx - ax) * dx + (gz - az) * dz) / (dx * dx + dz * dz || 1)))
+  return Math.hypot(ax + dx * along - gx, az + dz * along - gz) <= within
+}
 
 function moving(s, p, mode) {
   if (!p.pose || p.pose.room) return false
@@ -27,8 +38,11 @@ function withdraw(r, gone) {
 }
 
 const actions = {
-  create(s, p, msg) {
+  create(s, p, msg, now) {
+    // A race puts a card in front of everyone, as a chat line would.
+    if (p.quiet || p.racedAt > now) return false
     if ((s.race && !s.race.ended) || !Object.hasOwn(courses, msg.course)) return false
+    p.racedAt = now + every
     s.raceSerial = (s.raceSerial ?? 0) + 1
     s.race = {
       id: s.raceSerial,
@@ -62,7 +76,10 @@ const actions = {
     return true
   },
   cancel(s, p) {
-    if (!s.race || (p.id !== s.race.host && p.id !== s.host)) return false
+    const r = s.race
+    // Once others are running, only the room's host can call it off.
+    const underway = r && r.go !== null && !r.ended
+    if (!r || (p.id !== s.host && (underway || p.id !== r.host))) return false
     s.race = null
     return true
   },
@@ -73,11 +90,21 @@ export function raceCommand(s, p, msg, now) {
   return Object.hasOwn(actions, msg.action) && actions[msg.action](s, p, msg, now)
 }
 
-/** A jump or a change of floor is not racing. */
-export function raceJump(s, p) {
+/**
+ * A jump, a change of floor, flight, or wheels in a foot race ends that run.
+ * Falling off a bike and getting back on does not. The next tick tells the room.
+ */
+export function raceMoved(s, p, { jumped, pose = p.pose }) {
   const r = s.race
-  if (r && r.go !== null && !r.ended && r.gate[p.id] !== undefined && racing(r, p.id))
-    r.out[p.id] = 'jumped'
+  if (!r || r.go === null || r.ended || r.gate[p.id] === undefined || !racing(r, p.id)) return
+  if (!jumped && pose.mode !== 1 && !(courses[r.course].mode === 'walk' && pose.mode === 2)) return
+  r.out[p.id] = 'jumped'
+  r.stale = true
+}
+
+/** Taking a cart is fine in a cart race and the end of any other. */
+export function raceBoarded(s, p) {
+  if (s.race && courses[s.race.course].mode !== 'cart') raceMoved(s, p, { jumped: true })
 }
 
 function referee(s, r, id, now) {
@@ -85,13 +112,19 @@ function referee(s, r, id, now) {
   if (!p || p.until) return (r.out[id] = 'left')
   const { mode, start, gates } = courses[r.course]
   const size = radius[mode]
-  // The line is looked at as the clock starts.
+  const from = p.raceAt
+  p.raceAt = p.pose && [p.pose.x, p.pose.z]
+  // The line is looked at as the clock starts. A rider just knocked off counts.
   if (r.gate[id] === undefined) {
-    if (moving(s, p, mode) && near(p.pose, start, size.start)) r.gate[id] = 0
+    const fallen = mode !== 'cart' && !!s.world.motion.falls[id]
+    if ((fallen || moving(s, p, mode)) && near(p.pose, start, size.start)) r.gate[id] = 0
     else r.out[id] = 'start'
     return true
   }
-  if (!moving(s, p, mode) || !near(p.pose, gates[r.gate[id]], size.gate)) return false
+  const gate = gates[r.gate[id]]
+  if (!moving(s, p, mode)) return false
+  const walked = from && near(p.pose, from, stride)
+  if (!(walked ? passed(from, p.pose, gate, size.gate) : near(p.pose, gate, size.gate))) return false
   r.gate[id]++
   if (r.gate[id] === gates.length) r.time[id] = now - r.go
   return true
@@ -107,13 +140,24 @@ export function raceTick(s, now) {
     return true
   }
   if (r.go === null || now < r.go) return false
-  let changed = false
+  let changed = !!r.stale
+  delete r.stale
   for (const id of r.entrants) if (racing(r, id) && referee(s, r, id, now)) changed = true
   if (now - r.go >= limit || !r.entrants.some((id) => racing(r, id))) {
     r.ended = now
     changed = true
   }
   return changed
+}
+
+/** An open race whose starter has been away too long passes to someone here. */
+export function passRace(s, lapsed) {
+  const r = s.race
+  if (!r || r.go !== null) return
+  const opener = player(s, r.host)
+  if (opener && !lapsed(opener)) return
+  const next = r.entrants.find((id) => player(s, id) && !player(s, id).until)
+  if (next !== undefined && next !== r.host) s.race = { ...r, host: next }
 }
 
 /** Before the start, drop entrants who no longer have a place in the room. */
