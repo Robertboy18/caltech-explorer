@@ -79,6 +79,7 @@ export function soundtrack(button, {
     if (running() && !timer) {
       timer = setInterval(tick, 250)
       button.classList.add('loading')
+      selection.sample(ctx.currentTime)
       obey(plan.start(ctx.currentTime, context()))
     } else if (!enabled && timer) {
       clearInterval(timer)
@@ -93,6 +94,7 @@ export function soundtrack(button, {
   }
   function stop() {
     enabled = false
+    selection.reset()
     sync()
     playback('auto')
   }

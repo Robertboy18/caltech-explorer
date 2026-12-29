@@ -43,6 +43,9 @@ export function preferences(ids, read, write) {
 export function rotation(profile, { location, event } = {}) {
   let area, since, occasion, settled
   return {
+    reset() {
+      area = since = occasion = settled = undefined
+    },
     sample(now) {
       const here = location?.()
       if (here !== area || now < since) {
