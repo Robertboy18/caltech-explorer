@@ -3,6 +3,7 @@
 import { cleanText } from '../src/together/protocol.js'
 
 const none = { off: false, links: [], blocks: [] }
+const askAgain = 10000
 const phone = (s) => s.phone ?? none
 const set = (s, changes) => (s.phone = { ...phone(s), ...changes })
 const present = (s, id) => s.players.some((p) => p.id === id && !p.until)
@@ -28,10 +29,14 @@ export function phoneView(s, id) {
   }
 }
 
-function invite(s, p, id) {
+function invite(s, p, id, msg, now) {
   if (phone(s).off || p.quiet || blocks(s, p.id, id) || !present(s, id)) return
   const link = linked(s, p.id, id)
   if (link) return link.a === id ? accept(s, p, id) : undefined
+  // A request puts a card in front of someone, so taking it back and asking
+  // again has to wait.
+  if (p.asked?.[id] > now) return
+  p.asked = { ...p.asked, [id]: now + askAgain }
   set(s, { links: [...phone(s).links, { a: p.id, b: id, ok: false }] })
   return told(p, id)
 }

@@ -315,11 +315,16 @@ export function handle(s, p, msg, now) {
     case 'match':
       return matchCommand(s, p, msg, t)
     case 'tour':
-      return tourCommand(s, p, msg) ? changed : undefined
+      if (!tourCommand(s, p, msg)) return
+      // Someone joining may be the first here since the guide lapsed.
+      settle(s, now)
+      return changed
     case 'phone':
       return phoneCommand(s, p, msg, now)
     case 'race':
-      return raceCommand(s, p, msg, t) ? changed : undefined
+      if (!raceCommand(s, p, msg, t)) return
+      settle(s, now)
+      return changed
     case 'heading':
       return headingCommand(s, p, msg) ? changed : undefined
     case 'buddy':

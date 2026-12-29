@@ -100,10 +100,7 @@ export class CampusRoom extends DurableObject {
     const now = Date.now()
     if (action === 'join' && !admitJoin(this.joinGate, now)) return reject(4009)
     this.expireIdle()
-    if (this.state) {
-      prune(this.state, now)
-      this.expireLegacy()
-    }
+    this.catchUp(now)
     const state = this.state
     const fresh = action === 'create'
     const room = fresh ? lobby(key, now) : state
@@ -161,6 +158,16 @@ export class CampusRoom extends DurableObject {
     this.ctx.storage.deleteAlarm()
     this.state = undefined
     return true
+  }
+  // Drop lapsed seats before judging a newcomer, and tell the room if that moved
+  // a tour or race on, even when the newcomer is then turned away.
+  catchUp(now) {
+    if (!this.state) return
+    const held = () => JSON.stringify([this.state.tour ?? null, this.state.race ?? null])
+    const before = held()
+    prune(this.state, now)
+    if (this.expireLegacy()) return
+    if (held() !== before) this.save()
   }
   expireLegacy() {
     // Before v2, rooms had neither a persistent owner nor a delete control.
@@ -393,6 +400,8 @@ export class CampusRoom extends DurableObject {
       // Say so, or a refused text looks as if it went.
       if (msg?.type === 'phone' && msg.action === 'text')
         this.send(ws, { type: 'notice', text: 'Your text was not sent. Wait a moment and try again.' })
+      if (msg?.type === 'phone' && msg.action === 'invite')
+        this.send(ws, { type: 'notice', text: 'Wait a moment before asking them again.' })
       if (
         ['environment', 'object', 'activity', 'talk', 'buddy', 'tour', 'race'].includes(msg?.type) &&
         p.budget >= 1

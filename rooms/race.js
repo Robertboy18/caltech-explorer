@@ -1,13 +1,15 @@
 // Head-to-head races. Everyone moves themselves; the room says who was on the
 // line, which gates they have passed and what their time was.
-import { courses, radius } from '../src/gameplay/activities/courses.js'
+import { courses, radius, onStart } from '../src/gameplay/activities/courses.js'
 
 export const countdown = 3000,
   limit = 180000,
   // How long a result stays up.
   shown = 60000,
   // One person can open a race this often.
-  every = 10000
+  every = 10000,
+  // A shoot-out round with no ball thrown for this long is over.
+  unshot = 30000
 // Further than anyone gets between two looks; a longer hop is not a path taken.
 const stride = 30
 
@@ -109,22 +111,41 @@ export function raceBoarded(s, p) {
   if (s.race && courses[s.race.course].mode !== 'cart') raceMoved(s, p, { jumped: true })
 }
 
-// A visitor's first whole round at the gym station, begun after the start.
+// Scores arrive from the station as rounds close; here they are only entered.
 function shotsFor(s, r, id) {
-  if (r.gate[id] === undefined) {
-    r.gate[id] = 0
-    return true
-  }
-  const round = s.world.activities.results.hoops
-  if (round?.id !== id || round.start < r.go || round.points === undefined) return false
-  r.time[id] = round.points
+  if (r.gate[id] !== undefined) return false
+  r.gate[id] = 0
   return true
+}
+
+/** The shoot-out being shot, or about to be. */
+export function shootingOut(s) {
+  const r = s.race
+  return r && r.go !== null && !r.ended && courses[r.course].mode === 'hoops' ? r : null
+}
+
+/** While a shoot-out is on, the one station is for those still to shoot. */
+export function mayShoot(s, id, now) {
+  const r = shootingOut(s)
+  return !r || (now >= r.go && racing(r, id))
+}
+
+/**
+ * A round at the station is closing, for whatever reason. In a shoot-out it is
+ * that visitor's score once a ball has been thrown, or if they sat on it.
+ */
+export function roundOver(s, round, sat) {
+  const r = shootingOut(s)
+  if (!r || round.start < r.go || !racing(r, round.id)) return
+  if (!sat && !round.count && !round.ball) return
+  r.time[round.id] = round.points + Number(round.ball?.swish ?? false)
+  r.stale = true
 }
 
 function referee(s, r, id, now) {
   const p = player(s, id)
   if (!p || p.until) return (r.out[id] = 'left')
-  const { mode, start, gates } = courses[r.course]
+  const { mode, gates } = courses[r.course]
   if (mode === 'hoops') return shotsFor(s, r, id)
   const size = radius[mode]
   const from = p.raceAt
@@ -132,7 +153,7 @@ function referee(s, r, id, now) {
   // The line is looked at as the clock starts. A rider just knocked off counts.
   if (r.gate[id] === undefined) {
     const fallen = mode !== 'cart' && !!s.world.motion.falls[id]
-    if ((fallen || moving(s, p, mode)) && near(p.pose, start, size.start)) r.gate[id] = 0
+    if ((fallen || moving(s, p, mode)) && onStart(courses[r.course], p.pose)) r.gate[id] = 0
     else r.out[id] = 'start'
     return true
   }
@@ -157,6 +178,12 @@ export function raceTick(s, now) {
   if (r.go === null || now < r.go) return false
   let changed = !!r.stale
   delete r.stale
+  // A round begun before the start cannot count, and would only be in the way.
+  const held = shootingOut(s) && s.world.activities.hoops
+  if (held && held.start < r.go) {
+    s.world.activities.hoops = null
+    changed = true
+  }
   for (const id of r.entrants) if (racing(r, id) && referee(s, r, id, now)) changed = true
   // A shoot-out takes turns, after a trip to the gym.
   const long = courses[r.course].mode === 'hoops' ? 2 * limit : limit

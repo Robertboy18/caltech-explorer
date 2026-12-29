@@ -95,3 +95,28 @@ test('a text the room refuses is answered, to the sender alone', () => {
   expect(got(0, 'notice').map((n) => n.text)).toEqual(['Your text was not sent. Wait a moment and try again.'])
   expect(got(1, 'notice')).toEqual([])
 })
+
+test('a contact request asked again too soon is answered too', () => {
+  const { worker, say, got } = runtime(2)
+  const [, b] = worker.state.players.map((p) => p.id)
+  say(0, { type: 'phone', action: 'invite', id: b })
+  say(0, { type: 'phone', action: 'remove', id: b })
+  say(0, { type: 'phone', action: 'invite', id: b })
+  expect(got(0, 'notice').map((n) => n.text)).toEqual(['Wait a moment before asking them again.'])
+  expect(got(1, 'notice')).toEqual([])
+})
+
+test('a hand-over made while turning someone away still reaches the screens', () => {
+  const { worker, say, got } = runtime(2)
+  say(1, { type: 'race', action: 'create', course: 'dash' })
+  say(0, { type: 'race', action: 'join' })
+  const [a, b] = worker.state.players
+  b.until = Date.now() + 30 * 60000 - 50000
+  worker.sockets.delete(b.id)
+  const before = got(0, 'state').length
+  worker.catchUp(Date.now())
+  expect(worker.state.race.host).toBe(a.id)
+  expect(got(0, 'state').length).toBe(before + 1)
+  worker.catchUp(Date.now())
+  expect(got(0, 'state').length).toBe(before + 1)
+})

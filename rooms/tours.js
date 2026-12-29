@@ -82,7 +82,9 @@ export function tourCommand(s, p, msg) {
 }
 
 // Rooms the simulator names apart from their directory number.
-const named = { ramo: ['ramo'], athenaeum: ['061', 'einstein'] }
+// Tolman-Bacher shares its directory number with the Keck Center, which owns
+// that room.
+const named = { ramo: ['ramo'], athenaeum: ['061', 'einstein'], 'building-tolman': [] }
 
 // On foot or wheels by the stop, or inside its building. Flyers are passing.
 function atStop(p, key, stop, within) {

@@ -67,3 +67,75 @@ test('jumping to the gym is part of it, and there is longer to get there', () =>
   raceTick(s, go + 2 * limit)
   expect(s.race.ended).toBe(go + 2 * limit)
 })
+
+// The station, asked for and played through the room as a visitor would.
+function play() {
+  const room = open()
+  const { s, go } = room
+  const activity = (p, action, extra, at = go + 100) => {
+    p.pose = { ...gym }
+    // The room's clock started at zero; commands arrive on the wall clock.
+    return handle(s, p, { type: 'activity', action, game: 'hoops', ...extra }, now + at)
+  }
+  const station = () => s.world.activities.hoops
+  const other = enter(s, s.key, null, now)
+  return { ...room, other, activity, station, tick: (at) => (tickActivities(s, at), raceTick(s, at)) }
+}
+
+test('while a shoot-out is on, the station is for those still to shoot', () => {
+  const { s, a, b, other, go, activity, station } = play()
+  expect(activity(other, 'start')).toBeUndefined()
+  expect(activity(a, 'start', {}, go - 1000)).toBeUndefined()
+  activity(a, 'start')
+  expect(station().id).toBe(a.id)
+  s.world.activities.hoops = null
+  s.race.time[a.id] = 2
+  expect(activity(a, 'start')).toBeUndefined()
+  activity(b, 'start')
+  expect(station().id).toBe(b.id)
+})
+
+test('a round held from before the start is ended when the clock starts', () => {
+  const { key } = parseInvite(crypto.randomUUID() + '.' + crypto.randomUUID())
+  const s = lobby(key, now)
+  const [a, idle] = Array.from({ length: 2 }, () => enter(s, key, null, now))
+  idle.pose = { ...gym }
+  handle(s, idle, { type: 'activity', action: 'start', game: 'hoops' }, now)
+  handle(s, a, { type: 'race', action: 'create', course: 'hoops' }, now)
+  handle(s, a, { type: 'race', action: 'start' }, now)
+  raceTick(s, s.race.go)
+  expect(s.world.activities.hoops).toBeNull()
+})
+
+test('a round counts once a ball is away, however it ends', () => {
+  const { s, a, activity, station, tick, go } = play()
+  activity(a, 'start')
+  activity(a, 'shoot', { start: station().start }, go + 1000)
+  station().ball.swish = true
+  activity(a, 'end', { start: station().start }, go + 1200)
+  expect(station()).toBeNull()
+  tick(go + 1300)
+  expect(s.race.time[a.id]).toBe(1)
+  expect(activity(a, 'start', {}, go + 2000)).toBeUndefined()
+})
+
+test('a round given up before the first shot can be started again', () => {
+  const { s, a, activity, station, tick, go } = play()
+  activity(a, 'start')
+  activity(a, 'end', { start: station().start }, go + 500)
+  tick(go + 600)
+  expect(s.race.time[a.id]).toBeUndefined()
+  expect(activity(a, 'start', {}, go + 700)).toBeDefined()
+})
+
+test('nobody can sit on the station: an idle round is closed and counts', () => {
+  const { s, a, b, activity, station, tick, go } = play()
+  activity(a, 'start')
+  tick(go + 100 + 29000)
+  expect(station()).not.toBeNull()
+  tick(go + 100 + 31000)
+  expect(station()).toBeNull()
+  expect(s.race.time[a.id]).toBe(0)
+  activity(b, 'start', {}, go + 32000)
+  expect(station().id).toBe(b.id)
+})

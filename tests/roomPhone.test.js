@@ -62,7 +62,9 @@ test('a block ends the link, and the blocked person cannot tell', () => {
   expect(phoneView(s, b.id).blocked).toEqual([a.id])
   expect(phoneView(s, a.id).blocked).toEqual([])
   // Nothing on the blocker's phone changes, so only the asker hears anything.
-  expect(send(a, { action: 'invite', id: b.id })).toEqual({ save: true, phones: [a.id] })
+  // After the wait that follows any request.
+  const again = handle(s, a, { type: 'phone', action: 'invite', id: b.id }, now + 20000)
+  expect(again).toEqual({ save: true, phones: [a.id] })
   expect(contacts(s, a)).toEqual([{ id: b.id, state: 'sent' }])
   expect(contacts(s, b)).toEqual([])
   expect(send(a, { action: 'text', id: b.id, text: 'Hi' })).toBeUndefined()
@@ -112,4 +114,17 @@ test('a block or unblock with nothing between them tells only the one who did it
   const { a, b, send } = setup()
   expect(send(b, { action: 'block', id: a.id })).toEqual({ save: true, phones: [b.id] })
   expect(send(b, { action: 'unblock', id: a.id })).toEqual({ save: true, phones: [b.id] })
+})
+
+test('a request taken back cannot be raised again at once', () => {
+  const { s, a, b } = setup()
+  const at = (msg, time, from = a) => handle(s, from, { type: 'phone', ...msg }, time)
+  at({ action: 'invite', id: b.id }, now)
+  at({ action: 'remove', id: b.id }, now + 500)
+  expect(at({ action: 'invite', id: b.id }, now + 1000)).toBeUndefined()
+  expect(contacts(s, b)).toEqual([])
+  expect(at({ action: 'invite', id: b.id }, now + 11000)).toBeDefined()
+  // Saying yes is never held back.
+  at({ action: 'invite', id: a.id }, now + 11500, b)
+  expect(contacts(s, a)).toEqual([{ id: b.id, state: 'ok' }])
 })

@@ -202,7 +202,7 @@ function validTour(m) {
   return ['join', 'leave', 'next', 'back', 'pause', 'resume', 'end'].includes(m.action)
 }
 function validRace(m) {
-  if (m.action === 'create') return Object.hasOwn(courses, m.course)
+  if (m.action === 'create') return typeof m.course === 'string' && Object.hasOwn(courses, m.course)
   return ['join', 'leave', 'start', 'cancel'].includes(m.action)
 }
 // Check the envelope here. The authoritative handlers separately check the

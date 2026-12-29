@@ -224,3 +224,23 @@ test('the first one back takes over from a guide who stayed away', () => {
   enter(s, key, guest.token, now + grace + 2)
   expect(s.tour.leader).toBe(guest.id)
 })
+
+test('joining after the guide has long gone takes over the tour', () => {
+  const { s, key, people, send } = setup()
+  const [, guide] = people
+  s.host = guide.id
+  send(guide, { action: 'create', preset: 'caltech' })
+  leave(s, guide, now)
+  const late = enter(s, key, null, now + grace + 1000)
+  send(late, { action: 'join' }, now + grace + 2000)
+  expect(s.tour.leader).toBe(late.id)
+})
+
+test('the Keck interior does not count as arriving at Tolman-Bacher House', () => {
+  const { s, people, send } = setup()
+  const [host] = people
+  send(host, { action: 'create', stops: ['building-tolman'] })
+  host.pose = pose(0, 0, { room: '127' })
+  tourTick(s)
+  expect(s.tour.here).toEqual([])
+})

@@ -248,3 +248,40 @@ test('muted visitors cannot open races, and nobody can open them in a rush', () 
   expect(say(b, 'create', { course: 'dash' }, now + 2000)).toBeUndefined()
   expect(say(b, 'create', { course: 'dash' }, now + 11000)).toEqual({ save: true })
 })
+
+test('nobody starts from ahead of the line, on foot, by bike or in a cart', () => {
+  for (const [course, mode, limit] of [['dash', 0, 2], ['bikes', 2, 2], ['carts', 2, 3]]) {
+    const { start, gates } = courses[course]
+    const towards = (metres) => {
+      const [dx, dz] = [gates[0][0] - start[0], gates[0][1] - start[1]]
+      const length = Math.hypot(dx, dz)
+      return [start[0] + (dx / length) * metres, start[1] + (dz / length) * metres]
+    }
+    const { s, people, say } = setup(2)
+    const [a, b] = people
+    say(a, 'create', { course })
+    say(b, 'join')
+    say(a, 'start')
+    a.pose = pose(towards(limit - 0.5), mode)
+    b.pose = pose(towards(limit + 1), mode)
+    if (course === 'carts') s.carts.slice(0, 2).forEach((c, i) => (c.driver = [a, b][i].id))
+    raceTick(s, s.race.go)
+    expect(s.race.gate[a.id], course).toBe(0)
+    expect(s.race.out[b.id], course).toBe('start')
+  }
+})
+
+test('joining after a starter or guide has long gone takes over from them', () => {
+  const { s, key, people, say } = setup()
+  const [host, a] = people
+  say(a, 'create', { course: 'dash' })
+  leave(s, a, now)
+  const late = enter(s, key, null, now + grace + 1000)
+  say(late, 'join', {}, now + grace + 2000)
+  expect(s.race.host).toBe(late.id)
+})
+
+test('a course is named by one of the listed keys and nothing else', () => {
+  for (const course of [{ toString: 1 }, ['dash'], 7, null, 'toString'])
+    expect(validCommand({ type: 'race', action: 'create', course, command: 1 }), String(typeof course)).toBe(false)
+})
