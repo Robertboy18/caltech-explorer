@@ -105,10 +105,24 @@
   }
 }
 
-/* Indoors on a narrow screen the room controls are at the top: sit low. */
+/* The room's own card can stay up for a whole tour or race, so it keeps clear
+   of the route readout, the minimap and the room controls. */
 @media (max-width: 700px) {
+  body:not(.indoors) #hud #tourInvite.match-card {
+    top: calc(env(safe-area-inset-top, 0px) + 196px);
+  }
+  /* Indoors the room controls are at the top: sit low. */
   body.indoors #hud #tourInvite.match-card {
     top: auto;
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 160px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 170px);
+  }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  body:not(.indoors) #hud #tourInvite.match-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 60px);
+  }
+  body.indoors #hud #tourInvite.match-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 112px);
+    bottom: auto;
   }
 }
