@@ -74,7 +74,8 @@ function trip(start = {}, paths = []) {
     scene: {},
     paths,
     rooms: { location: () => undefined },
-    world: { ground: () => 0, blocked: () => false },
+    // A walker could not pass anywhere; the cart can. The cart's test decides.
+    world: { ground: () => 0, blocked: () => true, bikeBlocked: () => false },
     origin: () => undefined,
     depart,
     invalidate() {},
@@ -188,4 +189,52 @@ test('a destination chosen at the wheel is planned as a drive', async () => {
   state.cart = true
   const route = await nav.plan(place, false, new AbortController().signal)
   expect(route).toMatchObject({ place, drive: true })
+})
+
+test('a drive is looked for again once the cart has got somewhere else', async () => {
+  const { nav, state, player, summary } = trip({}, road)
+  player.z = 100
+  state.cart = true
+  nav.tick(100, 2, true)
+  await settle()
+  expect(summary()).toBe('Park to walk there')
+  nav.tick(200, 2, true)
+  player.z = 1
+  nav.tick(3000, 2, true)
+  await settle()
+  nav.tick(3100, 2, true)
+  expect(summary()).toMatch(/^Drive · /)
+})
+
+test('asking to fly from a cart says to park first', () => {
+  const { nav, state } = trip()
+  state.cart = true
+  expect(nav.unavailable(place, false, true)).toBe('Park the cart to fly.')
+  expect(nav.unavailable(place, false)).toBe('No drive from here. Park the cart to walk there.')
+})
+
+// Both cases from the integration fix 45fb1e5 to the first cart change.
+test.each(['pending', 'failed'])('reboarding discards a %s parking route', async (phase) => {
+  const { nav, state, summary } = trip()
+  state.cart = true
+  nav.tick(100, 2, true)
+  state.cart = false
+  nav.tick(200, 0, false)
+  const search = nav.active.search
+  expect(summary()).toBe('Finding a new path…')
+  // This fixture has no usable origin, so the search fails on the next turn.
+  if (phase === 'failed') {
+    await search
+    expect(summary()).toBe('Move to a clear path')
+  }
+  state.cart = true
+  nav.tick(300, 2, true)
+  await search
+  await settle()
+  expect(summary()).toBe('Park to walk there')
+  expect(nav.active).toMatchObject({ place, paused: true, cart: true })
+  state.cart = false
+  nav.tick(400, 0, false)
+  expect(summary()).toBe('Finding a new path…')
+  expect(nav.active.search).not.toBe(search)
 })

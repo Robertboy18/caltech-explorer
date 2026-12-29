@@ -137,10 +137,11 @@ export function directions({
       throw e
     }
   }
-  function unavailable(place, bike) {
+  function unavailable(place, bike, fly) {
     if (privateTerrace(place))
       return 'Public paths stop outside Bechtel. This private terrace is a separate view.'
-    if (inCart()) return 'No drive from here. Park the cart to walk there.'
+    if (inCart())
+      return fly ? 'Park the cart to fly.' : 'No drive from here. Park the cart to walk there.'
     if (bike && place.code && rooms.location()?.code === place.code)
       return 'Indoor routes are on foot. Choose Walk.'
     if (bike) return 'No rideable path from here. Walk a few metres into the open and try again.'
@@ -150,7 +151,9 @@ export function directions({
     const goals = approaches(place)
     if (!goals.length) return null
     roads ??= roadGraph(paths)
-    const found = await driveRoute(roads, [p.x, p.z], goals, cartFits(world.blocked), frameBudget(signal))
+    // The cart's own collision rule where given; else a rider's, which is close.
+    const solid = world.cartBlocked ?? ((x, z) => world.bikeBlocked(x, z, false))
+    const found = await driveRoute(roads, [p.x, p.z], goals, cartFits(solid), frameBudget(signal))
     if (found) return { ...found, place, drive: true, marker: { x: p.x, z: p.z, yaw: p.yaw } }
     return null
   }
@@ -255,13 +258,6 @@ export function directions({
     arrow.hidden = true
     summary.textContent = 'Step outside to continue'
   }
-  // A cart ride keeps the place and drives there if it can. Parking plans a
-  // walk again from wherever the cart was left.
-  function wait() {
-    change({ place: path.place, paused: true, cart: true })
-    arrow.hidden = true
-    summary.textContent = 'Park to walk there'
-  }
   async function drive(place) {
     const ticket = (request = new AbortController())
     busy = true
@@ -277,13 +273,20 @@ export function directions({
     if (found && inCart()) change(found)
     else summary.textContent = 'Park to walk there'
   }
+  // A cart ride keeps the place and drives there if it can. Parking plans a
+  // walk again from wherever the cart was left.
   function ride(now) {
     if (!path.drive) {
-      if (!path.cart) {
-        const place = path.place
-        wait()
-        drive(place)
-      }
+      const here = xy(p)
+      // A walk still being planned is dropped by the change below. After a
+      // failed drive search, look again once the cart is somewhere else.
+      if (path.cart && (busy || now < next || distance(here, path.from) < 8)) return
+      const place = path.place
+      change({ place, paused: true, cart: true, from: here })
+      arrow.hidden = true
+      summary.textContent = 'Park to walk there'
+      next = now + 2500
+      drive(place)
       return
     }
     if (dialog.open) return
@@ -320,8 +323,8 @@ export function directions({
     }
     if (inCart()) return ride(now)
     if (hide) return stop()
-    // Out of the cart: the rest is on foot.
-    if (path.drive) change({ place: path.place, paused: true })
+    // Out of the cart: the rest is on foot, and another ride looks afresh.
+    if (path.drive || path.cart) change({ place: path.place, paused: true })
     if (dialog.open) return
     const local = rooms.location()
     if (!local && mode === 1) {

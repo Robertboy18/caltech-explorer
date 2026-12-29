@@ -61,19 +61,18 @@ function project([x, z], [a, b], [u, v]) {
 }
 
 // The closest points of the network to somewhere, one per nearby segment.
-function onto(graph, point, within, most) {
+function onto(graph, point, within) {
   return graph.segments
     .map(([a, b]) => {
       const at = project(point, graph.nodes[a], graph.nodes[b])
-      return { at, a, b, d: distance(point, at) }
+      return { at, a, b, id: a + ':' + b, d: distance(point, at) }
     })
     .filter((s) => s.d <= within)
     .sort((x, y) => x.d - y.d)
-    .slice(0, most)
 }
 
-// Cheapest way from the start points to any finish, skipping known bad edges.
-function search(graph, starts, finishes, excluded) {
+// Cheapest way from the start points to any finish, skipping known bad legs.
+function search(graph, starts, finishes, banned) {
   const cost = new Map(),
     from = new Map(),
     open = []
@@ -104,26 +103,44 @@ function search(graph, starts, finishes, excluded) {
     return top
   }
   starts.forEach((s, i) => {
-    for (const end of [s.a, s.b]) push(end, s.d + distance(s.at, graph.nodes[end]), -1 - i)
+    for (const end of [s.a, s.b])
+      if (!banned.has(`start ${s.id} ${end}`))
+        push(end, s.d + distance(s.at, graph.nodes[end]), -1 - i)
   })
   let best
+  // The cart and a door beside the same stretch: straight along it.
+  for (const [i, s] of starts.entries())
+    for (const [j, f] of finishes.entries())
+      if (s.id === f.segment && !banned.has(`direct ${s.id} ${f.id}`)) {
+        const total = s.d + distance(s.at, f.at) + f.d * 3
+        if (!best || total < best.total) best = { total, start: i, finish: j }
+      }
   while (open.length) {
     const [c, id] = pop()
     if (c > cost.get(id)) continue
     if (best && c >= best.total) break
     for (const [j, f] of finishes.entries()) {
-      if (id !== f.a && id !== f.b) continue
+      if ((id !== f.a && id !== f.b) || banned.has(`finish ${f.id} ${id}`)) continue
       const total = c + distance(graph.nodes[id], f.at) + f.d * 3
       if (!best || total < best.total) best = { total, id, finish: j }
     }
     for (const [next, step] of graph.edges[id])
-      if (!excluded.has(id + ':' + next)) push(next, c + step, id)
+      if (!banned.has(id + ' ' + next)) push(next, c + step, id)
   }
   if (!best) return
+  if (best.id === undefined) return { ids: [], start: best.start, finish: best.finish }
   const ids = []
   let id = best.id
   for (; id >= 0; id = from.get(id)) ids.unshift(id)
   return { ids, start: -1 - id, finish: best.finish }
+}
+
+// Rule out just the leg that was blocked, so the other way round stays open.
+function ban(banned, ids, i, start, finish) {
+  if (!ids.length) return banned.add(`direct ${start.id} ${finish.id}`)
+  if (i === 1) return banned.add(`start ${start.id} ${ids[0]}`)
+  if (i === ids.length + 1) return banned.add(`finish ${finish.id} ${ids.at(-1)}`)
+  banned.add(ids[i - 2] + ' ' + ids[i - 1]).add(ids[i - 1] + ' ' + ids[i - 2])
 }
 
 /**
@@ -134,29 +151,31 @@ function search(graph, starts, finishes, excluded) {
  * @returns {Promise<{line:number[][], goal:object, walk:number, metres:number}|null>}
  */
 export async function driveRoute(graph, from, goals, fits, pause = async () => {}) {
-  const starts = onto(graph, from, reach, 6).filter((s) => fits(from, s.at))
-  const finishes = goals.flatMap((goal) =>
-    onto(graph, goal.position, door, 4).map((s) => ({ ...s, goal })),
+  // Pulling onto the way from just beside it is the driver's business; only a
+  // longer approach has to be clear end to end.
+  const starts = onto(graph, from, reach)
+    .filter((s) => s.d < 2.5 || fits(from, s.at))
+    .slice(0, 6)
+  const finishes = goals.flatMap((goal, g) =>
+    onto(graph, goal.position, door)
+      .slice(0, 4)
+      .map((s) => ({ ...s, segment: s.id, id: g + ':' + s.id, goal })),
   )
   if (!starts.length || !finishes.length) return null
-  const excluded = new Set()
+  const banned = new Set()
   for (let attempt = 0; attempt < 24; attempt++) {
-    const found = search(graph, starts, finishes, excluded)
+    const found = search(graph, starts, finishes, banned)
     if (!found) return null
-    const finish = finishes[found.finish]
-    const points = [starts[found.start].at, ...found.ids.map((i) => graph.nodes[i]), finish.at]
+    const start = starts[found.start],
+      finish = finishes[found.finish]
+    const points = [start.at, ...found.ids.map((i) => graph.nodes[i]), finish.at]
     let blocked
     for (let i = 1; i < points.length && blocked === undefined; i++) {
       await pause()
       if (distance(points[i - 1], points[i]) > 0.3 && !fits(points[i - 1], points[i])) blocked = i
     }
     if (blocked !== undefined) {
-      const a = found.ids[blocked - 2],
-        b = found.ids[blocked - 1]
-      if (a !== undefined && b !== undefined) excluded.add(a + ':' + b).add(b + ':' + a)
-      else if (a === undefined) starts.splice(found.start, 1)
-      else finishes.splice(found.finish, 1)
-      if (!starts.length || !finishes.length) return null
+      ban(banned, found.ids, blocked, start, finish)
       continue
     }
     const line = [from, ...points].filter((p, i, all) => !i || distance(p, all[i - 1]) > 0.3)
@@ -167,21 +186,25 @@ export async function driveRoute(graph, from, goals, fits, pause = async () => {
   return null
 }
 
-/** Whether the cart's footprint stays clear along a straight stretch. */
+/**
+ * Whether the cart can go straight from a to b, probed where its own collision
+ * test probes. `blocked` pads each point as that test does.
+ */
 export function cartFits(blocked) {
-  // Samples close enough together that a bollard cannot slip between them.
-  const rows = [-1, -0.5, 0, 0.5, 1].map((v) => v * cartHalfWidth)
+  const rows = [-cartHalfWidth / 2, 0, cartHalfWidth / 2]
+  const overhang = cartHalfLength * 0.8
+  // Close enough together that a bollard cannot slip between samples.
   const step = 0.3
   return (a, b) => {
     const d = distance(a, b)
     const fx = (b[0] - a[0]) / (d || 1),
       fz = (b[1] - a[1]) / (d || 1)
     // The body hangs over both ends of the drive.
-    for (let s = -cartHalfLength; ; s += step) {
-      const along = Math.min(s, d + cartHalfLength)
+    for (let s = -overhang; ; s += step) {
+      const along = Math.min(s, d + overhang)
       for (const side of rows)
         if (blocked(a[0] + fx * along - fz * side, a[1] + fz * along + fx * side)) return false
-      if (along === d + cartHalfLength) return true
+      if (along === d + overhang) return true
     }
   }
 }

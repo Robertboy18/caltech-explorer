@@ -43,13 +43,38 @@ test('says so when there is no way for a cart', async () => {
   expect(await driveRoute(graph, [0, 0], [], clear)).toBeNull()
 })
 
-test('a cart needs its whole footprint clear along the way', () => {
-  const post = (x, z) => Math.hypot(x - 10, z - 0.9) < 0.2
+test('a cart needs its own footprint clear along the way', () => {
+  // The collision test pads each probe, as the cart's own does.
+  const post = (x, z) => Math.hypot(x - 10, z - 0.85) < 0.55
   const fits = cartFits(post)
   expect(fits([0, 0], [20, 0])).toBe(false)
-  expect(fits([0, -1], [20, -1])).toBe(true)
-  // Lengthwise too: the front stops short of a post beyond the end of a drive.
-  expect(cartFits((x, z) => Math.hypot(x - 21.5, z) < 0.2)([0, 0], [20, 0])).toBe(false)
+  expect(fits([0, -0.6], [20, -0.6])).toBe(true)
+  // Lengthwise too: the body hangs over the end of a drive.
+  expect(cartFits((x, z) => Math.hypot(x - 21.8, z) < 0.55)([0, 0], [20, 0])).toBe(false)
+})
+
+const straight = roadGraph([[[[0, 0], [40, 0]], 6, 'service']])
+
+test('a cart stopped beside a wall still pulls out along a narrow walk', async () => {
+  const corridor = (x, z) => Math.abs(z) > 1.7
+  const route = await driveRoute(straight, [5, 0.8], [{ position: [38, 0] }], cartFits(corridor))
+  expect(route.line.at(-1)).toEqual([38, 0])
+})
+
+test('a door beside the stretch you are on is driven to directly', async () => {
+  const route = await driveRoute(straight, [10, 2], [{ position: [30, 5] }], clear)
+  expect(route.line).toEqual([[10, 2], [10, 0], [30, 0]])
+})
+
+test('something in the way one direction leaves the other', async () => {
+  const loop = roadGraph([
+    [[[0, 0], [100, 0]], 6, 'service'],
+    [[[100, 0], [100, 40], [0, 40], [0, 0]], 6, 'service'],
+  ])
+  const bollard = (x, z) => Math.hypot(x - 25, z) < 1
+  const route = await driveRoute(loop, [50, 0.5], [{ position: [0, -3] }], cartFits(bollard))
+  expect(route.line).toContainEqual([100, 40])
+  expect(route.line.at(-1)).toEqual([0, 0])
 })
 
 test('the campus walks take a cart from its stand to most tour stops', async () => {

@@ -133,7 +133,7 @@ export function directionsPanel(finder, nav, show, { goal, list, jump }) {
       if (path) paint(path)
       else {
         show()
-        status.textContent = nav.unavailable(place, mode === bike)
+        status.textContent = nav.unavailable(place, mode === bike, mode === fly)
         if (privateTerrace(place) && entrance) options.hidden = false
       }
     } catch {
