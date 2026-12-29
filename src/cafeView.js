@@ -24,7 +24,11 @@ export function courtyardView(world, base, cull) {
   return campusView(world, cull, cafeOrigin(base), [east, north, south])
 }
 
-export function campusView(world, cull, [x, y, z], windows) {
+// The view is drawn from the mirrored spot inside the building. `within` is how
+// far it may go, as the greatest x and least z in room coordinates, so that it
+// stays in front of anything the outdoor model has behind the room's walls.
+export function campusView(world, cull, [x, y, z], windows, within = []) {
+  const [mostX = Infinity, leastZ = -Infinity] = within
   const view = new PerspectiveCamera()
   const clip = windowClip(windows)
   function render(renderer) {
@@ -36,7 +40,11 @@ export function campusView(world, cull, [x, y, z], windows) {
   return (cam, live) => {
     if (!live) return
     if (!clip.measure(cam)) return
-    view.position.set(x - cam.position.x, y + cam.position.y, z - cam.position.z)
+    view.position.set(
+      x - Math.min(cam.position.x, mostX),
+      y + cam.position.y,
+      z - Math.max(cam.position.z, leastZ),
+    )
     view.rotation.set(cam.rotation.x, Math.PI + cam.rotation.y, cam.rotation.z, 'YXZ')
     view.fov = cam.fov
     view.aspect = cam.aspect

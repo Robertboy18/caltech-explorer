@@ -25,6 +25,9 @@ const white = '#e7e6e0',
   alum = '#a6aaa5'
 const origin = [entry.door, entry.floor + 0.041, entry.glass]
 const drop = -9.02
+// The recess by the back door and the top of the stair reach past the west wall
+// and the screen of the outdoor model, which would then fill every window.
+const viewWithin = [west - 0.39, entry.glass - entry.screen + 0.16]
 const outline = [
   [west, edge(west)],
   [bend, edge(bend)],
@@ -53,7 +56,7 @@ export function cahillWindows(world, cull, build, schedule) {
       }),
     ),
     new T.Box3(new T.Vector3(east - 0.1, 0, -4.6), new T.Vector3(east + 0.1, ceiling, -0.9)),
-  ])
+  ], viewWithin)
   return { ...windowModel(world, origin, [-67, 231], build, schedule), through }
 }
 export function lobbyPlan(kit) {

@@ -185,7 +185,7 @@ function podium(b, y) {
   const shadow = '#312e2d',
     aluminum = '#8e918f',
     pier = '#c3bdae'
-  const zEnd = 235.2
+  const zEnd = cahillEntry.screen
   function wall(x, z, X, Z, face) {
     const l = Math.hypot(X - x, Z - z),
       { box } = facade(b, (x + X) * 0.5, y, (z + Z) * 0.5, face)

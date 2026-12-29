@@ -11,6 +11,8 @@ export const cahillEntry = {
   glass: 229.33 + 5.39 * (2.36 / 19.4),
   kink: -59.69,
   east: -55.72,
+  // The outdoor model's screen behind the lobby.
+  screen: 235.2,
   slope: 2.36 / 19.4,
 }
 const { back, glass, door, east, kink, slope } = cahillEntry
