@@ -65,7 +65,9 @@ function bedroom(k, window, x, z, yaw, side, last) {
   wardrobe(f, -side * 0.739, depth - 0.39)
   bed(k.fixture(...room(0, 0.702, 0)))
   desk(k, ...room(side * 0.885, 1.994, -side * pi / 2))
-  window(f, side * 0.118, 1.7, 1.15)
+  // The two lights of a 1.78 m exterior bay serve adjacent bedrooms.
+  // The desk-side partition separates them in Housing's suite plans.
+  window(f, side * 0.706, 0.89, 0.95)
   strip(f, 0, 1.885, k.h)
 }
 
@@ -73,12 +75,12 @@ function single(k, window) {
   const f = k.fixture(0, -k.d, 0)
   // B13 photo: bed to the left of the desk. Board form seams and ties
   // remain visible beside the tall, narrow window.
-  f.box(-0.766, k.h / 2, 0.013, 1.8, k.h, 0.022, '#b1a89a')
+  f.box(-0.58, k.h / 2, 0.013, 2.172, k.h, 0.022, '#b1a89a')
   for (const y of [0.79, 1.77, 2.7]) {
-    f.box(-0.766, y, 0.026, 1.8, 0.012, 0.008, '#827a6e')
+    f.box(-0.58, y, 0.026, 2.172, 0.012, 0.008, '#827a6e')
     for (const x of [-1.32, -0.12]) f.drum(x, y + 0.071, 0.026, 0.033, 0.01, 0.033, '#847864', 'matte', 0, pi / 2)
   }
-  window(f, 0.855, 1.204, 1.19)
+  window(f, 1.085, 0.89, 0.95)
   bed(k.fixture(-1.027, -k.d + 1.218, pi / 2))
   desk(k, 0.88, -k.d + 0.565, 0)
   wardrobe(k, 1.207, 0.392)
