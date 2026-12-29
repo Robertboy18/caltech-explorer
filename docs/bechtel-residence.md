@@ -47,3 +47,7 @@ The pale connector at the southwest corner has a right-angle bend and a separate
 The Facilities outline, the May 2017 plans (pp. 24–26) and the April 2026 Facilities layer agree on four full-height recesses. On the west half there is a narrow break by the service entrance and a larger setback at the central shaft. At the stair, the connector meets two stepped walls. The easternmost recess is about 3.2 m wide. The model follows the mapped returns, roughly 1–1.5 m deep. Aerial returns at the connector are offset from the mapped edge. The tall concrete returns, casements, pour joints and their depths are estimates. No clear view confirms additional doors inside the recesses.
 
 From Del Mar, fly along the grooves to the squared recess opposite the courtyard stair. Check the sky above, turn back to the street, then descend along the other side to the stair. A view facing the inner corner at close range sees only concrete. The north wall is solid beneath each break in the glazing.
+
+### Suite finishes, 29 December 2026
+
+ZGF photographs 11 and 12 show cool blue seating fabric and a mix of long gray and charcoal streaks in the floor. The suite lounges reuse the floor canvas with longer contrasting fibers and cooler upholstery. Colors and pattern scale are estimates across representative units. The seating, walls and exit paths retain their prior positions.

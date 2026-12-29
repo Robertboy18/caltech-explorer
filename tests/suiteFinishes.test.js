@@ -109,3 +109,12 @@ test.each([5,6,7,8])('suite %i shares a sky with distinct bedroom and lounge vie
     expect(views.size).toBe(dayPanes.length)
   } finally { kit.dispose() }
 })
+
+test('the suite floor breaks up the carpet with contrasting woven bands at consistent scale', async () => {
+  const {suiteCarpet} = await import('../src/suiteFinishes')
+  const bands = []
+  const canvas = {fillRect(x,z,w,h) { if(h < 0.05) bands.push([w,h,this.fillStyle]) }}
+  suiteCarpet(canvas,{w:2,d:1,random:()=>0.5})
+  expect(bands.some(([w,h])=>w>0.6 && h<0.03)).toBe(true)
+  expect(new Set(bands.map(([, ,color])=>color)).size).toBeGreaterThan(2)
+})
