@@ -6,12 +6,14 @@ import base from '../../vite.config.js'
 
 // A private listening library can be mounted beside local releases.
 const library = new URL('../../.cache/listen/games/catalog.json', import.meta.url)
-const port = process.env.PORT || '4192'
+const port = Number(process.env.CANDIDATE_PORT || 4193)
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Invalid candidate port')
 const changes = {
   '/src/together/availability.js': [
     "origin === 'https://caltech.world' ||",
-    `origin === 'http://127.0.0.1:${port}' || origin === 'http://localhost:${port}' ||\n    origin === 'https://caltech.world' ||`,
+    `origin === 'http://localhost:4192' || origin === 'http://127.0.0.1:4192' || origin === 'http://127.0.0.1:${port}' || origin === 'http://localhost:${port}' ||\n    origin === 'https://caltech.world' ||`,
   ],
+  '/src/main.js': ['&& checkForUpdate()', '&& checkForUpdate({manualReload:true})'],
   '/src/install.js': ['30 * 60 * 1000', '20 * 1000'],
 }
 

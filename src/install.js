@@ -41,7 +41,7 @@ function activated(worker) {
 
 // Check on entry, even if another window is keeping the old app open.
 // Once play has started, let the visitor choose when to leave the scene.
-export async function checkForUpdate() {
+export async function checkForUpdate({manualReload = false} = {}) {
   const service = navigator.serviceWorker
   if (!service) return
   let controller = service.controller
@@ -49,7 +49,7 @@ export async function checkForUpdate() {
     const previous = controller
     controller = service.controller
     if (!previous || !controller || previous === controller) return
-    if (document.querySelector('#loading')) return location.reload()
+    if (!manualReload && document.querySelector('#loading')) return location.reload()
     if (document.querySelector('#campusUpdate')) return
     const button = document.createElement('button')
     button.id = 'campusUpdate'

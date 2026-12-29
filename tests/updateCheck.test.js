@@ -102,3 +102,25 @@ test('a release that takes over by itself is left alone', async () => {
   await held({ installing: worker, update: pending })
   expect(worker.postMessage).not.toHaveBeenCalled()
 })
+
+test('the local preview lets a loading tab decide when to reload', async () => {
+  const service = Object.assign(new EventTarget(), {controller:{}, getRegistration: async () => null})
+  const reload = vi.fn()
+  const append = vi.fn()
+  vi.stubGlobal('location', {reload})
+  vi.stubGlobal('navigator', {serviceWorker:service, onLine:true})
+  vi.stubGlobal('matchMedia', () => ({matches:false}))
+  vi.stubGlobal('window', Object.assign(new EventTarget(), {setInterval:vi.fn()}))
+  vi.stubGlobal('document', Object.assign(new EventTarget(), {
+    querySelector: key => key === '#loading' ? {} : null, createElement: () => ({}), body:{append},
+  }))
+  const {checkForUpdate} = await import('../src/install.js')
+  await checkForUpdate({manualReload:true})
+  service.controller = {}
+  service.dispatchEvent(new Event('controllerchange'))
+  expect(reload).not.toHaveBeenCalled()
+  const button = append.mock.calls[0][0]
+  expect(button.textContent).toContain('Update ready')
+  button.onclick()
+  expect(reload).toHaveBeenCalledOnce()
+})
