@@ -13,6 +13,7 @@ function setup(self = 1) {
     start: vi.fn(),
     stopFor: vi.fn(),
     resume: vi.fn(),
+    flight: vi.fn((place) => ({ place, flight: true })),
   }
   let time = 0,
     at = { x: 100, z: 100 },
@@ -261,4 +262,18 @@ test('someone watching is told what kind of contest opened', () => {
   t.sync(shoot())
   expect(card(t).title).toBe('Quasar opened a shoot-out')
   expect(card(t).lines[0]).toBe('Quantum Hoops shoot-out · at the gym')
+})
+
+// A new visitor starts out flying.
+test('someone in the air is pointed the way by air, to a start line or the gym', async () => {
+  for (const state of [open(), shoot({ go: 0, gate: { 1: 0, 2: 0 } })]) {
+    const t = setup()
+    t.travel('fly')
+    t.sync(state)
+    t.race.tick()
+    await t.settle()
+    expect(t.navigation.plan).not.toHaveBeenCalled()
+    expect(t.navigation.flight).toHaveBeenCalledOnce()
+    expect(t.navigation.start).toHaveBeenCalledWith(expect.objectContaining({ flight: true }), true, { stay: true })
+  }
 })

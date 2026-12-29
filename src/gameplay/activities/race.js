@@ -20,7 +20,7 @@ export const underWay = (view) =>
 /**
  * @param {object} c
  * @param {(message:object) => unknown} c.send
- * @param {object} c.navigation  directions: plan, start, stopFor, destination, resume
+ * @param {object} c.navigation  directions: plan, flight, start, stopFor, destination, resume
  * @param {() => 'walk'|'bike'|'drive'|'fly'|null} c.ready  how a line could start now
  * @param {() => {x:number, z:number}|null|undefined} c.where  this visitor
  * @param {() => number} c.roomNow  the room's clock
@@ -82,7 +82,9 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
     const request = (planning = new AbortController())
     let path
     try {
-      path = await navigation.plan(place, kind === 'bike', request.signal)
+      path = kind === 'fly'
+        ? navigation.flight(place)
+        : await navigation.plan(place, kind === 'bike', request.signal)
     } catch {
       // Path data can fail to load. The retry below covers it.
     }
@@ -148,7 +150,7 @@ export function raceClient({ send, navigation, ready, where, roomNow, now = () =
     tick() {
       if (!target || planning || now() < retryAt) return
       const kind = ready()
-      if (kind && kind !== 'fly') plan(kind)
+      if (kind) plan(kind)
     },
     /** @param {boolean} [rejoining]  the link dropped and is being made again */
     clear(rejoining) {
