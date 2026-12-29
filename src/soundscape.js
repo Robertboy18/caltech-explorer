@@ -2,18 +2,11 @@ import { espresso } from './espressoMachine'
 import { airflow, presets, weatherKind } from './conditions'
 import { playbackDevice } from './audioOutput'
 
-// Original filtered noise, generated only after opting in. No microphone,
-// audio files or location access. The ear follows the virtual camera.
-export function placement(ear, source, radius) {
-  const dx = source.x - ear.x,
-    dz = source.z - ear.z,
-    dy = source.y - ear.y
-  const range = Math.hypot(dx, dy, dz)
-  const pan = (dx * Math.cos(ear.yaw) + dz * Math.sin(ear.yaw)) / Math.max(1, range)
-  const fade = Math.max(0, 1 - range / radius)
-  return { pan, gain: fade * fade * (3 - 2 * fade) }
-}
+import { placement } from './audio/ambience/placement'
 
+export { placement }
+
+// Original filtered noise, generated only after opting in.
 export function soundscape(scene, options) {
   const openOutput = playbackDevice()
   const fountains = scene.children.filter((m) => m.userData.jetRadius || m.userData.flowRadius)

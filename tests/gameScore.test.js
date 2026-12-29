@@ -15,11 +15,11 @@ const catalog = {
     {id:'d', category:'focus', seconds:60},
   ],
 }
-function setup(trial, auto = true) {
+function setup(trial, auto = true, profile) {
   let game = null, time = -2, callbacks
   const ctx = { currentTime: 10 }, commands = [], heard = vi.fn(), pause = vi.fn(), resume = vi.fn()
   const score = gameScore(ctx, {
-    catalog, automatic: () => auto, activity: () => game, sprintTime: () => time, trial,
+    catalog, profile, automatic: () => auto, activity: () => game, sprintTime: () => time, trial,
     pause, resume, heard, random: () => 0,
     createPlayer: (events) => {
       callbacks = events
@@ -28,6 +28,7 @@ function setup(trial, auto = true) {
   })
   const of = type => commands.filter(c=>c.type===type)
   return {score, ctx, of, pause, resume, heard, ...callbacks,
+    manual() { auto = false },
     play(key) { game = key; score.tick() },
     elapse(t) { time += t; ctx.currentTime += t; score.tick() },
   }
@@ -169,4 +170,25 @@ test('fade up through the sprint countdown without shifting the beat', () => {
   const start = s.of('start')[0]
   expect(start.fadeIn).toBeGreaterThan(1)
   expect(start.offset + 12 - start.at).toBeCloseTo(2)
+})
+
+test('unapproved tracks can only be requested explicitly, even with a matching category', () => {
+  const preview = { ...catalog, tracks: catalog.tracks.map(t => ({ ...t, reviewOnly: true })) }
+  expect(eligible(preview, 'soccer')).toEqual([])
+})
+
+test('an automatic game track cannot take over after a manual pick while loading', () => {
+  const s = setup()
+  s.play('soccer')
+  s.score.endTrial()
+  s.manual()
+  s.ready('a')
+  expect(s.of('start')).toHaveLength(0)
+})
+
+test('the direct soundtrack API works without a persistent history writer', () => {
+  const s = setup(null, true, { music: 1 })
+  s.play('soccer')
+  s.ready('a')
+  expect(s.heard).toHaveBeenCalledOnce()
 })

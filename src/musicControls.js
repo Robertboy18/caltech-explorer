@@ -1,3 +1,5 @@
+import { preferences } from './audio/soundtrack/rotation'
+import { notification } from './audio/effects/notification'
 import { soundtrack } from './music'
 import { tracks } from './soundtrack/tracks'
 import { theme } from './soundtrack/theme'
@@ -39,10 +41,11 @@ function nowPlaying(hud) {
   card.hidden = true
   hud?.append(card)
   let show, hide
-  function say(text, delay = 0) {
+  function say(text, delay = 0, onStart) {
     clearTimeout(show)
     show = setTimeout(() => {
       clearTimeout(hide)
+      onStart?.()
       card.textContent = text
       card.hidden = false
       hide = setTimeout(() => { card.hidden = true }, 5000)
@@ -68,18 +71,31 @@ function options(select) {
  * The music button, the settings for it and the note of what is playing.
  * `clock` returns the instant of the sky being shown and its speed.
  */
-export function campusMusic(button, clock, games) {
+export function campusMusic(button, clock, games, surroundings = {}) {
+  const profile = preferences([...titles.keys(), ...(games?.catalog.tracks ?? []).map(t => t.id)], stored, keep)
+  let playing, refresh
+  function announce(track, delay) {
+    say(`♪ ${track.title} · ${track.artist}`, delay, () => {
+      playing = track
+      refresh?.()
+    })
+  }
   let choice = titles.has(stored(choiceKey)) ? stored(choiceKey) : 'auto'
   if (games) button.closest('#tools')?.classList.add('game-music')
   const say = nowPlaying(button.closest('#hud'))
   const output = soundtrack(button, {
-    games: games && { ...games, heard: (t, delay) => say(`♪ ${t.title} · ${t.artist}`, delay) },
+    profile, surroundings,
+    games: games && { ...games, heard: announce },
     sky: skyWatch(clock),
     choice: () => choice,
-    heard: (id, delay) => say(`♪ ${titles.get(id).title} · ${titles.get(id).artist}`, delay),
+    heard: (id, delay) => announce(titles.get(id), delay),
     waiting: (id) => say(`Loading ${titles.get(id).title}…`),
     unavailable: (id) => say(`Couldn’t load ${titles.get(id).title}`),
-    hush: say.hush,
+    hush: () => {
+      say.hush()
+      playing = null
+      refresh?.()
+    },
     history: recentTracks(),
     remember: (ids) => keep(recentKey, JSON.stringify(ids)),
   })
@@ -90,6 +106,11 @@ export function campusMusic(button, clock, games) {
   }
   return {
     output,
+    notify: notification(),
+    narration: {
+      begin: output.narrating,
+      volume: () => profile.narration,
+    },
     /** Wire the choice, next track and credits controls of the settings menu. */
     menu({ select, next, credits }) {
       options(select)
@@ -103,6 +124,53 @@ export function campusMusic(button, clock, games) {
         if (choice !== 'auto') choose(select, 'auto')
         output.skip()
       }
+      // Keep the extra controls inside the existing audio menu slot.
+      const details = document.createElement('details')
+      const summary = document.createElement('summary')
+      summary.textContent = 'Listening preferences'
+      summary.style.cursor = 'pointer'
+      summary.style.padding = '12px 14px 4px'
+      details.append(summary)
+      next.after(details)
+      function slider(name, initial, adjust, min = 0) {
+        const label = document.createElement('label')
+        label.className = 'quality wide'
+        const input = document.createElement('input')
+        Object.assign(input, { type: 'range', min, max: 100, value: Math.round(initial * 100) })
+        input.oninput = () => adjust(input.valueAsNumber / 100)
+        label.append(name, input)
+        details.append(label)
+      }
+      slider('Music volume', profile.music, output.volume, 1)
+      if (surroundings.narration) slider('Tour volume', profile.narration, value => { profile.narration = value })
+      const caption = document.createElement('p')
+      caption.className = 'hint'
+      details.append(caption)
+      const ratings = [['favorite', 'Favorite'], ['less', 'Play less']].map(([value, text]) => {
+        const control = document.createElement('button')
+        control.type = 'button'
+        control.textContent = text
+        control.onclick = () => {
+          if (!playing) return
+          profile.rate(playing.id, profile.rating(playing.id) === value ? null : value)
+          refresh()
+        }
+        details.append(control)
+        return { value, control }
+      })
+      refresh = () => {
+        if (!details.isConnected) return
+        const current = output() && playing
+        caption.textContent = current ? current.title : 'Play music to rate the current track.'
+        for (const { value, control } of ratings) {
+          control.disabled = !current
+          const pressed = !!current && profile.rating(current.id) === value
+          control.setAttribute('aria-pressed', String(pressed))
+          control.classList.toggle('primary', pressed)
+        }
+      }
+      details.ontoggle = refresh
+      refresh()
       credits.onclick = () => musicCredits(!!games)
     },
   }
