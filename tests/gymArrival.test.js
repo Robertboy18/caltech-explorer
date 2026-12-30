@@ -1,7 +1,13 @@
-import { Matrix4 } from 'three'
+import { Box3, CylinderGeometry, Matrix4, Scene, Triangle, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
 import { gymFacade, gymPlaza } from '../src/braunPlaza'
+import { Batch } from '../src/build'
+import { tileMesh } from '../src/distance'
+import { finishTable } from '../src/finishTable'
+import { cylinderLOD } from '../src/packedGeometry'
 import {
+  bedDepth,
+  bedRadius,
   glassLine,
   gymPitch,
   gymPoint,
@@ -20,6 +26,102 @@ function canvas() {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+function garden() {
+  canvas()
+  const batch = new Batch({}, [])
+  batch.posts = []
+  const boxes = vi.spyOn(batch, 'box')
+  const labels = []
+  gymPlaza({ add(m) { labels.push(m) } }, batch, grid.elevation, grid.elevation(-185, 407) - .057)
+  for (const m of labels) {
+    m.geometry.dispose()
+    m.material.map.dispose()
+    m.material.dispose()
+  }
+  return { batch, labels, boxes: boxes.mock.calls }
+}
+
+test('the Bernoulli plaque faces the walk above the soil and reuses the plaza sign texture', () => {
+  const { batch, labels } = garden()
+  expect(labels).toHaveLength(1)
+  const { position, normal } = labels[0].geometry.attributes
+  const [x, z] = gymPoint(0, bedDepth)
+  const soil = grid.elevation(x, z) + .5065
+  const front = new Vector3(Math.sin(gymYaw), 0, Math.cos(gymYaw))
+  const corners = []
+  for (let i = 0; i < position.count; i++) {
+    const p = new Vector3().fromBufferAttribute(position, i).sub(new Vector3(x, soil, z))
+    if (Math.hypot(p.x, p.z) >= bedRadius) continue
+    const n = new Vector3().fromBufferAttribute(normal, i)
+    expect(n.y).toBeGreaterThan(.5)
+    expect(n.dot(front)).toBeGreaterThan(.5)
+    expect(p.y).toBeGreaterThan(0)
+    expect(p.y).toBeLessThan(.4)
+    expect(p.dot(front)).toBeGreaterThan(.59)
+    corners.push(p)
+  }
+  expect(corners).toHaveLength(4)
+  // Project nearby triangles into the frame of the actual lettering.
+  const across = corners[1].clone().sub(corners[0])
+  const up = corners[2].clone().sub(corners[0])
+  const face = new Box3(new Vector3(0, 0, -.001), new Vector3(across.length(), up.length(), .012))
+  const axes = new Matrix4().makeBasis(across.normalize(), up.normalize(), across.clone().cross(up))
+    .setPosition(corners[0].clone().add(new Vector3(x, soil, z))).invert()
+  const triangle = new Triangle()
+  let occlusions = 0
+  for (let i = 0; i < batch.count * 3; i += 9) {
+    triangle.a.fromArray(batch.p, i).applyMatrix4(axes)
+    triangle.b.fromArray(batch.p, i + 3).applyMatrix4(axes)
+    triangle.c.fromArray(batch.p, i + 6).applyMatrix4(axes)
+    if (face.intersectsTriangle(triangle)) occlusions++
+  }
+  expect(occlusions).toBe(0)
+})
+
+test('each twig starts inside the plinth and clears the plaque', () => {
+  const { boxes } = garden()
+  const [x, z] = gymPoint(0, bedDepth)
+  const y = grid.elevation(x, z)
+  const twigs = boxes.filter(([, , , , h, d]) => h === .014 && d === .018)
+  expect(twigs.length).toBeGreaterThan(30)
+  for (const [u, h, v, w, , , , yaw, roll] of twigs) {
+    const dx = w / 2 * Math.cos(roll) * Math.cos(yaw)
+    const dz = -w / 2 * Math.cos(roll) * Math.sin(yaw)
+    const start = h - y - w / 2 * Math.sin(roll)
+    expect(start).toBeGreaterThan(.506)
+    expect(start).toBeLessThan(.614)
+    expect(Math.hypot(u - x - dx, v - z - dz)).toBeLessThan(.612)
+    const outward = (u - x + dx) * Math.sin(gymYaw) + (v - z + dz) * Math.cos(gymYaw)
+    expect(outward).toBeLessThan(.70)
+  }
+})
+
+test('the plaza keeps the beaver silhouette without sending every claw and twig into the distant batch', () => {
+  const { batch } = garden()
+  const [x, z] = gymPoint(0, bedDepth)
+  const scene = new Scene(), post = new CylinderGeometry(1, 1, 1, 24)
+  tileMesh(scene, batch.mesh(finishTable()), 86, batch.posts, cylinderLOD(post))
+  post.dispose()
+  let far = 0, highest = 0
+  for (const mesh of scene.children) {
+    mesh.userData.range?.(new Vector3(x, 900, z), true, false, 'performance')
+    const { index, attributes: { position }, drawRange } = mesh.geometry
+    const stop = Math.min(index.count, drawRange.start + drawRange.count)
+    far += (stop - drawRange.start) / 3
+    for (let i = drawRange.start; i < stop; i++) {
+      const j = index.getX(i)
+      if (Math.hypot(position.getX(j) - x, position.getZ(j) - z) < .57)
+        highest = Math.max(highest, position.getY(j) - grid.elevation(x, z))
+    }
+    mesh.geometry.dispose()
+  }
+  expect(highest).toBeGreaterThan(1.96)
+  expect(highest).toBeLessThan(2.03)
+  // Before the new bed there were 12,960 triangles close and 12,216 far.
+  expect(batch.count / 3).toBeLessThan(12500)
+  expect(far).toBeLessThan(8000)
+})
 
 test('the divided lobby glazing spans the sidelights and keeps five clear thresholds', () => {
   const boxes = []

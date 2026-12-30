@@ -226,7 +226,7 @@ export function gymFacade(b, y) {
   box(1.5 * gymPitch, 1.675, reveal + 0.052, 0.478, 0.332, 0.095, '#3d2b20')
 }
 
-function signs(scene, { pt }) {
+function signs(scene, { pt }, plaque) {
   const canvas = document.createElement('canvas')
   canvas.width = 1536
   canvas.height = 256
@@ -243,6 +243,17 @@ function signs(scene, { pt }) {
   g.font = 'bold 34px Georgia, serif'
   for (const [i, s] of ['BRAUN', 'ATHLETIC', 'CENTER'].entries())
     g.fillText(s, 112, 153 + i * 36, 196)
+  // Share the unused right side of the lettering sheet. The name and
+  // attribution are a short identification, not a copy of the inscription.
+  g.fillStyle = '#786f65'
+  g.fillRect(256, 135, 150, 116)
+  g.fillStyle = '#f5e8c7'
+  g.font = 'bold 22px Georgia, serif'
+  g.fillText('Bernoulli', 331, 164, 140)
+  g.fillRect(286, 180, 90, 1)
+  g.font = '14px Georgia, serif'
+  g.fillText('Walter Horak', 331, 201, 140)
+  g.fillText('2023', 331, 223, 140)
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
@@ -260,6 +271,12 @@ function signs(scene, { pt }) {
   }
   label(0, 2.117, 8.235, 10.14, 0.875, 1536, 0, 134)
   label(gymPitch * 1.5, 2.009, 1.675, 0.444, 0.297, 224, 135, 252)
+  const start = p.length / 3
+  for (const [i, point] of plaque.entries()) {
+    p.push(...point)
+    uv.push((i % 2 ? 405 : 257) / 1536, 1 - (i < 2 ? 250 : 136) / 256)
+  }
+  indices.push(start, start + 1, start + 3, start, start + 3, start + 2)
   const planes = new T.BufferGeometry()
   planes.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   planes.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -292,15 +309,14 @@ function tuft({ b, pt }, u, v, y, w, index) {
   }
 }
 export function gymPlaza(scene, b, ground, y) {
-  signs(scene, frame(b, y))
   // The archive photo shows a single charcoal mat beyond the center sill.
   function corner(u, v) {
     const [x, z] = gymPoint(u, v)
     return [x, ground(x, z) + 0.014, z]
   }
   b.quad(corner(-1.13, 3.18), corner(1.13, 3.18), corner(1.13, 1.73), corner(-1.13, 1.73), '#51494a')
-  const groundFrame = frame(b, 0)
-  gymGarden(b, ground, (...args) => tuft(groundFrame, ...args))
+  const plaque = gymGarden(b, ground)
+  signs(scene, frame(b, y), plaque)
   for (const { u, v, r, h, type } of atPiers) {
     const f = frame(b, ground(...gymPoint(u, v)))
     if (type === 'pot') {
