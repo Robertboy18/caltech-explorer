@@ -1,4 +1,7 @@
+import { PlaneGeometry } from 'three'
 import { painted } from '../roomKit'
+import { courtGlass } from './courtGlass'
+import { divisions, gardenAxes, gardenFrame, radius, rise, spring } from './dabneyBays'
 
 const oak = '#985f39', walnut = '#684029', iron = '#2b2723', pale = '#cfc4ae'
 const sides = [-1, 1]
@@ -11,11 +14,11 @@ export function galleryEnds({ box, w, d }) {
     const half = side < 0 ? 1.532 : 1.187
     for (const s of sides) {
       const x=s*(w+half)/2, width=w-half
-      box(x,1.43,wall,width,2.86,.08,oak,'wood')
-      for(let j=0;j<=5;j++)
-        box(x,.14+j*.532,side*(d-.085),width,.047,.064,'#b27746','wood')
+      box(x,1.29,wall,width,2.58,.08,oak,'wood')
+      for(let j=0;j<=4;j++)
+        box(x,.18+j*.579,side*(d-.085),width,.058,.064,'#b27746','wood')
       for(let j=0;j<=6;j++)
-        box(x+(j-3)*width/6,1.45,side*(d-.086),.048,2.83,.072,'#ae6f43','wood')
+        box(x+(j-3)*width/6,1.31,side*(d-.086),.048,2.42,.072,'#ae6f43','wood')
     }
   }
   const front=d-2.39
@@ -43,6 +46,34 @@ export function galleryEnds({ box, w, d }) {
   for(const s of sides) box(1.25+s*1.857,6.19,d-.107,.05,.22,.22,iron)
   box(-2.67,4.959,d-.06,2.65,1.592,.12,walnut,'wood')
   box(-2.67,4.959,d-.117,2.502,1.448,.034,'#374144')
+}
+
+export function gardenWindows(k) {
+  const pane = courtGlass('dabney',0,9.4)
+  const height=spring+radius-rise, center=rise+height/2
+  // Build the arch on the window itself so its silhouette also clips
+  // reflections. One shared buffer and a single map for the whole wall.
+  const arch=new PlaneGeometry(radius*2,height,divisions,1)
+  const pos=arch.getAttribute('position')
+  for(let j=0;j<=divisions;j++){
+    const a=Math.PI*(1-j/divisions)
+    pos.setXY(j,radius*Math.cos(a),spring+radius*Math.sin(a)-center)
+    pos.setX(j+divisions+1,radius*Math.cos(a))
+  }
+  for(const z of gardenAxes){
+    const frame=k.fixture(-k.w+.236,z,Math.PI/2)
+    const window=pane(frame,center,radius*2,height)
+    window.geometry.dispose()
+    window.geometry=arch
+    k.dayPanes.push(window)
+    gardenFrame((u,y,r,w,h,d,c,roll=0)=>frame.box(u,y,r,w,h,d,c,'wood',0,0,roll),.236)
+    for (const side of sides) {
+      const a=side*1.516
+      frame.box(a,2.278,.044,.256,4.556,.224,oak,'wood')
+      for (const dx of [-.09,0,.09]) frame.box(a+dx,2.278,.183,.069,4.556,.139,'#b47e53','wood')
+    }
+    frame.box(0,4.56,.106,3.412,.118,.401,walnut,'wood')
+  }
 }
 
 export function hearth({ box, oval, solid, d, h }) {

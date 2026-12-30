@@ -3,7 +3,7 @@ import { oakDesk, printer, readingChair, windowDesk } from './fairchildFittings'
 import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
-import { eventChair, galleryEnds, hanging, hearth } from './world/dabneyHall'
+import { eventChair, galleryEnds, gardenWindows, hanging, hearth } from './world/dabneyHall'
 const pi = Math.PI,
   oak = '#9b6241',
   walnut = '#67412a',
@@ -396,23 +396,7 @@ export function dabney(k) {
     box(w - 0.238, 3.03, z, 0.328, 0.055, 0.055, brass, 'metal')
     k.drum(w - 0.392, 3.205, z, 0.151, 0.338, 0.151, '#ffdfad', 'light')
   }
-  const panes = [-5.44, -0.73, 3.98].map((z) => clerestory(k, -1, z, 2.42, 0.16, 4.41, true))
-  for (const z of [-5.44, -0.73, 3.98]) {
-    for (const s of [-1, 1]) {
-      box(-w + 0.17, 2.28, z + 1.31 * s, 0.39, 4.56, 0.15, walnut, 'wood')
-      for (let j = 0; j < 5; j++)
-        k.drum(
-          -w + 0.4 + (j % 2) * 0.044,
-          2.32,
-          z + (1.18 + j * 0.092) * s,
-          0.12,
-          4.56,
-          0.123,
-          j % 2 ? '#ad7339' : '#86522c',
-        )
-    }
-    box(-w + 0.26, 4.56, z, 0.54, 0.161, 3.34, walnut, 'wood')
-  }
+  gardenWindows(k)
   galleryEnds(k)
   hearth(k)
   const fabricLight = hanging(k)
@@ -424,7 +408,7 @@ export function dabney(k) {
     spawn: { x: 0, z: 6.59, pitch: 0.139 },
     light(day) {
       fabricLight(day)
-      for (const pane of panes) pane.material.color.setScalar(0.106 + 0.894 * day)
+      for (const pane of k.dayPanes) pane.material.color.setScalar(0.106 + 0.894 * day)
     },
   }
 }

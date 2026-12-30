@@ -35,6 +35,13 @@ test('the east gallery has diagonal infill, a paneled rear wall and a pair of do
   }
 })
 
+test('the timber panels meet at the same height on both returns',()=>{
+  const {blocks}=hall()
+  const timber=blocks.filter(b=>b.finish==='wood' && b.y<1.6 && b.h>2 && (b.d>10 || b.w>2))
+  expect(timber).toHaveLength(6)
+  for(const b of timber) expect(b.h/2+b.y).toBeCloseTo(2.58)
+})
+
 test('the chimney reaches the roof, with a hearth screen and a hanging on the right wall',()=>{
   const {blocks,k}=hall()
   expect(blocks.some(b=>b.z < -8.7 && b.y>4 && b.w>1 && b.h>3)).toBe(true)

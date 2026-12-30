@@ -38,7 +38,13 @@ function front(start = 3) {
   return {posts,boxes,faces,blocked,tread}
 }
 
-test.each([3,0,1])('posts at Dabney edge %i sit on their own treads and meet the grips', (edge) => {
+test('the level lounge wall at edge 0 has no rails (the two flights are on the returns)',()=>{
+  const {posts,tread}=front(0)
+  expect(posts).toEqual([])
+  for(const out of [.94,1.46,1.82,2.18,2.54]) expect(tread(0,out)).toBe(0)
+})
+
+test.each([3,1])('posts at Dabney edge %i sit on their own treads and meet the grips', (edge) => {
   const { posts,boxes,tread } = front(edge)
   const rail = posts.filter(p=>p.r<.04 && Math.abs(p.across)>1 && p.out>.8)
   expect(rail).toHaveLength(4)

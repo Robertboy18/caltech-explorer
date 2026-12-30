@@ -10,7 +10,8 @@ function court(kind) {
   const terrace = kind === 'terrace'
   const broad = kind === 'broad'
   const residence = kind === 'bechtel'
-  const lawn = kind === 'lawn' || broad
+  const garden = kind === 'dabney'
+  const lawn = kind === 'lawn' || broad || garden
   let seed = terrace ? 671 : lawn ? 223 : 927
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const scale = residence ? 24 : 16
@@ -56,6 +57,11 @@ function court(kind) {
         slab(x, .54, 2.69, 10.46, '#855839')
         for (let i = 1; i < 14; i++) slab(x + i * .181, .57, .08, 10.41, '#633925')
       }
+    } else if (garden) {
+      // Low cream walls and an olive canopy overlook the east hall.
+      wash(9.03,11,['#e8dab6','#c3b598'])
+      slab(0,9,48,.12,'#efdfc5')
+      for(let i=1;i<48;i+=5) slab(i,9.07,.114,1.95,'#a79788')
     } else if (!lawn) {
       const top = terrace ? 3.6 : 2.7
       wash(top, 11, ['#9b9294', terrace ? '#dfcfab' : '#f7f3e9', '#cfc6b9'])
@@ -77,7 +83,7 @@ function court(kind) {
     for (let i = 0; i < 48; i++) slab(i, 11, 0.032, 5, '#5a575233')
     for (let i = 11; i < 16; i += 0.65) slab(0, i, 48, 0.022, '#6259563d')
     if (!terrace) {
-      wash(10.48, lawn ? 13.7 : 11.45, ['#68865b', '#aabc81'])
+      wash(10.48, garden ? 12.04 : lawn ? 13.7 : 11.45, ['#68865b', '#aabc81'])
       slab(0, lawn ? 13.68 : 11.44, 48, 0.12, '#f5eadc')
     }
     for (const x of (lawn ? [5, 10, 15, 19, 27, 33, 37, 43] : [5, 16, 30, 41])) {
@@ -94,6 +100,14 @@ function court(kind) {
         for (let j = 0; j < 3; j++)
           leaf(u + random() - 0.5, v + random() - 0.5, 0.09 + random() * .23, 0.14, fleck)
         leaf(u, 11.3 + random() * 3.9, 0.2 + 0.7 * random(), 0.06 + 0.28 * random(), '#3d485024')
+      }
+    }
+    if (garden) {
+      for (const x of [16.4,26.32]) {
+        slab(x,10.53,5.2,.83,'#bbae95')
+        slab(x,10.42,5.22,.157,'#e4d7c0')
+        slab(x+.68,10.96,2.63,.142,'#f5e2c7')
+        for(const dx of [.925,2.863]) slab(x+dx,11.1,.174,.341,'#837467')
       }
     }
     if (terrace) {

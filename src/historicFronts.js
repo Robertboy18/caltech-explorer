@@ -2,6 +2,7 @@ import { profiles } from './profiles'
 import { facade } from './campus'
 import { grasses } from './commons'
 import { dabneyEntrance, dabneyRails } from './dabneyEntrance'
+import { gardenDoors } from './world/dabneyBays'
 
 const stone = '#c2b49c',
   light = '#dfd2b9',
@@ -38,6 +39,12 @@ export function historicFront(b, o, x, z, X, Z, ground) {
   )
   box(0, top - 0.04, 0.04, len, 0.11, 0.21, light)
   if (len < 4) return true
+  // The three leaves open straight onto the garden paving. The flights
+  // are on the west and the garden return, not on the lounge wall.
+  if (courtyard && X<x && z>46 && z<47 && Z>46 && Z<47) {
+    gardenDoors(b, { pt,box }, t, cx)
+    return true
+  }
   const rod = (u, v, U, V, r, d, c) =>
     b.box(
       ...pt((u + U) / 2, (v + V) / 2, r),
