@@ -1,3 +1,4 @@
+import { pickupBay } from './world/pickupBay'
 import { espresso, espressoMachine } from './espressoMachine'
 import { painted } from './roomKit'
 
@@ -94,7 +95,8 @@ export function market(kit) {
   for (const [i, cx] of [2, 3.7, 5.4].entries()) {
     const h = i === 0 ? 1.025 : 0.91
     box(cx, 0.069, z, 0.69, 0.135, length - 0.09, dark)
-    box(cx, h / 2 + 0.052, z, 0.8, h - 0.105, length, i ? steel : white, i ? 'metal' : 'matte')
+    if (i) box(cx, h / 2 + 0.052, z, 0.8, h - 0.105, length, steel, 'metal')
+    else pickupBay(kit, island)
     box(cx, h, z, 0.84, 0.052, length + 0.024, i ? '#c5c6c6' : white, 'metal')
     if (!i) continue
     for (let j = 0; j < 7; j++) {
@@ -123,7 +125,7 @@ export function market(kit) {
         'metal',
       )
   }
-  guard(1.68, -0.38, 0.012, 2.5)
+  guard(1.68, -0.417, 0.012, 2.426)
   guard(5.77, 1.2, 0.012, 5.67, 0.93)
   guard(3.75, north - 0.05, 4, 0.012, 0.93)
   guard(2, south + 0.05, 0.63, 0.012)
@@ -149,21 +151,6 @@ export function market(kit) {
     drum(2.34, 1.271, z, 0.155, 0.025, 0.155, steel, 'metal')
   }
   // The long counter faces the common table. Leave the pass open for pickup.
-  for (const cz of [1.51, 3.24]) {
-    box(1.58, 0.687, cz, 0.058, 0.58, 1.58, '#171b1d')
-    box(1.534, 0.912, cz, 0.025, 0.017, 1.49, '#fff1dd', 'light')
-    for (let j = 0; j < 14; j++) {
-      const at = cz - 0.679 + j * 0.104
-      const tint = labels[(Math.floor(j / 3) + Math.floor(cz) * 2) % labels.length]
-      drum(1.555, 0.611, at, 0.083, 0.255, 0.083, tint)
-      drum(1.555, 0.62, at, 0.085, 0.126, 0.085, '#bddbdd')
-      drum(1.555, 0.761, at, 0.045, 0.062, 0.045, tint)
-      drum(1.555, 0.802, at, 0.05, 0.019, 0.05, white)
-    }
-    box(1.492, 0.679, cz, 0.009, 0.51, 1.496, '#c5edf5', 'glass')
-    box(1.49, 0.435, cz, 0.014, 0.066, 1.5, '#333637')
-    box(1.49, 0.77, cz, 0.014, 0.017, 1.5, steel)
-  }
   box(1.99, espresso.board - 0.009, 1.23, 0.75, 0.018, 0.83, '#514139', 'wood')
   // Rotate the display and both registers as a unit to face the red belts.
   // Keep the original case coordinates so all tray and label offsets agree.
