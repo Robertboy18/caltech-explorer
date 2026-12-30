@@ -252,7 +252,7 @@ export function occupied(bs, x, z, y = -Infinity) {
         broadContact(x,z,y,y,0) !== undefined)) return true
     // The two raw roof polygons cover an open patio but miss part of the
     // enclosed counter. Use the recessed glass line below the raised shade.
-    if (b.code === '096C' && y < b.base + 4.32)
+    if (b.code === '096C' && y < (b.base ?? 0) + 4.32)
       return x > -146 && x < -130 && z > -234 && z < -222 && inside(broadFloor, x, z)
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true

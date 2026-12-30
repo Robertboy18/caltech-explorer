@@ -7,7 +7,7 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
   await page.goto('/#inside-014')
   await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
   const button = page.locator('#spacePicker')
-  for (const [code,count,title] of [['014',9,'Bechtel'],['040',3,'Dabney Hall'],['051',10,'Red Door']]) {
+  for (const [code,count,title] of [['014',9,'Bechtel'],['040',3,'Dabney Hall'],['051',10,'Red Door'],['099',2,'Avery dining room']]) {
     if (code !== '014') await page.evaluate(code => location.hash = 'inside-'+code,code)
     await expect(button).toContainText(title)
     for (let i=1;i<=count;i++) {
@@ -24,6 +24,31 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
     await page.locator('#exitGym').click()
     await expect(button).toBeHidden()
   }
+  expect(errors).toEqual([])
+})
+
+test('Avery Library opens from the courtyard and returns to its own doorway', async ({page})=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const act=page.locator('#interact'), picker=page.locator('#spacePicker')
+  await page.goto('/#at=167.12,-289.46,1.57,0,0,0,first')
+  await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
+  await expect(act).toHaveText('Enter Avery House Library')
+  await act.click()
+  await expect(picker).toHaveText('Avery House Library')
+  await expect(picker).toHaveAttribute('title',/Avery House/)
+  await picker.click()
+  await page.locator('#spaceList button').filter({hasText:'Avery dining room'}).click()
+  await expect(picker).toHaveText('Avery dining room')
+  await picker.click()
+  await page.locator('#spaceList button').filter({hasText:'Avery House Library'}).click()
+  await page.locator('#exitGym').click()
+  await expect(act).toHaveText('Enter Avery House Library')
+  await page.evaluate(()=>location.hash='inside-099-1')
+  await expect(picker).toHaveText('Avery House Library')
+  await page.keyboard.down('s')
+  try { await expect(picker).toHaveCount(0) }
+  finally { await page.keyboard.up('s') }
   expect(errors).toEqual([])
 })
 

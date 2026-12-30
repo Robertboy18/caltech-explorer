@@ -68,10 +68,11 @@ test('the map selects a small building by position without moving to unrelated s
   expect(nearestFootprint([], x, z, 20)).toBeUndefined()
 })
 
-test('the 19 additional views live under their own three footprints without duplicating primary entries', () => {
-  expect(summary).toMatchObject({ interiorFootprints: 43, rooms: 45, spaces: 19, destinations: 64 })
+test('the 20 additional views live under their own four footprints without duplicating primary entries', () => {
+  expect(summary).toMatchObject({ interiorFootprints: 43, rooms: 45, spaces: 20, destinations: 65 })
   const additions = records.filter((r) => r.spaces.length)
-  expect(additions.map((r) => r.code).sort()).toEqual(['014', '040', '051'])
+  expect(additions.map((r) => r.code).sort()).toEqual(['014', '040', '051','099'])
+  expect(matchRecords(records,'Avery House Library','rooms')[0].spaces[0].key).toBe('099-1')
   const library = matchRecords(records,'microfiche','rooms')[0]
   expect(library.code).toBe('040')
   expect(library.spaces[0].evidence).toMatch(/plan.*photo/i)

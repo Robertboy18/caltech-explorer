@@ -2,7 +2,9 @@ import { buildingSpaces } from './buildingSpaces'
 import { $, dialog, modal } from './ui'
 
 export function spacePicker(code, active, label, travel) {
-  const building = { '014': 'Bechtel Residence', '040': 'Dabney Hall', '051': 'Hameetman Center' }[code]
+  const building = {
+    '014': 'Bechtel Residence', '040': 'Dabney Hall', '051': 'Hameetman Center', '099': 'Avery House',
+  }[code]
   const button = document.createElement('button')
   button.id = 'spacePicker'
   button.type = 'button'
