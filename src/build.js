@@ -111,6 +111,7 @@ import { studyTrees, studyLights } from './moorePlanting'
 import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
 import { wilsonCanopy, wilsonTrees } from './world/wilsonGrove'
 import { associatesLandscape, associatesCourt } from './world/associates'
+import { gardenTables } from './world/gardenTables'
 import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
 import { armsRoof, armsReturn } from './armsRoof'
@@ -1652,6 +1653,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   lindeCourtGarden(decor, ground)
   lindeBench(decor, ground)
   associatesCourt(decor, ground)
+  gardenTables(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

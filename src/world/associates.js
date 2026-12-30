@@ -1,4 +1,5 @@
 import { slattedBench } from '../keckSeats'
+import { tables, gardenPots, potZ } from './gardenTables'
 import { court, terraceEnd, lowerSand, stairAxis, stairHead, treadDepth } from './associatesPlan'
 
 // Caltech Filming, Garden of the Associates 1–2 and the Library's
@@ -49,6 +50,8 @@ export function associatesPaving(ctx, shade) {
   ctx.restore()
   for(const [x,z] of benches) shade(x,z,1.17,'#3524178e','#35241732')
   shade(15.52,17.52,1.25,'#3524178e','#35241732')
+  for(const [x,z] of tables) shade(x,z,1.53,'#3d230c81','#39261748')
+  for (const x of gardenPots) shade(x,potZ,.862,'#211904b3','#39261756')
 }
 
 export function associatesLandscape(ctx,trees,shade) {

@@ -110,6 +110,8 @@ test('seat reports return to the same bench or chair with a safe place to stand'
     ['at=217.587,109.71,2.94,-0.16,0,0', 'Sit at table'],
     ['at=219.247,109.71,3.14,-0.16,0,0', 'Sit at table'],
     ['at=-127.94,82.22,0,-0.16,0,0', 'Sit on bench'],
+    ['at=15.52,16.45,3.14,-0.16,0,0', 'Sit on bench'],
+    ['at=6.68,12.54,3.14,-0.16,0,0', 'Sit at table'],
   ]) {
     await page.goto('/#' + name)
     await expect(action).toHaveText(prompt, { timeout: 90000 })
