@@ -78,6 +78,15 @@ export function fringe(near, farHeight, data) {
       const size = 49 + 28 * random()
       const height =
         size * (0.245 + 0.225 * random()) * (1 - 0.8 * T.MathUtils.smoothstep(r, 3910, 5050))
+      // Keep the entire upright profile out of South Lake, even when its
+      // centre is on another block. Its horizontal axis is tangent to r.
+      // Only reject it after consuming its random draws.
+      if (x - size < -500) {
+        const dx = x + 646.5, dz = z + 97
+        if (Math.abs(dx) <= 146.5 + size*Math.abs(z)/r &&
+            Math.abs(dz) <= 308 + size*Math.abs(x)/r &&
+            Math.abs(dx*x + dz*z) <= 146.5*Math.abs(x) + 308*Math.abs(z)) continue
+      }
       const i = pos.length / 3
       for (const side of [-1, 1]) {
         const px = x - (side * size * z) / r,
