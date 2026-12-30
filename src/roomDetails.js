@@ -29,18 +29,16 @@ export function pool(c, x, y, width, height, color) {
   c.restore()
 }
 
-// For rooms without a registered campus view, show diffuse daylight.
-// Keep the photographed window divisions without inventing a courtyard.
-export function gardenWindow(k, x, z, yaw, width, sill, top, bays, frame = steel, rows = 2) {
-  const h = top - sill,
-    y = top - h / 2,
-    f = k.fixture(x, z, yaw)
+// Unregistered views retain diffuse daylight. Paint once per room visit,
+// without keeping anything alive after the room releases its materials.
+const diffuseGlass = new WeakMap()
+function diffuse(panes) {
+  if (diffuseGlass.has(panes)) return diffuseGlass.get(panes)
   const tex = painted(256, 192, (c, w, h) => {
     const daylight = c.createLinearGradient(0, 0, 0, h)
-    const lloyd = k.code === '054'
-    daylight.addColorStop(0, lloyd ? '#98b4df' : '#d8e6f0')
-    daylight.addColorStop(0.52, lloyd ? '#8d9ab6' : '#fff9e7')
-    daylight.addColorStop(1, lloyd ? '#656070' : '#bac2ae')
+    daylight.addColorStop(0, '#d8e6f0')
+    daylight.addColorStop(0.52, '#fff9e7')
+    daylight.addColorStop(1, '#bac2ae')
     c.fillStyle = daylight
     c.fillRect(0, 0, w, h)
     const sheen = c.createLinearGradient(0, 0, w, h * 0.35)
@@ -49,7 +47,15 @@ export function gardenWindow(k, x, z, yaw, width, sill, top, bays, frame = steel
     c.fillStyle = sheen
     c.fillRect(0, 0, w, h)
   })
-  k.dayPanes.push(f.panel(0, y, 0, width, h, tex))
+  diffuseGlass.set(panes, tex)
+  return tex
+}
+
+export function gardenWindow(k, x, z, yaw, width, sill, top, bays, frame = steel, rows = 2, view) {
+  const h = top - sill,
+    y = top - h / 2,
+    f = k.fixture(x, z, yaw)
+  k.dayPanes.push(view ? view(f, y, width, h) : f.panel(0, y, 0, width, h, diffuse(k.dayPanes)))
   for (let i = 0; i <= bays; i++)
     f.box(-width / 2 + (i * width) / bays, y, 0.048, 0.062, h + 0.05, 0.127, frame, 'metal')
   for (let i = 0; i <= rows; i++) f.box(0, sill + (i * h) / rows, 0.044, width, 0.054, 0.09, frame)

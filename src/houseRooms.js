@@ -1,3 +1,5 @@
+import { chairRail, flemingDoors } from './world/flemingDoors'
+import { courtGlass } from './world/courtGlass'
 import { endWall, flemingDining, flemingLights } from './flemingDining'
 import { lloydCabinet, lloydLounge } from './lloydCabinet'
 import { table, chair, foosball } from './roomFurniture'
@@ -31,8 +33,9 @@ export function lloyd(k) {
   foosball(k, 2.66, -3.79)
   // Two breaks in the back curtains: a closed glazed door on the left and
   // tall two-lite glazing behind the foosball table.
-  gardenWindow(k, -2, -d + 0.073, 0, 1.14, 0.06, 2.2, 1, steel, 1)
-  gardenWindow(k, 2.75, -d + 0.073, 0, 1.85, 0.08, h - 0.12, 2, steel, 1)
+  const terrace = courtGlass('terrace')
+  gardenWindow(k, -2, -d + 0.073, 0, 1.14, 0.06, 2.2, 1, steel, 1, terrace)
+  gardenWindow(k, 2.75, -d + 0.073, 0, 1.85, 0.08, h - 0.12, 2, steel, 1, terrace)
   k.panel(-2, 2.36, -d + 0.13, 0.42, 0.18, painted(224, 96, (c, W, H) => {
     c.fillStyle = '#146b3a'
     c.fillRect(0, 0, W, H)
@@ -326,14 +329,18 @@ export function fleming(k) {
   const ends = [...bays.map((z) => z - 1.22), d]
   const rod = '#24201e'
   for (const s of sides) {
+    const view = courtGlass(s < 0 ? 'court' : 'lawn')
     starts.forEach((start, i) => {
       const length = ends[i] - start
-      if (length > 0)
-        box(s * (w - 0.05), 0.66, start + length / 2, 0.125, 1.32, length, walnut, 'wood')
+      if (length > 0) {
+        const x = s * (w - 0.05), z = start + length / 2
+        box(x, 0.66, z, 0.125, 1.32, length, walnut, 'wood')
+        chairRail(box, x, z, length, pi / 2)
+      }
     })
     for (const z of bays) {
       // Sill, head and divider heights are estimates from photos and the tour.
-      gardenWindow(k, s * (w - 0.137), z, (-s * pi) / 2, 2.44, 0.08, 4.21, 2, cream, 1)
+      gardenWindow(k, s * (w - 0.137), z, (-s * pi) / 2, 2.44, 0.08, 4.21, 2, cream, 1, view)
       for (const y of [1, 3.4]) box(s * (w - 0.17), y, z, 0.06, 0.05, 2.44, cream)
       k.drum(s * (w - 0.24), 4.48, z, 0.035, 3.4, 0.035, rod, 'metal', 0, pi / 2)
       for (const a of sides)
@@ -351,7 +358,8 @@ export function fleming(k) {
           )
     }
   }
+  flemingDoors(k)
   flemingDining(k)
   flemingLights(k)
-  return { spawn: { x: -0.15, z: 8.98, yaw: 0.06, pitch: 0.084 } }
+  return { customDoor: true, spawn: { x: -0.15, z: 8.98, yaw: 0.06, pitch: 0.084 } }
 }
