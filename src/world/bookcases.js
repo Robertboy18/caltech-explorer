@@ -37,22 +37,26 @@ function spines(k, rows, old, colors) {
   return map
 }
 
-export function stacks(k, rows, old = false, colors) {
+export function stacks(k, rows, old = false, colors, style = {}) {
   const height = rows * 0.38 + 0.1
-  const wood = old ? '#67412a' : '#9b6241'
-  const map = spines(k, rows, old, colors)
+  const wood = style.wood ?? (old ? '#67412a' : '#9b6241')
+  const map = style.map ?? spines(k, rows, old, colors)
+  const count = style.bays ?? 3
+  let start = 0
   return (x, z, yaw, n) => {
     const { box, panel, solid } = k.fixture(x, z, yaw)
     solid(0, 0, n, 0.39)
     box(0, height / 2, 0, n, height, 0.38, wood, 'wood')
     const face = panel(0, height / 2, 0.197, n, height - 0.1, map)
-    face.material.color.setScalar(old ? 0.61 : 0.71)
+    face.material.color.setScalar(style.brightness ?? (old ? 0.61 : 0.71))
     const uv = face.geometry.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * n / 3)
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (start + uv.getX(i) * n) / count)
+    if (style.map) start = (start + n) % count
     for (let j = 0; j <= n; j++)
       box(j - n / 2, height / 2, 0.195, 0.06, height, 0.112, wood, 'wood')
     for (let j = 0; j <= rows; j++)
       box(0, 0.05 + j * 0.38, 0.204, n, 0.042, 0.088, wood)
     box(0, height, 0.04, n + 0.07, 0.08, 0.56, wood, 'wood')
+    style.trim?.(box, height, n)
   }
 }

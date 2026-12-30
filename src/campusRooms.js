@@ -7,6 +7,8 @@ import { mooreLab } from './mooreLab'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { galleryFinishes } from './world/galcitGallery'
+import { dabneySpaces } from './world/dabneyLibrary'
+import { libraryFinishes } from './world/dabneyFittings'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
@@ -92,12 +94,15 @@ function threshold({ box, panel, d }, base) {
   )
 }
 
+const extraRooms = { '014': bechtelSpaces, '040': dabneySpaces, '051': hameetmanSpaces }
+
 export function campusRoom(code,level,staged) {
   if (code === '043') return fairchildRoom(level,staged)
-  const detail = code === '014' ? bechtelSpaces[level] : code === '051' ? hameetmanSpaces[level] : undefined
+  const detail = extraRooms[code]?.[level]
   const [title, w, d, h, build, color] = detail ?? plans[code]
   const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)),
-    code === '045' ? { finishes: galleryFinishes } : undefined)
+    code === '045' ? { finishes: galleryFinishes } :
+    code === '040' && detail ? { finishes: libraryFinishes } : undefined)
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
   const pavilion = code === '014' && !detail
@@ -205,12 +210,15 @@ export function campusRoom(code,level,staged) {
     exitTo: features.exitTo,
     leaveAt: features.leaveAt,
     court: features.court,
+    northSpawn: features.northSpawn,
+    stair: features.stair,
     spawn: { x: 0, z: d - 1.2, ...features.spawn },
     eyeHeight: features.rise && ((x, z) => features.rise(z, x) + 1.66),
     blocked: (x, z) => barrier(x, z, 0),
     blocksLabel: barrier,
     blocksLabelRay: features.blocksLabelRay,
     light(day, low, dir = [0, 1, 0]) {
+      if (features.windowless) day = .31
       kit.field.roomDay.value = day
       if (skylight) skylight.color.setScalar(0.09 + 0.91 * day)
       sky.intensity = code === '093' ? 2.08 : 1.14 + day * (open ? 0.83 : 0.52)
