@@ -12,7 +12,8 @@ import { directory } from '../src/directory'
 import { placeBuilding } from '../src/foundations'
 import { approaches } from '../src/wayfinding/approaches'
 import { areas, inArea } from '../src/rules/hide'
-import { crowding, doorsOf, families, judge } from '../scripts/hide-rules.mjs'
+import { crowding, doorsOf, families, footprint, judge } from '../scripts/hide-rules.mjs'
+import { gardenFloor } from '../src/world/associatesPlan'
 
 // The same preparation as src/main.js.
 const data = structuredClone(raw)
@@ -32,6 +33,10 @@ const { pieces } = cover
 const unplanted = ['wilson', 'catalina']
 
 describe('natural cover', () => {
+  test('the Garden of the Associates retains its open terrace, chairs and lower walk',()=>{
+    const overlaps=pieces.filter(p=>footprint(p).some(([x,z])=>gardenFloor(x,z)))
+    expect(overlaps.map(p=>p.id)).toEqual([])
+  })
   test('there is plenty of it, in every area', () => {
     expect(pieces.length).toBeGreaterThanOrEqual(130)
     for (const area of areas.filter((a) => !unplanted.includes(a.id))) {
@@ -45,6 +50,13 @@ describe('natural cover', () => {
 
   test('stands on soil, clear of paths, doors, cart stops and cart routes', () => {
     const wrong = judge(data, doorsOf(data, entries))
+    // Raw campus surfaces still label the table terrace as lawn.
+    for(const [x,z] of [[6.2,10.6],[18.96,14.37],[3,18]])
+      expect(wrong.clear(x,z)).toBe(false)
+    // The old lawns-5 hedge was outside the wall but inside the bench clearance.
+    const besideBench={kind:'hedge', shape:'bar', x:23.35, z:33.8, yaw:1.571, length:5, depth:.9, height:1.85,
+      pocket:[24.5,34.5,-3.142]}
+    expect(wrong(besideBench)).toContain('too close to the Garden of the Associates')
     const found = pieces.flatMap((p) => wrong(p).map((why) => `${p.id}: ${why}`))
     expect(found).toEqual([])
     // Painting the ground and indexing the campus takes a few seconds.

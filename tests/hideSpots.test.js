@@ -7,6 +7,7 @@ import { areas, inArea } from '../src/rules/hide'
 import { clearRay, readArea, sightOf } from '../src/rules/hideSight'
 import { parkingSpots } from '../src/cartStops'
 import { hiddenShare, readViews } from '../scripts/hide-reach.mjs'
+import { fromSolids } from '../scripts/hide-rules.mjs'
 
 // Mostly open grass, small courts and narrow strips hold fewer places.
 const fewest = { baxter: 8, chen: 12, wilson: 12, throop: 12, catalina: 8 }
@@ -43,6 +44,10 @@ describe.each(areas)('hiding places in $name', (area) => {
     for (const [i, spot] of spots.entries()) {
       expect(inArea(area, spot.x, spot.z), spot.id).toBe(true)
       expect(staticBlock(spot.x, spot.z), spot.id).toBe(false)
+      // Check the current geometry too. A stale playfield could still
+      // agree with a stale list after a planter or hedge has moved.
+      const close = cover.pieces.filter(p=>fromSolids(p,spot.x,spot.z)<.22)
+      expect(close.map(p=>p.id),spot.id).toEqual([])
       expect(ground(views, spot.x, spot.z)[0], spot.id).toBeLessThan(4)
       expect(Math.abs(ground(views, spot.x, spot.z)[1] - spot.y), spot.id).toBeLessThan(1.5)
       for (const [x, z] of parkingSpots) expect(Math.hypot(spot.x - x, spot.z - z), spot.id).toBeGreaterThan(2.2)

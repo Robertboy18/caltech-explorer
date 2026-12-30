@@ -4,6 +4,7 @@
 // `length` runs along local x, turned by `yaw` as three.js turns a box.
 import { inside } from '../src/geo.js'
 import { plantingMask } from '../src/planting.js'
+import { court } from '../src/world/associatesPlan.js'
 import { cartHalfLength, cartHalfWidth, parkingSpots } from '../src/cartStops.js'
 import { courses } from '../src/gameplay/activities/courses.js'
 import tourStops from '../src/gameplay/tours/stops.json'
@@ -183,6 +184,10 @@ export function judge(data, doors = doorsOf(data)) {
 
   // What is wrong with covering one point, cheapest questions first.
   function* faults(x, z) {
+    // This former lawn polygon includes the furnished terrace and steps.
+    if (x > court[0] - clearances.path && x < court[2] + clearances.path &&
+        z > court[1] - clearances.path && z < court[3] + clearances.path)
+      yield 'too close to the Garden of the Associates'
     if (!beds(x, z, 0).some((s) => fromSurface(s, x, z) === 0)) yield 'not on lawn, bed or shrub border'
     if (houses(x, z, 0).some((o) => inside(o.ring, x, z))) yield 'inside a building'
     if (mask(x, z, 0.1)) yield 'on paving'
