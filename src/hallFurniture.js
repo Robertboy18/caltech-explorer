@@ -1,3 +1,4 @@
+import { deskScreens } from './world/lookout'
 import { painted } from './roomKit'
 
 const white = '#e8e6e0',
@@ -48,27 +49,15 @@ function chair(kit, x, z, yaw, swivel = false, seats) {
 
 function carrels(kit) {
   const { box, solid, drum } = kit
+  const wrap = deskScreens(kit)
   // Library study photo. Navy laminate, translucent screens, birch edging
   // and task chairs. A row of bays looking north, with a break at the pier.
   for (let j = 0; j < 9; j++) {
     const x = (j < 5 ? -9.98 : -2.74) + (j % 5) * 1.37
-    box(x, 0.755, -6.817, 1.25, 0.042, 0.698, '#f4d6b2', 'wood')
-    box(x, 0.406, -7.123, 1.246, 0.58, 0.054, blue)
-    for (const sign of [-1, 1]) {
-      const a = x + sign * 0.605
-      box(a, 0.473, -6.411, 0.059, 0.551, 1.47, '#143373')
-      box(a, 0.755, -6.411, 0.064, 0.03, 1.477, '#f9e7cd')
-      box(a, 0.988, -6.411, 0.033, 0.451, 1.469, '#d7dbdd')
-      box(a, 1.213, -6.411, 0.032, 0.013, 1.437, white)
-      for (const z of [-7.07, -5.77]) {
-        box(a, 0.132, z, 0.069, 0.251, 0.069, white)
-        drum(a, 0.016, z, 0.056, 0.031, 0.056, ink)
-      }
-      box(a, 0.556, -5.683, 0.07, 1.075, 0.064, white)
-    }
-    box(x, 0.975, -7.139, 1.204, 0.427, 0.032, '#dfe2e0')
-    box(x, 0.783, -7.021, 0.234, 0.022, 0.075, '#777775', 'metal')
-    for (const a of [-0.054, 0.054]) drum(x + a, 0.797, -7.021, 0.031, 0.009, 0.031, ink)
+    box(x, 0.746, -6.79, 1.156, 0.042, 0.564, '#f4d6b2', 'wood')
+    wrap(x)
+    box(x, 0.777, -6.976, 0.234, 0.022, 0.075, '#777775', 'metal')
+    for (const a of [-0.054, 0.054]) drum(x + a, 0.791, -6.976, 0.031, 0.009, 0.031, ink)
     const offset = j === 2 ? 0 : 0.091 * Math.sin(2.19 * j)
     chair(kit, x + offset, -6.01 + offset, -offset * 1.42, true, kit.seats)
     solid(x, -6.404, 1.265, 1.489)

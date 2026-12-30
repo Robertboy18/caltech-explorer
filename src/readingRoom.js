@@ -1,3 +1,4 @@
+import { lookoutGlass, frostedFinish, lightGrid } from './world/lookout'
 import * as T from 'three'
 import { furniture } from './hallFurniture'
 import { painted, roomKit } from './roomKit'
@@ -28,7 +29,15 @@ function opening(x, y, w, h, r, path = new T.Path()) {
 
 // Three groups of five, just inside the existing external screens.
 // A continuous wall with actual rounded openings keeps corners clean in motion.
-function windows({ assembly, box }) {
+function windows({ assembly, box, panel, profile }) {
+  const glass = profile('Lookout pane', 'skyGlass', new T.PlaneGeometry(1.074, 2.129))
+  // Black lettering on the north glass, beside the break in the carrels.
+  panel(2.74, 1.29, -7.366, 0.86, 0.435, painted(432, 218, c => {
+    c.fillStyle = '#1a2124'
+    c.font = 'bold 95px Arial'
+    c.fillText('the', 14, 92)
+    c.fillText('Lookout', 14, 187)
+  })).name = 'The Lookout'
   const wall = new T.Shape()
   wall.moveTo(-11, 0)
   wall.lineTo(-11, 3.2)
@@ -71,7 +80,7 @@ function windows({ assembly, box }) {
     for (const group of [-1, 0, 1])
       for (let j = -2; j <= 2; j++) {
         const x = group * 7.24 + j * 1.37
-        box(x, 1.916, z + side * 0.132, 1.074, 2.129, 0.016, '#a4cfe8', 'glass')
+        glass(x, 1.916, z + side * 0.132, '#ffffff', side < 0 ? 0 : pi)
         const blind =
           side > 0 ? [0, 0.23, 0.84, 0.31, 0.08, 0.56][Math.abs(j + group * 3 + 41) % 6] : 0.014
         if (blind > 0.02) {
@@ -89,12 +98,12 @@ function ceiling({ box, drum }) {
   for (let j = -18; j <= 18; j++) box(j * 0.61, 3.131, 0, 0.006, 0.001, 14.79, '#dadad8')
   for (let k = -6; k <= 6; k++) box(0, 3.131, k * 1.22, 21.99, 0.0014, 0.006, '#dadad8')
   for (let j = -5; j <= 5; j++) {
-    const x = 1.83 * j
+    const x = lightGrid.x * j
     for (let k = -3; k <= 3; k++) {
-      const z = k * 1.95
+      const z = k * lightGrid.z
       if (Math.abs(x) < 3.9 && Math.abs(z) < 2.74) continue
       box(x, 3.113, z, 1.226, 0.046, 0.33, '#797874')
-      box(x, 3.09, z, 1.16, 0.019, 0.272, '#fff4d9', 'light')
+      box(x, lightGrid.y + 0.01, z, lightGrid.w, 0.019, lightGrid.d, '#fff4d9', 'light')
       for (const end of [-1, 1]) box(x + end * 0.598, 3.086, z, 0.03, 0.012, 0.28, '#515252')
     }
   }
@@ -251,7 +260,10 @@ function carpet(kit) {
 }
 
 export function readingRoom() {
-  const kit = roomKit(3209)
+  const daylight = { value: 1 }
+  const kit = roomKit(3209, {
+    finishes: { skyGlass: () => lookoutGlass(daylight), frost: frostedFinish },
+  })
   const { scene, blocked, seats } = kit
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 64)
   scene.background = new T.Color('#cfdaed')
@@ -259,7 +271,7 @@ export function readingRoom() {
   ceiling(kit)
   core(kit)
   furniture(kit)
-  kit.finish()
+  kit.finish(kit.assembly, [[0, 1.916, -7.265, 21.6, 2.13, 0], [2, 1.916, 7.265, 17.6, 2.13, pi]])
   const floor = carpet(kit)
   const bounce = new T.HemisphereLight(0xfffbf1, 0xe9d8c3, 1.24)
   const north = new T.DirectionalLight(0xe3edff, 1.76)
@@ -283,6 +295,8 @@ export function readingRoom() {
     blocked: (x,z) => occupied(x,z),
     blocksLabel: occupied,
     light(day, low, dir = [0, 1, 0]) {
+      daylight.value = day
+      kit.field.roomDay.value = day
       bounce.intensity = 1.383 + day * 0.28
       north.intensity = 0.09 + day * 1.066
       west.intensity = 0.581 + day * 0.225
