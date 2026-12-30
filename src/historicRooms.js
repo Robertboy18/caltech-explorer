@@ -4,55 +4,14 @@ import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
 import { eventChair, galleryEnds, gardenWindows, hanging, hearth } from './world/dabneyHall'
+import { stacks } from './world/bookcases'
+
+export { stacks }
+
 const pi = Math.PI,
   oak = '#9b6241',
   walnut = '#67412a',
   brass = '#c09752'
-
-// The spines are drawn once per bookcase style. Shelf edges and uprights
-// remain three-dimensional at grazing angles. A room owns the shared maps.
-export function stacks(k, rows, old = false, colors) {
-  const height = rows * 0.38 + 0.1,
-    wood = old ? walnut : oak
-  const textures = Array.from({ length: 3 }, () =>
-    painted(384, rows * 90, (c, w) => {
-      const palette = colors ?? (old
-        ? ['#803d26', '#543427', '#815526', '#41251e', '#a4613b', '#673421']
-        : ['#943734', '#2d3846', '#79664b', '#e4cca6', '#486662', '#31435e', '#45352d'])
-      c.fillStyle = '#201613'
-      c.fillRect(0, 0, w, rows * 90)
-      for (let i = 0; i < rows; i++) {
-        for (let x = 0; x < w;) {
-          const t = 10 + k.random() * 18,
-            h = (old ? 72 : 50) + k.random() * (old ? 12 : 33)
-          const y = (i + 1) * 90 - h
-          c.fillStyle = palette[Math.floor(k.random() * palette.length)]
-          c.fillRect(x, y, t - 1, h)
-          c.fillStyle = '#ffffff19'
-          c.fillRect(x + 1, y, 2, h)
-          c.fillStyle = old ? '#d1a369' : '#e8d8b4'
-          for (const dy of old ? [5, 9, 21, h - 9, h - 6] : [h - 16, h - 12])
-            c.fillRect(x + 1, y + dy, t - 3, 1.6)
-          x += t
-        }
-      }
-    }),
-  )
-  return (x, z, yaw, n) => {
-    const { box, panel, solid } = k.fixture(x, z, yaw)
-    solid(0, 0, n, 0.39)
-    box(0, height / 2, 0, n, height, 0.38, wood, 'wood')
-    for (let j = 0; j < n; j++) {
-      const u = j - (n - 1) / 2
-      panel(u, height / 2, 0.197, 0.96, height - 0.1, textures[j % 3], 0).material.color.setScalar(
-        old ? 0.61 : 0.71,
-      )
-      box(u - 0.49, height / 2, 0.195, 0.06, height, 0.112, wood, 'wood')
-    }
-    for (let j = 0; j <= rows; j++) box(0, 0.05 + j * 0.38, 0.207, n, 0.042, 0.088, wood)
-    box(0, height, 0.04, n + 0.07, 0.08, 0.56, wood, 'wood')
-  }
-}
 
 function lamp(k, x, z, y) {
   k.drum(x, y + 0.016, z, 0.27, 0.033, 0.27, brass, 'metal')

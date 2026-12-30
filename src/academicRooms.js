@@ -1,5 +1,5 @@
 import { bench, table, chair, chandelier } from './roomFurniture'
-import { stacks } from './historicRooms'
+import { stacks } from './world/bookcases'
 import {
   sides,
   walnut,
