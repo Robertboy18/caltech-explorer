@@ -1,4 +1,5 @@
 import { cloisterBack, crossVault } from './cloister'
+import { flemingStone } from './world/flemingStone'
 
 // Interior wall lines follow the steps in Facilities Path polygons 1710
 // and 1711. The north opening at Fleming is aligned to the filmed entrance.
@@ -142,7 +143,7 @@ function sconce(b, x, y, z) {
       0.84 * a,
     )
   }
-  b.box(x, h - 0.621, z - 0.214, 0.029, 0.029, 0.366, iron, 0, 0, -0.04)
+  b.box(x, h - 0.621, z - 0.267, 0.029, 0.029, 0.466, iron, 0, 0, -0.04)
   b.cyl(x, h - 0.546, v, 0.03, 0.671, iron)
   for (const j of [-1, 0, 1]) b.cyl(x, h - 0.41 + j * 0.073, v, 0.049, 0.032, iron)
   b.cyl(x, h + 0.458, v, 0.021, 0.24, iron)
@@ -239,63 +240,7 @@ function surround(b, house, y) {
     ])
       box(0, h, w, 0.082, d / 2, d, h > 5 ? rim : ashlar)
   } else {
-    // The parted segmental pediment at Fleming holds a tall date tablet.
-    for (const s of [-1, 1]) {
-      box(s * 1.186, 4.51, 0.674, 0.164, 0.165, 0.39, ashlar)
-      box(s * 1.186, 4.62, 0.753, 0.058, 0.197, 0.418, rim)
-      for (let i = 0; i < 15; i++) {
-        const a = 0.157 + i * 0.038
-        box(
-          s * 2.31 * Math.sin(a),
-          2.85 + 2.31 * Math.cos(a),
-          0.096,
-          0.222,
-          0.206,
-          0.39,
-          ashlar,
-          -s * a,
-        )
-        box(
-          s * 2.437 * Math.sin(a),
-          2.85 + 2.437 * Math.cos(a),
-          0.102,
-          0.062,
-          0.228,
-          0.501,
-          rim,
-          -s * a,
-        )
-      }
-      for (let i = 0; i < 13; i++) {
-        const a = i * 0.409
-        const r = 0.143 - i * 0.007
-        box(
-          s * (0.502 + r * Math.cos(a)),
-          4.635 + r * Math.sin(a),
-          0.048,
-          r * 0.455,
-          0.22,
-          0.104,
-          rim,
-          s * a,
-        )
-      }
-    }
-    for (let j = -12; j <= 12; j++) {
-      const u = j * 0.068
-      box(
-        u,
-        4.259 + 0.253 * u * u,
-        0.097,
-        0.062,
-        0.201,
-        0.089,
-        j % 2 ? ashlar : rim,
-        Math.atan(0.506 * u),
-      )
-    }
-    box(0, 4.908, 0.825, 1.036, 0.22, 0.308, ashlar)
-    box(0, 4.908, 0.724, 0.954, 0.378, 0.05, rim)
+    flemingStone(b, x, y, z)
   }
 }
 
