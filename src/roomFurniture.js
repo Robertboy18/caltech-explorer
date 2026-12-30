@@ -45,8 +45,13 @@ export function chair(k, x, z, yaw, color, wood = false) {
   rounded(0, 0.45, 0, 0.49, 0.08, 0.48, color, cover)
   rounded(0, 0.782, -0.226, 0.48, wood ? 0.115 : 0.37, 0.063, color, cover, 0, -0.12)
   if (wood) for (let i = -2; i <= 2; i++) box(0.084 * i, 0.635, -0.213, 0.028, 0.32, 0.031, color, 'wood')
-  for (const s of [-1, 1])
-    for (const t of [-1, 1]) box(0.188 * s, 0.224, 0.19 * t, 0.036, 0.45, 0.036, wood ? color : black, wood ? 'wood' : 'matte')
+  // Reuse the rear legs as uprights. The wood variant has its own slats.
+  const leg = (s, v, height) =>
+    box(.188 * s, height / 2, v, .036, height, .036, wood ? color : black, wood ? 'wood' : 'matte')
+  for (const s of [-1, 1]) {
+    leg(s, wood ? -.19 : -.208, wood ? .45 : .72)
+    leg(s, .19, .45)
+  }
   k.seats.push({ x, z, y: 1.19, yaw: pi - yaw })
 }
 
