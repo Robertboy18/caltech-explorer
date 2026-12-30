@@ -1,4 +1,5 @@
 import { painted } from './roomKit'
+import { galcitBalloon } from './world/galcitBalloon'
 import { table, bench, chair } from './roomFurniture'
 import { sides, cream, steel, walnut, gardenWindow, roundSet, circle } from './roomDetails'
 const pi = Math.PI
@@ -184,24 +185,7 @@ export function guggenheim(k) {
       k.drum(4.28 * s, h / 2, z, 0.58, h, 0.58, '#a7a091')
       k.solid(4.28 * s, z, 0.58, 0.58)
     }
-  const silk = '#eed8a2'
-  // The translucent balloon has narrow gores and a small suspended payload.
-  for (let i = 0; i < 40; i++) {
-    const a = (i * pi) / 20
-    k.oval(
-      0.87 * Math.sin(a),
-      3.91,
-      -1.49 + 0.87 * Math.cos(a),
-      0.46,
-      2.45,
-      1.37,
-      i % 2 ? silk : '#f3e1b8',
-      'matte',
-      a,
-    )
-  }
-  k.drum(0, 5.61, -1.49, 0.021, 1.96, 0.021, steel)
-  k.cone(0, 2.69, -1.49, 0.32, 0.32, 0.32, walnut)
+  galcitBalloon(k)
   k.panel(
     -w + 0.07,
     1.68,
@@ -226,8 +210,8 @@ export function guggenheim(k) {
     const x = 0.106 + j * 0.595
     box(x, 0.479, -d + 0.44, 0.587, 0.923, 0.689, '#dba264', 'wood')
     box(x, 1.868, -d + 0.267, 0.587, 0.857, 0.36, '#e1b477', 'wood')
-    box(x + 0.186, 0.803, -d + 0.802, 0.035, 0.126, 0.026, steel)
-    box(x + 0.186, 1.591, -d + 0.457, 0.021, 0.122, 0.027, steel)
+    box(x + 0.186, 0.803, -d + 0.796, 0.035, 0.126, 0.026, steel, 'metal')
+    box(x + 0.186, 1.591, -d + 0.459, 0.021, 0.122, 0.027, steel, 'metal')
   }
   box(1.594, 0.953, -d + 0.463, 3.63, 0.063, 0.754, '#464036')
   k.solid(1.594, -d + 0.463, 3.63, 0.754)
@@ -235,9 +219,10 @@ export function guggenheim(k) {
   for (const s of sides) chair(k, -1.91 + s * 0.46, -4.75, pi, '#657868')
   table(k, 1.75, -4.65, 2.311, 0.895, 0.933, '#978778')
   box(1.75, 2.28, -4.65, 2.16, 0.131, 0.159, '#fff5dc', 'light')
-  for (const s of sides) k.drum(1.75 + s * 0.886, 2.946, -4.65, 0.016, 1.33, 0.016, steel)
+  for (const s of sides) k.drum(1.75 + s * 0.886, (h + 2.28) / 2, -4.65, .016, h - 2.28, .016, steel, 'metal')
   box(2.93, 0.64, 2.4, 0.72, 1.28, 0.72, walnut, 'wood')
   k.solid(2.93, 2.4, 0.72, 0.72)
+  box(2.93, 1.32, 2.4, .48, .088, .43, '#3f3933', 'metal')
   k.oval(2.93, 1.48, 2.4, 0.58, 0.29, 0.37, '#514735', 'metal')
   k.oval(2.93, 1.76, 2.4, 0.32, 0.45, 0.33, '#504831', 'metal')
   return { spawn: { x: 0.91, z: 4.52, yaw: -0.26, pitch: 0.235 } }

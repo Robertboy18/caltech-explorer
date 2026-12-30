@@ -6,6 +6,7 @@ import { einstein, feynman } from './historyRooms'
 import { mooreLab } from './mooreLab'
 import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
+import { balloonFinishes } from './world/galcitBalloon'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
 import { gates, dabney, gutenberg } from './historicRooms'
@@ -95,7 +96,8 @@ export function campusRoom(code,level,staged) {
   if (code === '043') return fairchildRoom(level,staged)
   const detail = code === '014' ? bechtelSpaces[level] : code === '051' ? hameetmanSpaces[level] : undefined
   const [title, w, d, h, build, color] = detail ?? plans[code]
-  const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)))
+  const kit = roomKit(31415 + (code === '096C' ? 960 : code === 'einstein' ? 1931 : Number(code)),
+    code === '045' ? { finishes: balloonFinishes } : undefined)
   const { box, scene, blocked, seats, random } = kit
   const open = code === '016' || code === '019'
   const pavilion = code === '014' && !detail
