@@ -1,6 +1,7 @@
 import { profiles } from './profiles'
 import { facade } from './campus'
 import { grasses } from './commons'
+import { dabneyEntrance, dabneyRails } from './dabneyEntrance'
 
 const stone = '#c2b49c',
   light = '#dfd2b9',
@@ -151,19 +152,28 @@ export function historicFront(b, o, x, z, X, Z, ground) {
           i % 3 ? stone : '#bcaf97',
         )
       }
+      if (!courtyard && !south) continue
       box(s * 1.33, 3.94, 0.5, 0.42, 0.54, 0.54, shadow)
       box(s * 1.74, 3, 0.56, 0.23, 0.52, 0.25, iron)
       box(s * 1.74, 3, 0.58, 0.16, 0.34, 0.28, '#ecd2a0')
       box(s * 1.74, 3.28, 0.5, 0.33, 0.08, 0.34, iron)
       if (south) continue // Existing arcade landing and east stair.
       box(s * 2.57, 0.43, 1.33, 0.58, 1.32, 2.66, stone)
-      for (const r of [0.94, 2.36])
-        b.cyl(...pt(s * 1.2, 1.47 - r * 0.29, r), 0.026, 0.86, iron)
-      b.box(...pt(s * 1.2, 1.41, 1.65), 0.048, 0.05, 1.63, iron, t, 0, 0.29)
     }
-    box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
+    if (!south) {
+      dabneyRails(b, { box, pt }, t)
+      tread(0, 0.73, 0.64, 4.57, 1.3, '#954e37')
+      for (let j = 0; j < 4; j++)
+        tread(0, 0.73 - (j + 1) * 0.16, 1.46 + j * 0.36, 4.57, 0.365, '#ad5e40')
+    }
+    if (south || courtyard) box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
+    else box(0, 5.439, 0.13, 2.07, 3.172, 0.24, stone)
     windowBay(0, 5.55, 1.91, 2.1, 6, 5, shadow, 0.3)
     windowBay(0, 8.44, 2.12, 1.48, 6, 4, teal)
+    if (!south && !courtyard) {
+      dabneyEntrance(b, { box, pt }, t, arc)
+      return true
+    }
     // The arcade floor is already level with the threshold.
     const drop = south ? .72 : 0
     box(0, 1.93-drop/2, 0.31, 1.97, 2.42+drop, 0.14, '#31231d')
@@ -186,10 +196,6 @@ export function historicFront(b, o, x, z, X, Z, ground) {
         0.17,
         stone,
       )
-    if(south) return true
-    tread(0, 0.73, 0.64, 4.57, 1.3, '#954e37')
-    for (let j = 0; j < 4; j++)
-      tread(0, 0.73 - (j + 1) * 0.16, 1.46 + j * 0.36, 4.57, 0.365, '#ad5e40')
     return true
   }
 

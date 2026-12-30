@@ -106,7 +106,7 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   const rows = painted.filter(p => p.canvas === sheet)
   const newPlates = ['CRELLIN','CHURCH','1966', 'ANDREW & PEGGY CHERNG', 'DEPARTMENT OF',
     'MEDICAL ENGINEERING', 'GATES · THOMAS', 'LABORATORY OF ENGINEERING',
-    'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE']
+    'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE', 'DABNEY HALL', 'OF THE HUMANITIES']
   // The north Linde plaque repeats all three lines of the west inscription.
   const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]))
@@ -171,7 +171,10 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   expect(atlas.material.alphaTest).toBeGreaterThan(0)
   expect(atlas.material.transparent).toBe(true)
   const rows = painted.filter(p => p.canvas === texture)
-  expect(rows).toHaveLength(45)
+  expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
+  expect(rows.filter(p => p.args[0] === 'OF THE HUMANITIES')).toHaveLength(1)
+  expect(painted.filter(p => p.args[0] === 'DABNEY HALL OF THE HUMANITIES')).toHaveLength(0)
+  expect(rows).toHaveLength(47)
   const houses = rows.filter(p => ['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'].includes(p.args[0]))
   expect(houses.map(p => p.args[0])).toEqual(['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'])
   expect(rows.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')).toHaveLength(1)
@@ -188,7 +191,7 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
     }
     rects.push({l, r, b, t, index:i/4})
   }
-  expect(rects).toHaveLength(26)
+  expect(rects).toHaveLength(27)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {

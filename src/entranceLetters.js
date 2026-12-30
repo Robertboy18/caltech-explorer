@@ -3,6 +3,7 @@ import { lindeFace, lindeSill, lindeAxis } from './bridgePlan'
 import { datedCorner } from './hallPlan'
 import { keckPlaque } from './keckApproach'
 import { houses } from './housePortals'
+import { dabneyLettering } from './dabneyEntrance'
 
 // Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
@@ -83,7 +84,10 @@ export function entranceLetters(scene, buildings, ground) {
     ['IN HONOR OF W.M. KECK JR.'], '#443d34', 'center', 'sans-serif')
   // South Holliston, from the film at 316.7 and 321.5 seconds. Leave
   // enough gutter around the smaller lines for their distant mip levels.
-  label([1144,419,392,69], [197.1,base('094',195,-221)+3.315,-225.17], 1.47,.24,Math.PI/2,
+  const dabney = dabneyLettering(ground)
+  label([1144,384,286,51], dabney.point, 2.076, .376, dabney.yaw,
+    ['DABNEY HALL', 'OF THE HUMANITIES'], '#514637')
+  label([1144,440,392,69], [197.1,base('094',195,-221)+3.315,-225.17], 1.47,.24,Math.PI/2,
     ['STEELE HOUSE'], '#363632', 'center', 'sans-serif', 'bold ')
   label([1560,374,294,128], [206.712,3.85,-185.095], 2.06,.895,Math.PI/2,
     ['CENTRAL','ENGINEERING','SERVICES'], '#4b4740', 'right', 'sans-serif', 'bold ')
