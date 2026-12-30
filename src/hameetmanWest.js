@@ -95,6 +95,9 @@ export function westStair(b, base, clear, ground) {
   b.contacts?.box(113.91,49.34,.19,run,0,floor-.14,base+9)
   // Two pull bars, the kick plates and the low, divided hood.
   glass(opening, south, 2.45, 3.05, 114.118)
+  // Narrow metal reveals between the sidelights and inset door frame.
+  for (const [a, b] of [[opening, 51.08], [53.23, south]])
+    box(114.074, 1.23, (a + b) / 2, .102, 2.46, b - a, bronze)
   for (const z of [51.08, 52.155, 53.23]) box(114.103, 1.23, z, .09, 2.46, .066, bronze)
   for (const side of [-1, 1]) {
     const z = 52.155 + side * .5375

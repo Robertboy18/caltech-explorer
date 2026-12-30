@@ -1,3 +1,4 @@
+import { stairwell } from './world/hameetmanStair'
 import { marketHanging } from './marketHanging'
 import { painted } from './roomKit'
 import { marketDoor, patioGlass } from './marketDoor'
@@ -208,21 +209,42 @@ export function storeLobby(kit) {
   exchange(kit)
   // The ground-floor drawing puts the stair on the west side of the
   // approach to the store. Keep access to the upper flight out of scope.
-  box(8.72, 2.1, -13.97, 5.92, 4.2, 0.171, white)
-  box(10.65, 2.1, -17.97, 0.18, 4.2, 8.1, '#e0dfd9')
-  box(8.73, 0.077, -14.084, 5.95, 0.15, 0.074, dark)
-  solid(9.68, -17.69, 1.77, 6.95)
-  for (let i = 0; i < 21; i++) {
-    const z = -20.88 + 0.299 * i
-    box(9.68, 0.092 + i * 0.183, z, 1.809, 0.189, 0.302, '#c4bfb5')
-    box(9.68, 0.174 + i * 0.183, z - 0.124, 1.812, 0.03, 0.052, '#726d67')
-    if (i % 3 === 0) drum(8.862, 0.654 + i * 0.183, z, 0.043, 0.952, 0.043, silver, 'metal')
+  const bay = kit.fixture(7.94, -18.54, -half)
+  const west = stairwell(bay, 0)
+  box(9.21, 2.1, -13.97, 6.9, 4.2, .171, white)
+  box(10.63, 3.95, -21.939, 3.83, 7.9, .16, white)
+  // Tie the head of the upper flight back to the gallery and shop wall.
+  box(10.66, 4.113, -21.268, 3.75, .174, 1.184, ash)
+  for (const x of [8.88, 10.51, 11.91, 12.36])
+    box(x, 4.674, -20.705, .043, .95, .043, dark, 'metal')
+  for (const [x, length] of [[9.695, 1.63], [12.135, .45]]) {
+    box(x, 5.15, -20.705, length, .058, .065, dark, 'metal')
+    for (let j = 1; j <= 8; j++)
+      box(x, 4.2 + j * .106, -20.705, length, .011, .011, silver, 'metal')
   }
-  box(8.862, 2.97, -17.89, 0.063, 0.078, 7.23, silver, 'metal', 0, -0.549)
-  box(9.68, 1.872, -17.89, 1.819, 0.153, 7.31, '#686666', 'matte', 0, -0.549)
+  for (const x of [10.51, 11.91]) {
+    box(x, 5.15, -20.171, .064, .058, 1.108, dark, 'metal')
+    // The upper handrails finish above the top step.
+    box(x, 5.061, -19.64, .062, .186, .064, dark, 'metal')
+    for (let j = 1; j <= 8; j++)
+      box(x, 4.2 + j * .106, -20.171, .011, .011, 1.071, silver, 'metal')
+  }
+  box(12.6, 3.95, -17.98, .12, 7.9, 8.01, white)
+  // The glass and the return sit in a double-height opening. Wrap
+  // the other three sides up to the high roof, outside the walking area.
+  box(10.62, 3.95, -14.135, 3.96, 7.9, .19, white)
+  box(8.69, 6.055, -18, .17, 3.75, 7.88, white)
+  box(10.62, 7.95, -18, 4.045, .19, 7.89, ash)
+  box(8.726, 4.156, -17.94, .183, .309, 7.81, dark)
+  box(12.16, -.053, -17.98, .89, .094, 8.01, '#aeaaa3')
+  box(8.73, .077, -14.084, 5.95, .15, .074, dark)
+  solid(9.68, -17.69, 1.77, 6.95)
+  // Steel stanchions beneath the low end keep the aisle edge visible.
+  box(8.87, .462, -16.37, .045, .045, 4.17, dark, 'metal')
+  for (const z of [-14.31, -18.43]) box(8.87, .228, z, .045, .456, .045, dark, 'metal')
   for (let j = 0; j < 3; j++) {
     const z = -15.53 - j * 2.202
-    box(7.89, 3.91, z, 5.35, 0.36, 0.18, ash)
+    box(6.934, 3.91, z, 3.438, 0.36, 0.18, ash)
     box(7.21, 3.31, z, 2.16, 0.093, 0.108, silver)
     box(7.21, 3.254, z, 2.136, 0.022, 0.109, '#fff5df', 'light')
   }
@@ -314,4 +336,5 @@ export function storeLobby(kit) {
   for (let j = 0; j < 2; j++) {
     box(5.522, 3.613, -22.52 - 0.988 * j, 4.95, 0.047, 0.149, '#fff5e3', 'light')
   }
+  return day => west.material.color.setScalar(.095 + .905 * day)
 }

@@ -22,7 +22,9 @@ const pi = Math.PI
 
 function shell({ box, drum, solid, panel }) {
   const frame = '#29292a'
-  box(4.2, 4.28, -8.2, 15.3, 0.21, 27.4, '#272629')
+  // End the lower deck at the gallery edge beside the Caltech Store.
+  box(2.6, 4.28, -8.2, 12.1, .21, 27.4, '#272629')
+  box(10.25, 4.28, -4.3, 3.2, .21, 19.6, '#272629')
   // Folded ribs of the dark exposed deck, behind the suspended lights.
   for (let j = 0; j < 85; j++) box(1.27, 4.139, 5.2 - j * 0.32, 9.14, 0.075, 0.106, '#3e3d40')
   // The lounge opens up to the south. A service wall separates the C-store.
@@ -435,7 +437,7 @@ export function* redDoor(base) {
     const patrons = seating(kit)
     studyDetails(kit)
     serviceLine(kit, menu)
-    storeLobby(kit)
+    const westWindow = storeLobby(kit)
     yield
     const people = diningCrowd(kit.assembly, patrons, [[4.477, -0.58, -0.917]])
     const serve = counterService(kit.assembly)
@@ -447,14 +449,14 @@ export function* redDoor(base) {
     scenery.traverse((o) => o.layers.set(2))
     yield
     const floor = polishedFloor(kit, -3.32, -22, 15.08, 27.41, marketSlab)
-    room = openMarket(kit, people, serve, finishes, scenery, patio, floor)
+    room = openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow)
     return room
   } finally {
     if (!room) kit.dispose()
   }
 }
 
-function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
+function openMarket(kit, people, serve, finishes, scenery, patio, floor, westWindow) {
   const { scene, assembly: model, blocked, seats, dispose } = kit
   lightMarket(finishes, floor)
   const cam = new T.PerspectiveCamera(68, 1, 0.035, 82)
@@ -481,6 +483,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
     people(day, cam)
     floor.update(diffuse, low, cloud > .8 ? [0, 1, 0] : dir)
     patio(day, cloud)
+    westWindow(diffuse)
     sky.intensity = 1.03 + 0.53 * day
     fill.intensity = 0.13 + diffuse * 1.15
     sun.position.set(-dir[0], dir[1], -dir[2])
@@ -524,6 +527,7 @@ function openMarket(kit, people, serve, finishes, scenery, patio, floor) {
     // Daylight through the glass is dimmer than direct outdoor light.
     windowLight(day) {
       people(day)
+      westWindow(day)
       floor.update(day, true, [0, 1, 0])
       serve(null)
       probe.clear()

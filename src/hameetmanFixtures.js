@@ -109,7 +109,7 @@ export function glazing(k, x, z, yaw, width, sill, top, divisions, view = 'garde
     }
     c.fillStyle = '#a0b287'
     c.fillRect(0, 183, w, 31)
-    const pitch = view === 'landing' ? 32 : 42
+    const pitch = 42
     for (let i = -18; i < w; i += pitch) {
       c.fillStyle = '#e9ddc5'
       c.fillRect(i, 63, pitch, 122)
@@ -143,10 +143,8 @@ export function glazing(k, x, z, yaw, width, sill, top, divisions, view = 'garde
       }
     }
     for (let x = 0; x < w + 24; x += 32) canopy(x, 178, 17, 56)
-    // The landing looks down over a sunlit façade framed by foliage.
     const trees = []
-    if (view === 'landing') trees.push(w + 32)
-    else for (let x = 20 + k.random() * 72; x < w + 52; x += 134 + 86 * k.random()) trees.push(x)
+    for (let x = 20 + k.random() * 72; x < w + 52; x += 134 + 86 * k.random()) trees.push(x)
     for (const x of trees) {
       c.fillStyle = '#71624c'
       c.fillRect(x - 4, 40, 8, 158)

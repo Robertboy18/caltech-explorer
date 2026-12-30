@@ -1,3 +1,4 @@
+import { stairwell, storey } from './world/hameetmanStair'
 import { painted } from './roomKit'
 import { bench } from './roomFurniture'
 import { glazing, services } from './hameetmanFixtures'
@@ -9,7 +10,7 @@ const orange = '#ea6c20'
 const pi = Math.PI
 
 function storeType(text, color) {
-  return painted(text.length === 1 ? 88 : 512, 110, (c, w, h) => {
+  return painted(text.length === 1 ? 88 : text.length === 4 ? 238 : 512, 110, (c, w, h) => {
     c.fillStyle = color
     c.font = 'bold 91px sans-serif'
     c.textAlign = 'center'
@@ -179,37 +180,31 @@ export function overlook(k) {
     box(x, h - .28, -.698, .49, .31, .048, '#aca8a0')
     for (let i = -2; i <= 2; i++) box(x, h - .28 + .05 * i, -.67, .441, .028, .016, '#65625c')
   }
-  glazing(k, .49, -d, 0, 7.3, -3.41, 3.41, 5, 'landing')
+  k.dayPanes.push(stairwell(k, -storey))
   glazing(k, w, -2.82, -pi / 2, .402, .68, 3.25, 1)
   box(w - .093, 2.41, -2.82, .095, .049, .402, ink)
-  for (const y of [-1.51, 1.91]) box(.49, y, -d + .092, 7.3, .055, .062, dark, 'metal')
-  for (let i = 0; i < 32; i++) box(-3.107 + .229 * i, 0, -d + .161, .026, 6.94, .073, '#9f9990', 'metal')
   // Cut the well on the floor mesh grid (48 intervals per direction).
   const left = -w / 2, front = d / 6
   solid((w + left) / 2, (front - d) / 2, w - left, front + d, false)
   rail(k, left, (front - d) / 2, front + d, pi / 2)
   rail(k, (w + left) / 2, front, w - left, 0)
-  box(left, -1.76, (front - d) / 2, .128, 3.52, front + d, '#c6c0b6')
-  box((w + left) / 2, -1.76, front, w - left, 3.52, .129, '#c6c0b6')
-  box(w - .062, -1.76, (front - d) / 2, .127, 3.52, front + d, '#c6c0b6')
-  box(.5, -1.83, -d + .01, 7.95, 3.67, .037, '#c6c0b6')
-  for (let i = 0; i < 11; i++) {
-    const x = left + 1.24 + i * .293, y = -.136 - i * .17
-    box(x, y, -1.14, .296, .164, 1.38, '#95928a')
-    for (const s of [-1, 1]) {
-      const z = -1.14 + s * .69
-      if (i % 2 === 0) box(x, y + .537, z, .032, 1.01, .032, ink)
-    }
+  const half = storey / 2
+  box(left, -half, (front - d) / 2, .128, storey, front + d, '#c6c0b6')
+  box((w + left) / 2, -half, front, w - left, storey, .129, '#c6c0b6')
+  box(w - .044, -half, (front - d) / 2, .094, storey, front + d, '#c6c0b6')
+  box(.5, -half, -d + .01, 7.95, storey, .037, '#c6c0b6')
+  // Suspended lightbox at the stair head, separate from the room exit.
+  for (const x of [-1.88, -1.44]) drum(x, h - .52, -3.13, .014, .954, .014, ink)
+  box(-1.66, h - 1.034, -3.13, .641, .094, .117, dark, 'metal')
+  box(-1.66, h - 1.2, -3.13, .546, .249, .066, '#234d3e')
+  k.panel(-1.66, h - 1.2, -3.09, .454, .198, storeType('EXIT', '#87ffc6'))
+  for (const x of [-3.54, -1.61, .35, 2.29, 4.2]) {
+    box(x, h - .21, 1.96, .083, .25, 5.25, '#363538')
+    box(x, h - .34, 1.96, .15, .03, 5.25, dark)
   }
-  for (const s of [-1, 1]) {
-    const z = -1.14 + s * .69
-    box(.51, -1.14, z, 3.75, .18, .077, dark, 'metal', 0, 0, -.527)
-    box(.51, .06, z, 3.75, .062, .062, dark, 'metal', 0, 0, -.527)
-    for (let i = 1; i <= 7; i++)
-      box(.51, .06 - i * .123, z, 3.41, .011, .011, '#797979', 'metal', 0, 0, -.527)
-  }
-  box(-1.664, -.064, -1.14, 1.23, .129, 1.42, '#97938d')
-  box(3.173, -1.96, -1.14, 2.433, .132, 1.42, '#99938b')
+  for (let j = 0; j < 44; j++)
+    box(-4.3 + j * .2, h - .117, 1.96, .052, .068, 5.25, '#333236')
+  box(0, h - .29, -3.705, w * 2, .095, .095, '#3d3a36')
   // Pendant shades over the void and a two-part lounge seat by the rail.
   for (const [x, y] of [[1.14, 2.32], [1.98, 2.61], [3.08, 2.02]]) {
     drum(x, (h + y) / 2, -2.96, .014, h - y, .014, ink)
@@ -231,5 +226,5 @@ export function overlook(k) {
   k.panel(-w + .208, 1.43, .264, .103, .125, storeType('2', '#f7f4eb'), pi / 2)
   box(-w + .074, 1.12, .596, .056, .214, .11, '#656263')
   meetingPartition(k)
-  return { ramp: (x, z) => x > left + .01 && z < front - .01 ? -3.48 : 0 }
+  return { ramp: (x, z) => x > left + .01 && z < front - .01 ? -storey : 0 }
 }
