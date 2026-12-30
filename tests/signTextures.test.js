@@ -106,7 +106,8 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
   const rows = painted.filter(p => p.canvas === sheet)
   const newPlates = ['CRELLIN','CHURCH','1966', 'ANDREW & PEGGY CHERNG', 'DEPARTMENT OF',
     'MEDICAL ENGINEERING', 'GATES · THOMAS', 'LABORATORY OF ENGINEERING',
-    'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE', 'DABNEY HALL', 'OF THE HUMANITIES']
+    'FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE', 'DABNEY HALL', 'OF THE HUMANITIES',
+    'WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
   // The north Linde plaque repeats all three lines of the west inscription.
   const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]))
@@ -174,7 +175,9 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
   expect(rows.filter(p => p.args[0] === 'OF THE HUMANITIES')).toHaveLength(1)
   expect(painted.filter(p => p.args[0] === 'DABNEY HALL OF THE HUMANITIES')).toHaveLength(0)
-  expect(rows).toHaveLength(47)
+  expect(rows).toHaveLength(50)
+  const biology = ['WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
+  expect(rows.map(p => p.args[0]).filter(line => biology.includes(line))).toEqual(biology)
   const houses = rows.filter(p => ['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'].includes(p.args[0]))
   expect(houses.map(p => p.args[0])).toEqual(['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'])
   expect(rows.filter(p => p.args[0] === 'ANDREW & PEGGY CHERNG')).toHaveLength(1)
@@ -191,7 +194,7 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
     }
     rects.push({l, r, b, t, index:i/4})
   }
-  expect(rects).toHaveLength(27)
+  expect(rects).toHaveLength(28)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {

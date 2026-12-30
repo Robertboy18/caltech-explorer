@@ -18,12 +18,15 @@ test('raw roof outlines and the modeled café agree at street level under the ca
     ...b, bounds: bounds(b.p), base: 0, top: 6,
   }))
   const { cafe } = plaza()
+  // The tour directory can query the raw survey before foundation heights load.
+  const unplaced = raw.map(({ base, ...b }) => b)
   for (const [x, z, solid] of [
     [-135.5, -237.75, false], [-135.5, -236.93, false], [-134.02, -234.03, false],
     [-133.67, -232.96, true], [-137, -229, true], [-135.4, -225, true], [-144.7, -223.3, true],
     [-142.4, -225.9, true], [-145.5, -223.3, true],
   ]) {
     expect(!!occupied(raw, x, z, 1.7), 'GIS at ' + [x, z]).toBe(solid)
+    expect(!!occupied(unplaced, x, z), 'unplaced at ' + [x, z]).toBe(solid)
     expect(!!occupied([cafe], x, z, cafe.base + 1.7), 'model at ' + [x, z]).toBe(solid)
   }
   expect(occupied(raw, -135.5, -237.75, 4.5)?.code).toBe('096C')

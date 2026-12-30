@@ -39,10 +39,10 @@ export function kerckhoffEntry(b,pos,plane,box,length,center,base) {
   for(const s of sides) {
     box(u+s*1.131,(top+sill-1)/2,.151,top-sill+1,-.736,1.708,'#b69c80')
     const leaf=u+s*.356
-    box(leaf,sill+1.113,.702,2.224,-1.477,.095,'#271e1c')
+    box(leaf,sill+1.113,.702,2.224,-1.477,.095,'#70422d')
     box(leaf,sill+1.328,.591,1.536,-1.405,.055,'#24323a')
     box(leaf,sill+.309,.57,.34,-1.407,.058,'#43332a')
-    box(u+s*.072,sill+.97,.039,.27,-1.342,.091,'#b29553')
+    box(u+s*.072,sill+.97,.039,.27,-1.342,.091,'#e2b567')
     const pier=u+s*1.32
     for(let i=0;i<7;i++)box(pier,sill+(i+.5)*(top-sill)/7,.53,(top-sill)/7-.008,.055,.167,stone)
     tilt(u+s*.941,top-.124,.468,.154,.049,.177,trim,s*.922)
