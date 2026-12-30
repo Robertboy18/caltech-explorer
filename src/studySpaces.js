@@ -1,4 +1,6 @@
 import { bench, table, chair, clerestory } from './roomFurniture'
+import { spiral } from './world/annenbergStair'
+import { readingChairs, sofaRails } from './world/studySeating'
 export { studyNook } from './world/lindeStudy'
 const pi = Math.PI
 const steel = '#252f32',
@@ -104,37 +106,33 @@ export function lounge(k) {
 }
 
 export function treehouse(k) {
-  const { box, drum, w, d, h } = k
+  const { box, w, d, h } = k
+  const eastBay = 6.02, center = eastBay / 2 - d
   glazing(k, 2 * w, 0, -d + 0.1, 0, 8, false)
+  glazing(k, eastBay, w - .1, center, -pi / 2, 5, false)
+  box(w + .1, h / 2, eastBay / 2, .2, h, 2 * d - eastBay, '#e3dbce')
+  box(w - .02, .075, eastBay / 2, .05, .15, 2 * d - eastBay, '#4b4038')
+  box(w - .08, h / 2, eastBay - d, .19, h, .14, steel)
   slats(k, -1.43, 6.34)
-  for (const x of [-3.6, -0.32, 1.46]) box(x, 1.8, -d + 0.18, 0.34, 3.6, 0.14, '#e2d047')
+  for (const x of [-3.6, -0.32, 1.46]) {
+    box(x, 1.8, -d + .128, .34, 3.6, .081, '#e2d047')
+    for (const s of [-1, 1]) box(x + .18 * s, 1.8, -d + .12, .029, 3.6, .14, steel)
+  }
   for (const z of [-2.8, 0.45, 3.6]) box(-1, h - 0.31, z, 2.32, 0.038, 0.199, '#fff9dc', 'light')
-  bench(k, -2.33, -0.45, 2.36, pi / 2, '#293048', 3)
-  bench(k, 1.32, -2.7, 1.95, 0, '#44333d', 2)
+  for (const [x, z, width, yaw, color, seats] of [
+    [-2.33, -.45, 2.36, pi / 2, '#293048', 3],
+    [1.32, -2.7, 1.95, 0, '#44333d', 2],
+  ]) {
+    bench(k, x, z, width, yaw, color, seats, true, false)
+    sofaRails(k, x, z, width, yaw)
+  }
   table(k, -1.03, -1.04, 0.93, 0.93, 0.423, '#efede7', true)
   table(k, -1.87, -3.58, 2.75, 0.86, 0.77, '#e8d4b1')
-  chair(k, -0.92, -2.92, pi, '#be3027')
-  chair(k, 1.24, -0.72, -1.22, '#be3027')
+  readingChairs(k)
   box(-w + 0.08, 1.69, 1.73, 0.14, 1.34, 3.25, steel)
   box(-w + 0.16, 1.69, 1.73, 0.03, 1.26, 3.17, white)
-  // The spiral is a display feature. Its landing is outside this room.
-  const x = 3.02,
-    z = -0.02
-  k.solid(x, z, 2.56, 2.56, false)
-  k.contact(x, z, 2.24, 2.24, 0.19)
-  drum(x, h / 2, z, 0.19, h, 0.19, white, 'metal')
-  for (let i = 0; i < 22; i++) {
-    const a = -0.85 + i * 0.304,
-      y = 0.16 + i * 0.167
-    const f = k.fixture(x, z, a)
-    f.box(0, y, 0.64, 0.228, 0.106, 1.26, white)
-    f.box(0, y + 0.06, 0.89, 0.361, 0.031, 0.79, '#d59f66', 'wood')
-    if (y + 0.92 > h) continue
-    for (const u of [-0.088, 0.088]) f.drum(u, y + 0.473, 1.21, 0.028, 0.93, 0.028, white)
-    f.box(0, y + 0.966, 1.21, 0.413, 0.051, 0.061, honey, 'wood', 0, 0, 0.421)
-  }
-  box(w - 0.04, 1.78, 0, 0.09, 3.56, 2.88, '#d5ae79', 'wood')
-  return { spawn: { x: 0.08, z: 3.4, yaw: 0.12, pitch: 0.002 } }
+  spiral(k)
+  return { spawn: { x: .08, z: 3.4, yaw: .12, pitch: .002 }, eastBay }
 }
 
 export function gatesThomas(k) {

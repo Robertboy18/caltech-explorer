@@ -45,13 +45,16 @@ export function diningView(world, cull) {
 }
 
 // Approximate upper-floor viewpoints. The room axes follow the window walls.
-export function loungeView(world, cull, code, base, { w, d, h }) {
+export function loungeView(world, cull, code, base, { w, d, h, eastBay }) {
   const resnick = code === '019'
   const panes = [new Box3(new Vector3(-w, 0, -d), new Vector3(w, h, -d + .2))]
   if (resnick) panes.push(new Box3(new Vector3(-w, 0, -d), new Vector3(-w + .2, h, d)))
+  if (eastBay) panes.push(new Box3(new Vector3(w - .2, 0, -d), new Vector3(w, h, eastBay - d)))
+  // The Treehouse wraps the projecting northeast corner over the first
+  // treads. Align both faces with the two curtain runs in annenberg.js.
   return windowView(world, cull, code + ' exterior', panes,
-    resnick ? new Vector3(-196, base + 8.69, -110.2) : new Vector3(149, base + 3.85, -221.5),
-    resnick ? -Math.PI / 2 : Math.PI, false, world.getObjectByName(code + ' glass'))
+    resnick ? new Vector3(-196, base + 8.69, -110.2) : new Vector3(160.04 - w, base + 3.85, -243.05 + d),
+    resnick ? -Math.PI / 2 : 0, false, world.getObjectByName(code + ' glass'))
 }
 
 export function libraryView(world, cull, base, { panes, level, offset, screens }) {

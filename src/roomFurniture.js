@@ -5,7 +5,7 @@ const pi = Math.PI
 
 // A positive yaw turns the front (+z) toward +x. The seated view uses
 // the game's opposite yaw convention and looks forward along -z.
-export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
+export function bench(k, x, z, width, yaw, color, count = 2, arms = true, legs = true) {
   const { box, rounded, solid } = k.fixture(x, z, yaw)
   const cover = k.code === '019' ? 'leather' : 'upholstery'
   const span = (width - (arms ? 0.2 : 0)) / count
@@ -13,7 +13,7 @@ export function bench(k, x, z, width, yaw, color, count = 2, arms = true) {
   rounded(0, 0.28, 0, width, 0.28, 0.85, color, cover)
   for (const s of [-1, 1]) {
     if (arms) rounded(s * (width / 2 - 0.063), 0.53, 0, 0.126, 0.5, 0.84, color, cover)
-    for (const t of [-1, 1]) box(s * (width / 2 - 0.12), 0.093, t * 0.33, 0.042, 0.186, 0.042, black)
+    if (legs) for (const t of [-1, 1]) box(s * (width / 2 - 0.12), 0.093, t * 0.33, 0.042, 0.186, 0.042, black)
   }
   for (let i = 0; i < count; i++) {
     const u = (i - (count - 1) / 2) * span

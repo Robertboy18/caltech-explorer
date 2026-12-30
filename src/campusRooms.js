@@ -109,17 +109,19 @@ export function campusRoom(code,level,staged) {
   if (!open && !pavilion && code !== '099') box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.
-    if (pavilion || (s === -1 && code === '019') || (s === 1 && code === '037')) continue
+    if (pavilion || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue
     box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
-  box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
+  // Annenberg builds a stairwell opening in its ceiling.
+  if (code !== '016') box(0, h + 0.08, 0, w * 2, 0.16, d * 2, open ? '#796348' : wall)
   const features = build(props) ?? {}
   if (!features.customDoor) threshold(props, features.rise?.(d) ?? 0)
   const windows = dayPanes.map(({ position: p, geometry: g, rotation: r }) =>
     [p.x, p.y, p.z, g.parameters.width, g.parameters.height, r.y])
   if (open) windows.push([0, h / 2, -d, w * 2, h, 0])
   if (code === '019') windows.push([-w, h / 2, 0, d * 2, h, Math.PI / 2])
+  if (features.eastBay) windows.push([w, h / 2, features.eastBay / 2 - d, features.eastBay, h, -Math.PI / 2])
   const materials = kit.finish(kit.assembly, windows)
   const skylight = materials.find((m) => m.name === 'skylight')
   const carpet = features.carpet || (code === '051' && level >= 3 && level <= 7) || [
@@ -191,7 +193,7 @@ export function campusRoom(code,level,staged) {
     cam: new T.PerspectiveCamera(68, 1, 0.035, 75),
     fieldOfView: (aspect) => 68 + 14 * (1 - T.MathUtils.smoothstep(aspect, 0.42, 1.05)),
     exhibit: features.exhibit,
-    windows: open ? { w, d, h } : undefined,
+    windows: open ? { w, d, h, eastBay: features.eastBay } : undefined,
     seating: seating(seats),
     start: d - 1.2,
     exit: d - 0.53,
