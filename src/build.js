@@ -1,4 +1,6 @@
 import { pasadenaBays } from './world/pasadenaBays'
+import { lakeAvenue, lakeCrowns } from './world/lakeAvenue'
+import { lakePaving } from './world/lakePaving'
 import { synchrotron } from './synchrotronWing'
 import { gradeMap, look } from './materialPreview'
 import { groundTiles } from './groundTiles'
@@ -805,6 +807,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       for (let j = 0; j < 4; j++)
         disk(x + 22 * rnd(), z + 25 * rnd(), rnd() * 5 + 2, '#3e513ec5')
     }
+  lakePaving(ctx, line, disk)
   // Continue streets through the distant blocks. Leave the verge green.
   for (const [p,w,k] of data.paths) if (isStreet(k)) line(p, '#777e85', w)
   await pause()
@@ -1380,6 +1383,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
     const fan = k===6
     let b = new Batch()
     const foliage = tree(b, fan ? 1 : k, rnd, fan)
+    if (k === 0) scene.add(lakeCrowns(foliage, ground))
     const standard = b.mesh().geometry
     const variants = new Map([[false,{ geometry: standard, canopy: foliage }]])
     const matches = (x,z,type) => (type===1 && palmCourt(x,z) ? 6 : type) === k
@@ -1506,6 +1510,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   const fixtures = []
   await pause('Building the campus…')
   const table = finishTable()
+  scene.add(lakeAvenue(new Batch(), ground, table))
   const chunks = {},
     housing = new Map(),
     glass = new Batch(null, fixtures),
