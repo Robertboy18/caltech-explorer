@@ -121,6 +121,25 @@ test('a still Braun view updates its wall clock and shows the new time on return
   expect((await face('00')).equals(noon)).toBe(true)
 })
 
+test('the Kármán west landing still opens the lecture hall between the two benches', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('caltech.quality','low'))
+  await page.goto('/#at=36.25,141,1.57,0,0,0,first')
+  const action=page.locator('#interact')
+  await expect(action).toContainText('Enter',{timeout:90000})
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Von Kármán')
+  await page.locator('#exitGym').click()
+  await expect(action).toContainText('Enter')
+  for(const [z,heading] of [[140.45,0],[142.08,3.14]]) {
+    await page.evaluate(hash=>{location.hash=hash},'at=36.24,'+z+','+heading+',-0.16,0,0')
+    await expect(action).toHaveText('Sit on bench')
+    await action.click()
+    await expect(action).toHaveText('Stand up')
+    await action.click()
+    await expect(action).toHaveText('Sit on bench')
+  }
+})
+
 test('Broad Café faces the paired north doors and returns to the same patio', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
   await page.goto('/#broad-cafe')

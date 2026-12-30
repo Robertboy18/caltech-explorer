@@ -46,6 +46,19 @@ test('both Von Kármán door leaves are clear of boards and chalk rails', () => 
   for (const [x,,,width] of boards) expect(x - width / 2).toBeGreaterThan(-4.53 + .429 + .833 / 2)
 })
 
+test('the lecture wall leaves exposed plaster between the exit pair and the left slate',()=>{
+  const {box,panel,d}=hall('046')
+  const doors=box.filter(([,y,z,w])=>w>.8 && w<.9 && y>1 && y<1.1 && z<.16-d)
+  expect(doors).toHaveLength(2)
+  const end=Math.max(...doors.map(([x,,,w])=>x+w/2))
+  const boards=panel.filter(([,y,z,w,h])=>w>3 && h>1 && y<3 && z<.25-d)
+  expect(boards).toHaveLength(4)
+  expect(Math.min(...boards.map(([x,,,w])=>x-w/2))-end).toBeGreaterThan(.5)
+  const mid=boards.reduce((sum,[x])=>sum+x,0)/boards.length
+  const divider=box.find(([x,,z,w,h])=>w>.3 && w<.5 && z<.2-d && h>3.6 && Math.abs(x)<1)
+  expect(divider[0]).toBeCloseTo(mid,3)
+})
+
 test('Broad side door starts at the upper tread and has a landing trim and lit exit', () => {
   const { box, w } = hall('096')
   const door = box.find(([x,,,,,,color]) => x < -w + .26 && color === '#223347')

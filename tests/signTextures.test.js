@@ -110,7 +110,7 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
     'WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
   // The north Linde plaque repeats all three lines of the west inscription.
   const linde = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
-  const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]))
+  const historic = rows.filter(p => !newPlates.includes(p.args[0]) && !linde.includes(p.args[0]) && !karman.includes(p.args[0]))
   expect(historic).toHaveLength(27)
   for (const text of linde) {
     const copies = rows.filter(p => p.args[0] === text)
@@ -118,6 +118,7 @@ test('the two portal inscriptions, Keck dedication and lab vinyl share one bound
     expect(copies[0].args[1]).not.toBe(copies[1].args[1])
   }
   for (const mark of newPlates) expect(rows.filter(p=>p.args[0]===mark)).toHaveLength(1)
+  for (const mark of karman) expect(rows.filter(p=>p.args[0]===mark)).toHaveLength(1)
   expect(rows.filter(p=>p.args[0]==='WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING')).toHaveLength(1)
   // Two separate Steele Lab plaques. No leftover canvas facing the lawn.
   for(const name of ['HARRY G. STEELE','ELECTRICAL SCIENCES']) {
@@ -166,6 +167,18 @@ test('pasted letters on a building do not emboss entire rectangular plaques in t
   }
 })
 
+const karman=['KARMAN LABORATORY','OF FLUID MECHANICS','AND JET PROPULSION',
+  'CENTER FOR','AUTONOMOUS SYSTEMS AND TECHNOLOGIES']
+
+test('the pond entrance has its own tablet and a separate CAST wall inscription',()=>{
+  const sheet=signs(true).material.map.image
+  const found=painted.filter(p=>p.canvas===sheet && karman.includes(p.args[0]))
+  expect(found.map(p=>p.args[0])).toEqual(karman)
+  expect(found[0].args[1]).toBe(found[2].args[1])
+  expect(found[3].args[1]).toBe(found[4].args[1])
+  expect(found[2].args[1]).not.toBe(found[3].args[1])
+})
+
 test('the entrance atlas cuts out its background on all inscriptions', () => {
   const atlas = signs(true)
   const texture = atlas.material.map.image
@@ -175,7 +188,7 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
   expect(rows.filter(p => p.args[0] === 'DABNEY HALL')).toHaveLength(1)
   expect(rows.filter(p => p.args[0] === 'OF THE HUMANITIES')).toHaveLength(1)
   expect(painted.filter(p => p.args[0] === 'DABNEY HALL OF THE HUMANITIES')).toHaveLength(0)
-  expect(rows).toHaveLength(50)
+  expect(rows).toHaveLength(55)
   const biology = ['WILLIAM G KERCKHOFF', 'LABORATORIES OF THE', 'BIOLOGICAL SCIENCES']
   expect(rows.map(p => p.args[0]).filter(line => biology.includes(line))).toEqual(biology)
   const houses = rows.filter(p => ['FLEMING', 'HOVSE', '1931', 'RICKETTS HOVSE'].includes(p.args[0]))
@@ -194,7 +207,7 @@ test('the entrance atlas cuts out its background on all inscriptions', () => {
     }
     rects.push({l, r, b, t, index:i/4})
   }
-  expect(rects).toHaveLength(28)
+  expect(rects).toHaveLength(30)
 })
 
 test('Keck east lettering spans the black band and fits between its edges', () => {

@@ -5,6 +5,7 @@ import { keckPlaque } from './keckApproach'
 import { houses } from './housePortals'
 import { dabneyLettering } from './dabneyEntrance'
 import { kerckhoffEntryZ } from './world/kerckhoffPlan'
+import { karmanInscription } from './world/karman'
 
 // Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
@@ -60,10 +61,11 @@ export function entranceLetters(scene, buildings, ground) {
     ['LABORATORY OF ENGINEERING'], '#584632','center','sans-serif','bold ')
   // South sidelights at Jorgensen. These predate the new Resnick Center.
   const y = base('080',131.78,-33) + 1.91
-  label([968,8,524,194], [128.43,y,-33.019], 1.15,.425,0,
+  label([968,8,386,143], [128.43,y,-33.019], 1.15,.425,0,
     ['RESNICK','SUSTAINABILITY','INSTITUTE'], '#f5f3ed', 'left')
-  label([1508,8,524,194], [135.13,y,-33.019], 1.15,.425,0,
+  label([1366,8,386,143], [135.13,y,-33.019], 1.15,.425,0,
     ['LIQUID','SUNLIGHT','ALLIANCE'], '#f5f3ed', 'right')
+  karmanInscription(base('046',38.15,141.265),label)
   // The mall entrance at Kerckhoff is separate from the Wilson sign.
   const mall = base('027',-130,77.75)
   label([8,256,816,76], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
