@@ -26,10 +26,36 @@ const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }
 const ray = new T.Raycaster()
 const tone = new T.Color()
 
+// The canopy grids cast thousands of rays over the same non-indexed batch.
+// Bound contiguous runs without renumbering vertices used for the colour checks.
+const parts = []
+const position = geometry.attributes.position
+const stride = 128 * 3
+for (let first = 0; first < position.count; first += stride) {
+  const end = Math.min(first + stride, position.count)
+  const part = new T.BufferGeometry().setAttribute('position', position)
+  part.setDrawRange(first, end - first)
+  part.boundingBox = new T.Box3().setFromArray(position.array.subarray(first * 3, end * 3)).expandByScalar(1e-6)
+  part.boundingSphere = part.boundingBox.getBoundingSphere(new T.Sphere())
+  parts.push(new T.Mesh(part, mesh.material))
+}
+
+test('accelerated club sight lines retain every original ray hit in order', () => {
+  const hits = (objects) => ray.intersectObjects(objects, false).map(h => [h.face.a, h.distance])
+  for (const [x, h, z, dx, dy, dz] of [
+    [285, 1.64, 96, 1, 0, 0], [285, 4.2, 87.4, 1, 0, .13],
+    [301, 23, 84, 0, -1, 0], [311, 23, 85, 0, -1, 0], [299, 4, 95, .4, -.12, -.8],
+    [321, 2, 135, 0, 0, -1], [315, 25, 135, 0, 0, -1],
+  ]) {
+    ray.set(new T.Vector3(x, base + h, z), new T.Vector3(dx, dy, dz).normalize())
+    expect(hits(parts)).toEqual(hits([mesh]))
+  }
+})
+
 // First surface along a sight line. Heights are metres above the building base.
 function look([x, h, z], direction) {
   ray.set(new T.Vector3(x, base + h, z), new T.Vector3(...direction).normalize())
-  const [hit] = ray.intersectObject(mesh)
+  const [hit] = ray.intersectObjects(parts, false)
   if (!hit) return {}
   const i = hit.face.a * 3
   const color = '#' + tone.setRGB(b.c[i], b.c[i + 1], b.c[i + 2]).getHexString()
@@ -564,4 +590,15 @@ test('leaf sprays cover the hedge cap without reaching the iron on its far side'
         ),
       ).toBe(true)
     }
+})
+
+test('the outer porch ring has triangular recesses tapering away from the archivolt', () => {
+  const curve = pointed(1.8, 2.15)
+  const count = offset => steps(1.25, 22.75, 99)
+    .map(i => curve(i, offset))
+    .filter(([x, y]) => fromSouth(321 + x, 4.22 + y, 130).z > 127.38).length
+  const inner = count(.19)
+  const outer = count(.285)
+  expect(outer).toBeGreaterThan(9)
+  expect(inner).toBeGreaterThan(outer * 1.55)
 })

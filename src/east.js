@@ -3,7 +3,8 @@ import { northReturn } from './arcadeRamp'
 import { terracePavilion } from './terracePavilion'
 import { parkedBike } from './parkedBike'
 import { facade } from './campus'
-import { bell, drum, pointed, stroke } from './athenaeumShapes'
+import { bell, drum, pointed } from './athenaeumShapes'
+import { capital, gardenWall, patioLamps } from './world/athenaeumCourt'
 import { eastDrive, gardenRoofs, gardenRows, gardenStart, westDrive } from './athenaeumPlan'
 import { porch } from './athenaeumPorch'
 import { athenaeumGarden, ivy } from './athenaeumPlants'
@@ -50,7 +51,7 @@ function pane(
 
 // Open, load-bearing arch with a curved soffit and a projecting stone border.
 // The curve is half an ellipse unless another is given (see `pointed`).
-export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, wall, edge, soffit = '#b79f7f', curve) {
+export function arch(b, { pt, box, back, fineReturns }, u, spring, rise, radius, top, depth, wall, edge, soffit = '#b79f7f', curve) {
   curve ??= (i, ext) => [(radius + ext) * cos((PI * i) / 24), (rise + ext) * sin((PI * i) / 24)]
   const point = (i, ext = 0, d = 0) => {
     const [along, up] = curve(i, ext)
@@ -77,10 +78,17 @@ export function arch(b, { pt, box, back }, u, spring, rise, radius, top, depth, 
       point(i, 0.17, 0.04),
       edge,
     )
-    // A thin outer return catches sunlight as the viewer crosses the bay.
-    b.quad(point(i,.17,.04),point(i+1,.17,.04),point(i+1,.17),point(i,.17),stone)
-    b.quad(point(i,0),point(i+1,0),point(i+1,0,.04),point(i,0,.04),trim)
   }
+  // Keep the silhouette, soffit and full stone band in flight. The two
+  // four-centimetre lips of a patio arch share a single near range.
+  function returns() {
+    for (let i = 0; i < 24; i++) {
+      b.quad(point(i,.17,.04),point(i+1,.17,.04),point(i+1,.17),point(i,.17),stone)
+      b.quad(point(i,0),point(i+1,0),point(i+1,0,.04),point(i,0,.04),trim)
+    }
+  }
+  if (fineReturns) b.fine(returns)
+  else returns()
   for (const s of [-1, 1])
     box(u + s * (radius + 0.08), spring + 0.025, 0.02, 0.25, 0.15, 0.23, edge)
 }
@@ -305,17 +313,19 @@ function teeth(b, f, u, spring, curve) {
       [d, e] = at(i + 1)
     length += Math.hypot(d - a, e - c)
   }
-  const n = Math.round(length / 0.3)
-  for (let i = 0; i < n; i++) {
-    const t = (24 * (i + 0.5)) / n,
-      [x, h] = at(t),
-      [a, c] = at(t - 0.05),
-      [d, e] = at(t + 0.05),
-      k = 0.025 / Math.hypot(d - a, e - c)
-    const dx = (d - a) * k,
-      dy = (e - c) * k
-    stroke(b, f, [x - dx, h - dy], [x + dx, h + dy], 0.11, 0.05, '#bdb29d')
+  // The south approach shows triangular cuts, darkest at the inner edge.
+  const n = Math.round(length / .218)
+  const corner = (i, depth, light) => {
+    const [x, h] = curve(24 * i / n, depth)
+    b.vertex(...f.pt(u + x, spring + h, .044), '#a88f71', light)
   }
+  b.fine(() => {
+    for (let i = 0; i < n; i++) {
+      corner(i + .08, .174, .55)
+      corner(i + .5, .354, 1.14)
+      corner(i + .92, .174, .55)
+    }
+  })
 }
 
 // Round stone support with a leafed capital, in place of a square pier.
@@ -554,33 +564,25 @@ export function athenaeum(b, o, ground) {
   }
   b.box(330.5,floor+6.60,95.5,5.03,5.18,15.6,plaster)
   westClerestory(b, y, tileRoof)
-  b.box(332.95,floor+1.7,95.5,.14,4,2.75,'#866949')
   // The west arcade and its steps stand back on the mapped outline, which
   // steps in to x 308.9 between the two wings.
   for(let i=0;i<5;i++)
     b.tread(307.1+i*.4,floor-.6-(4-i)*.15,95.5,.402,1.2,15.6,stone)
   b.tread(320.95,floor-.55,95.5,24.1,1.1,15.6,'#d7b699')
   for(const { x, bays, pitch } of gardenRows){
-    const f=facade(b,x-.27,floor,95.5,west)
+    const f = { ...facade(b, x - .27, floor, 95.5, west), fineReturns: true }
     for(let i=0;i<=bays;i++){
       const z=gardenStart+i*pitch
       b.cyl(x,floor+1.54,z,.19,3.08,stone)
-      // The shallow collars use the same ten-sided profile as the loggias.
-      // Keep the shaft round when the collars fall away at distance.
-      b.fine(() => {
-        for(const [v,r] of [[.12,.32],[.29,.24],[2.85,.25],[3,.32]])
-          b.shape(drum,x,floor+v,z,r,.16,r,trim)
-      })
-      b.box(x,floor+3.86,z,.54,1.64,.43,plaster)
+      b.fine(() => capital(b, x, floor, z))
+      b.beam(x,floor+3.86,z,.54,1.64,.43,plaster)
       if(i<bays) arch(b,f,(i+.5-bays/2)*pitch,3.05,1.15,pitch/2-.21,4.68,.54,plaster,trim)
     }
   }
   for(const x of gardenRoofs){
     b.box(x,floor+4.72,95.5,3.98,.25,15.6,trim)
     tileRoof(b,x,floor+4.86,95.5,3.85,15.6,.51)
-    b.cyl(x,floor+4.17,95.5,.03,1.07,iron)
-    b.box(x,floor+3.52,95.5,.32,.46,.32,'#e5bd75')
-    for(const v of [3.26,3.78]) b.box(x,floor+v,95.5,.4,.08,.4,bronze)
+    patioLamps(b, x, floor)
   }
   // Paired panelled oak leaves at the south end of the Olive Walk arcade.
   const oak=facade(b,310.9,floor,103.28,north)
@@ -593,17 +595,7 @@ export function athenaeum(b, o, ground) {
     }
     oak.box(.12*s,1.23,.29,.055,.44,.09,'#c29d57')
   }
-  const back=facade(b,328,floor,95.5,west)
-  for(const i of [-2,-1,1,2]){
-    const u=i*3
-    back.box(u,1.97,.06,2.21,3.98,.18,bronze)
-    for(const s of [-1,1]){
-      back.box(u+s*.52,2,.16,.96,3.8,.055,'#415c6b')
-      back.box(u+s*.11,1.23,.25,.045,.57,.08,stone)
-    }
-    for(let k=1;k<6;k++) back.box(u,k*.65,.21,2.12,.05,.06,bronze)
-    arch(b,facade(b,327.75,floor,95.5,west),u,2.84,1,1,4.15,.16,plaster,trim)
-  }
+  gardenWall(b, floor, arch)
   for(const s of [-1,1]){
     const door=facade(b,328.68,floor,95.5+s*1.31,s>0?north:south)
     door.box(0,1.37,0,1.35,2.74,.12,bronze)

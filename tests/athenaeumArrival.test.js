@@ -215,3 +215,99 @@ test('both shallow flights support a landing from above and stay accessible from
   expect(blocked(323.83,117)).toBe(true)
   expect(flightBlocked(at,wet,ground,317.2,116.883,base+2.97)).toBeFalsy()
 })
+
+test('the west patio has a glazed end to the lobby and clear centre passage', () => {
+  for (const z of [94.71, 95.14, 95.86, 96.29]) {
+    const pane = sight(326.56, -0.67 - base + 1.52, z)
+    expect(pane.glass).toBe(true)
+    expect(pane.x).toBeGreaterThan(332.56)
+    expect(pane.closeOnly).toBe(false)
+  }
+  for (let x = 326; x < 328; x += .2) expect(blocked(x, 95.5)).toBe(false)
+})
+
+test('the three arcade rows carry flared capitals with a square abacus and shaded throat', () => {
+  const floor = -.67 - base
+  for (const x of [309.25, 312.55, 325.35]) {
+    const z = x > 320 ? 93.94 : 94.386
+    const neck = sight(x - 1, floor + 2.52, z)
+    const flare = sight(x - 1, floor + 2.838, z)
+    expect(flare.x).toBeLessThan(neck.x - .066)
+    expect(flare.closeOnly).toBe(true)
+    expect(flare.color).not.toBe(neck.color)
+    const corners = [-.26, .26].map(v => sight(x - 1, floor + 3.006, z + v))
+    for (const end of corners) {
+      expect(end.x).toBeCloseTo(x - .327, 2)
+      expect(end.closeOnly).toBe(true)
+    }
+  }
+})
+
+test('the two wall recesses face the lawn between the three patio windows', () => {
+  const floor = -.67 - base
+  for (const side of [-1, 1]) {
+    const z = 95.5 + side * 3.12
+    const oval = sight(326, floor + 1.84, z)
+    expect(oval.glass).toBe(false)
+    expect(oval.color).toBe('35332c')
+    expect(oval.x).toBeGreaterThan(327.63)
+    const lantern = sight(326.6, floor + 2.5, z, [0, 1, 0])
+    expect(lantern.h).toBeGreaterThan(floor + 2.55)
+    expect(lantern.h).toBeLessThan(floor + 3.2)
+    const glass = sight(326, floor + 1.72, 95.5 + side * 6.24 + .32)
+    expect(glass.glass).toBe(true)
+  }
+})
+
+test('the recessed centre opening meets both jambs above the spring of its arch', () => {
+  const floor = -.67 - base
+  for (const s of [-1, 1]) {
+    const wall = sight(326.89, floor + 3.425, 95.5 + 1.25 * s)
+    expect(wall.x).toBeCloseTo(327.75, 2)
+    expect(wall.glass).toBe(false)
+    expect(wall.closeOnly).toBe(false)
+  }
+})
+
+test('the masonry supporting the patio roof survives when the carvings drop away', () => {
+  for (const x of [309.25, 312.55, 325.35]) {
+    const pier = sight(x - .65, -.67 - base + 3.48, x > 320 ? 93.94 : 94.386)
+    expect(pier.x).toBeCloseTo(x - .27, 2)
+    expect(pier.closeOnly).toBe(false)
+  }
+})
+
+test('the chains stay with the patio lanterns in the far batch', () => {
+  for (const [x, z] of [[310.9, 95.5], [326.6, 92.38], [326.6, 98.62]]) {
+    const chain = sight(x - .6, -.67 - base + 4, z)
+    expect(chain.x).toBeCloseTo(x - .017, 2)
+    expect(chain.closeOnly).toBe(false)
+  }
+})
+
+test('the capital leaves land on the bell and run into its square top', () => {
+  let leaves = 0
+  for (let i = 0; i < batch.count; i++) {
+    const [x, y, z] = batch.p.subarray(i * 3, i * 3 + 3)
+    if (Math.abs(x - 309.25) > .4 || Math.abs(z - 94.386) > .4) continue
+    // Each leaf starts at its dark root. The third vertex is the lit tip.
+    if (Math.abs(y + .67 - 2.67) > .001) continue
+    if (new T.Color().fromArray(batch.c, i * 3).getHexString() !== 'c9b191') continue
+    expect(Math.hypot(x - 309.25, z - 94.386)).toBeLessThan(.21)
+    expect(batch.p[3 * (i + 2) + 1] + .67).toBeGreaterThanOrEqual(2.91)
+    leaves++
+    i += 5
+  }
+  expect(leaves).toBe(10)
+})
+
+test('the garden arch keeps its full silhouette but drops the 4 cm side faces in flight', () => {
+  const floor = -.67 - base
+  // A vertical ray underneath the projecting moulding hits the short return.
+  const edge = sight(308.96, floor + 4.03, 95.5, [0, 1, 0])
+  expect(edge.h).toBeCloseTo(floor + 4.2, 2)
+  expect(edge.closeOnly).toBe(true)
+  const face = sight(308.41, floor + 4.262, 95.5)
+  expect(face.x).toBeCloseTo(308.94, 2)
+  expect(face.closeOnly).toBe(false)
+})
