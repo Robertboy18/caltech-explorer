@@ -8,6 +8,8 @@ import { clearRay, readArea, sightOf } from '../src/rules/hideSight'
 import { parkingSpots } from '../src/cartStops'
 import { hiddenShare, readViews } from '../scripts/hide-reach.mjs'
 
+// Mostly open grass, small courts and narrow strips hold fewer places.
+const fewest = { baxter: 8, chen: 12, wilson: 12, throop: 12, catalina: 8 }
 // How well a place itself hides: without the server's benefit of the doubt.
 const sees = sightOf(survey, { strict: true })
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -36,8 +38,7 @@ describe.each(areas)('hiding places in $name', (area) => {
   })
 
   test('has spots 8 m apart, inside the area and standable', () => {
-    // Baxter lawn is mostly open grass under trees, and holds the fewest.
-    expect(spots.length).toBeGreaterThanOrEqual(area.id === 'baxter' ? 8 : 16)
+    expect(spots.length).toBeGreaterThanOrEqual(fewest[area.id] ?? 16)
     expect(new Set(spots.map((s) => s.id)).size).toBe(spots.length)
     for (const [i, spot] of spots.entries()) {
       expect(inArea(area, spot.x, spot.z), spot.id).toBe(true)
@@ -78,6 +79,9 @@ describe.each(areas)('hiding places in $name', (area) => {
 })
 
 test('there are many places to hide', () => {
-  const total = areas.reduce((n, a) => n + listed.areas[a.id].spots.length, 0)
-  expect(total).toBeGreaterThanOrEqual(190)
+  // Neighbouring areas overlap: a place listed by two of them counts once.
+  const distinct = areas
+    .flatMap((a) => listed.areas[a.id].spots)
+    .reduce((kept, spot) => (kept.some((other) => apart(spot, other) < 8) ? kept : [...kept, spot]), [])
+  expect(distinct.length).toBeGreaterThanOrEqual(300)
 })

@@ -7,7 +7,8 @@ async function campus(page, errors) {
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 120000 })
 }
 async function practise(page, side) {
-  await page.getByRole('button', { name: 'Games', exact: true }).click()
+  // Phones show only the icon, so the button has no name there.
+  await page.locator('#games').click()
   await page.locator('.game', { hasText: 'Hide-and-seek' }).click()
   await page.locator('#hideSetup button', { hasText: side }).click()
 }
@@ -35,7 +36,10 @@ test('practice: hide, crouch, and the computer comes looking', async ({ page }) 
   await campus(page, errors)
   await practise(page, 'You hide')
   await expect(page.locator('#hideBanner')).toContainText('Hide now')
-  await page.keyboard.press('c')
+  // Touch screens have a button; keyboards use C.
+  const button = page.locator('#crouch')
+  if (await button.isVisible()) await button.tap()
+  else await page.keyboard.press('c')
   await page.screenshot({ path: '.cache/hide/practice-hiding.png' })
   await expect(page.locator('#hideBanner')).toContainText('Stay hidden', { timeout: 90000 })
   await page.locator('#hideBanner button', { hasText: 'Quit practice' }).click()

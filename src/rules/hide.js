@@ -32,6 +32,14 @@ export const areas = Object.freeze([
   area('bechtel', 'Bechtel and Moore', 110, -230),
   area('lawns', 'Dabney and Fairchild', 10, 20),
   area('baxter', 'Baxter lawn', -35, -60),
+  area('athenaeum', 'Athenaeum', 300, 60),
+  area('chen', 'Chen and Broad', -180, -300),
+  area('wilson', 'Bungalow Court', -300, -60),
+  area('avery', 'Avery House', 155, -300),
+  area('beckman', 'Beckman Auditorium', -55, -175),
+  area('throop', 'Throop', -95, 55),
+  area('catalina', 'Catalina', -330, -200),
+  area('spalding', 'Spalding and Keck', 60, -40),
 ])
 export const areaFor = (id) => areas.find((a) => a.id === id)
 

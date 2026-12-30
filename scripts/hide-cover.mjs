@@ -35,9 +35,10 @@ const rules = await world.vite.ssrLoadModule('/scripts/hide-rules.mjs'),
 const entries = world.data.visits.flatMap((p) => approaches(p)).filter((g) => g.entry).map((g) => g.position)
 // Doors the checks cannot find for themselves, seen in the rendered campus:
 // solid ones with no path to them. And open ground that walking students, a
-// bike's run-up or a teammate's landing cross (buddy, collisions and
-// roomMotion tests).
+// bike's run-up or a teammate's landing cross (buddy, collisions, roomMotion
+// and mooreService tests).
 entries.push([217.6, 130], [-29, -28.6], [208.8, 127.6])
+entries.push([96.41, -277.37], [98.54, -277.22], [99.21, -277.38])
 console.log('campus built')
 const features = await checks.worldFeatures(world)
 console.log('windows and signs read:', features.doors.length, 'glass door panes,', features.signs.length, 'signs')
