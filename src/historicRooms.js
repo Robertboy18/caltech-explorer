@@ -3,6 +3,7 @@ import { oakDesk, printer, readingChair, windowDesk } from './fairchildFittings'
 import { bench, table, chair, chandelier, clerestory } from './roomFurniture'
 import { painted } from './roomKit'
 import { pool } from './roomDetails'
+import { eventChair, galleryEnds, hanging, hearth } from './world/dabneyHall'
 const pi = Math.PI,
   oak = '#9b6241',
   walnut = '#67412a',
@@ -390,10 +391,10 @@ export function dabney(k) {
     box(0, 5.75, z, 2 * w, 0.28, 0.312, walnut, 'wood')
     box(0, 6.72, z, 0.24, 2.2, 0.29, walnut)
   }
-  for (const z of [-6.65, -3.2, 0.18, 3.55, 6.92]) {
-    box(w - 0.17, 3.15, z, 0.13, 0.68, 0.25, brass, 'metal')
-    box(w - 0.39, 3.03, z, 0.43, 0.055, 0.055, brass, 'metal')
-    k.drum(w - 0.59, 3.24, z, 0.194, 0.44, 0.194, '#ffdfad', 'light')
+  for (const z of [-6.65, -3.2, 3.55, 6.28]) {
+    box(w - 0.06, 3.15, z, 0.13, 0.535, 0.21, '#785132', 'metal')
+    box(w - 0.238, 3.03, z, 0.328, 0.055, 0.055, brass, 'metal')
+    k.drum(w - 0.392, 3.205, z, 0.151, 0.338, 0.151, '#ffdfad', 'light')
   }
   const panes = [-5.44, -0.73, 3.98].map((z) => clerestory(k, -1, z, 2.42, 0.16, 4.41, true))
   for (const z of [-5.44, -0.73, 3.98]) {
@@ -412,24 +413,17 @@ export function dabney(k) {
     }
     box(-w + 0.26, 4.56, z, 0.54, 0.161, 3.34, walnut, 'wood')
   }
-  box(0, 3.49, d - 1.22, 2 * w, 0.38, 2.44, oak, 'wood')
-  for (let i = -16; i <= 16; i++) box(i * 0.313, 4.06, d - 2.39, 0.059, 1.09, 0.061, oak)
-  box(0, 4.59, d - 2.39, 2 * w, 0.095, 0.094, oak)
-  box(0, 1.82, -d + 0.34, 2.97, 3.64, 0.72, '#c4b59f')
-  box(0, 1.39, -d + 0.43, 3.31, 0.296, 0.94, '#d4c6ad')
-  box(0, 0.63, -d + 0.71, 2.04, 1.26, 0.047, '#281e1c')
-  for (const s of [-1, 1]) box(1.22 * s, 0.63, -d + 0.72, 0.33, 1.26, 0.24, '#ddd2be')
-  box(0, 2.61, -d + 0.72, 1.09, 1.24, 0.08, brass)
-  box(0, 2.61, -d + 0.78, 0.96, 1.11, 0.057, '#3a322e')
-  k.oval(0, 2.76, -d + 0.815, 0.358, 0.46, 0.026, '#9e7655')
-  k.solid(0, -d + 0.43, 3.31, 0.94)
+  galleryEnds(k)
+  hearth(k)
+  const fabricLight = hanging(k)
   for (let i = 0; i < 7; i++)
     for (const s of [-1, 1])
-      for (let j = 0; j < 2; j++) chair(k, s * (0.98 + j * 0.591), -3.6 + i * 1.02, pi, '#b76b3e')
+      for (let j = 0; j < 2; j++) eventChair(k, s * (0.98 + j * 0.591), -3.6 + i * 1.02)
   table(k, 4.14, -0.47, 1.05, 3, 0.776, '#cfa37b')
   return {
     spawn: { x: 0, z: 6.59, pitch: 0.139 },
     light(day) {
+      fabricLight(day)
       for (const pane of panes) pane.material.color.setScalar(0.106 + 0.894 * day)
     },
   }
