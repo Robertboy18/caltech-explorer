@@ -28,6 +28,10 @@ const inner = Array.from({length:bays+1},(_,i)=>{
 // The street view shows a recessed storefront under the curved roof.
 // Estimate the setback along each bay, keeping the receiving side fixed.
 const glass = arc(-145.7, -233.2, (Math.PI * 4) / 9)
+// The paired leaves meet three bays back from the north end of the arc.
+const doorBay = 3
+export const broadDoor = glass[bays - doorBay]
+export const broadFloor = [...inner, ...glass.slice().reverse()]
 const columns = [3, 8, 15].map((i) =>
   outer[i].map((u, j) => u * 0.87 + glass[i][j] * 0.13),
 )
@@ -50,7 +54,7 @@ export function broadSite(data) {
   const cafe = data.buildings.find(o => o.code === '096C')
   if (cafe) {
     data.buildings = data.buildings.filter(o => o.code !== '096C' || o === cafe)
-    cafe.p = [...inner, ...glass.slice().reverse()]
+    cafe.p = broadFloor.slice()
   }
   // Room links and procedural interiors use the original one-based order.
   // Keep those slots even when several refer to the same exterior.
@@ -173,7 +177,7 @@ export function broadCafe(b, o) {
       panel(length / 2, (roof - 1.38) / 2, -0.09, length, roof + 1.38, 0.18, '#f6f4ec')
       continue
     }
-    const leaf = i === bays + 3 || i === bays + 4
+    const leaf = i === bays + doorBay || i === bays + doorBay + 1
     panel(length / 2, 1.8, -0.06, length + 0.03, 5, 0.12, steel)
     // The shallow joints are visible on the outer face alone.
     panel(length / 2, (4.13 + roof) / 2, 0, length + 0.035, roof - 4.13, 0.2, '#bfc8cf')
@@ -187,14 +191,14 @@ export function broadCafe(b, o) {
       const u = ((j + 0.5) * length) / n
       // The double door has one uninterrupted transom between its jambs.
       panel(u, 2.2, 0.045, leaf ? length + 0.012 : length / n - 0.06, 3.92, 0.08, '#466875')
-      if (i !== bays + 4)
+      if (i !== bays + doorBay + 1)
         panel((j * length) / n, 2.2, 0.09, 0.075, 4, 0.1, steel)
       if (leaf) {
         panel(u, 1.21, 0.12, length, 2.42, 0.08, steel)
         panel(u, 1.21, 0.165, length - 0.12, 2.27, 0.035, '#28424b')
         panel(u, 0.137, 0.179, length - 0.04, 0.245, 0.033, trim)
         panel(u, 1.06, 0.226, length - 0.16, 0.036, 0.04, '#cfd3d1')
-        const pull = i === bays + 3 ? length - 0.095 : 0.095
+        const pull = i === bays + doorBay ? length - 0.095 : 0.095
         panel(pull, 1.28, 0.226, 0.036, 0.45, 0.04, '#cfd3d1')
         panel(pull, 1.48, 0.201, 0.034, 0.034, 0.068, '#cfd3d1')
         panel(length - pull, 1.06, 0.201, 0.034, 0.034, 0.068, '#cfd3d1')

@@ -121,6 +121,28 @@ test('a still Braun view updates its wall clock and shows the new time on return
   expect((await face('00')).equals(noon)).toBe(true)
 })
 
+test('Broad Café faces the paired north doors and returns to the same patio', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('caltech.quality', 'low'))
+  await page.goto('/#broad-cafe')
+  const action = page.locator('#interact')
+  await expect(action).toHaveText('Enter Broad Café', { timeout: 90000 })
+  await page.keyboard.press('e')
+  await expect(page.locator('#roomType')).toContainText('Café at Broad')
+  await page.locator('#exitGym').click()
+  await expect(action).toHaveText('Enter Broad Café')
+  // Outdoor reports round standing poses to decimetres and angles to
+  // hundredths. Assert the serialized pose without submitting a report.
+  await page.locator('#settings').click()
+  await page.locator('#report').click()
+  const download = page.waitForEvent('download')
+  await page.locator('#reportText').click()
+  const stream = await (await download).createReadStream()
+  const text = Buffer.concat(await stream.toArray()).toString()
+  const [x, z, yaw] = text.match(/#at=([^\s]+)/)[1].split(',').map(Number)
+  expect([x, z]).toEqual([-135.5, Number((-237.75).toFixed(1))])
+  expect(yaw).toBe(Number(Math.atan2(-133.67 + 135.5, 233.16 - 237.75).toFixed(2)))
+})
+
 test('Back restores the opening flight and Forward returns to the bike', async ({ page }) => {
   await page.goto('/')
   const mode = page.locator('#modes .selected')

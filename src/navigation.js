@@ -15,7 +15,7 @@ import { mooreBedContact } from './mooreBedPlan'
 import { mooreBarrier, mooreDoor } from './moore'
 import { wilsonWall, seating as resnickTables } from './resnickPlan'
 import { broadPassage } from './broadEntrance'
-import { broadBarrier } from './broadCafe'
+import { broadBarrier, broadDoor } from './broadCafe'
 import { auditoriumBarrier, deck as auditoriumDeck } from './beckman'
 import { terraceSeat, spaldingBarrier } from './spalding'
 import { belowReturn, overhead, westPlan } from './northLevels'
@@ -104,8 +104,13 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // At Bechtel, keep the walking margin between the west residence and
   // the Moore pier. Narrowing here alone opens a slit through the planting.
   const planting = x >= westPlan.right && x <= westPlan.east && z > westPlan.back && z <= -277.52
+  // On foot at Broad allow the projected pull (26 cm along the world
+  // axes on the angled leaves) and body radius.
+  // Retain the regular setbacks for vehicles and for the service counter.
+  const cafeEntry = !bike && y === undefined && Math.abs(x - broadDoor[0]) < 1.18 &&
+    z < broadDoor[1] && z > broadDoor[1] - 1.6
   const clearance = buildingPad ?? (wheel || narrow || inCatalina(x,z) ? radius :
-    westArcade ? .54 : bike && !shared && !planting ? .42 : .82)
+    cafeEntry ? .26 + radius : westArcade ? .54 : bike && !shared && !planting ? .42 : .82)
   return (
     ground.solids?.hits(x, z, radius, bottom, top) ||
     ground.contacts?.hits(x, z, radius, bottom, top, ignore) ||

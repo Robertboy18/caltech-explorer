@@ -244,7 +244,7 @@ add(
     "Café at Broad",
     *dining["Broad Cafe"],
     5,
-    [-129, -214],
+    [-135.5, -237.75],
     309,
     "The café opened in 2002 near the Broad Center. Its breakfast and deli counter also serves coffee.",
 )

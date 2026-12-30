@@ -1,6 +1,8 @@
-import { bikeRadius } from '../src/motion'
+import { bikeRadius, canRide } from '../src/motion'
+import { arrivalBlock } from '../rooms/playfield'
+import { landing } from '../src/wayfinding/landings'
 import { alignPaths } from '../src/alignPaths'
-import { broadSite } from '../src/broadCafe'
+import { broadDoor, broadSite } from '../src/broadCafe'
 import { placeBuilding } from '../src/foundations'
 import { grid, walk } from './terrainFixture'
 import { phase } from '../src/streets'
@@ -142,6 +144,40 @@ test('the sloping Bechtel approach is open up to the recessed doors', () => {
   }
   expect(at(55.2,-280,base+8.2)).toBeUndefined()
   expect(at(61.24,-280,base+6.2)).toBeUndefined()
+})
+
+test('Broad Café opens on the same clear patio approach on the tour and map', () => {
+  const i = stops.indexOf('broad-cafe'), place = entries[i]
+  const [x, z] = walkStart(i, place)
+  expect([x, z]).toEqual(landing(place)[0][0])
+  expect(arrivalBlock(x, z)).toBe(false)
+  expect(arrivalBlock(x, z, true)).toBe(false)
+  // Aim between the paired leaves on the curved storefront.
+  const [X, Z] = broadDoor
+  const ring = buildings.find(b => b.code === '096C').p
+  expect(broadDoor).toEqual(ring[22])
+  const yaw = Math.atan2(X - x, z - Z)
+  const blocked = (a, b, wheel) => obstruction(at, wet, walk, a, b, undefined, !wheel, wheel)
+  expect(canRide(x, z, yaw, walk, blocked)).toBe(true)
+  const distance = Math.hypot(X - x, Z - z)
+  for (let j = 0; j < distance - .6; j += .1) {
+    const u = x + Math.sin(yaw) * j, v = z - Math.cos(yaw) * j
+    expect(obstruction(at, wet, walk, u, v)).toBeFalsy()
+    expect(arrivalBlock(u, v)).toBe(false)
+  }
+  // The door remains solid, including the depth of the handles.
+  for (const r of [.4, .22, .05, 0, -.26]) {
+    const u = X - Math.sin(yaw) * r, v = Z + Math.cos(yaw) * r
+    expect(obstruction(at, wet, walk, u, v)).toBeTruthy()
+  }
+  // The two leaves sit at slightly different angles. A 22 cm body
+  // cannot pass a pull that projects 24.6 cm from either plane.
+  for (const side of [-1, 1]) {
+    const [u, v] = ring[22 + side], d = Math.hypot(u - X, v - Z)
+    const dx = (u - X) / d, dz = (v - Z) / d
+    const x = X + .095 * dx - side * .465 * dz, z = Z + .095 * dz + side * .465 * dx
+    expect(obstruction(at, wet, walk, x, z)).toBeTruthy()
+  }
 })
 
 test('walking straight from the Braun tour stop reaches the gym entrance', () => {

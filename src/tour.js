@@ -2,6 +2,7 @@ import { guide, tourKey, tourStops, recordVisit } from './tourProgress'
 import { obscured } from './geo'
 import { genePool } from './genePool'
 import { gymDoor } from './braunPlan'
+import { broadDoor } from './broadCafe'
 import { stops, walkStart } from './routes'
 import { atlas } from './atlas'
 import * as T from 'three'
@@ -72,7 +73,7 @@ export function tour(
       7: [-164, -276],
       16: [220, 85],
       22: [132.6, 27.3],
-      23: [-132.65, -224],
+      23: broadDoor,
       24: [176, -7.5],
     }[i] || [l.x, l.z]
     if (i === 53 || i === 54) p.pitch = 0.29

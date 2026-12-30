@@ -37,6 +37,7 @@ import { instituteHeight, inEave } from './instituteRoof'
 import { abovePorch, browneHeight } from './brownePlan'
 import { hoodHeight, broadContact } from './broadEntrance'
 import { broadOpen, broadRoof, broadSolid } from './broadCenter'
+import { broadFloor } from './broadCafe'
 import { carportOpen } from './delMar'
 import { aboveNoyesWing, canopyHeight } from './noyesNorth'
 import { chenOpen } from './chenPlan'
@@ -245,6 +246,10 @@ export function occupied(bs, x, z, y = -Infinity) {
     if (b.code === '080' && portalHit(x,z,y,y,0)) return true
     if (b.code === '096' && (broadSolid(x, z, y - b.base) ||
         broadContact(x,z,y,y,0) !== undefined)) return true
+    // The two raw roof polygons cover an open patio but miss part of the
+    // enclosed counter. Use the recessed glass line below the raised shade.
+    if (b.code === '096C' && y < b.base + 4.32)
+      return x > -146 && x < -130 && z > -234 && z < -222 && inside(broadFloor, x, z)
     if (b.truss && y>=b.truss.sections[0].bottom && y<shopHeight(b.truss,x,z,y)+.45)return true
     if (b.shop && y >= b.shop.floor && y < shopHeight(b.shop,x,z,y) + .45) return true
     if(b.catalina && y>=b.base+b.catalina.soffit)

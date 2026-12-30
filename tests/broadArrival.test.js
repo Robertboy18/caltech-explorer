@@ -3,7 +3,7 @@ import { Batch } from '../src/build'
 import { broadBarrier, broadCafe, broadSite } from '../src/broadCafe'
 import { createContacts } from '../src/contacts'
 import { placeBuilding } from '../src/foundations'
-import { inside } from '../src/geo'
+import { bounds, inside, occupied } from '../src/geo'
 import { landing } from '../src/wayfinding/landings'
 import data from '../public/data/campus.json'
 import { grid } from './terrainFixture'
@@ -11,6 +11,22 @@ import { staticBlock } from '../rooms/playfield.js'
 
 test('the room collision survey blocks Broad Café at the service ledge', () => {
   expect(staticBlock(-140.25, -231.75)).toBe(true)
+})
+
+test('raw roof outlines and the modeled café agree at street level under the canopy', () => {
+  const raw = data.buildings.filter(b => b.code === '096C').map(b => ({
+    ...b, bounds: bounds(b.p), base: 0, top: 6,
+  }))
+  const { cafe } = plaza()
+  for (const [x, z, solid] of [
+    [-135.5, -237.75, false], [-135.5, -236.93, false], [-134.02, -234.03, false],
+    [-133.67, -232.96, true], [-137, -229, true], [-135.4, -225, true], [-144.7, -223.3, true],
+    [-142.4, -225.9, true], [-145.5, -223.3, true],
+  ]) {
+    expect(!!occupied(raw, x, z, 1.7), 'GIS at ' + [x, z]).toBe(solid)
+    expect(!!occupied([cafe], x, z, cafe.base + 1.7), 'model at ' + [x, z]).toBe(solid)
+  }
+  expect(occupied(raw, -135.5, -237.75, 4.5)?.code).toBe('096C')
 })
 
 function plaza() {
