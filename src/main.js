@@ -1662,6 +1662,8 @@ function frame(now) {
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
+  // Hoops can render the court directly before the ordinary interior pass.
+  if (rooms.inGym) rooms.courtTime(hour, minute)
   if (games.tick(Math.min(0.25, delta), cam, renderer)) {
     drawn = null
     requestAnimationFrame(frame)

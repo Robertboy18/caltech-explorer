@@ -93,6 +93,34 @@ test('a stationary room redraws on the first frame after WebGL recovery', async 
   expect(colors).toBeGreaterThan(1)
 })
 
+test('a still Braun view updates its wall clock and shows the new time on return', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('caltech.quality', 'low')
+    localStorage.setItem('caltech.start', 'live')
+  })
+  const view = '#room=003,main,-4.792,27.15,3.14159,0.647'
+  const time = minute => page.clock.setFixedTime(new Date('2026-12-18T20:' + minute + ':00Z'))
+  await time('00')
+  await page.goto('/' + view)
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90000 })
+  const face = async minute => {
+    await expect(page.locator('#time')).toContainText('12:' + minute)
+    await expect(page.locator('body')).toHaveClass(/indoors/)
+    // The centre of this view contains just the dial and its stationary guard.
+    return page.screenshot({ clip: { x: 410, y: 260, width: 80, height: 80 } })
+  }
+  const noon = await face('00')
+  await time('30')
+  const half = await face('30')
+  expect(half.equals(noon)).toBe(false)
+  await page.evaluate(() => { location.hash = 'braun' })
+  await expect(page.locator('body')).not.toHaveClass(/indoors/)
+  await time('00')
+  await expect(page.locator('#time')).toContainText('12:00')
+  await page.evaluate(hash => { location.hash = hash }, view)
+  expect((await face('00')).equals(noon)).toBe(true)
+})
+
 test('Back restores the opening flight and Forward returns to the bike', async ({ page }) => {
   await page.goto('/')
   const mode = page.locator('#modes .selected')

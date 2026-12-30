@@ -259,6 +259,66 @@ function practiceClocks(kit) {
   }
 }
 
+// The clock in a wire guard below the cardio window keeps campus time even
+// while the two shot clocks show attempts. Paint the guard into the same map.
+export function wallClock(kit) {
+  const f = kit.fixture(0, center + halfDepth, PI)
+  const x = 4.792, y = 3.635
+  f.drum(x, y, .055, .416, .115, .416, 0x736e65, 'matte', 0, PI / 2)
+  const map = painted(192, 192, () => {})
+  f.panel(x, y, .119, .58, .58, map).name = 'Braun · wall clock'
+  let last
+  return (hour, minute) => {
+    // Hour is local. Minute is the simulation's epoch minute, including
+    // before 1970. Pacific daylight and standard offsets are whole hours.
+    const time = (hour % 12) * 60 + ((minute % 60) + 60) % 60
+    if (!Number.isFinite(time) || last === time) return false
+    last = time
+    const c = map.image.getContext('2d')
+    c.clearRect(0, 0, 192, 192)
+    c.save()
+    c.translate(96, 96)
+    function disk(radius, color) {
+      c.fillStyle = color
+      c.beginPath()
+      c.arc(0, 0, radius, 0, 2 * PI)
+      c.fill()
+    }
+    disk(69, '#3e3935')
+    disk(62, '#fff8e0')
+    c.fillStyle = '#231f25'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = 'bold 18px Arial'
+    for (let i = 1; i <= 12; i++)
+      c.fillText(String(i), 49 * sin(i * PI / 6), -49 * cos(i * PI / 6))
+    function hand(angle, length, width) {
+      c.save()
+      c.rotate(angle)
+      c.fillRect(-width / 2, -length, width, length + 8)
+      c.restore()
+    }
+    hand(time * PI / 360, 32, 7)
+    hand((time % 60) * PI / 30, 54, 4)
+    disk(5, '#962b13')
+    c.strokeStyle = '#514c41ab'
+    c.lineWidth = 2
+    c.beginPath()
+    c.arc(0, 0, 86, 0, PI * 2)
+    for (let i = -60; i <= 60; i += 30) {
+      const reach = Math.sqrt(86 ** 2 - i ** 2)
+      c.moveTo(i, -reach)
+      c.lineTo(i, reach)
+      c.moveTo(-reach, i)
+      c.lineTo(reach, i)
+    }
+    c.stroke()
+    c.restore()
+    map.needsUpdate = true
+    return true
+  }
+}
+
 // Both end boards are dark in the empty court views. During Quantum Hoops
 // they share the same made/attempt count, even when viewed from the stands.
 export function scoreboard(kit, badge, emblem) {

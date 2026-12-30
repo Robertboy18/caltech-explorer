@@ -663,6 +663,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     get inGym() {
       return inside && !room
     },
+    courtTime(hour, minute) {
+      if (court?.clock(hour, minute)) previousView = null
+    },
     get inside() {
       return inside
     },

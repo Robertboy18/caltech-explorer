@@ -1,4 +1,4 @@
-import { Matrix4 } from 'three'
+import { Color, Matrix4, Raycaster, Vector3 } from 'three'
 import { afterEach, expect, test, vi } from 'vitest'
 import { court } from '../src/braunCourt'
 import { gym } from '../src/braunGym'
@@ -25,6 +25,69 @@ function setup() {
 }
 
 const back = court.center + court.halfDepth
+
+test('the caged wall clock follows campus time, including a repeated hour', () => {
+  const gym = setup()
+  const face = gym.scene.getObjectByName('Braun · wall clock')
+  expect(face).toBeDefined()
+  expect(face.position.x).toBeCloseTo(-4.79, 1)
+  expect(face.position.y).toBeGreaterThan(3.12)
+  expect(face.position.y).toBeLessThan(4)
+  expect(face.position.z).toBeCloseTo(back - .12, 1)
+  const map = face.material.map
+  const start = map.version
+  const rotate = vi.fn()
+  map.image.getContext('2d').rotate = rotate
+  expect(gym.clock(14, 1230)).toBe(true) // UTC minutes have the same :30 in Pasadena.
+  expect(rotate.mock.calls.map(([a]) => Math.round(a * 180 / Math.PI))).toEqual([75, 180])
+  expect(gym.clock(14, 1230)).toBe(false)
+  gym.prepare('low', 3, 4)
+  expect(map.version).toBe(start + 1)
+  rotate.mockClear()
+  expect(gym.clock(1, 1259)).toBe(true)
+  expect(gym.clock(1, 1260)).toBe(true)
+  expect(gym.clock(0, 1920)).toBe(true)
+  expect(rotate.mock.calls.map(([a]) => Math.round(a * 180 / Math.PI))).toEqual([60, 354, 30, 0, 0, 0])
+  expect(map.version).toBe(start + 4)
+})
+
+test('the door by the clock has a small vision light and the lobby door stays fully glazed', () => {
+  const matte = setup().scene.getObjectByName('box matte')
+  const surface = (x, y) => {
+    const [hit] = new Raycaster(new Vector3(x, y, back - 1), new Vector3(0, 0, 1)).intersectObject(matte)
+    const tint = new Color()
+    matte.getColorAt(hit.instanceId, tint)
+    return tint.getHex()
+  }
+  for (const s of [-1, 1]) {
+    const left = court.doorX + s * .452, right = -left
+    expect(surface(left, 1.5)).toBe(surface(left, 1.25))
+    expect(surface(right, 1.5)).not.toBe(surface(right, 1.25))
+    expect(surface(right, 1.5)).not.toBe(surface(right + .23, 1.5))
+    expect(surface(right, 1.25)).toBe(surface(right, .7))
+  }
+})
+
+test('orange treadmill decks show through the bottom panes and connect to the consoles', () => {
+  const matte = setup().scene.getObjectByName('box matte')
+  const frame = new Matrix4(), tint = new Color(), consoles = [], decks = [], stems = []
+  for (let i = 0; i < matte.count; i++) {
+    matte.getMatrixAt(i, frame)
+    const [x, y, z] = frame.elements.slice(12, 15)
+    if (Math.abs(z - back) > .125 || x < 2.67 || x > 6.91) continue
+    const width = Math.abs(frame.elements[0]), height = frame.elements[5]
+    if (y > 5.36 && y < 5.85 && width > .32 && height < .5) consoles.push(x)
+    if (y > 4.37 && y < 4.6 && width > .48) {
+      matte.getColorAt(i, tint)
+      expect(tint.r).toBeGreaterThan(tint.g * 2)
+      decks.push(x)
+    }
+    if (y - height / 2 <= 4.54 && y + height / 2 >= 5.44 && width < .15) stems.push(x)
+  }
+  expect(decks).toHaveLength(4)
+  expect(decks).toEqual(consoles)
+  expect(stems).toEqual(consoles)
+})
 
 test('the auxiliary board over the BEAVERS exit tracks both practice modes and goes dark after play', () => {
   const courtRoom = setup()

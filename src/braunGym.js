@@ -8,6 +8,7 @@ import {
   maple,
   ceilingTiles,
   scoreboard,
+  wallClock,
   wordmark,
   conference,
   beaver,
@@ -27,17 +28,26 @@ const ink = 0x211f24,
 
 function doors(frame, x, sign, glazed = false) {
   const { box, panel } = frame
+  // The pair below the auxiliary board looks into the lobby. On the other
+  // side, below the wall clock, orange surrounds narrow the vision lights.
+  const lobby = glazed && x < 0
+  const orange = 0xc95934
   box(x, 1.075, 0.022, opening, 2.17, 0.068, ink)
   for (const s of [-1, 1]) {
     const u = x + s * 0.452
-    box(u, 1.045, 0.064, 0.881, 2.058, 0.044, glazed ? 0x404045 : 0xc95934)
+    box(u, 1.045, 0.064, 0.881, 2.058, 0.044, lobby ? 0x404045 : orange)
     if (glazed) {
-      // In the January 2025 Athletics views the brighter hall shows through
-      // both leaves. Preserve the kick plates and the dark crash bar.
       box(u, 1.486, .102, .728, .88, .024, 0x75918e)
-      box(u, .691, .102, .728, .54, .024, 0x4c5f60)
+      if (lobby) {
+        box(u, .691, .102, .728, .54, .024, 0x4c5f60)
+        box(u, 1.708, .119, .709, .067, .01, 0xabbab0)
+      } else {
+        for (const side of [-1, 1]) {
+          box(u + side * .245, 1.486, .105, .27, .914, .044, orange)
+          box(u, 1.486 + side * .302, .105, .22, .31, .044, orange)
+        }
+      }
       box(u, .215, .102, .728, .286, .024, 0xb6b3a7)
-      box(u, 1.708, .119, .709, .067, .01, 0xabbab0)
     } else box(u, 0.212, 0.108, 0.878, 0.226, 0.016, 0x874334)
     box(u, 1.013, 0.126, 0.848, 0.086, 0.073, 0x3f332e, 'metal')
     box(u - s * 0.229, 1.891, 0.12, 0.314, 0.071, 0.038, 0x4c4442, 'metal')
@@ -54,11 +64,14 @@ function gallery({ box }, u) {
   box(u, 5.012, 0.081, 4.08, 0.044, 0.016, iron)
   for (let i = -3; i <= 3; i++) box(u + i * 0.51, 4.68, 0.081, 0.026, 0.62, 0.016, iron)
   // Consoles and handrails stand out against the lighter rear wall.
-  for (const j of u < 0 ? [-1.48, -0.57, 0.65, 1.43] : [-0.7, 1.27]) {
+  for (const j of u < 0 ? [-1.48, -0.57, 0.65, 1.43] : [-1.43, -.22, 1.27]) {
     const x = u + j
+    if (u < 0) box(x, 4.493, .104, .716, .119, .028, 0xc95427)
     box(x, 4.947, 0.104, 0.105, 1.16, 0.023, ink)
     box(x, 5.581, 0.104, 0.478, 0.296, 0.033, 0x1e232b)
     box(x, 5.293, 0.104, 0.724, 0.065, 0.027, ink)
+    for (const s of [-1, 1])
+      box(x + s * .306, 5.118, .104, .04, .37, .022, ink, 'matte', 0, 0, -s * .19)
   }
   for (const j of [-1.17, 1.29])
     box(u + j, 6.074, 0.092, 0.356, 0.04, 0.028, 0xa3b2bf)
@@ -483,6 +496,7 @@ export function gym() {
     badge = beaver(),
     emblem = torch()
   const display = ends(kit, sign, badge, emblem)
+  const clock = wallClock(kit)
   sides(kit, sign, badge, emblem)
   rafters(kit)
   stands(kit)
@@ -509,5 +523,5 @@ export function gym() {
   }
   prepare('high')
   const warm = (renderer) => warmRoom(renderer, scene, cam, floor.mirror)
-  return { ...gymPlan(), scene, cam, ball, prepare, warm, dispose: kit.dispose }
+  return { ...gymPlan(), scene, cam, ball, clock, prepare, warm, dispose: kit.dispose }
 }
