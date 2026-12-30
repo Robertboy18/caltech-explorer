@@ -1,11 +1,12 @@
 // Indices are permanent share-link and room-server IDs, not floor numbers.
-// Keep the original pavilion and café IDs unchanged.
+// Keep the original pavilion, east wing and café IDs unchanged.
 export const buildingSpaces = {
   '014': [
     'Dining pavilion', 'First floor · Common room', 'Second floor · Lounges',
     'Third floor · Study', 'Single room', 'Four-bedroom suite', 'Six-bedroom suite',
     'Eight-bedroom suite', 'Twelve-bedroom suite',
   ],
+  '040': ['Dabney Hall east wing', 'Dabney Library · Reading room', 'Dabney Library · Basement stacks'],
   '051': [
     'Red Door · Café', 'Caltech Store', 'Multipurpose room', 'Conference room',
     'Prayer and meditation', 'Club room 2', 'Club room 3', 'Club room 4',

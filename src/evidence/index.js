@@ -14,7 +14,7 @@ function add(node, tag, label) {
 // Native links support copying a destination and opening it in another tab.
 // Recheck access if the player joined an older room while the index was open.
 function listSpaces(detail, spaces, canVisit) {
-  const enabled = canVisit()
+  const enabled = canVisit(spaces[0].code)
   const group = add(detail, 'div', '')
   group.className = 'coverage-spaces'
   add(group, 'h4', 'Other spaces')
@@ -28,7 +28,7 @@ function listSpaces(detail, spaces, canVisit) {
     item.href = space.view
     item.onclick = (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      if (!canVisit()) {
+      if (!canVisit(space.code)) {
         event.preventDefault()
         group.remove()
         listSpaces(detail, spaces, canVisit)

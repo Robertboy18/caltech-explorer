@@ -11,6 +11,11 @@ import { roomEvidence } from '../photoCatalog'
 import { modelIndex, nearestFootprint, roomLabel } from './records'
 
 const historicalExtras = new Set([355, 356, 357, 440, 685])
+const thresholds = {
+  '040-1': { from: 'campus', kind: 'north door' },
+  '040-2': { from: '040-1', kind: 'library stair' },
+  '051-1': { from: '051', kind: 'store doors' },
+}
 const geometry = (building) => JSON.stringify([building.p, building.holes])
 const states = () => ({ verified: 0, estimated: 0, unverified: 0, excluded: 0 })
 
@@ -126,13 +131,17 @@ export function campusCoverage(raw, points, grid, reviews = {}) {
       }
     }
     for (const { key, title, view, evidence } of spaces) {
-      const source = code === '014' ? 'docs/bechtel-residence.md' : 'docs/hameetman-center.md'
+      const source = code === '014' ? 'docs/bechtel-residence.md' :
+        code === '040' ? 'docs/dabney-library.md' : 'docs/hameetman-center.md'
       rooms.push(item('room/' + key, source, 'Compare at eye height. Record estimated parts.',
-        { key, title, evidence, view, date: '2026-12-26', status: key === '051-4' ? 'unverified' : 'estimated' }))
-      const store = key === '051-1'
-      links.push(item('link/' + key, store ? 'src/places.js' : source,
-        store ? 'Walk both ways and compare the shared threshold.' : 'Seek a continuous walk or plan before connecting.',
-        { from: code, to: key, kind: store ? 'store doors' : 'picker only', status: store ? 'estimated' : 'unverified' }))
+        { key, title, evidence, view, date: code === '040' ? '2026-12-30' : '2026-12-26',
+          status: key === '051-4' ? 'unverified' : 'estimated' }))
+      const threshold = thresholds[key]
+      links.push(threshold
+        ? item('link/' + key, 'src/places.js', 'Walk both ways and compare the shared threshold.',
+          { ...threshold, to: key, status: 'estimated' })
+        : item('link/' + key, source, 'Seek a continuous walk or plan before connecting.',
+          { from: code, to: key, kind: 'picker only', status: 'unverified' }))
     }
     const gaps = []
     if (!peak) gaps.push('roof sample')

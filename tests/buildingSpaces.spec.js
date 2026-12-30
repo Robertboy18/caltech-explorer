@@ -7,9 +7,9 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
   await page.goto('/#inside-014')
   await expect(page.locator('#loading')).toHaveCount(0, {timeout:90000})
   const button = page.locator('#spacePicker')
-  for (const [code,count] of [['014',9],['051',10]]) {
-    if (code === '051') await page.evaluate(() => location.hash = 'inside-051')
-    await expect(button).toContainText(code === '014' ? 'Bechtel' : 'Red Door')
+  for (const [code,count,title] of [['014',9,'Bechtel'],['040',3,'Dabney Hall'],['051',10,'Red Door']]) {
+    if (code !== '014') await page.evaluate(code => location.hash = 'inside-'+code,code)
+    await expect(button).toContainText(title)
     for (let i=1;i<=count;i++) {
       if (i === 1) await button.focus()
       else await expect(button).toBeFocused()
@@ -25,6 +25,47 @@ test('visit all spaces with the keyboard and exit each building', async ({page})
     await expect(button).toBeHidden()
   }
   expect(errors).toEqual([])
+})
+
+test('the library north entrance and southwest stair preserve the outdoor return', async ({page})=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const act=page.locator('#interact'), picker=page.locator('#spacePicker')
+  await page.goto('/#at=-10.85,15.84,3.14,0,0,0,first')
+  await expect(page.locator('#loading')).toHaveCount(0,{timeout:90000})
+  await expect(act).toContainText('Enter Dabney Library')
+  await act.click()
+  await expect(picker).toContainText('Reading room')
+  await expect(picker).toHaveAttribute('title',/Dabney Hall/)
+  for(const label of ['Basement stacks','east wing','Reading room']) {
+    await picker.click()
+    await page.locator('#spaceList button').filter({hasText:label}).click()
+    await expect(picker).toContainText(label)
+  }
+  await page.locator('#exitGym').click()
+  await expect(act).toContainText('Enter Dabney Library')
+  await page.evaluate(()=>location.hash='room=040-1,main,-5.79,3.72,3.13,0')
+  await expect(act).toContainText('Basement stacks')
+  await act.click()
+  await expect(picker).toContainText('Basement stacks')
+  await expect(act).toContainText('Reading room')
+  await act.click()
+  await expect(picker).toContainText('Reading room')
+  await expect(act).toContainText('Basement stacks')
+  await page.locator('#exitGym').click()
+  await expect(picker).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('crossing the far edge of the Dabney basement stair leads upstairs',async ({page})=>{
+  await page.goto('/#room=040-2,main,-6.43,3.3,1.57,0')
+  const picker=page.locator('#spacePicker')
+  await expect(picker).toContainText('Basement stacks',{timeout:90000})
+  await page.keyboard.down('w')
+  try {
+    await expect(picker).toHaveText('Dabney Library · Reading room')
+    await expect(picker).toBeVisible()
+  } finally {await page.keyboard.up('w')}
 })
 
 test('touch navigation and links keep the right room on a phone',async ({browser})=>{
@@ -45,6 +86,16 @@ test('touch navigation and links keep the right room on a phone',async ({browser
       expect(rect.x).toBeGreaterThanOrEqual(0)
       expect(rect.x+rect.width).toBeLessThanOrEqual(width)
     }
+    await page.evaluate(()=>location.hash='room=040-1,main,-5.88,3.72,3.14,0')
+    await expect(button).toContainText('Reading room')
+    const climb=page.locator('#interact')
+    await expect(climb).toContainText('Basement stacks')
+    await climb.tap()
+    await expect(button).toContainText('Basement stacks')
+    await page.setViewportSize({width:375,height:667})
+    await expect(climb).toContainText('Reading room')
+    await climb.tap()
+    await expect(button).toContainText('Reading room')
     await page.evaluate(()=>location.hash='room=014-5,main,-5.88,2.65,0,0')
     await expect(button).toContainText('4-bedroom')
     await page.keyboard.down('s')

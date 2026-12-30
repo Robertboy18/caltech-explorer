@@ -1,7 +1,7 @@
 import { buildingSpaces, spaceKey } from '../buildingSpaces'
 
 // Match the stable scene IDs, never the order of a translated title.
-// See docs/bechtel-residence.md and docs/hameetman-center.md for scope.
+// See docs/bechtel-residence.md, docs/dabney-library.md and docs/hameetman-center.md.
 const photos = 'Based on photographs'
 const plan = 'Representative suite · sample plan'
 const club = 'Representative layout · shared photo'
@@ -14,6 +14,8 @@ const sources = {
   '014-6': [plan, '6 bedroom suite'],
   '014-7': [plan, '8 bedroom suite'],
   '014-8': [plan, '12 bedroom suite'],
+  '040-1': ['Floor plan and photographs · furnishings estimated', 'Dabney reading room current periodicals'],
+  '040-2': ['Floor plan · finishes estimated', 'basement AV materials microfiche'],
   '051-1': [photos, 'bookstore'],
   '051-2': [photos],
   '051-3': [photos],
@@ -29,6 +31,6 @@ export function additionalSpaces(code) {
   return (buildingSpaces[code] ?? []).slice(1).map((title, i) => {
     const key = spaceKey(code, i + 1)
     const [evidence, aliases] = sources[key] ?? ['Evidence pending review']
-    return { key, title, evidence, aliases, view: '#inside-' + key }
+    return { code, key, title, evidence, aliases, view: '#inside-' + key }
   })
 }

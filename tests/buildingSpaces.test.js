@@ -7,7 +7,7 @@ import { roomPath } from '../src/wayfinding/indoors'
 test('published building and space keys survive pose sharing, including the patio', () => {
   const keys = new Set()
   for (const [code, spaces] of Object.entries(buildingSpaces)) {
-    expect(spaces).toHaveLength(code === '051' ? 10 : 9)
+    expect(spaces).toHaveLength({ '014':9, '040':3, '051':10 }[code])
     expect(spaceKey(code, 0)).toBe(code)
     for (const [index, title] of spaces.entries()) {
       const key = spaceKey(code, index)
@@ -18,7 +18,10 @@ test('published building and space keys survive pose sharing, including the pati
       expect(parseView(viewLink('https://example.org/',pose).split('org/')[1])).toMatchObject(pose)
     }
   }
-  for (const key of ['043-b','051-20','051-00','014-0','014-9','constructor']) expect(spaceAt(key)).toBeUndefined()
+  for (const key of ['043-b','051-20','051-00','014-0','014-9','040-0','040-3','constructor']) expect(spaceAt(key)).toBeUndefined()
+  expect(spaceAt('040')).toMatchObject({index:0,title:'Dabney Hall east wing'})
+  expect(spaceAt('040-1')).toMatchObject({index:1,title:'Dabney Library · Reading room'})
+  expect(spaceAt('040-2')).toMatchObject({index:2,title:'Dabney Library · Basement stacks'})
   expect(parseView('#room=051-99,patio,1,2,0,0')).toBeUndefined()
 })
 

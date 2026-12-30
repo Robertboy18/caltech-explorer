@@ -106,7 +106,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const building = roomKeys.get(code)
     if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
   }
-  let spacesEnabled = true
+  let spacesEnabled = true, dabneyEnabled = true
+  const canVisitSpaces = code => spacesEnabled && (code !== '040' || dabneyEnabled)
   let activeItem, entry, activeKey, picker, returnToCafe
   let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
@@ -140,7 +141,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
   function open(item, door, level = item === library ? 1 : 0, via) {
     if (!hasInterior(item)) return
     const spaces = buildingSpaces[item.code]
-    if (spaces && !spacesEnabled) level = 0
+    if (spaces && !canVisitSpaces(item.code)) level = 0
     const patio = !level && door === 'patio'
     const key = item === ramo ? 'ramo' : item.code
     const east = item === ramo && door === ramoDoors[1]
@@ -174,7 +175,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     if (item.code !== '051' && item.code !== '052') cafe.evict()
     if (item !== cahill) lobby.evict()
-    const annex = spaces && (level || key === '014')
+    const annex = spaces && (level || key !== '051')
     const atCafe = item.code === '051' && !level
     const prepared = annex ? suites.get(key) : furnished.get(key)
     const repeat = recent.select(prepared || atCafe || item === cahill ? undefined : item, level)
@@ -192,6 +193,11 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     p.yaw = patio ? Math.PI/2 : portrait ? room.spawn.portraitYaw : room.spawn?.yaw ?? 0
     if (door === 'court') p.yaw = Math.PI
     p.pitch = room.spawn?.pitch ?? (item === ramo ? -.208 : -0.06)
+    const landing = via === 'north door' ? room.northSpawn : via === 'library stair' ? room.stair : undefined
+    if (landing) {
+      here = {x:landing.x,z:landing.z}
+      p.yaw = landing.yaw ?? p.yaw
+    }
     if (fairchild) {
       const pose = libraryArrival(level,entry,via)
       here = { x:pose.x, z:pose.z }
@@ -212,7 +218,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         open(item, entry, index)
         picker?.focus({ preventScroll: true })
       })
-      picker.disabled = !spacesEnabled
+      picker.disabled = !canVisitSpaces(item.code)
       $('#roomType').replaceChildren(picker)
     }
     if (fairchild) {
@@ -240,7 +246,7 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     try {
       const { reconstruction } = await import('./evidence/index')
       if (pending.isConnected && dialog.open)
-        reconstruction(data, list, visitRoom, start, () => spacesEnabled)
+        reconstruction(data, list, visitRoom, start, canVisitSpaces)
     } catch {
       pending.textContent = 'The building index could not load. Try reopening the campus online.'
     }
@@ -379,6 +385,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (!hasInterior(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
     if (item === library) return offer('Fairchild Library',libraryEntry(p))
+    if (item.code === '040' && canVisitSpaces(item.code) &&
+        Math.abs(p.x+10.85)<1.7 && p.z>13.5 && p.z<17.1)
+      return show('Enter Dabney Library', () => open(item,undefined,1,'north door'),item)
     if (item.code === '051' && atPatio(p)) return offer('Red Door · Patio', 'patio')
     if (item.code === '052') {
       const door = diningEntry(p)
@@ -392,6 +401,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     }
     return offer(item.name, item === ramo ? atRamoDoor(p) : undefined)
   }
+  function climb() {
+    if (room?.stair) open(activeItem,entry,room.stair.to,'library stair')
+  }
   // Offer the match prompt only when the current location has no other action.
   function update(games, mode, moving, arrival, reachedEntrance, spare) {
     if (games.running) return show()
@@ -401,7 +413,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
         origin = landing
         return leave()
       }
-      if (room.leaveAt?.(here)) return leave()
+      const stair = room.stair
+      // The only way out of the stacks leads back to the reading room.
+      // An edge of the exit can be beyond reach of the action prompt.
+      if (room.leaveAt?.(here)) return stair?.isExit ? climb() : leave()
+      if (stair && !room.seating.seat &&
+          Math.abs(stair.x-here.x)<.79 && Math.abs(stair.z-here.z)<1.04)
+        return show('Stairs · ' + stair.title,climb)
       if (!room.exitTo && !room.leaveAt && here.z > room.exit && Math.abs(here.x) < 1.2) {
         if (!returnToCafe) return leave()
         const landing = returnToCafe
@@ -556,11 +574,13 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reconstruction,
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
-    setSpaceAccess(enabled) {
+    setSpaceAccess(enabled, dabney = false) {
       spacesEnabled = enabled
-      if (!enabled && inside && spaceAt(activeKey)?.index) open(activeItem, entry)
-      if (picker) picker.disabled = !enabled
-      if (!enabled && $('#spaceList') && dialog.open) dialog.close()
+      dabneyEnabled = dabney
+      const allowed = canVisitSpaces(activeItem?.code)
+      if (!allowed && inside && spaceAt(activeKey)?.index) open(activeItem, entry)
+      if (picker) picker.disabled = !allowed
+      if (!allowed && $('#spaceList') && dialog.open) dialog.close()
     },
     mapPin(key) {
       const item = roomKeys.get(key)
@@ -602,7 +622,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
       return pose
     },
     restorePose(view, preserveRoute = false, blocked) {
-      if (!spacesEnabled && spaceAt(view.room)?.index) return
+      const space = spaceAt(view.room)
+      if (space?.index && !canVisitSpaces(space.code)) return
       const item = roomKeys.get(view.room)
       if (!item) return
       visit(item, preserveRoute)
