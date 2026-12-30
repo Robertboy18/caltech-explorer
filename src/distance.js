@@ -126,13 +126,23 @@ export function district(mesh, farMaterial) {
   }
   return mesh
 }
-export function clipped(mesh, max, lowMax = max * 0.72) {
+// During a hide-and-seek round leaf shrubs and planting sprigs are cover, so
+// every graphics level draws them equally far.
+let fair = false
+/** @returns {boolean} whether this changed anything, and the view needs culling again */
+export function fairCover(on) {
+  if (fair === on) return false
+  fair = on
+  return true
+}
+export function clipped(mesh, max, lowMax = max * 0.72, cover = false) {
   // Batched instances and world-space detail meshes have separate bounds.
   const source = mesh.isInstancedMesh ? mesh : mesh.geometry
   source.computeBoundingSphere()
   const { center, radius } = source.boundingSphere
   mesh.userData.range = (eye, low, maximum) => {
-    mesh.visible = eye.distanceTo(center) - radius < (low ? lowMax : maximum ? max * 1.4 : max)
+    const reach = cover && fair ? max : low ? lowMax : maximum ? max * 1.4 : max
+    mesh.visible = eye.distanceTo(center) - radius < reach
   }
   return mesh
 }
@@ -273,17 +283,19 @@ export function ranges(scene, drawWalkers) {
   }
   const frustum = new T.Frustum(),
     projection = new T.Matrix4()
-  let current = null, maxDetail = false, profile
+  let current = null, maxDetail = false, profile, fairDrawn
   const last = new T.Vector3()
   const lastProjection = new T.Matrix4()
   let cachedCamera, cachedLayers
   return (eye, low, cam, shadow = false, maximum = false, skyline) => {
     const level = scene.userData.graphics
-    if (profile !== level || current !== low || maxDetail !== maximum || eye.distanceToSquared(last) >= 9) {
+    if (profile !== level || current !== low || maxDetail !== maximum || fairDrawn !== fair ||
+        eye.distanceToSquared(last) >= 9) {
       cachedCamera = null
       profile = level
       current = low
       maxDetail = maximum
+      fairDrawn = fair
       last.copy(eye)
       for (const change of changes) change(eye, low, maximum, level)
     }

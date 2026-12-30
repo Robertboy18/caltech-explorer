@@ -25,6 +25,7 @@ import {
   recoveryTime,
   immunity,
 } from '../src/together/movement.js'
+import { concealed, playing } from './hideView.js'
 
 // Tells clients this room knocks down for reversing bikes and fits narrow ones.
 export const rules = 2
@@ -156,7 +157,7 @@ function stepBlocked(x,z) {
          staticBlock(x-e,z+e) && staticBlock(x+e,z+e)
 }
 
-function obstructed(a, b) {
+export function obstructed(a, b) {
   const count = Math.ceil(distance(a, b) / 0.18)
   for (let i = 1; i <= count; i++)
     if (stepBlocked(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)) return true
@@ -346,7 +347,8 @@ function freeTread(pose, start, available) {
 function crowding(s, p, at) {
   return s.players.some(
     (q) =>
-      q !== p && !q.until && q.pose && q.pose.mode !== 1 &&
+      // Making room around a hider would show where they are.
+      q !== p && !q.until && q.pose && q.pose.mode !== 1 && !concealed(s, q.id) &&
       sameLevel(q.pose, at) && distance(q.pose, at) < 0.58,
   )
 }
@@ -467,6 +469,8 @@ function contacts(s, p, old, pose, now, car, travel, seconds) {
       q.pose.sitting ||
       !sameLevel(pose, q.pose) ||
       motion.falls[q.id] ||
+      // Players in a round stay put, and a bump would show where they hide.
+      playing(s, q.id) ||
       boarded(s, q.id) ||
       running(s, q.id)
     )
@@ -564,6 +568,25 @@ function crossesObstacle(a, b) {
       return true
   }
   return false
+}
+
+// A hide-and-seek player's step is only ever a walk: no spawns, mounts or rooms,
+// at their role's own speed. Time not used is banked for `bank` seconds, so that
+// messages held up by a slow link still count when they arrive together.
+const bank = 0.6, opening = 0.5
+export function walkStep(s, p, pose, now, speed) {
+  const old = p.pose
+  const elapsed = Math.max(0, (now - (p.lastMove ?? now)) * 0.001)
+  const budget = Math.min(bank, (p.credit ?? opening) + elapsed)
+  const d = distance(old, pose)
+  if (d > budget * speed + 0.03) return false
+  // The cannon's barrel is walked along, though its footprint is solid.
+  if (cannonHeight(s, pose, now) == null && !stepBlocked(old.x, old.z) && obstructed(old, pose))
+    return false
+  if (blocksCar(s, p, old, pose, false)) return false
+  p.lastMove = now
+  p.credit = Math.max(0, budget - d / speed)
+  return true
 }
 
 // The teleport search owns its candidates. Reject corrections without

@@ -2,6 +2,7 @@ import { inSeatApproach } from '../src/seating.js'
 import seats from './seatPositions.json' with { type: 'json' }
 import { benchSpots, cannonBase, cannonDrop } from './playfield.js'
 import { reserveHelper } from './motion.js'
+import { playing } from './hideView.js'
 import { libraryFloors, transferAt } from '../src/fairchildPlan.js'
 import {
   muzzle,
@@ -257,7 +258,8 @@ export function tickObjects(room, now) {
     now >= (gun.next ?? gun.start + helperDelay * 1000)
   ) {
     gun.next = now + 5000
-    if (!room.players.some((p) => !p.until && onBarrel(room, p, now))) {
+    // A hider up there is not counted: a helper staying away would show them.
+    if (!room.players.some((p) => !p.until && !playing(room, p.id) && onBarrel(room, p, now))) {
       const helper = reserveHelper(
         room,
         (x, z) => station(c * (x - cannonX) - s * (z - cannonZ) < 0 ? -1 : 1),

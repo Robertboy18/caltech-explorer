@@ -68,6 +68,7 @@ export function ui(actions) {
  <div id="labels"></div><div id="card"></div>
  <div id="roomControls"><button id="exitGym" class="glass">${icon('arrow')}<span>Exit Braun Gym</span></button><div id="roomInfo" class="glass"><span id="roomType"></span><button id="roomHistory" hidden>History</button><button id="roomMap" aria-label="Campus map and directions">${icon('map')}</button></div></div>
  <div id="activity"></div><button id="interact" hidden></button>
+ <button id="crouch" aria-pressed="false" hidden>Crouch</button>
  <div id="touch"><div id="stick"><div></div></div><div id="lift"><button aria-label="Fly up">↑</button><button aria-label="Fly down">↓</button></div></div>`
   for (let id in actions) $('#' + id).onclick = actions[id]
   const ruler = $('#compass div')

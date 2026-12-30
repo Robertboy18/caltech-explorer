@@ -29,7 +29,9 @@ function link(invite) {
 }
 const shades = ['Tangerine', 'Sky', 'Jade', 'Iris', 'Ochre', 'Rose', 'Lagoon', 'Clay']
 
-export function roomPanel({ begin, send, leave, pose, navigation, ownership, tour, activity, phone, races }) {
+export function roomPanel({
+  begin, send, leave, pose, navigation, ownership, tour, activity, phone, races, hide: seeking,
+}) {
   let state,
     id,
     invite,
@@ -63,6 +65,15 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
   const member = (key) => state?.players.find((a) => a.id === key)
   const name = (key) => displayName(member(key))
   const host = () => id === state?.host
+  // What someone is doing in the round of hide-and-seek under way, if in it.
+  function part(key) {
+    const round = state?.hide
+    if (!['hiding', 'seeking', 'reveal'].includes(round?.phase)) return
+    if (!round.players.includes(key) || round.out?.[key]) return
+    return round.seekers.includes(key) ? 'Seeking' : round.found?.[key] ? 'Found' : 'Hiding'
+  }
+  // A hider out of sight is sent as away, but has not gone anywhere.
+  const gone = (player) => player.away && !player.hidden
   const active = () => dialog.open && $('#room-panel')
   const mates = presence(notice)
 
@@ -233,6 +244,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
       Nearby: nearbyPanel,
       Games: (root) => {
         play(root)
+        if (seeking?.available()) seeking.render(root, host())
         if (races?.available()) races.render(root, host())
       },
       ...(tour?.available() && { Tour: (root) => tour.render(root, host()) }),
@@ -258,7 +270,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
     pages[section](content)
     badge()
     if (focus) {
-      const field = [...root.querySelectorAll('button,input')].find((b) => focusKey(b) === focus)
+      const field = [...root.querySelectorAll('button,input,select')].find((b) => focusKey(b) === focus)
       field?.focus({ preventScroll: true })
       if (start != null && field?.setSelectionRange) field.setSelectionRange(start, end)
     }
@@ -373,7 +385,10 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
           'small',
           [
             player.id === state.host ? 'Host' : '',
-            player.away ? 'Away · seat held' : location !== 'You' ? location : '',
+            // In a round, the part they play and nothing about where they are.
+            gone(player)
+              ? 'Away · seat held'
+              : (part(player.id) ?? (location !== 'You' ? location : '')),
             player.quiet ? 'Muted' : '',
           ]
             .filter(Boolean)
@@ -458,6 +473,11 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
     log.scrollTop = log.scrollHeight
     if (member(id).quiet) {
       root.append(line('The host has muted your chat and reactions.'))
+      return
+    }
+    // The room lets chat through again once the results are up.
+    if (state?.hide?.phase !== 'reveal' && part(id)) {
+      root.append(line('Chat and reactions are off while you play hide-and-seek.'))
       return
     }
     const emotes = group('room-reactions')
@@ -649,7 +669,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
       id = self
       if (progress) bubble.textContent = ''
       progress = ''
-      launch.dataset.count = String(state.players.filter((p) => !p.away).length)
+      launch.dataset.count = String(state.players.filter((p) => !gone(p)).length)
       prune()
       if (first) {
         if (active()) open()
@@ -662,7 +682,7 @@ export function roomPanel({ begin, send, leave, pose, navigation, ownership, tou
               (next.game.name === 'relay' ? 'Campus relay' : 'Ditch Day stack'),
           )
       }
-      mates.update(state.players, self, name)
+      mates.update(state.players.map((p) => ({ ...p, away: gone(p) })), self, name)
     },
     event(msg) {
       if (msg.type === 'review') {

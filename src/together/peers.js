@@ -6,6 +6,8 @@ import { driverZ } from '../cartStops'
 import { avatars } from '../avatar'
 import { batchParts } from '../bike'
 import { colors, displayName } from './protocol'
+import { hide } from '../gameplay/hide/index.js'
+import { sightRange } from '../rules/hide.js'
 
 // The neck and loose tail of the scarf use different materials. Some pieces
 // were merged before we joined, so remember the corresponding instance slots.
@@ -42,7 +44,8 @@ export function scarf(avatar) {
   }
 }
 
-function peer() {
+/** A visitor's figure and name tag. Practice draws its computer players too. */
+export function peer() {
   const root = new T.Group()
   const pivot = new T.Object3D()
   const animate = avatars(pivot, root, new T.Group())
@@ -70,7 +73,7 @@ function peer() {
     else
       point.set(
         v.x,
-        v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : 2.18 - (v.knockdown?.tilt ?? 0)),
+        v.y + (v.mode === 1 ? 0.85 : v.sitting ? 1.4 : (v.crouch ? 1.72 : 2.18) - (v.knockdown?.tilt ?? 0)),
         v.z,
       )
   }
@@ -95,8 +98,11 @@ function peer() {
     tag.style.top = 50 - screen.y * 50 + '%'
     tag.hidden = false
   }
-  function hide() {
+  function conceal() {
     root.visible = false
+    unlabel()
+  }
+  function unlabel() {
     tag.hidden = true
   }
   function dispose() {
@@ -115,7 +121,8 @@ function peer() {
     root,
     draw,
     label,
-    hide,
+    unlabel,
+    hide: conceal,
     dispose,
     get labeled() {
       return !tag.hidden
@@ -206,7 +213,9 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
         before?.pitch !== v.pitch ||
         before?.y !== v.y ||
         before?.mode !== v.mode ||
-        before?.sitting !== v.sitting
+        before?.sitting !== v.sitting ||
+        // Crouching or rising on the spot changes nothing else.
+        before?.crouch !== v.crouch
       if (entry.moving && entry.actor?.root.visible && !entry.outside) changed = true
     }
     for (const [i, cart] of state.carts.entries()) {
@@ -220,6 +229,8 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     const room = rooms.location()?.current
     let changed = previousRoom !== room
     previousRoom = room
+    // In a round, a hider in sight is drawn however far off.
+    const range = hide.active() ? sightRange : 105
     for (const player of state.players) {
       const entry = peers.get(player.id)
       if (!entry) continue
@@ -256,7 +267,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
       const outside = !!(room && v?.room === '' && rooms.windowPosition)
       const eye = outside ? rooms.windowPosition : me
       const distance = v ? Math.hypot(v.x - eye.x, v.z - eye.z, v.y - eye.y) : Infinity
-      if (!v || (!outside && v.room !== me.room) || distance > 105 || (room && distance < 0.58)) {
+      if (!v || (!outside && v.room !== me.room) || distance > range || (room && distance < 0.58)) {
         if (entry.actor?.root.visible) changed = true
         entry.actor?.hide()
         continue
@@ -279,18 +290,22 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     const room = rooms.location()?.current
     const eye = room?.cam ?? cam
     eye.updateMatrixWorld()
+    const secret = hide.restricted()
     for (const player of state.players) {
       const entry = peers.get(player.id)
       const actor = entry?.actor
       if (!actor || entry.outside) continue
       const reaction = reactions.get(player.id)
-      actor.label(
-        player,
-        eye,
-        room ? room.blocksLabel ?? ((x, z) => room.blocked(x, z)) : sight,
-        reaction?.until > performance.now() ? reaction.text : null,
-        room?.blocksLabelRay,
-      )
+      // No name tags while a round is on: they would show through the planting.
+      if (secret) actor.unlabel()
+      else
+        actor.label(
+          player,
+          eye,
+          room ? room.blocksLabel ?? ((x, z) => room.blocked(x, z)) : sight,
+          reaction?.until > performance.now() ? reaction.text : null,
+          room?.blocksLabelRay,
+        )
       // Interiors dispose all geometry on eviction. Their visitor models
       // belong to this session and can move between several different rooms.
       if (room) actor.root.removeFromParent()
@@ -319,7 +334,7 @@ export function visitors({ scene, cam, rooms, sight, fleet, ground }) {
     },
     labeled(id) {
       const entry = peers.get(id)
-      return !entry?.outside && entry?.actor?.labeled
+      return !hide.restricted() && !entry?.outside && entry?.actor?.labeled
     },
     draw,
     labels,

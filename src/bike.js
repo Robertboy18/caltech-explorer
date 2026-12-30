@@ -7,10 +7,14 @@ import { driverZ } from './cartStops'
 import { receiveCabShadow, riderShadowLayer } from './bikeShadow'
 import { axle, supportedHeight, tyreRadius as radius } from './motion'
 import { kickFoot } from './kickPose'
+import { eyeHeight } from './rules/hide.js'
 const { PI, cos, sin, hypot } = Math
 const tire = 0x212533,
   chrome = 0xc4ccd2,
   orange = 0xf86a1d
+// How far a crouch brings the body, the eye and the follow camera down: the
+// same squat that lifts the Fleming cannon.
+export const squatDrop = eyeHeight.stand - eyeHeight.crouch
 
 // Solve the two equal-length leg links in the bike's yz plane.
 // The forward solution keeps the knee ahead of the seat through a full turn.
@@ -25,9 +29,8 @@ export function knee(hip, foot) {
 
 // The supporting paw travels backward by exactly the distance covered by
 // the body. Roll off the toes, then bring the raised paw back in an arc.
-function strideFoot(phase, length, run) {
+function strideFoot(phase, length, run, half = .4 - .074 * run) {
   const d = (phase - Math.round(phase)) * length
-  const half = .4 - .074 * run
   const away = Math.abs(d) - half
   if (away <= 0) return [d, 0]
   const arc = length / 2 - half
@@ -322,18 +325,23 @@ export function bicycle(bike, part, ball, box, stick, model) {
       return
     }
     if (walking) {
+      // The local player eases into a crouch through p.squat. Other players
+      // arrive with pose.crouch alone. A tumble has a pose of its own.
+      const low = p.knockdown ? 0 : p.squat ?? (p.crouch ? 1 : 0)
       // Lengthen a running stride with speed. A fixed walking stride
       // used to produce over six full gait cycles a second on Shift.
+      // A crouched walk takes short, level steps.
       const speed = p.frameTime > 0 ? Math.abs(travel) / p.frameTime : 0
-      const run = T.MathUtils.smoothstep(speed, 2, 7)
-      const length = Math.max(1.6, .43 * speed + .44 * run)
+      const run = T.MathUtils.smoothstep(speed, 2, 7) * (1 - low)
+      const length = T.MathUtils.lerp(Math.max(1.6, .43 * speed + .44 * run), 1.2, low)
       stride = (stride + Math.abs(travel) / length) % 1
       // A lift holds the beaver still. It squats over planted feet and
       // swings both arms from the shoulder to a palm height above the ground.
       const pose = p.lift
       const swing = travel && !pose ? -sin(2 * PI * stride) : 0
       const drop = T.MathUtils.lerp(.11 + .095 * swing ** 2, .201 - .052 * swing ** 2, run)
-      const sink = pose ? .46 * pose.crouch : 0
+      const stoop = squatDrop * low
+      const sink = Math.max(pose ? .46 * pose.crouch : 0, stoop)
       bike.position.set(p.x, floor - drop - sink, p.z)
       // p.tilt tips the beaver about its feet, forward being positive: a lunge
       // or a tumble in a soccer match.
@@ -345,16 +353,17 @@ export function bicycle(bike, part, ball, box, stick, model) {
         : -1.04 - s * swing * (.48 + .23 * run)
       for (const l of legs) {
         const [offset, lift] = l.s > 0 && p.kick !== undefined ? kickFoot(p.kick)
-          : travel && !pose ? strideFoot(stride + (l.s < 0 ? .5 : 0), length, run)
+          : travel && !pose ? strideFoot(stride + (l.s < 0 ? .5 : 0), length, run,
+            T.MathUtils.lerp(.4 - .074 * run, .26, low))
           : [-.04, 0]
-        const foot = [l.hip[0], drop + sink + .055 + lift, l.hip[2] + offset]
+        const foot = [l.hip[0], drop + sink + .055 + lift * (1 - .5 * low), l.hip[2] + offset]
         const joint = knee(l.hip, foot)
         l.pose(joint, foot, .115)
         l.foot.position.set(...foot)
       }
       tail.rotation.y = swing * 0.072
       scarf.rotation.x = .42 - .26 * run + .09 * swing
-      bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor)
+      bike.visible = !obstacle || chaseCamera(p, cam, ground, obstacle, floor - stoop)
       return
     }
     for (const {arm} of arms) arm.rotation.x = 0
