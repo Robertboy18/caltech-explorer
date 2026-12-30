@@ -48,6 +48,8 @@ import { southMoore } from './moorePortals'
 import { mooreOutline } from './mooreSouthPlan'
 import { mooreCourt, mooreWall } from './moore'
 import { historicFront } from './historicFronts'
+import { dabneyRoof } from './world/dabneyRoof'
+import { loungeEast } from './world/dabneyPlan'
 import { inFountain } from './beckman'
 import { createContacts } from './contacts'
 import { schlingerBeds } from './schlingerWalk'
@@ -473,7 +475,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
   if(o.code==='040'){
     dabneyGarden(b,ground)
     // The low wing occupies the last bay of the mapped east end.
-    o={...o,p:o.p.map(([x,z])=>[Math.min(x,18.5),z])}
+    o={...o,p:o.p.map(([x,z])=>[Math.min(x,loungeEast),z])}
   }
   steppedLabs(b,o)
   if(o.groundPlan){
@@ -550,6 +552,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
     : o.code === '027' ? [p[0],[-212.15,77.856],...p.slice(8)] : p
   // The tiled north slope meets the flat roof behind the glazing.
   const roofEdge = o.code==='074' ? galleryOutline(p)
+    : o.code==='040' ? dabneyRoof(b,p,y+h,wall)
     : o.code === '003' ? gymOutline(p)
     : o.code==='059' || o.code==='057' ? galleryEdge(p,o.code)
     : o.code==='037' ? lindeDeck(p)
@@ -602,6 +605,7 @@ export function structure(b, o, ground, glass, scene, approaches) {
     ring.forEach(([x, z], i) => {
       // The west wing already closes the upper wall at this seam.
       if (o.code === '049' && ring === p && i === 0) return
+      if (o.code === '040' && ring === p && i === 5) return // East gable.
       if (o.code === '003' && ring === p && i >= 5 && i < 11) {
         // The service roof replaces six two-storey bays. Keep their
         // tint samples in the sequence for the rest of campus.
@@ -702,10 +706,6 @@ export function structure(b, o, ground, glass, scene, approaches) {
       plane(0, -skirt, len, h + skirt, 0, houseCourt ? profiles['053'].wall : wall, 0.52)
       if (o.wilson) return northWilsonWall(b, o, i, len, box)
       if (ring===p && wilsonEdges?.includes(i)) return
-      if (o.code==='040' && i===5) {
-        parapet(b,x,z,X,Z,y+h)
-        return
-      }
       if (o.code === '001' && x < -114 && X < -114 && len > 30)
         return brownFront(len, plane, box)
       if (o.code === '003' && x > -181 && X < -189 && Z < 400) return

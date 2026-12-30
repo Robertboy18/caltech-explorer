@@ -8,6 +8,7 @@ import { schlingerAwning } from './schlingerEntry'
 import { labOverhang } from './labOverhangs'
 import { auditoriumSolid, auditoriumTop, drum, drumLimits, eaveClearance } from './auditoriumPlan'
 import { northHeight } from './northRoofs'
+import { loungeWest, loungeEast, loungeHeight } from './world/dabneyPlan'
 import { westPlan } from './northLevels'
 import { centerRoof, centerTower } from './hameetmanRoof'
 import { eastContact, eastHeight } from './mooreLinkPlan'
@@ -92,7 +93,10 @@ export function roofAt(b, x, z, eye) {
   if (b.code === '021') return muddHeight(b,x,z,eye)
   if (b.code === '025') return armsHeight(b.p,x,z)
   if (b.code === '006') return spaldingHeight(b,x,z,eye)
-  if (b.code === '040' && x>18.5) return b.base + 4.8
+  if (b.code === '040') {
+    if (x>loungeEast) return b.base + 4.8
+    if (x>=loungeWest && z>=46.51 && z<=56.63) return loungeHeight(z)
+  }
   if (b.code === '049') return synchrotronHeight(x,z)
   if (b.code === '093') return mooreHeight(x,z)
   if (b.code === '033E') return bridgeHeight(b,x,z)
@@ -312,7 +316,7 @@ export function occupied(bs, x, z, y = -Infinity) {
       z <= d &&
       ((b.lab && y < b.lab.low) || y < roofAt(b,x,z,b.code === '021' ? y : undefined) + 0.45) &&
       !(b.catalina && belowGallery(b.catalina,x,z,y-b.base)) &&
-      !(b.code==='040' && x>18.5 && y>=b.base+4.8) &&
+      !(b.code==='040' && x>loungeEast && y>=b.base+4.8) &&
       !(b.code==='024' && Math.abs(x+155.735)<4.1 && z>163.265 && y>b.base+8.5) &&
       !(b.code==='383' && carportOpen(x,z,y-b.base)) &&
       !(b.code==='072' && aboveNoyesWing(b,x,z,y)) &&

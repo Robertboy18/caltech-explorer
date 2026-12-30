@@ -3,6 +3,7 @@ import { facade } from './campus'
 import { grasses } from './commons'
 import { dabneyEntrance, dabneyRails } from './dabneyEntrance'
 import { gardenDoors } from './world/dabneyBays'
+import { loungeWest, loungeHeight } from './world/dabneyPlan'
 
 const stone = '#c2b49c',
   light = '#dfd2b9',
@@ -28,21 +29,23 @@ export function historicFront(b, o, x, z, X, Z, ground) {
     y = south ? 1.12 : ground(cx, cz)
   const { box, pt } = facade(b, cx, y, cz, t)
   const top = o.base + o.h - y
-  box(
-    0,
-    (top - 4) / 2,
-    -0.12,
-    len,
-    top + 4,
-    0.24,
-    gates ? '#eee4d1' : profiles['040'].wall,
-  )
-  box(0, top - 0.04, 0.04, len, 0.11, 0.21, light)
+  const garden = courtyard && X<x && z>46 && z<47 && Z>46 && Z<47
+  const arcade = south && x < -18 && X > 18
+  let run=len, mid=0
+  const wall=(u,w,h)=>box(u,(h-4)/2,-.12,w,h+4,.24,gates ? '#eee4d1' : profiles['040'].wall)
+  if (garden || arcade) {
+    const sign = garden ? -1 : 1
+    run=(loungeWest-Math.min(x,X))/Math.abs(Math.cos(t))
+    mid=sign*(run-len)/2
+    wall(sign*run/2,len-run,loungeHeight(garden ? z : Z)-y-.046)
+  }
+  wall(mid,run,top)
+  box(mid, top - 0.04, 0.04, run, 0.11, 0.21, light)
   if (len < 4) return true
   // The three leaves open straight onto the garden paving. The flights
   // are on the west and the garden return, not on the lounge wall.
-  if (courtyard && X<x && z>46 && z<47 && Z>46 && Z<47) {
-    gardenDoors(b, { pt,box }, t, cx)
+  if (garden) {
+    gardenDoors(b, { pt }, t, cx)
     return true
   }
   const rod = (u, v, U, V, r, d, c) =>
@@ -119,9 +122,9 @@ export function historicFront(b, o, x, z, X, Z, ground) {
   }
   if (!gates) {
     const teal = '#295858'
-    box(0, 7.32, 0.085, len - 0.8, 0.52, 0.19, stone)
-    for (const v of [7.03, 7.63]) box(0, v, 0.14, len - 0.74, 0.1, 0.32, shadow)
-    if (south && x < -18 && X > 18) {
+    box(mid, 7.32, 0.085, run - 0.8, 0.52, 0.19, stone)
+    for (const v of [7.03, 7.63]) box(mid, v, 0.14, run - 0.74, 0.1, 0.32, shadow)
+    if (arcade) {
       // Facilities maps an entry here, between two window sills. The door's
       // size and details are estimated. The plinth stays whole below it.
       const u = (-10.44 - cx) / Math.cos(t),
@@ -142,12 +145,14 @@ export function historicFront(b, o, x, z, X, Z, ground) {
         ? (len<25 ? [[3.7,1.02],[7.45,3.45]] : [[4,.94],[7.9,3.45],[12.1,2.56]])
         : [[4,.94],[8,3.45],[13,3.45],[17,1.44]]
       for (const [offset, w] of bays) {
-        windowBay(s * offset, 8.44, w * 0.83, 1.48, w > 2 ? 6 : 3, 4, teal)
-        windowBay(s * offset, 5.58, w, 2.15, w > 2 ? 9 : 3, 5, teal)
+        if (!arcade || s<0) {
+          windowBay(s * offset, 8.44, w * 0.83, 1.48, w > 2 ? 6 : 3, 4, teal)
+          windowBay(s * offset, 5.58, w, 2.15, w > 2 ? 9 : 3, 5, teal)
+        }
         if (offset > 4 && !(south && s===1 && offset===8))
           windowBay(s * offset, 2.41, w, 2.22, w > 2 ? 9 : 3, 5, teal)
       }
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < (arcade ? 11 : 16); i++) {
         const width = i < 10 ? 2.38 : 1.94
         box(
           (s * (width + 1)) / 2,
@@ -173,10 +178,12 @@ export function historicFront(b, o, x, z, X, Z, ground) {
       for (let j = 0; j < 4; j++)
         tread(0, 0.73 - (j + 1) * 0.16, 1.46 + j * 0.36, 4.57, 0.365, '#ad5e40')
     }
-    if (south || courtyard) box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
-    else box(0, 5.439, 0.13, 2.07, 3.172, 0.24, stone)
-    windowBay(0, 5.55, 1.91, 2.1, 6, 5, shadow, 0.3)
-    windowBay(0, 8.44, 2.12, 1.48, 6, 4, teal)
+    if (!arcade) {
+      if (south || courtyard) box(0, 4.93, 0.13, 2.07, 4.19, 0.24, stone)
+      else box(0, 5.439, 0.13, 2.07, 3.172, 0.24, stone)
+      windowBay(0, 5.55, 1.91, 2.1, 6, 5, shadow, 0.3)
+      windowBay(0, 8.44, 2.12, 1.48, 6, 4, teal)
+    }
     if (!south && !courtyard) {
       dabneyEntrance(b, { box, pt }, t, arc)
       return true
