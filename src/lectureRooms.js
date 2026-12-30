@@ -1,4 +1,4 @@
-import { noyesFront, karmanFront, broadDoor } from './world/lectureFittings'
+import { noyesFront, karmanFront, karmanDivider, broadDoor } from './world/lectureFittings'
 import { gardenWindow, cream, sides, steel, pool } from './roomDetails'
 import { painted } from './roomKit'
 import { surface } from './roomSurface'
@@ -293,9 +293,11 @@ export function auditorium(k) {
       box(s * (w - 0.047), h / 2, z, 0.089, h, d / 3 - 0.021, wall)
       box(s * w * 0.41, h - 0.13, z, w * 0.57, 0.078, 0.264, cream, 'light')
     }
-    if (baxter || code === '046')
+    if (baxter || code === '046') {
+      const center = baxter ? 0 : karmanDivider
       for (let j = 0; j < 2; j++)
-        blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * (baxter ? .647 : .594), 1.129)
+        blackboard(k, center + s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * (baxter ? .647 : .594), 1.129)
+    }
   }
   if (baxter) {
     // The second screen is on the right when looking down the rake.

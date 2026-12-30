@@ -2,6 +2,7 @@ import { gatesWest } from './gatesStairs'
 export { gatesWest }
 import { flightBridge as bridge, gatesApproach, labProjections } from './flightLabPlan'
 import { hedge } from './walkDetails'
+import { karmanEntry, karmanUpper } from './world/karman'
 import { spaldingWest, spaldingWestFace } from './spaldingDoors'
 
 const cream='#ede5da', trim='#d6c9b7', steel='#29272a', silver='#cbcaca'
@@ -183,18 +184,21 @@ function pondDoor(u,sill,w,H,leaves,plane,box){
 const pondSill=-.93, pondLamp=pondSill+1.95
 function pondFront(i,h,light,plane,box){
   // Keep the upper rows, but clear the door head on a lower wall.
-  const first=Math.max(2.9,Math.min(5.9,h-1.9))
-  for(const u of i?[1.39]:[5.05,8.23,11.51,14.51])
-    for(let v=first;v<h-1;v+=3.85)light(u,v,1.12,1.91)
+  const first=Math.max(i ? 3.89 : 2.9,Math.min(5.9,h-1.9))
   if(i){
-    pondDoor(1.105,pondSill,1.64,2.4,2,plane,box)
+    karmanEntry(pondSill,plane,box)
+    karmanUpper(h,first,light,box,cream)
     return
   }
+  for(const u of [5.05,8.23,11.51,14.51])
+    for(let v=first;v<h-1;v+=3.85)light(u,v,1.12,1.91,2,2)
   for(const u of [5.05,8.23,11.51]){
     light(u,.62,1.12,1.3,2,1)
     for(const s of sides)box(u,.62+s*.5,1.12,.03,.15,.03,steel)
     for(let k=0;k<6;k++)plane(u+(k-2.5)*.2-.011,-.03,.022,1.3,.17,steel)
   }
+  box(14.57,pondSill+1.319,.754,.419,.034,.066,'#604b38')
+  for(let j=0;j<8;j++) plane(14.247,pondSill+1.165+j*.043,.649-j%3*.052,.012,.069,'#a08565')
   bandedSconce(14.24,pondLamp,box)
 }
 
@@ -379,6 +383,10 @@ export function oliveLabFace(o,i,L,plane,box){
     for(const u of [5.17,11.97])bandedSconce(u,sill+1.95,box)
   }else if(code==='046'&&(i===0||i===2)){
     pondFront(i,h,light,plane,box)
+  }else if(code==='046' && i===4){
+    // The photograph looking north shows five axes in each upper row.
+    // The lamp and CAST lettering are against a clear south jamb.
+    bandedSconce(1.22,pondLamp,box)
   }else if(code==='045' && (i===0||L>12)){
     const count=i?Math.round(L/5.85):11
     for(let j=0;j<count;j++){
@@ -399,7 +407,6 @@ export function oliveLabFace(o,i,L,plane,box){
     const count=Math.floor(L/2.95)
     for(let j=0;j<count;j++)
       for(let v=2.05;v<h-1;v+=3.85)light((j+.5)*L/count,v,1.12,1.91)
-    if(code==='046'&&i===4)bandedSconce(1.22,pondLamp,box)
   }
   return true
 }

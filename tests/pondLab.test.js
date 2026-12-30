@@ -145,9 +145,56 @@ describe('Building 046 pond front', () => {
     }
   })
 
+  it('has five paired upper sashes per row across the west face, ending above the door',()=>{
+    const rows=[...draw(karman,0,L),...draw(karman,2,2.21),...draw(karman,4,4.07)]
+    for(const y of [5.9,9.75]){
+      const panes=glass(rows).filter(p=>p.bottom<y && y<p.top)
+      expect(panes).toHaveLength(5)
+      for(const p of panes) {
+        const bars=rows.filter(q=>q.kind==='plane' && q.left>p.left && q.right<p.right &&
+          Math.abs(p.bottom-q.bottom)<.001 && q.front>p.front)
+        expect(bars).toHaveLength(1)
+        const rails=rows.filter(q=>q.kind==='plane' && q.left===p.left && q.right===p.right &&
+          q.bottom>p.bottom && q.top<p.top && q.front>p.front)
+        expect(rails).toHaveLength(1)
+      }
+    }
+  })
+
+  it('ends the west recess at the door head and brings upper glazing forward without plaster over it',()=>{
+    const parts=draw(karman,2,2.21)
+    const surface=(u,v)=>parts.filter(p=>p.left<=u && p.right>=u && p.bottom<=v && p.top>=v)
+      .sort((a,b)=>b.front-a.front)[0]
+    for(const y of [2.78,4.6,5.93,7.63,9.76,11.8]) {
+      for(const u of [.11,.66,2.12])
+        expect(surface(u,y)?.front,[u,y].join(' ')).toBeCloseTo(.56,2)
+    }
+    for(const p of glass(parts).filter(p=>p.bottom>3)) {
+      expect(p.front).toBeGreaterThan(.442)
+      expect(surface(p.left+.19,p.bottom+.21)).toBe(p)
+    }
+    expect(surface(1,1.937).front).toBeLessThan(.2)
+  })
+
   it('leaves both returns plain and lights edge 4', () => {
     for (const i of [1, 3]) expect(draw(karman, i, 0.56)).toHaveLength(0)
     near(lamps(draw(karman, 4, 146.44 - 142.37)), [1.22])
+  })
+
+  it('carries a recessed bronze inscription above a gridded lower entry',()=>{
+    const parts=draw(karman,2,2.21)
+    const tablet=parts.find(p=>p.kind==='box' && p.bottom>1.57 && p.top<2.55 && p.right-p.left>1.35)
+    expect(tablet).toBeDefined()
+    expect(mid(tablet)).toBeCloseTo(1.105,3)
+    expect(tablet.front).toBeLessThan(.21)
+    const rails=parts.filter(p=>p.kind==='box' && p.top-p.bottom<.055 && p.right-p.left>.65 && p.top<1.5)
+    expect(rails.length).toBeGreaterThanOrEqual(5)
+    // The lettering and lamp have separate space on the south side.
+    const pulls=parts.filter(p=>p.kind==='box' && Math.abs(p.top-p.bottom-.36)<.001)
+    expect(pulls).toHaveLength(2)
+    for(const f of pulls) expect(parts.some(p=>Math.abs(p.front-f.back)<1e-6 && p.left<=f.left && p.right>=f.right)).toBe(true)
+    const wing=draw(karman,4,4.07)
+    expect(glass(wing).every(p=>p.bottom>2.7)).toBe(true)
   })
 
   it('keeps an upper light clear of the door on a lower wall', () => {

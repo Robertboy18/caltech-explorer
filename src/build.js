@@ -113,6 +113,7 @@ import { wilsonCanopy, wilsonTrees } from './world/wilsonGrove'
 import { entryTrees as kerckhoffTrees } from './world/kerckhoffEntry'
 import { associatesLandscape, associatesCourt } from './world/associates'
 import { gardenTables } from './world/gardenTables'
+import { karmanWalk } from './world/karman'
 import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
 import { armsRoof, armsReturn } from './armsRoof'
@@ -1656,6 +1657,7 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   lindeBench(decor, ground)
   associatesCourt(decor, ground)
   gardenTables(decor, ground)
+  karmanWalk(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

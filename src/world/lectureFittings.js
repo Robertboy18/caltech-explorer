@@ -53,16 +53,19 @@ export function noyesFront({ box, panel, d, w }) {
 }
 
 // Von Kármán's front wall has a pair of doors on the left and a light
-// divider between two dark panels. Sill height follows the highest stair.
+// divider between two dark panels. The public classroom photo shows
+// exposed plaster left of the boards and a podium in front of the right one.
+export const karmanDivider = .616
+
 export function karmanFront({ box, h, d, w }) {
   for (const s of sides) {
     box(s * (w - .1), 1.42, .11, .03, 2.84, d * 2 - .22, '#d4bca7')
-    box(s * 3.414, 3.841, -d + .172, .31, .421, .351, '#44434a')
-    box(s * 3.414, 3.841, -d + .354, .254, .352, .027, black)
+    box(karmanDivider + s * 3.414, 3.841, -d + .172, .31, .421, .351, '#44434a')
+    box(karmanDivider + s * 3.414, 3.841, -d + .354, .254, .352, .027, black)
     for (let j = -2; j <= 2; j++)
       box(s * (2.128 + j * .91), h - .01, -2.12, .319, .036, .181, '#f7f6f2', 'light')
   }
-  box(0, 1.934, -d + .178, .32, 3.869, .361, '#e7dbd3')
+  box(karmanDivider, 2.017, -d + .178, .344, 4.036, .361, '#e7dbd3')
   box(-4.53, 2.435, -d + .078, .374, .14, .162, '#ffbda2', 'light')
 }
 

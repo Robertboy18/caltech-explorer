@@ -22,6 +22,9 @@ export function labProjections({ wall, box, circle }, ground) {
   const [u,v] = gatesApproach, y=ground(u,v)
   box(u,v+.315,.341,.32,0,y+4.394,y+5.694)
   circle(u,v+.315,.016,y+5.694,y+7.532)
+  // Kármán's west jambs end at the lintel. The upper wall spans
+  // the 56 cm setback up to the 11.2 m deck.
+  wall(37.87,141.265,.56,2.21,0,1.25,11.2)
 }
 
 // The narrow strip of exposed roof between the coping and south equipment
