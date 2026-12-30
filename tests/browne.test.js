@@ -8,6 +8,7 @@ import { flightPanels } from '../scripts/flight-panels.mjs'
 const hall = structuredClone(data.buildings.find((b) => b.code === '052'))
 placeBuilding(hall, grid.elevation)
 test('the roof falls to the flat Browne terrace and east wing and rises at the porch', () => {
+  expect(roofAt(hall, 165, -5.4)).toBeCloseTo(4.4076, 3)
   for (const [x, z, observed] of [
     [162, 6, 4.3],
     [160, 16, 4.2],
@@ -15,6 +16,8 @@ test('the roof falls to the flat Browne terrace and east wing and rises at the p
     [184, 16, 6.3],
     [190, 4, 6.1],
     [162, -2, 6.6],
+    [165, 1, 4.27],
+    [165, -5.4, 4.41],
     [210, 14, 4.25],
     [178, -2, 5.1],
     [166.19, -6, 4.25],
