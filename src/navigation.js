@@ -85,6 +85,7 @@ export function obstruction(buildingAt, wet, ground, x, z, y, bike, wheel = fals
   // The screened link behind Bechtel's north landing has physical guards.
   // A wider building margin would trap a walker under its first deck.
   const narrow = broadPassage(x,z) ||
+    (x> -215 && x< -210 && z>60 && z<69) ||
     (x>125.7 && x<138.96 && z> -33 && z< -30) || (x>199 && x<204.3 && z> -193.6 && z< -186.2) ||
     // Keep the walk along Tolman–Bacher open under the ends of the tiles.
     (x> -91.25 && x< -89.6 && z> -236.72 && z< -228.45) ||

@@ -75,6 +75,19 @@ function side(i, from, to) {
 describe('Kerckhoff west front', () => {
   const west = () => street('027', 0, [-212.18, 56.3], [-212.15, 77.856])
 
+  it('opens the west reveal to a recessed pair of leaves between the patinated lanterns',()=>{
+    const {planes,boxes}=west()
+    const door=parts=>parts.filter(p=>Math.abs(p.at[2]-64.56)<p.w/2+.02 && Math.abs(p.y-2.35)<p.h/2)
+    expect(door(planes).some(p=>p.front>-.9)).toBe(false)
+    expect(door(boxes).some(p=>p.front>-.9)).toBe(false)
+    expect(door(boxes).some(p=>p.front< -1)).toBe(true)
+    for(const s of [-1,1]){
+      const frame=boxes.filter(p=>Math.abs(p.at[2]-64.56-s*2.03)<.34 &&
+        p.front>.3 && p.y>1.55 && p.y<3.42 && p.color==='#325c52')
+      expect(frame.length).toBeGreaterThanOrEqual(6)
+    }
+  })
+
   it('places a column of three motifs midway between the upper triplets', () => {
     const { boxes } = west()
     const motifs = colored(boxes, shadow)

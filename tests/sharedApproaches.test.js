@@ -27,20 +27,34 @@ test('the server follows the Schlinger incline instead of the ground beneath it'
   }
   for (let z = -38; z < -15; z += 0.25) expect(staticBlock(-74, z)).toBe(false)
 })
+test.each([-1,1])('both lanes, guards and center line of Kerckhoff side %i match the stair survey',side=>{
+  const x=-213.38, foot=64.56+side*3.74, lower=grid.elevation(x,foot)
+  for(let i=0;i<3;i++){
+    const z=foot-side*(i+.5)*.4
+    for(const lane of [x-.59,x,x+.59]) {
+      expect(staticBlock(lane,z)).toBe(false)
+      expect(Math.abs(ground(lane,z)-(lower+(1.38-lower)*(i+1)/3))).toBeLessThan(.026)
+    }
+    for(const k of [-1,1]) expect(staticBlock(x+k*1.19,z)).toBe(true)
+  }
+  for(const z of [62.2,64.56,66.92]) {
+    expect(ground(x,z)).toBeCloseTo(1.38,1)
+    expect(staticBlock(-214.75,z)).toBe(true)
+    expect(arrivalBlock(-214.75,z)).toBe(true)
+  }
+  expect(staticBlock(-211.72,64.56)).toBe(false)
+  expect(staticBlock(-210.64,64.56)).toBe(true)
+})
 test.each([
   ['Merkin', -215.55, 42, 2.015, 5, 1.4],
   ['Church', -215.15, 20.35, 2.47, 5, 1.4],
-  ['Kerckhoff', -214.9, 64.56, 1.38, 3, 0.69],
   ['South Mudd', -230, 182.18, -0.08, 5, 0.92],
 ])('both lanes and the %s handrail agree with the solo stairs', (name, x, z, top, n, offset) => {
   const run = name === 'South Mudd' ? 0.38 : 0.36
   const foot = grid.elevation(x, z)
   for (let i = 0; i < n; i++) {
     const at = x + (i + 0.5) * run
-    // Kerckhoff has side rails alone. All three wider stairs have a centre rail.
-    expect(staticBlock(at, z), [at, z].join()).toBe(name !== 'Kerckhoff')
-    if (name === 'Kerckhoff')
-      for (const side of [-1, 1]) expect(staticBlock(at, z + side * 1.39)).toBe(true)
+    expect(staticBlock(at, z), [at, z].join()).toBe(true)
     for (const side of [-1, 1]) {
       const lane = z + side * offset
       expect(staticBlock(at, lane), [at, lane].join()).toBe(false)

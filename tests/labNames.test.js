@@ -3,6 +3,38 @@ import { Scene } from 'three'
 import { entranceLetters } from '../src/entranceLetters'
 import { houses } from '../src/housePortals'
 
+test('the Kerckhoff inscription faces Wilson on the same non-overlapping letter sheet',()=>{
+  const scene=new Scene(), rows=[]
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>({fillText(t,x,y){rows.push([t,x,y])}})})})
+  try {
+    entranceLetters(scene,[{code:'027',base:1}],()=>0)
+  } finally {vi.unstubAllGlobals()}
+  expect(scene.children).toHaveLength(1)
+  const {material,geometry}=scene.children[0]
+  const {width,height}=material.map.image
+  expect([width,height]).toEqual([2048,512])
+  const {position:p,uv}=geometry.attributes, used=[]
+  let words
+  for(let i=0;i<p.count;i+=4){
+    const l=width*uv.getX(i),r=width*uv.getX(i+2)
+    const t=height*(1-uv.getY(i+2)),b=height*(1-uv.getY(i))
+    expect(l>=0 && t>=0 && r<=width && b<=height).toBe(true)
+    for(const [x,y,X,Y] of used)
+      expect(x>=r+4 || X<=l-4 || y>=b+4 || Y<=t-4, [x,y,l,t].join()).toBe(true)
+    used.push([l,t,r,b])
+    if (Math.abs(p.getX(i)+212.3)<.18 && p.getY(i)>4 && Math.abs(p.getZ(i)-64.56)<2) {
+      expect(p.getZ(i+1)).toBeGreaterThan(p.getZ(i))
+      expect(p.getY(i+2)).toBeLessThan(5.16)
+      // An oblique Wilson view must still see both ends of the top line
+      // past either corbel. Keep a 16 cm return from the stone on each end.
+      for(const j of [i,i+1]) expect(Math.abs(p.getZ(j)-64.56)).toBeLessThan(1.1)
+      expect(p.getY(i+2)).toBeLessThan(4.948)
+      words=rows.filter(([,x,y])=>l<=x && x<r && t<=y && y<b).map(([text])=>text)
+    }
+  }
+  expect(words).toEqual(['WILLIAM G KERCKHOFF','LABORATORIES OF THE','BIOLOGICAL SCIENCES'])
+})
+
 test('the incised South House names share the lettering sheet and face Olive Walk', () => {
   const rows = []
   const ctx = { fillText(text) { rows.push([text, this.font, this.fillStyle]) } }
