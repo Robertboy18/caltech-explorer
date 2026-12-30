@@ -8,7 +8,8 @@ import { painted } from '../roomKit'
 // cover the walk from the wall back to the sill.
 function court(kind) {
   const terrace = kind === 'terrace'
-  const lawn = kind === 'lawn'
+  const broad = kind === 'broad'
+  const lawn = kind === 'lawn' || broad
   let seed = terrace ? 671 : lawn ? 223 : 927
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const tex = painted(768, 256, c => {
@@ -83,7 +84,37 @@ function court(kind) {
         }
       }
     }
-    wash(0, 16, terrace ? ['#bfe5ff6a', '#b4d2fe61', '#839bc42d'] :
+    if (broad) {
+      // The round supports and blue umbrellas of Broad's recessed patio.
+      wash(11, 16, ['#898e97', '#cfcdc9'])
+      for (let i = 0; i < 48; i += 1.5) slab(i, 11, .027, 5, '#55546844')
+      for (const x of [4, 11, 17, 28, 34, 39, 46]) {
+        const y = 11
+        leaf(x, y, 1.7, .3, '#404d6b56')
+        slab(x - .04, y - 2.63, .08, 2.63, '#2b383d')
+        slab(x - .85, y - .8, 1.7, .1, '#595f6c')
+        for (const s of [-1, 1]) {
+          slab(x + .76 * s - .03, y - .75, .06, .75, '#505765')
+          slab(x + 1.05 * s - .25, y - .8, .5, .5, '#565b62')
+          slab(x + 1.05 * s - .18, y - .4, .05, .4, '#565b62')
+        }
+        c.fillStyle = '#165579'
+        c.beginPath()
+        c.moveTo(x - 1.7, y - 2.23)
+        c.lineTo(x, y - 2.75)
+        c.lineTo(x + 1.7, y - 2.23)
+        c.fill()
+      }
+      for (let x = 6; x < 48; x += 9) {
+        leaf(x, 11, 1.2, .25, '#363b514d')
+        slab(x - .7, 6.5, 1.4, 4.5, '#b2a799')
+        slab(x - .7, 6.5, .38, 4.5, '#d1c8bd')
+        for (let i = 1; i <= 6; i++) slab(x - .7, 6.5 + i * .73, 1.4, .04, '#746e66')
+      }
+      slab(0, 6.33, 48, .56, '#818995')
+    }
+    wash(0, 16, broad ? ['#fffefe29', '#c7def91b', '#6e95c41c'] :
+      terrace ? ['#bfe5ff6a', '#b4d2fe61', '#839bc42d'] :
       ['#ffffff63', '#fff8eb5e', '#b9d8fb42'])
   })
   tex.wrapS = RepeatWrapping
