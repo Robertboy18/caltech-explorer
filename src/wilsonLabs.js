@@ -3,7 +3,8 @@ import { spaldingEastFace } from './spaldingDoors'
 import { steeleWest, steeleReturn } from './steeleWest'
 import { steeleWalk } from './steeleWalk'
 import { muddWest } from './muddWest'
-import { churchTrees, wilsonFlights, kerckhoffEntryZ, kerckhoffSill } from './wilsonFlights'
+import { churchTrees, wilsonFlights, kerckhoffEntryZ } from './wilsonFlights'
+import { kerckhoffEntry } from './world/kerckhoffEntry'
 import { engineeringEnd } from './keckEngineering'
 import { table } from './commons'
 import { steeleLink, linkDeck } from './watson'
@@ -169,7 +170,7 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     const [x,,z]=pos(0,0,0)
     const center=(north?muddDoor:kerckhoffEntryZ)-z
     plane(0,4.22,L,h-4.22,0,white)
-    plane(north?3:0,-4,north?L-3:L-3.55,8.22,0,white)
+    if (north) plane(3,-4,L-3,8.22,0,white)
     box(m,9.17,L,.19,.16,.42,limestone)
     relief(center,8.82,13,.56)
     box(center,11.86,13,.22,.14,.4,limestone)
@@ -186,14 +187,10 @@ export function streetFace(b,o,i,L,plane,box,pos,ground){
     if(!north){
       // One carved column midway between each pair of upper triplets.
       for(const s of sides)for(const y of [9.78,10.51,11.24])carvedMotif(box,center+s*2.36,y)
-      box(center,4.25,3.27,.2,.65,1.53,limestone)
-      box(center,5.16,3.24,.053,1.36,.07,iron)
-      for(let j=-9;j<=9;j++)box(center+j*.17,4.72,.032,.9,1.36,.04,iron)
-    }
-    woodenPair(box,center,(north?.99:kerckhoffSill)-base)
-    for(const s of sides){
-      box(center+s*1.28,1.96,.27,4,.19,.33,limestone)
-      if(!north)box(center+s*2.21,2.47,.23,.54,.32,.24,iron)
+      kerckhoffEntry(b,pos,plane,box,L,center,base)
+    } else {
+      woodenPair(box,center,.99-base)
+      for(const s of sides) box(center+s*1.28,1.96,.27,4,.19,.33,limestone)
     }
     return true
   }

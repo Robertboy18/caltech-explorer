@@ -110,6 +110,7 @@ import { keckSeats } from './keckSeats'
 import { studyTrees, studyLights } from './moorePlanting'
 import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
 import { wilsonCanopy, wilsonTrees } from './world/wilsonGrove'
+import { entryTrees as kerckhoffTrees } from './world/kerckhoffEntry'
 import { associatesLandscape, associatesCourt } from './world/associates'
 import { gardenTables } from './world/gardenTables'
 import { hallTables } from './hallTables'
@@ -1346,6 +1347,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   keckTrees(trees,patioShade)
   shelterTrees(trees,patioShade)
   diningShade(trees,patioShade)
+  kerckhoffTrees(trees,patioShade,disk)
   // Packed-earth aprons between the slatted seats and the brick path.
   line([[275.45,69.27],[275.45,70.79]],'#a99676',1.26)
   line([[276.13,75.13],[277.89,75.13]],'#a99676',1.03)

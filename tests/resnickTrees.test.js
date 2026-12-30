@@ -4,6 +4,25 @@ import { treeBatches } from '../src/grove'
 import { wilsonWall } from '../src/resnickPlan'
 import { wilsonCanopy, wilsonTrees } from '../src/world/wilsonGrove'
 import data from '../public/data/campus.json'
+import { entryTrees } from '../src/world/kerckhoffEntry'
+
+test('two Wilson trees flank the Kerckhoff stairs and stay out of both approaches',()=>{
+  const trees=[],shade=[],pits=[]
+  entryTrees(trees,(...p)=>shade.push(p),(...p)=>pits.push(p))
+  expect(trees).toHaveLength(2)
+  expect(shade).toHaveLength(2)
+  expect(pits).toHaveLength(2)
+  for(const [i,[x,z,,h,,,,spread]] of trees.entries()){
+    expect(x).toBeLessThan(-214.8)
+    expect(x).toBeGreaterThan(-217)
+    expect(z).toBeCloseTo(i?70.23:58.45,0)
+    expect(h).toBeGreaterThan(i?6:9)
+    expect(h).toBeLessThan(i?8:11)
+    expect(spread).toBeGreaterThan(0)
+    expect(pits[i].slice(0,2)).toEqual([x,z])
+    expect(shade[i].slice(0,2)).toEqual([x,z])
+  }
+})
 
 function plant() {
   const trees = [], shade = []

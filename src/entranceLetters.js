@@ -4,6 +4,7 @@ import { datedCorner } from './hallPlan'
 import { keckPlaque } from './keckApproach'
 import { houses } from './housePortals'
 import { dabneyLettering } from './dabneyEntrance'
+import { kerckhoffEntryZ } from './world/kerckhoffPlan'
 
 // Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
@@ -67,8 +68,11 @@ export function entranceLetters(scene, buildings, ground) {
   const mall = base('027',-130,77.75)
   label([8,256,816,76], [-130.036,mall+4.68,77.834], 4.62,.43,.001258,
     ['RICHARD N. MERKIN INSTITUTE'], '#423c38')
-  label([8,400,832,78], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
+  label([8,352,422,40], [-130.036,mall+4.41,77.834], 3.2,.30,.001258,
     ['FOR TRANSLATIONAL RESEARCH'], '#423c38')
+  // Over the facing brick landing on Wilson, beneath the stone balcony.
+  label([448,344,380,112], [-212.327,mall+3.57,kerckhoffEntryZ], 2.18,.736,-Math.PI/2,
+    ['WILLIAM G KERCKHOFF','LABORATORIES OF THE','BIOLOGICAL SCIENCES'], '#263a34')
   const lindeName = ['RONALD AND MAXINE LINDE','HALL OF MATHEMATICS','AND PHYSICS']
   label([1080,256,464,124], [lindeFace-.081,lindeSill+4.02,lindeAxis], 2.12,.56,-Math.PI/2,
     lindeName, '#302a25', 'center', 'sans-serif', 'bold ')
@@ -97,13 +101,13 @@ export function entranceLetters(scene, buildings, ground) {
     ['Caltech'], '#fff7e4', 'center', 'sans-serif', 'bold ')
   // The west and southwest faces have different line breaks. The former
   // is under the canopy, the latter on the return south of the lawn.
-  label([843,244,218,135], [92.697,2.34,-119.0], 1.21,.75,-Math.PI/2,
+  label([841,246,216,133], [92.697,2.34,-119.0], 1.21,.75,-Math.PI/2,
     ['HARRY G. STEELE','LABORATORY','OF','ELECTRICAL SCIENCES'], '#372c24', 'center', 'serif', 'bold ')
   label([860,394,261,109], [96.9,2.55,-78.677], 1.98,.826,.00169,
     ['HARRY G. STEELE','LABORATORY OF','ELECTRICAL SCIENCES'], '#432e25', 'center', 'serif', 'bold ')
   // Schlinger southeast. Printed on the member above the bridge.
   const angle = Math.atan2(6.3,1.6), a = Math.cos(angle), c = Math.sin(angle)
-  label([8,351,816,27], [-86.49+2.98*a+.452*c,6.56,-33.37-2.98*c+.452*a],5.94,.196,angle,
+  label([8,466,816,27], [-86.49+2.98*a+.452*c,6.56,-33.37-2.98*c+.452*a],5.94,.196,angle,
     ['WARREN AND KATHARINE SCHLINGER LABORATORY FOR CHEMISTRY AND CHEMICAL ENGINEERING'],
     '#25313a','center','sans-serif','bold ')
   // The date on the polished return's south face, from the film at 1258.7 s.

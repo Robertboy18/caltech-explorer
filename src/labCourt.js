@@ -1,4 +1,5 @@
 import { wilsonGateBarrier, wilsonPavilions, courtWall } from './wilsonGate'
+import { kerckhoffRecess, kerckhoffHead } from './world/kerckhoffPlan'
 import { hedge, vines } from './walkDetails'
 import { lindeCourt } from './lindeCourt'
 import { lindeFittings } from './lindeFittings'
@@ -55,6 +56,7 @@ export function galleryOpen(o, x, z, y) {
   const f = fronts[o.code]
   if (!f) return false
   const h = y - o.base
+  if (o.code === '027' && h<kerckhoffHead && kerckhoffRecess(x,z)) return true
   const corner = recess[o.code]
   if (corner && h < 4.2 && x > corner.west && (z-corner.back)*corner.side > 0) return true
   if (o.code === '025' && (x > -105.5 || x < -141.2) && z > 111.15 && z < 113.65 && h < ceiling) return true

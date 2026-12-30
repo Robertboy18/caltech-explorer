@@ -1,3 +1,7 @@
+import { hedge } from './walkDetails'
+import { kerckhoffEntryZ, kerckhoffSill, kerckhoffBack } from './world/kerckhoffPlan'
+export { kerckhoffEntryZ, kerckhoffSill }
+
 // Wilson Avenue, looking east. The landings follow the fitted walls and
 // surveyed grade. Riser counts and the side walls are estimates from
 // bfudwF9ideA at 68–84 s. The two wide approaches have central handrails.
@@ -104,24 +108,48 @@ function churchPlanters(b) {
   }
 }
 
-export const kerckhoffEntryZ = 64.56
-export const kerckhoffSill = 1.38
+// The Wilson walk at 17:04–17:42 shows a flowering strip and a low
+// scroll-capped front, with brick steps approaching from both sides.
+// B23 returns along x ≈ -214.7 put the parapet about 1.2 m over the walk.
+// The three risers, precise spacing and door recess are estimates.
+function kerckhoffSteps(b,ground) {
+  const x=-213.38, z=kerckhoffEntryZ, top=kerckhoffSill
+  const wall=-214.765, half=2.54, run=1.2
+  const sill='#ad7658', trim='#e2ccb2'
+  for(const s of [-1,1]) {
+    const foot=z+s*(half+run)
+    const low=ground(x,foot)
+    b.steps.flight(x,foot,0,-s,run,2.51,true,{pave:false})
+    for(let i=0;i<3;i++){
+      const y=low+(top-low)*(i+1)/3
+      const v=foot-s*(i+.5)*.4
+      b.tread(x,y-.404,v,2.45,.808,.4,brick)
+      b.box(x,y-.033,v+s*.192,2.45,.058,.044,sill)
+    }
+    // Thin plinth against the basement wall, clear of the walkable lane.
+    b.box(-212.199,1.14,foot-s*.6,.095,1.12,1.2,stone)
+  }
+  b.tread(x,top-.44,z,2.45,.88,half*2,sill)
+  const back=kerckhoffBack+.146, front=x+1.225
+  b.tread((front+back)/2,top-.44,z,back-front,.88,2.2,brick)
+  for(let i=-7;i<=7;i++) b.box(x,top-.019,z+i*.335,2.44,.041,.012,'#e0b68c')
+  // Both flights share this guard across their outer edge.
+  b.box(wall,1.196,z,.374,1.562,7.242,stone)
+  b.box(wall,2.026,z,.429,.112,6.806,trim)
+  for (const s of [-1,1]) {
+    b.box(wall,1.935,z+s*3.42,.414,.2,.449,trim)
+    b.rail?.(wall-.206,1.891,z+s*3.297,.147,.052,'#b6a18c',0,Math.PI/2)
+  }
+  b.contacts?.box(wall,z,.47,7.29,0,.414,2.082)
+  b.contacts?.box(-215.281,z,.86,6.76,0,.55,1.814)
+  hedge(b,ground,-215.293,z-3.05,0,6.1,.785,'#ad2943')
+}
 
 export function wilsonFlights(b, ground, merkinTop) {
   churchPlanters(b)
   flight(b, -215.15, 20.35, 6, ground(-215.15, 20.35), 2.47, 5, 2.84, -211.82)
   flight(b, -215.55, 42, 5.94, ground(-215.55, 42), merkinTop, 5, 2.81, -211.99, true)
-  flight(
-    b,
-    -214.9,
-    kerckhoffEntryZ,
-    3.1,
-    ground(-214.9, kerckhoffEntryZ),
-    kerckhoffSill,
-    3,
-    1.39,
-    -212.17,
-  )
+  kerckhoffSteps(b,ground)
   // The last riser meets the graded walk. The first four runs are a
   // little shorter so the pavement stays below the tread tops.
   flight(b, -230, 182.18, 3.8, -0.83, -0.08, 5, 1.835, undefined, true)
