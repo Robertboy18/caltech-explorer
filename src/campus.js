@@ -13,6 +13,7 @@ import { hallLighting } from './hallLighting'
 import { hallRotunda } from './hallRotunda'
 import { gardenRail } from './cahillGarden'
 import { gymFacade, gymPlaza } from './braunPlaza'
+import { signPier } from './brownePlan'
 import { biologyApproach, mallSigns } from './mallAccess'
 import { ramoSigns, pondSculpture } from './ramoFront'
 import { patioFurniture, terraceOutdoor, averyTables } from './terrace'
@@ -489,9 +490,11 @@ export function details(scene, b, ground, data, deck) {
     '#363638',
     0.51,
   ).material.alphaTest=.25
-  for (const [x,z] of [[165.1,-7.34], [190.42,-8.007]]) {
-    sign(x,z,3.33,1.68,'LEE F. BROWNE',PI,null,'#271f1d',.31)
-    sign(x,z,3.02,1.68,'DINING HALL',PI,null,'#271f1d',.31)
+  // Sign planes stand 81 mm forward of the origin. Bed both lines
+  // 17 mm off their wall so they stay attached at a grazing angle.
+  for (const [x,z,w,h] of [[(signPier.left+signPier.right)/2,-7.31,2.06,.38], [190.125,-7.97,1.68,.31]]) {
+    sign(x,z+.064,3.24,w,'LEE F. BROWNE',PI,null,'#271f1d',h)
+    sign(x,z+.064,3.24-h*.86,w,'DINING HALL',PI,null,'#271f1d',h)
   }
   sign(-88.66,-344.32,2.75,1.36,"1170",Math.PI,null,"#393833",.45)
   sign(-75.215,-249.31,1.31,3.32,"THE KECK CENTER",Math.PI,null,"#544d42",.47)

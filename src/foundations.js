@@ -17,7 +17,7 @@ import { hall } from './hallPlan'
 import { ramoFront, ramoStart } from './ramoPlan'
 import { institutePeak } from './instituteRoof'
 import { libraryPeak } from './fairchildRoof'
-import { lowDeck, portal, porchX } from './brownePlan'
+import { lowDeck, portal, porchX, signPier } from './brownePlan'
 import { cahillEntry, cahillDeck } from './cahillPlan'
 import { groundPlan } from './covered'
 import { drum, auditoriumTop } from './auditoriumPlan'
@@ -70,7 +70,7 @@ export function placeBuilding(o, ground) {
     o.h=9.65 // Two laboratory floors and a parapet, estimated from the courtyard.
   }
   if (o.code === '052' && o.p.length === 32)
-    o.p = [...o.p.slice(0,16), [185.99,-6.7],[166,-6.7],[166,-7.31],
+    o.p = [...o.p.slice(0,16), [185.99,-6.7],[signPier.right,-6.7],[signPier.right,-7.31],
       [porchX,-7.31],[porchX,-3.3],[160.5,-3.3],[160.5,-7.31],
       [158.65,-7.31],[158.65,.75],...o.p.slice(30)]
   if (o.code === '051') o.p = [[121.92,25.55],[113.67,25.55],...o.p.slice(2)]

@@ -37,7 +37,7 @@ import { broadGuards, corner } from '../src/broadLanding.js'
 import { broadPanels } from '../src/broadEntrance.js'
 import { armsPanels } from '../src/armsRoof.js'
 import { flemingPassage } from '../src/southHouses.js'
-import { porch, westCanopy } from '../src/brownePlan.js'
+import { porch, signPier, westCanopy } from '../src/brownePlan.js'
 import { PAGE_AWNING, pageCenter, pageAwningY } from '../src/pageAwning.js'
 import { porchDeck, porchSlabs, soffit as porchSoffit } from '../src/northPorch.js'
 import { libraryArch, libraryOrigin, libraryOverhangs, westFloor } from '../src/fairchildPlan.js'
@@ -158,7 +158,10 @@ export function flightPanels(buildings, ground, refine) {
   if (browne) {
     returnContacts(probe.contacts)
     box(...westCanopy)
-    solid(porch.left,porch.right,porch.north,porch.south,browne.top+.45,porch.sill)
+    // Keep the high L-shaped soffit. The lower sign pier is solid down
+    // to grade, so its sloping roof already comes from the metre grid.
+    solid(porch.left,signPier.left,porch.north,porch.south,browne.top+.45,porch.sill)
+    solid(signPier.left,porch.right,signPier.back,porch.south,browne.top+.45,porch.sill)
   }
   if (buildings.some(o=>o.code==='053')) {
     for (const bounds of porchSlabs) solid(...bounds,porchDeck,porchSoffit)
