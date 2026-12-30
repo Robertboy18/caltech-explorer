@@ -403,12 +403,12 @@ export function bicycle(bike, part, ball, box, stick, model) {
     } else bike.visible = !obstacle || chaseCamera(p,cam,ground,obstacle,y,false,true)
   }
 }
-function cameraReach(origin, y, angle, slope, limit, ground, obstacle) {
+function cameraReach(origin, y, angle, slope, limit, ground, obstacle, margin = .3) {
   const dx = -sin(angle), dz = cos(angle)
   for (let i = .24; i <= limit + .18; i += .18) {
     const d = Math.min(i, limit), x = origin.x + dx * d, z = origin.z + dz * d
     const h = y + slope * d
-    if (ground(x, z) + .16 > h || obstacle(x, z, h)) return Math.max(.15, d - .3)
+    if (ground(x, z) + .16 > h || obstacle(x, z, h)) return Math.max(.15, d - margin)
   }
   return limit
 }
@@ -442,8 +442,11 @@ function followReach(origin, y, angle, slope, limit, ground, obstacle, aspect) {
 // leave the near plane inside its projecting trim.
 function seatReach(seat, angle, slope, limit, ground, obstacle) {
   const dx = .4 * cos(angle), dz = .4 * sin(angle)
-  return cameraReach(seat, seat.y + .79, angle, slope, limit, ground, (x,z,h) =>
-    obstacle(x,z,h) || obstacle(x+dx,z+dz,h) || obstacle(x-dx,z-dz,h))
+  // A facade can project in front of its footprint. Continue beyond the
+  // nominal arm so even a wall a few cm past full extension gets clearance.
+  const margin = .53
+  return Math.min(limit, cameraReach(seat, seat.y + .79, angle, slope, limit + margin, ground,
+    (x,z,h) => obstacle(x,z,h) || obstacle(x+dx,z+dz,h) || obstacle(x-dx,z-dz,h), margin))
 }
 
 // Choose an opening once, on sitting down. After that the player controls

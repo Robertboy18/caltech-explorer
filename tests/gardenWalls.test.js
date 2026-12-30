@@ -1,7 +1,19 @@
 import { expect,test } from 'vitest'
-import { gardenBarrier } from '../src/gardenWalls'
+import { gardenBarrier, gardenScreen } from '../src/gardenWalls'
 import { stepIndex } from '../src/stairs'
 import { courtSteps } from '../src/beckmanCourt'
+
+test('the hedge above the wall shades the lens but leaves flight and both gateways open',()=>{
+  const g=(x,z)=>.02*z-1
+  for(const z of [6,18,30,36]){
+    const y=g(25.3,z)
+    expect(gardenScreen(24.69,z,y+2.35,g)).toBe(true)
+    expect(gardenScreen(25.3,z,y+2.69,g)).toBe(false)
+    expect(gardenScreen(23,z,y+2.31,g)).toBe(false)
+    expect(gardenBarrier(25.3,z,2.35,.22)).toBe(false)
+  }
+  for(const z of [3.475,38.45]) expect(gardenScreen(25.3,z,g(25.3,z)+2.3,g)).toBe(false)
+})
 
 test('Alumni Garden gates leave both approaches clear for bikes',()=>{
   for(const z of [3.475,38.45]){

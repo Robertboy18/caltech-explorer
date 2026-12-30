@@ -42,6 +42,7 @@ import { broadWalk } from './broadStairs'
 import { broadSite } from './broadCafe'
 import { westLanding, northLanding } from './brownePlan'
 import { browneFlightShade } from './browne'
+import { gardenScreen } from './gardenWalls'
 import { lobbyDoors } from './watson'
 import { slidingDoors } from './spalding'
 import { streetLights } from './streets'
@@ -421,6 +422,7 @@ const sight = (x, z, y) =>
   y === undefined
     ? blocked(x, z)
     : (mode === 1 && inFlightShade(x, z, y)) ||
+      (mode !== 1 && gardenScreen(x, z, y, ground)) ||
       (fleet.active && fleet.parked(x, z, .09, y)) ||
       obstruction(buildingAt, wet, ground, x, z, y, false, false, undefined, undefined, cannonMetal)
 const bikeSolid = (x, z, wheel, shared, surface = ground) =>
@@ -963,7 +965,7 @@ const rooms = places(p, replay, () => {
       const sit=()=>{
         p.seat = seat
         p.seatArm = undefined
-        p.yaw = seatYaw(seat, ground, blocked)
+        p.yaw = seatYaw(seat, ground, sight)
         p.pitch = 0
         reset()
       }

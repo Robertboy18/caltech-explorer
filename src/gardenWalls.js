@@ -17,6 +17,17 @@ const garden=[
   [24,37.1,25.3,37.1,'gate'],[24,39.8,25.3,39.8,'gate'],
 ]
 const gateAngle=z=>z<3 || z===37.1 ? .38 : -.38
+// The hedge on the east wall spreads beyond its masonry. Only a lens
+// needs this clearance. Flight above the stone keeps the original limits.
+const hedgeX=25.3, hedgeStart=6, hedgeEnd=36
+export function gardenScreen(x,z,y,ground) {
+  // The sidewalk has a bench built into the wall at x=25.82. Keep its
+  // top and every camera orbit out towards the library clear.
+  if(x<hedgeX-.78 || x>hedgeX+.41 || z<hedgeStart-.78 || z>hedgeEnd+.78) return false
+  const height=y-ground(hedgeX,z)
+  return height>1.29 && height<2.66
+}
+
 export function gardenBarrier(x,z,h,pad){
   if(z< -4 || z>58 || x< -110 || x>29)return false
   if(x>25.2-pad && x<27.1+pad && z>46.5-pad && z<56.57+pad && h<4.7)return true
@@ -108,7 +119,7 @@ export function dabneyGarden(b,g){
         Math.hypot(w/n,.8),.062,.085,'#604f43',0,s*Math.atan2(.8,w/n))
   }
   hedge(b,g,-2,-.62,26,0,.76)
-  hedge(b,(x,z)=>g(25.3,z)+1.42,25.3,6,0,30,1.08)
+  hedge(b,(x,z)=>g(hedgeX,z)+1.42,hedgeX,hedgeStart,0,hedgeEnd-hedgeStart,1.08)
   b.box(-1.4,g(-1.4,.3)+1.48,.15,1.1,.39,.09,iron)
   // Leave the crossing from the library to the garden gate clear. The
   // rack lies along the approach, not in front of the bench or the gate.
