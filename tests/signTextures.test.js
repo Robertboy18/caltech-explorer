@@ -49,6 +49,21 @@ function signs(atlas = false) {
   return scene.children.filter((m) => m.geometry?.type === 'PlaneGeometry' && drawn.has(m.material.map?.image))
 }
 
+test('Browne lettering is centred on the two north piers and stands close to the plaster',()=>{
+  const all=signs()
+  const browne=new Set(painted.filter(p=>['LEE F. BROWNE','DINING HALL'].includes(p.args[0])).map(p=>p.canvas))
+  const near=all.filter(m=>browne.has(m.material.map.image))
+  expect(near).toHaveLength(4)
+  for(const m of near) {
+    const corner=m.position.x<180
+    const gap=(corner?-7.31:-7.97)-m.position.z
+    expect(gap).toBeGreaterThan(.008)
+    expect(gap).toBeLessThan(.032)
+    expect(m.position.x).toBeCloseTo(corner?166.18:190.125,1)
+    if(corner) expect(m.geometry.parameters.width).toBeGreaterThan(1.82)
+  }
+})
+
 test('a sign texture follows the width of its sign, up to the old 1536', () => {
   expect(signSize(14.98, 0.54)).toEqual({ width: 1536, height: 55 })
   expect(signSize(2.48, 0.28)).toEqual({ width: 953, height: 107 })

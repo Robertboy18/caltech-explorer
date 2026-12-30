@@ -1,6 +1,6 @@
-import { Euler, IcosahedronGeometry, Vector3 } from 'three'
+import { CylinderGeometry, Euler, IcosahedronGeometry, Vector3 } from 'three'
 import { browneReturn } from './browneReturn'
-import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, westCanopy, windows } from './brownePlan'
+import { entryZ, front, lowDeck, mainDeck, portal, porchX, porchZ, signPier, westCanopy, windows } from './brownePlan'
 import { hedge } from './walkDetails'
 
 const stucco = '#e5cdb2',
@@ -27,7 +27,7 @@ function pulls(box, face) {
 const westTree = [150.4, 7.8, 3, 12.6]
 export const browneTrees = [
   westTree,
-  [166.79, -10.14, 3, 7.75],
+  [166.79, -10.14, 3, 6.55, 0, 0, false, .71],
   [184.2, -9.05, 3, 6.3],
   [155.88, -3.51, 3, 10.72],
   [135.83, 17.42, 3, 10.9],
@@ -153,14 +153,17 @@ function northCourt(b) {
   }
   block(158.65, 160.5, -7.31, -6.85)
   block(158.65, 160.5, -3.45, 0.75)
-  block(porchX, 166, -7.31, 0.75)
+  const {left,right,back}=signPier
+  block(porchX, left, -7.31, 0.75)
+  block(left, 166, back, 0.75)
   block(160.5, porchX, -3.3, 0.75)
   block(185.99, 194.26, -7.97, -4.4, lowDeck - 0.045)
   const box = (...args) => b.box(...args)
-  box(162.325, portal + 0.036, -3.28, 7.39, 0.105, 8.11, '#c6b699')
+  box((158.63+left)/2, portal+.036,-3.28,left-158.63,.105,8.11,'#c6b699')
+  box((left+166.02)/2,portal+.036,(back+.775)/2,166.02-left,.105,.775-back,'#c6b699')
   box(159.575, 5.44, -5.15, 1.85, 2.28, 3.4, stucco)
   box(162.2, 5.44, -5.25, 3.4, 2.28, 4.12, stucco)
-  box(162.199, 4.39, -7.316, 7.37, 0.029, 0.023, '#ad9178')
+  box((158.514+left)/2,4.39,-7.316,left-158.514,.029,.023,'#ad9178')
   box(162.2, 5.491, -7.321, 0.021, 2.159, 0.021, '#b99d82')
   box(158.74, 3.75, -5.15, 0.2, 1.2, 3.4, bronze)
   box(162.2, 3.75, -7.22, 3.4, 1.2, 0.2, bronze)
@@ -198,11 +201,18 @@ function northCourt(b) {
   // The window wall has plain piers at the entry end and a shaded recess
   // near the east. Leave a continuous strip of shadow below the tile.
   box(175.99, 1.68, -6.319, 20.03, 4.7, 0.13, stucco)
-  box(168.15, 1.83, -6.574, 4.3, 4.22, 0.65, stucco)
+  // In the dedication and the 2023 walk the sign ends at a downpipe,
+  // just before the wall recedes towards the north-facing glazing.
+  box((right+170.3)/2,1.83,-6.574,170.3-right,4.22,.65,stucco)
+  box((left+right)/2,1.45,(-7.31+back)/2,right-left,4.9,7.31+back,stucco)
+  const pitchWidth=(right-left)/11
+  for(let i=0;i<11;i++)
+    box(left+pitchWidth*(i+.5),3.93,-7.351,pitchWidth-.003,.16,.16,
+      ['#af6745','#a35b42','#c0795b','#b76850'][i%4])
   northWindows(b)
-  box(175.99, 3.704, -6.726, 20.06, 0.365, 1.121, stucco)
-  box(176, 3.9, -7.236, 20.074, 0.102, 0.141, bronze)
-  for (const x of [166.17, 185.81]) b.cyl(x, 1.933, -6.94, 0.065, 4.12, bronze)
+  box((right+186.02)/2,3.704,-6.726,186.02-right,.365,1.121,stucco)
+  box((right+186.037)/2,3.9,-7.236,186.037-right,.102,.141,bronze)
+  for (const x of [right+.071, 185.81]) b.cyl(x, 1.933, -6.94, 0.065, 4.12, bronze)
   // Cross section fitted to the north slope in B23. Ridges remain close
   // to the lift of the tile to avoid comb-like silhouettes from the air.
   const rise = mainDeck - 3.9,
@@ -210,6 +220,8 @@ function northCourt(b) {
     pitch = -Math.atan2(rise, run),
     length = Math.hypot(rise, run)
   box(176, 5.045, -3.065, 20.07, 0.185, length, '#a05b42', 0, 0, pitch)
+  const short=(back+7.28)/run
+  box((left+165.965)/2,3.9+rise*short/2,(back-7.28)/2,165.965-left,.185,length*short,'#a05b42',0,0,pitch)
   for (let i = 0; i < 94; i++) {
     const x = 166.1 + i * 0.2129
     box(x, 5.142, -3.084, 0.104, 0.052, length, i % 3 ? '#bb704f' : '#ac6648', 0, 0, pitch)
@@ -273,9 +285,37 @@ export function browneRocks(b, ground) {
 
 export function browneGarden(b, ground) {
   browneRocks(b,ground)
-  // Flower bed at the north corner on both the 2022 and 2026 approaches.
-  hedge(b, ground, 165.38, -8.692, 3.52, -0.78, 1.07)
-  hedge(b, ground, 165.31, -11.517, 1.042, -0.21, 0.741, true)
+  // Bare stems under the lettering in the dedication and spring walk.
+  // Keep one core stem at distance and reuse the existing leaf batches.
+  const leaf=new IcosahedronGeometry(1,0)
+  const cane=new CylinderGeometry(.6,1,1,5,1,true)
+  for(const [x,z,h,w] of [[164.86,-8.04,1.17,.85],[165.91,-8.29,1.62,1.07],
+    [167.27,-8.32,1.48,.96],[169.25,-7.88,1.13,.82]]) {
+    const y=ground(x,z),stem=h*.38
+    b.steps?.shrubs?.push([x,y+stem,z,h-stem,w])
+    b.shape(cane,x,y+stem*.75,z,.029,stem*1.7,.029,'#695039')
+    for(const side of sides)
+      b.shape(leaf,x+side*w*.167,y+h*.67,z,w*.38,h*.34,w*.428,
+        side>0?'#526731':'#697b38',x,.13*side)
+    b.fine?.(()=>{
+      for(const side of sides)
+        b.shape(cane,x+side*.139,y+stem*.76,z-.054,.019,stem*1.63,.019,
+          '#80603e',0,-side*.322)
+    })
+  }
+  // Flower heads spill over a rounded shrub in the path cutout.
+  for(const [x,z,h] of [[165.4,-11.48,.865],[165.99,-11.65,1.014],[166.50,-11.44,.754]]) {
+    const y=ground(x,z)
+    b.shape(leaf,x,y+h*.47,z,.57,h*.579,.623,'#53442e',x)
+    b.steps?.blooms?.push([x,y+.022,z,h,1.22])
+    b.fine?.(()=>{
+      for(let j=0;j<6;j++){
+        const t=x+1.0472*j
+        b.shape(leaf,x+Math.sin(t)*.415,y+h*(.754+.103*Math.cos(2*t)),z+Math.cos(t)*.466,
+          .16,.119,.17,j%2?'#a53157':'#882645',t)
+      }
+    })
+  }
   hedge(b, ground, 159.51, -8.24, -1.752, 1.07, 1.359)
   hedge(b, ground, 170.39, -8.432, 4.39, 0, 1.124)
   hedge(b, ground, 177.91, -8.432, 5.14, 0, 1.124)

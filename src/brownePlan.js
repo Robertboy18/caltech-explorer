@@ -7,18 +7,22 @@ export const front = 158.66,
   entryZ = 10.1
 export const porchX = 163.9,
   porchZ = -5.22
+// Facilities 052 turns back at x=168.2. Estimate the west end above
+// the entry jamb. The high block steps back behind the tiled sign pier.
+export const signPier = { left: 164.16, right: 168.2, back: -4.55 }
 // West canopy and the underside of the projecting north porch, in campus metres.
 export const westCanopy = [157.88, entryZ, 2.42, 18.9, 0, 3, 4.31]
 export const porch = { left: 158.65, right: 166, north: -7.31, south: 0.75, sill: 3.14 }
 export function abovePorch(x, z, y) {
-  return x >= porch.left && x <= porch.right && z >= porch.north && z <= porch.south && y >= porch.sill
+  return x >= porch.left && x <= porch.right && z >= porch.north && z <= porch.south && y >= porch.sill &&
+    (x <= signPier.left || z >= signPier.back)
 }
 export const windows = [-7.42, -4.86, -2.55, 2.55, 5.06, 7.59]
 
 export function browneHeight(x, z) {
-  if (x <= 166.02 && z <= 0.75) return portal
+  if (x <= 166.02 && z <= 0.75 && (x <= signPier.left || z >= signPier.back)) return portal
   if (x >= 165.88 && x <= 167 && z >= 0.65 && z <= 2.1) return mainDeck
-  if (x >= 166 && x <= 186 && z < 1.15) return 3.9 + (z + 7.28) * 0.27
+  if (x >= signPier.left && x <= 186 && z < 1.15) return 3.9 + (z + 7.28) * 0.27
   if (x >= 167 && x <= 195.3 && z >= 1.15 && z <= 19.55) return mainDeck
   if (x >= 195 && x <= 202.84 && z >= 1.79 && z <= 10.48) return mainDeck
   return lowDeck

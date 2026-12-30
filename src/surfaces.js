@@ -48,6 +48,19 @@ export function entrySurfaces(c, atlas = false, data) {
   c.fillRect(-136.04,144.44,4.42,3.22)
   c.fillRect(-115.86,141.95,3.82,3.21)
   c.fillRect(-123.11,144.13,5.68,4.17)
+  // The walk bends between the rounded tree island and open stems
+  // beside Browne's name. Leave the full north porch mouth unpainted.
+  for(const ring of [
+    [[164.21,-7.3],[164.32,-8.19],[164.91,-8.73],[166.62,-8.97],
+      [169.94,-8.37],[170.35,-6.7],[168.2,-6.7],[168.2,-7.3]],
+    [[164.21,-11.42],[164.34,-12.03],[164.86,-12.49],[165.69,-12.67],
+      [166.73,-12.55],[167.26,-12.13],[167.43,-11.34],[167.26,-10.26],
+      [167.04,-9.77],[166.57,-9.75],[166.09,-10.28],[164.77,-10.59]],
+  ]){
+    c.beginPath()
+    for(const [x,z] of ring)c.lineTo(x,z)
+    c.fill()
+  }
   c.fillStyle=atlas?'#fff9e9':'#e1d1bb'
   c.fillRect(-122.6,150.84,4.80,2.91)
   for(const rect of pondPaving)c.fillRect(...rect)
