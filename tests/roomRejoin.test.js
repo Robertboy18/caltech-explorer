@@ -201,6 +201,17 @@ test('a rejoin that fails once keeps trying', async () => {
   expect(ended).toEqual([])
 })
 
+test('every feature the room announces reaches the screens', async () => {
+  const { connect } = await import('../src/together/connection.js')
+  const messages = []
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  // The features rooms/worker.js names when it admits a visitor.
+  const features = {football:1, tours:1, phones:1, headings:1, races:1, hideseek:1}
+  sockets[0].joined(features)
+  expect(messages.at(-1)).toMatchObject(features)
+})
+
 test.each([true,false])('extra rooms require a matching server announcement (%s)',async supported=>{
   const { connect } = await import('../src/together/connection.js')
   const messages = []

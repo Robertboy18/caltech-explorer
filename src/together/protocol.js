@@ -1,5 +1,6 @@
 import { courses } from '../gameplay/activities/courses.js'
 import { validAct } from '../match/wire.js'
+import { areaFor } from '../rules/hide.js'
 
 // Public presentation and wire format shared with the loopback Worker.
 // Avatars have assigned names. A room never needs a real name or location.
@@ -87,6 +88,8 @@ export function packPose(p) {
     yaw: round(Math.atan2(Math.sin(p.yaw), Math.cos(p.yaw))),
     pitch: round(Math.max(-1.57, Math.min(1.57, p.pitch))),
     sitting: p.sitting === true,
+    // Only on foot outdoors. Older copies drop the field.
+    ...(p.crouch === true && !p.room && p.mode === 0 && p.sitting !== true && { crouch: true }),
   }
 }
 export function nearby(a, b) {
@@ -150,6 +153,7 @@ const commands = new Set([
   'phone',
   'heading',
   'race',
+  'hide',
 ])
 // Optional flight bends use centimetres. They are checked by the room
 // and never repeated in peer messages or persistent world snapshots.
@@ -208,6 +212,10 @@ function validRace(m) {
   if (m.action === 'create') return typeof m.course === 'string' && Object.hasOwn(courses, m.course)
   return ['join', 'leave', 'start', 'cancel'].includes(m.action)
 }
+function validHide(m) {
+  if (m.action === 'create') return typeof m.area === 'string' && !!areaFor(m.area)
+  return ['join', 'leave', 'start', 'cancel', 'tag'].includes(m.action)
+}
 // Check the envelope here. The authoritative handlers separately check the
 // game-specific ranges, permissions, distances and occupancy against live state.
 export function validCommand(m) {
@@ -219,7 +227,8 @@ export function validCommand(m) {
       positive(m.seq) &&
       !!packPose(m.pose) &&
       (m.via===undefined || (!m.jump && m.pose.mode===1 && !m.pose.sitting && validTurns(m.via))) &&
-      (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean')
+      (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean') &&
+      (m.pose.crouch === undefined || typeof m.pose.crouch === 'boolean')
     )
   if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
   if (m.type === 'match') return validMatch(m)
@@ -227,6 +236,7 @@ export function validCommand(m) {
   if (m.type === 'phone') return validPhone(m)
   if (m.type === 'heading') return m.to === null || stopKey(m.to)
   if (m.type === 'race') return validRace(m)
+  if (m.type === 'hide') return validHide(m)
   if (m.type === 'ball')
     return (
       (m.pitch === 0 || m.pitch === 1) &&

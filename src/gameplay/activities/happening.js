@@ -41,6 +41,21 @@ function racing(race, actions) {
   }
 }
 
+// The room's round of hide-and-seek. Never anything about where people are.
+function hiding(round, actions) {
+  if (!round || round.phase === 'ended') return
+  const lobby = round.phase === 'lobby'
+  return {
+    title: 'Hide-and-seek',
+    detail: `${round.area.name} · ${lobby ? `${round.players.length} waiting` : 'under way'}`,
+    button: !lobby
+      ? undefined
+      : round.in
+        ? { label: 'Open', press: actions.hideOpen }
+        : { label: 'Join', press: actions.hideJoin },
+  }
+}
+
 function game(g, actions) {
   if (!g || g.done || !shared[g.name]) return
   const [title, detail] = shared[g.name]
@@ -49,7 +64,7 @@ function game(g, actions) {
 
 /**
  * @param {{state:{world:object, game:object|null}, match:{role:string|null}, tour:object|null,
- *   race?:object|null,
+ *   race?:object|null, hide?:object|null,
  *   name(id:number):string, actions:object}} c
  * @returns {{title:string, detail:string, button?:{label:string, press():void}}[]}
  */
@@ -57,6 +72,7 @@ export function happening(c) {
   const { world } = c.state
   return [
     soccer(world.football, c),
+    hiding(c.hide, c.actions),
     walk(c.tour, c.actions),
     racing(c.race, c.actions),
     game(c.state.game, c.actions),

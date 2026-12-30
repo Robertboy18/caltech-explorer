@@ -451,7 +451,7 @@ export function* gardenBeds(scene, data, ground, ctx, paved, rasterScale = 1) {
     instance.count=count
     if(!count)continue
     instance.receiveShadow = true
-    scene.add(clipped(instance, 66, 29))
+    scene.add(clipped(instance, 66, 29, true))
   }
 }
 

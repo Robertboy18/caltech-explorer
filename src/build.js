@@ -105,6 +105,7 @@ import { keckBeds, keckTrees } from './keckBeds'
 import { shelterTrees } from './northShelters'
 import { oak, courtOak, lindeCourtGarden } from './lindeOak'
 import { lindeBench } from './lindeBench'
+import { hideCover } from './hideCover'
 import { bendSeats } from './bendSeats'
 import { keckSeats } from './keckSeats'
 import { studyTrees, studyLights } from './moorePlanting'
@@ -1654,6 +1655,8 @@ export async function build(scene, data, terrain, points, wet, compact, fields, 
   lindeBench(decor, ground)
   associatesCourt(decor, ground)
   gardenTables(decor, ground)
+  // Appended last with its own sequence: no planting or seat number moves.
+  hideCover(decor, ground)
   await pause()
   poolsMap.value = lightMap(fixtures, ground, [...Object.values(chunks), decor, deck], compact)
   poolsMap.window.value.copy(poolsMap.value.userData.window)

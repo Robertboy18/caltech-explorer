@@ -447,6 +447,12 @@ The local Worker keeps worlds in `.cache/rooms/state`. With everyone away, the s
 - The host sets the sky clock, weather, wind and the historical year in the Throop viewer. The year changes that reconstruction only. Visitors keep their own camera, sound, telescope, graphics, directions, tour booklet and clue progress. A solved clue shares a discovery with the room.
 - The scoreboard, Ditch Day switches, optics bench, Fleming cart challenge, rocket launches, basketball practice, track sprint, tower lights, pumpkin drop and quake replays share the room timeline. Independent activities can run together.
 
+### Hide-and-seek
+
+Practise alone from **Games → Hide-and-seek**, seeking computer beavers or hiding from one. In a private room, start a round from the panel's **Games** tab; everyone else gets an invitation and is moved to the area when hiding starts. Hiders have 30 seconds, then the seeker has three minutes to find them and tag within 5 m. C crouches. During a round everyone walks, in first person, inside the area.
+
+The room never sends a seeker the position of a hider they could not see (`rooms/hideView.js`), judged from `rooms/hideSight.json`. Extra planting that makes hiding places is listed in `src/hideCover.json`. After changing campus solids or cover, run in order `node scripts/bake-hide-sight.mjs`, `node scripts/hide-spots.mjs`, `node scripts/hide-cover.mjs --check` and `node scripts/bake-room-motion.mjs`, then deploy the room server before the page.
+
 ### Runtime boundary
 
 A [Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) per room uses [SQLite-backed storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) for world state, vehicles, membership and admission secrets. Socket attachments carry current poses, limits and pending review requests. Chat text stays out of persistent world snapshots. The invitation fragment is removed before joining. Local logs may include random room identifiers. Keep invitation links private.

@@ -18,6 +18,9 @@ import { raceClient, raceCard, underWay, hoopsReserved } from '../gameplay/activ
 import { raceSection } from '../gameplay/activities/raceView'
 import { inviteCard } from '../matchPlay/inviteCard'
 import { displayName } from './protocol'
+import { hide } from '../gameplay/hide/index.js'
+import { hideCard, hideClient, hideSection } from '../gameplay/hide/client'
+import { crouch } from '../gameplay/hide/crouch.js'
 import { canRide, tyreRadius, bikeRadius } from '../motion'
 import { cruise, stopRolling } from '../momentum'
 
@@ -43,6 +46,8 @@ export function together(api) {
     headings,
     // And by one which referees races.
     races,
+    // And by one which runs hide-and-seek.
+    seekable,
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -117,10 +122,12 @@ export function together(api) {
       x,
       z,
       y,
-      yaw: sitting ? Math.PI - sitting.yaw : p.yaw,
+      // A crouched hider's body keeps its heading while the player looks round.
+      yaw: sitting ? Math.PI - sitting.yaw : (crouch.body ?? p.yaw),
       pitch: p.pitch,
       mode: mode(),
       sitting: !!sitting,
+      crouch: crouch.on,
     })
   }
   let pendingTravel
@@ -145,7 +152,43 @@ export function together(api) {
     destination: () => api.navigation.destination,
   })
   const tourNotes = inviteCard(document.querySelector('#hud'), { id: 'tourInvite', note: 'tourNote' })
+  const seek = hideClient({
+    send: (msg) => active && send(msg),
+    roomNow: now,
+    name: (who) => named(who),
+    yaw() {
+      const m = api.cam.matrixWorld.elements
+      return Math.atan2(m[2], m[0])
+    },
+    place: placed,
+    reveal: (who, pose) => sighted(who, { pose, away: false, hidden: false }),
+    conceal: (who) => sighted(who, { pose: null, away: true, hidden: true }),
+    began: () => api.games?.endPractice(),
+  })
+  // A hidden player has come into sight, or gone from it.
+  function sighted(who, change) {
+    if (!state) return
+    state.players = state.players.map((v) => (v.id === who ? { ...v, ...change } : v))
+    peers.sync(state, id)
+    tracker.sync(state, id)
+    invalidate()
+  }
+  // The room has put us somewhere: in the area, when hiding starts.
+  function placed(pose) {
+    const at = { ...pose, room: '', mode: 0, pitch: 0, sitting: false }
+    // A teleport still on its way no longer counts.
+    finishTravel()
+    request = null
+    api.teleport(at)
+    floor = undefined
+    previous = at
+    lastPose = null
+    jumpPending = true
+    share(true)
+    invalidate()
+  }
   const draft = { query: '', chosen: [] }
+  const hideDraft = {}
   const named = (who) => displayName(state?.players.find((v) => v.id === who))
   const tourActions = {
     ...tours,
@@ -197,18 +240,22 @@ export function together(api) {
     join: () => tours.join(),
     show: () => tourActions.show(),
     race: () => race.join(),
+    hideJoin: () => seek.join(),
+    hideOpen: () => panel.open('Games'),
   }
   const situation = () => ({
     state,
     match: { role: api.match?.role() ?? null },
     tour: tours.view(),
     race: race.view(),
+    hide: seek.view(),
     name: named,
     actions: roomActions,
   })
-  // One card at a time: a match first (it has a clock), then a race you are in, a
-  // tour, a text, an open race, a game, and where a ride is going, which stays
-  // until it is dismissed. Once your race has a clock too, it keeps the spot.
+  // One card at a time: a match first (it has a clock), then a hide-and-seek
+  // invite, a race you are in, a tour, a text, an open race, a game, and where a
+  // ride is going, which stays until it is dismissed. Once your race has a clock
+  // too, it keeps the spot. Players in a round see no cards.
   function drawRoom(at) {
     if (at - tourDrawn < 200) return
     const dt = Math.min(1, (at - tourDrawn) / 1000)
@@ -222,10 +269,13 @@ export function together(api) {
     if (!state.game) waved = null
     const racing = underWay(running)
     document.body.classList.toggle('racing', racing)
-    const busy = api.match?.active || (!racing && document.getElementById('matchInvite'))
+    const invited = seek.view()
+    const busy = api.match?.active || (!racing && document.getElementById('matchInvite')) ||
+      (invited?.in && hide.active())
     const card = busy
       ? null
-      : ((running?.in ? raced : null) ??
+      : ((racing ? raced : hideCard(invited, named, seek)) ??
+        (running?.in ? raced : null) ??
         tourCard(tours.view(), named, tourActions) ??
         ringing() ??
         raced ??
@@ -242,6 +292,11 @@ export function together(api) {
   }
   // `wanted` says whether a late answer should still move us.
   function teleport(target, report, wanted) {
+    if (hide.restricted()) return report('No teleporting during hide-and-seek.')
+    const round = state?.hide
+    if ((round?.phase === 'hiding' || round?.phase === 'seeking') &&
+        round.players.includes(target) && !round.out?.[target])
+      return report('They are playing hide-and-seek.')
     if (pendingTravel) return report('Waiting for the room…')
     if (seat || releasing || pose()?.sitting) return report('Stand up or leave your cart first.')
     if (!active || p.knockdown) return report('Try again in a moment.')
@@ -379,7 +434,8 @@ export function together(api) {
   function send(msg) {
     if (!active) return
     // The room judges a kick from where the player is.
-    if (['check', 'chat', 'board', 'emote', 'meet', 'ball'].includes(msg.type) ||
+    // And a tag from where the seeker stands and looks.
+    if (['check', 'chat', 'board', 'emote', 'meet', 'ball', 'hide'].includes(msg.type) ||
       (msg.type === 'match' && msg.action === 'act'))
       share(true)
     return wire.send(msg)
@@ -518,6 +574,7 @@ export function together(api) {
       phones = msg.phones
       headings = msg.headings
       races = msg.races
+      seekable = msg.hideseek
       rooms.setSpaceAccess(msg.buildingSpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
@@ -533,6 +590,8 @@ export function together(api) {
       active = true
       // Read by the directions: a rider keeps further from walls in a room.
       document.body.classList.add('room-joined')
+      // First: it decides what the figures and markers may show.
+      seek.sync(seekable ? state.hide : null, id)
       peers.sync(state, id)
       assign()
       tracker.sync(state, id)
@@ -576,6 +635,7 @@ export function together(api) {
       return
     }
     if (msg.type === 'match') return api.match?.frame(msg)
+    if (msg.type === 'hide') return seek.receive(msg)
     if (msg.type === 'notice' && api.match?.notice(msg.text)) return
     if (msg.type === 'teleportError' && msg.seq === pendingTravel?.token) {
       finishTravel('No safe landing nearby. Try again when they move.')
@@ -646,6 +706,7 @@ export function together(api) {
       jumpPending = false
     }
     state = null
+    seek.clear()
     tours.clear(rejoining)
     race.clear(rejoining)
     if (!rejoining) waved = null
@@ -687,6 +748,19 @@ export function together(api) {
     pose,
     navigation: api.navigation,
     activity: () => (state ? happening(situation()) : []),
+    hide: {
+      available: () => !!seekable,
+      render(root, isHost) {
+        hideSection(root, seek.view(), {
+          actions: seek,
+          name: named,
+          self: id,
+          roomHost: isHost,
+          quiet: !!state.players.find((v) => v.id === id)?.quiet,
+          draft: hideDraft,
+        })
+      },
+    },
     races: {
       available: () => !!races,
       render: (root, isHost) =>
@@ -703,7 +777,7 @@ export function together(api) {
       render(root, isHost) {
         const others = state.players
           .filter((v) => v.id !== id)
-          .map((v) => ({ id: v.id, name: named(v.id), away: v.away }))
+          .map((v) => ({ id: v.id, name: named(v.id), away: v.away && !v.hidden }))
         const quiet = !!state.players.find((v) => v.id === id)?.quiet
         phoneTab(root, { phone, others, isHost, quiet, screen: phoneScreen, repaint: () => panel.refresh() })
       },

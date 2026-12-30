@@ -140,6 +140,6 @@ diffuseColor.a *= 1. - .65 * smoothstep(36.,94.,vFogDepth);
       const green = 0.96 + 0.13 * Math.cos(t * 2)
       mesh.setColorAt(i, col.setRGB(green, green, 1.04).multiplyScalar(droop ? 1.586 : 1))
     })
-    scene.add(clipped(mesh, 96, 54))
+    scene.add(clipped(mesh, 96, 54, true))
   }
 }

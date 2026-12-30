@@ -16,7 +16,7 @@ import { kelloggClock } from './throopClock'
 import { terraceBeds } from './keckEngineering'
 import { instituteBeds } from './institute'
 import { alignPaths } from './alignPaths'
-import { followOrbit, seatYaw } from './bike'
+import { followOrbit, seatYaw, squatDrop } from './bike'
 import { renderBikeShadow, prepareRiderShadow } from './bikeShadow'
 import {
   cannonAboard,
@@ -55,7 +55,7 @@ import { friendPins } from './friendPins'
 import { turtles } from './turtles'
 import { walkers, routeBatches } from './walkers'
 import { assemble, yieldTask } from './loadSlices'
-import { ranges } from './distance'
+import { ranges, fairCover } from './distance'
 import { flightShading, surfaceOrder } from './flightShading'
 import { addedSince, campusShaders, photographicLight, releaseHighBuffers, viewShaders } from './light'
 import { waterEdges } from './water'
@@ -82,6 +82,12 @@ import { selectWeather, weatherKind } from './conditions'
 import { clock, afternoon, solar, pasadenaTime, localDateTime } from './astro'
 import { openingClock, darkOutside } from './openingTime'
 import './sky.css'
+import { hide } from './gameplay/hide'
+import { crouch } from './gameplay/hide/crouch'
+import { hideHud } from './gameplay/hide/hud'
+import { soloHide } from './gameplay/hide/solo'
+import './gameplay/hide/crouch.css'
+import { gait } from './rules/hide'
 import { build, mountains, nightLight } from './build'
 import { move, buildingIndex, settledAltitude } from './geo'
 import { avatars } from './avatar'
@@ -264,7 +270,10 @@ let ms = opening.ms,
   syncClock = opening.live,
   speed = 1,
   mode = 1,
-  labels = true
+  labels = true,
+  // Whether a hide-and-seek round limits this visitor, as of this frame. The
+  // frame reads this; anything a person does asks hide.restricted() itself.
+  roundHeld = false
 const overview = () =>
   innerWidth < innerHeight
     ? { x: -104, z: 207, yaw: 0.212 }
@@ -279,6 +288,7 @@ try {
   preferFirst = localStorage.getItem(cameraKey) === 'first'
 } catch { /* Settings still work with storage disabled. */ }
 function chooseCamera(first) {
+  if (hide.restricted()) return
   linkedView = undefined
   preferFirst = first
   try {
@@ -290,7 +300,8 @@ function usesGroundView() {
   return mode !== 1 && !photo && !rooms.inside && !games.running && !customs.active && !crew.busy
 }
 function firstPerson() {
-  return (linkedView ?? preferFirst) && usesGroundView()
+  // A round is seen through the player's own eyes, whatever they had chosen.
+  return (roundHeld || (linkedView ?? preferFirst)) && usesGroundView()
 }
 function atHome() {
   return (p.x === 66 && p.z === 198) || (p.x === -104 && p.z === 207)
@@ -461,6 +472,8 @@ function selectMode(button, selected) {
   button.setAttribute('aria-pressed', selected)
 }
 function setMode(m) {
+  // A round is played on foot.
+  if (m !== 0 && hide.restricted()) return
   if(m===2 && onUpperWalk() && walkingStep(p.x,p.z)!=null){
     modal('Bike', '<p>Walk back down the stairs to get on a bike.</p>')
     return
@@ -545,6 +558,7 @@ function setMode(m) {
   $('#lift').style.visibility = m === 1 ? 'visible' : 'hidden'
 }
 function home() {
+  if (hide.restricted()) return
   rooms.leave()
   Object.assign(p, overview())
   setMode(1)
@@ -577,6 +591,7 @@ function help() {
         ['Look around', 'Arrow keys'],
         ['Faster', 'Shift'],
         ['Fly up / down', 'Space / C'],
+        ['Crouch on foot', 'C'],
         ['Walk / Fly / Bike', '1 / 2 / 3'],
         ['Ground view · follow or first person', 'V'],
         ['Map / Labels', 'M / L'],
@@ -644,6 +659,10 @@ function settings() {
   const groundView = $('#groundView')
   groundView.value = (linkedView ?? preferFirst) ? 'first' : 'follow'
   groundView.onchange = () => chooseCamera(groundView.value === 'first')
+  if (hide.restricted()) {
+    groundView.value = 'first'
+    for (const id of ['#interiors', '#home', '#groundView', '#photo', '#evidence-open']) $(id).disabled = true
+  }
   if (import.meta.env.PROD && !localRooms) installButton($('#install'))
   const gpu = $('#gpu')
   function gpuNotice() {
@@ -763,6 +782,7 @@ async function telescope() {
       stars, instant: ms, options: skyOptions, key: tracked, back: time,
       aim(instant, { yaw, pitch }, key) {
         dialog.close()
+        if (hide.restricted()) return
         if (customs.active) customs.select(null, ms)
         games.stop()
         replay.stop()
@@ -879,7 +899,7 @@ function time() {
   }
 }
 function mini() {
-  guide.openMap()
+  if (!hide.restricted()) guide.openMap()
 }
 ui({ help, settings, mini, time })
 $('#roomMap').onclick = mini
@@ -907,7 +927,7 @@ const guide = tour(
     return caption
   },
   buildingAt,
-  place => rooms.forPlace(place, true),
+  place => hide.restricted() ? undefined : rooms.forPlace(place, true),
   visitLink,
   () => navigation,
 )
@@ -944,10 +964,12 @@ const match = matchPlay({
 })
 // On foot or on a bike, outdoors, with nothing else going on.
 const canPlay = () => mode !== 1 && !rooms.inside && !games.running && !fleet.active &&
-  !photo && !p.seat && !p.knockdown && !p.fall
+  !photo && !p.seat && !p.knockdown && !p.fall && !roundHeld
 const kickOffer = () => mode === 0 && canPlay()
   ? soccer.offer(p, () => !!(keys.ShiftLeft || sprinting)) : undefined
 const rooms = places(p, replay, () => {
+  // A round has the prompt to itself: a tag, or nothing. No doors or seats.
+  if (roundHeld) return hide.offer()
   // No other prompt while the visitor's hands are on the cannon.
   if (crew.busy) return ['', () => {}]
   if (p.seat) return ['Stand up', () => { p.seat = null }]
@@ -963,6 +985,8 @@ const rooms = places(p, replay, () => {
     if (place) return [place.prompt, () => {
       const { seat } = place
       const sit=()=>{
+        // A shared seat can be granted after a round has started.
+        if (hide.restricted()) return
         p.seat = seat
         p.seatArm = undefined
         p.yaw = seatYaw(seat, ground, sight)
@@ -1033,7 +1057,7 @@ const navigation = directions({
     return { x, z, yaw, mounted: mode === 2 && !rooms.inside }
   },
   depart(bike, flight) {
-    if (fleet.active) return false
+    if (fleet.active || hide.restricted()) return false
     if (flight) {
       if (mode !== 1 || rooms.inside) setMode(1)
       return true
@@ -1049,7 +1073,83 @@ const navigation = directions({
   },
 })
 
+// Hide-and-seek. A room's round reaches `hide` through together/client,
+// practice against computer players through soloHide.
+hide.attach(hideHud($('#hud')))
+const practice = soloHide({
+  scene, ground, p, cam, modal,
+  // Computer players walk the ground itself, not the visitor's stairs.
+  blocked: (x, z) => fleet.parked(x, z, .22) || obstruction(buildingAt, wet, ground, x, z),
+  place(pose) {
+    leaveForRound()
+    teleport({ ...pose, y: pose.y ?? ground(pose.x, pose.z) })
+    social?.jump()
+  },
+})
+// Crouching is for walking outdoors with nothing else going on.
+const mayCrouch = () => mode === 0 && !rooms.inside && !fleet.active && !p.seat &&
+  !p.knockdown && !games.running && !match.active && !crew.busy
+function toggleCrouch() {
+  if (mayCrouch()) crouch.toggle()
+}
+const crouchButton = $('#crouch')
+// A second finger sends no click while the first holds the stick. A click
+// with no press behind it came from the keyboard.
+crouchButton.onpointerdown = e => {
+  e.preventDefault()
+  toggleCrouch()
+}
+crouchButton.onclick = e => {
+  if (!e.detail) toggleCrouch()
+}
+let crouchShown = false
+function syncCrouch(dt) {
+  const afoot = mayCrouch()
+  if (!afoot) crouch.set(false)
+  p.crouch = crouch.on
+  // Ease into the squat. Whatever ends a crouch ends it at once.
+  const squat = +crouch.on
+  p.squat = !afoot ? 0 : Math.abs(squat - (p.squat ?? 0)) < .005 ? squat
+    : T.MathUtils.damp(p.squat ?? 0, squat, 14, dt)
+  if (crouchButton.hidden === afoot) crouchButton.hidden = !afoot
+  if (crouchShown !== crouch.on) {
+    crouchShown = crouch.on
+    crouchButton.setAttribute('aria-pressed', crouchShown)
+  }
+}
+// Whatever the visitor was doing ends as a round takes hold. The room places
+// them with teleport, practice with place, and either can come first.
+function leaveForRound() {
+  match.leave()
+  navigation.stop()
+  games.stop()
+  if (customs.active) ms = customs.select(null, ms)
+  if (photo) photoMode(false)
+  rooms.leave()
+  p.seat = null
+  if (mode !== 0 || fleet.active) setMode(0)
+}
+function syncRound(now, dt) {
+  hide.tick(now, dt)
+  const held = hide.restricted(), active = hide.active()
+  if (held !== roundHeld) {
+    roundHeld = held
+    document.body.classList.toggle('hide-round', held)
+    if (held) leaveForRound()
+    friendsMoved = true
+    lastUpdate = -Infinity
+    drawn = null
+  }
+  // A cart seat or a door can be granted late, and a game opened from the menu.
+  if (held && rooms.inside) rooms.leave()
+  if (held && (mode !== 0 || fleet.active)) setMode(0)
+  if (held && games.running) games.stop()
+  // Everyone sees the same cover. Computer players move on their own, so
+  // practice repaints every frame.
+  if (fairCover(active) || (active && hide.round().solo)) drawn = null
+}
 const games = gamesUI({
+  hide: practice,
   hoopsReserved: () => social?.hoopsReserved(),
   rooms,
   p,
@@ -1102,7 +1202,7 @@ friendChanges.addEventListener('change', () => {
   friendsMoved = true
 })
 talk.onclick = () => {
-  if (nearby) {
+  if (nearby && !hide.restricted()) {
     if (social?.connected) {
       social.action('talk',{student:nearby.id})
       dialog.addEventListener('close',()=>social.action('talk',{student:null}),{once:true})
@@ -1142,6 +1242,7 @@ const reset = () => {
 }
 let photo = false
 function photoMode(enabled) {
+  if (enabled && hide.restricted()) return
   photo = enabled
   document.body.classList.toggle('photo', enabled)
   $('#hud').style.visibility = enabled ? 'hidden' : ''
@@ -1198,8 +1299,11 @@ onkeydown = (e) => {
   if (e.code === 'KeyV' && usesGroundView())
     chooseCamera(!(linkedView ?? preferFirst))
   if (e.code === 'KeyT' && !talk.hidden) talk.click()
+  // In flight C still descends, and a match keeps it for the slide.
+  if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey) toggleCrouch()
   if (e.code === 'KeyI') {
     e.preventDefault()
+    if (hide.restricted()) return
     if(photo)photoMode(false)
     rooms.browse()
   }
@@ -1378,6 +1482,7 @@ function frame(now) {
     drawn = null
   }
   activeFrame = false
+  syncRound(now, dt)
   const down=social?.prepare()
   if (dialog.open) {
     // The clock and motion pause here. Preview sound while the weather
@@ -1390,14 +1495,19 @@ function frame(now) {
   }
   social?.move(dt)
   if (games.frozen) reset()
+  syncCrouch(dt)
   const fast = keys.ShiftLeft || sprinting
-  let step = dt * (match.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
+  let step = dt * (match.speed(fast) ?? hide.speed(fast) ?? (mode === 1 ? 22 : 5) * (fast ? 2 : 1))
+  if (crouch.on) step = Math.min(step, dt * gait.crouch)
   if (games.running) step = dt * (games.running.carrying ? 4 : 6)
   let f = axis('KeyW', 'KeyS') + touch[1],
     s = axis('KeyD', 'KeyA') + touch[0]
   ;[f, s] = match.steer(f, s)
   // The visitor's hands are full while they raise the cannon.
   if (crew.busy || social?.passenger || down) f = s = 0
+  // Two keys walk diagonally at 1.4 times the pace, more than the room allows
+  // a round's players or a crouch.
+  if (roundHeld || crouch.on) step /= Math.max(1, Math.hypot(f, s))
   p.frameTime = dt
   // Under the match camera movement is relative to the screen, not the player.
   const framed = match.moveYaw()
@@ -1409,7 +1519,7 @@ function frame(now) {
       cam.updateProjectionMatrix()
     }
   }
-  if (f || s || games.running || rooms.inside) p.seat = null
+  if (f || s || games.running || rooms.inside || roundHeld) p.seat = null
   const oldYaw=p.yaw
   if (framed === null) {
     if (!social?.passenger) p.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.8
@@ -1517,13 +1627,17 @@ function frame(now) {
     )
   }
   match.constrain(p, dt)
+  // A round keeps its players in the play area. A pull back that would end
+  // inside a wall undoes the step instead.
+  if (roundHeld && hide.constrain(p) && blocked(p.x, p.z)) Object.assign(p, { x: startX, z: startZ })
   // Every frame, indoors too, so a match can tell that its player has left.
   if (match.tick(now, dt, canPlay())) drawn = null
   if (!rooms.inside && soccer.tick(now, p,
     { x: dt ? (p.x - startX) / dt : 0, z: dt ? (p.z - startZ) / dt : 0 }, dt, canPlay())) drawn = null
   if (soccer.frame()) drawn = null
-  // Ease out of a teammate whose screen let them walk into this player.
-  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined) {
+  // Ease out of a teammate whose screen let them walk into this player. Not in
+  // a round: a push adds to the pace and would shift a blindfolded seeker.
+  if (mode === 0 && !p.seat && !fleet.active && perch === undefined && stairY === undefined && !roundHeld) {
     const push = social?.separate(rooms.inside ? rooms.location().here : p, dt)
     if (push?.[0] || push?.[1]) {
       if (rooms.inside) rooms.walk(...push)
@@ -1554,7 +1668,7 @@ function frame(now) {
     // A rider stands on the barrel where it is now.
     if (perch !== undefined) perch = cannonDeck(p.x, p.z) ?? perch
     // The falling barrel must not close over a visitor standing below it.
-    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && blocked(p.x, p.z)) {
+    if (mode === 0 && perch === undefined && !rooms.inside && !crew.busy && !hide.blind() && blocked(p.x, p.z)) {
       const clear = cannonAside(p.x, p.z).find(([x, z]) => !blocked(x, z))
       if (clear) Object.assign(p, { x: clear[0], z: clear[1] })
     }
@@ -1571,7 +1685,7 @@ function frame(now) {
     ? glide(p.glide ??= {}, (x, z) => stairY === undefined ? surface(x, z) : walkingStep(x, z) ?? floor,
       p.x, p.z, p.x - startX, p.z - startZ, floor, dt)
     : floor
-  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77), p.z)
+  cam.position.set(p.x, seen + (mode === 1 ? p.alt : 1.77 - squatDrop * p.squat), p.z)
   cam.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
   const distance = Math.hypot(p.x - startX, p.z - startZ)
   // A rider held at a wall must restart from rest, even if they keep
@@ -1587,10 +1701,15 @@ function frame(now) {
     ms = customs.select(null, ms)
     drawn = null
   }
-  const walk = mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash) ? {
-    floor: seen,
-    heading: distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw,
-  } : null
+  let walk = null
+  if (mode === 0 && !photo && !customs.active && !rooms.inside && (!games.running || games.running.dash)) {
+    const facing = distance && !p.lift ? Math.atan2(p.x - startX, startZ - p.z) : p.yaw
+    // A crouched hider who stands still keeps their tail where it is.
+    walk = {
+      floor: seen,
+      heading: crouch.on ? crouch.heading(facing, distance > 0, hide.role() !== 'seeker') : facing,
+    }
+  }
   const tilt =
     mode === 2
       ? T.MathUtils.clamp(steering, -1, 1) * Math.abs(Math.sign(travel))
@@ -1623,7 +1742,7 @@ function frame(now) {
     // Knocking someone down takes the speed out of the bike.
     if (state.bumped) stopRolling(p)
     nearby =
-      mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active
+      mode === 1 || fleet.active || rooms.inside || games.running || photo || match.active || roundHeld
         ? null : state.friend
     if (!nearby) talk.hidden = true
     animate = swim(now, cam.position) || state.active
@@ -1652,15 +1771,16 @@ function frame(now) {
   // Friend pins follow the map just drawn and the walkers' latest step.
   if (friendsMoved) {
     friendsMoved = false
-    friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo, now)
+    friendMarks.mini(miniCanvas, miniView, !rooms.inside && !photo && !roundHeld, now)
   }
   replay.tick(cam, delta)
   // Resolve this step's destination before the room offer and article.
   // Otherwise the first arrival frame can still enter the previous stop.
   navigation.tick(now,mode,!!games.running||fleet.active||photo)
-  const entryCode = rooms.update(games, onUpperWalk()?1:mode, !!(f || s), guide.arrival, navigation.reachedEntrance,
+  // A tag is offered on stairs and galleries too.
+  const entryCode = rooms.update(games, roundHeld ? 0 : onUpperWalk()?1:mode, !!(f || s), guide.arrival, navigation.reachedEntrance,
     () => soccer.inReach(p) ? undefined : match.offer())
-  guide.tick(cam, labels, mode, !!games.running || rooms.inside, entryCode, customs.active)
+  guide.tick(cam, labels, mode, !!games.running || rooms.inside || roundHeld, entryCode, customs.active)
   games.hunts.tick(now)
   if (ambient.active) ambient.tick(now, cam, p, fleet.active ? 2 : mode, distance, rooms.location())
   social?.tick(now, floor, dt)
@@ -1780,6 +1900,8 @@ const periodLink = /#throop(?:-(1910|1957|2026))?$/
 let walkReturn
 function visitLink(event) {
   if (social?.link()) return
+  // A link or the Back button cannot carry a player out of a round.
+  if (hide.restricted()) return
   social?.jump()
   // Back from the tour note dismisses a comparison. Replaying the previous
   // hash would teleport to an old destination or the opening flight.
@@ -2080,6 +2202,35 @@ function visit(at) {
   lastUpdate = -Infinity
   navigation.relocate()
 }
+// The room and practice move people this way, out of whatever they were doing.
+function teleport(at) {
+  reset()
+  games.stop()
+  replay.stop()
+  dialog.close()
+  if (photo) photoMode(false)
+  rooms.leave()
+  // Leave a cart first: parked afterwards it would pull the visitor back.
+  if (fleet.active) setMode(0)
+  stairY = perch = undefined
+  footing.reset()
+  if (at.room) rooms.restorePose(at, true)
+  else {
+    Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
+    footing.restoreHeight(at.y)
+    setMode(0)
+    p.pitch = at.pitch ?? p.pitch
+    // A round's players stand exactly where the room puts them: it refuses
+    // any other pose. No nudge out of an obstacle or earlier knock applies.
+    if (hide.active()) {
+      Object.assign(p, { x: at.x, z: at.z })
+      p.knockdown = undefined
+    }
+  }
+  mapX = undefined
+  lastUpdate = -Infinity
+  navigation.relocate()
+}
 async function enableRooms() {
   const { together } = await import('./together/client')
   social = together({
@@ -2088,26 +2239,7 @@ async function enableRooms() {
     games, customs, replay, environment:roomEnvironment, match,
     mode: () => mode,
     dismount: () => setMode(0),
-    teleport(at) {
-      reset()
-      games.stop()
-      replay.stop()
-      dialog.close()
-      if (photo) photoMode(false)
-      rooms.leave()
-      stairY = perch = undefined
-      footing.reset()
-      if (at.room) rooms.restorePose(at, true)
-      else {
-        Object.assign(p, { x: at.x, z: at.z, yaw: at.yaw })
-        footing.restoreHeight(at.y)
-        setMode(0)
-        p.pitch = at.pitch
-      }
-      mapX = undefined
-      lastUpdate = -Infinity
-      navigation.relocate()
-    },
+    teleport,
     invalidate() {
       drawn = null
       rooms.invalidate()

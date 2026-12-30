@@ -49,13 +49,17 @@ const games = [
   ['Michelson lab', 'Try a tabletop experiment from LIGO'],
   ['Campus hunts', 'Find eight details on two self-guided walks'],
   ['Soccer match', 'Play the computer on North or South Field'],
+  ['Hide-and-seek', 'Hide from, or look for, computer beavers'],
 ]
 function story(i) {
   const [, , text, source] = games[i]
   const href = source.startsWith('https://') ? source : wiki + source
   return `<p>${text} <a href="${href}" target="_blank" rel="noopener">Source ↗</a></p>`
 }
-export function gamesUI({ hoopsReserved, p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match }) {
+export function gamesUI({
+  hoopsReserved, p, guide, scene, ground, sky, replay, rooms, outdoors, stopFor, match,
+  hide: practice,
+}) {
   let run, court, crate, guards, rocket, room, observer, puzzle
   const station = ['hunt', 'board', 'stack', 'rocket', 'hoops', 'sprint', 'optics', 'clues']
   function watch(node, key, paint) {
@@ -108,16 +112,28 @@ export function gamesUI({ hoopsReserved, p, guide, scene, ground, sky, replay, r
     dialog.close()
     match?.setup()
   }
-  const open = (i) => [hunt, score, stack, lab, basket, sprint, bench, hunts.open, soccer][i]()
+  // Practice has its own screens too.
+  function seek() {
+    practice?.setup()
+  }
+  // Choosing another game ends practice. Stopping the others must not: that is
+  // how a round takes hold of the visitor.
+  const open = (i) => {
+    const choices = [hunt, score, stack, lab, basket, sprint, bench, hunts.open, soccer, seek]
+    if (choices[i] !== seek) practice?.stop()
+    return choices[i]()
+  }
   const area = $('#activity')
   function menu() {
     stop()
     modal(
       'Campus games',
       games
+        // Hide-and-seek is listed where it has been wired in.
+        .slice(0, practice ? games.length : -1)
         .map(
           ([name, desc], i) =>
-            `<button class="game"><b>0${i + 1}</b><div>${name}<small>${desc}</small></div>${icon('arrow')}</button>`,
+            `<button class="game"><b>${String(i + 1).padStart(2, '0')}</b><div>${name}<small>${desc}</small></div>${icon('arrow')}</button>`,
         )
         .join(''),
       'games',
@@ -550,6 +566,8 @@ export function gamesUI({ hoopsReserved, p, guide, scene, ground, sky, replay, r
     },
     shoot,
     stop,
+    // A room's round takes over from a practice one.
+    endPractice: () => practice?.stop(),
     get running() {
       return run
     },

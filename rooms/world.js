@@ -24,6 +24,19 @@ export function createWorld(wall) {
   }
 }
 
+/** Give up a cart, or a ride in one. A driver takes their passenger with them. */
+export function disembark(s, id) {
+  const cart = s.carts.find((c) => c.driver === id || c.passenger === id)
+  if (!cart) return false
+  for (const p of s.players) if (p.id === id || p.id === cart.passenger) p.exiting = true
+  if (cart.driver === id) {
+    cart.driver = null
+    cart.to = undefined
+  }
+  cart.passenger = null
+  return true
+}
+
 export function releaseWorld(s, p, now, explicit) {
   releaseObjects(s, p, now, explicit)
   releaseActivities(s, p, now)

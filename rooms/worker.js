@@ -5,6 +5,8 @@ import { tickMatch, endMatch } from './match.js'
 import { tourTick } from './tours.js'
 import { phoneView } from './phone.js'
 import { raceTick, mayShoot } from './race.js'
+import { hideTick, placement } from './hide.js'
+import { secretRound, bySight, concealed, stepFor, sightings } from './hideView.js'
 import { admitJoin } from './admission.js'
 import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -140,6 +142,8 @@ export class CampusRoom extends DurableObject {
       headings: 1,
       // And referee races.
       races: 1,
+      // And hide-and-seek.
+      hideseek: 1,
       buildingSpaces: true,
       id: member.id,
       token: member.token,
@@ -147,10 +151,27 @@ export class CampusRoom extends DurableObject {
     })
     this.save()
     if (this.state.phone) this.send(server, phoneView(this.state, member.id))
+    // Back in a round: go to where the room has you.
+    this.deliver(placement(this.state, member))
     return new Response(null, { ...options, webSocket: client })
   }
   send(ws, event) {
     this.frames.send(ws, event)
+  }
+  // Private messages: [ids, event].
+  deliver(mail = []) {
+    for (const [to, event] of mail) for (const id of to) this.send(this.sockets.get(id), event)
+  }
+  // Who can be seen changes as either side moves, and a hider who stands still
+  // may send nothing for seconds.
+  lookAround(wall) {
+    if (!secretRound(this.state) || wall - (this.looked ?? 0) < 100) return
+    this.looked = wall
+    for (const p of this.state.players) {
+      const ws = this.sockets.get(p.id)
+      if (!ws || p.until || !bySight(this.state, p.id)) continue
+      for (const event of sightings(this.state, p)) this.send(ws, event)
+    }
   }
   expireIdle() {
     if (!expired(this.state, Date.now()) || this.sockets.size) return false
@@ -160,10 +181,11 @@ export class CampusRoom extends DurableObject {
     return true
   }
   // Drop lapsed seats before judging a newcomer, and tell the room if that moved
-  // a tour or race on, even when the newcomer is then turned away.
+  // a tour, race or round on, even when the newcomer is then turned away.
   catchUp(now) {
     if (!this.state) return
-    const held = () => JSON.stringify([this.state.tour ?? null, this.state.race ?? null])
+    const held = () =>
+      JSON.stringify([this.state.tour ?? null, this.state.race ?? null, this.state.hide ?? null])
     const before = held()
     prune(this.state, now)
     if (this.expireLegacy()) return
@@ -183,7 +205,8 @@ export class CampusRoom extends DurableObject {
     this.checkpoint()
     this.schedule()
     let next = s.expiresAt ?? Infinity
-    const state = snapshot(s)
+    // One snapshot serves everyone, unless a round is hiding some of them.
+    const everyone = secretRound(s) ? null : snapshot(s)
     for (const p of s.players) {
       if (p.until) {
         next = Math.min(next, p.until)
@@ -196,7 +219,7 @@ export class CampusRoom extends DurableObject {
       const ws = this.sockets.get(p.id)
       if (!ws) continue
       ws.serializeAttachment(attachment(p))
-      this.send(ws, state)
+      this.send(ws, everyone ?? snapshot(s, undefined, p.id))
     }
     if (Number.isFinite(next)) this.ctx.storage.setAlarm(next)
   }
@@ -224,7 +247,8 @@ export class CampusRoom extends DurableObject {
         const hit = changes.motion.falls[id]
         if (before[id]?.time === hit?.time) continue
         this.sockets.get(id)?.serializeAttachment(attachment(player))
-        if (!hit || !pose) continue
+        // A round's players cannot fall, and their places are not for all.
+        if (!hit || !pose || concealed(s, id)) continue
         this.moves.delete(id)
         for (const socket of this.sockets.values()) {
           this.distant?.get(socket)?.delete(id)
@@ -268,9 +292,13 @@ export class CampusRoom extends DurableObject {
     }
     if (world || play.changed) this.publishWorld()
     if (play.frame) this.sendMatch(play.frame)
-    // Both run every tick.
+    // All three run every tick.
     const toured = tourTick(this.state)
-    if (raceTick(this.state, now) || toured) this.save()
+    const raced = raceTick(this.state, now)
+    const round = hideTick(this.state, now)
+    if (raced || toured || round.changed) this.save()
+    this.deliver(round.mail)
+    this.lookAround(wall)
     // Bound the rollback on a hard process stop. Normal closes save exactly.
     if (wall - this.lastCheckpoint >= 5000) this.checkpoint()
   }
@@ -380,11 +408,16 @@ export class CampusRoom extends DurableObject {
           for (const id of this.moves.keys()) this.flushMove(id)
         })
         if (this.state.phone) this.send(ws, phoneView(this.state, p.id))
-        this.send(ws, snapshot(this.state))
+        this.send(ws, snapshot(this.state, undefined, p.id))
         p.resync = Date.now()
       }
       return
     }
+    // A round starts, and a tag lands, on where everyone is now.
+    if (msg?.type === 'hide')
+      this.frames.collect(() => {
+        for (const id of this.moves.keys()) this.flushMove(id)
+      })
     this.apply(ws, p, msg, Date.now())
   }
   flushMove(id) {
@@ -404,7 +437,7 @@ export class CampusRoom extends DurableObject {
         ['environment', 'object', 'activity', 'talk', 'buddy', 'tour', 'race'].includes(msg?.type) &&
         p.budget >= 1
       ) {
-        this.send(ws, snapshot(this.state))
+        this.send(ws, snapshot(this.state, undefined, p.id))
         // Ending a turn is a screen tidying up, not something asked for.
         if (msg.type === 'activity' && msg.action === 'end') return
         const kept =
@@ -437,6 +470,8 @@ export class CampusRoom extends DurableObject {
       this.sockets.delete(result.kick)
     }
     if (result.save) this.save()
+    // These follow the snapshot they refer to.
+    this.deliver(result.mail)
     // Each person is told only about their own phone.
     for (const id of result.phones ?? []) {
       const target = this.sockets.get(id)
@@ -458,6 +493,14 @@ export class CampusRoom extends DurableObject {
       }
       for (const [id, socket] of this.sockets) {
         if (result.except === id || (result.to && !result.to.includes(id))) continue
+        if (result.event.type === 'move' && concealed(this.state, result.event.id)) {
+          // A hidden player's step goes at once, and only to those who may know.
+          const mover = this.state.players.find((a) => a.id === result.event.id)
+          const event = stepFor(this.state, id, mover, result.event)
+          this.distant?.get(socket)?.delete(mover.id)
+          if (event) this.send(socket, event)
+          continue
+        }
         if (result.event.type === 'move' && !result.event.jump && !result.correct) {
           const other = this.state.players.find((a) => a.id === id)?.pose
           const far =
@@ -483,7 +526,8 @@ export class CampusRoom extends DurableObject {
           for (const [target, moves] of this.distant)
             for (const move of moves.values()) {
               const player = this.state?.players.find((v) => v.id === move.id)
-              if (player && !player.until && player.pose === move.pose) this.send(target, move)
+              if (player && !player.until && player.pose === move.pose && !concealed(this.state, move.id))
+                this.send(target, move)
             }
         })
         this.flush = null
