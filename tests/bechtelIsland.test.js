@@ -209,6 +209,37 @@ describe('Bechtel ground-floor wall kitchen', () => {
     expect(uppers.every((p) => p.name === 'box wood')).toBe(true)
   })
 
+  it('sets the wall basin below the counter and runs the spout out over it', () => {
+    const { parts } = build(1)
+    const at = (u, y, v) => parts.filter(p => inside(p, w - v, y, -1.948 + u))
+    for (const u of [1.037, 1.262]) for (const v of [.285, .489]) {
+      for (const y of [.84, .907, .941]) expect(at(u, y, v)).toHaveLength(0)
+      expect(at(u, .778, v).some(p => p.name === 'box metal')).toBe(true)
+    }
+    expect(at(1.163, 1.219, .334).some(p => p.name === 'drum metal')).toBe(true)
+    expect(at(1.568, .942, .358).some(p => p.name === 'box metal')).toBe(true)
+  })
+
+  it('sits the oven window on metal with a raised range control panel behind the burners', () => {
+    const { parts } = build(1)
+    const center = (p, y, depth) => inside(p, w - depth, y, -1.948 + .098)
+    const window = parts.find(p => p.name === 'box glass' && center(p, .451, .662))
+    expect(window).toBeDefined()
+    expect(parts.some(p => p.name === 'box metal' && center(p, .451, .65)
+      && window.bounds.intersectsBox(p.bounds))).toBe(true)
+    const panel = parts.find(p => p.name === 'box metal' && center(p, 1.022, .133))
+    expect(panel).toBeDefined()
+    const rings = parts.filter(p => p.name === 'drum metal' && Math.abs(p.center.y - .956) < .001
+      && p.center.x > w - .66 && Math.abs(p.center.z + 1.85) < .32)
+    expect(rings).toHaveLength(4)
+    for (const ring of rings) {
+      expect(ring.bounds.max.x).toBeLessThan(panel.bounds.min.x)
+      expect(ring.bounds.min.x).toBeGreaterThan(w - .627)
+    }
+    expect(parts.filter(p => p.name === 'drum metal' && Math.abs(p.center.y - 1.031) < .008
+      && p.center.x > w - .26 && Math.abs(p.center.z + 1.85) < .33)).toHaveLength(4)
+  })
+
   it.each([2, 3])('leaves level %s without the new finishes', (level) => {
     const { parts } = build(level)
     expect(parts.filter((p) => p.color === '#3a3b3f' && Math.abs(p.lean.z) > 0.3)).toHaveLength(0)

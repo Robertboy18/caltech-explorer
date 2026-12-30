@@ -1,6 +1,7 @@
 import { bench, chair, table } from './roomFurniture'
 import { sides, steel } from './roomDetails'
 import { partition, strip, studyTable, timber } from './bechtelFixtures'
+import { kitchen } from './world/bechtelKitchen'
 
 const pi = Math.PI
 const birch = '#fff8e8'
@@ -24,73 +25,6 @@ function pendant(k, x, z) {
   k.drum(x, 2.111, z, 0.086, 0.102, 0.086, midnight, 'metal')
   k.cone(x, 2.015, z, 0.344, 0.149, 0.344, midnight, 'metal')
   k.drum(x, 1.937, z, 0.318, 0.016, 0.318, '#fff4d5', 'light')
-}
-
-// The dark tile continues into the open shelf above the cupboards in the
-// ZGF kitchen views. Keep the strips in the existing wall material batches.
-function chevron(f) {
-  for (let i = 0; i < 22; i++) {
-    const x = -1.263 + .156 * i, angle = i % 2 ? -.69 : .69
-    for (let j = 0; j < 5; j++)
-      f.box(x, 1.018 + j * .099, .08, .202, .01, .008, '#3a3b3f', 'matte', 0, 0, angle)
-    if (i < 18) for (let j = 0; j < 4; j++)
-      f.box(x, 2.283 + j * .083, .08, .202, .009, .008, '#3e4041', 'metal', 0, 0, angle)
-  }
-}
-
-// Keep the returns within the existing run, including the open ends.
-function niche(f) {
-  const maple = '#f9dfb1'
-  f.box(.37, 2.397, .056, 3.445, .448, .046, '#575659', 'metal')
-  f.box(.37, 2.185, .215, 3.447, .034, .401, maple, 'wood')
-  f.box(0, 2.755, .301, 4.317, .27, .58, maple, 'wood')
-  f.box(0, 2.965, .294, 4.316, .15, .564, midnight)
-  for (const s of sides) {
-    f.box(-1.753 + s * .194, 2.33, .342, .38, .567, .674, '#e6e8e2')
-    f.box(-1.753 + s * .024, 2.21, .692, .044, .089, .034, steel)
-    f.drum(.038 + s * .92, 2.615, .333, .081, .012, .081, '#ffefc4', 'light')
-  }
-  for (const x of [1.478, 2.11])
-    f.box(x, 2.404, .213, .037, .434, .4, maple, 'wood')
-  for (let i = 0; i < 4; i++)
-    f.drum(1.79, 2.218 + i * .032, .233, .242, .032, .242, '#f4f2e7')
-  f.drum(-.735, 2.267, .244, .143, .132, .143, '#73694e')
-  for (const s of sides)
-    f.oval(-.735 + .024 * s, 2.369, .24, .069, .165, .044, '#77853f', 'matte', 0, 0, s * .51)
-}
-
-function kitchen(f, ground = false) {
-  f.solid(0, 0.342, 4.32, 0.684)
-  f.box(0, 1.51, 0.019, 4.326, 3.02, 0.038, timber, 'wood')
-  f.box(0, 1.191, 0.056, 4.21, 0.68, 0.046, '#514d48')
-  if (ground) {
-    chevron(f)
-    niche(f)
-  }
-  f.box(0, 0.429, 0.314, 4.248, 0.856, 0.589, ground ? '#cbc5b9' : '#5c5146')
-  f.box(0, 0.897, 0.338, 4.262, 0.082, 0.659, pale)
-  f.box(-1.753, 1.021, 0.392, 0.781, 2.038, 0.684, '#e6e8e2', 'metal')
-  f.box(-1.753, 1.513, 0.738, 0.781, 0.024, 0.014, steel)
-  for (const [y, h] of [[1.184, 0.408], [1.725, 0.279]])
-    f.box(-1.492, y, 0.759, 0.032, h, 0.054, '#928882', 'metal')
-  for (let i = 0; i < 6; i++) {
-    const x = -1.061 + i * 0.576
-    const door = i === 2 ? steel : ground ? pale : timber
-    f.box(x, 0.476, 0.624, 0.565, 0.752, 0.04, door, ground && i !== 2 ? 'matte' : 'wood')
-    f.box(x, 0.783, 0.663, 0.245, 0.023, 0.045, steel, 'metal')
-    const upper = ground ? (i < 2 ? '#fffaf3' : '#fae3b7') : (i % 3 ? '#f7f5ed' : timber)
-    f.box(x, 1.83, 0.197, 0.566, 0.679, 0.361, upper, 'wood')
-    f.box(x + (i % 2 ? -.252 : .252), 1.663, .392, .045, .084, .034, steel)
-    if (i % 2 === 0) f.box(x, 1.483, 0.289, 0.508, 0.018, 0.038, '#fff1d0', 'light')
-  }
-  f.box(0.098, 0.451, 0.657, 0.469, 0.393, 0.031, '#22292c', 'glass')
-  f.box(0.098, 0.941, 0.359, 0.64, 0.012, 0.536, midnight, 'metal')
-  for (const s of sides) for (const t of sides)
-    f.drum(0.098 + s * 0.143, 0.956, 0.359 + t * 0.128, 0.18, 0.018, 0.18, '#52565b', 'metal')
-  f.box(1.354, 0.941, 0.382, 0.772, 0.012, 0.404, '#898e8e', 'metal')
-  f.box(1.354, 0.952, 0.382, 0.715, 0.012, 0.377, '#535b60', 'metal')
-  f.drum(1.354, 1.092, 0.132, 0.045, 0.319, 0.045, '#c0bbb4', 'metal')
-  f.box(1.354, 1.239, 0.201, 0.045, 0.042, 0.172, '#c0bbb4', 'metal')
 }
 
 // Rectangular steel basin let into the island, with an arched tap on the
