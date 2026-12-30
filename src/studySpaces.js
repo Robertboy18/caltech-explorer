@@ -1,5 +1,5 @@
 import { bench, table, chair, clerestory } from './roomFurniture'
-import { painted } from './roomKit'
+export { studyNook } from './world/lindeStudy'
 const pi = Math.PI
 const steel = '#252f32',
   white = '#eee7d9',
@@ -135,42 +135,6 @@ export function treehouse(k) {
   }
   box(w - 0.04, 1.78, 0, 0.09, 3.56, 2.88, '#d5ae79', 'wood')
   return { spawn: { x: 0.08, z: 3.4, yaw: 0.12, pitch: 0.002 } }
-}
-
-export function studyNook(k) {
-  const { box, w, d, h } = k
-  for (const x of [-2.76, 0, 2.76])
-    for (const z of [-3.4, 0, 3.4]) box(x, h - 0.115, z, 1.03, 0.09, 0.53, '#fffcea', 'light')
-  const lime = '#b4ba0e'
-  const mesh = painted(768, 512, (c) => {
-    c.fillStyle = '#808b1c'
-    c.fillRect(0, 0, 768, 512)
-    c.fillStyle = '#e0df35'
-    for (let i = 0; i < 11; i++)
-      for (let j = 0; j < 7; j++) {
-        c.beginPath()
-        for (let u = 0; u < 6; u++)
-          c.lineTo(40 + i * 72 + 16 * Math.cos((u * pi) / 3), 36 + j * 74 + 16 * Math.sin((u * pi) / 3))
-        c.fill()
-      }
-  })
-  k.panel(-2.32, 1.73, -d + 0.045, 4.55, 3.4, mesh)
-  k.panel(-w + 0.045, 1.73, -d + 2.32, 4.55, 3.4, mesh, pi / 2)
-  bench(k, -2.13, -4.73, 3.42, 0, lime, 3, false)
-  bench(k, -4.03, -2.62, 3.04, pi / 2, lime, 3, false)
-  for (const [x, z] of [
-    [-3.25, -2.34],
-    [-1.52, -3.92],
-  ])
-    table(k, x, z, 0.56, 0.56, 0.66, white, true)
-  box(2.25, 1.62, -d + 0.1, 4.4, 3.15, 0.06, '#77b8c3')
-  for (let i = -1; i <= 1; i++) {
-    box(2.2 + 1.48 * i, 1.62, -d + 0.15, 0.04, 3.15, 0.06, white)
-    bench(k, 2.47, i * 1.07, 1.045, -pi / 2, '#13788a', 1, false)
-  }
-  table(k, 1.4, 0.41, 0.75, 0.75, 0.63, white, true)
-  chair(k, -2.36, 0.33, 1.58, '#d78832')
-  return { spawn: { x: 0, z: 3.55, yaw: -0.23 } }
 }
 
 export function gatesThomas(k) {

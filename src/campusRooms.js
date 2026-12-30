@@ -108,7 +108,8 @@ export function campusRoom(code,level,staged) {
   if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
   if (!open && !pavilion && code !== '099') box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
-    if (pavilion || (s === -1 && code === '019')) continue
+    // The Linde conference glazing includes both of its opaque returns.
+    if (pavilion || (s === -1 && code === '019') || (s === 1 && code === '037')) continue
     box(s * (w + 0.1), h / 2, 0, 0.2, h, d * 2, wall)
     box(s * (w - 0.02), 0.075, 0, 0.05, 0.15, d * 2, '#4b4038')
   }
