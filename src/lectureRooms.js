@@ -1,3 +1,4 @@
+import { noyesFront, karmanFront, broadDoor } from './world/lectureFittings'
 import { gardenWindow, cream, sides, steel, pool } from './roomDetails'
 import { painted } from './roomKit'
 import { surface } from './roomSurface'
@@ -110,18 +111,27 @@ function rake(k, columns, color) {
   return rise
 }
 
-function blackboard(k, x, y, z, w, h) {
+const slates = new WeakMap()
+function slate(k) {
+  if (slates.has(k.assembly)) return slates.get(k.assembly)
   const map = painted(512, 256, (c, W, H) => {
-    c.fillStyle = '#43484d'
+    c.fillStyle = k.code === '046' ? '#262632' : '#44474b'
     c.fillRect(0, 0, W, H)
     for (let i = 0; i < 1800; i++) {
-      c.fillStyle = i % 2 ? '#e2e6e70a' : '#22222310'
+      c.fillStyle = i % 2 ? '#e2e6e706' : '#22222308'
       c.fillRect(k.random() * W, k.random() * H, 3 + k.random() * 68, 2 + k.random() * 7)
     }
   })
-  k.box(x, y, z, w + 0.068, h + 0.063, 0.062, black)
+  slates.set(k.assembly, map)
+  return map
+}
+
+function blackboard(k, x, y, z, w, h) {
+  const map = slate(k)
+  const back = -k.d - .002
+  k.box(x, y, (z + .031 + back) / 2, w + 0.068, h + 0.063, z + .031 - back, black)
   k.panel(x, y, z + 0.036, w, h, map)
-  k.box(x, y - h / 2, z + 0.076, w, 0.029, 0.104, '#cdcbc0', 'metal')
+  k.box(x, y - h / 2, (z + .128 + back) / 2, w, 0.029, z + .128 - back, '#cdcbc0', 'metal')
 }
 
 function periodic(k) {
@@ -241,11 +251,7 @@ export function lecture(k) {
   if (noyes) {
     for (let i = -1; i <= 1; i++)
       for (let j = 0; j < 3; j++) blackboard(k, i * 2.77, 1.52 + 1.62 * j, -d + 0.21, 2.64, 1.55)
-    for (const s of [-1, 1]) {
-      box(s * 5.32, 1.24, -d + 0.23, 1.37, 2.48, 0.163, black)
-      box(s * 5.32, 3.89, -d + 0.6, 2.12, 2.78, 0.23, '#d7854e', 'wood', -0.23 * s)
-      box(s * (w - 0.078), 2.17, 0, 0.154, 0.16, d * 2, oak, 'wood', 0, -0.204)
-    }
+    noyesFront(k)
     periodic(k)
     k.solid(0, -d + 1.66, 4.63, 0.97)
     k.rounded(0, 0.489, -d + 1.66, 4.6, 0.978, 0.858, '#c37545', 'wood')
@@ -263,7 +269,7 @@ export function lecture(k) {
   }
   for (let i = -2; i <= 2; i++)
     for (let j = -1; j <= 1; j++)
-      k.drum(i * 2.64, h - 0.28, 4.2 * j, 0.21, 0.078, 0.21, '#fff1d8', 'light')
+      k.drum(i * 2.64, h - (noyes ? .029 : .28), 4.2 * j, 0.21, 0.078, 0.21, '#fff1d8', 'light')
   return { rise, spawn: { x: 0, z: d - 1.08, pitch: noyes ? -0.144 : -0.097 } }
 }
 const white = '#ede4da'
@@ -289,7 +295,7 @@ export function auditorium(k) {
     }
     if (baxter || code === '046')
       for (let j = 0; j < 2; j++)
-        blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * 0.647, 1.129)
+        blackboard(k, s * w * 0.33, 1.48 + j * 1.19, -d + 0.15, w * (baxter ? .647 : .594), 1.129)
   }
   if (baxter) {
     // The second screen is on the right when looking down the rake.
@@ -304,15 +310,17 @@ export function auditorium(k) {
     box(5.925, 2.426, -d + 0.249, 0.437, 0.177, 0.096, '#edf8d7', 'light')
     gardenWindow(k, w - 0.124, -4.21, -pi / 2, 2.27, 1.264, 4.87, 1, cream, 1)
   } else if (code === '046') {
+    karmanFront(k)
     // Von Kármán has a suspended projector and paired doors left of the boards.
     for (const s of sides) {
-      box(-4.53 + s * 0.429, 1.086, -d + 0.111, 0.833, 2.172, 0.08, '#7d463b', 'wood')
-      box(-4.53 + s * 0.094, 1.046, -d + 0.191, 0.038, 0.331, 0.095, steel, 'metal')
+      box(-4.53 + s * 0.429, 1.086, -d + .074, 0.833, 2.172, .154, '#7d463b', 'wood')
+      box(-4.53 + s * 0.094, 1.046, -d + .118, 0.038, 0.331, .241, steel, 'metal')
     }
     box(0, h - 0.218, -1.78, 0.047, 0.419, 0.047, steel)
     box(0, h - 0.523, -1.78, 0.568, 0.209, 0.447, cream)
     k.drum(0.152, h - 0.525, -2.004, 0.131, 0.074, 0.131, black, 'matte', 0, pi / 2)
-    gardenWindow(k, w - 0.124, -1.27, -pi / 2, 6.924, 0.514, h - 0.35, 4, cream)
+    const sill = rise(-1.27 + 6.924 / 2) + .083
+    gardenWindow(k, w - 0.124, -1.27, -pi / 2, 6.924, sill, h - 0.35, 4, cream)
   }
   if (bbb) {
     box(0, (base + h + 2.85) / 2, d - 0.343, 4.41, h - base - 2.85, 0.672, '#492518', 'wood')
@@ -335,8 +343,7 @@ export function auditorium(k) {
       for (let i = -2; i <= 2; i++)
         k.drum(s * (w - 0.36), h - 0.321, i * 2.67, 0.427, 0.039, 0.427, '#868484', 'metal', 0, pi / 2)
     }
-    box(-w + 0.143, 1.708, 1.247, 0.085, 2.97, 1.121, '#223347')
-    box(-w + 0.201, 1.39, 1.247, 0.06, 0.062, 0.912, steel, 'metal')
+    broadDoor(k)
     box(-1.9, 0.471, -d + 2.029, 2.464, 0.942, 0.84, '#4d4b47')
     box(-1.9, 0.968, -d + 2.029, 2.493, 0.064, 0.922, cream)
     box(-1.51, 1.12, -d + 2.029, 0.68, 0.229, 0.43, steel, 'matte', 0, -0.196)
