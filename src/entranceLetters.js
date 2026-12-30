@@ -2,6 +2,7 @@ import * as T from 'three'
 import { lindeFace, lindeSill, lindeAxis } from './bridgePlan'
 import { datedCorner } from './hallPlan'
 import { keckPlaque } from './keckApproach'
+import { houses } from './housePortals'
 
 // Entrance labels share one transparent sheet.
 export function entranceLetters(scene, buildings, ground) {
@@ -30,6 +31,19 @@ export function entranceLetters(scene, buildings, ground) {
     indices.push(first, first+1, first+2, first, first+2, first+3)
   }
   const base = (code,x,z) => buildings.find(o => o.code === code)?.base ?? ground(x,z)
+  // The lintels keep the Latin V. The simulation's conventional place
+  // names stay unchanged. The three short lines fit beside the long one.
+  const fleming = houses['057'], ricketts = houses['059']
+  const plaque = (house, code, depth, height) => [house.center,
+    base(code, house.center, house.face) + height, house.face - depth]
+  for (const [u, w, row, y] of [
+    [8, 192, 'FLEMING', 5.17],
+    [214, 147, 'HOVSE', 4.93],
+    [375, 116, '1931', 4.68],
+  ]) label([u,194,w,52], plaque(fleming, '057', .413, y), w * .00352, .184, Math.PI,
+    [row], '#483d32')
+  label([503,202,224,36], plaque(ricketts, '059', .268, 4.573), 1.645, .255, Math.PI,
+    ['RICKETTS HOVSE'], '#493d34')
   // North elevation, directly above Guggenheim's bronze leaves.
   label([8,8,715,176], [69.455,ground(69.45,109.27)+3.314,109.048], 2.413,.593,Math.PI,
     ['DANIEL GUGGENHEIM','GRADUATE SCHOOL','OF AERONAUTICS'], '#544639')

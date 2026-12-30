@@ -1,58 +1,17 @@
 import { avery } from './avery'
 import { sharedEntry } from './sharedEntry'
-import { houses } from './housePortals'
 import * as T from 'three'
 import { facade } from './campus'
 const { PI } = Math
 const iron = '#333834',
   ivory = '#f1e7d3'
-const entrances = [
-  ['FLEMING HOUSE'],
-  ['DABNEY HOUSE', 188, 173.18, 0, '#935932'],
-  ['BLACKER HOUSE', 244, 173.38, 0, '#473b34'],
-  ['RICKETTS HOUSE'],
-  ['PAGE HOUSE'],
-  ['LLOYD HOUSE'],
-  ['VENERABLE HOUSE'],
-  ['AVERY HOUSE', 175, -273.14, 0, '#385741'],
-  ['BECHTEL RESIDENCE'],
-  ['BRAUN HOUSE'],
-  ['MARKS HOUSE'],
-]
+// The Fleming and Ricketts inscriptions use the shared entrance lettering sheet.
 export function residences(b, ground, sign) {
   sharedEntry(b,ground,sign)
-  for (const [i, [name, x, z, a, color]] of entrances.entries()) {
-    if (i >= 4 && i <= 8) continue
-    if(i===9 || i===10){
-      const X=i===9?266:296.91, Z=i===9?-32.5:-36.72
-      sign(X,Z,1.93,1.45,name,0,null,iron,.16)
-      continue
-    }
-    if (i === 0 || i === 3) {
-      const house = houses[i === 0 ? '057' : '059']
-      const fleming = i === 0
-      const z = house.face - (fleming ? .331 : .19)
-      const base = ground(house.center, house.face) - ground(house.center,z)
-      const lines = fleming ? ['FLEMING', 'HOUSE', '1931'] : ['RICKETTS HOUSE']
-      for (const [j, label] of lines.entries())
-        sign(house.center,z,base+(fleming ? 5.16-j*.254 : 4.573),
-          fleming ? .668 : 1.692, label, PI, null, '#8e795c', fleming ? .211 : .235)
-      continue
-    }
-    const y = ground(x, z),
-      f = facade(b, x, y, z, a)
-    const old = i < 4
-    f.box(
-      0,
-      1.88,
-      0.19,
-      old ? 3.79 : 3.1,
-      4.51,
-      0.86,
-      ivory,
-    )
+  for (const [house, x, z] of [['Dabney', 188, 173.18], ['Blacker', 244, 173.38]]) {
+    const y = ground(x, z), f = facade(b, x, y, z, 0)
+    f.box(0, 1.88, 0.19, 3.79, 4.51, 0.86, ivory)
     f.box(0, 0.003, 0.73, 3.6, 0.18, 1.76, '#cbbba6')
-    // Portal trim for the older houses, overhanging lintels on the newer ones.
     f.box(0, 1.47, 0.29, 2.27, 3.68, 0.67, '#543828')
     for (const s of [-1, 1]) {
       f.box(
@@ -62,10 +21,10 @@ export function residences(b, ground, sign) {
         0.982,
         3.14,
         0.06,
-        i >= 8 ? '#415c6b' : '#633622',
+        '#633622',
       )
       f.box(s * 0.12, 1.25, 0.78, 0.052, 0.49, 0.09, '#e3b87b')
-      for (let j = 0; j < (old ? 3 : 1); j++) {
+      for (let j = 0; j < 3; j++) {
         f.box(
           s * (1.13 + j * 0.16),
           1.66,
@@ -86,14 +45,12 @@ export function residences(b, ground, sign) {
         )
       }
     }
-    if (old) {
-      f.box(0, 4.68, 0.39, 1.36, 0.82, 0.31, '#dfd0b4')
-      f.box(0, 5.15, 0.45, 1.68, 0.17, 0.38, ivory)
-      for (let j = -3; j <= 3; j++)
-        f.box(j * 0.157, 4.69, 0.56, 0.061, 0.57, 0.099, '#b5a183')
-    } else f.box(0, 3.56, 0.91, 4.85, 0.17, 1.98, color)
+    f.box(0, 4.68, 0.39, 1.36, 0.82, 0.31, '#dfd0b4')
+    f.box(0, 5.15, 0.45, 1.68, 0.17, 0.38, ivory)
+    for (let j = -3; j <= 3; j++)
+      f.box(j * 0.157, 4.69, 0.56, 0.061, 0.57, 0.099, '#b5a183')
     // Distinct exterior details from the Caltech campus photo entries.
-    if (i === 1) {
+    if (house === 'Dabney') {
       // Framed stucco entry with carved surround and terracotta crest.
       const top = 6.25
       for (let j = 0; j < 3; j++)
@@ -111,28 +68,28 @@ export function residences(b, ground, sign) {
         f.box(s * 1.99, 2.67, 0.68, 0.29, 0.53, 0.38, iron)
         f.box(s * 1.99, 2.66, 0.87, 0.19, 0.35, 0.07, '#ffdda0')
       }
-      if (i === 1) {
-        f.box(0, 4.86, 0.42, 3.7, 1.75, 0.23, ivory)
-        for (let j = 0; j < 16; j++) {
-          const arc = (k, r) =>
-            f.pt(
-              r * Math.cos((PI * k) / 16),
-              top - 0.85 + 0.65 * r * Math.sin((PI * k) / 16),
-              0.75,
-            )
-          b.quad(
-            arc(j, 1.28),
-            arc(j + 1, 1.28),
-            arc(j + 1, 1.47),
-            arc(j, 1.47),
-            '#bea481',
+      f.box(0, 4.86, 0.42, 3.7, 1.75, 0.23, ivory)
+      for (let j = 0; j < 16; j++) {
+        const arc = (k, r) =>
+          f.pt(
+            r * Math.cos((PI * k) / 16),
+            top - 0.85 + 0.65 * r * Math.sin((PI * k) / 16),
+            0.75,
           )
-        }
-        f.box(0, 5.66, 0.73, 0.42, 0.69, 0.23, '#b99670')
-        f.box(0, 5.7, 0.76, 0.87, 0.18, 0.24, '#c4a57a')
+        b.quad(
+          arc(j, 1.28),
+          arc(j + 1, 1.28),
+          arc(j + 1, 1.47),
+          arc(j, 1.47),
+          '#bea481',
+        )
       }
+      f.box(0, 5.66, 0.73, 0.42, 0.69, 0.23, '#b99670')
+      f.box(0, 5.7, 0.76, 0.87, 0.18, 0.24, '#c4a57a')
     }
   }
+  sign(266,-32.5,1.93,1.45,'BRAUN HOUSE',0,null,iron,.16)
+  sign(296.91,-36.72,1.93,1.45,'MARKS HOUSE',0,null,iron,.16)
   avery(b,ground,sign)
   // Raised growing beds and pergola at the two community gardens.
   const leaves = new T.IcosahedronGeometry(1)
