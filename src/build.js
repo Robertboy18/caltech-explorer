@@ -107,6 +107,7 @@ import { bendSeats } from './bendSeats'
 import { keckSeats } from './keckSeats'
 import { studyTrees, studyLights } from './moorePlanting'
 import { broadWalk, broadTree, broadTrees, broadCrossing, crossingTree } from './broadWalk'
+import { wilsonCanopy, wilsonTrees } from './world/wilsonGrove'
 import { hallTables } from './hallTables'
 import { armsGarden } from './armsGarden'
 import { armsRoof, armsReturn } from './armsRoof'
@@ -1176,7 +1177,8 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
       trees.push([x, z, 5, 4.3 + .35 * Math.sin(x + z)])
       disk(x, z, 1.55, '#20321a37')
     }
-  trees.push([-227,-87,0,9])
+  // Keep the random slot for the young tree on the south of the Wilson island.
+  trees.push([-227,-87,0,3.79])
   for(const [x,z,h] of [[-132,-330,4.9],[-145,-316,5.6],[-156,-315,4.5],[-173,-323,5.2],[-171,-335,5.4],[-137,-344,5],[-20,30,4],[-20,44,4.4]])
     trees.push([x,z,3,h])
   for(const x of [47.8,63.96])for(const z of [-241.68,-233.12])
@@ -1333,6 +1335,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
   // A second crown immediately north of South Mudd's west entrance.
   trees.push([-227.64,167.85,3,7.91,0,0,false,1.14])
   disk(-227.64,167.85,2.3,'#27342145')
+  wilsonTrees(trees,patioShade)
   broadTrees(trees,patioShade)
   studyTrees(trees,patioShade)
   crossingTree(trees,patioShade,ctx)
@@ -1444,7 +1447,7 @@ async function landscape(scene, data, ground, g, grid, steps, poolsMap, compact,
         // Shape just the crowns. Their dark forked trunks keep the same
         // transform, color and contact axes as before.
         if(k===3 && !forked)list.forEach(([x,z],i)=>{
-          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z)
+          const crown=laneCanopy(x,z) ?? westCanopy(x,z) ?? annexCanopy(x,z) ?? wilsonCanopy(x,z)
           if(!crown)return
           if(leaves.instanceMatrix===inst.instanceMatrix){
             leaves.instanceMatrix=inst.instanceMatrix.clone()

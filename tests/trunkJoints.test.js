@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { Batch } from '../src/build'
 import { tree } from '../src/grove'
+import { wilsonTrees } from '../src/world/wilsonGrove'
 import { stubRoomCanvas } from './roomCanvas'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -25,6 +26,29 @@ test.each([
   expect(edges.length).toBeGreaterThanOrEqual(12)
   for (const [a, b] of edges) expect(edges.filter(([u, v]) => u === b && v === a)).toHaveLength(1)
   expect(trunk.count / 3).toBeLessThanOrEqual(limit)
+})
+
+test('the Wilson sycamore measures approximately 40.7 inches at breast height', () => {
+  const grove = []
+  wilsonTrees(grove, () => {})
+  const [, , kind, h, , , , width] = grove.find(([x, z]) => Math.hypot(x + 228, z + 105) < 2)
+  const trunk = grow(kind)
+  // Intersect the tapered stem at 4.5 ft above the 12 cm burial. Use
+  // the neutral horizontal aspect before the small seeded variation.
+  const y = (4.5 * .3048 + .12) / h
+  const cross = []
+  const v = i => trunk.p.slice(i * 3, i * 3 + 3)
+  for (let i = 0; i < trunk.count; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const [x, a, z] = v(i + j), [u, b, w] = v(i + (j + 1) % 3)
+      if (a >= y || b < y) continue
+      const f = (y - a) / (b - a)
+      cross.push([x + f * (u - x), z + f * (w - z)])
+    }
+  }
+  const diameter = Math.max(...cross.flatMap(([x, z]) =>
+    cross.map(([u, w]) => Math.hypot(x - u, z - w)))) * h * width
+  expect(Math.abs(diameter - 40.7 * .0254)).toBeLessThan(.045)
 })
 
 function grow(kind, forked = false) {
