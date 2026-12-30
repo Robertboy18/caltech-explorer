@@ -218,7 +218,7 @@ function doubleLoadedSuite(k, window) {
 
 function space(index, name, w, d, yaw, layout) {
   return ['Bechtel · ' + name, w, d, index < 4 ? 3.08 : 2.84, k => {
-    layout(k, daylight(k, index >= 5))
+    layout(k, daylight(k, index >= 5, index))
     return entrance(k, index, yaw)
   }, index === 4 ? '#888884' : floor]
 }

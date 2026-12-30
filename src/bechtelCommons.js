@@ -13,9 +13,9 @@ const pale = '#e6dfd2'
 function glazedBay(k, window, x, z, width) {
   const f = k.fixture(x, z, 0)
   window(f, 0, width, 0.112)
-  for (let i = 0; i < 16; i++)
-    f.box(0, 0.235 + i * 0.143, 0.067, width, 0.014, 0.032, '#6c6a61', 'metal')
-  f.box(0, 2.64, 0.085, width + 0.155, 0.338, 0.165, steel)
+  for (let i = 0; i < 17; i++)
+    f.box(0, 0.236 + i * 0.16, 0.067, width, 0.014, 0.032, '#6c6a61', 'metal')
+  f.box(0, 2.976, 0.085, width + 0.155, 0.132, 0.165, steel)
 }
 
 function pendant(k, x, z) {

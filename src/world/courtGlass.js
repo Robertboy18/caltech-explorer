@@ -9,11 +9,13 @@ import { painted } from '../roomKit'
 function court(kind) {
   const terrace = kind === 'terrace'
   const broad = kind === 'broad'
+  const residence = kind === 'bechtel'
   const lawn = kind === 'lawn' || broad
   let seed = terrace ? 671 : lawn ? 223 : 927
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const tex = painted(768, 256, c => {
-    c.scale(16, 16)
+  const scale = residence ? 24 : 16
+  const tex = painted(scale * 48, scale * 16, c => {
+    c.scale(scale, scale)
     const slab = (x, y, w, h, color) => {
       c.fillStyle = color
       c.fillRect(x, y, w, h)
@@ -30,7 +32,31 @@ function court(kind) {
       c.fill()
     }
     wash(0, 11, ['#b0d8f6', '#dcebf5', '#fcf5e9'])
-    if (!lawn) {
+    if (residence) {
+      // ZGF's commons photographs show the opposite wing between
+      // trees. Reuse its concrete bands, paired lights and sunshades.
+      wash(.54, 11, ['#b8b2ad', '#eee4d2', '#b9b2a0'])
+      slab(0, .39, 48, .165, '#5a5655')
+      for (let j = 0; j < 3; j++) {
+        const y = 1.28 + 3.34 * j
+        slab(0, y - .73, 48, .22, '#b9afa3')
+        for (let i = 0; i < 16; i++) {
+          const x = i * 3 + .81
+          slab(x - .11, y - .18, 1.63, 2.32, '#a6978d')
+          slab(x, y, 1.39, 2.08, '#39444a')
+          for (const offset of [.055, .758]) {
+            slab(x + offset, y + .04, .58, .5, '#626665')
+            slab(x + offset, y + .61, .58, 1.414, j === 2 ? '#697370' : '#829fae')
+          }
+          for (let l = 0; l < 4; l++) slab(x - .07, y + l * .139, 1.53, .065, '#262d33')
+          slab(x - .12, y + 2.08, 1.65, .07, '#f5f0e6')
+        }
+      }
+      for (const x of [10.75, 30.9]) {
+        slab(x, .54, 2.69, 10.46, '#855839')
+        for (let i = 1; i < 14; i++) slab(x + i * .181, .57, .08, 10.41, '#633925')
+      }
+    } else if (!lawn) {
       const top = terrace ? 3.6 : 2.7
       wash(top, 11, ['#9b9294', terrace ? '#dfcfab' : '#f7f3e9', '#cfc6b9'])
       slab(0, top - 0.18, 48, 0.18, '#805648')
@@ -124,15 +150,18 @@ function court(kind) {
 // Keep consecutive bays in the same coordinate system. Project the two
 // sight lines at the vertices. At each pixel take the nearer of the walk
 // and the opposite wall, including when drawn in a floor reflection.
-function project(shader) {
+function project(shader, rise, depth) {
   const declaration = 'varying vec4 vCourt;\n'
-  shader.vertexShader = declaration + shader.vertexShader.replace('#include <project_vertex>', `
+  shader.uniforms.courtRise = { value: rise }
+  shader.uniforms.courtDepth = { value: depth }
+  shader.vertexShader = 'uniform float courtRise, courtDepth;\n' + declaration +
+    shader.vertexShader.replace('#include <project_vertex>', `
     #include <project_vertex>
     vec3 pane = (modelMatrix * vec4(transformed, 1.)).xyz;
     vec3 ray = pane - cameraPosition;
-    vec3 farSide = pane + ray * (9. / max(.12, -dot(ray, modelMatrix[2].xyz)));
-    vCourt = vec4(dot(pane, modelMatrix[0].xyz), pane.y,
-                  dot(farSide, modelMatrix[0].xyz), farSide.y);
+    vec3 farSide = pane + ray * (courtDepth / max(.12, -dot(ray, modelMatrix[2].xyz)));
+    vCourt = vec4(dot(pane, modelMatrix[0].xyz), pane.y + courtRise,
+                  dot(farSide, modelMatrix[0].xyz), farSide.y + courtRise);
   `)
   shader.fragmentShader = declaration + shader.fragmentShader.replace('#include <map_fragment>', `
     float depthToWalk = vCourt.w < 0. ? vCourt.y / max(.001, vCourt.y - vCourt.w) : 1.;
@@ -146,12 +175,12 @@ function project(shader) {
 
 // The closure belongs to just one wall and one room visit. The existing
 // room disposer tracks all material maps and releases each only once.
-export function courtGlass(kind) {
+export function courtGlass(kind, rise = 0, depth = 9) {
   let map
-  return (frame, y, width, h) => {
+  return (frame, y, width, h, { x = 0, inset = 0 } = {}) => {
     map ??= court(kind)
-    const pane = frame.panel(0, y, 0, width, h, map)
-    pane.material.onBeforeCompile = project
+    const pane = frame.panel(x, y, inset, width, h, map)
+    pane.material.onBeforeCompile = shader => project(shader, rise, depth)
     return pane
   }
 }

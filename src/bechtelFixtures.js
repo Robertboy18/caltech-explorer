@@ -1,4 +1,5 @@
 import { canopy, canopyCrop } from './suiteFinishes'
+import { courtGlass } from './world/courtGlass'
 import { painted } from './roomKit'
 import { armchair } from './bechtelChair'
 import { bench, table, chair } from './roomFurniture'
@@ -11,9 +12,12 @@ const pi = Math.PI
 
 // Shared across a single visit. Use an impression of the tree canopy through
 // the glass, not a guessed campus sight line or an image of a private room.
-export function daylight(k, suites = false) {
+export function daylight(k, suites = false, level = 1) {
   const broad = k.h > 3
-  const sky = painted(broad || suites ? 768 : 384, 320, (c, w, h) => {
+  // The commons face the courtyard on all three floors. Estimated floor
+  // pitch and court width, with a continuous view across the mullions.
+  const court = broad ? courtGlass('bechtel', (level - 1) * 3.34, 16) : null
+  const sky = broad ? null : painted(suites ? 768 : 384, 320, (c, w, h) => {
     if (suites) return canopy(c,w,h,k.random)
     const g = c.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, '#cbe5f8')
@@ -21,37 +25,10 @@ export function daylight(k, suites = false) {
     g.addColorStop(1, '#aba082')
     c.fillStyle = g
     c.fillRect(0, 0, w, h)
-    // Soft canopy in the bedroom windows, a courtyard impression through
-    // the larger commons windows. Use a wider canvas to avoid stretched leaves.
-    if (broad) {
-      c.fillStyle = '#ddd2bf'
-      c.fillRect(0, 0, w, 268)
-      for (let j = 0; j < 3; j++) {
-        c.fillStyle = '#b9ad9e'
-        c.fillRect(0, 86 * j - 11, w, 3)
-        for (let i = 0; i < 8; i++) {
-          const x = i * 102 + 25, y = 2 + 86 * j
-          c.fillStyle = '#9e9589'
-          c.fillRect(x, y, 49, 57)
-          c.fillStyle = '#6f7672'
-          c.fillRect(x + 1, y, 47, 54)
-          c.fillStyle = j === 2 ? '#929987' : '#b2c8c6'
-          for (const offset of [4, 26]) c.fillRect(x + offset, y + 7, 19, 45)
-          for (let l = 0; l < 4; l++) {
-            c.fillStyle = '#817e77'
-            c.fillRect(x - 1, y + 4 * l, 50, 2)
-          }
-        }
-      }
-      c.fillStyle = '#c6bdad'
-      c.fillRect(0, 268, w, 52)
-      c.fillStyle = '#a6ad7d'
-      c.fillRect(0, 264, w, 19)
-    }
     for (const u of [0.161, 0.64, 0.93]) {
       const x = u * w
       c.fillStyle = '#79684e'
-      c.fillRect(x, 134, 7, broad ? 143 : 186)
+      c.fillRect(x, 134, 7, 186)
       for (let i = 0; i < 510; i++) {
         const a = k.random() * 2 * pi, r = Math.sqrt(k.random())
         c.beginPath()
@@ -65,9 +42,9 @@ export function daylight(k, suites = false) {
   })
   return (f, x, width, sill = 0.86, suite = false, paired = false) => {
     const bedroom = !broad && !suite
-    const head = broad ? 2.44 : k.h - 0.06
+    const head = broad ? 2.91 : k.h - 0.06
     const height = head - sill, y = sill + height / 2
-    const pane = f.panel(x, y, 0.048, width, height, sky)
+    const pane = court ? court(f, y, width, height, { x, inset: .044 }) : f.panel(x, y, 0.048, width, height, sky)
     if (!broad) canopyCrop(pane, k.dayPanes.length, width, height)
     k.dayPanes.push(pane)
     f.box(x, y, 0.09, width, height, 0.018, '#b7ced9', 'glass')
@@ -99,8 +76,7 @@ export function daylight(k, suites = false) {
       }
       return
     }
-    for (let i = 0; i < 3; i++)
-      f.box(x, 2.46 - i * 0.048, 0.14, width + 0.1, 0.038, 0.05, '#d1c9b9')
+    f.box(x, head - .054, .14, width + .1, .054, .05, '#d1c9b9')
   }
 }
 
