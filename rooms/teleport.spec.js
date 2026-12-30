@@ -185,9 +185,12 @@ test('only the full map lets a visitor teleport to a teammate outdoors or on a l
     await button(a, 'Teleport to Comet')
     await expect(a.locator('#libraryLevel')).toContainText('2')
     // Room indices identify different interiors in the same building.
-    // Test both a suite with an offset exit and the store beside Red Door.
+    // Include all three library levels, the offset suite and the store.
     for (const [key, label, title] of [
       ['014-5', 'Four-bedroom suite', '4-bedroom'],
+      ['040-1', 'Reading room', 'Reading room'],
+      ['040-2', 'Basement stacks', 'Basement stacks'],
+      ['099-1', 'Avery House Library', 'Avery House Library'],
       ['051-1', 'Caltech Store', 'Caltech Store'],
     ]) {
       await a.locator('#exitGym').click()

@@ -21,6 +21,7 @@ import {
 import { secretRound, playing, shows, blank } from './hideView.js'
 import {
   course,
+  libraryRooms,
   nicknames,
   roomAlias,
   colors,
@@ -366,9 +367,13 @@ export function handle(s, p, msg, now) {
     case 'teleport': {
       if (!Number.isSafeInteger(msg.seq) || msg.seq <= (p.seq ?? -1)) return
       p.seq = msg.seq
+      // An older visitor may have selected this teammate before they
+      // entered a floor that the visitor's copy of campus cannot load.
+      const room = target?.pose?.room
+      const unavailable = libraryRooms.includes(room) && msg.librarySpaces !== true
       // A round's players neither jump nor are jumped to.
       const pose =
-        playing(s, p.id) || playing(s, target?.id) ? null : teammateLanding(s, p, target, t)
+        unavailable || playing(s, p.id) || playing(s, target?.id) ? null : teammateLanding(s, p, target, t)
       if (!pose) return { event: { type: 'teleportError', seq: msg.seq }, to: [p.id] }
       p.pose = pose
       p.arrived = undefined

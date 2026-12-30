@@ -48,6 +48,7 @@ export function together(api) {
     races,
     // And by one which runs hide-and-seek.
     seekable,
+    librarySurvey = false,
     // The latest text or request, until it is opened or waved away.
     ring = null,
     state,
@@ -305,7 +306,9 @@ export function together(api) {
     request = null
     share(true)
     const token = ++seq
-    if (!wire.send({ type: 'teleport', id: target, seq: token })) return report('Room unavailable.')
+    const travel = { type: 'teleport', id: target, seq: token }
+    if (librarySurvey) travel.librarySpaces = true
+    if (!wire.send(travel)) return report('Room unavailable.')
     function cancel(error) {
       if (pendingTravel?.token !== token) return
       finishTravel(error)
@@ -575,7 +578,8 @@ export function together(api) {
       headings = msg.headings
       races = msg.races
       seekable = msg.hideseek
-      rooms.setSpaceAccess(msg.buildingSpaces)
+      librarySurvey = msg.librarySpaces
+      rooms.setSpaceAccess(msg.buildingSpaces, msg.librarySpaces)
       ownership = { owner: msg.owner, saved: msg.saved }
       previous = null
       delay = 0
@@ -695,7 +699,8 @@ export function together(api) {
       phone.clear()
       phoneScreen.with = null
     }
-    rooms.setSpaceAccess(true)
+    librarySurvey = false
+    rooms.setSpaceAccess(true, true)
     finishTravel()
     if (active) {
       active = false

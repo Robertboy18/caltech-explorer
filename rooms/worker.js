@@ -1,6 +1,7 @@
 import { loopback, serveRoom } from './entry.js'
 import { MoveFrames } from './moveFrames.js'
 import { advanceWorld } from './world.js'
+import { knownRoom } from './playfield.js'
 import { tickMatch, endMatch } from './match.js'
 import { tourTick } from './tours.js'
 import { phoneView } from './phone.js'
@@ -12,6 +13,7 @@ import { roomNow, expired, nextRevision } from './lifetime.js'
 import { DurableObject } from 'cloudflare:workers'
 import {
   protocol,
+  libraryRooms,
   validID,
   validCommand,
   frameFits,
@@ -145,6 +147,8 @@ export class CampusRoom extends DurableObject {
       // And hide-and-seek.
       hideseek: 1,
       buildingSpaces: true,
+      // All three landings must exist in this Worker's collision survey.
+      librarySpaces: libraryRooms.every(knownRoom),
       id: member.id,
       token: member.token,
       ownerKey: member.owner ? room.ownerKey : undefined,

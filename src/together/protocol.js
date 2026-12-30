@@ -56,6 +56,9 @@ export const course = [
   { name: 'Beckman Auditorium · south apron', x: -22, z: -145.5 },
 ]
 export const protocol = 'campus-room-v2'
+// Older campus-room-v2 tabs know the dining room and east hall but
+// cannot load these later interiors. Gate both join and Catch up.
+export const libraryRooms = ['040-1', '040-2', '099-1']
 export const validID = (value) =>
   typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
@@ -230,7 +233,9 @@ export function validCommand(m) {
       (m.pose.sitting === undefined || typeof m.pose.sitting === 'boolean') &&
       (m.pose.crouch === undefined || typeof m.pose.crouch === 'boolean')
     )
-  if (m.type === 'teleport') return positive(m.seq) && positive(m.id)
+  if (m.type === 'teleport')
+    return positive(m.seq) && positive(m.id) &&
+      (m.librarySpaces === undefined || typeof m.librarySpaces === 'boolean')
   if (m.type === 'match') return validMatch(m)
   if (m.type === 'tour') return validTour(m)
   if (m.type === 'phone') return validPhone(m)

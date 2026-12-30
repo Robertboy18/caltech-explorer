@@ -1,12 +1,15 @@
 import { lectureHeight } from '../src/lectureTiers'
 import { stubRoomCanvas } from './roomCanvas'
 import { interior } from '../src/interiors'
+import { campusRoom } from '../src/campusRooms'
 import { gymPlan } from '../src/braunCourt'
 import { expect, test, vi } from 'vitest'
 import { enter, handle, leave, lobby } from '../rooms/state'
 import { ground, indoorBlock, staticBlock } from '../rooms/playfield'
 import positions from '../rooms/seatPositions.json'
 import { clusters } from '../src/together/markers'
+import { libraryRooms, validCommand } from '../src/together/protocol'
+import { buildingSpaces, spaceKey } from '../src/buildingSpaces'
 
 const now = 120000
 function setup() {
@@ -52,6 +55,69 @@ test('room visitors land near the selected player on their own floor', () => {
   expect(jump().event.type).toBe('move')
   expect(a.pose.room).toBe('043-2')
   expect(indoorBlock(a.pose.room, a.pose.x, a.pose.z)).toBe(false)
+})
+
+test('the library capability covers the new spaces but preserves dining and the east wing',()=>{
+  const extra=['040','099'].flatMap(code=>buildingSpaces[code].slice(1).map((_,i)=>spaceKey(code,i+1)))
+  expect(libraryRooms).toEqual(extra)
+})
+
+test('only a boolean can opt in to a library landing',()=>{
+  const request={type:'teleport',seq:1,id:2}
+  for (const value of [1,'true',null,{},[]])
+    expect(validCommand({...request,librarySpaces:value})).toBe(false)
+  expect(validCommand(request)).toBe(true)
+  expect(validCommand({...request,librarySpaces:true})).toBe(true)
+})
+
+test.each([
+  ['040-1',0,3.435],['040-2',-5.741,2.176],['099-1',0,2.79],
+])('a stale pin on an older tab cannot pull its visitor into %s',(room,x,z)=>{
+  const {s,a,b,jump}=setup()
+  const initial={...a.pose}
+  const outside={...b.pose}
+  Object.assign(b.pose,{room,x,z,y:0})
+  expect(jump()).toMatchObject({event:{type:'teleportError',seq:1},to:[a.id]})
+  expect(a.pose).toEqual(initial)
+  b.pose=outside
+  expect(jump().event).toMatchObject({type:'move',teleport:2})
+  expect(a.pose.room).toBe('')
+  Object.assign(b.pose,{room,x,z,y:0})
+  const result=handle(s,a,{type:'teleport',id:b.id,seq:3,librarySpaces:true},now)
+  expect(result.event.type).toBe('move')
+  expect(a.pose.room).toBe(room)
+  expect(indoorBlock(room,a.pose.x,a.pose.z)).toBe(false)
+})
+
+test.each([['040',1],['040',2],['099',1]])('seven friends can join every seated visitor in %s-%d',(code,level)=>{
+  stubRoomCanvas()
+  const model=campusRoom(code,level)
+  const room=code+'-'+level
+  try {
+    expect(positions[room]).toHaveLength(model.seating.seats.length)
+    for (const [i,[xx,zz]] of positions[room].entries()) {
+      const {s,a,b}=setup()
+      const chair=model.seating.seats[i]
+      Object.assign(b.pose,{room,x:xx/1000,z:zz/1000,sitting:true,y:.44,yaw:chair.yaw})
+      for (let j=0;j<7;j++) {
+        const visitor=j ? enter(s,s.key,null,now) : a
+        visitor.pose={...a.pose,room:'',x:-11,z:103,y:ground(-11,103)}
+        const result=handle(s,visitor,{type:'teleport',id:b.id,librarySpaces:true,seq:1},now)
+        const prompt=room+' chair '+i+' guest '+j
+        expect(result?.event?.type,prompt).toBe('move')
+        const at=visitor.pose
+        expect(at.room).toBe(room)
+        expect(at.y).toBe(0)
+        expect(indoorBlock(room,at.x,at.z),prompt).toBe(false)
+        expect(model.blocked(at.x,at.z),prompt).toBe(false)
+        for (const other of s.players) if (other!==visitor)
+          expect(Math.hypot(other.pose.x-at.x,other.pose.z-at.z),prompt).toBeGreaterThanOrEqual(.58)
+      }
+    }
+  } finally {
+    model.dispose()
+    vi.unstubAllGlobals()
+  }
 })
 
 test.each([

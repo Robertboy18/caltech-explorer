@@ -221,3 +221,19 @@ test.each([true,false])('extra rooms require a matching server announcement (%s)
   expect(messages.at(-1).buildingSpaces).toBe(supported)
   expect(messages.at(-1)).not.toHaveProperty('token')
 })
+
+test.each([
+  [{}, false],
+  [{buildingSpaces:true}, false],
+  [{librarySpaces:true}, false],
+  [{buildingSpaces:true,librarySpaces:'true'}, false],
+  [{buildingSpaces:true,librarySpaces:true}, true],
+])('new libraries require an explicit survey capability alongside the original spaces (%j)',async (caps,supported)=>{
+  const {connect}=await import('../src/together/connection.js')
+  const messages=[]
+  connect({room:crypto.randomUUID(),key:crypto.randomUUID()},false,
+    msg=>messages.push(msg),()=>{},()=>{})
+  sockets[0].joined(caps)
+  expect(messages.at(-1).librarySpaces).toBe(supported)
+  expect(messages.at(-1)).not.toHaveProperty('token')
+})
