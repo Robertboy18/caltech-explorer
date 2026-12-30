@@ -1,7 +1,7 @@
 import { buildingSpaces, spaceKey } from '../buildingSpaces'
 
 // Match the stable scene IDs, never the order of a translated title.
-// See docs/bechtel-residence.md, docs/dabney-library.md and docs/hameetman-center.md.
+// See docs/bechtel-residence.md, docs/dabney-library.md, docs/avery-library.md and docs/hameetman-center.md.
 const photos = 'Based on photographs'
 const plan = 'Representative suite · sample plan'
 const club = 'Representative layout · shared photo'
@@ -25,6 +25,7 @@ const sources = {
   '051-7': [club],
   '051-8': [photos, 'music room R206'],
   '051-9': [photos],
+  '099-1': ['Photograph and dining description · dimensions estimated', 'Avery Library class tables'],
 }
 
 export function additionalSpaces(code) {

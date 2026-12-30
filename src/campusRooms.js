@@ -8,6 +8,7 @@ import * as T from 'three'
 import { roomKit, painted, polishedFloor } from './roomKit'
 import { galleryFinishes } from './world/galcitGallery'
 import { dabneySpaces } from './world/dabneyLibrary'
+import { averySpaces } from './world/averyLibrary'
 import { libraryFinishes } from './world/dabneyFittings'
 import { seating } from './seating'
 import { lounge, treehouse, studyNook, gatesThomas } from './studySpaces'
@@ -94,7 +95,7 @@ function threshold({ box, panel, d }, base) {
   )
 }
 
-const extraRooms = { '014': bechtelSpaces, '040': dabneySpaces, '051': hameetmanSpaces }
+const extraRooms = { '014': bechtelSpaces, '040': dabneySpaces, '051': hameetmanSpaces, '099': averySpaces }
 
 export function campusRoom(code,level,staged) {
   if (code === '043') return fairchildRoom(level,staged)
@@ -113,7 +114,7 @@ export function campusRoom(code,level,staged) {
   // Front glazing in both lounges, plus a second bank on the long side of Resnick.
   // Hameetman's upper landing supplies a return around a glazed opening.
   if (!(code === '051' && level === 9)) box(0, h / 2, d + 0.1, w * 2 + 0.4, h, 0.2, wall)
-  if (!open && !pavilion && code !== '099') box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
+  if (!open && !pavilion && (code !== '099' || detail)) box(0, h / 2, -d - 0.1, w * 2 + 0.4, h, 0.2, wall)
   for (const s of [-1, 1]) {
     // The Linde conference glazing includes both of its opaque returns.
     if (pavilion || (s === -1 && code === '019') || (s === 1 && (code === '037' || code === '016'))) continue

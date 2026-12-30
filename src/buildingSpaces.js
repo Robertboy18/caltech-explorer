@@ -12,6 +12,7 @@ export const buildingSpaces = {
     'Prayer and meditation', 'Club room 2', 'Club room 3', 'Club room 4',
     'Frautschi rehearsal hall', 'Upper landing',
   ],
+  '099': ['Avery dining room', 'Avery House Library'],
 }
 export function spaceKey(code, index) {
   return index ? code + '-' + index : code

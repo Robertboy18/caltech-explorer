@@ -8,7 +8,7 @@ import { gateTrees, pavilion, pavilionTables, chairAt, fromCampus, wings, bikeHo
 // follow Caltech Dining's Setup A and the Bruce Damonte courtyard views.
 // Room scale, furnishings, planting and the view across the lawn are estimates.
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { chairShell } from './world/stackingChair'
 import { roomKit, painted } from './roomKit'
 import { sides, pool } from './roomDetails'
 import { table } from './roomFurniture'
@@ -23,35 +23,9 @@ const pi = Math.PI,
   frame = '#303134',
   oak = '#c58953'
 
-// Bend one thin seat shell and copy it around all the tables. The
-// wire sleds share the same metal batch as the handles and mullions.
-function diningChair() {
-  const seat = new T.BoxGeometry(0.47, 0.023, 0.45, 4, 1, 2)
-  const back = new T.BoxGeometry(0.47, 0.278, 0.024, 4, 2, 1)
-  for (const part of [seat, back]) {
-    const p = part.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i)
-      const edge = (x / 0.235) ** 2
-      if (part === seat)
-        p.setXYZ(i, x * (1 - 1.4 * z * z), 0.444 + y + edge * 0.022, z * (1 - 0.068 * edge))
-      else
-        p.setXYZ(
-          i,
-          x * (1 - 4 * y * y),
-          0.72 + y * (1 - 0.13 * edge),
-          z - 0.223 - 0.109 * y + 0.049 * edge,
-        )
-    }
-    part.computeVertexNormals()
-  }
-  return mergeGeometries([seat, back])
-}
-
 function diningSets(k) {
-  const shell = k.profile('Dining chair', 'matte', diningChair())
+  // The wire sleds share the metal batch with handles and mullions.
+  const shell = k.profile('Dining chair', 'matte', chairShell())
   for (const [x, z] of pavilionTables) {
     table(k, x, z, 1.75, 1.75, 0.76, '#f8f5ef', true)
     for (let i = 0; i < 6; i++) {

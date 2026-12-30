@@ -1,4 +1,5 @@
 import { atRoomExit } from './roomBoundary'
+import { atAveryLibrary } from './world/averyThreshold'
 import { buildingSpaces, registerSpaces, spaceAt, spaceKey } from './buildingSpaces'
 import { spacePicker } from './spacePicker'
 import { libraryArrival, libraryEntry, libraryFloors, fairchildDoors, transferAt } from './fairchildPlan'
@@ -106,8 +107,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     const building = roomKeys.get(code)
     if (building?.bounds) suites.set(code, roomCache(building.bounds, level => interior({ ...building, level })))
   }
-  let spacesEnabled = true, dabneyEnabled = true
-  const canVisitSpaces = code => spacesEnabled && (code !== '040' || dabneyEnabled)
+  let spacesEnabled = true, librariesEnabled = true
+  const canVisitSpaces = code => spacesEnabled && (librariesEnabled || (code !== '040' && code !== '099'))
   let activeItem, entry, activeKey, picker, returnToCafe
   let previousView, room, cached, origin, lastX, lastZ, closest, exterior
   let windowView, windowPosition, windowPainted = 0
@@ -327,6 +328,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     inside = false
     document.body.classList.remove('indoors')
     if (room) {
+      picker?.remove()
+      picker = undefined
       room.projection?.stop()
       if (room.cafe) cafe.release()
       else if (room.lookout === 'cahill') lobby.release()
@@ -385,6 +388,8 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     if (!hasInterior(item)) return show()
     const offer = (title, door) => show('Enter ' + title, () => open(item, door), item)
     if (item === library) return offer('Fairchild Library',libraryEntry(p))
+    if (item.code === '099' && canVisitSpaces(item.code) && atAveryLibrary(p))
+      return show('Enter Avery House Library', () => open(item,undefined,1),item)
     if (item.code === '040' && canVisitSpaces(item.code) &&
         Math.abs(p.x+10.85)<1.7 && p.z>13.5 && p.z<17.1)
       return show('Enter Dabney Library', () => open(item,undefined,1,'north door'),item)
@@ -574,9 +579,9 @@ export function places(p, replay, cartAction, data, visit, scene, cull, stars, p
     reconstruction,
     // Solo builds can explore everything. An older room worker lacks the
     // collision and chair survey and must never receive a new space ID.
-    setSpaceAccess(enabled, dabney = false) {
+    setSpaceAccess(enabled, libraries = false) {
       spacesEnabled = enabled
-      dabneyEnabled = dabney
+      librariesEnabled = libraries
       const allowed = canVisitSpaces(activeItem?.code)
       if (!allowed && inside && spaceAt(activeKey)?.index) open(activeItem, entry)
       if (picker) picker.disabled = !allowed

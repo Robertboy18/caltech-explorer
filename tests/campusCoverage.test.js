@@ -14,7 +14,7 @@ test('the private inventory accounts for every original polygon exactly once', (
   expect(summary).toMatchObject({
     raw: 887, rendered: 865, buildings: 194, codes: 150, returns: 192,
     originalReview: 201, context: 671, duplicates: 20, interiorFootprints: 43,
-    rooms: 45, spaces: 19, destinations: 64,
+    rooms: 45, spaces: 20, destinations: 65,
   })
   expect(excluded.filter((r) => r.originalReview).map((r) => r.raw)).toEqual([73, 76, 355, 356, 357, 440, 685])
   expect(excluded.find((r) => r.raw === 76)).toMatchObject({ reason: 'merged', into: 75 })
@@ -27,6 +27,12 @@ test('coverage tracks individual faces and route endpoints without asserting rea
   expect(center.entrances.map((entry) => entry.name).sort()).toEqual(['North terrace', 'Patio doors'])
   expect(center.rooms).toHaveLength(10)
   expect(at('014').rooms).toHaveLength(9)
+  expect(at('099').rooms.find(r=>r.key==='099-1')).toMatchObject({
+    source:'docs/avery-library.md',date:'2026-12-30',status:'estimated',
+  })
+  expect(at('099').links.find(link=>link.to==='099-1')).toMatchObject({
+    from:'campus',kind:'east court door',status:'estimated',
+  })
   const hall=at('040')
   expect(hall.rooms).toHaveLength(3)
   expect(hall.links.find(link=>link.to==='040-1')).toMatchObject({
@@ -47,7 +53,7 @@ test('coverage tracks individual faces and route endpoints without asserting rea
   expect(new Set(features.map((item) => item.id)).size).toBe(features.length)
   expect(features.every((f) => f.source && f.next && f.confidence && 'date' in f)).toBe(true)
   expect(features.some((f) => f.status === 'verified')).toBe(false)
-  expect(report.status.rooms).toEqual({ verified: 0, estimated: 62, unverified: 2, excluded: 0 })
+  expect(report.status.rooms).toEqual({ verified: 0, estimated: 63, unverified: 2, excluded: 0 })
   for (const key of ['040-1','040-2'])
     expect(at('040').rooms.find(r=>r.key===key)).toMatchObject({
       date:'2026-12-30', source:'docs/dabney-library.md', status:'estimated',
@@ -100,7 +106,7 @@ test('footprint decisions, render revisions and individual Fairchild levels stay
   expect(revised.status.floors.verified).toBe(1)
   expect(revised.status.footprints.estimated).toBe(1)
   expect(revised.status.footprints.unverified).toBe(193)
-  expect(revised.summary.destinations).toBe(64)
+  expect(revised.summary.destinations).toBe(65)
   expect(revised.footprints.every(f => f.next && f.confidence && 'date' in f)).toBe(true)
   expect(() => campusCoverage(raw, points, grid, { [site.id]: { ...review, revision: 15 } })).toThrow(/review/i)
 })

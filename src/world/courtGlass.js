@@ -10,11 +10,12 @@ function court(kind) {
   const terrace = kind === 'terrace'
   const broad = kind === 'broad'
   const residence = kind === 'bechtel'
+  const avery = kind === 'avery'
   const garden = kind === 'dabney'
   const lawn = kind === 'lawn' || broad || garden
   let seed = terrace ? 671 : lawn ? 223 : 927
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const scale = residence ? 24 : 16
+  const scale = residence || avery ? 24 : 16
   const tex = painted(scale * 48, scale * 16, c => {
     c.scale(scale, scale)
     const slab = (x, y, w, h, color) => {
@@ -71,7 +72,7 @@ function court(kind) {
       for (let i = 0; i < 12; i++) {
         for (const y of [top + 1, 8.1]) {
           const x = 1.28 + 4 * i
-          slab(x - 0.07, y - 0.07, 1.54, 1.95, terrace ? '#908274' : '#a76355')
+          slab(x - 0.07, y - 0.07, 1.54, 1.95, avery ? '#37453d' : terrace ? '#908274' : '#a76355')
           slab(x, y, 1.4, 1.81, '#66777d')
           slab(x, y, 1.4, 0.3, '#505559')
           slab(x + 0.665, y, 0.07, 1.8, '#c5b0a1')
@@ -82,11 +83,11 @@ function court(kind) {
     wash(11, 16, terrace ? ['#727883', '#a6aab3'] : ['#a7a58b', '#f3e2cd'])
     for (let i = 0; i < 48; i++) slab(i, 11, 0.032, 5, '#5a575233')
     for (let i = 11; i < 16; i += 0.65) slab(0, i, 48, 0.022, '#6259563d')
-    if (!terrace) {
+    if (!terrace && !avery) {
       wash(10.48, garden ? 12.04 : lawn ? 13.7 : 11.45, ['#68865b', '#aabc81'])
       slab(0, lawn ? 13.68 : 11.44, 48, 0.12, '#f5eadc')
     }
-    for (const x of (lawn ? [5, 10, 15, 19, 27, 33, 37, 43] : [5, 16, 30, 41])) {
+    for (const x of (avery ? [32] : lawn ? [5, 10, 15, 19, 27, 33, 37, 43] : [5, 16, 30, 41])) {
       const y = 3.7 + 2 * random()
       leaf(x, 11.5, 3.1, 0.44, '#313a4447')
       slab(x - 0.22, y, 0.45, 11.3 - y, '#625951')
@@ -124,11 +125,16 @@ function court(kind) {
         }
       }
     }
-    if (broad) {
-      // The round supports and blue umbrellas of Broad's recessed patio.
+    if (avery || broad) {
+      // The library looks west across the stepped paving to the green
+      // umbrellas. The orange row is on the viewer's side of the court.
       wash(11, 16, ['#898e97', '#cfcdc9'])
       for (let i = 0; i < 48; i += 1.5) slab(i, 11, .027, 5, '#55546844')
-      for (const x of [4, 11, 17, 28, 34, 39, 46]) {
+      if (avery) for(let i=0;i<3;i++){
+        slab(0,11.18+i*.17,48,.083,'#555460')
+        slab(0,11.26+i*.17,48,.08,'#c4b5a5')
+      }
+      for (const x of (avery ? [9,20,27,38] : [4, 11, 17, 28, 34, 39, 46])) {
         const y = 11
         leaf(x, y, 1.7, .3, '#404d6b56')
         slab(x - .04, y - 2.63, .08, 2.63, '#2b383d')
@@ -138,22 +144,28 @@ function court(kind) {
           slab(x + 1.05 * s - .25, y - .8, .5, .5, '#565b62')
           slab(x + 1.05 * s - .18, y - .4, .05, .4, '#565b62')
         }
-        c.fillStyle = '#165579'
+        c.fillStyle = avery ? '#174f41' : '#165579'
         c.beginPath()
         c.moveTo(x - 1.7, y - 2.23)
         c.lineTo(x, y - 2.75)
         c.lineTo(x + 1.7, y - 2.23)
         c.fill()
       }
-      for (let x = 6; x < 48; x += 9) {
+      for (let x = avery ? 4.5 : 6; x < 48; x += 9) {
+        if (avery) {
+          slab(x-.25,6.5,.5,4.5,'#e4d3ba')
+          slab(x-.37,10.13,.74,.87,'#f4e8d1')
+          continue
+        }
         leaf(x, 11, 1.2, .25, '#363b514d')
         slab(x - .7, 6.5, 1.4, 4.5, '#b2a799')
         slab(x - .7, 6.5, .38, 4.5, '#d1c8bd')
         for (let i = 1; i <= 6; i++) slab(x - .7, 6.5 + i * .73, 1.4, .04, '#746e66')
       }
-      slab(0, 6.33, 48, .56, '#818995')
+      slab(0, 6.33, 48, .56, avery ? '#7b4433' : '#818995')
     }
-    wash(0, 16, broad ? ['#fffefe29', '#c7def91b', '#6e95c41c'] :
+    wash(0, 16, avery ? ['#f5fcff30','#fff8eb16','#93b0d626'] :
+      broad ? ['#fffefe29', '#c7def91b', '#6e95c41c'] :
       terrace ? ['#bfe5ff6a', '#b4d2fe61', '#839bc42d'] :
       ['#ffffff63', '#fff8eb5e', '#b9d8fb42'])
   })

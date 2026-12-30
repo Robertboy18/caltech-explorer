@@ -1,4 +1,5 @@
 import { averyDoors, averyEntry, averyEntrance } from './averyBay'
+import { averyLibraryDoor } from './world/averyThreshold'
 import { presidentEntry } from './hillHouses'
 import { bridgeWestWall } from './bridgeWest'
 import { bridgeAnnex } from './bridgeAnnex'
@@ -135,14 +136,16 @@ export function facadeBay(b, o, len, plane, box, pos, rnd, ground, edge, houseCo
     if (edge === 12) averyDoors(len,ground(147.5,-295.145)-o.base,plane,box)
     return true
   }
-  const averyDoor = o.code === '099' ? averyEntry(edge,w) : undefined
+  const eastCourt = o.code === '099' && edge === 44
+  const averyDoor = eastCourt ? {u:len/2,width:1.95} : o.code === '099' ? averyEntry(edge,w) : undefined
   if (averyDoor) {
     // Stand the leaves on the highest grade across the opening.
     const grade = Math.max(...[-1,0,1].map(s => {
       const [x,,z] = pos(averyDoor.u+s*averyDoor.width/2,0,.3)
       return ground(x,z)-o.base
     }))
-    averyEntrance(averyDoor,grade,fh*.76,plane,box)
+    if (eastCourt) averyLibraryDoor(averyDoor.u,grade,plane,box)
+    else averyEntrance(averyDoor,grade,fh*.76,plane,box)
   }
   if (o.code === '003' && (edge === 24 || edge === 25)) {
     // Account for the former window tints without changing the seed

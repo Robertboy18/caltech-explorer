@@ -46,6 +46,21 @@ function compare(edge) {
   return { generic, drawn, removed, door:pick(drawn,generic), kept:pick(generic,removed) }
 }
 
+test('the library pair replaces the middle sash on the east side of the paved court',()=>{
+  const edge=44, face=wall(edge)
+  expect(face.x).toBeCloseTo(168.51)
+  const {generic,drawn,removed,door}=compare(edge)
+  expect(drawn.tints).toBe(generic.tints)
+  const entrance=face.len/2
+  expect(face.z+entrance).toBeCloseTo(-289.46,2)
+  expect(removed.planes.some(([u,v,w])=>u<entrance && u+w>entrance && v<3)).toBe(true)
+  const spans=rects(door)
+  expect(Math.min(...spans.map(r=>r[1]))+o.base).toBeLessThanOrEqual(grid.elevation(167,-289.46)+.01)
+  expect(Math.max(...spans.map(r=>r[3]))+o.base).toBeGreaterThan(5.85)
+  expect(door.planes.filter(([u,v,w,h])=>w>.55 && w<1 && h>1.5)).toHaveLength(2)
+  expect(door.boxes.filter(([u,v,w,h,r])=>w<.08 && h>.25 && h<.55 && r>.1)).toHaveLength(2)
+})
+
 for (const { edge, x, z, len, normal, leaves, sashes } of doors) {
   const face = wall(edge)
   const at = (x-face.x)*face.a + (z-face.z)*face.c
