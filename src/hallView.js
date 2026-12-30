@@ -4,6 +4,7 @@ import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 
 import { lightweight } from './quality'
 import { hallFloor } from './hallPlan'
+import { northCurve } from './resnickPlan'
 import { cullCourtyard } from './distance'
 import { entryZ, porchU, porchV, roomOrigin, windows } from './brownePlan'
 
@@ -53,8 +54,9 @@ export function loungeView(world, cull, code, base, { w, d, h, eastBay }) {
   // The Treehouse wraps the projecting northeast corner over the first
   // treads. Align both faces with the two curtain runs in annenberg.js.
   return windowView(world, cull, code + ' exterior', panes,
-    resnick ? new Vector3(-196, base + 8.69, -110.2) : new Vector3(160.04 - w, base + 3.85, -243.05 + d),
-    resnick ? -Math.PI / 2 : 0, false, world.getObjectByName(code + ' glass'))
+    resnick ? new Vector3(-215.56 + w, base + 8.69, northCurve(-215.52) + d)
+      : new Vector3(160.04 - w, base + 3.85, -243.05 + d),
+    0, false, world.getObjectByName(code + ' glass'))
 }
 
 export function libraryView(world, cull, base, { panes, level, offset, screens }) {

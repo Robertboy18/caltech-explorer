@@ -1,4 +1,5 @@
-import { bench, table, chair, clerestory } from './roomFurniture'
+import { timberBays, pendants, loungeFurniture } from './world/resnickLounge'
+import { bench, table, clerestory } from './roomFurniture'
 import { spiral } from './world/annenbergStair'
 import { readingChairs, sofaRails } from './world/studySeating'
 export { studyNook } from './world/lindeStudy'
@@ -15,58 +16,14 @@ function glazing(k, length, x, z, yaw, bays, timber) {
     const u = i * step - length / 2
     box(u, h / 2, 0, 0.058, h, 0.105, steel, 'metal')
     if (!timber && i < bays && i % 3 === 0) box(u + step / 2, 0.89, 0, step, 0.05, 0.08, steel)
-    if (timber) {
-      if (i === 0 || i === bays) box(u, h / 2, 0.34, 0.21, h, 0.28, honey, 'wood')
-      if (i < bays) {
-        const run = i % 2 ? -step : step,
-          foot = i % 2 ? u + step : u,
-          tilt = Math.atan2(run, h)
-        box(foot + run / 2, h / 2, 0.34, 0.2, Math.hypot(h, run), 0.24, honey, 'wood', 0, 0, -tilt)
-        for (const s of [-1, 1])
-          box(
-            foot + run * (0.5 + 0.46 * s),
-            h * (0.5 + 0.46 * s),
-            0.34,
-            0.216,
-            0.32,
-            0.254,
-            steel,
-            'metal',
-            0,
-            0,
-            -tilt,
-          )
-      }
-    }
   }
   for (const y of [0.09, h * 0.71, h - 0.05]) box(0, y, 0, length, 0.078, 0.125, steel)
-  if (timber) {
-    for (let i = 0; i < bays; i++)
-      box(
-        -length / 2 + (i + 0.5) * step,
-        h / 2,
-        -0.25,
-        0.1,
-        h * 1.065,
-        0.29,
-        '#d3d7d6',
-        'metal',
-        0,
-        0,
-        0.35,
-      )
-  }
+  if (timber) timberBays(box, bays, step, h, yaw === 0)
 }
 function slats(k, x, width) {
   k.box(x, k.h - 0.087, 0, width, 0.15, 2 * k.d, '#483a30')
   for (let u = x - width / 2 + 0.052; u < x + width / 2; u += 0.117)
     k.box(u, k.h - 0.227, 0, 0.051, 0.16, k.d * 2, '#c08a57', 'wood')
-}
-function pendant(k, x, y, z) {
-  k.drum(x, (k.h + y) / 2, z, 0.012, k.h - y, 0.012, steel)
-  k.oval(x, y, z, 0.41, 0.44, 0.41, '#72695c', 'metal')
-  k.cone(x, y - 0.12, z, 0.48, 0.23, 0.48, '#857968', 'metal')
-  k.drum(x, y - 0.237, z, 0.44, 0.02, 0.44, '#ffdfa2', 'light')
 }
 
 export function lounge(k) {
@@ -84,24 +41,8 @@ export function lounge(k) {
     box(w - 0.11, 1.25, i * 2.6 + 0.74, 0.062, 0.53, 0.057, steel)
     k.drum(1.36, h - 0.32, i * 2.6, 0.145, 0.04, 0.145, '#fff1ce', 'light')
   }
-  const leather = '#ac5d34'
-  for (const [x, y, z] of [
-    [-2.7, 2.9, -0.7],
-    [-1.86, 2.62, -0.48],
-    [-1.33, 2.98, -1.45],
-    [-2.48, 2.64, -2.12],
-    [-1.82, 2.87, -2.45],
-    [-2.91, 3.06, -3.05],
-    [-1, 2.68, -2.91],
-  ])
-    pendant(k, x, y, z)
-  bench(k, -2.13, 1.04, 2.26, pi, leather, 2)
-  bench(k, -0.15, -3.76, 2.67, -pi / 2, leather, 3)
-  table(k, -1.88, -1.45, 1.48, 0.66, 0.41, '#312923')
-  table(k, -2.73, 0.26, 0.51, 0.51, 0.57, steel, true)
-  chair(k, -2.19, -3.87, 0.28, '#bd301b')
-  bench(k, 2.87, 1.7, 2.39, -pi / 2, leather, 2)
-  table(k, 1.89, 1.4, 0.73, 0.73, 0.45, steel, true)
+  pendants(k)
+  loungeFurniture(k)
   return { spawn: { x: 1.3, z: 4.2, yaw: -0.49, pitch: -0.018 } }
 }
 
